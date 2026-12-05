@@ -330,22 +330,21 @@ class Section extends PipelineSection:
 		for c: Variant in p.cast():
 			var name := String(c["name"])
 			out.append(_row("rig:" + name, "%s rigged" % name, CartoonProducer.rigged(name),
-				"Rig %s again from its drawing: cut, skeleton and all." % name,
-				"Throws %s's puppet away and makes it again." % name if CartoonProducer.rigged(name) else "",
+				Rules.job("cartoon/rigger", "drawing", {"name": name}),
+				Rules.job("cartoon/rigger", "asks", {"name": name}) if CartoonProducer.rigged(name) else "",
 				func() -> void: p.make(c)))
 		for s: Variant in p.sets():
 			var name := String(s["name"])
-			out.append(_row("set:" + name, "%s painted" % name, CartoonProducer.painted(name), "Paint this set again.",
-				"Throws the set's picture away and paints it again." if CartoonProducer.painted(name) else "",
+			out.append(_row("set:" + name, "%s painted" % name, CartoonProducer.painted(name), Rules.job("cartoon/set_painter"),
+				Rules.job("cartoon/set_painter", "asks") if CartoonProducer.painted(name) else "",
 				func() -> void: p.paint(s)))
 			if CartoonProducer.grounded(s):
 				out.append(_row("ground:" + name, "%s ground traced" % name, CartoonProducer.traced(name),
-					"Trace where they walk across this set again, by looking.",
-					"Throws the set's ground line away and traces it again." if CartoonProducer.traced(name) else "",
+					Rules.job("cartoon/surveyor"),
+					Rules.job("cartoon/surveyor", "asks") if CartoonProducer.traced(name) else "",
 					func() -> void: p.trace(s)))
-		out.append(_row("board", "Storyboard written", p.boarded(),
-			"Write the storyboard again from the note, its cast and its sets.",
-			"Writes over the storyboard (Restore… on its timeline brings it back)." if p.boarded() else "",
+		out.append(_row("board", "Storyboard written", p.boarded(), Rules.job("cartoon/director"),
+			Rules.job("cartoon/director", "asks") if p.boarded() else "",
 			func() -> void: p.direct()))
 		return out
 

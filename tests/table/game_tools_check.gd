@@ -40,7 +40,7 @@ func _run() -> void:
 	_pages()
 	await _stickers()
 	_budget()
-	_clean()
+	Files.remove_tree(ROOT)
 	print("game_tools_check: ", "ok" if fails == 0 else "%d failed" % fails)
 	quit(1 if fails > 0 else 0)
 
@@ -111,7 +111,7 @@ func _d20() -> void:
 	_check((await _call(t, "say", {"lines": [{"who": "Dell", "says": "One more thing."}]})).has("error"),
 		"what is handed in is closed")
 	# The script: it reads as the rest of the show reads it
-	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(t.dir.path_join(GameTools.SUBMITTED)))
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(t.dir.path_join(AgentToolset.SUBMISSION)))
 	_check(got is Dictionary, "the scene is handed in")
 	var text := String((got as Dictionary)["text"])
 	var body := "<!-- table: begin -->\n\n%s" % text
@@ -178,7 +178,7 @@ func _percentile() -> void:
 	await _call(t, "say", {"lines": [{"who": "Dell", "says": "Nobody notices."}]})
 	var end := await _call(t, "game_over", {"how": "the last of them bought a boat"})
 	_check(not end.has("error") and t.game_over, "a game can end")
-	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(t.dir.path_join(GameTools.SUBMITTED)))
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(t.dir.path_join(AgentToolset.SUBMISSION)))
 	_check(bool((got as Dictionary)["over"]), "and says it did")
 	var ledger := GameLedger.from({}, (got as Dictionary)["events"])
 	_check(ledger.over and ledger.over_how.contains("boat"), "the ledger stands over, from its events")
@@ -214,7 +214,7 @@ func _honest() -> void:
 		"a scene is not handed in on dice nobody answered")
 	await _call(t, "say", {"lines": [{"who": "Bea", "says": "Made it."}]})
 	_check(not (await _call(t, "end_scene", {"chapter": "The Rope\nBridge"})).has("error") and t.submitted, "answered, it is")
-	var text := String(JSON.parse_string(FileAccess.get_file_as_string(t.dir.path_join(GameTools.SUBMITTED)))["text"])
+	var text := String(JSON.parse_string(FileAccess.get_file_as_string(t.dir.path_join(AgentToolset.SUBMISSION)))["text"])
 	_check(text.begins_with("<!-- chapter: The Rope Bridge -->"), "a chapter named at the end opens the stretch")
 	var chapters: Array = CardReading.parse("<!-- table: work 4 -->\n\n" + text)["chapters"]
 	_check(chapters.size() == 1 and bool((chapters[0] as Dictionary)["opens"]), "and names it")
@@ -506,11 +506,6 @@ func _reuse() -> void:
 	_check(p3._painted_fits("image:model:1"), "and one whose key beside it is its entry's")
 	Files.write_text(painted + TableProducer.KEY_SIDE, "another entry")
 	_check(not p3._painted_fits("image:model:1"), "control: one painted for another entry is painted again")
-
-
-func _clean() -> void:
-	var dir := ProjectSettings.globalize_path(ROOT)
-	OS.execute("rm", ["-rf", dir])
 
 
 ## A page of the book: painted beside the latest earlier pages that share something with it, never every page before it, each

@@ -1,6 +1,6 @@
 # Legacy scenes as data
 
-**Status.** Group A is data but vapors. A declared scene is its declaration alone, `data/scenes/<pick key>.json`, with no script:
+**Status.** Group A is data but vapors; of Group B, orbits and voxel_blocks are. A declared scene is its declaration alone, `data/scenes/<pick key>.json`, with no script:
 the roster names it by that path, `SceneRoster.make` builds it as a plain `GhostScene` playing it through `ScenePlay`
 (`src/scene/scene_play.gd`), and its `choice` and `number` read the declaration's fields; `ShowValue`
 (`src/motion/show_value.gd`) is the one property model a frame reads. 13 scenes are declared. Each draws what its coded form drew: against that code over 80 seeds, both behaviors, told and untold, built and
@@ -8,6 +8,30 @@ after 45 frames, every layer's settings and state are the same and every row of 
 draw moved differs on every seed), and 78 frames at 320x180 are byte-identical. `scene_fields_check` holds a declared scene's
 settings as a coded one's, and docs/scenes.md shows its settings and layers from the declaration. Lines: the 13 scene files
 gone (-1,076), `GhostScene` about +110, the player and the property model +552, the declarations 765 lines of JSON.
+
+Group B plays on the elements layer (`Layer.Elements` in `src/scene/layer.gd`): a layout (`center`, or an `iso` grid laid
+`linear` or `radial`), a shape (a `harmonograph` curve from its terms, or an iso `cube` stack), each element's level a band at
+its place gated by an `Activation` and followed, and its phase, swell, reach and brightness `ShowValue`s. The grammar has lists
+(`repeat` with `each`, `index`, `item`), a layer named by `as` and told more by a `tell`, a moving value where a layer's row
+`moves`, and `view: false`; `ShowValue` has a `mix` of values, and `tonal` and `mod` (a channel) as signals. orbits and
+voxel_blocks each draw what their coded form drew (`tests/legacy/scenes/declared_match_probe.gd` against the script from git):
+over 80 seeds, both behaviors, told and untold (320 builds), after 45 frames every other layer, the elements' state and the
+params are the same and the next frame is the same to the byte; 8 runs of 78 frames at 320x180 are byte-identical (624 of
+624); every table row is reached; one draw moved, or every moving value nudged 1%, differs on every seed, in state and in
+pixels. Lines: the two scenes gone (-340), the layer +340, the player +124, the property model +45, the declarations 165
+lines of JSON.
+
+The other seven stay code: each needs more than a value per element.
+- spectrum_ring: a 3D `EyeBody` core and a `Lighting` glow shared with the bars; an activation read by the mirrored band.
+- harmonic_lattice: a wave traveling over the cells, the bass pushing its phase, times the energy; a hue map of sine terms, a
+  chroma hue per column.
+- cityscape: windows lit per cluster by a hashed band, show time and the beat - elements within elements, each reading the audio.
+- fog_lights: a swirl a beat's rising edge kicks by the energy, decaying to a baseline, turning the lamps and the fog at
+  different rates; each lamp's drift on a `mod` channel of its index, its brightness its band mixed with energy and beat.
+- strata: each sheet's edge samples the spectrum across its columns, its value `(0.3 + loud) * (0.4 + depth)`, a parallax
+  phase times its depth.
+- gaussian_landscape: bumps summed into a heightfield drawn as ridgelines over a scrolling fog line - a terrain renderer.
+- bloom: a sway of `sin(morph + index)` per ring, a breath of the morph, lobes sharpened by a `Nonlinear.flare` of the energy.
 
 ## The survey
 
@@ -34,7 +58,7 @@ regime table's row (a choice or a plain pick), rolls and fields, then `add_layer
 | snowfall | 127 | bed, volumetric, snow, veil |
 | vapors | 167 | bed, stars, vapor, dust; the music's tonal hue eased into the vapor each frame |
 
-**B. Elements mapped from the spectrum** (9 scenes, 1,537 lines). N seeded elements laid out (a ring, a grid, rows, a stack,
+**B. Elements mapped from the spectrum** (9 scenes, 1,537 lines; orbits and voxel_blocks declared). N seeded elements laid out (a ring, a grid, rows, a stack,
 concentric), each element's height, scale, hue, spin or brightness a function of a band by its index, energy, beat and show
 time, drawn as a simple shape.
 
@@ -117,7 +141,7 @@ What each group needs:
 | Group | The player | New primitive | Lines removed (est.) |
 |---|---|---|---|
 | A | 13 of 14 declared | vapors: a layer's member set each frame from a value, and the tonal center as a signal | done but vapors |
-| B | no | an elements layer: a layout, a shape (bar, rectangle, iso cube, glow, a curve from a formula), each property a `ShowValue` per element; `mod`, `wobble` and chroma hue as signals | ~950 |
+| B | 2 of 9 declared: orbits, voxel_blocks | the elements layer (`center` and `iso` layouts, a harmonograph and an iso cube); a `mix`, `tonal` and `mod` as signals. The other seven need more (Status) | 340 so far |
 | C | no | a particles layer on `ParticleSystem` and `FlowField` | ~130 |
 | D | no | a filament layer (`Filament` moves down from `legacy/geometry`) | ~650 |
 | E | no | keys on the scene's span, a key that fires once, morph rows | ~270 |
@@ -131,7 +155,7 @@ About 3,900 of the 12,922 lines go, beside the player's ~650.
 1. Vapors: a layer step's `live` settings, each a `ShowValue` the player sets on the layer every frame, and the tonal center
    (`GhostScene.chroma_hue`) as a signal eased as a vector, its hue and strength read back (an eased angle flips half a turn).
 2. Group E with the cartoon: the first keys both read.
-3. Group B on an elements layer.
+3. The rest of Group B, where a scene's need is a primitive worth having (Status says what each needs).
 
 ## For the author
 

@@ -134,8 +134,7 @@ func _init() -> void:
 	var want := 0.5 * sin(TAU * 441.0 * 0.25)
 	_ok(absf(base - 0.1) < 1e-6 and absf(song - want) < 0.01 and flat.told == 0.7 and flat.gain_db == -3.0,
 		"it is mixed over the bed it is laid on (%.3f, %.3f) and hands it the reading's level and gain" % [base, song])
-	DirAccess.remove_absolute(wav)
-	DirAccess.remove_absolute(_scratch)
+	Files.remove_tree(_scratch)
 	if _fails.is_empty():
 		print("song_bed_unit: ALL OK")
 		quit(0)

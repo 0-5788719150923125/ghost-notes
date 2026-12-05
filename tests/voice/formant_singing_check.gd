@@ -40,9 +40,7 @@ func _run() -> void:
 	_check_tune()
 	_check_singers()
 	await _check_host()
-	for f in DirAccess.get_files_at(DIR):
-		DirAccess.remove_absolute(DIR.path_join(f))
-	DirAccess.remove_absolute(DIR)
+	Files.remove_tree(DIR)
 	print("formant_singing_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 

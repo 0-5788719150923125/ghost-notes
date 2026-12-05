@@ -13,9 +13,9 @@ const FIELDS := {
 		"blurb": "The things that run on their own batteries, lit whatever the grid does."},
 	"role": {"label": "Role", "type": "text", "default": "keyboard",
 		"blurb": "Where its breaker is heard from: what that thing plays in the set ([method Format.where])."},
-	"at": {"label": "Breaker at", "type": "num", "default": 0.25,
+	"at": {"label": "Breaker at", "type": "number", "default": 0.25,
 		"blurb": "How far into a power act its breaker goes, its thunk (seconds at speed 1)."},
-	"fade": {"label": "Fade", "type": "num", "default": 0.45,
+	"fade": {"label": "Fade", "type": "number", "default": 0.45,
 		"blurb": "How long every glow takes to die or come back (seconds)."},
 }
 

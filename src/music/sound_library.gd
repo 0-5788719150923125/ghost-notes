@@ -20,24 +20,20 @@ static func dir() -> String:
 
 ## Every sound kept, sorted by name: each `{name, words, patch, file, wav}`.
 static func entries() -> Array:
-	var out: Array = []
-	if not DirAccess.dir_exists_absolute(dir()):
-		return out
-	for f in DirAccess.get_files_at(dir()):
-		if not f.ends_with(".json"):
-			continue
-		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir().path_join(f)))
-		if not (j is Dictionary) or not ((j as Dictionary).get("patch") is Dictionary):
-			continue
-		var e: Dictionary = j
-		# kept before a patch named its play: brought to the recipe's shape, written back once
-		if SoundEffects.migrated(e["patch"]) and Library.writable():
-			Files.write_text(dir().path_join(f), JSON.stringify(e, "\t"))
-		e["file"] = dir().path_join(f)
-		e["wav"] = dir().path_join(f.get_basename() + ".wav")
-		out.append(e)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a.get("name", "")).naturalnocasecmp_to(String(b.get("name", ""))) < 0)
-	return out
+	return Files.entries(dir(), _file_entry)
+
+
+## The sound kept in the file at [param path], {} for none (no patch).
+static func _file_entry(path: String) -> Dictionary:
+	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (j is Dictionary) or not ((j as Dictionary).get("patch") is Dictionary):
+		return {}
+	var e: Dictionary = j
+	# kept before a patch named its play: brought to the recipe's shape, written back once
+	if SoundEffects.migrated(e["patch"]) and Library.writable():
+		Files.write_text(path, JSON.stringify(e, "\t"))
+	e["wav"] = path.get_basename() + ".wav"
+	return e
 
 
 ## The kept sound named [param name], {} for none.

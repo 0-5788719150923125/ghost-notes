@@ -42,9 +42,7 @@ func _run() -> void:
 	_check_song(dir)
 	_check_day(dir)
 	_check_closing(dir)
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)
+	Files.remove_tree(dir)
 	if _fails.is_empty():
 		print("showcase_check: ALL OK")
 		get_tree().quit(0)
@@ -72,10 +70,10 @@ func _check_stamp(dir: String) -> void:
 	_ok(Showcase.stale(out, stamp), "the control: an edit to a file it loaded makes it stale")
 	_put(a, "first a.gd")
 	_ok(not Showcase.stale(out, stamp), "...and undoing the edit makes it current again")
-	DirAccess.remove_absolute(b)
+	Files.remove(b)
 	_ok(Showcase.stale(out, stamp), "a file it loaded, deleted, makes it stale")
 	_put(b, "first b.gdshader")
-	DirAccess.remove_absolute(out)
+	Files.remove(out)
 	_ok(Showcase.stale(out, stamp), "no webp is stale")
 	_put(out, "webp")
 	_put(stamp, "not json")
@@ -119,7 +117,7 @@ func _check_song(dir: String) -> void:
 func _check_day(dir: String) -> void:
 	var now := Time.get_unix_time_from_system()
 	var started := dir.path_join(Showcase.STARTED)
-	DirAccess.remove_absolute(started)
+	Files.remove(started)
 	_ok(Showcase.next_due(dir) <= now, "none begun yet: a launch may record")
 	Showcase.mark_started(dir)
 	var due := Showcase.next_due(dir)
@@ -129,7 +127,7 @@ func _check_day(dir: String) -> void:
 	_ok(Showcase.next_due(dir) <= now, "the control: one begun a day and a minute ago holds nothing back")
 	_put(started, "garbled")
 	_ok(Showcase.next_due(dir) <= now, "a file that cannot be read holds nothing back")
-	DirAccess.remove_absolute(started)
+	Files.remove(started)
 
 
 ## The two watchers of a child, with the child gone: once because it died, once because ghost is

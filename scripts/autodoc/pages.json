@@ -46,11 +46,14 @@
 	{
 		"page": "filters",
 		"title": "Filters: the look over the whole picture",
-		"line": "the post-process over the whole picture.",
-		"counts": [["Filters.REGISTRY", "filters"]],
+		"line": "the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.",
+		"counts": [["data/filters.json#filters", "filters"], ["data/tonemaps.json#tonemappers", "tonemappers"]],
 		"sections": [
 			{"doc": "Filters"},
-			{"rows": "Filters.REGISTRY", "columns": [["Filter", "@key", "label"], ["Uniform", "uniform"], ["Default", "default"], ["What it does", "blurb"]]}
+			{"rows": "data/filters.json#filters", "columns": [["Filter", "@key", "label"], ["Uniform", "uniform"], ["Default", "default"], ["What it does", "blurb"]]},
+			{"title": "Tonemappers", "doc": "Tonemaps"},
+			{"rows": "data/tonemaps.json#tonemappers", "columns": [["Tonemapper", "@key", "label"], ["Godot's", "mode"], ["What it does", "blurb"]]},
+			{"title": "Their adjustments", "rows": "data/tonemaps.json#adjustments", "columns": [["Adjustment", "@key", "label"], ["Least", "min"], ["Most", "max"], ["Step", "step"], ["Neutral", "default"], ["What it does", "blurb"]]}
 		]
 	},
 	{

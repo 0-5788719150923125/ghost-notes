@@ -268,7 +268,7 @@ func _fixture() -> TableEpisode:
 	var ep := TableEpisode.open("check-show", 4242)
 	DirAccess.make_dir_recursive_absolute(ep.dir)
 	for f in DirAccess.get_files_at(ep.dir):
-		DirAccess.remove_absolute(ep.dir.path_join(f))
+		Files.remove(ep.dir.path_join(f))
 	ep.write_json("plan", {"episode_title": "A Table Built Aside", "spread": {"name": "Three", "positions": [{"name": "One"},
 		{"name": "Two"}, {"name": "Three"}]}, "look": CardsLook.sanitize_look({"deck_name": "The Test Deck", "candles": 1})})
 	ep.write_json("draw",

@@ -59,8 +59,8 @@ var _c: ReadingCast
 
 func _ready() -> void:
 	Library.root = ROOT.path_join("library")
-	Library.discard = func(path: String) -> int: return DirAccess.remove_absolute(path)
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Library.discard = Files.remove_tree
+	Files.remove_tree(ROOT)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ROOT))
 	_ed = ReadingPanel.new()
 	_ed._build_panel()
@@ -97,7 +97,7 @@ func _run() -> void:
 	for _i in 4:
 		await get_tree().process_frame
 	_ed.free()
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Library.root = Library.ROOT
 	Library.discard = Callable()
 	get_tree().quit(0 if _fails.is_empty() else 1)
@@ -353,16 +353,6 @@ func _pick(i: int) -> void:
 func _ok(cond: bool, msg: String) -> void:
 	if not cond:
 		_fails.append(msg)
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 ## The tab's row [param k] moved to [param v] as a hand moves it, in whichever of the cast's forms has it.

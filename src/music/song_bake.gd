@@ -163,7 +163,7 @@ func save_as(src: String, dest: String) -> String:
 	var codec := {"flac": ["-c:a", "flac"], "mp3": ["-c:a", "libmp3lame", "-q:a", "2"], "ogg": ["-c:a", "libvorbis", "-q:a", "6"]}
 	var base := ProjectSettings.globalize_path(src).get_base_dir()
 	var progress := base.path_join("save_progress.txt")
-	DirAccess.remove_absolute(progress)
+	Files.remove(progress)
 	var args := PackedStringArray(["-y", "-v", "error", "-progress", progress, "-nostats", "-i", src])
 	args.append_array(PackedStringArray(codec.get(ext, [])))
 	args.append(dest)
@@ -336,7 +336,7 @@ func _render() -> void:
 	var dir := _folder.path_join("takes")
 	for f in DirAccess.get_files_at(dir):
 		if not named.has(f.get_basename()):
-			DirAccess.remove_absolute(dir.path_join(f))
+			Files.remove(dir.path_join(f))
 	_job = "render"
 	var takes: Array = _takes.filter(func(t: Variant) -> bool: return t != null)
 	_spec = Composer.render_spec(_score, takes, _folder, MIX)
@@ -373,7 +373,7 @@ func _start_host(job: String) -> void:
 	if not Files.write_text(spec_path, JSON.stringify(_spec)).is_empty():
 		_fail(job, "could not write " + spec_path)
 		return
-	DirAccess.remove_absolute(_folder.path_join("done.json"))
+	Files.remove(_folder.path_join("done.json"))
 	var log := _folder.path_join(job + ".log")
 	_pid = Subprocess.start_logged(py, PackedStringArray(["-I", host, spec_path]), log, "music " + job)
 	if _pid <= 0:

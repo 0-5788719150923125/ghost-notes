@@ -31,8 +31,6 @@ class_name WorldRows
 const KNOBS := {"takes": {}, "makes": {}, "places": {}, "marks": {}, "levels": {}}
 ## How many of a thing's place changes can be undone.
 const PLACE_UNDO := 40
-## What a make an agent designed is asked once it is looked at in the studio.
-const CHECK_ASK := "You designed this for %s. Look at it where it stands it: are its named points where they belong (the scene puts it by them), is its size right beside the others, does it rest on what it should and pass into nothing? Put right whatever is wrong - its points and parts as a new version, where it stands as a place - and change nothing that is right."
 ## The episode's files that what the acts are planned from is read from, in its folder.
 const WATCHED := ["script.md", "take.wav", "take.json"]
 
@@ -470,7 +468,9 @@ func _check_design(role: String, name: String, pick: Dictionary) -> void:
 	if e.is_empty() or versions == null:
 		return
 	RoleDesign.running[_design_key(role)] = {"line": "looking at it in %s" % place()}
-	var got: Dictionary = await versions.refine(name, int(e.get("used", 0)), CHECK_ASK % place(), pick,
+	# what a make an agent designed is asked once it is looked at in the studio
+	var ask := Rules.say("table/prop_refiner.check", {"place": place()})
+	var got: Dictionary = await versions.refine(name, int(e.get("used", 0)), ask, pick,
 		func(line: String) -> void: RoleDesign.running[_design_key(role)] = {"line": "looking at it in %s: %s" % [place(), line]},
 		_props.scene_of("role:" + role))
 	RoleDesign.running.erase(_design_key(role))
@@ -698,7 +698,7 @@ class Section extends PipelineSection:
 			var key := "act" if i < card._keys.size() else ""
 			r.state = card.state_of_act(i)
 			r.said = card.why_act(i) if r.state == "failed" else "%s - %s" % [card.length_line(i), String(a["words"])]
-			r.again = "Another take: the hands do this act again - another performance, heard from its motion. The take before is kept."
+			r.again = Rules.job("table/hands")
 			r.open = not key.is_empty()
 			var at := i
 			r.redo = func() -> void: card._another_take(at)
@@ -724,9 +724,8 @@ class Section extends PipelineSection:
 			r.said = "%d habits: %s" % [bank.size(), ", ".join(PackedStringArray(bank.map(func(p: Dictionary) -> String: return String(p["name"]))))] \
 				if not bank.is_empty() \
 					else "How the creator's head moves: designed by an agent for the show, measured and put right."
-		r.again = "Design the head's phrases again: an agent writes the show's habits anew. The ones before are kept a version back." if not bank.is_empty() \
-			else "Have an agent design the head's phrases."
-		r.asks = "The takes placed by the head's phrases now are said again." if not bank.is_empty() else ""
+		r.again = Rules.job("table/head_designer", "again", {"made": not bank.is_empty()})
+		r.asks = Rules.job("table/head_designer", "asks") if not bank.is_empty() else ""
 		r.open = running.is_empty()
 		r.redo = func() -> void: card.design_head()
 		return r
@@ -757,8 +756,7 @@ class Section extends PipelineSection:
 				r.state = "made" if made else "missing"
 				r.said = String((PropMakes.ROLES[rl] as Dictionary)["blurb"]) if not made \
 					else "refine it or choose another on the Props card"
-			r.again = "Another kind: an agent designs another make of it, and %s uses that. The one before stays in your library." % card.place() if made \
-				else "Have an agent design it."
+			r.again = Rules.job("table/prop_designer", "again", {"made": made, "place": card.place()})
 			r.open = running.is_empty()
 			r.redo = func() -> void: card.design(rl, made)
 			out.append(r)

@@ -136,3 +136,74 @@ turn:
   - "THE AUTHOR:"
   - ""
   - "{{message}}"
+
+# THE DESIGNER'S TOOLS (DeliveryTools), each by its row; the text's own tools beside them (TextTools) say their own.
+tools:
+  hear:
+    label: Hear
+    blurb: >-
+      Say words with the delivery as its text stands now, and without it, in the voice the author tests it in, and hear both: how
+      long each is, its pitch (semitones over 100 Hz: the middle, the 10th and 90th percentiles, the spread), its level, and pitch
+      and level across it in tenths - and the change between them.
+    args:
+      words: >-
+        The words to say, as a script would write them: plain words are said with the delivery round all of them, words with
+        marks of their own (`[word]{name}`, `<!-- delivery: name -->`) as written. Left out, the words the author tests it on.
+
+# What hearing adds to the text's own tools' instructions.
+instructions: >-
+  hear says words with the delivery as its text stands and without it, and tells you how the two differ as numbers; hear it
+  before you change it, and again after each change, and compare.
+
+# What the designer's tools answer.
+replies:
+  closed: "The delivery's Lab is closed: the author has left it. Stop here."
+
+# WHAT HEAR ANSWERS (DeliveryDesign.hear, the `hear` tool's): the text not read, the Lab closed (`replies: closed`), the words not
+# heard, or what the delivery is - each key left out - then the words said and how they measured (`measured`). The code gives
+# {{why}} (what is wrong with the text: `not_an_object`), {{error}} (why the words were not heard), {{line}} (the delivery in a
+# line, empty where it moves nothing), the list `unknown`, {{said}} (the words said, marked) and {{heard}}.
+unread: "{{why}}: read it and fix it before hearing it."
+unheard: "It could not be heard: {{error}}"
+heard:
+  - "It is: {{#line}}{{line}}{{/line}}{{^line}}nothing moved{{/line}}"
+  - each: unknown
+    say: "Left out - not something a delivery takes: {{it}}"
+  - "Said: {{said}}"
+  - "{{heard}}"
+# What is wrong with the text the designer left, where it is no delivery (DeliveryDesign.landed).
+not_an_object: "the delivery is not a JSON object"
+# What a delivery the bank does not say is, where it has no words of its own ({{about}}).
+own: "a delivery of this note's own"
+
+# HOW THE WORDS MEASURED, plain and said with the delivery (DeliveryHearing.text_of): each side (`side`), the change between them
+# (`change`, its items joined with commas), and pitch and level across each in tenths. The code gives {{plain}} and {{said}} (each
+# side), {{change}}, and {{plain_pitch}}, {{said_pitch}}, {{plain_level}} and {{said_level}} (the tenths, "-" where unvoiced).
+measured:
+  - "Plain: {{plain}}"
+  - "As said: {{said}}"
+  - "Against plain: {{change}}"
+  - "Pitch across it (st, tenths), plain: {{plain_pitch}}"
+  - "Pitch across it (st, tenths), as said: {{said_pitch}}"
+  - "Level across it (dB, tenths), plain: {{plain_level}}"
+  - "Level across it (dB, tenths), as said: {{said_level}}"
+# One side: {{seconds}}, {{voiced}} (seconds voiced), and where it has them its pitch (`pitched`: {{pitch}}, {{low}}, {{high}},
+# {{spread}}, semitones over 100 Hz) and level (`leveled`: {{level}}, dB).
+side: >-
+  {{seconds}} s, voiced {{voiced}} s{{#pitched}}, pitch {{pitch}} st over 100 Hz ({{low}} to {{high}}, spread
+  {{spread}}){{/pitched}}{{#leveled}}, level {{level}} dB{{/leveled}}
+# The change, each where both sides have it: {{longer}} (percent as long), {{pitch}} and {{top}} (semitones), {{spread}} and
+# {{voiced}} (times), {{level}} (dB), each signed or a ratio as it is said.
+change:
+  - when: longer
+    say: "{{longer}}% as long"
+  - when: pitch
+    say: "pitch {{pitch}} st"
+  - when: top
+    say: "top {{top}} st"
+  - when: spread
+    say: "spread x{{spread}}"
+  - when: level
+    say: "level {{level}} dB"
+  - when: voiced
+    say: "voiced x{{voiced}}"

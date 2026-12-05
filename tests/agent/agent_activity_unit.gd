@@ -36,9 +36,7 @@ func _run() -> void:
 	for check in [_claude, _codex, _grok, _bedrock, _line, _queue, _rows]:
 		if not bool(check.call()):
 			_ok(false, "a check stopped part way (script error?)")
-	for f in DirAccess.get_files_at(_dir):
-		DirAccess.remove_absolute(_dir.path_join(f))
-	DirAccess.remove_absolute(_dir)
+	Files.remove_tree(_dir)
 	print("agent_activity_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -57,7 +55,7 @@ func _claude() -> bool:
 	var job := {"dir": _dir.path_join("claude")}
 	DirAccess.make_dir_recursive_absolute(String(job["dir"]))
 	var path := String(TextGen.Backend.paths(job)["reply"])
-	DirAccess.remove_absolute(path)
+	Files.remove(path)
 	var g := TextGen.Claude.new()
 	_ok(String(g.activity(job)["doing"]) == "starting", "before its stream says anything: starting")
 	_add(path, [{"type": "system", "subtype": "init"},
@@ -94,7 +92,7 @@ func _codex() -> bool:
 	var job := {"dir": _dir.path_join("codex")}
 	DirAccess.make_dir_recursive_absolute(String(job["dir"]))
 	var path := String(TextGen.Backend.paths(job)["reply"])
-	DirAccess.remove_absolute(path)
+	Files.remove(path)
 	var g := TextGen.Codex.new()
 	_add(path, [{"type": "thread.started", "thread_id": "t"}, {"type": "turn.started"}])
 	_ok(String(g.activity(job)["doing"]) == "working", "a turn begun, nothing said yet: working")
@@ -118,7 +116,7 @@ func _grok() -> bool:
 	var job := {"dir": _dir.path_join("grok"), "step": "write"}
 	DirAccess.make_dir_recursive_absolute(String(job["dir"]))
 	var path := String(TextGen.Backend.paths(job)["reply"])
-	DirAccess.remove_absolute(path)
+	Files.remove(path)
 	var g := TextGen.Grok.new()
 	_add(path, [{"type": "thought", "data": "1234567890123456789012345678901234567890"}])
 	var now: Dictionary = g.activity(job)

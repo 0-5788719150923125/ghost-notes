@@ -11,6 +11,10 @@ extends "res://tests/unit_case.gd"
 ##   declaration's rows), and telling the drawn values moves nothing.
 ## - An unknown name is an error that names it (a layer, a layer's setting, a let, a table, a mood), and a value that moves
 ##   has no place in a layer's settings. Control: the fixture's own error is empty.
+## - A list of rows draws each row's values in order (`index` its count, `item` the row so far); a layer named by `as` is
+##   told more by a later `tell`; a setting whose row `moves` takes a moving value, its numbers drawn where written; the
+##   elements layer so told holds and plays what a coded twin's does; `view: false` leaves the camera still. Control: a
+##   declaration with drift moves it.
 ## - Every declaration in data/scenes/ is its scene alone (no scene file of its name stands in for it), builds clean on every
 ##   seed, reaches each option of its choices, and the roster's inspector rows show its settings.
 
@@ -46,6 +50,22 @@ const FIXTURE := {
 		"light": {"if": {"of": "kind.lit"}, "then": "lit", "else": "dark"}, "first": {"of": "kind.name", "is": "a"}},
 }
 
+## The new grammar on the elements layer: a list of rows, a layer told after its making, moving settings, no drift.
+const ELEMENTS := {
+	"label": "Elements", "blurb": "A unit's elements.", "framing": "field", "view": false,
+	"steps": [
+		{"let": "n", "roll": [2, 4], "type": "count"},
+		{"layer": "elements", "as": "field",
+			"set": {"layout": "iso", "shape": "cube", "grid": {"of": "n"}, "gate": {"roll": [0.2, 0.6]}}},
+		{"let": "rows", "repeat": {"of": "n"}, "each": {"a": {"roll": [0, 1]}, "b": {"of": "item.a", "plus": {"of": "index"}}}},
+		{"tell": "field", "set": {
+			"hue": {"roll": [0, 1]},
+			"level": {"signal": "band", "at": "place", "times": {"roll": [0.5, 1.5]}, "gate": [0.2, 0.8], "follow": 0.5},
+			"gate_drive": {"mix": [0.1, {"signal": "energy", "times": {"roll": [0.2, 0.4]}}]}}},
+	],
+	"params": {"rows": {"of": "rows"}},
+}
+
 var _fails := 0
 var _stub: GDScript
 
@@ -64,6 +84,7 @@ func _initialize() -> void:
 	_stub.reload()
 	_twin()
 	_told()
+	_elements()
 	_errors()
 	_declarations()
 	print("scene_play_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -183,6 +204,56 @@ func _told() -> void:
 
 
 # ---------------------------------------------------------------------------
+# Lists, a layer told later, moving settings
+# ---------------------------------------------------------------------------
+
+func _elements() -> void:
+	var f := AudioFeatures.new()
+	f.energy = 0.7
+	f.bands.resize(AudioFeatures.BAND_COUNT)
+	for b in AudioFeatures.BAND_COUNT:
+		f.bands[b] = float(b) / float(AudioFeatures.BAND_COUNT)
+	var same := 0
+	for seed in 8:
+		var s: GhostScene = _stub.new()
+		s.declaration = ELEMENTS
+		s.init_with_seed(seed)
+		var zoom := s.view.zoom
+		for i in 3:
+			s.update(f, 0.1)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed
+		var n := rng.randi_range(2, 4)
+		var layer := Layer.make("elements", rng, {"layout": "iso", "shape": "cube", "grid": n, "gate": rng.randf_range(0.2, 0.6)})
+		var rows: Array = []
+		for i in n:
+			var a := rng.randf_range(0.0, 1.0)
+			rows.append({"a": a, "b": a + i})
+		layer.call("tell", {"hue": rng.randf_range(0.0, 1.0),
+			"level": {"signal": "band", "at": "place", "times": rng.randf_range(0.5, 1.5), "gate": [0.2, 0.8], "follow": 0.5},
+			"gate_drive": {"mix": [0.1, {"signal": "energy", "times": rng.randf_range(0.2, 0.4)}]}})
+		for i in 3:
+			layer.update(f, 0.1, Vector2.ONE)
+		var played: PackedFloat32Array = s.layers[0].get("_levels")
+		if _text(s.params) == _text({"rows": rows}) and _layers(s.layers).get_slice("\n", 0) \
+			== _layers([layer]).get_slice("\n", 0) \
+				and played == layer.get("_levels") and played.size() == n * n and played[n * n - 1] > 0.0 \
+				and (s.get("_play") as ScenePlay).error.is_empty() and s.view.zoom == zoom:
+			same += 1
+		s.free()
+	_ok(same == 8,
+		"a list, a layer told later and its moving settings draw and play what a coded twin does, the camera still (%d of 8)"
+		% same)
+	var drifting: GhostScene = _stub.new()
+	drifting.declaration = FIXTURE
+	drifting.init_with_seed(1)
+	var before := drifting.view.zoom
+	drifting.update(f, 0.1)
+	_ok(drifting.view.zoom != before, "control: a declaration with drift moves the camera")
+	drifting.free()
+
+
+# ---------------------------------------------------------------------------
 # Names
 # ---------------------------------------------------------------------------
 
@@ -195,10 +266,14 @@ func _errors() -> void:
 		"no table named 'airs'": {"let": "air", "pick": "airs"},
 		"no mood named 'plaid'": {"let": "scheme", "scheme": ["plaid"]},
 		"read each frame": {"layer": "fog", "set": {"alpha": {"signal": "energy"}}},
+		"no layer named 'mist'": {"tell": "mist", "set": {}},
+		"is told nothing after": {"layer": "fog", "as": "f", "set": {}},
 	}
 	for why in cases:
 		var bad: Dictionary = FIXTURE.duplicate(true)
 		(bad["steps"] as Array).append(cases[why])
+		if why == "is told nothing after":
+			(bad["steps"] as Array).append({"tell": "f", "set": {"alpha": 0.1}})
 		var err := String(_declared(bad, 1)[2])
 		_ok(err.contains(why), "an error names it: %s" % why)
 

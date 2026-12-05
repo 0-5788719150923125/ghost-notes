@@ -665,3 +665,476 @@ box:
     say: "The cards lie in tidy piles inside."
   - when: loose
     say: "The cards lie at mixed angles inside."
+
+# THE SET DRESSER'S TOOLS (SetDresserTools), each by its row: its name, what the set dresser reads of it, and its arguments' words.
+tools:
+  put:
+    label: Put
+    blurb: >-
+      Make things for the table you are setting: each new thing is added, and a thing with the same name as one already there is
+      replaced - keeping where it stands on the blueprint unless `at` is given again. Give the materials they use (added to the
+      table's, or replacing one of the same name), the table's air (`effects`, each replacing one of the same name), its light
+      (`light`, part by part) and, if you like, the table's idea. Things, materials, effects and the light are written exactly as
+      in the format you were shown. Answers with what was built - each thing's size, anything the builder had to leave out or
+      guess, whether it is taller than its place can show, where the sun falls - and a picture of the things you put, each on its
+      own tile on a centimeter grid.
+    args:
+      things: >-
+        things, each {name, why, group, parts} - and, if you know it yet, `at` [x, z], `turn` and `on` (the thing it rests on or
+        in); or {kept, name, at, turn, on} to put a prop from the library by its name, as it was kept
+      materials: "materials by name, each {kind, color, ...}"
+      effects: "the air: fog, motes, bursts and drifts, each {name, kind, ...}"
+      idea: "two or three sentences: this table, and the reader who set it"
+      top: >-
+        the table's top: {shape, size, corner, sides, scallops, thickness, edge, material, boards, tiles, pattern, inlay, relief,
+        why} - replaces the top before
+      layers: >-
+        cloths laid on the top, bottom first: each {name, what, outline, size, drop, at, turn, fabric, pattern, border, fringe,
+        relief, sheen}, replacing a layer of the same name (a new one goes on top)
+      light: >-
+        the table's light, {why, sky, sun, through, clouds, wind, birds, lamps, shadows}: each part given replaces that part (null
+        takes it away); in `through`, `lamps` and `shadows` an entry replaces the one of the same name (an empty list takes them
+        all away)
+      sound: >-
+        what the place sounds like behind the reader, {why, wind, water, rain, fire, stream, insects, ride}: each part given
+        replaces that part (null takes it away)
+      ride: >-
+        what the table is aboard, when it moves: {on, rough, speed, why} - replaces the ride before ({} takes it away: the table
+        stands still)
+      assembly: >-
+        what is built on this table from many small parts, when the show builds something: {colors, base, stock} - replaces the
+        assembly before ({} takes it away)
+  remove:
+    label: Remove
+    blurb: >-
+      Take things - or effects of its air, layers, or parts of its light (what the sun falls through, a lamp or a shadow, by name;
+      or "sun", "clouds", "wind", "birds", or "light" for all of it), its sound ("sound") or its ride ("ride") - off the table you
+      are setting, by name.
+  blueprint:
+    label: Blueprint
+    blurb: >-
+      Lay the things out on the table's BLUEPRINT and draw it: the table from straight above as a plan, black on white, ruled in
+      centimeters from the middle of the reading (x to the reader's right, z toward the reader; the far side negative) - the top
+      and its cloths, where the cards go (hatched: nothing stands there), the reader's hands, the camera's frame (gray past it),
+      lines saying how tall a thing there can be and still be seen whole, the line flames stand behind, and every thing placed:
+      its foot as it stands, numbered as put numbers it, a tick toward its front. Give `things` to place them first, each {name,
+      at: [x, z], turn, scale, on}: only what changes need be given. A thing given `on` rests on or in that other thing - on its
+      top, or on the floor inside it where it is open - at its `at` (over the middle of that thing where it has none). Answers with
+      the drawing and, for each thing, where it stands, its foot and height against the height its spot shows, and what moved it
+      or kept it off.
+    args:
+      things.at: "[x, z]: centimeters from the middle of the reading - x to the reader's right, z toward the reader"
+      things.turn: "degrees about its middle; 0 faces its front to the reader"
+      things.scale: "larger or smaller than built, 0.25 to 2 (1 as built)"
+      things.on: "the name of the thing it rests on or in; \"\" to stand it on the table again"
+  library:
+    label: Library
+    blurb: >-
+      Search the library of props kept from earlier tables: each one proven, built and pictured already. Say what you need in a
+      few words; answers with the closest kept props - name, what it is, its size and what it is made of - or none. Put one with
+      put's {kept: name}. A kept prop goes on a table only when it is what this table needs.
+    args:
+      need: what you need, in a few words
+  look:
+    label: Look
+    blurb: >-
+      Look at one thing close up, from four sides - its front, its right side, from above, and as the camera at the reader's chair
+      sees it - on a centimeter grid (a brighter line every 5 cm).
+  set:
+    label: Set
+    blurb: >-
+      Stand everything on this episode's own table as the show will - its cloth, its room, its lights, the deck at its side and the
+      cards laid face down where the reading lays them - and photograph it from the camera's place: what the viewer will see.
+      Answers with the picture, where each thing stood, what was moved, made smaller or left off, and which light leads. `numbers:
+      true` tags each thing with its blueprint number in the picture (the viewer never sees them).
+  overhead:
+    label: Overhead
+    blurb: >-
+      Photograph the table from straight above, lit as the show lights it: the top, its edge and its layers as laid, the things on
+      it and the cards face down in their spread, the reader's side at the bottom, and a yellow line round the stretch the camera
+      sees. A plan, for laying cloths square or as a diamond and seeing what hangs over the edge.
+  watch:
+    label: Watch
+    blurb: >-
+      Watch something on this episode's own table in motion - one effect of its air, or a moving part of its light: a burst
+      photographed four times in the second after the moment it marks (a card leaping from the deck, one held up and twirled...),
+      fog or motes four times a few seconds apart, a drift through a gust; "clouds" as one passes over the sun, "wind" through its
+      strongest gust, "birds" as a shadow crosses, what the sun falls through as it stirs, a lamp as it flickers, flashes or
+      passes, a shadow as it swings, turns or ripples (by name). A sheet of four pictures.
+  title:
+    label: Title
+    blurb: >-
+      Choose the color the show's name is printed in at the opening, over this table thrown far out of focus - the video's first
+      seconds, and its thumbnail. Answers with a picture of that opening and how far the color stands out from the table behind
+      the name.
+    args:
+      color: "#rrggbb"
+      why: "a few words: what it stands out against, and why it belongs to this table"
+  submit:
+    label: Submit
+    blurb: >-
+      Hand in the table as it now stands. Answers with what keeps it from being set, if anything; otherwise the table is done, and
+      so is your work.
+
+# What the tools are, told beside them.
+instructions: >-
+  Tools for setting the reader's table: build the table itself and lay its cloths, make things, lay them out on the table's
+  blueprint, light it, look at them, see the table as the camera will film it, watch what moves, and submit it.
+
+# What the tools answer, each by the name SetDresserTools asks for it.
+replies:
+  closed: The table has been handed in and its tools are closed.
+  no_tool: >-
+    There is no tool called "{{name}}": put, remove, blueprint, library, look, overhead, set, watch, title and submit are the
+    tools.
+
+  # --- put: what was built
+  nothing_put: >-
+    Nothing was put: give `things` (a list of things), `materials`, `effects`, the table's `top` or `layers`, its `light`, its
+    `sound`, its `ride`, or an `idea`.
+  # One of the show's fixed things stands as the brief writes it, never put again.
+  fixed_placed: >-
+    "{{name}}" is one of the show's fixed things: it stands as the brief writes it, and is not put again - place it with blueprint
+  fixed: "\"{{name}}\" is one of the show's fixed things: it stands as the brief writes it, and is not put again"
+  put: "Put {{things}} thing{{^one}}s{{/one}} (the table now holds {{all}}):"
+  air: "The air ({{effects}} effect{{^one}}s{{/one}} in all):"
+  assembly:
+    - "The assembly: {{#none}}none{{/none}}{{^none}}a plate of {{size}} studs, stock: {{stock}}{{/none}}."
+    - each: said
+      say: "- {{it}}"
+  # What is built is in the picture whole, by the end.
+  model_cut: >-
+    THE MODEL WOULD BE CUT OFF: where its plate stands, its top rises {{cm}} cm past the top of the picture. Bring the plate toward
+    the reader until all of it is seen (`base` `at`: the larger its z, the nearer).
+  model_whole: "All of the model is in the picture where its plate stands, with {{cm}} cm to spare at its tallest."
+  junk: "{{junk}} of the things given {{#one}}was{{/one}}{{^one}}were{{/one}} not an object {name, parts, ...} - left out."
+  noted:
+    - "Materials:"
+    - each: notes
+      say: "  - {{it}}"
+  kept_none: "nothing called \"{{name}}\" is kept in the library - search it with library"
+  kept_fixed: "\"{{name}}\" is one of the show's fixed things, which stand already"
+
+  # --- library: never the whole list, so a favorite is not put on every table
+  need: Say what you need, in a few words.
+  library_none: "Nothing kept in the library fits \"{{need}}\": make it yourself."
+  library_found:
+    - "Kept in the library, closest first - put one with {\"kept\": its name}, and only where this table needs it:"
+    - each: found
+      say: "- \"{{name}}\"{{#line}} - {{line}}{{/line}}: {{size}}; {{#kinds}}{{kinds}}{{/kinds}}{{^kinds}}no materials of its own{{/kinds}}"
+
+  # --- remove and look
+  stays: "{{name}} (one of the show's fixed things, which stay)"
+  taken_off: "Taken off: {{names}}."
+  not_on: "Not on the table: {{missing}}. On it: {{on}}."
+  # What is on the table, or in its air, where nothing is yet.
+  nothing_yet: nothing yet
+  no_thing: "No thing called \"{{name}}\" is on the table. On it: {{on}}."
+  unbuildable: "\"{{name}}\" has nothing the builder can make: {{troubles}}"
+
+  # --- set: the table from the camera's place
+  nothing_built: Nothing on the table can be built yet - put things first.
+  # Why no table can be stood in this run.
+  why_unstood: "{{#see}}no ghost session{{/see}}{{^see}}no renderer{{/see}}"
+  unstood: "The table cannot be stood in this run ({{why}}), so there is no picture of it: judge it by what put told you."
+  nothing_placed: "Nothing is placed on the blueprint yet: give each thing its `at` with blueprint, then set the table."
+  unstood_now: "The table could not be stood: {{error}}"
+  set: "The table, from the camera's place{{#deck}} - the deck at the {{deck}}, {{cards}} cards face down in their spread{{/deck}}:"
+  waiting: "Not yet placed, so not on the table: {{names}} - place them with blueprint."
+  led: "The light is led by {{key}}.{{#held}} Held down by pale cloth near it: {{held}}.{{/held}}"
+  table: "The table: {{table}}."
+  # Where each thing stood. A thing the table made smaller to fit is said at the size it is shown, never as a fault.
+  stood_placed: >-
+    - {{name}} ({{place}}): {{x}} cm {{#right}}right{{/right}}{{^right}}left{{/right}} of the middle, {{z}} cm
+    {{#near}}toward the camera{{/near}}{{^near}}back{{/near}}; {{tall}}% of the picture's height{{#shrunk}} - shown at {{size}}% of
+    its size, to fit (as it may be){{/shrunk}}
+  stood_written: >-
+    - {{number}}{{name}}: {{#rests}}on {{on}} ({{up}} cm up) {{/rests}}at {{at}}; {{tall}}% of the picture's height{{#notes}} -
+    {{notes}}{{/notes}}
+  left_off_why: "- {{number}}{{name}}: LEFT OFF - nowhere within {{most}} cm of where it was written may it stand ({{why}})"
+  left_off: "- {{name}}: LEFT OFF - no room for it in its place, clear of the cards, in the shot and not in front of another group"
+  # What is wrong with a thing written where it stands. Out of the shot for the work or for what it gives, or partly cut off by the
+  # frame's side, is no fault: a full table runs off the sides.
+  moved: "MOVED {{cm}} cm from where it was written, {{written}}: {{why}}"
+  cut_top: >-
+    {{height}} cm tall where the frame shows {{room}} cm: its top is cut off - stand it nearer the reader, or make it shorter
+  out_giving: "out of the shot, giving the picture {{gives}}"
+  out_worked: out of the shot, waiting there for the work to bring it in
+  out_idle: >-
+    NOT IN THE SHOT and giving the picture nothing - no light, no shadow, nothing rising into it: move it in, or take it off
+  part_shown: "only {{shown}}% of it is in the shot"
+  # A free part or loose thing built into what is round it.
+  laid_out: >-
+    - {{what}} was built {{mm}} mm into {{in}}, and is laid out of it as a hand would set it down: write it resting there
+  laid_through: >-
+    - {{what}} stands {{mm}} mm through {{in}}, which has no room for it: give it room (a hole, a ring, a box with `wall`) or stand
+    it elsewhere
+
+  # --- blueprint: each thing placed by name, then the table drawn as a plan
+  odd_entry: "an entry that is not {name, at, turn, scale} - left out"
+  unput: "nothing called \"{{name}}\" has been put - make it with put first"
+  fixed_stands: "\"{{name}}\" is one of the show's fixed things: it stands where the brief puts it - build round it"
+  fixed_size: "\"{{name}}\" stands at the size the brief writes - its scale is not changed"
+  unplaceable: "\"{{name}}\" {{where}} - not placed"
+  # Where a thing never placed stands: the cards' box where the table keeps it, a strand along its path.
+  stands_by: "{{#box}}stands where the table keeps the cards' box{{/box}}{{^box}}lies where its path is written{{/box}}"
+  bad_at: "\"{{name}}\": `at` is two numbers, [x, z] in centimeters - not moved"
+  not_number: "\"{{name}}\": `{{key}}` is a number - unchanged"
+  no_rest: "\"{{name}}\": nothing called \"{{on}}\" has been put for it to rest on - it stays where it was"
+  self_rest: "\"{{name}}\" cannot rest on itself - it stays where it was"
+  placed: "Placed: {{names}}."
+  no_drawing: "(No drawing: {{#spent}}no looks left{{/spent}}{{^spent}}{{why}}{{/spent}}.)"
+  undrawn: "The blueprint could not be drawn: {{error}}"
+  blueprint: >-
+    The blueprint - the table from above, in centimeters from the middle of the reading; each thing numbered as put numbers it:
+  work_spot: >-
+    The work's spot (the cross): at [{{x}}, {{z}}] - each thing is brought here while it is worked; what is worked where it stands
+    (a pot over its fire) stands right beside it, near the reader and large in the shot.
+  # Every thing on the blueprint, in words, numbered as put numbers it.
+  plan_unplaced: "{{head}}: NOT YET PLACED - give it `at`{{#on}} (\"{{on}}\", which it is `on`, is not on the table){{/on}}"
+  plan_unbuilt: "{{head}}: nothing the builder can make"
+  plan_left_off: >-
+    {{head}}: LEFT OFF - written {{where}}, and nowhere within {{most}} cm of it may it {{#rests}}rest{{/rests}}{{^rests}}stand{{/rests}}
+    ({{#known}}{{why}}{{/known}}{{^known}}no room{{/known}})
+  plan: >-
+    {{head}}: {{where}}{{#scaled}}, at {{scale}}% of its size{{/scaled}}{{#rests}}; resting {{up}} cm up{{/rests}}{{#seen}}; foot {{x}}
+    x {{z}} cm, {{height}} cm tall - its spot shows {{room}} cm{{notes}}{{#hands}}; it stands in the reader's hands, in front of the
+    cards{{/hands}}{{/seen}}{{^seen}}; its spot shows {{room}} cm{{/seen}}
+  # A height a spot shows where the frame's top never comes down over it.
+  any_height: any height
+  # Where a thing is written to stand, and on what it rests.
+  where: >-
+    {{#box}}by the deck{{/box}}{{#draped}}draped{{/draped}}{{#over}}on {{on}}, over its middle{{/over}}{{#loose}}not yet
+    placed{{/loose}}{{#at}}{{#on}}on {{on}} {{/on}}at {{at}}{{#turn}}, turned {{turn}}{{/turn}}{{/at}}
+  no_layers: >-
+    (No layers are put yet, so the painting lies on it as a 120 x 72 cm cloth, as on every table before. Put `layers` to lay your
+    own, or `layers: []` for a bare top.)
+
+  # --- overhead, watch and title
+  unseen_above: "The table could not be seen from above: {{error}}"
+  overhead: "The table from straight above, the reader's side at the bottom; the yellow line is the edge of what the camera sees."
+  nothing_moves: "Nothing called \"{{name}}\" moves on this table. In its air: {{air}}. In its light: {{light}}."
+  unbuilt: "\"{{name}}\" cannot be built: {{troubles}}"
+  air_unstood: "The table cannot be stood in this run ({{why}}), so its air cannot be watched: judge it by what put told you."
+  light_unstood: "The table cannot be stood in this run ({{why}}), so its light cannot be watched: judge it by what put told you."
+  unwatched: "\"{{name}}\" could not be watched: {{error}}"
+  # When each of a watch's pictures was taken: after a burst's moment, on into fog or motes, into the light's motion.
+  frame_after: "{{s}} s after"
+  frame_on: "{{s}} s on"
+  frame_in: "{{s}} s in"
+  pictures: "Four pictures, left to right and down: {{frames}}{{#burst}} the moment it marks, as the table stages it{{/burst}}."
+  not_color: "\"{{color}}\" is not a color: give `color` as #rrggbb."
+  printed: "The show's name is printed in {{color}}."
+  title_unstood: "The opening cannot be shown in this run ({{why}}): judge the color against the cloth you were shown."
+  unopened: "The opening could not be shown: {{error}}"
+  opening: >-
+    The opening - the video's first seconds, and its thumbnail - with the name over this table thrown out of focus. Against the
+    table behind it, the name's color stands at a contrast of {{contrast}} where it is weakest (1 is the same color; 3 reads at a
+    glance; 4.5 and up stands out even as a small thumbnail).
+
+  # --- submit: each asked once before it is handed in - placed, seen since its last change, the model whole in the picture,
+  # nothing out of the shot for nobody, the name given a color
+  unplaced: >-
+    Not placed on the blueprint: {{names}}. Place them with blueprint and set the table again - or submit again, and the table finds
+    each a spot of its own.
+  unseen: >-
+    You have not seen the table as it now stands: call set, look at the frame, fix what it shows, then submit. (Submit again
+    unchanged to hand it in as it is.)
+  model_cut_off: >-
+    The model's top is cut off by the frame by {{cm}} cm where its plate stands. Bring the plate toward the reader (`assembly` `base`
+    `at`: the larger its z, the nearer). (Submit again to hand the table in as it is.)
+  # A thing nobody sees, that the work never fetches and that gives the picture nothing, is built for nobody.
+  idle: >-
+    Out of the shot, giving the picture nothing and not built to be worked: {{names}}. The viewer never sees them and the work cannot
+    use them. Bring them into the picture - stores of one kind together in one holder the camera sees - or take them off, and set the
+    table again. A thing may stand out of the shot when the work fetches it, or when it gives the picture light, a shadow, or steam or
+    smoke rising into it. (Submit again to hand it in as it is.)
+  untitled: >-
+    You have not chosen the color the show's name is printed in over this table: call title and look at the opening. (Submit again to
+    hand the table in with the name in its usual cream.)
+  unwritten: "The table could not be handed in: {{error}}"
+  handed_in: "Handed in: {{things}} thing{{^one}}s{{/one}}. The table is set - your work is done; end with one short line."
+
+  # --- the sound and the ride, as they will be heard and felt
+  no_sound: "The sound: none - the reader alone, in a quiet room."
+  sound: "The sound: {{sound}}."
+  wind_silent: "  - the light's wind blows silently: give the sound a `wind` if it should be heard"
+  ride_unheard: "  - the ride is felt and never heard: give the sound a `ride` if it should be heard"
+  ride_silent: "  - the sound's `ride` is silent: the table has no `ride`"
+  no_ride: "The ride: none - the table stands still."
+  ride: "The ride: {{ride}} - {{how}}. The camera rides with the table: a faint buzz, a quick jolt at a bump."
+  knock: "a wheel knocks over a rail joint every {{s}} s"
+  patter: "small jolts {{n}} times a second"
+  jolt: "a hard jolt about every {{s}} s"
+  no_jolt: no hard jolt
+  moving: "  What moves with it: {{moving}}."
+  none_moving: "  Nothing on the table moves with it yet: give a part or a group that would really move a `move`."
+  # What a moving part does, by its move's kind.
+  move_kind: >-
+    {{#sway}}sways{{/sway}}{{#tremble}}trembles{{/tremble}}{{#swing}}swings{{/swing}}{{#needle}}a needle{{/needle}}{{#rock}}rocks{{/rock}}{{#slosh}}a
+    liquid that sloshes{{/slosh}}
+
+  # --- the light, as it will be built
+  no_light: "The light: none of its own - the table is lit as every table was, by a lamp over it and candles in the room."
+  light: "The light: {{light}}."
+  sun_reach: >-
+    The sun reaches {{seen}}% of the table the camera sees, and {{cards}}% of where the cards lie (the deck, the shuffle, the
+    spread).
+  clouds_over: "Clouds: the sun is behind them all the while - the sky is covered, the sun a glow through it."
+  clouds_none: >-
+    Clouds: none crosses the sun in the first ten minutes ({{cloud}}% of the time in cloud) - give them more cover, or bigger ones.
+  clouds: >-
+    Clouds: the sun is behind cloud {{cloud}}% of the first ten minutes - {{passings}} passing{{^one}}s{{/one}} over it,
+    {{#range}}each {{least}} to {{most}} s{{/range}}{{^range}}{{most}} s{{/range}}.
+  birds: >-
+    Birds: {{birds}} crossing{{^one}}s{{/one}} in the first ten minutes, each shadow over the table for about {{over}} s.
+  lamp_moved: "  - \"{{name}}\" would be seen where it was put: moved up out of the shot, to {{cm}} cm over the table."
+  shadows: "Shadows out of the shot:"
+  # Where a shadow out of the shot falls: how much of what the camera sees and of where the cards lie, and whether it was raised
+  # along its light's ray to stay out of the shot.
+  shadow: >-
+    - "{{name}}" ({{kind}}, {{#around}}round {{by}}{{/around}}{{^around}}{{#sun}}the sun's{{/sun}}{{^sun}}{{by}}'s{{/sun}}{{/around}}):
+    {{#misses}}its shadow misses the table the camera sees - aim it nearer the middle, or let it hang lower{{/misses}}{{^misses}}its
+    shadow covers {{seen}}% of the table the camera sees, {{where}}, and {{cards}}% of where the cards lie{{/misses}}{{#raised}};
+    raised along its light to {{cm}} cm, out of the shot and clear of the table{{/raised}}.
+  # Where on the table a point is.
+  over: >-
+    over {{#far}}far {{/far}}{{#near}}near {{/near}}{{#left}}the left{{/left}}{{#right}}the right{{/right}}{{#middle}}the
+    middle{{/middle}}
+  # The light in a line, for the table's own picture: what moves in it that a still picture does not show.
+  light_line: >-
+    The light in this picture: {{light}}{{#still}} - photographed with {{#sun_out}}the sun out{{/sun_out}}{{#both}} and
+    {{/both}}{{#no_bird}}no bird crossing{{/no_bird}}{{/still}}{{#moving}}; watch {{moving}} to see {{#many}}them{{/many}}{{^many}}it{{/many}}
+    move{{/moving}}.
+  wind: >-
+    The wind{{^written}} (none written: still air, a faint breath){{/written}}: {{gusts}} gust{{^one}}s{{/one}} in the first ten
+    minutes, the strongest {{most}} m/s over a breeze of {{breeze}}.
+  held_fast: "  - \"{{name}}\": nothing lying is ever lifted (grip 1)."
+  lifts: "  - \"{{name}}\": {{lifts}} of those gusts blow hard enough ({{lift}} m/s) to lift what lies on the cloth{{^lifts}} - none will: lower its grip, or give the wind more gusts{{/lifts}}."
+  # What moves in the light where nothing does.
+  still_light: nothing that moves
+
+  # --- what is asked of each picture: say what it shows, then judge it against what was meant
+  judge_thing: >-
+    Before you go on, say what each picture actually shows - its shape and proportions against the grid (1 cm squares, a brighter
+    line every 5), its material - and whether a stranger would name it as you did. Put again what does not read: a part floating or
+    sunk, a thing too flat or too small to read, a vessel that reads as a plate, a bundle that reads as a stick.
+  judge_table: >-
+    Before you submit, say what the frame actually shows: can each thing be told for what it is at this size, is any hidden, crowded
+    or left off, and does the light come from where you meant? Fix what does not - move things with blueprint - and set the table
+    again.
+  # When every thing stood in the shot: the table is set, and it is told so. The table makes a thing smaller only as far as it still
+  # reads (LayoutPlacer.stand), and leaves off what will not fit even so.
+  judge_set: >-
+    Every thing stands where you wrote it, none left off or cut at its top, and none out of the shot but what the work fetches or what
+    gives the picture light, a shadow or something rising into it. Say what the frame actually shows: can each thing be told for what
+    it is, and does the light come from where you meant? If so, the table is set - {{#titled}}submit it{{/titled}}{{^titled}}choose
+    the title's color and look at the opening, then submit{{/titled}}. Set it again only to fix what is plainly wrong.
+  judge_air: >-
+    Say what the pictures show of it: is it where you meant, as thick or as bright as you meant, in colors that belong to this table -
+    and can every card still be seen through it? Put it again to change it.
+  judge_overhead: >-
+    Say what the plan shows: the top's shape and edge, each layer where you meant it and turned as you meant, what hangs over the
+    edge, and whether the cloths, the things and the cards sit together as one table. Put again what does not.
+  judge_blueprint: >-
+    Say what the drawing shows: does it read as a reader's table set on purpose and full - groups packed close, small things in the
+    gaps, some things resting on or in others (dashed), heights stepping up toward the back, the cards' room bare, things out toward
+    the sides and the back, some cut by the frame's sides - or as things scattered evenly over bare cloth? Is any thing moved or kept
+    off from where you wrote it, standing in the reader's hands, or taller than its spot shows (a red number)? Place again what is
+    wrong; when the plan is right, set the table and look at it as the camera will.
+  judge_title: >-
+    Say what the picture shows: can the name be read at a glance - and would it still be, shrunk to a thumbnail the size of a stamp?
+    Does its color stand clear of every part of the table behind it, and belong to this table's world? Choose again if not.
+  judge_light: >-
+    Say what the pictures show of the light: where it comes from, what it falls through and where its shade lies, whether it moves as
+    you meant - and whether it is the light of this episode's world and hour, with every card still readable in it. Put it again to
+    change it.
+
+  # --- each thing as built: its place, its size, its flames, and what the builder could not make as written
+  unbuilt_thing: >-
+    {{number}}. {{name}}: NOTHING BUILT - {{#troubles}}{{troubles}}{{/troubles}}{{^troubles}}it has no part the builder can
+    make{{/troubles}}
+  thing: >-
+    {{number}}. {{name}} ({{where}}{{#group}}, group {{group}}{{/group}}): {{size}}, {{parts}} part{{^one}}s{{/one}}{{#lit}},
+    {{flames}} flame{{^one_flame}}s{{/one_flame}}{{/lit}}
+  moves: "   moves: {{moves}}"
+  shrunk: "larger than {{cm}} cm across: built smaller, whole"
+  triangles: >-
+    past the {{most}} triangles a thing may be built of: its last {{over}} part{{^one}}s{{/one}} left out - fewer points, sides or
+    copies make room
+  unlit: "{{unlit}} of its flames stay unlit: a table lights at most {{things}} things, {{flames}} flames on one"
+  too_tall: "{{height}} cm tall, and where it stands the frame shows only {{room}} cm: its top will be cut off"
+  # What moves in a built thing: each kind, how many, where it is held and how fast it rings on the ride.
+  mover: "{{kind}}{{#many}} x{{n}}{{/many}}, held at [{{x}}, {{y}}, {{z}}]{{#hz}}, {{hz}} times a second{{/hz}}"
+  movers: "{{movers}}{{#still}} - nothing moves it yet: the table has no ride and no wind{{/still}}"
+  # What the builder cannot make of a thing as written, one line each.
+  no_parts: it has no parts
+  not_place: "\"{{place}}\" is not a place: it will stand at the back"
+  at_unplaced: "its `at` is not [x, z] in centimeters: it is not placed"
+  rests_on_nothing: "nothing called \"{{on}}\" has been put for it to rest on: it stands on the table"
+  past_parts: "part {{part}} and the rest: past the {{most}} parts a thing may have - left out"
+  not_part: "part {{part}} is not a part - left out"
+  too_deep: "group {{part}} is more than {{most}} groups deep - left out, with everything in it"
+  not_shape: "part {{part}}: \"{{shape}}\" is not a shape - left out"
+  lathe_short: "part {{part}}: a lathe's profile needs two [radius, height] points or more - left out"
+  tube_short: "part {{part}}: a tube's path needs two [x, y, z] points or more - left out"
+  sculpt_bare: "part {{part}}: a sculpt needs `strokes`, each with `points` [[x, y, z, r], ...] - left out"
+  # A rod thinner than the sculpt is cut comes out broken: said before it is built, with how thick to make it.
+  sculpt_thin: >-
+    part {{part}}: stroke {{stroke}} is {{thick}} cm thick at its thinnest, finer than this sculpt is cut (about {{cell}} cm) - it may
+    come out broken or vanish: make it thicker, or the sculpt smaller
+  part_note: "part {{part}}: {{note}}"
+  flame_still: "part {{part}}: a part with a flame never moves - its move is left out"
+  warp_bad: "part {{part}}: its warp is not {\"bend\": ..., ...} - not warped"
+  warp_unknown: "part {{part}}: \"{{warp}}\" is not a warp - ignored"
+  no_material: "part {{part}} names no material - painted in the deck's colors"
+  unknown_material: "part {{part}}: \"{{material}}\" is not one of the table's materials - painted in the deck's colors"
+  # What the builder cannot make of a material as written.
+  material_not: "\"{{name}}\" is not a material {kind, color, ...} - painted"
+  material_kind: "\"{{name}}\": \"{{kind}}\" is not a kind of material - painted"
+  material_color: "\"{{name}}\": its color is not #rrggbb - one of the deck's colors"
+  material_play: "\"{{name}}\": \"{{play}}\" is not a play of light - none"
+  # The table as a whole against what the look asked for: lit things, and the others.
+  tally: >-
+    The table: {{lit}} lit thing{{^one_lit}}s{{/one_lit}} ({{asked}} asked for), {{others}} other thing{{^one_other}}s{{/one_other}}
+    ({{least}} to {{most}} asked for).
+
+  # --- the air as built: what each effect is, where or when, and what the builder could not use
+  unbuilt_air: >-
+    - {{name}}: NOT BUILT - {{#troubles}}{{troubles}}{{/troubles}}{{^troubles}}there is more air than a table
+    holds{{/troubles}}
+  fog: "fog {{where}}, density {{density}}, reaching {{height}} cm"
+  motes: "{{count}} {{where}}, {{size}} mm{{#lit}}, lit{{/lit}}"
+  burst: "{{look}} on {{on}} ({{#listed}}times {{times}}{{/listed}}{{^listed}}{{which}}{{/listed}}), {{count}} of them, {{size}} mm"
+  drift: >-
+    {{look}} {{#above}}falling from overhead{{/above}}{{^above}}blown in on the wind{{/above}}, one every {{every}} s or so and up to
+    {{shake}} a gust, {{size}} mm, {{settle}}% settling, grip {{grip}}{{#lies}}, {{lying}} lying at the start{{/lies}}
+  air_kind: "\"{{kind}}\" is not a kind of effect ({{kinds}})"
+  air_where: "\"{{where}}\" is not a place in the air: {{places}}"
+  air_look: "\"{{look}}\" is not a look of {{kind}}: {{looks}}"
+  air_size: "a {{look}} is {{least}} to {{most}} mm: its size was kept within that"
+  air_speck: "a {{look}} is a dark speck and carries no light: it was left unlit"
+  drift_look: "\"{{look}}\" is not a look of drift: {{looks}}"
+  drift_size: "{{look}} are {{least}} to {{most}} mm: their size was kept within that"
+  drift_from: "\"{{from}}\" is not where a drift comes from ({{froms}}): above"
+  air_moment: "\"{{on}}\" is not a moment: {{moments}}"
+  air_jumper: "no card leaps out of the deck in this reading: a burst on \"jumper\" would never be seen"
+  # The air in a line, for the table's own picture: what is in it, and that a burst is watched.
+  air_fog: "{{name}} (fog, {{where}})"
+  air_drift: "{{name}} ({{look}}, one every {{every}} s or so{{#lies}}, {{lying}} lying{{/lies}})"
+  air_line: >-
+    The air in this picture: {{#still}}{{still}}{{/still}}{{^still}}none still{{/still}}.{{#bursts}} Its {{bursts}}
+    burst{{^one}}s{{/one}} only show at {{#one}}its{{/one}}{{^one}}their{{/one}} moment - watch {{#one}}it{{/one}}{{^one}}each{{/one}}.{{/bursts}}
+
+  # --- the looks left
+  no_renderer: "(No pictures in this run - it has no renderer.)"
+  no_looks: "No looks left: submit the table."
+  last_look: "That was your last look: submit the table."
+  looks_left: "Looks left: {{left}}."
+
+# What each picture shown to the set dresser is labeled (TableProducer): the episode's cloth, and the room, so the light agrees
+# with it.
+picture_surface: "The painting of this episode's surface, seen from above:"
+picture_room: >-
+  The painting of the room past the table, as the reader sees it (only a band of it shows past the table's far edge, out of
+  focus):

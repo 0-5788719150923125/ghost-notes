@@ -8,7 +8,7 @@ extends Node
 ##
 ## One WAV a script, named as it is, in --out. A script of the reading's own (the take cache) is never read or written.
 
-const TAKES := "user://delivery_take"
+const TAKES := "user://delivery_take_probe"
 var host: VoiceHost
 
 
@@ -87,7 +87,7 @@ func _take(text: String, cast: Dictionary, voice: String, dir: String, path: Str
 			continue
 		join.sr = int(got.get("sample_rate", join.sr))
 		var part := Splice.read_wav(wav)
-		DirAccess.remove_absolute(wav)
+		Files.remove(wav)
 		line.append_array(join.add(chunks, i, part, got.get("tokens", []), s, 1.0, got.get("phones", [])))
 	var fx := VoiceFX.new()
 	fx.setup(join.sr)

@@ -21,7 +21,7 @@ func _initialize() -> void:
 	AgentJobs.allow_for_tool(false)        # read-only: nothing here may start an agent
 	TableEpisode.root = ROOT
 	# (its whole folder cleared first: a run that died left an episode begun by hand, and the next run's begin was refused)
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	var ep := TableEpisode.open("whole-show", 5)
 	ep.write_json("plan", {"episode_title": "Whole", "spread": {"name": "", "positions": [{"name": "One"}, {"name": "Two"}]},
 		"staging": {"source": "none"}, "look": CardsLook.sanitize_look({})})
@@ -118,7 +118,7 @@ func _initialize() -> void:
 	var merged := TableProducer.merged_layer(stood, fresh, [{"name": "base"}, {"name": "rust"}, {"name": "lines"}], 1)
 	_ok(merged.map(func(e: Dictionary) -> String: return String(e["id"])) == ["a", "n1", "n2", "c"],
 		"the other layers as they stood (a hand's edits kept), this one's new elements in its place: %s" % str(merged.map(func(e: Dictionary) -> String: return String(e["id"]))))
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	TableEpisode.root = TableEpisode.ROOT
 	if _fails == 0:
 		print("script_whole_check: ALL OK")
@@ -126,16 +126,6 @@ func _initialize() -> void:
 		return
 	print("script_whole_check: %d FAILED" % _fails)
 	quit(1)
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 func _ok(cond: bool, msg: String) -> void:

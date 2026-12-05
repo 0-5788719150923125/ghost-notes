@@ -8,7 +8,7 @@ class_name ClippedPhotosPart
 ## it ([method book_draw_overlay]), and the clips of the sheet's other side behind it. While the words a print hides are read
 ## it curls back from its free edge over a roller toward its clip and settles again after ([method peel_latch]); the open
 ## spread's prints come down before its leaf turns ([method book_turn_ready]; where a pen's plan turns it, as its turn is due,
-## `book_turn_due`). The clips on pages that are not open are flat
+## [method PageState.turn_due]). The clips on pages that are not open are flat
 ## pieces of the page blocks, at their sheet's height ([method book_place_leaves]), so what stands past the block's edge shows
 ## as on a real book.
 ##
@@ -35,6 +35,10 @@ var _drawn: FormatPart = null
 ## ...and what the book and the page drawn share ([OpenBook], [PageDrawing]).
 var book: OpenBook
 var drawing: PageDrawing
+## A page a pen writes in the leaves and the pen's plan ([PageState], [PenState]): when the plan turns the next leaf; null where
+## no pen writes the book.
+var page_st: PageState
+var pen_st: PenState
 
 
 ## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
@@ -42,6 +46,8 @@ func took_parts() -> void:
 	pages = format.asked("the_pages")
 	book = format.asked("the_bound_book")
 	drawing = format.asked("the_page")
+	page_st = PageState.of(format)
+	pen_st = PenState.of(format)
 
 
 const PHOTO_PAPER := Color(0.97, 0.965, 0.95)
@@ -113,7 +119,7 @@ func _tick_peel() -> void:
 	# it): as the voice nears the next spread every photo on this one is sent down, whatever its hold,
 	# and [method book_turn_ready] keeps the leaf still until they are flat.
 	# (where a part plans the turns, a pen's, from its plan: down before the leaf lifts)
-	var due := float(format.asked("book_turn_due", [], NAN))
+	var due := page_st.turn_due(pen_st) if page_st != null and pen_st != null else NAN
 	var turning_soon: bool = due < PEEL_TIME + 0.4 if not is_nan(due) \
 		else (not r.is_empty() and _next_spread_in(r, now) < SETTLE_BEFORE_TURN)
 	for page: Variant in book.needed_pages():

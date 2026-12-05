@@ -119,7 +119,7 @@ static func _run(step: String) -> void:
 	DirAccess.make_dir_recursive_absolute(_abs(DIR))
 	var key := String(_cur["key"])
 	var out := _abs(DIR.path_join("%s.png" % key))
-	DirAccess.remove_absolute(out)
+	Files.remove(out)
 	var spec := _abs(DIR.path_join("%s.json" % key))
 	Files.write_text(spec, JSON.stringify({"url": String(_cur["url"]), "out": out, "width": WIDTH,
 		"height": HEIGHT, "max_height": MAX_HEIGHT, "user_agent": USER_AGENT}))

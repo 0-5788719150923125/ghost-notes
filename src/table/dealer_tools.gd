@@ -12,25 +12,22 @@ class_name DealerTools
 ## A handed-in layout is `layout.json` in the episode's folder (`{positions: [{card, x, z, yaw,
 ## face}]}`); the episode lays its coordinates over the plan's positions ([method TableEpisode.document])
 ## and the table lies its cards there ([method CardPositions.given]). A layout with any trouble is
-## not accepted.
+## not accepted. What the dealer reads of its tools and their answers is rules/table/dealer.yaml's.
 
+const RULES := "table/dealer"
 ## The file a handed-in layout is written to, in the episode's folder.
 const LAYOUT := "layout.json"
 
 const TOOLS := {
-	"place": {"label": "Place", "blurb": "Put a card where it should lie: x and z on the cloth in meters, yaw in degrees (0 = its long side running back to front), face up or down. Placing a card again moves it. Answered with anything the table objects to.",
-		"args": {"card": {"type": "integer", "minimum": 1, "maximum": "{cards}"},
+	"place": {"args": {"card": {"type": "integer", "minimum": 1, "maximum": "{cards}"},
 			"x": {"type": "number"}, "z": {"type": "number"}, "yaw": {"type": "number"},
 			"face": {"type": "string", "enum": ["up", "down"]}},
 		"required": ["card", "x", "z"], "writes": "draft", "by": "_place"},
-	"flip": {"label": "Flip", "blurb": "Turn a placed card face up or face down where it lies.",
-		"args": {"card": {"type": "integer", "minimum": 1, "maximum": "{cards}"},
+	"flip": {"args": {"card": {"type": "integer", "minimum": 1, "maximum": "{cards}"},
 			"face": {"type": "string", "enum": ["up", "down"]}},
 		"required": ["card", "face"], "writes": "draft", "by": "_flip"},
-	"look": {"label": "Look", "blurb": "The whole layout as the table will check it: every card's place, what the table objects to, which cards lie over which, and which are not placed yet.",
-		"writes": "nothing", "by": "_look_answer"},
-	"submit": {"label": "Submit", "blurb": "Hand the layout in. Every card must be placed and nothing objected to.",
-		"writes": "episode", "by": "_submit"},
+	"look": {"writes": "nothing", "by": "_look_answer"},
+	"submit": {"writes": "episode", "by": "_submit"},
 }
 
 var episode: TableEpisode
@@ -49,10 +46,9 @@ func _init(ep: TableEpisode, episode_plan: Dictionary, n: int) -> void:
 
 
 func instructions() -> String:
-	return ("You lay out the cards of one reading on the table. Place each card - card 1 to card %d, in the order they are drawn - "
-		% _n + "where it should lie, then look at the layout, fix what the table objects to, and submit it. "
-		+ "You are never told which card is which: the shuffle decides that.\n\n" + CardPositions.describe(episode.seed)
-		+ _top_line() + "\n\n" + _spread_line())
+	var v := {"cards": _n, "cloth": CardPositions.describe(episode.seed), "positions": _spread_line()}
+	v.merge(_top_words())
+	return say("instructions", v)
 
 
 ## Every operation answers at once: a caller need not await it.
@@ -65,7 +61,7 @@ func _words() -> Dictionary:
 
 
 func _no_tool(name: String) -> Dictionary:
-	return {"text": "", "error": "no tool '%s'" % name}
+	return {"text": "", "error": reply("no_tool", {"name": name})}
 
 
 func _look_answer() -> Dictionary:
@@ -86,42 +82,35 @@ func slots() -> Array:
 func _place(args: Dictionary) -> Dictionary:
 	var k := int(args.get("card", 0))
 	if k < 1 or k > _n:
-		return {"text": "", "error": "there is no card %d - this reading draws %d" % [k, _n]}
+		return {"text": "", "error": reply("no_card", {"card": k, "cards": _n})}
 	if not (typeof(args.get("x")) in [TYPE_INT, TYPE_FLOAT]) or not (typeof(args.get("z")) in [TYPE_INT, TYPE_FLOAT]):
-		return {"text": "", "error": "a place needs x and z, in meters"}
+		return {"text": "", "error": reply("no_place")}
 	_draft[k] = {"x": float(args["x"]), "z": float(args["z"]), "yaw": float(args.get("yaw", 0.0)),
 		"face": "down" if String(args.get("face", "up")) == "down" else "up"}
-	var mine := _troubles_of(k)
-	return {"text": ("card %d placed at x %.3f, z %.3f, yaw %.1f, face %s." % [k, float(args["x"]), float(args["z"]),
-		float(_draft[k]["yaw"]), _draft[k]["face"]]) + ("" if mine.is_empty() else " The table objects: " + "; ".join(mine))}
+	return {"text": reply("placed", {"card": k, "x": "%.3f" % float(args["x"]), "z": "%.3f" % float(args["z"]),
+		"yaw": "%.1f" % float(_draft[k]["yaw"]), "face": _draft[k]["face"], "objects": "; ".join(_troubles_of(k))})}
 
 
 func _flip(args: Dictionary) -> Dictionary:
 	var k := int(args.get("card", 0))
 	if not _draft.has(k):
-		return {"text": "", "error": "card %d is not placed yet" % k}
+		return {"text": "", "error": reply("not_placed", {"card": k})}
 	(_draft[k] as Dictionary)["face"] = "down" if String(args.get("face", "up")) == "down" else "up"
-	return {"text": "card %d is face %s." % [k, _draft[k]["face"]]}
+	return {"text": reply("flipped", {"card": k, "face": _draft[k]["face"]})}
 
 
 func _look() -> String:
-	var lines := PackedStringArray()
+	var placed: Array = []
 	for s: Variant in slots():
 		var p: Vector3 = s["pos"]
-		lines.append("card %d: x %.3f, z %.3f, yaw %.1f, face %s"
-			% [int(s["card"]), p.x, p.z, rad_to_deg(float(s["yaw"])), s["face"]])
+		placed.append({"card": int(s["card"]), "x": "%.3f" % p.x, "z": "%.3f" % p.z, "yaw": "%.1f" % rad_to_deg(float(s["yaw"])),
+			"face": s["face"]})
 	var missing := PackedStringArray()
 	for k in range(1, _n + 1):
 		if not _draft.has(k):
-			missing.append("card %d" % k)
-	if not missing.is_empty():
-		lines.append("Not placed yet: " + ", ".join(missing))
-	var t := troubles()
-	lines.append("The table objects to nothing." if t.is_empty() else "The table objects: " + "; ".join(t))
-	var notes := CardPositions.notes(slots())
-	if not notes.is_empty():
-		lines.append("Overlapping (allowed): " + "; ".join(notes))
-	return "\n".join(lines)
+			missing.append(reply("card", {"card": k}))
+	return reply("layout", {"placed": placed, "missing": ", ".join(missing), "objects": "; ".join(troubles()),
+		"overlaps": "; ".join(CardPositions.notes(slots()))})
 
 
 ## The table's top once the set dresser has set it ([Tables], made safe), or {} before: a round or
@@ -134,44 +123,53 @@ func _top() -> Dictionary:
 	return Tables.sanitize(td.get("top"), td.get("layers"), Props.sanitize(td, [])["materials"], [])["top"]
 
 
-func _top_line() -> String:
+## The table's top as the dealer is told it: `top` where it is no plain rectangle, with its shape, its size and how far its middle
+## is toward the reader (centimeters).
+func _top_words() -> Dictionary:
 	var top := _top()
 	if top.is_empty() or String(top.get("shape", "rect")) == "rect":
-		return ""
+		return {"top": false}
 	var size: Array = top["size"]
-	return "\nThe table's top is %s, %d x %d cm, its middle %d cm toward the reader from the middle of the cloth: keep every card on it, a few centimeters in from its edge." % [
-		"round" if String(top["shape"]) == "round"
-			else ("an oval" if String(top["shape"]) == "oval" else "a %d-sided polygon" % int(top.get("sides", 8))),
-		roundi(float(size[0])), roundi(float(size[1])), roundi(Tables.TOP_AT.y * 100.0)]
+	var shape := String(top["shape"])
+	return {"top": true, "round": shape == "round", "oval": shape == "oval", "sided": shape != "round" and shape != "oval",
+		"sides": int(top.get("sides", 8)), "across": roundi(float(size[0])), "deep": roundi(float(size[1])),
+		"toward": roundi(Tables.TOP_AT.y * 100.0)}
 
 
-## What the table objects to in the draft as it stands.
+## What the table objects to in the draft as it stands, each said on its own card's number.
 func troubles() -> PackedStringArray:
-	var placed := slots()
-	var raw := CardPositions.troubles(placed, episode.seed, _top())
-	# the slots are the placed cards in order: put each trouble back on its own card's number
 	var out := PackedStringArray()
-	for line in raw:
+	for t: Array in _objections():
+		out.append(reply("objection", {"card": t[0], "trouble": t[1]}))
+	return out
+
+
+## What the table objects to, `[card, trouble]` each: the slots are the placed cards in order, so each trouble goes back on its
+## own card's number.
+func _objections() -> Array:
+	var placed := slots()
+	var out: Array = []
+	for line in CardPositions.troubles(placed, episode.seed, _top()):
 		var i := int(String(line).get_slice(" ", 1).trim_suffix(":")) - 1
 		var k := int((placed[i] as Dictionary)["card"]) if i >= 0 and i < placed.size() else i + 1
-		out.append("card %d: %s" % [k, String(line).get_slice(": ", 1)])
+		out.append([k, String(line).get_slice(": ", 1)])
 	return out
 
 
 func _troubles_of(k: int) -> PackedStringArray:
 	var out := PackedStringArray()
-	for line in troubles():
-		if String(line).begins_with("card %d:" % k):
-			out.append(String(line).get_slice(": ", 1))
+	for t: Array in _objections():
+		if int(t[0]) == k:
+			out.append(String(t[1]))
 	return out
 
 
 func _submit() -> Dictionary:
 	if _draft.size() < _n:
-		return {"text": "", "error": "not every card is placed: " + _look().get_slice("\n", _draft.size())}
+		return {"text": "", "error": reply("unplaced", {"missing": _look().get_slice("\n", _draft.size())})}
 	var t := troubles()
 	if not t.is_empty():
-		return {"text": "", "error": "the table objects: " + "; ".join(t)}
+		return {"text": "", "error": reply("objected", {"objects": "; ".join(t)})}
 	var positions: Array = []
 	for k in range(1, _n + 1):
 		var d: Dictionary = _draft[k]
@@ -179,15 +177,16 @@ func _submit() -> Dictionary:
 			"yaw": snappedf(float(d["yaw"]), 0.01), "face": d["face"]})
 	DirAccess.make_dir_recursive_absolute(episode.dir)
 	if not Files.write_text(episode.dir.path_join(LAYOUT), JSON.stringify({"positions": positions}, "\t")).is_empty():
-		return {"text": "", "error": "could not write the layout (error %d)" % FileAccess.get_open_error()}
+		return {"text": "", "error": reply("unwritten", {"code": FileAccess.get_open_error()})}
 	submitted = true
-	return {"text": "The layout is handed in: %d cards." % _n}
+	return {"text": reply("handed_in", {"cards": _n})}
 
 
+## The plan's positions, each by the card that lies in it.
 func _spread_line() -> String:
 	var names := PackedStringArray()
 	var spread: Variant = plan.get("spread", {})
 	for p: Variant in ((spread as Dictionary).get("positions", []) if spread is Dictionary else []):
 		if p is Dictionary:
-			names.append("card %d - %s" % [names.size() + 1, String((p as Dictionary).get("name", "?"))])
-	return ("The plan names the positions: " + "; ".join(names) + ".") if not names.is_empty() else ""
+			names.append(reply("position", {"card": names.size() + 1, "name": String((p as Dictionary).get("name", "?"))}))
+	return "; ".join(names)

@@ -6,10 +6,10 @@ class_name FormatCard
 ## The format is what the show is carried on: a row of [member Format.REGISTRY] that no component owns (the seeded show, full
 ## frame, a comic, a novel, a notebook, a tablet, a letter, a dispatch desk). Under it stand the shared rows (the frame, scene
 ## hold and flourishes, the handwriting, the films), each shown only where the format `uses` it (how its camera moves is the
-## Camera card's, [CameraCard]), and under those the format's own rows (a row's `card`: the Letter's desk and sketch writer, the
-## Desk's desk, the Dispatch desk's number), built from the script the row names. One block holds them all, only what the format
-## uses: switching a Letter to a Tablet drops the desk. What a note may set of a format's parts is a card of its own under them
-## ([PartRows]: the rows each part marks `note`). The note's pictures stay the Pictures card's ([PicturesCard]).
+## Camera card's, `data/cards/camera.json`), and under those the format's own rows (a row's `card`: the Letter's desk and sketch
+## writer, the Desk's desk, the Dispatch desk's number), built from the script the row names. One block holds them all, only what
+## the format uses: switching a Letter to a Tablet drops the desk. What a note may set of a format's parts is a card of its own
+## under them ([PartRows]: the rows each part marks `note`). The note's pictures stay the Pictures card's ([PicturesCard]).
 ##
 ## A format with rows of its own hands the reading what it reads (its `walk`, its `publish`), so the
 ## panel is built around it: picking or leaving one writes the block and opens the note again ([member

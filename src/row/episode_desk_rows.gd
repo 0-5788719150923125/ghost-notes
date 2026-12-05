@@ -7,9 +7,10 @@ class_name EpisodeDeskRows
 ## the desk is dressed so; a number of 0 is each episode's own, the desk up now placed from the episode's number ([method
 ## EpisodeFeed.seed]). Changed while an episode plays, the desk is dressed again at once.
 ##
-## WHAT IS ON THE DESK IS EACH EPISODE'S OWN ([EpisodeOwn], the format's `episode_own`): a new episode begins with the desk of the
-## one before, its number with it; a thing a role plays that was carried unlocked is designed anew by an agent on Generate (its
-## [method pipeline] section, [RoleDesign]), and the make it designs plays it in this episode.
+## WHAT IS ON THE DESK IS EACH EPISODE'S OWN ([EpisodeOwn], the format's `episode_own`), how each thing is turned, placed and
+## sized with it: a new episode begins with the desk of the one before, its number with it; a thing a role plays that was carried
+## unlocked is designed anew by an agent on Generate (its [method pipeline] section, [RoleDesign]), and the make it designs plays
+## it in this episode, laid out by the desk again.
 
 ## How often the rows look at which episode is up (seconds): the desk they show is its own while the number is 0.
 const LOOK_EVERY := 0.5
@@ -30,7 +31,10 @@ static func for_note(ctx: Dictionary) -> EpisodeDeskRows:
 	card._panel = ctx.get("workspace") as ReadingPanel
 	card._title = FrontMatter.field_of(FileAccess.get_file_as_string(String(ctx.get("path", ""))), "title") \
 		if not String(ctx.get("path", "")).is_empty() else ""
-	card._desk = DeskRows.new(card._episode_seed, "", ctx.get("parts_rows") as PartRows)
+	var parts := ctx.get("parts_rows") as PartRows
+	card._desk = DeskRows.new(card._episode_seed, "", parts)
+	# each thing's turn, place and size, the episode up now's ([method PartRows.things_for])
+	card._desk.things = parts.things_for(DeskRows.PLACED) if parts != null else null
 	card._desk.seen_root = TableEpisode.root
 	card._desk.told = DeskLook.told_for(FORMAT_KEY)
 	# its light sets the candles the Props card lists, as it sets the desk's
@@ -158,7 +162,7 @@ class Section extends PipelineSection:
 				r.state = "missing"
 				r.said = "from episode #%s, unlocked: Generate designs another for this episode (lock it on the Props card to keep it)" \
 					% card._desk.parts().carried_from()
-			r.again = "Have an agent design another."
+			r.again = Rules.job("table/prop_designer", "another")
 			r.open = running.is_empty()
 			r.redo = func() -> void: card.design(kind)
 			out.append(r)

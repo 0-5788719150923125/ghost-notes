@@ -75,7 +75,7 @@ func _run() -> void:
 	var early := ticks.filter(func(x: Dictionary) -> bool: return float(x["t"]) < 0.0).size()
 	var own = md.radar().passes(0.0, t_ping).size()
 	var every = md.radar().passes(began, t_ping).size() if began < INF else 0
-	_ok(md.spine().follower.start_si == k and set_off >= 0 and int(md._actions[set_off]["after"]) < k and t_ping > 2.0
+	_ok(md.spine().state.follower.start_si == k and set_off >= 0 and int(md._actions[set_off]["after"]) < k and t_ping > 2.0
 		* float(md.radar().setting("sweep"))
 			and t_ping < INF and began < -1000.0,
 		"the reading starts inside the walk: he set off before it, far in the past, and arrives in it (leg from %.0f s, ping at %.1f s)" % [began, t_ping])
@@ -110,10 +110,10 @@ func _run() -> void:
 	SpinePart.away_in_tests = true
 	md._now = room_known - float(md.spine().setting("plan_ahead")) - 5.0
 	md.format.take_words(words)
-	var stood = md._sound_rev == first_made and md.spine().built_n == some.size()
+	var stood = md._sound_rev == first_made and md.spine().state.built_n == some.size()
 	md._now = room_known - float(md.spine().setting("plan_ahead")) + 1.0
 	md.format.take_words(words)
-	var near = md._sound_rev > first_made and md.spine().built_n == words.size()
+	var near = md._sound_rev > first_made and md.spine().state.built_n == words.size()
 	SpinePart.away_in_tests = false
 	md.load_note(BODY + "\n", {"seed": 3})
 	md._now = 0.0
@@ -121,7 +121,7 @@ func _run() -> void:
 	var gate_made := md._sound_rev
 	md._now = room_known - float(md.spine().setting("plan_ahead")) - 5.0
 	md.format.take_words(words)
-	_ok(room_known > 0.0 and room_known < INF and stood and near and md._sound_rev > gate_made and md.spine().built_n
+	_ok(room_known > 0.0 and room_known < INF and stood and near and md._sound_rev > gate_made and md.spine().state.built_n
 		== words.size(),
 		"more heard far ahead leaves the plan as it stands, and it is made again as the reading nears what it knows (stood %s, made again %s; the control, a test's desk, makes it at once %s)"
 			% [str(stood), str(near), str(md._sound_rev > gate_made)])
@@ -195,9 +195,7 @@ func _run() -> void:
 			% [str(looks), str(top)])
 	md.feed.opening = Openings.DEFAULT
 	md.format.queue_free()
-	for f in [a_path, b_path]:
-		DirAccess.remove_absolute(f)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR))
+	Files.remove_tree(DIR)
 	if _fails.is_empty():
 		print("dispatch_seek_check: ALL OK")
 		quit(0)
@@ -215,10 +213,10 @@ func _picture(path: String, color: Color) -> void:
 
 ## The desk's intro look now: its focus pull (1 sharp), the name's alpha and how black it is.
 func _intro_look(md: DispatchPart) -> Vector3:
-	var op = md.spine().opening()
-	var style := ShowOpening.style_of(md.feed.opening, md.spine().midway)
-	return Vector3(md.spine().pull(md._now, op), ShowOpening.title_alpha(style, md._now, op, md.spine().built_n > 0),
-		md.spine().fade_at(md._now))
+	var op = md.spine().state.opening()
+	var style := ShowOpening.style_of(md.feed.opening, md.spine().state.midway)
+	return Vector3(md.spine().state.pull(md._now, op), ShowOpening.title_alpha(style, md._now, op, md.spine().state.built_n > 0),
+		md.spine().state.fade_at(md._now))
 
 
 func _ok(cond: bool, what: String) -> void:

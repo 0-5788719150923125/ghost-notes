@@ -211,7 +211,222 @@ spoken: >-
   `delivery` tells you what terms would do before you write them. Or hold with <!-- hesitation -->, very rarely. A chapter of the video may begin at a line where the night turns (its `chapter`): name it as a viewer would look for it.
   American English, always.
 
-# THE PREPARATION, before anyone sits down: secret, and thrown away by play (TableProducer._make_prep; GameTools with its own two tools). Not the story, which nobody knows yet: a world that goes on doing what it wants
+# THE TABLE'S TOOLS (GameTools), each by its row: its name, what the game master reads of it, and its arguments' words. GameTools
+# gives {{people}} (everyone at the table), {{angles}}, {{poses}} and {{effects}} (StickerPoses' lists), and {{notations}}: how dice
+# are written, filled in by the code, as no rules file names a die a game is known by. A blank line in a folded blurb is a line break.
+tools:
+  say:
+    label: Say
+    blurb: >-
+      Lines said at the table, in order, each by one person. A line is only ever words a person says aloud. `over`: it comes in on
+      the last line's last words, which are lost under it (true, or the seconds of overlap, at least half a second). `together`: it
+      comes in with the last line, as a table reacts as one. Answered with how long the scene has run.
+    args:
+      lines.who: "the person at the table: {{people}}"
+      lines.over: "true, or seconds"
+      lines.chapter: "this line begins a chapter of the video, named so"
+  delivery:
+    label: Delivery
+    blurb: >-
+      Check how a line would be said before you write it: `terms`, what a [words]{terms} or <!-- delivery: terms --> mark would say.
+      Answered with what each term does to the voice, and any word no delivery knows or that is set aside here. Nothing is said or
+      written.
+  roll:
+    label: Roll
+    blurb: >-
+      Dice thrown onto the table, now, by the person named, from where they sit. Answered with what came up and, when it needed
+      something, whether it made it: that stands, and nothing rolls it again. Say what the roll is for and who throws it BEFORE you
+      know the result. Written as players write it: {{notations}}.
+    args:
+      who: "the person at the table: {{people}}"
+      needs: >-
+        what it must come to, decided now, before it lands, from what is happening: a number it must reach (15), a comparison (<=40
+        for a game rolled under, >=3 for counted successes), or none when nothing is to be reached (an amount, an order of turns, a
+        table to read). Never changed after.
+      hidden: "thrown behind a screen: the table sees and hears it land, and only the thrower knows"
+      watch: >-
+        whether the view comes back from the pictures to the table to watch it land: every throw is watched unless this is false -
+        false for a small one
+  change:
+    label: Change
+    blurb: >-
+      Write on a sheet: a field `by` a number, `to` a value, or `add` / `remove` from a list. Fields are named by you: the game's own.
+      Answered with what it was and what it is.
+  map:
+    label: Map
+    blurb: >-
+      Lay another map on the table. Whatever stood on the last comes off. `looks`: what it shows, from directly above, for the painter
+      - any place at all, prepared or not. `size`: [across, down] in squares. `grid` false for a game measured with a tape, and `unit`
+      what it measures in.
+  place:
+    label: Place
+    blurb: >-
+      Set a figure on the map. `looks`: what it shows, for the painter. `owner`: the person who plays it, if anyone. `at`: [x, y],
+      (0, 0) the map's far left.
+  # On a model's board (GameTools.diorama): offered as `place`.
+  place_on_board:
+    label: Place
+    blurb: >-
+      Set a figure on the board. `at`: a place's name, or [x, z] in centimeters from the board's far left. `looks`: what the figure is,
+      for the one who models it. `owner`: the person who plays it, if anyone.
+    args:
+      at: "a place's name, or [x, z]"
+  move:
+    label: Move
+    blurb: "Take a figure to another place on the map. Answered with how far, for you to judge."
+  # On a model's board: offered as `move`.
+  move_on_board:
+    label: Move
+    blurb: >-
+      Figures walk across the board to somewhere else: the view goes down beside them as they go, so say what they pass while they
+      walk. `to`: a place's name, or [x, z] in centimeters. `figures`: several who go together. Answered with how far, for you to
+      judge.
+    args:
+      to: "a place's name, or [x, z]"
+      watch: "the view comes back from the pages to walk with them"
+  fall:
+    label: Fall
+    blurb: "Lay a figure flat where it stands: down, not gone."
+  rise:
+    label: Rise
+    blurb: "Stand a fallen figure up."
+  remove:
+    label: Remove
+    blurb: "Take a figure off the map."
+  reveal:
+    label: Reveal
+    blurb: >-
+      Hold a picture up for the table: what you hand across to show them. Painted later from `looks`. Few, and only what is worth a
+      viewer's looking at.
+  state:
+    label: State
+    blurb: "Everything as it stands: every sheet, the map, where each figure is."
+  picture:
+    label: Picture
+    blurb: >-
+      A picture of tonight's story, shown full frame: a SET (the place, painted once, empty) seen from one of its ANGLES, with its CAST
+      standing in it - a scene, as a television cartoon shows one. It stays until the next picture, or until you go back to the table
+      (`board`, or `watch` on a roll or a move). While it is up the talk is covered by itself: the camera goes close on whoever in the
+      cast is speaking, their mouth moving with their words, and back to the whole scene. So a new picture only when the scene
+      changes: they go somewhere else, someone arrives or leaves, someone does something worth seeing (their pose), or `close` brings
+      the camera onto a thing that matters or onto someone at the moment that is theirs - a person you play, close, moves their mouth
+      with your words. Each character keeps their looks and only their pose changes; most of the time it is `stand`. Someone or
+      something is drawn from `looks` the first time; after that, by name alone. Open a scene on its wide angle and keep to it;
+      another angle is for when the scene moves to another part of its set.
+
+
+      ANGLES:
+
+      {{angles}}
+
+
+      POSES:
+
+      {{poses}}
+
+
+      EFFECTS (`fx`), only for the moment that turns the night:
+
+      {{effects}}
+    args:
+      set: "the place this picture is in, by its name: the same name is the same painted place"
+      looks: "only the first time a set is named: the place itself, EMPTY of people, as a painter is told it"
+      angle: "which view of the set this picture is seen from (wide where unsaid)"
+      where: >-
+        which part of the set this picture is in (the curtain at the back is at the right, say): kept from the last picture on this
+        set where unsaid
+      cast: "who and what is in the picture, LEFT TO RIGHT"
+      cast.who: "a character, by the one name the game uses"
+      cast.pose: "one of the poses, or a few words of your own for one they lack"
+      cast.thing: "in place of who: an object that matters, by name"
+      cast.looks: "only the first time someone or something is drawn tonight: what they look like, for the painter"
+      cast.height: "with looks: how tall they stand, or the thing is, in centimeters"
+      close: "who or what in the cast the camera is close on: a thing that matters, or someone at the moment that is theirs"
+      fx: "effects marking this moment, from the list"
+      name: "this moment, in a few words"
+  board:
+    label: Board
+    blurb: >-
+      Take the view from the pages back to the table, to watch what happens on it now: the board, the figures, the dice. Only when it
+      is worth watching - the next page takes the view again.
+  ask:
+    label: Ask
+    blurb: >-
+      Ask a player something, or what they do: they answer as themselves, knowing only what they know. You may not decide it for them.
+      What they say and do, they say and do.
+    args:
+      who: "the person at the table: {{people}}"
+      what: "what you, the game master, say to them, in your own words"
+  ask_table:
+    label: Ask the table
+    blurb: "Ask every player at once: each answers on their own, not hearing the others."
+  end_scene:
+    label: End the scene
+    blurb: >-
+      This stretch of the session is done, and is handed in as it stands. `chapter`: what this stretch turned out to be, named as a
+      viewer would look for it in the video's chapters, now that it has happened.
+  game_over:
+    label: Game over
+    blurb: >-
+      The game has ended, however it did: a triumph, everyone dead, or it simply stopped being that game. The scenes not yet played
+      will not be. `how`: what became of them, in a line. `chapter`: this stretch's name, as for `end_scene`. The close is still
+      played.
+
+# What the table's tools are, told beside them.
+instructions: >-
+  The table, live: what you call happens, in the order you call it, and what is said cannot be taken back. Say lines, throw dice, ask
+  the players, and end the scene.
+
+# What the table answers, each by the name GameTools asks for it. A refusal says nothing was done, so the game master knows the
+# scene is as it was.
+replies:
+  closed: "This scene is over and its tools are closed."
+  no_tool: "No tool called {{name}}."
+  # The roll's answer: {{words}} is the ledger's, what came up and what came of it.
+  thrown: "{{who}}'s throw: {{words}}.{{#hidden}} Behind the screen: only you know it.{{/hidden}}"
+  needs: >-
+    `needs`: what it must come to, decided before it lands - a number (15), a comparison (<=40, >=3), or none. Nothing was thrown.
+  on_the_map: "`at` is [x, y] on the map."
+  no_place: "There is no place called \"{{name}}\" on the board. Its places: {{places}}; or give [x, z] in centimeters."
+  no_figure: "`figure`, or `figures` for several going together."
+  # Figures moved together, until one could not be.
+  then: "{{moved}}. Then: {{wrong}}"
+  # How long the scene has run, after every line: the pictures asked for once {{bare}} words have gone by with nothing shown.
+  running: >-
+    This scene so far: {{words}} words, about {{minutes}} minutes, {{rolls}} rolls, {{pictures}} pictures (aim: {{lo}} to {{hi}}
+    words).{{#unshown}}
+    {{bare}} words have gone by with nothing shown: call `picture` now, for what the viewer should be seeing while these words are
+    said.{{/unshown}}
+  no_lines: "`lines` is a list of {who, says}: nothing was said."
+  too_many: "{{count}} lines at once is more than a call takes ({{most}}): say them in stretches."
+  not_a_line: "each line is {who, says}: nothing was said."
+  nobody: "nobody called \"{{name}}\" is at the table: {{people}}. Nothing was said."
+  wordless: "{{who}}'s line has no words to say. Nothing was said."
+  no_player: "{{name}} is no player here: {{players}}."
+  no_what: "`what` is what you say to them."
+  # A player's answer when none can come: no agent can be started, or none came in time.
+  no_agents: "(no answer: this session cannot start agents)"
+  silent: "(says nothing)"
+  nothing_said: "Nothing has been said in this scene."
+  unanswered: >-
+    The last dice thrown have not been answered: someone says what landed, and you say what came of it, before this ends. Nothing
+    was handed in.
+  # A stretch of play with fewer throws than its words call for, or fewer pictures, is sent back once: a game is played by rolling,
+  # and the viewer sees the story through the pictures.
+  diceless: >-
+    This stretch has thrown {{rolls}} dice in {{words}} words; a game is played by rolling, about {{wanted}} here. Play on: when
+    someone tries something, call for the roll, they throw it, the number is said and the table reacts - then end it. Nothing was
+    handed in.
+  unpictured: >-
+    This stretch has shown {{pictures}} pictures in {{words}} words: the viewer sees the story through them, so it wants about
+    {{wanted}}. Play on a little and show what is happening as it is said - then end it. Nothing was handed in.
+  unwritten: "could not write the scene"
+  handed_in: "Handed in. Your work is done."
+
+# A throw as the players heard it (GameTools.transcript): a hidden one no number.
+heard_roll: "({{who}} rolls{{#hidden}} behind the screen{{/hidden}}{{^hidden}}: {{words}}{{/hidden}})"
+
+# THE PREPARATION, before anyone sits down: secret, and thrown away by play (TableProducer._make_prep; GamePrepTools, whose words are game_prep.yaml's). Not the story, which nobody knows yet: a world that goes on doing what it wants
 # without the players, and a table's people who will do what they want.
 #
 # The code gives: {{show_title}}, {{episode_title}}, {{premise}}; {{gm}}, {{players}}; `habits`, {{past}}, earlier nights; {{dice_line}}, the seed's spur.

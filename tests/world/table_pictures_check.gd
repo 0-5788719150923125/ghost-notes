@@ -70,9 +70,7 @@ func _run() -> void:
 	_ok(tf._pics_dirty and not stray,
 		"a file of the episode the table reads, landed, tells it to look again (control: another file, not)")
 	tf.format.queue_free()
-	for name in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(name))
-	DirAccess.remove_absolute(dir)
+	Files.remove_tree(dir)
 	print("table_pictures_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 

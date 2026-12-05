@@ -10,14 +10,17 @@ class_name ShowValue
 ##   {"signal": "band", "band": 12}                        one band of the spectrum
 ##   {"signal": "time", "period": 8, "over": 8}            show time looped every 8 s: a loop is a signal
 ##   {"signal": "energy", "times": 0.3, "plus": 0.15, "sum": true}
-##                                                         a phase: the mapped value summed over time
+##                                                         a phase: the mapped value summed over time, from the first frame
+##   {"signal": "mod", "channel": "rate", "unit": true}    one of the scene's organic channels ([ModBank]), 0..1 when `unit`
+##   {"signal": "tonal"}                                   how tonal the music is now, 0..1 ([method GhostScene.chroma_hue])
+##   {"mix": [0.07, {"signal": "treble", "times": 0.35}]}  values added in the order written, then mapped
 ##   {"keys": [{"t": 0, "v": 0}, {"t": 2, "v": 1, "ease": "out"}], "repeat": 4}
 ##                                                         keys read at show time (holds and jumps as written), taken
 ##                                                         round every 4 s when told to repeat
 ##
 ## The mapping comes after the source, in this order: `times`, `over`, `plus`, then for a signal `sum`, then `wrap` (taken
 ## round, as a hue in turns), `min` and `max`. A row's `type` ([Types]) says how keys go between and whether the value is
-## whole (cut toward zero, as `int()` does).
+## whole (cut toward zero, as `int()` does). [method map] puts a number worked out elsewhere (an element's own) through it.
 ##
 ## Built once from its row ([method of]); [method at] reads typed fields only. A signal that eases or sums keeps its state and
 ## moves once per frame ([member Now.frame]), however often it is read. AN UNKNOWN SOURCE OR SIGNAL IS AN ERROR, reported and
@@ -26,10 +29,12 @@ class_name ShowValue
 ## Test: tests/motion/show_value_unit.gd.
 
 ## Where a value comes from.
-enum Source { CONSTANT, SIGNAL, CHANNEL }
+enum Source { CONSTANT, SIGNAL, CHANNEL, MIX }
 
-## The signals a value may follow, by name: show time, the features of [AudioFeatures], one band of its spectrum.
-const SIGNALS := ["time", "energy", "bass", "low_mid", "mid", "high", "treble", "beat", "flux", "movement", "band"]
+## The signals a value may follow, by name: show time, the features of [AudioFeatures], one band of its spectrum, how tonal
+## the music is ([member Now.tonal]) and an organic channel of the scene's ([member Now.mod]).
+const SIGNALS := ["time", "energy", "bass", "low_mid", "mid", "high", "treble", "beat", "flux", "movement", "band", "tonal",
+	"mod"]
 
 
 ## What a value is read at: the show's time and the frame's audio, handed to every [method at] of a frame.
@@ -43,6 +48,10 @@ class Now:
 	var frame := 0
 	## The frame's audio.
 	var features := AudioFeatures.new()
+	## The music's tonal color: its hue and how tonal it is, each 0..1 ([method GhostScene.chroma_hue]).
+	var tonal := Vector2.ZERO
+	## The scene's organic channels, read by the `mod` signal; null for none.
+	var mod: ModBank
 
 
 ## What was wrong with the row: "" for nothing.
@@ -52,6 +61,9 @@ var _source: Source = Source.CONSTANT
 var _value: Variant = 0.0             # CONSTANT's value, mapped
 var _signal := 0                      # SIGNAL: an index of SIGNALS
 var _band := 0
+var _channel_name := ""               # the `mod` signal's channel
+var _unit := false                    # the `mod` signal taken 0..1
+var _mix: Array[ShowValue] = []
 var _period := 0.0                    # time taken round (a signal's `period`, a channel's `repeat`); 0 never
 var _smooth := 0.0                    # seconds an eased signal takes to come most of the way
 var _sums := false
@@ -86,6 +98,10 @@ static func of(row: Variant, type := "number") -> ShowValue:
 			s._fail("no signal named '%s' (ShowValue.SIGNALS)" % d["signal"])
 			s._source = Source.CONSTANT
 		s._band = clampi(int(d.get("band", 0)), 0, AudioFeatures.BAND_COUNT - 1)
+		s._channel_name = String(d.get("channel", ""))
+		s._unit = bool(d.get("unit", false))
+		if String(d["signal"]) == "mod" and s._channel_name.is_empty():
+			s._fail("the signal 'mod' names its `channel`")
 		s._period = float(d.get("period", 0.0))
 		s._smooth = float(d.get("smooth", 0.0))
 		s._sums = bool(d.get("sum", false))
@@ -95,10 +111,21 @@ static func of(row: Variant, type := "number") -> ShowValue:
 		s._period = float(d.get("repeat", 0.0))
 		if not s._channel.error.is_empty():
 			s._fail(s._channel.error)
+	elif d.has("mix"):
+		s._source = Source.MIX
+		s._smooth = float(d.get("smooth", 0.0))
+		s._sums = bool(d.get("sum", false))
+		for item: Variant in (d["mix"] if d["mix"] is Array else []):
+			var part := ShowValue.of(item)
+			if not part.error.is_empty():
+				s._fail(part.error)
+			s._mix.append(part)
+		if s._mix.is_empty():
+			s._fail("a mix lists the values it adds: %s" % JSON.stringify(d))
 	elif d.has("v"):
 		s._value = s._mapped(d["v"])
 	else:
-		s._fail("a value is a constant, a `signal` or `keys`: %s" % JSON.stringify(d))
+		s._fail("a value is a constant, a `signal`, a `mix` or `keys`: %s" % JSON.stringify(d))
 	return s
 
 
@@ -120,7 +147,7 @@ static func mapped(x: Variant, row: Dictionary, type := "number") -> Variant:
 ## The value at [param now]: the same call whatever the source.
 func at(now: Now) -> Variant:
 	match _source:
-		Source.SIGNAL:
+		Source.SIGNAL, Source.MIX:
 			if now.frame != _frame:
 				_move(now)
 			return _held
@@ -129,24 +156,36 @@ func at(now: Now) -> Variant:
 	return _value
 
 
-## Whether it moves as the show plays: a signal or keys.
+## Whether it moves as the show plays: a signal, a mix or keys.
 func moves() -> bool:
 	return _source != Source.CONSTANT
 
 
+## [param x], a number worked out elsewhere (an element's own band, say), through this value's mapping: its scaled part
+## (after `times` and `over`) multiplied by [param by] (an element's gate) before `plus`.
+func map(x: float, by := 1.0) -> Variant:
+	return _bounded(x * _times / _over * by + _plus)
+
+
 func _move(now: Now) -> void:
 	var first := _frame < 0
-	var dt := 0.0 if first else now.dt
 	_frame = now.frame
-	var x := _heard(now)
+	var x := _heard(now) if _source == Source.SIGNAL else _added(now)
 	if _smooth > 0.0:
-		_eased = x if first else lerpf(_eased, x, 1.0 - exp(-dt / _smooth))
+		_eased = x if first else lerpf(_eased, x, 1.0 - exp(-now.dt / _smooth))
 		x = _eased
 	x = x * _times / _over + _plus
 	if _sums:
-		_summed += x * dt
+		_summed += x * now.dt
 		x = _summed
 	_held = _bounded(x)
+
+
+func _added(now: Now) -> float:
+	var x := float(_mix[0].at(now))
+	for i in range(1, _mix.size()):
+		x += float(_mix[i].at(now))
+	return x
 
 
 func _heard(now: Now) -> float:
@@ -174,6 +213,12 @@ func _heard(now: Now) -> float:
 			return f.movement
 		10:
 			return f.bands[_band] if _band < f.bands.size() else 0.0
+		11:
+			return now.tonal.y
+		12:
+			if now.mod == null:
+				return 0.0
+			return now.mod.unit(_channel_name) if _unit else now.mod.value(_channel_name)
 	return 0.0
 
 

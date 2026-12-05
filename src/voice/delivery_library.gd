@@ -5,8 +5,8 @@ class_name DeliveryLibrary
 ## ([Library]), one delivery a pair of files - `<slug>.json` (`{name, about, spec}`, the spec as its Lab or its designer left it,
 ## [method DeliveryBank.spec_of]) and `<slug>.wav` (its last test, to hear on the Dex). Kept by a person's Keep, never
 ## automatically. A delivery kept under a bank row's name or an act's ("excited", "drawn") is said that way in every note that
-## says it, unless a note tunes its own; one under a new name is a word every note's script may say. Read once and held: [member
-## version] moves on every write, and the shelf is read again then.
+## says it, unless a note tunes its own; one under a new name is a word every note's script may say. Read once and held until a
+## file of the shelf changes ([method Files.entries_held]).
 
 const SHELF := "deliveries"
 
@@ -16,8 +16,6 @@ const SHELF := "deliveries"
 static var versions := KeptVersions.new("spec", "by hand")
 ## Moves whenever the shelf is written: the Dex and every note's list read it again.
 static var version := 0
-static var _held: Array = []
-static var _held_at := -1
 
 
 ## The shelf's folder, absolute.
@@ -25,29 +23,23 @@ static func dir() -> String:
 	return Library.shelf(SHELF)
 
 
-## Every delivery kept, sorted by name: each `{name, about, spec, file, wav}`.
+## Every delivery kept, sorted by name: each `{name, about, spec, file, wav}`. Held and shared: an asker that changes one
+## duplicates it first.
 static func entries() -> Array:
-	if _held_at == version:
-		return _held
-	_held_at = version
-	_held = []
-	if not DirAccess.dir_exists_absolute(dir()):
-		return _held
-	for f in DirAccess.get_files_at(dir()):
-		if not f.ends_with(".json"):
-			continue
-		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir().path_join(f)))
-		if not (j is Dictionary) or not ((j as Dictionary).get("spec") is Dictionary):
-			continue
-		var e: Dictionary = j
-		e["name"] = clean_name(String(e.get("name", "")))
-		if String(e["name"]).is_empty():
-			continue
-		e["file"] = dir().path_join(f)
-		e["wav"] = dir().path_join(f.get_basename() + ".wav")
-		_held.append(e)
-	_held.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["name"]).naturalnocasecmp_to(String(b["name"])) < 0)
-	return _held
+	return Files.entries_held(dir(), _file_entry)
+
+
+## The delivery kept in the file at [param path], {} for none (no spec, no name).
+static func _file_entry(path: String) -> Dictionary:
+	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (j is Dictionary) or not ((j as Dictionary).get("spec") is Dictionary):
+		return {}
+	var e: Dictionary = j
+	e["name"] = clean_name(String(e.get("name", "")))
+	if String(e["name"]).is_empty():
+		return {}
+	e["wav"] = path.get_basename() + ".wav"
+	return e
 
 
 ## The delivery kept as [param name], {} for none.

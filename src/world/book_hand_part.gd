@@ -293,8 +293,8 @@ func _land_writes(wait: bool) -> void:
 		return
 	var out: Dictionary = _write_box.get("out", {})
 	var pg := format.part_by("page")
-	var spine := format.part_by("spine")
-	if out.is_empty() or pg == null or spine == null:
+	var spine_st := SpineState.of(format)
+	if out.is_empty() or pg == null or spine_st == null:
 		return
 	PageState.of(format).actions = out["actions"]
 	PageState.of(format).strokes = out["strokes"]
@@ -309,7 +309,7 @@ func _land_writes(wait: bool) -> void:
 	var start: PackedStringArray = doc.get("start_words", PackedStringArray()) \
 		if doc.get("start_words") is PackedStringArray else PackedStringArray()
 	var from := WordMatch.find_run(norms, start, int(doc.get("start_index", -1))) if not start.is_empty() else -1
-	spine.call(&"follow_words", norms, PackedByteArray(), from, est if from > 0 else PackedFloat32Array(), 0.0, false,
+	spine_st.follow_words(norms, PackedByteArray(), from, est if from > 0 else PackedFloat32Array(), 0.0, false,
 		not start.is_empty())
 	pg.call(&"begin")
 

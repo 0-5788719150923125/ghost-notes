@@ -213,7 +213,7 @@ class Bed:
 	const FIELDS := {
 		"hue": {"label": "Hue", "type": "fraction", "default": null,
 			"blurb": "The wash's base color, 0 to 1 around the wheel; it creeps slowly round the wheel as the show plays. Unset, drawn between 0 and 1."},
-		"pools": {"label": "Pools", "type": "whole", "default": 3,
+		"pools": {"label": "Pools", "type": "count", "default": 3,
 			"blurb": "How many soft color pools drift over the wash, near its hue, brightening as the music gets louder."},
 		"sat": {"label": "Saturation", "type": "fraction", "default": 0.5,
 			"blurb": "Color saturation of the wash, 0 to 1; the pools take 0.1 more."},
@@ -286,7 +286,7 @@ class Fog:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Blobs", "type": "whole", "default": 7,
+		"count": {"label": "Blobs", "type": "count", "default": 7,
 			"blurb": "How many big soft blobs roll across the frame."},
 		"swirl": {"label": "Beat swirl", "type": "toggle", "default": true,
 			"blurb": "Whether a beat kicks the whole bank into a faster turn that eases back; off, it turns at a slow steady rate."},
@@ -359,13 +359,13 @@ class Snow:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Flakes", "type": "whole", "default": 140,
+		"count": {"label": "Flakes", "type": "count", "max": 1000, "default": 140,
 			"blurb": "How many flakes there are at most; the music decides how many of them show (see Density floor)."},
 		"size": {"label": "Flake size", "type": "fraction", "default": 0.006,
 			"blurb": "How large the biggest flakes grow, as a fraction of the frame's shorter side; sizes skew small and near flakes are larger."},
 		"habits": {"label": "Crystal shapes", "type": "map", "default": {"stellar": 0.6, "sectored": 0.2, "plate": 0.2},
 			"blurb": "Relative weights of the crystal shapes made: plate, sectored, stellar, fern, needle, column, capped, bullet. A shape left out never appears."},
-		"bank": {"label": "Crystal variety", "type": "whole", "default": 20,
+		"bank": {"label": "Crystal variety", "type": "count", "default": 20,
 			"blurb": "How many different crystal shapes are made and shared among the flakes."},
 		"complexity": {"label": "Branching", "type": "fraction", "default": 0.5,
 			"blurb": "The chance, 0 to 1, that a six-armed crystal's side branches carry branches of their own (ferns always do)."},
@@ -375,9 +375,9 @@ class Snow:
 			"blurb": "The share of flakes drawn as tumbling crystals instead of soft dots, where they are large enough on screen to read."},
 		"density_floor": {"label": "Density floor", "type": "fraction", "default": 0.35,
 			"blurb": "The share of flakes that show in silence, 0 to 1; the music adds more on top."},
-		"density_gain": {"label": "Density gain", "type": "number", "default": 0.85,
+		"density_gain": {"label": "Density gain", "type": "number", "min": 0.0, "max": 4.0, "default": 0.85,
 			"blurb": "How much loudness, bass and onsets raise the share of flakes that show above the floor."},
-		"fall": {"label": "Fall speed", "type": "number", "default": 0.1,
+		"fall": {"label": "Fall speed", "type": "number", "min": 0.0, "max": 5.0, "default": 0.1,
 			"blurb": "How fast the nearest flakes fall, in frame heights per second; far ones are slower and loud passages up to 1.5x faster."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.58,
 			"blurb": "Tint of the flakes and of the whiteout that builds on big moments, 0 to 1 around the wheel."},
@@ -531,21 +531,21 @@ class Rain:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Drops", "type": "whole", "default": 130,
+		"count": {"label": "Drops", "type": "count", "max": 1000, "default": 130,
 			"blurb": "How many drops there are at most; the music decides how many of them show (see Density floor)."},
-		"slant": {"label": "Slant", "type": "number", "default": 0.16,
+		"slant": {"label": "Slant", "type": "signed", "default": 0.16,
 			"blurb": "How far the streaks lean from vertical, sideways per unit down (positive leans right); it sways slowly and bass leans it more."},
 		"density_floor": {"label": "Density floor", "type": "fraction", "default": 0.35,
 			"blurb": "The share of drops that show in silence, 0 to 1; the music adds more on top."},
-		"density_gain": {"label": "Density gain", "type": "number", "default": 0.85,
+		"density_gain": {"label": "Density gain", "type": "number", "min": 0.0, "max": 4.0, "default": 0.85,
 			"blurb": "How much loudness, bass and onsets raise the share of drops that show above the floor."},
-		"fall": {"label": "Fall speed", "type": "number", "default": 1.1,
+		"fall": {"label": "Fall speed", "type": "number", "min": 0.0, "max": 5.0, "default": 1.1,
 			"blurb": "How fast drops fall, in frame heights per second, times 0.36 to 1.5 per drop by depth; loud passages fall up to 1.3x faster."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.58,
 			"blurb": "Tint of the streaks, 0 to 1 around the wheel."},
 		"sat": {"label": "Saturation", "type": "fraction", "default": 0.14,
 			"blurb": "Color saturation of the streaks; near 0 they are white."},
-		"width": {"label": "Line width", "type": "number", "default": 1.5,
+		"width": {"label": "Line width", "type": "number", "min": 0.0, "max": 10.0, "default": 1.5,
 			"blurb": "Line width of the nearest streaks in pixels (never under 1); farther drops are thinner."},
 	}
 
@@ -627,11 +627,11 @@ class Fireflies:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Fireflies", "type": "whole", "default": 40,
+		"count": {"label": "Fireflies", "type": "count", "max": 1000, "default": 40,
 			"blurb": "How many fireflies wander the frame."},
-		"speed": {"label": "Flow speed", "type": "number", "default": 0.06,
+		"speed": {"label": "Flow speed", "type": "number", "min": 0.0, "max": 1.0, "default": 0.06,
 			"blurb": "How fast the slow curl-noise current carries them."},
-		"jitter": {"label": "Wander", "type": "number", "default": 0.16,
+		"jitter": {"label": "Wander", "type": "number", "min": 0.0, "max": 1.0, "default": 0.16,
 			"blurb": "Strength of the random wander that keeps them from bunching into knots."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.16,
 			"blurb": "Color of their glow, 0 to 1 around the wheel (0.16 is yellow); each varies a little from it."},
@@ -712,7 +712,7 @@ class Stars:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Stars", "type": "whole", "default": 150,
+		"count": {"label": "Stars", "type": "count", "max": 2000, "default": 150,
 			"blurb": "How many stars fill the sky; a shooting star crosses now and then whatever the count."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.6,
 			"blurb": "Base color of the stars, 0 to 1 around the wheel; each strays up to 0.12 either way, and all are pale."},
@@ -789,7 +789,7 @@ class Aurora:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Ribbons", "type": "whole", "default": 4,
+		"count": {"label": "Ribbons", "type": "count", "default": 4,
 			"blurb": "How many wavy curtains of light cross the frame, mostly in its upper half."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.38,
 			"blurb": "Base color of the curtains, 0 to 1 around the wheel (0.38 is green); each ribbon shifts up to 0.18 from it."},
@@ -894,9 +894,9 @@ class Petals:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Petals", "type": "whole", "default": 46,
+		"count": {"label": "Petals", "type": "count", "max": 1000, "default": 46,
 			"blurb": "How many petals drift down."},
-		"fall": {"label": "Fall speed", "type": "number", "default": 0.08,
+		"fall": {"label": "Fall speed", "type": "number", "min": 0.0, "max": 5.0, "default": 0.08,
 			"blurb": "How fast petals fall, in frame heights per second, scaled by each petal's depth and rate; loud passages up to 1.2x faster."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.95,
 			"blurb": "Base color of the petals, 0 to 1 around the wheel (0.95 is pink); each strays up to 0.05 either way."},
@@ -995,13 +995,13 @@ class Dust:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Motes", "type": "whole", "default": 110,
+		"count": {"label": "Motes", "type": "count", "max": 1000, "default": 110,
 			"blurb": "How many motes float in the frame."},
-		"speed": {"label": "Flow speed", "type": "number", "default": 0.02,
+		"speed": {"label": "Flow speed", "type": "number", "min": 0.0, "max": 1.0, "default": 0.02,
 			"blurb": "How fast the slow curl-noise current carries the motes."},
-		"jitter": {"label": "Wander", "type": "number", "default": 0.1,
+		"jitter": {"label": "Wander", "type": "number", "min": 0.0, "max": 1.0, "default": 0.1,
 			"blurb": "Strength of the random wander added to each mote."},
-		"drift": {"label": "Drift", "type": "number", "default": 0.006,
+		"drift": {"label": "Drift", "type": "signed", "default": 0.006,
 			"blurb": "A steady sideways drift, in the frame's shorter side per second; negative drifts left."},
 		"shaft": {"label": "Light shaft", "type": "toggle", "default": true,
 			"blurb": "Whether a soft beam of light falls from above the frame behind the motes."},
@@ -1080,9 +1080,9 @@ class Bubbles:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Bubbles", "type": "whole", "default": 60,
+		"count": {"label": "Bubbles", "type": "count", "max": 260, "default": 60,
 			"blurb": "How many bubbles fill the frame when the layer starts; after that the vents release their own, in trickles and bursts."},
-		"rise": {"label": "Rise speed", "type": "number", "default": 0.17,
+		"rise": {"label": "Rise speed", "type": "number", "min": 0.0, "max": 5.0, "default": 0.17,
 			"blurb": "How fast bubbles climb, in the frame's shorter side per second; larger bubbles climb a little faster."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.55,
 			"blurb": "The water's color tinting the glass, 0 to 1 around the wheel."},
@@ -1258,15 +1258,15 @@ class Embers:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Sparks", "type": "whole", "default": 110,
+		"count": {"label": "Sparks", "type": "count", "max": 1000, "default": 110,
 			"blurb": "How many sparks drift in the frame."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.06,
 			"blurb": "Base color of the sparks, 0 to 1 around the wheel (0.06 is orange); each shifts between -0.03 and +0.06."},
-		"speed": {"label": "Flow speed", "type": "number", "default": 0.05,
+		"speed": {"label": "Flow speed", "type": "number", "min": 0.0, "max": 1.0, "default": 0.05,
 			"blurb": "How fast the curl-noise current carries the sparks."},
-		"jitter": {"label": "Wander", "type": "number", "default": 0.12,
+		"jitter": {"label": "Wander", "type": "number", "min": 0.0, "max": 1.0, "default": 0.12,
 			"blurb": "Strength of the random wander added to each spark."},
-		"lift": {"label": "Lift", "type": "number", "default": -0.05,
+		"lift": {"label": "Lift", "type": "signed", "default": -0.05,
 			"blurb": "Steady vertical drift in the frame's shorter side per second; negative rises, and a spark leaving the top returns at the bottom."},
 	}
 
@@ -1330,7 +1330,7 @@ class Cosmos:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Bodies", "type": "whole", "default": 1,
+		"count": {"label": "Bodies", "type": "count", "default": 1,
 			"blurb": "How many distant bodies hang in the background, each a nebula or a spiral galaxy by a coin flip."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.6,
 			"blurb": "Base color of the bodies, 0 to 1 around the wheel; each strays up to 0.25 either way."},
@@ -1434,7 +1434,7 @@ class Clouds:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Clouds", "type": "whole", "default": 5,
+		"count": {"label": "Clouds", "type": "count", "default": 5,
 			"blurb": "How many cloud masses drift across the sky, wrapping round at the edges."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.6,
 			"blurb": "Tint of the clouds, 0 to 1 around the wheel."},
@@ -1507,9 +1507,9 @@ class Fire:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"spread": {"label": "Spread", "type": "number", "default": 1.0,
+		"spread": {"label": "Spread", "type": "times", "default": 1.0,
 			"blurb": "How wide the bed of flames reaches: 1 spans 0.82 of the half-width each side of center."},
-		"count": {"label": "Sparks", "type": "whole", "default": 90,
+		"count": {"label": "Sparks", "type": "count", "max": 1000, "default": 90,
 			"blurb": "How many sparks can be alive at once; they are born from the heat, so a quiet passage has few."},
 	}
 
@@ -1752,35 +1752,35 @@ class Vapor:
 			"blurb": "The color the masses start from, 0 to 1 around the wheel; their hues walk toward the accent across the masses."},
 		"accent": {"label": "Accent", "type": "fraction", "default": null,
 			"blurb": "The hue the masses walk toward, and the color of their fringes. Unset, 0.42 of a turn round the wheel from the hue."},
-		"spread": {"label": "Hue spread", "type": "number", "default": 0.1,
+		"spread": {"label": "Hue spread", "type": "fraction", "default": 0.1,
 			"blurb": "How far each mass's hue may stray at random from its place between the hue and the accent."},
-		"size": {"label": "Size", "type": "number", "default": 1.0,
+		"size": {"label": "Size", "type": "times", "default": 1.0,
 			"blurb": "Scales the size of every mass; at 1 the low-band masses are broad and the high-band ones small."},
 		"layout": {"label": "Layout", "type": "text", "default": "edges",
 			"blurb": "Where the masses sit: edges (round the border, the middle left dark), sweep (one diagonal current), anything else scattered."},
 		"counter": {"label": "Counter hue", "type": "fraction", "default": 0.0,
 			"blurb": "The chance, 0 to 1, that a mass takes the hue opposite its own instead, for a two-sided frame."},
-		"flow": {"label": "Flow", "type": "number", "default": null,
+		"flow": {"label": "Flow", "type": "number", "min": 0.0, "max": 0.5, "default": null,
 			"blurb": "How fast the threads stream through the masses in one steady direction; loud passages up to 1.25x. Unset, drawn between 0.012 and 0.032."},
-		"swirl": {"label": "Swirl", "type": "number", "default": null,
+		"swirl": {"label": "Swirl", "type": "number", "min": 0.0, "max": 3.0, "default": null,
 			"blurb": "How hard the field twists, held constant whatever the music does. Unset, drawn between 0.45 and 0.80."},
-		"churn": {"label": "Churn", "type": "number", "default": null,
+		"churn": {"label": "Churn", "type": "number", "min": 0.0, "max": 4.0, "default": null,
 			"blurb": "How fast the twisting turns over; loudness moves it between 0.8x and 1.2x. Unset, drawn between 0.75 and 1.35."},
-		"scale": {"label": "Detail", "type": "number", "default": null,
+		"scale": {"label": "Detail", "type": "times", "default": null,
 			"blurb": "How fine the swirls and threads are: higher is finer. Unset, drawn between 0.8 and 1.25."},
-		"stretch": {"label": "Stretch", "type": "number", "default": null,
+		"stretch": {"label": "Stretch", "type": "times", "max": 8.0, "default": null,
 			"blurb": "How drawn out the threads are along the flow: 1 is not at all. Unset, drawn between 1.3 and 3.0."},
-		"crease": {"label": "Crease", "type": "number", "default": null,
+		"crease": {"label": "Crease", "type": "number", "min": 0.25, "max": 6.0, "default": null,
 			"blurb": "How sharp the ridges are: near 1 billowy, near 3 wiry filaments. Unset, drawn between 1.4 and 2.6."},
 		"hard": {"label": "Hardness", "type": "fraction", "default": null,
 			"blurb": "How cut a mass's edge is, 0 a soft haze and 1 a sharp front with a bright rim. Unset, drawn between 0.45 and 0.85."},
-		"thresh": {"label": "Threshold", "type": "number", "default": null,
+		"thresh": {"label": "Threshold", "type": "number", "min": 0.0, "max": 2.0, "default": null,
 			"blurb": "The density a mass's edge sits at: higher shrinks the masses toward their cores. Unset, drawn between 0.42 and 0.60."},
-		"haze": {"label": "Haze", "type": "number", "default": null,
+		"haze": {"label": "Haze", "type": "fraction", "default": null,
 			"blurb": "How much soft glow surrounds the masses past their edges. Unset, drawn between 0.10 and 0.22."},
-		"shadow": {"label": "Shadow", "type": "number", "default": null,
+		"shadow": {"label": "Shadow", "type": "number", "min": 0.0, "max": 8.0, "default": null,
 			"blurb": "How dark a mass falls on the side away from the wandering lamp. Unset, drawn between 1.4 and 2.6."},
-		"gain": {"label": "Overall glow", "type": "number", "default": null,
+		"gain": {"label": "Overall glow", "type": "times", "default": null,
 			"blurb": "Overall brightness of the field. Unset, drawn between 1.15 and 1.5."},
 		"sat": {"label": "Saturation", "type": "fraction", "default": 0.85,
 			"blurb": "Color saturation of the masses, 0 to 1; the fringe color takes 0.9 of it."},
@@ -2029,7 +2029,7 @@ class Rays:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Shafts", "type": "whole", "default": 5,
+		"count": {"label": "Shafts", "type": "count", "default": 5,
 			"blurb": "How many shafts of light angle down from above the frame, swaying slowly."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.52,
 			"blurb": "Color of the shafts, 0 to 1 around the wheel; they are pale."},
@@ -2147,7 +2147,7 @@ class Volumetric:
 	const FIELDS := {
 		"mode": {"label": "Mode", "type": "text", "default": "cloud",
 			"blurb": "What it builds: cloud (three or four billowing sunlit masses in the sky) or fog (a wide bank of haze receding into depth)."},
-		"hue": {"label": "Hue", "type": "number", "default": -1.0,
+		"hue": {"label": "Hue", "type": "number", "min": -1.0, "max": 1.0, "default": -1.0,
 			"blurb": "Tint of the sunlit side, 0 to 1 around the wheel, the shade 0.55 of a turn away; below 0, warm white and cool gray."},
 	}
 
@@ -2274,7 +2274,7 @@ class Flare:
 	const FIELDS := {
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.58,
 			"blurb": "Color of the flare's source, 0 to 1 around the wheel; its ghost discs stray from -0.18 to +0.22 of it."},
-		"fisheye": {"label": "Fisheye", "type": "number", "default": 0.22,
+		"fisheye": {"label": "Fisheye", "type": "fraction", "default": 0.22,
 			"blurb": "How strongly a barrel distortion bows the source and its chain of discs outward; 0 leaves them straight."},
 	}
 
@@ -2353,7 +2353,7 @@ class Veil:
 	const FIELDS := {
 		"floor": {"label": "Floor", "type": "fraction", "default": 0.12,
 			"blurb": "How much musical intensity, 0 to 1, it takes before the veil shows at all."},
-		"gain": {"label": "Gain", "type": "number", "default": 0.9,
+		"gain": {"label": "Gain", "type": "number", "min": 0.0, "max": 4.0, "default": 0.9,
 			"blurb": "How quickly the veil thickens as intensity rises past the floor."},
 		"max": {"label": "Max opacity", "type": "fraction", "default": 0.6,
 			"blurb": "The most opaque the veil ever gets, 0 to 1."},
@@ -2414,7 +2414,7 @@ class Surface:
 			"blurb": "Color of the light pouring down from the surface, 0 to 1 around the wheel."},
 		"sun_x": {"label": "Sun position", "type": "signed", "default": null,
 			"blurb": "Where the distant sun glows across the top, as a fraction of the half-width (-1 left edge, 1 right). Unset, drawn between -0.45 and 0.45."},
-		"caustics": {"label": "Caustics", "type": "whole", "default": 8,
+		"caustics": {"label": "Caustics", "type": "count", "default": 8,
 			"blurb": "How many wavy bands of refracted light shimmer across the frame, packed toward the top and fading with depth."},
 	}
 
@@ -2492,9 +2492,9 @@ class Kelp:
 			"blurb": "Color of the fronds and the floor's glows, 0 to 1 around the wheel; each frond and glow varies a little from it."},
 		"form": {"label": "Form", "type": "text", "default": "kelp",
 			"blurb": "The growth habit: kelp (tall, wavy), grass (short, quick), fan (broad, stiff), whip (very tall, thin) or bulb (stubby, fat)."},
-		"fronds": {"label": "Fronds", "type": "whole", "default": 14,
+		"fronds": {"label": "Fronds", "type": "count", "default": 14,
 			"blurb": "How many fronds rise from the floor, swaying more toward their tips."},
-		"glows": {"label": "Glows", "type": "whole", "default": 4,
+		"glows": {"label": "Glows", "type": "count", "default": 4,
 			"blurb": "How many blurry bioluminescent lights pool near the floor, pulsing slowly."},
 	}
 
@@ -2581,6 +2581,345 @@ class Kelp:
 			ci.draw_polyline_colors(pts, cols, maxf(1.0, wpx), true)
 
 
+# ---------------------------------------------------------------------------------
+## Elements - seeded things the spectrum is mapped onto: elements laid out by a layout and each drawn as a shape, every
+## moving part read from a value ([ShowValue]), so a scene written as data (`data/scenes/`) says what moves them.
+##
+## A declared scene tells it everything; it takes no stream of its own from the scene's rng, and draws from it only what
+## its making asks (an activation's gates, `gate`), where its step stands. Told more after its making ([method tell],
+## a `tell` step), it takes its settings when it first plays.
+##
+## Layouts (`layout`) and the shapes they carry (`shape`):
+##   center   each of `items` about the middle; a `harmonograph` item is a pen on two pendulums: `f`, `ph`, `w` (four
+##            each: x's two terms, then y's), `span`, `damp`, `amp`, `width`, `hue`, `alpha`, and `lead` (y's first
+##            phase as x's plus it, worked out after the phases are held, as `ph` is, in single precision)
+##   iso      a `grid` x `grid` isometric field painted back to front, a `cube` each, as tall as its level and lit by it
+##
+## A setting whose row `moves` is a value that moves ([ShowValue]: a signal, a mix, or a constant). `level` is each
+## element's own: its source may be `{"signal": "band", "at": "place"}`, the band at the element's place along the
+## spectrum, and beside the value's mapping `gate` [lo, span] scales it by lo + span x the element's activation (before
+## `plus`), and `follow` takes that fraction of the way to it each frame, the level held in single precision.
+##
+## Test: tests/legacy/scenes/scene_smoke.gd plays the scenes declared on it.
+class Elements:
+	extends Base
+
+	## The mood brightness a cube's shading is tuned against: a mood's own value shifts its exposure.
+	const NOMINAL_VAL := 0.85
+
+	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Layer.Base.COMMON].
+	const FIELDS := {
+		"layout": {"label": "Layout", "type": "text", "default": "center",
+			"blurb": "How the elements are laid out: center (each item about the middle) or iso (a square isometric field)."},
+		"shape": {"label": "Shape", "type": "text", "default": "harmonograph",
+			"blurb": "What each element is drawn as: a harmonograph curve, or an iso cube."},
+		"items": {"label": "Items", "type": "list", "default": [],
+			"blurb": "The elements' own seeded rows, one each, as the shape reads them (a harmonograph's frequencies and phases)."},
+		"grid": {"label": "Grid", "type": "count", "min": 2, "default": 8,
+			"blurb": "How many elements along each side of an iso field."},
+		"gate": {"label": "Stillness", "type": "number", "min": -1.0, "max": 1.0, "default": -1.0,
+			"blurb": "How many elements stay rooted while the rest rise and fall: each element's activation gate is drawn at its making. Below 0, none: no gates are drawn and every element moves as told."},
+		"gate_drive": {"label": "Gate drive", "type": "data", "moves": true, "default": 0.0,
+			"blurb": "What opens the gates each frame: a value that moves (the energy, a mix with the beat)."},
+		"level": {"label": "Level", "type": "data", "moves": true, "default": 0.0,
+			"blurb": "Each element's level each frame: a value that moves, its source the band at the element's place, gated and followed as the header says."},
+		"spread": {"label": "Spread", "type": "text", "default": "linear",
+			"blurb": "How an iso field lays the spectrum over its elements: linear (low to high in order) or radial (out from the middle)."},
+		"over": {"label": "Overflow", "type": "number", "min": 0.0, "max": 4.0, "default": 0.0,
+			"blurb": "How far an iso field spills past the frame's width; 0 keeps it a plot of tiles `tile` wide."},
+		"tile": {"label": "Tile", "type": "fraction", "default": 0.07,
+			"blurb": "Half a tile's width in an iso field that does not overflow, in units of the frame's shorter side."},
+		"pitch": {"label": "Pitch", "type": "fraction", "default": 0.5,
+			"blurb": "How steeply an iso field is looked down on: a tile's height over its width."},
+		"height": {"label": "Height", "type": "fraction", "default": 0.2,
+			"blurb": "How tall a cube at full level stands, in units of the frame's shorter side."},
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.0,
+			"blurb": "The field's base hue, 0 to 1 around the wheel."},
+		"hue_across": {"label": "Hue across", "type": "signed", "default": 0.0,
+			"blurb": "How far the hue walks across an iso field, back corner to front."},
+		"hue_rise": {"label": "Hue rise", "type": "signed", "default": 0.0,
+			"blurb": "How far a cube's hue walks as its level rises."},
+		"sat": {"label": "Saturation", "type": "fraction", "default": 0.7,
+			"blurb": "The mood's saturation, which every color scales."},
+		"val": {"label": "Brightness", "type": "fraction", "default": 0.9,
+			"blurb": "The mood's brightness, which every color scales."},
+		"tonal": {"label": "Tonal pull", "type": "fraction", "default": 0.0,
+			"blurb": "How far each element's hue is pulled toward the music's tonal hue, as far again as the moment is tonal."},
+		"phase": {"label": "Phase", "type": "data", "moves": true, "default": 0.0,
+			"blurb": "A harmonograph's turning phase, added to each axis's first term: a value that moves (a sum is a phase)."},
+		"swell": {"label": "Swell", "type": "data", "moves": true, "default": 1.0,
+			"blurb": "How much larger than its own size each harmonograph is drawn: a value that moves."},
+		"reach_x": {"label": "Reach across", "type": "data", "moves": true, "default": 1.0,
+			"blurb": "How far a harmonograph reaches across, a share of its size: a value that moves."},
+		"reach_y": {"label": "Reach up", "type": "data", "moves": true, "default": 1.0,
+			"blurb": "How far a harmonograph reaches up and down, a share of its size: a value that moves."},
+		"bright": {"label": "Line brightness", "type": "data", "moves": true, "default": 1.0,
+			"blurb": "How bright a harmonograph's line is, a share of the mood's brightness: a value that moves."},
+		"samples": {"label": "Samples", "type": "count", "min": 2, "max": 4000, "default": 480,
+			"blurb": "How many points trace each harmonograph."},
+	}
+
+	## One harmonograph's pen.
+	class PenTrace:
+		extends RefCounted
+		var f := PackedFloat32Array()
+		var ph := PackedFloat32Array()
+		var w := PackedFloat32Array()
+		var span := 0.0
+		var damp := 0.0
+		var amp := 0.0
+		var width := 1.0
+		var hue := 0.0
+		var alpha := 1.0
+
+
+	## What a frame reads its values at: the player's, handed when it makes the layer, else the layer's own.
+	var now := ShowValue.Now.new():
+		set(v):
+			now = v
+			_own_now = false
+
+	var _own_now := true
+	var _settled := false
+	var _layout := "center"
+	var _shape := "harmonograph"
+	var _scheme := Scheme.new()
+	var _gate: Activation                   # null: every element moves as told
+	var _gate_drive := ShowValue.constant(0.0)
+	var _level := ShowValue.constant(0.0)   # the mapping of each element's level
+	var _level_place := false               # whether the level's source is the band at the element's place
+	var _gate_lo := 0.0                     # the level's gate: lo + span x the element's activation; zero span: none
+	var _gate_span := 0.0
+	var _level_follow := 0.0
+	var _levels := PackedFloat32Array()
+	var _places := PackedFloat64Array()     # each element's place along the spectrum, 0..1 before it is held there
+	var _curves: Array[PenTrace] = []
+	var _grid := 0
+	var _over := 0.0
+	var _tile := 0.07
+	var _pitch := 0.5
+	var _height := 0.2
+	var _hue := 0.0
+	var _hue_across := 0.0
+	var _hue_rise := 0.0
+	var _tonal := 0.0
+	var _samples := 480
+	var _phase_value := ShowValue.constant(0.0)
+	var _swell_value := ShowValue.constant(1.0)
+	var _reach_x_value := ShowValue.constant(1.0)
+	var _reach_y_value := ShowValue.constant(1.0)
+	var _bright_value := ShowValue.constant(1.0)
+	var _phase := 0.0                       # the moving values this frame
+	var _swell := 1.0
+	var _reach_x := 1.0
+	var _reach_y := 1.0
+	var _bright := 1.0
+
+
+	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
+		var none := RandomNumberGenerator.new()
+		none.seed = 0
+		super(none, c)
+		var still := num("gate", -1.0)
+		if still >= 0.0:
+			var count := int(num("grid", 8)) ** 2 if txt("layout", "center") == "iso" else (cfg.get("items", []) as Array).size()
+			_gate = Activation.new(count, seed_rng, still)
+
+
+	## More settings, after its making: what a declared scene draws after its gates.
+	func tell(more: Dictionary) -> void:
+		cfg.merge(more, true)
+		_settled = false
+
+
+	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
+		super(f, dt, h)
+		if not _settled:
+			_settle()
+		if _own_now:
+			now.frame += 1
+			now.dt = dt
+			now.features = f
+		if _gate != null:
+			_gate.update(float(_gate_drive.at(now)), dt)
+		_phase = float(_phase_value.at(now))
+		_swell = float(_swell_value.at(now))
+		_reach_x = float(_reach_x_value.at(now))
+		_reach_y = float(_reach_y_value.at(now))
+		_bright = float(_bright_value.at(now))
+		if _levels.is_empty():
+			return
+		var gated := _gate != null and _gate_span != 0.0
+		var heard := 0.0 if _level_place else float(_level.at(now))
+		for i in _levels.size():
+			var x := f.sample(clampf(_places[i], 0.0, 1.0)) if _level_place else heard
+			var target := float(_level.map(x, _gate_lo + _gate_span * _gate.level(i) if gated else 1.0))
+			_levels[i] = lerpf(_levels[i], target, _level_follow) if _level_follow > 0.0 else target
+
+
+	func draw(ci: CanvasItem, u: float) -> void:
+		if not _settled:
+			return
+		if _layout == "iso":
+			_draw_iso(ci, u)
+		else:
+			_draw_center(ci, u)
+
+
+	# ---------------------------------------------------------------------------
+	# Settings
+	# ---------------------------------------------------------------------------
+
+	func _settle() -> void:
+		_settled = true
+		_layout = txt("layout", "center")
+		_shape = txt("shape", "harmonograph")
+		_scheme.sat = num("sat", 0.7)
+		_scheme.val = num("val", 0.9)
+		_hue = num("hue", 0.0)
+		_hue_across = num("hue_across", 0.0)
+		_hue_rise = num("hue_rise", 0.0)
+		_tonal = num("tonal", 0.0)
+		_grid = int(num("grid", 8))
+		_over = num("over", 0.0)
+		_tile = num("tile", 0.07)
+		_pitch = num("pitch", 0.5)
+		_height = num("height", 0.2)
+		_samples = int(num("samples", 480))
+		_gate_drive = _moving(cfg.get("gate_drive", 0.0))
+		_phase_value = _moving(cfg.get("phase", 0.0))
+		_swell_value = _moving(cfg.get("swell", 1.0))
+		_reach_x_value = _moving(cfg.get("reach_x", 1.0))
+		_reach_y_value = _moving(cfg.get("reach_y", 1.0))
+		_bright_value = _moving(cfg.get("bright", 1.0))
+		_settle_level(cfg.get("level", 0.0))
+		_curves.clear()
+		for item: Variant in (cfg.get("items", []) as Array):
+			if item is Dictionary:
+				_curves.append(_curve(item))
+		if _layout == "iso":
+			_settle_iso(txt("spread", "linear") == "radial")
+
+
+	func _settle_level(row: Variant) -> void:
+		_level = _moving(row)
+		_level_place = false
+		_gate_lo = 0.0
+		_gate_span = 0.0
+		_level_follow = 0.0
+		if row is Dictionary:
+			var d: Dictionary = row
+			_level_place = String(d.get("signal", "")) == "band" and String(d.get("at", "")) == "place"
+			var g: Variant = d.get("gate")
+			if g is Array and (g as Array).size() == 2:
+				_gate_lo = float(g[0])
+				_gate_span = float(g[1])
+			_level_follow = float(d.get("follow", 0.0))
+
+
+	## An iso field's elements, back corner first: each one's place along the spectrum, linear in its index or radial from the
+	## middle, and its level from nothing.
+	func _settle_iso(radial: bool) -> void:
+		var g := _grid
+		_levels = PackedFloat32Array()
+		_levels.resize(g * g)
+		_places = PackedFloat64Array()
+		_places.resize(g * g)
+		for gy in g:
+			for gx in g:
+				var idx := gx * g + gy
+				if radial:
+					var dx := float(gx) - (g - 1) * 0.5
+					var dy := float(gy) - (g - 1) * 0.5
+					_places[idx] = sqrt(dx * dx + dy * dy) / (g * 0.7)
+				else:
+					_places[idx] = float(idx) / float(g * g - 1)
+
+
+	func _curve(item: Dictionary) -> PenTrace:
+		var c := PenTrace.new()
+		c.f = PackedFloat32Array(item.get("f", [1.0, 1.0, 1.0, 1.0]))
+		c.ph = PackedFloat32Array(item.get("ph", [0.0, 0.0, 0.0, 0.0]))
+		c.w = PackedFloat32Array(item.get("w", [1.0, 1.0, 1.0, 1.0]))
+		if item.get("lead") != null and c.ph.size() > 2:
+			c.ph[2] = c.ph[0] + float(item["lead"])
+		c.span = float(item.get("span", 1.0))
+		c.damp = float(item.get("damp", 0.0))
+		c.amp = float(item.get("amp", 0.3))
+		c.width = float(item.get("width", 1.0))
+		c.hue = float(item.get("hue", 0.0))
+		c.alpha = float(item.get("alpha", 1.0))
+		return c
+
+
+	static func _moving(row: Variant) -> ShowValue:
+		var s := ShowValue.of(row)
+		if not s.error.is_empty():
+			push_error("ghost: Elements - %s" % s.error)
+		return s
+
+
+	# ---------------------------------------------------------------------------
+	# Drawing
+	# ---------------------------------------------------------------------------
+
+	## Each item about the middle: a harmonograph's curve, its hue pulled toward the music's tonal hue.
+	func _draw_center(ci: CanvasItem, u: float) -> void:
+		var tonal := now.tonal
+		for c in _curves:
+			var scale := u * c.amp * _swell
+			var ax := scale * _reach_x
+			var ay := scale * _reach_y
+			var pts := PackedVector2Array()
+			pts.resize(_samples)
+			for k in _samples:
+				var s := float(k) / float(_samples - 1) * c.span
+				var d := exp(-s * c.damp)
+				var x := (c.w[0] * sin(c.f[0] * s + c.ph[0] + _phase) + c.w[1] * sin(c.f[1] * s + c.ph[1])) * d
+				var y := (c.w[2] * sin(c.f[2] * s + c.ph[2] + _phase) + c.w[3] * sin(c.f[3] * s + c.ph[3])) * d
+				pts[k] = Vector2(x * ax, y * ay)
+			var dh: float = tonal.x - c.hue
+			dh = dh - round(dh)                              # the shortest way round the wheel
+			var hue := fposmod(c.hue + dh * _tonal * tonal.y, 1.0)
+			ci.draw_polyline(pts, _scheme.color(hue, 1.0, _bright, c.alpha), c.width, true)
+
+
+	## An iso field back to front (outer rows, inner columns), a cube each: tiles overflowing the frame's width by `over`, or
+	## `tile` wide.
+	func _draw_iso(ci: CanvasItem, u: float) -> void:
+		var g := _grid
+		var wide := (ci as GhostScene).size.x if ci is GhostScene else u
+		var tw: float = (wide * _over) / float(g) * 0.5 if _over > 0.0 else _tile * u
+		var th: float = tw * _pitch
+		var bh: float = _height * u
+		for gy in g:
+			for gx in g:
+				var idx := gx * g + gy
+				var top := maxf(1.0, _levels[idx] * bh)    # at least a pixel, so its faces stand
+				var cx := float(gx - gy) * tw
+				var cy := (float(gx + gy) - float(g - 1)) * th
+				var across := _hue_across * (float(gx + gy) / float(2 * g))
+				_cube(ci, Vector2(cx, cy), tw, th, top, _levels[idx], fposmod(_hue + across, 1.0))
+
+
+	## One iso cube: its two front faces, then its top, each lit by its level as much as the face catches.
+	func _cube(ci: CanvasItem, base: Vector2, tw: float, th: float, top: float, e: float, hue: float) -> void:
+		var h := fposmod(hue + _hue_rise * e, 1.0)
+		var lift := Vector2(0, -top)
+		var n_b := base + Vector2(0, -th)
+		var e_b := base + Vector2(tw, 0)
+		var s_b := base + Vector2(0, th)
+		var w_b := base + Vector2(-tw, 0)
+		var n_t := n_b + lift
+		var e_t := e_b + lift
+		var s_t := s_b + lift
+		var w_t := w_b + lift
+		var lit := (0.26 + 0.6 * e) / NOMINAL_VAL
+		ci.draw_colored_polygon(PackedVector2Array([w_t, s_t, s_b, w_b]), _scheme.color(h, 0.85, lit * 0.55))
+		ci.draw_colored_polygon(PackedVector2Array([s_t, e_t, e_b, s_b]), _scheme.color(h, 0.85, lit * 0.86))
+		ci.draw_colored_polygon(PackedVector2Array([n_t, e_t, s_t, w_t]), _scheme.color(h, 0.62, lit + 0.18 / NOMINAL_VAL))
+
+
 const REGISTRY := {
 	"bed": Bed,
 	"surface": Surface,
@@ -2604,6 +2943,7 @@ const REGISTRY := {
 	"volumetric": Volumetric,
 	"veil": Veil,
 	"flare": Flare,
+	"elements": Elements,
 }
 
 

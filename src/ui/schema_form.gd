@@ -16,17 +16,18 @@ class_name SchemaForm
 ## and a row whose key is written carries an unset button ([signal edited] with null). Writing a default
 ## explicitly and leaving it unset are different things, and both are kept.
 ##
-## Types: `bool`, `enum`, `float`, `int`, `text`, `scene` (a choice among [code]context.scenes[/code]),
-## `actor` (one of [code]context.actors[/code]), `targets` (some of them; none is everyone), `num` (a
-## number, or a range `lo..hi` sampled once per instance), `vec3` (three of those, `x, y, z`), `pair`
-## (two plain numbers, `x, z`) and `data` (anything else, as JSON). A key the map has and the table does
-## not gets a row by what its value is ([method infer]).
+## Each row names a type of `data/types.json` ([Types]) and is drawn by its type's `control`: `toggle`, `choice`, `number`,
+## `seed`, `text`, `scene` (a choice among [code]context.scenes[/code]), `actor` (one of [code]context.actors[/code]),
+## `targets` (some of them; none is everyone), `sampled` (a number, or a range `lo..hi` sampled once per instance), `vec3`
+## (three of those, `x, y, z`), `pair` (two plain numbers, `x, z`) and `data` (anything else, as JSON). A key the map has and
+## the table does not gets a row by what its value is ([method infer]).
 ##
 ## A bounded number is a slider beside its box (next/editing.md step 5): dragged, it is one edit,
 ## written as the drag ends, and unset, it stands at the default, dimmed, and sets the value only once
 ## moved. `color` is a picker, written `#rrggbb` once it closes; `ref` a choice among the names the context lists under
-## the field's `of` (an actor, a thing, a point), "" unsetting it. An `enum`'s `labels` name its options where they say more than
-## the key, and its `tips` say each on hover.
+## the field's `of` (an actor, a thing, a point), "" unsetting it. A `choice` picks among its `options`, listed on the row (its
+## owner fills them in from their table where they are another's: [method Surroundings.fields_of], [method
+## CardsRows.part_fields]); its `labels` name its options where they say more than the key, and its `tips` say each on hover.
 ##
 ## A card's settings are a bound form ([method bound]): a const of rows, each naming a type in `data/types.json` and writing only
 ## its own overrides, read and written through its owner's two callables, so a card holds no control of its own. Rows are drawn in
@@ -157,35 +158,26 @@ func show_fields(schema: Dictionary, values: Dictionary, context := {}) -> void:
 
 
 ## One row shape (next/editing.md step 5): what this form reads - `type`, `label`, `blurb`, `default`,
-## and `min`/`max`/`step`, `options` or `of` as its type has them - from a row written in any registry's
-## dialect: the storyboard's and the table's (this shape), a layer's (`num`, `flag`, `txt`, `dict`), a
-## scene's (`choice` with its options listed, `num` with a `range`; [method SceneRoster.fields_of] names
-## a table's options first), the Look's tonemap adjustments (`min`/`max`/`step`, no type) and the Look's
-## filters (no type and no bounds: a dial, 0 to 1).
+## and `min`/`max`/`step`, `options` or `of` as its type has them. A row that names its type is read as it is, but a
+## `choice` with no `options` listed, which is a line of text (a scene's names its table: [method SceneRoster.fields_of]
+## lists its options first). A row with no type is typed by what it writes: the Look's tonemap adjustments
+## (`min`/`max`/`step`) a number, the Look's filters (a number and no bounds) a dial from 0 to 1, a bool a toggle, a string
+## text, anything else data.
 static func normalize(row: Dictionary) -> Dictionary:
 	var out := row.duplicate()
 	match String(row.get("type", "")):
-		"flag":
-			out["type"] = "bool"
-		"txt":
-			out["type"] = "text"
-		"dict":
-			out["type"] = "data"
 		"choice":
-			out["type"] = "enum" if row.get("options") is Array else "text"
-		"num":
-			out["type"] = "sampled"
-			if row.get("range") is Array and row.get("default") == null:
-				out["default"] = row["range"]
+			if not (row.get("options") is Array):
+				out["type"] = "text"
 		"":
 			if row.has("min") and row.has("max"):
-				out["type"] = "float"
+				out["type"] = "number"
 			elif typeof(row.get("default")) in [TYPE_INT, TYPE_FLOAT]:
-				out["type"] = "float"
+				out["type"] = "number"
 				out["min"] = 0.0
 				out["max"] = 1.0
 			elif row.get("default") is bool:
-				out["type"] = "bool"
+				out["type"] = "toggle"
 			elif row.get("default") is String:
 				out["type"] = "text"
 			else:
@@ -198,7 +190,7 @@ static func infer(key: String, value: Variant) -> Dictionary:
 	var row := {"label": key.capitalize(), "default": null, "blurb": "`%s`, as written." % key}
 	match typeof(value):
 		TYPE_BOOL:
-			row["type"] = "bool"
+			row["type"] = "toggle"
 		TYPE_INT, TYPE_FLOAT:
 			row["type"] = "sampled"
 		TYPE_STRING, TYPE_STRING_NAME:

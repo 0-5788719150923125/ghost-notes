@@ -1,0 +1,164 @@
+extends VBoxContainer
+class_name CameraList
+
+## CameraList - THE CAMERAS ([Cameras]), the panel the Camera card holds below its rows (`data/cards/camera.json`'s `panel`): a
+## list, as the Props card lists props, of the cameras the format in use sees through - its sorts alone ([method Cameras.of]),
+## and of them only those used ([method Cameras.seen]: kept, or registered by the show) - each an entry with its own settings, a
+## Sway among them where it is held by a hand, in priority order (the higher in the list wins a moment both want; ↑ lifts one).
+## Unset, the format has every sort of its own; an entry's × takes that sort off the list, save one the format always sees
+## through (grayed, saying why). Kept in the card's block as `cameras` ([constant KEY]), every format's entries together: a list
+## edited here leaves another format's as they are. The list is the Director's ([member ShowFeed.cameras]).
+
+## What a show registers changed what it lists: its card shows itself again.
+signal changed
+
+## Its key of the card's block.
+const KEY := "cameras"
+
+var _head: Label
+var _list: VBoxContainer
+var _add: MenuButton
+var _open := {}
+
+
+func _init() -> void:
+	add_theme_constant_override("separation", 4)
+	_head = Label.new()
+	_head.text = "Cameras"
+	_head.tooltip_text = "The cameras this format sees through, the highest in the list winning a moment two of them want. Unset, it has every one of its own."
+	_head.mouse_filter = Control.MOUSE_FILTER_PASS
+	add_child(_head)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 4)
+	add_child(_list)
+	_add = MenuButton.new()
+	_add.text = "+ Add"
+	_add.flat = false
+	_add.tooltip_text = "Add a camera to the list."
+	_add.get_popup().id_pressed.connect(_added)
+	add_child(_add)
+	Director.cameras_seen_changed.connect(_seen)
+	refresh()
+
+
+func _seen() -> void:
+	changed.emit()
+
+
+## Whether the format in use has sorts of camera to list.
+func shows() -> bool:
+	return not Cameras.of(Director.resolved_format()).is_empty()
+
+
+## The block's `cameras`: every format's entries, null for none.
+func capture() -> Variant:
+	return Director.cameras.duplicate(true) if not Director.cameras.is_empty() else null
+
+
+## ...and back: [param v] the list (none where it is no list).
+func apply(v: Variant) -> void:
+	Director.set_cameras(v as Array if v is Array else [])
+	refresh()
+
+
+## The format in use's list as it stands: the note's, or every sort of the format dimmed where it has none - of the sorts the show
+## up sees through.
+func _cameras() -> Array:
+	return Cameras.seen(Cameras.sanitize(Director.cameras, true, Director.resolved_format()), Director.cameras_seen)
+
+
+## The sorts of format [param fmt] the show up sees through.
+func _sorts(fmt: String) -> Array:
+	return Cameras.seen(Cameras.of(fmt), Director.cameras_seen)
+
+
+## The list drawn again.
+func refresh() -> void:
+	for c in _list.get_children():
+		c.queue_free()
+	var fmt := Director.resolved_format()
+	var sorts := _sorts(fmt)
+	var any := not sorts.is_empty()
+	_head.visible = any
+	_list.visible = any
+	_add.visible = sorts.any(func(k: String) -> bool: return Cameras.kept(k).is_empty())
+	if not any:
+		return
+	var list := _cameras()
+	var own := Director.cameras.any(func(e: Dictionary) -> bool:
+		return String(Registry.field(Cameras.REGISTRY, String(e.get("sort", "")), "format", "")) == fmt)
+	for i in list.size():
+		var e: Dictionary = list[i]
+		var sort := String(e["sort"])
+		var en := Entry.new(sort, Registry.label(Cameras.REGISTRY, sort), Registry.blurb(Cameras.REGISTRY, sort))
+		var at := i
+		en.remove = func() -> void: _set_list(_without(at))
+		en.remove_tip = "Take this camera off the list."
+		en.remove_off = Cameras.kept(sort)
+		if en.remove_off.is_empty() and list.size() <= 1:
+			en.remove_off = "A show keeps one camera at least."
+		var form := SchemaForm.new()
+		var rows := {}
+		var values := {}
+		var fields: Dictionary = Registry.field(Cameras.REGISTRY, sort, "fields", {})
+		for k: Variant in fields:
+			rows[k] = (fields[k] as Dictionary).duplicate()
+			if e.has(k):
+				values[k] = e[k]
+		form.show_fields(rows, values)
+		form.edited.connect(func(key: String, value: Variant) -> void:
+			var l := _cameras()
+			var d: Dictionary = l[at]
+			if value == null:
+				d.erase(key)
+			else:
+				d[key] = value
+			_set_list(l))
+		if not rows.is_empty():
+			en.opens.append(form)
+		if i > 0 and Cameras.kept(sort).is_empty() and Cameras.kept(String(list[i - 1]["sort"])).is_empty():
+			var up := Button.new()
+			up.text = "↑ Before the one above"
+			up.tooltip_text = "Give this camera the moments it and the one above both want."
+			up.pressed.connect(func() -> void:
+				var l := _cameras()
+				var d: Variant = l[at]
+				l.remove_at(at)
+				l.insert(at - 1, d)
+				_set_list(l))
+			en.opens.append(up)
+		var entry := EntryCard.of(en, _open)
+		entry.modulate = Color(1, 1, 1, 1.0 if own else 0.6)
+		_list.add_child(entry)
+	var pop := _add.get_popup()
+	pop.clear()
+	var keys := Cameras.REGISTRY.keys()
+	for k in keys.size():
+		if sorts.has(String(keys[k])) and Cameras.rank(list, String(keys[k])) < 0:
+			pop.add_item(Registry.label(Cameras.REGISTRY, String(keys[k])), k)
+			pop.set_item_tooltip(pop.item_count - 1, Registry.blurb(Cameras.REGISTRY, String(keys[k])))
+	_add.disabled = pop.item_count == 0
+
+
+func _without(i: int) -> Array:
+	var l := _cameras()
+	l.remove_at(i)
+	return l
+
+
+func _added(id: int) -> void:
+	var l := _cameras()
+	l.append({"sort": String(Cameras.REGISTRY.keys()[id])})
+	_set_list(l)
+
+
+## The format in use's list [param l], every other format's entries kept as they are, and so are its sorts the show up does not
+## use (a game's dice, never listed on a reading's note, stay as they stood).
+func _set_list(l: Array) -> void:
+	var fmt := Director.resolved_format()
+	var others := Director.cameras.filter(func(e: Dictionary) -> bool:
+		return String(Registry.field(Cameras.REGISTRY, String(e.get("sort", "")), "format", "")) != fmt)
+	var unseen := Cameras.sanitize(Director.cameras, true, fmt).filter(func(e: Dictionary) -> bool:
+		return Cameras.seen([e], Director.cameras_seen).is_empty())
+	Director.set_cameras(others + l + unseen)
+	refresh()

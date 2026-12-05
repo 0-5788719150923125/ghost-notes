@@ -33,19 +33,18 @@ const SHELVES := [{"key": "desk_things", "label": "A desk's things",
 
 ## The desk itself's row ([DeskMake]).
 const DESK := "part:desk"
-## What each thing on the desk can be told on its entry: its turn about the upright, kept in the rows' `turns` ([method
+## What each thing on the desk can be told on its entry: its turn about the upright, kept on the thing's `placed` facet ([method
 ## DeskRows.set_turn]); unset, the desk's number lays it.
-const TURN := {"turn": {"label": "Turn", "type": "float", "min": 0.0, "max": 355.0, "step": 5.0, "default": 0.0,
+const TURN := {"turn": {"label": "Turn", "type": "degrees", "max": 355.0, "step": 5.0, "default": 0.0,
 	"blurb": "How it is turned about the upright, in degrees: 0 its front toward the writer. Unset, it lies as the desk's number lays it."}}
-## ...and where it lies and how large it is, kept in the rows' `places` and `sizes` ([method DeskRows.set_thing_place], [method
-## DeskRows.set_thing_size]); unset, the desk's packer places it and it is its own size. Their ranges are the desk's ([method
-## _thing_fields]).
+## ...and where it lies and how large it is, kept there too ([method DeskRows.set_thing_place], [method DeskRows.set_thing_size]);
+## unset, the desk's packer places it and it is its own size. Their ranges are the desk's ([method _thing_fields]).
 const PLACE := {
-	"x": {"label": "Across", "type": "float", "step": 0.005, "default": 0.0,
+	"x": {"label": "Across", "type": "number", "step": 0.005, "default": 0.0,
 		"blurb": "Where its middle lies across the desk, in meters from the pad's middle: - left, + right. Set, it stays there and the rest pack round it."},
-	"z": {"label": "Depth", "type": "float", "step": 0.005, "default": 0.0,
+	"z": {"label": "Depth", "type": "number", "step": 0.005, "default": 0.0,
 		"blurb": "Where its middle lies from the pad's middle, in meters: - away from the writer, + toward them."},
-	"size": {"label": "Size", "type": "float", "step": 0.05, "default": 1.0, "blurb": "How large it is, times its own size."}}
+	"size": {"label": "Size", "type": "number", "step": 0.05, "default": 1.0, "blurb": "How large it is, times its own size."}}
 ## What the entry of a thing placed by hand, or of a library prop set out, says while the set leaves it off the desk.
 const AWAY := "Not on the desk now: it found no room, or would lie under the open book. Set its place to bring it back."
 ## The desk's code on the desk's own entry ([method DeskRows.code]).

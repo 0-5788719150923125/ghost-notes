@@ -68,3 +68,7 @@ prompt:
     say: ""
   - when: refused
     say: "Your last drawing could not be read: {{refused}}. Draw it again so it can be."
+
+# What the sketcher's job is, said to the person: what the ⟳ on a sketch's Pipeline row does.
+job:
+  again: Draw this sketch again (then lay it out)

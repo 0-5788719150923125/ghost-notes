@@ -49,7 +49,7 @@ class FixedWalk extends TextWalk:
 
 func _ready() -> void:
 	var root := ProjectSettings.globalize_path(ROOT)
-	_rmrf(root)
+	Files.remove_tree(root)
 	DirAccess.make_dir_recursive_absolute(root)
 	# built by hand, out of the tree: its _ready would start the voice host, and nothing here may need one
 	_ed = ReadingPanel.new()
@@ -154,23 +154,13 @@ func _ready() -> void:
 	Spectrum.stop()
 	Spectrum.release_conductor(_ed)
 	_ed.free()
-	_rmrf(root)
+	Files.remove_tree(root)
 	if _fails == 0:
 		print("take_play_check: ALL OK")
 		get_tree().quit(0)
 		return
 	print("take_play_check: %d FAILED" % _fails)
 	get_tree().quit(1)
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 func _ok(cond: bool, msg: String) -> void:

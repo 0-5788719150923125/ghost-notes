@@ -6,6 +6,7 @@ placed on it - what the stage's puppet reads ([PuppetRig]).
     rig.py build <spec.json>   its skeleton, jaw and eyes: rig.json, skin.png, jaw.png, look.png
     rig.py align <spec.json>   a drawing set onto another's canvas (grown where it reaches past it): its cut.png, as tall as the other's, its feet on theirs
     rig.py sticker <spec.json> a drawing on a flat ground (next/tabletop.md) keyed off it: the sticker, its soft edge kept, cropped to it
+    rig.py doll <spec.json>    a paper doll's pieces cut from its sheets and pegged to the body (data/dolls/body.json): doll.json, pieces
 
 A spec is JSON, never argv. Every coordinate is a pixel of `cut.png` (x right, y down). Each step writes `done.json` beside what
 it made: `{ok, ...}` or `{ok: false, error}` - errors are sentences for the agent that wrote the spec.
@@ -39,6 +40,20 @@ STICKER  {"src": the painting, "out": where the sticker goes (a .png), "dir": wh
   (TONE_BLUR of the figure's height): a line moved leaves dark on one side and light on the other, which cancel, where a mouth
   opened leaves dark that does not, however small the mouth; a place is kept where its change somewhere reaches TONE_SURE.
   A painting changed in more than CHANGE_MOST of the figure is refused, and so is one with no change in tone.
+
+DOLL  {"dir": the doll's folder, "body": its body sheet, "hands": its hands sheet, "heads": its heads sheet}
+  Each sheet is pieces painted apart on a flat ground, keyed as a sticker is, and read in rows, each row left to right: the body
+  sheet's DOLL_BODY (its left limbs only, drawn hanging, joint ends round), the hands sheet's DOLL_HANDS (its left hand, hanging),
+  the heads sheet's DOLL_HEADS (one head, then its mouth open, wide, its eyes shut). A sheet with another count of pieces is
+  refused. Each piece is pegged by its shape: a limb's pivot is the middle of the round end at its top and the next joint's
+  socket the one at its bottom, along its long axis; a hand's and a foot's pivot their top's round end; the head's its chin; the
+  chest's its waist, with sockets for the head down its neck by the neck's half width (the jaw over its top) and an upper arm at
+  each shoulder, set in from its edge by the arm's round end; the hips' its middle, with the chest's socket in from its top and
+  a thigh's in from each bottom corner. The arms are made a person's length (ARM_REACH: painted, they run long), the open hand
+  mirrored where it was painted as a right hand (THUMB_BAND), and the hands scaled to the forearm (HAND_SHARE); whether what the
+  chest wears covers its arms is measured (CLOAK_COVER, `cloak`); the heads are scaled to the body sheet's head; the head is the
+  heads sheet's first, and what changed in each other (laid on it as a sticker on its base is, the whole head looked at) a
+  sticker riding it: the mouth open and wide, the eyes shut. Its right limbs and hand are its left's mirrored ([Doll]).
 
 BUILD  {"dir", "bones": [{name, parent, head: [x, y], tail: [x, y], role?, side?}], "jaw"?: {outline: [[x, y], ...], hinge: [x, y],
         parent?, cavity?: "#rrggbb", open?: degrees, drop?: px}, "eyes"?: [{name?, center, radius: r | [rx, ry], lid?: "#rrggbb"}],
@@ -134,16 +149,56 @@ CHANGE_MOST = 0.04
 PATCH_GROW = 0.003
 PATCH_SOFT = 0.0015
 
+## A paper doll's sheets, each read in rows, left to right: the body's pieces, its hands' drawings, its heads'.
+DOLL_BODY = ("head", "chest", "hips", "upper_arm_l", "forearm_l", "hand_l", "thigh_l", "shin_l", "foot_l")
+DOLL_HANDS = ("relaxed", "open", "fist", "point")
+DOLL_HEADS = ("closed", "open", "wide", "shut")
+## Specks on a sheet (a share of its largest piece's area); the margin round a piece cut (px); how far two pieces' spans down the
+## sheet must overlap (a share of the shorter) to be one row.
+PART_SPECK = 0.003
+PART_PAD = 6
+ROW_OVERLAP = 0.5
+## A fragment painted a hair apart from a piece (a curl, a strap's end) is part of it: one smaller than this share of a piece and
+## nearer it than MERGE_GAP of the sheet's longer side.
+FRAGMENT = 0.1
+MERGE_GAP = 0.015
+## How far in from a piece's end its joint is tucked (a share of its length): the chin up the head, the waist up the chest, and
+## the chest's socket down the hips. A piece's round end is measured across this stretch of its length.
+CHIN_TUCK = 0.04
+WAIST_TUCK = 0.06
+HIPS_TUCK = 0.3
+CAP_BAND = (0.08, 0.3)
+## The chest's shoulders: the first row down it at least this share of its widest.
+SHOULDER_WIDE = 0.8
+## The head is pegged down the neck by the neck's half width, so the jaw covers its round top: the neck measured across these
+## shares of the chest's height from its top, and never pegged further down than NECK_MOST of it (a collar up to the chin).
+NECK_BAND = (0.02, 0.035, 0.05)
+NECK_MOST = 0.1
+## A head's mouths and eyes: how much of it may change (a share of its area).
+HEAD_CHANGE_MOST = 0.3
+## A doll's arms are a person's, however they were painted: hanging, shoulder to wrist ARM_REACH of its shoulder's height over
+## its hip joints (both arm pieces scaled to it, within ARM_SCALE), and its relaxed hand HAND_SHARE of its forearm long.
+ARM_REACH = 1.05
+ARM_SCALE = (0.5, 1.25)
+HAND_SHARE = 0.7
+## A doll whose chest reaches over the outer edge of this share of its hanging upper arm wears something over its arms (a
+## cloak, `cloak` in doll.json): its upper arms stay under it wherever its hands go (body.json `at`). A sleeve only meets the
+## chest at the shoulder.
+CLOAK_COVER = 0.4
+## The open hand is a left hand palm out, its thumb away from the body (the picture's right): painted the other way, as a right
+## hand, it is mirrored. Its thumb is the side it reaches further out across this stretch of its length, wrist up.
+THUMB_BAND = (0.2, 0.6)
+
 
 def main(argv):
-    if len(argv) < 3 or argv[1] not in ("cut", "build", "align", "sticker"):
+    if len(argv) < 3 or argv[1] not in ("cut", "build", "align", "sticker", "doll"):
         print(__doc__)
         return 2
     spec = json.loads(Path(argv[2]).read_text())
     out = Path(spec["dir"])
     out.mkdir(parents=True, exist_ok=True)
     try:
-        res = {"cut": cut, "build": build, "align": align, "sticker": sticker}[argv[1]](spec)
+        res = {"cut": cut, "build": build, "align": align, "sticker": sticker, "doll": doll}[argv[1]](spec)
         res["ok"] = True
     except SpecError as e:
         res = {"ok": False, "error": str(e)}
@@ -254,6 +309,33 @@ def sticker(spec):
         img = img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS)
     rgb = np.asarray(img).astype(np.float32)
     h, w = rgb.shape[:2]
+    a, col, ground = _keyed(rgb, SPECK)
+    share = float((a > 0.5).sum()) / float(w * h)
+    if share < STICKER_LEAST:
+        raise SpecError("nothing was found on the ground (%.2f%% of the painting)" % (share * 100.0))
+    ys, xs = np.nonzero(a > 0.02)
+    x0, y0 = max(0, xs.min() - STICKER_PAD), max(0, ys.min() - STICKER_PAD)
+    x1, y1 = min(w, xs.max() + STICKER_PAD + 1), min(h, ys.max() + STICKER_PAD + 1)
+    rgba = np.dstack([col, a * 255.0]).astype(np.uint8)[y0:y1, x0:x1]
+    out = Path(spec["out"])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    res = {"out": str(out), "size": [int(x1 - x0), int(y1 - y0)], "crop": [int(x0), int(y0)], "ground": [int(c) for c in ground],
+           "share": round(share, 4)}
+    if spec.get("base"):
+        base = Path(spec["base"]).expanduser()
+        if not base.exists():
+            raise SpecError("the drawing it was painted from is not cut yet (%s)" % base)
+        rgba, laid = laid_on(np.asarray(Image.open(base).convert("RGBA")), rgba)
+        res.update(laid)
+        res["size"] = [int(rgba.shape[1]), int(rgba.shape[0])]
+    Image.fromarray(rgba).save(out)
+    return res
+
+
+def _keyed(rgb, speck):
+    """[rgb] (a painting on a flat vivid ground, float) keyed: (alpha 0-1, the drawing's own colors, the ground's color), what
+    is no part of a piece at least [speck] of the largest taken out."""
+    h, w = rgb.shape[:2]
     edge = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
     # the commonest color round the edge, never its middle value: a close drawing covers most of the edge
     q = (edge // 16).astype(np.int64)
@@ -286,12 +368,9 @@ def sticker(spec):
     if n == 0:
         raise SpecError("nothing was found on the ground")
     areas = ndi.sum(np.ones_like(a), lab, range(1, n + 1))
-    keep = np.isin(lab, 1 + np.nonzero(areas >= SPECK * areas.max())[0])
+    keep = np.isin(lab, 1 + np.nonzero(areas >= speck * areas.max())[0])
     keep = ndi.binary_dilation(keep, iterations=KEY_BAND + 1)
     a = np.where(keep, a, 0.0)
-    share = float((a > 0.5).sum()) / float(w * h)
-    if share < STICKER_LEAST:
-        raise SpecError("nothing was found on the ground (%.2f%% of the painting)" % (share * 100.0))
     # a soft edge's color is the drawing's alone: the ground taken back out of it
     col = rgb.copy()
     soft = (a > 0.02) & (a < 1.0)
@@ -302,34 +381,20 @@ def sticker(spec):
     if sure.any():
         _, (sy, sx) = ndi.distance_transform_edt(~sure, return_indices=True)
         col = np.where(sure[..., None], col, col[sy, sx])
-    ys, xs = np.nonzero(a > 0.02)
-    x0, y0 = max(0, xs.min() - STICKER_PAD), max(0, ys.min() - STICKER_PAD)
-    x1, y1 = min(w, xs.max() + STICKER_PAD + 1), min(h, ys.max() + STICKER_PAD + 1)
-    rgba = np.dstack([col, a * 255.0]).astype(np.uint8)[y0:y1, x0:x1]
-    out = Path(spec["out"])
-    out.parent.mkdir(parents=True, exist_ok=True)
-    res = {"out": str(out), "size": [int(x1 - x0), int(y1 - y0)], "crop": [int(x0), int(y0)], "ground": [int(c) for c in ground],
-           "share": round(share, 4)}
-    if spec.get("base"):
-        base = Path(spec["base"]).expanduser()
-        if not base.exists():
-            raise SpecError("the drawing it was painted from is not cut yet (%s)" % base)
-        rgba, laid = laid_on(np.asarray(Image.open(base).convert("RGBA")), rgba)
-        res.update(laid)
-        res["size"] = [int(rgba.shape[1]), int(rgba.shape[0])]
-    Image.fromarray(rgba).save(out)
-    return res
+    return a, col, ground
 
 
-def laid_on(base, new):
-    """What changed between [new] and the [base] it was painted from, laid on the base: (rgba the base's size, what was found)."""
+def laid_on(base, new, zone_share=HEAD_SHARE, most=CHANGE_MOST, alone=False):
+    """What changed between [new] and the [base] it was painted from, laid on the base: (rgba the base's size, what was found).
+    The change is looked for in the top [zone_share] of the figure and may cover [most] of it; [alone] keeps only the change, a
+    sticker to lay over the base, clear elsewhere."""
     bh, bw = base.shape[:2]
     bb = _bbox(base[..., 3] > 128)
     vb = _bbox(new[..., 3] > 128)
     tall = float(bb[3] - bb[1])
     k = tall / max(1.0, float(vb[3] - vb[1]))
     top = bb[1]
-    head = (slice(max(0, top - 4), min(bh, int(top + HEAD_SHARE * tall))), slice(max(0, bb[0] - 4), min(bw, bb[2] + 5)))
+    head = (slice(max(0, top - 4), min(bh, int(top + zone_share * tall) + 5)), slice(max(0, bb[0] - 4), min(bw, bb[2] + 5)))
     reach = max(2, int(round(MEET_REACH * tall)))
     bf = base.astype(np.float32)
     # ...the shift and scale that bring its head nearest the base's: found on copies about MEET_SIDE tall, then at full size
@@ -365,13 +430,16 @@ def laid_on(base, new):
     if not changed.any():
         raise SpecError("nothing changed in the drawing's head: it is the drawing it was painted from")
     share = float(changed.sum()) / max(float((base[..., 3] > 128).sum()), 1.0)
-    if share > CHANGE_MOST:
+    if share > most:
         raise SpecError("the drawing changed in more than one small place (%.1f%% of it): it is not its base with one thing "
                         "changed" % (share * 100.0))
     ys, xs = np.nonzero(changed)
     grown = ndi.binary_dilation(changed, structure=np.ones((3, 3)), iterations=max(1, int(round(PATCH_GROW * tall))))
     m = np.clip(ndi.gaussian_filter(grown.astype(np.float32), max(0.7, PATCH_SOFT * tall)), 0.0, 1.0) * zone
-    out = bf * (1.0 - m[..., None]) + moved * m[..., None]
+    if alone:
+        out = np.dstack([moved[..., :3], moved[..., 3] * m])
+    else:
+        out = bf * (1.0 - m[..., None]) + moved * m[..., None]
     return np.clip(out + 0.5, 0, 255).astype(np.uint8), {
         "laid": {"scale": round(k * s, 4), "shift": [int(dx), int(dy)],
                  "patch": [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())], "changed": round(share, 5)}}
@@ -496,6 +564,310 @@ def _bbox(mask):
     if len(xs) == 0:
         raise SpecError("there is no figure in the drawing")
     return int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
+
+
+# --- doll --------------------------------------------------------------------------------------------------------------
+
+def doll(spec):
+    out = Path(spec["dir"])
+    body = dict(_sheet(spec.get("body"), DOLL_BODY, "body"))
+    hands = dict(_sheet(spec.get("hands"), DOLL_HANDS, "hands"))
+    heads = dict(_sheet(spec.get("heads"), DOLL_HEADS, "heads"))
+    ends = {n: _ends(_mask(body[n])) for n in ("upper_arm_l", "forearm_l", "thigh_l", "shin_l")}
+    # the heads to the body's head
+    k = _height(body["head"]) / max(_height(heads["closed"]), 1.0)
+    heads = {n: _scaled(a, k) for n, a in heads.items()}
+    head = heads["closed"]
+    pieces = {}
+    files = {}
+
+    def put(name, rgba):
+        files[name] = rgba
+        return name
+
+    # the head, its chin its pivot, and what changes on it riding it
+    he = _ends(_mask(head), upright=True)
+    pieces["head"] = {"drawings": {"rest": {"image": put("head.png", head), "pivot": _chin(he), "axis": _xy(he["top_end"])}}}
+    over = {}
+    for n in ("open", "wide", "shut"):
+        try:
+            laid, _ = laid_on(head, heads[n], zone_share=1.0, most=HEAD_CHANGE_MOST, alone=True)
+        except SpecError as e:
+            raise SpecError("the heads sheet's %s head: %s" % ("shut-eyed" if n == "shut" else n + "-mouthed", e))
+        over[n] = _cropped(laid, n)
+    pieces["mouth"] = {"joint": "head", "at": [0, 0], "shown": "closed", "drawings": {"closed": {"image": ""}}}
+    pieces["eyes"] = {"joint": "head", "at": [0, 0], "shown": "open", "drawings": {"open": {"image": ""}}}
+    for n, (rgba, at) in over.items():
+        part = "eyes" if n == "shut" else "mouth"
+        pieces[part]["drawings"][n] = {"image": put("%s_%s.png" % (part, n), rgba), "pivot": [-at[0], -at[1]]}
+    # the chest: its waist, its neck, its shoulders
+    chest = body["chest"]
+    ce = _ends(_mask(chest), upright=True)
+    left, right, y = _shoulders(_mask(chest), ends["upper_arm_l"]["top_r"])
+    neck = _neck(_mask(chest))
+    hips = body["hips"]
+    hm = _mask(hips)
+    hipe = _ends(hm, upright=True)
+    hl, hr, hy = _corners(hm, ends["thigh_l"]["top_r"])
+    # the arms a person's length (measured again once scaled: a thinner arm's shoulder sits higher), the open hand a left one,
+    # the hands their forearm's size
+    painted = {n: body[n] for n in ("upper_arm_l", "forearm_l")}
+    arm_k = 1.0
+    for _ in range(2):
+        drop = (_tucked(ce, "bottom", WAIST_TUCK)[1] - y) + (hy - _tucked(hipe, "top", HIPS_TUCK)[1])
+        shown = _joint_length(ends["upper_arm_l"]) + _joint_length(ends["forearm_l"])
+        arm_k = float(np.clip(arm_k * ARM_REACH * drop / max(shown, 1.0), *ARM_SCALE))
+        for n in painted:
+            body[n] = _scaled(painted[n], arm_k)
+            ends[n] = _ends(_mask(body[n]))
+        left, right, y = _shoulders(_mask(chest), ends["upper_arm_l"]["top_r"])
+    if not _thumb_out(_mask(hands["open"])):
+        hands["open"] = np.ascontiguousarray(hands["open"][:, ::-1])
+    hand_k = HAND_SHARE * _joint_length(ends["forearm_l"]) / max(_ends(_mask(hands["relaxed"]))["length"], 1.0)
+    hands = {n: _scaled(a, hand_k) for n, a in hands.items()}
+    cover = _cover(_mask(chest), [right, y], _mask(body["upper_arm_l"]), _xy(ends["upper_arm_l"]["top"]))
+    pieces["chest"] = {"drawings": {"rest": {"image": put("chest.png", chest), "pivot": _tucked(ce, "bottom", WAIST_TUCK),
+                                             "axis": neck}},
+                       "sockets": {"head": neck, "upper_arm_l": [right, y], "upper_arm_r": [left, y]}}
+    # the hips: its middle, the waist down from its top, a thigh in from each bottom corner
+    ys, xs = np.nonzero(hm)
+    middle = [round(float(xs.mean()), 1), round(float(ys.mean()), 1)]
+    pieces["hips"] = {"drawings": {"rest": {"image": put("hips.png", hips), "pivot": middle,
+                                            "axis": _tucked(hipe, "top", HIPS_TUCK)}},
+                      "sockets": {"chest": _tucked(hipe, "top", HIPS_TUCK), "thigh_l": [hr, hy], "thigh_r": [hl, hy]}}
+    # each limb from the round end at its top to the one at its bottom
+    for n, nxt, file in (("upper_arm_l", "forearm_l", "upper_arm.png"), ("forearm_l", "hand_l", "forearm.png"),
+                         ("thigh_l", "shin_l", "thigh.png"), ("shin_l", "foot_l", "shin.png")):
+        e = ends[n]
+        pieces[n] = {"drawings": {"rest": {"image": put(file, body[n]), "pivot": _xy(e["top"])}},
+                     "sockets": {nxt: _xy(e["bottom"])}}
+    fe = _ends(_mask(body["foot_l"]), upright=True)
+    pieces["foot_l"] = {"drawings": {"rest": {"image": put("foot.png", body["foot_l"]), "pivot": _xy(fe["top"]),
+                                              "axis": _xy(fe["bottom_end"])}}}
+    hand = {"shown": "relaxed", "drawings": {}}
+    for n in DOLL_HANDS:
+        e = _ends(_mask(hands[n]))
+        hand["drawings"][n] = {"image": put("hand_%s.png" % n, hands[n]), "pivot": _xy(e["top"]), "axis": _xy(e["bottom_end"])}
+    pieces["hand_l"] = hand
+    for n in ("upper_arm", "forearm", "hand", "thigh", "shin", "foot"):
+        pieces[n + "_r"] = {"mirror": n + "_l"}
+    out.mkdir(parents=True, exist_ok=True)
+    for name, rgba in files.items():
+        Image.fromarray(rgba).save(out / name)
+    doll_json = {"version": 1, "sheets": {k: str(spec.get(k)) for k in ("body", "hands", "heads")}, "pieces": pieces,
+                 "cloak": cover >= CLOAK_COVER,
+                 "measured": {"arm_scale": round(arm_k, 4), "hand_scale": round(hand_k, 4), "cover": round(cover, 3)}}
+    (out / "doll.json").write_text(json.dumps(doll_json, indent=1))
+    return {"doll": str(out / "doll.json"), "pieces": len(pieces), "files": len(files), "cloak": doll_json["cloak"],
+            "measured": doll_json["measured"]}
+
+
+def _sheet(src, names, what):
+    """The pieces of the sheet painted at [src], keyed off its ground and read in rows, each left to right: [(name, rgba)] for
+    [names] in turn, each cropped to itself."""
+    if not src or not Path(src).expanduser().exists():
+        raise SpecError("there is no %s sheet at %s" % (what, src))
+    img = Image.open(Path(src).expanduser()).convert("RGB")
+    if max(img.size) > STICKER_SIDE:
+        k = STICKER_SIDE / max(img.size)
+        img = img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS)
+    rgb = np.asarray(img).astype(np.float32)
+    a, col, _ = _keyed(rgb, PART_SPECK)
+    lab = _pieces_of(a > 0.5, max(a.shape))
+    found = []
+    for i, sl in enumerate(ndi.find_objects(lab)):
+        if sl is not None:
+            found.append((sl[1].start, sl[0].start, sl[1].stop, sl[0].stop, i + 1))
+    if len(found) != len(names):
+        raise SpecError("the %s sheet has %d pieces, where it asks for %d (%s): some were drawn touching, left out or added"
+                        % (what, len(found), len(names), ", ".join(names)))
+    rows = []
+    for b in sorted(found, key=lambda b: b[1]):
+        for r in rows:
+            over = min(r["y1"], b[3]) - max(r["y0"], b[1])
+            if over > ROW_OVERLAP * min(r["y1"] - r["y0"], b[3] - b[1]):
+                r["boxes"].append(b)
+                r["y0"], r["y1"] = min(r["y0"], b[1]), max(r["y1"], b[3])
+                break
+        else:
+            rows.append({"y0": b[1], "y1": b[3], "boxes": [b]})
+    ordered = [b for r in sorted(rows, key=lambda r: r["y0"]) for b in sorted(r["boxes"], key=lambda b: b[0])]
+    h, w = a.shape
+    out = []
+    for name, (x0, y0, x1, y1, i) in zip(names, ordered):
+        own = ndi.binary_dilation(lab == i, iterations=KEY_BAND + 1) & (a > 0.0)
+        cx0, cy0 = max(0, x0 - PART_PAD), max(0, y0 - PART_PAD)
+        cx1, cy1 = min(w, x1 + PART_PAD), min(h, y1 + PART_PAD)
+        rgba = np.dstack([col, np.where(own, a, 0.0) * 255.0])[cy0:cy1, cx0:cx1]
+        out.append((name, np.clip(rgba + 0.5, 0, 255).astype(np.uint8)))
+    return out
+
+
+def _pieces_of(solid, side):
+    """The pieces of [solid] labeled (0 none): specks left out, a fragment near a much larger piece made part of it."""
+    lab, n = ndi.label(solid, structure=np.ones((3, 3)))
+    if n == 0:
+        return lab
+    areas = ndi.sum(np.ones_like(lab), lab, range(1, n + 1))
+    lab = np.where(np.isin(lab, 1 + np.nonzero(areas < PART_SPECK * areas.max())[0]), 0, lab)
+    reach = max(1, int(round(MERGE_GAP * side)))
+    for i in np.argsort(areas):
+        own = lab == i + 1
+        if not own.any():
+            continue
+        near = np.unique(lab[ndi.binary_dilation(own, iterations=reach)])
+        bigger = [j for j in near if j not in (0, i + 1) and areas[i] < FRAGMENT * areas[j - 1]]
+        if bigger:
+            lab[own] = max(bigger, key=lambda j: areas[j - 1])
+    return lab
+
+
+def _mask(rgba):
+    return rgba[..., 3] > 128
+
+
+def _height(rgba):
+    b = _bbox(_mask(rgba))
+    return float(b[3] - b[1] + 1)
+
+
+def _scaled(rgba, k):
+    if abs(k - 1.0) < 1e-3:
+        return rgba
+    h, w = rgba.shape[:2]
+    img = Image.fromarray(rgba).resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
+    return np.asarray(img)
+
+
+def _ends(mask, upright=False):
+    """A piece's two ends along its long axis (straight down where [upright]): the middle of the round end at its top and its
+    bottom and how wide each is round, and the far points of each end."""
+    ys, xs = np.nonzero(mask)
+    pts = np.stack([xs, ys], 1).astype(np.float64) + 0.5
+    c = pts.mean(0)
+    if upright:
+        d = np.array([0.0, 1.0])
+    else:
+        ev, vec = np.linalg.eigh(np.cov((pts - c).T))
+        d = vec[:, int(np.argmax(ev))]
+        if d[1] < 0:
+            d = -d
+    nrm = np.array([-d[1], d[0]])
+    t = (pts - c) @ d
+    s = (pts - c) @ nrm
+    lo, hi = t.min(), t.max()
+    length = hi - lo
+    res = {"axis": d, "length": float(length)}
+    for end, sign in (("top", -1), ("bottom", 1)):
+        a0, a1 = CAP_BAND
+        band = (t >= lo + a0 * length) & (t <= lo + a1 * length) if sign < 0 else (t <= hi - a0 * length) & (t >= hi - a1 * length)
+        if band.sum() < 3:
+            band = np.ones_like(t, bool)
+        p0, p1 = np.percentile(s[band], [2, 98])
+        r = min((p1 - p0) / 2.0, 0.45 * length)
+        mid = (p0 + p1) / 2.0
+        far = lo if sign < 0 else hi
+        res[end] = c + d * (far - sign * r) + nrm * mid
+        res[end + "_r"] = float(r)
+        res[end + "_end"] = c + d * far + nrm * mid
+    return res
+
+
+def _xy(p):
+    return [round(float(p[0]), 1), round(float(p[1]), 1)]
+
+
+def _tucked(e, end, share):
+    """The middle of a piece's [end] ("top" or "bottom"), set in along its axis by [share] of its length."""
+    sign = 1.0 if end == "top" else -1.0
+    return _xy(e[end + "_end"] + e["axis"] * sign * share * e["length"])
+
+
+def _chin(e):
+    return _tucked(e, "bottom", CHIN_TUCK)
+
+
+def _joint_length(e):
+    """How far a limb's joint is from its next: between the middles of its round ends."""
+    return float(np.linalg.norm(e["bottom"] - e["top"]))
+
+
+def _thumb_out(mask):
+    """Whether a hand drawn hanging (its wrist at the top) holds its thumb toward the picture's right: across THUMB_BAND of its
+    length its outline reaches further right of its wrist's middle than left. One that reaches about as far both ways counts
+    as right."""
+    ys, xs = np.nonzero(mask)
+    top, h = int(ys.min()), int(ys.max() - ys.min() + 1)
+    wrist = float(xs[ys <= top + 0.1 * h].mean())
+    band = (ys >= top + THUMB_BAND[0] * h) & (ys <= top + THUMB_BAND[1] * h)
+    if not band.any():
+        return True
+    left, right = wrist - float(xs[band].min()), float(xs[band].max()) - wrist
+    return right >= left - 0.05 * h
+
+
+def _cover(chest, socket, arm, pivot):
+    """The share of the rows of an upper arm ([arm], pivoted at [pivot]) hanging from [socket] on [chest] whose outer edge the
+    chest covers (the doll's left arm: the edge on the picture's right)."""
+    rows = np.nonzero(arm.any(axis=1))[0]
+    over = 0
+    for ry in rows:
+        x = int(round(np.nonzero(arm[ry])[0].max() + socket[0] - pivot[0]))
+        y = int(round(ry + socket[1] - pivot[1]))
+        if 0 <= y < chest.shape[0] and 0 <= x < chest.shape[1] and chest[y, x]:
+            over += 1
+    return over / max(len(rows), 1)
+
+
+def _neck(mask):
+    """Where the chest's head is pegged: at the middle of its neck, down from its top by the neck's half width (NECK_BAND,
+    NECK_MOST) - the run of each row there that holds the neck's top."""
+    ys, xs = np.nonzero(mask)
+    top, h = int(ys.min()), int(ys.max() - ys.min() + 1)
+    x0 = float(xs[ys == top].mean())
+    widths, mids = [], []
+    for f in NECK_BAND:
+        row = np.flatnonzero(mask[top + int(f * h)])
+        if len(row) == 0:
+            continue
+        runs = np.split(row, np.flatnonzero(np.diff(row) > 1) + 1)
+        run = min(runs, key=lambda r: 0.0 if r[0] <= x0 <= r[-1] else min(abs(r[0] - x0), abs(r[-1] - x0)))
+        widths.append(run[-1] - run[0] + 1)
+        mids.append((run[0] + run[-1]) / 2.0 + 0.5)
+    r = min(float(np.median(widths)) / 2.0, NECK_MOST * h) if widths else 0.0
+    return [float(np.median(mids)) if mids else x0 + 0.5, float(top + r)]
+
+
+def _shoulders(mask, r):
+    """Where the chest's upper arms are pegged: in from its edge by an arm's round end [r], that far down from where it first
+    grows SHOULDER_WIDE of its widest - (the left one's x, the right one's x, y)."""
+    rows = np.nonzero(mask.any(axis=1))[0]
+    top, bottom = int(rows.min()), int(rows.max())
+    widths = mask.sum(axis=1)
+    upper = widths[top:top + max(1, int(0.6 * (bottom - top)))]
+    wide = np.nonzero(upper >= SHOULDER_WIDE * upper.max())[0]
+    y = min(bottom, top + int(wide[0]) + int(round(r)))
+    xs = np.nonzero(mask[y])[0]
+    return round(float(xs.min() + r), 1), round(float(xs.max() - r), 1), float(y)
+
+
+def _corners(mask, r):
+    """Where the hips' thighs are pegged: in by a thigh's round end [r] from each side, that far up from its bottom - (the left
+    one's x, the right one's x, y)."""
+    rows = np.nonzero(mask.any(axis=1))[0]
+    y = max(int(rows.min()), int(rows.max()) - int(round(r)))
+    xs = np.nonzero(mask[y])[0]
+    return round(float(xs.min() + r), 1), round(float(xs.max() - r), 1), float(y)
+
+
+def _cropped(rgba, what):
+    """A sticker laid on its base cropped to what it shows: (rgba, its corner on the base)."""
+    ys, xs = np.nonzero(rgba[..., 3] > 2)
+    if len(xs) == 0:
+        raise SpecError("the %s drawing changed nothing" % what)
+    x0, y0 = max(0, xs.min() - 2), max(0, ys.min() - 2)
+    x1, y1 = xs.max() + 3, ys.max() + 3
+    return np.ascontiguousarray(rgba[y0:y1, x0:x1]), (int(x0), int(y0))
 
 
 # --- build -------------------------------------------------------------------------------------------------------------

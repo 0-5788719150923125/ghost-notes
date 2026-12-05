@@ -421,8 +421,7 @@ static func _act_of(studio: Format, verb: String, thing: String) -> int:
 
 func _end(st: Dictionary, was_root: String) -> void:
 	PROBE.release(st)
-	for f in DirAccess.get_files_at(ThingLibrary.dir()):
-		DirAccess.remove_absolute(ThingLibrary.dir().path_join(f))
+	Files.remove_tree(ThingLibrary.dir())
 	Library.root = was_root
 	for _i in 3:
 		await get_tree().process_frame

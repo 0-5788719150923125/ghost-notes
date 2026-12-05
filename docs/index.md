@@ -9,8 +9,8 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Scene catalog](scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Formats](formats.md) () - what a note is shown in.
 - [Format parts](parts.md) (58 parts) - what a format's definition is made of, by key, and each part's settings.
-- [Filters](filters.md) (9 filters) - the post-process over the whole picture.
-- [Layers](layers.md) (22 layers) - the visual components scenes compose - weather, skies, atmosphere.
+- [Filters](filters.md) (9 filters, 3 tonemappers) - the post-process over the whole picture, and the tonemappers a 3D set's light is shown through.
+- [Layers](layers.md) (23 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
 - [Stage](stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
 - [Table](table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
@@ -64,6 +64,7 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 - [`facets.gd`](../src/core/facets.gd) **Facets** - what a thing carries beside what it is
 - [`files.gd`](../src/core/files.gd) **Files** - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all
 - [`front_matter.gd`](../src/core/front_matter.gd) **FrontMatter** - YAML frontmatter on a Markdown document, read and (carefully) written
+- [`http_wire.gd`](../src/core/http_wire.gd) **HttpWire** - a local server's wire, pure
 - [`image_header.gd`](../src/core/image_header.gd) **ImageHeader** - a picture file's size read from its header alone, never decoding it
 - [`kept_versions.gd`](../src/core/kept_versions.gd) **KeptVersions** - the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element)
 - [`macros.gd`](../src/core/macros.gd) **macros** - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each ...
@@ -146,7 +147,7 @@ How things move: seeded oscillators, sparse response gating, the nonlinear kit a
 - [`activation.gd`](../src/motion/activation.gd) **Activation** - per-element response gating with EMA decay (who moves, and how much)
 - [`boids.gd`](../src/motion/boids.gd) **Boids** - a flock that decides together, over packed arrays and a uniform grid hash
 - [`camera_follow.gd`](../src/motion/camera_follow.gd) **CameraFollow** - how a flown camera follows what it is turned to
-- [`cameras.gd`](../src/motion/cameras.gd) **Cameras** - the cameras a show sees through, as a list (the Camera card's Cameras, `CameraCard`)
+- [`cameras.gd`](../src/motion/cameras.gd) **Cameras** - the cameras a show sees through, as a list (the Camera card's Cameras, `CameraList`)
 - [`channel.gd`](../src/motion/channel.gd) **Channel** - a property's value over show time
 - [`ease.gd`](../src/motion/ease.gd) **Ease** - how a move's progress goes from 0 to 1 over its time
 - [`flow.gd`](../src/motion/flow.gd) **Flow2D** - a divergence-free curl-noise vector field
@@ -224,6 +225,9 @@ A show written down, as data: the storyboard's spec and its field tables, and th
 - [`cartoon_keys.gd`](../src/stage/cartoon_keys.gd) **CartoonKeys** - a cartoon as keys
 - [`cast.gd`](../src/stage/cast.gd) **Cast** - the actor registry for data-driven scenes (see scenes/stage.gd)
 - [`coverage.gd`](../src/stage/coverage.gd) **Coverage** - whom a scene's camera is on at each moment, as a television cartoon covers talk
+- [`doll.gd`](../src/stage/doll.gd) **Doll** - a paper doll as the stage reads it
+- [`doll_body.gd`](../src/stage/doll_body.gd) **DollBody** - the body every paper doll is cut to and posed by, as data
+- [`doll_puppet.gd`](../src/stage/doll_puppet.gd) **DollPuppet** - a paper doll posed from keys
 - [`key_puppet.gd`](../src/stage/key_puppet.gd) **KeyPuppet** - a rigged drawing posed from keys
 - [`puppet_body.gd`](../src/stage/puppet_body.gd) **PuppetBody** - a rigged drawing alive on the stage
 - [`puppet_cel.gd`](../src/stage/puppet_cel.gd) **PuppetCel** - one drawing of a puppet as nodes
@@ -232,6 +236,7 @@ A show written down, as data: the storyboard's spec and its field tables, and th
 - [`puppet_sheet.gd`](../src/stage/puppet_sheet.gd) **PuppetSheet** - the drawings a puppet is made of, as a cartoon's model sheet is
 - [`stage_acts.gd`](../src/stage/stage_acts.gd) **StageActs** - what a stage's verbs and actors act on
 - [`stage_keys.gd`](../src/stage/stage_keys.gd) **StageKeys** - a stage's flags
+- [`stage_puppet.gd`](../src/stage/stage_puppet.gd) **StagePuppet** - what the stage asks of a puppet posed from keys, whatever it is made of (`KeyPuppet`, a rigged drawing
 - [`storyboard.gd`](../src/stage/storyboard.gd) **Storyboard** - a show's scenes written down
 - [`track.gd`](../src/stage/track.gd) **Track** - the timeline runner for data-driven scenes (see scenes/stage.gd)
 
@@ -381,7 +386,7 @@ What the show is carried on: the `Format` base and its registry, each format ([f
 
 The player: the Director's schedule and transitions, the one transport, karaoke subtitles, the Look over the whole picture, and the cards of the show's own settings.
 
-- [`camera_card.gd`](../src/show/camera_card.gd) **CameraCard** - the Camera
+- [`camera_list.gd`](../src/show/camera_list.gd) **CameraList** - THE CAMERAS (`Cameras`), the panel the Camera card holds below its rows (`data/cards/camera.json`'s `panel`)
 - [`director.gd`](../src/show/director.gd) **director** - the scene registry, scheduler and transition engine (autoload)
 - [`facet_card.gd`](../src/show/facet_card.gd) **FacetCard** - a card that is a view
 - [`filters.gd`](../src/show/filters.gd) **Filters** - the look the whole picture is put through, after the scenes have drawn
@@ -493,6 +498,7 @@ A cartoon made from drawings (next/cartoon.md): the card that lists its characte
 - [`cartoon_motion.gd`](../src/cartoon/cartoon_motion.gd) **CartoonMotion** - a voiced cartoon's keys (`CartoonKeys`) written from its cast and what its voices say
 - [`cartoon_producer.gd`](../src/cartoon/cartoon_producer.gd) **CartoonProducer** - what agents make for a cartoon, one note's
 - [`cartoon_tool.gd`](../src/cartoon/cartoon_tool.gd) **cartoon_tool** - a cartoon's agents run from the command line
+- [`doll_maker.gd`](../src/cartoon/doll_maker.gd) **DollMaker** - a character made a paper doll
 - [`rigger_tools.gd`](../src/cartoon/rigger_tools.gd) **RiggerTools** - the rigger's tools
 - [`surveyor_tools.gd`](../src/cartoon/surveyor_tools.gd) **SurveyorTools** - the surveyor's tools
 

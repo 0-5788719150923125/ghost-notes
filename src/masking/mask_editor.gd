@@ -2825,7 +2825,7 @@ func _poll_reload_check() -> void:
 	_reload_check_pid = -1
 	var log := FileAccess.get_file_as_string(_reload_check_log) if FileAccess.file_exists(_reload_check_log) else ""
 	if not _reload_check_log.is_empty():
-		DirAccess.remove_absolute(_reload_check_log)
+		Files.remove(_reload_check_log)
 	var errs := []
 	for line in log.split("\n"):
 		for marker: Variant in ["SCRIPT ERROR", "Parse Error", "Compile Error", "Identifier not found", "Failed to load"]:

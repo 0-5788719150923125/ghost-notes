@@ -11,7 +11,8 @@ const ROOT := "user://library"
 
 ## Where the library lives.
 static var root := ROOT
-## (path: String) -> int, an error: where a removed entry goes. The system trash when unset; a test hands its own.
+## Where a removed entry goes: the system trash when unset; a test hands its own (`(path) -> String`, "" done, else why not:
+## [method Files.remove_tree]).
 static var discard: Callable = Callable()
 
 
@@ -31,4 +32,5 @@ static func shelf(name: String) -> String:
 static func trash(path: String) -> int:
 	if not FileAccess.file_exists(path) and not DirAccess.dir_exists_absolute(path):
 		return ERR_FILE_NOT_FOUND
-	return int(discard.call(path)) if discard.is_valid() else OS.move_to_trash(path)
+	var why := String(discard.call(path)) if discard.is_valid() else Files.trash(path)
+	return OK if why.is_empty() else FAILED

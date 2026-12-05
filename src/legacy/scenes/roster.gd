@@ -35,7 +35,7 @@ const SCENES := [
 	{"path": "res://src/legacy/scenes/wire_solid.gd", "behavior": "drift"},
 	{"path": "res://src/legacy/scenes/planes.gd", "behavior": "drift"},
 	{"path": "res://src/legacy/scenes/planes.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/voxel_blocks.gd", "behavior": "static"},
+	{"path": "res://data/scenes/voxel_blocks.json", "behavior": "static"},
 	{"path": "res://src/legacy/scenes/cityscape.gd", "behavior": "static"},
 	{"path": "res://src/legacy/scenes/shatter_glass.gd", "behavior": "drift"},
 	{"path": "res://src/legacy/scenes/gaussian_landscape.gd", "behavior": "drift"},

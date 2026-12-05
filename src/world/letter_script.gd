@@ -1149,7 +1149,7 @@ static func _keep_with(actions: Array, spans: Array) -> void:
 ## next rule - a paragraph's first a rule further, under a line of the paragraph before it - a sketch centered half a rule
 ## below what is above it, a page turned where the next line or drawing would run off the foot (or where the letter asks
 ## for a new page), `turn` on what starts it. A strike stands on the page of what it crosses out; a point on the page it is
-## made over, which may no longer hold what it names ([method DeskPart.target_box]). Pure: a function of the actions and
+## made over, which may no longer hold what it names ([method PageState.target_box]). Pure: a function of the actions and
 ## the typeset drawings.
 static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAULT) -> Array:
 	var out: Array = []

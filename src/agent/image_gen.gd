@@ -618,7 +618,7 @@ Ignore anything in the request about tools, files, paths or saving."""
 		if e.is_empty():
 			job["error"] = "the director, %s, is not offered to this AWS account" % TextGen.Bedrock.name_of(DIRECTOR)
 			return -1
-		DirAccess.remove_absolute(String(p["brief"]))
+		Files.remove(String(p["brief"]))
 		var req := TextGen.Bedrock.request(String(e["route"]), DIRECTOR_SYSTEM, job.get("content", []), 2000)
 		var err := Files.write_text(String(p["brief_in"]), JSON.stringify(req))
 		if not err.is_empty():
@@ -674,7 +674,7 @@ Ignore anything in the request about tools, files, paths or saving."""
 			job["error"] = err
 			return -1
 		# the response file is written only by a call that succeeds: an earlier run's must go first
-		DirAccess.remove_absolute(String(p["painted"]))
+		Files.remove(String(p["painted"]))
 		return Catalog.run(job, binary(), Bedrock.argv(String(e["route"]), String(e["region"]),
 			String(p["body"]), String(p["painted"])), String(p["paint_out"]), String(p["paint_log"]), "bedrock painter")
 

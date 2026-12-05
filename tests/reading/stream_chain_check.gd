@@ -293,11 +293,7 @@ func _check_a_take_lands_on_a_worker() -> void:
 			% [Spectrum.stream_length, s._end_at])
 	TakeCache.root = cache_was
 	s._reset_playback()
-	for f in DirAccess.get_files_at(dir.path_join("cache")):
-		DirAccess.remove_absolute(dir.path_join("cache").path_join(f))
-	DirAccess.remove_absolute(dir.path_join("cache"))
-	DirAccess.remove_absolute(dir.path_join("take.wav"))
-	DirAccess.remove_absolute(dir)
+	Files.remove_tree(dir)
 
 
 ## A script of [param n] sentences, each its own.

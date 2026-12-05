@@ -6,11 +6,12 @@ class_name DecoratorTools
 ## writer that takes tools; one that cannot hands the design in in one reply ([TableProducer]).
 ##
 ## A design is seen before it is handed in: `look` draws it on the processor ([method Skins.look]: the bare surface shaded, every
-## element in its paint, a millimeter grid, the outline and the landmarks).
+## element in its paint, a millimeter grid, the outline and the landmarks). What the decorator reads of its tools and their
+## answers is rules/table/decorator.yaml's.
 
-const SUBMITTED := "submitted.json"
+const RULES := "table/decorator"
+const SUBMITTED := SUBMISSION
 const LOOKS := 24
-const JUDGE := "Say what the picture actually shows: does each shape sit where you meant it on the surface - against the grid (a line every 10 mm, brighter every 50) and the landmarks (red rings) - are the two sides alike where they should be, does it read from across a room, and is it as elaborate and as beautiful as the plan asks? Write again what does not."
 ## How much of an element may lie off the surface before `submit` asks once.
 const OFF_MOST := 0.35
 ## How little an element may differ from what it is laid over, in any of red, green and blue (0-1), in the same finish, before it
@@ -20,18 +21,11 @@ const UNSEEN := 0.08
 const RESUME_FIELDS := ["_raw", "_looks", "_warned", "reference", "submitted"]
 
 const TOOLS := {
-	"design": {"label": "Design", "blurb": "Write the design, or any of its elements: give `elements` (each {id, stage, paint, finish, opacity, soft, and one of fill, line + width, dots, stones}); one with the id of an element already there replaces it where it stands, a new one goes at the end - the order is the order they go on. `name` names the design; `remove` takes elements out by id; `on` says which surface, where the table has more than one. Answers with the design as it now stands, element by element, and what was wrong with what you wrote.",
-		"args": {"name": {"type": "string"}, "on": {"type": "string"},
-			"elements": {"type": "array", "items": {"type": "object"},
-				"description": "each {id, stage, paint, finish, opacity, soft, fill | line + width | dots | stones}"},
-			"remove": {"type": "array", "items": {"type": "string"}}},
+	"design": {"args": {"name": {"type": "string"}, "on": {"type": "string"},
+			"elements": {"type": "array", "items": {"type": "object"}}, "remove": {"type": "array", "items": {"type": "string"}}},
 		"writes": "draft", "by": "_design"},
-	"look": {"label": "Look", "blurb": "See the design painted on its surface, seen straight from the front, with a millimeter grid, the surface's outline and its landmarks over it: all of it, or as it stands once `stage` is done.",
-		"args": {"stage": {"type": "string", "description": "the last stage to show (left out: all of them)"},
-			"on": {"type": "string"}},
-		"writes": "nothing", "by": "_look"},
-	"submit": {"label": "Submit", "blurb": "Hand the design in as it now stands. Answers with what keeps it from being handed in, if anything; otherwise the design is done, and so is your work.",
-		"writes": "job", "by": "_submit"},
+	"look": {"args": {"stage": {"type": "string"}, "on": {"type": "string"}}, "writes": "nothing", "by": "_look"},
+	"submit": {"writes": "job", "by": "_submit"},
 }
 
 var dir := ""
@@ -51,12 +45,8 @@ func _init(job_dir: String, table_skins: Array, keep := false) -> void:
 	dir = job_dir
 	skins = table_skins
 	DirAccess.make_dir_recursive_absolute(dir)
-	if keep:
-		return
-	for f in DirAccess.get_files_at(dir):
-		var fs := String(f)
-		if fs == SUBMITTED or fs == "tools.jsonl" or (fs.begins_with("look_") and fs.ends_with(".jpg")):
-			DirAccess.remove_absolute(dir.path_join(fs))
+	if not keep:
+		AgentToolset.clear_run(dir, true)
 
 
 func release() -> void:
@@ -68,7 +58,7 @@ func looks_used() -> int:
 
 
 func instructions() -> String:
-	return "Tools for designing what is painted at the table this episode: write its elements, see them on the surface they go on, and hand the design in."
+	return say("instructions")
 
 
 func _one_at_a_time() -> bool:
@@ -77,7 +67,7 @@ func _one_at_a_time() -> bool:
 
 func _refuse(_name: String) -> Dictionary:
 	if _released:
-		return {"text": "The design has been handed in and its tools are closed.", "error": true}
+		return {"text": reply("closed"), "error": true}
 	return {}
 
 
@@ -98,8 +88,7 @@ func _skin_of(on: Variant) -> int:
 func _design(args: Dictionary) -> Dictionary:
 	var si := _skin_of(args.get("on"))
 	if si < 0:
-		return {"text": "There is no surface to paint called \"%s\": %s." % [str(args.get("on", "")), ", ".join(_names())],
-			"error": true}
+		return {"text": reply("no_surface", {"on": str(args.get("on", "")), "names": ", ".join(_names())}), "error": true}
 	var raw: Dictionary = _raw.get(si, {"name": "", "elements": []})
 	if args.get("name") is String:
 		raw["name"] = args["name"]
@@ -135,20 +124,10 @@ func _names() -> PackedStringArray:
 func _said(si: int) -> String:
 	var skin: Dictionary = skins[si]
 	var made := Skins.sanitize(_raw.get(si, {}), skin["frame"], String(skin.get("outline", "")))
-	var lines := PackedStringArray()
-	lines.append("\"%s\" on %s, %d elements in the order they go on:"
-		% [made["name"], _names()[si], (made["elements"] as Array).size()])
-	lines.append_array(Skins.summary(made, skin["frame"]))
-	for n: Variant in made["notes"]:
-		lines.append("NOTE: %s" % n)
-	var off := _off(si, made)
-	if not off.is_empty():
-		lines.append("MOSTLY OFF THE SURFACE (painted on nothing): %s" % ", ".join(off))
-	var unseen := _unseen(si, made)
-	if not unseen.is_empty():
-		lines.append("HARDLY SEEN (nearly the color of what it is laid over, in its finish - nothing shows it going on): %s"
-			% ", ".join(unseen))
-	return "\n".join(lines)
+	return reply("said", {"name": str(made["name"]), "on": _names()[si], "count": (made["elements"] as Array).size(),
+		"summary": Skins.summary(made, skin["frame"]),
+		"notes": Array(made["notes"]).map(func(n: Variant) -> String: return str(n)),
+		"off": ", ".join(_off(si, made)), "unseen": ", ".join(_unseen(si, made))})
 
 
 ## The elements of [param made] that hardly show against what they are laid over on skin [param si] ([constant UNSEEN]):
@@ -176,7 +155,7 @@ func _unseen(si: int, made: Dictionary) -> PackedStringArray:
 		var c := Color.html(String(ed["paint"]))
 		if maxf(absf(c.r - under.r), maxf(absf(c.g - under.g), absf(c.b - under.b))) < UNSEEN and String(ed["finish"]) \
 			== under_finish:
-			out.append("\"%s\" (%s over %s)" % [ed["id"], ed["paint"], "#" + under.to_html(false)])
+			out.append(reply("unseen_one", {"id": str(ed["id"]), "paint": str(ed["paint"]), "under": "#" + under.to_html(false)}))
 		if kind == "fill":
 			laid.append([r, c, String(ed["finish"])])
 	return out
@@ -207,17 +186,16 @@ func _off(si: int, made: Dictionary) -> PackedStringArray:
 				b += all.get_pixel(x, y).a
 				a += inside.get_pixel(x, y).a
 		if b > 1.0 and a < b * (1.0 - OFF_MOST):
-			out.append("\"%s\" (%d%% off)" % [ed["id"], roundi((1.0 - a / b) * 100.0)])
+			out.append(reply("off_one", {"id": str(ed["id"]), "percent": roundi((1.0 - a / b) * 100.0)}))
 	return out
 
 
 func _look(args: Dictionary) -> Dictionary:
 	if _looks >= LOOKS:
-		return {"text": "No looks left: submit the design.", "error": true}
+		return {"text": reply("no_looks"), "error": true}
 	var si := _skin_of(args.get("on"))
 	if si < 0:
-		return {"text": "There is no surface to paint called \"%s\": %s." % [str(args.get("on", "")), ", ".join(_names())],
-			"error": true}
+		return {"text": reply("no_surface", {"on": str(args.get("on", "")), "names": ", ".join(_names())}), "error": true}
 	var made := Skins.sanitize(_raw.get(si, {}), (skins[si] as Dictionary)["frame"],
 		String((skins[si] as Dictionary).get("outline", "")))
 	var img := Skins.look(skins[si], made, String(args.get("stage", "")) if args.get("stage") is String else "")
@@ -226,9 +204,9 @@ func _look(args: Dictionary) -> Dictionary:
 	_looks += 1
 	var path := dir.path_join("look_%02d.jpg" % _looks)
 	if not Files.save_image(img, path).is_empty():
-		return {"text": "It could not be shown.", "error": true}
+		return {"text": reply("unshown"), "error": true}
 	# the picture itself is handed back: AgentTools sends only an Image, not a path
-	return {"text": "%s Looks left: %d." % [JUDGE, LOOKS - _looks], "images": [img]}
+	return {"text": reply("looked", {"left": LOOKS - _looks}), "images": [img]}
 
 
 ## [param look] with [param painting] to its right, as tall as it ([param look] alone where the painting cannot be read).
@@ -260,21 +238,20 @@ func designs() -> Dictionary:
 
 func _submit() -> Dictionary:
 	if _raw.is_empty():
-		return {"text": "Nothing is designed yet: write elements with `design`.", "error": true}
+		return {"text": reply("nothing"), "error": true}
 	for si: Variant in _raw:
 		var made := Skins.sanitize(_raw[si], (skins[int(si)] as Dictionary)["frame"],
 			String((skins[int(si)] as Dictionary).get("outline", "")))
 		if (made["elements"] as Array).is_empty():
-			return {"text": "The design on %s has no element that can be painted:\n%s" % [_names()[int(si)], _said(int(si))],
-				"error": true}
+			return {"text": reply("unpaintable", {"on": _names()[int(si)], "said": _said(int(si))}), "error": true}
 		if String(made["name"]).is_empty():
-			return {"text": "Name the design (`design` with `name`): what it is, in a few plain words.", "error": true}
+			return {"text": reply("no_name"), "error": true}
 		var off := _off(int(si), made)
 		if not off.is_empty() and not _warned:
 			_warned = true
-			return {"text": "These lie mostly off the surface, painted on nothing: %s. Bring them onto it. (Submit again to hand the design in as it is.)" % ", ".join(off), "error": true}
+			return {"text": reply("off", {"off": ", ".join(off)}), "error": true}
 	var err := Files.write_text(dir.path_join(SUBMITTED), JSON.stringify(designs(), "\t"))
 	if not err.is_empty():
-		return {"text": "The design could not be handed in: %s" % err, "error": true}
+		return {"text": reply("unwritten", {"error": err}), "error": true}
 	submitted = true
-	return {"text": "Handed in. The design is done - your work is done; end with one short line."}
+	return {"text": reply("handed_in")}

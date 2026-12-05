@@ -32,9 +32,9 @@ from autodoc.pages import (
 )
 from autodoc.checks import (
     check_boot, check_design, check_fields, check_no_format_scripts, check_note_rows, check_framework, check_headers,
-        check_hot_path, check_registries, check_rules, check_tools,
+        check_hot_path, check_registries, check_rules, check_tools, check_words,
         check_structure,
-    check_one_form, check_user_dir,
+    check_one_form, check_removals, check_row_repeats, check_user_dir, check_layer_bounds,
 )
 from autodoc.render import Pages, pages as page_specs
 from autodoc.wrap import check_width, files as wrap_files, wrap
@@ -62,11 +62,15 @@ def main() -> int:
     check_fields()
     check_note_rows()
     check_one_form()
+    check_row_repeats()
+    check_layer_bounds()
     check_no_format_scripts()
     check_framework()
+    check_removals()
     check_hot_path()
     check_registries()
     check_tools()
+    check_words()
     check_design()
     check_headers()
     check_width()

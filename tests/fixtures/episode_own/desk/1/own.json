@@ -1,0 +1,10 @@
+{
+	"rows": {
+		"desk_look.seed": 42,
+		"desk_look.things": ["mug", "pencil"],
+		"desk_look.turns": {"mug": 35.0, "ruler": 10.0},
+		"desk_look.places": {"mug": [0.1, -0.2]},
+		"desk_look.sizes": {"pencil": 1.5, "ruler": 2.0}
+	},
+	"unlocked": ["pencil"]
+}

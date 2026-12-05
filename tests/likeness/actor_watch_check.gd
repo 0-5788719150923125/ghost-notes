@@ -117,7 +117,7 @@ func _run() -> void:
 	_ok(freed and FileWatch.count() == watched - 2 + 1 and still.get_ref() != null,
 		"a builder dropped while it watches is freed and its files dropped (control: a lambda's capture holds one)")
 	FileWatch.unwatch("", still.get_ref())
-	Actors._remove_tree(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Actors.root = Actors.ROOT
 	print("actor_watch_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)

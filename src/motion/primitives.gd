@@ -36,11 +36,11 @@ class Gravity extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"g": {"label": "Pull", "type": "number", "default": 1.8,
+		"g": {"label": "Pull", "type": "number", "min": -10.0, "max": 10.0, "default": 1.8,
 			"blurb": "How hard every particle is pulled down."},
 		"floor_on": {"label": "Floor", "type": "toggle", "default": true,
 			"blurb": "Whether particles land on a floor and bounce, or fall out of the frame."},
-		"floor": {"label": "Floor height", "type": "number", "default": 0.46,
+		"floor": {"label": "Floor height", "type": "signed", "default": 0.46,
 			"blurb": "How far below the center the floor sits."},
 		"bounce": {"label": "Bounce", "type": "fraction", "default": 0.35,
 			"blurb": "How much of its fall a particle keeps as it bounces off the floor: 0 lands dead, 1 bounces back as high."},
@@ -69,7 +69,7 @@ class Spring extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"k": {"label": "Stiffness", "type": "number", "default": 4.0,
+		"k": {"label": "Stiffness", "type": "number", "min": 0.0, "max": 50.0, "default": 4.0,
 			"blurb": "How hard each particle is pulled back toward its home - the higher, the quicker a scattered shape comes back together."},
 	}
 	func is_dynamic() -> bool:
@@ -85,7 +85,7 @@ class Drag extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"k": {"label": "Drag", "type": "number", "default": 0.9,
+		"k": {"label": "Drag", "type": "number", "min": 0.0, "max": 20.0, "default": 0.9,
 			"blurb": "How quickly a particle's speed dies away, per second."},
 	}
 	func is_dynamic() -> bool:
@@ -104,15 +104,15 @@ class Scatter extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"period": {"label": "Fallback period", "type": "number", "default": 0.0,
+		"period": {"label": "Fallback period", "type": "seconds", "default": 0.0,
 			"blurb": "Seconds between bursts when the music gives no beat to burst on; 0 bursts on beats only."},
 		"once": {"label": "Once", "type": "toggle", "default": false,
 			"blurb": "Burst a single time and never again - a shape that crumbles once."},
-		"strength": {"label": "Strength", "type": "number", "default": 0.5,
+		"strength": {"label": "Strength", "type": "number", "min": 0.0, "max": 5.0, "default": 0.5,
 			"blurb": "How hard each burst throws the particles out from their group's center."},
-		"jitter": {"label": "Jitter", "type": "number", "default": 0.5,
+		"jitter": {"label": "Jitter", "type": "number", "min": 0.0, "max": 2.0, "default": 0.5,
 			"blurb": "How far each particle's direction strays from straight out, so a burst does not read as a perfect ring."},
-		"spin": {"label": "Spin", "type": "number", "default": 2.0,
+		"spin": {"label": "Spin", "type": "number", "min": 0.0, "max": 10.0, "default": 2.0,
 			"blurb": "How much spin a burst gives each particle."},
 	}
 	var _was := 0.0
@@ -150,11 +150,11 @@ class Wind extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"amp": {"label": "Strength", "type": "number", "default": 0.4,
+		"amp": {"label": "Strength", "type": "number", "min": 0.0, "max": 4.0, "default": 0.4,
 			"blurb": "How hard the wind pushes sideways; the treble adds a little more."},
-		"freq": {"label": "Gusts", "type": "number", "default": 0.4,
+		"freq": {"label": "Gusts", "type": "hertz", "default": 0.4,
 			"blurb": "How fast the wind's sway comes and goes, and how tightly it varies with height."},
-		"lift": {"label": "Lift", "type": "number", "default": 0.0,
+		"lift": {"label": "Lift", "type": "signed", "default": 0.0,
 			"blurb": "A steady push up (below 0) or down (above 0) on top of the sway."},
 	}
 	var _t := 0.0
@@ -183,11 +183,11 @@ class Pulse extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"amp": {"label": "Loudness", "type": "number", "default": 0.3,
+		"amp": {"label": "Loudness", "type": "number", "min": 0.0, "max": 2.0, "default": 0.3,
 			"blurb": "How much a group grows with the music's loudness."},
-		"beat": {"label": "Beat", "type": "number", "default": 0.4,
+		"beat": {"label": "Beat", "type": "number", "min": 0.0, "max": 2.0, "default": 0.4,
 			"blurb": "How much it swells on each beat."},
-		"organic": {"label": "Breathing", "type": "number", "default": 0.15,
+		"organic": {"label": "Breathing", "type": "fraction", "default": 0.15,
 			"blurb": "A slow swelling of its own, each particle in its own time, whatever the music does."},
 	}
 	var _t := 0.0
@@ -209,11 +209,11 @@ class Orbit extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"rate": {"label": "Rate", "type": "number", "default": 0.2,
+		"rate": {"label": "Rate", "type": "number", "min": -5.0, "max": 5.0, "default": 0.2,
 			"blurb": "How fast everything turns about the center, in radians a second."},
-		"audio": {"label": "With the music", "type": "number", "default": 0.0,
+		"audio": {"label": "With the music", "type": "number", "min": -5.0, "max": 5.0, "default": 0.0,
 			"blurb": "How much faster it turns as the music gets louder."},
-		"spin": {"label": "Spin", "type": "number", "default": 1.0,
+		"spin": {"label": "Spin", "type": "number", "min": -4.0, "max": 4.0, "default": 1.0,
 			"blurb": "How much each particle turns on itself as it goes round: 1 keeps it facing the center."},
 	}
 	var _th := 0.0
@@ -230,9 +230,9 @@ class Wobble extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"amp": {"label": "Distance", "type": "number", "default": 0.04,
+		"amp": {"label": "Distance", "type": "number", "min": 0.0, "max": 1.0, "default": 0.04,
 			"blurb": "How far each particle drifts from its home."},
-		"rate": {"label": "Rate", "type": "number", "default": 0.5,
+		"rate": {"label": "Rate", "type": "number", "min": 0.0, "max": 10.0, "default": 0.5,
 			"blurb": "How fast the drift wanders."},
 	}
 	var _t := 0.0

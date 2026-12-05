@@ -42,7 +42,7 @@ class_name SetPart
 const FIELDS := {
 	"things": {"label": "Things", "type": "list", "default": [], "blurb": "Its things, in the order they stand (above)."},
 	"lights": {"label": "Lights", "type": "list", "default": [], "blurb": "Its own lights (above)."},
-	"seed": {"label": "Seed", "type": "num", "default": 1,
+	"seed": {"label": "Seed", "type": "number", "default": 1,
 		"blurb": "The number every make of the set is drawn with, wherever it is stood."},
 	"generator": {"label": "Generator", "type": "text", "default": "",
 		"blurb": "What draws and places its things, by its key ([constant SetPart.GENERATORS]); none: its things stand where they are written."},

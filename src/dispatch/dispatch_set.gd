@@ -81,9 +81,9 @@ const PHONE_TINT := "body"
 const PHONE_FIELDS := {
 	"colors": {"label": "Colors",
 		"blurb": "Each phone a color of its own, drawn from the palette, or every one in its make's own.",
-		"type": "enum", "options": ["mixed", "own"], "labels": {"mixed": "Each its own", "own": "All the make's"},
+		"type": "choice", "options": ["mixed", "own"], "labels": {"mixed": "Each its own", "own": "All the make's"},
 			"default": "mixed"},
-	"palette": {"label": "Palette", "blurb": "The colors the phones are drawn in.", "type": "enum",
+	"palette": {"label": "Palette", "blurb": "The colors the phones are drawn in.", "type": "choice",
 		"options": ["office", "bright", "metal", "pastel"],
 		"labels": {"office": "Office (dark plastics)", "bright": "Bright", "metal": "Metal", "pastel": "Pastel"},
 		"default": "office", "roll": ["office", "office", "bright", "metal", "pastel"]},
@@ -123,7 +123,7 @@ const RECEIVER_FIELDS := {
 		"blurb": "The color of the tuning dial's face, behind its markings, and of the needle meter's.",
 		"type": "color", "default": "#c7a86b", "roll": ["#c7a86b", "#d9d2bf", "#b8c9b0"]},
 	"trace": {"label": "Scope", "blurb": "How the scope draws what the receiver plays: a figure (it against morphed copies of itself, turning in depth) or a sweep (it over time).",
-		"type": "enum", "options": ["figure", "sweep"], "default": "figure", "roll": ["figure", "sweep"]},
+		"type": "choice", "options": ["figure", "sweep"], "default": "figure", "roll": ["figure", "sweep"]},
 }
 ## The security monitor's properties ([Roll]; kept in the block's `feed_screen`, [DispatchProps]): how much snow shows over its
 ## picture. With nothing on it, it is all snow whatever this says.

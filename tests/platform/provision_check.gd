@@ -18,7 +18,7 @@ var _scratch := ""
 
 func _init() -> void:
 	_scratch = OS.get_user_data_dir().path_join("provision_check")
-	Provision.remove_tree(_scratch)
+	Files.remove_tree(_scratch)
 	DirAccess.make_dir_recursive_absolute(_scratch)
 	Provision.base_override = _scratch.path_join("data")
 	_platforms()
@@ -36,7 +36,7 @@ func _init() -> void:
 	_words()
 	Provision.base_override = ""
 	Deps.forget_all()
-	Provision.remove_tree(_scratch)
+	Files.remove_tree(_scratch)
 	if _fails.is_empty():
 		print("provision_check: ALL OK")
 		quit(0)
@@ -334,7 +334,7 @@ func _installed() -> void:
 	_fake_tool("ffmpeg", "9.0.2", ["ffmpeg", "ffprobe"])
 	_check(String(Provision.installed("ffmpeg").get("version", "")) == "9.0.2", "the manifest reads back")
 	_check(Provision.tool_ok("ffmpeg"), "FFmpeg is ok with both programs")
-	DirAccess.remove_absolute(Provision.tool_path("ffmpeg", "ffprobe"))
+	Files.remove(Provision.tool_path("ffmpeg", "ffprobe"))
 	_check(not Provision.tool_ok("ffmpeg"), "and is not with one of them gone")
 	_fake_tool("ffmpeg", "9.0.2", ["ffmpeg", "ffprobe"])
 
@@ -354,7 +354,7 @@ func _installed() -> void:
 		var tree := _scratch.path_join("tree")
 		DirAccess.make_dir_recursive_absolute(tree)
 		DirAccess.open(tree).create_link(outside, tree.path_join("link"))
-		Provision.remove_tree(tree)
+		Files.remove_tree(tree)
 		_check(not DirAccess.dir_exists_absolute(tree), "remove_tree removes the tree")
 		_check(FileAccess.file_exists(outside.path_join("keep.txt")),
 			"but not what a link inside it points at")
@@ -428,7 +428,7 @@ func _resolver() -> void:
 		"ffmpeg resolves to ghost's own copy (%s)" % Deps.resolve("ffmpeg"))
 	_check(Deps.fetched_key("ffprobe") == "ffmpeg", "ffprobe is FFmpeg's")
 	_check(Deps.fetched_key("setpriv").is_empty(), "setpriv is nobody's to fetch")
-	DirAccess.remove_absolute(Provision.tools_dir().path_join("ffmpeg/current.json"))
+	Files.remove(Provision.tools_dir().path_join("ffmpeg/current.json"))
 	Deps.forget_all()
 	_check(Deps.resolve("ffmpeg") != own, "and without it, falls back to the machine's (%s)"
 		% Deps.resolve("ffmpeg"))

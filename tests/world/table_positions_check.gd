@@ -33,7 +33,7 @@ func _initialize() -> void:
 	_aside()
 	_given()
 	_dealer()
-	_clean()
+	Files.remove_tree(DIR)
 	if _fails.is_empty():
 		print("table_positions_check: ALL OK")
 		quit(0)
@@ -138,7 +138,7 @@ func _given() -> void:
 func _dealer() -> void:
 	print("-- a dealer lays the cards")
 	TableEpisode.root = DIR
-	_clean()
+	Files.remove_tree(DIR)
 	var ep := TableEpisode.open("dealer-check", 11)
 	var plan := {"spread": {"positions": [{"name": "Root"}, {"name": "Crown"}, {"name": "Path"}]}}
 	ep.write_json("plan", plan)
@@ -177,19 +177,6 @@ func _dealer() -> void:
 	var slots := CardPositions.given(cards, ep.seed)
 	_ok(slots.size() == 3, "the table takes the dealer's layout")
 	_ok(CardPositions.troubles(slots, ep.seed).is_empty(), "every position on the cloth, in the frame and clear of the deck")
-
-
-func _clean() -> void:
-	var abs := ProjectSettings.globalize_path(DIR)
-	if not DirAccess.dir_exists_absolute(abs):
-		return
-	for sub in ["dealer-check/11", "dealer-check"]:
-		var d := abs.path_join(sub)
-		if DirAccess.dir_exists_absolute(d):
-			for f in DirAccess.get_files_at(d):
-				DirAccess.remove_absolute(d.path_join(f))
-			DirAccess.remove_absolute(d)
-	DirAccess.remove_absolute(abs)
 
 
 ## The original spread, verbatim (CardsPart._spread_slots before positions became data), with the long row's split - the oracle.

@@ -6,8 +6,8 @@ class_name FormatPart
 ## format hands each part the show (mount, the session, the words, every frame, the end) and asks them the Director's questions; a
 ## part answers only what it is for and leaves the rest as the defaults here.
 ##
-## A row marked `note` is one a note may set on its Format card ([PartRows]): a `num` with its `range`, a `bool`, or a `choice`
-## with its `options`.
+## A row marked `note` is one a note may set on its Format card ([PartRows]): a `number` with its `range`, a `toggle`, or a
+## `choice` with its `options`.
 ## A part is told its settings as rows (its own `const FIELDS`: a `label`, a `blurb`, a `default` and its own fields, as layers
 ## and forces are told theirs; a part with none is told nothing): a definition naming a field no row has is an error, never a
 ## silent default ([method Format.assemble]). It reads them from [member settings], filled from the rows' defaults where the

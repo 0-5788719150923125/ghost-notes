@@ -77,7 +77,7 @@ func _run() -> void:
 		keep[k] = OS.get_environment(k)
 	OS.unset_environment("GROK_DEFAULT_MODEL")
 	_scratch = ProjectSettings.globalize_path("user://grok_agent_check")
-	_wipe(_scratch)
+	Files.remove_tree(_scratch)
 	DirAccess.make_dir_recursive_absolute(_scratch.path_join("home"))
 	OS.set_environment("GROK_HOME", _scratch.path_join("home"))
 	for check in [_command, _agent_file, _message, _isolation, _reply, _picture, _stale_picture, _sessions, _catalog]:
@@ -88,7 +88,7 @@ func _run() -> void:
 			OS.unset_environment(k)
 		else:
 			OS.set_environment(k, keep[k])
-	_wipe(_scratch)
+	Files.remove_tree(_scratch)
 	print("grok_agent_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -98,16 +98,6 @@ func _put(path: String, text: String) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
-
-
-func _wipe(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_wipe(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 static func _keys(list: Array) -> Array:
@@ -336,7 +326,7 @@ func _sessions() -> bool:
 	TextGen.Grok.clear_group(dir)
 	_ok(DirAccess.dir_exists_absolute(group), "the control: with a session left, the folder stays")
 	for s in ["01a11f65-aaaa", "01a11f65-bbbb", "not a session"]:
-		DirAccess.remove_absolute(group.path_join(s))
+		Files.remove(group.path_join(s))
 	_ok(TextGen.Grok.forget({"dir": dir, "sessions": []}, "grok") == 0 and not DirAccess.dir_exists_absolute(group),
 		"none left: no step, and the folder (its prompt history) is gone")
 	return true

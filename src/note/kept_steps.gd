@@ -278,7 +278,7 @@ func keep_version(step: String, move := false) -> String:
 			and DirAccess.dir_exists_absolute(base.path_join(String((list.back() as Dictionary).get("dir", "")))):
 		if move:
 			for f: Variant in files_of(step):
-				DirAccess.remove_absolute(String(f))
+				Files.remove(String(f))
 		return ""
 	var n := 1
 	for v: Variant in list:
@@ -295,7 +295,7 @@ func keep_version(step: String, move := false) -> String:
 			return "could not keep %s a version back (%s)" % [src.get_file(), err]
 	list.append({"dir": name, "digest": now, "by": String(r.get("by", "")), "at": int(r.get("at", 0)), "from": r.get("from", {})})
 	while list.size() > VERSIONS_KEPT:
-		_remove_tree(base.path_join(String((list.pop_front() as Dictionary).get("dir", ""))))
+		Files.remove_tree(base.path_join(String((list.pop_front() as Dictionary).get("dir", ""))))
 	r["versions"] = list
 	all[step] = r
 	return _write_records(all)
@@ -348,13 +348,3 @@ func step_versions(name_of := Callable()) -> Array:
 				"said": "%s, %s" % [String(name_of.call(s)) if name_of.is_valid() else s, who]})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) > float(b["at"]))
 	return out
-
-
-static func _remove_tree(path: String) -> void:
-	if path.is_empty() or not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_remove_tree(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)

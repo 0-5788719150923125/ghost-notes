@@ -15,32 +15,17 @@ class_name Tonemaps
 ## moves Filmic's: exposure in stops, then contrast and saturation after the tonemapper (the environment's
 ## adjustments, which every set has on for its fades; only its brightness is the set's).
 ##
-## The tonemappers, each a row: `mode` (Godot's), the preset's `exposure` in stops, and its own numbers: `white`
-## (Filmic's and ACES' white point) or `agx_white` and `agx_contrast`.
-const REGISTRY := {
-	"filmic": {"label": "Filmic",
-		"blurb": "Godot's filmic curve: soft shoulders, colors held - the look every set here was tuned in.",
-		"mode": Environment.TONE_MAPPER_FILMIC, "exposure": 0.0, "white": 1.0},
-	"agx": {"label": "AgX",
-		"blurb": "Bright, saturated light rolls toward white as film's does - a flame goes white-hot rather than a flat orange - and the darks sit deeper. Colors come out a little quieter.",
-		"mode": Environment.TONE_MAPPER_AGX, "exposure": 0.0, "agx_white": 16.29, "agx_contrast": 1.25},
-	"aces": {"label": "ACES",
-		"blurb": "The film industry's reference curve, as Godot fits it: more contrast and saturation, punchier darks, and bright colors that shift hue as they climb.",
-		"mode": Environment.TONE_MAPPER_ACES, "exposure": 0.0, "white": 1.0},
-}
+## The tonemappers and the adjustments are rows of [constant ROWS], read once as the class loads.
+const ROWS := "res://data/tonemaps.json"
+
+## The tonemappers, each a row: `mode` (Godot's, named in the file by its `Environment` constant), the preset's `exposure` in
+## stops, and its own numbers: `white` (Filmic's and ACES' white point) or `agx_white` and `agx_contrast`.
+static var REGISTRY: Dictionary = _tonemappers()
 const DEFAULT := "filmic"
 
 ## The adjustments, each a row: its range and what is neutral (`default`). Exposure is in stops over the preset's. The
-## `look` facet keeps each tonemapper's as `<tonemapper>_<adjustment>` with these bounds (`data/facets/look.json`;
-## tests/show/facet_card_check.gd holds them equal).
-const ADJUSTMENTS := {
-	"exposure": {"label": "Exposure", "blurb": "Brighter or darker, in stops: each one doubles or halves the light.",
-		"min": -2.0, "max": 2.0, "step": 0.05, "default": 0.0},
-	"contrast": {"label": "Contrast", "blurb": "The darks and lights pushed apart or drawn together, after the tonemapper.",
-		"min": 0.75, "max": 1.25, "step": 0.01, "default": 1.0},
-	"saturation": {"label": "Saturation", "blurb": "Colors stronger or quieter, after the tonemapper.",
-		"min": 0.5, "max": 1.5, "step": 0.01, "default": 1.0},
-}
+## `look` facet takes each tonemapper's as `<tonemapper>_<adjustment>` (`data/facets/look.json`, its `properties_of`).
+static var ADJUSTMENTS: Dictionary = Registry.rows_at(ROWS + "#adjustments")
 
 ## Where a set's own exposure is kept on its environment, so dressing it again starts from the set's and not from the
 ## last dressing.
@@ -49,6 +34,19 @@ const BASE_META := &"tonemap_base_exposure"
 static var _key := DEFAULT
 static var _adjust := {}
 static var _envs: Array = []         # WeakRefs of the environments the sets handed in
+
+
+## The tonemappers of [constant ROWS], each row's `mode` the `Environment` constant it names.
+static func _tonemappers() -> Dictionary:
+	var rows := Registry.rows_at(ROWS + "#tonemappers")
+	var out := {}
+	for k: String in rows:
+		var row: Dictionary = (rows[k] as Dictionary).duplicate()
+		row["mode"] = ClassDB.class_get_integer_constant(&"Environment", StringName(String(row["mode"])))
+		row.make_read_only()
+		out[k] = row
+	out.make_read_only()
+	return out
 
 
 ## [param key] if it is a tonemapper, else the default.

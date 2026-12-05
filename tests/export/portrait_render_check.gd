@@ -62,9 +62,9 @@ func _render(root: String, text: String, song: String) -> Dictionary:
 	var avi := ProjectSettings.globalize_path("user://portrait_render_check.avi")
 	var log := ProjectSettings.globalize_path("user://portrait_render_check.log")
 	var audit := ProjectSettings.globalize_path("user://portrait_render_check.audit.json")
-	DirAccess.remove_absolute(avi)
-	DirAccess.remove_absolute(log)
-	DirAccess.remove_absolute(audit)
+	Files.remove(avi)
+	Files.remove(log)
+	Files.remove(audit)
 	var f := FileAccess.open(override, FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
@@ -77,14 +77,14 @@ func _render(root: String, text: String, song: String) -> Dictionary:
 		await get_tree().create_timer(0.25).timeout
 	if pid > 0 and OS.is_process_running(pid):
 		OS.kill(pid)
-	DirAccess.remove_absolute(override)
+	Files.remove(override)
 	var out := {"recorded": _avi_size(avi), "view": Vector2i.ZERO, "audit": RenderAudit.read(audit)}
-	DirAccess.remove_absolute(audit)
+	Files.remove(audit)
 	var said := RegEx.create_from_string("ghost export: view (\\d+)x(\\d+)").search(FileAccess.get_file_as_string(log))
 	if said != null:
 		out["view"] = Vector2i(int(said.get_string(1)), int(said.get_string(2)))
-	DirAccess.remove_absolute(avi)
-	DirAccess.remove_absolute(log)
+	Files.remove(avi)
+	Files.remove(log)
 	return out
 
 

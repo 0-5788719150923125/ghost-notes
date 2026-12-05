@@ -95,7 +95,7 @@ static func rename(name: String, new_name: String) -> String:
 	(e["element"] as Dictionary)["name"] = to
 	var err := _write({"name": to, "element": e["element"]})
 	if err.is_empty() and Manuscript.slug(to) != Manuscript.slug(name):
-		DirAccess.remove_absolute(dir().path_join(Manuscript.slug(name) + ".json"))
+		Files.remove(dir().path_join(Manuscript.slug(name) + ".json"))
 	return err
 
 

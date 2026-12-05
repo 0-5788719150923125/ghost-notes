@@ -205,6 +205,7 @@ func _candles() -> void:
 	m._root3.add_child(dressed["node"])
 	var light := DeskLight.new()
 	light.format = m
+	light.root = m._root3
 	light.build(look, dressed["lit"], seed)
 	var lit: Array = dressed["lit"]
 	var wicks := 0
@@ -486,7 +487,7 @@ func _environment() -> void:
 	# with every light taken away the desk is dark, and the control lit
 	await _lit_as(m, {"placed": true, "elements": []}, seed)
 	var dark := _shining(vp)
-	_check(dark.is_empty() and m._env.ambient_light_energy == 0.0 and DeskLook.unlit(m.look) and _lamp_light(m) < 0.0,
+	_check(dark.is_empty() and m._env.ambient_light_energy == 0.0 and DeskLook.unlit(m.page_st.look) and _lamp_light(m) < 0.0,
 		"a desk with every light taken away is not dark: %s shine, ambient %.2f" % [str(dark), m._env.ambient_light_energy])
 	await _lit_as(m, sunny, day)
 	_check(not _shining(vp).is_empty() and m._env.ambient_light_energy > 0.0,
@@ -520,8 +521,8 @@ func _environment() -> void:
 	# the lamp's light goes with the lamp prop; candlelight sets none down
 	await _lit_as(m, night, seed)
 	var with_lamp := _lamp_light(m)
-	var things := DeskLook.kinds(m.look).filter(func(k: String) -> bool: return k != "lamp" and k != "mat")
-	m.set_look(DeskLook.picks_of({"things": things}, m.environment, seed), seed)
+	var things := DeskLook.kinds(m.page_st.look).filter(func(k: String) -> bool: return k != "lamp" and k != "mat")
+	m.set_look(DeskLook.picks_of({"things": things}, m.state.environment, seed), seed)
 	await _landed(m)
 	var candle_seed := _candlelit()
 	_check(with_lamp > 0.0 and _lamp_light(m) < 0.0 and "lamp" in DeskLook.kinds(DeskLook.of(seed))
@@ -532,7 +533,7 @@ func _environment() -> void:
 	await _lit_as(m, candle_env, candle_seed)
 	var full := _candle_light(m)
 	var shares := {}
-	for t in m.look["things"]:
+	for t in m.page_st.look["things"]:
 		if bool((DeskLook.THINGS.get(String(t["kind"]), {}) as Dictionary).get("lit", false)):
 			shares[String(t["kind"])] = 0.4
 	m.set_environment(Surroundings.sanitize(candle_env.merged({"lights": shares})))
@@ -594,7 +595,7 @@ static func _energy(under: Node, named: String) -> float:
 ## drawn again from its light, its set stood and lit.
 func _lit_as(m: DeskPart, env: Dictionary, seed: int) -> void:
 	m.set_environment(Surroundings.sanitize(env))
-	m.set_look(DeskLook.picks_of({}, m.environment, seed), seed)
+	m.set_look(DeskLook.picks_of({}, m.state.environment, seed), seed)
 	await _landed(m)
 
 
@@ -648,7 +649,7 @@ func _set_stood() -> void:
 	var seed := _candlelit()
 	m.load_lesson("", {"seed": seed})
 	var lit: Array = (m.format.world_set.get("generated", {}) as Dictionary).get("lit", [])
-	var kinds := DeskLook.kinds(m.look).filter(func(k: String) -> bool: return k != "mat") + ["legal_pad"]
+	var kinds := DeskLook.kinds(m.page_st.look).filter(func(k: String) -> bool: return k != "mat") + ["legal_pad"]
 	var rigs: Array = m.format.world_rigs.keys()
 	rigs.sort()
 	kinds.sort()
@@ -663,7 +664,7 @@ func _set_stood() -> void:
 	SetPart.away_in_tests = true
 	var before := m.format.world_set
 	var other := seed + 1
-	while DeskLook.kinds(DeskLook.of(other)) == DeskLook.kinds(m.look):
+	while DeskLook.kinds(DeskLook.of(other)) == DeskLook.kinds(m.page_st.look):
 		other += 1
 	m.load_lesson("", {"seed": other})
 	var held_now := bool(feed.held.get(SetPart.WAIT_FOR, false))
@@ -676,7 +677,7 @@ func _set_stood() -> void:
 	SetPart.away_in_tests = false
 	var now: Array = m.format.world_rigs.keys()
 	now.sort()
-	var want := DeskLook.kinds(m.look).filter(func(k: String) -> bool: return k != "mat") + ["legal_pad"]
+	var want := DeskLook.kinds(m.page_st.look).filter(func(k: String) -> bool: return k != "mat") + ["legal_pad"]
 	want.sort()
 	_check(held_now and same_now and not bool(feed.held.get(SetPart.WAIT_FOR, true)) and not is_same(m.format.world_set, before)
 		and now

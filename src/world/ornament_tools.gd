@@ -6,11 +6,11 @@ class_name OrnamentTools
 ## code as it stands compiled ([method Ornaments.compile_errors]: where it does not, line by line in its own code) and
 ## photographed on its swatch ([method OrnamentLibrary.swatch], [method PropStudio.views]: an ornament round a turned vase and on
 ## a flat plaque, a texture all over a clay bowl and a stone block). The designer sees what it drew before it says it is done.
-## Served as tools ([AgentTools]).
+## Served as tools ([AgentTools]); what the designer reads of them is rules/table/ornament_designer.yaml's.
 
+const RULES := "table/ornament_designer"
 const TOOLS := {
-	"render": {"label": "Render", "blurb": "Compile the {kind}'s code as it stands and photograph it, {on}, from the front and from the side. Code that does not compile says where, by its line in your code.",
-		"writes": "draft", "by": "_render"},
+	"render": {"writes": "draft", "by": "_render"},
 }
 
 ## The text's own tools: read, edit, write.
@@ -23,36 +23,29 @@ var kind := OrnamentLibrary.ORNAMENT
 var rendered: Callable
 
 
-## What the render photographs it on, in words.
-func _on() -> String:
-	if kind == OrnamentLibrary.TEXTURE:
-		return "all over a turned clay bowl and a stone block"
-	return "worn round a turned brass vase and on a flat stone plaque"
-
-
 func instructions() -> String:
-	return (text.instructions() + " render compiles the code as it stands and photographs it %s; " % _on()
-		+ "render after each change and judge the pictures against what the %s should be." % kind)
+	return text.instructions() + " " + say("instructions", _words())
 
 
 func _beside_tools() -> Object:
 	return text
 
 
+## Its kind, and what the render photographs it on, in words.
 func _words() -> Dictionary:
-	return {"kind": kind, "on": _on()}
+	return {"kind": kind, "on": say("swatch", {"texture": kind == OrnamentLibrary.TEXTURE})}
 
 
 func _render() -> Dictionary:
 	var raw: Variant = text.read_text.call() if text.read_text.is_valid() else null
 	if raw == null:
-		return {"error": "The %s is closed: the author has left it. Stop here." % kind}
+		return {"error": reply("closed", {"kind": kind})}
 	var code := String(raw)
 	var why := Ornaments.compile_errors(code, kind)
 	if not why.is_empty():
-		return {"error": "It does not compile: %s" % why}
+		return {"error": reply("uncompiled", {"why": why})}
 	if not PropStudio.can_see():
-		return {"text": "It compiles; this session can take no pictures of it."}
+		return {"text": reply("unseen")}
 	var sw := OrnamentLibrary.swatch(code, kind)
 	var paths: Array = await PropStudio.views(sw["thing"], sw["materials"], code.sha256_text().left(16),
 		OrnamentLibrary.folder(name).path_join("draft"))
@@ -63,8 +56,5 @@ func _render() -> Dictionary:
 			images.append(img)
 	if rendered.is_valid():
 		rendered.call(paths)
-	var said := "worn round the vase (its band from near the foot to near the lip, six cells round) and on the plaque beside it"
-	if kind == OrnamentLibrary.TEXTURE:
-		said = "all over the bowl and the block beside it, at its own size (%s cm a unit of p) and bumps 0.75" \
-			% str(Props.TEX_OWN_SIZE)
-	return {"text": "It compiles. The pictures: %s, from a little above the front, then from the side." % said, "images": images}
+	return {"text": reply("pictured", {"texture": kind == OrnamentLibrary.TEXTURE, "size": str(Props.TEX_OWN_SIZE)}),
+		"images": images}

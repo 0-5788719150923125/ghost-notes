@@ -14,11 +14,18 @@ class_name FacetCard
 ## what the note sets of the facet by label (the rows shown), with that `summary` leading its tooltip. A block written in an
 ## older shape is read as the facet says ([method Facets.migrated]), and the next save writes it as it is now.
 ##
+## A row the show makes at a value of its own, differing by what plays ([method Director.made_of]: a camera's follow at the
+## format's own), stands dimmed at it while unset; the store still keeps only what the note sets. A declaration's `panel` names a
+## script by path that keeps its own key of the block (its `KEY`: the Camera's list of cameras), drawn below the rows: handed that
+## key on [method apply] (`apply(value)`) and asked it on [method capture] (`capture()`, null for none), drawn again with the
+## card (`refresh()`), asked whether it has anything to list (`shows()`), and raising `changed` when what it lists changes. With
+## no row shown and nothing in its panel, the card stands away.
+##
 ## Test: tests/show/facet_card_check.gd.
 
 const DIR := "res://data/cards"
 ## The registries a choice's options are, by the name its `options_of` gives.
-const OPTIONS := {"openings": Openings.ROWS, "tonemaps": Tonemaps.REGISTRY, "reveals": Subtitles.REVEALS}
+static var OPTIONS: Dictionary = {"openings": Openings.ROWS, "tonemaps": Tonemaps.REGISTRY, "reveals": Subtitles.REVEALS}
 
 ## The block this card keeps under a document's `ghost:` key ([method NoteCards.key_of]).
 var block_key := ""
@@ -29,6 +36,10 @@ var _when := {}                 # property -> what must hold for its row to show
 var _siblings := {}             # the properties a `when` names by value
 var _off := {}                  # the properties whose rows are hidden now
 var _summary: Label             # what the note sets, by label (a declaration's `summary`), else null
+var _panel: Control = null      # a declaration's `panel`, else null
+var _panel_key := ""
+var _card: Control = null       # the card it stands on, put away while it has nothing to show
+var _stood := true
 
 static var _declared := {}
 
@@ -77,6 +88,7 @@ func _init(key := "", store: Things = null, ctx := {}) -> void:
 		if ctx.get(p + "_tip") is String:
 			row["blurb"] = ctx[p + "_tip"]
 		rows[p] = row
+	_lay_made(rows)
 	if not String(declaration(key).get("summary", "")).is_empty():
 		_summary = Label.new()
 		_summary.add_theme_font_size_override("font_size", 11)
@@ -87,17 +99,45 @@ func _init(key := "", store: Things = null, ctx := {}) -> void:
 	_form = SchemaForm.bound(rows, func(p: String) -> Variant: return _store.value_or_made(Things.NOTE, _facet, p),
 		func(p: String, v: Variant) -> void: _store.set_value(Things.NOTE, _facet, p, v))
 	add_child(_form)
+	var panel := String(declaration(key).get("panel", ""))
+	if not panel.is_empty():
+		var script := load(panel) as GDScript
+		_panel = script.new() as Control
+		_panel_key = String(script.get_script_constant_map().get("KEY", ""))
+		if _panel.has_signal(&"changed"):
+			_panel.connect(&"changed", refresh)
+		add_child(_panel)
 	_show_when()
 
 
 func _enter_tree() -> void:
-	if not Director.format_changed.is_connected(_show_when):
-		Director.format_changed.connect(_show_when)
+	if not Director.format_changed.is_connected(refresh):
+		Director.format_changed.connect(refresh)
+	refresh()
 
 
 func _exit_tree() -> void:
-	if Director.format_changed.is_connected(_show_when):
-		Director.format_changed.disconnect(_show_when)
+	if Director.format_changed.is_connected(refresh):
+		Director.format_changed.disconnect(refresh)
+
+
+## Drawn again for the format in use: each row at what the show makes it with now and shown by its `when`, the panel too.
+func refresh() -> void:
+	_lay_made(_form.rows)
+	_form.refresh()
+	if _panel != null:
+		_panel.call(&"refresh")
+	_show_when()
+
+
+## Each of [param rows] the show makes at a value of its own now ([method Director.made_of]) dimmed at it while unset, and unset
+## at the facet's own made value.
+func _lay_made(rows: Dictionary) -> void:
+	for p: String in rows:
+		var made: Variant = Director.made_of(_facet, p)
+		if made != null:
+			rows[p]["default"] = made
+			rows[p]["unset"] = Facets.made(_facet, p)
 
 
 ## A value of the note's facet changed, here or anywhere: the show plays it and the row shows it.
@@ -123,6 +163,34 @@ func _show_when() -> void:
 		if not on:
 			_off[p] = true
 	_summarize()
+	_stand()
+
+
+## The card it stands on put away while no row shows and the panel has nothing to list, and stood again once one has.
+func _stand() -> void:
+	var shows := _off.size() < _form.rows.size() or (_panel != null and bool(_panel.call(&"shows")))
+	var card := _own_card()
+	if card == null or shows == _stood:
+		return
+	_stood = shows
+	card.visible = shows
+	# ...and its chip, at once: the chips only look once a frame
+	var at := card.get_parent()
+	while at != null and not (at is SidePanel):
+		at = at.get_parent()
+	if at != null and (at as SidePanel).card_row != null:
+		(at as SidePanel).card_row.follow()
+
+
+## The card it stands on (a [Card] holds it in its body), found once it has one.
+func _own_card() -> Control:
+	if _card != null and is_instance_valid(_card):
+		return _card
+	var at := get_parent()
+	while at != null and not (at is Card):
+		at = at.get_parent()
+	_card = at as Control
+	return _card
 
 
 ## The line at the head ([member _summary]): each value the note sets of the facet on a row shown, by label, in the facet's
@@ -148,14 +216,20 @@ func _summarize() -> void:
 	_summary.tooltip_text = String(declaration(block_key)["summary"]) + "\n\nSet now: " + _summary.text
 
 
-## The block for a document: what the note sets of the facet.
+## The block for a document: what the note sets of the facet, and the panel's key where it holds anything.
 func capture() -> Dictionary:
-	return _store.facet_block(Things.NOTE, _facet)
+	var out := _store.facet_block(Things.NOTE, _facet)
+	var held: Variant = _panel.call(&"capture") if _panel != null else null
+	if held != null:
+		out[_panel_key] = held
+	return out
 
 
 ## ...and back: the block taken as all the note sets of the facet (an older shape read as it is now), the show playing what
-## changed.
+## changed, and the panel handed its key.
 func apply(block: Dictionary) -> void:
 	_store.take_facet(Things.NOTE, _facet, Facets.migrated(_facet, block))
+	if _panel != null:
+		_panel.call(&"apply", block.get(_panel_key))
 	_form.refresh()
 	_show_when()

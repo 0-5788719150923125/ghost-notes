@@ -39,6 +39,7 @@
 
 set -uo pipefail
 cd "$(dirname "$0")/.."          # the project root
+export PATH="$PWD/scripts/no_dialogs:$PATH"   # an engine alert printed, never a dialog waiting for a click (its header)
 renice -n 19 -p $$ >/dev/null 2>&1 || true   # yields the processor to the app beside it (scripts/check.sh)
 PROBE_SRC="${1:-}"
 TIMEOUT="${2:-90}"

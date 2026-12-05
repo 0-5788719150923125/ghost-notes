@@ -38,7 +38,7 @@ func _initialize() -> void:
 	var a := root.path_join("a.txt")
 	var b := root.path_join("b.txt")
 	Files.write_text(a, "one")
-	DirAccess.remove_absolute(b)
+	Files.remove(b)
 
 	var w1 := Watcher.new()
 	var w2 := Watcher.new()
@@ -59,7 +59,7 @@ func _initialize() -> void:
 	Files.write_text(b, "made")
 	FileWatch.look()
 	_ok(w1.told.count(b) == 1, "a file made where there was none is told")
-	DirAccess.remove_absolute(b)
+	Files.remove(b)
 	FileWatch.look()
 	_ok(w1.told.count(b) == 2, "a file removed is told")
 
@@ -81,8 +81,7 @@ func _initialize() -> void:
 	_ok(w3.told.is_empty(), "control: a change made before watching was told")
 	FileWatch.unwatch("", w3)
 
-	DirAccess.remove_absolute(a)
-	DirAccess.remove_absolute(root)
+	Files.remove_tree(root)
 	print("file_watch_check: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ALL OK"))
 	quit(1 if _fails > 0 else 0)
 

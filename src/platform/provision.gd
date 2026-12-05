@@ -339,7 +339,7 @@ static func prune(key: String) -> void:
 			continue
 		if sub.ends_with(".staging") and not stale(dir.path_join(sub)):
 			continue
-		remove_tree(dir.path_join(sub))
+		Files.remove_tree(dir.path_join(sub))
 
 
 ## Older than a day: left behind by a session that is gone, not one still working on it.
@@ -359,28 +359,6 @@ static func move(from: String, to: String) -> Error:
 			return OK
 		OS.delay_msec(200)
 	return err
-
-
-## Delete `path`, file or directory, recursively. A symbolic link is removed as a link and never
-## followed, so a link to somewhere else cannot take that somewhere with it.
-static func remove_tree(path: String) -> void:
-	var parent := DirAccess.open(path.get_base_dir())
-	if parent != null and parent.is_link(path):
-		DirAccess.remove_absolute(path)
-		return
-	if not DirAccess.dir_exists_absolute(path):
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(path)
-		return
-	var d := DirAccess.open(path)
-	if d == null:
-		return
-	d.include_hidden = true
-	for f in d.get_files():
-		DirAccess.remove_absolute(path.path_join(f))
-	for sub in d.get_directories():
-		remove_tree(path.path_join(sub))
-	DirAccess.remove_absolute(path)
 
 
 # --- releases -----------------------------------------------------------------
@@ -475,14 +453,14 @@ static func parse_sha256(text: String) -> String:
 static func unpack(archives: PackedStringArray, programs: PackedStringArray, dest: String,
 		windows: bool) -> Dictionary:
 	var staging := dest + ".staging"
-	remove_tree(staging)
+	Files.remove_tree(staging)
 	if DirAccess.make_dir_recursive_absolute(staging) != OK:
 		return {"ok": false, "error": "could not create %s" % staging}
 	var files := {}
 	for archive in archives:
 		var zr := ZIPReader.new()
 		if zr.open(archive) != OK:
-			remove_tree(staging)
+			Files.remove_tree(staging)
 			return {"ok": false, "error": "the download is not a readable zip"}
 		for member in zr.get_files():
 			var name := String(member).get_file()
@@ -495,7 +473,7 @@ static func unpack(archives: PackedStringArray, programs: PackedStringArray, des
 			var wrote := Files.write_bytes(out_path, zr.read_file(member))
 			if not wrote.is_empty():
 				zr.close()
-				remove_tree(staging)
+				Files.remove_tree(staging)
 				return {"ok": false, "error": wrote}
 			if not windows:
 				FileAccess.set_unix_permissions(out_path, FileAccess.UNIX_READ_OWNER
@@ -506,11 +484,11 @@ static func unpack(archives: PackedStringArray, programs: PackedStringArray, des
 		zr.close()
 	for p in programs:
 		if not files.has(p):
-			remove_tree(staging)
+			Files.remove_tree(staging)
 			return {"ok": false, "error": "the download has no %s in it" % p}
-	remove_tree(dest)
+	Files.remove_tree(dest)
 	if move(staging, dest) != OK:
-		remove_tree(staging)
+		Files.remove_tree(staging)
 		return {"ok": false, "error": "could not move the download into place"}
 	return {"ok": true, "files": files}
 
@@ -569,12 +547,12 @@ static func adopt_tree(staging: String, programs: PackedStringArray, dest: Strin
 	for prog in programs:
 		var found := _find_bin(staging, prog + (".exe" if windows else ""))
 		if found.is_empty():
-			remove_tree(staging)
+			Files.remove_tree(staging)
 			return {"ok": false, "error": "the download has no %s in it" % prog}
 		files[prog] = found
-	remove_tree(dest)
+	Files.remove_tree(dest)
 	if move(staging, dest) != OK:
-		remove_tree(staging)
+		Files.remove_tree(staging)
 		return {"ok": false, "error": "could not move the download into place"}
 	return {"ok": true, "files": files}
 
@@ -705,7 +683,7 @@ static func prune_workbenches(key := "mathlib", only_stale := false) -> void:
 		var path := lean_dir().path_join(sub)
 		if (sub.begins_with(key + "-") and sub != keep) or sub == "cache":
 			if not only_stale or stale(path):
-				remove_tree(path)
+				Files.remove_tree(path)
 
 
 # --- Python and the environments ----------------------------------------------

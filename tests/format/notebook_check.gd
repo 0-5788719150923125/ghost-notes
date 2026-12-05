@@ -345,8 +345,8 @@ func _check_inks() -> void:
 	var pd := nb.part(BookPagePart) as BookPagePart
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.document = {"source": doc, "inks": {"Angel": "blue", "Ryan": "red"}}
-	(nb.part(BookPagesPart) as BookPagesPart)._subs = subs
-	pd._ink = HandLayout.INKS["black"]
+	(nb.part(BookPagesPart) as BookPagesPart).pages.subs = subs
+	pd.drawing.ink = HandLayout.INKS["black"]
 	_ok(pd._ink_for({"speaker": "Angel"}) == HandLayout.INKS["blue"]
 		and pd._ink_for({"speaker": "Ryan"}) == HandLayout.INKS["red"]
 		and pd._ink_for({"speaker": Manuscript.NARRATOR}) == HandLayout.INKS["black"],
@@ -469,7 +469,7 @@ func _check_hand_drift() -> void:
 	_ok(ys.size() == rules.size(), "words are offset one by one: %d baselines on %d lines" % [ys.size(), rules.size()])
 	var nf := Format.make("notebook")
 	var m := nf.part_by("book_hand") as BookHandPart
-	(nf.part(BookPagePart) as BookPagePart)._seed = 1234
+	(nf.part(BookPagePart) as BookPagePart).drawing.seed = 1234
 	var worst := 0.0
 	var y := HandLayout.HEADER + HandLayout.RULE * 4.0
 	for x in range(200, 1000, 4):
@@ -570,23 +570,23 @@ func _check_written_book() -> void:
 	var pg = nb["format"].part_by("page")
 	var pen = nb["format"].part_by("pen")
 	var bound = nb["format"].answerer("the_bound_book")
-	_ok(pg.on_book() and not pg._actions.is_empty(), "the notebook's page writes no actions on the book's leaves")
-	_ok(nb["format"].part(BookPagePart)._pen != null, "the page drawn does not draw the pen's ink")
+	_ok(pg.on_book() and not pg.state.actions.is_empty(), "the notebook's page writes no actions on the book's leaves")
+	_ok(nb["format"].part(BookPagePart).page_st != null, "the page drawn does not draw the pen's ink")
 	# each leaf its own ink, the blank verso none
-	pg._now = 1.0e6
+	pg.state.now = 1.0e6
 	var leaves := {}
-	for a in pg._actions:
+	for a in pg.state.actions:
 		leaves[int(a["leaf"])] = true
-	_ok(pg.page_ink(0, 1.0) == null, "the blank verso shows ink")
+	_ok(pg.state.ink_of(0, 1.0) == null, "the blank verso shows ink")
 	for leaf in leaves:
 		var want := 0
-		for i in pg._actions.size():
-			if int(pg._actions[i]["leaf"]) == int(leaf) and not (pg._actions[i] as Dictionary).has("sketch"):
+		for i in pg.state.actions.size():
+			if int(pg.state.actions[i]["leaf"]) == int(leaf) and not (pg.state.actions[i] as Dictionary).has("sketch"):
 				want += 1
-		var laid: InkPicture.Laid = pg.page_ink(int(leaf), 1.0)
+		var laid: InkPicture.Laid = pg.state.ink_of(int(leaf), 1.0)
 		# its picture: ink on the leaf itself (a right-hand leaf's moved off the spread's left half), only its own writes'
 		var offset := Vector2(-BookLayout.PAGE.x, 0.0) if int(leaf) % 2 == 1 else Vector2.ZERO
-		var img := InkPicture.drawn(Vector2i(BookLayout.PAGE), pg._ink_draws.get(int(leaf), []), offset, 1.0)
+		var img := InkPicture.drawn(Vector2i(BookLayout.PAGE), pg.state._ink_draws.get(int(leaf), []), offset, 1.0)
 		var inked := 0
 		var latest := 0.0
 		for y in range(0, img.get_height(), 2):
@@ -600,29 +600,31 @@ func _check_written_book() -> void:
 			% [int(leaf), str(laid.count) if laid != null else "none", want, inked, latest])
 	# the leaf turned where the plan turns it
 	var ti := -1
-	for i in pg._actions.size():
-		if bool(pg._actions[i]["turn"]):
+	for i in pg.state.actions.size():
+		if bool(pg.state.actions[i]["turn"]):
 			ti = i
 			break
 	_ok(ti >= 0, "the control is wrong - the chapter turns no leaf")
 	if ti >= 0:
 		var ta := float(pen._plan[ti]["turn_at"])
-		var sp := int(pg._actions[ti]["page"])
-		pg._now = ta - 1.0
-		_ok(pg.book_leaf_turn().says(sp - 1, -1, -1.0) and absf(float(pg.book_turn_due()) - 1.0) < 1e-3,
-			"a second before the plan's turn the leaf is %s, due in %.2f" % [pg.book_leaf_turn(), pg.book_turn_due()])
-		pg._now = ta + BookKit.TURN_TIME * 0.5
-		var mid: BookKit.LeafTurn = pg.book_leaf_turn()
+		var sp := int(pg.state.actions[ti]["page"])
+		pg.state.now = ta - 1.0
+		var due := float(pg.state.turn_due(pg.pen_st))
+		_ok(pg.state.leaf_turn(pg.pen_st).says(sp - 1, -1, -1.0) and absf(due - 1.0) < 1e-3,
+			"a second before the plan's turn the leaf is %s, due in %.2f" % [pg.state.leaf_turn(pg.pen_st), due])
+		pg.state.now = ta + BookKit.TURN_TIME * 0.5
+		var mid: BookKit.LeafTurn = pg.state.leaf_turn(pg.pen_st)
 		_ok(mid.spread == sp - 1 and mid.to == sp and absf(mid.k - 0.5) < 1e-3,
 			"half way through the plan's turn the leaf is %s" % [mid])
-		pg._now = ta + BookKit.TURN_TIME + 0.01
-		_ok(pg.book_leaf_turn().says(sp, -1, -1.0), "after the plan's turn the leaf is %s" % [pg.book_leaf_turn()])
+		pg.state.now = ta + BookKit.TURN_TIME + 0.01
+		var after: BookKit.LeafTurn = pg.state.leaf_turn(pg.pen_st)
+		_ok(after.says(sp, -1, -1.0), "after the plan's turn the leaf is %s" % [after])
 	# a nib laid on a leaf lies on it, risen out of the gutter (the control: the leaf is not flat)
-	var surface = pg._pad
+	var surface = pg.state.pad
 	var worst := 0.0
 	for x in [1150.0, 1400.0, 1900.0, 300.0, 900.0]:
 		var xf: Transform3D = surface.to_world(Transform3D(Basis.IDENTITY, surface.world(Vector2(x, 700.0), 0.0)))
-		var local: Vector3 = bound._book.global_transform.affine_inverse() * xf.origin
+		var local: Vector3 = bound.book.node.global_transform.affine_inverse() * xf.origin
 		var out := absf(local.x) + 0.006
 		worst = maxf(worst, absf(local.y - float(bound.leaf_height(out, x >= BookLayout.PAGE.x))))
 	_ok(worst < 1e-4, "a nib laid on a leaf is %.5f off it" % worst)
@@ -718,7 +720,7 @@ func _written(word: float, said: Array = []) -> Dictionary:
 	f.bind_captions(subs)
 	f.advance(Spectrum.current, 0.033, 1.0)
 	var pg = f.part_by("page")
-	pg._now = 0.0
+	pg.state.now = 0.0
 	f.take_words(words)
 	return {"format": f, "stage": stage, "subs": subs, "words": words}
 
@@ -737,8 +739,8 @@ func _behind_running(nb: Dictionary, running_only := true) -> float:
 	var y_was := -INF
 	var spread_was := -1
 	var after_sketch := false
-	for i in pg._actions.size():
-		var a: Dictionary = pg._actions[i]
+	for i in pg.state.actions.size():
+		var a: Dictionary = pg.state.actions[i]
 		if a.has("sketch"):
 			after_sketch = true
 			continue
@@ -756,7 +758,7 @@ func _behind_running(nb: Dictionary, running_only := true) -> float:
 		var drawn := PackedFloat32Array()
 		var t := float(pen._plan[i]["start"])
 		while t <= float(pen._plan[i]["end"]) + 0.5:
-			pg._now = t
+			pg.state.now = t
 			times.append(t)
 			drawn.append(pen._written(i))
 			t += 0.05

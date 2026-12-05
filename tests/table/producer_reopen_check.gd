@@ -22,9 +22,10 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_clean()
+	Files.remove_tree(ROOT)
+	Files.remove_tree(EPISODES)
 	NoteStore.root = ROOT
-	NoteStore.discard = func(p: String) -> int: return DirAccess.remove_absolute(p)
+	NoteStore.discard = Files.remove
 	TableEpisode.root = EPISODES
 	DirAccess.make_dir_recursive_absolute(ROOT)
 	var path := ProjectSettings.globalize_path(ROOT).path_join("reopen.md")
@@ -90,21 +91,7 @@ func _frames(n: int) -> void:
 func _report() -> void:
 	NoteStore.discard = Callable()
 	TableEpisode.root = TableEpisode.ROOT
-	_clean()
+	Files.remove_tree(ROOT)
+	Files.remove_tree(EPISODES)
 	print("producer_reopen_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
-
-
-func _clean() -> void:
-	for dir in [ROOT, EPISODES]:
-		_rmrf(ProjectSettings.globalize_path(dir))
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)

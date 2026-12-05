@@ -150,24 +150,25 @@ const RENDERERS := {
 ## The settings an actor is built under, on the card's Advanced fold: each a row, as a layer's FIELDS are (`label`,
 ## `type`, `default`, `min`, `max`, `step`, `blurb`).
 const SETTINGS := {
-	"survey_interval": {"label": "Survey every", "type": "float", "default": 0.2, "min": 0.1, "max": 1.0, "step": 0.05,
+	"survey_interval": {"label": "Survey every", "type": "seconds", "default": 0.2, "min": 0.1, "max": 1.0, "step": 0.05,
 		"blurb": "Seconds between the survey's looks: enough to find cuts and sets, their range of mouth shapes and their head's motion."},
-	"shortest_shot": {"label": "Shortest shot", "type": "float", "default": 3.0, "min": 1.0, "max": 20.0, "step": 0.5,
+	"shortest_shot": {"label": "Shortest shot", "type": "seconds", "default": 3.0, "min": 1.0, "max": 20.0, "step": 0.5,
 		"blurb": "Seconds: a jump cut shorter than this is dropped."},
-	"set_threshold": {"label": "Set likeness", "type": "float", "default": 0.55, "min": 0.1, "max": 2.0, "step": 0.05,
+	"set_threshold": {"label": "Set likeness", "type": "number", "default": 0.55, "min": 0.1, "max": 2.0, "step": 0.05,
 		"blurb": "How different two shots' rooms may be and still be one set. Lower splits more."},
-	"listen_minutes": {"label": "Listen", "type": "float", "default": 20.0, "min": 2.0, "max": 120.0, "step": 1.0,
+	"listen_minutes": {"label": "Listen", "type": "number", "default": 20.0, "min": 2.0, "max": 120.0, "step": 1.0,
 		"blurb": "The most minutes of each video Transcribe listens to (where it has no captions): enough of their speech to learn their mouth for every sound."},
-	"articulation": {"label": "Articulation", "type": "float", "default": 2.0, "min": 1.0, "max": 3.0, "step": 0.1,
+	"articulation": {"label": "Articulation", "type": "number", "default": 2.0, "min": 1.0, "max": 3.0, "step": 0.1,
 		"blurb": "How much clearer than their own each sound's mouth is: their mouth is mostly near closed while they talk, so their own shapes read as nothing on a still. 1 is as they are. Both renderers play it: the 2D library's mouths, the head of splats' sounds (never past their own 99th percentile of each score)."},
-	"voice_steps": {"label": "Voice lessons", "type": "int", "default": 6000, "min": 1000, "max": 60000, "step": 500,
+	"voice_steps": {"label": "Voice lessons", "type": "count", "default": 6000, "min": 1000, "max": 60000, "step": 500,
 		"blurb": "How many lessons their voice is taught, each a batch of 16 of their sentences - however many sentences they gave. More is closer to them and longer on the graphics card (about half a second each: 6,000 is under an hour); raised after it is made, ▶ goes on from where it stopped."},
-	"head_videos": {"label": "Head videos", "type": "int", "default": 10, "min": 1, "max": 200, "step": 1,
+	"head_videos": {"label": "Head videos", "type": "count", "default": 10, "min": 1, "max": 200,
 		"renderer": "gaussian",
 		"blurb": "How many of their videos their head of splats learns from: those with the most of them facing the camera - or of those pinned \"head\" in the videos' list, the pinned alone. More is their face in more lights and moods, and longer on the graphics card (Head steps each); a video it does not learn from takes their usual look."},
-	"kokoro_steps": {"label": "Lessons", "type": "int", "default": 1000, "min": 500, "max": 40000, "step": 500, "person": "voice",
+	"kokoro_steps": {"label": "Lessons", "type": "count", "default": 1000, "min": 500, "max": 40000, "step": 500,
+		"person": "voice",
 		"blurb": "How many lessons Kokoro is taught their voice, each six 1.5 s stretches of their sentences - about a second each on a 16 GB graphics card (1,000 is about a quarter of an hour, and what was measured: on 4.6 minutes of their speech, their sound most of the way and 4.8% of unseen words misheard). More is closer to them; from a few minutes of their speech, too many learns those sentences rather than them (the held-out sentences, said every 1,000, tell which). Raised after it is made, ▶ goes on from where it stopped."},
-	"head_steps": {"label": "Head steps", "type": "int", "default": 6000, "min": 1000, "max": 30000, "step": 500,
+	"head_steps": {"label": "Head steps", "type": "count", "default": 6000, "min": 1000, "max": 30000, "step": 500,
 		"renderer": "gaussian",
 		"blurb": "How many moments of each Head video their head of splats is shown while it learns, one at a time: more is sharper and longer on the graphics card (about a tenth of a second each - 6,000 for each of 10 videos is under two hours)."},
 }
@@ -300,10 +301,10 @@ static func settings_of(stored: Variant) -> Dictionary:
 	var out := {}
 	var d: Dictionary = stored if stored is Dictionary else {}
 	for k: Variant in SETTINGS:
-		var row: Dictionary = SETTINGS[k]
+		var row := Types.resolve(SETTINGS[k] as Dictionary)
 		var v: Variant = d.get(k, row["default"])
 		if not (v is float or v is int):
 			v = row["default"]
 		var f := clampf(float(v), float(row["min"]), float(row["max"]))
-		out[k] = int(round(f)) if String(row["type"]) == "int" else f
+		out[k] = int(round(f)) if bool(row.get("whole", false)) else f
 	return out

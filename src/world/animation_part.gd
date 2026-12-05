@@ -1,15 +1,17 @@
 extends FormatPart
 class_name AnimationPart
 
-## AnimationPart - a voiced cartoon (next/animation_study.md): the Reference card's characters as puppets ([KeyPuppet]) before
+## AnimationPart - a voiced cartoon (next/animation_study.md): the Reference card's characters as puppets ([StagePuppet]) before
 ## its place's picture, posed each frame from keys ([CartoonKeys]) and seen through a camera over the set that the keys move.
 ##
 ## The keys are made from what the voices say ([CartoonMotion]) on a worker, again whenever more words are heard, the cast or
-## set changes or a puppet comes (a close holds its face, [method KeyPuppet.chin_of]): the stage only reads them ([method
-## CartoonKeys.up]). They are a pure function of show time, so a seek, a scrub and an export see the same.
+## set changes or a puppet or the set's picture comes (a close holds its face, [method KeyPuppet.chin_of]; a hand that holds
+## something never gestures, [method KeyPuppet.holds_of]; a close is framed on the set's shape): the stage only reads them
+## ([method CartoonKeys.up]). They are a pure function of show time, so a seek, a scrub and an export see the same.
 ##
 ## THE CAST is the Reference card's characters, left to right as it lists them, each speaking the lines its name is cued with.
-## Each is the puppet of its name on the library's `puppets` shelf ([PuppetRig]), made on the Format card ([AnimationRows]).
+## Each is the puppet of its name on the library's `puppets` shelf, made on the Format card ([AnimationRows]): its paper doll
+## where one has been cut ([DollPuppet], a body posed whole), else its rigged drawing ([KeyPuppet]).
 ## THE SET is the first place's wide picture. One not made yet is left out, and said over the frame.
 ##
 ## THE SHOW WAITS FOR WHAT IT STANDS ON: held while its puppets and set are read and its first keys made (at most [constant
@@ -49,7 +51,8 @@ var _cast := PackedStringArray()         # each character's key ([method Speech.
 var _names := {}                         # key -> its character's name (its puppet's)
 var _set_file := ""
 var _set_tex: Texture2D = null
-var _puppets := {}                       # key -> KeyPuppet
+var _puppets := {}                       # key -> StagePuppet
+var _told := {}                          # name -> a doll's error already said
 var _unmade := PackedStringArray()       # what is not made yet, said over the frame
 var _reading := 0                        # ...and how many of what it stands on are being read (puppets, the set's picture)
 var _looked_ms := -LOOK_EVERY
@@ -108,7 +111,7 @@ func release() -> void:
 	Workers.release(_task)
 	_task = -1
 	for k: Variant in _puppets:
-		(_puppets[k] as KeyPuppet).free_node()
+		(_puppets[k] as StagePuppet).free_node()
 	_puppets = {}
 
 
@@ -201,7 +204,8 @@ func _waits() -> bool:
 	return ShowFeed.render_waits() and not away_in_tests
 
 
-# The puppets and the set looked for again: each read on a worker the first time it is asked for ([method PuppetRig.held]).
+# The puppets and the set looked for again: each read on a worker the first time it is asked for ([method Doll.held], [method
+# PuppetRig.held]); a doll that will not read said once, and its rigged drawing taken instead.
 func _look() -> void:
 	_looked_ms = Time.get_ticks_msec()
 	_unmade = PackedStringArray()
@@ -214,13 +218,21 @@ func _look() -> void:
 	for k: String in _cast:
 		if _puppets.has(k):
 			continue
-		var r := PuppetRig.held(String(_names[k]))
+		var who := String(_names[k])
+		if Doll.exists(who) and not _told.has(who):
+			var d := Doll.read_now(who) if _waits() else Doll.held(who)
+			if d != null and d.ok():
+				_add(k, DollPuppet.new(d))
+				continue
+			if d == null:
+				_reading += 1
+				continue
+			_told[who] = true
+			push_warning("ghost: animation: %s's paper doll will not read (%s): its rigged drawing stands in" % [who, d.error])
+		var r := PuppetRig.held(who)
 		if r != null and r.ok():
-			var kp := KeyPuppet.new(r)
-			_puppets[k] = kp
-			_cast_layer.add_child(kp.build())
-			_seen = -1
-		elif r == null and PuppetRig.reading(String(_names[k])):
+			_add(k, KeyPuppet.new(r))
+		elif r == null and PuppetRig.reading(who):
 			_reading += 1
 		else:
 			_unmade.append("%s's puppet" % _names[k])
@@ -228,11 +240,19 @@ func _look() -> void:
 		_set_tex = PuppetRig.backdrop(_set_file)
 		if _set_tex != null:
 			_back.texture = _set_tex
+			_seen = -1
 	if _set_tex == null and (_set_file.is_empty() or not FileAccess.file_exists(_set_file)):
 		_unmade.append("the place's picture")
 	elif _set_tex == null:
 		_reading += 1
 	_say_missing()
+
+
+# Puppet [param puppet] standing for cast key [param k].
+func _add(k: String, puppet: StagePuppet) -> void:
+	_puppets[k] = puppet
+	_cast_layer.add_child(puppet.build())
+	_seen = -1
 
 
 # What a worker made, taken.
@@ -266,10 +286,14 @@ func _start_keys() -> void:
 	var phones: Variant = _subs.get(&"phones")
 	if not (words is Array and phones is Array):
 		return
-	var chins := {}
+	var puppets := _puppets.duplicate()
+	var whose := PackedStringArray()
 	for k: String in _puppets:
-		chins[k] = snappedf(KeyPuppet.chin_of((_puppets[k] as KeyPuppet).rig), 0.01)
-	var want := "%d|%d|%s|%s|%s" % [(words as Array).size(), (phones as Array).size(), ",".join(_cast), _set_file, chins]
+		whose.append("%s:%s" % [k, (_puppets[k] as StagePuppet).whose()])
+	var size := _set_tex.get_size() if _set_tex != null else _area
+	var shape := snappedf((_area.x / _area.y) / (size.x / size.y), 0.001)
+	var want := "%d|%d|%s|%s|%s|%s" % [(words as Array).size(), (phones as Array).size(), ",".join(_cast), _set_file,
+		",".join(whose), shape]
 	if want == _made_for:
 		return
 	_making = want
@@ -281,12 +305,22 @@ func _start_keys() -> void:
 	var set_file := _set_file
 	var seed := feed.session_seed() if feed != null else 0
 	if _waits():
-		_keys = CartoonKeys.from(CartoonMotion.made(cast, w, p, set_file, seed, chins))
+		_keys = CartoonKeys.from(CartoonMotion.made(cast, w, p, set_file, seed, bodies_of(puppets), shape))
 		_made_for = want
 		_box = {}
 		return
 	_task = WorkerThreadPool.add_task(func() -> void:
-		box["keys"] = CartoonKeys.from(CartoonMotion.made(cast, w, p, set_file, seed, chins)), false, "animation keys")
+		var bodies := AnimationPart.bodies_of(puppets)
+		box["keys"] = CartoonKeys.from(CartoonMotion.made(cast, w, p, set_file, seed, bodies, shape)), false, "animation keys")
+
+
+## Each of [param puppets] (by cast key) as the keys are made from it ([method StagePuppet.body]): a worker's, as a rigged
+## drawing's reads every point of its meshes.
+static func bodies_of(puppets: Dictionary) -> Dictionary:
+	var out := {}
+	for k: Variant in puppets:
+		out[k] = (puppets[k] as StagePuppet).body(CartoonMotion.poses_used())
+	return out
 
 
 # What is up at a moment ([method CartoonKeys.up]) put on the stage: the camera over the set, each puppet where it stands.
@@ -308,7 +342,7 @@ func _pose(up: CartoonKeys.Up) -> void:
 		var p: CartoonKeys.Pose = up.cast.get(n)
 		if p == null:
 			continue
-		(_puppets[n] as KeyPuppet).pose(p, Vector2(p.x * size.x, p.ground * size.y), p.height * size.y)
+		(_puppets[n] as StagePuppet).pose(p, Vector2(p.x * size.x, p.ground * size.y), p.height * size.y)
 		# the farther drawn first, a tie by name
 		var i := _names_now.size()
 		while i > 0 and (_depths_now[i - 1] < p.depth or (_depths_now[i - 1] == p.depth and _names_now[i - 1] > n)):
@@ -316,6 +350,6 @@ func _pose(up: CartoonKeys.Up) -> void:
 		_names_now.insert(i, n)
 		_depths_now.insert(i, p.depth)
 	for i in _names_now.size():
-		var node := (_puppets[_names_now[i]] as KeyPuppet).node
+		var node := (_puppets[_names_now[i]] as StagePuppet).node
 		if node.get_index() != i:
 			_cast_layer.move_child(node, i)

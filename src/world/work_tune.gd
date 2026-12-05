@@ -57,7 +57,7 @@ static func fields(laws: Variant = null) -> Dictionary:
 		if laws is Array and not ((ROWS[k] as Dictionary)["laws"] as Array).any(func(l: Variant) -> bool: return (laws as Array).has(l)):
 			continue
 		var r: Dictionary = ROWS[k]
-		out[k] = {"type": "float", "label": "%s (%s)" % [String(r["label"]), String(r["unit"])], "blurb": String(r["blurb"]),
+		out[k] = {"type": "number", "label": "%s (%s)" % [String(r["label"]), String(r["unit"])], "blurb": String(r["blurb"]),
 			"default": float(r["default"]), "min": float(r["least"]), "max": float(r["most"])}
 	return out
 

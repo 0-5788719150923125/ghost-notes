@@ -11,9 +11,9 @@ class_name LampPart
 const FIELDS := {
 	"role": {"label": "Role", "type": "text", "default": "lamp",
 		"blurb": "What its thing plays in the set: where it is heard from and what it feeds ([method Format.where])."},
-	"at": {"label": "Click at", "type": "num", "default": 0.3,
+	"at": {"label": "Click at", "type": "number", "default": 0.3,
 		"blurb": "How far into a lamp act the hand reaches its switch, its click (seconds at speed 1)."},
-	"fade": {"label": "Fade", "type": "num", "default": 0.18,
+	"fade": {"label": "Fade", "type": "number", "default": 0.18,
 		"blurb": "How long the filament's glow takes to die or come up (seconds)."},
 }
 

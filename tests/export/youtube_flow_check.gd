@@ -76,8 +76,8 @@ func _run() -> void:
 		"videos": YouTube.videos_url,
 		"channels": YouTube.channels_url, "chunk": YouTube.chunk, "backoff": YouTube.backoff_unit, "open": YouTube.open_url}
 	YouTube.root = ROOT
-	_wipe(ROOT)
-	_wipe(ROOT + "_files")
+	Files.remove_tree(ROOT)
+	Files.remove_tree(ROOT + "_files")
 	_fake = FakeGoogle.new()
 	root.add_child(_fake)
 	var base := "http://127.0.0.1:%d" % _fake.start()
@@ -102,8 +102,8 @@ func _run() -> void:
 			_sign_out, _playlists, _management, _export_management, _two_channels, _two_clients, _card_clients, _card_sign_in]:
 		if not bool(await check.call()):
 			_ok(false, "a check stopped part way (script error?)")
-	_wipe(ROOT)
-	_wipe(ROOT + "_files")
+	Files.remove_tree(ROOT)
+	Files.remove_tree(ROOT + "_files")
 	YouTube.root = keep["root"]
 	YouTube.upload_url = keep["upload"]
 	YouTube.revoke_url = keep["revoke"]
@@ -117,17 +117,6 @@ func _run() -> void:
 	YouTube.open_url = keep["open"]
 	print("youtube_flow_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _wipe(path: String) -> void:
-	var dir := ProjectSettings.globalize_path(path)
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for d in DirAccess.get_directories_at(dir):
-		_wipe(path.path_join(d))
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)
 
 
 ## No client kept, wherever it lies: what a fresh machine has.
@@ -985,12 +974,12 @@ class FakeGoogle extends Node:
 				var buf: PackedByteArray = conn["buf"]
 				buf.append_array(peer.get_partial_data(n)[1] as PackedByteArray)
 				conn["buf"] = buf
-			var req := AgentTools.parse_request(conn["buf"])
+			var req := HttpWire.parse_request(conn["buf"])
 			if req.is_empty():
 				continue
 			_conns.erase(conn)
 			var out := _route(req)
-			peer.put_data(AgentTools.http_response(int(out["status"]), str(out.get("body", "")), out.get("headers", {})))
+			peer.put_data(HttpWire.http_response(int(out["status"]), str(out.get("body", "")), out.get("headers", {})))
 			peer.disconnect_from_host()
 
 	func _route(req: Dictionary) -> Dictionary:

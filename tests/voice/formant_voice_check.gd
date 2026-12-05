@@ -37,9 +37,7 @@ func _run() -> void:
 	_check_level()
 	_check_kept()
 	await _check_host()
-	for f in DirAccess.get_files_at(DIR):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR.path_join(f)))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR))
+	Files.remove_tree(DIR)
 	print("formant_voice_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILURE(S)" % _fails))
 	quit(1 if _fails > 0 else 0)
 

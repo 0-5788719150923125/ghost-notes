@@ -13,14 +13,14 @@ class_name BookPagePart
 ## (`glow`).
 ##
 ## Its paper is rolled each session, cream (a novel's), or white (`paper`); its ink a warm near-black rolled with it, or a pen's
-## ink by name (`ink`). Pages a pen writes (the part that answers `page_ink`, `page_written` and `page_sketches`: a writing page
-## on the book's leaves, [PagePart]) show its ink in place of the words, each target in layers - its paper, drawn as its page
-## comes; over it the pen's ink, a picture drawn once on a worker and shown as far as the pen has got ([InkPicture.PageLayer], the
-## one way ink becomes visible); a sketch laid as the nib sweeps it; and over them the pictures and what hangs on them - so a
-## frame draws no ink, and the target is rendered again only when what it shows changed. A layout that writes on rules ([method
-## BookLayout.ruling]) has them drawn on its paper, with the red margin line. A book in another hand (one written in a hand, a
-## pop-up book) answers its `book_*` questions of how a page is drawn (its paper, a word's ink and place, a picture, what is laid
-## over it, the margin round its target).
+## ink by name (`ink`). Pages a pen writes (a writing page on the book's leaves, [PagePart]: its [PageState]'s [method
+## PageState.ink_of], [method PageState.written_of] and [method PageState.sketches_of]) show its ink in place of the words, each
+## target in layers - its paper, drawn as its page comes; over it the pen's ink, a picture drawn once on a worker and shown as far
+## as the pen has got ([InkPicture.PageLayer], the one way ink becomes visible); a sketch laid as the nib sweeps it; and over them
+## the pictures and what hangs on them - so a frame draws no ink, and the target is rendered again only when what it shows
+## changed. A layout that writes on rules ([method BookLayout.ruling]) has them drawn on its paper, with the red margin line. A
+## book in another hand (one written in a hand, a pop-up book) answers its `book_*` questions of how a page is drawn (its paper, a
+## word's ink and place, a picture, what is laid over it, the margin round its target).
 ##
 ## Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd; its pixels
 ## tests/format/book_look_probe.gd.
@@ -31,9 +31,9 @@ const FIELDS := {
 		"blurb": "The paper: `cream` a novel's, `white` with the faintest warmth (a ruled pad's), each rolled per session."},
 	"ink": {"label": "Ink", "type": "text", "default": "",
 		"blurb": "The ink words are set in where a voice names none: empty for a warm near-black rolled per session, else a pen's ink by name (`black`, `blue`)."},
-	"scale": {"label": "Sharpness", "type": "num", "default": 1.0,
+	"scale": {"label": "Sharpness", "type": "number", "default": 1.0,
 		"blurb": "A page target's pixels for each of the page's own: 1 for type seen whole; more where the camera comes close to what is drawn on it (a page of frames)."},
-	"glow": {"label": "Lit words' glow", "type": "num", "default": 0.2, "note": true, "range": [0.0, 1.0], "step": 0.02,
+	"glow": {"label": "Lit words' glow", "type": "fraction", "default": 0.2, "note": true, "step": 0.02,
 		"blurb": "How much the words shine of their own as they are said, so they are read where shadow lies on the page: 0 colored ink alone, as dark as its page."},
 }
 ## A ruled page's rules and its margin line.
@@ -53,25 +53,13 @@ var _glow_canvases: Array = []
 var _slot_glow := ["?", "?", "?", "?"]
 var _slot_state := ["", "", "", ""]
 var _laid: Object = null         # the layout the page targets were last given pages of
-## Where a pen writes the pages (the part that answers `page_ink`; null: the words are set): each target's paper, ink and
-## sketches ([method _ink_layers]), the page each target's paper was drawn for and the sketches it lays.
-var _pen: Object = null
+## Each target's paper, ink and sketches where a pen writes the pages ([method _ink_layers]), the page each target's paper was
+## drawn for and the sketches it lays.
 var _inks: Array = []
 var _slot_dry := [-2, -2, -2, -2]
 var _slot_wet: Array = [[], [], [], []]
 ## A page target's pixels for each of the page's own (`scale`), as the targets were made at mount.
 var _scale := 1.0
-
-
-## The ink, the seed and which page each target shows ([member drawing]), by the names a test and a probe reach them by.
-var _ink: Color:
-	get: return drawing.ink
-	set(v): drawing.ink = v
-var _seed: int:
-	get: return drawing.seed
-	set(v): drawing.seed = v
-var _slot_page: Array:
-	get: return drawing.page_of
 
 
 ## What this page shares, for a part that answers its questions and draws with its paper and ink.
@@ -83,9 +71,17 @@ func the_page() -> PageDrawing:
 var pages: TypesetPages
 
 
+## A page a pen writes on the book's leaves and the pen's plan ([PageState], [PenState]): its ink, how far it is written and its
+## sketches; null where the words are set.
+var page_st: PageState
+var pen_st: PenState
+
+
 ## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
 func took_parts() -> void:
 	pages = format.asked("the_pages")
+	page_st = PageState.of(format)
+	pen_st = PenState.of(format)
 
 
 ## The part that answers book question [param q] (a hand's, a pop-up book's: its method of that name), null where none does
@@ -120,7 +116,6 @@ func mount(st: SubViewport) -> void:
 	super.mount(st)
 	_scale = float(setting("scale"))
 	var k := _scale
-	_pen = format.answerer("page_ink")
 	for i in 4:
 		var vp := SubViewport.new()
 		vp.size = Vector2i((BookLayout.PAGE + Vector2(_page_pad(), _page_pad_top() + _page_pad_bottom())) * k)
@@ -128,7 +123,7 @@ func mount(st: SubViewport) -> void:
 		vp.disable_3d = true
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		add_child(vp)
-		if _pen != null:
+		if page_st != null:
 			_inks.append(_ink_layers(vp, k))
 		var c := PageCanvas.new()
 		c.book = self
@@ -137,7 +132,7 @@ func mount(st: SubViewport) -> void:
 		_vps.append(vp)
 		_canvases.append(c)
 		drawing.pictures.append(vp.get_texture())
-		if _pen == null:
+		if page_st == null:
 			var gv := SubViewport.new()
 			gv.size = vp.size
 			gv.transparent_bg = true
@@ -234,7 +229,7 @@ func _refresh_pages() -> void:
 ## Redraw a page target only when what it shows has changed: its page, or the highlight
 ## lying on it. Every other page keeps the picture it already has.
 func _refresh_pages_own() -> void:
-	if _pen != null:
+	if page_st != null:
 		_refresh_written()
 		return
 	var r := pages.reading()
@@ -286,10 +281,10 @@ func _refresh_written() -> void:
 			(layers[0] as PaperCanvas).queue_redraw()
 			(layers[2] as SketchCanvas).page = page
 			changed = true
-		var laid: InkPicture.Laid = format.asked("page_ink", [page, k], null) if page >= 0 else null
-		var written := float(format.asked("page_written", [page], 0.0)) if page >= 0 else 0.0
+		var laid: InkPicture.Laid = page_st.ink_of(page, k) if page >= 0 else null
+		var written := page_st.written_of(page, pen_st) if page >= 0 else 0.0
 		changed = (layers[1] as InkPicture.PageLayer).show_ink(laid, written, drawing.ink) or changed
-		var sketches: Array = format.asked("page_sketches", [page], []) if page >= 0 else []
+		var sketches: Array = page_st.sketches_of(page, pen_st) if page >= 0 else []
 		if sketches != _slot_wet[i]:
 			_slot_wet[i] = sketches
 			(layers[2] as SketchCanvas).shown = sketches
@@ -316,7 +311,8 @@ func draw_paper_under(ci: CanvasItem, page: int) -> void:
 		_draw_paper(ci, lay.pages[page])
 
 
-## The sketches [param sketches] laid on page [param page] (`page_sketches`), each as far down it as the nib has swept.
+## The sketches [param sketches] laid on page [param page] ([method PageState.sketches_of]), each as far down it as the nib has
+## swept.
 func draw_sketches(ci: CanvasItem, page: int, sketches: Array) -> void:
 	# (the spread's pixels: a right-hand leaf's lies past a page's width)
 	var dx := -BookLayout.PAGE.x if page % 2 == 1 else 0.0
@@ -468,7 +464,7 @@ func draw_page(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 ## Draw page [param page] of the layout onto [param ci].
 func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	var lay := pages.layout
-	if _pen != null:
+	if page_st != null:
 		# written: the paper and the ink are the layers under ([method _ink_layers]); here, what lies on them
 		if lay != null and page >= 0 and page < lay.pages.size():
 			for im: Variant in lay.pages[page]["images"]:

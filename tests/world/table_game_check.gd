@@ -103,7 +103,7 @@ func _run() -> void:
 
 
 func _end(dir: String) -> void:
-	OS.execute("rm", ["-rf", ProjectSettings.globalize_path(dir)])
+	Files.remove_tree(dir)
 	print("table_game_check: ", "ok" if fails == 0 else "%d failed" % fails)
 	get_tree().quit(1 if fails > 0 else 0)
 

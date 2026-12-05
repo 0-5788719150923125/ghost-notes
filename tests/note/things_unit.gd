@@ -10,6 +10,12 @@ extends "res://tests/unit_case.gd"
 ## that is no number are refused and change nothing, and a block read with them keeps only what may be. A facet's fields carry a
 ## property whose `when` the thing has (a flame's flicker) and leave it out for a thing that has not (a lamp). A scene reads each
 ## thing's light and loudness by name.
+##
+## A thing's place on a desk (`placed`): a turn of 0 is kept (the desk lays it otherwise) and a size of 1 is its own; a place is
+## two or four numbers (the controls: three, or a word, are refused). The store lays each block's maps into a document by name -
+## the desk's `turns`, `places` and `sizes` under the Format block's parts, beside what the block holds, and made where it has
+## none - and leaves a block whose maps it sets nothing of as it is (the control). An older block's maps are handed to each thing
+## that has none of its own (the control: one that has keeps it).
 
 var _fails := 0
 
@@ -53,8 +59,9 @@ func _run() -> void:
 		"radio": {"heard": {"loudness": 0.25}}})
 	_ok(t.capture() == {"lamp": {"light": {"strength": 0.5}}, "radio": {"heard": {"loudness": 0.25}}},
 		"a block read keeps only what may be (%s)" % str(t.capture()))
-	_ok(t.scene_maps() == {"lights": {"lamp": 0.5}, "flicker": {}, "heard": {"radio": 0.25}},
-		"a scene reads each thing's light and loudness by name (%s)" % str(t.scene_maps()))
+	_ok(t.maps_of("environment") == {"lights": {"lamp": 0.5}, "flicker": {}, "heard": {"radio": 0.25}},
+		"a scene reads each thing's light and loudness by name (%s)" % str(t.maps_of("environment")))
+	_placed()
 	var lamp := Facets.fields("light", {"key": "lamp"})
 	var candle := Facets.fields("light", {"key": "candle", "burns": true})
 	_ok(candle.has("light.strength") and candle.has("light.flicker") and not (candle["light.flicker"] as Dictionary).has("when"),
@@ -77,3 +84,35 @@ func _run() -> void:
 	_ok(float(n.value_or_made(Things.NOTE, "bookends", "outro")) == 6.0, "a property not set is as made")
 	print("things_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
+
+
+## A thing's place on a desk, and the maps a show reads it by name in.
+func _placed() -> void:
+	var t := Things.new()
+	_ok(t.set_value("mug", "placed", "turn", 0.0).is_empty() and t.value("mug", "placed", "turn") == 0.0
+		and t.set_value("mug", "placed", "size", 1.0).is_empty() and t.value("mug", "placed", "size") == null,
+		"a turn of 0 is kept (the desk lays it otherwise), a size of 1 is its own")
+	_ok(t.set_value("mug", "placed", "at", [0.1, -0.2]).is_empty()
+		and t.set_value("cup", "placed", "at", [0.3, 0.1, 0.25, 0.1]).is_empty()
+		and t.set_value("cup", "placed", "size", 9.0).is_empty()
+			and is_equal_approx(float(t.value("cup", "placed", "size")), 2.5),
+		"a place is two or four numbers, and a size is held to the desk's bounds")
+	var before := t.capture()
+	_ok(not t.set_value("mug", "placed", "at", [0.1, 0.2, 0.3]).is_empty()
+		and not t.set_value("mug", "placed", "at", [0.1, "left"]).is_empty()
+		and not t.set_value("mug", "placed", "at", 0.1).is_empty() and t.capture() == before,
+		"the controls: three numbers, a word among them, or one number, are refused and change nothing")
+	var doc := t.laid({"parts": {"desk_look": {"seed": 7}}, "title": "x"})
+	_ok(doc["parts"]["desk_look"]
+		== {"seed": 7, "turns": {"mug": 0.0}, "places": {"mug": [0.1, -0.2], "cup": [0.3, 0.1, 0.25, 0.1]},
+		"sizes": {"cup": 2.5}} and doc["title"] == "x" and not doc.has("environment"),
+		"laid into a document by name, beside what its block holds (%s)" % str(doc))
+	_ok((t.laid({})["parts"] as Dictionary).has("desk_look"), "a block the document has none of is made")
+	_ok(not doc.has("environment") and t.laid({"environment": {"level": 2.0}})["environment"] == {"level": 2.0},
+		"the control: a block whose maps the store sets nothing of is left as it is")
+	var old := Things.new()
+	old.set_value("mug", "placed", "turn", 45.0)
+	old.take_maps("parts/desk_look", {"turns": {"mug": 90.0, "pen": 10.0}, "places": {"pen": [0.0, 0.1]}, "sizes": "big"})
+	_ok(old.capture() == {"mug": {"placed": {"turn": 45.0}}, "pen": {"placed": {"turn": 10.0, "at": [0.0, 0.1]}}},
+		"an older block's maps handed to each thing, one entry a thing - the mug's own turn kept (the control) (%s)"
+			% str(old.capture()))

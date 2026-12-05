@@ -15,11 +15,11 @@ class_name GapsPart
 ## Test: tests/world/table_work_live_check.gd, tests/world/table_place_check.gd (the table's plan).
 
 const FIELDS := {
-	"lead": {"label": "Lead", "type": "num", "default": ReadingFollower.GAP_LEAD,
+	"lead": {"label": "Lead", "type": "number", "default": ReadingFollower.GAP_LEAD,
 		"blurb": "How long after the word before a group begins (seconds)."},
-	"tail": {"label": "Tail", "type": "num", "default": ReadingFollower.GAP_TAIL,
+	"tail": {"label": "Tail", "type": "number", "default": ReadingFollower.GAP_TAIL,
 		"blurb": "How long before the next word a group is done (seconds)."},
-	"opening_least": {"label": "Opening", "type": "num", "default": 0.6,
+	"opening_least": {"label": "Opening", "type": "number", "default": 0.6,
 		"blurb": "The soonest a group before the first word may begin (seconds)."},
 }
 

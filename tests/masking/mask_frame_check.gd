@@ -162,7 +162,7 @@ func _marker_tool() -> void:
 	_ed.session = planted
 	_ok(_follows(), "the frame follows it")
 	_ed.session = was
-	DirAccess.remove_absolute(copy)
+	Files.remove(copy)
 	print("  (session file %s)" % src.get_file())
 
 

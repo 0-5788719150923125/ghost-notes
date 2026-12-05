@@ -75,9 +75,7 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	_typed()
 	var dir := ProjectSettings.globalize_path(DIR)
-	if DirAccess.dir_exists_absolute(dir):
-		for f in DirAccess.get_files_at(dir):
-			DirAccess.remove_absolute(dir.path_join(f))
+	Files.remove_tree(dir)
 	AgentJobs.allow_for_tool(false)
 	var ts := Toolset.new()
 	ts.tree = self
@@ -166,7 +164,7 @@ func _run() -> void:
 		"params": {"name": "echo", "arguments": {"say": "in two"}}})
 	var raw := _raw("POST", path, body)
 	var half := raw.slice(0, raw.size() / 2 + 7)
-	_ok(AgentTools.parse_request(half).is_empty(), "control: half a request read as a whole one")
+	_ok(HttpWire.parse_request(half).is_empty(), "control: half a request read as a whole one")
 	r = await _send(raw, 2)
 	_ok(not bool(r["early"]), "a request split in two was answered before its second half came")
 	_ok(int(r["status"]) == 200 and String(r["text"]).contains("you said: in two"), "a request sent in two parts was answered %s"

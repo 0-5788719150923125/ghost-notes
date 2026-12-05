@@ -29,6 +29,7 @@
 # says so, rather than silently doing the annoying thing.
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
+export PATH="$PWD/scripts/no_dialogs:$PATH"   # an engine alert printed, never a dialog waiting for a click (its header)
 renice -n 19 -p $$ >/dev/null 2>&1 || true   # yields the processor to the app beside it (scripts/check.sh)
 
 GODOT="${GODOT:-godot}"   # scripts/check.sh and build.sh pass theirs

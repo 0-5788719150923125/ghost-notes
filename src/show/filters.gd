@@ -24,13 +24,14 @@ class_name Filters
 ## through [method lens] ([method Director.pick]), and a thing drawn into the stage that must read straight
 ## (the opening's title) is laid with `shaders/fisheye_straight.gdshader`, told the amount by its format.
 ##
-## Adding a filter is a row of [constant REGISTRY], a `u_<key>` uniform, a block in
-## [code]shaders/stage_filter.gdshader[/code] and a property of the `look` facet keyed alike, its label and
-## default the row's (`data/facets/look.json`, the Look card's rows; tests/show/facet_card_check.gd holds them
-## equal). A key with no matching uniform is a silent no-op in `set_shader_parameter`; the test reads the
-## shader source and fails on it.
+## Adding a filter is a row of [constant ROWS], a `u_<key>` uniform and a block in
+## [code]shaders/stage_filter.gdshader[/code]; the `look` facet takes the row as a property (`data/facets/look.json`,
+## its `properties_of`). A key with no matching uniform is a silent no-op in `set_shader_parameter`; docs.py
+## (`check_registries`) and tests/show/stage_filter_check.gd read the shader source and fail on it.
 
 const SHADER := "res://shaders/stage_filter.gdshader"
+## Where the rows are kept, read once as the class loads.
+const ROWS := "res://data/filters.json"
 
 ## The registry, in pipeline order: one row a filter (next/structure.md).
 ##
@@ -38,30 +39,10 @@ const SHADER := "res://shaders/stage_filter.gdshader"
 ##   uniform  the shader uniform its amount drives
 ##   default  where its dial lands the first time it is switched on. Not 1.0: the top of every range is
 ##            deliberately too much, so an unfamiliar filter at full strength would read as broken.
-##   blurb    one line, for docs/filters.md; one string literal, not a `+`
-##            continuation, so docs.py reads it whole
+##   blurb    one line, for docs/filters.md and the Look card
 ##
 ## Keys are what `[director] filters` in `user://ghost.cfg` stores and what `--filter KEY=AMOUNT` takes.
-const REGISTRY := {
-	"slip": {"label": "Gate slip", "uniform": "u_slip", "default": 0.45,
-		"blurb": "Tearing: now and then a band of the picture jumps sideways for one frame and snaps back, the way a frame that does not seat squarely in a projector's gate is printed offset. The dial is how often and how far."},
-	"fisheye": {"label": "Fisheye", "uniform": "u_fisheye", "default": 0.45,
-		"blurb": "The picture as a fisheye lens takes it: the middle swells and the edges crowd in, so straight lines bow outward round the middle, while the corners stay put and the frame stays full. The subtitles and the opening's title stay straight over it. The dial is how wide the lens is."},
-	"pointillism": {"label": "Pointillism", "uniform": "u_pointillism", "default": 0.35,
-		"blurb": "The picture re-laid as overlapping dots of paint on a jittered lattice, each dot taking its color from where it sits and its size from how bright that is. The dial is the size of the dots, so a little is a canvas texture and a lot is a painting you have to stand back from."},
-	"bloom": {"label": "Bloom", "uniform": "u_bloom", "default": 0.45,
-		"blurb": "Light bleeding out of the bright parts, the way it does through a lens. Only what is already brighter than the picture's own highlights blooms, so it lifts lamps, sparks and speculars without fogging the whole frame."},
-	"monochrome": {"label": "Monochrome", "uniform": "u_monochrome", "default": 1.0,
-		"blurb": "Color taken out, weighted the way the eye weighs it rather than by averaging the channels - so a red and a green of the same brightness do not come out as the same gray."},
-	"noir": {"label": "Film noir", "uniform": "u_noir", "default": 0.55,
-		"blurb": "The hard grade: contrast pushed until the blacks close up and the highlights burn, with cold shadows against warm highlights. It grades whatever it is handed, so put Monochrome above it for black-and-white and leave it off for something closer to Technicolor."},
-	"static": {"label": "Static", "uniform": "u_static", "default": 0.4,
-		"blurb": "Fine noise over the picture, strongest in the midtones and nearly absent in the blacks and the blown highlights, where the emulsion's own noise lives, and it moves at a film's frame rate."},
-	"dust": {"label": "Dust & scratches", "uniform": "u_dust", "default": 0.45,
-		"blurb": "Dirt on the print: specks of dust (mostly dark, some light), the odd curled hair, and now and then a scratch down the frame that holds for a moment and wanders. It changes every film frame, the way dirt on a moving print does."},
-	"vignette": {"label": "Vignette", "uniform": "u_vignette", "default": 0.45,
-		"blurb": "The corners fallen off, as a fast lens does wide open. Measured on the frame's own diagonal, so it is the same shape of falloff on a phone clip as on a widescreen render."},
-}
+static var REGISTRY: Dictionary = Registry.rows_at(ROWS + "#filters")
 
 
 ## Every registry key, in pipeline order.

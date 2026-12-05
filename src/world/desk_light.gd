@@ -17,12 +17,13 @@ class_name DeskLight
 ## [constant LIGHTS_MOST] to a thing (more flames share them): the shadows round a candle of several wicks are each flame's,
 ## moving apart as the flames do.
 ##
-## A part of the desk ([DeskPart], or a book set on the desk, [PopupPart]): reads the scene, camera and environment
-## through [member format]; a function of show time ([method tick]).
+## A part of the desk ([DeskPart], or a book set on the desk, [PopupPart]): reads the environment through [member format] and
+## builds in [member root]; a function of show time ([method tick]).
 
-## The format this is a part of: anything with the desk's world (`_root3`), its camera (`_cam`), its environment (`_env`), and
-## its widest framing (`WIDE`: `dist` and `pitch`) and field of view (`VFOV`) the room's light is placed out of - a [DeskPart].
+## The part it lights for: anything with the desk's environment (`_env`) - a [DeskPart]; and the world it builds in, set by
+## that part.
 var format: Variant
+var root: Node3D
 ## The widest framing the light stands for (`{dist, pitch}`: a lamp out of the shot is out of every shot) and its lens (degrees,
 ## vertical): the desk's, as its owner hands them.
 var widest := {"dist": 1.45, "pitch": 74.0}
@@ -66,13 +67,13 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 	_noise.frequency = 1.0
 	_root = Node3D.new()
 	_root.name = "Candles"
-	((format as Object).get(&"_root3") as Node).add_child(_root)
+	root.add_child(_root)
 	var paper := paper_lum(look)
 	var light: Dictionary = look.get("light", {}) if look.get("light") is Dictionary else {}
 	_given = bool(look.get("given", false)) and not light.is_empty()
 	if not light.is_empty() and not _given:
 		_rig = Lights.build(light, _stage(), hash([seed, "desk light"]))
-		((format as Object).get(&"_root3") as Node).add_child(_rig.root)
+		root.add_child(_rig.root)
 		_rig.fit(paper)
 	var leads := bool((Surroundings.LIGHTS.get(String(look.get("mood", "lamplight")), {}) as Dictionary).get("leads", false))
 	var key := -1

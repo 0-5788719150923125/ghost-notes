@@ -21,8 +21,8 @@ const ROOT := "user://table"
 
 ## Where episodes live. Moved aside under test, so a test never touches the author's episodes.
 static var root := ROOT
-## How a deleted episode's folder is thrown away, when set: the test's seam, so a check never
-## fills the author's trash. Unset, it goes to the system's trash ([method trash]).
+## How a deleted episode's folder is thrown away, when set: the test's seam, so a check never fills the author's trash
+## (`(path) -> String`, "" done, else why not: [method Files.remove_tree]). Unset, it goes to the system's trash ([method trash]).
 static var discard: Callable = Callable()
 
 var show := ""
@@ -168,8 +168,10 @@ func remade_with(roots: Array) -> Array:
 func trash() -> String:
 	if not DirAccess.dir_exists_absolute(dir):
 		return "there is nothing on disk for episode #%d" % seed
-	var err: int = discard.call(dir) if discard.is_valid() else OS.move_to_trash(dir)
-	if err != OK or DirAccess.dir_exists_absolute(dir):
-		return "could not move %s to the trash (error %d)" % [dir, err]
+	var why := String(discard.call(dir)) if discard.is_valid() else Files.trash(dir)
+	if why.is_empty() and DirAccess.dir_exists_absolute(dir):
+		why = "it is still there"
+	if not why.is_empty():
+		return "could not move %s to the trash (%s)" % [dir, why]
 	_changed()
 	return ""

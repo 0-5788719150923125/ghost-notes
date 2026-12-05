@@ -285,7 +285,7 @@ func rows() -> Array:
 		var r := PipelineRow.new("sound:" + key, "Sound: " + SoundLibrary.name_for(words))
 		r.state = "running" if d.busy() else ("made" if not SoundEffects.made(key).is_empty() else "missing")
 		r.said = line_of(key)
-		r.again = "Ask the designer to make this sound again from its words: a new version (the ones before it stay)."
+		r.again = Rules.job("sound/designer")
 		r.redo = func() -> void: _generate(key, words)
 		out.append(r)
 	return out

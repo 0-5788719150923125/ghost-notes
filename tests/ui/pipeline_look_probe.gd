@@ -75,8 +75,8 @@ func _ready() -> void:
 	show._producer._jobs.clear()
 	TableEpisode.root = was
 	NoteStore.root = was_notes
-	_rmrf(ProjectSettings.globalize_path(ROOT))
-	_rmrf(ProjectSettings.globalize_path(ROOT + "_notes"))
+	Files.remove_tree(ROOT)
+	Files.remove_tree(ROOT + "_notes")
 	print("pipeline_look_probe: PASS")
 	get_tree().quit(0)
 
@@ -104,13 +104,3 @@ func _shot(name: String, point_at: Card = null) -> void:
 	if img != null:
 		img.save_png(_out.path_join(name + ".png"))
 		print("pipeline_look_probe: wrote %s" % _out.path_join(name + ".png"))
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	DirAccess.remove_absolute(path)

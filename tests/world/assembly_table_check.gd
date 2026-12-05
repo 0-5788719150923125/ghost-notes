@@ -272,9 +272,7 @@ func _live() -> void:
 	var own := ProjectSettings.globalize_path("res://dist/assembly_bakes/live_check")
 	if DirAccess.dir_exists_absolute(own):
 		for d in DirAccess.get_directories_at(own):
-			for f in DirAccess.get_files_at(own.path_join(d)):
-				DirAccess.remove_absolute(own.path_join(d).path_join(f))
-			DirAccess.remove_absolute(own.path_join(d))
+			Files.remove_tree(own.path_join(d))
 	WorkAssembly.bake_root = own
 	WorkAssembly.live_in_tests = true
 	var table := Look._table().duplicate(true)

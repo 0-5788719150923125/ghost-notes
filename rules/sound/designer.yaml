@@ -126,3 +126,43 @@ make:
   - "Make this sound, as the script asks for it:"
   - ""
   - "{{words}}"
+
+# What the designer's job is, said to the person: what the ⟳ on a sound's Pipeline row does.
+job:
+  again: "Ask the designer to make this sound again from its words: a new version (the ones before it stay)."
+
+# THE DESIGNER'S TOOLS (SoundTools), each by its row; the text's own tools beside them (TextTools) say their own.
+tools:
+  render:
+    label: Render
+    blurb: >-
+      Make the patch as it stands into sound and hear it: its length and peak, where it is loudest, its onsets, how it fades, and
+      its loudness (dB), brightness (Hz) and pitch (Hz, where it is a clear tone) over time. A patch that cannot be made says why.
+
+# What rendering adds to the text's own tools' instructions.
+instructions: >-
+  render makes the patch as it stands into sound and tells you what it sounds like as numbers; render after each change and
+  compare what you hear with what the sound should be.
+
+# What the designer's tools answer.
+replies:
+  closed: "The sound is closed: the author has left it. Stop here."
+  not_json: "The patch is not valid JSON: read it and fix it before rendering."
+  unmade: the sound could not be made
+
+# WHAT A SOUND MEASURES, as `render` tells the designer (SoundEffects.heard_text): {{seconds}}, {{peak}} (dB) and {{loudest}} (s
+# in), {{onsets}} (s, with commas; empty for none), {{fade}} (s from 6 dB under its peak to 40 under; `fades`: it falls that far),
+# {{end}} (dB), and the list `frames` ({t, db, bright, pitch}; `lit`: a brightness to tell, `toned`: a clear tone).
+heard:
+  - "length {{seconds}} s; peak {{peak}} dB, loudest {{loudest}} s in"
+  - "onsets (s): {{#onsets}}{{onsets}}{{/onsets}}{{^onsets}}none{{/onsets}}"
+  - when: fades
+    say: "fades from 6 dB under its peak to 40 dB under in {{fade}} s"
+  - when: "!fades"
+    say: "never falls 40 dB under its peak after its loud part: it ends abruptly or stays loud"
+  - "its last tenth of a second at {{end}} dB"
+  - "over time (s: loudness dB, brightness Hz, pitch Hz or - for no clear tone):"
+  - each: frames
+    say: "{{t}}: {{db}} dB, {{#lit}}{{bright}} Hz{{/lit}}{{^lit}}-{{/lit}}, {{#toned}}{{pitch}} Hz{{/toned}}{{^toned}}-{{/toned}}"
+# A sound not made yet, heard.
+unheard: "(not made yet)"

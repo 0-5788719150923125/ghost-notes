@@ -133,8 +133,12 @@ const _SH_LAUNCHER := "cd \"$1\" || exit 1; in=\"$2\"; out=\"$3\"; err=\"$4\"; n
 const _SH := "/bin/sh"
 ## The variable that carries the mark (see the class doc); the scripts below name it too.
 const MARK := "GHOST_RUN"
-## Set `GHOST_RUN` to the words in $1 and exec the rest, so the pid stays the program's.
-const _MARK_LAUNCHER := r'GHOST_RUN="$1"; export GHOST_RUN; shift; exec "$@"'
+## Set `GHOST_RUN` to the words in $1, put the folder in $2 (where there is one) first on PATH, and exec the rest, so the pid
+## stays the program's.
+const _MARK_LAUNCHER := r'GHOST_RUN="$1"; export GHOST_RUN; if [ -n "$2" ]; then PATH="$2:$PATH"; export PATH; fi; shift 2; exec "$@"'
+## The folder whose `zenity` prints an engine alert where a dialog would wait for a click (its header): first on every child's
+## PATH, so a Godot child - a render under xvfb, where nobody can click - never waits on one ([method _no_dialogs]).
+const NO_DIALOGS := "res://scripts/no_dialogs"
 ## `sweep PATTERN` SIGKILLs every process whose `GHOST_RUN` holds a word matching PATTERN (an extended regex),
 ## pass after pass until one finds nothing, so what forks while a pass runs is taken by the next. A zombie's
 ## environ reads empty, so the dead are never matched again. The sweeping shell carries ghost's own words,
@@ -217,7 +221,7 @@ static func _start_with_pipe(path: String, args: PackedStringArray, tag: String)
 	var argv := PackedStringArray([prog])
 	if not word.is_empty():
 		var words := (OS.get_environment(MARK) + " " + word).strip_edges()
-		argv = PackedStringArray([_SH, "-c", _MARK_LAUNCHER, "sh", words, prog])
+		argv = PackedStringArray([_SH, "-c", _MARK_LAUNCHER, "sh", words, _no_dialogs(), prog])
 	argv.append_array(args)
 	var bin := _pact_bin()
 	var info := {}
@@ -233,6 +237,12 @@ static func _start_with_pipe(path: String, args: PackedStringArray, tag: String)
 		if not word.is_empty():
 			_marks[pid] = word
 	return info
+
+
+## [constant NO_DIALOGS] on the disk, "" where it is not (a build carries no `scripts/`).
+static func _no_dialogs() -> String:
+	var dir := ProjectSettings.globalize_path(NO_DIALOGS)
+	return dir if FileAccess.file_exists(dir.path_join("zenity")) else ""
 
 
 # The word the next child carries, "" where there is no /proc to sweep (anything but Linux). The first one

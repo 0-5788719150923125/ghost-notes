@@ -53,9 +53,10 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_clean()
+	Files.remove_tree(MADE)
+	Files.remove_tree(ROOT)
 	NoteStore.root = ROOT
-	NoteStore.discard = func(p: String) -> int: return DirAccess.remove_absolute(p)
+	NoteStore.discard = Files.remove
 	_main = preload("res://scenes/main.tscn").instantiate()
 	add_child(_main)
 	await _frames(20)
@@ -76,7 +77,8 @@ func _run() -> void:
 	NoteStore.discard = Callable()
 	Sketches.root = Sketches.ROOT
 	NoteUpload.root = NoteUpload.ROOT
-	_clean()
+	Files.remove_tree(MADE)
+	Files.remove_tree(ROOT)
 	_report()
 
 
@@ -739,18 +741,6 @@ func _find(n: Node, cls: String) -> Node:
 	return null
 
 
-func _clean() -> void:
-	_wipe(ProjectSettings.globalize_path(MADE))
-	var abs := ProjectSettings.globalize_path(ROOT)
-	if DirAccess.dir_exists_absolute(abs):
-		for d in [abs.path_join("elsewhere"), abs]:
-			if DirAccess.dir_exists_absolute(d):
-				for f in DirAccess.get_files_at(d):
-					DirAccess.remove_absolute(d.path_join(f))
-		DirAccess.remove_absolute(abs.path_join("elsewhere"))
-		DirAccess.remove_absolute(abs)
-
-
 func _frames(n: int) -> void:
 	for _i in n:
 		await get_tree().process_frame
@@ -771,14 +761,3 @@ func _report() -> void:
 	for f in _fails:
 		print("   ", f)
 	get_tree().quit(1)
-
-
-## [param d] and everything in it (the test's own folder of what is made for a note).
-func _wipe(d: String) -> void:
-	if not DirAccess.dir_exists_absolute(d):
-		return
-	for sub in DirAccess.get_directories_at(d):
-		_wipe(d.path_join(sub))
-	for f in DirAccess.get_files_at(d):
-		DirAccess.remove_absolute(d.path_join(f))
-	DirAccess.remove_absolute(d)

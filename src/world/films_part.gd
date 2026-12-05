@@ -14,9 +14,9 @@ class_name FilmsPart
 const FIELDS := {
 	"roles": {"label": "Screens' roles", "type": "map", "default": {"terminal": "keyboard"},
 		"blurb": "A screen -> what is heard of it waking stands as (else the screen's own role, [method Format.where])."},
-	"wake": {"label": "Wakes over", "type": "num", "default": 0.6,
+	"wake": {"label": "Wakes over", "type": "number", "default": 0.6,
 		"blurb": "How long a screen's glass takes to wake from a dot before its film's first frame moves (seconds)."},
-	"hold": {"label": "Held after", "type": "num", "default": 0.8,
+	"hold": {"label": "Held after", "type": "number", "default": 0.8,
 		"blurb": "How long a film's last frame is held after it ends, before its glass goes down as it came up (seconds)."},
 	"cuts": {"label": "Cut by", "type": "list", "default": ["picture", "live", "off", "play"],
 		"blurb": "The kinds of act that put something else on a screen, cutting its film short."},

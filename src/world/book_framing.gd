@@ -4,9 +4,9 @@ class_name BookFramingPart
 ## BookFramingPart - what of a book its page camera frames ([PageCameraPart], answering its `page_shot`; its pages and bound book
 ## before it in its definition, `the_pages`, `the_bound_book`): a wide look at the spread most of the time, closing in on the
 ## lines being read as the reading gets under way and pulling back before the leaf turns, as a pure function of the reading
-## position, so a render frames what the live reading framed. A book a pen writes is framed on the line the pen writes
-## (`book_writing_at`), looked for as far ahead as the camera looks ([method PageCameraPart.lead]); a pop-up book's bare spread is
-## seen from its own wide look (`book_spread_bare`). It frames after the book has turned and laid out, through the book's own
+## position, so a render frames what the live reading framed. A book a pen writes is framed on the line the pen writes ([method
+## PageState.writing_at]), looked for as far ahead as the camera looks ([method PageCameraPart.lead]); a pop-up book's bare spread
+## is seen from its own wide look (`book_spread_bare`). It frames after the book has turned and laid out, through the book's own
 ## eye; the page camera moves it.
 ##
 ## A book framed by its pages (`close_on: page`, the pop-up book's) is a reading camera that floats: wide on the whole spread,
@@ -39,17 +39,17 @@ class_name BookFramingPart
 ## How the book is framed - its settings, a definition's to set ([FormatPart]): the wide look at one spread, the close look on
 ## the text being read, how much of a spread's words it spends closing in and pulling back (the spring does the easing).
 const FIELDS := {
-	"wide_dist": {"label": "Wide", "type": "num", "default": 5.3,
+	"wide_dist": {"label": "Wide", "type": "number", "default": 5.3,
 		"blurb": "How far the wide view of the spread stands (the book's units: a page is 1 wide)."},
-	"wide_pitch": {"label": "Wide pitch", "type": "num", "default": 66.0,
+	"wide_pitch": {"label": "Wide pitch", "type": "degrees", "default": 66.0,
 		"blurb": "How steeply the wide view looks down (degrees above the desk)."},
-	"local_dist": {"label": "Close", "type": "num", "default": 3.3,
+	"local_dist": {"label": "Close", "type": "number", "default": 3.3,
 		"blurb": "How near the close view comes at full Camera (a hand smaller on the page than type comes nearer)."},
-	"local_pitch": {"label": "Close pitch", "type": "num", "default": 71.0,
+	"local_pitch": {"label": "Close pitch", "type": "degrees", "default": 71.0,
 		"blurb": "How steeply the close view looks down (degrees above the desk)."},
-	"arc_in": {"label": "Closing in", "type": "num", "default": 0.12,
+	"arc_in": {"label": "Closing in", "type": "fraction", "default": 0.12,
 		"blurb": "The share of a spread's words the camera spends closing in on the text."},
-	"arc_out": {"label": "Pulling back", "type": "num", "default": 0.12,
+	"arc_out": {"label": "Pulling back", "type": "fraction", "default": 0.12,
 		"blurb": "The share of a spread's words it spends pulling back to wide before the turn."},
 	"wide_aim": {"label": "Wide aim", "type": "vec3", "default": [0.0, 0.0, 0.06],
 		"blurb": "Where the wide view aims (the book's units, from the spread's middle)."},
@@ -62,41 +62,41 @@ const FIELDS := {
 		"blurb": "A shot of the closed cover eased from as it opens, `{dist, pitch, aim: [x, y, z]}` (none: the spread framed half as wide on the closed half; `close_on: page`, from its pitch, fitted to the frame)."},
 	"close_on": {"label": "Close on", "type": "text", "default": "line",
 		"blurb": "What the close view frames: `line`, the line read; `page`, the page read, every view fitted to the frame and wide on the spread before each turn."},
-	"tall_pitch": {"label": "Wide pitch, tall", "type": "num", "default": 0.0,
+	"tall_pitch": {"label": "Wide pitch, tall", "type": "degrees", "default": 0.0,
 		"blurb": "How steeply the wide view looks down in a frame taller than it is wide (degrees; 0: as `wide_pitch`), so the spread fitted to its width stands on the desk rather than under the room past it (`close_on: page`)."},
-	"rise": {"label": "Rise", "type": "num", "default": 0.0,
+	"rise": {"label": "Rise", "type": "number", "default": 0.0,
 		"blurb": "How high what stands on a page reaches where no part says what stands on it (`book_standing`; the book's units), kept in a view fitted to the frame (`close_on: page`)."},
-	"rise_at": {"label": "Rise at", "type": "num", "default": 0.0,
+	"rise_at": {"label": "Rise at", "type": "number", "default": 0.0,
 		"blurb": "Where on the page that height stands, toward the reader (the book's z, from the page's middle)."},
-	"tall_from": {"label": "Tall from", "type": "num", "default": 0.0,
+	"tall_from": {"label": "Tall from", "type": "number", "default": 0.0,
 		"blurb": "How tall a scene stands before its looks ease off their pitch (the book's units; `close_on: page`)."},
-	"tall_ease": {"label": "Tall ease", "type": "num", "default": 0.0,
+	"tall_ease": {"label": "Tall ease", "type": "number", "default": 0.0,
 		"blurb": "How many degrees less steeply each look looks down for each unit its scene stands taller than `tall_from`, so a tall scenery is seen face on rather than from above (0: never)."},
-	"least_pitch": {"label": "Least pitch", "type": "num", "default": 30.0,
+	"least_pitch": {"label": "Least pitch", "type": "degrees", "default": 30.0,
 		"blurb": "The least pitch a tall scene eases a look to (degrees; a look set lower keeps its own)."},
-	"window": {"label": "Window", "type": "num", "default": 1.3,
+	"window": {"label": "Window", "type": "number", "default": 1.3,
 		"blurb": "How wide a stretch of the spread each end of the close look's drift holds, in a frame as wide as it is tall or wider (page widths: 1 a page, 2 the spread; `close_on: page`)."},
-	"tall_window": {"label": "Window, tall", "type": "num", "default": 1.0,
+	"tall_window": {"label": "Window, tall", "type": "number", "default": 1.0,
 		"blurb": "How wide a stretch of the spread each end of the close look's drift holds in a frame taller than it is wide (page widths)."},
-	"below": {"label": "Below", "type": "num", "default": 0.22,
+	"below": {"label": "Below", "type": "number", "default": 0.22,
 		"blurb": "How much of the page below the line read the close look keeps in frame (the book's units: a page is 1.5 deep)."},
-	"turn_near": {"label": "Turn near", "type": "num", "default": 1.0,
+	"turn_near": {"label": "Turn near", "type": "fraction", "default": 1.0,
 		"blurb": "How near the look pulled back for a turn comes, as a share of the distance that holds the whole spread (1: whole; less, nearer, its outer edges past the frame's; in a frame as wide as it is tall or wider; `close_on: page`)."},
-	"read_near": {"label": "Reading near", "type": "num", "default": 1.0,
+	"read_near": {"label": "Reading near", "type": "fraction", "default": 1.0,
 		"blurb": "How near the reading look comes, as a share of the distance that holds a page and what stands over it whole (1: whole; less, nearer, the book running past the frame's edges as it pans; `close_on: page`)."},
-	"drift": {"label": "Drift", "type": "num", "default": 1.0,
+	"drift": {"label": "Drift", "type": "fraction", "default": 1.0,
 		"blurb": "How much the close look floats with the reading, across the spread and down its words (0: it holds the page read whole, crossing as the reading crosses to the right page)."},
-	"firm": {"label": "Firm", "type": "num", "default": 0.0,
+	"firm": {"label": "Firm", "type": "fraction", "default": 0.0,
 		"blurb": "How much of the drift across waits for the reading to cross to the right page, in a frame as wide as it is tall or wider (0: one steady drift across the spread's reading)."},
-	"tall_firm": {"label": "Firm, tall", "type": "num", "default": 0.9,
+	"tall_firm": {"label": "Firm, tall", "type": "fraction", "default": 0.9,
 		"blurb": "How much of the drift across waits for the reading to cross to the right page in a frame taller than it is wide, where a page fills the frame and an early drift would carry the words read out of it."},
-	"enter_far": {"label": "Enter from", "type": "num", "default": 2.0,
+	"enter_far": {"label": "Enter from", "type": "times", "default": 2.0,
 		"blurb": "How much farther than the closed cover's shot the entrance starts, the dressed desk round the book (1: no sweep)."},
-	"enter_pitch": {"label": "Enter pitch", "type": "num", "default": 58.0,
+	"enter_pitch": {"label": "Enter pitch", "type": "degrees", "default": 58.0,
 		"blurb": "How steeply the entrance's first look looks down (degrees; steeper where the frame's top edge would see past the desk)."},
-	"enter_end": {"label": "Enter end (s)", "type": "num", "default": 2.0,
+	"enter_end": {"label": "Enter end (s)", "type": "seconds", "default": 2.0,
 		"blurb": "How long after the closed book starts to open the entrance's sweep arrives, so it carries on into the opening."},
-	"room_from": {"label": "Room from", "type": "num", "default": 0.0,
+	"room_from": {"label": "Room from", "type": "number", "default": 0.0,
 		"blurb": "How far behind the spine the desk ends and the room past it begins where what stands does not say (`book_standing`; the book's units): no look is so low that the frame's top edge looks past it (0: no such bound)."},
 }
 
@@ -127,12 +127,17 @@ var pages: TypesetPages
 ## The bound book it frames (what the part that answers `the_bound_book` shares): the open spread, the turn, the opening and its
 ## eye.
 var book: OpenBook
+## A page a pen writes in the book and the pen's plan ([PageState], [PenState]): where it writes; null where no pen writes it.
+var page_st: PageState
+var pen_st: PenState
 
 
 ## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
 func took_parts() -> void:
 	pages = format.asked("the_pages")
 	book = format.asked("the_bound_book")
+	page_st = PageState.of(format)
+	pen_st = PenState.of(format)
 
 
 ## The part that answers `book_reading_at` (a book of frames': the frame read), null for a book read by its words - asked of the
@@ -452,8 +457,8 @@ func _frame(delta: float) -> void:
 		var page_x := 0.0
 		var line_z := 0.0
 		var lead := float(camera.call(&"lead")) if camera != null else 0.0
-		# a book a pen writes: on the line it writes, looked for as far ahead as the camera looks (`book_writing_at`)
-		var writing: BookKit.WritingAt = format.asked("book_writing_at", [lead], null)
+		# a book a pen writes: on the line it writes, looked for as far ahead as the camera looks ([method PageState.writing_at])
+		var writing: BookKit.WritingAt = page_st.writing_at(lead, pen_st) if page_st != null and pen_st != null else null
 		if writing != null:
 			page_x = -0.5 if writing.page % 2 == 0 else 0.5
 			line_z = (writing.y / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H

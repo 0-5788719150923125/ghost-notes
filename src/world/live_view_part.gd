@@ -11,7 +11,7 @@ class_name LiveViewPart
 const FIELDS := {
 	"camera": {"label": "Camera", "type": "text", "default": "behind",
 		"blurb": "The Camera card's entry its camera stands where ([constant Cameras.REGISTRY])."},
-	"aim": {"label": "Aim", "type": "point", "default": [-0.05, 0.86, -0.15],
+	"aim": {"label": "Aim", "type": "vec3", "default": [-0.05, 0.86, -0.15],
 		"blurb": "Where it looks (meters, in the set's frame)."},
 	"size": {"label": "Size", "type": "pair", "default": [480, 360],
 		"blurb": "Its picture's size (pixels)."},

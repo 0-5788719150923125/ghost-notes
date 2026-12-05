@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone. [next/structure.md](../next/structure.md) is why the stack is in this order and what is being done about the rest.
 
-Between scripts today: 1268 references inside a folder, 2271 down the stack, 0 up it.
+Between scripts today: 1300 references inside a folder, 2315 down the stack, 0 up it.
 
 ## The stack, top first
 
@@ -20,7 +20,7 @@ Between scripts today: 1268 references inside a folder, 2271 down the stack, 0 u
 | `row/` | Parts' rows | 13 | `table`, `world`, `cartoon`, `reading`, `music`, `show`, `format`, `ui`, `note`, `agent`, `scene`, `motion`, `render`, `platform`, `core` |
 | `table/` | The table's show | 32 | `world`, `cartoon`, `reading`, `export`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
 | `world/` | What a world is made of | 229 | `cartoon`, `reading`, `music`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
-| `cartoon/` | Cartoon | 6 | `reading`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `platform`, `core` |
+| `cartoon/` | Cartoon | 7 | `reading`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `platform`, `core` |
 | `reading/` | The voice's workspaces | 26 | `export`, `music`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `scene`, `motion`, `audio`, `platform`, `core` |
 | `export/` | Export | 13 | `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
 | `music/` | Music | 20 | `timeline`, `show`, `voice`, `ui`, `note`, `agent`, `scene`, `audio`, `platform`, `core` |
@@ -31,8 +31,8 @@ Between scripts today: 1268 references inside a folder, 2271 down the stack, 0 u
 | `ui/` | The panel kit | 43 | `note`, `agent`, `render`, `platform`, `core` |
 | `note/` | Notes | 19 | `agent`, `platform`, `core` |
 | `agent/` | Agents | 12 | `platform`, `core` |
-| `legacy/scenes/` | Scenes (legacy) | 46 | `stage`, `scene`, `legacy/geometry`, `geometry`, `motion`, `render`, `audio` |
-| `stage/` | Storyboards & stage | 15 | `scene`, `legacy/geometry`, `motion`, `render`, `audio`, `platform`, `core` |
+| `legacy/scenes/` | Scenes (legacy) | 44 | `stage`, `scene`, `legacy/geometry`, `geometry`, `motion`, `render`, `audio` |
+| `stage/` | Storyboards & stage | 19 | `scene`, `legacy/geometry`, `motion`, `render`, `audio`, `platform`, `core` |
 | `scene/` | Scene substrate | 12 | `legacy/geometry`, `motion`, `render`, `audio`, `core` |
 | `legacy/geometry/` | Generative form (legacy) | 10 | `geometry`, `motion`, `render` |
 | `geometry/` | Generative form | 4 | `motion` |
@@ -40,7 +40,7 @@ Between scripts today: 1268 references inside a folder, 2271 down the stack, 0 u
 | `render/` | Drawing | 19 | `core` |
 | `audio/` | Audio & analysis | 15 | `platform`, `core` |
 | `platform/` | The machine | 16 | `core` |
-| `core/` | The core | 16 | nothing |
+| `core/` | The core | 17 | nothing |
 
 ## The folders, bottom first
 
@@ -48,7 +48,7 @@ Between scripts today: 1268 references inside a folder, 2271 down the stack, 0 u
 
 Plain data in and out, at the bottom because it needs nothing: the YAML-subset parser, a document's frontmatter (re-read, one key edited, verified), pure edits of nested data, reading any registry's rows (`Registry`), what an agent is told (`rules/`), and a script read into cues, hesitations and pictures.
 
-[`block_code`](../src/core/block_code.gd), [`citations`](../src/core/citations.gd), [`clock`](../src/core/clock.gd), [`data_path`](../src/core/data_path.gd), [`facets`](../src/core/facets.gd), [`files`](../src/core/files.gd), [`front_matter`](../src/core/front_matter.gd), [`image_header`](../src/core/image_header.gd), [`kept_versions`](../src/core/kept_versions.gd), [`macros`](../src/core/macros.gd), [`manuscript`](../src/core/manuscript.gd), [`registry`](../src/core/registry.gd), [`roll`](../src/core/roll.gd), [`rules`](../src/core/rules.gd), [`types`](../src/core/types.gd), [`yaml`](../src/core/yaml.gd)
+[`block_code`](../src/core/block_code.gd), [`citations`](../src/core/citations.gd), [`clock`](../src/core/clock.gd), [`data_path`](../src/core/data_path.gd), [`facets`](../src/core/facets.gd), [`files`](../src/core/files.gd), [`front_matter`](../src/core/front_matter.gd), [`http_wire`](../src/core/http_wire.gd), [`image_header`](../src/core/image_header.gd), [`kept_versions`](../src/core/kept_versions.gd), [`macros`](../src/core/macros.gd), [`manuscript`](../src/core/manuscript.gd), [`registry`](../src/core/registry.gd), [`roll`](../src/core/roll.gd), [`rules`](../src/core/rules.gd), [`types`](../src/core/types.gd), [`yaml`](../src/core/yaml.gd)
 
 ### `platform/` - The machine
 
@@ -96,7 +96,7 @@ What every scene is built on: the `GhostScene` base and its 3D sibling, the came
 
 A show written down, as data: the storyboard's spec and its field tables, and the Cast/Actions/Track stack that renders a described scene. [stage.md](stage.md) is the data spec: how one is written, its fields and the actor/verb registries.
 
-[`actions`](../src/stage/actions.gd), [`cartoon_fx`](../src/stage/cartoon_fx.gd), [`cartoon_keys`](../src/stage/cartoon_keys.gd), [`cast`](../src/stage/cast.gd), [`coverage`](../src/stage/coverage.gd), [`key_puppet`](../src/stage/key_puppet.gd), [`puppet_body`](../src/stage/puppet_body.gd), [`puppet_cel`](../src/stage/puppet_cel.gd), [`puppet_lid`](../src/stage/puppet_lid.gd), [`puppet_rig`](../src/stage/puppet_rig.gd), [`puppet_sheet`](../src/stage/puppet_sheet.gd), [`stage_acts`](../src/stage/stage_acts.gd), [`stage_keys`](../src/stage/stage_keys.gd), [`storyboard`](../src/stage/storyboard.gd), [`track`](../src/stage/track.gd)
+[`actions`](../src/stage/actions.gd), [`cartoon_fx`](../src/stage/cartoon_fx.gd), [`cartoon_keys`](../src/stage/cartoon_keys.gd), [`cast`](../src/stage/cast.gd), [`coverage`](../src/stage/coverage.gd), [`doll`](../src/stage/doll.gd), [`doll_body`](../src/stage/doll_body.gd), [`doll_puppet`](../src/stage/doll_puppet.gd), [`key_puppet`](../src/stage/key_puppet.gd), [`puppet_body`](../src/stage/puppet_body.gd), [`puppet_cel`](../src/stage/puppet_cel.gd), [`puppet_lid`](../src/stage/puppet_lid.gd), [`puppet_rig`](../src/stage/puppet_rig.gd), [`puppet_sheet`](../src/stage/puppet_sheet.gd), [`stage_acts`](../src/stage/stage_acts.gd), [`stage_keys`](../src/stage/stage_keys.gd), [`stage_puppet`](../src/stage/stage_puppet.gd), [`storyboard`](../src/stage/storyboard.gd), [`track`](../src/stage/track.gd)
 
 ### `legacy/scenes/` - Scenes (legacy)
 
@@ -136,7 +136,7 @@ What the show is carried on: the `Format` base and its registry, each format ([f
 
 The player: the Director's schedule and transitions, the one transport, karaoke subtitles, the Look over the whole picture, and the cards of the show's own settings.
 
-[`camera_card`](../src/show/camera_card.gd), [`director`](../src/show/director.gd), [`facet_card`](../src/show/facet_card.gd), [`filters`](../src/show/filters.gd), [`format_card`](../src/show/format_card.gd), [`made_pictures`](../src/show/made_pictures.gd), [`nested_show`](../src/show/nested_show.gd), [`part_rows`](../src/show/part_rows.gd), [`pictures_card`](../src/show/pictures_card.gd), [`reference_card`](../src/show/reference_card.gd), [`stage_look`](../src/show/stage_look.gd), [`subtitle_sea`](../src/show/subtitle_sea.gd), [`subtitles`](../src/show/subtitles.gd), [`transport`](../src/show/transport.gd)
+[`camera_list`](../src/show/camera_list.gd), [`director`](../src/show/director.gd), [`facet_card`](../src/show/facet_card.gd), [`filters`](../src/show/filters.gd), [`format_card`](../src/show/format_card.gd), [`made_pictures`](../src/show/made_pictures.gd), [`nested_show`](../src/show/nested_show.gd), [`part_rows`](../src/show/part_rows.gd), [`pictures_card`](../src/show/pictures_card.gd), [`reference_card`](../src/show/reference_card.gd), [`stage_look`](../src/show/stage_look.gd), [`subtitle_sea`](../src/show/subtitle_sea.gd), [`subtitles`](../src/show/subtitles.gd), [`transport`](../src/show/transport.gd)
 
 ### `timeline/` - The storyboard's editor
 
@@ -166,7 +166,7 @@ The panels a voice runs in: the reading (script, cast, voice, stream, export), t
 
 A cartoon made from drawings (next/cartoon.md): the card that lists its characters and sets, the rigger's tools (a drawing cut, rigged and looked at through `hosts/puppet/`), and the producer whose agents rig each character, paint each set and write the storyboard the stage plays silent.
 
-[`cartoon_card`](../src/cartoon/cartoon_card.gd), [`cartoon_motion`](../src/cartoon/cartoon_motion.gd), [`cartoon_producer`](../src/cartoon/cartoon_producer.gd), [`cartoon_tool`](../src/cartoon/cartoon_tool.gd), [`rigger_tools`](../src/cartoon/rigger_tools.gd), [`surveyor_tools`](../src/cartoon/surveyor_tools.gd)
+[`cartoon_card`](../src/cartoon/cartoon_card.gd), [`cartoon_motion`](../src/cartoon/cartoon_motion.gd), [`cartoon_producer`](../src/cartoon/cartoon_producer.gd), [`cartoon_tool`](../src/cartoon/cartoon_tool.gd), [`doll_maker`](../src/cartoon/doll_maker.gd), [`rigger_tools`](../src/cartoon/rigger_tools.gd), [`surveyor_tools`](../src/cartoon/surveyor_tools.gd)
 
 ### `world/` - What a world is made of
 
@@ -220,5 +220,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines | budget |
 | --- | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 104 | 39,445 | 40,000 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 160 | 62,705 | 65,000 |
+| the phone shell | `app/main`, `app/phone_shell` | 106 | 39,814 | 40,000 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 162 | 63,174 | 65,000 |

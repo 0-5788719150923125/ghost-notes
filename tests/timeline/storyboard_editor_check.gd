@@ -50,10 +50,10 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_clean()
+	Files.remove_tree(ROOT)
 	NoteStore.root = ROOT
 	NoteUpload.root = ROOT.path_join("readings")
-	NoteStore.discard = func(p: String) -> int: return DirAccess.remove_absolute(p)
+	NoteStore.discard = Files.remove
 	_tables()
 	await _form()
 	_main = preload("res://scenes/main.tscn").instantiate()
@@ -66,7 +66,7 @@ func _run() -> void:
 	await _voice(song)
 	NoteStore.discard = Callable()
 	NoteUpload.root = NoteUpload.ROOT
-	_clean()
+	Files.remove_tree(ROOT)
 	_report()
 
 
@@ -137,7 +137,7 @@ func _form() -> void:
 	_ok(SchemaForm.parse_vec3("0, 0, 4") == [0, 0, 4] and SchemaForm.parse_vec3("0, 1..2, 4") == [0, [1, 2], 4]
 		and SchemaForm.parse_vec3("0, 0") == null, "three components, each a number or a range")
 	_ok(SchemaForm.vec3_text([0, [1, 2], 4.0]) == "0, 1..2, 4", "...written back the same way")
-	_ok(String(SchemaForm.infer("x", true)["type"]) == "bool" and String(SchemaForm.infer("x", [1, 2])["type"]) == "sampled"
+	_ok(String(SchemaForm.infer("x", true)["type"]) == "toggle" and String(SchemaForm.infer("x", [1, 2])["type"]) == "sampled"
 		and String(SchemaForm.infer("x", [0, 0, 4])["type"]) == "vec3" and String(SchemaForm.infer("x", {"a": 1})["type"])
 			== "data",
 		"a value no table describes still gets a row, by what it is")
@@ -525,8 +525,8 @@ func _voice(_song: String) -> void:
 	_ok(reading != null and is_instance_valid(reading), "it opens as a reading")
 	if reading != null:
 		var titles: Array = (reading._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
-		# (the Camera card stands with the Format)
-		_ok(titles == ["Body", "Voice", "Format", "Camera"], "its cards are the note's: %s" % str(titles))
+		# (the Camera card stands away: the full-frame format has no camera to steer)
+		_ok(titles == ["Body", "Voice", "Format"], "its cards are the note's: %s" % str(titles))
 		var plan: Dictionary = reading.show_plan()
 		_ok(bool(plan["picture"]) and ((plan["board"] as Dictionary).get("sequence", []) as Array).size() == 2,
 			"the plan it hands main is a song's: a picture, and the storyboard to walk")
@@ -564,21 +564,6 @@ func _frames(n: int) -> void:
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 	await _frames(2)
-
-
-func _clean() -> void:
-	_rmrf(ProjectSettings.globalize_path(ROOT))
-
-
-## [param dir] and everything in it, gone: the test's own folder (its notes, and their folders under it).
-func _rmrf(dir: String) -> void:
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for sub in DirAccess.get_directories_at(dir):
-		_rmrf(dir.path_join(sub))
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)
 
 
 func _ok(cond: bool, msg: String) -> void:

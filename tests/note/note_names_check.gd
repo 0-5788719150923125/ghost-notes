@@ -26,7 +26,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_clean()
+	Files.remove_tree(ROOT)
 	var keep := NoteStore.root
 	NoteStore.root = ROOT
 	var dir := NoteStore.folder()
@@ -75,7 +75,7 @@ func _run() -> void:
 	_ok(not NoteStore.discard_if_empty(attached) and FileAccess.file_exists(attached), "...and one with something attached")
 
 	NoteStore.root = keep
-	_clean()
+	Files.remove_tree(ROOT)
 	if _fails.is_empty():
 		print("note_names_check: ALL OK")
 		get_tree().quit(0)
@@ -84,14 +84,6 @@ func _run() -> void:
 	for f in _fails:
 		print("   ", f)
 	get_tree().quit(1)
-
-
-func _clean() -> void:
-	var abs := ProjectSettings.globalize_path(ROOT)
-	if DirAccess.dir_exists_absolute(abs):
-		for f in DirAccess.get_files_at(abs):
-			DirAccess.remove_absolute(abs.path_join(f))
-		DirAccess.remove_absolute(abs)
 
 
 func _ok(cond: bool, msg: String) -> void:

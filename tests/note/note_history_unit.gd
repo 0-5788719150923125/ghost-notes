@@ -15,7 +15,7 @@ var _fails := 0
 
 func _initialize() -> void:
 	var dir := ProjectSettings.globalize_path(ROOT)
-	_rmrf(dir)
+	Files.remove_tree(dir)
 	var t1 := FrontMatter.put_block("One two three.\n", {"look": {"vignette": 0.4}})
 	var t2 := FrontMatter.put_block("One two three.\n", {"look": {"vignette": 0.35}})
 	var t3 := FrontMatter.put_block("One two three four five.\n", {"look": {"vignette": 0.35}})
@@ -38,21 +38,13 @@ func _initialize() -> void:
 	_ok(after.size() == 3 and NoteHistory.text_of(dir, after[0]) == t1
 		and not FileAccess.file_exists(dir.path_join(String(all[2]["file"]))),
 		"the newest kept, the oldest gone past the bound (%d)" % after.size())
-	_rmrf(dir)
+	Files.remove_tree(dir)
 	if _fails == 0:
 		print("note_history_unit: ALL OK")
 		quit(0)
 		return
 	print("note_history_unit: %d FAILED" % _fails)
 	quit(1)
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 func _ok(cond: bool, msg: String) -> void:

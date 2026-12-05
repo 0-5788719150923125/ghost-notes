@@ -16,8 +16,9 @@ class_name DioramaTools
 ##
 ## A thing taken from the Library is copied in whole, its materials beside the others, so the episode stands as it was made
 ## whatever the Library becomes. Figures modeled for this show's earlier nights are handed in already ([member figures]) and may
-## be changed.
+## be changed. What the model maker reads of its tools and their answers is rules/table/diorama.yaml's.
 
+const RULES := "table/diorama"
 const SUBMITTED := "submitted.json"
 ## How many looks it has before it must hand in.
 const LOOKS_MOST := 24
@@ -27,37 +28,28 @@ const FIGURE_TALL := 4.0
 const PARTS_LEAST := 5
 const FIGURE_MOST := 22.0
 ## A thing as a place or a figure is written.
-const THING := {"type": "object",
-	"description": "a thing built of parts, as a prop is: `parts` [...], centimeters, its base on y = 0, its front toward +z"}
+const THING := {"type": "object"}
 
 const TOOLS := {
-	"land": {"label": "Land", "blurb": "The board's ground, whole: `ground` (\"land\" or \"floor\"), and each list you give replaces the one there (`hills`, `rivers`, `lakes`, `roads`, `woods`, `colors`); what you leave out stays as it was. Answered with the board as it stands.",
-		"args": {"name": {"type": "string"}, "ground": {"type": "string", "enum": GameDiorama.GROUNDS},
+	"land": {"args": {"name": {"type": "string"}, "ground": {"type": "string", "enum": GameDiorama.GROUNDS},
 			"hills": {"type": "array"}, "rivers": {"type": "array"}, "lakes": {"type": "array"}, "roads": {"type": "array"},
 			"woods": {"type": "array"}, "colors": {"type": "object"}},
 		"writes": "draft", "by": "_land_put", "when": "_of_land"},
-	"place": {"label": "Place", "blurb": "Stand places on the board: each `{name, at [x, z], turn, line, thing}` - or `library` with a kept thing's name in place of `thing`. A place of a name already there is replaced. `materials`: the materials their parts use, added to the board's.",
-		"args": {"places": {"type": "array", "items": {"type": "object",
+	"place": {"args": {"places": {"type": "array", "items": {"type": "object",
 			"properties": {"name": {"type": "string"}, "at": {"type": "array", "items": {"type": "number"}},
 			"turn": {"type": "number"}, "line": {"type": "string"}, "thing": THING, "library": {"type": "string"}},
 			"required": ["name", "at"]}}, "materials": {"type": "object"}},
 		"required": ["places"], "writes": "draft", "by": "_place", "when": "_of_land"},
-	"plan": {"label": "Plan", "blurb": "The board from straight above as it stands: its ground's heights shaded, water, roads, woods, each place a red dot, a line every 10 cm.",
-		"writes": "nothing", "by": "_plan", "when": "_of_land"},
-	"figure": {"label": "Figure", "blurb": "Model figures: each `{name, thing}` - or `library` with a kept thing's name in place of `thing`. A figure of a name already there is replaced. `materials`: the materials their parts use.",
-		"args": {"figures": {"type": "array", "items": {"type": "object",
+	"plan": {"writes": "nothing", "by": "_plan", "when": "_of_land"},
+	"figure": {"args": {"figures": {"type": "array", "items": {"type": "object",
 			"properties": {"name": {"type": "string"}, "thing": THING, "library": {"type": "string"}}, "required": ["name"]}},
 			"materials": {"type": "object"}},
 		"required": ["figures"], "writes": "draft", "by": "_figure", "when": "_of_figures"},
-	"remove": {"label": "Remove", "blurb": "Take places or figures away, by name.",
-		"args": {"names": {"type": "array", "items": {"type": "string"}}}, "required": ["names"], "writes": "draft",
-			"by": "_remove"},
-	"library": {"label": "Library", "blurb": "Search the Library of things kept from earlier tables and nights: each proven, built and pictured already. Say what you need in a few words.",
-		"args": {"words": {"type": "string"}}, "required": ["words"], "writes": "nothing", "by": "_library"},
-	"look": {"label": "Look", "blurb": "Look at one place or figure close up: from its front, its side and above, on a centimeter grid. Your looks are few: look at what you are unsure of.",
-		"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_look_at"},
-	"submit": {"label": "Submit", "blurb": "Hand in what you have made. Answered with what keeps it from being done, if anything; otherwise your work is done.",
-		"writes": "job", "by": "_submit"},
+	"remove": {"args": {"names": {"type": "array", "items": {"type": "string"}}}, "required": ["names"], "writes": "draft",
+		"by": "_remove"},
+	"library": {"args": {"words": {"type": "string"}}, "required": ["words"], "writes": "nothing", "by": "_library"},
+	"look": {"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_look_at"},
+	"submit": {"writes": "job", "by": "_submit"},
 }
 
 ## "land" or "figures".
@@ -81,9 +73,7 @@ func _init(job_dir: String, seed_of: int, which: String) -> void:
 	seed_value = seed_of
 	mode = which
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in DirAccess.get_files_at(dir):
-		if String(f) == SUBMITTED or String(f) == "tools.jsonl":
-			DirAccess.remove_absolute(dir.path_join(String(f)))
+	AgentToolset.clear_run(dir)
 
 
 func release() -> void:
@@ -91,17 +81,17 @@ func release() -> void:
 
 
 func instructions() -> String:
-	return "The model maker's bench: model the board's land and its places, or the night's figures, look at them, and hand them in."
+	return say("instructions")
 
 
 func _refuse(_name: String) -> Dictionary:
 	if _released or submitted:
-		return {"text": "This is handed in, and the bench is closed.", "error": true}
+		return {"text": reply("closed"), "error": true}
 	return {}
 
 
 func _no_tool(name: String) -> Dictionary:
-	return {"text": "No tool called %s." % name, "error": true}
+	return {"text": reply("no_tool", {"name": name}), "error": true}
 
 
 func _of_land() -> bool:
@@ -132,17 +122,17 @@ func _remove(args: Dictionary) -> Dictionary:
 	for n: Variant in (args.get("names", []) if args.get("names") is Array else []):
 		if _drop(String(n)):
 			gone.append(String(n))
-	return {"text": ("Taken away: %s." % ", ".join(gone)) if not gone.is_empty() else "Nothing of those names is here."}
+	return {"text": reply("taken", {"names": ", ".join(gone)}) if not gone.is_empty() else reply("none_taken")}
 
 
 func _library(args: Dictionary) -> Dictionary:
 	var found := ThingLibrary.search(Props.word(args.get("words"), ""))
 	if found.is_empty():
-		return {"text": "Nothing in the Library is like that: model it."}
-	var lines := PackedStringArray()
+		return {"text": reply("library_none")}
+	var listed: Array = []
 	for e: Dictionary in found:
-		lines.append("- %s: %s" % [String(e["name"]), Props.word(e.get("line"), "")])
-	return {"text": "Kept, and yours to use by name (`library`):\n" + "\n".join(lines)}
+		listed.append({"name": String(e["name"]), "line": Props.word(e.get("line"), "")})
+	return {"text": reply("library_found", {"found": listed})}
 
 
 func _look_at(args: Dictionary) -> Dictionary:
@@ -165,13 +155,12 @@ func _put(list_key: String, raw: Variant, mats: Variant) -> Dictionary:
 		if not Props.word(d.get("library"), "").is_empty():
 			var e := ThingLibrary.read(String(d["library"]))
 			if e.is_empty():
-				return {"text": "Nothing called \"%s\" is kept in the Library: search it with `library`." % String(d["library"]),
-					"error": true}
+				return {"text": reply("not_kept", {"name": String(d["library"])}), "error": true}
 			var placed := ThingLibrary.put_on({"things": [], "materials": materials}, e, null)
 			materials = placed["materials"]
 			d["thing"] = (placed["things"] as Array)[0]
 		if not (d.get("thing") is Dictionary):
-			return {"text": "%s has no `thing` and no `library`." % nm, "error": true}
+			return {"text": reply("no_thing", {"name": nm}), "error": true}
 		# ...the thing keeps its own name, what it is (a kept model stands on other boards); the game's name is the place's or
 		# figure's
 		if String((d["thing"] as Dictionary).get("name", "")).strip_edges().is_empty():
@@ -179,7 +168,7 @@ func _put(list_key: String, raw: Variant, mats: Variant) -> Dictionary:
 				if not Props.word(d.get("line"), "").strip_edges().is_empty() else nm
 		var safe := Props.sanitize({"things": [d["thing"]], "materials": materials}, [])
 		if (safe["things"] as Array).is_empty():
-			return {"text": "%s has nothing that can be built: give it parts." % nm, "error": true}
+			return {"text": reply("unbuildable", {"name": nm}), "error": true}
 		if list_key == "figures":
 			figures[nm] = d["thing"]
 		else:
@@ -191,8 +180,8 @@ func _put(list_key: String, raw: Variant, mats: Variant) -> Dictionary:
 			land["places"] = places
 		said.append(nm)
 	if said.is_empty():
-		return {"text": "Nothing was put: each needs a `name` and a `thing` or `library`.", "error": true}
-	return {"text": "Put: %s.\n\n%s" % [", ".join(said), told()]}
+		return {"text": reply("nothing_put"), "error": true}
+	return {"text": reply("put", {"names": ", ".join(said), "told": told()})}
 
 
 func _drop(nm: String) -> bool:
@@ -209,15 +198,15 @@ func _drop(nm: String) -> bool:
 ## What stands, in words.
 func told() -> String:
 	if mode == "figures":
-		var lines := PackedStringArray()
+		var listed: Array = []
 		for w: Variant in wanted:
 			var nm := String((w as Dictionary)["name"])
-			lines.append("- %s: %s" % [nm, "modeled" if figures.has(nm) else "NOT YET"])
-		return "The figures:\n" + "\n".join(lines)
+			listed.append({"name": nm, "modeled": figures.has(nm)})
+		return reply("figures_now", {"figures": listed})
 	var spec := _spec()
-	return GameDiorama.told(spec) + "\n(%d hills, %d rivers, %d roads, %d woods)" \
-		% [(spec["hills"] as Array).size(), (spec["rivers"] as Array).size(), (spec["roads"] as Array).size(),
-		(spec["woods"] as Array).size()]
+	return reply("board_now", {"board": GameDiorama.told(spec), "hills": (spec["hills"] as Array).size(),
+		"rivers": (spec["rivers"] as Array).size(), "roads": (spec["roads"] as Array).size(),
+		"woods": (spec["woods"] as Array).size()})
 
 
 func _spec() -> Dictionary:
@@ -239,11 +228,11 @@ func _thing(nm: String) -> Dictionary:
 func _look(nm: String) -> Dictionary:
 	var th := _thing(nm)
 	if th.is_empty():
-		return {"text": "Nothing called \"%s\" is here." % nm, "error": true}
+		return {"text": reply("not_here", {"name": nm}), "error": true}
 	if not PropStudio.can_see():
-		return {"text": "This run has no renderer, so there is no picture: judge it by its numbers."}
+		return {"text": reply("no_renderer")}
 	if _looks >= LOOKS_MOST:
-		return {"text": "No looks left: hand it in.", "error": true}
+		return {"text": reply("no_looks"), "error": true}
 	_looks += 1
 	var safe := Props.sanitize({"things": [th], "materials": materials}, [])
 	var t: Dictionary = (safe["things"] as Array)[0]
@@ -254,7 +243,7 @@ func _look(nm: String) -> Dictionary:
 		var img := Image.load_from_file(String(p))
 		if img != null:
 			images.append(img)
-	return {"text": "%s, from its front, its side and above (%d looks left)." % [nm, LOOKS_MOST - _looks], "images": images}
+	return {"text": reply("looked", {"name": nm, "left": LOOKS_MOST - _looks}), "images": images}
 
 
 func _plan() -> Dictionary:
@@ -289,7 +278,7 @@ func _submit() -> Dictionary:
 			plain.append(String(nm))
 	if not plain.is_empty() and not _plain_told:
 		_plain_told = true
-		return {"text": "These are a block or two, and the camera goes close: %s. A scale model is built up - walls, a roof with its ridge and eaves, a door, windows, a chimney, steps, a fence, a cart, barrels, what is lying round it; a figure its body, limbs, head, clothes and what it carries. Build them out, then hand in again (handing in again as they are keeps them)." % ", ".join(plain.slice(0, 12)), "error": true}
+		return {"text": reply("plain", {"names": ", ".join(plain.slice(0, 12))}), "error": true}
 	var out := {}
 	if mode == "figures":
 		var missing := PackedStringArray()
@@ -297,7 +286,7 @@ func _submit() -> Dictionary:
 			if not figures.has(String((w as Dictionary)["name"])):
 				missing.append(String((w as Dictionary)["name"]))
 		if not missing.is_empty():
-			return {"text": "Not modeled yet: %s." % ", ".join(missing), "error": true}
+			return {"text": reply("unmodeled", {"names": ", ".join(missing)}), "error": true}
 		# ...as written: a thing or material made safe does not survive JSON, so each is made safe where it is built
 		out = {"figures": figures, "materials": materials}
 	else:
@@ -307,11 +296,10 @@ func _submit() -> Dictionary:
 			if (p as Dictionary).get("thing") is Dictionary:
 				built += 1
 		if built < 2:
-			return {"text": "The board has %d places modeled: the adventure's places stand on it, each a thing." % built,
-				"error": true}
+			return {"text": reply("few_places", {"built": built}), "error": true}
 		out = spec
 	var path := dir.path_join(SUBMITTED)
 	if not Files.write_text(path, JSON.stringify(out)).is_empty():
-		return {"text": "could not write it", "error": true}
+		return {"text": reply("unwritten"), "error": true}
 	submitted = true
-	return {"text": "Handed in. Your work is done."}
+	return {"text": reply("handed_in")}

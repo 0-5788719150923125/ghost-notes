@@ -62,9 +62,9 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	var was_library := Library.root
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Library.root = ROOT.path_join("library")
-	Library.discard = func(path: String) -> int: return DirAccess.remove_absolute(path)
+	Library.discard = Files.remove_tree
 	_offered()
 	_card()
 	_chosen()
@@ -73,7 +73,7 @@ func _run() -> void:
 	await _shown_book()
 	Library.root = was_library
 	Library.discard = Callable()
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("book_props_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -351,13 +351,3 @@ func _worn(node: Variant) -> Dictionary:
 			out["plates"] = int(out["plates"]) + 1
 		todo.append_array(n.get_children())
 	return out
-
-
-func _clean(dir: String) -> void:
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for sub in DirAccess.get_directories_at(dir):
-		_clean(dir.path_join(sub))
-	for file in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(file))
-	DirAccess.remove_absolute(dir)

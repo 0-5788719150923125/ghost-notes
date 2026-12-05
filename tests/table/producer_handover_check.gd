@@ -36,7 +36,7 @@ func _run() -> void:
 	for p in _panels:
 		(p as Node).free()
 	TableEpisode.root = was
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("producer_handover_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -133,13 +133,3 @@ func _taken_up_by_the_card() -> bool:
 	c[1]._exit_tree()
 	_ok(not q.running and not q.busy(), "control: a card going while its note is not opened again stops what it holds")
 	return true
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)

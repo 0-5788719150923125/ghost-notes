@@ -34,3 +34,8 @@ prompt:
   - ""
   - >-
       No people visible, no faces, no creatures, no text or writing anywhere, no signature, no border.
+
+# What the set painter's job is, said to the person on a set's Pipeline row: what its ⟳ does, and what that throws away.
+job:
+  again: Paint this set again.
+  asks: Throws the set's picture away and paints it again.

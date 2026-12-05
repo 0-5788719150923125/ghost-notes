@@ -9,7 +9,7 @@
 # The code gives: {{seed}}, the plan's {{episode_title}} and {{premise}}; `work`, the plan's work beat by beat
 # ({{when}}, {{beat}}, {{what}}); `cards`, the cards as drawn ({{n}}, {{name}}, {{meaning}}, and a written card's {{writing}});
 # `parts`, the set
-# table's working parts (CardsWork.parts_report); `laws` (Motions.describe_laws); `bursts`, the looks a cue's
+# table's working parts (CardsWork.parts_report; "" for none yet); `laws` (Motions.describe_laws); `bursts`, the looks a cue's
 # burst can take; `tools` (it works with tools and sees what it blocks, {{looks}} pictures); `cardless`, a show
 # that draws no cards, its {{beats}} beats each said while its work is done; `sheets`, a sheet on the table to
 # write and draw on (`drawings`); `worked`, a problem the plan fixed and the work done on it (table/solver.worked).
@@ -37,7 +37,10 @@ prompt:
       THE TABLE AS IT IS SET, and what on it can be worked. Places are centimeters from the middle of
       the reading: x to the reader's right, y up from the top of the table, z toward the reader. The
       work's spot, "work", is kept clear in the middle of the picture, a little toward the reader.
-  - insert: parts
+  - when: parts
+    insert: parts
+  - when: "!parts"
+    say: "(nothing on the table works yet)"
   - ""
   - insert: laws
   - ""
@@ -149,6 +152,10 @@ painting:
       tool and nothing on it softens its edges; patting a powder again sweeps its excess away. Put each tool back where it rests
       when its act is done (`paint` does it by itself).
   - ""
+
+# Each design in {{painted_design}}, over its elements (TableProducer._plan; Skins.summary lists them): its {{name}}, the {{thing}}
+# it is painted on and its {{part}} ("" for the whole thing).
+painted_design: '"{{name}}", painted on "{{thing}}"{{#part}}/{{part}}{{/part}} - its elements in the order they go on:'
 
 # AN ACT, and how a beat's acts are run (CardsWork.schedule)
 acts:
@@ -412,3 +419,97 @@ example: |-
      {"thing": "watering can", "law": "carry", "down": true, "between": [0.88, 1.0]},
      {"thing": "seed tray", "part": "soil", "state": "tint", "law": "to", "value": "#3b2a1c", "between": [0.45, 0.8]}],
    "cues": [{"at": 0.5, "where": "watering can.rose", "burst": {"look": "glitter", "colors": ["#cfe8ff"], "count": 40, "life": 1.2}}]}
+
+# THE PUPPETEER'S TOOLS (PuppeteerTools), each by its row: its name, what the puppeteer reads of it, and its arguments' words.
+tools:
+  parts:
+    label: Parts
+    blurb: >-
+      The table as it is set, and what on it can be worked: each thing, where it stands, whether it can be moved whole, and its
+      named parts - their joints, their points (where each is on the table now, in centimeters), their states, and what they run
+      and emit.
+  act:
+    label: Act
+    blurb: >-
+      Put acts into the episode's work - an act with the name of one already there replaces it. Each act is written exactly as in
+      the format you were shown. Answered, act by act, with what it does: how long it runs, how far and how fast each moving thing
+      goes, anything passing through anything (and the moment it does), and anything that could not be kept and why.
+    args:
+      acts: "acts, each {name, beat, about, length, tracks, cues}"
+  remove:
+    label: Remove
+    blurb: Take acts out of the episode's work, by name.
+  watch:
+    label: Watch
+    blurb: >-
+      Watch one act on this episode's own table from the camera's place: one picture of six frames, start to end, left to right
+      and down - one look.
+  model:
+    label: Model
+    blurb: >-
+      What is built on this table as one act leaves it, close to and from four sides, by the table's own light: its shape, seen as
+      the chair never sees it. A table with no assembly has nothing to show.
+  submit:
+    label: Submit
+    blurb: >-
+      Hand in the acts as they now stand. Answers with what keeps them from being handed in, if anything; otherwise the work is
+      blocked, and so is your work.
+
+# What the tools are, told beside them.
+instructions: >-
+  Tools for blocking the work done at the set table: read what on it can be worked, write acts and be told what they do, watch them
+  from the camera, and submit them.
+
+# What the tools answer, each by the name PuppeteerTools asks for it.
+replies:
+  closed: The work has been handed in and its tools are closed.
+  no_table: "The table cannot be stood in this run: work from the table as you were told it."
+  unstood: "The table could not be stood: {{error}}"
+  parts:
+    - "THE TABLE AS IT IS SET:"
+    - insert: parts
+  nothing_put: "Nothing was put: give `acts`, a list of acts."
+  # With no table to stand, only what the format allows is checked.
+  unchecked:
+    - "(The table cannot be stood in this run: only what the format allows was checked.)"
+    - each: notes
+      say: "- {{it}}"
+  unkept: "\"{{name}}\" could not be kept."
+  unplayed: "\"{{name}}\" could not be played: {{error}}"
+  not_kept:
+    - "WHAT COULD NOT BE KEPT:"
+    - each: notes
+      say: "- {{it}}"
+  acts_now: "Acts in the work now: {{names}}."
+  # The acts' names where there are none.
+  no_acts: none yet
+  # What TeX could not lay out of what the acts write, in its own words.
+  untypeset: "TeX could not lay out what is written: {{error}}"
+  unset: "TeX could not set \"{{tex}}\": {{error}} - write it so that it sets"
+  removed: "{{#gone}}Taken out: {{gone}}. {{/gone}}{{^gone}}Nothing by those names. {{/gone}}Acts in the work now: {{names}}."
+  no_act: "There is no act called \"{{name}}\" (the acts: {{names}})."
+  no_looks: "No looks left: submit the work."
+  no_watching: "No pictures can be taken in this run: judge the act by what `act` told you."
+  unwatched: "\"{{name}}\" could not be watched: {{error}}"
+  # A watch is one look of six frames, and comes with the question to ask of it.
+  watched:
+    - "\"{{name}}\", one picture of six frames, left to right and down: {{frames}} into it."
+    - >-
+      Say what the six frames actually show, start to end: does each thing move as a held thing would - lifted before it travels,
+      carried, set down - is it where the work is, can the viewer see what is done, and does anything pass through anything or
+      leave the frame? Write the act again to fix what is wrong.
+    - "Looks left: {{left}} (a watch is one)."
+  no_modeling: "No pictures can be taken in this run: judge it by the levels `act` told you."
+  unmodeled: "What \"{{name}}\" leaves could not be shown: {{error}}"
+  modeled: >-
+    As "{{name}}" leaves it, from four sides. Does it look like what it is meant to be, from every side? Looks left: {{left}}.
+  no_act_kept:
+    - No act can be kept yet - put acts first.
+    - each: notes
+      say: "{{it}}"
+  # An act never watched since it was written is sent back once.
+  unseen: >-
+    Not watched since it was written: {{names}}. Watch each, fix what it shows, then submit. (Submit again to hand the work in as it
+    is.)
+  unwritten: "The work could not be handed in: {{error}}"
+  handed_in: "Handed in: {{acts}} act{{^one}}s{{/one}}. The work is blocked - your work is done; end with one short line."

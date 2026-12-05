@@ -436,7 +436,7 @@ func _check_take_channels() -> void:
 		var path := "user://_lean_probe_%d.wav" % ch
 		var abs_path: String = Splice.write_wav(path, frames, ch, _ed._sr)
 		var wav := AudioStreamWAV.load_from_file(abs_path)
-		DirAccess.remove_absolute(abs_path)
+		Files.remove(abs_path)
 		_ok(wav != null and wav.stereo == (ch == 2) and wav.mix_rate == _ed._sr,
 			"a %d-channel take did not load as one" % ch)
 		if wav != null:
@@ -626,7 +626,7 @@ func _check_saved_shape() -> void:
 	var r := ConfigFile.new()
 	r.load(path)
 	var back: Dictionary = _ed._cast._merge_cast(r.get_value("generative", "cast", {}))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	Files.remove(path)
 	_ok(back.size() == 2, "two voices saved, %d came back" % back.size())
 	if not back.has("Emily White"):
 		_ok(false, "the voice came back without its name: %s" % [back.keys()])

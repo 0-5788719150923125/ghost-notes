@@ -511,7 +511,7 @@ static func _frames_of(path: String) -> PackedVector2Array:
 		return PackedVector2Array()
 	var raw := f.get_buffer(f.get_length()).to_float32_array()
 	f.close()
-	DirAccess.remove_absolute(path)
+	Files.remove(path)
 	var out := PackedVector2Array()
 	out.resize(raw.size() / 2)
 	for i in out.size():

@@ -12,9 +12,9 @@ class_name ScreensPart
 const FIELDS := {
 	"unseen": {"label": "Not looked at", "type": "list", "default": ["tablet"],
 		"blurb": "Screens the eye never turns to for what lands on them (one that is its own thing's to show)."},
-	"landed": {"label": "Landed", "type": "num", "default": 3.5,
+	"landed": {"label": "Landed", "type": "number", "default": 3.5,
 		"blurb": "How long the eye stays on a screen after a picture lands on it (seconds past its act)."},
-	"dark": {"label": "Gone dark", "type": "num", "default": 1.0,
+	"dark": {"label": "Gone dark", "type": "number", "default": 1.0,
 		"blurb": "How long the eye stays on a screen after it goes dark (seconds past its act)."},
 }
 

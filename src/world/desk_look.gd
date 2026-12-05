@@ -192,7 +192,7 @@ static var _card_fonts := {}     # a hand -> its font for a card ([method _card_
 ## WHAT A DEFINITION MAY TELL THE DESK IT DRESSES - its set part's `generated` ([constant SetPart.GENERATORS] `desk`): each of
 ## the numbers above as a row, its default the constant, so one format's desk stands its things otherwise than another's
 ## ([method told_of]). `type`: `pair` `[a, b]`, `rect` `[x, z, width, depth]` (meters from the pad's middle), `points` `[[x, z],
-## ...]`, `weights` `[[how many, weight], ...]`, `float`, `int`.
+## ...]`, `weights` `[[how many, weight], ...]`, `number`, `whole`.
 const FIELDS := {
 	"layout": {"label": "Layout", "type": "text", "default": LAYOUT,
 		"blurb": "The recipe of data/layouts/ the desk's things are scattered and packed by, by its key ([Layout])."},
@@ -214,32 +214,32 @@ const FIELDS := {
 		"blurb": "Where things may stand: the stretch of the desk the wide camera sees."},
 	"seen": {"label": "Seen", "type": "points", "default": SEEN,
 		"blurb": "What the widest framing sees of the desk, a polygon: where a chosen thing lies when it can."},
-	"pack_tries": {"label": "Places tried", "type": "int", "default": PACK_TRIES,
+	"pack_tries": {"label": "Places tried", "type": "whole", "default": PACK_TRIES,
 		"blurb": "How many places are tried for each chosen thing."},
-	"pack_gap": {"label": "Gap", "type": "float", "default": PACK_GAP, "blurb": "The gap kept between two things (meters)."},
-	"pack_sway": {"label": "Long things turned", "type": "float", "default": PACK_SWAY,
+	"pack_gap": {"label": "Gap", "type": "number", "default": PACK_GAP, "blurb": "The gap kept between two things (meters)."},
+	"pack_sway": {"label": "Long things turned", "type": "number", "default": PACK_SWAY,
 		"blurb": "How far a long thing lying along the pad turns off it (radians, either way)."},
-	"pack_seen": {"label": "Kept in the frame", "type": "float", "default": PACK_SEEN,
+	"pack_seen": {"label": "Kept in the frame", "type": "number", "default": PACK_SEEN,
 		"blurb": "What a thing wholly out of the seen stretch costs a place, against its distance from the paper (meters)."},
-	"pack_jitter": {"label": "Spread among the best", "type": "float", "default": PACK_JITTER,
+	"pack_jitter": {"label": "Spread among the best", "type": "number", "default": PACK_JITTER,
 		"blurb": "The seeded spread among the best places (meters)."},
-	"pack_edge": {"label": "Past the edge", "type": "float", "default": PACK_EDGE,
+	"pack_edge": {"label": "Past the edge", "type": "number", "default": PACK_EDGE,
 		"blurb": "What any of a thing out of the seen stretch costs it beside its share (meters)."},
-	"pack_right": {"label": "Leaning right", "type": "float", "default": PACK_RIGHT,
+	"pack_right": {"label": "Leaning right", "type": "number", "default": PACK_RIGHT,
 		"blurb": "How often a thing leans to the pad's right."},
-	"pack_side": {"label": "The other side", "type": "float", "default": PACK_SIDE,
+	"pack_side": {"label": "The other side", "type": "number", "default": PACK_SIDE,
 		"blurb": "What lying on the side a thing does not lean to costs it (meters)."},
-	"pack_askew": {"label": "Askew", "type": "float", "default": PACK_ASKEW,
+	"pack_askew": {"label": "Askew", "type": "number", "default": PACK_ASKEW,
 		"blurb": "How often a long thing lies at any angle rather than along the pad."},
-	"tap_lane": {"label": "The pen's lane", "type": "float", "default": TAP_LANE,
+	"tap_lane": {"label": "The pen's lane", "type": "number", "default": TAP_LANE,
 		"blurb": "The lane kept clear beside the pad's right edge, where the pen taps the desk (meters)."},
-	"pad_room": {"label": "Room round the pad", "type": "float", "default": PAD_ROOM,
+	"pad_room": {"label": "Room round the pad", "type": "number", "default": PAD_ROOM,
 		"blurb": "How far from the pad's edges a thing keeps (meters)."},
-	"tall_left": {"label": "Tall things, left", "type": "float", "default": TALL_LEFT,
+	"tall_left": {"label": "Tall things, left", "type": "number", "default": TALL_LEFT,
 		"blurb": "How far left of the pad's middle a tall thing keeps back (meters)."},
-	"tall_right": {"label": "Tall things, right", "type": "float", "default": TALL_RIGHT,
+	"tall_right": {"label": "Tall things, right", "type": "number", "default": TALL_RIGHT,
 		"blurb": "How far right of the pad's middle a tall thing keeps back, where the pen leans out (meters)."},
-	"tall_h": {"label": "Tall from", "type": "float", "default": TALL_H,
+	"tall_h": {"label": "Tall from", "type": "number", "default": TALL_H,
 		"blurb": "A thing this high or higher is tall, whatever its row says (meters)."},
 	"pen_off": {"label": "The pen out", "type": "pair", "default": PEN_OFF,
 		"blurb": "How far right of the pad's right edge the pen's nib lies, the least and the most (meters)."},
@@ -247,11 +247,11 @@ const FIELDS := {
 		"blurb": "How far from the pad's middle toward the reader the pen's nib lies, the least and the most (meters)."},
 	"pen_turn": {"label": "The pen turned", "type": "pair", "default": PEN_TURN,
 		"blurb": "How far the pen's body is turned out from the pad, the least and the most (degrees)."},
-	"pen_apart": {"label": "Pens apart", "type": "float", "default": PEN_APART,
+	"pen_apart": {"label": "Pens apart", "type": "number", "default": PEN_APART,
 		"blurb": "How much further out each pen after the first lies (meters)."},
-	"pen_shift": {"label": "Pens along", "type": "float", "default": PEN_SHIFT,
+	"pen_shift": {"label": "Pens along", "type": "number", "default": PEN_SHIFT,
 		"blurb": "How far along the pad each pen after the first may lie off the first (meters, either way)."},
-	"pen_sway": {"label": "Pens turned", "type": "float", "default": PEN_SWAY,
+	"pen_sway": {"label": "Pens turned", "type": "number", "default": PEN_SWAY,
 		"blurb": "How far each pen after the first may be turned off the first (degrees, either way)."},
 }
 static var _unknown := {}
@@ -305,9 +305,9 @@ static func _as_told(type: String, v: Variant) -> Variant:
 			return ws
 		"text":
 			return String(v) if v is String and not (v as String).is_empty() else null
-		"float":
+		"number":
 			return float(v) if v is float or v is int else null
-		"int":
+		"whole":
 			return int(v) if v is float or v is int else null
 	return null
 
@@ -1189,7 +1189,8 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 static var _stood := {}          # a look's key ([method stood_key]) -> the things its set stood, by kind
 static var _stood_at := {}       # ...and where each stood: kind -> its middle and its turn (x, z, radians; the pad's frame)
 static var _stood_lock := Mutex.new()
-## How large a hand may make a thing on a desk, times its own size ([DeskLookPart] `sizes`).
+## How large a hand may make a thing on a desk, times its own size ([DeskLookPart] `sizes`): the bounds of the `placed` facet's
+## `size` (data/facets/placed.json), held equal by tests/row/desk_placed_check.gd.
 const SIZED := Vector2(0.4, 2.5)
 
 

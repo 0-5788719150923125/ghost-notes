@@ -32,7 +32,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_clean()
+	Files.remove_tree(ROOT)
 	NoteStore.root = ROOT
 	NoteUpload.root = ROOT.path_join("readings")
 	NoteStore.create("A chapter", "Words.\n", {"voice": {}, "format": {"use": "book"}})
@@ -77,7 +77,7 @@ func _run() -> void:
 	ed.toggle_source()
 	await _frames(6)
 	_shot("source")
-	_clean()
+	Files.remove_tree(ROOT)
 	get_tree().quit(0)
 
 
@@ -94,17 +94,3 @@ func _shot(name: String) -> void:
 func _frames(n: int) -> void:
 	for _i in n:
 		await get_tree().process_frame
-
-
-func _clean() -> void:
-	_rmrf(ProjectSettings.globalize_path(ROOT))
-
-
-func _rmrf(dir: String) -> void:
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for sub in DirAccess.get_directories_at(dir):
-		_rmrf(dir.path_join(sub))
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)

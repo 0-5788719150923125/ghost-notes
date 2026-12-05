@@ -6,8 +6,15 @@ class_name Facets
 ## label, blurb and bounds, and `when` where only a thing that says it has it carries it (a flame's flicker). A PROPERTY'S DEFAULT
 ## IS THE THING AS IT IS MADE: a value equal to it is no value ([method as_made]), unless the property names `unset`: then it is
 ## made at its `unset` and its `default` is only where a form starts it (a filter off at 0, its dial landing on its default once
-## moved). What a thing has set is kept by [Things]; this says what it may be, and how a form shows it ([method fields]: each
-## field `facet.property`). A facet's `spread` names the maps a block of it once kept nested ([method migrated]).
+## moved); an `unset` of null is a property the show makes, its value as made differing by what plays, so any value set is kept.
+## What a thing has set is kept by [Things]; this says what it may be, and how a form shows it ([method fields]: each field
+## `facet.property`); a `list` property's `numbers` says how many numbers it holds (`[2, 4]`: two or four). A facet's `spread`
+## names the maps a block of it once kept nested ([method migrated]). Its `properties_of` lists rows kept elsewhere that are
+## properties of it too ([method laid]), each source laid after its own properties or before the one its `before` names: `rows`
+## a data file's (`res://data/filters.json#filters`, [method Registry.rows_at]), or `script` and `constant` a script's constant
+## by path; `take` the fields a row gives (all where it names none), `each` laid over every row, `blurb_after` said after each
+## blurb; and `per` another file's rows, a property for each pair keyed `<per>_<row>` and shown while the property `chosen_by`
+## names is that one (`agx_exposure` while `tonemap` is `agx`).
 ##
 ## Read once, on first use, on the app's thread.
 ##
@@ -29,9 +36,61 @@ static func all() -> Dictionary:
 			var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR.path_join(f)))
 			if j is Dictionary and (j as Dictionary).get("properties") is Dictionary:
 				_all[f.get_basename()] = j
+				(j as Dictionary)["properties"] = laid(j)
 			else:
 				push_error("Facets: %s is no facet (a `properties` map)" % f)
 	return _all
+
+
+## The properties of the facet declared as [param facet], with the rows each source in its `properties_of` names laid in, by key
+## in their order: before the property its `before` names, else after the facet's own.
+static func laid(facet: Dictionary) -> Dictionary:
+	var own: Dictionary = facet.get("properties", {})
+	var before := {}                # an own property -> the rows laid before it
+	var after := {}
+	for of: Variant in facet.get("properties_of", []):
+		var at := String((of as Dictionary).get("before", ""))
+		if not at.is_empty() and not own.has(at):
+			push_error("Facets: rows laid before %s, which is no property of the facet" % at)
+		var into: Dictionary = before.get_or_add(at, {}) if own.has(at) else after
+		into.merge(_rows_of(of))
+	var out := {}
+	for k: String in own:
+		out.merge(before.get(k, {}) as Dictionary)
+		out[k] = own[k]
+	out.merge(after)
+	return out
+
+
+## The properties a source of a facet's `properties_of` names ([param of]), by key.
+static func _rows_of(of: Dictionary) -> Dictionary:
+	var rows := Registry.rows_at(String(of["rows"])) if of.has("rows") else _constant(of)
+	var per: Dictionary = Registry.rows_at(String(of["per"])) if of.has("per") else {"": {}}
+	var out := {}
+	for p: String in per:
+		for k: String in rows:
+			var row: Dictionary = rows[k]
+			var taken := {}
+			for f: Variant in of.get("take", row.keys()):
+				if row.has(f):
+					taken[f] = row[f]
+			taken.merge(of.get("each", {}) as Dictionary, true)
+			if of.has("blurb_after"):
+				taken["blurb"] = String(taken.get("blurb", "")) + String(of["blurb_after"])
+			if not p.is_empty():
+				taken["when"] = "%s=%s" % [of.get("chosen_by", ""), p]
+			out[k if p.is_empty() else "%s_%s" % [p, k]] = taken
+	return out
+
+
+## The rows of the script constant [param of] names by path (`{script, constant}`): {} and an error where there are none.
+static func _constant(of: Dictionary) -> Dictionary:
+	var script := load(String(of.get("script", ""))) as Script
+	var rows: Variant = script.get_script_constant_map().get(String(of.get("constant", ""))) if script != null else null
+	if not (rows is Dictionary):
+		push_error("Facets: %s has no constant of rows named %s" % [of.get("script"), of.get("constant")])
+		return {}
+	return rows
 
 
 ## The properties of facet [param facet], by key: {} for a facet there is none of.
@@ -60,8 +119,13 @@ static func wrong(facet: String, property: String, value: Variant) -> String:
 	var row: Dictionary = properties(facet).get(property, {})
 	if row.is_empty():
 		return "%s has no %s" % [facet, property]
-	if value != null and String(Types.resolve(row).get("control", "")) == "number" and not (value is float or value is int):
+	var r := Types.resolve(row)
+	if value != null and String(r.get("control", "")) == "number" and not (value is float or value is int):
 		return "%s is a number" % property
+	var counts: Array = (r["numbers"] as Array).map(func(n: Variant) -> int: return int(n)) if r.get("numbers") is Array else []
+	if value != null and not counts.is_empty() and not (value is Array and counts.has((value as Array).size())
+			and (value as Array).all(func(n: Variant) -> bool: return n is float or n is int)):
+		return "%s is %s numbers" % [property, " or ".join(PackedStringArray(counts.map(func(n: int) -> String: return str(n))))]
 	return ""
 
 

@@ -274,7 +274,7 @@ class Section extends PipelineSection:
 				% title, "Animation")
 			var st := Illustrations.status(key)
 			r.state = "running" if st in ["queued", "running"] else ("made" if painted else "missing")
-			r.again = "Paint it again (the Reference card keeps every version)."
+			r.again = Rules.job("pictures/painter", "reference")
 			r.open = not st in ["queued", "running"]
 			r.redo = func() -> void: Illustrations.generate(p)
 			out.append(r)
@@ -286,8 +286,8 @@ class Section extends PipelineSection:
 			rig.state = "running" if pr.busy("rig:" + title) else ("failed" if not pr.error_of("rig:" + title).is_empty()
 				else ("made" if rigged else "missing"))
 			rig.said = pr.activity("rig:" + title) if pr.busy("rig:" + title) else pr.error_of("rig:" + title)
-			rig.again = "Make %s's puppet again from its model sheet: its drawings painted, cut and rigged." % title
-			rig.asks = "Throws %s's puppet away and makes it again." % title if rigged else ""
+			rig.again = Rules.job("cartoon/rigger", "again", {"name": title})
+			rig.asks = Rules.job("cartoon/rigger", "asks", {"name": title}) if rigged else ""
 			rig.open = painted and not pr.busy("rig:" + title)
 			rig.redo = func() -> void:
 				pr.block = {"cast": [card.cast_of(e)]}

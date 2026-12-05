@@ -57,7 +57,7 @@ var _host: Host
 func _ready() -> void:
 	# the test's own takes, never the author's
 	TakeCache.root = "user://audition_check_takes"
-	_rmrf(ProjectSettings.globalize_path(TakeCache.root))
+	Files.remove_tree(TakeCache.root)
 	_ed = ReadingPanel.new()
 	_ed._build_panel()
 	# the words read are the plain reading's: a format's walk (a Letter's, a desk's) taken from the Director's last
@@ -69,6 +69,7 @@ func _ready() -> void:
 	add_child(_ed._panel)
 	_host = Host.new()
 	_ed._host = _host
+	_ed.take_dir = TakeCache.root.path_join("heard")   # what it hears, in the test's own folder
 	_ed._cast._names = PackedStringArray([Manuscript.NARRATOR])
 	_ed._cast._slots = [ReadingPanel.SLOT_DEFAULTS.duplicate()]
 	_ed._cast._order = PackedStringArray([Manuscript.NARRATOR])
@@ -258,12 +259,12 @@ func _run() -> void:
 	# what a failing audition left behind goes too: the takes stand in for the host's
 	for f in files:
 		if FileAccess.file_exists(f):
-			DirAccess.remove_absolute(f)
+			Files.remove(f)
 	_ed._panel.queue_free()
 	for _i in 4:
 		await get_tree().process_frame
 	_ed.free()
-	_rmrf(ProjectSettings.globalize_path(TakeCache.root))
+	Files.remove_tree(TakeCache.root)
 	get_tree().quit(0 if _fails.is_empty() else 1)
 
 
@@ -274,7 +275,7 @@ func _wav(i: int, frames: int) -> String:
 	for k in frames:
 		var v := 0.2 * sin(TAU * 180.0 * float(k) / SR)
 		pcm[k] = Vector2(v, v)
-	return Splice.write_wav("user://_audition_probe_%d.wav" % i, pcm, 1, SR)
+	return Splice.write_wav(TakeCache.root.path_join("made/_audition_probe_%d.wav" % i), pcm, 1, SR)
 
 
 ## Frames until the audition's workers are done with everything it has been handed.
@@ -290,11 +291,3 @@ func _settle(a: ReadingAudition) -> void:
 func _ok(cond: bool, msg: String) -> void:
 	if not cond:
 		_fails.append(msg)
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)

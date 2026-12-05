@@ -675,10 +675,7 @@ static func _prune(root_dir: String) -> void:
 		by_age.append([FileAccess.get_modified_time(root_dir.path_join(d).path_join("request.bin")), d])
 	by_age.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
 	for i in by_age.size() - BAKES_KEPT:
-		var old := root_dir.path_join(String((by_age[i] as Array)[1]))
-		for f in DirAccess.get_files_at(old):
-			DirAccess.remove_absolute(old.path_join(f))
-		DirAccess.remove_absolute(old)
+		Files.remove_tree(root_dir.path_join(String((by_age[i] as Array)[1])))
 
 
 ## What the record needs, all of it plain data: no node crosses to the other process. [param solids] each `{faces (meters),

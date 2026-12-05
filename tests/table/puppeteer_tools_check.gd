@@ -48,7 +48,7 @@ func _run() -> void:
 	var ep := TableEpisode.open("puppeteer-check", 5151)
 	DirAccess.make_dir_recursive_absolute(ep.dir)
 	for f in DirAccess.get_files_at(ep.dir):
-		DirAccess.remove_absolute(ep.dir.path_join(f))
+		Files.remove(ep.dir.path_join(f))
 	var positions := [{"name": "the base", "work": "the ink is poured in"}, {"name": "the heart", "work": "the herbs are ground"}]
 	ep.write_json("plan", {"episode_title": "A Brew", "spread": {"name": "Two", "positions": positions},
 		"look": CardsLook.sanitize_look({"deck_name": "The Test Deck", "candles": 1})})

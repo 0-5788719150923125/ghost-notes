@@ -117,31 +117,25 @@ static func measure(x: PackedVector2Array, rate: int, from := 0.0) -> Dictionary
 		"events": snappedf(float(events) / secs, 0.1), "frames": frames}
 
 
-## Measure [param m] told in lines, as an agent reads it: the whole first, then at most [param lines] frames.
+## Measure [param m] told in lines, as an agent reads it (rules/sound/measure.yaml): the whole first, then at most [param lines]
+## frames.
 static func text(m: Dictionary, lines := 60) -> String:
-	var out := PackedStringArray()
 	if float(m.get("seconds", 0.0)) <= 0.0 or float(m.get("db", SILENT)) <= EVENT_FLOOR:
-		return "%.1f s heard: silent." % float(m.get("seconds", 0.0))
-	out.append("%.1f s heard; its peak %.1f dB" % [float(m["seconds"]), float(m["peak_db"])])
-	out.append("loudness %.1f dB on the whole, from %.1f (its quietest tenth) to %.1f (its loudest tenth): it swings %.1f dB"
-		% [float(m["db"]), float(m["quiet_db"]), float(m["loud_db"]), float(m["loud_db"]) - float(m["quiet_db"])])
-	out.append("brightness about %d Hz (the typical frequency of its power: higher is brighter, lower darker)" % int(m["bright"]))
-	out.append("its power: %d%% low (under %d Hz), %d%% middle, %d%% high (over %d Hz)"
-		% [roundi(float(m["low"]) * 100.0), int(LOW),
-		roundi(float(m["mid"]) * 100.0), roundi(float(m["high"]) * 100.0), int(HIGH)])
-	var b := float(m["balance"])
-	out.append("balance: %s"
-		% ("even" if absf(b) < 0.5 else "%.1f dB louder on the %s" % [absf(b), "right" if b > 0.0 else "left"]))
-	out.append("sudden rises (a drop, a crackle, a chirp, a slap): %.1f a second" % float(m["events"]))
+		return Rules.say("sound/measure.silent", {"seconds": "%.1f" % float(m.get("seconds", 0.0))})
 	var frames: Array = m.get("frames", [])
 	var step := maxi(1, ceili(float(frames.size()) / float(maxi(1, lines))))
-	out.append("over time (s: loudness dB, brightness Hz, sudden rises):")
+	var told: Array = []
 	for i in range(0, frames.size(), step):
 		var f: Dictionary = frames[i]
-		out.append("%.1f: %.0f dB, %s, %d"
-			% [float(f["t"]), float(f["db"]), "-" if float(f["bright"]) <= 0.0 else "%d Hz" % int(f["bright"]),
-			int(f["events"])])
-	return "\n".join(out)
+		told.append({"t": "%.1f" % float(f["t"]), "db": "%.0f" % float(f["db"]), "lit": float(f["bright"]) > 0.0,
+			"bright": int(f["bright"]), "events": int(f["events"])})
+	var b := float(m["balance"])
+	return Rules.say("sound/measure.told", {"seconds": "%.1f" % float(m["seconds"]), "peak": "%.1f" % float(m["peak_db"]),
+		"db": "%.1f" % float(m["db"]), "quiet": "%.1f" % float(m["quiet_db"]), "loud": "%.1f" % float(m["loud_db"]),
+		"swing": "%.1f" % (float(m["loud_db"]) - float(m["quiet_db"])), "bright": int(m["bright"]),
+		"low": roundi(float(m["low"]) * 100.0), "mid": roundi(float(m["mid"]) * 100.0), "high": roundi(float(m["high"]) * 100.0),
+		"low_hz": int(LOW), "high_hz": int(HIGH), "even": absf(b) < 0.5, "lean": "%.1f" % absf(b), "right": b > 0.0,
+		"events": "%.1f" % float(m["events"]), "frames": told})
 
 
 static func _db(power: float) -> float:

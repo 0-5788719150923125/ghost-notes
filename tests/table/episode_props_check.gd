@@ -52,8 +52,8 @@ func _run() -> void:
 	var was_library := Library.root
 	TableEpisode.root = ROOT.path_join("table")
 	Library.root = ROOT.path_join("library")
-	Library.discard = func(path: String) -> int: return DirAccess.remove_absolute(path)
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Library.discard = Files.remove_tree
+	Files.remove_tree(ROOT)
 	var ed := ReadingPanel.new()
 	ed.workspace = "table"
 	ed._build_panel()
@@ -383,7 +383,7 @@ func _finish(ed: ReadingPanel, was_root: String, was_library: String) -> void:
 	TableEpisode.root = was_root
 	Library.root = was_library
 	Library.discard = Callable()
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("episode_props_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -402,16 +402,6 @@ func _stands(ep: TableEpisode, name: String) -> bool:
 func _shape_of(tools: SetDresserTools, name: String) -> String:
 	var i := tools._index_of(name)
 	return String(((tools._things[i] as Dictionary)["parts"] as Array)[0].get("shape", "")) if i >= 0 else ""
-
-
-func _clean(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_clean(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 ## The padlocks of [param sec]'s rows whose keys begin [param prefix]: name -> locked (each with words on hover).

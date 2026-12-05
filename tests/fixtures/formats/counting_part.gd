@@ -4,7 +4,7 @@ extends FormatPart
 
 const FIELDS := {
 	"tone": {"label": "Tone", "default": "low", "blurb": "A word it keeps."},
-	"count": {"label": "Count", "type": "num", "default": 3, "note": true, "range": [0, 10], "blurb": "A number it keeps."},
+	"count": {"label": "Count", "type": "number", "default": 3, "note": true, "range": [0, 10], "blurb": "A number it keeps."},
 }
 
 var mounted := false

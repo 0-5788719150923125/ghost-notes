@@ -20,13 +20,13 @@ func _run() -> void:
 	AgentJobs.allow_for_tool()
 	var was := TableEpisode.root
 	TableEpisode.root = ROOT
-	_rmrf(ProjectSettings.globalize_path(ROOT))
-	for test in [_restart, _guards, _already_submitted, _legacy, _other_tools, _explicit_remake]:
+	Files.remove_tree(ROOT)
+	for test in [_restart, _guards, _already_submitted, _legacy, _other_tools, _explicit_remake, _warned_from_journal]:
 		var done: Variant = (test as Callable).call()
 		_ok(done == true, "%s ran to completion" % (test as Callable).get_method())
 	TableEpisode.root = was
 	AgentJobs.allow_for_tool(false)
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("producer_resume_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -92,6 +92,20 @@ func _saved(ep: TableEpisode) -> void:
 	p.stop()
 
 
+## A run taken up from its journal alone knows the submit guard warned it, by the `unseen` reply's own words.
+func _warned_from_journal() -> bool:
+	var ep := _episode(7)
+	var tools := PuppeteerTools.new(ep, ep.read_json("plan"), ep.job_dir("acts"), ep.read_json("table"))
+	tools.recover([{"tool": "submit", "args": {}, "text": tools.reply("unseen", {"names": "lift"}), "images": [],
+		"error": true}])
+	_ok(tools._warned_unseen, "a journal's unseen warning is known again as the run is taken up")
+	var other := PuppeteerTools.new(ep, ep.read_json("plan"), ep.job_dir("acts"), ep.read_json("table"))
+	other.recover([{"tool": "submit", "args": {}, "text": other.reply("unwritten", {"error": "full"}), "images": [],
+		"error": true}])
+	_ok(not other._warned_unseen, "control: another refusal of submit is no warning")
+	return true
+
+
 func _restart() -> bool:
 	var ep := _episode(1)
 	_saved(ep)
@@ -147,7 +161,7 @@ func _guards() -> bool:
 	_ok(p.can_resume("acts"), "restoring identical inputs makes the draft resumable again")
 	Files.write_text(ep.file_of("acts"), "a hand's edit")
 	_ok(not p.can_resume("acts"), "a hand's replacement of the output is not overwritten by Resume")
-	DirAccess.remove_absolute(ep.file_of("acts"))
+	Files.remove(ep.file_of("acts"))
 	Files.write_text(ep.job_dir("acts").path_join(AgentResume.CHECKPOINT), "damaged")
 	_ok(not p.can_resume("acts"), "a damaged checkpoint is not offered")
 	return true
@@ -251,13 +265,3 @@ func _explicit_remake() -> bool:
 	p.stop()
 	_ok(not p.can_resume("acts"), "regenerating with a one-shot writer cannot resurrect an earlier tool draft as legacy progress")
 	return true
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for child in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(child))
-	for name in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(name))
-	DirAccess.remove_absolute(path)

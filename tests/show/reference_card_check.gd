@@ -10,11 +10,20 @@ extends SceneTree
 ##   beat before; one removed is gone and the rest kept. Each change tells the workspace.
 ## - A PICTURE PER VIEW: an opened character shows a row for its turnaround, faces and mouths, each Not painted yet with
 ##   Paint grayed in a read-only session; the missing are counted on Paint the missing.
+## - A PAINTED PICTURE OPENS ON A LEFT CLICK: the wheel over it opens nothing (CONTROL: a left click opens it whole).
 ##
 ##     godot --headless --path . --script tests/show/reference_card_check.gd
 
 var _fails: Array = []
 var _touched := 0
+
+
+# The card, its picture opened whole only counted.
+class Probe extends ReferenceCard:
+	var opened := 0
+
+	func _show_whole(_p: Dictionary) -> void:
+		opened += 1
 
 
 func _init() -> void:
@@ -62,6 +71,30 @@ func _init() -> void:
 	var paint: Button = ((rows[0] as Node).get_child(1) as VBoxContainer).get_child(2).get_child(0)
 	_check(paint.disabled, "Paint is grayed in a read-only session")
 	_check(c._missing.text == "Paint the missing (6)", "the missing are counted: %s" % c._missing.text)
+
+	# A PAINTED PICTURE OPENS ON A LEFT CLICK
+	var scratch := DirAccess.create_temp("ghost-reference-card-check")
+	var png := scratch.get_current_dir().path_join("turnaround.png")
+	Image.create(8, 8, false, Image.FORMAT_RGBA8).save_png(png)
+	Illustrations.use_for_test({"index": {References.key_of("character_a", "turnaround"): {"versions": [{"file": png}]}}}, true)
+	var probe := Probe.new()
+	probe._workspace = self
+	probe.apply(c.capture())
+	probe._open["character_a"] = true
+	probe._draw()
+	var thumb: TextureRect = (probe._cards["character_a"] as EntryCard).options.get_children().filter(func(n: Node) -> bool:
+		return n is HBoxContainer and n.get_child_count() == 2)[0].get_child(0)
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	wheel.pressed = true
+	thumb.gui_input.emit(wheel)
+	_check(thumb.texture != null and probe.opened == 0, "the wheel over a painted picture opens nothing")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	thumb.gui_input.emit(click)
+	_check(probe.opened == 1, "CONTROL: a left click opens it whole")
+	probe.free()
 
 	c.free()
 	Illustrations.use_for_test()

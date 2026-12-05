@@ -40,7 +40,8 @@ func _run() -> void:
 	for check in [_steps, _script, _no_cheating, _cues, _lands, _chapters]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
-	_clean()
+	Files.remove_tree("user://work_steps_check")
+	TableEpisode.root = TableEpisode.ROOT
 	print("work_steps_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
@@ -52,7 +53,7 @@ func _episode(worked: bool) -> TableEpisode:
 	var ep := TableEpisode.open("work-show", 777 if worked else 778)
 	if DirAccess.dir_exists_absolute(ep.dir):
 		for f in DirAccess.get_files_at(ep.dir):
-			DirAccess.remove_absolute(ep.dir.path_join(f))
+			Files.remove(ep.dir.path_join(f))
 	var positions: Array = []
 	for i in 3:
 		positions.append({"name": "Stage %d" % (i + 1), "asks": "what stage %d asks" % (i + 1)})
@@ -205,13 +206,3 @@ func _lands() -> bool:
 	var works := ep.work_plan()
 	_ok(works == {"intro": "the fire is lit", "2": "it is ground"}, "the plan's work landed as %s" % str(works))
 	return true
-
-
-func _clean() -> void:
-	var base := ProjectSettings.globalize_path("user://work_steps_check")
-	for show in (DirAccess.get_directories_at(base) if DirAccess.dir_exists_absolute(base) else PackedStringArray()):
-		for ep in DirAccess.get_directories_at(base.path_join(show)):
-			var d := base.path_join(show).path_join(ep)
-			for f in DirAccess.get_files_at(d):
-				DirAccess.remove_absolute(d.path_join(f))
-	TableEpisode.root = TableEpisode.ROOT

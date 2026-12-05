@@ -28,7 +28,7 @@ func _run() -> void:
 	var was_library := Library.root
 	TableEpisode.root = ROOT
 	Library.root = ROOT.path_join("library")
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	var ed := ReadingPanel.new()
 	ed.workspace = "table"
 	ed._build_panel()
@@ -101,7 +101,7 @@ func _run() -> void:
 	ed.free()
 	TableEpisode.root = was_root
 	Library.root = was_library
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("episode_click_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -118,13 +118,3 @@ func _ok(condition: bool, what: String) -> void:
 	print(("  ok    " if condition else "  FAIL  ") + what)
 	if not condition:
 		_fails += 1
-
-
-func _clean(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for entry in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(entry))
-	for entry in DirAccess.get_directories_at(path):
-		_clean(path.path_join(entry))
-	DirAccess.remove_absolute(path)

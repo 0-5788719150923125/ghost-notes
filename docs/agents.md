@@ -78,7 +78,7 @@ Which models, and where to call them, is the account's own answer: `BedrockCatal
 
 Converse evens out most differences between providers; the two that remain are retried as steps: a model that takes no system prompt is sent it at the head of the message, and one whose output limit is under `MAX_TOKENS` is asked again inside it.
 
-Runs the AWS CLI. Source: [src/agent/text_gen.gd:1131](../src/agent/text_gen.gd#L1131)
+Runs the AWS CLI. Source: [src/agent/text_gen.gd:1129](../src/agent/text_gen.gd#L1129)
 
 ## Painters (3)
 

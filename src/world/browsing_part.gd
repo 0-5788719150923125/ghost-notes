@@ -31,7 +31,7 @@ const FIELDS := {
 		"blurb": "What the device's thing plays in the set: the thing whose face is the screen."},
 	"face": {"label": "Face", "type": "text", "default": "screen",
 		"blurb": "Which face of its thing its screen is (its make's `face`: its size and its rounded corners)."},
-	"glow": {"label": "Glow", "type": "num", "default": 1.15,
+	"glow": {"label": "Glow", "type": "number", "default": 1.15,
 		"blurb": "How bright its screen shines by itself, lit (the Dispatch desk's tablet, in a darker room, is 0.6)."},
 	"citations": {"label": "Citations", "type": "choice", "options": ["inline", "footnotes", "off"], "default": "inline",
 		"note": true,
@@ -155,7 +155,7 @@ var screen := ScreenBrowsing.new()
 var _steps_of: Array = []        # the acts as the screen's steps ([method _steps])...
 var _steps_for: Variant = null            # ...and the schedule they were made from
 
-## The words heard as the spine follows them ([member SpinePart.follower]: subtitle word -> spoken index, -1 for none; when each
+## The words heard as the spine follows them ([member SpineState.follower]: subtitle word -> spoken index, -1 for none; when each
 ## spoken word began and ended, -1 unknown), and the acts as its gaps part placed them (`[{a, t0, s}]` by start time).
 var _map: Array:
 	get: return _follower().map
@@ -269,6 +269,7 @@ func _build_world() -> void:
 	_fill.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
 	_desk = DeskDress.new(_lamp, _fill)
 	_desk.light.format = self
+	_desk.light.root = _root3
 	_desk.light.vfov = float((format.part_by("world")).setting("fov"))
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color(0.8, 0.88, 1.0)
@@ -391,7 +392,7 @@ func _reset_reading() -> void:
 	if not _doc.is_empty():
 		for k in (_doc["spoken"] as PackedInt32Array):
 			norms.append(String((_doc["words"][k] as Dictionary)["norm"]))
-	(format.part_by("spine")).call("follow_words", norms, PackedByteArray(), _start_si, _est_t)
+	SpineState.of(format).follow_words(norms, PackedByteArray(), _start_si, _est_t)
 	(format.part_by("gaps")).call("take_acts", _doc.get("actions", []))
 
 
@@ -528,9 +529,9 @@ func _texture_for(key: String) -> Texture2D:
 
 ## Map the spoken words onto the chapter's, as far as they have arrived: the book's sequential match with
 ## a resync window, against spoken words only.
-## The words as the spine follows them ([member SpinePart.follower]).
+## The words as the spine follows them ([member SpineState.follower]).
 func _follower() -> ReadingFollower:
-	return (format.part_by("spine")).get("follower")
+	return SpineState.of(format).follower
 
 
 ## Where the acts fell, as the gaps part placed them: the page's scrolls worked out again from them ([method _build_flings]).

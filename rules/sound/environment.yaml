@@ -12,6 +12,7 @@
 # The code gives: {{kind}} and {{about}} (the kind of sound and what it is), {{title}} (the note's, maybe empty), {{seconds}} (how
 # long a sound is heard by default), the lists `fields` ({key, label, blurb, range}), `words` ({key, label, blurb}; `has_words`) and
 # `calls` ({key, about}; `has_calls`, a creature's), and `tools`.
+# Its tools' words (`tools`, `replies`, `instructions`) are read by EnvironmentSoundTools, which gives {{least}}, {{most}} and {{heard}}.
 system:
   - >-
       You are a sound designer working with an author in Ghost Notes, an app that makes a video from a note{{#title}} (this one
@@ -123,3 +124,46 @@ turn:
   - "THE AUTHOR:"
   - ""
   - "{{message}}"
+
+# THE DESIGNER'S TOOLS (EnvironmentSoundTools), each by its row; the text's own tools beside them (TextTools) say their own.
+tools:
+  hear:
+    label: Hear
+    blurb: >-
+      Make the sound as its properties stand now and hear it alone, as it plays under the voice: its loudness over time and how much it
+      swings, how bright it is, how its power falls in the low, middle and high, which side it leans to, and how many sudden rises it has
+      (drops, crackles, chirps, slaps) - with any property that could not be used as written.
+    args:
+      seconds: >-
+        How long to hear it, {{least}} to {{most}} seconds ({{heard}} when left out): longer for a sound that swells and fades slowly.
+
+# What hearing adds to the text's own tools' instructions.
+instructions: >-
+  hear makes the sound as its properties stand now and tells you what it sounds like as numbers; hear it before you change it, and
+  again after each change, and compare.
+
+# What the designer's tools answer.
+replies:
+  closed: "The sound is closed: the author has left it. Stop here."
+
+# WHAT HEAR ANSWERS (EnvironmentSoundDesign.hear, the `hear` tool's): the sound gone, its text not read, or what it is - each key
+# left out, each value held to its bounds, each thing made safe - then its numbers (SoundMeasure, rules/sound/measure.yaml), or
+# that it makes no sound. The code gives {{why}} (what is wrong with the text: `not_an_object` or `nothing`), {{line}} (the sound
+# in a line), the lists `unknown`, `held` and `notes`, `silent`, and {{measured}}.
+gone: "The sound is no longer round the scene: the author has left it. Stop here."
+unread: "{{why}}: read it and fix it before hearing it."
+heard:
+  - "It is: {{line}}"
+  - each: unknown
+    say: "Left out - not a property or word of this sound: {{it}}"
+  - each: held
+    say: "Held to its bounds: {{it}}"
+  - each: notes
+    say: "Made safe: {{it}}"
+  - when: silent
+    say: It makes no sound as it stands.
+  - when: "!silent"
+    insert: measured
+# What is wrong with the text the designer left, where it makes no sound (EnvironmentSoundDesign.landed).
+not_an_object: "the sound's properties are not a JSON object"
+nothing: those properties make it nothing

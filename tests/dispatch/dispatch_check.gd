@@ -562,8 +562,8 @@ func _run() -> void:
 	# it would go at the voice's pace, far quicker)
 	var reply_text := String(actions[reply_i]["text"])
 	var keyed := keys_r[keys_r.size() - 1] - keys_r[0]
-	var first_said = md.spine().word_t0(int(actions[reply_i]["from"]))
-	var said_for = md.spine().word_t1(int(actions[reply_i]["to"]) - 1) - first_said
+	var first_said = md.spine().state.word_t0(int(actions[reply_i]["from"]))
+	var said_for = md.spine().state.word_t1(int(actions[reply_i]["to"]) - 1) - first_said
 	var gaps := PackedFloat32Array()
 	for c in range(1, keys_r.size()):
 		gaps.append(keys_r[c] - keys_r[c - 1])
@@ -646,7 +646,7 @@ func _run() -> void:
 	_bridge_live(st, md.feed)
 	_environment(md)
 	# captions
-	md.spine().follower.extend(words)
+	md.spine().state.follower.extend(words)
 	_ok(not md.spine().captioned(mid, mid, 0.0) and md.spine().captioned(hello, hello, 0.0),
 		"a typed word is captioned, or a spoken one is not")
 	# a word read off the tablet's page as it lights there is not captioned (the control: the room's own words after it are)
@@ -655,9 +655,9 @@ func _run() -> void:
 	var own_w := -1
 	for k in sp_all.size() - 1:
 		if read_w < 0 and sp_all[k] == "three" and sp_all[k + 1] == "nights":
-			read_w = md.spine().follower.map.find(k + 1)
+			read_w = md.spine().state.follower.map.find(k + 1)
 		if own_w < 0 and sp_all[k] == "a" and sp_all[k + 1] == "word":
-			own_w = md.spine().follower.map.find(k + 1)
+			own_w = md.spine().state.follower.map.find(k + 1)
 	_ok(read_w >= 0 and own_w >= 0 and not md.spine().captioned(read_w, read_w, 0.0) and md.spine().captioned(own_w, own_w, 0.0),
 		"a word read off the tablet as it lights is not captioned, the room's own words are (%d, %d)" % [read_w, own_w])
 	# live reading
@@ -751,7 +751,7 @@ func _reseed_live(md: DispatchPart, body: String, words: Array, at: float) -> vo
 	var feet_was := str(set_was.footprints)
 	(subs.document["dispatch"] as Dictionary)["seed"] = 11
 	md._ensure_doc()
-	var kept = not held.is_empty() and md.rests().held() == held and md.spine().built_n == fed
+	var kept = not held.is_empty() and md.rests().held() == held and md.spine().state.built_n == fed
 	for i in held:
 		kept = kept and absf(md.act_starts()[i] - starts[i]) < 0.001
 	_ok(md._seed == 11 and md._set != set_was and str(md._set.footprints) != feet_was and md.radar()._clutter
@@ -760,7 +760,7 @@ func _reseed_live(md: DispatchPart, body: String, words: Array, at: float) -> vo
 			% held.size())
 	subs.document["source"] = body + "\n\nOne more line."
 	md._ensure_doc()
-	_ok(md.rests().held().is_empty() and md.spine().built_n == -1, "control: the note's words changed load it again")
+	_ok(md.rests().held().is_empty() and md.spine().state.built_n == -1, "control: the note's words changed load it again")
 
 
 ## The gain, the bell and the lamp, on the fixture's night.
@@ -847,14 +847,14 @@ func _gain_bell_lamp(md: DispatchPart, actions: Array, t0: PackedFloat32Array, h
 		"the lamp goes out at its click, dark in a moment, the camera on the whole desk (the control: lit before - %.2f, %s, %d, %s)" % [lit_before, dark, clicked, md.looking_at(click + 0.5)])
 	# the outro waits for the desk: what it does after the last word (lamp, hesitation, sleep) is seen before the fade
 	# (control: timed from the last word alone, already fading)
-	var last = md.spine().word_t1(md.spine().spoken_n - 1)
-	var after = md.spine().after_last()
+	var last = md.spine().state.word_t1(md.spine().state.spoken_n - 1)
+	var after = md.spine().state.after_last()
 	var outro := md.feed.tail()
 	md._now = last + 2.0
-	var seen = md.spine().end_fade()
+	var seen = md.spine().state.end_fade()
 	md._now = last + after + outro + 0.1
-	var black = md.spine().end_fade()
-	var by_word := ShowOpening.end_fade(last + 2.0, md.spine().follower, md.spine().spoken_n, outro)
+	var black = md.spine().state.end_fade()
+	var by_word := ShowOpening.end_fade(last + 2.0, md.spine().state.follower, md.spine().state.spoken_n, outro)
 	_ok(outro > 2.0 and after > 3.0 and is_equal_approx(seen, 1.0) and black < 0.001 and by_word < 1.0,
 		"the outro waits for what the desk does after the last word, black as it runs out (the control: from the last word, %.2f at 2 s; %.1f s of desk)" % [by_word, after])
 
@@ -879,9 +879,9 @@ func _receiver(st: SubViewport, feed: ShowFeed) -> void:
 	var s_i := _first(acts, "static")
 	var c_i := int(typed[0])
 	var r_i := int(typed[1])
-	var first0 = md.spine().word_t0(int(acts[c_i]["from"]))
-	var first1 = md.spine().word_t1(int(acts[c_i]["from"]))
-	var last1 = md.spine().word_t1(int(acts[c_i]["to"]) - 1)
+	var first0 = md.spine().state.word_t0(int(acts[c_i]["from"]))
+	var first1 = md.spine().state.word_t1(int(acts[c_i]["from"]))
+	var last1 = md.spine().state.word_t1(int(acts[c_i]["to"]) - 1)
 	var shut := -1.0
 	var t := md.act_starts()[s_i] + 0.05
 	while t < last1 + float(md.receiver().setting("tail")) - 0.05:
@@ -903,7 +903,7 @@ func _receiver(st: SubViewport, feed: ShowFeed) -> void:
 	var stretches := md.sound_plan().filter(func(x: Dictionary) -> bool: return String(x.get("kind", "")) == "static")
 	_ok(stretches.size() == 1 and not (stretches[0]["under"] as Array).is_empty(),
 		"the static and the voice on it are one stretch of the receiver's sound (%d)" % stretches.size())
-	var room_mid = md.spine().word_t0(int(acts[r_i]["from"])) + 0.05
+	var room_mid = md.spine().state.word_t0(int(acts[r_i]["from"])) + 0.05
 	_ok(not (acts[r_i] as Dictionary).has("heard") and md.receiver().storm_at(room_mid).is_empty(),
 		"the control: the room's own typed line opens nothing on the receiver")
 
@@ -991,9 +991,7 @@ func _grid_and_film(st: SubViewport, feed: ShowFeed) -> void:
 	sf.stop()
 	md._exit_tree()
 	md.format.queue_free()
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)
+	Files.remove_tree(dir)
 
 
 ## The tablet browsed, on the browsing note: what its screen shows as each page is reached.
@@ -1111,7 +1109,7 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 		and String(posting["typed"]) == "Be pat"
 		and float(posting["kb"]) > 0.9 and chat.reply_rect.end.y + down.call(posting).y < ScreenBrowsing.SIZE.y
 			* (1.0 - BrowserChrome.KEYBOARD)
-		and keyed[5] >= md.spine().word_t0(int(acts[post_i]["from"])) and sent < INF and String(after["field"]) != "reply"
+		and keyed[5] >= md.spine().state.word_t0(int(acts[post_i]["from"])) and sent < INF and String(after["field"]) != "reply"
 		and after.get("touch") == chat.send_rect().get_center() + down.call(after),
 		"a reply is typed into the page's message box as it is said, clear of the keyboard, and sent (the control: a page that takes none has no box - %s)" % String(posting["typed"]))
 	var again: Dictionary = up.call(13)
@@ -1206,7 +1204,7 @@ func _clock_mid_way(md: DispatchPart, body: String, parsed: Dictionary, words: A
 	var part := [mid.clock().clock_at(turn + 59.0 - since).get("to", ""), mid.clock().clock_at(turn + 61.0 - since).get("to", "")]
 	var far := mid._t0[up] + SpinePart.FADE / mid._sp[up]
 	var counted := ClockPart.text(int(md._actions[up]["clock"]) + int(floor((turn + 61.0 - since - far) / 60.0)))
-	_ok(mid.spine().follower.start_si == k and far < -1000.0 and whole == ["23:40", "23:41"] and part == whole and counted
+	_ok(mid.spine().state.follower.start_si == k and far < -1000.0 and whole == ["23:40", "23:41"] and part == whole and counted
 		!= "23:41",
 		"a reading started past the fade turns its clock where a whole one does (%s, %s; counted from the far past %s)"
 			% [part, whole, counted])
@@ -1224,9 +1222,10 @@ func _black_tablet_clip(md: DispatchPart, actions: Array, t0: PackedFloat32Array
 				up = i
 	var black0 := md._end_of(down)
 	var turn := t0[up] + SpinePart.FADE / md._sp[up]
-	_ok(md.spine().fade_at(t0[down] - 0.1) == 0.0 and md.spine().fade_at(black0 + 0.01) == 1.0
-		and md.spine().fade_at(t0[up] - 0.01) == 1.0
-		and md.spine().fade_at(turn + 0.05) == 0.0 and md.spine().fade_at(t0[up] + SpinePart.FADE * 0.5 / md._sp[up]) > 0.0,
+	var spine_st: SpineState = md.spine().state
+	_ok(spine_st.fade_at(t0[down] - 0.1) == 0.0 and spine_st.fade_at(black0 + 0.01) == 1.0
+		and spine_st.fade_at(t0[up] - 0.01) == 1.0
+		and spine_st.fade_at(turn + 0.05) == 0.0 and spine_st.fade_at(t0[up] + SpinePart.FADE * 0.5 / md._sp[up]) > 0.0,
 		"the picture goes down to black and comes back up over its fades")
 	var before: Dictionary = md.clock().clock_at(turn - 0.2)
 	var turning: Dictionary = md.clock().clock_at(turn + ClockPart.TURN * 0.5)
@@ -1353,7 +1352,7 @@ func _black_tablet_clip(md: DispatchPart, actions: Array, t0: PackedFloat32Array
 		if sp[k] == "three" and sp[k + 1] == "nights":
 			read_si = k + 1
 			break
-	var reading = md.tablet()._page_lit(p1, md.spine().word_t0(read_si) + 0.05) if read_si >= 0 else {}
+	var reading = md.tablet()._page_lit(p1, md.spine().state.word_t0(read_si) + 0.05) if read_si >= 0 else {}
 	var after_page = md.tablet()._page_lit(p2, md.tablet()._page_end(p2) - 0.5)
 	_ok(not reading.is_empty() and (reading["times"] as Dictionary).size() >= 3 and int(reading["cur"]) >= 0
 		and after_page.is_empty(),
@@ -1403,17 +1402,15 @@ func _black_tablet_clip(md: DispatchPart, actions: Array, t0: PackedFloat32Array
 		var tex = md.screens().clip_frame(key, secs)
 		frames.append(int(md.screens()._clip_tex[key]["i"]) if tex != null else -1)
 	var showing := bool(tv.get_shader_parameter("has_face"))
-	for k in 3:
-		DirAccess.remove_absolute(dir.path_join("%04d.jpg" % k))
-	DirAccess.remove_absolute(dir)
+	Files.remove_tree(dir)
 	md.screens()._clips = {}
 	_ok(snowing and showing and frames == [0, 1, 2, 0],
 		"a clip not imported is the screen's static; imported, its frames play at its pace and loop (%s %s %s)"
 			% [snowing, showing, str(frames)])
 	# a voice with no phone, said as a paragraph, comes in on the receiver
 	var said_i := _first(actions, "receiver")
-	var w0 = md.spine().word_t0(int(actions[said_i]["from"]))
-	var w1 = md.spine().word_t1(int(actions[said_i]["from"]))
+	var w0 = md.spine().state.word_t0(int(actions[said_i]["from"]))
+	var w1 = md.spine().state.word_t1(int(actions[said_i]["from"]))
 	_ok(float(md.receiver().storm_at((w0 + w1) * 0.5).get("voice", 0.0)) > 0.0,
 		"a paragraph in a voice with no phone comes in on the receiver, the needle moving with it")
 
@@ -1468,7 +1465,7 @@ func _picture_after_block(md: DispatchPart) -> void:
 		var last_key: Dictionary = keys.back()
 		var typed_by := md._t0[sess] + float((last_key["times"] as PackedFloat32Array)[-1]) / md._sp[sess]
 		var sp: Dictionary = md.pictures().spans[0]
-		got[order] = [md.pictures().comes_in(sp), typed_by, md.spine().word_t1(int(sp["from"]) - 1) + 0.1]
+		got[order] = [md.pictures().comes_in(sp), typed_by, md.spine().state.word_t1(int(sp["from"]) - 1) + 0.1]
 	var a: Array = got["after"]
 	var b: Array = got["before"]
 	_ok(float(a[0]) < INF and float(a[0]) > float(a[1]) and float(b[0]) < float(b[1])
@@ -1490,7 +1487,7 @@ func _picture_after_hesitation(md: DispatchPart) -> void:
 		md.format.take_words(ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32))
 		var sp: Dictionary = md.pictures().spans[0]
 		var from := int(sp["from"])
-		got[wait.is_empty()] = [md.pictures().comes_in(sp), md.spine().word_t1(from - 1), md.spine().word_t0(from)]
+		got[wait.is_empty()] = [md.pictures().comes_in(sp), md.spine().state.word_t1(from - 1), md.spine().state.word_t0(from)]
 	var held: Array = got[false]
 	var bare: Array = got[true]
 	_ok(float(held[0]) >= float(held[1]) + 3.0 and float(held[0]) < float(held[2])
@@ -1530,7 +1527,7 @@ func _typing_cadence(md: DispatchPart) -> void:
 	md.format.take_words(words)
 	var keys: PackedFloat32Array = md._chars.get(ti, PackedFloat32Array())
 	var n := spans.size()
-	var said := func(k: int) -> float: return md.spine().word_t0(from + k)
+	var said := func(k: int) -> float: return md.spine().state.word_t0(from + k)
 	var c0 := func(k: int) -> int: return int((spans[k] as Dictionary)["c0"])
 	var c1 := func(k: int) -> int: return int((spans[k] as Dictionary)["c1"])
 	var behind := 0
@@ -1571,13 +1568,13 @@ func _said_keys_typing(md: DispatchPart) -> void:
 	var late := 0
 	for k in spans.size():
 		if keys.is_empty() or keys[int((spans[k] as Dictionary)["c1"]) - 1] \
-			>= md.spine().word_t0(int((spans[k] as Dictionary)["word"])):
+			>= md.spine().state.word_t0(int((spans[k] as Dictionary)["word"])):
 			late += 1
-	var last_said = md.spine().word_t0(int((spans.back() as Dictionary)["word"])) if not spans.is_empty() else INF
+	var last_said = md.spine().state.word_t0(int((spans.back() as Dictionary)["word"])) if not spans.is_empty() else INF
 	var text_n := String(a.get("text", "")).length()
 	var tail_done := keys[text_n - 1] if not keys.is_empty() else INF
 	var panel_up := md._t0[si] + float(md._actions[si]["rest"]) / md._sp[si]
-	var first_said = md.spine().word_t0(int(a.get("from", 0)))
+	var first_said = md.spine().state.word_t0(int(a.get("from", 0)))
 	_ok(ti > si and late == 0 and not keys.is_empty() and keys[0] >= panel_up - 0.001 and tail_done < INF and tail_done
 		> last_said
 		and tail_done - first_said > 2.0,
@@ -1595,7 +1592,7 @@ func _call_across_black(md: DispatchPart) -> void:
 	md._now = 0.0
 	md.format.take_words(ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32))
 	var spoken: PackedStringArray = md._parsed["spoken"]
-	var late = md.spine().word_t0(spoken.find("morning")) + 1.0
+	var late = md.spine().state.word_t0(spoken.find("morning")) + 1.0
 	var secs = md.phones().call_secs("VAN", late)
 	var show_secs = late - md.phones().call_began("VAN", late)
 	var want := float((6 * 60 + 41 + 24 * 60) - (22 * 60 + 40)) * 60.0
@@ -1619,7 +1616,7 @@ func _call_across_black(md: DispatchPart) -> void:
 	var mid_secs = md.phones().call_secs("VAN", late - since)
 	var began = md.phones().call_began("VAN", late - since)
 	var raw_fade := md.act_starts()[_first(md._actions, "fade")]
-	_ok(md.spine().follower.start_si == k and absf(mid_secs - secs) < 120.0 and raw_fade < began,
+	_ok(md.spine().state.follower.start_si == k and absf(mid_secs - secs) < 120.0 and raw_fade < began,
 		"a call held across a black, the reading started past it, has been on the hours the clock jumped (%s, whole %s; the control: the fades' own starts lie before the call began, %.0f s against %.0f s)"
 			% [PhonesPart.call_time(int(mid_secs)), PhonesPart.call_time(int(secs)), raw_fade, began])
 
@@ -1652,7 +1649,7 @@ func _timer_mid_way(md: DispatchPart) -> void:
 	md.format.take_words(later)
 	var mid_secs = (at - since) - md.phones().call_began("AISLE", at - since)
 	var far_secs := (at - since) - md.act_starts()[_first(md._actions, "call")]
-	_ok(md.spine().follower.start_si == k and whole_secs > 5.0 and absf(mid_secs - whole_secs) < 2.0 and far_secs > 3600.0,
+	_ok(md.spine().state.follower.start_si == k and whole_secs > 5.0 and absf(mid_secs - whole_secs) < 2.0 and far_secs > 3600.0,
 		"a call begun before a mid-way start has run as long as in a whole reading (%.1f s, whole %.1f s; from the far past %.0f s)"
 			% [mid_secs, whole_secs, far_secs])
 
@@ -1673,15 +1670,16 @@ func _opens_black(st: SubViewport) -> void:
 		md.format.take_words(ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32, 0.35, 9.0))
 		return md
 	var titled: DispatchPart = made.call("title")
-	var op = titled.spine().opening()
+	var spine_st: SpineState = titled.spine().state
+	var op = spine_st.opening()
 	var up := titled.act_starts()[_first(titled._actions, "fade")]
 	var shows := ShowOpening.title_alpha("title", op - 2.0, op, true)
-	_ok(op < INF and titled.spine().fade_at(op - 2.0) == 0.0 and shows > 0.9 and titled.looking_at(op - 2.0) == "home"
-		and titled.spine().fade_at(op + float(titled.spine().setting("black_tail")) + 0.05) == 1.0 and titled.looking_at(up - 0.5)
-			== "clock"
-		and titled.spine().fade_at(up + SpinePart.FADE + 0.05) == 0.0,
+	var after: float = op + float(titled.spine().setting("black_tail")) + 0.05
+	_ok(op < INF and spine_st.fade_at(op - 2.0) == 0.0 and shows > 0.9 and titled.looking_at(op - 2.0) == "home"
+		and spine_st.fade_at(after) == 1.0 and titled.looking_at(up - 0.5) == "clock"
+		and spine_st.fade_at(up + SpinePart.FADE + 0.05) == 0.0,
 		"opening in the black on a title: the title over the blurred desk, then black as it goes, then up on the clock (%.2f under the title, %.2f after)" % [
-			titled.spine().fade_at(op - 2.0), titled.spine().fade_at(op + float(titled.spine().setting("black_tail")) + 0.05)])
+			spine_st.fade_at(op - 2.0), spine_st.fade_at(after)])
 	# ...and played, its frame draws it: the title its opening part's, standing before the black; the picture black in the black
 	# (the control that fails: a frame that never reaches its parts leaves the title unseen and the picture lit)
 	var timed := TimedFeed.new()
@@ -1697,12 +1695,12 @@ func _opens_black(st: SubViewport) -> void:
 	_ok(named and dark, "...played, the desk's frame draws its opening: the title standing (%.2f) before the black, the picture black in it (%.2f)" % [
 		opening_part.title().alpha if opening_part != null and opening_part.title() != null else -1.0,
 		titled.world_env.adjustment_brightness if titled.world_env != null else -1.0])
-	var held = titled.spine().pull(op - 0.3, op) == 0.0 \
-		and titled.spine().pull(op + float(titled.spine().setting("black_tail")) + 0.05, op) == 1.0
+	var held = titled.spine().state.pull(op - 0.3, op) == 0.0 \
+		and titled.spine().state.pull(op + float(titled.spine().setting("black_tail")) + 0.05, op) == 1.0
 	var usual := ShowOpening.pull("title", op - 0.3, op, true) > 0.0
 	_ok(held and usual, "...its blur never lifts on the desk: held as it goes black, gone in the black (the control: a show's usual pull is lifting by then)")
 	var plain: DispatchPart = made.call("none")
-	_ok(plain.spine().fade_at(0.5) == 1.0 and plain.spine().fade_at(plain.spine().opening() - 2.0) == 1.0,
+	_ok(plain.spine().state.fade_at(0.5) == 1.0 and plain.spine().state.fade_at(plain.spine().state.opening() - 2.0) == 1.0,
 		"the control: with no title to open on, black from the start")
 	titled.format.queue_free()
 	plain.format.queue_free()

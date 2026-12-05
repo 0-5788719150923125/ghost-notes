@@ -143,7 +143,7 @@ func _touch_lock(abs_dir: String) -> void:
 func clear_lock(dir: String) -> void:
 	var p := _lock_path(ProjectSettings.globalize_path(dir))
 	if FileAccess.file_exists(p):
-		DirAccess.remove_absolute(p)
+		Files.remove(p)
 
 
 func _fresh(path: String, now: float) -> bool:

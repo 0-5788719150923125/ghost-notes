@@ -46,7 +46,8 @@ func _run() -> void:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s ran to its end (a script error stops it - see above)" % (check as Callable).get_method())
 	_ok(Rules.missing.is_empty(), "every prompt rendered whole: %s" % ", ".join(Rules.missing))
-	_clean()
+	Files.remove_tree(ROOT)
+	TableEpisode.root = TableEpisode.ROOT
 	print("cardless_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
@@ -68,7 +69,7 @@ func _episode(seed: int, from := "none") -> TableEpisode:
 	var ep := TableEpisode.open("bare-show", seed)
 	if DirAccess.dir_exists_absolute(ep.dir):
 		for f in DirAccess.get_files_at(ep.dir):
-			DirAccess.remove_absolute(ep.dir.path_join(f))
+			Files.remove(ep.dir.path_join(f))
 	ep.write_json("plan", _plan(from))
 	return ep
 
@@ -103,7 +104,7 @@ func _steps() -> bool:
 
 func _lands() -> bool:
 	var ep := _episode(13)
-	DirAccess.remove_absolute(ep.file_of("plan"))
+	Files.remove(ep.file_of("plan"))
 	var prod := TableProducer.new(ep, {"title": "Show", "brief": "A brief.", "deck": [], "chooses": true})
 	var reply := JSON.stringify({"episode_title": "THEY STOPPED LAUGHING",
 		"beats": [{"name": "The Hook", "asks": "x", "work": "  the base goes on  "},
@@ -121,7 +122,7 @@ func _lands() -> bool:
 		"a plan of neither beats nor a spread is refused")
 	# the control: a plan of cards that says it draws from nowhere is staged from a deck
 	var carded := _episode(14, "deck")
-	DirAccess.remove_absolute(carded.file_of("plan"))
+	Files.remove(carded.file_of("plan"))
 	var cprod := TableProducer.new(carded, {"title": "Show", "brief": "A brief.", "deck": FixtureDeck.cards()})
 	err = cprod._land_plan(JSON.stringify({"episode_title": "x",
 		"spread": {"name": "s", "positions": [{"name": "a", "asks": "x"}, {"name": "b", "asks": "y"}]},
@@ -277,13 +278,3 @@ func _own_work() -> bool:
 		and one.contains("THE HANDS IN THIS PASSAGE") and one.contains("the base is laid on"),
 		"its reader is told its beat's planned work, never acts on disk, and no act or quiet mark of the table's")
 	return true
-
-
-func _clean() -> void:
-	var base := ProjectSettings.globalize_path(ROOT)
-	for show in (DirAccess.get_directories_at(base) if DirAccess.dir_exists_absolute(base) else PackedStringArray()):
-		for ep in DirAccess.get_directories_at(base.path_join(show)):
-			var d := base.path_join(show).path_join(ep)
-			for f in DirAccess.get_files_at(d):
-				DirAccess.remove_absolute(d.path_join(f))
-	TableEpisode.root = TableEpisode.ROOT

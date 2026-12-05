@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Cameras
 
-## Cameras - the cameras a show sees through, as a list (the Camera card's Cameras, [CameraCard]): each entry one camera of a
+## Cameras - the cameras a show sees through, as a list (the Camera card's Cameras, [CameraList]): each entry one camera of a
 ## [constant REGISTRY] sort with its own settings, as the Props card lists props. EACH SORT IS ONE FORMAT'S (its row's `format`):
 ## only that format reads it, and the card lists the cameras of the format in use alone ([method of]). The list is in priority
 ## order: where two cameras both want a moment, the one higher in the list has it. A sort left off the list is never used, save

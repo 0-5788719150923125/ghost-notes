@@ -387,4 +387,4 @@ func _abandon(again: bool) -> void:
 func _forget_own() -> void:
 	for p: Variant in (_making.get("got", {}) as Dictionary).values():
 		if bool((p as Dictionary).get("own", false)):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(String((p as Dictionary)["wav"])))
+			Files.remove(String((p as Dictionary)["wav"]))

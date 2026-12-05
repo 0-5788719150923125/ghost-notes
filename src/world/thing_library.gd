@@ -381,7 +381,7 @@ static func _moved(e: Dictionary, was: String, file := "") -> String:
 	var old := file if not file.is_empty() else dir().path_join(Manuscript.slug(was) + ".json")
 	if err.is_empty() and Manuscript.slug(String(e["name"])) != Manuscript.slug(was) and old \
 		!= dir().path_join(Manuscript.slug(String(e["name"])) + ".json"):
-		DirAccess.remove_absolute(old)
+		Files.remove(old)
 	return err
 
 

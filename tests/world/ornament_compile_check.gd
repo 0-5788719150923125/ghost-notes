@@ -122,7 +122,7 @@ func _run() -> void:
 		spread = hi - lo
 	_ok(img != null and spread > 0.2, "its swatch is photographed, no flat field (spread %.2f)" % spread)
 	for p in paths:
-		DirAccess.remove_absolute(String(p))
+		Files.remove(String(p))
 	var tv := Ornaments.shader_for(base, GOOD, TEX)
 	_ok(tv != base and tv.get_shader_uniform_list().size() == plain.get_shader_uniform_list().size(),
 		"a texture's body compiles into a variant, an ornament's beside it (%d of %d)"
@@ -140,7 +140,7 @@ func _run() -> void:
 	_ok(timg != null and _spread(timg) > 0.2, "the texture's swatch is photographed, no flat field (spread %.2f)"
 		% (_spread(timg) if timg != null else 0.0))
 	for p in tpaths:
-		DirAccess.remove_absolute(String(p))
+		Files.remove(String(p))
 	var coal := {"name": "coal",
 		"parts": [{"shape": "ball", "size": [6, 4, 5], "lumpy": 0.8, "facets": true, "material": "coal"}]}
 	var coal_mats := {"coal": {"kind": "stone", "color": "#161616", "color2": "#2e2e30", "polish": 0.0, "texture": "pitted",
@@ -151,7 +151,7 @@ func _run() -> void:
 		Vector2.ZERO)
 	_ok(glints == 0 and shine > 0,
 		"a pitted stone's underside in its 3D view shows no white glint (%d), a chrome ball its highlight (%d)" % [glints, shine])
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR))
+	Files.remove(DIR)
 	print("ornament_compile_check: %s (%d failure%s)"
 		% ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)

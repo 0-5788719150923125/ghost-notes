@@ -346,6 +346,14 @@ func take_facet(facet: String, property: String, v: Variant) -> void:
 	if facet == "look":
 		_take_look(property, v)
 		return
+	if facet == "camera" and CameraFollow.FIELDS.has(property):
+		var f: Dictionary = camera_follow.duplicate()
+		if v == null:
+			f.erase(property)
+		else:
+			f[property] = v
+		set_camera_follow(f)
+		return
 	match facet + "." + property:
 		"bookends.intro":
 			set_intro_hold(float(v))
@@ -355,8 +363,19 @@ func take_facet(facet: String, property: String, v: Variant) -> void:
 			set_outro_hold(float(v))
 		"bookends.opening":
 			set_opening(String(v))
+		"camera.severity":
+			set_camera(float(v))
 		_:
 			push_error("Director: the show plays no %s.%s" % [facet, property])
+
+
+## What the show makes the note's facet [param facet] [param property] with now, where that differs by what plays: a camera's
+## follow at the format in use's own ([method Format.follow_of]). Null where the facet's own made value holds ([method
+## Facets.made]).
+func made_of(facet: String, property: String) -> Variant:
+	if facet == "camera" and CameraFollow.FIELDS.has(property):
+		return CameraFollow.settings(Format.follow_of(resolved_format()), {})[property]
+	return null
 
 
 ## The note's look at [param property] (facet `look`): a filter's amount, the tonemapper, a tonemapper's own adjustment

@@ -5,12 +5,16 @@ class_name PageState
 ## that lays the page out (a lesson's desk, a letter, an episode, a book's hand) fills it, and the desk, a letter and the pen's
 ## gestures frame and pose by it. The actions laid out on it, each written item's typeset record and ink, the hand's seed, the
 ## look, the pen and the surface in the world, the moment the reading is at - and, worked out once the actions are laid out,
-## each action's page and how a camera frames it.
+## each action's page and how a camera frames it. What the pen's plan ([PenPart]) asks of its page is answered here, as is
+## where a book's leaf is as the plan turns it ([method leaf_turn]) and where the pen writes on it ([method writing_at]).
 ##
 ## Test: tests/world/letter_check.gd, tests/table/episode_desk_check.gd, tests/format/notebook_check.gd.
 
 ## How long the pen takes to be picked up, from lying on the desk to over the first stroke (seconds; [method pick_up]).
 const PICK_UP := 2.2
+## Where the pen waits off a pad while a page turns (px of the page: right of its edge, level with its top margin), where no
+## surface says ([method park]).
+const PARK := Vector2(LegalPad.PW + 90.0, LegalPad.FIRST_RULE * 0.5)
 
 var now := 0.0
 var actions: Array = []             # as the part that lays the page out laid them
@@ -37,6 +41,10 @@ var _indexed: Array = []            # the actions all that is of
 var _pages_now := NAN               # [method pages] as last worked out: the moment, the plan and what it gave
 var _pages_rev := -1
 var _pages_got := Vector2i.ZERO
+## The leaf's place and where the pen writes, as last asked ([method leaf_turn], [method writing_at]): made again only where they
+## changed.
+var _leaf_turn: BookKit.LeafTurn = null
+var _writing: BookKit.WritingAt = null
 
 
 ## The page's state in format [param f] (its `page`), null where it has none: taken once by a reader, so a part put in its owner's
@@ -160,6 +168,248 @@ func world(p: Vector2, lift: float) -> Vector3:
 	return pad.call(&"world", p, lift)
 
 
+## Whether the pages are a book's leaves ([BookSurface]), a spread at a time; else a pad's.
+func on_book() -> bool:
+	return pad is BookSurface
+
+
+# --- what the pen's plan asks ---------------------------------------------------------------------------------
+# When the pen does each thing, and its nib's way between, are its pen part's ([PenPart], [PenWay]); what it asks of the page it
+# writes on is answered here. A part beside the page answers for it where it does more (`writing_action_point`,
+# `writing_pen_during`: the pen's gestures').
+
+## Where the pen waits off the page while one turns: its surface's ([method LegalPad.park], [constant PARK]).
+func park() -> Vector2:
+	return pad.call(&"park") if pad != null else PARK
+
+
+## Where the nib waits with nothing to do: beside the page's head, its surface's.
+func head() -> Vector2:
+	return pad.call(&"head") if pad != null else LegalPad.head_of()
+
+
+## How long action [param i] takes the pen: its ink's, else what the script gave it.
+func length_of(i: int) -> float:
+	var a: Dictionary = actions[i]
+	return float((strokes.get(String(a["id"]), {}) as Dictionary).get("length", a.get("write", 0.0)))
+
+
+## When the pen is over the page, the page seen until [param t]: [param lead] (a camera's lead to it), then the pick-up.
+static func in_hand_by(t: float, lead: float) -> float:
+	return t + lead + PICK_UP
+
+
+## Where the pen rests after writing at [param p] ([method Pen.rest_near]), kept over the page (its surface's room).
+func rest_near(p: Vector2) -> Vector2:
+	var r := Pen.rest_near(p, LegalPad.PX_PER_PT)
+	var room: Rect2 = pad.call(&"rest_room") if pad != null else LegalPad.rest_room_of()
+	return Vector2(clampf(r.x, room.position.x, room.end.x), clampf(r.y, room.position.y, room.end.y))
+
+
+## Where the nib is as it does action [param a] ([param i] of [param plan]), begun at [param start]: the page's own.
+func pen_during(a: Dictionary, i: int, start: float, plan: PenState) -> Dictionary:
+	match String(a["kind"]):
+		"pad", "pad-text", "draw":
+			var sched: Dictionary = strokes.get(String(a["id"]), {})
+			var nib := Pen.on_strokes(sched.get("strokes", []), plan.ink_time(i, now))
+			return {"p": (a["at"] as Vector2) + (nib["at"] as Vector2) * float(a["k"]) * LegalPad.PX_PER_PT,
+				"lift": float(nib["lift"])}
+		"strike":
+			var of := int(a.get("of", -1))
+			if of >= 0:
+				var u := clampf((now - start) / maxf(float(a["write"]), 0.01), 0.0, 1.0)
+				var walked := along(struck_path(a), u)
+				# (an odd count: the pen is on its way from one row's end to the next row's start)
+				return {"p": walked[walked.size() - 1], "lift": Pen.REST_LIFT * 0.5 if walked.size() % 2 == 1 else 0.0}
+		"point":
+			return {"p": Pen.pointing(point_path(a), now - start, plan.end[i] - start), "lift": Pen.POINT_LIFT}
+	return {"p": head(), "lift": Pen.REST_LIFT}
+
+
+## Where an action's writing begins ([param first]) or ends, on the page: the page's own.
+func action_point(a: Dictionary, first: bool) -> Vector2:
+	match String(a["kind"]):
+		"pad", "pad-text", "draw":
+			var lines: Array = (strokes.get(String(a["id"]), {}) as Dictionary).get("strokes", [])
+			if not lines.is_empty():
+				var pts: PackedVector2Array = (lines[0 if first else lines.size() - 1] as Dictionary)["points"]
+				return (a["at"] as Vector2) + pts[0 if first else pts.size() - 1] * float(a["k"]) * LegalPad.PX_PER_PT
+			return a.get("at", Vector2(LegalPad.PW * 0.5, LegalPad.PH * 0.3))
+		"strike":
+			var of := int(a.get("of", -1))
+			if of >= 0:
+				var path := struck_path(a)
+				return path[0] if first else path[path.size() - 1]
+		"point":
+			return point_path(a)[0 if first else 2]
+	return head()
+
+
+## The nib's way while point [param a] lasts, on the page (px): [method Pen.point_path] of what it points at - beside the
+## end, the pen's body leans away over clean paper, never onto a line below (an aligned block's next line is closer than a
+## rule).
+func point_path(a: Dictionary) -> Array:
+	return Pen.point_path(target_box(a), LegalPad.PX_PER_PT)
+
+
+## The stroke a cross-out draws through a written action: across its middle, a little rising - the whole of it, or
+## from [param from] to [param to] px along it alone (words struck inside a line), running past them a little less.
+static func _strike_line(a: Dictionary, from := 0.0, to := -1.0) -> Array:
+	var at: Vector2 = a.get("at", Vector2.ZERO)
+	var w := float(a.get("w", 100.0))
+	var h := float(a.get("h", 30.0))
+	if to < 0.0:
+		return [at + Vector2(-14.0, -h * 0.32), at + Vector2(w + 14.0, -h * 0.45)]
+	return [at + Vector2(from - 5.0, -h * 0.34), at + Vector2(to + 5.0, -h * 0.40)]
+
+
+## The stroke strike [param s] draws through what it strikes (its `of`): across its words alone where it names
+## them (`x0`, `x1`).
+func _struck_line(s: Dictionary) -> Array:
+	var a: Dictionary = actions[int(s["of"])]
+	return _strike_line(a, float(s.get("x0", 0.0)), float(s.get("x1", -1.0)))
+
+
+## Where a line of type is crossed out, per row of words ([param gap] TeX points apart at least): each row's baseline in the
+## record's points and the x it spans, `[[y, x0, x1]]` top down - a sub- or superscript is its row's, never a row.
+static func _rows_of(record: Dictionary, gap := 9.0) -> Array:
+	var ink: Array = []
+	for g: Variant in record.get("glyphs", []):
+		ink.append([float((g as Dictionary)["y"]), float(g["x"]), float(g["x"]) + float(g["w"])])
+	for r: Variant in record.get("rules", []):
+		ink.append([float((r as Dictionary)["y"]), float(r["x"]), float(r["x"]) + float(r["w"])])
+	ink.sort_custom(func(p: Array, q: Array) -> bool: return float(p[0]) < float(q[0]))
+	var rows: Array = []
+	var seen := {}                  # a row's rounded baseline -> how many glyphs sit on it
+	var last := -INF
+	for q: Variant in ink:
+		var y := float(q[0])
+		if rows.is_empty() or y - last > gap:
+			rows.append([y, float(q[1]), float(q[2])])
+			seen = {}
+		var row: Array = rows.back()
+		row[1] = minf(float(row[1]), float(q[1]))
+		row[2] = maxf(float(row[2]), float(q[2]))
+		var key := roundf(y * 2.0)
+		seen[key] = int(seen.get(key, 0)) + 1
+		if int(seen[key]) >= int(seen.get(roundf(float(row[0]) * 2.0), 0)):
+			row[0] = y
+		last = y
+	return rows
+
+
+## The way the pen crosses out what strike [param s] strikes, as a polyline of strokes taken in pairs of points: one stroke
+## through a line of words, and through a block of several rows (TeX wrapped it) one stroke across each, left to right, the
+## pen lifted between them. The segment from one row's end to the next row's start is that travel, never ink.
+func struck_path(s: Dictionary) -> PackedVector2Array:
+	var line := _struck_line(s)
+	var a: Dictionary = actions[int(s["of"])]
+	var rows: Array = _rows_of(records.get(String(a.get("id", "")), {})) if not s.has("x1") else []
+	if rows.size() < 2:
+		return PackedVector2Array([line[0], line[1]])
+	var out := PackedVector2Array()
+	var at: Vector2 = a["at"]
+	var scale := float(a["k"]) * LegalPad.PX_PER_PT
+	var h := float(a.get("h", 30.0))
+	for r in rows.size():
+		var row: Array = rows[r]
+		var y := at.y + float(row[0]) * scale
+		var left := Vector2(at.x + float(row[1]) * scale - 14.0, y - h * 0.32)
+		var right := Vector2(at.x + float(row[2]) * scale + 14.0, y - h * 0.45)
+		out.append(left)
+		out.append(right)
+	return out
+
+
+## The first part of polyline [param path], [param u] (0 to 1) of its length.
+static func along(path: PackedVector2Array, u: float) -> PackedVector2Array:
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += path[i - 1].distance_to(path[i])
+	var want := total * clampf(u, 0.0, 1.0)
+	var out := PackedVector2Array([path[0]])
+	for i in range(1, path.size()):
+		var seg := path[i - 1].distance_to(path[i])
+		if want >= seg:
+			out.append(path[i])
+			want -= seg
+			continue
+		out.append(path[i - 1].lerp(path[i], want / seg if seg > 0.0 else 0.0))
+		break
+	return out
+
+
+# --- on a book -----------------------------------------------------------------------------------------------------------
+# What the bound book and the parts round it ask of a page written in its leaves: the leaf turned where the plan turns it, how
+# long until the next turn, and where the pen writes.
+
+## Where the bound book's leaf is now as [param plan] has it ([BookKit.LeafTurn]): its `spread` lying open, or while the leaf
+## turns from `spread` `to` the next, `k` of its way over (0 to 1, [constant BookKit.TURN_TIME] long from the plan's turn) - a
+## pure function of the plan and the moment; null on a pad, or with nothing to write (the book's own turn stands).
+func leaf_turn(plan: PenState) -> BookKit.LeafTurn:
+	if not on_book() or actions.is_empty():
+		return null
+	var p := pages(plan)
+	if p.y < 0:
+		return _leaf_turn_of(p.x, -1, -1.0)
+	var ta := INF
+	for i: int in page_actions(p.x):
+		if plan.turn_at[i] < INF:
+			ta = plan.turn_at[i]
+			break
+	var k := (now - ta) / BookKit.TURN_TIME
+	if ta == INF or k >= 1.0:
+		return _leaf_turn_of(p.x, -1, -1.0)
+	return _leaf_turn_of(p.y, p.x, clampf(k, 0.0, 1.0))
+
+
+## The leaf's place [method leaf_turn] says: the one made last where it says the same, else a new one.
+func _leaf_turn_of(spread: int, to: int, k: float) -> BookKit.LeafTurn:
+	if _leaf_turn == null or not _leaf_turn.says(spread, to, k):
+		_leaf_turn = BookKit.LeafTurn.new(spread, to, k)
+	return _leaf_turn
+
+
+## How long until [param plan]'s next leaf turns (seconds; 0 or less while one turns, INF for none planned, and on a pad): what a
+## clipped photo comes down for.
+func turn_due(plan: PenState) -> float:
+	if not on_book():
+		return INF
+	for i: int in turn_actions():
+		var ta := plan.turn_at[i]
+		if ta == INF:
+			return INF
+		if now < ta + BookKit.TURN_TIME:
+			return ta - now
+	return INF
+
+
+## Where [param plan]'s pen writes [param ahead] seconds from now, on the spread lying open ([BookKit.WritingAt]): the leaf and
+## how far down it (px) of the line it writes or last wrote, a drawing's middle; null before anything is written there, and on a
+## pad. The one made last where it says the same.
+func writing_at(ahead: float, plan: PenState) -> BookKit.WritingAt:
+	if not on_book():
+		return null
+	var at := now + ahead
+	var page := pages(plan).x
+	var on := -1
+	var y := 0.0
+	for i: int in page_actions(page):
+		var a: Dictionary = actions[i]
+		var start := plan.start[i]
+		if start == INF or start > at:
+			break
+		if a.has("at") and leaf[i] >= 0:
+			var up := float(a.get("h", 0.0)) * 0.5 if String(a["kind"]) == "draw" else 0.0
+			on = leaf[i]
+			y = (a["at"] as Vector2).y - up
+	if on < 0:
+		return null
+	if _writing == null or _writing.page != on or _writing.y != y:
+		_writing = BookKit.WritingAt.new(on, y)
+	return _writing
+
+
 ## From [param a] to [param b] by [param f], turned about the pen's middle where the fingers hold it, and lifted clear of the
 ## page on the way.
 static func blend(a: Transform3D, b: Transform3D, f: float) -> Transform3D:
@@ -171,3 +421,204 @@ static func blend(a: Transform3D, b: Transform3D, f: float) -> Transform3D:
 	var basis := Basis(a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), f))
 	var mid := (a.origin + a.basis.y * top).lerp(b.origin + b.basis.y * top, f) + Vector3.UP * sin(PI * f) * 0.05
 	return Transform3D(basis, mid - basis.y * top)
+
+# --- the ink ----------------------------------------------------------------------------------------------------------------
+# Each canvas's ink ([method plan_ink]), made as the page begins on its actions: its writes in the order they are written
+# (`_ink_items`, each a picture's item), what drawing each takes (`_ink_draws`, [method InkPicture.drawn]), the pens' inks it
+# names by slot (`_ink_names`) and a book's sketches (`_ink_sketches`); the pictures drawn (`_ink_laid`, [InkPicture.Laid]) and
+# being drawn (`_ink_jobs`), and when each was last asked for. The page shows it on a pad ([PagePart]); on a book the page drawn
+# asks for each leaf's ([method ink_of], [method written_of], [method sketches_of]).
+
+## The most canvases whose ink is kept drawn: the page being written, the one turning away, the next, and a book's spread.
+const INK_KEPT := 6
+## A cross-out's width (px).
+const STRIKE_W := 3.2
+
+## Whether a render waits for what it draws ([method ShowFeed.render_waits]): the page's, set as it mounts.
+var ink_waits := false
+var _ink_items := {}                # canvas -> PackedInt32Array
+var _ink_draws := {}                # canvas -> Array
+var _ink_names := {}                # canvas -> PackedStringArray
+var _ink_sketches := {}             # canvas -> PackedInt32Array
+var _ink_laid := {}                 # canvas -> InkPicture.Laid
+var _ink_jobs := {}                 # canvas -> InkJob
+var _ink_asked := {}                # canvas -> the frame it was last asked for
+var _ink_frame := 0
+
+
+## A canvas's ink being drawn on a worker ([method InkPicture.drawn]): the task, and what it hands back.
+class InkJob:
+	extends RefCounted
+	var task := -1
+	var scale := 1.0
+	var image: Image = null
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for c: Variant in _ink_jobs:
+			Workers.release((_ink_jobs[c] as InkJob).task)
+
+
+## A frame of the page begun: the ink asked for from here on is asked for in it ([method _let_go_ink]).
+func next_ink_frame() -> void:
+	_ink_frame += 1
+
+
+## Canvas [param c]'s ink ([InkPicture.Laid]) drawn at [param scale] (a book's page target's pixels for each of the page's own):
+## drawn on a worker the first time it is asked for, null until then - waited for where a render waits for what it draws. On a
+## book, [param c] is a leaf (a book's page). The pages the page drawn asks for next are drawn as they are asked; the least
+## lately asked are let go past [constant INK_KEPT].
+func ink_of(c: int, scale := 1.0) -> InkPicture.Laid:
+	return _ink_picture(c, scale)
+
+
+## The sketches laid on book leaf [param c] by [member now] as [param plan] has them ([method _sketch_of]): what the page drawn
+## lays over its ink.
+func sketches_of(c: int, plan: PenState) -> Array:
+	var out: Array = []
+	for i in _ink_sketches.get(c, PackedInt32Array()) as PackedInt32Array:
+		if plan.start[i] <= now:
+			out.append(_sketch_of(i, plan))
+	return out
+
+
+## How far [param plan]'s pen has got on canvas [param c] at [member now], in its writes (each a picture's item, [InkPicture]):
+## the writes finished, and [constant InkPicture.LAST] of the share written of the one it is on. One pen writes a canvas's writes
+## in turn.
+func written_of(c: int, plan: PenState) -> float:
+	var items := _ink_items.get(c, PackedInt32Array()) as PackedInt32Array
+	var pace := plan.pace
+	for k in items.size():
+		var u := pace.written(items[k])
+		if u < 1.0:
+			return float(k) + InkPicture.LAST * maxf(u, 0.0)
+	return float(items.size())
+
+
+## The canvas action [param i] puts ink on: a pad's page, a book's leaf (`leaf`); a cross-out, its page where what it strikes is
+## on it; -1 for none (a point, a tap, a cross-out of another page's line).
+func _canvas_of(i: int) -> int:
+	var a: Dictionary = actions[i]
+	var kind := String(a["kind"])
+	if not kind in ["pad", "pad-text", "draw", "strike"]:
+		return -1
+	if kind == "strike":
+		var of := int(a.get("of", -1))
+		if of < 0 or of >= actions.size() or int((actions[of] as Dictionary)["page"]) != int(a["page"]):
+			return -1
+	return int(a.get("leaf", -1)) if on_book() else int(a["page"])
+
+
+## Each canvas's ink planned from [member actions] as the page begins on them: its writes in order, each its picture's
+## item - a hand's schedule laid where the action is (`{item, ink, sched, origin, px}`), a cross-out's strokes
+## (`{item, ink, path, r}`) - the pens' inks it names by slot, and a book's sketches apart; what was drawn for the actions before
+## let go.
+func plan_ink() -> void:
+	for c: Variant in _ink_jobs:
+		Workers.release((_ink_jobs[c] as InkJob).task)
+	_ink_jobs = {}
+	_ink_laid = {}
+	_ink_asked = {}
+	var items := {}
+	var draws := {}
+	var names := {}
+	var sketched := {}
+	for i in actions.size():
+		var c := _canvas_of(i)
+		if c < 0:
+			continue
+		var a: Dictionary = actions[i]
+		if a.has("sketch"):
+			(sketched.get_or_add(c, []) as Array).append(i)
+			continue
+		var draw := {}
+		if String(a["kind"]) == "strike":
+			draw = {"path": struck_path(a), "r": STRIKE_W * 0.5}
+		else:
+			var sched: Dictionary = strokes.get(String(a["id"]), {})
+			if (sched.get("strokes", []) as Array).is_empty():
+				continue
+			draw = {"sched": sched, "origin": a["at"], "px": float(a["k"]) * LegalPad.PX_PER_PT}
+		var named: PackedStringArray = names.get_or_add(c, PackedStringArray([""]))
+		var ink := named.find(String(a.get("ink", "")))
+		if ink < 0:
+			ink = named.size() if named.size() < InkPicture.INKS else 0
+			if ink > 0:
+				named.append(String(a.get("ink", "")))
+				names[c] = named
+		var list: Array = items.get_or_add(c, [])
+		draw["item"] = list.size()
+		draw["ink"] = ink
+		list.append(i)
+		(draws.get_or_add(c, []) as Array).append(draw)
+	_ink_items = {}
+	for c: Variant in items:
+		_ink_items[c] = PackedInt32Array(items[c])
+	_ink_sketches = {}
+	for c: Variant in sketched:
+		_ink_sketches[c] = PackedInt32Array(sketched[c])
+	_ink_draws = draws
+	_ink_names = names
+
+
+## Canvas [param c]'s ink at [param scale] ([method ink_of]): the picture drawn, else its drawing begun on a worker (and waited
+## for where a render waits); null until it lands.
+func _ink_picture(c: int, scale: float) -> InkPicture.Laid:
+	if c < 0 or not _ink_draws.has(c):
+		return null
+	_ink_asked[c] = _ink_frame
+	var laid: InkPicture.Laid = _ink_laid.get(c)
+	if laid != null and laid.scale == scale:
+		return laid
+	var job: InkJob = _ink_jobs.get(c)
+	if job == null or job.scale != scale:
+		if job != null:
+			Workers.release(job.task)
+		job = _ink_job(c, scale)
+		_ink_jobs[c] = job
+	if not ink_waits and not WorkerThreadPool.is_task_completed(job.task):
+		return laid
+	WorkerThreadPool.wait_for_task_completion(job.task)
+	_ink_jobs.erase(c)
+	laid = InkPicture.Laid.new()
+	laid.texture = ImageTexture.create_from_image(job.image)
+	laid.names = _ink_names.get(c, PackedStringArray([""]))
+	laid.count = (_ink_items.get(c, PackedInt32Array()) as PackedInt32Array).size()
+	laid.scale = scale
+	_ink_laid[c] = laid
+	_let_go_ink()
+	return laid
+
+
+## Canvas [param c]'s ink drawn at [param scale] on a worker ([method InkPicture.drawn]): a pad's page at its canvas's size, a
+## book's leaf at a page's, a right-hand leaf's ink moved off the spread's left half.
+func _ink_job(c: int, scale: float) -> InkJob:
+	var job := InkJob.new()
+	job.scale = scale
+	var px: Vector2 = pad.call(&"canvas") if not on_book() else BookLayout.PAGE
+	var size := Vector2i((px * scale).round())
+	var offset := Vector2(-BookLayout.PAGE.x, 0.0) if on_book() and c % 2 == 1 else Vector2.ZERO
+	var draws: Array = _ink_draws[c]
+	job.task = WorkerThreadPool.add_task(func() -> void: job.image = InkPicture.drawn(size, draws, offset, scale), false,
+		"a page's ink")
+	return job
+
+
+## The canvases drawn but not asked for lately let go, the least lately asked first, past [constant INK_KEPT].
+func _let_go_ink() -> void:
+	while _ink_laid.size() > INK_KEPT:
+		var oldest := -1
+		for c: Variant in _ink_laid:
+			if oldest < 0 or int(_ink_asked.get(c, -1)) < int(_ink_asked.get(oldest, -1)):
+				oldest = int(c)
+		_ink_laid.erase(oldest)
+
+
+## Sketch [param i] of [param plan] at [member now]: a drawing laid on the page under the nib as it sweeps it, row by row - its
+## picture's key (`sketch`), its `rect` in the spread's pixels, where the `nib` is, the `rows` it sweeps and whether it is `done`.
+func _sketch_of(i: int, plan: PenState) -> Dictionary:
+	var a: Dictionary = actions[i]
+	var nib := pen_during(a, i, plan.start[i], plan)
+	return {"sketch": String(a["sketch"]), "rect": a["rect"], "nib": nib["p"], "done": plan.pace.written(i) >= 1.0,
+		"rows": int(a.get("rows", 1))}

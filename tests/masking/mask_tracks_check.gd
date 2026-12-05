@@ -204,7 +204,7 @@ func _held_fixture() -> String:
 	var abs_audio := ProjectSettings.globalize_path(audio)
 	if not FileAccess.file_exists(abs_audio):
 		DirAccess.copy_absolute(ProjectSettings.globalize_path(DIR + "/clip.wav"), abs_audio)
-	DirAccess.remove_absolute(abs_audio.get_basename() + ".ogg")   # the editor derives one for next time
+	Files.remove(abs_audio.get_basename() + ".ogg")   # the editor derives one for next time
 	var session := MaskSession.new()
 	session.video_path = DIR + "/clip.ogv"
 	session.audio_path = audio

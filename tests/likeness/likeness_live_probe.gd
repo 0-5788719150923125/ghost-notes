@@ -24,7 +24,7 @@ const WORDS := "Hello there. This is a short test of the likeness, read in my ow
 	+ "The quick brown fox jumps over the lazy dog. Maybe we should move on, but please, bear with me."
 
 var _main: Node
-var _out := "user://likeness_live"
+var _out := "user://likeness_live_probe"
 var _play := 20.0
 ## A plain reading (a Voice alone) on the same words: the control the actor's own cost is read against.
 var _plain := false
@@ -67,7 +67,7 @@ func _run() -> void:
 		get_tree().quit(2)
 		return
 	Actors.root = actors
-	NoteStore.root = "user://likeness_live_notes"
+	NoteStore.root = "user://likeness_live_probe_notes"
 	if _stamp:
 		var a := Actors.open(actor)
 		var sid := a.chosen_set()
@@ -151,8 +151,8 @@ func _run() -> void:
 		else:
 			DirAccess.copy_absolute(take, here.path_join("take.wav"))
 			DirAccess.copy_absolute(take.get_basename() + ".json", here.path_join("take.json"))
-			DirAccess.remove_absolute(take)
-			DirAccess.remove_absolute(take.get_basename() + ".json")
+			Files.remove(take)
+			Files.remove(take.get_basename() + ".json")
 			var side: Variant = ActorFolder.json_at(here.path_join("take.json"))
 			print("bake: %s - %d phones, %d words" % [here.path_join("take.wav"),
 				((side as Dictionary).get("phones", []) as Array).size() if side is Dictionary else -1,

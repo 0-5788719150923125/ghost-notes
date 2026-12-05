@@ -70,7 +70,7 @@ func _on_export_path(out_path: String) -> void:
 	_out = out_path if out_path.get_extension().to_lower() == "mp4" else out_path + ".mp4"
 	_avi = _out.get_basename() + ".render.avi"
 	if FileAccess.file_exists(_avi):
-		DirAccess.remove_absolute(_avi)   # a stale scratch AVI from an interrupted prior export
+		Files.remove(_avi)   # a stale scratch AVI from an interrupted prior export
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(editor._session_path.get_base_dir()))
 	editor.session.save(ProjectSettings.globalize_path(editor._session_path))   # the relaunch reads THIS file
 	# The relaunch is told the shape to record in before it boots (see write_override).
@@ -108,10 +108,10 @@ func poll() -> void:
 				return
 			# Always clear the scratch AVI - never leave an intermediate behind.
 			if _file_size(_out) > 4096:
-				DirAccess.remove_absolute(_avi)
+				Files.remove(_avi)
 				editor._set_status("✓  Saved  " + _out)
 			else:
-				DirAccess.remove_absolute(_avi)
+				Files.remove(_avi)
 				editor._set_status("⚠  Transcode failed (see console)")
 			editor._render_state = "idle"
 	# A reload asked for during the export (see _reload_requested) is held until it goes idle, then re-asked.
@@ -212,4 +212,4 @@ func write_override(sz: Vector2i) -> void:
 func clear_override() -> void:
 	var path := _override_path()
 	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+		Files.remove(path)

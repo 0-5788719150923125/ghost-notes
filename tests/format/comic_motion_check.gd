@@ -351,7 +351,7 @@ func _grid() -> PackedVector2Array:
 	var eye: Camera3D = v.world_camera
 	var size := Vector2(eye.get_viewport().get_visible_rect().size)
 	var short := minf(size.x, size.y)
-	var book: Node3D = (v.answerer("the_bound_book") as Object).get("_book")
+	var book := (v.asked("the_bound_book") as OpenBook).node
 	var out := PackedVector2Array()
 	for iz in 3:
 		for ix in 5:

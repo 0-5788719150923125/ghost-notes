@@ -130,7 +130,7 @@ func _with_catalog(cat: Dictionary, body: Callable) -> void:
 	if had:
 		Files.write_text(path, kept)
 	else:
-		DirAccess.remove_absolute(path)
+		Files.remove(path)
 
 
 func _catalog() -> bool:
@@ -264,7 +264,7 @@ func _writer() -> bool:
 		JSON.stringify({"output": {"message": {"content": [{"text": "The Tow"}]}}, "stopReason": "max_tokens"}))
 	_ok(gen.resolve(job).is_empty() and gen.failure(job).contains("cut off"), "a reply cut off at the limit is a failure: %s"
 		% gen.failure(job))
-	DirAccess.remove_absolute(String(p["reply"]))
+	Files.remove(String(p["reply"]))
 	Files.write_text(String(p["log"]),
 		"\nAn error occurred (AccessDeniedException) when calling the Converse operation: no access\n")
 	_ok(gen.failure(job).begins_with("An error occurred (AccessDeniedException)"), "the CLI's own complaint is reported")
@@ -357,7 +357,7 @@ func _painter() -> bool:
 		and argv[argv.size() - 1] == "/tmp/job/out.json", "the call: the body from its file, the region, the picture to its file")
 	# the response
 	var target := _scratch().path_join("painted.png")
-	DirAccess.remove_absolute(target)
+	Files.remove(target)
 	var pj := {"dir": _scratch(), "step": "paint", "target": target, "painter_model": "stability.stable-image-core-v1:1",
 		"brief": b}
 	var small := Image.create(64, 96, false, Image.FORMAT_RGB8)

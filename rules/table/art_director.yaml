@@ -10,7 +10,7 @@
 # a painting before the reader talked about it.
 #
 # The code gives: {{deck_noun}}, {{deck_name}}, {{deck_style}}; the card's {{name}}, {{group}} and {{art}}
-# (what it was painted from); what is printed with it - `printed`, {{keywords}}, {{text}}, {{where}}; and
+# (what it was painted from); what is printed with it - `printed`, {{keywords}}, {{text}}, {{where}} (a `printed_` part); and
 # how many earlier cards of the draw are attached after the painting ({{earlier}}, `has_earlier`,
 # `many_earlier`). It asks for a verdict and the faults, said to the painter - never why.
 prompt:
@@ -138,3 +138,18 @@ layers:
     {
       "layers": [{"name": "a few words", "add": "what this layer lays, said to the painter", "soft": false}]
     }
+
+# Where a card's printed words are ({{where}}), by the side its text is on (TablePrompts.art_director): its back, its front under
+# the picture, or else the deck's booklet.
+printed_back: on its back
+printed_front: on its front, under the picture
+printed_booklet: in the deck's booklet
+
+# What each picture shown to the art director is labeled (TableProducer): a card's painting to check and each earlier card of the
+# draw (card {{k}}, its {{name}}); the face painted first, to check or finished (for the layers), and the bare surface it was
+# painted on.
+picture_painting: "THE PAINTING to check - card {{k}}, {{name}}:"
+picture_earlier: "An earlier card of this draw - card {{k}}, {{name}}:"
+picture_finished: "THE PICTURE, finished:"
+picture_face: "THE PAINTING to check:"
+picture_bare: "The bare surface it was painted on:"

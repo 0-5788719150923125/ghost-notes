@@ -12,9 +12,9 @@ const FIELDS := {
 		"blurb": "What its thing plays in the set: where it is heard from, looked at and what it feeds ([method Format.where])."},
 	"rest": {"label": "At rest", "type": "text", "default": "GOOD",
 		"blurb": "The side it stands to before anything throws it (the other is every other)."},
-	"at": {"label": "Thrown at", "type": "num", "default": 0.65,
+	"at": {"label": "Thrown at", "type": "number", "default": 0.65,
 		"blurb": "How far into a switch act it is thrown (seconds at speed 1)."},
-	"throw": {"label": "Throw", "type": "num", "default": 0.08,
+	"throw": {"label": "Throw", "type": "number", "default": 0.08,
 		"blurb": "How long it takes to snap over (seconds)."},
 }
 

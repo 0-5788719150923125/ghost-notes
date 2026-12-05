@@ -140,7 +140,7 @@ func _ask_ahead() -> void:
 		_asked_with = _said_with(s)
 		var args: Dictionary = panel._request_args(s, chunks[_asked])
 		var key: String = panel.take_key(s, args)
-		var to := ReadingPanel.TAKE_DIR + "/test_%d_%d.wav" % [_round, _asked]
+		var to := panel.take_dir + "/test_%d_%d.wav" % [_round, _asked]
 		# said before in this voice as it is now: it lands as the host's reply would, no host asked
 		var kept := TakeCache.find(key)
 		var copy := TakeCache.copy_out(key, to) if not kept.is_empty() else ""
@@ -427,4 +427,4 @@ func _start_playback() -> void:
 ## A take this audition is done with, off the disk.
 func _forget(wav: String) -> void:
 	if not wav.is_empty():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(wav))
+		Files.remove(wav)

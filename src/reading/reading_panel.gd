@@ -191,9 +191,10 @@ var _song_card: SoundCard = null   # the note's Sound, whose song is laid under 
 ## `() -> Dictionary`, merged in ([method book_document]) - the Environment card's `environment`. A card hands its own; none
 ## names another.
 var document_parts := {}
-## What the note sets on its things, by facet ([Things]): one store every card that shows a thing's light or loudness reads and
-## sets, kept as the note's block `things:`.
+## What the note sets on its things, by facet ([Things]): one store every card that shows a thing's light, loudness or place reads
+## and sets, kept as the note's block `things:`.
 var things := Things.new()
+var _things_due := false         # a value set on a thing, the blocks a show reads them by name in not yet handed it again
 ## How the reading goes out ([ReadingPublish]): what its export is called, what is held while the take renders,
 ## what an upload says. A note's own, unless a component's card hands another.
 var publish: ReadingPublish = ReadingPublish.new()
@@ -251,7 +252,9 @@ func _ready() -> void:
 	_block_cards[Things.KEY] = things
 	things.changed.connect(func(_t: String, _f: String, _p: String) -> void:
 		touch()
-		publish_live(Things.SCENE_BLOCK, things.scene_maps()))
+		if not _things_due:
+			_things_due = true
+			_publish_things.call_deferred())
 	_build_panel()
 		# Nothing to render without something to be seen in: a voice alone has no export button, as a song alone has
 		# none (released on the way out, keyed - see Chrome._export_claims)
@@ -871,10 +874,22 @@ func publish_live(key: String, part: Dictionary, only_present := false) -> void:
 		LiveDocument.publish(subtitles, key, part, only_present)
 
 
-## The document's block [param key] replaced whole for the playing show ([method LiveDocument.publish_block]).
+## The document's block [param key] replaced whole for the playing show ([method LiveDocument.publish_block]), with the maps of
+## each thing's values a show reads by name in it laid over it ([method Things.laid]).
 func publish_live_block(key: String, block: Dictionary) -> void:
 	if subtitles != null and is_instance_valid(subtitles):
-		LiveDocument.publish_block(subtitles, key, block)
+		LiveDocument.publish_block(subtitles, key, things.laid({key: block}).get(key, {}))
+
+
+## Each block a show reads the things' values by name in ([constant Things.MAPS]) handed to the playing show again as the
+## document is made ([method book_document]): what the card that hands the block under its key hands of it, the store's maps
+## over it. Once a frame, however many values changed.
+func _publish_things() -> void:
+	_things_due = false
+	for block: String in Things.MAPS:
+		var top := block.get_slice("/", 0)
+		var got: Variant = (document_parts[top] as Callable).call() if document_parts.get(top) is Callable else {}
+		publish_live_block(top, (got as Dictionary).get(top, {}) if got is Dictionary else {})
 
 
 ## Whether a reading is on the stream now.
@@ -1095,10 +1110,8 @@ func book_document(body := "") -> Dictionary:
 		d["head"] = bank
 	for k: Variant in document_parts:
 		d.merge((document_parts[k] as Callable).call(), true)
-	# each thing's light and loudness, where a scene reads them by name ([method Things.scene_maps])
-	if d.get(Things.SCENE_BLOCK) is Dictionary or not things.capture().is_empty():
-		d[Things.SCENE_BLOCK] = (d.get(Things.SCENE_BLOCK, {}) as Dictionary).merged(things.scene_maps(), true)
-	return d
+	# each thing's light, loudness and place, where a show reads them by name ([method Things.laid])
+	return things.laid(d)
 
 
 ## The playing take's document ([member subtitles]'s, its sidecar's book as it was when the take was made) brought to the note as
@@ -1774,7 +1787,7 @@ func _render_take(stop: Dictionary = {}) -> String:
 	_take_threads.erase(thread)
 	for part: Variant in parts:
 		if bool((part as Dictionary).get("temp", false)) and not String((part as Dictionary).get("wav", "")).is_empty():
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(String(part["wav"])))
+			Files.remove(String(part["wav"]))
 	var abs_path := String(box.get("abs_path", ""))
 	if abs_path.is_empty():
 		return ""
@@ -1810,7 +1823,7 @@ func _render_take(stop: Dictionary = {}) -> String:
 func _take_stopped(parts: Array) -> String:
 	for part: Variant in parts:
 		if bool((part as Dictionary).get("temp", false)) and not String((part as Dictionary).get("wav", "")).is_empty():
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(String(part["wav"])))
+			Files.remove(String(part["wav"]))
 	_set_status("Stopped saying the take: its episode was left.")
 	return ""
 

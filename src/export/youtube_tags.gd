@@ -28,8 +28,8 @@ var _wanted: Callable
 func _init(wanted_by := Callable()) -> void:
 	key = "youtube_tags"
 	label = "Tags"
-	again = "Write this episode's tags again"
-	first = "Write this episode's tags now"
+	again = Rules.job("youtube/tags")
+	first = Rules.job("youtube/tags", "first")
 	waits = "written once the episode's words are"
 	unmade = "not written for this episode yet"
 	tier = "fast"

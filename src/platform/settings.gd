@@ -57,18 +57,10 @@ func _ready() -> void:
 		print("ghost: settings are READ-ONLY in this process (%s)" % why)
 
 
-## Is this process a test: booted at a scene under res://tests/ (a probe; each run_boot_probe.sh run boots its
-## own `tests/_probe_<pid>.tscn`), or running a script from tests/ with `--script` (a SceneTree gate, which has
-## every autoload and would otherwise flush what it wrote into ghost.cfg)?
+## Is this process a test ([method Files.is_probe_launch]): a SceneTree gate has every autoload and would otherwise flush what it
+## wrote into ghost.cfg.
 static func is_probe_launch(args: PackedStringArray) -> bool:
-	for i in args.size():
-		var a := args[i]
-		if a.begins_with("res://tests/") and a.ends_with(".tscn"):
-			return true
-		if a == "--script" and i + 1 < args.size() \
-				and args[i + 1].trim_prefix("res://").begins_with("tests/"):
-			return true
-	return false
+	return Files.is_probe_launch(args)
 
 
 ## True in a process that must not write the user's things: an export render, the offline analyzer, a test

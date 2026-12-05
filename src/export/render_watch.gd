@@ -58,4 +58,4 @@ static func read_fault(path: String) -> String:
 ## Clear [param path] before a render starts, so an earlier render's reason is never read as this one's.
 static func clear_fault(path: String) -> void:
 	if not path.is_empty() and FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+		Files.remove(path)

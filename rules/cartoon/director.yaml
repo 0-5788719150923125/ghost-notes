@@ -2,10 +2,10 @@
 # as stage entries the Director plays (docs/stage.md). The puppets are rigged drawings and the verbs are the stage's own, listed in the
 # registry's words (Actions.ARGS), so this file names no character, set or story.
 #
-# The code gives: {{title}}, {{brief}}, `has_direction`, {{direction}}, {{seconds}}, {{shots}}, {{cast}}, {{sets}}, {{verbs}}, {{poses}},
-# {{gaits}}, {{fx}}, {{half_width}}, {{ground}}; `silent`; `loops` (it is played round and round); `has_error`, {{error}} (what was wrong
-# with the last storyboard written). A cast
-# line gives each puppet's width at its height, which spacing them depends on.
+# The code gives: {{title}}, {{brief}} (the note's words, "" for none), `has_direction`, {{direction}}, {{seconds}}, {{shots}}, {{cast}}
+# (a `cast_line` each), {{sets}} (a `set_line` each), {{verbs}} (a `verb_line` each), {{poses}}, {{gaits}}, {{fx}}, {{half_width}},
+# {{ground}}; `silent`; `loops` (it is played round and round); `has_error`, {{error}} (what was wrong with the last storyboard
+# written, a `problem_` part). A cast line gives each puppet's width at its height, which spacing them depends on.
 prompt:
   - >-
       You are the DIRECTOR of a cartoon. The note below is what it is about; you write its storyboard: the shots, who is in each, where
@@ -14,7 +14,10 @@ prompt:
   - ""
   - "Title: {{title}}"
   - ""
-  - "{{brief}}"
+  - when: brief
+    say: "{{brief}}"
+  - when: "!brief"
+    say: "(the note says nothing more)"
   - when: has_direction
     say: "Where to take it: {{direction}}"
   - ""
@@ -120,3 +123,77 @@ form:
   - >-
       Reply with the storyboard alone, one JSON object and nothing else: {"name": the title, "loop": false, "sequence": [entries]},
       each entry {"scene": "stage", "hold": seconds, "transition": "cut", "camera": {...}, "cast": [...], "track": {...}}.
+
+# Each of THE CAST, a line (CartoonProducer.director_vars): its rig's {{name}}, {{about}}, its usual height {{tall}} and how {{wide}}
+# it is at that height, its {{bones}} (each role's count), the drawings it is {{drawn}} in (`many_drawn`; else `mouth`, a jaw that
+# talks), its own {{poses}} (`has_poses`), the way it {{looks}} as drawn, seen from its side ("" for neither; {{other}}, the other
+# way), `thing` (furniture or a prop, not a character), and the edge it {{reaches}} in from ("" for none).
+cast_line: >-
+  - rig "{{name}}": {{about}} Usual height {{tall}}, and {{wide}} wide at that height. Bones:
+  {{bones}}{{#many_drawn}}; drawn {{drawn}}{{/many_drawn}}{{^many_drawn}}{{#mouth}}; a jaw that talks{{/mouth}}{{^mouth}}; no
+  mouth that moves{{/mouth}}{{/many_drawn}}{{#has_poses}}; its own poses: {{poses}}{{/has_poses}}.{{#looks}} Seen from its side,
+  it looks to the {{looks}} as drawn; `facing: {{other}}` turns it round to look the other way.{{/looks}}{{#thing}} IT IS A
+  THING, not a character: furniture or a prop, placed in depth among the characters (nearer z in front of them, farther behind)
+  and left where it stands.{{/thing}}{{#reaches}} It comes in from the {{reaches}} edge of the frame, its {{reaches}} end running
+  off it - the code keeps it there, so place it by where its other end must reach (it reaches only as far as its width
+  allows).{{/reaches}}
+
+# Each of THE SETS, a line: its {{name}}, its {{place}}, where they stand in it ({{ground}}, "" for nothing said) and `traced` (its
+# ground line is traced).
+set_line: >-
+  - "{{name}}": {{place}}{{#ground}} Where they stand in it: {{ground}}{{/ground}}{{#traced}} Its ground line is traced: a puppet
+  given `on_ground: true` keeps its feet on it wherever it goes across.{{/traced}}
+
+# Each verb, a line: the {{verb}}, {{what}} it does (its `does_` part) and its {{args}} (Actions.ARGS' rows, each its name and blurb;
+# "" for none).
+verb_line: "- {{verb}}: {{what}}.{{#args}} Args: {{args}}{{/args}}"
+
+# What each verb does, in a few words, by its name (CartoonProducer.VERBS, in the order they are told).
+does_move: "a puppet goes to a place, on foot (its gait swings its legs and arms at the pace it goes)"
+does_talk: "its jaw chatters and its head nods for the window - a line said, unheard"
+does_pose: "it takes a pose and holds it (or, with ease spike, strikes it and comes back)"
+does_face: "it turns: left or right (in profile), toward another actor, front (to us) or back (away); it holds that view until turned again"
+does_feel: "it shows a mood from now on (scared, angry, laughing, dead - knocked out cold, X's for eyes), or none, where it was drawn in it"
+does_strike: "it winds up and hits another, who reels; a mark where it lands"
+does_hit: "it is hit (from another actor's side, or left or right): recoils, spins, eyes pop"
+does_hop: "it crouches, springs up and lands, in place or to a place"
+does_shake: "it shakes for the window: fear, rage"
+does_fx: "a mark drawn on it a moment"
+does_blink: "it blinks"
+does_ramp: "eases a value across the window (`fade` 0 to 1 brings it in, 1 to 0 takes it away; `shade` 0 to 1 darkens it to a silhouette)"
+does_set: "sets a value at once (`fade`, `shade`)"
+does_emerge: "it comes out of another - a soul out of a body: small and faint at their middle, it grows, comes clear and rises out of them"
+does_change: "a backdrop shows another painted set of the same place from now on (a door opened, a light switched on), at a moment"
+
+# WHAT IS WRONG WITH A STORYBOARD that will not play (CartoonProducer.check), a sentence the director can act on - sent back once as
+# {{error}}. Most are of one shot: {{where}} is `problem_shot`, {{n}} its number. The code gives what each names: an {{id}} in the cast, a
+# {{rig}} or a backdrop's {{picture}} and those there are ({{rigs}}, {{sets}}), a cast entry's {{kind}}, who a camera frames or a
+# span is aimed at ({{who}}), the camera {{sizes}}, a span's {{verb}} and its {{end}}, the shot's {{hold}} (seconds), and the
+# storyboard's {{total}} seconds and the {{want}} it should run; a crawl's walker ({{who}}, its {{gait}}), how far it goes ({{dx}})
+# in how long ({{secs}}), its {{pace}} in its own heights a second, the {{least}} that reads and the seconds to {{take}}; two
+# puppets ({{a}}, {{b}}) {{apart}} and the {{need}} between them.
+problem_not_json: the reply was not one JSON object.
+problem_unloaded: it does not load
+problem_shot: "shot {{n}}"
+problem_not_stage: "{{where}} is not a stage."
+problem_hold: "{{where}} holds {{hold}} seconds; a shot is 1 to 12."
+problem_twice: "{{where}} names {{id}} twice."
+problem_rig: '{{where}}: {{id}}''s rig "{{rig}}" is not one of the cast ({{rigs}}).'
+problem_backdrop: '{{where}}: the backdrop "{{picture}}" is not one of the sets ({{sets}}).'
+problem_kind: "{{where}}: {{id}} is a {{kind}}; a cartoon's cast is puppets and a backdrop."
+problem_framed: "{{where}}: its camera frames {{who}}, who is not in that shot."
+problem_size: "{{where}}: a camera's size is one of {{sizes}}."
+problem_verb: '{{where}}: there is no verb "{{verb}}".'
+problem_past: "{{where}}: a {{verb}} span ends at {{end}}, past the shot's {{hold}} seconds."
+problem_aimed: "{{where}}: a {{verb}} span is aimed at {{who}}, who is not in that shot."
+problem_names: "{{where}}: a {{verb}} span names {{who}}, who is not in that shot."
+problem_length: "it runs {{total}} seconds; it should run about {{want}}."
+problem_crawl: >-
+  {{who}} {{gait}}s {{dx}} across in {{secs}} seconds, {{pace}} of its heights a second - a crawl; at least {{least}} reads (take
+  {{take}} seconds or less).
+problem_crowded: "{{a}} and {{b}} start standing on each other ({{apart}} apart; they need about {{need}})."
+
+# What the director's job is, said to the person on the storyboard's Pipeline row: what its ⟳ does, and what that writes over.
+job:
+  again: Write the storyboard again from the note, its cast and its sets.
+  asks: Writes over the storyboard (Restore… on its timeline brings it back).

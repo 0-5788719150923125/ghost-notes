@@ -11,7 +11,9 @@ extends Node
 ##
 ## The Look (`data/cards/look.json`) holds:
 ##
-## - its facet is the registries' own: a property per filter, the tonemapper, each tonemapper's adjustments, the subtitles;
+## - its facet is the registries' own, named by where they are kept and never copied: a property per filter (`data/filters.json`),
+##   the tonemapper, each tonemapper's adjustments (`data/tonemaps.json`), the subtitles, in that order, and none of them written
+##   in the facet itself (control: the facet with its filters' source naming the adjustments is caught, as is a filter in it);
 ## - a property that names `unset` is as made at it, its default only where the form starts it: a filter at its dial's default is
 ##   on and written, at 0 it is off and unwritten (control: an adjustment, naming none, is unwritten at its default);
 ## - a `when` naming a sibling's value shows the row only while it holds: a tonemapper's dials while it is chosen, shown again as
@@ -19,6 +21,19 @@ extends Node
 ## - an old block (filters and adjustments nested) is read as it is written now, a key it writes itself winning, and the show
 ##   plays it, each adjustment kept for its tonemapper (control: taken unread, the store keeps none of what was nested);
 ## - the summary names what the note sets on the rows shown, by label (control: a card declaring none has none).
+##
+## The Camera (`data/cards/camera.json`) holds:
+##
+## - a row the show makes at a value of its own ([method Director.made_of]) stands dimmed at it while unset: a follow row at the
+##   format in use's own, drawn again as the format changes, while the store keeps nothing; a value set is kept whatever it is,
+##   its row's own default among them (control: Severity, made by the facet alone, stands at the facet's 1, and a value unset
+##   leaves the block and the Director's follow);
+## - its panel ([CameraList]) stands below the rows and keeps the block's `cameras`: applied, the Director takes them, and
+##   captured they come back beside what the store sets (control: a block without them clears them and captures none; a card
+##   declaring no panel has none);
+## - an old block (`{severity, <follow>, cameras}`) is the same shape: at its defaults it writes as before, Severity 1 left out;
+## - with no row shown and nothing in its panel the card stands away, and back once the format has a camera to steer (control:
+##   the Intro & outro, whose rows always show, stands in the same format).
 ##
 ##   tests/run_boot_probe.sh tests/show/facet_card_check.gd 60
 
@@ -58,6 +73,7 @@ func _run() -> void:
 	_ok((card as FacetCard)._summary == null, "control: a card that declares no summary has none")
 
 	_look()
+	_camera()
 	Director.reset_show()
 	_finish()
 
@@ -68,21 +84,18 @@ func _look() -> void:
 	var card := NoteCards.make("look", {"things": store}) as FacetCard
 	add_child(card)
 	_ok(card != null and NoteCards.key_of(card) == "look", "the Look is a FacetCard keyed look")
-	var props := Facets.properties("look")
-	var agree: bool = Facets.made("look", "tonemap") == Tonemaps.DEFAULT and Facets.made("look", "subtitles") == "karaoke" \
-		and props.size() == Filters.REGISTRY.size() + Tonemaps.REGISTRY.size() * Tonemaps.ADJUSTMENTS.size() + 2
-	for k: String in Filters.REGISTRY:
-		var row: Dictionary = props.get(k, {})
-		agree = agree and row.get("label") == Registry.label(Filters.REGISTRY, k) and Facets.made("look", k) == 0.0 \
-			and is_equal_approx(float(row.get("default", -1.0)), float(Filters.REGISTRY[k]["default"]))
-	for tm: String in Tonemaps.REGISTRY:
-		for a: String in Tonemaps.ADJUSTMENTS:
-			var row: Dictionary = props.get("%s_%s" % [tm, a], {})
-			var want: Dictionary = Tonemaps.ADJUSTMENTS[a]
-			for f: String in ["min", "max", "step", "default"]:
-				agree = agree and is_equal_approx(float(row.get(f, -9.0)), float(want[f]))
-			agree = agree and row.get("when") == "tonemap=" + tm and row.get("label") == want["label"]
-	_ok(agree, "the facet's properties are the registries' own: the filters, the tonemapper and each one's adjustments")
+	var wrong := _not_registries(Facets.properties("look"))
+	_ok(wrong.is_empty() and Facets.made("look", "noir") == 0.0,
+		"the facet's properties are the registries' own: the filters, the tonemapper and each one's adjustments (%s)" % wrong)
+	var declared: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Facets.DIR.path_join("look.json")))
+	_ok(_copies(declared).is_empty(), "the facet writes none of them itself (%s)" % [_copies(declared)])
+	var swapped := declared.duplicate(true)
+	((swapped["properties_of"] as Array)[0] as Dictionary)["rows"] = "res://data/tonemaps.json#adjustments"
+	var copied := declared.duplicate(true)
+	(copied["properties"] as Dictionary)["noir"] = Filters.REGISTRY["noir"]
+	var caught := _not_registries(Facets.laid(swapped))
+	_ok(not caught.is_empty() and _copies(copied) == ["noir"],
+		"control: a source naming other rows is caught (%s), and so is a filter written in (%s)" % [caught, _copies(copied)])
 
 	# a property that names `unset`
 	_ok(is_equal_approx(float(card._form.value("noir")), 0.55) and store.value(Things.NOTE, "look", "noir") == null,
@@ -126,6 +139,112 @@ func _look() -> void:
 	var line := "Film noir 35%, Vignette 45%, Tonemapper AgX, Exposure 0.25, Contrast 0.95, Saturation 1.1"
 	_ok(card._summary.text == line, "the summary names what is set on the rows shown, by label (%s)" % card._summary.text)
 	card.queue_free()
+
+
+func _camera() -> void:
+	Director.reset_show()
+	Director.set_format("letter")
+	var store := Things.new()
+	var card := NoteCards.make("camera", {"things": store}) as FacetCard
+	add_child(card)
+	var own := CameraFollow.settings(Format.follow_of("letter"), {})
+	var settle := float(own["settle"])
+	var dial := func(key: String) -> HSlider:
+		return (card._form._row_of[key] as Node).find_children("*", "HSlider", true, false)[0]
+
+	# a row the show makes
+	_ok(not is_equal_approx(settle, float(CameraFollow.FIELDS["settle"]["default"]))
+		and is_equal_approx(float(Director.made_of("camera", "settle")), settle)
+		and is_equal_approx(float(card._form.value("settle")), settle)
+		and is_equal_approx((dial.call("settle") as HSlider).value, settle) and card.capture().is_empty()
+		and ((dial.call("settle") as HSlider).get_parent() as Control).modulate.a < 1.0,
+		"a follow row unset stands at the Letter's own %.2f, the store keeping nothing (%s, %s)"
+			% [settle, card._form.value("settle"), card.capture()])
+	_ok(Director.made_of("camera", "severity") == null and is_equal_approx(float(card._form.value("severity")), 1.0),
+		"control: Severity, made by the facet alone, stands at its 1 (%s)" % [card._form.value("severity")])
+	var at := float(CameraFollow.FIELDS["settle"]["default"])
+	store.set_value(Things.NOTE, "camera", "settle", at)
+	_ok(_same(card.capture(), {"settle": at}) and is_equal_approx(float(Director.camera_follow.get("settle", 0.0)), at),
+		"a follow value set at its row's own default is kept and played (%s, %s)" % [card.capture(), Director.camera_follow])
+	store.set_value(Things.NOTE, "camera", "settle", null)
+	_ok(card.capture().is_empty() and not Director.camera_follow.has("settle"),
+		"control: unset, it leaves the block and the Director's follow (%s)" % [Director.camera_follow])
+	var before := float(card._form.value("ease_in"))
+	Director.set_format("dispatch")
+	var dispatch := CameraFollow.settings(Format.follow_of("dispatch"), {})
+	_ok(is_equal_approx(float(card._form.value("ease_in")), float(dispatch["ease_in"]))
+		and is_equal_approx((dial.call("ease_in") as HSlider).value, float(dispatch["ease_in"]))
+		and not is_equal_approx(before, float(dispatch["ease_in"])),
+		"the format changed, a row stands at the new one's own (%.2f, before %.2f)" % [card._form.value("ease_in"), before])
+
+	# the panel
+	var list := card._panel as CameraList
+	_ok(list != null and list.get_index() > card._form.get_index(), "the card holds its list of cameras below its rows")
+	var block := {"severity": 1.4, "settle": 2.5, "cameras": [{"sort": "behind", "height": 120.0}]}
+	card.apply(block)
+	_ok(is_equal_approx(float(Cameras.entry_of(Director.cameras, "behind").get("height", 0.0)), 120.0)
+		and is_equal_approx(Director.camera, 1.4), "a block applied hands the Director its cameras (%s)" % [Director.cameras])
+	var back := card.capture()
+	_ok(_same(back, {"severity": 1.4, "settle": 2.5, "cameras": back.get("cameras")})
+		and str(back.get("cameras")) == str(Director.cameras), "captured, the cameras come back beside the facet (%s)" % [back])
+	card.apply({})
+	_ok(Director.cameras.is_empty() and card.capture().is_empty(),
+		"control: a block without cameras clears them and captures none (%s)" % [card.capture()])
+	var ends := NoteCards.make("bookends", {"things": store}) as FacetCard
+	_ok(ends._panel == null, "control: a card declaring no panel has none")
+
+	# an old block, at its defaults
+	card.apply({"severity": 1.0, "settle": 1.7})
+	_ok(_same(card.capture(), {"settle": 1.7}), "an old block at its defaults writes Severity 1 left out (%s)" % [card.capture()])
+	card.apply({})
+
+	# standing away
+	var box := Card.new("camera", "Camera", &"camera")
+	var other := Card.new("bookends", "Intro & outro", &"paper")
+	add_child(box)
+	add_child(other)
+	card.reparent(box.body)
+	other.body.add_child(ends)
+	Director.set_format("full")
+	_ok(not box.visible and other.visible, "a card with nothing to show stands away (control: the Intro & outro stands)")
+	Director.set_format("dispatch")
+	_ok(box.visible, "a format with a camera to steer stands it again")
+	box.queue_free()
+	other.queue_free()
+
+
+## What of [param props] (a look facet's properties) is not the registries' own, "" where all is: the filters in pipeline order,
+## each a fraction off at 0 with its row's label, default and blurb; the tonemapper, whose default is the registry's; each
+## tonemapper's adjustments, every field its row's, shown while it is chosen; the subtitles.
+func _not_registries(props: Dictionary) -> String:
+	var keys: Array = Filters.REGISTRY.keys() + ["tonemap"]
+	for tm: String in Tonemaps.REGISTRY:
+		keys += Tonemaps.ADJUSTMENTS.keys().map(func(a: String) -> String: return "%s_%s" % [tm, a])
+	keys.append("subtitles")
+	if props.keys() != keys:
+		return "properties %s" % [props.keys()]
+	for k: String in Filters.REGISTRY:
+		var row: Dictionary = props[k]
+		var reg: Dictionary = Filters.REGISTRY[k]
+		if row.get("type") != "fraction" or row.get("unset") != 0.0 or row.get("label") != reg["label"] \
+				or row.get("default") != reg["default"] or not String(row.get("blurb", "")).begins_with(String(reg["blurb"])):
+			return "%s is %s" % [k, row]
+	for tm: String in Tonemaps.REGISTRY:
+		for a: String in Tonemaps.ADJUSTMENTS:
+			var row: Dictionary = props["%s_%s" % [tm, a]]
+			var reg: Dictionary = Tonemaps.ADJUSTMENTS[a]
+			if row.get("type") != "number" or row.get("when") != "tonemap=" + tm \
+					or not reg.keys().all(func(f: String) -> bool: return row.get(f) == reg[f]):
+				return "%s_%s is %s" % [tm, a, row]
+	if (props["tonemap"] as Dictionary).get("default") != Tonemaps.DEFAULT:
+		return "the tonemapper starts at %s" % (props["tonemap"] as Dictionary).get("default")
+	return ""
+
+
+## The properties the look facet as declared ([param declared]) writes itself that are a registry's: a filter or an adjustment.
+func _copies(declared: Dictionary) -> Array:
+	return (declared.get("properties", {}) as Dictionary).keys().filter(func(k: String) -> bool:
+		return Filters.REGISTRY.has(k) or Tonemaps.ADJUSTMENTS.has(k.get_slice("_", 1)))
 
 
 ## [param a] and [param b] hold the same keys and values, numbers by value.

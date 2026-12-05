@@ -284,7 +284,7 @@ func _run() -> void:
 	_ok(n["rest_marked"] == SEEDS, "the blueprint marks what rests on what (%d)" % n["rest_marked"])
 	Director.hold(false)
 	Director.detach()
-	_clear()
+	Files.remove_tree(DIR)
 	print("written_place_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -356,16 +356,8 @@ func _hits(foot: PackedVector2Array, keep: Array, self_: Dictionary, flame_front
 
 
 func _fixture() -> void:
-	_clear()
+	Files.remove_tree(DIR)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	var surf := Image.create(256, 160, false, Image.FORMAT_RGB8)
 	surf.fill(Color(0.3, 0.12, 0.14))
 	surf.save_png(DIR.path_join("surface.png"))
-
-
-func _clear() -> void:
-	var da := DirAccess.open(DIR)
-	if da == null:
-		return
-	for fn in da.get_files():
-		da.remove(fn)

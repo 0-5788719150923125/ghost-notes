@@ -241,13 +241,12 @@ func _ready() -> void:
 ## and its own user:// ([constant WORK]/data).
 func _start(argv: PackedStringArray, claim: String) -> void:
 	var frames_dir := _work.path_join("frames")
+	Files.remove_tree(frames_dir)
 	DirAccess.make_dir_recursive_absolute(frames_dir)
 	#kept out of the editor's scan, or it imports every frame as a texture
 	if not FileAccess.file_exists(_work.path_join(".gdignore")):
 		Files.write_text(_work.path_join(".gdignore"), "")
-	for f in DirAccess.get_files_at(frames_dir):
-		DirAccess.remove_absolute(frames_dir.path_join(f))
-	DirAccess.remove_absolute(_work.path_join("capture.json"))
+	Files.remove(_work.path_join("capture.json"))
 	Files.write_text(claim, str(OS.get_process_id()))
 	mark_started(_work)
 	argv.append_array(["--path", ProjectSettings.globalize_path("res://"),
@@ -346,7 +345,7 @@ static func _write(res_path: String, bytes: PackedByteArray) -> void:
 func _done(msg: String, code: int) -> void:
 	set_process(false)
 	if not _work.is_empty():
-		DirAccess.remove_absolute(_work.path_join("claim"))
+		Files.remove(_work.path_join("claim"))
 	ended = msg
 	print("ghost showcase: " + msg)
 	if _quit_after:

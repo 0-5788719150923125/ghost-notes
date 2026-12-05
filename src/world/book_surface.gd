@@ -84,12 +84,12 @@ func lying(_k: int, lie: float) -> Transform3D:
 ## far over it as it is over the flat page, its basis a book unit to [constant W_M] meters.
 func to_world(xf: Transform3D) -> Transform3D:
 	var b := bound()
-	if b == null or b._book == null:
+	if b == null or b.book.node == null:
 		return xf
 	var o := xf.origin
 	var x := o.x / W_M
 	var y: float = b.leaf_height(absf(x), x >= 0.0) + o.y / W_M
 	# (a resting leaf reaches a hair past the spine, BoundBookPart.LEAF_SHADER)
 	var local := Transform3D(xf.basis.scaled(Vector3.ONE / W_M), Vector3(x - signf(x) * 0.006, y, o.z / W_M))
-	var book: Node3D = b._book
+	var book: Node3D = b.book.node
 	return (book.global_transform if book.is_inside_tree() else book.transform) * local

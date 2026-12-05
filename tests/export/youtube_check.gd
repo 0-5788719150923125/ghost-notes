@@ -96,16 +96,16 @@ func _run() -> void:
 	var keep_tarot := TableEpisode.root
 	YouTube.root = ROOT
 	TableEpisode.root = TAROT
-	_wipe(ROOT)
-	_wipe(TAROT)
-	_wipe(ROOT + "_files")
+	Files.remove_tree(ROOT)
+	Files.remove_tree(TAROT)
+	Files.remove_tree(ROOT + "_files")
 	for check in [_client, _import, _clients, _channels, _pkce, _auth_url, _query, _wire, _fit, _body, _records, _episode_notes,
 			_menu, _card, _episode_tags, _thumbnails, _title_preview, _tag_field, _panel_fields, _note_steps, _doc_file]:
 		if not bool(check.call()):
 			_ok(false, "a check stopped part way (script error?)")
-	_wipe(ROOT)
-	_wipe(TAROT)
-	_wipe(ROOT + "_files")
+	Files.remove_tree(ROOT)
+	Files.remove_tree(TAROT)
+	Files.remove_tree(ROOT + "_files")
 	YouTube.root = keep_root
 	TableEpisode.root = keep_tarot
 	print("youtube_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -116,17 +116,6 @@ func _ok(cond: bool, what: String) -> void:
 	print(("  ok    " if cond else "  FAIL  ") + what)
 	if not cond:
 		_fails += 1
-
-
-func _wipe(path: String) -> void:
-	var dir := ProjectSettings.globalize_path(path)
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for d in DirAccess.get_directories_at(dir):
-		_wipe(path.path_join(d))
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)
 
 
 ## A file under the scratch folder, written whole; its absolute path.
@@ -281,7 +270,7 @@ func _clients() -> bool:
 	_ok(YouTube.clients().is_empty(), "nothing left")
 	# what this machine already held: the one slot, and a channel's copy of a client that slot since lost
 	var old := "1048-gu0.apps.googleusercontent.com"
-	_wipe(ROOT)
+	Files.remove_tree(ROOT)
 	YouTube._write(YouTube._path(YouTube.OLD_CLIENT), _client_json(b, "installed", {"project_id": "annular"}), true)
 	YouTube._write(YouTube._channel_path("UC-ink"),
 		JSON.stringify({"channel": {"id": "UC-ink", "handle": "@the-ink", "title": "Ink"}, "added": 5.0,
@@ -910,7 +899,7 @@ func _card() -> bool:
 	card._refresh_account()
 	_ok(card._resume.visible and card._resume.text.ends_with("card.mp4 to @the-ink"),
 		"a waiting upload can be resumed, to its channel (%s)" % card._resume.text)
-	DirAccess.remove_absolute(video)
+	Files.remove(video)
 	card._seen = []
 	card._refresh_account()
 	_ok(not card._resume.visible, "not once its file is gone")
@@ -1039,7 +1028,7 @@ func _note_steps() -> bool:
 		% str(up._feed.pictures()))
 	root.get_node("Director").unpin_format(pin)
 	ed.free()
-	_wipe(ROOT + "_readings")
+	Files.remove_tree(ROOT + "_readings")
 	load("res://src/reading/note_upload.gd").root = keep
 	return true
 
@@ -1133,8 +1122,9 @@ func _panel_fields() -> bool:
 	var pop: PopupMenu = ed._panel.plus.get_popup()
 	# "+" lists what a note can have; on a show of cards the clock and the presentation are taken,
 	# so what takes neither is all it can be given - YouTube, Voice training (its reader can be
-	# taught someone's voice) and a Direction (where to take the next episode) - and the rest is
-	# grayed with its reason. The Environment and the Camera are the show's own (Table brings them), so they are never offered.
+	# taught someone's voice), a Direction (where to take the next episode) and a Reference (what an
+	# episode is planned from) - and the rest is grayed with its reason. The Environment and the Camera
+	# are the show's own (Table brings them), so they are never offered.
 	var at := -1
 	var lit: Array = []
 	for i in pop.item_count:
@@ -1143,9 +1133,9 @@ func _panel_fields() -> bool:
 			at = i
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			lit.append(key)
-	_ok(at >= 0 and lit == ["direction", "voice_training", "youtube"],
-		"its \"+\" offers YouTube, Voice training and a Direction, and nothing that takes the show's clock or presentation (%s)"
-			% str(lit))
+	_ok(at >= 0 and lit == ["reference", "direction", "voice_training", "youtube"],
+		"its \"+\" offers YouTube, Voice training, a Direction and a Reference, and nothing that takes the show's clock or"
+			+ " presentation (%s)" % str(lit))
 	_ok(ed._block_cards.has("environment"), "the Environment is on the show already, brought by Table")
 	if at >= 0:
 		pop.id_pressed.emit(pop.get_item_id(at))
@@ -1159,8 +1149,9 @@ func _panel_fields() -> bool:
 		twice = twice or key == "youtube"
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			left.append(key)
-	_ok(not twice and left == ["direction", "voice_training"],
-		"and \"+\" does not offer it twice - Voice training and a Direction are all it can be given now (%s)" % str(left))
+	_ok(not twice and left == ["reference", "direction", "voice_training"],
+		"and \"+\" does not offer it twice - Voice training, a Direction and a Reference are all it can be given now (%s)"
+			% str(left))
 	ed._youtube._upload.set_pressed_no_signal(true)
 	# not the author's show: a panel comes up synced to whatever document the person running this has open, and
 	# DocSource.set_field writes a synced document at once

@@ -10,7 +10,7 @@ class_name ClockPart
 ## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's clock); its cards, tests/dispatch/dispatch_script_unit.gd.
 
 const FIELDS := {
-	"ahead": {"label": "Ahead", "type": "num", "default": 180.0,
+	"ahead": {"label": "Ahead", "type": "number", "default": 180.0,
 		"blurb": "How far past the last word heard its turns are planned (seconds), while the reading's end is not heard yet."},
 	"face": {"label": "Face", "type": "text", "default": "cards",
 		"blurb": "Which face of its thing its cards are shown on (its make's `face`)."},
@@ -38,6 +38,13 @@ var _digits: SubViewport
 var _face_vp: SubViewport
 var _face: _Face
 var _font: Font
+## The words as the spine follows them and what it answers of the acts ([SpineState]), taken once; null without a spine.
+var spine_st: SpineState
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	spine_st = SpineState.of(format)
 
 
 func mount(_st: SubViewport) -> void:
@@ -269,7 +276,7 @@ var _bound := false
 
 
 ## Up from the black on the clock (a fade up setting a time): the eye there in the dark, holding while its cards turn and a beat,
-## then easing to the whole view. When the black is whole is the format's to say (`black_from`, [method Format.asked]).
+## then easing to the whole view. When the black is whole is the spine's to say ([method SpineState.black_from]).
 func looks_for(i: int, spot: Callable) -> Array:
 	var plan := format.act_plan() if format != null else {}
 	var acts: Array = plan.get("acts", [])
@@ -283,7 +290,7 @@ func looks_for(i: int, spot: Callable) -> Array:
 	var at: Dictionary = spot.call(String(setting("role")), -1.0)
 	if at.is_empty():
 		return []
-	var from := float(format.asked("black_from", [i], t0s[i]))
+	var from := spine_st.black_from(i) if spine_st != null else t0s[i]
 	var held := t0s[i] + float(a["rest"]) / sps[i]
 	return [{"t0": from, "t1": held, "spot": at, "linger": 0.0, "kind": "fade", "seen": t0s[i]},
 		{"t0": held, "t1": held + 2.0, "spot": spot.call("home", 0.0)}]
@@ -300,18 +307,19 @@ func look_key(a: Dictionary) -> String:
 
 ## When each time is set and how far the clock runs, from where the acts fell ([method set_times]): each fade up with a time turns
 ## its cards to it as the picture comes up (the black is a jump in the story's time), set from the fade's start; it runs to the
-## voice's last word and what is done after it (the spine's `after_last`) and the outro, and while the last word is not heard yet
-## only `ahead` past the last word that is (the plan is made again as words come). A mid-way start's fades before it count from
-## where they fall on the reading (the spine's `on_reading`), never from the far past its earlier acts are placed in.
+## voice's last word and what is done after it ([method SpineState.after_last]) and the outro, and while the last word is not
+## heard yet only `ahead` past the last word that is (the plan is made again as words come). A mid-way start's fades before it
+## count from where they fall on the reading (the spine's `on_reading`), never from the far past its earlier acts are placed in.
 func clock_planned() -> void:
 	var w := format.words_followed()
 	var f: ReadingFollower = w.get("follower")
 	var n := int(w.get("spoken_n", 0))
-	var last := float(format.asked("word_t1", [n - 1], INF))
-	var until := last + float(format.asked("after_last", [], 0.0)) + (format.feed.tail() if format.feed != null else 0.0)
+	var last := spine_st.word_t1(n - 1) if spine_st != null else INF
+	var until := last + (spine_st.after_last() if spine_st != null else 0.0) + (format.feed.tail() if format.feed != null
+		else 0.0)
 	if last == INF:
 		var k := f.known_last() if f != null else -1
-		var heard := float(format.asked("word_t1", [k], INF)) if k >= 0 else 0.0
+		var heard := (spine_st.word_t1(k) if spine_st != null else INF) if k >= 0 else 0.0
 		until = (heard if heard < INF else 0.0) + float(setting("ahead"))
 	var plan := format.act_plan()
 	var acts: Array = plan.get("acts", [])

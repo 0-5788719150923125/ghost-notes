@@ -607,3 +607,66 @@ work_list:
       When the brief says the words are about something else while the work is done, keep the words on
       that and never describe the work: the viewer sees it. A mark may still start an act on the word it
       answers.
+
+# WHAT THE TABLE DOES, in the reader's words: after a passage ({{after}}, TablePrompts.after) and what is done to this card or one on
+# the table ({{handled}}, TablePrompts._handled). Each move is one entry; the code chooses which and joins them in order by `move_then`
+# (or `move_and`), the first begun with a capital and the last ended with a stop. The code gives {{prev}} (the card before this one),
+# `sideways` (laid sideways), {{card}} (a card turned where it lies; `tap`, turned sideways, else back upright), {{work}} (the work's
+# words; `has_work`), {{name}} (the next beat's own name), {{next}} and {{last}} (the first and last card of a waterfall) and
+# `boxed` (the cards come out of a box).
+move_close_begins: "The close begins{{#has_work}} - and its work with it{{/has_work}}."
+move_beat_begins: 'The next beat begins{{#name}}: "{{name}}"{{/name}}{{#has_work}} - and its work with it ({{work}}){{/has_work}}.'
+move_lingers: this card stays visible for a long, wordless moment
+move_down_waterfall: "this card goes back down into its place in the waterfall{{#sideways}}, laid sideways{{/sideways}}"
+move_down_on: "this card goes down on card {{prev}}, a little behind it{{#sideways}}, laid sideways{{/sideways}}"
+move_down: "this card goes down into its place{{#sideways}}, laid sideways{{/sideways}}"
+move_to_box: this card goes back into the box
+move_to_stack: this card joins a stack at the side
+move_turned: "card {{card}} is turned {{#tap}}sideways{{/tap}}{{^tap}}back upright{{/tap}} where it lies"
+move_work_begins: "the work at the table begins ({{work}}), and you talk it through in the next passage"
+move_settle: "{{#boxed}}the shown cards and the box settle{{/boxed}}{{^boxed}}the whole spread lies on the table{{/boxed}}"
+move_dealt: >-
+  the next card is {{#boxed}}taken from the box and put{{/boxed}}{{^boxed}}dealt{{/boxed}} straight down into its place, face up
+move_waterfall_next: the next card of the waterfall is picked up to be shown
+move_waterfall: "cards {{next}} to {{last}} are swept out together in one waterfall, and card {{next}} is picked up"
+move_swept: the next card is swept out and picked up
+move_hunt: a few cards are lifted, looked at and returned during a hunt; then the next card is pulled out and held up
+move_from_box: the next card is pulled out of the box and held up to the camera
+move_drawn: the next card is drawn, turned over and held up to the camera
+move_laid_sideways: this card is laid down sideways, a quarter turn round
+move_laid_on: "this card is laid on card {{prev}}, a little behind it"
+move_then: "; then "
+move_and: "; and "
+
+# How a position comes and lies, beside its name in the spread's list (TablePrompts._how_note): each note one entry, the code
+# choosing which and setting them in parentheses after the name, parted by semicolons. The code gives {{prev}} (the card before
+# it), {{where}} (box or stack), {{comment}} (none, brief, story or aside) and {{moves}} (its `then`, as the plan writes it).
+note_dealt: dealt straight down
+note_swept: swept out in a waterfall
+note_searched: drawn after a quick search through the box
+note_sideways: laid sideways
+note_laid_on: "laid on card {{prev}}"
+note_goes_to: "goes to {{where}}"
+note_comment: "{{comment}} comment"
+note_lingers: held silently for a long moment
+note_then: "then: {{moves}}"
+
+# What an act writes on a page, so its words are said as they are written (TablePrompts.writes_of): each `write` of it one of these,
+# parted by semicolons. The code gives {{what}} (the act a strike crosses out), {{tex}} and {{text}}.
+writes_strike: "a line through what `{{what}}` wrote - it is crossed out"
+writes_draw: a drawing (say what each part of it is as it is drawn)
+writes_tex: "the formula {{tex}}"
+writes_text: '"{{text}}"'
+
+# A card as the reader is told it ({{card_line}}, and each card already down): its {{name}}, and `reversed` where it came up upside
+# down (TablePrompts._card_line).
+card_line: "{{name}}{{#reversed}}, reversed (upside down){{/reversed}}"
+
+# What a card's painting is labeled as it goes with a passage (TableProducer.say_prompt): the card {{k}} just turned over, and at
+# the close each card, by its place's name {{where}} ("" for none), its {{name}} and `reversed`.
+picture_now: "Card {{k}}, just turned over - its painting, as the viewer sees it:"
+picture_closing: "Card {{k}}{{#where}} ({{where}}){{/where}} - {{name}}{{#reversed}}, reversed{{/reversed}}:"
+
+# A passage handed back for being short of the words asked for (TableProducer.short_passage; told in table/show.sent_back): the
+# {{count}} it wrote, and the {{lo}} to {{hi}} it was asked for.
+short: "the reader wrote {{count}} words; this passage needs {{lo}} to {{hi}} words to meet the episode's runtime"

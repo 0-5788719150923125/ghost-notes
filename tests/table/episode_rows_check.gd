@@ -55,7 +55,7 @@ func _run() -> void:
 	_optional_voice()
 	_ed.free()
 	episodes.root = was
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("episode_rows_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -122,7 +122,7 @@ func _check() -> void:
 		"control: the close takes only the script, which is the readings put together: it does not ask")
 
 	# A ⟳ only what can start
-	DirAccess.remove_absolute(_ep.file_of("say:1"))
+	Files.remove(_ep.file_of("say:1"))
 	_pipe.refresh()
 	_ok(_redo("say:2").disabled and _redo("say:2").tooltip_text.contains("once what it is made from is made")
 		and not _redo("say:intro").disabled,
@@ -164,7 +164,7 @@ func _check() -> void:
 	_ok(is_same(_show._facts(), kept), "unchanged, the episode's files are not read again")
 	_write(["acts"])
 	_ok(not is_same(_show._facts(), kept), "the control: a new file, and they are")
-	DirAccess.remove_absolute(_ep.file_of("acts"))
+	Files.remove(_ep.file_of("acts"))
 
 	# Pressed and answered
 	_pipe.refresh()
@@ -194,7 +194,7 @@ func _check() -> void:
 	_ok(_pipe.row("script").get("edit") is Button and _pipe.row("say:intro").get("edit") is Button
 		and _pipe.row("plan").get("edit") is Button and _pipe.row("image:surface").get("edit") is Button,
 		"the script, a passage, the plan and a picture each carry a ✎: %s" % str(["script", "say:intro", "plan", "image:surface"].map(func(k: String) -> bool: return _pipe.row(k).get("edit") is Button)))
-	DirAccess.remove_absolute(_ep.file_of("say:2"))
+	Files.remove(_ep.file_of("say:2"))
 	_pipe.refresh()
 	_ok(_pipe.row("say:2").get("edit") == null, "the control: a step not made carries none")
 	_write(["say:2"])
@@ -225,7 +225,7 @@ func _check() -> void:
 		and _ep.kept("plan"),
 		"the plan's ✎: its JSON taken back, kept")
 	# A part by hand, not made yet (next/editing.md step 8): its row waits for you, with its ✎
-	DirAccess.remove_absolute(_ep.file_of("image:backdrop"))
+	Files.remove(_ep.file_of("image:backdrop"))
 	_ep.set_by_hand("image:backdrop", true)
 	_pipe.refresh()
 	_ok(String(_pipe.row("image:backdrop")["text"].text).contains("waits for you")
@@ -351,7 +351,7 @@ func _optional_voice() -> void:
 	var gs := FileAccess.open(said.get_basename() + ".json", FileAccess.WRITE)
 	gs.store_string(JSON.stringify({"sig": "x", "words": []}))
 	gs.close()
-	_rmrf(gone.dir)
+	Files.remove_tree(gone.dir)
 	_ok(not gone.keep_take(said).is_empty() and not DirAccess.dir_exists_absolute(gone.dir),
 		"a take is never kept into an episode that is gone, nor its folder made again")
 	var scratch: String = _ep.dir.path_join("recorded_voice.wav")
@@ -378,13 +378,3 @@ func _menus(node: Node) -> int:
 	for c in node.get_children():
 		n += _menus(c)
 	return n
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	DirAccess.remove_absolute(path)

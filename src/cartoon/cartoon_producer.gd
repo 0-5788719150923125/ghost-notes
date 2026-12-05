@@ -41,24 +41,10 @@ const CROWD := 0.75
 ## A cartoon's length unless its block says, and how far a storyboard may stray from it.
 const SECONDS := 30.0
 const STRAY := [0.6, 1.6]
-## The verbs a director is told of, each in a few words; their settings are [constant Actions.ARGS]' rows.
-const VERBS := {
-	"move": "a puppet goes to a place, on foot (its gait swings its legs and arms at the pace it goes)",
-	"talk": "its jaw chatters and its head nods for the window - a line said, unheard",
-	"pose": "it takes a pose and holds it (or, with ease spike, strikes it and comes back)",
-	"face": "it turns: left or right (in profile), toward another actor, front (to us) or back (away); it holds that view until turned again",
-	"feel": "it shows a mood from now on (scared, angry, laughing, dead - knocked out cold, X's for eyes), or none, where it was drawn in it",
-	"strike": "it winds up and hits another, who reels; a mark where it lands",
-	"hit": "it is hit (from another actor's side, or left or right): recoils, spins, eyes pop",
-	"hop": "it crouches, springs up and lands, in place or to a place",
-	"shake": "it shakes for the window: fear, rage",
-	"fx": "a mark drawn on it a moment",
-	"blink": "it blinks",
-	"ramp": "eases a value across the window (`fade` 0 to 1 brings it in, 1 to 0 takes it away; `shade` 0 to 1 darkens it to a silhouette)",
-	"set": "sets a value at once (`fade`, `shade`)",
-	"emerge": "it comes out of another - a soul out of a body: small and faint at their middle, it grows, comes clear and rises out of them",
-	"change": "a backdrop shows another painted set of the same place from now on (a door opened, a light switched on), at a moment",
-}
+## The verbs a director is told of, in this order: each in a few words of rules/cartoon/director.yaml (`does_<verb>`), its
+## settings [constant Actions.ARGS]' rows.
+const VERBS := ["move", "talk", "pose", "face", "feel", "strike", "hit", "hop", "shake", "fx", "blink", "ramp", "set", "emerge",
+	"change"]
 
 var note_path := ""
 var folder := ""
@@ -329,7 +315,7 @@ func _cut_drawing(name: String, key: String) -> void:
 		if String((s["made"] as Dictionary).get(from, "")) == "failed":
 			got = {"ok": false, "error": "the drawing it is painted from failed"}
 		else:
-			DirAccess.remove_absolute(dir.path_join("cut_raw.png"))
+			Files.remove(dir.path_join("cut_raw.png"))
 			got = await RiggerTools.host("align",
 				{"dir": dir, "base": String(s["folder"]).path_join(from), "by": String(s.get("align", "height"))},
 				dir.path_join("job"))
@@ -561,38 +547,31 @@ func director_vars(raw: String, error := "") -> Dictionary:
 		var tall := float((c as Dictionary).get("height", 1.0))
 		var wide := tall * float((r.data.get("size", [1, 1]) as Array)[0]) / r.height()
 		var looks := String((c as Dictionary).get("looks", "")).strip_edges()
-		cast_lines.append("- rig \"%s\": %s Usual height %.2f, and %.2f wide at that height. Bones: %s%s%s.%s" % [name,
-			String((r.data as Dictionary).get("about",
-				(c as Dictionary).get("about", (c as Dictionary).get("describe", "")))).strip_edges(), tall, wide,
-				", ".join(parts),
-			("; drawn %s" % ", ".join(drawn)) if drawn.size() > 1
-				else ("; a jaw that talks" if r.data.get("mouth") is Dictionary else "; no mouth that moves"),
-			("; its own poses: " + ", ".join(own)) if not own.is_empty() else "",
-			(" Seen from its side, it looks to the %s as drawn; `facing: %s` turns it round to look the other way." % [looks,
-				"left" if looks == "right" else "right"]) if looks in ["left", "right"] else ""])
-		if bool((c as Dictionary).get("thing", false)):
-			cast_lines[cast_lines.size() - 1] += " IT IS A THING, not a character: furniture or a prop, placed in depth among the characters (nearer z in front of them, farther behind) and left where it stands."
 		var reach := String((c as Dictionary).get("reaches", ""))
-		if reach in ["left", "right"]:
-			cast_lines[cast_lines.size() - 1] += " It comes in from the %s edge of the frame, its %s end running off it - the code keeps it there, so place it by where its other end must reach (it reaches only as far as its width allows)." % [reach, reach]
+		cast_lines.append(Rules.say("cartoon/director.cast_line", {"name": name,
+			"about": String((r.data as Dictionary).get("about",
+				(c as Dictionary).get("about", (c as Dictionary).get("describe", "")))).strip_edges(),
+			"tall": "%.2f" % tall, "wide": "%.2f" % wide, "bones": ", ".join(parts),
+			"many_drawn": drawn.size() > 1, "drawn": ", ".join(drawn), "mouth": r.data.get("mouth") is Dictionary,
+			"has_poses": not own.is_empty(), "poses": ", ".join(own), "looks": looks if looks in ["left", "right"] else "",
+			"other": "left" if looks == "right" else "right",
+			"thing": bool((c as Dictionary).get("thing", false)), "reaches": reach if reach in ["left", "right"] else ""}))
 	var set_lines := PackedStringArray()
 	for s: Variant in sets():
-		set_lines.append("- \"%s\": %s%s%s" % [String(s["name"]), String((s as Dictionary).get("place", "")),
-			(" Where they stand in it: %s" % String(s["ground"])) if not String((s as Dictionary).get("ground", "")).is_empty()
-				else "",
-			" Its ground line is traced: a puppet given `on_ground: true` keeps its feet on it wherever it goes across."
-				if traced(String(s["name"])) else ""])
+		set_lines.append(Rules.say("cartoon/director.set_line", {"name": String(s["name"]),
+			"place": String((s as Dictionary).get("place", "")), "ground": String((s as Dictionary).get("ground", "")),
+			"traced": traced(String(s["name"]))}))
 	var verb_lines := PackedStringArray()
-	for v: Variant in VERBS:
+	for v: String in VERBS:
 		var args: Dictionary = Actions.ARGS.get(v, {})
 		var named := PackedStringArray()
 		for a: Variant in args:
 			named.append("%s (%s)" % [a, String((args[a] as Dictionary).get("blurb", ""))])
-		verb_lines.append("- %s: %s.%s" % [v, VERBS[v], (" Args: " + "; ".join(named)) if not named.is_empty() else ""])
+		verb_lines.append(Rules.say("cartoon/director.verb_line",
+			{"verb": v, "what": Rules.say("cartoon/director.does_" + v), "args": "; ".join(named)}))
 	var words := Manuscript.strip_frontmatter(raw).strip_edges()
 	var dir_text := Direction.text_of(NoteStore.blocks_of(note_path).get(Direction.KEY))
-	return {"title": FrontMatter.field_of(raw, "title").strip_edges(), "brief": words if not words.is_empty()
-		else "(the note says nothing more)",
+	return {"title": FrontMatter.field_of(raw, "title").strip_edges(), "brief": words,
 		"has_direction": not dir_text.is_empty(), "direction": dir_text, "seconds": int(round(seconds)),
 		"shots": maxi(3, int(round(seconds / 4.0))), "cast": "\n".join(cast_lines), "sets": "\n".join(set_lines),
 		"verbs": "\n".join(verb_lines), "poses": ", ".join(Actions.POSE_NAMES), "gaits": ", ".join(Actions.GAITS),
@@ -601,53 +580,57 @@ func director_vars(raw: String, error := "") -> Dictionary:
 		"has_error": not error.is_empty(), "error": error}
 
 
+## What is wrong with a storyboard, each a sentence of rules/cartoon/director.yaml (its `problem_` parts).
+const PROBLEMS := "cartoon/director.problem_"
+
+
 ## Whether the storyboard [param data] (as the director wrote it) plays with this note's cast and sets: "" if it does, else what
 ## is wrong, a sentence the director can act on.
 func check(data: Variant) -> String:
 	if not (data is Dictionary):
-		return "the reply was not one JSON object."
+		return Rules.say(PROBLEMS + "not_json")
 	var sb := Storyboard.from_data(data, Storyboard.IN_NOTE)
 	if not bool(sb.get("ok", false)):
-		return String(sb.get("error", "it does not load")) + "."
+		return String(sb.get("error", Rules.say(PROBLEMS + "unloaded"))) + "."
 	var rigs := cast().map(func(c: Dictionary) -> String: return String(c["name"]))
 	var set_names := sets().map(func(s: Dictionary) -> String: return String(s["name"]))
 	var total := 0.0
 	var seq: Array = sb["sequence"]
 	for i in seq.size():
 		var e: Dictionary = seq[i]
-		var where := "shot %d" % (i + 1)
+		var where := Rules.say(PROBLEMS + "shot", {"n": i + 1})
 		if String(e.get("scene", "")) != "stage":
-			return "%s is not a stage." % where
+			return Rules.say(PROBLEMS + "not_stage", {"where": where})
 		var hold := float(e.get("hold", 0.0))
 		if hold < 1.0 or hold > 12.0:
-			return "%s holds %.1f seconds; a shot is 1 to 12." % [where, hold]
+			return Rules.say(PROBLEMS + "hold", {"where": where, "hold": "%.1f" % hold})
 		total += hold
 		var ids := {}
 		for a: Variant in e.get("cast", []):
 			var ad: Dictionary = a if a is Dictionary else {}
 			var id := String(ad.get("id", ""))
 			if ids.has(id):
-				return "%s names %s twice." % [where, id]
+				return Rules.say(PROBLEMS + "twice", {"where": where, "id": id})
 			ids[id] = true
 			match String(ad.get("kind", "")):
 				"puppet":
 					if not rigs.has(String(ad.get("rig", ""))):
-						return "%s: %s's rig \"%s\" is not one of the cast (%s)." \
-							% [where, id, ad.get("rig", ""), ", ".join(rigs)]
+						return Rules.say(PROBLEMS + "rig", {"where": where, "id": id, "rig": ad.get("rig", ""),
+							"rigs": ", ".join(rigs)})
 				"backdrop":
 					if not set_names.has(String(ad.get("picture", ""))):
-						return "%s: the backdrop \"%s\" is not one of the sets (%s)." \
-							% [where, ad.get("picture", ""), ", ".join(set_names)]
+						return Rules.say(PROBLEMS + "backdrop", {"where": where, "picture": ad.get("picture", ""),
+							"sets": ", ".join(set_names)})
 				_:
-					return "%s: %s is a %s; a cartoon's cast is puppets and a backdrop." % [where, id, ad.get("kind", "")]
+					return Rules.say(PROBLEMS + "kind", {"where": where, "id": id, "kind": ad.get("kind", "")})
 		var cam: Dictionary = e.get("camera", {}) if e.get("camera") is Dictionary else {}
 		if cam.has("frame"):
 			var fr: Variant = cam["frame"]
 			for who: Variant in (fr as Array if fr is Array else [fr]):
 				if not ids.has(String(who)):
-					return "%s: its camera frames %s, who is not in that shot." % [where, who]
+					return Rules.say(PROBLEMS + "framed", {"where": where, "who": who})
 			if not FRAMES.has(String(cam.get("size", "chest"))):
-				return "%s: a camera's size is one of %s." % [where, ", ".join(FRAMES.keys())]
+				return Rules.say(PROBLEMS + "size", {"where": where, "sizes": ", ".join(FRAMES.keys())})
 		var crowd := _crowded(e)
 		if not crowd.is_empty():
 			return "%s: %s" % [where, crowd]
@@ -659,21 +642,21 @@ func check(data: Variant) -> String:
 			var sd: Dictionary = sp if sp is Dictionary else {}
 			var verb := String(sd.get("action", ""))
 			if not Actions.REGISTRY.has(verb):
-				return "%s: there is no verb \"%s\"." % [where, verb]
+				return Rules.say(PROBLEMS + "verb", {"where": where, "verb": verb})
 			var t1 := float(sd.get("to", sd.get("at", sd.get("from", 0.0))))
 			if t1 > float(track.get("nominal", hold)) + 0.01:
-				return "%s: a %s span ends at %.1f, past the shot's %.1f seconds." % [where, verb, t1, hold]
+				return Rules.say(PROBLEMS + "past", {"where": where, "verb": verb, "end": "%.1f" % t1, "hold": "%.1f" % hold})
 			var tg: Variant = sd.get("target", "all")
 			for t: Variant in (tg as Array if tg is Array else [tg]):
 				if String(t) != "all" and not ids.has(String(t)):
-					return "%s: a %s span is aimed at %s, who is not in that shot." % [where, verb, t]
+					return Rules.say(PROBLEMS + "aimed", {"where": where, "verb": verb, "who": t})
 			for k: Variant in ["at", "toward"]:
 				var who := String((sd.get("args", {}) as Dictionary).get(k, "")) if sd.get("args") is Dictionary else ""
 				if not who.is_empty() and verb in ["strike", "pose"] and not ids.has(who):
-					return "%s: a %s span names %s, who is not in that shot." % [where, verb, who]
+					return Rules.say(PROBLEMS + "names", {"where": where, "verb": verb, "who": who})
 	var want := float(block.get("seconds", SECONDS))
 	if total < want * float(STRAY[0]) or total > want * float(STRAY[1]):
-		return "it runs %.0f seconds; it should run about %.0f." % [total, want]
+		return Rules.say(PROBLEMS + "length", {"total": "%.0f" % total, "want": "%.0f" % want})
 	return ""
 
 
@@ -708,8 +691,8 @@ func _crawls(e: Dictionary) -> String:
 		var pace := dx / maxf(0.01, secs) / maxf(0.05, float(tall[who]))
 		var least := float(SLOWEST.get(gait if gait == "tiptoe" else "", 0.9))
 		if dx > 0.3 and pace < least:
-			return "%s %ss %.1f across in %.1f seconds, %.2f of its heights a second - a crawl; at least %.1f reads (take %.1f seconds or less)." % [
-				who, gait, dx, secs, pace, least, dx / (least * float(tall[who]))]
+			return Rules.say(PROBLEMS + "crawl", {"who": who, "gait": gait, "dx": "%.1f" % dx, "secs": "%.1f" % secs,
+				"pace": "%.2f" % pace, "least": "%.1f" % least, "take": "%.1f" % (dx / (least * float(tall[who])))})
 	return ""
 
 
@@ -744,8 +727,8 @@ func _crowded(e: Dictionary) -> String:
 			var b: Dictionary = them[j]
 			var need := (float(a["w"]) + float(b["w"])) * 0.5 * CROWD
 			if absf(float(a["z"]) - float(b["z"])) < 0.35 and absf(float(a["x"]) - float(b["x"])) < need:
-				return "%s and %s start standing on each other (%.2f apart; they need about %.2f)." % [a["id"], b["id"],
-					absf(float(a["x"]) - float(b["x"])), need]
+				return Rules.say(PROBLEMS + "crowded", {"a": a["id"], "b": b["id"],
+					"apart": "%.2f" % absf(float(a["x"]) - float(b["x"])), "need": "%.2f" % need})
 	return ""
 
 
@@ -1083,8 +1066,8 @@ func pump() -> void:
 				_fail(key, "the painter made nothing: %s" % String(res.get("error", "")).left(200))
 			else:
 				var file := PuppetRig.set_file(String(w["name"]))
-				if not file.is_empty() and FileAccess.file_exists(PuppetRig.ground_file(file)):
-					DirAccess.remove_absolute(PuppetRig.ground_file(file))    # traced on the picture painted over
+				if not file.is_empty():
+					Files.remove(PuppetRig.ground_file(file))    # traced on the picture painted over
 		elif key == "board":
 			if not bool(res.get("ok", false)):
 				_fail(key, "the director stopped: %s" % String(res.get("error", "")).left(200))

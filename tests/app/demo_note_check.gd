@@ -18,7 +18,7 @@ var _fails: Array = []
 
 func _ready() -> void:
 	var root := ProjectSettings.globalize_path(ROOT)
-	_clear(root)
+	Files.remove_tree(root)
 	NoteStore.root = root.path_join("notes")
 	NoteUpload.root = root.path_join("readings")
 	DirAccess.make_dir_recursive_absolute(NoteStore.root)
@@ -43,23 +43,13 @@ func _ready() -> void:
 	_ok(((NoteStoryboard.read(NoteUpload.folder_of(other))["data"] as Dictionary)["sequence"] as Array).is_empty(),
 		"control: another note's folder keeps no storyboard")
 	NoteUpload.root = NoteUpload.ROOT
-	_clear(root)
+	Files.remove_tree(root)
 	if _fails.is_empty():
 		print("demo_note_check: ALL OK")
 		get_tree().quit(0)
 		return
 	print("demo_note_check: %d FAILURE(S)" % _fails.size())
 	get_tree().quit(1)
-
-
-func _clear(dir: String) -> void:
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for d in DirAccess.get_directories_at(dir):
-		_clear(dir.path_join(d))
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)
 
 
 func _ok(cond: bool, msg: String) -> void:

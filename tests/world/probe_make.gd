@@ -15,10 +15,10 @@ static func keep(path: String) -> Dictionary:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not (d is Dictionary) or not ((d as Dictionary).get("thing") is Dictionary):
 		return {}
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	_was = Library.root
 	Library.root = ROOT.path_join("library")
-	Library.discard = func(p: String) -> int: return DirAccess.remove_absolute(p)
+	Library.discard = Files.remove_tree
 	var thing: Dictionary = (d["thing"] as Dictionary).duplicate(true)
 	thing["name"] = String((d as Dictionary).get("name", thing.get("name", "a prop")))
 	var why := ThingLibrary.keep(thing, (d as Dictionary).get("materials", {}), String((d as Dictionary).get("line", "")))
@@ -46,14 +46,4 @@ static func release() -> void:
 	Library.root = _was
 	Library.discard = Callable()
 	_was = ""
-	_clean(ProjectSettings.globalize_path(ROOT))
-
-
-static func _clean(dir: String) -> void:
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for sub in DirAccess.get_directories_at(dir):
-		_clean(dir.path_join(sub))
-	for file in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(file))
-	DirAccess.remove_absolute(dir)
+	Files.remove_tree(ROOT)

@@ -110,33 +110,30 @@ func about() -> Dictionary:
 	for k: Variant in DeliveryBank.SHAPES:
 		shapes.append({"key": k, "blurb": String(DeliveryBank.SHAPES[k]["blurb"])})
 	var blurb := DeliveryBank.blurb_of(name)
-	return {"title": title, "name": name, "about": blurb if not blurb.is_empty() else "a delivery of this note's own",
+	return {"title": title, "name": name, "about": blurb if not blurb.is_empty() else Rules.say("voice/delivery.own"),
 		"axes": axes, "acts": acts, "shapes": shapes, "words": String(words_of.call()) if words_of.is_valid() else ""}
 
 
-## The draft heard ([DeliveryTools]' `hear`): [param words] ("" the Lab's) said with it and without. `{text}` or `{error}`.
+## The draft heard ([DeliveryTools]' `hear`): [param words] ("" the Lab's) said with it and without. `{text}` or `{error}`, in
+## rules/voice/delivery.yaml's words.
 func hear(words: String) -> Dictionary:
 	var got := landed(draft)
 	if got.has("error"):
-		return {"error": String(got["error"]) + ": read it and fix it before hearing it."}
+		return {"error": Rules.say("voice/delivery.unread", {"why": String(got["error"])})}
 	if not hearer.is_valid():
-		return {"error": "The delivery's Lab is closed: the author has left it. Stop here."}
+		return {"error": Rules.say("voice/delivery.replies.closed")}
 	var w := words if not words.strip_edges().is_empty() else (String(words_of.call()) if words_of.is_valid() else "")
-	var lines := PackedStringArray(["It is: "
-		+ (DeliveryBank.line_of(got["spec"]) if not DeliveryBank.line_of(got["spec"]).is_empty() else "nothing moved")])
-	for k: Variant in (got["unknown"] as Array):
-		lines.append("Left out - not something a delivery takes: %s" % String(k))
+	var told := {"line": DeliveryBank.line_of(got["spec"]), "unknown": got["unknown"]}
 	doing = "hearing it"
 	changed.emit()
 	var h: Dictionary = await hearer.call(w, {name: got["spec"]})
 	doing = ""
 	changed.emit()
 	if h.has("error"):
-		return {"error": "It could not be heard: %s" % String(h["error"])}
+		return {"error": Rules.say("voice/delivery.unheard", {"error": String(h["error"])})}
 	heard = String(h["text"])
-	lines.append("Said: " + DeliveryHearing.passage_of(name, w))
-	lines.append(heard)
-	return {"text": "\n".join(lines)}
+	told.merge({"said": DeliveryHearing.passage_of(name, w), "heard": heard})
+	return {"text": Rules.say("voice/delivery.heard", told)}
 
 
 # --- the text, pure for the test -----------------------------------------------------------------------------------------
@@ -155,7 +152,7 @@ static func text_of(spec: Dictionary) -> String:
 static func landed(text: String) -> Dictionary:
 	var j := JSON.new()
 	if text.strip_edges().is_empty() or j.parse(text) != OK or not (j.data is Dictionary):
-		return {"error": "the delivery is not a JSON object"}
+		return {"error": Rules.say("voice/delivery.not_an_object")}
 	var d: Dictionary = j.data
 	var unknown: Array = []
 	for k: Variant in d:

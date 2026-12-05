@@ -33,30 +33,30 @@ class_name BoundBookPart
 ## a plain ground lends the plate its ground, its subject kept to `cover_most` of it; one painted to its edges is the plate.
 ##
 ## A book in another hand (one written in a hand, a pop-up book) answers its `book_*` questions (the world built, the leaves
-## placed, the opening, the turn). A book a pen writes in has its leaf turned where the pen's plan turns it (`book_leaf_turn`, a
-## pure function of show time), and tells how high a resting leaf lies ([method leaf_height]) for the pen to write on it. How it
-## is seen is its framing's ([BookFramingPart]) and its page camera's ([PageCameraPart]).
+## placed, the opening, the turn). A book a pen writes in has its leaf turned where the pen's plan turns it ([method
+## PageState.leaf_turn], a pure function of show time), and tells how high a resting leaf lies ([method leaf_height]) for the pen
+## to write on it. How it is seen is its framing's ([BookFramingPart]) and its page camera's ([PageCameraPart]).
 ##
 ## Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd,
 ## tests/world/bound_book_unit.gd (a make stood in the book's frame); its pixels tests/format/book_look_probe.gd.
 
 ## How the book is turned - its settings, a definition's to set ([FormatPart]).
 const FIELDS := {
-	"boards": {"label": "Boards", "type": "bool", "default": false,
+	"boards": {"label": "Boards", "type": "toggle", "default": false,
 		"blurb": "Whether its pages are boards, which turn flat: no curl over the spine, no swell off it."},
 	"role": {"label": "Its make", "type": "text", "default": "bound_book",
 		"blurb": "The role whose make the book is: `bound_book` a clothbound book with a gilt title, `composition_book` a composition book's marbled boards, its spine taped, its name written on its paper label."},
 	"makes": {"label": "Played by", "type": "map", "default": {}, "note": true,
 		"blurb": "The prop that plays the book's role, `{role: its make}` - chosen on the Props card ([BookProps]); the role left out is played by its own."},
-	"opens": {"label": "Opens", "type": "bool", "default": true,
+	"opens": {"label": "Opens", "type": "toggle", "default": true,
 		"blurb": "Whether the book starts closed, its cover seen, and opens to the first spread: off, it lies open from the start."},
-	"turn_secs": {"label": "Leaf turn", "type": "num", "default": 1.6,
+	"turn_secs": {"label": "Leaf turn", "type": "seconds", "default": 1.6,
 		"blurb": "Seconds a leaf takes to turn."},
-	"turn_varies": {"label": "Leaf turn varies", "type": "num", "default": 0.0,
+	"turn_varies": {"label": "Leaf turn varies", "type": "fraction", "default": 0.0,
 		"blurb": "How far a turn's length strays from that, a share of it either way: each turn has its own, drawn from the session's seed, so some leaves go over quicker than others."},
-	"cover_margin": {"label": "Cover picture margin", "type": "num", "default": 0.06,
+	"cover_margin": {"label": "Cover picture margin", "type": "fraction", "default": 0.06,
 		"blurb": "The space kept round a painted cover's plate where the book's make has no `cover` face: between it and the board's edges, the title and the author, a share of the cover's width."},
-	"cover_most": {"label": "Cover subject most", "type": "num", "default": 0.84,
+	"cover_most": {"label": "Cover subject most", "type": "fraction", "default": 0.84,
 		"blurb": "The largest share of its plate, each way, the subject of a cover's picture on a plain ground takes: the ground fills the plate round it. A picture painted to its edges fills the plate as far as its shape lets it."},
 }
 
@@ -262,23 +262,6 @@ var _turn_seed := 0
 var _turn_of := [-1, 0.0]        # the spread a turn's length was last worked out for, and that length
 var _laid: Object = null         # the layout the spread was last kept to
 
-## The book's own ([member book]), by the names a probe, a test, a studio and the desk's light reach it by.
-var _book: Node3D:
-	get: return book.node
-var _root3: Node3D:
-	get: return book.root3
-var _cam: Camera3D:
-	get: return book.cam
-var _stack_r: Node3D:
-	get: return book.stack_r
-var _turn_t: float:
-	get: return book.turn_t
-var _turn_to: int:
-	get: return book.turn_to
-var _spread: int:
-	get: return book.spread
-	set(v): book.spread = v
-
 
 ## What this bound book shares, for a part that answers its questions and places things on its pages.
 func the_bound_book() -> OpenBook:
@@ -298,12 +281,18 @@ var drawn: FormatPart:
 var _drawn: FormatPart = null
 ## ...and how it draws them ([PageDrawing]): the page targets its leaves show.
 var drawing: PageDrawing
+## A page a pen writes in its leaves and the pen's plan ([PageState], [PenState]): where the plan turns the leaf; null where no
+## pen writes the book.
+var page_st: PageState
+var pen_st: PenState
 
 
 ## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
 func took_parts() -> void:
 	pages = format.asked("the_pages")
 	drawing = format.asked("the_page")
+	page_st = PageState.of(format)
+	pen_st = PenState.of(format)
 
 
 ## The part that answers book question [param q] (a hand's, a pop-up book's: its method of that name), null where none does
@@ -931,10 +920,10 @@ func advance(_features: Variant, delta: float, bookend: float) -> void:
 
 ## Turn when the voice is about to arrive: the spread to show is decided from the next word and its start
 ## time, so the leaf is over by the time it is spoken. A jump of more than one spread (a restart, a
-## reflow) is not a turn and simply lands. Where a part plans the turns (`book_leaf_turn`: a pen's), the leaf is where its
-## plan has it.
+## reflow) is not a turn and simply lands. Where a pen's plan turns the leaves ([method PageState.leaf_turn]), the leaf is where
+## its plan has it.
 func _tick_turn(delta: float) -> void:
-	var planned: BookKit.LeafTurn = format.asked("book_leaf_turn", [], null) if format != null else null
+	var planned: BookKit.LeafTurn = page_st.leaf_turn(pen_st) if page_st != null and pen_st != null else null
 	if planned != null:
 		var last := maxi(0, pages.layout.spreads() - 1)
 		book.spread = clampi(planned.spread, 0, last)
@@ -999,16 +988,7 @@ func _open_now_own() -> float:
 	return smoothstep(0.0, 1.0, clampf((t - OPEN_DELAY) / OPEN_TIME, 0.0, 1.0))
 
 
-## (asked of the part that answers `book_set_cover`, else the book's own, [method _set_cover_own])
 func _set_cover(title: String, author: String) -> void:
-	var by := _answer("book_set_cover")
-	if by != null:
-		by.call("book_set_cover", title, author)
-	else:
-		_set_cover_own(title, author)
-
-
-func _set_cover_own(title: String, author: String) -> void:
 	_cover_title = title
 	_cover_by = author
 	_say_cover()
@@ -1514,17 +1494,11 @@ func _labeled() -> bool:
 
 # --- hooks for a book in another hand ----------------------------------------------
 
-## (asked of the part that answers `book_leaf_bend`, else the book's own, [method _leaf_bend_own])
-func _leaf_bend(a: float) -> Vector2:
-	var by := _answer("book_leaf_bend")
-	return by.call("book_leaf_bend", a) if by != null else _leaf_bend_own(a)
-
-
 ## How a turning leaf bends at angle [param a] (0 lying right, PI lying left): `(curl, lift)` - paper curls over the
 ## spine and swells off it. The swell is along the leaf's own normal, which points down once the leaf is past
 ## vertical, so the lift is signed by side (0 at vertical, so continuous); unsigned it sank the landing leaf under
 ## the page it covers.
-func _leaf_bend_own(a: float) -> Vector2:
+func _leaf_bend(a: float) -> Vector2:
 	if bool(setting("boards")):
 		return Vector2.ZERO
 	return Vector2(1.1 * sin(a), 0.05 * (1.0 - sin(a)) * (1.0 if a < PI * 0.5 else -1.0))

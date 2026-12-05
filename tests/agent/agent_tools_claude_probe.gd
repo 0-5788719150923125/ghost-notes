@@ -42,7 +42,7 @@ func _run() -> void:
 	var dir := ProjectSettings.globalize_path(DIR)
 	DirAccess.make_dir_recursive_absolute(dir)
 	if FileAccess.file_exists(dir.path_join("tools.jsonl")):
-		DirAccess.remove_absolute(dir.path_join("tools.jsonl"))
+		Files.remove(dir.path_join("tools.jsonl"))
 	var url := AgentTools.open(dir, Swatch.new())
 	var id := AgentJobs.submit({"kind": "text", "backend": "claude", "tier": "fast", "model": model, "dir": dir,
 		"system": "You are checking a tool. Use it as asked and answer briefly.",

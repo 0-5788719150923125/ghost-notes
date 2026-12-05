@@ -32,6 +32,8 @@ var _ed: Node
 var _frame: Texture2D
 var _raw: Image
 var _fails: PackedStringArray = []
+## Where its track is written: a scratch folder of its own, never the author's face tracks.
+var _scratch := DirAccess.create_temp("ghost-clown-coverage-check", true).get_current_dir()
 
 
 func _initialize() -> void:
@@ -149,6 +151,7 @@ func _initialize() -> void:
 		% bg + "taken the outline with it")
 
 	_ed.free()
+	Files.remove_tree(_scratch)
 	print("")
 	if _fails.is_empty():
 		print("clown_coverage_check: PASS - the coat and the eye patches are solid, "
@@ -401,9 +404,7 @@ func _composite(paint: Texture2D) -> Image:
 ## A one-sample track holding a plausible face, in face_track.py's own format (see face_track_unit for
 ## the layout).
 func _write_track() -> String:
-	var dir := ProjectSettings.globalize_path("user://face_tracks")
-	DirAccess.make_dir_recursive_absolute(dir)
-	var path := dir.path_join("_coverage_check.bin")
+	var path := _scratch.path_join("_coverage_check.bin")
 	var pts := PackedVector2Array()
 	pts.resize(POINTS)
 	for i in POINTS:

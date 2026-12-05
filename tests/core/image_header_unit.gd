@@ -42,8 +42,6 @@ func _initialize() -> void:
 		and ImageHeader.size_of(DIR.path_join("cut.png")) == Vector2i.ZERO
 		and ImageHeader.size_of(DIR.path_join("none.png")) == Vector2i.ZERO,
 		"no picture, a picture cut short and no file say zero (control: the whole one reads)")
-	for n in ["a.png", "a.jpg", "a.webp", "b.webp", "words.png", "cut.png"]:
-		DirAccess.remove_absolute(DIR.path_join(n))
-	DirAccess.remove_absolute(DIR)
+	Files.remove_tree(DIR)
 	print("image_header_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)

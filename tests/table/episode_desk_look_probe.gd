@@ -122,13 +122,13 @@ func _run() -> void:
 	var end := float((words.back() as Dictionary)["t1"]) + 8.0
 	var desk := format.part_by("episode_desk") as EpisodeDeskPart
 	desk.format.advance(Spectrum.current, DT, 1.0)
-	for i in desk.pg._actions.size():
-		var a: Dictionary = desk.pg._actions[i]
+	for i in desk.pg.state.actions.size():
+		var a: Dictionary = desk.pg.state.actions[i]
 		print("episode_desk_look_probe: %-9s page %d at %6.1fs  %s"
 			% [String(a["kind"]) + ("+turn" if bool(a.get("turn", false)) else ""),
 			int(a.get("page", 0)), _at(words, int(a.get("after", 0))), String(a.get("tex", a.get("target", ""))).substr(0, 50)])
 	print("episode_desk_look_probe: %d synthetic words, %d pen actions, %.0fs; notes: %s"
-		% [words.size(), desk.pg._actions.size(), end,
+		% [words.size(), desk.pg.state.actions.size(), end,
 		", ".join(desk.notes)])
 	if _plan_only:
 		_print_plan(desk, words)
@@ -168,9 +168,10 @@ func _run() -> void:
 		if st < 0.02:
 			_flat += 1
 		var writing := ""
-		for i in desk.pg._actions.size():
-			if float(desk.pen_part._plan[i]["start"]) <= desk.pg._now and float(desk.pen_part._plan[i]["end"]) > desk.pg._now:
-				writing = String((desk.pg._actions[i] as Dictionary).get("tex", desk.pg._actions[i]["kind"])).substr(0, 40)
+		var ps: PageState = desk.pg.state
+		for i in ps.actions.size():
+			if float(desk.pen_part._plan[i]["start"]) <= ps.now and float(desk.pen_part._plan[i]["end"]) > ps.now:
+				writing = String((ps.actions[i] as Dictionary).get("tex", ps.actions[i]["kind"])).substr(0, 40)
 		print("episode_desk_look_probe: t=%.1f (spread %.3f) %s - the pen at %s, page %d, writing \"%s\"" % [want, st, path,
 			desk.pen_part.pen_at()["p"], desk.pg._pages().x, writing])
 	print("episode_desk_look_probe: done, %d flat" % _flat)
@@ -262,8 +263,8 @@ static func _rehearse(parsed: Dictionary, word: float, text := "") -> Array:
 ## its words it runs.
 static func _print_plan(desk: EpisodeDeskPart, words: Array) -> void:
 	print("episode_desk_look_probe: kind      words from - to     pen from - to      past  write  behind  ahead  what")
-	for i in desk.pg._actions.size():
-		var a: Dictionary = desk.pg._actions[i]
+	for i in desk.pg.state.actions.size():
+		var a: Dictionary = desk.pg.state.actions[i]
 		var after := int(a.get("after", 0))
 		var span := maxi(int(a.get("span", 0)), 1)
 		var w0 := _at(words, after)
@@ -280,20 +281,20 @@ static func _print_plan(desk: EpisodeDeskPart, words: Array) -> void:
 
 ## How write [param i]'s pen keeps with its own words ([method PenPace.audit]), every word's time known ([param words]).
 static func _kept(desk: EpisodeDeskPart, words: Array, i: int) -> Dictionary:
-	var a: Dictionary = desk.pg._actions[i]
+	var a: Dictionary = desk.pg.state.actions[i]
 	var said: Array = []
 	for k in (a["own"] as PackedInt32Array):
 		said.append(Vector2(float((words[k] as Dictionary)["t0"]), float((words[k] as Dictionary)["t1"])))
-	var keep = desk.pg._now
+	var keep = desk.pg.state.now
 	var times := PackedFloat32Array()
 	var drawn := PackedFloat32Array()
 	var t := float(desk.pen_part._plan[i]["start"])
 	while t <= float(desk.pen_part._plan[i]["end"]) + 0.5:
-		desk.pg._now = t
+		desk.pg.state.now = t
 		times.append(t)
 		drawn.append(desk.pen_part._written(i))
 		t += 0.05
-	desk.pg._now = keep
+	desk.pg.state.now = keep
 	return PenPace.audit(a["map"], said, times, drawn, desk.pen_part._length(i)) if times.size() > 1 else {}
 
 
@@ -376,12 +377,12 @@ func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> A
 	var m := EpisodeDeskPart.made()
 	m.format.feed = ShowFeed.new()
 	m.format.feed.intro_hold = 1.0
-	m.pg._pad = LegalPad.new()
+	m.pg.state.pad = LegalPad.new()
 	m.load_episode(pay, source)
 	var opens := _sentence_starts(words)
 	var writes: Array = []
-	for i in m.pg._actions.size():
-		if (m.pg._actions[i] as Dictionary).has("map"):
+	for i in m.pg.state.actions.size():
+		if (m.pg.state.actions[i] as Dictionary).has("map"):
 			writes.append(i)
 	var times_of := {}
 	var drawn_of := {}
@@ -396,7 +397,7 @@ func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> A
 			n = 0
 			while n < words.size() and opens[n] <= t + live:
 				n += 1
-		m.pg._now = t
+		m.pg.state.now = t
 		m.format.take_words(words.slice(0, n) if n < words.size() else words)
 		for i in writes:
 			var start := float(m.pen_part._plan[i]["start"])
@@ -411,7 +412,7 @@ func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> A
 		t += 0.1
 	var out: Array = []
 	for i in writes:
-		var a: Dictionary = m.pg._actions[i]
+		var a: Dictionary = m.pg.state.actions[i]
 		var said: Array = []
 		for k in a["own"]:
 			said.append(Vector2(float((words[k] as Dictionary)["t0"]), float((words[k] as Dictionary)["t1"])))
@@ -420,7 +421,7 @@ func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> A
 			continue
 		out.append({"at": times[0], "what": String(a.get("tex", "")), "audit": PenPace.audit(a["map"], said, times, drawn_of[i],
 			m.pen_part._length(i))})
-	m.pg._pad.free()
+	m.pg.state.pad.free()
 	m.format.free()
 	return out
 

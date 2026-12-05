@@ -38,7 +38,7 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	var backend_was: Variant = Settings.read("assistant", "backend", "")
 	var ask_was: Variant = Settings.read(FeedbackConsole.ASK_SECTION, FeedbackConsole.ASK_KEY, true)
-	_clear_scratch()
+	Files.remove_tree(SCRATCH)
 
 	print("the rule")
 	_ok(Assistant.sends(true, "claude_cli"), "asked, with a backend: sent")
@@ -201,7 +201,7 @@ func _run() -> void:
 	Settings.write(FeedbackConsole.ASK_SECTION, FeedbackConsole.ASK_KEY, ask_was)
 	Deps.forget_all()
 	fc.queue_free()
-	_clear_scratch()
+	Files.remove_tree(SCRATCH)
 	print("feedback_ask_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -228,11 +228,3 @@ func _first(n: Node, cls: String) -> Node:
 		if r != null:
 			return r
 	return null
-
-
-func _clear_scratch() -> void:
-	var da := DirAccess.open(SCRATCH)
-	if da == null:
-		return
-	for fn in da.get_files():
-		da.remove(fn)

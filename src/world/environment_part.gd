@@ -18,9 +18,9 @@ class_name EnvironmentPart
 ## the air is laid out in beside them, [member EnvironmentRig.stage_more]), `air_seed` (what varies the air, in place of the
 ## session's), `room_stage`, `window` and `room_hot` (where the room's light is laid out, what its sun falls through and the
 ## palest thing it falls on: [member EnvironmentRig.room_stage]) - and its own lights the block tunes by answering
-## `environment_tune()` ([member EnvironmentRig.tune_own]: a lamp, candles). One whose look changed says [method redress]. One
-## whose own lights flicker hands each frame's levels by answering `environment_levels(t)`. A part with a room light of its own
-## asks `environment_room` whether the Environment lights the room instead ([method environment_room]).
+## `environment_tune()` ([member EnvironmentRig.tune_own]: a lamp, candles). One whose look changed says [method redress]. A part
+## with a room light of its own asks `environment_room` whether the Environment lights the room instead ([method
+## environment_room]).
 ##
 ## Applied as the reading's document changes ([LiveDocument], counted here, never compared), ticked each frame, let go as the
 ## format leaves (a session's end only forgets the document, so the next one dresses it again with its own seed).
@@ -38,30 +38,30 @@ const FIELDS := {
 		"blurb": "Where shafts of light come from: degrees round, then up ([method Surroundings.toward])."},
 	"rays_onto": {"label": "Shafts onto", "type": "boxes", "default": [[-1.4, 0.0, -1.8, 2.8, 0.0, 2.2]],
 		"blurb": "What shafts fall onto, each box's top."},
-	"rays_reach": {"label": "Shafts' reach", "type": "num", "default": 2.2, "blurb": "How far shafts fall (meters)."},
-	"fog_length": {"label": "Fog length", "type": "num", "default": 6.0,
+	"rays_reach": {"label": "Shafts' reach", "type": "number", "default": 2.2, "blurb": "How far shafts fall (meters)."},
+	"fog_length": {"label": "Fog length", "type": "number", "default": 6.0,
 		"blurb": "How far from the eye the fog is worked out (meters)."},
 	"eye": {"label": "Eye", "type": "vec3", "default": null,
 		"blurb": "Where the camera the air is laid out for stands (none: where the world's eye stands, [WorldPart])."},
 	"look": {"label": "Looks at", "type": "vec3", "default": null,
 		"blurb": "What that camera looks at (none: what the world's eye looks at)."},
-	"fov": {"label": "Lens", "type": "num", "default": null,
+	"fov": {"label": "Lens", "type": "number", "default": null,
 		"blurb": "Its lens: degrees, the frame's short side (none: the world's eye's)."},
-	"around": {"label": "Turns round", "type": "bool", "default": true,
+	"around": {"label": "Turns round", "type": "toggle", "default": true,
 		"blurb": "Whether the camera turns round the scene (the air laid all round)."},
 	"air_salt": {"label": "Air's word", "type": "text", "default": "air",
 		"blurb": "The word every draw of its air is salted with, with the session's seed."},
 	"shares": {"label": "Shares", "type": "map", "default": {},
 		"blurb": "A role another stands for in the light's shares (`{\"block_a\": \"block\"}`)."},
-	"near_more": {"label": "More near", "type": "num", "default": 1.0,
+	"near_more": {"label": "More near", "type": "number", "default": 1.0,
 		"blurb": "How many more motes round the work than an element's own count."},
-	"exposure": {"label": "Exposure", "type": "num", "default": 1.0,
+	"exposure": {"label": "Exposure", "type": "number", "default": 1.0,
 		"blurb": "The exposure the light's brightness multiplies, a definition's to set; a note brightens its picture on the Look card."},
-	"fog_density": {"label": "Haze", "type": "num", "default": 0.0,
+	"fog_density": {"label": "Haze", "type": "number", "default": 0.0,
 		"blurb": "Its own volumetric haze where no fog is chosen (0: none)."},
 	"fog_albedo": {"label": "Haze color", "type": "color", "default": null,
 		"blurb": "Its haze's color, `[r, g, b]` (none: as the fog has it)."},
-	"reads_document": {"label": "Reads the document", "type": "bool", "default": true,
+	"reads_document": {"label": "Reads the document", "type": "toggle", "default": true,
 		"blurb": "Whether it reads the note's environment off the document itself; a format that hands it in says [method dress]."},
 	"start": {"label": "Starting entries", "type": "list", "default": [],
 		"blurb": "The Environment entries a note shown in it starts with, placed in its block once ([method Surroundings.placed]): the light it opens in, which the note can change or take away (none, and nothing lights the scene but what burns or shines in it)."},
@@ -113,8 +113,6 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		_seen = 0
 	var now := heard_now(_subs, maxf(format.feed.show_time(), 0.0))
 	var levels := levels_at(now)
-	if format.answerer("environment_levels") != null:
-		levels.merge(format.asked("environment_levels", [now]), true)
 	_rig.tick(now, levels)
 
 

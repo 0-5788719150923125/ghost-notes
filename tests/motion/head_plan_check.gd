@@ -226,7 +226,7 @@ func _init() -> void:
 			"a bank is kept for its show, the one before a version back")
 	_ok(HeadBank.key_of({"table": {"show": "asmr-for-influencers"}}, "/x/Other Note.md") == "asmr-for-influencers"
 		and HeadBank.key_of({}, "/x/Other Note.md") == "other-note", "a show is named by its Table block, else its file")
-	DirAccess.remove_absolute(HeadBank.path_of("a-test-show"))
+	Files.remove(HeadBank.path_of("a-test-show"))
 	Library.root = Library.ROOT
 
 	print("%d checks, %d failed" % [_checks, _fails])

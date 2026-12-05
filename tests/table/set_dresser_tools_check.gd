@@ -133,7 +133,7 @@ func _episode() -> TableEpisode:
 	var ep := TableEpisode.open("check-show", 5150)
 	if DirAccess.dir_exists_absolute(ep.dir):
 		for f in DirAccess.get_files_at(ep.dir):
-			DirAccess.remove_absolute(ep.dir.path_join(f))
+			Files.remove(ep.dir.path_join(f))
 	ep.write_json("plan", {"episode_title": "A Table Set On Purpose", "audience": "everyone", "topic": "tables",
 		"premise": "the premise", "reader_mood": "calm", "spread": {"name": "Three", "positions": [{"name": "One"},
 		{"name": "Two"}, {"name": "Three"}]}, "look": CardsLook.sanitize_look({"deck_name": "The Test Deck", "candles": 2})})
@@ -413,7 +413,7 @@ func _producer() -> bool:
 	_ok(not FileAccess.file_exists(ep.job_dir("table").path_join(SetDresserTools.SUBMITTED)),
 		"a new run of the table step kept an earlier run's handed-in table")
 	# ...and a run with tools that handed nothing in says so
-	DirAccess.remove_absolute(ep.job_dir("table").path_join(SetDresserTools.SUBMITTED))
+	Files.remove(ep.job_dir("table").path_join(SetDresserTools.SUBMITTED))
 	ep.invalidate("table")
 	var tools := SetDresserTools.new(ep, ep.read_json("plan"), ep.job_dir("table"))
 	prod._tools["table"] = {"url": AgentTools.open(ep.job_dir("table"), tools), "set": tools}
@@ -797,10 +797,11 @@ func _one_at_a_time() -> bool:
 ## The frame's verdict on what [method TablePreview.table] stood ([method SetDresserTools.stood_lines],
 ## [method SetDresserTools.judge_of]).
 func _verdict() -> bool:
+	var t := _tools(_episode())
 	var thing := func(name: String, k: float) -> Dictionary:
 		return {"name": name, "place": "back left", "at": Vector2(-16.0, -23.0), "k": k, "tall": 0.25}
 	# all in the shot, two shown smaller (as far as the table shrinks a thing): SET
-	var st := SetDresserTools.stood_lines({"stood": [thing.call("a candle", 1.0), thing.call("an aloe", 0.88),
+	var st := t.stood_lines({"stood": [thing.call("a candle", 1.0), thing.call("an aloe", 0.88),
 		thing.call("a mug", 0.76)], "left_off": []})
 	var text := "\n".join(st["lines"] as PackedStringArray)
 	_ok(int(st["faults"]) == 0, "a thing made smaller to fit counts as a fault: %s" % text)
@@ -808,27 +809,28 @@ func _verdict() -> bool:
 		and text.contains("shown at 76%")
 			and not text.contains("a candle (back left): 16 cm left of the middle, 23 cm back; 25% of the picture's height -"),
 		"a thing made smaller is not said at its size, or one at full size is: %s" % text)
-	var judge := SetDresserTools.judge_of(int(st["faults"]), false)
+	var judge := t.judge_of(int(st["faults"]), false)
 	_ok(judge.contains("the table is set") and judge.contains("choose the title's color") and judge.contains("submit"),
 		"a table with everything in the shot is not told it is set: %s" % judge)
-	judge = SetDresserTools.judge_of(int(st["faults"]), true)
+	judge = t.judge_of(int(st["faults"]), true)
 	_ok(judge.contains("the table is set") and judge.contains("submit it") and not judge.contains("choose the title's color"),
 		"a set table whose title is chosen is not told only to submit: %s" % judge)
 	# The control: a thing left off is a fault, and the table is sent to be fixed
-	st = SetDresserTools.stood_lines({"stood": [thing.call("a candle", 1.0)], "left_off": ["an aloe"]})
+	st = t.stood_lines({"stood": [thing.call("a candle", 1.0)], "left_off": ["an aloe"]})
 	text = "\n".join(st["lines"] as PackedStringArray)
 	_ok(int(st["faults"]) == 1 and text.contains("an aloe: LEFT OFF"), "a thing left off is not a fault: %s" % text)
-	_ok(SetDresserTools.judge_of(int(st["faults"]), true) == SetDresserTools.JUDGE_TABLE,
+	_ok(t.judge_of(int(st["faults"]), true) == t.reply("judge_table"),
 		"a table with a thing left off is told it is set")
 	return true
 
 
 ## A thing written where it stands, as the frame's verdict says it ([method SetDresserTools.stood_lines]).
 func _verdict_written() -> bool:
+	var t := _tools(_episode())
 	var w := {"name": "a bell", "place": "back", "at": Vector2(-30.0, -26.0), "k": 1.0, "tall": 0.2,
 		"written": Vector2(-30.0, -26.0),
 		"moved": 0.0, "why": "", "foot": Vector2(6.0, 6.0), "height": 9.0, "room": 14.0, "shown": 1.0}
-	var st := SetDresserTools.stood_lines({"stood": [w], "left_off": []}, {"a bell": 3})
+	var st := t.stood_lines({"stood": [w], "left_off": []}, {"a bell": 3})
 	var text := "\n".join(st["lines"] as PackedStringArray)
 	_ok(int(st["faults"]) == 0 and text == "- 3. a bell: at [-30, -26]; 20% of the picture's height",
 		"a thing standing where it was written is not said plainly: %s" % text)
@@ -836,44 +838,44 @@ func _verdict_written() -> bool:
 	moved["written"] = Vector2(-30.0, -20.0)
 	moved["moved"] = 6.0
 	moved["why"] = "it stood where the cards go"
-	st = SetDresserTools.stood_lines({"stood": [moved], "left_off": []}, {"a bell": 3})
+	st = t.stood_lines({"stood": [moved], "left_off": []}, {"a bell": 3})
 	text = "\n".join(st["lines"] as PackedStringArray)
 	_ok(int(st["faults"]) == 1 and text.contains("MOVED 6 cm from where it was written, [-30, -20]: it stood where the cards go"),
 		"a thing moved from where it was written is not a fault, or not said why: %s" % text)
 	var tall := w.duplicate()
 	tall["height"] = 20.0
-	st = SetDresserTools.stood_lines({"stood": [tall], "left_off": []})
+	st = t.stood_lines({"stood": [tall], "left_off": []})
 	text = "\n".join(st["lines"] as PackedStringArray)
 	_ok(int(st["faults"]) == 1 and text.contains("20 cm tall where the frame shows 14 cm: its top is cut off"),
 		"a thing taller than its spot is not a fault: %s" % text)
 	var cut := w.duplicate()
 	cut["shown"] = 0.6
 	cut["k"] = 0.5
-	st = SetDresserTools.stood_lines({"stood": [cut], "left_off": []})
+	st = t.stood_lines({"stood": [cut], "left_off": []})
 	text = "\n".join(st["lines"] as PackedStringArray)
 	_ok(int(st["faults"]) == 0 and text.contains("only 60% of it is in the shot") and not text.contains("to fit"),
 		"a thing the frame's side cuts is a fault, or a thing written smaller is said shrunk to fit: %s" % text)
 	var gone := w.duplicate()
 	gone["shown"] = 0.0
-	st = SetDresserTools.stood_lines({"stood": [gone], "left_off": []})
+	st = t.stood_lines({"stood": [gone], "left_off": []})
 	text = "\n".join(st["lines"] as PackedStringArray)
 	_ok(int(st["faults"]) == 1 and text.contains("NOT IN THE SHOT") and SetDresserTools.idle({"stood": [gone]}) == ["a bell"],
 		"a thing out of the shot giving the picture nothing is not a fault, or not idle: %s" % text)
 	var lit := gone.duplicate()
 	lit["gives"] = ["light", "a shadow"]
-	st = SetDresserTools.stood_lines({"stood": [lit], "left_off": []})
+	st = t.stood_lines({"stood": [lit], "left_off": []})
 	text = "\n".join(st["lines"] as PackedStringArray)
 	_ok(int(st["faults"]) == 0 and text.contains("giving the picture light and a shadow")
 		and SetDresserTools.idle({"stood": [lit]}).is_empty(),
 		"a thing out of the shot giving the picture light is a fault, or idle: %s" % text)
 	var worked := gone.duplicate()
 	worked["worked"] = true
-	st = SetDresserTools.stood_lines({"stood": [worked], "left_off": []})
+	st = t.stood_lines({"stood": [worked], "left_off": []})
 	text = "\n".join(st["lines"] as PackedStringArray)
 	_ok(int(st["faults"]) == 0 and text.contains("waiting there for the work")
 		and SetDresserTools.idle({"stood": [worked]}).is_empty(),
 		"a thing out of the shot for the work to fetch is a fault, or idle: %s" % text)
-	st = SetDresserTools.stood_lines({"stood": [], "left_off": ["a jar"], "left_why": {"a jar": "it stood where the cards go"}},
+	st = t.stood_lines({"stood": [], "left_off": ["a jar"], "left_why": {"a jar": "it stood where the cards go"}},
 		{"a jar": 2})
 	text = "\n".join(st["lines"] as PackedStringArray)
 	_ok(int(st["faults"]) == 1
@@ -1110,8 +1112,9 @@ func _out_of_shot() -> bool:
 	_ok(not SetDresserTools.built_to_work({"parts": [{"shape": "box", "size": [3, 3, 3]}]}), "the control: a plain box is not")
 	_ok(not SetDresserTools.built_to_work({"parts": [{"shape": "strand", "loose": 0.4}]}),
 		"the control: a strand's loose number is not")
-	var laid := SetDresserTools.laid_line({"what": "the mortar's pestle", "in": "the mortar", "deep": 6.3, "laid": true})
-	var through := SetDresserTools.laid_line({"what": "the rack's vial 1", "in": "the rack's bar", "deep": 4.0, "laid": false})
+	var t := _tools(_episode())
+	var laid := t.laid_line({"what": "the mortar's pestle", "in": "the mortar", "deep": 6.3, "laid": true})
+	var through := t.laid_line({"what": "the rack's vial 1", "in": "the rack's bar", "deep": 4.0, "laid": false})
 	_ok(laid.contains("6.3 mm into the mortar") and laid.contains("laid out of it")
 		and through.contains("4 mm through the rack's bar")
 		and through.contains("give it room"), "what the table laid out, or left through, is not said: %s / %s" % [laid, through])

@@ -41,7 +41,7 @@ func _run() -> void:
 	Actors.use_for_test(ROOT)
 	_check()
 	_ok(_folders(ProjectSettings.globalize_path(Actors.ROOT)) == real, "no actor was added to the author's library")
-	Actors._remove_tree(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("voice_training_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 

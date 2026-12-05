@@ -146,7 +146,7 @@ func _no_picture() -> void:
 			_ok(waits.has("image:card:2") and waits.has("check:2"),
 				"the control: a printed card's passage waits for no painting: %s" % str(waits))
 		for f in DirAccess.get_files_at(ep.dir):
-			DirAccess.remove_absolute(ep.dir.path_join(f))
+			Files.remove(ep.dir.path_join(f))
 	TableEpisode.root = TableEpisode.ROOT
 
 

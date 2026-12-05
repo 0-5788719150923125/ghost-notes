@@ -1,6 +1,6 @@
 """What a setting is, by inheritance: `data/types.json` read as `src/core/types.gd` reads it. A row names a type and writes only
-what is its own; `resolve` gives it every inherited key it leaves out, its `range` read as `min` and `max`, and `type` its
-type's own name (an alias followed). The checks and pages read rows through it, so a row that leaves a value to its type is
+what is its own; `resolve` gives it every inherited key it leaves out, its `range` read as `min` and `max`. Each name is one
+type's own, never another name for one. The checks and pages read rows through it, so a row that leaves a value to its type is
 read as the app reads it."""
 
 from __future__ import annotations
@@ -35,8 +35,6 @@ def _merged(name: str, seen: tuple = ()) -> Dict[str, Any]:
     row = rows().get(name)
     if row is None or name in seen:
         return {}
-    if "alias" in row:
-        return _merged(row["alias"], seen + (name,))
     out = dict(_merged(row["is"], seen + (name,))) if "is" in row else {}
     out.update({k: v for k, v in row.items() if k != "is"})
     out["type"] = name
@@ -59,7 +57,6 @@ def resolve(row: Dict[str, Any]) -> Dict[str, Any]:
     if not base:
         out.setdefault("control", "data")
         return out
-    out["type"] = base["type"]
     for k in INHERITED:
         if k not in out and k in base:
             out[k] = base[k]

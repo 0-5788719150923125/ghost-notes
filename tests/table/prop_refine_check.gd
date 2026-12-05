@@ -117,10 +117,10 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	var was_root := TableEpisode.root
 	var was_library := Library.root
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	TableEpisode.root = ROOT.path_join("table")
 	Library.root = ROOT.path_join("library")
-	Library.discard = func(path: String) -> int: return DirAccess.remove_absolute(path)
+	Library.discard = Files.remove_tree
 	_versions()
 	_land()
 	_named()
@@ -130,7 +130,7 @@ func _run() -> void:
 	TableEpisode.root = was_root
 	Library.root = was_library
 	Library.discard = Callable()
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("prop_refine_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -582,13 +582,3 @@ static func _desk_thing(rows: DeskRows, kind: String) -> Dictionary:
 		if String((t as Dictionary)["kind"]) == kind:
 			return t
 	return {}
-
-
-func _clean(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_clean(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)

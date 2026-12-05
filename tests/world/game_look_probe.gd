@@ -30,7 +30,7 @@ extends Node
 ##   ffmpeg -framerate 30 -i <out>_c%04d.png -i <out>.wav -pix_fmt yuv420p -shortest game.mp4
 
 const DT := 1.0 / 30.0
-const DIR := "user://game_look"
+const DIR := "user://game_look_probe"
 const WORD := 0.34
 const PEOPLE := ["Dell", "Bea", "Milo", "Rosa", "Guest"]
 
@@ -203,10 +203,10 @@ static func _played(dir: String, people: PackedStringArray) -> Dictionary:
 ## Episode [param from] copied (its files, not its jobs) to a folder of the probe's own and opened there: `{table: its document,
 ## script}`. [param bare]: its pages left out (`--no-pages`), so the board is seen throughout.
 static func _stand_copy(from: String, bare := false) -> Dictionary:
-	var to := ProjectSettings.globalize_path("user://game_look_stand").path_join(from.trim_suffix("/").get_base_dir().get_file()).path_join(from.trim_suffix("/").get_file())
+	var to := ProjectSettings.globalize_path("user://game_look_probe_stand").path_join(from.trim_suffix("/").get_base_dir().get_file()).path_join(from.trim_suffix("/").get_file())
 	DirAccess.make_dir_recursive_absolute(to)
 	for f in DirAccess.get_files_at(to):
-		DirAccess.remove_absolute(to.path_join(f))
+		Files.remove(to.path_join(f))
 	for f in DirAccess.get_files_at(from):
 		if not (bare and f.begins_with("page_")):
 			DirAccess.copy_absolute(from.path_join(f), to.path_join(f))
@@ -278,7 +278,7 @@ func _run() -> void:
 	h.store_string(JSON.stringify(table))
 	h.close()
 	for f in ["diorama.json", "minis.json", "page_1.png"]:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR).path_join(f))
+		Files.remove(ProjectSettings.globalize_path(DIR).path_join(f))
 	var session := _session()
 	if on_board:
 		session = _board_session()

@@ -77,13 +77,14 @@ static func answer(text: String) -> Array:
 	return HeadBank.phrases_of(TextGen.extract_json(text))
 
 
-## What [param phrases] really do, measured, a line each as the designer is told it.
+## What [param phrases] really do, measured, a line each as the designer is told it (rules/table/head_designer.yaml's `report`).
 static func report(phrases: Array) -> String:
-	var out := PackedStringArray()
+	var told: Array = []
 	for p: Variant in phrases:
 		var m := HeadPlan.measure(p)
-		out.append("- %s (%s): crosses %.1f times, pan %.2f to %.2f, nearest %.2f m, farthest %.2f m, muffled up to %.2f, %.1f s, performances %.3f m apart" % [
-			String((p as Dictionary)["name"]), String((p as Dictionary)["line"]).left(80), float(m["crossings"]),
-				float(m["pan_lo"]), float(m["pan_hi"]),
-			float(m["nearest"]), float(m["farthest"]), float(m["muffled"]), float(m["seconds"]), float(m["differ"])])
-	return "\n".join(out)
+		told.append({"name": String((p as Dictionary)["name"]), "line": String((p as Dictionary)["line"]).left(80),
+			"crossings": "%.1f" % float(m["crossings"]), "pan_lo": "%.2f" % float(m["pan_lo"]),
+			"pan_hi": "%.2f" % float(m["pan_hi"]), "nearest": "%.2f" % float(m["nearest"]),
+			"farthest": "%.2f" % float(m["farthest"]), "muffled": "%.2f" % float(m["muffled"]),
+			"seconds": "%.1f" % float(m["seconds"]), "differ": "%.3f" % float(m["differ"])})
+	return Rules.say("table/head_designer.report", {"phrases": told})

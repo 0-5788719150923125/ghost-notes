@@ -69,3 +69,19 @@ asked: >-
   </note>
 
   Make it again with the note in mind. What the note does not touch, make as your instructions ask.
+
+# When each piece of the plan's work is done, as a role is told the plan's work beat by beat (TablePrompts.work_lines): a card's
+# after it is shown, a beat's while it is said. The code gives {{beat}} (its number) and {{name}} (a beat's own name, "" for none).
+work_when_intro: while the intro is said
+work_when_card: "after card {{beat}} is shown"
+work_when_beat: 'during beat {{beat}}{{#name}}, "{{name}}"{{/name}}'
+work_when_close: during the close
+
+# What a table mark in a game's script says after its bar (TableProducer.readable_script), read in the script window and by its
+# Refine: a throw ({{who}} threw {{notation}} for {{why}}, what came of it the {{words}}), a figure moved ({{figure}} to {{to}}) or
+# set down ({{at}}), whose turn it is ({{who}}), and the view back to the table.
+mark_said_roll: "{{who}} throws {{notation}} for {{why}}: {{words}}"
+mark_said_move: "{{figure}} walks to {{to}}"
+mark_said_place: "{{figure}} set down at {{at}}"
+mark_said_turn: "{{who}}'s turn"
+mark_said_board: the view back to the table

@@ -380,13 +380,12 @@ func _row(im: Dictionary) -> Control:
 	var go := Button.new()
 	go.focus_mode = Control.FOCUS_NONE
 	go.text = "Regenerate" if not path.is_empty() else "Generate"
-	go.tooltip_text = ("Paint it again. The current picture is kept as an earlier version."
-		if not path.is_empty() else "Paint this picture.")
+	go.tooltip_text = Rules.job("pictures/painter", "again", {"made": not path.is_empty()})
 	if clip:
 		go.tooltip_text = _loop_tip(not path.is_empty())
 	if im.has("url"):
 		go.text = "Recapture" if not path.is_empty() else "Capture"
-		go.tooltip_text = "Capture this page from the web as it is now (headless Chromium, via Playwright). Any current capture is kept as an earlier version."
+		go.tooltip_text = Rules.job("pictures/capture")
 	go.disabled = st in ["queued", "running"] or Illustrations.read_only()
 	go.pressed.connect(func() -> void: _ask(im))
 	acts.add_child(go)
@@ -693,12 +692,10 @@ static func _paintable(im: Dictionary) -> bool:
 	return not im.has("url")
 
 
-## What a clip's Generate does, in words.
+## What a clip's Generate does, in words (rules/pictures/painter.yaml).
 static func _loop_tip(has_one: bool) -> String:
-	return ("Paint a short looping animation for this clip: one sheet of %d cells in the note's look, each a step of one "
-		+ "movement, cut into frames and played at %d fps under the screen's static.%s") % [Illustrations.LOOP_CELLS.x
-		* Illustrations.LOOP_CELLS.y, Illustrations.LOOP_FPS, " The current clip is kept as an earlier version." if has_one
-			else ""]
+	return Rules.job("pictures/painter", "loop", {"cells": Illustrations.LOOP_CELLS.x * Illustrations.LOOP_CELLS.y,
+		"fps": Illustrations.LOOP_FPS, "made": has_one})
 
 
 ## How a clip's row says what it is: "clip, 12 fps, 8.0 s" for a video, "painted loop, 6 frames at 8 fps" for a loop,
@@ -779,10 +776,9 @@ func _step_rows() -> Array:
 	if painted > 1:
 		var all := PipelineRow.new("all", "All pictures")
 		all.state = "none"
-		all.again = "Paint every picture in this note again"
+		all.again = Rules.job("pictures/painter", "all")
 		all.open = not ro and not painting
-		all.asks = ("That is all %d pictures, one request each against your image quota. Pictures already made are kept as "
-			+ "earlier versions.") % painted
+		all.asks = Rules.job("pictures/painter", "all_asks", {"n": painted})
 		all.redo = _generate_all
 		out.append(all)
 	for im: Dictionary in stepped:
@@ -816,9 +812,9 @@ func _step_rows() -> Array:
 				% String(im["prompt"])
 			r.again = _loop_tip(has_one)
 		elif captured:
-			r.again = "Capture this page from the web as it is now (headless Chromium, via Playwright). Any current capture is kept as an earlier version."
+			r.again = Rules.job("pictures/capture")
 		else:
-			r.again = "Paint it again. The current picture is kept as an earlier version." if has_one else "Paint this picture."
+			r.again = Rules.job("pictures/painter", "again", {"made": has_one})
 		r.open = not ro and not st in ["queued", "running"]
 		r.redo = _ask.bind(im)
 		out.append(r)

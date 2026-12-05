@@ -107,7 +107,7 @@ func _fresh_look() -> void:
 	_ok(Illustrations.style("image").is_empty() and Illustrations.style("sketch").is_empty()
 		and Illustrations.references("image").is_empty()
 		and Illustrations.backend() == "codex", "...and it is a look of their own: no style, no references, the painter kept")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(ref))
+	Files.remove(ref)
 
 
 ## Which marks are pictures is the presentation's.
@@ -225,7 +225,7 @@ func _one_card() -> void:
 	pictures._stand()
 	_ok(not card.visible and not pictures.made().visible, "the control: with none made, it is put away again")
 	section.episode = Callable()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(painted))
+	Files.remove(painted)
 	director.pin_format("book", pin)
 	pictures._follow(false)
 	_ok(card.visible and section.shown() and pictures.list()._images.size() == 3,
@@ -242,7 +242,7 @@ func _one_card() -> void:
 	director.unpin_format(pin)
 	panel.queue_free()
 	await process_frame
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(made))
+	Files.remove(made)
 
 
 ## A clip's row offers Import… and no Generate, and is never owed; the same picture without `clip` is.
@@ -312,8 +312,8 @@ func _flip_row() -> void:
 	_ok(not Illustrations.is_flipped(key) and Illustrations.path_for(key) == plain, "unticked, it is served as made again")
 	row.free()
 	Illustrations.delete_version(key, 0)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://illustrations_test").path_join(key))
-	DirAccess.remove_absolute(src)
+	Files.remove("user://illustrations_test".path_join(key))
+	Files.remove(src)
 	panel.queue_free()
 	await process_frame
 	Illustrations.use_for_test({}, true)
@@ -408,10 +408,8 @@ func _clip_decode() -> void:
 	var lib := ProjectSettings.globalize_path("user://illustrations_test").path_join(key)
 	for g in DirAccess.get_directories_at(lib):
 		_ok(false, "left behind in the library: %s" % g)
-	DirAccess.remove_absolute(lib)
-	for p in [talking, silent, broken]:
-		DirAccess.remove_absolute(p)
-	DirAccess.remove_absolute(dir)
+	Files.remove(lib)
+	Files.remove_tree(dir)
 	Illustrations.use_for_test({}, true)
 
 
@@ -536,8 +534,8 @@ func _design_pictures() -> void:
 	_ok((PopupDesign.held_of(note)["spreads"] as Array).size() == 2 and (held["spreads"] as Array).size() == 1,
 		"a design written again is not the one held at the next ask (control: the one held before has one spread)")
 	panel.free()
-	DirAccess.remove_absolute(file)
-	DirAccess.remove_absolute(file.get_base_dir())
+	Files.remove(file)
+	Files.remove(file.get_base_dir())
 	uploads.set("root", was)
 
 
@@ -568,7 +566,7 @@ func _delete_all() -> void:
 	_ok(files.size() == 3 and asked and gone,
 		"Delete all deletes every version of every picture listed on its second press, the first only asking (control: %d files, asked %s, gone %s)"
 			% [files.size(), asked, gone])
-	DirAccess.remove_absolute(src)
+	Files.remove(src)
 	panel.queue_free()
 	await process_frame
 

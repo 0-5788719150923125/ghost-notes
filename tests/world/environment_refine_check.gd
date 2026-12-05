@@ -52,7 +52,7 @@ func _run() -> void:
 	var was_library := Library.root
 	Library.root = ROOT.path_join("library")
 	KeptVersions.root_aside = ROOT
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	_measure()
 	_tone()
 	await _wind()
@@ -60,7 +60,7 @@ func _run() -> void:
 	_landing()
 	await _card()
 	_told()
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Library.root = was_library
 	KeptVersions.root_aside = ""
 	print("environment_refine_check: %s (%d failure%s)"
@@ -342,13 +342,3 @@ func _told() -> void:
 	var all := "\n".join(PackedStringArray(texts))
 	_ok(not all.contains("{{") and all.contains("Words of its own") and all.contains("coo") and all.contains("hear")
 		and all.contains("Takes 0 to 1."), "it names its properties and their bounds, its words, a creature's calls and hear")
-
-
-static func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	for sub in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(sub))
-	DirAccess.remove_absolute(path)

@@ -86,5 +86,5 @@ static func _prune(dir: String) -> void:
 	waves.sort()
 	for i in mini(PRUNE, waves.size()):
 		var stem := String(waves[i][1]).get_basename()
-		DirAccess.remove_absolute(dir.path_join(stem + ".wav"))
-		DirAccess.remove_absolute(dir.path_join(stem + ".json"))
+		Files.remove(dir.path_join(stem + ".wav"))
+		Files.remove(dir.path_join(stem + ".json"))

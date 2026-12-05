@@ -112,7 +112,7 @@ static func set_client(key: String, secret: String) -> String:
 
 
 static func forget_client() -> void:
-	DirAccess.remove_absolute(_path("client.json"))
+	Files.remove(_path("client.json"))
 	_forget_account()
 
 
@@ -153,7 +153,7 @@ static func scopes_for(mode: String) -> Array:
 
 
 static func _forget_account() -> void:
-	DirAccess.remove_absolute(_path("account.json"))
+	Files.remove(_path("account.json"))
 
 
 # --- the sign-in ---------------------------------------------------------------------------------
@@ -364,7 +364,7 @@ static func pending() -> Dictionary:
 
 
 static func forget_pending() -> void:
-	DirAccess.remove_absolute(_path("pending.json"))
+	Files.remove(_path("pending.json"))
 
 
 ## Queue [param file] to go up as [param post] ([method post_of]), its result recorded in [param record]: the pending upload,

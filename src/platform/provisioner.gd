@@ -441,22 +441,22 @@ func _tool_job(key: String, action: String) -> void:
 func _unpack_tree(key: String, archive: String, provides: PackedStringArray, dest: String,
 		windows: bool) -> Dictionary:
 	var staging := dest + ".staging"
-	Provision.remove_tree(staging)
+	Files.remove_tree(staging)
 	DirAccess.make_dir_recursive_absolute(staging)
 	var log_file := Provision.log_path(key, "unpack")
 	if archive.ends_with(".zip"):
 		var why: Variant = await _on_worker(func() -> String: return Provision.zip_unsafe(archive))
 		if not String(why).is_empty():
-			Provision.remove_tree(staging)
+			Files.remove_tree(staging)
 			return {"ok": false, "error": String(why)}
 		if not await _need("python"):
-			Provision.remove_tree(staging)
+			Files.remove_tree(staging)
 			return {"ok": false, "error": "Python is not available to unpack it"}
 		var code: int = await _run_logged(key, Provision.python_exe(), PackedStringArray(["-I", "-c",
 			"import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])",
 			archive, staging]), log_file, Callable())
 		if code != 0:
-			Provision.remove_tree(staging)
+			Files.remove_tree(staging)
 			return {"ok": false, "error": "it could not be unpacked: " + _error_line(log_file)}
 		if not windows:
 			await _on_worker(func() -> bool:
@@ -465,12 +465,12 @@ func _unpack_tree(key: String, archive: String, provides: PackedStringArray, des
 	else:
 		var tar := Deps.resolve("tar")
 		if tar.is_empty():
-			Provision.remove_tree(staging)
+			Files.remove_tree(staging)
 			return {"ok": false, "error": "tar is needed to unpack it - " + Deps.hint("tar")}
 		var code: int = await _run_logged(key, tar, PackedStringArray(["-xf", archive, "-C", staging]),
 			log_file, Callable())
 		if code != 0:
-			Provision.remove_tree(staging)
+			Files.remove_tree(staging)
 			return {"ok": false, "error": "tar could not unpack it: " + _error_line(log_file)}
 	var res: Variant = await _on_worker(func() -> Dictionary:
 		return Provision.adopt_tree(staging, provides, dest, windows))
@@ -767,7 +767,7 @@ func _fetch_file(key: String, file: Dictionary) -> String:
 			var moved: Variant = await _on_worker(func() -> int: return Provision.move(part, dest))
 			if int(moved) != OK:
 				why = "could not move the %s into place" % String(file.get("name", "model"))
-	DirAccess.remove_absolute(part)
+	Files.remove(part)
 	return why
 
 
@@ -939,7 +939,7 @@ func _download(key: String, url: String, dest: String, label: String, size_hint 
 			if still > STALL_S:
 				h.cancel_request()
 				h.queue_free()
-				DirAccess.remove_absolute(dest)
+				Files.remove(dest)
 				return "the download from %s stalled" % host
 		else:
 			still = 0.0
@@ -947,7 +947,7 @@ func _download(key: String, url: String, dest: String, label: String, size_hint 
 		_step(key, label, float(got) / float(total) if total > 0 else -1.0, got, maxi(total, 0))
 	h.queue_free()
 	if int(box[1]) != HTTPRequest.RESULT_SUCCESS or int(box[2]) != 200:
-		DirAccess.remove_absolute(dest)
+		Files.remove(dest)
 		if int(box[1]) != HTTPRequest.RESULT_SUCCESS:
 			return "the download from %s failed (%s)" % [host, _result_text(int(box[1]))]
 		return "%s answered HTTP %d" % [host, int(box[2])]
@@ -971,7 +971,7 @@ func _result_text(result: int) -> String:
 
 func _discard(paths: PackedStringArray) -> void:
 	for p in paths:
-		DirAccess.remove_absolute(p)
+		Files.remove(p)
 
 
 # --- helpers --------------------------------------------------------------------
@@ -1033,7 +1033,7 @@ func _prune() -> void:
 	if d != null:
 		for f in d.get_files():
 			if Provision.stale(Provision.partial_dir().path_join(f)):
-				DirAccess.remove_absolute(Provision.partial_dir().path_join(f))
+				Files.remove(Provision.partial_dir().path_join(f))
 	for row: Variant in Deps.FETCHED:
 		Provision.prune(String(row["key"]))
 	for row: Variant in Deps.MANAGED:

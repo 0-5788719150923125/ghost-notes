@@ -42,3 +42,6 @@ prompt:
   - "{{vocabulary}}"
   - ""
   - "Answer with the whole table as one JSON object, {\"top\": {...}, \"layers\": [...]}, and nothing else."
+
+# What the episode's painted surface is labeled, shown to the refiner where the episode has one (TableRefine).
+picture: The episode's painting, which a top or cloth of "painting" shows:

@@ -3315,9 +3315,14 @@ static func _curve(pts: Array, rounds: PackedFloat32Array, smooth: bool, steps :
 	return {"pts": out, "src": os, "corner": oc}
 
 
-## How far apart two points of a curve are, both Vector2 or both Vector3.
+## How far apart two points of a curve are, both Vector2, both Vector3 or both Vector4 (a sculpt's rod: a point and its
+## radius, [method _field_of]).
 static func _span(a: Variant, b: Variant) -> float:
-	return (a as Vector3).distance_to(b) if a is Vector3 else (a as Vector2).distance_to(b)
+	if a is Vector3:
+		return (a as Vector3).distance_to(b)
+	if a is Vector4:
+		return (a as Vector4).distance_to(b)
+	return (a as Vector2).distance_to(b)
 
 
 ## The dot product of two directions of a curve, both Vector2 or both Vector3.

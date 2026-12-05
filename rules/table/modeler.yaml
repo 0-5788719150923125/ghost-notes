@@ -49,3 +49,61 @@ in_one:
   - >-
       Reply with the model alone, as one JSON object in the form above. You cannot look at it, so keep to shapes you can see clearly in your mind: nothing floats
       unless it stands on something you wrote.
+
+# THE MODELER'S TOOLS (ModelTools), each by its row: its name, what the modeler reads of it, and its arguments' words.
+tools:
+  shape:
+    label: Shape
+    blurb: >-
+      Write the model, or any part of it. Give any of `name`, `size`, `colors`, `base_color`, and `sections`: each section {name,
+      about, shapes}, in the order it is built; one with the name of a section already there replaces it where it stands, and a
+      new one goes at the end. Answers with what the whole model now comes to in real parts, section by section, what holds on to
+      nothing, and how it looks from straight above.
+    args:
+      sections: "each {name, about, shapes}"
+  remove:
+    label: Remove
+    blurb: Take sections out of the model, by name.
+  look:
+    label: Look
+    blurb: >-
+      See the model in its real parts on its plate, from four sides, by a plain light: the whole of it, or as it stands once
+      `section` is done.
+    args:
+      section: "the last section to show (left out: all of them)"
+  submit:
+    label: Submit
+    blurb: >-
+      Hand the model in as it now stands. Answers with what keeps it from being handed in, if anything; otherwise the design is
+      done, and so is your work.
+
+# What the tools are, told beside them.
+instructions: >-
+  Tools for designing what this episode builds: write its shapes, be told what parts they come to, look at it from every side, and
+  hand it in.
+
+# What the tools answer, each by the name ModelTools asks for it.
+replies:
+  closed: The model has been handed in and its tools are closed.
+  no_looks: "No looks left: submit the model."
+  nothing_to_see: "There is nothing to look at yet: write some shapes."
+  no_pictures: "No pictures can be taken in this run: judge it by what `shape` told you."
+  no_section: "There is no section called \"{{name}}\"."
+  unshown: "It could not be shown: {{error}}"
+  # A picture comes with the question to ask of it.
+  looked: >-
+    Would a stranger know what this is from any one of these? What is flat, empty, muddy or wrong, and what would make it better?
+    Looks left: {{left}}.
+  no_parts:
+    - It comes to no parts yet.
+    - insert: report
+  too_many: >-
+    It comes to {{parts}} parts, and {{most}} is the most anyone could build in a video. Make it simpler where nobody would miss
+    it: wide flat parts, fewer rough edges.
+  no_name: "It needs a `name`: what it is, in plain words."
+  # What floats is sent back once: handed in again, it never goes on.
+  floating:
+    - insert: report
+    - "Fix what floats: nobody can put it there. (Submit again to hand it in anyway, and what floats will never go on.)"
+  unwritten: "The model could not be handed in: {{error}}"
+  handed_in: "Handed in: {{name}}, {{parts}} parts. The design is done - your work is done; end with one short line."

@@ -492,13 +492,13 @@ func _height_map() -> void:
 	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(ep.dir.path_join("height.json")))
 	_ok(landed.is_empty() and ep.has("image:height") and kept is Dictionary and (kept as Dictionary).get("even") == true
 		and (kept as Dictionary).get("shift") == [0.0, 0.0], "an even map was not kept, unmoved: %s %s" % [landed, str(kept)])
-	DirAccess.remove_absolute(ep.dir.path_join("height.json"))
+	Files.remove(ep.dir.path_join("height.json"))
 	seams.save_png(ep.file_of("image:height"))
 	landed = prod._land_height()
 	_ok(landed.contains("did not line up") and not ep.has("image:height")
 		and not FileAccess.file_exists(ep.dir.path_join("height.json")),
 		"control: boards drawn somewhere else were kept under the painting (%s)" % landed)
 	for fn in DirAccess.get_files_at(ep.dir):
-		DirAccess.remove_absolute(ep.dir.path_join(fn))
+		Files.remove(ep.dir.path_join(fn))
 	TableEpisode.root = TableEpisode.ROOT
 

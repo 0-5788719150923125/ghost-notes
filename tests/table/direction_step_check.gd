@@ -32,25 +32,15 @@ func _run() -> void:
 	for check in [_taken_up, _told, _kept]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
-	_wipe(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("direction_step_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
-
-
-func _wipe(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_wipe(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 func _episode(seed: int) -> TableEpisode:
 	TableEpisode.root = ROOT
 	var ep := TableEpisode.open("direction-show", seed)
-	_wipe(ep.dir)
+	Files.remove_tree(ep.dir)
 	return ep
 
 

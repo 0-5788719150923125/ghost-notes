@@ -12,8 +12,9 @@ extends SceneTree
 ##   - a color is a picker, written `#rrggbb` once, handed over after it closes, so an owner that draws its form again never takes
 ##     the button out of its tree while it closes (control: a color dragged through writes nothing);
 ##   - a reference is a choice among the names the context lists under its `of`, "" first;
-##   - one row shape ([method SchemaForm.normalize]): a layer's, a scene's, a tonemap adjustment's and a filter's row each drawn
-##     as the form's own (control: a row already in that shape is left as it is).
+##   - one row shape ([method SchemaForm.normalize]): a row with no type is typed by what it writes (a tonemap adjustment's and a
+##     filter's sliders, a switch's box), and a choice with no options listed is a line (control: a row already in that shape is
+##     left as it is).
 
 var _fails := 0
 
@@ -28,7 +29,7 @@ func _run() -> void:
 	root.add_child(form)
 	var edits: Array = []
 	form.edited.connect(func(k: String, v: Variant) -> void: edits.append([k, v]))
-	var schema := {"fov": {"label": "Field of view", "type": "float", "min": 10.0, "max": 120.0, "step": 1.0, "default": 48.0,
+	var schema := {"fov": {"label": "Field of view", "type": "number", "min": 10.0, "max": 120.0, "step": 1.0, "default": 48.0,
 		"blurb": "How wide."},
 		"tint": {"label": "Tint", "type": "color", "default": "#ff0000", "blurb": "Its color."},
 		"who": {"label": "Who", "type": "ref", "of": "actors", "blurb": "Whom it is aimed at."}}
@@ -54,7 +55,7 @@ func _run() -> void:
 	# and its own repeat timer. Control: the slider's drag above, handed over at once
 	var redraw := SchemaForm.new()
 	root.add_child(redraw)
-	var row := {"hold": {"type": "float", "label": "Hold", "default": 4.0, "min": 0.5, "max": 20.0, "step": 0.5}}
+	var row := {"hold": {"type": "number", "label": "Hold", "default": 4.0, "min": 0.5, "max": 20.0, "step": 0.5}}
 	var got: Array = []
 	redraw.edited.connect(func(k: String, v: Variant) -> void:
 		got.append([k, v])
@@ -86,27 +87,27 @@ func _run() -> void:
 			ref = o
 	_ok(ref != null and ref.get_item_text(1) == "blue" and ref.get_item_text(2) == "red",
 		"a reference is a choice among the names its context lists")
-	# One row shape: a row in any registry's dialect is drawn as this form's own - a layer's flag a switch and its txt a line, a
-	# tonemap adjustment (bounds, no type) and a filter (a dial, no type, no bounds) sliders, a scene's listed choice a pick, a
-	# rolled number its range; control: a row already in this shape is left as it is
-	var dialects := {"flag": {"label": "Flag", "type": "flag", "default": false}, "txt": {"label": "Words", "type": "txt"},
+	# One row shape: a row with no type is typed by what it writes - a switch's bool a toggle, a tonemap adjustment (bounds) and
+	# a filter (a dial, no bounds) numbers with sliders - and a choice with its options listed is a pick, one with none a line;
+	# control: a row already in this shape is left as it is
+	var shapes := {"switch": {"label": "Switch", "default": false}, "words": {"label": "Words", "type": "text"},
 		"exposure": Tonemaps.ADJUSTMENTS["exposure"], "slip": Filters.REGISTRY["slip"],
 		"choice": {"label": "Kind", "type": "choice", "options": ["", "a", "b"]},
-			"rolled": {"label": "Rolled", "type": "num", "range": [1, 4]}}
+		"unlisted": {"label": "Named", "type": "choice", "default": "a"}}
 	var n := {}
-	for k in dialects:
-		n[k] = SchemaForm.normalize(dialects[k])
-	_ok(n["flag"]["type"] == "bool" and n["txt"]["type"] == "text" and n["exposure"]["type"] == "float" and n["slip"]["type"]
-		== "float"
-		and float(n["slip"]["max"]) == 1.0 and n["choice"]["type"] == "enum" and n["rolled"]["default"] == [1, 4],
-		"every dialect is turned to the one shape: %s" % str(n.values().map(func(r: Dictionary) -> String: return String(r["type"]))))
-	var own := {"type": "float", "label": "Seconds", "min": 0.5, "max": 9.0, "default": 1.0}
+	for k in shapes:
+		n[k] = SchemaForm.normalize(shapes[k])
+	_ok(n["switch"]["type"] == "toggle" and n["words"]["type"] == "text" and n["exposure"]["type"] == "number"
+		and n["slip"]["type"] == "number" and float(n["slip"]["max"]) == 1.0 and n["choice"]["type"] == "choice"
+		and n["unlisted"]["type"] == "text",
+		"every row is typed: %s" % str(n.values().map(func(r: Dictionary) -> String: return String(r["type"]))))
+	var own := {"type": "number", "label": "Seconds", "min": 0.5, "max": 9.0, "default": 1.0}
 	_ok(DataPath.same(SchemaForm.normalize(own), own), "the control: a row already in the shape is left as it is")
-	form.show_fields(dialects, {})
+	form.show_fields(shapes, {})
 	_ok(form.find_children("*", "CheckBox", true, false).size() == 1 and form.find_children("*", "HSlider", true, false).size()
 		== 2
 		and form.find_children("*", "OptionButton", true, false).size() == 1,
-			"drawn as the form's own: a switch, two sliders, a pick")
+			"drawn by each type's control: a switch, two sliders, a pick")
 	form.queue_free()
 	if _fails == 0:
 		print("schema_form_check: ALL OK")

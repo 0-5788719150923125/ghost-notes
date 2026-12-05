@@ -39,29 +39,17 @@ func _run() -> void:
 	_steps()
 	await _tools()
 	_lands()
-	_clean()
+	Files.remove_tree(ROOT)
 	TableEpisode.root = TableEpisode.ROOT
 	print("model_step_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
-
-
-func _clean() -> void:
-	_empty(ProjectSettings.globalize_path(ROOT))
-
-
-static func _empty(path: String) -> void:
-	for d in DirAccess.get_directories_at(path):
-		_empty(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 func _episode(seed: int, builds: bool) -> TableEpisode:
 	var ep := TableEpisode.open("model-show", seed)
 	if DirAccess.dir_exists_absolute(ep.dir):
 		for f in DirAccess.get_files_at(ep.dir):
-			DirAccess.remove_absolute(ep.dir.path_join(f))
+			Files.remove(ep.dir.path_join(f))
 	ep.write_json("plan",
 		{"episode_title": "A Thing", "assembly": builds, "build": "a thing", "premise": "x", "look": {},
 		"staging": {"source": "none"},
@@ -90,7 +78,7 @@ func _steps() -> void:
 		"tracks": [{"law": "assemble", "ops": [{"do": "put", "part": "brick 2x4 red", "at": [0, 0]}]}]}]})
 	_ok(not old.steps().has("model") and old.model_words().is_empty(),
 		"an episode whose work was blocked with no model goes on as it was made")
-	DirAccess.remove_absolute(old.file_of("acts"))
+	Files.remove(old.file_of("acts"))
 	_ok(old.steps().has("model"), "and blocking its work again begins from one")
 
 

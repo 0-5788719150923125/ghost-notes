@@ -55,7 +55,7 @@ func _bake(out: String) -> Dictionary:
 	var f := FileAccess.open(req, FileAccess.WRITE)
 	f.store_buffer(var_to_bytes(_request(out)))
 	f.close()
-	DirAccess.remove_absolute(out)
+	Files.remove(out)
 	var output: Array = []
 	var pid := OS.create_process(OS.get_executable_path(),
 		PackedStringArray(["--path", ProjectSettings.globalize_path("res://"), "--log-file", out + ".log", "--headless",

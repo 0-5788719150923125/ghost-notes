@@ -369,9 +369,7 @@ func _disk() -> void:
 	_ok(not FileAccess.file_exists(DIR + "/gone.md"),
 		"a missing document was CREATED by a save")
 
-	for f in [path, clean]:
-		DirAccess.remove_absolute(f)
-	DirAccess.remove_absolute(DIR)
+	Files.remove_tree(DIR)
 
 
 # --- 5. the body ---------------------------------------------------------------
@@ -467,9 +465,7 @@ func _body() -> void:
 		"removing a key touched something else: %s" % gone)
 	_ok(FrontMatter_.put_block(AWKWARD, null, "nope") == AWKWARD, "removing an absent key changed the document")
 
-	for f in [path, fresh, copy, titled]:
-		DirAccess.remove_absolute(f)
-	DirAccess.remove_absolute(DIR)
+	Files.remove_tree(DIR)
 
 
 func _write(path: String, text: String) -> void:

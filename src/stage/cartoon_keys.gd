@@ -8,7 +8,10 @@ class_name CartoonKeys
 ##
 ## A channel is named `thing.property`: the scene's `set` (which set is up), the camera's `camera.x` and `camera.y` (where the
 ## frame's middle is, in shares of the set's width and height) and `camera.zoom` (how much of the set's height the frame shows,
-## 1 all of it); and each of the cast's `NAME.PROPERTY`, a [constant PROPERTIES] row, a bone's turn `NAME.bone.BONE`.
+## 1 all of it); and each of the cast's `NAME.PROPERTY`, a [constant PROPERTIES] row, a bone's turn `NAME.bone.BONE` (a paper
+## doll's joint's, [DollBody]), how much of its length a paper doll's piece shows as it comes toward the camera `NAME.near.JOINT`
+## (1 all of it), the drawing a paper doll's piece shows `NAME.draw.PIECE` (a choice), and where a paper doll's hand is put,
+## by intent, `NAME.at.HAND` (body.json `at`: side, front, behind - its arm layered for it, [method DollBody.layer_by]).
 ##
 ## LAYERS ADD: a channel named `BASE+LAYER` (`ann.bone.head+nod`) is added to its base where the property is a number, so a
 ## held pose, a look, an accent and a settle each write their own keys and are seen together. A choice is its base's alone.
@@ -35,6 +38,9 @@ const PROPERTIES := {
 	"bob": {"type": "number", "default": 0.0, "blurb": "How far up off its place it is, a share of its height."},
 	"eyes": {"type": "fraction", "default": 0.0, "blurb": "How far its eyes are shut."},
 	"mouth": {"type": "fraction", "default": 0.0, "blurb": "How far its mouth is open."},
+	"pose": {"type": "choice", "default": "rest",
+		"blurb": "The pose it moves toward ([constant PuppetBody.POSES], or its rig's own), changed while Pose mix is 0."},
+	"pose_mix": {"type": "fraction", "default": 0.0, "blurb": "How far into its pose it is: 0 as drawn, 1 the pose."},
 }
 ## What the camera and the scene can be keyed in, and their values where no channel says.
 const SCENE := {
@@ -43,10 +49,17 @@ const SCENE := {
 	"camera.y": {"type": "number", "default": 0.5, "blurb": "Where the frame's middle is down the set."},
 	"camera.zoom": {"type": "number", "default": 1.0, "blurb": "How much of the set's height the frame shows."},
 }
-## A bone's turn: degrees from its rest.
+## A bone's turn: degrees from its rest; how much of a piece shows, and what it is where no key says; and a piece's drawing.
 const BONE_TYPE := "angle"
+const NEAR_TYPE := "fraction"
+const NEAR_REST := 1.0
+const DRAW_TYPE := "choice"
+## Where a hand is put, by intent, and where it is where no key says.
+const AT_TYPE := "choice"
+const AT_REST := "side"
 
-## One of the cast at a moment ([method up]): each [constant PROPERTIES] row a field, its bones' turns by name (degrees).
+## One of the cast at a moment ([method up]): each [constant PROPERTIES] row a field, its bones' turns by name (degrees), and
+## a paper doll's pieces' drawings by name.
 class Pose extends RefCounted:
 	var x := 0.5
 	var ground := 0.9
@@ -58,7 +71,12 @@ class Pose extends RefCounted:
 	var bob := 0.0
 	var eyes := 0.0
 	var mouth := 0.0
+	var pose := "rest"
+	var pose_mix := 0.0
 	var bones := {}
+	var nears := {}
+	var draws := {}
+	var ats := {}
 
 
 ## What is up at a moment ([method up]): the set, the camera (where the frame's middle is and how much of the set's height it
@@ -122,15 +140,24 @@ func up(t: float) -> Up:
 		p.bob = float(_value(props.get("bob", {}), drawn, p.bob))
 		p.eyes = float(_value(props.get("eyes", {}), drawn, p.eyes))
 		p.mouth = float(_value(props.get("mouth", {}), drawn, p.mouth))
+		p.pose = String(_value(props.get("pose", {}), drawn, p.pose))
+		p.pose_mix = float(_value(props.get("pose_mix", {}), drawn, p.pose_mix))
 		for k: String in props:
 			if k.begins_with("bone."):
 				p.bones[k.trim_prefix("bone.")] = float(_value(props[k], drawn, 0.0))
+			elif k.begins_with("near."):
+				p.nears[k.trim_prefix("near.")] = float(_value(props[k], drawn, NEAR_REST))
+			elif k.begins_with("draw."):
+				p.draws[k.trim_prefix("draw.")] = String(_value(props[k], drawn, ""))
+			elif k.begins_with("at."):
+				p.ats[k.trim_prefix("at.")] = String(_value(props[k], drawn, AT_REST))
 		u.cast[name] = p
 	return u
 
 
 ## What is up at show time [param t] as data, as an agent or a test reads it: `{set, camera: {x, y, zoom}, cast: {NAME: {x,
-## ground, depth, height, facing, drawing, lean, bob, eyes, mouth, bones: {BONE: degrees}}}}`.
+## ground, depth, height, facing, drawing, lean, bob, eyes, mouth, pose, pose_mix, bones: {BONE: degrees}, nears:
+## {JOINT: share}, draws: {PIECE: drawing}, ats: {HAND: intent}}}}`.
 func at(t: float) -> Dictionary:
 	var u := up(t)
 	var cast := {}
@@ -140,6 +167,9 @@ func at(t: float) -> Dictionary:
 		for k: String in PROPERTIES:
 			pose[k] = p.get(k)
 		pose["bones"] = p.bones.duplicate()
+		pose["nears"] = p.nears.duplicate()
+		pose["draws"] = p.draws.duplicate()
+		pose["ats"] = p.ats.duplicate()
 		cast[name] = pose
 	return {"set": u.set_name, "camera": {"x": u.x, "y": u.y, "zoom": u.zoom}, "cast": cast}
 
@@ -164,6 +194,12 @@ func _take(n: String, keys: Variant) -> void:
 			return
 		if prop.begins_with("bone.") and prop.length() > 5:
 			type = BONE_TYPE
+		elif prop.begins_with("near.") and prop.length() > 5:
+			type = NEAR_TYPE
+		elif prop.begins_with("draw.") and prop.length() > 5:
+			type = DRAW_TYPE
+		elif prop.begins_with("at.") and prop.length() > 3:
+			type = AT_TYPE
 		elif PROPERTIES.has(prop):
 			type = String((PROPERTIES[prop] as Dictionary)["type"])
 		else:

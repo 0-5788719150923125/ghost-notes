@@ -7,27 +7,26 @@ class_name RiggerTools
 ##
 ## The host is `hosts/puppet/rig.py` on its own environment ([constant VENV]): `cut` and `build`, a spec in JSON each, the rig
 ## written straight into the puppet's folder on the library's `puppets` shelf ([method PuppetRig.folder_of]), so what is handed in
-## is what a show plays. A tool waits for its run, frame by frame; nothing heavy is on the app's thread.
+## is what a show plays. A tool waits for its run, frame by frame; nothing heavy is on the app's thread. What the rigger reads of
+## its tools and their answers, and why the host gave none, is rules/cartoon/rigger.yaml's.
 
+const RULES := "cartoon/rigger"
 const VENV := "user://puppet_venv"
 const HOST := "res://hosts/puppet/rig.py"
 ## The longest one host run may take (s).
 const RUN_MOST := 180.0
 
 const TOOLS := {
-	"cut": {"label": "Cut", "blurb": "Cut the drawing off its paper. `holes`: ids of the enclosed white regions to cut away as gaps (every one to cut); `keep`: ids to keep that would otherwise be cut; `erase`: outlines [[x, y], ...] to take out, or {outline, color, tolerance} to take only that color inside one. Answers with the regions and a picture of the cut on a grid.",
-		"args": {"holes": {"type": "array", "items": {"type": "integer"}},
+	"cut": {"args": {"holes": {"type": "array", "items": {"type": "integer"}},
 			"keep": {"type": "array", "items": {"type": "integer"}},
 			"erase": {"type": "array", "items": {}}},
 		"writes": "library", "by": "_cut_off"},
-	"rig": {"label": "Rig", "blurb": "Build the puppet: `bones` [{name, parent, head, tail, role, side}], and any of `jaw` {outline, hinge, open, drop, cavity}, `eyes` [{name, center, radius}], `behind` [{name, color, tolerance, bone}], `parts` [{name, outline, bone}], `faces`, `ground`, `poses`, `about`. Answers with what it built (or what is wrong with what you wrote) and three pictures in one: the skeleton on the grid, what each bone moves, and the puppet bent.",
-		"args": {"bones": {"type": "array", "items": {"type": "object"}},
+	"rig": {"args": {"bones": {"type": "array", "items": {"type": "object"}},
 			"jaw": {"type": "object"}, "eyes": {"type": "array", "items": {"type": "object"}},
 			"behind": {"type": "array", "items": {"type": "object"}}, "parts": {"type": "array", "items": {"type": "object"}},
 			"faces": {"type": "string"}, "ground": {"type": "number"}, "poses": {"type": "object"}, "about": {"type": "string"}},
 		"required": ["bones"], "writes": "library", "by": "_rig"},
-	"submit": {"label": "Submit", "blurb": "Hand the puppet in as it was last built. Answers with what keeps it from being handed in, if anything; otherwise the puppet is done, and so is your work.",
-		"writes": "nothing", "by": "_submit"},
+	"submit": {"writes": "nothing", "by": "_submit"},
 }
 ## The Python the host runs on where one is named (a command-line run with the environment elsewhere); its environment's
 ## otherwise.
@@ -61,7 +60,7 @@ func release() -> void:
 
 
 func instructions() -> String:
-	return "Tools for making a drawing a puppet: cut it off its paper, build its skeleton, see both, and hand the puppet in."
+	return say("instructions")
 
 
 func _one_at_a_time() -> bool:
@@ -70,12 +69,12 @@ func _one_at_a_time() -> bool:
 
 func _refuse(_name: String) -> Dictionary:
 	if _released:
-		return {"text": "The puppet has been handed in and its tools are closed.", "error": true}
+		return {"text": reply("closed"), "error": true}
 	return {}
 
 
 func _no_tool(name: String) -> Dictionary:
-	return {"text": "There is no tool called %s." % name, "error": true}
+	return {"text": reply("no_tool", {"name": name}), "error": true}
 
 
 func _cut_off(args: Dictionary) -> Dictionary:
@@ -86,14 +85,14 @@ func _cut_off(args: Dictionary) -> Dictionary:
 	var out: Dictionary = await _run("cut", spec, "cut_look.png")
 	_cut = _cut or not bool(out.get("error", false))
 	if _cut and not base.is_empty():
-		DirAccess.remove_absolute(folder.path_join("cut_raw.png"))
+		Files.remove(folder.path_join("cut_raw.png"))
 		await RiggerTools.host("align", {"dir": folder, "base": base}, folder.path_join("job"))
 	return out
 
 
 func _rig(args: Dictionary) -> Dictionary:
 	if not _cut and not FileAccess.file_exists(folder.path_join("cut.png")):
-		return {"text": "Cut the drawing off its paper first (`cut`).", "error": true}
+		return {"text": reply("uncut"), "error": true}
 	var spec := args.duplicate(true)
 	spec["dir"] = folder
 	var out: Dictionary = await _run("build", spec, "look.png")
@@ -103,9 +102,9 @@ func _rig(args: Dictionary) -> Dictionary:
 
 func _submit() -> Dictionary:
 	if not _built or not FileAccess.file_exists(folder.path_join(PuppetRig.FILE)):
-		return {"text": "There is no puppet built yet: `rig` it, look, and hand it in when it moves as it should.", "error": true}
+		return {"text": reply("unbuilt"), "error": true}
 	submitted = true
-	return {"text": "Handed in. The puppet is done."}
+	return {"text": reply("handed_in")}
 
 
 ## The host's [param step] run on [param spec], waited for: its answer as words, and the picture [param look] it drew where looks
@@ -113,7 +112,8 @@ func _submit() -> Dictionary:
 func _run(step: String, spec: Dictionary, look: String) -> Dictionary:
 	var got := await RiggerTools.host(step, spec, folder.path_join("job"))
 	if not bool(got.get("ok", false)):
-		return {"text": "That did not build: %s" % String(got.get("error", "the host stopped")), "error": true}
+		return {"text": reply("failed", {"why": String(got["error"]) if got.has("error") else reply("host_stopped")}),
+			"error": true}
 	var said := got.duplicate()
 	said.erase("ok")
 	said.erase("trace")
@@ -124,9 +124,9 @@ func _run(step: String, spec: Dictionary, look: String) -> Dictionary:
 		if img != null:
 			_looked += 1
 			images.append(img)
-			text += "\n(%d of %d looks used)" % [_looked, looks]
+			text += "\n" + reply("looks_used", {"looked": _looked, "looks": looks})
 	else:
-		text += "\n(no looks left: hand the puppet in)"
+		text += "\n" + reply("no_looks")
 	return {"text": text, "images": images}
 
 
@@ -135,29 +135,34 @@ func _run(step: String, spec: Dictionary, look: String) -> Dictionary:
 static func host(step: String, spec: Dictionary, dir: String) -> Dictionary:
 	DirAccess.make_dir_recursive_absolute(dir)
 	if python.is_empty() and not Provision.ensure("puppet_venv"):
-		return {"ok": false, "error": "the puppet environment is being installed (%s); try again in a minute"
-			% String(Deps.entry("puppet_venv").get("size", ""))}
+		return {"ok": false,
+			"error": RiggerTools._host_error("installing", {"size": String(Deps.entry("puppet_venv").get("size", ""))})}
 	var py := python if not python.is_empty() else Deps.venv_bin(VENV, "python")
 	var script := BundledHosts.path(HOST)
 	if not FileAccess.file_exists(py) or script.is_empty():
-		return {"ok": false, "error": "the puppet environment is not installed"}
+		return {"ok": false, "error": RiggerTools._host_error("uninstalled")}
 	var spec_path := dir.path_join("%s_spec.json" % step)
 	if not Files.write_text(spec_path, JSON.stringify(spec)).is_empty():
-		return {"ok": false, "error": "could not write the spec in %s" % dir}
+		return {"ok": false, "error": RiggerTools._host_error("unwritten", {"dir": dir})}
 	var done := String(spec.get("dir", dir)).path_join("done.json")
 	if FileAccess.file_exists(done):
-		DirAccess.remove_absolute(done)
+		Files.remove(done)
 	var pid := Subprocess.start_logged(py, PackedStringArray(["-I", script, step, spec_path]), dir.path_join("%s.log" % step),
 		"puppet " + step)
 	if pid <= 0:
-		return {"ok": false, "error": "could not start the puppet host"}
+		return {"ok": false, "error": RiggerTools._host_error("unstarted")}
 	var tree := Engine.get_main_loop() as SceneTree
 	var t0 := Time.get_ticks_msec()
 	while Subprocess.alive(pid):
 		if Time.get_ticks_msec() - t0 > int(RUN_MOST * 1000.0):
 			Subprocess.stop(pid)
-			return {"ok": false, "error": "the puppet host took longer than %d seconds" % int(RUN_MOST)}
+			return {"ok": false, "error": RiggerTools._host_error("overdue", {"most": int(RUN_MOST)})}
 		await tree.process_frame
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(done)) if FileAccess.file_exists(done) else null
 	return got if got is Dictionary \
-		else {"ok": false, "error": "the puppet host left no answer (%s)" % dir.path_join("%s.log" % step)}
+		else {"ok": false, "error": RiggerTools._host_error("silent", {"log": dir.path_join("%s.log" % step)})}
+
+
+## Why the puppet host gave no answer, in words: its rules' `host_error` said for [param why], [param vars] filled in.
+static func _host_error(why: String, vars: Dictionary = {}) -> String:
+	return Rules.say("%s.host_error" % RULES, vars.merged({why: true}))

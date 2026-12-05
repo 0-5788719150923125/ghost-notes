@@ -135,7 +135,7 @@ func redo(step: String) -> void:
 		if not _hosts.has(_key(step, String(sc))):
 			actor.drop(step, String(sc))
 	if step == "audit":
-		Actors._remove_tree(actor.dir.path_join("audit.parts"))
+		Files.remove_tree(actor.dir.path_join("audit.parts"))
 	start([step])
 
 
@@ -760,7 +760,7 @@ func _spawn(run: Dictionary, venv: String, host_path: String, args: Array, said:
 	var tag := "%s_%s" % [run["step"], String(run["scope"]).replace(":", "_")]
 	run["log"] = _logs().path_join(tag + ".log")
 	run["progress"] = _logs().path_join(tag + ".progress")
-	DirAccess.remove_absolute(String(run["progress"]))
+	Files.remove(String(run["progress"]))
 	var argv := PackedStringArray(["-I", host])
 	for a: Variant in args:
 		argv.append(str(a))
@@ -789,7 +789,7 @@ func _watch_run(run: Dictionary) -> void:
 
 func _spawn_redirected(run: Dictionary, prog: String, args: PackedStringArray, out: String) -> String:
 	var err := out + ".err"
-	DirAccess.remove_absolute(out)
+	Files.remove(out)
 	run["pid"] = Subprocess.start_redirected(prog, args, {"out": out, "err": err}, "actor " + String(run["step"]))
 	run["kind"] = "process"
 	return "" if int(run["pid"]) > 0 else "%s could not start" % prog.get_file()
@@ -1133,7 +1133,7 @@ func list_link(source: int) -> String:
 	var s: Dictionary = actor.data["sources"][source]
 	var out := _logs().path_join("list_%d.json" % source)
 	var err := out + ".err"
-	DirAccess.remove_absolute(out)
+	Files.remove(out)
 	var pid := Subprocess.start_redirected(_yt_python(), ActorSources.list_args(String(s["url"]), _deno()),
 		{"out": out, "err": err}, "actor list")
 	if pid <= 0:
@@ -1331,7 +1331,7 @@ static func publish_voice(a: ActorFolder) -> String:
 		var err := Files.copy(String(pair[0]), dest.path_join(String(pair[1])))
 		if not err.is_empty():
 			return "their voice could not be put where the voice host finds it (%s)" % err
-	DirAccess.remove_absolute(dest.get_base_dir().path_join(vid + ".probe.json"))
+	Files.remove(dest.get_base_dir().path_join(vid + ".probe.json"))
 	var meta := {"name": voice_name(a), "actor": a.id, "license": "Their own voice",
 		"chain": "fine-tuned from John (LibriVox, public domain) on their own speech"}
 	var e := ActorFolder.write_file(dest.path_join(vid + ".voice.json"), JSON.stringify(meta, "\t"))
@@ -1356,7 +1356,7 @@ static func publish_kokoro(a: ActorFolder) -> String:
 	var dest := trained_kokoro_dir().path_join(voice_id(a))
 	DirAccess.make_dir_recursive_absolute(dest.get_base_dir())
 	if DirAccess.dir_exists_absolute(dest):
-		Actors._remove_tree(dest)
+		Files.remove_tree(dest)
 	if DirAccess.rename_absolute(src, dest) != OK:
 		return "their voice could not be put where the voice host finds it"
 	return ActorFolder.write_file(a.dir.path_join("kokoro").path_join("published.json"), JSON.stringify({

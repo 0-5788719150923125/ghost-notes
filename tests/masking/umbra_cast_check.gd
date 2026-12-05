@@ -33,9 +33,8 @@ var _ed: Node
 
 
 func _initialize() -> void:
-	var path := ProjectSettings.globalize_path("user://pose_tracks")
-	DirAccess.make_dir_recursive_absolute(path)
-	path = path.path_join("_cast_check.bin")
+	var scratch := DirAccess.create_temp("ghost-umbra-cast-check", true).get_current_dir()   # never the author's pose tracks
+	var path := scratch.path_join("_cast_check.bin")
 	_write_track(path)
 
 	_ed = load("res://src/masking/mask_editor.gd").new()
@@ -58,7 +57,7 @@ func _initialize() -> void:
 	_the_lead_actually_leads()
 
 	_ed.free()
-	DirAccess.remove_absolute(path)
+	Files.remove_tree(scratch)
 	print("")
 	if _fails.is_empty():
 		print("umbra_cast_check: PASS - the throw puts the ghost where it says it does.")

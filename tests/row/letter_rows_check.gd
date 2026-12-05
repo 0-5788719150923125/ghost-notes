@@ -55,7 +55,7 @@ var _scratch := ""
 
 func _init() -> void:
 	_scratch = OS.get_user_data_dir().path_join("letter_rows_check")
-	_rmrf(_scratch)
+	Files.remove_tree(_scratch)
 	Sketches.root = _scratch
 	_row()
 	_prompt()
@@ -409,7 +409,7 @@ func _tick_steps(card: Object, up: Object, pipe: Object) -> void:
 
 
 func _finish() -> void:
-	_rmrf(_scratch)
+	Files.remove_tree(_scratch)
 	Sketches.root = Sketches.ROOT
 	if _fails.is_empty():
 		print("letter_rows_check: ALL OK")
@@ -419,13 +419,3 @@ func _finish() -> void:
 		for f in _fails:
 			print("   ", f)
 		quit(1)
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	DirAccess.remove_absolute(path)

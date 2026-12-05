@@ -8,18 +8,17 @@ class_name TextTools
 ##
 ## A change names a part copied exactly from the text and what replaces it. A part that is not there, or is there more than
 ## once when one place is meant, is refused with why, so a change never lands where it was not meant.
+##
+## Every writer works on its text with these tools, whatever its role: what it reads of them and their answers is the words every
+## toolset shares ([constant AgentToolset.SHARED], rules/agents/tools.yaml).
 
+const RULES := "agents/tools"
 const TOOLS := {
-	"read": {"label": "Read", "blurb": "The text as it stands now, whole. The author may have changed it since you last saw it.",
-		"writes": "nothing", "by": "_read"},
-	"edit": {"label": "Edit", "blurb": "Change one part of the text: `old` copied exactly from the text as it stands, and `new` to put in its place (empty to take it out). `old` must be in the text once - copy more around it if it is there more than once - unless `every` is true, which changes every place it is.",
-		"args": {"old": {"type": "string"}, "new": {"type": "string"}, "every": {"type": "boolean"}}, "required": ["old", "new"],
-		"writes": "text", "by": "_edit"},
-	"write": {"label": "Write",
-		"blurb": "Replace the whole text with `text`. Only for a change to most of it: a change to a part is an edit.",
-		"args": {"text": {"type": "string"}}, "required": ["text"], "writes": "text", "by": "_write"},
-	"read_note": {"label": "Read the note", "blurb": "The note's own words as they stand now. Not yours to change.",
-		"writes": "nothing", "by": "_read_note", "when": "_has_note"},
+	"read": {"writes": "nothing", "by": "_read"},
+	"edit": {"args": {"old": {"type": "string"}, "new": {"type": "string"}, "every": {"type": "boolean"}},
+		"required": ["old", "new"], "writes": "text", "by": "_edit"},
+	"write": {"args": {"text": {"type": "string"}}, "required": ["text"], "writes": "text", "by": "_write"},
+	"read_note": {"writes": "nothing", "by": "_read_note", "when": "_has_note"},
 }
 
 ## The text as it stands now: `func() -> String`, or null once nobody holds it (the note was left): every call is then refused.
@@ -35,9 +34,7 @@ var changed: Callable
 
 
 func instructions() -> String:
-	return ("The text you and the author are working on. read shows it as it stands now; edit changes a part of it, copied "
-		+ "exactly; write replaces it whole. Every change shows to the author at once." + ("" if not read_note.is_valid()
-		else " read_note shows the note it stands beside, which is not yours to change."))
+	return say("instructions", {"has_note": read_note.is_valid()})
 
 
 ## Every operation answers at once: a caller need not await it.
@@ -49,12 +46,12 @@ func _refuse(_name: String) -> Dictionary:
 	if calling.is_valid():
 		calling.call()
 	if not read_text.is_valid() or read_text.call() == null:
-		return {"error": "The text is closed: the author has left it. Stop here."}
+		return {"error": reply("closed")}
 	return {}
 
 
 func _no_tool(name: String) -> Dictionary:
-	return {"text": "", "error": "no tool '%s'" % name}
+	return {"text": "", "error": reply("no_tool", {"name": name})}
 
 
 func _has_note() -> bool:
@@ -63,7 +60,7 @@ func _has_note() -> bool:
 
 func _read() -> Dictionary:
 	var t := _text()
-	return {"text": t if not t.is_empty() else "(The text is empty.)"}
+	return {"text": t if not t.is_empty() else reply("empty")}
 
 
 func _edit(args: Dictionary) -> Dictionary:
@@ -76,22 +73,22 @@ func _write(args: Dictionary) -> Dictionary:
 
 func _read_note() -> Dictionary:
 	var n := String(read_note.call())
-	return {"text": n if not n.strip_edges().is_empty() else "(The note has no words.)"}
+	return {"text": n if not n.strip_edges().is_empty() else reply("no_words")}
 
 
 ## [param old] replaced by [param new] in the text: once, or every place it is when [param every]. `{text}` saying what was
 ## done, or `{error}` saying why nothing was.
 func edit(old: String, new: String, every := false) -> Dictionary:
 	if old.is_empty():
-		return {"error": "old is empty: copy the part to change from the text, or write the whole text."}
+		return {"error": reply("old_empty")}
 	if old == new:
-		return {"error": "old and new are the same: nothing to change."}
+		return {"error": reply("same")}
 	var t := _text()
 	var n := t.count(old)
 	if n == 0:
-		return {"error": "That part is not in the text as it stands. read it again and copy the part exactly, spaces and line breaks included."}
+		return {"error": reply("not_found")}
 	if n > 1 and not every:
-		return {"error": "That part is in the text %d times. Copy more around it so it is there once, or set every to change all %d." % [n, n]}
+		return {"error": reply("many", {"count": n})}
 	# from the last place to the first, so each place found stands where it was found
 	var at := t.rfind(old)
 	while at >= 0:
@@ -99,18 +96,18 @@ func edit(old: String, new: String, every := false) -> Dictionary:
 		at = t.rfind(old, at - old.length()) if every and at - old.length() >= 0 else -1
 	if changed.is_valid():
 		changed.call({"tool": "edit", "old": old, "new": new, "count": n})
-	return {"text": "Changed %s." % ("1 place" if n == 1 else "%d places" % n)}
+	return {"text": reply("changed", {"one": n == 1, "count": n})}
 
 
 ## The whole text replaced by [param text].
 func write(text: String) -> Dictionary:
 	var t := _text()
 	if text == t:
-		return {"text": "The text already reads so: nothing changed."}
+		return {"text": reply("unchanged")}
 	_put(0, t.length(), text)
 	if changed.is_valid():
 		changed.call({"tool": "write", "words": text.split(" ", false).size()})
-	return {"text": "Written whole."}
+	return {"text": reply("written")}
 
 
 func _text() -> String:

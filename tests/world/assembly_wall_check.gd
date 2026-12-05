@@ -282,7 +282,7 @@ func _fallen_used() -> void:
 	var dir := ProjectSettings.globalize_path(DIR)
 	if DirAccess.dir_exists_absolute(dir):
 		for f in DirAccess.get_files_at(dir):
-			DirAccess.remove_absolute(dir.path_join(f))
+			Files.remove(dir.path_join(f))
 	DirAccess.make_dir_recursive_absolute(dir)
 	var names := a.step_names(hash([11, "wall"]))
 	var req := WorkAssembly.request_of(a, a.spec, [], dir, names)

@@ -6,8 +6,8 @@ class_name Roll
 ## so a new number is another variant of the same thing, never a wild one. A field set is pinned and no roll moves it; unset, it
 ## is the number's again ([SchemaForm] shows it dimmed). A field with no `roll` is its `default` until set.
 ##
-## `roll` is `[least, most]` for a number, a list of the choices drawn among for an `enum` or a `color`, or a chance for a `bool`.
-## Pure: the same fields, set values and number give the same values on any machine. A draw that must stay put as a list
+## `roll` is `[least, most]` for a number, a list of the choices drawn among for a `choice` or a `color`, or a chance for a
+## `toggle`. Pure: the same fields, set values and number give the same values on any machine. A draw that must stay put as a list
 ## of choices grows - a code kept for later, a row added - is [method pick] and [method rng], keyed by name and salt.
 
 
@@ -137,7 +137,7 @@ static func shown(fields: Dictionary, set: Dictionary, seed: int) -> Dictionary:
 	return out
 
 
-## What [param raw] sets of [param fields], made safe: a number held to its field's bounds (a whole one for `int`), a choice its
+## What [param raw] sets of [param fields], made safe: a number held to its field's bounds (a whole one for `whole`), a choice its
 ## field offers, a color as `#rrggbb`, a switch a bool; anything else, and any key with no field, left out.
 static func clean(fields: Dictionary, raw: Dictionary) -> Dictionary:
 	var out := {}

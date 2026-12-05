@@ -25,6 +25,7 @@ from typing import Any, Callable, Dict, List, Optional
 from autodoc.base import ROOT, warn
 from autodoc.gd import Class, Script, const, md, paragraphs
 from autodoc.kit import Block, field_table, link, page, table
+from autodoc.words import worded
 
 PAGES = ROOT / "scripts" / "autodoc" / "pages.json"
 LABELS = ("Use", "Why", "Traps", "Gate")
@@ -130,7 +131,8 @@ class Pages:
 
     def rows(self, ref: str) -> tuple:
         """`Class.CONST` read: (its script, its rows); an unknown class or a constant that is no rows is said. A data file's rows
-        are `path.json#key` (its key `key`, from the repository's root): (the file, as a script with no classes, its rows)."""
+        are `path.json#key` (its key `key`, from the repository's root): (the file, as a script with no classes, its rows). Rows
+        whose words are in a rules file (a toolset's `TOOLS`, `words.worded`) are read with them."""
         if "#" in ref:
             rel, _, key = ref.partition("#")
             path = ROOT / rel
@@ -147,7 +149,7 @@ class Pages:
         if not rows:
             warn(f"pages.json reads {ref}, which {sc.rel} does not hold as rows")
             return sc, {}
-        return sc, rows
+        return sc, worded(sc.const("RULES"), key, rows)
 
     def section(self, s: Dict[str, Any], level: int) -> List[Block]:
         out: List[Block] = []

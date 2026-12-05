@@ -2,18 +2,18 @@ extends AgentToolset
 class_name GamePrepTools
 
 ## GamePrepTools - what the game master has alone, before anyone sits down (next/tabletop.md): real dice for what the game's rules
-## roll when a character is made, and handing the preparation in. Nothing thrown here is on any table.
+## roll when a character is made, and handing the preparation in. Nothing thrown here is on any table. What the game master reads
+## of its tools and their answers is rules/table/game_prep.yaml's.
 
-const SUBMITTED := "submitted.json"
+const RULES := "table/game_prep"
+## How dice are written, as the roll's words show them: notation, filled in here, since no rules file names a die a game is
+## known by.
+const NOTATIONS := "4d6dl1, 1d20+5, 2d6"
 
 const TOOLS := {
-	"roll": {"label": "Roll",
-		"blurb": "Real dice, now. Written as players write them: 4d6dl1, 1d20+5, 2d6. What comes up stands. Say what it is for.",
-		"args": {"dice": {"type": "string"}, "why": {"type": "string"}}, "required": ["dice"], "writes": "nothing",
-			"by": "_roll"},
-	"submit_prep": {"label": "Hand in",
-		"blurb": "Hand in the whole preparation, in the shape you were shown. Answered with what is missing, if anything.",
-		"args": {"prep": {"type": "object"}}, "required": ["prep"], "writes": "job", "by": "_submit_prep"},
+	"roll": {"args": {"dice": {"type": "string"}, "why": {"type": "string"}}, "required": ["dice"], "writes": "nothing",
+		"by": "_roll"},
+	"submit_prep": {"args": {"prep": {"type": "object"}}, "required": ["prep"], "writes": "job", "by": "_submit_prep"},
 }
 
 var dir := ""
@@ -29,9 +29,7 @@ func _init(job_dir: String, seed_of: int, the_players: PackedStringArray) -> voi
 	seed_value = seed_of
 	players = the_players
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in DirAccess.get_files_at(dir):
-		if String(f) == SUBMITTED or String(f) == "tools.jsonl":
-			DirAccess.remove_absolute(dir.path_join(String(f)))
+	clear_run(dir)
 
 
 func release() -> void:
@@ -39,7 +37,7 @@ func release() -> void:
 
 
 func instructions() -> String:
-	return "Real dice, for what the rules roll when a character is made, and handing your preparation in."
+	return say("instructions")
 
 
 ## Every operation answers at once: a caller need not await it.
@@ -47,14 +45,18 @@ func call_tool(name: String, args: Dictionary) -> Dictionary:
 	return answer(name, args)
 
 
+func _words() -> Dictionary:
+	return {"notations": NOTATIONS}
+
+
 func _refuse(_name: String) -> Dictionary:
 	if _released or submitted:
-		return {"text": "This preparation is handed in.", "error": true}
+		return {"text": reply("closed"), "error": true}
 	return {}
 
 
 func _no_tool(name: String) -> Dictionary:
-	return {"text": "No tool called %s." % name, "error": true}
+	return {"text": reply("no_tool", {"name": name}), "error": true}
 
 
 func _roll(args: Dictionary) -> Dictionary:
@@ -70,36 +72,40 @@ func _submit_prep(args: Dictionary) -> Dictionary:
 	var wrong := problems(prep, players)
 	if not wrong.is_empty():
 		return {"text": "\n".join(wrong), "error": true}
-	var path := dir.path_join(SUBMITTED)
-	if not Files.write_text(path, JSON.stringify(prep)).is_empty():
-		return {"text": "could not write it", "error": true}
+	if not Files.write_text(dir.path_join(SUBMISSION), JSON.stringify(prep)).is_empty():
+		return {"text": reply("unwritten"), "error": true}
 	submitted = true
-	return {"text": "Handed in. Your work is done."}
+	return {"text": reply("handed_in")}
 
 
 ## What a preparation lacks, each said in words: only what the table reads is required - every player a sheet and a want.
 static func problems(prep: Variant, the_players: PackedStringArray) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not (prep is Dictionary):
-		return PackedStringArray(["the preparation is an object"])
+		return PackedStringArray([_lacks("not_object")])
 	var d: Dictionary = prep
 	if String(d.get("starts", "")).strip_edges().is_empty():
-		out.append("`starts`: the situation they are dropped into")
+		out.append(_lacks("no_start"))
 	if not (d.get("people") is Dictionary):
-		out.append("`people`: each player's character, sheet and want")
+		out.append(_lacks("no_people"))
 		return out
 	var people: Dictionary = d["people"]
 	for who in the_players:
 		var got: Variant = _named(people, who)
 		if not (got is Dictionary):
-			out.append("`people`: nothing for %s" % who)
+			out.append(_lacks("no_one", who))
 			continue
 		var g: Dictionary = got
 		if not (g.get("sheet") is Dictionary) or (g["sheet"] as Dictionary).is_empty():
-			out.append("%s has no `sheet`" % who)
+			out.append(_lacks("no_sheet", who))
 		if String(g.get("wants", "")).strip_edges().is_empty():
-			out.append("%s has no `wants`" % who)
+			out.append(_lacks("no_wants", who))
 	return out
+
+
+## The line of the rules' `problems` that [param flag] names, said of [param who].
+static func _lacks(flag: String, who := "") -> String:
+	return Rules.say(RULES + ".problems", {flag: true, "who": who})
 
 
 static func _named(people: Dictionary, who: String) -> Variant:

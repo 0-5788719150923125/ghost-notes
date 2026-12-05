@@ -21,7 +21,7 @@ var _checks := 0
 func _init() -> void:
 	var was := TableEpisode.root
 	TableEpisode.root = ROOT
-	_wipe(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	var ep := TableEpisode.open("rename-check", 5)
 	ep.write_json("plan",
 		{"game": true, "episode_title": "The Mill", "premise": "Dell has prepared a mill", "staging": {"source": "none"},
@@ -116,7 +116,7 @@ func _init() -> void:
 	ep._changed()
 	_ok(ep.stale("image:page:1") and not ep.stale("image:page:2"), "control: a page whose picture changed for real is stale")
 	TableEpisode.root = was
-	_wipe(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("episode_rename_check: %d checks, %d failed" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -132,13 +132,3 @@ func _ok(cond: bool, what: String) -> void:
 	if not cond:
 		_fails += 1
 		print("  FAIL: " + what)
-
-
-func _wipe(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	for d in DirAccess.get_directories_at(path):
-		_wipe(path.path_join(d))
-	DirAccess.remove_absolute(path)

@@ -1,0 +1,100 @@
+{
+	"label": "Orbits",
+	"blurb": "Harmonograph curves that morph with the music: each a damped sum of sines in x and y, a slow phase folding it through itself, the bass and mids swelling its two axes.",
+	"framing": "subject",
+	"view": {"move": 0.04, "zoom": 0.06},
+	"fields": {
+		"figure": {"label": "Figure", "type": "choice", "options": "figures",
+			"blurb": "The figure the pen traces: a folding harmonograph rosette, a closed Lissajous braid, spirograph petal loops around an open ring, or a damped pendulum that spirals in."},
+		"opacity": {"label": "Line opacity", "type": "fraction", "range": [0.75, 0.95],
+			"blurb": "How solid the traced lines are."},
+		"wash": {"label": "Background", "type": "fraction", "range": [0.05, 0.13],
+			"blurb": "How bright the faint wash behind the line work is, when there is one."}
+	},
+	"tables": {
+		"figures": {
+			"blurb": "The four ways a pen on two pendulums can move, different curves rather than tunings of one. `ratio` names how the frequencies relate (whether the trace closes): free ratios never close, integer ratios close into a braid, an epicycle is a carrier and a fast loop round it, a detuned pair precesses as it dies; `w2` how much of the second term each axis carries (small: a ripple on a ring, large: a fold), `damp` and `span` how far the trace runs before it dies, `bed` how often a faint wash lies behind it.",
+			"rows": {
+				"harmonograph": {"curves": [2, 3], "ratio": "free", "w2": [0.6, 1.0], "damp": [0.02, 0.06],
+					"span": [20.0, 26.0], "amp": [0.20, 0.34], "width": [1.5, 3.0], "bed": 0.5},
+				"lissajous": {"curves": [1, 3], "ratio": "integer", "w2": [0.0, 0.18], "damp": [0.0, 0.004],
+					"span": [1.0, 1.0], "amp": [0.26, 0.40], "width": [2.0, 4.0], "bed": 0.6},
+				"spirograph": {"curves": [1, 2], "ratio": "epicycle", "w2": [0.18, 0.42], "damp": [0.0, 0.003],
+					"span": [1.0, 1.0], "amp": [0.28, 0.42], "width": [1.2, 2.4], "bed": 0.65},
+				"pendulum": {"curves": [2, 4], "ratio": "detune", "w2": [0.08, 0.22], "damp": [0.14, 0.26],
+					"span": [26.0, 34.0], "amp": [0.30, 0.44], "width": [1.2, 2.2], "bed": 0.45}
+			}
+		}
+	},
+	"steps": [
+		{"let": "figure", "field": "figure"},
+		{"let": "scheme", "scheme": "any"},
+		{"let": "n", "roll": {"of": "figure.curves"}, "type": "whole"},
+		{"let": "alpha", "field": "opacity"},
+		{"let": "integer", "of": "figure.ratio", "is": "integer"},
+		{"let": "epicycle", "of": "figure.ratio", "is": "epicycle"},
+		{"let": "detune", "of": "figure.ratio", "is": "detune"},
+		{"let": "free", "of": "figure.ratio", "is": "free"},
+		{"let": "curves", "repeat": {"of": "n"}, "blurb": "One pen each: its frequencies and phases as its figure relates them (x's two terms, then y's), then its size, damping, line and hue.",
+			"each": {
+				"w2": {"roll": {"of": "figure.w2"}},
+				"run": {"roll": {"of": "figure.span"}},
+				"p": {"if": {"of": "integer"}, "then": {"roll": [2, 5], "type": "whole"}},
+				"q": {"if": {"of": "integer"}, "then": {"roll": [1, 4], "type": "whole", "plus": {"of": "item.p"}}},
+				"k": {"if": {"of": "epicycle"}, "then": {"roll": [3, 9], "type": "whole"}},
+				"b": {"if": {"of": "detune"}, "then": {"roll": [1.6, 3.4]}},
+				"tune": {"if": {"of": "detune"}, "then": {"roll": [0.97, 1.03], "times": {"of": "item.b"}}},
+				"terms": {"if": {"of": "free"}, "then": {"repeat": 4, "each": {
+					"f": {"roll": [1.0, 5.0]}, "ph": {"roll": [0, 1], "times": 6.283185307179586}}}},
+				"phases": {"if": {"of": "integer"}, "then": [
+						{"roll": [0, 1], "times": 6.283185307179586}, {"roll": [0, 1], "times": 6.283185307179586},
+						{"roll": [0, 1], "times": 6.283185307179586}],
+					"else": {"if": {"of": "epicycle"}, "then": [
+						{"roll": [0, 1], "times": 6.283185307179586}, {"roll": [0, 1], "times": 6.283185307179586}],
+					"else": {"if": {"of": "detune"}, "then": [
+						{"roll": [0, 1], "times": 6.283185307179586}, {"roll": [0, 1], "times": 6.283185307179586},
+						{"roll": [0, 1], "times": 6.283185307179586}, {"roll": [0, 1], "times": 6.283185307179586}]}}},
+				"f": {"if": {"of": "integer"},
+					"then": [{"of": "item.p"}, {"of": "item.p", "times": 2}, {"of": "item.q"}, {"of": "item.q", "times": 2}],
+					"else": {"if": {"of": "epicycle"}, "then": [1, {"of": "item.k"}, 1, {"of": "item.k"}],
+					"else": {"if": {"of": "detune"},
+						"then": [{"of": "item.b"}, {"of": "item.b", "times": 2}, {"of": "item.tune"}, {"of": "item.b", "times": 2}],
+						"else": [{"of": "item.terms.0.f"}, {"of": "item.terms.1.f"}, {"of": "item.terms.2.f"}, {"of": "item.terms.3.f"}]}}},
+				"ph": {"if": {"of": "integer"},
+					"then": [{"of": "item.phases.0"}, {"of": "item.phases.1"}, 0, {"of": "item.phases.2"}],
+					"else": {"if": {"of": "epicycle"},
+						"then": [{"of": "item.phases.0"}, {"of": "item.phases.1"},
+							{"of": "item.phases.0", "plus": 1.5707963267948966}, {"of": "item.phases.1", "plus": 1.5707963267948966}],
+					"else": {"if": {"of": "detune"}, "then": {"of": "item.phases"},
+						"else": [{"of": "item.terms.0.ph"}, {"of": "item.terms.1.ph"}, {"of": "item.terms.2.ph"}, {"of": "item.terms.3.ph"}]}}},
+				"lead": {"if": {"of": "integer"}, "then": 1.5707963267948966},
+				"span": {"if": {"of": "free"}, "then": {"of": "item.run"},
+					"else": {"if": {"of": "detune"}, "then": {"of": "item.run"}, "else": {"of": "item.run", "times": 6.283185307179586}}},
+				"w": [1, {"of": "item.w2"}, 1, {"of": "item.w2"}],
+				"amp": {"roll": {"of": "figure.amp"}},
+				"damp": {"roll": {"of": "figure.damp"}},
+				"width": {"roll": {"of": "figure.width"}},
+				"hue": {"hue_at": [{"of": "index"}, {"of": "n", "min": 2}], "plus": {"roll": [-0.02, 0.02]}, "wrap": 1},
+				"alpha": {"of": "alpha"}
+			}},
+		{"layer": "bed", "chance": {"of": "figure.bed"}, "blurb": "A faint wash behind the line work, on the mood.",
+			"set": {
+				"hue": {"of": "scheme.accent"},
+				"sat": {"roll": [0.5, 0.9], "times": {"of": "scheme.sat"}, "min": 0.05, "max": 1.0},
+				"val": {"field": "wash"},
+				"pools": {"roll": [1, 3], "type": "count"}
+			}},
+		{"layer": "elements", "blurb": "The pens, about the middle: a phase that turns faster with the treble folds each figure, the bass swells it across and the mids up and down, a tonal moment swells it and pulls its hue toward the music's, and the energy brightens it.",
+			"set": {
+				"layout": "center", "shape": "harmonograph", "items": {"of": "curves"},
+				"sat": {"of": "scheme.sat"}, "val": {"of": "scheme.val"}, "tonal": 0.5,
+				"phase": {"mix": [0.07, {"signal": "treble", "times": 0.35}, {"signal": "mod", "channel": "rate", "unit": true, "times": 0.1}],
+					"sum": true},
+				"swell": {"signal": "tonal", "times": 0.3, "plus": 1.0},
+				"reach_x": {"signal": "bass", "times": 0.7, "plus": 0.6},
+				"reach_y": {"signal": "mid", "times": 0.7, "plus": 0.6},
+				"bright": {"signal": "energy", "times": 0.5, "plus": 0.75}
+			}}
+	],
+	"params": {"hue": {"of": "scheme.hue"}, "mood": {"of": "scheme.name"}, "figure": {"of": "figure.name"}, "curves": {"of": "n"}}
+}

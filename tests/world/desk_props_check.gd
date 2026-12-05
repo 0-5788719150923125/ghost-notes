@@ -56,9 +56,9 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	var was_library := Library.root
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Library.root = ROOT.path_join("library")
-	Library.discard = func(path: String) -> int: return DirAccess.remove_absolute(path)
+	Library.discard = Files.remove_tree
 	var rows := PartRows.for_note({"format": "popup"})
 	var desk := DeskRows.new(func() -> int: return SEED, "", rows)
 	desk.told = DeskLook.told_for("popup")
@@ -89,7 +89,7 @@ func _run() -> void:
 	rows.free()
 	Library.root = was_library
 	Library.discard = Callable()
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("desk_props_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -326,24 +326,19 @@ func _designed() -> void:
 		"control: a role's designer is told what the scene works, and the same answer lacks it")
 
 
-func _clean(dir: String) -> void:
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for sub in DirAccess.get_directories_at(dir):
-		_clean(dir.path_join(sub))
-	for file in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(file))
-	DirAccess.remove_absolute(dir)
-
-
 ## Where the scene stands each thing of the note's rows, and how large: kind -> `[its middle and turn (x, z, radians), its
 ## node's scale]`.
 func _stood(rows: PartRows, desk: DeskRows) -> Dictionary:
 	var doc := {}
-	for k in ["things", "makes", "card_text", "top", "turns", "places", "sizes"]:
+	for k in ["things", "makes", "card_text", "top"]:
 		var v: Variant = rows.value("desk_look", k)
 		if v != null and not (v is Dictionary and (v as Dictionary).is_empty()) and not (v is String and String(v).is_empty()):
 			doc[k] = v
+	# (each thing's turn, place and size its own, handed by name as a show's document has them, [method DeskRows.picks])
+	var picks := desk.picks()
+	for k in ["turns", "places", "sizes"]:
+		if picks.has(k):
+			doc[k] = picks[k]
 	var look := DeskLook.of(desk.desk_seed(), DeskLook.picks_of(doc, {}), desk.told)
 	var got := DeskLook.generate({"look": look, "seed": desk.desk_seed()}, desk.told)
 	var out := {}
@@ -392,7 +387,7 @@ func _placed(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	var raw := DeskRows.new(func() -> int: return desk.desk_seed(), "")
 	raw.told = desk.told
 	raw.apply({"seed": desk.desk_seed(), "things": desk.desk_things()})
-	raw._put_knob("places", {key: [want.x, want.y]})
+	raw._place([[key, "at", [want.x, want.y]]])
 	var raw_look := DeskLook.of(raw.desk_seed(), DeskLook.picks_of(raw.picks().merged({"things": raw.desk_things()}), {}),
 		desk.told)
 	var raw_got := DeskLook.generate({"look": raw_look, "seed": raw.desk_seed()}, desk.told)
@@ -430,7 +425,7 @@ func _placed(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	var all := DeskRows.new(func() -> int: return desk.desk_seed(), "")
 	all.told = desk.told.merged({"clear": [10.0, 10.0]}, true)
 	all.apply({"seed": desk.desk_seed(), "things": desk.desk_things()})
-	all._put_knob("places", {key: [0.0, 0.0]})
+	all._place([[key, "at", [0.0, 0.0]]])
 	var all_look := DeskLook.of(all.desk_seed(), DeskLook.picks_of(all.picks().merged({"things": all.desk_things()}), {}),
 		all.told)
 	var all_got := DeskLook.generate({"look": all_look, "seed": all.desk_seed()}, all.told)

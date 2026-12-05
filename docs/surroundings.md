@@ -109,9 +109,9 @@ A property set stays; one left unset is drawn from the element's own number insi
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `preset` Light | The light the scene is in; its own, as the scene lights itself. | `enum` | `own`, `lamplight`, `candlelight`, `daylight`, `dusk`, `moonlight`, `darkness` | `lamplight`, `candlelight`, `daylight`, `dusk`, `moonlight` |
+| `preset` Light | The light the scene is in; its own, as the scene lights itself. | `choice` | `own`, `lamplight`, `candlelight`, `daylight`, `dusk`, `moonlight`, `darkness` | `lamplight`, `candlelight`, `daylight`, `dusk`, `moonlight` |
 | `brightness` Brightness | How bright the whole scene is, over its light's own: 1 as the light is. | `number` | 0.25 to 2.5 | 0.85 to 1.25, on a grid of 0.05 |
-| `lamp` Lamp | Whether the lamp at the work is on: as the light has it (moonlight, daylight and candlelight put it out), or switched on or off whatever the light. | `enum` | `light`, `on`, `off` | never: its default until set |
+| `lamp` Lamp | Whether the lamp at the work is on: as the light has it (moonlight, daylight and candlelight put it out), or switched on or off whatever the light. | `choice` | `light`, `on`, `off` | never: its default until set |
 
 ### Light shafts (`SHAFT_FIELDS`)
 
@@ -140,7 +140,7 @@ Its Colors' choices are the beams' palettes (`StageBeams.PALETTES`).
 | `count` Beams | How many beams there are. | `whole` | 1 to 24 | 5 to 14 |
 | `width` Width | How wide each beam is at its lens, from a laser's to a floodlight's. | `fraction` | 0 to 1 | 0.15 to 0.5 |
 | `spread` Spread | How much each beam opens as it goes (degrees): 0 a column, more a cone. | `number` | 0 to 15 | 1.5 to 7, on a grid of 0.5 |
-| `palette` Colors | The colors the beams draw from. | `enum` | `club`, `rainbow`, `warm`, `cool`, `ice`, `one` | `club`, `rainbow`, `warm`, `cool` |
+| `palette` Colors | The colors the beams draw from. | `choice` | `club`, `rainbow`, `warm`, `cool`, `ice`, `one` | `club`, `rainbow`, `warm`, `cool` |
 | `color` Color | One color for every beam; unset, the palette's. | `color` |  | never: its default until set |
 | `moving` Moving | How many of the beams sweep: 0 all hold still, 1 all move. | `fraction` | 0 to 1 | 0.35 to 0.85, on a grid of 0.05 |
 | `sweep` Sweep | How far a moving beam swings (degrees). | `number` | 0 to 70 | 14 to 45, on a grid of 1 |
@@ -173,7 +173,7 @@ Its Activation's choices are the fog's curves (`Effects.FOG_SHAPES`).
 | `patches` Patches | 0 one even sheet; toward 1 patches of fog with clear air between them. | `fraction` | 0 to 1 | 0 to 0.6, on a grid of 0.05 |
 | `patch` Patch size | How big each patch is (m). | `number` | 0.2 to 8 | 0.8 to 3, on a grid of 0.1 |
 | `grain` Swirls | How big its swirls and billows are (cm). | `number` | 3 to 200 | 15 to 60, on a grid of 1 |
-| `activation` Activation | The curve that turns its swirls into fog and clear air: smooth, billows with gaps, thin wisps, sharp-edged clumps, or folds like poured smoke. | `enum` |  | `smooth`, `billows`, `wisps` |
+| `activation` Activation | The curve that turns its swirls into fog and clear air: smooth, billows with gaps, thin wisps, sharp-edged clumps, or folds like poured smoke. | `choice` |  | `smooth`, `billows`, `wisps` |
 | `chaos` Chaos | How irregular it all is: 0 even - its sway and gusts regular, its swirls as drawn; 1 wild - swings and gusts of every length, swirls folded into themselves, thick and thin from place to place. | `fraction` | 0 to 1 | 0.1 to 0.45, on a grid of 0.05 |
 | `rolls` Rolls | How much it rolls and turns over as it goes. | `fraction` | 0 to 1 | 0.15 to 0.6, on a grid of 0.05 |
 | `wind` Wind | How fast a wind carries it: 0 still air, 1 a stiff breeze. | `fraction` | 0 to 1 | 0.05 to 0.35, on a grid of 0.05 |
@@ -203,13 +203,13 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
 | `strength` Strength | How hard it rains. | `fraction` | 0 to 1 | 0.3 to 0.6, on a grid of 0.05 |
-| `on` On | What it falls on. | `enum` |  | `window`, `roof`, `leaves` |
+| `on` On | What it falls on. | `choice` |  | `window`, `roof`, `leaves` |
 
 ### Heard: `wind` (`SOUND_FIELDS`)
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `through` Through | What it blows through. | `enum` |  | `eaves`, `trees`, `open` |
+| `through` Through | What it blows through. | `choice` |  | `eaves`, `trees`, `open` |
 | `strength` Strength | How hard it blows: 0.2 a breath, 0.5 a breeze, 1 a strong wind. | `fraction` | 0 to 1 | 0.2 to 0.5, on a grid of 0.05 |
 | `gusts` Gusts | How gusty it is: 0 a steady wind, 1 every gust far over the breeze. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
 | `lulls` Lulls | How far it dies away between its gusts: 0 a constant wind, 1 falling to nothing before the next gust swells. | `fraction` | 0 to 1 | 0.3 to 0.6, on a grid of 0.05 |
@@ -227,7 +227,7 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
 | `strength` Strength | How loud they are. | `fraction` | 0 to 1 | 0.25 to 0.55, on a grid of 0.05 |
-| `sort` Kind | Which insects sing. | `enum` |  | `crickets`, `cicadas` |
+| `sort` Kind | Which insects sing. | `choice` |  | `crickets`, `cicadas` |
 | `amount` How many | A lone cricket to a whole field of them; a few cicadas to a chorus. | `fraction` | 0 to 1 | 0.1 to 0.5, on a grid of 0.05 |
 | `pitch` Pitch | How high they sing. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
 | `pace` Pace | How quickly each chirps, or the chorus swells and fades. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
@@ -245,7 +245,7 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | --- | --- | --- | --- | --- |
 | `size` Size | How big the waves are. | `fraction` | 0 to 1 | 0.25 to 0.5, on a grid of 0.05 |
 | `distance` Distance | How far off the water is. | `fraction` | 0 to 1 | 0.4 to 0.8, on a grid of 0.05 |
-| `sort` Kind | What the water is. | `enum` |  | `shore`, `dock` |
+| `sort` Kind | What the water is. | `choice` |  | `shore`, `dock` |
 
 ### Heard: `creatures` (`SOUND_FIELDS`)
 

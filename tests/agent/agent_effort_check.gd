@@ -58,10 +58,7 @@ func _run() -> void:
 		OS.unset_environment("CODEX_HOME")
 	else:
 		OS.set_environment("CODEX_HOME", keep_codex)
-	for f in [".claude/settings.json", "codex/models_cache.json", "codex/config.toml"]:
-		DirAccess.remove_absolute(scratch.path_join(f))
-	for d in [".claude", "codex", ""]:
-		DirAccess.remove_absolute(scratch.path_join(d))
+	Files.remove_tree(scratch)
 	print("agent_effort_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 

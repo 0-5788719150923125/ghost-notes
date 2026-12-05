@@ -105,9 +105,7 @@ func _run() -> void:
 		"the ending line stays while the window is not looked at, goes once it is, and takes the findings with it")
 	ex.free()
 	calm.free()
-	for f in DirAccess.get_files_at(ProjectSettings.globalize_path(DIR)):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR).path_join(f))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR))
+	Files.remove_tree(DIR)
 	print("export_notice_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 

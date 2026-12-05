@@ -9,7 +9,10 @@ class_name SurveyorTools
 ## grid, the line drawn over it in red: the points are joined along the edge the painting has there (the darkest, sharpest row in
 ## a narrow band round the agent's line, a path kept smooth), so a rough line lands on the ink; `snap: false` keeps the points as
 ## written. `submit` keeps the last line traced beside the set's picture ([method PuppetRig.ground_file]), where the stage reads
-## it. The picture is read and drawn on a worker; a tool waits for it frame by frame.
+## it. The picture is read and drawn on a worker; a tool waits for it frame by frame. What the surveyor reads of its tools and
+## their answers is rules/cartoon/surveyor.yaml's.
+
+const RULES := "cartoon/surveyor"
 
 ## The band round the agent's line the edge is looked for in (a share of the picture's height), and how much a path pays to step a
 ## row from one column to the next (against an edge's strength, 0-1).
@@ -19,11 +22,9 @@ const BEND_COST := 0.04
 const KEPT := 96
 
 const TOOLS := {
-	"trace": {"label": "Trace", "blurb": "Trace the ground line: `line` [[x, y], ...] in percent of the picture's width and height (0, 0 its top left), from its left edge to its right. Answers with the picture on a grid numbered every 10 percent, the line drawn over it in red where it was joined along the painted edge (`snap`, on unless false). With no line, the picture on its grid alone.",
-		"args": {"line": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}}, "snap": {"type": "boolean"}},
-		"writes": "draft", "by": "_trace_line"},
-	"submit": {"label": "Submit", "blurb": "Hand in the line as it was last traced. Answers with what keeps it from being handed in, if anything; otherwise your work is done.",
-		"writes": "library", "by": "_submit"},
+	"trace": {"args": {"line": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
+			"snap": {"type": "boolean"}}, "writes": "draft", "by": "_trace_line"},
+	"submit": {"writes": "library", "by": "_submit"},
 }
 
 ## The set's picture, and where its ground line goes.
@@ -50,7 +51,7 @@ func release() -> void:
 
 
 func instructions() -> String:
-	return "Tools for tracing where a painted set's characters walk: trace a line over the picture, see it, and hand it in."
+	return say("instructions")
 
 
 func _one_at_a_time() -> bool:
@@ -59,12 +60,12 @@ func _one_at_a_time() -> bool:
 
 func _refuse(_name: String) -> Dictionary:
 	if _released:
-		return {"text": "The line has been handed in and the tools are closed.", "error": true}
+		return {"text": reply("closed"), "error": true}
 	return {}
 
 
 func _no_tool(name: String) -> Dictionary:
-	return {"text": "There is no tool called %s." % name, "error": true}
+	return {"text": reply("no_tool", {"name": name}), "error": true}
 
 
 func _trace_line(args: Dictionary) -> Dictionary:
@@ -73,24 +74,18 @@ func _trace_line(args: Dictionary) -> Dictionary:
 
 func _submit() -> Dictionary:
 	if _line.size() < 2:
-		return {"text": "Nothing is traced yet: `trace` the line, look, and hand it in when it lies where they walk.",
-			"error": true}
-	var out := {"text": SurveyorTools.keep(target, _line)}
-	submitted = not String(out["text"]).begins_with("Could not")
-	if not submitted:
-		out["error"] = true
-	return out
+		return {"text": reply("untraced"), "error": true}
+	submitted = SurveyorTools.keep(target, _line).is_empty()
+	return {"text": reply("handed_in")} if submitted else {"text": reply("unwritten", {"file": target}), "error": true}
 
 
-## [param line] kept as the ground line at [param file]: what was done, a sentence.
+## [param line] kept as the ground line at [param file]: "" kept, else why not.
 static func keep(file: String, line: PackedVector2Array) -> String:
 	var pts: Array = []
 	for p in line:
 		pts.append([snappedf(p.x, 0.0001), snappedf(p.y, 0.0001)])
 	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
-	if not Files.write_text(file, JSON.stringify({"line": pts}, "\t")).is_empty():
-		return "Could not write %s." % file
-	return "Handed in. The line is kept with the set, and your work is done."
+	return Files.write_text(file, JSON.stringify({"line": pts}, "\t"))
 
 
 func _trace(raw: Array, snap: bool) -> Dictionary:
@@ -102,7 +97,7 @@ func _trace(raw: Array, snap: bool) -> Dictionary:
 	sorted.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
 	pts = PackedVector2Array(sorted)
 	if not raw.is_empty() and pts.size() < 2:
-		return {"text": "A line needs at least two points [x, y].", "error": true}
+		return {"text": reply("too_few"), "error": true}
 	var job := {"picture": picture, "image": _image, "points": pts, "snap": snap}
 	var task := WorkerThreadPool.add_task(func() -> void: SurveyorTools.work(job))
 	var tree := Engine.get_main_loop() as SceneTree
@@ -110,21 +105,21 @@ func _trace(raw: Array, snap: bool) -> Dictionary:
 		await tree.process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
 	if job.get("image") == null:
-		return {"text": "The set's picture would not read (%s)." % picture, "error": true}
+		return {"text": reply("unread", {"picture": picture}), "error": true}
 	_image = job["image"]
-	var said := "The picture on its grid."
+	var said := reply("grid")
 	if pts.size() >= 2:
 		_line = job["line"]
-		said = "The line traced, in red%s: %d points from x %.0f%% to %.0f%%, y %.0f%% to %.0f%%. Check that it lies along where they walk the whole way across." % [
-			" (joined along the painted edge; the yellow dots are your points)" if snap else "", _line.size(), _line[0].x * 100.0,
-			_line[_line.size() - 1].x * 100.0, _min_y(_line) * 100.0, _max_y(_line) * 100.0]
+		said = reply("traced", {"snap": snap, "points": _line.size(), "x_from": "%.0f" % (_line[0].x * 100.0),
+			"x_to": "%.0f" % (_line[_line.size() - 1].x * 100.0), "y_from": "%.0f" % (_min_y(_line) * 100.0),
+			"y_to": "%.0f" % (_max_y(_line) * 100.0)})
 	var images: Array = []
 	if _looked < looks:
 		_looked += 1
 		images.append(job["look"])
-		said += "\n(%d of %d looks used)" % [_looked, looks]
+		said += "\n" + reply("looks_used", {"looked": _looked, "looks": looks})
 	else:
-		said += "\n(no looks left: hand the line in)"
+		said += "\n" + reply("no_looks")
 	return {"text": said, "images": images}
 
 

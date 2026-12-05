@@ -11,7 +11,8 @@ extends Node
 ##
 ## `--stand-in` plays a character as another puppet on the library's shelf (read, never written), and `--set` the set as another
 ## of the `sets` shelf, to see the show before its own are made; `--frames` writes the stage at those show times
-## (`frame_<t>.png`).
+## (`frame_<t>.png`), and `--play` runs that far, both on the time heard ([method FormatPart.heard_now]): what the stage draws,
+## which waits where a voice is late.
 
 const ROOT := "user://animation_app_probe"
 
@@ -91,7 +92,7 @@ func _run() -> void:
 		var t0 := Time.get_ticks_msec()
 		var told := 0
 		var stood := false
-		while (not Director.is_attached() or Spectrum.current.time < _play) \
+		while (not Director.is_attached() or _heard(main_node) < _play) \
 				and Time.get_ticks_msec() - t0 < int(_play * 1000.0) + 200000:
 			await get_tree().process_frame
 			var part: Node = _part()
@@ -99,7 +100,7 @@ func _run() -> void:
 					and not (part.get("_cast") as PackedStringArray).is_empty():
 				stood = true
 				_stand(part)
-			if not _frames.is_empty() and Spectrum.current.time >= float(_frames[0]) and Director.is_attached():
+			if not _frames.is_empty() and _heard(main_node) >= float(_frames[0]) and Director.is_attached():
 				await _shot(main_node, float(_frames.pop_front()))
 			if Time.get_ticks_msec() - t0 > told:
 				told += 10000
@@ -160,7 +161,12 @@ func _shot(main_node: Node, t: float) -> void:
 	if img != null:
 		var f := ProjectSettings.globalize_path(_out).path_join("frame_%04.1f.png" % t)
 		img.save_png(f)
-		print("animation_app_probe: at %.1f s (asked %.1f) wrote %s" % [Spectrum.current.time, t, f])
+		print("animation_app_probe: at %.1f s heard (asked %.1f) wrote %s" % [_heard(main_node), t, f])
+
+
+# The show time heard: the subtitles' clock, which waits for a late voice; the show's where there are none.
+func _heard(main_node: Node) -> float:
+	return FormatPart.heard_now(main_node.get("_subtitles"), Spectrum.current.time)
 
 
 func _part() -> Node:

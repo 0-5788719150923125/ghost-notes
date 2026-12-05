@@ -2,12 +2,12 @@ extends FormatPart
 class_name SpinePart
 
 ## SpinePart - what every scripted format repeats (next/formats_as_data.md, "The spine"): it follows the heard words ([member
-## follower]), has the acts placed by the placing part the definition names (the part answering `place` and `forget_begun`, e.g.
-## [RestsPart]) and asks the format what follows from where they fell (its `planned()`), again only as more is heard; and it
-## answers the opening and the close: the fades and the black (`fade` acts: `to` black or up, over `secs`), the opening's moment
-## (a settle before the first word or the first act, [method Openings.settle]), where the close begins (the last word and what is
-## done after it) and the focus pull as the black has it. The format (or the part reading its document) hands it the words that
-## document says ([method follow_words], through [method Format.asked]).
+## SpineState.follower]), has the acts placed by the placing part the definition names (the part answering `place` and
+## `forget_begun`, e.g. [RestsPart]) and asks the format what follows from where they fell (its `planned()`), again only as more
+## is heard; and its [member state] answers the opening and the close: the fades and the black (`fade` acts: `to` black or up,
+## over `secs`), the opening's moment (a settle before the first word or the first act, [method Openings.settle]), where the close
+## begins (the last word and what is done after it) and the focus pull as the black has it. The part reading the document hands
+## the words it says to that state ([method SpineState.follow_words]).
 ##
 ## A pure function of the acts as placed ([method Format.act_plan]) and the words heard: a render draws what the live reading
 ## drew. More heard far ahead of the show's time changes nothing seen or heard yet: in the app the plan is made again as the
@@ -18,59 +18,43 @@ class_name SpinePart
 ## Dispatch desk's plan and its blacks), tests/studio/studio_live_check.gd, tests/world/letter_check.gd.
 
 const FIELDS := {
-	"plan_ahead": {"label": "Plan ahead", "type": "num", "default": 60.0,
+	"plan_ahead": {"label": "Plan ahead", "type": "number", "default": 60.0,
 		"blurb": "How far ahead of the show's time the plan knows the reading before more heard makes it again (seconds)."},
-	"word_est": {"label": "A word", "type": "num", "default": 0.4,
+	"word_est": {"label": "A word", "type": "seconds", "default": 0.4,
 		"blurb": "A word not heard yet is reckoned said this long after the one before it (seconds)."},
-	"black_lead": {"label": "Black from", "type": "num", "default": 0.6,
+	"black_lead": {"label": "Black from", "type": "seconds", "default": 0.6,
 		"blurb": "A show that opens in the black goes down to it from this long before its opening, as its title goes (seconds)."},
-	"black_tail": {"label": "Black by", "type": "num", "default": 0.3,
+	"black_tail": {"label": "Black by", "type": "seconds", "default": 0.3,
 		"blurb": "...and is black this long after it (seconds)."},
-	"captions": {"label": "Captions", "type": "bool", "default": true,
+	"captions": {"label": "Captions", "type": "toggle", "default": true,
 		"blurb": "Whether the spine says which words are captioned (off: the format shows its words its own way)."},
 }
 
 ## The plan made at once in a test running in the tree, as in the app (a test that times what a live reading holds back).
 static var away_in_tests := false
 
-## What the parts round it read ([SpineState]): the words as heard and matched to the script's ([member follower]), how many
-## words the script says ([member spoken_n]) and how many the plan was last made with ([member built_n]: -1, none yet).
+## What the parts round it read ([SpineState]): the words as heard and matched to the script's ([member SpineState.follower]), how
+## many words the script says ([member SpineState.spoken_n]) and how many the plan was last made with
+## ([member SpineState.built_n]: -1, none yet), and the fades, the black, the opening and the close worked out from the acts.
 var state := SpineState.new()
-var follower: ReadingFollower:
-	get: return state.follower
-var spoken_n: int:
-	get: return state.spoken_n
-	set(x): state.spoken_n = x
-var built_n: int:
-	get: return state.built_n
-	set(x): state.built_n = x
-## Whether the reading began part way, whether the show opens in the black, which spoken words end a sentence, and the end of the
-## last word heard as the plan was last made.
-var midway := false
-var dark0 := false
-var ends := PackedByteArray()
+## The end of the last word heard as the plan was last made.
 var known_to := -INF
-var _since := 0.0                # a mid-way start: how far into the reading it starts (s, the scrub bar's scale)
-var _est_from := 0.0             # ...and where its first word falls on the steady voice's estimate (s)
-var _fades := PackedInt32Array() # which acts are fades ([method fade_at]), for the acts in [member _fades_of]
-var _fades_of: Array = []
 
 
-## The script's words [param spoken] to follow (which of them end a sentence, [param sentence_ends]), from word [param from] where
-## a reading started part way (-1 from the top; [param est] each word's moment as a steady voice says them, [param since] how far
-## into the reading it starts), [param opens_dark] where the show opens in the black, [param part_way] where the reading began
-## part way (its start found or not): nothing planned yet.
-func follow_words(spoken: PackedStringArray, sentence_ends: PackedByteArray, from := -1, est := PackedFloat32Array(),
-	since := 0.0,
-		opens_dark := false, part_way := false) -> void:
-	spoken_n = spoken.size()
-	ends = sentence_ends
-	midway = part_way or from > 0
-	dark0 = opens_dark
-	built_n = -1
-	follower.reset(spoken, from, est)
-	_since = maxf(since, 0.0) if from > 0 else 0.0
-	_est_from = est[from] if from > 0 and from < est.size() else 0.0
+## Its state told the format and the settings it answers by, once the format's parts are made.
+func took_parts() -> void:
+	state.format = format
+	_take_settings()
+
+
+func settings_changed() -> void:
+	_take_settings()
+
+
+func _take_settings() -> void:
+	state.word_est = float(setting("word_est"))
+	state.black_lead = float(setting("black_lead"))
+	state.black_tail = float(setting("black_tail"))
 
 
 ## The words heard so far, matched, and the plan made again where more came ([param again]: the show was sought back, and what had
@@ -80,41 +64,41 @@ func take_words(words: Array, again: bool) -> void:
 	if again:
 		if placer != null:
 			placer.call("forget_begun")
-		built_n = -1
-	var grown := words.size() != built_n
-	var more := built_n > 0 and words.size() > built_n
+		state.built_n = -1
+	var grown := words.size() != state.built_n
+	var more := state.built_n > 0 and words.size() > state.built_n
 	if grown and not more:
 		if placer != null:
 			placer.call("forget_begun")
 		_tell("forget_past")
 	elif grown:
 		_tell("hold_past")
-	follower.extend(words)
+	state.follower.extend(words)
 	if not grown:
 		return
 	var now := format.now() if format != null else 0.0
 	if more and is_inside_tree() and (away_in_tests or not ShowFeed.render_waits()) \
 			and known_to - now > float(setting("plan_ahead")):
 		return
-	built_n = words.size()
+	state.built_n = words.size()
 	plan()
 
 
 ## The plan made again: every act placed by the placing part against the words heard, then what follows from where they fell
 ## ([method plan_after]).
 func plan() -> void:
-	var known := follower.known_last()
-	var heard := word_t1(known) if known >= 0 else INF
+	var known := state.follower.known_last()
+	var heard := state.word_t1(known) if known >= 0 else INF
 	known_to = heard if heard < INF else -INF
 	var placer := _placer()
 	if placer != null:
-		placer.call("place", follower, spoken_n, format.now() if format != null else 0.0)
+		placer.call("place", state.follower, state.spoken_n, format.now() if format != null else 0.0)
 	plan_after()
 
 
 ## The plan made again where a note set a setting it reads ([method Format.take_note]), once there are words to plan.
 func plan_again() -> void:
-	if spoken_n > 0:
+	if state.spoken_n > 0:
 		plan()
 
 
@@ -139,12 +123,6 @@ func plan_after() -> void:
 	format.asked("all_planned")
 
 
-## The words heard so far, handed in by a part reading a document each frame ([method take_words]: the plan made again only where
-## more came).
-func follow_heard(words: Array) -> void:
-	take_words(words, false)
-
-
 ## The format, then each part that answers [param what], told it: `hold_past` before more of the same reading is taken (what has
 ## begun kept, before the new times move it), `forget_past` before a new one.
 func _tell(what: String) -> void:
@@ -166,41 +144,15 @@ func _placer() -> FormatPart:
 	return null
 
 
-## When spoken word [param si] began and ended being said, INF where it is not heard yet ([method SpineState.word_t0]).
-func word_t0(si: int) -> float:
-	return state.word_t0(si)
-
-
-func word_t1(si: int) -> float:
-	return state.word_t1(si)
-
-
-## When spoken word [param si] is about to be said, as near as the words heard so far tell: the last heard word's end, and
-## `word_est` a word after it.
-func said_by(si: int) -> float:
-	var k := mini(si, spoken_n) - 1
-	while k >= 0 and word_t1(k) == INF:
-		k -= 1
-	var from := word_t1(k) if k >= 0 else (format.now() if format != null else 0.0)
-	return from + float(si - maxi(k, 0)) * float(setting("word_est"))
-
-
-## Moment [param x] of act [param i] on the show's clock as the reading runs: a mid-way start places its earlier acts far in the
-## past ([constant ReadingFollower.START_PAST], spaced by the steady voice's estimate), so one of those is put back before the
-## start by its distance on the estimate, stretched to the reading's own time to the start.
+## Moment [param x] of act [param i] on the show's clock as the reading runs ([method SpineState.on_reading]).
 func on_reading(i: int, x: float) -> float:
-	var acts: Array = format.act_plan().get("acts", []) if format != null else []
-	if follower.start_si <= 0 or i >= acts.size() or int((acts[i] as Dictionary)["after"]) >= follower.start_si:
-		return x
-	var on_est := x - ReadingFollower.START_PAST
-	if _since > 0.0 and _est_from > 0.0:
-		return (on_est - _est_from) * _since / _est_from
-	return on_est - _est_from
+	return state.on_reading(i, x)
 
 
 ## The words as followed ([method Format.words_followed]).
 func followed() -> Dictionary:
-	return {"follower": follower, "spoken_n": spoken_n, "midway": midway, "heard_n": maxi(built_n, 0), "ends": ends}
+	return {"follower": state.follower, "spoken_n": state.spoken_n, "midway": state.midway, "heard_n": maxi(state.built_n, 0),
+		"ends": state.ends}
 
 
 var _words_held := Format.WordsHeld.new()
@@ -208,138 +160,9 @@ var _words_held := Format.WordsHeld.new()
 
 ## The words as followed, typed ([method Format.held_words]).
 func words_held() -> Format.WordsHeld:
-	_words_held.follower = follower
-	_words_held.spoken_n = spoken_n
+	_words_held.follower = state.follower
+	_words_held.spoken_n = state.spoken_n
 	return _words_held
-
-
-## How long the show goes on after the voice's last word: the end of the rests held there (0 for none, or before the last word is
-## heard).
-func after_last() -> float:
-	var last := word_t1(spoken_n - 1)
-	if last == INF:
-		return 0.0
-	var plan := format.act_plan()
-	var acts: Array = plan.get("acts", [])
-	var t0: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sp: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	var out := 0.0
-	for i in acts.size():
-		var a: Dictionary = acts[i]
-		if int(a["after"]) >= spoken_n and t0[i] < INF:
-			out = maxf(out, t0[i] + float(a["rest"]) / sp[i] + float(a["back"]) - last)
-	return out
-
-
-## The show opens on the world at rest: the title and the blur clear a settle ([method Openings.settle]) before the first word or
-## the first act, so the world is seen whole first, never under the title; INF until either is placed.
-func opening() -> float:
-	var plan := format.act_plan()
-	var acts: Array = plan.get("acts", [])
-	var t0: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var first := word_t0(0)
-	for i in mini(t0.size(), acts.size()):
-		if int((acts[i] as Dictionary)["after"]) == 0 and t0[i] < first:
-			first = t0[i]
-	return first - Openings.settle(first) if first < INF else INF
-
-
-## The opening part's answers ([OpeningPart], through [method Format.asked]): the settle before the world opens, its focus pull as
-## the black has it, where the close begins (the last word and what is done after it), and its own blacks over the fades.
-func opening_at() -> float:
-	return opening()
-
-
-func pull_at(t: float, at: float, _pull_was: float) -> float:
-	return pull(t, at)
-
-
-func close_from() -> float:
-	var last := follower.known_last()
-	if spoken_n == 0 or last < spoken_n - 1:
-		return INF
-	return follower.st1[last] + after_last()
-
-
-func brightness_scale(t: float) -> float:
-	return 1.0 - fade_at(t)
-
-
-## Where the end's fade is, its outro after the last word and what is done after it ([method ShowOpening.end_fade]).
-func end_fade() -> float:
-	var now := format.now() if format != null else 0.0
-	return ShowOpening.end_fade(now - after_last(), follower, spoken_n, format.feed.tail() if format.feed != null else 0.0)
-
-
-## How black the picture is at [param t] (0 up, 1 black): down over a fade's seconds, up over another's. A show that opens in the
-## black is black until its first fade up - from the start where it opens with no title, else from the title's going ([method
-## opened_black]), the title standing over the blurred world as any show's does.
-func fade_at(t: float) -> float:
-	var plan := format.act_plan()
-	var acts: Array = plan.get("acts", [])
-	var t0: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sp: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	var black := opened_black(t) if dark0 else 0.0
-	# the fades alone, found once for the acts in hand: this is asked every frame and of every act as the plan is made
-	if not is_same(_fades_of, acts):
-		_fades_of = acts
-		_fades = PackedInt32Array()
-		for i in acts.size():
-			if String((acts[i] as Dictionary)["kind"]) == "fade":
-				_fades.append(i)
-	for i in _fades:
-		if i >= t0.size():
-			continue
-		var a: Dictionary = acts[i]
-		if t0[i] > t or t0[i] == INF:
-			continue
-		var u := clampf((t - t0[i]) * sp[i] / maxf(float(a["secs"]), 0.01), 0.0, 1.0)
-		black = u if bool(a["to"]) else 1.0 - u
-	return black
-
-
-## How black a show that opens in the black is at [param t], before its first fade up: with a title or a blur to open on, up under
-## them and down to black as the title goes (from `black_lead` before the opening to `black_tail` after it), and up while the
-## opening is not known; with neither, black from the start. A reading started part way is past it: its fades decide.
-func opened_black(t: float) -> float:
-	if midway:
-		return 0.0
-	if not Openings.titled(format.feed.opening) and not Openings.blurred(format.feed.opening):
-		return 1.0
-	var at := opening()
-	if at == INF:
-		return 0.0
-	var lead := float(setting("black_lead"))
-	return smoothstep(0.0, 1.0, (t - (at - lead)) / (lead + float(setting("black_tail"))))
-
-
-## How far the opening's focus pull is at [param t] ([method ShowOpening.pull]), its opening at [param at]. Where the show opens
-## in the black the title's blur never lifts on the world: it holds as the picture goes down to black, and is gone once it is
-## black, so the world comes up sharp.
-func pull(t: float, at: float) -> float:
-	var p := ShowOpening.pull(ShowOpening.style_of(format.feed.opening, midway), t, at, built_n > 0)
-	if midway or not dark0 or at == INF:
-		return p
-	return 1.0 if opened_black(t) >= 1.0 else 0.0
-
-
-## When the black before fade up [param i] is whole: the fade down's end; where the show opens in the black, when the title has
-## gone ([method opened_black]) - the show's start with no title.
-func black_from(i: int) -> float:
-	var plan := format.act_plan()
-	var acts: Array = plan.get("acts", [])
-	var t0: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sp: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	for k in range(i - 1, -1, -1):
-		var b: Dictionary = acts[k]
-		if String(b["kind"]) == "fade" and bool(b["to"]):
-			return t0[k] + float(b["len"]) / sp[k] if t0[k] < INF else t0[i]
-	if not dark0:
-		return t0[i]
-	if not Openings.titled(format.feed.opening) and not Openings.blurred(format.feed.opening):
-		return 0.0
-	var at := opening()
-	return minf(at + float(setting("black_tail")), t0[i]) if at < INF else t0[i]
 
 
 ## Where the eye turns, made again from where the acts fell: every part's looks for each act ([method Format.part_looks]) and the
@@ -361,7 +184,7 @@ func looks(spot: Callable) -> void:
 		var a: Dictionary = acts[i]
 		var t := t0[i]
 		# what happens in the black is unseen (the clock it comes up on aside): it turns the eye to nothing
-		if t == INF or bool(a.get("dark", false)) or (String(a["kind"]) != "fade" and fade_at(t) >= 0.999):
+		if t == INF or bool(a.get("dark", false)) or (String(a["kind"]) != "fade" and state.fade_at(t) >= 0.999):
 			continue
 		var n0 := out.size()
 		out.append_array(format.part_looks(i, spot))
@@ -390,7 +213,7 @@ func bind_captions(subs: Variant) -> bool:
 func captioned(w0: int, w1: int, _t: float) -> bool:
 	if bool(format.asked("frame_covered", [], false)):
 		return true
-	var map: Array = follower.map
+	var map: Array = state.follower.map
 	var shown := {}
 	var asked := false
 	for w in range(w0, w1 + 1):

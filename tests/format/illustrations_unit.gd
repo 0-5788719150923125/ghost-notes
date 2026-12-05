@@ -203,7 +203,7 @@ func _init() -> void:
 	_check(I.current_signature("image") == sig0, "writing the default instructions back made the pictures stale")
 	I.set_look({"reference_prompt": {"image": "Copy the palette only."}})
 	_check(I.ref_prompt("references", "image") == "Copy the palette only."
-		and I.ref_prompt("references", "sketch") == String(I.REF_PROMPT_DEFAULTS["references"]["sketch"]),
+		and I.ref_prompt("references", "sketch") == I.ref_default("references", "sketch"),
 		"an edited instruction did not land on its own kind alone")
 	_check(I.current_signature("image") != sig0, "an edited instruction did not change the look")
 	_check(I.current_signature("sketch") == I.look_signature("", []),
@@ -214,7 +214,7 @@ func _init() -> void:
 		and rp.contains("EARLIER PICTURES (the last 1 attached image):"),
 		"the author's instruction does not reach the request with its attachments named")
 	I.set_look({})
-	_check(I.ref_prompt("references", "image") == String(I.REF_PROMPT_DEFAULTS["references"]["image"]),
+	_check(I.ref_prompt("references", "image") == I.ref_default("references", "image"),
 		"a chapter naming no instruction kept the last chapter's")
 
 	print("-- versions")
@@ -314,7 +314,7 @@ func _init() -> void:
 	_check(pj["refs"] == [painted_file] and String(pj["prompt"]).contains("#FF00FF") and not askp.contains("#FF00FF"),
 		"...and its painter is told the ground it stands on (control: a page's picture is told of none)")
 	# with no painting kept, the cut is laid on the ground for the painter
-	DirAccess.remove_absolute(painted_file)
+	Files.remove(painted_file)
 	var lq: Dictionary = I.refine_request(pop, ask)
 	if lq.has("error") and String(lq["error"]).ends_with("not installed"):
 		lq = {"key": kp, "prompt": "a red post", "placement": "popup", "refine": ask, "from": cut_file, "sig": "s", "lay": true}
@@ -334,7 +334,7 @@ func _init() -> void:
 		_check(corner.is_equal_approx(I.GROUND) and beside.is_equal_approx(I.GROUND) and mid.is_equal_approx(Color(1, 0, 0)),
 			"what was clear is the ground and what was drawn is the drawing (control: the cut's middle is red): %s %s %s"
 				% [corner, beside, mid])
-	I._remove_tree(String(lj["dir"]))
+	Files.remove_tree(String(lj["dir"]))
 
 	print("-- output resolution")
 	var home := dir.path_join("codex_home")

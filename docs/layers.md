@@ -11,7 +11,7 @@ A scene composes layers through `GhostScene` helpers (add_layer / update_layers 
 
 Source: [src/scene/layer.gd](../src/scene/layer.gd)
 
-`Layer.REGISTRY` in [src/scene/layer.gd](../src/scene/layer.gd), 22 rows.
+`Layer.REGISTRY` in [src/scene/layer.gd](../src/scene/layer.gd), 23 rows.
 
 Every one also takes:
 
@@ -285,3 +285,42 @@ Flare - a lens flare drawn in front: a bright off-frame source with a starburst 
 | --- | --- | --- |
 | `hue` Hue | `0.58` | Color of the flare's source, 0 to 1 around the wheel; its ghost discs stray from -0.18 to +0.22 of it. |
 | `fisheye` Fisheye | `0.22` | How strongly a barrel distortion bows the source and its chain of discs outward; 0 leaves them straight. |
+
+## `elements` - Elements
+
+Elements - seeded things the spectrum is mapped onto: elements laid out by a layout and each drawn as a shape, every moving part read from a value (`ShowValue`), so a scene written as data (`data/scenes/`) says what moves them.
+
+A declared scene tells it everything; it takes no stream of its own from the scene's rng, and draws from it only what its making asks (an activation's gates, `gate`), where its step stands. Told more after its making (`tell`, a `tell` step), it takes its settings when it first plays.
+
+Layouts (`layout`) and the shapes they carry (`shape`): center   each of `items` about the middle; a `harmonograph` item is a pen on two pendulums: `f`, `ph`, `w` (four each: x's two terms, then y's), `span`, `damp`, `amp`, `width`, `hue`, `alpha`, and `lead` (y's first phase as x's plus it, worked out after the phases are held, as `ph` is, in single precision) iso      a `grid` x `grid` isometric field painted back to front, a `cube` each, as tall as its level and lit by it
+
+A setting whose row `moves` is a value that moves (`ShowValue`: a signal, a mix, or a constant). `level` is each element's own: its source may be `{"signal": "band", "at": "place"}`, the band at the element's place along the spectrum, and beside the value's mapping `gate` [lo, span] scales it by lo + span x the element's activation (before `plus`), and `follow` takes that fraction of the way to it each frame, the level held in single precision.
+
+Test: tests/legacy/scenes/scene_smoke.gd plays the scenes declared on it.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `layout` Layout | `center` | How the elements are laid out: center (each item about the middle) or iso (a square isometric field). |
+| `shape` Shape | `harmonograph` | What each element is drawn as: a harmonograph curve, or an iso cube. |
+| `items` Items | `[]` | The elements' own seeded rows, one each, as the shape reads them (a harmonograph's frequencies and phases). |
+| `grid` Grid | `8` | How many elements along each side of an iso field. |
+| `gate` Stillness | `-1.0` | How many elements stay rooted while the rest rise and fall: each element's activation gate is drawn at its making. Below 0, none: no gates are drawn and every element moves as told. |
+| `gate_drive` Gate drive | `0.0` | What opens the gates each frame: a value that moves (the energy, a mix with the beat). |
+| `level` Level | `0.0` | Each element's level each frame: a value that moves, its source the band at the element's place, gated and followed as the header says. |
+| `spread` Spread | `linear` | How an iso field lays the spectrum over its elements: linear (low to high in order) or radial (out from the middle). |
+| `over` Overflow | `0.0` | How far an iso field spills past the frame's width; 0 keeps it a plot of tiles `tile` wide. |
+| `tile` Tile | `0.07` | Half a tile's width in an iso field that does not overflow, in units of the frame's shorter side. |
+| `pitch` Pitch | `0.5` | How steeply an iso field is looked down on: a tile's height over its width. |
+| `height` Height | `0.2` | How tall a cube at full level stands, in units of the frame's shorter side. |
+| `hue` Hue | `0.0` | The field's base hue, 0 to 1 around the wheel. |
+| `hue_across` Hue across | `0.0` | How far the hue walks across an iso field, back corner to front. |
+| `hue_rise` Hue rise | `0.0` | How far a cube's hue walks as its level rises. |
+| `sat` Saturation | `0.7` | The mood's saturation, which every color scales. |
+| `val` Brightness | `0.9` | The mood's brightness, which every color scales. |
+| `tonal` Tonal pull | `0.0` | How far each element's hue is pulled toward the music's tonal hue, as far again as the moment is tonal. |
+| `phase` Phase | `0.0` | A harmonograph's turning phase, added to each axis's first term: a value that moves (a sum is a phase). |
+| `swell` Swell | `1.0` | How much larger than its own size each harmonograph is drawn: a value that moves. |
+| `reach_x` Reach across | `1.0` | How far a harmonograph reaches across, a share of its size: a value that moves. |
+| `reach_y` Reach up | `1.0` | How far a harmonograph reaches up and down, a share of its size: a value that moves. |
+| `bright` Line brightness | `1.0` | How bright a harmonograph's line is, a share of the mood's brightness: a value that moves. |
+| `samples` Samples | `480` | How many points trace each harmonograph. |

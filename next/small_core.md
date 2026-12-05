@@ -20,11 +20,18 @@ What is done and what is left, step by step ([The order](#the-order) has the why
   effect by `knobs_for`), written live as a hand drags (`SchemaForm`'s `live`)
 - [x] The cameras', layers', forces', storyboard's and legacy scenes' rows name their types (`degrees`, `fraction`, `whole`,
   ...; the storyboard's ranges `sampled`), each keeping only what differs from its type
-- [ ] Every other dialect on types: about 200 rows still say `num`, `float` or `int` (radar, book framing, table props, the
-  desk's look, the pop-up, Surroundings, ...); 50 numeric rows of layers and forces have no bounds (nothing clamps them)
+- [x] Every other dialect on types: 167 rows of the radar, book framing, table props, the desk's look, the pop-up, the
+  parts and the Actor name their types, each keeping only bounds of its own (a default is always its own: unset reads null)
+- [x] Every numeric row of the layers and forces has bounds, its type's or its own, holding what the code takes; docs.py
+  fails one with none (`check_layer_bounds`)
 - [x] docs.py fails an `HSlider.new()`, `VSlider.new()` or `SpinBox.new()` outside the form (`check_one_form`)
-- [ ] docs.py fails a row repeating its type's value (11 now)
-- [ ] The type aliases (`num`, `float`, `int`, `bool`, `enum`, `string`, ...) gone once no row says them
+- [x] docs.py fails a row repeating its type's bounds (`check_row_repeats`)
+- [x] No type aliases: every name in `data/types.json` is one type's own. A `choice` lists its `options` (an owner fills in
+  another's table as it shows the rows: `Surroundings.fields_of`, `CardsRows.part_fields`), `SchemaForm.normalize` types an
+  untyped row onto real types, and docs.py reads a type's control, never its name; JSON Schema's `string`, `integer` and
+  `boolean` in tool arguments are another vocabulary and stay
+- [x] Every row names a type there is: a place in a part is `vec3`, and `rect`, `points` and `weights` are types; docs.py
+  (`_unknown_types` in check_row_repeats) fails a row naming none
 
 **2. The store and the first facets**
 - [x] `Things`: one store, a note's block `things:`, `set_value` checked against the facet (`Facets`, `data/facets/`) and
@@ -33,7 +40,12 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 - [x] `light` and `heard` on Props and Environment as one value; the share rows and the environment block's `lights`,
   `flicker` and `heard` maps gone (handed to each thing as a note opens)
 - [ ] `picture` on Pictures, Pipeline and the pop-up's Props entries
-- [ ] `placed`; the desk's `things`, `turns`, `places` and `sizes` become one entry per thing
+- [x] `placed` (`data/facets/placed.json`): a desk's turns, places and sizes are one entry per thing in the store, laid
+  into the show's document by name (`Things.MAPS`, one table for every block a facet maps onto); an old note's maps
+  handed over once as it opens, things off the desk dropped; an episode keeps its own entries (`episode_own` naming
+  `things.placed`, `PartRows.things_for`, carried with its locks by `EpisodeOwn`)
+- [ ] The studio's `set.places` (`{role: {x, y, z, turn, tilt, roll, scale}}`, centimeters) as a facet of its own: a map
+  that lays a whole facet block per name
 - [ ] Each note rewritten once to one entry per thing, stamped with the first defaults snapshot (`data/defaults/`)
 
 **3. Cards as views**
@@ -48,10 +60,11 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 - [x] Look the same way (`data/facets/look.json`): a filter off is as made (`unset`), a tonemapper's adjustments shown while
   it is chosen (a `when` naming a sibling's value), an old block spread once as it is read (`spread`), and a block a card
   reshapes on open written as the panel's, never taken for an outside edit (`DocSource`)
-- [ ] Camera the same way, its cameras still a list
+- [x] Camera the same way: its follow rows the format's own until set (`Director.made_of`), its cameras a panel the view
+  holds (`CameraList`), the card standing away while nothing is to steer
 - [ ] Environment, Props and Pictures as views of things (waits on one entry per thing, step 2)
-- [ ] The look facet reads its labels, defaults and ranges from `Filters.REGISTRY` and `Tonemaps.ADJUSTMENTS` moved into
-  data, never copies held equal by a test
+- [x] The look facet takes its filters and each tonemapper's adjustments from the rows `Filters` and `Tonemaps` read
+  (`data/filters.json`, `data/tonemaps.json`), named in its `properties_of` (`Facets.laid`), never copies held equal by a test
 - [ ] Pipeline as the `made` view, on `StepRows`
 - [ ] The Format card's own rows (`WorldRows`, `DeskRows`, `DispatchRows`, `PopupRows`, ...) as parts' facets
 - [ ] Change signals in place of the cards' polling (36 UI scripts run `_process`)
@@ -81,18 +94,26 @@ What is done and what is left, step by step ([The order](#the-order) has the why
   and `DeskState`
 - [x] One way for a reader to take a state once: `FormatPart.took_parts`, told once every part is made and again when one is
   swapped, in place of a getter in each reader
-- [ ] The owners' forwarding properties gone (`_now`, `_seed`, `_book`, `_layout`, ...): tests, probes and the pop-up studio
-  read the state
+- [x] The owners' forwarding properties gone (`_now`, `_seed`, `_book`, `_layout`, ...): tests, probes and the pop-up studio
+  read the state; what stays answers a question or adds an argument
 - [x] `stage` held: the actions and the cast reach the stage through a typed `StageActs` under both
+- [ ] `tests/` held to the same rules as `src/`: a test reading a field that moved fails as it compiles, never as it runs
 - [ ] `unsafe_call_argument` and `unsafe_cast` (26,000 and 9,000 sites, values read out of untyped dictionaries): once
   data is typed (steps 2 and 3)
-- [ ] The 80 format questions with one asker and one answerer as typed calls
+- [x] The spine's and the page's 27 questions as typed calls on `SpineState` and `PageState` (`QUESTIONS` 119 rows to 89,
+  three no format answered gone)
+- [ ] The 43 other single-pair questions: the desk's, the writing's, the hand's, the clipped photos' and the pop-up book's
+  hooks as a typed override on their state (the answerer setting it in `took_parts`, the owner's own answers the
+  defaults); the tablet's, the camera's, the ride's and the opening's as small states. `camera_lead` waits on the author:
+  only the desk answers it, so the notebook's pen leads by 0
 
 **8. `legacy/` and `world/`**
 - [x] Group A: 13 of 14 scenes are declarations in `data/scenes/` played by `ScenePlay`, their scripts gone
 - [ ] Vapors (a layer's setting each frame, the tonal center as a signal)
 - [ ] Group E on keys, with the cartoon
-- [ ] Group B on an elements layer
+- [ ] Group B on an elements layer: orbits and voxel_blocks declared (`Layer.Elements`), proven byte-identical; the other
+  seven need what a mapping cannot say (a 3D eye, a terrain, a beat-kicked swirl), and the two cost more lines than they
+  removed - whether the rest are ported, kept as code or retired is the author's call
 - [ ] Groups C, D, F and G
 - [ ] The 3D scenes surveyed
 - [ ] `world/`'s subject code as kinds (a device a prop with a face program, never a part script)
@@ -103,6 +124,15 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 
 **Throughout**
 - [ ] docs.py holds a line budget per folder that only shrinks
+- [x] Deleting goes through `Files` as writing does (`remove`, `remove_tree`, `trash`; `Files.unremovable` refuses a root, a
+  folder in `user://` and, in a test, all but the test's own), the toolsets' run scratch cleared by one helper
+  (`AgentToolset.clear_run`); docs.py `check_removals` fails a deletion anywhere else
+- [x] The voice, delivery and sound libraries list their folders by `Files.entries` (the deliveries held), as the props library does
+- [x] Every word an agent reads (prompts, each tool's blurb, argument words and replies) and every description of an agent's
+  job (a Pipeline row's `again`) in its role's file in `rules/`, so one generic engine serves several features by its rules
+  alone; docs.py fails a sentence of them written in code (`check_words`) and a toolset naming no rules file (`check_tools`)
+- [ ] The words a designer's tool replies carry from validation (`assembly.gd`, `assembly_model.gd`, `skins.gd`, `work.gd`:
+  about 300 literals) in `rules/`, and the person-facing Generate tooltips (`make_tip`, `edit_tip`) decided as one class
 - [ ] `docs/core.md`, the core's one-page map from its headers
 
 ## The aim
@@ -146,8 +176,8 @@ Measured across `src/`: 321,353 lines of GDScript in 698 files (233k code, 53k c
 | A part's `FIELDS` | `type: num`, `range`, `step` optional | `PartRows` (step defaults to a hundredth of the range) |
 | A layer's and a scene's `FIELDS` | `type: num`, `range` | the storyboard |
 | `Surroundings.KINDS` | `type: float`, `min`, `max`, `step`, `roll` | `SchemaForm` through `EnvironmentSection` |
-| `Cameras` | `type: float`, `min`, `max`, `step` | `CameraCard` |
-| `Tonemaps.ADJUSTMENTS` | `min`, `max`, `step`, copied into the `look` facet | `FacetCard` through `SchemaForm` |
+| `Cameras` | `type: float`, `min`, `max`, `step` | `FacetCard` (the `camera` facet) and `CameraList` |
+| `Tonemaps.ADJUSTMENTS` | `min`, `max`, `step` in `data/tonemaps.json`, taken by the `look` facet | `FacetCard` through `SchemaForm` |
 | `Director` constants | `PACING_MIN`, `INTRO_MAX`, ... | `Card.slider_row`, step a literal at the call |
 | `Storyboard.ENTRY`, `Actions.ARGS`, `Cast.PARAMS` | `float`/`int`, `min`, `max` | `SchemaForm` |
 | `DeskMake.FIELDS`, `PopupDesign.hand_fields` | `float`, `min`/`max` set in code | `SchemaForm` through a Props entry |

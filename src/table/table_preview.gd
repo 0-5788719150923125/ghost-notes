@@ -687,7 +687,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 		if not err.is_empty():
 			return err
 	elif FileAccess.file_exists(_dir.path_join("acts.json")):
-		DirAccess.remove_absolute(_dir.path_join("acts.json"))
+		Files.remove(_dir.path_join("acts.json"))
 	var cards: Array = []
 	for i in episode.card_count():
 		cards.append({"key": "card %d" % (i + 1), "name": "", "numeral": "", "reversed": false, "jumper": false,
@@ -971,7 +971,7 @@ func _sync_pictures() -> void:
 			if not FileAccess.file_exists(dst) or FileAccess.get_modified_time(src) > FileAccess.get_modified_time(dst):
 				Files.copy(src, dst)
 		elif FileAccess.file_exists(dst):
-			DirAccess.remove_absolute(dst)
+			Files.remove(dst)
 
 
 ## The table at the end of a reading: every card down in the spread, face down; the deck squared at

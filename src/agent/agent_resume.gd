@@ -139,8 +139,7 @@ static func notes(dir: String) -> String:
 
 static func finish(dir: String) -> void:
 	for name: Variant in [REQUEST, CHECKPOINT]:
-		if FileAccess.file_exists(dir.path_join(name)):
-			DirAccess.remove_absolute(dir.path_join(name))
+		Files.remove(dir.path_join(name))
 
 
 ## Only complete log lines, up to the checkpoint's commit boundary. A crash can leave one partial

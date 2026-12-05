@@ -9,7 +9,8 @@ class_name AgentTools
 ##
 ## The wire is MCP over HTTP (the "streamable HTTP" transport, answered with plain JSON): a server on
 ## 127.0.0.1 at a port the system picks, started the first time a job asks for tools, polled from
-## [method AgentJobs.pump]. Every agent CLI that speaks MCP can be pointed at it with a URL.
+## [method AgentJobs.pump]. Every agent CLI that speaks MCP can be pointed at it with a URL. The bytes are read and written by
+## [HttpWire], which the upload sites' sign-in listener answers through too.
 ##
 ## Each job gets its own URL with a random token in its path ([method open]): the token says which
 ## toolset answers, so a job reaches only its own tools, and what they let it see is the toolset's
@@ -27,15 +28,15 @@ class_name AgentTools
 ##
 ## A call's arguments are held to the types its tool declares before the toolset sees them ([method typed]): a list or a map where
 ## text or a number is declared is refused in words (nothing done), and a number or a flag where text is declared is its text - so
-## no toolset raises over what an agent wrote in the wrong shape, however deep in a list of objects.
+## no toolset raises over what an agent wrote in the wrong shape, however deep in a list of objects. What it answers in a
+## toolset's place is the words every toolset shares ([constant AgentToolset.SHARED]).
 
 ## Where the endpoint lives; a job's token follows it.
 const PATH := "/mcp/"
 ## The protocol version answered when a client names none (otherwise its own is echoed; nothing here
 ## differs between versions).
 const PROTOCOL := "2025-06-18"
-## The largest request read, and how long a half-sent one is waited for (ms).
-const MAX_REQUEST := 8 * 1024 * 1024
+## How long a half-sent request is waited for (ms).
 const STALL_MS := 30000
 ## The most calls one job may make: a runaway loop ends here, not in the author's quota.
 const MAX_CALLS := 200
@@ -148,7 +149,7 @@ func _poll() -> void:
 				buf.append_array(got[1] as PackedByteArray)
 				conn["buf"] = buf
 				conn["t"] = Time.get_ticks_msec()
-		var req := AgentTools.parse_request(conn["buf"])
+		var req := HttpWire.parse_request(conn["buf"])
 		if req.is_empty():
 			if Time.get_ticks_msec() - int(conn["t"]) > STALL_MS:
 				peer.disconnect_from_host()
@@ -163,7 +164,7 @@ func _handle(conn: Dictionary, req: Dictionary) -> void:
 	var out: Dictionary = await _respond(req)
 	var peer: StreamPeerTCP = conn["peer"]
 	if peer.get_status() == StreamPeerTCP.STATUS_CONNECTED:
-		peer.put_data(AgentTools.http_response(int(out["status"]), out.get("body", ""), out.get("headers", {})))
+		peer.put_data(HttpWire.http_response(int(out["status"]), out.get("body", ""), out.get("headers", {})))
 		peer.disconnect_from_host()
 	_conns.erase(conn)
 
@@ -176,7 +177,7 @@ func _respond(req: Dictionary) -> Dictionary:
 		# no stream of the server's own messages, and no sessions to end: POST is the protocol here
 		return {"status": 405, "body": "", "headers": {"Allow": "POST"}}
 	var origin := String((req["headers"] as Dictionary).get("origin", ""))
-	if not origin.is_empty() and origin != "null" and not AgentTools.local_origin(origin):
+	if not origin.is_empty() and origin != "null" and not HttpWire.local_origin(origin):
 		return {"status": 403, "body": ""}
 	var path := String(req["path"]).get_slice("?", 0)
 	var token := path.trim_prefix(PATH) if path.begins_with(PATH) else ""
@@ -189,13 +190,13 @@ func _respond(req: Dictionary) -> Dictionary:
 	var job: Dictionary = _jobs[token]
 	var j := JSON.new()
 	if j.parse((req["body"] as PackedByteArray).get_string_from_utf8()) != OK:
-		return {"status": 400, "body": JSON.stringify(AgentTools.rpc_error(null, -32700, "Parse error"))}
+		return {"status": 400, "body": JSON.stringify(HttpWire.rpc_fault(null, -32700))}
 	var batch: bool = j.data is Array
 	var messages: Array = j.data if batch else [j.data]
 	var replies: Array = []
 	for m: Variant in messages:
 		if not (m is Dictionary):
-			replies.append(AgentTools.rpc_error(null, -32600, "Invalid Request"))
+			replies.append(HttpWire.rpc_fault(null, -32600))
 			continue
 		var msg: Dictionary = m
 		if not msg.has("method") or not msg.has("id"):
@@ -219,11 +220,11 @@ func _rpc(job: Dictionary, msg: Dictionary) -> Dictionary:
 				"serverInfo": {"name": "ghost", "version": "1.0"}}
 			if toolset.has_method("instructions"):
 				result["instructions"] = String(toolset.call("instructions"))
-			return AgentTools.rpc_result(id, result)
+			return HttpWire.rpc_result(id, result)
 		"ping":
-			return AgentTools.rpc_result(id, {})
+			return HttpWire.rpc_result(id, {})
 		"tools/list":
-			return AgentTools.rpc_result(id, {"tools": toolset.call("list_tools")})
+			return HttpWire.rpc_result(id, {"tools": toolset.call("list_tools")})
 		"tools/call":
 			var name := String(params.get("name", ""))
 			var args: Dictionary = params.get("arguments", {}) if params.get("arguments") is Dictionary else {}
@@ -231,20 +232,20 @@ func _rpc(job: Dictionary, msg: Dictionary) -> Dictionary:
 			var res: Dictionary
 			var checked := typed(args, _schema_of(job, toolset, name))
 			if int(job["calls"]) > MAX_CALLS:
-				res = {"text": "No calls left: this job has made %d. Stop here." % MAX_CALLS, "error": true}
+				res = {"text": AgentToolset.shared("calls_spent", {"most": MAX_CALLS}), "error": true}
 			elif not String(checked["error"]).is_empty():
-				res = {"text": "%s Nothing was done." % String(checked["error"]), "error": true}
+				res = {"text": AgentToolset.shared("undone", {"why": String(checked["error"])}), "error": true}
 			else:
 				args = checked["args"]
 				var dir := String(job["dir"])
 				_active[dir] = int(_active.get(dir, 0)) + 1
 				var got: Variant = await toolset.call("call_tool", name, args)
 				_active[dir] = int(_active.get(dir, 1)) - 1
-				res = got if got is Dictionary else {"text": "the tool returned nothing", "error": true}
+				res = got if got is Dictionary else {"text": AgentToolset.shared("answered_nothing"), "error": true}
 			if bool(job.get("closed", false)):
-				return AgentTools.rpc_error(id, -32000, "This job's tools are closed.")
-			return AgentTools.rpc_result(id, _content(job, name, args, res))
-	return AgentTools.rpc_error(id, -32601, "Method not found: %s" % String(msg["method"]))
+				return HttpWire.rpc_error(id, -32000, AgentToolset.shared("job_closed"))
+			return HttpWire.rpc_result(id, _content(job, name, args, res))
+	return HttpWire.rpc_fault(id, -32601, String(msg["method"]))
 
 
 ## The input schema tool [param name] of [param toolset] declares, read once a job ({} for none).
@@ -272,29 +273,29 @@ static func _typed(v: Variant, schema: Dictionary, at: String, box: Dictionary) 
 	if not String(box["error"]).is_empty():
 		return v
 	var kind := String(schema.get("type", "")) if schema.get("type") is String else ""
-	var named := "`%s`" % at if not at.is_empty() else "the call"
+	var whole := v is Array or v is Dictionary
 	match kind:
 		"string":
 			if v is String or v == null:
 				return v
 			if v is float or v is int or v is bool:
 				return str(v)
-			box["error"] = "%s is text; it was given a %s." \
-				% [named, "list" if v is Array else "map" if v is Dictionary else type_string(typeof(v))]
+			box["error"] = AgentToolset.shared("not_text", {"at": at, "list": v is Array, "map": v is Dictionary,
+				"given": "" if whole else type_string(typeof(v))})
 			return v
 		"number", "integer":
 			if v is float or v is int or v == null:
 				return v
 			if v is String and (v as String).strip_edges().is_valid_float():
 				return float(v)
-			box["error"] = "%s is a number; it was given %s." \
-				% [named, "a list" if v is Array else "a map" if v is Dictionary else "\"%s\"" % str(v).left(40)]
+			box["error"] = AgentToolset.shared("not_number", {"at": at, "list": v is Array, "map": v is Dictionary,
+				"word": not whole, "given": "" if whole else str(v).left(40)})
 			return v
 		"boolean":
 			if v is bool or v == null:
 				return v
-			if v is Array or v is Dictionary:
-				box["error"] = "%s is true or false; it was given a %s." % [named, "list" if v is Array else "map"]
+			if whole:
+				box["error"] = AgentToolset.shared("not_flag", {"at": at, "list": v is Array})
 			return v
 	if v is Dictionary and schema.get("properties") is Dictionary:
 		var props: Dictionary = schema["properties"]
@@ -341,7 +342,7 @@ func _content(job: Dictionary, name: String, args: Dictionary, res: Dictionary) 
 	var err := AgentResume.save(String(job["dir"]), job["toolset"], int(job["calls"]), int(job["images"]))
 	if not err.is_empty():
 		push_warning("ghost: %s - %s" % [String(job["dir"]).get_file(), err])
-		content.append({"type": "text", "text": "Progress could not be saved for resuming: " + err})
+		content.append({"type": "text", "text": AgentToolset.shared("unsaved", {"why": err})})
 	return {"content": content, "isError": error}
 
 
@@ -353,100 +354,3 @@ static func log_call(dir: String, entry: Dictionary) -> void:
 		return
 	f.store_line(JSON.stringify(entry))
 	f.close()
-
-
-# --- the wire, pure ---------------------------------------------------------------------------------
-
-## A complete HTTP request out of [param buf]: `{method, path, headers (lowercase names), body}`;
-## `{error: status}` for one that cannot be served; empty while more is still to come.
-static func parse_request(buf: PackedByteArray) -> Dictionary:
-	var end := -1
-	for i in range(0, buf.size() - 3):
-		if buf[i] == 13 and buf[i + 1] == 10 and buf[i + 2] == 13 and buf[i + 3] == 10:
-			end = i
-			break
-	if end < 0:
-		return {"error": 431} if buf.size() > 65536 else {}
-	var head := buf.slice(0, end).get_string_from_utf8().split("\r\n")
-	var first := String(head[0]).split(" ")
-	if first.size() < 2:
-		return {"error": 400}
-	var headers := {}
-	for i in range(1, head.size()):
-		var line := String(head[i])
-		var colon := line.find(":")
-		if colon > 0:
-			headers[line.substr(0, colon).strip_edges().to_lower()] = line.substr(colon + 1).strip_edges()
-	var rest := buf.slice(end + 4)
-	var body := PackedByteArray()
-	if String(headers.get("transfer-encoding", "")).to_lower().contains("chunked"):
-		var at := 0
-		while true:
-			var nl := -1
-			for i in range(at, rest.size() - 1):
-				if rest[i] == 13 and rest[i + 1] == 10:
-					nl = i
-					break
-			if nl < 0:
-				return {}
-			var size_text := rest.slice(at, nl).get_string_from_ascii().get_slice(";", 0).strip_edges()
-			if not size_text.is_valid_hex_number():
-				return {"error": 400}
-			var size := size_text.hex_to_int()
-			if size == 0:
-				break
-			if rest.size() < nl + 2 + size + 2:
-				return {}
-			body.append_array(rest.slice(nl + 2, nl + 2 + size))
-			if body.size() > MAX_REQUEST:
-				return {"error": 413}
-			at = nl + 2 + size + 2
-	else:
-		var length := int(String(headers.get("content-length", "0")))
-		if length > MAX_REQUEST:
-			return {"error": 413}
-		if rest.size() < length:
-			return {}
-		body = rest.slice(0, length)
-	return {"method": String(first[0]).to_upper(), "path": String(first[1]), "headers": headers, "body": body}
-
-
-## An HTTP response, every connection closed after it.
-static func http_response(status: int, body: String, headers: Dictionary = {}) -> PackedByteArray:
-	var reason := {200: "OK", 202: "Accepted", 400: "Bad Request", 403: "Forbidden", 404: "Not Found",
-		405: "Method Not Allowed", 413: "Content Too Large", 431: "Request Header Fields Too Large"}
-	var bytes := body.to_utf8_buffer()
-	var lines := PackedStringArray(["HTTP/1.1 %d %s" % [status, String(reason.get(status, "Error"))]])
-	for k: Variant in headers:
-		lines.append("%s: %s" % [String(k), String(headers[k])])
-	lines.append("Content-Length: %d" % bytes.size())
-	lines.append("Connection: close")
-	var out := ("\r\n".join(lines) + "\r\n\r\n").to_utf8_buffer()
-	out.append_array(bytes)
-	return out
-
-
-## Whether [param origin] is this machine (a page anywhere else may not call a local server).
-static func local_origin(origin: String) -> bool:
-	var host := origin.get_slice("://", 1).get_slice("/", 0)
-	if host.begins_with("["):
-		host = host.get_slice("]", 0) + "]"
-	else:
-		host = host.get_slice(":", 0)
-	return host in ["127.0.0.1", "localhost", "[::1]"]
-
-
-static func rpc_result(id: Variant, result: Variant) -> Dictionary:
-	return {"jsonrpc": "2.0", "id": _id(id), "result": result}
-
-
-static func rpc_error(id: Variant, code: int, message: String) -> Dictionary:
-	return {"jsonrpc": "2.0", "id": _id(id), "error": {"code": code, "message": message}}
-
-
-## A request's id as it came: JSON reads every number as a float, and a client keyed on the integer
-## it sent must get that integer back.
-static func _id(id: Variant) -> Variant:
-	if id is float and is_equal_approx(id, roundf(id)) and absf(id) < 9.0e15:
-		return int(id)
-	return id

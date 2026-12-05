@@ -5,20 +5,33 @@ class_name AgentToolset
 ## it with a `const TOOLS` and the methods its rows name, and this answers the agent's list and its calls. What an operation does
 ## stays in its method; only the declaration and the dispatch are here.
 ##
-## A row is keyed by the tool's name: its `label`, its `blurb` (the description the agent reads), `args` (its input schema's
-## properties) and `required` where any are, `writes` (what it changes, a [constant WRITES] key: what a card's binding reads) and
-## `by` (the method that answers it, given the call's arguments where it takes any, returning `{text, images, error}` and
-## awaited where it waits). A row may add `when` (a method saying whether it is offered now: one not offered is not listed, and a
-## call to it is answered as no tool) and `tool` (the name the agent sees, where two rows offer one name under two conditions).
+## A row is keyed by the tool's name and holds only code: `args` (its input schema's properties: types, never words) and
+## `required` where any are, `writes` (what it changes, a [constant WRITES] key: what a card's binding reads) and `by` (the
+## method that answers it, given the call's arguments where it takes any, returning `{text, images, error}` and awaited where it
+## waits). A row may add `when` (a method saying whether it is offered now: one not offered is not listed, and a call to it is
+## answered as no tool) and `tool` (the name the agent sees, where two rows offer one name under two conditions).
 ##
-## Words a constant cannot hold are filled from [method _words]: `{key}` in a string is the word, and a value that is only
-## `{key}` takes the word whole (a number, a list). A toolset beside it ([method _beside_tools]: the text's own tools under a
-## designer's) is listed first and answers every call no row of this one does.
+## EVERY WORD AN AGENT READS OF IT IS IN ITS ROLE'S RULES FILE, named by `const RULES` ("table/diorama": rules/table/diorama.yaml,
+## [Rules]), or by [member rules] for a toolset serving another role: under `tools`, each row's `label`, `blurb` (the
+## description the agent reads) and `args` (each argument's words, by its path: `places.thing`); under `replies`, what its methods
+## answer ([method reply]), and any other part it is told ([method say]: `instructions`). A row with no words there, or words for
+## an argument it does not take, is said in [member Rules.missing]. What every toolset says alike (a call to a tool it does not
+## offer) is the shared words' ([method shared]).
+##
+## Values a constant cannot hold are filled from [method _words]: `{key}` in a row's string is the word, and a value that is only
+## `{key}` takes the word whole (a number, a list); the rules file's words take them as `{{key}}`. A toolset beside it ([method
+## _beside_tools]: the text's own tools under a designer's) is listed first and answers every call no row of this one does.
 ##
 ## A call waits for the one in hand where [method _one_at_a_time] says so, may be turned away whole by [method _refuse], and is
 ## answered by [method _call] (the row's method, unless a toolset runs it elsewhere). A toolset whose every operation answers
 ## at once serves `call_tool` with [method answer], so a caller need not await it.
 
+## The rules file of the words every toolset shares ([method shared]): the text's own tools' ([TextTools]), what a toolset answers
+## a tool it does not offer ([method _no_tool]), and what the tool server answers in a toolset's place ([AgentTools]).
+const SHARED := "agents/tools"
+## What a run submits, and the log of its calls, in its folder ([method clear_run]).
+const SUBMISSION := "submitted.json"
+const CALLS := "tools.jsonl"
 ## What an operation may change, the `writes` of every row.
 const WRITES := {
 	"nothing": {"label": "Nothing",
@@ -34,6 +47,9 @@ const WRITES := {
 	"library": {"label": "The library", "blurb": "A thing kept on one of the library's shelves, where every show finds it."},
 }
 
+## The rules file its words are read from, for a toolset serving a role other than its script's `RULES` names ([method
+## rules_file]).
+var rules := ""
 ## A call is in hand: a toolset served one call at a time waits for it.
 var _busy := false
 ## The tools are closed: a call after is turned away ([method _refuse]).
@@ -51,7 +67,7 @@ func list_tools() -> Array:
 	var rows := rows_of()
 	for key: Variant in rows:
 		if _offered(rows[key]):
-			out.append(AgentToolset.descriptor(String(key), rows[key], words))
+			out.append(AgentToolset.descriptor(String(key), rows[key], words, rules_file()))
 	return out
 
 
@@ -104,13 +120,67 @@ func rows_of() -> Dictionary:
 	return _rows_held
 
 
-## Row [param row] (keyed [param key]) as the agent is shown it, its words filled from [param words].
-static func descriptor(key: String, row: Dictionary, words: Dictionary = {}) -> Dictionary:
+## The rules file its words are read from: [member rules], else the `RULES` of its script (or of the nearest script it extends
+## that has one); "" for none.
+func rules_file() -> String:
+	if rules.is_empty():
+		var s := get_script() as Script
+		while s != null and not s.get_script_constant_map().has("RULES"):
+			s = s.get_base_script()
+		if s != null:
+			rules = String(s.get_script_constant_map()["RULES"])
+	return rules
+
+
+## The part [param path] of its rules file (`instructions`), [param vars] filled in.
+func say(path: String, vars: Dictionary = {}) -> String:
+	return Rules.say("%s.%s" % [rules_file(), path], vars)
+
+
+## Its reply [param name] (an entry of its rules file's `replies`), [param vars] filled in.
+func reply(name: String, vars: Dictionary = {}) -> String:
+	return say("replies." + name, vars)
+
+
+## The part [param part] of the words every toolset shares ([constant SHARED]), [param vars] filled in.
+static func shared(part: String, vars: Dictionary = {}) -> String:
+	return Rules.say("%s.%s" % [SHARED, part], vars)
+
+
+## Row [param row] (keyed [param key]) as the agent is shown it: its values filled from [param words], and its words read from
+## the rules file [param from] (`tools.<key>`, filled from [param words] too).
+static func descriptor(key: String, row: Dictionary, words: Dictionary, from: String) -> Dictionary:
 	var schema := {"type": "object", "properties": (row.get("args", {}) as Dictionary).duplicate(true)}
 	if row.has("required"):
 		schema["required"] = (row["required"] as Array).duplicate()
-	var d := {"name": String(row.get("tool", key)), "description": String(row.get("blurb", "")), "inputSchema": schema}
-	return d if words.is_empty() else AgentToolset.filled(d, words)
+	if not words.is_empty():
+		schema = AgentToolset.filled(schema, words)
+	var at := "%s.tools.%s" % [from, key]
+	var found: Variant = Rules.at(at)
+	var mine: Dictionary = found if found is Dictionary else {}
+	var args: Dictionary = mine["args"] if mine.get("args") is Dictionary else {}
+	for path: Variant in args:
+		var prop: Variant = AgentToolset._argument(schema, String(path))
+		if prop is Dictionary:
+			(prop as Dictionary)["description"] = Rules.fill(String(args[path]), words, at + ".args")
+		else:
+			Rules.missing.append("%s.args: \"%s\" is none of its arguments" % [at, String(path)])
+	var blurb := Rules.say(at + ".blurb", words) if not mine.is_empty() else ""
+	return {"name": String(row.get("tool", key)), "description": blurb, "inputSchema": schema}
+
+
+## The property at [param path] ("places.thing": `thing` in each item of `places`) of input schema [param schema]; null for
+## none.
+static func _argument(schema: Dictionary, path: String) -> Variant:
+	var node: Variant = schema
+	for name in path.split("."):
+		while node is Dictionary and (node as Dictionary).get("items") is Dictionary:
+			node = (node as Dictionary)["items"]
+		var props: Variant = (node as Dictionary).get("properties") if node is Dictionary else null
+		if not (props is Dictionary and (props as Dictionary).has(name)):
+			return null
+		node = (props as Dictionary)[name]
+	return node
 
 
 ## [param v] with every `{key}` of [param words] filled in, however deep; a string that is only `{key}` becomes the word itself.
@@ -141,6 +211,14 @@ static func filled(v: Variant, words: Dictionary) -> Variant:
 func _offered(row: Dictionary) -> bool:
 	var when := String(row.get("when", ""))
 	return when.is_empty() or bool(call(when))
+
+
+## What a run leaves in its folder [param dir] taken away before another begins: its submission ([constant SUBMISSION]), its call
+## log ([constant CALLS]) and, where [param looks], the pictures it looked at (`look_*.jpg`).
+static func clear_run(dir: String, looks := false) -> void:
+	for f: String in DirAccess.get_files_at(dir):
+		if f == SUBMISSION or f == CALLS or (looks and f.begins_with("look_") and f.ends_with(".jpg")):
+			Files.remove(dir.path_join(f))
 
 
 # --- what a toolset may answer differently ----------------------------------------------------------------------------------
@@ -183,7 +261,6 @@ func _no_tool(name: String) -> Dictionary:
 	for key: Variant in rows:
 		if _offered(rows[key]):
 			names.append(String((rows[key] as Dictionary).get("tool", key)))
-	if names.is_empty():
-		return {"text": "There is no tool called \"%s\": there are none now." % name, "error": true}
-	var said := names[0] if names.size() == 1 else "%s and %s" % [", ".join(names.slice(0, -1)), names[-1]]
-	return {"text": "There is no tool called \"%s\": %s are the tools." % [name, said], "error": true}
+	var said := "" if names.is_empty() else names[0] if names.size() == 1 \
+		else "%s and %s" % [", ".join(names.slice(0, -1)), names[-1]]
+	return {"text": AgentToolset.shared("unknown_tool", {"name": name, "tools": said}), "error": true}

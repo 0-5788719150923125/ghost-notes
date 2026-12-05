@@ -8,10 +8,32 @@ from its frames and subtitles.
 Built: the **Reference** card (beats, characters, places, each with painted pictures); the **Animation** format, a voiced
 cartoon in the reading workspace (`AnimationPart`): the Reference card's characters as puppets (`KeyPuppet`, made on the
 Format card by `AnimationRows`: a turnaround painted, a sheet of drawings, rigged) on its place's picture, posed from keys
-(`CartoonKeys`) that generators write from the voices (`CartoonMotion`: blocking, looks, lips a drawing ahead, accents, nods,
-breaths, blinks) and covered by a camera that cuts as the reference does (`Coverage`; a close holds its speaker's face down to
-the chin). The study's note is "Four Stones": a narrator, two adventurers and a village's keeper, its turns tightened (`turn`)
-and two lines brought in over the last (`<!-- over: -->`).
+(`CartoonKeys`) that generators write from the voices (`CartoonMotion`: blocking, every body facing the middle the whole
+scene; listeners inclining their heads and leaning toward whoever talks; lips a drawing ahead; accents and nods; hands that
+talk; a listener's business now and then; thinking before a slow answer; blinks) and covered by a camera that cuts as the
+reference does (`Coverage`; a close holds its speaker's face down to the chin, on a third, open toward who they talk to).
+A speaker talks with a hand by a pose every puppet shares (`PuppetBody.POSES`, blended by the keys' `pose` and `pose_mix`),
+out from the body where its skin allows and in front of the chest where it would tear (`PuppetBody.torn_of`, `reach_of`:
+a puppet is one skin a drawing, so a limb swung far stretches what is weighted with it). The study's note is "Four Stones":
+a narrator, two adventurers and a village's keeper, with timed rests where a line wants room (`<!-- hesitation: N -->`) and
+one line brought in over the last (`<!-- over: -->`).
+
+A character can be a **paper doll** instead (`Doll`, `DollPuppet`; made by `DollMaker` with `--cartoon - --doll NAME`: its
+pieces painted apart on three sheets - its body, four left hands, four heads that differ only in mouth and eyes - then cut and
+pegged by the puppet host, rig.py `doll`, which makes its arms a person's length and its hands its forearm's size, mirrors an
+open hand painted as a right one, and measures whether its clothes drape over its arms), and the Animation format plays a
+character's doll wherever one is cut. Every doll shares one skeleton (`data/dolls/body.json`, `DollBody`): each piece turns at
+its joint between two round caps, so a limb swings without a gap or a tear; a hand's and a face's drawings swap; a piece brought
+toward the camera is drawn shorter (a pose's `near`), so an arm reaching in front hangs from an elbow by the side. A HAND IS PUT
+BY INTENT: a pose says where each hand goes - in front of the body, on it, behind it, at its side - and its arm is layered for
+that and for whether the doll wears a cloak over its arms (body.json `at`, `DollBody.layer_by`), with no one looking at where it
+landed. Its poses are the whole body's (`data/dolls/poses.json`: the chest, head and legs with the arm, a palm brought to a
+landmark of the body by two-bone IK). Its keys hold a stance and shift its weight, throw the chest before the arm and the hand
+last, gesture by how a line ends (a shout a fist or a point, a question a shrug, a long line both hands), shake a held fist,
+make the one shouted at recoil, and rest its arms in one of its own two habits between gestures (arms crossed, behind its back,
+a hand on a hip, thumbs in its belt, clasped, or down), a one-armed rest kept while the other hand talks (`CartoonMotion`'s doll
+path). `tests/stage/doll_pose_probe.gd` draws a doll in every pose. "Four Stones" plays with all three of its characters as
+dolls.
 
 ## The reference
 
@@ -67,18 +89,36 @@ From the reference and editing practice:
 
 ## Next
 
-1. **Generate "Four Stones" and judge it:** its three characters' turnarounds and sheets, its place, the puppets rigged from
-   them, then the show at its pace.
-2. **An animatic:** the beats' panels held to the voices, cut by `Coverage`, played on the timeline - a way to judge the
-   boards before the puppets are made.
-3. **An author's keys over the generators' (`CartoonKeys.merged`):** kept beside the note, a dope sheet over the channels
-   (`TimelineView`) to write them.
-4. **Depth layers** in the place that part as the camera moves; a settle after each cut; eye darts.
-5. A quick back-and-forth that a close cannot hold (a face too low for `CartoonMotion.CLOSE_MOST`) stays in the group shot:
-   judge whether that reads, or wants a closer framing of the group.
-6. The scene side by side with the reference, at its timing.
+1. **Dolls on the Format card:** Generate makes each character's doll after its puppet (a pipeline row beside the rig), and
+   the rigged drawing (`KeyPuppet`, `PuppetBody.POSES`) goes once every character plays as a doll.
+2. **A doll's views and depth:** three-quarter and side pieces, a turn swapping them; a hand drawn end-on for a reach straight
+   at the camera; a piece's size by its depth beside its length.
+3. **A Pose Lab:** every doll in every pose (the probe's sheet) on a card, a pose edited as data and seen at once.
+4. **Shots as data:** named shots (the group, a close, a two shot, over the shoulder, a push in), each what it frames, where
+   on the thirds and how it moves; `Coverage` choosing among them, and a script mark asking for one (`<!-- shot: NAME -->`).
+5. **Mouths by phoneme:** a doll's mouth drawings (about seven) chosen by the phones heard, beside how open.
+6. **Eyes that look:** a doll's pupils a piece of their own, so a listener's gaze points at the speaker.
+7. **More intents:** a hand's intent beside where it goes - at someone (a point aimed at who is talked to), at a thing (a
+   reach to a prop), leaning on one (a fence post, a staff); a look's (at the speaker, away, down); a character's resting
+   habits written on its Reference card entry rather than drawn from its name. What a pose means is then in the keys, for a
+   reader and for the generators, with no agent asked.
+8. **A sleeve the hand comes out of:** the cuff cut in two - its far half under the hand, its near rim over it - so a hand
+   comes out of the opening rather than from behind the sleeve.
+9. **Heads and bodies that turn:** whole poses with the head and chest at three quarters, the eyes with them.
+10. **Scenes without the cast, and other bodies:** a place held alone (an establishing shot, an insert of a thing), and a
+    skeleton of its own for a character that is no person (a beast, a bird, a thing that talks).
+11. **Business and visual jokes an agent writes from the scene:** one off to the side at something of their own (a flower
+   poked, a thing fiddled with) with a prop, and a look in place of a line where the picture can tell it.
+12. **A turn of the camera** (a roll) for an action beat.
+13. **An animatic:** the beats' panels held to the voices, cut by `Coverage`, played on the timeline.
+14. **An author's keys over the generators' (`CartoonKeys.merged`):** kept beside the note, a dope sheet over the channels
+    (`TimelineView`) to write them.
+15. **Depth layers** in the place that part as the camera moves; a settle after each cut.
 
 ## Open
 
-- The characters' sheets and the place as painted, judged by the author before the puppets are rigged from them.
-- The pace: the narrator's opening hold (`AnimationRows.INTRO`), the rest between turns, which lines come in over the last.
+- What the scene risks: "Four Stones" has no stakes yet - nothing is lost if the count comes out wrong - and a scene without
+  them is forgotten however it moves.
+- How much a listener does of their own: enough to be someone, never pulling the eye off the line.
+- The pace: the narrator's opening hold (`AnimationRows.INTRO`), the rests in "Four Stones", which lines come in over the last;
+  and its jab ("Has the count ever come out different?"), the keeper's answer over it.

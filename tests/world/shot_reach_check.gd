@@ -38,7 +38,7 @@ static func _box(name: String, size: Array, at: Array) -> Dictionary:
 
 
 func _run() -> void:
-	_clear()
+	Files.remove_tree(DIR)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	var surf := Image.create(256, 160, false, Image.FORMAT_RGB8)
 	surf.fill(Color(0.3, 0.12, 0.14))
@@ -94,7 +94,7 @@ func _run() -> void:
 
 	Director.hold(false)
 	Director.detach()
-	_clear()
+	Files.remove_tree(DIR)
 	print("shot_reach_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -109,7 +109,7 @@ func _build(table: Dictionary, acts: Variant) -> void:
 		a.store_string(JSON.stringify(acts))
 		a.close()
 	elif FileAccess.file_exists(DIR.path_join("acts.json")):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR.path_join("acts.json")))
+		Files.remove(DIR.path_join("acts.json"))
 	var cards: Array = [{"key": "c0", "name": "Card 0", "numeral": "0", "reversed": false, "jumper": false, "position": {},
 		"booklet": {}, "art": ""}]
 	var doc := {"show": "shot-reach-check", "seed": 3, "dir": DIR, "images": {"surface": DIR.path_join("surface.png")},
@@ -124,11 +124,3 @@ func _node(name: String) -> Node3D:
 		if String((th as Dictionary)["name"]) == name:
 			return (th as Dictionary)["node"]
 	return null
-
-
-func _clear() -> void:
-	var da := DirAccess.open(DIR)
-	if da == null:
-		return
-	for fn in da.get_files():
-		da.remove(fn)

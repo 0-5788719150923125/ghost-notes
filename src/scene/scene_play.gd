@@ -12,9 +12,11 @@ class_name ScenePlay
 ##             (`type` "choice", `options` the name of one of its tables, `names` another for index options), each read by
 ##             [method GhostScene.number] and [method GhostScene.choice]
 ##   tables    its own tables, each `{blurb, rows}`: a choice's options, what a `pick` draws among
-##   steps     in order, each a `let` (a value given a name the rest may read) or a `layer` ([Layer] key, `set` its settings,
-##             and optionally `when` a value that must hold, `chance` it is made at all, `repeat` how many, `index` the count)
-##   view      the camera's drift each frame: `move` and `zoom` ([method GhostScene.drift_view])
+##   steps     in order, each a `let` (a value given a name the rest may read), a `layer` ([Layer] key, `set` its settings,
+##             and optionally `when` a value that must hold, `chance` it is made at all, `repeat` how many, `index` the count,
+##             `as` a name a later step tells it by) or a `tell` (a layer named by `as`, `set` more of its settings: a layer
+##             whose making draws, as the elements layer's gates do, is told the rest after the draws the scene makes next)
+##   view      the camera's drift each frame: `move` and `zoom` ([method GhostScene.drift_view]); false for none
 ##   params    the definition it reports ([member GhostScene.params]), by name
 ##
 ## A value is a constant (a number, words, a toggle, a list) or a row naming its source, then its mapping ([ShowValue]):
@@ -27,7 +29,10 @@ class_name ScenePlay
 ##   {"chance": 0.6}                true that often
 ##   {"scheme": ["teal", "ash"]}    a [Scheme] drawn among those moods, or "any"; `vary` and `hue_at` ask the let `scheme`
 ##   {"if": v, "then": a, "else": b}  only the value taken is worked out (and draws); a `let` may be one
-##   {"signal": ...} {"keys": ...}  a value that moves as the show plays: only where one is read each frame (`view`)
+##   {"repeat": n, "each": {...}}   a list of n rows, each row's values worked out in order, `index` the count and `item`
+##                                  the row so far; a list's items are worked out in order
+##   {"signal": ...} {"mix": ...}   a value that moves as the show plays ([ShowValue]): only where one is read each frame
+##   {"keys": ...}                  (`view`, a layer setting whose row `moves`), its mapping's numbers worked out once
 ##
 ## EVERY DRAW HAPPENS WHERE IT IS WRITTEN, in the order written (a layer's settings in their order, then the layer's own
 ## draws; a value's source before its mapping's; `view` and `params` after the steps), so a coded scene ported to a
@@ -35,12 +40,19 @@ class_name ScenePlay
 ## setting, a let, a table, a field, a mood), reported and named in [member error]; a setting that failed is left to the layer.
 ##
 ## The declaration is read once and held ([method GhostScene.declaration_of]). What a frame runs reads typed fields
-## ([method ShowValue.at]).
+## ([method ShowValue.at]): a layer with a `now` is handed the player's, the frame's audio, show time, the scene's organic
+## channels and, for a declaration that names `tonal`, the music's tonal color.
 ##
-## Test: tests/scene/scene_play_unit.gd.
+## Test: tests/scene/scene_play_unit.gd; a port against the coded scene it replaces, tests/legacy/scenes/declared_match_probe.gd.
 
-## What the repeat of a layer step calls its count, from 0.
+## What the repeat of a layer step or a list calls its count, from 0.
 const INDEX := "index"
+## What a list's row calls itself while its values are worked out.
+const ITEM := "item"
+## A value's sources that move as the show plays.
+const MOVING := ["signal", "mix", "keys"]
+## What a moving value keeps as written; the rest of its row (its mapping's numbers) is worked out at the build.
+const AS_WRITTEN := ["signal", "channel", "band", "unit", "at", "smooth", "sum", "type", "period", "repeat", "keys"]
 ## A number's mapping, worked out in this order after its source ([method ShowValue.mapped]).
 const MAPPING := ["times", "over", "plus", "wrap", "min", "max"]
 
@@ -54,7 +66,11 @@ var _scene: GhostScene                  # while it builds
 var _rng: RandomNumberGenerator         # while it builds
 var _move := ShowValue.constant(0.05)
 var _zoom := ShowValue.constant(0.08)
+var _drifts := true
+var _tonal := false                     # whether a value hears the music's tonal color
 var _now := ShowValue.Now.new()
+var _named := {}                        # a layer step's `as` -> [its key, its layer], while it builds
+var _moving_ok := false                 # whether the value being worked out may move (a layer setting whose row `moves`)
 
 
 ## Build [param scene]'s declaration into it from [param rng]: its layers added, its framing set; the params it reports.
@@ -65,6 +81,8 @@ func build(scene: GhostScene, rng: RandomNumberGenerator) -> Dictionary:
 	_scene = scene
 	_rng = rng
 	_lets = {}
+	_named = {}
+	_tonal = JSON.stringify(_decl).contains("\"tonal\"")
 	scene.framing = String(_decl.get("framing", "subject"))
 	for step: Variant in _decl.get("steps", []):
 		if not step is Dictionary:
@@ -73,9 +91,12 @@ func build(scene: GhostScene, rng: RandomNumberGenerator) -> Dictionary:
 			_let(step)
 		elif (step as Dictionary).has("layer"):
 			_layer(step)
+		elif (step as Dictionary).has("tell"):
+			_tell(step)
 		else:
-			_fail("a step is a `let` or a `layer`: %s" % JSON.stringify(step))
-	var view: Dictionary = _decl.get("view", {})
+			_fail("a step is a `let`, a `layer` or a `tell`: %s" % JSON.stringify(step))
+	_drifts = not (_decl.has("view") and _decl["view"] is bool and not bool(_decl["view"]))
+	var view: Dictionary = _decl.get("view") if _decl.get("view") is Dictionary else {}
 	_move = _over_time(view.get("move", 0.05))
 	_zoom = _over_time(view.get("zoom", 0.08))
 	var out := {}
@@ -84,6 +105,7 @@ func build(scene: GhostScene, rng: RandomNumberGenerator) -> Dictionary:
 		out[k] = _value(params[k])
 	_scene = null
 	_rng = null
+	_named = {}
 	return out
 
 
@@ -93,8 +115,12 @@ func update(scene: GhostScene, f: AudioFeatures, delta: float) -> void:
 	_now.dt = delta
 	_now.features = f
 	_now.t = scene.feed.show_time() if scene.feed != null else _now.t + delta
+	_now.mod = scene.mod
 	scene.tick(f, delta)
-	scene.drift_view(f, float(_move.at(_now)), float(_zoom.at(_now)))
+	if _drifts:
+		scene.drift_view(f, float(_move.at(_now)), float(_zoom.at(_now)))
+	if _tonal:
+		_now.tonal = scene.chroma_hue()
 	scene.update_layers(f, delta)
 	scene.queue_redraw()
 
@@ -111,8 +137,8 @@ func draw(scene: GhostScene) -> void:
 
 func _let(step: Dictionary) -> void:
 	var name := String(step["let"])
-	if name == INDEX:
-		_fail("a let may not be named '%s': a repeat's count is" % INDEX)
+	if name == INDEX or name == ITEM:
+		_fail("a let may not be named '%s': a repeat's count and a list's row are" % name)
 	_lets[name] = _value(step)
 
 
@@ -134,28 +160,67 @@ func _layer(step: Dictionary) -> void:
 			return
 	var repeats := step.has("repeat")
 	var n := int(_value(step["repeat"])) if repeats else 1
+	if repeats and step.has("as"):
+		_fail("a layer step that repeats is not named: %s" % JSON.stringify(step))
 	for i in n:
 		if repeats:
 			_lets[INDEX] = i
-		var cfg := {}
-		for k: Variant in set:
-			var v: Variant = _value(set[k])
-			if v != null and rows.has(k):        # what failed is reported, and the layer keeps its own
-				cfg[k] = v
-		_scene.add_layer(key, _rng, cfg)
+		var layer := _scene.add_layer(key, _rng, _settings(set, rows))
+		if "now" in layer:
+			layer.set("now", _now)
+		if step.has("as"):
+			_named[String(step["as"])] = [key, layer]
 	_lets.erase(INDEX)
+
+
+func _tell(step: Dictionary) -> void:
+	var name := String(step["tell"])
+	if not _named.has(name):
+		_fail("no layer named '%s' (a layer step's `as`, made before)" % name)
+		return
+	var layer: Layer.Base = _named[name][1]
+	if not layer.has_method("tell"):
+		_fail("the layer '%s' takes its settings when it is made, and is told nothing after" % name)
+		return
+	var set: Dictionary = step.get("set", {})
+	var rows := Layer.fields_of(String(_named[name][0]))
+	for k: Variant in set:
+		if not rows.has(k):
+			_fail("the layer '%s' has no setting '%s'" % [name, k])
+	layer.call("tell", _settings(set, rows))
+
+
+## The settings [param set] of a layer whose rows are [param rows], each worked out in order: a setting whose row `moves`
+## may be a value that moves, handed on with its mapping's numbers worked out. What failed is left out, the layer's own.
+func _settings(set: Dictionary, rows: Dictionary) -> Dictionary:
+	var cfg := {}
+	for k: Variant in set:
+		_moving_ok = rows.has(k) and bool((rows[k] as Dictionary).get("moves", false))
+		var v: Variant = _value(set[k])
+		_moving_ok = false
+		if v != null and rows.has(k):
+			cfg[k] = v
+	return cfg
 
 
 # ---------------------------------------------------------------------------
 # Values
 # ---------------------------------------------------------------------------
 
-## [param v] worked out now, drawing what it draws: a constant as it is, a row by its source and then its mapping.
+## [param v] worked out now, drawing what it draws: a constant as it is, a list item by item, a row by its source and then
+## its mapping.
 func _value(v: Variant) -> Variant:
+	if v is Array:
+		var items: Array = []
+		for item: Variant in v:
+			items.append(_value(item))
+		return items
 	if not v is Dictionary:
 		return v
 	var d: Dictionary = v
 	var x: Variant = null
+	if _moving_ok and _moves(d):
+		return _resolved(d)
 	if d.has("of"):
 		x = _of(String(d["of"]))
 	elif d.has("roll"):
@@ -178,13 +243,19 @@ func _value(v: Variant) -> Variant:
 		x = s.hue_at(int(_value(at[0])), int(_value(at[1]))) if s != null and at.size() == 2 else 0.0
 	elif d.has("if"):
 		x = _value(d.get("then") if Rules.truthy(_value(d["if"])) else d.get("else"))
+		if x is Dictionary and _moves(x):
+			return x                     # a moving value taken: already worked out, its mapping its own
+	elif d.has("repeat"):
+		x = _list(d)
 	elif d.has("v"):
 		x = d["v"]
-	elif d.has("signal") or d.has("keys"):
-		_fail("a value that moves as the show plays is read each frame (`view`), never told once: %s" % JSON.stringify(d))
+	elif _moves(d):
+		_fail("a value that moves as the show plays is read each frame (`view`, a setting whose row `moves`), never told once: %s"
+			% JSON.stringify(d))
 		return null
 	else:
-		_fail("a value names its source (of, roll, field, pick, chance, scheme, vary, hue_at, if, v): %s" % JSON.stringify(d))
+		_fail("a value names its source (of, roll, field, pick, chance, scheme, vary, hue_at, if, repeat, v): %s"
+			% JSON.stringify(d))
 		return null
 	if d.has("is"):
 		return _same(x, _value(d["is"]))
@@ -199,14 +270,67 @@ func _value(v: Variant) -> Variant:
 	return ShowValue.mapped(x, mapping, String(d.get("type", "number")))
 
 
-## A value read each frame: a signal or keys as they are, anything else worked out now and held.
+## A value read each frame: a moving value with its mapping's numbers worked out now, anything else worked out now and held.
 func _over_time(v: Variant) -> ShowValue:
-	if v is Dictionary and ((v as Dictionary).has("signal") or (v as Dictionary).has("keys")):
-		var s := ShowValue.of(v)
+	if v is Dictionary and _moves(v):
+		var s := ShowValue.of(_resolved(v))
 		if not s.error.is_empty():
 			_fail(s.error)
 		return s
 	return ShowValue.constant(_value(v))
+
+
+static func _moves(d: Dictionary) -> bool:
+	for k: String in MOVING:
+		if d.has(k):
+			return true
+	return false
+
+
+## Moving value [param d] with its mapping's numbers (and a mix's items') worked out now, in the order written.
+func _resolved(d: Dictionary) -> Dictionary:
+	var was := _moving_ok
+	var out := {}
+	for k: Variant in d:
+		if AS_WRITTEN.has(k):
+			out[k] = d[k]
+		elif k == "mix":
+			var items: Array = []
+			_moving_ok = true
+			for item: Variant in (d[k] if d[k] is Array else []):
+				items.append(_value(item))
+			out[k] = items
+		else:
+			_moving_ok = false
+			out[k] = _value(d[k])
+	_moving_ok = was
+	return out
+
+
+## A list of rows ([param d]'s `repeat` of its `each`), each row's values worked out in order: `index` the count, `item`
+## the row so far.
+func _list(d: Dictionary) -> Array:
+	var n := int(_value(d["repeat"]))
+	var each: Variant = d.get("each")
+	if not each is Dictionary:
+		_fail("a list's `each` is a row of values: %s" % JSON.stringify(d))
+		return []
+	var outer: Array = [_lets.get(INDEX), _lets.get(ITEM)]
+	var out: Array = []
+	for i in n:
+		var row := {}
+		_lets[INDEX] = i
+		_lets[ITEM] = row
+		for k: Variant in each:
+			row[k] = _value(each[k])
+		out.append(row)
+	for j in 2:
+		var key: String = [INDEX, ITEM][j]
+		if outer[j] == null:
+			_lets.erase(key)
+		else:
+			_lets[key] = outer[j]
+	return out
 
 
 func _of(path: String) -> Variant:

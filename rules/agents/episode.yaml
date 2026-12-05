@@ -25,3 +25,8 @@ title:
       name nor the words in it again. The line already has its own break, so a second one inside
       the episode's part - a colon, a dash, a bar - makes it read as three headings: keep the
       episode's part one phrase.
+
+# What an episode's step does, said to the person on its Pipeline row (EpisodeSteps): its own words ({{again}}), while the episode
+# has no words yet to make it from.
+job:
+  wordless: "{{again}} - once there are words to make it from"

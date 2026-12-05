@@ -425,14 +425,20 @@ staging:
       the cards are bundled.
 
 # THE PRINTED CARD: what a deck's printer chooses beyond its painting - the frame's rules, the window's
-# shape, the ornament round the edge, the booklet's page (`printed`, each with its registry's options),
-# and the corners (CardsLook.FRAMES, WINDOWS, ORNAMENTS, PAGES, CORNERS)
+# shape, the ornament round the edge, the booklet's page, a written card's hand and stock, and the corners,
+# each with its registry's options (CardsLook.FRAMES, WINDOWS, ORNAMENTS, PAGES, RULINGS, CORNERS; SheetWriting.HANDS):
+# {{frame_options}}, {{window_options}}, {{ornament_options}}, {{page_options}}, {{hand_options}}, {{ruling_options}},
+# {{corner_options}}
 printed_card:
   - >-
       THE PRINTED CARD: real decks differ in how they are printed as much as in what they picture -
       choose what this deck's printer would, in `frame` and `page`:
-  - each: printed
-    say: '- {{what}}: {{options}}.'
+  - '- `frame.style`, the rules round the picture: {{frame_options}}.'
+  - "- `frame.window`, the picture's shape: {{window_options}}."
+  - "- `frame.ornament`, printed round the card's edge: {{ornament_options}}."
+  - "- `page`, how the booklet's page is set: {{page_options}}."
+  - "- `frame.hand`, a written card's hand: {{hand_options}}."
+  - "- `frame.ruling`, a written card's stock: {{ruling_options}}."
   - '- `frame.corners`, how the card is cut: {{corner_options}}.'
 
 # THE PRODUCER MAKES THE DECK (CardDeck.chooses): what is in the box is its choice, never what comes out
@@ -492,3 +498,97 @@ work:
       A SHOW THAT IS A GAME REALLY PLAYED AT A TABLE, when the brief's is one: `game` true. Nobody knows what will happen: it is played, with real dice, by people deciding as they go, so you plan no beats and no story. You
       plan the night: its title and angle are a situation someone might walk into and never a result, for it could end any way at all; `scenes`, how many stretches it may run to, a ceiling and nothing more; and `look.art`.
       Its `minutes` are the brief's length, which the night is shared out of: a short show plans few stretches.
+
+# ONE EARLIER EPISODE as the producer reads it (TablePrompts._past), every field cut short so ten read at a glance; one past the first
+# ten in a line (`past_line`). The code gives the plan's words ({{episode_title}}, {{audience}}, {{topic}}, {{premise}},
+# {{reader_mood}}, {{running_bit}}), {{contents}} (what was drawn and used), `cardless` and its {{beats}}; else its {{spread}} of
+# {{cards}} cards (`one`), how it was staged where the plan says (`staged`: {{source}}, {{box_style}}, {{box_contents}}, {{pace}},
+# and its text `in_booklet`, `on_fronts` or `on_backs`), {{card_size}}, its deck ({{deck_name}}, {{deck_style}}, {{kind}} and,
+# `has_names`, the {{names}} in its box), what its cards {{pictured}}, and its printing ({{stock}}, {{ink}}, {{accent}},
+# {{style}}, {{window}}, {{corners}}, {{ornament}}, {{page}}, {{title_face}}, {{foil}}, {{palette}}); and the table it was read
+# on ({{surface}}, {{setting}}, {{light}}, {{candles}}).
+past:
+  - '- "{{episode_title}}"'
+  - "  For: {{audience}}"
+  - "  Topic: {{topic}} | Angle: {{premise}}"
+  - "  The reader: {{reader_mood}}"
+  - when: running_bit
+    say: "  Running bit: {{running_bit}}"
+  - when: contents
+    say: "  What was drawn and used: {{contents}}"
+  - when: cardless
+    say: "  Beats: {{beats}}"
+  - when: "!cardless"
+    say: "  Spread: {{spread}}, {{cards}} card{{^one}}s{{/one}}"
+  - when: ["!cardless", staged]
+    say: "  Staged: from a {{source}}, {{box_style}} box, {{box_contents}} contents, {{pace}} pace, text {{#in_booklet}}in a booklet{{/in_booklet}}{{#on_fronts}}on the fronts{{/on_fronts}}{{#on_backs}}on the backs{{/on_backs}}"
+  - when: "!cardless"
+    say: "  Card size: {{card_size}}"
+  - when: "!cardless"
+    say: '  Deck "{{deck_name}}": {{deck_style}}'
+  - when: ["!cardless", kind]
+    say: "  Its cards were a {{kind}}{{#has_names}}: {{names}}{{/has_names}}"
+  - when: ["!cardless", pictured]
+    say: "  Its cards pictured: {{pictured}}"
+  - when: "!cardless"
+    say: "  Card stock {{stock}}, ink {{ink}}, accent {{accent}}; {{style}} frame, {{window}} window, {{corners}} corners, ornament {{ornament}}, booklet page {{page}}, titles in {{title_face}}, foil {{foil}}; palette {{palette}}"
+  - "  Cloth: {{surface}} | Room: {{setting}} | Light: {{light}}, {{candles}} lit on the table"
+past_line:
+  - when: cardless
+    say: '- "{{episode_title}}" - {{topic}}; {{setting}}'
+  - when: "!cardless"
+    say: '- "{{episode_title}}" - {{topic}}; deck "{{deck_name}}": {{deck_style}}; drawn: {{contents}}'
+
+# What the episode's job is, said to the person on its Pipeline card: what a group's own ⟳ does ({{group}} the group), and what
+# that changes ({{n}} steps made again); what each step's own ⟳ does (`steps`, by its row's key in EpisodeCard.STEPS, "K" a card's
+# or a beat's number), said with {{again}} while it waits to be queued (`queue_after`) or for what it is made from (`once_made`);
+# what a step made again throws away (`remakes`: the steps made again after it, {{named}}, and {{more}} past those named), and
+# what a step stopped part way does: its ▶ continues it (`resume`), and its ⟳ loses what it saved (`restarts`), before the rest
+# it {{asks}}.
+job:
+  group: "Make everything in {{group}} again"
+  group_asks: >-
+    {{n}} steps go a version back and are made again, and then everything made from them, in order - but those locked (🔒).
+  "direction": "Take up the Direction card's words again: what was made from the old ones goes stale"
+  "plan": "Make a new plan"
+  "image:back": "Paint a new card back"
+  "image:back:": "Paint a new back for this printing"
+  "image:surface": "Paint a new cloth"
+  "image:backdrop": "Paint a new room"
+  "model": "Design the model again"
+  "image:face": "Paint a new picture to copy"
+  "layers": "Write the order it is painted in again"
+  "image:layer:K": "Paint this layer, and the ones after it, again"
+  "skin": "Design what is painted again"
+  "prep": "Prepare the game again"
+  "solve": "Work the problem again"
+  "table": "Set the table again"
+  "image:map:K": "Paint this map again"
+  "image:figure:K": "Paint this figure again"
+  "image:reveal:K": "Paint this picture again"
+  "image:page:K": "Paint this page again"
+  "image:set:K": "Paint this set again, and every angle of it"
+  "image:angle:K": "Paint this angle of the set again"
+  "image:model:K": "Draw this character again, and every pose of theirs"
+  "image:pose:K": "Draw this pose again"
+  "image:thing:K": "Draw this thing again"
+  "diorama": "Model the land again"
+  "minis": "Model the figures again"
+  "acts": "Block the work again"
+  "say:intro": "Rewrite the intro"
+  "design:K": "Redesign this card"
+  "image:card:K": "Paint this card again"
+  "say:K": "Rewrite this card's reading"
+  "say:work:K": "Rewrite what is said while its work is done"
+  "beat:K": "Rewrite this beat"
+  "say:close": "Rewrite the close"
+  queue_after: "{{again}} - queue after its inputs are ready"
+  once_made: "{{again}} - once what it is made from is made"
+  remakes: >-
+    Nothing is thrown away - what stands goes a version back - and everything made from it is made again after it, in order,
+    unless it is locked (🔒 stops it there): {{named}}{{#more}} and {{more}} more{{/more}}.
+  resume: "Continue the saved draft with its remaining looks and completed observations. It spends the writer's quota."
+  restarts:
+    - This starts over and replaces the interrupted step's saved progress.
+    - when: asks
+      say: "{{asks}}"

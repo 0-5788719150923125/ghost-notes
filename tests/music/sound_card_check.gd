@@ -91,7 +91,7 @@ func _ready() -> void:
 	_timeline(note, folder)
 	await _stream(note, folder)
 	_another(note, folder)
-	DirAccess.remove_absolute(note)
+	Files.remove(note)
 	if _fails == 0:
 		print("sound_card_check: ALL OK")
 		get_tree().quit(0)
@@ -199,7 +199,7 @@ func _old_block(note: String, folder: String) -> void:
 	var d := _card({"sound": {"source": "composed"}}, note, folder)
 	_ok(d.playable().is_empty() and not d.ready_to_play(), "the control: a composed Sound with nothing made plays nothing")
 	d.queue_free()
-	DirAccess.remove_absolute(song)
+	Files.remove(song)
 
 
 func _keeps(note: String, folder: String) -> void:
@@ -431,7 +431,7 @@ func _pipeline(note: String, folder: String) -> void:
 	c._show_save()
 	_ok(c._save.visible and not c._save.disabled, "...and its ⤓ is lit")
 	var mix := folder.path_join("sound").path_join(SongBake.MIX)
-	DirAccess.remove_absolute(mix.get_basename() + ".json")
+	Files.remove(mix.get_basename() + ".json")
 	var handed := String(await c.export_song())
 	var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(mix.get_basename() + ".json"))
 	_ok(handed == mix and side is Dictionary and (side as Dictionary).get("grid") is Dictionary,
@@ -452,7 +452,7 @@ func _pipeline(note: String, folder: String) -> void:
 	_ok(not c._save.visible, "...nor a ⤓ of its own")
 	c.queue_free()
 	for name in [SongBake.MIX, SongBake.MADE]:
-		DirAccess.remove_absolute(folder.path_join("sound").path_join(name))
+		Files.remove(folder.path_join("sound").path_join(name))
 
 
 func _export(note: String, folder: String) -> void:
@@ -476,7 +476,7 @@ func _export(note: String, folder: String) -> void:
 		_ok(why.is_empty() and c._line.said().begins_with("✓  Saved") and FileAccess.file_exists(dest),
 			"its %s export ends \"Saved\" on the row's line, the file written (%s)" % [ext.to_upper(), c._line.said()])
 		c._line.clear()
-		DirAccess.remove_absolute(dest)
+		Files.remove(dest)
 	var score := {"voices": [{"key": "vocal",
 		"phrases": [{"at": 2.0, "lead": true, "words": [{"text": "one", "notes": [{"t": 0.0, "len": 0.5, "midi": 60}]},
 		{"text": "two", "notes": [{"t": 0.5, "len": 0.25, "midi": 62}, {"t": 0.75, "len": 0.25, "midi": 64}]}]},
@@ -490,7 +490,7 @@ func _export(note: String, folder: String) -> void:
 		and int(words[2]["sentence"]) == 1,
 			"the subtitles beside a mix: its words when sung, each line a sentence, a voice that does not lead left out")
 	for f in [mix, mix.get_basename() + ".json"]:
-		DirAccess.remove_absolute(f)
+		Files.remove(f)
 	c.queue_free()
 
 
@@ -577,7 +577,7 @@ func _another(note: String, folder: String) -> void:
 	alone.free()
 	NoteStore.root = was_root
 	for p in [wav, tune, relay]:
-		DirAccess.remove_absolute(p)
+		Files.remove(p)
 
 
 ## A WAV of silence [param seconds] long, as render.py writes a mix (16-bit stereo at 44.1 kHz).
@@ -639,7 +639,7 @@ func _placed(note: String, folder: String) -> void:
 	_ok(set == "half_time" and not (c._parts()["drums"] as Dictionary).has("pattern"),
 		"a part's pattern picked stays (%s), and Auto lets the roll draw it again" % set)
 	c.queue_free()
-	DirAccess.remove_absolute(dir.path_join(SongBake.REFERENCE))
+	Files.remove(dir.path_join(SongBake.REFERENCE))
 
 
 func _section_bars(score: Dictionary) -> Dictionary:
@@ -710,7 +710,7 @@ func _stream(note: String, folder: String) -> void:
 	render.free()
 	file.free()
 	for p in [mix, mix.get_basename() + ".json", bare]:
-		DirAccess.remove_absolute(p)
+		Files.remove(p)
 	_buffers(note, folder)
 	add_child(live)
 	var stream: SongStream = null

@@ -372,14 +372,14 @@ func drop(step: String, scope: String) -> void:
 		if not (DirAccess.dir_exists_absolute(p) or FileAccess.file_exists(p)):
 			continue
 		if not moved:
-			Actors._remove_tree(back)
+			Files.remove_tree(back)
 			DirAccess.make_dir_recursive_absolute(back)
 			moved = true
 		if DirAccess.rename_absolute(p, back.path_join(String(f).replace("/", "_"))) != OK:
 			if DirAccess.dir_exists_absolute(p):
-				Actors._remove_tree(p)
+				Files.remove_tree(p)
 			else:
-				DirAccess.remove_absolute(p)
+				Files.remove(p)
 	if moved:
 		write_file(back.path_join(STAMPS), JSON.stringify({"stamp": all.get(step)}, "\t"))
 	forget()
@@ -400,7 +400,7 @@ func put_back(step: String, scope: String) -> String:
 		return "nothing %s made before is kept" % step
 	var back := scope_dir(scope).path_join(VERSIONS).path_join(step)
 	var aside := scope_dir(scope).path_join(VERSIONS).path_join(step + ".now")
-	Actors._remove_tree(aside)
+	Files.remove_tree(aside)
 	var kept: Variant = read_kept(back.path_join(STAMPS))
 	var was_stamp: Variant = (kept as Dictionary).get("stamp") if kept is Dictionary else null
 	var all := _stamps(scope)
@@ -415,7 +415,7 @@ func put_back(step: String, scope: String) -> String:
 			if DirAccess.rename_absolute(back.path_join(name), p) != OK:
 				return "could not put %s back" % String(f)
 	write_file(aside.path_join(STAMPS), JSON.stringify({"stamp": all.get(step)}, "\t"))
-	Actors._remove_tree(back)
+	Files.remove_tree(back)
 	DirAccess.rename_absolute(aside, back)
 	if was_stamp != null:
 		all[step] = was_stamp

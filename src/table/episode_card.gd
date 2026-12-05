@@ -35,52 +35,52 @@ const KNOBS := {"show": "", "seed": 1,
 	"painter_effort": ""}
 ## Who makes each kind of step (a step's name up to its first ":"), as a row's status names them ([method StepGraph.makers]).
 static var MAKERS: Dictionary = StepGraph.makers()
-## Every step as its row says it, "K" each card or beat: what it is called, and what its redo does ("" for a step with no redo of
-## its own - the draw is a function of the seed, so dealing again deals the same cards, and a different deal is a different
-## episode; a check and the depth come with their painting; the script with its readings). A row is what the episode has: the draw
+## Every step as its row says it, "K" each card or beat: what it is called, and whether it has a redo of its own - its words are
+## rules/table/producer.yaml's (under `job`, by the row's key). None for the draw, a function of the seed (dealing again deals the
+## same cards, and a different deal is a different episode), a check and the depth (they come with their painting), the ink, and
+## the script (with its readings). A row is what the episode has: the draw
 ## only where cards are drawn, the work only where the plan has work, and each beat called what the producer calls one ([method
 ## TableEpisode.beat_word] - an ingredient, a card, a coat of paint), with its own name beside it.
 const STEPS := {
-	"direction": {"label": "Direction",
-		"again": "Take up the Direction card's words again: what was made from the old ones goes stale"},
-	"plan": {"label": "Plan", "again": "Make a new plan"},
-	"draw": {"label": "Draw", "again": ""},
-	"image:back": {"label": "Back", "again": "Paint a new card back"},
-	"image:back:": {"label": "Back", "again": "Paint a new back for this printing"},
-	"image:surface": {"label": "Cloth", "again": "Paint a new cloth"},
-	"image:backdrop": {"label": "Room", "again": "Paint a new room"},
-	"model": {"label": "Model", "again": "Design the model again"},
-	"image:face": {"label": "Picture to copy", "again": "Paint a new picture to copy"},
-	"check:face": {"label": "Art check", "again": ""},
-	"layers": {"label": "Layers", "again": "Write the order it is painted in again"},
-	"image:layer:K": {"label": "Layer", "again": "Paint this layer, and the ones after it, again"},
-	"skin": {"label": "What is painted", "again": "Design what is painted again"},
-	"prep": {"label": "Preparation", "again": "Prepare the game again"},
-	"solve": {"label": "Worked", "again": "Work the problem again"},
-	"ink": {"label": "Ink", "again": ""},
-	"table": {"label": "Set", "again": "Set the table again"},
-	"image:map:K": {"label": "Map", "again": "Paint this map again"},
-	"image:figure:K": {"label": "Figure", "again": "Paint this figure again"},
-	"image:reveal:K": {"label": "Picture", "again": "Paint this picture again"},
-	"image:page:K": {"label": "Page", "again": "Paint this page again"},
-	"image:set:K": {"label": "Set", "again": "Paint this set again, and every angle of it"},
-	"image:angle:K": {"label": "Angle", "again": "Paint this angle of the set again"},
-	"image:model:K": {"label": "Character", "again": "Draw this character again, and every pose of theirs"},
-	"image:pose:K": {"label": "Pose", "again": "Draw this pose again"},
-	"image:thing:K": {"label": "Thing", "again": "Draw this thing again"},
-	"diorama": {"label": "The land", "again": "Model the land again"},
-	"minis": {"label": "Figures", "again": "Model the figures again"},
-	"image:height": {"label": "Depth", "again": ""},
-	"acts": {"label": "Work", "again": "Block the work again"},
-	"say:intro": {"label": "Intro", "again": "Rewrite the intro"},
-	"design:K": {"label": "Design", "again": "Redesign this card"},
-	"image:card:K": {"label": "Painting", "again": "Paint this card again"},
-	"check:K": {"label": "Art check", "again": ""},
-	"say:K": {"label": "Reading", "again": "Rewrite this card's reading"},
-	"say:work:K": {"label": "Over its work", "again": "Rewrite what is said while its work is done"},
-	"beat:K": {"label": "Beat", "again": "Rewrite this beat"},
-	"say:close": {"label": "Close", "again": "Rewrite the close"},
-	"script": {"label": "Script", "again": ""},
+	"direction": {"label": "Direction", "again": true},
+	"plan": {"label": "Plan", "again": true},
+	"draw": {"label": "Draw", "again": false},
+	"image:back": {"label": "Back", "again": true},
+	"image:back:": {"label": "Back", "again": true},
+	"image:surface": {"label": "Cloth", "again": true},
+	"image:backdrop": {"label": "Room", "again": true},
+	"model": {"label": "Model", "again": true},
+	"image:face": {"label": "Picture to copy", "again": true},
+	"check:face": {"label": "Art check", "again": false},
+	"layers": {"label": "Layers", "again": true},
+	"image:layer:K": {"label": "Layer", "again": true},
+	"skin": {"label": "What is painted", "again": true},
+	"prep": {"label": "Preparation", "again": true},
+	"solve": {"label": "Worked", "again": true},
+	"ink": {"label": "Ink", "again": false},
+	"table": {"label": "Set", "again": true},
+	"image:map:K": {"label": "Map", "again": true},
+	"image:figure:K": {"label": "Figure", "again": true},
+	"image:reveal:K": {"label": "Picture", "again": true},
+	"image:page:K": {"label": "Page", "again": true},
+	"image:set:K": {"label": "Set", "again": true},
+	"image:angle:K": {"label": "Angle", "again": true},
+	"image:model:K": {"label": "Character", "again": true},
+	"image:pose:K": {"label": "Pose", "again": true},
+	"image:thing:K": {"label": "Thing", "again": true},
+	"diorama": {"label": "The land", "again": true},
+	"minis": {"label": "Figures", "again": true},
+	"image:height": {"label": "Depth", "again": false},
+	"acts": {"label": "Work", "again": true},
+	"say:intro": {"label": "Intro", "again": true},
+	"design:K": {"label": "Design", "again": true},
+	"image:card:K": {"label": "Painting", "again": true},
+	"check:K": {"label": "Art check", "again": false},
+	"say:K": {"label": "Reading", "again": true},
+	"say:work:K": {"label": "Over its work", "again": true},
+	"beat:K": {"label": "Beat", "again": true},
+	"say:close": {"label": "Close", "again": true},
+	"script": {"label": "Script", "again": false},
 }
 ## The group on the Pipeline card each kind of picture a game paints stands in ([method TableEpisode.game_pictures]).
 const PICTURE_GROUPS := {"set": "Sets", "angle": "Sets", "model": "Cast", "pose": "Cast", "thing": "Things"}
@@ -1341,7 +1341,7 @@ func _step_rows() -> Array:
 				# ...ITS ▶: this layer laid again on the table, alone (TableProducer.lay_layer) - where the painting is laid
 				# already
 				if has.has("skin") and FileAccess.file_exists(_episode.dir.path_join("paint").path_join("elements.json")):
-					lr.go = "Lay this layer again on the table: the painter paints it alone, over the layers before it, and the rest stay as they are."
+					lr.go = Rules.job("table/painting", "lay")
 					lr.go_open = not busy
 					lr.make = _lay_layer.bind(k)
 				out.append(lr)
@@ -1418,7 +1418,7 @@ func _take_row(busy: bool) -> PipelineRow:
 	r.tip = ("The whole reading kept as audio, said on its own whenever the script or a voice changes, while nothing else is being made "
 		+ "and nothing plays. Play plays it as the export will, the table plans on when each word is really said rather than a guess, and "
 		+ "a seek lands where it is asked. Its ⟳ says it now.")
-	r.again = "Say the whole script and keep it: sentences said before are not said again"
+	r.again = Rules.job("voice/reading")
 	r.open = not busy and not _taking and _episode.has("script") and reading != null and reading.can_export_take()
 	r.redo = _make_take
 	return r
@@ -1544,7 +1544,7 @@ func _row_of(step: String, kind: String, group: String, busy: bool, f: Dictionar
 	var resumable := _producer.can_resume(step)
 	if resumable:
 		r.go_text = "Resume"
-		r.go = "Continue the saved draft with its remaining looks and completed observations. It spends the writer's quota."
+		r.go = Rules.job("table/producer", "resume")
 		r.go_open = not busy and not Settings.is_read_only()
 		r.make = _resume.bind(step)
 		if st == "missing":
@@ -1566,22 +1566,21 @@ func _row_of(step: String, kind: String, group: String, busy: bool, f: Dictionar
 		if not err.is_empty():
 			_set_status("Could not keep the lock: " + err)
 		_mark_stale()
-	r.again = String(info["again"])
-	if r.again.is_empty():
+	if not bool(info["again"]):
 		_edit_of(r, step)
 		return r
+	r.again = Rules.say("table/producer.job." + kind)
 	# Requests may wait for inputs already queued; an active or queued step takes only one request.
 	var ready := _producer.can_queue(step)
 	r.queueable = true
 	r.open = ready and st != "running" and st != "queued"
 	if busy and r.open:
-		r.again += " - queue after its inputs are ready"
+		r.again = Rules.job("table/producer", "queue_after", {"again": r.again})
 	if not ready:
-		r.again += " - once what it is made from is made"
+		r.again = Rules.job("table/producer", "once_made", {"again": r.again})
 	r.asks = _asks_of(step, f)
 	if resumable:
-		r.asks = "This starts over and replaces the interrupted step's saved progress." \
-			+ ("\n" + r.asks if not r.asks.is_empty() else "")
+		r.asks = Rules.job("table/producer", "restarts", {"asks": r.asks})
 	r.redo = _redo.bind(step)
 	# ...and its group's ⟳ makes it again with the rest of the group (group_again)
 	if not group.is_empty():
@@ -1610,9 +1609,8 @@ func group_again(group: String) -> PipelineRow:
 	if all.is_empty():
 		return null
 	var r := PipelineRow.new("group:" + group, group, group)
-	r.again = "Make everything in %s again" % group
-	r.asks = ("%d steps go a version back and are made again, and then everything made from them, in order - but those locked (🔒)."
-		% redo.size())
+	r.again = Rules.job("table/producer", "group", {"group": group})
+	r.asks = Rules.job("table/producer", "group_asks", {"n": redo.size()})
 	r.open = not redo.is_empty() and not going
 	r.redo = _redo_group.bind(group)
 	return r
@@ -2446,11 +2444,8 @@ func _asks_of(step: String, f: Dictionary) -> String:
 			lost.append(_step_name(String(s), f))
 	var said := ""
 	if not lost.is_empty():
-		var named := ", ".join(lost.slice(0, NAMED_MOST))
-		if lost.size() > NAMED_MOST:
-			named += " and %d more" % (lost.size() - NAMED_MOST)
-		said = ("Nothing is thrown away - what stands goes a version back - and everything made from it is made again after it, "
-			+ "in order, unless it is locked (🔒 stops it there): %s." % named)
+		said = Rules.job("table/producer", "remakes", {"named": ", ".join(lost.slice(0, NAMED_MOST)),
+			"more": maxi(lost.size() - NAMED_MOST, 0)})
 	kept[step] = said
 	return said
 

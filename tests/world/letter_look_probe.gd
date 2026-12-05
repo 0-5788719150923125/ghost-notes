@@ -166,16 +166,16 @@ func _run() -> void:
 		# what is being said then, against what is being written
 		var saying := ""
 		for w in words:
-			if float((w as Dictionary)["t0"]) <= page._now and float(w["t1"]) >= page._now - 0.3:
+			if float((w as Dictionary)["t0"]) <= page.state.now and float(w["t1"]) >= page.state.now - 0.3:
 				saying = String(w["text"])
 		var writing := ""
-		for i in page._actions.size():
-			var a: Dictionary = page._actions[i]
-			if float(pen._plan[i]["start"]) <= page._now and float(pen._plan[i]["end"]) > page._now:
+		for i in page.state.actions.size():
+			var a: Dictionary = page.state.actions[i]
+			if float(pen._plan[i]["start"]) <= page.state.now and float(pen._plan[i]["end"]) > page.state.now:
 				writing = String(a.get("text", a["kind"])).substr(0, 40)
 		print("letter_look_probe: t=%.1f (spread %.3f) %s - the desk at %.2f, the pen at %s - saying \"%s\", writing \"%s\""
 			% [want, st,
-			path, page._now, pen.pen_at()["p"], saying, writing])
+			path, page.state.now, pen.pen_at()["p"], saying, writing])
 	print("letter_look_probe: done, %d flat" % _flat)
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)

@@ -320,10 +320,10 @@ static func _keep_client(c: Dictionary, added: float) -> String:
 static func forget_client(key: String) -> void:
 	if key.is_empty():
 		return
-	DirAccess.remove_absolute(_client_path(key))
+	Files.remove(_client_path(key))
 	var old := _path(OLD_CLIENT)
 	if client_key(str(parse_client(_read(old)).get("client_id", ""))) == key:
-		DirAccess.remove_absolute(old)
+		Files.remove(old)
 
 
 # --- the channels --------------------------------------------------------------------------------
@@ -394,7 +394,7 @@ static func forget_channel(id: String) -> void:
 		var c := _client_fields(t["client"])
 		if not c.has("error") and not FileAccess.file_exists(_client_path(client_key(String(c["client_id"])))):
 			_keep_client(c, float(t.get("added", _now())))
-	DirAccess.remove_absolute(_channel_path(id))
+	Files.remove(_channel_path(id))
 
 
 ## Forget channel [param id]'s sign-in, keeping the channel: it lapsed, or Google refused it.
@@ -695,7 +695,7 @@ static func pending() -> Dictionary:
 
 
 static func forget_pending() -> void:
-	DirAccess.remove_absolute(_path("pending.json"))
+	Files.remove(_path("pending.json"))
 
 
 ## Queue [param file] to go up to channel [param channel] as [param body] (see [method video_body]), its result recorded in

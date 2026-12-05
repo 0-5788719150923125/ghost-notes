@@ -5,12 +5,14 @@ class_name PenPart
 ## nib's way through it ([PenWay]). A format with a pen and a page names `pen` in its definition; the page is another part's,
 ## which lays the actions out and hands them over ([method plan_actions]: dictionaries with a `kind` of [constant
 ## PenPlan.WRITES], `point`, `strike` or another, the words they keep with - `after`, `span` - and their ink's time, `write`).
-## What the plan needs of the page it asks through the format, each the page's to answer: `page_now` (the moment the reading is
-## at), `page_point(a, first)` (where an action begins or ends on the page), `target_box(a)` (what a point points at, a box of
-## negative size for nothing on its page: the pen leaves it be), `page_during(a, i, start)` (where the nib is as it does it),
-## `page_rest_near(p)` (where it settles after writing at `p`), `page_park()` (where it waits off the page while one turns),
-## `page_head()` (where it waits with nothing to do), `page_length(i)` (an action's ink, seconds), `page_opening()` (when the
-## page is first seen sharp) and `page_in_hand_by(t)` (the pen over the page, the page seen until `t`).
+## What the plan needs of the page is the page's state's to answer ([PageState]): the moment the reading is at, where an action
+## begins or ends on the page ([method PageState.action_point]), what a point points at (a box of negative size for nothing on
+## its page: the pen leaves it be), where the nib is as it does it ([method PageState.pen_during]), where it settles after
+## writing, where it waits off the page while one turns and with nothing to do, and an action's ink (seconds). A part beside the
+## page answers where an action begins or ends and where the nib is in its place where it does more (`writing_action_point`,
+## `writing_pen_during`: the pen's gestures'). Through the format it asks when the page is first seen sharp (`page_opening`)
+## and how long a camera's framing looks ahead (`camera_lead`): the pen is over the page after it
+## ([method PageState.in_hand_by]).
 ##
 ## What it keeps to: how long the desk is seen whole before the pen's first stroke (`desk_seen`, after the title has gone; none:
 ## as soon as its words come), whether a drawing ends with its words (`drawn_with_words`) or runs on through the talk about it at
@@ -31,9 +33,9 @@ class_name PenPart
 const FIELDS := {
 	"pace": {"label": "Pace", "type": "text", "default": "desk",
 		"blurb": "How the pen keeps time with the voice: a key of the pen's paces (PenPart.PACES)."},
-	"desk_seen": {"label": "Desk seen", "type": "num", "default": null,
+	"desk_seen": {"label": "Desk seen", "type": "seconds", "default": null,
 		"blurb": "How long the desk is seen whole after the title has gone before the pen's first stroke, the camera's lead and the pick-up after it (seconds; none: as soon as its words come)."},
-	"drawn_with_words": {"label": "Drawn with its words", "type": "bool", "default": false,
+	"drawn_with_words": {"label": "Drawn with its words", "type": "toggle", "default": false,
 		"blurb": "Whether a drawing is done with its words, as a line is (an episode's talk after them is about what comes next); off, it runs on through the talk about it at the hand's pace."},
 }
 
@@ -83,21 +85,17 @@ var _plan: Array = []              # per action: {start, end, turn_at} (seconds)
 ## The plan as the parts round it read it ([PenState]): each action's times typed ([method _place]), the plans made so far, the
 ## first and last actions done, the nib's way ([PenWay], walked again as each plan is made) and the pace.
 var state := PenState.new()
-## The plans made so far ([member state]'s count): what a pace keeps its answers for.
-var _plan_rev: int:
-	get: return state.rev
 var _held := {}                    # action -> what was shown of it when the plan was made again
 var _guessed_until := INF           # the soonest a write's end, guessed from words not heard yet, is overtaken
 var _spine: FormatPart = null
 var _asks := {}
-## The moment the reading is at, as the page has it (`page_now`).
+## The moment the reading is at, as the page has it ([member PageState.now]).
 var _now: float:
 	get:
-		var by := _by("page_now")
-		return float(by.call("page_now")) if by != null else 0.0
+		return page_st.now if page_st != null else 0.0
 
 
-## The part that answers page question [param q], asked of the format once and kept; null where none does.
+## The part that answers question [param q] beside the page, asked of the format once and kept; null where none does.
 func _by(q: String) -> Object:
 	if not _asks.has(q):
 		_asks[q] = format.answerer(q)
@@ -129,13 +127,15 @@ func spine() -> FormatPart:
 	return _spine
 
 
-## ...and the words as it follows them ([SpineState]), taken once.
+## ...and the words as it follows them ([SpineState]) and the page it writes on ([PageState]), each taken once.
 var spine_st: SpineState
+var page_st: PageState
 
 
 ## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
 func took_parts() -> void:
 	spine_st = SpineState.of(format)
+	page_st = PageState.of(format)
 
 
 ## How the pen keeps time with the voice: the pace [constant PACES] names for its `pace` setting, made once.
@@ -414,7 +414,7 @@ func _written(i: int) -> float:
 
 ## How long action [param i] takes the pen: its ink's, else what the script gave it (the page's).
 func _length(i: int) -> float:
-	return float(_by("page_length").call("page_length", i))
+	return page_st.length_of(i)
 
 
 ## The times of the [param span] words from [param after]: [t0s, t1s], a word not heard yet placed after the last that was
@@ -439,11 +439,11 @@ func _dictation(after: int, span: int, start: float) -> Array:
 
 
 ## The soonest the pen's first action begins ([method _build_plan]): whenever its words come, or, where `desk_seen` says the
-## desk is seen first, that long after the title has gone and the pen over the page after it (`page_in_hand_by`).
+## desk is seen first, that long after the title has gone and the pen over the page after it ([method PageState.in_hand_by]).
 func _first_floor() -> float:
 	var seen: Variant = setting("desk_seen")
 	var opened := float(_by("page_opening").call("page_opening")) if seen != null else INF
-	return float(_by("page_in_hand_by").call("page_in_hand_by", opened + float(seen))) if opened < INF else -INF
+	return PageState.in_hand_by(opened + float(seen), float(format.asked("camera_lead", [], 0.0))) if opened < INF else -INF
 
 
 ## How far ahead of the voice written action [param i] keeps, seconds: what its own first [method _ahead] words take to say
@@ -500,17 +500,18 @@ func _parks(last: int, next: int) -> bool:
 	return pace().parks(last, next)
 
 
-# the page's answers
+# the page's answers: where an action begins or ends, a part beside the page's where one answers (`writing_action_point`)
 func _point(a: Dictionary, first: bool) -> Vector2:
-	return _by("page_point").call("page_point", a, first)
+	var by := _by("writing_action_point")
+	return by.call("writing_action_point", a, first) if by != null else page_st.action_point(a, first)
 
 
 func _target(a: Dictionary) -> Rect2:
-	return _by("target_box").call("target_box", a)
+	return page_st.target_box(a)
 
 
 func _park() -> Vector2:
-	return _by("page_park").call("page_park")
+	return page_st.park()
 
 
 # --- the nib -----------------------------------------------------------------------------------------------------------------
@@ -573,36 +574,26 @@ func way_travel(px: float) -> float:
 
 
 func way_rest_near(p: Vector2) -> Vector2:
-	return _by("page_rest_near").call("page_rest_near", p)
+	return page_st.rest_near(p)
 
 
+## Where the nib is as it does action [param i]: a part beside the page's where one answers (`writing_pen_during`), else the
+## page's own.
 func way_during(i: int, start: float) -> Dictionary:
-	return _by("page_during").call("page_during", _actions[i], i, start)
+	var by := _by("writing_pen_during")
+	if by != null:
+		return by.call("writing_pen_during", _actions[i], i, start)
+	return page_st.pen_during(_actions[i], i, start, state)
 
 
 func way_before() -> Dictionary:
 	return _before_first()
 
 
-## How long the nib takes to reach action [param next] after action [param last] (-1: none came) ([method PenWay.reach]).
-func _reach(last: int, next: int) -> float:
-	return state.way.reach(last, next)
-
-
 ## Before the first thing is done the nib waits over its first stroke; with nothing to do at all, where the page says
-## (`page_head`).
+## ([method PageState.head]).
 func _before_first() -> Dictionary:
-	var i := _first_done()
+	var i := state.first
 	if i < 0:
-		return {"p": _by("page_head").call("page_head"), "lift": Pen.REST_LIFT}
+		return {"p": page_st.head(), "lift": Pen.REST_LIFT}
 	return {"p": _point(_actions[i], true), "lift": Pen.REST_LIFT}
-
-
-## The first action the pen does - a point at nothing on its page it leaves be, as [method pen_at] does - and the last; -1 for
-## none ([method plan_actions]).
-func _first_done() -> int:
-	return state.first
-
-
-func _last_done() -> int:
-	return state.last

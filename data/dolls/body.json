@@ -1,0 +1,51 @@
+{
+	"label": "A paper doll's body",
+	"blurb": "The joints every paper doll is cut to and posed by (DollBody): each one's parent, which way its piece runs at rest on the screen (degrees, 0 right, 90 down, for a doll seen from the front, its own left on the screen's right), how far it turns from there either way (clockwise is more), where its pieces are drawn among the others (more is nearer: a forearm over its upper arm, as a bent arm is seen coming toward the camera, its hand under its cuff), how long after the body's own move it follows (s), and the next joint along it. A joint a doll has no piece for passes its turn on to the next.",
+	"joints": {
+		"hips": {"label": "Hips", "blurb": "Where the body stands over its legs; its piece from the hip joints to the waist.", "parent": "", "rest": -90.0, "limits": [-12.0, 12.0], "layer": 30, "lag": 0.0, "next": "chest"},
+		"chest": {"label": "Chest", "blurb": "The body from the waist to the neck, the shoulders on it.", "parent": "hips", "rest": -90.0, "limits": [-25.0, 25.0], "layer": 40, "lag": 0.0, "next": "neck"},
+		"neck": {"label": "Neck", "blurb": "From the collar to the head.", "parent": "chest", "rest": -90.0, "limits": [-15.0, 15.0], "layer": 35, "lag": 0.04, "next": "head"},
+		"head": {"label": "Head", "blurb": "From the chin's underside to the crown, its face on it.", "parent": "neck", "rest": -90.0, "limits": [-30.0, 30.0], "layer": 50, "lag": 0.08, "next": ""},
+		"upper_arm_l": {"label": "Left upper arm", "blurb": "Its own left: the shoulder to the elbow.", "parent": "chest", "rest": 84.0, "limits": [-170.0, 110.0], "layer": 25, "lag": 0.05, "next": "forearm_l"},
+		"forearm_l": {"label": "Left forearm", "blurb": "The elbow to the wrist, its cuff over the hand.", "parent": "upper_arm_l", "rest": 88.0, "limits": [-110.0, 150.0], "layer": 27, "lag": 0.09, "next": "hand_l"},
+		"hand_l": {"label": "Left hand", "blurb": "The wrist to the fingertips; drawn relaxed, open, in a fist or pointing.", "parent": "forearm_l", "rest": 90.0, "limits": [-70.0, 70.0], "layer": 26, "lag": 0.13, "next": ""},
+		"upper_arm_r": {"label": "Right upper arm", "blurb": "Its own right: the shoulder to the elbow.", "parent": "chest", "rest": 96.0, "limits": [-110.0, 170.0], "layer": 25, "lag": 0.05, "next": "forearm_r"},
+		"forearm_r": {"label": "Right forearm", "blurb": "The elbow to the wrist, its cuff over the hand.", "parent": "upper_arm_r", "rest": 92.0, "limits": [-150.0, 110.0], "layer": 27, "lag": 0.09, "next": "hand_r"},
+		"hand_r": {"label": "Right hand", "blurb": "The wrist to the fingertips; drawn relaxed, open, in a fist or pointing.", "parent": "forearm_r", "rest": 90.0, "limits": [-70.0, 70.0], "layer": 26, "lag": 0.13, "next": ""},
+		"thigh_l": {"label": "Left thigh", "blurb": "The hip joint to the knee, or the whole leg where it is one piece.", "parent": "hips", "rest": 88.0, "limits": [-45.0, 25.0], "layer": 10, "lag": 0.02, "next": "shin_l"},
+		"shin_l": {"label": "Left shin", "blurb": "The knee to the ankle.", "parent": "thigh_l", "rest": 90.0, "limits": [-30.0, 30.0], "layer": 9, "lag": 0.04, "next": "foot_l"},
+		"foot_l": {"label": "Left foot", "blurb": "The ankle to the toe.", "parent": "shin_l", "rest": 90.0, "limits": [-25.0, 25.0], "layer": 11, "lag": 0.04, "next": ""},
+		"thigh_r": {"label": "Right thigh", "blurb": "The hip joint to the knee, or the whole leg where it is one piece.", "parent": "hips", "rest": 92.0, "limits": [-25.0, 45.0], "layer": 10, "lag": 0.02, "next": "shin_r"},
+		"shin_r": {"label": "Right shin", "blurb": "The knee to the ankle.", "parent": "thigh_r", "rest": 90.0, "limits": [-30.0, 30.0], "layer": 9, "lag": 0.04, "next": "foot_r"},
+		"foot_r": {"label": "Right foot", "blurb": "The ankle to the toe.", "parent": "shin_r", "rest": 90.0, "limits": [-25.0, 25.0], "layer": 11, "lag": 0.04, "next": ""}
+	},
+	"at": {"label": "Where a hand is put", "blurb": "The intents a pose gives each hand (poses.json `at`; one it does not name is at its side), and how its arm is layered for each with no one looking: the layer added to its upper arm, its forearm and its hand ([upper, fore, hand]; 20 brings a piece over the chest and under the head, 40 over both), `by` for a doll whose arms are free and `cloaked` for one whose clothes drape over them (doll.json `cloak`).", "side": {"label": "At its side", "blurb": "Hanging or held out beside the body: a sleeve over it at the shoulder, or under what drapes over it.", "by": [20, 20, 20], "cloaked": [0, 0, 0]}, "on": {"label": "On the body", "blurb": "Laid on the body beside it (a hip): the hand over it, the arm as at its side.", "by": [20, 20, 20], "cloaked": [0, 0, 40]}, "front": {"label": "In front of it", "blurb": "Brought before the body (on the chest, at the chin, clasped): over it and the head, the forearm and hand out from under what drapes over the arm.", "by": [40, 40, 40], "cloaked": [0, 40, 40]}, "behind": {"label": "Behind it", "blurb": "Put behind the back: the forearm and hand under the body, the upper arm as at its side.", "by": [20, 0, 0], "cloaked": [0, 0, 0]}},
+	"drawings": {
+		"hand": {"label": "A hand's drawings", "blurb": "What a hand is drawn as, and what stands in for one a doll lacks.", "keys": ["relaxed", "open", "fist", "point"], "else": {"open": "relaxed", "fist": "relaxed", "point": "fist"}},
+		"mouth": {"label": "A mouth's drawings", "blurb": "Shut, a little open, wide open, and rounded (o, oo, w); what stands in for one a doll lacks.", "keys": ["closed", "open", "wide", "round"], "else": {"round": "open", "wide": "open", "open": "closed"}},
+		"eyes": {"label": "The eyes' drawings", "blurb": "Open, half shut and shut; what stands in for one a doll lacks.", "keys": ["open", "half", "shut"], "else": {"half": "open", "shut": "half"}}
+	},
+	"landmarks": {
+		"label": "Landmarks",
+		"blurb": "Where a palm goes to put its hand on the body: a share of the way from one joint to the next (or a tip, the far end of a piece no joint follows) at rest, moved sideways a share of half the shoulders' width (more is the doll's own left), carried by the first joint's turn. A landmark on an arm (an elbow) is where that arm is as the pose has turned it so far.",
+		"chin": {"from": "neck", "to": "head", "at": 0.2, "side": 0.0},
+		"chest_l": {"from": "chest", "to": "neck", "at": 0.62, "side": 0.3},
+		"chest_r": {"from": "chest", "to": "neck", "at": 0.62, "side": -0.3},
+		"belly_l": {"from": "hips", "to": "chest", "at": 0.95, "side": 0.15},
+		"belly_r": {"from": "hips", "to": "chest", "at": 0.95, "side": -0.15},
+		"hip_l": {"from": "hips", "to": "chest", "at": 0.55, "side": 1.1},
+		"hip_r": {"from": "hips", "to": "chest", "at": 0.55, "side": -1.1},
+		"before_l": {"from": "chest", "to": "neck", "at": 0.3, "side": 0.75},
+		"before_r": {"from": "chest", "to": "neck", "at": 0.3, "side": -0.75},
+		"elbow_l": {"from": "forearm_l", "to": "forearm_l", "at": 0.0, "side": 0.0},
+		"elbow_r": {"from": "forearm_r", "to": "forearm_r", "at": 0.0, "side": 0.0},
+		"lap_l": {"from": "hips", "to": "chest", "at": -0.5, "side": 0.12},
+		"lap_r": {"from": "hips", "to": "chest", "at": -0.5, "side": -0.12},
+		"crook_l": {"from": "chest", "to": "neck", "at": 0.4, "side": 0.85},
+		"crook_r": {"from": "chest", "to": "neck", "at": 0.4, "side": -0.85},
+		"back_l": {"from": "hips", "to": "chest", "at": 0.3, "side": 0.12},
+		"back_r": {"from": "hips", "to": "chest", "at": 0.3, "side": -0.12},
+		"belt_l": {"from": "hips", "to": "chest", "at": 0.8, "side": 0.5},
+		"belt_r": {"from": "hips", "to": "chest", "at": 0.8, "side": -0.5}
+	}
+}

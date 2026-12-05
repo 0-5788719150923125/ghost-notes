@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# zenity - stands in for the desktop dialog an engine alert opens. Godot's OS::alert runs the first of zenity, kdialog,
+# Xdialog or xmessage it finds on PATH and waits for it to close: on the author's desktop a run started by a test or an
+# agent stops until someone clicks OK, and under xvfb it waits for good. With this folder first on PATH the alert is
+# printed to stderr, where the run's log keeps it, and the run goes on. The test runners and Claude's shell put it there;
+# the author's own launch of the app does not.
+title="Godot"
+text=""
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--title) title="$2"; shift 2 ;;
+		--text) text="$2"; shift 2 ;;
+		*) shift ;;
+	esac
+done
+echo "ALERT (a dialog Godot would have opened): $title: $text" >&2

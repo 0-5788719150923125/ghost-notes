@@ -41,17 +41,17 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	Library.root = ROOT
 	var trashed: Array = []
-	Library.discard = func(path: String) -> int:
+	Library.discard = func(path: String) -> String:
 		trashed.append(path)
-		return DirAccess.remove_absolute(path)
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+		return Files.remove_tree(path)
+	Files.remove_tree(ROOT)
 	_entries()
 	_hashes()
 	_shelf(trashed)
 	_put_on()
 	_bounded()
 	_search()
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Library.root = Library.ROOT
 	Library.discard = Callable()
 	print("thing_library_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -251,13 +251,3 @@ func _search() -> void:
 	_ok(not b.is_empty() and String((b[0] as Dictionary)["name"]) == "stone mortar",
 		"by its line, its material's kind and a plural")
 	_ok(ThingLibrary.search("velvet umbrella").is_empty(), "the control: words it shares none of find nothing")
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)

@@ -116,8 +116,8 @@ static func laid_size(key: String) -> Vector2:
 # --- what a frame asks ----------------------------------------------------------------------------------------------------
 # The answers a book's parts ask of each other every frame, typed: each made where its answer changes and read by its fields.
 
-## Where the bound book's leaf is, as the part that plans its turns has it (`book_leaf_turn`): the spread lying open, and while
-## the leaf turns the spread it turns [member to] and [member k] of its way over (0 to 1); -1 for each lying open.
+## Where the bound book's leaf is, as the page a pen writes in it has it as the pen's plan turns it: the spread lying open, and
+## while the leaf turns the spread it turns [member to] and [member k] of its way over (0 to 1); -1 for each lying open.
 class LeafTurn:
 	var spread := 0
 	var to := -1
@@ -136,8 +136,8 @@ class LeafTurn:
 		return "{spread %d, to %d, k %.3f}" % [spread, to, k]
 
 
-## Where a pen writes the open spread (`book_writing_at`): the leaf ([member page]) and how far down it ([member y], px) of the
-## line it writes or last wrote, a drawing's middle.
+## Where a pen writes the open spread, as the page it writes has it: the leaf ([member page]) and how far down it ([member y], px)
+## of the line it writes or last wrote, a drawing's middle.
 class WritingAt:
 	var page := 0
 	var y := 0.0

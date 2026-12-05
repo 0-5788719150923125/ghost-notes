@@ -41,7 +41,9 @@ const GAITS := {
 	"slide": {"pace": 0.8, "steps": 0.0, "leg": 0.0, "arm": 4.0, "bob": 0.0, "roll": 0.0, "lean": 8.0},
 }
 ## Poses any rig has, by role: where each arm (and leg) points on the screen, in degrees (0 right, -90 up), for its left and its
-## right; `head` tilts the head, `sq` squashes. A rig's own poses (`rig.json` `poses`) are bone angles and win by name.
+## right as drawn; `head` tilts the head, `sq` squashes. An arm may be told in two: `upper` where its first bone points and
+## `fore` where the bones after it point, each on the screen whatever its parent turned; null leaves that side as drawn. A
+## rig's own poses (`rig.json` `poses`) are bone angles and win by name. [method pose_of] turns one into a rig's bone angles.
 const POSES := {
 	"rest": {},
 	"arms_up": {"arm": [-125.0, -55.0]},
@@ -53,9 +55,24 @@ const POSES := {
 	"cheer": {"arm": [-105.0, -75.0], "head": -10.0, "sq": 1.06},
 	"windup": {"arm": [-110.0, -70.0], "head": -6.0},
 	"kick": {"leg": [150.0, 30.0]},
+	# talking: a hand out from the body and up, open toward whoever is talked to, or both
+	"explain_left": {"upper": [120.0, null], "fore": [210.0, null]},
+	"explain_right": {"upper": [null, 60.0], "fore": [null, -30.0]},
+	"explain": {"upper": [120.0, 60.0], "fore": [210.0, -30.0]},
+	# ...or the hand raised in front of the chest, what a skin that would tear outward allows
+	"explain_in_left": {"upper": [85.0, null], "fore": [-30.0, null]},
+	"explain_in_right": {"upper": [null, 95.0], "fore": [null, -150.0]},
+	# listening: hands clasped in front, or on the hips
+	"hands_together": {"upper": [98.0, 82.0], "fore": [25.0, 155.0]},
+	"hips": {"upper": [125.0, 55.0], "fore": [45.0, 135.0]},
 }
 ## How far a pose turns an arm toward where it points, at most (degrees): a drawing bends, it does not spin round.
 const REACH := 115.0
+## A skin stretched past this many times its area is torn ([method torn_of]); a pose may tear this share of it at most; and the
+## mixes tried, the largest first ([method reach_of]).
+const TEAR_AREA := 2.0
+const TEAR_MOST := 0.03
+const MIXES := [1.0, 0.75, 0.5, 0.25]
 ## How much a puppet with a model sheet swings its limbs in its gait and breath, of what one drawing alone would: its stride is a
 ## drawing of its own. A pose it is told bends them all the way.
 const SHEET_BEND := 0.3
@@ -109,6 +126,8 @@ var _mouth_t := 0.0
 var _role := {}
 var _side := {}
 var _dir := {}                       # name -> the bone's rest direction on screen (degrees)
+var _parent := {}                    # name -> its parent's name
+var _limbs: Array = []               # every bone as [method pose_of] reads them
 var _order: Array = []
 var _angle := {}
 var _vel := {}
@@ -160,6 +179,7 @@ func _init(r: PuppetRig, seed: int, h: float) -> void:
 				_role[n] = String(d.get("role", ""))
 				_side[n] = String(d.get("side", ""))
 				_dir[n] = rad_to_deg((tail - head).angle()) if tail.distance_to(head) > 1.0 else 90.0
+				_parent[n] = String(d.get("parent", ""))
 				_angle[n] = 0.0
 				_vel[n] = 0.0
 		_cels[cel.key] = cel
@@ -243,37 +263,141 @@ static func arrange(stage: Node, actors: Array, dt: float) -> void:
 ## turned toward where the pose points it. [param toward] (screen degrees) points the arm of [param side] there instead (a
 ## strike, a point).
 func pose_angles(name: String, toward := NAN, side := "") -> Dictionary:
-	var own: Dictionary = rig.data.get("poses", {})
+	if _limbs.is_empty():
+		for n: Variant in _order:
+			_limbs.append([String(n), String(_role[n]), String(_side[n]), float(_dir[n]), String(_parent.get(n, ""))])
+	var own: Dictionary = rig.data.get("poses", {}) if rig.data.get("poses") is Dictionary else {}
+	return pose_of(_limbs, own, name, toward, side)
+
+
+## Each bone of rig [param r] as [method pose_of] reads them, parents first: `[name, role, side, rest direction on the screen
+## (degrees), parent]`.
+static func limbs_of(r: PuppetRig) -> Array:
+	var out: Array = []
+	for b: Variant in r.data.get("bones", []):
+		var d: Dictionary = b
+		var head := _v2(d["head"])
+		var tail := _v2(d["tail"])
+		out.append([String(d["name"]), String(d.get("role", "")), String(d.get("side", "")),
+			rad_to_deg((tail - head).angle()) if tail.distance_to(head) > 1.0 else 90.0, String(d.get("parent", ""))])
+	return out
+
+
+## The bone angles (degrees, by name) pose [param name] gives bones [param limbs] ([method limbs_of]): a rig's own pose by that
+## name in [param own], else one any rig has ([constant POSES]). [param toward] (screen degrees) points the arm of [param side]
+## there instead (a strike, a point). One body for every puppet a pose is put on.
+static func pose_of(limbs: Array, own: Dictionary, name: String, toward := NAN, side := "") -> Dictionary:
 	if own.has(name) and own[name] is Dictionary:
 		return (own[name] as Dictionary).duplicate()
 	var p: Dictionary = POSES.get(name, {})
+	var role_of := {}
+	for l: Array in limbs:
+		role_of[l[0]] = l[1]
+	var parted := p.has("upper") or p.has("fore")
 	var out := {}
-	for n: Variant in _order:
-		var role := String(_role[n])
-		var sd := String(_side[n])
-		if (role == "arm" or role == "leg") and p.has(role):
-			var two: Array = p[role]
-			var want := float(two[0] if sd == "left" else two[1])
-			if sd.is_empty():
-				continue
-			out[n] = _turn_to(n, want)
+	for l: Array in limbs:
+		var n := String(l[0])
+		var role := String(l[1])
+		var sd := String(l[2])
+		var dir := float(l[3])
+		var i := 0 if sd == "left" else 1
+		if role == "arm" and parted and not sd.is_empty():
+			# each part pointed on the screen: what its parent turned it is taken off its own turn
+			var chained := String(role_of.get(l[4], "")) == "arm"
+			var want: Variant = (p.get("fore" if chained else "upper", [null, null]) as Array)[i]
+			if want != null:
+				out[n] = turn_to(dir + float(out.get(l[4], 0.0)), float(want))
+		elif (role == "arm" or role == "leg") and p.has(role) and not sd.is_empty():
+			out[n] = turn_to(dir, float((p[role] as Array)[i]))
 		elif role == "hand" and p.has("hand"):
 			out[n] = float(p["hand"]) * (-1.0 if sd == "left" else 1.0)
 		elif role == "head" and p.has("head"):
 			out[n] = float(p["head"])
 	if not is_nan(toward) and not side.is_empty():
-		for n: Variant in _order:
-			if String(_role[n]) == "arm" and String(_side[n]) == side:
-				out[n] = _turn_to(n, toward)
+		for l: Array in limbs:
+			if String(l[1]) == "arm" and String(l[2]) == side:
+				out[String(l[0])] = turn_to(float(l[3]), toward)
 	if p.has("sq"):
 		out["_sq"] = float(p["sq"])
 	return out
 
 
-## How far bone [param n] turns to point toward [param want] (screen degrees, as drawn facing its own way), at most REACH.
-func _turn_to(n: String, want: float) -> float:
-	var d := wrapf(want - float(_dir[n]), -180.0, 180.0)
-	return clampf(d, -REACH, REACH)
+## How much of the skin of rig [param r] pose [param angles] (degrees by bone name, as [method pose_of] gives them) tears: the
+## share of its meshes' area stretched past [constant TEAR_AREA] times what it is at rest, each point moved by its bones' weights
+## as a cel's Polygon2D moves it; a puppet's front drawing where [param r] is the puppet. A skin drawn in one piece tears where a
+## limb swings far from what is weighted with it; a sliver at a joint stretched long is a little of it.
+static func torn_of(r: PuppetRig, angles: Dictionary) -> float:
+	if r.meshes.is_empty() and r.drawings.get("front") is PuppetRig:
+		r = r.drawings["front"]
+	var bones: Array = r.data.get("bones", [])
+	var index := {}
+	for i in bones.size():
+		index[String((bones[i] as Dictionary)["name"])] = i
+	# each bone's move, parents first: turned about its own head, where its parent's move put it
+	var moves: Array = []
+	var moved := PackedByteArray()
+	moves.resize(bones.size())
+	moved.resize(bones.size())
+	for i in bones.size():
+		var d: Dictionary = bones[i]
+		var up := int(index.get(String(d.get("parent", "")), -1))
+		var from: Transform2D = moves[up] if up >= 0 and up < i else Transform2D.IDENTITY
+		var turn := deg_to_rad(float(angles.get(String(d["name"]), 0.0)))
+		var at := from * _v2(d["head"])
+		moves[i] = Transform2D(0.0, at) * Transform2D(turn, Vector2.ZERO) * Transform2D(0.0, -at) * from
+		moved[i] = 1 if turn != 0.0 or (up >= 0 and up < i and moved[up] == 1) else 0
+	var torn := 0.0
+	var whole := 0.0
+	for m: Variant in r.meshes.values():
+		var mesh: Dictionary = m
+		var pts: PackedVector2Array = mesh["points"]
+		var shift := PackedVector2Array()
+		shift.resize(pts.size())
+		for bw: Variant in mesh["bones"]:
+			var bi := int((bw as Array)[0])
+			if bi >= moved.size() or moved[bi] == 0:
+				continue
+			var move: Transform2D = moves[bi]
+			var ws: PackedFloat32Array = (bw as Array)[1]
+			for v in pts.size():
+				if ws[v] > 0.0:
+					shift[v] += (move * pts[v] - pts[v]) * ws[v]
+		for poly: Variant in mesh["polygons"]:
+			var tri: PackedInt32Array = poly
+			var a := pts[tri[0]]
+			var b := pts[tri[1]]
+			var c := pts[tri[2]]
+			var was := absf((b - a).cross(c - a)) * 0.5
+			whole += was
+			var sa := shift[tri[0]]
+			var sb := shift[tri[1]]
+			var sc := shift[tri[2]]
+			if sa == Vector2.ZERO and sb == Vector2.ZERO and sc == Vector2.ZERO:
+				continue
+			var now := absf((b + sb - a - sa).cross(c + sc - a - sa)) * 0.5
+			if now > was * TEAR_AREA:
+				torn += now - was
+	return torn / whole if whole > 0.0 else 0.0
+
+
+## How far into pose [param name] rig [param r] goes before more than [param most] of its skin tears ([method torn_of]): the
+## largest of [constant MIXES] it survives, 0 for none.
+static func reach_of(r: PuppetRig, name: String, most := TEAR_MOST) -> float:
+	var own: Dictionary = r.data.get("poses", {}) if r.data.get("poses") is Dictionary else {}
+	var full := pose_of(limbs_of(r), own, name)
+	full.erase("_sq")
+	for mix: float in MIXES:
+		var angles := {}
+		for n: Variant in full:
+			angles[n] = float(full[n]) * mix
+		if torn_of(r, angles) <= most:
+			return mix
+	return 0.0
+
+
+## How far a bone drawn pointing [param dir] turns to point toward [param want] (screen degrees), at most [constant REACH].
+static func turn_to(dir: float, want: float) -> float:
+	return clampf(wrapf(want - dir, -180.0, 180.0), -REACH, REACH)
 
 
 ## The arm (its first bone) on the side nearer screen x [param toward_x] from [param from_x], as it is drawn now.

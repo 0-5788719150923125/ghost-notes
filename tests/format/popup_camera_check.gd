@@ -169,12 +169,12 @@ func _shut_back(format: Format, subs: Subtitles, feed: ShowFeed) -> void:
 	ending.length = done + 6.0
 	format.feed = ending
 	at.call(done - 1.0)
-	var open_xf := bk._book.transform
-	var open_ok: bool = not bk.shut_back() and float(up.call(bk._stack_r)) > 0.99
+	var open_xf := bk.book.node.transform
+	var open_ok: bool = not bk.shut_back() and float(up.call(bk.book.stack_r)) > 0.99
 	at.call(ending.length - PopupPart.END_FADE)
 	var front: float = up.call(bk._case_l)
-	var back: float = up.call(bk._stack_r)
-	var over := bk._stack_r.global_position.x - bk._book.global_position.x
+	var back: float = up.call(bk.book.stack_r)
+	var over := bk.book.stack_r.global_position.x - bk.book.node.global_position.x
 	var eye_on := fr._shot.wide_aim.x - open_xf.origin.x
 	_ok(open_ok and bk.shut_back() and pp.book_open_now() < 0.001 and front > 0.99 and back < -0.99 and over < 0.0 and eye_on
 		< 0.0,
@@ -185,10 +185,10 @@ func _shut_back(format: Format, subs: Subtitles, feed: ShowFeed) -> void:
 	_ok(is_equal_approx(lit, 1.0) and pp.book_fade_out(1.0) < 0.6 and pp.book_fade_out(1.0) > 0.4,
 		"shut, the book is not whole until the show's last seconds, then fading (%.2f, then %.2f)" % [lit, pp.book_fade_out(1.0)])
 	at.call(done - 1.0)
-	_ok(bk._book.transform.is_equal_approx(open_xf), "open again, the book does not lie as it lay")
+	_ok(bk.book.node.transform.is_equal_approx(open_xf), "open again, the book does not lie as it lay")
 	at.call(0.0)
 	var first_front: float = up.call(bk._case_l)
-	_ok(not bk.shut_back() and pp.book_open_now() < 0.001 and first_front < -0.99 and float(up.call(bk._stack_r)) > 0.99
+	_ok(not bk.shut_back() and pp.book_open_now() < 0.001 and first_front < -0.99 and float(up.call(bk.book.stack_r)) > 0.99
 		and fr._shot.wide_aim.x - open_xf.origin.x > 0.0,
 		"control: shut at the show's start the book is over its front, its front half over (%.2f) and the eye that side"
 			% first_front)
@@ -297,10 +297,10 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 	var tp = format.answerer("the_pages")
 	var bk := format.part(BoundBookPart) as BoundBookPart
 	var cam := format.part(PageCameraPart) as PageCameraPart
-	var lay: BookLayout = tp._layout
+	var lay: BookLayout = tp.pages.layout
 	var p0: Array = (lay.pages[0] as Dictionary)["words"]
-	var left_end := float(tp._lay_t0[int(p0[p0.size() - 1])])
-	var lift := float(tp._lay_t0[int((lay.pages[2] as Dictionary)["words"][0])]) - float(bk._turn_lead())
+	var left_end := float(tp.pages.lay_t0[int(p0[p0.size() - 1])])
+	var lift := float(tp.pages.lay_t0[int((lay.pages[2] as Dictionary)["words"][0])]) - float(bk._turn_lead())
 	var out := {"tallest": pp.book_standing(0).tallest, "room": pp.book_standing(0).desk_reach, "far": INF, "close": [],
 		"targets": [], "spread": [], "pieces": [], "open_before": 0.0, "open_after": 0.0, "enter": [], "title_open": 1.0,
 		"left_end_across": -1.0}
@@ -327,10 +327,10 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 		if open >= BookFramingPart.OPEN:
 			out["far"] = minf(float(out["far"]), _top_reach(bk, stage))
 		var shot := fr.page_shot()
-		var close: bool = fr._want >= 0 and bk._spread == 0 and bk._turn_t < 0.0 and shot != null
+		var close: bool = fr._want >= 0 and bk.book.spread == 0 and bk.book.turn_t < 0.0 and shot != null
 		if close:
 			(out["targets"] as Array).append([t, shot.close_aim, shot.close_dist])
-		if absf(t - (left_end - BEFORE_END)) < DT * 0.5 and bk._spread == 0:
+		if absf(t - (left_end - BEFORE_END)) < DT * 0.5 and bk.book.spread == 0:
 			out["left_end_across"] = fr._across
 		# (the look wholly close and the camera near its distance: a lazy camera trails a moving look, never quite arriving)
 		var come := close and fr._k_target >= 0.999 and absf(cam.distance() - shot.close_dist) <= NEAR_ENOUGH * shot.close_dist
@@ -348,13 +348,13 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 			var paper := PackedVector3Array([Vector3(-1.0, 0.0, -z), Vector3(1.0, 0.0, -z), Vector3(-1.0, 0.0, z),
 				Vector3(1.0, 0.0, z)])
 			paper.append_array(tops)
-			(out["spread"] as Array).append({"rect": _seen(bk, stage, paper), "turning": bk._turn_t >= 0.0, "t": t})
+			(out["spread"] as Array).append({"rect": _seen(bk, stage, paper), "turning": bk.book.turn_t >= 0.0, "t": t})
 		var k: float = bk._turn_k()
-		if bk._turn_t >= 0.0 and k >= 0.33 and k <= 0.67:
+		if bk.book.turn_t >= 0.0 and k >= 0.33 and k <= 0.67:
 			var stood := 0
 			for m in pp._pool:
 				stood += 1 if (m as MeshInstance3D).visible else 0
-			var whole: int = pp._pieces_of(bk._spread).size() + pp._pieces_of(bk._turn_to).size()
+			var whole: int = pp._pieces_of(bk.book.spread).size() + pp._pieces_of(bk.book.turn_to).size()
 			(out["pieces"] as Array).append([stood, whole])
 	Spectrum.virtual_clock = -1.0
 	if not _light_held:
@@ -374,10 +374,10 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 
 ## Where the word being read lies on its page (the book's units), INF for none.
 static func _word_read(tp: Object) -> Vector3:
-	var r: Dictionary = tp._reading()
+	var r: Dictionary = tp.pages.reading()
 	if r.is_empty():
 		return Vector3.INF
-	var w: Dictionary = tp._layout.words[int(r["layout"])]
+	var w: Dictionary = tp.pages.layout.words[int(r["layout"])]
 	var c: Vector2 = (w["rect"] as Rect2).get_center()
 	return Vector3(c.x / BookLayout.PAGE.x - (1.0 if int(w["page"]) % 2 == 0 else 0.0), 0.0,
 		(c.y / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H)
@@ -409,25 +409,25 @@ static func _tops(pp: PopupPart) -> PackedVector3Array:
 ## How far toward the reader (the book's z; behind the spine below 0) the frame's top edge meets the page's plane, through the
 ## book's own eye: -INF where it looks over it.
 static func _top_reach(bk: BoundBookPart, stage: SubViewport) -> float:
-	var cam: Camera3D = bk._cam
+	var cam: Camera3D = bk.book.cam
 	var at := Vector2(stage.size.x * 0.5, 0.0)
 	var from := cam.project_ray_origin(at)
 	var way := cam.project_ray_normal(at)
-	var plane: float = bk._book.global_position.y
+	var plane: float = bk.book.node.global_position.y
 	if way.y >= -1e-5:
 		return -INF
 	var hit := from + way * ((plane - from.y) / way.y)
-	return (hit.z - bk._book.global_position.z) / bk._book.scale.z
+	return (hit.z - bk.book.node.global_position.z) / bk.book.node.scale.z
 
 
 ## Where the points [param pts] (the book's units) land in the frame, as shares of it.
 func _seen(bk: BoundBookPart, stage: SubViewport, pts: PackedVector3Array) -> Rect2:
-	var cam: Camera3D = bk._cam
+	var cam: Camera3D = bk.book.cam
 	var size := Vector2(stage.size)
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	for p in pts:
-		var w: Vector3 = bk._book.global_transform * p
+		var w: Vector3 = bk.book.node.global_transform * p
 		if cam.is_position_behind(w):
 			return Rect2(-1.0, -1.0, 3.0, 3.0)
 		var s := cam.unproject_position(w) / size

@@ -54,6 +54,11 @@ func _run() -> void:
 			if SceneRoster.script_of(s) != null and not scripts.has(s) and not _fields(s).is_empty():
 				scripts.append(s)
 				behaviors[s] = "drift"
+	for f in DirAccess.get_files_at(GhostScene.DECLARED):
+		var s := f.get_basename()
+		if f.ends_with(".json") and not scripts.has(s) and not _fields(s).is_empty():
+			scripts.append(s)
+			behaviors[s] = "drift"
 	var whole := 0
 	var broken: PackedStringArray = []
 	var taken := 0
@@ -142,7 +147,7 @@ func _run() -> void:
 	var gd := GDScript.new()
 	gd.source_code = "extends GhostScene\nconst KINDS := [\"a\", \"b\", \"c\"]\nconst FIELDS := {\"kind\": {\"label\": \"Kind\", " \
 		+ "\"type\": \"choice\", \"options\": \"KINDS\", \"default\": null, \"blurb\": \"x\"}, \"size\": {\"label\": " \
-		+ "\"Size\", \"type\": \"num\", \"range\": [1.0, 2.0], \"default\": null, \"blurb\": \"x\"}}\nvar kind := \"\"\n" \
+		+ "\"Size\", \"type\": \"number\", \"range\": [1.0, 2.0], \"default\": null, \"blurb\": \"x\"}}\nvar kind := \"\"\n" \
 		+ "var girth := 0.0\nfunc build_params(rng: RandomNumberGenerator) -> Dictionary:\n\tkind = KINDS[rng.randi() % KINDS.size()]\n" \
 		+ "\tchosen[\"kind\"] = kind\n\tgirth = rng.randf_range(1.0, 2.0)\n\tchosen[\"size\"] = girth\n" \
 		+ "\treturn {\"kind\": kind}\n"

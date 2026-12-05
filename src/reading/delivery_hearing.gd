@@ -177,42 +177,38 @@ static func _wait(done: Callable) -> bool:
 	return true
 
 
-## Plain [param plain] and said [param said] compared in words: each in seconds, pitch and level, the change between them, and
-## pitch and level across each in tenths.
+## Plain [param plain] and said [param said] compared in words (rules/voice/delivery.yaml's `measured`): each in seconds,
+## pitch and level, the change between them, and pitch and level across each in tenths.
 static func text_of(plain: Dictionary, said: Dictionary) -> String:
-	var lines := PackedStringArray()
-	lines.append("Plain: %s" % _line(plain))
-	var change := PackedStringArray()
+	var change := {}
 	var ps := float(plain.get("seconds", 0.0))
 	var ss := float(said.get("seconds", 0.0))
 	if ps > 0.0:
-		change.append("%+d%% as long" % roundi((ss / ps - 1.0) * 100.0))
+		change["longer"] = "%+d" % roundi((ss / ps - 1.0) * 100.0)
 	if plain.get("pitch") != null and said.get("pitch") != null:
-		change.append("pitch %+.1f st" % (float(said["pitch"]) - float(plain["pitch"])))
-		change.append("top %+.1f st" % (float(said["pitch_high"]) - float(plain["pitch_high"])))
+		change["pitch"] = "%+.1f" % (float(said["pitch"]) - float(plain["pitch"]))
+		change["top"] = "%+.1f" % (float(said["pitch_high"]) - float(plain["pitch_high"]))
 	if plain.get("spread") != null and said.get("spread") != null and float(plain["spread"]) > 0.0:
-		change.append("spread x%.2f" % (float(said["spread"]) / float(plain["spread"])))
+		change["spread"] = "%.2f" % (float(said["spread"]) / float(plain["spread"]))
 	if plain.get("level") != null and said.get("level") != null:
-		change.append("level %+.1f dB" % (float(said["level"]) - float(plain["level"])))
+		change["level"] = "%+.1f" % (float(said["level"]) - float(plain["level"]))
 	if float(plain.get("voiced", 0.0)) > 0.0:
-		change.append("voiced x%.2f" % (float(said.get("voiced", 0.0)) / float(plain["voiced"])))
-	lines.append("As said: %s" % _line(said))
-	lines.append("Against plain: %s" % ", ".join(change))
-	lines.append("Pitch across it (st, tenths), plain: %s" % _tenths(plain.get("pitch_tenths", [])))
-	lines.append("Pitch across it (st, tenths), as said: %s" % _tenths(said.get("pitch_tenths", [])))
-	lines.append("Level across it (dB, tenths), plain: %s" % _tenths(plain.get("level_tenths", [])))
-	lines.append("Level across it (dB, tenths), as said: %s" % _tenths(said.get("level_tenths", [])))
-	return "\n".join(lines)
+		change["voiced"] = "%.2f" % (float(said.get("voiced", 0.0)) / float(plain["voiced"]))
+	return Rules.say("voice/delivery.measured", {"plain": _line(plain), "said": _line(said),
+		"change": ", ".join(Rules.say("voice/delivery.change", change).split("\n")),
+		"plain_pitch": _tenths(plain.get("pitch_tenths", [])), "said_pitch": _tenths(said.get("pitch_tenths", [])),
+		"plain_level": _tenths(plain.get("level_tenths", [])), "said_level": _tenths(said.get("level_tenths", []))})
 
 
 static func _line(m: Dictionary) -> String:
-	var parts := PackedStringArray(["%.2f s" % float(m.get("seconds", 0.0)), "voiced %.2f s" % float(m.get("voiced", 0.0))])
+	var v := {"seconds": "%.2f" % float(m.get("seconds", 0.0)), "voiced": "%.2f" % float(m.get("voiced", 0.0)),
+		"pitched": m.get("pitch") != null, "leveled": m.get("level") != null}
 	if m.get("pitch") != null:
-		parts.append("pitch %.1f st over 100 Hz (%.1f to %.1f, spread %.1f)" % [float(m["pitch"]), float(m["pitch_low"]),
-			float(m["pitch_high"]), float(m["spread"])])
+		v.merge({"pitch": "%.1f" % float(m["pitch"]), "low": "%.1f" % float(m["pitch_low"]),
+			"high": "%.1f" % float(m["pitch_high"]), "spread": "%.1f" % float(m["spread"])})
 	if m.get("level") != null:
-		parts.append("level %.1f dB" % float(m["level"]))
-	return ", ".join(parts)
+		v["level"] = "%.1f" % float(m["level"])
+	return Rules.say("voice/delivery.side", v)
 
 
 static func _tenths(v: Variant) -> String:

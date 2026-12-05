@@ -1,4 +1,4 @@
-extends RefCounted
+extends StagePuppet
 class_name KeyPuppet
 
 ## KeyPuppet - a rigged drawing posed from keys (next/animation_study.md): the [PuppetRig]'s drawings as nodes ([PuppetCel]),
@@ -8,6 +8,9 @@ class_name KeyPuppet
 ##
 ## A bone is keyed by its name, or by its role where no bone has that name (`bone.head` turns the first bone whose role is
 ## head): each drawing is rigged on its own, its bones named as its rigger named them.
+##
+## A POSE is one any rig has ([constant PuppetBody.POSES]) or its rig's own, worked out for each drawing once ([method
+## PuppetBody.pose_of]) and blended in as far as its mix says, the keyed bones' turns laid over it.
 ##
 ## A mouth is its sheet's drawing where it has them (the view's `_open` past [constant OPEN], `_wide` past [constant WIDE],
 ## [method PuppetSheet.pick]); otherwise its jaw opens on its hinge, as far as the rig's `mouth` says. Eyes are its lids.
@@ -24,7 +27,6 @@ const WIDE := 0.68
 const JAW := 16.0
 
 var rig: PuppetRig = null
-var node: Node2D = null
 ## The drawing shown now.
 var shown := ""
 
@@ -35,6 +37,10 @@ var _alias := {}                 # bone -> the role it is keyed by where no bone
 var _jaw := ""                   # ...its jaw's bone, and how far it opens (degrees) and drops (pixels) wide open
 var _open := JAW
 var _drop := 0.0
+var _posed := {}                 # "drawing|pose" -> its bone angles, worked out once
+
+static var _bodies := {}         # "folder|stamp|poses" -> [method body_of]'s answer
+static var _bodies_lock := Mutex.new()
 
 
 func _init(r: PuppetRig) -> void:
@@ -75,9 +81,10 @@ func pose(p: CartoonKeys.Pose, feet: Vector2, tall: float) -> void:
 	node.position = feet
 	_turn.transform = Transform2D(deg_to_rad(p.lean), Vector2(s * flip, s), 0.0, Vector2(0.0, -p.bob * tall))
 	var jaw := mouth if not _cel.talks else 0.0
+	var posed := _posed_as(p.pose) if p.pose_mix > 0.0 and p.pose != "rest" else {}
 	for n: String in _cel.order:
 		var bone: Bone2D = _cel.bones[n]
-		var turn := float(p.bones.get(n, p.bones.get(_alias.get(n, ""), 0.0)))
+		var turn := float(p.bones.get(n, p.bones.get(_alias.get(n, ""), 0.0))) + float(posed.get(n, 0.0)) * p.pose_mix
 		var off: Vector2 = _cel.rest[n]
 		if n == _jaw:
 			turn += jaw * _open
@@ -110,11 +117,62 @@ static func chin_of(r: PuppetRig) -> float:
 	return 0.35
 
 
-## Its node let go.
-func free_node() -> void:
-	if node != null and is_instance_valid(node):
-		node.queue_free()
-	node = null
+## What keys are made from of rig [param r]'s body: `{chin, holds, reach: {pose: mix}}` - how far down its face ends ([method
+## chin_of]), the hand that holds something ([method holds_of]), and how far into each of [param poses] its skin lets it go
+## ([method PuppetBody.reach_of]). Worked out once for each rig, on the thread that asks (a worker's: it reads every point).
+static func body_of(r: PuppetRig, poses: Array) -> Dictionary:
+	var k := "%s|%d|%s" % [r.folder, r.stamp, ",".join(PackedStringArray(poses))]
+	_bodies_lock.lock()
+	var had: Variant = _bodies.get(k)
+	_bodies_lock.unlock()
+	if had is Dictionary:
+		return had
+	var reach := {}
+	for p: Variant in poses:
+		reach[String(p)] = PuppetBody.reach_of(r, String(p))
+	var body := {"chin": snappedf(chin_of(r), 0.01), "holds": holds_of(r), "reach": reach}
+	_bodies_lock.lock()
+	_bodies[k] = body
+	_bodies_lock.unlock()
+	return body
+
+
+## Which of its hands holds something as drawn ("left", "right"; "" for none): the side of the hand or arm a bone of role `prop`
+## hangs from; what a gesture is not made with.
+static func holds_of(r: PuppetRig) -> String:
+	var by_name := {}
+	for b: Variant in r.data.get("bones", []):
+		by_name[String((b as Dictionary)["name"])] = b
+	for b: Variant in r.data.get("bones", []):
+		var d: Dictionary = b
+		if String(d.get("role", "")) != "prop":
+			continue
+		var up := String(d.get("parent", ""))
+		while by_name.has(up):
+			var pd: Dictionary = by_name[up]
+			if String(pd.get("role", "")) in ["hand", "arm"] and not String(pd.get("side", "")).is_empty():
+				return String(pd["side"])
+			up = String(pd.get("parent", ""))
+	return ""
+
+
+# Pose [param name]'s bone angles for the drawing shown, worked out the first time.
+func _posed_as(name: String) -> Dictionary:
+	var k := _cel.key + "|" + name
+	if not _posed.has(k):
+		var own: Dictionary = _cel.rig.data.get("poses", {}) if _cel.rig.data.get("poses") is Dictionary else {}
+		_posed[k] = PuppetBody.pose_of(PuppetBody.limbs_of(_cel.rig), own, name)
+	return _posed[k]
+
+
+## What it is read from and when that was written.
+func whose() -> String:
+	return "%s:%d" % [rig.folder, rig.stamp]
+
+
+## Its body as the keys are made from it, every pose of [param poses] measured ([method body_of]).
+func body(poses: Array) -> Dictionary:
+	return body_of(rig, poses)
 
 
 # Drawing [param key] shown, built the first time, the one before hidden.

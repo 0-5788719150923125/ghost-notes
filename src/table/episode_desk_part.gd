@@ -89,7 +89,7 @@ const VOICE_PAUSE := 0.3
 
 ## What the episode wrote nothing for: lines TeX has not laid out, strikes and points at nothing - said once a load.
 var notes := PackedStringArray()
-## The episode's number: how its hand wavers. The desk's own is [member PagePart._seed], the rows' number where they give one.
+## The episode's number: how its hand wavers. The desk's own is [member PageState.seed], the rows' number where they give one.
 var _hand := 1
 ## Who says each spoken word ([method _word_ends]), empty where the script's words could not be counted as the reading's.
 var _voices := PackedStringArray()

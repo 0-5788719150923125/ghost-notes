@@ -33,7 +33,7 @@ func _run() -> void:
 			DirAccess.copy_absolute(src.path_join(f), copy.path_join(f))
 	TableEpisode.root = out.path_join("table")
 	Library.root = out.path_join("library")
-	Library.discard = func(path: String) -> int: return DirAccess.remove_absolute(path)
+	Library.discard = Files.remove_tree
 	get_window().size = Vector2i(1280, 900)
 	var ed := ReadingPanel.new()
 	ed.workspace = "table"

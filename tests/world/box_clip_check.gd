@@ -315,7 +315,7 @@ func _load(seed: int, positions: Array, plan: Dictionary, tin := false, table :=
 		f.store_string(JSON.stringify(table if not table.is_empty() else TIN))
 		f.close()
 	elif FileAccess.file_exists(spec):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(spec))
+		Files.remove(spec)
 	var cards := _cards(positions)
 	plan["spread"] = {"positions": positions}
 	var passages: Array = []

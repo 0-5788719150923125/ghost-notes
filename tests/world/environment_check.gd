@@ -99,10 +99,10 @@ func _run() -> void:
 	await process_frame
 	Library.root = ROOT
 	var trashed: Array = []
-	Library.discard = func(path: String) -> int:
+	Library.discard = func(path: String) -> String:
 		trashed.append(path)
-		return DirAccess.remove_absolute(path)
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+		return Files.remove_tree(path)
+	Files.remove_tree(ROOT)
 	_roll()
 	_block()
 	_presets()
@@ -115,7 +115,7 @@ func _run() -> void:
 	_fog()
 	await _card(trashed)
 	await _dex()
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Library.root = Library.ROOT
 	Library.discard = Callable()
 	print("environment_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -290,7 +290,7 @@ func _fields() -> void:
 				or not (fields[k] as Dictionary).has("default"):
 				bad.append("%s.%s is no whole row" % [kind, k])
 			var roll: Variant = f.get("roll")
-			match String(f["type"]) if String(f["control"]) != "number" else "number":
+			match String(f["control"]):
 				"number":
 					if roll is Array \
 						and (float(roll[0]) < float(f["min"]) or float(roll[1]) > float(f["max"]) or float(roll[0])
@@ -299,7 +299,7 @@ func _fields() -> void:
 					if typeof(f["default"]) in [TYPE_INT, TYPE_FLOAT] \
 						and (float(f["default"]) < float(f["min"]) or float(f["default"]) > float(f["max"])):
 						bad.append("%s.%s defaults outside its bounds" % [kind, k])
-				"enum":
+				"choice":
 					if (f.get("options", []) as Array).is_empty() or not (f["options"] as Array).has(f["default"]) \
 							or (roll is Array and not (roll as Array).all(func(o: String) -> bool: return (f["options"] as Array).has(o))):
 						bad.append("%s.%s chooses outside its options" % [kind, k])
@@ -924,13 +924,3 @@ func _dex() -> void:
 	_ok(dex.adds_label().is_empty(), "opened on its own, it adds nothing")
 	dex.queue_free()
 	await process_frame
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)

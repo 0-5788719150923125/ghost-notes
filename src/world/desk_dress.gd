@@ -13,7 +13,7 @@ class_name DeskDress
 ## The desk's look ([method DeskLook.of]), {} before it is first dressed, and the Environment it is lit by.
 var look: Dictionary = {}
 var environment: Dictionary = Surroundings.sanitize({})
-## The room's light and the candles; its `format` is the part's world (`_root3`, `_cam`, `_env`), set by the part.
+## The room's light and the candles; its `format` (the part, its `_env`) and `root` (its world) set by the part.
 var light := DeskLight.new()
 ## The desk's number as last dressed.
 var seed := 1

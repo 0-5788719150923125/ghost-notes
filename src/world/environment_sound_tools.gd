@@ -6,18 +6,16 @@ class_name EnvironmentSoundTools
 ## tools, [TextTools]) and HEAR them - the sound as the properties stand made as the scene makes it, alone at the level it has
 ## under the voice, and told back as numbers ([SoundMeasure]: its loudness over time and how much it swings, its brightness, its
 ## lows and highs, its balance, its sudden rises) with what had to change to make it. The designer hears what it made before it
-## says it is done. Served as tools ([AgentTools]).
+## says it is done. Served as tools ([AgentTools]); what the designer reads of them is rules/sound/environment.yaml's.
 
+const RULES := "sound/environment"
 ## How long a sound is heard by default, and the least and most a call may ask for (seconds).
 const HEARD := 20.0
 const LEAST := 5.0
 const MOST := 60.0
 
 const TOOLS := {
-	"hear": {"label": "Hear", "blurb": "Make the sound as its properties stand now and hear it alone, as it plays under the voice: its loudness over time and how much it swings, how bright it is, how its power falls in the low, middle and high, which side it leans to, and how many sudden rises it has (drops, crackles, chirps, slaps) - with any property that could not be used as written.",
-		"args": {"seconds": {"type": "number",
-			"description": "How long to hear it, {least} to {most} seconds ({heard} when left out): longer for a sound that swells and fades slowly."}},
-		"writes": "nothing", "by": "_hear"},
+	"hear": {"args": {"seconds": {"type": "number"}}, "writes": "nothing", "by": "_hear"},
 }
 
 ## The text's own tools: read, edit, write.
@@ -28,9 +26,7 @@ var hear: Callable
 
 
 func instructions() -> String:
-	return (text.instructions()
-		+ " hear makes the sound as its properties stand now and tells you what it sounds like as numbers; "
-		+ "hear it before you change it, and again after each change, and compare.")
+	return text.instructions() + " " + say("instructions")
 
 
 func _beside_tools() -> Object:
@@ -43,7 +39,7 @@ func _words() -> Dictionary:
 
 func _hear(args: Dictionary) -> Dictionary:
 	if not hear.is_valid():
-		return {"error": "The sound is closed: the author has left it. Stop here."}
+		return {"error": reply("closed")}
 	var secs := clampf(float(args.get("seconds", HEARD)) if typeof(args.get("seconds")) in [TYPE_INT, TYPE_FLOAT] else HEARD,
 		LEAST, MOST)
 	return await hear.call(secs)

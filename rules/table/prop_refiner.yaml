@@ -181,3 +181,41 @@ again:
       If everything now stands as the author asked - resting on what it should rest on, nothing passing into it, where the viewer
       should see it - answer {}. If not, answer the places put right: {"place": {...}} for this prop, {"places": {"NAME": {...}}} for
       the others, each the whole place again. Nothing else, and nothing outside the JSON.
+
+# WHAT A REFINE IS ASKED BY THE SCENE, its {{direction}} where no author wrote one: a make an agent designed, once it is looked at
+# where it stands ({{place}} the scene: WorldRows), and a version that lacks what the scene works on it ({{lacks}}, with commas:
+# LibraryVersions), asked once.
+check: >-
+  You designed this for {{place}}. Look at it where it stands it: are its named points where they belong (the scene puts it by
+  them), is its size right beside the others, does it rest on what it should and pass into nothing? Put right whatever is wrong -
+  its points and parts as a new version, where it stands as a place - and change nothing that is right.
+lacks: >-
+  The version you made lacks what the scene works on it: {{lacks}}. Put exactly that right (see WHAT THE SCENE WORKS ON IT) and
+  change nothing else.
+
+# WHAT EACH PICTURE A REFINE IS SHOWN IS (LibraryVersions): the prop's own and the scene's, each by its view's flag
+# (`prop_front` ...), and `picture` for one of no view.
+pictured:
+  - when: prop_front
+    say: "The prop, from a little above its front:"
+  - when: prop_side
+    say: "The prop, from its right side:"
+  - when: prop_above
+    say: "The prop, from above:"
+  - when: prop_under
+    say: "The prop turned over, from above - its underside:"
+  - when: scene_eye
+    say: "The scene, from the viewer's eye (what the show records):"
+  - when: scene_side
+    say: "The scene, from the right of the prop:"
+  - when: scene_above
+    say: "The scene, from above the prop:"
+  - when: scene_lens
+    say: "The scene through the camera's lens (its flip screen's picture):"
+picture: "A picture:"
+
+# The scene's things a refine may move too ({{place_roles}}): the list `roles` ({role, label, now: its place as JSON; `this`: the
+# prop refined}).
+place_roles:
+  - each: roles
+    say: "- \"{{role}}\": {{label}}{{#this}} (this prop){{/this}}, placed now at {{now}}"

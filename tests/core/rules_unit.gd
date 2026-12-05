@@ -7,7 +7,10 @@ extends "res://tests/unit_case.gd"
 ##
 ## - Every rules file parses, is a map of parts, and every item is a line, an empty line or a map of known keys
 ##   (when, say, insert, include, each); every `include` names a part that exists (control: a file naming one
-##   that does not is found).
+##   that does not is found). A part that is a map is `tools` (each tool its `label` and `blurb` words, and `args` each
+##   argument's), `replies` or `job` (each entry a part) - controls: a tool with no blurb, and a reply that is a map, are found.
+## - Words past a part: an entry of a map part said and filled, a job's words ([method Rules.job]), an include inside one naming
+##   a part of the file; controls: a map said as words, and an entry not written, are each said in [member Rules.missing].
 ## - Every prompt renders whole: the producer, the designer, the set dresser (with tools and without), the prop refiner, the table
 ##   refiner, a reader's
 ##   intro, card and close, every picture, what Grok is told beside them, and an episode's YouTube tags and
@@ -51,7 +54,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check in [_blocks, _marks, _files, _every_show, _prompts]:
+	for check in [_blocks, _marks, _files, _word_maps, _every_show, _prompts]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("rules_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -103,11 +106,36 @@ func _files() -> bool:
 			continue
 		var data: Dictionary = got["data"]
 		for part in data:
-			for problem in _part_problems(data, data[part]):
+			for problem in _part_problems(data, data[part], String(part)):
 				_ok(false, "%s.%s: %s" % [name, part, problem])
 	# the control: an include of a part that is not there
 	var bad := {"p": [{"include": "nowhere"}]}
 	_ok(not _part_problems(bad, bad["p"]).is_empty(), "an include of a missing part was not found")
+	# ...a tool with no blurb, and a reply that is a map
+	var maps := {"tools": {"look": {"label": "Look"}}, "replies": {"a": {"b": "c"}}}
+	_ok(_part_problems(maps, maps["tools"], "tools").size() == 1 and _part_problems(maps, maps["replies"], "replies").size() == 1,
+		"a tool with no blurb, or a reply that is a map, was not found")
+	return true
+
+
+## Words past a part, over a fixture file held as [Rules] holds one parsed.
+func _word_maps() -> bool:
+	Rules.clear()
+	Rules._files["fixture/words"] = {"top": "the top part", "tools": {"look": {"label": "Look", "blurb": "b"}},
+		"replies": {"hi": "hi {{name}}", "both": [{"when": "on", "say": "on"}, {"include": "top"}]},
+		"job": {"again": "make {{what}} again", "asks": "it asks"}}
+	_ok(Rules.say("fixture/words.replies.hi", {"name": "Moth"}) == "hi Moth", "an entry of a map part is not said, filled")
+	_ok(Rules.say("fixture/words.replies.both", {"on": true}) == "on\nthe top part",
+		"an include inside an entry does not name a part of the file")
+	_ok(Rules.job("fixture/words", "again", {"what": "it"}) == "make it again"
+		and Rules.job("fixture/words", "asks") == "it asks", "a job's words are not read")
+	_ok(String((Rules.at("fixture/words.tools.look") as Dictionary).get("label", "")) == "Look", "a tool's words are not found")
+	_ok(Rules.missing.is_empty(), "words read with nothing missing, yet said: %s" % str(Rules.missing))
+	# the controls: a map is no words, and an entry not written is said
+	_ok(Rules.say("fixture/words.replies").is_empty() and Rules.missing.size() == 1, "a map said as words was not refused")
+	_ok(Rules.say("fixture/words.replies.nobody").is_empty() and Rules.missing.size() == 2
+		and Rules.missing[1].contains("replies.nobody"), "an entry not written was not said: %s" % str(Rules.missing))
+	Rules.clear()
 	return true
 
 
@@ -167,9 +195,33 @@ func _kinds_named(v: Variant) -> PackedStringArray:
 	return out
 
 
-func _part_problems(data: Dictionary, part: Variant) -> PackedStringArray:
+func _part_problems(data: Dictionary, part: Variant, name := "") -> PackedStringArray:
 	var out := PackedStringArray()
 	if part is String or part == null:
+		return out
+	if part is Dictionary and name == "tools":
+		for tool in part:
+			var words: Variant = part[tool]
+			if not (words is Dictionary):
+				out.append("the tool \"%s\" is not a map of its words" % tool)
+				continue
+			for k in words:
+				if not (String(k) in ["label", "blurb", "args"]):
+					out.append("the tool \"%s\"'s key \"%s\" means nothing" % [tool, k])
+			for k in ["label", "blurb"]:
+				if not (words.get(k) is String) or String(words.get(k)).is_empty():
+					out.append("the tool \"%s\" has no %s" % [tool, k])
+			for arg in (words.get("args", {}) as Dictionary if words.get("args") is Dictionary else {}):
+				if not (words["args"][arg] is String):
+					out.append("the tool \"%s\"'s argument \"%s\" is not words" % [tool, arg])
+		return out
+	if part is Dictionary and name in ["replies", "job"]:
+		for entry in part:
+			if part[entry] is Dictionary:
+				out.append("\"%s\" is a map, not words" % entry)
+			else:
+				for problem in _part_problems(data, part[entry]):
+					out.append("%s: %s" % [entry, problem])
 		return out
 	if not (part is Array):
 		out.append("a part is neither text nor a list")

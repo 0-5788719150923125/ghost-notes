@@ -10,6 +10,10 @@ class_name Things
 ## THE NOTE IS A THING TOO ([constant NOTE]): its own facets (its intro and outro) are kept here and written each in its own
 ## block by the card that shows it ([method facet_block], [method take_facet]), never in `things:`.
 ##
+## A SHOW READS SOME FACETS BY NAME, in maps of a block of its document ([constant MAPS]: the Environment's `lights`, the desk's
+## `places`, ...): the store lays them there as the document is made ([method laid]), and a block keeps none of them - one an
+## older note kept is handed to its things once ([method take_maps]).
+##
 ## Test: tests/note/things_unit.gd.
 
 ## A value of [param thing]'s set or unset.
@@ -17,10 +21,13 @@ signal changed(thing: String, facet: String, property: String)
 
 ## The block it keeps under a document's `ghost:` key.
 const KEY := "things"
-## Where a scene reads each thing's light and loudness by name ([method scene_maps]): the document's block, and in it each map
-## -> `[facet, property]`.
-const SCENE_BLOCK := "environment"
-const SCENE_MAPS := {"lights": ["light", "strength"], "flicker": ["light", "flicker"], "heard": ["heard", "loudness"]}
+## Where a show reads a facet's property of each thing by the thing's name ([method laid]): a document's block, by its path (`/`
+## between keys: the Format block's parts' `parts/desk_look`) -> each map in it -> `[facet, property]`. Each map is the store's
+## alone: no card writes it.
+const MAPS := {
+	"environment": {"lights": ["light", "strength"], "flicker": ["light", "flicker"], "heard": ["heard", "loudness"]},
+	"parts/desk_look": {"turns": ["placed", "turn"], "places": ["placed", "at"], "sizes": ["placed", "size"]},
+}
 ## The note's own entry.
 const NOTE := "note"
 
@@ -95,13 +102,47 @@ func by_name(facet: String, property: String) -> Dictionary:
 	return out
 
 
-## Each map a scene reads by name in the document's block [constant SCENE_BLOCK] ([constant SCENE_MAPS]): `{lights: {name:
-## strength}, flicker: {...}, heard: {...}}`.
-func scene_maps() -> Dictionary:
+## Each map a show reads by name in block [param block] ([constant MAPS]): `{map: {name: value}}` (the Environment's `{lights:
+## {name: strength}, flicker: {...}, heard: {...}}`).
+func maps_of(block: String) -> Dictionary:
 	var out := {}
-	for k: String in SCENE_MAPS:
-		out[k] = by_name(SCENE_MAPS[k][0], SCENE_MAPS[k][1])
+	var maps: Dictionary = MAPS.get(block, {})
+	for k: String in maps:
+		out[k] = by_name(maps[k][0], maps[k][1]).duplicate(true)
 	return out
+
+
+## [param doc] (a document, or blocks of one) with the maps of each block of [constant MAPS] laid in it by name where the store
+## sets anything they map, the block made along its path where the document has none; every other key as it is.
+func laid(doc: Dictionary) -> Dictionary:
+	var out := doc
+	for block: String in MAPS:
+		var maps := maps_of(block)
+		if maps.values().any(func(m: Dictionary) -> bool: return not m.is_empty()):
+			out = _laid_at(out, block.split("/"), maps)
+	return out
+
+
+static func _laid_at(d: Dictionary, path: PackedStringArray, maps: Dictionary) -> Dictionary:
+	var out := d.duplicate()
+	if path.is_empty():
+		out.merge(maps, true)
+		return out
+	out[path[0]] = _laid_at(out[path[0]] if out.get(path[0]) is Dictionary else {}, path.slice(1), maps)
+	return out
+
+
+## Each map of [param maps] (`{map: {name: value}}`, as an older note kept block [param block], [constant MAPS]) handed to the
+## thing it names, where that thing sets none of that property itself.
+func take_maps(block: String, maps: Dictionary) -> void:
+	var named: Dictionary = MAPS.get(block, {})
+	for k: String in named:
+		var m: Variant = maps.get(k)
+		if not (m is Dictionary):
+			continue
+		for name: Variant in m:
+			if value(String(name), named[k][0], named[k][1]) == null:
+				set_value(String(name), named[k][0], named[k][1], m[name])
 
 
 ## [param thing]'s [param facet] [param property] set to [param v], or unset (null, or the value it is made with: [method

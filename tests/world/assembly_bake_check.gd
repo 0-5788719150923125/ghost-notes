@@ -128,7 +128,7 @@ func _bake(name: String, acts: Array, seed_value: int, keep := false) -> Diction
 	var dir := ProjectSettings.globalize_path(DIR).path_join(name)
 	if not keep and DirAccess.dir_exists_absolute(dir):
 		for f in DirAccess.get_files_at(dir):
-			DirAccess.remove_absolute(dir.path_join(f))
+			Files.remove(dir.path_join(f))
 	DirAccess.make_dir_recursive_absolute(dir)
 	var names := a.step_names(hash([seed_value, "check"]))
 	var req := WorkAssembly.request_of(a, a.spec, [{"faces": _tub_faces(), "sound": "metal", "thing": "the tub"}], dir, names)

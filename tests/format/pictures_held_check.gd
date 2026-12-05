@@ -43,7 +43,7 @@ func _run() -> void:
 		{"file": files[0], "sig": "a"}, {"file": files[1], "sig": "b"}]})
 	_ok(I.versions(key).size() == 2 and I.path_for(key) == files[1], "two versions on disk, the second chosen")
 	# taken away behind the library's back: held as it was found, until it looks again
-	DirAccess.remove_absolute(files[1])
+	Files.remove(files[1])
 	var held: int = I.versions(key).size()
 	I.look_again()
 	var looked: int = I.versions(key).size()
@@ -59,7 +59,7 @@ func _run() -> void:
 	I._put_entry(key, {"prompt": "a picture", "placement": "full", "current": 0, "versions": [
 		{"file": files[0], "sig": "a"}, {"file": files[1], "sig": "b"}, {"file": files[2], "sig": "c"}]})
 	var three: int = I.versions(key).size()
-	DirAccess.remove_absolute(files[2])
+	Files.remove(files[2])
 	I.select_version(key, 1)
 	_ok(three == 3 and I.versions(key).size() == 2 and I.current_index(key) == 1,
 		"what the library writes looks again: a version chosen, and the file gone since is gone from the list (%d, then %d)"
@@ -69,7 +69,7 @@ func _run() -> void:
 	var kept: Array = I.references("image")
 	var refs: int = kept.size()
 	var sig: String = I.current_signature("image")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(String(kept[1])))
+	Files.remove(String(kept[1]))
 	var refs_held: int = I.references("image").size()
 	var sig_held: String = I.current_signature("image")
 	I.look_again()
@@ -81,8 +81,8 @@ func _run() -> void:
 	I.set_style("in heavy ink", "image")
 	_ok(I.current_signature("image") != before, "a style written is another look at once")
 	for f in files + I.references("image"):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(String(f)))
-	DirAccess.remove_absolute(dir)
+		Files.remove(String(f))
+	Files.remove(dir)
 	I.use_for_test({})
 	_cadence()
 	print("pictures_held_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))

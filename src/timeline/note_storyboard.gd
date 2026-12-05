@@ -61,7 +61,7 @@ static func write(dir: String, data: Dictionary) -> String:
 	var tree := Storyboard.own_block(data)
 	DirAccess.make_dir_recursive_absolute(dir)
 	if (tree["sequence"] as Array).is_empty():
-		if FileAccess.file_exists(p) and DirAccess.remove_absolute(p) != OK:
+		if not Files.remove(p).is_empty():
 			return "could not remove " + p
 	else:
 		var wrote := Files.write_text(p, Storyboard.to_json(tree))

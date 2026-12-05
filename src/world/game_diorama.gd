@@ -221,22 +221,24 @@ static func _plain(s: String) -> String:
 	return t.trim_prefix("the ").strip_edges()
 
 
-## What the board is, in words, for the one running the game: its places and where each is.
+## What the board is, in words, for the one running the game: its places and where each is (rules/table/diorama.yaml's
+## `board_told`).
 static func told(diorama: Dictionary) -> String:
-	var what := "the inside of somewhere, seen with its roof off" if Props.word(diorama.get("ground"), "land") == "floor" \
-		else "the land"
-	var out := PackedStringArray(["The board is a model of %s, %d x %d cm, measured from its far left corner (x across, z toward the head of the table). A person's figure is about 4 cm tall; 1 cm is about a pace and a half in the world. Its places, each a model standing on it:" % [what, int(SIZE.x), int(SIZE.y)]])
+	var places: Array = []
 	for p: Variant in diorama.get("places", []):
 		var d: Dictionary = p
-		var line := (": " + String(d["line"])) if not Props.word(d.get("line"), "").is_empty() else ""
-		out.append("- %s at [%d, %d]%s" % [String(d["name"]), roundi(float(d["at"][0])), roundi(float(d["at"][1])), line])
+		places.append({"name": String(d["name"]), "x": roundi(float(d["at"][0])), "z": roundi(float(d["at"][1])),
+			"line": String(d["line"]) if not Props.word(d.get("line"), "").is_empty() else ""})
+	var rivers: Array = []
 	for r: Variant in diorama.get("rivers", []):
-		out.append("- a river, from [%d, %d] to [%d, %d]"
-			% [roundi(float(r["path"][0][0])), roundi(float(r["path"][0][1])), roundi(float((r["path"] as Array).back()[0])),
-			roundi(float((r["path"] as Array).back()[1]))])
+		var path: Array = r["path"]
+		rivers.append({"x0": roundi(float(path[0][0])), "z0": roundi(float(path[0][1])), "x1": roundi(float(path.back()[0])),
+			"z1": roundi(float(path.back()[1]))})
+	var woods: Array = []
 	for w: Variant in diorama.get("woods", []):
-		out.append("- %s woods round [%d, %d]" % [String(w["sort"]), roundi(float(w["at"][0])), roundi(float(w["at"][1]))])
-	return "\n".join(out)
+		woods.append({"sort": String(w["sort"]), "x": roundi(float(w["at"][0])), "z": roundi(float(w["at"][1]))})
+	return Rules.say("table/diorama.board_told", {"inside": Props.word(diorama.get("ground"), "land") == "floor",
+		"width": int(SIZE.x), "depth": int(SIZE.y), "places": places, "rivers": rivers, "woods": woods})
 
 
 # --- the ground -------------------------------------------------------------------------------------------------------

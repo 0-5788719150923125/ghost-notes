@@ -300,7 +300,7 @@ func _step_rows() -> Array:
 				r.said = sketches.said(sketch)
 			_:
 				r.state = "missing"
-		r.again = "Draw this sketch again (then lay it out)"
+		r.again = Rules.job(sketches.rules)
 		r.open = not st in ["running", "queued"]
 		r.redo = _redo.bind(sketch)
 		out.append(r)

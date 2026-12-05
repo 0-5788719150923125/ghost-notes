@@ -26,8 +26,8 @@ func _ready() -> void:
 
 func _run() -> void:
 	var dir := ProjectSettings.globalize_path(DIR)
+	Files.remove_tree(dir)
 	DirAccess.make_dir_recursive_absolute(dir)
-	_clear(dir)
 	for i in range(1, 6):
 		_put(dir, "%04d.json" % i, JSON.stringify({"query": "note %d" % i}))
 		_put(dir, "%04d.png" % i, "png")
@@ -90,8 +90,7 @@ func _run() -> void:
 	a.queue_free()
 	Assistant.root = ""
 	await _frames(2)
-	_clear(dir)
-	DirAccess.remove_absolute(dir)
+	Files.remove_tree(dir)
 	if _fails.is_empty():
 		print("assistant_delete_check: ALL OK")
 		get_tree().quit(0)
@@ -114,11 +113,6 @@ func _put(dir: String, name: String, text: String) -> void:
 	var f := FileAccess.open(dir.path_join(name), FileAccess.WRITE)
 	f.store_string(text)
 	f.close()
-
-
-func _clear(dir: String) -> void:
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
 
 
 func _frames(k: int) -> void:

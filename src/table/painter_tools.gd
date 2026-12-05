@@ -11,9 +11,10 @@ class_name PainterTools
 ## itself, each mark by what it really lays) on a canvas that is the show's own, and the writer looks: the painting, the canvas
 ## and where it is still wrong side by side. What it hands in is the design ([method designs]: `skin.json`, an element per
 ## operation, its `plan` saying with what and when) from which the acts are made, a beat's operations in order, a tool's run an
-## act ([method TableProducer._acts_from_painting]).
+## act ([method TableProducer._acts_from_painting]). What the painter reads of its tools and their answers is
+## rules/table/painting.yaml's.
 
-const SUBMITTED := "submitted.json"
+const RULES := "table/painting"
 const LOOKS := 60
 ## Operations at most, and undone at most in a row.
 const PAINTS_MOST := 90
@@ -40,18 +41,13 @@ const SWAB_TIP := "bud"
 const FINISHES := {"pat": "powder"}
 
 const TOOLS := {
-	"look": {"label": "Look", "blurb": "See the painting to copy, the canvas as it stands (as the show will draw it) and where the canvas is still off the painting (bright where it is), side by side, each with a grid every 10 mm (brighter every 50); and the time used, the operations so far, the tools and the paints.",
-		"writes": "nothing", "by": "_look"},
-	"paint": {"label": "Paint", "blurb": "Lay one operation: `tool` (one of the table's tools, as `look` names them), `paint` (one of its paints, by name; none for a blend), `mix` (optional: other paints, by name, it may be mixed with on the palette, mark by mark, wherever a mix is nearer the painting than the paint alone), `how` (sponge: a sponge's dabs; dab: a brush's dots; sweep: a brush's strokes, each pressed lighter or harder to the width the painting asks for; line: the painting's own lines in that paint, traced and drawn, pressed to their width - a thick brush draws a hairline with its tip; blend: a clean brush drags the paint already on across edges the painting softens - feathering, smudging; pat: a powder pressed on with a puff), `where` (\"all\", or a closed SVG path in millimeters on the grid - the region the operation works in; it lays paint only where the painting asks for it there), `strength` (0.1-1: how thick the paint may go on; for a blend, how much it moves), `seconds` (the most it may take), `beat` (the episode's beat it is laid in, as `look` names them) and an `id`. Answers with what it laid, how long it took, how much nearer the painting the canvas came, and the look.",
-		"args": {"id": {"type": "string"}, "beat": {"type": "string"}, "tool": {"type": "string"}, "paint": {"type": "string"},
-			"mix": {"type": "array", "items": {"type": "string"}},
-			"how": {"type": "string"}, "where": {"type": "string"}, "strength": {"type": "number"},
-				"seconds": {"type": "number"}},
+	"look": {"writes": "nothing", "by": "_look"},
+	"paint": {"args": {"id": {"type": "string"}, "beat": {"type": "string"}, "tool": {"type": "string"},
+			"paint": {"type": "string"}, "mix": {"type": "array", "items": {"type": "string"}}, "how": {"type": "string"},
+			"where": {"type": "string"}, "strength": {"type": "number"}, "seconds": {"type": "number"}},
 		"required": ["beat", "tool", "how", "where"], "writes": "draft", "by": "_paint"},
-	"undo": {"label": "Undo", "blurb": "Take back the last operation laid, the canvas as it was before it.", "writes": "draft",
-		"by": "_undo"},
-	"submit": {"label": "Submit", "blurb": "Hand the painting in as it now stands: `name` it in a few plain words. Answers with what keeps it from being handed in, if anything; otherwise the painting is done, and so is your work.",
-		"args": {"name": {"type": "string"}}, "writes": "job", "by": "_submit"},
+	"undo": {"writes": "draft", "by": "_undo"},
+	"submit": {"args": {"name": {"type": "string"}}, "writes": "job", "by": "_submit"},
 }
 
 var dir := ""
@@ -88,10 +84,7 @@ func _init(job_dir: String, table_doc: Dictionary, plan_doc: Dictionary, referen
 		_find_tools()
 		return
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in DirAccess.get_files_at(dir):
-		var fs := String(f)
-		if fs == SUBMITTED or fs == "tools.jsonl" or (fs.begins_with("look_") and fs.ends_with(".jpg")):
-			DirAccess.remove_absolute(dir.path_join(fs))
+	clear_run(dir, true)
 	skins = Skins.skins_of(table)
 	_ref = Image.load_from_file(reference) if FileAccess.file_exists(reference) else null
 	_find_tools()
@@ -148,7 +141,7 @@ func ready() -> bool:
 
 
 func instructions() -> String:
-	return "Tools for painting the face again at the table, an operation at a time: look at the painting and the canvas, lay an operation, undo it, and hand the painting in."
+	return say("instructions")
 
 
 func _one_at_a_time() -> bool:
@@ -157,7 +150,7 @@ func _one_at_a_time() -> bool:
 
 func _refuse(_name: String) -> Dictionary:
 	if _released:
-		return {"text": "The painting has been handed in and its tools are closed.", "error": true}
+		return {"text": reply("closed"), "error": true}
 	return {}
 
 
@@ -173,7 +166,7 @@ func _call(name: String, args: Dictionary) -> Dictionary:
 
 func _lay(name: String, args: Dictionary) -> Dictionary:
 	if not ready():
-		return {"text": "There is no painting to copy, or no tool on the table to paint with.", "error": true}
+		return {"text": reply("not_ready"), "error": true}
 	_begin()
 	return run(name, args)
 
@@ -255,7 +248,8 @@ func _find_beats() -> void:
 	for pos: Variant in spread.get("positions", []):
 		k += 1
 		var pd: Dictionary = pos if pos is Dictionary else {}
-		_beats.append({"key": str(k), "name": String(pd.get("name", "stage %d" % k)), "work": String(pd.get("work", ""))})
+		_beats.append({"key": str(k), "name": String(pd.get("name", reply("stage", {"n": k}))),
+			"work": String(pd.get("work", ""))})
 	_beats.append({"key": "close", "name": "close", "work": String(plan.get("work_close", ""))})
 
 
@@ -290,21 +284,24 @@ func _paint_of(v: Variant) -> Dictionary:
 
 func _paint(args: Dictionary) -> Dictionary:
 	if _ops.size() >= PAINTS_MOST:
-		return {"text": "No operations left: submit the painting.", "error": true}
+		return {"text": reply("no_ops"), "error": true}
 	var beat := _beat_of(args.get("beat", ""))
 	var tool := _tool_of(args.get("tool", ""))
 	var paint := _paint_of(args.get("paint", ""))
 	var how := str(args.get("how", "")).strip_edges().to_lower()
 	var wrong := PackedStringArray()
 	if beat.is_empty():
-		wrong.append("`beat` is one of %s" % ", ".join(_beats.map(func(b: Dictionary) -> String: return "\"%s\"" % b["key"])))
+		wrong.append(reply("wrong_beat",
+			{"beats": ", ".join(_beats.map(func(b: Dictionary) -> String: return "\"%s\"" % b["key"]))}))
 	if tool.is_empty():
-		wrong.append("`tool` is one of %s" % ", ".join(_tools.map(func(t: Dictionary) -> String: return "\"%s\"" % t["name"])))
+		wrong.append(reply("wrong_tool",
+			{"tools": ", ".join(_tools.map(func(t: Dictionary) -> String: return "\"%s\"" % t["name"]))}))
 	# a blend lays no paint of its own: the brush is clean
 	if how == "blend":
-		paint = {"name": "nothing - a clean brush", "pot": "", "color": _ground, "powder": false}
+		paint = {"name": reply("clean_brush"), "pot": "", "color": _ground, "powder": false}
 	if paint.is_empty():
-		wrong.append("`paint` is one of %s" % ", ".join(_paints.map(func(p: Dictionary) -> String: return "\"%s\"" % p["name"])))
+		wrong.append(reply("wrong_paint",
+			{"paints": ", ".join(_paints.map(func(p: Dictionary) -> String: return "\"%s\"" % p["name"]))}))
 	# what it may be mixed with on the palette, mark by mark
 	var mixes: Array = []
 	var mix_of: Variant = args.get("mix", [])
@@ -313,20 +310,20 @@ func _paint(args: Dictionary) -> Dictionary:
 			continue
 		var mp := _paint_of(m)
 		if mp.is_empty() or bool(mp.get("powder", false)):
-			wrong.append("`mix` names creams on the table: %s" % ", ".join(_paints.filter(func(p: Dictionary) -> bool: return not bool(p.get("powder", false))).map(
-					func(p: Dictionary) -> String: return "\"%s\"" % p["name"])))
+			wrong.append(reply("wrong_mix", {"creams": ", ".join(_paints.filter(func(p: Dictionary) -> bool: return not bool(p.get("powder", false))).map(
+					func(p: Dictionary) -> String: return "\"%s\"" % p["name"]))}))
 			break
 		if how != "blend" and mp["name"] != paint.get("name") and not mixes.has(mp):
 			mixes.append(mp)
 	if not HOWS.has(how) and not FINISHES.has(how):
-		wrong.append("`how` is one of %s" % ", ".join(PackedStringArray(HOWS.keys() + FINISHES.keys())))
+		wrong.append(reply("wrong_how", {"hows": ", ".join(PackedStringArray(HOWS.keys() + FINISHES.keys()))}))
 	elif not tool.is_empty():
 		var kind := String(tool["kind"])
 		if (how == "sponge" and kind != "sponge") or (how in ["dab", "sweep", "line", "blend"] and kind != "brush") \
 			or (how == "pat" and kind != "puff"):
-			wrong.append("a %s does not lay `%s`" % [kind, how])
+			wrong.append(reply("wrong_kind", {"kind": kind, "how": how}))
 		elif String(tool.get("tip", "")) == SWAB_TIP and how != "blend":
-			wrong.append("a cotton swab lays no paint: it only blends")
+			wrong.append(reply("swab"))
 	var where := str(args.get("where", "")).strip_edges()
 	var region := PackedByteArray()
 	if where.to_lower() == "all":
@@ -336,13 +333,13 @@ func _paint(args: Dictionary) -> Dictionary:
 		var cov := Skins.cover({"kind": "fill", "d": path}, Rect2(Vector2.ZERO, _frame), PaintLayers.PX, _outline, _frame) \
 			if not path.is_empty() else null
 		if cov == null:
-			wrong.append("`where` is \"all\" or a closed SVG path (M, L, C, Q, A, Z ...) in millimeters")
+			wrong.append(reply("wrong_where"))
 		else:
 			region = WorkPaint.covered_in(cov)
 			if region.count(1) == 0:
-				wrong.append("`where` lies off the surface")
+				wrong.append(reply("off_surface"))
 	if not wrong.is_empty():
-		return {"text": "Not laid: " + "; ".join(wrong) + ".", "error": true}
+		return {"text": reply("not_laid", {"wrong": "; ".join(wrong)}), "error": true}
 	var id := str(args.get("id", "")).strip_edges()
 	if id.is_empty() or _ops.any(func(o: Dictionary) -> bool: return String(o["id"]) == id):
 		id = "%s %d" % [how, _ops.size() + 1]
@@ -386,17 +383,14 @@ func _paint(args: Dictionary) -> Dictionary:
 			op["base"] = true
 	_ops.append(op)
 	var after := _pl.off()
-	var said := "Laid \"%s\" in %s: %d marks in %.0f s; the canvas %.1f off the painting on average, from %.1f.%s" \
-		% [id, beat["name"], int(op["marks"]),
-		float(op["took"]), after, before, " It laid nothing: the painting asks for none of that paint there, with that tool."
-			if int(op["marks"]) == 0 and not FINISHES.has(how) else ""]
-	# a line's lines found in the painting: how many it drew, and how long the rest would take (a whole crackle needs the time)
+	# a line's lines found in the painting: how many it drew, and how long the rest would take
 	var tr: Dictionary = op.get("traced", {})
-	if int(tr.get("lines", 0)) > 0:
-		said += " It found %d lines of that paint in the painting there (%.0f mm in all) and drew %d of them%s." \
-			% [int(tr["lines"]),
-			float(tr["mm"]), int(tr["drawn"]), "" if int(tr["drawn"]) >= int(tr["lines"]) else
-			"; about %.0f s more would draw the rest" % float(tr["left_seconds"])]
+	var traced := int(tr.get("lines", 0)) > 0
+	var said := reply("laid", {"id": id, "beat": beat["name"], "marks": int(op["marks"]), "took": "%.0f" % float(op["took"]),
+		"after": "%.1f" % after, "before": "%.1f" % before, "nothing": int(op["marks"]) == 0 and not FINISHES.has(how),
+		"traced": traced, "lines": int(tr.get("lines", 0)), "mm": "%.0f" % float(tr.get("mm", 0.0)),
+		"drawn": int(tr.get("drawn", 0)), "all": not traced or int(tr["drawn"]) >= int(tr["lines"]),
+		"left": "%.0f" % float(tr.get("left_seconds", 0.0))})
 	var look := _look()
 	look["text"] = said + "\n\n" + String(look["text"])
 	return look
@@ -409,8 +403,7 @@ func _snapshot() -> Dictionary:
 
 func _undo() -> Dictionary:
 	if _ops.is_empty() or _snaps.is_empty():
-		return {"text": "Nothing to take back%s." % (" (only the last %d can be)" % UNDO_KEEP if not _ops.is_empty() else ""),
-			"error": true}
+		return {"text": reply("undo_none", {"kept": UNDO_KEEP if not _ops.is_empty() else 0}), "error": true}
 	var sn: Dictionary = _snaps.pop_back()
 	_pl.pre = sn["pre"]
 	_pl.alp = sn["alp"]
@@ -420,7 +413,7 @@ func _undo() -> Dictionary:
 	var op: Dictionary = _ops.pop_back()
 	_laid.erase(op["id"])
 	var look := _look()
-	look["text"] = "Took back \"%s\".\n\n%s" % [op["id"], look["text"]]
+	look["text"] = reply("took_back", {"id": op["id"]}) + "\n\n" + String(look["text"])
 	return look
 
 
@@ -428,7 +421,7 @@ func _undo() -> Dictionary:
 
 func _look() -> Dictionary:
 	if _looks >= LOOKS:
-		return {"text": "No looks left: submit the painting.", "error": false}
+		return {"text": reply("no_looks"), "error": false}
 	_looks += 1
 	var img := _picture()
 	Files.save_image(img, dir.path_join("look_%02d.jpg" % _looks))
@@ -479,31 +472,33 @@ func _picture() -> Image:
 ## What `look` says: the time used and left, the beats and what each was planned to paint with the operations laid in it, the
 ## tools and the paints.
 func _said() -> String:
-	var lines := PackedStringArray()
 	var used := 0.0
 	for o: Variant in _ops:
 		used += float((o as Dictionary)["took"])
-	lines.append("THE PICTURES: the painting to copy (left), the canvas as it stands (middle), and where the canvas is still off the painting (right: brighter is further off). Grid lines every 10 mm, brighter every 50; [0, 0] is the top left. The canvas is %.1f off the painting on average." % _pl.off())
-	lines.append("TIME: %.0f s of the painting's %.0f s used." % [used, BUDGET])
-	lines.append("THE BEATS and what each was planned to paint:")
+	var beats := PackedStringArray()
 	for b: Variant in _beats:
 		var bd: Dictionary = b
-		var laid := _ops.filter(func(o: Dictionary) -> bool: return String(o["beat"]) == String(bd["key"]))
-		lines.append("- \"%s\" (%s): %s"
-			% [bd["key"], bd["name"], String(bd["work"]).left(400) if not String(bd["work"]).is_empty() else "-"])
-		for o: Variant in laid:
+		beats.append(reply("look_beat", {"key": bd["key"], "name": bd["name"],
+			"work": String(bd["work"]).left(400) if not String(bd["work"]).is_empty() else "-"}))
+		for o: Variant in _ops:
 			var od: Dictionary = o
-			var mixed := "" if (od.get("mix", []) as Array).is_empty() else " mixed with " + ", ".join(od["mix"])
-			lines.append("    \"%s\": %s, %s%s with the %s in %s, strength %.2f - %d marks, %.0f s"
-				% [od["id"], od["how"], od["paint"], mixed, od["tool"],
-				"the whole surface" if String(od["where"]) == "all" else "a region", float(od["strength"]), int(od["marks"]),
-					float(od["took"])])
-	lines.append("THE TOOLS: " + ", ".join(_tools.map(func(t: Dictionary) -> String: return "\"%s\" (a %s, %.0f mm)" % [t["name"],
-		"cotton swab, which lays no paint and only blends" if String(t.get("tip", "")) == SWAB_TIP else t["kind"],
-			float(t["mm"])])))
-	lines.append("THE PAINTS: " + ", ".join(_paints.map(func(p: Dictionary) -> String: return "\"%s\" %s%s" % [p["name"], "#" + (p["color"] as Color).to_html(false), " (a powder)" if bool(p["powder"]) else ""])))
-	lines.append("Looks left: %d. Operations left: %d." % [LOOKS - _looks, PAINTS_MOST - _ops.size()])
-	return "\n".join(lines)
+			if String(od["beat"]) != String(bd["key"]):
+				continue
+			beats.append("    " + reply("look_op", {"id": od["id"], "how": od["how"], "paint": od["paint"],
+				"mixed": ", ".join(od.get("mix", [])), "tool": od["tool"], "whole": String(od["where"]) == "all",
+				"strength": "%.2f" % float(od["strength"]), "marks": int(od["marks"]), "took": "%.0f" % float(od["took"])}))
+	var tools := PackedStringArray()
+	for t: Variant in _tools:
+		var td: Dictionary = t
+		tools.append(reply("look_tool", {"name": td["name"], "swab": String(td.get("tip", "")) == SWAB_TIP, "kind": td["kind"],
+			"mm": "%.0f" % float(td["mm"])}))
+	var paints := PackedStringArray()
+	for p: Variant in _paints:
+		var pd: Dictionary = p
+		paints.append(reply("look_paint", {"name": pd["name"], "color": "#" + (pd["color"] as Color).to_html(false),
+			"powder": bool(pd["powder"])}))
+	return reply("looked", {"off": "%.1f" % _pl.off(), "used": "%.0f" % used, "budget": "%.0f" % BUDGET, "beats": beats,
+		"tools": ", ".join(tools), "paints": ", ".join(paints), "looks": LOOKS - _looks, "ops": PAINTS_MOST - _ops.size()})
 
 
 # --- handing it in --------------------------------------------------------------------------------------------------------------
@@ -537,11 +532,11 @@ func _submit(args: Dictionary) -> Dictionary:
 	if args.get("name") is String and not String(args["name"]).strip_edges().is_empty():
 		_name = String(args["name"]).strip_edges()
 	if _ops.is_empty():
-		return {"text": "Nothing is painted yet: lay operations with `paint`.", "error": true}
+		return {"text": reply("nothing_painted"), "error": true}
 	if _name.is_empty():
-		return {"text": "Name the painting (`submit` with `name`): what it is, in a few plain words.", "error": true}
-	var err := Files.write_text(dir.path_join(SUBMITTED), JSON.stringify(designs(), "\t"))
+		return {"text": reply("unnamed"), "error": true}
+	var err := Files.write_text(dir.path_join(SUBMISSION), JSON.stringify(designs(), "\t"))
 	if not err.is_empty():
-		return {"text": "The painting could not be handed in: %s" % err, "error": true}
+		return {"text": reply("unwritten", {"error": err}), "error": true}
 	submitted = true
-	return {"text": "Handed in. The painting is done - your work is done; end with one short line."}
+	return {"text": reply("handed_in")}

@@ -1,0 +1,9 @@
+{
+	"label": "Camera",
+	"blurb": "How the camera of the format the note is shown in moves: how severe the shots it plans are, and how a flown camera follows what it turns to.",
+	"properties": {
+		"severity": {"type": "share", "label": "Severity", "step": 0.05, "when": "camera",
+			"blurb": "How severe the format's own shots are, one knob over them: 0 a slow gentle drift that barely turns and never cuts, 1 the default, 2 fast, restless and cinematic, with real jump cuts. It scales how far a shot may swing, how long a move lasts and how deep a push goes."}
+	},
+	"properties_of": [{"script": "res://src/motion/camera_follow.gd", "constant": "FIELDS", "each": {"unset": null, "when": "follow"}}]
+}

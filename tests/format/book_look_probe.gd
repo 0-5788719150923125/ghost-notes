@@ -249,11 +249,11 @@ func _run() -> void:
 			if _track:
 				_follow(format, bk, t)
 			# The end of a turn, frame by frame: the last frames of the leaf and the first after it lies down.
-			if _settle > 0 and bk._turn_t >= bk._turn_len - 3.0 * DT:
+			if _settle > 0 and bk.book.turn_t >= bk._turn_len - 3.0 * DT:
 				await get_tree().process_frame
 				stage.get_texture().get_image().save_png("%s_end_%02d.png" % [_out, _settle_i])
 				_settle_i += 1
-			elif _settle > 0 and _was_turning and bk._turn_t < 0.0:
+			elif _settle > 0 and _was_turning and bk.book.turn_t < 0.0:
 				for f in 4:
 					if f > 0:
 						t += DT
@@ -266,8 +266,8 @@ func _run() -> void:
 					_settle_i += 1
 				print("book_look_probe: turn ended at t=%.2f, %d frames written" % [t, _settle_i])
 				_settle -= 1
-			_was_turning = bk._turn_t >= 0.0
-			if _turns > 0 and bk._turn_t >= 0.8 and bk._turn_t < 0.8 + DT:
+			_was_turning = bk.book.turn_t >= 0.0
+			if _turns > 0 and bk.book.turn_t >= 0.8 and bk.book.turn_t < 0.8 + DT:
 				await get_tree().process_frame
 				var ti := stage.get_texture().get_image()
 				ti.save_png("%s_turn_t%04d.png" % [_out, int(t)])
@@ -276,8 +276,8 @@ func _run() -> void:
 		if _eye != Vector3.INF:
 			# a fixed look at the book from where `--eye` says, at `--look` (meters from the book's middle), not the show's own
 			var bkc := format.part(BoundBookPart) as BoundBookPart
-			var at: Vector3 = bkc._book.global_position
-			bkc._cam.global_transform = Transform3D(Basis.IDENTITY, at + _eye).looking_at(at + _look, Vector3.UP)
+			var at: Vector3 = bkc.book.node.global_position
+			bkc.book.cam.global_transform = Transform3D(Basis.IDENTITY, at + _eye).looking_at(at + _look, Vector3.UP)
 		await get_tree().process_frame
 		var img := stage.get_texture().get_image()
 		var path := "%s_t%04d.png" % [_out, int(want)] if is_equal_approx(float(want), roundf(want)) else "%s_t%06.1f.png" \
@@ -298,7 +298,7 @@ func _run() -> void:
 	for p in _pages:
 		var bv := format.part(BookPagePart) as BookPagePart
 		var c: BookPagePart.PageCanvas = bv._canvases[0]
-		bv._slot_page[0] = int(p)
+		bv.drawing.page_of[0] = int(p)
 		c.page = int(p)
 		c.position = Vector2(bv._page_pad() if int(p) % 2 == 0 else 0.0, bv._page_pad_top())
 		c.hl = {}
@@ -461,8 +461,8 @@ func _audit_run(body: String, words: Array, live: float) -> Array:
 		else:
 			opens.append(opens[opens.size() - 1])
 	var writes: Array = []
-	for i in pg._actions.size():
-		if (pg._actions[i] as Dictionary).has("map"):
+	for i in pg.state.actions.size():
+		if (pg.state.actions[i] as Dictionary).has("map"):
 			writes.append(i)
 	var times_of := {}
 	var drawn_of := {}
@@ -477,7 +477,7 @@ func _audit_run(body: String, words: Array, live: float) -> Array:
 			n = 0
 			while n < words.size() and opens[n] <= t + live:
 				n += 1
-		pg._now = t
+		pg.state.now = t
 		format.take_words(words.slice(0, n) if n < words.size() else words)
 		for i in writes:
 			if float(pen._plan[i]["start"]) <= t and t <= float(pen._plan[i]["end"]) + 0.5:
@@ -490,7 +490,7 @@ func _audit_run(body: String, words: Array, live: float) -> Array:
 		t += 0.1
 	var out: Array = []
 	for i in writes:
-		var a: Dictionary = pg._actions[i]
+		var a: Dictionary = pg.state.actions[i]
 		var said: Array = []
 		for k in a["own"]:
 			said.append(Vector2(pen._word_t0(k), pen._word_t1(k)))
@@ -527,14 +527,14 @@ var _framing_said := ""
 
 ## One frame of the eye at show time [param t]: its speeds since the last, the audits fed, the framing's change said.
 func _follow(format: Format, bk: BoundBookPart, t: float) -> void:
-	var cam: Camera3D = bk._cam
+	var cam: Camera3D = bk.book.cam
 	var pc = format.part_by("page_camera")
 	if cam == null or pc == null:
 		return
 	var xf := cam.global_transform
 	var aim: Vector3 = pc.camera_aim()
 	var dist: float = pc.distance()
-	var page_m: float = bk._book.scale.x
+	var page_m: float = bk.book.node.scale.x
 	if not _track_last.is_empty():
 		var dt := t - float(_track_last["t"])
 		if dt > 0.0:
@@ -562,7 +562,7 @@ func _follow(format: Format, bk: BoundBookPart, t: float) -> void:
 func _add_moments(format: Format) -> void:
 	var tp = format.answerer("the_pages")
 	var bk := format.part(BoundBookPart) as BoundBookPart
-	var lay: BookLayout = tp._layout
+	var lay: BookLayout = tp.pages.layout
 	if lay == null or lay.pages.size() < 4:
 		return
 	var p0: Array = (lay.pages[0] as Dictionary)["words"]
@@ -572,7 +572,7 @@ func _add_moments(format: Format) -> void:
 		n = (lay.pages[3] as Dictionary)["words"]
 	if p0.is_empty() or p1.is_empty() or n.is_empty():
 		return
-	var said: Dictionary = tp._lay_t0
+	var said: Dictionary = tp.pages.lay_t0
 	var lift := float(said.get(int(n[0]), 0.0)) - float(bk._turn_lead())
 	var land := lift + float(bk.turn_secs(0))
 	var at := {"1_left": float(said.get(int(p0[p0.size() / 2]), 0.0)), "2_pan": float(said.get(int(p1[0]), 0.0)) - 0.2,

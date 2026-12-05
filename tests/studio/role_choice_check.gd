@@ -37,9 +37,9 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	var was_library := Library.root
 	var was_root := TableEpisode.root
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Library.root = ROOT.path_join("library")
-	Library.discard = func(path: String) -> int: return DirAccess.remove_absolute(path)
+	Library.discard = Files.remove_tree
 	TableEpisode.root = ROOT.path_join("table")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ROOT.path_join("table")))
 	_studio()
@@ -49,7 +49,7 @@ func _run() -> void:
 	Library.root = was_library
 	Library.discard = Callable()
 	TableEpisode.root = was_root
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("role_choice_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -164,13 +164,3 @@ func _without_faces(parts: Array) -> Array:
 		else:
 			out.append(p)
 	return out
-
-
-func _clean(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_clean(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)

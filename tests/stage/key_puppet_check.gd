@@ -9,6 +9,11 @@ extends SceneTree
 ## - A MOUTH WITH NO DRAWINGS OPENS ITS JAW: half open turns the jaw half the rig's `open` and drops it half its `drop`
 ##   (CONTROL: shut, the jaw is at rest). A sheet with mouths shows its open drawing and keeps the jaw shut.
 ## - ITS EYES ARE ITS LIDS: shut 0.7, every lid at 0.7.
+## - A POSE ANY RIG HAS: `explain_left` points its left arm's first bone down and out (120 degrees on the screen), so the arm
+##   drawn pointing left turns -60; half mixed, half as far (CONTROL: unmixed, it is as drawn).
+## - A SKIN TEARS WHERE A LIMB SWINGS FAR ([method PuppetBody.torn_of]): its arm turned 90 tears more of the body's skin than a
+##   pose may, and a pose of it reaches less than all the way ([method PuppetBody.reach_of]); turned 2, under half of that tears
+##   and it reaches wholly (CONTROL). Its jaw, a piece weighted wholly to its bone, never tears however far it turns.
 ## - NO STATE OF ITS OWN: the same pose reached from two different poses before it is drawn the same, bone for bone.
 ## - ITS FACE ENDS AT ITS MOUTH: the rig's hinge and drop say how far down a close must hold it (CONTROL: with no mouth
 ##   marked, its eyes say so).
@@ -56,6 +61,26 @@ func _init() -> void:
 	var lids: Array = kp._cel.lids
 	_check(not lids.is_empty() and lids.all(func(l: PuppetLid) -> bool: return is_equal_approx(l._close, 0.7)),
 		"its eyes are its lids, shut as far as keyed")
+
+	kp.pose(_pose({"pose": "explain_left", "pose_mix": 1.0}), Vector2.ZERO, 128.0)
+	var arm := rad_to_deg(_bone(kp, "arm_l").rotation)
+	_check(is_equal_approx(arm, -60.0), "a pose any rig has turns its arm where the pose points it (%.1f)" % arm)
+	kp.pose(_pose({"pose": "explain_left", "pose_mix": 0.5}), Vector2.ZERO, 128.0)
+	arm = rad_to_deg(_bone(kp, "arm_l").rotation)
+	_check(is_equal_approx(arm, -30.0), "half mixed, half as far (%.1f)" % arm)
+	kp.pose(_pose({"pose": "explain_left"}), Vector2.ZERO, 128.0)
+	_check(is_zero_approx(_bone(kp, "arm_l").rotation), "CONTROL: unmixed, it is as drawn")
+
+	var far := PuppetBody.torn_of(r, {"arm_l": 90.0})
+	var near := PuppetBody.torn_of(r, {"arm_l": 2.0})
+	_check(far > PuppetBody.TEAR_MOST, "its arm turned 90 tears more of its skin than a pose may (%.3f)" % far)
+	_check(near < PuppetBody.TEAR_MOST * 0.5, "CONTROL: turned 2, under half of that tears (%.3f)" % near)
+	_check(is_zero_approx(PuppetBody.torn_of(r, {"jaw": 60.0})), "its jaw, a piece weighted wholly to it, never tears")
+	r.data["poses"] = {"swing": {"arm_l": 90.0}, "stir": {"arm_l": 2.0}}
+	var swing := PuppetBody.reach_of(r, "swing")
+	_check(swing < 1.0 and is_equal_approx(PuppetBody.reach_of(r, "stir"), 1.0),
+		"a pose that swings it far reaches %.2f of the way; one that stirs it, all of it" % swing)
+	r.data["poses"] = {}
 
 	var a := KeyPuppet.new(r)
 	var b := KeyPuppet.new(r)

@@ -76,3 +76,8 @@ prompt:
   - "Answer with ONE JSON object and nothing else:"
   - ""
   - '{"tags": ["<a tag>", "<another tag>"]}'
+
+# What the step's job is, said to the person: what the ⟳ on its Pipeline row does, once tags are written and before.
+job:
+  again: Write this episode's tags again
+  first: Write this episode's tags now

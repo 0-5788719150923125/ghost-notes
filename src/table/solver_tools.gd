@@ -24,7 +24,10 @@ class_name SolverTools
 ## framed as a computation is not solved.
 ##
 ## What is submitted depends on the problem's `check` ([method kind_of]): a "proof" is a Lean file, accepted only VERIFIED; a
-## "computation" is the result in words with the runs that show it, each one that ran to its end.
+## "computation" is the result in words with the runs that show it, each one that ran to its end. What the solver reads of its
+## tools and their answers, and what a viewer is told of the check, is rules/table/solver.yaml's.
+
+const RULES := "table/solver"
 
 ## The file a submission is written to, in the job's folder: what the producer lands.
 const SUBMITTED := "submitted.json"
@@ -42,20 +45,16 @@ static var venv := "user://compute_venv"
 const RESUME_FIELDS := ["checks", "runs", "submitted"]
 
 const TOOLS := {
-	"notebook": {"label": "Notebook", "blurb": "Add a section to the worked solution, written for students: small cases computed, the method, the steps of the argument, the approaches that do not work and why, plain-words explanations, math in LaTeX between $...$. Sections are kept in order.",
-		"args": {"text": {"type": "string"}}, "required": ["text"], "writes": "episode", "by": "_add_section"},
-	"lean": {"label": "Lean", "blurb": "Check a whole Lean 4 file (start it with `import Mathlib`) against Mathlib. Answers with Lean's errors and warnings by line, the goals before each tactic, the library facts each step used, the axioms of each theorem, and VERIFIED or NOT VERIFIED. A file of #eval lines works as a calculator. Takes about half a minute.",
-		"args": {"code": {"type": "string"}}, "required": ["code"], "writes": "episode", "by": "_check_lean", "when": "_proving"},
-	"run": {"label": "Run", "blurb": "Run a Python 3 program (numpy, scipy and sympy are installed, and the standard library) in a sandbox: no network, no files but its own folder, which is kept between your runs. Answers with its exit status, what it printed and its errors. keep(name, y) or keep(name, x, y) - a builtin - keeps a named series of numbers (y against x, or against 0, 1, 2, ...; about=\"what it is\" optional) that drawings on a page can plot. Fix the random seed of anything random. Default time limit {seconds} s (seconds: up to {most}); memory 4 GB.",
-		"args": {"code": {"type": "string"}, "seconds": {"type": "number"}}, "required": ["code"], "writes": "episode",
+	"notebook": {"args": {"text": {"type": "string"}}, "required": ["text"], "writes": "episode", "by": "_add_section"},
+	"lean": {"args": {"code": {"type": "string"}}, "required": ["code"], "writes": "episode", "by": "_check_lean",
+		"when": "_proving"},
+	"run": {"args": {"code": {"type": "string"}, "seconds": {"type": "number"}}, "required": ["code"], "writes": "episode",
 		"by": "_run_program", "when": "_runnable"},
-	"submit_result": {"label": "Hand in the result", "tool": "submit", "blurb": "Hand in the result: what the computation found, in plain words with its numbers, and the numbers of the runs that show it - each one must have run to its end.",
-		"args": {"result": {"type": "string"}, "runs": {"type": "array", "items": {"type": "integer"}}},
-			"required": ["result", "runs"],
+	"submit_result": {"tool": "submit", "args": {"result": {"type": "string"}, "runs": {"type": "array",
+			"items": {"type": "integer"}}}, "required": ["result", "runs"],
 		"writes": "job", "by": "_hand_in_result", "when": "_computing"},
-	"submit_proof": {"label": "Hand in the proof", "tool": "submit",
-		"blurb": "Hand in the finished Lean file. It is checked again, and accepted only when VERIFIED.",
-		"args": {"code": {"type": "string"}}, "required": ["code"], "writes": "job", "by": "_hand_in_proof", "when": "_proving"},
+	"submit_proof": {"tool": "submit", "args": {"code": {"type": "string"}}, "required": ["code"], "writes": "job",
+		"by": "_hand_in_proof", "when": "_proving"},
 }
 
 var episode: TableEpisode
@@ -97,11 +96,7 @@ static func needs_of(p: Dictionary) -> Array:
 
 
 func instructions() -> String:
-	if kind_of(problem) == "computation":
-		return "Write up the worked solution with `notebook`, run Python with `run`, and hand in the result with `submit`."
-	return ("Write up the worked solution with `notebook`, check Lean files with `lean` (it is also a calculator: #eval)%s, and hand "
-		+ "in the finished proof with `submit`. The theorem is `main`, stated exactly as given.") \
-			% (", run Python with `run`" if can_run() else "")
+	return say("instructions", {"proof": kind_of(problem) != "computation", "run": can_run()})
 
 
 func _words() -> Dictionary:
@@ -110,12 +105,12 @@ func _words() -> Dictionary:
 
 func _refuse(_name: String) -> Dictionary:
 	if _released:
-		return {"text": "This work is handed in.", "error": true}
+		return {"text": reply("closed"), "error": true}
 	return {}
 
 
 func _no_tool(name: String) -> Dictionary:
-	return {"text": "", "error": "no tool '%s'" % name}
+	return {"text": "", "error": reply("no_tool", {"name": name})}
 
 
 func _computing() -> bool:
@@ -152,44 +147,44 @@ func _hand_in_proof(args: Dictionary) -> Dictionary:
 
 func _notebook(text: String) -> Dictionary:
 	if text.strip_edges().is_empty():
-		return {"text": "", "error": "nothing to add"}
+		return {"text": "", "error": reply("nothing_to_add")}
 	var old := episode.read_text("notebook")
 	var err := episode.write_text("notebook", (old.strip_edges() + "\n\n" if not old.strip_edges().is_empty() else "")
 		+ text.strip_edges() + "\n")
-	return {"text": "Added to the notebook."} if err.is_empty() else {"text": "", "error": err}
+	return {"text": reply("added")} if err.is_empty() else {"text": "", "error": err}
 
 
 func _lean(code: String, submitting: bool) -> Dictionary:
 	if code.strip_edges().is_empty():
-		return {"text": "", "error": "the file is empty"}
+		return {"text": "", "error": reply("empty_file")}
 	if checks >= MAX_CHECKS:
-		return {"text": "", "error": "no checks left (%d made): write up what you have in the notebook" % checks}
+		return {"text": "", "error": reply("no_checks", {"made": checks})}
 	checks += 1
 	# the Lean file as it stands is kept, whatever Lean says of it
 	episode.write_text("proof", code)
 	var got: Dictionary = await check(code, Array(problem.get("forbidden", [])), "main")
 	if not bool(got.get("ok", false)):
-		return {"text": "", "error": str(got.get("report", "the check could not run"))}
+		return {"text": "", "error": str(got["report"]) if got.has("report") else _unrun("check_unrun")}
 	var report := str(got.get("report", ""))
 	if not submitting:
 		return {"text": report}
 	if not bool(got.get("verified", false)):
-		return {"text": report + "\n\nNot accepted: only a VERIFIED file can be submitted."}
+		return {"text": reply("not_accepted", {"report": report})}
 	submitted = true
 	var err := Files.write_text(job_dir.path_join(SUBMITTED), JSON.stringify({"code": code,
 		"axioms": got.get("axioms", {}), "checks": checks, "seconds": got.get("seconds", 0.0)}, "\t"))
 	if not err.is_empty():
 		return {"text": "", "error": err}
-	return {"text": report + "\n\nAccepted. The proof is handed in."}
+	return {"text": reply("accepted_proof", {"report": report})}
 
 
 ## Run [param code] in the sandbox (see the class note), one run at a time - the folder is shared. The run is kept in the
 ## episode's `runs.json` and what it kept in `data.json`, whatever it did.
 func _run(code: String, seconds: Variant) -> Dictionary:
 	if code.strip_edges().is_empty():
-		return {"text": "", "error": "the program is empty"}
+		return {"text": "", "error": reply("empty_program")}
 	if runs >= MAX_RUNS:
-		return {"text": "", "error": "no runs left (%d made): write up what you have in the notebook" % runs}
+		return {"text": "", "error": reply("no_runs", {"made": runs})}
 	var tree := Engine.get_main_loop() as SceneTree
 	while _running:
 		await tree.create_timer(0.25).timeout
@@ -198,7 +193,7 @@ func _run(code: String, seconds: Variant) -> Dictionary:
 	var got: Dictionary = await run_code(code, job_dir.path_join("compute"), job_dir.path_join("run_io"), limit)
 	_running = false
 	if not bool(got.get("ok", false)):
-		return {"text": "", "error": str(got.get("error", "the run could not start"))}
+		return {"text": "", "error": str(got["error"]) if got.has("error") else _unrun("run_unstarted")}
 	runs += 1
 	var all := _runs()
 	var n := all.size() + 1
@@ -227,30 +222,20 @@ func _runs() -> Array:
 
 ## A run as the solver is shown it: how it ended, what it printed, its errors, what it kept.
 static func run_report(entry: Dictionary, kept: Dictionary) -> String:
-	var lines := PackedStringArray()
-	var how := "exit %d in %.1f s" % [int(entry.get("exit", -1)), float(entry.get("seconds", 0.0))]
-	if not str(entry.get("error", "")).is_empty():
-		how = "%s - %s" % [how, str(entry["error"])]
-	lines.append("Run %d: %s." % [int(entry.get("n", 0)), how])
-	lines.append("Printed:")
-	lines.append(str(entry.get("stdout", "")).strip_edges() if not str(entry.get("stdout", "")).strip_edges().is_empty()
-		else "(nothing)")
-	if not str(entry.get("stderr", "")).strip_edges().is_empty():
-		lines.append("Errors and warnings:")
-		lines.append(str(entry["stderr"]).strip_edges())
-	if not kept.is_empty():
-		var said := PackedStringArray()
-		for k: Variant in kept:
-			said.append("%s (%s)" % [k, series_summary((kept[k] as Dictionary).get("points", []))])
-		lines.append("Kept for drawings: " + ", ".join(said))
-	return "\n".join(lines)
+	var said := PackedStringArray()
+	for k: Variant in kept:
+		said.append("%s (%s)" % [k, series_summary((kept[k] as Dictionary).get("points", []))])
+	return Rules.say(RULES + ".run_report", {"n": int(entry.get("n", 0)), "exit": int(entry.get("exit", -1)),
+		"seconds": "%.1f" % float(entry.get("seconds", 0.0)), "error": str(entry.get("error", "")),
+		"printed": str(entry.get("stdout", "")).strip_edges(), "errors": str(entry.get("stderr", "")).strip_edges(),
+		"kept": ", ".join(said)})
 
 
 ## A kept series in a few words: how many points, and the range of each coordinate.
 static func series_summary(points: Variant) -> String:
 	var pts: Array = points if points is Array else []
 	if pts.is_empty():
-		return "no points"
+		return Rules.say(RULES + ".series", {"count": 0})
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	for p: Variant in pts:
@@ -258,8 +243,8 @@ static func series_summary(points: Variant) -> String:
 			var v := Vector2(float(p[0]), float(p[1]))
 			lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
 			hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.y))
-	return "%d point%s, x from %s to %s, y from %s to %s" % [pts.size(), "" if pts.size() == 1 else "s",
-		_short(lo.x), _short(hi.x), _short(lo.y), _short(hi.y)]
+	return Rules.say(RULES + ".series", {"count": pts.size(), "many": pts.size() != 1, "x_lo": _short(lo.x),
+		"x_hi": _short(hi.x), "y_lo": _short(lo.y), "y_hi": _short(hi.y)})
 
 
 static func _short(v: float) -> String:
@@ -272,26 +257,26 @@ static func _short(v: float) -> String:
 ## SUBMITTED]).
 func _submit_result(result: String, cited: Variant) -> Dictionary:
 	if result.strip_edges().is_empty():
-		return {"text": "", "error": "say what the computation found"}
+		return {"text": "", "error": reply("no_result")}
 	var all := _runs()
 	var picked: Array = []
 	for v: Variant in (cited if cited is Array else []):
 		var n := int(v)
 		if n < 1 or n > all.size():
-			return {"text": "", "error": "there is no run %d (%d made)" % [n, all.size()]}
+			return {"text": "", "error": reply("no_such_run", {"n": n, "made": all.size()})}
 		var r: Dictionary = all[n - 1]
 		if int(r.get("exit", -1)) != 0 or bool(r.get("timed_out", false)):
-			return {"text": "", "error": "run %d did not run to its end: name runs that did" % n}
+			return {"text": "", "error": reply("unfinished_run", {"n": n})}
 		if not picked.has(n):
 			picked.append(n)
 	if picked.is_empty():
-		return {"text": "", "error": "name the runs that show the result"}
+		return {"text": "", "error": reply("no_runs_named")}
 	var err := Files.write_text(job_dir.path_join(SUBMITTED), JSON.stringify({"computed": true,
 		"result": result.strip_edges(), "runs": picked, "count": all.size()}, "\t"))
 	if not err.is_empty():
 		return {"text": "", "error": err}
 	submitted = true
-	return {"text": "Accepted. The result is handed in."}
+	return {"text": reply("accepted_result")}
 
 
 ## Run [param code] in the sandbox ([code]hosts/compute/run.py[/code]), [param work] its folder, [param io_root] where each
@@ -300,11 +285,11 @@ func _submit_result(result: String, cited: Variant) -> Dictionary:
 static func run_code(code: String, work: String, io_root: String, seconds: float) -> Dictionary:
 	var bwrap := Deps.resolve("bwrap")
 	if bwrap.is_empty():
-		return {"ok": false, "error": "there is no sandbox to run code in: bubblewrap is not installed"}
+		return {"ok": false, "error": _unrun("no_sandbox")}
 	var py := Deps.venv_bin(venv, "python")
 	var host := BundledHosts.path("res://hosts/compute/run.py")
 	if not FileAccess.file_exists(py) or host.is_empty():
-		return {"ok": false, "error": "the compute environment is not installed yet"}
+		return {"ok": false, "error": _unrun("no_compute")}
 	DirAccess.make_dir_recursive_absolute(io_root)
 	var stamp := "%d_%d" % [Time.get_ticks_usec(), randi()]
 	var io := io_root.path_join(stamp)
@@ -317,18 +302,18 @@ static func run_code(code: String, work: String, io_root: String, seconds: float
 		return {"ok": false, "error": err}
 	var pid := Subprocess.start_logged(py, PackedStringArray(["-I", host, spec]), log, "solver run")
 	if pid <= 0:
-		return {"ok": false, "error": "the run could not start"}
+		return {"ok": false, "error": _unrun("run_unstarted")}
 	var tree := Engine.get_main_loop() as SceneTree
 	while Subprocess.alive(pid):
 		await tree.create_timer(0.25).timeout
 	var answer: Variant = JSON.parse_string(FileAccess.get_file_as_string(out)) if FileAccess.file_exists(out) else null
-	for f: Variant in [spec, out, io.path_join("code.py"), io.path_join("stdout.txt"), io.path_join("stderr.txt")]:
-		DirAccess.remove_absolute(f)
-	DirAccess.remove_absolute(io)
+	for f: String in [spec, out]:
+		Files.remove(f)
+	Files.remove_tree(io)
 	if not (answer is Dictionary):
 		var said := FileAccess.get_file_as_string(log)
-		return {"ok": false, "error": "the run failed: " + said.strip_edges().right(600)}
-	DirAccess.remove_absolute(log)
+		return {"ok": false, "error": _unrun("run_failed", said.strip_edges().right(600))}
+	Files.remove(log)
 	return answer
 
 
@@ -339,11 +324,11 @@ static func check(code: String, forbidden: Array, theorem := "main") -> Dictiona
 	var bench := Provision.workbench_path()
 	var lake := Provision.tool_path("lean", "lake")
 	if bench.is_empty() or lake.is_empty() or Provision.repl_path().is_empty():
-		return {"ok": false, "report": "Lean and Mathlib are not installed yet (Ghost Notes fetches them: about 11 GB)."}
+		return {"ok": false, "report": _unrun("no_lean")}
 	var py := Deps.venv_bin("user://math_venv", "python")
 	var host := BundledHosts.path("res://hosts/math/lean_unit.py")
 	if not FileAccess.file_exists(py) or host.is_empty():
-		return {"ok": false, "report": "the math environment is not installed yet"}
+		return {"ok": false, "report": _unrun("no_math")}
 	var work := ProjectSettings.globalize_path("user://lean/checks")
 	DirAccess.make_dir_recursive_absolute(work)
 	var stamp := "%d_%d" % [Time.get_ticks_usec(), randi()]
@@ -356,17 +341,17 @@ static func check(code: String, forbidden: Array, theorem := "main") -> Dictiona
 		return {"ok": false, "report": err}
 	var pid := Subprocess.start_logged(py, PackedStringArray(["-I", host, spec]), log, "lean check")
 	if pid <= 0:
-		return {"ok": false, "report": "the Lean check could not start"}
+		return {"ok": false, "report": _unrun("check_unstarted")}
 	var tree := Engine.get_main_loop() as SceneTree
 	while Subprocess.alive(pid):
 		await tree.create_timer(0.25).timeout
 	var answer: Variant = JSON.parse_string(FileAccess.get_file_as_string(out)) if FileAccess.file_exists(out) else null
-	for f: Variant in [spec, out]:
-		DirAccess.remove_absolute(f)
+	for f: String in [spec, out]:
+		Files.remove(f)
 	if not (answer is Dictionary):
 		var said := FileAccess.get_file_as_string(log)
-		return {"ok": false, "report": "the Lean check failed: " + said.strip_edges().right(600)}
-	DirAccess.remove_absolute(log)
+		return {"ok": false, "report": _unrun("check_failed", said.strip_edges().right(600))}
+	Files.remove(log)
 	return answer
 
 
@@ -386,13 +371,13 @@ static func land_problem(d: Variant, run := true) -> Dictionary:
 	for k: Variant in ["statement", "latex", "lean", "history", "computation"]:
 		out[k] = str(p.get(k, "")).strip_edges()
 	if String(out["statement"]).is_empty():
-		return {"error": "the plan's problem has no statement"}
+		return {"error": _problem_wrong("no_statement")}
 	out["check"] = "computation" if str(p.get("check", "")).strip_edges().to_lower() == "computation" else "proof"
 	if out["check"] == "computation":
 		if not run:
-			return {"error": "the plan's problem is a computation, and no code can run on this machine: frame a proof"}
+			return {"error": _problem_wrong("no_run")}
 		if String(out["computation"]).is_empty():
-			return {"error": "the plan's problem is a computation and does not say what is computed"}
+			return {"error": _problem_wrong("no_computation")}
 		out["lean"] = ""
 		out["forbidden"] = []
 		return out
@@ -404,7 +389,7 @@ static func land_problem(d: Variant, run := true) -> Dictionary:
 	lean = lean.trim_prefix("```lean").trim_suffix("```").strip_edges()
 	out["lean"] = lean
 	if not RegEx.create_from_string("^theorem\\s+main\\b").search(lean):
-		return {"error": "the plan's problem is a proof, and its Lean statement does not state theorem main"}
+		return {"error": _problem_wrong("no_main")}
 	var forbidden: Array = []
 	for f: Variant in (p.get("forbidden", []) if p.get("forbidden") is Array else []):
 		var name := str(f).strip_edges()
@@ -418,15 +403,25 @@ static func land_problem(d: Variant, run := true) -> Dictionary:
 ## What the check came to, in a sentence a viewer reads under the video: Lean's verdict with the versions it was checked in, a
 ## computation that ran, or a check that did not finish - "" with no solve.
 static func check_line(solve: Dictionary, problem: Dictionary) -> String:
+	var flag := ""
 	if bool(solve.get("verified", false)):
-		return ("The proof in this video was checked by the Lean theorem prover%s: every step, with no gaps and nothing assumed "
-			+ "beyond Lean's standard axioms.") % (" (Lean %s, Mathlib %s)" % [solve["lean"], solve["mathlib"]]
-			if not String(solve.get("lean", "")).is_empty() else "")
-	if bool(solve.get("computed", false)):
-		return ("The numbers and graphs in this video come from code that was run for it (Python, with NumPy, SciPy and SymPy). "
-			+ "A computation shows what happens in the cases it ran; it is not a proof for every case.")
-	if solve.is_empty():
+		flag = "verified"
+	elif bool(solve.get("computed", false)):
+		flag = "computed"
+	elif solve.is_empty():
 		return ""
-	return ("The computation for this episode did not settle the question, and the video says so." if kind_of(problem)
-		== "computation"
-		else "The formal check in Lean did not finish for this episode, and the video says so.")
+	else:
+		flag = "unsettled" if kind_of(problem) == "computation" else "unfinished"
+	return Rules.say(RULES + ".checked", {flag: true, "lean": str(solve.get("lean", "")),
+		"mathlib": str(solve.get("mathlib", ""))})
+
+
+## Why a run or a Lean check could not be made: the line of the rules' `unrun` that [param flag] names, [param log] the end of
+## what its host wrote.
+static func _unrun(flag: String, log := "") -> String:
+	return Rules.say(RULES + ".unrun", {flag: true, "log": log})
+
+
+## Why the plan's problem cannot stand: the line of the rules' `problem_wrong` that [param flag] names.
+static func _problem_wrong(flag: String) -> String:
+	return Rules.say(RULES + ".problem_wrong", {flag: true})

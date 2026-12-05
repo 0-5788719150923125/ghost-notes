@@ -26,31 +26,24 @@ class_name PuppeteerTools
 ##            through something, until it is fixed or handed in so twice
 ##
 ## What it writes is data - the laws are [Motions]'s, a formula is [Formula]'s - and nothing it writes runs as code. Every
-## picture counts against [constant LOOKS]; words cost nothing.
+## picture counts against [constant LOOKS]; words cost nothing. What the puppeteer reads of its tools and their answers is
+## rules/table/puppeteer.yaml's.
 
-const SUBMITTED := "submitted.json"
+const RULES := "table/puppeteer"
+const SUBMITTED := SUBMISSION
 ## How many pictures one puppeteer may take.
 const LOOKS := 30
 const RESUME_FIELDS := ["_acts", "_looks", "_watched", "_warned_unseen", "_laid", "_fonts", "submitted"]
-## What to ask of a picture of an act.
-const JUDGE := "Say what the six frames actually show, start to end: does each thing move as a held thing would - lifted before it travels, carried, set down - is it where the work is, can the viewer see what is done, and does anything pass through anything or leave the frame? Write the act again to fix what is wrong."
 
 const TOOLS := {
-	"parts": {"label": "Parts", "blurb": "The table as it is set, and what on it can be worked: each thing, where it stands, whether it can be moved whole, and its named parts - their joints, their points (where each is on the table now, in centimeters), their states, and what they run and emit.",
-		"writes": "nothing", "by": "_parts"},
-	"act": {"label": "Act", "blurb": "Put acts into the episode's work - an act with the name of one already there replaces it. Each act is written exactly as in the format you were shown. Answered, act by act, with what it does: how long it runs, how far and how fast each moving thing goes, anything passing through anything (and the moment it does), and anything that could not be kept and why.",
-		"args": {"acts": {"type": "array", "items": {"type": "object"},
-			"description": "acts, each {name, beat, about, length, tracks, cues}"}},
-		"required": ["acts"], "writes": "draft", "by": "_act"},
-	"remove": {"label": "Remove", "blurb": "Take acts out of the episode's work, by name.",
-		"args": {"names": {"type": "array", "items": {"type": "string"}}}, "required": ["names"], "writes": "draft",
-			"by": "_remove"},
-	"watch": {"label": "Watch", "blurb": "Watch one act on this episode's own table from the camera's place: one picture of six frames, start to end, left to right and down - one look.",
-		"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_watch"},
-	"model": {"label": "Model", "blurb": "What is built on this table as one act leaves it, close to and from four sides, by the table's own light: its shape, seen as the chair never sees it. A table with no assembly has nothing to show.",
-		"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_model"},
-	"submit": {"label": "Submit", "blurb": "Hand in the acts as they now stand. Answers with what keeps them from being handed in, if anything; otherwise the work is blocked, and so is your work.",
-		"writes": "job", "by": "_submit"},
+	"parts": {"writes": "nothing", "by": "_parts"},
+	"act": {"args": {"acts": {"type": "array", "items": {"type": "object"}}}, "required": ["acts"], "writes": "draft",
+		"by": "_act"},
+	"remove": {"args": {"names": {"type": "array", "items": {"type": "string"}}}, "required": ["names"], "writes": "draft",
+		"by": "_remove"},
+	"watch": {"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_watch"},
+	"model": {"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_model"},
+	"submit": {"writes": "job", "by": "_submit"},
 }
 
 var episode: TableEpisode
@@ -78,12 +71,8 @@ func _init(ep: TableEpisode, episode_plan: Dictionary, job_dir: String, table: D
 	_preview = TablePreview.new(ep, plan, dir.path_join("preview"))
 	# a run starts clean: a rerun works in the folder the last run left
 	DirAccess.make_dir_recursive_absolute(dir)
-	if keep:
-		return
-	for f in DirAccess.get_files_at(dir):
-		var fs := String(f)
-		if fs == SUBMITTED or fs == "tools.jsonl" or (fs.begins_with("look_") and fs.ends_with(".jpg")):
-			DirAccess.remove_absolute(dir.path_join(fs))
+	if not keep:
+		AgentToolset.clear_run(dir, true)
 
 
 ## The tools closed: the preview given back now, or - while a call bakes - its bake given up, and given back after.
@@ -96,7 +85,7 @@ func release() -> void:
 
 
 func instructions() -> String:
-	return "Tools for blocking the work done at the set table: read what on it can be worked, write acts and be told what they do, watch them from the camera, and submit them."
+	return say("instructions")
 
 
 ## One call at a time, and none once the tools are closed (as [SetDresserTools]).
@@ -106,7 +95,7 @@ func _one_at_a_time() -> bool:
 
 func _refuse(_name: String) -> Dictionary:
 	if _released:
-		return {"text": "The work has been handed in and its tools are closed.", "error": true}
+		return {"text": reply("closed"), "error": true}
 	return {}
 
 
@@ -140,7 +129,8 @@ func recover(entries: Array) -> void:
 					if String(e["tool"]) == "watch":
 						_watched[Manuscript.slug(String(args.get("name", "")))] = true
 			"submit":
-				if String(e.get("text", "")).begins_with("Not watched"):
+				var opening := _unseen_opening()
+				if not opening.is_empty() and String(e.get("text", "")).begins_with(opening):
 					_warned_unseen = true
 	var ink_path := dir.path_join("preview").path_join(WorkInk.FILE)
 	var ink: Variant = JSON.parse_string(FileAccess.get_file_as_string(ink_path)) if FileAccess.file_exists(ink_path) else null
@@ -152,19 +142,24 @@ func recover(entries: Array) -> void:
 	submitted = FileAccess.file_exists(dir.path_join(SUBMITTED))
 
 
+## The `unseen` reply's words before its first fill-in: how a run taken up again knows it was warned.
+func _unseen_opening() -> String:
+	return String(Rules.at(rules_file() + ".replies.unseen")).get_slice("{{", 0)
+
+
 func _parts() -> Dictionary:
 	if not TablePreview.can_set():
-		return {"text": "The table cannot be stood in this run: work from the table as you were told it."}
+		return {"text": reply("no_table")}
 	var got: Dictionary = await _preview.work(_table, draft())
 	if got.has("error"):
-		return {"text": "The table could not be stood: %s" % String(got["error"]), "error": true}
-	return {"text": "THE TABLE AS IT IS SET:\n" + String(got["parts"])}
+		return {"text": reply("unstood", {"error": String(got["error"])}), "error": true}
+	return {"text": reply("parts", {"parts": String(got["parts"])})}
 
 
 func _act(args: Dictionary) -> Dictionary:
 	var put := _put_acts(args)
 	if put.is_empty():
-		return {"text": "Nothing was put: give `acts`, a list of acts.", "error": true}
+		return {"text": reply("nothing_put"), "error": true}
 	return await _check_acts(put)
 
 
@@ -199,19 +194,16 @@ func _check_acts(put: Array) -> Dictionary:
 	for k: Variant in made["acts"]:
 		kept[String((k as Dictionary)["name"])] = true
 	if not TablePreview.can_set():
-		lines.append("(The table cannot be stood in this run: only what the format allows was checked.)")
-		for n: Variant in made["notes"]:
-			lines.append("- " + String(n))
-		return {"text": "\n".join(lines)}
+		return {"text": reply("unchecked", {"notes": Array(made["notes"]).map(func(n: Variant) -> String: return String(n))})}
 	# one table for the call: every act put is checked on it and what could not be kept read off it, never a table stood per act
 	var checking: Array = put.filter(func(nm: String) -> bool: return kept.has(nm))
 	var refused := await _lay_ink()
 	var got: Dictionary = await _preview.work_checks(_table, draft(), checking)
 	for nm: Variant in put:
 		if not kept.has(nm):
-			lines.append("\"%s\" could not be kept." % nm)
+			lines.append(reply("unkept", {"name": nm}))
 		elif got.has("error"):
-			lines.append("\"%s\" could not be played: %s" % [nm, String(got["error"])])
+			lines.append(reply("unplayed", {"name": nm, "error": String(got["error"])}))
 		else:
 			lines.append(String((got["texts"] as Dictionary).get(nm, "")))
 	var notes: Array = []
@@ -222,10 +214,8 @@ func _check_acts(put: Array) -> Dictionary:
 		if not notes.has(String(n)):
 			notes.append(String(n))
 	if not notes.is_empty():
-		lines.append("WHAT COULD NOT BE KEPT:")
-		for n: Variant in notes:
-			lines.append("- " + String(n))
-	lines.append("Acts in the work now: %s." % _names())
+		lines.append(reply("not_kept", {"notes": notes}))
+	lines.append(reply("acts_now", {"names": _names()}))
 	return {"text": "\n".join(lines)}
 
 
@@ -241,7 +231,7 @@ func _lay_ink() -> Array:
 	var got := await WorkInk.typeset(fresh, data if data is Dictionary else {}, dir.path_join("ink"))
 	if got.has("error"):
 		if not String(got["error"]).is_empty():
-			out.append("TeX could not lay out what is written: %s" % String(got["error"]))
+			out.append(reply("untypeset", {"error": String(got["error"])}))
 		return out
 	if got.get("fonts") is Dictionary:
 		_fonts.merge(got["fonts"], true)
@@ -254,8 +244,7 @@ func _lay_ink() -> Array:
 			for it: Variant in fresh:
 				if String((it as Dictionary)["id"]) == String((r as Dictionary).get("id", "")):
 					tex = String((it as Dictionary)["tex"])
-			out.append("TeX could not set \"%s\": %s - write it so that it sets"
-				% [tex.left(160), String((r as Dictionary).get("error", ""))])
+			out.append(reply("unset", {"tex": tex.left(160), "error": String((r as Dictionary).get("error", ""))}))
 	Files.write_text(dir.path_join("preview").path_join(WorkInk.FILE),
 		JSON.stringify({"items": _laid.values(), "fonts": _fonts}))
 	return out
@@ -268,53 +257,49 @@ func _remove(args: Dictionary) -> Dictionary:
 		if i >= 0:
 			gone.append(String((_acts[i] as Dictionary)["name"]))
 			_acts.remove_at(i)
-	return {"text": ("Taken out: %s. " % ", ".join(gone) if not gone.is_empty() else "Nothing by those names. ")
-		+ "Acts in the work now: %s." % _names()}
+	return {"text": reply("removed", {"gone": ", ".join(gone), "names": _names()})}
 
 
 func _watch(args: Dictionary) -> Dictionary:
 	var nm := Manuscript.slug(String(args.get("name", "")))
 	if _index_of(nm) < 0:
-		return {"text": "There is no act called \"%s\" (the acts: %s)." % [nm, _names()], "error": true}
+		return {"text": reply("no_act", {"name": nm, "names": _names()}), "error": true}
 	if _looks >= LOOKS:
-		return {"text": "No looks left: submit the work.", "error": true}
+		return {"text": reply("no_looks"), "error": true}
 	if not TablePreview.can_set() or not TablePreview.can_see():
-		return {"text": "No pictures can be taken in this run: judge the act by what `act` told you."}
+		return {"text": reply("no_watching")}
 	var got: Dictionary = await _preview.work_watch(_table, draft(), nm)
 	if got.has("error"):
-		return {"text": "\"%s\" could not be watched: %s" % [nm, String(got["error"])], "error": true}
+		return {"text": reply("unwatched", {"name": nm, "error": String(got["error"])}), "error": true}
 	_looks += 1
 	_watched[nm] = true
 	var frames := PackedStringArray()
 	for f: Variant in got["frames"]:
 		frames.append("%.1f s" % float(f))
 	# a watch is one look of six frames: it spends one of the looks, not six
-	return {"text": "\"%s\", one picture of six frames, left to right and down: %s into it.\n%s\nLooks left: %d (a watch is one)."
-		% [nm, ", ".join(frames), JUDGE, LOOKS - _looks],
+	return {"text": reply("watched", {"name": nm, "frames": ", ".join(frames), "left": LOOKS - _looks}),
 		"images": [got["image"]]}
 
 
 func _model(args: Dictionary) -> Dictionary:
 	var nm := Manuscript.slug(String(args.get("name", "")))
 	if _index_of(nm) < 0:
-		return {"text": "There is no act called \"%s\" (the acts: %s)." % [nm, _names()], "error": true}
+		return {"text": reply("no_act", {"name": nm, "names": _names()}), "error": true}
 	if _looks >= LOOKS:
-		return {"text": "No looks left: submit the work.", "error": true}
+		return {"text": reply("no_looks"), "error": true}
 	if not TablePreview.can_set() or not TablePreview.can_see():
-		return {"text": "No pictures can be taken in this run: judge it by the levels `act` told you."}
+		return {"text": reply("no_modeling")}
 	var got: Dictionary = await _preview.model_views(_table, draft(), nm)
 	if got.has("error"):
-		return {"text": "What \"%s\" leaves could not be shown: %s" % [nm, String(got["error"])], "error": true}
+		return {"text": reply("unmodeled", {"name": nm, "error": String(got["error"])}), "error": true}
 	_looks += 1
-	return {"text": "As \"%s\" leaves it, from four sides. Does it look like what it is meant to be, from every side? Looks left: %d." % [nm, LOOKS - _looks],
-		"images": [got["image"]]}
+	return {"text": reply("modeled", {"name": nm, "left": LOOKS - _looks}), "images": [got["image"]]}
 
 
 func _submit() -> Dictionary:
 	var made := Motions.sanitize_acts(draft(), episode.beat_count())
 	if (made["acts"] as Array).is_empty():
-		return {"text": "No act can be kept yet - put acts first.%s"
-			% (("\n" + "\n".join(made["notes"])) if not (made["notes"] as PackedStringArray).is_empty() else ""), "error": true}
+		return {"text": reply("no_act_kept", {"notes": Array(made["notes"])}), "error": true}
 	var unseen: Array = []
 	for a: Variant in made["acts"]:
 		# (what builds is known exactly from what `act` says of it: a look at it is the agent's to spend, never owed)
@@ -322,14 +307,14 @@ func _submit() -> Dictionary:
 			unseen.append(String((a as Dictionary)["name"]))
 	if not unseen.is_empty() and not _warned_unseen and TablePreview.can_see() and _looks < LOOKS:
 		_warned_unseen = true
-		return {"text": "Not watched since it was written: %s. Watch each, fix what it shows, then submit. (Submit again to hand the work in as it is.)" % ", ".join(unseen), "error": true}
+		return {"text": reply("unseen", {"names": ", ".join(unseen)}), "error": true}
 	var raw := draft()
 	var err := Files.write_text(dir.path_join(SUBMITTED), JSON.stringify(raw, "\t"))
 	if not err.is_empty():
-		return {"text": "The work could not be handed in: %s" % err, "error": true}
+		return {"text": reply("unwritten", {"error": err}), "error": true}
 	submitted = true
-	return {"text": "Handed in: %d act%s. The work is blocked - your work is done; end with one short line." % [
-		(made["acts"] as Array).size(), "" if (made["acts"] as Array).size() == 1 else "s"]}
+	var n := (made["acts"] as Array).size()
+	return {"text": reply("handed_in", {"acts": n, "one": n == 1})}
 
 
 func _index_of(name: String) -> int:
@@ -343,4 +328,4 @@ func _names() -> String:
 	var out := PackedStringArray()
 	for a: Variant in _acts:
 		out.append(String((a as Dictionary).get("name", "")))
-	return ", ".join(out) if not out.is_empty() else "none yet"
+	return ", ".join(out) if not out.is_empty() else reply("no_acts")

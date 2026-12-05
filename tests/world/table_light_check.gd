@@ -161,7 +161,7 @@ func _run() -> void:
 
 	Director.hold(false)
 	Director.detach()
-	_clear()
+	Files.remove_tree(DIR)
 	print("table_light_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -246,21 +246,10 @@ func _lay(cloth: String, extra: Dictionary, things: Dictionary = THINGS) -> void
 
 
 func _fixture() -> void:
-	_clear()
+	Files.remove_tree(DIR)
 	for cloth in ["dark", "pale"]:
 		var dir := DIR.path_join(cloth)
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 		var surf := Image.create(192, 128, false, Image.FORMAT_RGB8)
 		surf.fill(Color(0.18, 0.08, 0.1) if cloth == "dark" else Color(0.93, 0.9, 0.84))
 		surf.save_png(dir.path_join("surface.png"))
-
-
-func _clear() -> void:
-	for cloth in ["dark", "pale"]:
-		var da := DirAccess.open(DIR.path_join(cloth))
-		if da == null:
-			continue
-		for fn in da.get_files():
-			da.remove(fn)
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR.path_join(cloth)))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR))

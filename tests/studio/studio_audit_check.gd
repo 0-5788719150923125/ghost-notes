@@ -158,9 +158,7 @@ static func _moved_to(studio: Format, samples: RigSamples, t: float, key: String
 
 func _end(st: Dictionary, was_root: String) -> void:
 	PROBE.release(st)
-	var things := ThingLibrary.dir()
-	for f in DirAccess.get_files_at(things):
-		DirAccess.remove_absolute(things.path_join(f))
+	Files.remove_tree(ThingLibrary.dir())
 	Library.root = was_root
 	for _i in 3:
 		await get_tree().process_frame

@@ -158,7 +158,7 @@ func _run() -> void:
 	format._plan.slots[0] = {"pos": Vector3(9, 9, 9), "yaw": 0.0}
 	_ok(_snap(format._plan) != control, "the control: one field written, and the comparison sees it")
 
-	_clear()
+	Files.remove_tree(DIR)
 	print("table_plan_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -219,7 +219,7 @@ func _write_table(c: Dictionary) -> void:
 		f.store_string(JSON.stringify(c["table"]))
 		f.close()
 	elif FileAccess.file_exists(tf):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(tf))
+		Files.remove(tf)
 
 
 ## A plan, field by field, as text: what two plans are compared by.
@@ -229,15 +229,3 @@ func _snap(p: CardsPlan) -> Dictionary:
 		if int(prop["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:
 			out[String(prop["name"])] = var_to_str(p.get(String(prop["name"])))
 	return out
-
-
-func _clear() -> void:
-	var root := DirAccess.open(DIR)
-	if root == null:
-		return
-	for sub in root.get_directories():
-		var da := DirAccess.open(DIR.path_join(sub))
-		for fn in da.get_files():
-			da.remove(fn)
-		root.remove(sub)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR))

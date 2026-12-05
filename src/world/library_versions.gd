@@ -250,7 +250,8 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 			_jobs.erase(name)
 			var again_scene := scene.duplicate()
 			again_scene["fixing"] = true
-			var fixed := await refine(name, int(landed["index"]), "The version you made lacks what the scene works on it: %s. Put exactly that right (see WHAT THE SCENE WORKS ON IT) and change nothing else." % ", ".join(lacks), pick, told, again_scene)
+			var ask := Rules.say("table/prop_refiner.lacks", {"lacks": ", ".join(lacks)})
+			var fixed := await refine(name, int(landed["index"]), ask, pick, told, again_scene)
 			if int(fixed.get("index", -1)) >= 0:
 				out["index"] = fixed["index"]
 				out["name"] = fixed.get("name", out.get("name", ""))
@@ -373,18 +374,13 @@ static func answered(text: String, was: Dictionary = {}) -> Dictionary:
 		"line": String(d["line"]).strip_edges() if d.get("line") is String else ""}
 
 
-## The pictures a refine is shown, each labeled: the prop's own (from the front, the side, above) and the scene's ([param seen]
-## `views`: from the viewer's eye, the side of the thing, above it).
+## The pictures a refine is shown, each labeled (rules/table/prop_refiner.yaml's `pictured`): the prop's own (from the front, the
+## side, above) and the scene's ([param seen] `views`: from the viewer's eye, the side of the thing, above it).
 static func _labeled(pics: Array, seen: Dictionary) -> Array:
-	var said := {"prop_front": "The prop, from a little above its front:", "prop_side": "The prop, from its right side:",
-		"prop_above": "The prop, from above:", "prop_under": "The prop turned over, from above - its underside:",
-		"scene_eye": "The scene, from the viewer's eye (what the show records):",
-			"scene_side": "The scene, from the right of the prop:",
-		"scene_above": "The scene, from above the prop:",
-			"scene_lens": "The scene through the camera's lens (its flip screen's picture):"}
 	var out: Array = []
 	for path: Variant in pics + (seen.get("views", []) as Array):
-		out.append({"path": String(path), "label": String(said.get(String(path).get_file().get_basename(), "A picture:"))})
+		var label := Rules.say("table/prop_refiner.pictured", {String(path).get_file().get_basename(): true})
+		out.append({"path": String(path), "label": label if not label.is_empty() else Rules.say("table/prop_refiner.picture")})
 	return out
 
 
@@ -472,8 +468,8 @@ static func prompt(name: String, line: String, thing: Dictionary, materials: Dic
 	var working := Props.played(thing.get("parts", []) if thing.get("parts") is Array else [])
 	var fields := PackedStringArray()
 	for k: Variant in (scene.get("fields", {}) as Dictionary):
-		fields.append("- \"%s\": %s (from %s to %s)"
-			% [k, String(scene["fields"][k]["blurb"]), str(scene["fields"][k]["min"]), str(scene["fields"][k]["max"])])
+		var f := Types.resolve(scene["fields"][k] as Dictionary)
+		fields.append("- \"%s\": %s (from %s to %s)" % [k, String(f["blurb"]), str(f["min"]), str(f["max"])])
 	var vars := {"name": name, "line": line, "spec": JSON.stringify({"thing": t, "materials": materials}, "  "),
 		"direction": direction.strip_edges(),
 		"props": Props.describe(working), "max_parts": Props.MAX_PARTS, "cardless": true, "tools": false, "pictured": pictured,
@@ -485,11 +481,9 @@ static func prompt(name: String, line: String, thing: Dictionary, materials: Dic
 		"place_now": JSON.stringify(scene.get("now", {})), "place_fields": "\n".join(fields), "again": not placed.is_empty(),
 		"placed": JSON.stringify(placed), "scene_needs": String(scene.get("needs", "")),
 			"has_needs": not String(scene.get("needs", "")).is_empty(),
-		"place_roles": "\n".join(PackedStringArray((scene.get("roles", []) as Array).map(func(r: Dictionary) -> String:
-			return "- \"%s\": %s%s, placed now at %s" \
-				% [String(r["role"]), String(r["label"]), " (this prop)" if String(r["role"]) == String(scene.get("role", ""))
-				else "",
-				JSON.stringify(r.get("now", {}))])))}
+		"place_roles": Rules.say("table/prop_refiner.place_roles", {"roles": (scene.get("roles", []) as Array).map(
+			func(r: Dictionary) -> Dictionary: return {"role": String(r["role"]), "label": String(r["label"]),
+				"this": String(r["role"]) == String(scene.get("role", "")), "now": JSON.stringify(r.get("now", {}))})})}
 	return {"system": Rules.say("table/prop_refiner.system", vars),
 		"prompt": Rules.say("table/prop_refiner.again" if not placed.is_empty() else "table/prop_refiner.prompt", vars)}
 

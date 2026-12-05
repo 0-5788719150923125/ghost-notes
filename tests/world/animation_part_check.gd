@@ -1,10 +1,13 @@
 extends SceneTree
 
 ## Test for a voiced cartoon ([AnimationPart]): the Animation format made from its definition and mounted on a small stage, its
-## cast the made rig of tests/stage/puppet_fixture.gd (two puppets handed in, nothing read from the library) before a made
-## 3:2 set, and the words of Ann's long line and Bo's answer handed as a reading's are.
+## cast Ann, the made rig of tests/stage/puppet_fixture.gd handed in, and Bo, the made paper doll of tests/stage/doll_fixture.gd
+## found where his name points (both made in a scratch folder, nothing read from the library), before a made 3:2 set, and the
+## words of Ann's long line and Bo's answer handed as a reading's are.
 ##
 ## - A CARTOON WITH NO CAST SAYS SO: no characters on the Reference card, a line says where to add them.
+## - A CHARACTER WITH A PAPER DOLL IS PLAYED BY IT: Bo's doll stands for him, and his keys are a doll's -
+##   where each hand is put, which drawing each hand shows (CONTROL: Ann, a rigged drawing, has neither).
 ## - THE KEYS ARE A WORKER'S: the first frame after the words starts them away from the app's thread, the show held while
 ##   they are made, and a later one takes them and lets the show go on; more words heard, they are made again. A render
 ##   makes them on its first frame, on its own thread.
@@ -18,6 +21,7 @@ extends SceneTree
 ##     godot --headless --path . --script tests/world/animation_part_check.gd
 
 const PuppetFixture := preload("res://tests/stage/puppet_fixture.gd")
+const DollFixture := preload("res://tests/stage/doll_fixture.gd")
 const AREA := Vector2(320, 180)
 const SET := Vector2(1536, 1024)
 
@@ -69,19 +73,26 @@ func _run() -> void:
 		{"id": "character_b", "kind": "character", "title": "Bo", "text": "Short."},
 		{"id": "place_a", "kind": "place", "title": "The mill", "text": "Stone."}]}
 	part.took_document({References.KEY: refs}, PackedStringArray([References.KEY]))
-	var dir := OS.get_user_data_dir().path_join("animation_part_check")
+	var scratch := DirAccess.create_temp("ghost-animation-part-check")
+	var dir := scratch.get_current_dir().path_join("ann")
 	PuppetFixture.make(dir)
 	var rig := PuppetRig.read_now(dir)
-	for k: String in ["ann", "bo"]:
-		var kp := KeyPuppet.new(rig)
-		part._puppets[k] = kp
-		part._cast_layer.add_child(kp.build())
+	var kp := KeyPuppet.new(rig)
+	part._puppets["ann"] = kp
+	part._cast_layer.add_child(kp.build())
+	var bo_dir := scratch.get_current_dir().path_join("bo")
+	DollFixture.make(bo_dir)
+	Doll.read_now(bo_dir.path_join(Doll.DIR))
+	part._names["bo"] = bo_dir
 	var img := Image.create(int(SET.x), int(SET.y), false, Image.FORMAT_RGBA8)
 	img.fill(Color(0.5, 0.6, 0.4))
 	part._set_tex = ImageTexture.create_from_image(img)
 	part._back.texture = part._set_tex
 	part._set_file = "a set"
+	part._look()
 	part._looked_ms = Time.get_ticks_msec() + 3600000
+	_check(part._puppets.get("bo") is DollPuppet and part._puppets.get("ann") is KeyPuppet,
+		"Bo's paper doll stands for him, Ann's rigged drawing for her")
 
 	_say(subs, "Ann", 1.0, 12)
 	_say(subs, "Bo", 5.4, 8)
@@ -93,11 +104,17 @@ func _run() -> void:
 		% [part._keys.errors if part._keys != null else "none"])
 	_check(not bool((part.format.feed as Holding).held.get(AnimationPart.WAIT_FOR, true)), "and the show goes on")
 	var made := part._made_for
+	var bo_keys: Dictionary = part._keys._cast.get("bo", {}) if part._keys != null else {}
+	var ann_keys: Dictionary = part._keys._cast.get("ann", {}) if part._keys != null else {}
+	_check(bo_keys.has("at.hand_l") and bo_keys.has("draw.hand_l") and bo_keys.has("draw.hand_r"),
+		"Bo's keys are a doll's: where each hand is put, each hand's drawing")
+	_check(not ann_keys.is_empty() and not ann_keys.has("at.hand_l") and not ann_keys.has("draw.hand_l"),
+		"CONTROL: Ann's, a rigged drawing's, have neither")
 
 	subs.t = 0.8
 	part.advance(null, 0.016, 1.0)
-	var ann := (part._puppets["ann"] as KeyPuppet).node
-	var bo := (part._puppets["bo"] as KeyPuppet).node
+	var ann := (part._puppets["ann"] as StagePuppet).node
+	var bo := (part._puppets["bo"] as StagePuppet).node
 	var at_ann := part._root.transform * ann.position
 	var at_bo := part._root.transform * bo.position
 	_check(at_ann.x < at_bo.x, "Ann stands left of Bo (%.0f, %.0f)" % [at_ann.x, at_bo.x])
@@ -180,9 +197,16 @@ func _say(subs: Subs, who: String, at: float, n: int) -> void:
 func _drawn(part: AnimationPart) -> String:
 	var out := [part._root.transform]
 	for k: String in part._puppets:
-		var kp: KeyPuppet = part._puppets[k]
-		out.append([kp.node.transform, (kp.node.get_child(0) as Node2D).transform, kp.shown])
+		_nodes((part._puppets[k] as StagePuppet).node, out)
 	return str(out)
+
+
+# Every node under [param n] as drawn: where it is, whether it shows, and its picture.
+func _nodes(n: Node, out: Array) -> void:
+	if n is Node2D:
+		out.append([n.name, (n as Node2D).transform, (n as Node2D).visible, n.get(&"texture")])
+	for c in n.get_children():
+		_nodes(c, out)
 
 
 func _end() -> void:

@@ -85,6 +85,18 @@ var _now := 0.0
 # "act|thing" -> where that act takes the thing up from ([method Work.thing_in]); cleared as acts move
 var _from := {}
 var _subs: Object = null
+## The spine that follows the words (reached by its key) and the words as it follows them ([SpineState]), taken once.
+var _spine: FormatPart = null
+var spine_st: SpineState
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]): a format with hands has a
+## spine.
+func took_parts() -> void:
+	_spine = format.part_by("spine")
+	spine_st = SpineState.of(format)
+	if spine_st == null:
+		push_error("HandsPart: format '%s' has no spine to follow its words" % format.key)
 
 
 func bind_captions(subs: Variant) -> bool:
@@ -100,8 +112,8 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		_make_for = ""
 	_read_document()
 	# (a script loaded or the show sought back: the acts placed again on the words heard so far, not only when more come)
-	if _subs != null and is_instance_valid(_subs) and _subs.get("words") is Array:
-		format.asked("follow_heard", [_subs.get("words")], null)
+	if _spine != null and _subs != null and is_instance_valid(_subs) and _subs.get("words") is Array:
+		_spine.take_words(_subs.get("words"), false)
 	take_made()
 	keep_clear()
 	# (what the hands hold is posed by the work ([HandsWork], law `hand`); the surfaces they touch drawn by its layers, members
@@ -371,9 +383,9 @@ func load_script(source: String, start := PackedStringArray(), near := -1) -> vo
 	moved()
 	var spoken: PackedStringArray = _parsed["spoken"]
 	var from := WordMatch.find_run(spoken, start, near) if not start.is_empty() else -1
-	format.asked("follow_words",
-		[spoken, PackedByteArray(), from, ActMarks.word_starts(_parsed) if from > 0 else PackedFloat32Array(), 0.0,
-		false, not start.is_empty()], null)
+	if spine_st != null:
+		spine_st.follow_words(spoken, PackedByteArray(), from, ActMarks.word_starts(_parsed) if from > 0
+			else PackedFloat32Array(), 0.0, false, not start.is_empty())
 	format.asked("take_acts", [_acts], null)
 	_t0 = PackedFloat32Array()
 	_t0.resize(_acts.size())
@@ -683,6 +695,10 @@ static func reader_rules(key: String, told: Dictionary = {}) -> String:
 		"seconds": sound_seconds(key, told), "phrases": phrases, "has_phrases": not phrases.is_empty()})
 
 
+## What a reader is told is wrong with its marks, each a fault of rules/table/hands.yaml (its `fault_` parts).
+const FAULTS := "table/hands.fault_"
+
+
 ## What is wrong with the marks in passage [param text] ([param told] as [method reader_rules] has it), "" for nothing: a word a
 ## mark does not know, a closing mark that ends nothing, and far less of the hands' sound than the passage was asked for (an act
 ## that goes on counted for as long as a steady voice takes to reach where it ends) - the reader is asked once more, told this.
@@ -694,12 +710,13 @@ static func reader_check(key: String, text: String, told: Dictionary = {}) -> St
 		odd.append("\"%s\"" % String((u as Array)[1]))
 	if _has_head(key):
 		for n in HeadMarks.unknown(text, HeadBank.read(String(told.get("show", "")))):
-			odd.append("\"%s\" (no phrase of the head is called that)" % n)
+			odd.append(Rules.say(FAULTS + "no_phrase", {"name": n}))
 	if not odd.is_empty():
-		faults.append("these words are in no list a mark may use: %s" % ", ".join(odd))
+		faults.append(Rules.say(FAULTS + "unknown", {"words": ", ".join(odd)}))
 	var stray: PackedStringArray = d.get("stray", PackedStringArray())
 	if not stray.is_empty():
-		faults.append("these closing marks end nothing open: %s" % ", ".join(Array(stray).map(func(v: String) -> String: return "<!-- %s -->" % v)))
+		faults.append(Rules.say(FAULTS + "stray",
+			{"marks": ", ".join(Array(stray).map(func(v: String) -> String: return "<!-- %s -->" % v))}))
 	var asked := sound_seconds(key, told)
 	if not String(told.get("work", "")).strip_edges().is_empty() and asked > 0:
 		var made := 0.0
@@ -707,7 +724,7 @@ static func reader_check(key: String, text: String, told: Dictionary = {}) -> St
 		for a: Variant in d["acts"]:
 			made += float(lengths.get(int((a as Dictionary)["i"]), float((a as Dictionary)["secs"])))
 		if made < float(asked) * 0.5:
-			faults.append("its marks give the hands %d seconds of sound where about %d were asked for" % [roundi(made), asked])
+			faults.append(Rules.say(FAULTS + "short", {"made": roundi(made), "asked": asked}))
 	return "; ".join(faults)
 
 

@@ -17,8 +17,8 @@ extends "res://tests/unit_case.gd"
 ## its deliveries ([method DeliveryBank.defs_for]): one tuned is said its way (by a synonym too), one set aside moves nothing and
 ## is named (an act set aside is said nowhere, inside another delivery too), one said stronger is its degree times that, an act
 ## drawn its own way is drawn so inside another delivery; the names a mark says are found ([method DeliveryBank.names_in]); what
-## an agent is told leaves out what is set aside and names the note's own (controls: a note that says nothing of a delivery reads
-## it as the bank does).
+## an agent is told leaves out what is set aside and names the note's own, and what it sets aside is read back from it ([method
+## DeliveryBank.set_aside_in]) (controls: a note that says nothing of a delivery reads it as the bank does, and sets none aside).
 ##
 ## Run: a unit of tests/voice/voice_units_check.gd (`-- --only=delivery_unit`)
 
@@ -423,4 +423,6 @@ func _tuned() -> void:
 			and told.contains("Set aside here, never to be written: excited"),
 				"what an agent is told does not follow the note: %s" % told)
 	_ok(DeliveryBank.listed().contains("excited"), "what an agent is told of no note leaves the bank out (control)")
+	_ok(DeliveryBank.set_aside_in(told) == ["excited"] and DeliveryBank.set_aside_in(DeliveryBank.listed()).is_empty(),
+		"what is set aside is not read back from what an agent is told, or is read from a note that sets none aside (control)")
 

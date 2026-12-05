@@ -137,7 +137,7 @@ const REGISTRY := {
 		"blurb": "How the camera turns to what it looks at, in every format that flies one: how it eases in and settles, how much quicker a long look runs, and the fastest it turns.",
 		"needs": ["places"], "provides": [], "requires": [], "comes_with": ["format", "table"], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "camera", "card": "camera",
-		"script": "res://src/show/camera_card.gd"},
+		"script": "res://src/show/facet_card.gd"},
 	# What is round the scene the note is shown in (next/environment.md): its light, shafts through its haze, what drifts in its
 	# air, what is heard round it and how strongly each lit thing in it shines - read by the scene its Format's format shows
 	"environment": {"label": "Environment", "family": &"environment",

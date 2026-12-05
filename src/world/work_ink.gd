@@ -121,10 +121,10 @@ static func typeset(items: Array, data: Dictionary, work: String) -> Dictionary:
 		await tree.create_timer(0.1).timeout
 	var answer: Variant = JSON.parse_string(FileAccess.get_file_as_string(out)) if FileAccess.file_exists(out) else null
 	for f: Variant in [spec, out]:
-		DirAccess.remove_absolute(f)
+		Files.remove(f)
 	if not (answer is Dictionary):
 		return {"error": "TeX's layout failed: " + FileAccess.get_file_as_string(log).strip_edges().right(300)}
-	DirAccess.remove_absolute(log)
+	Files.remove(log)
 	return answer
 
 

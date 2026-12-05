@@ -2,12 +2,12 @@ extends VBoxContainer
 class_name PartRows
 
 ## PartRows - what a note may set of its format's parts, on the Format card ([FormatCard]): each settings row a part marks `note`
-## ([method Format.note_rows]) drawn by the one form ([SchemaForm]) at the definition's value - a `num` its slider over its
-## `range`, a `bool` its toggle, a `choice` its picker of `options`, a `seed` its number and Roll (0: the note's own) - and a
-## `text` its words ([TextField]); a `list` or a `map` kept and not drawn (another card's hand sets it, [method put]). Kept in
-## the card's block as `parts` (`{part: {setting: value}}`, only what differs from the definition) and handed to the playing show
-## as the document's `parts`, which the format lays over the definition's settings at once ([method Format.take_note]). A format
-## whose parts mark no row has none.
+## ([method Format.note_rows]) drawn by the one form ([SchemaForm]) at the definition's value, by its type's control:
+## a number its slider over its `range`, a toggle its box, a `choice` its picker of `options`, a `seed` its number and Roll (0:
+## the note's own), and a `text` its words ([TextField]); a `list` or a `map` kept and not drawn (another card's hand sets it,
+## [method put]). Kept in the card's block as `parts` (`{part: {setting: value}}`, only what differs from the definition) and
+## handed to the playing show as the document's `parts`, which the format lays over the definition's settings at once ([method
+## Format.take_note]). A format whose parts mark no row has none.
 ##
 ## WHAT EACH EPISODE KEEPS OF ITS OWN is the episode's, never the note's: the settings the format names so ([method
 ## Format.episode_own]: the studio's and the desk's things) are read from the episode up now ([method
@@ -17,7 +17,14 @@ class_name PartRows
 ## them as the note held them (the first looked at) or as the episode before shows them. Every format that makes episodes
 ## carries, whether or not it names a setting (a table's things are its set dresser's, [method FixedTable.carried]).
 ##
-## Test: tests/format/format_parts_check.gd (a note's settings of its parts).
+## A FACET OF THE THINGS IT NAMES SO (`things.placed`, the desk's turns, places and sizes) is kept the same way in [member
+## own_things], a plain store ([Things]) whose entries are the episode up now's ([method EpisodeOwn.things_of]) - swapped as the
+## episode changes, each change kept there - and the note's while none is up (the first looked at takes them, and the note's
+## store then holds none of them). A card that sets the facet is handed this store ([method things_for]); the show is handed its
+## maps laid into `parts` ([method shown]).
+##
+## Test: tests/format/format_parts_check.gd (a note's settings of its parts); tests/row/desk_placed_check.gd (a facet each
+## episode keeps).
 
 signal noted(text: String)
 ## A setting changed by a hand, here or through [method put]: what it [param was] before.
@@ -32,6 +39,7 @@ var _form: SchemaForm = null            # the drawn rows, keyed "part.field"
 var _texts := {}                        # "part.field" -> its TextField
 var _panel: Object = null               # the reading's panel (`document_parts`, `publish_live_block`), null in a test
 var _episode_rows: Array = []           # "part.field" each episode keeps of its own ([method Format.episode_own])
+var _episode_facets: Array = []         # ...and each facet of the things (its `things.facet`)
 var _episodic := false                  # the format makes episodes ([method Format.makes_episodes])
 var _episode := "-"                     # the folder of the episode whose own settings are shown ("" none, "-" not looked at yet)
 var _episode_seed := 0                  # ...and its number
@@ -46,8 +54,16 @@ static func for_note(ctx: Dictionary) -> PartRows:
 	var card := PartRows.new()
 	card._key = key
 	card._panel = ctx.get("workspace")
-	card._episode_rows = Format.episode_own(key)
+	for e: Variant in Format.episode_own(key):
+		if String(e).get_slice(".", 0) == Things.KEY:
+			card._episode_facets.append(String(e).get_slice(".", 1))
+		else:
+			card._episode_rows.append(String(e))
 	card._episodic = Format.makes_episodes(key)
+	card.own_things.changed.connect(func(_t: String, _f: String, _p: String) -> void:
+		if not card._things_due:
+			card._things_due = true
+			card._keep_things.call_deferred())
 	card._build()
 	if card._panel != null and card._panel.get("document_parts") is Dictionary:
 		(card._panel.get("document_parts") as Dictionary)["parts"] = func() -> Dictionary:
@@ -72,7 +88,6 @@ func _build() -> void:
 			_texts[part + "." + field] = tf
 			continue
 		var drawn := row.duplicate()
-		drawn["type"] = "number" if String(row.get("type", "")) == "num" else String(row.get("type", ""))
 		drawn["default"] = (r as Dictionary)["defined"]
 		if not ["data", ""].has(String(Types.resolve(SchemaForm.normalize(drawn)).get("control", ""))):
 			shown[part + "." + field] = drawn
@@ -131,7 +146,12 @@ func _put(part: String, field: String, value: Variant, settle := 0.0) -> void:
 func _publish() -> void:
 	_due = 0.0
 	if _panel != null and _panel.has_method("publish_live_block"):
-		_panel.call("publish_live_block", "parts", _set.duplicate(true))
+		_panel.call("publish_live_block", "parts", _shown_set())
+
+
+## What the note and the episode up now set, the maps of [member own_things] laid in ([method Things.laid]).
+func _shown_set() -> Dictionary:
+	return (own_things.laid({"parts": _set}).get("parts", {}) as Dictionary).duplicate(true)
 
 
 func _process(delta: float) -> void:
@@ -157,6 +177,19 @@ func value(part: String, field: String) -> Variant:
 func put(part: String, field: String, v: Variant) -> void:
 	_put(part, field, v)
 	_form.refresh.call_deferred()
+
+
+## Setting [param field] of [param part] let go of where the note set it, said to no one: another keeps it now (a desk's places,
+## each its thing's, [Things]). The note is written again without it.
+func let_go(part: String, field: String) -> void:
+	var mine: Dictionary = _set.get(part, {})
+	if not mine.has(field):
+		return
+	mine.erase(field)
+	if mine.is_empty():
+		_set.erase(part)
+	if _panel != null and _panel.has_method("touch"):
+		_panel.call_deferred("touch")
 
 
 func _defined(part: String, field: String) -> Variant:
@@ -189,7 +222,8 @@ func capture() -> Dictionary:
 func shown() -> Dictionary:
 	if _applied:
 		_sync_episode(false)
-	return {"parts": _set.duplicate(true)} if not _set.is_empty() else {}
+	var out := _shown_set()
+	return {"parts": out} if not out.is_empty() else {}
 
 
 ## ...and back: each setting the block's `parts` names shown on its control; one no row of the card has is left out.
@@ -225,6 +259,8 @@ func apply(block: Dictionary) -> void:
 	_applied = true
 	if keeps_own():
 		_lay_own(EpisodeOwn.read(_episode))
+	else:
+		own_things.apply(_note_entries())
 	_form.refresh()
 	if moved and _panel != null and _panel.has_method("touch"):
 		_panel.call_deferred("touch")
@@ -251,6 +287,7 @@ func _sync_episode(publish := true) -> void:
 	var dir := feed.folder() if feed != null else ""
 	if dir == _episode:
 		return
+	_keep_things()
 	var was := _episode if _episode != "-" else ""
 	var before := EpisodeOwn.read(was)
 	var before_seed := _episode_seed
@@ -260,6 +297,7 @@ func _sync_episode(publish := true) -> void:
 	if left_unmade:
 		EpisodeOwn.drop(was)
 	if dir.is_empty():
+		own_things.apply(_note_entries())
 		return
 	if was.is_empty():
 		EpisodeOwn.sweep(dir)
@@ -270,9 +308,10 @@ func _sync_episode(publish := true) -> void:
 			own = EpisodeOwn.carry(before, String(before.get("from", "")) if left_unmade else was.get_file())
 			own["rows"] = _numbered(own["rows"], before_seed)
 		elif not before.is_empty():
-			own = {"rows": (before.get("rows", {}) as Dictionary).duplicate(true)}
+			own = EpisodeOwn.with_things({"rows": (before.get("rows", {}) as Dictionary).duplicate(true)},
+				EpisodeOwn.things_of(before))
 		else:
-			own = {"rows": held}
+			own = EpisodeOwn.with_things({"rows": held}, _note_entries())
 			# (the note written again without what moved into the episode)
 			if not held.is_empty() and _panel.has_method("touch"):
 				_panel.call_deferred("touch")
@@ -307,8 +346,13 @@ func _episode_values() -> Dictionary:
 
 
 ## The episode's own settings ([param own]) laid into what is shown: each it keeps set, each it does not back to the
-## definition's.
+## definition's; its entries of each facet it keeps taken into [member own_things], and the note's store left with none of them.
 func _lay_own(own: Dictionary) -> void:
+	own_things.apply(EpisodeOwn.things_of(own))
+	var note := _note_things()
+	for t: Variant in _note_entries():
+		for f: Variant in _episode_facets:
+			note.take_facet(String(t), String(f), {})
 	var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
 	for k: Variant in _episode_rows:
 		var part := String(k).get_slice(".", 0)
@@ -350,12 +394,68 @@ func to_replace(thing: String) -> bool:
 	return keeps_own() and EpisodeOwn.to_replace(EpisodeOwn.read(_episode), thing)
 
 
-## [param thing] made anew for the episode up now (another chosen, designed or refined): nothing carried is to replace it.
+## [param thing] made anew for the episode up now (another chosen, designed or refined): nothing carried is to replace it, and
+## its entries go with the make it replaces ([method EpisodeOwn.made_anew]).
 func made_anew(thing: String) -> void:
 	if to_replace(thing):
-		_keep_own(EpisodeOwn.made_anew(EpisodeOwn.read(_episode), thing))
+		_keep_things()
+		var own := EpisodeOwn.made_anew(EpisodeOwn.read(_episode), thing)
+		_keep_own(own)
+		if own_things.capture().has(thing):
+			own_things.apply(EpisodeOwn.things_of(own))
+			_publish()
 
 
 ## The episode the one up now was begun from (its folder's name), "" for none.
 func carried_from() -> String:
 	return String(EpisodeOwn.read(_episode).get("from", "")) if keeps_own() else ""
+
+
+# --- the facets of the things each episode keeps of its own -------------------------------------------------------------
+
+## Where each facet of the things the format names each episode's ([member _episode_facets]) is kept: the episode up now's
+## entries while one is up, the note's while none is. A card that sets one sets it here ([method things_for]).
+var own_things := Things.new()
+var _things_due := false                # [member own_things] changed since it was last kept
+
+
+## Where facet [param facet] of the things is kept for this format: [member own_things] where each episode keeps it of its own,
+## else the note's store (null with no panel).
+func things_for(facet: String) -> Things:
+	return own_things if _episode_facets.has(facet) else _note_things()
+
+
+## The note's store ([member ReadingPanel.things]), null with no panel.
+func _note_things() -> Things:
+	return _panel.get("things") as Things if _panel != null and is_instance_valid(_panel) else null
+
+
+## The note's entries of each facet each episode keeps: `{thing: {facet: block}}`.
+func _note_entries() -> Dictionary:
+	var note := _note_things()
+	var out := {}
+	var all: Dictionary = note.capture() if note != null else {}
+	for t: Variant in all:
+		for f: Variant in _episode_facets:
+			if (all[t] as Dictionary).has(f):
+				if not out.has(t):
+					out[t] = {}
+				out[t][f] = all[t][f]
+	return out
+
+
+## [member own_things] as it stands kept where it belongs - the episode up now's own, else the note's store - and handed to the
+## playing show. Once a frame, however many values changed.
+func _keep_things() -> void:
+	if not _things_due:
+		return
+	_things_due = false
+	var note := _note_things()
+	if keeps_own():
+		_keep_own(EpisodeOwn.with_things(EpisodeOwn.read(_episode), own_things.capture()))
+	elif note != null:
+		for t: Variant in own_things.capture().keys() + _note_entries().keys():
+			for f: Variant in _episode_facets:
+				note.take_facet(String(t), String(f), own_things.facet_block(String(t), String(f)))
+	_publish()
+

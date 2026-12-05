@@ -199,7 +199,7 @@ func _run() -> void:
 
 	Director.hold(false)
 	Director.detach()
-	_clear()
+	Files.remove_tree(DIR)
 	print("table_place_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -214,7 +214,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 		f.store_string(JSON.stringify(table))
 		f.close()
 	elif FileAccess.file_exists(tf):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(tf))
+		Files.remove(tf)
 	var cards: Array = []
 	for i in 3:
 		cards.append({"key": "c%d" % i, "name": "Card %d" % i, "numeral": str(i), "reversed": false,
@@ -350,7 +350,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 			if SetLight.KEY_ENERGY > SetLight.HEAT / maxf(format._light_part._heat(Vector3(nb.x, 0.0, nb.z), nl.y), 0.05):
 				n["old_over"] += 1
 	if FileAccess.file_exists(tf):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(tf))
+		Files.remove(tf)
 	n["heat_at"] = float(n["heat_at"]) / maxf(float(n["lit_things"]), 1.0)
 	n["heat_aim"] = float(n["heat_aim"]) / maxf(float(n["lit_things"]), 1.0)
 	return n
@@ -403,7 +403,7 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 					var slot: Vector3 = format._plan.slot_jit[(plan["order"] as Array).find(i)] \
 						if (plan["order"] as Array).find(i) >= 0 else format._plan.slot_jit[i]
 					out["home"] += 1 if Vector2(last.x, last.z).distance_to(Vector2(slot.x, slot.y)) < 0.002 else 0
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(tf))
+	Files.remove(tf)
 	return out
 
 
@@ -551,7 +551,7 @@ func _backdrop() -> void:
 				f.store_string(JSON.stringify({"view": "level", "lens_mm": 20}))
 				f.close()
 			elif FileAccess.file_exists(vf):
-				DirAccess.remove_absolute(ProjectSettings.globalize_path(vf))
+				Files.remove(vf)
 			var doc := {"show": "place-check", "seed": s, "dir": dir, "plan": {"look": {"candles": 1}}, "cards": []}
 			subs.document = {"source": _script, "title": "Place Check", "table": doc}
 			format._key = ""
@@ -569,7 +569,7 @@ func _backdrop() -> void:
 			else:
 				old += 1 if xf.basis.y.normalized().dot(format._plan.cam_base.basis.y.normalized()) > 0.999 else 0
 	if FileAccess.file_exists(vf):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(vf))
+		Files.remove(vf)
 	_ok(level == 8, "a level picture stands upright at the eye, straight ahead, as wide as its lens (%d of 8)" % level)
 	_ok(tilted == 8, "a picture tilted down stands square to its tilt, on the tilted line from the eye (%d of 8)" % tilted)
 	_ok(old == 8, "a picture made before keeps its place, square to the camera (%d of 8)" % old)
@@ -597,8 +597,11 @@ func _held() -> void:
 func _outro() -> void:
 	var outro_was := Director.outro_hold
 	var opening_was := Director.opening
+	var intro_was := Director.intro_hold
 	Director.outro_hold = 6.0
 	Director.opening = "title"
+	# (the intro at its default, never the author's own: its moments are timed off it)
+	Director.intro_hold = ShowFeed.INTRO_DEFAULT
 	var cards: Array = []
 	for i in 3:
 		cards.append({"key": "c%d" % i, "name": "Card %d" % i, "numeral": str(i), "reversed": false,
@@ -708,6 +711,7 @@ func _outro() -> void:
 	_ok(bare == 0, "opening on nothing, the name never comes up and the table is never out of focus (%d moments)" % bare)
 	Director.outro_hold = outro_was
 	Director.opening = opening_was
+	Director.intro_hold = intro_was
 
 
 ## The intro blur's sigma as the format last set it.
@@ -775,7 +779,7 @@ func _inside(r: Rect2) -> bool:
 ## edge. Painted landscape, as the painters make a cloth now, and laid out in the cloth's own fractions through [method
 ## Tables.cloth_crop] (the picture's top rows are not shown, since its pixels are kept square).
 func _fixture() -> void:
-	_clear()
+	Files.remove_tree(DIR)
 	var felt := Color(0.36, 0.5, 0.14)     # the episode's felt: linear luminance 0.18
 	var pine := Color(0.92, 0.86, 0.74)    # ...and its boards: 0.7
 	var deep := Color(0.3, 0.1, 0.12)      # an oxblood cloth: 0.02
@@ -796,14 +800,3 @@ func _fixture() -> void:
 					c = cream if on.y >= 0.0625 and on.y < 0.2 else spruce
 				surf.set_pixel(x, y, c.darkened(0.1 * float((x * 7 + y * 13) % 5) / 4.0))
 		surf.save_png(dir.path_join("surface.png"))
-
-
-func _clear() -> void:
-	for cloth in ["half", "pale", "dark", "stripe"]:
-		var da := DirAccess.open(DIR.path_join(cloth))
-		if da == null:
-			continue
-		for fn in da.get_files():
-			da.remove(fn)
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR.path_join(cloth)))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR))

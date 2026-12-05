@@ -18,7 +18,7 @@ prompt:
   - when: has_note
     say: "What its maker says of it: {{note}}"
   - ""
-  - include: tools
+  - include: using_tools
   - ""
   - include: cut
   - ""
@@ -26,8 +26,8 @@ prompt:
   - ""
   - include: judging
 
-# The tools, in the order they are used.
-tools:
+# How it works with its tools, in the order they are used (their own words are `tools`, below).
+using_tools:
   - >-
       HOW YOU WORK. `cut` takes the drawing off its paper and shows what was cut on a grid, every enclosed white region numbered. `rig`
       builds the puppet from the skeleton you write and shows it three ways. `submit` hands the puppet in once you are pleased with it.
@@ -83,3 +83,64 @@ judging:
       joint out, and nothing else; does a held thing or a far part take the wrong bone's color; does anything stretch, tear or smear in
       the bent panel; does the open jaw show a mouth? Move the bones, outlines and parts to fix what is wrong, and look again. Hand it in
       when it would move like the drawing come alive.
+
+# What the rigger's job is, said to the person on a character's Pipeline row ({{name}} the character): what its ⟳ does (`again`
+# from its model sheet; `drawing`, a cartoon's, from its one drawing), and what that throws away.
+job:
+  again: "Make {{name}}'s puppet again from its model sheet: its drawings painted, cut and rigged."
+  drawing: "Rig {{name}} again from its drawing: cut, skeleton and all."
+  asks: "Throws {{name}}'s puppet away and makes it again."
+
+# THE RIGGER'S TOOLS (RiggerTools), each by its row.
+tools:
+  cut:
+    label: Cut
+    blurb: >-
+      Cut the drawing off its paper. `holes`: ids of the enclosed white regions to cut away as gaps (every one to cut); `keep`: ids
+      to keep that would otherwise be cut; `erase`: outlines [[x, y], ...] to take out, or {outline, color, tolerance} to take only
+      that color inside one. Answers with the regions and a picture of the cut on a grid.
+  rig:
+    label: Rig
+    blurb: >-
+      Build the puppet: `bones` [{name, parent, head, tail, role, side}], and any of `jaw` {outline, hinge, open, drop, cavity},
+      `eyes` [{name, center, radius}], `behind` [{name, color, tolerance, bone}], `parts` [{name, outline, bone}], `faces`,
+      `ground`, `poses`, `about`. Answers with what it built (or what is wrong with what you wrote) and three pictures in one: the
+      skeleton on the grid, what each bone moves, and the puppet bent.
+  submit:
+    label: Submit
+    blurb: >-
+      Hand the puppet in as it was last built. Answers with what keeps it from being handed in, if anything; otherwise the puppet
+      is done, and so is your work.
+
+# What the rigger's tools are, told beside them.
+instructions: "Tools for making a drawing a puppet: cut it off its paper, build its skeleton, see both, and hand the puppet in."
+
+# What the rigger's tools answer, each by the name RiggerTools asks for it.
+replies:
+  closed: The puppet has been handed in and its tools are closed.
+  no_tool: "There is no tool called {{name}}."
+  uncut: "Cut the drawing off its paper first (`cut`)."
+  unbuilt: "There is no puppet built yet: `rig` it, look, and hand it in when it moves as it should."
+  handed_in: Handed in. The puppet is done.
+  # A host run that did not build: {{why}} the host's own words, or `host_error`.
+  failed: "That did not build: {{why}}"
+  host_stopped: the host stopped
+  # Told after each answer: the looks used ({{looked}} of {{looks}}), or that none are left.
+  looks_used: "({{looked}} of {{looks}} looks used)"
+  no_looks: "(no looks left: hand the puppet in)"
+
+# Why the puppet host gave no answer (RiggerTools.host), one flag each: its environment being installed ({{size}} to fetch) or not
+# installed, its spec not written ({{dir}}), the host not started, past its time ({{most}} seconds), or gone with none ({{log}}).
+host_error:
+  - when: installing
+    say: "the puppet environment is being installed ({{size}}); try again in a minute"
+  - when: uninstalled
+    say: the puppet environment is not installed
+  - when: unwritten
+    say: "could not write the spec in {{dir}}"
+  - when: unstarted
+    say: could not start the puppet host
+  - when: overdue
+    say: "the puppet host took longer than {{most}} seconds"
+  - when: silent
+    say: "the puppet host left no answer ({{log}})"

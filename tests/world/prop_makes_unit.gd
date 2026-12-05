@@ -23,9 +23,9 @@ var _fails := 0
 
 func _init() -> void:
 	var was_root := Library.root
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Library.root = ROOT
-	Library.discard = func(path: String) -> int: return DirAccess.remove_absolute(path)
+	Library.discard = Files.remove_tree
 	var own: Dictionary = PropMakes.own_of("mug")
 	var played := PropMakes.spec("mug", {}, 1)
 	_ok(not own.is_empty() and played.get("thing") == own["thing"], "a role with no make chosen plays its own, the shipped mug")
@@ -52,7 +52,7 @@ func _init() -> void:
 			+ "without it, cannot play the role (%s)" % str(PropMakes.missing("legal_pad", torn)))
 	Library.root = was_root
 	Library.discard = Callable()
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("prop_makes_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -61,13 +61,3 @@ func _ok(cond: bool, what: String) -> void:
 	print(("  ok    " if cond else "  FAIL  ") + what)
 	if not cond:
 		_fails += 1
-
-
-func _clean(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_clean(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)

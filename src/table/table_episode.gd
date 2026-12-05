@@ -263,7 +263,7 @@ func keep_dressed() -> String:
 ## A step made: the table made anew by its agent lets go of the set dresser's last ([method dressed]).
 func note_made(step: String, by: String, from := {}) -> String:
 	if step == "table" and by != "hand" and FileAccess.file_exists(dir.path_join(DRESSED)):
-		DirAccess.remove_absolute(dir.path_join(DRESSED))
+		Files.remove(dir.path_join(DRESSED))
 	return super(step, by, from)
 
 
@@ -1041,9 +1041,9 @@ func invalidate(step: String, keep_sent := false) -> Array:
 		keep_version(String(s), true)
 		var card := String(s).trim_prefix("image:card:").trim_prefix("design:")
 		if String(s) == "image:face" and not keep_sent:
-			DirAccess.remove_absolute(_sent_back_file("face"))
+			Files.remove(_sent_back_file("face"))
 		if not keep_sent and card != String(s) and card.is_valid_int():
-			DirAccess.remove_absolute(_sent_back_file(int(card)))
+			Files.remove(_sent_back_file(int(card)))
 	_script_cache = {}
 	return gone
 
@@ -1060,7 +1060,7 @@ func _swept_folder() -> String:
 	olds.sort()
 	var n := int(String(olds.back()).trim_prefix("v")) + 1 if not olds.is_empty() else 1
 	while olds.size() >= SWEPT_KEPT:
-		_remove_tree(base.path_join(String(olds.pop_front())))
+		Files.remove_tree(base.path_join(String(olds.pop_front())))
 	var out := base.path_join("v%03d" % n)
 	DirAccess.make_dir_recursive_absolute(out)
 	return out

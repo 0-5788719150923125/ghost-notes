@@ -6,9 +6,9 @@ class_name OpeningPart
 ## eye's focus pulled in as the first word comes), the picture brought up over `fade_up` seconds and down to black over the outro
 ## from the end of the last word ([method Openings.fade_out]) - so it owns the whole-show fade. When the words come is the part's
 ## that follows them (the format's [method Format.words_followed]); the name and byline are the document's `title` and `byline`. A
-## format whose opening and close are its own (or a part of it) says so by answering `opening_held_at()` (else the spine's
-## `opening_at()`) (where the settle before it begins), `close_from()` (where the close begins), `pull_at(t, opening, pull)` (the
-## focus pull as it has it) and `brightness_scale(t)` (its own blacks over the fades).
+## format whose opening is its own (or a part of it) says so by answering `opening_held_at()` (where the settle before it begins).
+## Else the spine's ([SpineState]) has it, and where the close begins, the focus pull as the black has it and its own blacks over
+## the fades.
 ##
 ## Test: tests/studio/studio_script_check.gd (the title waits for the first word, the close for the last).
 
@@ -17,7 +17,7 @@ const FIELDS := {
 	"italic": {"label": "Byline face", "type": "text", "default": "book_italic",
 		"blurb": "The face the byline is set in, by its key."},
 	"ink": {"label": "Ink", "type": "color", "default": [0.93, 0.9, 0.86], "blurb": "The name's color, `[r, g, b]`."},
-	"fade_up": {"label": "Fade up", "type": "num", "default": 1.2,
+	"fade_up": {"label": "Fade up", "type": "number", "default": 1.2,
 		"blurb": "How long the picture takes to come up from black (s)."},
 }
 
@@ -25,6 +25,14 @@ var _blur: IntroBlur = null
 var _title: TitleCard = null
 var _subs: Object = null
 var _seen := -2
+## The words as the spine follows them and what it answers of the opening and the close ([SpineState]), taken once; null without
+## a spine.
+var spine_st: SpineState
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	spine_st = SpineState.of(format)
 
 
 func mount(_st: SubViewport) -> void:
@@ -106,8 +114,8 @@ func show_now(t: float) -> float:
 ## How bright the world is at feed time [param t] and show time [param now] (0-1): up over `fade_up`, down over the outro from
 ## where the close begins, the show's live fade, and the format's own blacks.
 func brightness_at(t: float, now: float) -> float:
-	var close := float(format.asked("close_from", [], last_word()))
-	var own := float(format.asked("brightness_scale", [now], 1.0))
+	var close := spine_st.close_from() if spine_st != null else last_word()
+	var own := (1.0 - spine_st.fade_at(now)) if spine_st != null else 1.0
 	if not _settings_taken:
 		_take_settings()
 	return clampf(clampf(t / maxf(_fade_up, 0.01), 0.0, 1.0)
@@ -130,7 +138,7 @@ var _fade_up := 0.0
 
 ## Where the opening's settle begins: the format's own where it holds it (a desk's, a letter's, a table's), else the spine's.
 func opening_from() -> float:
-	return float(format.asked("opening_held_at", [], format.asked("opening_at", [], opening())))
+	return float(format.asked("opening_held_at", [], spine_st.opening() if spine_st != null else opening()))
 
 
 ## The focus pull at show time [param now] (0 the intro's blur, 1 sharp).
@@ -139,7 +147,7 @@ func focus_at(now: float) -> float:
 	var at := opening_from()
 	var pull := ShowOpening.pull(ShowOpening.style_of(format.feed.opening, bool(w.get("midway", false))), now, at,
 		int(w.get("heard_n", 0)) > 0)
-	return float(format.asked("pull_at", [now, at, pull], pull))
+	return spine_st.pull(now, at) if spine_st != null else pull
 
 
 ## How far up the name is at show time [param now] (0-1).

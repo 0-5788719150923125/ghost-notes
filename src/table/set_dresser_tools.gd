@@ -44,26 +44,16 @@ class_name SetDresserTools
 ##   submit  hand the draft in: written beside the job ([constant SUBMITTED]) for the producer to land
 ##           exactly as an answer in words would have landed ([method TableProducer._land_table])
 ##
-## Every picture counts against [constant LOOKS]; words cost nothing. A picture comes with the
-## question to ask of it ([constant JUDGE_THING], [constant JUDGE_TABLE], [constant JUDGE_SET]). Before it is handed in the
-## table is set at least once since its last change, wherever a table can be stood, and asked once about a thing out of the shot
-## that gives the picture nothing ([method ShotReach.gives]) and is not built to be worked ([method built_to_work]).
+## Every picture counts against [constant LOOKS]; words cost nothing. A picture comes with the question to ask of it. Before it
+## is handed in the table is set at least once since its last change, wherever a table can be stood, and asked once about a thing
+## out of the shot that gives the picture nothing ([method ShotReach.gives]) and is not built to be worked ([method
+## built_to_work]). What the set dresser reads of its tools and their answers is rules/table/set_dresser.yaml's.
 ##
 ## It knows no card: the table it sets is photographed with the cards face down, and nothing here reads the draw.
 
+const RULES := "table/set_dresser"
 ## The file a handed-in table is written to, in the job's folder.
-const SUBMITTED := "submitted.json"
-## What to ask of a picture before going on: say what it shows, then judge it against what was meant.
-const JUDGE_THING := "Before you go on, say what each picture actually shows - its shape and proportions against the grid (1 cm squares, a brighter line every 5), its material - and whether a stranger would name it as you did. Put again what does not read: a part floating or sunk, a thing too flat or too small to read, a vessel that reads as a plate, a bundle that reads as a stick."
-const JUDGE_TABLE := "Before you submit, say what the frame actually shows: can each thing be told for what it is at this size, is any hidden, crowded or left off, and does the light come from where you meant? Fix what does not - move things with blueprint - and set the table again."
-## ...and when every thing stood in the shot: the table is set, and it is told so. The table makes a thing smaller only as far as
-## it still reads (see LayoutPlacer.stand), and leaves off what will not fit even so.
-const JUDGE_SET := "Every thing stands where you wrote it, none left off or cut at its top, and none out of the shot but what the work fetches or what gives the picture light, a shadow or something rising into it. Say what the frame actually shows: can each thing be told for what it is, and does the light come from where you meant? If so, the table is set - %s. Set it again only to fix what is plainly wrong."
-const JUDGE_AIR := "Say what the pictures show of it: is it where you meant, as thick or as bright as you meant, in colors that belong to this table - and can every card still be seen through it? Put it again to change it."
-const JUDGE_OVERHEAD := "Say what the plan shows: the top's shape and edge, each layer where you meant it and turned as you meant, what hangs over the edge, and whether the cloths, the things and the cards sit together as one table. Put again what does not."
-const JUDGE_BLUEPRINT := "Say what the drawing shows: does it read as a reader's table set on purpose and full - groups packed close, small things in the gaps, some things resting on or in others (dashed), heights stepping up toward the back, the cards' room bare, things out toward the sides and the back, some cut by the frame's sides - or as things scattered evenly over bare cloth? Is any thing moved or kept off from where you wrote it, standing in the reader's hands, or taller than its spot shows (a red number)? Place again what is wrong; when the plan is right, set the table and look at it as the camera will."
-const JUDGE_TITLE := "Say what the picture shows: can the name be read at a glance - and would it still be, shrunk to a thumbnail the size of a stamp? Does its color stand clear of every part of the table behind it, and belong to this table's world? Choose again if not."
-const JUDGE_LIGHT := "Say what the pictures show of the light: where it comes from, what it falls through and where its shade lies, whether it moves as you meant - and whether it is the light of this episode's world and hour, with every card still readable in it. Put it again to change it."
+const SUBMITTED := SUBMISSION
 ## Less of a thing in the shot than this, and it is out of it ([method written_notes]): there for the work to fetch, or for what
 ## it gives the picture ([method ShotReach.gives]), or else for nobody.
 const OUT_OF_SHOT := ShotReach.OUT
@@ -76,51 +66,36 @@ const RESUME_FIELDS := ["_things", "_effects", "_materials", "_top", "_layers", 
 		"submitted"]
 
 const TOOLS := {
-	"put": {"label": "Put", "blurb": "Make things for the table you are setting: each new thing is added, and a thing with the same name as one already there is replaced - keeping where it stands on the blueprint unless `at` is given again. Give the materials they use (added to the table's, or replacing one of the same name), the table's air (`effects`, each replacing one of the same name), its light (`light`, part by part) and, if you like, the table's idea. Things, materials, effects and the light are written exactly as in the format you were shown. Answers with what was built - each thing's size, anything the builder had to leave out or guess, whether it is taller than its place can show, where the sun falls - and a picture of the things you put, each on its own tile on a centimeter grid.",
-		"args": {
-			"things": {"type": "array", "items": {"type": "object"}, "description": "things, each {name, why, group, parts} - and, if you know it yet, `at` [x, z], `turn` and `on` (the thing it rests on or in); or {kept, name, at, turn, on} to put a prop from the library by its name, as it was kept"},
-			"materials": {"type": "object", "description": "materials by name, each {kind, color, ...}"},
-			"effects": {"type": "array", "items": {"type": "object"},
-				"description": "the air: fog, motes, bursts and drifts, each {name, kind, ...}"},
-			"idea": {"type": "string", "description": "two or three sentences: this table, and the reader who set it"},
-			"top": {"type": "object", "description": "the table's top: {shape, size, corner, sides, scallops, thickness, edge, material, boards, tiles, pattern, inlay, relief, why} - replaces the top before"},
-			"layers": {"type": "array", "items": {"type": "object"}, "description": "cloths laid on the top, bottom first: each {name, what, outline, size, drop, at, turn, fabric, pattern, border, fringe, relief, sheen}, replacing a layer of the same name (a new one goes on top)"},
-			"light": {"type": "object", "description": "the table's light, {why, sky, sun, through, clouds, wind, birds, lamps, shadows}: each part given replaces that part (null takes it away); in `through`, `lamps` and `shadows` an entry replaces the one of the same name (an empty list takes them all away)"},
-			"sound": {"type": "object", "description": "what the place sounds like behind the reader, {why, wind, water, rain, fire, stream, insects, ride}: each part given replaces that part (null takes it away)"},
-			"ride": {"type": "object", "description": "what the table is aboard, when it moves: {on, rough, speed, why} - replaces the ride before ({} takes it away: the table stands still)"},
-			"assembly": {"type": "object", "description": "what is built on this table from many small parts, when the show builds something: {colors, base, stock} - replaces the assembly before ({} takes it away)"}},
+	"put": {"args": {
+			"things": {"type": "array", "items": {"type": "object"}},
+			"materials": {"type": "object"},
+			"effects": {"type": "array", "items": {"type": "object"}},
+			"idea": {"type": "string"},
+			"top": {"type": "object"},
+			"layers": {"type": "array", "items": {"type": "object"}},
+			"light": {"type": "object"},
+			"sound": {"type": "object"},
+			"ride": {"type": "object"},
+			"assembly": {"type": "object"}},
 		"writes": "draft", "by": "_put"},
-	"remove": {"label": "Remove", "blurb": "Take things - or effects of its air, layers, or parts of its light (what the sun falls through, a lamp or a shadow, by name; or \"sun\", \"clouds\", \"wind\", \"birds\", or \"light\" for all of it), its sound (\"sound\") or its ride (\"ride\") - off the table you are setting, by name.",
-		"args": {"names": {"type": "array", "items": {"type": "string"}}}, "required": ["names"], "writes": "draft",
-			"by": "_remove"},
-	"blueprint": {"label": "Blueprint", "blurb": "Lay the things out on the table's BLUEPRINT and draw it: the table from straight above as a plan, black on white, ruled in centimeters from the middle of the reading (x to the reader's right, z toward the reader; the far side negative) - the top and its cloths, where the cards go (hatched: nothing stands there), the reader's hands, the camera's frame (gray past it), lines saying how tall a thing there can be and still be seen whole, the line flames stand behind, and every thing placed: its foot as it stands, numbered as put numbers it, a tick toward its front. Give `things` to place them first, each {name, at: [x, z], turn, scale, on}: only what changes need be given. A thing given `on` rests on or in that other thing - on its top, or on the floor inside it where it is open - at its `at` (over the middle of that thing where it has none). Answers with the drawing and, for each thing, where it stands, its foot and height against the height its spot shows, and what moved it or kept it off.",
-		"args": {"things": {"type": "array", "items": {"type": "object", "properties": {
+	"remove": {"args": {"names": {"type": "array", "items": {"type": "string"}}}, "required": ["names"], "writes": "draft",
+		"by": "_remove"},
+	"blueprint": {"args": {"things": {"type": "array", "items": {"type": "object", "properties": {
 			"name": {"type": "string"},
-			"at": {"type": "array", "items": {"type": "number"}, "description": "[x, z]: centimeters from the middle of the reading - x to the reader's right, z toward the reader"},
-			"turn": {"type": "number", "description": "degrees about its middle; 0 faces its front to the reader"},
-			"scale": {"type": "number", "description": "larger or smaller than built, 0.25 to 2 (1 as built)"},
-			"on": {"type": "string",
-				"description": "the name of the thing it rests on or in; \"\" to stand it on the table again"}},
-				"required": ["name"]}}},
+			"at": {"type": "array", "items": {"type": "number"}},
+			"turn": {"type": "number"},
+			"scale": {"type": "number"},
+			"on": {"type": "string"}},
+			"required": ["name"]}}},
 		"writes": "draft", "by": "_blueprint"},
-	"library": {"label": "Library", "blurb": "Search the library of props kept from earlier tables: each one proven, built and pictured already. Say what you need in a few words; answers with the closest kept props - name, what it is, its size and what it is made of - or none. Put one with put's {kept: name}. A kept prop goes on a table only when it is what this table needs.",
-		"args": {"need": {"type": "string", "description": "what you need, in a few words"}}, "required": ["need"],
-		"writes": "nothing", "by": "_library"},
-	"look": {"label": "Look", "blurb": "Look at one thing close up, from four sides - its front, its right side, from above, and as the camera at the reader's chair sees it - on a centimeter grid (a brighter line every 5 cm).",
-		"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_look_at"},
-	"set": {"label": "Set", "blurb": "Stand everything on this episode's own table as the show will - its cloth, its room, its lights, the deck at its side and the cards laid face down where the reading lays them - and photograph it from the camera's place: what the viewer will see. Answers with the picture, where each thing stood, what was moved, made smaller or left off, and which light leads. `numbers: true` tags each thing with its blueprint number in the picture (the viewer never sees them).",
-		"args": {"numbers": {"type": "boolean"}}, "writes": "nothing", "by": "_set_table"},
-	"overhead": {"label": "Overhead", "blurb": "Photograph the table from straight above, lit as the show lights it: the top, its edge and its layers as laid, the things on it and the cards face down in their spread, the reader's side at the bottom, and a yellow line round the stretch the camera sees. A plan, for laying cloths square or as a diamond and seeing what hangs over the edge.",
-		"writes": "nothing", "by": "_overhead"},
-	"watch": {"label": "Watch", "blurb": "Watch something on this episode's own table in motion - one effect of its air, or a moving part of its light: a burst photographed four times in the second after the moment it marks (a card leaping from the deck, one held up and twirled...), fog or motes four times a few seconds apart, a drift through a gust; \"clouds\" as one passes over the sun, \"wind\" through its strongest gust, \"birds\" as a shadow crosses, what the sun falls through as it stirs, a lamp as it flickers, flashes or passes, a shadow as it swings, turns or ripples (by name). A sheet of four pictures.",
-		"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_watch"},
-	"title": {"label": "Title", "blurb": "Choose the color the show's name is printed in at the opening, over this table thrown far out of focus - the video's first seconds, and its thumbnail. Answers with a picture of that opening and how far the color stands out from the table behind the name.",
-		"args": {"color": {"type": "string", "description": "#rrggbb"},
-			"why": {"type": "string",
-				"description": "a few words: what it stands out against, and why it belongs to this table"}},
-		"required": ["color"], "writes": "draft", "by": "_choose_title"},
-	"submit": {"label": "Submit", "blurb": "Hand in the table as it now stands. Answers with what keeps it from being set, if anything; otherwise the table is done, and so is your work.",
-		"writes": "job", "by": "_submit"},
+	"library": {"args": {"need": {"type": "string"}}, "required": ["need"], "writes": "nothing", "by": "_library"},
+	"look": {"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_look_at"},
+	"set": {"args": {"numbers": {"type": "boolean"}}, "writes": "nothing", "by": "_set_table"},
+	"overhead": {"writes": "nothing", "by": "_overhead"},
+	"watch": {"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_watch"},
+	"title": {"args": {"color": {"type": "string"}, "why": {"type": "string"}}, "required": ["color"], "writes": "draft",
+		"by": "_choose_title"},
+	"submit": {"writes": "job", "by": "_submit"},
 }
 
 var episode: TableEpisode
@@ -187,12 +162,8 @@ func _init(ep: TableEpisode, episode_plan: Dictionary, job_dir: String, name := 
 	# a run starts clean: a rerun works in the folder the last run left, and its handed-in table or pictures must not pass for
 	# this run's
 	DirAccess.make_dir_recursive_absolute(dir)
-	if keep:
-		return
-	for f in DirAccess.get_files_at(dir):
-		var fs := String(f)
-		if fs == SUBMITTED or fs == "tools.jsonl" or (fs.begins_with("look_") and fs.ends_with(".jpg")):
-			DirAccess.remove_absolute(dir.path_join(fs))
+	if not keep:
+		AgentToolset.clear_run(dir, true)
 
 
 ## Give back the pictures' stages - once the call in hand, if any, has finished with them ([method call_tool]).
@@ -203,7 +174,7 @@ func release() -> void:
 
 
 func instructions() -> String:
-	return "Tools for setting the reader's table: build the table itself and lay its cloths, make things, lay them out on the table's blueprint, light it, look at them, see the table as the camera will film it, watch what moves, and submit it."
+	return say("instructions")
 
 
 ## One call at a time, and none once the tools are closed: two calls at once share one studio and its camera, so a call waits for
@@ -215,7 +186,7 @@ func _one_at_a_time() -> bool:
 
 func _refuse(_name: String) -> Dictionary:
 	if _released:
-		return {"text": "The table has been handed in and its tools are closed.", "error": true}
+		return {"text": reply("closed"), "error": true}
 	return {}
 
 
@@ -225,7 +196,7 @@ func _answered() -> void:
 
 
 func _no_tool(name: String) -> Dictionary:
-	return {"text": "There is no tool called \"%s\": put, remove, blueprint, library, look, overhead, set, watch, title and submit are the tools." % name, "error": true}
+	return {"text": reply("no_tool", {"name": name}), "error": true}
 
 
 ## The draft as the set dresser has written it - the shape a one-reply table had.
@@ -279,7 +250,7 @@ func _put(args: Dictionary) -> Dictionary:
 	var any_assembly: bool = args.get("assembly") is Dictionary
 	if not (raw is Array) or ((raw as Array).is_empty() and mats.is_empty() and not any_air and not any_table and not any_light
 			and not any_sound and not any_ride and not any_assembly and not (args.get("idea") is String)):
-		return {"text": "Nothing was put: give `things` (a list of things), `materials`, `effects`, the table's `top` or `layers`, its `light`, its `sound`, its `ride`, or an `idea`.", "error": true}
+		return {"text": reply("nothing_put"), "error": true}
 	if any_assembly:
 		_assembly = (args["assembly"] as Dictionary).duplicate(true)
 	if any_ride:
@@ -346,10 +317,10 @@ func _put(args: Dictionary) -> Dictionary:
 		thing["name"] = nm
 		# never one of the show's own, which stand as its brief writes them
 		if _placed_here.has(nm.to_lower()):
-			notes.append("\"%s\" is one of the show's fixed things: it stands as the brief writes it, and is not put again - place it with blueprint" % nm)
+			notes.append(reply("fixed_placed", {"name": nm}))
 			continue
 		if _fixed_names.has(nm.to_lower()):
-			notes.append("\"%s\" is one of the show's fixed things: it stands as the brief writes it, and is not put again" % nm)
+			notes.append(reply("fixed", {"name": nm}))
 			continue
 		var at := _index_of(nm)
 		if at >= 0:
@@ -381,10 +352,10 @@ func _put(args: Dictionary) -> Dictionary:
 	_set_since_change = false
 	var lines := PackedStringArray()
 	if not put.is_empty():
-		lines.append("Put %d thing%s (the table now holds %d):" % [put.size(), "" if put.size() == 1 else "s", _things.size()])
+		lines.append(reply("put", {"things": put.size(), "one": put.size() == 1, "all": _things.size()}))
 		lines.append_array(_describe(put))
 	if not aired.is_empty():
-		lines.append("The air (%d effect%s in all):" % [_effects.size(), "" if _effects.size() == 1 else "s"])
+		lines.append(reply("air", {"effects": _effects.size(), "one": _effects.size() == 1}))
 		lines.append_array(_describe_air(aired))
 	if any_table:
 		lines.append_array(_describe_table())
@@ -397,24 +368,22 @@ func _put(args: Dictionary) -> Dictionary:
 	if any_assembly:
 		var said := PackedStringArray()
 		var made := Assembly.sanitize(_assembly, said)
-		lines.append("The assembly: %s." % ("none" if made.is_empty() else "a plate of %s studs, stock: %s" % [str((made["base"] as Dictionary)["size"]), ", ".join(PackedStringArray((made["stock"] as Array).map(func(q: Dictionary) -> String: return String(q["name"]))))]))
-		for n in said:
-			lines.append("- " + String(n))
+		lines.append(reply("assembly", {"none": made.is_empty(),
+			"size": "" if made.is_empty() else str((made["base"] as Dictionary)["size"]),
+			"stock": "" if made.is_empty() else ", ".join(PackedStringArray((made["stock"] as Array).map(
+				func(q: Dictionary) -> String: return String(q["name"])))),
+			"said": Array(said)}))
 		# what is built is in the picture whole, by the end
 		if not (episode.model() if episode != null else {}).is_empty():
 			var cut := _model_cut()
 			if cut > 0.0:
-				lines.append("THE MODEL WOULD BE CUT OFF: where its plate stands, its top rises %.0f cm past the top of the picture. Bring the plate toward the reader until all of it is seen (`base` `at`: the larger its z, the nearer)." % ceilf(cut * 100.0))
+				lines.append(reply("model_cut", {"cm": "%.0f" % ceilf(cut * 100.0)}))
 			else:
-				lines.append("All of the model is in the picture where its plate stands, with %.0f cm to spare at its tallest."
-					% floorf(-cut * 100.0))
+				lines.append(reply("model_whole", {"cm": "%.0f" % floorf(-cut * 100.0)}))
 	if junk > 0:
-		lines.append("%d of the things given %s not an object {name, parts, ...} - left out."
-			% [junk, "was" if junk == 1 else "were"])
+		lines.append(reply("junk", {"junk": junk, "one": junk == 1}))
 	if not notes.is_empty():
-		lines.append("Materials:")
-		for n in notes:
-			lines.append("  - " + n)
+		lines.append(reply("noted", {"notes": Array(notes)}))
 	lines.append(_tally())
 	var images: Array = []
 	var pictured := put.filter(func(n: String) -> bool: return not kept_put.has(n))
@@ -425,7 +394,7 @@ func _put(args: Dictionary) -> Dictionary:
 		var img: Image = await _picture(func() -> Image: return await _preview.things(_safe(), pictured, numbers))
 		if img != null:
 			images.append(img)
-			lines.append(JUDGE_THING)
+			lines.append(reply("judge_thing"))
 	lines.append(_looks_line(not images.is_empty()))
 	return {"text": "\n".join(lines), "images": images}
 
@@ -437,14 +406,14 @@ func _put_kept(t: Dictionary) -> String:
 	var want := String(t.get("kept", "")).strip_edges()
 	var e := ThingLibrary.read(want)
 	if e.is_empty():
-		return "!nothing called \"%s\" is kept in the library - search it with library" % want
+		return "!" + reply("kept_none", {"name": want})
 	e = e.duplicate(true)
 	var nm := String(t.get("name", "")).strip_edges()
 	if not nm.is_empty():
 		e["name"] = nm
 	nm = String(e["name"])
 	if _fixed_names.has(nm.to_lower()):
-		return "!\"%s\" is one of the show's fixed things, which stand already" % nm
+		return "!" + reply("kept_fixed", {"name": nm})
 	var at: Variant = null
 	if t.get("at") is Array and (t["at"] as Array).size() == 2 and CardsLook._is_num(t["at"][0]) \
 		and CardsLook._is_num(t["at"][1]):
@@ -477,11 +446,11 @@ func _put_kept(t: Dictionary) -> String:
 func _library(args: Dictionary) -> Dictionary:
 	var need := String(args.get("need", "")).strip_edges()
 	if need.is_empty():
-		return {"text": "Say what you need, in a few words.", "error": true}
+		return {"text": reply("need"), "error": true}
 	var found := ThingLibrary.search(need)
 	if found.is_empty():
-		return {"text": "Nothing kept in the library fits \"%s\": make it yourself." % need}
-	var lines := PackedStringArray(["Kept in the library, closest first - put one with {\"kept\": its name}, and only where this table needs it:"])
+		return {"text": reply("library_none", {"need": need})}
+	var said: Array = []
 	for e: Variant in found:
 		var ed: Dictionary = e
 		var size := String(PropStudio.cached(String(ed["hash"])).get("size", ""))
@@ -497,10 +466,8 @@ func _library(args: Dictionary) -> Dictionary:
 		for m: Variant in (ed["materials"] as Dictionary):
 			var md: Variant = (ed["materials"] as Dictionary)[m]
 			kinds.append("%s (%s)" % [String(m), String((md as Dictionary).get("kind", ""))] if md is Dictionary else String(m))
-		lines.append("- \"%s\"%s: %s; %s"
-			% [String(ed["name"]), (" - " + String(ed["line"])) if not String(ed["line"]).is_empty() else "",
-			size, ", ".join(kinds) if not kinds.is_empty() else "no materials of its own"])
-	return {"text": "\n".join(lines)}
+		said.append({"name": String(ed["name"]), "line": String(ed["line"]), "size": size, "kinds": ", ".join(kinds)})
+	return {"text": reply("library_found", {"found": said})}
 
 
 func _remove(args: Dictionary) -> Dictionary:
@@ -510,7 +477,7 @@ func _remove(args: Dictionary) -> Dictionary:
 	var missing := PackedStringArray()
 	for n: Variant in names:
 		if _fixed_names.has(String(n).strip_edges().to_lower()):
-			missing.append("%s (one of the show's fixed things, which stay)" % String(n))
+			missing.append(reply("stays", {"name": String(n)}))
 			continue
 		var at := _index_of(String(n).strip_edges())
 		var fx := _effect_of(String(n).strip_edges())
@@ -538,9 +505,9 @@ func _remove(args: Dictionary) -> Dictionary:
 		_set_since_change = false
 	var lines := PackedStringArray()
 	if not gone.is_empty():
-		lines.append("Taken off: %s." % ", ".join(gone))
+		lines.append(reply("taken_off", {"names": ", ".join(gone)}))
 	if not missing.is_empty():
-		lines.append("Not on the table: %s. On it: %s." % [", ".join(missing), _names()])
+		lines.append(reply("not_on", {"missing": ", ".join(missing), "on": _names()}))
 	lines.append(_tally())
 	return {"text": "\n".join(lines), "error": gone.is_empty()}
 
@@ -548,18 +515,18 @@ func _remove(args: Dictionary) -> Dictionary:
 func _look_at(args: Dictionary) -> Dictionary:
 	var nm := String(args.get("name", "")).strip_edges()
 	if _index_of(nm) < 0:
-		return {"text": "No thing called \"%s\" is on the table. On it: %s." % [nm, _names()], "error": true}
+		return {"text": reply("no_thing", {"name": nm, "on": _names()}), "error": true}
 	var safe := _safe()
 	var built := false
 	for t: Variant in safe["things"]:
 		built = built or String((t as Dictionary).get("name", "")) == nm
 	if not built:
-		return {"text": "\"%s\" has nothing the builder can make: %s" % [nm, "; ".join(_troubles(_things[_index_of(nm)]))],
+		return {"text": reply("unbuildable", {"name": nm, "troubles": "; ".join(_troubles(_things[_index_of(nm)]))}),
 			"error": true}
 	var img: Image = await _picture(func() -> Image: return await _preview.thing(safe, nm))
 	var lines := PackedStringArray(_describe([nm]))
 	if img != null:
-		lines.append(JUDGE_THING)
+		lines.append(reply("judge_thing"))
 	lines.append(_looks_line(img != null))
 	return {"text": "\n".join(lines), "images": [img] if img != null else []}
 
@@ -567,25 +534,21 @@ func _look_at(args: Dictionary) -> Dictionary:
 func _set_table(args: Dictionary = {}) -> Dictionary:
 	var safe := _safe()
 	if (safe["things"] as Array).is_empty():
-		return {"text": "Nothing on the table can be built yet - put things first.", "error": true}
+		return {"text": reply("nothing_built"), "error": true}
 	if _looks >= LOOKS:
 		return {"text": _looks_line(false), "error": true}
 	if not _can_stand():
 		_set_since_change = true
-		return {"text": "The table cannot be stood in this run (%s), so there is no picture of it: judge it by what put told you." %
-			("no renderer" if not _can_see() else "no ghost session")}
+		return {"text": reply("unstood", {"why": _why_unstood()})}
 	var waiting := _unplaced()
 	if waiting.size() == _placeable().size() and not waiting.is_empty():
-		return {"text": "Nothing is placed on the blueprint yet: give each thing its `at` with blueprint, then set the table.",
-			"error": true}
+		return {"text": reply("nothing_placed"), "error": true}
 	var got: Dictionary = await _preview.table(_on_table(), _numbers() if args.get("numbers") == true else {})
 	if got.has("error"):
-		return {"text": "The table could not be stood: %s" % String(got["error"]), "error": true}
+		return {"text": reply("unstood_now", {"error": String(got["error"])}), "error": true}
 	_looks += 1
 	_set_since_change = true
-	var lines := PackedStringArray(["The table, from the camera's place - the deck at the %s, %d cards face down in their spread:" %
-		[String(got["deck"]), int(got["cards"])] if not String(got["deck"]).is_empty()
-			else "The table, from the camera's place:"])
+	var lines := PackedStringArray([reply("set", {"deck": String(got["deck"]), "cards": int(got["cards"])})])
 	for st: Variant in got.get("stood", []):
 		var i := _index_of(String((st as Dictionary)["name"]))
 		(st as Dictionary)["worked"] = i >= 0 and built_to_work(_things[i])
@@ -595,17 +558,15 @@ func _set_table(args: Dictionary = {}) -> Dictionary:
 		lines.append(laid_line(l))
 	_idle = idle(got)
 	if not waiting.is_empty():
-		lines.append("Not yet placed, so not on the table: %s - place them with blueprint." % ", ".join(waiting))
-	lines.append("The light is led by %s." % String(got["key"])
-		+ (" Held down by pale cloth near it: %s." % ", ".join(PackedStringArray(got["held_down"]))
-		if not (got["held_down"] as Array).is_empty() else ""))
+		lines.append(reply("waiting", {"names": ", ".join(waiting)}))
+	lines.append(reply("led", {"key": String(got["key"]), "held": ", ".join(PackedStringArray(got["held_down"]))}))
 	var lit := _light_line(safe)
 	if not lit.is_empty():
 		lines.append(lit)
 	var air := _air_line(safe)
 	if not air.is_empty():
 		lines.append(air)
-	lines.append("The table: %s." % Tables.summary(safe))
+	lines.append(reply("table", {"table": Tables.summary(safe)}))
 	if got.get("image") != null:
 		lines.append(judge_of(int(stood["faults"]), not _title.is_empty()))
 	lines.append(_looks_line(got.get("image") != null))
@@ -616,35 +577,31 @@ func _set_table(args: Dictionary = {}) -> Dictionary:
 ## how many were left off, moved from where they were written, or stand taller than their spot shows. A thing
 ## the table made smaller to fit is said at the size it is shown, not as a fault. [param numbers]: each
 ## thing's number on the blueprint, by name.
-static func stood_lines(got: Dictionary, numbers: Dictionary = {}) -> Dictionary:
+func stood_lines(got: Dictionary, numbers: Dictionary = {}) -> Dictionary:
 	var lines := PackedStringArray()
 	var faults := 0
 	for s: Variant in got["stood"]:
 		var d: Dictionary = s
 		var at: Vector2 = d["at"]
 		if d.get("written") == null:
-			var where := "%d cm %s of the middle, %d cm %s" % [roundi(absf(at.x)), "right" if at.x >= 0.0 else "left",
-				roundi(absf(at.y)), "toward the camera" if at.y >= 0.0 else "back"]
 			var k := float(d["k"])
-			var small := (" - shown at %d%% of its size, to fit (as it may be)" % roundi(k * 100.0)) if k < 0.995 else ""
-			lines.append("- %s (%s): %s; %d%% of the picture's height%s" % [String(d["name"]), String(d["place"]), where,
-				roundi(float(d["tall"]) * 100.0), small])
+			lines.append(reply("stood_placed", {"name": String(d["name"]), "place": String(d["place"]),
+				"x": roundi(absf(at.x)), "right": at.x >= 0.0, "z": roundi(absf(at.y)), "near": at.y >= 0.0,
+				"tall": roundi(float(d["tall"]) * 100.0), "shrunk": k < 0.995, "size": roundi(k * 100.0)}))
 			continue
-		var line := "- %s%s: %sat %s; %d%% of the picture's height" % [_numbered(numbers, String(d["name"])), String(d["name"]),
-			("on %s (%s cm up) " % [String(d["on"]), PropStudio.cm(float(d.get("base", 0.0)) * 0.01)]) if d.has("on") else "",
-				_cm2(at),
-			roundi(float(d["tall"]) * 100.0)]
 		var notes := written_notes(d)
 		faults += int(notes["faults"])
-		lines.append(line + ("" if (notes["lines"] as PackedStringArray).is_empty() else " - " + "; ".join(notes["lines"])))
+		lines.append(reply("stood_written", {"number": _numbered(numbers, String(d["name"])), "name": String(d["name"]),
+			"rests": d.has("on"), "on": String(d.get("on", "")),
+			"up": PropStudio.cm(float(d.get("base", 0.0)) * 0.01) if d.has("on") else "", "at": _cm2(at),
+			"tall": roundi(float(d["tall"]) * 100.0), "notes": "; ".join(notes["lines"])}))
 	var why: Dictionary = got.get("left_why", {})
 	for n: Variant in got["left_off"]:
 		if why.has(String(n)):
-			lines.append("- %s%s: LEFT OFF - nowhere within %d cm of where it was written may it stand (%s)"
-				% [_numbered(numbers, String(n)),
-				String(n), roundi(CardsLook.NUDGE_MOST * 100.0), String(why[n])])
+			lines.append(reply("left_off_why", {"number": _numbered(numbers, String(n)), "name": String(n),
+				"most": roundi(CardsLook.NUDGE_MOST * 100.0), "why": String(why[n])}))
 		else:
-			lines.append("- %s: LEFT OFF - no room for it in its place, clear of the cards, in the shot and not in front of another group" % String(n))
+			lines.append(reply("left_off", {"name": String(n)}))
 	return {"lines": lines, "faults": faults + (got["left_off"] as Array).size()}
 
 
@@ -652,29 +609,28 @@ static func stood_lines(got: Dictionary, numbers: Dictionary = {}) -> Dictionary
 ## many of them are `faults` - moved from where it was written, taller than its spot shows, or out of the shot giving the picture
 ## nothing and not built to be worked (built for nobody). Out of the shot for the work or for what it gives, or partly cut off by
 ## the frame's side, is said and is no fault: a full table runs off the sides.
-static func written_notes(d: Dictionary) -> Dictionary:
+func written_notes(d: Dictionary) -> Dictionary:
 	var out := PackedStringArray()
 	var faults := 0
 	if float(d.get("moved", 0.0)) >= 0.5:
-		out.append("MOVED %d cm from where it was written, %s: %s"
-			% [roundi(float(d["moved"])), _cm2(d["written"]), String(d.get("why", ""))])
+		out.append(reply("moved", {"cm": roundi(float(d["moved"])), "written": _cm2(d["written"]),
+			"why": String(d.get("why", ""))}))
 		faults += 1
 	if d.has("room") and float(d.get("height", 0.0)) > float(d["room"]) + 0.5:
-		out.append("%s cm tall where the frame shows %s cm: its top is cut off - stand it nearer the reader, or make it shorter"
-			% [
-			PropStudio.cm(float(d["height"]) * 0.01), PropStudio.cm(float(d["room"]) * 0.01)])
+		out.append(reply("cut_top", {"height": PropStudio.cm(float(d["height"]) * 0.01),
+			"room": PropStudio.cm(float(d["room"]) * 0.01)}))
 		faults += 1
 	if d.has("shown") and float(d["shown"]) < OUT_OF_SHOT:
 		var gives: Array = d.get("gives", [])
 		if not gives.is_empty():
-			out.append("out of the shot, giving the picture %s" % _and(gives))
+			out.append(reply("out_giving", {"gives": _and(gives)}))
 		elif bool(d.get("worked", false)):
-			out.append("out of the shot, waiting there for the work to bring it in")
+			out.append(reply("out_worked"))
 		else:
-			out.append("NOT IN THE SHOT and giving the picture nothing - no light, no shadow, nothing rising into it: move it in, or take it off")
+			out.append(reply("out_idle"))
 			faults += 1
 	elif d.has("shown") and float(d["shown"]) < 0.999:
-		out.append("only %d%% of it is in the shot" % roundi(float(d["shown"]) * 100.0))
+		out.append(reply("part_shown", {"shown": roundi(float(d["shown"]) * 100.0)}))
 	return {"lines": out, "faults": faults}
 
 
@@ -692,12 +648,9 @@ static func idle(got: Dictionary) -> Array:
 
 ## A free part or loose thing built into what is round it, as the table found it ([method WorkPhysics.lay_loose]; [param l]
 ## `{what, in, deep, laid}`, deep in millimeters): laid out of it, or standing through it where nothing gives it room.
-static func laid_line(l: Dictionary) -> String:
-	if bool(l.get("laid", false)):
-		return "- %s was built %s mm into %s, and is laid out of it as a hand would set it down: write it resting there" % [
-			String(l["what"]), Effects._mm(float(l["deep"])), String(l["in"])]
-	return "- %s stands %s mm through %s, which has no room for it: give it room (a hole, a ring, a box with `wall`) or stand it elsewhere" % [
-		String(l["what"]), Effects._mm(float(l["deep"])), String(l["in"])]
+func laid_line(l: Dictionary) -> String:
+	var said := {"what": String(l["what"]), "mm": Effects._mm(float(l["deep"])), "in": String(l["in"])}
+	return reply("laid_out", said) if bool(l.get("laid", false)) else reply("laid_through", said)
 
 
 ## Whether thing [param t] (as written) is built to be worked: a part of it held or reached by named `points`, jointed, given a
@@ -741,10 +694,10 @@ static func _numbered(numbers: Dictionary, name: String) -> String:
 ## What to ask of a set table's picture: to fix what is wrong while [param faults] remain ([method
 ## stood_lines]), else that the table is set - and what is left to do: the title's color, unless
 ## [param titled], then submit.
-static func judge_of(faults: int, titled: bool) -> String:
+func judge_of(faults: int, titled: bool) -> String:
 	if faults > 0:
-		return JUDGE_TABLE
-	return JUDGE_SET % ("submit it" if titled else "choose the title's color and look at the opening, then submit")
+		return reply("judge_table")
+	return reply("judge_set", {"titled": titled})
 
 
 ## How many pictures this set dresser has taken, of [constant LOOKS].
@@ -763,48 +716,46 @@ func _blueprint(args: Dictionary) -> Dictionary:
 	var notes := PackedStringArray()
 	for e: Variant in (given if given is Array else []):
 		if not (e is Dictionary):
-			notes.append("an entry that is not {name, at, turn, scale} - left out")
+			notes.append(reply("odd_entry"))
 			continue
 		var d: Dictionary = e
 		var nm := String(d.get("name", "")).strip_edges()
 		var i := _index_of(nm)
 		if i < 0:
-			notes.append("nothing called \"%s\" has been put - make it with put first" % nm)
+			notes.append(reply("unput", {"name": nm}))
 			continue
 		if _fixed_names.has(nm.to_lower()) and not _placed_here.has(nm.to_lower()):
-			notes.append("\"%s\" is one of the show's fixed things: it stands where the brief puts it - build round it" % nm)
+			notes.append(reply("fixed_stands", {"name": nm}))
 			continue
 		if _placed_here.has(nm.to_lower()) and d.has("scale"):
-			notes.append("\"%s\" stands at the size the brief writes - its scale is not changed" % nm)
+			notes.append(reply("fixed_size", {"name": nm}))
 			d = d.duplicate()
 			d.erase("scale")
 		var thing: Dictionary = _things[i]
 		if not _needs_place(thing):
-			notes.append("\"%s\" %s - not placed"
-				% [nm, "stands where the table keeps the cards' box" if thing.get("holds_cards") == true
-				else "lies where its path is written"])
+			notes.append(reply("unplaceable", {"name": nm, "where": _stands_by(thing)}))
 			continue
 		if d.has("at"):
 			var at: Variant = d["at"]
 			if at is Array and (at as Array).size() == 2 and CardsLook._is_num(at[0]) and CardsLook._is_num(at[1]):
 				thing["at"] = [float(at[0]), float(at[1])]
 			else:
-				notes.append("\"%s\": `at` is two numbers, [x, z] in centimeters - not moved" % nm)
+				notes.append(reply("bad_at", {"name": nm}))
 		for k: Variant in ["turn", "scale"]:
 			if d.has(k):
 				if CardsLook._is_num(d[k]):
 					thing[k] = float(d[k])
 				else:
-					notes.append("\"%s\": `%s` is a number - unchanged" % [nm, k])
+					notes.append(reply("not_number", {"name": nm, "key": k}))
 		if d.has("on"):
 			var on := String(d["on"]).strip_edges() if d["on"] is String else ""
 			var under := _named(on)
 			if on.is_empty():
 				thing.erase("on")
 			elif under < 0:
-				notes.append("\"%s\": nothing called \"%s\" has been put for it to rest on - it stays where it was" % [nm, on])
+				notes.append(reply("no_rest", {"name": nm, "on": on}))
 			elif under == i:
-				notes.append("\"%s\" cannot rest on itself - it stays where it was" % nm)
+				notes.append(reply("self_rest", {"name": nm}))
 			else:
 				thing["on"] = String((_things[under] as Dictionary)["name"])
 		moved.append(nm)
@@ -812,26 +763,26 @@ func _blueprint(args: Dictionary) -> Dictionary:
 		_set_since_change = false
 	var lines := PackedStringArray()
 	if not moved.is_empty():
-		lines.append("Placed: %s." % ", ".join(moved))
+		lines.append(reply("placed", {"names": ", ".join(moved)}))
 	for n in notes:
 		lines.append("  - " + n)
 	if _looks >= LOOKS or not _can_stand():
 		lines.append_array(_plan_lines({}))
-		lines.append("(No drawing: %s.)"
-			% ("no looks left" if _looks >= LOOKS else ("no renderer" if not _can_see() else "no ghost session")))
+		lines.append(reply("no_drawing", {"spent": _looks >= LOOKS, "why": _why_unstood()}))
 		return {"text": "\n".join(lines)}
 	var got: Dictionary = await _preview.blueprint(_on_table(), _numbers())
 	if got.has("error"):
-		lines.append("The blueprint could not be drawn: %s" % String(got["error"]))
+		lines.append(reply("undrawn", {"error": String(got["error"])}))
 		lines.append_array(_plan_lines({}))
 		return {"text": "\n".join(lines), "error": true}
 	_looks += 1
-	lines.append("The blueprint - the table from above, in centimeters from the middle of the reading; each thing numbered as put numbers it:")
+	lines.append(reply("blueprint"))
 	lines.append_array(_plan_lines(got["placed"]))
 	if got.get("work") is Vector2:
 		var ws: Vector2 = got["work"]
-		lines.append("The work's spot (the cross): at [%.0f, %.0f] - each thing is brought here while it is worked; what is worked where it stands (a pot over its fire) stands right beside it, near the reader and large in the shot." % [(ws.x - Tables.ORIGIN.x) * 100.0, (ws.y - Tables.ORIGIN.y) * 100.0])
-	lines.append(JUDGE_BLUEPRINT)
+		lines.append(reply("work_spot", {"x": "%.0f" % ((ws.x - Tables.ORIGIN.x) * 100.0),
+			"z": "%.0f" % ((ws.y - Tables.ORIGIN.y) * 100.0)}))
+	lines.append(reply("judge_blueprint"))
 	lines.append(_looks_line(true))
 	return {"text": "\n".join(lines), "images": [got["image"]]}
 
@@ -853,66 +804,68 @@ func _plan_lines(got: Dictionary) -> PackedStringArray:
 		var nm := String(raw.get("name", ""))
 		var head := "%d. %s" % [i + 1, nm]
 		if not _needs_place(raw):
-			out.append("%s: %s"
-				% [head, "stands where the table keeps the cards' box" if raw.get("holds_cards") == true
-				else "lies where its path is written"])
+			out.append("%s: %s" % [head, _stands_by(raw)])
 			continue
 		if not _placed(raw):
-			var on := String(raw.get("on", "")) if raw.get("on") is String else ""
-			out.append("%s: NOT YET PLACED - give it `at`%s"
-				% [head, (" (\"%s\", which it is `on`, is not on the table)" % on) if not on.is_empty() else ""])
+			out.append(reply("plan_unplaced", {"head": head, "on": String(raw.get("on", "")) if raw.get("on") is String else ""}))
 			continue
 		var built := {}
 		for t: Variant in safe["things"]:
 			if String((t as Dictionary).get("name", "")) == nm:
 				built = t
 		if built.is_empty():
-			out.append("%s: nothing the builder can make" % head)
+			out.append(reply("plan_unbuilt", {"head": head}))
 			continue
 		if left.has(nm):
-			out.append("%s: LEFT OFF - written %s, and nowhere within %d cm of it may it %s (%s)" % [head, _where_written(built),
-				roundi(CardsLook.NUDGE_MOST * 100.0), "rest" if built.has("on") else "stand", String(why.get(nm, "no room"))])
+			out.append(reply("plan_left_off", {"head": head, "where": _where_written(built),
+				"most": roundi(CardsLook.NUDGE_MOST * 100.0), "rests": built.has("on"), "known": why.has(nm),
+				"why": String(why.get(nm, ""))}))
 			continue
-		var line := "%s: %s" % [head, _where_written(built)]
 		var k := float(built.get("scale", 1.0))
-		if absf(k - 1.0) > 0.005:
-			line += ", at %d%% of its size" % roundi(k * 100.0)
 		var d: Dictionary = by_name.get(nm, {})
-		if d.has("on"):
-			line += "; resting %s cm up" % PropStudio.cm(float(d.get("base", 0.0)) * 0.01)
 		if not d.is_empty():
 			d["worked"] = built_to_work(raw)
+		var said := {"head": head, "where": _where_written(built), "scaled": absf(k - 1.0) > 0.005, "scale": roundi(k * 100.0),
+			"rests": d.has("on"), "up": PropStudio.cm(float(d.get("base", 0.0)) * 0.01) if d.has("on") else "",
+			"seen": d.has("foot")}
 		if d.has("foot"):
-			line += "; foot %s x %s cm, %s cm tall - its spot shows %s cm" \
-				% [PropStudio.cm(float((d["foot"] as Vector2).x) * 0.01),
-				PropStudio.cm(float((d["foot"] as Vector2).y) * 0.01), PropStudio.cm(float(d["height"]) * 0.01),
-					_shows(float(d["room"]) * 0.01)]
-			var notes := written_notes(d)
-			for n: Variant in notes["lines"]:
-				line += "; " + String(n)
-			if bool(d.get("hands", false)):
-				line += "; it stands in the reader's hands, in front of the cards"
+			var notes := ""
+			for n: Variant in written_notes(d)["lines"]:
+				notes += "; " + String(n)
+			said.merge({"x": PropStudio.cm(float((d["foot"] as Vector2).x) * 0.01),
+				"z": PropStudio.cm(float((d["foot"] as Vector2).y) * 0.01), "height": PropStudio.cm(float(d["height"]) * 0.01),
+				"room": _shows(float(d["room"]) * 0.01), "notes": notes, "hands": bool(d.get("hands", false))})
 		else:
-			line += "; its spot shows %s cm" % _shows(_room_at(built))
-		out.append(line)
+			said["room"] = _shows(_room_at(built))
+		out.append(reply("plan", said))
 	return out
 
 
 ## A height its spot shows, in words (INF where the frame's top never comes down over it).
-static func _shows(m: float) -> String:
-	return "any height" if is_inf(m) else PropStudio.cm(m)
+func _shows(m: float) -> String:
+	return reply("any_height") if is_inf(m) else PropStudio.cm(m)
 
 
 ## Where thing [param t] (made safe) is written to stand, in words: at its `at`, and on what it rests on.
 func _where_written(t: Dictionary) -> String:
 	if not _needs_place(t):
-		return "by the deck" if t.get("holds_cards") == true else "draped"
+		return reply("where", {"box": t.get("holds_cards") == true, "draped": t.get("holds_cards") != true})
 	var on := String(t["on"]) if t.get("on") is String else ""
 	if not t.has("at"):
-		return ("on %s, over its middle" % on) if not on.is_empty() else "not yet placed"
-	var turn := roundi(float(t.get("turn", 0.0)))
-	return "%sat %s%s" % [("on %s " % on) if not on.is_empty() else "", _cm2(Vector2(float(t["at"][0]), float(t["at"][1]))),
-		(", turned %d" % turn) if turn != 0 else ""]
+		return reply("where", {"over": not on.is_empty(), "loose": on.is_empty(), "on": on})
+	return reply("where", {"at": _cm2(Vector2(float(t["at"][0]), float(t["at"][1]))), "on": on,
+		"turn": roundi(float(t.get("turn", 0.0)))})
+
+
+## Where a thing that is never placed stands ([method _needs_place]), in words: the cards' box where the table keeps it, a strand
+## along its path.
+func _stands_by(t: Dictionary) -> String:
+	return reply("stands_by", {"box": t.get("holds_cards") == true})
+
+
+## Why no table can be stood in this run, in words.
+func _why_unstood() -> String:
+	return reply("why_unstood", {"see": _can_see()})
 
 
 ## How far what is built rises past the top of the picture where its plate now stands, meters ([method
@@ -1009,15 +962,14 @@ func _overhead() -> Dictionary:
 	if _looks >= LOOKS:
 		return {"text": _looks_line(false), "error": true}
 	if not _can_stand():
-		return {"text": "The table cannot be stood in this run (%s), so there is no picture of it: judge it by what put told you." %
-			("no renderer" if not _can_see() else "no ghost session")}
+		return {"text": reply("unstood", {"why": _why_unstood()})}
 	var got: Dictionary = await _preview.overhead(_on_table())
 	if got.has("error"):
-		return {"text": "The table could not be seen from above: %s" % String(got["error"]), "error": true}
+		return {"text": reply("unseen_above", {"error": String(got["error"])}), "error": true}
 	_looks += 1
-	var lines := PackedStringArray(["The table from straight above, the reader's side at the bottom; the yellow line is the edge of what the camera sees."])
+	var lines := PackedStringArray([reply("overhead")])
 	lines.append_array(_describe_table())
-	lines.append(JUDGE_OVERHEAD)
+	lines.append(reply("judge_overhead"))
 	lines.append(_looks_line(true))
 	return {"text": "\n".join(lines), "images": [got["image"]]}
 
@@ -1028,9 +980,9 @@ func _describe_table() -> PackedStringArray:
 	var raw := draft()
 	var mats := Props.sanitize(raw, _look.get("palette", CardsLook.FALLBACK_PALETTE))["materials"] as Dictionary
 	var safe := Tables.sanitize(raw.get("top"), raw.get("layers"), mats, _look.get("palette", CardsLook.FALLBACK_PALETTE), notes)
-	var out := PackedStringArray(["The table: %s." % Tables.summary(safe)])
+	var out := PackedStringArray([reply("table", {"table": Tables.summary(safe)})])
 	if not _layers_put:
-		out.append("(No layers are put yet, so the painting lies on it as a 120 x 72 cm cloth, as on every table before. Put `layers` to lay your own, or `layers: []` for a bare top.)")
+		out.append(reply("no_layers"))
 	for n in notes:
 		out.append("  - " + n)
 	return out
@@ -1048,31 +1000,30 @@ func _watch(args: Dictionary) -> Dictionary:
 	if _effect_of(nm) < 0:
 		if _light_part(nm):
 			return await _watch_light(nm)
-		return {"text": "Nothing called \"%s\" moves on this table. In its air: %s. In its light: %s."
-			% [nm, _effect_names(), _light_names()], "error": true}
+		return {"text": reply("nothing_moves", {"name": nm, "air": _effect_names(), "light": _light_names()}), "error": true}
 	var safe := _safe()
 	var built := {}
 	for e: Variant in safe.get("effects", []):
 		if String((e as Dictionary).get("name", "")) == nm:
 			built = e
 	if built.is_empty():
-		return {"text": "\"%s\" cannot be built: %s" % [nm, "; ".join(_air_troubles(_effects[_effect_of(nm)]))], "error": true}
+		return {"text": reply("unbuilt", {"name": nm, "troubles": "; ".join(_air_troubles(_effects[_effect_of(nm)]))}),
+			"error": true}
 	if _looks >= LOOKS:
 		return {"text": _looks_line(false), "error": true}
 	if not _can_stand():
-		return {"text": "The table cannot be stood in this run (%s), so its air cannot be watched: judge it by what put told you." %
-			("no renderer" if not _can_see() else "no ghost session")}
+		return {"text": reply("air_unstood", {"why": _why_unstood()})}
 	var got: Dictionary = await _preview.watch(_on_table(), nm)
 	if got.has("error"):
-		return {"text": "\"%s\" could not be watched: %s" % [nm, String(got["error"])], "error": true}
+		return {"text": reply("unwatched", {"name": nm, "error": String(got["error"])}), "error": true}
 	_looks += 1
+	var burst := bool(got.get("burst", false))
 	var frames := PackedStringArray()
 	for f: Variant in got.get("frames", []):
-		frames.append(("%.2f s after" % float(f)) if bool(got.get("burst", false)) else ("%d s on" % roundi(float(f))))
+		frames.append(reply("frame_after", {"s": "%.2f" % float(f)}) if burst else reply("frame_on", {"s": roundi(float(f))}))
 	var lines := PackedStringArray(_describe_air([nm]))
-	lines.append("Four pictures, left to right and down: %s%s." % [", ".join(frames),
-		(" the moment it marks, as the table stages it") if bool(got.get("burst", false)) else ""])
-	lines.append(JUDGE_AIR)
+	lines.append(reply("pictures", {"frames": ", ".join(frames), "burst": burst}))
+	lines.append(reply("judge_air"))
 	lines.append(_looks_line(true))
 	return {"text": "\n".join(lines), "images": [got["image"]]}
 
@@ -1082,23 +1033,21 @@ func _watch(args: Dictionary) -> Dictionary:
 func _choose_title(args: Dictionary) -> Dictionary:
 	var c := String(args["color"]).strip_edges() if args.get("color") is String else ""
 	if not Colors.is_color(c):
-		return {"text": "\"%s\" is not a color: give `color` as #rrggbb." % str(args.get("color", "")), "error": true}
+		return {"text": reply("not_color", {"color": str(args.get("color", ""))}), "error": true}
 	_title = {"color": c, "why": String(args["why"]).strip_edges() if args.get("why") is String else ""}
-	var lines := PackedStringArray(["The show's name is printed in %s." % c])
+	var lines := PackedStringArray([reply("printed", {"color": c})])
 	if _looks >= LOOKS:
 		lines.append(_looks_line(false))
 		return {"text": "\n".join(lines)}
 	if not _can_stand():
-		lines.append("The opening cannot be shown in this run (%s): judge the color against the cloth you were shown." %
-			("no renderer" if not _can_see() else "no ghost session"))
+		lines.append(reply("title_unstood", {"why": _why_unstood()}))
 		return {"text": "\n".join(lines)}
 	var got: Dictionary = await _preview.opening(_on_table())
 	if got.has("error"):
-		return {"text": "The opening could not be shown: %s" % String(got["error"]), "error": true}
+		return {"text": reply("unopened", {"error": String(got["error"])}), "error": true}
 	_looks += 1
-	lines.append("The opening - the video's first seconds, and its thumbnail - with the name over this table thrown out of focus. Against the table behind it, the name's color stands at a contrast of %.1f where it is weakest (1 is the same color; 3 reads at a glance; 4.5 and up stands out even as a small thumbnail)." %
-		float(got["contrast"]))
-	lines.append(JUDGE_TITLE)
+	lines.append(reply("opening", {"contrast": "%.1f" % float(got["contrast"])}))
+	lines.append(reply("judge_title"))
 	lines.append(_looks_line(true))
 	return {"text": "\n".join(lines), "images": [got["image"]]}
 
@@ -1106,38 +1055,38 @@ func _choose_title(args: Dictionary) -> Dictionary:
 func _submit() -> Dictionary:
 	var safe := _safe()
 	if (safe["things"] as Array).is_empty():
-		return {"text": "Nothing on the table can be built yet - put things first.", "error": true}
+		return {"text": reply("nothing_built"), "error": true}
 	# placed before it is handed in, once asked
 	var waiting := _unplaced()
 	if not waiting.is_empty() and not _warned_unplaced:
 		_warned_unplaced = true
-		return {"text": "Not placed on the blueprint: %s. Place them with blueprint and set the table again - or submit again, and the table finds each a spot of its own." % ", ".join(waiting), "error": true}
+		return {"text": reply("unplaced", {"names": ", ".join(waiting)}), "error": true}
 	# seen before it is handed in: once, where a table can be stood at all
 	if not _set_since_change and not _warned and _can_stand() and _looks < LOOKS:
 		_warned = true
-		return {"text": "You have not seen the table as it now stands: call set, look at the frame, fix what it shows, then submit. (Submit again unchanged to hand it in as it is.)", "error": true}
+		return {"text": reply("unseen"), "error": true}
 	# and all of what is built in the picture, once asked
 	var cut := _model_cut()
 	if cut > 0.0 and not _warned_cut:
 		_warned_cut = true
-		return {"text": "The model's top is cut off by the frame by %.0f cm where its plate stands. Bring the plate toward the reader (`assembly` `base` `at`: the larger its z, the nearer). (Submit again to hand the table in as it is.)" % ceilf(cut * 100.0), "error": true}
+		return {"text": reply("model_cut_off", {"cm": "%.0f" % ceilf(cut * 100.0)}), "error": true}
 	# and nothing out of the shot for nobody, once asked: a thing nobody sees, that the work never fetches and that gives the
 	# picture nothing, is built for nobody
 	if not _idle.is_empty() and not _warned_unseen:
 		_warned_unseen = true
-		return {"text": "Out of the shot, giving the picture nothing and not built to be worked: %s. The viewer never sees them and the work cannot use them. Bring them into the picture - stores of one kind together in one holder the camera sees - or take them off, and set the table again. A thing may stand out of the shot when the work fetches it, or when it gives the picture light, a shadow, or steam or smoke rising into it. (Submit again to hand it in as it is.)" % ", ".join(PackedStringArray(_idle)), "error": true}
+		return {"text": reply("idle", {"names": ", ".join(PackedStringArray(_idle))}), "error": true}
 	# and its name given a color, once asked
 	if _title.is_empty() and not _warned_title:
 		_warned_title = true
-		return {"text": "You have not chosen the color the show's name is printed in over this table: call title and look at the opening. (Submit again to hand the table in with the name in its usual cream.)", "error": true}
+		return {"text": reply("untitled"), "error": true}
 	var raw := draft()
 	var path := dir.path_join(SUBMITTED)
 	var err := Files.write_text(path, JSON.stringify(raw, "\t"))
 	if not err.is_empty():
-		return {"text": "The table could not be handed in: %s" % err, "error": true}
+		return {"text": reply("unwritten", {"error": err}), "error": true}
 	submitted = true
-	return {"text": "Handed in: %d thing%s. The table is set - your work is done; end with one short line." %
-		[(safe["things"] as Array).size(), "" if (safe["things"] as Array).size() == 1 else "s"]}
+	var n := (safe["things"] as Array).size()
+	return {"text": reply("handed_in", {"things": n, "one": n == 1})}
 
 
 # --- the light ----------------------------------------------------------------------------------------
@@ -1183,16 +1132,16 @@ func _describe_sound() -> PackedStringArray:
 	var made := Soundscape.of_table({"sound": _sound, "light": light}, episode.seed)
 	var out := PackedStringArray()
 	if (made["sound"] as Dictionary).is_empty():
-		out.append("The sound: none - the reader alone, in a quiet room.")
+		out.append(reply("no_sound"))
 	else:
-		out.append("The sound: %s." % Soundscape.summary(made["sound"]))
+		out.append(reply("sound", {"sound": Soundscape.summary(made["sound"])}))
 	if not _sound.has("wind") \
 		and ((Lights.sanitize(light) if not light.is_empty() else {}).get("wind", {}) as Dictionary).size() > 0:
-		out.append("  - the light's wind blows silently: give the sound a `wind` if it should be heard")
+		out.append(reply("wind_silent"))
 	if not _sound.has("ride") and not Rides.sanitize(_ride).is_empty():
-		out.append("  - the ride is felt and never heard: give the sound a `ride` if it should be heard")
+		out.append(reply("ride_unheard"))
 	elif _sound.has("ride") and Rides.sanitize(_ride).is_empty():
-		out.append("  - the sound's `ride` is silent: the table has no `ride`")
+		out.append(reply("ride_silent"))
 	for n in notes:
 		out.append("  - " + n)
 	return out
@@ -1205,44 +1154,40 @@ func _describe_ride() -> PackedStringArray:
 	var ride := Rides.sanitize(_ride, notes)
 	var out := PackedStringArray()
 	if ride.is_empty():
-		out.append("The ride: none - the table stands still.")
+		out.append(reply("no_ride"))
 	else:
 		var p := Rides.plan(ride, hash([episode.seed, "ride"]))
 		var jolts := (p["starts"] as PackedFloat32Array).size()
 		var how := PackedStringArray()
 		if float(p["period"]) > 0.0:
-			how.append("a wheel knocks over a rail joint every %s s" % str(snappedf(float(p["period"]), 0.1)))
+			how.append(reply("knock", {"s": str(snappedf(float(p["period"]), 0.1))}))
 		if (p["patter"] as Vector2).x > 0.0:
-			how.append("small jolts %s times a second" % str(snappedf((p["patter"] as Vector2).x, 0.1)))
-		how.append("a hard jolt about every %d s" % roundi(Lights.HORIZON / float(maxi(jolts, 1))) if jolts > 0
-			else "no hard jolt")
-		out.append("The ride: %s - %s. The camera rides with the table: a faint buzz, a quick jolt at a bump."
-			% [Rides.summary(ride), ", ".join(how)])
+			how.append(reply("patter", {"n": str(snappedf((p["patter"] as Vector2).x, 0.1))}))
+		how.append(reply("jolt", {"s": roundi(Lights.HORIZON / float(maxi(jolts, 1)))}) if jolts > 0 else reply("no_jolt"))
+		out.append(reply("ride", {"ride": Rides.summary(ride), "how": ", ".join(how)}))
 	var moving := PackedStringArray()
 	for t: Variant in _safe()["things"]:
 		var kinds := _moves_in((t as Dictionary).get("parts", []))
 		if not kinds.is_empty():
 			moving.append("%s (%s)" % [String((t as Dictionary).get("name", "")), ", ".join(kinds)])
 	if not moving.is_empty():
-		out.append("  What moves with it: %s." % "; ".join(moving))
+		out.append(reply("moving", {"moving": "; ".join(moving)}))
 	elif not ride.is_empty():
-		out.append("  Nothing on the table moves with it yet: give a part or a group that would really move a `move`.")
+		out.append(reply("none_moving"))
 	if not ride.is_empty() and not _sound.has("ride"):
-		out.append("  - the ride is felt and never heard: give the sound a `ride` if it should be heard")
+		out.append(reply("ride_unheard"))
 	for n in notes:
 		out.append("  - " + n)
 	return out
 
 
 ## The moves among [param parts] (made safe), groups and all: "sways", "a needle", ...
-static func _moves_in(parts: Array) -> PackedStringArray:
+func _moves_in(parts: Array) -> PackedStringArray:
 	var out := PackedStringArray()
 	for q: Variant in parts:
 		var d: Dictionary = q
 		if d.get("move") is Dictionary and not (d["move"] as Dictionary).is_empty():
-			var k := String((d["move"] as Dictionary)["kind"])
-			out.append({"sway": "sways", "tremble": "trembles", "swing": "swings", "needle": "a needle", "rock": "rocks",
-				"slosh": "a liquid that sloshes"}[k])
+			out.append(reply("move_kind", {String((d["move"] as Dictionary)["kind"]): true}))
 		if d.get("parts") is Array:
 			out.append_array(_moves_in(d["parts"]))
 	return out
@@ -1277,11 +1222,11 @@ func _describe_light() -> PackedStringArray:
 	var light := Lights.sanitize(_light, notes)
 	var out := PackedStringArray()
 	if light.is_empty():
-		out.append("The light: none of its own - the table is lit as every table was, by a lamp over it and candles in the room.")
+		out.append(reply("no_light"))
 		for n in notes:
 			out.append("  - " + n)
 		return out
-	out.append("The light: %s." % Lights.summary(light))
+	out.append(reply("light", {"light": Lights.summary(light)}))
 	for n in notes:
 		out.append("  - " + n)
 	var seed := hash([episode.seed, "light"])
@@ -1294,26 +1239,21 @@ func _describe_light() -> PackedStringArray:
 		var seen := CardsLook.seen_points(cam, fov, _safe()["top"])
 		var geom := Lights.screens_of(light, middle, AABB(Vector3(-1.2, -0.1, -0.9), Vector3(2.4, 0.8, 1.8)), seen, seed)
 		var s := Lights.sun_dir(sun)
-		out.append("The sun reaches %d%% of the table the camera sees, and %d%% of where the cards lie (the deck, the shuffle, the spread)." % [
-			roundi(Lights.coverage(geom, s, seen, 0.0) * 100.0),
-				roundi(Lights.coverage(geom, s, CardsLook.card_points(), 0.0) * 100.0)])
+		out.append(reply("sun_reach", {"seen": roundi(Lights.coverage(geom, s, seen, 0.0) * 100.0),
+			"cards": roundi(Lights.coverage(geom, s, CardsLook.card_points(), 0.0) * 100.0)}))
 	var w := Lights.weather(light, seed)
 	if not (light["clouds"] as Dictionary).is_empty():
 		if float(w["cloud"]) >= 0.99:
-			out.append("Clouds: the sun is behind them all the while - the sky is covered, the sun a glow through it.")
+			out.append(reply("clouds_over"))
 		elif int(w["passings"]) == 0:
-			out.append("Clouds: none crosses the sun in the first ten minutes (%d%% of the time in cloud) - give them more cover, or bigger ones." % roundi(float(w["cloud"]) * 100.0))
+			out.append(reply("clouds_none", {"cloud": roundi(float(w["cloud"]) * 100.0)}))
 		else:
 			var last: Array = w["lasting"]
-			out.append("Clouds: the sun is behind cloud %d%% of the first ten minutes - %d passing%s over it, %s."
-				% [roundi(float(w["cloud"]) * 100.0),
-				int(w["passings"]), "" if int(w["passings"]) == 1 else "s",
-				("each %d to %d s" % [roundi(float(last[0])), roundi(float(last[1]))]) if roundi(float(last[0]))
-					!= roundi(float(last[1])) else "%d s" % roundi(float(last[1]))])
+			out.append(reply("clouds", {"cloud": roundi(float(w["cloud"]) * 100.0), "passings": int(w["passings"]),
+				"one": int(w["passings"]) == 1, "range": roundi(float(last[0])) != roundi(float(last[1])),
+				"least": roundi(float(last[0])), "most": roundi(float(last[1]))}))
 	if not (light["birds"] as Dictionary).is_empty():
-		out.append("Birds: %d crossing%s in the first ten minutes, each shadow over the table for about %.1f s."
-			% [int(w["birds"]),
-			"" if int(w["birds"]) == 1 else "s", float(w["over"])])
+		out.append(reply("birds", {"birds": int(w["birds"]), "one": int(w["birds"]) == 1, "over": "%.1f" % float(w["over"])}))
 	out.append_array(_describe_wind(light))
 	var in_shot := func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at)
 	var lamps_at := {}
@@ -1321,9 +1261,8 @@ func _describe_light() -> PackedStringArray:
 		var place := Lights.lamp_place(l, middle, in_shot)
 		lamps_at[String((l as Dictionary)["name"])] = place["at"]
 		if bool(place["moved"]):
-			out.append("  - \"%s\" would be seen where it was put: moved up out of the shot, to %d cm over the table."
-				% [String((l as Dictionary)["name"]),
-				roundi((place["at"] as Vector3).y * 100.0)])
+			out.append(reply("lamp_moved", {"name": String((l as Dictionary)["name"]),
+				"cm": roundi((place["at"] as Vector3).y * 100.0)}))
 	out.append_array(_describe_shadows(light, lamps_at, in_shot))
 	return out
 
@@ -1342,7 +1281,7 @@ func _describe_shadows(light: Dictionary, lamps_at: Dictionary, in_shot: Callabl
 	var middle := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
 	var stage := {"middle": middle, "bounds": AABB(Vector3(-1.0, -0.1, -0.7), Vector3(2.0, 0.65, 1.3)), "in_shot": in_shot}
 	var s := Lights.sun_dir(light["sun"]) if not (light["sun"] as Dictionary).is_empty() else Vector3.UP
-	out.append("Shadows out of the shot:")
+	out.append(reply("shadows"))
 	for c: Variant in casters:
 		var d: Dictionary = c
 		var meshes := Lights.caster_meshes(d["parts"])
@@ -1360,28 +1299,22 @@ func _describe_shadows(light: Dictionary, lamps_at: Dictionary, in_shot: Callabl
 			if Lights.in_outlines(outlines, Vector2(p.x, p.z)):
 				on_cards += 1
 		var kind := String((d["move"] as Dictionary)["kind"])
-		var line := "- \"%s\" (%s, %s): " \
-			% [String(d["name"]), kind, ("round " + by) if not String(d["around"]).is_empty()
-			else ("the sun's" if by == "sun" else by + "'s")]
-		if on == 0:
-			line += "its shadow misses the table the camera sees - aim it nearer the middle, or let it hang lower"
-		else:
+		var said := {"name": String(d["name"]), "kind": kind, "around": not String(d["around"]).is_empty(), "by": by,
+			"sun": by == "sun", "misses": on == 0, "raised": bool(place["moved"]),
+			"cm": roundi((place["middle"] as Vector3).y * 100.0) if bool(place["moved"]) else 0}
+		if on > 0:
 			var at := sum / float(on)
-			line += "its shadow covers %d%% of the table the camera sees, %s, and %d%% of where the cards lie" % [
-				roundi(100.0 * on / maxf(float(seen.size()), 1.0)), _where_on_table(at - Vector2(middle.x, middle.z)),
-				roundi(100.0 * on_cards / maxf(float(cards.size()), 1.0))]
-		if bool(place["moved"]):
-			line += "; raised along its light to %d cm, out of the shot and clear of the table" \
-				% roundi((place["middle"] as Vector3).y * 100.0)
-		out.append(line + ".")
+			said.merge({"seen": roundi(100.0 * on / maxf(float(seen.size()), 1.0)),
+				"where": _where_on_table(at - Vector2(middle.x, middle.z)),
+				"cards": roundi(100.0 * on_cards / maxf(float(cards.size()), 1.0))})
+		out.append(reply("shadow", said))
 	return out
 
 
 ## Where on the table a point (x, z from the middle of the reading, meters) is, in words.
-static func _where_on_table(p: Vector2) -> String:
-	var side := "the left" if p.x < -0.18 else ("the right" if p.x > 0.18 else "the middle")
-	var depth := "far " if p.y < -0.2 else ("near " if p.y > 0.12 else "")
-	return "over %s%s" % [depth, side]
+func _where_on_table(p: Vector2) -> String:
+	return reply("over", {"far": p.y < -0.2, "near": p.y > 0.12, "left": p.x < -0.18, "right": p.x > 0.18,
+		"middle": p.x >= -0.18 and p.x <= 0.18})
 
 
 ## The light in a line, for the table's own picture: what it is, and what moves in it that a still
@@ -1390,16 +1323,11 @@ func _light_line(safe: Dictionary) -> String:
 	var light: Dictionary = safe.get("light", {})
 	if light.is_empty():
 		return ""
-	var still := PackedStringArray()
-	if not (light["clouds"] as Dictionary).is_empty():
-		still.append("the sun out")
-	if not (light["birds"] as Dictionary).is_empty():
-		still.append("no bird crossing")
-	var moving := _light_names()
-	return "The light in this picture: %s%s%s." % [Lights.summary(light),
-		(" - photographed with %s" % " and ".join(still)) if not still.is_empty() else "",
-		("; watch %s to see %s move" % [moving, "it" if not moving.contains(",") else "them"]) if moving != "nothing that moves"
-			else ""]
+	var clouds := not (light["clouds"] as Dictionary).is_empty()
+	var birds := not (light["birds"] as Dictionary).is_empty()
+	var moving := ", ".join(_light_moving())
+	return reply("light_line", {"light": Lights.summary(light), "still": clouds or birds, "sun_out": clouds,
+		"both": clouds and birds, "no_bird": birds, "moving": moving, "many": moving.contains(",")})
 
 
 ## Whether [param name] is a part of the light that moves: "clouds", "birds", or something the sun falls
@@ -1422,22 +1350,19 @@ func _describe_wind(light: Dictionary) -> PackedStringArray:
 		if float((p["starts"] as PackedFloat32Array)[i]) < 600.0:
 			n += 1
 			most = maxf(most, float((p["peaks"] as PackedFloat32Array)[i]))
-	out.append("The wind%s: %d gust%s in the first ten minutes, the strongest %.1f m/s over a breeze of %.1f."
-		% ["" if not wind.is_empty() else " (none written: still air, a faint breath)",
-		n, "" if n == 1 else "s", most, float(p["breeze"])])
+	out.append(reply("wind", {"written": not wind.is_empty(), "gusts": n, "one": n == 1, "most": "%.1f" % most,
+		"breeze": "%.1f" % float(p["breeze"])}))
 	for d: Variant in drifts:
 		var e: Dictionary = d
 		if float(e["grip"]) >= 0.999:
-			out.append("  - \"%s\": nothing lying is ever lifted (grip 1)." % String(e["name"]))
+			out.append(reply("held_fast", {"name": String(e["name"])}))
 			continue
 		var lift := Drifts.LIFT.x + (Drifts.LIFT.y - Drifts.LIFT.x) * float(e["grip"])
 		var lifts := 0
 		for i in (p["starts"] as PackedFloat32Array).size():
 			if float((p["starts"] as PackedFloat32Array)[i]) < 600.0 and float((p["peaks"] as PackedFloat32Array)[i]) >= lift:
 				lifts += 1
-		out.append("  - \"%s\": %d of those gusts blow hard enough (%.1f m/s) to lift what lies on the cloth%s."
-			% [String(e["name"]), lifts, lift,
-			" - none will: lower its grip, or give the wind more gusts" if lifts == 0 else ""])
+		out.append(reply("lifts", {"name": String(e["name"]), "lifts": lifts, "lift": "%.1f" % lift}))
 	return out
 
 
@@ -1458,9 +1383,15 @@ func _light_part(name: String) -> bool:
 	return false
 
 
+## What moves in the light, by name, in words: [method _light_moving], or that nothing does.
+func _light_names() -> String:
+	var out := _light_moving()
+	return ", ".join(out) if not out.is_empty() else reply("still_light")
+
+
 ## What moves in the light, by name: clouds, birds, what the sun falls through when it stirs, every lamp
 ## that is not steady.
-func _light_names() -> String:
+func _light_moving() -> PackedStringArray:
 	var light := Lights.sanitize(_light)
 	var out := PackedStringArray()
 	if not light.is_empty():
@@ -1481,7 +1412,7 @@ func _light_names() -> String:
 		for c: Variant in light.get("shadows", []):
 			if String(((c as Dictionary)["move"] as Dictionary)["kind"]) != "still":
 				out.append(String((c as Dictionary)["name"]))
-	return ", ".join(out) if not out.is_empty() else "nothing that moves"
+	return out
 
 
 ## A moving part of the light watched on the episode's own table: four pictures as it moves.
@@ -1489,18 +1420,17 @@ func _watch_light(nm: String) -> Dictionary:
 	if _looks >= LOOKS:
 		return {"text": _looks_line(false), "error": true}
 	if not _can_stand():
-		return {"text": "The table cannot be stood in this run (%s), so its light cannot be watched: judge it by what put told you." %
-			("no renderer" if not _can_see() else "no ghost session")}
+		return {"text": reply("light_unstood", {"why": _why_unstood()})}
 	var got: Dictionary = await _preview.watch_light(_on_table(), nm)
 	if got.has("error"):
-		return {"text": "\"%s\" could not be watched: %s" % [nm, String(got["error"])], "error": true}
+		return {"text": reply("unwatched", {"name": nm, "error": String(got["error"])}), "error": true}
 	_looks += 1
 	var frames := PackedStringArray()
 	for f: Variant in got.get("frames", []):
-		frames.append("%.2f s in" % float(f))
+		frames.append(reply("frame_in", {"s": "%.2f" % float(f)}))
 	var lines := PackedStringArray([String(got.get("what", ""))])
-	lines.append("Four pictures, left to right and down: %s." % ", ".join(frames))
-	lines.append(JUDGE_LIGHT)
+	lines.append(reply("pictures", {"frames": ", ".join(frames), "burst": false}))
+	lines.append(reply("judge_light"))
 	lines.append(_looks_line(true))
 	return {"text": "\n".join(lines), "images": [got["image"]]}
 
@@ -1529,8 +1459,7 @@ func _describe(names: Array) -> PackedStringArray:
 				built = t
 				break
 		if built.is_empty():
-			out.append("%d. %s: NOTHING BUILT - %s"
-				% [at + 1, String(nm), "; ".join(troubles) if not troubles.is_empty() else "it has no part the builder can make"])
+			out.append(reply("unbuilt_thing", {"number": at + 1, "name": String(nm), "troubles": "; ".join(troubles)}))
 			continue
 		var b := Props.build(built, safe["materials"], hash([episode.seed, at, "describe"]))
 		var box: AABB = b["size"]
@@ -1541,30 +1470,27 @@ func _describe(names: Array) -> PackedStringArray:
 		var over := int(b.get("over", 0))
 		node.free()
 		var group := String(built.get("group", ""))
-		out.append("%d. %s (%s%s): %s, %d part%s%s"
-			% [at + 1, String(nm), _where_written(built), (", group " + group) if not group.is_empty() else "",
-			PropStudio.size_text(box), _count_parts(built.get("parts", [])), "" if _count_parts(built.get("parts", [])) == 1
-				else "s",
-			(", %d flame%s" % [flames, "" if flames == 1 else "s"]) if flames > 0 else ""])
+		var count := _count_parts(built.get("parts", []))
+		out.append(reply("thing", {"number": at + 1, "name": String(nm), "where": _where_written(built), "group": group,
+			"size": PropStudio.size_text(box), "parts": count, "one": count == 1, "lit": flames > 0, "flames": flames,
+			"one_flame": flames == 1}))
 		if not moves.is_empty():
-			out.append("   moves: " + moves)
+			out.append(reply("moves", {"moves": moves}))
 		if shrunk:
-			troubles.append("larger than %d cm across: built smaller, whole" % roundi(Props.MAX_SIZE))
+			troubles.append(reply("shrunk", {"cm": roundi(Props.MAX_SIZE)}))
 		if over > 0:
-			troubles.append("past the %d triangles a thing may be built of: its last %d part%s left out - fewer points, sides or copies make room" % [
-				Props.MAX_TRIANGLES, over, "" if over == 1 else "s"])
+			troubles.append(reply("triangles", {"most": Props.MAX_TRIANGLES, "over": over, "one": over == 1}))
 		var wrote := 0
 		for p: Variant in raw.get("parts", []) if raw.get("parts") is Array else []:
 			if p is Dictionary:
 				wrote += Props.flames_written(p as Dictionary)
 		if wrote > flames:
-			troubles.append("%d of its flames stay unlit: a table lights at most %d things, %d flames on one"
-				% [wrote - flames, CardsLook.MAX_CANDLES, Props.MAX_FLAMES])
+			troubles.append(reply("unlit", {"unlit": wrote - flames, "things": CardsLook.MAX_CANDLES,
+				"flames": Props.MAX_FLAMES}))
 		var k := float(built.get("scale", 1.0))
 		var room := _room_at(built)
 		if box.size.y * k > room + 0.005:
-			troubles.append("%s cm tall, and where it stands the frame shows only %s cm: its top will be cut off"
-				% [PropStudio.cm(box.size.y * k), PropStudio.cm(room)])
+			troubles.append(reply("too_tall", {"height": PropStudio.cm(box.size.y * k), "room": PropStudio.cm(room)}))
 		for tr in troubles:
 			out.append("   - " + tr)
 	return out
@@ -1589,29 +1515,29 @@ func _moves_line(b: Dictionary) -> String:
 	for k: Variant in kinds:
 		var d: Dictionary = kinds[k]
 		var at: Vector3 = d["at"]
-		var hz := "" if k in ["needle", "rock"] else ", %s times a second" % str(snappedf(float(d["hz"]), 0.1))
-		out.append("%s%s, held at [%s, %s, %s]%s" % [k, (" x%d" % int(d["n"])) if int(d["n"]) > 1 else "",
-			str(snappedf(at.x * 100.0, 0.1)), str(snappedf(at.y * 100.0, 0.1)), str(snappedf(at.z * 100.0, 0.1)), hz])
+		out.append(reply("mover", {"kind": k, "many": int(d["n"]) > 1, "n": int(d["n"]), "x": str(snappedf(at.x * 100.0, 0.1)),
+			"y": str(snappedf(at.y * 100.0, 0.1)), "z": str(snappedf(at.z * 100.0, 0.1)),
+			"hz": "" if k in ["needle", "rock"] else str(snappedf(float(d["hz"]), 0.1))}))
 	var still := ride.is_empty() and not (_light_put and not (Lights.sanitize(_light).get("wind", {}) as Dictionary).is_empty())
-	return "; ".join(out) + (" - nothing moves it yet: the table has no ride and no wind" if still else "")
+	return reply("movers", {"movers": "; ".join(out), "still": still})
 
 
 ## What the builder cannot make of thing [param t] as written: one line each.
 func _troubles(t: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not (t.get("parts") is Array) or (t["parts"] as Array).is_empty():
-		out.append("it has no parts")
+		out.append(reply("no_parts"))
 		return out
 	_part_troubles(t["parts"], 0, [Props.MAX_PARTS], "", out)
 	var place := String(t.get("place", "")).strip_edges().to_lower()
 	if not t.has("at") and not place.is_empty() and not CardsLook.ZONES.has(place):
-		out.append("\"%s\" is not a place: it will stand at the back" % place)
+		out.append(reply("not_place", {"place": place}))
 	if t.has("at") \
 		and not (t["at"] is Array and (t["at"] as Array).size() == 2 and CardsLook._is_num(t["at"][0])
 		and CardsLook._is_num(t["at"][1])):
-		out.append("its `at` is not [x, z] in centimeters: it is not placed")
+		out.append(reply("at_unplaced"))
 	if t.get("on") is String and not String(t["on"]).strip_edges().is_empty() and _rest_of(t).is_empty():
-		out.append("nothing called \"%s\" has been put for it to rest on: it stands on the table" % String(t["on"]).strip_edges())
+		out.append(reply("rests_on_nothing", {"on": String(t["on"]).strip_edges()}))
 	return out
 
 
@@ -1619,53 +1545,53 @@ func _part_troubles(list: Array, depth: int, budget: Array, path: String, out: P
 	for i in list.size():
 		var where := "%s%d" % [path, i + 1]
 		if int(budget[0]) <= 0:
-			out.append("part %s and the rest: past the %d parts a thing may have - left out" % [where, Props.MAX_PARTS])
+			out.append(reply("past_parts", {"part": where, "most": Props.MAX_PARTS}))
 			return
 		if not (list[i] is Dictionary):
-			out.append("part %s is not a part - left out" % where)
+			out.append(reply("not_part", {"part": where}))
 			continue
 		var d: Dictionary = list[i]
 		if d.get("parts") is Array:
 			if depth >= Props.MAX_DEPTH:
-				out.append("group %s is more than %d groups deep - left out, with everything in it" % [where, Props.MAX_DEPTH])
+				out.append(reply("too_deep", {"part": where, "most": Props.MAX_DEPTH}))
 			else:
 				_part_troubles(d["parts"], depth + 1, budget, where + ".", out)
 			continue
 		var shape := String(d.get("shape", "")).strip_edges().to_lower()
 		if not Props.SHAPES.has(shape):
-			out.append("part %s: \"%s\" is not a shape - left out" % [where, str(d.get("shape", ""))])
+			out.append(reply("not_shape", {"part": where, "shape": str(d.get("shape", ""))}))
 			continue
 		if shape == "lathe" \
 			and Props._points2(d.get("profile"), Vector2(0.0, -1.0), Vector2(Props.MAX_SIZE, Props.MAX_SIZE)).size() < 2:
-			out.append("part %s: a lathe's profile needs two [radius, height] points or more - left out" % where)
+			out.append(reply("lathe_short", {"part": where}))
 			continue
 		if shape == "tube" and Props._points3(d.get("path"), Props.MAX_SIZE).size() < 2:
-			out.append("part %s: a tube's path needs two [x, y, z] points or more - left out" % where)
+			out.append(reply("tube_short", {"part": where}))
 			continue
 		if shape == "sculpt":
 			var strokes := Props._strokes(d.get("strokes"))
 			if strokes.is_empty():
-				out.append("part %s: a sculpt needs `strokes`, each with `points` [[x, y, z, r], ...] - left out" % where)
+				out.append(reply("sculpt_bare", {"part": where}))
 				continue
 			# a rod thinner than the sculpt is cut comes out broken: said before it is built, with how thick to make it
 			var cut := Props.sculpt_cut({"strokes": strokes, "mirror": Props._flag(d.get("mirror"))})
 			var thin: Array = cut["thin"]
 			for si in thin.size():
 				if float(thin[si]) < float(cut["cell"]) * 0.6:
-					out.append("part %s: stroke %d is %s cm thick at its thinnest, finer than this sculpt is cut (about %s cm) - it may come out broken or vanish: make it thicker, or the sculpt smaller" % [where, si + 1,
-						str(snappedf(float(thin[si]), 0.01)), str(snappedf(float(cut["cell"]), 0.01))])
+					out.append(reply("sculpt_thin", {"part": where, "stroke": si + 1,
+						"thick": str(snappedf(float(thin[si]), 0.01)), "cell": str(snappedf(float(cut["cell"]), 0.01))}))
 		var mv := PackedStringArray()
 		Rides.sanitize_move(d.get("move"), mv)
 		for n in mv:
-			out.append("part %s: %s" % [where, n])
+			out.append(reply("part_note", {"part": where, "note": n}))
 		if d.get("move") != null and mv.is_empty() and (Props._flag(d.get("wick")) or d.get("wicks") != null):
-			out.append("part %s: a part with a flame never moves - its move is left out" % where)
+			out.append(reply("flame_still", {"part": where}))
 		if d.has("warp") and not (d["warp"] is Dictionary):
-			out.append("part %s: its warp is not {\"bend\": ..., ...} - not warped" % where)
+			out.append(reply("warp_bad", {"part": where}))
 		elif d.get("warp") is Dictionary:
 			for k: Variant in (d["warp"] as Dictionary):
 				if not (Props.WARPS.has(String(k)) or String(k) in ["scale", "lean"]):
-					out.append("part %s: \"%s\" is not a warp - ignored" % [where, String(k)])
+					out.append(reply("warp_unknown", {"part": where, "warp": String(k)}))
 		budget[0] = int(budget[0]) - 1
 		var names: Array = d["material"] if d.get("material") is Array else [d.get("material", "")]
 		for m: Variant in names:
@@ -1673,25 +1599,25 @@ func _part_troubles(list: Array, depth: int, budget: Array, path: String, out: P
 				continue
 			var nm := String(m).strip_edges() if m is String else ""
 			if nm.is_empty():
-				out.append("part %s names no material - painted in the deck's colors" % where)
+				out.append(reply("no_material", {"part": where}))
 			elif not _materials.has(nm) and not Props.MATERIALS.has(nm.to_lower()):
-				out.append("part %s: \"%s\" is not one of the table's materials - painted in the deck's colors" % [where, nm])
+				out.append(reply("unknown_material", {"part": where, "material": nm}))
 
 
 ## What the builder cannot make of material [param m] as written.
-static func _material_troubles(name: String, m: Variant) -> PackedStringArray:
+func _material_troubles(name: String, m: Variant) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not (m is Dictionary):
-		out.append("\"%s\" is not a material {kind, color, ...} - painted" % name)
+		out.append(reply("material_not", {"name": name}))
 		return out
 	var d: Dictionary = m
 	var kind := String(d.get("kind", "")).strip_edges().to_lower()
 	if not Props.MATERIALS.has(kind):
-		out.append("\"%s\": \"%s\" is not a kind of material - painted" % [name, kind])
+		out.append(reply("material_kind", {"name": name, "kind": kind}))
 	if not Props._is_color(d.get("color", "")):
-		out.append("\"%s\": its color is not #rrggbb - one of the deck's colors" % name)
+		out.append(reply("material_color", {"name": name}))
 	if d.has("play") and not Props.PLAYS.has(String(d["play"]).strip_edges().to_lower()):
-		out.append("\"%s\": \"%s\" is not a play of light - none" % [name, str(d["play"])])
+		out.append(reply("material_play", {"name": name, "play": str(d["play"])}))
 	return out
 
 
@@ -1714,8 +1640,8 @@ func _tally() -> String:
 	var others := (safe["things"] as Array).size() - lit
 	var asked := clampi(int(_look.get("candles", 1)), 0, CardsLook.MAX_CANDLES)
 	var size := TablePrompts.table_size(episode.seed)
-	return "The table: %d lit thing%s (%d asked for), %d other thing%s (%d to %d asked for)." % [lit, "" if lit == 1 else "s",
-		asked, others, "" if others == 1 else "s", size.x, size.y]
+	return reply("tally", {"lit": lit, "one_lit": lit == 1, "asked": asked, "others": others, "one_other": others == 1,
+		"least": size.x, "most": size.y})
 
 
 ## One block per effect named: what it is, where or when - and anything the builder could not use.
@@ -1732,29 +1658,28 @@ func _describe_air(names: Array) -> PackedStringArray:
 				built = e
 		var troubles := _air_troubles(_effects[at])
 		if built.is_empty():
-			out.append("- %s: NOT BUILT - %s"
-				% [String(nm), "; ".join(troubles) if not troubles.is_empty() else "there is more air than a table holds"])
+			out.append(reply("unbuilt_air", {"name": String(nm), "troubles": "; ".join(troubles)}))
 			continue
 		var what := ""
 		match String(built["kind"]):
 			"fog":
-				what = "fog %s, density %.2f, reaching %d cm" \
-					% [String(built["where"]), float(built["density"]), roundi(float(built["height"]))]
+				what = reply("fog", {"where": String(built["where"]), "density": "%.2f" % float(built["density"]),
+					"height": roundi(float(built["height"]))})
 			"motes":
-				what = "%s %s, %s mm%s" % [Effects.count_of(String(built["look"]), int(built["count"])), String(built["where"]),
-					Effects._mm(float(built["size"])), ", lit" if bool(built["light"]) else ""]
+				what = reply("motes", {"count": Effects.count_of(String(built["look"]), int(built["count"])),
+					"where": String(built["where"]), "size": Effects._mm(float(built["size"])), "lit": bool(built["light"])})
 			"burst":
 				var which: Variant = built.get("which", "every")
-				what = "%s on %s (%s), %d of them, %s mm" % [String(built["look"]), String(built["on"]),
-					("times " + ", ".join(PackedStringArray((which as Array).map(func(x: Variant) -> String: return str(x))))) if which is Array else String(which),
-					int(built["count"]), Effects._mm(float(built["size"]))]
+				what = reply("burst", {"look": String(built["look"]), "on": String(built["on"]), "listed": which is Array,
+					"times": ", ".join(PackedStringArray((which as Array).map(func(x: Variant) -> String: return str(x))))
+						if which is Array else "",
+					"which": "" if which is Array else String(which), "count": int(built["count"]),
+					"size": Effects._mm(float(built["size"]))})
 			"drift":
-				what = "%s %s, one every %d s or so and up to %d a gust, %s mm, %d%% settling, grip %.1f%s" \
-					% [String(built["look"]),
-					"falling from overhead" if String(built["from"]) == "above" else "blown in on the wind",
-						roundi(float(built["every"])), roundi(float(built["shake"])),
-					Effects._mm(float(built["size"])), roundi(float(built["settle"]) * 100.0), float(built["grip"]),
-					(", %d lying at the start" % int(built["lying"])) if int(built["lying"]) > 0 else ""]
+				what = reply("drift", {"look": String(built["look"]), "above": String(built["from"]) == "above",
+					"every": roundi(float(built["every"])), "shake": roundi(float(built["shake"])),
+					"size": Effects._mm(float(built["size"])), "settle": roundi(float(built["settle"]) * 100.0),
+					"grip": "%.1f" % float(built["grip"]), "lies": int(built["lying"]) > 0, "lying": int(built["lying"])})
 		out.append("- %s: %s" % [String(nm), what])
 		for tr in troubles:
 			out.append("   - " + tr)
@@ -1766,42 +1691,41 @@ func _air_troubles(e: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var kind := String(e.get("kind", "")).strip_edges().to_lower()
 	if not Effects.KINDS.has(kind):
-		out.append("\"%s\" is not a kind of effect (%s)" % [kind, ", ".join(PackedStringArray(Effects.KINDS.keys()))])
+		out.append(reply("air_kind", {"kind": kind, "kinds": ", ".join(PackedStringArray(Effects.KINDS.keys()))}))
 		return out
 	if kind == "fog" or kind == "motes":
 		var where := String(e.get("where", "")).strip_edges().to_lower()
 		if not CardsLook.AIR.has(where):
-			out.append("\"%s\" is not a place in the air: %s" % [where, ", ".join(PackedStringArray(CardsLook.AIR.keys()))])
+			out.append(reply("air_where", {"where": where, "places": ", ".join(PackedStringArray(CardsLook.AIR.keys()))}))
 	if kind == "motes" or kind == "burst":
 		var look := String(e.get("look", "")).strip_edges().to_lower()
 		var looks: Dictionary = Effects.MOTES if kind == "motes" else Effects.BURSTS
 		if not looks.has(look):
-			out.append("\"%s\" is not a look of %s: %s" % [look, kind, ", ".join(PackedStringArray(looks.keys()))])
+			out.append(reply("air_look", {"look": look, "kind": kind, "looks": ", ".join(PackedStringArray(looks.keys()))}))
 		elif e.has("size") and (e["size"] is float or e["size"] is int):
 			var r: Vector2 = (looks[look] as Dictionary)["sizes"]
 			if float(e["size"]) < r.x or float(e["size"]) > r.y:
-				out.append("a %s is %s to %s mm: its size was kept within that" % [look, Effects._mm(r.x), Effects._mm(r.y)])
+				out.append(reply("air_size", {"look": look, "least": Effects._mm(r.x), "most": Effects._mm(r.y)}))
 		if kind == "motes" and looks.has(look) and String((looks[look] as Dictionary)["shape"]) == "speck" \
 			and Props._flag(e.get("light"), false):
-			out.append("a %s is a dark speck and carries no light: it was left unlit" % look)
+			out.append(reply("air_speck", {"look": look}))
 	if kind == "drift":
 		var look := String(e.get("look", "")).strip_edges().to_lower()
 		if not Drifts.LOOKS.has(look):
-			out.append("\"%s\" is not a look of drift: %s" % [look, ", ".join(PackedStringArray(Drifts.LOOKS.keys()))])
+			out.append(reply("drift_look", {"look": look, "looks": ", ".join(PackedStringArray(Drifts.LOOKS.keys()))}))
 		elif e.has("size") and (e["size"] is float or e["size"] is int):
 			var r: Vector2 = (Drifts.LOOKS[look] as Dictionary)["sizes"]
 			if float(e["size"]) < r.x or float(e["size"]) > r.y:
-				out.append("%s are %s to %s mm: their size was kept within that" % [look, Effects._mm(r.x), Effects._mm(r.y)])
+				out.append(reply("drift_size", {"look": look, "least": Effects._mm(r.x), "most": Effects._mm(r.y)}))
 		var from := String(e.get("from", "above")).strip_edges().to_lower()
 		if not Drifts.FROMS.has(from):
-			out.append("\"%s\" is not where a drift comes from (%s): above"
-				% [from, ", ".join(PackedStringArray(Drifts.FROMS.keys()))])
+			out.append(reply("drift_from", {"from": from, "froms": ", ".join(PackedStringArray(Drifts.FROMS.keys()))}))
 	if kind == "burst":
 		var on := String(e.get("on", "")).strip_edges().to_lower()
 		if not CardsLook.MOMENTS.has(on):
-			out.append("\"%s\" is not a moment: %s" % [on, ", ".join(PackedStringArray(CardsLook.MOMENTS.keys()))])
+			out.append(reply("air_moment", {"on": on, "moments": ", ".join(PackedStringArray(CardsLook.MOMENTS.keys()))}))
 		elif on == "jumper" and not _jumps():
-			out.append("no card leaps out of the deck in this reading: a burst on \"jumper\" would never be seen")
+			out.append(reply("air_jumper"))
 	return out
 
 
@@ -1822,21 +1746,18 @@ func _air_line(safe: Dictionary) -> String:
 		var d: Dictionary = e
 		match String(d["kind"]):
 			"fog":
-				parts.append("%s (fog, %s)" % [String(d["name"]), String(d["where"])])
+				parts.append(reply("air_fog", {"name": String(d["name"]), "where": String(d["where"])}))
 			"motes":
 				parts.append("%s (%s, %s)"
 					% [String(d["name"]), Effects.count_of(String(d["look"]), int(d["count"])), String(d["where"])])
 			"burst":
 				bursts += 1
 			"drift":
-				parts.append("%s (%s, one every %d s or so%s)" % [String(d["name"]), String(d["look"]), roundi(float(d["every"])),
-					(", %d lying" % int(d["lying"])) if int(d["lying"]) > 0 else ""])
+				parts.append(reply("air_drift", {"name": String(d["name"]), "look": String(d["look"]),
+					"every": roundi(float(d["every"])), "lies": int(d["lying"]) > 0, "lying": int(d["lying"])}))
 	if parts.is_empty() and bursts == 0:
 		return ""
-	return "The air in this picture: %s.%s" \
-		% [", ".join(parts) if not parts.is_empty() else "none still",
-		(" Its %d burst%s only show at %s moment - watch %s." % [bursts,
-		"" if bursts == 1 else "s", "its" if bursts == 1 else "their", "it" if bursts == 1 else "each"]) if bursts > 0 else ""]
+	return reply("air_line", {"still": ", ".join(parts), "bursts": bursts, "one": bursts == 1})
 
 
 func _effect_of(name: String) -> int:
@@ -1850,7 +1771,7 @@ func _effect_names() -> String:
 	var out := PackedStringArray()
 	for e: Variant in _effects:
 		out.append(String((e as Dictionary).get("name", "")))
-	return ", ".join(out) if not out.is_empty() else "nothing yet"
+	return ", ".join(out) if not out.is_empty() else reply("nothing_yet")
 
 
 func _index_of(name: String) -> int:
@@ -1876,7 +1797,7 @@ func _names() -> String:
 	var out := PackedStringArray()
 	for t: Variant in _things:
 		out.append(String((t as Dictionary).get("name", "")))
-	return ", ".join(out) if not out.is_empty() else "nothing yet"
+	return ", ".join(out) if not out.is_empty() else reply("nothing_yet")
 
 
 ## A picture from [param take], counted - or null when none can be taken or none are left.
@@ -1891,10 +1812,10 @@ func _picture(take: Callable) -> Image:
 
 func _looks_line(took: bool) -> String:
 	if not _can_see():
-		return "(No pictures in this run - it has no renderer.)"
+		return reply("no_renderer")
 	if _looks >= LOOKS:
-		return "No looks left: submit the table." if not took else "That was your last look: submit the table."
-	return "Looks left: %d." % (LOOKS - _looks)
+		return reply("last_look") if took else reply("no_looks")
+	return reply("looks_left", {"left": LOOKS - _looks})
 
 
 ## Whether this run can take pictures, and stand the episode's table ([TablePreview]) - a test's seam.

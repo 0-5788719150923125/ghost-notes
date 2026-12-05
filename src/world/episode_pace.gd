@@ -78,7 +78,7 @@ func way(i: int, start: float) -> Dictionary:
 		start = float(held["at"])
 		drawn = float(held["u"])
 	var kept: Dictionary = _ways.get(i, {})
-	if int(kept.get("rev", -1)) == pen._plan_rev and float(kept.get("start", NAN)) == start:
+	if int(kept.get("rev", -1)) == pen.state.rev and float(kept.get("start", NAN)) == start:
 		return kept["way"]
 	var a: Dictionary = pen._actions[i]
 	var own: PackedInt32Array = a.get("own", PackedInt32Array())
@@ -95,5 +95,5 @@ func way(i: int, start: float) -> Dictionary:
 		pen._length(i),
 		start,
 		drawn, PenPace.PACE_MOST if String(a["kind"]) == "draw" else PenPace.PACE_MOST_WORDS)
-	_ways[i] = {"rev": pen._plan_rev, "start": start, "way": got}
+	_ways[i] = {"rev": pen.state.rev, "start": start, "way": got}
 	return got

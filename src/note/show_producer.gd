@@ -586,7 +586,7 @@ func resume(step: String) -> String:
 		job["prompt"] = String(job.get("prompt", "")) + "\n\n" \
 			+ AgentResume.continuation(toolset, entries, int(checkpoint["calls"]))
 		if not notes.is_empty():
-			job["prompt"] += "\n\nPREVIOUS WRITER'S NOTES:\n" + notes
+			job["prompt"] += "\n\n" + Rules.say("agents/tools.resumed_notes", {"notes": notes})
 		var more := _resume_note(step)
 		if not more.is_empty():
 			job["prompt"] += "\n\n" + more
@@ -597,7 +597,7 @@ func resume(step: String) -> String:
 				recent.append(String(name))
 		for name: Variant in recent.slice(maxi(0, recent.size() - 2)):
 			if FileAccess.file_exists(dir.path_join(String(name))):
-				images.append({"path": dir.path_join(String(name)), "label": "Saved observation from the interrupted run",
+				images.append({"path": dir.path_join(String(name)), "label": Rules.say("agents/tools.resumed_observation"),
 					"flip": false})
 		job["images"] = images
 		var id: String = _submit_job.call(job)

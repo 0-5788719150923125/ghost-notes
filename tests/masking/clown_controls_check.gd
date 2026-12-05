@@ -27,6 +27,8 @@ const DEAD := 0.004       # ...on fewer than 0.4% of the drawn mask is a control
 var _ed: Node
 var _frame: Texture2D
 var _fails: PackedStringArray = []
+## Where its track is written: a scratch folder of its own, never the author's face tracks.
+var _scratch := DirAccess.create_temp("ghost-clown-controls-check", true).get_current_dir()
 
 
 func _initialize() -> void:
@@ -101,6 +103,7 @@ func _initialize() -> void:
 			% [k[0], k[1], frac * 100.0] + "extremes - it does nothing. Fix it or take "
 			+ "it off the panel")
 	_ed.free()
+	Files.remove_tree(_scratch)
 
 	print("")
 	if _fails.is_empty():
@@ -308,9 +311,7 @@ func _make_frame() -> Texture2D:
 ## A one-sample track holding a plausible face, in the format face_track.py produces (see face_track_unit
 ## for the layout).
 func _write_track() -> String:
-	var dir := ProjectSettings.globalize_path("user://face_tracks")
-	DirAccess.make_dir_recursive_absolute(dir)
-	var path := dir.path_join("_controls_check.bin")
+	var path := _scratch.path_join("_controls_check.bin")
 	var pts := PackedVector2Array()
 	pts.resize(POINTS)
 	for i in POINTS:

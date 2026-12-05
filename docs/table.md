@@ -18,8 +18,8 @@ Source: [src/world/cards_rows.gd](../src/world/cards_rows.gd)
 | `name` | Name | text |  | What the act is called: what a cue in the words names to start it. |
 | `about` | About | text |  | What the act does, in a few words, for whoever reads the acts. |
 | `beat` | Beat | text |  | The beat it plays in: intro, close, or a beat's number. |
-| `length` | Seconds | float |  | How long the act takes, unless it plays under the words. |
-| `under` | Under the words | bool |  | It lasts as long as the words of its beat, rather than its own seconds. |
+| `length` | Seconds | seconds |  | How long the act takes, unless it plays under the words. |
+| `under` | Under the words | toggle |  | It lasts as long as the words of its beat, rather than its own seconds. |
 | `tracks` | Tracks | data |  | What it does: each track a law on a thing (and a part of it), as the puppeteer wrote it. |
 
 ## A thing on the table
@@ -30,8 +30,8 @@ Source: [src/world/cards_rows.gd](../src/world/cards_rows.gd)
 | --- | --- | --- | --- | --- |
 | `name` | Name | text |  | What the thing is called: how an act and the words find it. |
 | `at` | Place (cm) | pair |  | Where it stands: centimeters right and toward the reader from the middle of the reading. |
-| `turn` | Turn (°) | float |  | Which way its front faces, degrees about the upright. |
-| `scale` | Size | float |  | How large it is against how it was made. |
+| `turn` | Turn (°) | angle |  | Which way its front faces, degrees about the upright. |
+| `scale` | Size | times |  | How large it is against how it was made. |
 | `group` | Group | text |  | The things it belongs with: what stands together, kept apart from other groups. |
 | `why` | Why | text |  | Why it is on the table, as the set dresser said it. |
 | `parts` | Parts | data |  | What it is made of: each part a shape, its size, its material and its place in the thing. |
@@ -43,7 +43,7 @@ Source: [src/world/cards_rows.gd](../src/world/cards_rows.gd)
 | Key | In the inspector | Type | Options | What it is |
 | --- | --- | --- | --- | --- |
 | `name` | Name | text |  | What the part is called: how a track works it (a jaw, a lid, a wick). |
-| `shape` | Shape | enum |  | What kind of form it is. |
+| `shape` | Shape | choice |  | What kind of form it is. |
 | `material` | Material | ref |  | What it is made of: one of the table's materials. |
 | `size` | Size (cm) | vec3 |  | Width, height and depth, centimeters. |
 | `at` | Place (cm) | vec3 |  | Where it sits in the thing, centimeters from the thing's middle. |

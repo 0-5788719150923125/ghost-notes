@@ -159,7 +159,7 @@ func _row(a: Assistant) -> void:
 		"a Claude chosen before the model could be still runs Sonnet (%s)" % str(fresh._pick.choice()))
 	fresh.queue_free()
 	Assistant.root = ""
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://assistant_pick_check"))
+	Files.remove_tree("user://assistant_pick_check")
 	await get_tree().process_frame
 	Deps._resolved = resolved
 	for k in kept:

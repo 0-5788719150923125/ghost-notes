@@ -21,7 +21,7 @@ var _checks := 0
 func _init() -> void:
 	var was := TableEpisode.root
 	TableEpisode.root = ROOT
-	_wipe(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	var ep := TableEpisode.open("script-check", 5)
 	ep.write_json("plan",
 		{"game": true, "episode_title": "The Mill", "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]},
@@ -92,7 +92,7 @@ func _init() -> void:
 	var rx := RegEx.create_from_string("<!-- table: roll 2[^>]*-->")
 	_ok(not p.write_script(rx.sub(cut, "")).is_empty(), "control: a throw's mark taken out is refused")
 	TableEpisode.root = was
-	_wipe(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("episode_script_check: %d checks, %d failed" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -108,13 +108,3 @@ func _ok(cond: bool, what: String) -> void:
 	if not cond:
 		_fails += 1
 		print("  FAIL: " + what)
-
-
-func _wipe(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	for d in DirAccess.get_directories_at(path):
-		_wipe(path.path_join(d))
-	DirAccess.remove_absolute(path)

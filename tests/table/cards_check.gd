@@ -316,7 +316,7 @@ func _episode(n: int) -> TableEpisode:
 	var ep := TableEpisode.open("check-show", 4242)
 	if DirAccess.dir_exists_absolute(ep.dir):
 		for f in DirAccess.get_files_at(ep.dir):
-			DirAccess.remove_absolute(ep.dir.path_join(f))
+			Files.remove(ep.dir.path_join(f))
 	var positions: Array = []
 	for i in n:
 		positions.append({"name": "Position %d" % (i + 1), "asks": "what position %d asks" % (i + 1)})
@@ -666,7 +666,7 @@ func _trash_episode() -> bool:
 		out.sort()
 		return out
 	_ok(seeds.call() == [5, 6], "the show does not list both episodes before a delete: %s" % str(seeds.call()))
-	TableEpisode.discard = _remove_tree
+	TableEpisode.discard = Files.remove_tree
 	var err := (eps[0] as TableEpisode).trash()
 	_ok(err.is_empty(), "deleting an episode failed: %s" % err)
 	_ok(not DirAccess.dir_exists_absolute((eps[0] as TableEpisode).dir), "a deleted episode's folder is still there")
@@ -676,14 +676,6 @@ func _trash_episode() -> bool:
 	(eps[1] as TableEpisode).trash()
 	TableEpisode.discard = Callable()
 	return true
-
-
-func _remove_tree(path: String) -> int:
-	for d in DirAccess.get_directories_at(path):
-		_remove_tree(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	return DirAccess.remove_absolute(path)
 
 
 ## The reader sees the painting. The order: a card's passage waits for its picture, and painting a
@@ -899,7 +891,7 @@ func _art_director() -> bool:
 		ep.write_text("image:card:%d" % k, "png")
 	_ok(not ep.steps().has("check:2") and ep.complete(), "a card read before checks were made asks for one")
 	for k in range(2, n + 1):
-		DirAccess.remove_absolute(ep.file_of("say:%d" % k))
+		Files.remove(ep.file_of("say:%d" % k))
 	_ok(ep.steps().has("check:2") and ep.needs("say:2").has("check:2") and not ep.complete(),
 		"control: a card not read yet does not wait for its check")
 	_ok(ep.needs("check:2").has("image:card:2") and ep.needs("check:2").has("design:2"), "a check does not wait for its painting")
@@ -1082,7 +1074,7 @@ func _only_what_was_asked() -> bool:
 	var ep := _episode(3)
 	for f in DirAccess.get_files_at(ep.dir):
 		if not String(f).begins_with("plan"):
-			DirAccess.remove_absolute(ep.dir.path_join(f))
+			Files.remove(ep.dir.path_join(f))
 	var prod := TableProducer.new(ep, {"title": "T", "brief": "B", "deck": FixtureDeck.cards()})
 	# designs are made in drawing order (each shown the ones before it): card 2's waits for card 1's
 	ep.write_json("design:1",
@@ -1092,7 +1084,7 @@ func _only_what_was_asked() -> bool:
 	_ok(ep.has("draw"), "the shuffle a design needs, which costs nothing, was not made on the way")
 	_ok(not prod.running, "a run asked for one step is still running after it")
 	var all := TableProducer.new(ep, {"title": "T", "brief": "B", "deck": FixtureDeck.cards()})
-	DirAccess.remove_absolute(ep.file_of("design:1"))
+	Files.remove(ep.file_of("design:1"))
 	all.start()
 	for s in ["design:1", "image:back", "image:surface", "say:intro"]:
 		_ok(all._tries.has(s), "Generate did not try %s (it tried %s)" % [s, str(all._tries.keys())])
@@ -2249,7 +2241,7 @@ func _archive() -> bool:
 	var show := "archive-show"
 	var base := ProjectSettings.globalize_path(TableEpisode.root.path_join(show))
 	if DirAccess.dir_exists_absolute(base):
-		_remove_tree(base)
+		Files.remove_tree(base)
 	var brief := "A brief. \"Hello, my loves\" opens every episode. Its last words are \"Go and do the thing.\""
 	var deck := FixtureDeck.cards()
 	var names: Array = []
@@ -2373,6 +2365,6 @@ func _archive() -> bool:
 	var landed: Dictionary = fresh.read_json("plan")
 	_ok(landed.get("habits") == ["titles end in brackets", "decks show people"] and String(landed.get("running_bit")) == "7",
 		"habits and the running bit did not land reshaped: %s / %s" % [str(landed.get("habits")), str(landed.get("running_bit"))])
-	_remove_tree(base)
+	Files.remove_tree(base)
 	print("cards_check: archive - each agent shown what earlier episodes made in its own part; card names masked")
 	return true

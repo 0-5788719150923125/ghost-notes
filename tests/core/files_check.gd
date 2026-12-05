@@ -33,7 +33,7 @@ func _ok(cond: bool, what: String) -> void:
 func _initialize() -> void:
 	print("files_check")
 	var root := ProjectSettings.globalize_path("res://dist/files_check")
-	_clear(root)
+	Files.remove_tree(root)
 	var deep := root.path_join("a/b/note.txt")
 	_ok(Files.write_text(deep, "first").is_empty() and FileAccess.get_file_as_string(deep) == "first"
 		and not FileAccess.file_exists(deep + ".part"), "a text kept in a folder not there yet is whole, with no .part beside it")
@@ -71,7 +71,7 @@ func _initialize() -> void:
 	var after := Files.entries_held(root, read)
 	_ok(before.size() == 2 and after.map(func(e: Dictionary) -> String: return String(e["name"])) == ["alpha", "mid", "Zed"],
 		"a folder held is listed again once a file of it is written (%d, then %d)" % [before.size(), after.size()])
-	DirAccess.remove_absolute(root.path_join("three.json"))
+	Files.remove(root.path_join("three.json"))
 
 	# every kind of file, kept whole
 	var b := root.path_join("bytes.bin")
@@ -156,7 +156,7 @@ func _initialize() -> void:
 	_ok(not Files.write_text(deep.path_join("under_a_file.txt"), "x").is_empty(),
 		"control: a path under a file says why it failed")
 
-	_clear(root)
+	Files.remove_tree(root)
 	print("files_check: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ALL OK"))
 	quit(1 if _fails > 0 else 0)
 
@@ -164,13 +164,3 @@ func _initialize() -> void:
 ## Whether a part ([method Files.part_of]) stands in [param dir].
 func _parts_in(dir: String) -> bool:
 	return Array(DirAccess.get_files_at(dir)).any(func(f: String) -> bool: return f.ends_with(".part"))
-
-
-func _clear(dir: String) -> void:
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	for d in DirAccess.get_directories_at(dir):
-		_clear(dir.path_join(d))
-	DirAccess.remove_absolute(dir)

@@ -46,7 +46,7 @@ func _run() -> void:
 	var root_was: String = episodes.get("root")
 	var discard_was: Callable = episodes.get("discard")
 	episodes.set("root", "user://text_walk_check")
-	episodes.set("discard", func(path: String) -> void: _remove(path))
+	episodes.set("discard", Files.remove_tree)
 	var ep: RefCounted = episodes.call("open", "walk", 1)
 	DirAccess.make_dir_recursive_absolute(ep.get("dir"))
 	var script := "<!-- table: draw 1 -->\nThe first card is the Fool."
@@ -66,7 +66,7 @@ func _run() -> void:
 	var none: RefCounted = episode_walk.new(func() -> RefCounted: return null)
 	_ok(none.body(brief) == "" and none.cast_text(brief) == "",
 		"CONTROL: with no episode up there is nothing to read - and never the brief")
-	_remove(ProjectSettings.globalize_path("user://text_walk_check"))
+	Files.remove_tree("user://text_walk_check")
 	episodes.set("root", root_was)
 	episodes.set("discard", discard_was)
 
@@ -83,14 +83,3 @@ func _ok(cond: bool, msg: String) -> void:
 	print(("  ok    " if cond else "  FAIL  ") + msg)
 	if not cond:
 		_fails.append(msg)
-
-
-func _remove(path: String) -> void:
-	var at := ProjectSettings.globalize_path(path)
-	if not DirAccess.dir_exists_absolute(at):
-		return
-	for d in DirAccess.get_directories_at(at):
-		_remove(at.path_join(d))
-	for x in DirAccess.get_files_at(at):
-		DirAccess.remove_absolute(at.path_join(x))
-	DirAccess.remove_absolute(at)

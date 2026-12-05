@@ -24,6 +24,10 @@ extends SceneTree
 ## child's (control: another child's orphan still runs), `reap_all` the rest, and the pact half's SIGKILL takes
 ## a bound child's orphan through the guardian. The control in both is a detached child's orphan, unmarked,
 ## which survives.
+##
+## The no-dialogs half holds that a child finds the stand-in `zenity` first on its PATH (`Subprocess.NO_DIALOGS`), so an
+## engine alert in a render under xvfb is printed and never waits for a click, though this process's own PATH lacks it.
+## Its control is a shell this process starts itself, without the launcher: it finds another zenity, or none.
 
 const PID_FILE := "user://subprocess_pact_probe.txt"
 const SLEEP_S := "120"
@@ -42,6 +46,7 @@ func _init() -> void:
 	_logged_half()
 	_echo_half()
 	_mark_half()
+	_dialog_half()
 	_pact_half()
 	if _fails.is_empty():
 		print("subprocess_pact_check: ALL OK")
@@ -97,7 +102,7 @@ func _registry_half() -> void:
 	_check(Subprocess._stray.is_empty() and Subprocess._pumps.is_empty(),
 		"every log reader has finished and been joined when reap_all() returns (%d left)"
 		% (Subprocess._stray.size() + Subprocess._pumps.size()))
-	DirAccess.remove_absolute(log_path)
+	Files.remove(log_path)
 	OS.delay_msec(400)
 	_check(n >= 1, "reap_all() reported killing %d" % n)
 	_check(Subprocess.closing(), "...and says ghost is closing, for whoever was watching a child")
@@ -157,7 +162,7 @@ func _logged_half() -> void:
 	_check(Subprocess.stop(sleeper), "a logged child can be stopped")
 	OS.delay_msec(300)
 	_check(not _running(sleeper), "and it is gone")
-	DirAccess.remove_absolute(log_path)
+	Files.remove(log_path)
 
 
 # --- start: what a child prints reaches the app's log -------------------------------------
@@ -211,6 +216,31 @@ func _echo_half() -> void:
 
 
 # --- the mark: what a child starts goes with it -------------------------------------------
+func _dialog_half() -> void:
+	print("NO DIALOGS (an engine alert in a child is printed: the stand-in zenity first on its PATH)")
+	var stand_in := ProjectSettings.globalize_path(Subprocess.NO_DIALOGS).path_join("zenity")
+	var was := OS.get_environment("PATH")
+	var kept := PackedStringArray()
+	for d in was.split(":"):
+		if d.simplify_path() != stand_in.get_base_dir():
+			kept.append(d)
+	OS.set_environment("PATH", ":".join(kept))
+	var log_path := OS.get_user_data_dir().path_join("subprocess_dialog_probe.log")
+	var pid := Subprocess.start_logged("sh", ["-c", "command -v zenity || echo none"], log_path, "dialog probe")
+	var waited := 0
+	while Subprocess.alive(pid) and waited < 5000:
+		OS.delay_msec(20)
+		waited += 20
+	var child := FileAccess.get_file_as_string(log_path).strip_edges()
+	var out: Array = []
+	OS.execute("/bin/sh", ["-c", "command -v zenity || echo none"], out)
+	OS.set_environment("PATH", was)
+	var plain := String(out[0]).strip_edges() if not out.is_empty() else ""
+	_check(child == stand_in, "a child finds the stand-in zenity (%s)" % child)
+	_check(plain != stand_in, "control: a shell started without the launcher finds another (%s)" % plain)
+	Files.remove(log_path)
+
+
 func _mark_half() -> void:
 	print("THE MARK (a child's tree goes with it, even what a parent that already exited left running)")
 	if OS.get_name() != "Linux":
@@ -237,7 +267,7 @@ func _mark_half() -> void:
 		if _running(p):
 			OS.kill(p)
 	for p in files:
-		DirAccess.remove_absolute(p)
+		Files.remove(p)
 
 
 # --- the pact, across a hard kill -------------------------------------------------------
@@ -246,7 +276,7 @@ func _pact_half() -> void:
 	if Subprocess._pact_bin() == "-":
 		print("   SKIP - no setpriv --pdeathsig on this system; the registry half stands alone")
 		return
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(PID_FILE))
+	Files.remove(PID_FILE)
 	var exe := OS.get_executable_path()
 	var project := ProjectSettings.globalize_path("res://")
 	# Detached on purpose: this probe must die by SIGKILL and nothing else, so it must not be bound to the test.
@@ -289,9 +319,9 @@ func _pact_half() -> void:
 	for p in [loose, bound, loose_orphan, bound_orphan, loose_shell, kid]:
 		if p > 0 and _running(p):
 			OS.kill(p)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(PID_FILE))
+	Files.remove(PID_FILE)
 	for p in _orphan_files(["child_bound", "child_loose"]):
-		DirAccess.remove_absolute(p)
+		Files.remove(p)
 
 
 # Liveness without OS.is_process_running: these are grandchildren, and polling a pid this process did not spawn
@@ -327,8 +357,8 @@ func _gone_within(pid: int) -> bool:
 func _orphan_files(names: Array) -> PackedStringArray:
 	var out := PackedStringArray()
 	for n in names:
-		var p := OS.get_user_data_dir().path_join("subprocess_orphan_%s.txt" % n)
-		DirAccess.remove_absolute(p)
+		var p := OS.get_temp_dir().path_join("subprocess_pact_check_orphan_%s.txt" % n)
+		Files.remove(p)
 		out.append(p)
 	return out
 

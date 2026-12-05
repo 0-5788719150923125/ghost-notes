@@ -6,6 +6,7 @@
 #
 # The code gives: {{show_title}}, {{episode_title}}; land: {{world}} (the preparation's world, places and land), {{board}} (what the board takes), {{shapes}} (what a thing's parts can be);
 # figures: {{figures}} (each to model, with what it looks like and who plays it), {{kept}} (those modeled on earlier nights, handed in already), {{shapes}}.
+# Its tools' words, what it answers and what the bench is (`tools`, `replies`, `instructions`) are read by DioramaTools, which gives each reply its names.
 land:
   - >-
       You are the MODEL MAKER for {{show_title}}. Tonight's game is played on a model of where it happens: a board in the middle of a big table, of the kind people build for tabletop
@@ -84,3 +85,108 @@ figures:
   - insert: shapes
   - ""
   - "Model every figure (`figure`), look, put right what is wrong, then `submit`."
+
+# THE BENCH'S TOOLS (DioramaTools), each by its row: its name, what the model maker reads of it, and its arguments' words.
+tools:
+  land:
+    label: Land
+    blurb: >-
+      The board's ground, whole: `ground` ("land" or "floor"), and each list you give replaces the one there (`hills`, `rivers`, `lakes`,
+      `roads`, `woods`, `colors`); what you leave out stays as it was. Answered with the board as it stands.
+  place:
+    label: Place
+    blurb: >-
+      Stand places on the board: each `{name, at [x, z], turn, line, thing}` - or `library` with a kept thing's name in place of `thing`. A
+      place of a name already there is replaced. `materials`: the materials their parts use, added to the board's.
+    args:
+      places.thing: "a thing built of parts, as a prop is: `parts` [...], centimeters, its base on y = 0, its front toward +z"
+  plan:
+    label: Plan
+    blurb: >-
+      The board from straight above as it stands: its ground's heights shaded, water, roads, woods, each place a red dot, a line every
+      10 cm.
+  figure:
+    label: Figure
+    blurb: >-
+      Model figures: each `{name, thing}` - or `library` with a kept thing's name in place of `thing`. A figure of a name already there is
+      replaced. `materials`: the materials their parts use.
+    args:
+      figures.thing: "a thing built of parts, as a prop is: `parts` [...], centimeters, its base on y = 0, its front toward +z"
+  remove:
+    label: Remove
+    blurb: Take places or figures away, by name.
+  library:
+    label: Library
+    blurb: >-
+      Search the Library of things kept from earlier tables and nights: each proven, built and pictured already. Say what you need in a
+      few words.
+  look:
+    label: Look
+    blurb: >-
+      Look at one place or figure close up: from its front, its side and above, on a centimeter grid. Your looks are few: look at what you
+      are unsure of.
+  submit:
+    label: Submit
+    blurb: >-
+      Hand in what you have made. Answered with what keeps it from being done, if anything; otherwise your work is done.
+
+# What the bench is, told beside its tools.
+instructions: >-
+  The model maker's bench: model the board's land and its places, or the night's figures, look at them, and hand them in.
+
+# What the bench answers, each by the name DioramaTools asks for it.
+replies:
+  closed: This is handed in, and the bench is closed.
+  no_tool: No tool called {{name}}.
+  taken: "Taken away: {{names}}."
+  none_taken: Nothing of those names is here.
+  library_none: "Nothing in the Library is like that: model it."
+  library_found:
+    - "Kept, and yours to use by name (`library`):"
+    - each: found
+      say: "- {{name}}: {{line}}"
+  not_kept: "Nothing called \"{{name}}\" is kept in the Library: search it with `library`."
+  no_thing: "{{name}} has no `thing` and no `library`."
+  unbuildable: "{{name}} has nothing that can be built: give it parts."
+  nothing_put: "Nothing was put: each needs a `name` and a `thing` or `library`."
+  put:
+    - "Put: {{names}}."
+    - ""
+    - insert: told
+  # What stands, said after each change: the figures still to model, or the board.
+  figures_now:
+    - "The figures:"
+    - each: figures
+      say: "- {{name}}: {{#modeled}}modeled{{/modeled}}{{^modeled}}NOT YET{{/modeled}}"
+  board_now:
+    - insert: board
+    - "({{hills}} hills, {{rivers}} rivers, {{roads}} roads, {{woods}} woods)"
+  not_here: "Nothing called \"{{name}}\" is here."
+  no_renderer: "This run has no renderer, so there is no picture: judge it by its numbers."
+  no_looks: "No looks left: hand it in."
+  looked: "{{name}}, from its front, its side and above ({{left}} looks left)."
+  # A place or a figure of a block or two is sent back once: what is seen close is its detail.
+  plain: >-
+    These are a block or two, and the camera goes close: {{names}}. A scale model is built up - walls, a roof with its ridge and eaves, a
+    door, windows, a chimney, steps, a fence, a cart, barrels, what is lying round it; a figure its body, limbs, head, clothes and what it
+    carries. Build them out, then hand in again (handing in again as they are keeps them).
+  unmodeled: "Not modeled yet: {{names}}."
+  few_places: "The board has {{built}} places modeled: the adventure's places stand on it, each a thing."
+  unwritten: could not write it
+  handed_in: Handed in. Your work is done.
+
+# WHAT THE BOARD IS, IN WORDS (GameDiorama.told): its size and how it is measured, then where each place, river and wood is - for the
+# one running the game (game_master.yaml's {{board_told}}) and in `board_now`. The code gives `inside` (the inside of somewhere: its
+# ground a floor), {{width}} and {{depth}} (cm), and the lists `places` ({name, x, z, line}), `rivers` ({x0, z0, x1, z1}: where each
+# runs from and to) and `woods` ({sort, x, z}).
+board_told:
+  - >-
+    The board is a model of {{#inside}}the inside of somewhere, seen with its roof off{{/inside}}{{^inside}}the land{{/inside}},
+    {{width}} x {{depth}} cm, measured from its far left corner (x across, z toward the head of the table). A person's figure is
+    about 4 cm tall; 1 cm is about a pace and a half in the world. Its places, each a model standing on it:
+  - each: places
+    say: "- {{name}} at [{{x}}, {{z}}]{{#line}}: {{line}}{{/line}}"
+  - each: rivers
+    say: "- a river, from [{{x0}}, {{z0}}] to [{{x1}}, {{z1}}]"
+  - each: woods
+    say: "- {{sort}} woods round [{{x}}, {{z}}]"

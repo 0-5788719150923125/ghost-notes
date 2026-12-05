@@ -173,13 +173,19 @@ func _books() -> void:
 			_ok(w.is_empty() and made.part(WorldPart) == null and cam == null,
 				"control: Full frame names no world part and sees through no eye of one")
 		else:
-			# (what sees it: the part that holds the eye - the book's, the tablet's)
-			var sees: Object = made
+			# (what sees it: the part that holds the eye - the book's, as it lies ([OpenBook]), the tablet's)
+			var eye: Variant = null
+			var world: Variant = null
 			for p in made.parts:
-				if p.get("_cam") != null:
-					sees = p
-			_ok(cam != null and cam.current and cam == sees.get("_cam") and is_equal_approx(cam.fov, float(w["fov"]))
-				and is_equal_approx(cam.near, float(w["near"])) and sees.get("_root3") == made.world_root,
+				var b: Variant = p.get("book")
+				if b is OpenBook:
+					eye = (b as OpenBook).cam
+					world = (b as OpenBook).root3
+				elif p.get("_cam") != null:
+					eye = p.get("_cam")
+					world = p.get("_root3")
+			_ok(cam != null and cam.current and cam == eye and is_equal_approx(cam.fov, float(w["fov"]))
+				and is_equal_approx(cam.near, float(w["near"])) and world == made.world_root,
 				"%s sees through its definition's world: its eye current at lens %s and nearest %s"
 					% [k, w.get("fov"), w.get("near")])
 			_ok(vp.msaa_3d == WorldStage.STAGE["msaa_3d"] and vp.positional_shadow_atlas_size

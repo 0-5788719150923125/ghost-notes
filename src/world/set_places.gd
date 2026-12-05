@@ -11,20 +11,19 @@ class_name SetPlaces
 ## Where a thing is moved from where its set stands it, as a note places it (a thing's entry on the Props card, a refine that
 ## places it): centimeters, degrees and a size, each its range and default - and what the agent placing it is told of each.
 const PLACE_FIELDS := {
-	"x": {"label": "Across", "blurb": "Centimeters toward the viewer's right (left, less than 0).", "type": "float",
-		"min": -150.0, "max": 150.0, "step": 0.5, "default": 0.0},
-	"y": {"label": "Up", "blurb": "Centimeters up (down, less than 0).", "type": "float", "min": -150.0, "max": 150.0,
-		"step": 0.5, "default": 0.0},
+	"x": {"label": "Across", "blurb": "Centimeters toward the viewer's right (left, less than 0).", "type": "centimeters",
+		"min": -150.0, "max": 150.0, "default": 0.0},
+	"y": {"label": "Up", "blurb": "Centimeters up (down, less than 0).", "type": "centimeters", "min": -150.0, "max": 150.0,
+		"default": 0.0},
 	"z": {"label": "Toward you", "blurb": "Centimeters toward the viewer (away, toward the camera, less than 0).",
-		"type": "float", "min": -150.0, "max": 150.0, "step": 0.5, "default": 0.0},
+		"type": "centimeters", "min": -150.0, "max": 150.0, "default": 0.0},
 	"turn": {"label": "Turn", "blurb": "Degrees turned about its upright, to its own left (to its right, less than 0).",
-		"type": "float", "min": -180.0, "max": 180.0, "step": 1.0, "default": 0.0},
-	"tilt": {"label": "Tip", "blurb": "Degrees tipped back (forward, less than 0).", "type": "float", "min": -90.0, "max": 90.0,
-		"step": 1.0, "default": 0.0},
-	"roll": {"label": "Lean", "blurb": "Degrees leaned toward its own left (its right, less than 0).", "type": "float",
-		"min": -90.0, "max": 90.0, "step": 1.0, "default": 0.0},
-	"scale": {"label": "Size", "blurb": "How much bigger it is made here (1 its own size).", "type": "float", "min": 0.25,
-		"max": 4.0, "step": 0.01, "default": 1.0},
+		"type": "angle", "default": 0.0},
+	"tilt": {"label": "Tip", "blurb": "Degrees tipped back (forward, less than 0).", "type": "angle", "min": -90.0, "max": 90.0,
+		"default": 0.0},
+	"roll": {"label": "Lean", "blurb": "Degrees leaned toward its own left (its right, less than 0).", "type": "angle",
+		"min": -90.0, "max": 90.0, "default": 0.0},
+	"scale": {"label": "Size", "blurb": "How much bigger it is made here (1 its own size).", "type": "times", "default": 1.0},
 }
 
 
@@ -37,7 +36,7 @@ static func place_of(d: Variant) -> Dictionary:
 		var v: Variant = (d as Dictionary).get(k)
 		if not (v is float or v is int):
 			continue
-		var row: Dictionary = PLACE_FIELDS[k]
+		var row := Types.resolve(PLACE_FIELDS[k] as Dictionary)
 		var x := clampf(float(v), float(row["min"]), float(row["max"]))
 		if not is_equal_approx(x, float(row["default"])):
 			out[k] = x

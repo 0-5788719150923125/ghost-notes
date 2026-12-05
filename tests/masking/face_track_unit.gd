@@ -6,7 +6,7 @@ extends "res://tests/unit_case.gd"
 ## hosts/face/face_track.py writes the file and MaskEditor reads it, so the layout is agreed in two places.
 ## This builds a track byte by byte to the documented layout, reads it through the editor's own reader and
 ## checks the values come back. It needs no mediapipe, venv or clip: the contract is under test, not the
-## detector.
+## detector. Its tracks are written in a scratch folder of its own, never the author's face tracks.
 
 const POINTS := 478
 const COUNT := 40
@@ -17,12 +17,11 @@ const JIGGLE_N := 120
 const JIGGLE_PERIOD := 12.0
 
 var _fails: PackedStringArray = []
+var _scratch := DirAccess.create_temp("ghost-face-track-unit", true).get_current_dir()
 
 
 func _initialize() -> void:
-	var path := ProjectSettings.globalize_path("user://face_tracks")
-	DirAccess.make_dir_recursive_absolute(path)
-	path = path.path_join("_check.bin")
+	var path := _scratch.path_join("_check.bin")
 	# A synthetic track: landmark k of sample i is a pure function of (i, k), so any misread (header,
 	# stride, endianness, off-by-one sample) lands on a value the check can name.
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -102,7 +101,7 @@ func _initialize() -> void:
 	ed._ft_sigma = 2.5
 
 	# A truncated file is refused and removed, not read as garbage.
-	var t2 := ProjectSettings.globalize_path("user://face_tracks/_check_short.bin")
+	var t2 := _scratch.path_join("_check_short.bin")
 	var g := FileAccess.open(t2, FileAccess.WRITE)
 	g.store_buffer("GFT1".to_ascii_buffer())
 	g.store_32(1)
@@ -122,9 +121,9 @@ func _initialize() -> void:
 		"a truncated track was left on disk - it would be re-read forever")
 	ed.free()
 	ed2.free()
-	DirAccess.remove_absolute(path)
 
 	_check_steady(s)
+	Files.remove_tree(_scratch)
 
 	print("")
 	if _fails.is_empty():
@@ -143,7 +142,7 @@ func _initialize() -> void:
 ## is read at both ends of the dial, and the top must move the drawn point well under half as much from
 ## sample to sample. That the kernel never biases a straight line is held above.
 func _check_steady(s: MaskSession) -> void:
-	var path := ProjectSettings.globalize_path("user://face_tracks/_check_jiggle.bin")
+	var path := _scratch.path_join("_check_jiggle.bin")
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_buffer("GFT1".to_ascii_buffer())
 	f.store_32(1)
@@ -175,7 +174,6 @@ func _check_steady(s: MaskSession) -> void:
 		"Steadiness barely calmed the jiggle (%.6f at 0.9 vs %.6f at 0.0) - the dial is not "
 		% [moved[0.9], moved[0.0]] + "reaching the smoothing it claims to set")
 	ed.free()
-	DirAccess.remove_absolute(path)
 
 
 ## Distinct per (sample, landmark) so a misread is identifiable, linear in the sample index, and small

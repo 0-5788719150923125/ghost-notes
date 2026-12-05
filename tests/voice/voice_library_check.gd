@@ -44,10 +44,10 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	Library.root = ROOT
 	var trashed: Array = []
-	Library.discard = func(path: String) -> int:
+	Library.discard = func(path: String) -> String:
 		trashed.append(path)
-		return DirAccess.remove_absolute(path)
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+		return Files.remove_tree(path)
+	Files.remove_tree(ROOT)
 	_kept()
 	_hashes()
 	_singing()
@@ -55,7 +55,7 @@ func _run() -> void:
 	_bounded()
 	_samples()
 	_dex_shelf()
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Library.root = Library.ROOT
 	Library.discard = Callable()
 	VoiceLibrary.maker = Callable()
@@ -324,13 +324,3 @@ func _write(path: String, text: String) -> void:
 ## Equal as JSON written with its keys sorted.
 func _same(a: Variant, b: Variant) -> bool:
 	return JSON.stringify(a, "", true) == JSON.stringify(b, "", true)
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)

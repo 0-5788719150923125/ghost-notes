@@ -702,10 +702,8 @@ func _tick_stitch() -> void:
 		_fail("⚠  Could not put the stitched video in place: it is at %s" % whole)
 		_stretch = {}
 		return
-	for p in DirAccess.get_files_at(parts_dir):
-		DirAccess.remove_absolute(parts_dir.path_join(p))
-	DirAccess.remove_absolute(parts_dir)
-	DirAccess.remove_absolute(_out)
+	Files.remove_tree(parts_dir)
+	Files.remove(_out)
 	var sp: Vector2 = _stretch.get("span", Vector2.ZERO)
 	_state = "done"
 	_done_t = 30.0
@@ -1047,7 +1045,7 @@ func _on_space_stop() -> void:
 	_live_encode = false
 	_drop_scratch()
 	if FileAccess.file_exists(_out):
-		DirAccess.remove_absolute(_out)          # a cut-off MP4 has no index and plays nowhere
+		Files.remove(_out)          # a cut-off MP4 has no index and plays nowhere
 	_fail("⚠  Export stopped - %s was not finished" % _out.get_file())
 
 
@@ -1105,7 +1103,7 @@ func _start_render() -> void:
 	RenderWatch.clear_fault(fault_path())
 	# what the show audit finds as it records ([RenderAudit]): an earlier render's findings are never this one's
 	if FileAccess.file_exists(audit_path()):
-		DirAccess.remove_absolute(audit_path())
+		Files.remove(audit_path())
 	_audit = {}
 	_audit_said = ""
 	FileWatch.watch(audit_path(), self, _audit_changed)
@@ -1441,7 +1439,7 @@ func _begin_scratch() -> void:
 	_live_encode = false
 	_punched = PUNCH_KEEP
 	if not _avi.is_empty() and FileAccess.file_exists(_avi):
-		DirAccess.remove_absolute(_avi)
+		Files.remove(_avi)
 
 
 ## Hold the scratch open and learn which descriptor holds it, so it can still be measured and released once its name is
@@ -1467,7 +1465,7 @@ func _hold_scratch() -> void:
 func _unlink_scratch() -> void:
 	if _unlinked or _held.is_empty():
 		return
-	if DirAccess.remove_absolute(_avi) == OK:
+	if FileAccess.file_exists(_avi) and Files.remove(_avi).is_empty():
 		_unlinked = true
 		print("ghost: the scratch is given back as it is encoded - %s is out of the folder" % _avi.get_file())
 
@@ -1490,7 +1488,7 @@ func _drop_scratch(remove := true) -> void:
 		_hold = null
 	_held = ""
 	if remove and not _unlinked and not _avi.is_empty() and FileAccess.file_exists(_avi):
-		DirAccess.remove_absolute(_avi)
+		Files.remove(_avi)
 
 
 func _scratch_len() -> int:
@@ -1532,7 +1530,7 @@ func _refuse_render(why: String) -> void:
 	_live_encode = false
 	_drop_scratch()
 	if not _out.is_empty() and FileAccess.file_exists(_out):
-		DirAccess.remove_absolute(_out)
+		Files.remove(_out)
 	var advice := "  Keep the render window visible, or install xvfb-run." if _note_no_virtual_display else ""
 	_fail("⚠  Render stopped: %s. Nothing was saved.%s" % [why, advice], true)
 
@@ -1823,7 +1821,7 @@ func _clear_override() -> void:
 		return
 	var path := _override_path()
 	if FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+		Files.remove(path)
 
 
 ## [param sticky]: the line stays until the next export rather than for a few seconds - for what failed after a render that
@@ -2255,7 +2253,7 @@ func _run_tiktok() -> void:
 ## when ffmpeg could not make one.
 func _take_thumbnail(video: String, at: float) -> String:
 	var jpg := video.get_basename() + ".thumbnail.jpg"
-	DirAccess.remove_absolute(jpg)
+	Files.remove(jpg)
 	var pid := Subprocess.start("ffmpeg", thumbnail_args(video, jpg, at, int(_quality.h) > int(_quality.w)), "thumbnail")
 	if pid <= 0:
 		return ""
@@ -2278,7 +2276,7 @@ static func _beside(image: String, video: String) -> String:
 	var to := video.get_basename() + ".thumbnail." + image.get_extension().to_lower()
 	if not FileAccess.file_exists(image):
 		return ""
-	DirAccess.remove_absolute(to)
+	Files.remove(to)
 	return to if Files.copy(image, to).is_empty() else image
 
 

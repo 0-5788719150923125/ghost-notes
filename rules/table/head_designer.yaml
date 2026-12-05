@@ -52,3 +52,21 @@ prompt:
       again, in the same form. Your last answer was:
   - when: measured
     say: "{{answer}}"
+
+# What each phrase really does, measured (HeadDesign.report: the prompt's {{measured}}), a line each: the list `phrases` ({name, line
+# (its first 80 characters), crossings, pan_lo, pan_hi, nearest, farthest, muffled, seconds, differ}), each number as it is said.
+report:
+  - each: phrases
+    say: >-
+      - {{name}} ({{line}}): crosses {{crossings}} times, pan {{pan_lo}} to {{pan_hi}}, nearest {{nearest}} m, farthest {{farthest}}
+      m, muffled up to {{muffled}}, {{seconds}} s, performances {{differ}} m apart
+
+# What the designer's job is, said to the person on its Pipeline row: what its ⟳ does (`made`: phrases are designed already),
+# and what making them again changes besides.
+job:
+  again:
+    - when: made
+      say: "Design the head's phrases again: an agent writes the show's habits anew. The ones before are kept a version back."
+    - when: "!made"
+      say: Have an agent design the head's phrases.
+  asks: The takes placed by the head's phrases now are said again.

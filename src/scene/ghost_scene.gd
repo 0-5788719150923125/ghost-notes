@@ -33,7 +33,8 @@ const BEHAVIORS := {
 
 ## Where a scene written as data is declared, each `<name>.json` by its name.
 const DECLARED := "res://data/scenes"
-## The player of a declared scene ([ScenePlay]), by path: named here, it would compile wherever a scene is named.
+## The player of a declared scene ([ScenePlay]), by path and held untyped (`_play`): named here, by class or type, it would
+## compile wherever a scene is named.
 const PLAYER := "res://src/scene/scene_play.gd"
 
 static var _declarations := {}          # a scene file's name -> its declaration, {} for a coded scene
@@ -66,7 +67,7 @@ var chosen := {}
 ## The declaration this scene plays, found by its file's name ([method declaration_of]) unless one is handed before
 ## [method init_with_seed]; {} for a coded scene. Its `fields` are what an entry may tell it ([method choice]).
 var declaration := {}
-var _play: ScenePlay                    # a declared scene's player
+var _play: RefCounted                   # a declared scene's player, a ScenePlay
 
 ## Identity stamped by the [Director] at creation, for telemetry / feedback capture
 ## (the feedback console writes these so a critique can be tied back to its scene).
@@ -174,8 +175,9 @@ func init_with_seed(seed_value: int, behavior_name := "drift") -> void:
 func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	if declaration.is_empty():
 		return {}
-	_play = (load(PLAYER) as GDScript).new()
-	return _play.build(self, rng)
+	_play = (load(PLAYER) as GDScript).new() as RefCounted
+	var built: Dictionary = _play.call("build", self, rng)
+	return built
 
 
 # --- what a scene can be told ---------------------------------------------------------------------
@@ -325,8 +327,8 @@ static func declaration_named(name: String) -> Dictionary:
 	return out
 
 
-## The settings of declaration [param d] as [method fields_of] rows: a choice's as it writes it, a number's `type` "num"
-## with its `range` whole where its [Types] type is.
+## The settings of declaration [param d] as [method fields_of] rows: a choice's as it writes it, a number's its own [Types]
+## type ("number" where it names none) with its `range` whole where that type is.
 static func fields_in(d: Dictionary) -> Dictionary:
 	var out := {}
 	var fields: Dictionary = d.get("fields", {})
@@ -336,7 +338,7 @@ static func fields_in(d: Dictionary) -> Dictionary:
 		if String(row.get("type", "")) != "choice":
 			var type := String(row.get("type", "number"))
 			var whole := Types.known(type) and bool(Types.of(type).get("whole", false))
-			row["type"] = "num"
+			row["type"] = type
 			if r is Array and (r as Array).size() == 2:
 				row["range"] = [int(r[0]), int(r[1])] if whole else [float(r[0]), float(r[1])]
 		row["default"] = null
@@ -374,13 +376,13 @@ func seed_view(_rng: RandomNumberGenerator) -> void:
 ## Override: read [param f], update state and [member view], then queue_redraw(). A declared scene's is played.
 func update(f: AudioFeatures, delta: float) -> void:
 	if _play != null:
-		_play.update(self, f, delta)
+		_play.call("update", self, f, delta)
 
 
 ## Override: [method begin_draw], then draw around (0,0). A declared scene's layers are drawn.
 func _draw() -> void:
 	if _play != null:
-		_play.draw(self)
+		_play.call("draw", self)
 
 
 ## Override (oneshot scenes only): true once the scene's sequence has finished

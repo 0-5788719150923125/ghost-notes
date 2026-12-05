@@ -76,10 +76,8 @@ static func clear_outputs(job: Dictionary) -> String:
 		var p := TextGen.Backend.paths(job)
 		outs.append_array([String(p["reply"]), String(p["last"])])
 	for f: Variant in outs:
-		if FileAccess.file_exists(String(f)):
-			DirAccess.remove_absolute(String(f))
-			if FileAccess.file_exists(String(f)):
-				return "could not clear the last run's output (%s)" % String(f).get_file()
+		if not Files.remove(String(f)).is_empty():
+			return "could not clear the last run's output (%s)" % String(f).get_file()
 	return ""
 
 

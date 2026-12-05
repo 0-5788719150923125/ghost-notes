@@ -29,19 +29,8 @@ static func use_for_test(dir := "user://actors_test") -> void:
 	root = dir
 	var abs_dir := ProjectSettings.globalize_path(dir)
 	if DirAccess.dir_exists_absolute(abs_dir):
-		_remove_tree(abs_dir)
+		Files.remove_tree(abs_dir)
 	DirAccess.make_dir_recursive_absolute(abs_dir)
-
-
-static func _remove_tree(path: String) -> void:
-	var d := DirAccess.open(path)
-	if d == null:
-		return
-	for f in d.get_files():
-		DirAccess.remove_absolute(path.path_join(f))
-	for sub in d.get_directories():
-		_remove_tree(path.path_join(sub))
-	DirAccess.remove_absolute(path)
 
 
 ## Every actor in the library of [param kind] ("actor", or "voice" for a voice alone), by name: `[{id, name}]`.

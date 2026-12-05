@@ -234,7 +234,7 @@ func _pt_load_chunk(k: int, path: String) -> void:
 		return
 	if f.get_buffer(4).get_string_from_ascii() != "GST2":
 		f.close()
-		DirAccess.remove_absolute(path)
+		Files.remove(path)
 		return
 	var _version := f.get_32()
 	var rate := f.get_float()
@@ -251,7 +251,7 @@ func _pt_load_chunk(k: int, path: String) -> void:
 	if count <= 0 or points <= 0 or cells <= 0 \
 			or f.get_length() != POSE_TRACK_HEADER + count * stride:
 		f.close()
-		DirAccess.remove_absolute(path)
+		Files.remove(path)
 		_pt_missing[k] = true
 		push_warning("ghost pose: window %d was truncated - it will be read again" % k)
 		return
@@ -259,7 +259,7 @@ func _pt_load_chunk(k: int, path: String) -> void:
 	# wrong frame.
 	if start != k * int(rate * POSE_CHUNK_SECS):
 		f.close()
-		DirAccess.remove_absolute(path)
+		Files.remove(path)
 		_pt_missing[k] = true
 		push_warning("ghost pose: window %d starts at sample %d, expected %d - discarded"
 			% [k, start, k * int(rate * POSE_CHUNK_SECS)])

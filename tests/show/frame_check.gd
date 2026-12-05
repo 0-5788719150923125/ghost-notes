@@ -203,9 +203,7 @@ func _stage() -> void:
 	for _i in 5:
 		await get_tree().process_frame
 	var dir := ProjectSettings.globalize_path(SONG_DIR)
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)
+	Files.remove_tree(dir)
 
 
 ## The fixture's silence, copied into a folder of the test's own with a captions file beside it (the

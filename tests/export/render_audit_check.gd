@@ -89,9 +89,7 @@ func _run() -> void:
 	var said := RenderAudit.read(none_path)
 	_ok(not said.is_empty() and not bool(said.get("audited", true)) and RenderAudit.line(said).is_empty(),
 		"the control: a format that answers no audit leaves {audited: false} and no line")
-	for f in DirAccess.get_files_at(ProjectSettings.globalize_path(DIR)):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR).path_join(f))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR))
+	Files.remove_tree(DIR)
 	print("render_audit_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 

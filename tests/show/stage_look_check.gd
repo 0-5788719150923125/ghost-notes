@@ -34,7 +34,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _run() -> void:
 	Assistant.root = DIR
 	NoteStore.root = NOTES
-	NoteStore.discard = func(p: String) -> int: return DirAccess.remove_absolute(p)
+	NoteStore.discard = Files.remove
 	DirAccess.make_dir_recursive_absolute(NOTES)
 	var path := ProjectSettings.globalize_path(NOTES).path_join("look.md")
 	FrontMatter.create(path, {"voice": {}}, "Words to be read.\n", "", FrontMatter.KEY, {"title": "Look"})
@@ -91,9 +91,8 @@ func _run() -> void:
 		await get_tree().process_frame
 		_ok(_unhandled == before + 1, "the control: a wheel notch over the gap arrives unhandled (%d)" % (_unhandled - before))
 	Assistant.root = ""
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR))
-	DirAccess.remove_absolute(path)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(NOTES))
+	Files.remove_tree(DIR)
+	Files.remove_tree(NOTES)
 	if _fails.is_empty():
 		print("stage_look_check: ALL OK")
 		get_tree().quit(0)

@@ -39,7 +39,7 @@ func _phases() -> void:
 	var f: Format = Format.assemble({"parts": [{"part": "spine"}, {"part": "phase"}]},
 		load("res://tests/fixtures/formats/phase_format.gd").new())
 	var spine := f.part(SpinePart) as SpinePart
-	spine.follow_words(PackedStringArray(SPOKEN), PackedByteArray())
+	spine.state.follow_words(PackedStringArray(SPOKEN), PackedByteArray())
 	var log: Array = f.get("log")
 	spine.take_words(_words(2), false)
 	_ok(log == ["forget past", "format planned", "part planned", "part looked", "format all_planned"],

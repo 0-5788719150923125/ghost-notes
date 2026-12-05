@@ -37,7 +37,7 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	var dir := ProjectSettings.globalize_path(ROOT)
-	Actors._remove_tree(dir)
+	Files.remove_tree(dir)
 	var sd := dir.path_join("sets").path_join("s1")
 	DirAccess.make_dir_recursive_absolute(sd)
 	_make_set(dir, sd)
@@ -70,7 +70,7 @@ func _run() -> void:
 		(med["m"] as LikenessPart).release()
 		(med["vp"] as SubViewport).queue_free()
 	await process_frame
-	Actors._remove_tree(dir)
+	Files.remove_tree(dir)
 	print("likeness_determinism_check: %s (%d checks, %d failure%s)"
 		% ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)

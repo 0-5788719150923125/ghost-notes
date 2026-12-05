@@ -25,7 +25,7 @@ class_name WorkPart
 const FIELDS := {
 	"things": {"label": "Carried", "type": "list", "default": [],
 		"blurb": "The set's things a hand carries, by role (each part adds its own)."},
-	"written": {"label": "Written acts", "type": "bool", "default": false,
+	"written": {"label": "Written acts", "type": "toggle", "default": false,
 		"blurb": "The format's own written acts in place of the parts': built as the format builds, placed in beats under the words, played where the format's frame asks."},
 	"waits_as": {"label": "Waits as", "type": "text", "default": "the work",
 		"blurb": "What the transport sees the show's time wait for while the work is behind it, and how far ahead it is ready."},

@@ -97,7 +97,7 @@ func _run() -> void:
 	_focus()
 	_live_length()
 	_apply(was)
-	DirAccess.remove_absolute(path)
+	Files.remove(path)
 	print("show_settings_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	get_tree().quit(1 if _fails > 0 else 0)
 

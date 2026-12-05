@@ -17,7 +17,7 @@ var _fails := 0
 
 func _initialize() -> void:
 	TakeCache.root = ROOT
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	var meta := {"id": "emma", "engine": "kokoro"}
 	var args := {"text": "The tide came in.", "speed": 1.0, "pitch": 0.0}
 	var k := TakeCache.key_of("emma", meta, args)
@@ -51,7 +51,7 @@ func _initialize() -> void:
 	_ok(not out.is_empty() and FileAccess.file_exists(out) and out != String(hit["wav"]),
 		"copied out for a user to remove as it would the host's")
 	_ok(TakeCache.find(TakeCache.key_of("emma", meta, other_text)).is_empty(), "the control: a key never kept finds nothing")
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	TakeCache.root = TakeCache.DIR
 	if _fails == 0:
 		print("take_cache_check: ALL OK")
@@ -59,16 +59,6 @@ func _initialize() -> void:
 		return
 	print("take_cache_check: %d FAILED" % _fails)
 	quit(1)
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 func _ok(cond: bool, msg: String) -> void:

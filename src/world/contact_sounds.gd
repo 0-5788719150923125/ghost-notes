@@ -241,8 +241,8 @@ func pump() -> void:
 			_failed[k] = e if not e.is_empty() else "the host stopped (its log: %s)" % String(m["log"])
 			status = "a studio sound could not be made: " + String(_failed[k])
 	for d: Variant in done_jobs:
-		DirAccess.remove_absolute(String(d))
-		DirAccess.remove_absolute(String(d).trim_suffix(".done.json") + ".spec.json")
+		Files.remove(String(d))
+		Files.remove(String(d).trim_suffix(".done.json") + ".spec.json")
 	if reads:
 		_keep_near()
 	# what must be made, soonest first, a batch at a time

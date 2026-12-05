@@ -56,7 +56,7 @@ func _init() -> void:
 
 
 func _run() -> void:
-	OS.execute("rm", ["-rf", ProjectSettings.globalize_path(ROOT)])
+	Files.remove_tree(ROOT)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ROOT))
 	_ledger()
 	_gather()
@@ -65,7 +65,7 @@ func _run() -> void:
 	_library()
 	_talk()
 	_opening()
-	OS.execute("rm", ["-rf", ProjectSettings.globalize_path(ROOT)])
+	Files.remove_tree(ROOT)
 	print("sticker_book_check: ", "ok" if fails == 0 else "%d failed" % fails)
 	quit(1 if fails > 0 else 0)
 

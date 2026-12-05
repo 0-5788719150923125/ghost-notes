@@ -230,7 +230,7 @@ func _capture(stage: SubViewport, cut: int, travel := -1.0) -> void:
 ## The share of the frame where a ray from the eye meets the open book's pages (their rect on the desk, the book's units).
 func _coverage(stage: SubViewport) -> float:
 	var eye: Camera3D = _format.world_camera
-	var book: Node3D = (_format.answerer("the_bound_book") as Object).get("_book")
+	var book := (_format.asked("the_bound_book") as OpenBook).node
 	var inv := book.global_transform.affine_inverse()
 	var hit := 0
 	var n := 0

@@ -6,9 +6,11 @@ class_name DeskLookPart
 ## card draws no control for it) - which desk by number (0: the note's own), what is on it, which kept props play its things and
 ## how each is turned, placed and sized; the Props card shows them all as one code ([method DeskRows.code]). The desk is drawn
 ## from them ([DeskLook], [method DeskLook.picks_of]); a format reads them as its settings ([method rows_over]). A note that kept
-## them in its Format block (`was`) has them taken into its `parts` the first time it opens ([method PartRows.apply]).
+## them in its Format block (`was`) has them taken into its `parts` the first time it opens ([method PartRows.apply]). How each
+## thing is turned, placed and sized is the thing's own `placed` facet ([Things]), laid here by name as the document is made
+## ([constant Things.MAPS]); a note's block keeps none of it (an episode at the desk keeps it on its own, [EpisodeOwn]).
 ##
-## Test: tests/row/letter_rows_check.gd, tests/table/episode_desk_check.gd.
+## Test: tests/row/letter_rows_check.gd, tests/table/episode_desk_check.gd, tests/row/desk_placed_check.gd.
 
 const FIELDS := {
 	"seed": {"was": "seed", "label": "The desk's number", "type": "seed", "default": 0, "note": true, "set_on": "Props",
@@ -21,11 +23,11 @@ const FIELDS := {
 	"makes": {"was": "makes", "label": "Played by", "type": "map", "default": {}, "note": true,
 		"blurb": "The kept props that play the desk's things, `{kind: {kept: name}}` (a desk thing refined on the Props card)."},
 	"turns": {"label": "Turned", "type": "map", "default": {}, "note": true,
-		"blurb": "How each thing on the desk is turned where the note set it on the Props card, `{kind: degrees}` about the upright (0 its front to the writer) - the rest turned as the desk's number lays them."},
+		"blurb": "How each thing on the desk is turned where the note set it on the Props card, `{kind: degrees}` about the upright (0 its front to the writer) - the rest turned as the desk's number lays them. Each thing's own (its `placed` facet's `turn`), laid here by name."},
 	"places": {"label": "Placed", "type": "map", "default": {}, "note": true,
-		"blurb": "Where each thing on the desk lies where the note set it on the Props card, `{kind: [x, z]}`, its middle in meters from the pad's (`[x, z, x0, z0]` with where it was held before a hand moved it) - the rest where the desk's number packs them, round it. A thing placed stands there whatever is beside or under it."},
+		"blurb": "Where each thing on the desk lies where the note set it on the Props card, `{kind: [x, z]}`, its middle in meters from the pad's (`[x, z, x0, z0]` with where it was held before a hand moved it) - the rest where the desk's number packs them, round it. A thing placed stands there whatever is beside or under it. Each thing's own (its `placed` facet's `at`), laid here by name."},
 	"sizes": {"label": "Sized", "type": "map", "default": {}, "note": true,
-		"blurb": "How large each thing on the desk is where the note set it on the Props card, `{kind: times}` its own size."},
+		"blurb": "How large each thing on the desk is where the note set it on the Props card, `{kind: times}` its own size. Each thing's own (its `placed` facet's `size`), laid here by name."},
 	"top": {"label": "The desk", "type": "map", "default": {}, "note": true,
 		"blurb": "What the note set of the desk itself on the Props card ([DeskMake]): its top's make, color, grain, boards, edge, inlay and relief, `{field: value}` with its `seed` where it was rolled - the rest the desk's number draws."},
 }

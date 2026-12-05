@@ -39,14 +39,14 @@ func _ready() -> void:
 	SoundEffects.root = ROOT.path_join("sounds")
 	KeptVersions.root_aside = ROOT
 	Library.root = ROOT.path_join("library")
-	Library.discard = func(p: String) -> int: return DirAccess.remove_absolute(p)
-	_clear(ProjectSettings.globalize_path(ROOT))
+	Library.discard = Files.remove_tree
+	Files.remove_tree(ROOT)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ROOT))
 	var only := OS.get_cmdline_user_args()
 	for part in [_marks, _versions, _design, _rows, _frames, _card, _kept]:
 		if only.is_empty() or only.has((part as Callable).get_method()):
 			(part as Callable).call()
-	_clear(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	# what the test set aside put back, and the conversations held live let go, before the engine's teardown
 	Library.discard = Callable()
 	Library.root = Library.ROOT
@@ -67,16 +67,6 @@ func _ok(cond: bool, what: String) -> void:
 	if not cond:
 		_fails += 1
 		print("  FAIL: " + what)
-
-
-func _clear(dir: String) -> void:
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for d in DirAccess.get_directories_at(dir):
-		_clear(dir.path_join(d))
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)
 
 
 func _patch(secs := 2.0) -> Dictionary:
@@ -288,7 +278,7 @@ func _card() -> void:
 	_ok(beside.pipeline().make_tip().contains("sound effect"), "Generate's tip names the sound effects where there is no song")
 	beside.queue_free()
 	alone.queue_free()
-	DirAccess.remove_absolute(note)
+	Files.remove(note)
 	var _unused := key
 
 

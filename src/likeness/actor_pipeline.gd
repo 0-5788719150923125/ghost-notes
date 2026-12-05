@@ -228,10 +228,9 @@ func _fill_rows(now_busy: bool) -> Array:
 		r.go = "Make this step - and whatever it needs first - where it is missing or stale."
 		r.go_open = not now_busy and st != "running" and st != "unavailable"
 		r.make = _make.bind(step)
-		r.again = "Make %s again from scratch" % name
+		r.again = Rules.job("likeness/actor", "again", {"name": name})
 		r.open = not now_busy and (st == "made" or st == "stale" or st == "failed")
-		r.asks = ("What %s made is kept one back (its ✎ puts it back). Everything made from it is marked stale (⚠): it is still "
-			+ "used until it is made again too - Generate does that.") % name
+		r.asks = Rules.job("likeness/actor", "asks", {"name": name})
 		r.redo = _redo.bind(step)
 		# ✎ where one is kept back: what the step made before its last ⟳, put back (next/editing.md step 12)
 		if not _kept.has(step):

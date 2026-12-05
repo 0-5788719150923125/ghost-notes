@@ -21,7 +21,7 @@ var _dir := ""
 
 func _initialize() -> void:
 	_dir = ProjectSettings.globalize_path(DIR)
-	_rmrf(_dir)
+	Files.remove_tree(_dir)
 	DirAccess.make_dir_recursive_absolute(_dir)
 	var old := _dir.path_join("old.mp4")
 	var fresh := _dir.path_join("stretch.mp4")
@@ -49,7 +49,7 @@ func _initialize() -> void:
 		"-c", "copy", middle])
 	var same := _stitch(old, middle, sp, "same.mp4")
 	_ok(_hashes(same) == o, "the control: the old video stitched with its own middle is unchanged")
-	_rmrf(_dir)
+	Files.remove_tree(_dir)
 	if _fails == 0:
 		print("stitch_check: ALL OK")
 		quit(0)
@@ -113,16 +113,6 @@ func _audio_seconds(path: String) -> float:
 	OS.execute("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", path],
 		got)
 	return float(String("".join(got)).strip_edges())
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 func _ok(cond: bool, msg: String) -> void:

@@ -360,9 +360,9 @@ func _say_air() -> void:
 ## How far through its turn the pop-up's leaf is, 0-1: -1 with none turning.
 func _turned() -> float:
 	var pp := (Director._format as Format).part(PopupPart) as PopupPart if Director._format is Format else null
-	if pp == null or pp.bound == null or pp.bound._turn_t < 0.0:
+	if pp == null or pp.bound == null or pp.book.turn_t < 0.0:
 		return -1.0
-	return pp.bound._turn_t / maxf(pp.bound._turn_len, 0.01)
+	return pp.book.turn_t / maxf(pp.bound._turn_len, 0.01)
 
 
 ## The stage camera's frame cast onto the desk's top (y = 0): its four corners as (x, z), top left first and round, a corner

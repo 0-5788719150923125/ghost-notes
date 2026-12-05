@@ -26,7 +26,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_clean()
+	Files.remove_tree(ROOT)
 	NoteStore.root = ROOT
 	Boot.handheld_for_test = true
 	var godot_quits := get_tree().quit_on_go_back
@@ -76,7 +76,7 @@ func _run() -> void:
 	_ok(not copy.is_empty() and copy != path and FileAccess.get_file_as_string(copy) == raw,
 		"Import… copies a note into the folder and opens it")
 	# Delete…, once asked: the open note goes (to the trash - here the test's seam, a plain delete)
-	NoteStore.discard = func(p: String) -> int: return DirAccess.remove_absolute(p)
+	NoteStore.discard = Files.remove
 	shell.delete_note("trash")
 	NoteStore.discard = Callable()
 	_ok(not FileAccess.file_exists(copy) and shell._note.is_empty() and shell._list_view.visible,
@@ -95,7 +95,7 @@ func _run() -> void:
 	await _frames(4)
 	Boot.handheld_for_test = false
 	_settings()
-	_clean()
+	Files.remove_tree(ROOT)
 	_report()
 
 
@@ -138,14 +138,6 @@ func _wait(ms: int) -> void:
 func _frames(n: int) -> void:
 	for _i in n:
 		await get_tree().process_frame
-
-
-func _clean() -> void:
-	var abs := ProjectSettings.globalize_path(ROOT)
-	if DirAccess.dir_exists_absolute(abs):
-		for f in DirAccess.get_files_at(abs):
-			DirAccess.remove_absolute(abs.path_join(f))
-		DirAccess.remove_absolute(abs)
 
 
 func _ok(cond: bool, msg: String) -> void:

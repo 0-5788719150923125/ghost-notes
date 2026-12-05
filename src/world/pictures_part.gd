@@ -6,13 +6,13 @@ class_name PicturesPart
 ## passage's last word, moving its own way ([constant FramePictures.MOVES]), on a plate over the world dimmed with the black
 ## ([FramePictures.Plate]). Its passages are the script's (`{key, prompt, from, to, blend, acts, fwd, back}`, [method take]); each
 ## picture is the format's (its `picture(key)`, null for one not painted, which is not shown); the words' times and the black are
-## the spine's ([method Format.asked]: `word_t0`, `word_t1`, `fade_at`).
+## the spine's ([SpineState]: [method SpineState.word_t0], [method SpineState.word_t1], [method SpineState.fade_at]).
 ##
 ## Test: tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the pictures over the desk),
 ## tests/world/letter_check.gd (a letter's, dissolving into one another).
 
 const FIELDS := {
-	"word": {"label": "Word", "type": "num", "default": 0.52,
+	"word": {"label": "Word", "type": "number", "default": 0.52,
 		"blurb": "How long a word is said, for how far a picture moves over its passage (seconds)."},
 }
 
@@ -20,6 +20,13 @@ const FIELDS := {
 var plate: FramePictures.Plate
 ## The passages read over a picture, each with its move ([method FramePictures.moves_of]).
 var spans: Array = []
+## The words' times and the black as the spine has them ([SpineState]), taken once; null without a spine.
+var spine_st: SpineState
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	spine_st = SpineState.of(format)
 
 
 ## The plate stood on [param on], over what it holds so far.
@@ -57,11 +64,11 @@ func frame_covered() -> bool:
 
 
 func _t0(si: int) -> float:
-	return float(format.asked("word_t0", [si], INF))
+	return spine_st.word_t0(si) if spine_st != null else INF
 
 
 func _t1(si: int) -> float:
-	return float(format.asked("word_t1", [si], INF))
+	return spine_st.word_t1(si) if spine_st != null else INF
 
 
 ## When a picture over the whole screen comes in: where it is written in its silence - after the word before its passage by what
@@ -93,7 +100,7 @@ func comes_in(sp: Dictionary) -> float:
 func show(now: float) -> void:
 	if plate == null:
 		return
-	var black := float(format.asked("fade_at", [now], 0.0))
+	var black := spine_st.fade_at(now) if spine_st != null else 0.0
 	plate.modulate = Color(1.0 - black, 1.0 - black, 1.0 - black)
 	var layers: Array = []
 	for p: Variant in pictures_at(now):

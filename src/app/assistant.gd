@@ -293,21 +293,10 @@ func _run_for(entry: Dictionary, prompt_path: String) -> Dictionary:
 ## record carries the full resolved layer stack, markers and playhead. Claude.md is named explicitly so
 ## the run reads the repo's orientation and its framework contract before it starts on files. A report is
 ## taken as one instance of a class, fixed where that class is owned, and checked on the real thing before
-## the run says it is done.
+## the run says it is done. Its words are rules/agents/assistant.yaml's `dispatch`.
 func _build_prompt(entry: Dictionary) -> String:
-	var rel: String = String(entry.stem).trim_prefix("res://") # "feedback/0051"
-	return ("Read CLAUDE.md first - it's the map of where things live in this project, its rules, " +
-		"and its framework contract (which part owns what, and the check that holds each rule).\n\n" +
-		"New feedback was left in ghost's feedback console: %s.json (screenshot at %s.png). " +
-		"Read both to understand the exact scene and state being reacted to. Their note: \"%s\"\n\n" +
-		"A report is one instance of a class. Find every place the same problem shows (every copy of " +
-		"the thing, every pair of things, every format that draws it) and fix it in the shared part that " +
-		"owns that behavior - or make that part - never in the one instance alone. Stay inside that class: " +
-		"no unrelated refactoring.\n\n" +
-		"Before you finish, check the result on the real thing: the show audit for the format at the " +
-		"reported moment (CLAUDE.md's framework contract names it), and the gates that cover what you " +
-		"touched (scripts/check.sh --for). Then say what you checked and how, and what you could not " +
-		"check. This runs unattended.") % [rel, rel, String(entry.query)]
+	return Rules.say("agents/assistant.dispatch", {"report": String(entry.stem).trim_prefix("res://"), # "feedback/0051"
+		"note": String(entry.query)})
 
 
 ## WM_CLOSE_REQUEST reaches every node when the main window is asked to close; EXIT_TREE/PREDELETE cover
@@ -438,7 +427,7 @@ func _read_file(path: String) -> String:
 
 func _delete_file(path: String) -> void:
 	if path != "" and FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)
+		Files.remove(path)
 
 
 # --- persistence -------------------------------------------------------------
@@ -562,7 +551,7 @@ func _remove_away(paths: PackedStringArray) -> void:
 static func _remove(paths: PackedStringArray) -> void:
 	for p in paths:
 		if FileAccess.file_exists(p):
-			DirAccess.remove_absolute(p)
+			Files.remove(p)
 
 
 ## Every task id whose deleting is done, let go of. With [param all], wait for the rest (the app closing).
@@ -985,8 +974,8 @@ func _build_interrupt_row(entry: Dictionary) -> Control:
 
 
 ## Resume an interrupted run: re-queue it against its saved session_id so --resume picks up the same
-## session (see _dispatch). An optional typed note is folded into the resume prompt; blank falls back to
-## the plain "pick up where you left off" prompt.
+## session (see _dispatch). An optional typed note is folded into the resume prompt (rules/agents/assistant.yaml's `resume`);
+## blank falls back to the plain "pick up where you left off" prompt.
 func _build_resume_row(entry: Dictionary) -> Control:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 4)
@@ -1010,11 +999,7 @@ func _build_resume_row(entry: Dictionary) -> Control:
 	if not missing.is_empty():
 		resume.tooltip_text = missing + " - a resume continues that CLI's own session"
 	var do_resume := func() -> void:
-		var extra := edit.text.strip_edges()
-		var prompt := "The previous run was interrupted before finishing."
-		if extra != "":
-			prompt += " The user has additional context: \"%s\"" % extra
-		prompt += " Please pick up exactly where you left off and complete the work."
+		var prompt := Rules.say("agents/assistant.resume", {"extra": edit.text.strip_edges()})
 		entry.status = "queued"
 		entry.response = ""
 		entry.error_text = ""

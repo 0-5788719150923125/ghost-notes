@@ -313,7 +313,7 @@ func start_ink(items: Array) -> String:
 	var answer := dir.path_join("ink.answer.json")
 	var spec_path := dir.path_join("ink.spec.json")
 	var log := dir.path_join("ink.log")
-	DirAccess.remove_absolute(answer)
+	Files.remove(answer)
 	var err := Files.write_text(spec_path, JSON.stringify({"items": items, "out": answer,
 		"work": dir.path_join("ink_work"), "width": PAD_WIDTH, "outlines": true,
 		"bin": latex.get_base_dir(), "data": {}}))
@@ -335,7 +335,7 @@ func _tick_ink() -> void:
 	_ink = {}
 	var answer: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(job["out"]))) \
 		if FileAccess.file_exists(String(job["out"])) else null
-	DirAccess.remove_absolute(String(job["out"]))
+	Files.remove(String(job["out"]))
 	if not (answer is Dictionary):
 		_ink_error = "TeX's layout failed: " + FileAccess.get_file_as_string(String(job["log"])).strip_edges().right(300)
 		return

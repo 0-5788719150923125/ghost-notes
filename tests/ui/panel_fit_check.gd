@@ -370,7 +370,7 @@ func _check_width(name: String, panel: SidePanel_) -> void:
 func _check_episode_entry_follows() -> void:
 	var pick: OptionButton = _show._episode_pick
 	var fresh := TableEpisode.open("fit-check", 13)
-	DirAccess.remove_absolute(fresh.file_of("plan"))       # a run before this one made it
+	Files.remove(fresh.file_of("plan"))       # a run before this one made it
 	_show._knobs["seed"] = 13
 	_show._open_episode()
 	var at := _show._episode_seeds.find(13)
@@ -383,7 +383,7 @@ func _check_episode_entry_follows() -> void:
 	_ok(pick.get_item_text(at).ends_with("Made While You Watched") and pick.selected == at
 		and pick.text.ends_with("Made While You Watched"),
 		"its entry takes the title once the plan lands, shown on the button (%s)" % pick.text)
-	DirAccess.remove_absolute(fresh.file_of("plan"))
+	Files.remove(fresh.file_of("plan"))
 	_show._knobs["seed"] = 11
 	_show._open_episode()
 
@@ -423,7 +423,7 @@ func _check_rows_named() -> void:
 	got = titles.call()
 	_ok(got.has("Card 1") and not got.has("Ingredient 1") and not got.has("Beat 1"),
 		"the control: a plan of cards naming no word has Card rows: %s" % str(got))
-	DirAccess.remove_absolute(ep.file_of("plan"))
+	Files.remove(ep.file_of("plan"))
 	_show._knobs["seed"] = 11
 	_show._open_episode()
 

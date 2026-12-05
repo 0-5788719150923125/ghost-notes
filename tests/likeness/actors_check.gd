@@ -331,7 +331,7 @@ func _run() -> void:
 		if now.get(p, -1) != real.get(p, -1) and not changed.has(p):
 			changed.append(p)
 	_ok(changed.is_empty(), "the author's library changed: %s" % ", ".join(PackedStringArray(changed.slice(0, 3))))
-	Actors._remove_tree(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("actors_check: %s (%d checks, %d failure%s)"
 		% ["ALL OK" if _fails == 0 else "FAILED", _checks, _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)

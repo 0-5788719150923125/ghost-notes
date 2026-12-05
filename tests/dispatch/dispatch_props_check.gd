@@ -63,9 +63,9 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	var was_library := Library.root
 	var was_root := TableEpisode.root
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Library.root = ROOT.path_join("library")
-	Library.discard = func(path: String) -> int: return DirAccess.remove_absolute(path)
+	Library.discard = Files.remove_tree
 	TableEpisode.root = ROOT.path_join("table")
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ROOT.path_join("table")))
 	_makes()
@@ -78,7 +78,7 @@ func _run() -> void:
 	Library.root = was_library
 	Library.discard = Callable()
 	TableEpisode.root = was_root
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("dispatch_props_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -621,7 +621,7 @@ func _remade_live() -> void:
 	var words := ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32)
 	md._now = 4.0
 	md.format.take_words(words.slice(0, 12))
-	var built_n = md.spine().built_n
+	var built_n = md.spine().state.built_n
 	var set_was: DispatchSet = md._set
 	var tall_was := _mug_tall(md._set)
 	(subs.document["dispatch"] as Dictionary)["things"] = {"mug": {"kept": "tall vase"}}
@@ -629,7 +629,7 @@ func _remade_live() -> void:
 	var want := PropMakes.made("mug", {"kept": "tall vase"}, 11)
 	var tall := (want["size"] as AABB).size.y
 	(want["node"] as Node).free()
-	_ok(md._set != set_was and absf(_mug_tall(md._set) - tall) < 0.001 and md.spine().built_n == built_n,
+	_ok(md._set != set_was and absf(_mug_tall(md._set) - tall) < 0.001 and md.spine().state.built_n == built_n,
 		"a make chosen while the note plays builds the desk with it and keeps the reading's place (%.3f, was %.3f, want %.3f)"
 			% [_mug_tall(md._set), tall_was, tall])
 	var set_now: DispatchSet = md._set
@@ -655,7 +655,7 @@ func _remade_live() -> void:
 		ReceiverPart.SCOPE_GLOW.to_html(false)])
 		and inks.call() == PackedStringArray(["ffb000", "ffa31a", "7fd4ff"])
 			and absf((md.part(OpeningPart) as OpeningPart).title().ink.h - Color.html("#ffb000").h) < 0.01
-		and md.spine().built_n == built_n,
+		and md.spine().state.built_n == built_n,
 			"colors picked while the note plays draw each screen in its own, the reading kept (%s, was %s)"
 			% [inks.call(), own_inks])
 	md.format.free()
@@ -672,13 +672,3 @@ func _mug_tall(s: DispatchSet) -> float:
 		box = b if first else box.merge(b)
 		first = false
 	return box.size.y
-
-
-func _clean(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_clean(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)

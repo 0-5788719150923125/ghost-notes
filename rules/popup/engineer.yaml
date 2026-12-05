@@ -126,3 +126,167 @@ prompt:
   - "Its scenes, as they stand now:"
   - ""
   - "{{scenes}}"
+
+# What the engineer's job is, said to the person on its Pipeline rows: what the spreads' ⟳ does and what that changes, and what a
+# layer's ⟳ does (its picture painted again from the words it wrote).
+job:
+  again: >-
+    Have the paper engineer make every spread again from the script's briefs, in layers it paints, looks at and refines.
+  asks: The layers it made are kept in the library, but the spreads are made again.
+  layer: Paint this layer again from its words.
+# The book's style where its note names none ({{style}}).
+style_own: "the book's own"
+
+# THE ENGINEER'S TOOLS (PopupTools), each by its row. PopupTools gives {{most}} (the most cut-outs a spread stands), {{wait_most}}
+# (the longest one wait, seconds) and {{least}} (the smallest the cover's picture may be).
+tools:
+  scenes:
+    label: Scenes
+    blurb: >-
+      Every scene: its words, the script's brief for its spread, and its layers as they stand (each one's picture, whether it is
+      painted, and its shape, width over height).
+  stand:
+    label: Stand
+    blurb: >-
+      Set scene `scene`'s layers: `back` its scenery, `floor` a floor printed flat under everything ({"picture": ...} only), `pieces`
+      its cut-outs farthest back first, at most {{most}}. Each layer's `picture` is what is painted for it; a picture not painted yet
+      is painted now (a minute or two each). A cut-out's `kind` names what it shows, its real height named once for the book in
+      `sizes` (kind to meters), or its own `size` in meters; `scale` is how tall a meter stands at the spine's depth on this scene's
+      spread. A layer left out is kept as it was; an empty `pieces` list stands none; `sizes` adds to or changes the book's. Answers
+      with how each layer stands.
+  wait:
+    label: Wait
+    blurb: >-
+      Wait until scene `scene`'s pictures are painted, or `seconds` (at most {{wait_most}}) pass; says what landed and what failed.
+  look:
+    label: Look
+    blurb: >-
+      Render scene `scene`'s spread open, as the show sees it from in front and above (`front`), from straight above (`above`) and
+      from its right side (`side`). `views` picks which (all three by default). A layer not painted yet stands as a plain card.
+  refine:
+    label: Refine
+    blurb: >-
+      Paint one layer of scene `scene` again with only `ask` changed (its composition kept): `layer` is "back", "floor" or the
+      number of its cut-out (0 the farthest back). Its place in the design stays.
+  look_cover:
+    label: Look at the cover
+    blurb: >-
+      Render the book closed, its cover as the show sees it before the book opens: the title and the author lettered on the book's
+      own cover, and the picture on its plate between them.
+  cover:
+    label: Cover
+    blurb: >-
+      Set the cover's picture, and say how the cover stands. `scale` ({{least}} to 1) is the picture's size as a share of the largest
+      it may stand in its room between the title and the author; `x` and `y` (-1 to 1) move it across what the room leaves round
+      it, -1 to the room's left or top edge, 1 to its right or bottom, 0 centered. `picture` says a new painting for the cover in
+      place of the script's (a minute or two); `ask` paints the cover's picture again with only that changed. What is left out is
+      kept.
+
+# What the engineer's tools are, told beside them.
+instructions: >-
+  look_cover renders the closed book's cover and cover sets its picture; scenes says every scene's words, brief and layers; stand
+  sets a scene's layers and has new pictures painted; wait lets them land; look renders the spread; refine repaints one layer with
+  only what you ask changed. Look after every change.
+
+# What the engineer is doing, as its last tool call says it: the line its Pipeline row shows while it works (PopupEngineer.line).
+# One flag, its call's; {{scene}} the scene it works on, counted from 1.
+doing:
+  - when: scenes
+    say: reading the scenes
+  - when: stand
+    say: "scene {{scene}}: placing its layers"
+  - when: wait
+    say: "scene {{scene}}: waiting for its paintings"
+  - when: look
+    say: "scene {{scene}}: looking at the spread"
+  - when: refine
+    say: "scene {{scene}}: repainting a layer"
+  - when: look_cover
+    say: "the cover: looking"
+  - when: cover
+    say: "the cover: setting it"
+
+# What the engineer's tools answer, each by the name PopupTools asks for it.
+replies:
+  closed: "The note is closed: the author has left it. Stop here."
+  no_tool: "no tool '{{name}}'"
+  # Why a picture was not asked for, where nothing paints.
+  no_painter: nothing paints here
+  no_pictures: This session can take no pictures.
+  no_scene: "There is no scene {{scene}}."
+  # The cover as it stands, here and in the prompt's {{cover}}: its title and author (none where the note names none), its picture
+  # (`has_picture`: its words, how it is painted, and whether it is the cover's own) and its place, numbers as they read.
+  cover:
+    - "Title: {{#title}}{{title}}{{/title}}{{^title}}none{{/title}}"
+    - "Author: {{#author}}{{author}}{{/author}}{{^author}}none{{/author}}"
+    - when: "!has_picture"
+      say: "Picture: none - the cover is plain cloth with its title in gilt."
+    - when: has_picture
+      say: "Picture: \"{{picture}}\" ({{painted}}; {{#own}}the cover's own{{/own}}{{^own}}the script's{{/own}})"
+    - "Its place: {{scale}} of the largest it may stand, x {{x}}, y {{y}}"
+  # The cover set: how it stands, then what was kept to its range and what is being painted.
+  cover_set:
+    - "The cover stands so (kept):"
+    - "{{cover}}"
+  outside: "{{name}} {{value}} is outside {{least}} to 1: kept to it."
+  cover_painting: "Its new picture is being painted - wait, then look at the cover."
+  cover_unasked: "Its picture was not asked for: {{why}}"
+  cover_bare: "The cover has no picture to paint again: give it one with `picture`."
+  cover_unpainted: "The cover's picture is not painted yet: wait for it first."
+  cover_repainting: "Its picture is being painted again with that changed - look at the cover once it lands."
+  cover_seen: "The cover, closed, as the show opens on it."
+  # The scenes as they stand, here and in the prompt's {{scenes}}: the book's sizes ("" none named), then each scene - its words,
+  # brief and the script's own pictures, its scale, and its layers (`layered`; each its picture, how it is painted and its shape).
+  sizes: "The book's sizes (each kind's real height, meters): {{#sizes}}{{sizes}}{{/sizes}}{{^sizes}}none named yet{{/sizes}}"
+  scene:
+    - "SCENE {{index}}"
+    - "Words: {{words}}"
+    - when: brief
+      say: "Brief: {{brief}}"
+    - each: marks
+      say: "The script's own picture ({{role}}): \"{{prompt}}\""
+    - "A meter stands {{scale}} tall at the spine's depth on this spread."
+    - when: "!layered"
+      say: "Layers: none yet."
+    - each: layers
+      say: "Layer {{layer}}: \"{{prompt}}\" ({{painted}}) {{shape}}"
+    - ""
+  # How a picture is painted: `shape` its width for each of its tall, once painted; else one flag of its state.
+  painted: "painted, {{shape}} wide for each of its tall"
+  unpainted:
+    - when: queued
+      say: waiting to be painted
+    - when: running
+      say: being painted
+    - when: error
+      say: its painting failed
+    - when: ["!queued", "!running", "!error"]
+      say: not painted
+  no_scene_of: "There is no scene {{scene}}: they run 0 to {{last}}."
+  too_many: "A spread stands at most {{most}} cut-outs; {{given}} were given."
+  # A scene stood: how many new pictures are being painted ({{asked}}, `one`), then each layer.
+  stood:
+    - "Scene {{scene}} stands so (kept){{#asked}}; {{asked}} new picture{{^one}}s{{/one}} being painted - wait, then look{{/asked}}:"
+    - "{{layers}}"
+  layer_stands: "Layer {{layer}}: {{stood}}"
+  layer_unasked: "Layer {{layer}}'s picture was not asked for: {{why}}"
+  floor_stands: "Layer floor: printed flat across the band above the words"
+  # How a layer stands: hidden; a cut-out at its size ({{kind}}, `named` where it has one) and how tall that stands, the spread
+  # made smaller together where one would leave the page ({{shrunk}} percent); placed by the book; or at its own height, made
+  # smaller where it would leave the page ({{asked}} the height asked). `guessed`: its painting's shape is not known yet.
+  flat: "lying flat, unseen"
+  stands_sized: >-
+    {{^named}}a thing{{/named}}{{kind}} {{size}} m tall at depth {{z}} stands {{stood}} tall, its creases' feet at
+    {{feet}}{{#guessed}} (its painting's shape guessed until it is painted){{/guessed}}{{#shrunk}} - the whole spread made
+    {{shrunk}}% smaller so its widest cut-out stays inside the page, off the words and folds flat{{/shrunk}}
+  unplaced: "where the book puts it (give z, and a kind or size, to place it)"
+  stands: >-
+    {{height}} tall, its creases' feet at {{feet}}{{#guessed}} (its painting's shape guessed until it is painted){{/guessed}}{{#asked}} -
+    made smaller than the {{asked}} asked, to stay inside the page, off the words and fold flat{{/asked}}
+  # A wait's end: each layer and how it is painted, with why its painting failed (`failed`).
+  layer_painted: "Layer {{layer}}: {{painted}}{{#failed}} - {{error}}{{/failed}}"
+  spread_seen: "Scene {{scene}}'s spread, from {{views}}."
+  no_layer: "Scene {{scene}} has no layer \"{{layer}}\"."
+  layer_unpainted: "Layer {{layer}} is not painted yet: wait for it first."
+  no_ask: Say what to change.
+  layer_repainting: "Layer {{layer}} is being painted again with that changed - wait, then look."

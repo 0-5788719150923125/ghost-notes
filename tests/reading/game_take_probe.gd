@@ -5,7 +5,7 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/reading/game_take_probe.gd 1200 --script <say file or files, comma separated> --note <the note's file> --out <file.wav> [--turn 0.2]
 
-const TAKES := "user://game_take"
+const TAKES := "user://game_take_probe"
 var host: VoiceHost
 
 
@@ -69,7 +69,7 @@ func _run() -> void:
 			continue
 		join.sr = int(got.get("sample_rate", join.sr))
 		var part := Splice.read_wav(wav)
-		DirAccess.remove_absolute(wav)
+		Files.remove(wav)
 		line.append_array(join.add(chunks, i, part, got.get("tokens", []), s, turn, got.get("phones", [])))
 	print("game_take_probe: %d chunks made in %d s, %.1f s of take, %d over the line"
 		% [chunks.size(), (Time.get_ticks_msec() - began) / 1000, float(line.size()) / float(join.sr), join.side.size()])

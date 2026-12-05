@@ -186,7 +186,7 @@ func _run() -> void:
 
 	dock.queue_free()
 	_ed.free()
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	TableEpisode.root = TableEpisode.ROOT
 	Library.root = Library.ROOT
 	print("thing_inspector_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -199,16 +199,6 @@ func _press(at: Vector2, down: bool) -> InputEventMouseButton:
 	e.pressed = down
 	e.position = at
 	return e
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 func _ok(cond: bool, msg: String) -> void:

@@ -27,6 +27,8 @@ static func for_note(ctx: Dictionary) -> PopupRows:
 	card._desk.told = DeskLook.told_for(FORMAT_KEY)
 	# its light sets the candles the Props card lists, as it sets the desk's
 	card._desk.environment = func() -> Variant: return card._panel.block_now("environment") if card._panel != null and is_instance_valid(card._panel) else {}
+	# each thing's turn, place and size its own, in the note's store
+	card._desk.things = card._panel.things if card._panel != null else null
 	# the desk's own light set out as the Environment's entries, the light its number draws
 	if card._panel != null:
 		card._panel.own_lights = func(block: Variant) -> Dictionary: return card._desk.lights_of(block)
@@ -138,8 +140,8 @@ func _step_rows() -> Array:
 	row.said = PopupEngineer.line(note) if not PopupEngineer.line(note).is_empty() \
 		else ("every spread made" if row.state == "made" else "")
 	row.wraps = true
-	row.again = "Have the paper engineer make every spread again from the script's briefs, in layers it paints, looks at and refines."
-	row.asks = "The layers it made are kept in the library, but the spreads are made again."
+	row.again = Rules.job("popup/engineer")
+	row.asks = Rules.job("popup/engineer", "asks")
 	row.open = not PopupEngineer.busy(note)
 	row.redo = _engineer
 	var rows: Array = [row]
@@ -151,7 +153,7 @@ func _step_rows() -> Array:
 		r.state = PipelineRow.from_picture(st, Illustrations.is_stale(String(d["key"])))
 		r.said = Illustrations.activity(String(d["key"])) if st in ["queued", "running"] else String(d["prompt"]).left(90)
 		r.tip = String(d["prompt"])
-		r.again = "Paint this layer again from its words."
+		r.again = Rules.job("popup/engineer", "layer")
 		r.redo = func() -> void: Illustrations.generate({"key": d["key"], "prompt": d["prompt"], "placement": d["placement"]})
 		rows.append(r)
 	return rows

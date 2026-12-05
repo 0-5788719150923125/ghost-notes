@@ -230,7 +230,7 @@ static func render(patch: Dictionary, seed: int, out: String, said := Callable()
 	var stem := out.get_basename()
 	var spec := stem + ".spec.json"
 	var done := stem + ".done.json"
-	DirAccess.remove_absolute(done)
+	Files.remove(done)
 	if not Files.write_text(spec, JSON.stringify({"patch": patch, "seed": seed, "out": out, "done": done})).is_empty():
 		return {"ok": false, "error": "could not write " + spec}
 	var pid := Subprocess.start_logged(py, PackedStringArray(["-I", script, spec]), stem + ".log", "sound")
@@ -241,8 +241,8 @@ static func render(patch: Dictionary, seed: int, out: String, said := Callable()
 	while Subprocess.alive(pid):
 		await tree.process_frame
 	var res: Variant = JSON.parse_string(FileAccess.get_file_as_string(done)) if FileAccess.file_exists(done) else null
-	DirAccess.remove_absolute(spec)
-	DirAccess.remove_absolute(done)
+	Files.remove(spec)
+	Files.remove(done)
 	if not (res is Dictionary):
 		return {"ok": false, "error": "the sound could not be made (its log: %s)" % (stem + ".log")}
 	if bool((res as Dictionary).get("ok", false)):
@@ -281,26 +281,24 @@ static func frames_of(wav: String) -> PackedVector2Array:
 	return out
 
 
-## What sound [param key]'s version [param v] sounds like, told as the designer reads it: its length, peak, onsets, how it
-## fades and its loudness, brightness and pitch over time (at most [param lines] frames).
+## What sound [param key]'s version [param v] sounds like, told as the designer reads it (rules/sound/designer.yaml's
+## `heard`): its length, peak, onsets, how it fades and its loudness, brightness and pitch over time (at most [param lines]
+## frames).
 static func heard_text(h: Dictionary, lines := 90) -> String:
 	if h.is_empty():
-		return "(not made yet)"
-	var out := PackedStringArray()
-	out.append("length %.2f s; peak %.1f dB, loudest %.1f s in"
-		% [float(h.get("seconds", 0.0)), float(h.get("peak_db", 0.0)), float(h.get("loudest_at", 0.0))])
+		return Rules.say("sound/designer.unheard")
 	var onsets: Array = h.get("onsets", [])
-	out.append("onsets (s): %s" % (", ".join(PackedStringArray(onsets.map(func(o: Variant) -> String: return "%.2f" % float(o)))) if not onsets.is_empty() else "none"))
 	var fade: Variant = h.get("fade")
-	out.append(("fades from 6 dB under its peak to 40 dB under in %.2f s" % float(fade)) if fade != null
-		else "never falls 40 dB under its peak after its loud part: it ends abruptly or stays loud")
-	out.append("its last tenth of a second at %.1f dB" % float(h.get("end_db", 0.0)))
 	var frames: Array = h.get("frames", [])
 	var step := maxi(1, ceili(float(frames.size()) / float(lines)))
-	out.append("over time (s: loudness dB, brightness Hz, pitch Hz or - for no clear tone):")
+	var told: Array = []
 	for i in range(0, frames.size(), step):
 		var fr: Dictionary = frames[i]
-		out.append("%.1f: %.0f dB, %s, %s" % [float(fr.get("t", 0.0)), float(fr.get("db", -120.0)),
-			"-" if fr.get("bright") == null else "%d Hz" % int(fr["bright"]), "-" if fr.get("pitch") == null else "%d Hz"
-				% int(fr["pitch"])])
-	return "\n".join(out)
+		told.append({"t": "%.1f" % float(fr.get("t", 0.0)), "db": "%.0f" % float(fr.get("db", -120.0)),
+			"lit": fr.get("bright") != null, "bright": int(fr["bright"]) if fr.get("bright") != null else 0,
+			"toned": fr.get("pitch") != null, "pitch": int(fr["pitch"]) if fr.get("pitch") != null else 0})
+	return Rules.say("sound/designer.heard", {"seconds": "%.2f" % float(h.get("seconds", 0.0)),
+		"peak": "%.1f" % float(h.get("peak_db", 0.0)), "loudest": "%.1f" % float(h.get("loudest_at", 0.0)),
+		"onsets": ", ".join(PackedStringArray(onsets.map(func(o: Variant) -> String: return "%.2f" % float(o)))),
+		"fades": fade != null, "fade": "%.2f" % float(fade) if fade != null else "", "end": "%.1f" % float(h.get("end_db", 0.0)),
+		"frames": told})

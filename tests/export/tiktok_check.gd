@@ -53,8 +53,8 @@ func _run() -> void:
 	var keep := {"root": TikTok.root, "auth": TikTok.auth_url, "api": TikTok.api, "chunk": TikTok.chunk,
 		"backoff": TikTok.backoff_unit, "every": TikTok.status_every, "open": TikTok.open_url}
 	TikTok.root = ROOT
-	_wipe(ROOT)
-	_wipe(ROOT + "_files")
+	Files.remove_tree(ROOT)
+	Files.remove_tree(ROOT + "_files")
 	_fake = FakeTikTok.new()
 	root.add_child(_fake)
 	var port := _fake.start()
@@ -81,21 +81,10 @@ func _run() -> void:
 	TikTok.backoff_unit = keep["backoff"]
 	TikTok.status_every = keep["every"]
 	TikTok.open_url = keep["open"]
-	_wipe(ROOT)
-	_wipe(ROOT + "_files")
+	Files.remove_tree(ROOT)
+	Files.remove_tree(ROOT + "_files")
 	print("tiktok_check: %s" % ("PASS" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _wipe(path: String) -> void:
-	var dir := ProjectSettings.globalize_path(path)
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for d in DirAccess.get_directories_at(dir):
-		_wipe(path.path_join(d))
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)
 
 
 func _video(name: String, size: int) -> String:
@@ -347,7 +336,7 @@ func _card() -> void:
 	ex.free()
 	names.free()
 	YouTube.root = yt_root
-	_wipe(ROOT + "_youtube")
+	Files.remove_tree(ROOT + "_youtube")
 
 
 # --- the stand-in --------------------------------------------------------------------------------
@@ -389,12 +378,12 @@ class FakeTikTok extends Node:
 				var buf: PackedByteArray = conn["buf"]
 				buf.append_array(peer.get_partial_data(n)[1] as PackedByteArray)
 				conn["buf"] = buf
-			var req := AgentTools.parse_request(conn["buf"])
+			var req := HttpWire.parse_request(conn["buf"])
 			if req.is_empty():
 				continue
 			_conns.erase(conn)
 			var out := _route(req)
-			peer.put_data(AgentTools.http_response(int(out["status"]), str(out.get("body", "")), out.get("headers", {})))
+			peer.put_data(HttpWire.http_response(int(out["status"]), str(out.get("body", "")), out.get("headers", {})))
 			peer.disconnect_from_host()
 
 	func _json(status: int, body: Dictionary) -> Dictionary:

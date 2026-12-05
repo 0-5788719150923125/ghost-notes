@@ -112,8 +112,7 @@ func _ready() -> void:
 	_ed._cast._cast_timer.stop()
 	_ed._cast._cast_timer.queue_free()
 	_ed.free()
-	DirAccess.remove_absolute(_path)
-	DirAccess.remove_absolute(DIR)
+	Files.remove_tree(DIR)
 	if _fails.is_empty():
 		print("doc_sync_check: ALL OK")
 		get_tree().quit()
@@ -166,7 +165,7 @@ func _check_cards_starter() -> void:
 	source.bind_text(cards._text)
 	_ok(source.is_sync() and cards._text.text == "# My file\n\nThe cards I chose.\n",
 		"a synced brief was replaced by the bundled one")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	Files.remove(path)
 	cards._cast._cast_timer.stop()
 	cards._cast._cast_timer.queue_free()
 	cards.free()
@@ -469,7 +468,7 @@ func _check_the_picture_travels() -> void:
 	Director.set_hand("patrick")
 	_ed.things.set_value(Things.NOTE, "look", "static", 0.3)
 	_ed.things.set_value(Things.NOTE, "look", "vignette", null)
-	Director.set_camera(1.4)
+	_ed.things.set_value(Things.NOTE, "camera", "severity", 1.4)
 	Director.set_pacing(1.6)
 	_ok(_doc.save(), "saving the picture into the document failed")
 	var raw := FileAccess.get_file_as_string(_path)
@@ -477,18 +476,19 @@ func _check_the_picture_travels() -> void:
 	_ok(not raw.contains("scene_hold"), "a notebook's block keeps a scene hold it does not use")
 	var blocks: Dictionary = FrontMatter.read_block(raw).data
 	var fmt: Dictionary = blocks.get("format", {}) if blocks.get("format") is Dictionary else {}
-	_ok(not fmt.has("camera") and not fmt.has("follow") and blocks.get("camera") is Dictionary,
+	var cam_saved: Dictionary = blocks.get("camera", {}) if blocks.get("camera") is Dictionary else {}
+	_ok(not fmt.has("camera") and not fmt.has("follow") and is_equal_approx(float(cam_saved.get("severity", 0.0)), 1.4),
 		"the camera is kept in the Camera card's own block, which stands with the Format, never in the Format's (%s)"
 			% str(blocks.keys()))
-	var cam := CameraCard.new()
-	Director.set_camera_follow({"long": 3.0})
-	var cam_block := cam.capture()
+	_ed.things.set_value(Things.NOTE, "camera", "long", 3.0)
+	var cam_block: Dictionary = (_ed._block_cards["camera"] as FacetCard).capture()
+	_ed.things.set_value(Things.NOTE, "camera", "long", null)
 	Director.set_format("full")
 	_ed.things.set_value(Things.NOTE, "look", "static", null)
 	Director.set_camera(1.0)
-	Director.set_camera_follow({})
 	Director.set_pacing(1.0)
 	Director.set_hand("kalam")
+	var cam := NoteCards.make("camera", {"things": Things.new()}) as FacetCard
 	cam.apply(cam_block)
 	_ok(is_equal_approx(Director.camera, 1.4) and is_equal_approx(float(Director.camera_follow.get("long", 0.0)), 3.0),
 		"the camera did not come back from the Camera card's block (%s)" % str(cam_block))
@@ -516,6 +516,7 @@ func _check_the_picture_travels() -> void:
 	for k in Filters.REGISTRY:
 		Director.set_filter(k, float((was["filters"] as Dictionary).get(k, 0.0)))
 	Director.set_pacing(float(was["pacing"]))
+	_ed.things.set_value(Things.NOTE, "camera", "severity", null)
 	Director.set_camera(float(was["camera"]))
 	Director.set_hand(String(was["hand"]))
 
@@ -634,7 +635,7 @@ func _check_the_look_travels() -> void:
 	_ok(Illustrations.references().size() == 1, "the reference images did not come back from the document")
 	_ok(String((_ed._block_cards.get("illustrations") as PicturesCard).list()._style.text) == style,
 		"the panel's style box does not show the document's style")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(ref))
+	Files.remove(ref)
 
 
 ## A letter's pictures' look is its note's too: written into the letter's frontmatter with the painter's model and
@@ -684,7 +685,7 @@ func _check_a_letters_look_travels() -> void:
 	letter._panel.queue_free()
 	letter.free()
 	Illustrations.use_for_test({}, false)
-	DirAccess.remove_absolute(path)
+	Files.remove(path)
 
 
 ## The document is written in ghost's own editor. Typed text reaches the file's body after the quiet period and not
@@ -846,8 +847,8 @@ func _check_save_to() -> void:
 	_doc.moved.disconnect(on_move)
 	_doc._autosave_for_test = false
 	_doc._on_picked(_path)
-	DirAccess.remove_absolute(target)
-	DirAccess.remove_absolute(other)
+	Files.remove(target)
+	Files.remove(other)
 
 
 ## An unattended process must not edit a manuscript. The control for everything above: with the test's seam taken away
@@ -900,7 +901,7 @@ func _check_nothing_written_before_the_document_is_read() -> void:
 	_ok(FileAccess.get_file_as_string(path).contains("turn: 3.25"),
 		"control: once the document's settings are taken, a dial moved is not written by the next read")
 	d.free()
-	DirAccess.remove_absolute(path)
+	Files.remove(path)
 
 
 func _wait(ms: int) -> void:

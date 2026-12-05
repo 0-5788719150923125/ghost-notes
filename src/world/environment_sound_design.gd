@@ -127,36 +127,31 @@ func about() -> Dictionary:
 			% int(EnvironmentSoundTools.HEARD)}
 
 
-## The draft heard for [param seconds], as the element would be with it ([EnvironmentSoundTools]' `hear`): `{text}` or `{error}`.
+## The draft heard for [param seconds], as the element would be with it ([EnvironmentSoundTools]' `hear`): `{text}` or `{error}`,
+## in rules/sound/environment.yaml's words.
 func hear(seconds: float) -> Dictionary:
 	var now := _element()
 	if now.is_empty() or not heard_by.is_valid():
-		return {"error": "The sound is no longer round the scene: the author has left it. Stop here."}
+		return {"error": Rules.say("sound/environment.gone")}
 	var got := landed(_from if not _from.is_empty() else now, now, draft)
 	if got.has("error"):
-		return {"error": String(got["error"]) + ": read it and fix it before hearing it."}
+		return {"error": Rules.say("sound/environment.unread", {"why": String(got["error"])})}
 	var el: Dictionary = got["element"]
 	var notes := PackedStringArray()
 	var one := el.duplicate(true)
 	one.erase("off")
 	Surroundings.sound_of({"elements": [one]}, notes)
 	var made: Dictionary = heard_by.call(el)
-	var lines := PackedStringArray(["It is: " + Surroundings.line_of(el)])
-	for k: Variant in (got["unknown"] as Array):
-		lines.append("Left out - not a property or word of this sound: %s" % String(k))
-	for h: Variant in (got["held"] as Array):
-		lines.append("Held to its bounds: %s" % String(h))
-	for n in notes:
-		lines.append("Made safe: %s" % n)
-	if (made.get("sound", {}) as Dictionary).is_empty():
-		lines.append("It makes no sound as it stands.")
-		return {"text": "\n".join(lines)}
+	var told := {"line": Surroundings.line_of(el), "unknown": got["unknown"], "held": got["held"], "notes": Array(notes),
+		"silent": (made.get("sound", {}) as Dictionary).is_empty()}
+	if bool(told["silent"]):
+		return {"text": Rules.say("sound/environment.heard", told)}
 	doing = "hearing it"
 	changed.emit()
 	heard = await measure(made, seconds)
 	changed.emit()
-	lines.append(SoundMeasure.text(heard))
-	return {"text": "\n".join(lines)}
+	told["measured"] = SoundMeasure.text(heard)
+	return {"text": Rules.say("sound/environment.heard", told)}
 
 
 ## [param made] (`{sound, wind, ride, seed}`) heard alone for [param seconds] at the level it has under the voice, on a worker:
@@ -199,7 +194,7 @@ static func text_of(el: Dictionary) -> String:
 static func landed(from: Dictionary, now: Dictionary, text: String) -> Dictionary:
 	var j := JSON.new()
 	if text.strip_edges().is_empty() or j.parse(text) != OK or not (j.data is Dictionary):
-		return {"error": "the sound's properties are not a JSON object"}
+		return {"error": Rules.say("sound/environment.not_an_object")}
 	var d: Dictionary = j.data
 	var kind := String(now.get("kind", ""))
 	var fields := Surroundings.fields_of(kind)
@@ -225,7 +220,7 @@ static func landed(from: Dictionary, now: Dictionary, text: String) -> Dictionar
 			unknown.append(String(k))
 	var made := Surroundings.element(el)
 	if made.is_empty():
-		return {"error": "those properties make it nothing"}
+		return {"error": Rules.say("sound/environment.nothing")}
 	var held: Array = []
 	for k: Variant in fields:
 		if d.has(k) and made.has(k) and not _same(d[k], made[k]):

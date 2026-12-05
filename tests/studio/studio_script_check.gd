@@ -482,7 +482,7 @@ func _check_head() -> void:
 	_ok(rules.contains("- weave: ") and rules.contains("<!-- head: NAME -->")
 		and not String(Format.answer("studio", "reader_rules", [{}])).contains("<!-- head: NAME -->"),
 		"the reader is told the show's phrases by name (control: a show with none is told of none)")
-	DirAccess.remove_absolute(HeadBank.path_of("a test show"))
+	Files.remove(HeadBank.path_of("a test show"))
 	Library.root = Library.ROOT
 	Rules.missing.clear()
 	var first := HeadDesign.prompt("A test show: raw ASMR footage.")
@@ -568,8 +568,7 @@ func _check_places() -> void:
 	_ok(off.contains("moved from where the studio stands it by"), "...and says where a thing was moved from")
 	for r in [home, moved]:
 		((r as Dictionary)["root"] as Node).free()
-	for f in DirAccess.get_files_at(ThingLibrary.dir()):
-		DirAccess.remove_absolute(ThingLibrary.dir().path_join(f))
+	Files.remove_tree(ThingLibrary.dir())
 	Library.root = Library.ROOT
 	_ok(LibraryVersions.place_in("{\"place\": {\"y\": 2}}") == {"y": 2.0}
 		and LibraryVersions.thing_in("{\"place\": {\"y\": 2}}").is_empty()

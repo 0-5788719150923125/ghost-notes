@@ -70,6 +70,7 @@
 
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
+export PATH="$PWD/scripts/no_dialogs:$PATH"   # an engine alert printed, never a dialog waiting for a click (its header)
 # The tests yield the processor to the app running beside them: at nice 19 a core both want goes almost wholly to
 # the app, and an idle one to the tests as before. Everything this starts inherits it. A test's work clock
 # (tests/work_clock.gd, the thread's own time) does not change with it; its wall time can.

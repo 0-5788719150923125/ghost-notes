@@ -325,24 +325,16 @@ static func current_signature(kind := "image") -> String:
 
 ## How the attachments are to be used, per kind and per group - `references` (the author's reference
 ## images) and `self_reference` (the chapter's earlier pictures) - editable in the document as
-## `reference_prompt:` / `self_reference_prompt:`, written out with these defaults. Which attachments a
-## group is ("the first 3 attached images") stays internal and is prepended by [method build_prompt].
-const REF_PROMPT_DEFAULTS := {
-	"references": {
-		"image": "STYLE REFERENCES ONLY. Match their rendering style: medium, palette, linework, texture, lighting and level of detail. Do NOT copy their subjects, characters, objects or composition - the content comes only from the description above.",
-		"sketch": "STYLE REFERENCES ONLY. Match their line: pen, weight, hatching and how much is drawn. Do NOT copy their subjects or composition - the content comes only from the description above.",
-	},
-	"self_reference": {
-		"image": "Earlier pictures from this same book. Match their rendering exactly - medium, palette, linework, texture and level of detail - so every one reads as made by the same hand. Keep a recurring character looking the same if one appears. Do NOT reuse their compositions or scenes - the content comes only from the description above.",
-		"sketch": "Earlier sketches from this same notebook. Match their line exactly - pen, weight, hatching and how much is drawn - so every one reads as drawn by the same hand. Do NOT reuse their compositions - the content comes only from the description above.",
-	},
-}
+## `reference_prompt:` / `self_reference_prompt:`, written out with these defaults (rules/pictures/painter.yaml). Which
+## attachments a group is ("the first 3 attached images") stays internal and is prepended by [method build_prompt].
+static func ref_default(which: String, kind := "image") -> String:
+	return Rules.say("pictures/painter." + which, {"sketch": kind == "sketch"})
 
 
 ## The instruction for [param which] group of attachments on [param kind]: the document's, or the default.
 static func ref_prompt(which: String, kind := "image") -> String:
 	var v := String(_all_prompts(which).get(kind, "")).strip_edges()
-	return v if not v.is_empty() else String(REF_PROMPT_DEFAULTS[which][kind])
+	return v if not v.is_empty() else ref_default(which, kind)
 
 
 static func _all_prompts(which: String) -> Dictionary:
@@ -430,7 +422,7 @@ static func set_look(d: Dictionary) -> PackedStringArray:
 		var all := {}
 		for k: Variant in STYLE_KINDS:
 			var v := String((given as Dictionary).get(k, "")).strip_edges()
-			all[k] = "" if v == String(REF_PROMPT_DEFAULTS[pair[1]][k]) else v
+			all[k] = "" if v == ref_default(String(pair[1]), String(k)) else v
 		_write("ref_prompts_" + String(pair[1]), all)
 	_write("refs_by_kind", all_rf)
 	return errs
@@ -496,137 +488,42 @@ static func painter_row(what: String) -> AgentPick:
 
 # --- the prompt --------------------------------------------------------------
 
-## The prompt, assembled. Pure, so the test can hold it to its rules.
-##
-## The description goes in verbatim. The rest is what every picture shares - the style, what the
-## references are for, the shape of the space it is printed in - and the prohibitions (an image model
-## left alone captions a courtroom and frames a portrait). The references are style, not subject, and
-## the prompt says so outright.
+## The prompt, assembled (rules/pictures/painter.yaml's `prompt`). Pure, so the test can hold it to its rules.
 ##
 ## [param with_count] attachments after the author's references are the picture's own: the model sheets of who and what is
-## in it ([method request_of]'s `with`), drawn as they are there ([param with_text], else [constant WITH_TEXT]).
+## in it ([method request_of]'s `with`), drawn as they are there ([param with_text], else the rules' `on_model`).
 static func build_prompt(description: String, placement: String, style_text: String,
 		ref_count: int, target: String, chain_count := 0, ref_text := "", chain_text := "", with_count := 0,
 		with_text := "") -> String:
-	var lines := PackedStringArray()
-	lines.append("Use your built-in image generation tool to create exactly ONE image, then "
-		+ "save it as a PNG at this exact path: %s" % target)
-	lines.append("Do not create or modify any other file. Reply with the saved path only.")
-	lines.append("")
-	lines.append("THE PICTURE (the author's description - follow it exactly):")
-	lines.append(description.strip_edges())
-	# A real animal is that animal: the description decides what each thing is; the style and
-	# references only how it is drawn (a reference can otherwise win over the word).
-	lines.append("Every real animal the description names is drawn as that animal, with its "
-		+ "true anatomy, unmistakable at a glance: never replaced by, or mixed with, a creature from "
-		+ "the references or the earlier pictures, however alike they look. Inventive creatures are "
-		+ "only for what the description itself invents.")
-	lines.append("")
-	lines.append("FORMAT: " + placement_guide(placement))
-	# A sketch is the writer's own hand, not the book's illustrator: [param style_text] and the
-	# references are the sketches' own.
-	var sketch := placement == "sketch"
-	if not style_text.strip_edges().is_empty():
-		if sketch:
-			lines.append("STYLE (applies to every sketch in this notebook; the FORMAT above wins "
-				+ "wherever they disagree): " + style_text.strip_edges())
-		else:
-			lines.append("STYLE (applies to every illustration in this book): " + style_text.strip_edges())
-	# The attachments arrive in that order (the author's references, then the chain), so each group is
-	# named by its place. What each group is for is the author's (see REF_PROMPT_DEFAULTS); which
-	# attachments it is stays here because it depends on the counts.
+	# The attachments arrive in that order (the author's references, then the chain), so each group is named by its place.
+	# What each group is for is the author's ([method ref_default]); which attachments it is stays here because it depends on
+	# the counts.
 	var kind := kind_of(placement)
 	if ref_text.strip_edges().is_empty():
-		ref_text = String(REF_PROMPT_DEFAULTS["references"][kind])
+		ref_text = ref_default("references", kind)
 	if chain_text.strip_edges().is_empty():
-		chain_text = String(REF_PROMPT_DEFAULTS["self_reference"][kind])
+		chain_text = ref_default("self_reference", kind)
 	if with_text.strip_edges().is_empty():
-		with_text = WITH_TEXT
+		with_text = Rules.say("pictures/painter.on_model")
 	var groups: Array = []
-	for g: Array in [[ref_count, "REFERENCES", ref_text], [with_count, "ON MODEL", with_text],
-			[chain_count, "EARLIER PICTURES", chain_text]]:
+	for g: Array in [[ref_count, "refs", ref_text], [with_count, "model", with_text], [chain_count, "earlier", chain_text]]:
 		if int(g[0]) > 0:
-			groups.append(g)
+			groups.append({"n": int(g[0]), "text": String(g[2]).strip_edges(), "one": int(g[0]) == 1, "refs": g[1] == "refs",
+				"model": g[1] == "model", "earlier": g[1] == "earlier"})
 	for i in groups.size():
-		var n := int(groups[i][0])
-		var which := "the %d" if groups.size() == 1 else ("the first %d" if i == 0
-			else ("the last %d" if i == groups.size() - 1 else "the next %d"))
-		lines.append("%s (%s attached image%s): %s" % [String(groups[i][1]), which % n, "" if n == 1 else "s",
-			String(groups[i][2]).strip_edges()])
-	# A sketch may be labeled when its description says so; a picture never is.
-	if sketch:
-		lines.append("ALWAYS: no borders, no frames, no watermark, no signature; write words only "
-			+ "where the description asks for them, in plain handwriting.")
-	else:
-		lines.append("ALWAYS: no text, no captions, no lettering, no borders, no frames, "
-			+ "no watermark, no signature.")
-	return "\n".join(lines)
+		(groups[i] as Dictionary).merge({"only": groups.size() == 1, "first": groups.size() > 1 and i == 0,
+			"last": groups.size() > 1 and i == groups.size() - 1, "next": i > 0 and i < groups.size() - 1})
+	return Rules.say("pictures/painter.prompt", {"target": target, "description": description.strip_edges(),
+		"format": placement_guide(placement), "style": style_text.strip_edges(), "sketch": placement == "sketch",
+		"groups": groups})
 
 
-## What each placement asks for: a plate for a full page; one clear subject for an inline picture (it
-## reads at a few inches wide).
+## What each placement asks for (rules/pictures/painter.yaml's `format`): a plate for a full page; one clear subject for an
+## inline picture (it reads at a few inches wide).
 static func placement_guide(placement: String) -> String:
-	if placement == "sketch":
-		return ("a quick pen sketch as drawn in a research notebook: PURE BLACK INK LINES ONLY "
-			+ "on a PURE WHITE background - no gray wash, no shading fills, no paper texture, no "
-			+ "ruled lines, nothing behind the drawing. Hatching is fine. The white is removed "
-			+ "afterwards so the lines can lie on a page, so anything that is not black line "
-			+ "will be lost. LANDSCAPE, 3:2 (1536x1024), with white space around the drawing.")
-	if placement == "full":
-		return ("a full-page book illustration plate, PORTRAIT orientation, 2:3 aspect "
-			+ "(1024x1536), composed to fill the whole page edge to edge.")
-	if placement == LOOP:
-		return ("one sheet of cells for a short looping animation, LANDSCAPE 3:2 (1536x1024): %d CELLS in a grid of %d "
-			+ "across and %d down, each exactly the same size and filling its cell edge to edge, read left to right, top "
-			+ "row first, with nothing between them - no gaps, lines, numbers or captions. Every cell is the same picture "
-			+ "from the same fixed camera, with the same framing, setting and light; only the subject moves, one even step "
-			+ "further along one smooth movement in each cell, so that the step after the last cell is the first again and "
-			+ "the cells play as a seamless loop. Each cell is composed to read on the screen of a small old television, "
-			+ "nearly square.") % [LOOP_CELLS.x * LOOP_CELLS.y, LOOP_CELLS.x, LOOP_CELLS.y]
-	if placement == POPUP:
-		return ("ONE subject for a pop-up book - a figure, a group, a building or a thing, drawn WHOLE and standing, "
-			+ "nothing cropped by the edges - SEEN STRAIGHT ON FROM THE FRONT AT EYE LEVEL, never from above or below: no "
-			+ "top of anything showing, its verticals upright and parallel, its base a level line along the bottom where it "
-			+ "stands - on a perfectly FLAT, EVEN, VIVID MAGENTA ground (#FF00FF) that fills all the "
-			+ "rest of the picture: no scenery, no floor, no cast shadow, no gradient and no paper texture on the ground, "
-			+ "and no magenta, pink or purple anywhere in the subject itself. The magenta is cut away afterwards along the "
-			+ "subject's outline and the subject is stood up off the page as a cardboard cut-out, folded down its "
-			+ "vertical middle, so keep a face off that center line. Leave a clear margin of magenta all round. "
-			+ "LANDSCAPE, 3:2 (1536x1024) for a wide subject, or SQUARE (1024x1024).")
-	if placement == COVER:
-		return ("the FRONT COVER painting of a picture book, PORTRAIT, 2:3 (1024x1536): one strong, simple, inviting subject "
-			+ "that says what the book is about, painted with care as a cover is, standing whole in the middle of the picture "
-			+ "with a clear margin of space all round it, on a PLAIN, EVEN ground of one calm color that runs out to every "
-			+ "edge - no scenery reaching the edges, no frame, border or vignette, nothing cut by an edge. The picture is set "
-			+ "whole on the cover between the book's title above it and the author's name below it, its ground carried out to "
-			+ "the cover's edges. No title, lettering or text of any kind.")
-	if placement == SPREAD:
-		return ("the SCENERY of a pop-up book's spread: a painted backdrop that stands up at the back of the open book, "
-			+ "behind the cut-outs, as a theater's painted flat does, LANDSCAPE, 3:2 (1536x1024). The scene's far setting "
-			+ "seen straight on at eye level - its sky, a room's far wall, a landscape - with its ground line low, in the "
-			+ "bottom fifth, where the cut-outs stand in front of it, and NO figure or main thing in its middle third: it is "
-			+ "folded gently down its vertical center. Composed so its top and bottom can be cropped.")
-	if placement == FLOOR:
-		return ("the FLOOR of a pop-up book's spread, printed flat on the open pages under the cut-outs that stand on it: "
-			+ "the scene's ground SEEN FROM DIRECTLY ABOVE, as a map is - grass, boards, pavement, earth - an even surface "
-			+ "with no horizon, no sky, no standing thing and no shadow of one, LANDSCAPE, 3:2 (1536x1024), edge to edge.")
-	if placement == SHEET:
-		return ("a MODEL SHEET as an animation studio draws one for its artists, LANDSCAPE, 3:2 (1536x1024): the subject "
-			+ "drawn several times side by side as the description lists, every drawing WHOLE, the same size and on the same "
-			+ "level line, evenly spaced with clear room between them, on a PLAIN, EVEN, WHITE ground - no scenery, no floor, "
-			+ "no shadow, no gradient. Clean, even outlines and flat colors, so each drawing can be traced and cut out. Every "
-			+ "drawing is unmistakably the same subject: the same proportions, face, hair, clothes and colors in each.")
-	if placement == PANEL:
-		return ("one STORYBOARD PANEL of an animated television cartoon: a single moment of the scene as the camera "
-			+ "frames it, LANDSCAPE, 3:2 (1536x1024), composed so it still reads cropped to 16:9 - nothing that matters near "
-			+ "the top and bottom edges. Staged for clarity: who matters is easy to find, their pose and expression say the "
-			+ "moment, people overlap and stand at different depths as people do.")
-	if placement == "screen":
-		return ("a picture that fills a widescreen video frame edge to edge, LANDSCAPE, 3:2 "
-			+ "(1536x1024), composed so it still reads when its top and bottom are cropped to 16:9 "
-			+ "- nothing that matters near those edges. The camera drifts slowly across it.")
-	return ("a half-page illustration spanning the full width of a novel's text column, "
-		+ "LANDSCAPE orientation, 3:2 (1536x1024), printed above or below the text on the page.")
+	var known := placement in ["sketch", "full", LOOP, POPUP, COVER, SPREAD, FLOOR, SHEET, PANEL, "screen"]
+	return Rules.say("pictures/painter.format", {placement if known else "inline": true,
+		"cells": LOOP_CELLS.x * LOOP_CELLS.y, "across": LOOP_CELLS.x, "down": LOOP_CELLS.y})
 
 
 # --- the index ---------------------------------------------------------------
@@ -643,10 +540,6 @@ const FLOOR := "floor"
 const SHEET := "sheet"
 ## A storyboard panel: one moment of a scene as the camera frames it.
 const PANEL := "panel"
-## What a picture's own attachments are for ([method build_prompt]'s `with`).
-const WITH_TEXT := ("The model sheets of who and what this picture shows. Draw each one that appears exactly as it is on its "
-	+ "sheet - face, build, hair, clothes, colors and proportions - in whichever view the moment needs. Do NOT copy a sheet's "
-	+ "layout, its row of drawings or its plain ground.")
 ## The puppet host that cuts a pop-up out of its ground, and its environment ([Deps] row).
 const CUT_HOST := "res://hosts/puppet/rig.py"
 const CUT_VENV := "user://puppet_venv"
@@ -719,11 +612,11 @@ static func delete_version(key: String, i: int) -> bool:
 	_stop_flip(file)
 	_drop_mirror(vs[i])
 	if (vs[i] as Dictionary).has("clip"):
-		_remove_tree(ProjectSettings.globalize_path(file.get_base_dir()))     # a clip's frames are its folder
+		Files.remove_tree(ProjectSettings.globalize_path(file.get_base_dir()))     # a clip's frames are its folder
 	else:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+		Files.remove(file)
 		# a pop-up's painting, kept beside its cut
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(file).get_basename() + ".painted.png")
+		Files.remove(ProjectSettings.globalize_path(file).get_basename() + ".painted.png")
 	var at := current_index(key)
 	vs.remove_at(i)
 	var e := entry(key)
@@ -1100,7 +993,8 @@ static func _land(key: String, job: Dictionary) -> void:
 			_errors[key] = cut
 			return
 		print("ghost: illustration %s is a painted loop (v%d)" % [key, versions(key).size()])
-		_remove_tree(String(job.get("dir", "")))
+		if job.has("dir"):
+			Files.remove_tree(String(job["dir"]))
 		return
 	var rec := {"sig": String(job["sig"]), "backend": String(job["backend"])}
 	if job.has("refine"):
@@ -1120,7 +1014,8 @@ static func _land(key: String, job: Dictionary) -> void:
 	print("ghost: illustration %s ready (v%d)" % [key, versions(key).size()])
 	# The job's scratch is done with once the picture is in the library; a failed job keeps its
 	# directory (its event log is the only record of why).
-	_remove_tree(String(job.get("dir", "")))
+	if job.has("dir"):
+		Files.remove_tree(String(job["dir"]))
 
 
 ## Pop-up [param key]'s painting [param img] cut out of its flat ground by the puppet host, its job [param job] and
@@ -1151,7 +1046,7 @@ static func _run_cut(key: String) -> String:
 		_cutting.erase(key)
 		return "the puppet environment is not installed, so the pop-up cannot be cut out"
 	var dir := String(c["dir"])
-	DirAccess.remove_absolute(dir.path_join("done.json"))
+	Files.remove(dir.path_join("done.json"))
 	var spec := dir.path_join("cut.json")
 	if not Files.write_text(spec, JSON.stringify({"src": c["painted"], "out": dir.path_join("cut.png"), "dir": dir})).is_empty():
 		_cutting.erase(key)
@@ -1205,7 +1100,7 @@ static func _advance_cuts() -> void:
 		var file := ProjectSettings.globalize_path(String(rec["file"]))
 		Files.copy(String(c["painted"]), file.get_basename() + ".painted.png")
 		print("ghost: pop-up %s cut out (v%d)" % [key, versions(String(key)).size()])
-		_remove_tree(dir)
+		Files.remove_tree(dir)
 
 
 ## [param img] into the library as [param key]'s newest version, chosen. [param rec] is the
@@ -1323,7 +1218,7 @@ static func import_clip(image: Dictionary, path: String) -> String:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var frames := Subprocess.start("ffmpeg", _frame_args(path, dir), "clip frames")
 	if frames <= 0:
-		_remove_tree(dir)
+		Files.remove_tree(dir)
 		return "could not start ffmpeg"
 	var pids := [frames]
 	var sound := Subprocess.start("ffmpeg", _sound_args(path, dir), "clip sound")
@@ -1392,7 +1287,7 @@ static func _advance_clips() -> void:
 		var err := _keep_clip(String(key), d)
 		if not err.is_empty():
 			_errors[key] = err
-			_remove_tree(String(d["dir"]))
+			Files.remove_tree(String(d["dir"]))
 			push_warning("ghost: clip for illustration %s failed - %s" % [key, err])
 
 
@@ -1417,7 +1312,7 @@ static func _keep_clip(key: String, d: Dictionary) -> String:
 	if length > 1024:
 		clip["sound"] = CLIP_SOUND
 	elif wav != null:
-		DirAccess.remove_absolute(dir.path_join(CLIP_SOUND))
+		Files.remove(dir.path_join(CLIP_SOUND))
 	if not Files.write_text(dir.path_join(CLIP_JSON), JSON.stringify(clip, "\t")).is_empty():
 		return "could not write %s" % dir.path_join(CLIP_JSON)
 	var file := _root.path_join(key).path_join(dir.get_file()).path_join(CLIP_FRAME % 0)
@@ -1447,14 +1342,14 @@ static func _keep_loop(key: String, img: Image, job: Dictionary) -> String:
 				cell.resize(CLIP_WIDTH, maxi(1, roundi(float(cell.get_height()) * float(CLIP_WIDTH) / float(cell.get_width()))),
 					Image.INTERPOLATE_LANCZOS)
 			if not Files.save_image(cell, dir.path_join(CLIP_FRAME % n), 0.92).is_empty():
-				_remove_tree(dir)
+				Files.remove_tree(dir)
 				return "could not write the loop's frames in %s" % dir
 			size = cell.get_size()
 			n += 1
 	Files.save_image(img, dir.path_join(LOOP_SHEET))
 	var clip := {"fps": LOOP_FPS, "frames": n, "size": [size.x, size.y]}
 	if not Files.write_text(dir.path_join(CLIP_JSON), JSON.stringify(clip, "\t")).is_empty():
-		_remove_tree(dir)
+		Files.remove_tree(dir)
 		return "could not write %s" % dir.path_join(CLIP_JSON)
 	var file := _root.path_join(key).path_join(dir.get_file()).path_join(CLIP_FRAME % 0)
 	_keep_version(key, {"sig": String(job.get("sig", "")), "backend": String(job.get("backend", "")), "clip": clip, "file": file,
@@ -1608,9 +1503,9 @@ static func _stop_flip(file: String) -> void:
 static func _drop_mirror(v: Dictionary) -> void:
 	var copy := ProjectSettings.globalize_path(_mirror_of(v))
 	if v.has("clip"):
-		_remove_tree(copy.get_base_dir())
+		Files.remove_tree(copy.get_base_dir())
 	elif FileAccess.file_exists(copy):
-		DirAccess.remove_absolute(copy)
+		Files.remove(copy)
 
 
 ## Stop [param key]'s decode and drop what it wrote.
@@ -1618,13 +1513,5 @@ static func _drop_decode(key: String) -> void:
 	var d: Dictionary = _decoding[key]
 	for pid: Variant in d["pids"]:
 		Subprocess.stop(int(pid))
-	_remove_tree(String(d["dir"]))
+	Files.remove_tree(String(d["dir"]))
 	_decoding.erase(key)
-
-
-static func _remove_tree(dir: String) -> void:
-	if dir.is_empty() or not DirAccess.dir_exists_absolute(dir):
-		return
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)

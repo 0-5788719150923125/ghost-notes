@@ -251,6 +251,7 @@ func mount(st: SubViewport) -> void:
 		_pool.append(m)
 	_blank = _blank_card()
 	_desk.light.format = bound
+	_desk.light.root = book.root3
 
 
 func book_build_world() -> void:

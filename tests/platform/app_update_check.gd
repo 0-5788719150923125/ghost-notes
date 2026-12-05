@@ -1,18 +1,18 @@
 extends SceneTree
 
-## The helper replaces a portable executable only after verifying the staged bytes, and keeps
-## the old executable as a rollback copy. No network or real installed app is touched.
+## The helper replaces a portable executable only after verifying the staged bytes, keeps the old executable as a
+## rollback copy, and says why in its error file where it rejects one. No network, real installed app or the author's
+## update error is touched.
 ##   godot --headless --path . --script tests/platform/app_update_check.gd
 
 func _initialize() -> void:
-	var had_error := FileAccess.file_exists(AppUpdate.ERROR_PATH)
-	var old_error := FileAccess.get_file_as_string(AppUpdate.ERROR_PATH) if had_error else ""
 	var temp := DirAccess.create_temp("ghost-app-update-check")
 	if temp == null:
 		printerr("app_update_check: FAIL: no temporary directory")
 		quit(1)
 		return
 	var root := temp.get_current_dir()
+	AppUpdate.error_path = root.path_join("last_error.txt")
 	var target := root.path_join("ghost-notes.exe")
 	var staged := root.path_join("ghost-notes.new.exe")
 	_write(target, "old build")
@@ -25,11 +25,9 @@ func _initialize() -> void:
 		quit(1)
 		return
 	_write(staged, "unverified build")
-	var rejected := AppUpdate.run_helper(args) != 0 and FileAccess.get_file_as_string(target) == "new build"
-	if had_error:
-		_write(AppUpdate.ERROR_PATH, old_error)
-	else:
-		DirAccess.remove_absolute(AppUpdate.ERROR_PATH)
+	var rejected := AppUpdate.run_helper(args) != 0 and FileAccess.get_file_as_string(target) == "new build" \
+		and not FileAccess.get_file_as_string(AppUpdate.error_path).is_empty()
+	AppUpdate.error_path = AppUpdate.ERROR_PATH
 	if not rejected:
 		printerr("app_update_check: FAIL: wrong checksum replaced the app")
 		quit(1)

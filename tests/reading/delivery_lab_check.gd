@@ -63,12 +63,11 @@ var _card: VoiceCard
 
 
 func _ready() -> void:
-	_clear(ProjectSettings.globalize_path(HOME))
+	Files.remove_tree(HOME)
 	TextRefine.root = HOME + "/refine"
 	KeptVersions.root_aside = HOME
 	Library.root = HOME + "/library"
-	Library.discard = func(path: String) -> int:
-		return DirAccess.remove_absolute(path)
+	Library.discard = Files.remove_tree
 	DeliveryLibrary.version += 1
 	_ed = ReadingPanel.new()
 	_ed._build_panel()
@@ -279,7 +278,7 @@ func _run() -> void:
 	_ok(cast._gpu.tooltip_text.ends_with("on the graphics card.") and not cast._gpu.tooltip_text.contains("no CUDA here"),
 		"GPU does not say the voices are made on the card")
 
-	_clear(ProjectSettings.globalize_path(HOME))
+	Files.remove_tree(HOME)
 	# the Labs are windows: closed and freed before the tree goes
 	for l in sec._labs.values():
 		if is_instance_valid(l):
@@ -290,13 +289,3 @@ func _run() -> void:
 	Library.root = Library.ROOT
 	print("delivery_lab_check: ", "ALL OK" if _fails.is_empty() else "%d FAILED" % _fails.size())
 	get_tree().quit(1 if not _fails.is_empty() else 0)
-
-
-func _clear(dir: String) -> void:
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	for d in DirAccess.get_directories_at(dir):
-		_clear(dir.path_join(d))
-	DirAccess.remove_absolute(dir)

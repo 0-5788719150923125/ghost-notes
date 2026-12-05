@@ -111,7 +111,7 @@ func _storyboard() -> void:
 func _episode() -> void:
 	TableEpisode.root = ROOT
 	var ep := TableEpisode.open("timeline-show", 7)
-	_rmrf(ep.dir)
+	Files.remove_tree(ep.dir)
 	var positions := [{"name": "The Hook", "work": "the base is laid on"}, {"name": "The Turn"}]
 	ep.write_json("plan", {"episode_title": "T", "spread": {"name": "", "positions": positions}, "staging": {"source": "none"},
 		"look": CardsLook.sanitize_look({})})
@@ -175,17 +175,7 @@ func _episode() -> void:
 		"the table's words take the take's times; a word it does not place is spaced after them: %s" % str(times))
 	_ok(CardsPlan.take_times(PackedStringArray(["one"]), PackedFloat32Array([1.0]), []) == PackedFloat32Array([1.0]),
 		"no take, the guess")
-	_rmrf(ProjectSettings.globalize_path(ROOT))
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
+	Files.remove_tree(ROOT)
 
 
 func _ok(cond: bool, msg: String) -> void:

@@ -1107,9 +1107,7 @@ class Grok:
 		var g := Grok.group_of(dir)
 		if g.is_empty() or not DirAccess.dir_exists_absolute(g) or not DirAccess.get_directories_at(g).is_empty():
 			return
-		for f in DirAccess.get_files_at(g):
-			DirAccess.remove_absolute(g.path_join(f))
-		DirAccess.remove_absolute(g)
+		Files.remove_tree(g)
 
 
 ## Models on Amazon Bedrock, through the AWS CLI: Amazon's own Nova (the default) and the open models

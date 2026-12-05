@@ -1,0 +1,16 @@
+# THE HANDS - the Studio's acts performed (HandsWork, Gesture): each act one motion the hands nobody sees make, heard from that
+# motion (ContactSounds), a take of its own. No agent makes a take; the reader writes the acts as marks among its words.
+#
+# What another take does, said to the person on an act's Pipeline row.
+job:
+  again: >-
+    Another take: the hands do this act again - another performance, heard from its motion. The take before is kept.
+
+# What is wrong with the marks a reader wrote in a passage (HandsPart.reader_check): each a fault, the code parting them by
+# semicolons, told to the reader when it is asked again (table/show.sent_back). The code gives {{words}} (each word no list has,
+# quoted, or a head's `fault_no_phrase`), a head phrase's {{name}}, {{marks}} (each closing mark that ends nothing) and the {{made}}
+# seconds of sound the marks give where about {{asked}} were asked for.
+fault_unknown: "these words are in no list a mark may use: {{words}}"
+fault_no_phrase: '"{{name}}" (no phrase of the head is called that)'
+fault_stray: "these closing marks end nothing open: {{marks}}"
+fault_short: "its marks give the hands {{made}} seconds of sound where about {{asked}} were asked for"

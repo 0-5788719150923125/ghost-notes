@@ -81,9 +81,7 @@ func _init() -> void:
 	var twice := g.wave()
 	_ok(once == twice and once.size() == 2 and int(calls[0]) == 1, "a frame's waveform is read once, when first asked (%d reads)"
 		% int(calls[0]))
-	for p in [mono, wide, narrow]:
-		DirAccess.remove_absolute(p)
-	DirAccess.remove_absolute(_scratch)
+	Files.remove_tree(_scratch)
 	if _fails.is_empty():
 		print("heard_wave_unit: ALL OK")
 		quit(0)

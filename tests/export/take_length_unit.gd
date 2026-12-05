@@ -5,13 +5,14 @@ extends "res://tests/unit_case.gd"
 ##
 ##   a unit of tests/export/export_units_check.gd (`-- --only=take_length_unit`)
 ##
-## Fixtures are made here: mono and stereo at Piper's 22050, a stereo 44100 take with a chunk before its data, and a take
-## still being written (data size 0). The control is a reading from the file's size past a 44-byte header as mono, which must
-## read the stereo take at twice its length.
+## Fixtures are made here, in a scratch folder of its own: mono and stereo at Piper's 22050, a stereo 44100 take with a chunk
+## before its data, and a take still being written (data size 0). The control is a reading from the file's size past a
+## 44-byte header as mono, which must read the stereo take at twice its length.
 
 const SECONDS := 1.5
 
 var _fails := 0
+var _scratch := DirAccess.create_temp("ghost-take-length-unit", true).get_current_dir()
 
 
 func _init() -> void:
@@ -27,9 +28,7 @@ func _ok(cond: bool, what: String) -> void:
 ## A PCM16 WAV of [param seconds] of silence, at [param rate] with [param channels]; with a LIST chunk
 ## before its data when [param extra]; its data size written as 0 when [param open] (still being written).
 func _wav(name: String, rate: int, channels: int, extra: bool, open := false) -> String:
-	var dir := ProjectSettings.globalize_path("user://fixtures")
-	DirAccess.make_dir_recursive_absolute(dir)
-	var path := dir.path_join(name)
+	var path := _scratch.path_join(name)
 	var n := int(round(SECONDS * rate)) * channels * 2
 	var b := StreamPeerBuffer.new()
 	b.put_data("RIFF".to_ascii_buffer())
@@ -80,7 +79,6 @@ func _run() -> void:
 	var size := FileAccess.get_file_as_bytes(stereo).size()
 	var old := float(size - 44) / (2.0 * 22050.0)
 	_ok(absf(old - 2.0 * SECONDS) < 0.001, "the control: read as mono, the stereo take was twice as long (%.3f s)" % old)
-	for p in [mono, stereo, listed, writing]:
-		DirAccess.remove_absolute(String(p))
+	Files.remove_tree(_scratch)
 	print("take_length_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)

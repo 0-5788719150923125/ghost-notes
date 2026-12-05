@@ -39,10 +39,8 @@ var _fails := 0
 func _init() -> void:
 	var was := Library.root
 	Library.root = ROOT.path_join("library")
-	Library.discard = func(path: String) -> int:
-		_rmrf(path)
-		return OK
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Library.discard = Files.remove_tree
+	Files.remove_tree(ROOT)
 	_check()
 	_variant()
 	_library()
@@ -50,7 +48,7 @@ func _init() -> void:
 	_designer()
 	_shelf()
 	_textures()
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Library.root = was
 	Library.discard = Callable()
 	print("ornaments_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -259,14 +257,3 @@ func _textures() -> void:
 	var offers := OrnamentShelf.new().offers()
 	var on := offers.filter(func(o: Dictionary) -> bool: return String(o["key"]) in ["kept:" + t, "new_texture"])
 	_ok(on.size() == 2 and on.all(func(o: Dictionary) -> bool: return String(o["shelf"]) == "textures"), "the Textures shelf holds it, with a tile of its own")
-
-
-func _rmrf(path: String) -> void:
-	if DirAccess.dir_exists_absolute(path):
-		for d in DirAccess.get_directories_at(path):
-			_rmrf(path.path_join(d))
-		for f in DirAccess.get_files_at(path):
-			DirAccess.remove_absolute(path.path_join(f))
-		DirAccess.remove_absolute(path)
-	elif FileAccess.file_exists(path):
-		DirAccess.remove_absolute(path)

@@ -15,9 +15,9 @@ const ACT := {
 	"name": {"type": "text", "label": "Name", "blurb": "What the act is called: what a cue in the words names to start it."},
 	"about": {"type": "text", "label": "About", "blurb": "What the act does, in a few words, for whoever reads the acts."},
 	"beat": {"type": "text", "label": "Beat", "blurb": "The beat it plays in: intro, close, or a beat's number."},
-	"length": {"type": "float", "label": "Seconds", "blurb": "How long the act takes, unless it plays under the words.",
-		"default": 6.0, "min": 0.3, "max": 120.0},
-	"under": {"type": "bool", "label": "Under the words",
+	"length": {"type": "seconds", "label": "Seconds", "blurb": "How long the act takes, unless it plays under the words.",
+		"default": 6.0, "min": 0.3, "max": 120.0, "step": 0.01},
+	"under": {"type": "toggle", "label": "Under the words",
 		"blurb": "It lasts as long as the words of its beat, rather than its own seconds.",
 		"default": false},
 	"tracks": {"type": "data", "label": "Tracks",
@@ -29,11 +29,9 @@ const THING := {
 	"name": {"type": "text", "label": "Name", "blurb": "What the thing is called: how an act and the words find it."},
 	"at": {"type": "pair", "label": "Place (cm)",
 		"blurb": "Where it stands: centimeters right and toward the reader from the middle of the reading."},
-	"turn": {"type": "float", "label": "Turn (°)", "blurb": "Which way its front faces, degrees about the upright.",
-		"default": 0.0,
-		"min": -180.0, "max": 180.0},
-	"scale": {"type": "float", "label": "Size", "blurb": "How large it is against how it was made.", "default": 1.0, "min": 0.25,
-		"max": 3.0},
+	"turn": {"type": "angle", "label": "Turn (°)", "blurb": "Which way its front faces, degrees about the upright.",
+		"default": 0.0, "step": 0.01},
+	"scale": {"type": "times", "label": "Size", "blurb": "How large it is against how it was made.", "default": 1.0, "max": 3.0},
 	"group": {"type": "text", "label": "Group",
 		"blurb": "The things it belongs with: what stands together, kept apart from other groups."},
 	"why": {"type": "text", "label": "Why", "blurb": "Why it is on the table, as the set dresser said it."},
@@ -44,7 +42,7 @@ const THING := {
 ## One part of a thing (a shape in its `parts`); a shape's own fields are shown as what their values are.
 const PART := {
 	"name": {"type": "text", "label": "Name", "blurb": "What the part is called: how a track works it (a jaw, a lid, a wick)."},
-	"shape": {"type": "enum", "label": "Shape", "blurb": "What kind of form it is.", "options": []},
+	"shape": {"type": "choice", "label": "Shape", "blurb": "What kind of form it is.", "options": []},
 	"material": {"type": "ref", "of": "materials", "label": "Material",
 		"blurb": "What it is made of: one of the table's materials."},
 	"size": {"type": "vec3", "label": "Size (cm)", "blurb": "Width, height and depth, centimeters."},
@@ -59,7 +57,7 @@ const PART := {
 ## nothing ([method Motions.sanitize_law]): the rows and the agents' words are one list.
 static func law_fields(law: String) -> Dictionary:
 	var out := {
-		"law": {"type": "enum", "label": "Law", "blurb": "What the track does to its thing.", "options": Motions.act_laws()},
+		"law": {"type": "choice", "label": "Law", "blurb": "What the track does to its thing.", "options": Motions.act_laws()},
 		"thing": {"type": "text", "label": "Thing", "blurb": "What it works: a thing on the table, by its name."},
 		"part": {"type": "text", "label": "Part", "blurb": "Which part of the thing, where it has parts (a lid, a hand, a jaw)."},
 	}

@@ -363,9 +363,11 @@ Source: [src/legacy/scenes/strata.gd](../src/legacy/scenes/strata.gd) (extends `
 
 ### `voxel_blocks` (canvas, static)
 
-Voxel blocks - an isometric heightfield equalizer.
+Voxel blocks.
 
-A grid of iso cubes whose stack height tracks the spectrum, a 3D equalizer terrain. By seed it is one of three scales (see `SCALES`): plot    - a small grid held centered in the frame. terrace - a mid grid that just overflows the frame, stacks running tall. city    - thousands of blocks spilling off every edge, the camera down among them like a skyline. City blocks carry a structural base height so the skyline stands in quiet, the spectrum bouncing on top. The iso squash and the color scheme are sampled too, in any of `Scheme`'s moods. An `Activation` decides who moves: with sparsity some columns stay rooted while others rise and fall. Three flat faces per cube, painted back-to-front; always at least a one-block floor so it reads in silence.
+An isometric heightfield equalizer: a grid of iso cubes whose stacks track the spectrum, a small plot held in the frame, a terrace that just overflows it, or a city of thousands spilling off every edge with a skyline standing in the quiet.
+
+layers: `elements`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -377,7 +379,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `tile` Tile size | `0.05` to `0.095` | How wide each block's tile is, when the build is a small plot. |
 | `pitch` View pitch | `0.4` to `0.66` | How steeply the view looks down on the blocks. |
 
-Source: [src/legacy/scenes/voxel_blocks.gd](../src/legacy/scenes/voxel_blocks.gd) (extends `GhostScene`)
+Declared in [data/scenes/voxel_blocks.json](../data/scenes/voxel_blocks.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `wire_solid` (scene3d, drift)
 
@@ -1234,13 +1236,11 @@ Present under `src/legacy/scenes/` but not registered in `SceneRoster.SCENES` - 
 
 ### `orbits` (canvas)
 
-Orbits - harmonograph curves that morph with the music.
+Orbits.
 
-Each curve is a damped sum of sines in x and y, the figure a harmonograph pen traces. A slow global phase makes it breathe and fold through itself; per-axis amplitudes follow the spectrum, so loud passages swell the curve.
+Harmonograph curves that morph with the music: each a damped sum of sines in x and y, a slow phase folding it through itself, the bass and mids swelling its two axes.
 
-The seed picks one of four figures, which are different curves, not tunings of one: incommensurate frequencies fold a rosette that never repeats, small integer ratios close into a braid, a carrier plus a fast epicycle loops petals around an open ring, and a heavily damped pair spirals in to a point. Color comes from a shared `Scheme` mood.
-
-layers: `bed`
+layers: `bed`, `elements`
 
 An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a narrower range, `[lo, hi]`):
 
@@ -1250,7 +1250,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `opacity` Line opacity | `0.75` to `0.95` | How solid the traced lines are. |
 | `wash` Background | `0.05` to `0.13` | How bright the faint wash behind the line work is, when there is one. |
 
-Source: [src/legacy/scenes/orbits.gd](../src/legacy/scenes/orbits.gd) (extends `GhostScene`)
+Declared in [data/scenes/orbits.json](../data/scenes/orbits.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `stage` (scene3d)
 

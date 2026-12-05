@@ -12,7 +12,7 @@ extends Node
 ## table it handed in in `table.json` beside them; `set_dresser_look_probe --show <copy's show>` looks
 ## at it afterwards.
 
-const ROOT := "user://set_dresser_run"
+const ROOT := "user://set_dresser_run_probe"
 const COPIED := ["plan.json", "draw.json", "surface.png", "backdrop.png", "backdrop.json", "back.png"]
 
 
@@ -39,7 +39,7 @@ func _run() -> void:
 	var ep := TableEpisode.open(show, seed)
 	# the copy is made again each run: a table left from the last would be a step already made
 	DirAccess.make_dir_recursive_absolute(ep.dir)
-	DirAccess.remove_absolute(ep.file_of("table"))
+	Files.remove(ep.file_of("table"))
 	for f in COPIED:
 		if FileAccess.file_exists(source.dir.path_join(String(f))):
 			DirAccess.copy_absolute(source.dir.path_join(String(f)), ep.dir.path_join(String(f)))

@@ -108,8 +108,9 @@ func lay_pens() -> void:
 		_more_pens.append(pen)
 
 
-# --- what the page asks ----------------------------------------------------------------------------------
-# Each answer is the page's own where no gesture is under way; the page asks these of this part, so one answer asks another here.
+# --- what the page and the pen ask ----------------------------------------------------------------------------------
+# Each answer is the page's own ([PageState]) where no gesture is under way; the page and the pen's plan ask these of this part,
+# so one answer asks another here.
 
 func writing_action_point(a: Dictionary, first: bool) -> Vector2:
 	if String(a["kind"]) == "tap":
@@ -121,7 +122,7 @@ func writing_action_point(a: Dictionary, first: bool) -> Vector2:
 			return writing_action_point(acts[i - 1], false)
 		if not first and i >= 0 and i + 1 < acts.size():
 			return writing_action_point(acts[i + 1], true)
-	return pg.call(&"_action_point_own", a, first)
+	return page_st.action_point(a, first)
 
 
 func writing_pen_during(a: Dictionary, i: int, start: float) -> Dictionary:
@@ -129,7 +130,7 @@ func writing_pen_during(a: Dictionary, i: int, start: float) -> Dictionary:
 		return {"p": writing_action_point(a, true), "lift": Pen.REST_LIFT}
 	if String(a["kind"]) == "swap":
 		return {"p": writing_action_point(a, page_st.now - start < PenPlan.SWAP_DOWN), "lift": Pen.REST_LIFT}
-	return pg.call(&"_pen_during_own", a, i, start)
+	return page_st.pen_during(a, i, start, pen_st)
 
 
 ## The pen, as the page places it (lying on the desk until it is picked up and once it is set down), and changed for another,

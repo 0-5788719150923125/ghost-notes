@@ -17,8 +17,8 @@ static var root := DEFAULT
 ## [Settings] section: `sources`, the folders and files the user added.
 const SECTION := "notes"
 const EXTS := ["md", "markdown"]
-## How a deleted note is thrown away, when set: a test's seam, so a check never fills the author's
-## trash. Unset, a note goes to the system's trash ([method trash]).
+## How a deleted note is thrown away, when set: a test's seam, so a check never fills the author's trash (`(path) -> String`, ""
+## done, else why not: [method Files.remove]). Unset, a note goes to the system's trash ([method trash]).
 static var discard: Callable = Callable()
 
 
@@ -250,7 +250,7 @@ static func discard_if_empty(path: String) -> bool:
 	var raw := FileAccess.get_file_as_string(path)
 	if not String(FrontMatter.split(raw)["body"]).strip_edges().is_empty() or not blocks_of(path).is_empty():
 		return false
-	return DirAccess.remove_absolute(ProjectSettings.globalize_path(path)) == OK
+	return Files.remove(path).is_empty()
 
 
 ## [param path], or the same name with " 2", " 3"... before the extension, whichever is free.
@@ -294,10 +294,9 @@ static func trash(path: String) -> String:
 	var p := path.simplify_path()
 	if not FileAccess.file_exists(p):
 		return "There is no note at %s." % p
-	var err: int = int(discard.call(p)) if discard.is_valid() \
-		else OS.move_to_trash(ProjectSettings.globalize_path(p))
-	if err != OK:
-		return "%s could not be moved to the trash (error %d)." % [p.get_file(), err]
+	var why := String(discard.call(p)) if discard.is_valid() else Files.trash(p)
+	if not why.is_empty():
+		return "%s could not be moved to the trash (%s)." % [p.get_file(), why]
 	remove(p)
 	return ""
 

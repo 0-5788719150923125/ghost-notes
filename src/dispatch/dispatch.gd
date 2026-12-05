@@ -427,7 +427,7 @@ func before_advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	_last_now = _now
 	if _subs != null and is_instance_valid(_subs) and not _parsed.is_empty():
 		spine().take_words(_subs.words, false)
-	if spine().call(&"fade_at", _now) >= 0.999:
+	if spine_st.fade_at(_now) >= 0.999:
 		attention().call(&"snap")
 
 
@@ -594,7 +594,7 @@ func load_note(text: String, dispatch: Dictionary, start := PackedStringArray(),
 		pictures().call(&"load_pictures", dispatch.get("pictures", {}) if dispatch.get("pictures") is Dictionary else {})
 	var from := WordMatch.find_run(spoken, start, near) if not start.is_empty() else -1
 	var est := _estimate() if from > 0 else PackedFloat32Array()
-	spine().call(&"follow_words", spoken, ScriptWalk.sentence_ends(_parsed), from, est, since, bool(_parsed.get("dark", false)),
+	spine_st.follow_words(spoken, ScriptWalk.sentence_ends(_parsed), from, est, since, bool(_parsed.get("dark", false)),
 		not start.is_empty())
 	attention().call(&"snap")
 

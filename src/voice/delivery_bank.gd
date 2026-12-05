@@ -95,7 +95,7 @@ const SHAPES := {
 ## element). The rest is the host's alone: `rule` "question" (the question rule's rise in place of a contour), `flatten`,
 ## `voice`, `slow`, `stretch` and `precision` (the share each degree adds), `drawn` (seconds a degree), `clip`, `cut`.
 const ACTS_FILE := "res://data/delivery/acts.json"
-static var ACTS: Dictionary = _read_acts()
+static var ACTS: Dictionary = Registry.rows_at(ACTS_FILE + "#acts")
 
 
 ## The families [constant BANK] is offered in.
@@ -415,32 +415,12 @@ const NUMBER_TERM := "^(rate|pauses|commas|ends|paragraphs|hesitations|pitch|ran
 const RESTS := ["commas", "ends", "paragraphs", "hesitations"]
 const DRAWN_TERM := "^(?:drawn|drawn out)\\s+([0-9]*\\.?[0-9]+)\\s*(?:s|secs?|seconds)$"
 const BARE_NUMBER := "^(.*?)\\s+([0-9]*\\.?[0-9]+)$"
+## What [method listed] says before the names a note sets aside ([method set_aside_in] reads them back).
+const SET_ASIDE := "Set aside here, never to be written: "
 
 static var _rows := {}           # a bank row's key -> its parse, made once
 static var _names := {}          # every name and synonym -> ["bank" | "act" | "shape", key]
 static var _rx := {}
-
-
-## The acts of [constant ACTS_FILE], held read-only; a file that holds no acts is an error, said, and {}.
-static func _read_acts() -> Dictionary:
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(ACTS_FILE))
-	if not (d is Dictionary) or not ((d as Dictionary).get("acts") is Dictionary):
-		push_error("DeliveryBank: %s holds no acts" % ACTS_FILE)
-		return {}
-	var acts: Dictionary = d["acts"]
-	_freeze(acts)
-	return acts
-
-
-static func _freeze(v: Variant) -> void:
-	if v is Dictionary:
-		for k: Variant in v:
-			_freeze(v[k])
-		(v as Dictionary).make_read_only()
-	elif v is Array:
-		for x: Variant in v:
-			_freeze(x)
-		(v as Array).make_read_only()
 
 
 static func _re(pattern: String) -> RegEx:
@@ -1137,5 +1117,13 @@ static func listed(tuning: Dictionary = {}) -> String:
 		var names_ := PackedStringArray()
 		for n: Variant in off:
 			names_.append(String(n))
-		lines.append("Set aside here, never to be written: %s" % ", ".join(names_))
+		lines.append(SET_ASIDE + ", ".join(names_))
 	return "\n".join(lines)
+
+
+## The names [param told] (what [method listed] said) sets aside, [] for none.
+static func set_aside_in(told: String) -> Array:
+	for line in told.split("\n"):
+		if line.begins_with(SET_ASIDE):
+			return Array(line.trim_prefix(SET_ASIDE).split(", ", false))
+	return []

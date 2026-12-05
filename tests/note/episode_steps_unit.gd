@@ -25,7 +25,7 @@ func _init() -> void:
 
 func _run() -> void:
 	_check()
-	_rmrf(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("episode_steps_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -155,13 +155,3 @@ func _script(source: String) -> GDScript:
 	g.source_code = source
 	g.reload()
 	return g
-
-
-func _rmrf(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	for d in DirAccess.get_directories_at(path):
-		_rmrf(path.path_join(d))
-	DirAccess.remove_absolute(path)

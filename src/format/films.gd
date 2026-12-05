@@ -113,7 +113,7 @@ static func remove(i: int) -> void:
 	_clear_windows(c)
 	var dir := ProjectSettings.globalize_path(clip_dir(c))
 	if DirAccess.dir_exists_absolute(dir):
-		DirAccess.remove_absolute(dir)
+		Files.remove(dir)
 	list.remove_at(i)
 	_store(list)
 
@@ -218,7 +218,7 @@ static func request_window(clip: Dictionary, index: int) -> bool:
 	# A `.part` with nothing running behind it is the wreckage of a killed run: clear it so the window
 	# can be cut again. A cut is one pass, never resumed.
 	if FileAccess.file_exists(abs + ".part"):
-		DirAccess.remove_absolute(abs + ".part")
+		Files.remove(abs + ".part")
 	var start := float(index) * WINDOW
 	# `-ss` before `-i` is the fast seek (to the keyframe, not decoding from the top) and has been
 	# accurate since ffmpeg 2.1 (it decodes and discards to the exact point), which the clock depends on.
@@ -284,7 +284,7 @@ static func _trim_cache(dir: String) -> void:
 		return
 	files.sort_custom(func(a: Variant, b: Variant) -> Variant: return int(a.t) < int(b.t))
 	for i in files.size() - CACHE_WINDOWS:
-		DirAccess.remove_absolute(abs.path_join(String(files[i].f)))
+		Files.remove(abs.path_join(String(files[i].f)))
 
 
 static func _clear_windows(clip: Dictionary) -> void:
@@ -293,7 +293,7 @@ static func _clear_windows(clip: Dictionary) -> void:
 	if d == null:
 		return
 	for f in d.get_files():
-		DirAccess.remove_absolute(abs.path_join(String(f)))
+		Files.remove(abs.path_join(String(f)))
 
 
 # --- import -------------------------------------------------------------------

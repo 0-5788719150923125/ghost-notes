@@ -60,8 +60,8 @@ var _match_by: Callable
 func _init(wanted_by := Callable(), writer_by := Callable(), painter_by := Callable(), match_by := Callable()) -> void:
 	key = "youtube_thumbnail"
 	label = "Thumbnail"
-	again = "Paint another thumbnail for this episode, unlike the ones before - they are kept, and the Upload card steps between them"
-	first = "Paint this episode's thumbnail now"
+	again = Rules.job("youtube/thumbnail")
+	first = Rules.job("youtube/thumbnail", "first")
 	waits = "painted once the episode's words are written"
 	unmade = "not painted for this episode yet"
 	_wanted = wanted_by
@@ -160,12 +160,12 @@ func delete(feed: EpisodeFeed, i: int) -> String:
 		var jpg := feed.folder().path_join(name)
 		for f: Variant in [jpg, jpg.get_basename() + ".png"]:
 			if FileAccess.file_exists(f):
-				DirAccess.remove_absolute(f)
+				Files.remove(f)
 	vs.remove_at(i)
 	if vs.is_empty():
 		var path := file_in(feed)
 		_kept.erase(path)
-		return "" if DirAccess.remove_absolute(path) == OK else "could not remove " + path
+		return Files.remove(path)
 	return _write(feed, {"versions": vs, "current": maxi(at - 1, 0) if at >= i else at})
 
 

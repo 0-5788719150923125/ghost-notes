@@ -22,17 +22,17 @@ class_name AttentionPart
 const FIELDS := {
 	"camera": {"label": "Camera", "type": "text", "default": "",
 		"blurb": "The Camera card's camera it is, by its key ([Cameras]): its aim wanders by that camera's Sway (none: it holds still)."},
-	"home_after": {"label": "Home after", "type": "num", "default": 9.0, "note": true, "range": [3.0, 30.0], "step": 0.5,
+	"home_after": {"label": "Home after", "type": "seconds", "default": 9.0, "note": true, "range": [3.0, 30.0], "step": 0.5,
 		"blurb": "How long after the last look ends the eye waits before easing back to the whole view (seconds), where a look says no `linger`."},
-	"look_least": {"label": "Least look", "type": "num", "default": 10.0, "note": true, "range": [3.0, 20.0], "step": 0.5,
+	"look_least": {"label": "Least look", "type": "seconds", "default": 10.0, "note": true, "range": [3.0, 20.0], "step": 0.5,
 		"blurb": "How long every look holds from its start unless something else begins first (seconds): long enough to settle."},
-	"away_least": {"label": "Least away", "type": "num", "default": 12.0,
+	"away_least": {"label": "Least away", "type": "number", "default": 12.0,
 		"blurb": "The eye never leaves a thing for the whole view for less than this before it turns again (seconds)."},
-	"glance_least": {"label": "Least glance", "type": "num", "default": 3.0,
+	"glance_least": {"label": "Least glance", "type": "number", "default": 3.0,
 		"blurb": "A look cut by the next sooner than this is not taken (seconds): the eye would only swerve toward it."},
-	"same_bridge": {"label": "Same look", "type": "num", "default": 45.0,
+	"same_bridge": {"label": "Same look", "type": "number", "default": 45.0,
 		"blurb": "Two looks at one thing this close are one (seconds): the eye holds between them rather than ease away and straight back."},
-	"leave_bridge": {"label": "Leaving", "type": "num", "default": 1.0,
+	"leave_bridge": {"label": "Leaving", "type": "number", "default": 1.0,
 		"blurb": "A look that leaves nothing behind goes straight on only to what begins within this long after it (seconds)."},
 	"read": {"label": "Read", "type": "list", "default": [],
 		"blurb": "The kinds of look the eye turns to to read (words on a screen, a message): always taken."},
@@ -44,6 +44,13 @@ var home: Dictionary = {}
 var _follow := CameraFollow.new([1.0, 1.0, 1.0], 0, 0.1)   # where it looks, where it stands, its lens
 var _snap := true
 var _subs: Object = null
+## When the words not heard yet are likely said, as the spine guesses ([SpineState]), taken once; null without a spine.
+var spine_st: SpineState
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	spine_st = SpineState.of(format)
 
 
 ## The looks the eye turns to ([param settled], as [method settle] gave them) and the whole view it rests on ([param whole]).
@@ -302,7 +309,7 @@ func _next_look(acts: Array, i: int) -> int:
 ## The next look the script holds, its words not heard yet (a live reading knows a sentence or so ahead), laid on [param looks] as
 ## settled ([method SpinePart.looks]): when it comes as soon as a placed one would be held for (the same thing within
 ## `same_bridge`, anything but the whole view within the linger and `away_least`), the eye holds on until it is placed, rather
-## than pull back to the whole view for nothing. When its words are said is the spine's to guess (`said_by`).
+## than pull back to the whole view for nothing. When its words are said is the spine's to guess ([method SpineState.said_by]).
 func looks_settled(looks: Array) -> void:
 	if looks.is_empty():
 		return
@@ -314,7 +321,7 @@ func looks_settled(looks: Array) -> void:
 	var nk := _next_look(acts, li) if li >= 0 else -1
 	if nk >= 0 and nk < t0s.size() and t0s[nk] == INF and float(last["t1"]) < INF:
 		var key := look_key(acts[nk])
-		var comes := float(format.asked("said_by", [int((acts[nk] as Dictionary)["after"])], INF))
+		var comes := spine_st.said_by(int((acts[nk] as Dictionary)["after"])) if spine_st != null else INF
 		var same := key == look_key(acts[li]) and not key.is_empty()
 		var soon := comes - float(last["t1"]) <= (float(setting("same_bridge")) if same
 			else float(last.get("linger", setting("home_after"))) + float(setting("away_least")))

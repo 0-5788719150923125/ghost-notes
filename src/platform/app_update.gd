@@ -15,6 +15,8 @@ const UPDATE_DIR := "user://updates"
 const ERROR_PATH := UPDATE_DIR + "/last_error.txt"
 const CHECK_INTERVAL := 6.0 * 3600.0
 const EXEC_PERMISSIONS := 493 # 0755
+## Where the helper says why an update failed, [constant ERROR_PATH]: a test's seam (a test writes nothing of the author's).
+static var error_path := ERROR_PATH
 
 var current_sha := ""
 var available_sha := ""
@@ -49,7 +51,7 @@ func _ready() -> void:
 		status += " · new builds on GitHub Releases"
 	if enabled:
 		get_tree().create_timer(10.0).timeout.connect(_cleanup_downloads)
-		var previous_error := FileAccess.get_file_as_string(ERROR_PATH) if FileAccess.file_exists(ERROR_PATH) else ""
+		var previous_error := FileAccess.get_file_as_string(error_path) if FileAccess.file_exists(error_path) else ""
 		if not previous_error.is_empty():
 			status = "last app update failed · " + previous_error.strip_edges()
 		var timer := Timer.new()
@@ -76,14 +78,14 @@ func _cleanup_downloads() -> void:
 		if name == _download.get_file(): continue
 		if name.length() == 17 and name.begins_with("build-") \
 				and _is_hex(name.substr(6, 7), 7) and (name.ends_with(".exe") or name.ends_with(".bin")):
-			DirAccess.remove_absolute(UPDATE_DIR.path_join(name))
+			Files.remove(UPDATE_DIR.path_join(name))
 
 
 func check_now() -> void:
 	if not enabled or _busy or update_ready:
 		return
 	_busy = true
-	DirAccess.remove_absolute(ERROR_PATH)
+	Files.remove(error_path)
 	status = "checking for an app update…"
 	changed.emit()
 	_request_url("https://api.github.com/repos/%s/releases?per_page=20" % REPO, _on_releases)
@@ -195,7 +197,7 @@ func _on_compare(result: int, code: int, body: PackedByteArray) -> void:
 		return
 	_download = UPDATE_DIR.path_join("build-%s%s" % [available_sha.substr(0, 7),
 		".exe" if OS.has_feature("windows") else ".bin"])
-	DirAccess.remove_absolute(_download)
+	Files.remove(_download)
 	_request_url(_asset_url(_release, _asset_name()), _on_download, _download)
 
 
@@ -207,7 +209,7 @@ func _on_download(result: int, code: int, _body: PackedByteArray) -> void:
 	var target := OS.get_executable_path()
 	_staged = target.get_basename() + ".ghost-update-%s.exe" % available_sha.substr(0, 7) \
 		if OS.has_feature("windows") else target + ".ghost-update-" + available_sha.substr(0, 7)
-	DirAccess.remove_absolute(_staged)
+	Files.remove(_staged)
 	if not Files.copy(_download, _staged, EXEC_PERMISSIONS).is_empty() \
 			or FileAccess.get_sha256(_staged) != _expected_digest:
 		_fail("Could not stage the update beside the app. Check folder permissions.")
@@ -262,7 +264,7 @@ static func run_helper(args: PackedStringArray) -> int:
 	else:
 		OS.delay_msec(1000)
 	var backup := target + ".ghost-previous"
-	DirAccess.remove_absolute(backup)
+	Files.remove(backup)
 	var moved := false
 	for n in 120:
 		if DirAccess.rename_absolute(target, backup) == OK:
@@ -274,10 +276,10 @@ static func run_helper(args: PackedStringArray) -> int:
 		DirAccess.rename_absolute(backup, target)
 		return _helper_error("new executable could not be installed")
 	if FileAccess.get_sha256(target) != digest:
-		DirAccess.remove_absolute(target)
+		Files.remove(target)
 		DirAccess.rename_absolute(backup, target)
 		return _helper_error("installed executable failed verification")
-	DirAccess.remove_absolute(ERROR_PATH)
+	Files.remove(error_path)
 	if restart:
 		OS.create_process(target, PackedStringArray())
 	return 0
@@ -285,8 +287,7 @@ static func run_helper(args: PackedStringArray) -> int:
 
 static func _helper_error(message: String) -> int:
 	printerr("ghost/update: " + message)
-	DirAccess.make_dir_recursive_absolute(UPDATE_DIR)
-	Files.write_text(ERROR_PATH, message)
+	Files.write_text(error_path, message)
 	return 1
 
 

@@ -59,7 +59,7 @@ static func _run(ep: TableEpisode, direction: String, pick: Dictionary, win: Pro
 		"model": String(pick.get("model", "")), "effort": String(pick.get("effort", ""))}
 	if ep.has("image:surface"):
 		spec["images"] = [{"path": ep.file_of("image:surface"),
-			"label": "The episode's painting, which a top or cloth of \"painting\" shows:"}]
+			"label": Rules.say("table/table_refiner.picture")}]
 	if not _jobs.has(name):
 		_end(name, {"error": "stopped"}, win)
 		return

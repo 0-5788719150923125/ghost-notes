@@ -95,7 +95,9 @@ func rows() -> Array:
 			"stale" if made else "missing"))
 		r.said = step.said(feed)
 		r.wraps = st == "running" or st == "queued"
-		r.again = (step.again if made else step.first) + ("" if words else " - once there are words to make it from")
+		r.again = step.again if made else step.first
+		if not words:
+			r.again = Rules.job("agents/episode", "wordless", {"again": r.again})
 		r.open = words and not step.busy(feed)
 		r.redo = func() -> void: step.redo(feed)
 		out.append(r)

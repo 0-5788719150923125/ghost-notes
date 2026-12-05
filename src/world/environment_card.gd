@@ -86,15 +86,16 @@ func sections() -> Array:
 
 func capture() -> Dictionary:
 	var out := _spec.duplicate(true)
-	for k: String in Things.SCENE_MAPS:
+	for k: String in Things.MAPS[KEY]:
 		out.erase(k)
 	return out
 
 
-## The block as a scene reads it ([method Surroundings.sanitize]): with each thing's light, flicker and loudness by its name.
+## The block as a scene reads it ([method Surroundings.sanitize]): with each thing's light, flicker and loudness by its name
+## ([method Things.laid]).
 func scene_block() -> Dictionary:
 	var s := store()
-	return capture().merged(s.scene_maps() if s != null else {}, true)
+	return (s.laid({KEY: capture()})[KEY] as Dictionary) if s != null else capture()
 
 
 ## The note's store of what is set on its things ([member ReadingPanel.things]), null without a panel.
@@ -103,19 +104,11 @@ func store() -> Things:
 
 
 ## What a block names by its things' names (its `lights`, `flicker` and `heard`) handed to each thing it names, where the thing
-## has none of its own ([Things]): the note is then kept with them on its things, and the block without.
+## has none of its own ([method Things.take_maps]): the note is then kept with them on its things, and the block without.
 func _hand_shares(block: Dictionary) -> void:
 	var s := store()
-	if s == null:
-		return
-	for k: String in Things.SCENE_MAPS:
-		var named: Variant = block.get(k)
-		var fp: Array = Things.SCENE_MAPS[k]
-		if not (named is Dictionary):
-			continue
-		for name: Variant in named:
-			if s.value(String(name), fp[0], fp[1]) == null:
-				s.set_value(String(name), fp[0], fp[1], named[name])
+	if s != null:
+		s.take_maps(KEY, block)
 
 
 ## The block shown, its format's starting entries placed in it once ([method Format.environment_start], [method
@@ -130,7 +123,7 @@ func apply(block: Dictionary) -> void:
 		placed = _panel.own_lights.call(placed)
 	_spec = Surroundings.sanitize(placed)
 	_hand_shares(_spec)
-	for k: String in Things.SCENE_MAPS:
+	for k: String in Things.MAPS[KEY]:
 		_spec.erase(k)
 	_level.refresh()
 	list.refresh(true)

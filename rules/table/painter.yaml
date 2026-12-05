@@ -457,3 +457,8 @@ game_angle:
       across the lower third of the picture, open and clear, so people can be stood on it; nothing big in the foreground cuts across the
       picture. The whole picture, edge to edge.{{^own_hand}} Its colors: {{palette}}.{{/own_hand}}
   - "FORMAT: LANDSCAPE 3:2 (1536x1024). No text, no lettering, no border, no watermark, no signature."
+
+# The canvas's edges, as a back is told where its cut runs ({{cut_where}}) and which it leaves whole ({{whole_where}};
+# TablePrompts.back_image): its sides or its ends.
+edges_sides: left and right
+edges_ends: top and bottom

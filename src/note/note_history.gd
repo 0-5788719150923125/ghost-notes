@@ -66,7 +66,7 @@ static func _keep(dir: String, text: String, ext: String, said: Callable, kept: 
 	list.append({"at": at, "file": file, "said": String(said.call(before, text)) if not list.is_empty()
 		else "as it was first kept"})
 	while list.size() > kept:
-		DirAccess.remove_absolute(dir.path_join(String((list.pop_front() as Dictionary)["file"])))
+		Files.remove(dir.path_join(String((list.pop_front() as Dictionary)["file"])))
 	if not Files.write_text(dir.path_join(INDEX), JSON.stringify(list, "\t")).is_empty():
 		return "could not write the history's index"
 	return ""

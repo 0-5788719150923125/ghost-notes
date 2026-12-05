@@ -18,9 +18,7 @@
 		"desk_look.seed",
 		"desk_look.things",
 		"desk_look.makes",
-		"desk_look.turns",
-		"desk_look.places",
-		"desk_look.sizes",
+		"things.placed",
 		"desk_look.top"
 	],
 	"follow": {

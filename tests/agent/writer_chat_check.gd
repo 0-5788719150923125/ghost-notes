@@ -39,23 +39,13 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	_wipe(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	for check in [_tools, _told, _landing, _alone, _sessions]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
-	_wipe(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("writer_chat_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
-
-
-func _wipe(dir: String) -> void:
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for d in DirAccess.get_directories_at(dir):
-		_wipe(dir.path_join(d))
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)
 
 
 ## A text held in a box, as a card holds it, and a toolset over it.

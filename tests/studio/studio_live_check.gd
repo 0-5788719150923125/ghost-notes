@@ -210,8 +210,7 @@ func _frames(format: Format, n: int, done: Callable) -> void:
 
 
 func _end() -> void:
-	for f in DirAccess.get_files_at(ThingLibrary.dir()):
-		DirAccess.remove_absolute(ThingLibrary.dir().path_join(f))
+	Files.remove_tree(ThingLibrary.dir())
 	Library.root = Library.ROOT
 	print("studio_live_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	get_tree().quit(1 if _fails > 0 else 0)

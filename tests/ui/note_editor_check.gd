@@ -26,7 +26,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_clean()
+	Files.remove_tree(ROOT)
 	var keep := NoteStore.root
 	NoteStore.root = ROOT
 	var ed := NoteEditor.new()
@@ -131,7 +131,7 @@ func _run() -> void:
 	phone.queue_free()
 
 	NoteStore.root = keep
-	_clean()
+	Files.remove_tree(ROOT)
 	if _fails.is_empty():
 		print("note_editor_check: ALL OK")
 		get_tree().quit(0)
@@ -151,14 +151,6 @@ func _wait(ms: int) -> void:
 	var until := Time.get_ticks_msec() + ms
 	while Time.get_ticks_msec() < until:
 		await get_tree().process_frame
-
-
-func _clean() -> void:
-	var abs := ProjectSettings.globalize_path(ROOT)
-	if DirAccess.dir_exists_absolute(abs):
-		for f in DirAccess.get_files_at(abs):
-			DirAccess.remove_absolute(abs.path_join(f))
-		DirAccess.remove_absolute(abs)
 
 
 func _ok(cond: bool, msg: String) -> void:

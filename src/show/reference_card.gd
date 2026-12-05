@@ -195,8 +195,10 @@ func _picture_row(p: Dictionary) -> Control:
 	shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	shown.texture = _thumb(path, ROW_THUMB) if not path.is_empty() else null
 	shown.tooltip_text = "Click to see it whole." if not path.is_empty() else ""
+	# a left click opens it; the wheel over it scrolls the panel as it does anywhere else
 	shown.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and not path.is_empty():
+		var b := ev as InputEventMouseButton
+		if b != null and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and not path.is_empty():
 			_show_whole(p))
 	row.add_child(shown)
 	var col := VBoxContainer.new()

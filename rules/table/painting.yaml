@@ -47,3 +47,100 @@ prompt:
       YOUR TOOLS: `look` shows the picture, the canvas and where the canvas is still off; `paint` lays an operation and shows the
       result; `undo` takes the last one back; `submit` hands the painting in, named. You have {{looks}} looks, and each `paint`
       shows one. Start with a `look`, and hand the painting in when the canvas reads as the picture from across a room and up close.
+
+# THE PAINTER'S TOOLS (PainterTools), each by its row: its name and what the painter reads of it.
+tools:
+  look:
+    label: Look
+    blurb: >-
+      See the painting to copy, the canvas as it stands (as the show will draw it) and where the canvas is still off the painting
+      (bright where it is), side by side, each with a grid every 10 mm (brighter every 50); and the time used, the operations so far,
+      the tools and the paints.
+  paint:
+    label: Paint
+    blurb: >-
+      Lay one operation: `tool` (one of the table's tools, as `look` names them), `paint` (one of its paints, by name; none for a
+      blend), `mix` (optional: other paints, by name, it may be mixed with on the palette, mark by mark, wherever a mix is nearer the
+      painting than the paint alone), `how` (sponge: a sponge's dabs; dab: a brush's dots; sweep: a brush's strokes, each pressed
+      lighter or harder to the width the painting asks for; line: the painting's own lines in that paint, traced and drawn, pressed to
+      their width - a thick brush draws a hairline with its tip; blend: a clean brush drags the paint already on across edges the
+      painting softens - feathering, smudging; pat: a powder pressed on with a puff), `where` ("all", or a closed SVG path in
+      millimeters on the grid - the region the operation works in; it lays paint only where the painting asks for it there),
+      `strength` (0.1-1: how thick the paint may go on; for a blend, how much it moves), `seconds` (the most it may take), `beat` (the
+      episode's beat it is laid in, as `look` names them) and an `id`. Answers with what it laid, how long it took, how much nearer
+      the painting the canvas came, and the look.
+  undo:
+    label: Undo
+    blurb: "Take back the last operation laid, the canvas as it was before it."
+  submit:
+    label: Submit
+    blurb: >-
+      Hand the painting in as it now stands: `name` it in a few plain words. Answers with what keeps it from being handed in, if
+      anything; otherwise the painting is done, and so is your work.
+
+# What its tools are, told beside them.
+instructions: >-
+  Tools for painting the face again at the table, an operation at a time: look at the painting and the canvas, lay an operation, undo
+  it, and hand the painting in.
+
+# What its tools answer, each by the name PainterTools asks for it.
+replies:
+  closed: "The painting has been handed in and its tools are closed."
+  not_ready: "There is no painting to copy, or no tool on the table to paint with."
+  no_ops: "No operations left: submit the painting."
+  # An operation not laid says every way it is wrong, each a line below.
+  not_laid: "Not laid: {{wrong}}."
+  wrong_beat: "`beat` is one of {{beats}}"
+  wrong_tool: "`tool` is one of {{tools}}"
+  wrong_paint: "`paint` is one of {{paints}}"
+  wrong_mix: "`mix` names creams on the table: {{creams}}"
+  wrong_how: "`how` is one of {{hows}}"
+  wrong_kind: "a {{kind}} does not lay `{{how}}`"
+  swab: "a cotton swab lays no paint: it only blends"
+  wrong_where: "`where` is \"all\" or a closed SVG path (M, L, C, Q, A, Z ...) in millimeters"
+  off_surface: "`where` lies off the surface"
+  # A blend's paint: a clean brush lays none of its own.
+  clean_brush: "nothing - a clean brush"
+  # What an operation laid, ahead of the look: its marks and time, how near the canvas came, and a line's lines found in the painting
+  # (a whole crackle needs the time).
+  laid: >-
+    Laid "{{id}}" in {{beat}}: {{marks}} marks in {{took}} s; the canvas {{after}} off the painting on average, from
+    {{before}}.{{#nothing}} It laid nothing: the painting asks for none of that paint there, with that tool.{{/nothing}}{{#traced}}
+    It found {{lines}} lines of that paint in the painting there ({{mm}} mm in all) and drew {{drawn}} of them{{^all}}; about
+    {{left}} s more would draw the rest{{/all}}.{{/traced}}
+  took_back: "Took back \"{{id}}\"."
+  # Only the last few operations can be taken back.
+  undo_none: "Nothing to take back{{#kept}} (only the last {{kept}} can be){{/kept}}."
+  no_looks: "No looks left: submit the painting."
+  # What `look` says beside its pictures: the time used and left, the beats with what each was planned to paint and the operations
+  # laid in it (`look_beat`, `look_op`), the tools (`look_tool`) and the paints (`look_paint`).
+  looked:
+    - >-
+        THE PICTURES: the painting to copy (left), the canvas as it stands (middle), and where the canvas is still off the painting
+        (right: brighter is further off). Grid lines every 10 mm, brighter every 50; [0, 0] is the top left. The canvas is {{off}} off
+        the painting on average.
+    - "TIME: {{used}} s of the painting's {{budget}} s used."
+    - "THE BEATS and what each was planned to paint:"
+    - insert: beats
+    - "THE TOOLS: {{tools}}"
+    - "THE PAINTS: {{paints}}"
+    - "Looks left: {{looks}}. Operations left: {{ops}}."
+  look_beat: "- \"{{key}}\" ({{name}}): {{work}}"
+  look_op: >-
+    "{{id}}": {{how}}, {{paint}}{{#mixed}} mixed with {{mixed}}{{/mixed}} with the {{tool}} in {{#whole}}the whole surface{{/whole}}{{^whole}}a
+    region{{/whole}}, strength {{strength}} - {{marks}} marks, {{took}} s
+  look_tool: "\"{{name}}\" (a {{#swab}}cotton swab, which lays no paint and only blends{{/swab}}{{^swab}}{{kind}}{{/swab}}, {{mm}} mm)"
+  look_paint: "\"{{name}}\" {{color}}{{#powder}} (a powder){{/powder}}"
+  # A beat the plan names no name for.
+  stage: "stage {{n}}"
+  nothing_painted: "Nothing is painted yet: lay operations with `paint`."
+  unnamed: "Name the painting (`submit` with `name`): what it is, in a few plain words."
+  unwritten: "The painting could not be handed in: {{error}}"
+  handed_in: "Handed in. The painting is done - your work is done; end with one short line."
+
+# What the picture the painter paints again is labeled (TableProducer), {{px}} its pixels a millimeter.
+picture: "THE PICTURE TO PAINT AGAIN, the surface straight from its front ({{px}} pixels a millimeter, its top-left corner at x 0, y 0):"
+
+# What the painter's job is, said to the person on a layer's Pipeline row: what its ▶ does where the painting is laid already.
+job:
+  lay: "Lay this layer again on the table: the painter paints it alone, over the layers before it, and the rest stay as they are."

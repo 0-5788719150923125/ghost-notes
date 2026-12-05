@@ -40,23 +40,9 @@ func _run() -> void:
 	for check in [_problem, _steps, _tools, _lands, _told, _spoken]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
-	_clean()
+	Files.remove_tree(ROOT)
 	print("solve_step_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
-
-
-func _clean() -> void:
-	var base := ProjectSettings.globalize_path(ROOT)
-	if DirAccess.dir_exists_absolute(base):
-		_wipe(base)
-
-
-func _wipe(path: String) -> void:
-	for d in DirAccess.get_directories_at(path):
-		_wipe(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 ## An episode on disk under the test's root: a plan of two beats, with [param problem] fixed in it when given.
@@ -64,7 +50,7 @@ func _episode(seed: int, problem: Dictionary = {}) -> TableEpisode:
 	TableEpisode.root = ROOT
 	var ep := TableEpisode.open("solve-show", seed)
 	if DirAccess.dir_exists_absolute(ep.dir):
-		_wipe(ep.dir)
+		Files.remove_tree(ep.dir)
 	var plan := {"episode_title": "Why Primes Go On", "premise": "a proof at a desk", "topic": "primes", "audience": "everyone",
 		"reader_mood": "calm", "description": "We prove there is no largest prime.", "tags": ["primes"],
 		"spread": {"name": "", "positions": [{"name": "The question", "asks": "", "work": "the question is written"},

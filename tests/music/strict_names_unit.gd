@@ -89,16 +89,16 @@ func _media() -> void:
 func _questions() -> void:
 	var f := Format.new()
 	f.key = "strict_unit"
-	var back: Variant = f.asked("fade_at", [0.0], 0.25)
-	_ok(is_equal_approx(float(back), 0.25) and not Format._said_questions.has("fade_at")
-		and not Format._said_questions.has("strict_unit:fade_at"),
+	var back: Variant = f.asked("eye_spot", [0.0], 0.25)
+	_ok(is_equal_approx(float(back), 0.25) and not Format._said_questions.has("eye_spot")
+		and not Format._said_questions.has("strict_unit:eye_spot"),
 		"control: an optional question nothing answers takes its fallback, unreported")
 	f.asked("no_such_question", [], null)
 	_ok(Format._said_questions.has("no_such_question"), "a question with no row is reported")
 	f.asked("redress", [], null)
 	_ok(Format._said_questions.has("strict_unit:redress"), "a required question nothing answers is reported")
-	f.asked("word_t0", [], INF)
-	_ok(Format._said_questions.has("word_t0"), "a question asked with the wrong count is reported")
+	f.asked("film_power", [], 0.0)
+	_ok(Format._said_questions.has("film_power"), "a question asked with the wrong count is reported")
 	f.free()
 	# (a format's asks only: a script walk asks its grammar's parts its own way, [method ScriptWalk.asked])
 	var rx := RegEx.create_from_string("(?:format\\.asked|answerer)\\(\"([a-z_]+)\"")

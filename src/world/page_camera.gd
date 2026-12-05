@@ -21,7 +21,7 @@ class_name PageCameraPart
 const FIELDS := {
 	"camera": {"label": "Camera", "type": "text", "default": "",
 		"blurb": "The row of the Camera card's cameras ([Cameras]) it moves by: its set-up, wander, breath and how close it comes."},
-	"lead": {"label": "Looks ahead (s)", "type": "num", "default": 2.0,
+	"lead": {"label": "Looks ahead (s)", "type": "number", "default": 2.0,
 		"blurb": "How far ahead of what is read or written its framing looks (its springs make every move late): a page's pen is picked up once the camera has had it."},
 }
 

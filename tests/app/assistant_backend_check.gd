@@ -135,7 +135,7 @@ func _launcher() -> void:
 	_check(FileAccess.get_file_as_string(out_p).is_empty() and OS.get_environment(probe).is_empty(),
 		"the control: without env the child sees none, and this process never had it")
 	for p in [out_p, err_p, in_p]:
-		DirAccess.remove_absolute(p)
+		Files.remove(p)
 
 
 ## Launch exactly as the dispatch does, and wait for it. Returns 0 once the child is gone and -1 if it never
@@ -218,7 +218,7 @@ func _tail() -> void:
 	var three: Dictionary = B.lines_since(path, int(two.offset))
 	_check((three.lines as PackedStringArray).size() == 1 and int(three.offset) == lines[0].length() + 1,
 		"a file shorter than the offset is read from its start")
-	DirAccess.remove_absolute(path)
+	Files.remove(path)
 
 
 func _codex_stream() -> void:

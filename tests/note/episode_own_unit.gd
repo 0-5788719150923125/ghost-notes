@@ -7,7 +7,8 @@ extends "res://tests/unit_case.gd"
 ## A thing is locked until it is unlocked, and locking it again keeps it. A new episode begun from another carries its settings
 ## and its locks, says which it was begun from, and has made nothing anew; carrying changes nothing of the episode before. A
 ## carried thing that is unlocked is to be replaced; the controls: a locked one, the same thing in an episode begun from none, and
-## one made anew since are not.
+## one made anew since are not. The entries of its things are carried too, and one made anew lets its own go (the control: the
+## others keep theirs).
 ##
 ## A session that may not write the author's things (this one) keeps an episode's own in memory, read back as written, and a lock
 ## set by folder is read there; nothing reaches the folder. An episode is unmade while its folder is missing or holds its own
@@ -28,7 +29,8 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	var first := {"rows": {"set.makes": {"camera": {"kept": "mirrorless camera"}, "block": {"kept": "hardwood block"}}}}
+	var first := {"rows": {"set.makes": {"camera": {"kept": "mirrorless camera"}, "block": {"kept": "hardwood block"}}},
+		"things": {"camera": {"placed": {"turn": 30.0}}, "block": {"placed": {"size": 1.5}}}}
 	_ok(EpisodeOwn.locked(first, "camera") and EpisodeOwn.locked({}, "camera"), "a thing is locked until it is unlocked")
 	var opened := EpisodeOwn.with_lock(first, "block", false)
 	_ok(not EpisodeOwn.locked(opened, "block") and EpisodeOwn.locked(opened, "camera") and EpisodeOwn.locked(first, "block"),
@@ -37,9 +39,9 @@ func _run() -> void:
 		and (EpisodeOwn.with_lock(EpisodeOwn.with_lock(opened, "block", false), "block", false)["unlocked"] as Array).size() == 1,
 		"locked again it is kept, and unlocked twice it is listed once")
 	var next := EpisodeOwn.carry(opened, "396498")
-	_ok(next["rows"] == opened["rows"] and not EpisodeOwn.locked(next, "block") and EpisodeOwn.locked(next, "camera")
-		and String(next["from"]) == "396498" and (next["anew"] as Array).is_empty(),
-		"a new episode carries the settings and the locks of the one it was begun from (%s)" % [next])
+	_ok(next["rows"] == opened["rows"] and EpisodeOwn.things_of(next) == first["things"] and not EpisodeOwn.locked(next, "block")
+		and EpisodeOwn.locked(next, "camera") and String(next["from"]) == "396498" and (next["anew"] as Array).is_empty(),
+		"a new episode carries the settings, the entries and the locks of the one it was begun from (%s)" % [next])
 	(next["rows"] as Dictionary)["set.makes"]["camera"] = {"kept": "other camera"}
 	_ok(String(opened["rows"]["set.makes"]["camera"]["kept"]) == "mirrorless camera",
 		"what the new episode changes is its own: the episode before stands as it was")
@@ -50,6 +52,8 @@ func _run() -> void:
 	_ok(not EpisodeOwn.to_replace(made, "block") and EpisodeOwn.to_replace(next, "block")
 		and (EpisodeOwn.made_anew(made, "block")["anew"] as Array).size() == 1,
 		"control: one made anew since is the episode's own (and made anew twice it is listed once)")
+	_ok(EpisodeOwn.things_of(made) == {"camera": {"placed": {"turn": 30.0}}} and EpisodeOwn.things_of(next) == first["things"],
+		"one made anew lets its entries go with its make; the control: the others keep theirs (%s)" % [made])
 	var at := "res://tests/fixtures/episode_own/shows/2"
 	EpisodeOwn.write(at, next)
 	_ok(EpisodeOwn.read(at) == next and EpisodeOwn.set_lock(at, "camera", false).is_empty()

@@ -1431,7 +1431,7 @@ func make() -> void:
 func sing_again() -> void:
 	var dir := ProjectSettings.globalize_path(folder()).path_join("takes")
 	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
+		Files.remove(dir.path_join(f))
 	_kept = 0
 	make()
 
@@ -1490,7 +1490,7 @@ func pipeline_rows() -> Array:
 		r.state = "running" if busy and _bake.job() == "analyze" \
 			else ("stale" if needs_reading() and not _ref.is_empty() else ("missing" if needs_reading() else "made"))
 		r.said = _ref_info.text if _ref_info != null else ""
-		r.again = "Read the reference again: its grid, key, chords, form, drums and melody."
+		r.again = Rules.job("sound/song", "reference")
 		r.redo = read_reference
 		out.append(r)
 	var s := score()
@@ -1502,8 +1502,8 @@ func pipeline_rows() -> Array:
 			else ("made" if kept >= phrases.size() else ("on_demand" if streams() else "missing"))
 		t.said = "%d lines, %d kept" % [phrases.size(), mini(kept, phrases.size())] \
 			+ (" - sung as the song plays" if t.state == "on_demand" else "")
-		t.again = "Sing every line again."
-		t.asks = "Every line sung so far is thrown away." if kept > 0 else ""
+		t.again = Rules.job("sound/song", "sing")
+		t.asks = Rules.job("sound/song", "sing_asks") if kept > 0 else ""
 		t.redo = sing_again
 		out.append(t)
 	var m := PipelineRow.new("mix", "Mix")
@@ -1526,7 +1526,7 @@ func pipeline_rows() -> Array:
 			Clock.text(float(s.get("length", 0.0)))]
 		+ (" - made by an export" if m.state == "on_demand"
 			else (" - made from the song as it was" if m.state == "stale" else "")))
-	m.again = "Make the song again from its parts as they stand: what is kept is read back, the rest made."
+	m.again = Rules.job("sound/song")
 	m.redo = make
 	out.append(m)
 	return out

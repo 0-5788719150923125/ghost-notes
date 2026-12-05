@@ -57,25 +57,17 @@ func _run() -> void:
 	await _fixed()
 	_prompts()
 	_preview_files()
-	_empty(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	TableEpisode.root = TableEpisode.ROOT
 	print("skin_step_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
-
-
-static func _empty(path: String) -> void:
-	for d in DirAccess.get_directories_at(path):
-		_empty(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
 
 
 func _episode(seed: int, painted: String) -> TableEpisode:
 	var ep := TableEpisode.open("skin-show", seed)
 	if DirAccess.dir_exists_absolute(ep.dir):
 		for f in DirAccess.get_files_at(ep.dir):
-			DirAccess.remove_absolute(ep.dir.path_join(f))
+			Files.remove(ep.dir.path_join(f))
 	ep.write_json("plan",
 		{"episode_title": "A Face", "painted": painted, "premise": "x", "look": {}, "staging": {"source": "none"},
 		"spread": {"positions": [{"name": "the base", "asks": "x", "work": "the base goes on"}]}, "work_intro": "begins",
@@ -207,7 +199,7 @@ func _face() -> void:
 	moved.save_png(ep.file_of("image:face"))
 	_ok(not prod._land_face().is_empty() and not ep.has("image:face") and (ep.sent_back("face") as Array).size() == 1,
 		"control: one that does not lie on it is removed, and the next painter told why")
-	DirAccess.remove_absolute(ep.dir.path_join("sent_back_face.json"))
+	Files.remove(ep.dir.path_join("sent_back_face.json"))
 	painted.save_png(ep.file_of("image:face"))
 	prod._land_face()
 	var err := prod._land_check("check:face", JSON.stringify({"verdict": "repaint", "faults": ["the band is off the mouth"]}))
@@ -430,7 +422,7 @@ func _painter() -> void:
 	got = await pt.call_tool("submit", {})
 	_ok(got.has("error") and String(got["text"]).contains("Name"), "control: a painting with no name is not handed in")
 	got = await pt.call_tool("submit", {"name": "a white face with a bar"})
-	_ok(pt.submitted and FileAccess.file_exists(dir.path_join("job").path_join(PainterTools.SUBMITTED)), "it is handed in")
+	_ok(pt.submitted and FileAccess.file_exists(dir.path_join("job").path_join(AgentToolset.SUBMISSION)), "it is handed in")
 	var doc: Dictionary = pt.designs()
 	var els: Array = ((doc["designs"] as Array)[0] as Dictionary)["elements"]
 	_ok(els.size() == 2 and (els[1] as Dictionary).get("plan") is Dictionary

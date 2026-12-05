@@ -7,7 +7,8 @@ extends "res://tests/unit_case.gd"
 ## hosts/face/pose_track.py writes the file and MaskEditor reads it, so the layout is agreed in two places.
 ## A sample also carries 5 KB of silhouette, so a stride off by one byte turns the body into noise.
 ## Builds a track byte by byte to the documented layout, reads it through the editor's own reader and
-## checks the values come back. Needs no mediapipe, venv or clip.
+## checks the values come back. Needs no mediapipe, venv or clip. Its windows are written in a scratch folder of
+## its own, never the author's pose tracks.
 
 const POINTS := 33
 const COUNT := 24
@@ -20,12 +21,11 @@ const MW := 96
 const MH := 54
 
 var _fails: PackedStringArray = []
+var _scratch := DirAccess.create_temp("ghost-pose-track-unit", true).get_current_dir()
 
 
 func _initialize() -> void:
-	var path := ProjectSettings.globalize_path("user://pose_tracks")
-	DirAccess.make_dir_recursive_absolute(path)
-	path = path.path_join("_check.bin")
+	var path := _scratch.path_join("_check.bin")
 	var base := CHUNK * int(RATE * 20.0)
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_buffer("GST2".to_ascii_buffer())
@@ -145,7 +145,7 @@ func _initialize() -> void:
 
 	ed.free()
 	ed2.free()
-	DirAccess.remove_absolute(path)
+	Files.remove_tree(_scratch)
 
 	print("")
 	if _fails.is_empty():

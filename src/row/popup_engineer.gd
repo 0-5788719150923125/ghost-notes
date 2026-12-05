@@ -29,7 +29,7 @@ static func start(note: String, tools: PopupTools) -> String:
 		style = String((look as Dictionary).get("style", ""))
 	var vars := {"title": FrontMatter.field_of(words, "title"), "scenes": tools.scenes_text(words), "most": PopupDesign.MOST,
 		"cover": tools.cover_text(words),
-		"style": style.replace("\"", "'") if not style.is_empty() else "the book's own",
+		"style": style.replace("\"", "'") if not style.is_empty() else Rules.say("popup/engineer.style_own"),
 		"fold": int(PopupPart.FOLD), "words_z": "%.2f" % ((PopupLayout.TEXT_TOP - 0.5) * BookKit.PAGE_H - 0.02)}
 	var url := AgentTools.open(dir, tools)
 	if url.is_empty():

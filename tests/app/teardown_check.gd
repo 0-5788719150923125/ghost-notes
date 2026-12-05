@@ -118,7 +118,8 @@ func _run() -> void:
 	await _check_fresh(song)
 	await _control(song)
 	NoteUpload.root = NoteUpload.ROOT
-	_clean()
+	Files.remove_tree(ROOT)
+	Files.remove_tree(READINGS)
 	_report()
 
 
@@ -329,23 +330,3 @@ func _report() -> void:
 	for f in _fails:
 		print("   ", f)
 	get_tree().quit(1)
-
-
-func _clean() -> void:
-	var abs := ProjectSettings.globalize_path(ROOT)
-	if DirAccess.dir_exists_absolute(abs):
-		for f in DirAccess.get_files_at(abs):
-			DirAccess.remove_absolute(abs.path_join(f))
-		DirAccess.remove_absolute(abs)
-	_rmrf(ProjectSettings.globalize_path(READINGS))
-
-
-## [param dir] and everything in it, gone: the test's own folders only.
-func _rmrf(dir: String) -> void:
-	if not DirAccess.dir_exists_absolute(dir):
-		return
-	for sub in DirAccess.get_directories_at(dir):
-		_rmrf(dir.path_join(sub))
-	for f in DirAccess.get_files_at(dir):
-		DirAccess.remove_absolute(dir.path_join(f))
-	DirAccess.remove_absolute(dir)

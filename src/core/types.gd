@@ -9,10 +9,10 @@ class_name Types
 ##   {"type": "fraction", "label": "Flicker"}   ->   min 0, max 1, step 0.01, default 0, control "number"
 ##
 ## so a step or a bound changed on a type reaches every row that leaves it to the type. A row's `default` is its own: where
-## it writes none the value is unset (drawn or left alone), and the type's default is only where a form starts it. An `alias`
-## row is another name for a type ("float" is a number). A row's `range` `[lo, hi]` is read as its `min` and `max`. An unknown
-## type is an error that names it, never a guess. A roll's grid is its own (`roll`'s third number, [Roll]): a step changed on a
-## type moves how a slider steps, never what a seed draws.
+## it writes none the value is unset (drawn or left alone), and the type's default is only where a form starts it. Each name is
+## one type's own: there is no other name for a type. A row's `range` `[lo, hi]` is read as its `min` and `max`. An unknown type
+## is an error that names it, never a guess. A roll's grid is its own (`roll`'s third number, [Roll]): a step changed on a type
+## moves how a slider steps, never what a seed draws.
 ##
 ## Read once, on first use, under a lock: a part built on a worker resolves its rows too. Pure after that.
 ##
@@ -23,7 +23,7 @@ const PATH := "res://data/types.json"
 const INHERITED := ["control", "default", "min", "max", "step", "suffix", "whole", "log", "between"]
 
 static var _written := {}            # name -> its row as written
-static var _merged := {}             # name -> its chain merged, `type` its own name after aliases
+static var _merged := {}             # name -> its chain merged, `type` its own name
 static var _loaded := false
 static var _told := {}               # an unknown name already reported
 static var _lock := Mutex.new()
@@ -35,7 +35,7 @@ static func rows() -> Dictionary:
 	return _written
 
 
-## Whether [param name] is a type (or another name for one).
+## Whether [param name] is a type.
 static func known(name: String) -> bool:
 	_load()
 	return _written.has(name)
@@ -53,8 +53,8 @@ static func of(name: String) -> Dictionary:
 
 
 ## [param row] over its type's chain: every inherited key the row does not write taken from its type, `range` read as `min` and
-## `max`, `type` the type's own name (an alias followed) and `control` how the form draws it. A row with no `type` is returned
-## as it is, `control` "data".
+## `max`, and `control` how the form draws it. A row with no `type` is returned as it is, `control` "data"; one naming no type
+## is too, and the name reported.
 static func resolve(row: Dictionary) -> Dictionary:
 	var out := row.duplicate()
 	var t := String(row.get("type", ""))
@@ -71,7 +71,6 @@ static func resolve(row: Dictionary) -> Dictionary:
 	if base.is_empty():
 		out["control"] = "data"
 		return out
-	out["type"] = base["type"]
 	for k: String in INHERITED:
 		if not out.has(k) and base.has(k):
 			out[k] = base[k]
@@ -88,8 +87,6 @@ static func _merge(name: String, seen: Array) -> Dictionary:
 		push_error("ghost: Types - '%s' inherits from itself" % name)
 		return {}
 	var row: Dictionary = _written[name]
-	if row.has("alias"):
-		return _merge(String(row["alias"]), seen + [name])
 	var out := {}
 	if row.has("is"):
 		out = _merge(String(row["is"]), seen + [name]).duplicate()

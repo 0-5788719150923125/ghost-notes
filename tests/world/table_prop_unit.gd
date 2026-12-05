@@ -216,12 +216,4 @@ func _refine() -> void:
 	_ok(TableRefine.land(ep, JSON.stringify({"top": (now as Dictionary)["top"], "layers": []})).has("error")
 		and ep.digest("table") == before,
 		"control: an answer that changes nothing writes nothing")
-	_remove(ProjectSettings.globalize_path(ROOT))
-
-
-func _remove(path: String) -> void:
-	for d in DirAccess.get_directories_at(path):
-		_remove(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	DirAccess.remove_absolute(path)
+	Files.remove_tree(ROOT)

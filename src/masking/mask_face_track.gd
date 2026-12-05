@@ -478,7 +478,7 @@ func _ft_load() -> void:
 		return
 	if f.get_buffer(4).get_string_from_ascii() != "GFT1":
 		f.close()
-		DirAccess.remove_absolute(_ft_path)   # a stale/foreign file - rebuild next open
+		Files.remove(_ft_path)   # a stale/foreign file - rebuild next open
 		_ft_fail("the cached track is not a face track")
 		return
 	var _version := f.get_32()
@@ -489,7 +489,7 @@ func _ft_load() -> void:
 	if _ft_count <= 0 or _ft_points <= 0 \
 			or f.get_length() != FACE_TRACK_HEADER + _ft_count * stride:
 		f.close()
-		DirAccess.remove_absolute(_ft_path)
+		Files.remove(_ft_path)
 		_ft_fail("the cached track is truncated")
 		return
 	_ft_found.resize(_ft_count)

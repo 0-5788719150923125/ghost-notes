@@ -160,14 +160,14 @@ const SHAFT_LOOKS := {
 ## What a light can be told ([Roll]'s rows): its preset ("own" the scene's own), how bright the whole scene is, and whether the
 ## lamp at the work is on ([method lamp_of]) - never drawn: as its light has it until it is set.
 const LIGHT_FIELDS := {
-	"preset": {"label": "Light", "blurb": "The light the scene is in; its own, as the scene lights itself.", "type": "enum",
+	"preset": {"label": "Light", "blurb": "The light the scene is in; its own, as the scene lights itself.", "type": "choice",
 		"options": ["own", "lamplight", "candlelight", "daylight", "dusk", "moonlight", "darkness"], "default": "own",
 		"roll": ["lamplight", "candlelight", "daylight", "dusk", "moonlight"]},
 	"brightness": {"label": "Brightness", "blurb": "How bright the whole scene is, over its light's own: 1 as the light is.",
 		"type": "number",
 		"min": 0.25, "max": 2.5, "default": 1.0, "roll": [0.85, 1.25, 0.05]},
 	"lamp": {"label": "Lamp", "blurb": "Whether the lamp at the work is on: as the light has it (moonlight, daylight and candlelight put it out), or switched on or off whatever the light.",
-		"type": "enum", "options": ["light", "on", "off"], "labels": {"light": "As the light has it", "on": "On", "off": "Off"},
+		"type": "choice", "options": ["light", "on", "off"], "labels": {"light": "As the light has it", "on": "On", "off": "Off"},
 			"default": "light"},
 }
 ## What a room's fill can be told ([method room_of], [Lights]' `sky`): its color, how strong, and how much of it falls
@@ -183,7 +183,7 @@ const SKY_FIELDS := {
 ## where it comes from (degrees round) and how high, how strong, its color (unset, its own), how soft its shadows, how much cloud
 ## passes over it and what birds fly past.
 const SUN_FIELDS := {
-	"look": {"label": "Sun or moon", "blurb": "Whether it is the sun or the moon.", "type": "enum", "options": ["sun", "moon"],
+	"look": {"label": "Sun or moon", "blurb": "Whether it is the sun or the moon.", "type": "choice", "options": ["sun", "moon"],
 		"labels": {"sun": "The sun", "moon": "The moon"}, "default": "sun"},
 	"from": {"label": "From", "blurb": "Where round the room it comes from (degrees).", "type": "degrees", "default": 270.0,
 		"roll": [200.0, 340.0, 1.0]},
@@ -196,12 +196,12 @@ const SUN_FIELDS := {
 		"roll": [0.1, 0.35]},
 	"clouds": {"label": "Clouds", "blurb": "How much cloud passes over it: 0 a clear sky.", "type": "fraction", "default": 0.0,
 		"roll": [0.0, 0.4, 0.05]},
-	"birds": {"label": "Birds", "blurb": "Birds whose shadows cross it now and then, or none.", "type": "enum",
+	"birds": {"label": "Birds", "blurb": "Birds whose shadows cross it now and then, or none.", "type": "choice",
 		"options": ["none", "pigeon", "crow", "gull", "swallow"], "default": "none"},
 }
 ## What a light in the room can be told ([Lights]' `lamps`): what it is, where round the room it is, and how strong.
 const ROOM_LAMP_FIELDS := {
-	"look": {"label": "What it is", "blurb": "What the light is.", "type": "enum",
+	"look": {"label": "What it is", "blurb": "What the light is.", "type": "choice",
 		"options": ["screen", "street lamp", "candles", "fire", "lantern"], "default": "street lamp"},
 	"from": {"label": "From", "blurb": "Where round the room it is (degrees).", "type": "degrees", "default": 180.0,
 		"roll": [0.0, 360.0, 1.0]},
@@ -234,7 +234,7 @@ const BEAM_FIELDS := {
 	"spread": {"label": "Spread", "blurb": "How much each beam opens as it goes (degrees): 0 a column, more a cone.",
 		"type": "number",
 		"min": 0.0, "max": 15.0, "default": 4.0, "roll": [1.5, 7.0, 0.5]},
-	"palette": {"label": "Colors", "blurb": "The colors the beams draw from.", "type": "enum",
+	"palette": {"label": "Colors", "blurb": "The colors the beams draw from.", "type": "choice",
 		"options": ["club", "rainbow", "warm", "cool", "ice", "one"], "default": "club",
 			"roll": ["club", "rainbow", "warm", "cool"]},
 	"color": {"label": "Color", "blurb": "One color for every beam; unset, the palette's.", "type": "color", "default": ""},
@@ -345,7 +345,7 @@ const FOG_FIELDS := {
 	"grain": {"label": "Swirls", "blurb": "How big its swirls and billows are (cm).", "type": "number", "min": 3.0, "max": 200.0,
 		"default": 30.0, "roll": [15.0, 60.0, 1.0]},
 	"activation": {"label": "Activation", "blurb": "The curve that turns its swirls into fog and clear air: smooth, billows with gaps, thin wisps, sharp-edged clumps, or folds like poured smoke.",
-		"type": "enum", "default": "smooth", "roll": ["smooth", "billows", "wisps"]},
+		"type": "choice", "default": "smooth", "roll": ["smooth", "billows", "wisps"]},
 	"chaos": {"label": "Chaos", "blurb": "How irregular it all is: 0 even - its sway and gusts regular, its swirls as drawn; 1 wild - swings and gusts of every length, swirls folded into themselves, thick and thin from place to place.",
 		"type": "fraction", "default": 0.25, "roll": [0.1, 0.45, 0.05]},
 	"rolls": {"label": "Rolls", "blurb": "How much it rolls and turns over as it goes.", "type": "fraction", "default": 0.35,
@@ -399,8 +399,8 @@ const FOG_LOOKS := {
 ## own, [method fields_of]).
 const SOUND_FIELDS := {
 	"rain": {"strength": {"label": "Strength", "blurb": "How hard it rains.", "type": "fraction", "roll": [0.3, 0.6, 0.05]},
-		"on": {"label": "On", "blurb": "What it falls on.", "type": "enum", "roll": ["window", "roof", "leaves"]}},
-	"wind": {"through": {"label": "Through", "blurb": "What it blows through.", "type": "enum",
+		"on": {"label": "On", "blurb": "What it falls on.", "type": "choice", "roll": ["window", "roof", "leaves"]}},
+	"wind": {"through": {"label": "Through", "blurb": "What it blows through.", "type": "choice",
 		"roll": ["eaves", "trees", "open"]},
 		"strength": {"label": "Strength", "blurb": "How hard it blows: 0.2 a breath, 0.5 a breeze, 1 a strong wind.",
 			"type": "fraction", "roll": [0.2, 0.5, 0.05]},
@@ -414,7 +414,7 @@ const SOUND_FIELDS := {
 	"fire": {"size": {"label": "Size", "blurb": "How big the fire is.", "type": "fraction", "roll": [0.3, 0.6, 0.05]},
 		"distance": {"label": "Distance", "blurb": "How far off it burns.", "type": "fraction", "roll": [0.3, 0.7, 0.05]}},
 	"insects": {"strength": {"label": "Strength", "blurb": "How loud they are.", "type": "fraction", "roll": [0.25, 0.55, 0.05]},
-		"sort": {"label": "Kind", "blurb": "Which insects sing.", "type": "enum", "roll": ["crickets", "cicadas"]},
+		"sort": {"label": "Kind", "blurb": "Which insects sing.", "type": "choice", "roll": ["crickets", "cicadas"]},
 		"amount": {"label": "How many", "blurb": "A lone cricket to a whole field of them; a few cicadas to a chorus.",
 			"type": "fraction",
 			"default": 0.25, "roll": [0.1, 0.5, 0.05]},
@@ -426,7 +426,7 @@ const SOUND_FIELDS := {
 		"distance": {"label": "Distance", "blurb": "How far off it runs.", "type": "fraction", "roll": [0.4, 0.8, 0.05]}},
 	"water": {"size": {"label": "Size", "blurb": "How big the waves are.", "type": "fraction", "roll": [0.25, 0.5, 0.05]},
 		"distance": {"label": "Distance", "blurb": "How far off the water is.", "type": "fraction", "roll": [0.4, 0.8, 0.05]},
-		"sort": {"label": "Kind", "blurb": "What the water is.", "type": "enum", "roll": ["shore", "dock"]}},
+		"sort": {"label": "Kind", "blurb": "What the water is.", "type": "choice", "roll": ["shore", "dock"]}},
 	"creatures": {"size": {"label": "Size", "blurb": "From small, quick and high to large, slow and deep.", "type": "fraction",
 		"default": 0.3, "roll": [0.1, 0.7, 0.05]},
 		"breath": {"label": "Breath", "blurb": "From a clear voice to a breathy one.", "type": "fraction", "default": 0.4,
@@ -669,7 +669,7 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 		for k: Variant in out:
 			var f: Dictionary = out[k]
 			var fallback: Variant = Types.resolve(f).get("min", 0.0)
-			if String(f["type"]) == "enum":
+			if String(Types.resolve(f).get("control", "")) == "choice":
 				f["options"] = _heard_table(part, k).keys()
 				fallback = (f["options"] as Array)[0]
 			f["default"] = spec.get(_heard_key(k), f.get("default", fallback))

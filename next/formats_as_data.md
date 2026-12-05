@@ -60,8 +60,8 @@ next.
    desk follows its words on the spine (captions off, never holding a plan back; told `hold_past` and `forget_past` as the words
    grow). When a pen does each thing on a page, against the words, is its `pen` part's plan (`PenPart`, `world/`): any format
    naming `pen` gets it, its `page` part (`PagePart`, `world/`) handing it the actions as they are laid out (`plan_actions`) and
-   answering what it asks through the format (`page_now`, `page_point`, `target_box`, `page_during`, `page_rest_near`,
-   `page_park`, `page_head`, `page_length`, `page_opening`, `page_in_hand_by`). The page is the pad on the set, its ink laid as
+   answering what it asks on its typed state (`PageState`: `now`, `action_point`, `target_box`, `pen_during`, `rest_near`,
+   `park`, `head`, `length_of`, `in_hand_by`; `page_opening` through the format). The page is the pad on the set, its ink laid as
    the plan says, the pen picked up and set down and the pages turned; a letter or an episode changes it by answering its
    `writing_*` questions, and it asks the show `opening_held_at` and `camera_lead`. The desk (`DeskPart`) keeps its own: the
    lesson laid out on the page when the page asks (`writing_lay_out`), its lamp and light, and its camera on the written line. It keeps to the desk

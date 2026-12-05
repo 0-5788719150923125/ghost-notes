@@ -51,7 +51,7 @@ func _bar() -> VScrollBar:
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
 	_log = ProjectSettings.globalize_path(DIR).path_join("godot.log")
-	DirAccess.remove_absolute(_log)
+	Files.remove(_log)
 	_say(200, 0)
 	_con = ConsoleView.new()
 	add_child(_con)
@@ -82,7 +82,7 @@ func _run() -> void:
 	_ok(_con._at_bottom(), "opened from closed, it is at the bottom, wherever it was left")
 	_con.queue_free()
 	await get_tree().process_frame
-	DirAccess.remove_absolute(_log)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR))
+	Files.remove(_log)
+	Files.remove(DIR)
 	print("console_check: ", "ok" if _fails == 0 else "%d failed" % _fails)
 	get_tree().quit(1 if _fails > 0 else 0)

@@ -11,6 +11,10 @@ class_name Files
 ## place anywhere else. A path may be `user://`, `res://` or absolute. Since every write lands here, so does knowing when a file
 ## read often must be read again ([method held]).
 ##
+## IT IS THE ONE PLACE A FILE IS TAKEN AWAY too ([method remove], [method remove_tree], [method trash]; `docs.py --check` fails
+## `DirAccess.remove_absolute` or `OS.move_to_trash` anywhere else), so one guard says what never goes ([method unremovable]):
+## the root of anything, and in a test's launch whatever is not the test's own.
+##
 ## Test: tests/core/files_check.gd.
 
 ## The owner's alone: to read and write a file, and to enter a folder ([method write_private]).
@@ -239,6 +243,123 @@ static func stream(path: String, append := false) -> FileAccess:
 static func patch(path: String) -> FileAccess:
 	_wrote(ProjectSettings.globalize_path(path))
 	return FileAccess.open(ProjectSettings.globalize_path(path), FileAccess.READ_WRITE) if FileAccess.file_exists(path) else null
+
+
+## Words a test's own entry of `user://` is named with ([method unremovable]): it is named for its test.
+const TEST_WORDS := ["check", "unit", "probe", "test"]
+## The window a render boots into, written beside the project for its run and taken away after: a test of an export's size writes
+## and takes it away as the export does.
+const RENDER_OVERRIDE := "res://override.cfg"
+
+
+## The file (or empty folder) at [param path] taken away. "" once nothing is there (nor was), else why not ([method unremovable]).
+static func remove(path: String) -> String:
+	var full := ProjectSettings.globalize_path(path).simplify_path()
+	var why := _refused(full)
+	return why if not why.is_empty() else _gone(full)
+
+
+## The folder at [param dir] taken away with everything in it, a link inside taken as a link, never followed (a file at [param
+## dir] goes as [method remove] takes it). "" once nothing is there (nor was), else why not ([method unremovable]).
+static func remove_tree(dir: String) -> String:
+	var full := ProjectSettings.globalize_path(dir).simplify_path()
+	var why := _refused(full)
+	if not why.is_empty():
+		return why
+	return _emptied(full) if DirAccess.dir_exists_absolute(full) and not _is_link(full) else _gone(full)
+
+
+## The file or folder at [param path] moved to the system's trash, so a mistaken yes is a trip there rather than a loss. A test
+## never fills the author's trash: it is refused in a test's launch. "" done, else why not ([method unremovable]).
+static func trash(path: String) -> String:
+	var full := ProjectSettings.globalize_path(path).simplify_path()
+	var why := _refused(full)
+	if why.is_empty() and is_probe_launch(OS.get_cmdline_args()):
+		why = "a test never fills the author's trash"
+		push_error("ghost: Files will not trash %s: %s" % [path, why])
+	if not why.is_empty():
+		return why
+	var err := OS.move_to_trash(full)
+	return "" if err == OK else "could not move %s to the trash (%s)" % [path, error_string(err)]
+
+
+## Why the file or folder at [param path] may not be taken away, "" where it may. Never the root of anything: a path of no folder
+## below a filesystem's root, a folder holding home, the user data folder, the system's temp folder or the repo (or its `dist/`),
+## and no folder directly in `user://` (each holds all of one kind of thing: the notes, the episodes). In a test's launch,
+## [param test], only a test's own: what is under the system's temp folder (a `DirAccess.create_temp` folder among it), under the
+## repo's `dist/`, in an entry of `user://` named for its test ([constant TEST_WORDS]: a seam's root set aside, its scratch), or
+## a render's [constant RENDER_OVERRIDE].
+static func unremovable(path: String, test: bool) -> String:
+	var full := ProjectSettings.globalize_path(path).simplify_path()
+	if full.count("/") < 2:
+		return "it is a filesystem's root, or a folder right under one"
+	var user := OS.get_user_data_dir()
+	var temp := OS.get_temp_dir().simplify_path()
+	var dist := ProjectSettings.globalize_path("res://dist").simplify_path()
+	for top: String in [OS.get_environment("HOME"), user, temp, ProjectSettings.globalize_path("res://").simplify_path(), dist]:
+		if not top.is_empty() and (top + "/").begins_with(full + "/"):
+			return "it holds %s" % top
+	var in_user := full.trim_prefix(user + "/").get_slice("/", 0) if full.begins_with(user + "/") else ""
+	var named_for_a_test := TEST_WORDS.any(func(w: String) -> bool: return in_user.contains(w))
+	if full.get_base_dir() == user and DirAccess.dir_exists_absolute(full) and not (test and named_for_a_test):
+		return "it holds all of one kind of thing"
+	var a_render := full == ProjectSettings.globalize_path(RENDER_OVERRIDE).simplify_path()
+	if test and not (full.begins_with(temp + "/") or full.begins_with(dist + "/") or named_for_a_test or a_render):
+		return "a test takes away only its own: under the system's temp folder, the repo's dist/, or a user:// entry named for it"
+	return ""
+
+
+## Whether this process is a test: booted at a scene under `res://tests/` (a probe; each run_boot_probe.sh run boots its own
+## `tests/_probe_<pid>.tscn`), or running a script from tests/ with `--script` (a SceneTree gate) - read off [param args], the
+## command line, so it is known before any autoload is up and on any thread.
+static func is_probe_launch(args: PackedStringArray) -> bool:
+	for i in args.size():
+		var a := args[i]
+		if a.begins_with("res://tests/") and a.ends_with(".tscn"):
+			return true
+		if a == "--script" and i + 1 < args.size() \
+				and args[i + 1].trim_prefix("res://").begins_with("tests/"):
+			return true
+	return false
+
+
+## [method unremovable] for this process, said once through push_error where it refuses.
+static func _refused(full: String) -> String:
+	var why := unremovable(full, is_probe_launch(OS.get_cmdline_args()))
+	if not why.is_empty():
+		push_error("ghost: Files will not take away %s: %s" % [full, why])
+	return why
+
+
+## [param full] (absolute) taken away: "" once nothing is there.
+static func _gone(full: String) -> String:
+	if not FileAccess.file_exists(full) and not DirAccess.dir_exists_absolute(full) and not _is_link(full):
+		return ""
+	_wrote(full)
+	return "" if DirAccess.remove_absolute(full) == OK else "could not remove " + full
+
+
+## Whether [param full] (absolute) is a link, a broken one too.
+static func _is_link(full: String) -> bool:
+	var d := DirAccess.open(full.get_base_dir())
+	return d != null and d.is_link(full)
+
+
+## Everything in the folder [param full] taken away, hidden ones too, then the folder: "" done, else the first that would not go.
+static func _emptied(full: String) -> String:
+	var d := DirAccess.open(full)
+	if d == null:
+		return "could not open " + full
+	d.include_hidden = true
+	var why := ""
+	for name in d.get_directories():
+		var p := full.path_join(name)
+		var w := _gone(p) if d.is_link(name) else _emptied(p)
+		why = why if not why.is_empty() else w
+	for name in d.get_files():
+		var w := _gone(full.path_join(name))
+		why = why if not why.is_empty() else w
+	return why if not why.is_empty() else _gone(full)
 
 
 ## How many bytes the file at [param path] holds, -1 where there is none.

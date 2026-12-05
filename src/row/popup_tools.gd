@@ -7,7 +7,9 @@ class_name PopupTools
 ## and from above and the side ([PopupStudio]), and refine one layer's painting with only what it asks changed. The cover
 ## likewise: looked at closed as the show opens on it, its picture sized and placed in its room between the title and the author
 ## ([method BoundBookPart.cover_plan]), refined or given a painting of its own in place of the script's. The design is kept at
-## each change and handed to a playing book at once. The script's words are never touched. Served as tools ([AgentTools]).
+## each change and handed to a playing book at once. The script's words are never touched. Served as tools ([AgentTools]); what
+## the engineer reads of them and their answers, and the line its Pipeline row shows ([member doing]), is
+## rules/popup/engineer.yaml's.
 
 ## The studio that photographs a spread, by path: loaded when a look is asked for (it draws through the app's own stage, which
 ## a bare test has none of).
@@ -23,27 +25,21 @@ const LAYER := {"type": "object", "properties": {
 	"folds": {"type": "array", "items": {"type": "number"}}, "turns": {"type": "array", "items": {"type": "number"}},
 	"at": {"type": "integer"}, "aspect": {"type": "number"}, "hidden": {"type": "boolean"}}}
 
+const RULES := "popup/engineer"
 const TOOLS := {
-	"scenes": {"label": "Scenes", "blurb": "Every scene: its words, the script's brief for its spread, and its layers as they stand (each one's picture, whether it is painted, and its shape, width over height).",
-		"writes": "nothing", "by": "_scenes_said"},
-	"stand": {"label": "Stand", "blurb": "Set scene `scene`'s layers: `back` its scenery, `floor` a floor printed flat under everything ({\"picture\": ...} only), `pieces` its cut-outs farthest back first, at most {most}. Each layer's `picture` is what is painted for it; a picture not painted yet is painted now (a minute or two each). A cut-out's `kind` names what it shows, its real height named once for the book in `sizes` (kind to meters), or its own `size` in meters; `scale` is how tall a meter stands at the spine's depth on this scene's spread. A layer left out is kept as it was; an empty `pieces` list stands none; `sizes` adds to or changes the book's. Answers with how each layer stands.",
-		"args": {"scene": {"type": "integer"}, "back": LAYER, "floor": LAYER, "pieces": {"type": "array", "items": LAYER},
+	"scenes": {"writes": "nothing", "by": "_scenes_said"},
+	"stand": {"args": {"scene": {"type": "integer"}, "back": LAYER, "floor": LAYER, "pieces": {"type": "array", "items": LAYER},
 			"scale": {"type": "number"}, "sizes": {"type": "object", "additionalProperties": {"type": "number"}}},
 		"required": ["scene"], "writes": "note", "by": "_stand_now"},
-	"wait": {"label": "Wait", "blurb": "Wait until scene `scene`'s pictures are painted, or `seconds` (at most {wait_most}) pass; says what landed and what failed.",
-		"args": {"scene": {"type": "integer"}, "seconds": {"type": "number"}}, "required": ["scene"], "writes": "nothing",
+	"wait": {"args": {"scene": {"type": "integer"}, "seconds": {"type": "number"}}, "required": ["scene"], "writes": "nothing",
 		"by": "_wait_now"},
-	"look": {"label": "Look", "blurb": "Render scene `scene`'s spread open, as the show sees it from in front and above (`front`), from straight above (`above`) and from its right side (`side`). `views` picks which (all three by default). A layer not painted yet stands as a plain card.",
-		"args": {"scene": {"type": "integer"}, "views": {"type": "array", "items": {"type": "string"}}}, "required": ["scene"],
-		"writes": "nothing", "by": "_look_now"},
-	"refine": {"label": "Refine", "blurb": "Paint one layer of scene `scene` again with only `ask` changed (its composition kept): `layer` is \"back\", \"floor\" or the number of its cut-out (0 the farthest back). Its place in the design stays.",
-		"args": {"scene": {"type": "integer"}, "layer": {"type": "string"}, "ask": {"type": "string"}},
+	"look": {"args": {"scene": {"type": "integer"}, "views": {"type": "array", "items": {"type": "string"}}},
+		"required": ["scene"], "writes": "nothing", "by": "_look_now"},
+	"refine": {"args": {"scene": {"type": "integer"}, "layer": {"type": "string"}, "ask": {"type": "string"}},
 		"required": ["scene", "layer", "ask"], "writes": "note", "by": "_refine_now"},
-	"look_cover": {"label": "Look at the cover", "blurb": "Render the book closed, its cover as the show sees it before the book opens: the title and the author lettered on the book's own cover, and the picture on its plate between them.",
-		"writes": "nothing", "by": "_look_cover_now"},
-	"cover": {"label": "Cover", "blurb": "Set the cover's picture, and say how the cover stands. `scale` ({least} to 1) is the picture's size as a share of the largest it may stand in its room between the title and the author; `x` and `y` (-1 to 1) move it across what the room leaves round it, -1 to the room's left or top edge, 1 to its right or bottom, 0 centered. `picture` says a new painting for the cover in place of the script's (a minute or two); `ask` paints the cover's picture again with only that changed. What is left out is kept.",
-		"args": {"scale": {"type": "number"}, "x": {"type": "number"}, "y": {"type": "number"}, "picture": {"type": "string"},
-			"ask": {"type": "string"}}, "writes": "note", "by": "_cover_now"},
+	"look_cover": {"writes": "nothing", "by": "_look_cover_now"},
+	"cover": {"args": {"scale": {"type": "number"}, "x": {"type": "number"}, "y": {"type": "number"},
+			"picture": {"type": "string"}, "ask": {"type": "string"}}, "writes": "note", "by": "_cover_now"},
 }
 
 ## The note's path: its design is kept in its folder.
@@ -64,9 +60,7 @@ var _shapes := {}                # picture key -> width / height of its painting
 
 
 func instructions() -> String:
-	return ("look_cover renders the closed book's cover and cover sets its picture; scenes says every scene's words, brief and "
-		+ "layers; stand sets a scene's layers and has new pictures painted; wait lets them land; look renders the spread; refine "
-		+ "repaints one layer with only what you ask changed. Look after every change.")
+	return say("instructions")
 
 
 func _words() -> Dictionary:
@@ -75,12 +69,12 @@ func _words() -> Dictionary:
 
 func _refuse(_name: String) -> Dictionary:
 	if _note_words().is_empty():
-		return {"error": "The note is closed: the author has left it. Stop here."}
+		return {"error": reply("closed")}
 	return {}
 
 
 func _no_tool(name: String) -> Dictionary:
-	return {"error": "no tool '%s'" % name}
+	return {"error": reply("no_tool", {"name": name})}
 
 
 ## The note's words as they stand, "" once it is closed.
@@ -93,59 +87,55 @@ func _note_words() -> String:
 var doing := ""
 
 
+## [member doing] said for a call to [param tool] (its rules' `doing`), on the scene [param args] names.
+func _doing(tool: String, args: Dictionary = {}) -> void:
+	doing = say("doing", {tool: true, "scene": int(args.get("scene", 0)) + 1})
+
+
 func _scenes_said() -> Dictionary:
-	doing = "reading the scenes"
+	_doing("scenes")
 	return {"text": scenes_text(_note_words())}
 
 
 func _stand_now(args: Dictionary) -> Dictionary:
-	doing = "scene %d: placing its layers" % (int(args.get("scene", 0)) + 1)
+	_doing("stand", args)
 	return _stand(_note_words(), args)
 
 
 func _wait_now(args: Dictionary) -> Dictionary:
-	doing = "scene %d: waiting for its paintings" % (int(args.get("scene", 0)) + 1)
+	_doing("wait", args)
 	return await _wait(_note_words(), args)
 
 
 func _look_now(args: Dictionary) -> Dictionary:
-	doing = "scene %d: looking at the spread" % (int(args.get("scene", 0)) + 1)
+	_doing("look", args)
 	return await _look(_note_words(), args)
 
 
 func _refine_now(args: Dictionary) -> Dictionary:
-	doing = "scene %d: repainting a layer" % (int(args.get("scene", 0)) + 1)
+	_doing("refine", args)
 	return _refine(_note_words(), args)
 
 
 func _look_cover_now() -> Dictionary:
-	doing = "the cover: looking"
+	_doing("look_cover")
 	return await _look_cover(_note_words())
 
 
 func _cover_now(args: Dictionary) -> Dictionary:
-	doing = "the cover: setting it"
+	_doing("cover")
 	return _cover(_note_words(), args)
 
 
 ## The cover of [param words] as the engineer is told it: its title and author, its picture's words and whether it is painted,
 ## and where the picture sits in its room.
 func cover_text(words: String) -> String:
-	var out := PackedStringArray()
-	var title := FrontMatter.field_of(words, "book")
-	var by := FrontMatter.field_of(words, "author")
-	out.append("Title: %s" % (title if not title.is_empty() else "none"))
-	out.append("Author: %s" % (by if not by.is_empty() else "none"))
 	var pic := _cover_picture(words)
-	if pic.is_empty():
-		out.append("Picture: none - the cover is plain cloth with its title in gilt.")
-	else:
-		out.append("Picture: \"%s\" (%s; %s)" % [String(pic["prompt"]), _painted_said(String(pic["key"])),
-			"the cover's own" if bool(pic["own"]) else "the script's"])
 	var c := PopupDesign.cover_of(design)
-	out.append("Its place: %.2f of the largest it may stand, x %.2f, y %.2f" % [float(c.get("scale", 1.0)),
-		float(c.get("x", 0.0)), float(c.get("y", 0.0))])
-	return "\n".join(out)
+	return reply("cover", {"title": FrontMatter.field_of(words, "book"), "author": FrontMatter.field_of(words, "author"),
+		"has_picture": not pic.is_empty(), "picture": String(pic.get("prompt", "")),
+		"painted": _painted_said(String(pic["key"])) if not pic.is_empty() else "", "own": bool(pic.get("own", false)),
+		"scale": "%.2f" % float(c.get("scale", 1.0)), "x": "%.2f" % float(c.get("x", 0.0)), "y": "%.2f" % float(c.get("y", 0.0))})
 
 
 ## The cover's picture: the design's own, else the script's (`<!-- image (cover): -->`) - `{key, prompt, placement, own}`, {}
@@ -170,7 +160,7 @@ func _cover(words: String, args: Dictionary) -> Dictionary:
 		var lo := BoundBookPart.COVER_LEAST if k == "scale" else -1.0
 		var v := float(args[k])
 		if v < lo - 1e-6 or v > 1.0 + 1e-6:
-			said.append("%s %.2f is outside %.2f to 1: kept to it." % [k, v, lo])
+			said.append(reply("outside", {"name": k, "value": "%.2f" % v, "least": "%.2f" % lo}))
 		c[k] = clampf(v, lo, 1.0)
 	var asked := String(args.get("picture", "")).strip_edges()
 	if not asked.is_empty():
@@ -182,60 +172,50 @@ func _cover(words: String, args: Dictionary) -> Dictionary:
 		var st := String(state.call(String(pic["key"]))) if state.is_valid() else "missing"
 		if st == "missing" or st == "error":
 			var why := String(paint.call({"key": pic["key"], "prompt": pic["prompt"], "placement": pic["placement"]})) \
-				if paint.is_valid() else "nothing paints here"
-			said.append("Its new picture is being painted - wait, then look at the cover." if why.is_empty()
-				else "Its picture was not asked for: %s" % why)
+				if paint.is_valid() else reply("no_painter")
+			said.append(reply("cover_painting") if why.is_empty() else reply("cover_unasked", {"why": why}))
 	var ask := String(args.get("ask", "")).strip_edges()
 	if not ask.is_empty():
 		if pic.is_empty():
-			return {"error": "The cover has no picture to paint again: give it one with `picture`."}
+			return {"error": reply("cover_bare")}
 		if String(state.call(String(pic["key"]))) != "ready":
-			return {"error": "The cover's picture is not painted yet: wait for it first."}
+			return {"error": reply("cover_unpainted")}
 		var why := String(redo.call({"key": pic["key"], "prompt": pic["prompt"], "placement": pic["placement"]}, ask)) \
-			if redo.is_valid() else "nothing paints here"
+			if redo.is_valid() else reply("no_painter")
 		if not why.is_empty():
 			return {"error": why}
-		said.append("Its picture is being painted again with that changed - look at the cover once it lands.")
-	said.insert(0, "The cover stands so (kept):\n%s" % cover_text(words))
+		said.append(reply("cover_repainting"))
+	said.insert(0, reply("cover_set", {"cover": cover_text(words)}))
 	return {"text": "\n".join(said)}
 
 
 func _look_cover(words: String) -> Dictionary:
 	if DisplayServer.get_name() == "headless":
-		return {"text": "This session can take no pictures."}
+		return {"text": reply("no_pictures")}
 	var doc: Dictionary = (document.call() as Dictionary).duplicate() if document.is_valid() else {}
 	doc["source"] = words
 	doc["title"] = FrontMatter.field_of(words, "title")
 	doc["popup"] = design
 	var images: Array = await (load(STUDIO) as GDScript).call("look_cover", doc)
-	return {"text": "The cover, closed, as the show opens on it.", "images": images}
+	return {"text": reply("cover_seen"), "images": images}
 
 
 ## Every scene of [param words] as the engineer is told it: its words, its brief and its layers as they stand.
 func scenes_text(words: String) -> String:
-	var out := PackedStringArray()
 	var sizes: Variant = design.get("sizes")
-	out.append("The book's sizes (each kind's real height, meters): %s"
-		% (JSON.stringify(sizes) if sizes is Dictionary and not (sizes as Dictionary).is_empty() else "none named yet"))
-	out.append("")
+	var out := PackedStringArray([reply("sizes", {"sizes": JSON.stringify(sizes)
+		if sizes is Dictionary and not (sizes as Dictionary).is_empty() else ""}), ""])
 	for sc: Variant in _scenes(words):
 		var d: Dictionary = sc
 		var n := int(d["index"])
-		out.append("SCENE %d" % n)
-		out.append("Words: %s" % String(d["words"]))
-		if not String(d["brief"]).is_empty():
-			out.append("Brief: %s" % String(d["brief"]))
-		for m: Variant in d["marks"]:
-			out.append("The script's own picture (%s): \"%s\"" % [String(m["role"]), String(m["prompt"])])
 		var entry := PopupDesign.scene_of(design, n)
-		out.append("A meter stands %.3f tall at the spine's depth on this spread." % PopupDesign.scale_of(entry))
-		if not PopupDesign.layered(entry):
-			out.append("Layers: none yet.")
-		else:
+		var layers: Array = []
+		if PopupDesign.layered(entry):
 			for l: Variant in _layers(n):
-				out.append("Layer %s: \"%s\" (%s) %s" % [String(l["layer"]), String(l["prompt"]), _painted_said(String(l["key"])),
-					JSON.stringify(_geometry(l["piece"]))])
-		out.append("")
+				layers.append({"layer": String(l["layer"]), "prompt": String(l["prompt"]),
+					"painted": _painted_said(String(l["key"])), "shape": JSON.stringify(_geometry(l["piece"]))})
+		out.append(reply("scene", {"index": n, "words": String(d["words"]), "brief": String(d["brief"]), "marks": d["marks"],
+			"scale": "%.3f" % PopupDesign.scale_of(entry), "layered": PopupDesign.layered(entry), "layers": layers}))
 	return "\n".join(out)
 
 
@@ -243,8 +223,8 @@ func _painted_said(key: String) -> String:
 	var st := String(state.call(key)) if state.is_valid() else "missing"
 	var shape := _shape_of(key)
 	if st == "ready" and shape > 0.0:
-		return "painted, %.2f wide for each of its tall" % shape
-	return {"queued": "waiting to be painted", "running": "being painted", "error": "its painting failed"}.get(st, "not painted")
+		return reply("painted", {"shape": "%.2f" % shape})
+	return reply("unpainted", {st: true})
 
 
 ## A layer's design without its picture's words, for the listing.
@@ -316,7 +296,7 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 	var count := _scenes(words).size()
 	var n := int(args.get("scene", -1))
 	if n < 0 or n >= count:
-		return {"error": "There is no scene %d: they run 0 to %d." % [n, count - 1]}
+		return {"error": reply("no_scene_of", {"scene": n, "last": count - 1})}
 	var spreads: Array = design.get("spreads", []) if design.get("spreads") is Array else []
 	while spreads.size() <= n:
 		spreads.append({})
@@ -335,7 +315,7 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 	if args.get("pieces") is Array:
 		var pieces: Array = (args["pieces"] as Array).filter(func(p: Variant) -> bool: return p is Dictionary)
 		if pieces.size() > PopupDesign.MOST:
-			return {"error": "A spread stands at most %d cut-outs; %d were given." % [PopupDesign.MOST, pieces.size()]}
+			return {"error": reply("too_many", {"most": PopupDesign.MOST, "given": pieces.size()})}
 		entry["pieces"] = pieces
 	spreads[n] = entry
 	design["spreads"] = spreads
@@ -349,24 +329,21 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 		var st := String(state.call(key)) if state.is_valid() else "missing"
 		if st == "missing" or st == "error":
 			var why := String(paint.call({"key": key, "prompt": l["prompt"], "placement": l["placement"]})) if paint.is_valid() \
-				else "nothing paints here"
+				else reply("no_painter")
 			if why.is_empty():
 				asked += 1
 			else:
-				said.append("Layer %s's picture was not asked for: %s" % [String(l["layer"]), why])
+				said.append(reply("layer_unasked", {"layer": String(l["layer"]), "why": why}))
 		if String(l["role"]) == "floor":
-			said.append("Layer floor: printed flat across the band above the words")
+			said.append(reply("floor_stands"))
 			continue
 		var shape := _shape_of(key)
 		var p: Dictionary = l["piece"]
 		var aspect := maxf(float(p.get("aspect", PopupPart.SCENERY["aspect"])), 0.3) if String(l["role"]) == "back" \
 			else (shape if shape > 0.0 else 0.8)
-		said.append("Layer %s: %s" % [String(l["layer"]), _stood(p, aspect, words_z, shape <= 0.0 and String(l["role"]) != "back",
-			float(heights.get(String(l["layer"]), -1.0)), entry)])
-	var head := "Scene %d stands so (kept)" % n
-	if asked > 0:
-		head += "; %d new picture%s being painted - wait, then look" % [asked, "" if asked == 1 else "s"]
-	return {"text": "%s:\n%s" % [head, "\n".join(said)]}
+		said.append(reply("layer_stands", {"layer": String(l["layer"]), "stood": _stood(p, aspect, words_z,
+			shape <= 0.0 and String(l["role"]) != "back", float(heights.get(String(l["layer"]), -1.0)), entry)}))
+	return {"text": reply("stood", {"scene": n, "asked": asked, "one": asked == 1, "layers": "\n".join(said)})}
 
 
 ## How tall each cut-out of scene [param n] stands, by its layer's name ([method PopupPart.stood_heights]): its size at the
@@ -396,7 +373,7 @@ func _heights(n: int, words_z: float) -> Dictionary:
 ## at [param stood] tall (its size at the spread's scale and depth, -1 for none), the scenery at its own height.
 func _stood(p: Dictionary, shape: float, words_z: float, guessed: bool, stood: float, entry: Dictionary) -> String:
 	if bool(p.get("hidden", false)):
-		return "lying flat, unseen"
+		return reply("flat")
 	var size := PopupDesign.size_of(design, p)
 	if stood > 0.0:
 		var q := p.merged({"height": stood}, true)
@@ -405,34 +382,25 @@ func _stood(p: Dictionary, shape: float, words_z: float, guessed: bool, stood: f
 		for f in (fp["feet"] as PackedVector2Array):
 			feet.append("(%.2f, %.2f)" % [f.x, f.y])
 		var full := PopupDesign.asked_height(design, entry, p)
-		var line := "%s %.2f m tall at depth %.2f stands %.2f tall, its creases' feet at %s" % [String(p.get("kind", "a thing")),
-			size, float(p.get("z", 0.0)), stood, ", ".join(feet)]
-		if guessed:
-			line += " (its painting's shape guessed until it is painted)"
-		if stood < full - 0.005:
-			line += " - the whole spread made %.0f%% smaller so its widest cut-out stays inside the page, off the words and folds flat" \
-				% (100.0 * (1.0 - stood / full))
-		return line
+		return reply("stands_sized", {"named": p.has("kind"), "kind": String(p["kind"]) if p.has("kind") else "",
+			"size": "%.2f" % size, "z": "%.2f" % float(p.get("z", 0.0)), "stood": "%.2f" % stood, "feet": ", ".join(feet),
+			"guessed": guessed, "shrunk": "%.0f" % (100.0 * (1.0 - stood / full)) if stood < full - 0.005 else ""})
 	if not p.has("z") or not p.has("height"):
-		return "where the book puts it (give z, and a kind or size, to place it)"
+		return reply("unplaced")
 	var fp := PopupPart.footprint(p, shape, words_z)
 	var h := float(fp["height"])
 	var asked := float(p.get("height", 0.4))
 	var feet := PackedStringArray()
 	for f in (fp["feet"] as PackedVector2Array):
 		feet.append("(%.2f, %.2f)" % [f.x, f.y])
-	var line := "%.2f tall, its creases' feet at %s" % [h, ", ".join(feet)]
-	if guessed:
-		line += " (its painting's shape guessed until it is painted)"
-	if h < asked - 0.005:
-		line += " - made smaller than the %.2f asked, to stay inside the page, off the words and fold flat" % asked
-	return line
+	return reply("stands", {"height": "%.2f" % h, "feet": ", ".join(feet), "guessed": guessed,
+		"asked": "%.2f" % asked if h < asked - 0.005 else ""})
 
 
 func _wait(words: String, args: Dictionary) -> Dictionary:
 	var n := int(args.get("scene", -1))
 	if n < 0 or n >= _scenes(words).size():
-		return {"error": "There is no scene %d." % n}
+		return {"error": reply("no_scene", {"scene": n})}
 	var until := Time.get_ticks_msec() + int(clampf(float(args.get("seconds", 120.0)), 1.0, float(WAIT_MOST)) * 1000.0)
 	var tree := Engine.get_main_loop() as SceneTree
 	while Time.get_ticks_msec() < until:
@@ -448,19 +416,17 @@ func _wait(words: String, args: Dictionary) -> Dictionary:
 	for l: Variant in _layers(n):
 		var key := String(l["key"])
 		var st := String(state.call(key)) if state.is_valid() else "ready"
-		var line := "Layer %s: %s" % [String(l["layer"]), _painted_said(key)]
-		if st == "error":
-			line += " - %s" % Illustrations.error_of(key)
-		said.append(line)
+		said.append(reply("layer_painted", {"layer": String(l["layer"]), "painted": _painted_said(key), "failed": st == "error",
+			"error": Illustrations.error_of(key) if st == "error" else ""}))
 	return {"text": "\n".join(said)}
 
 
 func _look(words: String, args: Dictionary) -> Dictionary:
 	var n := int(args.get("scene", -1))
 	if n < 0 or n >= _scenes(words).size():
-		return {"error": "There is no scene %d." % n}
+		return {"error": reply("no_scene", {"scene": n})}
 	if DisplayServer.get_name() == "headless":
-		return {"text": "This session can take no pictures."}
+		return {"text": reply("no_pictures")}
 	var views: Array = []
 	for v: Variant in (args.get("views", VIEWS) as Array):
 		if VIEWS.has(String(v)):
@@ -472,30 +438,30 @@ func _look(words: String, args: Dictionary) -> Dictionary:
 	doc["title"] = FrontMatter.field_of(words, "title")
 	doc["popup"] = design
 	var images: Array = await (load(STUDIO) as GDScript).call("look", doc, n, views)
-	return {"text": "Scene %d's spread, from %s." % [n, ", ".join(views)], "images": images}
+	return {"text": reply("spread_seen", {"scene": n, "views": ", ".join(views)}), "images": images}
 
 
 func _refine(words: String, args: Dictionary) -> Dictionary:
 	var n := int(args.get("scene", -1))
 	if n < 0 or n >= _scenes(words).size():
-		return {"error": "There is no scene %d." % n}
+		return {"error": reply("no_scene", {"scene": n})}
 	var which := String(args.get("layer", "")).strip_edges()
 	var found: Dictionary = {}
 	for l: Variant in _layers(n):
 		if String(l["layer"]) == which:
 			found = l
 	if found.is_empty():
-		return {"error": "Scene %d has no layer \"%s\"." % [n, which]}
+		return {"error": reply("no_layer", {"scene": n, "layer": which})}
 	if String(state.call(String(found["key"]))) != "ready":
-		return {"error": "Layer %s is not painted yet: wait for it first." % which}
+		return {"error": reply("layer_unpainted", {"layer": which})}
 	var ask := String(args.get("ask", "")).strip_edges()
 	if ask.is_empty():
-		return {"error": "Say what to change."}
+		return {"error": reply("no_ask")}
 	var why := String(redo.call({"key": found["key"], "prompt": found["prompt"], "placement": found["placement"]}, ask)) \
-		if redo.is_valid() else "nothing paints here"
+		if redo.is_valid() else reply("no_painter")
 	if not why.is_empty():
 		return {"error": why}
-	return {"text": "Layer %s is being painted again with that changed - wait, then look." % which}
+	return {"text": reply("layer_repainting", {"layer": which})}
 
 
 ## The design kept as the note's, and handed to a playing book.

@@ -44,7 +44,7 @@ func _init() -> void:
 	for check in [_chooses, _framing, _box, _put_back, _no_cheating, _painter]:
 		_ok((check as Callable).call() == true, "%s stopped part way (a script error - see above)"
 			% (check as Callable).get_method())
-	_remove_tree(ROOT)
+	Files.remove_tree(ROOT)
 	print("cards_choose_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails,
 		"" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
@@ -314,11 +314,3 @@ func _painter() -> bool:
 		"control: a look whose kind is a tarot deck is not painted as one")
 	print("cards_choose_check: painter - the card, back and room take the deck's kind, and only it")
 	return true
-
-
-func _remove_tree(path: String) -> int:
-	for d in DirAccess.get_directories_at(path):
-		_remove_tree(path.path_join(d))
-	for f in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(f))
-	return DirAccess.remove_absolute(path)

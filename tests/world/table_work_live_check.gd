@@ -145,7 +145,7 @@ func _build(acts: Variant) -> void:
 		a.store_string(JSON.stringify(acts))
 		a.close()
 	elif FileAccess.file_exists(DIR.path_join("acts.json")):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR.path_join("acts.json")))
+		Files.remove(DIR.path_join("acts.json"))
 	var positions := [{"name": "the base", "asks": "x", "work": "the ink is poured in"},
 		{"name": "the heart", "asks": "y", "work": "the herbs are ground"}]
 	var plan := {"look": {"candles": 0}, "spread": {"positions": positions}, "work_close": "the brew glows"}

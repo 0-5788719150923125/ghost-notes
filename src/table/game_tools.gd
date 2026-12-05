@@ -34,9 +34,13 @@ class_name GameTools
 ## at centimeters, several go together in one move, and no other map is laid. A turn passes ([method GameLedger.turn_to]) to a
 ## player asked and to whoever throws, its mark where it happens, so the view goes round to them ([Cameras] `seat`).
 ##
-## No game is named here: dice, fields, a board, a table of people. The rules are the brief's and the game master's.
+## No game is named here: dice, fields, a board, a table of people. The rules are the brief's and the game master's. What the game
+## master reads of its tools and their answers is rules/table/game_master.yaml's.
 
-const SUBMITTED := "submitted.json"
+const RULES := "table/game_master"
+## How dice are written, as the roll's words show them: notation, filled in here, since no rules file names a die a game is
+## known by.
+const NOTATIONS := "1d20+5, 2d20kh1+5, 8d6, 20d6>=3, 1d100, 4dF"
 ## How far a line may come in over the one before, when it says ([constant Manuscript.OVER]): less than half a second is heard as
 ## one voice handing straight on to the next.
 const OVER_LEAST := 0.5
@@ -56,99 +60,61 @@ const HEARD_MOST := 1500
 ## How long a player has to answer, in ms: past it, they said nothing.
 const ANSWER_MS := 180000
 ## The person at the table a call names.
-const WHO := {"type": "string", "description": "the person at the table: {people}"}
+const WHO := {"type": "string"}
 
-## `picture` is what the game master is told it is (next/tabletop.md), the angles, poses and effects filled in; on a model's board
-## (`diorama`) the board is the map, a place is a name on it, and several figures go together.
+## `picture`'s words take the angles, poses and effects; on a model's board (`diorama`) the board is the map, a place is a name on
+## it, and several figures go together.
 const TOOLS := {
-	"say": {"label": "Say", "blurb": "Lines said at the table, in order, each by one person. A line is only ever words a person says aloud. `over`: it comes in on the last line's last words, which are lost under it (true, or the seconds of overlap, at least half a second). `together`: it comes in with the last line, as a table reacts as one. Answered with how long the scene has run.",
-		"args": {"lines": {"type": "array", "items": {"type": "object", "properties": {
-			"who": WHO, "says": {"type": "string"}, "over": {"description": "true, or seconds"},
-				"together": {"type": "boolean"},
-				"chapter": {"type": "string", "description": "this line begins a chapter of the video, named so"}},
+	"say": {"args": {"lines": {"type": "array", "items": {"type": "object", "properties": {
+			"who": WHO, "says": {"type": "string"}, "over": {}, "together": {"type": "boolean"}, "chapter": {"type": "string"}},
 			"required": ["who", "says"]}}},
 		"required": ["lines"], "writes": "scene", "by": "_say"},
-	"delivery": {"label": "Delivery", "blurb": "Check how a line would be said before you write it: `terms`, what a [words]{terms} or <!-- delivery: terms --> mark would say. Answered with what each term does to the voice, and any word no delivery knows or that is set aside here. Nothing is said or written.",
-		"args": {"terms": {"type": "string"}}, "required": ["terms"], "writes": "nothing", "by": "_delivery"},
-	"roll": {"label": "Roll", "blurb": "Dice thrown onto the table, now, by the person named, from where they sit. Answered with what came up and, when it needed something, whether it made it: that stands, and nothing rolls it again. Say what the roll is for and who throws it BEFORE you know the result. Written as players write it: 1d20+5, 2d20kh1+5, 8d6, 20d6>=3, 1d100, 4dF.",
-		"args": {"who": WHO, "dice": {"type": "string"}, "why": {"type": "string"},
-			"needs": {"type": "string", "description": "what it must come to, decided now, before it lands, from what is happening: a number it must reach (15), a comparison (<=40 for a game rolled under, >=3 for counted successes), or none when nothing is to be reached (an amount, an order of turns, a table to read). Never changed after."},
-			"hidden": {"type": "boolean",
-				"description": "thrown behind a screen: the table sees and hears it land, and only the thrower knows"},
-			"watch": {"type": "boolean", "description": "whether the view comes back from the pictures to the table to watch it land: every throw is watched unless this is false - false for a small one"}},
+	"delivery": {"args": {"terms": {"type": "string"}}, "required": ["terms"], "writes": "nothing", "by": "_delivery"},
+	"roll": {"args": {"who": WHO, "dice": {"type": "string"}, "why": {"type": "string"}, "needs": {"type": "string"},
+			"hidden": {"type": "boolean"}, "watch": {"type": "boolean"}},
 		"required": ["who", "dice", "why", "needs"], "writes": "scene", "by": "_roll"},
-	"change": {"label": "Change", "blurb": "Write on a sheet: a field `by` a number, `to` a value, or `add` / `remove` from a list. Fields are named by you: the game's own. Answered with what it was and what it is.",
-		"args": {"who": {"type": "string"}, "field": {"type": "string"}, "by": {"type": "number"}, "to": {},
+	"change": {"args": {"who": {"type": "string"}, "field": {"type": "string"}, "by": {"type": "number"}, "to": {},
 			"add": {}, "remove": {}, "why": {"type": "string"}},
 		"required": ["who", "field"], "writes": "scene", "by": "_change"},
-	"map": {"label": "Map", "blurb": "Lay another map on the table. Whatever stood on the last comes off. `looks`: what it shows, from directly above, for the painter - any place at all, prepared or not. `size`: [across, down] in squares. `grid` false for a game measured with a tape, and `unit` what it measures in.",
-		"args": {"name": {"type": "string"}, "looks": {"type": "string"},
+	"map": {"args": {"name": {"type": "string"}, "looks": {"type": "string"},
 			"size": {"type": "array", "items": {"type": "number"}}, "grid": {"type": "boolean"}, "unit": {"type": "string"}},
 		"required": ["name", "looks"], "writes": "scene", "by": "_map", "when": "_on_map"},
-	"place": {"label": "Place", "blurb": "Set a figure on the map. `looks`: what it shows, for the painter. `owner`: the person who plays it, if anyone. `at`: [x, y], (0, 0) the map's far left.",
-		"args": {"figure": {"type": "string"}, "at": {"type": "array", "items": {"type": "number"}},
+	"place": {"args": {"figure": {"type": "string"}, "at": {"type": "array", "items": {"type": "number"}},
 			"looks": {"type": "string"}, "owner": {"type": "string"}},
 		"required": ["figure", "at", "looks"], "writes": "scene", "by": "_place", "when": "_on_map"},
-	"place_on_board": {"label": "Place", "tool": "place", "blurb": "Set a figure on the board. `at`: a place's name, or [x, z] in centimeters from the board's far left. `looks`: what the figure is, for the one who models it. `owner`: the person who plays it, if anyone.",
-		"args": {"figure": {"type": "string"}, "at": {"description": "a place's name, or [x, z]"},
-			"looks": {"type": "string"}, "owner": {"type": "string"}},
+	"place_on_board": {"tool": "place", "args": {"figure": {"type": "string"}, "at": {}, "looks": {"type": "string"},
+			"owner": {"type": "string"}},
 		"required": ["figure", "at", "looks"], "writes": "scene", "by": "_place", "when": "_on_board"},
-	"move": {"label": "Move", "blurb": "Take a figure to another place on the map. Answered with how far, for you to judge.",
-		"args": {"figure": {"type": "string"}, "to": {"type": "array", "items": {"type": "number"}}},
+	"move": {"args": {"figure": {"type": "string"}, "to": {"type": "array", "items": {"type": "number"}}},
 		"required": ["figure", "to"], "writes": "scene", "by": "_move", "when": "_on_map"},
-	"move_on_board": {"label": "Move", "tool": "move", "blurb": "Figures walk across the board to somewhere else: the view goes down beside them as they go, so say what they pass while they walk. `to`: a place's name, or [x, z] in centimeters. `figures`: several who go together. Answered with how far, for you to judge.",
-		"args": {"figure": {"type": "string"}, "figures": {"type": "array", "items": {"type": "string"}},
-			"to": {"description": "a place's name, or [x, z]"},
-			"watch": {"type": "boolean", "description": "the view comes back from the pages to walk with them"}},
+	"move_on_board": {"tool": "move", "args": {"figure": {"type": "string"},
+			"figures": {"type": "array", "items": {"type": "string"}}, "to": {}, "watch": {"type": "boolean"}},
 		"required": ["to"], "writes": "scene", "by": "_move", "when": "_on_board"},
-	"fall": {"label": "Fall", "blurb": "Lay a figure flat where it stands: down, not gone.",
-		"args": {"figure": {"type": "string"}}, "required": ["figure"], "writes": "scene", "by": "_fall"},
-	"rise": {"label": "Rise", "blurb": "Stand a fallen figure up.",
-		"args": {"figure": {"type": "string"}}, "required": ["figure"], "writes": "scene", "by": "_rise"},
-	"remove": {"label": "Remove", "blurb": "Take a figure off the map.",
-		"args": {"figure": {"type": "string"}}, "required": ["figure"], "writes": "scene", "by": "_remove"},
-	"reveal": {"label": "Reveal", "blurb": "Hold a picture up for the table: what you hand across to show them. Painted later from `looks`. Few, and only what is worth a viewer's looking at.",
-		"args": {"name": {"type": "string"}, "looks": {"type": "string"}}, "required": ["name", "looks"], "writes": "scene",
-		"by": "_reveal"},
-	"state": {"label": "State", "blurb": "Everything as it stands: every sheet, the map, where each figure is.",
-		"writes": "nothing",
-		"by": "_state"},
-	"picture": {"label": "Picture", "blurb": "A picture of tonight's story, shown full frame: a SET (the place, painted once, empty) seen from one of its ANGLES, with its CAST standing in it - a scene, as a television cartoon shows one. It stays until the next picture, or until you go back to the table (`board`, or `watch` on a roll or a move). While it is up the talk is covered by itself: the camera goes close on whoever in the cast is speaking, their mouth moving with their words, and back to the whole scene. So a new picture only when the scene changes: they go somewhere else, someone arrives or leaves, someone does something worth seeing (their pose), or `close` brings the camera onto a thing that matters or onto someone at the moment that is theirs - a person you play, close, moves their mouth with your words. Each character keeps their looks and only their pose changes; most of the time it is `stand`. Someone or something is drawn from `looks` the first time; after that, by name alone. Open a scene on its wide angle and keep to it; another angle is for when the scene moves to another part of its set.\n\nANGLES:\n{angles}\n\nPOSES:\n{poses}\n\nEFFECTS (`fx`), only for the moment that turns the night:\n{effects}",
-		"args": {
-			"set": {"type": "string",
-				"description": "the place this picture is in, by its name: the same name is the same painted place"},
-			"looks": {"type": "string",
-				"description": "only the first time a set is named: the place itself, EMPTY of people, as a painter is told it"},
-			"angle": {"type": "string", "enum": "{angle_names}",
-				"description": "which view of the set this picture is seen from (wide where unsaid)"},
-			"where": {"type": "string", "enum": GameLedger.WHERE, "description": "which part of the set this picture is in (the curtain at the back is at the right, say): kept from the last picture on this set where unsaid"},
-			"cast": {"type": "array", "description": "who and what is in the picture, LEFT TO RIGHT",
-				"items": {"type": "object", "properties": {
-				"who": {"type": "string", "description": "a character, by the one name the game uses"},
-				"pose": {"type": "string", "description": "one of the poses, or a few words of your own for one they lack"},
-				"thing": {"type": "string", "description": "in place of who: an object that matters, by name"},
-				"looks": {"type": "string", "description": "only the first time someone or something is drawn tonight: what they look like, for the painter"},
-				"height": {"type": "number", "description": "with looks: how tall they stand, or the thing is, in centimeters"},
-				"facing": {"type": "string", "enum": ["left", "right"]},
+	"fall": {"args": {"figure": {"type": "string"}}, "required": ["figure"], "writes": "scene", "by": "_fall"},
+	"rise": {"args": {"figure": {"type": "string"}}, "required": ["figure"], "writes": "scene", "by": "_rise"},
+	"remove": {"args": {"figure": {"type": "string"}}, "required": ["figure"], "writes": "scene", "by": "_remove"},
+	"reveal": {"args": {"name": {"type": "string"}, "looks": {"type": "string"}}, "required": ["name", "looks"],
+		"writes": "scene", "by": "_reveal"},
+	"state": {"writes": "nothing", "by": "_state"},
+	"picture": {"args": {
+			"set": {"type": "string"},
+			"looks": {"type": "string"},
+			"angle": {"type": "string", "enum": "{angle_names}"},
+			"where": {"type": "string", "enum": GameLedger.WHERE},
+			"cast": {"type": "array", "items": {"type": "object", "properties": {
+				"who": {"type": "string"}, "pose": {"type": "string"}, "thing": {"type": "string"}, "looks": {"type": "string"},
+				"height": {"type": "number"}, "facing": {"type": "string", "enum": ["left", "right"]},
 				"depth": {"type": "string", "enum": GameLedger.DEPTHS}}}},
-			"close": {"type": "string", "description": "who or what in the cast the camera is close on: a thing that matters, or someone at the moment that is theirs"},
-			"fx": {"type": "array", "items": {"type": "string"}, "description": "effects marking this moment, from the list"},
-			"name": {"type": "string", "description": "this moment, in a few words"}},
+			"close": {"type": "string"},
+			"fx": {"type": "array", "items": {"type": "string"}},
+			"name": {"type": "string"}},
 		"required": ["set", "cast"], "writes": "scene", "by": "_picture"},
-	"board": {"label": "Board", "blurb": "Take the view from the pages back to the table, to watch what happens on it now: the board, the figures, the dice. Only when it is worth watching - the next page takes the view again.",
-		"writes": "scene", "by": "_board"},
-	"ask": {"label": "Ask", "blurb": "Ask a player something, or what they do: they answer as themselves, knowing only what they know. You may not decide it for them. What they say and do, they say and do.",
-		"args": {"who": WHO,
-			"what": {"type": "string", "description": "what you, the game master, say to them, in your own words"}},
-		"required": ["who", "what"], "writes": "scene", "by": "_ask"},
-	"ask_table": {"label": "Ask the table",
-		"blurb": "Ask every player at once: each answers on their own, not hearing the others.",
-		"args": {"what": {"type": "string"}}, "required": ["what"], "writes": "scene", "by": "_ask_table"},
-	"end_scene": {"label": "End the scene", "blurb": "This stretch of the session is done, and is handed in as it stands. `chapter`: what this stretch turned out to be, named as a viewer would look for it in the video's chapters, now that it has happened.",
-		"args": {"chapter": {"type": "string"}}, "writes": "job", "by": "_end_scene"},
-	"game_over": {"label": "Game over", "blurb": "The game has ended, however it did: a triumph, everyone dead, or it simply stopped being that game. The scenes not yet played will not be. `how`: what became of them, in a line. `chapter`: this stretch's name, as for `end_scene`. The close is still played.",
-		"args": {"how": {"type": "string"}, "chapter": {"type": "string"}}, "required": ["how"], "writes": "job",
-			"by": "_end_game"},
+	"board": {"writes": "scene", "by": "_board"},
+	"ask": {"args": {"who": WHO, "what": {"type": "string"}}, "required": ["who", "what"], "writes": "scene", "by": "_ask"},
+	"ask_table": {"args": {"what": {"type": "string"}}, "required": ["what"], "writes": "scene", "by": "_ask_table"},
+	"end_scene": {"args": {"chapter": {"type": "string"}}, "writes": "job", "by": "_end_scene"},
+	"game_over": {"args": {"how": {"type": "string"}, "chapter": {"type": "string"}}, "required": ["how"], "writes": "job",
+		"by": "_end_game"},
 }
 
 ## The episode this is a scene of, the scene ("intro", "close", or a number).
@@ -197,9 +163,7 @@ func _init(ep: TableEpisode, scene: String, plan_data: Dictionary, prep_data: Di
 	said_before = before
 	seed_value = ep.seed if ep != null else 0
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in DirAccess.get_files_at(dir):
-		if String(f) == SUBMITTED or String(f) == "tools.jsonl":
-			DirAccess.remove_absolute(dir.path_join(String(f)))
+	clear_run(dir)
 
 
 func release() -> void:
@@ -207,12 +171,12 @@ func release() -> void:
 
 
 func instructions() -> String:
-	return "The table, live: what you call happens, in the order you call it, and what is said cannot be taken back. Say lines, throw dice, ask the players, and end the scene."
+	return say("instructions")
 
 
 func _words() -> Dictionary:
 	return {"people": ", ".join(people), "angles": StickerPoses.angles_told(), "poses": StickerPoses.told(),
-		"effects": StickerPoses.effects_told(), "angle_names": StickerPoses.ANGLES.keys()}
+		"effects": StickerPoses.effects_told(), "angle_names": StickerPoses.ANGLES.keys(), "notations": NOTATIONS}
 
 
 func _on_map() -> bool:
@@ -225,20 +189,17 @@ func _on_board() -> bool:
 
 ## The deliveries the note sets aside, as its plan tells them ([method TablePrompts.told_deliveries]).
 func _set_aside() -> Array:
-	for line in String(plan.get("deliveries_told", "")).split("\n"):
-		if String(line).begins_with("Set aside here, never to be written: "):
-			return Array(String(line).trim_prefix("Set aside here, never to be written: ").split(", ", false))
-	return []
+	return DeliveryBank.set_aside_in(String(plan.get("deliveries_told", "")))
 
 
 func _refuse(_name: String) -> Dictionary:
 	if _released or submitted:
-		return {"text": "This scene is over and its tools are closed.", "error": true}
+		return {"text": reply("closed"), "error": true}
 	return {}
 
 
 func _no_tool(name: String) -> Dictionary:
-	return {"text": "No tool called %s." % name, "error": true}
+	return {"text": reply("no_tool", {"name": name}), "error": true}
 
 
 func _delivery(args: Dictionary) -> Dictionary:
@@ -249,7 +210,7 @@ func _roll(args: Dictionary) -> Dictionary:
 	var needs: Variant = args.get("needs")
 	var need := str(int(needs)) if needs is float or needs is int else str(needs) if needs != null else ""
 	if need.strip_edges().is_empty():
-		return {"text": "`needs`: what it must come to, decided before it lands - a number (15), a comparison (<=40, >=3), or none. Nothing was thrown.", "error": true}
+		return {"text": reply("needs"), "error": true}
 	# ...the thrower's turn first, where the throw can be made at all
 	if bool(GameLedger.needs_of(need)["ok"]) and bool(DiceNotation.roll(String(args.get("dice", "")), 0)["ok"]):
 		_turn(_person(args.get("who", "")))
@@ -324,9 +285,7 @@ func _did(got: Dictionary, mark := "") -> Dictionary:
 		items.append({"mark": mark, "id": int(e["id"])})
 	var text := String(got["words"])
 	if String(e.get("kind", "")) == "roll":
-		text = "%s's throw: %s." % [String(e["who"]), text]
-		if bool(e.get("hidden", false)):
-			text += " Behind the screen: only you know it."
+		text = reply("thrown", {"who": String(e["who"]), "words": text, "hidden": bool(e.get("hidden", false))})
 	return {"text": text}
 
 
@@ -360,12 +319,11 @@ func _where(v: Variant, figure: String) -> Array:
 
 func _nowhere(v: Variant) -> String:
 	if diorama.is_empty():
-		return "`at` is [x, y] on the map."
+		return reply("on_the_map")
 	var names := PackedStringArray()
 	for p: Variant in diorama.get("places", []):
 		names.append(String((p as Dictionary)["name"]))
-	return "There is no place called \"%s\" on the board. Its places: %s; or give [x, z] in centimeters." \
-		% [String(v), ", ".join(names)]
+	return reply("no_place", {"name": String(v), "places": ", ".join(names)})
 
 
 ## One figure moved, or several together (`figures`), each its own move.
@@ -376,7 +334,7 @@ func _move(args: Dictionary) -> Dictionary:
 	if not String(args.get("figure", "")).is_empty():
 		names.push_front(String(args["figure"]))
 	if names.is_empty():
-		return {"text": "`figure`, or `figures` for several going together.", "error": true}
+		return {"text": reply("no_figure"), "error": true}
 	var said := PackedStringArray()
 	for n: Variant in names:
 		var to := _where(args.get("to"), String(n))
@@ -387,7 +345,8 @@ func _move(args: Dictionary) -> Dictionary:
 			(moved["event"] as Dictionary)["watch"] = true
 		var got := _did(moved, "move")
 		if bool(got.get("error", false)):
-			return got if said.is_empty() else {"text": "; ".join(said) + ". Then: " + String(got["text"]), "error": true}
+			return got if said.is_empty() else {"text": reply("then", {"moved": "; ".join(said), "wrong": String(got["text"])}),
+				"error": true}
 		said.append(String(got["text"]))
 	return {"text": "; ".join(said)}
 
@@ -420,21 +379,20 @@ func _owner(v: Variant) -> String:
 func _say(args: Dictionary) -> Dictionary:
 	var lines: Array = args.get("lines", []) if args.get("lines") is Array else []
 	if lines.is_empty():
-		return {"text": "`lines` is a list of {who, says}: nothing was said.", "error": true}
+		return {"text": reply("no_lines"), "error": true}
 	if lines.size() > LINES_MOST:
-		return {"text": "%d lines at once is more than a call takes (%d): say them in stretches." % [lines.size(), LINES_MOST],
-			"error": true}
+		return {"text": reply("too_many", {"count": lines.size(), "most": LINES_MOST}), "error": true}
 	var taken: Array = []
 	for l: Variant in lines:
 		if not (l is Dictionary):
-			return {"text": "each line is {who, says}: nothing was said.", "error": true}
+			return {"text": reply("not_a_line"), "error": true}
 		var who := _person((l as Dictionary).get("who", ""))
 		if not people.has(who):
-			return {"text": "nobody called \"%s\" is at the table: %s. Nothing was said."
-				% [String((l as Dictionary).get("who", "")), ", ".join(people)], "error": true}
+			return {"text": reply("nobody", {"name": String((l as Dictionary).get("who", "")), "people": ", ".join(people)}),
+				"error": true}
 		var said := _spoken(String((l as Dictionary).get("says", "")))
 		if said.is_empty():
-			return {"text": "%s's line has no words to say. Nothing was said." % who, "error": true}
+			return {"text": reply("wordless", {"who": who}), "error": true}
 		var item := {"who": who, "says": said}
 		var over: Variant = (l as Dictionary).get("over")
 		if over is bool and over:
@@ -469,12 +427,9 @@ func _running() -> String:
 	for it: Variant in items:
 		if String((it as Dictionary).get("mark", "")) == "roll":
 			rolled += 1
-	var said := "This scene so far: %d words, about %d minutes, %d rolls, %d pictures (aim: %d to %d words)." \
-		% [n, roundi(float(n) * TablePrompts.SAID_WORD / 60.0), rolled, _pictures(), words_aim.x, words_aim.y]
 	var bare := _words_unshown()
-	if bare >= picture_every:
-		said += " %d words have gone by with nothing shown: call `picture` now, for what the viewer should be seeing while these words are said." % bare
-	return said
+	return reply("running", {"words": n, "minutes": roundi(float(n) * TablePrompts.SAID_WORD / 60.0), "rolls": rolled,
+		"pictures": _pictures(), "lo": words_aim.x, "hi": words_aim.y, "bare": bare, "unshown": bare >= picture_every})
 
 
 ## How many pages this stretch has shown.
@@ -511,10 +466,11 @@ static func words_said(list: Array) -> int:
 func _ask(args: Dictionary) -> Dictionary:
 	var who := _person(args.get("who", ""))
 	if not _is_player(who):
-		return {"text": "%s is no player here: %s." % [String(args.get("who", "")), ", ".join(people.slice(1))], "error": true}
+		return {"text": reply("no_player", {"name": String(args.get("who", "")), "players": ", ".join(people.slice(1))}),
+			"error": true}
 	var q := String(args.get("what", "")).strip_edges()
 	if q.is_empty():
-		return {"text": "`what` is what you say to them.", "error": true}
+		return {"text": reply("no_what"), "error": true}
 	_turn(who)
 	var a: String = await _answer_of(who, q)
 	return {"text": "%s: %s" % [who, a]}
@@ -523,7 +479,7 @@ func _ask(args: Dictionary) -> Dictionary:
 func _ask_table(args: Dictionary) -> Dictionary:
 	var q := String(args.get("what", "")).strip_edges()
 	if q.is_empty():
-		return {"text": "`what` is what you say to them.", "error": true}
+		return {"text": reply("no_what"), "error": true}
 	# all at once, each on their own: started together, waited for in turn
 	var jobs := {}
 	for who in people.slice(1):
@@ -563,18 +519,18 @@ func _start_answer(who: String, q: String) -> String:
 
 func _wait_answer(id: String, who: String, q: String) -> String:
 	if id.is_empty():
-		return "(no answer: this session cannot start agents)"
+		return reply("no_agents")
 	var began := Time.get_ticks_msec()
 	while AgentJobs.state(id) in ["queued", "running"]:
 		if _released or Time.get_ticks_msec() - began > ANSWER_MS:
 			AgentJobs.cancel(id)
-			return "(says nothing)"
+			return reply("silent")
 		await TablePreview._tree().process_frame
 	var res := AgentJobs.result(id)
 	AgentJobs.forget(id)
 	var a := String(res.get("text", "")).strip_edges()
 	if a.is_empty():
-		a = "(says nothing)"
+		a = reply("silent")
 	_remember(who, q, a)
 	return a
 
@@ -622,9 +578,8 @@ static func transcript(list: Array, events: Array) -> String:
 			out.append("%s: %s" % [String(d["who"]), String(d["says"])])
 		elif String(d.get("mark", "")) == "roll":
 			var e: Dictionary = by_id.get(int(d["id"]), {})
-			out.append("(%s rolls%s)"
-				% [String(e.get("who", "")), " behind the screen" if bool(e.get("hidden", false)) else ": %s"
-				% String(e.get("words", ""))])
+			out.append(Rules.say(RULES + ".heard_roll", {"who": String(e.get("who", "")), "words": String(e.get("words", "")),
+				"hidden": bool(e.get("hidden", false))}))
 	return "\n".join(out)
 
 
@@ -634,17 +589,18 @@ static func transcript(list: Array, events: Array) -> String:
 ## the game is over, [param how].
 func _submit(chapter := "", ending := false, how := "") -> Dictionary:
 	if words_said(items) < 1:
-		return {"text": "Nothing has been said in this scene.", "error": true}
+		return {"text": reply("nothing_said"), "error": true}
 	if not items.is_empty() and String((items.back() as Dictionary).get("mark", "")) == "roll":
-		return {"text": "The last dice thrown have not been answered: someone says what landed, and you say what came of it, before this ends. Nothing was handed in.", "error": true}
+		return {"text": reply("unanswered"), "error": true}
 	var rolls_wanted := maxi(1, floori(float(words_said(items)) / float(ROLL_WORDS)))
 	if not ending and step.is_valid_int() and not _diceless_told and _rolls() < rolls_wanted:
 		_diceless_told = true
-		return {"text": "This stretch has thrown %d dice in %d words; a game is played by rolling, about %d here. Play on: when someone tries something, call for the roll, they throw it, the number is said and the table reacts - then end it. Nothing was handed in." % [_rolls(), words_said(items), rolls_wanted], "error": true}
+		return {"text": reply("diceless", {"rolls": _rolls(), "words": words_said(items), "wanted": rolls_wanted}), "error": true}
 	var wanted := floori(float(words_said(items)) / float(maxi(picture_every, 1)) * PICTURES_LEAST)
 	if not _pictures_told and _pictures() < wanted:
 		_pictures_told = true
-		return {"text": "This stretch has shown %d pictures in %d words: the viewer sees the story through them, so it wants about %d. Play on a little and show what is happening as it is said - then end it. Nothing was handed in." % [_pictures(), words_said(items), wanted], "error": true}
+		return {"text": reply("unpictured", {"pictures": _pictures(), "words": words_said(items), "wanted": wanted}),
+			"error": true}
 	if ending:
 		ledger.end_game(how)
 		game_over = true
@@ -655,11 +611,11 @@ func _submit(chapter := "", ending := false, how := "") -> Dictionary:
 		else:
 			items.push_front({"chapter": named})
 	submitted = true
-	var path := dir.path_join(SUBMITTED)
+	var path := dir.path_join(SUBMISSION)
 	if not Files.write_text(path,
 		JSON.stringify({"text": compose(items, people), "items": items, "events": ledger.events, "over": game_over})).is_empty():
-		return {"text": "could not write the scene", "error": true}
-	return {"text": "Handed in. Your work is done."}
+		return {"text": reply("unwritten"), "error": true}
+	return {"text": reply("handed_in")}
 
 
 ## How many throws this stretch has made.

@@ -18,8 +18,9 @@ class_name CameraFollow
 ## and which channel is the point it looks at, and steps it each frame with where every channel is going and where the
 ## eye is now. A channel is a float or a Vector3; the point looked at is a Vector3.
 
-## What can be set (the Camera card's rows, [CameraCard]), each a row naming its [Types] type; a format's row in [member
-## Format.REGISTRY] (`follow`) says its own, and where it says none these defaults stand.
+## What can be set, each a row naming its [Types] type: the Camera card's rows (the camera facet takes them by path,
+## `data/facets/camera.json`); a format's row in [member Format.REGISTRY] (`follow`) says its own, and where it says none these
+## defaults stand.
 const FIELDS := {
 	"ease_in": {"label": "Ease in (s)", "type": "seconds", "max": 20.0, "step": 0.05, "default": 0.0,
 		"blurb": "How long a move takes to get going: every turn starts slowly over about this many seconds. 0 starts at once, on the spring alone."},

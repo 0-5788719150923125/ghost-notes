@@ -33,7 +33,7 @@ const FIELDS := {
 		"blurb": "What a footnote is marked with, counted afresh on each page: `numbers` 1, 2, 3 or `letters` a, b, c."},
 	"references": {"label": "References", "type": "choice", "options": ["hidden", "printed"], "default": "hidden", "note": true,
 		"blurb": "With footnotes, the references section at the end of the note (found by its shape): `hidden`, its footnotes carrying it, or `printed` as written."},
-	"lead": {"label": "Lit words lead", "type": "num", "default": 0.3, "note": true, "range": [0.0, 1.0], "step": 0.05,
+	"lead": {"label": "Lit words lead", "type": "seconds", "default": 0.3, "note": true, "max": 1.0, "step": 0.05,
 		"blurb": "How far ahead of the voice the words light on the page (seconds). The eye that lights them is eased and trails the voice by about 0.2: at that a word lights as it is said, past it a little before."},
 }
 
@@ -49,24 +49,10 @@ var _norms := PackedStringArray()     # every printed word, normalized, for the 
 var _norms_seen: Object = null
 var _seen := -1                       # how many spoken words were mapped ([method _extend_map]); -1 none yet
 
-## The layout, when each printed word began and the subtitles, by the names a probe and a test reach them by.
-var _layout: BookLayout:
-	get: return pages.layout
-var _lay_t0: Dictionary:
-	get: return pages.lay_t0
-var _subs: Object:
-	get: return pages.subs
-	set(v): pages.subs = v
-
 
 ## What the pages share, for a part that reads what has been laid out.
 func the_pages() -> TypesetPages:
 	return pages
-
-
-## Where the reading is ([method TypesetPages.reading]), for a probe.
-func _reading() -> Dictionary:
-	return pages.reading()
 
 
 ## The bound book the pages are in (the part that answers `the_bound_book`): the cover's words go to it, and what it shares

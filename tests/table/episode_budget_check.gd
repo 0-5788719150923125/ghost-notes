@@ -24,13 +24,13 @@ func _ok(condition: bool, what: String) -> void:
 
 func _run() -> void:
 	TableEpisode.root = ROOT
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	Rules.clear()
 	for check in [_budgets, _landed, _history]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s completes" % (check as Callable).get_method())
 	_ok(Rules.missing.is_empty(), "every prompt renders whole: %s" % str(Rules.missing))
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	TableEpisode.root = TableEpisode.ROOT
 	print("episode_budget_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -157,13 +157,3 @@ func _history() -> bool:
 	_ok(not intro.contains("OLD-CONTENTS") and not intro.contains("OLD-WRITING"),
 		"producer content history never leaks through the opening reader")
 	return true
-
-
-static func _clean(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for file in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(file))
-	for dir in DirAccess.get_directories_at(path):
-		_clean(path.path_join(dir))
-	DirAccess.remove_absolute(path)

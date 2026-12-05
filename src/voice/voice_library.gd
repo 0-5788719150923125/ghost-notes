@@ -144,16 +144,7 @@ static func keep(voice: Dictionary, name: String, line := "") -> String:
 ## Every voice kept, sorted by name: each `{name, line, hash, voice}`, with `file` (where it is kept) and `was` (the old names
 ## it answers to) where it has them.
 static func entries() -> Array:
-	var out: Array = []
-	if not DirAccess.dir_exists_absolute(dir()):
-		return out
-	for fn in DirAccess.get_files_at(dir()):
-		if String(fn).ends_with(".json"):
-			var e := _file_entry(dir().path_join(fn))
-			if not e.is_empty():
-				out.append(e)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["name"]).naturalnocasecmp_to(String(b["name"])) < 0)
-	return out
+	return Files.entries(dir(), _file_entry)
 
 
 ## Every voice kept, by name, sorted.
@@ -226,7 +217,7 @@ static func rename(name: String, new_name: String, line: String) -> String:
 		e.erase("was")
 	var err := _write(e)
 	if err.is_empty() and moved:
-		DirAccess.remove_absolute(_path_of(name))
+		Files.remove(_path_of(name))
 	return err
 
 
@@ -371,7 +362,7 @@ static func _sweep() -> void:
 	for fn in DirAccess.get_files_at(dir()):
 		var f := String(fn)
 		if (f.ends_with(".wav") and not keep.has(f.get_basename())) or f.ends_with(".wav.part"):
-			DirAccess.remove_absolute(dir().path_join(f))
+			Files.remove(dir().path_join(f))
 
 
 # --- bounds ----------------------------------------------------------------------------------------

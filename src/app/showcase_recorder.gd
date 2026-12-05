@@ -27,14 +27,13 @@ func _ready() -> void:
 
 func _run() -> void:
 	var notes := work.path_join("notes")
+	Files.remove_tree(notes)
 	DirAccess.make_dir_recursive_absolute(notes)
-	for f in DirAccess.get_files_at(notes):
-		DirAccess.remove_absolute(notes.path_join(f))
 	NoteStore.root = notes
 	NoteUpload.root = work.path_join("readings")
 	var song := work.path_join("showcase.wav")
 	if FileAccess.file_exists(song):
-		DirAccess.remove_absolute(song)
+		Files.remove(song)
 	var note := Showcase.make_demo_note(song)
 	if note.is_empty():
 		_fail("could not make the note")

@@ -140,8 +140,8 @@ func _note_panel() -> void:
 	await _menu_folds(np._panel)
 	np.queue_free()
 	await _settle(1)
-	DirAccess.remove_absolute(note)
-	DirAccess.remove_absolute(note.get_base_dir())
+	Files.remove(note)
+	Files.remove(note.get_base_dir())
 
 
 ## What a card says it is for: a blurb, its bar's tooltip, and its chip's tooltip leading with it (a chip in [param row];

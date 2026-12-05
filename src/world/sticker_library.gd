@@ -117,7 +117,7 @@ static func keep_character(name: String, looks: String, height: float, model: St
 	if not same:
 		for old in DirAccess.get_files_at(f):
 			if String(old).ends_with(".png"):
-				DirAccess.remove_absolute(f.path_join(String(old)))
+				Files.remove(f.path_join(String(old)))
 		if not Files.copy(model, f.path_join(MODEL)).is_empty():
 			return "could not copy the model of %s into the library" % name
 		if FileAccess.file_exists(painted):

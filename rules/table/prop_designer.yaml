@@ -51,3 +51,14 @@ prompt:
     it is (never a person's, a character's, a brand's or a place's: it may stand in any show), `line` a sentence saying what it is,
     and every material its parts use under the names its parts give. Write no `at` for the thing itself, and nothing outside the
     JSON.
+
+# What the designer's job is, said to the person: what the ⟳ on a thing's Pipeline row does (`made`: a make is designed already,
+# {{place}} the scene that uses it).
+job:
+  again:
+    - when: made
+      say: "Another kind: an agent designs another make of it, and {{place}} uses that. The one before stays in your library."
+    - when: "!made"
+      say: Have an agent design it.
+  # a thing carried unlocked from the episode before, designed anew for this one
+  another: Have an agent design another.

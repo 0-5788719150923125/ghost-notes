@@ -14,7 +14,7 @@ extends Node
 ##             saves nothing: no "Saved", no MP4, the encoder stopped rather than left waiting, nothing left behind
 ##   short   - a render that ends early: the MP4 is kept to look at but not called saved (Exporter.is_short)
 ##
-##   tests/run_boot_probe.sh tests/export/export_follow_probe.gd 600 --dir <scratch on a real disk>
+##   tests/run_boot_probe.sh tests/export/export_follow_probe.gd 600 --dir dist/export_follow_probe
 ##
 ## Refuses to run during an export: it clears the project's override.cfg and rewrites the transcode progress file.
 
@@ -39,7 +39,7 @@ func _run() -> void:
 		if args[i] == "--dir":
 			_dir = args[i + 1]
 	if _dir.is_empty() or OS.get_name() != "Linux":
-		print("export_follow_probe: needs --dir <a directory on a real disk>, on Linux")
+		print("export_follow_probe: needs --dir <a folder under dist/, a real disk the test may clear>, on Linux")
 		get_tree().quit(2)
 		return
 	if FileAccess.file_exists("res://override.cfg"):
@@ -99,7 +99,7 @@ func _stopped() -> void:
 func _control() -> void:
 	print("export_follow_probe: [control - the old launch]")
 	var avi := _dir.path_join("control.render.avi")
-	DirAccess.remove_absolute(avi)
+	Files.remove(avi)
 	var xvfb := Deps.resolve("xvfb-run")
 	var argv := PackedStringArray(["-u", "WAYLAND_SOCKET"] + Exporter.VIRTUAL_ENV)
 	argv.append_array([xvfb, "-a", "-s", "-screen 0 960x540x24", _exe])
@@ -122,7 +122,7 @@ func _control() -> void:
 	for p in tree.keys():
 		OS.kill(int(p))
 	await get_tree().create_timer(1.0).timeout
-	DirAccess.remove_absolute(avi)
+	Files.remove(avi)
 
 
 func _lost() -> void:
@@ -197,7 +197,7 @@ func _exporter(tag: String, frames: int) -> Exporter:
 	ex._out = _dir.path_join("%s.mp4" % tag)
 	ex._song_dur = float(frames) / FPS
 	ex._quality = {"label": "probe", "w": 1280, "h": 720, "fps": FPS, "tag": "probe", "ss": 1.0}
-	DirAccess.remove_absolute(ex._out)
+	Files.remove(ex._out)
 	_peak = 0
 	_gone_at = -1
 	return ex

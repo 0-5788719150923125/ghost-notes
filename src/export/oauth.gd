@@ -46,7 +46,7 @@ static func await_code(tcp: TCPServer, state: String, still: Callable, site: Str
 					var buf: PackedByteArray = conn["buf"]
 					buf.append_array(part[1] as PackedByteArray)
 					conn["buf"] = buf
-			var req := AgentTools.parse_request(conn["buf"])
+			var req := HttpWire.parse_request(conn["buf"])
 			if req.is_empty():
 				continue
 			conns.erase(conn)
@@ -101,7 +101,7 @@ static func answer(peer: StreamPeerTCP, status: int, text: String) -> void:
 	var page := ("<!doctype html><html><head><meta charset=\"utf-8\"><title>Ghost Notes</title></head>"
 		+ "<body style=\"margin:0;height:100vh;display:grid;place-items:center;background:#111;"
 		+ "color:#ddd;font:16px system-ui,sans-serif\"><p>%s</p></body></html>") % text.xml_escape()
-	peer.put_data(AgentTools.http_response(status, page,
+	peer.put_data(HttpWire.http_response(status, page,
 		{"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"}))
 	peer.disconnect_from_host()
 

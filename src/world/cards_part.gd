@@ -698,7 +698,7 @@ func took_parts() -> void:
 ## none placed: a mid-way start's past just before 0 ([member ReadingFollower.near_past]).
 func _follow_from(spoken: PackedStringArray, from: int) -> void:
 	_follow.near_past = true
-	spine().call(&"follow_words", spoken, PackedByteArray(), from, _est)
+	spine_st.follow_words(spoken, PackedByteArray(), from, _est)
 	(format.part_by("gaps")).call(&"take_acts", _plan.parse.get("actions", []) if not _plan.parse.is_empty() else [])
 	_sched = []
 

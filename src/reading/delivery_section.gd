@@ -170,7 +170,7 @@ func rows() -> Array:
 				"tip": "Said as it comes again: this note's tuning set by (its versions stay, to pick again)." if from == "tuned"
 					else "Kept in your library under this name: remove it from the Dex to say it as the bank does."})
 		row["verbs"] = verbs
-		row["fields"] = {"strength": {"label": "Strength", "type": "float", "min": 0.0, "max": 2.0, "step": 0.05, "default": 1.0,
+		row["fields"] = {"strength": {"label": "Strength", "type": "share", "step": 0.05, "default": 1.0,
 			"blurb": "Said stronger or weaker everywhere the note says it: its degree times this."}}
 		row["values"] = {"strength": float(e["strength"])} if e.has("strength") else {}
 		out.append(row)

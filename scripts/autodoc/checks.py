@@ -11,10 +11,11 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 from autodoc import types
-from autodoc.base import (LEGACY, ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_of, script_paths, stack_folders,
-                           warn)
+from autodoc.base import (CHECK, LEGACY, ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_of, script_paths,
+                           stack_folders, warn)
 from autodoc.maps import BOOT, FOLDERS, FRAME_HOOKS, HANDED, HOT_PATH, UPWARD
 from autodoc.gd import autoloads, code_of, const, find, format_definitions, format_parts, pairs, script_at, text
+from autodoc import words
 
 class Rule(NamedTuple):
     """A pattern the code must never hold, or with [require], one it must. [say] is the warning,
@@ -323,6 +324,10 @@ def _reads(body: str) -> Dict[str, Tuple[str, str]]:
     return out
 
 
+# The control each config reader of a layer or a force reads (`Layer`'s `num`, `flag` and `txt`).
+READER_CONTROL = {"num": "number", "flag": "toggle", "txt": "text"}
+
+
 def _field_problems(bodies: Dict[str, str], registry: Dict[str, str], base: str) -> List[str]:
     """What is wrong between each registered class's FIELDS and the settings its code reads: a read
     with no row, a row nothing reads, a row's type or literal default that is not the code's. The
@@ -341,7 +346,7 @@ def _field_problems(bodies: Dict[str, str], registry: Dict[str, str], base: str)
                 out.append(f"{cls} reads `{k}` and its {name} has no row for it")
                 continue
             row = fields[k]
-            if kind != "get" and types.control(row.get("type")) != types.control(kind):
+            if kind != "get" and types.control(row.get("type")) != READER_CONTROL.get(kind, ""):
                 out.append(f"{cls}.{name} `{k}` is a {row.get('type')}, and the code reads a {kind}")
             want = row.get("default")
             try:
@@ -381,7 +386,7 @@ def _scene_field_problems(text_: str, name: str, declaration: Optional[Dict[str,
     where = "declaration's fields" if declaration is not None else "FIELDS"
     rows = declaration.get("fields", {}) if declaration is not None else const(text_, "FIELDS", {})
     # a choice is read as a choice, a row of any number type ([Types]) as a number
-    fields = {k: dict(row, type="choice" if row.get("type") == "choice" else "num") if isinstance(row, dict) else {}
+    fields = {k: dict(row, type="choice" if row.get("type") == "choice" else "number") if isinstance(row, dict) else {}
               for k, row in rows.items()}
     for k, row in rows.items():
         if isinstance(row, dict) and row.get("type") != "choice" and types.control(row.get("type")) != "number":
@@ -389,14 +394,14 @@ def _scene_field_problems(text_: str, name: str, declaration: Optional[Dict[str,
     if declaration is not None:
         read = _declared_reads([declaration.get("steps", []), declaration.get("params", {})], set())
         reads = {"choice": {k for k in read if fields.get(k, {}).get("type") == "choice"},
-                 "num": {k for k in read if fields.get(k, {}).get("type") != "choice"}}
+                 "number": {k for k in read if fields.get(k, {}).get("type") != "choice"}}
         tables = set(declaration.get("tables", {}))
     else:
         code = code_of(text_)
         reads = {"choice": set(re.findall(r'\bchoice\("(\w+)"', code)),
-                 "num": set(re.findall(r'(?<![\w.])number\("(\w+)"', code))}
+                 "number": set(re.findall(r'(?<![\w.])number\("(\w+)"', code))}
         tables = set(re.findall(r"^const (\w+)\b", text_, re.M))
-    for kind, verb in (("choice", "chooses"), ("num", "numbers")):
+    for kind, verb in (("choice", "chooses"), ("number", "numbers")):
         for k in sorted(reads[kind]):
             if k not in fields:
                 out.append(f"{name} {verb} `{k}` and its {where} has no row for it")
@@ -405,7 +410,7 @@ def _scene_field_problems(text_: str, name: str, declaration: Optional[Dict[str,
     for k, row in fields.items():
         kind = row.get("type")
         if kind not in reads:
-            out.append(f"{name}'s {where} `{k}` is a {kind!r}: a scene's setting is a choice or a num")
+            out.append(f"{name}'s {where} `{k}` is a {kind!r}: a scene's setting is a choice or a number")
             continue
         if k not in reads[kind]:
             out.append(f"{name}'s {where} has `{k}`, which its code never reads")
@@ -476,12 +481,12 @@ def check_fields() -> None:
     made-up cameras: a key no sort declares, a held sort lacking its Sway speed, a sort with both not held.
     """
     planted = {"A": 'func _init():\n\tvar n := num("count", 3)\n',
-               "B": 'const FIELDS := {"count": {"type": "num", "default": 4}}\nfunc _init():\n\tvar n := num("count", 3)\n'}
+               "B": 'const FIELDS := {"count": {"type": "number", "default": 4}}\nfunc _init():\n\tvar n := num("count", 3)\n'}
     control("check_fields", len(_field_problems(planted, {"a": "A", "b": "B"}, "Base")) == 2)
     scene_a = 'const KINDS := ["a", "b"]\nfunc build_params(rng):\n\tvar k = choice("kind", rng)\n'
     scene_b = ('const FIELDS := {"kind": {"label": "Kind", "type": "choice", "options": "SORTS", "default": null, '
                '"blurb": "x"}}\nconst KINDS := ["a"]\nfunc build_params(rng):\n\tvar k = choice("kind", rng)\n')
-    scene_c = ('const FIELDS := {"size": {"label": "Size", "type": "num", "range": [2.0, 1.0], "default": null, '
+    scene_c = ('const FIELDS := {"size": {"label": "Size", "type": "number", "range": [2.0, 1.0], "default": null, '
                '"blurb": "x"}}\nfunc build_params(rng):\n\tvar s = number("size", rng)\n\tvar r = number("rim", rng)\n')
     scene_d = {"fields": {"kind": {"label": "Kind", "type": "choice", "options": "sorts", "blurb": "x"},
                           "size": {"label": "Size", "type": "fathoms", "range": [1, 2], "blurb": "x"}},
@@ -527,8 +532,9 @@ def check_fields() -> None:
 
 
 def _note_row_problems(rows: Dict[str, Any]) -> List[str]:
-    """What is wrong with each row of a part's FIELDS that says a note may set it: the card can show only a `num` with its
-    `range` low to high, a `bool`, a `choice` with its `options`, a `seed`, `text`, or a `list` or `map` another card sets."""
+    """What is wrong with each row of a part's FIELDS that says a note may set it, read by its type's control: the card can show
+    only a number with its `range` low to high, a toggle, a choice with its `options`, a seed, text, or a `list` or `map` another
+    card sets."""
     out = []
     for key, row in (rows or {}).items():
         if not isinstance(row, dict) or row.get("note") is not True:
@@ -536,15 +542,16 @@ def _note_row_problems(rows: Dict[str, Any]) -> List[str]:
         kind = row.get("type")
         drawn = types.resolve(row)
         rng = [drawn.get("min"), drawn.get("max")]
-        if types.control(kind) == "number":
+        drawn_as = types.control(kind)
+        if drawn_as == "number":
             if not (all(isinstance(x, (int, float)) for x in rng) and rng[0] < rng[1]):
                 out.append(f"`{key}` is marked `note` but has no bounds low to high for its slider (its `range` or its type's)")
-        elif kind == "choice":
+        elif drawn_as == "choice":
             if not (isinstance(row.get("options"), list) and row["options"]):
                 out.append(f"`{key}` is marked `note` but names no `options` for its picker")
-        elif kind not in ("bool", "seed", "text", "list", "map"):
-            out.append(f"`{key}` is marked `note` but is a `{kind}`: a note sets a num, a bool, a choice, a seed or words (a list or a "
-                       "map another card sets)")
+        elif drawn_as not in ("toggle", "seed", "text") and kind not in ("list", "map"):
+            out.append(f"`{key}` is marked `note` but is a `{kind}`: a note sets a number, a toggle, a choice, a seed or words "
+                       "(a list or a map another card sets)")
     return out
 
 
@@ -597,8 +604,8 @@ def check_no_format_scripts() -> None:
 def check_note_rows() -> None:
     """A part's settings row a note may set (`note`, [PartRows] on the Format card) is one the card can show. The control: a
     num with no range, a choice with no options and a box, each marked, are each reported."""
-    planted = {"a": {"type": "num", "note": True}, "b": {"type": "choice", "note": True}, "c": {"type": "box", "note": True},
-               "d": {"type": "num", "note": True, "range": [0, 1]}, "e": {"type": "box"}}
+    planted = {"a": {"type": "number", "note": True}, "b": {"type": "choice", "note": True}, "c": {"type": "box", "note": True},
+               "d": {"type": "number", "note": True, "range": [0, 1]}, "e": {"type": "box"}}
     control("check_note_rows", len(_note_row_problems(planted)) == 3)
     for path in script_paths():
         rows = script_at(path).const("FIELDS", None)
@@ -631,6 +638,131 @@ def check_one_form() -> None:
         rel = path.relative_to(ROOT).as_posix()
         for made in _hand_built(rel, script_at(path).text):
             warn(f"{rel}: makes a {made} by hand - every setting is a row the one form draws (SchemaForm.bound, {FORM})")
+
+
+# What a row may leave to its type and so never repeats.
+TYPE_HELD = ("min", "max", "step")
+
+
+def _same_value(a: Any, b: Any) -> bool:
+    """Whether [a] and [b] are one value: numbers by amount (an int and a float alike), a bool only as itself."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a is b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return a == b
+    return type(a) is type(b) and a == b
+
+
+def _row_repeats(v: Any, of: Callable[[Any], Dict[str, Any]], path: str = "") -> List[str]:
+    """Each row anywhere in [v] (a constant read as data) that writes a value its type holds ([of]: a type's name -> its chain
+    merged, {} for none), its `range` read as its `min` and `max`: `path` and what it repeats. A rolled row is left out."""
+    out: List[str] = []
+    if isinstance(v, dict):
+        kind = v.get("type")
+        base = of(kind) if isinstance(kind, str) and "roll" not in v else {}
+        if base:
+            own = dict(v)
+            rng = v.get("range")
+            if isinstance(rng, list) and len(rng) == 2:
+                own.setdefault("min", rng[0])
+                own.setdefault("max", rng[1])
+            out += [f"`{path}` repeats its type's {k} ({kind}: {base[k]!r})" for k in TYPE_HELD
+                    if k in own and k in base and _same_value(own[k], base[k])]
+        for k, x in v.items():
+            out += _row_repeats(x, of, f"{path}.{k}" if path else str(k))
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            out += _row_repeats(x, of, f"{path}[{i}]")
+    return out
+
+
+def _unknown_types(v: Any, known: Callable[[Any], bool], path: str = "") -> List[str]:
+    """Each row anywhere in [v] (a dict with a `label` and a `type`) whose type is none of `data/types.json`'s ([known]):
+    `path` and the name. An agent tool's argument schema has no `label` and is left out."""
+    out: List[str] = []
+    if isinstance(v, dict):
+        kind = v.get("type")
+        if isinstance(kind, str) and "label" in v and not known(kind):
+            out.append(f"`{path}` names the type \"{kind}\", which data/types.json has not")
+        for k, x in v.items():
+            out += _unknown_types(x, known, f"{path}.{k}" if path else str(k))
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            out += _unknown_types(x, known, f"{path}[{i}]")
+    return out
+
+
+def check_row_repeats() -> None:
+    """A ROW WRITES ONLY WHAT DIFFERS FROM ITS TYPE (next/small_core.md, step 1): no row in a constant under src/ that names a
+    type of `data/types.json` repeats the type's own `min`, `max` or `step` (TYPE_HELD), so a bound or a step
+    changed on a type reaches every row that leaves it to the type. A row's `default` is its own (where it writes none the value
+    is unset, [Registry.field]) and a rolled row's step is the grid it draws on: neither is held here.
+
+    The control, run first: on planted types, a row repeating its min, one repeating its step and one whose `range` repeats its
+    max must each be caught; a row with bounds of its own, a rolled row and a row of no known type must not. A ROW NAMES A TYPE
+    THERE IS: a row naming none of the types must be caught, and an agent tool's argument schema must not.
+    """
+    planted_types = {"fraction": {"min": 0.0, "max": 1.0, "step": 0.01}, "number": {"step": 0.01}}
+    planted = {"a": {"type": "fraction", "min": 0.0}, "b": {"type": "number", "step": 0.01},
+               "c": {"type": "fraction", "range": [0.2, 1.0]}, "d": {"type": "fraction", "min": 0.2, "step": 0.05},
+               "e": {"type": "fraction", "step": 0.01, "roll": [0.0, 1.0]}, "f": {"type": "fathoms", "min": 0.0}}
+    found = _row_repeats({"ROWS": planted}, lambda name: planted_types.get(name, {}))
+    control("check_row_repeats", [p.split("`")[1] for p in found] == ["ROWS.a", "ROWS.b", "ROWS.c"])
+    unknown = _unknown_types({"ROWS": {"a": {"label": "A", "type": "fraction"}, "b": {"label": "B", "type": "fathoms"},
+                                       "c": {"type": "string"}}}, lambda name: name in planted_types)
+    control("check_row_repeats (unknown types)", [p.split("`")[1] for p in unknown] == ["ROWS.b"])
+    for path in script_paths():
+        text_ = script_at(path).text
+        for name in re.findall(r"^const (\w+)\b", text_, re.M):
+            try:
+                v = const(text_, name)
+            except SystemExit:
+                continue  # a constant the reader cannot take as data holds no row it can read
+            for problem in _row_repeats(v, types.of, name):
+                warn(f"{path.relative_to(ROOT).as_posix()}: {problem} - a row writes only what differs from its type")
+            for problem in _unknown_types(v, types.known, name):
+                warn(f"{path.relative_to(ROOT).as_posix()}: {problem} - add the type to data/types.json or name one it has")
+
+
+def _unbounded_numbers(fields: Any, of: Callable[[Any], Dict[str, Any]]) -> List[str]:
+    """The keys of [fields] (a class's FIELDS read as data) whose row is drawn as a number and has no bounds low to high: its
+    type's control is a number ([of]: a type's name -> its chain merged; a row with no type is read as a number), and its
+    bounds are its own `min` and `max`, else its `range`, else its type's."""
+    out: List[str] = []
+    for key, row in (fields if isinstance(fields, dict) else {}).items():
+        if not isinstance(row, dict):
+            continue
+        kind = row.get("type")
+        base = of(kind) if isinstance(kind, str) else {"control": "number"}
+        if base.get("control") != "number":
+            continue
+        rng = row.get("range") if isinstance(row.get("range"), list) and len(row["range"]) == 2 else [None, None]
+        lo = row.get("min", rng[0] if rng[0] is not None else base.get("min"))
+        hi = row.get("max", rng[1] if rng[1] is not None else base.get("max"))
+        if not (isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and lo < hi):
+            out.append(str(key))
+    return out
+
+
+def check_layer_bounds() -> None:
+    """A NUMBER A LAYER OR A FORCE CAN BE TOLD HAS BOUNDS (next/small_core.md, step 1): each row of a layer's or a force's
+    `FIELDS` drawn as a number has a `min` below its `max`, its own or its type's, so its slider spans what the code takes.
+
+    The control, run first: on planted types, a number row with no bounds and a row with no type must each be caught; a row
+    bounded by its type, one with bounds of its own, one with a `range` and a toggle must not.
+    """
+    planted_types = {"number": {"control": "number"}, "fraction": {"control": "number", "min": 0.0, "max": 1.0},
+                     "toggle": {"control": "toggle"}}
+    planted = {"a": {"type": "number"}, "b": {"default": 0.5}, "c": {"type": "fraction"},
+               "d": {"type": "number", "min": 0.0, "max": 4.0}, "e": {"type": "number", "range": [1, 8]},
+               "f": {"type": "toggle"}}
+    control("check_layer_bounds", _unbounded_numbers(planted, lambda name: planted_types.get(name, {})) == ["a", "b"])
+    for stem in ("layer", "primitives"):
+        s = find(stem)
+        for name, c in s.classes.items():
+            for key in _unbounded_numbers(const(c.body, "FIELDS", {}), types.of):
+                warn(f"{s.rel}: {name}.FIELDS `{key}` is a number with no bounds - name a type that has them, or give it a "
+                     "`min` and `max` that hold what the code takes")
 
 
 # Where the user's data is, under the OS's data path.
@@ -1023,18 +1155,32 @@ def _unaudited(scripts: Dict[str, str]) -> List[str]:
 
 def check_tools() -> None:
     """Every tool an agent calls is a row (`AgentToolset`): each script that extends `AgentToolset` declares its `TOOLS`, each row
-    with a `label`, a `blurb`, what it `writes` (a `AgentToolset.WRITES` key), the method that answers it (`by`) and, where it is
-    offered only at some point, the method saying when (`when`), both in that script; what it requires is among its `args`. No
-    script but `AgentToolset` lists tools in code (`func list_tools`).
+    with what it `writes` (a `AgentToolset.WRITES` key), the method that answers it (`by`) and, where it is offered only at some
+    point, the method saying when (`when`), both in that script; what it requires is among its `args`. No script but
+    `AgentToolset` lists tools in code (`func list_tools`).
+
+    A row's words are in the rules file its script names (`const RULES`, `words`): under `tools`, its `label` and its `blurb`,
+    and each argument's words at an argument it takes (`places.thing`), every entry there a row's; under `replies`, every reply
+    its code asks for (`reply("name")`), each one asked for; and every other part it says (`say("instructions")`). Its row
+    writes none of them. A toolset naming no rules file fails.
 
     The control, run first: a made-up toolset with a row that writes what no row of WRITES names, one whose method is not
-    there, and one that requires an argument it does not take, must each be reported, and its clean twin must not.
+    there, and one that requires an argument it does not take, must each be reported, and its clean twin must not; and a toolset
+    naming its rules, with a row of no words there, words for an argument it does not take, a reply asked for and not written
+    and one written and never asked for, must each be reported, and its clean twin must not.
     """
     writes = {"nothing": {}, "draft": {}}
     clean = {"a": {"label": "A", "blurb": "b", "writes": "draft", "by": "_a", "args": {"x": {}}, "required": ["x"]}}
     wrong = {"a": {"label": "A", "blurb": "b", "writes": "the moon", "by": "_gone", "args": {}, "required": ["x"]}}
+    rows = {"a": {"writes": "draft", "by": "_a", "args": {"x": {"type": "array", "items": {"properties": {"y": {}}}}}},
+            "b": {"writes": "draft", "by": "_a"}}
+    said = {"tools": {"a": {"label": "A", "blurb": "b", "args": {"x.y": "w"}}, "b": {"label": "B", "blurb": "b"}},
+            "replies": {"ok": "Done."}}
+    unsaid = {"tools": {"a": {"label": "A", "blurb": "b", "args": {"x.z": "w"}}}, "replies": {"ok": "Done.", "stray": "x"}}
     control("check_tools", len(_tool_problems(wrong, "func _a():\n\tpass\n", writes)) == 3
-            and not _tool_problems(clean, "func _a(args):\n\tpass\n", writes))
+            and not _tool_problems(clean, "func _a(args):\n\tpass\n", writes)
+            and len(_tool_problems(rows, 'func _a(args):\n\treply("ok")\n\treply("gone")\n', writes, unsaid, "x/y")) == 4
+            and not _tool_problems(rows, 'func _a(args):\n\treturn {"text": reply("ok")}\n', writes, said, "x/y"))
     base = find("agent_toolset")
     writes = base.const("WRITES", {})
     if not writes:
@@ -1048,22 +1194,28 @@ def check_tools() -> None:
             if not isinstance(rows, dict) or not rows:
                 warn(f"{sc.rel}: a AgentToolset with no TOOLS - its tools are rows")
                 continue
-            for problem in _tool_problems(rows, sc.text, writes):
+            rules = sc.const("RULES", None)
+            if not isinstance(rules, str):
+                warn(f"{sc.rel}: names no rules file - a toolset's words are its role's (`const RULES := \"<group>/<role>\"`)")
+                continue
+            told = words.load(rules)
+            if told is None:
+                continue  # words.load said why
+            for problem in _tool_problems(rows, sc.text, writes, told, rules):
                 warn(f"{sc.rel}: {problem}")
         elif re.search(r"^func list_tools\(", sc.text, re.M):
             warn(f"{sc.rel}: lists tools in code - a toolset extends AgentToolset and declares its TOOLS as rows")
 
 
-def _tool_problems(rows: Dict[str, Any], code: str, writes: Dict[str, Any]) -> List[str]:
-    """What is wrong with a toolset's rows [param rows], its script's text [param code] beside them."""
+def _tool_problems(rows: Dict[str, Any], code: str, writes: Dict[str, Any], told: Optional[Dict[str, Any]] = None,
+                   rules: str = "") -> List[str]:
+    """What is wrong with a toolset's rows [param rows], its script's text [param code] beside them, and, where it names its
+    rules file [param rules], that file's words [param told]."""
     out = []
     for key, row in rows.items():
         if not isinstance(row, dict):
             out.append(f"TOOLS['{key}'] is no row")
             continue
-        for name in ("label", "blurb"):
-            if not isinstance(row.get(name), str) or not row.get(name):
-                out.append(f"TOOLS['{key}'] has no {name}")
         if row.get("writes") not in writes:
             out.append(f"TOOLS['{key}'] writes '{row.get('writes')}', which no row of AgentToolset.WRITES names")
         for name in ("by", "when"):
@@ -1076,7 +1228,173 @@ def _tool_problems(rows: Dict[str, Any], code: str, writes: Dict[str, Any]) -> L
         for need in row.get("required", []) or []:
             if isinstance(args, dict) and need not in args:
                 out.append(f"TOOLS['{key}'] requires `{need}`, which is none of its args")
+    if told is not None:
+        out += _tool_word_problems(rows, code, told, f"rules/{rules}.yaml")
     return out
+
+
+def _tool_word_problems(rows: Dict[str, Any], code: str, told: Dict[str, Any], file: str) -> List[str]:
+    """What a toolset's words in its rules file [param told] (named [param file]) lack or hold too many of, for its rows
+    [param rows] and its script's text [param code]."""
+    out = []
+    tools = told.get("tools") if isinstance(told.get("tools"), dict) else {}
+    for key, row in rows.items():
+        if not isinstance(row, dict):
+            continue
+        for name in ("label", "blurb"):
+            if name in row:
+                out.append(f"TOOLS['{key}'] writes its own {name} - its words are {file}'s")
+        mine = tools.get(key)
+        if not isinstance(mine, dict) or not all(isinstance(mine.get(n), str) and mine.get(n) for n in ("label", "blurb")):
+            out.append(f"TOOLS['{key}'] has no words in {file}: a `label` and a `blurb` under `tools: {key}:`")
+            continue
+        for path in mine.get("args") or {}:
+            if not _argument_at(row.get("args", {}), path):
+                out.append(f"{file}: `tools: {key}: args:` names `{path}`, which is none of TOOLS['{key}']'s arguments")
+    for key in tools:
+        if key not in rows:
+            out.append(f"{file}: `tools: {key}:` is the words of no row of TOOLS")
+    replies = told.get("replies") if isinstance(told.get("replies"), dict) else {}
+    asked = set(re.findall(r'\breply\("(\w+)"', code))
+    for name in sorted(asked - set(replies)):
+        out.append(f"asks for the reply `{name}`, which {file} does not write under `replies`")
+    for name in sorted(set(replies) - asked):
+        out.append(f"{file}: the reply `{name}` is asked for by nothing (`reply(\"{name}\")`)")
+    for path in sorted(set(re.findall(r'\bsay\("([\w.]+)"', code))):
+        node: Any = told
+        for part in path.split("."):
+            node = node.get(part) if isinstance(node, dict) else None
+        if node is None:
+            out.append(f"says `{path}`, which {file} does not write")
+    return out
+
+
+def _argument_at(args: Any, path: str) -> bool:
+    """Whether [param path] ("places.thing": `thing` in each item of `places`) names an argument of [param args] (a row's)."""
+    node: Any = {"properties": args}
+    for name in path.split("."):
+        while isinstance(node, dict) and isinstance(node.get("items"), dict):
+            node = node["items"]
+        props = node.get("properties") if isinstance(node, dict) else None
+        if not isinstance(props, dict) or name not in props:
+            return False
+        node = props[name]
+    return True
+
+
+# A string literal of this many words or more is a sentence.
+SENTENCE_WORDS = 3
+_STRING_LITERAL = r'"(?:[^"\\\n]|\\.)*"'
+_LOGGED = re.compile(r"\b(?:push_warning|push_error|printerr|print|print_debug|assert|missing\.append)\(")
+_PROMPT_KEY = re.compile(r'"(?:prompt|system)"\s*:\s*')
+_PROMPT_VAR = re.compile(r"^[ \t]*(?:var\s+)?\w*(?:prompt|system)\b\s*(?::\s*\w+\s*)?(?::=|\+=|=)(?!=)\s*", re.M)
+
+
+def _sentence(literal: str) -> bool:
+    """Whether a string literal's words (its quotes off, its `%s` and `{{name}}` marks not counted) make a sentence."""
+    said = re.sub(r"%[-+ 0#]*\d*(?:\.\d+)?[sdifxXc%]|\{\{?[#^/]?\w+\}?\}", " ", literal[1:-1])
+    return len([w for w in said.split() if re.search(r"[A-Za-z]{2}", w)]) >= SENTENCE_WORDS
+
+
+def _sentences(code: str) -> List[str]:
+    """Every sentence literal in [code] (comments out), a line that writes to the log (or to `Rules.missing`) left out."""
+    return [m.group(0) for line in code.split("\n") if not _LOGGED.search(line)
+            for m in re.finditer(_STRING_LITERAL, line) if _sentence(m.group(0))]
+
+
+def _expression(code: str, at: int) -> str:
+    """The expression of [code] from [at] to a comma or a closing bracket outside brackets, or its line's end."""
+    depth, i = 0, at
+    while i < len(code):
+        m = re.match(_STRING_LITERAL, code[i:])
+        if m:
+            i += len(m.group(0))
+            continue
+        c = code[i]
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            if depth == 0:
+                break
+            depth -= 1
+        elif depth == 0 and (c == "," or (c == "\n" and not code[:i].rstrip(" \t").endswith("\\"))):
+            break
+        i += 1
+    return code[at:i]
+
+
+def _words_in_code(rel: str, text_: str) -> Dict[str, List[str]]:
+    """The sentences [text_] (the script at [rel]) writes where an agent reads them or where they say an agent's job, by kind:
+    `tools` (any in a toolset's script, or in a method of AgentToolset), `again` (a Pipeline row's `.again` written as a
+    literal), `prompt` (a literal in a `"prompt"` or `"system"` handed to a job, or in a variable named so)."""
+    code = code_of(text_)
+    out: Dict[str, List[str]] = {}
+    if rel.endswith("_tools.gd"):
+        out["tools"] = _sentences(code)
+    elif rel.endswith("/agent_toolset.gd"):
+        out["tools"] = _sentences(code[code.find("\nfunc "):])  # its WRITES are a registry's rows, for the docs
+    out["again"] = re.findall(r"\.again\s*=\s*\"[^\"\n]*", code)
+    prompts: List[str] = []
+    for rx in (_PROMPT_KEY, _PROMPT_VAR):
+        for m in rx.finditer(code):
+            value = _expression(code, m.end())
+            if not value.lstrip().startswith("{"):
+                prompts += [x.group(0) for x in re.finditer(_STRING_LITERAL, value) if _sentence(x.group(0))]
+    out["prompt"] = prompts
+    return {k: v for k, v in out.items() if v}
+
+
+def _job_problems(text_: str) -> List[str]:
+    """Each job's words [text_] reads (`Rules.job("role", "name")`) that its role's rules file does not write."""
+    out = []
+    for role, name in re.findall(r'\bRules\.job\("([\w/]+)"(?:\s*,\s*"(\w+)")?', text_):
+        told = words.load(role) or {}
+        job = told.get("job") if isinstance(told.get("job"), dict) else {}
+        if (name or "again") not in job:
+            out.append(f"reads the job's words `{name or 'again'}` of {role}, which rules/{role}.yaml does not write under `job`")
+    return out
+
+
+def check_words() -> None:
+    """WHAT AN AGENT IS TOLD IS IN rules/, and so is what an agent's job is said to be: no sentence is written in code where an
+    agent reads it - in a toolset's script (its rows' words, its replies; `AgentToolset`, `words`), or as a prompt handed to a job
+    (`"prompt"` and `"system"`, or a variable named so) - or where it says to the person what an agent's job does (a Pipeline
+    row's `.again`, read by `Rules.job`). A sentence is a string literal of SENTENCE_WORDS words or more; a line that writes to
+    the log (or to `Rules.missing`) is not read. Every job's words read by name are written in their role's rules file.
+
+    The control, run first: the reader reads planted rules as MiniYaml does; a toolset with one sentence in a row and one in a
+    reply, a row's `.again` written out, a prompt written out in a job and in a variable, must each be found, and their twins
+    reading rules (and a registry row keyed `system`, and a sentence written to the log) must not.
+    """
+    planted = "a: >-\n  one\n  two\nb:\n  - x\n  - each: c\n    say: \"- {{n}}\"\nc: {d: [1, 'e f'], g: ~}\n"
+    control("check_words reader", words.parse(planted)
+            == {"a": "one two", "b": ["x", {"each": "c", "say": "- {{n}}"}], "c": {"d": [1, "e f"], "g": None}})
+    wrong = ('const TOOLS := {"a": {"blurb": "Look at one thing closely.", "by": "_a"}}\n'
+             'func _a():\n\treturn {"text": "Nothing called %s is here." % n}\n')
+    right = ('const TOOLS := {"a": {"by": "_a"}}\nfunc _a():\n\tpush_warning("could not write the file here")\n'
+             '\treturn {"text": reply("none", {"name": n})}\n')
+    found = _words_in_code("src/a/a_tools.gd", wrong)
+    jobs = _words_in_code("src/a/a.gd", 'func r():\n\tr.again = "Make it again from its words."\n'
+                          '\tAgentJobs.submit({"kind": "text", "prompt": "Write the whole thing now, " + x})\n'
+                          '\tvar prompt := "Pick up where you left off."\n')
+    fine = _words_in_code("src/a/a.gd", 'func r():\n\tr.again = Rules.job("a/b")\n'
+                          '\tAgentJobs.submit({"prompt": Rules.say("a/b.prompt", v)})\n'
+                          'const FONTS := {"system": {"label": "A font of the machine"}}\n')
+    control("check_words", len(found.get("tools", [])) == 2 and not _words_in_code("src/a/a_tools.gd", right)
+            and len(jobs.get("again", [])) == 1 and len(jobs.get("prompt", [])) == 2 and not fine)
+    for path in script_paths():
+        rel = path.relative_to(ROOT).as_posix()
+        text_ = script_at(path).text
+        for problem in _job_problems(text_):
+            warn(f"{rel}: {problem}")
+        found = _words_in_code(rel, text_)
+        if not found:
+            continue
+        counts = ", ".join(f"{k} {len(v)}" for k, v in found.items())
+        rules = const(text_, "RULES", None) if rel.endswith("_tools.gd") else None
+        first = next(iter(found.values()))[0]
+        warn(f"{rel}: sentences an agent reads, or that say an agent's job, are written in code ({counts}; {first[:60]}...) - "
+             f"they are rules/{rules or '<role>'}.yaml's (Rules, AgentToolset.reply, Rules.job)")
 
 
 def check_registries() -> None:
@@ -1089,9 +1407,10 @@ def check_registries() -> None:
     """
     control("check_registries uniforms", _filter_wrongs({"a": {"uniform": "u_a"}}, "uniform float u_b;")
             and not _filter_wrongs({"a": {"uniform": "u_a", "label": "A", "blurb": "b", "default": 0.5}}, "uniform float u_a;"))
-    filters = find("filters")
+    filters = ROOT / "data" / "filters.json"
     shader = ROOT / "shaders" / "stage_filter.gdshader"
-    for w in _filter_wrongs(filters.const("REGISTRY", {}), shader.read_text() if shader.exists() else ""):
+    rows = json.loads(filters.read_text()).get("filters", {}) if filters.exists() else {}
+    for w in _filter_wrongs(rows if isinstance(rows, dict) else {}, shader.read_text() if shader.exists() else ""):
         warn(w)
     for key, f in (find("script_marks").const("REGISTRY", {}) or {}).items():
         for name in ("label", "group", "blurb"):
@@ -1104,18 +1423,19 @@ def check_registries() -> None:
 
 
 def _filter_wrongs(rows: Dict[str, Any], shader: str) -> List[str]:
-    """What is wrong between the Look's filters [param rows] and the shader [param shader] that renders them."""
+    """What is wrong between the Look's filters [param rows] (data/filters.json, `Filters.REGISTRY`) and the shader [param shader]
+    that renders them."""
     out = []
     uniforms = {k: str(r.get("uniform", "")) for k, r in rows.items()}
     for k, r in rows.items():
         if f"uniform float {uniforms[k]}" not in shader:
-            out.append(f"Filters.REGISTRY maps '{k}' to {uniforms[k]}, which shaders/stage_filter.gdshader does not declare - the control is a no-op")
+            out.append(f"data/filters.json maps '{k}' to {uniforms[k]}, which shaders/stage_filter.gdshader does not declare - the control is a no-op")
         for field in ("label", "blurb", "default"):
             if field not in r:
-                out.append(f"Filters.REGISTRY's row '{k}' has no `{field}`")
+                out.append(f"data/filters.json's row '{k}' has no `{field}`")
     for m in re.finditer(r"uniform float (u_\w+)", shader):
         if m.group(1) not in uniforms.values():
-            out.append(f"shaders/stage_filter.gdshader declares {m.group(1)}, which no Filters.REGISTRY row drives - it can never be set")
+            out.append(f"shaders/stage_filter.gdshader declares {m.group(1)}, which no row of data/filters.json drives - it can never be set")
     return out
 
 
@@ -1679,3 +1999,31 @@ def check_hot_path() -> None:
     scripts = {f"{folder_of(p)}/{p.stem}": script_at(p).text for p in script_paths() if LEGACY not in p.parents}
     for problem in _hot_problems(_hot_path(scripts, FRAME_HOOKS), HOT_PATH):
         warn(problem)
+
+
+# A file taken away by hand: FILES_OWNER alone takes one away, behind its guard.
+HAND_REMOVAL = re.compile(r"\bDirAccess\.remove_absolute\(|\bOS\.move_to_trash\(|\bOS\.execute\(\s*\"rm\"")
+
+
+def _hand_removals(rel: str, text: str) -> List[str]:
+    """Each line of [text] (code, not its comment) that takes a file or folder away itself: `rel:line`."""
+    return [f"{rel}:{i}" for i, line in enumerate(text.splitlines(), 1) if HAND_REMOVAL.search(line.split("#")[0])]
+
+
+def check_removals() -> None:
+    """Every file is taken away through FILES_OWNER (`Files.remove`, `remove_tree`, `trash`), whose guard never takes away the
+    root of anything and, in a test's launch, only the test's own: `DirAccess.remove_absolute`, `OS.move_to_trash` or a shell's
+    `rm` in any other script of src/ or tests/ is reported.
+
+    The control, run first: a planted call of each must be reported, and its twin through Files, with a comment naming the call,
+    must not."""
+    control("check_removals",
+            len(_hand_removals("x", "func f():\n\tDirAccess.remove_absolute(p)\n\tvar e := OS.move_to_trash(p)\n"
+                                    "\tOS.execute(\"rm\", [p])\n")) == 3
+            and not _hand_removals("x", "func f():\n\tFiles.remove(p)  # never DirAccess.remove_absolute(p)\n\tFiles.trash(p)\n"))
+    for path in sorted(list(SCRIPTS.rglob("*.gd")) + list((ROOT / "tests").rglob("*.gd"))):
+        rel = path.relative_to(ROOT).as_posix()
+        if rel != FILES_OWNER:
+            for where in _hand_removals(rel, path.read_text()):
+                warn(f"{where}: takes a file away itself: through Files (remove, remove_tree, trash), whose guard keeps the "
+                     "roots and, in a test, everything not the test's own")

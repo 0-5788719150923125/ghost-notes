@@ -124,3 +124,33 @@ turn:
   - "THE AUTHOR:"
   - ""
   - "{{message}}"
+
+# THE DESIGNER'S TOOLS (OrnamentTools), each by its row; the text's own tools beside them (TextTools) say their own. OrnamentTools
+# gives {{kind}} (ornament or texture) and {{on}} (what its render photographs it on: `swatch`).
+tools:
+  render:
+    label: Render
+    blurb: >-
+      Compile the {{kind}}'s code as it stands and photograph it, {{on}}, from the front and from the side. Code that does not
+      compile says where, by its line in your code.
+
+# What a render photographs it on, in words: a texture (`texture`) all over its swatch, an ornament round a vase and on a plaque.
+swatch: >-
+  {{#texture}}all over a turned clay bowl and a stone block{{/texture}}{{^texture}}worn round a turned brass vase and on a flat
+  stone plaque{{/texture}}
+
+# What rendering adds to the text's own tools' instructions.
+instructions: >-
+  render compiles the code as it stands and photographs it {{on}}; render after each change and judge the pictures against what
+  the {{kind}} should be.
+
+# What the designer's tools answer.
+replies:
+  closed: "The {{kind}} is closed: the author has left it. Stop here."
+  uncompiled: "It does not compile: {{why}}"
+  unseen: "It compiles; this session can take no pictures of it."
+  # The pictures as the swatch shows them (`texture`: at its own size, {{size}} cm a unit of p).
+  pictured: >-
+    It compiles. The pictures: {{#texture}}all over the bowl and the block beside it, at its own size ({{size}} cm a unit of p)
+    and bumps 0.75{{/texture}}{{^texture}}worn round the vase (its band from near the foot to near the lip, six cells round) and
+    on the plaque beside it{{/texture}}, from a little above the front, then from the side.

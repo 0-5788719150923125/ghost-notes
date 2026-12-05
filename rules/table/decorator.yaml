@@ -98,3 +98,74 @@ in_one:
   - >-
       Reply with the design alone, as one JSON object: {"name": ..., "elements": [...]}. You cannot look at it, so measure every
       place against the landmarks and the outline before you write it.
+
+# THE DECORATOR'S TOOLS (DecoratorTools), each by its row: its name, what the decorator reads of it, and its arguments' words.
+tools:
+  design:
+    label: Design
+    blurb: >-
+      Write the design, or any of its elements: give `elements` (each {id, stage, paint, finish, opacity, soft, and one of fill,
+      line + width, dots, stones}); one with the id of an element already there replaces it where it stands, a new one goes at
+      the end - the order is the order they go on. `name` names the design; `remove` takes elements out by id; `on` says which
+      surface, where the table has more than one. Answers with the design as it now stands, element by element, and what was
+      wrong with what you wrote.
+    args:
+      elements: "each {id, stage, paint, finish, opacity, soft, fill | line + width | dots | stones}"
+  look:
+    label: Look
+    blurb: >-
+      See the design painted on its surface, seen straight from the front, with a millimeter grid, the surface's outline and its
+      landmarks over it: all of it, or as it stands once `stage` is done.
+    args:
+      stage: "the last stage to show (left out: all of them)"
+  submit:
+    label: Submit
+    blurb: >-
+      Hand the design in as it now stands. Answers with what keeps it from being handed in, if anything; otherwise the design is
+      done, and so is your work.
+
+# What the tools are, told beside them.
+instructions: >-
+  Tools for designing what is painted at the table this episode: write its elements, see them on the surface they go on, and hand
+  the design in.
+
+# What the tools answer, each by the name DecoratorTools asks for it.
+replies:
+  closed: The design has been handed in and its tools are closed.
+  no_surface: "There is no surface to paint called \"{{on}}\": {{names}}."
+  # The design as it now stands, and what was wrong with what was written.
+  said:
+    - "\"{{name}}\" on {{on}}, {{count}} elements in the order they go on:"
+    - when: summary
+      insert: summary
+    - each: notes
+      say: "NOTE: {{it}}"
+    - when: "off"
+      say: "MOSTLY OFF THE SURFACE (painted on nothing): {{off}}"
+    - when: unseen
+      say: "HARDLY SEEN (nearly the color of what it is laid over, in its finish - nothing shows it going on): {{unseen}}"
+  # An element that hardly shows: its paint, and what it is laid over.
+  unseen_one: "\"{{id}}\" ({{paint}} over {{under}})"
+  # An element mostly off the surface: how much of it.
+  off_one: "\"{{id}}\" ({{percent}}% off)"
+  no_looks: "No looks left: submit the design."
+  unshown: It could not be shown.
+  # A picture comes with the question to ask of it.
+  looked: >-
+    Say what the picture actually shows: does each shape sit where you meant it on the surface - against the grid (a line every 10
+    mm, brighter every 50) and the landmarks (red rings) - are the two sides alike where they should be, does it read from across a
+    room, and is it as elaborate and as beautiful as the plan asks? Write again what does not. Looks left: {{left}}.
+  nothing: "Nothing is designed yet: write elements with `design`."
+  unpaintable:
+    - "The design on {{on}} has no element that can be painted:"
+    - insert: said
+  no_name: "Name the design (`design` with `name`): what it is, in a few plain words."
+  # What lies mostly off the surface is sent back once.
+  "off": >-
+    These lie mostly off the surface, painted on nothing: {{off}}. Bring them onto it. (Submit again to hand the design in as it
+    is.)
+  unwritten: "The design could not be handed in: {{error}}"
+  handed_in: Handed in. The design is done - your work is done; end with one short line.
+
+# What the painting the decorator copies is labeled (TableProducer), {{px}} its pixels a millimeter.
+picture: "THE PAINTING TO COPY, the surface straight from its front ({{px}} pixels a millimeter, its top-left corner at x 0, y 0):"

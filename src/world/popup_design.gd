@@ -63,29 +63,29 @@ const HAND_EDGE := 0.04
 ## what [method hand_fields] gives the page's.
 const HAND := {
 	"piece": {
-		"x": {"label": "Across", "type": "float", "step": 0.01,
+		"x": {"label": "Across", "type": "number",
 			"blurb": "Where its crease stands across the spread, in page widths from the spine: - left, + right."},
-		"z": {"label": "Depth", "type": "float", "step": 0.01,
+		"z": {"label": "Depth", "type": "number",
 			"blurb": "Where its crease stands from the spine's middle, in page widths: - toward the head of the book, + toward the reader."},
-		"size": {"label": "Size", "type": "float", "min": 0.02, "max": 12.0, "step": 0.05,
+		"size": {"label": "Size", "type": "meters", "min": 0.02, "max": 12.0, "step": 0.05,
 			"blurb": "How tall what it shows really is, in meters: the spread's scale stands it. As large as its feet have page for, off the words: nearer the spine it has more room. Sized by hand it may stand taller than folds flat inside the shut book."},
-		"turn": {"label": "Turn", "type": "float", "min": -45.0, "max": 45.0, "step": 1.0,
+		"turn": {"label": "Turn", "type": "angle", "min": -45.0, "max": 45.0,
 			"blurb": "Its folds turned as one, in degrees: + its right end back."}},
 	"back": {
-		"x": {"label": "Across", "type": "float", "step": 0.01,
+		"x": {"label": "Across", "type": "number",
 			"blurb": "Where the scenery's crease stands across the spread, in page widths from the spine."},
-		"z": {"label": "Depth", "type": "float", "step": 0.01,
+		"z": {"label": "Depth", "type": "number",
 			"blurb": "Where the scenery stands from the spine's middle, in page widths: - toward the head of the book."},
-		"height": {"label": "Height", "type": "float", "min": 0.12, "max": 1.2, "step": 0.01,
+		"height": {"label": "Height", "type": "number", "min": 0.12, "max": 1.2,
 			"blurb": "How tall the scenery stands at most, in page widths. Held to what stands inside the page."},
-		"turn": {"label": "Turn", "type": "float", "min": -30.0, "max": 30.0, "step": 1.0,
+		"turn": {"label": "Turn", "type": "angle", "min": -30.0, "max": 30.0,
 			"blurb": "Its folds turned as one, in degrees: + its right end back."}},
 	"floor": {
-		"x": {"label": "Across", "type": "float", "min": -1.0, "max": 1.0, "step": 0.02,
+		"x": {"label": "Across", "type": "signed", "step": 0.02,
 			"blurb": "Which part of the picture the pages show, across: -1 its left, 1 its right, of what its size leaves."},
-		"z": {"label": "Depth", "type": "float", "min": -1.0, "max": 1.0, "step": 0.02,
+		"z": {"label": "Depth", "type": "signed", "step": 0.02,
 			"blurb": "Which part of the picture the pages show, up and down: -1 its top, 1 its bottom, of what is left over."},
-		"size": {"label": "Size", "type": "float", "min": 1.0, "max": 3.0, "step": 0.02,
+		"size": {"label": "Size", "type": "number", "min": 1.0, "max": 3.0, "step": 0.02,
 			"blurb": "How large the picture is printed: 1 covers the pages, more prints it larger."}},
 }
 
@@ -338,7 +338,8 @@ static func set_by_hand(design: Dictionary, scene: int, layer: String, field: St
 		if not (value is float or value is int):
 			return {"error": "%s is a number" % String(fields[field]["label"]).to_lower()}
 		var was := hand_now(design, scene, layer, field)
-		var asked := clampf(float(value), float(fields[field]["min"]), float(fields[field]["max"]))
+		var bounds := Types.resolve(fields[field] as Dictionary)
+		var asked := clampf(float(value), float(bounds["min"]), float(bounds["max"]))
 		hand[field] = asked
 		l["hand"] = hand
 		if role != "floor":

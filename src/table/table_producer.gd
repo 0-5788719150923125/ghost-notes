@@ -233,8 +233,8 @@ func _land_host(step: String, h: Dictionary) -> void:
 		var cut := _land_cut(step, h)
 		if not cut.is_empty():
 			push_warning("ghost: table %s - %s" % [step, cut])
-			DirAccess.remove_absolute(episode.painted_of(step))
-			DirAccess.remove_absolute(episode.painted_of(step) + KEY_SIDE)
+			Files.remove(episode.painted_of(step))
+			Files.remove(episode.painted_of(step) + KEY_SIDE)
 			if int(_tries.get(step, 0)) > RETRIES:
 				_errors[step] = cut
 		else:
@@ -445,9 +445,8 @@ func _plan() -> Dictionary:
 			var gd: Dictionary = g
 			var fr: Array = gd.get("frame", [150.0, 210.0])
 			var made := Skins.sanitize(gd, Vector2(float(fr[0]), float(fr[1])))
-			lines.append("\"%s\", painted on \"%s\"%s - its elements in the order they go on:"
-				% [made["name"], gd.get("thing", ""),
-				("/" + String(gd["part"])) if not String(gd.get("part", "")).is_empty() else ""])
+			lines.append(Rules.say("table/puppeteer.painted_design", {"name": made["name"], "thing": gd.get("thing", ""),
+				"part": String(gd.get("part", ""))}))
 			lines.append_array(Skins.summary(made, Vector2(float(fr[0]), float(fr[1]))))
 		if not lines.is_empty():
 			(p as Dictionary)["painted_design"] = "\n".join(lines)
@@ -730,7 +729,7 @@ func _make_sticker(step: String, look: Dictionary) -> void:
 	var target := "" if kind in ["set", "angle"] else episode.painted_of(step)
 	if not target.is_empty():
 		DirAccess.make_dir_recursive_absolute(target.get_base_dir())
-		DirAccess.remove_absolute(target)
+		Files.remove(target)
 		# ...what it is painted for, beside it: a painting never cut is cut later only for the entry it was made for
 		Files.write_text(target + KEY_SIDE, episode.sticker_key(step))
 	_submit_image(step, TablePrompts.sticker_image(in_hand, kind, entry, AgentJobs.paint_target(episode.job_dir(step)), who,
@@ -766,7 +765,7 @@ func _start_cut(step: String) -> void:
 		return
 	var dir := episode.job_dir(step).path_join("cut")
 	DirAccess.make_dir_recursive_absolute(dir)
-	DirAccess.remove_absolute(dir.path_join("done.json"))
+	Files.remove(dir.path_join("done.json"))
 	var spec_path := dir.path_join("spec.json")
 	var spec := {"src": episode.painted_of(step), "out": episode.file_of(step) + ".part.png", "dir": dir}
 	# ...a pose that is its model with one thing changed: only what changed kept, on the model's own sticker
@@ -1180,11 +1179,13 @@ func _write_game() -> String:
 func _make_check(k: int) -> void:
 	var card := _card(k)
 	var images: Array = [{"path": episode.file_of("image:card:%d" % k),
-		"label": "THE PAINTING to check - card %d, %s:" % [k, String(card.get("name", ""))], "flip": false}]
+		"label": Rules.say("table/art_director.picture_painting", {"k": k, "name": String(card.get("name", ""))}),
+		"flip": false}]
 	for j in range(1, k):
 		if episode.has("image:card:%d" % j):
 			images.append({"path": episode.file_of("image:card:%d" % j),
-				"label": "An earlier card of this draw - card %d, %s:" % [j, String(_card(j).get("name", ""))], "flip": false})
+				"label": Rules.say("table/art_director.picture_earlier", {"k": j, "name": String(_card(j).get("name", ""))}),
+				"flip": false})
 	var p := TablePrompts.art_director(String(spec.get("title", "")), String(spec.get("brief", "")),
 		CardsLook.look_of(_look(), card), card, images.size() - 1, String(CardsLook.staging_of(_plan())["text"]))
 	p["images"] = images
@@ -1234,13 +1235,13 @@ func _land_face() -> String:
 	var surfaces := Skins.skins_of(episode.read_json("table"))
 	if painted == null or bare == null or painted.is_empty() or bare.is_empty() or not (meta is Dictionary) \
 		or surfaces.is_empty():
-		DirAccess.remove_absolute(episode.file_of("image:face"))
+		Files.remove(episode.file_of("image:face"))
 		return "the face, its canvas or the surface could not be read"
 	var wrong := Skins.face_fit(bare, painted)
 	if not wrong.is_empty():
 		# ...and the painter of the next told why, as the art director's faults are told it
 		print("ghost: table image:face - %s" % wrong)
-		DirAccess.remove_absolute(episode.file_of("image:face"))
+		Files.remove(episode.file_of("image:face"))
 		episode.send_back("face", [wrong])
 		return "the face did not lie on the surface: " + wrong
 	var m: Dictionary = meta
@@ -1422,7 +1423,7 @@ func swap_paint(fresh: String) -> String:
 		return ""
 	var prev := ProjectSettings.globalize_path(episode.dir.path_join(TableEpisode.VERSIONS_DIR).path_join("_paint_prev"))
 	if DirAccess.dir_exists_absolute(live):
-		TableEpisode._remove_tree(prev)
+		Files.remove_tree(prev)
 		DirAccess.make_dir_recursive_absolute(prev.get_base_dir())
 		if DirAccess.rename_absolute(live, prev) != OK:
 			return "the painter's last maps could not be kept one back"
@@ -1571,8 +1572,9 @@ static func _pot_of_paint(paint: String, paints: Array) -> String:
 ## it was painted on, writes the layers a hand would lay it in, broad to fine, each in words a painter is told ([method
 ## _land_layers]).
 func _make_layers() -> void:
-	var images: Array = [{"path": episode.file_of("image:face"), "label": "THE PICTURE, finished:", "flip": false},
-		{"path": episode.dir.path_join("face_bare.png"), "label": "The bare surface it was painted on:", "flip": false}]
+	var images: Array = [{"path": episode.file_of("image:face"), "label": Rules.say("table/art_director.picture_finished"),
+		"flip": false},
+		{"path": episode.dir.path_join("face_bare.png"), "label": Rules.say("table/art_director.picture_bare"), "flip": false}]
 	var surfaces := Skins.skins_of(episode.read_json("table"))
 	var p := TablePrompts.face_layers(String(spec.get("title", "")), String(spec.get("brief", "")), _plan(),
 		surfaces[0] if not surfaces.is_empty() else {}, Skins.table_paints(episode.read_json("table")))
@@ -1613,11 +1615,11 @@ func _land_layer(step: String) -> String:
 	var painted := Image.load_from_file(episode.file_of(step))
 	var bare := Image.load_from_file(episode.dir.path_join("face_bare.png"))
 	if painted == null or bare == null or painted.is_empty() or bare.is_empty():
-		DirAccess.remove_absolute(episode.file_of(step))
+		Files.remove(episode.file_of(step))
 		return "the layer or the bare surface could not be read"
 	var wrong := Skins.face_fit(bare, painted)
 	if not wrong.is_empty():
-		DirAccess.remove_absolute(episode.file_of(step))
+		Files.remove(episode.file_of(step))
 		return "the layer did not lie on the surface: " + wrong
 	return ""
 
@@ -1625,8 +1627,9 @@ func _land_layer(step: String) -> String:
 ## The art director looks at the face painted first before anything is copied from it ([method _land_check]): shown it and the
 ## bare surface it was painted on, it keeps it or sends it back with what is wrong.
 func _make_face_check() -> void:
-	var images: Array = [{"path": episode.file_of("image:face"), "label": "THE PAINTING to check:", "flip": false},
-		{"path": episode.dir.path_join("face_bare.png"), "label": "The bare surface it was painted on:", "flip": false}]
+	var images: Array = [{"path": episode.file_of("image:face"), "label": Rules.say("table/art_director.picture_face"),
+		"flip": false},
+		{"path": episode.dir.path_join("face_bare.png"), "label": Rules.say("table/art_director.picture_bare"), "flip": false}]
 	var surfaces := Skins.skins_of(episode.read_json("table"))
 	var p := TablePrompts.face_check(String(spec.get("title", "")), String(spec.get("brief", "")), _plan(),
 		surfaces[0] if not surfaces.is_empty() else {})
@@ -1659,7 +1662,7 @@ func _make_table() -> void:
 	var room := episode.has("image:backdrop")
 	_close_tools("table")
 	# a table an earlier run handed in is not this run's answer, whoever writes this one
-	DirAccess.remove_absolute(episode.job_dir("table").path_join(SetDresserTools.SUBMITTED))
+	Files.remove(episode.job_dir("table").path_join(SetDresserTools.SUBMITTED))
 	var extra := {}
 	if TextGen.make(String(spec.get("writer", "claude"))).takes_tools():
 		var toolset := SetDresserTools.new(episode, _plan(), episode.job_dir("table"), String(spec.get("title", "")),
@@ -1677,10 +1680,11 @@ func _make_table() -> void:
 	var images: Array = []
 	if cloth:
 		images.append({"path": episode.file_of("image:surface"),
-			"label": "The painting of this episode's surface, seen from above:", "flip": false})
+			"label": Rules.say("table/set_dresser.picture_surface"), "flip": false})
 	# The room, so the light agrees with it: where its windows are, which side its sun comes from
 	if room:
-		images.append({"path": episode.file_of("image:backdrop"), "label": "The painting of the room past the table, as the reader sees it (only a band of it shows past the table's far edge, out of focus):", "flip": false})
+		images.append({"path": episode.file_of("image:backdrop"), "label": Rules.say("table/set_dresser.picture_room"),
+			"flip": false})
 	if not images.is_empty():
 		p["images"] = images
 	_submit_text("table", p, "best", extra)
@@ -1711,7 +1715,7 @@ func looks_of(step: String) -> Array:
 ## sees, and hands in only what holds together. One that cannot is asked for the model in one reply.
 func _make_model() -> void:
 	_close_tools("model")
-	DirAccess.remove_absolute(episode.job_dir("model").path_join(ModelTools.SUBMITTED))
+	Files.remove(episode.job_dir("model").path_join(ModelTools.SUBMITTED))
 	var earlier: Array = []
 	for e: Variant in TableEpisode.archive(episode.show, episode.seed):
 		if not String((e as Dictionary).get("model", "")).is_empty():
@@ -1742,7 +1746,7 @@ func _make_skin() -> void:
 		_make_skin_host()
 		return
 	_close_tools("skin")
-	DirAccess.remove_absolute(episode.job_dir("skin").path_join(DecoratorTools.SUBMITTED))
+	Files.remove(episode.job_dir("skin").path_join(DecoratorTools.SUBMITTED))
 	var surfaces := Skins.skins_of(episode.read_json("table"))
 	var earlier: Array = []
 	for h: Variant in TableEpisode.history(episode.show):
@@ -1770,7 +1774,8 @@ func _make_skin() -> void:
 				var pp := TablePrompts.painting(String(spec.get("title", "")), String(spec.get("brief", "")), _plan(),
 					painter.beats(),
 					PainterTools.BUDGET, PainterTools.LOOKS)
-				pp["images"] = [{"path": face, "label": "THE PICTURE TO PAINT AGAIN, the surface straight from its front (%d pixels a millimeter, its top-left corner at x 0, y 0):" % int(Skins.FACE_PX), "flip": false}]
+				pp["images"] = [{"path": face, "label": Rules.say("table/painting.picture", {"px": int(Skins.FACE_PX)}),
+					"flip": false}]
 				_submit_text("skin", pp, "best", {"tools_url": purl})
 				return
 		painter.release()
@@ -1789,7 +1794,7 @@ func _make_skin() -> void:
 	var p := TablePrompts.decorator(String(spec.get("title", "")), String(spec.get("brief", "")), _plan(), episode.seed, surfaces,
 		earlier, looks, palette)
 	if not palette.is_empty():
-		p["images"] = [{"path": face, "label": "THE PAINTING TO COPY, the surface straight from its front (%d pixels a millimeter, its top-left corner at x 0, y 0):" % int(Skins.FACE_PX), "flip": false}]
+		p["images"] = [{"path": face, "label": Rules.say("table/decorator.picture", {"px": int(Skins.FACE_PX)}), "flip": false}]
 	_submit_text("skin", p, "best", extra)
 
 
@@ -1831,7 +1836,7 @@ func _land_skin(text: String) -> String:
 ## One that cannot is asked for the acts in one reply.
 func _make_acts() -> void:
 	_close_tools("acts")
-	DirAccess.remove_absolute(episode.job_dir("acts").path_join(PuppeteerTools.SUBMITTED))
+	Files.remove(episode.job_dir("acts").path_join(PuppeteerTools.SUBMITTED))
 	var painted := _acts_from_painting()
 	if painted != NOT_PAINTED:
 		_finish("acts", painted)
@@ -2036,9 +2041,8 @@ func say_prompt(who: String) -> Dictionary:
 			var c: Dictionary = drawn[k - 1]
 			var pos: Variant = plan_pos[k - 1] if k - 1 < plan_pos.size() else {}
 			var where := String((pos as Dictionary).get("name", "")) if pos is Dictionary else ""
-			var label := ("Card %d, just turned over - its painting, as the viewer sees it:" % k) if who != "close" \
-				else ("Card %d%s - %s%s:" % [k, (" (" + where + ")") if not where.is_empty() else "",
-					String(c.get("name", "")), ", reversed" if bool(c.get("reversed", false)) else ""])
+			var label := Rules.say("table/reader.picture_" + ("now" if who != "close" else "closing"), {"k": k, "where": where,
+				"name": String(c.get("name", "")), "reversed": bool(c.get("reversed", false))})
 			# ...a written card has none: its writing is its face
 			if episode.written_card(k):
 				continue
@@ -2087,8 +2091,7 @@ static func short_passage(text: String, requested: Vector2i) -> String:
 	var spoken := Manuscript._rx(Manuscript.COMMENT).sub(text, " ", true)
 	var count := Manuscript._rx("\\S+").search_all(spoken).size()
 	if count < floori(float(requested.x) * 0.9):
-		return "the reader wrote %d words; this passage needs %d to %d words to meet the episode's runtime" \
-			% [count, requested.x, requested.y]
+		return Rules.say("table/reader.short", {"count": count, "lo": requested.x, "hi": requested.y})
 	return ""
 
 
@@ -2213,19 +2216,16 @@ static func _mark_said(kind: String, e: Dictionary) -> String:
 	match kind:
 		"picture":
 			return "%s: %s" % [clean.call(e.get("name", "")), clean.call(e.get("looks", ""))] if not e.is_empty() else ""
-		"roll":
-			return clean.call("%s throws %s for %s: %s"
-				% [e.get("who", ""), e.get("notation", ""), e.get("why", ""), e.get("words", "")]) if not e.is_empty() else ""
-		"move":
-			return clean.call("%s walks to %s" % [e.get("figure", ""), str(e.get("to", ""))]) if not e.is_empty() else ""
-		"place":
-			return clean.call("%s set down at %s" % [e.get("figure", ""), str(e.get("at", ""))]) if not e.is_empty() else ""
+		"roll", "move", "place", "turn":
+			if e.is_empty():
+				return ""
+			return clean.call(Rules.say("table/show.mark_said_" + kind, {"who": e.get("who", ""),
+				"notation": e.get("notation", ""), "why": e.get("why", ""), "words": e.get("words", ""),
+				"figure": e.get("figure", ""), "to": str(e.get("to", "")), "at": str(e.get("at", ""))}))
 		"fall", "rise", "remove":
 			return clean.call("%s %s" % [e.get("figure", ""), kind]) if not e.is_empty() else ""
-		"turn":
-			return clean.call("%s's turn" % e.get("who", "")) if not e.is_empty() else ""
 		"board":
-			return "the view back to the table"
+			return Rules.say("table/show.mark_said_board")
 	return ""
 
 
@@ -2446,7 +2446,7 @@ func _land(step: String, res: Dictionary) -> bool:
 		var why := _land_solve(handed_in, res, checks)
 		if why.is_empty():
 			# what the runs left in their folder was scratch: what they did is in runs.json
-			Provision.remove_tree(episode.job_dir("solve").path_join("compute"))
+			Files.remove_tree(episode.job_dir("solve").path_join("compute"))
 			_errors.erase(step)
 			return true
 		push_warning("ghost: table solve - %s" % why)
@@ -2567,7 +2567,7 @@ func _land_height() -> String:
 	var paint := Image.load_from_file(episode.file_of("image:surface")) if episode.has("image:surface") else null
 	var h := Image.load_from_file(episode.file_of("image:height"))
 	if paint == null or h == null or paint.is_empty() or h.is_empty():
-		DirAccess.remove_absolute(episode.file_of("image:height"))
+		Files.remove(episode.file_of("image:height"))
 		return "the height map or the painting could not be read"
 	var span := Tables.height_span(h)
 	if span < Tables.FLAT_SPAN:
@@ -2585,7 +2585,7 @@ func _land_height() -> String:
 			print("ghost: table image:height - alike everywhere (spread %.2f): it lies under the painting unmoved" % spread)
 			return Files.write_text(episode.dir.path_join("height.json"),
 				JSON.stringify({"score": score, "shift": [0.0, 0.0], "even": true}, "\t"))
-		DirAccess.remove_absolute(episode.file_of("image:height"))
+		Files.remove(episode.file_of("image:height"))
 		return "the height map did not line up with the painting (%.2f, %.2f needed): the painting's own detail stands in" \
 			% [score, Tables.FIT_LEAST]
 	var shift: Vector2 = fit["shift"]
@@ -2787,13 +2787,13 @@ func _make_solve() -> void:
 		return
 	var dir := episode.job_dir("solve")
 	DirAccess.make_dir_recursive_absolute(dir)
-	DirAccess.remove_absolute(dir.path_join(SolverTools.SUBMITTED))
+	Files.remove(dir.path_join(SolverTools.SUBMITTED))
 	if int(_tries.get("solve", 0)) == 0:
 		for k: Variant in ["notebook", "proof", "runs", "data"]:
 			if FileAccess.file_exists(episode.file_of(String(k))):
 				episode.keep_version(String(k), true)
-				DirAccess.remove_absolute(episode.file_of(String(k)))
-		Provision.remove_tree(dir.path_join("compute"))
+				Files.remove(episode.file_of(String(k)))
+		Files.remove_tree(dir.path_join("compute"))
 	var toolset := SolverTools.new(episode, problem, dir)
 	var url := AgentTools.open(dir, toolset)
 	if url.is_empty():
@@ -2854,7 +2854,7 @@ func _make_ink() -> void:
 	var answer := episode.dir.path_join("ink.answer.json")
 	var spec_path := episode.dir.path_join("ink.spec.json")
 	var log := episode.dir.path_join("ink.log")
-	DirAccess.remove_absolute(answer)
+	Files.remove(answer)
 	var data: Variant = episode.read_json("data")
 	var err := Files.write_text(spec_path, JSON.stringify({"items": WorkInk.items_of(episode.read_json("acts")), "out": answer,
 		"work": episode.dir.path_join("ink_work"), "width": WorkInk.PAD_WIDTH, "outlines": true,
@@ -2874,7 +2874,7 @@ func _make_ink() -> void:
 func _land_ink(h: Dictionary) -> String:
 	var out := String(h["out"])
 	var answer: Variant = JSON.parse_string(FileAccess.get_file_as_string(out)) if FileAccess.file_exists(out) else null
-	DirAccess.remove_absolute(out)
+	Files.remove(out)
 	if not (answer is Dictionary):
 		return "TeX's layout failed: " + FileAccess.get_file_as_string(String(h["log"])).strip_edges().right(300)
 	var broken := PackedStringArray()

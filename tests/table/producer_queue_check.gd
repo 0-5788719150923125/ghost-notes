@@ -49,7 +49,7 @@ func _run() -> void:
 	AgentJobs.allow_for_tool(false)
 	var was := TableEpisode.root
 	TableEpisode.root = ROOT
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	_ordered()
 	_active_reader()
 	_failed_input()
@@ -58,7 +58,7 @@ func _run() -> void:
 	_stale_generation()
 	_follows()
 	TableEpisode.root = was
-	_clean(ProjectSettings.globalize_path(ROOT))
+	Files.remove_tree(ROOT)
 	print("producer_queue_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	get_tree().quit(0 if _fails == 0 else 1)
 
@@ -173,7 +173,7 @@ func _active_reader() -> void:
 
 func _missing_input() -> void:
 	var ep := _episode(3)
-	DirAccess.remove_absolute(ep.file_of("acts"))
+	Files.remove(ep.file_of("acts"))
 	var p := HeldProducer.new(ep)
 	_ok(not p.can_queue("say:intro"), "control: an absent input nobody has requested cannot be used")
 	p.start(["table"], true)
@@ -237,13 +237,3 @@ func _ok(condition: bool, what: String) -> void:
 	print(("  ok    " if condition else "  FAIL  ") + what)
 	if not condition:
 		_fails += 1
-
-
-func _clean(path: String) -> void:
-	if not DirAccess.dir_exists_absolute(path):
-		return
-	for entry in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(entry))
-	for entry in DirAccess.get_directories_at(path):
-		_clean(path.path_join(entry))
-	DirAccess.remove_absolute(path)
