@@ -79,10 +79,10 @@ func _run() -> void:
 	var cam_was: Vector3 = (rigs["camera"] as PropRig).node.position
 	var tri_was: Vector3 = (rigs["tripod"] as PropRig).node.position
 	# the camera placed in the live document while paused: no play pressed
-	LiveDocument.publish(subs, "format", {"places": {"camera": {"y": -4.0}}})
+	LiveDocument.publish(subs, "format", {"places": {"camera": {"y": 4.0}}})
 	await _frames(format, 240, func() -> bool: return format.world_set.get("rigs", {}).has("camera") and not ((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).node.position.is_equal_approx(cam_was))
 	var now: Dictionary = format.world_set.get("rigs", {})
-	_ok(now.has("camera") and is_equal_approx(snappedf(((now["camera"] as PropRig).node.position - cam_was).y, 0.001), -0.04)
+	_ok(now.has("camera") and is_equal_approx(snappedf(((now["camera"] as PropRig).node.position - cam_was).y, 0.001), 0.04)
 		and ((now["tripod"] as PropRig).node.position).is_equal_approx(tri_was),
 			"a thing placed while paused stands there with no play pressed, alone (control: where it stood before)")
 	# another version of the camera used: stood at once, no restart
