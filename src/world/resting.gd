@@ -33,11 +33,17 @@ const HOLD := 0.012
 ## How high over the ground under it, or what it stood on, a thing moved onto another's top climbs (m): a pile on a table, never
 ## a shelf over its head or a room's ceiling.
 const CLIMB_MOST := 0.5
-## How far a thing that may not rest where it was moved steps aside looking for where it may, and the furthest (m).
+## How far a thing that may not rest where it was moved steps aside looking for where it may, and the furthest (m); farther out,
+## its rings and the points round each are this share of the distance apart, so the spot found is within that share of the
+## nearest.
 const STEP := 0.01
 const SLIDE_MOST := 0.6
+const SLIDE_GROW := 0.15
 ## How much two outlines must overlap before one is in the other's way (m): things set touching are not.
 const TOUCH := 0.001
+## A shape's flat faces are binned by cells this wide (m) as it is first looked under ([method _heights_of]): a point of a foot
+## tests only the faces over its own cell.
+const BIN := 0.02
 ## A foot is the thing's outline up to this far over its lowest point (m), as [method Props.build] takes it.
 const FOOT_H := 0.02
 ## A top holds a foot ([method top_of]) where its highest flat faces fill this much of the box they take, and are this wide (m).
@@ -368,7 +374,8 @@ func _rest_one(i: int, todo: Dictionary) -> void:
 		var found := false
 		var r := STEP
 		while r <= SLIDE_MOST + 1e-6 and not found:
-			var n := maxi(8, ceili(TAU * r / STEP))
+			var gap := maxf(STEP, r * SLIDE_GROW)
+			var n := maxi(8, ceili(TAU * r / gap))
 			for s in n:
 				var off := want + Vector2(cos(TAU * s / n), sin(TAU * s / n)) * r
 				var g := _rest_at(i, me, off, riders, info)
@@ -377,7 +384,7 @@ func _rest_one(i: int, todo: Dictionary) -> void:
 					at = off
 					found = true
 					break
-			r += STEP
+			r += gap
 		if not found:
 			# nowhere near: on top of everything it is in, never through it
 			got["foot"] = maxf(float(got["foot"]), float(got.get("over", -INF)))
@@ -448,7 +455,7 @@ func _rest_at(i: int, me: Dictionary, off: Vector2, skip: Dictionary, info: Dict
 			continue
 		touched.append(j)
 		over = maxf(over, float(sj["high"]))
-		var hs := heights(sj["faces"], pts, reach)
+		var hs := _heights_of(j, pts, reach)
 		# (one rising past the reach is no top where its underside is all that is in reach)
 		var under := float(sj["low"]) + HOLD if float(sj["high"]) > reach else -INF
 		for k in pts.size():
@@ -592,6 +599,48 @@ func _near(i: int, r: Rect2, by: float) -> bool:
 ## Box [param b] seen from above (x by z).
 static func _flat(b: AABB) -> Rect2:
 	return Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
+
+
+## [method heights] of thing [param j]'s shape as it stands now over [param pts], no higher than [param most]: only the faces
+## over the points' own cells tested ([constant BIN]), binned once while the shape holds.
+func _heights_of(j: int, pts: PackedVector2Array, most: float) -> PackedFloat32Array:
+	var s := _shape(j)
+	if not s.has("bins"):
+		s["bins"] = _bins(s["faces"])
+	var bins: Dictionary = s["bins"]
+	var faces: PackedVector3Array = s["faces"]
+	var near := PackedVector3Array()
+	var seen := {}
+	for q in pts:
+		var list: Variant = bins.get(Vector2i(floori(q.x / BIN), floori(q.y / BIN)))
+		if list == null:
+			continue
+		for t: int in list as Array:
+			if not seen.has(t):
+				seen[t] = true
+				near.append(faces[t])
+				near.append(faces[t + 1])
+				near.append(faces[t + 2])
+	return heights(near, pts, most)
+
+
+## [param faces] (triangles) by the cells ([constant BIN], x by z) each one's box covers: `{Vector2i: [first vertex, ...]}`.
+static func _bins(faces: PackedVector3Array) -> Dictionary:
+	var out := {}
+	for t in range(0, faces.size() - 2, 3):
+		var a := faces[t]
+		var b := faces[t + 1]
+		var c := faces[t + 2]
+		var x1 := floori(maxf(a.x, maxf(b.x, c.x)) / BIN)
+		var z0 := floori(minf(a.z, minf(b.z, c.z)) / BIN)
+		var z1 := floori(maxf(a.z, maxf(b.z, c.z)) / BIN)
+		for x in range(floori(minf(a.x, minf(b.x, c.x)) / BIN), x1 + 1):
+			for z in range(z0, z1 + 1):
+				var k := Vector2i(x, z)
+				if not out.has(k):
+					out[k] = []
+				(out[k] as Array).append(t)
+	return out
 
 
 ## Thing [param i]'s shape as it stands now.
