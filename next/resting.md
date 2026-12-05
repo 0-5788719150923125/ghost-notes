@@ -30,6 +30,9 @@ foot - the set's ground (a floor, a table's top, a desk's) or another thing's to
   has its own body audit (`episode_bake_probe.gd --audit`, "through the table").
 - **The desk's own laying out** (`DeskLook._placed`) stands what it draws on the top by its own rules; only what a hand placed
   rests through `Resting`.
+- **Its cost.** A Studio set with four things placed stands in about 1.5 s: each spot the slide search tries is looked under
+  against every thing near it (`Resting._rest_at`; a shape's flat faces binned once, `BIN`, the rings spaced by distance,
+  `SLIDE_GROW`). A set with many more things moved wants the things themselves binned by where they stand.
 
 ## Open
 
