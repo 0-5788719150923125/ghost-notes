@@ -49,8 +49,7 @@ func _init() -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 6)
 	add_child(_list)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	var row := Controls.row(6)
 	var add := MenuButton.new()
 	add.text = "+ Add reference…"
 	add.flat = false
@@ -102,8 +101,7 @@ func _draw() -> void:
 		var of_kind := all.filter(func(e: Dictionary) -> bool: return String(e["kind"]) == kind)
 		if of_kind.is_empty():
 			continue
-		var head := Label.new()
-		head.text = String((References.KINDS[kind] as Dictionary)["heading"])
+		var head := Controls.label(String((References.KINDS[kind] as Dictionary)["heading"]))
 		head.tooltip_text = String((References.KINDS[kind] as Dictionary)["blurb"])
 		head.mouse_filter = Control.MOUSE_FILTER_PASS
 		_list.add_child(head)
@@ -186,8 +184,7 @@ func _line_of(e: Dictionary, pics: Array) -> String:
 
 func _picture_row(p: Dictionary) -> Control:
 	var key := String(p["key"])
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Controls.row(8)
 	var path := Illustrations.path_for(key)
 	var shown := TextureRect.new()
 	shown.custom_minimum_size = Vector2(ROW_THUMB, ROW_THUMB * 2 / 3)

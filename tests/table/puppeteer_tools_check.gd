@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## The puppeteer's tools ([PuppeteerTools], next/table_work.md) on a table stood as the set dresser's is -
 ## built on a worker thread by [TablePreview], over an episode under a root of its own:
@@ -26,17 +26,9 @@ extends Node
 const Live := preload("res://tests/world/table_work_live_check.gd")
 const ROOT := "user://puppeteer_tools_check"
 
-var _fails := 0
-
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

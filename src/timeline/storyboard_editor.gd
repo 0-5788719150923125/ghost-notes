@@ -89,10 +89,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	var ch := Shell.of(self)
-	if ch != null:
-		ch.release_bottom(CLAIM)
-		ch.release_stage(CLAIM)
+	BottomDock.leave(self, CLAIM)
 
 
 ## Show [param p_data]. [param p_read_only] with [param p_banner] for one that cannot be changed
@@ -551,8 +548,7 @@ func _rename_actor(entry: Array, index: int, to: String) -> void:
 func _build() -> void:
 	_root = PanelContainer.new()
 	add_child(_root)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	var col := Controls.column(6)
 	_root.add_child(col)
 	col.add_child(_toolbar())
 	_banner = Label.new()
@@ -565,8 +561,7 @@ func _build() -> void:
 	_body.add_theme_constant_override("separation", 10)
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(_body)
-	var left := VBoxContainer.new()
-	left.add_theme_constant_override("separation", 6)
+	var left := Controls.column(6)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body.add_child(left)
 	_strip = StoryboardStrip.new()
@@ -626,14 +621,9 @@ func _build() -> void:
 	mono.font_names = PackedStringArray(["monospace"])
 	_source.add_theme_font_override("font", mono)
 	_source_box.add_child(_source)
-	var srow := HBoxContainer.new()
-	srow.add_theme_constant_override("separation", 8)
+	var srow := Controls.row(8)
 	_source_box.add_child(srow)
-	var apply := Button.new()
-	apply.text = "Apply"
-	apply.focus_mode = Control.FOCUS_NONE
-	apply.tooltip_text = "Take this text as the storyboard, if it still makes one that loads."
-	apply.pressed.connect(apply_source)
+	var apply := Controls.button("Apply", "Take this text as the storyboard, if it still makes one that loads.", apply_source)
 	srow.add_child(apply)
 	_buttons["apply"] = apply
 	_source_note = Label.new()
@@ -644,11 +634,8 @@ func _build() -> void:
 
 
 func _toolbar() -> HBoxContainer:
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 6)
-	var title := Label.new()
-	title.text = "Storyboard"
-	title.add_theme_font_size_override("font_size", 14)
+	var bar := Controls.row(6)
+	var title := Controls.label("Storyboard", 14)
 	bar.add_child(title)
 	_add_scene = MenuButton.new()
 	_add_scene.text = "+ Scene ▾"
@@ -688,11 +675,7 @@ func _toolbar() -> HBoxContainer:
 
 
 func _tool(bar: Container, key: String, text: String, tip: String, action: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.tooltip_text = tip
-	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(action)
+	var b := Controls.button(text, tip, action)
 	bar.add_child(b)
 	_buttons[key] = b
 	return b
@@ -856,9 +839,7 @@ func _show_all() -> void:
 
 
 func _heading(text: String, size := 13) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	var l := Controls.label(text, size)
 	l.add_theme_color_override("font_color", Color(0.86, 0.9, 1.0))
 	_inspector.add_child(l)
 	return l
@@ -1009,11 +990,8 @@ func _cast_rows(p: Array, ctx: Dictionary) -> void:
 			_rename_actor(p, at, String(value) if value != null else "")
 		else:
 			_write(ap + [key], value))
-	var rm := Button.new()
-	rm.text = "Remove %s" % String(ids[_sub_i])
-	rm.focus_mode = Control.FOCUS_NONE
+	var rm := Controls.button("Remove %s" % String(ids[_sub_i]), "", _remove_sub)
 	rm.disabled = read_only
-	rm.pressed.connect(_remove_sub)
 	_inspector.add_child(rm)
 
 
@@ -1091,11 +1069,8 @@ func _span_rows(p: Array, ctx: Dictionary) -> void:
 	if not args.is_empty() or has_args:
 		_heading("%s takes" % verb.replace("_", " ").capitalize(), 12)
 		_form(sp + ["args"], args, true, {"usable": true, "actors": ctx["actors"]})
-	var rm := Button.new()
-	rm.text = "Remove this span"
-	rm.focus_mode = Control.FOCUS_NONE
+	var rm := Controls.button("Remove this span", "", _remove_sub)
 	rm.disabled = read_only
-	rm.pressed.connect(_remove_sub)
 	_inspector.add_child(rm)
 
 

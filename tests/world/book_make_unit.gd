@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## book_make_unit - a book is one make, written open and laid closed ([BookMake]), and the desk's books are that make in a stack
 ## ([method DeskLook.stacked]), with no tree:
@@ -14,8 +14,6 @@ extends "res://tests/unit_case.gd"
 ##   otherwise for another; a kept make plays them, worn as kept on the top book (control: the role's own wears none of it).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=book_make_unit`)
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -189,9 +187,3 @@ func _uses(thing: Dictionary, m: String) -> bool:
 				and _uses(p, m)):
 			return true
 	return false
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

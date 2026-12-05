@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## files_check - what is kept on the disk written whole or not at all, read back and measured ([Files]). No renderer.
 ##
@@ -18,16 +18,6 @@ extends SceneTree
 ## says why rather than ""; a part another program wrote is put in place, and one that is not there is refused.
 ##
 ## Writes only under the repo's dist/ (a scratch folder, removed at the end).
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## voice_party_unit - that the party math READS what it is handed and writes none of it.
 ##
@@ -24,7 +24,6 @@ extends "res://tests/unit_case.gd"
 ## "unchanged" proves nothing; and the global generator must really move between the two
 ## rounds, or "the same answer" proves nothing.
 
-var _fails := 0
 ## Fields handed to temper_traits and ensemble_traits that came back changed.
 var _fields_written := 0
 
@@ -37,12 +36,6 @@ func _init() -> void:
 	else:
 		print("voice_party_unit: %d FAILURE(S)" % _fails)
 	quit(_fails)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1
 
 
 func _entry(k: int, kind: String) -> Dictionary:

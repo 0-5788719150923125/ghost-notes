@@ -95,10 +95,7 @@ func _init(prefix := "") -> void:
 
 
 func _bar_button(text: String, tip: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.tooltip_text = tip
-	b.focus_mode = Control.FOCUS_NONE
+	var b := Controls.button(text, tip)
 	b.add_theme_font_size_override("font_size", 11)
 	_bar.add_child(b)
 	return b
@@ -111,16 +108,10 @@ func _bar_button(text: String, tip: String) -> Button:
 ## joining runs [method _ready] there and then, and with no card yet that takes the bar into the list.
 func put_on(panel: SidePanel) -> void:
 	var box := panel.add_card("pipeline", "Pipeline", &"producer", "", BLURB)
-	var node: Node = box.get_parent()
-	while node != null and not (node is Card):
-		node = node.get_parent()
-	card = node as Card
+	card = Card.holding(box)
 	if card != null:
 		card.add_title_bar_control(_bar)
 		card.visible = false
-		# ...and its chip, at once: the chips only look once a frame
-		if panel.card_row != null:
-			panel.card_row.follow()
 	box.add_child(self)
 
 
@@ -342,13 +333,7 @@ func refresh() -> void:
 	_walk()
 	var shown := all.filter(func(s: PipelineSection) -> bool: return s.shown())
 	if card != null:
-		var on := not shown.is_empty()
-		if card.visible != on:
-			card.visible = on
-			var panel := _panel()
-			# ...and its chip, at once: the chips only look once a frame
-			if panel != null and panel.card_row != null:
-				panel.card_row.follow()
+		card.visible = not shown.is_empty()
 	var of := {}
 	var plan := PackedStringArray()
 	for s: Variant in shown:
@@ -365,13 +350,6 @@ func refresh() -> void:
 		_built = key
 		_build(shown, of)
 	_show(shown, of)
-
-
-func _panel() -> SidePanel:
-	var node: Node = get_parent()
-	while node != null and not (node is SidePanel):
-		node = node.get_parent()
-	return node as SidePanel
 
 
 func _build(shown: Array, of: Dictionary) -> void:
@@ -401,13 +379,10 @@ func _build(shown: Array, of: Dictionary) -> void:
 
 
 func _add_head(section: PipelineSection) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+	var row := Controls.row(4)
 	_list.add_child(row)
-	var l := Label.new()
-	l.text = section.title
+	var l := Controls.label(section.title, 13)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.add_theme_font_size_override("font_size", 13)
 	# A heading, not a row: in the card's own hue, a little apart from the section above it
 	l.add_theme_color_override("font_color", Card.family_color(&"producer").lightened(0.35))
 	if row.get_index() > 0:
@@ -429,11 +404,8 @@ func _add_head(section: PipelineSection) -> void:
 
 
 func _small_button(text: String, tip: String) -> Button:
-	var b := Button.new()
-	b.text = text
+	var b := Controls.button(text, tip)
 	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
-	b.tooltip_text = tip
 	# no taller than its text: the more rows stand in the card's share of the window, the less is scrolled
 	b.add_theme_font_size_override("font_size", 12)
 	for side: Variant in ["normal", "hover", "pressed", "disabled", "focus"]:
@@ -464,8 +436,7 @@ func _group_of(section: PipelineSection, group: String) -> Dictionary:
 	head.add_theme_font_size_override("font_size", 12)
 	head.pressed.connect(func() -> void: _toggle(at))
 	# ...and its own ⟳, where the section makes the whole group again (PipelineSection.group_again)
-	var line := HBoxContainer.new()
-	line.add_theme_constant_override("separation", 4)
+	var line := Controls.row(4)
 	line.add_child(head)
 	var redo := _small_button("⟳", "")
 	redo.visible = false
@@ -482,8 +453,7 @@ func _group_of(section: PipelineSection, group: String) -> Dictionary:
 
 ## One line: its glyph, its name, what it says, and its ▶ and ⟳. Returns the name, for its column.
 func _add_row(section: PipelineSection, it: PipelineRow) -> Label:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
+	var row := Controls.row(4)
 	var grouped := not it.group.is_empty()
 	if grouped:
 		(_group_of(section, it.group)["rows"] as Array).append(row)
@@ -496,9 +466,7 @@ func _add_row(section: PipelineSection, it: PipelineRow) -> Label:
 	glyph.custom_minimum_size.x = 14.0
 	glyph.add_theme_font_size_override("font_size", 12)
 	row.add_child(glyph)
-	var name_l := Label.new()
-	name_l.text = it.label
-	name_l.add_theme_font_size_override("font_size", 12)
+	var name_l := Controls.label(it.label, 12)
 	name_l.mouse_filter = Control.MOUSE_FILTER_STOP
 	if grouped:
 		name_l.set_meta("grouped", true)

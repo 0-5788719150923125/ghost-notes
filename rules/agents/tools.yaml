@@ -76,3 +76,9 @@ resumed_notes:
   - "PREVIOUS WRITER'S NOTES:"
   - "{{notes}}"
 resumed_observation: Saved observation from the interrupted run
+
+# What a writer whose loop runs inside the app (TextGen's Bedrock) is told: a tool's answer with no words, and where its model takes
+# no picture inside an answer, the pictures it returned ({{count}}, {{one}} for one), sent after the turn's answers.
+said_nothing: (The tool said nothing.)
+pictures_after: >-
+  {{#one}}The picture this tool returned follows{{/one}}{{^one}}The {{count}} pictures this tool returned follow{{/one}} the answers.

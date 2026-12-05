@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## agent_activity_unit - what an agent is doing now, as the Cards rows and the illustration panel say it.
 ## No agent runs: each backend's stream is written here in the shape its CLI writes it, a few events at a time.
@@ -16,18 +16,11 @@ extends "res://tests/unit_case.gd"
 ## - The queue: a queued job is "waiting its turn", an unknown job says nothing; every agent step of a
 ##   Cards row has a maker to name.
 
-var _fails := 0
 var _dir := ""
 
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

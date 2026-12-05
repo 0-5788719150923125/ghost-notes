@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## Solid glass bends in only what is behind it, and a pane bends nothing. Solid glass and clear crystal
 ## ([code]shaders/prop_lens.gdshader[/code]) are seen through by reading the screen a little off where they stand, and the screen
@@ -61,17 +61,9 @@ const EVEN_LEAST := 0.8
 const TEST_FROM := "\tif (-there.z / there.w < -VERTEX.z) {"
 const TEST_TO := "\t\tbent = SCREEN_UV;\n\t}\n"
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

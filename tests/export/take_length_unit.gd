@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## take_length_unit - the exporter reads a take's length from the WAV itself, whatever its rate and channels ([method
 ## Exporter._wav_seconds]): the render runs as long as the take.
@@ -11,18 +11,11 @@ extends "res://tests/unit_case.gd"
 
 const SECONDS := 1.5
 
-var _fails := 0
 var _scratch := DirAccess.create_temp("ghost-take-length-unit", true).get_current_dir()
 
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 ## A PCM16 WAV of [param seconds] of silence, at [param rate] with [param channels]; with a LIST chunk

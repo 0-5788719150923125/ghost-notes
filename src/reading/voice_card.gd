@@ -34,10 +34,7 @@ func _init(cast: ReadingCast) -> void:
 	_cast = cast
 	add_theme_constant_override("separation", 8)
 	if cast == null:
-		var l := Label.new()
-		l.text = "A voice reads a note's words on a reading's panel."
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.add_theme_font_size_override("font_size", 11)
+		var l := Controls.words("A voice reads a note's words on a reading's panel.", 11)
 		add_child(l)
 		return
 	cast.build_cast(self)

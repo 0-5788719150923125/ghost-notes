@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## bedrock_unit - Amazon Bedrock as a writer and a painter ([BedrockCatalog], [TextGen]'s and
 ## [ImageGen]'s `bedrock`): everything that can be held to a rule without calling a model (which bills),
@@ -16,32 +16,31 @@ extends "res://tests/unit_case.gd"
 ##   authored in argv, the region named; a model that takes no system prompt is sent it in the message and
 ##   one with a lower output limit is asked inside it, each once; the reply's text blocks, a cut-off reply
 ##   a failure, the CLI's complaint reported; a text-only model refuses pictures before anything starts.
+## - Tools: a job's tools as Converse `toolSpec`s with the toolset's own words beside the system prompt; a reply asking for tools
+##   is answered inside the app, through the tool server's door (typed, counted, logged), and the turn and the answers go out
+##   again as the conversation, with a cache point after the system prompt and the first message for Nova (after the tools and at
+##   the conversation's very end for Claude; none for another model, nor without tools - the control); a picture inside a tool's
+##   answer for Nova and Claude, after the answers and named for another model; a reply asking for tools is no reply; the loop
+##   ends on a closed job or calls past the most; a model that takes no tools says so, and is asked in one reply once the catalog
+##   knows it (the control: another model takes them). Nothing is called: the AWS CLI's place is taken by `true`.
 ## - The painter: the director is shown each reference by the name the request gives it and its reply is
 ##   reshaped (clipped, the ratio checked against what the image model takes, else read off the request);
 ##   the body per model family (a style model is handed the first reference, and with none the default
 ##   paints); the picture decoded into the target; a declined picture says why; an unknown family is refused.
-## - The queue's steps: `advance` keeps a job running on a new pid until it returns 0, in [AgentJobs] and
-##   in [Illustrations]' own pump.
+## - The queue's steps: `advance` keeps a job running on a new pid until it returns 0, in [AgentJobs] and in [Illustrations]' own
+##   pump; a job `away` (a tool answering inside the app) is waited for and asked again, and a job cancelled is marked `ended`.
 
 ## By path, not by class name: a new class is unknown to `--script` runs until the editor rescans.
 const Catalog := preload("res://src/agent/bedrock_catalog.gd")
 const ACCOUNT := "123456789012"
 
-var _fails := 0
-
 
 func _init() -> void:
-	for check in [_catalog, _region, _writer, _writer_retries, _painter, _steps]:
+	for check in [_catalog, _region, _writer, _writer_retries, _tools, _painter, _steps]:
 		if not bool(check.call()):
 			_ok(false, "a check stopped part way (script error?)")
 	print("bedrock_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _scratch() -> String:
@@ -300,6 +299,130 @@ func _writer_retries() -> bool:
 	return true
 
 
+## The writer with `true` in the AWS CLI's place: a step spawns it, so nothing is called or billed.
+class NoCall:
+	extends TextGen.Bedrock
+
+	func binary() -> String:
+		return "true"
+
+
+class Tools:
+	extends RefCounted
+
+	func instructions() -> String:
+		return "TOOLS-SAY"
+
+	func list_tools() -> Array:
+		return [{"name": "echo", "description": "Say it back.", "inputSchema": {"type": "object",
+				"properties": {"say": {"type": "string"}}}},
+			{"name": "picture", "description": "", "inputSchema": {"type": "object", "properties": {}}}]
+
+	func call_tool(name: String, args: Dictionary) -> Dictionary:
+		if name == "echo":
+			return {"text": "you said: %s" % String(args.get("say", ""))}
+		var img := Image.create(32, 32, false, Image.FORMAT_RGB8)
+		img.fill(Color(0.1, 0.8, 0.2))
+		return {"text": "", "images": [img]}
+
+
+func _tools() -> bool:
+	print("tools")
+	var dir := _scratch().path_join("loop")
+	Files.remove_tree(dir)
+	AgentJobs.allow_for_tool()
+	var url := AgentTools.open(dir, Tools.new())
+	var gen := NoCall.new()
+	var job := {"dir": dir, "prompt": "PROMPT", "system": "SYSTEM", "tools_url": url, "tier": "best"}
+	_ok(gen.takes_tools() and gen.start(job) > 0, "a job with tools starts: %s" % job.get("error", ""))
+	var specs: Array = job.get("tools", [])
+	_ok(specs.size() == 2 and String(((specs[0] as Dictionary)["toolSpec"] as Dictionary)["name"]) == "echo"
+		and String(((specs[1] as Dictionary)["toolSpec"] as Dictionary)["description"]) == "picture"
+		and ((specs[0] as Dictionary)["toolSpec"] as Dictionary)["inputSchema"]["json"]["properties"].has("say"),
+		"the tools as toolSpecs, a tool with no words named by its name")
+	_ok(String(job["system"]).begins_with("SYSTEM") and String(job["system"]).ends_with("TOOLS-SAY"),
+		"the toolset's own words follow the system prompt")
+	# a reply asking for two tools
+	job["catalog"] = {"models": [{"id": "amazon.nova-2-lite-v1:0", "route": "us.amazon.nova-2-lite-v1:0", "region": "us-east-2"}]}
+	job["step"] = "converse"
+	var asked := {"role": "assistant", "content": [{"text": "Let me look."},
+		{"toolUse": {"toolUseId": "t1", "name": "echo", "input": {"say": 7.5}}},
+		{"toolUse": {"toolUseId": "t2", "name": "picture", "input": {}}}]}
+	var p := TextGen.Backend.paths(job)
+	Files.write_text(String(p["reply"]), JSON.stringify({"output": {"message": asked}, "stopReason": "tool_use",
+		"usage": {"inputTokens": 40, "outputTokens": 9}}))
+	_ok(gen.resolve(job).is_empty(), "a reply asking for tools is no reply")
+	var pid := gen.advance(job)
+	var turns: Array = job.get("turns", [])
+	_ok(pid > 0 and String(job["step"]) == "converse" and not bool(job.get("away", true)) and turns.size() == 2
+		and turns[0] == asked, "the tools answered, the turn kept and the next call started (%d, %s)"
+			% [pid, job.get("error", "")])
+	var answers: Array = (turns[1] as Dictionary).get("content", []) if turns.size() == 2 else []
+	var first: Dictionary = (answers[0] as Dictionary).get("toolResult", {}) if answers.size() >= 2 else {}
+	var second: Dictionary = (answers[1] as Dictionary).get("toolResult", {}) if answers.size() >= 2 else {}
+	_ok(String(first.get("toolUseId", "")) == "t1" and String((first["content"] as Array)[0]["text"]) == "you said: 7.5",
+		"the first answer, its number typed to the text its tool declares: %s" % str(first))
+	_ok(String(second.get("toolUseId", "")) == "t2" and (second["content"] as Array).size() == 1
+		and ((second["content"] as Array)[0] as Dictionary).has("image") and answers.size() == 2,
+		"Nova is shown the picture inside the tool's answer: %s" % str(second).left(120))
+	var log := FileAccess.get_file_as_string(dir.path_join("tools.jsonl")).strip_edges().split("\n")
+	_ok(log.size() == 2 and String(log[0]).contains("\"echo\"") and FileAccess.file_exists(dir.path_join("look_01.jpg"))
+		and AgentTools.calls(url) == 2, "each call counted and kept in the job's folder, its picture too")
+	var req: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(p["input"])))
+	var msgs: Array = req.get("messages", [])
+	var cache := TextGen.Bedrock.CACHE
+	_ok(msgs.size() == 3 and (req["system"] as Array).back() == cache and ((msgs[0] as Dictionary)["content"] as Array).back()
+		== cache and not (req["toolConfig"]["tools"] as Array).has(cache)
+			and not JSON.stringify(msgs.slice(1)).contains("cachePoint"),
+		"the conversation goes out whole, cached after the system prompt and the first message (Nova: not after tools)")
+	var claude := TextGen.Bedrock.request("us.anthropic.claude-sonnet-4-v1:0", "S", [{"text": "P"}], 100, false, "", [], specs)
+	var plain := TextGen.Bedrock.request("meta.llama4-maverick-17b-instruct-v1:0", "S", [{"text": "P"}], 100, false, "", [],
+		specs)
+	var none := TextGen.Bedrock.request("us.amazon.nova-2-lite-v1:0", "S", [{"text": "P"}], 100)
+	var answered := TextGen.Bedrock.request("us.anthropic.claude-sonnet-4-v1:0", "S", [{"text": "P"}], 100, false, "", turns,
+		specs)
+	_ok((((answered["messages"] as Array)[2] as Dictionary)["content"] as Array).back() == cache,
+		"Claude caches at the end of the conversation, a turn of tools' answers too")
+	_ok((claude["toolConfig"]["tools"] as Array).back() == cache and not JSON.stringify(plain).contains("cachePoint")
+		and plain.has("toolConfig") and not JSON.stringify(none).contains("cachePoint") and not none.has("toolConfig"),
+		"Claude caches after the tools too; another model is sent none, nor a job without tools (the control)")
+	var after: Array = []
+	var shown := TextGen.Bedrock.tool_result("t3", {"content": [{"type": "text", "text": "a look"},
+		{"type": "image", "data": "QUJD", "mimeType": "image/jpeg"}]}, false, after)
+	var blocks: Array = shown["toolResult"]["content"]
+	_ok(after.size() == 1 and blocks.size() == 2 and not JSON.stringify(blocks).contains("image")
+		and String(blocks[1]["text"]) == AgentToolset.shared("pictures_after", {"count": 1, "one": true}),
+		"a picture after the answers is named in the answer's words: %s" % str(blocks))
+	var within := TextGen.Bedrock.tool_result("t5", {"content": [{"type": "image", "data": "QUJD", "mimeType": "image/jpeg"}]},
+		true, after)
+	_ok(after.size() == 1 and (within["toolResult"]["content"] as Array).size() == 1
+		and (within["toolResult"]["content"][0] as Dictionary).has("image"),
+			"the control: a picture inside the answer is not named")
+	_ok(String(TextGen.Bedrock.tool_result("t4", {"content": [{"type": "text", "text": " "}]}, true, after)["toolResult"]
+		["content"][0]["text"]) == AgentToolset.shared("said_nothing"),
+			"a tool that said nothing is said so, never a blank block")
+	# the loop's ends
+	job["step"] = "converse"
+	AgentTools._the._jobs[url.get_file()]["calls"] = AgentTools.MAX_CALLS + 1
+	_ok(gen.tool_turn(job, {"output": {"message": asked}}) == 0 and String(job.get("error", "")).contains("past the"),
+		"calls asked past the most a job may make end it: %s" % job.get("error", ""))
+	job.erase("error")
+	AgentTools.close(url)
+	_ok(gen.tool_turn(job, {"output": {"message": asked}}) == 0 and String(job.get("error", "")).contains("no longer offers"),
+		"a closed job's tools end it: %s" % job.get("error", ""))
+	AgentJobs.allow_for_tool(false)        # read-only: the refusal marks nothing in the author's catalog
+	var refused := {"dir": _scratch(), "step": "converse", "model": "amazon.nova-micro-v1:0"}
+	Files.remove(String(TextGen.Backend.paths(refused)["reply"]))
+	Files.write_text(String(TextGen.Backend.paths(refused)["log"]),
+		"An error occurred (ValidationException) when calling the Converse operation: This model doesn't support tool use.\n")
+	_ok(gen.failure(refused).contains("takes no tools"), "a model that takes no tools says so: %s" % gen.failure(refused))
+	_with_catalog({"models": [{"id": "amazon.nova-micro-v1:0", "name": "Nova Micro", "provider": "Amazon", "out": "TEXT",
+		"tools": false}]}, func() -> void:
+		_ok(not gen.takes_tools("amazon.nova-micro-v1:0") and gen.takes_tools("amazon.nova-pro-v1:0") and gen.takes_tools(),
+			"a model the catalog knows takes no tools is asked in one reply (the control: another, and the default, take them)"))
+	return true
+
+
 func _painter() -> bool:
 	print("the painter")
 	var back := _picture("back.png")
@@ -375,6 +498,19 @@ func _painter() -> bool:
 
 ## A backend in steps, as a pump sees it: the pids are not this process's children, so each reads
 ## as ended at once and the next pump advances it.
+class Away:
+	extends ImageGen.Backend
+	var asked := 0
+
+	func advance(job: Dictionary) -> int:
+		asked += 1
+		job["away"] = asked == 1
+		return 0
+
+	func resolve(_job: Dictionary) -> String:
+		return "back"
+
+
 class Stepper:
 	extends ImageGen.Backend
 	var steps := 0
@@ -414,6 +550,22 @@ func _steps() -> bool:
 		== "no picture after 3 steps",
 		"the illustrations' pump runs a painter's steps, then lands it (%d steps)" % t.steps)
 	Illustrations._errors.erase("k")
+	# a step done inside the app
+	var a := Away.new()
+	AgentJobs._running = {"w": {"id": "w", "kind": "text", "pid": 900000, "gen": a,
+		"started": int(Time.get_unix_time_from_system()), "label": "away"}}
+	AgentJobs.pump()
+	AgentJobs.pump()
+	_ok(AgentJobs.state("w") == "running" and a.asked == 1, "a job away is waited for, not asked again (%d)" % a.asked)
+	AgentJobs._running["w"]["away"] = false
+	AgentJobs.pump()
+	_ok(AgentJobs.state("w") == "done" and a.asked == 2, "...and asked again once back (%s)" % AgentJobs.state("w"))
+	AgentJobs.forget("w")
+	var held := {"id": "c", "kind": "text", "pid": 0, "gen": a, "away": true, "started": int(Time.get_unix_time_from_system())}
+	AgentJobs._running = {"c": held}
+	AgentJobs.cancel("c")
+	_ok(bool(held.get("ended", false)), "a job cancelled while away is marked ended")
+	AgentJobs.forget("c")
 	return true
 
 

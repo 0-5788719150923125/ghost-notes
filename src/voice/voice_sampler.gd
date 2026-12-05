@@ -37,12 +37,9 @@ var _show_quiet := false            # the Master mute is engaged
 
 func _ready() -> void:
 	visible = false
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	var col := Controls.column(6)
 	add_child(col)
-	var title := Label.new()
-	title.text = "echo a living voice"
-	title.add_theme_font_size_override("font_size", 13)
+	var title := Controls.label("echo a living voice", 13)
 	title.add_theme_color_override("font_color", Color(0.75, 0.95, 0.85))
 	col.add_child(title)
 	var hint := Label.new()
@@ -58,8 +55,7 @@ func _ready() -> void:
 	_words.add_theme_font_size_override("font_size", 12)
 	_words.add_theme_color_override("font_color", Color(0.9, 0.9, 0.8))
 	col.add_child(_words)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Controls.row(8)
 	col.add_child(row)
 	_record_btn = Button.new()
 	_record_btn.text = "Record"

@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## line_break_unit - the one line breaker ([LineBreak]) and the typesettings that call it ([BookLayout], [WebPage]). No renderer.
 ##
@@ -10,16 +10,6 @@ extends "res://tests/unit_case.gd"
 ## - A word written hard against the one before (no gap) fits where a spaced one does not.
 ## - A web page's lines and a novel's are greedy at their own measure: each line within its column, and the next line's first
 ##   word would not have fit after its last (control: the same lines broken a word early fail it).
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

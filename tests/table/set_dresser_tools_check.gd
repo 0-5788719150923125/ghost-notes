@@ -109,6 +109,14 @@ class Spy:
 		sent = {"step": step, "prompt": p, "tier": tier, "extra": extra}
 
 
+## A producer whose writer, on its model, takes no tools (a Bedrock model the catalog knows refuses them).
+class NoTools:
+	extends Spy
+
+	func _writer_takes_tools() -> bool:
+		return false
+
+
 func _init() -> void:
 	_run.call_deferred()
 
@@ -415,7 +423,7 @@ func _producer() -> bool:
 	_ok(spy.looks_of("table").is_empty(), "the producer says its set dresser is looking after its tools closed")
 	_ok(AgentTools.calls(url) == -1 and spy._tools.is_empty(), "stopping the producer left the tools answering")
 	# Without: the one-reply prompt, no tools
-	var plain := Spy.new(ep, {"title": "Test Tarot", "brief": "A brief.", "writer": "bedrock"})
+	var plain := NoTools.new(ep, {"title": "Test Tarot", "brief": "A brief.", "writer": "bedrock"})
 	plain._make_table()
 	_ok((plain.sent.get("extra", {}) as Dictionary).is_empty() and plain._tools.is_empty()
 		and String((plain.sent["prompt"] as Dictionary)["prompt"]).contains("Reply with ONLY a JSON object"),
@@ -553,8 +561,8 @@ func _claude_argv() -> bool:
 		and none[none.find("--tools") + 1] == "",
 		"a writer without tools is not run as before: %s" % str(none))
 	_ok(TextGen.make("claude").takes_tools() and TextGen.make("grok").takes_tools() and TextGen.make("codex").takes_tools()
-		and not TextGen.make("bedrock").takes_tools(),
-		"the writers that take tools are not Claude, Grok and Codex (Grok's own argv: tests/agent/grok_agent_check.gd)")
+		and TextGen.make("bedrock").takes_tools(),
+		"the writers that take tools are not Claude, Grok, Codex and Bedrock (Grok's own argv: tests/agent/grok_agent_check.gd)")
 	# Codex: ghost's server named in its config overrides, the token in its environment and never in argv
 	var cx_url := "http://127.0.0.1:4242/mcp/" + "ab".repeat(16)
 	var cx: PackedStringArray = TextGen.Codex.argv({"dir": dir, "tier": "best", "tools_url": cx_url}, [])

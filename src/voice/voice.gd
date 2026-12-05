@@ -88,8 +88,6 @@ const RAW_MODE := false
 static var DRONE := false
 const DRONE_STRINGS := 6              # tones, tuned to the first anchor notes
 const DRONE_NEAR := 2.5               # st range of a note's proximity GLOW
-const DRONE_ATTACK := 0.3             # s for a landed note to swell in
-const DRONE_RELEASE := 4.0            # s for a left note to fade (the long hold)
 const DRONE_LEVEL := 0.0025           # per-tone level into the mix (pre OUT_GAIN); the summed glow sits ~-18 dB under the take
 # The consonance tide: the ensemble breathes between two states. At low tide the budget is tight and the
 # LFOs deep - tones compete, ebb, pluck as individuals. At high tide the budget opens and the swells
@@ -115,9 +113,6 @@ const RAW_TRIM := 4.0                 # raw (RAW_MODE) output trim, staged with 
 # branch; per-phoneme balance lives in the table. A static var only so tests/voice/pure_say.gd can
 # sweep it.
 static var FRIC_LEVEL := 0.075
-# Reference bandwidth for the parallel branch's power normalization (see _tune_parallel). /s/'s principal
-# pole is 500 Hz wide, so this keeps the normalizer near unity for a sibilant.
-const PAR_REF_BW := 500.0
 # Bursts get their own seat: a burst is a transient and a fricative a steady state, so one scaler cannot
 # set both. Staged by measurement: natural bursts run 8-15 dB under the adjacent vowel, and at 0.35
 # releases measured -16.5 to -18.0 dB, too quiet to read as enunciation.

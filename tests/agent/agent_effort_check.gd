@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## agent_effort_check - the reasoning effort a card show sets for its writer and painter, each CLI's own
 ## setting, with no agent run.
@@ -22,17 +22,9 @@ const CODEX_FIXTURE := {"models": [
 	{"slug": "m-big", "visibility": "list",
 		"supported_reasoning_levels": [{"effort": "low"}, {"effort": "high"}, {"effort": "max"}]}]}
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

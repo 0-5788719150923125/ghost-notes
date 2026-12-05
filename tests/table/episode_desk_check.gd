@@ -259,12 +259,12 @@ func _played() -> void:
 	plain.pg.state.pad.free()
 	plain.format.free()
 	m.pg.state.now = (start + float(m.pen_part._plan[0]["end"])) * 0.5
-	var nib = m.pen_part.pen_at()
+	var nib: PenWay.Nib = m.pen_part.pen_at()
 	var a: Dictionary = m.pg.state.actions[0]
 	var box := Rect2((a["at"] as Vector2).x - 4.0, (a["at"] as Vector2).y - float(a["h"]) - 4.0, float(a["w"]) + 8.0,
 		float(a["h"]) + float(a["d"]) + 8.0)
-	_ok(box.has_point(nib["p"]) and float(nib["lift"]) <= Pen.LIFT + 0.0001,
-		"the pen is on the formula's ink while it is written (%s in %s)" % [str(nib["p"]), str(box)])
+	_ok(box.has_point(nib.p) and nib.lift <= Pen.LIFT + 0.0001,
+		"the pen is on the formula's ink while it is written (%s in %s)" % [str(nib.p), str(box)])
 	# the pen lies at its place until it is picked up for its first stroke ([method PagePart._pick_up_pose])
 	var pick = m.pg._pick_up()
 	m.pg.state.now = pick.x
@@ -558,11 +558,10 @@ func _settles() -> void:
 	var end := float(m.pen_part._plan[0]["end"])
 	var go := float(m.pen_part._plan[1]["start"])
 	m.pg.state.now = (end + go) * 0.5
-	var at = m.pen_part.pen_at()
-	_ok(go - end > PenPart.SETTLE_WAIT + 2.0 and float(at.get("still", 0.0)) > 0.99
-		and absf(float(at["lift"]) - Pen.SETTLED_LIFT) < 0.0005,
+	var at: PenWay.Nib = m.pen_part.pen_at()
+	_ok(go - end > PenPart.SETTLE_WAIT + 2.0 and at.still > 0.99 and absf(at.lift - Pen.SETTLED_LIFT) < 0.0005,
 		"through a long wait the hand settles, the nib low (%.1f s of wait; %.3f m up, settled %.2f)"
-			% [go - end, float(at["lift"]), float(at.get("still", 0.0))])
+			% [go - end, at.lift, at.still])
 	var held := 0.0
 	var settled := 0.0
 	for k in 60:
@@ -570,13 +569,12 @@ func _settles() -> void:
 		settled = maxf(settled, Pen.drift(float(k) * 0.37, 3, Pen.SETTLED_LIFT, 1.0).length())
 	_ok(settled < held * 0.05, "and its drift nearly gone (%.2f mm, held %.2f mm)" % [settled * 1000.0, held * 1000.0])
 	var stopped: Vector2 = m.pg.state.action_point(m.pg.state.actions[0], false)
-	_ok((at["p"] as Vector2).x < DeskPart.PW and (at["p"] as Vector2).distance_to(stopped) < 150.0,
-		"it rests on the page beside where it stopped (%s, it stopped at %s)" % [str(at["p"]), str(stopped)])
+	_ok(at.p.x < DeskPart.PW and at.p.distance_to(stopped) < 150.0,
+		"it rests on the page beside where it stopped (%s, it stopped at %s)" % [str(at.p), str(stopped)])
 	(m.pg.state.actions[1] as Dictionary)["turn"] = true
 	m.pg.state.now = end + PenPart.PARK_AFTER + PenPart.PARK_EASE + 0.5
-	_ok((m.pen_part.pen_at()["p"] as Vector2).distance_to(PagePart.PARK) < 5.0,
-		"CONTROL: before a page turns, it leaves the pad (%s)"
-		% str(m.pen_part.pen_at()["p"]))
+	_ok(m.pen_part.pen_at().p.distance_to(PagePart.PARK) < 5.0,
+		"CONTROL: before a page turns, it leaves the pad (%s)" % str(m.pen_part.pen_at().p))
 	(m.pg.state.actions[1] as Dictionary)["turn"] = false
 	# ...readjusting its hold now and then, the top more than the nib, and still between; a held pen sways all the time
 	var moving := 0
@@ -604,8 +602,7 @@ func _settles() -> void:
 		"a settled hand readjusts now and then and is still between (moving %d of 3600 frames, still %.1f s at most; the top within %.1f degrees, the nib %.2f mm)" % [moving, longest, top, nib * 1000.0])
 	_ok(held_moving > 3400, "CONTROL: a held pen's sway never stops (%d of 3600 frames)" % held_moving)
 	m.pg.state.now = go - PenPart.SETTLE_RISE * 0.2 - m.pen_part.state.way.reach(0, 1)
-	_ok(float(m.pen_part.pen_at().get("still", 0.0)) < 0.3, "it lifts again before it sets off for the next (%.2f)"
-		% float(m.pen_part.pen_at().get("still", 0.0)))
+	_ok(m.pen_part.pen_at().still < 0.3, "it lifts again before it sets off for the next (%.2f)" % m.pen_part.pen_at().still)
 	m.pg.state.pad.free()
 	m.format.free()
 	var short := EpisodeDeskPart.made()
@@ -613,9 +610,9 @@ func _settles() -> void:
 	var e := float(short.pen_part._plan[0]["end"])
 	var g := float(short.pen_part._plan[1]["start"])
 	short.pg.state.now = (e + g) * 0.5
-	var sat = short.pen_part.pen_at()
-	_ok(g > e and g - e < PenPart.SETTLE_WAIT and float(sat.get("still", 0.0)) == 0.0,
-		"CONTROL: a short wait (%.1f s) is waited out held up (%.3f m)" % [g - e, float(sat["lift"])])
+	var sat: PenWay.Nib = short.pen_part.pen_at()
+	_ok(g > e and g - e < PenPart.SETTLE_WAIT and sat.still == 0.0,
+		"CONTROL: a short wait (%.1f s) is waited out held up (%.3f m)" % [g - e, sat.lift])
 	short.pg.state.pad.free()
 	short.format.free()
 	for f in ["acts.json", "ink.json"]:

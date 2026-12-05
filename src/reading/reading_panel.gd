@@ -247,6 +247,10 @@ signal source_edited
 ## some there writes its own beside it.
 signal persisted
 
+## The episode what is made from one reads ([method episode_feed]) changed: another shown, or a step of it made, put back or
+## changed on the disk. Raised by whoever makes the note's episodes; a card that shows what an episode holds follows it.
+signal episode_changed
+
 ## The scrub's settle: a drag on the transport's rail restarts the reading once it stops.
 var _seek_timer: Timer
 
@@ -598,12 +602,11 @@ func _add_youtube() -> void:
 	_block_cards[YouTubeCard.KEY] = _youtube
 	_youtube.noted.connect(_set_status)
 	_offer_pipeline(_youtube)
-	var card: Node = _youtube.get_parent()
-	while card != null and not (card is Card):
-		card = card.get_parent()
+	var card := Card.holding(_youtube)
 	if card != null and _pipeline.card != null and _pipeline.card.get_parent() == card.get_parent():
 		card.get_parent().move_child(card, _pipeline.card.get_index())
 	publish.youtube_built(_youtube)
+	_panel.follow_detach()
 	if publish.note_is_episode():
 		_note_upload = NoteUpload.new(self, _youtube)
 		_youtube.extra.add_child(_note_upload)
@@ -743,9 +746,7 @@ func open_marks() -> TimelineDock:
 		var it: Dictionary = what.get("item", {}) if what.get("item") is Dictionary else {}
 		var key := String((it.get("text", "") as String)).trim_prefix("<!--").strip_edges().get_slice(":",
 			0).strip_edges().get_slice(" ", 0)
-		var head := Label.new()
-		head.text = String(it.get("text", ""))
-		head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var head := Controls.words(String(it.get("text", "")))
 		box.add_child(head)
 		var about := Label.new()
 		about.text = "%s\nAt %s as the reader says it." \

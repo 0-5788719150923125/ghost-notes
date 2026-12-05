@@ -18,7 +18,11 @@ class_name StickerPoses
 ## An effect row: `label`, `blurb`, and `lasts` (seconds from the page's first moment; 0 for the whole page).
 ##
 ## An ANGLE row: one view of a set, `label`, `blurb` (what the game master is told) and `ask` (what the painter is told of it,
-## beside the set's first painting, which is its `wide`). A scene is covered from its set's angles as a film covers one.
+## beside the set's first painting, which is its `wide`). A scene is covered from its set's angles as a film covers one. Where the
+## camera is changes the stage the cast stands on: `view` the view everyone in it is drawn from (data/figures/views.json: from
+## below, above or overhead), `horizon` and `feet` its eye level and the middle depth's floor and `person` how tall a person
+## stands there (shares of the set's height, as [StickerBook]'s own are), and `travel` a long view they walk along while it
+## passes behind them, painted to join end to end.
 
 ## The pose a character talks in ([StickerBook]): their model with only its mouth open.
 const SPEAK := "speak"
@@ -138,6 +142,8 @@ const EFFECTS := {
 		"blurb": "an explosion where who or what the page is about is: a flash, a shake and a burst of smoke"},
 	"glide": {"label": "Glide", "lasts": 0.0, "blurb": "the camera moves to this picture across the same view instead of cutting: following someone across the place, rarely"},
 	"still": {"label": "Still", "lasts": 0.0, "blurb": "the page is held dead still, never pushed in: a long awkward silence"},
+	"tilt": {"label": "Tilt", "lasts": 0.0,
+		"blurb": "the frame is turned on its side a little: something is wrong, unsteady or about to go badly"},
 }
 
 const ANGLES := {
@@ -152,7 +158,42 @@ const ANGLES := {
 	"close": {"label": "Close",
 		"ask": "seen close, from where someone stands in it: one part of it - a wall, a corner, a workbench - filling the view, its floor at the bottom",
 		"blurb": "one part of the place seen close, a wall or a corner or a bench filling the view: behind a close shot, or a few people in a tight spot"},
+	"far": {"label": "From far away", "person": 0.14, "horizon": 0.5, "feet": 0.72,
+		"ask": "seen from very far away: the whole place small in the middle of a much wider view of the land or the hall round it, with a great deal of empty space, anyone in it tiny",
+		"blurb": "the place from very far off, everyone in it tiny: a fight seen in the distance, someone small against something huge, the scene's last look"},
+	"low": {"label": "From below", "view": "low", "horizon": 0.86, "feet": 0.97, "person": 0.62,
+		"ask": "seen from low down near the ground, looking up: the ceiling or the sky filling most of the view, the floor a thin strip along the bottom",
+		"blurb": "from near the ground looking up at whoever is in it: someone looming, a threat, a giant, a hero's moment"},
+	"high": {"label": "From above", "view": "high", "horizon": 0.06, "feet": 0.82, "person": 0.42,
+		"ask": "seen from high above, looking down at the floor: the floor filling most of the view, the walls or the horizon along the very top",
+		"blurb": "from above looking down at whoever is in it: someone small, cornered, overwhelmed, or lost"},
+	"overhead": {"label": "Overhead", "view": "overhead", "horizon": 0.0, "feet": 0.7, "person": 0.36,
+		"ask": "seen from straight overhead, looking down on its floor as on a map, no wall or sky seen",
+		"blurb": "straight down on the place like a map: where everyone stands, someone laid out on the floor, a chase"},
+	"travel": {"label": "On the way", "travel": true, "view": "profile",
+		"ask": "a long view along a way through this place, seen from the side: the ground running level across the whole picture from edge to edge, painted so that its left edge carries on into its right edge when the two are laid side by side, nothing tall cut by either edge",
+		"blurb": "a long side view of the way they go: everyone in it walks, seen from the side, while the place passes behind them - for talk on the move"},
 }
+
+## How close the camera goes on who or what a page is close on: `tall` how much of a person's standing height the frame's
+## height holds, from the top of their head (a share; an extreme close is held on the eyes, its frame cutting the face).
+const SHOTS := {
+	"medium": {"label": "Medium", "tall": 0.55,
+		"blurb": "from the waist up, their hands seen: what they do while they talk"},
+	"close": {"label": "Close", "tall": 0.3,
+		"blurb": "the head and shoulders filling the frame: a reaction, a line that lands"},
+	"extreme": {"label": "Extreme close", "tall": 0.12,
+		"blurb": "the eyes alone, so close the frame cuts the face: shock, fury, a stare-down, the moment before it goes wrong"},
+}
+
+## The poses of standing at rest that a character's keys take over as it talks ([method moving]).
+const MOVING := ["stand", "easy", "crossed", "behind", "hip", "hips", "belt", "clasp"]
+
+## The drawings of a walk, in turn: a page seen from a `travel` angle walks everyone in it through them.
+const WALK := ["walk_1", "walk_2", "walk_3", "walk_4"]
+
+## How a page's camera is rolled ([StickerBook]): degrees the frame turns, by the effect that asks for it.
+const TILT := 9.0
 
 ## The share of a standing figure a pose with no row here spans, and how it faces.
 const OWN_TALL := 1.0
@@ -210,6 +251,42 @@ static func told() -> String:
 	for k: Variant in FigureBody.POSES:
 		var row: Dictionary = FigureBody.POSES[k]
 		out.append("%s: %s - %s" % [k, String(row.get("label", k)), String(row.get("blurb", ""))])
+	return "\n".join(out)
+
+
+## Whether one standing in pose [param key] on a page moves as it talks: a pose of standing at rest, which its keys take over
+## with its gestures ([CartoonMotion]); one doing something (sitting, crouching, walking) holds it.
+static func moving(key: String) -> bool:
+	return key.is_empty() or key in MOVING
+
+
+## Every view a character can be drawn from as the game master is told it ([member FigureBody.VIEWS]): those level with the
+## first, since how high the camera stands is a page's angle, which brings its own view ([constant ANGLES] `view`).
+static func views_told() -> String:
+	var level := float((FigureBody.VIEWS[FigureBody.FIRST_VIEW] as Dictionary).get("pitch", 0.0))
+	var out := PackedStringArray()
+	for k: Variant in FigureBody.VIEWS:
+		var row: Dictionary = FigureBody.VIEWS[k]
+		if is_equal_approx(float(row.get("pitch", 0.0)), level):
+			out.append("%s: %s" % [k, String(row.get("blurb", ""))])
+	return "\n".join(out)
+
+
+## The view a character is drawn from on a page seen from angle [param angle], said [param said] for them: the angle's own view
+## where it brings one, else the one said where it is one, else the first.
+static func view_on(angle: String, said: Variant) -> String:
+	var brought := String((ANGLES.get(angle, {}) as Dictionary).get("view", ""))
+	if not brought.is_empty():
+		return brought
+	var k := String(said).strip_edges().to_lower() if said is String else ""
+	return k if FigureBody.VIEWS.has(k) else FigureBody.FIRST_VIEW
+
+
+## Every shot as the game master is told it.
+static func shots_told() -> String:
+	var out := PackedStringArray()
+	for k: Variant in SHOTS:
+		out.append("%s: %s" % [k, Registry.blurb(SHOTS, k)])
 	return "\n".join(out)
 
 

@@ -147,10 +147,8 @@ func _build(title: String, reg: Dictionary, what: String, model_tip: String, eff
 	registry = reg
 	_keys = ([""] if not none.is_empty() else []) + reg.keys()
 	add_theme_constant_override("separation", 6)
-	var l := Label.new()
-	l.text = title
+	var l := Controls.label(title, 12)
 	l.custom_minimum_size = Vector2(56, 0)
-	l.add_theme_font_size_override("font_size", 12)
 	add_child(l)
 	agents = _picker()
 	var tips := PackedStringArray([what])

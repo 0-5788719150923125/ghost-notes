@@ -3,10 +3,9 @@ class_name EpisodePacing
 
 ## EpisodePacing - the Episode card's Pacing rows: the numbers a show's hands at the table are paced by ([WorkTune]), only those
 ## pacing the laws its acts use (a show that paints nothing is offered no brush's), each a slider within its bounds and unset at
-## its default. Kept in the show's block (`table: tune:`). Shown only while the episode offers a row; looked at again every second
-## (an agent's new acts can change what is offered), drawn again only when that changed.
-
-const POLL := 60              # frames between looks
+## its default. Kept in the show's block (`table: tune:`). Shown only while the episode offers a row; looked at again when its
+## owner says the episode moved (an agent's new acts can change what is offered, [method refresh]), drawn again only when that
+## changed.
 
 var _rows: Callable           # () -> Dictionary: key -> field, as a form draws them
 var _values: Callable         # () -> Dictionary: key -> number, what the show tells
@@ -20,14 +19,11 @@ func _init(rows: Callable, values: Callable, set_value: Callable) -> void:
 	_values = values
 	_set = set_value
 	add_theme_constant_override("separation", 4)
-	var head := Label.new()
-	head.text = "Pacing"
-	head.add_theme_font_size_override("font_size", 12)
+	var head := Controls.label("Pacing", 12)
 	add_child(head)
-	var said := Label.new()
-	said.text = "How this show's hands work at the table. Unset is the default; the table is set with a change the next time it stands."
+	var said := Controls.label("How this show's hands work at the table. Unset is the default; the table is set with a change the next time it stands.",
+		11)
 	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	said.add_theme_font_size_override("font_size", 11)
 	said.modulate = Color(1, 1, 1, 0.6)
 	add_child(said)
 	_form = SchemaForm.new()
@@ -36,11 +32,6 @@ func _init(rows: Callable, values: Callable, set_value: Callable) -> void:
 		refresh(true))
 	add_child(_form)
 	refresh()
-
-
-func _process(_delta: float) -> void:
-	if Engine.get_process_frames() % POLL == 0:
-		refresh()
 
 
 ## What is offered, looked at again: shown with rows and hidden without, drawn again where the rows or their values changed

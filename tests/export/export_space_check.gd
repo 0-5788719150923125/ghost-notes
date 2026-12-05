@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## export_space_check - an export's disk estimate: before the render it covers the busiest rate a quality has had (or the
 ## prior), the whole MJPEG scratch only where it is not given back; in flight it projects the MP4 from what is written; the
@@ -9,17 +9,9 @@ extends SceneTree
 ## The control is an estimate that leaves out the scratch where it is not given back, which an hour of 4K overruns by tens of
 ## gigabytes.
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

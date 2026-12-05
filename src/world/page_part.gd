@@ -474,12 +474,12 @@ func _pen_xf_own() -> Transform3D:
 ## ([method Pen.lean]) and drifting off the paper ([method Pen.drift]).
 func _held_xf() -> Transform3D:
 	var at := pen_st.way.at(state.now)
-	var p: Vector2 = at["p"]
-	var lift := float(at["lift"])
-	var still := float(at.get("still", 0.0))
+	var p := at.p
+	var lift := at.lift
+	var still := at.still
 	var keep := state.now
 	state.now = keep - Pen.MOTION_DT
-	var before: Vector2 = pen_st.way.at(state.now)["p"]
+	var before := pen_st.way.at(state.now).p
 	state.now = keep
 	var moved := (p - before) / Pen.MOTION_DT
 	var across := p.x / PW

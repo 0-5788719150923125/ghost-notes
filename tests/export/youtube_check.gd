@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## youtube_check - the YouTube upload's pieces that hold without a network: the client file, the sign-in's parts, what a
 ## video says, the records, the table episode's upload notes and the YouTube card.
@@ -51,7 +51,9 @@ extends SceneTree
 ##   them (control). It is a row of the Pipeline card ([PipelineCard]) in a YouTube section, with ✓, the tags and ⟳ once made.
 ## - a note read as it is written is its own episode: its export is named after it (control: with no title, the exporter's own);
 ##   its YouTube card shows a description box (hidden where the show describes its episodes), the upload takes it first, then the
-##   component's, then the note's tags; the tags step runs only for an export that goes up (control: one that does not).
+##   component's, then the note's tags; the tags step runs only for an export that goes up (control: one that does not). Its
+##   words follow the note's as they are asked for, and its tag chips the `tags:` line as the note's file or words change, with
+##   no look of its own (the control: the line changed and nothing said, the chips stay as they were).
 ## - a real show file: tags and byline land as top-level lines above ghost's block, the block holds the show's title and
 ##   description and no record per episode, the rest of the file is untouched, and a panel opening it fills a new episode from it.
 ## - the thumbnail is the card's choice: a new card's is YouTube's, its block keeps the choice and the painter's picks; the title
@@ -77,8 +79,6 @@ extends SceneTree
 const YouTube := preload("res://src/export/youtube.gd")
 const ROOT := "user://youtube_check"
 const TAROT := "user://youtube_check_tarot"
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -110,12 +110,6 @@ func _run() -> void:
 	TableEpisode.root = keep_tarot
 	print("youtube_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 ## A file under the scratch folder, written whole; its absolute path.
@@ -981,6 +975,22 @@ func _note_steps() -> bool:
 		and up._feed.description().begins_with("What this video is.") and Array(up._feed.tags()) == ["readings", "voice"]
 		and up._feed.writer()["agent"] == "codex",
 		"the step reads the note's words with the marks out, the title as it goes up, the description, the tags and the component's writer")
+	ed._text.text = "The slow grey fox <!-- a mark --> naps."
+	_ok(up._feed.words() == "The slow grey fox  naps." and not (up.get_script() as Script).get_script_method_list().any(
+		func(mm: Dictionary) -> bool: return String(mm["name"]) == "_process"),
+		"its words follow the note's as they are asked for, with no look of its own (%s)" % up._feed.words())
+	ed._doc._fields["tags"] = "fresh, line"
+	_ok(Array(up._tags_field.get_tags()) == ["readings", "voice"],
+		"the control: the line changed and nothing said, the chips stay")
+	ed._text.text_changed.emit()
+	_ok(Array(up._tags_field.get_tags()) == ["fresh", "line"], "...and follow it as the note's words change")
+	ed._doc._fields["tags"] = "from, the, file"
+	Files.write_text(ed.note_path, "---\ntags: from, the, file\n---\nWords.\n")
+	FileWatch.look()
+	_ok(Array(up._tags_field.get_tags()) == ["from", "the", "file"], "...and as the note's file changes")
+	Files.remove(ed.note_path)
+	ed._doc._fields["tags"] = "readings, voice"
+	ed._text.text = "The quick brown fox <!-- a mark --> jumps over the lazy dog."
 	ed._youtube._refresh_tags()
 	_ok(ed._youtube._tags_note.text.ends_with("and so does Generate, or an export that goes up."),
 		"the card says Generate and an export that goes up write them (%s)" % ed._youtube._tags_note.text)

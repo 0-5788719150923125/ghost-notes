@@ -1,13 +1,23 @@
 # Legacy scenes as data
 
-**Status.** Group A is data but vapors; of Group B, orbits and voxel_blocks are. A declared scene is its declaration alone, `data/scenes/<pick key>.json`, with no script:
-the roster names it by that path, `SceneRoster.make` builds it as a plain `GhostScene` playing it through `ScenePlay`
+**Status.** Group A is data, all 14 of its scenes; of Group B, orbits and voxel_blocks are; Groups C, D, F and G stay code,
+since a port of any of them adds lines (below). A declared scene is its declaration alone, `data/scenes/<pick key>.json`, with
+no script: the roster names it by that path, `SceneRoster.make` builds it as a plain `GhostScene` playing it through `ScenePlay`
 (`src/scene/scene_play.gd`), and its `choice` and `number` read the declaration's fields; `ShowValue`
-(`src/motion/show_value.gd`) is the one property model a frame reads. 13 scenes are declared. Each draws what its coded form drew: against that code over 80 seeds, both behaviors, told and untold, built and
-after 45 frames, every layer's settings and state are the same and every row of every table is reached (a declaration with one
-draw moved differs on every seed), and 78 frames at 320x180 are byte-identical. `scene_fields_check` holds a declared scene's
-settings as a coded one's, and docs/scenes.md shows its settings and layers from the declaration. Lines: the 13 scene files
-gone (-1,076), `GhostScene` about +110, the player and the property model +552, the declarations 765 lines of JSON.
+(`src/motion/show_value.gd`) is the one property model a frame reads. Each of Group A's 14 draws what its coded form drew:
+against that code over 80 seeds, both behaviors, told and untold, built and after 45 frames, every layer's settings and state
+are the same and every row of every table is reached (a declaration with one draw moved differs on every seed), and 78 frames
+at 320x180 are byte-identical. `scene_fields_check` holds a declared scene's settings as a coded one's, and docs/scenes.md
+shows its settings and layers from the declaration. Lines: the 14 scene files gone (-1,243), `GhostScene` about +110, the
+player and the property model +580, the declarations 845 lines of JSON.
+
+vapors sets a layer's member every frame: a layer step's `live`, each member a `ShowValue` the player reads and sets before the
+layers move, and the music's key as a signal (`key`: the tonal center eased as a vector from none, its hue and strength read
+back, so a change of key sweeps through the middle and never turns half the wheel at once). Against its coded form
+(`declared_match_probe`), over 80 seeds, both behaviors, told and untold, after 45 frames every layer's settings and state are
+the same (320 of 320) and the next frame is the same to the byte (320 of 320); 8 runs of 78 frames at 320x180 are byte-identical
+(624 of 624); every character is reached; one draw moved, or the key eased 1% slower, differs on every seed, in state and in
+pixels. Lines: the scene gone (-167), the declaration 80 lines of JSON, the player +12, the property model +16: 59 fewer.
 
 Group B plays on the elements layer (`Layer.Elements` in `src/scene/layer.gd`): a layout (`center`, or an `iso` grid laid
 `linear` or `radial`), a shape (a `harmonograph` curve from its terms, or an iso `cube` stack), each element's level a band at
@@ -37,7 +47,7 @@ The other seven stay code: each needs more than a value per element.
 
 44 scenes extend `GhostScene` (12,922 lines). Seven groups, by how alike they are. "Moved by" is what changes a frame.
 
-**A. Layer compositions** (14 scenes, 1,280 lines; all but vapors declared). A seeded composition of [Layer](../docs/layers.md)s: a `Scheme` mood, a
+**A. Layer compositions** (14 scenes, 1,280 lines; all declared). A seeded composition of [Layer](../docs/layers.md)s: a `Scheme` mood, a
 regime table's row (a choice or a plain pick), rolls and fields, then `add_layer` in order. A frame is `tick`, `drift_view`,
 `update_layers`; the motion is the layers' own (energy, beat, bands, their clocks).
 
@@ -56,7 +66,7 @@ regime table's row (a choice or a plain pick), rolls and fields, then `add_layer
 | petals | 113 | bed, dust, petals x1-2, veil |
 | rainfall | 115 | bed, fog, rain, veil, flare |
 | snowfall | 127 | bed, volumetric, snow, veil |
-| vapors | 167 | bed, stars, vapor, dust; the music's tonal hue eased into the vapor each frame |
+| vapors | 167 | bed, stars, vapor, dust; the music's key eased into the vapor each frame (`live`) |
 
 **B. Elements mapped from the spectrum** (9 scenes, 1,537 lines; orbits and voxel_blocks declared). N seeded elements laid out (a ring, a grid, rows, a stack,
 concentric), each element's height, scale, hue, spin or brightness a function of a band by its index, energy, beat and show
@@ -97,7 +107,7 @@ stroke by stroke), fractal_zoom (504, a shader). Each runs a state of its own, m
 
 A declaration is a row (`label`, `blurb`) with `framing`, `fields` (what an entry may tell it: a number with a type and a range,
 or a choice among a table), `tables` (each `{blurb, rows}`), `steps` in order, `view` (the camera's drift) and `params`. A step
-is a `let` (a value with a name) or a `layer` (a key, its `set`, and `when`, `chance`, `repeat`). From `motes.json`:
+is a `let` (a value with a name) or a `layer` (a key, its `set`, and `when`, `chance`, `repeat`, `live`). From `motes.json`:
 
 ```json
 {"let": "air", "pick": "airs"},
@@ -118,7 +128,8 @@ A property's value has one of four sources, and the player reads it by one call,
 - **A constant** - and what a build works out once, which becomes one: a seeded `roll` (whole by its type), a `field` an entry
   may tell, a `pick` of a table's row, a `chance`, a `scheme` and its `vary` and `hue_at`, `of` a let, `if`.
 - **A signal** - an audio feature, one band, or show time, through a mapping (`times`, `over`, `plus`, `wrap`, `min`, `max`);
-  `smooth` eases it, `sum` makes it a phase. A loop is a signal: show time with a `period`.
+  `smooth` eases it, `sum` makes it a phase. A loop is a signal: show time with a `period`. The music's key (`key`) is a hue and
+  a strength, eased as a vector and read unmapped.
 - **A Channel of keys** - authored, holds and jumps as written (`src/motion/channel.gd`, untouched). Told to `repeat`, the value
   reads the channel at show time taken round; the keys know nothing of loops.
 
@@ -129,7 +140,7 @@ What each group needs:
 
 | Group | Sources |
 |---|---|
-| A | constants and build draws only (the layers move themselves); vapors one signal into a layer each frame |
+| A | constants and build draws only (the layers move themselves); vapors one signal into a layer's member each frame (`live`) |
 | B | signals per element (a band by the element's index, energy, beat eased, a phase summed, the scene's organic `mod`) |
 | C | signals, and motion integrated by a particle primitive |
 | D | build draws, a beat signal, and each root's grow, hold and retire as a Channel told to repeat |
@@ -140,22 +151,58 @@ What each group needs:
 
 | Group | The player | New primitive | Lines removed (est.) |
 |---|---|---|---|
-| A | 13 of 14 declared | vapors: a layer's member set each frame from a value, and the tonal center as a signal | done but vapors |
+| A | 14 of 14 declared | vapors: a layer step's `live` members, and the music's key as a signal | 1,243 |
 | B | 2 of 9 declared: orbits, voxel_blocks | the elements layer (`center` and `iso` layouts, a harmonograph and an iso cube); a `mix`, `tonal` and `mod` as signals. The other seven need more (Status) | 340 so far |
-| C | no | a particles layer on `ParticleSystem` and `FlowField` | ~130 |
-| D | no | a filament layer (`Filament` moves down from `legacy/geometry`) | ~650 |
+| C | no: stays code | a particles layer on `ParticleSystem` and `FlowField` | none: a port adds lines |
+| D | no: stays code | a filament layer (`Filament` moves down from `legacy/geometry`) | none: a port adds lines |
 | E | no | keys on the scene's span, a key that fires once, morph rows | ~270 |
-| F | no | none: they keep their algorithm and lose their tables and glue | ~250 |
-| G | no | none, as F | ~700 |
+| F | no: stays code | none: they keep their algorithm and lose their tables and glue | none: a port adds lines |
+| G | no: stays code | none, as F | none: a port adds lines |
 
-About 3,900 of the 12,922 lines go, beside the player's ~650.
+## Why C, D, F and G stay code
+
+Each of these scenes is its algorithm: its build draws are made inside it (a spark's home by its form, a tuft grown by
+`Filament.grow` from the seed, a gear train laid out as it goes) and its frame is code that no mapping says. A port keeps the
+same show only by moving the algorithm whole into a layer, and what it can drop is the scene's glue - its `extends`, `tick`,
+`drift_view`, `update_layers`, `queue_redraw`, `begin_draw`, `render_kind` and `framing` lines, 6 to 11 a scene; its fields
+and tables move to JSON line for line and its doc header to the layer's banner. What it adds, in its cheapest form: the layer's
+own (its banner, class, `FIELDS` and `_init`, about 8 lines), the declaration's own (its label, blurb, framing, view, the step
+and its params, about 10), and about 4 lines for each setting an entry may tell and each mood drawn before the algorithm (a
+`FIELDS` row, a read, the line handing it on: a layer cannot call the scene's `choice` and `number`). More beside: a layer
+sees `half` and `u`, never the scene's `mod`, `wobble`, `_life`, `size` or `view`, so a scene reading them hands each on too;
+and a layer's making draws once from the scene's seed (`Layer.Base`), where none of these scenes draws, so the same show
+needs `Layer.Base` to skip that draw for it.
+
+| Scene | Group | Lines | Glue dropped | Settings and moods handed | A port adds at least | Net |
+|---|---|---|---|---|---|---|
+| embers | C | 144 | 7 | 7 | 46 | +39 |
+| snowflakes | C | 107 | 10 | 1 | 22 | +12 |
+| filaments | D | 424 | 6 | 3 | 30 | +24 |
+| rooted_growth | D | 385 | 8 | 3 | 30 | +22 |
+| furry | D | 171 | 9 | 1 | 22 | +13 |
+| clockwork | F | 580 | 7 | 7 | 46 | +39 |
+| projection | F | 235 | 8 | 8 | 50 | +42 |
+| rocks | F | 268 | 7 | 2 | 26 | +19 |
+| wallpaper | F | 481 | 8 | 7 | 46 | +38 |
+| chladni | G | 645 | 10 | 8 | 50 | +40 |
+| cloth | G | 1,071 | 11 | 7 | 46 | +35 |
+| contour_map | G | 1,227 | 11 | 7 | 46 | +35 |
+| falling_sand | G | 522 | 10 | 8 | 50 | +40 |
+| murmuration | G | 816 | 10 | 6 | 42 | +32 |
+| tidepool | G | 988 | 11 | 6 | 42 | +31 |
+| metropolis | G | 282 | 7 | 2 | 26 | +19 |
+| glyphs | G | 838 | 11 | 7 | 46 | +35 |
+| fractal_zoom | G | 504 | 8 | 8 | 50 | +42 |
+
+Across the 18 the glue is 159 lines, the most any port could remove; ported each costs 12 to 42 more than it removes. No common layer
+would hold more: Group D's three share only `Filament.grow` and `draw_growing` (already a primitive), Group C's two nothing;
+their colors, cycles, launches and looks are each their own.
 
 ## Next
 
-1. Vapors: a layer step's `live` settings, each a `ShowValue` the player sets on the layer every frame, and the tonal center
-   (`GhostScene.chroma_hue`) as a signal eased as a vector, its hue and strength read back (an eased angle flips half a turn).
-2. Group E with the cartoon: the first keys both read.
-3. The rest of Group B, where a scene's need is a primitive worth having (Status says what each needs).
+1. Group E with the cartoon: the first keys both read.
+2. The rest of Group B, where a scene's need is a primitive worth having (Status says what each needs).
+3. Groups C, D, F and G stay code until a primitive two of them would play byte for byte appears.
 
 ## For the author
 
@@ -166,3 +213,6 @@ About 3,900 of the 12,922 lines go, beside the player's ~650.
 - Whether a port keeps the coded scene's exact draws, as now, or may re-roll once for a cleaner order.
 - A session's first declared scene builds about 40 ms slower (the player compiled, the declaration read), on a cut.
 - The 3D scenes (14, 5,460 lines) are a survey of their own.
+- Groups C, D, F and G (18 scenes, 9,688 lines): a port adds 12 to 42 lines a scene (Why C, D, F and G stay code). Whether they
+  stay code, are made again as a new show (not byte for byte, so the same seed plays another), or are retired is the author's
+  call; wallpaper (481 lines) is not in the rotation.

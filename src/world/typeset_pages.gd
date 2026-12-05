@@ -24,6 +24,7 @@ var typeset_in := func(_lay: BookLayout) -> void: pass
 var _spans_of: Array = []
 var _first := PackedInt32Array()
 var _last := PackedInt32Array()
+var _heard := FormatPart.Heard.new()
 
 
 ## Where the reading is ([method reading]): the spoken word, the printed word it is, how far into it the eased cursor is (0 to 1)
@@ -57,6 +58,11 @@ func reading() -> Reading:
 	r.frac = clampf(c - float(i), 0.0, 1.0) if k == i else 1.0
 	r.alpha = clampf(float(subs.get(&"presence")), 0.0, 1.0)
 	return r
+
+
+## When each spoken word began and ended ([FormatPart.Heard]), read on from [member subs] as its words grow.
+func heard() -> FormatPart.Heard:
+	return _heard.read_on(subs)
 
 
 ## Page [param page]'s first and last printed word, (-1, -1) where it prints none or is no page of the layout.

@@ -47,11 +47,7 @@ func _init(edit: TextEdit) -> void:
 	target.text_changed.connect(_text_moved)
 	target.text_set.connect(_text_moved)
 
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.12, 0.13, 0.15, 0.97)
-	box.border_color = Color(1, 1, 1, 0.12)
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(4)
+	var box := Controls.box(Color(0.12, 0.13, 0.15, 0.97), 4, Color(1, 1, 1, 0.12), 1)
 	box.set_content_margin_all(5)
 	box.shadow_color = Color(0, 0, 0, 0.4)
 	box.shadow_size = 6
@@ -61,12 +57,10 @@ func _init(edit: TextEdit) -> void:
 	offset_right = -INSET.x
 	offset_left = -INSET.x - WIDE
 	offset_top = INSET.y
-	var rows := VBoxContainer.new()
-	rows.add_theme_constant_override("separation", 3)
+	var rows := Controls.column(3)
 	add_child(rows)
 
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 4)
+	var top := Controls.row(4)
 	rows.add_child(top)
 	_find = _box("Find")
 	_find.text_changed.connect(func(_t: String) -> void: _search(true))
@@ -88,8 +82,7 @@ func _init(edit: TextEdit) -> void:
 	top.add_child(_button("›", "The next match (Enter, F3).", step.bind(1)))
 	top.add_child(_button("×", "Close (Escape, Ctrl+F).", close))
 
-	var low := HBoxContainer.new()
-	low.add_theme_constant_override("separation", 4)
+	var low := Controls.row(4)
 	rows.add_child(low)
 	_replace = _box("Replace")
 	low.add_child(_replace)
@@ -349,11 +342,7 @@ func _box(hint: String) -> LineEdit:
 
 
 func _button(words: String, tip: String, act: Callable) -> Button:
-	var b := Button.new()
-	b.text = words
+	var b := Controls.button(words, tip, act)
 	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
-	b.tooltip_text = tip
 	b.add_theme_font_size_override("font_size", 13)
-	b.pressed.connect(act)
 	return b

@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## own_undo_check - Ctrl+Z and Ctrl+Y on what a table show's episode keeps of its own ([EpisodeOwn]: its things moved, locked,
 ## swapped), the fourth store [NoteKept] walks: a studio note's Format card on a panel of its own, its episode up in a folder of
@@ -21,7 +21,6 @@ const ROOT := "user://own_undo_check"
 const PAIRS := [["camera", "vlog_camera"], ["tripod", "tripod"], ["microphone", "microphone"], ["ring_light", "ring_light"],
 	["block", "wood_block"], ["brush", "powder_brush"], ["room", "room"]]
 
-var _fails := 0
 var _made: Array = []            # what the test built off the tree, freed as it ends
 var _makes := {}                 # each role's make, of the test's library
 var _said := ""                  # what the last undo or redo said
@@ -29,12 +28,6 @@ var _said := ""                  # what the last undo or redo said
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

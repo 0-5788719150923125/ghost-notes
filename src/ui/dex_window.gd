@@ -72,11 +72,9 @@ func _init() -> void:
 	var bg := PanelContainer.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	var col := Controls.column(8)
 	bg.add_child(col)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
+	var top := Controls.row(8)
 	col.add_child(top)
 	_filter = LineEdit.new()
 	_filter.placeholder_text = "Find"
@@ -100,8 +98,7 @@ func _init() -> void:
 	_new.visible = false
 	_new.pressed.connect(_toggle_design)
 	top.add_child(_new)
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 10)
+	var body := Controls.row(10)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(body)
 	var side_scroll := ScrollContainer.new()
@@ -232,9 +229,7 @@ func _fill() -> void:
 		if not order.has((sec as ShelfSection).category()):
 			order.append((sec as ShelfSection).category())
 	for cat: Variant in order:
-		var head := Label.new()
-		head.text = String(cat)
-		head.add_theme_font_size_override("font_size", 12)
+		var head := Controls.label(String(cat), 12)
 		head.modulate = Color(1, 1, 1, 0.6)
 		if _side.get_child_count() > 0:
 			var gap := Control.new()
@@ -295,8 +290,7 @@ func _fill() -> void:
 		_grid.add_child(_tile(sec, od))
 		shown += 1
 	if shown == 0:
-		var none := Label.new()
-		none.text = "Nothing here yet." if words.is_empty() else "Nothing here shares those words."
+		var none := Controls.label("Nothing here yet." if words.is_empty() else "Nothing here shares those words.")
 		none.modulate = Color(1, 1, 1, 0.6)
 		_grid.add_child(none)
 	for other: Variant in _sections:
@@ -316,14 +310,12 @@ func _tile(sec: ShelfSection, o: Dictionary) -> Control:
 	box.add_theme_constant_override("separation", 2)
 	var sound := String(o.get("sound", ""))
 	if o.has("sound"):
-		var mark := Label.new()
-		mark.text = "♪"
+		var mark := Controls.label("♪", 40)
+		mark.tooltip_text = String(o.get("tip", ""))
 		mark.custom_minimum_size = Vector2(PICTURE.x, PICTURE.y * 0.5)
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		mark.add_theme_font_size_override("font_size", 40)
 		mark.modulate = Color(1, 1, 1, 0.5 if sound.is_empty() else 0.85)
-		mark.tooltip_text = String(o.get("tip", ""))
 		mark.mouse_filter = Control.MOUSE_FILTER_PASS
 		box.add_child(mark)
 	else:
@@ -359,16 +351,11 @@ func _tile(sec: ShelfSection, o: Dictionary) -> Control:
 				_answer(sec.rename(key, name.text), true))
 		box.add_child(name)
 	else:
-		var name := Label.new()
-		name.text = String(o.get("name", key))
-		name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var name := Controls.words(String(o.get("name", key)))
 		name.custom_minimum_size = Vector2(PICTURE.x, 0)
 		box.add_child(name)
-	var line := Label.new()
-	line.text = String(o.get("line", ""))
-	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var line := Controls.words(String(o.get("line", "")), 11)
 	line.custom_minimum_size = Vector2(PICTURE.x, 0)
-	line.add_theme_font_size_override("font_size", 11)
 	line.modulate = Color(1, 1, 1, 0.65)
 	box.add_child(line)
 	var row := HFlowContainer.new()
@@ -400,12 +387,8 @@ func _tile(sec: ShelfSection, o: Dictionary) -> Control:
 
 
 func _button(text: String, tip: String, off: bool, pressed: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.tooltip_text = tip
+	var b := Controls.button(text, tip, pressed)
 	b.disabled = off
-	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(pressed)
 	return b
 
 

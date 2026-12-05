@@ -38,8 +38,7 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 	_held = bg
 	add_child(bg)
 	RefineDock.keep_clear(self, bg)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	var col := Controls.column(8)
 	bg.add_child(col)
 	var pic := TextureRect.new()
 	pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -49,10 +48,7 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 	if img != null and not img.is_empty():
 		pic.texture = ImageTexture.create_from_image(img)
 	col.add_child(pic)
-	var desc := Label.new()
-	desc.text = words
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("font_size", 12)
+	var desc := Controls.words(words, 12)
 	col.add_child(desc)
 	# (always a line, so what is said coming and going never resizes the picture)
 	_said = Label.new()
@@ -67,24 +63,17 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 	col.add_child(bar)
 	for dir: Variant in [-1, 1]:
 		if step.is_valid():
-			var b := Button.new()
-			b.text = "‹ previous" if dir < 0 else "next ›"
-			b.focus_mode = Control.FOCUS_NONE
+			var b := Controls.button("‹ previous" if dir < 0 else "next ›", "", step.bind(dir))
 			b.disabled = at + dir < 0 or at + dir >= count
-			b.pressed.connect(step.bind(dir))
 			bar.add_child(b)
 		if dir < 0 and step.is_valid():
-			var v := Label.new()
-			v.text = "%s %d of %d%s" % [counted, at + 1, count, ("  " + note) if not note.is_empty() else ""]
+			var v := Controls.label("%s %d of %d%s" % [counted, at + 1, count, ("  " + note) if not note.is_empty() else ""])
 			bar.add_child(v)
 	for b: Variant in extras:
 		bar.add_child(b as Control)
 	if Capabilities.desktop() and img != null and not img.is_empty():
-		var shown := Button.new()
-		shown.text = "Show in folder"
-		shown.tooltip_text = "Open your file manager at this picture's file:\n" + ProjectSettings.globalize_path(path)
-		shown.focus_mode = Control.FOCUS_NONE
-		shown.pressed.connect(show_in_folder.bind(path))
+		var shown := Controls.button("Show in folder",
+			"Open your file manager at this picture's file:\n" + ProjectSettings.globalize_path(path), show_in_folder.bind(path))
 		bar.add_child(shown)
 
 

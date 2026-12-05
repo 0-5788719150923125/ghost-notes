@@ -248,12 +248,9 @@ func _look(nm: String) -> Dictionary:
 
 func _plan() -> Dictionary:
 	var spec := _spec()
-	var task := {"img": null}
-	var id := WorkerThreadPool.add_task(func() -> void: task["img"] = GameDiorama.new(spec, seed_value).plan_image())
-	while not WorkerThreadPool.is_task_completed(id):
-		await PropStudio.tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(id)
-	return {"text": told(), "images": [task["img"]] if task["img"] != null else []}
+	var plan := func() -> Image: return GameDiorama.new(spec, seed_value).plan_image()
+	var img: Variant = await Workers.away(plan, "a diorama planned")
+	return {"text": told(), "images": [img] if img != null else []}
 
 
 ## How many parts [param thing] is built of, a group's own counted and each part copied once.

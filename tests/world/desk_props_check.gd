@@ -60,7 +60,7 @@ func _run() -> void:
 	Library.root = ROOT.path_join("library")
 	Library.discard = Files.remove_tree
 	var rows := PartRows.for_note({"format": "popup"})
-	var desk := DeskRows.new(func() -> int: return SEED, "", rows)
+	var desk := DeskRows.new(func() -> int: return SEED, rows)
 	desk.told = DeskLook.told_for("popup")
 	var props := desk.props()
 	_listed(rows, desk, props)
@@ -72,7 +72,7 @@ func _run() -> void:
 	_mat(rows, desk, props)
 	_refined(rows, desk, props)
 	await _own_shown(desk, props)
-	var untitled := DeskRows.new(func() -> int: return PopupPart.desk_seed({}, ""), "")
+	var untitled := DeskRows.new(func() -> int: return PopupPart.desk_seed({}, ""))
 	untitled.told = desk.told
 	_ok(untitled.on_desk() != desk.on_desk(),
 		"control: the desk of an untitled note lists another desk (%s against %s)"
@@ -384,7 +384,7 @@ func _placed(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 			% [str(want), float(now[key][1]) / float(was[key][1])])
 	_ok(_same(was, now, key), "every other thing stays where it stood, turned as it was - the %s it was put on too" % other)
 	# the control, on rows of its own: the same place written with nothing held
-	var raw := DeskRows.new(func() -> int: return desk.desk_seed(), "")
+	var raw := DeskRows.new(func() -> int: return desk.desk_seed())
 	raw.told = desk.told
 	raw.apply({"seed": desk.desk_seed(), "things": desk.desk_things()})
 	raw._place([[key, "at", [want.x, want.y]]])
@@ -422,7 +422,7 @@ func _placed(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	var under := _stood(rows, desk)
 	_ok(under.has(key) and Vector2((under[key][0] as Vector3).x, (under[key][0] as Vector3).y).length() < 0.0005,
 		"placed where the open book lies, it stands where it was put")
-	var all := DeskRows.new(func() -> int: return desk.desk_seed(), "")
+	var all := DeskRows.new(func() -> int: return desk.desk_seed())
 	all.told = desk.told.merged({"clear": [10.0, 10.0]}, true)
 	all.apply({"seed": desk.desk_seed(), "things": desk.desk_things()})
 	all._place([[key, "at", [0.0, 0.0]]])
@@ -470,7 +470,7 @@ func _coded(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 		and (desk_row["fields"] as Dictionary).has("code"), "a value set by hand changes the code on the desk's own entry (%s)"
 			% code)
 	# the code read into another desk's rows sets the same desk
-	var other := DeskRows.new(func() -> int: return 7, "")
+	var other := DeskRows.new(func() -> int: return 7)
 	other.told = desk.told
 	var why := other.props().set_field(DeskProps.DESK, "code", code)
 	var a := desk.picks()

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## producer_handover_check - one producer per episode ([method TableProducer.of]), carried across its note opened again
 ## ([method TableProducer.hand_over], [member ReadingPanel.reopening]). No agent runs: a run under way is a producer marked
@@ -16,7 +16,6 @@ extends SceneTree
 
 const ROOT := "user://producer_handover_check"
 
-var _fails := 0
 var _panels: Array = []
 
 
@@ -39,12 +38,6 @@ func _run() -> void:
 	Files.remove_tree(ROOT)
 	print("producer_handover_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 ## [param p] marked as making its episode: running, with a job of its own (an id the queue does not hold, so nothing lands).

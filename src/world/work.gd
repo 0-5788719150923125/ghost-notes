@@ -2549,7 +2549,7 @@ static func _against_inside(vessel: Vessel, p: Vector3) -> bool:
 
 ## A drink at [param u] of its act, [param d] seconds long: up off what it rests on and toward the lens until all of it has left
 ## the frame, held there while what is drunk goes, and back exactly where it stood, turned as it was. It is the hand that knows
-## where the mouth is ([method _to_the_mouth]): nothing written says, so a drink is the same one word in any set under any lens.
+## where the mouth is ([method _mouth_for]): nothing written says, so a drink is the same one word in any set under any lens.
 func _drink_at(pe: Posed, u: float, d: float, T: float, from: Transform3D, x0: Transform3D, q0: Vector3) -> Transform3D:
 	var tr := pe.law.tr
 	var w := pe.law.between
@@ -2596,13 +2596,6 @@ func _lowest_under(tr: Dictionary, x0: Transform3D) -> float:
 	return box.position.y
 
 
-## Where what is drunk from is held, its pivot [param q0] being where [param x0] builds it: close under the lens, all of it past
-## the frame's foot however big it is. The lens sees as far down as its field does, so at [constant DRINK_FAR] along its axis the
-## thing's middle goes as far below that as it reaches, measured square to the frame's edge.
-func _to_the_mouth(tr: Dictionary, x0: Transform3D, q0: Vector3) -> Vector3:
-	return _mouth_for(_box_of_track(tr, x0), q0)
-
-
 ## What track [param tr] moves, where [param x0] builds it: its box in the set's space as it stood.
 func _box_of_track(tr: Dictionary, x0: Transform3D) -> AABB:
 	if tr.has("_ti"):
@@ -2610,7 +2603,9 @@ func _box_of_track(tr: Dictionary, x0: Transform3D) -> AABB:
 	return x0 * (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary)["box"] as AABB)
 
 
-## [method _to_the_mouth] of what fills [param box] (the set's space), its pivot at [param q0].
+## Where what is drunk from is held, filling [param box] (the set's space), its pivot at [param q0]: close under the lens, all
+## of it past the frame's foot however big it is. The lens sees as far down as its field does, so at [constant DRINK_FAR] along
+## its axis the thing's middle goes as far below that as it reaches, measured square to the frame's edge.
 func _mouth_for(box: AABB, q0: Vector3) -> Vector3:
 	var cam: Transform3D = eye
 	var k := tan(deg_to_rad(eye_fov * 0.5))
@@ -4936,13 +4931,28 @@ func _aloft(ch: String, x: Transform3D, T: float) -> bool:
 	return true
 
 
-## The mouth of what a pour names ([param into]: a thing, a part - "vial 1" or "rack/vial 1" - or a point
-## "thing.point") at show time [param T]: `{at: the middle of its rim (the table's space), r: its radius
-## (meters)}` - a point's, 1 cm across - or empty, naming nothing on the table.
+## A mouth ([method _mouth_at]): the middle of its rim (the table's space) and its radius (meters).
+class Mouth:
+	var at := Vector3.ZERO
+	var r := 0.0
+
+	func _init(p: Vector3, radius: float) -> void:
+		at = p
+		r = radius
+
+
+## [method _mouth_at] as `{at, r}`, or empty.
 func _mouth_of(into: String, T: float) -> Dictionary:
+	var m := _mouth_at(into, T)
+	return {} if m == null else {"at": m.at, "r": m.r}
+
+
+## The mouth of what a pour names ([param into]: a thing, a part - "vial 1" or "rack/vial 1" - or a point
+## "thing.point") at show time [param T] - a point's, 1 cm across - or null, naming nothing on the table.
+func _mouth_at(into: String, T: float) -> Mouth:
 	var name := into.strip_edges()
 	if name.is_empty():
-		return {}
+		return null
 	var wi := _work_named(name)
 	var ti := -1
 	if wi < 0:
@@ -4956,11 +4966,11 @@ func _mouth_of(into: String, T: float) -> Dictionary:
 	if wi < 0 and ti < 0:
 		if name.contains("."):
 			var p := place_of(name, Vector3.INF, T)
-			return {"at": p, "r": 0.01} if p != Vector3.INF else {}
-		return {}
+			return Mouth.new(p, 0.01) if p != Vector3.INF else null
+		return null
 	# ...its inside's rim where it is now: of the part, or of the thing's biggest inside
 	var best := -1.0
-	var out := {}
+	var out: Mouth = null
 	for L: Variant in _liquids_ref:
 		var sd: Dictionary = _solids_ref[int((L as Dictionary)["solid"])]
 		var mine := _within(int(sd["wi"]), wi) == 1 if wi >= 0 else int(sd["thing"]) == ti
@@ -4980,11 +4990,11 @@ func _mouth_of(into: String, T: float) -> Dictionary:
 		var rad := 0.0
 		for q in vs.rim:
 			rad = maxf(rad, Vector2((xf * q).x - mid.x, (xf * q).z - mid.z).length())
-		out = {"at": Vector3(mid.x, top, mid.z), "r": rad}
-	if out.is_empty():
+		out = Mouth.new(Vector3(mid.x, top, mid.z), rad)
+	if out == null:
 		var p := place_of((String((things[ti] as Dictionary)["name"]) if ti >= 0
 			else String((things[int((works[wi] as Dictionary)["thing"])] as Dictionary)["name"])) + ".top", Vector3.INF, T)
-		return {"at": p, "r": 0.01} if p != Vector3.INF else {}
+		return Mouth.new(p, 0.01) if p != Vector3.INF else null
 	return out
 
 

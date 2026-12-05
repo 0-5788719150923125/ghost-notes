@@ -321,7 +321,8 @@ func _back_matter(blocks: Array) -> void:
 				pass
 
 
-## A word too wide for the column (a source's address) is broken after a slash, dot or dash, so it wraps.
+## A word too wide for the column (a source's address) broken so it wraps: its [method breaks] set hard against each other on as
+## few lines as hold them ([LineBreak]).
 func tokens(text: String) -> Array:
 	var out := super.tokens(text)
 	if not _back:
@@ -329,27 +330,38 @@ func tokens(text: String) -> Array:
 	var c := column(maxi(_p, 0))
 	var room := (c.y - c.x) * 0.96
 	var split: Array = []
-	for t: Variant in out:
-		var tx := String((t as Dictionary)["text"])
-		var em := int((t as Dictionary)["emph"])
-		if face(em).get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, body_fs).x <= room:
-			split.append(t)
-			continue
-		# greedy: a piece ends at its last slash, dot or dash before it would outgrow the line (mid-word if it has none)
-		var piece := ""
-		var brk := -1
-		for ch in tx:
-			if not piece.is_empty() and face(em).get_string_size(piece + ch, HORIZONTAL_ALIGNMENT_LEFT, -1, body_fs).x > room:
-				var cut := brk + 1 if brk >= 0 else piece.length()
-				split.append({"text": piece.substr(0, cut), "emph": em})
-				piece = piece.substr(cut)
-				brk = -1
-			piece += ch
-			if ch in ["/", ".", "-", "_", "?", "&"]:
-				brk = piece.length() - 1
-		if not piece.is_empty():
-			split.append({"text": piece, "emph": em})
+	for t: Dictionary in out:
+		var em := int(t["emph"])
+		var wide := func(s: String) -> float: return face(em).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, body_fs).x
+		var parts := breaks(String(t["text"]), wide, room)
+		var widths := PackedFloat64Array()
+		for q in parts:
+			widths.append(float(wide.call(q)))
+		var gaps := PackedFloat64Array()
+		gaps.resize(parts.size())
+		var i := 0
+		for e in LineBreak.ends(widths, gaps, 0, parts.size(), room):
+			split.append({"text": "".join(parts.slice(i, e)), "emph": em})
+			i = e
 	return split
+
+
+## Where [param word] may break, as [param wide] (`(text) -> width`) measures it in a column [param room] wide: after each
+## slash, dot, dash, underscore, question mark or ampersand, and inside a run of none where it outgrows the column. Pure.
+static func breaks(word: String, wide: Callable, room: float) -> PackedStringArray:
+	var out := PackedStringArray()
+	var piece := ""
+	for ch in word:
+		if not piece.is_empty() and float(wide.call(piece + ch)) > room:
+			out.append(piece)
+			piece = ""
+		piece += ch
+		if ch in ["/", ".", "-", "_", "?", "&"]:
+			out.append(piece)
+			piece = ""
+	if not piece.is_empty():
+		out.append(piece)
+	return out
 
 
 # --- hooks -----------------------------------------------------------------------

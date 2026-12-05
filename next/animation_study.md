@@ -41,7 +41,10 @@ what a show asks of it: a plain stand-in (`data/figures/mannequin.json`) fitted 
 pose wanted that the bank lacks (a row of `data/figures/poses.json`; a new kind of pose is a new row) and is drawn as guides, up to
 three to a sheet; the painter paints the character over its first sheet ever, then over every later sheet and its head four times
 (mouth shut, open, wide, eyes shut), each with the first sheet in hand so all are in its colors (`rules/cartoon/poses.yaml`). A
-bank is painted from one drawing; poses asked for from another drawing of the same name are refused. The puppet host cuts them (rig.py `poses`): each figure a cel, and the
+pose is drawn from the view a page sees it from (`pose@view`, `data/figures/views.json`: front, profile, back, from below,
+above, overhead), standing on its lowest knee or foot (`FigureBody.grounded`), a seated one on a block the painter makes a crate
+or a step, its hands empty. A bank is painted from one drawing; a character drawn again starts a new bank and the last is kept
+as a version beside it, taken up again if that drawing comes back (`PoseMaker.version_of`). The puppet host cuts them (rig.py `poses`): each figure a cel, and the
 heads' changes stickers laid on each cel's own mouth and eyes - the face's features together first, then each sticker shifted
 and stretched across as the face turns; a sticker that matches its cel poorly (a hand over the mouth, a face painted otherwise)
 is left off. Generate makes them after each puppet, a row on the Pipeline card. The Animation format plays a character's poses

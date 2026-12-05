@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## script_whole_check - the script is one text (next/editing.md, design point 3; [method CardReading.split],
 ## [method TableProducer.write_script]).
@@ -13,8 +13,6 @@ extends SceneTree
 ##     is written.
 
 const ROOT := "user://script_whole_check"
-
-var _fails := 0
 
 
 func _initialize() -> void:
@@ -126,9 +124,3 @@ func _initialize() -> void:
 		return
 	print("script_whole_check: %d FAILED" % _fails)
 	quit(1)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## cover_plate_unit - a painted cover's plate ([CoverPlate]) and the book shown as the show has it ([BookProps]), with no tree:
 ##
@@ -10,16 +10,6 @@ extends "res://tests/unit_case.gd"
 ##   the title stands clear of it; a cover with no picture lays nothing (control).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=cover_plate_unit`)
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _init() -> void:

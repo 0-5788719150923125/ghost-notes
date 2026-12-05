@@ -36,8 +36,8 @@ class_name DeskScript
 ## follows the voice by, the pen's actions anchored to them, and the text the voice reads ([member speakable]) with its
 ## rests (`<!-- action-hold: S -->`). They come from the same numbers, so they cannot disagree.
 ##
-## The voice is never handed notation ([method audit]): the pen writes TeX in a mark, the voice says math in words. A
-## lesson whose speech carries `$`, `\`, `^`, `_` or braces is refused at its step.
+## The voice is never handed notation ([method TableProducer.notation_in]): the pen writes TeX in a mark, the voice says math
+## in words. A lesson whose speech carries `$`, `\`, `^`, `_` or braces is refused at its step.
 ##
 ## A drawing is written like a formula: `draw` is a pen's mark like `pad`, its SVG laid out by the ink step - its lines and
 ## curves pen strokes, its labels TeX's - and the line after it is its dictation, said while it is drawn. It is centered on
@@ -46,11 +46,9 @@ class_name DeskScript
 ## The pen points at what is spoken of: a `point` mark sits in the speech at the word, and the pen goes to the named thing
 ## as that word is said and stays on it to the sentence's end (`span`). It names what the pen points at, never where:
 ## [method lay_out] finds the latest thing written under that name (`of`, and `part` when it is a piece of it), and the
-## desk reads its place from the ink. A lesson that talks long over a still pen ([method still]) or points at a name
-## nothing carries ([method unknown_points]) goes back once.
+## desk reads its place from the ink.
 ##
-## A letter is said as a letter: `[a]` in speech is the letter's name, shown as the letter ([TextNorm]), and [method
-## bare_letters] sends back a lesson that reads a formula's `a` as a bare word, which the voice says as the article.
+## A letter is said as a letter: `[a]` in speech is the letter's name, shown as the letter ([TextNorm]).
 
 ## What a lesson is read by ([method ScriptGrammar.blocks]): the pen's marks, each named or not (`<!-- draw #fig: ... -->`), a
 ## drawing's run over as many lines as it takes, kept as written; every other line is speech kept in its paragraph (a voice
@@ -74,9 +72,6 @@ const PARTS := "\\\\pin\\s*\\{([\\w-]+)\\}|\\bid\\s*=\\s*[\"']([\\w-]+)[\"']"
 const LEAD_HOLD := 0.45
 ## A cross-out: the pen draws a line through the last thing written, deliberately.
 const STRIKE := 0.9
-## The pen is never still for long: more spoken words than this with the pen neither writing, drawing nor pointing (about
-## 45 seconds of the voice) send a lesson back once.
-const STILL_WORDS := 80
 ## A drawing's drawing time before it is laid out: a guess per element of its SVG.
 const EST_PER_ELEMENT := 0.9
 ## A formula's writing time before it is typeset: a guess from its TeX's length, close to what the ink measures for short
@@ -89,8 +84,6 @@ const EST_PER_CHAR := 0.2
 const FIGURE_W := 270.0
 const FIGURE_H := 200.0
 
-## Characters that are notation, never words: the voice must not be handed them.
-const NOTATION := ["$", "\\", "^", "_", "{", "}"]
 ## The environments TeX sets only outside math mode: a pad formula that is one is set as a display.
 static var DISPLAY := RegEx.create_from_string("^\\s*\\\\begin\\{(align|gather|multline|flalign|alignat)\\*?\\}")
 
@@ -117,20 +110,6 @@ static func item(kind: String, tex: String) -> Dictionary:
 		# `aligned` lives inside math, and set as a display it is refused ("\\begin{aligned} allowed only in math mode")
 		mode = "display" if DISPLAY.search(tex) != null else "math"
 	return {"id": "p" + (kind + "|" + tex).sha256_text().substr(0, 12), "tex": tex, "mode": mode}
-
-
-## Every item the pen writes in [param body], once each, in order: what the ink step typesets.
-static func items(body: String) -> Array:
-	var seen := {}
-	var out: Array = []
-	for b: Variant in _blocks(body):
-		var blk: Dictionary = b
-		if _verb(blk) in PenPlan.WRITES and not String(blk["arg"]).is_empty():
-			var it := item(_verb(blk), String(blk["arg"]))
-			if not seen.has(String(it["id"])):
-				seen[String(it["id"])] = true
-				out.append(it)
-	return out
 
 
 ## How long a formula takes to write before the ink has measured it - or a drawing, by its elements.
@@ -181,7 +160,7 @@ static func speakable(body: String, lengths: Dictionary = {}, sizes: Dictionary 
 ##               words it holds for), `name` a written thing's own
 ##   spoken    - PackedStringArray: every spoken word, normalized ([method WordMatch.norm])
 ##   speakable - the text the voice reads
-##   said      - the speech alone, marks and notes out: what [method audit] reads
+##   said      - the speech alone, marks and notes out
 static func parse(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}) -> Dictionary:
 	var blocks := _blocks(body)
 	# the actions, and how many words each pad item's dictation has (the paragraph after its mark); a point in speech is
@@ -431,45 +410,6 @@ static func runtime(body: String, lengths: Dictionary = {}, sizes: Dictionary = 
 	return t
 
 
-## Where the voice would say the letter a as the word "a": each paragraph that reads aloud a formula (or a drawing's label)
-## with the letter a in its math and says a bare "a" with no `[a]` in it; and each line of speech with a bare "a" right
-## before a stop or a comma, which an article never is ("with a, b irrational"). `[a]` is the letter's name.
-static func bare_letters(body: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	var blocks := _blocks(body)
-	var math_a := _rx("(?<![A-Za-z\\\\])a(?![A-Za-z])")
-	var bare := _rx("(?<![\\[\\w])a(?![\\]\\w'])")
-	var before_stop := _rx("(?<![\\[\\w])a\\s*[,.;:?!)]")
-	for bi in blocks.size():
-		var blk: Dictionary = blocks[bi]
-		if String(blk["kind"]) != "para":
-			continue
-		var text := Manuscript._rx(Manuscript.COMMENT).sub(String(blk["text"]), "", true)
-		var flagged := before_stop.search(text) != null
-		if not flagged and bool(blk.get("joined", false)) and bi > 0:
-			var mk: Dictionary = blocks[bi - 1]
-			var m := _math_of(_verb(mk), String(mk.get("arg", "")))
-			flagged = math_a.search(m) != null and bare.search(text) != null and not text.contains("[a]")
-		if flagged:
-			out.append(text.strip_edges().substr(0, 160))
-	return out
-
-
-## The math a pen's mark writes, words and commands out: a formula whole, a line of prose's `$...$`
-## and a drawing's labels' - with `\text{...}` and every `\command` taken out, so what is left of
-## its letters are the ones a voice reads as letters.
-static func _math_of(kind: String, arg: String) -> String:
-	var m := ""
-	match kind:
-		"pad":
-			m = arg
-		"pad-text", "draw":
-			for d in _rx("\\$([^$]*)\\$").search_all(arg):
-				m += " " + d.get_string(1)
-	m = _rx("\\\\(?:text|mathrm|operatorname|textbf|textit|mbox|pin)\\s*\\{[^}]*\\}").sub(m, " ", true)
-	return _rx("\\\\[A-Za-z]+").sub(m, " ", true)
-
-
 ## The names of the parts [param tex] holds: a formula's `\pin{name}{...}`, a drawing's `id="name"`.
 static func parts_of(tex: String) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -477,47 +417,4 @@ static func parts_of(tex: String) -> PackedStringArray:
 		var name := m.get_string(1) if not m.get_string(1).is_empty() else m.get_string(2)
 		if not out.has(name):
 			out.append(name)
-	return out
-
-
-## What the pen would point at that is not there: each point in [param body] at a name nothing written before it carries -
-## a mark's `#name`, a drawing's part, a formula's `\pin`.
-static func unknown_points(body: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	for a: Variant in parse(body)["actions"]:
-		if String((a as Dictionary)["kind"]) == "point" and int((a as Dictionary)["of"]) < 0 \
-				and not out.has(String(a["target"])):
-			out.append(String(a["target"]))
-	return out
-
-
-## Where the pen stands still too long: each run of more than [param most] spoken words in [param body] while the pen
-## neither writes (a dictation's words), draws nor points (a point's sentence) - the run's first words and its length.
-static func still(body: String, most := STILL_WORDS) -> PackedStringArray:
-	var parsed := parse(body)
-	var spoken: PackedStringArray = parsed["spoken"]
-	var busy: Array = []
-	for a: Dictionary in parsed["actions"]:
-		busy.append(Vector2i(int((a as Dictionary).get("after", 0)), int(a["after"]) + int(a.get("span", 0))))
-	busy.sort_custom(func(x: Vector2i, y: Vector2i) -> bool: return x.x < y.x)
-	busy.append(Vector2i(spoken.size(), spoken.size()))
-	var out := PackedStringArray()
-	var free := 0
-	for b: Variant in busy:
-		if (b as Vector2i).x - free > most:
-			out.append("%d words from \"%s ...\"" % [(b as Vector2i).x - free,
-				" ".join(spoken.slice(free, mini(free + 8, spoken.size())))])
-		free = maxi(free, (b as Vector2i).y)
-	return out
-
-
-## What the voice would be handed that is notation: each line of speech carrying a character of [constant NOTATION], ""
-## when there is none. Math the voice says is words ("n squared"), never TeX.
-static func audit(body: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	for line in String(parse(body)["said"]).split("\n"):
-		for c: Variant in NOTATION:
-			if String(line).contains(c):
-				out.append(String(line).strip_edges().substr(0, 120))
-				break
 	return out

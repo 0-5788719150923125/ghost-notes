@@ -16,6 +16,9 @@ extends Node
 ##   it; a light is refused (the table's light is its set dresser's). The Dex's shelves for a table hold no light.
 ## - Test plays a sound alone and stops when pressed again (the control: the haze has none).
 ## - At the desk, where the episode has no table, the reading hears the Environment card's sound; at the table, the episode's.
+## - Its Level stands while anything is heard round the scene, following the episode as it moves (its files watched, [signal
+##   ReadingPanel.episode_changed]) with no look of its own (the control: told nothing, it stays as it was). So do the Episode
+##   card's Pacing rows as its acts are written, and its episode's frame follows the Director's as it is said.
 
 const ROOT := "user://episode_environment_check"
 
@@ -61,6 +64,22 @@ func _run() -> void:
 			"insects": {"kind": "crickets", "strength": 0.4}},
 		"effects": [{"name": "mist", "kind": "fog", "where": "beyond the table", "density": 0.3},
 			{"name": "pop", "kind": "burst", "look": "sparks", "on": "close"}]})
+	_ok(not env_card._level.visible and not env_card.get_script().get_script_method_list().any(
+		func(m: Dictionary) -> bool: return String(m["name"]) == "_process"),
+		"the control: told nothing, the Level stays put away as the episode's table is written - the card looks at nothing")
+	FileWatch.look()
+	await get_tree().process_frame
+	_ok(env_card._level.visible, "...and stands once the episode moves: its table is heard round the scene")
+	ep.write_json("acts", {"acts": [{"name": "Paint", "tracks": [{"law": "paint"}]}]})
+	_ok(not show._pacing.visible, "the control: the acts written and nothing said, the Pacing rows stay put away")
+	FileWatch.look()
+	await get_tree().process_frame
+	_ok(show._pacing.visible and show._pacing.row_count() == 3, "...and stand as the episode moves, the brush's numbers offered")
+	ep.frame = "none"
+	await get_tree().process_frame
+	_ok(ep.frame == "none", "the control: told nothing, the episode keeps the frame it was given")
+	Director.frame_changed.emit()
+	_ok(ep.frame == Director.resolved_frame(), "...and follows the frame as the Director says it (%s)" % ep.frame)
 	var sec: EpisodeEnvironment = show._environment
 	_ok(sec != null and ed.environment.call() == sec, "at its table, the episode hands the panel its environment")
 	_ok(env_card.sections() == [sec], "and the Environment card lists it")

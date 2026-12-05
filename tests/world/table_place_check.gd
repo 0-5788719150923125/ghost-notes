@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## The test of where things stand on the card table, how bright its candles may be, how they flicker, and that cards go round what
 ## stands. Over many seeds, on a fixture of its own:
@@ -71,7 +71,6 @@ const TOGETHER := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}}, "t
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [2.4, 0], [2.4, 5], [0, 5]], "material": "wax", "wick": true}]},
 	]}
 
-var _fails := 0
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -81,12 +80,6 @@ var _script := ""
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

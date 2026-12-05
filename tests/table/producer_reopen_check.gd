@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## producer_reopen_check - Generate goes on through a table show's note opened again, through the real main scene, with a notes
 ## folder and episodes of the test's own (`NoteStore.root`, `TableEpisode.root`). No agent runs: an episode being made is its
@@ -14,7 +14,6 @@ const ROOT := "user://producer_reopen_check"
 const EPISODES := "user://producer_reopen_check_episodes"
 
 var _main: Node
-var _fails := 0
 
 
 func _ready() -> void:
@@ -75,12 +74,6 @@ func _run() -> void:
 func _format_card(editor: ReadingPanel) -> FormatCard:
 	var c: Variant = editor._block_cards.get(FormatCard.KEY)
 	return c as FormatCard if c is FormatCard else null
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _frames(n: int) -> void:

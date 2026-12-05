@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## Work at the table on a mounted table (next/table_work.md; [WorkActs]): what `table_work_check` holds on a bare format, here on
 ## the episode's own table as the show builds it - its things stood by [TableThings], its air, its schedule from a reading with
@@ -40,17 +40,10 @@ var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
 var subs: Subtitles
-var _fails := 0
 
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 ## The bench: a cauldron with its brew steaming, a mortar and pestle, a jar with ink in it, a clock.

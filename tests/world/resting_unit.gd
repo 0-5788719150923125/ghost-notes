@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## resting_unit - where a set's things rest ([Resting]), on boxes and a cylinder made here, on a floor. It holds:
 ##
@@ -18,7 +18,6 @@ extends "res://tests/unit_case.gd"
 
 const BOOK := Vector3(0.24, 0.04, 0.17)
 
-var _fails := 0
 var FLOOR := [Resting.floor_at(0.0)]
 
 
@@ -215,9 +214,3 @@ static func _piled(nodes: Array[Node3D]) -> bool:
 
 static func _feet(nodes: Array[Node3D]) -> String:
 	return ", ".join(nodes.map(func(n: Node3D) -> String: return "%.1f" % (_low(n) * 100.0)))
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

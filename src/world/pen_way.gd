@@ -13,9 +13,27 @@ class_name PenWay
 ## `way_down(i)` (how high the nib is as it begins and ends), `way_turn(i)` and `way_turn_at(i)` (a page turned for it, and
 ## when), and for the way between: `way_parks(last, next)`, `way_travel(px)` (seconds over that much of the page),
 ## `way_rest_near(p)` (where the nib settles after writing at `p`), `way_during(i, start)` (where the strokes have it as it
-## does it) and `way_before()` (`{p, lift}` before the first). The numbers are the owner's (a pen part's tuning, [PenPart]).
+## does it) and `way_before()` (where it is before the first), the last two a [Nib]. The numbers are the owner's (a pen part's
+## tuning, [PenPart]).
 ##
 ## Test: tests/world/letter_check.gd, tests/table/episode_desk_check.gd (a pen part's pen, which this is).
+
+
+## Where a nib is: [member p] on the page (its owner's units), [member lift] above it (m), how settled the hand is ([member
+## still], 0 to 1, [method settled]), and the sheet it is on where its owner writes on several ([WorkWriting]; -1 for none).
+class Nib:
+	extends RefCounted
+	var p := Vector2.ZERO
+	var lift := 0.0
+	var still := 0.0
+	var sheet := -1
+
+	func _init(on := Vector2.ZERO, up := 0.0, calm := 0.0, of := -1) -> void:
+		p = on
+		lift = up
+		still = calm
+		sheet = of
+
 
 ## How long the nib takes to settle beside the end of what it did (s).
 var rest_ease := 0.9
@@ -55,10 +73,10 @@ func forget() -> void:
 	_upto = -INF
 
 
-## Where the nib is at [param now]: `{p, lift, still}` - writing, the owner's strokes' nib; between things, waiting and reaching
-## the next; before the first, where the owner says.
-func at(now: float) -> Dictionary:
-	var rest: Dictionary = src.call("way_before")
+## Where the nib is at [param now]: writing, the owner's strokes' nib; between things, waiting and reaching the next; before the
+## first, where the owner says.
+func at(now: float) -> Nib:
+	var rest: Nib = src.call("way_before")
 	var last := -1
 	var from := 0
 	if now >= _upto:
@@ -90,23 +108,22 @@ func at(now: float) -> Dictionary:
 ## Where the nib waits at [param now], after thing [param last] and before thing [param next] (-1: none comes): it settles
 ## beside the end of what it did, a little lifted; and where the owner says a page is to turn, it drifts on from there to
 ## [member park] - before a turn at once, as the sheet will lift. One continuous way from where the thing left the nib.
-## `still`: how settled the hand is ([method settled]), the nib lowered that much.
-func waiting(last: int, next: int, now: float) -> Dictionary:
+## Its `still`: how settled the hand is ([method settled]), the nib lowered that much.
+func waiting(last: int, next: int, now: float) -> Nib:
 	var end := float(src.call("way_end", last))
 	var from: Vector2 = src.call("way_point", last, false)
 	var s := Ease.smooth((now - end) / rest_ease)
-	var at_rest := settling(from, src.call("way_rest_near", from), float(src.call("way_down", last)), rest_lift, s)
-	var p: Vector2 = at_rest["p"]
-	var lift := float(at_rest["lift"])
+	var nib := settling(from, src.call("way_rest_near", from), float(src.call("way_down", last)), rest_lift, s)
 	if bool(src.call("way_parks", last, next)):
 		var turning := next >= 0 and bool(src.call("way_turn", next))
 		var v := (now - end - (0.0 if turning else park_after)) / park_ease
 		# right first, off the written lines (and out from under a sheet about to turn), then up the page's edge
 		var cleared := park_clear / park_ease
-		p = Vector2(lerpf(p.x, park.x, Ease.smooth(v / cleared)),
-			lerpf(p.y, park.y, Ease.smooth((v - cleared * 0.75) / (1.0 - cleared * 0.75))))
-	var still := settled(last, next, now)
-	return {"p": p, "lift": lerpf(lift, settled_lift, still), "still": still}
+		nib.p = Vector2(lerpf(nib.p.x, park.x, Ease.smooth(v / cleared)),
+			lerpf(nib.p.y, park.y, Ease.smooth((v - cleared * 0.75) / (1.0 - cleared * 0.75))))
+	nib.still = settled(last, next, now)
+	nib.lift = lerpf(nib.lift, settled_lift, nib.still)
+	return nib
 
 
 ## How settled the hand is at [param now] in the wait after thing [param last] (0 to 1): where the pen waits [member
@@ -128,7 +145,7 @@ func settled(last: int, next: int, now: float) -> float:
 func reach(last: int, next: int) -> float:
 	var to: Vector2 = src.call("way_point", next, true)
 	if last < 0:
-		return float(src.call("way_travel", ((src.call("way_before") as Dictionary)["p"] as Vector2).distance_to(to)))
+		return float(src.call("way_travel", (src.call("way_before") as Nib).p.distance_to(to)))
 	var from: Vector2 = park if bool(src.call("way_parks", last, next)) \
 		else src.call("way_rest_near", src.call("way_point", last, false))
 	var free := float(src.call("way_end", last))
@@ -138,18 +155,16 @@ func reach(last: int, next: int) -> float:
 	return minf(float(src.call("way_travel", from.distance_to(to))), maxf(float(src.call("way_start", next)) - free, 0.01))
 
 
-## The nib [param u] of the way (0 to 1, eased) from where it waits ([param wait]: `{p, lift, still}`) to [param to], coming
-## down to [param down] as it arrives: `{p, lift, still}`. A nib already over where it begins (a table's pen, brought there by its
-## hand) only comes down.
-static func approach(wait: Dictionary, to: Vector2, down: float, u: float) -> Dictionary:
-	return {"p": (wait["p"] as Vector2).lerp(to, u), "lift": lerpf(float(wait["lift"]), down, u),
-		"still": float(wait.get("still", 0.0)) * (1.0 - u)}
+## The nib [param u] of the way (0 to 1, eased) from where it waits ([param wait]) to [param to], coming down to [param down] as
+## it arrives. A nib already over where it begins (a table's pen, brought there by its hand) only comes down.
+static func approach(wait: Nib, to: Vector2, down: float, u: float) -> Nib:
+	return Nib.new(wait.p.lerp(to, u), lerpf(wait.lift, down, u), wait.still * (1.0 - u))
 
 
 ## The nib [param s] of the way (0 to 1, eased) from where it stopped writing ([param from], at [param down]) to where it settles
-## ([param near], lifted [param lift]): `{p, lift}`.
-static func settling(from: Vector2, near: Vector2, down: float, lift: float, s: float) -> Dictionary:
-	return {"p": from.lerp(near, s), "lift": lerpf(down, lift, s)}
+## ([param near], lifted [param lift]).
+static func settling(from: Vector2, near: Vector2, down: float, lift: float, s: float) -> Nib:
+	return Nib.new(from.lerp(near, s), lerpf(down, lift, s))
 
 
 ## A smooth step, 0 to 1 ([method Ease.smooth]).

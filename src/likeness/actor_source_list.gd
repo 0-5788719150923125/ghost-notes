@@ -32,8 +32,7 @@ func _init() -> void:
 	add_theme_constant_override("separation", 8)
 	_sources_box = VBoxContainer.new()
 	add_child(_sources_box)
-	var srow := HBoxContainer.new()
-	srow.add_theme_constant_override("separation", 6)
+	var srow := Controls.row(6)
 	add_child(srow)
 	_add_folder = Button.new()
 	_add_folder.text = "Add folder…"
@@ -50,8 +49,7 @@ func _init() -> void:
 	_add_link.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_add_link.pressed.connect(_ask_link)
 	srow.add_child(_add_link)
-	var trow := HBoxContainer.new()
-	trow.add_theme_constant_override("separation", 6)
+	var trow := Controls.row(6)
 	add_child(trow)
 	for on: Variant in [true, false]:
 		var all := Button.new()
@@ -197,8 +195,7 @@ func _ask_link() -> void:
 	var ask := ConfirmationDialog.new()
 	ask.title = "Add a link"
 	var box := VBoxContainer.new()
-	var l := Label.new()
-	l.text = "A video, a playlist or a channel:"
+	var l := Controls.label("A video, a playlist or a channel:")
 	box.add_child(l)
 	var field := LineEdit.new()
 	field.custom_minimum_size.x = 420

@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## episode_steps_unit - what one card makes from the episode another makes, as a section of the note's Pipeline card
 ## ([EpisodeSteps], [PipelineSection]).
@@ -15,8 +15,6 @@ extends "res://tests/unit_case.gd"
 
 const ROOT := "user://episode_steps_unit"
 
-var _fails := 0
-
 
 func _init() -> void:
 	# deferred: a step reads AgentJobs, up once the tree is
@@ -28,12 +26,6 @@ func _run() -> void:
 	Files.remove_tree(ROOT)
 	print("episode_steps_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _check() -> void:

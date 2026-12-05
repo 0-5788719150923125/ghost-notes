@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## thing_inspector_check - one thing picked, one inspector, on an episode (next/editing.md steps 5 to 8: [EpisodeCard.open_dock],
 ## [TableRows], [TablePlanView]).
@@ -21,7 +21,6 @@ extends Node
 
 const ROOT := "user://thing_inspector_check"
 
-var _fails := 0
 var _ed: Object
 var _show: Object
 
@@ -199,9 +198,3 @@ func _press(at: Vector2, down: bool) -> InputEventMouseButton:
 	e.pressed = down
 	e.position = at
 	return e
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

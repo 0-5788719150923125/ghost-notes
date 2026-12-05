@@ -871,9 +871,9 @@ func book_shut_back() -> bool:
 ## When the book starts to close: in the outro hold, never before the last word has been said. Show time.
 func _close_start() -> float:
 	var done := -INF
-	var words := heard_words(pages.subs)
-	if not words.is_empty():
-		done = float((words.back() as Dictionary).get("t1", 0.0)) + _sub_offset()
+	var t1 := pages.heard().t1
+	if not t1.is_empty():
+		done = t1[t1.size() - 1] + _sub_offset()
 	return close_start(format.feed.show_length(), done, format.feed.tail())
 
 

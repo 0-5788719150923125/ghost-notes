@@ -29,7 +29,7 @@ class_name PartRows
 signal noted(text: String)
 ## A setting changed by a hand, here or through [method put]: what it [param was] before.
 signal value_changed(part: String, field: String, was: Variant)
-## The episode up now's own settings taken ([member _episode_rows]): what they are has changed.
+## Another episode up (or none), or its own settings taken again ([member _episode_rows]): what they are has changed.
 signal episode_taken
 
 var _key := ""
@@ -74,6 +74,15 @@ static func for_note(ctx: Dictionary) -> PartRows:
 			if is_instance_valid(card):
 				card.retake_own())
 	return card
+
+
+## [param rows] (the Format card's, handed to a format's own rows), else rows of format [param key] kept under [param owner]: rows
+## built alone (a test's) keep their own.
+static func or_own(rows: PartRows, key: String, owner: Node) -> PartRows:
+	if rows == null:
+		rows = PartRows.for_note({"format": key})
+		owner.add_child(rows)
+	return rows
 
 
 func _build() -> void:
@@ -305,6 +314,7 @@ func _sync_episode(publish := true) -> void:
 		EpisodeOwn.drop(was)
 	if dir.is_empty():
 		own_things.apply(_note_entries())
+		episode_taken.emit()
 		return
 	if was.is_empty():
 		EpisodeOwn.sweep(dir)

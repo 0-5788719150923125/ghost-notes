@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## Things stand where the set dresser wrote them. A thing with an `at` is stood by [method LayoutPlacer.stand_at], not hunted for
 ## in a zone; over several seeds, on a fixture of its own:
@@ -31,7 +31,6 @@ extends Node
 const DIR := "user://written_place_check"
 const SEEDS := 6
 
-var _fails := 0
 var format: TablePart
 var subs: Subtitles
 var _script := ""
@@ -39,12 +38,6 @@ var _script := ""
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 static func _box(name: String, size: Array, at: Variant = null, turn := 0.0, scale := 1.0) -> Dictionary:

@@ -1378,9 +1378,9 @@ func _held() -> bool:
 		_ok(rest_low - float(fpot[6]) > 0.002,
 			"THE CONTROL: unbent, resting on the rim, the sponge is only %.1f mm over its paint"
 			% ((rest_low - float(fpot[6])) * 1000.0))
-		var tilted: Dictionary = tp._pot_clear("white pot", stool, "face", tp._source_of("load", "white pot", "", float(st[0])),
-			Vector3.UP, mouth, float(fpot[6]))
-		var tilt := (tilted["axis"] as Vector3).angle_to(Vector3.UP)
+		var tilted: WorkPaint.PotClear = tp._pot_clear("white pot", stool, "face",
+			tp._source_of("load", "white pot", "", float(st[0])), Vector3.UP, m._work._mouth_at("white pot", 0.0), float(fpot[6]))
+		var tilt := tilted.axis.angle_to(Vector3.UP)
 		_ok(tilt > deg_to_rad(20.0), "THE CONTROL: fitted inside the mouth, the face is turned only %.0f degrees"
 			% rad_to_deg(tilt))
 		print("  a face too broad for the mouth laid over it: pressed, its middle %.1f mm into the pot and on its paint (unbent, %.1f mm over it); fitted inside, it had been turned %.0f degrees" % [
@@ -1399,7 +1399,7 @@ static func _across(ps: PackedVector3Array) -> float:
 
 
 ## Point [param q] of a tool (its node's space) as prop_common.gdshaderinc draws it pressed onto a surface ([method
-## WorkPaint._flat_on]).
+## WorkPaint._flat_on_pts]).
 static func _flat_drawn(q: Vector3, on: Vector4, by: Vector3, at: Vector3) -> Vector3:
 	if by.x <= 0.0:
 		return q
@@ -1952,10 +1952,10 @@ func _coats() -> bool:
 		"a powder patted on from its pot keeps its layer in its powder (%s) and its act pats: %s"
 			% [set_lay.get("pot", "none"), kp])
 	var as_cream := tp._cream_near("#f0dece", 0)
-	_ok(not as_cream.is_empty() and "#" + Color(as_cream["color"]).to_html(false)
+	_ok(as_cream != null and "#" + as_cream.color.to_html(false)
 		== String((tp._layers.get("0|coat one", {}) as Dictionary).get("pot", "")),
 		"THE CONTROL: taken as a cream, the powder's nearest is not the white the base is laid in: %s"
-			% [as_cream.get("color", "none")])
+			% [as_cream.color if as_cream != null else "none"])
 	# ...an act left nothing to do is no act: the sponge's next after the folded coat begins damp, its thinned paint taken
 	# straight up
 	var shade_t := _track_of(m, "shade")

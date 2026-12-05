@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## studio_screen_check - the flip screen in pixels, on a real renderer ([FlipScreen], [ViewReady]): what the lens sees is part of
 ## the frame, so the show is held until it has drawn. It holds:
@@ -30,17 +30,8 @@ class HeldFeed extends ShowFeed:
 		waits[who] = on
 
 
-var _fails := 0
-
-
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

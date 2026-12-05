@@ -594,8 +594,7 @@ func _build_stretch_dialog() -> void:
 
 
 func _stretch_field(col: Container, label: String) -> LineEdit:
-	var l := Label.new()
-	l.text = label
+	var l := Controls.label(label)
 	col.add_child(l)
 	var e := LineEdit.new()
 	col.add_child(e)

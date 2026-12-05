@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## assembly_model_unit: what is built is designed, and it stands by the end ([AssemblyModel], next/assembly.md).
 ## Pure: no table, no bodies.
@@ -17,17 +17,9 @@ extends "res://tests/unit_case.gd"
 
 const COLORS := {"red": "#b3261e", "tan": "#c9b185", "gray": "#8b8d8f"}
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

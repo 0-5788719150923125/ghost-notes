@@ -1192,11 +1192,7 @@ func _say_for_a_moment(text: String) -> void:
 		_moment = Label.new()
 		_moment.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_moment.add_theme_font_size_override("font_size", 15)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.07, 0.08, 0.11)
-		sb.border_color = Color(0.18, 0.21, 0.27)
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(6)
+		var sb := Controls.box(Color(0.07, 0.08, 0.11), 6, Color(0.18, 0.21, 0.27), 1)
 		sb.set_content_margin_all(12)
 		_moment.add_theme_stylebox_override("normal", sb)
 		_moment.set_anchors_preset(Control.PRESET_CENTER)

@@ -119,11 +119,6 @@ static func apart(eye: Vector3, now: Vector3, to: Vector3) -> float:
 	return rad_to_deg(a.angle_to(b))
 
 
-## How many times quicker a move of [param span] degrees runs under [param s], before the top speed.
-static func quicken(s: Dictionary, span: float) -> float:
-	return _quickened_by(float(s["long_from"]), float(s["long_full"]), float(s["long"]), span)
-
-
 ## ...as the settings `long_from`, `long_full` and `long` ([param from], [param full], [param long]) say.
 static func _quickened_by(from: float, full: float, long: float, span: float) -> float:
 	return 1.0 + (long - 1.0) * smoothstep(from, maxf(full, from + 0.01), span)

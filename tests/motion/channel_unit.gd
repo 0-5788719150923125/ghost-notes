@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## channel_unit - a property's value over show time ([code]src/motion/channel.gd[/code]), by its type's `between`
 ## ([code]data/types.json[/code]). No renderer.
@@ -15,16 +15,6 @@ extends "res://tests/unit_case.gd"
 ##   #rrggbb (control: the plain sRGB average of red and blue is darker than the mix).
 ## - An unknown ease or type, a value its type cannot go between and a key with no time are reported and named in its
 ##   `error`, the channel still answering (control: a clean channel's error is empty).
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

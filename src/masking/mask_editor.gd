@@ -388,7 +388,12 @@ var _wave_slot := 0
 var _waveform_pid := -1
 var _waveform_path := ""         # set once we know it; polled in _process until it exists
 var _wavehi_pid := -1
-var _render_state := "idle"      # idle / rendering / transcoding / done
+var _render_state := "idle":     # idle / rendering / transcoding; the panels' × follow it ([method leave_blocker])
+	set(to):
+		_render_state = to
+		for p: SidePanel in [_panel, _src_panel]:
+			if p != null and is_instance_valid(p):
+				p.follow_detach()
 var _render_pid := -1
 var _transcode_pid := -1
 
@@ -516,7 +521,7 @@ func _exit_tree() -> void:
 ## Why Masking cannot be left right now, "" when it can (see main.leave_blocker): its export renders in programs this
 ## editor owns, and leaving reaps them. A clip still being prepared is no reason: preparation resumes on the next open.
 func leave_blocker() -> String:
-	if _render_pid > 0 or _transcode_pid > 0:
+	if _render_state != "idle":
 		return "Masking is exporting - leaving now would stop the export. Wait for it to finish."
 	return ""
 
@@ -729,16 +734,11 @@ func _build_source_panel() -> void:
 	_src_panel.body.add_child(chips)
 	_src_panel.card_row = chips
 	var clip: VBoxContainer = _src_panel.add_card("clip", "Clip", &"picture", "clip")
-	var none := Label.new()
-	none.text = "No clip yet."
-	none.add_theme_font_size_override("font_size", 14)
+	var none := Controls.label("No clip yet.", 14)
 	clip.add_child(none)
-	var choose := Button.new()
-	choose.text = "Choose a video…"
-	choose.focus_mode = Control.FOCUS_NONE
+	var choose := Controls.button("Choose a video…",
+		"A video file: it is prepared once (a minute or two for a long clip) and kept.", _prompt_for_source)
 	choose.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	choose.tooltip_text = "A video file: it is prepared once (a minute or two for a long clip) and kept."
-	choose.pressed.connect(_prompt_for_source)
 	clip.add_child(choose)
 	_src_link = LineEdit.new()
 	_src_link.placeholder_text = "…or paste a link and press Enter"
@@ -1084,10 +1084,7 @@ func _build_video_composition(parent: Control) -> void:
 	parent.add_child(_fx_overlay)
 
 	_mask_wrap = PanelContainer.new()
-	var border := StyleBoxFlat.new()
-	border.bg_color = Color(0, 0, 0, 0)
-	border.set_border_width_all(2)
-	border.border_color = Color(1.0, 1.0, 1.0, 0.85)
+	var border := Controls.box(Color(0, 0, 0, 0), 0, Color(1.0, 1.0, 1.0, 0.85), 2)
 	_mask_wrap.add_theme_stylebox_override("panel", border)
 	# The inset's placement is fixed (bottom-right box); only its presence animates.
 	_mask_wrap.anchor_left = 0.66
@@ -2202,35 +2199,23 @@ func _build_panel() -> void:
 	_panel.body.add_child(chips)
 	_panel.card_row = chips
 	var clip: VBoxContainer = _panel.add_card("clip", "Clip", &"picture", "clip")
-	var clip_name := Label.new()
-	clip_name.text = _clip_name()
+	var clip_name := Controls.label(_clip_name(), 14)
 	clip_name.tooltip_text = String(session.source_path if not session.source_path.is_empty() else session.video_path)
 	clip_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	clip_name.add_theme_font_size_override("font_size", 14)
 	clip.add_child(clip_name)
 
 	# Two buttons: Help and Import track. The rest (play, view cycle, peek, undo, redo) duplicate a key and live on the
 	# keyboard and the help overlay. Import stays a button because it has no on-screen equivalent to discover; the T key
 	# works too.
-	var tools := HBoxContainer.new()
-	tools.add_theme_constant_override("separation", 6)
+	var tools := Controls.row(6)
 	clip.add_child(tools)
-	var import_btn := Button.new()
-	import_btn.text = "⬆ Track"
-	import_btn.tooltip_text = "Import a second video as a picture-in-picture track (T)"
-	import_btn.focus_mode = Control.FOCUS_NONE
-	import_btn.pressed.connect(_tracks.prompt_import)
+	var import_btn := Controls.button("⬆ Track", "Import a second video as a picture-in-picture track (T)", _tracks.prompt_import)
 	tools.add_child(import_btn)
-	var help_btn := Button.new()
-	help_btn.text = "?  Help"
-	help_btn.tooltip_text = "Keyboard map (F1)"
-	help_btn.focus_mode = Control.FOCUS_NONE
-	help_btn.pressed.connect(_toggle_help)
+	var help_btn := Controls.button("?  Help", "Keyboard map (F1)", _toggle_help)
 	tools.add_child(help_btn)
 	var col := clip
 
-	var time_row := HBoxContainer.new()
-	time_row.add_theme_constant_override("separation", 10)
+	var time_row := Controls.row(10)
 	col.add_child(time_row)
 	_time_label = Label.new()
 	_time_label.add_theme_font_size_override("font_size", 15)
@@ -2315,22 +2300,13 @@ func _build_panel() -> void:
 
 	var mrow := HBoxContainer.new()
 	list_col.add_child(mrow)
-	var ramp_btn := Button.new()
-	ramp_btn.text = "+ Ramp"
-	ramp_btn.tooltip_text = "Eases IN before the playhead, arriving here complete"
-	ramp_btn.focus_mode = Control.FOCUS_NONE
-	ramp_btn.pressed.connect(func() -> void: _add_marker_at_playhead(0))
+	var ramp_btn := Controls.button("+ Ramp", "Eases IN before the playhead, arriving here complete",
+		func() -> void: _add_marker_at_playhead(0))
 	mrow.add_child(ramp_btn)
-	var damp_btn := Button.new()
-	damp_btn.text = "+ Damp"
-	damp_btn.tooltip_text = "Begins here and accumulates over the span that follows"
-	damp_btn.focus_mode = Control.FOCUS_NONE
-	damp_btn.pressed.connect(func() -> void: _add_marker_at_playhead(1))
+	var damp_btn := Controls.button("+ Damp", "Begins here and accumulates over the span that follows",
+		func() -> void: _add_marker_at_playhead(1))
 	mrow.add_child(damp_btn)
-	var del_btn := Button.new()
-	del_btn.text = "Delete"
-	del_btn.focus_mode = Control.FOCUS_NONE
-	del_btn.pressed.connect(_delete_selected)
+	var del_btn := Controls.button("Delete", "", _delete_selected)
 	mrow.add_child(del_btn)
 
 	# The marker list's header, and beside it the switch for whether playback drags the selection along with it (see
@@ -2367,9 +2343,7 @@ func _build_panel() -> void:
 
 ## `tip` is the full explanation shown on mouse-over (Godot's native tooltip); labels stay short so the panel reads clean.
 func _label(text: String, tip: String = "") -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 12)
+	var l := Controls.label(text, 12)
 	l.add_theme_color_override("font_color", Color(0.6, 0.68, 0.8))
 	# Word-wrap caps a label's minimum width to its longest word: an unwrapped long label's width becomes the whole
 	# column's minimum and pushes the panel wider than PANEL_W over the timeline.
@@ -2555,12 +2529,9 @@ func _build_help_overlay() -> void:
 	for side: Variant in ["left", "right", "top", "bottom"]:
 		hm.add_theme_constant_override("margin_" + side, 20)
 	_help_panel.add_child(hm)
-	var hv := VBoxContainer.new()
-	hv.add_theme_constant_override("separation", 7)
+	var hv := Controls.column(7)
 	hm.add_child(hv)
-	var ht := Label.new()
-	ht.text = "Keyboard"
-	ht.add_theme_font_size_override("font_size", 18)
+	var ht := Controls.label("Keyboard", 18)
 	hv.add_child(ht)
 	for pair: Variant in [
 		["Space", "play / pause"],
@@ -2570,15 +2541,12 @@ func _build_help_overlay() -> void:
 		["F11", "fullscreen"],
 		["F1", "this help (Esc closes it)"],
 	]:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 14)
-		var kl := Label.new()
-		kl.text = pair[0]
+		var row := Controls.row(14)
+		var kl := Controls.label(pair[0])
 		kl.custom_minimum_size = Vector2(130, 0)
 		kl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
 		row.add_child(kl)
-		var dl := Label.new()
-		dl.text = pair[1]
+		var dl := Controls.label(pair[1])
 		dl.add_theme_color_override("font_color", Color(0.78, 0.84, 0.94))
 		row.add_child(dl)
 		hv.add_child(row)
@@ -2587,11 +2555,8 @@ func _build_help_overlay() -> void:
 		"Timeline - click/drag scrubs · drag markers to move them · Ctrl+scroll zooms at the cursor, plain scroll pans when zoomed · drag clip/track edges to trim",
 		"Editing - touching any knob plants a ramp at the playhead if nothing is selected · sliders are drag-only, the wheel always scrolls the panel",
 	]:
-		var nl := Label.new()
-		nl.text = note
-		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var nl := Controls.words(note, 12)
 		nl.custom_minimum_size = Vector2(560, 0)
-		nl.add_theme_font_size_override("font_size", 12)
 		nl.add_theme_color_override("font_color", Color(0.6, 0.68, 0.8))
 		hv.add_child(nl)
 	# Centered over the video side (the wrapper starts at PANEL_W). The wrapper ignores the mouse; the box catches its own clicks.

@@ -142,10 +142,7 @@ func pick_item(i: int) -> void:
 
 
 func _exit_tree() -> void:
-	var ch := Shell.of(self)
-	if ch != null:
-		ch.release_bottom(CLAIM)
-		ch.release_stage(CLAIM)
+	BottomDock.leave(self, CLAIM)
 
 
 ## Show [param tl], called [param heading]: its first group picked.
@@ -161,14 +158,11 @@ func open(tl: Dictionary, heading := "Timeline") -> void:
 
 func _build() -> void:
 	_root = PanelContainer.new()
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.07, 0.08, 0.1, 0.96)
-	bg.set_corner_radius_all(6)
+	var bg := Controls.box(Color(0.07, 0.08, 0.1, 0.96), 6)
 	bg.set_content_margin_all(8)
 	_root.add_theme_stylebox_override("panel", bg)
 	add_child(_root)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
+	var box := Controls.column(4)
 	_root.add_child(box)
 	var bar := HBoxContainer.new()
 	box.add_child(bar)
@@ -202,8 +196,7 @@ func _build() -> void:
 	_said.visible = false
 	box.add_child(_said)
 	# The timeline at the left, what is picked at the right
-	var body := HBoxContainer.new()
-	body.add_theme_constant_override("separation", 10)
+	var body := Controls.row(10)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(body)
 	var side := ScrollContainer.new()

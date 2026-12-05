@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## actor_upload_check - an Actor's note as it goes up (next/likeness.md): the Actor card reads no title, and the steps made
 ## from the note's words stand with the actor's on the note's Pipeline card.
@@ -22,7 +22,6 @@ extends SceneTree
 const ROOT := "user://actor_upload_check"
 const WORDS := "The quick brown fox jumps over the lazy dog."
 
-var _fails := 0
 var _actor: ActorFolder
 var _made := 0
 
@@ -52,12 +51,6 @@ func _run() -> void:
 	Files.remove_tree(ROOT)
 	print("actor_upload_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _check() -> void:

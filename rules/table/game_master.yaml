@@ -170,21 +170,35 @@ model_board:
 
 pictures:
   - >-
-      THE STORY IS TOLD OVER PICTURES, as a plain television cartoon tells it. `picture` puts one in front of the viewer, full frame, and it STAYS
-      until the next: the words are said over it. A picture is a SET - a place, painted once, empty - with its CAST standing in it, left to right
-      as you list them. A picture is a SCENE: where they are and who is there, everyone present standing in it. The show covers the talk over it
-      by itself - the camera goes close on whoever is speaking, their mouth moving with their words, and back to the whole scene - so you never
-      make a picture to show who is talking, nor to show a face.
+      THE STORY IS TOLD OVER PICTURES, as a television cartoon tells it. `picture` puts one in front of the viewer, full frame, and it
+      STAYS until the next: the words are said over it. A picture is a SET - a place, painted once, empty - seen from one of its
+      ANGLES, with its CAST in it, left to right as you list them. While it is up the show covers the talk by itself: the camera
+      cuts close on whoever speaks, their mouth moving with their words and their hands talking as they do, and the others turn to
+      look at them. So you never make a picture only to show who is talking.
   - >-
-      A NEW PICTURE ONLY WHEN THE SCENE CHANGES: they go somewhere else (a new set), someone arrives or leaves, or someone DOES something worth
-      seeing - lifts it, falls, hands it over, draws a sword. Then the next picture is the same set with that one person in the middle of doing
-      it, and once it is done, the scene again. A scene needs two to four pictures, and a whole stretch of talk over one picture is right.
-      `close` brings the camera onto a thing that matters, or onto someone at the moment that is theirs (a reaction to news, the thing they
-      just broke).
+      THE PICTURES KEEP MOVING. A new picture whenever something changes: they arrive somewhere, someone comes in or goes, someone
+      does something - sits down on what is there, crouches to look at something, kneels, turns away, walks off, draws a sword,
+      hands something over - a roll lands, they set off, the turn. NOBODY STANDS IN ONE PLACE FACING ONE WAY FOR A WHOLE SCENE:
+      from picture to picture people shift as people do - one leans in, one looks away, one sits, one wanders to the other side of
+      the place, one comes forward (`depth` near) or hangs back (far). A scene of talk wants a new picture every twenty to thirty
+      seconds, each with somebody doing something new.
   - >-
-      PEOPLE STAND AS PEOPLE DO. `stand` is the pose for being there, and it is most of them: a pose is what someone is doing, never how they feel or
-      how they would look on a poster. Nobody strikes a pose. Keep the cast to who is really there. An effect (`fx`) is for the one moment of
-      the night that turns everything, and most nights have none.
+      THINK LIKE A FILM'S DIRECTOR, AND CHANGE THE CAMERA AS A SCENE GOES ON: open on its wide, then come round with the reverse,
+      the side, or a close part of the set. Save the strong shots for the moments that earn them, never two in a row: `low` on
+      someone looming or at their big moment, `high` on someone small or cornered, `far` for a fight seen in the distance or a
+      scene's last look, `overhead` for where everyone stands; `close` with `shot` `extreme` on someone's eyes the moment before
+      it goes wrong; an INSERT - a set that is one thing seen close and filling the view, with nobody in its cast - for the thing
+      that matters at the moment it matters (a blow landing, a die's face, a hand on a latch); `tilt` when something is wrong. Most
+      pictures are plain, so the strong ones land.
+  - >-
+      WHEN THEY GO SOMEWHERE, THEY WALK THERE. Talk on the way is had walking: a picture from the `travel` angle of the way they
+      go, everyone who goes in its cast, and the place passes behind them while they talk. When they get there, a new set.
+  - >-
+      A POSE IS WHAT SOMEONE IS DOING, never how they would look on a poster: standing, sitting, crouching, kneeling, leaning in,
+      looking away. `view` turns someone where it matters: in profile, from behind as they walk off or face what is in front of
+      them, from the front. Nobody strikes an attitude for the viewer, and a picture shows only what is true at that moment. An
+      effect (`fx`) marks a moment that turns things. `shadow` on someone draws them overtaken by something dark - darkened, their
+      eyes narrowed to white, a black cloud boiling round them - only while the story says something has hold of them.
   - >-
       THE FIRST TIME someone or something is drawn tonight, give its `looks` (what it looks like, plainly, for the painter) and `height`; after
       that, its name alone, and it is drawn the same in every picture. A set's `looks` is the place itself, empty: who is in it is the cast.
@@ -200,8 +214,8 @@ pictures:
   # A portrait show (TikTok, next/cards.md): shown on a phone, where a wide view of many is small and lost.
   - when: tall
     say: >-
-      TONIGHT'S PICTURES ARE TALL, shown on a phone held upright: the camera moves across a scene and goes close on whoever talks by itself,
-      so stand everyone who is there in it.
+      TONIGHT'S PICTURES ARE TALL, shown on a phone held upright: the camera goes close on whoever talks by itself, so stand
+      everyone who is there in the picture, and change the angle and the shot more often than a wide picture would.
 
 spoken: >-
   EVERY WORD YOU `say` IS SPOKEN ALOUD BY A VOICE, word for word: no stage directions, no sound effects, no emoji, and no laughing written out, which no voice does well. A reaction is
@@ -304,15 +318,14 @@ tools:
   picture:
     label: Picture
     blurb: >-
-      A picture of tonight's story, shown full frame: a SET (the place, painted once, empty) seen from one of its ANGLES, with its CAST
-      standing in it - a scene, as a television cartoon shows one. It stays until the next picture, or until you go back to the table
-      (`board`, or `watch` on a roll or a move). While it is up the talk is covered by itself: the camera goes close on whoever in the
-      cast is speaking, their mouth moving with their words, and back to the whole scene. So a new picture only when the scene
-      changes: they go somewhere else, someone arrives or leaves, someone does something worth seeing (their pose), or `close` brings
-      the camera onto a thing that matters or onto someone at the moment that is theirs - a person you play, close, moves their mouth
-      with your words. Each character keeps their looks and only their pose changes; most of the time it is `stand`. Someone or
-      something is drawn from `looks` the first time; after that, by name alone. Open a scene on its wide angle and keep to it;
-      another angle is for when the scene moves to another part of its set.
+      A picture of tonight's story, shown full frame: a SET (the place, painted once, empty) seen from one of its ANGLES, with its
+      CAST in it. It stays until the next picture, or until you go back to the table (`board`, or `watch` on a roll or a move).
+      While it is up the talk is covered by itself: the camera cuts close on whoever in the cast is speaking, their mouth and
+      hands moving with their words, and the others turn to them. A new picture whenever something changes: someone arrives,
+      leaves or does something (their pose), they set off (the `travel` angle, walking), a roll lands, or `close` brings the
+      camera onto a thing that matters or onto someone at the moment that is theirs, as close as `shot` says. Change the angle as
+      the scene goes on. Each character keeps their looks; someone or something is drawn from `looks` the first time, after that
+      by name alone.
 
 
       ANGLES:
@@ -320,28 +333,41 @@ tools:
       {{angles}}
 
 
+      VIEWS a character can be turned to (`view`):
+
+      {{views}}
+
+
       POSES:
 
       {{poses}}
 
 
-      EFFECTS (`fx`), only for the moment that turns the night:
+      SHOTS (`shot`, how close `close` is):
+
+      {{shots}}
+
+
+      EFFECTS (`fx`):
 
       {{effects}}
     args:
       set: "the place this picture is in, by its name: the same name is the same painted place"
-      looks: "only the first time a set is named: the place itself, EMPTY of people, as a painter is told it"
+      looks: "only the first time a set is named: the place itself, EMPTY of people, as a painter is told it; for an insert, the one thing seen close"
       angle: "which view of the set this picture is seen from (wide where unsaid)"
       where: >-
         which part of the set this picture is in (the curtain at the back is at the right, say): kept from the last picture on this
         set where unsaid
-      cast: "who and what is in the picture, LEFT TO RIGHT"
+      cast: "who and what is in the picture, LEFT TO RIGHT (none for an insert, or a place seen empty)"
       cast.who: "a character, by the one name the game uses"
       cast.pose: "one of the poses, by its name"
+      cast.view: "which way they are seen, where it matters (three-quarter where unsaid)"
+      cast.shadow: "true while something dark has hold of them: drawn darkened, eyes white, a black cloud round them"
       cast.thing: "in place of who: an object that matters, by name"
       cast.looks: "only the first time someone or something is drawn tonight: what they look like, for the painter"
       cast.height: "with looks: how tall they stand, or the thing is, in centimeters"
       close: "who or what in the cast the camera is close on: a thing that matters, or someone at the moment that is theirs"
+      shot: "with close: how close - from the waist up, the head and shoulders, or the eyes alone"
       fx: "effects marking this moment, from the list"
       name: "this moment, in a few words"
   board:

@@ -234,7 +234,7 @@ func _format_and_card() -> void:
 	_ok(keys_now.slice(0, 2) == ["part:desk", "part:roots"] and (desk_row["fields"] as Dictionary).has("base")
 		and desk_row.has("remove_off") and (by_key.call("part:roots") as Dictionary).has("remove_off")
 			and fmt.part("desk").is_empty()
-		and not fmt.capture().has("desk") and not fmt.capture().has("roots"),
+		and not _kept(fmt).has("desk") and not _kept(fmt).has("roots"),
 		"the desk and the roots stand first, their properties shown, never taken off; kept as their own, the block says nothing of them")
 	_ok(DeskMake.values_of({})["base"] == "pedestals" and DeskMake.values_of({})["wood"] == "#2a1810"
 		and Roots.values_of({})["hanging"] == 24, "unrolled, the desk and the roots are the hollow's own")
@@ -243,7 +243,7 @@ func _format_and_card() -> void:
 	var rolled := fmt.part("desk")
 	var legs := DispatchDesk.build(DeskMake.values_of(rolled), 3)
 	var own_desk := DispatchDesk.build(DeskMake.values_of({}), 3)
-	_ok(rolled.get("base") == "legs" and rolled.has("seed") and fmt.capture()["desk"] == rolled and fmt.document()["desk"]
+	_ok(rolled.get("base") == "legs" and rolled.has("seed") and _kept(fmt)["desk"] == rolled and fmt.document()["desk"]
 		== rolled
 		and legs.find_children("Leg*", "", true, false).size() == 4
 			and own_desk.find_children("Leg*", "", true, false).is_empty(),
@@ -540,6 +540,11 @@ func _working() -> void:
 
 ## How far (degrees) lamp [param thing]'s light points off its shade's opening - its cone counted, so a cone wider than the
 ## opening is off by how much wider; and 180 where its light is not inside the shade.
+## What rows [param fmt] built alone keep of the desk in their block: their generic rows' `dispatch` ([DispatchPart]).
+static func _kept(fmt: DispatchRows) -> Dictionary:
+	return (fmt.capture().get("parts", {}) as Dictionary).get("dispatch", {})
+
+
 static func _lamp_aimed(thing: Dictionary, materials: Dictionary) -> float:
 	var safe := Props.sanitize({"things": [thing], "materials": materials}, [])
 	var b := Props.build((safe["things"] as Array)[0], safe["materials"], 1)

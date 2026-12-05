@@ -109,6 +109,8 @@ const DOLL_STANCES := ["easy", "stand"]
 const DOLL_RESTS := ["crossed", "behind", "hip", "belt", "clasp", ""]
 const DOLL_REST_CHANGE := 0.35
 const DOLL_HABITS := ["hips", "clasp", "chin"]
+## The poses a doll gestures in as it talks, recoils in and thinks in.
+const DOLL_GESTURES := ["explain", "explain_both", "point", "fist", "shrug", "recoil"]
 const DOLL_FAR := 0.25
 const DOLL_SHIFT := 0.35
 const DOLL_SPLIT := 4.5
@@ -813,6 +815,19 @@ static func _toward(x: float, at: float) -> String:
 
 
 # A paper doll's two resting habits by its name, each [pose, side] (or none, its arms down): always the same for one name.
+## Every pose the keys may hold a paper doll called [param n] in: its stances, its own two rests, the habits and its gestures -
+## what a bank of its key poses is painted with to be played by them ([PoseMaker]).
+static func doll_poses(n: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for q: Variant in DOLL_STANCES + DOLL_HABITS + DOLL_GESTURES:
+		if not out.has(String(q)):
+			out.append(String(q))
+	for r: Array in _doll_rests(n):
+		if not r.is_empty() and not out.has(String(r[0])):
+			out.append(String(r[0]))
+	return out
+
+
 static func _doll_rests(n: String) -> Array:
 	var r := _rng(0, n, "rest")
 	var pool: Array = DOLL_RESTS.duplicate()

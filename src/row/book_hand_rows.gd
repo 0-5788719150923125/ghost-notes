@@ -7,6 +7,7 @@ class_name BookHandRows
 ## reading's session will be drawn from ([method ReadingPanel.session_seed]) and the hand the Handwriting row has chosen ([member
 ## ShowFeed.hand]), so its rests are sized on the pages and lines that session writes - and what the note sets of the format's
 ## parts (`parts`, the cards' [member ReadingPanel.document_parts]), so they are sized on what the pen writes of its citations.
+## It keeps nothing in the block.
 
 var _panel: ReadingPanel = null
 
@@ -27,11 +28,3 @@ static func _parts_of(panel: ReadingPanel) -> Dictionary:
 	var got: Variant = panel.document_parts.get("parts")
 	var d: Variant = (got as Callable).call() if got is Callable else {}
 	return (d as Dictionary).get("parts", {}) if d is Dictionary and (d as Dictionary).get("parts") is Dictionary else {}
-
-
-func capture() -> Dictionary:
-	return {}
-
-
-func apply(_cfg: Dictionary) -> void:
-	pass

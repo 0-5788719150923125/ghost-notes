@@ -4,8 +4,9 @@ class_name PoseMaker
 ## PoseMaker - a character's key poses painted as they are wanted and kept in its bank ([PoseBank]) for every later show
 ## (next/animation_study.md), as a TV cartoon holds a drawing until the next: a plain stand-in (data/figures/mannequin.json)
 ## fitted to its build ([FigureFit]) takes each pose wanted ([member wanted], rows of data/figures/poses.json, [FigureBody]) that
-## its guides do not hold yet, and is drawn as guides, up to [constant PER_SHEET] to a sheet, seen as the stage sees a character
-## turned toward who it talks to (its face to the picture's right). The painter paints the character over them
+## its guides do not hold yet, and is drawn as guides, up to [constant PER_SHEET] to a sheet, each from its view (a pose's key
+## names it after an `@`, [method FigureBody.key_of]; data/figures/views.json), standing on the lowest of its knees and feet
+## ([method FigureBody.grounded]), with a plain block under one that sits. The painter paints the character over them
 ## (rules/cartoon/poses.yaml): its first sheet ever alone, then every later sheet and its head four times over a guide of the
 ## stand-in's head - its mouth shut, open, wide, its eyes shut - each with the first sheet in hand, so all are in one sheet's
 ## colors; the puppet host cuts every sheet (rig.py `poses`) into the bank. The guides (`sheets/guides.json`) grow a sheet at a
@@ -13,7 +14,8 @@ class_name PoseMaker
 ## the poses wanted anew.
 ##
 ## A bank is painted from one drawing of its character ([member front], its sha kept with the guides): poses asked for from
-## another drawing are refused, saying so.
+## another drawing begin another bank, the last one kept beside it as a version (`poses_versions/` and the first letters of its
+## drawing's sha) and brought back whenever that drawing is painted from again.
 ##
 ## The guides are drawn on the graphics card, in a viewport of its own in the tree (never headless); the stand-in is built and
 ## the guides are written on a worker. Start it with [method start] and call [method pump] each frame until [method busy] is
@@ -34,17 +36,24 @@ const HEAD_CELL := Vector2i(384, 1024)
 ## A sheet of one figure: as wide as 2:3 is at a cell's height, the figure in its middle.
 const ONE_WIDE := 683
 const HEADS := 4
-## Where the camera stands round the figure (degrees toward its own left, so it faces the picture's right) and its field of view;
-## its height and the height it looks at, as shares of the figure's; how much more than the figure's height a picture holds.
-const YAW := 28.0
+## The camera's field of view, and how much more than the figure's height a picture holds at the distance every view is seen
+## from ([method FigureBody.view_camera]).
 const FOV := 30.0
-const EYE := 0.6
-const LOOK := 0.52
 const HELD := 1.16
 ## The height a head's picture holds (m).
 const HEAD_HELD := 0.92
 ## The room a figure's outline is given past its joints, as a share of its height.
 const GIRTH_PAD := 0.05
+## The most of its cell a figure fills: one that would fill more is seen from farther back, drawn smaller (its cell's `scale`).
+const FILL := 0.96
+## The block under a figure that sits: how far below its hip joints its top is, how wide and deep it is (shares of its height),
+## and its shade.
+const SEAT_BELOW := 0.05
+const SEAT_SIZE := Vector2(0.27, 0.24)
+const SEAT_SHADE := Color(0.62, 0.62, 0.64)
+## Where a bank's earlier drawings' banks are kept, beside it, and how many letters of a drawing's sha name one.
+const VERSIONS := "poses_versions"
+const VERSION_NAME := 10
 const MAGENTA := Color(1, 0, 1)
 
 var name := ""
@@ -116,16 +125,27 @@ static func lacks(bank: String, poses: Array) -> PackedStringArray:
 
 
 ## Why [param poses] cannot be painted, "" when they can: a pose that is no row of [member FigureBody.POSES], the stand-in having
-## no way to take it.
+## no way to take it, or a view that is no row of [member FigureBody.VIEWS].
 static func unknown(poses: Array) -> String:
 	var bad := PackedStringArray()
+	var views := PackedStringArray()
 	for q: Variant in poses:
-		if not FigureBody.POSES.has(String(q)):
+		if not FigureBody.POSES.has(FigureBody.pose_of(String(q))):
 			bad.append(String(q))
-	if bad.is_empty():
-		return ""
-	return "no stand-in pose is written for %s (data/figures/poses.json has %s)" % [", ".join(bad),
-		", ".join(PackedStringArray(FigureBody.POSES.keys()))]
+		elif not FigureBody.VIEWS.has(FigureBody.view_of(String(q))):
+			views.append(String(q))
+	if not bad.is_empty():
+		return "no stand-in pose is written for %s (data/figures/poses.json has %s)" % [", ".join(bad),
+			", ".join(PackedStringArray(FigureBody.POSES.keys()))]
+	if not views.is_empty():
+		return "no view is written for %s (data/figures/views.json has %s)" % [", ".join(views),
+			", ".join(PackedStringArray(FigureBody.VIEWS.keys()))]
+	return ""
+
+
+## Where the bank at [param bank] keeps the bank its drawing of sha [param sha] was painted into, once another drawing is.
+static func version_of(bank: String, sha: String) -> String:
+	return bank.get_base_dir().path_join(VERSIONS).path_join(sha.left(VERSION_NAME))
 
 
 func _bank() -> String:
@@ -159,8 +179,17 @@ func start() -> String:
 	if had is Dictionary:
 		var was := String((had as Dictionary).get("front", ""))
 		if not was.is_empty() and was != sha:
-			return _stop(("its poses at %s were painted from another drawing of %s: give this one another name, or paint them "
-				+ "again from this drawing") % [bank, name])
+			# ...another drawing: this one's bank kept as a version, and the bank this drawing had brought back, else begun
+			var why := Files.move(bank, version_of(bank, was))
+			if not why.is_empty():
+				return _stop("%s's poses from its last drawing could not be kept: %s" % [name, why])
+			had = null
+	if had == null and not again and DirAccess.dir_exists_absolute(version_of(bank, sha)):
+		var why := Files.move(version_of(bank, sha), bank)
+		if not why.is_empty():
+			return _stop("%s's poses from this drawing could not be brought back: %s" % [name, why])
+		had = JSON.parse_string(FileAccess.get_file_as_string(layout_path)) if FileAccess.file_exists(layout_path) else null
+	if had is Dictionary:
 		_layout = had
 		for sh: Variant in ((had as Dictionary).get("sheets", []) as Array):
 			for c: Variant in ((sh as Dictionary).get("cells", []) as Array):
@@ -310,15 +339,15 @@ func _draw() -> void:
 	FigureBuild.plain(fig)
 	var tall := FigureBody.tall_of(rest) / 100.0
 	var dist := tall * HELD * 0.5 / tan(deg_to_rad(FOV * 0.5))
-	var y := deg_to_rad(YAW)
-	var eye := Vector3(sin(y) * dist, EYE * tall, cos(y) * dist)
-	cam.look_at_from_position(eye, Vector3(0, LOOK * tall, 0), Vector3.UP)
+	var first: Array = FigureBody.view_camera(FigureBody.FIRST_VIEW, tall, dist)
+	var eye: Vector3 = first[0]
+	cam.look_at_from_position(eye, first[1], Vector3.UP)
 	var m_per_px := 2.0 * dist * tan(deg_to_rad(FOV * 0.5)) / float(CELL.y)
 	var tall_px := cam.unproject_position(Vector3(0, 0, 0)).y - cam.unproject_position(Vector3(0, tall, 0)).y
 	var bank := _bank()
 	var layout := _layout.duplicate()
 	layout.merge({"who": name, "fitted": (_box["spec"] as Dictionary).get("fitted", {}), "tall_px": snappedf(tall_px, 0.1),
-		"cell": [CELL.x, CELL.y], "yaw": YAW}, true)
+		"cell": [CELL.x, CELL.y], "yaw": float((FigureBody.VIEWS[FigureBody.FIRST_VIEW] as Dictionary)["yaw"])}, true)
 	var all_sheets: Array = (layout.get("sheets", []) as Array).duplicate()
 	var writes := {}
 	for poses: Array in _new:
@@ -330,22 +359,43 @@ func _draw() -> void:
 		sheet.fill(MAGENTA)
 		var cells: Array = []
 		for j in poses.size():
-			var pose := String(poses[j])
+			var cel := String(poses[j])
+			var pose := FigureBody.pose_of(cel)
+			var seen: Array = FigureBody.view_camera(FigureBody.view_of(cel), tall, dist)
+			cam.look_at_from_position(seen[0], seen[1], Vector3.UP)
 			var turns := FigureBody.pose(pose, "l", rest)
 			FigureBuild.pose(fig, turns, FigureBody.hands(pose, "l"))
-			holder.position = Vector3.ZERO
+			var lift := FigureBody.grounded(rest, turns) / 100.0
 			var f := FigureBody.frames(rest, turns)
-			var box := _projected(cam, f, holder.position, tall * GIRTH_PAD)
-			var shift := float(CELL.x) * 0.5 - box.get_center().x
-			holder.position = cam.global_transform.basis.x * shift * m_per_px
+			# ...a figure that would not fit its cell seen from farther back, and how much smaller it is drawn kept with it
+			var back := 1.0
+			var box := Rect2()
+			for _i in 3:
+				cam.look_at_from_position(seen[1] + ((seen[0] as Vector3) - (seen[1] as Vector3)) * back, seen[1], Vector3.UP)
+				holder.position = Vector3(0, lift, 0)
+				box = _projected(cam, f, holder.position, tall * GIRTH_PAD)
+				var need := maxf(box.size.x / (float(CELL.x) * FILL), box.size.y / (float(CELL.y) * FILL))
+				if need <= 1.0:
+					break
+				back *= need * 1.02
+			var shift := Vector2(float(CELL.x) * 0.5 - box.get_center().x, 0.0)
+			var room := float(CELL.y) * (1.0 - FILL) * 0.5
+			if box.position.y < room or box.end.y > float(CELL.y) - room:
+				shift.y = float(CELL.y) * 0.5 - box.get_center().y
+			var basis := cam.global_transform.basis
+			holder.position = (basis.x * shift.x - basis.y * shift.y) * m_per_px * back + Vector3(0, lift, 0)
+			var seat := _seat(vp, FigureBody.row(pose), f, holder.position, tall)
 			var img := await _shot(vp)
+			if seat != null:
+				seat.queue_free()
 			var at := Vector2i(CELL.x * j + pad, 0)
 			sheet.blend_rect(img, Rect2i(Vector2i.ZERO, CELL), at)
-			var g := cam.unproject_position(holder.position)
-			cells.append({"pose": pose, "rect": [at.x - pad, at.y, CELL.x + 2 * pad, CELL.y],
+			var g := cam.unproject_position(Vector3(holder.position.x, 0.0, holder.position.z))
+			cells.append({"pose": cel, "scale": snappedf(1.0 / back, 0.0001),
+				"rect": [at.x - pad, at.y, CELL.x + 2 * pad, CELL.y],
 				"ground": [snappedf(g.x + at.x, 0.1),
 				snappedf(g.y, 0.1)], "head": _head(cam, f, holder.position, Vector2(at)),
-				"width": snappedf(box.size.x, 0.1), "over": box.size.x > float(CELL.x)})
+				"width": snappedf(box.size.x, 0.1)})
 		writes[guide_file(bank, key)] = sheet
 		all_sheets.append({"key": key, "guide": guide_file(bank, key), "painted": painted_file(bank, key), "cells": cells})
 	layout["sheets"] = all_sheets
@@ -353,7 +403,8 @@ func _draw() -> void:
 		vp.queue_free()
 		_written(layout, writes)
 		return
-	# the heads: the head alone, seen from where a figure's camera sees it, closer
+	# the heads: the head alone, seen from where a figure's camera sees it in the first view, closer
+	cam.look_at_from_position(eye, first[1], Vector3.UP)
 	FigureBuild.plain(fig, PackedStringArray(["head"]))
 	FigureBuild.pose(fig, FigureBody.pose("stand", "l", rest), FigureBody.hands("stand", "l"))
 	holder.position = Vector3.ZERO
@@ -377,6 +428,28 @@ func _draw() -> void:
 	layout["heads"] = {"key": "heads", "guide": guide_file(bank, "heads"), "painted": painted_file(bank, "heads"),
 		"cells": head_cells}
 	_written(layout, writes)
+
+
+# The plain block a figure sitting in pose row [param row] sits on, in viewport [param vp] (null where it does not sit): under its
+# hip joints in frames [param f] (centimeters) moved by [param moved] (meters), its top a little below them, on the ground.
+func _seat(vp: SubViewport, row: Dictionary, f: Dictionary, moved: Vector3, tall: float) -> MeshInstance3D:
+	if not bool(row.get("seat", false)) or not (f.has("thigh_l") and f.has("thigh_r")):
+		return null
+	var hips := ((f["thigh_l"] as Transform3D).origin + (f["thigh_r"] as Transform3D).origin) * 0.005 + moved
+	var top := hips.y - SEAT_BELOW * tall
+	if top <= 0.0:
+		return null
+	var box := BoxMesh.new()
+	box.size = Vector3(SEAT_SIZE.x * tall, top, SEAT_SIZE.y * tall)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = SEAT_SHADE
+	box.material = mat
+	var mi := MeshInstance3D.new()
+	mi.mesh = box
+	mi.position = Vector3(hips.x, top * 0.5, hips.z)
+	vp.add_child(mi)
+	return mi
 
 
 # The guides drawn ([param writes]: path -> Image) and [param layout] kept, on a worker.

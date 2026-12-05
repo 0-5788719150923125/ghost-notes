@@ -1326,10 +1326,10 @@ func _draw(p: Skins._Prog, _op: Dictionary, kind: String, pts_in: PackedVector2A
 ## An operation's marks fitted to the picture by what they really lay (next/painted_surface.md): the picture itself is the aim,
 ## point for point (never the palette's nearest or a majority over the tool's width, which would throw gradients, flakes, cracks
 ## and highlights away before a mark is chosen), and each mark is rastered as it will be drawn ([method raster]) and laid only
-## where, over all it touches, it brings what the show will draw nearer the picture ([method _gain_of_mark]). Where: where laying
-## this paint helps most ([method _regain]), the next near the last ([constant NEAR_MM]); a stroke traced along the run of what
-## still wants this paint ([method _way_at]) while it still helps, tried at each press it may take, the one that helps most laid;
-## a dab at each press, or with each side of a sponge. Until nothing worth a mark is left, its time is spent, or [constant
+## where, over all it touches, it brings what the show will draw nearer the picture ([method _gain_of_raster]). Where: where
+## laying this paint helps most ([method _regain]), the next near the last ([constant NEAR_MM]); a stroke traced along the run of
+## what still wants this paint ([method _way_at]) while it still helps, tried at each press it may take, the one that helps most
+## laid; a dab at each press, or with each side of a sponge. Until nothing worth a mark is left, its time is spent, or [constant
 ## FIT_MOST] marks.
 func _fit_op(p: Skins._Prog, op: Dictionary, kind: String, mask: PackedByteArray, pv: Vector3, r: float, marks: Array,
 	most: float) -> void:
@@ -2370,14 +2370,9 @@ func _pressed_to(pts: PackedVector2Array, r: float) -> PackedFloat32Array:
 	return out
 
 
-## What mark [param m] ([param kind], at thinness [param th]) would put right, laid as [method raster] draws it in the operation's
-## paint: `Vector2(how much nearer the picture what the show draws would stand, summed over all it touches - a point made worse
+## What a mark rastered as [param got] ([method raster]) would put right laid at thinness [param th] in the operation's paint:
+## `Vector2(how much nearer the picture what the show draws would stand, summed over all it touches - a point made worse
 ## counting [constant WORSE_WEIGHT] times - and how much paint it lays)`, each in square millimeters' worth.
-func _gain_of_mark(m: Dictionary, kind: String, th: float, salt: int) -> Vector2:
-	return _gain_of_raster(raster(m, kind, PX, Vector2.ZERO, w, h, 1.0, salt), th)
-
-
-## What a mark rastered as [param got] ([method raster]) would put right laid at thinness [param th] ([method _gain_of_mark]).
 func _gain_of_raster(got: Dictionary, th: float, cc := PackedVector3Array()) -> Vector2:
 	var ks: PackedInt32Array = got["k"]
 	var al: PackedFloat32Array = got["a"]

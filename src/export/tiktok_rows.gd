@@ -52,9 +52,7 @@ var _seen := []
 func _init(card: YouTubeCard) -> void:
 	_card = card
 	add_theme_constant_override("separation", 8)
-	var head := Label.new()
-	head.text = "TikTok"
-	head.add_theme_font_size_override("font_size", 12)
+	var head := Controls.label("TikTok", 12)
 	add_child(head)
 	_account = _small("")
 	add_child(_account)
@@ -129,8 +127,7 @@ func _build_client_dialog() -> void:
 	_dialog = ConfirmationDialog.new()
 	_dialog.title = "Your TikTok app"
 	_dialog.ok_button_text = "Keep"
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	var box := Controls.column(8)
 	box.custom_minimum_size = Vector2(460, 0)
 	_dialog.add_child(box)
 	var how := Label.new()
@@ -378,13 +375,10 @@ func _node() -> TikTok:
 
 
 func _row(label: String, field: Control, into: Control) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Controls.row(8)
 	into.add_child(row)
-	var l := Label.new()
-	l.text = label
+	var l := Controls.label(label, 12)
 	l.custom_minimum_size = Vector2(72, 0)
-	l.add_theme_font_size_override("font_size", 12)
 	row.add_child(l)
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(field)
@@ -401,18 +395,12 @@ func _check(text: String, tip: String, into: Control) -> CheckBox:
 
 
 func _button(text: String, act: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
+	var b := Controls.button(text, "", act)
 	b.add_theme_font_size_override("font_size", 12)
-	b.pressed.connect(act)
 	return b
 
 
 func _small(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", 11)
+	var l := Controls.words(text, 11)
 	l.modulate = Color(1, 1, 1, 0.7)
 	return l

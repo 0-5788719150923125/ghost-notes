@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## voice_training_check - the Voice training card (next/likeness.md): a person whose voice is all that is
 ## learned of them, from their own recordings, and the note reading in it.
@@ -22,7 +22,6 @@ extends SceneTree
 
 const ROOT := "user://voice_training_check"
 
-var _fails := 0
 var _made: Array = []
 var _folder: ActorFolder
 
@@ -44,12 +43,6 @@ func _run() -> void:
 	Files.remove_tree(ROOT)
 	print("voice_training_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _check() -> void:

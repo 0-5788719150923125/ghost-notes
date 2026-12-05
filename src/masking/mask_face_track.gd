@@ -180,33 +180,6 @@ static func _hull_step(pts: PackedVector2Array, asp: float) -> float:
 	return lo * 0.35 + hi * 0.28
 
 
-## Push the inner hull away from the outer wherever the two are closer than `min_d`, so the ring has a real width
-## everywhere, including at the corners where two concentric scaled copies of a pointed hull always meet. Vertex for
-## vertex (the count is preserved, see _ring_quads), and untouched where the gap is already wide enough, so Hollow
-## sizes the opening as before.
-static func _open_band(outer: PackedVector2Array, inner: PackedVector2Array,
-		min_d: float, asp: float) -> PackedVector2Array:
-	if outer.size() != inner.size() or outer.is_empty() or min_d <= 0.0:
-		return inner
-	var a := Vector2(asp, 1.0)
-	var c := Vector2.ZERO
-	for p in inner:
-		c += p * a
-	c /= float(inner.size())
-	var out := PackedVector2Array()
-	for i in inner.size():
-		var qi: Vector2 = inner[i] * a
-		var qo: Vector2 = outer[i] * a
-		var v := qi - qo
-		if v.length() >= min_d:
-			out.append(inner[i])
-			continue
-		# Toward the hull's own center if the two points coincide (a corner where scaling collapsed the gap).
-		var dir := v.normalized() if v.length() > 1e-6 else (c - qo).normalized()
-		out.append((qo + dir * min_d) / a)
-	return out
-
-
 ## Grow a hull about its own centroid: "bigger eyes" is a bigger version of this eye, keeping its shape.
 static func _grow_hull(pts: PackedVector2Array, k: float) -> PackedVector2Array:
 	if pts.is_empty() or absf(k - 1.0) < 0.001:
@@ -261,8 +234,8 @@ func update_stencil(t: float) -> void:
 	var hole := 0.9 + clampf(editor._clown_hollow, 0.0, 1.0) * 0.6
 	# The eye patch is the measured eye, scaled. Alternatives fail: bounding the growth against a line through the
 	# bridge emptied the inner side; normal offsets on both hulls made an angular blob (an eye hull is 8 to 1); gating
-	# the paint on the coat's alpha cut a straight edge down each socket. Scaling wraps the eye all the way round, and
-	# its one fault (a ring between two scaled copies of a pointed hull pinches at the corners) is fixed by _open_band.
+	# the paint on the coat's alpha cut a straight edge down each socket. Scaling wraps the eye all the way round
+	# (a ring between two scaled copies of a pointed hull pinches at its corners).
 	var eye_l := _grow_hull(eye_l_src, editor._clown_eye_size)
 	var eye_r := _grow_hull(eye_r_src, editor._clown_eye_size)
 	var eye_l_in := _grow_hull(eye_l_src, hole)

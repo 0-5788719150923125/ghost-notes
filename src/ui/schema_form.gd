@@ -289,16 +289,13 @@ static func _trim(f: float) -> String:
 
 func _add_row(key: String, raw: Dictionary, values: Dictionary, context: Dictionary) -> void:
 	var field := Types.resolve(normalize(raw))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	var row := Controls.row(6)
 	row.visible = not _hidden.has(key)
 	_row_of[key] = row
 	add_child(row)
-	var label := Label.new()
-	label.text = String(field.get("label", key))
-	label.custom_minimum_size = Vector2(LABEL_W, 0)
-	label.add_theme_font_size_override("font_size", 12)
+	var label := Controls.label(String(field.get("label", key)), 12)
 	label.tooltip_text = String(field.get("blurb", ""))
+	label.custom_minimum_size = Vector2(LABEL_W, 0)
 	label.mouse_filter = Control.MOUSE_FILTER_STOP
 	label.clip_text = true
 	row.add_child(label)
@@ -311,14 +308,10 @@ func _add_row(key: String, raw: Dictionary, values: Dictionary, context: Diction
 		# a color dimmed by fading would show the picker's checkerboard through it: darkened instead
 		control.modulate = DIM if String(field.get("control", "")) != "color" else Color(0.6, 0.6, 0.6)
 	row.add_child(control)
-	var reset := Button.new()
-	reset.text = "↺"
+	var reset := Controls.button("↺", "Unset: back to the default.", func() -> void: edited.emit(key, null))
 	reset.flat = true
-	reset.focus_mode = Control.FOCUS_NONE
-	reset.tooltip_text = "Unset: back to the default."
 	reset.disabled = not has or read_only
 	reset.modulate.a = 1.0 if has and not read_only else 0.0
-	reset.pressed.connect(func() -> void: edited.emit(key, null))
 	row.add_child(reset)
 
 
@@ -460,10 +453,8 @@ func _seed(key: String, field: Dictionary, value: Variant, has: bool) -> Control
 	_boxes.append(spin.get_line_edit())
 	spin.value_changed.connect(func(v: float) -> void: _emit.call_deferred(key, int(v)))
 	row.add_child(spin)
-	var again := Button.new()
-	again.text = "Roll"
+	var again := Controls.button("Roll")
 	again.disabled = read_only
-	again.focus_mode = Control.FOCUS_NONE
 	# (its tooltip the row's `roll_tip`, or a `roll` written as words)
 	again.tooltip_text = String(field.get("roll_tip", field["roll"] if field.get("roll") is String
 		else "Another, drawn at random."))

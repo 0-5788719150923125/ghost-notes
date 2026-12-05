@@ -98,9 +98,7 @@ func _build(groups: Array) -> void:
 		c.queue_free()
 	_paths = {}
 	for g: Variant in groups:
-		var head := Label.new()
-		head.text = String((g as Dictionary)["heading"])
-		head.add_theme_font_size_override("font_size", 12)
+		var head := Controls.label(String((g as Dictionary)["heading"]), 12)
 		head.modulate = Color(1, 1, 1, 0.7)
 		_list.add_child(head)
 		var src: ShowSounds = (g as Dictionary)["source"] if (g as Dictionary).get("source") is ShowSounds else null
@@ -122,16 +120,13 @@ func _build(groups: Array) -> void:
 			test.disabled = path.is_empty() and _playing != key
 			test.focus_mode = Control.FOCUS_NONE
 			test.pressed.connect(test_sound.bind(key))
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 6)
+			var row := Controls.row(6)
 			row.add_child(test)
 			if chat != null:
 				_chats[key] = chat
-				var refine := Button.new()
-				refine.text = "Refine…"
+				var refine := Controls.button("Refine…",
+					"Talk it over with a writer: say what to change (softer, slower, more to the left, the other hand) and it changes what the hands do; the sound is made again from that.")
 				refine.toggle_mode = true
-				refine.focus_mode = Control.FOCUS_NONE
-				refine.tooltip_text = "Talk it over with a writer: say what to change (softer, slower, more to the left, the other hand) and it changes what the hands do; the sound is made again from that."
 				var open: TextRefine = _refines.get(key)
 				refine.set_pressed_no_signal(open != null and is_instance_valid(open) and RefineDock.is_open(open))
 				refine.pressed.connect(_refine.bind(key, String((r as Dictionary)["name"]), refine))
@@ -146,12 +141,9 @@ func _build(groups: Array) -> void:
 ## The Level and Muffle of sound [param key] of [param src] (`""`: all of them), titled [param title] ("" for none), each heard at
 ## once and kept by the show; [param what] says what they change.
 func _levels_row(src: ShowSounds, key: String, title: String, what: String) -> Control:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 2)
+	var box := Controls.column(2)
 	if not title.is_empty():
-		var t := Label.new()
-		t.text = title
-		t.add_theme_font_size_override("font_size", 12)
+		var t := Controls.label(title, 12)
 		box.add_child(t)
 	var rows := LEVEL_ROWS.duplicate(true)
 	for k: Variant in rows:

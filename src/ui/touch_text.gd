@@ -358,9 +358,7 @@ func _make_bar() -> void:
 
 
 func _style_bar() -> void:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.17, 0.18, 0.2, 0.98)
-	box.set_corner_radius_all(roundi(8 * s))
+	var box := Controls.box(Color(0.17, 0.18, 0.2, 0.98), roundi(8 * s))
 	box.set_content_margin_all(roundf(4 * s))
 	box.shadow_color = Color(0, 0, 0, 0.4)
 	box.shadow_size = roundi(6 * s)

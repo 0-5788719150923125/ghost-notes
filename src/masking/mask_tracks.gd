@@ -74,10 +74,7 @@ func build_view(i: int) -> void:
 	view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	wrap.add_child(view)
 
-	var border := StyleBoxFlat.new()
-	border.bg_color = Color(0, 0, 0, 0)
-	border.set_border_width_all(2)
-	border.border_color = Color(0.6, 0.9, 1.0, 0.85)
+	var border := Controls.box(Color(0, 0, 0, 0), 0, Color(0.6, 0.9, 1.0, 0.85), 2)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", border)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -207,17 +204,13 @@ func refresh_lanes() -> void:
 		Color(0.55, 0.75, 1.0), true))
 	# Split, as on a secondary track: the main clip is track -1 (see _snap_targets_for) and is cut at the playhead
 	# (see _split_main). No delete: there is always exactly one primary clip.
-	var main_split := Button.new()
-	main_split.text = "✂"
+	var main_split := Controls.button("✂", "Split the main track at the playhead", _split_main)
 	main_split.custom_minimum_size = Vector2(20, 18)
 	main_split.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	main_split.offset_left = -22
 	main_split.offset_top = 2
 	main_split.offset_right = -2
 	main_split.offset_bottom = 20
-	main_split.focus_mode = Control.FOCUS_NONE
-	main_split.tooltip_text = "Split the main track at the playhead"
-	main_split.pressed.connect(_split_main)
 	primary.add_child(main_split)
 
 	for i in editor.session.tracks.size():
@@ -246,31 +239,24 @@ func refresh_lanes() -> void:
 		editor._lanes_col.add_child(lane)
 		# The delete button overlays the lane's top-right corner instead of sitting beside it: an inline sibling would
 		# shrink the lane's width, and every lane's x_of() must span the same pixel width to line up.
-		var del := Button.new()
-		del.text = "✕"
+		var del := Controls.button("✕", "Remove this track")
 		del.custom_minimum_size = Vector2(20, 18)
 		del.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		del.offset_left = -22
 		del.offset_top = 2
 		del.offset_right = -2
 		del.offset_bottom = 20
-		del.focus_mode = Control.FOCUS_NONE
-		del.tooltip_text = "Remove this track"
 		var idx := i
 		del.pressed.connect(func() -> void: _delete_track(idx))
 		lane.add_child(del)
 		# Split, left of delete: cuts this track at the playhead (see _split_track); overlaid for the same reason.
-		var split := Button.new()
-		split.text = "✂"
+		var split := Controls.button("✂", "Split this track at the playhead", func() -> void: _split_track(idx))
 		split.custom_minimum_size = Vector2(20, 18)
 		split.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 		split.offset_left = -46
 		split.offset_top = 2
 		split.offset_right = -26
 		split.offset_bottom = 20
-		split.focus_mode = Control.FOCUS_NONE
-		split.tooltip_text = "Split this track at the playhead"
-		split.pressed.connect(func() -> void: _split_track(idx))
 		lane.add_child(split)
 		# Pull-rope volume knob on the left of the lane, clear of the assistant chat button (bottom-right). sync reads
 		# `volume` every frame, so pulling it changes the level live.

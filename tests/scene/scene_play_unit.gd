@@ -15,6 +15,8 @@ extends "res://tests/unit_case.gd"
 ##   told more by a later `tell`; a setting whose row `moves` takes a moving value, its numbers drawn where written; the
 ##   elements layer so told holds and plays what a coded twin's does; `view: false` leaves the camera still. Control: a
 ##   declaration with drift moves it.
+## - A layer step's `live` member is set every frame: the music's key, eased as a vector from none, as a coded twin eases it;
+##   an unknown member and a mapped key are errors. Control: the same layer with no `live` keeps the member at zero.
 ## - Every declaration in data/scenes/ is its scene alone (no scene file of its name stands in for it), builds clean on every
 ##   seed, reaches each option of its choices, and the roster's inspector rows show its settings.
 
@@ -66,8 +68,30 @@ const ELEMENTS := {
 	"params": {"rows": {"of": "rows"}},
 }
 
+## A layer's member set each frame from the music's key.
+const LIVE := {
+	"label": "Live", "blurb": "A unit's live member.", "framing": "field", "view": false,
+	"steps": [{"layer": "vapor", "set": {"count": 3}, "live": {"tonal": {"signal": "key", "smooth": 0.5}}}],
+}
+
 var _fails := 0
 var _stub: GDScript
+
+
+## A show whose music's key turns as it plays.
+class KeyFeed:
+	extends ShowFeed
+	var t := 0.0
+
+	func show_time() -> float:
+		return t
+
+	func signature() -> PackedFloat32Array:
+		var sig := PackedFloat32Array()
+		sig.resize(12)
+		for k in 12:
+			sig[k] = maxf(0.0, sin(t * 0.9 + float(k) * 0.9))
+		return sig
 
 
 func _ok(cond: bool, what: String) -> void:
@@ -85,6 +109,7 @@ func _initialize() -> void:
 	_twin()
 	_told()
 	_elements()
+	_live()
 	_errors()
 	_declarations()
 	print("scene_play_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -254,6 +279,42 @@ func _elements() -> void:
 
 
 # ---------------------------------------------------------------------------
+# A member set each frame
+# ---------------------------------------------------------------------------
+
+func _live() -> void:
+	var f := AudioFeatures.new()
+	var played := []
+	for live: bool in [true, false]:
+		var feed := KeyFeed.new()
+		var decl: Dictionary = LIVE.duplicate(true)
+		if not live:
+			(decl["steps"][0] as Dictionary).erase("live")
+		var s: GhostScene = _stub.new()
+		s.feed = feed
+		s.declaration = decl
+		s.init_with_seed(3)
+		var vec := Vector2.ZERO
+		var same := 0
+		var tonal := 0.0
+		for i in 12:
+			feed.t = 0.1 * i
+			s.update(f, 0.1)
+			var raw := s.chroma_hue()
+			vec = vec.lerp(Vector2(cos(raw.x * TAU), sin(raw.x * TAU)) * raw.y, 1.0 - exp(-0.1 / 0.5))
+			var got: Vector2 = s.layers[0].get("tonal")
+			same += 1 if got == Vector2(fposmod(vec.angle() / TAU, 1.0), clampf(vec.length(), 0.0, 1.0)) else 0
+			tonal = maxf(tonal, got.y)
+		played.append([same, tonal, (s.get("_play") as ScenePlay).error])
+		s.free()
+		feed.free()
+	_ok(played[0][0] == 12 and played[0][1] > 0.1 and String(played[0][2]).is_empty(),
+		"a live member is set each frame: the music's key eased as a vector from none (%d of 12, strength to %.2f)"
+			% [played[0][0], played[0][1]])
+	_ok(played[1][1] == 0.0, "control: with no `live` the member stays at zero (strength %.2f)" % played[1][1])
+
+
+# ---------------------------------------------------------------------------
 # Names
 # ---------------------------------------------------------------------------
 
@@ -268,6 +329,8 @@ func _errors() -> void:
 		"read each frame": {"layer": "fog", "set": {"alpha": {"signal": "energy"}}},
 		"no layer named 'mist'": {"tell": "mist", "set": {}},
 		"is told nothing after": {"layer": "fog", "as": "f", "set": {}},
+		"no member 'glow' to set": {"layer": "fog", "live": {"glow": {"signal": "energy"}}},
+		"it takes no 'times'": {"layer": "vapor", "live": {"tonal": {"signal": "key", "times": 2}}},
 	}
 	for why in cases:
 		var bad: Dictionary = FIXTURE.duplicate(true)

@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## What a table played hides out of the shot for nobody ([method TablePart.hide_idle], [ShotReach]), on a fixture of its own:
 ##
@@ -17,7 +17,6 @@ extends Node
 const DIR := "user://shot_reach_check"
 const MATERIALS := {"wood": {"kind": "wood", "color": "#6a4a2a"}, "wax": {"kind": "wax", "color": "#e8dcc0"}}
 
-var _fails := 0
 var format: TablePart
 var subs: Subtitles
 var _script := ""
@@ -25,12 +24,6 @@ var _script := ""
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 static func _box(name: String, size: Array, at: Array) -> Dictionary:

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## table_pictures_check - what an episode's painters land while the table plays ([TablePart]): never read on the app's thread,
 ## never looked for each second. It holds:
@@ -13,17 +13,9 @@ extends SceneTree
 
 const DIR := "user://table_pictures_check"
 
-var _fails := 0
-
 
 func _initialize() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

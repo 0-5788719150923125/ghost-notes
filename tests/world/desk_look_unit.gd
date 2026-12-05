@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## desk_look_unit - a desk's look from its seed and what was picked for it ([method DeskLook.of]), with no desk mounted:
 ##
@@ -16,8 +16,6 @@ extends "res://tests/unit_case.gd"
 ##   a unit of tests/world/world_units_check.gd (`-- --only=desk_look_unit`)
 
 const PICKED := ["mug", "pencil", "mat"]
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -80,9 +78,3 @@ func _mean_x(dressed: Dictionary) -> float:
 	var n := maxi((dressed["things"] as Array).size(), 1)
 	(dressed["root"] as Node).free()
 	return x / float(n)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## desk_make_unit - the desk itself is one prop for every desk ([DeskMake]): the Dispatch desk's and a desk format's ([DeskLook]),
 ## with no tree:
@@ -20,8 +20,6 @@ extends "res://tests/unit_case.gd"
 ##   set in kept to it (control: one that misses it is left as it is).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=desk_make_unit`)
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -106,7 +104,6 @@ func _mat() -> void:
 			% [int(meshes.call(with["node"])), int(meshes.call(plain["node"]))])
 	(with["node"] as Node).free()
 	(plain["node"] as Node).free()
-
 
 
 ## A thing turned on its entry stands turned so in the scene: set on the rows, carried by the picks into the look, and laid by the
@@ -220,9 +217,3 @@ func _top(top: Dictionary, materials: Dictionary) -> String:
 	t.erase("base")
 	var s := Tables.sanitize(t, [], materials, [])
 	return str(s["top"])
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## The test of what is painted, designed ([DecoratorTools], [Skins], [FixedTable]; next/painted_surface.md), with no renderer.
 ##
@@ -32,17 +32,9 @@ extends SceneTree
 const ROOT := "user://skin_step_check"
 const Check := preload("res://tests/world/paint_check.gd")
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

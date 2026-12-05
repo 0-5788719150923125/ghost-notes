@@ -835,7 +835,7 @@ func _clock() -> void:
 	m.pg.state.now = (ls + float(m.pen_part._plan[li]["end"])) * 0.5
 	var pen_free = float(m.pen_part._plan[li - 1]["end"]) + m.pen_part._way(li - 1, li)
 	_check(absf(ls - maxf(two_back, pen_free)) < 0.05 and m.pen_part._written(li) > 0.1 and m.pen_part._written(li) < 0.9
-		and float(m.pen_part.pen_at()["lift"]) <= Pen.LIFT + 0.0001,
+		and m.pen_part.pen_at().lift <= Pen.LIFT + 0.0001,
 		"a line begins as the voice begins the word %d before its first, or as the pen is free, the pen on the paper"
 			% PenPlan.AHEAD_WORDS)
 	var paced := true
@@ -894,7 +894,7 @@ func _clock() -> void:
 		if String((m.pg.state.actions[i] as Dictionary)["kind"]) == "pad-text":
 			var w = m.pen_part._written(i)
 			writing = writing or (w > 0.0 and w < 1.0)
-	_check(not writing and float(m.pen_part.pen_at()["lift"]) > Pen.LIFT,
+	_check(not writing and m.pen_part.pen_at().lift > Pen.LIFT,
 		"through a thought nothing is written and the pen is up")
 	_check(is_equal_approx(m.desk_st.framing.call().k, m._arc()), "and the camera neither stands back nor comes in")
 	var ti := -1
@@ -1097,7 +1097,7 @@ func _clock() -> void:
 	_check(box.size.x > 0.0 and f1.k == 1.0 and is_equal_approx(w1, w2)
 		and f1.line.distance_to(box.get_center() - Vector2(0.0, 60.0)) < 1.0,
 		"a still frames the sketch, the camera's wander stopped")
-	_check(float((m.pen_part.pen_at()["p"] as Vector2).x) > DeskPart.PW, "and the pen is off the pad")
+	_check(m.pen_part.pen_at().p.x > DeskPart.PW, "and the pen is off the pad")
 	# the end: not over while the unspoken line is written after the last word
 	var last_t1 := float((words.back() as Dictionary)["t1"])
 	m.pg.state.now = last_t1 + 0.8
@@ -1423,13 +1423,13 @@ func _pick_up() -> void:
 		t += dt
 		k += 1
 	m.pg.state.now = w.x
-	var hover = m.pg.state.world(m.pen_part._before_first()["p"], Pen.REST_LIFT)
+	var hover = m.pg.state.world(m.pen_part.way_before().p, Pen.REST_LIFT)
 	_check(worst < 0.005 and hover.distance_to(lies) > 0.1,
 		"on the way it moves at most %.1f mm a frame - the control, the desk's own pen hovering over the first stroke, is %.0f cm from where it lies"
 		% [worst * 1000.0, hover.distance_to(lies) * 100.0])
 	_check(lowest > -0.0002, "and it never goes into the desk or the pad (%.1f mm clear at the least)" % (lowest * 1000.0))
 	m.pg.state.now = start + 0.05
-	_check(m.pg._pick_up_pose(Transform3D.IDENTITY) == null and float(m.pen_part.pen_at()["lift"]) <= Pen.LIFT + 0.0001,
+	_check(m.pg._pick_up_pose(Transform3D.IDENTITY) == null and m.pen_part.pen_at().lift <= Pen.LIFT + 0.0001,
 		"and once the line begins the pen is the desk's own, on the paper")
 	# The pen leans to the right and a little down as the camera sees it, close and wide, all the while it writes
 	var lo := INF

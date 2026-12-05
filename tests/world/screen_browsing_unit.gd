@@ -64,14 +64,14 @@ func _typing(sb: ScreenBrowsing) -> void:
 	var loading := sb.state_at(steps, 2.2, 0, _none)
 	var up := sb.state_at(steps, 2.6, 0, _none)
 	var down := sb.state_at(steps, 2.0 + ScreenBrowsing.KEYBOARD + 0.01, 0, _none)
-	_check(String(before["typed"]).is_empty() and String(before["field"]).is_empty() and float(before["kb"]) == 0.0,
+	_check(before.typed.is_empty() and before.field.is_empty() and before.kb == 0.0,
 		"nothing is typed before the field is taken (the control)")
-	_check(String(mid["typed"]) == "on" and bool(mid["editing"]) and String(mid["field"]) == "bar" and String(mid["key"]) == "n"
-		and float(mid["kb"]) > 0.9, "each key typed as it is struck, shown under the finger, the keyboard up: %s" % str(mid))
-	_check(String(enter["key"]) == "\n" and String(enter["typed"]) == "one", "Enter shown before the address is entered")
-	_check(not bool(loading["editing"]) and String(loading["url"]) == "one.test" and float(loading["load"]) > 0.0
-		and int(loading["page"]) == -2, "entered: the bar says the address loading, the load line runs: %s" % str(loading))
-	_check(int(up["page"]) == 0 and up["tabs"] == [0] and float(down["kb"]) == 0.0,
+	_check(mid.typed == "on" and mid.editing and mid.field == "bar" and mid.key == "n"
+		and mid.kb > 0.9, "each key typed as it is struck, shown under the finger, the keyboard up: %s" % str(mid))
+	_check(enter.key == "\n" and enter.typed == "one", "Enter shown before the address is entered")
+	_check(not loading.editing and loading.url == "one.test" and loading.load_line > 0.0
+		and loading.page == -2, "entered: the bar says the address loading, the load line runs: %s" % str(loading))
+	_check(up.page == 0 and up.tabs == [0] and down.kb == 0.0,
 		"the page comes up in its tab and the keyboard goes down")
 
 
@@ -89,16 +89,16 @@ func _links(sb: ScreenBrowsing) -> void:
 	var scrolled := func(_p: int, _t: float) -> float: return 40.0
 	var tapped := sb.state_at(steps, 4.55, 0, scrolled)
 	var r: Rect2 = lp.word_rect[word]
-	_check(word >= 0 and tapped.get("touch") == r.get_center() + Vector2(0.0, ScreenBrowsing.TOP - 40.0)
-		and int(tapped.get("press_word", -1)) == word, "a link is tapped where it stands as the page is scrolled, shaded: %s"
-		% str(tapped.get("touch")))
+	_check(word >= 0 and tapped.touched and tapped.touch == r.get_center() + Vector2(0.0, ScreenBrowsing.TOP - 40.0)
+		and tapped.press_word == word, "a link is tapped where it stands as the page is scrolled, shaded: %s"
+		% str(tapped.touch))
 	var on_two := sb.state_at(steps, 6.0, 0, _none)
 	var back_tap := sb.state_at(steps, 7.35, 0, _none)
 	var back := sb.state_at(steps, 8.0, 0, _none)
-	_check(int(on_two["page"]) == 1 and bool(on_two["can_back"]) and back_tap.get("touch") == BrowserChrome.back_at()
-		and int(back["page"]) == 0 and not bool(back["can_back"]),
+	_check(on_two.page == 1 and on_two.can_back and back_tap.touched and back_tap.touch == BrowserChrome.back_at()
+		and back.page == 0 and not back.can_back,
 		"back on its arrow to the page before, nothing behind it then (the control: from the second page, Back can be pressed)")
-	_check(not sb.state_at(steps, 6.0, 0, _none).has("touch"), "no finger once a tap is done")
+	_check(not sb.state_at(steps, 6.0, 0, _none).touched, "no finger once a tap is done")
 
 
 func _tabs(sb: ScreenBrowsing) -> void:
@@ -106,8 +106,8 @@ func _tabs(sb: ScreenBrowsing) -> void:
 	var steps := _typed_steps()
 	steps.append({"t0": 4.0, "pace": 1.0, "taps": [{"t": 4.3, "at": "plus"}], "adds": 4.6, "adds_page": -1})
 	var st := sb.state_at(steps, 4.6 + ScreenBrowsing.KEYBOARD, 0, _none)
-	_check(st["tabs"] == [0, -1] and int(st["tab"]) == 1 and int(st["page"]) == -1 and String(st["field"]) == "bar"
-		and bool(st["editing"]) and float(st["kb"]) == 1.0 and sb.titles(st) == [sb.page(0).title, "New Tab"],
+	_check(st.tabs == [0, -1] and st.tab == 1 and st.page == -1 and st.field == "bar"
+		and st.editing and st.kb == 1.0 and sb.titles(st) == [sb.page(0).title, "New Tab"],
 		"a new tab: blank beside the first, its bar taken, the keyboard up: %s" % str(sb.titles(st)))
 
 
@@ -119,10 +119,10 @@ func _box(sb: ScreenBrowsing) -> void:
 		"load": Vector2(5.3, 6.0), "show": 5.8, "page": 2, "tab": 0, "behind": 1})
 	var loading := sb.state_at(steps, 5.5, 0, _none)
 	var up := sb.state_at(steps, 6.1, 0, _none)
-	_check(String(loading["field"]) == "search" and String(loading["typed"]) == "three" and not bool(loading["editing"]),
+	_check(loading.field == "search" and loading.typed == "three" and not loading.editing,
 		"a page's box keeps what was searched for while the results load")
-	_check(String(up["field"]).is_empty() and int(up["page"]) == 2 and String(up["url"]) == "three words",
-		"the results come up under what was searched for, the box empty: %s" % String(up["url"]))
+	_check(up.field.is_empty() and up.page == 2 and up.url == "three words",
+		"the results come up under what was searched for, the box empty: %s" % up.url)
 
 
 func _reply(sb: ScreenBrowsing) -> void:
@@ -135,10 +135,10 @@ func _reply(sb: ScreenBrowsing) -> void:
 	var typing := sb.state_at(steps, 4.35, 0, _none)
 	var sent := sb.state_at(steps, 5.0, 0, _none)
 	var next := sb.state_at(steps, 7.0, 0, _none)
-	_check(String(typing["field"]) == "reply" and String(typing["typed"]) == "h" and bool(typing["posting"]),
+	_check(typing.field == "reply" and typing.typed == "h" and typing.posting,
 		"a reply typed into its message box")
-	_check(String(sent["field"]).is_empty() and (sent["sent"] as Array).size() == 1 and bool(sent["posting"])
-		and (next["sent"] as Array).is_empty() and not bool(next["posting"]),
+	_check(sent.field.is_empty() and sent.sent.size() == 1 and sent.posting
+		and next.sent.is_empty() and not next.posting,
 		"sent, it stands with its page, and goes with it (the control: the next page has none)")
 
 
@@ -150,13 +150,13 @@ func _waking(sb: ScreenBrowsing) -> void:
 	var home := sb.state_at(steps, 1.0, 0, _none)
 	var opening := sb.state_at(steps, 1.75, 0, _none)
 	var open := sb.state_at(steps, 3.0, 0, _none)
-	_check(String(home["app"]) == "home" and int(home["page"]) == -3 and float(home["on"]) == 1.0
-		and home.get("touch") == null, "it wakes to its home screen")
-	_check(String(opening["app"]) == "browser" and float(opening["open"]) > 0.0 and float(opening["open"]) < 1.0
-		and int(open["page"]) == -1, "the browser opens out of its icon onto a blank tab")
+	_check(home.app == "home" and home.page == -3 and home.on == 1.0
+		and not home.touched, "it wakes to its home screen")
+	_check(opening.app == "browser" and opening.open > 0.0 and opening.open < 1.0
+		and open.page == -1, "the browser opens out of its icon onto a blank tab")
 	sb.home = false
 	var plain := sb.state_at([{"t0": 0.0, "on": Vector2(0.0, 0.5)}], 1.0, 0, _none)
-	_check(String(plain["app"]) == "browser" and int(plain["page"]) == -1 and plain["tabs"] == [-1],
+	_check(plain.app == "browser" and plain.page == -1 and plain.tabs == [-1],
 		"a screen set to wake on the browser wakes on a blank tab (the control of the home screen)")
 
 

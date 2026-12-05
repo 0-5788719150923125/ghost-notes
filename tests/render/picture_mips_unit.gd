@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## picture_mips_unit - a cut-out picture made smaller never takes its ground's color ([PictureMips]).
 ##
@@ -12,16 +12,6 @@ extends "res://tests/unit_case.gd"
 
 const GROUND := Color(1.0, 0.0, 1.0, 0.0)
 const INK := Color(0.1, 0.6, 0.2, 1.0)
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## stitch_check - a stretch of an export rendered again and put back in its place ([Stitch]; next/editing.md step 13).
 ##
@@ -15,7 +15,6 @@ extends SceneTree
 const DIR := "user://stitch_check"
 const FPS := 10
 
-var _fails := 0
 var _dir := ""
 
 
@@ -113,9 +112,3 @@ func _audio_seconds(path: String) -> float:
 	OS.execute("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", path],
 		got)
 	return float(String("".join(got)).strip_edges())
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

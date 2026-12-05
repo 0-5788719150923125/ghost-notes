@@ -80,7 +80,7 @@ func work_pose(e: Dictionary, tau: float, d: float, T: float, from: Transform3D,
 		var pose: Variant = _pen_pose(e, T, x0)
 		return pose if pose != null else from
 	var nib := _point_nib(tr, tau, d)
-	if not nib.is_empty() and _writing.has(int(nib["sheet"])):
+	if nib != null and _writing.has(nib.sheet):
 		return _held_by_tip(tr, nib, _point_nib(tr, tau - Pen.MOTION_DT, d), T, x0)
 	return from
 
@@ -358,9 +358,9 @@ func _find_pointed(tr: Dictionary) -> String:
 
 
 ## Where a pen's nib is at show time [param T] as it writes ([param tr], a write's pen, [method
-## _pen_track]): `{sheet, at (the page's TeX points), lift (meters), still}` - or `{}`. On its sheet's way
+## _pen_track]): on its sheet, at the page's TeX points - or null. On its sheet's way
 ## ([method _pen_nib_of]); a pen the plan has no entry for writes it alone ([method _pen_nib_alone]).
-func _pen_nib(tr: Dictionary, T: float) -> Dictionary:
+func _pen_nib(tr: Dictionary, T: float) -> PenWay.Nib:
 	var e := _entry_of(tr, T)
 	return _pen_nib_of(e, T) if not e.is_empty() else _pen_nib_alone(tr, T)
 
@@ -369,14 +369,14 @@ func _pen_nib(tr: Dictionary, T: float) -> Dictionary:
 ## nowhere written on).
 func _pen_pose(e: Dictionary, T: float, x0: Transform3D) -> Variant:
 	var nib := _pen_nib_of(e, T)
-	if nib.is_empty() or not _writing.has(int(nib["sheet"])):
+	if nib == null or not _writing.has(nib.sheet):
 		return null
 	return _held_by_tip(e["track"], nib, _pen_nib_of(e, T - Pen.MOTION_DT), T, x0)
 
 
 ## Where the nib of entry [param e]'s pen is at [param T]: on the way through its sheet's writes the hand keeps holding ([method
 ## SheetWay.nib]) - or, not found among the plan's entries yet, writing its write alone.
-func _pen_nib_of(e: Dictionary, T: float) -> Dictionary:
+func _pen_nib_of(e: Dictionary, T: float) -> PenWay.Nib:
 	var at := _way_of(e)
 	if at.is_empty():
 		return _pen_nib_alone(e["track"], T)
@@ -485,65 +485,63 @@ func _sheet_moved(wi: int, a: float, b: float) -> Vector2:
 	return out if out.x < INF else Vector2(INF, INF)
 
 
-## A pen's nib writing [param tr] alone at [param T]: `{sheet, at, lift}` - or `{}`. It follows the sheet's
+## A pen's nib writing [param tr] alone at [param T] - or null. It follows the sheet's
 ## own `written`, so it is always where the ink is going down: coming down to the first stroke in the
 ## write's lead, on each stroke as far along it as the ink is, lifted between strokes, and lifted clear
 ## to the right of what it wrote in the tail ([constant SheetWriting.PEN_LEAD]).
-func _pen_nib_alone(tr: Dictionary, T: float) -> Dictionary:
+func _pen_nib_alone(tr: Dictionary, T: float) -> PenWay.Nib:
 	var w: Dictionary = tr["_write"]
 	var wi := int(w.get("_sheet", -1))
 	if wi < 0 or not _writing.has(wi) or not (_writing[wi] as Dictionary).has("page"):
-		return {}
+		return null
 	var laid: Array = (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"]
 	var k := int(w["_k"])
 	if k >= laid.size():
-		return {}
+		return null
 	var it: Dictionary = laid[k]
 	var g := clampf(float(work.value("w%d:written" % wi, T)) * float(w["_n"]) - float(k), 0.0, 1.0)
 	var lead := float(it["lead"])
 	var ink := float(it["ink"])
-	var first := _stroke_point(it, 0.0)
-	var last := _stroke_point(it, float(it["seconds"]))
 	# (the pen's way, [PenWay]: brought over the first point by its hand, it comes down; it writes; it settles beside the end)
+	var nib: PenWay.Nib
 	if g < lead:
-		var down := PenWay.approach({"p": first["at"], "lift": Pen.REST_LIFT}, first["at"], 0.0,
-			smoothstep(0.0, 1.0, g / maxf(lead, 1e-6)))
-		return {"sheet": wi, "at": down["p"], "lift": float(down["lift"])}
-	if g <= lead + ink:
-		var at := _stroke_point(it, (g - lead) / maxf(ink, 1e-6) * float(it["seconds"]))
-		return {"sheet": wi, "at": at["at"], "lift": float(at["lift"])}
-	var s := smoothstep(0.0, 1.0, (g - lead - ink) / maxf(1.0 - lead - ink, 1e-6))
-	var rest := PenWay.settling(last["at"], Pen.rest_near(last["at"]), 0.0, Pen.REST_LIFT, s)
-	return {"sheet": wi, "at": rest["p"], "lift": float(rest["lift"])}
+		var first := _stroke_point(it, 0.0).p
+		nib = PenWay.approach(PenWay.Nib.new(first, Pen.REST_LIFT), first, 0.0, smoothstep(0.0, 1.0, g / maxf(lead, 1e-6)))
+	elif g <= lead + ink:
+		nib = _stroke_point(it, (g - lead) / maxf(ink, 1e-6) * float(it["seconds"]))
+	else:
+		var last := _stroke_point(it, float(it["seconds"])).p
+		var s := smoothstep(0.0, 1.0, (g - lead - ink) / maxf(1.0 - lead - ink, 1e-6))
+		nib = PenWay.settling(last, Pen.rest_near(last), 0.0, Pen.REST_LIFT, s)
+	nib.sheet = wi
+	return nib
 
 
-## Where the hand's nib is [param t] seconds into item [param it]'s writing ([method SheetWriting.page]'s layout): `{at (the
-## page's TeX points), lift}` - on its strokes as [method Pen.on_strokes] has it, and along a line of words in a hand.
-static func _stroke_point(it: Dictionary, t: float) -> Dictionary:
+## Where the hand's nib is [param t] seconds into item [param it]'s writing ([method SheetWriting.page]'s layout), at the page's
+## TeX points - on its strokes as [method Pen.on_strokes] has it, and along a line of words in a hand.
+static func _stroke_point(it: Dictionary, t: float) -> PenWay.Nib:
 	var strokes: Array = it.get("strokes", [])
 	if strokes.is_empty():
 		# words in a hand: line by line, left to right, as their picture is put down
 		var lines := maxi(int(it.get("lines", 1)), 1)
 		var f := clampf(t / maxf(float(it["seconds"]), 1e-6), 0.0, 0.999) * float(lines)
 		var li := floori(f)
-		return {"at": Vector2(float(it["x"]) + (f - float(li)) * float(it["w"]), float(it["y"]) + (float(li) + 0.78)
-			* float(it["h"]) / float(lines)),
-			"lift": 0.0}
+		return PenWay.Nib.new(Vector2(float(it["x"]) + (f - float(li)) * float(it["w"]), float(it["y"]) + (float(li) + 0.78)
+			* float(it["h"]) / float(lines)))
 	var nib := Pen.on_strokes(strokes, t)
-	return {"at": Vector2(float(it.get("ox", 0.0)), float(it.get("oy", 0.0))) + (nib["at"] as Vector2),
-		"lift": float(nib["lift"])}
+	return PenWay.Nib.new(Vector2(float(it.get("ox", 0.0)), float(it.get("oy", 0.0))) + (nib["at"] as Vector2),
+		float(nib["lift"]))
 
 
 ## Where a point holds the nib [param tau] of [param d] seconds into its act: along [method Pen.point_path] of what it
-## points at, swept once the hand has brought it there ([constant BLEND_IN]). `{sheet, at, lift}`, or `{}` for a point that
-## found nothing ([method _find_pointed]).
-func _point_nib(tr: Dictionary, tau: float, d: float) -> Dictionary:
+## points at, swept once the hand has brought it there ([constant BLEND_IN]); null for a point that found nothing ([method
+## _find_pointed]).
+func _point_nib(tr: Dictionary, tau: float, d: float) -> PenWay.Nib:
 	if not (tr.get("_pointed") is Dictionary):
-		return {}
+		return null
 	var pointed: Dictionary = tr["_pointed"]
-	return {"sheet": int(pointed["sheet"]),
-		"at": Pen.pointing(Pen.point_path(pointed["box"]), tau - Work.BLEND_IN, d - Work.BLEND_IN),
-		"lift": Pen.POINT_LIFT}
+	return PenWay.Nib.new(Pen.pointing(Pen.point_path(pointed["box"]), tau - Work.BLEND_IN, d - Work.BLEND_IN),
+		Pen.POINT_LIFT, 0.0, int(pointed["sheet"]))
 
 
 ## A point of sheet [param wi]'s page ([param at], TeX points from the head of its room) in the set's
@@ -564,22 +562,21 @@ func _page_world(wi: int, at: Vector2, lift: float, T: float) -> Vector3:
 	return world * (place * Vector3(x, y, z)) + (world.basis * place.basis * Vector3.UP).normalized() * lift
 
 
-## The pen held by its tip with its nib at [param nib] (`{sheet, at, lift, still}`) at show time [param T], [param before] where
-## it was [constant Pen.MOTION_DT] earlier: its tip and grip as a tool's are found ([method _tool_ends]), its body leaning from
+## The pen held by its tip with its nib at [param nib] at show time [param T], [param before] where it was [constant
+## Pen.MOTION_DT] earlier (null: nowhere): its tip and grip as a tool's are found ([method _tool_ends]), its body leaning from
 ## the nib as a writer's hand holds it ([method Pen.lean]) and drifting while it is lifted ([method Pen.drift]), both stiller as
 ## the hand settles - [param x0] its rest.
-func _held_by_tip(tr: Dictionary, nib: Dictionary, before: Dictionary, T: float, x0: Transform3D) -> Transform3D:
-	var wi := int(nib["sheet"])
-	var lift := float(nib["lift"])
-	var still := float(nib.get("still", 0.0))
+func _held_by_tip(tr: Dictionary, nib: PenWay.Nib, before: PenWay.Nib, T: float, x0: Transform3D) -> Transform3D:
+	var wi := nib.sheet
 	var seed := int(tr.get("_hand", 0))
-	var A := _page_world(wi, nib["at"], lift, T)
+	var A := _page_world(wi, nib.p, nib.lift, T)
 	var motion := Vector3.ZERO
-	if not before.is_empty() and int(before["sheet"]) == wi:
-		motion = (A - _page_world(wi, before["at"], float(before["lift"]), T - Pen.MOTION_DT)) / Pen.MOTION_DT
+	if before != null and before.sheet == wi:
+		motion = (A - _page_world(wi, before.p, before.lift, T - Pen.MOTION_DT)) / Pen.MOTION_DT
 	var pt: Vector2 = (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["pt"]
-	var up := Pen.lean(Pen.UP, T, seed, clampf((nib["at"] as Vector2).x / maxf(pt.x, 1e-6), 0.0, 1.0), motion, still)
-	return Pen.held(x0, tr.get("_tip", Vector3.ZERO), tr.get("_grip", Vector3.UP * 0.1), A + Pen.drift(T, seed, lift, still), up)
+	var up := Pen.lean(Pen.UP, T, seed, clampf(nib.p.x / maxf(pt.x, 1e-6), 0.0, 1.0), motion, nib.still)
+	return Pen.held(x0, tr.get("_tip", Vector3.ZERO), tr.get("_grip", Vector3.UP * 0.1),
+		A + Pen.drift(T, seed, nib.lift, nib.still), up)
 
 
 ## What is written, for the bake's twin ([WorkPhysics]): each page's layout - made once and never
@@ -693,11 +690,12 @@ class SheetWay extends RefCounted:
 	func reach(last: int, next: int) -> float:
 		return walk().reach(last, next)
 
-	## Where the nib is at [param t]: `{sheet, at, lift, still}`.
-	func nib(t: float) -> Dictionary:
+	## Where the nib is at [param t], on its sheet.
+	func nib(t: float) -> PenWay.Nib:
 		now = t
-		var at: Dictionary = walk().at(t)
-		return {"sheet": wi, "at": at["p"], "lift": float(at["lift"]), "still": float(at.get("still", 0.0))}
+		var at := walk().at(t)
+		at.sheet = wi
+		return at
 
 	# what the nib's way asks ([PenWay]): the writes, when each is inked and where, and the way between them
 	func way_count() -> int:
@@ -714,7 +712,7 @@ class SheetWay extends RefCounted:
 
 	func way_point(i: int, first: bool) -> Vector2:
 		var it: Dictionary = items[i]
-		return WorkWriting._stroke_point(it, 0.0 if first else float(it["seconds"]))["at"]
+		return WorkWriting._stroke_point(it, 0.0 if first else float(it["seconds"])).p
 
 	func way_down(_i: int) -> float:
 		return 0.0
@@ -734,13 +732,12 @@ class SheetWay extends RefCounted:
 	func way_rest_near(p: Vector2) -> Vector2:
 		return Pen.rest_near(p)
 
-	func way_during(i: int, _start: float) -> Dictionary:
+	func way_during(i: int, _start: float) -> PenWay.Nib:
 		var it: Dictionary = items[i]
 		var writer: WorkWriting = _writer.get_ref()
 		var g := writer._write_share(entries[i], now) if writer != null else 0.0
-		var at := WorkWriting._stroke_point(it, clampf((g - float(it["lead"])) / maxf(float(it["ink"]), 1e-6), 0.0, 1.0)
+		return WorkWriting._stroke_point(it, clampf((g - float(it["lead"])) / maxf(float(it["ink"]), 1e-6), 0.0, 1.0)
 			* float(it["seconds"]))
-		return {"p": at["at"], "lift": float(at["lift"]), "still": 0.0}
 
-	func way_before() -> Dictionary:
-		return {"p": way_point(0, true), "lift": Pen.REST_LIFT}
+	func way_before() -> PenWay.Nib:
+		return PenWay.Nib.new(way_point(0, true), Pen.REST_LIFT)

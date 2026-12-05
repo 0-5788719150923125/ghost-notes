@@ -1,6 +1,6 @@
 {
 	"label": "A figure's poses",
-	"blurb": "Whole-body poses every 3D figure takes (FigureBody.pose), each written with its gesture on the figure's own left and mirrored for its right: `turn` each joint's turn from rest (degrees about its x, y and z: more x bends it forward, more y turns it to its own left, more z tips it to its own right); `reach` a hand brought to a place - `at` where its wrist goes, centimeters in the frame of `from` (its chest where it says none) as the pose has turned it so far, written for a figure 165 cm tall and scaled to its own; `pole` the way its elbow points; `palm` the way its palm faces and `along` the way its fingers point, in that frame (left out, it follows its forearm) - and `hands` which shape each hand takes (relaxed where it says none).",
+	"blurb": "Whole-body poses every 3D figure takes (FigureBody.pose), each written with its gesture on the figure's own left and mirrored for its right: `turn` each joint's turn from rest (degrees about its x, y and z: more x bends it forward, more y turns it to its own left, more z tips it to its own right); `reach` a hand brought to a place - `at` where its wrist goes, centimeters in the frame of `from` (its chest where it says none) as the pose has turned it so far, written for a figure 165 cm tall and scaled to its own; `pole` the way its elbow points; `palm` the way its palm faces and `along` the way its fingers point, in that frame (left out, it follows its forearm) - and `hands` which shape each hand takes (relaxed where it says none); `seat` true for one sitting on something, drawn under it as a plain block. A posed figure stands on the lowest of its knees and feet (FigureBody.grounded).",
 	"poses": {
 		"stand": {"label": "Standing", "blurb": "As built: weight on both feet, arms down.", "turn": {}},
 		"crossed": {"label": "Arms crossed", "blurb": "Both forearms across the body below the chest, its left in front, each hand at the other arm: unconvinced, or waiting it out.",
@@ -76,6 +76,26 @@
 		"wave": {"label": "Waving", "blurb": "Its left hand up beside its head, open, palm out.",
 			"turn": {"head": [0, 0, -3]},
 			"reach": {"hand_l": {"at": [30, 44, 6], "pole": [1, -0.6, -0.2], "along": [0.1, 1, 0], "palm": [0, 0, 1]}},
-			"hands": {"l": "open"}}
+			"hands": {"l": "open"}},
+		"walk_1": {"label": "Walking, left foot down", "blurb": "Mid-stride, walking the way it faces: its left heel striking the ground ahead, the right foot pushing off behind, the right arm swung forward and the left back. The first of a walk's four drawings.",
+			"turn": {"hips": [0, 4, 0], "chest": [4, -8, 0], "head": [-3, 4, 0], "thigh_l": [-24, 0, 0], "shin_l": [6, 0, 0], "foot_l": [-12, 0, 0], "thigh_r": [20, 0, 0], "shin_r": [14, 0, 0], "foot_r": [16, 0, 0], "upper_arm_l": [20, 0, 0], "forearm_l": [-8, 0, 0], "upper_arm_r": [-22, 0, 0], "forearm_r": [-24, 0, 0]}},
+		"walk_2": {"label": "Walking, right leg passing", "blurb": "Walking the way it faces, its weight on its straight left leg, the right knee bent and passing forward with its foot lifted, the arms near its sides. The second of a walk's four drawings.",
+			"turn": {"chest": [4, 0, 0], "head": [-3, 0, 0], "thigh_l": [2, 0, 0], "shin_l": [2, 0, 0], "thigh_r": [-18, 0, 0], "shin_r": [46, 0, 0], "foot_r": [12, 0, 0], "upper_arm_l": [4, 0, 0], "forearm_l": [-10, 0, 0], "upper_arm_r": [-4, 0, 0], "forearm_r": [-14, 0, 0]}},
+		"walk_3": {"label": "Walking, right foot down", "blurb": "Mid-stride, walking the way it faces: its right heel striking the ground ahead, the left foot pushing off behind, the left arm swung forward and the right back. The third of a walk's four drawings.",
+			"turn": {"hips": [0, -4, 0], "chest": [4, 8, 0], "head": [-3, -4, 0], "thigh_r": [-24, 0, 0], "shin_r": [6, 0, 0], "foot_r": [-12, 0, 0], "thigh_l": [20, 0, 0], "shin_l": [14, 0, 0], "foot_l": [16, 0, 0], "upper_arm_r": [20, 0, 0], "forearm_r": [-8, 0, 0], "upper_arm_l": [-22, 0, 0], "forearm_l": [-24, 0, 0]}},
+		"walk_4": {"label": "Walking, left leg passing", "blurb": "Walking the way it faces, its weight on its straight right leg, the left knee bent and passing forward with its foot lifted, the arms near its sides. The last of a walk's four drawings.",
+			"turn": {"chest": [4, 0, 0], "head": [-3, 0, 0], "thigh_r": [2, 0, 0], "shin_r": [2, 0, 0], "thigh_l": [-18, 0, 0], "shin_l": [46, 0, 0], "foot_l": [12, 0, 0], "upper_arm_r": [4, 0, 0], "forearm_r": [-10, 0, 0], "upper_arm_l": [-4, 0, 0], "forearm_l": [-14, 0, 0]}},
+		"sit": {"label": "Sitting", "blurb": "Sitting on something knee high, its thighs level and its feet on the ground, its hands resting on its knees, leaning forward a little.", "seat": true,
+			"turn": {"chest": [8, 0, 0], "head": [-6, 0, 0], "thigh_l": [-88, 0, -6], "shin_l": [88, 0, 0], "thigh_r": [-88, 0, 6], "shin_r": [88, 0, 0], "upper_arm_l": [-28, 0, -4], "forearm_l": [-46, 0, 0], "upper_arm_r": [-28, 0, 4], "forearm_r": [-46, 0, 0]}},
+		"sit_ground": {"label": "Sitting on the ground", "blurb": "Sitting on the ground with its knees up, its forearms resting on them, leaning forward.",
+			"turn": {"chest": [16, 0, 0], "head": [-14, 0, 0], "thigh_l": [-140, 0, -10], "shin_l": [135, 0, 0], "foot_l": [5, 0, 0], "thigh_r": [-140, 0, 10], "shin_r": [135, 0, 0], "foot_r": [5, 0, 0], "upper_arm_l": [-62, 0, -6], "forearm_l": [-48, 0, 0], "upper_arm_r": [-62, 0, 6], "forearm_r": [-48, 0, 0]}},
+		"crouch": {"label": "Crouching", "blurb": "Squatting down low on its heels, its knees apart, leaning forward to look at something on the ground, its forearms over its knees.",
+			"turn": {"chest": [30, 0, 0], "head": [-24, 0, 0], "thigh_l": [-96, 0, -12], "shin_l": [124, 0, 0], "foot_l": [-28, 0, 0], "thigh_r": [-96, 0, 12], "shin_r": [124, 0, 0], "foot_r": [-28, 0, 0], "upper_arm_l": [-44, 0, -8], "forearm_l": [-40, 0, 0], "upper_arm_r": [-44, 0, 8], "forearm_r": [-40, 0, 0]}},
+		"kneel": {"label": "Kneeling", "blurb": "Down on its left knee, its right foot planted ahead with that knee up, upright, its hands at rest on the raised knee.",
+			"turn": {"chest": [6, 0, 0], "head": [-4, 0, 0], "thigh_l": [0, 0, 0], "shin_l": [90, 0, 0], "foot_l": [90, 0, 0], "thigh_r": [-104, 0, 0], "shin_r": [100, 0, 0], "upper_arm_l": [-30, 0, 10], "forearm_l": [-50, 0, 0], "upper_arm_r": [-30, 0, -6], "forearm_r": [-60, 0, 0]}},
+		"look_away": {"label": "Looking away", "blurb": "Standing, its head turned away from who it talks to and its shoulders following a little: not listening, or looking at something else.",
+			"turn": {"chest": [0, -14, 0], "head": [0, -46, 0]}},
+		"lean_in": {"label": "Leaning in", "blurb": "Standing, leaning toward who it talks to from the hips, its head forward: interested, or making a point quietly.",
+			"turn": {"chest": [26, 8, 0], "neck": [6, 0, 0], "head": [-16, 0, 0]}}
 	}
 }

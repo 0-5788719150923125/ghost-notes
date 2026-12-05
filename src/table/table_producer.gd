@@ -385,6 +385,11 @@ func _land_own_table() -> void:
 
 
 ## [param extra]: more of the job's spec - its tools and their timeout (see [method _make_table]).
+## Whether the writer picked, on the model picked for it, takes tools ([method AgentBackend.takes_tools]).
+func _writer_takes_tools() -> bool:
+	return TextGen.make(String(spec.get("writer", "claude"))).takes_tools(String(spec.get("writer_model", "")))
+
+
 func _submit_text(step: String, p: Dictionary, tier: String, extra: Dictionary = {}) -> void:
 	_tries[step] = int(_tries.get(step, 0)) + 1
 	if not p.has("system") or not p.has("prompt"):
@@ -1069,7 +1074,7 @@ func _make_prep() -> void:
 	if people.size() < 2:
 		_errors["prep"] = "a game needs a game master and a player: give the show at least two voices"
 		return
-	if not TextGen.make(String(spec.get("writer", "claude"))).takes_tools():
+	if not _writer_takes_tools():
 		_errors["prep"] = "its writer cannot use tools, and a game is played with them: pick another"
 		return
 	var toolset := GamePrepTools.new(episode.job_dir("prep"), episode.seed, people.slice(1))
@@ -1149,7 +1154,7 @@ func _diorama() -> Dictionary:
 ## played (`minis`), each figure modeled for this show's earlier nights handed in already.
 func _make_models(step: String) -> void:
 	_close_tools(step)
-	if not TextGen.make(String(spec.get("writer", "claude"))).takes_tools():
+	if not _writer_takes_tools():
 		_errors[step] = "its writer cannot use tools, and a model is made with them: pick another"
 		return
 	var toolset := DioramaTools.new(episode.job_dir(step), episode.seed, "land" if step == "diorama" else "figures")
@@ -1241,7 +1246,7 @@ func _land_scene(step: String, handed: String) -> String:
 
 
 ## The session, gathered for the table and the painter (`game.json`): everything that happened, who sits where with which dice,
-## and each thing it asked to be painted, once.
+## each thing it asked to be painted, once, and whether its pictures are held to ink (`ink`, [method TableLook.ink_of]).
 func _write_game() -> String:
 	var people := _people()
 	var prep: Variant = episode.read_json("prep")
@@ -1249,6 +1254,9 @@ func _write_game() -> String:
 	var diorama := _diorama()
 	var game := GameBoard.gather(episode.events_before(""), people, prep_d, spec.get("seats", {})
 		if spec.get("seats") is Dictionary else {}, GameDiorama.board_of(diorama) if not diorama.is_empty() else {})
+	var plan: Variant = episode.read_json("plan")
+	if plan is Dictionary and TableLook.ink_of(plan as Dictionary):
+		game["ink"] = true
 	return episode.write_json("game", game)
 
 
@@ -1743,7 +1751,7 @@ func _make_table() -> void:
 	# a table an earlier run handed in is not this run's answer, whoever writes this one
 	Files.remove(episode.job_dir("table").path_join(SetDresserTools.SUBMITTED))
 	var extra := {}
-	if TextGen.make(String(spec.get("writer", "claude"))).takes_tools():
+	if _writer_takes_tools():
 		var toolset := SetDresserTools.new(episode, _plan(), episode.job_dir("table"), String(spec.get("title", "")),
 			_byline(), spec.get("fixed", {}) if spec.get("fixed") is Dictionary else {})
 		var url := AgentTools.open(episode.job_dir("table"), toolset)
@@ -1801,7 +1809,7 @@ func _make_model() -> void:
 			earlier.append((e as Dictionary)["model"])
 	var extra := {}
 	var looks := 0
-	if TextGen.make(String(spec.get("writer", "claude"))).takes_tools():
+	if _writer_takes_tools():
 		var toolset := ModelTools.new(episode.job_dir("model"))
 		var url := AgentTools.open(episode.job_dir("model"), toolset)
 		if not url.is_empty():
@@ -1843,7 +1851,7 @@ func _make_skin() -> void:
 	var palette: Array = Skins.face_palette(ref) if ref != null and not ref.is_empty() else []
 		# painted again at the table, an operation at a time, by a painter that sees each land (PainterTools), where there is a
 		# picture and a writer that takes tools; else traced as a design
-	if not palette.is_empty() and TextGen.make(String(spec.get("writer", "claude"))).takes_tools():
+	if not palette.is_empty() and _writer_takes_tools():
 		var tbl: Variant = episode.read_json("table")
 		var painter := PainterTools.new(episode.job_dir("skin"), tbl if tbl is Dictionary else {}, _plan(), face)
 		if painter.ready():
@@ -1860,7 +1868,7 @@ func _make_skin() -> void:
 		painter.release()
 	var extra := {}
 	var looks := 0
-	if TextGen.make(String(spec.get("writer", "claude"))).takes_tools():
+	if _writer_takes_tools():
 		var toolset := DecoratorTools.new(episode.job_dir("skin"), surfaces)
 		toolset.reference = face if not palette.is_empty() else ""
 		var url := AgentTools.open(episode.job_dir("skin"), toolset)
@@ -1924,7 +1932,7 @@ func _make_acts() -> void:
 	var tbl: Dictionary = table if table is Dictionary else {}
 	var extra := {}
 	var looks := 0
-	if TextGen.make(String(spec.get("writer", "claude"))).takes_tools():
+	if _writer_takes_tools():
 		var toolset := PuppeteerTools.new(episode, _plan(), episode.job_dir("acts"), tbl)
 		var url := AgentTools.open(episode.job_dir("acts"), toolset)
 		if not url.is_empty():
@@ -2857,8 +2865,7 @@ func _make_solve() -> void:
 	if not lacks.is_empty():
 		_waiting["solve"] = "waiting for %s to be installed" % " and ".join(lacks)
 		return
-	var writer := String(spec.get("writer", "claude"))
-	if not TextGen.has(writer) or not TextGen.make(writer).takes_tools():
+	if not TextGen.has(String(spec.get("writer", "claude"))) or not _writer_takes_tools():
 		_errors["solve"] = "the writer picked takes no tools, and a problem is worked with them: pick one that does"
 		return
 	if SolverTools.kind_of(problem) == "computation" and not SolverTools.can_run():

@@ -1534,10 +1534,14 @@ _HOT_IF =re.compile(r"(?:if|elif)\s+(.+?):\s*(.*)$")
 _HOT_BUILT = re.compile(r"var\s+(\w+)\s*(?::\s*[\w\[\]]+\s*)?:?=\s*[{\[]")
 _HOT_RECEIVER = re.compile(r"(\w+)(?:\.\w+|\[[^\]]*\]|\([^()]*\))*$")
 # An `if` that asks whether something changed, landed, is building or finished (or a profile is kept): what is under it runs when
-# that happens, not every frame. A first build (`== null`, a bare `.is_empty()`, `not _built`) is one too.
+# that happens, not every frame. A first build (`== null`, a bare `.is_empty()`, `not _built`) is one too - of a member, held
+# across frames; asked of a parameter or a local its block gives another value (HOT_ON what it asks of, _HOT_LOCAL a local), it
+# is a fallback, run whenever the first answer is missing ([_hot_fallback]).
 HOT_GATE = re.compile(r"change|dirty|stale|version|stamp|landed|fresh|\b_?built\b|_seen|profil|task|complete|\bdone\b|finished"
                       r"|alive\(|_pid\b", re.I)
 HOT_FIRST = re.compile(r"==\s*null|(?<!not )(?<![\w.])[\w.]+\.is_empty\(\)|^not\s+(?:self\.)?_\w+$")
+HOT_ON = re.compile(r"([\w.]+)\s*==\s*null|(?<!not )(?<![\w.])([\w.]+)\.is_empty\(\)")
+_HOT_LOCAL = re.compile(r"var\s+(\w+)|for\s+(\w+)")
 # An `if` that returns (or continues) where nothing changed or landed (a revision held from before, `_plan_rev`, the same): what
 # follows it runs only when something did.
 HOT_SAME = re.compile(r"\bnot\s+[\w.]*(?:change|landed|done|finished|dirty|stale|is_task_completed|profil)|==\s*_seen\b"
@@ -1568,12 +1572,21 @@ class _HotFn:
     """A function of a script: its name, its header's line, the name of its first parameter where that is a String (else ""), and
     its body, read when first asked."""
 
-    __slots__ = ("name", "line", "first", "_lines", "_ind", "_body", "_hot")
+    __slots__ = ("name", "line", "first", "_lines", "_ind", "_body", "_hot", "_params")
 
     def __init__(self, name: str, line: int, first: str, lines: List[str], ind: int) -> None:
         self.name, self.line, self.first, self._lines, self._ind = name, line, first, lines, ind
         self._body: Optional[List[Tuple[int, int, str]]] = None
         self._hot: Optional[List[Tuple[int, str, bool]]] = None
+        self._params: Optional[set] = None
+
+    @property
+    def params(self) -> set:
+        """The names of the function's parameters, as far as its header's line says them."""
+        if self._params is None:
+            head = _HOT_FUNC_TYPES.match(self._lines[self.line - 1].strip()) if self.line > 0 else None
+            self._params = {q.split(":")[0].split("=")[0].strip() for q in head.group(2).split(",")} - {""} if head else set()
+        return self._params
 
     @property
     def body(self) -> List[Tuple[int, int, str]]:
@@ -1610,8 +1623,8 @@ class _HotFn:
     @property
     def hot(self) -> List[Tuple[int, str, bool]]:
         """The statements that run whenever the function does, each (line, code, inside a `while` or a drain): none under an
-        `if` HOT_GATE or HOT_FIRST asks, a slot's take or a memo's fill, none after an `if` that returns (or continues) where
-        HOT_SAME asks, a memo or a held value hits or nothing was taken."""
+        `if` HOT_GATE or HOT_FIRST asks (but a fallback, [_hot_fallback]), a slot's take or a memo's fill, none after an `if`
+        that returns (or continues) where HOT_SAME asks, a memo or a held value hits or nothing was taken."""
         if self._hot is None:
             out: List[Tuple[int, str, bool]] = []
             stack: List[Tuple[float, bool, bool]] = []  # (indent, gated, a while's)
@@ -1651,7 +1664,8 @@ class _HotFn:
                 if returns and (HOT_SAME.search(cond) or _hot_hit(cond, ret, decl, body, k)
                                 or _hot_took(cond, decl, emptied)):
                     stack.append((ind - 0.5, True, False))  # what follows in this block runs only when it changed
-                elif not rest and (HOT_GATE.search(cond) or HOT_FIRST.search(cond) or _hot_takes(cond, body, j, k)):
+                elif not rest and (HOT_GATE.search(cond) or _hot_takes(cond, body, j, k)
+                                   or HOT_FIRST.search(cond) and not _hot_fallback(cond, body, j, k, self.params)):
                     stack.append((ind, True, False))
             self._hot = out
         return self._hot
@@ -1663,6 +1677,31 @@ class _HotFn:
             return False
         rx = re.compile(rf"(?:[\w.]*\.)?{m.group('q')}\s*=[^=]|{m.group('q')}\.clear\(\)")
         return any(rx.match(c) for _l, _i, c in self.body[j + 1:])
+
+
+def _hot_fallback(cond: str, body: List[Tuple[int, int, str]], j: int, k: int, params: set) -> bool:
+    """Whether the `if [cond]` at statement [j] of [body] (its block to [k]), a first build by HOT_FIRST, is a fallback: it asks
+    only of parameters or locals (a loop's among them) and its block gives each another value, never stored anywhere after - so
+    it runs whenever the first answer is missing (`var pose = _pick_up_pose(base)`, then `if pose == null: pose =
+    _set_down_pose(base)`). Asked of a member (`_x`, `self._x`, `x.y`), it is a memo's fill; so is a block that builds without
+    giving the local a value, and a local stored after (`if got == null: got = _make(k)` and `_made[k] = got`)."""
+    ons = [a or b for a, b in HOT_ON.findall(cond)]
+    local = set(params)
+    for _l, _i, c in body[:j]:
+        m = _HOT_LOCAL.match(c)
+        if m:
+            local.add(m.group(1) or m.group(2))
+    for on in ons:
+        if on not in local:
+            return False
+        w = re.escape(on)
+        if not any(re.match(rf"{w}\s*=[^=]", c) for _l, _i, c in body[j + 1:k]):
+            return False  # (the block builds something else: a first build)
+        kept = re.compile(rf"(?:self\.)?([\w.]+)(?:\[[^\]]*\])*\s*=\s*{w}(?:\s+as\s+[\w.]+)?"
+                          rf"|.*\.(?:append|push_back)\(\s*{w}\s*\)")
+        if any((m := kept.fullmatch(c)) and m.group(1) not in local for _l, _i, c in body[j + 1:]):
+            return False  # (the value is kept: a memo's fill)
+    return bool(ons)
 
 
 def _hot_hit(cond: str, ret: str, decl: Dict[str, str], body: List[Tuple[int, int, str]], k: int) -> bool:
@@ -2042,7 +2081,9 @@ def check_hot_path() -> None:
     Callable a class holds that such a statement calls (`state.open_now.call()`, `page_pad.call()`: its owner's own, a part's
     beside it, its declaration's default; never one set on a member of the same name of an unrelated class, where both
     receivers' types are known). A statement runs whenever its function does when it is not under an `if` asking whether
-    something changed, landed, is building or finished (HOT_GATE) or a first build (HOT_FIRST), not after an `if` that returns
+    something changed, landed, is building or finished (HOT_GATE) or a first build (HOT_FIRST) - but a fallback, asked of a
+    parameter or a local its block gives another value never stored after (`var pose = _pick_up_pose(base)`, `if pose == null:
+    pose = _set_down_pose(base)`), runs whenever the first answer is missing and is followed - not after an `if` that returns
     or continues where nothing changed or landed (HOT_SAME, a revision held from before among it; a guard such as
     `if _rig == null: return` hides nothing), and not inside a `while` (a drain of what arrived). What runs only as data
     arrives is known by its shape too: not after a memo's hit or a held value's returned (`if m.has(k): return m[k]`,
@@ -2068,10 +2109,10 @@ def check_hot_path() -> None:
     under a change test, after a return where the document is the same and in a panel's `_process` must not; each arrival
     guard's read behind it must not, and the same read beside a look-alike that guards nothing must (a memo never stored, a
     fill that fills nothing, a value made fresh, a slot never emptied, a `for` over what is shown, a revision never held, a call
-    that is no cut); a frame calling a state's held Callables must reach the reads of what its owner, a part beside it and a
-    lambda set on them, by way of the state's own default, and not what is set on a member of the same name of another class,
-    and its twin reading typed members must not be reported; and a listed function gone, one past its count and one under it
-    must be reported.
+    that is no cut, a local's fallback beside a member's first build, a local's memo never stored); a frame calling a state's
+    held Callables must reach the reads of what its owner, a part beside it and a lambda set on them, by way of the state's own
+    default, and not what is set on a member of the same name of another class, and its twin reading typed members must not be
+    reported; and a listed function gone, one past its count and one under it must be reported.
     """
     hooks = [("FormatPart", ("advance",), "Format.advance")]
     base = {"format/format_part": "extends Node\nclass_name FormatPart\n"}
@@ -2108,8 +2149,13 @@ def check_hot_path() -> None:
               "rev": ('\tif rev == _plan_rev:\n\t\treturn\n\tvar v = _rows["rev"]\n',
                       '\tif rev == plan_rev:\n\t\treturn\n\tvar v = _rows["rev"]\n'),
               "cut": ('\tif _heard():\n\t\t_begin_transition()\n', '\tif _heard():\n\t\t_begin_motion()\n'),
-              "again": ('\tif _heard():\n\t\t_restart(k)\n', '\tif _heard():\n\t\t_restore(k)\n')}
-    callee = {"drain": "_fall", "typed_drain": "_sink", "cut": "_begin_transition", "again": "_restart"}
+              "again": ('\tif _heard():\n\t\t_restart(k)\n', '\tif _heard():\n\t\t_restore(k)\n'),
+              "fallback": ('\tif _pose == null:\n\t\t_pose = _otherwise(k)\n',
+                           '\tvar pose = _ask(k)\n\tif pose == null:\n\t\tpose = _otherwise(k)\n'),
+              "refill": ('\tvar got = _poses.get(k)\n\tif got == null:\n\t\tgot = _remake(k)\n\t\t_poses[k] = got\n',
+                         '\tvar got = _poses.get(k)\n\tif got == null:\n\t\tgot = _remake(k)\n')}
+    callee = {"drain": "_fall", "typed_drain": "_sink", "cut": "_begin_transition", "again": "_restart", "fallback": "_otherwise",
+              "refill": "_remake"}
 
     def guarded(i: int) -> Dict[str, str]:
         calls = "".join(f"\t_{g}(k)\n" for g in guards)
@@ -2120,7 +2166,7 @@ def check_hot_path() -> None:
 
     unguarded = _hot_path(guarded(1), hooks)
     held = {k.split(".", 1)[1].lstrip("_").replace("begin_motion", "cut").replace("fall", "drain").replace("sink", "typed_drain")
-            .replace("restore", "again") for k in unguarded}
+            .replace("restore", "again").replace("otherwise", "fallback").replace("remake", "refill") for k in unguarded}
     caught = _hot_path(planted, hooks)
 
     # A state's held Callables called by a frame: what its owner and a part beside it set on them, a lambda among it, and its

@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## scene_fields_check - what a scene can be told ([method GhostScene.choice], [method GhostScene.number],
 ## [method GhostScene.fields_of]; next/structure.md). Every scene with settings, each setting in turn, a scene written
@@ -26,17 +26,9 @@ const SEEDS := 48
 ## A scene's state is written out this deep into what it made (its lens, layers, particles).
 const DEPTH := 2
 
-var _fails := 0
-
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

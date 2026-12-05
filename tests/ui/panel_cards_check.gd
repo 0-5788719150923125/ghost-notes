@@ -14,6 +14,11 @@ extends Node
 ##   does - a component's card the blurb of its row, the words "+" offered it with. "+"'s own tooltips are folded as each
 ##   is shown (Boot.fold_tooltip): no line wider than a tooltip is let be.
 ##
+## - A chip follows its card as it is shown or hidden, at once and with no frame of its own; one hidden while its panel was
+##   hidden is followed as the panel shows again. A component's × is grayed, with the reason, as its blocker says so: as the
+##   blocker is set, as the pointer comes over it and as the panel's owner says it changed - and only then (the control: the
+##   blocker's answer changed, the × stays as it was; neither runs a `_process`).
+##
 ## Controls: before the press the last card lies in the bottom pile, or "brought" proves nothing. A card made with no
 ## blurb must not pass as saying what it is for, and the menu's widest blurb must be wider than a tooltip unfolded. The
 ## deck's own mechanics (where a press brings a card, the piles, the fan) are panel_deck_check's.
@@ -137,11 +142,46 @@ func _note_panel() -> void:
 		var want := String((Components.REGISTRY.get(rows.get(card.title, ""), {"blurb": "?"}) as Dictionary)["blurb"])
 		_ok(card.blurb == want and _says(card, np._panel.card_row), "...'%s' says its component's blurb on its bar and its chip"
 			% card.title)
+	_follows(np._panel, cards[1])
 	await _menu_folds(np._panel)
 	np.queue_free()
 	await _settle(1)
 	Files.remove(note)
 	Files.remove(note.get_base_dir())
+
+
+## [param card]'s chip and × on [param panel] follow what they show by what is said, never by looking each frame.
+func _follows(panel: SidePanel, card: Card) -> void:
+	var chip: Button = panel.card_row._chips[card]
+	var looks := func(o: Object) -> bool: return (o.get_script() as Script).get_script_method_list().any(
+		func(m: Dictionary) -> bool: return String(m["name"]) == "_process")
+	_ok(not looks.call(panel.card_row) and not looks.call(panel), "the control: neither the chips nor the panel run a _process")
+	card.visible = false
+	_ok(not chip.visible, "a card hidden hides its chip at once")
+	card.visible = true
+	_ok(chip.visible, "...and shown, shows it")
+	panel.visible = false
+	card.visible = false
+	panel.visible = true
+	_ok(not chip.visible, "a card hidden while its panel was hidden has no chip as the panel shows again")
+	card.visible = true
+	var x: Button = null
+	for row: Variant in panel._detach_buttons:
+		if (row as Array)[1] == "sound":
+			x = (row as Array)[0]
+	if x == null:
+		_ok(false, "the Sound card has its ×")
+		return
+	var why := ["The song plays this note."]
+	panel.detach_blocker = func(_key: String) -> String: return String(why[0])
+	_ok(x.disabled and x.tooltip_text == why[0], "a blocker set grays the × with its reason: '%s'" % x.tooltip_text)
+	why[0] = ""
+	_ok(x.disabled, "the control: its answer changed and nobody said so, the × stays as it was")
+	x.mouse_entered.emit()
+	_ok(not x.disabled and x.tooltip_text.begins_with("Detach"), "...and the pointer over it asks again: '%s'" % x.tooltip_text)
+	why[0] = "Not now."
+	panel.follow_detach()
+	_ok(x.disabled and x.tooltip_text == "Not now.", "the owner saying it changed grays it again")
 
 
 ## What a card says it is for: a blurb, its bar's tooltip, and its chip's tooltip leading with it (a chip in [param row];

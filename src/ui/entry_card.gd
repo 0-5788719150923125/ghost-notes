@@ -45,8 +45,7 @@ var _color := Color(0.72, 0.74, 0.78)
 
 ## An entry called [param name], said by [param line] under it, [param tip] on hover.
 func _init(name: String, line := "", tip := "") -> void:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
+	var col := Controls.column(4)
 	add_child(col)
 	_head = HBoxContainer.new()
 	_head.add_theme_constant_override("separation", 8)
@@ -137,7 +136,7 @@ static func _snug(top: float) -> Button:
 
 func _ready() -> void:
 	# framed in the color of the card it is on
-	var card := card_of(self)
+	var card := Card.holding(self)
 	if card != null:
 		_color = card.color()
 	_show()
@@ -177,17 +176,9 @@ func _pressed(e: InputEvent) -> void:
 	_head.accept_event()
 	open = not open
 	toggled.emit(open)
-	var card := card_of(self)
+	var card := Card.holding(self)
 	if open and card != null:
 		card.reveal_part(self)
-
-
-## The card [param from] is on, null for none.
-static func card_of(from: Node) -> Card:
-	var n: Node = from.get_parent()
-	while n != null and not (n is Card):
-		n = n.get_parent()
-	return n as Card
 
 
 func _x_pressed() -> void:
@@ -223,11 +214,8 @@ func _show() -> void:
 func _style() -> void:
 	if options == null:
 		return
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(1, 1, 1, 0.07 if _hover and opens() else (0.05 if open else 0.03))
-	s.border_color = Color(_color, 0.45 if open or _hover else 0.28)
-	s.set_border_width_all(1)
-	s.set_corner_radius_all(4)
+	var s := Controls.box(Color(1, 1, 1, 0.07 if _hover and opens() else (0.05 if open else 0.03)), 4,
+		Color(_color, 0.45 if open or _hover else 0.28), 1)
 	s.content_margin_left = 6
 	s.content_margin_right = 2
 	s.content_margin_top = 4

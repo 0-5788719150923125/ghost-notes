@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-17 scripts, 4,130 lines; the aim is under 5,000.
+17 scripts, 4,145 lines; the aim is under 5,000.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -14,7 +14,7 @@
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
 | [`DataPath`](#datapath) | 154 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Facets`](#facets) | 214 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
-| [`Files`](#files) | 429 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
+| [`Files`](#files) | 444 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
 | [`FrontMatter`](#frontmatter) | 378 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
@@ -87,7 +87,7 @@ Offers `all`, `laid`, `properties`, `fields`, `wrong`, `held`, `made`, `as_made`
 
 ## Files
 
-[`src/core/files.gd`](../src/core/files.gd), 429 lines.
+[`src/core/files.gd`](../src/core/files.gd), 444 lines.
 
 Files - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, `save_image`, `save_wav`, `save_config`, `copy`; `put_in_place` for a part another program wrote), so a crash mid-write never leaves half a file where a whole one was, and two writers never share a part. What is written as it goes - a log, a stream a program reads while it grows, a file appended to - is opened by `stream`, and a file changed where it stands (a header written last) by `patch`. `docs.py --check` fails a file opened for writing, a picture, a sound or a config saved, a file copied, or a part moved into place anywhere else. A path may be `user://`, `res://` or absolute. Since every write lands here, so does knowing when a file read often must be read again (`held`).
 
@@ -95,7 +95,7 @@ IT IS THE ONE PLACE A FILE IS TAKEN AWAY too (`remove`, `remove_tree`, `trash`; 
 
 Test: tests/core/files_check.gd.
 
-Offers `held`, `settings`, `authors_writable`, `write_text`, `write_private`, `write_json`, `write_bytes`, `write_with`, `save_image`, `save_wav`, `copy`, `save_config`, `put_in_place`, `part_of`, `stream`, `patch`, `remove`, `remove_tree`, `trash`, `unremovable`, `is_probe_launch`, `size_of`, `entries`, `entries_held`.
+Offers `held`, `settings`, `authors_writable`, `write_text`, `write_private`, `write_json`, `write_bytes`, `write_with`, `save_image`, `save_wav`, `copy`, `save_config`, `put_in_place`, `part_of`, `stream`, `patch`, `remove`, `remove_tree`, `move`, `trash`, `unremovable`, `is_probe_launch`, `size_of`, `entries`, `entries_held`.
 
 ## FrontMatter
 

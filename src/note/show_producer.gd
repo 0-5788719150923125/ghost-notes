@@ -512,7 +512,8 @@ func _resume_info(step: String) -> Dictionary:
 	if not (job.get("system") is String) or not (job.get("prompt") is String) \
 			or not (job.get("images", []) is Array) or not (request.get("spec", {}) is Dictionary):
 		return {}
-	if not TextGen.has(String(job.get("backend", ""))) or not TextGen.make(String(job["backend"])).takes_tools():
+	var backend := String(job.get("backend", ""))
+	if not TextGen.has(backend) or not TextGen.make(backend).takes_tools(String(job.get("model", ""))):
 		return {}
 	if not bool(data.get("legacy", false)) \
 		and (checkpoint.is_empty() or String(checkpoint.get("script", "")) != String(request["script"])):

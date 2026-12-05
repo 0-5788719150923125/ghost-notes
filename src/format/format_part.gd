@@ -282,6 +282,28 @@ static func heard_phones(subs: Object) -> Array:
 	return p if p is Array else []
 
 
+## The words heard as a frame reads them: when each began and ended on the words' clock ([method heard_words]' `t0` and `t1`),
+## read on as they grow, and from the first again where they are another reading's ([method read_on]).
+class Heard:
+	extends RefCounted
+	var t0 := PackedFloat64Array()
+	var t1 := PackedFloat64Array()
+	var _of: Array = []
+
+	## [param subs]' words read on: only those added since, every one where they are another array or fewer.
+	func read_on(subs: Object) -> Heard:
+		var words := FormatPart.heard_words(subs)
+		if not is_same(_of, words) or words.size() < t0.size():
+			_of = words
+			t0.clear()
+			t1.clear()
+		for i in range(t0.size(), words.size()):
+			var w: Dictionary = words[i]
+			t0.append(float(w.get("t0", 0.0)))
+			t1.append(float(w.get("t1", 0.0)))
+		return self
+
+
 ## Every frame, after the Director has advanced ([method Format.advance]).
 func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	pass

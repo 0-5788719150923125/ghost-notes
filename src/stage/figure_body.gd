@@ -10,20 +10,29 @@ class_name FigureBody
 ##
 ## A figure faces +z with its own left at +x, centimeters, its feet on y = 0. A turn is a Quaternion from a joint's rest, in its
 ## parent's frame; every joint's rest frame is the figure's own axes, so a pose written for one figure suits every other. A pose
-## is written with its gesture on its left and mirrored onto its right ([method flipped]).
+## is written with its gesture on its left and mirrored onto its right ([method flipped]). A posed figure stands on the lowest of
+## its knees and feet ([method grounded]). A key pose is seen from one of its VIEWS (data/figures/views.json, [method
+## view_camera]), named in its key after an `@` ([method key_of]).
 ##
 ## Test: tests/stage/figure_body_unit.gd.
 
 const BODY_FILE := "res://data/figures/body.json"
 const POSES_FILE := "res://data/figures/poses.json"
+const VIEWS_FILE := "res://data/figures/views.json"
+## The view a pose's key names when it names none, and what parts a view from a pose in a key.
+const FIRST_VIEW := "three_quarter"
+const VIEW_MARK := "@"
 ## The height a pose's distances are written for (centimeters): a figure of another height has them scaled to its own.
 const WRITTEN_TALL := 165.0
 ## The most of its length a limb reaches: never locked straight.
 const REACH_MOST := 0.995
+## The joints a figure stands on: the lowest of its knees and feet touches the ground, whatever its pose.
+const STANDS_ON := ["shin_l", "shin_r", "foot_l", "foot_r", "foot_l_tip", "foot_r_tip"]
 
 static var BODY: Dictionary = _read(BODY_FILE)
 static var POSES: Dictionary = (_read(POSES_FILE).get("poses", {}) as Dictionary)
 static var JOINTS: Dictionary = (BODY.get("joints", {}) as Dictionary)
+static var VIEWS: Dictionary = (_read(VIEWS_FILE).get("views", {}) as Dictionary)
 ## Every joint, parents first.
 static var ORDER: PackedStringArray = _order()
 
@@ -64,6 +73,44 @@ static func tall_of(rest: Dictionary) -> float:
 	for v: Variant in rest.values():
 		top = maxf(top, (v as Vector3).y)
 	return top
+
+
+## The pose a key names ([constant VIEW_MARK] parts it from its view): `walk_1@profile` is `walk_1`.
+static func pose_of(key: String) -> String:
+	return key.get_slice(VIEW_MARK, 0)
+
+
+## The view a key names: what follows [constant VIEW_MARK], else [constant FIRST_VIEW].
+static func view_of(key: String) -> String:
+	return key.get_slice(VIEW_MARK, 1) if key.contains(VIEW_MARK) else FIRST_VIEW
+
+
+## The key of pose [param pose] seen from view [param view]: the pose alone in [constant FIRST_VIEW].
+static func key_of(pose: String, view: String) -> String:
+	return pose if view.is_empty() or view == FIRST_VIEW else pose + VIEW_MARK + view
+
+
+## Where a camera [param dist] from a figure [param tall] high (any unit) stands for view [param view] (a row of [member VIEWS]),
+## and the point it looks at: `[eye, look]`.
+static func view_camera(view: String, tall: float, dist: float) -> Array:
+	var v: Dictionary = VIEWS.get(view, VIEWS.get(FIRST_VIEW, {}))
+	var yaw := deg_to_rad(float(v.get("yaw", 28.0)))
+	var pitch := deg_to_rad(float(v.get("pitch", 0.0)))
+	var look := Vector3(0, float(v.get("look", 0.52)) * tall, 0)
+	return [look + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist, look]
+
+
+## How far a figure at rest as [param rest] is raised (centimeters, below zero lowered) when turned as [param turns], so the
+## lowest of its knees and feet ([constant STANDS_ON]) is as low as at rest: a crouch drops, a kneel rests on its knee.
+static func grounded(rest: Dictionary, turns: Dictionary) -> float:
+	var f := frames(rest, turns)
+	var at_rest := INF
+	var posed := INF
+	for j: String in STANDS_ON:
+		if rest.has(j) and f.has(j):
+			at_rest = minf(at_rest, (rest[j] as Vector3).y)
+			posed = minf(posed, (f[j] as Transform3D).origin.y)
+	return 0.0 if is_inf(posed) else at_rest - posed
 
 
 ## Pose [param name]'s row as written, or with its gesture on the figure's right ([param side] "r"). An unknown pose is an

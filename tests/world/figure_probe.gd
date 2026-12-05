@@ -6,9 +6,11 @@ extends SceneTree
 ##
 ##   env -u WAYLAND_SOCKET WAYLAND_DISPLAY=none xvfb-run -a -s "-screen 0 1280x1024x24" nice -n 19 godot --path . \
 ##       --log-file /scratch/figure.log --audio-driver Dummy --script tests/world/figure_probe.gd -- --figure DIR --out DIR \
-##       [--shots a,b,c] [--clip] [--size 1080] [--plain]
+##       [--shots a,b,c | --poses a,b [--yaw 28]] [--clip] [--size 1080] [--plain]
 ##
-## `--plain` draws it uncut, its shade a light gray: a stand-in for a painter to paint over (rules/cartoon/poses.yaml).
+## `--poses` draws rows of data/figures/poses.json whole, standing on the lowest of its knees and feet ([method
+## FigureBody.grounded]). `--plain` draws it uncut, its shade a light gray: a stand-in for a painter to paint over
+## (rules/cartoon/poses.yaml).
 
 ## Each shot: its pose (gesture on its left unless `side`), where the camera stands round the figure (degrees, 0 in front of
 ## it, more toward its own left) and how much of it the picture holds (FRAMES).
@@ -87,11 +89,19 @@ func _run() -> void:
 	if args.has("clip"):
 		await _clip(fig, rest, vp, cam, out.path_join("clip"))
 	else:
+		var shots := SHOTS.duplicate()
 		var names: Array = String(args.get("shots", "")).split(",", false) if args.has("shots") else SHOTS.keys()
+		if args.has("poses"):
+			names = []
+			for q: String in String(args["poses"]).split(",", false):
+				shots[q] = {"pose": q, "yaw": float(args.get("yaw", "28")), "frame": "full"}
+				names.append(q)
 		for n: Variant in names:
-			var shot: Dictionary = SHOTS[String(n)]
+			var shot: Dictionary = shots[String(n)]
 			var side := String(shot.get("side", "l"))
-			FigureBuild.pose(fig, FigureBody.pose(String(shot["pose"]), side, rest), FigureBody.hands(String(shot["pose"]), side))
+			var turns := FigureBody.pose(String(shot["pose"]), side, rest)
+			FigureBuild.pose(fig, turns, FigureBody.hands(String(shot["pose"]), side))
+			(fig["node"] as Node3D).position.y = FigureBody.grounded(rest, turns) / 100.0
 			_aim(cam, float(shot["yaw"]), String(shot["frame"]))
 			var img := await _shot(vp)
 			img.save_png(out.path_join("%s.png" % n))

@@ -64,17 +64,14 @@ func _init(what := "prop", start := {}) -> void:
 	for side: Variant in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, 10)
 	add_child(pad)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	var col := Controls.column(8)
 	pad.add_child(col)
 	_head = Label.new()
 	_head.text = String(words.get("title", "Refine"))
 	_head.add_theme_font_size_override("font_size", 14)
 	_head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(_head)
-	var say := Label.new()
-	say.text = String(words["say"])
-	say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var say := Controls.words(String(words["say"]))
 	col.add_child(say)
 	_text = TextEdit.new()
 	_text.custom_minimum_size = Vector2(0, 110)
@@ -102,8 +99,7 @@ func _init(what := "prop", start := {}) -> void:
 	_line.add_theme_font_size_override("font_size", 11)
 	_line.modulate = Color(1, 1, 1, 0.8)
 	col.add_child(_line)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Controls.row(8)
 	col.add_child(row)
 	var room := Control.new()
 	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL

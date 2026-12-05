@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## What the sun's screens draw is what [Lights] reckons: the set dresser is told how much of the table the sun reaches through a
 ## window, leaves, a lattice, an awning or a parasol from the CPU's own reckoning ([method Lights.sunlit]), and the shader
@@ -18,17 +18,9 @@ const H := 720
 ## The stretch of table photographed (x, z; meters).
 const RECT := Rect2(-0.6, -0.5, 1.2, 0.9)
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

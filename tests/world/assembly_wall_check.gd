@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## assembly_wall_check: what is in a vessel stays in it, and what falls is still there ([method AssemblyWorld.add_vessel],
 ## [AssemblyBake]; next/assembly.md). assembly_bake_check's own wall test looks at where a piece's origin
@@ -25,18 +25,11 @@ const PROFILE := [[0.0, 0.0], [0.125, 0.0], [0.131, 0.006], [0.147, 0.082], [0.1
 const COLORS := {"red": "#b3261e", "tan": "#c9b185", "gray": "#8b8d8f"}
 const FLOOR_Y := -0.72
 
-var _fails := 0
 var _spaces: Array[RID] = []
 
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

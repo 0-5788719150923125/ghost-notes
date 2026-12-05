@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## take_play_check - the kept take plays as the session's audio ([method ReadingStream.play],
 ## [method ReadingPanel.kept_take]; next/editing.md step 3), so a seek is a seek inside one file.
@@ -20,7 +20,6 @@ const BODY := "One two three. Four five six."
 const SR := 22050
 const SECONDS := 3.0
 
-var _fails := 0
 var _ed: ReadingPanel
 var _begun := 0
 var _ended := 0
@@ -161,9 +160,3 @@ func _ready() -> void:
 		return
 	print("take_play_check: %d FAILED" % _fails)
 	get_tree().quit(1)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

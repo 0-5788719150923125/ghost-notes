@@ -104,8 +104,10 @@ const TOOLS := {
 			"cast": {"type": "array", "items": {"type": "object", "properties": {
 				"who": {"type": "string"}, "pose": {"type": "string"}, "thing": {"type": "string"}, "looks": {"type": "string"},
 				"height": {"type": "number"}, "facing": {"type": "string", "enum": ["left", "right"]},
-				"depth": {"type": "string", "enum": GameLedger.DEPTHS}}}},
+				"depth": {"type": "string", "enum": GameLedger.DEPTHS}, "view": {"type": "string", "enum": "{view_names}"},
+				"shadow": {"type": "boolean"}}}},
 			"close": {"type": "string"},
+			"shot": {"type": "string", "enum": "{shot_names}"},
 			"fx": {"type": "array", "items": {"type": "string"}},
 			"name": {"type": "string"}},
 		"required": ["set", "cast"], "writes": "scene", "by": "_picture"},
@@ -176,7 +178,9 @@ func instructions() -> String:
 
 func _words() -> Dictionary:
 	return {"people": ", ".join(people), "angles": StickerPoses.angles_told(), "poses": StickerPoses.told(),
-		"effects": StickerPoses.effects_told(), "angle_names": StickerPoses.ANGLES.keys(), "notations": NOTATIONS}
+		"effects": StickerPoses.effects_told(), "angle_names": StickerPoses.ANGLES.keys(), "notations": NOTATIONS,
+		"views": StickerPoses.views_told(), "view_names": FigureBody.VIEWS.keys(), "shots": StickerPoses.shots_told(),
+		"shot_names": StickerPoses.SHOTS.keys()}
 
 
 func _on_map() -> bool:

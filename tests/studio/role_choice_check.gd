@@ -28,6 +28,11 @@ func _ready() -> void:
 	_run.call_deferred()
 
 
+## What [param block] (rows built alone) keeps of part [param part]: under its generic rows' `parts`.
+static func _kept(block: Dictionary, part: String) -> Dictionary:
+	return (block.get("parts", {}) as Dictionary).get(part, {})
+
+
 func _ok(cond: bool, what: String) -> void:
 	if not cond:
 		_fails += 1
@@ -64,7 +69,7 @@ func _studio() -> void:
 	var chosen := card.make_of("camera")
 	var first_v := String(chosen.get("v", ""))
 	_ok(told.is_empty() and String(chosen.get("kept", "")) == name and not first_v.is_empty()
-		and (card.capture().get("makes", {}) as Dictionary).get("camera") == chosen,
+		and (_kept(card.capture(), "set").get("makes", {}) as Dictionary).get("camera") == chosen,
 		"control: a camera that fits is chosen and kept in the block, with its version (%s, %s)" % [told, str(chosen)])
 	var same := PropMakes.choose_kept("camera", name, chosen)
 	_ok(not bool(same["changed"]) and sp.refined("role:camera", name).is_empty() and card.make_of("camera") == chosen,
@@ -100,7 +105,7 @@ func _dispatch() -> void:
 	var told := dp.refined("role:terminal", name)
 	var chosen: Dictionary = (fmt.things().get("terminal", {}) as Dictionary).duplicate(true)
 	_ok(told.is_empty() and String(chosen.get("kept", "")) == name and not String(chosen.get("v", "")).is_empty()
-		and (fmt.capture().get("things", {}) as Dictionary).get("terminal") == chosen,
+		and (_kept(fmt.capture(), "dispatch").get("things", {}) as Dictionary).get("terminal") == chosen,
 		"control: a terminal that fits is chosen and kept in the block, with its version (%s, %s)" % [told, str(chosen)])
 	var screenless := thing.duplicate(true)
 	screenless["parts"] = _without_faces(screenless["parts"])

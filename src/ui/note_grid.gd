@@ -89,13 +89,11 @@ func _build() -> void:
 	_header = VBoxContainer.new()
 	_header.add_theme_constant_override("separation", roundi(4 * s))
 	_top.add_child(_header)
-	var name := Label.new()
-	name.text = Boot.NAME
+	var name := Controls.label(Boot.NAME)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name.add_theme_font_size_override("font_size", roundi(24 * s))
 	_header.add_child(name)
-	var sub := Label.new()
-	sub.text = Boot.TAGLINE
+	var sub := Controls.label(Boot.TAGLINE)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", roundi(12 * s))
 	sub.modulate = Color(1, 1, 1, 0.55)
@@ -252,11 +250,7 @@ func _place_header() -> void:
 
 
 func _pill(focused: bool) -> StyleBoxFlat:
-	var b := StyleBoxFlat.new()
-	b.bg_color = Color(1, 1, 1, 0.07 if focused else 0.05)
-	b.border_color = Color(1, 1, 1, 0.28 if focused else 0.1)
-	b.set_border_width_all(1)
-	b.set_corner_radius_all(roundi(8 * s))
+	var b := Controls.box(Color(1, 1, 1, 0.07 if focused else 0.05), roundi(8 * s), Color(1, 1, 1, 0.28 if focused else 0.1), 1)
 	b.content_margin_left = roundf(14 * s)
 	b.content_margin_right = roundf(10 * s)
 	b.content_margin_top = roundf(6 * s)

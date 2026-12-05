@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## mask_panel_check - the Masking panel's options are one live form ([SchemaForm] over [constant MaskSession.KNOBS]).
 ##   godot --headless --path . --script res://tests/masking/mask_panel_check.gd
@@ -12,8 +12,6 @@ extends SceneTree
 ##   and the dragged row moves - the order the drag would have made had it sorted.
 ##
 ## The session is made here and never saved (it has no path); no author's session is opened.
-
-var _fails := 0
 
 
 func _initialize() -> void:
@@ -106,12 +104,6 @@ func _run() -> void:
 func _frames() -> void:
 	for i in 3:
 		await process_frame
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 ## The form's row labels, top to bottom.

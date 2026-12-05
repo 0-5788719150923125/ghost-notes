@@ -168,13 +168,13 @@ func _pen() -> bool:
 		var nib := m._tw.writer._pen_nib(pen_tr, T)
 		var tip: Vector3 = tip_at.call(T)
 		# (...lifted, it drifts as a held thing does, stiller as the hand settles: [method Pen.drift])
-		var want: Vector3 = m._tw.writer._page_world(wi, nib["at"], float(nib["lift"]), T) \
-			+ Pen.drift(T, int(pen_tr.get("_hand", 0)), float(nib["lift"]), float(nib.get("still", 0.0)))
+		var want: Vector3 = m._tw.writer._page_world(wi, nib.p, nib.lift, T) \
+			+ Pen.drift(T, int(pen_tr.get("_hand", 0)), nib.lift, nib.still)
 		if tip.distance_to(want) > 0.003:
 			continue
 		samples += 1
-		var p: Vector2 = nib["at"]
-		if float(nib["lift"]) < 1e-4:
+		var p := nib.p
+		if nib.lift < 1e-4:
 			on_paper += 1
 			if Rect2(float(item["x"]) - 2.0, float(item["y"]) - 2.0, float(item["w"]) + 4.0, float(item["h"]) + 4.0).has_point(p):
 				inside += 1
@@ -187,14 +187,13 @@ func _pen() -> bool:
 	_ok(lifted >= 4, "the tip is lifted off the paper before the first stroke, between strokes and after the last (%d)" % lifted)
 	var start := m._tw.writer._pen_nib(pen_tr, 10.05)
 	var end := m._tw.writer._pen_nib(pen_tr, 15.98)
-	_ok(float(start["lift"]) > SheetWriting.PEN_LEAD * 0.0 + Pen.LIFT and float(end["lift"]) > Pen.LIFT,
-		"it comes down to the line, and lifts clear of it when the line is done (%.3f, %.3f m)"
-			% [float(start["lift"]), float(end["lift"])])
+	_ok(start.lift > SheetWriting.PEN_LEAD * 0.0 + Pen.LIFT and end.lift > Pen.LIFT,
+		"it comes down to the line, and lifts clear of it when the line is done (%.3f, %.3f m)" % [start.lift, end.lift])
 	var box: Rect2 = (point_tr["_pointed"] as Dictionary)["box"]
 	var held := m._tw.writer._point_nib(point_tr, 3.5, 4.0)
-	var p2: Vector2 = held["at"]
+	var p2 := held.p
 	_ok(p2.x >= box.end.x and p2.x <= box.end.x + Pen.POINT_GAP and p2.y >= box.position.y and p2.y <= box.end.y
-		and is_equal_approx(float(held["lift"]), Pen.POINT_LIFT),
+		and is_equal_approx(held.lift, Pen.POINT_LIFT),
 		"a point holds the nib just over the paper beside the line's end (%s, the line %s)" % [str(p2), str(box)])
 	var tip_pt: Vector3 = tip_at.call(19.5)
 	var pointed_at := m._tw.writer._page_world(wi, p2, Pen.POINT_LIFT, 19.5) \
@@ -262,31 +261,29 @@ func _pen_way() -> bool:
 		return true
 	var way: WorkWriting.SheetWay = one[0]
 	# ...through the long wait it settles, its nib lowered toward the paper, and it moves all the while
-	var settled: Dictionary = w._pen_nib(pens[0], 18.0)
-	_ok(float(settled["still"]) > 0.9 and float(settled["lift"]) < Pen.REST_LIFT * 0.5,
-		"through a long wait the hand settles (still %.2f, lift %.4f m)" % [float(settled["still"]), float(settled["lift"])])
+	var settled := w._pen_nib(pens[0], 18.0)
+	_ok(settled.still > 0.9 and settled.lift < Pen.REST_LIFT * 0.5,
+		"through a long wait the hand settles (still %.2f, lift %.4f m)" % [settled.still, settled.lift])
 	_ok((tip_at.call(14.6) as Vector3).distance_to(tip_at.call(18.0)) > 0.002,
 		"the pen moves on between two writes, never left where the first ended")
 	# ...and is drawn there, as the table holds it between the acts (the physics' hold, [method WorkPhysics._walked])
 	var off_by := 0.0
 	for T in [15.0, 18.0, 21.0, 26.5, 31.0]:
-		var nib: Dictionary = w._pen_nib(pens[0] if T < 22.0 else pens[1], T)
-		var want: Vector3 = w._page_world(way.wi, nib["at"], float(nib["lift"]), T) \
-			+ Pen.drift(T, int((pens[0] as Dictionary).get("_hand", 0)), float(nib["lift"]),
-			float(nib["still"]))
+		var nib := w._pen_nib(pens[0] if T < 22.0 else pens[1], T)
+		var want: Vector3 = w._page_world(way.wi, nib.p, nib.lift, T) \
+			+ Pen.drift(T, int((pens[0] as Dictionary).get("_hand", 0)), nib.lift, nib.still)
 		off_by = maxf(off_by, (tip_at.call(T) as Vector3).distance_to(want))
 	_ok(off_by < 0.003, "the pen is drawn where its way has it between the writes (%.4f m off at most)" % off_by)
 	# ...it reaches the second write's first stroke as the ink begins, from where it waited - never brought again by the hand
 	var start := way.starts[1]
 	var first: Vector2 = way.way_point(1, true)
-	var at_start: Dictionary = w._pen_nib(pens[1], start)
-	_ok((at_start["at"] as Vector2).distance_to(first) < 0.5 and float(at_start["lift"]) < 1e-4,
+	var at_start := w._pen_nib(pens[1], start)
+	_ok(at_start.p.distance_to(first) < 0.5 and at_start.lift < 1e-4,
 		"the nib is on the next write's first stroke as its ink begins")
 	var reach := way.reach(0, 1)
-	var on_way: Dictionary = w._pen_nib(pens[1], start - reach * 0.5)
-	_ok((on_way["at"] as Vector2).distance_to(first) > 2.0,
-		"it comes over the page to it rather than down over it (%.1f pt off halfway)"
-			% (on_way["at"] as Vector2).distance_to(first))
+	var on_way := w._pen_nib(pens[1], start - reach * 0.5)
+	_ok(on_way.p.distance_to(first) > 2.0,
+		"it comes over the page to it rather than down over it (%.1f pt off halfway)" % on_way.p.distance_to(first))
 	_ok(w.work_held_on(w._entry_of(pens[1], INF)) and not w.work_held_on(w._entry_of(pens[0], INF))
 		and not w.work_held_on(w._entry_of(pens[3], INF)),
 		"the hand brings the pen to the first write of a way only (CONTROL: the write after a pen taken away)")
@@ -301,10 +298,9 @@ func _pen_way() -> bool:
 		last = now
 	_ok(worst < 0.02, "the pen goes on without a jump through the waits and the sheet's move (worst %.4f m a frame)" % worst)
 	# ...while the sheet moves it waits off it
-	var off: Dictionary = w._pen_nib(pens[2], 28.0)
+	var off := w._pen_nib(pens[2], 28.0)
 	var pt: Vector2 = (((m._tw.writer._writing[way.wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["pt"]
-	_ok((off["at"] as Vector2).x > pt.x, "while the sheet moves the nib waits off it (%s, the page %s)"
-		% [str(off["at"]), str(pt)])
+	_ok(off.p.x > pt.x, "while the sheet moves the nib waits off it (%s, the page %s)" % [str(off.p), str(pt)])
 	# CONTROL: taken away between two writes, the pen is held as the work leaves it until the next act - swaying in the hand
 	var left_at: Vector3 = tip_at.call(40.0)
 	var held_by := 0.0

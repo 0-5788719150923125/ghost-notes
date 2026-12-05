@@ -235,6 +235,13 @@ static func game_of(plan: Dictionary) -> bool:
 	return plan.get("game") == true
 
 
+## Whether [param plan]'s game draws its pictures in pure black and white ink with a few flat colors (its look's `ink`): each
+## picture held to them as it is shown ([StickerBook]).
+static func ink_of(plan: Dictionary) -> bool:
+	var look: Dictionary = plan.get("look", {}) if plan.get("look") is Dictionary else {}
+	return game_of(plan) and look.get("ink") == true
+
+
 ## The lens over a game (degrees, up the frame): about 54 mm on a 35 mm camera.
 const GAME_FOV := 29.0
 

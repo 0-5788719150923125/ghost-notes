@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## attention_unit - what the eye turned to is seen ([AttentionPart]), held on plain looks with no format mounted:
 ##
@@ -9,7 +9,6 @@ extends "res://tests/unit_case.gd"
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=attention_unit`)
 
-var _fails := 0
 var _part: AttentionPart
 
 
@@ -44,9 +43,3 @@ func _init() -> void:
 	_part.free()
 	print("attention_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

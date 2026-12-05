@@ -111,7 +111,7 @@ func allow_writes_for_test() -> void:
 func read(section: String, key: String, dflt: Variant) -> Variant:
 	if not _reads_dir.is_empty():
 		_note_read(section, key)
-	return _own(_cfg.get_value(section, key, dflt))
+	return DataPath.copy(_cfg.get_value(section, key, dflt))
 
 
 ## [param values] as section [param section] of a file of their own at [param path], written at once: an export render's show
@@ -174,16 +174,16 @@ func _put(section: String, key: String, value: Variant, by_hand: bool) -> void:
 	var had := _cfg.has_section_key(section, key)
 	if (had and _cfg.get_value(section, key) == value) or (not had and value == null):
 		return
-	var before: Variant = _own(_cfg.get_value(section, key)) if had else null
-	_cfg.set_value(section, key, _own(value))
+	var before: Variant = DataPath.copy(_cfg.get_value(section, key)) if had else null
+	_cfg.set_value(section, key, DataPath.copy(value))
 	_edit_ms = Time.get_ticks_msec()
 	if not _dirty:
 		_dirty_since = _edit_ms
 	_dirty = true
 	if by_hand:
-		_record(section, key, before, _own(value))
+		_record(section, key, before, DataPath.copy(value))
 	_follow(section, key)
-	changed.emit(section, key, before, _own(value))
+	changed.emit(section, key, before, DataPath.copy(value))
 
 
 # --- a person's steps -----------------------------------------------------------------------------
@@ -292,16 +292,6 @@ func _follow(section: String, key: String) -> void:
 	_followers[k] = live
 	for f: Variant in live:
 		((f as Array)[1] as Callable).call()
-
-
-## A container the caller and the config cannot both hold. Deep, because these nest - a voice
-## slot list is an Array of Dictionaries and a shallow copy would share every row.
-func _own(v: Variant) -> Variant:
-	if v is Dictionary:
-		return (v as Dictionary).duplicate(true)
-	if v is Array:
-		return (v as Array).duplicate(true)
-	return v
 
 
 ## Write now, whatever the debounce thinks. Called at every exit path; safe to call when

@@ -8,7 +8,7 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - **A small core** (small_core.md) - the audit of cards, settings and things; next, one form on `data/types.json`, then things
   with facets in one store, every card a view of them, one library and one toolset, with line budgets that only shrink.
 - **Legacy scenes as data** (legacy_as_data.md) - the layer compositions declared, each played by `GhostScene` from its JSON;
-  next, vapors on a setting read each frame, the Director finding a declared scene without its file, then the timelines on the cartoon's keys.
+  all of Group A and two of Group B declared; next, Group E on the cartoon's keys (C, D, F and G stay code: a port adds lines).
 - **Formats as data** (formats_as_data.md, formats_matrix.md) - done; now things as data: the place sound's algorithms as
   primitives, the hands' sounds and music on the same recipes, inflection's rules as rows, the table's waits and pen, Dispatch's
   devices by recipe.
@@ -18,7 +18,7 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - **Table** (cards.md, table_work.md, table_physics.md) - verbs that find their own geometry; one model of where a thing is; card
   state over show time; a portrait episode judged on a phone.
 - **What is built** (assembly.md) - the first real model judged.
-- **A game at the table** (tabletop.md) - a short episode made on the cartoon's rules, its characters from their banks of key poses, judged by ear and eye; the poses a game needs that no row has yet.
+- **A game at the table** (tabletop.md) - the walking test episode judged by eye (motion, views, closes, travel, ink); running and knocked flat; inserts painted as their own pictures.
 - **What is painted** (painted_surface.md) - the author's eye; work longer than its reading; the decorator naming operations.
 - **The desk, the Letter and a lesson** (desk.md, letter.md) - a lesson watched; a real agent's sketches, voice and export; the set
   dresser's desk.
@@ -82,7 +82,7 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
       The tablet keeps its own copy of the reading follower; port it, gated by tablet_unit and tablet_camera_check.
 
 - [ ] **Bedrock taking tools** (bedrock_tools.md)
-      A tool loop in the Converse steps, calling `AgentTools` in-process, with a cache point; no agent framework.
+      The writer's tool loop is built; next, whether Nova reads the pictures it is sent, then tools on the painter.
 
 - [ ] **Delete the episodes' one-time move**
       `main._adopt_old_episodes` moves `user://tarot/` to `user://table/`; once it has run on the author's machine, it goes.

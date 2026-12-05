@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## grok_agent_check - xAI's Grok Build CLI as a writer ([TextGen.Grok]) and a painter ([ImageGen.Grok]),
 ## with no agent run: `GROK_HOME` is a fixture folder, and the streams are shaped as the CLI writes them.
@@ -41,18 +41,11 @@ const CATALOG := {"models": {
 	"g-secret": {"info": {"id": "g-secret", "name": "G Secret", "hidden": true, "reasoning_efforts": []}}}}
 const WORDS := "THE-AUTHOR'S \"WORDS\" $(echo no)"
 
-var _fails := 0
 var _scratch := ""
 
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 ## A picture on disk from before a job began is never what the job made: a failed run painted again over one (out of quota, say)

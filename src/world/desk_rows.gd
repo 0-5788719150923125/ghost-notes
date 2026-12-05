@@ -6,7 +6,7 @@ class_name DeskRows
 ## the Props card - what is on it and which kept props play its things. They are the note's rows of its desk ([DeskLookPart]) on
 ## the Format card's generic rows ([PartRows], `desk_look`): this reads and sets them there, and draws nothing of its own. Until
 ## what is on the desk is chosen it is what the number drew, and the first change of anything on it keeps it ([method _hold]).
-## Built with no generic rows (a test), it keeps them itself.
+## Built with no generic rows (a test), it keeps rows of its own ([constant ALONE]'s) under it.
 ##
 ## HOW EACH THING IS TURNED, PLACED AND SIZED IS THE THING'S OWN, its `placed` facet in the store its owner hands it ([member
 ## things]: the note's, or at a table show the episode's, [method PartRows.things_for]): one entry a thing beside its light, gone
@@ -14,15 +14,14 @@ class_name DeskRows
 ## older note's rows hand theirs to it as it opens ([method apply]).
 ##
 ## Its owner hands what draws the desk [method picks], touches the note on [signal changed] and dresses a playing desk again on
-## [signal redress].
-## Its keys, kept on the generic rows' `desk_look` (or here, with none): the desk's number (0: the owner's own), the index cards'
-## words, and, once chosen, `things` ([constant DeskLook.THINGS] keys), `makes` (`{kind: {kept: name}}`) and the desk itself
-## (`desk`, [DeskMake]).
+## [signal redress]. Its keys on the generic rows' `desk_look`: the desk's number (0: the owner's own), the index cards' words,
+## and, once chosen, `things` ([constant DeskLook.THINGS] keys), `makes` (`{kind: {kept: name}}`) and the desk itself (`top`,
+## [DeskMake]).
 ##
 ## WHAT IS ON THE DESK IS WHAT THE SCENE BUILDS ([method on_desk]): the look drawn as the scene draws it - its number, what its
 ## definition tells the desk ([member told]) - and, once the set has stood, what it stood ([method DeskLook.stood_of]: nothing
 ## under an open book).
-const KNOBS := {"seed": 0, "card_text": ""}
+
 ## What the desk's code holds beside its number ([method code]): everything the Props card sets, each a row of [DeskLookPart].
 const CODE_KEYS := ["things", "makes", "turns", "places", "sizes", "top"]
 ## The facet each thing's turn, place and size is ([Things]), and the block a show reads them in by name ([constant Things.MAPS]:
@@ -37,6 +36,8 @@ const CODE_WORDS := ["seed", "things", "makes", "turns", "places", "sizes", "top
 const ROLL_MOST := 99999
 ## The part whose rows these are ([DeskLookPart]).
 const PART := "desk_look"
+## The format whose rows a desk built alone (a test's) keeps: the desk family's that makes no episodes.
+const ALONE := "letter"
 ## A row was changed by hand: the note is touched.
 signal changed
 ## How the desk looks has changed: a playing desk is dressed again.
@@ -54,8 +55,7 @@ var seen_root := ""
 var told := {}
 ## The store each thing's turn, place and size is kept in ([constant PLACED]): its owner's to hand (none: a plain one of its own).
 var things: Things = null
-var _parts: PartRows = null      # the Format card's generic rows the desk's are on, null for none
-var _knobs := KNOBS.duplicate(true)
+var _parts: PartRows             # the Format card's generic rows the desk's are on (built alone: its own)
 var _props: DeskProps = null     # what is on it, as the Props card shows it ([method props])
 var _drawn_key := ""             # the number and mood [member _drawn_kinds] was drawn for
 var _drawn_kinds: Array = []
@@ -63,73 +63,49 @@ var _applying := false           # a code is being read in: the number it sets h
 
 
 ## Rows whose number 0 is [param own] (a Callable returning the desk's number), kept on [param parts] (the generic rows; null:
-## here). [param _own_said] is what the Seed row says of 0 ([DeskLookPart]'s row says it now).
-func _init(own: Callable = Callable(), _own_said := "", parts: PartRows = null) -> void:
+## rows of its own), each thing's turn, place and size in the store they keep it in ([method PartRows.things_for]).
+func _init(own: Callable = Callable(), parts: PartRows = null) -> void:
 	own_seed = own if own.is_valid() else func() -> int: return 1
-	_parts = parts
-	if _parts != null:
-		_parts.value_changed.connect(func(part: String, field: String, was: Variant) -> void:
-			if part != PART:
-				return
-			# (the first change of anything on the desk keeps what the number before it drew: the number moves it, never
-			# chooses it)
-			if field in ["seed", "card_text"] and not _applying and not (_get_knob("things") is Array):
-				var before := int(was) if field == "seed" and was != null and int(was) > 0 else (desk_seed() if field != "seed"
-					else maxi(1, int(own_seed.call())))
-				_parts.put(PART, "things", _drawn(before))
-			changed.emit()
-			redress.emit())
+	_parts = PartRows.or_own(parts, ALONE, self)
+	things = _parts.things_for(PLACED)
+	_parts.value_changed.connect(func(part: String, field: String, was: Variant) -> void:
+		if part != PART:
+			return
+		# (the first change of anything on the desk keeps what the number before it drew: the number moves it, never chooses it)
+		if field in ["seed", "card_text"] and not _applying and not (_get_knob("things") is Array):
+			var before := int(was) if field == "seed" and was != null and int(was) > 0 else (desk_seed() if field != "seed"
+				else maxi(1, int(own_seed.call())))
+			_parts.put(PART, "things", _drawn(before))
+		changed.emit()
+		redress.emit())
 
 
 func _get_knob(k: String) -> Variant:
-	if _parts != null:
-		return _parts.value(PART, k)
-	return _knobs.get(k)
+	return _parts.value(PART, k)
 
 
 func _put_knob(k: String, v: Variant) -> void:
-	if _parts != null:
-		_parts.put(PART, k, v)
-		return
-	if v == null:
-		_knobs.erase(k)
-	else:
-		_knobs[k] = v
-	changed.emit()
-	redress.emit()
+	_parts.put(PART, k, v)
 
 
 # --- the block ---------------------------------------------------------------------------------
 
-## What it keeps in the Format card's block: nothing where the generic rows keep it; else its own.
+## What it keeps in the Format card's block: nothing - the generic rows keep it (built alone, its own rows').
 func capture() -> Dictionary:
-	return {} if _parts != null else _knobs.duplicate(true)
+	return _parts.capture() if _parts.get_parent() == self else {}
 
 
-## ...and back, where it keeps its own: each key it knows, a thing it does not know dropped. On the generic rows (they apply the
-## block themselves), each thing's turn, place and size an older note kept there handed to the store ([method _hand_places]).
+## ...and back (built alone, taken by its own rows, [method PartRows.apply]): each thing's turn, place and size an older note kept
+## on the rows handed to the store ([method _hand_places]).
 func apply(cfg: Dictionary) -> void:
-	if _parts != null:
-		_hand_places()
-		return
-	_knobs = KNOBS.duplicate(true)
-	for k: Variant in KNOBS:
-		if cfg.has(k):
-			_knobs[k] = int(cfg[k]) if k == "seed" else String(cfg[k])
-	if cfg.get("things") is Array:
-		_knobs["things"] = _ordered(cfg["things"])
-	var makes := DeskLook.makes_of(cfg)
-	if not makes.is_empty():
-		_knobs["makes"] = makes
+	if _parts.get_parent() == self:
+		_parts.apply(cfg)
+	_hand_places()
 
 
 ## The desk's number set to [param n] (0: the owner's own) as a hand would, what is on the desk kept as the number before drew it.
 func set_seed(n: int) -> void:
-	if _parts != null:
-		_parts.put(PART, "seed", n)
-		return
-	_hold()
-	_put_knob("seed", n)
+	_parts.put(PART, "seed", n)
 
 
 ## The desk's number: the rows', or the owner's own ([member own_seed]).
@@ -138,11 +114,12 @@ func desk_seed() -> int:
 	return n if n > 0 else maxi(1, int(own_seed.call()))
 
 
-## What is on the desk ([constant DeskLook.THINGS] keys, in its order): what was ticked, or what the number drew.
+## What is on the desk ([constant DeskLook.THINGS] keys, in its order, a thing it does not know left out): what was ticked, or
+## what the number drew.
 func desk_things() -> Array:
 	var v: Variant = _get_knob("things")
 	if v is Array:
-		return (v as Array).duplicate()
+		return _ordered(v)
 	return _drawn(desk_seed())
 
 
@@ -489,11 +466,6 @@ func _hold() -> void:
 		_put_knob("things", desk_things())
 
 
-## The rows as they stand (drawn by the generic rows: nothing here to show).
-func show_desk() -> void:
-	pass
-
-
 ## What is on the desk as the Props card shows it: the section its owner hands the panel ([member ReadingPanel.prop_sections]).
 func props() -> DeskProps:
 	if _props == null:
@@ -556,12 +528,10 @@ func set_make(kind: String, choice: Dictionary) -> void:
 	_put_knob("makes", makes)
 	# (the same prop playing another role on the note - its open book - follows the version used)
 	PropMakes.follow(_parts, String(choice.get("kept", "")))
-	if _parts != null:
-		_parts.made_anew(kind)
+	_parts.made_anew(kind)
 
 
-## The Format card's generic rows the desk's are on - what each episode keeps of its own and its locks ([EpisodeOwn]) - null for
-## none.
+## The Format card's generic rows the desk's are on - what each episode keeps of its own and its locks ([EpisodeOwn]).
 func parts() -> PartRows:
 	return _parts
 

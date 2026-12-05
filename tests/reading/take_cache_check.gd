@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## take_cache_check - every sentence the voice has said, kept, by what it said and how ([TakeCache]; next/editing.md step 3).
 ##
@@ -11,8 +11,6 @@ extends SceneTree
 ##     user to remove as it removes the host's; control: a key never kept finds nothing.
 
 const ROOT := "user://take_cache_check"
-
-var _fails := 0
 
 
 func _initialize() -> void:
@@ -59,9 +57,3 @@ func _initialize() -> void:
 		return
 	print("take_cache_check: %d FAILED" % _fails)
 	quit(1)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

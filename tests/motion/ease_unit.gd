@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## ease_unit - the one library of easings ([code]src/motion/ease.gd[/code]). No renderer.
 ##
@@ -15,16 +15,6 @@ extends "res://tests/unit_case.gd"
 ##   points and is a line with its handles on the diagonal, a spring's first swing goes past by about its overshoot.
 
 const SWEEP := 2000
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

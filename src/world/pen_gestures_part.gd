@@ -34,8 +34,14 @@ const LENS_OFF := 0.3
 const LENS_EASE := 0.7
 const LENS_HOLD := 1.0
 
-## The points at the lens, as handed ([method take]).
-var lens: Array = []
+## The points at the lens, as handed ([method take]): each one's first spoken word and last, and how long it lingers (s).
+var _lens_first := PackedInt32Array()
+var _lens_last := PackedInt32Array()
+var _lens_linger := PackedFloat64Array()
+## The taps, each its action, its spot on the page (px) and how high its surface is over the pad's (m: the desk's, or none).
+var _taps := PackedInt32Array()
+var _tap_spot := PackedVector2Array()
+var _tap_up := PackedFloat64Array()
 var _inks := PackedStringArray([""])  # each pen's ink; pen 0 the page's own
 var _more_pens: Array = []            # the pens past the page's own, lying by it ([constant DeskLook.PEN_APART])
 var _swaps := PackedInt32Array()      # the swap actions, in order, each the pen it puts down and the pen it picks up
@@ -85,11 +91,21 @@ func took_parts() -> void:
 ## The gestures of the page's actions as they are laid out, with [param points_at_lens] (`{after, span, linger}`) and the pens'
 ## [param inks]: each tap placed by the line written last before it (on its page, [constant TAP_SPOTS]), each swap found.
 func take(points_at_lens: Array, inks: PackedStringArray) -> void:
-	lens = points_at_lens
+	_lens_first = PackedInt32Array()
+	_lens_last = PackedInt32Array()
+	_lens_linger = PackedFloat64Array()
+	for s: Variant in points_at_lens:
+		var sp: Dictionary = s
+		_lens_first.append(int(sp["after"]))
+		_lens_last.append(int(sp["after"]) + int(sp["span"]) - 1)
+		_lens_linger.append(float(sp.get("linger", 0.0)))
 	_inks = inks
 	_swaps = PackedInt32Array()
 	_swap_from = PackedInt32Array()
 	_swap_pen = PackedInt32Array()
+	_taps = PackedInt32Array()
+	_tap_spot = PackedVector2Array()
+	_tap_up = PackedFloat64Array()
 	var last_y := LegalPad.FIRST_RULE
 	var last_page := 0
 	for i: int in page_st.actions.size():
@@ -100,9 +116,13 @@ func take(points_at_lens: Array, inks: PackedStringArray) -> void:
 					last_y = (act["at"] as Vector2).y + float(act.get("d", 0.0))
 					last_page = int(act["page"])
 			"tap":
-				var spot: Vector2 = TAP_SPOTS.get(String(act.get("target", "pad")), TAP_SPOTS["pad"])
+				var target := String(act.get("target", "pad"))
+				var spot: Vector2 = TAP_SPOTS.get(target, TAP_SPOTS["pad"])
 				act["spot"] = Vector2(spot.x, clampf(last_y + spot.y, LegalPad.FIRST_RULE, LegalPad.PH - 60.0))
 				act["page"] = last_page
+				_taps.append(i)
+				_tap_spot.append(act["spot"])
+				_tap_up.append(LegalPad.DESK_Y if target == "desk" else 0.0)
 			"swap":
 				_swaps.append(i)
 				_swap_from.append(int(act["from"]))
@@ -149,11 +169,11 @@ func writing_action_point(a: Dictionary, first: bool) -> Vector2:
 	return page_st.action_point(a, first)
 
 
-func writing_pen_during(a: Dictionary, i: int, start: float, plan: PenState) -> Dictionary:
+func writing_pen_during(a: Dictionary, i: int, start: float, plan: PenState) -> PenWay.Nib:
 	if String(a["kind"]) == "tap":
-		return {"p": writing_action_point(a, true), "lift": Pen.REST_LIFT}
+		return PenWay.Nib.new(writing_action_point(a, true), Pen.REST_LIFT)
 	if String(a["kind"]) == "swap":
-		return {"p": writing_action_point(a, page_st.now - start < PenPlan.SWAP_DOWN), "lift": Pen.REST_LIFT}
+		return PenWay.Nib.new(writing_action_point(a, page_st.now - start < PenPlan.SWAP_DOWN), Pen.REST_LIFT)
 	return page_st.pen_during(a, i, start, plan)
 
 
@@ -171,8 +191,8 @@ func writing_pen_xf() -> Transform3D:
 
 ## The pen stays in hand until a point at the lens past its last action has let go ([method lens_until]).
 func writing_released_by(end: float) -> float:
-	for sp: Variant in lens:
-		end = maxf(end, lens_until(sp) + LENS_EASE)
+	for k in _lens_first.size():
+		end = maxf(end, lens_until(k) + LENS_EASE)
 	return end
 
 
@@ -229,8 +249,8 @@ func _swap_pose(base: Transform3D) -> Pose:
 ## under way.
 func _tap_pose(_base: Transform3D) -> Pose:
 	var now := page_st.now
-	for i: int in page_st.of_kind("tap"):
-		var a: Dictionary = page_st.actions[i]
+	for k in _taps.size():
+		var i := _taps[k]
 		var s := pen_st.start[i]
 		var e := pen_st.end[i]
 		if s == INF or now < s or now > e:
@@ -238,9 +258,7 @@ func _tap_pose(_base: Transform3D) -> Pose:
 		var f := minf(clampf((now - s) / TAP_FLIP, 0.0, 1.0), clampf((e - now) / TAP_FLIP, 0.0, 1.0))
 		var v := clampf((now - s - TAP_FLIP) / maxf(e - s - 2.0 * TAP_FLIP, 0.1), 0.0, 1.0) * float(TAP_N)
 		var h := TAP_RISE * pow(sin(PI * fposmod(v, 1.0)), 0.6) if v > 0.0 and v < float(TAP_N) else TAP_RISE
-		var spot := page_st.world(writing_action_point(a, true), 0.0)
-		if String(a.get("target", "pad")) == "desk":
-			spot.y += LegalPad.DESK_Y
+		var spot := page_st.world(_tap_spot[k], 0.0) + Vector3.UP * _tap_up[k]
 		var lean := TAP_LEAN.normalized()
 		var top := spot + Vector3.UP * h
 		return Pose.new(Pen.frame(top + lean * DeskKit.PEN_TOP, -lean), f * f * (3.0 - 2.0 * f))
@@ -250,10 +268,9 @@ func _tap_pose(_base: Transform3D) -> Pose:
 ## While a point at the lens lasts: the nib held up over where the camera aims and turned to the lens; null when none is.
 func _lens_pose(_base: Transform3D) -> Pose:
 	var now := page_st.now
-	for s: Variant in lens:
-		var sp: Dictionary = s
-		var t0 := spine_st.guess(int(sp["after"]), false, now)
-		var t1 := lens_until(sp)
+	for k in _lens_first.size():
+		var t0 := spine_st.guess(_lens_first[k], false, now)
+		var t1 := lens_until(k)
 		if t0 == INF or t1 == INF or now < t0 - LENS_EASE or now > t1 + LENS_EASE:
 			continue
 		var f := minf(clampf((now - (t0 - LENS_EASE)) / LENS_EASE, 0.0, 1.0),
@@ -271,15 +288,14 @@ func _lens_pose(_base: Transform3D) -> Pose:
 
 ## Is a point at the lens under way at [param now], or due within [param lead] (seconds)?
 func lens_near(now: float, lead: float) -> bool:
-	for sp: Variant in lens:
-		var t0 := spine_st.guess(int((sp as Dictionary)["after"]), false, page_st.now)
-		if t0 < INF and now > t0 - lead and now < lens_until(sp) + LENS_EASE:
+	for k in _lens_first.size():
+		var t0 := spine_st.guess(_lens_first[k], false, page_st.now)
+		if t0 < INF and now > t0 - lead and now < lens_until(k) + LENS_EASE:
 			return true
 	return false
 
 
-## When a point at the lens lets go ([param sp], its point): [constant LENS_HOLD] after its words - or, lingered on (its
-## `linger`), as the voice's rest for it ends, the pen back by then.
-func lens_until(sp: Dictionary) -> float:
-	var said := spine_st.guess(int(sp["after"]) + int(sp["span"]) - 1, true, page_st.now)
-	return said + maxf(LENS_HOLD, float(sp.get("linger", 0.0)) - LENS_EASE)
+## When point [param k] at the lens lets go: [constant LENS_HOLD] after its words - or, lingered on, as the voice's rest for it
+## ends, the pen back by then.
+func lens_until(k: int) -> float:
+	return spine_st.guess(_lens_last[k], true, page_st.now) + maxf(LENS_HOLD, _lens_linger[k] - LENS_EASE)

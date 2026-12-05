@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## schema_form_live_check - a live form and the order of its rows ([member SchemaForm.live], [member SchemaForm.rows]).
 ##
@@ -11,8 +11,6 @@ extends SceneTree
 ##   - a live color writes each color while its picker is open, the button kept until it closes;
 ##   - rows are drawn in their order, and the same rows in another order are drawn again so (control: the two orders compare
 ##     equal as dictionaries, so the order alone is what draws them again).
-
-var _fails := 0
 
 
 func _initialize() -> void:
@@ -80,12 +78,6 @@ func _run() -> void:
 
 	print("schema_form_live_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _labels(form: SchemaForm) -> Array:

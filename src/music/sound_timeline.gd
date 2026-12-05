@@ -112,8 +112,5 @@ static func inspect(what: Dictionary, box: VBoxContainer) -> void:
 	if not src.is_empty():
 		lines.append("written in sound: %s" % ".".join(PackedStringArray(src.map(func(x: Variant) -> String: return str(x)))))
 	for t in lines:
-		var l := Label.new()
-		l.text = t
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.add_theme_font_size_override("font_size", 12)
+		var l := Controls.words(t, 12)
 		box.add_child(l)

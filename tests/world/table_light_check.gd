@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## The card table's own light ([Lights], `light` in a set dresser's `table.json`), in the format that draws it ([TablePart]). On
 ## a fixture of its own:
@@ -42,19 +42,12 @@ const DAY := {"sky": {"color": "#b8c8d8", "strength": 0.6},
 			"height": 140,
 			"move": {"kind": "swing", "amount": 0.6}}]}
 
-var _fails := 0
 var format: TablePart
 var subs: Subtitles
 
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

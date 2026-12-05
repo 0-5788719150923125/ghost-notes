@@ -179,9 +179,14 @@ static func fresh() -> Dictionary:
 	return cat
 
 
-## The saved catalog at any age - for showing what there is, not for calling it.
+## The saved catalog at any age - for showing what there is, not for calling it. Read once and held until it changes (a picker
+## and a job's activity ask for names every frame).
 static func saved() -> Dictionary:
-	return Provision.read_json(ProjectSettings.globalize_path(PATH))
+	return Files.held(PATH, _read)
+
+
+static func _read(path: String) -> Dictionary:
+	return Provision.read_json(ProjectSettings.globalize_path(path))
 
 
 ## The account's models answering in [param out] ("TEXT" or "IMAGE"), as saved; [] before the
@@ -206,6 +211,16 @@ static func entry(cat: Dictionary, id: String) -> Dictionary:
 		if String((m as Dictionary).get("id", "")) == id:
 			return m
 	return {}
+
+
+## The saved catalog's entry for [param id] given [param key] = [param value] (a model found to take no tools), kept until
+## the account is asked again; nothing in a read-only process or before the account has been asked.
+static func mark(id: String, key: String, value: Variant) -> void:
+	var cat := saved()
+	if AgentJobs.read_only() or entry(cat, id).is_empty():
+		return
+	entry(cat, id)[key] = value
+	Files.write_text(ProjectSettings.globalize_path(PATH), JSON.stringify(cat, "\t"))
 
 
 ## "Amazon · Nova 2 Lite": how a picker names a catalog entry.

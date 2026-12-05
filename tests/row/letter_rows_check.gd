@@ -161,7 +161,7 @@ func _card() -> void:
 	card.apply({"seed": 42, "hand": "patrick", "writer": "claude", "writer_model": "m", "writer_effort": ""})
 	var block: Dictionary = card.capture()
 	director.set_hand("caveat")
-	_check(int(block["seed"]) == 42 and String(block["writer_model"]) == "m" and not block.has("hand")
+	_check(int(_desk_of(block)["seed"]) == 42 and String(block["writer_model"]) == "m" and not block.has("hand")
 		and String((card.call("document") as Dictionary)["hand"]) == "caveat",
 		"its block round trips without a hand: the document carries the Format card's Handwriting")
 	director.set_hand("random")
@@ -201,6 +201,11 @@ func _rows(card: Object) -> Object:
 	return card.get("_desk")
 
 
+## What [param block] (the Letter's rows' own, built alone) keeps of the desk: its generic rows' `desk_look` ([DeskLookPart]).
+static func _desk_of(block: Dictionary) -> Dictionary:
+	return (block.get("parts", {}) as Dictionary).get("desk_look", {})
+
+
 ## What is on the desk, chosen on the rows: what the number drew until anything on the desk changes, then kept.
 func _desk() -> void:
 	_candles()
@@ -219,7 +224,8 @@ func _desk() -> void:
 	var offered: Array = props.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "desk_things") \
 		.map(func(o: Dictionary) -> String: return String(o["key"]))
 	var rest := DeskLook.THINGS.keys().filter(func(k: String) -> bool: return not k in drawn)
-	_check(_rows(card).call("desk_things") == drawn and not card.capture().has("things") and listed == drawn and offered == rest
+	_check(_rows(card).call("desk_things") == drawn and not _desk_of(card.capture()).has("things") and listed == drawn
+		and offered == rest
 		and things.all(func(r: Dictionary) -> bool: return r.has("remove_tip")) and not props.adds().is_empty()
 		and String((props.rows()[0] as Dictionary)["key"]) == DeskProps.DESK,
 		"with nothing chosen the desk is what its number drew, an entry each on the Props card, its × taking it off, the rest offered on the Dex (%s)" % ", ".join(drawn))
@@ -228,7 +234,7 @@ func _desk() -> void:
 	while DeskLook.kinds(DeskLook.of(other)) == drawn:
 		other += 1
 	_rows(card).call("set_seed", other)
-	var block: Dictionary = card.capture()
+	var block: Dictionary = _desk_of(card.capture())
 	_check(int(block["seed"]) == other and block.get("things") == drawn and not block.has("mood"),
 		"another number keeps what was on the desk - the control, that number's own desk, is another (%s)"
 		% ", ".join(DeskLook.kinds(DeskLook.of(other))))
@@ -245,16 +251,16 @@ func _desk() -> void:
 		"the number is the desk's alone: the document's hand is the note's own, and the letter is said the same at either desk - the control, the hand seeded by the number, is said otherwise")
 	var gone := String(drawn[0])
 	props.remove(gone)
-	_check(not (card.capture()["things"] as Array).has(gone) and props.offers().any(func(o: Dictionary) -> bool: return String(o["key"]) == gone),
+	_check(not (_desk_of(card.capture())["things"] as Array).has(gone) and props.offers().any(func(o: Dictionary) -> bool: return String(o["key"]) == gone),
 		"a thing's × takes it off the desk, and the Dex offers it again")
 	props.add("dog_tag")
-	block = card.capture()
+	block = _desk_of(card.capture())
 	var doc: Dictionary = card.call("document")
 	_check((block["things"] as Array).has("dog_tag") and doc["things"] == block["things"] and not doc.has("mood"),
 		"a thing added from the Dex is kept in the block, and the document a render reads carries it")
 	# the block as the note keeps it: written and read back
 	var again: Control = script.call("for_note", {})
-	again.apply(MiniYaml.parse(MiniYaml.emit({"letter": block}))["data"]["letter"])
+	again.apply(MiniYaml.parse(MiniYaml.emit({"letter": card.capture()}))["data"]["letter"])
 	var none: Control = script.call("for_note", {})
 	none.apply(MiniYaml.parse(MiniYaml.emit({"letter": {"seed": other, "things": []}}))["data"]["letter"])
 	var odd: Control = script.call("for_note", {})
@@ -263,18 +269,19 @@ func _desk() -> void:
 		and (_rows(none).call("desk_things") as Array).is_empty() and _rows(odd).call("desk_things") == ["mug"]
 		and not odd.capture().has("mood"),
 		"the block round trips through the note's frontmatter, an empty desk too; a thing it does not know is dropped, and a light too")
-	# what is written on the index cards (the Format card's generic rows in the app; kept by the desk's rows here, built bare)
+	# what is written on the index cards (the Format card's generic rows: built alone, the rows' own)
 	var address := "Send letters to:\nRyan Brooks\n1500 Southwest Chandler Avenue\nBend, OR 97702"
-	_rows(card).call("_put_knob", "card_text", address)
-	block = card.capture()
+	(_rows(card).call("parts") as PartRows).put("desk_look", "card_text", address)
+	var whole: Dictionary = card.capture()
+	block = _desk_of(whole)
 	doc = card.call("document")
 	var picks := DeskLook.picks_of(doc)
-	var back: Dictionary = MiniYaml.parse(MiniYaml.emit({"letter": block}))["data"]["letter"]
+	var back: Dictionary = MiniYaml.parse(MiniYaml.emit({"letter": whole}))["data"]["letter"]
 	var reread: Control = script.call("for_note", {})
 	reread.apply(back)
 	_check(String(block["card_text"]) == address and String(doc["card_text"]) == address
 		and String(picks.get("card_text", "")) == address and String(picks.get("hand", "")) == String(doc["hand"])
-		and String(reread.capture()["card_text"]) == address and String(_rows(reread).call("card_text")) == address,
+		and String(_desk_of(reread.capture())["card_text"]) == address and String(_rows(reread).call("card_text")) == address,
 		"what is written on the index cards is kept in the block, carried by the document to the desk with the letter's hand, and round trips through the frontmatter, its lines and all")
 	for c in [card, again, none, odd, reread]:
 		(c as Node).free()

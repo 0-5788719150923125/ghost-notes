@@ -15,6 +15,10 @@ extends "res://tests/unit_case.gd"
 ## - A QUICK BACK-AND-FORTH STAYS IN THE HOME SHOT. CONTROL: the same talk in longer lines cuts close.
 ## - NOT CLOSE FOREVER: back and forth past [constant Coverage.CLOSE_MOST], a change of speaker goes back to the home shot.
 ##   CONTROL: with no limit reached, it cuts from one to the other.
+## - A TURN IS CUT TO AS ONE: Bo's three short sentences in a row, each shorter than [constant Coverage.LINE_LEAST], are one
+##   turn, close on Bo (CONTROL: one of them alone changes nothing).
+## - SINGLES: a quick back-and-forth cuts to each speaker, and talk past [constant Coverage.CLOSE_MOST] stays close (CONTROL:
+##   the same talk without singles stays in the home shot); no shot is held less than [constant Coverage.HOLD_SINGLE].
 ## - [method Coverage.at] finds the shot up at a moment.
 ##
 ## Run: a unit of tests/stage/stage_units_check.gd (`-- --only=coverage_unit`)
@@ -78,6 +82,27 @@ func _init() -> void:
 			back = true
 	_check(back, "back and forth past %.0f s goes back to the home shot" % Coverage.CLOSE_MOST)
 	_check(Coverage.at(shots, 9.0) == 0 and Coverage.at(shots, 18.0) == _index_on(shots, "bo"), "at() finds the shot up")
+
+	# A TURN IS CUT TO AS ONE
+	var sentences: Array = [{"who": "ann", "t0": 13.4, "t1": 17.0}, {"who": "bo", "t0": 18.0, "t1": 19.0},
+		{"who": "bo", "t0": 20.5, "t1": 21.4}, {"who": "bo", "t0": 23.0, "t1": 24.1}]
+	_check(_on_at(Coverage.shots(shown, sentences, 10.0, 40.0), 20.0) == "bo",
+		"three short sentences of Bo's in a row are one turn, close on Bo")
+	_check(_on_at(Coverage.shots(shown, sentences.slice(0, 2), 10.0, 40.0), 18.5) == "ann",
+		"CONTROL: one of them alone changes nothing")
+
+	# SINGLES
+	var each := Coverage.shots(shown, _talk(2.5, 2.8), 10.0, 60.0, true)
+	var ons := {}
+	for sh in each:
+		ons[String(sh["on"])] = true
+	_check(ons.has("ann") and ons.has("bo"), "in singles, a quick back-and-forth cuts to each speaker: %s" % str(each))
+	_check(_on_at(Coverage.shots(shown, _talk(3.5, 4.0), 10.0, 60.0, true), 13.0 + 7 * 4.0 + 1.0) == "bo",
+		"and talk past %.0f s stays close" % Coverage.CLOSE_MOST)
+	var held := INF
+	for i in range(1, each.size()):
+		held = minf(held, float(each[i]["at"]) - float(each[i - 1]["at"]))
+	_check(held >= Coverage.HOLD_SINGLE - 0.001, "no single held less than %.1f s (%.2f)" % [Coverage.HOLD_SINGLE, held])
 
 	if _fails.is_empty():
 		print("coverage_unit: ALL OK")

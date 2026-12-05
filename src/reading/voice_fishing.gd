@@ -184,19 +184,13 @@ func _build() -> void:
 	# --- The HUD: the water. An LCD readout where the fishing is: the candidate's constellation, the line that pulls
 	# when something anchors, the reel's progress, with the modes on its right edge.
 	var hud_panel := PanelContainer.new()
-	var hud_style := StyleBoxFlat.new()
-	hud_style.bg_color = Color(0.015, 0.045, 0.03, 0.96)
-	hud_style.border_color = Color(0.25, 0.55, 0.4, 0.55)
-	hud_style.set_border_width_all(1)
-	hud_style.set_corner_radius_all(4)
+	var hud_style := Controls.box(Color(0.015, 0.045, 0.03, 0.96), 4, Color(0.25, 0.55, 0.4, 0.55), 1)
 	hud_style.set_content_margin_all(6)
 	hud_panel.add_theme_stylebox_override("panel", hud_style)
 	add_child(hud_panel)
-	var hud_col := VBoxContainer.new()
-	hud_col.add_theme_constant_override("separation", 2)
+	var hud_col := Controls.column(2)
 	hud_panel.add_child(hud_col)
-	var hud_row := HBoxContainer.new()
-	hud_row.add_theme_constant_override("separation", 8)
+	var hud_row := Controls.row(8)
 	hud_col.add_child(hud_row)
 	_hud = Hud.new()
 	_hud.game = self
@@ -207,17 +201,13 @@ func _build() -> void:
 	_hud_glyph.position = Vector2(10, 18)
 	_hud_glyph.size = Vector2(48, 48)
 	_hud.add_child(_hud_glyph)
-	var board := VBoxContainer.new()
-	board.add_theme_constant_override("separation", 4)
+	var board := Controls.column(4)
 	hud_row.add_child(board)
 	for key: Variant in PROFILES:
-		var b := Button.new()
-		b.text = PROFILES[key].label
+		var b := Controls.button(PROFILES[key].label, PROFILES[key].tip)
 		b.toggle_mode = true
-		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(64, 24)
 		b.add_theme_font_size_override("font_size", 11)
-		b.tooltip_text = PROFILES[key].tip
 		b.button_pressed = key == _profile
 		var pkey: String = key
 		b.pressed.connect(func() -> void:
@@ -241,8 +231,7 @@ func _build() -> void:
 
 	# --- The loop: Pull. A line is cast by slotting a seed from the Collection (see _on_seed_clicked); Pull sets the
 	# hook once something bites.
-	var loop_row := HBoxContainer.new()
-	loop_row.add_theme_constant_override("separation", 8)
+	var loop_row := Controls.row(8)
 	add_child(loop_row)
 	_catch_btn = Button.new()
 	_catch_btn.text = "Pull"
@@ -273,8 +262,7 @@ func _build() -> void:
 	_card = PanelContainer.new()
 	_card.visible = false
 	add_child(_card)
-	var card_row := HBoxContainer.new()
-	card_row.add_theme_constant_override("separation", 10)
+	var card_row := Controls.row(10)
 	_card.add_child(card_row)
 	_card_glyph = SeedGlyph.new()
 	_card_glyph.custom_minimum_size = Vector2(64, 64)
@@ -286,8 +274,7 @@ func _build() -> void:
 	_card_label = Label.new()
 	_card_label.add_theme_font_size_override("font_size", 12)
 	card_col.add_child(_card_label)
-	var card_btns := HBoxContainer.new()
-	card_btns.add_theme_constant_override("separation", 8)
+	var card_btns := Controls.row(8)
 	card_col.add_child(card_btns)
 	_accept_btn = Button.new()
 	_accept_btn.text = "Hold"
@@ -1212,8 +1199,7 @@ func _rebuild_belt() -> void:
 	_inv_slots = []
 	for i in _belt.size():
 		var entry: Dictionary = _belt[i]
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		var row := Controls.row(6)
 		var glyph := SeedGlyph.new()
 		glyph.custom_minimum_size = Vector2(24, 24)
 		glyph.seed_hash = hash(str(entry.lineage))
@@ -1513,12 +1499,7 @@ func _speak() -> void:
 func _level(voice: Voice.Spec) -> void:
 	var line := _line_gen
 	var at := _stream
-	var box := {}
-	var task := WorkerThreadPool.add_task(func() -> void: box["gain"] = FormantVoice.gain_of(voice))
-	while not WorkerThreadPool.is_task_completed(task):
-		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
-	_gain = float(box.get("gain", _gain))
+	_gain = float(await Workers.away(func() -> float: return FormantVoice.gain_of(voice), "a voice's level", _gain))
 	if line == _line_gen and at == _stream and is_instance_valid(at):
 		at.set_gain(_gain)
 

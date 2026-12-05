@@ -70,8 +70,7 @@ func _ask_name() -> void:
 	var ask := ConfirmationDialog.new()
 	ask.title = String(_words.get("title", "New"))
 	var box := VBoxContainer.new()
-	var l := Label.new()
-	l.text = String(_words.get("ask", "Their name:"))
+	var l := Controls.label(String(_words.get("ask", "Their name:")))
 	box.add_child(l)
 	var field := LineEdit.new()
 	field.custom_minimum_size.x = 320

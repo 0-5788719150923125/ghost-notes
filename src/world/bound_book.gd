@@ -939,8 +939,7 @@ func _tick_turn(delta: float) -> void:
 		var map := pages.map
 		if ni < map.size() and map[ni] >= 0:
 			var ns := pages.spread_of(map[ni], book.spread)
-			var t0 := float((heard_words(pages.subs)[ni] as Dictionary).get("t0", 0.0))
-			if ns > want and heard_now(pages.subs, 0.0) >= t0 - _turn_lead():
+			if ns > want and heard_now(pages.subs, 0.0) >= pages.heard().t0[ni] - _turn_lead():
 				want = ns
 	want = _spread_wanted(want)
 	if want == book.spread:

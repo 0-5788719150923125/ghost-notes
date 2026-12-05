@@ -324,10 +324,10 @@ func _camera_word(ahead_s: float) -> int:
 	if pages.subs == null or not is_instance_valid(pages.subs):
 		return li
 	var ahead: float = heard_now(pages.subs, 0.0) + ahead_s
-	var words := heard_words(pages.subs)
+	var t0 := pages.heard().t0
 	var spread := pages.spread_of(li, book.spread)
-	for i in range(r.sub + 1, mini(pages.map.size(), words.size())):
-		if float((words[i] as Dictionary).get("t0", INF)) > ahead:
+	for i in range(r.sub + 1, mini(pages.map.size(), t0.size())):
+		if t0[i] > ahead:
 			break
 		var m := pages.map[i]
 		if m < 0:

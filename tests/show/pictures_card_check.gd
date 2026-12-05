@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## pictures_card_check - the note's pictures, one card ([PicturesCard]).
 ##
@@ -22,7 +22,9 @@ extends SceneTree
 ##
 ## It stands only while the format shows pictures: pinned to a letter, the card stands, its list the
 ## letter's pictures and not its sketch, and its Pipeline section is listed; under the full frame the card
-## and its section are put away (control); under a novel both are back, the sketch with them.
+## and its section are put away (control); under a novel both are back, the sketch with them. It follows each pin
+## as the Director says it ([signal Director.resolved_format_changed]), with no frame of its own (it runs no `_process`):
+## the control, its connection cut, stays as it was.
 ##
 ## A pop-up book's paper engineer makes pictures beyond the note's words: the design kept beside the note lists its cover and
 ## each spread's layers among the format's pictures, and names the file the card watches to list them again (control: with
@@ -35,7 +37,8 @@ extends SceneTree
 ##
 ## What a show's agents painted is shown ([MadePictures], [method EpisodeFeed.made_pictures]): under the
 ## full frame, which shows no pictures of the note's, the card stands while the episode has a picture its
-## agents made, a thumbnail of it listed; with none made it is put away again (control).
+## agents made, a thumbnail of it listed, as its panel says the episode moved (`episode_changed`); with none made it is put
+## away again (control); and told nothing, it shows what it showed (the control: no look of its own).
 ##
 ## Generate all is on the card, saying how many have none (a page captured is never counted) and grayed
 ## with none to paint; read-only, it is grayed and, pressed, says why. It is the Pipeline card's Generate:
@@ -65,8 +68,6 @@ const CLIP := {"kind": "image", "prompt": "a small brown dog on a kitchen floor,
 	"placement": "screen", "clip": "dog-tail.webm"}
 ## The test's own folder for the videos it decodes.
 const CLIP_DIR := "user://pictures_card_check_clip"
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -175,8 +176,9 @@ func _one_card() -> void:
 	panel.detach = func(_key: String) -> void: pass
 	root.add_child(panel)
 	var have := Components.with_parts(["text", "voice", "format"])
+	var ws := Workspace.new()
 	var built: Dictionary = cards.build(panel, have, {"only": ["format", "illustrations"], "reading": true,
-		"blocks": {"format": {"use": "letter"}}})
+		"blocks": {"format": {"use": "letter"}}, "workspace": ws})
 	var pictures = built.get("illustrations")
 	_ok(pictures != null and built.has("format") and built["format"].own() != null,
 		"a letter's panel builds the Pictures card beside the Format card, the Letter's rows on it: %s" % str(built.keys()))
@@ -208,26 +210,32 @@ func _one_card() -> void:
 	all.pressed.emit()
 	_ok(pictures.list()._status.text.contains("read-only"), "pressed read-only, it says why: %s" % pictures.list()._status.text)
 	director.pin_format("full", pin)
-	pictures._follow(false)
 	_ok(not card.visible and not section.shown() and pictures.list()._images.is_empty(),
-		"the control: under the full frame the card and its section are put away")
+		"the control: under the full frame the card and its section are put away, as the pin is said")
+	_ok(not (pictures.get_script() as Script).get_script_method_list().any(
+		func(m: Dictionary) -> bool: return String(m["name"]) == "_process"), "...with no frame of its own: it runs no _process")
+	director.resolved_format_changed.disconnect(pictures._follow)
+	director.pin_format("book", pin)
+	_ok(not card.visible, "the control: its connection cut, a pin leaves it as it was")
+	director.pin_format("full", pin)
+	director.resolved_format_changed.connect(pictures._follow)
 	# what the episode's agents painted: shown whatever the format, and the card stood for it
 	var painted := "user://pictures_card_made_check.png"
 	Image.create(8, 12, false, Image.FORMAT_RGB8).save_png(painted)
 	var feed := MadeFeed.new()
 	feed.list = [{"path": ProjectSettings.globalize_path(painted), "label": "Picture to copy", "row": "image:face", "group": ""}]
 	section.episode = func() -> EpisodeFeed: return feed
-	pictures._stand()
+	_ok(not card.visible, "the control: told nothing, the card shows what it showed")
+	ws.episode_changed.emit()
 	_ok(card.visible and pictures.made().visible and pictures.made().shown().size() == 1
 		and pictures.made()._flow.get_child_count() == 1,
-		"under the full frame the card stands for a picture the episode's agents made, its thumbnail listed")
+		"under the full frame the card stands for a picture the episode's agents made, its thumbnail listed, as it moves")
 	feed.list = []
-	pictures._stand()
+	ws.episode_changed.emit()
 	_ok(not card.visible and not pictures.made().visible, "the control: with none made, it is put away again")
 	section.episode = Callable()
 	Files.remove(painted)
 	director.pin_format("book", pin)
-	pictures._follow(false)
 	_ok(card.visible and section.shown() and pictures.list()._images.size() == 3,
 		"under a novel both are back, the sketch with them")
 	var made := "user://pictures_card_check.png"
@@ -468,6 +476,12 @@ static func _buttons(node: Node) -> Array:
 
 
 ## An episode whose agents painted what the test says.
+## The panel a card is on, as far as the card asks: its note, and the episode moving.
+class Workspace extends RefCounted:
+	signal episode_changed
+	var note_path := ""
+
+
 class MadeFeed extends EpisodeFeed:
 	var list: Array = []
 
@@ -569,8 +583,3 @@ func _delete_all() -> void:
 	Files.remove(src)
 	panel.queue_free()
 	await process_frame
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

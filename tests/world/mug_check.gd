@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## mug_check: what steams cools, and what is drunk from goes down ([Motions], [WorkActs]; next/table_work.md).
 ##
@@ -39,17 +39,9 @@ const SPEC := {"things": [
 	"materials": {"clay": {"kind": "ceramic", "color": "#5a7a6a"}, "brew": {"kind": "liquid", "color": "#2e1a0e"}}}
 const LENS_AT := Vector3(0.0, 0.62, 0.62)
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

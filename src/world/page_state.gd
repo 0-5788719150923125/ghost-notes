@@ -59,7 +59,7 @@ var _writing: BookKit.WritingAt = null
 ## own where none does ([PagePart]): where action `a` begins or ends, where the nib is as it does action `i` of plan `plan` begun
 ## at `start`, the pen's place now, every pen placed, which pen is in hand and how long the pen stays in hand past `end`.
 var point_of: Callable = action_point    # (a: Dictionary, first: bool) -> Vector2
-var nib_during: Callable = pen_during    # (a: Dictionary, i: int, start: float, plan: PenState) -> {p, lift}
+var nib_during: Callable = pen_during    # (a: Dictionary, i: int, start: float, plan: PenState) -> PenWay.Nib
 var pen_xf: Callable                     # () -> Transform3D
 var place_pen: Callable                  # () -> void
 var pen_in_hand: Callable                # () -> int
@@ -240,23 +240,23 @@ func rest_near(p: Vector2) -> Vector2:
 
 
 ## Where the nib is as it does action [param a] ([param i] of [param plan]), begun at [param start]: the page's own.
-func pen_during(a: Dictionary, i: int, start: float, plan: PenState) -> Dictionary:
+func pen_during(a: Dictionary, i: int, start: float, plan: PenState) -> PenWay.Nib:
 	match String(a["kind"]):
 		"pad", "pad-text", "draw":
 			var sched: Dictionary = strokes.get(String(a["id"]), {})
 			var nib := Pen.on_strokes(sched.get("strokes", []), plan.ink_time(i, now))
-			return {"p": (a["at"] as Vector2) + (nib["at"] as Vector2) * float(a["k"]) * LegalPad.PX_PER_PT,
-				"lift": float(nib["lift"])}
+			return PenWay.Nib.new((a["at"] as Vector2) + (nib["at"] as Vector2) * float(a["k"]) * LegalPad.PX_PER_PT,
+				float(nib["lift"]))
 		"strike":
 			var of := int(a.get("of", -1))
 			if of >= 0:
 				var u := clampf((now - start) / maxf(float(a["write"]), 0.01), 0.0, 1.0)
 				var walked := along(struck_path(a), u)
 				# (an odd count: the pen is on its way from one row's end to the next row's start)
-				return {"p": walked[walked.size() - 1], "lift": Pen.REST_LIFT * 0.5 if walked.size() % 2 == 1 else 0.0}
+				return PenWay.Nib.new(walked[walked.size() - 1], Pen.REST_LIFT * 0.5 if walked.size() % 2 == 1 else 0.0)
 		"point":
-			return {"p": Pen.pointing(point_path(a), now - start, plan.end[i] - start), "lift": Pen.POINT_LIFT}
-	return {"p": head(), "lift": Pen.REST_LIFT}
+			return PenWay.Nib.new(Pen.pointing(point_path(a), now - start, plan.end[i] - start), Pen.POINT_LIFT)
+	return PenWay.Nib.new(head(), Pen.REST_LIFT)
 
 
 ## Where an action's writing begins ([param first]) or ends, on the page: the page's own.
@@ -652,6 +652,5 @@ func _let_go_ink() -> void:
 ## picture's key (`sketch`), its `rect` in the spread's pixels, where the `nib` is, the `rows` it sweeps and whether it is `done`.
 func _sketch_of(i: int, plan: PenState) -> Dictionary:
 	var a: Dictionary = actions[i]
-	var nib := pen_during(a, i, plan.start[i], plan)
-	return {"sketch": String(a["sketch"]), "rect": a["rect"], "nib": nib["p"], "done": plan.pace.written(i) >= 1.0,
-		"rows": int(a.get("rows", 1))}
+	return {"sketch": String(a["sketch"]), "rect": a["rect"], "nib": pen_during(a, i, plan.start[i], plan).p,
+		"done": plan.pace.written(i) >= 1.0, "rows": int(a.get("rows", 1))}

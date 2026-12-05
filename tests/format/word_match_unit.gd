@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## word_match_unit - the voice's words matched to a script's, one rule for every format ([WordMatch]; [ReadingFollower],
 ## [BookPagesPart], [BrowsingPart]). No renderer.
@@ -15,16 +15,6 @@ extends "res://tests/unit_case.gd"
 ##   an earlier one.
 ## - Nothing past the window is matched (control: the same word inside it is).
 ## - Book, Tablet and the follower land a take's words on the same script words.
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

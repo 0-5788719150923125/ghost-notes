@@ -173,7 +173,7 @@ func _run() -> void:
 			if float(desk.pen_part._plan[i]["start"]) <= ps.now and float(desk.pen_part._plan[i]["end"]) > ps.now:
 				writing = String((ps.actions[i] as Dictionary).get("tex", ps.actions[i]["kind"])).substr(0, 40)
 		print("episode_desk_look_probe: t=%.1f (spread %.3f) %s - the pen at %s, page %d, writing \"%s\"" % [want, st, path,
-			desk.pen_part.pen_at()["p"], desk.pg._pages().x, writing])
+			desk.pen_part.pen_at().p, desk.pg._pages().x, writing])
 	print("episode_desk_look_probe: done, %d flat" % _flat)
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)

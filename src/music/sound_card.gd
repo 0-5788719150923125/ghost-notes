@@ -42,9 +42,6 @@ const SOURCES := {
 		"blurb": "The song another note plays: its composed mix (made again first, where its song changed since), or its file. Compose a song in a note of its own and pick it here."},
 	"none": {"label": "None - sound effects only", "blurb": "No song: the card holds the sound effects the script asks for, and the note is timed by whatever else it has (a voice reading it)."},
 }
-const AUDIO_EXTS := ["wav", "mp3", "ogg", "oga", "flac"]
-## What the mix may be saved as.
-const SAVE_AS := ["wav", "flac", "mp3", "ogg"]
 ## The folder in the note's own folder a composed Sound keeps what it makes in.
 const FOLDER := "sound"
 ## Its timeline's place among a note's ([method Transport.offer_timeline]): the clock's, as a reading's words.
@@ -648,11 +645,9 @@ func _build() -> void:
 	add_child(_composed_box)
 	var rr := HBoxContainer.new()
 	_composed_box.add_child(rr)
-	var rl := Label.new()
-	rl.text = "Reference"
-	rl.custom_minimum_size = Vector2(72, 0)
-	rl.add_theme_font_size_override("font_size", 12)
+	var rl := Controls.label("Reference", 12)
 	rl.tooltip_text = "A song the importer reads for its patterns - its tempo, key, chords, form, drums and sung melody. Nothing of its sound is kept."
+	rl.custom_minimum_size = Vector2(72, 0)
 	rr.add_child(rl)
 	_ref_name = Label.new()
 	_ref_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -748,8 +743,7 @@ func _build() -> void:
 		_open[k] = true
 		_changed())
 	_composed_box.add_child(_add)
-	var br := HBoxContainer.new()
-	br.add_theme_constant_override("separation", 6)
+	var br := Controls.row(6)
 	_composed_box.add_child(br)
 	# saving the song is the bottom-right row's, where a video is exported ([method _ready] hands it there)
 	_save = Button.new()
@@ -843,11 +837,10 @@ func _build_form() -> void:
 		var i := int(sec["lyric"])
 		var bar := int(sec["bar"])
 		var r := _row(String(sec["label"]), _form_box)
-		var at := Label.new()
-		at.text = "bars %d-%d%s" % [bar + 1, bar + int(sec["bars"]), "  (pinned)" if bool(sec.get("pinned", false)) else ""]
-		at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		at.add_theme_font_size_override("font_size", 12)
+		var pinned := "  (pinned)" if bool(sec.get("pinned", false)) else ""
+		var at := Controls.label("bars %d-%d%s" % [bar + 1, bar + int(sec["bars"]), pinned], 12)
 		at.tooltip_text = "Where this section of the words is sung over the reference. The reading lays each section where the reference's voice sings; move it a bar when it laid it wrong."
+		at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(at)
 		var put := func(to: int) -> void:
 			var p: Dictionary = (_block.get("place", {}) as Dictionary).duplicate() if _block.get("place", {}) is Dictionary \
@@ -1639,31 +1632,21 @@ func _close_dialog() -> void:
 # --- small controls -----------------------------------------------------------------------------------
 
 func _row(label: String, into: Container = null) -> HBoxContainer:
-	var r := HBoxContainer.new()
-	r.add_theme_constant_override("separation", 6)
+	var r := Controls.row(6)
 	(into if into != null else self).add_child(r)
-	var l := Label.new()
-	l.text = label
+	var l := Controls.label(label, 12)
 	l.custom_minimum_size = Vector2(72, 0)
-	l.add_theme_font_size_override("font_size", 12)
 	r.add_child(l)
 	return r
 
 
 func _button(text: String, tip: String, act: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.tooltip_text = tip
-	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(act)
+	var b := Controls.button(text, tip, act)
 	return b
 
 
 func _small(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", 12)
+	var l := Controls.words(text, 12)
 	l.modulate = Color(1, 1, 1, 0.7)
 	return l
 

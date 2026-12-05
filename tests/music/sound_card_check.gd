@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## sound_card_check - the Sound card ([SoundCard]; next/music.md), built by hand out of the app's panel, with a note and
 ## a folder of the test's own (never the author's).
@@ -69,8 +69,6 @@ extends Node
 ##   preroll is made, a roll is taken while it plays, a seek starts it again there, Stop ends it.
 
 const ROOT := "user://sound_card_check"
-
-var _fails := 0
 
 
 func _ready() -> void:
@@ -875,11 +873,3 @@ func _until(cond: Callable, seconds: float) -> bool:
 ## A form's row [param k] shows a value set (lit), not its default (dimmed).
 func _lit(f: SchemaForm, k: String) -> bool:
 	return (f._row_of[k] as Control).get_child(1).modulate.a == 1.0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)

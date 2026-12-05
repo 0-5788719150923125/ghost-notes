@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## format_parts_check - a format made from its definition ([method Format.assemble], [FormatPart]): one [Format] with the parts
 ## the definition names, never a subclass. It holds:
@@ -35,17 +35,9 @@ const DEF := "res://tests/fixtures/formats/probe.json"
 const COUNTING := preload("res://tests/fixtures/formats/counting_part.gd")
 const HOSTING := preload("res://tests/fixtures/formats/hosting_part.gd")
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

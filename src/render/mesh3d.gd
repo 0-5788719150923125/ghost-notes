@@ -162,16 +162,9 @@ static func dome(rings: int, segments: int, height: float) -> Mesh3D:
 	return m
 
 
-## Push each vertex out/in along its direction by seeded uncorrelated noise: a cheap fuzzy lump whose neighbors
-## are independent. For a believable solid prefer [method warp]. Shared vertices stay watertight.
-func displace(amp: float, rng: RandomNumberGenerator) -> void:
-	for i in verts.size():
-		verts[i] = verts[i] * (1.0 + rng.randf_range(-amp, amp))
-
-
 ## Coherent fractal displacement: move each vertex along its own direction by a sum of 3D noise octaves sampled
-## over the position, so neighbors move together (smooth lumps, bulges and hollows, unlike [method displace]'s
-## per-vertex fuzz). `amp` is the peak fraction of radius, `detail` the octave count, `gain` how much each finer
+## over the position, so neighbors move together (smooth lumps, bulges and hollows,
+## never a per-vertex fuzz). `amp` is the peak fraction of radius, `detail` the octave count, `gain` how much each finer
 ## octave contributes, `freq` the base lump scale.
 func warp(amp: float, detail: int, gain: float, freq: float, rng: RandomNumberGenerator) -> void:
 	var noise := FastNoiseLite.new()

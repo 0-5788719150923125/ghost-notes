@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## What is built, on a mounted table ([WorkAssembly], next/assembly.md): a stock finds its inside on a real thing by rays, its
 ## pieces lie inside the walls, a thing with no hollow holds none and says so, nothing else stands on the plate, the acts are
@@ -18,17 +18,10 @@ const Look := preload("res://tests/world/assembly_look_probe.gd")
 
 var format: TablePart
 var subs: Subtitles
-var _fails := 0
 
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

@@ -34,7 +34,6 @@ var _held: Node3D
 static var _shared: PropStudio = null
 static var _busy := false
 static var _flame_mat: ShaderMaterial = null
-static var _build_tasks := {}    # every worker building a thing to picture or turn, each waited for once ([method settle])
 
 
 ## Whether this process can take a picture at all.
@@ -268,19 +267,12 @@ static func _built(thing: Dictionary, materials: Dictionary, h: String) -> Dicti
 	if (safe["things"] as Array).is_empty():
 		return {}
 	var t: Dictionary = (safe["things"] as Array)[0]
-	var built := [{}]
-	var adrift := [PackedStringArray()]
-	var task := WorkerThreadPool.add_task(func() -> void:
-		built[0] = Props.build(t, safe["materials"], hash(h))
-		adrift[0] = Props.adrift(built[0]))
-	_build_tasks[task] = true
-	# (waited for already, and forgotten, where [method settle] took it: a task waited for is gone and may not be asked after)
-	while _build_tasks.has(task) and not WorkerThreadPool.is_task_completed(task):
-		await tree().process_frame
-	if _build_tasks.has(task):
-		WorkerThreadPool.wait_for_task_completion(task)
-		_build_tasks.erase(task)
-	return {"built": built[0], "scale": float(t.get("scale", 1.0)), "adrift": adrift[0]}
+	var none := {"built": {}, "adrift": PackedStringArray()}
+	var got: Dictionary = await Workers.away(func() -> Dictionary:
+		var built := Props.build(t, safe["materials"], hash(h))
+		return {"built": built, "adrift": Props.adrift(built)}, "a thing built to picture", none)
+	got["scale"] = float(t.get("scale", 1.0))
+	return got
 
 
 ## Thing [param thing] of [param materials] built as its picture is (seeded by [param h]) and measured: each part that touches
@@ -297,9 +289,6 @@ static func adrift(thing: Dictionary, materials: Dictionary, h: String) -> Packe
 ## The thing being built to be pictured waited for, if one is: before the process quits (a worker still running as it does
 ## brings it down).
 static func settle() -> void:
-	for task: Variant in _build_tasks.keys():
-		WorkerThreadPool.wait_for_task_completion(int(task))
-	_build_tasks.clear()
 	Workers.settle()
 
 

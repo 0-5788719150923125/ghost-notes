@@ -9,15 +9,19 @@ class_name WorldRows
 ## hosts/music/contact.py) - planned from the episode's take as the playing studio plans them ([HandsWork]: the same acts, placed
 ## on the same words, made as long), so what an export plays is what was made here. Each is made on its own as soon as it is
 ## missing (after a restart, a refine, a take); a row's ⟳ makes ANOTHER TAKE of its act - the hands do it again, another
-## performance, and its sound is made from that (`takes` in the Format card's block, [method ActMarks.with_takes]); the take
-## before is kept. The playing studio takes a new take at once ([method _publish_live]). The episode's script and take are read
-## when they change on the disk ([FileWatch]), never looked at on a clock.
+## performance, and its sound is made from that (the hands' `act_takes`, [method ActMarks.with_takes]); the take before is kept.
+## The playing studio takes a new take at once. The episode's script and take are read when they change on the disk
+## ([FileWatch]), never looked at on a clock: watched again as another episode comes up ([signal PartRows.episode_taken]).
+##
+## WHAT THE NOTE KEEPS OF THE STUDIO IS ITS PARTS' ROWS on the Format card's generic rows ([PartRows]; rows built alone, a test's,
+## keep their own): the set's makes, the hands' takes, words and levels ([constant KEPT_ON]). A change is set there, which hands
+## it the playing show, and taken back as it is set ([method _hold]).
 ##
 ## THE STUDIO'S THINGS ARE THE PIPELINE'S TOO: a row for each (the camera, its tripod, the ring light, the microphone, the blocks,
 ## the brush, the green screen), each a make an agent designs for this note ([RoleDesign]) and the library holds - Generate
 ## designs the ones not designed, a row's ⟳ designs another kind of it (the one before stays in the library). They stand on the
-## Props card ([WorldProps]), refined and chosen there; the choice is kept in the Format card's block (`makes`) and the playing
-## studio stands again with it ([method _publish_live]). Where a hand or a refine moves one is the thing's own, its place
+## Props card ([WorldProps]), refined and chosen there; the choice is the set's `makes` and the playing studio stands again with
+## it. Where a hand or a refine moves one is the thing's own, its place
 ## ([constant SetPlaces.FACET]) in the store the Format card's rows keep it in ([method _store]), laid as the set's `places` by
 ## name ([constant Things.MAPS]); an older note's places are handed to it once as it opens ([method _hand_places]).
 ##
@@ -27,9 +31,6 @@ class_name WorldRows
 ## EACH EPISODE KEEPS ITS OWN THINGS (the studio's `episode_own`, [EpisodeOwn]): a new episode begins with the things of the one
 ## before, and each one unlocked on the Props card is designed anew by Generate (another kind of it), the rest kept.
 
-## Its keys in the Format card's block: each act made again, its own number (as text) -> its take; each thing's make, its role ->
-## its choice ([PropMakes]); each act's words as a Refine changed them; and how loud each act is heard.
-const KNOBS := {"takes": {}, "makes": {}, "marks": {}, "levels": {}}
 ## The block each thing's place is laid in by name ([constant Things.MAPS]), its `places` the row an older note kept them on.
 const PLACES_IN := "parts/set"
 ## How many of a thing's place changes can be undone.
@@ -37,8 +38,8 @@ const PLACE_UNDO := 40
 ## The episode's files that what the acts are planned from is read from, in its folder.
 const WATCHED := ["script.md", "take.wav", "take.json"]
 
-var _knobs := KNOBS.duplicate(true)
-var _parts_rows: PartRows = null  # the Format card's generic rows the note's choices are kept on, null for none
+var _held := {}                         # what the generic rows keep of the studio, as they read, made safe ([method _hold])
+var _parts_rows: PartRows               # the Format card's generic rows the note's choices are kept on (built alone: its own)
 var _key := ""                          # the format these rows are of ([Format.REGISTRY]): its set, hands and head
 var _reader: ActMarks = null
 var _place_undo := {}                   # role -> its places before each change, the latest last ([method undo_place])
@@ -74,15 +75,17 @@ var _head_error := ""                   # why the head's phrases could not be de
 static func for_note(ctx: Dictionary) -> WorldRows:
 	var card := WorldRows.new()
 	card._key = String(ctx.get("format", "studio"))
-	# (what the note keeps of the studio is the Format card's generic rows': the set's makes, the hands' takes, words and levels;
-	# each thing's place its own, in their store for it)
-	card._parts_rows = ctx.get("parts_rows") as PartRows
-	if card._parts_rows != null:
-		# (each episode's things its own: read again as another episode comes up)
-		card._parts_rows.episode_taken.connect(func() -> void:
-			card._design_errors.clear()
-			card.apply({}))
 	card._panel = ctx.get("workspace") as ReadingPanel
+	# (each thing's place its own, in the generic rows' store for it; each episode's things its own: taken again as another
+	# episode comes up)
+	card._parts_rows = PartRows.or_own(ctx.get("parts_rows") as PartRows, card._key, card)
+	card._parts_rows.episode_taken.connect(func() -> void:
+		card._design_errors.clear()
+		card._retake())
+	card._parts_rows.value_changed.connect(func(part: String, _field: String, _was: Variant) -> void:
+		if part in ["set", "hands"]:
+			card._hold())
+	card._hold()
 	card._folder = String(ctx.get("folder", ""))
 	card._maker.reads = false
 	# every sound missing is made as soon as it is: after a restart, a refine, a take or a script written again, never waiting for
@@ -115,13 +118,13 @@ func _stand() -> void:
 		return
 	_restand = false
 	var places := places_all()
-	var key := JSON.stringify([_knobs["makes"], places])
+	var key := JSON.stringify([_held["makes"], places])
 	if key == _geo_for:
 		return
 	_geo_for = key
 	_geo_box = {}
 	var box := _geo_box
-	var makes: Dictionary = (_knobs["makes"] as Dictionary).duplicate(true)
+	var makes: Dictionary = (_held["makes"] as Dictionary).duplicate(true)
 	var fmt := _key
 	_geo_task = WorkerThreadPool.add_task(func() -> void:
 		var built := SetPart.build_of(fmt, makes, places)
@@ -155,7 +158,6 @@ func _process(_delta: float) -> void:
 		_keys = _plan_box.get("keys", [])
 		_maker.want(_plan_box.get("specs", {}))
 	_maker.pump()
-	_watch()
 	if _changed:
 		_changed = false
 		_read_script()
@@ -170,8 +172,8 @@ func _process(_delta: float) -> void:
 ## each sound made where what its act holds is drawn, pushed clear - so every window an export plays is made here.
 func _plan() -> void:
 	_planned_v = _plan_v
-	var marks: Dictionary = (_knobs["marks"] as Dictionary).duplicate(true)
-	var takes: Dictionary = (_knobs["takes"] as Dictionary).duplicate(true)
+	var marks: Dictionary = (_held["marks"] as Dictionary).duplicate(true)
+	var takes: Dictionary = (_held["takes"] as Dictionary).duplicate(true)
 	_acts = HandsWork.acts_of(_marks_reader(), _script, marks, takes)["acts"]
 	_plan_box = {}
 	var box := _plan_box
@@ -189,8 +191,7 @@ func _plan() -> void:
 		box.merge(HandsWork.made_of(plan, geo, HeadPart.head_of(script, words, bank, geo, feel)), true))
 
 
-## The episode up now's folder watched for its script and its take changing ([FileWatch]): looked at again once it is another
-## episode.
+## The episode up now's folder watched for its script and its take changing ([FileWatch]), another episode's once it is up.
 func _watch() -> void:
 	var feed: EpisodeFeed = _panel.episode_feed() if _panel != null and is_instance_valid(_panel) else null
 	var dir := feed.folder() if feed != null else ""
@@ -239,50 +240,67 @@ const KEPT_ON := {"takes": ["hands", "act_takes"], "makes": ["set", "makes"], "m
 	"levels": ["hands", "levels"]}
 
 
+## What it keeps in the Format card's block: nothing - the generic rows keep it (built alone, its own rows').
 func capture() -> Dictionary:
-	var out := {}
-	if _parts_rows != null:
-		return out
-	for k: Variant in ["takes", "makes", "marks", "levels"]:
-		if not (_knobs[k] as Dictionary).is_empty():
-			out[k] = (_knobs[k] as Dictionary).duplicate(true)
-	return out
+	return _parts_rows.capture() if _parts_rows.get_parent() == self else {}
 
 
-func apply(cfg_in: Dictionary) -> void:
-	# (with generic rows, what they keep: taken from the block the first time by each row's `was`, [method PartRows.apply])
-	var cfg := cfg_in
-	if _parts_rows != null:
-		cfg = {}
-		for k: Variant in KEPT_ON:
-			cfg[k] = _parts_rows.value(String(KEPT_ON[k][0]), String(KEPT_ON[k][1]))
-	_knobs = KNOBS.duplicate(true)
-	if cfg.get("takes") is Dictionary:
-		for k: Variant in (cfg["takes"] as Dictionary):
-			var n := int((cfg["takes"] as Dictionary)[k])
-			if n > 0:
-				_knobs["takes"][String(k)] = n
-	_knobs["makes"] = SetPart.makes_of(cfg)
+## ...and back (built alone, taken by its own rows, [method PartRows.apply]).
+func apply(cfg: Dictionary) -> void:
+	if _parts_rows.get_parent() == self:
+		_parts_rows.apply(cfg)
+	_retake()
+
+
+## The rows taken again (the block read, another episode up): an older note's places handed to each thing, a place the file
+## says otherwise than this card held said in the log, the episode up now's script and take watched, the studio stood and planned
+## again.
+func _retake() -> void:
 	var was: Dictionary = _places_read
-	_hand_places(cfg)
+	_hand_places()
 	_places_read = places_all()
-	# (a place the note's file says otherwise than this card held, said in the log: what a re-read changed)
 	for role: Variant in SetPart.roles_of(_key):
 		if not was.is_empty() and JSON.stringify(was.get(role, {})) != JSON.stringify(_places_read.get(role, {})):
 			print("ghost: %s: " % _key + "%s placed %s, read again (it was %s)"
 				% [role, JSON.stringify(_places_read.get(role, {})),
 				JSON.stringify(was.get(role, {}))])
-	_knobs["marks"] = HandsPart.marks_of(cfg)
-	_knobs["levels"] = HandsPart.levels_of(cfg)
+	_watch()
+	_hold()
 	_restand = true
 	_plan_v += 1
+
+
+## What the generic rows keep of the studio ([constant KEPT_ON]) taken as they read, made safe: the studio stood again where its
+## makes changed, the acts planned again where their takes or words did (their levels are heard as they are).
+func _hold() -> void:
+	var cfg := {}
+	for k: Variant in KEPT_ON:
+		cfg[k] = _parts_rows.value(String(KEPT_ON[k][0]), String(KEPT_ON[k][1]))
+	var told: Dictionary = cfg["takes"] if cfg["takes"] is Dictionary else {}
+	var takes := {}
+	for k: Variant in told:
+		if int(told[k]) > 0:
+			takes[String(k)] = int(told[k])
+	var now := {"takes": takes, "makes": SetPart.makes_of(cfg), "marks": HandsPart.marks_of(cfg),
+		"levels": HandsPart.levels_of(cfg)}
+	_restand = _restand or now["makes"] != _held.get("makes")
+	if now["takes"] != _held.get("takes") or now["marks"] != _held.get("marks"):
+		_plan_v += 1
+	_held = now
+
+
+## [param v] kept as the block's [param k] ([constant KEPT_ON]) on the generic rows where it changes, which hand it the playing
+## show.
+func _keep(k: String, v: Dictionary) -> void:
+	if v != _parts_rows.value(String(KEPT_ON[k][0]), String(KEPT_ON[k][1])):
+		_parts_rows.put(String(KEPT_ON[k][0]), String(KEPT_ON[k][1]), v)
 
 
 # --- the studio's things ---------------------------------------------------------------------------------------------
 
 ## The make playing role [param role] (`{}`: none chosen, [PropMakes]).
 func make_of(role: String) -> Dictionary:
-	return ((_knobs["makes"] as Dictionary).get(role, {}) as Dictionary).duplicate(true)
+	return ((_held["makes"] as Dictionary).get(role, {}) as Dictionary).duplicate(true)
 
 
 ## Role [param role] played by [param choice] from now: kept in the block, the playing studio stood again with it. "" done, else
@@ -290,17 +308,14 @@ func make_of(role: String) -> Dictionary:
 func choose(role: String, choice: Dictionary) -> String:
 	if not PropMakes.valid_for(role, choice) or not SetPart.roles_of(_key).has(role):
 		return "nothing here takes that"
+	var makes := make_of_all()
 	if choice.is_empty():
-		(_knobs["makes"] as Dictionary).erase(role)
+		makes.erase(role)
 	else:
-		_knobs["makes"][role] = PropMakes.chosen(choice)
+		makes[role] = PropMakes.chosen(choice)
 	_design_errors.erase(role)
-	if _parts_rows != null:
-		_parts_rows.made_anew(role)
-	_restand = true
-	if _panel != null:
-		_panel.touch()
-	_publish_live()
+	_parts_rows.made_anew(role)
+	_keep("makes", makes)
 	return ""
 
 
@@ -334,7 +349,7 @@ func design_head() -> void:
 
 ## Every thing's make, as the block keeps them.
 func make_of_all() -> Dictionary:
-	return (_knobs["makes"] as Dictionary).duplicate(true)
+	return (_held["makes"] as Dictionary).duplicate(true)
 
 
 ## Every thing's place, as each keeps its own: `{role: place}`.
@@ -350,19 +365,18 @@ func place_of(role: String) -> Dictionary:
 ## Where each thing's place is kept ([constant SetPlaces.FACET]): the store the Format card's rows keep it in (the episode up
 ## now's, [method PartRows.things_for]), else the note's, else a plain one of its own.
 func _store() -> Things:
-	if _things == null and _parts_rows != null:
+	if _things == null:
 		_things = _parts_rows.things_for(SetPlaces.FACET)
 	if _things == null:
 		_things = _panel.things if _panel != null else Things.new()
 	return _things
 
 
-## The places an older note kept on the set's row (with no generic rows, [param cfg]'s `places`) handed to each role's own
-## where it sets none ([method Things.take_maps]); the row keeps none of them after ([method PartRows.let_go]).
-func _hand_places(cfg: Dictionary) -> void:
-	var old: Variant = _parts_rows.value("set", "places") if _parts_rows != null else cfg.get("places")
-	if _parts_rows != null:
-		_parts_rows.let_go("set", "places")
+## The places an older note kept on the set's row handed to each role's own where it sets none ([method Things.take_maps]); the
+## row keeps none of them after ([method PartRows.let_go]).
+func _hand_places() -> void:
+	var old: Variant = _parts_rows.value("set", "places")
+	_parts_rows.let_go("set", "places")
 	_store().take_maps(PLACES_IN, {"places": SetPlaces.places_of({"places": old}, SetPart.roles_of(_key))})
 
 
@@ -411,28 +425,28 @@ func undo_place(role: String) -> String:
 
 ## Whether each episode keeps its own things here (an episode is up): only then does a thing have a lock.
 func keeps_own() -> bool:
-	return _parts_rows != null and _parts_rows.keeps_own()
+	return _parts_rows.keeps_own()
 
 
 ## Whether the next episode keeps role [param role]'s make ([EpisodeOwn]).
 func locked(role: String) -> bool:
-	return _parts_rows == null or _parts_rows.locked(role)
+	return _parts_rows.locked(role)
 
 
 ## Role [param role]'s make locked ([param on]: the next episode keeps it) or unlocked (a new episode designs another). "" done,
 ## else why not.
 func set_locked(role: String, on: bool) -> String:
-	return _parts_rows.set_locked(role, on) if _parts_rows != null else "no episode keeps its own things here"
+	return _parts_rows.set_locked(role, on)
 
 
 ## Whether role [param role]'s make came from the episode before, unlocked: Generate designs another for this one.
 func to_replace(role: String) -> bool:
-	return _parts_rows != null and _parts_rows.to_replace(role) and designed(role)
+	return _parts_rows.to_replace(role) and designed(role)
 
 
 ## The episode this one was begun from (its number), "" for none.
 func carried_from() -> String:
-	return _parts_rows.carried_from() if _parts_rows != null else ""
+	return _parts_rows.carried_from()
 
 
 ## Whether role [param role] has a make that can play it now.
@@ -570,8 +584,8 @@ func chat_for(i: int) -> WriterChat:
 
 ## Act (by its own number [param own]) words as they stand: as a Refine changed them, else as the script has them.
 func _words_of(own: String) -> String:
-	if (_knobs["marks"] as Dictionary).has(own):
-		return String(_knobs["marks"][own])
+	if (_held["marks"] as Dictionary).has(own):
+		return String(_held["marks"][own])
 	for a: Variant in _acts:
 		if str(int((a as Dictionary).get("own", (a as Dictionary)["seed"]))) == own:
 			return String((a as Dictionary)["words"])
@@ -581,17 +595,15 @@ func _words_of(own: String) -> String:
 ## Act [param own]'s words set to [param words] (its verb kept): kept in the block, the act made again from them and played at
 ## once.
 func set_words(own: String, words: String) -> void:
-	_knobs["marks"][own] = words.strip_edges()
-	_plan_v += 1
-	if _panel != null:
-		_panel.touch()
-	_publish_live()
+	var marks: Dictionary = (_held["marks"] as Dictionary).duplicate(true)
+	marks[own] = words.strip_edges()
+	_keep("marks", marks)
 	_ask_after_plan = true
 
 
 ## How loud and how muffled act [param i]'s sound is heard (-1: every act's): `{db, muffle}` ([method HandsPart.levels_of]).
 func level_of(i: int) -> Dictionary:
-	var d: Dictionary = (_knobs["levels"] as Dictionary).get(_level_key(i), {})
+	var d: Dictionary = (_held["levels"] as Dictionary).get(_level_key(i), {})
 	return {"db": float(d.get("db", 0.0)), "muffle": float(d.get("muffle", 0.0))}
 
 
@@ -601,12 +613,9 @@ func set_level(i: int, db: float, muffle: float) -> void:
 	var k := _level_key(i)
 	if k.is_empty():
 		return
-	var levels: Dictionary = _knobs["levels"]
+	var levels: Dictionary = (_held["levels"] as Dictionary).duplicate(true)
 	levels[k] = {"db": db, "muffle": muffle}
-	_knobs["levels"] = HandsPart.levels_of({"levels": levels})
-	if _panel != null:
-		_panel.touch()
-	_publish_live()
+	_keep("levels", HandsPart.levels_of({"levels": levels}))
 
 
 ## The key act [param i]'s level is kept under: its own number, "all" for -1, "" for none.
@@ -623,28 +632,12 @@ func _another_take(i: int) -> void:
 	if i < 0 or i >= _acts.size():
 		return
 	var own := str(int((_acts[i] as Dictionary).get("own", (_acts[i] as Dictionary)["seed"])))
-	_knobs["takes"][own] = int((_knobs["takes"] as Dictionary).get(own, 0)) + 1
-	_plan_v += 1
-	if _panel != null:
-		_panel.touch()
-	_publish_live()
+	var takes: Dictionary = (_held["takes"] as Dictionary).duplicate(true)
+	takes[own] = int(takes.get(own, 0)) + 1
+	_keep("takes", takes)
 	# its sound asked for as soon as its new motion is made
 	_section.tell("Another take of act %d: the hands do it again, and its sound is made from that." % (i + 1))
 	_ask_after_plan = true
-
-
-## The block's takes, makes, words and levels handed to the playing show as they stand ([method ReadingPanel.publish_live]), so
-## the playing studio takes them at once (each thing's place is handed by its store, [method _store]).
-func _publish_live() -> void:
-	if _parts_rows != null:
-		# kept on the generic rows, which hand the playing studio what changed ([method PartRows.put])
-		for k: Variant in KEPT_ON:
-			var now: Dictionary = (_knobs[k] as Dictionary).duplicate(true)
-			if JSON.stringify(_parts_rows.value(String(KEPT_ON[k][0]), String(KEPT_ON[k][1]))) != JSON.stringify(now):
-				_parts_rows.put(String(KEPT_ON[k][0]), String(KEPT_ON[k][1]), now)
-		return
-	if _panel != null and is_instance_valid(_panel):
-		_panel.publish_live("format", (_knobs as Dictionary).duplicate(true))
 
 
 # --- the Pipeline's ----------------------------------------------------------------------------------------------------

@@ -218,8 +218,7 @@ func build_cast(box: VBoxContainer) -> void:
 		+ "list follows the script as it changes. Pick a person to edit their voice below; "
 		+ "Test hears it on its own. A name that drops out of the script keeps its settings "
 		+ "for when it comes back. Play still reads the whole script.")
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 6)
+	var head := Controls.row(6)
 	_cast_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_cast_head)
 	_rename = Button.new()
@@ -245,13 +244,10 @@ func build_cast(box: VBoxContainer) -> void:
 ## pauses, the delivery dials and the room in the Lab ([ReaderBrowser]). Every one of them belongs to the tab that
 ## is showing.
 func build_voice(box: VBoxContainer) -> void:
-	var vrow := HBoxContainer.new()
-	vrow.add_theme_constant_override("separation", 8)
+	var vrow := Controls.row(8)
 	box.add_child(vrow)
-	var vl := Label.new()
-	vl.text = "Voice"
+	var vl := Controls.label("Voice", 12)
 	vl.custom_minimum_size = Vector2(72, 0)
-	vl.add_theme_font_size_override("font_size", 12)
 	vrow.add_child(vl)
 	voice_pick = OptionButton.new()
 	voice_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -359,11 +355,9 @@ func _section_head(title: String) -> Control:
 	var l := ReaderBrowser._heading(title)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(l)
-	var sing := Button.new()
-	sing.text = "Sing"
-	sing.focus_mode = Control.FOCUS_NONE
-	sing.tooltip_text = "This voice sings a short phrase as a composed Sound casting it would: its Tone moves its size and leaves the notes where they are, with the vibrato and drift below. A Kokoro voice sings; the others cannot."
-	sing.pressed.connect(sing_test)
+	var sing := Controls.button("Sing",
+		"This voice sings a short phrase as a composed Sound casting it would: its Tone moves its size and leaves the notes where they are, with the vibrato and drift below. A Kokoro voice sings; the others cannot.",
+		sing_test)
 	head.add_child(sing)
 	return head
 
@@ -908,8 +902,7 @@ func ask_rename(i: int) -> void:
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "Rename %s" % old
 	dlg.ok_button_text = "Rename"
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	var col := Controls.column(6)
 	var edit := LineEdit.new()
 	edit.text = old
 	edit.max_length = 80
@@ -1101,8 +1094,7 @@ func _rebuild_tabs() -> void:
 	on.border_color = Color(0.55, 0.85, 1.0, 0.9)
 	on.border_width_left = 3
 	on.set_content_margin_all(4)
-	var off := StyleBoxFlat.new()
-	off.bg_color = Color(1, 1, 1, 0.04)
+	var off := Controls.box(Color(1, 1, 1, 0.04))
 	off.set_content_margin_all(4)
 	off.content_margin_left = 7
 	var hover := off.duplicate() as StyleBoxFlat

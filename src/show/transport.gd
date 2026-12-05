@@ -174,10 +174,7 @@ func _exit_tree() -> void:
 
 
 func _button(glyph: String, tip: String) -> Button:
-	var b := Button.new()
-	b.text = glyph
-	b.tooltip_text = tip
-	b.focus_mode = Control.FOCUS_NONE
+	var b := Controls.button(glyph, tip)
 	b.custom_minimum_size = Vector2(BTN, BTN)
 	b.add_theme_font_size_override("font_size", 13)
 	_root.add_child(b)

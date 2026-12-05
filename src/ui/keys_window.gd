@@ -101,11 +101,9 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+	var col := Controls.column(10)
 	add_child(col)
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 36)
+	var cols := Controls.row(36)
 	col.add_child(cols)
 	var sections: Array = SECTIONS.duplicate()
 	if own.size() == 2:
@@ -118,28 +116,22 @@ func _build() -> void:
 	_line_up(right)
 	var size_now := UiScale.describe()
 	if not size_now.is_empty():
-		var said := Label.new()
-		said.text = size_now
-		said.add_theme_font_size_override("font_size", 12)
+		var said := Controls.label(size_now, 12)
 		said.add_theme_color_override("font_color", COL_DIM)
 		col.add_child(said)
 
 
 func _column(row: HBoxContainer) -> VBoxContainer:
-	var c := VBoxContainer.new()
-	c.add_theme_constant_override("separation", 14)
+	var c := Controls.column(14)
 	row.add_child(c)
 	return c
 
 
 ## A heading and its keys, in [param into].
 func _section(into: VBoxContainer, section: Array) -> void:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
+	var box := Controls.column(4)
 	into.add_child(box)
-	var head := Label.new()
-	head.text = String(section[0])
-	head.add_theme_font_size_override("font_size", 12)
+	var head := Controls.label(String(section[0]), 12)
 	head.add_theme_color_override("font_color", COL_HEAD)
 	box.add_child(head)
 	var grid := GridContainer.new()
@@ -148,15 +140,11 @@ func _section(into: VBoxContainer, section: Array) -> void:
 	grid.add_theme_constant_override("v_separation", 3)
 	box.add_child(grid)
 	for pair: Variant in section[1]:
-		var key := Label.new()
-		key.text = String(pair[0])
+		var key := Controls.label(String(pair[0]), 14)
 		key.add_to_group(&"keys_window_key")
-		key.add_theme_font_size_override("font_size", 14)
 		key.add_theme_color_override("font_color", COL_KEY)
 		grid.add_child(key)
-		var what := Label.new()
-		what.text = String(pair[1])
-		what.add_theme_font_size_override("font_size", 14)
+		var what := Controls.label(String(pair[1]), 14)
 		what.add_theme_color_override("font_color", COL_TEXT)
 		grid.add_child(what)
 

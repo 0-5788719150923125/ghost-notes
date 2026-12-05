@@ -77,7 +77,7 @@ class _Canvas extends Node2D:
 	var _tex := {}
 
 	func _draw() -> void:
-		page.draw(self, 0.0, 0.0, 0.0, h, {}, 30.0, _texture)
+		page.draw(self, 0.0, 0.0, 0.0, h, null, 30.0, _texture)
 
 	func _texture(key: String) -> Texture2D:
 		if _tex.has(key):

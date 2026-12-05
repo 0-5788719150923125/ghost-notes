@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## studio_live_check - the studio as a person works on it while the show stands still (the studio (data/formats/studio.json),
 ## [FreeLook]). It holds:
@@ -35,17 +35,8 @@ class HeldFeed extends ShowFeed:
 		waits[who] = on
 
 
-var _fails := 0
-
-
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

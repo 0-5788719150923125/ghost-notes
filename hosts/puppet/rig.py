@@ -60,7 +60,8 @@ POSES  {"dir": the poses' folder, "layout": its guides.json (PoseMaker: each she
         ground, head {at, up, size} in the guide's pixels - and the heads' sheet the same)}
   Each painting is resized to its guide and keyed as a sticker is; each piece found goes to the guide figure it covers most (the
   nearest where it covers none), so a figure painted a little off its place, or past its cell, is still whole. A cel is its
-  figure cropped, with where its feet and head are carried from its guide. The heads sheet's four (one head, then its mouth open,
+  figure cropped, with where its feet and head are carried from its guide, and its `scale` (a figure seen from farther back to
+  fit its cell is drawn smaller than one in the first view). The heads sheet's four (one head, then its mouth open,
   wide, its eyes shut) give the face: the first head, and what changed on each other laid on it (as a doll's head) - stickers.
   Each cel's own head is found by laying the first head on it, as big and turned as the guides say and then where it matches
   best (FACE_SCALES, FACE_REACH of its size): where it matches less than FACE_MOST, no head is there and the cel takes no
@@ -68,7 +69,7 @@ POSES  {"dir": the poses' folder, "layout": its guides.json (PoseMaker: each she
   stretched across as a face turned more or less is (STICK_*), and kept as where its corner lands and its axes (`stickers`
   {name: [ox, oy, xx, xy, yx, yy]}, and each group's `NAME_match`); a group that matches less than STICK_LEAST (a hand over the
   mouth, a face painted otherwise) is left off, and a cel with none laid does not `fit`.
-  bank.json: {tall, cels: {pose: {image, ground, head, face: {at, scale, turn, error, fits, stickers}}}, face: {anchor,
+  bank.json: {tall, cels: {pose: {image, scale, ground, head, face: {at, scale, turn, error, fits, stickers}}}, face: {anchor,
   stickers: {name: {image, at}}}} - a sticker's `at` its corner on the first head, `anchor` that head's middle, a cel's face
   `at` where the anchor lands on it.
 
@@ -948,7 +949,7 @@ def poses(spec):
             if face["fits"]:
                 face["stickers"] = _stickers_fit(rgba, base, anchor, face, stickers, out, float(h["size"]))
                 face["fits"] = any(n in face["stickers"] for n in stickers)
-            cels[pose] = {"image": "cels/%s.png" % pose,
+            cels[pose] = {"image": "cels/%s.png" % pose, "scale": float(cell.get("scale", 1.0)),
                           "ground": [round(float(cell["ground"][0]) - at[0], 1), round(float(cell["ground"][1]) - at[1], 1)],
                           "head": {"at": [round(hat[0], 1), round(hat[1], 1)], "up": h["up"], "size": h["size"]}, "face": face}
     bank = {"tall": layout.get("tall_px"), "yaw": layout.get("yaw"), "cels": cels,

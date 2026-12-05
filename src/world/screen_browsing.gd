@@ -23,13 +23,8 @@ class_name ScreenBrowsing
 ## a page is scrolled is its driver's (a reading kept in view, a room's words followed), handed in as a function and moved by
 ## the moves here ([method move], [method scroll_at]: a drag, a fling or an even glide).
 ##
-## The state: `on`, `app` (home or browser) and how far it is `open`, the `tabs` (a page each, -1 blank, -2 loading) and the
-## `tab` up, how many pages are `behind` each tab, the `page` up (-3 the home screen) and its `scroll`, the `url` the bar says and
-## whether it `can_back`, the `field` typed into and what is `typed` there (`editing` while the caret is in it), the keyboard
-## `kb` and the `key` under the finger (`key_k`), the finger's `touch` and how long since it pressed (`touch_dt`), a link shaded
-## under it (`press_word`, `press_page`, `press_k`), the `load` line and a redirect's `hop`, a reply `posting` and what was
-## `sent`, a live page's `sound`, the `orient` it is laid out for and `now`. What its driver adds is drawn too: the words `lit`,
-## the status bar's `minutes` and `battery`, a notification `note` up `note_u` seconds.
+## The state is a [State]: what the steps say, and what its driver adds - the words lit, the status bar's clock and battery, a
+## notification up.
 ##
 ## What differs between screens is a setting, never a second path: what it wakes to ([member home]), pages padded with
 ## placeholder stories or ending where their writing does ([member placeholders]), how bold a finger's mark is for how near the
@@ -83,6 +78,100 @@ var _over: _Canvas = null
 var _glass: ShaderMaterial = null
 
 
+## The screen at a moment ([method state_at]), as [method draw] draws it.
+class State:
+	var on := 0.0                 # how lit it is
+	var app := "home"             # home or browser, and how far it is open
+	var open := 0.0
+	var tabs: Array = []          # a page each (-1 blank, -2 loading), the tab up, how many pages are behind each tab
+	var tab := 0
+	var behind := {}
+	var page := -2                # the page up (-3 the home screen), its scroll, what the bar says, whether Back can be pressed
+	var scroll := 0.0
+	var url := ""
+	var can_back := false
+	var field := ""               # the field typed into, what is typed there, whether the caret is in it
+	var typed := ""
+	var editing := false
+	var kb := 0.0                 # the keyboard, and the key under the finger
+	var key := ""
+	var key_k := 0.0
+	var touched := false          # a finger down: where, how long since it pressed, on which page
+	var touch := Vector2.ZERO
+	var touch_dt := 0.0
+	var touch_page := -9
+	var press_page := -9          # a link shaded under it: its page (-9 none), its word, how dark
+	var press_word := -1
+	var press_k := 0.0
+	var load_line := -1.0         # the load line (-1 none), the page loading (-9 none), a redirect's address passed through
+	var going := -9
+	var hop := ""
+	var hop_page := false
+	var posting := false          # a reply being typed, and what was sent
+	var sent: Array = []
+	var sound := false            # a live page's sound on
+	var orient := 0               # the layout it is drawn in, and its clock
+	var now := 0.0
+	# what its driver adds: the words lit, the status bar's clock and battery, a notification up ({} none) and how long
+	var lit: WebPage.Lit = null
+	var minutes := 0
+	var battery := 70.0
+	var note := {}
+	var note_u := 0.0
+
+	## A copy, its lists shared.
+	func copy() -> State:
+		var c := State.new()
+		c.on = on
+		c.app = app
+		c.open = open
+		c.tabs = tabs
+		c.tab = tab
+		c.behind = behind
+		c.page = page
+		c.scroll = scroll
+		c.url = url
+		c.can_back = can_back
+		c.field = field
+		c.typed = typed
+		c.editing = editing
+		c.kb = kb
+		c.key = key
+		c.key_k = key_k
+		c.touched = touched
+		c.touch = touch
+		c.touch_dt = touch_dt
+		c.touch_page = touch_page
+		c.press_page = press_page
+		c.press_word = press_word
+		c.press_k = press_k
+		c.load_line = load_line
+		c.going = going
+		c.hop = hop
+		c.hop_page = hop_page
+		c.posting = posting
+		c.sent = sent
+		c.sound = sound
+		c.orient = orient
+		c.now = now
+		c.lit = lit
+		c.minutes = minutes
+		c.battery = battery
+		c.note = note
+		c.note_u = note_u
+		return c
+
+	## Whether it draws as [param o] does (null draws as nothing does): what it draws, what moves frame to frame first.
+	func same(o: State) -> bool:
+		return o != null and now == o.now and scroll == o.scroll and touch_dt == o.touch_dt and kb == o.kb and key_k == o.key_k \
+			and press_k == o.press_k and load_line == o.load_line and on == o.on and open == o.open and note_u == o.note_u \
+			and battery == o.battery and minutes == o.minutes and (o.lit == null if lit == null else lit.same(o.lit)) \
+			and app == o.app and page == o.page and orient == o.orient and tabs == o.tabs and tab == o.tab and url == o.url \
+			and can_back == o.can_back and field == o.field and typed == o.typed and editing == o.editing and key == o.key \
+			and touched == o.touched and touch == o.touch and press_page == o.press_page and press_word == o.press_word \
+			and hop == o.hop and hop_page == o.hop_page and sent == o.sent and sound == o.sound and note == o.note
+
+
 # --- the screen ----------------------------------------------------------------------------------------------------------------
 
 ## Its screen mounted under [param parent]: drawn into a texture of its own, only when what it shows changes.
@@ -126,14 +215,15 @@ func glass_on(rig: Object, face: String) -> MeshInstance3D:
 
 ## The screen shown as [param st] has it ([method state_at]), its glass glowing as lit as it is; during a turn the layout it
 ## turns to, [param over], dissolved in over it by [param over_k]. Drawn again only when that changed.
-func show(st: Dictionary, over := {}, over_k := 0.0) -> void:
+func show(st: State, over: State = null, over_k := 0.0) -> void:
 	if _glass != null:
-		_glass.set_shader_parameter("glow", glow * float(st.get("on", 0.0)))
-	if _canvas == null or (st == _canvas.state and over == _over.state and is_equal_approx(over_k, _over.modulate.a)):
+		_glass.set_shader_parameter("glow", glow * st.on)
+	if _canvas == null or (st.same(_canvas.state) and (_over.state == null if over == null else over.same(_over.state))
+			and is_equal_approx(over_k, _over.modulate.a)):
 		return
 	_canvas.state = st
 	_over.state = over
-	_over.visible = not over.is_empty()
+	_over.visible = over != null
 	_over.modulate.a = clampf(over_k, 0.0, 1.0)
 	_canvas.queue_redraw()
 	_over.queue_redraw()
@@ -204,18 +294,24 @@ func bar_text(p: int) -> String:
 
 
 ## The tabs of [param st] by what each says.
-func titles(st: Dictionary) -> Array:
+func titles(st: State) -> Array:
 	var out: Array = []
-	for p: Variant in st.get("tabs", []):
+	for p: Variant in st.tabs:
 		out.append(tab_title(int(p)))
 	return out
 
 
 ## The words of a page lit as a voice reads them, for [method WebPage.draw]: when each was said ([param times], `{word:
 ## Vector2(from, to)}`), the word being said ([param cur]) and how far through it ([param frac]) at [param now].
-func lit(times: Dictionary, cur: int, frac: float, now: float) -> Dictionary:
-	return {"times": times, "cur": cur, "frac": frac, "now": now, "char0": char0,
-		"hue0": float(hash([seed, "hue"]) & 0xFFFF) / 65535.0}
+func lit(times: Dictionary, cur: int, frac: float, now: float) -> WebPage.Lit:
+	var out := WebPage.Lit.new()
+	out.times = times
+	out.cur = cur
+	out.frac = frac
+	out.now = now
+	out.char0 = char0
+	out.hue0 = float(hash([seed, "hue"]) & 0xFFFF) / 65535.0
+	return out
 
 
 # --- a page's scroll -----------------------------------------------------------------------------------------------------------
@@ -276,23 +372,25 @@ static func locking(lain: float) -> float:
 
 ## The whole screen at [param t] from [param steps] (in order of their `t0`), laid out for orientation [param o]; [param scroll]
 ## says how far page `p` is scrolled at a moment, `scroll.call(p, t)`.
-func state_at(steps: Array, t: float, o: int, scroll: Callable) -> Dictionary:
-	var st := {"on": 0.0, "app": "home" if home else "browser", "open": 0.0 if home else 1.0,
-		"tabs": [] if home else [-1], "tab": 0, "behind": {}, "field": "", "typed": "", "editing": false, "kb": 0.0,
-		"key": "", "key_k": 0.0, "load": -1.0, "going": -9, "posting": false, "sent": [], "sound": false, "orient": o,
-		"now": snappedf(t, frame) if frame > 0.0 else t}
+func state_at(steps: Array, t: float, o: int, scroll: Callable) -> State:
+	var st := State.new()
+	st.app = "home" if home else "browser"
+	st.open = 0.0 if home else 1.0
+	st.tabs = [] if home else [-1]
+	st.orient = o
+	st.now = snappedf(t, frame) if frame > 0.0 else t
 	var taps: Array = []
 	for s: Variant in steps:
 		var step: Dictionary = s
 		if t < float(step["t0"]):
 			break
 		_step(st, step, t, taps)
-	var tabs: Array = st["tabs"]
-	var pg := -3 if st["app"] != "browser" else (-2 if tabs.is_empty() else int(tabs[clampi(int(st["tab"]), 0, tabs.size() - 1)]))
-	st["page"] = pg
-	st["scroll"] = snappedf(float(scroll.call(pg, t)), 0.5) if pg >= 0 else 0.0
-	st["url"] = bar_text(int(st["going"])) if int(st["going"]) >= 0 else bar_text(pg)
-	st["can_back"] = int((st["behind"] as Dictionary).get(int(st["tab"]), 0)) > 0
+	var tabs := st.tabs
+	var pg := -3 if st.app != "browser" else (-2 if tabs.is_empty() else int(tabs[clampi(st.tab, 0, tabs.size() - 1)]))
+	st.page = pg
+	st.scroll = snappedf(float(scroll.call(pg, t)), 0.5) if pg >= 0 else 0.0
+	st.url = bar_text(st.going) if st.going >= 0 else bar_text(pg)
+	st.can_back = int(st.behind.get(st.tab, 0)) > 0
 	for tp: Variant in taps:
 		_touch(st, tp, t, o, scroll)
 	_clear_keyboard(st)
@@ -300,55 +398,55 @@ func state_at(steps: Array, t: float, o: int, scroll: Callable) -> Dictionary:
 
 
 ## One step's primitives at [param t] into [param st]; its taps kept in [param taps] for the finger.
-func _step(st: Dictionary, step: Dictionary, t: float, taps: Array) -> void:
+func _step(st: State, step: Dictionary, t: float, taps: Array) -> void:
 	var pace := float(step.get("pace", 1.0))
 	if step.has("on"):
 		var on: Vector2 = step["on"]
-		st["on"] = maxf(float(st["on"]), smoothstep(on.x, on.y, t))
+		st.on = maxf(st.on, smoothstep(on.x, on.y, t))
 	if step.has("lock"):
-		st["on"] = locking(t - float(step["lock"]))
+		st.on = locking(t - float(step["lock"]))
 	for tp: Variant in step.get("taps", []):
 		var tap: Dictionary = tp
 		var dt := (t - float(tap["t"])) * pace
 		# a field already typed into is not tapped again
-		if String(tap["at"]) == "bar" and bool(st["editing"]) and String(st["field"]) == "bar":
+		if String(tap["at"]) == "bar" and st.editing and st.field == "bar":
 			continue
 		if dt >= -TOUCH_IN and dt <= TOUCH_OUT:
 			taps.append({"tap": tap, "dt": dt})
 		if String(tap["at"]) == "link" and dt >= -0.05 and dt < PRESS_HOLD:
-			st["press_word"] = int(tap["word"])
-			st["press_page"] = int(tap["from"])
-			st["press_k"] = 1.0 - clampf(dt / PRESS_HOLD, 0.0, 1.0) * 0.6
+			st.press_word = int(tap["word"])
+			st.press_page = int(tap["from"])
+			st.press_k = 1.0 - clampf(dt / PRESS_HOLD, 0.0, 1.0) * 0.6
 	if step.has("opens"):
 		var op: Vector2 = step["opens"]
 		if t >= op.x:
-			st["app"] = "browser"
-			st["open"] = smoothstep(op.x, op.y, t)
-			if (st["tabs"] as Array).is_empty():
-				(st["tabs"] as Array).append(-2)
+			st.app = "browser"
+			st.open = smoothstep(op.x, op.y, t)
+			if st.tabs.is_empty():
+				st.tabs.append(-2)
 	if step.has("adds") and t >= float(step["adds"]):
-		var tabs: Array = st["tabs"]
+		var tabs := st.tabs
 		var blank := int(step.get("adds_page", -1)) == -1
 		tabs.append(-1 if blank else -2)
-		st["tab"] = tabs.size() - 1
+		st.tab = tabs.size() - 1
 		if blank:
 			# a blank tab takes an address: its bar ready, the keyboard up
-			st["field"] = "bar"
-			st["typed"] = ""
-			st["editing"] = true
-			st["kb"] = smoothstep(0.0, 1.0, (t - float(step["adds"])) * pace / KEYBOARD)
+			st.field = "bar"
+			st.typed = ""
+			st.editing = true
+			st.kb = smoothstep(0.0, 1.0, (t - float(step["adds"])) * pace / KEYBOARD)
 	if step.has("field"):
 		_typing(st, step, t, pace)
 	if step.has("sound"):
 		var so: Vector2 = step["sound"]
-		st["sound"] = t >= so.x and t < so.y
+		st.sound = t >= so.x and t < so.y
 	_loading(st, step, t, pace)
 
 
 ## Typing into a field: taken (the keyboard rising, unless it is up for it already), each key as it is struck and shown under the
 ## finger, Enter before it is entered; entered, the keyboard going down - a page's box keeping its words while its page loads, a
 ## reply sent.
-func _typing(st: Dictionary, step: Dictionary, t: float, pace: float) -> void:
+func _typing(st: State, step: Dictionary, t: float, pace: float) -> void:
 	var f := String(step["field"])
 	var edit := float(step["edit"])
 	var go := float(step.get("go", INF))
@@ -360,47 +458,47 @@ func _typing(st: Dictionary, step: Dictionary, t: float, pace: float) -> void:
 	while n < mini(keys.size(), text.length()) and keys[n] <= t:
 		n += 1
 	if f == "reply":
-		st["posting"] = true
+		st.posting = true
 	if t < go:
-		var was := bool(st["editing"]) and String(st["field"]) == f
-		st["field"] = f
-		st["typed"] = text.substr(0, n)
-		st["editing"] = true
-		st["kb"] = 1.0 if was else smoothstep(0.0, 1.0, (t - edit) * pace / KEYBOARD)
-		st["key"] = ""
-		st["key_k"] = 0.0
+		var was := st.editing and st.field == f
+		st.field = f
+		st.typed = text.substr(0, n)
+		st.editing = true
+		st.kb = 1.0 if was else smoothstep(0.0, 1.0, (t - edit) * pace / KEYBOARD)
+		st.key = ""
+		st.key_k = 0.0
 		if n > 0 and (t - keys[n - 1]) * pace < KEY_SHOWN:
-			st["key"] = text[n - 1]
-			st["key_k"] = 1.0 - (t - keys[n - 1]) * pace / KEY_SHOWN
+			st.key = text[n - 1]
+			st.key_k = 1.0 - (t - keys[n - 1]) * pace / KEY_SHOWN
 		elif f != "reply" and (go - t) * pace < ENTER_SHOWN:
-			st["key"] = "\n"
-			st["key_k"] = 1.0 - clampf((t - go) * pace / ENTER_SHOWN + 1.0, 0.0, 1.0)
+			st.key = "\n"
+			st.key_k = 1.0 - clampf((t - go) * pace / ENTER_SHOWN + 1.0, 0.0, 1.0)
 		return
-	st["editing"] = false
-	st["key"] = ""
-	st["key_k"] = 0.0
-	st["kb"] = 1.0 - smoothstep(0.0, 1.0, (t - go) * pace / KEYBOARD)
-	st["field"] = "search" if f == "search" else ""
-	st["typed"] = text if f == "search" else ""
+	st.editing = false
+	st.key = ""
+	st.key_k = 0.0
+	st.kb = 1.0 - smoothstep(0.0, 1.0, (t - go) * pace / KEYBOARD)
+	st.field = "search" if f == "search" else ""
+	st.typed = text if f == "search" else ""
 	if f == "reply":
-		(st["sent"] as Array).append({"text": text, "at": go})
+		st.sent.append({"text": text, "at": go})
 
 
 ## A page loading and arriving: the load line, a redirect's addresses passed through, the page come up in its tab.
-func _loading(st: Dictionary, step: Dictionary, t: float, pace: float) -> void:
-	var tabs: Array = st["tabs"]
+func _loading(st: State, step: Dictionary, t: float, pace: float) -> void:
+	var tabs := st.tabs
 	var show := float(step.get("show", INF))
 	var pg := int(step.get("page", -9))
 	if step.has("load"):
 		var ld: Vector2 = step["load"]
 		if t >= ld.x and t < ld.y:
-			st["load"] = inverse_lerp(ld.x, ld.y, t)
+			st.load_line = inverse_lerp(ld.x, ld.y, t)
 		if t >= ld.x and t < show and pg >= 0:
-			st["going"] = pg
+			st.going = pg
 			if tabs.is_empty():
 				tabs.append(-2)
-			if int(tabs[clampi(int(st["tab"]), 0, tabs.size() - 1)]) == -1:
-				tabs[clampi(int(st["tab"]), 0, tabs.size() - 1)] = -2
+			if int(tabs[clampi(st.tab, 0, tabs.size() - 1)]) == -1:
+				tabs[clampi(st.tab, 0, tabs.size() - 1)] = -2
 	var hops: Array = step.get("hops", [])
 	if not hops.is_empty() and t >= float(step["hops0"]) and t < show:
 		var spans := WebScript.hop_spans(hops)
@@ -410,32 +508,32 @@ func _loading(st: Dictionary, step: Dictionary, t: float, pace: float) -> void:
 			x -= spans[k]
 			k += 1
 		var h := clampf(x / maxf(0.001, spans[k]), 0.0, 1.0)
-		st["hop"] = String(hops[k])
-		st["hop_page"] = WebScript.hop_shows(String(hops[k])) and h >= 0.3 and h < 0.8
-		st["load"] = minf(h * 1.3, 0.92)
+		st.hop = String(hops[k])
+		st.hop_page = WebScript.hop_shows(String(hops[k])) and h >= 0.3 and h < 0.8
+		st.load_line = minf(h * 1.3, 0.92)
 	if t < show:
 		return
-	var tab := int(step.get("tab", st["tab"]))
+	var tab := int(step.get("tab", st.tab))
 	while tabs.size() <= tab:
 		tabs.append(-1)
-	st["tab"] = tab
+	st.tab = tab
 	tabs[tab] = pg
 	if step.has("behind"):
-		(st["behind"] as Dictionary)[tab] = int(step["behind"])
-	st["going"] = -9
-	st.erase("hop")
-	st.erase("hop_page")
+		st.behind[tab] = int(step["behind"])
+	st.going = -9
+	st.hop = ""
+	st.hop_page = false
 	# a page come up has nothing typed into it yet, nothing sent from it, its sound off
-	if String(st["field"]) != "bar":
-		st["field"] = ""
-		st["typed"] = ""
-	st["posting"] = false
-	st["sent"] = []
-	st["sound"] = false
+	if st.field != "bar":
+		st.field = ""
+		st.typed = ""
+	st.posting = false
+	st.sent = []
+	st.sound = false
 
 
 ## The finger down for tap [param tp] (`{tap, dt}`): where it is on the screen - on a page, where that is scrolled to now.
-func _touch(st: Dictionary, tp: Dictionary, t: float, o: int, scroll: Callable) -> void:
+func _touch(st: State, tp: Dictionary, t: float, o: int, scroll: Callable) -> void:
 	var tap: Dictionary = tp["tap"]
 	var L := logical(o)
 	var at := Vector2(-1.0, -1.0)
@@ -449,7 +547,7 @@ func _touch(st: Dictionary, tp: Dictionary, t: float, o: int, scroll: Callable) 
 		"bar":
 			at = BrowserChrome.bar_rect(L).get_center()
 		_:
-			var on := int(tap.get("from", st["page"]))
+			var on := int(tap.get("from", st.page))
 			var lp := page(on, o)
 			if lp == null:
 				return
@@ -467,46 +565,47 @@ func _touch(st: Dictionary, tp: Dictionary, t: float, o: int, scroll: Callable) 
 					r = lp.sound_rect
 			if r.size == Vector2.ZERO:
 				return
-			var down := float(st["scroll"]) if on == int(st["page"]) else snappedf(float(scroll.call(on, t)), 0.5)
+			var down := st.scroll if on == st.page else snappedf(float(scroll.call(on, t)), 0.5)
 			at = r.get_center() + Vector2(0.0, TOP - down)
-			st["touch_page"] = on
-	st["touch"] = at
-	st["touch_dt"] = float(tp["dt"])
+			st.touch_page = on
+	st.touched = true
+	st.touch = at
+	st.touch_dt = float(tp["dt"])
 
 
 ## A live page with a reply being typed into it pushed up by as much as the keyboard covers of its message box, and down again as
 ## the keyboard goes: the words typed stay in sight. The finger on it goes with it.
-func _clear_keyboard(st: Dictionary) -> void:
-	var lp := page(int(st["page"]), int(st["orient"]))
-	if lp == null or not lp.live or not bool(st["posting"]):
+func _clear_keyboard(st: State) -> void:
+	var lp := page(st.page, st.orient)
+	if lp == null or not lp.live or not st.posting:
 		return
-	var L := logical(int(st["orient"]))
-	var keys_top := L.y - L.y * BrowserChrome.KEYBOARD * float(st["kb"])
-	var push := maxf(lp.reply_rect.end.y + TOP - float(st["scroll"]) + KEYBOARD_CLEAR - keys_top, 0.0)
+	var L := logical(st.orient)
+	var keys_top := L.y - L.y * BrowserChrome.KEYBOARD * st.kb
+	var push := maxf(lp.reply_rect.end.y + TOP - st.scroll + KEYBOARD_CLEAR - keys_top, 0.0)
 	if push <= 0.0:
 		return
-	st["scroll"] = snappedf(float(st["scroll"]) + push, 0.5)
-	if st.has("touch") and int(st.get("touch_page", -9)) == int(st["page"]):
-		st["touch"] = (st["touch"] as Vector2) - Vector2(0.0, push)
+	st.scroll = snappedf(st.scroll + push, 0.5)
+	if st.touched and st.touch_page == st.page:
+		st.touch -= Vector2(0.0, push)
 
 
 # --- drawing -------------------------------------------------------------------------------------------------------------------
 
-## The screen as [param st] has it, on [param ci]: dark when off; awake, the home screen under the browser growing out of its
-## icon, or the browser - the page up scrolled and lit, a blank tab's favorites, a redirect's page between two - under its tabs,
-## back and the address bar; a box or a message box typed into; the status bar, the keyboard, the finger and a notification over
-## all.
-func draw(ci: CanvasItem, st: Dictionary) -> void:
+## The screen as [param st] has it, on [param ci]: dark when off (or null); awake, the home screen under the browser growing out
+## of its icon, or the browser - the page up scrolled and lit, a blank tab's favorites, a redirect's page between two - under its
+## tabs, back and the address bar; a box or a message box typed into; the status bar, the keyboard, the finger and a notification
+## over all.
+func draw(ci: CanvasItem, st: State) -> void:
 	ci.draw_rect(Rect2(Vector2.ZERO, SIZE), Color.BLACK)
-	var on := float(st.get("on", 0.0))
+	var on := st.on if st != null else 0.0
 	if on <= 0.001:
 		return
-	var o := int(st.get("orient", 0))
+	var o := st.orient
 	var L := logical(o)
 	var xf := content_xf(o)
 	ci.draw_set_transform_matrix(xf)
-	var browser := String(st.get("app", "home")) == "browser"
-	var k := float(st.get("open", 0.0))
+	var browser := st.app == "browser"
+	var k := st.open
 	if home and (not browser or k < 1.0):
 		BrowserChrome.draw_home(ci, L, seed)
 	if browser:
@@ -518,47 +617,44 @@ func draw(ci: CanvasItem, st: Dictionary) -> void:
 			ci.draw_set_transform_matrix(xf * Transform2D(0.0, Vector2(sc, sc), 0.0, at - L * 0.5 * sc))
 		_draw_browser(ci, st, o)
 		ci.draw_set_transform_matrix(xf)
-	BrowserChrome.draw_status(ci, L, browser and k > 0.5, int(st.get("minutes", 0)), float(st.get("battery", 70.0)))
-	BrowserChrome.draw_keyboard(ci, L, float(st.get("kb", 0.0)), String(st.get("key", "")), float(st.get("key_k", 0.0)))
-	if st.has("touch"):
-		_draw_touch(ci, st["touch"], float(st.get("touch_dt", 0.0)))
-	if st.has("note"):
-		BrowserChrome.draw_note(ci, L, st["note"], float(st.get("note_u", 0.0)))
+	BrowserChrome.draw_status(ci, L, browser and k > 0.5, st.minutes, st.battery)
+	BrowserChrome.draw_keyboard(ci, L, st.kb, st.key, st.key_k)
+	if st.touched:
+		_draw_touch(ci, st.touch, st.touch_dt)
+	if not st.note.is_empty():
+		BrowserChrome.draw_note(ci, L, st.note, st.note_u)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	if on < 1.0:
 		ci.draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0, 0, 0, 1.0 - on))
 
 
-func _draw_browser(ci: CanvasItem, st: Dictionary, o: int) -> void:
+func _draw_browser(ci: CanvasItem, st: State, o: int) -> void:
 	var L := logical(o)
-	var pg := int(st.get("page", -2))
-	var now := float(st.get("now", 0.0))
-	var down := Vector2(0.0, TOP - float(st.get("scroll", 0.0)))
+	var pg := st.page
+	var now := st.now
+	var down := Vector2(0.0, TOP - st.scroll)
 	ci.draw_rect(Rect2(Vector2.ZERO, L), Color.WHITE)
-	var hop := String(st.get("hop", ""))
+	var hop := st.hop
 	var lp := page(pg, o)
-	var field := String(st.get("field", ""))
+	var field := st.field
 	if not hop.is_empty():
-		BrowserChrome.draw_hop(ci, L, hop, bool(st.get("hop_page", false)), now)
+		BrowserChrome.draw_hop(ci, L, hop, st.hop_page, now)
 	elif lp != null:
-		lp.draw(ci, TOP, float(st.get("scroll", 0.0)), TOP, L.y, st.get("lit", {}), now, textures,
-			{"sent": st.get("sent", []), "sound": st.get("sound", false)})
-		if int(st.get("press_page", -9)) == pg:
-			_draw_press(ci, lp, int(st["press_word"]), float(st.get("press_k", 0.0)), down.y)
+		lp.draw(ci, TOP, st.scroll, TOP, L.y, st.lit, now, textures, st.sent, st.sound)
+		if st.press_page == pg:
+			_draw_press(ci, lp, st.press_word, st.press_k, down.y)
 		if field == "search" and lp.search_rect.size != Vector2.ZERO:
-			BrowserChrome.draw_typed(ci, Rect2(lp.search_rect.position + down, lp.search_rect.size), String(st.get("typed", "")))
+			BrowserChrome.draw_typed(ci, Rect2(lp.search_rect.position + down, lp.search_rect.size), st.typed)
 		elif field == "reply" and lp.reply_rect.size != Vector2.ZERO:
 			BrowserChrome.draw_typed(ci, Rect2(lp.reply_rect.position + down, lp.reply_rect.size - Vector2(160.0, 0.0)),
-				String(st.get("typed", "")), 28.0)
+				st.typed, 28.0)
 	elif pg == -1:
 		BrowserChrome.draw_start(ci, L, seed)
 	var names := titles(st)
 	if not hop.is_empty() and not names.is_empty():
-		names[clampi(int(st.get("tab", 0)), 0, names.size() - 1)] = WebScript.host_of(hop)
-	var bar := field == "bar" and bool(st.get("editing", false))
-	BrowserChrome.draw_browser(ci, L, {"tabs": names, "tab": int(st.get("tab", 0)), "can_back": bool(st.get("can_back", false)),
-		"url": String(st.get("url", "")), "editing": bar, "typed": String(st.get("typed", "")) if bar else "", "hop": hop,
-		"load": float(st.get("load", -1.0)), "now": now})
+		names[clampi(st.tab, 0, names.size() - 1)] = WebScript.host_of(hop)
+	var bar := field == "bar" and st.editing
+	BrowserChrome.draw_browser(ci, L, names, st.tab, st.can_back, st.url, bar, st.typed if bar else "", hop, st.load_line, now)
 
 
 ## The tap, made to read on a white page: a dark press that grows as the finger comes down, and on the press a ring of the
@@ -595,7 +691,7 @@ func _draw_press(ci: CanvasItem, lp: WebPage, wi: int, k: float, dy: float) -> v
 ## The screen's drawing surface: holds the state it shows, its engine draws it.
 class _Canvas extends Node2D:
 	var screen: ScreenBrowsing
-	var state := {}
+	var state: State = null
 
 	func _init(s: ScreenBrowsing) -> void:
 		screen = s

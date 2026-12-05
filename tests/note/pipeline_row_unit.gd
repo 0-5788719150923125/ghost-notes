@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## pipeline_row_unit - a row's state is one of [constant PipelineRow.STATES], so every row draws its glyph the same way
 ## ([PipelineRow]).
@@ -9,17 +9,9 @@ extends "res://tests/unit_case.gd"
 ## under another style, error is failed (✗), queued and running are themselves (◌), anything else not made (·). The
 ## control: the library's own `ready` is no state of a row.
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

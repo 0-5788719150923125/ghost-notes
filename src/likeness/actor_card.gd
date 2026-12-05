@@ -419,8 +419,7 @@ func _fill_sets() -> void:
 		c.queue_free()
 	for s: Variant in shown:
 		var d: Dictionary = s
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		var row := Controls.row(6)
 		_sets_box.add_child(row)
 		var tex := TextureRect.new()
 		tex.custom_minimum_size = Vector2(120, 68)
@@ -450,8 +449,7 @@ func _fill_sets() -> void:
 		# whether this one is, and using another keeps this one's work
 		var sid := String(d.get("id", ""))
 		var built := _actor.playable(sid, renderer())
-		var foot := HBoxContainer.new()
-		foot.add_theme_constant_override("separation", 8)
+		var foot := Controls.row(8)
 		col.add_child(foot)
 		var use := Button.new()
 		var is_chosen := sid == chosen
@@ -469,11 +467,8 @@ func _fill_sets() -> void:
 			_say("This set is used now. " + ("It is built: they can play in it." if built
 				else "It is not built yet: Generate builds it (%s of CPU). Any set built before is kept." % _build_time(d))))
 		foot.add_child(use)
-		var said := Label.new()
-		said.add_theme_font_size_override("font_size", 11)
-		said.text = "✓ built" if built else "not built (%s)" % _build_time(d)
+		var said := Controls.words("✓ built" if built else "not built (%s)" % _build_time(d), 11)
 		said.modulate = Color(1, 1, 1, 0.9 if built else 0.6)
-		said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		foot.add_child(said)
@@ -511,8 +506,7 @@ func _fill_stills() -> void:
 			order.append(k)
 	for k: Variant in order:
 		var d: Dictionary = stills[k]
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 0)
+		var col := Controls.column(0)
 		_stills_box.add_child(col)
 		var tex := TextureRect.new()
 		tex.custom_minimum_size = Vector2(112, 63)
@@ -531,9 +525,7 @@ func _fill_stills() -> void:
 				_actor.save()
 				_say("The likeness is drawn on this still now."))
 		col.add_child(tex)
-		var l := Label.new()
-		l.text = "in use" if k == chosen else ("at rest" if rest.has(k) else " ")
-		l.add_theme_font_size_override("font_size", 10)
+		var l := Controls.label("in use" if k == chosen else ("at rest" if rest.has(k) else " "), 10)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		col.add_child(l)
 
@@ -616,8 +608,7 @@ func _show_writer() -> void:
 
 func _build() -> void:
 	add_theme_constant_override("separation", 8)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 6)
+	var top := Controls.row(6)
 	add_child(top)
 	_pick = ActorPick.new("actor", {"new": "New actor…", "none": "Pick an actor", "title": "New actor",
 		"ask": "The actor's name - the person in the videos:"})
@@ -639,10 +630,8 @@ func _build() -> void:
 	add_child(_body)
 	var nrow := HBoxContainer.new()
 	_body.add_child(nrow)
-	var nl := Label.new()
-	nl.text = "Name"
+	var nl := Controls.label("Name", 12)
 	nl.custom_minimum_size.x = 64
-	nl.add_theme_font_size_override("font_size", 12)
 	nrow.add_child(nl)
 	_name = LineEdit.new()
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -655,10 +644,8 @@ func _build() -> void:
 	nrow.add_child(_name)
 	var rrow := HBoxContainer.new()
 	_body.add_child(rrow)
-	var rl := Label.new()
-	rl.text = "Renderer"
+	var rl := Controls.label("Renderer", 12)
 	rl.custom_minimum_size.x = 64
-	rl.add_theme_font_size_override("font_size", 12)
 	rrow.add_child(rl)
 	_renderer = OptionButton.new()
 	_renderer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -753,8 +740,6 @@ static func clicked(e: InputEvent) -> bool:
 
 ## A heading over a part of the card (the Voice training card's too).
 static func heading(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 13)
+	var l := Controls.label(text, 13)
 	l.modulate = Color(1, 1, 1, 0.85)
 	return l

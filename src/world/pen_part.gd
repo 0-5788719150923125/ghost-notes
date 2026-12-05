@@ -517,8 +517,8 @@ func _park() -> Vector2:
 
 ## Where the nib is now, on the page (px), and how high above it (m): its way through the actions ([PenWay]) - writing, the
 ## page's nib; between strokes it lifts and travels; between actions it waits and reaches the next as it begins; before the
-## first, it waits over its first stroke ([method _before_first]).
-func pen_at() -> Dictionary:
+## first, it waits over its first stroke ([method way_before]).
+func pen_at() -> PenWay.Nib:
 	return state.way.at(_now)
 
 
@@ -577,18 +577,12 @@ func way_rest_near(p: Vector2) -> Vector2:
 
 
 ## Where the nib is as it does action [param i] ([member PageState.nib_during]).
-func way_during(i: int, start: float) -> Dictionary:
+func way_during(i: int, start: float) -> PenWay.Nib:
 	return page_st.nib_during.call(_actions[i], i, start, state)
-
-
-func way_before() -> Dictionary:
-	return _before_first()
 
 
 ## Before the first thing is done the nib waits over its first stroke; with nothing to do at all, where the page says
 ## ([method PageState.head]).
-func _before_first() -> Dictionary:
+func way_before() -> PenWay.Nib:
 	var i := state.first
-	if i < 0:
-		return {"p": page_st.head(), "lift": Pen.REST_LIFT}
-	return {"p": _point(_actions[i], true), "lift": Pen.REST_LIFT}
+	return PenWay.Nib.new(page_st.head() if i < 0 else _point(_actions[i], true), Pen.REST_LIFT)

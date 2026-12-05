@@ -10,13 +10,19 @@ sheet:
       The first attached picture is a guide: {{#many}}{{count}} plain white figures side by side, each holding a pose{{/many}}{{^many}}a
       plain white figure holding a pose{{/many}}. The second is a character, drawn by its maker. PAINT THE CHARACTER OVER
       {{#many}}EACH FIGURE{{/many}}{{^many}}THE FIGURE{{/many}}, as a painter paints over a stand-in: the
-      same character in every particular - its face, hair, shapes, colors, markings, clothes and what it carries - in the same hand,
-      outlines and colors as its drawing, standing exactly where the figure stands, as big and turned the same way.
+      same character in every particular - its face, hair, shapes, colors, markings and clothes - in the same hand, outlines and
+      colors as its drawing, standing exactly where the figure stands, as big and turned the same way, and SEEN FROM WHERE THE
+      FIGURE IS SEEN: from the front, the side, behind, below or above, the character turned and foreshortened exactly as the
+      figure is, its face hidden where the figure's is.
   - >-
       THE POSE IS THE FIGURE'S, LIMB BY LIMB: the head turned and tilted as the figure's; each arm where the figure's is - in front
       of the body where it is in front, behind it where it goes behind, crossed where it crosses; each hand shaped as the figure's
-      (a fist, open, relaxed); the legs and feet as the figure stands. Nothing is moved or straightened. What the character wears
-      falls over the pose as cloth would: a cloak over the arms, the arms coming out from under it.
+      (a fist, open, relaxed), and EMPTY: what the character carries is slung, belted or strapped where it would keep it (a staff
+      or a shield across its back, a sword or a book at its belt), never in a hand, even where its drawing holds it; the legs and
+      feet as the figure stands, sits, crouches or kneels. Nothing is moved or straightened. What the character wears falls over
+      the pose as cloth would: a cloak over the arms, the arms coming out from under it. A plain gray block under a figure is what
+      it sits on: paint something plain that fits the character's world in its place (a crate, a stone, a step), in the same
+      hand.
   - >-
       The lines on a figure's face only show which way its face turns: the character's own face is drawn there, turned that way.
   - >-

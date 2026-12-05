@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## A show that draws no cards on a mounted table ([method TableLook.cardless]): an episode staged from nowhere, built and played
 ## by the table as the show builds it - its things stood by [TableThings], its work scheduled from a reading that begins and opens
@@ -23,17 +23,10 @@ var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
 var subs: Subtitles
-var _fails := 0
 
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

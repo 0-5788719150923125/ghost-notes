@@ -182,7 +182,10 @@ func _check_fits(name: String, panel: SidePanel_) -> void:
 		_ok(hidden > 0.0,
 			"%s at window %d: the content wants %.0f px in %.0f of room and the panel "
 			% [name, h, wants, vp.y] + "cannot scroll at all - those rows are unreachable")
-		# ...and scrolling really brings the last row in: the row has to end up inside the panel's own rectangle.
+		# ...and scrolling really brings the last row in: the row has to end up inside the panel's own rectangle. From the top: a
+		# panel at its end as the window shrinks follows the end ([PanelDeck]).
+		panel._scroll.scroll_vertical = 0
+		await _settle()
 		var first_was: float = (panel.body.get_child(0) as Control).global_position.y
 		panel._scroll.scroll_vertical = int(bar.max_value)
 		await _settle()

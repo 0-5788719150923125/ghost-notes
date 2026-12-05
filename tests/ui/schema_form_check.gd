@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## schema_form_check - a form's controls ([SchemaForm]; next/editing.md step 5).
 ##
@@ -15,8 +15,6 @@ extends SceneTree
 ##   - one row shape ([method SchemaForm.normalize]): a row with no type is typed by what it writes (a tonemap adjustment's and a
 ##     filter's sliders, a switch's box), and a choice with no options listed is a line (control: a row already in that shape is
 ##     left as it is).
-
-var _fails := 0
 
 
 func _initialize() -> void:
@@ -120,9 +118,3 @@ func _run() -> void:
 func _first(n: Node, cls: String) -> Node:
 	var found := n.find_children("*", cls, true, false)
 	return found[0] if not found.is_empty() else null
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

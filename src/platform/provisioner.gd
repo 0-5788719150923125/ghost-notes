@@ -978,12 +978,7 @@ func _discard(paths: PackedStringArray) -> void:
 
 ## Run `fn` on a worker thread and wait for its result without holding up a frame.
 func _on_worker(fn: Callable) -> Variant:
-	var box := [null]
-	var id := WorkerThreadPool.add_task(func() -> void: box[0] = fn.call())
-	while not WorkerThreadPool.is_task_completed(id):
-		await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(id)
-	return box[0]
+	return await Workers.away(fn, "a provisioning step")
 
 
 ## Run a program with its output in `log_file`, letting `watch` read the log as it grows. Returns

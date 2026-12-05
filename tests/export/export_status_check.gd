@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## export_status_check - the export's status line wraps within the screen and stays above the bottom-right button row,
 ## whatever its length and wherever the row sits.
@@ -10,17 +10,9 @@ extends SceneTree
 const ROW_TOP := Shell.ROW_TOP   # the button row's top, above the bottom edge
 const RIGHT := 28.0             # the row's right margin
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

@@ -148,7 +148,7 @@ func _chosen() -> void:
 func _one_make() -> void:
 	var rows := PartRows.for_note({"format": "popup"})
 	var sec := BookProps.for_note({"format": "popup", "parts_rows": rows})
-	var desk := DeskRows.new(func() -> int: return 7, "", rows)
+	var desk := DeskRows.new(func() -> int: return 7, rows)
 	var alone := DeskRows.new(func() -> int: return 7)
 	var own := PropMakes.own_of("bound_book")
 	var thing: Dictionary = (own["thing"] as Dictionary).duplicate(true)

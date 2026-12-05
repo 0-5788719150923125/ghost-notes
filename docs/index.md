@@ -299,6 +299,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`armed_delete.gd`](../src/ui/armed_delete.gd) **ArmedDelete** - a delete pressed twice, because it cannot be undone
 - [`card.gd`](../src/ui/card.gd) **Card** - one component's settings on a side panel
 - [`card_row.gd`](../src/ui/card_row.gd) **CardRow** - the chips under a panel's title, one per `Card` in its color
+- [`controls.gd`](../src/ui/controls.gd) **Controls** - the buttons and labels every card, window and bar builds, made one way
 - [`curve_edit.gd`](../src/ui/curve_edit.gd) **CurveEdit** - a curve of points dragged in a box
 - [`dex_window.gd`](../src/ui/dex_window.gd) **DexWindow** - the Dex
 - [`direction_card.gd`](../src/ui/direction_card.gd) **DirectionCard** - the Direction's card
@@ -794,6 +795,7 @@ What a format's parts show on its cards, keyed by the format: its things to choo
 - [`animation_rows.gd`](../src/row/animation_rows.gd) **AnimationRows** - what a voiced cartoon brings the Format card (the `animation` part's `card`
 - [`book_hand_rows.gd`](../src/row/book_hand_rows.gd) **BookHandRows** - what a book written in a hand by a pen brings the Format card (the `book_hand` part's `card`
 - [`episode_desk_rows.gd`](../src/row/episode_desk_rows.gd) **EpisodeDeskRows** - the Desk's own rows on the Format card
+- [`format_desk.gd`](../src/row/format_desk.gd) **FormatDesk** - the desk a desk family's own rows stand on the Format card (the Letter's, the desk's, the pop-up book's
 - [`head_design.gd`](../src/row/head_design.gd) **HeadDesign** - a show's head phrases designed by an agent
 - [`letter_rows.gd`](../src/row/letter_rows.gd) **LetterRows** - the Letter's own rows on the Format card
 - [`popup_engineer.gd`](../src/row/popup_engineer.gd) **PopupEngineer** - a pop-up book's paper engineer at work (`PopupTools`

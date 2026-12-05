@@ -184,12 +184,8 @@ func _stand() -> void:
 
 ## The card it stands on (a [Card] holds it in its body), found once it has one.
 func _own_card() -> Control:
-	if _card != null and is_instance_valid(_card):
-		return _card
-	var at := get_parent()
-	while at != null and not (at is Card):
-		at = at.get_parent()
-	_card = at as Control
+	if _card == null or not is_instance_valid(_card):
+		_card = Card.holding(self)
 	return _card
 
 

@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## prop_makes_unit - what plays a role ([method PropMakes.spec]), on a ten-line fixture, with no scene:
 ##
@@ -17,8 +17,6 @@ extends "res://tests/unit_case.gd"
 const ROOT := "user://prop_makes_unit"
 const CUP := {"name": "cup", "parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "clay"}]}
 const CLAY := {"clay": {"kind": "ceramic", "color": "#b5651d"}}
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -55,9 +53,3 @@ func _init() -> void:
 	Files.remove_tree(ROOT)
 	print("prop_makes_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

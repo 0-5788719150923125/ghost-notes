@@ -732,10 +732,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 		m._key = ""
 		m._ensure_doc()
 	var releases := _releases
-	var task := WorkerThreadPool.add_task(build, false, "the set dresser's table")
-	while not WorkerThreadPool.is_task_completed(task):
-		await _tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+	await Workers.away(build, "the set dresser's table")
 	if _releases != releases:
 		vp.free()
 		return Rules.say(WORDS + "fault_given_back")
@@ -956,10 +953,7 @@ func _bake(t: float) -> bool:
 	if ph == null or _halted:
 		return not _halted
 	var releases := _releases
-	var task := WorkerThreadPool.add_task(Callable(ph, "bake_until").bind(t, true), false, "what is in things, baked")
-	while not WorkerThreadPool.is_task_completed(task):
-		await _tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+	await Workers.away(Callable(ph, "bake_until").bind(t, true), "what is in things, baked")
 	return not _halted and _releases == releases and _format != null
 
 

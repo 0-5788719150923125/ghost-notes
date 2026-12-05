@@ -1193,12 +1193,28 @@ func _filler(salt: String) -> void:
 
 # --- drawing ----------------------------------------------------------------------------
 
+## The words of a page lit as a voice reads them ([method ScreenBrowsing.lit]): when each was said ([member times], `{word:
+## Vector2(from, to)}`), the word being said ([member cur]) and how far through it ([member frac]), the clock ([member now]),
+## where each word's letters begin in the text ([member char0]) and the hue the first letter takes ([member hue0]).
+class Lit:
+	var times := {}
+	var cur := -1
+	var frac := 0.0
+	var now := 0.0
+	var char0 := PackedInt32Array()
+	var hue0 := 0.0
+
+	## Whether it lights what [param o] does.
+	func same(o: Lit) -> bool:
+		return o != null and times == o.times and cur == o.cur and frac == o.frac and now == o.now and char0 == o.char0 \
+			and hue0 == o.hue0
+
+
 ## Draw the page onto [param ci] with its top at [param top] - [param scroll], keeping to the
-## band [param clip_y0]..[param clip_y1]. [param lit] is the reading's highlight
-## ([method ScreenBrowsing.lit]).
+## band [param clip_y0]..[param clip_y1]. [param lit] is the reading's highlight, null for none; [param sent] the replies
+## sent from it (`{text, at}`), [param sound] whether a live page's sound is on.
 func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: float,
-		lit: Dictionary, now: float, textures: Callable, state := {}) -> void:
-	var sent: Array = state.get("sent", [])
+		lit: Lit, now: float, textures: Callable, sent: Array = [], sound := false) -> void:
 	ci.draw_rect(Rect2(0.0, clip_y0, width, clip_y1 - clip_y0), bg)
 	var dy := top - scroll
 	for it: Variant in items:
@@ -1259,7 +1275,7 @@ func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: fl
 			"cover":
 				ci.draw_rect(rr, bg)
 			"sound":
-				_draw_sound(ci, rr, bool(state.get("sound", false)))
+				_draw_sound(ci, rr, sound)
 			"live":
 				_pill(ci, rr, Color(0.86, 0.1, 0.1), Color(0.86, 0.1, 0.1))
 				ci.draw_string(_face(false, 2), Vector2(rr.position.x, rr.get_center().y + 9.0), "LIVE",
@@ -1306,7 +1322,7 @@ func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: fl
 						width * (0.3 - j * 0.06), 8.0, ink.lerp(bg, 0.7), _h("foot%d" % j))
 
 
-func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: Dictionary) -> void:
+func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: Lit) -> void:
 	var wi := int(d["wi"])
 	var fs := int(d["fs"])
 	var f := _face(serif, int(d["lvl"])) if not d.has("logo") else face(false, 2)
@@ -1325,16 +1341,14 @@ func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: Dictionary) -> voi
 	# to the pixel grid differently and the letters would jump as the color reached them. The color is
 	# the book's: each letter its own hue by its place in the text, lit as the voice reaches it and
 	# cooling back to ink behind it.
-	var times: Dictionary = hl.get("times", {})
-	var lit := times.has(wi)
-	var cur := int(hl.get("cur", -1))
-	var now := float(hl.get("now", 0.0))
-	var frac := float(hl.get("frac", 0.0))
-	var tt: Vector2 = times.get(wi, Vector2.ZERO)
+	var lit := hl != null and hl.times.has(wi)
+	var cur := hl.cur if lit else -1
+	var now := hl.now if lit else 0.0
+	var frac := hl.frac if lit else 0.0
+	var tt: Vector2 = hl.times[wi] if lit else Vector2.ZERO
 	var c0 := 0
 	if lit:
-		var ch: PackedInt32Array = hl["char0"]
-		c0 = ch[wi] if wi < ch.size() else 0
+		c0 = hl.char0[wi] if wi < hl.char0.size() else 0
 	var n := text.length()
 	for gl: Variant in glyphs(f, text, fs):
 		var k := int(gl["start"])
@@ -1348,7 +1362,7 @@ func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: Dictionary) -> voi
 				g = exp(-maxf((frac - at) * maxf(tt.y - tt.x, 0.05), 0.0) / BookKit.TRAIL_TAU)
 			if g > 0.01:
 				var ci_i := c0 + k
-				var hue := fposmod(float(hl["hue0"]) + float(ci_i) * BookKit.HUE_STEP, 1.0)
+				var hue := fposmod(hl.hue0 + float(ci_i) * BookKit.HUE_STEP, 1.0)
 				var sw := 0.5 + 0.35 * sin(float(ci_i) * 0.21 - now * 0.9) \
 					+ 0.15 * sin(float(ci_i) * 0.36 + now * 0.45)
 				var sat := lerpf(0.45, 0.9, clampf(sw, 0.0, 1.0))

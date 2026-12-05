@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## image_header_unit - a picture's size read from its file's header alone ([ImageHeader]). No renderer.
 ##
@@ -8,16 +8,6 @@ extends "res://tests/unit_case.gd"
 ## - A file that is no picture, a picture cut short and no file say zero (control: the whole picture reads).
 
 const DIR := "user://image_header_unit"
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

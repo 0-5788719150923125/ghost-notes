@@ -398,20 +398,37 @@ func banked() -> bool:
 
 
 ## The poses character [param k] (1 up, of the session's `cast`) stands in on the night's pages, each once, in the order they
-## come up: what its bank must hold for this episode ([constant PoseMaker.FIRST] among them).
+## come up, each in the view it is seen from there ([method StickerPoses.view_on]): what its bank must hold for this episode
+## ([constant PoseMaker.FIRST] among them) - a walk's drawings where a page travels, and where it stands in a page as itself,
+## every pose its keys may move it through as it talks ([method CartoonMotion.doll_poses]).
 func poses_for(k: int) -> PackedStringArray:
 	var cast: Array = game().get("cast", [])
 	var out := PackedStringArray([PoseMaker.FIRST])
 	if k < 1 or k > cast.size():
 		return out
-	var nm := String((cast[k - 1] as Dictionary).get("name", "")).to_lower()
+	var name := String((cast[k - 1] as Dictionary).get("name", ""))
+	var nm := name.to_lower()
+	var moves := false
 	for pg: Variant in game().get("pages", []):
+		var angle := StickerPoses.angle_of((pg as Dictionary).get("angle"))
+		var walks := bool((StickerPoses.ANGLES[angle] as Dictionary).get("travel", false))
 		for c: Variant in (pg as Dictionary).get("cast", []) if (pg as Dictionary).get("cast") is Array else []:
 			var d: Dictionary = c
-			if not d.has("thing") and String(d.get("who", "")).to_lower() == nm:
-				var q := String(d.get("pose", PoseMaker.FIRST))
-				if not q.is_empty() and not out.has(q):
-					out.append(q)
+			if d.has("thing") or String(d.get("who", "")).to_lower() != nm:
+				continue
+			var view := StickerPoses.view_on(angle, d.get("view"))
+			var q := String(d.get("pose", PoseMaker.FIRST))
+			var keys: Array = StickerPoses.WALK if walks else [q]
+			for w: Variant in keys:
+				var key := FigureBody.key_of(String(w), view)
+				if not String(w).is_empty() and not out.has(key):
+					out.append(key)
+			# ...one standing in the first view moves as it talks: the poses its keys hold it in ([CartoonMotion])
+			moves = moves or (not walks and view == FigureBody.FIRST_VIEW and StickerPoses.moving(q))
+	if moves:
+		for q: String in CartoonMotion.doll_poses(Speech.key_of(name)):
+			if not out.has(q):
+				out.append(q)
 	return out
 
 

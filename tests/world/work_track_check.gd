@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## work_track_check - recorded motion played by the work ([Work]: a `track` law, [method Work.sampled], [method Work.track_at]): a
 ## motion made once, looked up at show time, in a set that is no table. It holds:
@@ -11,17 +11,9 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script tests/world/work_track_check.gd
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

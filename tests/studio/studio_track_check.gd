@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## studio_track_check - one motion, seen and heard, worked out one way for the card and the scene (the studio
 ## (data/formats/studio.json), [HandsWork], [VerbLaws]), on the fixture show (studio_audit_probe.gd's). It holds:
@@ -29,17 +29,9 @@ const NEAR := 0.003
 const PUSHED := 0.005
 const TOUCHING := 0.01
 
-var _fails := 0
-
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

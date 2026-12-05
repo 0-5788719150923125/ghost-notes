@@ -113,10 +113,6 @@ func base(s_mul := 1.0, v_mul := 1.0, a := 1.0) -> Color:
 	return color(hue, s_mul, v_mul, a)
 
 
-func accent_color(s_mul := 1.0, v_mul := 1.0, a := 1.0) -> Color:
-	return color(accent, s_mul, v_mul, a)
-
-
 ## A second hue guaranteed to read as different from `lead`.
 ##
 ## The accent alone can be too close to the base (sodium's sits 0.04 away) and `lead` is usually a drifted base. The

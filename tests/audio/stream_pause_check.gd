@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## stream_pause_check - a reading sought to while paused stays paused ([method Spectrum.begin_stream], [method
 ## ReadingStream.seek_now]; next/editing.md).
@@ -8,8 +8,6 @@ extends Node
 ## A seek restarts the stream from the sentence sought: begun while the session is paused, the new stream is
 ## held, its picture drawn or not; control: begun while playing, it plays once its picture is drawn ([constant Spectrum.DRAWN],
 ## the frames handed to the clock).
-
-var _fails := 0
 
 
 func _ready() -> void:
@@ -34,9 +32,3 @@ func _ready() -> void:
 func _drawn() -> void:
 	for i in Spectrum.STEADY:
 		Spectrum._tick_drawn(0.0)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

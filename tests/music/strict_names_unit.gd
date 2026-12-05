@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## strict_names_unit - an unknown name is reported, never read silently as nothing ([Cameras], [Format], [ShowSounds]). It holds:
 ##
@@ -28,9 +28,6 @@ class Silent extends ShowSounds:
 		return "Silent"
 
 
-var _fails := 0
-
-
 func _init() -> void:
 	_cameras()
 	_media()
@@ -38,12 +35,6 @@ func _init() -> void:
 	_questions()
 	print("strict_names_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _cameras() -> void:

@@ -114,6 +114,8 @@ var _source_window: SourceWindow = null    # ✎'s window, made the first time a
 var _tune := {}                     # the show's `tune:` ([WorkTune]), as its block tells it - {} for none
 var _laws_seen := "-"               # the episode and acts the laws below were read from ([method pacing_rows])
 var _laws_now: Array = []
+var _pacing: EpisodePacing          # the Pacing rows, looked at again as the episode moves ([method _episode_moved])
+var _moving := false                # a file of the episode changed, and it is told it moved at the end of the frame
 var _taking := false                # the voice's take being made ([method _make_take])
 var _taking_dir := ""                # ...of the episode in this folder
 var _take_stop := {}                 # ...and what stops it ([method ReadingPanel.render_take]): its episode left or thrown away
@@ -187,6 +189,8 @@ func serve(panel: ReadingPanel) -> void:
 		return
 	_doc = reading.doc_source()
 	_text = reading.source_box()
+	Director.frame_changed.connect(_frame_episode)
+	Director.resolved_format_changed.connect(_frame_episode)
 	reading.walk = EpisodeWalk.new(func() -> TableEpisode: return _episode)
 	(reading.walk as EpisodeWalk).renamed = _on_renamed
 	var was := reading.bed
@@ -256,7 +260,6 @@ func _process(delta: float) -> void:
 	_row_t -= delta
 	if _row_t <= 0.0:
 		_row_t = 0.25
-		_frame_episode()
 		if _producer != null and _producer.holder == self:
 			_producer.tick()
 		_keep_take()
@@ -264,9 +267,9 @@ func _process(delta: float) -> void:
 		_seed_globals()
 
 
-## The frame the episode's pages are painted for: the one the show is shown in now ([member TableEpisode.frame]) - told to the
-## episode the rows read and to the one its producer makes, which may be another of it ([method TableProducer.of]). A page painted
-## for another shows as stale, and Generate paints it again.
+## The frame the episode's pages are painted for, told as it opens and as the Director's changes ([member TableEpisode.frame]) to
+## the episode the rows read and to the one its producer makes, which may be another of it ([method TableProducer.of]). A page
+## painted for another shows as stale, and Generate paints it again.
 func _frame_episode() -> void:
 	if _episode == null:
 		return
@@ -780,6 +783,8 @@ func apply(cfg: Dictionary) -> void:
 	_tune = (cfg["tune"] as Dictionary).duplicate(true) if cfg.get("tune") is Dictionary else {}
 	if _episode == null or "%s#%d" % [String(_knobs["show"]), int(_knobs["seed"])] != was:
 		_open_episode()
+	elif _pacing != null:
+		_pacing.refresh()
 	_refresh_show_fields()
 
 
@@ -852,8 +857,7 @@ func _take_knobs(src: Dictionary) -> void:
 func _build() -> void:
 	var box: VBoxContainer = self
 
-	var erow := HBoxContainer.new()
-	erow.add_theme_constant_override("separation", 6)
+	var erow := Controls.row(6)
 	box.add_child(erow)
 	_episode_pick = OptionButton.new()
 	_episode_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -873,8 +877,7 @@ func _build() -> void:
 		_open_episode())
 	erow.add_child(_episode_pick)
 		# its name has the whole row, what is done to an episode beneath it
-	var arow := HBoxContainer.new()
-	arow.add_theme_constant_override("separation", 6)
+	var arow := Controls.row(6)
 	box.add_child(arow)
 	_new_btn = Button.new()
 	_new_btn.text = "New episode"
@@ -907,7 +910,8 @@ func _build() -> void:
 		# no draw, reversals or jumpers knobs: the producer chooses them from the brief - how many cards in the plan's spread, the
 		# rest in its staging ([constant TableLook.REVERSALS], `jumpers`)
 	# What the show's hands are paced by at the table: only the numbers its acts use, and nothing while it has none
-	box.add_child(EpisodePacing.new(pacing_rows, func() -> Dictionary: return _tune.duplicate(), set_tune))
+	_pacing = EpisodePacing.new(pacing_rows, func() -> Dictionary: return _tune.duplicate(), set_tune)
+	box.add_child(_pacing)
 
 
 	# Who writes and who paints: an agent CLI each, from the registries - the plan, the booklet and
@@ -1032,6 +1036,26 @@ func _open_episode() -> void:
 	_refill_episodes()
 	_fill_upload_fields(true)
 	_mark_stale()
+	_episode_moved()
+
+
+## The episode shown moved - opened, or a file of it changed on the disk (each step's and the acts' watched, [FileWatch], those of
+## one look taken together): its Pacing rows looked at again, and the cards that show what it holds told ([signal
+## ReadingPanel.episode_changed]).
+func _episode_moved() -> void:
+	_moving = false
+	for st: Variant in _episode.steps() + ["acts"]:
+		FileWatch.watch(_episode.file_of(String(st)), self, _episode_file)
+	if _pacing != null:
+		_pacing.refresh()
+	if reading != null and is_instance_valid(reading):
+		reading.episode_changed.emit()
+
+
+func _episode_file(_path: String) -> void:
+	if not _moving:
+		_moving = true
+		_episode_moved.call_deferred()
 
 
 func _refill_episodes() -> void:
@@ -1930,12 +1954,10 @@ func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 		box.add_child(flow)
 		for p: Variant in parts:
 			var pp: Array = (p as Dictionary)["path"]
-			var b := Button.new()
-			b.text = String((p as Dictionary)["label"])
+			var b := Controls.button(String((p as Dictionary)["label"]), "",
+				func() -> void: _dock.inspect({"thing": name, "path": pp}))
 			b.toggle_mode = true
 			b.button_pressed = pp == part_path
-			b.focus_mode = Control.FOCUS_NONE
-			b.pressed.connect(func() -> void: _dock.inspect({"thing": name, "path": pp}))
 			flow.add_child(b)
 	# ...and one more, from the shapes there are ([constant Props.SHAPES]): a part of its own size, of the table's first material
 	var add := MenuButton.new()
@@ -2119,27 +2141,19 @@ func take_thing_off(name: String) -> String:
 
 
 func _heading_to(box: Container, text: String) -> void:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 14)
+	var l := Controls.label(text, 14)
 	l.clip_text = true
 	box.add_child(l)
 
 
 func _line_to(box: Container, text: String) -> void:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", 12)
+	var l := Controls.words(text, 12)
 	l.modulate = Color(1, 1, 1, 0.7)
 	box.add_child(l)
 
 
 func _button_to(box: Container, text: String, action: Callable) -> void:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(action)
+	var b := Controls.button(text, "", action)
 	box.add_child(b)
 
 

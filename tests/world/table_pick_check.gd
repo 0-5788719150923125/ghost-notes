@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## table_pick_check - a click on the table names a thing and its part ([method TablePart.ray_pick], [method
 ## SourceWindow.find_text]; next/editing.md step 7: "a click on the stage names a thing and its part - a ray against what is
@@ -11,8 +11,6 @@ extends SceneTree
 ## mesh Godot named for itself names no part. In ✎'s window the thing named is found and picked in its data; the control a name
 ## not written there is not found. A free look turns the eye about the middle of the table and draws it in or out (the control:
 ## turned past the table it stays above it).
-
-var _fails := 0
 
 
 func _initialize() -> void:
@@ -80,9 +78,3 @@ func _box(named: String, at: Vector3) -> MeshInstance3D:
 	mi.position = at
 	root.add_child(mi)
 	return mi
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

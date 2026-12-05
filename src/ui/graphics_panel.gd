@@ -45,44 +45,33 @@ func _build_ui() -> void:
 	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	custom_minimum_size = Vector2(440, 0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.08, 0.11, 0.92)
-	sb.border_color = Color(0.18, 0.21, 0.27)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
+	var sb := Controls.box(Color(0.07, 0.08, 0.11, 0.92), 6, Color(0.18, 0.21, 0.27), 1)
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
 	add_theme_stylebox_override("panel", sb)
 
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	var col := Controls.column(6)
 	add_child(col)
 
 	var head := HBoxContainer.new()
 	col.add_child(head)
-	var title := Label.new()
-	title.text = "Graphics"
+	var title := Controls.label("Graphics", 13)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 13)
 	title.add_theme_color_override("font_color", COL_TEXT)
 	head.add_child(title)
-	var reset := Button.new()
-	reset.text = "defaults"
+	var reset := Controls.button("defaults", "Every row back to its default: the live viewer as it always drew, an export finer.",
+		reset_all)
 	reset.flat = true
-	reset.focus_mode = Control.FOCUS_NONE
 	reset.add_theme_font_size_override("font_size", 11)
-	reset.tooltip_text = "Every row back to its default: the live viewer as it always drew, an export finer."
-	reset.pressed.connect(reset_all)
 	head.add_child(reset)
 
 	col.add_child(HSeparator.new())
-	var hint := Label.new()
-	hint.text = "How finely the picture is drawn - never what is in it. The live viewer starts as it always drew; an export draws finer, since a slow frame costs a render only time."
+	var hint := Controls.label("How finely the picture is drawn - never what is in it. The live viewer starts as it always drew; an export draws finer, since a slow frame costs a render only time.",
+		10)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size = Vector2(416, 0)
-	hint.add_theme_font_size_override("font_size", 10)
 	hint.add_theme_color_override("font_color", COL_IDLE)
 	col.add_child(hint)
 
@@ -93,20 +82,16 @@ func _build_ui() -> void:
 	col.add_child(grid)
 	grid.add_child(Control.new())
 	for t: Variant in Graphics.TIERS:
-		var h := Label.new()
-		h.text = "Live" if t == "live" else "Export"
-		h.add_theme_font_size_override("font_size", 11)
+		var h := Controls.label("Live" if t == "live" else "Export", 11)
+		h.tooltip_text = "What the viewer draws now." if t == "live" else "What an exported video is drawn at."
 		h.add_theme_color_override("font_color", COL_DIM)
 		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		h.tooltip_text = "What the viewer draws now." if t == "live" else "What an exported video is drawn at."
 		h.mouse_filter = Control.MOUSE_FILTER_PASS
 		grid.add_child(h)
 	for key: Variant in Graphics.SETTINGS:
-		var name_label := Label.new()
-		name_label.text = Registry.label(Graphics.SETTINGS, key)
+		var name_label := Controls.label(Registry.label(Graphics.SETTINGS, key), 12)
 		name_label.tooltip_text = Registry.blurb(Graphics.SETTINGS, key)
 		name_label.mouse_filter = Control.MOUSE_FILTER_PASS
-		name_label.add_theme_font_size_override("font_size", 12)
 		name_label.add_theme_color_override("font_color", COL_TEXT)
 		grid.add_child(name_label)
 		if bool(Registry.field(Graphics.SETTINGS, key, "shared", false)):
@@ -133,12 +118,10 @@ func _build_ui() -> void:
 
 ## A cell with no choice in it: [param text], dim, [param tip] over it.
 func _note(text: String, tip: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var l := Controls.label(text, 11)
 	l.tooltip_text = tip
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_PASS
-	l.add_theme_font_size_override("font_size", 11)
 	l.add_theme_color_override("font_color", COL_IDLE)
 	return l
 

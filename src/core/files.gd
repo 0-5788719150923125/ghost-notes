@@ -269,6 +269,21 @@ static func remove_tree(dir: String) -> String:
 	return _emptied(full) if DirAccess.dir_exists_absolute(full) and not _is_link(full) else _gone(full)
 
 
+## The file or folder at [param from] moved to [param to] (its folder made), where nothing stands yet: refused where [param from]
+## may not be taken away ([method unremovable]). "" done, else why not.
+static func move(from: String, to: String) -> String:
+	var full := ProjectSettings.globalize_path(from).simplify_path()
+	var why := _refused(full)
+	if not why.is_empty():
+		return why
+	var dest := _made_room(to)
+	if FileAccess.file_exists(dest) or DirAccess.dir_exists_absolute(dest):
+		return "%s is there already" % to
+	_wrote(dest)
+	var err := DirAccess.rename_absolute(full, dest)
+	return "" if err == OK else "could not move %s to %s (%s)" % [from, to, error_string(err)]
+
+
 ## The file or folder at [param path] moved to the system's trash, so a mistaken yes is a trip there rather than a loss. A test
 ## never fills the author's trash: it is refused in a test's launch. "" done, else why not ([method unremovable]).
 static func trash(path: String) -> String:

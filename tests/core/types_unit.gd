@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## types_unit - what a setting is, by inheritance ([code]src/core/types.gd[/code], [code]data/types.json[/code]). No renderer.
 ##
@@ -11,16 +11,6 @@ extends "res://tests/unit_case.gd"
 ## - A roll draws on its own grid: the same seed draws the same value whatever step the row's type gives, and a row with a grid
 ##   draws on it (control: two different grids draw different values).
 ## - A value is held to the bounds the row resolves to, whole where the type is whole.
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

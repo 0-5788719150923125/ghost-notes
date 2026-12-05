@@ -56,9 +56,7 @@ static func build(panel: SidePanel, attached: Array, ctx := {}) -> Dictionary:
 ## keyed by the card) copied to the clipboard, and a code copied from another note's card taken in place of what it holds
 ## ([method pasted]), written to the note as any change on the card is ([DocSource]).
 static func _code_menu(body: Control, card: Control) -> void:
-	var box := body.get_parent()
-	while box != null and not (box is Card):
-		box = box.get_parent()
+	var box := Card.holding(body)
 	var key := key_of(card)
 	if box == null or key.is_empty() or not card.has_method(&"capture") or not card.has_method(&"apply"):
 		return
@@ -122,10 +120,7 @@ static func make(key: String, ctx := {}) -> Control:
 
 ## What a component is waiting for, at the head of its card.
 static func _waiting(why: String) -> Label:
-	var l := Label.new()
-	l.text = "⚠  " + why
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", 12)
+	var l := Controls.words("⚠  " + why, 12)
 	l.add_theme_color_override("font_color", Color(1.0, 0.78, 0.4))
 	return l
 

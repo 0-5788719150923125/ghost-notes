@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## composer_check - a composed Sound's score ([Composer], [Lyrics], [MusicTheory]; next/music.md).
 ##
@@ -59,7 +59,6 @@ extends SceneTree
 ##     after the second chorus, a two-bar ending - and none of their kinds is drawn, the sections of the words keeping their
 ##     indices; the control, the same words with none written, has a drawn intro and outro.
 
-var _fails := 0
 
 const SONG := """# A test song
 
@@ -763,11 +762,3 @@ func _part(score: Dictionary, key: String) -> Dictionary:
 		if String(p["key"]) == key:
 			return p
 	return {}
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)

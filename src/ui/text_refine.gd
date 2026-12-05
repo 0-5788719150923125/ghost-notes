@@ -54,8 +54,7 @@ func _init(conversation: WriterChat, what: String) -> void:
 	for side: Variant in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, 10)
 	add_child(pad)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	var col := Controls.column(8)
 	pad.add_child(col)
 	_head = Label.new()
 	_head.text = "Refine - %s" % what
@@ -105,8 +104,7 @@ func _init(conversation: WriterChat, what: String) -> void:
 	_box.gui_input.connect(_box_key)
 	col.add_child(_box)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Controls.row(8)
 	col.add_child(row)
 	_forget = Button.new()
 	_forget.text = "New conversation"

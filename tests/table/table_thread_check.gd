@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## The set dresser's table is built off the main thread ([method TablePreview._stand]). On a fixture of its own (an episode under
 ## its own root, a small table of two things):
@@ -49,7 +49,6 @@ class LiveDoc:
 		return 0.0
 
 
-var _fails := 0
 var _longest := 0
 var _last := 0
 var _timing := false
@@ -68,12 +67,6 @@ func _process(_d: float) -> void:
 		_longest = maxi(_longest, now - _last)
 	_last = now
 	_frames += 1
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

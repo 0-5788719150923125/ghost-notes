@@ -261,10 +261,4 @@ static func hash_of(spec: Dictionary, seed: int, painting := "") -> String:
 
 ## The table [param spec] built on a worker ([method made]), waited for: `{node, size}`.
 static func made_away(spec: Dictionary, seed: int, painting := "") -> Dictionary:
-	var out := [{}]
-	var task := WorkerThreadPool.add_task(func() -> void: out[0] = made(spec, seed, painting), false, "a table pictured")
-	var tree := Engine.get_main_loop() as SceneTree
-	while not WorkerThreadPool.is_task_completed(task):
-		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
-	return out[0]
+	return await Workers.away(func() -> Dictionary: return made(spec, seed, painting), "a table pictured", {})

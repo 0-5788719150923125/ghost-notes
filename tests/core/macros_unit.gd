@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## macros_unit - the names a line of a note may carry ([code]src/core/macros.gd[/code]), filled. No renderer.
 ##
@@ -18,16 +18,6 @@ extends "res://tests/unit_case.gd"
 ##   highlighter too.
 
 const Macros := preload("res://src/core/macros.gd")
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## The test of how cards come and are shown, beyond the draw: a box's cards on edge, a tap, a waterfall, stacks, a card held
 ## alone.
@@ -35,7 +35,6 @@ extends Node
 
 const SEEDS := 40
 
-var _fails := 0
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -44,12 +43,6 @@ var subs: Subtitles
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

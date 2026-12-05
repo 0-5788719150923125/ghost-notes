@@ -243,19 +243,12 @@ func set_of() -> Dictionary:
 	return _stood
 
 
-## Act [param i] as it stands: `{made, t0, t1}` - its motion and its place (show time) - {} for none.
-func motion_of(i: int) -> Dictionary:
-	if i < 0 or i >= mini(_made.size(), mini(_t0.size(), _t1.size())):
-		return {}
-	return {"made": _made[i], "t0": _t0[i], "t1": _t1[i]}
-
-
 ## The set as a frame reads it ([SetView]).
 func set_view() -> SetView:
 	return _set
 
 
-## Act [param i]'s motion (null for none), its start and its end (show time, INF for none): [method motion_of]'s.
+## Act [param i]'s motion (null for none), its start and its end (show time, INF for none).
 func act_made(i: int) -> Variant:
 	return _made[i] if i >= 0 and i < mini(_made.size(), mini(_t0.size(), _t1.size())) else null
 

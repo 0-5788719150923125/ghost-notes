@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## formant_singing_check - that Ghost Notes' own voice sings a phrase as the host sings one ([FormantSinging], [VoiceHost],
 ## [Singers]).
@@ -24,8 +24,6 @@ extends SceneTree
 
 const DIR := "user://formant_singing_check"
 const MIDI := [55, 59, 62]
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -210,9 +208,3 @@ func _check_host() -> void:
 			% [str(got.keys()), str(failures)])
 	host.queue_free()
 	await process_frame
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

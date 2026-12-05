@@ -2,7 +2,9 @@ extends HFlowContainer
 class_name CardRow
 
 ## CardRow - the chips under a panel's title, one per [Card] in its color (next/notes.md, "The component
-## row"). A click brings that card into view whole, as a press on its title bar does ([method Card.reveal]).
+## row"). A click brings that card into view whole, as a press on its title bar does ([method Card.reveal]). A chip stands
+## while its card does, painted again as the card is shown or hidden (its `visibility_changed`): a card its panel hides (a
+## Pipeline card with nothing to list) has no chip either.
 
 var _cards: Array = []          # [Card]
 var _chips := {}                # Card -> Button
@@ -24,17 +26,18 @@ func track(card: Card) -> void:
 	chip.gui_input.connect(func(ev: InputEvent) -> void: _on_chip(card, ev))
 	add_child(chip)
 	_chips[card] = chip
+	card.visibility_changed.connect(_paint.bind(card))
 	_paint(card)
 
 
-## The chips follow their cards by looking, every frame (a handful of booleans): a card its panel hides
-## (a Pipeline card with nothing to list) has no chip either.
-func _process(_delta: float) -> void:
-	follow()
+## Painted again where a card changed while the row was out of the tree or under a hidden panel, which raises no
+## `visibility_changed`: as it enters the tree, and as it is shown.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_ENTER_TREE or what == NOTIFICATION_VISIBILITY_CHANGED:
+		follow()
 
 
-## Each chip painted again where its card has changed: every frame - and at once for a panel that has just hidden a card, so
-## its chip is not seen for a frame.
+## Each chip painted again where its card has been shown or hidden since it was last painted.
 func follow() -> void:
 	for c: Variant in _cards:
 		var card: Card = c
@@ -68,11 +71,7 @@ func _paint(card: Card) -> void:
 	var c := card.color()
 	chip.add_theme_color_override("font_color", c.lightened(0.3))
 	chip.add_theme_color_override("font_hover_color", c.lightened(0.55))
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(c, 0.16)
-	box.border_color = Color(c, 0.7)
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(9)
+	var box := Controls.box(Color(c, 0.16), 9, Color(c, 0.7), 1)
 	box.content_margin_left = 8
 	box.content_margin_right = 8
 	box.content_margin_top = 1

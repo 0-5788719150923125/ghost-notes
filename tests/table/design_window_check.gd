@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## design_window_check - a painted design's elements as rows ([DesignWindow]; next/editing.md step 4).
 ##
@@ -7,8 +7,6 @@ extends SceneTree
 ## On a made design of three elements: an element moved to another beat and re-timed, one removed, one moved up - and the
 ## design handed back is exactly that, every other key of every element as it was. The control: opened and applied with no
 ## change, the design handed back is the one given.
-
-var _fails := 0
 
 
 func _initialize() -> void:
@@ -47,9 +45,3 @@ func _initialize() -> void:
 		return
 	print("design_window_check: %d FAILED" % _fails)
 	quit(1)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

@@ -93,8 +93,7 @@ func _build_ui() -> void:
 	col.add_theme_constant_override("separation", 8)
 	margin.add_child(col)
 
-	var title := Label.new()
-	title.text = "send feedback  —  what feels wrong with this scene?"
+	var title := Controls.label("send feedback  —  what feels wrong with this scene?")
 	title.add_theme_color_override("font_color", Color(1, 1, 1, 0.9))
 	col.add_child(title)
 
@@ -102,8 +101,7 @@ func _build_ui() -> void:
 	_info.add_theme_color_override("font_color", Color(0.7, 0.85, 1.0, 0.8))
 	col.add_child(_info)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	var row := Controls.row(16)
 	col.add_child(row)
 
 	_edit = LineEdit.new()

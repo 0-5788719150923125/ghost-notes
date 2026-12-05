@@ -156,12 +156,7 @@ func _refuse(_name: String) -> Dictionary:
 
 ## Laid on a worker, never on the app's thread (a foundation takes the engine ten seconds): the frame goes on while it works.
 func _call(name: String, args: Dictionary) -> Dictionary:
-	var out := {}
-	var task := WorkerThreadPool.add_task(func() -> void: out.merge(_lay(name, args), true))
-	while not WorkerThreadPool.is_task_completed(task):
-		await TablePreview._tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
-	return out
+	return await Workers.away(func() -> Dictionary: return _lay(name, args), "a painter's tool", {})
 
 
 func _lay(name: String, args: Dictionary) -> Dictionary:

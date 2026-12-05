@@ -169,11 +169,11 @@ const SETTLE_BEFORE_TURN := BookKit.TURN_LEAD + PEEL_TIME + 0.4
 
 ## Seconds until the voice reaches the first word of the next spread, or INF if it is not known.
 func _next_spread_in(r: TypesetPages.Reading, now: float) -> float:
-	var words := heard_words(pages.subs)
-	for i in range(r.sub + 1, mini(pages.map.size(), words.size())):
+	var t0 := pages.heard().t0
+	for i in range(r.sub + 1, mini(pages.map.size(), t0.size())):
 		var m := pages.map[i]
 		if m >= 0 and pages.spread_of(m, book.spread) > book.spread:
-			return float((words[i] as Dictionary).get("t0", INF)) - now
+			return t0[i] - now
 	return INF
 
 

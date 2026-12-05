@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## episode_rows_check - an episode of a table show, as rows of the note's Pipeline card ([EpisodeCard.Section]).
 ##
@@ -21,7 +21,6 @@ extends SceneTree
 
 const ROOT := "user://episode_rows_check"
 
-var _fails := 0
 var _ed: Object
 var _show: Object
 var _pipe: Object
@@ -58,12 +57,6 @@ func _run() -> void:
 	Files.remove_tree(ROOT)
 	print("episode_rows_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 ## [param steps], made: their files, as the episode finds them.

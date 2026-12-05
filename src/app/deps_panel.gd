@@ -102,24 +102,18 @@ func _build_ui() -> void:
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	custom_minimum_size = Vector2(360, 0)
 	#Own panel style: the notes list is nearly black and the default StyleBoxFlat reads as a modal dialog.
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.07, 0.08, 0.11, 0.92)
-	sb.border_color = Color(0.18, 0.21, 0.27)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
+	var sb := Controls.box(Color(0.07, 0.08, 0.11, 0.92), 6, Color(0.18, 0.21, 0.27), 1)
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 8
 	sb.content_margin_bottom = 8
 	add_theme_stylebox_override("panel", sb)
 
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
+	var col := Controls.column(4)
 	add_child(col)
 
 	#--- header: the state, and the two actions on the right (the row's ⚙ opens and closes the whole panel).
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 6)
+	var head := Controls.row(6)
 	col.add_child(head)
 
 	var toggle := Control.new()
@@ -151,15 +145,11 @@ func _build_ui() -> void:
 	_body.add_child(HSeparator.new())
 
 	#Say the rows can be clicked: the detail pane holds a failure's reason and an install command.
-	var hint := Label.new()
-	hint.text = "Ghost Notes installs and updates these itself. Click one for what it does."
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var hint := Controls.words("Ghost Notes installs and updates these itself. Click one for what it does.", 10)
 	hint.custom_minimum_size = Vector2(336, 0)
-	hint.add_theme_font_size_override("font_size", 10)
 	hint.add_theme_color_override("font_color", COL_IDLE)
 	_body.add_child(hint)
-	var app_row := HBoxContainer.new()
-	app_row.add_theme_constant_override("separation", 8)
+	var app_row := Controls.row(8)
 	_body.add_child(app_row)
 	_app_version = Label.new()
 	_app_version.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -188,8 +178,7 @@ func _build_ui() -> void:
 	_detail_text.add_theme_color_override("font_color", COL_DIM)
 	_detail.add_child(_detail_text)
 
-	var links := HBoxContainer.new()
-	links.add_theme_constant_override("separation", 10)
+	var links := Controls.row(10)
 	_detail.add_child(links)
 	_retry = _action_button("retry", "Try the install again now", _on_retry)
 	_retry.add_theme_color_override("font_color", COL_RUN)
@@ -203,8 +192,7 @@ func _build_ui() -> void:
 
 	# --- footer: the update policy, where the reader of the list would look for it.
 	_body.add_child(HSeparator.new())
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 6)
+	var foot := Controls.row(6)
 	_body.add_child(foot)
 	var auto := CheckBox.new()
 	auto.text = "keep up to date"
@@ -231,15 +219,11 @@ func _build_ui() -> void:
 
 
 func _action_button(label: String, tip: String, action: Callable) -> Button:
-	var b := Button.new()
+	var b := Controls.button(label, tip, action)
 	b.flat = true
-	b.text = label
-	b.focus_mode = Control.FOCUS_NONE
-	b.tooltip_text = tip
 	b.custom_minimum_size = Vector2(0, 20)
 	b.add_theme_font_size_override("font_size", 10)
 	b.add_theme_color_override("font_color", COL_DIM)
-	b.pressed.connect(action)
 	return b
 
 
@@ -247,9 +231,7 @@ func _placeholder(text: String) -> void:
 	for c in _list.get_children():
 		c.queue_free()
 	_ui = {}
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 11)
+	var l := Controls.label(text, 11)
 	l.add_theme_color_override("font_color", COL_DIM)
 	_list.add_child(l)
 
@@ -427,13 +409,10 @@ func _render() -> void:
 
 
 func _group_label(text: String) -> Control:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 2)
+	var box := Controls.column(2)
 	if _list.get_child_count() > 0:
 		box.add_child(HSeparator.new())
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 10)
+	var l := Controls.label(text, 10)
 	l.add_theme_color_override("font_color", COL_IDLE)
 	box.add_child(l)
 	return box
@@ -566,8 +545,7 @@ func _on_retry() -> void:
 ## under it while a job runs. The labels inside ignore the mouse so the strip is one click target.
 func _row_widget(r: Dictionary) -> Control:
 	var key := String(r.get("key", ""))
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 0)
+	var box := Controls.column(0)
 
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
@@ -596,10 +574,8 @@ func _row_widget(r: Dictionary) -> Control:
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.show_percentage = false
 	bar.custom_minimum_size = Vector2(0, 3)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.14, 0.17, 0.22)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = COL_RUN
+	var bg := Controls.box(Color(0.14, 0.17, 0.22))
+	var fill := Controls.box(COL_RUN)
 	bar.add_theme_stylebox_override("background", bg)
 	bar.add_theme_stylebox_override("fill", fill)
 	bar.visible = false
@@ -615,12 +591,8 @@ const ROW_HOVER := Color(0.16, 0.19, 0.25, 0.9)
 const ROW_OPEN := Color(0.19, 0.26, 0.38, 0.95)
 
 func _style_row(b: Button, open: bool) -> void:
-	var rest := StyleBoxFlat.new()
-	rest.bg_color = ROW_OPEN if open else Color(0, 0, 0, 0)
-	rest.set_corner_radius_all(3)
-	var over := StyleBoxFlat.new()
-	over.bg_color = ROW_OPEN if open else ROW_HOVER
-	over.set_corner_radius_all(3)
+	var rest := Controls.box(ROW_OPEN if open else Color(0, 0, 0, 0), 3)
+	var over := Controls.box(ROW_OPEN if open else ROW_HOVER, 3)
 	if open:
 		over.bg_color = ROW_OPEN.lightened(0.08)
 	b.add_theme_stylebox_override("normal", rest)
@@ -630,13 +602,11 @@ func _style_row(b: Button, open: bool) -> void:
 
 
 func _cell(text: String, tint: Color, size: int, min_w: int, align: int) -> Label:
-	var l := Label.new()
-	l.text = text
+	var l := Controls.label(text, size)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.horizontal_alignment = align
 	l.clip_text = true
 	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", tint)
 	if min_w > 0:
 		l.custom_minimum_size = Vector2(min_w, 0)

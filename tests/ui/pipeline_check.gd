@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## pipeline_check - everything made for a note, one list in one place ([PipelineCard]).
 ##
@@ -25,7 +25,6 @@ extends SceneTree
 ##   same rows keeps the same controls - a list built again under a press loses it (control: a new row builds it again). A
 ##   section's card freed under it takes the section along.
 
-var _fails := 0
 # loaded once the tree is up: the card reads Settings, an autoload a `--script` test's own compile cannot see
 var _Card: GDScript
 var Stub: GDScript
@@ -54,12 +53,6 @@ func _run() -> void:
 	_gone_with_its_card()
 	print("pipeline_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _row(key: String, state := "made", again := "") -> PipelineRow:

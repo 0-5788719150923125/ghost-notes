@@ -14,7 +14,8 @@ class_name ScenePlay
 ##   tables    its own tables, each `{blurb, rows}`: a choice's options, what a `pick` draws among
 ##   steps     in order, each a `let` (a value given a name the rest may read), a `layer` ([Layer] key, `set` its settings,
 ##             and optionally `when` a value that must hold, `chance` it is made at all, `repeat` how many, `index` the count,
-##             `as` a name a later step tells it by) or a `tell` (a layer named by `as`, `set` more of its settings: a layer
+##             `as` a name a later step tells it by, `live` its members set every frame before it moves, each a value read
+##             then, worked out once it is made) or a `tell` (a layer named by `as`, `set` more of its settings: a layer
 ##             whose making draws, as the elements layer's gates do, is told the rest after the draws the scene makes next)
 ##   view      the camera's drift each frame: `move` and `zoom` ([method GhostScene.drift_view]); false for none
 ##   params    the definition it reports ([member GhostScene.params]), by name
@@ -32,7 +33,7 @@ class_name ScenePlay
 ##   {"repeat": n, "each": {...}}   a list of n rows, each row's values worked out in order, `index` the count and `item`
 ##                                  the row so far; a list's items are worked out in order
 ##   {"signal": ...} {"mix": ...}   a value that moves as the show plays ([ShowValue]): only where one is read each frame
-##   {"keys": ...}                  (`view`, a layer setting whose row `moves`), its mapping's numbers worked out once
+##   {"keys": ...}                  (`view`, `live`, a layer setting whose row `moves`), its mapping's numbers worked out once
 ##
 ## EVERY DRAW HAPPENS WHERE IT IS WRITTEN, in the order written (a layer's settings in their order, then the layer's own
 ## draws; a value's source before its mapping's; `view` and `params` after the steps), so a coded scene ported to a
@@ -41,7 +42,7 @@ class_name ScenePlay
 ##
 ## The declaration is read once and held ([method GhostScene.declaration_of]). What a frame runs reads typed fields
 ## ([method ShowValue.at]): a layer with a `now` is handed the player's, the frame's audio, show time, the scene's organic
-## channels and, for a declaration that names `tonal`, the music's tonal color.
+## channels and, for a declaration that names `tonal` or `key`, the music's tonal color.
 ##
 ## Test: tests/scene/scene_play_unit.gd; a port against the coded scene it replaces, tests/legacy/scenes/declared_match_probe.gd.
 
@@ -70,6 +71,7 @@ var _drifts := true
 var _tonal := false                     # whether a value hears the music's tonal color
 var _now := ShowValue.Now.new()
 var _named := {}                        # a layer step's `as` -> [its key, its layer], while it builds
+var _live: Array = []                   # [a layer, a member, its ShowValue] for each `live` value
 var _moving_ok := false                 # whether the value being worked out may move (a layer setting whose row `moves`)
 
 
@@ -82,7 +84,9 @@ func build(scene: GhostScene, rng: RandomNumberGenerator) -> Dictionary:
 	_rng = rng
 	_lets = {}
 	_named = {}
-	_tonal = JSON.stringify(_decl).contains("\"tonal\"")
+	_live = []
+	var said := JSON.stringify(_decl)
+	_tonal = said.contains("\"tonal\"") or said.contains("\"key\"")
 	scene.framing = String(_decl.get("framing", "subject"))
 	for step: Variant in _decl.get("steps", []):
 		if not step is Dictionary:
@@ -121,6 +125,8 @@ func update(scene: GhostScene, f: AudioFeatures, delta: float) -> void:
 		scene.drift_view(f, float(_move.at(_now)), float(_zoom.at(_now)))
 	if _tonal:
 		_now.tonal = scene.chroma_hue()
+	for l: Array in _live:
+		(l[0] as Object).set(l[1], (l[2] as ShowValue).at(_now))
 	scene.update_layers(f, delta)
 	scene.queue_redraw()
 
@@ -170,6 +176,12 @@ func _layer(step: Dictionary) -> void:
 			layer.set("now", _now)
 		if step.has("as"):
 			_named[String(step["as"])] = [key, layer]
+		var live: Dictionary = step.get("live", {})
+		for k: String in live:
+			if k.begins_with("_") or not k in layer:
+				_fail("the layer '%s' has no member '%s' to set as the show plays" % [key, k])
+			else:
+				_live.append([layer, StringName(k), _over_time(live[k])])
 	_lets.erase(INDEX)
 
 

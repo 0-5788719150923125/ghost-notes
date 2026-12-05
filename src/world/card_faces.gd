@@ -55,10 +55,8 @@ static func redraw(vp: SubViewport) -> void:
 
 ## A rounded rectangle, filled or outlined.
 static func _box(ci: CanvasItem, r: Rect2, col: Color, radius: float, fill := true, width := 2.0) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col if fill else Color(0, 0, 0, 0)
+	var sb := Controls.box(col if fill else Color(0, 0, 0, 0), int(radius))
 	sb.draw_center = fill
-	sb.set_corner_radius_all(int(radius))
 	sb.anti_aliasing = true
 	if not fill:
 		sb.set_border_width_all(int(maxf(1.0, width)))

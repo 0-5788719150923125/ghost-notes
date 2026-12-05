@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## Test for what listing a note's pictures costs the disk ([Illustrations], [PipelineCard]): the Pipeline card asks every
 ## section for its rows as long as the note is open, and a row asks the library about its picture's versions a score of
@@ -15,8 +15,6 @@ extends SceneTree
 ## Run: godot --headless --path . --script tests/format/pictures_held_check.gd
 
 const DIR := "user://pictures_held_check"
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -110,9 +108,3 @@ func _cadence() -> void:
 	_ok(is_equal_approx(idle, Card.EVERY_IDLE) and is_equal_approx(busy, Card.EVERY) and Card.EVERY_IDLE >= 4.0 * Card.EVERY,
 		"the card asks for its rows once a second while nothing is being made (next in %.2f s; the control, a busy section, in %.2f s)" % [idle, busy])
 	card.free()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

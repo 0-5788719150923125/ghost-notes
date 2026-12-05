@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## timeline_lanes_check - a stage entry's spans on Masking's controls ([TimelineLanes], [TrackLane],
 ## [FlagStrip]; Ctrl+wheel zooms from any lane, a plain wheel left to the list of lanes; next/editing.md).
@@ -13,7 +13,6 @@ extends SceneTree
 ##   - the strip scrubbed says the moment, and a double click on it asks for a new moment there;
 ##   - a span's window as written: a window's two ends, a moment's one twice.
 
-var _fails := 0
 var _retimed: Array = []
 var _picked: Array = []
 
@@ -121,9 +120,3 @@ func _press(down: bool) -> InputEventMouseButton:
 	e.button_index = MOUSE_BUTTON_LEFT
 	e.pressed = down
 	return e
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

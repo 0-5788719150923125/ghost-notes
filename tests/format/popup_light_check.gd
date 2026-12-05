@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## A leaf turned from its light is dim, never black ([PaperLight]): some of the light on its other side comes through. Seen
 ## edge-on, a black side reads as a slit cut in the page behind it. A pop-up piece's card passes none ([constant
@@ -33,17 +33,9 @@ const FACE_MOST := 2.0
 ## The lamp's energy: low enough that the side it lights is short of white, where two pictures can be told apart.
 const LAMP := 0.3
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

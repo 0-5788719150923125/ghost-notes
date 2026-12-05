@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## reading_timeline_unit - a note's words as a timeline ([ReadingTimeline]; next/editing.md step 12).
 ##
@@ -8,8 +8,6 @@ extends "res://tests/unit_case.gd"
 ## reader says one, a rest a mark asks for counted in), its source its place in the text. Control: words with no marks have none.
 
 const BODY := "# One\n\nHello there friend. <!-- pause: 2 --> Then more words here.\n\n# Two\n\n<!-- heard: phone --> On the line now."
-
-var _fails := 0
 
 
 func _initialize() -> void:
@@ -38,9 +36,3 @@ func _initialize() -> void:
 		return
 	print("reading_timeline_unit: %d FAILED" % _fails)
 	quit(1)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

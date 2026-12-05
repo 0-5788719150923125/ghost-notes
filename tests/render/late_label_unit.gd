@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## late_label_unit - words made where the app's thread may not touch a Label3D ([LateLabel]): nothing but their settings until
 ## they enter the tree, then a Label3D made from every setting put, and kept in step with each put after.
@@ -8,16 +8,6 @@ extends "res://tests/unit_case.gd"
 ## - Before it enters the tree there is no Label3D (control: after, there is one), and its settings read back as a label's
 ##   properties do.
 ## - Entering, the label takes every setting put; a setting put after reaches it at once.
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

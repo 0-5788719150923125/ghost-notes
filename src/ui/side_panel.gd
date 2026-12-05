@@ -52,10 +52,13 @@ var title := ""
 ## before its cards are added - a card added with a component then carries an x that asks and calls
 ## it ([method add_card]). Unset, cards have none.
 var detach := Callable()
-## Why a component cannot be detached this moment: `(component: String) -> String`, "" when it can.
-var detach_blocker := Callable()
+## Why a component cannot be detached this moment: `(component: String) -> String`, "" when it can. Asked as it is set, as a ×
+## is added, as the pointer comes over a ×, and whenever the panel's owner says what it answers changed ([method follow_detach]).
+var detach_blocker := Callable():
+	set(by):
+		detach_blocker = by
+		follow_detach()
 var _detach_buttons: Array = []     # [Button, component, tooltip]
-var _detach_t := 0.0
 ## The way back: a small "›" in the corner the panel occupied, shown while the panel is hidden
 ## ([method pin_title_row]). A sibling, not a child, which would be hidden with the panel.
 var _restore: HBoxContainer
@@ -145,8 +148,7 @@ func add_component_row(attached: Callable, attach: Callable) -> CardRow:
 	if meter == null:
 		meter = LevelMeter.new()
 		pin_header(meter)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	var row := Controls.row(6)
 	body.add_child(row)
 	plus = MenuButton.new()
 	plus.text = "+"
@@ -168,11 +170,7 @@ func add_component_row(attached: Callable, attach: Callable) -> CardRow:
 	# drawn as a chip, the row's own shape (see CardRow._paint), in no family's color
 	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	plus.add_theme_font_size_override("font_size", 13)
-	var chip := StyleBoxFlat.new()
-	chip.bg_color = Color(1, 1, 1, 0.08)
-	chip.border_color = Color(1, 1, 1, 0.4)
-	chip.set_border_width_all(1)
-	chip.set_corner_radius_all(9)
+	var chip := Controls.box(Color(1, 1, 1, 0.08), 9, Color(1, 1, 1, 0.4), 1)
 	chip.content_margin_left = 9
 	chip.content_margin_right = 9
 	chip.content_margin_top = 0
@@ -207,10 +205,8 @@ func add_card(key: String, card_title: String, family: StringName, component := 
 ## The x on a component's card: asked first, its settings in the note go with it. Grayed, with the
 ## reason, while it cannot ([member detach_blocker]: a component another one brings stays with it).
 func _add_detach(card: Card, component: String) -> void:
-	var x := Button.new()
-	x.text = "×"
+	var x := Controls.button("×")
 	x.flat = true
-	x.focus_mode = Control.FOCUS_NONE
 	x.add_theme_font_size_override("font_size", 14)
 	# No taller than the title beside it, or in a pile the next bar cuts through its words.
 	var snug := StyleBoxEmpty.new()
@@ -238,6 +234,8 @@ func _add_detach(card: Card, component: String) -> void:
 		ask.popup_centered(Vector2i(480, 0)))
 	card.add_title_bar_control(x)
 	_detach_buttons.append([x, component, tip])
+	x.mouse_entered.connect(_say_detach.bind(_detach_buttons.back()))
+	_say_detach(_detach_buttons.back())
 
 
 ## A card pinned under the scrolling body, with a chip in [member card_row]; returns the card's body.
@@ -273,25 +271,16 @@ func pin_header(row: Control) -> void:
 ## some); "‹" hides the panel and leaves "›" in its corner to bring it back. No name. The way home is the
 ## chrome's row alone. [param owner] is the panel's mode.
 func pin_title_row(owner: Node, hides := true) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	var row := Controls.row(6)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(gap)
-	var keys := Button.new()
-	keys.text = "?"
-	keys.tooltip_text = "Keyboard shortcuts (F1)"
-	keys.focus_mode = Control.FOCUS_NONE
+	var keys := Controls.button("?", "Keyboard shortcuts (F1)", func() -> void: KeysWindow.toggle(owner))
 	keys.custom_minimum_size = Vector2(28, 28)
-	keys.pressed.connect(func() -> void: KeysWindow.toggle(owner))
 	row.add_child(keys)
 	if hides:
-		var hide := Button.new()
-		hide.text = "‹"
-		hide.tooltip_text = "Hide panel (F2)"
-		hide.focus_mode = Control.FOCUS_NONE
+		var hide := Controls.button("‹", "Hide panel (F2)", func() -> void: visible = false)
 		hide.custom_minimum_size = Vector2(28, 28)
-		hide.pressed.connect(func() -> void: visible = false)
 		row.add_child(hide)
 	pin_header(row)
 	return row
@@ -302,12 +291,8 @@ func _corner() -> HBoxContainer:
 	if _restore == null:
 		_restore = HBoxContainer.new()
 		_restore.add_theme_constant_override("separation", 4)
-		var open := Button.new()
-		open.text = "›"
-		open.tooltip_text = "Show the panel again (F2)"
-		open.focus_mode = Control.FOCUS_NONE
+		var open := Controls.button("›", "Show the panel again (F2)", func() -> void: visible = true)
 		open.custom_minimum_size = Vector2(28, 28)
-		open.pressed.connect(func() -> void: visible = true)
 		_restore.add_child(open)
 		# it fades with the rest of the furniture while a show plays alone ([constant Shell.FADES])
 		_restore.add_to_group(Shell.FADES)
@@ -340,21 +325,21 @@ func _ready() -> void:
 			_no_wheel(n))
 
 
-func _process(delta: float) -> void:
-	# whether a component can come off follows what else is attached; twice a second is plenty
-	if _detach_buttons.is_empty():
-		return
-	_detach_t -= delta
-	if _detach_t > 0.0:
-		return
-	_detach_t = 0.5
+## Every × grayed, with the reason, while [member detach_blocker] says its component cannot come off: called by the owner
+## whenever what the blocker answers has changed (a component attached while the panel is up).
+func follow_detach() -> void:
 	for row: Variant in _detach_buttons:
-		var x: Button = row[0]
-		if not is_instance_valid(x):
-			continue
-		var why := String(detach_blocker.call(String(row[1]))) if detach_blocker.is_valid() else ""
-		x.disabled = not why.is_empty()
-		x.tooltip_text = why if not why.is_empty() else String(row[2])
+		_say_detach(row)
+
+
+## One × ([param row]: `[Button, component, tooltip]`) grayed with the reason, or not.
+func _say_detach(row: Array) -> void:
+	var x: Button = row[0]
+	if not is_instance_valid(x):
+		return
+	var why := String(detach_blocker.call(String(row[1]))) if detach_blocker.is_valid() else ""
+	x.disabled = not why.is_empty()
+	x.tooltip_text = why if not why.is_empty() else String(row[2])
 
 
 ## A [Slider] takes the mouse wheel by default, so scrolling a long panel would drag every knob under
@@ -472,10 +457,8 @@ func _dock_bar() -> Control:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(gap)
-	var x := Button.new()
-	x.text = "×"
+	var x := Controls.button("×")
 	x.flat = true
-	x.focus_mode = Control.FOCUS_NONE
 	x.add_theme_font_size_override("font_size", 14)
 	var snug := StyleBoxEmpty.new()
 	snug.content_margin_left = 4

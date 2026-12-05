@@ -116,8 +116,7 @@ func setup(section: String, blocks: PackedStringArray, mode: String) -> void:
 	_mode = mode
 	add_theme_constant_override("separation", 4)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	var row := Controls.row(6)
 	add_child(row)
 	_name = Label.new()
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -234,9 +233,7 @@ func _build_fields() -> void:
 	grid.visible = false
 	for k: Variant in FIELDS:
 		var f: Dictionary = FIELDS[k]
-		var l := Label.new()
-		l.text = String(f["label"])
-		l.add_theme_font_size_override("font_size", 12)
+		var l := Controls.label(String(f["label"]), 12)
 		l.tooltip_text = String(f["tip"])
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		grid.add_child(l)
@@ -455,8 +452,7 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	for side: Variant in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 10)
 	bg.add_child(margin)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	var col := Controls.column(8)
 	margin.add_child(col)
 
 	doc = preload("res://src/note/doc_source.gd").new()
@@ -520,14 +516,9 @@ func _build_palette() -> Control:
 	var side := VBoxContainer.new()
 	side.custom_minimum_size = Vector2(270, 0)
 	side.add_theme_constant_override("separation", 6)
-	var head := Label.new()
-	head.text = "Insert"
-	head.add_theme_font_size_override("font_size", 16)
+	var head := Controls.label("Insert", 16)
 	side.add_child(head)
-	var intro := Label.new()
-	intro.text = "Click to insert at the cursor. A selection becomes the mark's text."
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro.add_theme_font_size_override("font_size", 11)
+	var intro := Controls.words("Click to insert at the cursor. A selection becomes the mark's text.", 11)
 	intro.modulate = Color(1, 1, 1, 0.6)
 	side.add_child(intro)
 
@@ -549,9 +540,7 @@ func _build_palette() -> Control:
 				mine.append(k)
 		if mine.is_empty():
 			continue
-		var gl := Label.new()
-		gl.text = String(ScriptMarks.GROUPS[g]["label"])
-		gl.add_theme_font_size_override("font_size", 12)
+		var gl := Controls.label(String(ScriptMarks.GROUPS[g]["label"]), 12)
 		gl.add_theme_color_override("font_color", color)
 		if box.get_child_count() > 0:
 			box.add_child(_gap(6))

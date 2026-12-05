@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## show_audit_unit - what must always hold of things a show moves ([ShowAudit]), each rule on streams of frames made here. It
 ## holds:
@@ -29,8 +29,6 @@ extends "res://tests/unit_case.gd"
 const BLOCK := AABB(Vector3(-0.075, -0.01, -0.025), Vector3(0.15, 0.02, 0.05))
 const BRUSH := AABB(Vector3(-0.01, -0.09, -0.01), Vector3(0.02, 0.18, 0.02))
 const TABLE := AABB(Vector3(-0.5, -0.02, -0.3), Vector3(1.0, 0.02, 0.6))
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -259,11 +257,6 @@ static func _drift(seed: int, t: float) -> Vector3:
 
 
 # --- checks ------------------------------------------------------------------------------------------------------------
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 ## The worst of rule [param rule]'s findings in [param a], 0 for none.

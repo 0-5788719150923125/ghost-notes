@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## episode_own_unit - what an episode keeps of its own and what a new one carries from it ([EpisodeOwn]).
 ##
@@ -15,17 +15,9 @@ extends "res://tests/unit_case.gd"
 ## alone (tests/fixtures/episode_own/7), and made once anything else is there (shows/1, the control); taken away, an unmade one's
 ## own is gone.
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

@@ -43,9 +43,10 @@ var note_path := ""
 ## What a Test plays, and the element it plays (-1 none).
 var tester := SoundTest.new()
 var _test_i := -1
-## Its Level ([constant ROWS]), shown while anything is heard round the scene ([method _hears]), looked at again each second.
+## Its Level ([constant ROWS]), shown while anything is heard round the scene ([method _follow_heard]), and the note's own
+## elements heard as it last looked.
 var _level: SchemaForm
-var _since := 1.0
+var _heard_own: Array = []
 
 
 ## This card for a note's panel, from what the panel says of itself ([method NoteCards.make]): its workspace, which is handed the
@@ -61,6 +62,9 @@ static func for_note(ctx: Dictionary) -> EnvironmentCard:
 			card._panel.bed = Bed.new(card)
 		else:
 			card._panel.bed.under = Bed.new(card)
+		card._panel.episode_changed.connect(card._follow_heard)
+		if card._panel.doc_source() != null:
+			card._panel.doc_source().written.connect(card._follow_heard)
 	return card
 
 
@@ -74,6 +78,10 @@ func _init() -> void:
 	list = PropsCard.new(sections)
 	add_child(list)
 	add_child(tester)
+
+
+func _ready() -> void:
+	_follow_heard()
 
 
 ## What the list shows: the show's own where a component's show makes what is round the scene, else the note's.
@@ -126,6 +134,7 @@ func apply(block: Dictionary) -> void:
 	for k: String in Things.MAPS[KEY]:
 		_spec.erase(k)
 	_level.refresh()
+	_follow_heard()
 	list.refresh(true)
 
 
@@ -138,19 +147,13 @@ func _set_level(db: float) -> void:
 	_changed()
 
 
-## Whether anything is heard round the scene: an element of the note's, or a show's own (the bed it hands the reading).
-func _hears() -> bool:
-	if not Surroundings.in_use(_spec, "sound").is_empty():
-		return true
-	return _panel != null and is_instance_valid(_panel) and _panel.bed.of().has("make")
-
-
-func _process(delta: float) -> void:
-	_since += delta
-	if _since < 1.0:
-		return
-	_since = 0.0
-	_level.visible = _hears()
+## Its Level shown while anything is heard round the scene - an element of the note's, or a show's own (the bed it hands the
+## reading): looked at again as the elements heard change, as the episode a show makes moves ([signal
+## ReadingPanel.episode_changed]: its table's sound) and as any card's change reaches the note (a song laid under the voice,
+## [signal DocSource.written]).
+func _follow_heard() -> void:
+	_heard_own = Surroundings.in_use(_spec, "sound")
+	_level.visible = not _heard_own.is_empty() or (_panel != null and is_instance_valid(_panel) and _panel.bed.of().has("make"))
 
 
 # --- what the list does ------------------------------------------------------------------------------------------------
@@ -323,6 +326,8 @@ class Bed extends ReadingBed:
 
 ## The note touched, and a playing scene given the environment at once. "" (nothing went wrong), for the list to say.
 func _changed() -> String:
+	if Surroundings.in_use(_spec, "sound") != _heard_own:
+		_follow_heard()
 	if _test_i >= 0:
 		_keep_testing()
 	if _panel == null:

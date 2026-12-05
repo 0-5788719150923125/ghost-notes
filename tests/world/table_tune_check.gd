@@ -12,7 +12,7 @@ extends SceneTree
 ##   - as a form shows them ([method WorkTune.fields] in a [SchemaForm]): a slider per row within its bounds (the control: a row
 ##     with no bound draws none); each offered by the laws it paces (the control: acts that only turn things are offered none);
 ##     the Episode card's Pacing rows ([EpisodePacing]) shown while the episode offers a row, a row moved handed back (the
-##     control: nothing offered, no rows).
+##     control: nothing offered, no rows), looked at again only when told (episode_environment_check follows the acts).
 
 var _fails := 0
 
@@ -74,6 +74,10 @@ func _initialize() -> void:
 	root.add_child(pacing)
 	pacing.refresh()
 	_ok(pacing.visible and pacing.row_count() == 3, "the Pacing rows show what is offered (%d rows)" % pacing.row_count())
+	var looks := (pacing.get_script() as Script).get_script_method_list().any(
+		func(m: Dictionary) -> bool: return m["name"] == "_process")
+	_ok(not looks,
+		"...looked at again when its owner says the episode moved, never by a look of its own (no _process)")
 	pacing._form.edited.emit("slow_most", 3.0)
 	_ok(offer.told.get("slow_most") == 3.0, "a row moved is handed back to the episode")
 	offer.offered = {}

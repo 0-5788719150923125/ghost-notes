@@ -1810,9 +1810,9 @@ class Vapor:
 	var _lamp_ph := Vector2(0.0, 1.7)
 	var _rim := 0.55                  # the fringe / shadow hue (the scheme's accent)
 
-	## The live tonal center as Vector2(hue, strength), pushed by the scene each frame (see GhostScene.chroma_hue; a layer only
-	## sees AudioFeatures). Every plume's hue is pulled toward it by its strength. Left at zero it is not used and the seeded hues
-	## stand.
+	## The tonal center as Vector2(hue, strength), set every frame by the scene (a declaration's `live`, the `key` signal of
+	## [ShowValue]; a layer only sees AudioFeatures). Every plume's hue is pulled toward it by its strength. Left at zero it is
+	## not used and the seeded hues stand.
 	var tonal := Vector2.ZERO
 
 	var _told_sat: float = 0.0   # told at its making ([method _init]): what a frame reads

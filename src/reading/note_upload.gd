@@ -33,9 +33,9 @@ var _tags_field: TagField
 var _tags_count: Label            # how many tags go up, and how much of YouTube's room they take ([method YouTube.count_of])
 var _steps: EpisodeSteps          # what the YouTube card makes from the note, as the Pipeline card lists it
 var _words := ""
+var _words_of := []               # what they were taken from: the words' hash and the walk
 var _pictures := PackedStringArray()
 var _pictures_of := []            # what they were found for: the words' hash, the format and the library's revision
-var _t := 0.0
 
 
 ## The note as the steps read it: its folder, the video's title as it goes up, the description on the YouTube
@@ -63,7 +63,7 @@ class Feed extends EpisodeFeed:
 		return upload.write_tags(tags)
 
 	func words() -> String:
-		return upload._words
+		return upload.words()
 
 	func made_by() -> String:
 		return "Generate, or an export that goes up"
@@ -95,6 +95,11 @@ func _init(panel: ReadingPanel, card: YouTubeCard) -> void:
 	_tags_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_tags_count)
 	_steps = youtube.pipeline()
+	# the chips follow the note's `tags:` line as it changes: in its file ([FileWatch]), or in its words where it has none
+	FileWatch.watch(reading.note_path, self, func(_p: String) -> void: refresh())
+	var box := reading.source_box()
+	if box != null:
+		box.text_changed.connect(refresh)
 
 
 ## The note as the steps read it.
@@ -103,14 +108,6 @@ func feed() -> EpisodeFeed:
 
 
 func _ready() -> void:
-	refresh()
-
-
-func _process(dt: float) -> void:
-	_t -= dt
-	if _t > 0.0:
-		return
-	_t = 0.25
 	refresh()
 
 
@@ -150,7 +147,7 @@ func write_tags(tags: PackedStringArray) -> String:
 	var doc := reading.doc_source()
 	if doc == null or not doc.set_field("tags", ", ".join(tags)):
 		return "the tags could not be written into the note"
-	_refresh_tags()
+	refresh()
 	return ""
 
 
@@ -187,11 +184,15 @@ func pictures() -> PackedStringArray:
 	return _pictures
 
 
-## Each refresh: the note's words as the steps read them, and the chips.
-func refresh() -> void:
+## The note's words as the steps read them, the marks taken out: worked out again only where the words or the walk changed.
+func words() -> String:
 	var box := reading.source_box()
-	_words = Manuscript.unspoken(reading.walk.body(box.text if box != null else "")).strip_edges()
-	_refresh_tags()
+	var text := box.text if box != null else ""
+	var of := [text.hash(), reading.walk.get_instance_id()]
+	if of != _words_of:
+		_words_of = of
+		_words = Manuscript.unspoken(reading.walk.body(text)).strip_edges()
+	return _words
 
 
 ## An export starts: each listed step not made from the note's words as they are, made now - only when it
@@ -218,7 +219,7 @@ func settled() -> void:
 
 
 ## The chips follow the note's line, unless they are being typed in.
-func _refresh_tags() -> void:
+func refresh() -> void:
 	if _tags_field.typing():
 		return
 	var tags := note_tags()

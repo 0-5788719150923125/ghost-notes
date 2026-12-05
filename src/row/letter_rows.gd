@@ -37,7 +37,6 @@ var _panel: ReadingPanel = null
 ## The sketches made ([SketchStep]): who draws them, their rows on the Pipeline card.
 var _step: SketchStep = null
 var _desk: DeskRows              # which desk, its light, what is on it, the index cards' words
-var _parts_rows: PartRows = null # the Format card's generic rows the desk's are kept on ([PartRows])
 
 
 static func for_note(ctx: Dictionary) -> LetterRows:
@@ -47,14 +46,13 @@ static func for_note(ctx: Dictionary) -> LetterRows:
 	if card._panel != null:
 		card._panel.walk = Walk.new(card)
 		card._panel.publish = Publish.new(card)
-	card._parts_rows = ctx.get("parts_rows") as PartRows
+	# (which desk and its cards' words are the Format card's generic rows, [DeskLookPart]; what is on it the Props card's)
+	card._desk = FormatDesk.rows(ctx, KEY, card.hand_seed)
+	card._desk.redress.connect(card._redress_live)
 	card._build(doc.doc_path() if doc != null else "")
 	# a note saved elsewhere has its sketches carried there ([method Sketches.carry]): read them there
 	if doc != null:
 		doc.moved.connect(func(_from: String, to: String) -> void: card._step.sketches.dir = Sketches.folder_of(to))
-	# what is on its desk, on the Props card ([DeskProps])
-	if card._panel != null:
-		card._panel.prop_sections.append(card._desk.props())
 	return card
 
 
@@ -168,19 +166,6 @@ func _say(text: String) -> void:
 
 func _build(note: String) -> void:
 	add_theme_constant_override("separation", 8)
-	# (which desk and its cards' words are the Format card's generic rows, [DeskLookPart]; what is on it the Props card's)
-	_desk = DeskRows.new(hand_seed, "", _parts_rows)
-	_desk.seen_root = TableEpisode.root
-	_desk.told = DeskLook.told_for(KEY)
-	# its light sets the candles the Props card lists, as it sets the desk's
-	_desk.environment = func() -> Variant: return _panel.block_now("environment") if _panel != null and is_instance_valid(_panel) else {}
-	# each thing's turn, place and size its own, in the note's store
-	_desk.things = _panel.things if _panel != null else null
-	# the desk's own light set out as the Environment's entries, the light its number draws
-	if _panel != null:
-		_panel.own_lights = func(block: Variant) -> Dictionary: return _desk.lights_of(block)
-	_desk.changed.connect(_touch)
-	_desk.redress.connect(_redress_live)
 	_step = SketchStep.make(note, SKETCHER, Registry.label(Format.REGISTRY, KEY),
 		func(body: String) -> Array: return LetterScript.sketches(body),
 		func(body: String, svgs: Dictionary) -> Array: return LetterScript.items(body, svgs), _body)

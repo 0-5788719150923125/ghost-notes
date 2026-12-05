@@ -172,11 +172,14 @@ func _hand_props(ctx: Dictionary) -> void:
 
 
 ## The note's words, whenever the reading reads them: each section handed to the Props card that shows them is told
-## (`words_changed`: a book's cover says the note's title).
-func set_script_text(_body: String) -> void:
+## (`words_changed`: a book's cover says the note's title), and the format's own rows where they read them (the Dispatch desk's
+## script).
+func set_script_text(body: String) -> void:
 	for sec: Variant in _handed:
 		if (sec as Object).has_method("words_changed"):
 			(sec as Object).call("words_changed")
+	if _own != null and _own.has_method("set_script_text"):
+		_own.call("set_script_text", body)
 
 
 ## What the note may set of its format's parts ([PartRows]), null where they mark nothing, and the format it was built for.
@@ -264,7 +267,7 @@ func capture() -> Dictionary:
 		# ...and its frame where it is not landscape (portrait, for TikTok): every other table show's block stays as it was
 		if Director.frame != "landscape":
 			mine["frame"] = Director.frame
-		if _own != null and _card_of(_fmt) == _own_card:
+		if _own != null and _card_of(_fmt) == _own_card and _own.has_method("capture"):
 			mine.merge(_own.call("capture") as Dictionary, false)
 		if _parts != null and _fmt == _parts_of:
 			mine.merge(_parts.capture(), false)
@@ -281,7 +284,7 @@ func capture() -> Dictionary:
 		out["hand"] = Director.hand
 	if Format.uses(key, "films"):
 		out["film_frequency"] = snappedf(Films.frequency(), 0.01)
-	if _own != null and _card_of(key) == _own_card:
+	if _own != null and _card_of(key) == _own_card and _own.has_method("capture"):
 		out.merge(_own.call("capture") as Dictionary, false)
 	if _parts != null and key == _parts_of:
 		out.merge(_parts.capture(), false)
@@ -304,7 +307,8 @@ func apply(block: Dictionary) -> void:
 		if _parts != null and _fmt == _parts_of:
 			_parts.apply(block)
 		if _own != null and _card_of(_fmt) == _own_card:
-			_own.call("apply", block)
+			if _own.has_method("apply"):
+				_own.call("apply", block)
 		elif _keys.has(fmt) and _built_other(fmt) and _reshape.is_valid():
 			_reshape.call_deferred()
 		sync_format()
@@ -330,7 +334,8 @@ func apply(block: Dictionary) -> void:
 	if _parts != null and fmt == _parts_of:
 		_parts.apply(block)
 	if _own != null and _card_of(fmt) == _own_card:
-		_own.call("apply", block)
+		if _own.has_method("apply"):
+			_own.call("apply", block)
 	elif _keys.has(fmt) and _built_other(fmt) and _reshape.is_valid():
 		_reshape.call_deferred()
 	sync_format()
@@ -361,13 +366,10 @@ func _tag(feature: String, row: Control) -> void:
 ## qualified by it. A format impossible on this machine ([member Format.REGISTRY] `capabilities`) is
 ## grayed, saying why.
 func _format_option() -> OptionButton:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Controls.row(8)
 	add_child(row)
-	var l := Label.new()
-	l.text = "Format"
+	var l := Controls.label("Format", 12)
 	l.custom_minimum_size = Vector2(72, 0)
-	l.add_theme_font_size_override("font_size", 12)
 	row.add_child(l)
 	var opt := OptionButton.new()
 	opt.focus_mode = Control.FOCUS_NONE
@@ -426,13 +428,10 @@ func _pick(i: int) -> void:
 ## note's, not an episode's: an episode is shown in whichever, and its pictures painted for it go stale
 ## in another ([method TableEpisode.page_key]).
 func _frame_option() -> OptionButton:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Controls.row(8)
 	add_child(row)
-	var l := Label.new()
-	l.text = "Frame"
+	var l := Controls.label("Frame", 12)
 	l.custom_minimum_size = Vector2(72, 0)
-	l.add_theme_font_size_override("font_size", 12)
 	row.add_child(l)
 	var opt := OptionButton.new()
 	opt.focus_mode = Control.FOCUS_NONE
@@ -534,8 +533,7 @@ func _hand_keys() -> Array:
 ## The film library block: the list, an import button and the frequency dial, in a group of its own so
 ## the block is shown or hidden as one (see a format's `uses`).
 func _build_films() -> void:
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	var box := Controls.column(8)
 	add_child(box)
 	_tag("films", box)
 	var head := Label.new()
@@ -559,8 +557,7 @@ func _build_films() -> void:
 	_film_list.add_theme_constant_override("separation", 2)
 	box.add_child(_film_list)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Controls.row(8)
 	box.add_child(row)
 	var add := Button.new()
 	add.text = "Import a clip…"
@@ -589,16 +586,13 @@ func _refresh_films() -> void:
 		c.queue_free()
 	var list := Films.clips()
 	if list.is_empty():
-		var none := Label.new()
-		none.text = "  (none imported)"
-		none.add_theme_font_size_override("font_size", 11)
+		var none := Controls.label("  (none imported)", 11)
 		none.add_theme_color_override("font_color", Color(0.7, 0.7, 0.75, 0.6))
 		_film_list.add_child(none)
 		return
 	for i in list.size():
 		var c: Dictionary = list[i]
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		var row := Controls.row(6)
 		_film_list.add_child(row)
 		var l := Label.new()
 		var dur := float(c.get("duration", 0.0))

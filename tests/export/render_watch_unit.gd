@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## render_watch_unit - an export never saves stills as the show (RenderWatch, Exporter.is_short, Exporter.read_display_check).
 ##
@@ -11,17 +11,9 @@ extends "res://tests/unit_case.gd"
 const FPS := 60
 const DT := 1.0 / FPS
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

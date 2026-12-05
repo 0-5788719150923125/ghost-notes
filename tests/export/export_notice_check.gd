@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## export_notice_check - what an export's show audit found reaches whoever made it, though nothing waits on it ([Exporter],
 ## [RenderAudit], [RowStatus]). It holds:
@@ -32,17 +32,8 @@ func _ask_to_be_seen() -> void:
 """
 
 
-var _fails := 0
-
-
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

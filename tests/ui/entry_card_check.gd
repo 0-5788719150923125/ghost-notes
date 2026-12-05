@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## entry_card_check - one entry in a card's list ([EntryCard]): the Props, Environment and Pictures cards' entries all.
 ##
@@ -12,17 +12,9 @@ extends SceneTree
 ##   - a grayed × says why and does nothing however often it is pressed;
 ##   - framed in the color of the card it stands on.
 
-var _fails := 0
-
 
 func _initialize() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _click(e: EntryCard, button := MOUSE_BUTTON_LEFT) -> void:

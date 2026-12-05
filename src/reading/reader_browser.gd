@@ -106,8 +106,7 @@ func build(host: Node) -> VBoxContainer:
 	box.add_theme_constant_override("separation", 6)
 	pad.add_child(box)
 
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 8)
+	var top := Controls.row(8)
 	box.add_child(top)
 	_test = Button.new()
 	_test.focus_mode = Control.FOCUS_NONE
@@ -230,9 +229,7 @@ func build(host: Node) -> VBoxContainer:
 
 ## A quiet heading over a part of the Lab.
 static func _heading(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 12)
+	var l := Controls.label(text, 12)
 	l.modulate = Color(1, 1, 1, 0.7)
 	return l
 

@@ -162,7 +162,7 @@ func send(message: String, chosen: Dictionary) -> String:
 	pick = {"agent": agent, "model": String(chosen.get("model", "")), "effort": String(chosen.get("effort", ""))}
 	var earlier := turns.duplicate()
 	var text := String(read_text.call()) if read_text.is_valid() else ""
-	var tools := gen.takes_tools()
+	var tools := gen.takes_tools(String(pick["model"]))
 	var info: Dictionary = about.call() if about.is_valid() else {}
 	_resumed = gen.sessions() and String(session.get("agent", "")) == agent and not String(session.get("id", "")).is_empty()
 	var prompt := turn_message(seen, text, said, rules) if _resumed else \
@@ -269,7 +269,7 @@ func _land(res: Dictionary) -> void:
 	_retried = false
 	if ok:
 		var reply := String(res.get("text", "")).strip_edges()
-		if _tools == null and not TextGen.make(String(turn["agent"])).takes_tools():
+		if _tools == null and not TextGen.make(String(turn["agent"])).takes_tools(String(turn["model"])):
 			var parts := split_reply(reply)
 			if parts["text"] != null:
 				var now := String(read_text.call()) if read_text.is_valid() else ""

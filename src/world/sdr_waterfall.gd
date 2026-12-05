@@ -248,7 +248,8 @@ static func rows_at(t: float, open: Stretches, bands: PackedFloat32Array, powere
 	return out
 
 
-## How much of the heard audio is the receiver's voice at show time [param t] ([method voice_gate]; 0 with none on it).
+## How much of the heard audio is the receiver's voice at show time [param t]: 1 round each of its words
+## ([constant VOICE_IN] before, [constant VOICE_OUT] after), eased, nothing between them or with no voice on it.
 static func heard_at(t: float, open: Array) -> float:
 	return _heard_on(Stretches.of(open), t)
 
@@ -285,12 +286,6 @@ static func _pop(seed: int, u: float, span: float, lv: float) -> float:
 		if ReceiverSound.unit(seed, slot) < p:
 			most = maxf(most, ReceiverSound.POP * lerpf(0.3, 1.0, ReceiverSound.unit(seed + 7, slot)))
 	return most
-
-
-## How much of the heard audio is the receiver's voice [param u] seconds into stretch [param o] (0-1): 1 round each of its
-## words ([constant VOICE_IN] before, [constant VOICE_OUT] after), eased, nothing between them or with no voice on it.
-static func voice_gate(o: Dictionary, u: float) -> float:
-	return _gate(_spans(o.get("words", [])), u)
 
 
 static func _gate(words: PackedFloat64Array, u: float) -> float:

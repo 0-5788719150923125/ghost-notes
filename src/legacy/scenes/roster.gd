@@ -61,10 +61,10 @@ const SCENES := [
 	{"path": "res://data/scenes/petals.json", "behavior": "drift"},
 	{"path": "res://data/scenes/bubbles.json", "behavior": "drift"},
 	{"path": "res://data/scenes/motes.json", "behavior": "drift"},
-	# Vapors - the field half of the atmosphere (see scenes/vapors.gd): a fragment program with a hard front and fiber, on both
+	# Vapors - the field half of the atmosphere (the vapor layer): a fragment program with a hard front and fiber, on both
 	# behaviors.
-	{"path": "res://src/legacy/scenes/vapors.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/vapors.gd", "behavior": "static"},
+	{"path": "res://data/scenes/vapors.json", "behavior": "drift"},
+	{"path": "res://data/scenes/vapors.json", "behavior": "static"},
 	# Worlds & projections - real 3D terrain, cities on it, latent geometry.
 	{"path": "res://src/legacy/scenes/projection.gd", "behavior": "drift"},
 	{"path": "res://src/legacy/scenes/projection.gd", "behavior": "static"},

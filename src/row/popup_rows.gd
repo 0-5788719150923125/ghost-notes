@@ -2,15 +2,15 @@ extends VBoxContainer
 class_name PopupRows
 
 ## PopupRows - the pop-up book's own rows on the Format card ([PopupPart]; next/reading_formats.md): the Letter's desk rows
-## ([DeskRows]: which desk by number and the index cards' words; what is on it ticked on the Props card, [DeskProps]), kept
-## in the note's `format:` block and carried to the book in the reading's document (`format`), beside the note's pop-up
-## design ([PopupDesign], `popup`). It hands the reading the walk that rests the voice for the book ([PopupWalk]), and the
-## note's Pipeline card the paper engineer's rows ([PopupEngineer]): the spreads made in layers from the script's briefs, ⟳
-## making them again, and a row for each layer's picture, painted on Generate where it is missing; and the Props card each
-## layer as an entry under its scene ([Pieces]), where a person moves, sizes and turns it by hand ([constant PopupDesign.HAND]).
+## ([DeskRows], [FormatDesk]: which desk by number and the index cards' words; what is on it ticked on the Props card,
+## [DeskProps]), kept on the Format card's generic rows and carried to the book in the reading's document (`parts`), beside
+## the note's pop-up design ([PopupDesign], `popup`). It hands the reading the walk that rests the voice for the book
+## ([PopupWalk]), and the note's Pipeline card the paper engineer's rows ([PopupEngineer]): the spreads made in layers from the
+## script's briefs, ⟳ making them again, and a row for each layer's picture, painted on Generate where it is missing; and the
+## Props card each layer as an entry under its scene ([Pieces]), where a person moves, sizes and turns it by hand ([constant
+## PopupDesign.HAND]).
 ##
-## A number of 0 is the note's own desk ([method PopupPart.desk_seed]). Changed while the book plays, the desk is dressed
-## again at once.
+## A number of 0 is the note's own desk ([method PopupPart.desk_seed]).
 
 ## Its format, by key in [constant Format.REGISTRY].
 const FORMAT_KEY := "popup"
@@ -22,24 +22,12 @@ var _section: Section = null
 static func for_note(ctx: Dictionary) -> PopupRows:
 	var card := PopupRows.new()
 	card._panel = ctx.get("workspace") as ReadingPanel
-	card._desk = DeskRows.new(card._own_seed, "", ctx.get("parts_rows") as PartRows)
-	card._desk.seen_root = TableEpisode.root
-	card._desk.told = DeskLook.told_for(FORMAT_KEY)
-	# its light sets the candles the Props card lists, as it sets the desk's
-	card._desk.environment = func() -> Variant: return card._panel.block_now("environment") if card._panel != null and is_instance_valid(card._panel) else {}
-	# each thing's turn, place and size its own, in the note's store
-	card._desk.things = card._panel.things if card._panel != null else null
-	# the desk's own light set out as the Environment's entries, the light its number draws
-	if card._panel != null:
-		card._panel.own_lights = func(block: Variant) -> Dictionary: return card._desk.lights_of(block)
-	card._desk.changed.connect(card._touch)
-	card._desk.redress.connect(card._redress_live)
+	card._desk = FormatDesk.rows(ctx, FORMAT_KEY, card._own_seed)
 	if card._panel != null:
 		card._panel.walk = PopupWalk.new()
-		card._panel.prop_sections.append(card._desk.props())
 		card._panel.prop_sections.append(Pieces.new(card))
 		card._panel.document_parts["popup"] = func() -> Dictionary:
-			return {"format": card._desk.capture(), "popup": PopupDesign.held_of(card._panel.note_path)}
+			return {"popup": PopupDesign.held_of(card._panel.note_path)}
 	card._section = Section.new(card)
 	return card
 
@@ -67,7 +55,7 @@ func _tools() -> PopupTools:
 	t.document = func() -> Dictionary:
 		var subs: Node = _panel.subtitles if _panel != null and is_instance_valid(_panel) else null
 		var live: Variant = subs.get("document") if subs != null and is_instance_valid(subs) else null
-		return live if live is Dictionary else {"format": _desk.capture()}
+		return live if live is Dictionary else _desk.parts().shown()
 	return t
 
 
@@ -288,10 +276,8 @@ class Pieces extends PropSection:
 		return card._set_layer(int(key.get_slice(":", 0)), key.get_slice(":", 1), field, value)
 
 
-func capture() -> Dictionary:
-	return _desk.capture()
-
-
+## The block taken: each thing's turn, place and size an older note kept on the desk's rows handed to the thing ([method
+## DeskRows.apply]).
 func apply(cfg: Dictionary) -> void:
 	_desk.apply(cfg)
 
@@ -304,14 +290,3 @@ func _own_seed() -> int:
 	if title.is_empty() and doc != null:
 		title = FrontMatter.field_of(doc.shown(), "title")
 	return PopupPart.desk_seed({}, title)
-
-
-func _touch() -> void:
-	if _panel != null:
-		_panel.touch()
-
-
-## The desk dressed again while the book plays: the rows as they stand, in the reading's live document's `format`.
-func _redress_live() -> void:
-	if _panel != null and is_instance_valid(_panel):
-		_panel.publish_live("format", _desk.capture())

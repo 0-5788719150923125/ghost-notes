@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## What lies on the cloth under a real wash ([method Drifts.laid]'s `sweeps`, the table's [method DeckShuffle.sweeps]): petals
 ## lying where the deck is washed, judged off their planned tracks against the cards' own, over washes of the real plan. Every
@@ -30,7 +30,6 @@ const LEAP := 0.025
 const CARRIED := 0.03
 const RIDE_FAR := 0.15
 
-var _fails := 0
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -39,12 +38,6 @@ var subs: Subtitles
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

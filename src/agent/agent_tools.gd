@@ -22,6 +22,9 @@ class_name AgentTools
 ## Every call is kept in the job's folder beside its prompt and reply: `tools.jsonl` (one line per
 ## call: the tool, what it was given, what it said) and each picture returned as `look_NN.jpg`.
 ##
+## A writer whose loop runs in this process (Bedrock's Converse steps) takes the same tools through a second door, with no wire
+## and no token in a header: [method listed] and [method answer], given the job's URL.
+##
 ## A toolset is any object with `list_tools() -> Array` (MCP tool descriptors: name, description,
 ## inputSchema), `call_tool(name, args) -> Dictionary` (`{text, images: [Image], error}`; it may await,
 ## since a picture can take frames) and, optionally, `instructions() -> String`.
@@ -226,26 +229,59 @@ func _rpc(job: Dictionary, msg: Dictionary) -> Dictionary:
 		"tools/list":
 			return HttpWire.rpc_result(id, {"tools": toolset.call("list_tools")})
 		"tools/call":
-			var name := String(params.get("name", ""))
-			var args: Dictionary = params.get("arguments", {}) if params.get("arguments") is Dictionary else {}
-			job["calls"] = int(job["calls"]) + 1
-			var res: Dictionary
-			var checked := typed(args, _schema_of(job, toolset, name))
-			if int(job["calls"]) > MAX_CALLS:
-				res = {"text": AgentToolset.shared("calls_spent", {"most": MAX_CALLS}), "error": true}
-			elif not String(checked["error"]).is_empty():
-				res = {"text": AgentToolset.shared("undone", {"why": String(checked["error"])}), "error": true}
-			else:
-				args = checked["args"]
-				var dir := String(job["dir"])
-				_active[dir] = int(_active.get(dir, 0)) + 1
-				var got: Variant = await toolset.call("call_tool", name, args)
-				_active[dir] = int(_active.get(dir, 1)) - 1
-				res = got if got is Dictionary else {"text": AgentToolset.shared("answered_nothing"), "error": true}
-			if bool(job.get("closed", false)):
+			var out: Dictionary = await _call(job, String(params.get("name", "")),
+				params.get("arguments", {}) if params.get("arguments") is Dictionary else {})
+			if out.is_empty():
 				return HttpWire.rpc_error(id, -32000, AgentToolset.shared("job_closed"))
-			return HttpWire.rpc_result(id, _content(job, name, args, res))
+			return HttpWire.rpc_result(id, out)
 	return HttpWire.rpc_fault(id, -32601, String(msg["method"]))
+
+
+## The tools behind [param url] for a writer whose loop runs in this process ([TextGen]'s Bedrock), as `tools/list` gives them;
+## [] for a job closed or unknown.
+static func listed(url: String) -> Array:
+	var job: Dictionary = _the._jobs.get(url.get_file(), {}) if _the != null else {}
+	return (job["toolset"] as Object).call("list_tools") if not job.is_empty() else []
+
+
+## What the toolset behind [param url] says of itself (`initialize`'s instructions), "" for none.
+static func told(url: String) -> String:
+	var job: Dictionary = _the._jobs.get(url.get_file(), {}) if _the != null else {}
+	var toolset: Object = job.get("toolset")
+	return String(toolset.call("instructions")) if toolset != null and toolset.has_method("instructions") else ""
+
+
+## One call through [param url] from inside this process: what `tools/call` answers over the wire (`{content, isError}`), typed,
+## counted and kept in the job's folder the same; a job closed or unknown answers so.
+static func answer(url: String, name: String, args: Dictionary) -> Dictionary:
+	var job: Dictionary = _the._jobs.get(url.get_file(), {}) if _the != null else {}
+	var out := {}
+	if not job.is_empty():
+		out = await _the._call(job, name, args)
+	return out if not out.is_empty() else {"content": [{"type": "text", "text": AgentToolset.shared("job_closed")}],
+		"isError": true}
+
+
+## A call of [param job]'s tool [param name] as MCP content; {} when the job was closed while it ran.
+func _call(job: Dictionary, name: String, args: Dictionary) -> Dictionary:
+	var toolset: Object = job["toolset"]
+	job["calls"] = int(job["calls"]) + 1
+	var res: Dictionary
+	var checked := typed(args, _schema_of(job, toolset, name))
+	if int(job["calls"]) > MAX_CALLS:
+		res = {"text": AgentToolset.shared("calls_spent", {"most": MAX_CALLS}), "error": true}
+	elif not String(checked["error"]).is_empty():
+		res = {"text": AgentToolset.shared("undone", {"why": String(checked["error"])}), "error": true}
+	else:
+		args = checked["args"]
+		var dir := String(job["dir"])
+		_active[dir] = int(_active.get(dir, 0)) + 1
+		var got: Variant = await toolset.call("call_tool", name, args)
+		_active[dir] = int(_active.get(dir, 1)) - 1
+		res = got if got is Dictionary else {"text": AgentToolset.shared("answered_nothing"), "error": true}
+	if bool(job.get("closed", false)):
+		return {}
+	return _content(job, name, args, res)
 
 
 ## The input schema tool [param name] of [param toolset] declares, read once a job ({} for none).

@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## The Ask box on the ` feedback console: a note written with it off is logged (the screenshot and record
 ## land on disk and in the feedback list) and nothing is dispatched.
@@ -21,18 +21,11 @@ extends Node
 
 const SCRATCH := "user://feedback_ask_check"
 
-var _fails := 0
 var _heard: Array = []   # every `submitted` the console emitted: [index, query, stem, ask]
 
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

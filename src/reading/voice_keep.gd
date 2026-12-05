@@ -44,8 +44,7 @@ func _init(owner: ReadingCast) -> void:
 ## The row right under the Voice row, in [param box] from its left edge: Keep…, and on a tab reading a kept voice, "Make it
 ## this note's own". On the Voice row itself it would leave the picker too narrow to read a voice's name.
 func build(box: VBoxContainer) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Controls.row(8)
 	box.add_child(row)
 	_keep_btn = Button.new()
 	_keep_btn.text = "Keep…"
@@ -84,8 +83,7 @@ func ask() -> void:
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "Keep this voice"
 	dlg.ok_button_text = "Keep"
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	var col := Controls.column(6)
 	var name_edit := _field(col, "Name", cast.keep_name(), VoiceLibrary.NAME_MOST,
 		"What it is called in the library, and under Kept in every Voice picker.")
 	var line_edit := _field(col, "About", "", VoiceLibrary.LINE_MOST,
@@ -118,14 +116,12 @@ func ask() -> void:
 
 
 func _field(col: VBoxContainer, label: String, text: String, most: int, tip: String) -> LineEdit:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Controls.row(8)
 	col.add_child(row)
-	var l := Label.new()
-	l.text = label
+	var l := Controls.label(label)
+	l.tooltip_text = tip
 	l.custom_minimum_size = Vector2(56, 0)
 	l.mouse_filter = Control.MOUSE_FILTER_STOP
-	l.tooltip_text = tip
 	row.add_child(l)
 	var e := LineEdit.new()
 	e.text = text

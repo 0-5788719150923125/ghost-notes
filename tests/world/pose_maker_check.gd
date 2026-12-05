@@ -10,7 +10,10 @@ extends SceneTree
 ##   (control: none where it has them all).
 ## - A POSE THE STAND-IN CANNOT TAKE IS REFUSED, naming the poses there are (control: every row of data/figures/poses.json is
 ##   one).
-## - ONE DRAWING PER BANK: poses asked for from another drawing of the character are refused, saying where its bank is.
+## - A POSE IN A VIEW IS ITS KEY: `walk_1@profile` is wanted as it is, an unknown view refused naming the views there are
+##   (control: every row of data/figures/views.json is one).
+## - A NEW DRAWING BEGINS A NEW BANK: poses asked for from another drawing set the bank aside as a version and begin afresh;
+##   asked for from the first drawing again, its bank comes back whole (control: the same drawing keeps its bank where it is).
 ##
 ##     godot --headless --path . --script tests/world/pose_maker_check.gd
 
@@ -57,10 +60,32 @@ func _initialize() -> void:
 		% why)
 	_check(PoseMaker.unknown(FigureBody.POSES.keys()).is_empty(), "control: every row of data/figures/poses.json is one")
 
-	# ONE DRAWING PER BANK
+	# A POSE IN A VIEW IS ITS KEY
+	var viewed := _maker(dir.path_join("Cy").path_join(PoseMaker.DIR), front, ["walk_1@profile", "point@low"])
+	viewed.start()
+	_check(viewed._new == [["stand", "walk_1@profile", "point@low"]], "a pose in a view is wanted as its key: %s"
+		% str(viewed._new))
+	var askew := _maker(bank, front, ["point@sideways"])
+	var nowhere := askew.start()
+	_check("sideways" in nowhere and "profile" in nowhere, "an unknown view is refused, naming the views there are: %s" % nowhere)
+	_check(PoseMaker.unknown(FigureBody.VIEWS.keys().map(func(v: String) -> String: return "stand@" + v)).is_empty(),
+		"control: every row of data/figures/views.json is one")
+
+	# A NEW DRAWING BEGINS A NEW BANK
+	var same := _maker(bank, front, ["point"])
+	same.start()
+	_check(FileAccess.file_exists(bank.path_join(PoseBank.FILE)), "control: the same drawing keeps its bank where it is")
 	var elsewhere := _maker(bank, other, ["point"])
-	var refused := elsewhere.start()
-	_check("another drawing" in refused and bank in refused, "another drawing of the character is refused: %s" % refused)
+	elsewhere.start()
+	var kept := PoseMaker.version_of(bank, StickerLibrary.sha(front))
+	_check(FileAccess.file_exists(kept.path_join(PoseBank.FILE)) and not FileAccess.file_exists(bank.path_join(PoseBank.FILE))
+		and elsewhere._new == [["stand", "point"]], "another drawing sets the bank aside as a version and begins afresh: %s"
+			% str(
+		elsewhere._new))
+	var back := _maker(bank, front, ["point"])
+	back.start()
+	_check(FileAccess.file_exists(bank.path_join(PoseBank.FILE)) and not DirAccess.dir_exists_absolute(kept)
+		and back._new.is_empty(), "the first drawing again brings its bank back whole: %s" % str(back._new))
 
 	if _fails.is_empty():
 		print("pose_maker_check: ALL OK")

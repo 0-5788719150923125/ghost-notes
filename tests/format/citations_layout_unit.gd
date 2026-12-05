@@ -13,6 +13,9 @@ extends "res://tests/unit_case.gd"
 ## - The notebook's hand takes footnotes as off: no mark, no citation, the references written.
 ## - The web page: a citation shown and never spoken (control: a parenthesis that cites nothing is spoken); footnoted, its mark on
 ##   the word before it and the page's notes after its last word.
+## - A source's address too wide for the pop-up's back matter breaks after its slashes and dots, and inside a run of none where
+##   it outgrows the column ([method PopupLayout.breaks]); every line the breaker sets of them fits, joined back it is the word
+##   (control: the word whole is wider than the column).
 
 const DOC := """---
 title: A Paper
@@ -79,8 +82,31 @@ func _initialize() -> void:
 			_book(kind, mode, voice)
 	_hand()
 	_web()
+	_address()
 	print("citations_layout_unit: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ok"))
 	quit(1 if _fails > 0 else 0)
+
+
+func _address() -> void:
+	var word := "https://example.org/papers/averyveryverylongname.pdf"
+	var wide := func(t: String) -> float: return t.length() * 10.0
+	var room := 160.0
+	var parts := PopupLayout.breaks(word, wide, room)
+	_ok(float(wide.call(word)) > room, "control: the address whole is wider than the column")
+	_ok("".join(parts) == word and parts[0] == "https:/" and parts.has("averyveryverylon"),
+		"an address breaks after its slashes and dots, inside a run of none where it outgrows the column (%s)" % str(parts))
+	var widths := PackedFloat64Array()
+	for q in parts:
+		widths.append(float(wide.call(q)))
+	var gaps := PackedFloat64Array()
+	gaps.resize(parts.size())
+	var lines := PackedStringArray()
+	var i := 0
+	for e in LineBreak.ends(widths, gaps, 0, parts.size(), room):
+		lines.append("".join(parts.slice(i, e)))
+		i = e
+	_ok(lines.size() > 1 and Array(lines).all(func(l: String) -> bool: return float(wide.call(l)) <= room)
+		and "".join(lines) == word, "every line of it fits the column (%s)" % str(lines))
 
 
 func _built(kind: String, how: Dictionary) -> BookLayout:

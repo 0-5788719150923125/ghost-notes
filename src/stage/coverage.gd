@@ -11,6 +11,13 @@ class_name Coverage
 ## land: half the pause ahead of its first word, within [constant BEFORE] and [constant BEFORE_MOST]. A voice on the last
 ## line's heels is heard over the shot that is up, and the picture follows it by [constant AFTER].
 ##
+## A TURN IS ONE SPEAKER'S LINES WITH NOBODY ELSE'S BETWEEN THEM: three short sentences in a row are one turn, cut to as one,
+## never three lines each too short to cut for.
+##
+## SINGLES, for a frame too narrow to show a group (a portrait one): every turn by someone the scene shows is on them, however
+## quick the back-and-forth or long the talk has stayed close, each held at least [constant HOLD_SINGLE]; the home shot is for
+## the scene's opening and for those it does not show.
+##
 ## A pure function of who the scene shows, the lines said over it and when it is up, so any player of shots - a picture
 ## book's pages, a cartoon's stage - covers a scene the same way.
 ##
@@ -37,12 +44,20 @@ const QUICK := 3.0
 const EXCHANGE := 0.6
 ## The least of a line still to come for a cut to its speaker to be worth making (s).
 const WORTH := 0.8
+## In singles: the shortest turn cut to, the least a shot is held, and the least of a turn still to come for its cut (s).
+const LINE_LEAST_SINGLE := 0.6
+const HOLD_SINGLE := 1.0
+const WORTH_SINGLE := 0.4
 
 
 ## The shots of a scene up from [param from] to [param to] (INF where its end is not known yet): `[{at, on}]` in order, `on`
-## the speaker it is close on (one of [param shown], their names as [param lines] give them) or "" for the home shot. [param
-## lines] are `[{who, t0, t1}]` ([method Speech.lines]), in the order they began.
-static func shots(shown: PackedStringArray, lines: Array, from: float, to: float) -> Array:
+## the speaker it is close on (one of [param shown], their names as [param said] give them) or "" for the home shot. [param
+## said] are `[{who, t0, t1}]` ([method Speech.lines]), in the order they began; [param singles] covers it in singles.
+static func shots(shown: PackedStringArray, said: Array, from: float, to: float, singles := false) -> Array:
+	var lines := turns(said)
+	var least := LINE_LEAST_SINGLE if singles else LINE_LEAST
+	var hold := HOLD_SINGLE if singles else HOLD
+	var worth := WORTH_SINGLE if singles else WORTH
 	var out: Array = [{"at": from, "on": ""}]
 	var on := ""
 	var last_at := from
@@ -56,17 +71,17 @@ static func shots(shown: PackedStringArray, lines: Array, from: float, to: float
 		ended = maxf(ended, t1)
 		if t1 <= from + OPENS or t0 >= to:
 			continue
-		if t1 - t0 < LINE_LEAST:
+		if t1 - t0 < least:
 			continue
 		var who := String(d["who"])
-		var want := who if shown.has(who) and not _quick(shown, lines, i) else ""
+		var want := who if shown.has(who) and (singles or not _quick(shown, lines, i)) else ""
 		if want == on:
 			continue
-		if not want.is_empty() and not on.is_empty() and t0 - close_since >= CLOSE_MOST:
+		if not singles and not want.is_empty() and not on.is_empty() and t0 - close_since >= CLOSE_MOST:
 			want = ""
 		var cue := t0 + AFTER if pause < PAUSE else t0 - clampf(pause * 0.5, BEFORE, BEFORE_MOST)
-		var at := maxf(maxf(cue, last_at + HOLD), from + OPENS)
-		if at >= to or (not want.is_empty() and t1 - at < WORTH):
+		var at := maxf(maxf(cue, last_at + hold), from + OPENS)
+		if at >= to or (not want.is_empty() and t1 - at < worth):
 			continue
 		out.append({"at": at, "on": want})
 		if on.is_empty() and not want.is_empty():
@@ -75,6 +90,19 @@ static func shots(shown: PackedStringArray, lines: Array, from: float, to: float
 			close_since = INF
 		on = want
 		last_at = at
+	return out
+
+
+## [param lines] (`[{who, t0, t1}]`, in the order they began) as turns: each speaker's lines in a row, with nobody else's between
+## them, one line from the first's start to the last's end.
+static func turns(lines: Array) -> Array:
+	var out: Array = []
+	for d: Variant in lines:
+		var l: Dictionary = d
+		if not out.is_empty() and String((out.back() as Dictionary)["who"]) == String(l["who"]):
+			out.back()["t1"] = maxf(float((out.back() as Dictionary)["t1"]), float(l["t1"]))
+		else:
+			out.append({"who": String(l["who"]), "t0": float(l["t0"]), "t1": float(l["t1"])})
 	return out
 
 

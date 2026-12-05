@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## things_unit - what a note sets on its things, one entry a thing by facet ([Things], [Facets]).
 ##
@@ -21,17 +21,9 @@ extends "res://tests/unit_case.gd"
 ## past its bounds held and one as made left out; an older map hands each property to a thing that sets none of it (the control:
 ## the camera's own height kept), a name with no block and a property of no facet's left out.
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

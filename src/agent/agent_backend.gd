@@ -12,8 +12,8 @@ func available() -> bool:
 	return false
 
 
-## Whether a job's `tools_url` reaches this agent as tools it can call.
-func takes_tools() -> bool:
+## Whether a job's `tools_url` reaches this agent as tools it can call, on [param _model] (its default where "").
+func takes_tools(_model := "") -> bool:
 	return false
 
 

@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## keep_out_unit - what keeps a moving thing clear ([KeepOut]) and a thing's pose over show time ([ThingTrack]). It holds:
 ##
@@ -17,8 +17,6 @@ extends "res://tests/unit_case.gd"
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=keep_out_unit`)
 
-var _fails := 0
-
 
 func _init() -> void:
 	_check_push()
@@ -29,12 +27,6 @@ func _init() -> void:
 	_check_ground()
 	print("keep_out_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 ## A point sweeping along x past a ball needs pushing up where it would pass into it.

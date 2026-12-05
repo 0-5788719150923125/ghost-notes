@@ -42,9 +42,7 @@ var _shown := {}                 # key -> the line last shown
 
 func _init() -> void:
 	add_theme_constant_override("separation", 6)
-	var head := Label.new()
-	head.text = "Sound effects"
-	head.add_theme_font_size_override("font_size", 12)
+	var head := Controls.label("Sound effects", 12)
 	head.tooltip_text = "The sounds the note's script asks for with a sound mark, each made from its words by the designer below."
 	head.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(head)
@@ -168,8 +166,7 @@ static func heard_line(h: Dictionary, secs: float) -> String:
 
 func _fill(e: EntryCard, key: String, words: String) -> void:
 	var o := e.options
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	var row := Controls.row(6)
 	o.add_child(row)
 	var wav := SoundEffects.made(key).get("wav", "") as String
 	var test := _button("■ Stop" if _playing == key else "▶ Test", "Hear the sound alone, as it is made now.", func() -> void: _test(key))
@@ -184,8 +181,7 @@ func _fill(e: EntryCard, key: String, words: String) -> void:
 	var again := _button("Make again", "Make the version picked into sound again.", func() -> void: _design(key, words).make())
 	again.disabled = SoundEffects.versions(key).is_empty()
 	row.add_child(again)
-	var row2 := HBoxContainer.new()
-	row2.add_theme_constant_override("separation", 6)
+	var row2 := Controls.row(6)
 	o.add_child(row2)
 	var vs := SoundEffects.versions(key)
 	if vs.size() > 1:
@@ -265,11 +261,7 @@ func _from_dex(key: String, words: String) -> void:
 
 
 func _button(text: String, tip: String, act: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.tooltip_text = tip
-	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(act)
+	var b := Controls.button(text, tip, act)
 	return b
 
 

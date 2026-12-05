@@ -83,11 +83,6 @@ static func _deck_vars(deck: Array) -> Dictionary:
 	return {"deck_size": deck.size(), "deck_names": ", ".join(names)}
 
 
-## The producer makes the deck ([method CardDeck.chooses]): what it is told - at least twice the spread it
-static func chosen_deck_line() -> String:
-	return Rules.say("table/producer.chosen_deck", _box_vars())
-
-
 static func _box_vars() -> Dictionary:
 	return {"box_lo": int(BOX[0]), "box_hi": int(BOX[1])}
 
@@ -293,7 +288,7 @@ static func designer(title: String, brief: String, look: Dictionary, card: Dicti
 ## earlier episodes' tables held; [param cloth] says the cloth's picture goes with the prompt. [param looks] > 0: the set dresser
 ## works with tools and sees what it builds ([SetDresserTools], that many pictures) - it hands the table in with a tool instead of
 ## replying with it. [param airs]: earlier episodes' effects, to vary from. [param byline]: the show's, under its name at the
-## opening ([method title_rule]). [param tables]: earlier episodes' tables themselves ([method Tables.summary]), to build
+## opening (`table/set_dresser.title`). [param tables]: earlier episodes' tables themselves ([method Tables.summary]), to build
 ## otherwise. [param lights]: earlier episodes' light ([method Lights.summary]); [param room] says the room's painting goes with
 ## the prompt. [param jumps]: a card leaps out of this episode's shuffle ([method TableProducer.jumps]) - without one, a burst has
 ## no `jumper` moment to mark, and is not offered it.
@@ -828,12 +823,6 @@ static func set_example(tools := false) -> String:
 	return Rules.say("table/set_dresser.thing_example", {"tools": tools})
 
 
-## The title, as the set dresser is told it: the show's [param title] (and [param byline]) over its
-## table at the opening, and the color it chooses for it ([method TableLook.title_ink]).
-static func title_rule(title: String, byline: String) -> String:
-	return Rules.say("table/set_dresser.title", {"title": title.strip_edges(), "byline": byline.strip_edges()})
-
-
 ## The table's [constant TableLook.AIR] as the set dresser reads it: each place, and what it is.
 static func air_regions() -> Dictionary:
 	var out := {}
@@ -877,7 +866,7 @@ static func _box_size(shoebox := false, contents := "file", look := {}) -> Dicti
 ## episode either.
 ##
 ## [param voices] are the show's other voices (a familiar on the reader's shoulder), by the names its document gives them: the
-## reader writes their lines too and hands each one over with a speaker cue ([method voices_rule]).
+## reader writes their lines too and hands each one over with a speaker cue (`table/reader.voices`).
 ##
 ## [param remark]: this card is one of the few whose painting the reader may stop on ([method remarks]). A card that is not
 ## reaches it by name and meaning only.
@@ -1263,12 +1252,6 @@ static func _how_note(p: Dictionary, i: int) -> String:
 	return (" (" + "; ".join(notes) + ")") if not notes.is_empty() else ""
 
 
-## How a passage hands a line to another voice: the same own-line cue a manuscript uses, back to
-## the reader by name ([constant Manuscript.NARRATOR]), every passage opening in the reader's voice.
-static func voices_rule(voices: Array) -> String:
-	return Rules.say("table/reader.voices", _voices_vars(voices))
-
-
 static func _voices_vars(voices: Array) -> Dictionary:
 	var names := PackedStringArray()
 	var cues := PackedStringArray()
@@ -1338,7 +1321,7 @@ static func _box_cards(plan: Dictionary) -> Array:
 	return out
 
 
-## The cards a producer put in its box ([method chosen_deck_line]), by name.
+## The cards a producer put in its box (`table/producer.chosen_deck`), by name.
 static func _box_names(plan: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	for c: Variant in plan.get("deck", []) if plan.get("deck") is Array else []:

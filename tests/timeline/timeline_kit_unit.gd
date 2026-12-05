@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## timeline_kit_unit - one timeline kit ([TimelineView], [Clock]; next/structure.md, step 26): Masking's
 ## marker strip and track lanes, the storyboard's strip and a stage entry's lanes share one ruler ladder,
@@ -19,8 +19,6 @@ const NOT_CLOCKS := {"world/browser_chrome.gd": "a device's status bar shows the
 	"export/youtube_card.gd": "a preview's line says the time of day it was caught, not how long something runs"}
 const TIMELINES := ["res://src/masking/mask_timeline.gd", "res://src/timeline/track_lane.gd", "res://src/timeline/flag_strip.gd",
 	"res://src/timeline/storyboard_strip.gd", "res://src/timeline/timeline_lanes.gd"]
-
-var _fails := 0
 
 
 func _initialize() -> void:
@@ -87,12 +85,6 @@ func _initialize() -> void:
 
 	print("timeline_kit_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _notch(button: MouseButton, ctrl: bool, x: float) -> InputEventMouseButton:

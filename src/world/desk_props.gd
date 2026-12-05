@@ -95,7 +95,7 @@ func rows() -> Array:
 		if away.has(String(k)):
 			line = AWAY
 		# (a thing a role plays is the episode's own, locked to keep it: [EpisodeOwn])
-		var own := desk.parts() if PropMakes.ROLES.has(k) and desk.parts() != null and desk.parts().keeps_own() else null
+		var own := desk.parts() if PropMakes.ROLES.has(k) and desk.parts().keeps_own() else null
 		if own != null and own.to_replace(String(k)):
 			line = ("%s - " % line if not line.is_empty() else "") \
 				+ "unlocked from episode #%s: Generate designs another" % own.carried_from()
@@ -248,7 +248,7 @@ func _design_key() -> String:
 
 
 func set_locked(key: String, on: bool) -> String:
-	if not DeskLook.THINGS.has(key) or not PropMakes.ROLES.has(key) or desk.parts() == null:
+	if not DeskLook.THINGS.has(key) or not PropMakes.ROLES.has(key):
 		return "nothing here takes that"
 	return desk.parts().set_locked(key, on)
 

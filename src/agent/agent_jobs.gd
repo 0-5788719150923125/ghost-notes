@@ -14,9 +14,11 @@ class_name AgentJobs
 ## The job's directory is the caller's, not this file's: it holds the prompt exactly as sent, the reply
 ## and the log, and is kept, so the record of what a writer was shown lives beside what it wrote.
 ##
-## A backend may work in steps: when a step's process ends, its `advance(job)` may start the next one and
-## return that pid, and the job runs on (a writer that looks its route up before writing). A one-step
-## backend's `advance` returns 0. The timeout counts from the first step.
+## A backend may work in steps: when a step's process ends, its `advance(job)` may start the next one and return that pid, and the
+## job runs on (a writer that looks its route up before writing). A one-step backend's `advance` returns 0. The timeout counts
+## from the first step. A step done inside the app (a tool a writer called, which may take frames) marks the job `away` until it
+## is done, and `advance` is asked again then; a job cancelled or timed out meanwhile is marked `ended`, so what was away does not
+## go on.
 ##
 ## A job may work with tools ghost serves ([AgentTools], a text job's `tools_url`): it then runs as a loop
 ## of calls, takes as long as the loop does, and may name its own `timeout`. The tool server is polled
@@ -175,6 +177,7 @@ static func cancel(id: String) -> void:
 			return
 	if _running.has(id):
 		Subprocess.stop(int((_running[id] as Dictionary)["pid"]))
+		(_running[id] as Dictionary)["ended"] = true
 		_running.erase(id)
 		_ended[id] = {"ok": false, "error": "cancelled", "text": "", "path": ""}
 
@@ -190,17 +193,18 @@ static func pump() -> void:
 	for id: Variant in _running.keys():
 		var job: Dictionary = _running[id]
 		var pid := int(job["pid"])
-		if Subprocess.alive(pid):
+		if Subprocess.alive(pid) or bool(job.get("away", false)):
 			var limit := int(job.get("timeout", 0))
 			if limit > 0 and int(Time.get_unix_time_from_system()) - int(job["started"]) > limit:
 				Subprocess.stop(pid)
+				job["ended"] = true
 				_running.erase(id)
 				_ended[id] = {"ok": false, "text": "", "path": "", "label": job.get("label", ""),
 					"error": "timed out after %d s" % limit}
 			continue
 		Subprocess.forget(pid)
 		var next := int((job["gen"] as AgentBackend).advance(job))
-		if next > 0:
+		if next > 0 or bool(job.get("away", false)):
 			job["pid"] = next
 			continue
 		_running.erase(id)

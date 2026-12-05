@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## dispatch_audit_check - the Dispatch desk's show audited ([ShowAudit], sampled by [RigSamples]): a fixture night that calls,
 ## texts, lifts the mug and picks up the tablet ([constant NIGHT]), read at a steady voice and driven over its whole time
@@ -77,17 +77,8 @@ class DrivenFeed extends ShowFeed:
 		pass
 
 
-var _fails := 0
-
-
 func _initialize() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

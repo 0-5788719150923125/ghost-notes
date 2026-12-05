@@ -72,8 +72,7 @@ func _init() -> void:
 	var bg := PanelContainer.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 6)
+	var col := Controls.column(6)
 	bg.add_child(col)
 	# the 3D view and, over its foot, what is said of it: a status that comes and goes never resizes the view (it would refit the
 	# prop each time)
@@ -98,9 +97,7 @@ func _init() -> void:
 	_status_box.offset_bottom = -8.0
 	_status_box.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_status_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ground := StyleBoxFlat.new()
-	ground.bg_color = Color(0.05, 0.06, 0.07, 0.72)
-	ground.set_corner_radius_all(4)
+	var ground := Controls.box(Color(0.05, 0.06, 0.07, 0.72), 4)
 	ground.content_margin_left = 8.0
 	ground.content_margin_right = 8.0
 	ground.content_margin_top = 4.0
@@ -129,8 +126,7 @@ func _init() -> void:
 	_waiting.text = "Building it…"
 	_waiting.modulate = Color(1, 1, 1, 0.6)
 	_vp.add_child(_waiting)
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 8)
+	var bar := Controls.row(8)
 	col.add_child(bar)
 	_named = LineEdit.new()
 	_named.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -164,11 +160,7 @@ func _init() -> void:
 
 
 func _bar_button(bar: HBoxContainer, text: String, tip: String, pressed: Callable) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.tooltip_text = tip
-	b.focus_mode = Control.FOCUS_NONE
-	b.pressed.connect(pressed)
+	var b := Controls.button(text, tip, pressed)
 	bar.add_child(b)
 	return b
 

@@ -129,7 +129,7 @@ func _show(secs: Array, force: bool) -> void:
 		_refining.merge(l["said"])
 		any = any or not ((l["drawn"] as Array)[2] as Array).is_empty() or not ((l["drawn"] as Array)[3] as Dictionary).is_empty()
 	_looks = held
-	var card := EntryCard.card_of(self)
+	var card := Card.holding(self)
 	if card != null:
 		card.visible = any
 	var h := hash(signs)
@@ -234,11 +234,9 @@ func _lay_out(drawn: Array, anew := false) -> void:
 			var mine := rows.filter(func(r: Dictionary) -> bool: return String(r.get("group", "")) == key)
 			if mine.is_empty():
 				continue
-			var head := Label.new()
-			head.text = String((g as Dictionary)["label"])
+			var head := Controls.label(String((g as Dictionary)["label"]), 12)
 			head.tooltip_text = String((g as Dictionary).get("tip", ""))
 			head.mouse_filter = Control.MOUSE_FILTER_PASS
-			head.add_theme_font_size_override("font_size", 12)
 			head.modulate = Color(1, 1, 1, 0.75)
 			want.append(head)
 			for r: Variant in mine:
@@ -255,11 +253,8 @@ func _lay_out(drawn: Array, anew := false) -> void:
 				want.append(e)
 		var adds: Dictionary = d[3]
 		if not adds.is_empty():
-			var add := Button.new()
-			add.text = String(adds.get("label", "+ Add a prop"))
-			add.tooltip_text = String(adds.get("tip", ""))
-			add.focus_mode = Control.FOCUS_NONE
-			add.pressed.connect(open_shelf.bind(sec))
+			var add := Controls.button(String(adds.get("label", "+ Add a prop")), String(adds.get("tip", "")),
+				open_shelf.bind(sec))
 			want.append(add)
 	var stays := {}
 	for n: Variant in want:
@@ -320,10 +315,7 @@ func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> EntryCard:
 		if vd.get("choices") is Array:
 			verbs.add_child(_choice(sec, key, vd))
 			continue
-		var b := Button.new()
-		b.text = String(vd.get("label", vd.get("key", "")))
-		b.tooltip_text = String(vd.get("tip", ""))
-		b.focus_mode = Control.FOCUS_NONE
+		var b := Controls.button(String(vd.get("label", vd.get("key", ""))), String(vd.get("tip", "")))
 		b.disabled = bool(vd.get("off", false))
 		if vd.has("pressed"):
 			b.toggle_mode = true
@@ -355,11 +347,8 @@ func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> EntryCard:
 ## label before it, a pick done by the section as `<verb>:<choice>` ([method PropSection.act]). A choice keyed "" stands for how
 ## it is now and picks nothing.
 func _choice(sec: PropSection, key: String, vd: Dictionary) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 4)
-	var label := Label.new()
-	label.text = String(vd.get("label", vd.get("key", "")))
-	label.add_theme_font_size_override("font_size", 12)
+	var row := Controls.row(4)
+	var label := Controls.label(String(vd.get("label", vd.get("key", ""))), 12)
 	label.tooltip_text = String(vd.get("tip", ""))
 	label.mouse_filter = Control.MOUSE_FILTER_STOP
 	row.add_child(label)

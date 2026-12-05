@@ -6,11 +6,11 @@ class_name PoseBank
 ## in its puppet's ([method folder_of]): `bank.json`, a picture per pose (`cels/`), its head as painted apart (`head.png`) and
 ## what changes on it as stickers - its mouth open and wide, its eyes shut.
 ##
-## `bank.json`: `tall` the height of it standing in a cel's pixels; `cels` {pose: {image, ground, head, face: {at, scale, turn,
-## fits, stickers}}} - where its feet are, and where its head's `anchor` lands on that painting, how big and turned (radians)
-## the head is there, whether it was found there at all (a hand over its mouth: no stickers then), and each sticker laid on that
-## painting's own features ({name: [ox, oy, xx, xy, yx, yy]}, its corner and axes on the cel; a sticker it lacks is not laid
-## there); `face` {anchor, stickers: {name: {image, at}}} - each sticker's corner on the head as painted apart.
+## `bank.json`: `tall` the height of it standing in a cel's pixels; `cels` {pose: {image, scale, ground, head, face: {at, scale,
+## turn, fits, stickers}}} - where its feet are, and where its head's `anchor` lands on that painting, how big and turned
+## (radians) the head is there, whether it was found there at all (a hand over its mouth: no stickers then), and each sticker laid
+## on that painting's own features ({name: [ox, oy, xx, xy, yx, yy]}, its corner and axes on the cel; a sticker it lacks is not
+## laid there); `face` {anchor, stickers: {name: {image, at}}} - each sticker's corner on the head as painted apart.
 ##
 ## Read once and held ([method held], [method read_now]) as [Doll] is: the pictures read and mipmapped on a worker, the app's
 ## thread making only their textures ([method texture]).
@@ -21,13 +21,16 @@ const DIR := "poses"
 const FILE := "bank.json"
 ## The poses shown, in turn, where one asked for has no painting.
 const INSTEAD := ["stand", "easy"]
+## How many rows of a painting its outline is read along ([method outline]).
+const OUTLINE_ROWS := 40
 
 var folder := ""
 var stamp := -1
 var error := ""
 ## Its height standing, in a cel's pixels.
 var tall := 1.0
-## Each pose painted: name -> {image (a key of [member images]), ground: Vector2, face: {at: Vector2, scale, turn, fits, laid:
+## Each pose painted: name -> {image (a key of [member images]), scale (how much smaller than [member tall] says it is drawn:
+## seen from farther back to fit its cell), ground: Vector2, face: {at: Vector2, scale, turn, fits, laid:
 ## {sticker: Transform2D from its pixels to the cel's}, or no `laid` where the bank says only where the head is}}.
 var cels := {}
 ## Each sticker: name -> {image, at: Vector2 (its corner on the head)}; and the head's middle, which a cel's face `at` is.
@@ -38,6 +41,7 @@ var chin := 0.3
 ## Each picture read: key -> Image.
 var images := {}
 var _textures := {}
+var _outlines := {}
 
 static var _held := {}               # folder -> PoseBank
 static var _tasks := {}              # folder -> worker task id
@@ -105,10 +109,13 @@ func ok() -> bool:
 	return error.is_empty() and not cels.is_empty()
 
 
-## The pose painted that is shown for [param pose]: itself, else the first of [constant INSTEAD] it has, else any.
+## The pose painted that is shown for [param pose]: itself, else that pose in the first view, else the first of [constant INSTEAD]
+## it has, else any.
 func shown(pose: String) -> String:
 	if cels.has(pose):
 		return pose
+	if cels.has(FigureBody.pose_of(pose)):
+		return FigureBody.pose_of(pose)
 	for p: String in INSTEAD:
 		if cels.has(p):
 			return p
@@ -120,6 +127,41 @@ func texture(key: String) -> Texture2D:
 	if not _textures.has(key) and images.has(key):
 		_textures[key] = ImageTexture.create_from_image(images[key])
 	return _textures.get(key)
+
+
+## The outline of picture [param image] (a key of [member images]), in its own pixels: a point down each side of what is painted
+## on each of [constant OUTLINE_ROWS] rows, and across its top - read once from a small copy of it, and held.
+func outline(image: String) -> PackedVector2Array:
+	if _outlines.has(image):
+		return _outlines[image]
+	var out := PackedVector2Array()
+	var img: Image = images.get(image)
+	if img != null and img.get_height() > 0:
+		var small := img.duplicate() as Image
+		if small.is_compressed():
+			small.decompress()
+		var sh := OUTLINE_ROWS
+		var sw := maxi(2, int(float(img.get_width()) * float(sh) / float(img.get_height())))
+		small.resize(sw, sh, Image.INTERPOLATE_BILINEAR)
+		var back := Vector2(float(img.get_width()) / float(sw), float(img.get_height()) / float(sh))
+		for y in sh:
+			var l := -1
+			var r := -1
+			for x in sw:
+				if small.get_pixel(x, y).a > 0.5:
+					l = x if l < 0 else l
+					r = x
+			if l >= 0:
+				out.append(Vector2(l + 0.5, y + 0.5) * back)
+				if r != l:
+					out.append(Vector2(r + 0.5, y + 0.5) * back)
+		for x in range(0, sw, maxi(1, sw / 10)):
+			for y in sh:
+				if small.get_pixel(x, y).a > 0.5:
+					out.append(Vector2(x + 0.5, y + 0.5) * back)
+					break
+	_outlines[image] = out
+	return out
 
 
 func _read() -> void:
@@ -145,7 +187,8 @@ func _read() -> void:
 					laid[String(s)] = Transform2D(Vector2(float(a[2]), float(a[3])), Vector2(float(a[4]), float(a[5])),
 						Vector2(float(a[0]), float(a[1])))
 			face["laid"] = laid
-		cels[String(n)] = {"image": key, "ground": _v2(c.get("ground")), "face": face, "head": c.get("head", {})}
+		cels[String(n)] = {"image": key, "ground": _v2(c.get("ground")), "face": face, "head": c.get("head", {}),
+			"scale": clampf(float(c.get("scale", 1.0)), 0.1, 1.0)}
 	var face: Dictionary = data.get("face", {})
 	anchor = _v2(face.get("anchor"))
 	for n: Variant in (face.get("stickers", {}) as Dictionary):

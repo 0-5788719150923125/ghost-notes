@@ -195,12 +195,13 @@ var _first_url := ""
 var _notes: Array = []
 var _note_after := PackedInt32Array()
 
-## This frame's screen ([member _st]) as the camera reads it: its turn, layout, dissolve, whether the hand is busy, the app, tab
-## and page up and how lit it is.
+## This frame's screen ([member _st]) as the camera reads it: its turn, layout, dissolve, whether the hand is busy or the eye
+## skimming, the app, tab and page up and how lit it is.
 var _st_turn := 0.0
 var _st_orient := 0
 var _st_fade := Vector3(0, 0, -1)
 var _st_busy := false
+var _st_skim := false
 var _st_app := ""
 var _st_tab := 0
 var _st_page := -3
@@ -217,7 +218,7 @@ var _desk: DeskDress
 var _glass_xf := Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3.ZERO)
 var _glass := SCREEN             # the face read, meters
 var _seed := 0
-var _st: Dictionary = {}         # this frame's screen state
+var _st := ScreenBrowsing.State.new()   # this frame's screen state
 var _now := 0.0
 
 ## What its page camera frames ([method page_shot]), framed each frame ([method _frame_camera]).
@@ -409,11 +410,12 @@ func bind_captions(subs: Variant) -> bool:
 	_doc = {}
 	_hold_doc()
 	# the old screen goes with the old document
-	_st = {}
+	_st = ScreenBrowsing.State.new()
 	_st_turn = 0.0
 	_st_orient = 0
 	_st_fade = Vector3(0, 0, -1)
 	_st_busy = false
+	_st_skim = false
 	_st_app = ""
 	_st_tab = 0
 	_st_page = -3
@@ -910,10 +912,10 @@ func scroll_of(p: int, t: float, o := -1) -> float:
 # --- the screen, replayed ----------------------------------------------------------------
 
 ## The whole screen at [param t], replayed by the browsing engine ([ScreenBrowsing]) from the acts as they fell: which app, which
-## tab, what the bar says, the keyboard, the finger - and the turn, the camera's busy and skimming, the banner up, the status
-## bar's clock and the words lit. Cheap (a chapter has tens of actions), and the screen never depends on what the last frame
-## showed.
-func _state_at(t: float) -> Dictionary:
+## tab, what the bar says, the keyboard, the finger, the banner up, the status bar's clock and the words lit - and beside it the
+## turn and the camera's busy and skimming ([member _st_turn]). Cheap (a chapter has tens of actions), and the screen never
+## depends on what the last frame showed.
+func _state_at(t: float) -> ScreenBrowsing.State:
 	var o := _orient_at(t)
 	_scroll_o = o
 	var st := screen.state_at(_steps(), t, o, _scroll_in)
@@ -932,24 +934,20 @@ func _state_at(t: float) -> Dictionary:
 				skim = true
 			else:
 				busy = true
-	st["turn"] = turn
-	st["fade"] = fade
-	st["busy"] = busy
-	if skim:
-		st["skim"] = true
 	_note_at(st, t)
 	var ct := _chapter_t()
-	st["minutes"] = 21 * 60 + int(_stable01("clock") * 300.0) + int(ct / 60.0)
-	st["battery"] = _battery(ct)
+	st.minutes = 21 * 60 + int(_stable01("clock") * 300.0) + int(ct / 60.0)
+	st.battery = _battery(ct)
 	_st_turn = turn
 	_st_orient = o
 	_st_fade = fade
 	_st_busy = busy
-	_st_app = String(st["app"])
-	_st_tab = int(st["tab"])
-	_st_page = int(st["page"])
-	_st_on = float(st["on"])
-	st["lit"] = _lit(_st_page)
+	_st_skim = skim
+	_st_app = st.app
+	_st_tab = st.tab
+	_st_page = st.page
+	_st_on = st.on
+	st.lit = _lit(_st_page)
 	return st
 
 
@@ -1037,16 +1035,16 @@ func _show() -> void:
 
 
 ## This frame's screen laid out for orientation [param o].
-func _turned(o: int) -> Dictionary:
-	var s := _st.duplicate()
-	s["orient"] = o
+func _turned(o: int) -> ScreenBrowsing.State:
+	var s := _st.copy()
+	s.orient = o
 	if _st_page >= 0:
-		s["scroll"] = snappedf(scroll_of(_st_page, _now, o), 0.5)
+		s.scroll = snappedf(scroll_of(_st_page, _now, o), 0.5)
 	return s
 
 
-## The notification banner up at [param t], if any: `st.note` and how long it has been up.
-func _note_at(st: Dictionary, t: float) -> void:
+## The notification banner up at [param t], if any: [member ScreenBrowsing.State.note] and how long it has been up.
+func _note_at(st: ScreenBrowsing.State, t: float) -> void:
 	var span := WebScript.NOTE_HOLD + WebScript.NOTE_SLIDE * 2.0
 	for k in _notes.size():
 		var n: Dictionary = _notes[k]
@@ -1055,8 +1053,8 @@ func _note_at(st: Dictionary, t: float) -> void:
 			continue
 		var u := t - (_st0[si] + WebScript.NOTE_IN)
 		if u >= 0.0 and u < span:
-			st["note"] = n
-			st["note_u"] = u
+			st.note = n
+			st.note_u = u
 
 
 # --- geometry of the screen, in logical pixels -----------------------------------------------
@@ -1211,11 +1209,11 @@ func _battery(ct: float) -> float:
 
 ## The book's highlight, letter by letter: what [method WebPage.draw] needs to color the words of [param page] as the voice
 ## reaches them - the word being said and how far through it, and when each word already said was spoken, so its color can cool.
-## Words long cooled are left out (ink again).
-func _lit(page: int) -> Dictionary:
+## Words long cooled are left out (ink again). Null while nothing is read.
+func _lit(page: int) -> WebPage.Lit:
 	var r := _read_now()
 	if r == null or page < 0:
-		return {}
+		return null
 	var spoken := _spoken_held
 	var si := r.si
 	var times := {}
@@ -1234,8 +1232,6 @@ func debug_line() -> String:
 	var cam := format.part_by("page_camera")
 	return (String(cam.call(&"debug_line")) + " | " if cam != null else "") \
 			+ "app %s tab %s page %d orient %d turn %.2f scroll %.0f kb %.2f typed '%s' reading %s" % [
-		_st.get("app", "?"), str(_st.get("tabs", [])), _current_page(), int(_st.get("orient", 0)),
-		float(_st.get("turn", 0.0)), float(_st.get("scroll", 0.0)), float(_st.get("kb", 0.0)),
-		String(_st.get("typed", "")), str(_reading())] + " battery %.1f%% (chapter t %.0f)" % [
-		_battery(_chapter_t()), _chapter_t()] + (" hop %s (%s)" % [_st["hop"],
-		"page" if bool(_st.get("hop_page", false)) else "white"] if _st.has("hop") else "")
+		_st.app, str(_st.tabs), _current_page(), _st.orient, _st_turn, _st.scroll, _st.kb, _st.typed, str(_reading())] \
+		+ " battery %.1f%% (chapter t %.0f)" % [_battery(_chapter_t()), _chapter_t()] \
+		+ (" hop %s (%s)" % [_st.hop, "page" if _st.hop_page else "white"] if not _st.hop.is_empty() else "")

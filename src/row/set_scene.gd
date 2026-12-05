@@ -218,12 +218,7 @@ static func in_frame(key: String, b: AABB) -> bool:
 static func views(key: String, makes: Dictionary, places: Dictionary, role: String, dir: String) -> Array:
 	if not PropStudio.can_see():
 		return []
-	var box := {}
-	var task := WorkerThreadPool.add_task(func() -> void: box["set"] = SetPart.build_of(key, makes, places))
-	while not WorkerThreadPool.is_task_completed(task):
-		await PropStudio.tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
-	var built: Dictionary = box.get("set", {})
+	var built: Dictionary = await Workers.away(func() -> Dictionary: return SetPart.build_of(key, makes, places), "a set built", {})
 	if built.is_empty():
 		return []
 	var vp := SubViewport.new()
@@ -284,13 +279,9 @@ static func views(key: String, makes: Dictionary, places: Dictionary, role: Stri
 ## The studio as it stands for an agent placing [param role]: `{report, views}` - [method report] on a worker and [method views]
 ## saved in [param dir].
 static func look(key: String, makes: Dictionary, places: Dictionary, role: String, dir: String) -> Dictionary:
-	var box := {}
-	var task := WorkerThreadPool.add_task(func() -> void: box["report"] = report(key, makes, places, role))
-	while not WorkerThreadPool.is_task_completed(task):
-		await PropStudio.tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
+	var said: String = await Workers.away(func() -> String: return report(key, makes, places, role), "a set reported", "")
 	var pics: Array = await views(key, makes, places, role, dir)
-	return {"report": String(box.get("report", "")), "views": pics}
+	return {"report": said, "views": pics}
 
 
 static func _cm(m: float) -> String:

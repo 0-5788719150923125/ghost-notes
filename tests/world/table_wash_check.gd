@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## The test of the card wash (shuffle): its plans and its poses, measured straight off the tracks, with no GPU.
 ##
@@ -46,7 +46,6 @@ const SWEEP := 0.12
 const FAST := 0.3
 const STILL := 0.01
 
-var _fails := 0
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -55,12 +54,6 @@ var subs: Subtitles
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

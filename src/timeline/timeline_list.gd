@@ -33,7 +33,7 @@ func _process(_delta: float) -> void:
 func refresh() -> void:
 	var ed := get_tree().get_first_node_in_group(TimelineDock.GROUP) if is_inside_tree() else null
 	var items: Array = ed.call("timeline_items") if ed != null and ed.has_method("timeline_items") else []
-	var card := _card()
+	var card := Card.holding(self)
 	if card != null:
 		card.visible = ed != null and not items.is_empty()
 	var h := hash([ed.get_instance_id() if ed != null else 0, JSON.stringify(items)])
@@ -53,12 +53,11 @@ func show_items(items: Array) -> void:
 	for i in items.size():
 		var e: Dictionary = items[i]
 		var group := String(e.get("kind", "")) == "group"
-		var b := Button.new()
+		var b := Controls.button(("%s  %s" if group else "      %s  %s")
+			% [Clock.text(float(e.get("at", 0.0))), String(e.get("label", ""))])
 		b.flat = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.clip_text = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.text = ("%s  %s" if group else "      %s  %s") % [Clock.text(float(e.get("at", 0.0))), String(e.get("label", ""))]
 		b.add_theme_font_size_override("font_size", 13 if group else 12)
 		if not group:
 			b.modulate = Color(1, 1, 1, 0.82)
@@ -77,10 +76,3 @@ func press(i: int) -> void:
 ## How many rows are shown.
 func row_count() -> int:
 	return _rows.size()
-
-
-func _card() -> Card:
-	var n: Node = get_parent()
-	while n != null and not (n is Card):
-		n = n.get_parent()
-	return n as Card

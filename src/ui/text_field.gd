@@ -60,9 +60,7 @@ func _init(heading := "", placeholder := "", tip := "") -> void:
 	_placeholder = placeholder
 	_tip = tip
 	add_theme_constant_override("separation", 2)
-	var head := Label.new()
-	head.text = heading
-	head.add_theme_font_size_override("font_size", 12)
+	var head := Controls.label(heading, 12)
 	head.visible = not heading.is_empty()
 	add_child(head)
 	_preview = preview_label(open)
@@ -155,8 +153,7 @@ func _build_window() -> void:
 	for side: Variant in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 10)
 	bg.add_child(margin)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	var col := Controls.column(8)
 	margin.add_child(col)
 	_col = col
 
@@ -183,11 +180,8 @@ func _build_window() -> void:
 	var foot := HBoxContainer.new()
 	col.add_child(foot)
 	_foot = foot
-	var hint := Label.new()
-	hint.text = _tip
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var hint := Controls.words(_tip, 11)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint.add_theme_font_size_override("font_size", 11)
 	hint.modulate = Color(1, 1, 1, 0.55)
 	foot.add_child(hint)
 	foot.add_child(_find.button())
@@ -211,9 +205,7 @@ static func preview_label(on_click: Callable) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_STOP
 	l.mouse_default_cursor_shape = Control.CURSOR_IBEAM
 	l.tooltip_text = "Click to edit."
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(1, 1, 1, 0.035)
-	box.set_corner_radius_all(3)
+	var box := Controls.box(Color(1, 1, 1, 0.035), 3)
 	box.set_content_margin_all(6)
 	l.add_theme_stylebox_override("normal", box)
 	l.gui_input.connect(func(e: InputEvent) -> void:

@@ -1,8 +1,10 @@
 extends Node
 
 ## Not a test, and it spends quota: a real game, played (next/tabletop.md): real agents plan the night, prepare it and play its
-## opening stretches through the real tools, with real players asked, on a stand-in table so nothing is painted. To read what
-## comes of a brief and the rules, in words, before anything is drawn. Into a folder of its own: never the author's episodes.
+## opening stretches through the real tools, with real players asked, on a stand-in table and a stand-in model of the land so
+## nothing is painted or modeled. To read what comes of a brief and the rules, in words, before anything is drawn. A brief that is
+## a note gives its Direction card too, as Generate does. Into a folder of its own (under the system's temp folder, where a test
+## may take away what it made): never the author's episodes.
 ##
 ##   tests/run_boot_probe.sh tests/table/game_play_probe.gd 3000 --brief <file.md> --out <dir> [--scenes 2] [--seed 7] [--writer-effort high]
 ##
@@ -53,6 +55,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(episode.dir)
 	producer = TableProducer.new(episode,
 		{"title": title, "byline": "", "uploads_as": "", "brief": TablePrompts.brief(body), "deck": [], "chooses": false,
+		"direction": Direction.text_of(NoteStore.blocks_of(brief_path).get(Direction.KEY)),
 		"voices": voices, "seats": {},
 		"writer": "claude", "writer_model": "", "writer_effort": effort, "painter": "codex", "painter_model": "",
 			"painter_effort": ""})
@@ -61,6 +64,8 @@ func _run() -> void:
 		want.append("say:%d" % k)
 	# ...a table that stands in: nothing is made from it in words
 	episode.write_json("table", {"things": []})
+	episode.write_json("diorama", {"name": "stand-in", "ground": "land", "hills": [], "lakes": [], "rivers": [], "roads": [],
+		"woods": [], "places": [], "colors": {}, "materials": {}})
 	began = Time.get_ticks_msec()
 	producer.start(want)
 	set_process(true)

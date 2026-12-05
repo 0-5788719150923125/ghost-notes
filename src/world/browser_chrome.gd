@@ -28,9 +28,7 @@ static var _ring_box: StyleBoxFlat
 static func box(col: Color, radius: int) -> StyleBoxFlat:
 	var k := "%s|%d" % [col.to_html(), radius]
 	if not _boxes.has(k):
-		var b := StyleBoxFlat.new()
-		b.bg_color = col
-		b.set_corner_radius_all(radius)
+		var b := Controls.box(col, radius)
 		b.anti_aliasing = true
 		_boxes[k] = b
 	return _boxes[k]
@@ -79,21 +77,22 @@ static func draw_status(ci: CanvasItem, L: Vector2, light: bool, minutes: int, l
 		ci.draw_arc(wc, 6.0 + k * 7.0, -PI * 0.75, -PI * 0.25, 10, col, 3.0, true)
 
 
-## The browser's chrome over the page on a screen [param L] across, as [param st] has it: `{tabs: [titles], tab (the active
-## one), can_back, url (what the bar shows), editing (the bar being typed into), typed, hop (a redirect's address passed
-## through, "" for none), load (0-1, -1 for none), now (the cursor's blink)}`.
-static func draw_browser(ci: CanvasItem, L: Vector2, st: Dictionary) -> void:
+## The browser's chrome over the page on a screen [param L] across: the [param tabs]' titles and the [param tab] up, whether
+## Back can be pressed ([param can_back]), what the bar shows ([param url]), whether it is being typed into ([param editing]) and
+## what is [param typed], a redirect's address passed through ([param hop], "" for none), the load line ([param load_line], 0-1,
+## -1 for none) and the cursor's blink ([param now]).
+static func draw_browser(ci: CanvasItem, L: Vector2, tabs: Array, tab: int, can_back: bool, url: String, editing: bool,
+		typed: String, hop: String, load_line: float, now: float) -> void:
 	var chrome := Color(0.95, 0.95, 0.96)
 	var ink := Color(0.12, 0.12, 0.14)
 	ci.draw_rect(Rect2(0.0, 0.0, L.x, TOP), chrome)
 	ci.draw_line(Vector2(0.0, TOP), Vector2(L.x, TOP), Color(0, 0, 0, 0.12), 2.0)
-	var tabs: Array = st.get("tabs", [])
 	var n := maxi(1, tabs.size())
 	var tw := minf(330.0, (L.x - 140.0) / n)
 	var f := WebPage.face(false, 0)
 	for i in tabs.size():
 		var r := Rect2(24.0 + i * (tw + 8.0), STATUS + 8.0, tw, TABS - 10.0)
-		var active := i == int(st.get("tab", 0))
+		var active := i == tab
 		ci.draw_style_box(box(Color.WHITE if active else Color(0.88, 0.88, 0.9), 14), r)
 		ci.draw_string(f, r.position + Vector2(20.0, 33.0), fit(f, String(tabs[i]), 20, r.size.x - 40.0),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(ink, 0.9 if active else 0.55))
@@ -102,7 +101,6 @@ static func draw_browser(ci: CanvasItem, L: Vector2, st: Dictionary) -> void:
 	ci.draw_line(pr.get_center() - Vector2(0, 13), pr.get_center() + Vector2(0, 13), ink, 3.0, true)
 	# back / forward: back is live when there is somewhere to go back to
 	var by := STATUS + TABS + BAR * 0.5
-	var can_back := bool(st.get("can_back", false))
 	for k in 2:
 		var x := 44.0 + k * 52.0
 		var d := -1.0 if k == 0 else 1.0
@@ -110,15 +108,12 @@ static func draw_browser(ci: CanvasItem, L: Vector2, st: Dictionary) -> void:
 		ci.draw_polyline(PackedVector2Array([Vector2(x - 8.0 * d, by - 14.0), Vector2(x + 8.0 * d, by),
 			Vector2(x - 8.0 * d, by + 14.0)]), Color(ink, 0.8 if live else 0.25), 4.0, true)
 	var br := bar_rect(L)
-	var editing := bool(st.get("editing", false))
-	var hop := String(st.get("hop", ""))
 	ci.draw_style_box(box(Color(0.87, 0.87, 0.89) if not editing else Color.WHITE, 18), br)
 	if editing:
 		ci.draw_rect(br, Color(0.25, 0.5, 1.0, 0.7), false, 3.0)
-		var typed := String(st.get("typed", ""))
 		var tx := br.position + Vector2(26.0, 44.0)
 		ci.draw_string(f, tx, typed, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, ink)
-		if fmod(float(st.get("now", 0.0)), 1.0) < 0.6:
+		if fmod(now, 1.0) < 0.6:
 			var cx := tx.x + f.get_string_size(typed, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x + 3.0
 			ci.draw_line(Vector2(cx, br.position.y + 16.0), Vector2(cx, br.end.y - 16.0), Color(0.25, 0.5, 1.0), 3.0)
 	elif not hop.is_empty():
@@ -127,7 +122,6 @@ static func draw_browser(ci: CanvasItem, L: Vector2, st: Dictionary) -> void:
 		ci.draw_string(f, Vector2(br.position.x, by + 10.0), hu, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, 26,
 			Color(ink, 0.75))
 	else:
-		var url := String(st.get("url", ""))
 		if not url.is_empty():
 			var w := f.get_string_size(url, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 			var x := br.get_center().x - w * 0.5
@@ -135,9 +129,8 @@ static func draw_browser(ci: CanvasItem, L: Vector2, st: Dictionary) -> void:
 			ci.draw_rect(Rect2(x - 34.0, by - 4.0, 18.0, 15.0), Color(ink, 0.6))
 			ci.draw_arc(Vector2(x - 25.0, by - 4.0), 6.0, PI, TAU, 12, Color(ink, 0.6), 2.5, true)
 			ci.draw_string(f, Vector2(x, by + 10.0), url, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, ink)
-	var ld := float(st.get("load", -1.0))
-	if ld >= 0.0:
-		ci.draw_rect(Rect2(0.0, TOP - 4.0, L.x * (1.0 - pow(1.0 - ld, 2.0)), 4.0), Color(0.2, 0.48, 1.0))
+	if load_line >= 0.0:
+		ci.draw_rect(Rect2(0.0, TOP - 4.0, L.x * (1.0 - pow(1.0 - load_line, 2.0)), 4.0), Color(0.2, 0.48, 1.0))
 
 
 ## A blank tab's page on a screen [param L] across: a row of favorites, their colors and names made up from [param seed].
@@ -328,9 +321,7 @@ static func draw_note(ci: CanvasItem, L: Vector2, n: Dictionary, u: float) -> vo
 	var w := minf(880.0, L.x - 120.0)
 	var h := 172.0
 	var r := Rect2((L.x - w) * 0.5, lerpf(-h - 30.0, 16.0, k), w, h)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.97, 0.97, 0.98, 0.97)
-	sb.set_corner_radius_all(30)
+	var sb := Controls.box(Color(0.97, 0.97, 0.98, 0.97), 30)
 	sb.shadow_color = Color(0, 0, 0, 0.22)
 	sb.shadow_size = 22
 	sb.shadow_offset = Vector2(0, 6)

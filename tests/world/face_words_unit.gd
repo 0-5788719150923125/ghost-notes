@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## face_words_unit - the words on a prop's face ([FaceWords]), with no tree:
 ##
@@ -16,16 +16,6 @@ extends "res://tests/unit_case.gd"
 ##   words were written or said (control: a face of its own material, and a lit one, keep their panels; one not yet lettered too).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=face_words_unit`)
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _init() -> void:

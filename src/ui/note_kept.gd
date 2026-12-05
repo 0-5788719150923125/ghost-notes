@@ -250,8 +250,7 @@ func _fill() -> void:
 		c.queue_free()
 	var all := entries()
 	if all.is_empty():
-		var none := Label.new()
-		none.text = "Nothing is kept for this note yet: each save is, from now on."
+		var none := Controls.label("Nothing is kept for this note yet: each save is, from now on.")
 		_list.add_child(none)
 		return
 	for e: Variant in all:

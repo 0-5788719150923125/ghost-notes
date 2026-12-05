@@ -13,6 +13,9 @@ class_name ShowValue
 ##                                                         a phase: the mapped value summed over time, from the first frame
 ##   {"signal": "mod", "channel": "rate", "unit": true}    one of the scene's organic channels ([ModBank]), 0..1 when `unit`
 ##   {"signal": "tonal"}                                   how tonal the music is now, 0..1 ([method GhostScene.chroma_hue])
+##   {"signal": "key", "smooth": 1.2}                      the music's key as Vector2(hue, how tonal), eased as a vector
+##                                                         from none: a change of key sweeps through the middle, never
+##                                                         turning half the wheel at once; read alone, unmapped
 ##   {"mix": [0.07, {"signal": "treble", "times": 0.35}]}  values added in the order written, then mapped
 ##   {"keys": [{"t": 0, "v": 0}, {"t": 2, "v": 1, "ease": "out"}], "repeat": 4}
 ##                                                         keys read at show time (holds and jumps as written), taken
@@ -32,9 +35,11 @@ class_name ShowValue
 enum Source { CONSTANT, SIGNAL, CHANNEL, MIX }
 
 ## The signals a value may follow, by name: show time, the features of [AudioFeatures], one band of its spectrum, how tonal
-## the music is ([member Now.tonal]) and an organic channel of the scene's ([member Now.mod]).
+## the music is ([member Now.tonal]), an organic channel of the scene's ([member Now.mod]) and the music's key.
 const SIGNALS := ["time", "energy", "bass", "low_mid", "mid", "high", "treble", "beat", "flux", "movement", "band", "tonal",
-	"mod"]
+	"mod", "key"]
+## The `key` signal's index in [constant SIGNALS].
+const KEY := 13
 
 
 ## What a value is read at: the show's time and the frame's audio, handed to every [method at] of a frame.
@@ -71,7 +76,8 @@ var _channel: Channel
 var _frame := -1                      # the frame a signal last moved on
 var _eased := 0.0
 var _summed := 0.0
-var _held := 0.0                      # a signal's value this frame
+var _held: Variant = 0.0              # a signal's value this frame
+var _vec := Vector2.ZERO              # the `key` signal eased, as a vector
 var _times := 1.0
 var _over := 1.0
 var _plus := 0.0
@@ -105,6 +111,9 @@ static func of(row: Variant, type := "number") -> ShowValue:
 		s._period = float(d.get("period", 0.0))
 		s._smooth = float(d.get("smooth", 0.0))
 		s._sums = bool(d.get("sum", false))
+		for k: String in ["times", "over", "plus", "sum", "wrap", "min", "max", "period"]:
+			if s._signal == KEY and d.has(k):
+				s._fail("the signal 'key' is a hue and how tonal, eased and read alone: it takes no '%s'" % k)
 	elif d.has("keys"):
 		s._source = Source.CHANNEL
 		s._channel = Channel.from_keys(d["keys"] if d["keys"] is Array else [], t)
@@ -119,6 +128,8 @@ static func of(row: Variant, type := "number") -> ShowValue:
 			var part := ShowValue.of(item)
 			if not part.error.is_empty():
 				s._fail(part.error)
+			if part._signal == KEY:
+				s._fail("the signal 'key' is read alone, never in a mix")
 			s._mix.append(part)
 		if s._mix.is_empty():
 			s._fail("a mix lists the values it adds: %s" % JSON.stringify(d))
@@ -170,6 +181,11 @@ func map(x: float, by := 1.0) -> Variant:
 func _move(now: Now) -> void:
 	var first := _frame < 0
 	_frame = now.frame
+	if _signal == KEY:
+		var want := Vector2(cos(now.tonal.x * TAU), sin(now.tonal.x * TAU)) * now.tonal.y
+		_vec = _vec.lerp(want, 1.0 - exp(-now.dt / _smooth)) if _smooth > 0.0 else want
+		_held = Vector2(fposmod(_vec.angle() / TAU, 1.0), clampf(_vec.length(), 0.0, 1.0))
+		return
 	var x := _heard(now) if _source == Source.SIGNAL else _added(now)
 	if _smooth > 0.0:
 		_eased = x if first else lerpf(_eased, x, 1.0 - exp(-now.dt / _smooth))

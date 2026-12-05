@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## timeline_check - one document for what a show does when ([Timeline]; next/editing.md).
 ##
@@ -19,8 +19,6 @@ extends SceneTree
 ##     that does not parse, each said.
 
 const ROOT := "user://timeline_check"
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -176,9 +174,3 @@ func _episode() -> void:
 	_ok(TablePlan.take_times(PackedStringArray(["one"]), PackedFloat32Array([1.0]), []) == PackedFloat32Array([1.0]),
 		"no take, the guess")
 	Files.remove_tree(ROOT)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

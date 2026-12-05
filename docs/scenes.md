@@ -656,15 +656,9 @@ behaviors.
 
 ### `vapors` (canvas, drift, static)
 
-Vapors - colored ink-in-water: heavy masses twisting through the frame with fibrous strands drawn out of them, lit from inside.
+Vapors.
 
-Unlike `clouds`, `fog_bank`, `fog_volume` and `aurora` (stacked gaussian puffs, which can only be soft), this is diffuse but hard: a mass with a visible front, bright threads streaming inside it, color changing across the frame. So the scene is a field: one quad, one density evaluated per pixel. Read shaders/vapor_field.gdshader's header for how (a ridged multifractal for the filaments, a double domain warp for the twist, the plume envelope re-tapped toward the lamp for the volume) and `Layer.Vapor` for the plumes that place, color and drive it.
-
-It holds presence, a front, drawn-out filaments, more than one hue, and motion.
-
-The music touches light and speed, never shape. The vapor travels steadily forward and turns over on its own clock; a swell brightens it, nudges its rate of flow and thickens each mass slightly over a second or two; a beat lights the plume it landed on. Nothing is resized (amplitude is a mass's size, so driving it makes the frame inflate and collapse); every audio path ends in a brightness or a rate, and the test holds it to that. The tonal center pulls every hue toward the music's key, eased as a vector so a key change sweeps instead of jumping.
-
-The kind of vapor comes from one roll, since the choices are not independent: ink is dense, wet and dark, a nebula wide, diffuse and starlit, gossamer pale and almost all fiber.
+Colored ink-in-water: heavy masses twisting through the frame with fibrous strands drawn out of them, lit from inside - diffuse but hard, a mass with a visible front and bright threads streaming in it, its color changing across the frame (one field evaluated per pixel: the vapor layer, shaders/vapor_field.gdshader). The music touches light and speed, never shape, and the music's key pulls every hue toward it.
 
 layers: `bed`, `dust`, `stars`, `vapor`
 
@@ -677,7 +671,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `glow` Glow | `1.15` to `1.5` | How brightly the vapor glows overall. |
 | `motes` Motes | `40` to `120` | How many motes float in the vapor, when there are any. |
 
-Source: [src/legacy/scenes/vapors.gd](../src/legacy/scenes/vapors.gd) (extends `GhostScene`)
+Declared in [data/scenes/vapors.json](../data/scenes/vapors.json), played by `ScenePlay` on a plain `GhostScene`
 
 ## Worlds & projections
 

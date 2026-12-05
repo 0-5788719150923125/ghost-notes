@@ -211,8 +211,7 @@ func _init() -> void:
 	_thumb_match.toggled.connect(func(_on: bool) -> void: refresh())
 	boxes.add_child(_thumb_match)
 	# where it goes up: each target's rows show while it is picked
-	var trow := HBoxContainer.new()
-	trow.add_theme_constant_override("separation", 6)
+	var trow := Controls.row(6)
 	_to_yt = _target(TARGETS["youtube"], "Upload each export to the YouTube channel picked below.")
 	Card.put_toggle(_to_yt, true)
 	trow.add_child(_to_yt)
@@ -243,9 +242,7 @@ func _init() -> void:
 	add_child(_yt_box)
 	_into = _yt_box
 	_into.add_child(HSeparator.new())
-	var yhead := Label.new()
-	yhead.text = "YouTube"
-	yhead.add_theme_font_size_override("font_size", 12)
+	var yhead := Controls.label("YouTube", 12)
 	_into.add_child(yhead)
 	_chips = HFlowContainer.new()
 	_chips.add_theme_constant_override("h_separation", 4)
@@ -261,8 +258,7 @@ func _init() -> void:
 	_chips.add_child(_add)
 	_row("Channel", _chips)
 	_chan = _first_channel()
-	var crow := HBoxContainer.new()
-	crow.add_theme_constant_override("separation", 6)
+	var crow := Controls.row(6)
 	_clients = OptionButton.new()
 	_clients.fit_to_longest_item = false
 	_clients.clip_text = true
@@ -296,8 +292,7 @@ func _init() -> void:
 	_category.tooltip_text = "The category YouTube files the video under, as YouTube Studio lists them."
 	_select(_category, YouTube.CATEGORY)
 	_row("Category", _category)
-	var prow := HBoxContainer.new()
-	prow.add_theme_constant_override("separation", 6)
+	var prow := Controls.row(6)
 	_playlist = OptionButton.new()
 	_playlist.fit_to_longest_item = false
 	_playlist.clip_text = true
@@ -331,8 +326,7 @@ func _init() -> void:
 	_build_thumbnail()
 	_account = _small("")
 	_into.add_child(_account)
-	var arow := HBoxContainer.new()
-	arow.add_theme_constant_override("separation", 6)
+	var arow := Controls.row(6)
 	_into.add_child(arow)
 	_sign = Button.new()
 	_sign.focus_mode = Control.FOCUS_NONE
@@ -476,23 +470,17 @@ func targets() -> Array:
 
 
 func _row(label: String, field: Control) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	var row := Controls.row(8)
 	_into.add_child(row)
-	var l := Label.new()
-	l.text = label
+	var l := Controls.label(label, 12)
 	l.custom_minimum_size = Vector2(72, 0)
-	l.add_theme_font_size_override("font_size", 12)
 	row.add_child(l)
 	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(field)
 
 
 func _small(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", 11)
+	var l := Controls.words(text, 11)
 	l.modulate = Color(1, 1, 1, 0.7)
 	return l
 
@@ -1060,10 +1048,7 @@ func _refresh_thumbnail() -> void:
 
 
 func _thumb_button(text: String, tip: String) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.tooltip_text = tip
-	b.focus_mode = Control.FOCUS_NONE
+	var b := Controls.button(text, tip)
 	b.add_theme_font_size_override("font_size", 12)
 	_thumb_steps.add_child(b)
 	return b
@@ -1142,13 +1127,10 @@ func _fill_thumb_window() -> void:
 	var v: Dictionary = vs[at]
 	var words := String(v.get("words", ""))
 	var asked := String(v.get("refined", ""))
-	var refine := Button.new()
-	refine.text = "Refine…"
-	refine.tooltip_text = REFINE_TIP
-	refine.focus_mode = Control.FOCUS_NONE
+	var refine := Controls.button("Refine…", REFINE_TIP)
+	refine.pressed.connect(func() -> void: toggle_refine(refine))
 	refine.toggle_mode = true
 	refine.set_pressed_no_signal(_refine != null and is_instance_valid(_refine) and RefineDock.is_open(_refine))
-	refine.pressed.connect(func() -> void: toggle_refine(refine))
 	_thumb_window.fill("Thumbnail  ·  %s" % (feed.episode_title() if not feed.episode_title().is_empty() else "this episode"),
 		_thumb.image(feed), ("Its words: \"%s\"\n\n" % words if not words.is_empty() else "No words on it.\n\n")
 		+ String(v.get("picture", ""))

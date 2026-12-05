@@ -29,18 +29,19 @@ func _run() -> void:
 	vp.disable_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
-	var sc = load("res://src/legacy/scenes/vapors.gd").new()
+	var sc := SceneRoster.make("vapors")
 	vp.add_child(sc)
 	sc.init_with_seed(36, "drift")
+	var vapor: Layer.Base = sc.layers.filter(func(l: Layer.Base) -> bool: return l is Layer.Vapor).front()
 	print("vapor_cost_probe: %dx%d, character %s, %d plumes"
-		% [W, H, sc.params.get("character", "?"), sc._vapor._plumes.size()])
+		% [W, H, sc.params.get("character", "?"), (vapor.get("_plumes") as Array).size()])
 	var f := AudioFeatures.new()
 	f.bands.resize(Spectrum.BAND_COUNT)
 	for b in Spectrum.BAND_COUNT:
 		f.bands[b] = 0.6
 	f.energy = 0.6
-	var on := await _time(sc, f, vp, true)
-	var off := await _time(sc, f, vp, false)
+	var on := await _time(sc, vapor, f, true)
+	var off := await _time(sc, vapor, f, false)
 	print("vapor_cost_probe: field ON %.2f ms/frame, field HIDDEN %.2f ms/frame -> the field costs %.2f ms"
 		% [on, off, on - off])
 	print("vapor_cost_probe: at 60 fps a frame's whole budget is 16.67 ms")
@@ -49,14 +50,15 @@ func _run() -> void:
 	get_tree().quit(0)
 
 
-func _time(sc, f: AudioFeatures, _vp: SubViewport, field_on: bool) -> float:
+func _time(sc: GhostScene, vapor: Layer.Base, f: AudioFeatures, field_on: bool) -> float:
 	# The field lives on a child quad, so hiding it removes the fragment program and leaves every CPU path
 	# (the plume sim, the layers) running.
 	for _i in WARM:
 		sc.update(f, 1.0 / 60.0)
 		await get_tree().process_frame
-	if sc._vapor._quad != null:
-		sc._vapor._quad.visible = field_on
+	var quad := vapor.get("_quad") as Node2D
+	if quad != null:
+		quad.visible = field_on
 	for _i in 4:
 		await get_tree().process_frame
 	var t0 := Time.get_ticks_usec()

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## model_step_check: an episode that builds designs what it builds first ([AssemblyModel], [ModelTools], next/assembly.md). No
 ## renderer, no writer.
@@ -20,17 +20,9 @@ extends SceneTree
 const ROOT := "user://model_step_check"
 const COLORS := {"red": "#b3261e", "tan": "#c9b185"}
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

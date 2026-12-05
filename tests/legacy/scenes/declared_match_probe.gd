@@ -2,7 +2,7 @@ extends Node
 
 ## declared_match_probe - a scene written as data (`data/scenes/<name>.json`) against the coded scene it replaces, its
 ## script as the last commit that held it, copied into a folder Godot does not scan (one with a `.gdignore`) and renamed so
-## it finds no declaration; the elements layer's state is read against that scene's own members (`_mirror`, a case each):
+## it finds no declaration; an elements layer's state is read against that scene's own members (`_mirror`, a case each):
 ##
 ##   mkdir -p dist/match && touch dist/match/.gdignore
 ##   git show <commit>:src/legacy/scenes/<name>.gd > dist/match/coded_<name>.gd
@@ -17,13 +17,15 @@ extends Node
 ##     same to the byte;
 ##   - every row of every table the declaration chooses from is reached;
 ##   - the controls: the declaration with its first two steps swapped (one draw moved) differs on every seed, and so does
-##     the declaration with every moving value it tells the elements nudged.
+##     the declaration with every moving value it tells the elements nudged, each `live` value eased 1% slower.
 ## Without GHOST_PROBE_GPU, pixels are skipped (the dummy renderer reads back nothing).
 
 const DT := 1.0 / 30.0
 const FRAMES := 45
 const RUN := 78
 const BEHAVIORS := ["drift", "static"]
+## The scenes whose elements layer is read against the coded scene's own members (`_mirror`).
+const MIRRORED := ["orbits", "voxel_blocks"]
 
 var _name := ""
 var _coded := ""
@@ -151,7 +153,7 @@ func _run() -> void:
 		seen_apart += 0 if pair[2] else 1
 		_free(pair)
 	_ok(not what.is_empty() and apart == _seeds,
-		"control: the moving values of the elements nudged (%s, times 1.01), it differs on every seed (%d of %d)"
+		"control: its moving values nudged (%s, 1%% more), it differs on every seed (%d of %d)"
 			% [what, apart, _seeds])
 	if _gpu:
 		_ok(seen_apart == _seeds, "control: ...and its frame differs on every seed (%d of %d)" % [seen_apart, _seeds])
@@ -278,12 +280,17 @@ func _differs(a: GhostScene, d: GhostScene) -> String:
 	return _mirror(a, elements)
 
 
-## Every moving value told the elements layer in [param decl] (either side of an `if`), its `times` made 1% more: their
-## names, "" for none.
+## Every moving value told the elements layer in [param decl] (either side of an `if`), its `times` made 1% more, and every
+## `live` value's `smooth` 1% more: their names, "" for none.
 func _nudge(decl: Dictionary) -> String:
 	var out: PackedStringArray = []
 	for step: Variant in decl["steps"]:
 		var st: Dictionary = step
+		var live: Dictionary = st.get("live", {})
+		for k: String in live:
+			if live[k] is Dictionary and (live[k] as Dictionary).has("smooth"):
+				live[k]["smooth"] = float(live[k]["smooth"]) * 1.01
+				out.append("live " + k)
 		if not (String(st.get("layer", "")) == "elements" or st.has("tell")):
 			continue
 		var set: Dictionary = st.get("set", {})
@@ -314,7 +321,7 @@ func _members(o: Object) -> String:
 ## What the coded scene [param a] holds of its elements against what the elements layer [param e] holds: "" for the same.
 func _mirror(a: GhostScene, e: Layer.Base) -> String:
 	if e == null:
-		return "no elements layer"
+		return "no elements layer" if MIRRORED.has(_name) else ""
 	var pairs: Array = []
 	match _name:
 		"orbits":

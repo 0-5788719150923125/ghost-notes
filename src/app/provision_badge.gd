@@ -23,11 +23,7 @@ func _ready() -> void:
 	_panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.offset_top = 12
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.07, 0.10, 0.88)
-	sb.border_color = Color(0.20, 0.26, 0.36)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
+	var sb := Controls.box(Color(0.06, 0.07, 0.10, 0.88), 6, Color(0.20, 0.26, 0.36), 1)
 	sb.content_margin_left = 12
 	sb.content_margin_right = 12
 	sb.content_margin_top = 6
@@ -50,12 +46,8 @@ func _ready() -> void:
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.show_percentage = false
 	_bar.custom_minimum_size = Vector2(300, 4)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.16, 0.19, 0.25)
-	bg.set_corner_radius_all(2)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = COL_BAR
-	fill.set_corner_radius_all(2)
+	var bg := Controls.box(Color(0.16, 0.19, 0.25), 2)
+	var fill := Controls.box(COL_BAR, 2)
 	_bar.add_theme_stylebox_override("background", bg)
 	_bar.add_theme_stylebox_override("fill", fill)
 	col.add_child(_bar)

@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## set_unit - a set stood from plain data ([SetPart]), with no format mounted:
 ##
@@ -10,8 +10,6 @@ extends "res://tests/unit_case.gd"
 ##   no place is none).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=set_unit`)
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -44,9 +42,3 @@ func _init() -> void:
 	(moved["root"] as Node).free()
 	print("set_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

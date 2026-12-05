@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## timeline_dock_check - any show's timeline, docked ([TimelineDock]; next/editing.md).
 ##
@@ -20,8 +20,6 @@ extends Node
 ##   - control: a timeline with a fault says so over the strip, and a sound one says nothing.
 
 const ROOT := "user://timeline_dock_check"
-
-var _fails := 0
 
 
 func _ready() -> void:
@@ -188,9 +186,3 @@ func _ready() -> void:
 		return
 	print("timeline_dock_check: %d FAILED" % _fails)
 	get_tree().quit(1)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

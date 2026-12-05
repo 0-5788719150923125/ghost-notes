@@ -155,6 +155,13 @@ func up(t: float) -> Up:
 	return u
 
 
+## The pose [param name] is held in at show time [param t], on the frames drawn as [method up] reads it: "rest" where it has none.
+## Only that channel is read: a stage that shows key poses asks no more of it.
+func pose_of(name: String, t: float) -> String:
+	var props: Dictionary = _cast.get(name, {})
+	return String(_value(props.get("pose", {}), floorf(t * DRAWN + 1e-4) / DRAWN, "rest"))
+
+
 ## What is up at show time [param t] as data, as an agent or a test reads it: `{set, camera: {x, y, zoom}, cast: {NAME: {x,
 ## ground, depth, height, facing, drawing, lean, bob, eyes, mouth, pose, pose_mix, bones: {BONE: degrees}, nears:
 ## {JOINT: share}, draws: {PIECE: drawing}, ats: {HAND: intent}}}}`.

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## formant_voice_check - that Ghost Notes' own voice answers a reading as the host answers for a neural one
 ## ([FormantVoice], [VoiceHost]).
@@ -23,8 +23,6 @@ extends SceneTree
 const DIR := "user://formant_voice_check"
 const TEXT := ["The", "river", "spoke", "softly", "to", "the", "stones."]
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
@@ -40,12 +38,6 @@ func _run() -> void:
 	Files.remove_tree(DIR)
 	print("formant_voice_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILURE(S)" % _fails))
 	quit(1 if _fails > 0 else 0)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1
 
 
 ## A sentence as the reading hands it: each word its spelling, its spoken form and its mark.

@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## set_moved_check - a studio note keeps each thing's place once ([WorldRows], [Things], the `moved` facet): a note whose Format
 ## block holds its set's `places` (`{role: {x, y, z, turn, tilt, roll, scale}}`, centimeters) opens on its panel to one entry a
@@ -44,19 +44,12 @@ const SHOWS := "res://tests/fixtures/episode_own/shows"
 const OLD := "res://tests/fixtures/episode_own/studio/1"
 const KEEPS := "res://tests/fixtures/episode_own/7"
 
-var _fails := 0
 var _made: Array = []            # what the test built, freed as it ends
 var _makes := {}                 # each role's make, of the test's library
 
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## render_audit_check - an export audits what it records ([RenderAudit]). It holds:
 ##
@@ -33,18 +33,11 @@ class Boxed extends Node3D:
 		return {"brush": {"node": box, "kind": "brush", "held": false}}
 
 
-var _fails := 0
 var _t := 0.0                    # the render's show time (a lambda reads a member as it is now, a local as it was)
 
 
 func _initialize() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

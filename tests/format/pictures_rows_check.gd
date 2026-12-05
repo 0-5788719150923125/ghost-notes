@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## pictures_rows_check - a chapter's pictures as rows of the note's Pipeline card ([IllustrationPanel.Section]).
 ##
@@ -9,8 +9,6 @@ extends SceneTree
 ## once, since its earlier versions are kept. Listed while the panel is shown (a Picture card shows it under the media
 ## that print a reading; control: hidden, no section) and its text calls for any. What is missing is what Generate
 ## makes; a page is captured, never painted. Stop stops them: this chapter's out of the line, and no other's (control).
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -61,9 +59,3 @@ func _run() -> void:
 	lib.use_for_test()
 	print("pictures_rows_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

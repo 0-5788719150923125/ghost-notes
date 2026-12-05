@@ -1,16 +1,23 @@
 # A game at the table
 
-**Status.** Built: a game master who plays live through tools that write the script and `ask` player agents, dice as real
-bodies whose numbers are honest, voices over each other, a model of the land with modeled figures and a list of cameras
-(`GameDiorama`, `Cameras`), and a game's pictures as a sticker book (`StickerBook`), in landscape or portrait, played as a
-television cartoon plays: a page is a scene, its talk covered by the code (`Coverage`, close on whoever speaks), and each
-character's mouth opening and shutting with the voice that is theirs (`Speech`). A character stands in the stand-in's poses
-(`data/figures/poses.json`; the game master is refused any other), painted over guides into its bank of key poses the first time
-a page asks for one (`poses:K`, `PoseMaker`, next/animation_study.md) and kept for every later episode; the book draws it by its
-puppet (`CelPuppet`), its mouth and eyes stickers on each painting's own face, blinking. A night made before banks keeps its
-sticker poses. Real agents painted a first sticker episode of Mistakes Were Made (`rift/animations/mistakes-were-made.md`) before
-the cartoon; the author found it busy and the talk lifeless, and the series starts again on the new rules. Awaited: an episode
-made on them, a short one first (its Direction card asks for 45 to 60 seconds).
+**Status.** Built: a game master who plays live through tools that write the script and `ask` player agents, dice as real bodies
+whose numbers are honest, voices over each other, a model of the land with modeled figures and a list of cameras (`GameDiorama`,
+`Cameras`), and a game's pictures as a sticker book (`StickerBook`), in landscape or portrait, played as a television cartoon
+plays: a page is a scene, its talk covered by the code (`Coverage`, close on whoever speaks), and each character's mouth opening
+and shutting with the voice that is theirs (`Speech`). A character stands in the stand-in's poses (`data/figures/poses.json`; the
+game master is refused any other), painted over guides into its bank of key poses the first time a page asks for one (`poses:K`,
+`PoseMaker`, next/animation_study.md) and kept for every later episode; the book draws it by its puppet (`CelPuppet`), its mouth
+and eyes stickers on each painting's own face, blinking. A night made before banks keeps its sticker poses. Its people move: one
+standing as itself is held in the poses a paper doll's keys name as the words go (`CartoonMotion`, its gestures and rests painted
+into the bank), everyone turns to whoever spoke last, and a page seen from a `travel` angle walks them through a walk's four
+drawings while its backdrop, joined end to end, passes behind them. Where the camera is: a page's angle sets its stage (far, low,
+high, overhead) and the view its people are painted from (`data/figures/views.json`, a pose keyed `pose@view`); a pose stands on
+its lowest knee or foot (`FigureBody.grounded`), a seated one on a block the painter makes a crate or a step; the talk's closes go
+from the waist to the head to the eyes by how long a turn is, an extreme close and a page told `tilt` turned off level. A
+character drawn again starts a new bank, the last kept as a version (`PoseMaker.version_of`). A game whose look says `ink` is held
+to black, white and flat color. Someone a page puts in `shadow` is drawn overtaken by something dark: a black aura boiling round
+their outline, a band of shadow across their eyes, their eyes white slits (`CelPuppet.shadowed`). Awaited: the walking test
+episode of Mistakes Were Made (`rift/animations/mistakes-were-made.md`, its Direction card 60 to 75 seconds).
 
 ## Next
 
@@ -22,9 +29,9 @@ made on them, a short one first (its Direction card asks for 45 to 60 seconds).
 - **A march camera's room**: a camera low enough to see past the table's edge sees the dark room, built only for the head of
   the table (next/cards.md, Surroundings).
 - **The sticker book**: a thing held in a hand; a ground line traced on a set (the cartoon's surveyor, next/cartoon.md); any
-  note's pictures told this way. The poses a game needs that no row has yet (sitting, running, crouching, knocked flat, seen
-  from behind) as rows of `data/figures/poses.json`; one pose painted again without the others; a close from a waist-up painting
-  rather than a whole one enlarged; the library's `cast` and `puppets` shelves one shelf.
+  note's pictures told this way. Running and knocked flat as rows of `data/figures/poses.json`; a doll's gestures in views
+  other than the first; one pose painted again without the others; a close from a waist-up painting rather than a whole one
+  enlarged; an insert (two fists meeting) painted as a picture of its own; the library's `cast` and `puppets` shelves one shelf.
 - **A voice for each person the game master plays**, a row of the cast: until then their mouth moves with the game master's
   words only on a page close on them, since narration and a person's words share one voice.
 - **A punch-up pass**: one writer over a whole scene's talk, changing no roll, choice or outcome.
@@ -46,5 +53,7 @@ made on them, a short one first (its Direction card asks for 45 to 60 seconds).
   stretch so far, where the rules say at every real choice).
 - The diorama's land, figures and camera moves, all unseen, and whether a page a minute is the right rate.
 - The painter's likeness from pose to pose over a stand-in that is a person's shape: a goblin or a goliath painted over it.
-- Whether the coverage's timings (`Coverage`) read as a cartoon's cutting on a phone.
+- Whether the coverage's timings (`Coverage`) read as a cartoon's cutting on a phone, and whether the closes' sizes
+  (`StickerBook.sizes_of`) and the roll read as a director's or as noise.
+- Whether the painter keeps a likeness across views and a walk's four drawings.
 - Not yet tried by real agents: a set dresser's game table, a fight, a game that ends.

@@ -106,8 +106,7 @@ func _build() -> void:
 	add_child(_scrim)
 	_card = PanelContainer.new()
 	add_child(_card)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
+	var col := Controls.column(0)
 	_card.add_child(col)
 
 	_bar = HBoxContainer.new()
@@ -283,17 +282,12 @@ func _fit() -> void:
 
 func _style() -> void:
 	var c := color
-	var outer := StyleBoxFlat.new()
-	outer.bg_color = NoteTile.COL_BODY
-	outer.border_color = Color(c, 0.9)
-	outer.set_border_width_all(1)
-	outer.set_corner_radius_all(roundi(6 * s) if not whole else 4)
+	var outer := Controls.box(NoteTile.COL_BODY, roundi(6 * s) if not whole else 4, Color(c, 0.9), 1)
 	outer.set_content_margin_all(1)
 	outer.shadow_color = Color(0, 0, 0, 0.45)
 	outer.shadow_size = 0 if whole else roundi(18 * s)
 	_card.add_theme_stylebox_override("panel", outer)
-	var band := StyleBoxFlat.new()
-	band.bg_color = Color(c, 0.18)
+	var band := Controls.box(Color(c, 0.18))
 	band.corner_radius_top_left = roundi(5 * s) if not whole else 0
 	band.corner_radius_top_right = band.corner_radius_top_left
 	band.content_margin_left = roundf(12 * s)

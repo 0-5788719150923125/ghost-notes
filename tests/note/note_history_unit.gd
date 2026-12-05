@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## note_history_unit - A note's every saved state, to go back to ([NoteHistory]; the Body card's Restore).
 ##
@@ -9,8 +9,6 @@ extends "res://tests/unit_case.gd"
 ## bound. Control: the same text written again is kept once.
 
 const ROOT := "user://note_history_unit"
-
-var _fails := 0
 
 
 func _initialize() -> void:
@@ -45,9 +43,3 @@ func _initialize() -> void:
 		return
 	print("note_history_unit: %d FAILED" % _fails)
 	quit(1)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

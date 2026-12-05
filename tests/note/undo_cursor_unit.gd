@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## undo_cursor_unit - Ctrl+Z and Ctrl+Y over a note's kept states ([UndoCursor]), on a timeline made here: the note's saves, its
 ## storyboard's states and an episode's step versions, put back as [NoteKept] would put them back.
@@ -18,7 +18,6 @@ extends "res://tests/unit_case.gd"
 ## opened again, brings its saves back as steps among the settings' by time. The control: the same timeline without its times,
 ## the note's save from before is taken after the setting and undone first.
 
-var _fails := 0
 var _clock := 0.0
 var _all: Array = []        # every entry, oldest first
 var _timed := true          # whether each entry carries its time
@@ -201,9 +200,3 @@ func _listed(note_open := true) -> Array:
 	var out := _all.filter(func(e: Dictionary) -> bool: return note_open or String(e["group"]) == "settings")
 	out.reverse()
 	return out
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

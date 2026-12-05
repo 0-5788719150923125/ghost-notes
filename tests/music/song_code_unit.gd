@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## song_code_unit - a composed Sound's settings as one code and back ([SongCode], [BlockCode]; next/music.md). No
 ## renderer.
@@ -33,16 +33,6 @@ To my soliloquy
 <!-- chorus -->
 Error me found
 """
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

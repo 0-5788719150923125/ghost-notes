@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## The table's plan is a function of the episode ([TablePlan], next/structure.md step 24), on fixture episodes of its own: a
 ## deck's reading, a jumper's, a long spread that crowds the deck, a box's and a shoebox's, a spread whose places are given, and a
@@ -30,7 +30,6 @@ const WRITTEN := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}, "bra
 			"parts": [{"shape": "box", "size": [14, 3, 10], "round": 0.4, "material": "brass"}]},
 	]}
 
-var _fails := 0
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -39,12 +38,6 @@ var subs: Subtitles
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

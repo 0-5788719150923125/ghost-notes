@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## The test of a show that draws no cards: a plan of beats - the producer's, for a brief whose show draws no cards - is an episode
 ## in beats: the words and the work at the table, nothing drawn. No renderer, no writer.
@@ -26,17 +26,9 @@ extends SceneTree
 const FixtureDeck := preload("res://tests/fixture_deck.gd")
 const ROOT := "user://cardless_check"
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

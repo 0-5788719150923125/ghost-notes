@@ -27,8 +27,6 @@ const HEM := 0.02
 const DECK_CLEAR := 0.012
 ## How far inside the picture's edges a card must lie, as a share of the frame: inside it, no more.
 const FRAME_MARGIN := 0.0
-## The presets: rows of three to ten, often two, never a cross.
-const PRESETS := ["row", "arc", "rows", "pyramid"]
 ## How often a row or an arc of six or more is laid as two rows instead - half that at five (a long row
 ## also crowds the deck: [constant CardsPart.DECK_CROWD]).
 const SPLIT_LONG := 0.5

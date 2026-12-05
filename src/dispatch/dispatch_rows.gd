@@ -10,29 +10,22 @@ class_name DispatchRows
 ## they are is [method ScreensPart.pictures_in]'s to say); an unpainted picture leaves its screen as it was.
 ##
 ## [FormatCard] builds the rows from the `dispatch` row's `card` while this is the format. They hand the reading what is
-## read ([DispatchWalk]) and how it goes out ([DispatchRows.Publish]: the document a render draws the desk from).
-## `seed` is kept in the Format card's one block.
+## read ([DispatchWalk]) and how it goes out ([DispatchRows.Publish]: the document a render draws the desk from), and say what
+## the script asks of the desk, read again as the reading hands its words ([method set_script_text]).
 ##
-## The desk's number is the note's own file's unless the Format card's Seed row gives one ([method desk_seed], [DispatchPart]'s
-## `seed` on the generic rows): it places the things that
-## can wander, grows the roots and draws the radar's aircraft - never what the script does. Changed while the note plays, it
-## is handed to the reading's live document and the desk is drawn again at once ([method _redress_live]).
-##
-## What is on the desk is on the Props card ([DispatchProps]): the parts any make can play (the mug, the cup of pencils) are
-## chosen there, kept in the block's `things` (`{role: choice}`, [PropMakes]) and handed to the desk as the seed is; so are the
-## desk itself (`desk`, [DispatchDesk]), the roots (`roots`, [Roots]), the phones' colors (`phones`, [constant
-## DispatchSet.PHONE_FIELDS]), the terminal's and the radar's glass colors (`terminal_screen`, `radar_screen`, [constant
-## DispatchSet.TERMINAL_FIELDS], [constant DispatchSet.RADAR_FIELDS]), the receiver's glows (`receiver_glow`, [constant
-## DispatchSet.RECEIVER_FIELDS]) and the security monitor's static (`feed_screen`, [constant DispatchSet.FEED_FIELDS]), each
-## `{seed, <its fields set>}` - none, their own.
+## WHAT THE NOTE SETS OF THE DESK IS [DispatchPart]'S ROWS on the Format card's generic rows ([PartRows]; rows built alone, a
+## test's, keep their own): the desk's number (`seed`, 0 the note's own file's, [method desk_seed]) - it places the things that
+## can wander, grows the roots and draws the radar's aircraft, never what the script does - and, set on the Props card
+## ([DispatchProps]), the makes chosen for its parts (`things`, `{role: choice}`, [PropMakes]), the desk itself (`desk`,
+## [DispatchDesk]), the roots (`roots`, [Roots]), the phones' colors (`phones`, [constant DispatchSet.PHONE_FIELDS]), the
+## terminal's and the radar's glass colors (`terminal_screen`, `radar_screen`, [constant DispatchSet.TERMINAL_FIELDS], [constant
+## DispatchSet.RADAR_FIELDS]), the receiver's glows (`receiver_glow`, [constant DispatchSet.RECEIVER_FIELDS]) and the security
+## monitor's static (`feed_screen`, [constant DispatchSet.FEED_FIELDS]), each `{seed, <its fields set>}` - none, their own.
+## Changed while the note plays, they are handed to the reading's live document and the desk is drawn again at once ([method
+## _redress_live]).
 
 ## Its format's key in [member Format.REGISTRY].
 const KEY := "dispatch"
-## Its keys in the Format card's block: the desk's seed (0: the note's own), the makes chosen for its parts (`{role: choice}`,
-## none for the desk's own), and the desk, the roots, the phones, the terminal's and the radar's glass, the receiver's glows and
-## the security monitor's static as they are kept (none: their own).
-const KNOBS := {"seed": 0, "things": {}, "desk": {}, "roots": {}, "phones": {}, "terminal_screen": {}, "radar_screen": {},
-	"receiver_glow": {}, "feed_screen": {}}
 ## The parts kept as properties and a number, and what each can be told.
 const PARTS := {"desk": DeskMake.FIELDS, "roots": Roots.FIELDS, "phones": DispatchSet.PHONE_FIELDS,
 	"terminal_screen": DispatchSet.TERMINAL_FIELDS, "radar_screen": DispatchSet.RADAR_FIELDS,
@@ -41,14 +34,9 @@ const PARTS := {"desk": DeskMake.FIELDS, "roots": Roots.FIELDS, "phones": Dispat
 
 signal noted(text: String)
 
-var _knobs := KNOBS.duplicate(true)
 var _panel: ReadingPanel = null
-var _row_t := 0.0
-var _seen := ""
-var _typing := ""                # the words as last looked at, and how long they have rested
-var _rested := 0.0
-var _seed_form: SchemaForm       # the desk's number, where no generic rows keep it
-var _parts_rows: PartRows = null  # the Format card's generic rows the desk's number is kept on, null for none
+var _seen := ""                  # the note as it was last read ([method _read_again])
+var _parts_rows: PartRows        # the generic rows the desk's number, its makes and its parts are kept on
 var _about: Label
 var _wants := {}                 # what the script last read asks the desk to build only for it ([method wants])
 var _works := {}                 # the spare things the script last read works ([method works])
@@ -60,12 +48,11 @@ var _films_t := 0.0
 static func for_note(ctx: Dictionary) -> DispatchRows:
 	var card := DispatchRows.new()
 	card._panel = ctx.get("workspace") as ReadingPanel
-	# (the desk's number is the Format card's generic rows', [DispatchPart]'s `seed`: a playing desk dressed again as it moves)
-	card._parts_rows = ctx.get("parts_rows") as PartRows
-	if card._parts_rows != null:
-		card._parts_rows.value_changed.connect(func(part: String, field: String, _was: Variant) -> void:
-			if part == "dispatch" and field == "seed":
-				card._redress_live())
+	# (a playing desk dressed again as its number moves)
+	card._parts_rows = PartRows.or_own(ctx.get("parts_rows") as PartRows, KEY, card)
+	card._parts_rows.value_changed.connect(func(part: String, field: String, _was: Variant) -> void:
+		if part == KEY and field == "seed":
+			card._redress_live())
 	if card._panel != null:
 		var walk := DispatchWalk.new(card.films)
 		walk.sounds = SoundEffects.made_in
@@ -77,8 +64,6 @@ static func for_note(ctx: Dictionary) -> DispatchRows:
 	return card
 
 
-## The script is read again once its words have rested this long (seconds); a long note parses in tens of milliseconds.
-const SETTLE := 1.0
 ## The note's dates, filled as the show fills them ([method _say_about]).
 const Macros := preload("res://src/core/macros.gd")
 
@@ -89,54 +74,30 @@ func _process(delta: float) -> void:
 	if _films_t <= 0.0:
 		_films_t = 1.0
 		_read_films()
-	_row_t -= delta
-	if _row_t > 0.0:
-		return
-	_row_t = 0.25
-	var body := _note()
-	if body != _typing:
-		_typing = body
-		_rested = 0.0
-		return
-	_rested += 0.25
 	if _read_task >= 0 and WorkerThreadPool.is_task_completed(_read_task):
 		WorkerThreadPool.wait_for_task_completion(_read_task)
 		_read_task = -1
 		_took_read(_read_box[0])
-	if body != _seen and _rested >= SETTLE and _read_task < 0:
-		_seen = body
-		_say_about(body)
+		_read_again()
 
 
 # --- the block ---------------------------------------------------------------------------------------------------------
 
+## What it keeps in the Format card's block: nothing - the generic rows keep it (built alone, theirs).
 func capture() -> Dictionary:
-	var out := _knobs.duplicate(true)
-	if _parts_rows != null:
-		out.erase("seed")
-		out.erase("things")
-		for part: Variant in PARTS:
-			out.erase(part)
-	# a part kept as its own says nothing in the block
-	for part: Variant in PARTS:
-		if out.has(part) and (out[part] as Dictionary).is_empty():
-			out.erase(part)
-	return out
+	return _parts_rows.capture() if _parts_rows.get_parent() == self else {}
 
 
+## ...and back (built alone, taken by its own rows), the script read again.
 func apply(cfg: Dictionary) -> void:
-	_knobs = KNOBS.duplicate(true)
-	if cfg.has("seed") and _parts_rows == null:
-		_knobs["seed"] = int(cfg["seed"])
-	if cfg.get("things") is Dictionary and _parts_rows == null:
-		for role: Variant in (cfg["things"] as Dictionary):
-			var c: Variant = (cfg["things"] as Dictionary)[role]
-			if DispatchSet.MAKE_SALTS.has(String(role)) and PropMakes.valid_for(String(role), c) \
-				and not (c as Dictionary).is_empty():
-				_knobs["things"][String(role)] = (c as Dictionary).duplicate(true)
-	for part: Variant in PARTS:
-		_knobs[part] = Roll.clean_spec(PARTS[part], cfg.get(part)) if _parts_rows == null else {}
-	_show_knobs()
+	if _parts_rows.get_parent() == self:
+		_parts_rows.apply(cfg)
+	_read_again.call_deferred()
+
+
+## The note's words, whenever the reading reads them ([method FormatCard.set_script_text]): the script read again.
+func set_script_text(_body: String) -> void:
+	_read_again()
 
 
 # --- what it hands the reading -----------------------------------------------------------------------------------------
@@ -155,7 +116,7 @@ class Publish extends ReadingPublish:
 
 ## The rows' seed, or the note's own file's (a draft with no file: the first).
 func desk_seed() -> int:
-	var n := int(_parts_rows.value("dispatch", "seed")) if _parts_rows != null else int(_knobs["seed"])
+	var n := int(_parts_rows.value(KEY, "seed"))
 	if n > 0:
 		return n
 	var doc := _panel.doc_source() if _panel != null else null
@@ -208,14 +169,11 @@ func _read_films() -> void:
 		_redress_live()
 
 
-## The makes chosen for the desk's parts: `{role: choice}` ([PropMakes]), a part not in it the desk's own.
+## The makes chosen for the desk's parts: `{role: choice}` ([PropMakes]), a part not in it the desk's own - only the roles the
+## desk has, each a make its part can be.
 func things() -> Dictionary:
-	if _parts_rows == null:
-		return _knobs["things"]
-	# (kept on the Format card's generic rows, [DispatchPart]'s `things`: only the roles the desk has, each a make its part can
-	# be)
 	var out := {}
-	var kept: Variant = _parts_rows.value("dispatch", "things")
+	var kept: Variant = _parts_rows.value(KEY, "things")
 	for role: Variant in (kept as Dictionary if kept is Dictionary else {}):
 		var c: Variant = (kept as Dictionary)[role]
 		if DispatchSet.MAKE_SALTS.has(String(role)) and c is Dictionary and not (c as Dictionary).is_empty() \
@@ -231,25 +189,23 @@ func choose(role: String, choice: Dictionary) -> String:
 		return "the desk has no such part to choose"
 	if not PropMakes.valid_for(role, choice):
 		return "that is not something the part can be played by"
-	var made := things() if _parts_rows != null else (_knobs["things"] as Dictionary)
+	var made := things()
 	if choice.is_empty():
 		made.erase(role)
 	else:
 		made[role] = PropMakes.chosen(choice)
-	if _parts_rows != null:
-		_parts_rows.put("dispatch", "things", made)
-	_touch()
+	_parts_rows.put(KEY, "things", made)
 	_redress_live()
 	return ""
 
 
 ## Part [param name] (a key of [constant PARTS]) as kept: `{seed, <its fields set>}`, {} its own.
 func part(name: String) -> Dictionary:
-	if _parts_rows != null and PARTS.has(name):
-		# (kept on the Format card's generic rows, [DispatchPart]'s row of that name, made safe as it is read)
-		var kept: Variant = _parts_rows.value("dispatch", name)
-		return Roll.clean_spec(PARTS[name], kept if kept is Dictionary else {})
-	return (_knobs.get(name, {}) as Dictionary).duplicate(true)
+	if not PARTS.has(name):
+		return {}
+	# ([DispatchPart]'s row of that name, made safe as it is read)
+	var kept: Variant = _parts_rows.value(KEY, name)
+	return Roll.clean_spec(PARTS[name], kept if kept is Dictionary else {})
 
 
 ## Part [param name] kept as [param spec] from here ({} its own), made safe: kept in the block and drawn at once while the note
@@ -257,11 +213,7 @@ func part(name: String) -> Dictionary:
 func set_part(name: String, spec: Dictionary) -> String:
 	if not PARTS.has(name):
 		return "the desk has no such part"
-	if _parts_rows != null:
-		_parts_rows.put("dispatch", name, Roll.clean_spec(PARTS[name], spec))
-	else:
-		_knobs[name] = Roll.clean_spec(PARTS[name], spec)
-	_touch()
+	_parts_rows.put(KEY, name, Roll.clean_spec(PARTS[name], spec))
 	_redress_live()
 	return ""
 
@@ -309,28 +261,30 @@ func _note() -> String:
 
 func _build() -> void:
 	add_theme_constant_override("separation", 8)
-	if _parts_rows == null:
-		_build_seed()
 	_about = Label.new()
 	_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_about.add_theme_font_size_override("font_size", 11)
 	add_child(_about)
-	_show_knobs()
 
 
-## The desk's number on a row of its own, for rows built with no generic rows to keep it on (a test).
-func _build_seed() -> void:
-	_seed_form = SchemaForm.bound({"seed": DispatchPart.FIELDS["seed"]}, func(k: String) -> Variant: return _knobs[k],
-		func(k: String, v: Variant) -> void:
-			_knobs[k] = int(v)
-			_touch()
-			_redress_live())
-	add_child(_seed_form)
+## Read once the card is up, then as the reading hands its words.
+func _enter_tree() -> void:
+	_read_again.call_deferred()
+
+
+## The note read again where it changed since it was last read and no read is under way (the one under way, landing, reads
+## again); a card out of the tree reads nothing.
+func _read_again() -> void:
+	var note := _note() if is_inside_tree() else _seen
+	if note == _seen or _read_task >= 0:
+		return
+	_seen = note
+	_say_about(note)
 
 
 ## What the script asks of the desk: its phones, its voices through them, and anything it gets wrong - read with its dates filled
 ## ([method Macros.dated]), as the show plays it, so a count's width is the count's and not its macro's. Read on a worker in the
-## app ([method _read]), taken as it lands; in a render and a test, here.
+## app ([method _read]), taken as it lands; in a render, here.
 func _say_about(body: String) -> void:
 	if _about == null:
 		return
@@ -339,7 +293,7 @@ func _say_about(body: String) -> void:
 	# (the made sounds looked up here: their library's cache is the app thread's)
 	var made := SoundEffects.made_in(body)
 	DispatchScript.warm()
-	if is_inside_tree() and not ShowFeed.render_waits():
+	if not ShowFeed.render_waits():
 		var box := [{}]
 		_read_box = box
 		_read_task = WorkerThreadPool.add_task(func() -> void: box[0] = DispatchRows._read(body, played, made), false, "the dispatch card's script")
@@ -382,16 +336,6 @@ func _notification(what: int) -> void:
 
 var _read_task := -1
 var _read_box: Array = [{}]
-
-
-func _show_knobs() -> void:
-	if _seed_form != null:
-		_seed_form.refresh()
-
-
-func _touch() -> void:
-	if _panel != null:
-		_panel.touch()
 
 
 ## The desk drawn again while the note plays: the seed and the parts' makes as they stand, in the reading's live document

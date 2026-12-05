@@ -1,6 +1,6 @@
 # A small core
 
-**Status.** Formats are data, and the frame's string reads are down to 87 functions (`HOT_PATH`). What remains is the layer
+**Status.** Formats are data, and the frame's string reads are down to 72 functions (`HOT_PATH`). What remains is the layer
 above the formats: the cards, the settings and the things they set. That layer is where most bespoke code still grows. One
 object is set from two cards and stored in two places. Every kind of thing has its own library, shelf, versions and refine.
 A slider's range, step and default are written by hand in fourteen dialects. This note is the audit of that layer, with
@@ -74,9 +74,16 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 - [x] The look facet takes its filters and each tonemapper's adjustments from the rows `Filters` and `Tonemaps` read
   (`data/filters.json`, `data/tonemaps.json`), named in its `properties_of` (`Facets.laid`), never copies held equal by a test
 - [ ] Pipeline as the `made` view, on `StepRows`
-- [ ] The Format card's own rows (`WorldRows`, `DeskRows`, `DispatchRows`, `PopupRows`, ...) as parts' facets
-- [ ] Change signals in place of the cards' polling (36 UI scripts run `_process`; `ghost.cfg`'s settings are announced and
-  followed, `Settings.watch`)
+- [x] The Format card's own rows as parts' facets: every setting is its part's row on `PartRows` (`DeskLookPart`,
+  `DispatchPart`, `SetPart`, `HandsPart`), set by `put` and taken back on `value_changed`; own rows keep no store (built alone,
+  their own `PartRows`, `PartRows.or_own`); the desk family's wiring is one helper (`FormatDesk`); the Dispatch desk reads its
+  script as the reading hands its words (`set_script_text`), the studio watches an episode's files as `episode_taken` says
+  another is up. Left: `TableRows` (not the Format card's), the episode check in `PartRows._process`, the films pumps
+- [ ] Change signals in place of the cards' polling (31 UI scripts run `_process`, from 36; `ghost.cfg`'s settings are
+  announced and followed, `Settings.watch`). Following a signal now: the chips (`CardRow`, a card's `visibility_changed`), a
+  component's × (`SidePanel.follow_detach`, Masking's as its export starts and ends), the Pictures card
+  (`Director.resolved_format_changed`, `ReadingPanel.episode_changed`), the Pipeline card's chip, the Environment card's
+  Level, the Episode card's frame and Pacing rows (each step's file watched), the upload's tags (the note's file and words)
 
 **4. One library**
 - [x] One version keeper (`KeptVersions`) for a delivery's tunings and an environment's elements
@@ -111,12 +118,12 @@ What is done and what is left, step by step ([The order](#the-order) has the why
   a read behind one caught, its typed twin passed); what it found typed: the reading a `TypesetPages.Reading` and a page's
   printed words a span (`page_span`), the clipped photos' stacks and covers, the bound book's `opens` taken once, the pen's
   gestures a `Pose`, the letter's framing on `PageState`'s action columns and a `Caught`
-- [ ] `PenWay.at` typed (a nib in place of `{p, lift, still}`; the writing at the table reads it too): `page_part._held_xf`
-  is listed until then
-- [ ] The heard words typed: their `t0` and `t1` are read each frame by the book's framing and turn, the clipped photos and
-  the pop-up's close
-- [ ] `HOT_FIRST` tells a memo's fill from a fallback: `if pose == null: pose = _tap_pose(base)` on a local hides what the
-  fallback reads
+- [x] `PenWay.at` typed: a `PenWay.Nib` (`p`, `lift`, `still`, `sheet`) read by the page, the pen, the gestures and the writing at
+  the table (`SheetWay`, `_pen_nib`, `_point_nib`, `_held_by_tip`); `page_part._held_xf` gone from `HOT_PATH`
+- [x] The heard words typed: `FormatPart.Heard` (`t0`, `t1`, read on as they grow) held by `TypesetPages.heard()`, read by the
+  book's framing and turn, the clipped photos and the pop-up's close
+- [x] `HOT_FIRST` tells a memo's fill from a fallback (`_hot_fallback`: a local its block gives another value and never stores is
+  followed); what it found typed (the gestures' taps and points at the lens as packed arrays)
 - [ ] `unsafe_call_argument` and `unsafe_cast` (26,000 and 9,000 sites, values read out of untyped dictionaries): once
   data is typed (steps 2 and 3)
 - [x] The spine's and the page's 27 questions as typed calls on `SpineState` and `PageState` (`QUESTIONS` 119 rows to 89,
@@ -133,13 +140,14 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 - [x] The table and its cards apart: `TablePart` (`table`: the plan, the table built from `table.json`, its things, the eye,
   the air, when each act falls) and `CardsPart` (`cards`: the deck, its shuffle, the faces, the box, the spread, the page), the
   cards reading the table through `TableState`; a show at a table that draws no cards deals none
-- [x] Group A: 13 of 14 scenes are declarations in `data/scenes/` played by `ScenePlay`, their scripts gone
-- [ ] Vapors (a layer's setting each frame, the tonal center as a signal)
+- [x] Group A: all 14 scenes are declarations in `data/scenes/` played by `ScenePlay`, their scripts gone; vapors's `live`
+  members set on its layer each frame from a `ShowValue`, the music's key a signal eased as a vector, byte-identical to its code
 - [ ] Group E on keys, with the cartoon
 - [ ] Group B on an elements layer: orbits and voxel_blocks declared (`Layer.Elements`), proven byte-identical; the other
   seven need what a mapping cannot say (a 3D eye, a terrain, a beat-kicked swirl), and the two cost more lines than they
   removed - whether the rest are ported, kept as code or retired is the author's call
-- [ ] Groups C, D, F and G
+- [ ] Groups C, D, F and G stay code: a port of each adds 12 to 42 lines, since it drops only a scene's 6 to 11 lines of glue
+  (next/legacy_as_data.md, "Why C, D, F and G stay code") - whether they stay, are made again or are retired is the author's call
 - [ ] The 3D scenes surveyed
 - [ ] `world/`'s subject code as kinds (a device a prop with a face program, never a part script)
 
@@ -246,14 +254,15 @@ version picker, "seen as built before it is kept") has to be built again in each
 - About 16k lines of card, section and row scripts. The largest cards each hold a whole subsystem: `EpisodeCard` (2,715
   lines: the episode's document, its pipeline steps, an inspector, the upload fields), `SoundCard` (1,736) and `YoutubeCard`
   (1,555).
-- The Format card's own rows that `PartRows` has not yet replaced: `WorldRows`, `DeskRows`, `DispatchRows`, `PopupRows`,
-  `LetterRows`, `TableRows`, `EpisodeDeskRows`, `BookHandRows` (2,491 lines).
+- The Format card's own rows keep no store of their own: each setting is a row on its part, drawn and stored by `PartRows`
+  (`WorldRows` 855 lines, `DeskRows` 549, `DispatchRows` 350, `PopupRows` 292, `LetterRows` 179, `EpisodeDeskRows` 146,
+  `BookHandRows` 30, `FormatDesk` 24; `TableRows`, 124, is the timeline inspector's).
 - Each card writes its own `capture` and `apply` (26 and 33 of them). Each has its own way of telling the show: 13 callers of
   `publish_live`, 28 of `touch()`. It reaches its panel through an untyped context bag of 37 keys, its `workspace` called by
   duck typing.
 - Cards may not name each other, and there is no shared store that announces a change, so cards poll. 36 UI scripts run
-  `_process`. The Pictures card checks the format four times a second, and the Pipeline card asks every section for its rows
-  four times a second while something is being made.
+  `_process` (31 now, from 36). The Pipeline card asks every section for its rows four times a second while something is
+  being made.
 
 ### 5. Strings where types belong
 
@@ -299,7 +308,7 @@ write.
 
 ### 10. Performance
 
-The frame is in good shape and improving: `HOT_PATH` lists 93 functions with 196 reads by name, most of them `world/`'s. What
+The frame is in good shape and improving: `HOT_PATH` lists 72 functions with 139 reads by name, most of them `world/`'s. What
 remains is mostly structural: the polling cards, five sound paths, values read by key, and how much code a launch compiles
 (the notes list's budget is 65,000 lines).
 
@@ -583,19 +592,19 @@ The numbers this work moves, as they are now. `docs.py` can report each one and 
 
 | Measure | Now |
 |---|---|
-| GDScript in `src/` | 321,353 lines, 698 files |
+| GDScript in `src/` | 329,696 lines, 729 files |
 | Card, section and row scripts | about 16,000 lines |
 | Libraries, shelves, versions and designers, by kind | 5,800 lines, plus 3,600 in card sections |
 | Ways to declare a setting | 14 |
 | Numeric rows writing their own step | 287 (118 of them `0.05`) |
 | `num` rows with no range | 291 |
 | Sliders and number boxes built by hand | 25, in 13 files |
-| UI scripts with `_process` | 36 |
+| UI scripts with `_process` | 31 |
 | Reads by string key | about 36,000 |
 | Functions returning `Dictionary` / untyped `Array` / typed `Array` | 1,970 / 1,110 / 4 |
 | Format questions, and those with one asker and one answerer | 117, 80 |
 | Agent toolsets | 20 files, 6,952 lines, 86 tools |
-| Frame functions reading by name (`HOT_PATH`) | 93, 196 reads |
+| Frame functions reading by name (`HOT_PATH`) | 72, 139 reads |
 | `legacy/` | 22,333 lines |
 | `ghost:` front matter across the author's notes | 2,162 lines, over 4,853 lines of words |
 

@@ -11,9 +11,9 @@ Every agent is a command-line tool you install yourself, and each keeps its own 
 
 | Command-line tool | Writer | Painter | Assistant | Ghost Notes' own tools |
 |---|---|---|---|---|
-| [Claude Code CLI](https://code.claude.com/docs/en/setup) | Claude (Claude Code CLI) | - | Claude Code CLI | yes |
-| [OpenAI Codex CLI](https://developers.openai.com/codex/cli) | OpenAI (Codex CLI) | OpenAI (Codex CLI) | Codex CLI (OpenAI) | yes |
-| [Grok Build CLI (xAI)](https://docs.x.ai/build/overview) | xAI (Grok Build CLI) | xAI (Grok Build CLI) | Grok Build CLI (xAI) | yes |
+| [Claude Code CLI](https://code.claude.com/docs/en/setup) | Claude (Claude Code CLI) | - | Claude Code CLI | - |
+| [OpenAI Codex CLI](https://developers.openai.com/codex/cli) | OpenAI (Codex CLI) | OpenAI (Codex CLI) | Codex CLI (OpenAI) | - |
+| [Grok Build CLI (xAI)](https://docs.x.ai/build/overview) | xAI (Grok Build CLI) | xAI (Grok Build CLI) | Grok Build CLI (xAI) | - |
 | [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) | Amazon Bedrock (AWS CLI) | Amazon Bedrock (AWS CLI) | - | - |
 
 A writer that takes **Ghost Notes' own tools** works in a loop: it calls a tool Ghost Notes serves while the app runs (build a thing, stand it on the table, photograph it), looks at what comes back and goes on (`AgentTools`). The card table's set dresser works that way when its writer can; any other writer is asked once and answers once.
@@ -68,7 +68,7 @@ Runs the Grok Build CLI (xAI). Source: [src/agent/text_gen.gd:717](../src/agent/
 
 ### `bedrock` - Amazon Bedrock (AWS CLI)
 
-_Models on Amazon Bedrock - Amazon's own Nova by default, and the open models Bedrock hosts - through the AWS CLI with your AWS credentials and region (aws configure). Billed per token to your AWS account; a model from another provider may subscribe the account to it through AWS Marketplace on first use._
+_Models on Amazon Bedrock - Amazon's own Nova by default, and the open models Bedrock hosts - through the AWS CLI with your AWS credentials and region (aws configure), and Ghost Notes' tools where a job serves them, answered inside the app. Billed per token to your AWS account; a model from another provider may subscribe the account to it through AWS Marketplace on first use._
 
 Models on Amazon Bedrock, through the AWS CLI: Amazon's own Nova (the default) and the open models Bedrock hosts, run on the machine's AWS credentials and region (`aws configure`), billed per token to that account.
 

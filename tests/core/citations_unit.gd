@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## citations_unit - a note's sources found by their shape and printed as the note asks ([code]src/core/citations.gd[/code]). No
 ## renderer.
@@ -50,16 +50,6 @@ Pratt, R. H. (1892). The advantages of mingling Indians with whites. Press of Ge
 
 Sandiford, M., & Nungak, Z. (Directors). (2006). *Qallunaat! Why white people are funny* [Film]. National Film Board of Canada.
 """
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## The wash washes the deck ([DeckShuffle], [method TablePlan.deck_count]). Over washes of the real plan:
 ##
@@ -39,7 +39,6 @@ const TOWER := 0.012
 ## that: a heap is a few cards thick where it is thickest.
 const MIXED_MOST := 0.01
 
-var _fails := 0
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -48,12 +47,6 @@ var subs: Subtitles
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

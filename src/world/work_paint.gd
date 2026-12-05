@@ -63,7 +63,7 @@ class ToolView:
 	var ch := ""                        # its channel, and whether it was built in place ([method WorkPaint.tool_of])
 	var has_x0 := false
 	var has_face := false               # whether it is held by its face too
-	var mm_or_6 := 6.0                  # its width (millimeters), 6 where it has none ([method WorkPaint._reach_of])
+	var mm_or_6 := 6.0                  # its width (millimeters), 6 where it has none ([method WorkPaint._reach_of_v])
 	var contacts := {}                  # name -> [ContactView]
 	var own: ContactView = null         # the way it is held where a name is none of its ways ([method WorkPaint._contact])
 
@@ -191,11 +191,12 @@ class HolderView:
 	var rest := Transform3D.IDENTITY
 
 
-## A program ([method Skins.program]) of a phase of a [PlanView] as a frame reads it: its keys, its pot, how its tool is held and
-## the key its holds are kept by, and those holds ([HeldKeys]) as last read.
+## A program ([method Skins.program]) of a phase of a [PlanView] as a frame reads it: its keys and the side each place is dabbed
+## with (`way_at`), its pot, how its tool is held and the key its holds are kept by, and those holds ([HeldKeys]) as last read.
 class ProgView:
 	var prog: Dictionary = {}
 	var keys: Array = []
+	var way_at := {}
 	var pot := ""
 	var contact := ""
 	var key := ""
@@ -378,6 +379,29 @@ class PressView:
 	var tex: Texture2D = null
 
 
+## A paint on the table ([member _creams]): its color, where it is taken up from (the table's space, as it stood), the thing it
+## is in and that thing's name, and whether it is a powder.
+class Cream:
+	var color := Color.BLACK
+	var at := Vector3.ZERO
+	var ti := -1
+	var name := ""
+	var powder := false
+
+
+## How a tool is held clear inside a pot's mouth ([method _pot_clear]): its axis (the table's space), its tip moved across the
+## mouth, and how far it is lifted (meters).
+class PotClear:
+	var axis := Vector3.UP
+	var off := Vector3.ZERO
+	var lift := 0.0
+
+	func _init(a: Vector3, o: Vector3, l: float) -> void:
+		axis = a
+		off = o
+		lift = l
+
+
 ## An act's own steps (seconds, at a hand's pace): fetched from where the tool rests to its work, a load from its paint, a rinse,
 ## a move between elements, and back where it was.
 const FETCH := 2.0
@@ -456,7 +480,8 @@ const BLOT_STEP := 0.012
 ## ...going over to the next place in this much of each blot, lifted
 const BLOT_OVER := 0.15
 ## ...and squeezed in the hand, at its hardest, this much thinner across its broad faces ([method _squeeze_of]), the press
-## reaching this share of half its narrower broad side ([method _squeeze_reach]) - pinched in its middle by a finger and thumb.
+## reaching this share of half its narrower broad side ([method _squeeze_reach_box]) - pinched in its middle by a finger and
+## thumb.
 const SQUEEZE_REACH := 0.6
 const SQUEEZE_MOST := 0.5
 ## A design's colors are the table's paints: an element is laid in the paint of the pot it is taken from ([method _pot_of]), as
@@ -742,9 +767,7 @@ var _holder_views: Array[HolderView] = []       # each skin's holder as a frame 
 var _plan_gen := 0
 var _last_view: PlanView = null   # the plan last read through [method _held_at]
 var _active: Array = []       # items whose time is now, as last found
-# [{color, at, ti, powder}] the paints on the table, creams and powders, where each is taken up from (the table's space, as it
-# stood)
-var _creams: Array = []
+var _creams: Array[Cream] = []   # the paints on the table, creams and powders
 ## What stands where the tools go ([method _map_tops]): the highest surface over each [constant TOPS_CELL] (-INF where none); its
 ## first cell's corner (the table's x, z) and how many cells across x and z. Made before the bake begins, only read after.
 var _tops := PackedFloat32Array()
@@ -995,9 +1018,13 @@ func prepare() -> void:
 				or not int(mat.get_shader_parameter("kind")) in [cream, powder]:
 				continue
 			var box: AABB = work._world_of(mi) * mi.get_aabb()
-			_creams.append({"color": mat.get_shader_parameter("color"),
-				"at": Vector3(box.get_center().x, box.end.y + 0.001, box.get_center().z), "ti": ti,
-				"powder": int(mat.get_shader_parameter("kind")) == powder})
+			var cr := Cream.new()
+			cr.color = mat.get_shader_parameter("color")
+			cr.at = Vector3(box.get_center().x, box.end.y + 0.001, box.get_center().z)
+			cr.ti = ti
+			cr.name = String((work.things[ti] as Dictionary)["name"])
+			cr.powder = int(mat.get_shader_parameter("kind")) == powder
+			_creams.append(cr)
 	# Who lays each element: the first act that paints it, in the order the reading comes to them; any later one goes over it
 	var pots := {}
 	for a: Variant in _in_reading_order(work.acts):
@@ -1190,18 +1217,13 @@ func _top_at(p: Vector3, reach: float) -> float:
 	return top
 
 
-## How far round its tip tool [param tool] ([method tool_of]) is as wide (meters, level).
-static func _reach_of(tool: Dictionary) -> float:
-	return float(tool.get("mm", 6.0)) * 0.0005 + TOPS_BESIDE
-
-
-## [method _reach_of] of tool view [param tv].
+## How far round its tip the tool of view [param tv] is as wide (meters, level).
 static func _reach_of_v(tv: ToolView) -> float:
 	return tv.mm_or_6 * 0.0005 + TOPS_BESIDE
 
 
 ## How high a way from [param pa] to [param pb] must lift (meters, at its highest; [param seed] its hand's) for a tool [param
-## reach] wide round its tip ([method _reach_of]) to pass [constant Work.CLEAR_GAP] over what stands under it, looked at
+## reach] wide round its tip ([method _reach_of_v]) to pass [constant Work.CLEAR_GAP] over what stands under it, looked at
 ## through its middle as a carry's is ([method Work._clearance]) - none for a way shorter than [constant
 ## Work.CLEAR_FROM], or nothing in it.
 func _lift_over(pa: Vector3, pb: Vector3, seed: int, reach: float) -> float:
@@ -1233,10 +1255,9 @@ func touches(tr: Dictionary) -> PackedInt32Array:
 		if ti >= 0 and not out.has(ti):
 			out.append(ti)
 	if String(tr.get("from", "")).is_empty():
-		for cr: Variant in _creams:
-			var ti := int((cr as Dictionary).get("ti", -1))
-			if ti >= 0 and not out.has(ti):
-				out.append(ti)
+		for cr in _creams:
+			if cr.ti >= 0 and not out.has(cr.ti):
+				out.append(cr.ti)
 	return out
 
 
@@ -1770,9 +1791,9 @@ func _from_picture() -> void:
 	var sd: Dictionary = skins[si]
 	var frame: Vector2 = sd["frame"]
 	var creams: Array = []
-	for cr: Variant in _creams:
-		if not bool((cr as Dictionary).get("powder", false)):
-			creams.append((cr as Dictionary)["color"])
+	for cr in _creams:
+		if not cr.powder:
+			creams.append(cr.color)
 	if creams.is_empty():
 		return
 	# (...the elements as their acts come in the reading, and the paint of the first that fills the whole surface the picture's
@@ -3632,7 +3653,7 @@ func plan_of(tr: Dictionary, d: float) -> Dictionary:
 				if tr.has("dry") and not thin:
 					pre.append({"kind": "dry", "len": _trip_len("dry", tool)})
 			pre.append({"kind": "load", "len": LOAD, "paint": pot, "from": String(tr.get("from", "")),
-				"side": _side_after(prog, -1)})
+				"side": _side_after(prog.get("way_at", {}), prog.get("keys", []), -1)})
 			loaded = pot
 			loaded_as = String(ed["paint"])
 			if not prog.has("pot"):
@@ -4253,6 +4274,7 @@ func _plan_view(plan: Dictionary, tr: Dictionary) -> PlanView:
 		var pg := ProgView.new()
 		pg.prog = prog
 		pg.keys = (prog as Dictionary)["keys"]
+		pg.way_at = (prog as Dictionary).get("way_at", {})
 		pg.pot = String((prog as Dictionary).get("pot", ""))
 		pg.contact = _contact_for_v(tv_hold, String((prog as Dictionary).get("manner", ""))) if not tv_hold.none else ""
 		pg.key = _held_key(prog, String(tr.get("_ch", "")), pg.contact)
@@ -4363,7 +4385,7 @@ static func _way(tool: Dictionary, h: Array) -> String:
 
 ## [method _trip_hold] of phase [param i] of plan view [param pv].
 func _trip_hold_in(pv: PlanView, i: int, T: float, near: Array = []) -> Array:
-	return _pot_hold(pv.kinds[i], pv.ph_from[i], pv.ph_paint[i], T, pv.tr, pv.ph_side[i], near)
+	return _pot_hold_v(pv.kinds[i], pv.ph_from[i], pv.ph_paint[i], T, pv.tr, pv.tv_end, pv.ph_side[i], near)
 
 
 ## The hold over trip [param ph]'s pot, cup or towel - a load on the side its element's first dab is pressed with - coming from
@@ -4373,13 +4395,11 @@ func _trip_hold(ph: Dictionary, T: float, tr: Dictionary, near: Array = []) -> A
 		String(ph.get("side", "")), near)
 
 
-## The side program [param prog]'s next dab after key [param k] is pressed with (`way_at`, by its place - a program laid from the
-## picture, [method _from_picture]), or "" - what a trip back to the pot loads.
-static func _side_after(prog: Dictionary, k: int) -> String:
-	var at: Dictionary = prog.get("way_at", {})
+## The side a program's next dab after key [param k] of [param keys] is pressed with ([param at], its `way_at`: by its place - a
+## program laid from the picture, [method _from_picture]), or "" - what a trip back to the pot loads.
+static func _side_after(at: Dictionary, keys: Array, k: int) -> String:
 	if at.is_empty():
 		return ""
-	var keys: Array = prog["keys"]
 	for j in range(k + 1, keys.size()):
 		var kk: Array = keys[j]
 		if int(kk[5]) == 0 and float(kk[4]) > 0.0:
@@ -4457,7 +4477,7 @@ func _surface_hold(si: int, prog: Dictionary, tau: float, T: float, tr: Dictiona
 		else ((skins[si] as Dictionary).get("held", {}) as Dictionary).get(_held_key(prog, String(tr.get("_ch", "")), contact),
 		{})
 	return _surface_hold_at(si, keys, contact, HeldKeys.of(kept), tau, T, tv, tr, String(tr.get("from", "")),
-		String(prog.get("pot", "")), int(tr.get("_hand", 0)), prog)
+		String(prog.get("pot", "")), int(tr.get("_hand", 0)), prog.get("way_at", {}))
 
 
 ## Phase [param i] of plan view [param pv] at [param tau] (seconds, a hand's own pace) into its program ([method
@@ -4472,14 +4492,14 @@ func _surface_hold_pv(pv: PlanView, i: int, tau: float, T: float) -> Variant:
 	if pg.kept_changed(kept):
 		pg.keep_kept(kept)
 	return _surface_hold_at(pv.si, pg.keys, pg.contact, pg.kp, tau, T, pv.tv_end, pv.tr, pv.from_name, pg.pot, pv.seed,
-		pg.prog)
+		pg.way_at)
 
 
-## [method _surface_hold] of program [param prog]'s [param keys], held [param contact], kept clear as [param kp] says, by tool
-## view [param tv] of track [param tr] (whose paint is from [param from_name], its program's pot [param pot], its hand [param
-## seed]).
+## [method _surface_hold] of a program's [param keys] (each place's side [param way_at]), held [param contact], kept clear as
+## [param kp] says, by tool view [param tv] of track [param tr] (whose paint is from [param from_name], its program's pot [param
+## pot], its hand [param seed]).
 func _surface_hold_at(si: int, keys: Array, contact: String, kp: HeldKeys, tau: float, T: float, tv: ToolView, tr: Dictionary,
-		from_name: String, pot_name: String, seed: int, prog: Dictionary) -> Variant:
+		from_name: String, pot_name: String, seed: int, way_at: Dictionary) -> Variant:
 	var tool := tv.tool
 	# the key it is past (they are in order of time)
 	var lo := 0
@@ -4521,7 +4541,7 @@ func _surface_hold_at(si: int, keys: Array, contact: String, kp: HeldKeys, tau: 
 		# ...to the paint it was loaded from: a track naming no `from` goes to the spot kept for none, not to the pot it began
 		# from
 		var trip_kind := "load" if at_a == 1 else "pick"
-		var pot := _pot_hold(trip_kind, from_name, pot_name if at_a == 1 else "", T, tr, _side_after(prog, k), near)
+		var pot := _pot_hold_v(trip_kind, from_name, pot_name if at_a == 1 else "", T, tr, tv, _side_after(way_at, keys, k), near)
 		# (...its way back to the work as large a share of the trip as its length needs - its program's trip is the painter's,
 		# three and a half seconds wherever the pot stands - and its way out told how long it has, [method _trip])
 		var trip_s := maxf(float(b[0]) - float(a[0]), 0.1)
@@ -5207,10 +5227,15 @@ func _spray_hold(si: int, xy: Vector2, off: float, press: float, T: float) -> Ar
 ## pot's mouth ([method _pot_clear]), lifted where it cannot be - a brush laid on what is under it, coming from [param near]
 ## ([method _laid_hold]).
 func _pot_hold(kind: String, from: String, paint: String, T: float, tr: Dictionary, side := "", near: Array = []) -> Array:
+	return _pot_hold_v(kind, from, paint, T, tr, _tv_of(_tool_or_none(tr)), side, near)
+
+
+## [method _pot_hold] by tool view [param tv] (track [param tr]'s tool, or none).
+func _pot_hold_v(kind: String, from: String, paint: String, T: float, tr: Dictionary, tv: ToolView, side := "",
+		near: Array = []) -> Array:
 	var name := String(tr.get(kind, "")) if kind in ["rinse", "dry"] else from
 	var p := _source_of(kind, name, paint, T)
-	var tool := _tool_or_none(tr)
-	var tv := _tv_of(tool)
+	var tool := tv.tool
 	var contact := _contact_for_v(tv, "", kind) if not tv.none else ""
 	# ...loaded on the side it dabs with: its face pressed onto the paint for the face's prints, a corner tapped for a corner's
 	if kind == "load" and not side.is_empty() and tv.contacts.has(side):
@@ -5220,18 +5245,18 @@ func _pot_hold(kind: String, from: String, paint: String, T: float, tr: Dictiona
 	# ...coming in over its rim: a cup's water lies well under it ([constant RIM_CLEAR])
 	if name.is_empty() and kind == "load" and not paint.is_empty():
 		var cr := _cream_near(paint)
-		if not cr.is_empty() and int(cr.get("ti", -1)) >= 0:
-			name = String((work.things[int(cr["ti"])] as Dictionary)["name"])
+		if cr != null and cr.ti >= 0:
+			name = cr.name
 	var rise := TRIP_LIFT
-	var mouth := {}
+	var mouth: Work.Mouth = null
 	if not name.is_empty() and not name.contains("."):
-		mouth = work._mouth_of(name, T)
-		if not mouth.is_empty():
-			rise = maxf(rise, float((mouth["at"] as Vector3).y) + RIM_CLEAR - p.y)
+		mouth = work._mouth_at(name, T)
+		if mouth != null:
+			rise = maxf(rise, mouth.at.y + RIM_CLEAR - p.y)
 	# ...a brush laid on its paint, the cup's floor or the towel, a share of its hairs on their side along it ([method
 	# _laid_hold])
 	if kind in ["load", "rinse", "dry"]:
-		var laid := _laid_hold(kind, name, tool, contact, p, rise, {} if kind == "dry" else mouth, T, near)
+		var laid := _laid_hold(kind, name, tv, contact, p, rise, null if kind == "dry" else mouth, T, near)
 		if not laid.is_empty():
 			return laid
 	# ...and its body inside the mouth as it is drawn, never through the wall - pressed flat on its paint, a load ([method
@@ -5241,19 +5266,19 @@ func _pot_hold(kind: String, from: String, paint: String, T: float, tr: Dictiona
 	# ...or, a face too broad for the mouth, laid over it flat: resting on the rim either side, its middle pushed down into the
 	# paint as it is pressed ([constant DRAPE_CLEAR], [method _drape_on]) - its hold's last, the mouth (`Vector4(x, rim, z, how
 	# wide inside its wall)`)
-	if kind == "load" and contact == "face" and not is_nan(floor_y) and not mouth.is_empty() \
-		and _wider_than_v(tv, contact, float(mouth["r"]) - POT_WALL):
-		var at: Vector3 = mouth["at"]
+	if kind == "load" and contact == "face" and not is_nan(floor_y) and mouth != null \
+		and _wider_than_v(tv, contact, mouth.r - POT_WALL):
+		var at := mouth.at
 		return [Vector3(p.x, at.y + DRAPE_CLEAR, p.z), Vector3.UP, 1.0, false, TRIP_LIFT, contact, floor_y, Vector3.ZERO,
 			Vector3.ZERO,
-			Vector4(p.x, at.y, p.z, float(mouth["r"]) - POT_WALL)]
+			Vector4(p.x, at.y, p.z, mouth.r - POT_WALL)]
 	var lifted := 0.0
-	if not tv.none and not mouth.is_empty() and kind != "dry":
+	if not tv.none and mouth != null and kind != "dry":
 		var cl := _pot_clear(name, tool, contact, p, axis, mouth, floor_y)
-		axis = cl["axis"]
-		p += (cl["off"] as Vector3) + Vector3.UP * float(cl["lift"])
-		rise = maxf(rise - float(cl["lift"]), TRIP_LIFT)
-		lifted = float(cl["lift"])
+		axis = cl.axis
+		p += cl.off + Vector3.UP * cl.lift
+		rise = maxf(rise - cl.lift, TRIP_LIFT)
+		lifted = cl.lift
 	# ...a brush on its paint or the towel, pressed onto it and kept on it ([method _lay_on_plane]): how high the surface is under
 	# it - the paint's own, under where it goes in, not its pot's box - and which way it faces; none where it had to be lifted
 	# clear of the pot's wall, which pressing it down would go through
@@ -5265,7 +5290,8 @@ func _pot_hold(kind: String, from: String, paint: String, T: float, tr: Dictiona
 	return [p, axis, 1.0, false, rise, contact, floor_y]
 
 
-## Brush [param tool] laid on its paint, the water cup's floor or the towel ([constant LAY_SHARE]): the hold for trip [param kind]
+## The brush of view [param tv] laid on its paint, the water cup's floor or the towel ([constant LAY_SHARE]): the hold for trip
+## [param kind]
 ## to [param name], its straight tip over [param p] (where its paint is taken, [method _source_of]), coming in [param rise] over
 ## that, held [param contact] - pushed down until that share of its hairs lie along the surface, `[tip, axis, 1, false, how far
 ## over it the tool comes in and leaves, the way it is held, the surface's height, its normal, the way a flat brush lies
@@ -5273,9 +5299,8 @@ func _pot_hold(kind: String, from: String, paint: String, T: float, tr: Dictiona
 ## lies under it, nothing of that lean keeps inside, or its hairs hardly bend (a cotton tip's, [constant Bristles.KINDS]'
 ## `bends`). A flat brush coming from [param near] keeps the roll it had there ([method _way_from]) and is leaned across its
 ## broadside, so its flat lies on the surface.
-func _laid_hold(kind: String, name: String, tool: Dictionary, contact: String, p: Vector3, rise: float, mouth: Dictionary,
+func _laid_hold(kind: String, name: String, tv: ToolView, contact: String, p: Vector3, rise: float, mouth: Work.Mouth,
 	T: float, near: Array = []) -> Array:
-	var tv := _tv_of(tool)
 	if tv.kind != "brush" or not tv.has_hair or tv.bends < 0.5:
 		return []
 	var level := p.y if kind == "dry" \
@@ -5321,21 +5346,20 @@ func _laid_hold(kind: String, name: String, tool: Dictionary, contact: String, p
 		var down_by := (x * tv.hair_root).y - (level + LAY_CLEAR + Bristles.lay_over(-d.y, hl, LAY_SHARE))
 		h[0] = p - Vector3.UP * down_by
 		h[4] = rise + down_by
-		if mouth.is_empty() or _laid_inside(h, tool, mouth):
+		if mouth == null or _laid_inside(h, tv, mouth):
 			found = h
 			break
 	_pots[key] = found
 	return found.duplicate()
 
 
-## Whether brush [param tool] held laid as [param h] ([method _laid_hold]) keeps inside [param mouth]: its own surface under the
-## rim, and its hairs' tip laid out along its paint, inside the wall - with room to be worked round in it ([constant LOAD_SWIRL])
-## and drawn toward its handle as it comes up, half as far again ([method _load_swirl]).
-func _laid_inside(h: Array, tool: Dictionary, mouth: Dictionary) -> bool:
-	var tv := _tv_of(tool)
+## Whether the brush of view [param tv] held laid as [param h] ([method _laid_hold]) keeps inside [param mouth]: its own surface
+## under the rim, and its hairs' tip laid out along its paint, inside the wall - with room to be worked round in it ([constant
+## LOAD_SWIRL]) and drawn toward its handle as it comes up, half as far again ([method _load_swirl]).
+func _laid_inside(h: Array, tv: ToolView, mouth: Work.Mouth) -> bool:
 	var x := _node_at_v(h, tv, tv.x0)
-	var at: Vector3 = mouth["at"]
-	var r := float(mouth["r"])
+	var at := mouth.at
+	var r := mouth.r
 	for s in tv.points:
 		var q := x * (s as Vector3)
 		if q.y < at.y and Vector2(q.x - at.x, q.z - at.z).length() > r - CLEAR_WALL - LOAD_SWIRL * 1.5:
@@ -5371,10 +5395,9 @@ static func _wider_than_v(tv: ToolView, contact: String, r: float) -> bool:
 ## _pressed_into]: of every part of it under the rim of [param mouth] as it is drawn (what would go under the paint's surface
 ## [param floor_y] (none: NAN) pressed flat on it, [method _flat_lift]) none past its wall ([constant CLEAR_WALL]). The way
 ## nearest [param want] with its tip nearest the mouth's middle that is ([constant POT_OFFS] across it), else the least past,
-## lifted until what is past is over the rim - `{axis (the table's space), off (its tip moved across the mouth), lift (meters)}`,
-## found once ([member _pots]).
-func _pot_clear(name: String, tool: Dictionary, contact: String, p: Vector3, want: Vector3, mouth: Dictionary,
-	floor_y := NAN) -> Dictionary:
+## lifted until what is past is over the rim - found once ([member _pots]).
+func _pot_clear(name: String, tool: Dictionary, contact: String, p: Vector3, want: Vector3, mouth: Work.Mouth,
+	floor_y := NAN) -> PotClear:
 	var tv := _tv_of(tool)
 	var key := "%s|%s|%s|%.4f" % [name, tv.ch, contact, p.y]
 	if _pots.has(key):
@@ -5384,9 +5407,9 @@ func _pot_clear(name: String, tool: Dictionary, contact: String, p: Vector3, wan
 	var grip_l: Vector3 = c["grip"]
 	var x0b: Basis = tv.x0.basis
 	var v0 := (x0b * (grip_l - tip_l)).normalized()
-	var at: Vector3 = mouth["at"]
+	var at := mouth.at
 	var flat := not is_nan(floor_y)
-	var r := float(mouth["r"]) - (POT_WALL if flat else CLEAR_WALL)
+	var r := mouth.r - (POT_WALL if flat else CLEAR_WALL)
 	var pts: PackedVector3Array = tv.points
 	# (as far into its paint as it is ever pushed, [method _trip])
 	var give := _pressed_into_v(tv, contact)
@@ -5414,7 +5437,7 @@ func _pot_clear(name: String, tool: Dictionary, contact: String, p: Vector3, wan
 				if worst > stop:
 					break
 		return Vector2(worst, under)
-	var out := {"axis": want, "off": Vector3.ZERO, "lift": 0.0}
+	var out := PotClear.new(want, Vector3.ZERO, 0.0)
 	if not pts.is_empty() and (past.call(want, Vector3.ZERO, 0.0) as Vector2).x > 0.0:
 		var ways := _ways_round([Vector3.UP], want, contact)
 		var best := want
@@ -5433,7 +5456,7 @@ func _pot_clear(name: String, tool: Dictionary, contact: String, p: Vector3, wan
 			for off: Variant in offs:
 				var o: Vector2 = past.call(ax, off, least)
 				if o.x <= 0.0:
-					out = {"axis": ax, "off": off, "lift": 0.0}
+					out = PotClear.new(ax, off, 0.0)
 					found = true
 					break
 				if o.x < least:
@@ -5443,7 +5466,7 @@ func _pot_clear(name: String, tool: Dictionary, contact: String, p: Vector3, wan
 			if found:
 				break
 		if not found:
-			out = {"axis": best, "off": best_off, "lift": (past.call(best, best_off, INF) as Vector2).y + RIM_CLEAR * 0.3}
+			out = PotClear.new(best, best_off, (past.call(best, best_off, INF) as Vector2).y + RIM_CLEAR * 0.3)
 	_pots[key] = out
 	return out
 
@@ -5514,15 +5537,15 @@ static func _press_point(g: Dictionary, ps: PressHold, q: Vector3, n_own: Vector
 
 
 ## The paint on the table nearest [param paint]'s color ([member _creams]) - of its powders alone, its creams alone ([param
-## powder] 1, 0), or of either (-1) - or empty.
-func _cream_near(paint: String, powder := -1) -> Dictionary:
+## powder] 1, 0), or of either (-1) - or null.
+func _cream_near(paint: String, powder := -1) -> Cream:
 	var best := INF
-	var got := {}
+	var got: Cream = null
 	var want := Color.html(paint)
-	for cr: Variant in _creams:
-		if powder >= 0 and bool((cr as Dictionary)["powder"]) != (powder == 1):
+	for cr in _creams:
+		if powder >= 0 and cr.powder != (powder == 1):
 			continue
-		var c: Color = (cr as Dictionary)["color"]
+		var c := cr.color
 		var dd := Vector3(c.r - want.r, c.g - want.g, c.b - want.b).length()
 		if dd < best:
 			best = dd
@@ -5542,13 +5565,13 @@ func _source_of(kind: String, from: String, paint: String, T: float) -> Vector3:
 	if not from.is_empty():
 		if from.contains("."):
 			return work.place_of(from, _work_spot(), T)
-		var mouth := work._mouth_of(from, T)
-		if not mouth.is_empty():
-			var at: Vector3 = mouth["at"]
+		var mouth := work._mouth_at(from, T)
+		if mouth != null:
+			var at := mouth.at
 			var y := work._surface_under(from.get_slice("/", 0), at, T)
 			# ...a dry, or a thing with no inside (its "mouth" its top), at its surface: the millimeter over a vessel's floor
 			# would hold every dry that far over the towel
-			if not is_nan(y) and (kind == "dry" or (float(mouth["r"]) <= 0.0101 and at.y - y < 0.002)):
+			if not is_nan(y) and (kind == "dry" or (mouth.r <= 0.0101 and at.y - y < 0.002)):
 				return Vector3(at.x, y, at.z)
 			return Vector3(at.x, (y + 0.001) if not is_nan(y) and y < at.y else at.y - (0.02 if kind == "rinse" else 0.006), at.z)
 		var ti := work._thing_named(from.get_slice("/", 0))
@@ -5556,8 +5579,8 @@ func _source_of(kind: String, from: String, paint: String, T: float) -> Vector3:
 			return work.place_of(from.get_slice("/", 0) + ".top", _work_spot(), T)
 	if not paint.is_empty():
 		var cr := _cream_near(paint)
-		if not cr.is_empty():
-			return cr["at"]
+		if cr != null:
+			return cr.at
 	var spot := _work_spot()
 	return spot + Vector3(0.12, 0.06, 0.05)
 
@@ -6334,16 +6357,16 @@ func _pot_of(tr: Dictionary, el: Dictionary) -> String:
 		from = String((el["plan"] as Dictionary).get("pot", ""))
 	if not from.is_empty():
 		var ti := work._thing_named(from.get_slice("/", 0).get_slice(".", 0))
-		var got := {}
-		for cr: Variant in _creams:
-			if int((cr as Dictionary)["ti"]) == ti and (got.is_empty() or bool((cr as Dictionary)["powder"]) == powder):
+		var got: Cream = null
+		for cr in _creams:
+			if cr.ti == ti and (got == null or cr.powder == powder):
 				got = cr
-		if not got.is_empty():
-			return "#" + Color(got["color"]).to_html(false)
+		if got != null:
+			return "#" + got.color.to_html(false)
 	var near := _cream_near(own, 1 if powder else 0)
-	if near.is_empty():
+	if near == null:
 		near = _cream_near(own)
-	return "#" + Color(near["color"]).to_html(false) if not near.is_empty() else own
+	return "#" + near.color.to_html(false) if near != null else own
 
 
 ## How thick a pot's paint [param pot] is laid for an element designed [param paint] (0-1, times its opacity): as thin as brings
@@ -6388,13 +6411,8 @@ static func _squeeze_box(box: AABB, press: float) -> Vector4:
 	return Vector4(across.x, across.y, across.z, clampf(press, 0.0, 1.0) * SQUEEZE_MOST)
 
 
-## ...and where a finger and thumb pinch it: how far from its middle the press reaches (its own space), a share of half its
-## narrower broad side (prop_common.gdshaderinc's `squeeze_reach`).
-static func _squeeze_reach(tool: Dictionary) -> float:
-	return _squeeze_reach_box(tool.get("box", AABB()))
-
-
-## [method _squeeze_reach] of a sponge whose box is [param box].
+## Where a finger and thumb pinch a sponge whose box is [param box]: how far from its middle the press reaches (its own space),
+## a share of half its narrower broad side (prop_common.gdshaderinc's `squeeze_reach`).
 static func _squeeze_reach_box(box: AABB) -> float:
 	var k := 0 if box.size.x <= box.size.y and box.size.x <= box.size.z else (1 if box.size.y <= box.size.z else 2)
 	var broad := INF
@@ -6491,15 +6509,11 @@ func pressed_drawn(mat: ShaderMaterial, si: int, v: Vector3, n: Vector3) -> Vect
 	return v if is_nan(lands.w) else p_out * Vector3(lands.x, lands.y, lands.z)
 
 
-## Tool [param tool], its node at [param node_w], pressed onto the level surface at [param floor_y] (the table's space): in its
-## node's space, `[Vector4(the surface's normal toward it, how far along that the surface is), Vector3(how far the deepest of it
-## went past it, the band over it that gives, how far it spreads - [constant FLAT_BAND], [constant FLAT_SPREAD]), the deepest of
-## it]` - empty when none of it is past the surface. prop_common.gdshaderinc's `flat_on`, `flat_by` and `flat_at`.
-static func _flat_on(node_w: Transform3D, floor_y: float, tool: Dictionary) -> Array:
-	return _flat_on_pts(node_w, floor_y, tool.get("points", PackedVector3Array()))
-
-
-## [method _flat_on] of a tool's own surface [param pts] (its node's space).
+## A tool whose own surface is [param pts] (its node's space), its node at [param node_w], pressed onto the level surface at
+## [param floor_y] (the table's space): in its node's space, `[Vector4(the surface's normal toward it, how far along that the
+## surface is), Vector3(how far the deepest of it went past it, the band over it that gives, how far it spreads - [constant
+## FLAT_BAND], [constant FLAT_SPREAD]), the deepest of it]` - empty when none of it is past the surface.
+## prop_common.gdshaderinc's `flat_on`, `flat_by` and `flat_at`.
 static func _flat_on_pts(node_w: Transform3D, floor_y: float, pts: PackedVector3Array) -> Array:
 	# a point's height over it is its node's `row` (the world's up, in the node's space) - scaled as the node is
 	var row := Vector3(node_w.basis.x.y, node_w.basis.y.y, node_w.basis.z.y)
@@ -6525,7 +6539,7 @@ static func _flat_on_pts(node_w: Transform3D, floor_y: float, pts: PackedVector3
 ## its node's space, the way up and how high its face is (`on`), the mouth's middle and width (`at`), how far its face's middle
 ## goes down, its back further under the finger, how thick it is and how wide the finger presses (`by`) -
 ## prop_common.gdshaderinc's `drape_*` - and the paint's surface its middle is drawn flat on (`flat_on`, `flat_by`, `flat_at`, as
-## [method _flat_on]'s).
+## [method _flat_on_pts]'s).
 static func _drape_on(node_w: Transform3D, drape: Vector4, floor_y: float, press: float, tool: Dictionary) -> Dictionary:
 	var dv := _drape_at(node_w, drape, floor_y, press, tool.get("points", PackedVector3Array()))
 	return {"on": dv.on, "at": dv.at, "by": dv.by, "flat_on": dv.flat_on, "flat_by": dv.flat_by, "flat_at": dv.flat_at}

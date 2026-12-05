@@ -39,8 +39,7 @@ func _init() -> void:
 	for side: Variant in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 10)
 	bg.add_child(margin)
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 8)
+	var col := Controls.column(8)
 	margin.add_child(col)
 	_said = Label.new()
 	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

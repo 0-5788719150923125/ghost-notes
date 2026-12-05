@@ -68,8 +68,7 @@ func _ready() -> void:
 	add_child(_pick)
 
 	# One box with a picker for which style it edits: pictures and sketches are briefed separately.
-	var srow := HBoxContainer.new()
-	srow.add_theme_constant_override("separation", 8)
+	var srow := Controls.row(8)
 	add_child(srow)
 	_kind_row = srow
 	_kind_label = Label.new()
@@ -109,12 +108,9 @@ func _ready() -> void:
 		_seen = "")
 	add_child(_style)
 
-	var rrow := HBoxContainer.new()
-	rrow.add_theme_constant_override("separation", 8)
+	var rrow := Controls.row(8)
 	add_child(rrow)
-	var rl := Label.new()
-	rl.text = "References"
-	rl.add_theme_font_size_override("font_size", 12)
+	var rl := Controls.label("References", 12)
 	rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rrow.add_child(rl)
 	var imp := Button.new()
@@ -147,8 +143,7 @@ func _ready() -> void:
 	add_child(_status)
 
 	# Generate all, here and on the Pipeline card's heading ([Section]): one function behind both; beside it Delete all
-	var all_row := HBoxContainer.new()
-	all_row.add_theme_constant_override("separation", 6)
+	var all_row := Controls.row(6)
 	add_child(all_row)
 	_all = Button.new()
 	_all.focus_mode = Control.FOCUS_NONE
@@ -243,9 +238,7 @@ func _refresh() -> void:
 	for im: Variant in _images:
 		_list.add_child(_row(im))
 	if _images.is_empty():
-		var none := Label.new()
-		none.text = "  (no image marks in the note's words - Edit lists them)"
-		none.add_theme_font_size_override("font_size", 11)
+		var none := Controls.label("  (no image marks in the note's words - Edit lists them)", 11)
 		none.modulate = Color(1, 1, 1, 0.6)
 		_list.add_child(none)
 	var n := Illustrations.busy()
@@ -370,17 +363,12 @@ func _row(im: Dictionary) -> Control:
 	en.opens.append(acts)
 	if vs.size() > 1:
 		for step: Variant in [-1, 1]:
-			var b := Button.new()
-			b.text = "‹" if step < 0 else "›"
-			b.focus_mode = Control.FOCUS_NONE
-			b.tooltip_text = "Show the %s version." % ("previous" if step < 0 else "next")
+			var b := Controls.button("‹" if step < 0 else "›", "Show the %s version." % ("previous" if step < 0 else "next"),
+				func() -> void: Illustrations.select_version(key, at + step))
 			b.disabled = at + step < 0 or at + step >= vs.size()
-			b.pressed.connect(func() -> void: Illustrations.select_version(key, at + step))
 			acts.add_child(b)
-	var go := Button.new()
-	go.focus_mode = Control.FOCUS_NONE
-	go.text = "Regenerate" if not path.is_empty() else "Generate"
-	go.tooltip_text = Rules.job("pictures/painter", "again", {"made": not path.is_empty()})
+	var go := Controls.button("Regenerate" if not path.is_empty() else "Generate",
+		Rules.job("pictures/painter", "again", {"made": not path.is_empty()}))
 	if clip:
 		go.tooltip_text = _loop_tip(not path.is_empty())
 	if im.has("url"):
@@ -419,10 +407,8 @@ func _row(im: Dictionary) -> Control:
 ## Import a picture from disk for [param im] instead of painting one: it lands as a new version, so it
 ## and painted ones can be stepped between, and deleting it brings the last one back.
 func _import_button(im: Dictionary) -> Button:
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.text = "Import…"
-	b.tooltip_text = "Use a picture from disk for this one. Any current picture is kept as an earlier version."
+	var b := Controls.button("Import…",
+		"Use a picture from disk for this one. Any current picture is kept as an earlier version.")
 	b.disabled = Illustrations.read_only()
 	if im.has("clip"):
 		b.tooltip_text = ("Use a video from disk for this clip (the script names %s): %s\n\nDecoded into frames, %d fps and "
@@ -852,8 +838,7 @@ func _refresh_refs() -> void:
 		return
 	for i in list.size():
 		var p := ProjectSettings.globalize_path(String(list[i]))
-		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 0)
+		var box := Controls.column(0)
 		var t := TextureRect.new()
 		t.custom_minimum_size = Vector2(REF_THUMB, REF_THUMB)
 		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -861,11 +846,8 @@ func _refresh_refs() -> void:
 		t.texture = _thumb(p, REF_THUMB * 2)
 		t.tooltip_text = p
 		box.add_child(t)
-		var x := Button.new()
-		x.text = "×"
+		var x := Controls.button("×", "Stop using this reference. Pictures already made are kept, marked stale.")
 		x.flat = true
-		x.focus_mode = Control.FOCUS_NONE
-		x.tooltip_text = "Stop using this reference. Pictures already made are kept, marked stale."
 		var at := i
 		x.pressed.connect(func() -> void:
 			Illustrations.remove_reference(at, _style_kind)

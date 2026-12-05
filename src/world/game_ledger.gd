@@ -348,8 +348,10 @@ const DEPTHS := ["near", "far"]
 ## empty ([param p] `set`, its `looks` the first time it is named), the ANGLE it is seen from ([constant StickerPoses.ANGLES], its
 ## wide where unsaid), where in it (`where`: left, middle, right), its CAST left to right - each `{who, pose}` for a character in
 ## a pose ([StickerPoses]) or `{thing}` for an object that matters, either with `looks` and `height` (centimeters) the first time
-## it is drawn, `facing` (left, right) and `depth` (near, far) where it matters - who or what the camera is CLOSE on, and its
-## EFFECTS. Named again, a set, character or thing is drawn as it was. A refusal says what is wrong, and nothing happened.
+## it is drawn, `facing` (left, right), `depth` (near, far) and `view` (the way they are seen, [member FigureBody.VIEWS]) where it
+## matters, and `shadow` true for someone overtaken by something dark ([member CelPuppet.shadowed]) - who or what the camera is
+## CLOSE on and how close (`shot`, [constant StickerPoses.SHOTS]), and its EFFECTS. Named again, a set, character or thing is
+## drawn as it was. A refusal says what is wrong, and nothing happened.
 func page(p: Dictionary) -> Dictionary:
 	var where := String(p.get("set", "")).strip_edges()
 	if where.is_empty():
@@ -395,6 +397,11 @@ func page(p: Dictionary) -> Dictionary:
 		var depth := String(d.get("depth", "")).strip_edges().to_lower()
 		if depth in DEPTHS:
 			m["depth"] = depth
+		var view := String(d.get("view", "")).strip_edges().to_lower()
+		if not thing and FigureBody.VIEWS.has(view) and view != FigureBody.FIRST_VIEW:
+			m["view"] = view
+		if not thing and d.get("shadow") is bool and bool(d["shadow"]):
+			m["shadow"] = true
 		cast.append(m)
 	var close := String(p.get("close", "")).strip_edges()
 	if not close.is_empty() and not said.has(close.to_lower()):
@@ -415,6 +422,9 @@ func page(p: Dictionary) -> Dictionary:
 		for m: Variant in cast:
 			if String((m as Dictionary).get("who", (m as Dictionary).get("thing", ""))).to_lower() == close.to_lower():
 				e["close"] = String((m as Dictionary).get("who", (m as Dictionary).get("thing", "")))
+		var shot := String(p.get("shot", "")).strip_edges().to_lower()
+		if StickerPoses.SHOTS.has(shot):
+			e["shot"] = shot
 	apply(e)
 	var words := "the picture is up: %s%s%s" % [where, (" (" + String(StickerPoses.ANGLES[angle]["label"]).to_lower() + ")") if angle != "wide" else "", (", with " + ", ".join(cast.map(func(m: Dictionary) -> String: return String(m.get("who", m.get("thing", ""))) + (" (" + StickerPoses.label(String(m["pose"])) + ")" if m.has("pose") else "")))) if not cast.is_empty() else ", empty"]
 	if new_set:

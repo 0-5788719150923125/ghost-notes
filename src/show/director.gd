@@ -17,6 +17,7 @@ extends ShowFeed
 signal scene_cut                      # a new scene just took the stage (see main's governor)
 signal filters_changed                # the look over the whole picture changed (see [Filters])
 signal format_changed                 # the remembered format changed; rows that follow it re-show
+signal resolved_format_changed        # what [method resolved_format] answers may have changed: a pick, a pin or a pin let go
 signal frame_changed                  # the frame (or what the format allows of it) changed: the stage refits
 
 
@@ -285,8 +286,7 @@ func set_pacing(v: float) -> void:
 ## none must not inherit the last note's). Each goes through its setter, so the signals fire and the
 ## settings file an export render reads agrees.
 func reset_show() -> void:
-	format_override = ""
-	_pinned_by = 0
+	_override("", 0)
 	set_format("full")
 	set_frame("landscape")
 	set_pacing(1.0)
@@ -469,6 +469,7 @@ func set_format(key: String) -> void:
 	format = key
 	_save_pacing()
 	format_changed.emit()
+	resolved_format_changed.emit()
 	# a format that cannot be shown in the chosen frame falls back to landscape: the stage refits
 	frame_changed.emit()
 
@@ -631,8 +632,7 @@ func fisheye() -> float:
 ## its format (the card table, the Actor), as it enters the tree. A Letter or Dispatch desk is the
 ## Format card's format, so it is [member format] itself.
 func pin_format(key: String, by: Object) -> void:
-	format_override = key
-	_pinned_by = by.get_instance_id()
+	_override(key, by.get_instance_id())
 
 
 ## Let go of the pin as [param by] leaves - only its own pin: a note reopened for a component change
@@ -640,8 +640,16 @@ func pin_format(key: String, by: Object) -> void:
 ## frame later, must not release the new card's pin.
 func unpin_format(by: Object) -> void:
 	if _pinned_by == by.get_instance_id():
-		format_override = ""
-		_pinned_by = 0
+		_override("", 0)
+
+
+## [member format_override] set to [param key] by the instance [param by] (0 for none), told where that changes what resolves.
+func _override(key: String, by: int) -> void:
+	var was := resolved_format()
+	format_override = key
+	_pinned_by = by
+	if resolved_format() != was:
+		resolved_format_changed.emit()
 
 
 ## The format this run uses: `--format NAME` if given and known, else the remembered setting. Read by

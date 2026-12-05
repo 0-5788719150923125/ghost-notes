@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## stage_keys_unit - a stage's flags: a value that changes at a moment, eased before or after it, and holds
 ## ([StageKeys]; next/editing.md).
@@ -12,8 +12,6 @@ extends "res://tests/unit_case.gd"
 ##   - keys are a stage entry's flags on its Timeline: lane "camera", seekable (the `time` engine) where its
 ##     verbs are not, each its key's place in the storyboard;
 ##   - the control: a key naming no field, and one whose value is not its field's kind, are said and left out.
-
-var _fails := 0
 
 
 func _initialize() -> void:
@@ -90,9 +88,3 @@ func _initialize() -> void:
 		return
 	print("stage_keys_unit: %d FAILED" % _fails)
 	quit(1)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

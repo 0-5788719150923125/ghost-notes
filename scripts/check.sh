@@ -20,9 +20,9 @@
 # WHICH TESTS. Every tests/<folder>/*_check.gd on disk (and the few cross-cutting ones at the top
 # of tests/) - a new test needs no edit here. The folders mirror src/: a test lives in the folder of
 # what it holds, which is what `--for` reads (below). A test's name is unique. How each runs
-# is read off the test: `extends SceneTree` runs under `godot --script`, anything else is a
+# is read off the test: `extends SceneTree` (or tests/check_case.gd) runs under `godot --script`, anything else is a
 # boot probe (tests/run_boot_probe.sh: the real app with its autoloads, in a scene of its
-# own, read-only). A test that needs a REAL RENDERER is named in GPU below - a pixel read
+# own, read-only; tests/probe_case.gd gives one its `_ok`). A test that needs a REAL RENDERER is named in GPU below - a pixel read
 # back under --headless is null - and runs only with --gpu, under xvfb, never in a window.
 # Four more: `parse` (the editor's own load of every script, first, because a parse error
 # fails every test after it in a less readable way), `scene_smoke` (tests/run_scene_smoke.sh,
@@ -161,7 +161,7 @@ for f in tests/*_check.gd tests/*/*_check.gd tests/legacy/*/*_check.gd; do
 	path_of[$n]="$f"
 done
 kind_of() {  # script | probe
-	if grep -qE '^extends SceneTree' "${path_of[$1]}"; then echo script; else echo probe; fi
+	if grep -qE '^extends (SceneTree|"res://tests/check_case.gd")' "${path_of[$1]}"; then echo script; else echo probe; fi
 }
 timeout_of() {
 	local t p="${path_of[$1]:-}"

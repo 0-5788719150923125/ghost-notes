@@ -26,3 +26,11 @@ static func place(dock: Node, root: Control, margin: float, height: float, claim
 	if ch != null:
 		ch.claim_bottom(claim, bottom + h + 6.0 - Shell.ROW_FLOOR)
 		ch.claim_stage(claim, bottom + h + 6.0)
+
+
+## [param dock]'s room, claimed as [param claim] by [method place], given back as it leaves the tree.
+static func leave(dock: Node, claim: StringName) -> void:
+	var ch := Shell.of(dock)
+	if ch != null:
+		ch.release_bottom(claim)
+		ch.release_stage(claim)

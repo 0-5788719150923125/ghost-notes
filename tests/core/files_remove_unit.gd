@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## files_remove_unit - what is taken away goes through one guard ([method Files.unremovable]): never the root of anything, and in
 ## a test's launch only the test's own.
@@ -14,16 +14,6 @@ extends "res://tests/unit_case.gd"
 ##   and what the link pointed at stays; taken away again, nothing there, it says "". Control: a path one level outside the
 ##   scratch (the temp folder holding it) is refused, and `dist/` itself, while a folder in it is not.
 ## - A test's launch is told off the command line; in one, the author's trash is never filled.
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _init() -> void:

@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## studio_audit_check - the studio's show audited ([ShowAudit], sampled by [RigSamples]): the fixture show
 ## (studio_audit_probe.gd's [constant FIXTURE], the fixture props) driven over its whole time headless, 30 frames a second. It
@@ -22,17 +22,9 @@ const HELD := ["through", "eye", "speed", "accel", "reverse", "pop", "still", "u
 ## both.
 const BEHIND := 0.12
 
-var _fails := 0
-
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

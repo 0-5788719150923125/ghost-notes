@@ -175,7 +175,7 @@ func _run() -> void:
 				writing = String(a.get("text", a["kind"])).substr(0, 40)
 		print("letter_look_probe: t=%.1f (spread %.3f) %s - the desk at %.2f, the pen at %s - saying \"%s\", writing \"%s\""
 			% [want, st,
-			path, page.state.now, pen.pen_at()["p"], saying, writing])
+			path, page.state.now, pen.pen_at().p, saying, writing])
 	print("letter_look_probe: done, %d flat" % _flat)
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)

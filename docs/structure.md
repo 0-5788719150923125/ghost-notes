@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone. [next/structure.md](../next/structure.md) is why the stack is in this order and what is being done about the rest.
 
-Between scripts today: 1335 references inside a folder, 2367 down the stack, 0 up it.
+Between scripts today: 1372 references inside a folder, 2415 down the stack, 0 up it.
 
 ## The stack, top first
 
@@ -17,7 +17,7 @@ Between scripts today: 1335 references inside a folder, 2367 down the stack, 0 u
 | `masking/` | Masking | 14 | `timeline`, `voice`, `ui`, `note`, `platform`, `core` |
 | `likeness/` | Likeness | 15 | `world`, `reading`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `scene`, `platform`, `core` |
 | `dispatch/` | Dispatch desk | 9 | `table`, `world`, `reading`, `export`, `music`, `timeline`, `show`, `format`, `ui`, `note`, `stage`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
-| `row/` | Parts' rows | 13 | `table`, `world`, `cartoon`, `reading`, `music`, `show`, `format`, `ui`, `note`, `agent`, `stage`, `scene`, `motion`, `render`, `platform`, `core` |
+| `row/` | Parts' rows | 14 | `table`, `world`, `cartoon`, `reading`, `music`, `show`, `format`, `ui`, `note`, `agent`, `stage`, `scene`, `motion`, `render`, `platform`, `core` |
 | `table/` | The table's show | 32 | `world`, `cartoon`, `reading`, `export`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
 | `world/` | What a world is made of | 235 | `cartoon`, `reading`, `music`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
 | `cartoon/` | Cartoon | 7 | `reading`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `platform`, `core` |
@@ -28,10 +28,10 @@ Between scripts today: 1335 references inside a folder, 2367 down the stack, 0 u
 | `show/` | The show | 14 | `format`, `ui`, `note`, `legacy/scenes`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
 | `format/` | Formats | 16 | `voice`, `ui`, `note`, `agent`, `scene`, `motion`, `platform`, `core` |
 | `voice/` | Synthesis (voice) | 24 | `ui`, `audio`, `platform`, `core` |
-| `ui/` | The panel kit | 44 | `note`, `agent`, `render`, `platform`, `core` |
+| `ui/` | The panel kit | 45 | `note`, `agent`, `render`, `platform`, `core` |
 | `note/` | Notes | 20 | `agent`, `platform`, `core` |
 | `agent/` | Agents | 12 | `platform`, `core` |
-| `legacy/scenes/` | Scenes (legacy) | 44 | `stage`, `scene`, `legacy/geometry`, `geometry`, `motion`, `render`, `audio` |
+| `legacy/scenes/` | Scenes (legacy) | 43 | `stage`, `scene`, `legacy/geometry`, `geometry`, `motion`, `render`, `audio` |
 | `stage/` | Storyboards & stage | 23 | `scene`, `legacy/geometry`, `motion`, `render`, `audio`, `platform`, `core` |
 | `scene/` | Scene substrate | 12 | `legacy/geometry`, `motion`, `render`, `audio`, `core` |
 | `legacy/geometry/` | Generative form (legacy) | 10 | `geometry`, `motion`, `render` |
@@ -118,7 +118,7 @@ The note as a file: where notes live, a document kept in step with its file, the
 
 What every note's panel is built from, and what it asks of the window it is in: a side panel that cannot outgrow the window and its "+", a component's card in its family's color and the chips over the cards, the cards a note's components bring (built from the registry's rows, attached and detached), the one list of what is made for a note (`PipelineCard`), the Script card every note has (its editor window and highlighter), rows drawn from a table of fields, two small controls, and `Shell` - the bottom-right row, room along the bottom edge, the way back to the notes. Above `note/` because it is a kit for a note's components.
 
-[`agent_pick`](../src/ui/agent_pick.gd), [`armed_delete`](../src/ui/armed_delete.gd), [`card`](../src/ui/card.gd), [`card_row`](../src/ui/card_row.gd), [`curve_edit`](../src/ui/curve_edit.gd), [`dex_window`](../src/ui/dex_window.gd), [`direction_card`](../src/ui/direction_card.gd), [`entry`](../src/ui/entry.gd), [`entry_card`](../src/ui/entry_card.gd), [`find_bar`](../src/ui/find_bar.gd), [`graphics_panel`](../src/ui/graphics_panel.gd), [`icons`](../src/ui/icons.gd), [`keys_window`](../src/ui/keys_window.gd), [`level_meter`](../src/ui/level_meter.gd), [`note_cards`](../src/ui/note_cards.gd), [`note_editor`](../src/ui/note_editor.gd), [`note_grid`](../src/ui/note_grid.gd), [`note_kept`](../src/ui/note_kept.gd), [`note_tile`](../src/ui/note_tile.gd), [`panel_deck`](../src/ui/panel_deck.gd), [`picture_window`](../src/ui/picture_window.gd), [`pipeline_card`](../src/ui/pipeline_card.gd), [`prop_refine`](../src/ui/prop_refine.gd), [`prop_refining`](../src/ui/prop_refining.gd), [`prop_section`](../src/ui/prop_section.gd), [`prop_versions`](../src/ui/prop_versions.gd), [`prop_viewer`](../src/ui/prop_viewer.gd), [`props_card`](../src/ui/props_card.gd), [`refine_dock`](../src/ui/refine_dock.gd), [`row_status`](../src/ui/row_status.gd), [`schema_form`](../src/ui/schema_form.gd), [`script_highlighter`](../src/ui/script_highlighter.gd), [`script_writer`](../src/ui/script_writer.gd), [`shelf_section`](../src/ui/shelf_section.gd), [`shell`](../src/ui/shell.gd), [`side_panel`](../src/ui/side_panel.gd), [`source_window`](../src/ui/source_window.gd), [`status_log`](../src/ui/status_log.gd), [`tag_field`](../src/ui/tag_field.gd), [`text_field`](../src/ui/text_field.gd), [`text_refine`](../src/ui/text_refine.gd), [`touch_text`](../src/ui/touch_text.gd), [`undo_walk`](../src/ui/undo_walk.gd), [`volume_knob`](../src/ui/volume_knob.gd)
+[`agent_pick`](../src/ui/agent_pick.gd), [`armed_delete`](../src/ui/armed_delete.gd), [`card`](../src/ui/card.gd), [`card_row`](../src/ui/card_row.gd), [`controls`](../src/ui/controls.gd), [`curve_edit`](../src/ui/curve_edit.gd), [`dex_window`](../src/ui/dex_window.gd), [`direction_card`](../src/ui/direction_card.gd), [`entry`](../src/ui/entry.gd), [`entry_card`](../src/ui/entry_card.gd), [`find_bar`](../src/ui/find_bar.gd), [`graphics_panel`](../src/ui/graphics_panel.gd), [`icons`](../src/ui/icons.gd), [`keys_window`](../src/ui/keys_window.gd), [`level_meter`](../src/ui/level_meter.gd), [`note_cards`](../src/ui/note_cards.gd), [`note_editor`](../src/ui/note_editor.gd), [`note_grid`](../src/ui/note_grid.gd), [`note_kept`](../src/ui/note_kept.gd), [`note_tile`](../src/ui/note_tile.gd), [`panel_deck`](../src/ui/panel_deck.gd), [`picture_window`](../src/ui/picture_window.gd), [`pipeline_card`](../src/ui/pipeline_card.gd), [`prop_refine`](../src/ui/prop_refine.gd), [`prop_refining`](../src/ui/prop_refining.gd), [`prop_section`](../src/ui/prop_section.gd), [`prop_versions`](../src/ui/prop_versions.gd), [`prop_viewer`](../src/ui/prop_viewer.gd), [`props_card`](../src/ui/props_card.gd), [`refine_dock`](../src/ui/refine_dock.gd), [`row_status`](../src/ui/row_status.gd), [`schema_form`](../src/ui/schema_form.gd), [`script_highlighter`](../src/ui/script_highlighter.gd), [`script_writer`](../src/ui/script_writer.gd), [`shelf_section`](../src/ui/shelf_section.gd), [`shell`](../src/ui/shell.gd), [`side_panel`](../src/ui/side_panel.gd), [`source_window`](../src/ui/source_window.gd), [`status_log`](../src/ui/status_log.gd), [`tag_field`](../src/ui/tag_field.gd), [`text_field`](../src/ui/text_field.gd), [`text_refine`](../src/ui/text_refine.gd), [`touch_text`](../src/ui/touch_text.gd), [`undo_walk`](../src/ui/undo_walk.gd), [`volume_knob`](../src/ui/volume_knob.gd)
 
 ### `voice/` - Synthesis (voice)
 
@@ -184,7 +184,7 @@ A show at a table nobody writes: a show's brief, its episodes - each planned, de
 
 What a format's parts show on its cards, keyed by the format: its things to choose, design and place (the set's), its acts and their sounds (the hands'), its head's phrases, the Letter's own rows (its sketches, the letter as the voice says it), the desk's and the pop-up book's - and the agents that design for them (the pop-up book's paper engineer, its tools and the studio that photographs a spread for it). Above the table's show, whose episodes the desk's rows look at.
 
-[`animation_rows`](../src/row/animation_rows.gd), [`book_hand_rows`](../src/row/book_hand_rows.gd), [`episode_desk_rows`](../src/row/episode_desk_rows.gd), [`head_design`](../src/row/head_design.gd), [`letter_rows`](../src/row/letter_rows.gd), [`popup_engineer`](../src/row/popup_engineer.gd), [`popup_rows`](../src/row/popup_rows.gd), [`popup_studio`](../src/row/popup_studio.gd), [`popup_tools`](../src/row/popup_tools.gd), [`popup_walk`](../src/row/popup_walk.gd), [`set_scene`](../src/row/set_scene.gd), [`world_props`](../src/row/world_props.gd), [`world_rows`](../src/row/world_rows.gd)
+[`animation_rows`](../src/row/animation_rows.gd), [`book_hand_rows`](../src/row/book_hand_rows.gd), [`episode_desk_rows`](../src/row/episode_desk_rows.gd), [`format_desk`](../src/row/format_desk.gd), [`head_design`](../src/row/head_design.gd), [`letter_rows`](../src/row/letter_rows.gd), [`popup_engineer`](../src/row/popup_engineer.gd), [`popup_rows`](../src/row/popup_rows.gd), [`popup_studio`](../src/row/popup_studio.gd), [`popup_tools`](../src/row/popup_tools.gd), [`popup_walk`](../src/row/popup_walk.gd), [`set_scene`](../src/row/set_scene.gd), [`world_props`](../src/row/world_props.gd), [`world_rows`](../src/row/world_rows.gd)
 
 ### `dispatch/` - Dispatch desk
 
@@ -220,5 +220,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines | budget |
 | --- | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 102 | 37,759 | 40,000 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 159 | 61,949 | 65,000 |
+| the phone shell | `app/main`, `app/phone_shell` | 104 | 38,166 | 40,000 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 160 | 62,060 | 65,000 |

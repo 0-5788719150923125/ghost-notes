@@ -2953,7 +2953,7 @@ func _displacers(li: int) -> Array:
 	var hs := PackedFloat32Array()
 	var ws := PackedFloat32Array()
 	# ...a body that has not stirred is the solid it was before it was one, and stood as the liquid was
-	# built ([method _dormant]), so only the bodies stirred are asked, not every solid on the table
+	# built (a DORMANT body's, [RigidParts]), so only the bodies stirred are asked, not every solid on the table
 	var stirred := PackedInt32Array()
 	for rb: Variant in rigid.bodies:
 		if not bool((rb as Dictionary).get("dormant", false)):
@@ -2992,11 +2992,6 @@ func _displacers(li: int) -> Array:
 			hs.append(sim.x[i].y)
 			ws.append(4.0 / 3.0 * PI * pow(sim.r[i], 3.0))
 	return [hs, ws]
-
-
-## Whether solid [param sd] is a DORMANT body's ([RigidParts]): as built, untouched - exactly a solid that is no body.
-func _dormant(sd: Dictionary) -> bool:
-	return sd.has("body") and bool((rigid.bodies[int(sd["body"])] as Dictionary).get("dormant", false))
 
 
 ## Each liquid's spheres, as the solver last found them in it: liquid -> PackedInt32Array ([method _displacers]).

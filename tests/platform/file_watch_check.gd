@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## file_watch_check - a file changing on the disk is noticed in one place ([FileWatch]). No renderer.
 ##
@@ -12,16 +12,6 @@ extends SceneTree
 ## Control: a change made while nobody watches is not told to a watcher that comes after it.
 ##
 ## Writes only under the repo's dist/ (a scratch folder, removed at the end).
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 class Watcher extends RefCounted:

@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## The deck's cards lie the way they lie. Posed from show time, the deck's meshes:
 ##
@@ -23,7 +23,6 @@ extends Node
 
 const SEEDS := 8
 
-var _fails := 0
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -32,12 +31,6 @@ var subs: Subtitles
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 ## Whether a deck mesh lies upright (its top edge away from the reader) or turned about.

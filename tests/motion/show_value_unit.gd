@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## show_value_unit - one property's value as the show plays ([code]src/motion/show_value.gd[/code]), read by one call
 ## whatever its source. No renderer.
@@ -10,16 +10,6 @@ extends "res://tests/unit_case.gd"
 ## - A signal that eases comes part of the way to a step, and one that sums adds once a frame however often it is read.
 ## - An unknown signal is an error that names it. Controls: show time with no period does not come round, and a clean
 ##   value's error is empty.
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

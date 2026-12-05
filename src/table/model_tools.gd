@@ -112,13 +112,8 @@ func _said() -> Dictionary:
 
 ## The model worked out on a worker: the app goes on drawing while it is.
 func _make_now() -> void:
-	var holder := {}
 	var raw := draft()
-	var task := WorkerThreadPool.add_task(func() -> void: holder["made"] = AssemblyModel.make(raw), false, "a model laid")
-	while not WorkerThreadPool.is_task_completed(task):
-		await TablePreview._tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
-	_made = holder["made"]
+	_made = await Workers.away(func() -> Dictionary: return AssemblyModel.make(raw), "a model laid", {})
 
 
 func _look(args: Dictionary) -> Dictionary:

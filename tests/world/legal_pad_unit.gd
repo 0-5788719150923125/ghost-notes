@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## legal_pad_unit - the page's pad is a prop stood by its page ([method LegalPad.place], [method DeskLook.generate]'s `pad`), with
 ## no desk mounted:
@@ -11,8 +11,6 @@ extends "res://tests/unit_case.gd"
 ## - the desk's set stands the pad where it is handed one (`pad`), as its role, and none where it is not (control).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=legal_pad_unit`)
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -64,9 +62,3 @@ func _init() -> void:
 	(without["root"] as Node).free()
 	print("legal_pad_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

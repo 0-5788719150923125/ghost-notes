@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## bound_book_unit - the bound book is a prop in a role stood in the book's frame ([method BoundBookPart.place]), with no format
 ## mounted:
@@ -13,8 +13,6 @@ extends "res://tests/unit_case.gd"
 ## - a make with no back board is no book: {} (control: the shipped make is stood).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=bound_book_unit`)
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -107,9 +105,3 @@ func _named(b: Dictionary) -> Dictionary:
 		if not nm.is_empty() and not out.has(nm):
 			out[nm] = w["node"]
 	return out
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1

@@ -730,8 +730,8 @@ func _said_place(pg: PageOn, before: int, view: float, most: float) -> float:
 
 
 ## The words of page action [param i] read off it by [param t], lit as the tablet format lights what its voice reads
-## ([method WebPage.draw]): `{times: {page word: Vector2(said from, to)}, cur, frac, now, char0, hue0}`.
-func _page_lit(i: int, t: float) -> Dictionary:
+## ([method WebPage.draw]), or null with none read.
+func _page_lit(i: int, t: float) -> WebPage.Lit:
 	_p()
 	var view := ScreenBrowsing.view(0)
 	var times := {}
@@ -749,32 +749,31 @@ func _page_lit(i: int, t: float) -> Dictionary:
 			cur = wi
 			frac = clampf((t - t0) / maxf(t1 - t0, 0.01), 0.0, 1.0)
 	if times.is_empty():
-		return {}
+		return null
 	return screen.lit(times, cur, frac, t)
 
 
-## The tablet at [param t]: `{lift (0 on the desk, 1 held up), face}` - the face its screen shows, the browsing engine's state
-## ([method ScreenBrowsing.state_at]) replayed from the acts as its steps ([method _steps]): dark until it is woken, on the blank
-## tab it wakes to; the page up, or the one before it while the hand reaches the next; scrolled ([method _page_scroll]); its
-## words read off it lit; the desk's time. `{on: 0}` alone while it is dark.
-func tablet_at(t: float) -> Dictionary:
+## The face the tablet's screen shows at [param t], the browsing engine's state ([method ScreenBrowsing.state_at]) replayed from
+## the acts as its steps ([method _steps]): dark until it is woken, on the blank tab it wakes to; the page up, or the one before
+## it while the hand reaches the next; scrolled ([method _page_scroll]); its words read off it lit; the desk's time. Nothing on
+## while it is dark.
+func tablet_at(t: float) -> ScreenBrowsing.State:
 	_p()
-	var lift := lift(t).x
 	var face := screen.state_at(_steps(), t, 0, _scroll_up)
-	_face_on = float(face["on"])
+	_face_on = face.on
 	if _face_on <= 0.0:
-		_face = {"on": 0.0}
-		return {"lift": lift, "face": _face}
-	face["minutes"] = int(format.asked("minutes_at", [t], 22 * 60))
-	face["battery"] = 64.0 - t / 600.0
+		_face = ScreenBrowsing.State.new()
+		return _face
+	face.minutes = int(format.asked("minutes_at", [t], 22 * 60))
+	face.battery = 64.0 - t / 600.0
 	var up := _up_at(t)
 	if up >= 0:
-		face["lit"] = _page_lit(up, t)
+		face.lit = _page_lit(up, t)
 	_face = face
-	return {"lift": lift, "face": face}
+	return face
 
 
-var _face := {}                           # the face last worked out ([method tablet_at]), and how lit it is
+var _face := ScreenBrowsing.State.new()   # the face last worked out ([method tablet_at]), and how lit it is
 var _face_on := 0.0
 
 

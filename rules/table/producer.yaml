@@ -261,6 +261,7 @@ reply_beats: |-
     "table_note": "where `game` is true: anything about who is at the table tonight that the brief leaves to you, such as a newcomer's name and work",
     "look": {
       "art": "where `game` is true: how the maps, the figures and the pictures of this game are painted, in a sentence",
+      "ink": "where `game` is true and the brief draws its pictures in pure black and white with a few flat colors: true, and every picture is held to black, white and flat color; left out otherwise",
       "palette": ["#rrggbb", "four to six colors"],
       "surface": "the tabletop the things stand on, seen from above: the bare material, dry",
       "setting": "the place beyond the table",

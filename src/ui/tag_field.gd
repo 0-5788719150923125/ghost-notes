@@ -144,23 +144,16 @@ func _rebuild() -> void:
 
 func _chip(tag: String, fixed: bool) -> Control:
 	var chip := PanelContainer.new()
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(1, 1, 1, 0.03 if fixed else 0.13)
-	box.border_color = Color(1, 1, 1, 0.35)
-	box.set_border_width_all(1 if fixed else 0)
-	box.set_corner_radius_all(11)
+	var box := Controls.box(Color(1, 1, 1, 0.03 if fixed else 0.13), 11, Color(1, 1, 1, 0.35), 1 if fixed else 0)
 	box.content_margin_left = 9
 	box.content_margin_right = 9 if fixed or not editable else 3
 	box.content_margin_top = 2
 	box.content_margin_bottom = 2
 	chip.add_theme_stylebox_override("panel", box)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 1)
+	var row := Controls.row(1)
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	chip.add_child(row)
-	var label := Label.new()
-	label.text = tag
-	label.add_theme_font_size_override("font_size", FONT_SIZE)
+	var label := Controls.label(tag, FONT_SIZE)
 	label.clip_text = true
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var w := label.get_theme_font("font").get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
@@ -176,13 +169,9 @@ func _chip(tag: String, fixed: bool) -> Control:
 		chip.modulate.a = 0.45
 	chip.tooltip_text = tip
 	if not fixed and editable:
-		var x := Button.new()
-		x.text = "×"
+		var x := Controls.button("×", "Remove \"%s\"" % tag, remove.bind(tag))
 		x.flat = true
-		x.focus_mode = Control.FOCUS_NONE
 		x.add_theme_font_size_override("font_size", FONT_SIZE + 2)
-		x.tooltip_text = "Remove \"%s\"" % tag
-		x.pressed.connect(remove.bind(tag))
 		row.add_child(x)
 	return chip
 

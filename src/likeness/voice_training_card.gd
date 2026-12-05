@@ -194,8 +194,7 @@ func _pipeline_line() -> String:
 
 func _build() -> void:
 	add_theme_constant_override("separation", 8)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 6)
+	var top := Controls.row(6)
 	add_child(top)
 	_pick = ActorPick.new("voice", {"new": "New voice…", "none": "Pick a voice", "title": "New voice",
 		"ask": "Whose voice - the person in the recordings:"})
@@ -217,10 +216,8 @@ func _build() -> void:
 	add_child(_body)
 	var nrow := HBoxContainer.new()
 	_body.add_child(nrow)
-	var nl := Label.new()
-	nl.text = "Name"
+	var nl := Controls.label("Name", 12)
 	nl.custom_minimum_size.x = 64
-	nl.add_theme_font_size_override("font_size", 12)
 	nrow.add_child(nl)
 	_name = LineEdit.new()
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -241,8 +238,7 @@ func _build() -> void:
 		ActorSteps.voice_chain(), self,
 		_generate, _pipeline_line, "Make their voice and whatever it needs that is missing or stale, in order: each recording fetched (its sound alone) and heard, their sentences cut, then Kokoro's lessons on the graphics card - about an hour.")
 	_steps.said.connect(_say)
-	var grow := HBoxContainer.new()
-	grow.add_theme_constant_override("separation", 6)
+	var grow := Controls.row(6)
 	_body.add_child(grow)
 	_read_btn = Button.new()
 	_read_btn.text = "Read in it"

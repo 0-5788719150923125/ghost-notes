@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## tripod_lens_check - the eye a tripod holds sees through its camera's own Lens ([method TripodPart.tick], the Camera card's At
 ## the table, [constant Cameras.REGISTRY] `lens`), else through the lens the table was made with. It holds:
@@ -9,8 +9,6 @@ extends SceneTree
 ## - a Lens put back to 0 gives the episode's own lens back.
 ##
 ##   godot --headless --path . --script res://tests/world/tripod_lens_check.gd
-
-var _fails := 0
 
 
 class Shot:
@@ -23,12 +21,6 @@ class Shot:
 
 func _initialize() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

@@ -174,6 +174,14 @@ func color() -> Color:
 const TOGGLE_FONT := 11
 
 
+## The card [param n] stands on (the nearest [Card] above it), null for none.
+static func holding(n: Node) -> Card:
+	var at := n.get_parent()
+	while at != null and not (at is Card):
+		at = at.get_parent()
+	return at as Card
+
+
 static func family_color(f: StringName) -> Color:
 	var hue := float((FAMILIES.get(f, FAMILIES[&"paper"]) as Dictionary)["hue"])
 	if hue < 0.0:
@@ -187,11 +195,7 @@ static func family_color(f: StringName) -> Color:
 ## without a signal, it is set with [method put_toggle], so its ✓ follows.
 static func toggle_look(b: Button, family: StringName, text: String) -> void:
 	var col := family_color(family)
-	var on := StyleBoxFlat.new()
-	on.bg_color = col.darkened(0.15)
-	on.border_color = col.lightened(0.35)
-	on.set_border_width_all(1)
-	on.set_corner_radius_all(3)
+	var on := Controls.box(col.darkened(0.15), 3, col.lightened(0.35), 1)
 	on.content_margin_top = 1
 	on.content_margin_bottom = 1
 	on.content_margin_left = 6
@@ -236,12 +240,6 @@ static func put_toggle(b: Button, on: bool) -> void:
 		b.text = ("✓ " + toggle_words(b)) if on else toggle_words(b)
 
 
-## Recolor (a note's choice) and redraw.
-func set_tint(c: Color) -> void:
-	tint = c
-	_style()
-
-
 func _style() -> void:
 	var c := color()
 	var bar := _bar_box(c, UNDER.lerp(c, 0.28 if _hover else 0.18))
@@ -266,11 +264,7 @@ static func _bar_box(border: Color, bg: Color) -> StyleBoxFlat:
 
 
 static func _frame(border: Color, bg: Color, title_bar: bool) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = Color(border, 0.85)
-	s.set_border_width_all(1)
-	s.set_corner_radius_all(4)
+	var s := Controls.box(bg, 4, Color(border, 0.85), 1)
 	if title_bar:
 		s.content_margin_left = 8
 		s.content_margin_right = 8

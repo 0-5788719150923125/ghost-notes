@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## block_code_unit - a block of settings as a code and back ([code]src/core/block_code.gd[/code]). No renderer.
 ##
@@ -13,16 +13,6 @@ extends "res://tests/unit_case.gd"
 ## - Read as a person types it: either case, dashes and spaces, o for 0, i and l for 1.
 ## - Refused, never misread: no code, another version, a letter no code has, the last letter cut, and nearly every
 ##   letter changed (the control: the code itself reads); a block nested past DEEPEST.
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

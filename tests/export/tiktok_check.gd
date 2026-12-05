@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## tiktok_check - the TikTok target end to end, against a stand-in for TikTok on 127.0.0.1 (no network or account), and the
 ## Upload card's targets. The stand-in speaks the protocol as TikTok documents it: Login Kit for Desktop (PKCE with a HEX
@@ -30,7 +30,6 @@ const TikTok := preload("res://src/export/tiktok.gd")
 const ROOT := "user://tiktok_check"
 const CHUNK := 64 * 1024
 
-var _fails := 0
 var _fake: FakeTikTok
 var _tt: Node
 var _turned_away := 0
@@ -39,12 +38,6 @@ var _page := 0
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

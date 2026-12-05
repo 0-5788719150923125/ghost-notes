@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## A sheet drawn off a pad leaves the pad's shade on the cloth where the pad is ([method Work._tick_shades]). A thing's shade is a
 ## contact decal and a shadow-only slab a few millimeters tall ([method SetLight.foot_shadow]); carried onto a sheet laid flat,
@@ -46,17 +46,9 @@ const LIT_LEAST := 0.95
 const INK_LEAST := 0.3
 const MARGIN_MOST := 0.02
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

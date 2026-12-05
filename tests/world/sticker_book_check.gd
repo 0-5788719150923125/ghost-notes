@@ -19,7 +19,7 @@ extends SceneTree
 ##   right; a frame never leaves its set and is the show's frame's shape; a page after another on its set stands where it stood
 ##   unless told `where` (control: a page told `where: right` stands right); a close page frames tighter than a wide one; a close
 ##   pose is a face over the frame, and nobody else stands on the set behind it; a row too wide for a portrait frame steps back to
-##   fit.
+##   fit; of three whose depths are unsaid the tallest steps back between the others, never the small one listed second.
 ## - THE LIBRARY: a character kept with its poses is found by name and looks, or by name alone (control: other looks are not it),
 ##   a pose only from the very model kept (control: another model's digest finds none); a kept set is found by name; the Dex shows
 ##   each.
@@ -30,7 +30,17 @@ extends SceneTree
 ##   the whole page for the game master's - and a player standing at ease is drawn talking while their mouth is open, the model
 ##   while it is shut; someone the game master plays keeps their mouth shut in the whole page as the game master talks, and moves
 ##   it on a page close on them. Control: a book that hears nothing lays every page as it was laid out, every mouth shut. The
-##   game master is never offered the speaking drawing.
+##   game master is never offered the speaking drawing. In a portrait frame a line too short for a landscape cut is on its
+##   speaker (control: the landscape page stays whole).
+## - THE MOTION: the talk's closes go from the waist to the head and shoulders to the eyes alone by how long each turn is, the
+##   first very short one on the eyes and no other (control: a shot of the whole is no close); everyone turns to whoever spoke
+##   last, who turns to the rest (control: before anyone speaks, as laid out); one standing as itself is held in the pose its
+##   keys name (control: one sitting keeps its own); a travelling page walks its people through a walk's drawings a step apart,
+##   all one way, its backdrop moving behind them (control: a page that stays put walks nobody); a page from far off stands its
+##   people smaller (control: the wide's as they were); an extreme close and a page that says `tilt` turn the frame off level
+##   (control: a plain page is level); a game whose look says `ink` is held to ink (control: one that does not, is not); someone
+##   a page puts in `shadow` is drawn darkened, eyes lit white, a cloud behind them, and the ledger keeps it for someone and never
+##   for a thing (control: the same person on a plain page, drawn as they are).
 ## - THE OPENING: no page comes up before the table has been seen from its head; several placed before then are one page, the
 ##   latest; a page placed after it comes up at its own moment; the opening's camera holds over every other until then.
 ##
@@ -69,6 +79,7 @@ func _run() -> void:
 	_library()
 	_talk()
 	_bank()
+	_moving()
 	_opening()
 	Files.remove_tree(ROOT)
 	print("sticker_book_check: ", "ok" if fails == 0 else "%d failed" % fails)
@@ -238,6 +249,23 @@ func _talk() -> void:
 	_check(book._on == "who:milo" and milo_s.texture == book.sticker(String(milo["speak"]))["tex"],
 		"on a page close on Milo, his mouth moves with the game master's words")
 	_check(not StickerPoses.told().contains(StickerPoses.SPEAK + ":"), "the game master is never offered the speaking drawing")
+	# ...in a portrait frame, too narrow for the group, even a short line of Bea's is on her (control: the landscape page stays
+	# whole for it)
+	var quick := Speech.new()
+	var said: Array = []
+	var t := 20.0
+	while t < 20.99:
+		said.append({"p": "a", "t0": t, "t1": t + 0.25})
+		t += 0.25
+	quick.take([{"text": "aa", "t0": 20.0, "t1": 21.0, "speaker": "Bea"}], said)
+	var narrow := _book(9.0 / 16.0, [scene, close], true)
+	narrow.speech = quick
+	narrow.pose_at(20.6, at, 17.0, -1, 0.0, 30.0)
+	_check(narrow._on == "who:bea", "in a portrait frame, a short line is on its speaker (%s)" % narrow._on)
+	book.speech = quick
+	book.pose_at(20.6, at, 17.0, -1, 0.0, 30.0)
+	_check(book._on == "", "control: in a landscape one, the page stays whole for it (%s)" % book._on)
+	narrow.viewport.free()
 
 
 func _inside(f: Rect2, wide: float) -> bool:
@@ -331,9 +359,26 @@ func _layout() -> void:
 			"control: three told their depth stand in one line")
 	else:
 		_check(false, "three on the ranked pages: %d, %d" % [r3.size(), c3.size()])
+	# ...nobody short stands behind: of Milo, a small goblin and Bea, the tallest steps back, between the other two (control: by
+	# their order alone the goblin, second, would)
+	var shorts := _book(16.0 / 9.0, [{"id": 905, "kind": "picture", "name": "", "set": "The Yard", "cast": [
+		{"who": "Milo", "pose": "stand"}, {"who": "Tiny", "looks": "a small goblin", "height": 100, "pose": "stand"},
+		{"who": "Bea", "pose": "stand"}], "fx": []}])
+	var sm: Array = shorts.layout(6)["members"]
+	var feet := {}
+	var mid := {}
+	for d: Variant in sm:
+		feet[String((d as Dictionary)["key"])] = ((d as Dictionary)["rect"] as Rect2).end.y
+		mid[String((d as Dictionary)["key"])] = ((d as Dictionary)["rect"] as Rect2).get_center().x
+	_check(feet.size() == 3 and float(feet["who:bea"]) < float(feet["who:tiny"]) and float(feet["who:bea"])
+		< float(feet["who:milo"])
+		and float(mid["who:bea"]) > minf(float(mid["who:milo"]), float(mid["who:tiny"]))
+		and float(mid["who:bea"]) < maxf(float(mid["who:milo"]), float(mid["who:tiny"])),
+		"the tallest steps back between the others, the small one in front: %s" % str(feet))
 	book.viewport.free()
 	tall.viewport.free()
 	ranked.viewport.free()
+	shorts.viewport.free()
 
 
 ## A set seen from its angles, a page that glides, and a creature framed whole.
@@ -478,6 +523,150 @@ func _bank() -> void:
 		same = same and is_equal_approx(b, StickerBook.blink_of(milo, at))
 	_check(shut > 0 and shut < 60 and same, "it blinks now and then, the same at the same moment (%d of 600 shut)" % shut)
 	book.viewport.free()
+
+
+## THE MOTION: Dell runs the game; Milo, Bea and Cy play, each drawn from a bank with a walk in it.
+func _moving() -> void:
+	# ...how close each of the talk's closes is
+	var shots: Array = [{"on": "", "at": 0.0}, {"on": "bea", "at": 1.0}, {"on": "milo", "at": 4.0}, {"on": "bea", "at": 5.0},
+		{"on": "cy", "at": 6.0}, {"on": "milo", "at": 7.0}, {"on": "bea", "at": 10.0}]
+	var turns: Array = [{"who": "bea", "t0": 1.0, "t1": 3.5}, {"who": "milo", "t0": 4.0, "t1": 4.6},
+		{"who": "bea", "t0": 5.0, "t1": 5.5}, {"who": "cy", "t0": 6.0, "t1": 7.0}, {"who": "milo", "t0": 7.0, "t1": 9.5},
+		{"who": "bea", "t0": 10.0, "t1": 13.0}]
+	var sizes := StickerBook.sizes_of(shots, turns)
+	_check(sizes == ["", "medium", "extreme", "close", "close", "medium", "close"],
+		"a long turn from the waist, a short one close, the first very short one on the eyes, every third close: %s" % str(sizes))
+	var dir := ProjectSettings.globalize_path(ROOT).path_join("moving")
+	DirAccess.make_dir_recursive_absolute(dir)
+	for k in 3:
+		var bank := dir.path_join("bank_%d" % k).path_join(PoseBank.DIR)
+		DirAccess.make_dir_recursive_absolute(bank.path_join("cels"))
+		var cels := {}
+		for q: String in ["stand", "point", "walk_1", "walk_2", "walk_3", "walk_4"]:
+			var img := Image.create(40, 100, false, Image.FORMAT_RGBA8)
+			img.fill(Color(0.6, 0.4, 0.3))
+			img.save_png(bank.path_join("cels/%s.png" % q))
+			cels[q] = {"image": "cels/%s.png" % q, "ground": [20, 95], "head": {"at": [20, 15], "up": [0, -1], "size": 10},
+				"face": {"at": [20, 15], "scale": 0.5, "turn": 0.0, "fits": true}}
+		var eyes := Image.create(8, 3, false, Image.FORMAT_RGBA8)
+		eyes.fill(Color(0.6, 0.4, 0.3))
+		eyes.save_png(bank.path_join("eyes_shut.png"))
+		Files.write_json(bank.path_join(PoseBank.FILE), {"tall": 90, "cels": cels, "face": {"anchor": [10, 10],
+			"stickers": {"eyes_shut": {"image": "eyes_shut.png", "at": [6, 8]}}}})
+		Files.write_json(dir.path_join("poses_%d.json" % (k + 1)), {"bank": bank, "poses": cels.keys()})
+	var img := Image.create(1536, 1024, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.3, 0.3, 0.5))
+	for f: String in ["set_1.png", "angle_1.png", "angle_2.png"]:
+		img.save_png(dir.path_join(f))
+	# ...a plain row, each given a depth (three whose depths are unsaid stand in two ranks)
+	var three: Array = [{"who": "Milo", "pose": "stand", "depth": "near"}, {"who": "Bea", "pose": "stand", "depth": "near"},
+		{"who": "Cy", "pose": "stand", "depth": "near"}]
+	var game := {"people": ["Dell", "Milo", "Bea", "Cy"], "sets": [{"name": "Lane", "looks": "a lane"}],
+		"angles": [{"set": "Lane", "angle": "travel"}, {"set": "Lane", "angle": "far"}],
+		"cast": [{"name": "Milo", "height": 170.0}, {"name": "Bea", "height": 170.0}, {"name": "Cy", "height": 170.0}],
+		"poses": [], "things": [],
+		"pages": [{"set": "Lane", "cast": three, "fx": []},
+			{"set": "Lane", "angle": "travel", "cast": three, "fx": []},
+			{"set": "Lane", "angle": "far", "cast": three, "fx": []},
+			{"set": "Lane", "cast": three, "close": "Milo", "shot": "extreme", "fx": []},
+			{"set": "Lane", "cast": three, "fx": ["tilt"]},
+			{"set": "Lane", "cast": [{"who": "Milo", "pose": "sit"}, {"who": "Bea", "pose": "stand"}], "fx": []},
+			{"set": "Lane", "cast": [{"who": "Milo", "pose": "stand", "shadow": true}, {"who": "Bea", "pose": "stand"}],
+				"fx": []}]}
+	var book := StickerBook.new(game, dir, 16.0 / 9.0)
+	book.build()
+	var by := func(l: Dictionary, key: String) -> Dictionary:
+		return StickerBook._member_of(l, key)
+	# ...everyone turns to whoever spoke last
+	var speech := Speech.new()
+	speech.take([{"text": "hey", "t0": 5.0, "t1": 6.0, "speaker": "Milo"}], [])
+	book.speech = speech
+	var l0 := book.layout(0)
+	var bea: Dictionary = by.call(l0, "who:bea")
+	_check(not bool(bea["flip"]) and book.flip_of(l0, bea, 5.5) and book.flip_of(l0, bea, 9.0),
+		"Bea, laid out facing right, turns left to Milo once he speaks, and stays turned to him")
+	_check(not book.flip_of(l0, bea, 2.0), "control: before anyone speaks, as laid out")
+	var milo: Dictionary = by.call(l0, "who:milo")
+	_check(not book.flip_of(l0, milo, 5.5), "Milo, speaking, turns to the rest")
+	# ...held in the pose its keys name
+	book._keys = CartoonKeys.from({Speech.key_of("Bea") + ".pose": [{"t": 0.0, "v": "point"}],
+		Speech.key_of("Milo") + ".pose": [{"t": 0.0, "v": "point"}]})
+	_check(book.cel_at(bea, 1.0) == "point", "one standing as itself is held in the pose its keys name")
+	var sitting: Dictionary = by.call(book.layout(5), "who:milo")
+	_check(book.cel_at(sitting, 1.0) == String(sitting["cel"]) and not bool(sitting["moves"]),
+		"control: one sitting keeps its own (%s)" % book.cel_at(sitting, 1.0))
+	# ...a travelling page walks its people
+	var l1 := book.layout(1)
+	var walker: Dictionary = by.call(l1, "who:milo")
+	var next: Dictionary = by.call(l1, "who:bea")
+	var steps := [book.cel_at(walker, 0.0), book.cel_at(walker, StickerBook.WALK_HOLD + 0.01),
+		book.cel_at(walker, StickerBook.WALK_HOLD * 2.0 + 0.01)]
+	_check(steps == ["walk_1", "walk_2", "walk_3"], "a travelling page walks its people through a walk's drawings: %s"
+		% str(steps))
+	_check(book.cel_at(next, 0.0) == "walk_2", "the next a step apart (%s)" % book.cel_at(next, 0.0))
+	_check((l1["members"] as Array).all(func(d: Dictionary) -> bool: return not bool(d["flip"]) and not book.flip_of(l1, d, 5.5)),
+		"all one way, never turning to whoever speaks")
+	var o0 := float(book.wrap_at(l1, 0.0).get_shader_parameter("offset"))
+	var o1 := float(book.wrap_at(l1, 1.0).get_shader_parameter("offset"))
+	_check(o1 > o0, "its backdrop moves behind them (%.3f, %.3f)" % [o0, o1])
+	book._keys = null
+	_check(book.cel_at(milo, 0.0) == "stand" and not bool(milo["walks"]), "control: a page that stays put walks nobody")
+	# ...a page from far off
+	var near := ((by.call(l0, "who:milo") as Dictionary)["rect"] as Rect2).size.y
+	var far := ((by.call(book.layout(2), "who:milo") as Dictionary)["rect"] as Rect2).size.y
+	var tilted := ((by.call(book.layout(4), "who:milo") as Dictionary)["rect"] as Rect2).size.y
+	_check(far < near * 0.5, "a page from far off stands its people smaller (%.3f of %.3f)" % [far, near])
+	_check(is_equal_approx(tilted, near), "control: the wide's as they were")
+	# ...turned off level
+	book.pose_at(1.0, 3, 0.5, -1, 0.0, 30.0)
+	var close := book._roll
+	var frame := book._new.transform
+	book.pose_at(1.0, 4, 0.5, -1, 0.0, 30.0)
+	var tilt := book._roll
+	book.pose_at(1.0, 0, 0.5, -1, 0.0, 30.0)
+	_check(close != 0.0 and absf(tilt) == deg_to_rad(StickerPoses.TILT) and book._roll == 0.0,
+		"an extreme close and a page that says tilt turn off level (%.3f, %.3f), a plain page level" % [close, tilt])
+	_check(frame.get_scale().x > book._new.transform.get_scale().x * 3.0, "an extreme close is far closer than the whole page")
+	# ...someone in shadow
+	book.pose_at(1.0, 6, 0.5, -1, 0.0, 30.0)
+	var dark: CelPuppet = book._new._puppets.get("who:milo")
+	var lit: CelPuppet = book._new._puppets.get("who:bea")
+	var eyes: Sprite2D = dark.node.get_node("Turn/Face/Eyes") if dark != null else null
+	var aura: Node2D = dark.node.get_node("Turn/Aura") if dark != null else null
+	var veil: Node2D = dark.node.get_node("Turn/Veil") if dark != null else null
+	_check(dark != null and dark.shadowed and (dark.node.get_node("Turn/Cel") as Sprite2D).self_modulate == CelPuppet.SHADED
+		and eyes.visible and eyes.self_modulate == CelPuppet.EYES_LIT and aura.visible and veil.visible
+		and dark.bank.outline("cels/stand.png").size() > 20,
+		"someone in shadow is drawn shaded, an aura round their outline, a veil over their face, their eyes lit white")
+	_check(lit != null and not lit.shadowed and not (lit.node.get_node("Turn/Aura") as Node2D).visible,
+		"and nobody else on the page is")
+	book.pose_at(1.0, 0, 0.5, -1, 0.0, 30.0)
+	_check(dark != null and not dark.shadowed and (dark.node.get_node("Turn/Cel") as Sprite2D).self_modulate == Color.WHITE
+		and not aura.visible and not veil.visible,
+			"control: the same person on a plain page is drawn as they are, no aura or veil")
+	var g := GameLedger.new()
+	var kept: Array = (g.page({"set": "Lane", "looks": "a lane", "cast": [{"who": "Ann", "looks": "a woman", "pose": "stand",
+		"shadow": true}, {"thing": "Box", "looks": "a box", "shadow": true}, {"who": "Cy", "looks": "a man", "pose": "stand",
+		"shadow": "yes"}]})["event"] as Dictionary)["cast"]
+	_check(bool((kept[0] as Dictionary).get("shadow", false)) and not (kept[1] as Dictionary).has("shadow")
+		and not (kept[2] as Dictionary).has("shadow"), "the ledger keeps shadow for someone, never for a thing or a word: %s"
+			% str(kept))
+	book.viewport.free()
+	# ...held to ink
+	game["ink"] = true
+	var inked := StickerBook.new(game, dir, 16.0 / 9.0)
+	inked.build()
+	var held := func(b: StickerBook) -> bool:
+		for n: Node in b.viewport.get_children():
+			if n is CanvasLayer and (n.get_child(0) as CanvasItem).material is ShaderMaterial:
+				return true
+		return false
+	var plain := StickerBook.new(game.merged({"ink": false}, true), dir, 16.0 / 9.0)
+	plain.build()
+	_check(held.call(inked) and not held.call(plain),
+		"a game whose look says ink is held to ink; control: one that does not, is not")
+	inked.viewport.free()
+	plain.viewport.free()
 
 
 func _opening() -> void:

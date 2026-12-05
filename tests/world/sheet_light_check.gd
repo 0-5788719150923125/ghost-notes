@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## A sheet's back passes only the light on its face ([constant LegalPad.SHEET_SHADER]'s light()). Godot's own BACKLIGHT adds
 ## `(1/PI - diffuse) * BACKLIGHT` on whichever side a light is, so a lamp lighting a turned sheet's back would show the
@@ -30,17 +30,9 @@ const FACE_MOST := 2.0
 ## Where the shader's light() begins: cut from there to its end, it is Godot's own lighting (the control).
 const LIGHT_FROM := "float schlick(float u) {"
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

@@ -648,8 +648,7 @@ func _build_ui() -> void:
 	_panel.visible = false
 	add_child(_panel)
 
-	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 6)
+	var outer := Controls.column(6)
 	_panel.add_child(outer)
 
 	_header = Label.new()
@@ -786,8 +785,7 @@ func _flicker_text(text: String) -> String:
 
 func _build_row(entry: Dictionary) -> Control:
 	var row := PanelContainer.new()
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
+	var col := Controls.column(4)
 	row.add_child(col)
 
 	var head := HBoxContainer.new()
@@ -816,12 +814,8 @@ func _build_row(entry: Dictionary) -> Control:
 		_refresh_list())
 	head.add_child(toggle)
 
-	var del := Button.new()
-	del.text = "✕"
-	del.focus_mode = Control.FOCUS_NONE
+	var del := Controls.button("✕", "Delete this feedback + conversation", func() -> void: _delete_entry(entry))
 	del.custom_minimum_size = Vector2(28, 0) # guaranteed footprint regardless of the toggle's width
-	del.tooltip_text = "Delete this feedback + conversation"
-	del.pressed.connect(func() -> void: _delete_entry(entry))
 	head.add_child(del)
 
 	if entry.expanded:
@@ -830,12 +824,9 @@ func _build_row(entry: Dictionary) -> Control:
 
 
 func _build_body(entry: Dictionary) -> Control:
-	var body := VBoxContainer.new()
-	body.add_theme_constant_override("separation", 4)
+	var body := Controls.column(4)
 
-	var query_lbl := Label.new()
-	query_lbl.text = String(entry.query)
-	query_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var query_lbl := Controls.words(String(entry.query))
 	query_lbl.add_theme_color_override("font_color", Color(0.85, 0.9, 1.0, 0.9))
 	body.add_child(query_lbl)
 
@@ -857,16 +848,12 @@ func _build_body(entry: Dictionary) -> Control:
 			body.add_child(_dim_label("running (%s)" % time_str))
 			var prog := String(entry.get("progress", ""))
 			if prog != "":
-				var prog_lbl := Label.new()
-				prog_lbl.text = "▸ " + prog
-				prog_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				var prog_lbl := Controls.words("▸ " + prog)
 				prog_lbl.add_theme_color_override("font_color", Color(0.6, 0.85, 0.7, 0.9))
 				body.add_child(prog_lbl)
 			body.add_child(_build_interrupt_row(entry))
 		"done":
-			var resp := Label.new()
-			resp.text = String(entry.response)
-			resp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var resp := Controls.words(String(entry.response))
 			body.add_child(resp)
 			#Claude reports dollars; Codex reports tokens and no price. An entry saved before `usage` existed
 			#still has its dollar figure.
@@ -880,17 +867,14 @@ func _build_body(entry: Dictionary) -> Control:
 			body.add_child(_dim_label("%s · %s" % [", ".join(ran), usage]))
 			body.add_child(_build_followup_row(entry))
 		_:
-			var err := Label.new()
-			err.text = String(entry.error_text)
-			err.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var err := Controls.words(String(entry.error_text))
 			err.add_theme_color_override("font_color", Color(1.0, 0.6, 0.55, 0.9))
 			body.add_child(err)
 	return body
 
 
 func _dim_label(text: String) -> Label:
-	var l := Label.new()
-	l.text = text
+	var l := Controls.label(text)
 	#These carry long status strings; without wrapping each reports its full one-line width as a minimum and
 	#pushes the panel off the screen edge. WORD_SMART also breaks over-long tokens (paths).
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -924,9 +908,7 @@ func _build_followup_row(entry: Dictionary) -> Control:
 	edit.text = String(entry.get("draft_followup", ""))
 	edit.text_changed.connect(func(t: Variant) -> void: entry.draft_followup = t)
 	row.add_child(edit)
-	var send := Button.new()
-	send.text = "Send"
-	send.focus_mode = Control.FOCUS_NONE
+	var send := Controls.button("Send")
 	var missing := _missing_cli(entry)
 	send.disabled = not missing.is_empty()
 	if not missing.is_empty():
@@ -964,11 +946,8 @@ func _interrupt_entry(entry: Dictionary) -> void:
 
 func _build_interrupt_row(entry: Dictionary) -> Control:
 	var row := HBoxContainer.new()
-	var stop := Button.new()
-	stop.text = "⏸  Interrupt"
-	stop.focus_mode = Control.FOCUS_NONE
-	stop.tooltip_text = "Halt this run now so you can add context and resume it"
-	stop.pressed.connect(func() -> void: _interrupt_entry(entry))
+	var stop := Controls.button("⏸  Interrupt", "Halt this run now so you can add context and resume it",
+		func() -> void: _interrupt_entry(entry))
 	row.add_child(stop)
 	return row
 
@@ -977,8 +956,7 @@ func _build_interrupt_row(entry: Dictionary) -> Control:
 ## session (see _dispatch). An optional typed note is folded into the resume prompt (rules/agents/assistant.yaml's `resume`);
 ## blank falls back to the plain "pick up where you left off" prompt.
 func _build_resume_row(entry: Dictionary) -> Control:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
+	var col := Controls.column(4)
 
 	var row := HBoxContainer.new()
 	var edit := LineEdit.new()

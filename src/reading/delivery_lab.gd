@@ -67,8 +67,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	for side: Variant in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, 10)
 	bg.add_child(pad)
-	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 8)
+	var outer := Controls.column(8)
 	pad.add_child(outer)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -103,8 +102,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	col.add_child(_name_row)
 
 	col.add_child(_heading("Hear it"))
-	var trow := HBoxContainer.new()
-	trow.add_theme_constant_override("separation", 6)
+	var trow := Controls.row(6)
 	_voice = OptionButton.new()
 	_voice.fit_to_longest_item = false
 	_voice.clip_text = true
@@ -118,8 +116,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	_hear_b = _button("Measure", "Say both and measure them: how much longer or shorter, higher or lower, wider or flatter, louder or softer it is than plain, and pitch and level across it. Its designer hears these numbers.", _measure)
 	trow.add_child(_hear_b)
 	col.add_child(trow)
-	var wrow := HBoxContainer.new()
-	wrow.add_theme_constant_override("separation", 6)
+	var wrow := Controls.row(6)
 	wrow.add_child(_label("Words", 12))
 	_pick_words = OptionButton.new()
 	_pick_words.fit_to_longest_item = false
@@ -160,8 +157,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	col.add_child(hint)
 	for k: Variant in DeliveryBank.AXES:
 		var a: Dictionary = DeliveryBank.AXES[k]
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
+		var row := Controls.row(6)
 		var l := _label(String(a["label"]), 12)
 		l.custom_minimum_size = Vector2(72, 0)
 		l.tooltip_text = String(a["blurb"])
@@ -191,8 +187,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	_acts_box = VBoxContainer.new()
 	_acts_box.add_theme_constant_override("separation", 6)
 	col.add_child(_acts_box)
-	var arow := HBoxContainer.new()
-	arow.add_theme_constant_override("separation", 6)
+	var arow := Controls.row(6)
 	_add_act = OptionButton.new()
 	_add_act.fit_to_longest_item = false
 	_add_act.custom_minimum_size = Vector2(180, 0)
@@ -234,9 +229,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 
 
 func _label(t: String, size_: int) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.add_theme_font_size_override("font_size", size_)
+	var l := Controls.label(t, size_)
 	return l
 
 
@@ -247,12 +240,8 @@ func _heading(t: String) -> Label:
 
 
 func _button(t: String, tip: String, act: Callable) -> Button:
-	var b := Button.new()
-	b.text = t
-	b.tooltip_text = tip
-	b.focus_mode = Control.FOCUS_NONE
+	var b := Controls.button(t, tip, act)
 	b.add_theme_font_size_override("font_size", 12)
-	b.pressed.connect(act)
 	return b
 
 
@@ -388,8 +377,7 @@ func _fill_acts() -> void:
 func _act_row(act: String, degree: float, own: Array) -> Control:
 	var box := VBoxContainer.new()
 	box.set_meta("act", act)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
+	var row := Controls.row(6)
 	box.set_meta("degree", degree)
 	var deg := SchemaForm.bound({"degree": {"type": "share", "label": Registry.label(DeliveryBank.ACTS, act),
 		"blurb": Registry.blurb(DeliveryBank.ACTS, act) + " Its degree: 1 as a good reader gives it, 2 an actor's size."}},

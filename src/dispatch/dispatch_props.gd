@@ -387,13 +387,7 @@ static func roots_hash(grow: Array) -> String:
 ## as the format grows them (round the set, which is then let go), the desk standing with them for scale: `{node, size}` (the
 ## roots' box).
 static func roots_away(labels: PackedStringArray, seed: int, wants: Dictionary, makes: Dictionary) -> Dictionary:
-	var out := [{}]
-	var task := WorkerThreadPool.add_task(func() -> void: out[0] = _roots_made(labels, seed, wants, makes), false, "the roots pictured")
-	var tree := Engine.get_main_loop() as SceneTree
-	while not WorkerThreadPool.is_task_completed(task):
-		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
-	return out[0]
+	return await Workers.away(func() -> Dictionary: return _roots_made(labels, seed, wants, makes), "the roots pictured", {})
 
 
 static func _roots_made(labels: PackedStringArray, seed: int, wants: Dictionary, makes: Dictionary) -> Dictionary:

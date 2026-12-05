@@ -226,13 +226,7 @@ static func mat_hash(v: Dictionary, layer: Dictionary) -> String:
 ## A desk built by [param make] (`() -> {node, size}`, [method made]) on a worker, waited for frame by frame: its picture's and
 ## its 3D view's.
 static func away(make: Callable) -> Dictionary:
-	var out := [{}]
-	var task := WorkerThreadPool.add_task(func() -> void: out[0] = make.call(), false, "a desk pictured")
-	var tree := Engine.get_main_loop() as SceneTree
-	while not WorkerThreadPool.is_task_completed(task):
-		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
-	return out[0]
+	return await Workers.away(make, "a desk pictured", {})
 
 
 ## What a desk of [param v] at [param size] is, as a short hash: its picture's name.

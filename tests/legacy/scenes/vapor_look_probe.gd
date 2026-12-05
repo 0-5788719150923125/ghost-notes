@@ -77,7 +77,7 @@ func _parse_args() -> void:
 func _find_seed(want: String) -> int:
 	for k in 400:
 		var sv := 1 + k * 7
-		var sc = load("res://src/legacy/scenes/vapors.gd").new()
+		var sc := SceneRoster.make("vapors")
 		add_child(sc)
 		sc.init_with_seed(sv, _behavior)
 		var got := String(sc.params.get("character", ""))
@@ -95,17 +95,18 @@ func _shoot(want: String, sv: int) -> void:
 	vp.transparent_bg = false
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
-	var sc = load("res://src/legacy/scenes/vapors.gd").new()
+	var sc := SceneRoster.make("vapors")
 	vp.add_child(sc)                       # parented BEFORE init: it sizes off the viewport
 	sc.init_with_seed(sv, _behavior)
 	print("--- %s: seed %d, mood %s, layout %s ---"
 		% [want, sv, sc.params.get("mood", "?"), sc.params.get("layout", "?")])
+	var vapor := _vapor_of(sc)
 	var hues := PackedStringArray()
-	for pl in sc._vapor._plumes:
+	for pl: Dictionary in vapor.get("_plumes"):
 		hues.append("%.2f" % float(pl.hue))
-	print("    plumes: %s (hues %s)" % [sc._vapor._plumes.size(), ", ".join(hues)])
+	print("    plumes: %s (hues %s)" % [(vapor.get("_plumes") as Array).size(), ", ".join(hues)])
 	for k in _knobs:
-		sc._vapor._mat.set_shader_parameter(String(k), float(_knobs[k]))
+		(vapor.get("_mat") as ShaderMaterial).set_shader_parameter(String(k), float(_knobs[k]))
 	var t := 0.0
 	for target: float in _times:
 	# Advance the sim without waiting on the engine (the field is a function of the uniforms the
@@ -123,7 +124,7 @@ func _shoot(want: String, sv: int) -> void:
 		for vi in vals.size():
 			var tag := "t%02d" % int(round(target))
 			if not _sweep_key.is_empty():
-				sc._vapor._mat.set_shader_parameter(_sweep_key, float(vals[vi]))
+				(vapor.get("_mat") as ShaderMaterial).set_shader_parameter(_sweep_key, float(vals[vi]))
 				tag = "%s_%s%.2f" % [tag, _sweep_key.trim_prefix("u_"), float(vals[vi])]
 				for _j in 2:
 					await get_tree().process_frame
@@ -134,6 +135,14 @@ func _shoot(want: String, sv: int) -> void:
 			print("    %s  (mean luma %.3f, lit %.1f%%)" % [path, _luma(img), 100.0 * _lit(img)])
 	vp.queue_free()
 	await get_tree().process_frame
+
+
+## The scene's vapor layer.
+func _vapor_of(sc: GhostScene) -> Layer.Vapor:
+	for l: Layer.Base in sc.layers:
+		if l is Layer.Vapor:
+			return l
+	return null
 
 
 # A synthetic track with structure: a swelling loudness, a spectrum whose peak travels and beats on a

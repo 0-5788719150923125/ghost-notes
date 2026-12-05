@@ -113,7 +113,7 @@ static func scrub_to(body: String, phrase: String) -> Dictionary:
 ## nothing on screen is being read.
 func frame(tab: BrowsingPart) -> Dictionary:
 	_measure_pictures(tab)
-	if woke_at < 0.0 and float(tab._st.get("on", 0.0)) > 0.001:
+	if woke_at < 0.0 and tab._st.on > 0.001:
 		woke_at = tab._now
 	var r: Dictionary = tab._reading()
 	var page := tab._current_page()
@@ -121,8 +121,8 @@ func frame(tab: BrowsingPart) -> Dictionary:
 		return {}
 	var wi := int(r["wi"])
 	var dw: Array = tab._doc["words"]
-	var o := int(tab._st.get("orient", 0))
-	var turn := float(tab._st.get("turn", 0.0))
+	var o := tab._st.orient
+	var turn := tab._st_turn
 	if int((dw[wi] as Dictionary)["page"]) != page or (turn > 0.001 and turn < 0.999):
 		return {}
 	var lp := tab.screen.page(page, o)
@@ -133,7 +133,7 @@ func frame(tab: BrowsingPart) -> Dictionary:
 	var scroll := tab.scroll_of(page, tab._now, o)
 	var wr: Rect2 = lp.word_rect[wi]
 	var y0 := wr.position.y - scroll + ScreenBrowsing.TOP
-	var busy := bool(tab._st.get("busy", false))
+	var busy := tab._st_busy
 	var cam := tab._cam
 	var c := tab._world_of(Vector2(wr.get_center().x, y0 + wr.size.y * 0.5))
 	var sp := cam.unproject_position(c)
@@ -155,7 +155,7 @@ func frame(tab: BrowsingPart) -> Dictionary:
 		return row
 	var moving := _last_scroll >= 0.0 and absf(scroll - _last_scroll) > 0.5
 	_last_scroll = scroll
-	if moving and not bool(tab._st.get("skim", false)) and tab._now - _drag_t > 3.0:
+	if moving and not tab._st_skim and tab._now - _drag_t > 3.0:
 		finish()
 		_drag_t = tab._now
 		_drag_aim = aim_y
@@ -221,7 +221,7 @@ func _measure_pictures(tab: BrowsingPart) -> void:
 		var page := int(pp["page"])
 		if tab._current_page() != page:
 			continue
-		var o := int(tab._st.get("orient", 0))
+		var o := tab._st.orient
 		var rect: Rect2 = tab.screen.page(page, o).block_rect.get(int(pp["bi"]), Rect2())
 		if rect.size.y <= 0.0:
 			continue

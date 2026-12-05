@@ -12,10 +12,7 @@ const ARMED := 3.0
 
 ## A delete button reading [param label], [param tip] on hover, that calls [param act] on its second press.
 static func button(label: String, act: Callable, tip: String) -> Button:
-	var b := Button.new()
-	b.text = label
-	b.tooltip_text = tip
-	b.focus_mode = Control.FOCUS_NONE
+	var b := Controls.button(label, tip)
 	# The disarm timer is the button's child, not a SceneTree timer: a delete rebuilds a list and frees the button.
 	var disarm := Timer.new()
 	disarm.one_shot = true

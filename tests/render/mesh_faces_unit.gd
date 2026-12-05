@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## mesh_faces_unit - a mesh's triangles read off its surfaces' arrays ([MeshFaces]), never through the `TriangleMesh` that
 ## `Mesh.get_faces` builds and keeps in the mesh.
@@ -9,16 +9,6 @@ extends "res://tests/unit_case.gd"
 ##   another list); no mesh gives none.
 ## - A mesh whose points lie off the weld's grid gives `get_faces`' snapped points, point for point (control: its points as they
 ##   are differ).
-
-var _fails := 0
-
-
-func _ok(cond: bool, what: String) -> void:
-	if cond:
-		print("  ok   ", what)
-	else:
-		_fails += 1
-		print("  FAIL ", what)
 
 
 func _initialize() -> void:

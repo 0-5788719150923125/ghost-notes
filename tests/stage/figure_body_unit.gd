@@ -11,6 +11,10 @@ extends "res://tests/unit_case.gd"
 ##   with no palm said, faces it elsewhere).
 ## - A TALLER FIGURE REACHES FARTHER: the same pose on a figure twice as tall puts the wrist twice as far from its chest.
 ## - A PLACE OUT OF REACH IS REACHED FOR: the arm straight toward it, never quite locked, never longer than it is.
+## - A FIGURE STANDS ON ITS LOWEST KNEE OR FOOT: crouching drops it, kneeling rests it on its knee, the walk's passing drawing
+##   stands taller than its stride (CONTROL: standing is not moved).
+## - A VIEW IS IN A POSE'S KEY: `walk_1@profile` is that pose in that view, a bare key the first view, and every view's camera
+##   is as far from the figure as the first's (CONTROL: an unknown view is the first's camera).
 ##
 ## Run: a unit of tests/stage/stage_units_check.gd (`-- --only=figure_body_unit`)
 
@@ -109,6 +113,38 @@ func _init() -> void:
 	_check(wrist.normalized().is_equal_approx(Vector3(0, 0, 1)) and absf(wrist.length() - 52.0 * FigureBody.REACH_MOST) < 0.01
 		and absf(elbow.length() - 27.0) < 0.01 and elbow.y < 0.0,
 		"out of reach: straight toward it, %.2f of 52 cm, its elbow a hair toward its pole" % wrist.length())
+
+	# A FIGURE STANDS ON ITS LOWEST KNEE OR FOOT
+	var crouch := FigureBody.frames(rest, FigureBody.pose("crouch", "l", rest))
+	var drop := FigureBody.grounded(rest, FigureBody.pose("crouch", "l", rest))
+	var low := INF
+	for j: String in FigureBody.STANDS_ON:
+		if crouch.has(j):
+			low = minf(low, (crouch[j] as Transform3D).origin.y + drop)
+	_check(drop < -20.0 and absf(low - 1.0) < 0.01, "crouching drops it %.0f cm, its lowest point on the ground (%.2f)"
+		% [drop, low])
+	var kneel := FigureBody.frames(rest, FigureBody.pose("kneel", "l", rest))
+	var up := FigureBody.grounded(rest, FigureBody.pose("kneel", "l", rest))
+	_check(absf((kneel["shin_l"] as Transform3D).origin.y + up - 1.0) < 0.01, "kneeling rests on its left knee")
+	_check(FigureBody.grounded(rest, FigureBody.pose("walk_2", "l", rest)) > FigureBody.grounded(rest,
+		FigureBody.pose("walk_1", "l", rest)) + 1.0, "the walk's passing drawing stands taller than its stride")
+	_check(absf(FigureBody.grounded(rest, FigureBody.pose("stand", "l", rest))) < 0.001, "CONTROL: standing is not moved")
+
+	# A VIEW IS IN A POSE'S KEY
+	_check(FigureBody.pose_of("walk_1@profile") == "walk_1" and FigureBody.view_of("walk_1@profile") == "profile"
+		and FigureBody.view_of("walk_1") == FigureBody.FIRST_VIEW and FigureBody.key_of("walk_1", FigureBody.FIRST_VIEW)
+			== "walk_1"
+		and FigureBody.key_of("walk_1", "low") == "walk_1@low", "a view is in a pose's key, a bare key the first view")
+	var first: Array = FigureBody.view_camera(FigureBody.FIRST_VIEW, 165.0, 400.0)
+	var far := true
+	for v: Variant in FigureBody.VIEWS:
+		var cam: Array = FigureBody.view_camera(String(v), 165.0, 400.0)
+		far = far and absf((cam[0] as Vector3).distance_to(cam[1]) - 400.0) < 0.01
+	var under: Array = FigureBody.view_camera("low", 165.0, 400.0)
+	_check(far and (under[0] as Vector3).y < (under[1] as Vector3).y and (first[0] as Vector3).x > 0.0,
+		"every view's camera is as far as the first's; from below is below what it looks at")
+	_check((FigureBody.view_camera("nowhere", 165.0, 400.0)[0] as Vector3).is_equal_approx(first[0]),
+		"CONTROL: an unknown view is the first's camera")
 
 	quit(1 if not _fails.is_empty() else 0)
 

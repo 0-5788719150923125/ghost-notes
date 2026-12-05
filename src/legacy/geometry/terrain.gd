@@ -662,22 +662,6 @@ static func _quad_area(p: PackedVector2Array) -> float:
 	return absf(a) * 0.5
 
 
-# The screen extent (longest edge from the first vertex): the scale a degeneracy test is judged against.
-static func _poly_extent(p: PackedVector2Array) -> float:
-	var e := 0.0
-	for i in range(1, p.size()):
-		e = maxf(e, (p[i] - p[0]).length())
-	return e
-
-
-# Godot stores these points as float32 and its triangulator recomputes the polygon's area in float32 to choose a winding order.
-# At the coordinate magnitudes of a quad just past the near plane that loses every significant digit (a triangle of area +3500 px²
-# at ~1e6 evaluates to -32768), the winding flips and the polygon is rejected ("triangulation failed"). GDScript's own arithmetic
-# is double precision, so a plain area check passes it. Hence a precision-aware floor: the area must survive a float32
-# evaluation at this triangle's own coordinate scale (24-bit mantissa: the shoelace error is on the order of c² · 1e-6).
-const _F32_AREA_EPS := 1.0e-6
-
-
 static func _lit(c: Color, k: float) -> Color:
 	return Color(c.r * k, c.g * k, c.b * k, c.a)
 

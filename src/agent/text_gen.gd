@@ -52,7 +52,7 @@ const REGISTRY := {
 	"grok": {"label": "xAI (Grok Build CLI)", "backend": Grok,
 		"blurb": "xAI's Grok models through the Grok Build CLI, with ghost's own system prompt, none of its own tools but reading the pictures it is sent - and Ghost Notes' tools where a job serves them, as the card table's set dresser does - no memory, and none of the setup it would borrow from Claude, Cursor or Codex. Uses the Grok login."},
 	"bedrock": {"label": "Amazon Bedrock (AWS CLI)", "backend": Bedrock,
-		"blurb": "Models on Amazon Bedrock - Amazon's own Nova by default, and the open models Bedrock hosts - through the AWS CLI with your AWS credentials and region (aws configure). Billed per token to your AWS account; a model from another provider may subscribe the account to it through AWS Marketplace on first use."},
+		"blurb": "Models on Amazon Bedrock - Amazon's own Nova by default, and the open models Bedrock hosts - through the AWS CLI with your AWS credentials and region (aws configure), and Ghost Notes' tools where a job serves them, answered inside the app. Billed per token to your AWS account; a model from another provider may subscribe the account to it through AWS Marketplace on first use."},
 }
 
 ## What a caller asks for instead of a model name: `best` for words somebody will hear or read, `fast`
@@ -325,7 +325,7 @@ class Claude:
 	func available() -> bool:
 		return Deps.has("claude")
 
-	func takes_tools() -> bool:
+	func takes_tools(_model := "") -> bool:
 		return true
 
 	func start(job: Dictionary) -> int:
@@ -538,7 +538,7 @@ class Codex:
 	func available() -> bool:
 		return Deps.has("codex")
 
-	func takes_tools() -> bool:
+	func takes_tools(_model := "") -> bool:
 		return true
 
 	func start(job: Dictionary) -> int:
@@ -747,7 +747,7 @@ class Grok:
 	func available() -> bool:
 		return Deps.has("grok")
 
-	func takes_tools() -> bool:
+	func takes_tools(_model := "") -> bool:
 		return true
 
 	## `$GROK_HOME`, defaulting to ~/.grok like the CLI does.
@@ -1135,6 +1135,8 @@ class Bedrock:
 	const MODELS := {"best": "amazon.nova-2-lite-v1:0", "fast": "amazon.nova-lite-v1:0"}
 	## Nova 1 models stop at 10K output tokens (Nova 2 Lite at 64K); a card show's plan runs to ~6K.
 	const MAX_TOKENS := 10000
+	## Where a request's prefix may be read from the provider's cache on the next call.
+	const CACHE := {"cachePoint": {"type": "default"}}
 	## Nova 2's extended thinking (`reasoningConfig.maxReasoningEffort`), off unless asked for; no
 	## other Amazon model takes it. Its tokens bill as output.
 	const EFFORTS := ["low", "medium", "high"]
@@ -1153,6 +1155,11 @@ class Bedrock:
 	func available() -> bool:
 		return Deps.has("aws")
 
+	## Converse calls tools itself: a job's tools are answered inside the app, a turn a step ([method tool_turn]). A model known
+	## to take none (one that refused them is marked so, and the picker says it) is asked in one reply.
+	func takes_tools(model := "") -> bool:
+		return Bedrock.known(Bedrock.model_of({"model": model}), "tools")
+
 	## The account's text models when it has been asked, else [constant SEED].
 	static func listed() -> Array:
 		var list := Catalog.models("TEXT")
@@ -1162,8 +1169,9 @@ class Bedrock:
 		var out: Array = [{"key": "", "label": "Default (%s)" % Bedrock.name_of(MODELS["best"])}]
 		for m: Variant in Bedrock.listed():
 			var d: Dictionary = m
-			out.append({"key": String(d["id"]),
-				"label": Catalog.label(d) + ("" if bool(d.get("images", true)) else " (text only)")})
+			out.append({"key": String(d["id"]), "label": Catalog.label(d)
+				+ ("" if bool(d.get("images", true)) else " (text only)")
+					+ ("" if bool(d.get("tools", true)) else " (no tools)")})
 		return out
 
 	## Whether a model (a base id or a route) thinks when asked: Nova 2's.
@@ -1187,9 +1195,13 @@ class Bedrock:
 
 	## False only for a model known to read text alone.
 	static func sees_pictures(id: String) -> bool:
+		return Bedrock.known(id, "images")
+
+	## Whether model [param id] takes [param what] (`images`, `tools`): true unless its catalog entry says it does not.
+	static func known(id: String, what: String) -> bool:
 		for m: Variant in Bedrock.listed() + SEED:
 			if String((m as Dictionary)["id"]) == id:
-				return bool((m as Dictionary).get("images", true))
+				return bool((m as Dictionary).get(what, true))
 		return true
 
 	func start(job: Dictionary) -> int:
@@ -1201,6 +1213,13 @@ class Bedrock:
 		if not String(m["error"]).is_empty():
 			job["error"] = m["error"]
 			return -1
+		var url := String(job.get("tools_url", ""))
+		if not url.is_empty():
+			job["tools"] = Bedrock.tool_specs(AgentTools.listed(url))
+			if (job["tools"] as Array).is_empty():
+				job["error"] = "this job's tools were closed before it started"
+				return -1
+			job["system"] = (String(job.get("system", "")) + "\n\n" + AgentTools.told(url)).strip_edges()
 		var p := Backend.paths(job)
 		for pair: Variant in [["prompt", m["shown"]], ["system", String(job.get("system", ""))]]:
 			var err := Files.write_text(String(p[pair[0]]), String(pair[1]))
@@ -1221,8 +1240,9 @@ class Bedrock:
 				var next := Catalog.after_lookup(job, binary())
 				return _converse(job) if next == 0 else maxi(next, 0)
 			"converse":
-				if not Provision.read_json(String(Backend.paths(job)["reply"])).is_empty():
-					return 0
+				var reply := Provision.read_json(String(Backend.paths(job)["reply"]))
+				if not reply.is_empty():
+					return tool_turn(job, reply) if String(reply.get("stopReason", "")) == "tool_use" else 0
 				match Bedrock.retry_of(job, Catalog.cli_error(String(Backend.paths(job)["log"]))):
 					"fold":
 						job["fold"] = true
@@ -1231,7 +1251,98 @@ class Bedrock:
 						job["max_tokens"] = Bedrock.output_cap(Catalog.cli_error(String(Backend.paths(job)["log"])),
 							int(job["max_tokens"]))
 						return _converse(job)
+			"tools":
+				return _converse(job)
 		return 0
+
+	## A reply asking for tools: its turn and the tools' answers join the conversation (`turns`), and the next call goes out once
+	## every tool has answered - frames later where a tool takes them, the job `away` meanwhile. 0 with `error` set where the loop
+	## cannot go on: tools closed, a reply naming none, or calls asked past the most a job may make.
+	func tool_turn(job: Dictionary, reply: Dictionary) -> int:
+		var url := String(job.get("tools_url", ""))
+		var msg: Dictionary = (reply.get("output", {}) as Dictionary).get("message", {})
+		var name := Bedrock.name_of(Bedrock.model_of(job))
+		if AgentTools.calls(url) < 0 or not (msg.get("content", []) as Array).any(
+				func(c: Variant) -> bool: return c is Dictionary and (c as Dictionary).has("toolUse")):
+			job["error"] = "%s asked for a tool this job no longer offers" % name
+			return 0
+		if AgentTools.calls(url) > AgentTools.MAX_CALLS:
+			job["error"] = "%s went on calling tools past the %d a job may make" % [name, AgentTools.MAX_CALLS]
+			return 0
+		Bedrock.said_usage(job, reply)
+		Files.remove(String(Backend.paths(job)["reply"]))
+		job["step"] = "tools"
+		job["away"] = true
+		Bedrock._use_tools(job, msg)
+		return 0 if bool(job["away"]) else _converse(job)
+
+	## Each tool the turn [param msg] calls, in order, answered inside the app; the turn and the answers then join `turns` and the
+	## job is no longer `away`. Nothing goes on for a job ended meanwhile.
+	static func _use_tools(job: Dictionary, msg: Dictionary) -> void:
+		var url := String(job["tools_url"])
+		var inside := Bedrock.nova_or_claude(Bedrock.model_of(job))
+		var answers: Array = []
+		var after: Array = []
+		for c: Variant in msg.get("content", []):
+			var use: Dictionary = (c as Dictionary).get("toolUse", {}) if c is Dictionary else {}
+			if use.is_empty():
+				continue
+			TextGen.now_of(job)["doing"] = "using " + String(use.get("name", ""))
+			var out: Dictionary = await AgentTools.answer(url, String(use.get("name", "")),
+				use.get("input", {}) if use.get("input") is Dictionary else {})
+			if bool(job.get("ended", false)):
+				return
+			answers.append(Bedrock.tool_result(String(use.get("toolUseId", "")), out, inside, after))
+		job["turns"] = (job.get("turns", []) as Array) + [msg, {"role": "user", "content": answers + after}]
+		job["away"] = false
+
+	## A tool's answer ([method AgentTools.answer]'s MCP content) as a Converse `toolResult`: its words, and its pictures inside
+	## it where [param inside] (Nova and Claude take one there), else added to [param after] (the blocks that follow the turn's
+	## answers, as any model that sees pictures takes them) and named in its words.
+	static func tool_result(id: String, out: Dictionary, inside: bool, after: Array) -> Dictionary:
+		var blocks: Array = []
+		var later := 0
+		for c: Variant in out.get("content", []):
+			var d: Dictionary = c if c is Dictionary else {}
+			if String(d.get("type", "")) == "image":
+				var pic := {"image": {"format": "jpeg", "source": {"bytes": String(d.get("data", ""))}}}
+				if inside:
+					blocks.append(pic)
+				else:
+					after.append(pic)
+					later += 1
+			elif not String(d.get("text", "")).strip_edges().is_empty():
+				blocks.append({"text": String(d["text"])})
+		if later > 0:
+			blocks.append({"text": AgentToolset.shared("pictures_after", {"count": later, "one": later == 1})})
+		if blocks.is_empty():
+			blocks.append({"text": AgentToolset.shared("said_nothing")})
+		return {"toolResult": {"toolUseId": id, "content": blocks}}
+
+	## MCP tool descriptors ([method AgentTools.listed]) as Converse `toolSpec`s.
+	static func tool_specs(listed: Array) -> Array:
+		var out: Array = []
+		for t: Variant in listed:
+			var d: Dictionary = t
+			var schema: Dictionary = d.get("inputSchema", {}) if d.get("inputSchema") is Dictionary else {}
+			var said := String(d.get("description", "")).strip_edges()
+			out.append({"toolSpec": {"name": String(d.get("name", "")), "description": said if not said.is_empty()
+				else String(d.get("name", "")), "inputSchema": {"json": schema if not schema.is_empty()
+				else {"type": "object", "properties": {}}}}})
+		return out
+
+	## Whether a model takes a cache point and a picture inside a tool's answer: Amazon's Nova and Anthropic's Claude.
+	static func nova_or_claude(id: String) -> bool:
+		return id.contains("amazon.nova") or id.contains("anthropic.claude")
+
+	## A call's cost in the log: tokens in (those read from the cache and written to it among them) and out.
+	static func said_usage(job: Dictionary, reply: Dictionary) -> void:
+		var u: Dictionary = reply.get("usage", {})
+		print("ghost: %s wrote %d tokens from %d, %d of them from the cache and %d into it (%s)" % [
+			Bedrock.name_of(Bedrock.model_of(job)), int(u.get("outputTokens", 0)), int(u.get("inputTokens", 0))
+			+ int(u.get("cacheReadInputTokens", 0)) + int(u.get("cacheWriteInputTokens", 0)),
+				int(u.get("cacheReadInputTokens", 0)),
+			int(u.get("cacheWriteInputTokens", 0)), String(job.get("route", ""))])
 
 	## What to do about a failed call, from the CLI's complaint: "fold" (the model takes no system prompt -
 	## send it in the message), "cap" (ask inside the model's own output limit) or "". Each is tried once.
@@ -1284,7 +1395,8 @@ class Bedrock:
 			return -1
 		job["route"] = "%s in %s" % [String(e["route"]), String(e["region"])]
 		var req := Bedrock.request(String(e["route"]), String(job.get("system", "")), job.get("content", []),
-			int(job.get("max_tokens", MAX_TOKENS)), bool(job.get("fold", false)), String(job.get("effort", "")))
+			int(job.get("max_tokens", MAX_TOKENS)), bool(job.get("fold", false)), String(job.get("effort", "")),
+			job.get("turns", []), job.get("tools", []))
 		var err := Files.write_text(String(p["input"]), JSON.stringify(req))
 		if not err.is_empty():
 			job["error"] = err
@@ -1322,18 +1434,33 @@ class Bedrock:
 
 	## The Converse request, as the CLI reads it from its input file. [param fold] sends the system prompt
 	## at the head of the message, for a model that takes none. [param effort] turns on a thinking model's
-	## extended thinking; at "high", Nova 2 wants no output cap at all.
+	## extended thinking; at "high", Nova 2 wants no output cap at all. [param turns] are the conversation after
+	## the first message, and [param tools] the `toolSpec`s it may call; with tools, a model that takes a cache
+	## point ([method nova_or_claude]) is sent one after the system prompt, after the tools (Claude) and at the end
+	## of the conversation, since each tool turn sends it all again - for Nova, which takes one only after words (none
+	## after a tool's call or answer), at the end of the first message.
 	static func request(model_id: String, system: String, content: Array, max_tokens := MAX_TOKENS,
-			fold := false, effort := "") -> Dictionary:
+			fold := false, effort := "", turns: Array = [], tools: Array = []) -> Dictionary:
 		var blocks := content.duplicate()
 		var has_system := not system.strip_edges().is_empty()
 		if fold and has_system:
 			blocks.push_front({"text": system})
-		var req := {"modelId": model_id,
-			"messages": [{"role": "user", "content": blocks}],
-			"inferenceConfig": {"maxTokens": max_tokens}}
+		var messages: Array = [{"role": "user", "content": blocks}] + turns
+		var req := {"modelId": model_id, "messages": messages, "inferenceConfig": {"maxTokens": max_tokens}}
 		if has_system and not fold:
 			req["system"] = [{"text": system}]
+		if not tools.is_empty():
+			var specs := tools.duplicate()
+			if Bedrock.nova_or_claude(model_id):
+				if req.has("system"):
+					(req["system"] as Array).append(CACHE)
+				if model_id.contains("anthropic.claude"):
+					specs.append(CACHE)
+				var at := messages.size() - 1 if model_id.contains("anthropic.claude") else 0
+				var last := (messages[at] as Dictionary).duplicate()
+				last["content"] = (last["content"] as Array) + [CACHE]
+				messages[at] = last
+			req["toolConfig"] = {"tools": specs}
 		if not effort.is_empty() and Bedrock.thinks(model_id):
 			req["additionalModelRequestFields"] = {"reasoningConfig": {"type": "enabled", "maxReasoningEffort": effort}}
 			if effort == "high":
@@ -1354,20 +1481,18 @@ class Bedrock:
 		return Bedrock.reply_text(job, String(Backend.paths(job)["reply"]))
 
 	## A Converse reply's words: its text blocks, joined (a reasoning model's thinking is left out); ""
-	## for a reply cut off at the token limit, which is a failure and not a short answer.
+	## for a reply cut off at the token limit, which is a failure and not a short answer, or one still asking for tools.
 	static func reply_text(job: Dictionary, path: String) -> String:
 		if String(job.get("step", "")) != "converse":
 			return ""
 		var d := Provision.read_json(path)
-		if d.is_empty() or String(d.get("stopReason", "")) == "max_tokens":
+		if d.is_empty() or String(d.get("stopReason", "")) in ["max_tokens", "tool_use"]:
 			return ""
 		var parts := PackedStringArray()
 		for c: Variant in ((d.get("output", {}) as Dictionary).get("message", {}) as Dictionary).get("content", []):
 			if c is Dictionary and (c as Dictionary).has("text"):
 				parts.append(String((c as Dictionary)["text"]))
-		var u: Dictionary = d.get("usage", {})
-		print("ghost: %s wrote %d tokens from %d (%s)" % [Bedrock.name_of(Bedrock.model_of(job)),
-			int(u.get("outputTokens", 0)), int(u.get("inputTokens", 0)), String(job.get("route", ""))])
+		Bedrock.said_usage(job, d)
 		return "".join(parts).strip_edges()
 
 	func failure(job: Dictionary) -> String:
@@ -1378,4 +1503,7 @@ class Bedrock:
 			return "%s ran past %d tokens and was cut off" % [Bedrock.name_of(Bedrock.model_of(job)),
 				int(job.get("max_tokens", MAX_TOKENS))]
 		var err := Catalog.cli_error(String(Backend.paths(job)["log"]))
+		if err.to_lower().contains("support tool use"):
+			Catalog.mark(Bedrock.model_of(job), "tools", false)
+			return "%s takes no tools: it is asked in one reply from the next run on" % Bedrock.name_of(Bedrock.model_of(job))
 		return err if not err.is_empty() else "aws finished without a reply"

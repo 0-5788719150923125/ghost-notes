@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## assembly_bake_check: the bricks are real bodies ([AssemblyBake], [AssemblyWorld], next/assembly.md). A real record from a real
 ## second process over a real hollow tub: what falls falls at gravity, nothing is flung, nothing is left in the air through a
@@ -20,17 +20,9 @@ const TUB_R := 0.12
 const TUB_H := 0.09
 const PILE_AT := Vector2(0.17, 0.1)
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

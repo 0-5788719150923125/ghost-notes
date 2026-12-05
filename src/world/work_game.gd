@@ -856,6 +856,7 @@ func hear(words: Array, phones: Array, offset := 0.0) -> void:
 	_speech.take(words, phones)
 	if _book != null:
 		_book.heard_offset = offset
+		_book.heard(words, phones)
 
 
 func tick(t: float) -> void:

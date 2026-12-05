@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## A candle that grazes the table draws its light and shadows clean. On the stage as the table sets it ([constant
 ## WorldStage.STAGE]), lit by a candle's light as [method Flame.shadow] makes it, photographed from straight above -
@@ -38,17 +38,9 @@ const ROD_STAIRS_MOST := 4.0
 ## The rows read together for each point of an edge: the filter's own grain is finer than a stair.
 const EDGE_ROWS := 8
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

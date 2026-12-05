@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## actor_watch_check - an actor's cards and builder read nothing off the disk while nothing moves ([ActorFolder], [ActorBuilder],
 ## [ActorPipeline], [FileWatch]). It holds:
@@ -16,17 +16,9 @@ extends SceneTree
 
 const ROOT := "user://actor_watch_check"
 
-var _fails := 0
-
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:

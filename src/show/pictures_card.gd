@@ -15,10 +15,11 @@ class_name PicturesCard
 ## shows none (Auto, the comic) the card is not on the panel. It also comes with a show whose agents
 ## painted pictures: every picture its episode's maker says it made ([method EpisodeFeed.made_pictures],
 ## [MadePictures]) is shown under the list, whatever the format, and the card stands while there is any.
+##
+## It follows the format as the Director resolves it ([signal Director.resolved_format_changed]: a pick, a pin, a pin let go)
+## and the episode as its panel says it moves ([signal ReadingPanel.episode_changed]), never by looking each frame.
 
 const KEY := "illustrations"
-## How often it looks at which format the note is shown in (seconds): a pin and a pick raise no one signal.
-const LOOK_EVERY := 0.25
 
 ## A line for the panel's status (a reference image the note names is not on this machine).
 signal noted(msg: String)
@@ -29,17 +30,15 @@ var _workspace: Object = null   # the panel it is on, for its note's path: what 
 var _watched := ""               # the file those pictures are kept in, watched ([FileWatch])
 var _followed := false         # the list has followed [member _body] as it stands
 var _format := ""
-var _look_t := 0.0
 var _card: Control = null      # the card it stands on, hidden while the format shows no pictures
 var _made: MadePictures        # what the episode's agents painted
-var _made_t := 0.0
-## How often it looks at what the episode's agents have painted (seconds).
-const MADE_EVERY := 1.0
 
 
 static func for_note(ctx: Dictionary) -> PicturesCard:
 	var card := PicturesCard.new()
 	card._workspace = ctx.get("workspace")
+	if card._workspace != null and card._workspace.has_signal(&"episode_changed"):
+		card._workspace.connect(&"episode_changed", card._stand)
 	return card
 
 
@@ -53,22 +52,11 @@ func _init() -> void:
 		var cb: Callable = _list.pipeline().episode
 		return cb.call() if cb.is_valid() else null)
 	add_child(_made)
+	Director.resolved_format_changed.connect(_follow)
 
 
 func _ready() -> void:
 	_follow(true)
-
-
-func _process(delta: float) -> void:
-	_made_t -= delta
-	if _made_t <= 0.0:
-		_made_t = MADE_EVERY
-		_stand()
-	_look_t -= delta
-	if _look_t > 0.0:
-		return
-	_look_t = LOOK_EVERY
-	_follow(false)
 
 
 # --- the block ---------------------------------------------------------------------------------------------------------
@@ -112,7 +100,7 @@ func set_script_text(body: String) -> void:
 
 ## The pictures [member _body] calls for as the format shown now shows them, and the card stood or put away
 ## by whether it shows any: at once with [param again], else only where the format changed.
-func _follow(again: bool) -> void:
+func _follow(again := false) -> void:
 	var med := Director.resolved_format()
 	if med == _format and not again:
 		return
@@ -125,28 +113,19 @@ func _follow(again: bool) -> void:
 	_stand()
 
 
-## The card stood or put away: standing while the format shows pictures or the episode's agents painted any.
+## The card stood or put away: standing while the format shows pictures (none before it has followed one) or the episode's
+## agents painted any.
 func _stand() -> void:
-	var shows := _made.refresh() or Format.uses(_format, "illustrations")
+	var shows := _made.refresh() or (not _format.is_empty() and Format.uses(_format, "illustrations"))
 	var card := _own_card()
-	if card != null and card.visible != shows:
+	if card != null:
 		card.visible = shows
-		# ...and its chip, at once: the chips only look once a frame
-		var at := card.get_parent()
-		while at != null and not (at is SidePanel):
-			at = at.get_parent()
-		if at != null and (at as SidePanel).card_row != null:
-			(at as SidePanel).card_row.follow()
 
 
 ## The card it stands on (a [Card] holds it in its body), found once it has one.
 func _own_card() -> Control:
-	if _card != null and is_instance_valid(_card):
-		return _card
-	var at := get_parent()
-	while at != null and not (at is Card):
-		at = at.get_parent()
-	_card = at as Control
+	if _card == null or not is_instance_valid(_card):
+		_card = Card.holding(self)
 	return _card
 
 

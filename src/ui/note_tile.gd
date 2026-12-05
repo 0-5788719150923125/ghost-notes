@@ -51,8 +51,7 @@ func _init(p_path: String, summary: Dictionary, mtime: int, p_scale := 1.0, dele
 	tooltip_text = p_path
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	clip_contents = true
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 0)
+	var col := Controls.column(0)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 
@@ -185,8 +184,7 @@ static func when(mtime: int) -> String:
 
 
 func _label(text: String, size_px: int, c: Color) -> Label:
-	var l := Label.new()
-	l.text = text
+	var l := Controls.label(text)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_font_size_override("font_size", roundi(size_px * s))
 	l.add_theme_color_override("font_color", c)
@@ -196,11 +194,7 @@ func _label(text: String, size_px: int, c: Color) -> Label:
 func _chip(key: String) -> Label:
 	var fc := Card.family_color(StringName(Components.REGISTRY[key]["family"]))
 	var l := _label(Components.title_of(key), 11, fc.lightened(0.35))
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(fc, 0.12)
-	box.border_color = Color(fc, 0.85)
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(roundi(3 * s))
+	var box := Controls.box(Color(fc, 0.12), roundi(3 * s), Color(fc, 0.85), 1)
 	box.content_margin_left = roundf(5 * s)
 	box.content_margin_right = roundf(5 * s)
 	box.content_margin_top = roundf(1 * s)
@@ -211,15 +205,10 @@ func _chip(key: String) -> Label:
 
 func _style() -> void:
 	var c := color
-	var outer := StyleBoxFlat.new()
-	outer.bg_color = COL_BODY
-	outer.border_color = Color(c.lightened(0.25), 1.0) if _hover else Color(c, 0.85)
-	outer.set_border_width_all(1)
-	outer.set_corner_radius_all(4)
+	var outer := Controls.box(COL_BODY, 4, Color(c.lightened(0.25), 1.0) if _hover else Color(c, 0.85), 1)
 	outer.set_content_margin_all(1)
 	add_theme_stylebox_override("panel", outer)
-	var band := StyleBoxFlat.new()
-	band.bg_color = Color(c, 0.28 if _hover else 0.18)
+	var band := Controls.box(Color(c, 0.28 if _hover else 0.18))
 	band.corner_radius_top_left = 3
 	band.corner_radius_top_right = 3
 	band.content_margin_left = roundf(10 * s)

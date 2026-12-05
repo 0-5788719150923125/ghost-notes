@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## desk_placed_check - a desk's note keeps each thing once ([DeskRows], [Things], the `placed` facet): a letter's note whose desk
 ## block holds all five maps (`things`, `makes`, `turns`, `places`, `sizes`) opens on its panel to one entry a thing under
@@ -58,18 +58,11 @@ const AT_DESK := {
 	"things": {"taper": {"light": {"strength": 0.6}}, "pencil": {"placed": {"turn": 200.0}}},
 }
 
-var _fails := 0
 var _made: Array = []            # what the test built, freed as it ends
 
 
 func _init() -> void:
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 ## Whether a note's Format block [param format] and its things [param things] keep each thing once: no map of the desk's in its

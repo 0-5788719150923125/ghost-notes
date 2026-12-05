@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## youtube_flow_check - the YouTube sign-in and upload end to end, against a stand-in for Google on 127.0.0.1 (no network,
 ## quota or account). It speaks the protocol as Google documents it: the installed-app sign-in with PKCE, the token endpoint,
@@ -44,7 +44,6 @@ const YouTube := preload("res://src/export/youtube.gd")
 const ROOT := "user://youtube_flow_check"
 const CHUNK := 256 * 1024
 
-var _fails := 0
 var _fake: FakeGoogle
 var _yt: YouTube
 var _mode := "accept"           # how the browser answers: accept | deny | block (Google's dead end)
@@ -58,12 +57,6 @@ var _second_path := ""          # a second project's
 
 func _init() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:
@@ -344,7 +337,6 @@ func _sign_out() -> bool:
 	_ok(_fake.revoked.has("rt-UC-arc"), "and revokes it at Google")
 	_ok(YouTube.has_client(), "the client file stays imported")
 	return true
-
 
 
 func _frames(n: int) -> void:
