@@ -38,9 +38,10 @@ static var MAKERS: Dictionary = StepGraph.makers()
 ## Every step as its row says it, "K" each card or beat: what it is called, and whether it has a redo of its own - its words are
 ## rules/table/producer.yaml's (under `job`, by the row's key). None for the draw, a function of the seed (dealing again deals the
 ## same cards, and a different deal is a different episode), a check and the depth (they come with their painting), the ink, a
-## character's poses (its bank is every episode's, never painted anew from one) and the script (with its readings). A row is what the episode has: the draw
-## only where cards are drawn, the work only where the plan has work, and each beat called what the producer calls one ([method
-## TableEpisode.beat_word] - an ingredient, a card, a coat of paint), with its own name beside it.
+## character's poses (its bank is every episode's, never painted anew from one) and the script (with its readings). A row is
+## what the episode has: the draw only where cards are drawn, the work only where the plan has work, and each beat called what
+## the producer calls one ([method TableEpisode.beat_word] - an ingredient, a card, a coat of paint), with its own name beside
+## it.
 const STEPS := {
 	"direction": {"label": "Direction", "again": true},
 	"plan": {"label": "Plan", "again": true},
