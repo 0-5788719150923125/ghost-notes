@@ -20,12 +20,12 @@ next.
    The spine (`SpinePart`) follows the words, `RestsPart` places the acts. A script is read by `ScriptWalk.read` on the
    definition's grammar: the mark verbs are the parts' `MARKS`, a line a part reads its `classify`, a fence its `FENCES`; each part
    sets out (`walk_begin`), has its say after (`walked`) and adds what it read (`read_out`). A thing's ways over a set are
-   `CarryWays`. What is left in `DispatchFormat`: the document's read (`load_note`, its seed and makes), building and dressing the
+   `CarryWays`. What is left in `DispatchPart`: the document's read (`load_note`, its seed and makes), building and dressing the
    set (the hollow's own lights - next as rows of `Lights`, the rig the card table hosts, which changes how the hollow looks and
    wants the author's eye), the sound plan (a jet, a made sound, handed to its synth), and the frame's loop applying the feeds.
    No script but its registry row names it: the note's document helpers are `DispatchScript`'s (`makes_of`, `wants_of`,
    `works_of`, `whole`), the camera's spots the set's (`DispatchSet.SPOTS`).
-   DISPATCH IS DONE WHEN `src/dispatch/` IS NEARLY EMPTY, not when `DispatchFormat` goes: its set generator (`DispatchSet`, the
+   DISPATCH IS DONE WHEN `src/dispatch/` IS NEARLY EMPTY, not when `DispatchPart` goes: its set generator (`DispatchSet`, the
    roots, the props) on the generic layout engine with the desk a recipe (`Layout`, `data/layouts/dispatch.json`: its big things
    stood, its small things fitted by the recipe's misfit terms, the phones' rows and fan, the roots (`Roots`), the satellite's arm
    (`PanelArm`), the cables (`CableLay`), the paper and its heap (`PaperFeed`) and the tablet's ways' numbers already; next the

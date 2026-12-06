@@ -6,7 +6,7 @@ class_name BedrockCatalog
 ## free listing calls, never a model call.
 ##
 ## The list is the account's own answer, from the AWS CLI (`list-foundation-models` and
-## `list-inference-profiles`), kept [constant DAYS] days in [constant PATH] for the region it was asked in.
+## `list-inference-profiles`), kept [constant DAYS] days in [member file] for the region it was asked in.
 ##
 ## Across regions: a model is served in some regions and not others, so models are read in the
 ## configured region and in [constant ALSO]. A model is called where the configured region reaches it,
@@ -20,7 +20,8 @@ class_name BedrockCatalog
 ## another as steps of its own ([method start_lookup] / [method after_lookup], driven by the backend's
 ## `advance`), so no frame waits on the network.
 
-const PATH := "user://bedrock/catalog.json"
+## Where the catalog is kept: a test points it at its own scratch.
+static var file := "user://bedrock/catalog.json"
 const DAYS := 7
 ## Where Bedrock serves the most models, read besides the configured region.
 const ALSO := ["us-west-2", "us-east-1"]
@@ -83,8 +84,8 @@ static func after_lookup(job: Dictionary, binary: String) -> int:
 	if (cat["models"] as Array).is_empty():
 		job["error"] = "this AWS account lists no Bedrock models it can call"
 		return -1
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(PATH).get_base_dir())
-	Files.write_text(ProjectSettings.globalize_path(PATH), JSON.stringify(cat, "\t"))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(file).get_base_dir())
+	Files.write_text(ProjectSettings.globalize_path(file), JSON.stringify(cat, "\t"))
 	job["catalog"] = cat
 	return 0
 
@@ -182,7 +183,7 @@ static func fresh() -> Dictionary:
 ## The saved catalog at any age - for showing what there is, not for calling it. Read once and held until it changes (a picker
 ## and a job's activity ask for names every frame).
 static func saved() -> Dictionary:
-	return Files.held(PATH, _read)
+	return Files.held(file, _read)
 
 
 static func _read(path: String) -> Dictionary:
@@ -220,7 +221,7 @@ static func mark(id: String, key: String, value: Variant) -> void:
 	if AgentJobs.read_only() or entry(cat, id).is_empty():
 		return
 	entry(cat, id)[key] = value
-	Files.write_text(ProjectSettings.globalize_path(PATH), JSON.stringify(cat, "\t"))
+	Files.write_text(ProjectSettings.globalize_path(file), JSON.stringify(cat, "\t"))
 
 
 ## "Amazon · Nova 2 Lite": how a picker names a catalog entry.

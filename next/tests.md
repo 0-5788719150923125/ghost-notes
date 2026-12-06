@@ -4,7 +4,9 @@
 physics, soundscape, letter), 48 mid-size tests 33, and 216 small tests 26 - mostly each small test's own process (Godot started
 and every script it names compiled). Pure tests run as units now, one process a folder (`tests/<folder>/<folder>_units_check.gd`,
 tests/unit_case.gd, tests/run_units.gd); a test that sweeps whole scenarios says `## Tier: scenario` and runs with `--scenario`
-(CI) or `--for` its own folder; the visualizer scenes' behavior tests are gone; the long sweeps are shorter.
+(CI) or `--for` its own folder; the visualizer scenes' behavior tests are gone; the long sweeps are shorter. A test's `_ok` and
+`_fails` come from its base: `tests/check_case.gd` for a test run as a script, `tests/probe_case.gd` for a boot probe,
+`tests/unit_ok_case.gd` for a unit.
 
 ## Next
 
@@ -17,6 +19,9 @@ tests/unit_case.gd, tests/run_units.gd); a test that sweeps whole scenarios says
   physics spread thin over 80 checks, the longest `_carried` 18 s.
 - The impure mid-size tests (box_clip, deck_turns, table_light, assembly_bake, cards, doc_sync, notes_list) looked over for what a
   unit could hold instead.
+- The 207 tests that still write an `_ok` of their own: 11 are the bases' own and take one as they are. Whether the rest take
+  one is the author's call, since each log would change: 43 print as the bases do but keep their failures in a list printed at
+  the end, 117 print only a failure, and 36 keep the list alone.
 
 ## Decided
 

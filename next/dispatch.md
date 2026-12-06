@@ -7,8 +7,9 @@ night; everything else awaits the author's eye and ear on a real night, with a r
 
 ## Next
 - Dispatch onto parts (next/formats_as_data.md, step 1): its devices are parts that bind, pose, plan and read the script for
-  themselves, what a hand carries is `WorkPart`'s; what is left of `DispatchFormat` is the set's dressing, the sound plan and the
-  document's read, then it and `DispatchRows` (a generic card of what a note may set) are deleted.
+  themselves, what a hand carries is `WorkPart`'s, and what a note sets of the desk is `DispatchPart`'s rows on the Format card
+  (`PartRows`). What is left of `DispatchPart` is the set's dressing, the sound plan and the document's read; what is left of
+  `DispatchRows` is the walk and the document it hands the reading, and the desk drawn again as its makes change.
 - Agents dressing the desk from the note's `desk:` block, as the Letter's set dresser will (letter.md); today only `phones`
   is read from it.
 - The plan made again on the app's thread as a live reading comes near (`SpinePart.plan`, then each part's `planned()`): make

@@ -14,7 +14,7 @@ the tilted backdrop; a portrait episode exported and watched on a phone.
 - **A card reading at 9:16.** The deck and a spread are laid out for the dressed 16:9 frame (`TableLook.DRESSED`), so a
   three-card spread's sides fall outside a portrait view, and the room's picture is sized for the dressed width.
 - **Tools for the reader and the producer**: the reader's `check_passage` (its word range, the move phrases, what earlier
-  episodes said), the producer reading an earlier episode whole; Bedrock as a writer that takes tools (Converse tool use).
+  episodes said), the producer reading an earlier episode whole.
 - **The light**: a cloud's edge crossing the table (the sun's light shaped in each table shader's own `light()`); a screen for
   a lamp (a street lamp through a window's bars at night - screens are the sun's alone); rain running down a window; water's
   caustics; lightning's own shadows (a second directional light); the camera opening up under a cloud as an automatic exposure

@@ -119,17 +119,13 @@ func _docs() -> Array:
 	return [home, profiles, {"us-west-2": west}]
 
 
-## The saved catalog swapped for [param cat] while [param body] runs, then put back.
+## [param body] run with [param cat] as the saved catalog, kept in the test's own scratch: the author's is never written.
 func _with_catalog(cat: Dictionary, body: Callable) -> void:
-	var path := ProjectSettings.globalize_path(Catalog.PATH)
-	var had := FileAccess.file_exists(path)
-	var kept := FileAccess.get_file_as_string(path) if had else ""
-	Files.write_text(path, JSON.stringify(cat))
+	var kept := Catalog.file
+	Catalog.file = _scratch().path_join("catalog.json")
+	Files.write_text(Catalog.file, JSON.stringify(cat))
 	body.call()
-	if had:
-		Files.write_text(path, kept)
-	else:
-		Files.remove(path)
+	Catalog.file = kept
 
 
 func _catalog() -> bool:
@@ -334,7 +330,11 @@ func _tools() -> bool:
 	var url := AgentTools.open(dir, Tools.new())
 	var gen := NoCall.new()
 	var job := {"dir": dir, "prompt": "PROMPT", "system": "SYSTEM", "tools_url": url, "tier": "best"}
-	_ok(gen.takes_tools() and gen.start(job) > 0, "a job with tools starts: %s" % job.get("error", ""))
+	var started := gen.start(job)
+	_ok(gen.takes_tools() and started > 0, "a job with tools starts: %s" % job.get("error", ""))
+	# the stand-in CLI opens its step's output as it starts: a reply written before then would be emptied
+	while Subprocess.alive(started):
+		OS.delay_msec(5)
 	var specs: Array = job.get("tools", [])
 	_ok(specs.size() == 2 and String(((specs[0] as Dictionary)["toolSpec"] as Dictionary)["name"]) == "echo"
 		and String(((specs[1] as Dictionary)["toolSpec"] as Dictionary)["description"]) == "picture"

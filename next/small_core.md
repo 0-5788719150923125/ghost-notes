@@ -160,6 +160,12 @@ What is done and what is left, step by step ([The order](#the-order) has the why
   folder in `user://` and, in a test, all but the test's own), the toolsets' run scratch cleared by one helper
   (`AgentToolset.clear_run`); docs.py `check_removals` fails a deletion anywhere else
 - [x] The voice, delivery and sound libraries list their folders by `Files.entries` (the deliveries held), as the props library does
+- [x] One kit for the controls the cards, windows and bars build (`Controls`: a button that never takes the keyboard's focus, a
+  label, wrapping words, a row, a column, a box) and one walk from a control up to its card (`Card.holding`)
+- [x] One way to await a worker (`Workers.away`: its answer handed back, waited for by `Workers.settle` should the app quit
+  first, the rendering server's queue flushed while the app's thread waits)
+- [ ] The function bodies still in two scripts: `_spent` in `Work` and `WorkPhysics`, `stop_sign_in` in `youtube.gd` and
+  `tiktok.gd`
 - [x] Every word an agent reads (prompts, each tool's blurb, argument words and replies) and every description of an agent's
   job (a Pipeline row's `again`) in its role's file in `rules/`, so one generic engine serves several features by its rules
   alone; docs.py fails a sentence of them written in code (`check_words`) and a toolset naming no rules file (`check_tools`)
@@ -260,8 +266,8 @@ version picker, "seen as built before it is kept") has to be built again in each
 - Each card writes its own `capture` and `apply` (26 and 33 of them). Each has its own way of telling the show: 13 callers of
   `publish_live`, 28 of `touch()`. It reaches its panel through an untyped context bag of 37 keys, its `workspace` called by
   duck typing.
-- Cards may not name each other, and there is no shared store that announces a change, so cards poll. 36 UI scripts run
-  `_process` (31 now, from 36). The Pipeline card asks every section for its rows four times a second while something is
+- Cards may not name each other, and there is no shared store that announces a change, so cards poll. 31 UI scripts run
+  `_process`. The Pipeline card asks every section for its rows four times a second while something is
   being made.
 
 ### 5. Strings where types belong
@@ -592,7 +598,7 @@ The numbers this work moves, as they are now. `docs.py` can report each one and 
 
 | Measure | Now |
 |---|---|
-| GDScript in `src/` | 329,696 lines, 729 files |
+| GDScript in `src/` | 329,402 lines, 729 files |
 | Card, section and row scripts | about 16,000 lines |
 | Libraries, shelves, versions and designers, by kind | 5,800 lines, plus 3,600 in card sections |
 | Ways to declare a setting | 14 |
