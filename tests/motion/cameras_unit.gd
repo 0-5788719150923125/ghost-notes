@@ -57,7 +57,7 @@ func _init() -> void:
 	_ok(Cameras.sway_at(7.3, {"sort": "table"}) == Vector3.ZERO, "the table's own camera is a tripod unless its Sway is set")
 	_ok(Cameras.sway_at(7.3, {"sort": "dice"}) == Vector3.ZERO, "control: a sort with no Sway does not move")
 	var wander_ok := true
-	for t in [0.0, 3.7, 41.2, 600.5]:
+	for t: Variant in [0.0, 3.7, 41.2, 600.5]:
 		var was := Vector3(sin(t * 0.11 * TAU + 1.3) * 0.010, sin(t * 0.11 * 0.77 * TAU) * 0.006, sin(t * 0.11 * 0.53 * TAU + 2.1)
 			* 0.006)
 		if not Cameras.sway_at(t, {"sort": "chair"}).is_equal_approx(was):
@@ -83,14 +83,14 @@ func _init() -> void:
 	_ok(absf(turn_near - turn_far) < 0.0005, "it turns by the same angle whatever its reach (%.4f, %.4f)" % [turn_near, turn_far])
 	_ok(Cameras.swayed(cam, 2.4, {"sort": "table", "sway": 0.0}, 0.5) == cam, "control: a camera set at 0 does not move")
 	var bad: Array = []
-	for k in Cameras.REGISTRY:
+	for k: Variant in Cameras.REGISTRY:
 		_ok(not Registry.label(Cameras.REGISTRY, k).is_empty() and not Registry.blurb(Cameras.REGISTRY, k).is_empty(),
 			"%s has a label and a blurb" % k)
 		var fields: Dictionary = Registry.field(Cameras.REGISTRY, k, "fields", {})
-		for f in fields:
+		for f: Variant in fields:
 			var own: Dictionary = fields[f]
 			var row := Types.resolve(own)
-			for need in ["label", "blurb", "min", "max", "default"]:
+			for need: Variant in ["label", "blurb", "min", "max", "default"]:
 				if not (own if need == "default" else row).has(need):
 					bad.append("%s.%s %s" % [k, f, need])
 			if row.has("min") and (float(row["default"]) < float(row["min"]) or float(row["default"]) > float(row["max"])):

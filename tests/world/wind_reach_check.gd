@@ -37,7 +37,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check in [_written, _velocity, _eddies, _flames, _shelter, _carried, _fliers, _bursts, _fog]:
+	for check: Variant in [_written, _velocity, _eddies, _flames, _shelter, _carried, _fliers, _bursts, _fog]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("wind_reach_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -79,7 +79,7 @@ func _written() -> bool:
 	var moved := 0.0
 	for k in 2:
 		for i in 6:
-			for t in [0.0, 7.5, 31.0]:
+			for t: Variant in [0.0, 7.5, 31.0]:
 				var a: Vector3 = Effects.mote_at(none.motes[k], none.motes[k]["each"][i], t)["pos"]
 				var b: Vector3 = Effects.mote_at(still.motes[k], still.motes[k]["each"][i], t)["pos"]
 				var c: Vector3 = Effects.mote_at(blown.motes[k], blown.motes[k]["each"][i], t)["pos"]
@@ -197,7 +197,7 @@ func _flames() -> bool:
 	_ok(worst < 0.75, "a candle never gutters in a gale (dimmest %.2f)" % worst)
 	_ok(leaned <= Winds.FLAME_TILT + 1e-4 and leaned > 1.0, "a candle in a gale leans %.2f radians" % leaned)
 	# Candles on one table lean alike, in the air along the view as across it
-	for from in ["back", "left"]:
+	for from: Variant in ["back", "left"]:
 		var wp := Winds.plan(Winds.sanitize({"from": from, "strength": 0.3, "gusts": 0.5, "every": 14}), 7)
 		var spots := [Vector3(-0.6, 0.05, 0.1), Vector3(-0.2, 0.05, -0.2), Vector3(0.25, 0.05, 0.15), Vector3(0.7, 0.05, -0.1)]
 		var kept := 0.0
@@ -207,7 +207,7 @@ func _flames() -> bool:
 			var t := 3.0 + float(i) * 0.31
 			var dirs := PackedVector2Array()
 			var raw := PackedVector2Array()
-			for sp in spots:
+			for sp: Variant in spots:
 				var ax: Vector3 = Winds.flame(wp, t, sp as Vector3, 0.03)["axis"]
 				dirs.append(Vector2(ax.x, ax.z).normalized())
 				var a := Winds.air_at(wp, t, sp as Vector3)
@@ -282,7 +282,7 @@ func _carried() -> bool:
 	# Downwind at the air's speed, between its comings round
 	var along := 0.0
 	var v := 0.0
-	for m in pop["each"]:
+	for m: Variant in pop["each"]:
 		for i in 40:
 			var t := 3.0 + float(i) * 2.0
 			var a: Dictionary = Effects._blown(pop, m, t)
@@ -296,7 +296,7 @@ func _carried() -> bool:
 	# The shot keeps about as many: seen and bright, at the start and long after
 	var seen := func(t: float) -> float:
 		var s := 0.0
-		for m in pop["each"]:
+		for m: Variant in pop["each"]:
 			var at: Dictionary = Effects.mote_at(pop, m, t)
 			var sp: Variant = Effects._screen(stage, at["pos"])
 			if sp != null and (sp as Vector2).x > 0.0 and (sp as Vector2).x < 1.0 and (sp as Vector2).y > 0.0 \
@@ -320,7 +320,7 @@ func _fliers() -> bool:
 	var air := Effects.build(fx, _stage(calm), 8)
 	var pop: Dictionary = air.motes[0]
 	var most := 0.0
-	for m in pop["each"]:
+	for m: Variant in pop["each"]:
 		for i in 30:
 			most = maxf(most, ((Effects._blown(pop, m, 20.0 + float(i) * 3.1)["off"]) as Vector3).length())
 	_ok(most < 0.12, "a pixie in a breeze it can beat is pushed %.2f m" % most)
@@ -340,7 +340,7 @@ func _fliers() -> bool:
 	var windy := Effects.build(fx, _stage(gale), 8)
 	var wp: Dictionary = windy.motes[0]
 	var weak: Dictionary = wp["each"][0]
-	for m in wp["each"]:
+	for m: Variant in wp["each"]:
 		if float(m["strong"]) < float(weak["strong"]):
 			weak = m
 	var off_peak := 0.0

@@ -56,7 +56,7 @@ func _run() -> void:
 	# a shape per class: the jaw (index 0) wide for the vowel, shut for the lips
 	var n := 3
 	var targets := {}
-	for k in Visemes.REGISTRY:
+	for k: Variant in Visemes.REGISTRY:
 		targets[k] = PackedFloat32Array([0.3, 0.3, 0.3])
 	targets["open"] = PackedFloat32Array([0.8, 0.0, 0.0])
 	targets["pbm"] = PackedFloat32Array([0.02, 0.9, 0.0])
@@ -86,7 +86,7 @@ func _run() -> void:
 	_ok(String(top[0][1]) == "pbm" and float(top[0][2]) > 0.6, "the mouth drawn at M's center is not M's: %s" % str(top))
 	var quick: Array = []
 	var t0 := 0.0
-	for p in ["S", "AH", "M", "IY", "V", "N", "IH", "NG", "Z", "AO", "B", "ER"]:
+	for p: Variant in ["S", "AH", "M", "IY", "V", "N", "IH", "NG", "Z", "AO", "B", "ER"]:
 		quick.append({"p": p, "t0": t0, "t1": t0 + 0.055})
 		t0 += 0.055
 	var ql := Visemes.timeline(quick)
@@ -120,7 +120,7 @@ func _run() -> void:
 		while tf < t0:
 			var m := Visemes.mix(tf, ql)
 			var two := {}
-			for q in Visemes.strongest(tf, ql):
+			for q: Variant in Visemes.strongest(tf, ql):
 				two[String(q[1])] = float(two.get(String(q[1]), 0.0)) + float(q[2])
 			if not was_m.is_empty():
 				frame_mix = maxf(frame_mix, _jump(was_m, m))
@@ -148,7 +148,7 @@ func _run() -> void:
 			% [full[0], half[0], none[0], tanh(1.0), tanh(0.5)])
 	var shares := plan._inputs(1.47)
 	var sum := 0.0
-	for i in shares:
+	for i: Variant in shares:
 		sum += float(shares[i])
 	_ok(absf(sum - 1.0) < 1e-4, "a moment's window shares sum to %.4f, not one" % sum)
 	# THE BREATH
@@ -265,10 +265,10 @@ func _unfolded() -> void:
 ## norm] makes the weights sum to 1 first.
 static func _shares(mix: Array, norm := false) -> Dictionary:
 	var total := 0.0
-	for p in mix:
+	for p: Variant in mix:
 		total += float(p[2])
 	var out := {}
-	for p in mix:
+	for p: Variant in mix:
 		out[int(p[0])] = float(out.get(int(p[0]), 0.0)) + float(p[2]) / (total if norm and total > 0.0 else 1.0)
 	return out
 
@@ -276,6 +276,6 @@ static func _shares(mix: Array, norm := false) -> Dictionary:
 ## The most any phone's share moved from [param a] to [param b].
 static func _jump(a: Dictionary, b: Dictionary) -> float:
 	var most := 0.0
-	for k in a.keys() + b.keys():
+	for k: Variant in a.keys() + b.keys():
 		most = maxf(most, absf(float(a.get(k, 0.0)) - float(b.get(k, 0.0))))
 	return most

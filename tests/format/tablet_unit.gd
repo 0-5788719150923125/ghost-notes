@@ -108,7 +108,7 @@ func _ok(cond: bool, what: String) -> void:
 func _check_inference() -> void:
 	var d := WebScript.parse(DOC)
 	var kinds := []
-	for a in d["actions"]:
+	for a: Variant in d["actions"]:
 		kinds.append(String(a["kind"]))
 	_ok(kinds == ["wake", "open", "type", "skim", "link", "tab", "type", "search", "link", "rotate"],
 		"actions inferred: %s" % str(kinds))
@@ -125,7 +125,7 @@ func _check_inference() -> void:
 	_ok(bool(pages[2]["search_box"]) and not bool(pages[2]["results"]), "a page searched from has a box")
 	_ok(bool(pages[3]["results"]) and String(pages[3]["query"]) == "what is it?", "the results page knows its query")
 	var stubs := []
-	for b in pages[0]["blocks"]:
+	for b: Dictionary in pages[0]["blocks"]:
 		if b["kind"] == "heading" and bool(b.get("stub", false)):
 			stubs.append(b["raw"])
 	_ok(stubs == ["Nobody wrote this one"], "a heading with nothing under it is a stub, a skipped body is not: %s" % str(stubs))
@@ -157,9 +157,9 @@ func _check_agreement() -> void:
 			if not n.is_empty():
 				voice.append(n)
 	_ok(said == voice, "the voice reads exactly the words marked spoken\n    voice %s\n    page  %s" % [str(voice), str(said)])
-	for gone in ["Somebody", "Test", "News", "stub", "Not", "None", "Engine", "news.test"]:
+	for gone: Variant in ["Somebody", "Test", "News", "stub", "Not", "None", "Engine", "news.test"]:
 		_ok(not String(d["speakable"]).contains(gone), "'%s' is not read" % gone)
-	for kept in ["Read this.", "link here", "First result"]:
+	for kept: Variant in ["Read this.", "link here", "First result"]:
 		_ok(String(d["speakable"]).contains(kept), "'%s' is read" % kept)
 	# one rest per run of actions, each as long as the run
 	var holds := []
@@ -168,7 +168,7 @@ func _check_agreement() -> void:
 	var want := []
 	var run := 0.0
 	var after := -1
-	for a in d["actions"]:
+	for a: Variant in d["actions"]:
 		if int(a["after"]) != after and after >= 0:
 			want.append(snappedf(run, 0.01))
 			run = 0.0
@@ -176,7 +176,7 @@ func _check_agreement() -> void:
 		run += float(a["dur"])
 	want.append(snappedf(run, 0.01))
 	var got := []
-	for h in holds:
+	for h: Variant in holds:
 		got.append(snappedf(h, 0.01))
 	_ok(got == want, "a rest per run of actions, sized to it: %s vs %s" % [str(got), str(want)])
 	_ok(Manuscript.hold_of("<!-- action-hold: 3.5 -->") == 3.5 and Manuscript.hold_of("<!-- hesitation -->") < 0.0,
@@ -211,7 +211,7 @@ func _check_marks() -> void:
 	var d := WebScript.parse("<!-- url: a.test -->\n\nOne. [B](a.test/b)\n\n<!-- url: a.test/b -->\n\nTwo.\n\n"
 		+ "<!-- url: a.test/b -->\n\nTwo again.\n\n<!-- back -->\n\n<!-- back -->\n\n<!-- new tab -->\n<!-- search: what is it -->\n\n### [R](r.test)\n")
 	var made := {}
-	for a in d["actions"]:
+	for a: Variant in d["actions"]:
 		if (a as Dictionary).has("mark") and String(a["kind"]) != "open":
 			made[int(a["mark"])] = a
 	var kinds := []
@@ -220,7 +220,8 @@ func _check_marks() -> void:
 	_ok(kinds == ["type", "link", "type", "back", "", "tab", "search"],
 		"each url, search, new tab and back mark names the action it made, and a back with nothing behind it makes none: %s"
 			% str(kinds))
-	_ok(bool(made[2].get("again", false)) and int(made[2]["behind"]) == 1 and not bool(made[1].get("again", false))
+	_ok(bool((made[2] as Dictionary).get("again", false)) and int(made[2]["behind"]) == 1
+		and not bool((made[1] as Dictionary).get("again", false))
 		and int(made[1]["behind"]) == 1
 		and int(made[3]["page"]) == 0 and int(made[3]["behind"]) == 0,
 		"the address of the page already up replaces it - nothing more behind it, and back goes to the page before both (the control: a new address adds one)")
@@ -232,7 +233,7 @@ func _check_marks() -> void:
 		"a search in a blank tab is typed into the address bar, its results a search engine's")
 	var first := WebScript.parse("<!-- search: what is it -->\n\n### [R](r.test)\n")
 	var first_kinds := []
-	for a in first["actions"]:
+	for a: Variant in first["actions"]:
 		first_kinds.append(String(a["kind"]))
 	_ok(first_kinds == ["wake", "open", "search"] and bool(first["actions"][2]["bar"]) and (first["pages"] as Array).size() == 1,
 		"a search with no page up opens the browser and is typed into the address bar: %s" % str(first_kinds))
@@ -241,7 +242,7 @@ func _check_marks() -> void:
 func _check_back() -> void:
 	var d := WebScript.parse(BACK)
 	var kinds := []
-	for a in d["actions"]:
+	for a: Variant in d["actions"]:
 		kinds.append(String(a["kind"]))
 	_ok(kinds == ["wake", "open", "type", "link", "skim", "back", "link"], "back inferred, with a glance first: %s" % str(kinds))
 	var acts: Array = d["actions"]
@@ -250,7 +251,7 @@ func _check_back() -> void:
 	_ok(int(acts[6]["from"]) == 0 and String(d["words"][int(acts[6]["word"])]["text"]) == "One",
 		"after back, the next link is found on the page returned to")
 	var all := []
-	for w in d["words"]:
+	for w: Variant in d["words"]:
 		all.append(String(w["text"]))
 	_ok(not all.has("Dropped") and not String(d["speakable"]).contains("Dropped"),
 		"text after a back is neither shown nor read")
@@ -284,11 +285,12 @@ Read this, then [the listing](https://www.shop.test/item/42).
 func _check_real() -> void:
 	var d := WebScript.parse(REAL)
 	var pages: Array = d["pages"]
-	_ok(bool(pages[1].get("real", false)) and not bool(pages[0].get("real", false)) and not bool(pages[2].get("real", false)),
+	_ok(bool((pages[1] as Dictionary).get("real", false)) and not bool((pages[0] as Dictionary).get("real", false))
+		and not bool((pages[2] as Dictionary).get("real", false)),
 		"a url with nothing written under it is the real page; written ones are not")
 	_ok(String(pages[1]["snap"]) == WebScript.snap_key("shop.test/item/42"), "its capture is keyed by its address")
 	var kinds := []
-	for a in d["actions"]:
+	for a: Variant in d["actions"]:
 		kinds.append(String(a["kind"]))
 	_ok(kinds == ["wake", "open", "type", "link", "skim", "tab", "type"],
 		"the real page is reached by its link and lingered on: %s" % str(kinds))
@@ -332,40 +334,40 @@ Eight.
 func _check_omnibox() -> void:
 	var d := WebScript.parse(OMNI)
 	var acts: Array = []
-	for a in d["actions"]:
+	for a: Variant in d["actions"]:
 		if a["kind"] == "search":
 			acts.append(a)
 	var pages: Array = d["pages"]
-	_ok(acts.size() == 2 and not bool(acts[0].get("bar", false)), "a search on an engine's page goes in its box")
-	_ok(bool(acts[1].get("bar", false)) and not bool(pages[2]["search_box"]),
+	_ok(acts.size() == 2 and not bool((acts[0] as Dictionary).get("bar", false)), "a search on an engine's page goes in its box")
+	_ok(bool((acts[1] as Dictionary).get("bar", false)) and not bool(pages[2]["search_box"]),
 		"a search from an article goes in the address bar - no box grows on the article")
 	_ok(String(pages[3]["host"]) == "engine.test", "...and its results come from the engine last used")
 
 
 func _check_arrivals() -> void:
 	# a page that comes up is looked at before anything else happens on it
-	for kind in ["open", "link", "type", "search"]:
+	for kind: Variant in ["open", "link", "type", "search"]:
 		var ph := WebScript.phases(kind, "what is it?")
 		_ok(float(ph["end"]) - float(ph["show"]) >= WebScript.ARRIVE_LOOK - 0.001,
 			"%s ends on a look at the new page (%.1f s)" % [kind, float(ph["end"]) - float(ph["show"])])
 	var rd := WebScript.parse("<!-- url: a.test -->\n\n[Book](a.test/book)\n\n<!-- redirect: x.test/r, y.test/pay -->\n<!-- url: a.test/book -->\n\nThanks.\n")
 	var hops := []
 	var dur := 0.0
-	for a in rd["actions"]:
+	for a: Dictionary in rd["actions"]:
 		if a["kind"] == "link":
 			hops = a.get("hops", [])
 			dur = float(a["dur"])
 	_ok(hops == ["x.test/r", "y.test/pay"], "a redirect sends the tap through the hops named: %s" % str(hops))
 	var own := false
-	for a in rd["actions"]:
+	for a: Dictionary in rd["actions"]:
 		if a["kind"] == "link":
 			own = bool(a.get("new_tab", false))
 	_ok(own, "a link that redirects opens a tab of its own")
 	var rt := WebScript.parse("<!-- url: a.test -->\n\n[Book](a.test/book)\n\n<!-- redirect -->\n<!-- url: a.test/book -->\n\nThanks. [More](a.test/more)\n\n<!-- url: a.test/more -->\n\nMore.\n\n<!-- back -->\n")
 	var kinds := []
-	for a in rt["actions"]:
+	for a: Variant in rt["actions"]:
 		kinds.append(String(a["kind"]))
-	_ok(kinds.has("back") and int(rt["actions"].back()["page"]) == 1,
+	_ok(kinds.has("back") and int((rt["actions"] as Array).back()["page"]) == 1,
 		"in the new tab, back goes to the page the redirect landed on: %s" % str(kinds))
 	var plain := float(WebScript.phases("link")["end"])
 	_ok(is_equal_approx(dur - plain, WebScript.HOP_S * 2.0),
@@ -390,7 +392,7 @@ func _check_list() -> void:
 	var src := "<!-- url: a.test -->\n\n## Reports\n\n- One thing.\n- Two things.\n\n- Three.\n\nAfter.\n\n1. First\n2) Second\n"
 	var blocks: Array = (WebScript.parse(src)["pages"][0] as Dictionary)["blocks"]
 	var kinds := []
-	for b in blocks:
+	for b: Variant in blocks:
 		kinds.append(String((b as Dictionary)["kind"]))
 	_ok(kinds == ["heading", "item", "item", "item", "para", "item", "item"], "a list's lines are items: %s" % str(kinds))
 	if kinds.size() == 7:
@@ -409,7 +411,7 @@ func _check_chat() -> void:
 	var doc := WebScript.parse(src)
 	var blocks: Array = (doc["pages"][0] as Dictionary)["blocks"]
 	var chat: Dictionary = {}
-	for b in blocks:
+	for b: Variant in blocks:
 		if String((b as Dictionary)["kind"]) == "chat":
 			chat = b
 	_ok(not chat.is_empty() and (chat["names"] as PackedStringArray).size() == 4 and (chat["said"] as PackedStringArray).size()
@@ -441,7 +443,7 @@ func _check_forum() -> void:
 	var d := WebScript.parse(src)
 	var p1: Dictionary = d["pages"][1]
 	var kinds := []
-	for b in p1["blocks"]:
+	for b: Variant in p1["blocks"]:
 		var bd: Dictionary = b
 		kinds.append("%s:%d" % [bd["kind"], int(bd.get("post", 0))])
 	_ok(kinds == ["heading:0", "post:0", "para:1", "post:0", "quote:2", "para:2", "heading:0", "para:0"],
@@ -449,10 +451,10 @@ func _check_forum() -> void:
 			% str(kinds))
 	_ok((d["pages"][0]["nav"] as PackedStringArray) == PackedStringArray(["Forums", "Members"]), "a page's nav is read")
 	var detail := -1
-	for wi in d["words"].size():
+	for wi: int in (d["words"] as Array).size():
 		if String(d["words"][wi]["text"]) == "Strangers":
 			detail = wi
-	_ok(detail >= 0 and bool(d["words"][detail].get("brk", false)), "a word after <br> carries the break")
+	_ok(detail >= 0 and bool((d["words"][detail] as Dictionary).get("brk", false)), "a word after <br> carries the break")
 	_ok(String(d["speakable"]).contains("Street. Strangers who perform"), "a break is read as a sentence's end")
 	var tp := WebPage.new()
 	tp.placeholders = false
@@ -460,7 +462,7 @@ func _check_forum() -> void:
 	var card := Rect2()
 	var avatars := 0
 	var squiggles := 0
-	for it in tp.items:
+	for it: Variant in tp.items:
 		var k := String((it as Dictionary)["kind"])
 		if k == "card" and card.size == Vector2.ZERO:
 			card = (it as Dictionary)["rect"]
@@ -468,7 +470,7 @@ func _check_forum() -> void:
 		squiggles += 1 if k in ["squiggle", "image"] else 0
 	var first := -1
 	var nobody := -1
-	for wi in d["words"].size():
+	for wi: int in (d["words"] as Array).size():
 		if int(d["words"][wi]["page"]) == 1 and String(d["words"][wi]["text"]) == "First" and first < 0:
 			first = wi
 		if String(d["words"][wi]["text"]) == "Nobody's":
@@ -496,7 +498,7 @@ func _check_forum() -> void:
 	var count_r := Rect2()
 	var head_r := Rect2()
 	var small := 0
-	for it in t0.items:
+	for it: Variant in t0.items:
 		var dd: Dictionary = it
 		if String(dd["kind"]) != "word":
 			continue
@@ -524,7 +526,7 @@ func _check_table() -> void:
 	var d := WebScript.parse(src)
 	var blocks: Array = (d["pages"][0] as Dictionary)["blocks"]
 	var kinds := []
-	for b in blocks:
+	for b: Variant in blocks:
 		kinds.append(String((b as Dictionary)["kind"]))
 	_ok(kinds == ["heading", "table", "para"], "a table is one block, and a line without a pipe ends it: %s" % str(kinds))
 	if kinds.size() == 3:
@@ -539,7 +541,7 @@ func _check_table() -> void:
 		"the header is shown, not read, and a skipped cell is not read")
 	_ok((d["pages"][0]["links"] as Dictionary).has("a.test/fall"), "a link in a cell can be tapped")
 	var glued := false
-	for w in d["words"]:
+	for w: Variant in d["words"]:
 		if String((w as Dictionary)["text"]) == "." and bool((w as Dictionary).get("glue", false)):
 			glued = true
 	_ok(glued, "the period written against a link is set against it, with no space")
@@ -570,7 +572,7 @@ func _check_notify() -> void:
 	var say := String(d["speakable"])
 	_ok(not say.contains("Bank") and not say.contains("charge") and say.contains("company. Refunds"),
 		"a notification is not read, and the sentence around it is whole")
-	for w in d["words"]:
+	for w: Variant in d["words"]:
 		_ok(not String((w as Dictionary)["text"]).contains("notify"), "the mark leaves no word on the page")
 		break
 
@@ -600,7 +602,7 @@ func _check_untouched() -> void:
 	# a picture between two read passages is stopped on
 	var pics := WebScript.parse("<!-- url: a.test -->\n\nOne.\n\n<!-- image: a cat -->\n\nTwo.\n")
 	var sk: Array = []
-	for a in pics["actions"]:
+	for a: Variant in pics["actions"]:
 		if a["kind"] == "skim":
 			sk.append(a)
 	_ok(sk.size() == 1 and int(sk[0]["m"]) == 1 and float(sk[0]["dur"]) > WebScript.PICTURE_DWELL,

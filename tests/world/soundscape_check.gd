@@ -51,7 +51,8 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check in [_sanitize, _table_wind, _floor, _churn, _entry, _space, _follows, _sides, _sliced, _dial, _duck, _every,
+	for check: Variant in [_sanitize, _table_wind, _floor, _churn, _entry, _space, _follows, _sides, _sliced, _dial, _duck,
+		_every,
 		_cicadas, _insect_dials]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
@@ -137,7 +138,7 @@ func _table_wind() -> bool:
 func _floor() -> bool:
 	# an autumn breeze outside a post office's glass door, through eaves
 	var wind := {"every": 14.0, "from": "right", "gusts": 0.6, "strength": 0.3}
-	for d in [0.5, 1.0]:
+	for d: Variant in [0.5, 1.0]:
 		var sc := _make({"wind": {"from": "right", "level": 0.3, "through": "eaves"}}, wind, 709583, d)
 		var pcm := sc.render(SR * 60)
 		var lv := PackedFloat32Array()
@@ -219,7 +220,7 @@ static func _rough(pcm: PackedVector2Array) -> float:
 
 ## The control cicadas: one narrow band a group, its pulse deep and at one rate.
 static func _one_whine(sc: Soundscape) -> Soundscape:
-	for g in sc._synth.state("insects")["cicadas"]:
+	for g: Variant in sc._synth.state("insects")["cicadas"]:
 		var voices: Array = (g as Dictionary)["voices"]
 		var b: BlockVoices.Band = (voices[0] as Dictionary)["band"]
 		b.q = 5.0
@@ -246,7 +247,7 @@ func _insect_dials() -> bool:
 		return _make({"insects": ins}, {}, 5)._synth.state("insects")["crickets"]
 	var mean_of := func(cs: Array, k: String) -> float:
 		var sum := 0.0
-		for c in cs:
+		for c: Variant in cs:
 			sum += float((c as Dictionary)[k])
 		return sum / float(maxi(cs.size(), 1))
 	var own: Array = crickets.call({})
@@ -263,7 +264,7 @@ func _insect_dials() -> bool:
 		"pitch and pace: higher sung higher (%.0f Hz to %.0f), quicker chirped quicker (%.2f s to %.2f)"
 		% [low, high, slow, quick])
 	_ok(own.all(func(c: Dictionary) -> bool: return float(c["f"]) >= 3900.0 and float(c["f"]) <= 5200.0)
-		and not Soundscape.sanitize({"insects": {"kind": "crickets"}})["insects"].has("amount"),
+		and not (Soundscape.sanitize({"insects": {"kind": "crickets"}})["insects"] as Dictionary).has("amount"),
 		"the control: told nothing, they sing where they always did, and nothing is told for them")
 	return true
 
@@ -293,7 +294,7 @@ static func _steepest(db: PackedFloat32Array) -> float:
 
 func _entry() -> bool:
 	var wind := {"from": "back", "strength": 0.45, "gusts": 0.9, "every": 10}
-	for d in [0.5, 1.0]:
+	for d: Variant in [0.5, 1.0]:
 		var made := Soundscape.of_table({"light": {"wind": wind}, "sound": {"wind": {"through": "open"}}}, 21)
 		var sc := Soundscape.new(made["sound"], made["wind"], 21, SR, 0.0)
 		sc.set_level(d)
@@ -369,7 +370,7 @@ func _follows() -> bool:
 
 
 func _sides() -> bool:
-	for pair in [["right", 1.0], ["left", -1.0]]:
+	for pair: Variant in [["right", 1.0], ["left", -1.0]]:
 		var sc := _make({"wind": {"through": "open"}}, {"from": pair[0], "strength": 0.6, "gusts": 0.6, "every": 12})
 		var e := _rms(sc.render(SR * 15))
 		var db := linear_to_db(e.y) - linear_to_db(e.x)
@@ -382,7 +383,7 @@ func _sides() -> bool:
 	# ...and in both ears: no half second of a sound set wholly to one side, heard alone, leaves an ear far behind - each alone,
 	# since sounds on both sides together would balance and prove nothing
 	var wind := {"from": "right", "strength": 0.6, "gusts": 0.8, "every": 10}
-	for aside in [{"wind": {"through": "eaves", "from": "right"}}, {"water": {"kind": "hull", "from": "right"}},
+	for aside: Variant in [{"wind": {"through": "eaves", "from": "right"}}, {"water": {"kind": "hull", "from": "right"}},
 			{"fire": {"from": "left", "distance": 0.0}}, {"stream": {"from": "right"}}]:
 		var pcm := _make(aside, wind).render(SR * 20)
 		var worst := 0.0
@@ -429,7 +430,7 @@ func _dial() -> bool:
 	var off := _make(place, {}, 3, 0.0).render(SR * 5)
 	_ok(_rms(off).length() == 0.0, "the dial at 0 is not silent")
 	var last := 0.0
-	for d in [0.1, 0.5, 1.0]:
+	for d: Variant in [0.1, 0.5, 1.0]:
 		var pcm := _make(place, {}, 3, d).render(SR * 15)
 		var level := _rms(pcm).length()
 		_ok(level > last * 1.4, "the dial at %.1f is not louder than below it (%.4f after %.4f)" % [d, level, last])
@@ -477,17 +478,17 @@ func _duck() -> bool:
 func _every() -> bool:
 	var wind := {"from": "left", "strength": 0.5, "gusts": 0.7, "every": 12}
 	var places: Array = []
-	for t in Soundscape.THROUGH:
+	for t: Variant in Soundscape.THROUGH:
 		places.append([{"wind": {"through": t}}, wind])
-	for k in Soundscape.WATERS:
+	for k: Variant in Soundscape.WATERS:
 		places.append([{"water": {"kind": k}}, {}])
-	for k in Soundscape.RAINS:
+	for k: Variant in Soundscape.RAINS:
 		places.append([{"rain": {"on": k}}, {}])
 	places.append([{"fire": {}}, {}])
 	places.append([{"stream": {}}, {}])
-	for k in Soundscape.INSECTS:
+	for k: Variant in Soundscape.INSECTS:
 		places.append([{"insects": {"kind": k}}, {}])
-	for p in places:
+	for p: Variant in places:
 		var pcm := _make(p[0], p[1]).render(SR * 20)
 		# over the dial's own level, so this holds each part's level beside the rest wherever the dial is tuned
 		var level := linear_to_db(_rms(pcm).length() / sqrt(2.0)) - Soundscape.level_db(0.5)

@@ -1,9 +1,9 @@
-extends "res://tests/check_case.gd"
+extends "res://tests/probe_case.gd"
 
 ## agent_effort_check - the reasoning effort a card show sets for its writer and painter, each CLI's own
 ## setting, with no agent run.
 ##
-##   godot --headless --path . --script res://tests/agent/agent_effort_check.gd
+##   tests/run_boot_probe.sh tests/agent/agent_effort_check.gd 300
 ##
 ## - Claude: `--effort <level>` when chosen, nothing when not (the author's own default, read from
 ##   `modelSettings` to label Default); the CLI's five levels.
@@ -23,12 +23,12 @@ const CODEX_FIXTURE := {"models": [
 		"supported_reasoning_levels": [{"effort": "low"}, {"effort": "high"}, {"effort": "max"}]}]}
 
 
-func _init() -> void:
+func _ready() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
-	var settings := root.get_node_or_null("Settings")
+	var settings := get_tree().root.get_node_or_null("Settings")
 	if settings != null:
 		settings.set("_read_only", true)
 	var keep_home := OS.get_environment("HOME")
@@ -42,7 +42,7 @@ func _run() -> void:
 	_put(scratch.path_join("codex/config.toml"), "model = \"m-big\"\n")
 	OS.set_environment("HOME", scratch)
 	OS.set_environment("CODEX_HOME", scratch.path_join("codex"))
-	for check in [_claude, _codex, _nova, _panel]:
+	for check: Callable in [_claude, _codex, _nova, _panel]:
 		if not bool(check.call()):
 			_ok(false, "a check stopped part way (script error?)")
 	OS.set_environment("HOME", keep_home)
@@ -52,7 +52,7 @@ func _run() -> void:
 		OS.set_environment("CODEX_HOME", keep_codex)
 	Files.remove_tree(scratch)
 	print("agent_effort_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
-	quit(0 if _fails == 0 else 1)
+	get_tree().quit(0 if _fails == 0 else 1)
 
 
 func _put(path: String, text: String) -> void:
@@ -155,10 +155,10 @@ func _items(p: OptionButton) -> Array:
 
 
 func _panel() -> bool:
-	var panel = load("res://src/reading/reading_panel.gd").new()
+	var panel := ReadingPanel.new()
 	panel.workspace = "table"
 	panel._build_panel()
-	var ed = panel._block_cards["table"]      # the episode's card ([EpisodeCard])
+	var ed: EpisodeCard = panel._block_cards["table"]
 	#Not the author's show: a panel comes up synced to the document the person running this has open, and
 	#DocSource.set_field writes a synced document at once.
 	panel._doc._sync = false

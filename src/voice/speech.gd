@@ -131,6 +131,25 @@ func mouth(who: String, t: float) -> float:
 	return out
 
 
+## The mouth [param who]'s drawn face says the sound at show time [param t] with ([constant PoseBank.MOUTHS]): the drawn mouth of
+## the class that holds their mouth most at the drawn frame [param t] falls in ([constant Visemes.REGISTRY] `drawn`), so it
+## holds between frames, and `rest` outside their words.
+func shape(who: String, t: float) -> String:
+	var k := key_of(who)
+	var line: Array = _line.get(k, [])
+	var at := floorf(t * DRAWN) / DRAWN
+	if line.is_empty() or not _covers(_spans.get(k, PackedFloat32Array()), at):
+		return "rest"
+	var mix := Visemes.mix(at, line, _from(line, at - Visemes.REACH))
+	var best := "rest"
+	var most := -1.0
+	for c: Variant in mix:
+		if float(mix[c]) > most:
+			most = float(mix[c])
+			best = String(c)
+	return String(Registry.field(Visemes.REGISTRY, best, "drawn", "rest"))
+
+
 ## Whether [param who]'s mouth is drawn open at show time [param t].
 func open(who: String, t: float) -> bool:
 	return mouth(who, t) >= OPEN

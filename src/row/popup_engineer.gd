@@ -22,11 +22,7 @@ static func start(note: String, tools: PopupTools) -> String:
 		return "the note has no file"
 	dir = dir.path_join("jobs").path_join("popup_engineer_%d" % int(Time.get_unix_time_from_system()))
 	var look: Variant = (FrontMatter.read_block(words).data as Dictionary).get("illustrations", {})
-	var style := ""
-	if look is Dictionary and (look as Dictionary).get("style") is Dictionary:
-		style = String(((look as Dictionary)["style"] as Dictionary).get("image", ""))
-	elif look is Dictionary:
-		style = String((look as Dictionary).get("style", ""))
+	var style := Illustrations.style_in(look as Dictionary) if look is Dictionary else ""
 	var vars := {"title": FrontMatter.field_of(words, "title"), "scenes": tools.scenes_text(words), "most": PopupDesign.MOST,
 		"cover": tools.cover_text(words),
 		"style": style.replace("\"", "'") if not style.is_empty() else Rules.say("popup/engineer.style_own"),

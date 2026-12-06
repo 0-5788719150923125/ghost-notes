@@ -17,6 +17,8 @@ extends Node
 const DIR := "user://stage_look_check"
 const NOTES := "user://stage_look_check_notes"
 
+const App := preload("res://tests/app_reach.gd")
+
 var _fails: Array = []
 var _unhandled := 0
 
@@ -39,11 +41,11 @@ func _run() -> void:
 	var path := ProjectSettings.globalize_path(NOTES).path_join("look.md")
 	FrontMatter.create(path, {"voice": {}}, "Words to be read.\n", "", FrontMatter.KEY, {"title": "Look"})
 	get_tree().root.size = Vector2i(1600, 900)
-	var main: Node = preload("res://scenes/main.tscn").instantiate()
+	var main := App.made()
 	add_child(main)
 	for _i in 20:
 		await get_tree().process_frame
-	main._list._open(path)           # as a press on its tile opens it: the list goes
+	App.open(main, path)           # as a press on its tile opens it: the list goes
 	for _i in 20:
 		await get_tree().process_frame
 	# the stage up as a show puts it up, with nothing playing

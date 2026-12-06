@@ -17,8 +17,9 @@ class_name TextGen
 ## `job` is a Dictionary the queue owns: {prompt, system, dir, tier, images}. `dir` is the job's own
 ## directory; the prompt, system prompt, reply and log are written there and kept.
 ##
-## Pictures: `images` is `[{path, label, flip}]`, each sent ahead of the prompt under its label
-## (turned over when `flip`) and listed at the top of `prompt.txt`.
+## Pictures: `images` is `[{path, label, flip, edge}]`, each sent ahead of the prompt under its label
+## (turned over when `flip`, no larger than `edge` on its long side, else [constant PICTURE_EDGE]) and
+## listed at the top of `prompt.txt`.
 ##
 ## A writer, not an agent, unless ghost hands it tools. A run works from its prompt alone and is
 ## stateless (no session kept or resumed) unless its job names a `session` (`{id, resume}`): a backend
@@ -39,6 +40,9 @@ class_name TextGen
 ## A picture is sent no larger than this on its long edge: enough to see what is painted, at a fraction
 ## of the tokens.
 const PICTURE_EDGE := 768
+## ...and one an agent looks at for its faults (an art director's look), large enough that a hand, a mouth or a ragged outline a
+## few pixels across in the painting is still there to see.
+const LOOK_EDGE := 1568
 
 ## Keys are what `ghost: table: writer` (and anything else that asks for words) stores. One row a
 ## backend, the one shape every registry here has (next/structure.md): `label` (its name in a picker),
@@ -93,18 +97,18 @@ static func extract_json(text: String) -> Variant:
 	return null
 
 
-## A picture as a writer is sent it: no larger than [constant PICTURE_EDGE], turned over when [param
-## flip]; null when it cannot be read.
-static func picture(path: String, flip := false) -> Image:
+## A picture as a writer is sent it: no larger than [param edge] on its long side, turned over when
+## [param flip]; null when it cannot be read.
+static func picture(path: String, flip := false, edge := PICTURE_EDGE) -> Image:
 	var img := Image.load_from_file(path) if FileAccess.file_exists(path) else null
 	if img == null or img.is_empty():
 		return null
 	if img.is_compressed():
 		img.decompress()
 	img.convert(Image.FORMAT_RGB8)
-	var edge := maxi(img.get_width(), img.get_height())
-	if edge > PICTURE_EDGE:
-		var k := float(PICTURE_EDGE) / float(edge)
+	var longest := maxi(img.get_width(), img.get_height())
+	if longest > edge:
+		var k := float(edge) / float(longest)
 		img.resize(maxi(1, roundi(img.get_width() * k)), maxi(1, roundi(img.get_height() * k)),
 			Image.INTERPOLATE_LANCZOS)
 	if flip:
@@ -113,8 +117,8 @@ static func picture(path: String, flip := false) -> Image:
 
 
 ## [method picture] as a message content block (a JPEG, base64); empty when it cannot be read.
-static func image_block(path: String, flip := false) -> Dictionary:
-	var img := picture(path, flip)
+static func image_block(path: String, flip := false, edge := PICTURE_EDGE) -> Dictionary:
+	var img := picture(path, flip, edge)
 	if img == null:
 		return {}
 	return {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg",
@@ -415,7 +419,7 @@ class Claude:
 		for im: Variant in job.get("images", []):
 			var d: Dictionary = im
 			var path := String(d.get("path", ""))
-			var block := TextGen.image_block(path, bool(d.get("flip", false)))
+			var block := TextGen.image_block(path, bool(d.get("flip", false)), int(d.get("edge", PICTURE_EDGE)))
 			if block.is_empty():
 				return {"error": "could not read the picture %s" % path.get_file(), "input": "", "shown": ""}
 			var label := String(d.get("label", ""))
@@ -549,7 +553,7 @@ class Codex:
 			return -1
 		for pic: Variant in m["pictures"]:
 			var d: Dictionary = pic
-			var img := TextGen.picture(String(d["from"]), bool(d["flip"]))
+			var img := TextGen.picture(String(d["from"]), bool(d["flip"]), int(d.get("edge", PICTURE_EDGE)))
 			if img == null or not Files.save_image(img, String(d["to"])).is_empty():
 				job["error"] = "could not prepare the picture %s" % String(d["from"]).get_file()
 				return -1
@@ -585,7 +589,7 @@ class Codex:
 			var from := String(d.get("path", ""))
 			if not FileAccess.file_exists(from):
 				return {"error": "could not read the picture %s" % from.get_file(), "prompt": "", "pictures": []}
-			pictures.append({"from": from, "flip": bool(d.get("flip", false)),
+			pictures.append({"from": from, "flip": bool(d.get("flip", false)), "edge": int(d.get("edge", PICTURE_EDGE)),
 				"to": String(job["dir"]).path_join("picture_%d.jpg" % (pictures.size() + 1))})
 			lines.append("Attached picture %d - %s" % [pictures.size(), String(d.get("label", "")).trim_suffix(":")])
 		var body := ("\n\n".join(head) + "\n\n---\n\n") if not head.is_empty() else ""
@@ -882,7 +886,7 @@ class Grok:
 			return -1
 		for pic: Variant in m["pictures"]:
 			var d: Dictionary = pic
-			var img := TextGen.picture(String(d["from"]), bool(d["flip"]))
+			var img := TextGen.picture(String(d["from"]), bool(d["flip"]), int(d.get("edge", PICTURE_EDGE)))
 			if img == null or not Files.save_image(img, String(d["to"])).is_empty():
 				job["error"] = "could not prepare the picture %s" % String(d["from"]).get_file()
 				return -1
@@ -919,7 +923,8 @@ class Grok:
 			if not FileAccess.file_exists(from):
 				return {"error": "could not read the picture %s" % from.get_file(), "message": "", "body": "", "pictures": []}
 			var to := String(job["dir"]).path_join("picture_%d.jpg" % (pictures.size() + 1))
-			pictures.append({"from": from, "flip": bool(d.get("flip", false)), "to": to})
+			pictures.append({"from": from, "flip": bool(d.get("flip", false)), "edge": int(d.get("edge", PICTURE_EDGE)),
+				"to": to})
 			listed.append({"n": pictures.size(), "label": String(d.get("label", "")).trim_suffix(":"), "path": to})
 		var head := PackedStringArray()
 		if fold:
@@ -1411,7 +1416,8 @@ class Bedrock:
 		var record := PackedStringArray()
 		for im: Variant in job.get("images", []):
 			var d: Dictionary = im
-			var block := Bedrock.picture_block(String(d.get("path", "")), bool(d.get("flip", false)))
+			var block := Bedrock.picture_block(String(d.get("path", "")), bool(d.get("flip", false)),
+				int(d.get("edge", PICTURE_EDGE)))
 			if block.is_empty():
 				return {"error": "could not read the picture %s" % String(d.get("path", "")).get_file(),
 					"content": [], "shown": ""}
@@ -1426,8 +1432,8 @@ class Bedrock:
 			"shown": ("\n".join(record) + "\n\n" + prompt) if not record.is_empty() else prompt}
 
 	## A picture as a Converse image block (JPEG, base64); {} when it cannot be read.
-	static func picture_block(path: String, flip := false) -> Dictionary:
-		var img := TextGen.picture(path, flip)
+	static func picture_block(path: String, flip := false, edge := PICTURE_EDGE) -> Dictionary:
+		var img := TextGen.picture(path, flip, edge)
 		if img == null:
 			return {}
 		return {"image": {"format": "jpeg", "source": {"bytes": Marshalls.raw_to_base64(img.save_jpg_to_buffer(0.9))}}}

@@ -430,14 +430,10 @@ static func pan_of_seat(degrees: float) -> float:
 
 ## A distance mark at frame [param at], unless it is where the reader already is ([param last],
 ## the last one written to [param marks], kept up to date here; empty is home).
-static func near_mark(marks: Array, near: Dictionary, at: int, last: Dictionary) -> void:
+static func near_mark(marks: Array[RoomMark], near: Dictionary, at: int, last: Dictionary) -> void:
 	var want := {"c": float(near.get("c", 0.0)), "hush": float(near.get("hush", 0.0))}
 	if want == last or (last.is_empty() and want["c"] == 0.0):
 		return
 	last.clear()
 	last.merge(want)
-	marks.append({"at": at, "near": want})
-
-
-static func near_to(fx: VoiceFX, near: Dictionary) -> void:
-	fx.near_to(float(near.get("c", 0.0)), float(near.get("hush", 0.0)))
+	marks.append(RoomMark.nearer(at, float(want["c"]), float(want["hush"])))

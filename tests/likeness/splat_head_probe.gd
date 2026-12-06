@@ -68,7 +68,7 @@ func _run() -> void:
 		var units := PackedFloat32Array()
 		var shown := PackedByteArray()
 		var still: Array = []
-		for bd in pose.get("bones", []):
+		for bd: Variant in pose.get("bones", []):
 			var o: Array = bd["origin"]
 			var ax: Array = bd["axes"]
 			at.append(Vector3(o[0], o[1], o[2]))

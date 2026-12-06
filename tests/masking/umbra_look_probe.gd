@@ -49,22 +49,22 @@ func _initialize() -> void:
 	_h = img.get_height()
 	_frame = ImageTexture.create_from_image(img)
 
-	_ed = load("res://src/masking/mask_editor.gd").new()
+	_ed = (load("res://src/masking/mask_editor.gd") as GDScript).new()
 	var s := MaskSession.new()
 	s.video_path = "res://masks/_look_probe/video.ogv"
 	var m := {}
-	for k in MaskSession.VECTOR_FIELDS:
+	for k: Variant in MaskSession.VECTOR_FIELDS:
 		m[k] = MaskSession.DEFAULTS.get(k, 0.0)
 	m["effect_a"] = float(MaskSession.EFFECT_UMBRA)
 	s.markers.append(m)
-	_ed.session = s
-	_ed._source_prep.src_size = Vector2i(_w, _h)
+	_ed.set("session", s)
+	(_ed.get("_source_prep") as Object).set("src_size", Vector2i(_w, _h))
 	root.add_child(_ed)
 	# `--track` names one window file and `--chunk` says which window of the clip it is (default 0, what
 	# `--start 0` produces): the editor reads the clip a window at a time.
-	_ed._pt_state = "ready"
-	_ed._pose._pt_load_chunk(int(_args.get("chunk", "0")), String(_args.get("track", "")))
-	if _ed._pose._pt_chunks.is_empty():
+	_ed.set("_pt_state", "ready")
+	(_ed.get("_pose") as Object).call("_pt_load_chunk", int(_args.get("chunk", "0")), String(_args.get("track", "")))
+	if ((_ed.get("_pose") as Object).get("_pt_chunks") as Dictionary).is_empty():
 		print("umbra_look_probe: the pose window did not load")
 		quit(2)
 		return
@@ -90,45 +90,45 @@ func _initialize() -> void:
 ## Resolve one knob set into the editor's live umbra state, as _apply_frame_state does from a layer.
 func _one(knobs: Dictionary, t: float, out_path: String) -> void:
 	var l := {}
-	for k in MaskSession.VECTOR_FIELDS:
+	for k: Variant in MaskSession.VECTOR_FIELDS:
 		l[k] = MaskSession.DEFAULTS.get(k, 0.0)
 	# `--session <session.json>` starts from a stored umbra marker rather than the defaults.
 	if _args.has("session"):
 		var f := FileAccess.open(String(_args["session"]), FileAccess.READ)
 		if f != null:
-			var doc = JSON.parse_string(f.get_as_text())
+			var doc: Variant = JSON.parse_string(f.get_as_text())
 			f.close()
 			if doc is Dictionary:
-				for m2 in doc.get("markers", []):
-					if int(float(m2.get("effect_a", 0))) == MaskSession.EFFECT_UMBRA:
-						for k in m2:
+				for m2: Variant in (doc as Dictionary).get("markers", []):
+					if int(float((m2 as Dictionary).get("effect_a", 0))) == MaskSession.EFFECT_UMBRA:
+						for k: Variant in m2:
 							if l.has(k):
 								l[k] = float(m2[k])
-	for k in knobs:
+	for k: Variant in knobs:
 		l[k] = knobs[k]
-	_ed._umbra_active = true
+	_ed.set("_umbra_active", true)
 	# The shipped resolve, not a copy of it.
-	_ed._umb_read_layer(MaskSession.row_of(l), 0, 0.35)
+	_ed.call("_umb_read_layer", MaskSession.row_of(l), 0, 0.35)
 	# _umb_solve_cast reads the playhead off the player, which the probe has not got, so the sample is
 	# chosen here and _umb_cast_from (the same function minus the clock) does the rest.
-	var sample: int = _ed._pose.slot_at(t + _ed._umb_lead)
+	var sample: int = (_ed.get("_pose") as Object).call("slot_at", t + _ed.get("_umb_lead"))
 	if sample < 0:
-		print("umbra_look_probe: no pose at t=%.2f (+lead %.2f)" % [t, _ed._umb_lead])
+		print("umbra_look_probe: no pose at t=%.2f (+lead %.2f)" % [t, _ed.get("_umb_lead")])
 		return
 	_solve_at(sample)
 
 	var asp: float = float(_w) / float(_h)
 	print("frame %dx%d  aspect %.3f   t=%.2f  lead %.2f -> sample %d"
-		% [_w, _h, asp, t, _ed._umb_lead, sample])
+		% [_w, _h, asp, t, _ed.get("_umb_lead"), sample])
 	print("  her eye line (%.3f, %.3f)   unit %.4f   scale %.2f  narrow %.2f  lean %.2f"
-		% [_ed._umb_eye_src.x / asp, _ed._umb_eye_src.y, _ed._umb_unit,
-			_ed._umb_scale, _ed._umb_narrow, _ed._umb_lean])
+		% [_ed.get("_umb_eye_src").x / asp, _ed.get("_umb_eye_src").y, _ed.get("_umb_unit"),
+			_ed.get("_umb_scale"), _ed.get("_umb_narrow"), _ed.get("_umb_lean")])
 	print("  ghost anchor (%.3f, %.3f)   throw (%.2f, %.2f)   bust %.2f..%.2f"
-		% [_ed._umb_anchor.x / asp, _ed._umb_anchor.y, _ed._umb_dir.x, _ed._umb_dir.y,
-			_ed._umb_bust0, _ed._umb_bust1])
+		% [_ed.get("_umb_anchor").x / asp, _ed.get("_umb_anchor").y, _ed.get("_umb_dir").x, _ed.get("_umb_dir").y,
+			_ed.get("_umb_bust0"), _ed.get("_umb_bust1")])
 	print("  ghost eyes L (%.3f, %.3f)  R (%.3f, %.3f)  radius %.4f  ok %s"
-		% [_ed._umb_eye_l.x, _ed._umb_eye_l.y, _ed._umb_eye_r.x, _ed._umb_eye_r.y,
-			_ed._umb_eye_rad, str(_ed._umb_eyes_ok)])
+		% [_ed.get("_umb_eye_l").x, _ed.get("_umb_eye_l").y, _ed.get("_umb_eye_r").x, _ed.get("_umb_eye_r").y,
+			_ed.get("_umb_eye_rad"), str(_ed.get("_umb_eyes_ok"))])
 
 	var field := await _sim()
 	var fi: Image = field.get_image()
@@ -142,14 +142,14 @@ func _one(knobs: Dictionary, t: float, out_path: String) -> void:
 ## The cast solve with the sample index supplied rather than read from a playhead: MaskEditor._umb_cast_from
 ## is exactly that split, so the probe runs the shipped geometry.
 func _solve_at(i: int) -> void:
-	_ed._pt_slot = -1
-	var ok: bool = _ed._umb_cast_from(i, float(_w) / float(_h))
+	_ed.set("_pt_slot", -1)
+	var ok: bool = _ed.call("_umb_cast_from", i, float(_w) / float(_h))
 	if not ok:
 		print("umbra_look_probe: the cast solve refused sample %d" % i)
 		return
 	# Body from this sample, guard from the playhead's own; `--guard <sample>` overrides it (default the
 	# same sample).
-	_ed._pose.upload_mask(i, int(_args.get("guard", str(i))))
+	(_ed.get("_pose") as Object).call("upload_mask", i, int(_args.get("guard", str(i))))
 
 
 func _sim() -> Texture2D:
@@ -175,34 +175,34 @@ func _sim() -> Texture2D:
 	var ping := 0
 	for step in 40:
 		var mm: ShaderMaterial = rects[ping].material
-		mm.set_shader_parameter("u_prev", vps[1 - ping].get_texture())
-		mm.set_shader_parameter("u_region", _ed._pt_tex)
+		mm.set_shader_parameter("u_prev", (vps[1 - ping] as SubViewport).get_texture())
+		mm.set_shader_parameter("u_region", _ed.get("_pt_tex"))
 		mm.set_shader_parameter("u_dt", 0.033)
 		mm.set_shader_parameter("u_reset", 1 if step == 0 else 0)
 		mm.set_shader_parameter("u_time", float(step) * 0.033)
 		mm.set_shader_parameter("u_aspect", float(_w) / float(_h))
-		mm.set_shader_parameter("u_dir", _ed._umb_dir)
-		mm.set_shader_parameter("u_loom", _ed._umb_loom)
-		mm.set_shader_parameter("u_rise", _ed._umb_rise)
-		mm.set_shader_parameter("u_roil", _ed._umb_roil)
-		mm.set_shader_parameter("u_cling", _ed._umb_cling)
-		mm.set_shader_parameter("u_wisp", _ed._umb_wisp)
-		mm.set_shader_parameter("u_inv0", _ed._umb_inv0)
-		mm.set_shader_parameter("u_inv1", _ed._umb_inv1)
-		mm.set_shader_parameter("u_anchor", _ed._umb_anchor)
-		mm.set_shader_parameter("u_src", _ed._umb_src)
-		mm.set_shader_parameter("u_eye_src", _ed._umb_eye_src)
-		mm.set_shader_parameter("u_unit", _ed._umb_unit)
-		mm.set_shader_parameter("u_bust0", _ed._umb_bust0)
-		mm.set_shader_parameter("u_bust1", _ed._umb_bust1)
-		mm.set_shader_parameter("u_eye_l", _ed._umb_eye_l)
-		mm.set_shader_parameter("u_eye_r", _ed._umb_eye_r)
-		mm.set_shader_parameter("u_eye_rad", _ed._umb_eye_rad)
-		mm.set_shader_parameter("u_eye_amt", _ed._umb_eye_amt)
+		mm.set_shader_parameter("u_dir", _ed.get("_umb_dir"))
+		mm.set_shader_parameter("u_loom", _ed.get("_umb_loom"))
+		mm.set_shader_parameter("u_rise", _ed.get("_umb_rise"))
+		mm.set_shader_parameter("u_roil", _ed.get("_umb_roil"))
+		mm.set_shader_parameter("u_cling", _ed.get("_umb_cling"))
+		mm.set_shader_parameter("u_wisp", _ed.get("_umb_wisp"))
+		mm.set_shader_parameter("u_inv0", _ed.get("_umb_inv0"))
+		mm.set_shader_parameter("u_inv1", _ed.get("_umb_inv1"))
+		mm.set_shader_parameter("u_anchor", _ed.get("_umb_anchor"))
+		mm.set_shader_parameter("u_src", _ed.get("_umb_src"))
+		mm.set_shader_parameter("u_eye_src", _ed.get("_umb_eye_src"))
+		mm.set_shader_parameter("u_unit", _ed.get("_umb_unit"))
+		mm.set_shader_parameter("u_bust0", _ed.get("_umb_bust0"))
+		mm.set_shader_parameter("u_bust1", _ed.get("_umb_bust1"))
+		mm.set_shader_parameter("u_eye_l", _ed.get("_umb_eye_l"))
+		mm.set_shader_parameter("u_eye_r", _ed.get("_umb_eye_r"))
+		mm.set_shader_parameter("u_eye_rad", _ed.get("_umb_eye_rad"))
+		mm.set_shader_parameter("u_eye_amt", _ed.get("_umb_eye_amt"))
 		vps[ping].render_target_update_mode = SubViewport.UPDATE_ONCE
 		await process_frame
 		ping = 1 - ping
-	return vps[1 - ping].get_texture()
+	return (vps[1 - ping] as SubViewport).get_texture()
 
 
 func _f(v: float) -> PackedFloat32Array:

@@ -59,7 +59,7 @@ func shelves() -> Array:
 
 func offers() -> Array:
 	var lit := {}
-	for e: Variant in _kept_entries():
+	for e: Variant in EnvironmentLibrary.shelf.entries():
 		var kind := String(((e as Dictionary)["element"] as Dictionary).get("kind", ""))
 		if String((Surroundings.KINDS.get(kind, {}) as Dictionary).get("group", "")) == "light":
 			lit["kept:" + String((e as Dictionary)["name"])] = true
@@ -71,7 +71,7 @@ func offers() -> Array:
 func rows() -> Array:
 	_read()
 	var out: Array = []
-	var kept := _kept_entries()
+	var kept := EnvironmentLibrary.shelf.entries()
 	var plain := Surroundings.sanitize({})
 	for i in _els.size():
 		var el: Dictionary = _els[i]
@@ -89,7 +89,7 @@ func rows() -> Array:
 			verbs.append_array(refine_verbs(_els, i))
 		out.append({"key": "el:%d" % i, "name": name_of(el), "line": refining_line(_els, i, Surroundings.line_of(el)),
 			"group": "aside" if el.get("off") == true else "here",
-			"tip": Registry.blurb(Surroundings.KINDS, kind), "picture": _picture(el, plain), "on": el.get("off") != true,
+			"tip": Registry.blurb(Surroundings.KINDS, kind), "picture": picture_under(el, plain), "on": el.get("off") != true,
 			"on_tip": "Ticked, this episode's table has it; unticked, it is set aside and kept here.",
 			"remove_tip": "Take it off this episode's table for good: the table is then yours.",
 			"verbs": verbs, "fields": Surroundings.shown_of(el), "values": Surroundings.set_of(el)})
@@ -158,7 +158,6 @@ func act(key: String, verb: String) -> String:
 		"test":
 			return test(i)
 		"keep":
-			_kept_t = -INF
 			return EnvironmentLibrary.keep(el, String(el.get("name", "%s %d" % [name_of(el), int(el["seed"])])))
 	return "nothing here does that"
 
@@ -173,7 +172,7 @@ func adds() -> Dictionary:
 func add(key: String) -> String:
 	var el := {}
 	if key.begins_with("kept:"):
-		el = (EnvironmentLibrary.read(key.substr(5)).get("element", {}) as Dictionary).duplicate(true)
+		el = (EnvironmentLibrary.shelf.find(key.substr(5)).get("element", {}) as Dictionary).duplicate(true)
 	else:
 		el = Surroundings.element((Surroundings.offers().get(key, {}) as Dictionary).get("element"))
 		if not el.is_empty():

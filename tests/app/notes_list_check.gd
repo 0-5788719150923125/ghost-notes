@@ -21,12 +21,12 @@ extends Node
 ##   it goes to the trash (the test's seam, `NoteStore.discard`) and out of the list.
 ## - The round trip: New, then "+" Sound (a Sound card, composed with nothing made yet, and the Pipeline card it makes on; its
 ##   song heard as it is made, so the transport is up but no stage until Play, a Format no longer grayed), "+" Format (Auto: the
-##   seeded show); choosing a song file writes it into the note as the Sound's file and opens it again loaded and waiting at its
-##   start; it plays through the transport; a note with a Format holds its storyboard with nothing attached, and the seed chooses
-##   until something is written. A Voice is offered beside a Sound (which takes no clock), and a component comes off again: the
-##   Sound card's ×, once asked, takes the `sound:` block out and leaves the other blocks and words. The ⌂ leaves it; New then "+"
-##   Voice reopens a plain note as a reading; back on the list nothing is left behind (claims, row, conductor, stage, background
-##   programs, mode node).
+##   seeded show); choosing a song file writes it into the note as the Sound's first song and opens it again loaded and waiting at
+##   its start; it plays through the transport; a note with a Format holds its storyboard with nothing attached, and the seed
+##   chooses until something is written. A Voice is offered beside a Sound (which takes no clock), and a component comes off
+##   again: the Sound card's ×, once asked, takes the `sound:` block out and leaves the other blocks and words. The ⌂ leaves it;
+##   New then "+" Voice reopens a plain note as a reading; back on the list nothing is left behind (claims, row, conductor, stage,
+##   background programs, mode node).
 ## - A show of cards starts with a brief: attaching Cards to a note with no words fills it with the bundled
 ##   starter, and the Cards workspace opens showing it.
 ## - Save… takes the note with it: the Script card has Save… and a [SaveMark], the editor window has no such
@@ -40,12 +40,13 @@ extends Node
 ##   before and stays in the list. A file with no blocks opens as a plain note.
 
 var _fails: Array = []
-var _main: Node
+var _main: App.Main
 const ROOT := "user://notes_list_check"
 const MADE := "user://notes_list_check_made"   # the test's own roots for what is made for a note
 const AGENT_PROGRAMS := ["claude", "codex", "grok", "aws"]
 const PROBE_WAIT_MS := 120000     # a backstop for the Setup panel's first probe
 const FixtureAudio := preload("res://tests/fixture_audio.gd")
+const App := preload("res://tests/app_reach.gd")
 
 
 func _ready() -> void:
@@ -90,7 +91,7 @@ func _run() -> void:
 func _check_title_renames() -> void:
 	print("-- the Body card, and a title that names its file")
 	var named := NoteStore.create("Plan", "Words for the plan.\n")
-	_main._list._open(named)
+	App.open(_main, named)
 	await _frames(12)
 	var panel: NotePanel = _main._note_panel
 	if panel == null:
@@ -120,7 +121,7 @@ func _check_title_renames() -> void:
 	await _frames(12)
 	var own := ProjectSettings.globalize_path(ROOT).path_join("my own name.md")
 	FrontMatter.create(own, null, "Words.\n", "", FrontMatter.KEY, {"title": "Other"})
-	_main._list._open(own)
+	App.open(_main, own)
 	await _frames(12)
 	panel = _main._note_panel
 	if panel != null:
@@ -178,13 +179,14 @@ func _check_furniture(list: NotesList) -> void:
 	var ch: Chrome = _main._chrome
 	_ok(not ch._home_button.visible, "the ⌂ is hidden on the list")
 	_ok(is_equal_approx(ch.bottom_inset, 0.0), "the list claims nothing: the row sits where it sits in every note")
-	_ok(not ch.exporter._btn.visible and ch.exporter.suppressed, "the ⤓ export is not on the list at all")
+	_ok(not (ch.exporter as Exporter)._btn.visible and (ch.exporter as Exporter).suppressed,
+		"the ⤓ export is not on the list at all")
 	ch.set_environment_open(true, false)
 	await _frames(4)
 	var floor_y := get_tree().root.get_visible_rect().size.y
-	for step in ["open", "detail open"]:
+	for step: Variant in ["open", "detail open"]:
 		if step == "detail open" and not ch.environment._rows.is_empty():
-			ch.environment._toggle_detail(String(ch.environment._rows[0].get("key", "")))
+			ch.environment._toggle_detail(String((ch.environment._rows[0] as Dictionary).get("key", "")))
 		await _frames(6)
 		var box := ch.environment.get_global_rect()
 		_ok(box.end.y <= floor_y - Shell.ROW_TOP, "the Setup panel (%s) stands above the row" % step)
@@ -207,12 +209,12 @@ func _check_furniture(list: NotesList) -> void:
 	ch.suppress_export(&"note")
 	list.queue_free()
 	await _frames(4)
-	_ok(is_equal_approx(ch.bottom_inset, 240.0) and ch.exporter.suppressed,
+	_ok(is_equal_approx(ch.bottom_inset, 240.0) and (ch.exporter as Exporter).suppressed,
 		"a list leaving after a note arrived does not clobber the note's claims")
 	ch.release_bottom(&"note")
 	ch.release_export(&"note")
 	await _frames(3)
-	_ok(is_equal_approx(ch.bottom_inset, 0.0) and not ch.exporter.suppressed,
+	_ok(is_equal_approx(ch.bottom_inset, 0.0) and not (ch.exporter as Exporter).suppressed,
 		"and once the note goes too, the furniture is back")
 	# and the list again, as a return to it brings it
 	_main._show_list()
@@ -224,7 +226,7 @@ func _check_furniture(list: NotesList) -> void:
 func _check_gating() -> void:
 	print("-- New is for everyone; what needs an agent is gated in \"+\"")
 	var keep := Deps._resolved.duplicate()
-	for prog in AGENT_PROGRAMS:
+	for prog: Variant in AGENT_PROGRAMS:
 		Deps._resolved[prog] = ""
 	var list: NotesList = _main._list
 	var before := NoteStore.list().size()
@@ -250,9 +252,9 @@ func _check_gating() -> void:
 		var tip := pop.get_item_tooltip(cards)
 		_ok(pop.is_item_disabled(cards), "with no agent installed, Cards is grayed")
 		_ok(tip.contains("No AI writer or painter is installed."), "its tooltip says what is missing")
-		for role in ["writer", "painter"]:
-			var reg: Dictionary = Capabilities.registry(role).REGISTRY
-			for label in reg.keys().map(func(k: String) -> String: return Registry.label(reg, k)):
+		for role: Variant in ["writer", "painter"]:
+			var reg: Dictionary = Capabilities.registry(role).get("REGISTRY")
+			for label: Variant in reg.keys().map(func(k: String) -> String: return Registry.label(reg, k)):
 				_ok(tip.contains(String(label).replace(" ", " ")), "it lists the supported %s %s" % [role, label])
 		_ok(tip.contains("Install one or several of them"), "it suggests installing one or several")
 		var paras := tip.split("\n\n")
@@ -352,10 +354,11 @@ func _check_round_trip() -> void:
 	panel._sound.chosen.emit(song)
 	await _frames(20)
 	panel = _main._note_panel
-	var song_block: Variant = NoteStore.blocks_of(note).get("sound", {})
-	_ok(song_block is Dictionary and String((song_block as Dictionary).get("path", "")) == song
-		and String((song_block as Dictionary).get("source", "")) == "file",
-		"choosing a song file writes it into the note as the Sound's file")
+	var songs := SoundCard.songs_in(NoteStore.blocks_of(note))
+	var first: Dictionary = songs[0] if not songs.is_empty() else {}
+	_ok(String(first.get("kind", "")) == "file" and String(first.get("path", "")) == song
+		and (NoteStore.blocks_of(note).get("sound", {}) as Dictionary).get("songs") is Array,
+		"choosing a song file writes it into the note as the Sound's first song, the one it plays (%s)" % str(songs))
 	_ok(_main._note == note and Spectrum.has_audio(), "...and the note opens again around it, loaded")
 	_ok(not Spectrum.transport_playing(), "...WAITING at its start: a note opens stopped")
 	_ok(Director.is_attached() and _main._format != null and _main._format.key == "auto" and _stage_up(),
@@ -421,7 +424,7 @@ func _check_round_trip() -> void:
 			menu.id_pressed.emit(menu.get_item_id(voice))
 			await _frames(20)
 			_ok(NoteStore.blocks_of(plain).get("voice") is Dictionary, "attaching wrote the voice block into the note")
-			var reading: Node = _main._generative
+			var reading: ReadingPanel = App.reading(_main)
 			_ok(reading != null and is_instance_valid(reading) and _main._note == plain,
 				"...and the note reopened as a reading of itself")
 			if reading != null:
@@ -480,7 +483,7 @@ func _menu_item(menu: PopupMenu, key: String) -> int:
 
 ## The × on the card titled [param title], or null.
 func _detach_button(panel: NotePanel, title: String) -> Button:
-	for c in panel._panel.cards():
+	for c: Variant in panel._panel.cards():
 		if (c as Card).title != title:
 			continue
 		# on its title bar, which a deck holds apart from the card
@@ -559,7 +562,7 @@ func _check_save_moves_the_note() -> void:
 	NoteUpload.root = MADE.path_join("readings")
 	var made := [Sketches.folder_of(old).path_join("sketches").path_join("a.json"),
 		NoteUpload.folder_of(old).path_join("youtube_tags.json")]
-	for f in made:
+	for f: Variant in made:
 		DirAccess.make_dir_recursive_absolute((f as String).get_base_dir())
 		FileAccess.open(f, FileAccess.WRITE).store_string("{}")
 	# The control - what "Sync to…" did in a note: the script goes, the note does not follow
@@ -571,7 +574,7 @@ func _check_save_moves_the_note() -> void:
 		"the control: what was made for the note stays in the old file's folders")
 	ch._home_button.pressed.emit()
 	await _frames(12)
-	_main._list._open(old)
+	App.open(_main, old)
 	await _frames(14)
 	editor = _main._generative as ReadingPanel
 	_ok(editor != null and editor._doc.doc_path() == old and editor._doc.doc_path() != astray,
@@ -637,7 +640,7 @@ func _check_save_moves_the_note() -> void:
 	await _check_open_from_disk(dir, third)
 	ch._home_button.pressed.emit()
 	await _frames(12)
-	for p in [third, dir.path_join("on-disk.md"), dir.path_join("plain.md")]:
+	for p: Variant in [third, dir.path_join("on-disk.md"), dir.path_join("plain.md")]:
 		NoteStore.remove(p)
 
 
@@ -721,7 +724,7 @@ func _quiet(home_procs: int) -> void:
 ## The Setup panel's first probe lands from a thread, its rows built as it does: waited on by the clock
 ## (teardown_check's header says why). The panel's layout is checked with its rows in it.
 func _settle_probe() -> void:
-	var env: DepsPanel = _main._chrome.environment
+	var env: DepsPanel = App.chrome(_main).environment
 	var t0 := Time.get_ticks_msec()
 	while not _probed(env) and Time.get_ticks_msec() - t0 < PROBE_WAIT_MS:
 		await get_tree().process_frame
@@ -736,7 +739,7 @@ static func _probed(env: DepsPanel) -> bool:
 
 func _find(n: Node, cls: String) -> Node:
 	for c in n.get_children():
-		if c.get_script() != null and String(c.get_script().get_global_name()) == cls:
+		if c.get_script() != null and String((c.get_script() as Script).get_global_name()) == cls:
 			return c
 	return null
 
@@ -758,6 +761,6 @@ func _report() -> void:
 		get_tree().quit(0)
 		return
 	print("notes_list_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)

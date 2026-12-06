@@ -73,7 +73,7 @@ func _run() -> void:
 	_ok(stem != "" and FileAccess.file_exists(stem + ".json") and FileAccess.file_exists(stem + ".png"),
 		"the record and the screenshot are written anyway")
 	var rec: Variant = JSON.parse_string(FileAccess.get_file_as_string(stem + ".json")) if stem != "" else null
-	_ok(rec is Dictionary and String(rec.get("query", "")) == "logged only, please", "the note is in the record")
+	_ok(rec is Dictionary and String((rec as Dictionary).get("query", "")) == "logged only, please", "the note is in the record")
 
 	print("the box is remembered, both ways")
 	fc._open_console()
@@ -93,7 +93,7 @@ func _run() -> void:
 		"the choice is kept, and the backend reads as off")
 	fc._close()
 	# (...every assistant the registry knows missing: this machine's Grok CLI had made "no AI at all" untrue)
-	for key in AssistantBackends.REGISTRY:
+	for key: Variant in AssistantBackends.REGISTRY:
 		_present(String((AssistantBackends.REGISTRY[key] as Dictionary)["dep"]), false)
 	fc._open_console()
 	_ok(fc._ask.disabled and fc._ask.tooltip_text.begins_with("No AI assistant is installed"),
@@ -135,7 +135,7 @@ func _run() -> void:
 		"err_path": "", "error_text": "", "expanded": true, "pending_prompt": "",
 		"backend": "codex_cli", "usage": ""}
 	a._entries.push_front(done)
-	for on in [true, false]:
+	for on: Variant in [true, false]:
 		_present("codex", on)
 		var frow := a._build_followup_row(done)
 		var rrow := a._build_resume_row(done)

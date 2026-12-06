@@ -28,7 +28,7 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	await process_frame
-	for check in [_field, _vessel, _pour, _grains, _tumble, _grind, _same_twice, _sprinkle, _threaded, _let_go, _carried,
+	for check: Variant in [_field, _vessel, _pour, _grains, _tumble, _grind, _same_twice, _sprinkle, _threaded, _let_go, _carried,
 			_heap_sleeps, _splash, _dip, _sunk, _let_fall, _cut, _held_meets, _waves, _rolls_off, _rides_in, _weighs, _tool_meets,
 				_tool_falls,
 			_moved_on, _let_go_in, _held_between, _thing_meets, _held_up_from_below, _carried_with, _put_back_in, _thin_walls,
@@ -75,7 +75,7 @@ static func _format() -> TablePart:
 static func _stand(m: TablePart, spec: Dictionary, name: String, at: Vector3, seed := 5, shades: Array = []) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
-	for t in safe["things"]:
+	for t: Variant in safe["things"]:
 		if String((t as Dictionary)["name"]) == name:
 			thing = t
 	m._work.materials = safe["materials"]
@@ -131,7 +131,7 @@ func _vessel() -> bool:
 	var half := v.level(Vector3.UP, 0.5)
 	_ok(absf(half - (0.004 + 0.038)) < 0.002, "half full and upright its level is %.1f cm high, not 4.2" % (half * 100.0))
 	# Tipped, its level keeps the volume: the cylinder under the plane counted afresh, cell by cell
-	for deg in [30.0, 55.0, 80.0]:
+	for deg: Variant in [30.0, 55.0, 80.0]:
 		var th := deg_to_rad(deg)
 		var up := Vector3(sin(th), cos(th), 0.0)
 		var s := v.level(up, 0.35)
@@ -225,7 +225,7 @@ func _pour() -> bool:
 	var seen := false
 	for k in 30:
 		m._work.tick(10.0 + 3.6 + float(k) * 0.05)
-		for s in ph._streams:
+		for s: Variant in ph._streams:
 			seen = seen or (s as MeshInstance3D).visible
 	_ok(seen, "no stream falls while the flask is tipped over the bowl")
 	m._work.tick(20.0)
@@ -297,7 +297,7 @@ func _grains_in(m: TablePart, gi: int, thing: String, t: float) -> int:
 	var sd: Dictionary = ph.solids[int((ph.liquids[li] as Dictionary)["solid"])]
 	var xf: Transform3D = ph._solid_at(sd, t)
 	var n := 0
-	for i in (ph.grains[gi] as Dictionary)["ids"]:
+	for i: Variant in (ph.grains[gi] as Dictionary)["ids"]:
 		if alive[i] == 1 and ((ph.liquids[li] as Dictionary)["vessel"] as Vessel).contains(xf.affine_inverse() * x[i]):
 			n += 1
 	return n
@@ -367,7 +367,7 @@ func _loose_in(m: TablePart, thing: String, t: float) -> int:
 	var sd: Dictionary = ph.solids[int((ph.liquids[li] as Dictionary)["solid"])]
 	var xf: Transform3D = ph._pose_owner(sd, t) * (sd["local"] as Transform3D)
 	var n := 0
-	for l in ph.loose:
+	for l: Variant in ph.loose:
 		var pose: Variant = ph.pose_of(int((l as Dictionary)["wi"]), t)
 		# one nothing has come to yet lies as it was built, where the work has it
 		if pose == null:
@@ -672,7 +672,7 @@ func _carried() -> bool:
 	e._tw.physics.halt()
 	e._tw.physics.bake_until(5.0)
 	_ok(e._tw.physics._k == 0, "a bake halted went on to frame %d" % e._tw.physics._k)
-	for m in [a, b, c, d, e, f]:
+	for m: Variant in [a, b, c, d, e, f]:
 		(m as TablePart)._root3.free()
 	return true
 
@@ -767,10 +767,10 @@ func _splash() -> bool:
 	var rings := 0
 	var from_grains := 0
 	var from_stone: Array = []
-	for r in ph.ripples:
+	for r: Variant in ph.ripples:
 		if int((r as Dictionary)["liquid"]) == water and float((r as Dictionary)["t"]) < 13.0:
 			rings += 1
-	for sp in ph.splashes:
+	for sp: Variant in ph.splashes:
 		var t := float((sp as Dictionary)["t"])
 		if t < 13.0:
 			from_grains += 1
@@ -784,7 +784,7 @@ func _splash() -> bool:
 		var sp: Dictionary = from_stone[0]
 		var high := -INF
 		for k in 40:
-			for d in ph._drops_at(float(sp["t"]) + float(k) / 60.0):
+			for d: Variant in ph._drops_at(float(sp["t"]) + float(k) / 60.0):
 				high = maxf(high, ((d as Array)[0] as Vector3).y - (sp["at"] as Vector3).y)
 		var most := pow(sqrt(2.0 * WorkPhysics.GRAVITY * 0.15) * WorkPhysics.SPLASH_UP, 2.0) / (2.0 * WorkPhysics.GRAVITY)
 		_ok(int(sp["count"]) <= WorkPhysics.DROPS_EACH and high > 0.0 and high <= most * 1.2,
@@ -794,7 +794,7 @@ func _splash() -> bool:
 	var c := _filings_bench(130.0, 1.0, 6.0)
 	c._work.tick(20.0)
 	var late := 0
-	for sp in c._tw.physics.splashes:
+	for sp: Variant in c._tw.physics.splashes:
 		late += 1 if float((sp as Dictionary)["t"]) >= 14.0 else 0
 	_ok(late == 0, "the control: the stone let go 1 cm over the water splashed it %d times" % late)
 	c._root3.free()
@@ -893,7 +893,7 @@ func _sunk() -> bool:
 		held = maxf(held, _volume(m, inside, 9.0 + 0.1 * float(k)))
 	var sunk := 0
 	var poured := 0
-	for pd in ph.parcels:
+	for pd: Variant in ph.parcels:
 		if int((pd as Dictionary)["from"]) != inside:
 			continue
 		var t0 := float((pd as Dictionary)["t0"])
@@ -962,7 +962,7 @@ func _cut_bench(what: String, down: float) -> TablePart:
 
 func _pieces_of(ph: WorkPhysics, t: float) -> Array:
 	var out: Array = []
-	for c in (ph.frame_at(t) as Dictionary).get("cut", []):
+	for c: Variant in (ph.frame_at(t) as Dictionary).get("cut", []):
 		if int((c as Array)[0]) != -1:
 			out.append(c)
 	return out
@@ -979,12 +979,12 @@ func _cut() -> bool:
 	_ok(cut.size() == 3, "a carrot cut twice is in %d pieces" % cut.size())
 	if cut.size() == 3:
 		var spans: Array = []
-		for c in cut:
+		for c: Variant in cut:
 			var node := ph._piece_node(int(c[1]), c[2])
 			var mesh := (node.get_child(0) as MeshInstance3D).mesh
 			var worst := 0.0
 			for q in mesh.get_faces():
-				for pl in c[2]:
+				for pl: Variant in c[2]:
 					worst = maxf(worst, (pl as Plane).distance_to(q))
 			_ok(worst < 1e-4 and mesh.get_surface_count() >= 2, "a piece's mesh reaches %.2f mm past its cut, in %d surfaces"
 				% [worst * 1000.0, mesh.get_surface_count()])
@@ -1077,7 +1077,7 @@ func _held_meets() -> bool:
 	_ok(bool(sc[1]) and not inside, "the scale 3.2 cm wide lowered into a vial 1.3 cm across its mouth went in: its middle at %.1f cm up, %.1f cm off the vial's axis" % [
 		c.y * 100.0, Vector2(c.x - mouth.x, c.z - mouth.z).length() * 100.0])
 	var heaped := 0
-	for L in ph.loose:
+	for L: Variant in ph.loose:
 		if String((L as Dictionary)["name"]).begins_with("beads") and int((L as Dictionary)["body"]) >= 0:
 			heaped += 1
 	_ok(heaped == 0, "%d of the dish's beads, which nothing came near, were made bodies" % heaped)
@@ -1213,7 +1213,7 @@ func _tear_onto(onto: String, drop: Vector3, what := "tear") -> Vector3:
 	var ph: WorkPhysics = m._tw.physics
 	m._work.tick(6.0)
 	var wi := -1
-	for L in ph.loose:
+	for L: Variant in ph.loose:
 		if String((L as Dictionary)["name"]) == what:
 			wi = int((L as Dictionary)["wi"])
 	var pose: Variant = ph.pose_of(wi, 6.0)
@@ -1226,7 +1226,7 @@ func _rolls_off() -> bool:
 	var axis := _at(Vector3(0, 0, -8))
 	var where := PackedStringArray()
 	var bad := 0
-	for x in [-1.5, 0.0, 1.0, 2.0, 3.0]:
+	for x: Variant in [-1.5, 0.0, 1.0, 2.0, 3.0]:
 		var at := _tear_onto("mortar", Vector3(x, 12.0, -8.0))
 		var off := Vector2(at.x - axis.x, at.z - axis.z).length()
 		where.append("%.1f cm over it, %.1f cm out" % [at.y * 100.0, off * 100.0])
@@ -1282,7 +1282,7 @@ func _rides_in() -> bool:
 	var jar: Vector3 = _at(Vector3(0, 0, -8))
 	var out := 0
 	var far := 0.0
-	for L in ph.loose:
+	for L: Variant in ph.loose:
 		var pose: Variant = ph.pose_of(int((L as Dictionary)["wi"]), 11.0)
 		var c: Vector3 = (pose as Transform3D).origin if pose != null else Vector3.INF
 		var off := Vector2(c.x - jar.x, c.z - jar.z).length()
@@ -1293,12 +1293,12 @@ func _rides_in() -> bool:
 		% [out, ph.loose.size(), far * 100.0])
 	m._work.tick(16.0)
 	var L1: Dictionary = {}
-	for L in ph.loose:
+	for L: Variant in ph.loose:
 		if String((L as Dictionary)["name"]) == "lumps 1":
 			L1 = L
 	var low := INF
 	if not L1.is_empty() and int(L1["body"]) >= 0:
-		for i in (ph.sim.bodies[int(L1["body"])] as Dictionary)["ids"]:
+		for i: Variant in (ph.sim.bodies[int(L1["body"])] as Dictionary)["ids"]:
 			low = minf(low, ph.sim.x[i].y - ph.sim.r[i])
 	_ok(absf(low - 0.0395) < 0.001, "the lump let fall on the pan lies %.1f mm over the pan's floor (at 39.5 mm)"
 		% ((low - 0.0395) * 1000.0))
@@ -1357,7 +1357,7 @@ func _balance_at(m: TablePart, t: float) -> Dictionary:
 		for p in (L["spheres"] as PackedVector3Array):
 			low = minf(low, (moved * p).y - float(L["rad"]))
 	var up := Vector3.ZERO
-	for sd in ph.solids:
+	for sd: Variant in ph.solids:
 		if int((sd as Dictionary)["wi"]) == pan:
 			up = ((sd as Dictionary)["xf"] as Transform3D).basis.y.normalized()
 	var a: Variant = ph.swing_of(beam, t)
@@ -1431,7 +1431,7 @@ func _rod_in_block(m: TablePart, x: Transform3D) -> float:
 			rod = wi
 	var rs: Dictionary = {}
 	var bs: Dictionary = {}
-	for sd in ph.solids:
+	for sd: Variant in ph.solids:
 		if int((sd as Dictionary)["wi"]) == rod:
 			rs = sd
 		elif m._work.things[int((sd as Dictionary)["thing"])]["name"] == "block":
@@ -1490,7 +1490,7 @@ func _tool_falls() -> bool:
 	var pose: Variant = ph.pose_of(rod, 7.0)
 	var low := INF
 	var klow := INF
-	for sd in ph.solids:
+	for sd: Variant in ph.solids:
 		if int((sd as Dictionary)["wi"]) != rod:
 			continue
 		var local: Transform3D = (sd as Dictionary)["rest"]
@@ -1540,7 +1540,7 @@ func _rod_points(m: TablePart, x: Transform3D) -> PackedVector3Array:
 	var rod := _rod(m)
 	var n0: Transform3D = m._work._rest["w%d:pose" % rod]
 	var out := PackedVector3Array()
-	for sd in m._tw.physics.solids:
+	for sd: Variant in m._tw.physics.solids:
 		if int((sd as Dictionary)["wi"]) != rod:
 			continue
 		var local: Transform3D = (sd as Dictionary)["rest"]
@@ -1556,7 +1556,7 @@ func _moved_on() -> bool:
 	var keys := [{"at": 0.0}, {"at": 0.3, "by": [0, 6, 0]}, {"at": 1.0, "by": [-10, 6, 0], "turn": [0, 90, 0]}]
 	var later := [{"at": 0.0}, {"at": 1.0, "by": [0, 0, 5]}]
 	var off: Array = []
-	for begun_again in [false, true]:
+	for begun_again: Variant in [false, true]:
 		var m := _rod_bench([[keys, 2.0, 6.0], [later, 10.0, 12.0]], 45.0)
 		var ph: WorkPhysics = m._tw.physics
 		ph.bake_until(4.0)
@@ -1586,7 +1586,7 @@ func _let_go_in() -> bool:
 		{"at": 1.0, "by": [25, 12, 0], "turn": [0, 0, 90]}]
 	var low: Array = []
 	var deep := INF
-	for cup_x in [10.0, 45.0]:
+	for cup_x: Variant in [10.0, 45.0]:
 		var m := _rod_bench([[keys, 2.0, 6.0]], cup_x)
 		m._work.tick(8.0)
 		var ph: WorkPhysics = m._tw.physics
@@ -1596,7 +1596,7 @@ func _let_go_in() -> bool:
 			for p in _rod_points(m, pose):
 				lowest = minf(lowest, p.y)
 				if cup_x == 10.0:
-					for sd in ph.solids:
+					for sd: Variant in ph.solids:
 						if String((m._work.things[int((sd as Dictionary)["thing"])] as Dictionary)["name"]) == "cup on a stand":
 							deep = minf(deep,
 								((sd as Dictionary)["field"] as ShapeField).sample(((sd as Dictionary)["inv"] as Transform3D)
@@ -1620,7 +1620,7 @@ func _held_between() -> bool:
 	var res: Array = []
 	# [its first move, when the next begins, when it is looked at]: held across a pause; set down across a gap; and set down on
 	# the table
-	for c in [[up, 4.5, 4.25], [up, 8.0, 7.5], [down, 7.0, 5.5]]:
+	for c: Variant in [[up, 4.5, 4.25], [up, 8.0, 7.5], [down, 7.0, 5.5]]:
 		var m := _rod_bench([[c[0], 2.0, 4.0], [again, float(c[1]), float(c[1]) + 2.0]], 45.0)
 		var rod := _rod(m)
 		m._work.tick(float(c[2]))
@@ -1658,7 +1658,7 @@ const STOPPERED_SPEC := {"things": [
 func _carried_with() -> bool:
 	var keys := [{"at": 0.0}, {"at": 0.25, "by": [0, 8, 0]}, {"at": 0.75, "by": [30, 8, 0]}, {"at": 1.0, "by": [30, 0, 0]}]
 	var res: Array = []
-	for own_hand in [false, true]:
+	for own_hand: Variant in [false, true]:
 		var m := _format()
 		_stand(m, STOPPERED_SPEC, "jar", _at(Vector3(-15, 0, -8)))
 		m._work.build({"acts": [{"name": "fetch", "beat": 1, "length": 4.0, "tracks": [
@@ -1705,7 +1705,7 @@ func _carried_with() -> bool:
 ## seat, and it is not drawn in.
 func _put_back_in() -> bool:
 	var res: Array = []
-	for slid in [false, true]:
+	for slid: Variant in [false, true]:
 		var m := _format()
 		_stand(m, STOPPERED_SPEC, "jar", _at(Vector3(-15, 0, -8)))
 		var acts: Array = [
@@ -1779,10 +1779,10 @@ func _thing_meets() -> bool:
 	var n0: Transform3D = m._work._rest["t%d:pose" % crate]
 	var deep := INF
 	var kdeep := INF
-	for sd in ph.solids:
+	for sd: Variant in ph.solids:
 		if int((sd as Dictionary)["thing"]) != crate:
 			continue
-		for bs in ph.solids:
+		for bs: Variant in ph.solids:
 			if String((m._work.things[int((bs as Dictionary)["thing"])] as Dictionary)["name"]) != "block":
 				continue
 			for q in ((sd as Dictionary)["field"] as ShapeField).surface_points():
@@ -1824,7 +1824,7 @@ func _held_up_from_below() -> bool:
 	var b: Dictionary = ph.rigid.bodies[int(ph._rigid_of[-1 - crate])]
 	var touched: Array = []
 	# beside the block, 1.5 cm off the table (its side at -3 cm, the crate's half 2); over it, its top at 6
-	for way in [[Vector3(-5.5, 1.5, 0), Vector3(-4.7, 1.5, 0)], [Vector3(0, 6.5, 0), Vector3(0, 5.7, 0)]]:
+	for way: Variant in [[Vector3(-5.5, 1.5, 0), Vector3(-4.7, 1.5, 0)], [Vector3(0, 6.5, 0), Vector3(0, 5.7, 0)]]:
 		var from := Transform3D(Basis.IDENTITY, Vector3(15, 0, 0) * 0.01 + (way[0] as Vector3) * 0.01)
 		var want := Transform3D(Basis.IDENTITY, Vector3(15, 0, 0) * 0.01 + (way[1] as Vector3) * 0.01)
 		RigidParts._set_motion(b, from)
@@ -1876,7 +1876,7 @@ func _thin_walls() -> bool:
 	var axis := _at(Vector3(0, 0, -8))
 	var under := 0
 	var moved := 0
-	for i in (ph.grains[0] as Dictionary)["ids"]:
+	for i: Variant in (ph.grains[0] as Dictionary)["ids"]:
 		if alive[i] != 1:
 			continue
 		if Vector2(x1[i].x - axis.x, x1[i].z - axis.z).length() < 0.1 and x1[i].y < 0.04:
@@ -1890,7 +1890,7 @@ func _thin_walls() -> bool:
 	var low := INF
 	var pose: Variant = ph.pose_of(ladle, 13.0)
 	var n0: Transform3D = m._work._rest["w%d:pose" % ladle]
-	for sd in ph.solids:
+	for sd: Variant in ph.solids:
 		if int((sd as Dictionary)["wi"]) != ladle or pose == null:
 			continue
 		for q in ((sd as Dictionary)["field"] as ShapeField).surface_points():
@@ -1913,7 +1913,7 @@ func _plan_drops_stale() -> bool:
 	var up := [{"at": 0.0}, {"at": 0.3, "by": [0, 6, 0]}, {"at": 1.0, "by": [0, 6, 9]}]
 	var again := [{"at": 0.0}, {"at": 1.0, "by": [0, 0, -9]}]
 	var to := {}
-	for moved in [false, true]:
+	for moved: Variant in [false, true]:
 		var m := _rod_bench([[up, 2.0, 4.0], [again, 8.0, 10.0]], 45.0)
 		var ph: WorkPhysics = m._tw.physics
 		ph.bake_until(12.0)
@@ -1953,7 +1953,7 @@ func _not_dropped_on_a_rim() -> bool:
 		{"name": "a later act not yet placed, 7 s on", "keys": over, "next": 10.0, "unplaced": true, "at": 12.0, "held": true},
 		{"name": "a later act not yet placed, 11 s on", "keys": over, "next": 10.0, "unplaced": true, "at": 16.0, "back": true},
 		{"name": "the control: over the bare table", "keys": clear, "next": -1.0, "at": 9.0, "landed": true}]
-	for c in cases:
+	for c: Variant in cases:
 		var cd: Dictionary = c
 		var m := _format()
 		_stand(m, POT_RIM_SPEC, "pot", _at(Vector3(0, 0, -8)))
@@ -2053,8 +2053,8 @@ func _kept_across_plans() -> bool:
 	var m := _rod_bench([[up, 2.0, 4.0], [again, 8.0, 10.0]], 45.0)
 	var w := m._work
 	var end_of := func() -> Transform3D:
-		for ch in w._chan:
-			for e in w._chan[ch]:
+		for ch: Variant in w._chan:
+			for e: Variant in w._chan[ch]:
 				if String((e as Dictionary)["act"]) == "move 1":
 					return (e as Dictionary)["end"]
 		return Transform3D()
@@ -2136,7 +2136,8 @@ func _held_till_placed() -> bool:
 	var again := [{"at": 0.0}, {"at": 1.0, "by": [0, 0, -9]}]
 	var held := {}
 	var resumed := {}
-	for case in ["none", "unplaced", "unplaced, later", "placed", "soon", "placed 5 s on, later", "placed 1.5 s on, later",
+	for case: String in ["none", "unplaced", "unplaced, later", "placed", "soon", "placed 5 s on, later",
+		"placed 1.5 s on, later",
 		"moved in, later"]:
 		var later: bool = case != "none"
 		var start: float = 4.5 if case == "soon" else 9.0
@@ -2164,13 +2165,13 @@ func _held_till_placed() -> bool:
 			m._work._work_world(rod, 3.99).origin.y - (pose as Transform3D).origin.y if pose != null else 0.0]
 		m._root3.free()
 	_ok(bool(held["soon"][0]), "the control: its next act half a second on, the rod was let go across the pause")
-	for case in ["none", "placed", "unplaced, later"]:
+	for case: Variant in ["none", "placed", "unplaced, later"]:
 		_ok(not bool(held[case][0]) and float(held[case][1]) > 0.04,
 			"the rod lifted 6 cm (%s) is %s, %.1f cm under where its move left it" % [
 			{"none": "no later act, at 6 s", "placed": "its next act 5 s on, at 6 s",
 				"unplaced, later": "a later act not yet placed, at 7.5 s"}[case],
 			"held in the air" if bool(held[case][0]) else "let go", float(held[case][1]) * 100.0])
-	for case in ["unplaced", "placed 1.5 s on, later", "moved in, later"]:
+	for case: Variant in ["unplaced", "placed 1.5 s on, later", "moved in, later"]:
 		_ok(bool(held[case][0]) and absf(float(held[case][1])) < 0.02, "the rod (%s) was %s, %.1f cm from where its move left it"
 			% [
 			{"unplaced": "a later act not yet placed, 2 s after its move",
@@ -2218,7 +2219,7 @@ func _waits_for_bake() -> bool:
 ## ending later is baked again from its start.
 func _replan_from_change() -> bool:
 	var to := {}
-	for law in ["circle", "path"]:
+	for law: Variant in ["circle", "path"]:
 		var m := _format()
 		_stand(m, TOOL_SPEC, "tools", _at(Vector3(-15, 0, -8)))
 		var track: Dictionary = {"thing": "tools", "part": "rod", "law": "circle", "around": [-15, 8, -8], "radius": 2.0,
@@ -2266,7 +2267,7 @@ func _seat_rides() -> bool:
 	var off := [{"at": 0.0}, {"at": 0.2, "by": [0, 9, 3]}, {"at": 0.55, "by": [-38, 10, 22]}, {"at": 0.85, "by": [-62, 6, 27]},
 		{"at": 1.0, "by": [-64.8, 0.5, 27]}]
 	var res: Array = []
-	for out in [false, true]:
+	for out: Variant in [false, true]:
 		var m := _format()
 		# ...each hand seeded by its seed and the act's name
 		m._plan.seed_value = 841899
@@ -2315,7 +2316,7 @@ func _seat_rides() -> bool:
 ## still. The control: left 3 cm over the pot's rim, it is held.
 func _leans_in() -> bool:
 	var res: Array = []
-	for over in [false, true]:
+	for over: Variant in [false, true]:
 		var m := _format()
 		_stand(m, LADLE_SPEC, "pot", _at(Vector3(0, 0, -8)))
 		var end_y := 13.0 if over else 2.0
@@ -2336,12 +2337,12 @@ func _leans_in() -> bool:
 		var still := _baked(m, ladle, 9.0).origin.distance_to(_baked(m, ladle, 10.0).origin) if not over else 0.0
 		var deep := INF
 		var pose := _baked(m, ladle, 5.25 if over else 10.0)
-		for sd in ph.solids:
+		for sd: Variant in ph.solids:
 			if int((sd as Dictionary)["wi"]) == ladle \
 				or String((m._work.things[int((sd as Dictionary)["thing"])] as Dictionary)["name"]) != "pot" \
 					or (sd as Dictionary).has("body"):
 				continue
-			for sl in ph.solids:
+			for sl: Variant in ph.solids:
 				if int((sl as Dictionary)["wi"]) != ladle \
 					and not (int((sl as Dictionary)["wi"]) >= 0 and m._work._within(int((sl as Dictionary)["wi"]), ladle) == 1):
 					continue
@@ -2364,7 +2365,7 @@ func _leans_in() -> bool:
 ## The control: its next move 8 s on, it is let go and leans.
 func _stands_held_for_a_moment() -> bool:
 	var res := {}
-	for gap in [1.5, 8.0]:
+	for gap: Variant in [1.5, 8.0]:
 		var m := _format()
 		_stand(m, LADLE_SPEC, "pot", _at(Vector3(0, 0, -8)))
 		m._work.build({"acts": [{"name": "in", "beat": 1, "length": 3.0,
@@ -2397,7 +2398,7 @@ func _stands_held_for_a_moment() -> bool:
 ## a second later, is held across the pause. The control: lowered with its middle over the block, it rests there and is let go.
 func _held_unless_resting() -> bool:
 	var res: Array = []
-	for over_middle in [false, true]:
+	for over_middle: Variant in [false, true]:
 		var m := _format()
 		_stand(m, TOOL_SPEC, "tools", _at(Vector3(-15, 0, -8)))
 		_stand(m, TOOL_SPEC, "block", _at(Vector3(0, 0, -8)))
@@ -2406,7 +2407,7 @@ func _held_unless_resting() -> bool:
 		var top := -INF
 		var low := INF
 		var rod := _rod(m)
-		for sd in m._tw.physics.solids:
+		for sd: Variant in m._tw.physics.solids:
 			if String((m._work.things[int((sd as Dictionary)["thing"])] as Dictionary)["name"]) == "block":
 				top = maxf(top, ((sd as Dictionary)["wbox"] as AABB).end.y)
 			elif int((sd as Dictionary)["wi"]) == rod:
@@ -2579,7 +2580,7 @@ const WAY_SPEC := {"things": [
 ## written.
 func _clears_way() -> bool:
 	var res: Array = []
-	for in_way in [true, false]:
+	for in_way: Variant in [true, false]:
 		var m := _format()
 		_stand(m, WAY_SPEC, "crate", _at(Vector3(-15, 0, -8)))
 		_stand(m, WAY_SPEC, "tall block", _at(Vector3(0, 0, -8 if in_way else -60)))
@@ -2626,7 +2627,7 @@ const JUG_SPEC := {"things": [
 ## middle, held 10 cm over the cup, spills much of it.
 func _pours_into() -> bool:
 	var res: Array = []
-	for by_hand in [false, true]:
+	for by_hand: Variant in [false, true]:
 		var m := _format()
 		_stand(m, JUG_SPEC, "jug", _at(Vector3(20, 0, -8)))
 		_stand(m, JUG_SPEC, "cup", _at(Vector3(-5, 0, -8)))
@@ -2650,12 +2651,12 @@ func _pours_into() -> bool:
 		var got := _volume(m, cup, 13.0) - _volume(m, cup, 1.0)
 		# the lowest any stream stood while it flowed, against the cup's rim
 		var rim := -INF
-		for sd in ph.solids:
+		for sd: Variant in ph.solids:
 			if String((m._work.things[int((sd as Dictionary)["thing"])] as Dictionary)["name"]) == "cup":
 				rim = maxf(rim, ((sd as Dictionary)["wbox"] as AABB).end.y)
 		var high := -INF
 		for k in 160:
-			for st in ((ph.frame_at(2.0 + 8.0 * float(k) / 159.0) as Dictionary).get("streams", []) as Array):
+			for st: Variant in ((ph.frame_at(2.0 + 8.0 * float(k) / 159.0) as Dictionary).get("streams", []) as Array):
 				for p in ((st as Dictionary)["pts"] as PackedVector3Array):
 					high = maxf(high, p.y - rim)
 		res.append([gave, got, high])
@@ -2688,7 +2689,7 @@ const CORKED_SPEC := {"things": [
 ## The control: the cork brought before the pour stops the stream.
 func _unbrought_not_there() -> bool:
 	var got := {}
-	for case in ["placed", "unheard", "heard after", "brought first"]:
+	for case: Variant in ["placed", "unheard", "heard after", "brought first"]:
 		var m := _format()
 		_stand(m, CORKED_SPEC, "jug", _at(Vector3(20, 0, -8)))
 		_stand(m, CORKED_SPEC, "cup", _at(Vector3(-5, 0, -8)))
@@ -2731,7 +2732,7 @@ func _unbrought_not_there() -> bool:
 ## water ends in the water, and the water holds a milliliter more. The control: thrown outward over the rim, it is spilled.
 func _runs_down() -> bool:
 	var res: Array = []
-	for out in [false, true]:
+	for out: Variant in [false, true]:
 		var m := _format()
 		_stand(m, LADLE_SPEC, "pot", _at(Vector3(0, 0, -8)))
 		m._work.build({"acts": []}, 1)
@@ -2783,7 +2784,7 @@ const DIP_SPEC := {"things": [
 ## meets the rim, it is held back, and it comes up empty.
 func _dips_full() -> bool:
 	var res: Array = []
-	for by_hand in [false, true]:
+	for by_hand: Variant in [false, true]:
 		var m := _format()
 		_stand(m, DIP_SPEC, "ladle rest", _at(Vector3(30, 0, -14)))
 		_stand(m, DIP_SPEC, "pot", _at(Vector3(-5, 0, -8)))
@@ -2812,7 +2813,7 @@ func _dips_full() -> bool:
 		for k in 120:
 			back = maxf(back, ph.held_off(ph.frame_at(2.0 + 6.0 * float(k) / 119.0) as Dictionary, int(ph._rigid_of[ladle])))
 		var spilled := 0.0
-		for pd in ph.parcels:
+		for pd: Variant in ph.parcels:
 			if int((pd as Dictionary)["into"]) == -1:
 				spilled += float((pd as Dictionary)["vol"])
 		res.append([_volume(m, bowl, 8.4) / float((ph.liquids[bowl] as Dictionary)["full_v"]) if bowl >= 0 else 0.0, spilled,
@@ -2850,7 +2851,7 @@ const JARS_SPEC := {"things": [
 ## both on their way at once.
 func _jars_apart() -> bool:
 	var res := {}
-	for name in ["jars", "tray"]:
+	for name: Variant in ["jars", "tray"]:
 		var m := _format()
 		_stand(m, JARS_SPEC, name, _at(Vector3(0, 0, -8)))
 		m._work.build({"acts": [{"name": "fetch", "beat": 1, "length": 4.0,
@@ -2888,7 +2889,7 @@ func _jars_apart() -> bool:
 				rad_to_deg(_baked(m, rj, end).basis.y.normalized().angle_to(Vector3.UP)))}
 		# A short passage cannot squeeze the trips back into one group move's duration.
 		var action := {"kind": "work", "card": 1, "after": 0, "dur": 0.0}
-		m.format.part_by("beats").place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
+		(m.format.part_by("beats") as BeatsPart).place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
 			{"actions": [action], "spoken": PackedStringArray(["fetch"])},
 			PackedFloat32Array([2.0]), PackedFloat32Array([4.0]), PackedFloat32Array([2.0]), 0.0)
 		var run: Dictionary = m._work.runs[0]
@@ -2909,7 +2910,7 @@ func _jars_apart() -> bool:
 		"the planner cannot distinguish a collection from jars on a carrier")
 	_ok(float(j["l_mid"]) > 0.01 and float(j["r_mid"]) < 0.003, "carried whole with nothing to hold them together, the third jar went with the first (%.1f and %.1f cm a third of the way)" % [
 		float(j["l_mid"]) * 100.0, float(j["r_mid"]) * 100.0])
-	for k in ["l_end", "r_end"]:
+	for k: Variant in ["l_end", "r_end"]:
 		var d: Vector3 = j[k]
 		_ok(absf(d.x - 0.25) < 0.015 and absf(d.z) < 0.015 and absf(d.y) < 0.005,
 			"a jar carried in its turn went %s cm, not 25 along" % str(d * 100.0))
@@ -2932,7 +2933,7 @@ func _tool_entry() -> bool:
 	var entry: Dictionary = (m._work._chan["w%d:pose" % wi] as Array)[0]
 	var tip := m._work._point_local(wi, "bowl")
 	var res: Array = []
-	for inside in [true, false]:
+	for inside: Variant in [true, false]:
 		var e := entry.duplicate()
 		var from: Transform3D = m._work._rest["w%d:pose" % wi]
 		if inside:
@@ -2969,7 +2970,7 @@ const REST_SPEC := {"things": [
 ## over its rest, it is held there.
 func _rests_let_go() -> bool:
 	var res: Array = []
-	for end_y in [0.0, 8.0]:
+	for end_y: Variant in [0.0, 8.0]:
 		var m := _format()
 		_stand(m, REST_SPEC, "the ladle on its rest", _at(Vector3(-10, 0, -8)))
 		var keys := [{"at": 0.0, "by": [0.0, 0.0, 0.0]}, {"at": 0.4, "by": [0.0, 6.0, 0.0]}, {"at": 1.0, "by": [0.0, end_y, 0.0]}]
@@ -3033,7 +3034,7 @@ func _drawn_low(m: TablePart, wi: int, t: float) -> float:
 ## fall.
 func _sheet_lies() -> bool:
 	var res := {}
-	for kind in ["lies", "spheres", "held", "dropped"]:
+	for kind: Variant in ["lies", "spheres", "held", "dropped"]:
 		var m := _format()
 		_stand(m, FEATHER_SPEC, "gifts", _at(Vector3(0, 0, -8)))
 		var up := 10.0 if kind in ["held", "dropped"] else 6.0
@@ -3084,7 +3085,7 @@ const SHEET_POT_SPEC := {"things": [
 func _sheet_tip_in_pot() -> bool:
 	var res := {}
 	var gap := {}
-	for kind in ["outline", "grid"]:
+	for kind: Variant in ["outline", "grid"]:
 		var m := _format()
 		_stand(m, SHEET_POT_SPEC, "pot", _at(Vector3(0, 0, -8)))
 		_stand(m, SHEET_POT_SPEC, "gifts", _at(Vector3(-30, 0, -8)))
@@ -3112,7 +3113,7 @@ func _sheet_tip_in_pot() -> bool:
 			L["surface"] = rebound
 		gap[kind] = _farthest_from(m, fw, spheres)
 		var worst := 0.0
-		for t in [5.0, 6.0, 7.0, 8.0]:
+		for t: Variant in [5.0, 6.0, 7.0, 8.0]:
 			worst = maxf(worst, _past_wall(m, fw, ph, pot, t))
 		res[kind] = worst
 		m._root3.free()
@@ -3232,7 +3233,7 @@ func _brew_kept() -> bool:
 	for k in 56:
 		var t := 0.5 + float(k) * 1.0 / 3.0
 		var flown := 0.0
-		for pd in ph.parcels:
+		for pd: Variant in ph.parcels:
 			var pp: Dictionary = pd
 			if float(pp["t0"]) <= t and (float(pp["t1"]) > t or int(pp["into"]) == -1):
 				flown += float(pp["vol"])
@@ -3245,7 +3246,7 @@ func _brew_kept() -> bool:
 		elif t > 16.0:
 			surface_out = maxf(surface_out, surface0 - float((ph.frame_at(t) as Dictionary)["liq"][brew * 16 + 5]))
 	var spilled := 0.0
-	for pd in ph.parcels:
+	for pd: Variant in ph.parcels:
 		if int((pd as Dictionary)["into"]) == -1:
 			spilled += float((pd as Dictionary)["vol"])
 	var end := _volume(m, brew, 18.9)
@@ -3286,7 +3287,7 @@ func _brew_kept() -> bool:
 	c._work.tick(5.0)
 	var off := 0.0
 	var in_air := 0.0
-	for pd in cp.parcels:
+	for pd: Variant in cp.parcels:
 		var pp: Dictionary = pd
 		if float(pp["t0"]) <= 5.0 and (int(pp["into"]) == -1 or float(pp["t1"]) > 5.0):
 			if int(pp["into"]) == -1:
@@ -3334,7 +3335,7 @@ const FLOAT_SPEC := {"things": [
 ## within 0.2 mm.
 func _rod_through(m: TablePart, wi: int, ph: WorkPhysics, rod_key: int, moments: Array) -> int:
 	var count := 0
-	for t in moments:
+	for t: Variant in moments:
 		m._work.tick(float(t))
 		var pose: Variant = ph.pose_of(rod_key, float(t))
 		if pose == null:
@@ -3393,7 +3394,7 @@ func _sheet_bends_round() -> bool:
 	var rod_key := -1 - int(m._work._thing_named("rod"))
 	_ok(ph.bends(wi) and not ph.bends(plate), "a feather bends, and a plate of tin of its shape does not")
 	var rod_thin := false
-	for sd in ph.solids:
+	for sd: Variant in ph.solids:
 		if int((sd as Dictionary)["thing"]) == int(m._work._thing_named("rod")):
 			rod_thin = rod_thin or bool((sd as Dictionary)["thin"])
 		_ok(not (bool((sd as Dictionary)["thin"])
@@ -3595,7 +3596,7 @@ func _past_baked() -> bool:
 	g.reset(PackedStringArray(["one", "two", "three", "four", "five"]), 3, PackedFloat32Array([0.0, 0.5, 1.0, 1.5, 2.0]))
 	_ok(g.st0[0] < -1000.0, "the control: a follower keeping its past long ago placed it at %.1f s" % g.st0[0])
 	var res: Array = []
-	for t0 in [-8.0, 4.0]:
+	for t0: Variant in [-8.0, 4.0]:
 		var m := _format()
 		_stand(m, FILINGS_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
 		var dish: Node3D = _stand(m, FILINGS_SPEC, "dish", _at(Vector3(-30, 0, -10)))["node"]
@@ -3657,7 +3658,7 @@ func _rests_on_rim() -> bool:
 	var ph: WorkPhysics = m._tw.physics
 	var ladle := _work_of_name(m, "ladle")
 	var pot: Dictionary = {}
-	for sd in ph.solids:
+	for sd: Variant in ph.solids:
 		if String((m._work.things[int((sd as Dictionary)["thing"])] as Dictionary)["name"]) == "cauldron" \
 			and ((sd as Dictionary)["field"] as ShapeField).hollow():
 			pot = sd
@@ -3693,7 +3694,7 @@ func _rests_on_rim() -> bool:
 ## and `act` says so; the same pour judged as meant for the cup, `act` says it MISSED, and where it went.
 func _pours_loose() -> bool:
 	var res := {}
-	for case in ["bowl", "short"]:
+	for case: Variant in ["bowl", "short"]:
 		var m := _format()
 		_stand(m, FILINGS_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
 		_stand(m, FILINGS_SPEC, "dish", _at(Vector3(-30, 0, -10)))
@@ -3749,7 +3750,7 @@ func _world_from_table() -> bool:
 	_ok(cup_at is Transform3D and (cup_at as Transform3D).is_equal_approx(ph._rest_of(-1 - cup_ti)),
 		"the cup on its stand, untouched, is not where it was built: %s" % str(cup_at))
 	var resumed := {}
-	for case in ["new", "first"]:
+	for case: Variant in ["new", "first"]:
 		var acts: Array = [{"name": "move 0", "beat": 1, "length": 2.0,
 			"tracks": [{"thing": "tools", "part": "rod", "law": "path", "jitter": 0.0,
 			"keys": up if case == "new" else [{"at": 0.0}, {"at": 0.3, "by": [0, 5, 0]}, {"at": 1.0, "by": [0, 0, 7]}]}]}]
@@ -3773,7 +3774,7 @@ func _world_from_table() -> bool:
 ## resting on the floor or in the hollow of grains under it, at its written size. Controls: the bed spread out, and a grain set on
 ## a single grain, fail the same measures; with no act to bring it, an absent bed stays empty.
 func _grain_starts() -> bool:
-	for absent in [true, false]:
+	for absent: Variant in [true, false]:
 		var spec := SNOW_SPEC.duplicate(true)
 		var grain: Dictionary = spec["things"][0]["parts"][1]
 		grain["start"] = {"grow": 0.0 if absent else 1.0}
@@ -3814,7 +3815,7 @@ func _grain_starts() -> bool:
 			_ok(int(_bed_flaws(stood, 0.0015, sd).y) > 0, "the control: a grain stood on a single grain reads as resting")
 		m._root3.free()
 	# ...brought later: none until its act grows it, then the bed from its floor up - and with no act, never
-	for brought in [true, false]:
+	for brought: Variant in [true, false]:
 		var spec := SNOW_SPEC.duplicate(true)
 		var grain: Dictionary = spec["things"][0]["parts"][1]
 		grain["start"] = {"grow": 0.0}
@@ -3827,7 +3828,7 @@ func _grain_starts() -> bool:
 		m._work._timelines()
 		var ph: WorkPhysics = m._tw.physics
 		var counts: Array = []
-		for t in [0.5, 2.0, 5.0]:
+		for t: Variant in [0.5, 2.0, 5.0]:
 			m._work.tick(float(t))
 			var f: Dictionary = ph.frame_at(float(t))
 			var n := 0
@@ -3884,7 +3885,7 @@ func _bed_flaws(places: PackedVector3Array, r: float, sd: Dictionary) -> Vector2
 ## Wet paper disappears as particles and as geometry - drawn whole and shrinking with what is left of it, its pieces only late;
 ## insoluble paper stays whole at its size, and seeking restores the earlier picture.
 func _paper_dissolves() -> bool:
-	for dissolves in [2.0, 0.0]:
+	for dissolves: Variant in [2.0, 0.0]:
 		var spec := FLOAT_SPEC.duplicate(true)
 		spec["materials"]["plume"] = {"kind": "paper", "density": 0.7, "dissolves": dissolves, "color": "#eeeecc"}
 		var m := _format()
@@ -3969,7 +3970,7 @@ func _grains_leave_room() -> bool:
 	_ok(bi >= 0 and not bool(L["full"]), "the floating sheet never became a physics body")
 	if bi >= 0:
 		var wet := 0
-		for i in (ph.sim.bodies[bi] as Dictionary)["ids"]:
+		for i: Variant in (ph.sim.bodies[bi] as Dictionary)["ids"]:
 			wet += 1 if ph.sim.wet[i] >= 0 else 0
 		_ok(wet > 0 and not ph.sim.body_asleep(bi), "the sheet does not float after its carry")
 	m._root3.free()
@@ -3980,7 +3981,7 @@ func _grains_leave_room() -> bool:
 ## all of theirs. The control is the named table: its beds get less, and its loose things still find their room.
 func _room_for_the_named() -> bool:
 	var laid := {}
-	for named in [false, true]:
+	for named: Variant in [false, true]:
 		var mats := {"plume": {"kind": "paper", "density": 0.3}, "sand": {"kind": "powder", "dissolves": 0.0},
 			"clay": {"kind": "ceramic"}}
 		var leaves: Array = []
@@ -4004,10 +4005,10 @@ func _room_for_the_named() -> bool:
 			"by": [0, 0, 5], "lift": 2.0}]}]}, 1)
 		var ph: WorkPhysics = m._tw.physics
 		var grains := 0
-		for g in ph.grains:
+		for g: Variant in ph.grains:
 			grains += ((g as Dictionary)["ids"] as PackedInt32Array).size()
 		var all := 0
-		for L in ph.loose:
+		for L: Variant in ph.loose:
 			all += ((L as Dictionary)["spheres"] as PackedVector3Array).size()
 		laid[named] = grains
 		print("  %d loose things of %d spheres %s: the beds laid %d grains, %d kept for the loose things" % [ph.loose.size(), all,
@@ -4098,13 +4099,13 @@ const LAID_SPEC := {"materials": {"stone": {"kind": "stone"}, "glass": {"kind": 
 static func _laid_depth(m: TablePart, own: Array, others: Array, at: Callable, worst := true) -> float:
 	var ph: WorkPhysics = m._tw.physics
 	var out := -INF if worst else INF
-	for oi in own:
+	for oi: Variant in own:
 		var od: Dictionary = ph.solids[int(oi)]
 		var f: ShapeField = od["field"] if od.has("field") else ShapeField.of(od["part"], od["box"])
 		var ox: Transform3D = at.call(int(oi))
 		for q in f.surface_points():
 			var p := ox * q
-			for si in others:
+			for si: Variant in others:
 				var sd: Dictionary = ph.solids[int(si)]
 				var g: ShapeField = sd["field"] if sd.has("field") else ShapeField.of(sd["part"], sd["box"])
 				var d := float(g.sample((at.call(int(si)) as Transform3D).affine_inverse() * p).x)
@@ -4222,7 +4223,7 @@ func _laid_at_rest() -> bool:
 	var tipped := rad_to_deg(left.basis.orthonormalized().y.angle_to(later.basis.orthonormalized().y))
 	# ...and a jar set down upright is left as written: no turn laid on it
 	var jar_lay := Transform3D.IDENTITY
-	for e in m._work._chan.get("w%d:pose" % jar, []):
+	for e: Variant in m._work._chan.get("w%d:pose" % jar, []):
 		if (e as Dictionary).has("_lay"):
 			jar_lay = e["_lay"]
 	print("  a club laid down: %.1f mm on and tipped %.1f degrees by itself; the jar set down turned %.1f degrees as it was laid"
@@ -4233,7 +4234,7 @@ func _laid_at_rest() -> bool:
 	_ok(jar_lay.basis.is_equal_approx(Basis.IDENTITY), "a jar set down upright was turned as it was laid")
 	# ...the control: as written, turned 90 degrees with its lowest point on the table, it would tip
 	var tr: Dictionary = {}
-	for t in (m._work.acts[0] as Dictionary)["tracks"]:
+	for t: Variant in (m._work.acts[0] as Dictionary)["tracks"]:
 		if int((t as Dictionary).get("_wi", -1)) == club:
 			tr = t
 	var x0: Transform3D = m._work._rest["w%d:pose" % club]
@@ -4269,7 +4270,7 @@ func _liquid_drawn_pose() -> bool:
 	var mesh: MeshInstance3D = ph.liquids[li]["nodes"][0]
 	var moved := 0.0
 	var was := m._work._world_of(mesh)
-	for t in [0.5, 3.8, 1.3, 3.0, 0.5]:
+	for t: Variant in [0.5, 3.8, 1.3, 3.0, 0.5]:
 		m._work.tick(float(t))
 		var xf := m._work._world_of(mesh)
 		moved = maxf(moved, xf.origin.distance_to(was.origin))
@@ -4309,7 +4310,7 @@ func _vessel_on_table() -> bool:
 	var body: Dictionary = ph.rigid.bodies[int(ph._rigid_of[-1])]
 	var scoop := _work_of_name(m, "scoop")
 	var in_scoop := false
-	for L in ph.liquids:
+	for L: Variant in ph.liquids:
 		var sd: Dictionary = ph.solids[int(L["solid"])]
 		if int(sd["wi"]) == scoop:
 			in_scoop = (L["vessel"] as Vessel).contains((sd["rest"] as Transform3D).affine_inverse() * (body["c0"] as Vector3))
@@ -4325,7 +4326,7 @@ func _vessel_on_table() -> bool:
 	var vs: Vessel = ph.liquids[int(ph._vessel_of[int(g["solid"])])]["vessel"]
 	var inv := (sd["xf"] as Transform3D).affine_inverse()
 	_ok(not (g["ids"] as PackedInt32Array).is_empty(), "the vessel has no grains to follow")
-	for i in g["ids"]:
+	for i: Variant in g["ids"]:
 		_ok(vs.contains(inv * ph.sim.x[i]), "a grain floats outside the vessel after the scoop moves")
 	m._root3.free()
 	return true
@@ -4419,7 +4420,7 @@ func _writing_bends() -> bool:
 ## through the gap.
 func _sheet_surface_contact() -> bool:
 	var hits: Array = []
-	for surface in [false, true]:
+	for surface: Variant in [false, true]:
 		var sim := Particles.new()
 		var matter := sim.add_matter(0.7, 0.0, 0.0)
 		var points := PackedVector3Array([Vector3(-0.025, 0.1, -0.025), Vector3(0.025, 0.1, -0.025), Vector3(0, 0.1, 0.025)])
@@ -4497,7 +4498,7 @@ static func _rod_to(sd: Dictionary, at: Vector3) -> void:
 ## A thin rod pressed down onto a sheet lying on the table never presses any of it - its points or its drawn face - into the
 ## table. Controls: the rod comes down past where the sheet lies, and with no table under it the sheet goes down.
 func _sheet_pinned() -> bool:
-	for table in [true, false]:
+	for table: Variant in [true, false]:
 		var made := _flat_sheet(5, 0.006, 0.0002, 0.0002)
 		var sim: Particles = made["sim"]
 		var bi := int(made["bi"])
@@ -4581,7 +4582,7 @@ func _shades_turn() -> bool:
 	m._work.runs = [{"i":0, "t0":1.0, "t1":3.0}]
 	m._work._timelines()
 	var seen_control := false
-	for t in [0.5, 3.0, 2.0, 0.5, 3.0]:
+	for t: Variant in [0.5, 3.0, 2.0, 0.5, 3.0]:
 		m._work.tick(float(t))
 		var now := m._work._world_of(stood["node"])
 		var moved := now * rest.affine_inverse()
@@ -4602,7 +4603,7 @@ func _shades_turn() -> bool:
 ## A slow heap has to be supported to sleep; buoyant grains stay independent and awake. The control: dry grains on the table
 ## sleep.
 func _grains_need_support() -> bool:
-	for kind in ["air", "water", "heavy-water", "table"]:
+	for kind: Variant in ["air", "water", "heavy-water", "table"]:
 		var sim := Particles.new()
 		var mat := sim.add_matter(1.1 if kind == "heavy-water" else 0.5, 0.0, 0.0)
 		var ids := PackedInt32Array()
@@ -4633,7 +4634,7 @@ func _curved_tool() -> bool:
 	m._work.build({"acts": []}, 1)
 	m._work.tick(0.0)
 	var checked := 0
-	for sd in m._tw.physics.solids:
+	for sd: Variant in m._tw.physics.solids:
 		var name := m._work._part_label(int(sd["wi"]))
 		if name in ["handle", "thick", "plate"]:
 			_ok(bool(sd["thin"]) == (name == "handle"), "%s has the wrong thin-tool classification" % name)
@@ -4648,7 +4649,7 @@ func _curved_tool() -> bool:
 func _floating_grains() -> bool:
 	var part := _part({"shape": "lathe", "profile": [[0, 0], [21, 0], [21, 12], [20, 12], [20, 1], [0, 1]], "material": "clay"})
 	var vs := Vessel.of(ShapeField.of(part, AABB(Vector3(-0.21, 0, -0.21), Vector3(0.42, 0.12, 0.42))))
-	for row in [Vector2(0.0, 0.5), Vector2(0.3, 0.5), Vector2(0.3, 1.1)]:
+	for row: Variant in [Vector2(0.0, 0.5), Vector2(0.3, 0.5), Vector2(0.3, 1.1)]:
 		var agit: float = row.x
 		var sim := Particles.new()
 		var mat := sim.add_matter(row.y, 0.0, 0.0)
@@ -4718,11 +4719,11 @@ func _sheet_wakes_turned() -> bool:
 ## Capsule distances keep the same meaning at a millimeter and a meter. Controls: an axis through the face, and one beside its
 ## edge at a known distance.
 func _capsule_geometry() -> bool:
-	for scale in [0.01, 1.0, 100.0]:
+	for scale: Variant in [0.01, 1.0, 100.0]:
 		var a := Vector3.ZERO
 		var b := Vector3(0.003, 0, 0) * float(scale)
 		var c := Vector3(0, 0, 0.003) * float(scale)
-		for inside in [true, false]:
+		for inside: Variant in [true, false]:
 			var p := Vector3(0.001, 0, 0.001) * float(scale) if inside else Vector3(0.002, 0, 0.002) * float(scale)
 			var pair := Particles._capsule_triangle(p - Vector3.UP * 0.01 * float(scale), p + Vector3.UP * 0.01 * float(scale), a,
 				b, c)

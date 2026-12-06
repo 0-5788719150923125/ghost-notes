@@ -78,7 +78,7 @@ static func _at(cm: Vector3) -> Vector3:
 static func _stand(m: TablePart, name: String, at: Vector3) -> void:
 	var safe := Props.sanitize(SPEC, [])
 	var thing: Dictionary = {}
-	for t in safe["things"]:
+	for t: Variant in safe["things"]:
 		if String((t as Dictionary)["name"]) == name:
 			thing = t
 	m._work.materials = safe["materials"]
@@ -127,7 +127,7 @@ static func _poses(m: TablePart) -> Array:
 	var tower := m._work._thing_named("tower")
 	var cube := m._work._thing_named("cube")
 	var out: Array = []
-	for t in MOMENTS:
+	for t: Variant in MOMENTS:
 		out.append([twin._thing_world(tower, float(t)), twin._thing_world(cube, float(t))])
 	return out
 
@@ -160,7 +160,7 @@ func _parity() -> bool:
 		% ((cube_mid.y - cube_rest.y) * 100.0))
 	_free(fresh)
 	var got := {}
-	for stale in [false, true]:
+	for stale: Variant in [false, true]:
 		var m := _bench([CUBE], OLD_RUNS)
 		_rebound(m, [TOWER, CUBE], NEW_RUNS, stale)
 		got[stale] = _poses(m)
@@ -182,7 +182,7 @@ func _parity() -> bool:
 ## container, a copied field's value - by name.
 static func _unlike(w: Work, held: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
-	for f in held:
+	for f: Variant in held:
 		var mine: Variant = w.get(f)
 		match String((Work.PLAN_FIELDS[f] as Array)[1]):
 			"shared":
@@ -197,7 +197,7 @@ static func _unlike(w: Work, held: Dictionary) -> PackedStringArray:
 ## The twin's fields that a rebind hands again, as it holds them now.
 static func _bound_of(twin: Work) -> Dictionary:
 	var out := {}
-	for f in Work.PLAN_FIELDS:
+	for f: Variant in Work.PLAN_FIELDS:
 		if String((Work.PLAN_FIELDS[f] as Array)[0]) == "bound":
 			out[f] = twin.get(f)
 	return out
@@ -223,7 +223,7 @@ func _handed() -> bool:
 	m._work._timelines()
 	WorkActs.of(w).physics.bake_until(5.0)
 	var copies := true
-	for ch in w._chan:
+	for ch: Variant in w._chan:
 		var mine: Array = w._chan[ch]
 		var its: Array = twin._chan.get(ch, [])
 		copies = copies and mine.size() == its.size()

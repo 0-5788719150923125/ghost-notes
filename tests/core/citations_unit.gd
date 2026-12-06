@@ -110,8 +110,8 @@ func _matched() -> void:
 	var entries: Array = Citations.references(_body())["entries"]
 	var all := 0
 	var hit := 0
-	for c in Citations.cited(_body()):
-		for s in c["sources"]:
+	for c: Variant in Citations.cited(_body()):
+		for s: Variant in c["sources"]:
 			all += 1
 			if Citations.matched(s, entries) >= 0:
 				hit += 1
@@ -181,8 +181,8 @@ func _paper() -> void:
 	var sources := 0
 	var hit := 0
 	var used := {}
-	for x in c:
-		for s in x["sources"]:
+	for x: Variant in c:
+		for s: Variant in x["sources"]:
 			sources += 1
 			var i := Citations.matched(s, entries)
 			if i >= 0:

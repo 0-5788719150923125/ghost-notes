@@ -33,6 +33,12 @@ class_name Illustrations
 ## was made, which is never changed. [method path_for] and [method clip_of] hand out the copy, so whatever shows a picture
 ## shows it flipped.
 ##
+## WHAT A NOTE SETS ON A PICTURE is the `picture` facet of the note's things ([Things], `data/facets/picture.json`, the thing
+## named by the picture's key): the words it is painted from, the style, who paints it and the version shown, one value whichever
+## card sets it - the Pictures card, the Pipeline card or a pop-up's paper on the Props card - read here ([method set_of], [method
+## as_set], [method current_index]) for every one of them and the show. The note open hands its store ([method use_store]); with
+## none, the version shown is the library's.
+##
 ## Settings is reached by name at runtime so this file loads in a bare `--script` gate where no
 ## autoload exists (see [method use_for_test]).
 
@@ -91,6 +97,7 @@ static func use_for_test(store := {}, read_only := false) -> void:
 	_chapter = []
 	_memo = {}
 	_held = {}
+	_store = null
 
 
 ## The chapter's pictures in reading order ([method Manuscript.images] rows): what "the pictures before
@@ -99,6 +106,94 @@ static var _chapter: Array = []
 
 static func set_chapter(images: Array) -> void:
 	_chapter = images.duplicate(true)
+
+
+# --- what the note sets ------------------------------------------------------
+
+## The facet a note's values for a picture are kept under, the picture's key naming the thing.
+const FACET := "picture"
+## The note open's store of what it sets on its things, null with none (a test, a bare gate).
+static var _store: Things = null
+
+
+## What the note open sets on its pictures is [param things]'s from now on (its panel, as it opens).
+static func use_store(things: Things) -> void:
+	_store = things
+	revision += 1
+
+
+## [param things] no longer the store, where it still is (its panel going): a panel built after it keeps its own.
+static func let_go(things: Things) -> void:
+	if _store == things:
+		use_store(null)
+
+
+## What the note open sets of [param key]'s picture's [param property] (`words`, `style`, `painter`, `file`): null where it sets
+## none.
+static func set_of(key: String, property: String) -> Variant:
+	return _store.value(key, FACET, property) if _store != null else null
+
+
+## [param property] of [param key]'s picture set to [param value] in the note open (null unsets it): a style or a painter only one
+## there is. "" done, else why not.
+static func set_value(key: String, property: String, value: Variant) -> String:
+	if _store == null:
+		return "no note is open to keep it"
+	var options := {"style": STYLE_KINDS, "painter": ImageGen.REGISTRY.keys()}
+	if value != null and options.has(property) and not (options[property] as Array).has(value):
+		return "no %s called '%s'" % [property, str(value)]
+	var err := _store.set_value(key, FACET, property, value)
+	revision += 1
+	return err
+
+
+## [param image] (a picture's row: key, prompt, placement) as the note open sets it: its `prompt` the words set for it, `style`
+## the style set, `painter` who is set to paint it (`{agent}`).
+static func as_set(image: Dictionary) -> Dictionary:
+	var key := String(image.get("key", ""))
+	var out := image.duplicate()
+	var words: Variant = set_of(key, "words")
+	if words is String and not String(words).strip_edges().is_empty():
+		out["prompt"] = words
+	var kind: Variant = set_of(key, "style")
+	if kind is String and STYLE_KINDS.has(kind):
+		out["style"] = kind
+	var who: Variant = set_of(key, "painter")
+	if who is String and not String(who).is_empty() and String(who) != backend():
+		out["painter"] = {"agent": who, "model": "", "effort": ""}
+	return out
+
+
+## The rows a card shows of what the note sets on [param image]'s picture ([method Facets.fields], `picture.<property>`), each
+## standing at the picture as made where unset, the style's and the painter's options filled in: the one form of it on every card
+## that shows a picture ([method IllustrationPanel.form], [PopupRows]). The version shown is stepped, never typed: no row.
+static func fields_of(image: Dictionary) -> Dictionary:
+	var out := Facets.fields(FACET)
+	out.erase(FACET + ".file")
+	var at := {"words": String(image.get("prompt", "")), "style": kind_of(String(image.get("placement", ""))),
+		"painter": backend()}
+	for k: String in out:
+		var row: Dictionary = out[k]
+		var p := k.trim_prefix(FACET + ".")
+		row["default"] = at.get(p)
+		match String(row.get("options_of", "")):
+			"styles":
+				row["options"] = STYLE_KINDS.duplicate()
+				row["labels"] = STYLE_LABELS.duplicate()
+			"painters":
+				row["options"] = ImageGen.REGISTRY.keys()
+				var labels := {}
+				for b: Variant in ImageGen.REGISTRY:
+					labels[b] = Registry.label(ImageGen.REGISTRY, String(b))
+				row["labels"] = labels
+		row.erase("options_of")
+	return out
+
+
+## Which style [param key]'s picture of [param placement] is painted in: the one the note sets, else by its placement.
+static func kind_for(key: String, placement: String) -> String:
+	var kind: Variant = set_of(key, "style")
+	return String(kind) if kind is String and STYLE_KINDS.has(kind) else kind_of(placement)
 
 
 # --- storage -----------------------------------------------------------------
@@ -116,6 +211,9 @@ static var _memo := {}
 ## back to ([method look_again], from [method pump]).
 static var _held := {}
 static var _focused := true
+## Who is told when a picture's state moves ([method follow]), and the state they were told last.
+static var _told: Array[Callable] = []
+static var _told_at: Array = []
 
 
 ## Look at the disk again at the next ask: for whoever changes a picture's files without writing its record.
@@ -167,6 +265,14 @@ static func read_only() -> bool:
 ## a sketch into a painting). Each kind is edited, stored, signed and judged stale on its own. The
 ## references are the pictures' alone.
 const STYLE_KINDS := ["image", "sketch"]
+## The name the picture style is kept under in the library ([method look]).
+const STYLE_NAME := "Pictures"
+## Picture styles, kept in the library by version: the shelf, and what a version keeps.
+static var styles_kept := Library.versioned("styles")
+static var style_kept := KeptVersions.new("style", "")
+## A style a look named that this library has not: `{ref, shown}` - named again as it was until the style is changed from
+## `shown` (what was set for it), so a note opened where its style is not kept loses nothing.
+static var _style_unfound := {}
 const STYLE_LABELS := {"image": "Pictures", "sketch": "Sketches"}
 
 
@@ -343,14 +449,13 @@ static func _all_prompts(which: String) -> Dictionary:
 
 
 ## The look as a document carries it - the painter, the style and the reference images - so a chapter
-## keeps the look its pictures were made under. References are absolute paths to the library's own copies.
+## keeps the look its pictures were made under. References are absolute paths to the library's own copies. The PICTURE STYLE
+## (each kind's style text and the instructions for its attachments) is kept once in the library and named by version
+## (`style: {kept, v}`, [method Library.refer]); where the library cannot keep it, the block carries it whole, as a block from
+## before does.
 static func look() -> Dictionary:
-	# Only what is set: [method set_look] reads a kind it is not given as none.
-	var st := {}
 	var refs := {}
 	for k: Variant in STYLE_KINDS:
-		if not style(k).strip_edges().is_empty():
-			st[k] = style(k)
 		var list: Array = []
 		for r: Variant in references(k):
 			list.append(ProjectSettings.globalize_path(String(r)))
@@ -360,18 +465,61 @@ static func look() -> Dictionary:
 	var sr := {}
 	for k: Variant in STYLE_KINDS:
 		sr[k] = self_reference(k)
-	var rp := {}
-	var sp := {}
-	for k: Variant in STYLE_KINDS:
-		rp[k] = ref_prompt("references", k)
-		sp[k] = ref_prompt("self_reference", k)
+	var kept := _style_now()
+	var ref: Dictionary = {}
+	if not _style_unfound.is_empty() and KeptVersions.what(kept) == String(_style_unfound["shown"]):
+		ref = _style_unfound["ref"]
+	else:
+		_style_unfound = {}
+		ref = styles_kept.refer(STYLE_NAME, kept, style_kept)
 	var out := {"painter": backend(), "painter_model": painter_model(), "painter_effort": painter_effort(),
-		"self_reference": sr, "reference_prompt": rp, "self_reference_prompt": sp}
-	if not st.is_empty():
-		out["style"] = st
+		"self_reference": sr}
+	if not ref.is_empty():
+		out["style"] = ref
+	else:
+		out.merge(kept)
 	if not refs.is_empty():
 		out["references"] = refs
 	return out
+
+
+## The picture style as it stands: each kind's style text where it is set ([method set_look] reads a kind it is not given as
+## none) and the instructions for its attachments.
+static func _style_now() -> Dictionary:
+	var st := {}
+	var rp := {}
+	var sp := {}
+	for k: Variant in STYLE_KINDS:
+		if not style(k).strip_edges().is_empty():
+			st[k] = style(k)
+		rp[k] = ref_prompt("references", k)
+		sp[k] = ref_prompt("self_reference", k)
+	var kept := {"reference_prompt": rp, "self_reference_prompt": sp}
+	if not st.is_empty():
+		kept["style"] = st
+	return kept
+
+
+## Look block [param d] with the picture style it names by version ([method look]) laid under its own fields; {} of the style
+## where the library has no such version, with [param errs] told which. A block that names none is whole already.
+static func _whole_look(d: Dictionary, errs: PackedStringArray) -> Dictionary:
+	if not Library.is_ref(d.get("style")):
+		return d
+	var why: Array = []
+	var out := styles_kept.referred(d["style"], style_kept, why).duplicate(true)
+	for w: Variant in why:
+		errs.append("the picture style " + String(w))
+	for k: Variant in d:
+		if k != "style":
+			out[k] = d[k]
+	return out
+
+
+## The style text look block [param look] (a note's `illustrations:`) gives a picture of [param kind]: the kept style it names
+## by version, or its own copy - a map by kind, or as older documents wrote it, a bare string (the pictures'); "" for none.
+static func style_in(look: Dictionary, kind := "image") -> String:
+	var st: Variant = _whole_look(look, PackedStringArray()).get("style", {})
+	return String((st as Dictionary).get(kind, "")) if st is Dictionary else (String(st) if kind == "image" else "")
 
 
 ## ...and back. Any image path is accepted (copied in by content, so a library copy is itself and a new
@@ -381,10 +529,13 @@ static func look() -> Dictionary:
 ## chapter left. Only the painter carries over (it is the machine's, not the book's); a block naming
 ## one names its model and effort too. `style` and `references` may each be a map by kind or, as older
 ## documents wrote them, a bare string / list (the pictures'). Returns one line per file not taken.
-static func set_look(d: Dictionary) -> PackedStringArray:
+static func set_look(named: Dictionary) -> PackedStringArray:
 	var errs := PackedStringArray()
 	if read_only():
 		return errs
+	_style_unfound = {}
+	var d := _whole_look(named, errs)
+	var unfound := not errs.is_empty()
 	if d.has("painter"):
 		set_painter(String(d["painter"]), String(d.get("painter_model", "")), String(d.get("painter_effort", "")))
 	var st: Variant = d.get("style", {})
@@ -425,6 +576,8 @@ static func set_look(d: Dictionary) -> PackedStringArray:
 			all[k] = "" if v == ref_default(String(pair[1]), String(k)) else v
 		_write("ref_prompts_" + String(pair[1]), all)
 	_write("refs_by_kind", all_rf)
+	if unfound:
+		_style_unfound = {"ref": named["style"], "shown": KeptVersions.what(_style_now())}
 	return errs
 
 
@@ -494,7 +647,7 @@ static func painter_row(what: String) -> AgentPick:
 ## in it ([method request_of]'s `with`), drawn as they are there ([param with_text], else the rules' `on_model`).
 static func build_prompt(description: String, placement: String, style_text: String,
 		ref_count: int, target: String, chain_count := 0, ref_text := "", chain_text := "", with_count := 0,
-		with_text := "") -> String:
+		with_text := "", guide_count := 0, guide_text := "") -> String:
 	# The attachments arrive in that order (the author's references, then the chain), so each group is named by its place.
 	# What each group is for is the author's ([method ref_default]); which attachments it is stays here because it depends on
 	# the counts.
@@ -505,11 +658,14 @@ static func build_prompt(description: String, placement: String, style_text: Str
 		chain_text = ref_default("self_reference", kind)
 	if with_text.strip_edges().is_empty():
 		with_text = Rules.say("pictures/painter.on_model")
+	if guide_count > 0 and guide_text.strip_edges().is_empty():
+		guide_text = Rules.say("pictures/painter.on_guide")
 	var groups: Array = []
-	for g: Array in [[ref_count, "refs", ref_text], [with_count, "model", with_text], [chain_count, "earlier", chain_text]]:
+	for g: Array in [[ref_count, "refs", ref_text], [with_count, "model", with_text], [chain_count, "earlier", chain_text],
+			[guide_count, "guide", guide_text]]:
 		if int(g[0]) > 0:
 			groups.append({"n": int(g[0]), "text": String(g[2]).strip_edges(), "one": int(g[0]) == 1, "refs": g[1] == "refs",
-				"model": g[1] == "model", "earlier": g[1] == "earlier"})
+				"model": g[1] == "model", "earlier": g[1] == "earlier", "guide": g[1] == "guide"})
 	for i in groups.size():
 		(groups[i] as Dictionary).merge({"only": groups.size() == 1, "first": groups.size() > 1 and i == 0,
 			"last": groups.size() > 1 and i == groups.size() - 1, "next": i > 0 and i < groups.size() - 1})
@@ -572,11 +728,17 @@ static func versions(key: String) -> Array:
 	return (_held[held] as Array).duplicate()
 
 
+## Which of [param key]'s versions is shown: the one the note open sets (`file`), else the library's chosen; -1 for none.
 static func current_index(key: String) -> int:
-	var n := versions(key).size()
-	if n == 0:
+	var vs := versions(key)
+	if vs.is_empty():
 		return -1
-	return clampi(int(entry(key).get("current", n - 1)), 0, n - 1)
+	var file: Variant = set_of(key, "file")
+	if file is String and not String(file).is_empty():
+		for i in vs.size():
+			if String((vs[i] as Dictionary).get("file", "")).get_file() == file:
+				return i
+	return clampi(int(entry(key).get("current", vs.size() - 1)), 0, vs.size() - 1)
 
 
 ## The picture currently chosen for [param key] as it is shown (its mirrored copy where it is flipped), absolute, or ""
@@ -588,9 +750,13 @@ static func path_for(key: String) -> String:
 	return ProjectSettings.globalize_path(_shown(versions(key)[i]))
 
 
+## Version [param i] of [param key] shown: the note open's choice where there is a note, else the library's.
 static func select_version(key: String, i: int) -> void:
 	var n := versions(key).size()
 	if n == 0 or read_only():
+		return
+	if _store != null:
+		set_value(key, "file", String((versions(key)[clampi(i, 0, n - 1)] as Dictionary)["file"]).get_file())
 		return
 	var e := entry(key)
 	e["current"] = clampi(i, 0, n - 1)
@@ -609,6 +775,7 @@ static func delete_version(key: String, i: int) -> bool:
 	if i < 0 or i >= vs.size():
 		return false
 	var file := String((vs[i] as Dictionary)["file"])
+	var sent := sent_of(key, i)
 	_stop_flip(file)
 	_drop_mirror(vs[i])
 	if (vs[i] as Dictionary).has("clip"):
@@ -617,8 +784,16 @@ static func delete_version(key: String, i: int) -> bool:
 		Files.remove(file)
 		# a pop-up's painting, kept beside its cut
 		Files.remove(ProjectSettings.globalize_path(file).get_basename() + ".painted.png")
+	# ...and what was sent to paint it, with the pictures copied beside it
+	for r: Variant in sent.get("refs", []):
+		var path := String((r as Dictionary).get("path", ""))
+		if path.begins_with(ProjectSettings.globalize_path(file).get_basename() + ".sent_"):
+			Files.remove(path)
+	Files.remove(_sent_file(file))
 	var at := current_index(key)
 	vs.remove_at(i)
+	if set_of(key, "file") == file.get_file():
+		set_value(key, "file", null)
 	var e := entry(key)
 	e["versions"] = vs
 	if vs.is_empty():
@@ -639,7 +814,7 @@ static func is_stale(key: String) -> bool:
 		return false
 	if (versions(key)[i] as Dictionary).has("imported"):
 		return false                # made under no style, so no style can outdate it
-	var kind := kind_of(String(entry(key).get("placement", "")))
+	var kind := kind_for(key, String(entry(key).get("placement", "")))
 	return String((versions(key)[i] as Dictionary).get("sig", "")) != current_signature(kind)
 
 
@@ -680,6 +855,57 @@ static func busy() -> int:
 	return _jobs.size() + _queue.size() + _cutting.size() + PageCapture.pending()
 
 
+## [param image]'s row of the Pipeline card ([PipelineRow], [MadeSteps]), whichever card lists it: its words its name, where it
+## stands, what it says (its version, made under another look, what its painter is doing, why it failed), and its ⟳'s words
+## where they are not a painted picture's (a clip's loop, a page's capture). The one way a picture is said on a row.
+static func fill_row(image: Dictionary, r: PipelineRow) -> void:
+	var key := String(image["key"])
+	var st := status(key)
+	var stale := is_stale(key)
+	r.label = String(as_set(image).get("prompt", ""))
+	r.tip = r.label
+	r.state = PipelineRow.from_picture(st, stale)
+	match st:
+		"ready":
+			var n := versions(key).size()
+			r.said = ("v%d/%d" % [current_index(key) + 1, n]) if n > 1 else ""
+			if stale:
+				r.said = (r.said + " - " if not r.said.is_empty() else "") + "made under another style"
+		"queued", "running":
+			r.said = activity(key)
+		"error":
+			r.said = error_of(key)
+	var made := not path_for(key).is_empty()
+	r.vars = {"made": made}
+	if image.has("clip"):
+		# a clip is painted as a loop, or a video imported for it on the Pictures card
+		if st in ["ready", "missing"]:
+			r.said = clip_label(image) + ((" - " + r.said) if not r.said.is_empty() else "")
+		r.tip = "%s\n\nA clip: painted as a short loop, or a video imported for it on the Pictures card (Import…)." % r.label
+		r.again = loop_words(made)
+	elif image.has("url"):
+		r.again = Rules.job("pictures/capture")
+	r.open = not read_only() and not st in ["queued", "running"]
+
+
+## What a clip's Generate does, in words (rules/pictures/painter.yaml), [param made] where it has one.
+static func loop_words(made: bool) -> String:
+	return Rules.job("pictures/painter", "loop", {"cells": LOOP_CELLS.x * LOOP_CELLS.y, "fps": LOOP_FPS, "made": made})
+
+
+## How a clip says what it is: "clip, 12 fps, 8.0 s" for a video, "painted loop, 6 frames at 8 fps" for a loop, else the video
+## its script names.
+static func clip_label(image: Dictionary) -> String:
+	var key := String(image["key"])
+	var c := clip_of(key)
+	if c.is_empty():
+		return "clip: %s" % String(image["clip"])
+	var at := current_index(key)
+	if at >= 0 and (versions(key)[at] as Dictionary).has("loop"):
+		return "painted loop, %d frames at %d fps" % [int(c["frames"]), int(c["fps"])]
+	return "clip, %d fps, %.1f s" % [int(c["fps"]), float(c["frames"]) / maxf(float(c["fps"]), 1.0)]
+
+
 ## Capture A real page as [param image]'s picture - a picture row with a `url` (see
 ## [PageCapture]). Like generation it is explicit, and a recapture is a new version. "" when
 ## queued, else why not.
@@ -709,10 +935,12 @@ static func generate(image: Dictionary) -> String:
 		return "no description"
 	if status(key) in ["queued", "running"]:
 		return ""
-	if not ImageGen.make(backend()).available():
-		return "%s is not installed" % Registry.label(ImageGen.REGISTRY, backend())
+	var req := request_of(image)
+	var who := String((req.get("painter", {}) as Dictionary).get("agent", backend()))
+	if not ImageGen.make(who).available():
+		return "%s is not installed" % Registry.label(ImageGen.REGISTRY, who)
 	_errors.erase(key)
-	_queue.append(request_of(image))
+	_queue.append(req)
 	pump()
 	return ""
 
@@ -753,6 +981,7 @@ static func refine_request(image: Dictionary, direction: String, pick := {}) -> 
 		return {"error": "%s is not installed" % Registry.label(ImageGen.REGISTRY, who)}
 	var v: Dictionary = versions(key)[i]
 	var req := request_of(image)
+	req.erase("painter")
 	req["refine"] = direction.strip_edges()
 	req["from"] = ProjectSettings.globalize_path(_shown(v))
 	if String(req["placement"]) == POPUP:
@@ -798,12 +1027,16 @@ static func _laid(from: String, to: String) -> String:
 ## cells cut into its frames as it lands ([method _keep_loop]).
 ##
 ## A row's `with` (paths) are its own attachments - the model sheets of who and what it shows - sent after the author's
-## references.
+## references; its `guide` (a path) is what it is painted over, sent last and told as its `guide_text` says.
 static func request_of(image: Dictionary) -> Dictionary:
-	var req := {"key": String(image.get("key", "")), "prompt": String(image.get("prompt", "")),
-		"placement": LOOP if image.has("clip") else String(image.get("placement", "inline"))}
-	if image.get("with") is Array and not (image["with"] as Array).is_empty():
-		req["with"] = (image["with"] as Array).duplicate()
+	var im := as_set(image)
+	var req := {"key": String(im.get("key", "")), "prompt": String(im.get("prompt", "")),
+		"placement": LOOP if im.has("clip") else String(im.get("placement", "inline"))}
+	if im.get("with") is Array and not (im["with"] as Array).is_empty():
+		req["with"] = (im["with"] as Array).duplicate()
+	for k: String in ["style", "painter", "guide", "guide_text"]:
+		if im.has(k):
+			req[k] = im[k]
 	return req
 
 
@@ -833,6 +1066,7 @@ static func pump() -> void:
 		look_again()
 	_focused = focused
 	if read_only():
+		_tell()
 		return
 	for c: Variant in PageCapture.pump():
 		var img := Image.new()
@@ -852,6 +1086,29 @@ static func pump() -> void:
 		if i < 0:
 			break
 		_start(_queue.pop_at(i))
+	_tell()
+
+
+## [param on_change] called once a picture's state has moved - one landed, a version chosen, one asked for, begun, ended or
+## failed, the look changed - for as long as its object lives: what a list of pictures redraws on, never a poll. What a painter is
+## doing as it paints ([method activity]) moves on its own and tells no one.
+static func follow(on_change: Callable) -> void:
+	if not _told.has(on_change):
+		_told.append(on_change)
+
+
+## Each follower told, where the pictures' state has moved since they were last ([method pump], every frame).
+static func _tell() -> void:
+	if _told.is_empty():
+		return
+	var at := [revision, _jobs.keys(), _queue.size(), _errors.size(), _decoding.size(), _cutting.size(),
+		PageCapture.pending(), PageCapture.errors_n(), current_signature("image"), current_signature("sketch")]
+	if at == _told_at:
+		return
+	_told_at = at
+	_told = _told.filter(func(c: Callable) -> bool: return c.is_valid())
+	for c: Callable in _told.duplicate():
+		c.call()
 
 
 ## Notice which painting jobs ended: land each, or - for a painter in steps (see [AgentJobs]) -
@@ -880,19 +1137,25 @@ static func _advance_jobs() -> void:
 ## each other, but once the look is set every later picture can paint beside the others, each seeing what is made.
 static func _next_startable() -> int:
 	for i in _queue.size():
-		var kind := kind_of(String((_queue[i] as Dictionary)["placement"]))
+		var kind := _kind_of_request(_queue[i])
 		if not self_reference(kind) or chain_refs(String((_queue[i] as Dictionary)["key"])).size() >= CHAIN_SEED:
 			return i
 		var busy_kind := false
-		for j: Variant in _jobs.values():
-			if kind_of(String((j as Dictionary)["placement"])) == kind:
+		for k: Variant in _jobs:
+			if _kind_of_request(_jobs[k] as Dictionary, String(k)) == kind:
 				busy_kind = true
 		for q in range(i):
-			if kind_of(String((_queue[q] as Dictionary)["placement"])) == kind:
+			if _kind_of_request(_queue[q]) == kind:
 				busy_kind = true
 		if not busy_kind:
 			return i
 	return -1
+
+
+## The style a queued request or a job [param req] is painted in ([param key]: its picture's, where it does not say it).
+static func _kind_of_request(req: Dictionary, key := "") -> String:
+	return String(req["style"]) if req.has("style") \
+		else kind_for(String(req.get("key", key)), String(req.get("placement", "")))
 
 
 ## The earlier pictures of [param key]'s kind in the chapter that exist now, as the chain sends
@@ -903,13 +1166,13 @@ static func chain_refs(key: String) -> Array:
 	for i in _chapter.size():
 		if String((_chapter[i] as Dictionary)["key"]) == key:
 			at = i
-			kind = kind_of(String((_chapter[i] as Dictionary).get("placement", "")))
+			kind = kind_for(key, String((_chapter[i] as Dictionary).get("placement", "")))
 			break
 	var made: Array = []
 	for i in range(maxi(at, 0)):
 		var im: Dictionary = _chapter[i]
 		var k := String(im["key"])
-		if kind_of(String(im.get("placement", ""))) == kind and k != key and not path_for(k).is_empty() \
+		if kind_for(k, String(im.get("placement", ""))) == kind and k != key and not path_for(k).is_empty() \
 				and not made.has(path_for(k)):
 			made.append(path_for(k))
 	if made.size() <= CHAIN_MAX:
@@ -940,9 +1203,9 @@ static func job_of(req: Dictionary) -> Dictionary:
 	var stamp := Time.get_ticks_msec()
 	var dir := ProjectSettings.globalize_path(_root.path_join("jobs").path_join("%s_%d" % [key, stamp]))
 	var target := dir.path_join("image.png")
-	var kind := kind_of(String(req["placement"]))
+	var kind := String(req["style"]) if req.has("style") else kind_of(String(req["placement"]))
 	var job := {
-		"key": key, "dir": dir, "target": target,
+		"key": key, "dir": dir, "target": target, "style": kind,
 		"placement": String(req["placement"]), "description": String(req["prompt"]), "backend": agent,
 		"model": String(painter.get("model", painter_model())), "effort": String(painter.get("effort", painter_effort())),
 		# A second of slack: file mtimes are whole seconds and the clock read is not.
@@ -958,6 +1221,7 @@ static func job_of(req: Dictionary) -> Dictionary:
 			"direction": String(req["refine"]), "sketch": kind == "sketch", "popup": String(req["placement"]) == POPUP})
 		if req.has("imported"):
 			job["imported"] = req["imported"]
+		job["sent"] = _sent(job, ["from"])
 		return job
 	var refs: Array = []
 	for r: Variant in references(kind):
@@ -971,11 +1235,32 @@ static func job_of(req: Dictionary) -> Dictionary:
 			own.append(ProjectSettings.globalize_path(String(w)))
 	refs.append_array(own)
 	refs.append_array(chain)
+	# ...and what it is painted over, last
+	var guide := String(req.get("guide", ""))
+	var guided := not guide.is_empty() and FileAccess.file_exists(guide)
+	if guided:
+		refs.append(ProjectSettings.globalize_path(guide))
 	job["refs"] = refs
 	job["sig"] = current_signature(kind)
 	job["prompt"] = build_prompt(String(req["prompt"]), String(req["placement"]), style(kind), n_static, target, chain.size(),
-		ref_prompt("references", kind), ref_prompt("self_reference", kind), own.size())
+		ref_prompt("references", kind), ref_prompt("self_reference", kind), own.size(), "", 1 if guided else 0,
+		String(req.get("guide_text", "")))
+	var roles: Array = []
+	for g: Array in [[n_static, "references"], [own.size(), "model"], [chain.size(), "earlier"], [1 if guided else 0, "guide"]]:
+		for _i in int(g[0]):
+			roles.append(g[1])
+	job["sent"] = _sent(job, roles)
 	return job
+
+
+# What job [param job] sends its painter, kept with the version it makes ([method sent_of]): its words, who paints it, and each
+# picture attached in order with what it is for ([param roles]: references, model, earlier, guide, from).
+static func _sent(job: Dictionary, roles: Array) -> Dictionary:
+	var refs: Array = []
+	for i in (job["refs"] as Array).size():
+		refs.append({"path": String((job["refs"] as Array)[i]), "as": String(roles[i]) if i < roles.size() else ""})
+	return {"prompt": String(job["prompt"]), "backend": String(job["backend"]), "model": String(job["model"]),
+		"effort": String(job["effort"]), "refs": refs}
 
 
 ## A job ended. Take its picture into the library as a new version, or record why not.
@@ -997,6 +1282,8 @@ static func _land(key: String, job: Dictionary) -> void:
 			Files.remove_tree(String(job["dir"]))
 		return
 	var rec := {"sig": String(job["sig"]), "backend": String(job["backend"])}
+	if job.has("sent"):
+		rec["sent"] = job["sent"]
 	if job.has("refine"):
 		rec["refined"] = String(job["refine"])
 	if job.has("imported"):
@@ -1112,9 +1399,59 @@ static func _add_version(key: String, img: Image, rec: Dictionary, prompt: Strin
 	# Re-encoded rather than copied, so the library holds a real PNG whatever the painter wrote.
 	if not Files.save_image(img, file).is_empty():
 		return "could not write %s" % file
+	var sent: Variant = rec.get("sent")
+	rec.erase("sent")
+	if sent is Dictionary:
+		_keep_sent(file, sent)
 	rec["file"] = file
 	_keep_version(key, rec, prompt, placement)
 	return ""
+
+
+## What was sent to paint version [param i] of [param key] (the one shown where -1): `{prompt, backend, model, effort, refs}`,
+## each of `refs` `{path, as}` in the order attached - `as` what it was for (references, model, earlier, guide, from); {} where
+## nothing was kept (a version imported, captured, or painted before this was kept).
+static func sent_of(key: String, i := -1) -> Dictionary:
+	var vs := versions(key)
+	var at := current_index(key) if i < 0 else i
+	if at < 0 or at >= vs.size():
+		return {}
+	var path := _sent_file(String((vs[at] as Dictionary)["file"]))
+	if not FileAccess.file_exists(path):
+		return {}
+	var got: Variant = Files.held(path, _read_json)
+	return (got as Dictionary).duplicate(true) if got is Dictionary else {}
+
+
+static func _read_json(path: String) -> Variant:
+	return JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+
+
+# Where what was sent to paint the version at [param file] is kept: beside it.
+static func _sent_file(file: String) -> String:
+	return ProjectSettings.globalize_path(file).get_basename() + ".sent.json"
+
+
+# What was sent ([param sent], [method _sent]) kept beside the version at [param file]: a picture outside the library (a guide, a
+# picture laid in a job's folder) copied beside it as it was, since what made it may be drawn again or cleared; one in the
+# library is named where it is.
+static func _keep_sent(file: String, sent: Dictionary) -> void:
+	var lib := ProjectSettings.globalize_path(_root).path_join("")
+	var jobs := lib.path_join("jobs").path_join("")
+	var base := ProjectSettings.globalize_path(file).get_basename()
+	var refs: Array = []
+	for i in (sent.get("refs", []) as Array).size():
+		var r: Dictionary = (sent["refs"] as Array)[i]
+		var path := String(r.get("path", ""))
+		if path.begins_with(lib) and not path.begins_with(jobs):
+			refs.append(r)
+			continue
+		var copy := "%s.sent_%d.%s" % [base, i + 1, path.get_extension() if not path.get_extension().is_empty() else "png"]
+		var why := Files.copy(path, copy) if FileAccess.file_exists(path) else "gone"
+		refs.append({"path": copy if why.is_empty() else path, "as": String(r.get("as", ""))})
+	var out := sent.duplicate()
+	out["refs"] = refs
+	Files.write_json(_sent_file(file), out)
 
 
 ## The number [param key]'s next version takes: the first free one, not the count (after a delete the count
@@ -1139,6 +1476,9 @@ static func _keep_version(key: String, rec: Dictionary, prompt: String, placemen
 	e["placement"] = placement
 	_put_entry(key, e)
 	_errors.erase(key)
+	# (what is new is shown: a version the note chose before steps aside for it)
+	if set_of(key, "file") != null:
+		set_value(key, "file", null)
 	revision += 1
 
 

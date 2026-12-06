@@ -142,7 +142,7 @@ func _finish() -> void:
 		quit()
 		return
 	print("forge_packet_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	quit(1)
 

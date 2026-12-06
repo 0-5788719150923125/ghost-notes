@@ -25,14 +25,14 @@ var _fails: Array = []
 func _ready() -> void:
 	# Snapshot the live autoload and put it back afterwards: a probe must not leave the Director
 	# mid-session with a scrambled history.
-	var s_seed = Director._session_seed
-	var s_swaps = Director._swaps
-	var s_index = Director._index
+	var s_seed: Variant = Director._session_seed
+	var s_swaps: Variant = Director._swaps
+	var s_index: Variant = Director._index
 	var s_last: Dictionary = Director._kind_last.duplicate()
-	var s_lock = Director._locked
+	var s_lock: Variant = Director._locked
 
 	var kinds := {}
-	for e in SceneRoster.SCENES:
+	for e: Variant in SceneRoster.SCENES:
 		kinds[String(e.path)] = true
 	var k := kinds.size()
 	var expect := sqrt(PI * float(k) / 2.0)
@@ -84,7 +84,7 @@ func _ready() -> void:
 		first_rep += float(rep)
 		if rep > k:
 			swept += 1
-		for kind in firsts.keys():
+		for kind: Variant in firsts.keys():
 			var at := float(firsts[kind])
 			if NEW_KINDS.has(String(kind)):
 				new_pos += at
@@ -161,6 +161,6 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	print("scene_mix_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)

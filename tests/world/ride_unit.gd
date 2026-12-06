@@ -38,7 +38,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check in [_still, _pure, _knocks, _lens, _at_once, _kinds, _built, _safe]:
+	for check: Variant in [_still, _pure, _knocks, _lens, _at_once, _kinds, _built, _safe]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("ride_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -54,7 +54,7 @@ static func _plan(on: String, rough: float, speed := 0.7, seed := 11) -> Diction
 static func _hardest(p: Dictionary, t0: float, t1: float) -> float:
 	var best := -1.0
 	var most := 0.0
-	for j in Rides.jolts(p, t0, t1):
+	for j: Variant in Rides.jolts(p, t0, t1):
 		if int(j[2]) == 0 and (j[1] as Vector3).length() > most:
 			most = (j[1] as Vector3).length()
 			best = float(j[0])
@@ -66,7 +66,7 @@ func _still() -> bool:
 	var notes := PackedStringArray()
 	_ok(Rides.sanitize({"on": "zeppelin"}, notes).is_empty() and notes.size() == 1,
 		"a ride the table does not know was kept or not said: %s" % notes)
-	for t in [0.0, 12.3, 400.0]:
+	for t: Variant in [0.0, 12.3, 400.0]:
 		_ok(Rides.camera({}, t) == Vector3.ZERO, "the lens moves on a table that stands still")
 	var r := Rides.responder({}, {"kind": "sway", "amount": 0.5}, 0.12, 4)
 	var q := Rides.pose({}, {}, r, 30.0, Vector3.ZERO)
@@ -89,11 +89,11 @@ func _pure() -> bool:
 	for i in 200:
 		times.append(20.0 + float(i) * 0.137)
 	var in_order := {}
-	for t in times:
+	for t: Variant in times:
 		in_order[t] = Rides.pose(a, {}, r, t, Vector3.ZERO)["lean"]
 	times.shuffle()
 	var same := true
-	for t in times:
+	for t: Variant in times:
 		same = same and (Rides.pose(a, {}, r, t, Vector3.ZERO)["lean"] as Vector2).is_equal_approx(in_order[t])
 	_ok(same, "a pose asked out of order is not the pose asked in order")
 	var whole := Rides.jolts(a, 10.0, 90.0)
@@ -110,7 +110,7 @@ func _knocks() -> bool:
 	_ok(absf(float(p["period"]) - float(row["joint"]) / v) < 1e-4, "a joint is not a joint's length of track apart: %s s"
 		% p["period"])
 	var ts := PackedFloat32Array()
-	for j in Rides.jolts(p, 100.0, 130.0):
+	for j: Variant in Rides.jolts(p, 100.0, 130.0):
 		if int(j[2]) == 1:
 			ts.append(float(j[0]))
 	var gaps := PackedFloat32Array()
@@ -133,7 +133,7 @@ func _knocks() -> bool:
 
 func _lens() -> bool:
 	var px := 1080.0 / deg_to_rad(TableLook.VFOV)
-	for on in Rides.ON:
+	for on: Variant in Rides.ON:
 		var p := _plan(on, 1.0, 1.0)
 		var sq := 0.0
 		var most := 0.0

@@ -2,9 +2,9 @@ extends Node
 class_name SoundTest
 
 ## SoundTest - a sound heard alone while a person tunes it, as a voice's Test is: a card hands it what it plays (a key and a
-## maker, [method play]), and it plays that [SoundBed] at the level it is heard at under the voice until stopped, made again from
-## where it is whenever the key changes - so a property changed is heard at once. Rendered ahead on the bed's own worker ([method
-## SoundBed.prefetch]); one sound at a time per test.
+## maker, [method play]), and it plays that [SoundBed] on the mixer's track for what is heard alone ([Mixer]), at the level it is
+## heard at under the voice, until stopped - made again from where it is whenever the key changes, so a property changed is
+## heard at once. Rendered ahead on the bed's own worker ([method SoundBed.prefetch]); one sound at a time per test.
 
 ## Its sample rate, and how much is queued ahead (s).
 const RATE := 22050
@@ -40,16 +40,12 @@ func play(key: String, make: Callable, level: float) -> void:
 		return
 	_bed.set_level(level)
 	if _player == null:
-		var gen := AudioStreamGenerator.new()
-		gen.mix_rate = RATE
-		gen.buffer_length = BUFFER
-		_player = AudioStreamPlayer.new()
-		_player.stream = gen
-		add_child(_player)
+		_player = Mixer.player(&"alone", self, Mixer.generator(RATE, BUFFER))
 	# (heard once it is in the tree: a card built out of it plays when it is put in)
 	if not _player.playing and _player.is_inside_tree():
 		_player.play()
 		_pb = _player.get_stream_playback()
+	set_process(true)
 
 
 ## Stop: nothing heard, the next play from its start.
@@ -62,8 +58,14 @@ func stop() -> void:
 	_pb = null
 	if _player != null and _player.is_inside_tree():
 		_player.stop()
+	set_process(false)
 
 
+func _ready() -> void:
+	set_process(_bed != null)
+
+
+## While it plays: the player's room filled with what the bed has made.
 func _process(_delta: float) -> void:
 	if _bed != null and _pb == null and _player != null and _player.is_inside_tree():
 		_player.play()

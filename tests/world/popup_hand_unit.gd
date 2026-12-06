@@ -65,7 +65,7 @@ func _stands(design: Dictionary, i: int) -> float:
 	var pieces: Array = []
 	var asks := PackedFloat32Array()
 	var aspects := PackedFloat32Array()
-	for p in entry["pieces"]:
+	for p: Variant in entry["pieces"]:
 		var ask := PopupDesign.asked_height(stood, entry, p)
 		pieces.append(PopupPart.V.merged(p, true).merged({"height": ask}, true))
 		asks.append(PopupPart.shared_ask(p, ask))
@@ -111,8 +111,8 @@ func _rests() -> void:
 	var held := 0
 	var broke := 0
 	var tried := 0
-	for field in asked:
-		for v in asked[field]:
+	for field: Variant in asked:
+		for v: Variant in asked[field]:
 			tried += 1
 			var moved := _by_hand(d, "piece 0", String(field), v)
 			var foot := _foot(moved, 0)

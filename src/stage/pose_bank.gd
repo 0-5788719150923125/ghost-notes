@@ -12,6 +12,11 @@ class_name PoseBank
 ## on that painting's own features ({name: [ox, oy, xx, xy, yx, yy]}, its corner and axes on the cel; a sticker it lacks is not
 ## laid there); `face` {anchor, stickers: {name: {image, at}}} - each sticker's corner on the head as painted apart.
 ##
+## THE MOUTHS ARE PAINTED ON EACH VIEW'S OWN HEAD ([constant MOUTHS], [PoseMaker]): a sheet with a row for each view the bank's
+## cels are seen from, its head as cut repeated across the row, each copy painted with one mouth or with its eyes shut. Their
+## stickers are named `<view>/mouth_<shape>` and `<view>/eyes_shut`, laid on every cel of that view; a cel's `mouths` names the
+## sticker of each shape it has, its `eyes` the one that shuts its eyes ([method _read]).
+##
 ## Read once and held ([method held], [method read_now]) as [Doll] is: the pictures read and mipmapped on a worker, the app's
 ## thread making only their textures ([method texture]).
 ##
@@ -19,6 +24,19 @@ class_name PoseBank
 
 const DIR := "poses"
 const FILE := "bank.json"
+## The mouths a drawn face speaks in, each the shape of a few sounds ([Visemes] `drawn`): `rest` is the mouth as its pose was
+## painted. What the painter is told of each is rules/cartoon/poses.yaml's `mouth_<key>`.
+const MOUTHS := {
+	"rest": {"label": "Rest", "blurb": "the mouth as the pose was painted, between words"},
+	"closed": {"label": "Closed", "blurb": "the lips pressed together: P, B, M"},
+	"teeth": {"label": "Teeth", "blurb": "the teeth together, the lips parted and drawn back: S, T, K, EE and most consonants"},
+	"open": {"label": "Open", "blurb": "the mouth half open: EH, UH, the middle vowels"},
+	"wide": {"label": "Wide", "blurb": "the jaw dropped, the mouth wide open: AH"},
+	"round": {"label": "Round", "blurb": "the lips rounded and pushed out: OH, OO, W, SH, R"},
+	"fv": {"label": "F V", "blurb": "the lower lip tucked under the upper teeth: F, V"},
+}
+## What a mouth sheet's eyes column is, beside its mouths: the eyes shut, the mouth at rest.
+const EYES_SHUT := "eyes_shut"
 ## The poses shown, in turn, where one asked for has no painting.
 const INSTEAD := ["stand", "easy"]
 ## How many rows of a painting its outline is read along ([method outline]).
@@ -31,7 +49,8 @@ var error := ""
 var tall := 1.0
 ## Each pose painted: name -> {image (a key of [member images]), scale (how much smaller than [member tall] says it is drawn:
 ## seen from farther back to fit its cell), ground: Vector2, face: {at: Vector2, scale, turn, fits, laid:
-## {sticker: Transform2D from its pixels to the cel's}, or no `laid` where the bank says only where the head is}}.
+## {sticker: Transform2D from its pixels to the cel's}, or no `laid` where the bank says only where the head is; mouths: {shape:
+## sticker} its view's painted mouths laid on it, eyes: the sticker that shuts its eyes}}.
 var cels := {}
 ## Each sticker: name -> {image, at: Vector2 (its corner on the head)}; and the head's middle, which a cel's face `at` is.
 var stickers := {}
@@ -187,6 +206,11 @@ func _read() -> void:
 					laid[String(s)] = Transform2D(Vector2(float(a[2]), float(a[3])), Vector2(float(a[4]), float(a[5])),
 						Vector2(float(a[0]), float(a[1])))
 			face["laid"] = laid
+			face["mouths"] = mouths_of(laid)
+			face["eyes"] = EYES_SHUT
+			for name: String in laid:
+				if name.get_slice("/", 1) == EYES_SHUT:
+					face["eyes"] = name
 		cels[String(n)] = {"image": key, "ground": _v2(c.get("ground")), "face": face, "head": c.get("head", {}),
 			"scale": clampf(float(c.get("scale", 1.0)), 0.1, 1.0)}
 	var face: Dictionary = data.get("face", {})
@@ -203,6 +227,16 @@ func _read() -> void:
 		var top := (stand["ground"] as Vector2).y - tall
 		var chin_y := float((head["at"] as Array)[1]) + float(head.get("size", 0.0)) * 0.45
 		chin = snappedf(clampf((chin_y - top) / tall, 0.05, 1.0), 0.01)
+
+
+## The painted mouths among the stickers laid on a cel ([param laid]'s keys, `<view>/mouth_<shape>`): {shape: sticker}.
+static func mouths_of(laid: Dictionary) -> Dictionary:
+	var out := {}
+	for name: String in laid:
+		var own := name.get_slice("/", 1)
+		if name.contains("/") and own.begins_with("mouth_") and MOUTHS.has(own.trim_prefix("mouth_")):
+			out[own.trim_prefix("mouth_")] = name
+	return out
 
 
 # Picture [param file] of its folder read and mipmapped: its key, or "" (and [member error]) where it is missing.

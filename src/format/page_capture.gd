@@ -60,6 +60,11 @@ static func error_of(key: String) -> String:
 	return String(_errors.get(key, ""))
 
 
+## How many captures have failed: a count that moves when one does.
+static func errors_n() -> int:
+	return _errors.size()
+
+
 ## What the capture is doing, for the panel's status line.
 static func doing() -> String:
 	match _step:

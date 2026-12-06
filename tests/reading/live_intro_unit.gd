@@ -26,7 +26,7 @@ func _init() -> void:
 		quit()
 		return
 	print("live_intro_unit: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	quit(1)
 

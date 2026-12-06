@@ -186,7 +186,7 @@ func _run() -> void:
 	format.bind_captions(subs)
 	if _glow >= 0.0:
 		tp._env.glow_hdr_threshold = _glow
-	for key in _env:
+	for key: Variant in _env:
 		tp._env.set(key, _env[key])
 	if _foil >= 0.0:
 		tp._plan.foil = _foil
@@ -202,8 +202,8 @@ func _run() -> void:
 	if _marks:
 		_times = [1.5]
 		var at := _action_times(parse, subs.words, Director.intro_hold)
-		for a in at:
-			for d in [0.2, 1.4, 2.4, 4.5]:
+		for a: Variant in at:
+			for d: Variant in [0.2, 1.4, 2.4, 4.5]:
 				_times.append(float(a) + d)
 		_times.append(end - 2.0)
 	var t := 0.0
@@ -231,7 +231,7 @@ func _run() -> void:
 	_times.sort()
 	var step := 0
 	var frame := 0
-	for want in _times:
+	for want: Variant in _times:
 		while t < float(want):
 			t += DT
 			Spectrum.virtual_clock = t
@@ -242,23 +242,23 @@ func _run() -> void:
 			format.advance(Spectrum.current, DT, 1.0)
 			if not _ink.is_empty():
 				(format.part_by("opening") as OpeningPart).title().ink = Color.html(_ink)
-			for f in tp._lights:
-				for key in _candle:
+			for f: Variant in tp._lights:
+				for key: Variant in _candle:
 					((f as Dictionary)["light"] as OmniLight3D).set(key, _candle[key])
-			for k in _dark:
+			for k: Variant in _dark:
 				if int(k) >= 0 and int(k) < tp._lights.size():
 					((tp._lights[int(k)] as Dictionary)["light"] as OmniLight3D).light_energy = 0.0
 				elif int(k) == -1:
 					tp._lamp.light_energy = 0.0
-			var rig = tp._light_part._rig
-			for sn in (rig.suns if rig != null else []):
-				for key in _sun:
+			var rig: Variant = tp._light_part._rig
+			for sn: Variant in (rig.suns if rig != null else []):
+				for key: Variant in _sun:
 					(sn as Light3D).set(key, _sun[key])
-			for k in _dark_lamps:
+			for k: Variant in _dark_lamps:
 				if rig != null and int(k) >= 0 and int(k) < (rig.lamps as Array).size():
 					(((rig.lamps as Array)[int(k)] as Dictionary)["light"] as Light3D).light_energy = 0.0
 				elif rig != null and int(k) == -1:
-					for sn in rig.suns:
+					for sn: Variant in rig.suns:
 						(sn as Light3D).light_energy = 0.0
 			# a real frame only now and then, and for the last few before a photograph - the
 			# cards' faces are drawn by viewports that need frames of their own to draw in
@@ -270,13 +270,13 @@ func _run() -> void:
 		var img := stage.get_texture().get_image()
 		if want == _times[0] and _things:
 			var tm := tp
-			for th in tm._things_part.on_table:
+			for th: Variant in tm._things_part.on_table:
 				var n3: Node3D = (th as Dictionary)["node"]
 				print("table_look_probe: thing %-44s group %-6s at (%.3f, %.3f) x%.2f, %d lit"
 					% [String((th as Dictionary)["name"]).substr(0, 44),
 					String((th as Dictionary)["group"]), n3.position.x, n3.position.z, n3.scale.x,
 						int((th as Dictionary)["lit"])])
-			for f in tm._lights:
+			for f: Variant in tm._lights:
 				var l: OmniLight3D = (f as Dictionary)["light"]
 				print("table_look_probe: light of %d flame%s at (%.3f, %.3f, %.3f) energy %.3f (base %.3f) shadows %s" % [
 					((f as Dictionary)["flames"] as Array).size(), "" if ((f as Dictionary)["flames"] as Array).size() == 1
@@ -284,7 +284,7 @@ func _run() -> void:
 					l.position.x, l.position.y, l.position.z, l.light_energy, float((f as Dictionary)["energy"]),
 						str(l.shadow_enabled)])
 			print("table_look_probe: lamp energy %.2f shadows %s" % [tm._lamp.light_energy, str(tm._lamp.shadow_enabled)])
-			var rig = tm._light_part._rig
+			var rig: Variant = tm._light_part._rig
 			if rig != null:
 				for li in (rig.lamps as Array).size():
 					var lm: Dictionary = (rig.lamps as Array)[li]
@@ -300,7 +300,7 @@ func _run() -> void:
 			print("table_look_probe: events ", cp._times()["events"])
 			if "_slots" in cp:
 				print("table_look_probe: slots ", cp.get("_slots"))
-			for r in tp._work.runs:
+			for r: Variant in tp._work.runs:
 				print("table_look_probe: act %s %.1f - %.1f"
 					% [String((tp._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]), float(r["t0"]),
 					float(r["t1"])])
@@ -334,8 +334,8 @@ func _run() -> void:
 			Spectrum.current.time = t
 			subs._process(DT)
 			format.advance(Spectrum.current, DT, 1.0)
-			for f in tp._lights:
-				for key in _candle:
+			for f: Variant in tp._lights:
+				for key: Variant in _candle:
 					((f as Dictionary)["light"] as OmniLight3D).set(key, _candle[key])
 			await get_tree().process_frame
 			ms.append(RenderingServer.viewport_get_measured_render_time_gpu(stage.get_viewport_rid()))
@@ -357,7 +357,7 @@ func _run() -> void:
 static func timeline(parse: Dictionary, word: float, intro: float) -> Array:
 	var out: Array = []
 	var rests := {}
-	for a in parse["actions"]:
+	for a: Variant in parse["actions"]:
 		var k := int((a as Dictionary)["after"])
 		rests[k] = float(rests.get(k, 0.0)) + float((a as Dictionary)["dur"]) + 0.5
 	# (the intro, and the settle the voice rests after it - [method CardReading.parse])
@@ -376,7 +376,7 @@ static func timeline(parse: Dictionary, word: float, intro: float) -> Array:
 ## When each action begins in that timeline (roughly - the format places them itself).
 static func _action_times(parse: Dictionary, words: Array, intro: float) -> Array:
 	var out: Array = []
-	for a in parse["actions"]:
+	for a: Variant in parse["actions"]:
 		var k := int((a as Dictionary)["after"])
 		var at := intro if k <= 0 else float((words[k - 1] as Dictionary)["t1"])
 		out.append(at + 0.2)

@@ -146,7 +146,7 @@ func _run() -> void:
 	var rows := EpisodeDeskRows.for_note({"parts_rows": desk})
 	var props: DeskProps = rows._desk.props()
 	var kind := ""
-	for r in props.rows():
+	for r: Dictionary in props.rows():
 		if PropMakes.ROLES.has(String(r["key"])) and r.get("locked") == true and kind.is_empty():
 			kind = String(r["key"])
 	_ok(not kind.is_empty() and props.set_locked(kind, false).is_empty() and not desk.locked(kind),
@@ -154,7 +154,7 @@ func _run() -> void:
 	dpanel.up(8)
 	desk.shown()
 	var line := ""
-	for r in props.rows():
+	for r: Variant in props.rows():
 		if String(r["key"]) == kind:
 			line = String(r["line"])
 	_ok(rows.to_replace() == [kind] and rows.pipeline().missing() and rows.pipeline().shown() and "unlocked from episode" in line,
@@ -182,7 +182,7 @@ func _run() -> void:
 		print("episode_own_check: ALL OK")
 		get_tree().quit(0)
 		return
-	for f in _fails:
+	for f: Variant in _fails:
 		print("FAIL: ", f)
 	print("episode_own_check: %d FAILED" % _fails.size())
 	get_tree().quit(1)

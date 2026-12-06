@@ -116,6 +116,6 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("%d frames (%.2fs)" % [_frames.size(), _frames.size() / float(FPS)])
-	for tau in [2.5, 1.2, 0.7, 0.4]:
+	for tau: Variant in [2.5, 1.2, 0.7, 0.4]:
 		_probe(tau)
 	quit(0)

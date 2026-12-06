@@ -91,7 +91,7 @@ The registry sibling of `Primitives` (forces), `Layer` (visuals) and `Shots` (fr
 
 An actor is a RefCounted, so a stage hands its live actors to the next stage through the morph payload and a body continues across a cut.
 
-Verbs steer actors through the `Actor`'s fields - `tremble` (0..1 riser vibration), `shake`, `focus` (a world point the eye looks at), `div`, `still` (spin damping), a pulse (scale breathing), a sprout's `vine`, a crystallize's `crys` and a swarm's `split_k`, `travel`, `gather` and `lane` - and through `state` (a plain Dictionary): `state.lock_to` (pose-lock source id), `state.mit` (a split under way, drawn as the eye's membrane or the prism's bond), `state.form` (its place in a formation, held by the stage - `Actions.Form.hold`), `state.upright` (a slow righting under way, held by the stage - `Actions.right`). Kind classes read what they understand; unknown keys are inert, so a misspelled verb cannot crash a show.
+Verbs steer actors through the `Actor`'s fields - `tremble` (0..1 riser vibration), `shake`, `focus` (a world point the eye looks at), `div`, `still` (spin damping), `lock_to` (the actor whose pose it turns with), `mit` (a split under way, drawn as the eye's membrane or the prism's bond), `form` (its place in a formation, held by the stage - `Actions.Form.hold`), a pulse (scale breathing), a sprout's `vine`, a crystallize's `crys` and a swarm's `split_k`, `travel`, `gather` and `lane` - and through `state` (a plain Dictionary): `state.upright` (a slow righting under way, held by the stage - `Actions.right`). Kind classes read what they understand; unknown keys are inert, so a misspelled verb cannot crash a show.
 
 Registry: `Cast.REGISTRY` in [src/stage/cast.gd](../src/stage/cast.gd) (5 kinds)
 
@@ -104,7 +104,7 @@ A human eye (`EyeBody`) on a slot. Gaze is driven by a look verb feeding `focus`
 | `radius` | Size | sampled | How large the eye is. Unset, drawn between 0.24 and 0.34. |
 | `hue` | Hue | sampled | The iris's color, around the wheel from 0 to 1. Unset, drawn from the seed. |
 
-Source: [src/stage/cast.gd:228](../src/stage/cast.gd#L228)
+Source: [src/stage/cast.gd:259](../src/stage/cast.gd#L259)
 
 ### `prism` - PrismActor
 
@@ -115,7 +115,7 @@ A living wireframe prism (`PrismBody`) on a slot, drawn through the projected-sl
 | `scale` | Size | sampled | How large the prism is. Unset, drawn between 0.24 and 0.30. |
 | `hue` | Hue | sampled | Its color, around the wheel from 0 to 1: blue near 0.6, red at 0. |
 
-Source: [src/stage/cast.gd:583](../src/stage/cast.gd#L583)
+Source: [src/stage/cast.gd:613](../src/stage/cast.gd#L613)
 
 ### `swarm` - SwarmActor
 
@@ -137,7 +137,7 @@ A formation of prisms streaming along an invisible track into the void: a group 
 | `lead` | Lead | actor | An actor carried in from the entry before whose prism becomes the first blue member. |
 | `lead_red` | Red lead | actor | An actor carried in whose prism becomes the red strand's lead, waiting until the helix opens. |
 
-Source: [src/stage/cast.gd:684](../src/stage/cast.gd#L684)
+Source: [src/stage/cast.gd:713](../src/stage/cast.gd#L713)
 
 ### `puppet` - PuppetActor
 
@@ -151,7 +151,7 @@ A drawing made a puppet (`PuppetBody` on a `PuppetRig`, next/cartoon.md): its ow
 | `shade` | Shade | sampled | How dark it is drawn: 0 its own colors, 1 a black silhouette against the sky (a far shot at night). `set` and `ramp` move it. |
 | `on_ground` | On the ground | toggle | Keeps its feet on the line its set's ground was traced along (a hill's ridge), wherever it goes across; the height its place gives is not used. |
 
-Source: [src/stage/cast.gd:872](../src/stage/cast.gd#L872)
+Source: [src/stage/cast.gd:901](../src/stage/cast.gd#L901)
 
 ### `backdrop` - BackdropActor
 
@@ -162,7 +162,7 @@ A painted set hung behind a cartoon's puppets (`PuppetRig.backdrop`): a flat pic
 | `picture` | Picture | text | The painted set: its name on the library's sets shelf, or a picture's path. |
 | `width` | Width | sampled | How wide it hangs, in the stage's units. 0 covers the frame at its distance, with room for the camera to move. |
 
-Source: [src/stage/cast.gd:986](../src/stage/cast.gd#L986)
+Source: [src/stage/cast.gd:1015](../src/stage/cast.gd#L1015)
 
 ## Actions (verb registry)
 
@@ -222,7 +222,7 @@ Source: [src/stage/actions.gd:465](../src/stage/actions.gd#L465)
 
 ### `split` - Split
 
-split - mitosis: one eye divides into two. The twin buds off the source as a blank wet ball (no iris yet), connected by a stretching tissue membrane (drawn by `Cast.EyeActor` from `state.mit`); volume is conserved, so the parent deflates as the bud swells (one R eye -> two ~0.79R twins). The pull is stick-slip up to the SNAP, where the membrane tears: both eyes recoil on a damped spring to their slots, droplets spatter, and then the newborn's iris surfaces, followed by its first blink.
+split - mitosis: one eye divides into two. The twin buds off the source as a blank wet ball (no iris yet), connected by a stretching tissue membrane (drawn by `Cast.EyeActor` from its `mit`); volume is conserved, so the parent deflates as the bud swells (one R eye -> two ~0.79R twins). The pull is stick-slip up to the SNAP, where the membrane tears: both eyes recoil on a damped spring to their slots, droplets spatter, and then the newborn's iris surfaces, followed by its first blink.
 
 A prism divides by CLONING: the twin is the same size, shape and pose, in its own hue from the first frame, sharing the parent's every move until the bond between them tears; then it turns away on its own. Timed in seconds, so any window reads alike: a moment in place as the twin condenses over its parent, a quick pull to the bond's limit, a tug-of-war there that takes up the rest of the window (back and forth, the strands taut and quivering), the tear (shards, a flash), and a spring settle into each place. args: into (actor id), slots ([[x,y,z],[x,y,z]]), hue (the newborn's; default the parent's).
 
@@ -242,13 +242,13 @@ crystallize - the eye freezes over into the prism (a staged physical transition,
 | --- | --- | --- | --- |
 | `into` | Into | actor | The hidden prism the eye freezes over into. |
 
-Source: [src/stage/actions.gd:858](../src/stage/actions.gd#L858)
+Source: [src/stage/actions.gd:867](../src/stage/actions.gd#L867)
 
 ### `tremble` - Tremble
 
 tremble - the riser: the eye vibrates harder as k rises, light building around it (drawn in `Cast.EyeActor`). Latches at its final level; the burst that replaces the eye ends it.
 
-Source: [src/stage/actions.gd:927](../src/stage/actions.gd#L927)
+Source: [src/stage/actions.gd:936](../src/stage/actions.gd#L936)
 
 ### `burst` - Burst
 
@@ -258,7 +258,7 @@ burst - the target bursts into being in a flash (the drop): revealed at full fad
 | --- | --- | --- | --- |
 | `replaces` | Replaces | actor | An actor that goes as this one bursts into being. |
 
-Source: [src/stage/actions.gd:937](../src/stage/actions.gd#L937)
+Source: [src/stage/actions.gd:946](../src/stage/actions.gd#L946)
 
 ### `lock` - Lock
 
@@ -269,19 +269,19 @@ lock - phase-lock the target's pose to another prism (they turn as one), with a 
 | `to` | To | actor | The prism whose turning it locks onto. |
 | `snap` | Snap | sampled | How quickly it snaps into step, as a share of the window. |
 
-Source: [src/stage/actions.gd:951](../src/stage/actions.gd#L951)
+Source: [src/stage/actions.gd:965](../src/stage/actions.gd#L965)
 
 ### `desync` - Desync
 
 desync - break a phase-lock: the target resumes its own rotation.
 
-Source: [src/stage/actions.gd:972](../src/stage/actions.gd#L972)
+Source: [src/stage/actions.gd:986](../src/stage/actions.gd#L986)
 
 ### `hold_still` - HoldStill
 
 hold_still - damp the target's own spin toward rest (it keeps breathing). Latches.
 
-Source: [src/stage/actions.gd:979](../src/stage/actions.gd#L979)
+Source: [src/stage/actions.gd:993](../src/stage/actions.gd#L993)
 
 ### `sway` - Sway
 
@@ -291,7 +291,7 @@ sway - slip the anchor and drift weightlessly around it, pushing and pulling. Ea
 | --- | --- | --- | --- |
 | `amp` | Reach | sampled | How far it drifts from its place. Unset, a little, by the seed. |
 
-Source: [src/stage/actions.gd:988](../src/stage/actions.gd#L988)
+Source: [src/stage/actions.gd:1002](../src/stage/actions.gd#L1002)
 
 ### `counterflow` - Counterflow
 
@@ -303,7 +303,7 @@ counterflow - the pair take opposite highways: each merges onto its own lane and
 | `speed` | Speed | sampled | How fast they cruise. |
 | `loop_k` | Loop at | sampled | How far through the window each pulls its closing loop, from 0 to 1. |
 
-Source: [src/stage/actions.gd:1016](../src/stage/actions.gd#L1016)
+Source: [src/stage/actions.gd:1030](../src/stage/actions.gd#L1030)
 
 ### `specialize` - Specialize
 
@@ -315,11 +315,11 @@ specialize - diverge in character: scale eases to size x, the body's whole tempo
 | `tempo` | Tempo | sampled | How many times its own speed it runs at. |
 | `pulse` | Pulse | data | A breathing of its size it keeps afterward: `{"amp": 0.06, "rate": 6.5}`. |
 
-Source: [src/stage/actions.gd:1080](../src/stage/actions.gd#L1080)
+Source: [src/stage/actions.gd:1094](../src/stage/actions.gd#L1094)
 
 ### `form` - Form
 
-form - the targets fly to the places of a shape and turn to one heading as they go, like a squadron: each member points the way the whole shape points. A tetrahedron's places are the centers of the upward small tetrahedra of one subdivided as finely as its members need (`lattice`: four, its corners; ten, its corners and edge midpoints; twenty, its edge thirds and face centers), so members sized to their spacing (`fit`) meet corner to corner and read as one large tetrahedron, with no member where the shape has no node. A ring's places are round its rim, a line's abreast. Once formed the shape turns about its upright as one rigid body. It latches: the formation lives in each member's `state.form` and the stage holds it there every frame (`hold`), across a cut too, until a `leave` takes a member out. A `form` over members already in one carries it on from where it stands, so the same shape and size continue without a jump while the turning eases to the new rate. args: shape, size, fit, center, tilt (degrees), turn (turns a minute), stagger.
+form - the targets fly to the places of a shape and turn to one heading as they go, like a squadron: each member points the way the whole shape points. A tetrahedron's places are the centers of the upward small tetrahedra of one subdivided as finely as its members need (`lattice`: four, its corners; ten, its corners and edge midpoints; twenty, its edge thirds and face centers), so members sized to their spacing (`fit`) meet corner to corner and read as one large tetrahedron, with no member where the shape has no node. A ring's places are round its rim, a line's abreast. Once formed the shape turns about its upright as one rigid body. It latches: the formation lives in each member's `form` (`Cast.Place`) and the stage holds it there every frame (`hold`), across a cut too, until a `leave` takes a member out. A `form` over members already in one carries it on from where it stands, so the same shape and size continue without a jump while the turning eases to the new rate. args: shape, size, fit, center, tilt (degrees), turn (turns a minute), stagger.
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
@@ -331,7 +331,7 @@ form - the targets fly to the places of a shape and turn to one heading as they 
 | `turn` | Turns | sampled | How fast the whole turns about its upright once formed, in turns a minute. |
 | `stagger` | Stagger | sampled | How much later each member sets off than the one before, as a share of the window. |
 
-Source: [src/stage/actions.gd:1119](../src/stage/actions.gd#L1119)
+Source: [src/stage/actions.gd:1133](../src/stage/actions.gd#L1133)
 
 ### `leave` - Leave
 
@@ -342,13 +342,13 @@ leave - the reverse of arrive: a brief wind-up (it draws back a little, turning 
 | `to` | Toward | vec3 | Which way it goes, right, up and toward the camera. Toward the camera it grows and leaves the frame's edge, never coming near the lens; away it shrinks and fades out. Unset, away from the others on the stage, by the seed. |
 | `force` | Force | sampled | How hard it goes, from 0 to 1: low winds up slowly and eases away, high snaps back and throws, rolling fast and shedding shards. |
 
-Source: [src/stage/actions.gd:1305](../src/stage/actions.gd#L1305)
+Source: [src/stage/actions.gd:1323](../src/stage/actions.gd#L1323)
 
 ### `gather` - Gather
 
 gather - the swarm's members ease in one at a time and form up (k plays the staggered joins through; see `Cast.SwarmActor`).
 
-Source: [src/stage/actions.gd:1457](../src/stage/actions.gd#L1457)
+Source: [src/stage/actions.gd:1475](../src/stage/actions.gd#L1475)
 
 ### `fly` - Fly
 
@@ -359,19 +359,19 @@ fly - the formation flies forward along its track, the stage camera following a 
 | `speed` | Speed | sampled | How fast the swarm flies its track. |
 | `follow` | Camera | sampled | How closely the camera keeps up: 1 holds the swarm still in frame, less lets it pull away. |
 
-Source: [src/stage/actions.gd:1465](../src/stage/actions.gd#L1465)
+Source: [src/stage/actions.gd:1483](../src/stage/actions.gd#L1483)
 
 ### `helix_split` - HelixSplit
 
 helix_split - the single track opens into a double helix: the spread widens and the counter-winding red strand fades in (see `Cast.SwarmActor`).
 
-Source: [src/stage/actions.gd:1486](../src/stage/actions.gd#L1486)
+Source: [src/stage/actions.gd:1504](../src/stage/actions.gd#L1504)
 
 ### `lane_jump` - LaneJump
 
 lane_jump - the swarm banks to its side and leaps across to the other strand, then holds there (k rides the bank's arc through the crossing).
 
-Source: [src/stage/actions.gd:1494](../src/stage/actions.gd#L1494)
+Source: [src/stage/actions.gd:1512](../src/stage/actions.gd#L1512)
 
 ### `set` - SetParam
 
@@ -382,7 +382,7 @@ set - set one actor parameter instantly. args: param, value.
 | `param` | What | choice | What is set. |
 | `value` | To | sampled | Its new value, at once. |
 
-Source: [src/stage/actions.gd:1501](../src/stage/actions.gd#L1501)
+Source: [src/stage/actions.gd:1519](../src/stage/actions.gd#L1519)
 
 ### `ramp` - Ramp
 
@@ -394,7 +394,7 @@ ramp - ease one actor parameter from its current value (or `from`) to `to`.
 | `from` | From | sampled | Where it starts. Unset, from where it is. |
 | `to` | To | sampled | Where it ends up, across the window. |
 
-Source: [src/stage/actions.gd:1509](../src/stage/actions.gd#L1509)
+Source: [src/stage/actions.gd:1527](../src/stage/actions.gd#L1527)
 
 ### `pulse` - Pulse
 
@@ -406,7 +406,7 @@ pulse - a scale breathing on the target while the span runs ({amp, rate}); latch
 | `rate` | Rate | sampled | How many breaths a second. |
 | `latch` | Keeps on | toggle | The breathing carries on after the window closes. |
 
-Source: [src/stage/actions.gd:1525](../src/stage/actions.gd#L1525)
+Source: [src/stage/actions.gd:1543](../src/stage/actions.gd#L1543)
 
 ### `flash` - Flash
 
@@ -416,7 +416,7 @@ flash - a bright burst overlay on the target (a stinger accent).
 | --- | --- | --- | --- |
 | `hue` | Hue | sampled | The flash's color. Unset, the actor's own. |
 
-Source: [src/stage/actions.gd:1546](../src/stage/actions.gd#L1546)
+Source: [src/stage/actions.gd:1564](../src/stage/actions.gd#L1564)
 
 ### `move` - Move
 
@@ -431,7 +431,7 @@ move - a puppet goes to a place across the window: its gait (walk, run, tiptoe, 
 | `arc` | Arc | sampled | How high its path bows up on the way (stage units; below 0 dips): a leap, a swoop. |
 | `weave` | Weave | sampled | How many times it bobs up and down along the way, each a fifth of its height: a ghost's flight, a flutter. |
 
-Source: [src/stage/actions.gd:1594](../src/stage/actions.gd#L1594)
+Source: [src/stage/actions.gd:1612](../src/stage/actions.gd#L1612)
 
 ### `pose` - Pose
 
@@ -443,7 +443,7 @@ pose - a puppet takes a pose over the window and holds it: one every rig has (ar
 | `angles` | Angles | data | Bones turned by name, in degrees about each one's joint (clockwise on the screen), over the pose: `{"arm_l": -40}`. |
 | `toward` | Toward | actor | The actor `point` points at. |
 
-Source: [src/stage/actions.gd:1635](../src/stage/actions.gd#L1635)
+Source: [src/stage/actions.gd:1653](../src/stage/actions.gd#L1653)
 
 ### `talk` - Talk
 
@@ -453,7 +453,7 @@ talk - a puppet talks for the window: its jaw chatters in syllables and words an
 | --- | --- | --- | --- |
 | `loud` | How hard | sampled | How wide and fast its mouth goes, from a mumble at 0.3 to a shout at 1. Silent: only the mouth and the nods are seen. |
 
-Source: [src/stage/actions.gd:1690](../src/stage/actions.gd#L1690)
+Source: [src/stage/actions.gd:1710](../src/stage/actions.gd#L1710)
 
 ### `face` - Face
 
@@ -463,7 +463,7 @@ face - a puppet turns: left or right (to its profile where its model sheet has o
 | --- | --- | --- | --- |
 | `to` | To | text | Which way it turns: left or right (in profile, where it has a profile drawn), toward an actor by name, or front (to us) or back (away). |
 
-Source: [src/stage/actions.gd:1707](../src/stage/actions.gd#L1707)
+Source: [src/stage/actions.gd:1727](../src/stage/actions.gd#L1727)
 
 ### `strike` - Strike
 
@@ -475,7 +475,7 @@ strike - a puppet hits another: it winds up (the arm nearer them up and back, cr
 | `force` | Force | sampled | How hard, from a tap at 0.2 to a blow that spins them at 1. |
 | `mark` | Mark | choice: `pow`, `stars` | What is drawn where it lands: a star burst, dizzy stars round their head, or nothing. |
 
-Source: [src/stage/actions.gd:1789](../src/stage/actions.gd#L1789)
+Source: [src/stage/actions.gd:1809](../src/stage/actions.gd#L1809)
 
 ### `hit` - Hit
 
@@ -487,7 +487,7 @@ hit - a puppet is hit, from another actor's side or from the left or right: it r
 | `force` | Force | sampled | How hard, 0 to 1. |
 | `mark` | Mark | choice: `pow`, `stars` | What is drawn on them: a star burst, dizzy stars round their head, or nothing. |
 
-Source: [src/stage/actions.gd:1866](../src/stage/actions.gd#L1866)
+Source: [src/stage/actions.gd:1888](../src/stage/actions.gd#L1888)
 
 ### `hop` - Hop
 
@@ -499,7 +499,7 @@ hop - a puppet crouches, springs up (stretching), flies and lands (squashing, du
 | `to` | To | vec3 | Where it lands. Unset, where it stood (or where `by` takes it). |
 | `by` | By | vec3 | How far it hops from where it is. |
 
-Source: [src/stage/actions.gd:1886](../src/stage/actions.gd#L1886)
+Source: [src/stage/actions.gd:1908](../src/stage/actions.gd#L1908)
 
 ### `shake` - Shake
 
@@ -509,7 +509,7 @@ shake - a puppet shakes for the window: fear, rage, a chill. args: amount.
 | --- | --- | --- | --- |
 | `amount` | How hard | sampled | How hard it shakes, 0 to 1: fear, rage, a chill. |
 
-Source: [src/stage/actions.gd:1931](../src/stage/actions.gd#L1931)
+Source: [src/stage/actions.gd:1953](../src/stage/actions.gd#L1953)
 
 ### `fx` - Fx
 
@@ -520,7 +520,7 @@ fx - a mark drawn on a puppet: a star burst, dizzy stars round its head, dust at
 | `kind` | Mark | choice | A star burst, dizzy stars, dust, sweat flying, an alarm over the head, or speed lines. |
 | `bone` | At | text | The bone it is drawn at (its tip). Unset, the top of the head. |
 
-Source: [src/stage/actions.gd:1944](../src/stage/actions.gd#L1944)
+Source: [src/stage/actions.gd:1966](../src/stage/actions.gd#L1966)
 
 ### `feel` - Feel
 
@@ -530,7 +530,7 @@ feel - a puppet's mood from now on: its model sheet's drawing of it (scared, ang
 | --- | --- | --- | --- |
 | `mood` | Mood | choice | The mood it shows from now on, where its model sheet has that drawing: scared, angry, laughing, or none. |
 
-Source: [src/stage/actions.gd:1733](../src/stage/actions.gd#L1733)
+Source: [src/stage/actions.gd:1753](../src/stage/actions.gd#L1753)
 
 ### `emerge` - Emerge
 
@@ -541,7 +541,7 @@ emerge - a puppet comes out of another (a soul leaving a body): it starts small 
 | `from` | From | actor | Who it comes out of: it starts small and faint at their middle and grows, rises and comes clear. |
 | `rise` | Rises | sampled | How far it rises out of them, in its own heights. |
 
-Source: [src/stage/actions.gd:1744](../src/stage/actions.gd#L1744)
+Source: [src/stage/actions.gd:1764](../src/stage/actions.gd#L1764)
 
 ### `change` - Change
 
@@ -551,7 +551,7 @@ change - a backdrop shows another painted set from now on: the same place change
 | --- | --- | --- | --- |
 | `picture` | Picture | text | The painted set a backdrop shows from now on (the same place changed: a door open, a light on). |
 
-Source: [src/stage/actions.gd:1778](../src/stage/actions.gd#L1778)
+Source: [src/stage/actions.gd:1798](../src/stage/actions.gd#L1798)
 
 ## Track (the timeline runner)
 

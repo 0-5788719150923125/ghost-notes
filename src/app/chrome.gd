@@ -40,12 +40,14 @@ var dex: Window                 # a DexWindow, built when first opened
 var _dex_shelves: Array = []    # what the Dex opened on its own shows: the library's props and voices, and what scenes build
 
 ## The Dex and its shelves, by path and loaded when it first opens: each shelf reaches most of what a show is made of,
-## which named here would compile before the notes list could show.
+## which named here would compile before the notes list could show. A row of several is one shelf ([ShelfUnion]): every prop,
+## kept, seen or a desk's own, in one list.
 const DEX := "res://src/ui/dex_window.gd"
-const DEX_SHELVES := ["res://src/world/library_props.gd", "res://src/voice/library_voices.gd",
-	"res://src/voice/delivery_shelf.gd",
-	"res://src/world/desk_things.gd", "res://src/dispatch/dispatch_props.gd", "res://src/world/environment_section.gd",
+const DEX_SHELVES := [["res://src/world/library_props.gd", "res://src/world/desk_things.gd",
+	"res://src/dispatch/dispatch_props.gd"],
+	"res://src/voice/library_voices.gd", "res://src/voice/delivery_shelf.gd", "res://src/world/environment_section.gd",
 	"res://src/music/sound_shelf.gd", "res://src/world/sticker_shelf.gd", "res://src/world/ornament_shelf.gd"]
+const UNION := "res://src/ui/shelf_union.gd"
 ## Where the shows stand whose sets' things a shelf offers as seen ([member LibraryProps.seen_root]): the table show's
 ## episodes, by path.
 const SHOWS := "res://src/table/table_episode.gd"
@@ -227,11 +229,14 @@ func open_dex(on: bool) -> void:
 		add_child(dex)
 	if _dex_shelves.is_empty():
 		var shows := String((load(SHOWS) as GDScript).get("root"))
-		for path: Variant in DEX_SHELVES:
-			var shelf: Object = (load(path) as GDScript).new()
-			if "seen_root" in shelf:
-				shelf.set("seen_root", shows)
-			_dex_shelves.append(shelf)
+		for row: Variant in DEX_SHELVES:
+			var made: Array = []
+			for path: Variant in (row as Array if row is Array else [row]):
+				var shelf: Object = (load(String(path)) as GDScript).new()
+				if "seen_root" in shelf:
+					shelf.set("seen_root", shows)
+				made.append(shelf)
+			_dex_shelves.append(made[0] if made.size() == 1 else (load(UNION) as GDScript).new(made, {}))
 	dex.call("open", _dex_shelves)
 
 

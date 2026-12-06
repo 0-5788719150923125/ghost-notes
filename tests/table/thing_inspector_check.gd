@@ -21,8 +21,8 @@ extends "res://tests/probe_case.gd"
 
 const ROOT := "user://thing_inspector_check"
 
-var _ed: Object
-var _show: Object
+var _ed: ReadingPanel
+var _show: EpisodeCard
 
 
 func _ready() -> void:
@@ -32,7 +32,7 @@ func _ready() -> void:
 func _run() -> void:
 	TableEpisode.root = ROOT
 	Library.root = ROOT.path_join("library")
-	_ed = load("res://src/reading/reading_panel.gd").new()
+	_ed = ReadingPanel.new()
 	_ed.workspace = "table"
 	_ed._build_panel()
 	_ed._doc._sync = false

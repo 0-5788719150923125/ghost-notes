@@ -34,7 +34,7 @@ func _faces() -> void:
 		var sd := Dice.solid(shape)
 		var faces: Array = sd["faces"]
 		_check(faces.size() == shape, "a %d has %d faces: %d" % [shape, shape, faces.size()])
-		for f in faces:
+		for f: Variant in faces:
 			var d: Dictionary = f
 			_check((d["ring"] as Array).size() == int(corners[shape]), "a %d's face has %d corners: %d"
 				% [shape, corners[shape], (d["ring"] as Array).size()])
@@ -47,7 +47,7 @@ func _printing() -> void:
 		var sd := Dice.solid(shape)
 		var printed: Array = sd["printed"]
 		var seen := {}
-		for f in printed:
+		for f: Variant in printed:
 			seen[int(f)] = true
 		_check(seen.size() == shape, "every number of a %d is on a face of its own" % shape)
 		if shape == 4:
@@ -114,9 +114,9 @@ func _labels() -> void:
 	_check(Dice.labels_of(6, 6, PackedStringArray(["-1", "-1", "0", "0", "+1", "+1"]))[4] == "+1", "printed names")
 	# a die's value always reads back as the label on the face thrown
 	for seed in 60:
-		for notation in ["1d20", "1d10", "1d8", "1d3", "1d2", "4dF"]:
+		for notation: Variant in ["1d20", "1d10", "1d8", "1d3", "1d2", "4dF"]:
 			var r := DiceNotation.roll(notation, seed)
-			for t in r["thrown"]:
+			for t: Variant in r["thrown"]:
 				var d: Dictionary = t
 				var labels := Dice.labels_of(int(d["shape"]), int(d["sides"]), d.get("labels", PackedStringArray()))
 				_check(labels[int(d["face"])] == String(d["label"])

@@ -178,8 +178,8 @@ func _land() -> void:
 	# looked at as built: what the agent puts right is the answer kept, with the name the first gave
 	var named := "{\"name\": \"a tall cup\", \"line\": \"A cup, taller.\", \"thing\": {\"parts\": []}, \"materials\": {}}"
 	var right: Variant = JSON.parse_string(LibraryVersions.put_right(named, TALLER))
-	_ok(right is Dictionary and String(right.get("name", "")) == "a tall cup"
-		and float(right["thing"]["parts"][0]["profile"][2][1]) == 12.0 and right["materials"].has("clay"),
+	_ok(right is Dictionary and String((right as Dictionary).get("name", "")) == "a tall cup"
+		and float(right["thing"]["parts"][0]["profile"][2][1]) == 12.0 and (right["materials"] as Dictionary).has("clay"),
 		"what the agent puts right once it has seen its version built is the answer kept, under the name it first gave")
 	_ok(LibraryVersions.put_right(TALLER, "{}") == TALLER and LibraryVersions.put_right(TALLER, "It is as I meant.") == TALLER
 		and LibraryVersions.put_right(TALLER, "") == TALLER,
@@ -289,7 +289,7 @@ func _viewer() -> void:
 		return lib.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "kept" and String(o["name"]).begins_with("jug"))
 	_ok(not seen_offer.is_empty() and not String(seen_offer[0]["line"]).contains("in your library")
 		and (jug_tiles.call() as Array).is_empty()
-		and ThingLibrary.search("jug").is_empty() and not seen_offer[0].has("verbs"),
+		and ThingLibrary.search("jug").is_empty() and not (seen_offer[0] as Dictionary).has("verbs"),
 		"the seen jug says nothing kept and has no Keep, the Dex has no jug, and an agent's search finds none")
 	_ok(viewer._keep_btn.visible and not viewer._keep_btn.disabled and viewer._keep_btn.text == "Keep", "the view offers Keep")
 	viewer.keep_prop()
@@ -320,7 +320,7 @@ func _viewer() -> void:
 		"materials": {"tin": {"kind": "metal", "color": "#bbbbbb"}}})
 	var shelf_lib := LibraryProps.seeing(TableEpisode.root)
 	var bowl_key := ""
-	for e in await _seen_now(shelf_lib):
+	for e: Variant in await _seen_now(shelf_lib):
 		if String((e as Dictionary)["name"]) == "bowl of salt":
 			bowl_key = String((e as Dictionary)["key"])
 	var chose := {}
@@ -376,7 +376,7 @@ func _viewer() -> void:
 ## Two props refined at once, the view closed and turned from one to the other while their agents work.
 func _together() -> void:
 	PropRefining.clear()
-	for n in ["lamp", "kettle"]:
+	for n: Variant in ["lamp", "kettle"]:
 		var tall := 6 if n == "lamp" else 9
 		ThingLibrary.keep({"name": n,
 			"parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, tall], [0, tall]], "material": "clay"}]}, CLAY, "")
@@ -474,7 +474,7 @@ func _scenes() -> void:
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [5, 0], [6, 5], [0, 5]], "material": "clay"}]}],
 			"materials": CLAY.duplicate(true)})
 	var sec: EpisodeProps = null
-	for s in ed.prop_sections:
+	for s: Variant in ed.prop_sections:
 		if s is EpisodeProps:
 			sec = s
 	var pv := sec.versions_of()
@@ -519,7 +519,7 @@ func _scenes() -> void:
 	var own: Dictionary = dsec.prop_of("cards")
 	var ck := String(dsec.versions_of().keep(own).get("name", ""))
 	var blue: Dictionary = (ThingLibrary.read(ck)["materials"] as Dictionary).duplicate(true)
-	for m in blue:
+	for m: Variant in blue:
 		(blue[m] as Dictionary)["color"] = "#2244aa"
 	ThingLibrary.add_version(ck, ThingLibrary.read(ck)["thing"], blue, "blue cards", "claude")
 	ThingLibrary.use_version(ck, 1)
@@ -545,7 +545,7 @@ func _scenes() -> void:
 	var all_sec := all_rows.props()
 	var pictured := 0
 	var offered := 0
-	for r in all_sec.rows():
+	for r: Variant in all_sec.rows():
 		# (the desk itself is no prop: its top is the card's own fields, [DeskMake])
 		if String(r["key"]) == DeskProps.DESK:
 			continue
@@ -554,7 +554,7 @@ func _scenes() -> void:
 		pictured += int(not p.is_empty()
 			and not (Props.sanitize({"things": [p["thing"]], "materials": p["materials"]}, [])["things"] as Array).is_empty())
 	var built_empty := 0
-	for built in DeskLook.of(7, DeskLook.picks_of(all_rows.picks()))["things"]:
+	for built: Variant in DeskLook.of(7, DeskLook.picks_of(all_rows.picks()))["things"]:
 		built_empty += int((Props.sanitize({"things": [(built as Dictionary)["thing"]],
 			"materials": (built as Dictionary)["materials"]}, [])["things"] as Array).is_empty())
 	_ok(offered >= 13 and pictured == offered and built_empty > 0,
@@ -578,7 +578,7 @@ func _scenes() -> void:
 
 ## Thing [param kind] as desk [param rows] draws it ([method DeskLook.of]).
 static func _desk_thing(rows: DeskRows, kind: String) -> Dictionary:
-	for t in DeskLook.of(rows.desk_seed(), DeskLook.picks_of(rows.picks()))["things"]:
+	for t: Variant in DeskLook.of(rows.desk_seed(), DeskLook.picks_of(rows.picks()))["things"]:
 		if String((t as Dictionary)["kind"]) == kind:
 			return t
 	return {}

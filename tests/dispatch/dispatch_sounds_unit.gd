@@ -156,7 +156,8 @@ func _init() -> void:
 	# one-shots and the phone
 	var desk: Array = []
 	var k := 0.2
-	for what in ["flip", "snap", "lay", "key", "space", "ping", "echo", "toggle", "thud", "crt", "click", "detent", "lamp"]:
+	for what: Variant in ["flip", "snap", "lay", "key", "space", "ping", "echo", "toggle", "thud", "crt", "click", "detent",
+		"lamp"]:
 		desk.append({"t": k, "what": what, "at": Vector3(0.3, 0.76, 0.0)})
 		k += 0.35
 	desk.append({"t": k, "t1": k + 2.6, "kind": "ringback", "cycle": PhonesPart.RING_CYCLE, "on": PhonesPart.RING_ON})
@@ -188,7 +189,7 @@ func _init() -> void:
 		print("dispatch_sounds_unit: ALL OK")
 		quit(0)
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("dispatch_sounds_unit: FAIL  " + f)
 		quit(1)
 

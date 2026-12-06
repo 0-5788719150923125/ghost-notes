@@ -37,6 +37,7 @@ func _init(doc: DocSource) -> void:
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_STOP      # a tooltip needs the pointer
 	_doc.written.connect(_on_written)
+	_doc.save_changed.connect(_read)
 	_doc.mode_changed.connect(func(_sync: bool) -> void: _read())
 	_doc.opened.connect(func(_path: String) -> void: _read())
 
@@ -65,6 +66,7 @@ func flashing() -> bool:
 
 func _read() -> void:
 	var s := _doc.save_state()
+	set_process(s == "pending" or _flash > 0.0)
 	if s == _state:
 		return
 	_state = s
@@ -72,14 +74,13 @@ func _read() -> void:
 	queue_redraw()
 
 
+## The spinner and the flash, drawn only while one moves.
 func _process(delta: float) -> void:
-	_read()
 	if _state == "pending":
 		_turn = fposmod(_turn + delta * TAU * TURNS, TAU)
-		queue_redraw()
-	if _flash > 0.0:
-		_flash = maxf(0.0, _flash - delta)
-		queue_redraw()
+	_flash = maxf(0.0, _flash - delta)
+	queue_redraw()
+	set_process(_state == "pending" or _flash > 0.0)
 
 
 func _draw() -> void:

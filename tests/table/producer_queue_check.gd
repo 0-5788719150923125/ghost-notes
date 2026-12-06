@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## Regeneration requests join an episode's active run without canceling jobs or resetting their bookkeeping.
 ## The real scheduler waits for upstream remakes even through an unchanged intermediate input, deduplicates requests,
@@ -10,7 +10,6 @@ extends Node
 ##   tests/run_boot_probe.sh tests/table/producer_queue_check.gd 120
 
 const ROOT := "user://producer_queue_check"
-var _fails := 0
 
 
 class HeldProducer extends TableProducer:
@@ -25,8 +24,9 @@ class HeldProducer extends TableProducer:
 			super._make(step)
 			return
 		started.append(step)
-		_from[step] = episode.made_from(step)
-		inputs[step] = _from[step].duplicate(true)
+		var from := episode.made_from(step)
+		_from[step] = from
+		inputs[step] = from.duplicate(true)
 		_jobs[step] = "producer_queue_check_%s_%d" % [step, started.size()]
 
 	func complete(step: String, text: String) -> void:
@@ -70,11 +70,11 @@ func _episode(seed_value: int) -> TableEpisode:
 	ep.write_json("draw", {"cards": []})
 	ep.write_json("table", {"things": []})
 	ep.write_json("acts", {"acts": []})
-	for step in ep.steps():
+	for step: String in ep.steps():
 		if not ep.has(String(step)):
 			ep.write_text(String(step), "Original words.")
 		ep.note_made(String(step), "gate")
-	for step in ["table", "acts", "say:1"]:
+	for step: String in ["table", "acts", "say:1"]:
 		ep.set_kept(step, true)
 	return ep
 
@@ -231,9 +231,3 @@ func _stale_generation() -> void:
 	_ok(not ep.stale("script") and ep.read_text("script").contains("The final close."),
 		"an unlocked Script also rebuilds automatically after a single passage's explicit regeneration")
 	p.stop()
-
-
-func _ok(condition: bool, what: String) -> void:
-	print(("  ok    " if condition else "  FAIL  ") + what)
-	if not condition:
-		_fails += 1

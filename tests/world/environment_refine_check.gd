@@ -1,9 +1,9 @@
-extends SceneTree
+extends "res://tests/probe_case.gd"
 
 ## A sound round a scene refined, and its versions ([EnvironmentSoundDesign], [EnvironmentSoundTools], [KeptVersions],
 ## [SoundMeasure], the Tone of [Soundscape]; next/environment.md), with no agent and no renderer.
 ##
-##   godot --headless --path . --script res://tests/world/environment_refine_check.gd
+##   tests/run_boot_probe.sh tests/world/environment_refine_check.gd 300
 ##
 ## - What a sound measures: a sine's brightness its pitch, a louder one louder, noise low-passed darker than noise as it is (the
 ##   control), clicks counted as sudden rises and steady noise none (the control), a sound on the right leaning right.
@@ -23,32 +23,19 @@ extends SceneTree
 ## - What the designer is told renders whole, for a sound with words of its own and a creature's calls.
 
 const ROOT := "user://environment_refine_check"
-## The panel and the card, by path: each names autoloads, which resolve only once the tree is up.
-const PANEL := "res://src/reading/reading_panel.gd"
-const CARD := "res://src/world/environment_card.gd"
-const SIDE := "res://src/ui/side_panel.gd"
 const RATE := 22050
-
-var _fails := 0
-
 
 class Words extends Node:
 	var document := {}
 	var doc_version := 0
 
 
-func _init() -> void:
+func _ready() -> void:
 	_run.call_deferred()
 
 
-func _ok(cond: bool, what: String) -> void:
-	if not cond:
-		_fails += 1
-		print("FAIL: " + what)
-
-
 func _run() -> void:
-	await process_frame
+	await get_tree().process_frame
 	var was_library := Library.root
 	Library.root = ROOT.path_join("library")
 	KeptVersions.root_aside = ROOT
@@ -65,7 +52,7 @@ func _run() -> void:
 	KeptVersions.root_aside = ""
 	print("environment_refine_check: %s (%d failure%s)"
 		% ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
-	quit(1 if _fails > 0 else 0)
+	get_tree().quit(1 if _fails > 0 else 0)
 
 
 # --- what a sound measures -----------------------------------------------------------------------------------------------
@@ -111,7 +98,7 @@ func _measure() -> void:
 	_ok(absf(float(ev["events"]) - 4.0) < 0.6, "clicks four times a second are four sudden rises a second (%s)"
 		% str(ev["events"]))
 	var right := PackedVector2Array()
-	for v in sine.call(500.0, 0.3, 1.0):
+	for v: Variant in sine.call(500.0, 0.3, 1.0):
 		right.append(Vector2(v.x * 0.25, v.y))
 	_ok(float(SoundMeasure.measure(right, RATE)["balance"]) > 10.0, "a sound on the right leans right")
 	_ok(SoundMeasure.text(m).contains("loudness")
@@ -138,18 +125,18 @@ func _tone() -> void:
 		and Surroundings.line_of(el).contains("brighter"),
 		"every sound has a Tone, held to its bounds and said on its line")
 	var cr := Soundscape.sanitize({"creatures": [{"calls": ["coo"], "tone": -0.5}]})
-	_ok(is_equal_approx(float((cr["creatures"] as Array)[0].get("tone", 0.0)), -0.5), "a creature keeps its own Tone")
+	_ok(is_equal_approx(float(((cr["creatures"] as Array)[0] as Dictionary).get("tone", 0.0)), -0.5),
+		"a creature keeps its own Tone")
 
 
 # --- a wind round a note's own scene ---------------------------------------------------------------------------------------
 
 func _wind() -> void:
-	await process_frame
-	var card_script: GDScript = load(CARD)
+	await get_tree().process_frame
 	var spec := {"elements": [Surroundings.element({"kind": "wind", "seed": 5})]}
-	var made: Dictionary = card_script.call("heard", spec)
+	var made: Dictionary = EnvironmentCard.heard(spec)
 	_ok(not (made["wind"] as Dictionary).is_empty(), "a note's wind is planned a wind to blow")
-	var heard := SoundMeasure.measure((card_script.call("made_bed", made, RATE, 0.0) as Soundscape).render(RATE * 4), RATE, 2.0)
+	var heard := SoundMeasure.measure((EnvironmentCard.made_bed(made, RATE, 0.0) as Soundscape).render(RATE * 4), RATE, 2.0)
 	_ok(float(heard["db"]) > -80.0, "a wind round a note's own scene is heard (%s dB)" % str(heard["db"]))
 	var none := Soundscape.new(made["sound"], {}, int(made["seed"]), RATE, 0.0)
 	_ok(float(SoundMeasure.measure(none.render(RATE * 4), RATE, 2.0)["db"]) <= -100.0,
@@ -205,7 +192,8 @@ func _landing() -> void:
 		== "trees",
 		"a property changed lands; one left alone stays drawn by its number (%s)" % str(made))
 	(d as Dictionary)["strength"] = float(d["strength"]) + 0.2
-	_ok(EnvironmentSoundDesign.landed(el, el, JSON.stringify(d))["element"].has("strength"), "the control: one changed is set")
+	_ok((EnvironmentSoundDesign.landed(el, el, JSON.stringify(d))["element"] as Dictionary).has("strength"),
+		"the control: one changed is set")
 	var hand := el.duplicate(true)
 	hand["volume"] = -6.0
 	var meanwhile: Dictionary = EnvironmentSoundDesign.landed(el, hand, JSON.stringify(d))["element"]
@@ -223,7 +211,7 @@ func _landing() -> void:
 		"a key it does not know and a value past its bounds are told (%s %s)" % [str(got["unknown"]), str(got["held"])])
 	var with_from := made
 	(d as Dictionary).erase("from")
-	_ok(not (EnvironmentSoundDesign.landed(with_from, with_from, JSON.stringify(d))["element"].get("own",
+	_ok(not ((EnvironmentSoundDesign.landed(with_from, with_from, JSON.stringify(d))["element"] as Dictionary).get("own",
 		{}) as Dictionary).has("from"),
 		"a word of its own taken out is gone")
 	_ok(EnvironmentSoundDesign.landed(el, el, "the wind, but softer").has("error")
@@ -234,31 +222,31 @@ func _landing() -> void:
 # --- on the card -----------------------------------------------------------------------------------------------------------
 
 func _card() -> void:
-	var panel: Node = (load(PANEL) as GDScript).new()
+	var panel := ReadingPanel.new()
 	panel.subtitles = Words.new()
 	var note := ROOT.path_join("note")
-	var card: Control = (load(CARD) as GDScript).call("for_note", {"workspace": panel, "folder": note})
+	var card := EnvironmentCard.for_note({"workspace": panel, "folder": note})
 	# (the card stands in a side panel, as in the app: a Refine docks there)
-	var side: Control = (load(SIDE) as GDScript).new(380.0)
-	root.add_child(side)
-	(side.get("body") as Node).add_child(card)
-	await process_frame
+	var side := SidePanel.new(380.0)
+	get_tree().root.add_child(side)
+	side.body.add_child(card)
+	await get_tree().process_frame
 	card.apply({"elements": [{"kind": "light", "preset": "dusk", "seed": 2}, {"kind": "stream", "seed": 8, "size": 0.4}]})
-	var sec: PropSection = card.get("section")
+	var sec: PropSection = card.section
 	var verbs := func(i: int) -> Array:
 		return ((sec.rows()[i] as Dictionary)["verbs"] as Array).map(func(v: Dictionary) -> String: return String(v["key"]))
 	_ok((verbs.call(1) as Array).has("refine") and not (verbs.call(0) as Array).has("refine"),
 		"a heard element has Refine…; the control: a light none")
 	_ok(not (verbs.call(1) as Array).has("version"), "with no versions yet, no Version picker")
 	var pressed := func() -> bool:
-		for v in ((sec.rows()[1] as Dictionary)["verbs"] as Array):
+		for v: Variant in ((sec.rows()[1] as Dictionary)["verbs"] as Array):
 			if String((v as Dictionary)["key"]) == "refine":
 				return (v as Dictionary).get("pressed") == true
 		return false
 	_ok(sec.act("el:1", "refine").is_empty(), "Refine… opens")
 	var refines := side.find_children("*", "", true, false).filter(func(c: Node) -> bool: return c is TextRefine)
 	var folder: String = sec.call("sound_folder", sec.call("elements"), 1)
-	_ok(refines.size() == 1 and (refines[0] as Node).get_window() == root and bool(side.call("docked", refines[0]))
+	_ok(refines.size() == 1 and (refines[0] as Node).get_window() == get_tree().root and side.docked(refines[0])
 		and pressed.call()
 		and folder == note.path_join("refine").path_join("environment-stream-1"),
 		"its conversation docked beside the cards in their panel, never a window, kept in the note's folder")
@@ -266,7 +254,7 @@ func _card() -> void:
 		and not pressed.call(),
 		"the control: pressed again it folds away, its verb no longer pressed")
 	var d := EnvironmentSoundDesign.live(folder)
-	_ok(d != null and d.element_of.is_valid() and String(d.element_of.call().get("kind", "")) == "stream",
+	_ok(d != null and d.element_of.is_valid() and String((d.element_of.call() as Dictionary).get("kind", "")) == "stream",
 		"its designer stands for the stream")
 	var before: Dictionary = card.capture()["elements"][1]
 	# a turn: the designer shown the stream, asked, changing its tone, and done
@@ -286,7 +274,7 @@ func _card() -> void:
 		== "claude opus",
 		"how it was and what it became are kept (%d)" % vs.size())
 	var picker: Dictionary = {}
-	for v in ((sec.rows()[1] as Dictionary)["verbs"] as Array):
+	for v: Variant in ((sec.rows()[1] as Dictionary)["verbs"] as Array):
 		if String((v as Dictionary)["key"]) == "version":
 			picker = v
 	_ok((picker.get("choices", []) as Array).size() == 2 and String(picker.get("chosen", "")) == "1",
@@ -296,7 +284,7 @@ func _card() -> void:
 		"picking the first makes it that again")
 	sec.set_field("el:1", "volume", -3.0)
 	picker = {}
-	for v in ((sec.rows()[1] as Dictionary)["verbs"] as Array):
+	for v: Variant in ((sec.rows()[1] as Dictionary)["verbs"] as Array):
 		if String((v as Dictionary)["key"]) == "version":
 			picker = v
 	_ok(String(picker.get("chosen", "x")).is_empty() and (picker["choices"] as Array).size() == 3,
@@ -310,7 +298,7 @@ func _card() -> void:
 	_ok((await d.hear(5.0)).has("error"), "the control: hear refuses a draft that is no JSON object")
 	side.queue_free()
 	panel.free()
-	await process_frame
+	await get_tree().process_frame
 
 
 ## A turn of [param d] ended, asked as [param you]: what the conversation does when its writer is done.
@@ -327,7 +315,7 @@ func _turn(d: EnvironmentSoundDesign, you: String) -> void:
 func _told() -> void:
 	Rules.missing = PackedStringArray()
 	var texts: Array = []
-	for el in [Surroundings.element({"kind": "wind", "seed": 1}), Surroundings.element({"kind": "creature", "seed": 2})]:
+	for el: Variant in [Surroundings.element({"kind": "wind", "seed": 1}), Surroundings.element({"kind": "creature", "seed": 2})]:
 		var d := EnvironmentSoundDesign.at(ROOT.path_join("told").path_join(String(el["kind"])))
 		var e: Dictionary = el
 		d.element_of = func() -> Dictionary: return e

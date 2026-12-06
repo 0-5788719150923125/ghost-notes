@@ -6,7 +6,8 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## In a folder of its own: a note's text kept with its moment; a setting changed said by its place and its two values,
 ## the words by how many more; newest first, each read back as it was; the newest kept, the oldest gone past the
-## bound. Control: the same text written again is kept once.
+## bound. Control: the same text written again is kept once. A save whose change another store holds as steps is marked
+## `quiet` (the control: one with its words changed too is not).
 
 const ROOT := "user://note_history_unit"
 
@@ -36,6 +37,13 @@ func _initialize() -> void:
 	_ok(after.size() == 3 and NoteHistory.text_of(dir, after[0]) == t1
 		and not FileAccess.file_exists(dir.path_join(String(all[2]["file"]))),
 		"the newest kept, the oldest gone past the bound (%d)" % after.size())
+	var t4 := FrontMatter.put_block("One two three.\n", {"look": {"noir": 0.4}})
+	var t5 := FrontMatter.put_block("One two three six.\n", {"look": {"noir": 0.2}})
+	NoteHistory.record(dir, t4, 3, Things.held_alone)
+	NoteHistory.record(dir, t5, 3, Things.held_alone)
+	var marked := NoteHistory.entries(dir)
+	_ok(bool((marked[1] as Dictionary).get("quiet", false)) and not bool((marked[0] as Dictionary).get("quiet", false)),
+		"a save of the store's change alone is marked quiet, and the control - its words changed too - is not")
 	Files.remove_tree(dir)
 	if _fails == 0:
 		print("note_history_unit: ALL OK")

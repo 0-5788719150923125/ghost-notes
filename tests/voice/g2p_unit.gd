@@ -41,10 +41,10 @@ func _init() -> void:
 		return
 	var ref: Dictionary = r.data
 	var failures := 0
-	for g in GROUPS:
+	for g: Variant in GROUPS:
 		var group: Dictionary = ref.get(g, {})
 		var bad := 0
-		for word in group:
+		for word: Variant in group:
 			var want: Array = _split(String(group[word]))
 			var got: Array = Phonemes_.word_to_phones(String(word))
 			if want != got:
@@ -55,7 +55,7 @@ func _init() -> void:
 		failures += bad
 	var st: Dictionary = ref.get("stress", {})
 	var sbad := 0
-	for word in st:
+	for word: Variant in st:
 		var want := int(st[word])
 		var got := _primary(String(word))
 		if want != got:
@@ -78,8 +78,8 @@ func _guessed() -> int:
 		+ "In 2009, the letter [x] was \"cosine\"."
 	var got := PackedStringArray()
 	var said := PackedStringArray()
-	for sentence in Phonemes_.parse(line):
-		for w in sentence:
+	for sentence: Variant in Phonemes_.parse(line):
+		for w: Variant in sentence:
 			said.append(String(w.text))
 			if Phonemes_.guessed(w):
 				got.append(String(w.text))
@@ -89,7 +89,7 @@ func _guessed() -> int:
 		print("  guessed   want: %s  got: %s  (of %s)" % [", ".join(want), ", ".join(got), " ".join(said)])
 		bad += 1
 	# the controls: the numeral's words and the letter's name are normalization's, "sine" is CMUdict's
-	for w in ["two", "thousand", "nine", "ex", "sine"]:
+	for w: Variant in ["two", "thousand", "nine", "ex", "sine"]:
 		if got.has(w):
 			print("  guessed   %s is not a guess, and was marked one" % w)
 			bad += 1
@@ -102,7 +102,7 @@ func _primary(word: String) -> int:
 	var got := Phonemes_.lookup(word)
 	var vi := 0
 	for i in (got.phones as Array).size():
-		if Phonemes_.TABLE.get(got.phones[i], {}).get("type", "") != "vowel":
+		if (Phonemes_.TABLE.get(got.phones[i], {}) as Dictionary).get("type", "") != "vowel":
 			continue
 		if int(got.stress[i]) == 1:
 			return vi

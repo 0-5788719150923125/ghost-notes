@@ -95,7 +95,7 @@ func _layout() -> void:
 		"nine lines of a recipe do not fit an index card")
 	var said := PackedStringArray()
 	var rules: Array = lay["rules"]
-	for r in rows:
+	for r: Variant in rows:
 		var at: Vector2 = (r as Dictionary)["at"]
 		var w := hand.get_string_size(String((r as Dictionary)["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		said.append(String((r as Dictionary)["text"]))
@@ -126,7 +126,7 @@ func _no_picture() -> void:
 	DirAccess.make_dir_recursive_absolute(root)
 	FileAccess.open(root.path_join(".gdignore"), FileAccess.WRITE).close()
 	TableEpisode.root = root
-	for style in ["written", "line"]:
+	for style: Variant in ["written", "line"]:
 		var ep := TableEpisode.open("written-check-" + style, 7)
 		DirAccess.make_dir_recursive_absolute(ep.dir)
 		ep.write_json("plan",

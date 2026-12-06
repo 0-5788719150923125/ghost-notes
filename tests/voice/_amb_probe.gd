@@ -3,7 +3,7 @@ extends SceneTree
 const SR := 22050
 func _init() -> void:
 	var out := OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "/tmp"
-	for sev in [0.1, 0.5, 1.0]:
+	for sev: Variant in [0.1, 0.5, 1.0]:
 		var fx := VoiceFX.new()
 		fx.pad_seed = 12345
 		fx.setup(SR)

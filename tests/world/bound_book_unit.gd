@@ -16,7 +16,7 @@ extends "res://tests/unit_ok_case.gd"
 
 
 func _init() -> void:
-	for role in ["bound_book", "composition_book"]:
+	for role: Variant in ["bound_book", "composition_book"]:
 		var b := PropMakes.made(role, {}, 1)
 		var g := BoundBookPart.place(b)
 		var root: Node3D = b.get("node")
@@ -29,7 +29,7 @@ func _init() -> void:
 			"%s's own make plays its role, its back board %.4f wide, its top at %.4f, its left edge at x = %.5f"
 				% [role, back.size.x, back.end.y, back.position.x])
 		var folded := {}
-		for f in g.get("fold", []):
+		for f: Variant in g.get("fold", []):
 			folded[f[0]] = (f[1] as Transform3D) * (f[0] as MeshInstance3D).get_aabb()
 		var front: Array = (named["front board"] as Node).find_children("*", "MeshInstance3D", true, false)
 		var backs: Array = (named["back board"] as Node).find_children("*", "MeshInstance3D", true, false)
@@ -38,7 +38,7 @@ func _init() -> void:
 			"%s's front board folds with the pivot, its back board stays (%d meshes fold)" % [role, folded.size()])
 		var blocks: Dictionary = g.get("blocks", {})
 		var made_ok := blocks.size() == 2
-		for k in blocks:
+		for k: Variant in blocks:
 			var n: Node3D = blocks[k][0]
 			var box := (blocks[k][1] as Transform3D) * BoundBookPart._box_of(n, n)
 			made_ok = made_ok and box.get_center().length() < 1e-4 and (box.size - BoundBookPart.BLOCK).length() < 1e-4
@@ -50,7 +50,7 @@ func _init() -> void:
 			"%s %s" % [role, "has its label under its front board" if label.has_volume() else "has no label"])
 		_faces(role, g, folded, fb, label)
 		root.free()
-	for role in ["bound_book", "composition_book"]:
+	for role: Variant in ["bound_book", "composition_book"]:
 		var bare: Dictionary = (PropMakes.own_of(role)["thing"] as Dictionary).duplicate(true)
 		bare["parts"] = (bare["parts"] as Array).filter(func(p: Variant) -> bool:
 			return String((p as Dictionary).get("shape", "")) != "face")
@@ -59,7 +59,7 @@ func _init() -> void:
 			"the control: %s's make with its faces taken off cannot play the role (it lacks %s)" % [role, ", ".join(lacks)])
 	var sp := PropMakes.spec("bound_book", {}, 1)
 	var moved: Dictionary = (sp["thing"] as Dictionary).duplicate(true)
-	for p in moved["parts"]:
+	for p: Variant in moved["parts"]:
 		if String((p as Dictionary).get("name", "")) == "front board":
 			(p as Dictionary)["at"] = [35.0, 0.0, 0.0]
 	var safe := Props.sanitize({"things": [moved], "materials": sp["materials"]}, ["#888888"])
@@ -86,7 +86,7 @@ func _faces(role: String, g: Dictionary, folded: Dictionary, fb: AABB, label: AA
 	var on := label if label.has_volume() else fb
 	var mid := on.get_center()
 	var offs := {"title": -0.05, "author": 0.1} if label.has_volume() else {"title": -0.505, "author": 0.647}
-	for nm in ["title", "author"]:
+	for nm: Variant in ["title", "author"]:
 		var f: Dictionary = faces.get(nm, {})
 		var xf: Transform3D = f.get("xf", Transform3D.IDENTITY)
 		var want := Vector3(mid.x, on.position.y, mid.z + float(offs[nm]))
@@ -100,7 +100,7 @@ func _faces(role: String, g: Dictionary, folded: Dictionary, fb: AABB, label: AA
 ## Built make [param b]'s named parts: name -> its node.
 func _named(b: Dictionary) -> Dictionary:
 	var out := {}
-	for w in b.get("works", []):
+	for w: Variant in b.get("works", []):
 		var nm := String(((w as Dictionary).get("work", {}) as Dictionary).get("name", ""))
 		if not nm.is_empty() and not out.has(nm):
 			out[nm] = w["node"]

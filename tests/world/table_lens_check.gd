@@ -81,7 +81,8 @@ func _run() -> void:
 	_ok(float(behind["band"]) > SEEN_LEAST, "a card behind the glass is bent into it: %.3f" % float(behind["band"]))
 	_ok(float(was["band"]) > SEEN_LEAST, "the control (the bend without its depth test) leaks the card: %.3f"
 		% float(was["band"]))
-	for row in [["a flat lens", {"shape": "lathe", "profile": [[0.0, 0.0], [2.32, 0.0], [2.32, 0.06], [0.0, 0.06]]}, true],
+	for row: Variant in [["a flat lens", {"shape": "lathe", "profile": [[0.0, 0.0], [2.32, 0.0], [2.32, 0.06], [0.0, 0.06]]},
+		true],
 			["a drink's flat skin", {"shape": "lathe", "profile": [[0.0, 0.0], [3.94, 0.0], [3.94, 0.05], [0.0, 0.05]]}, true],
 			["a magnifying glass, a faint cone", {"shape": "lathe", "profile": [[0.0, 0.0], [3.9, 0.0], [3.9, 0.35], [0.0, 0.5]]},
 				true],
@@ -123,7 +124,7 @@ func _shoot(mat: ShaderMaterial, card_z: float) -> Dictionary:
 	vp.size = Vector2i(W, H)
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for key in WorldStage.STAGE:
+	for key: Variant in WorldStage.STAGE:
 		vp.set(key, WorldStage.STAGE[key])
 	get_root().add_child(vp)
 	var world := Node3D.new()
@@ -193,7 +194,7 @@ func _built(thing: Dictionary) -> Dictionary:
 
 ## The part of a built thing drawn by the lens shader.
 func _glass_of(built: Dictionary) -> ShaderMaterial:
-	for mi in built["meshes"]:
+	for mi: Variant in built["meshes"]:
 		var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 		if mat.shader.resource_path == "res://shaders/prop_lens.gdshader":
 			return mat
@@ -208,7 +209,7 @@ func _shoot_pane(bends: bool) -> float:
 	vp.size = Vector2i(W, H)
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for key in WorldStage.STAGE:
+	for key: Variant in WorldStage.STAGE:
 		vp.set(key, WorldStage.STAGE[key])
 	get_root().add_child(vp)
 	var env := Environment.new()
@@ -242,7 +243,7 @@ func _shoot_pane(bends: bool) -> float:
 		glass.set_shader_parameter("bend", 1.0)
 	node.rotation_degrees.y = PANE_TURN
 	var lens: MeshInstance3D
-	for mi in built["meshes"]:
+	for mi: Variant in built["meshes"]:
 		if (mi as MeshInstance3D).material_override == glass:
 			lens = mi
 	node.global_position -= lens.global_transform * lens.mesh.get_aabb().get_center()

@@ -153,7 +153,8 @@ func _set_level(db: float) -> void:
 ## [signal DocSource.written]).
 func _follow_heard() -> void:
 	_heard_own = Surroundings.in_use(_spec, "sound")
-	_level.visible = not _heard_own.is_empty() or (_panel != null and is_instance_valid(_panel) and _panel.bed.of().has("make"))
+	_level.visible = not _heard_own.is_empty() \
+		or (_panel != null and is_instance_valid(_panel) and _panel.bed.of().make.is_valid())
 
 
 # --- what the list does ------------------------------------------------------------------------------------------------
@@ -311,11 +312,12 @@ class Bed extends ReadingBed:
 	func _init(c: EnvironmentCard) -> void:
 		card = c
 
-	func of(_export := false) -> Dictionary:
+	func of(_export := false) -> ReadingBed.Place:
 		var made := EnvironmentCard.heard(card._spec)
 		if (made["sound"] as Dictionary).is_empty():
-			return {"key": made["key"]}
-		return {"key": made["key"], "make": func(rate: int, t0: float) -> SoundBed: return EnvironmentCard.made_bed(made, rate, t0)}
+			return ReadingBed.Place.new(String(made["key"]))
+		return ReadingBed.Place.new(String(made["key"]),
+			func(rate: int, t0: float) -> SoundBed: return EnvironmentCard.made_bed(made, rate, t0))
 
 	func level() -> float:
 		return Surroundings.BED_LEVEL

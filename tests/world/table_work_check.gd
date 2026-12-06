@@ -29,7 +29,8 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	await process_frame
-	for check in [_formula, _clock, _clock_law, _grind, _rub, _at_the_spot, _seated, _set_down, _carry, _through_keys, _copies,
+	for check: Variant in [_formula, _clock, _clock_law, _grind, _rub, _at_the_spot, _seated, _set_down, _carry, _through_keys,
+		_copies,
 		_cued,
 			_live_words, _cue_order, _after_quiet, _until_its_word, _spare_to_work, _safe, _write, _held_up, _hinged_not_still,
 				_loose_size,
@@ -54,7 +55,7 @@ static func _format() -> TablePart:
 static func _stand(m: TablePart, spec: Dictionary, name: String, at: Vector3, seed := 5) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
-	for t in safe["things"]:
+	for t: Variant in safe["things"]:
 		if String((t as Dictionary)["name"]) == name:
 			thing = t
 	var b := Props.build(thing, safe["materials"], seed)
@@ -75,7 +76,8 @@ func _formula() -> bool:
 		% str(Formula.run(p["code"], {})))
 	var z := Formula.compile("1 / (t - t)", vars)
 	_ok(bool(z["ok"]) and Formula.run(z["code"], {"t": 2.0}) == 0.0, "a division by zero is not 0")
-	for bad in ["instance_from_id(1)", "print(1)", "OS.get_name()", "load(\"res://x\")", "t t", "sin(1, 2)", "(1", "Engine"]:
+	for bad: Variant in ["instance_from_id(1)", "print(1)", "OS.get_name()", "load(\"res://x\")", "t t", "sin(1, 2)", "(1",
+		"Engine"]:
 		_ok(not bool(Formula.compile(bad, vars)["ok"]), "the formula \"%s\" was not refused" % bad)
 	# the control: Godot's own Expression, with no object behind it, still reaches a live object
 	var e := Expression.new()
@@ -113,7 +115,7 @@ func _clock() -> bool:
 	m._work.build(null, 0)
 	var works: Array = m._work.works
 	var by := {}
-	for w in works:
+	for w: Variant in works:
 		by[String((w as Dictionary)["name"])] = (w as Dictionary)["node"]
 	_ok(by.has("minute hand") and by.has("hour hand") and by.has("second hand"), "the clock's hands are not working parts: %s"
 		% str(by.keys()))
@@ -141,7 +143,7 @@ func _clock() -> bool:
 	still._work.build(null, 0)
 	still._work.tick(600.0)
 	var moved := 0
-	for w in still._work.works:
+	for w: Variant in still._work.works:
 		if absf(_turned((w as Dictionary)["node"])) > 0.01:
 			moved += 1
 	_ok(moved == 0, "the control: %d hand(s) with no joint turned" % moved)
@@ -300,7 +302,7 @@ func _grind() -> bool:
 ## going round above as the herbs it works are ground down (as the grind's), it passes through nothing.
 func _rub() -> bool:
 	var spans := []
-	for reach in [2.0, 0.1]:
+	for reach: Variant in [2.0, 0.1]:
 		var m := _format()
 		_stand(m, _mortar_spec(), "mortar", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y))
 		_stand(m, _mortar_spec(), "pestle", Vector3(Tables.ORIGIN.x + 0.12, 0.0, Tables.ORIGIN.y))
@@ -362,7 +364,7 @@ func _clock_law() -> bool:
 		{"name": "turn-it", "beat": "intro", "length": 4,
 			"tracks": [{"thing": "the clock", "part": "second hand", "law": "turn", "rate": -6}]}]}, 0)
 	var by := {}
-	for w in m._work.works:
+	for w: Variant in m._work.works:
 		by[String((w as Dictionary)["name"])] = (w as Dictionary)["node"]
 	var kept: Array = (m._work.acts as Array).map(func(a: Dictionary) -> String: return String(a["name"]))
 	_ok(kept == ["set-it"], "a turn on a hand that runs was not left out: %s" % str(kept))
@@ -406,7 +408,7 @@ func _clock_law() -> bool:
 	still._work.rehearse(100.0)
 	still._work.tick(600.0)
 	var mh: Node3D = null
-	for w in still._work.works:
+	for w: Variant in still._work.works:
 		if String((w as Dictionary)["name"]) == "minute hand":
 			mh = (w as Dictionary)["node"]
 	_ok(mh != null and absf(_turned(mh) - 30.0) < 0.05, "the control: a hand that runs nothing moved on after its act: %s"
@@ -726,13 +728,13 @@ func _through_keys() -> bool:
 ## word with its sentence.
 static func _slow_words(parse: Dictionary) -> Array:
 	var ends: Array = []
-	for p in parse["passages"]:
+	for p: Variant in parse["passages"]:
 		for w in String((p as Dictionary)["text"]).split(" ", false):
 			for piece in String(w).split("\n", false):
 				if not WordMatch.norm(piece).is_empty():
 					ends.append(String(piece).ends_with(".") or String(piece).ends_with("?"))
 	var rests := {}
-	for a in parse["actions"]:
+	for a: Variant in parse["actions"]:
 		rests[int((a as Dictionary)["after"])] = float((a as Dictionary)["dur"]) + 0.5
 	var out: Array = []
 	var t := 1.0
@@ -811,7 +813,7 @@ func _live_words() -> bool:
 	_ok(est[est.size() - 1] < end - 15.0,
 		"the voice is not slower than the plan's estimate, as a hushed one is: %.0f s against %.0f" % [end, est[est.size() - 1]])
 	var played := {}
-	for mode in ["known", "arriving", "guessed"]:
+	for mode: Variant in ["known", "arriving", "guessed"]:
 		var m := _reading_bench()
 		# ...the plan as its words arrive, as the acts move what they move (`_planned`): a contact the physics meets is
 		# physics_check's
@@ -822,7 +824,8 @@ func _live_words() -> bool:
 		var next := 0
 		if mode == "known":
 			f.extend(words)
-			m.format.part_by("beats").place(m._work, f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse,
+			(m.format.part_by("beats") as BeatsPart).place(m._work,
+				f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse,
 				f.said0, f.said1, est,
 				0.0)
 		var last := {}
@@ -850,12 +853,13 @@ func _live_words() -> bool:
 						if s0[i] == ReadingFollower.NO_TIME:
 							s0[i] = est[i]
 							s1[i] = est[i] + 0.4
-				m.format.part_by("beats").place(m._work, f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse,
+				(m.format.part_by("beats") as BeatsPart).place(m._work,
+					f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse,
 					s0, s1, est, t)
 			m._work.tick(t)
 			var nodes: Array = (m._work.things as Array).map(func(th: Dictionary) -> Node3D: return th["node"])
 			nodes.append_array((m._work.works as Array).map(func(wk: Dictionary) -> Node3D: return wk["node"]))
-			for n in nodes:
+			for n: Variant in nodes:
 				var at: Vector3 = m._work._world_of(n).origin
 				if last.has(n):
 					var step := at.distance_to(last[n])
@@ -864,7 +868,7 @@ func _live_words() -> bool:
 						most_at = "%s at %.2f s" % [String(n.name), t]
 				last[n] = at
 		var runs := {}
-		for r in m._work.runs:
+		for r: Variant in m._work.runs:
 			runs[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = Vector2(float(r["t0"]),
 				float(r["t1"]))
 		played[mode] = {"runs": runs, "most": most, "at": most_at}
@@ -873,11 +877,11 @@ func _live_words() -> bool:
 	var arriving: Dictionary = played["arriving"]["runs"]
 	_ok(known.size() == 5, "the work's acts were not all planned from the words known up front: %s" % str(known.keys()))
 	var off := 0.0
-	for nm in known:
+	for nm: Variant in known:
 		var b: Vector2 = arriving.get(nm, Vector2(INF, INF))
 		off = maxf(off, maxf(absf(b.x - (known[nm] as Vector2).x), absf(b.y - (known[nm] as Vector2).y)))
 	_ok(off < 0.01, "as the words arrived the work was planned otherwise than from them all: %.2f s off\n  known up front %s\n  as they arrived %s" % [off, str(known), str(arriving)])
-	for mode in ["known", "arriving"]:
+	for mode: Variant in ["known", "arriving"]:
 		_ok(float(played[mode]["most"]) < 0.03, "%s: something the work moves jumped %.1f cm in a frame (%s)"
 			% [mode, float(played[mode]["most"]) * 100.0, played[mode]["at"]])
 	# the control: acts begun on the estimate begin before their words
@@ -885,10 +889,10 @@ func _live_words() -> bool:
 	var f2 := ReadingFollower.new()
 	f2.reset(spoken)
 	f2.extend(words)
-	for c in parse["cues"]:
+	for c: Variant in parse["cues"]:
 		cues[String((c as Dictionary)["name"])] = f2.said0[int((c as Dictionary)["si"])]
 	var early := 0.0
-	for nm in (played["guessed"]["runs"] as Dictionary):
+	for nm: Variant in (played["guessed"]["runs"] as Dictionary):
 		if cues.has(nm):
 			early = maxf(early, float(cues[nm]) - ((played["guessed"]["runs"] as Dictionary)[nm] as Vector2).x)
 	_ok(early > 2.0, "the control: acts begun on the estimate did not begin before their words: at most %.1f s early" % early)
@@ -909,13 +913,14 @@ func _cue_order() -> bool:
 	var parse := {"actions": [action], "spoken": PackedStringArray(["open", "pinch", "done"]),
 		"cues": [{"name": "open", "si": 0}, {"name": "pinch", "si": 1}]}
 	var sched := [{"a": action, "t0": 2.0, "s": 1.0}]
-	m.format.part_by("beats").place(m._work, sched, parse, PackedFloat32Array([2.0, 3.0, 14.0]),
+	(m.format.part_by("beats") as BeatsPart).place(m._work, sched, parse, PackedFloat32Array([2.0, 3.0, 14.0]),
 		PackedFloat32Array([2.5, 3.5, 15.0]),
 		PackedFloat32Array(), 0.0)
 	var runs := m._work.runs
 	_ok(runs.size() == 2 and float(runs[1]["t0"]) >= float(runs[0]["t1"]),
 		"a later cue started the pinch before opening finished: %s" % str(runs))
-	m.format.part_by("beats").place(m._work, sched, parse, PackedFloat32Array([ReadingFollower.NO_TIME, 3.0, 14.0]),
+	(m.format.part_by("beats") as BeatsPart).place(m._work, sched, parse,
+		PackedFloat32Array([ReadingFollower.NO_TIME, 3.0, 14.0]),
 		PackedFloat32Array([ReadingFollower.NO_TIME, 3.5, 15.0]), PackedFloat32Array(), 0.0)
 	_ok(m._work.runs.is_empty(), "a later known cue bypassed an earlier unheard cue")
 	m._root3.free()
@@ -943,9 +948,9 @@ func _after_quiet() -> bool:
 		m._work.begun = {}
 		m._work.last_now = -INF
 		m._work._plan_key = ""
-		m.format.part_by("beats").place(m._work, sched, parse, said0, said1, PackedFloat32Array(), 0.0)
+		(m.format.part_by("beats") as BeatsPart).place(m._work, sched, parse, said0, said1, PackedFloat32Array(), 0.0)
 		var by := {}
-		for r in m._work.runs:
+		for r: Variant in m._work.runs:
 			by[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r
 		return by
 	var placed_in := func() -> Dictionary:
@@ -954,24 +959,24 @@ func _after_quiet() -> bool:
 		m._work.begun = {}
 		m._work.last_now = -INF
 		m._work._plan_key = ""
-		m.format.part_by("beats").place(m._work, sched, parse, said0, said1, PackedFloat32Array(), 0.0)
+		(m.format.part_by("beats") as BeatsPart).place(m._work, sched, parse, said0, said1, PackedFloat32Array(), 0.0)
 		var by := {}
-		for r in m._work.runs:
+		for r: Variant in m._work.runs:
 			by[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r
 		return by
 	var quiet: Dictionary = placed.call([{"si": 2, "s": 10.0}])
 	_ok(quiet.has("pinch") and absf(float(quiet["pinch"]["t0"]) - 5.0) < 0.01,
 		"an act cued after a silence waited it out: it begins at %s, the act before ends at 5.0"
-			% str(quiet.get("pinch", {}).get("t0", "-")))
+			% str((quiet.get("pinch", {}) as Dictionary).get("t0", "-")))
 	# ...and a cue inside the silence, at its end - the next passage's first act after a passage that ends on one
 	var inside: Dictionary = placed_in.call()
 	_ok(inside.has("pinch") and absf(float(inside["pinch"]["t0"]) - 5.0) < 0.01,
 		"an act cued inside a silence, at its end, begins as the silence does too: it begins at %s"
-			% str(inside.get("pinch", {}).get("t0", "-")))
+			% str((inside.get("pinch", {}) as Dictionary).get("t0", "-")))
 	var plain: Dictionary = placed.call([])
 	_ok(plain.has("pinch") and absf(float(plain["pinch"]["t0"]) - 11.5) < 0.01,
 		"the control: with no silence before its word it does not wait for its word (begins at %s, its word at 11.5)"
-			% str(plain.get("pinch", {}).get("t0", "-")))
+			% str((plain.get("pinch", {}) as Dictionary).get("t0", "-")))
 	m._root3.free()
 	return true
 
@@ -997,25 +1002,25 @@ func _until_its_word() -> bool:
 		m._work.begun = {}
 		m._work.last_now = -INF
 		m._work._plan_key = ""
-		m.format.part_by("beats").place(m._work, [{"a": action, "t0": 0.0, "s": 1.0}],
+		(m.format.part_by("beats") as BeatsPart).place(m._work, [{"a": action, "t0": 0.0, "s": 1.0}],
 			{"actions": [action], "spoken": spoken, "cues": cues, "quiets": []},
 			said0, said1, est, 0.0)
 		var by := {}
-		for r in m._work.runs:
+		for r: Variant in m._work.runs:
 			by[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r
 		return by
 	var cued: Dictionary = placed.call([{"name": "grind", "si": 0}, {"name": "settle", "si": 5}])
 	_ok(cued.has("grind") and absf(float(cued["grind"]["t1"]) - 4.5) < 0.6,
 		"an act ends about when the next one's unheard word is guessed to come (4.5 s): it ends at %s"
-			% str(cued.get("grind", {}).get("t1", "-")))
+			% str((cued.get("grind", {}) as Dictionary).get("t1", "-")))
 	var in_quiet: Dictionary = placed.call([{"name": "grind", "si": 0}, {"name": "settle", "si": 5, "quiet": 3.0}])
 	_ok(in_quiet.has("grind") and absf(float(in_quiet["grind"]["t1"]) - 7.5) < 0.6,
 		"...and when the next is cued 3 s into a silence after that word, it ends then (7.5 s): it ends at %s"
-			% str(in_quiet.get("grind", {}).get("t1", "-")))
+			% str((in_quiet.get("grind", {}) as Dictionary).get("t1", "-")))
 	var plain: Dictionary = placed.call([{"name": "grind", "si": 0}])
 	_ok(plain.has("grind") and float(plain["grind"]["t1"]) > 6.0,
 		"THE CONTROL: with no word cueing the next, it fills to the beat's end less that act's time (%s)"
-			% str(plain.get("grind", {}).get("t1", "-")))
+			% str((plain.get("grind", {}) as Dictionary).get("t1", "-")))
 	m._root3.free()
 	return true
 
@@ -1039,7 +1044,7 @@ func _spare_to_work() -> bool:
 	var said1 := PackedFloat32Array([0.5, none, none, none, none, none, none, none])
 	var est := PackedFloat32Array([0.5, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0])
 	var placed := func(fixed: bool) -> Dictionary:
-		for a in m._work.acts:
+		for a: Variant in m._work.acts:
 			var ad: Dictionary = a
 			ad["_natural"] = 4.0
 			ad["_min_length"] = 0.0
@@ -1049,11 +1054,11 @@ func _spare_to_work() -> bool:
 		m._work.begun = {}
 		m._work.last_now = -INF
 		m._work._plan_key = ""
-		m.format.part_by("beats").place(m._work, [{"a": action, "t0": 0.0, "s": 1.0}],
+		(m.format.part_by("beats") as BeatsPart).place(m._work, [{"a": action, "t0": 0.0, "s": 1.0}],
 			{"actions": [action], "spoken": spoken, "cues": [{"name": "trips", "si": 0}],
 			"quiets": []}, said0, said1, est, 0.0)
 		var by := {}
-		for r in m._work.runs:
+		for r: Variant in m._work.runs:
 			by[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r
 		return by
 	var slowed := func(by: Dictionary, nm: String, fixed: float, work: float) -> float:
@@ -1164,9 +1169,9 @@ func _cued() -> bool:
 		t += 0.4
 	f.extend(words)
 	var sched := f.place(parse["actions"], 1.0, 0.25, 0.2)
-	m.format.part_by("beats").place(m._work, sched, parse, f.said0, f.said1, PackedFloat32Array(), 0.0)
+	(m.format.part_by("beats") as BeatsPart).place(m._work, sched, parse, f.said0, f.said1, PackedFloat32Array(), 0.0)
 	var runs := {}
-	for r in m._work.runs:
+	for r: Variant in m._work.runs:
 		runs[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r
 	_ok(runs.size() == 3, "the work's three acts were not all scheduled: %s" % str(runs.keys()))
 	if runs.size() < 3:
@@ -1176,7 +1181,7 @@ func _cued() -> bool:
 	_ok(absf(float(runs["drop"]["t1"]) - float(runs["drop"]["t0"]) - 2.0) < 0.01,
 		"the uncued act before it does not run its own length")
 	var spread_after := 0
-	for a in parse["actions"]:
+	for a: Variant in parse["actions"]:
 		if String((a as Dictionary)["kind"]) == "spread":
 			spread_after = int((a as Dictionary)["after"])
 	var last_word := f.said1[spread_after - 1]
@@ -1293,7 +1298,7 @@ func _write() -> bool:
 ## move, it is let go). The control: carried onto the table, it lies still.
 func _held_up() -> bool:
 	var out := {}
-	for where in ["air", "table"]:
+	for where: Variant in ["air", "table"]:
 		var m := _format()
 		var spec := {"things": [{"name": "jar",
 			"parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "glass"}]}],
@@ -1354,7 +1359,7 @@ func _hinged_not_still() -> bool:
 		m._work.build(raw, 1)
 		var ti: int = m._work._thing_named("chest")
 		var out := {"kept": (m._work.acts as Array).size(), "notes": "; ".join(m._work.notes)}
-		for nm in ["lid", "flap", "drawer", "coin"]:
+		for nm: Variant in ["lid", "flap", "drawer", "coin"]:
 			var wi: int = m._work._work_of(ti, nm)
 			out[nm] = m._work._still("w", wi) if wi >= 0 else null
 		m._root3.free()
@@ -1418,7 +1423,7 @@ const BACK_SPEC := {"things": [
 func _put_back() -> bool:
 	# The lid: laid aside upside down (2-4 s), carried home (6-8 s) - or, the controls, carried to its home point and left
 	# held there over its crock
-	for how in ["home", "to", "held"]:
+	for how: Variant in ["home", "to", "held"]:
 		var m := _format()
 		_stand(m, BACK_SPEC, "crock", Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y - 0.1))
 		var back: Dictionary = {"thing": "crock", "part": "lid", "law": "carry", "lift": 4}
@@ -1483,7 +1488,7 @@ func _put_back() -> bool:
 			rad_to_deg(got.basis.y.angle_to(want.basis.y))])
 	p._root3.free()
 	# The mortar set down by the tray, its box's corner over it - and, the control, over it
-	for over in [false, true]:
+	for over: Variant in [false, true]:
 		var q := _format()
 		_stand(q, BACK_SPEC, "mortar", Vector3(Tables.ORIGIN.x - 0.3, 0.0, Tables.ORIGIN.y - 0.1))
 		_stand(q, BACK_SPEC, "tray", Vector3(Tables.ORIGIN.x + (0.06 if over else 0.086), 0.0, Tables.ORIGIN.y - 0.1))
@@ -1504,7 +1509,7 @@ func _put_back() -> bool:
 ## same carry set `down` says not.
 func _aloft() -> bool:
 	var said := {}
-	for down in [false, true]:
+	for down: Variant in [false, true]:
 		var m := _format()
 		var spec := {"things": [{"name": "jar",
 			"parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "glass"}]}],

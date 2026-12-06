@@ -28,6 +28,7 @@ Ghost's own flags follow the Godot separator: `godot --path . -- <ghost flags>`.
 | `--poses` | `<name>` | Paint a character's key poses (src/world/pose_tool.gd, PoseMaker): a stand-in fitted to its build drawn in each pose on the graphics card as guides, the note's painter painting the character over them and its head four times, then the cut into `poses/` in its puppet's folder. A sheet already painted is kept. Runs with a display (xvfb-run), never `--headless`, save to cut again what is painted. |  |
 | `--poses-again` | `<name>` | As `--poses`, painting every sheet anew. |  |
 | `--guides-only` |  | With `--poses`, draw the guides and stop, painting nothing. |  |
+| `--mouths` |  | With `--poses`, the poses the bank has already, cut again with a sheet of its mouths and shut eyes painted on each view's head where it lacks one (PoseMaker.mouths_lack). |  |
 | `--seed` | `<N>` | Override the session seed (default derives from the audio's own content fingerprint, so the same song replays the same show). |  |
 | `--table` |  | Open the Table mode: a show's brief, its episodes (planned, dealt, painted and written by agents a card or a beat at a time) and the Generative voice that reads them at the table. |  |
 | `--mask-edit` | `<session.json>` | Open the Masking editor on a session (also creates one from a video path). |  |

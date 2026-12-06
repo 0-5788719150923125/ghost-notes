@@ -33,7 +33,7 @@ const TABLE := AABB(Vector3(-0.5, -0.02, -0.3), Vector3(1.0, 0.02, 0.6))
 
 func _init() -> void:
 	# a clean show, at two rates
-	for rate in [30.0, 60.0]:
+	for rate: Variant in [30.0, 60.0]:
 		var clean := ShowAudit.run(_stream(8.0, rate, func(_t: float) -> Dictionary: return {}))
 		_ok(clean.findings().is_empty() and clean.report().contains("clean"),
 			"a clean show breaks no rule at %d frames a second%s" % [int(rate), _said(clean)])
@@ -106,7 +106,7 @@ func _init() -> void:
 				_worst(rushed, "speed")])
 
 	# accel: a step in speed at either rate; the same speed reached smoothly, not
-	for rate in [30.0, 60.0]:
+	for rate: Variant in [30.0, 60.0]:
 		var step := ShowAudit.run(_stream(5.0, rate, func(t: float) -> Dictionary:
 			return {"brush": {"xf": _at(Vector3(-0.6 + maxf(t - 2.0, 0.0) * 1.4, 0.0, -2.0))}}))
 		_ok(step.of("accel").size() >= 1 and step.of("speed").is_empty(),
@@ -167,17 +167,17 @@ func _init() -> void:
 	var sunk_at := func(spot: Callable, ground := false) -> ShowAudit:
 		var frames := _stream(4.0, 30.0, func(t: float) -> Dictionary:
 			return {"cup": {"xf": _at(spot.call(t)), "ground": ground}, "table": {"ground": true}})
-		for f in frames:
+		for f: Variant in frames:
 			(f as Dictionary)["surfaces"] = [top]
 		return ShowAudit.run(frames)
-	var pressed := sunk_at.call(func(t: float) -> Vector3:
+	var pressed: ShowAudit = sunk_at.call(func(t: float) -> Vector3:
 		return Vector3(0.2, -0.29 - clampf(t - 1.0, 0.0, 1.0) * 0.02, -1.0))
-	var set_on := sunk_at.call(func(_t: float) -> Vector3: return Vector3(0.2, -0.29, -1.0))
-	var beneath := sunk_at.call(func(t: float) -> Vector3: return Vector3(0.2, -0.4 - t * 0.01, -1.0))
-	var past := sunk_at.call(func(t: float) -> Vector3: return Vector3(0.7, -0.29 - clampf(t - 1.0, 0.0, 1.0) * 0.02, -1.0))
-	var floor_itself := sunk_at.call(func(t: float) -> Vector3:
+	var set_on: ShowAudit = sunk_at.call(func(_t: float) -> Vector3: return Vector3(0.2, -0.29, -1.0))
+	var beneath: ShowAudit = sunk_at.call(func(t: float) -> Vector3: return Vector3(0.2, -0.4 - t * 0.01, -1.0))
+	var past: ShowAudit = sunk_at.call(func(t: float) -> Vector3: return Vector3(0.7, -0.29 - clampf(t - 1.0, 0.0, 1.0) * 0.02, -1.0))
+	var floor_itself: ShowAudit = sunk_at.call(func(t: float) -> Vector3:
 		return Vector3(0.2, -0.29 - clampf(t - 1.0, 0.0, 1.0) * 0.02, -1.0), true)
-	var built_in := sunk_at.call(func(_t: float) -> Vector3: return Vector3(0.2, -0.305, -1.0))
+	var built_in: ShowAudit = sunk_at.call(func(_t: float) -> Vector3: return Vector3(0.2, -0.305, -1.0))
 	_ok(pressed.of("sunk").size() == 1 and _worst(pressed, "sunk") > 1.5 and _said_has(pressed, "into the table"),
 		"a block pressed down through the table's top is found (%.1f cm)%s" % [_worst(pressed, "sunk"), _said(pressed, "sunk")])
 	_ok(set_on.of("sunk").is_empty() and beneath.of("sunk").is_empty() and past.of("sunk").is_empty()
@@ -212,7 +212,7 @@ func _stream(secs: float, rate: float, change: Callable) -> Array:
 			"table": {"kind": "table", "box": TABLE, "held": false, "xf": _at(Vector3(0.0, -0.3, -1.0))},
 		}
 		var over: Dictionary = change.call(t)
-		for k in over:
+		for k: Variant in over:
 			if not things.has(k):
 				things[k] = {"kind": String(k), "box": BLOCK, "held": false}
 			(things[k] as Dictionary).merge(over[k], true)
@@ -262,7 +262,7 @@ static func _drift(seed: int, t: float) -> Vector3:
 ## The worst of rule [param rule]'s findings in [param a], 0 for none.
 static func _worst(a: ShowAudit, rule: String) -> float:
 	var w := 0.0
-	for f in a.of(rule):
+	for f: Variant in a.of(rule):
 		w = maxf(w, float((f as Dictionary)["worst"]))
 	return w
 

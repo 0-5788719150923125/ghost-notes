@@ -11,34 +11,38 @@ class_name MusicTheory
 
 const NAMES := ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
 
-## The scales and modes: the steps over the tonic, and how each feels.
+## The scales and modes: the steps over the tonic, how each feels, and whether it is a `minor` one (a part playing the key's
+## five notes plays its minor pentatonic, [method five_of]).
 const SCALES := {
 	"major": {"label": "Major", "steps": [0, 2, 4, 5, 7, 9, 11], "blurb": "Ionian: bright and settled, every pop song's home."},
-	"minor": {"label": "Minor", "steps": [0, 2, 3, 5, 7, 8, 10], "blurb": "Aeolian: the natural minor, dark and plain."},
+	"minor": {"label": "Minor", "steps": [0, 2, 3, 5, 7, 8, 10], "blurb": "Aeolian: the natural minor, dark and plain.",
+		"minor": true},
 	"dorian": {"label": "Dorian", "steps": [0, 2, 3, 5, 7, 9, 10],
-		"blurb": "Minor with a raised sixth: wistful, never quite sad."},
+		"blurb": "Minor with a raised sixth: wistful, never quite sad.", "minor": true},
 	"mixolydian": {"label": "Mixolydian", "steps": [0, 2, 4, 5, 7, 9, 10],
 		"blurb": "Major with a flat seventh: rock's and folk's swagger."},
 	"lydian": {"label": "Lydian", "steps": [0, 2, 4, 6, 7, 9, 11],
 		"blurb": "Major with a raised fourth: it floats, never lands."},
-	"phrygian": {"label": "Phrygian", "steps": [0, 1, 3, 5, 7, 8, 10], "blurb": "Minor with a flat second: dark and close."},
+	"phrygian": {"label": "Phrygian", "steps": [0, 1, 3, 5, 7, 8, 10], "blurb": "Minor with a flat second: dark and close.",
+		"minor": true},
 	"harmonic_minor": {"label": "Harmonic minor", "steps": [0, 2, 3, 5, 7, 8, 11],
-		"blurb": "Minor with a leading tone: the old world's drama."},
+		"blurb": "Minor with a leading tone: the old world's drama.", "minor": true},
 	"major_pentatonic": {"label": "Major pentatonic", "steps": [0, 2, 4, 7, 9],
 		"blurb": "Five notes, no two a semitone apart: nothing clashes."},
 	"minor_pentatonic": {"label": "Minor pentatonic", "steps": [0, 3, 5, 7, 10],
-		"blurb": "The blues' five notes: nothing clashes, everything leans."},
+		"blurb": "The blues' five notes: nothing clashes, everything leans.", "minor": true},
 }
 
-## The chord qualities: intervals over the root.
+## The chord qualities: intervals over the root, and whether its third is `minor`.
 const QUALITIES := {
 	"": {"label": "Major", "intervals": [0, 4, 7], "blurb": "A major triad."},
-	"m": {"label": "Minor", "intervals": [0, 3, 7], "blurb": "A minor triad."},
-	"dim": {"label": "Diminished", "intervals": [0, 3, 6], "blurb": "Two minor thirds: tense, wanting to move."},
+	"m": {"label": "Minor", "intervals": [0, 3, 7], "blurb": "A minor triad.", "minor": true},
+	"dim": {"label": "Diminished", "intervals": [0, 3, 6], "blurb": "Two minor thirds: tense, wanting to move.", "minor": true},
 	"aug": {"label": "Augmented", "intervals": [0, 4, 8], "blurb": "Two major thirds: unresolved, dreamlike."},
 	"7": {"label": "Dominant seventh", "intervals": [0, 4, 7, 10], "blurb": "A major triad with a flat seventh: it wants home."},
 	"maj7": {"label": "Major seventh", "intervals": [0, 4, 7, 11], "blurb": "A major triad with a major seventh: soft and open."},
-	"m7": {"label": "Minor seventh", "intervals": [0, 3, 7, 10], "blurb": "A minor triad with a flat seventh: mellow."},
+	"m7": {"label": "Minor seventh", "intervals": [0, 3, 7, 10], "blurb": "A minor triad with a flat seventh: mellow.",
+		"minor": true},
 	"sus2": {"label": "Suspended second", "intervals": [0, 2, 7],
 		"blurb": "No third, a second instead: neither major nor minor."},
 	"sus4": {"label": "Suspended fourth", "intervals": [0, 5, 7],
@@ -92,6 +96,18 @@ static func chord_pcs(root: int, quality: String) -> Array:
 	for i: Variant in Registry.field(QUALITIES, quality, "intervals", [0, 4, 7]):
 		out.append((root + int(i)) % 12)
 	return out
+
+
+## The key's five notes in [param scale]: the minor pentatonic's steps where the scale is minor, else the major's.
+static func five_of(scale: String) -> Array:
+	var five := "minor_pentatonic" if bool(Registry.field(SCALES, scale, "minor", false)) else "major_pentatonic"
+	return SCALES[five]["steps"]
+
+
+## A chord's third (semitones over its root): minor where its [param quality] is, else major - a chord with none played as
+## though it were major.
+static func third_of(quality: String) -> int:
+	return 3 if bool(Registry.field(QUALITIES, quality, "minor", false)) else 4
 
 
 ## A chord's name: "Cmaj7", "Dm".

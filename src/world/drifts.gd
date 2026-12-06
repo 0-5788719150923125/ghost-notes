@@ -165,6 +165,7 @@ const BEYOND := 0.3
 ## as the drift is built ([method build]) - and each life as a frame poses it ([Life]), its bins those of [method build]'s
 ## dictionary.
 class State:
+	var pop: Dictionary = {}      # the population it plans for ([method build])
 	var wind: Dictionary = {}
 	var starts := PackedFloat32Array()
 	var peaks := PackedFloat32Array()
@@ -375,6 +376,7 @@ static func build(fx: Dictionary, stage: Dictionary, salt: int, root: Node3D) ->
 	st.mm = mm
 	st.lives = pop["lives"]
 	st.bins = pop["bins"]
+	st.pop = pop
 	pop["state"] = st
 	# The first may already be on its way down when the show begins
 	var r := _dice(pop, 0, -1, "calm")
@@ -418,10 +420,9 @@ static func _now(pop: Dictionary, st: State, t: float) -> Array:
 	return out
 
 
-## The pieces at [param t], drawn.
-static func tick(pop: Dictionary, t: float) -> void:
-	var st: State = pop["state"]
-	var now := _now(pop, st, t)
+## The pieces of drift [param st] at show time [param t], drawn.
+static func tick(st: State, t: float) -> void:
+	var now := _now(st.pop, st, t)
 	var mm := st.mm
 	for i in now.size():
 		var L: Life = now[i]

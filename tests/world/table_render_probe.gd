@@ -96,8 +96,8 @@ func _run() -> void:
 	subs.document = book
 	format._key = ""
 	format._ensure_doc()
-	var w = format._work
-	var ph = WorkActs.of(w).physics
+	var w: Work = format._work
+	var ph: WorkPhysics = WorkActs.of(w).physics
 	if ph != null:
 		ph.bake_until(at + 2.0)
 	Spectrum.virtual_clock = at
@@ -124,7 +124,7 @@ func _run() -> void:
 		RS.viewport_get_render_info(rid, RS.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RS.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
 	var lights: Array = format.find_children("*", "Light3D", true, false)
 	var casting := 0
-	for l in lights:
+	for l: Variant in lights:
 		casting += 1 if (l as Light3D).shadow_enabled and (l as Light3D).visible else 0
 	print("render: %d lights, %d casting shadows; %d mesh instances; %d viewports under the format" % [lights.size(), casting,
 		format.find_children("*", "GeometryInstance3D", true, false).size(),
@@ -133,11 +133,11 @@ func _run() -> void:
 	# The viewports under the table (a painted surface's canvases): each one's own cost a frame
 	stage.size = split
 	var inner: Array = format.find_children("*", "SubViewport", true, false)
-	for v in inner:
+	for v: Variant in inner:
 		RS.viewport_set_measure_render_time((v as SubViewport).get_viewport_rid(), true)
 	for _i in 30:
 		await get_tree().process_frame
-	for v in inner:
+	for v: Variant in inner:
 		var sv: SubViewport = v
 		var g := 0.0
 		var c := 0.0
@@ -161,7 +161,7 @@ func _run() -> void:
 	view.size = Vector2(screen.size)
 	screen.add_child(view)
 	RS.viewport_set_measure_render_time(screen.get_viewport_rid(), true)
-	for look in [{}, {"bloom": 0.05, "vignette": 0.4}]:
+	for look: Variant in [{}, {"bloom": 0.05, "vignette": 0.4}]:
 		Filters.apply(view, look, view.size)
 		for _i in 20:
 			await get_tree().process_frame
@@ -178,7 +178,7 @@ func _run() -> void:
 		return
 
 	# By size: what grows with the pixels is the graphics card's
-	for size in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]:
+	for size: Variant in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]:
 		stage.size = size
 		_say("%d x %d, as the app draws it" % [size.x, size.y], await _measure())
 
@@ -217,7 +217,7 @@ func _run() -> void:
 		print("render:   (sdfgi %s, tonemap %d, fog %s)"
 			% ["on" if sd else "off", env.tonemap_mode, "on" if env.fog_enabled else "off"])
 	var had: Array = []
-	for l in lights:
+	for l: Variant in lights:
 		had.append((l as Light3D).shadow_enabled)
 		(l as Light3D).shadow_enabled = false
 	_say("  no shadows at all", await _measure())
@@ -227,16 +227,16 @@ func _run() -> void:
 	stage.msaa_3d = Viewport.MSAA_DISABLED
 	var keep := {}
 	if env != null:
-		for k in ["ssil_enabled", "ssao_enabled", "volumetric_fog_enabled", "glow_enabled", "ssr_enabled"]:
+		for k: Variant in ["ssil_enabled", "ssao_enabled", "volumetric_fog_enabled", "glow_enabled", "ssr_enabled"]:
 			keep[k] = env.get(k)
 			env.set(k, false)
-	for l in lights:
+	for l: Variant in lights:
 		(l as Light3D).shadow_enabled = false
 	_say("  all of those out together", await _measure())
 	for i in lights.size():
 		(lights[i] as Light3D).shadow_enabled = bool(had[i])
 	if env != null:
-		for k in keep:
+		for k: Variant in keep:
 			env.set(k, keep[k])
 	stage.msaa_3d = was_msaa
 	# ...and playing, the work ticked each frame, at that size

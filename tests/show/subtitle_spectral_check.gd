@@ -36,7 +36,7 @@ func _bands(sea: SubtitleSea, loud: Dictionary) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(Spectrum.BAND_COUNT)
 	var k := 0
-	for key in SubtitleSea.HARMONICS:
+	for key: Variant in SubtitleSea.HARMONICS:
 		if loud.has(key):
 			for b in range(sea._lo[k], sea._hi[k]):
 				out[b] = float(loud[key])
@@ -49,7 +49,7 @@ func _bands(sea: SubtitleSea, loud: Dictionary) -> PackedFloat32Array:
 func _voice(sea: SubtitleSea, t: float, level: float) -> PackedFloat32Array:
 	var loud := {}
 	var k := 0
-	for key in SubtitleSea.HARMONICS:
+	for key: Variant in SubtitleSea.HARMONICS:
 		var syl := 0.5 + 0.5 * sin(TAU * 4.3 * t + float(k) * 0.9)
 		loud[key] = 0.0 if fmod(t, 2.2) > 1.85 else level * (0.35 + 0.65 * syl * syl)
 		k += 1
@@ -77,7 +77,7 @@ func _colors(sea: SubtitleSea, t: float, eye: float) -> Array:
 func _stirs_and_settles() -> void:
 	var calm := Color.from_hsv(0.6, Subtitles.Overlay.SAT_CALM, Subtitles.Overlay.VAL_CALM)
 	var flare := int(Subtitles.Overlay.FLARE) + 1
-	for level in [0.18, 0.0]:
+	for level: Variant in [0.18, 0.0]:
 		var sea := SubtitleSea.new()
 		_speak(sea, 0.0, 8.0, level)
 		var eye := 14.0 * 8.0
@@ -137,7 +137,7 @@ func _runs_back() -> void:
 
 func _own_hues() -> void:
 	var pulls := {}
-	for key in ["fundamental", "sibilance"]:
+	for key: Variant in ["fundamental", "sibilance"]:
 		var sea := SubtitleSea.new()
 		var t := 0.0
 		while t < 2.0:

@@ -35,6 +35,9 @@ extends "res://tests/probe_case.gd"
 
 const SEEDS := 40
 
+## The words timed as the table look probe times them ([method LookProbe.timeline]).
+const LookProbe := preload("res://tests/world/table_look_probe.gd")
+
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -154,14 +157,14 @@ func _layouts() -> void:
 		"waterfall": [{}, {"comes": "swept"}, {"comes": "swept"}, {"comes": "swept"}, {}],
 		"sideways": [{"lies": "sideways"}, {}, {"lies": "sideways"}],
 	}
-	for name in kinds:
+	for name: Variant in kinds:
 		var bad := 0
 		var shaped := 0
 		for s in range(1, SEEDS + 1):
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash([s, "staging-check"])
 			var cards := _cards(kinds[name])
-			for box in [Vector2.ZERO, Vector2(TableLook.BOX_MAX.x, TableLook.BOX_MAX.z)]:
+			for box: Variant in [Vector2.ZERO, Vector2(TableLook.BOX_MAX.x, TableLook.BOX_MAX.z)]:
 				var slots := CardPositions.staged(cards, rng, TableLook.layout_of(s), box)
 				if slots.size() != cards.size() or not CardPositions.troubles(slots, s, {}, box).is_empty():
 					bad += 1
@@ -204,7 +207,7 @@ func _choreography() -> void:
 		{"name": "d", "comes": "swept"}, {"name": "e", "then": ["tap 2"]}]}}
 	var cards := _cards([{}, {}, {}, {}, {}])
 	var got := PackedStringArray()
-	for m in TableProducer.choreography(plan, cards):
+	for m: Dictionary in TableProducer.choreography(plan, cards):
 		got.append("%s %d-%d" % [m["kind"], int(m.get("card", 0)), int(m.get("last", m.get("card", 0)))])
 	var want := PackedStringArray(["shuffle 0-0", "draw 1-1", "deal 2-2", "fan 3-4", "show 3-3", "show 4-4", "draw 5-5",
 		"tap 2-2", "spread 0-0"])
@@ -255,7 +258,7 @@ func _search_and_linger() -> void:
 		rests = rests and kept.visible and kept.transform.origin.distance_to(seat.origin) < 0.0005 and kept.transform.basis.y.y \
 			> 0.9
 		# (the places the table keeps, `filed`: a headless run's MultiMesh hands back no transform)
-		for filed_xf in cards_part._box_part.stood.get("filed", []):
+		for filed_xf: Variant in cards_part._box_part.stood.get("filed", []):
 			var d := (filed_xf as Transform3D).origin - seat.origin
 			# nothing in its place and nothing on it
 			if Vector2(d.x, d.z).length() < NEAR and d.y > -0.0001:
@@ -278,7 +281,7 @@ func _search_and_linger() -> void:
 		var card := cards_part._box_part.looking
 		var from := card.transform if card != null else Transform3D.IDENTITY
 		var at_rest := false
-		for seat in seats:
+		for seat: Variant in seats:
 			at_rest = at_rest or from.origin.distance_to((seat as Transform3D).origin) < 0.0005
 		_posed(start + span * (float(i) + 0.5) / float(looks))
 		_ok(card != null and cards_part._box_part.looking == card and card.visible and at_rest and from.basis.y.y > 0.9
@@ -314,8 +317,8 @@ func _search_and_linger() -> void:
 	var turn_out := -INF
 	for step in 41:
 		var xf := cards_part._card_poses.searched_xf(0, float(step) / 40.0)
-		for x in [-0.5, 0.5]:
-			for z in [-0.5, 0.5]:
+		for x: Variant in [-0.5, 0.5]:
+			for z: Variant in [-0.5, 0.5]:
 				var past: float = (xf * Vector3(size.x * x, 0.0, size.y * z)).z - inner.end.z
 				turn_out = maxf(turn_out, past)
 				if step == 20:
@@ -358,12 +361,12 @@ func _load(seed: int, positions: Array, plan: Dictionary, series: Array = [],
 			(cards[i] as Dictionary)["series"] = series[i]
 	plan["spread"] = {"positions": positions}
 	var passages: Array = []
-	for m in TableProducer.choreography(plan, cards):
+	for m: Dictionary in TableProducer.choreography(plan, cards):
 		passages.append({"kind": m["kind"], "card": m.get("card", 0), "last": m.get("last", m.get("card", 0)),
 			"text": say if not String(m.get("say", "")).is_empty() else ""})
 	var script := CardReading.compose(passages)
 	var doc := {"show": "staging-check", "seed": seed, "dir": "", "plan": plan, "cards": cards}
-	subs.words = load("res://tests/world/table_look_probe.gd").timeline(CardReading.parse(script), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(CardReading.parse(script), 0.36, Director.intro_hold)
 	subs.document = {"source": script, "title": "Staging Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
@@ -373,7 +376,7 @@ func _load(seed: int, positions: Array, plan: Dictionary, series: Array = [],
 
 ## When card [param k]'s event of kind [param kind] (`how` too, when given) begins.
 func _at(k: int, kind: String, how := "") -> float:
-	for e in (cards_part._times()["events"] as Array)[k]:
+	for e: Variant in (cards_part._times()["events"] as Array)[k]:
 		if String((e as Dictionary)["k"]) == kind and (how.is_empty() or String((e as Dictionary).get("how", "")) == how):
 			return float((e as Dictionary)["t0"])
 	return INF
@@ -466,7 +469,7 @@ func _deck_reversals() -> void:
 ## throughout, and a plain card is the right way up throughout; a card with its text on its back is still turned over to show it.
 ## Out of the box, nothing upside down is turned round on its way out of the file.
 func _righted() -> void:
-	for source in ["deck", "box"]:
+	for source: Variant in ["deck", "box"]:
 		print("-- a card righted in the hand, out of a %s" % source)
 		var deck: Array = []
 		for i in 12:
@@ -506,7 +509,7 @@ func _righted() -> void:
 		_ok(righted > 0.5 and still < -0.5,
 			"the hand turns it the right way up (%.2f); the reversed card stays upside down (%.2f)" % [righted, still])
 		var looked := 0
-		for l in cards_part._card_poses.looks(1, up[1], _at(1, "lay")):
+		for l: Variant in cards_part._card_poses.looks(1, up[1], _at(1, "lay")):
 			looked += 1
 			_ok(float((l as Dictionary)["at"]) >= done, "its back is looked at only once it is the right way up")
 		if source == "box":
@@ -524,7 +527,7 @@ func _righted() -> void:
 			_top_up((cards_part._box_part.stood["at_k"] as Array)[2])]
 		_ok(float(waits[0]) > 0.9 and float(waits[1]) < -0.9 and float(waits[2]) < -0.9,
 			"in the file the upside-down cards stand upside down, the plain one the right way up (%.2f, %.2f, %.2f)" % waits)
-		for k in [1, 2]:
+		for k: Variant in [1, 2]:
 			var t0 := _at(k, "arrive")
 			var until := float(right["at"]) if k == 1 else up[k]
 			var worst := -1.0
@@ -576,7 +579,7 @@ func _box_show() -> void:
 	if cards_part._box_part.stood.is_empty():
 		return
 	var filed := 0
-	for f in cards_part._box_part.files:
+	for f: Variant in cards_part._box_part.files:
 		filed += ((f as MultiMeshInstance3D).multimesh as MultiMesh).instance_count
 	# An open box is filed out, as a shoebox is: the planned cards at least, standing through at least OPEN_FILE_SHARE of its
 	# depth
@@ -589,12 +592,12 @@ func _box_show() -> void:
 	# The text is on the back: the cards nobody drew are printed as the drawn ones are
 	var blanks: Array = ((cards_part._backs[""] as Dictionary).get("blank", []) as Array).map(func(b: Dictionary) -> Material: return b["mat"])
 	var printed := not blanks.is_empty()
-	for f in cards_part._box_part.files:
+	for f: Variant in cards_part._box_part.files:
 		var shown := ((f as MultiMeshInstance3D).multimesh as MultiMesh).mesh.surface_get_material(1)
 		printed = printed and blanks.has(shown) and shown != (cards_part._backs[""] as Dictionary)["mat"]
 	# ...and they are the deck's own cards, the ones the draw left in the box - never a drawn one
 	var left := {}
-	for b in (cards_part._backs[""] as Dictionary).get("blank", []):
+	for b: Variant in (cards_part._backs[""] as Dictionary).get("blank", []):
 		var canvas: CardFaces.Face = (b as Dictionary)["canvas"]
 		printed = printed and canvas.printed and canvas.back and not canvas.anonymous
 		left[String(canvas.card.get("key", ""))] = String(canvas.card.get("name", ""))
@@ -628,7 +631,7 @@ func _box_show() -> void:
 		% [parts.size(), unseen.size()])
 	var front_mats: Array = unseen.map(func(f: Dictionary) -> Material: return f["mat"])
 	var faced := not cards_part._box_part.files.is_empty()
-	for f in cards_part._box_part.files:
+	for f: Variant in cards_part._box_part.files:
 		var mesh: Mesh = ((f as MultiMeshInstance3D).multimesh as MultiMesh).mesh
 		# the front and the back of one card: the same place in both lists
 		faced = faced and front_mats.has(mesh.surface_get_material(0)) and front_mats.find(mesh.surface_get_material(0)) \
@@ -691,7 +694,7 @@ func _box_show() -> void:
 ## ([method CardPose.searched_xf]: the frame may cut the card's border, never its painting).
 func _in_picture(xf: Transform3D) -> bool:
 	var size := TableLook.card_size(format._plan.look)
-	for x in [-0.5, 0.5]:
+	for x: Variant in [-0.5, 0.5]:
 		var p: Variant = Cameras.project(format._plan.cam_base, format._cam.fov, xf * Vector3(size.x * x, 0.0, -size.y * 0.375))
 		if p == null or (p as Vector2).y < 0.0:
 			return false
@@ -713,8 +716,8 @@ func _top_up(xf: Transform3D) -> float:
 func _lowest(xf: Transform3D) -> float:
 	var size := TableLook.card_size(format._plan.look)
 	var low := INF
-	for x in [-0.5, 0.5]:
-		for z in [-0.5, 0.5]:
+	for x: Variant in [-0.5, 0.5]:
+		for z: Variant in [-0.5, 0.5]:
 			low = minf(low, (xf * Vector3(size.x * x, 0.0, size.y * z)).y)
 	return low
 
@@ -756,7 +759,7 @@ func _file_search() -> void:
 			continue
 		var down := card.transform
 		var at_seat := false
-		for seat in seats:
+		for seat: Variant in seats:
 			at_seat = at_seat or down.origin.distance_to((seat as Transform3D).origin) < 0.001
 		if not (card.visible and at_seat
 			and inner.grow(0.002).has_point(Vector3(down.origin.x, inner.get_center().y, down.origin.z))):
@@ -811,8 +814,8 @@ func _file_search() -> void:
 
 ## The card a front's material [param mat] is printed as ([method CardsPart._unseen_fronts]), or {}.
 func _front_of(mat: Material) -> Dictionary:
-	for name in cards_part._backs:
-		for f in (cards_part._backs[name] as Dictionary).get("fronts", []):
+	for name: Variant in cards_part._backs:
+		for f: Variant in (cards_part._backs[name] as Dictionary).get("fronts", []):
 			if (f as Dictionary)["mat"] == mat:
 				return ((f as Dictionary)["canvas"] as CardFaces.Face).card
 	return {}
@@ -889,13 +892,13 @@ func _shoebox_show() -> void:
 		"the shoebox inventory cannot cast a hard shadow into the lid")
 	var keep := CardPositions.deck_keep(format._plan.deck_base, format._plan.box_keep(), format._plan.box_center())
 	var clear := true
-	for s in format._plan.slots:
+	for s: Variant in format._plan.slots:
 		var slot: Dictionary = s
 		if TableLook.footprint(slot["pos"], float(slot["yaw"]), TableLook.card_size(format._plan.look)).intersects(keep):
 			clear = false
 	_ok(clear, "laid cards keep clear of the centered shoebox")
 	var front := true
-	for slot in format._plan.slots:
+	for slot: Variant in format._plan.slots:
 		front = front and (slot["pos"] as Vector3).z > (cards_part._box_part.stood["world"] as AABB).end.z + 0.02
 	_ok(front, "shoebox cards land in front of its near wall")
 	_ok((format._plan.slots[0]["pos"] as Vector3).distance_to(format._plan.slots[1]["pos"]) < 0.015,
@@ -905,9 +908,9 @@ func _shoebox_show() -> void:
 		"a returned card lands on top of a pile inside the box")
 	var events: Array = cards_part._times()["events"]
 	var once := true
-	for card_events in events:
+	for card_events: Variant in events:
 		var lays := 0
-		for event in card_events:
+		for event: Variant in card_events:
 			lays += 1 if String(event["k"]) == "lay" else 0
 		once = once and lays == 1
 	_ok(once, "each shown card has one return movement")
@@ -926,9 +929,9 @@ func _placement_drift() -> void:
 		until = minf(until, float((tm["first"] as Array)[0]))
 	var worst := 0.0
 	var seen := 0
-	for m in cards_part._shuffles.moves:
+	for m: Variant in cards_part._shuffles.moves:
 		var d: Dictionary = m
-		for f in [0.0, 0.3, 0.6, 1.0, 1.01]:
+		for f: Variant in [0.0, 0.3, 0.6, 1.0, 1.01]:
 			# a move's times are seconds into the shuffle; the deck is asked at show time
 			var u := float(tm["shuffle"]) + float(d["t0"]) + float(d["dur"]) * float(f)
 			if u >= until:
@@ -949,7 +952,7 @@ func _loose_box() -> void:
 	var poses: Array = (_box_poses())
 	var xs: Array = []
 	var angles: Array = []
-	for xf in poses:
+	for xf: Variant in poses:
 		var t: Transform3D = xf
 		xs.append(t.origin.x)
 		angles.append(atan2(t.basis.x.z, t.basis.x.x))
@@ -987,7 +990,7 @@ func _open_loose_box() -> void:
 	_load(47, [{}, {}, {}], {"look": {"candles": 0},
 		"staging": {"source": "box", "box_style": "open", "contents": "loose"}, "deck": deck})
 	var filed := 0
-	for f in cards_part._box_part.files:
+	for f: Variant in cards_part._box_part.files:
 		filed += ((f as MultiMeshInstance3D).multimesh as MultiMesh).instance_count
 	# (a card a search looks at is one of the twelve, kept in its place)
 	var kept := filed + cards_part._cards.size() + cards_part._box_part.searched.size()
@@ -1002,7 +1005,7 @@ const NEAR := 0.03
 ## Whether a card in the box lies over [param at], in its pile ([param but] aside: the drawn cards' own
 ## places).
 func _buried(at: Vector3, but: Array = []) -> bool:
-	for xf in _box_poses():
+	for xf: Variant in _box_poses():
 		var o: Vector3 = (xf as Transform3D).origin
 		if but.has(xf) or o.is_equal_approx(at):
 			continue
@@ -1033,12 +1036,12 @@ func _laid_over_box() -> void:
 	for s in range(1, SEEDS + 1):
 		var lay := TableLook.layout_of(s)
 		var col := CardPositions.deck_keep(lay["deck"], size)
-		for n in [6, 7, 8]:
+		for n: Variant in [6, 7, 8]:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash([s, n, "behind-box"])
 			var boxed := CardPositions.staged(_cards(_plain(n)), rng, lay, size)
 			var zs := {}
-			for sl in boxed:
+			for sl: Variant in boxed:
 				var foot := TableLook.footprint(sl["pos"], float(sl["yaw"]), CardPositions.CARD)
 				zs[snappedf(foot.get_center().y, 0.05)] = true
 				if foot.position.x < col.end.x - 0.001 and foot.end.x > col.position.x + 0.001 and foot.position.y < col.end.y:
@@ -1046,7 +1049,7 @@ func _laid_over_box() -> void:
 			if zs.size() >= 2:
 				rows_of_two += 1
 			rng.seed = hash([s, n, "behind-box"])
-			for sl in CardPositions.seeded(n, rng, lay):
+			for sl: Variant in CardPositions.seeded(n, rng, lay):
 				var foot := TableLook.footprint(sl["pos"], float(sl["yaw"]), CardPositions.CARD)
 				if foot.position.x < col.end.x - 0.001 and foot.end.x > col.position.x + 0.001 and foot.position.y < col.end.y:
 					oracle += 1
@@ -1058,10 +1061,10 @@ func _laid_over_box() -> void:
 	var cloth := Rect2(CardPositions.CLOTH_MIDDLE - CardPositions.CLOTH * 0.5, CardPositions.CLOTH).grow(-CardPositions.HEM)
 	for s in range(1, SEEDS + 1):
 		var lay := TableLook.layout_of(s)
-		for n in [9, 10, 11, 12]:
+		for n: Variant in [9, 10, 11, 12]:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash([s, n, "behind-box"])
-			for sl in CardPositions.staged(_cards(_plain(n)), rng, lay, size):
+			for sl: Variant in CardPositions.staged(_cards(_plain(n)), rng, lay, size):
 				if not cloth.encloses(TableLook.footprint(sl["pos"], float(sl["yaw"]), CardPositions.CARD)):
 					off_cloth += 1
 	_ok(off_cloth == 0, "every card of a long spread beside the box lies on the cloth (%d did not)" % off_cloth)
@@ -1103,8 +1106,8 @@ func _clips_box(from: Transform3D, to: Transform3D, lift: Callable, world: AABB)
 		xf.origin.y += float(lift.call(f))
 		var lo := Vector3(INF, INF, INF)
 		var hi := Vector3(-INF, -INF, -INF)
-		for cx in [-0.5, 0.5]:
-			for cz in [-0.5, 0.5]:
+		for cx: Variant in [-0.5, 0.5]:
+			for cz: Variant in [-0.5, 0.5]:
 				var p := xf * Vector3(cx * CardPositions.CARD.x, 0.0, cz * CardPositions.CARD.y)
 				lo = lo.min(p)
 				hi = hi.max(p)
@@ -1151,9 +1154,9 @@ func _front_details() -> void:
 		CardFaces.front_window({}, true).size.y < CardFaces.window().size.y,
 		"the face reserves room below the picture for printed details")
 	var filed := {"First": 0, "Second": 0}
-	for inst in cards_part._box_part.files:
+	for inst: Variant in cards_part._box_part.files:
 		var mm: MultiMesh = (inst as MultiMeshInstance3D).multimesh
-		for name in filed:
+		for name: Variant in filed:
 			if mm.mesh.surface_get_material(1) == (cards_part._backs[name] as Dictionary)["mat"]:
 				filed[name] += mm.instance_count
 	var undrawn_n: int = int(filed["First"]) + int(filed["Second"])
@@ -1166,7 +1169,7 @@ func _front_details() -> void:
 ## (a card's half length round from where they are drawn) when further.
 func _off_card(e: Transform3D, card: MeshInstance3D) -> float:
 	var d := card.transform.origin.distance_to(e.origin)
-	for ax in [0, 2]:
+	for ax: Variant in [0, 2]:
 		d = maxf(d, (card.transform.basis[ax].normalized() - e.basis[ax].normalized()).length() * CardPositions.CARD.y * 0.5)
 	return d if card.visible else INF
 
@@ -1175,9 +1178,9 @@ func _off_card(e: Transform3D, card: MeshInstance3D) -> float:
 ## `[meters, what]`.
 func _worst_off(moments: Array, fx: Dictionary) -> Array:
 	var worst := [0.0, "nothing"]
-	for m in moments:
+	for m: Variant in moments:
 		var mo: Dictionary = m
-		for p in Effects.births(fx, [mo], 7):
+		for p: Variant in Effects.births(fx, [mo], 7):
 			var born := float((p as Dictionary)["born"])
 			_posed(born)
 			var off := _off_card(Effects._along(mo["path"], born), cards_part._cards[int(mo["card"])])
@@ -1200,7 +1203,7 @@ func _bursts() -> void:
 			{"look": {"candles": 0}, "staging": {"source": "box", "text": "back"}}, long],
 		["a jumper's show", 14, [{"jumper": true}, {}], deck, long],
 	]
-	for epi in episodes:
+	for epi: Variant in episodes:
 		var plan: Dictionary = (epi[3] as Dictionary).duplicate(true)
 		_load(int(epi[1]), epi[2], plan, [], String(epi[4]))
 		cards_part._spin_wanted = true
@@ -1210,7 +1213,7 @@ func _bursts() -> void:
 		var moments := cards_part.air_moments()
 		var seen := PackedStringArray()
 		var worst := [0.0, "nothing"]
-		for name in moments:
+		for name: Variant in moments:
 			var on: Array = (moments[name] as Array).filter(func(m: Dictionary) -> bool: return int(m.get("card", -1)) >= 0)
 			if on.is_empty():
 				continue
@@ -1275,7 +1278,7 @@ func _pile_measure(piles: Array, size: Vector2) -> Dictionary:
 	var ragged := 0.0
 	var kept := true
 	var rows := {}
-	for p in piles:
+	for p: Variant in piles:
 		var cards: Array = (p as Dictionary)["cards"]
 		var plot: Rect2 = (p as Dictionary)["rect"]
 		low = mini(low, cards.size())
@@ -1283,7 +1286,7 @@ func _pile_measure(piles: Array, size: Vector2) -> Dictionary:
 		if cards.is_empty():
 			continue
 		var first: Vector3 = (cards[0] as Transform3D).origin
-		for xf in cards:
+		for xf: Variant in cards:
 			var t: Transform3D = xf
 			ragged = maxf(ragged, Vector2(t.origin.x - first.x, t.origin.z - first.z).length())
 			var foot := TableLook.footprint(t.origin, atan2(-t.basis.x.z, t.basis.x.x), size)
@@ -1293,7 +1296,7 @@ func _pile_measure(piles: Array, size: Vector2) -> Dictionary:
 			rows[row] = []
 		(rows[row] as Array).append(first.x)
 	var steps: Array = []
-	for row in rows:
+	for row: Variant in rows:
 		var xs: Array = rows[row]
 		xs.sort()
 		for i in range(1, xs.size()):
@@ -1311,13 +1314,13 @@ func _piles() -> void:
 	var kept := true
 	var whole := true
 	for seed in SEEDS:
-		for mess in [CardPositions.PILES_NEAT, 1.0]:
+		for mess: Variant in [CardPositions.PILES_NEAT, 1.0]:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = seed
 			var piles := CardPositions.box_piles(inner, size, 600, 0.00072, float(mess), rng)
 			var m := _pile_measure(piles, size)
 			var count := 0
-			for p in piles:
+			for p: Variant in piles:
 				count += ((p as Dictionary)["cards"] as Array).size()
 			whole = whole and count == 600
 			kept = kept and bool(m["kept"])
@@ -1349,8 +1352,8 @@ func _through(from: Array, to: Array) -> int:
 			if a == b or from[a] == null or to[a] == null or from[b] == null or to[b] == null:
 				continue
 			var hit := false
-			for gx in [-0.96, 0.0, 0.96]:
-				for gz in [-0.96, -0.5, 0.0, 0.5, 0.96]:
+			for gx: Variant in [-0.96, 0.0, 0.96]:
+				for gz: Variant in [-0.96, -0.5, 0.0, 0.5, 0.96]:
 					var p := Vector3(float(gx) * half.x, 0.0, float(gz) * half.y)
 					var was: Vector3 = (from[b] as Transform3D).affine_inverse() * ((from[a] as Transform3D) * p)
 					var now: Vector3 = (to[b] as Transform3D).affine_inverse() * ((to[a] as Transform3D) * p)
@@ -1364,7 +1367,7 @@ func _through(from: Array, to: Array) -> int:
 
 func _seen() -> Array:
 	var out: Array = []
-	for c in cards_part._cards:
+	for c: Variant in cards_part._cards:
 		out.append((c as MeshInstance3D).transform if (c as MeshInstance3D).visible else null)
 	return out
 

@@ -151,12 +151,14 @@ func _run() -> void:
 		if take.get("bookend") is Dictionary else Director.intro_hold
 	Director.intro_hold = held_in
 	subs.words = take.get("words", [])
+	# ...and its phones, as an export's sidecar hands them: what every drawn mouth says
+	subs.phones = take.get("phones", []) if take.get("phones") is Array else []
 	# ...or the episode's script as it stands now (`--script`), its words timed from the plan's own estimate (a take carries the
 	# script it was exported from)
 	var from_script := _arg(args, "script", "") != ""
 	if from_script:
 		book["source"] = FileAccess.get_file_as_string(src_dir.path_join("script.md"))
-		for key in ["start_words", "start_index", "start_time"]:
+		for key: Variant in ["start_words", "start_index", "start_time"]:
 			book.erase(key)
 		subs.words = []
 	# ...or, played live, a sentence at a time, its words arriving `--ahead` seconds before its first is said, and the bake on a
@@ -208,7 +210,7 @@ func _run() -> void:
 			await get_tree().process_frame
 			if i == 0:
 				var spent := PackedStringArray()
-				for key in format._work.profile:
+				for key: Variant in format._work.profile:
 					if int(format._work.profile[key]) > 20000:
 						spent.append("%s %.0f ms" % [key, int(format._work.profile[key]) / 1000.0])
 				if not spent.is_empty():
@@ -226,7 +228,7 @@ func _run() -> void:
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
+	(format.format.part_by("beats") as BeatsPart).place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 	var w: Work = format._work
 	var ph: WorkPhysics = WorkActs.of(w).physics
@@ -234,16 +236,16 @@ func _run() -> void:
 	# run)
 	if _arg(args, "phases", "") != "" and WorkActs.of(w).paint != null:
 		var want := _arg(args, "phases", "")
-		for r in w.runs:
+		for r: Variant in w.runs:
 			var a: Dictionary = w.acts[int((r as Dictionary)["i"])]
 			if String(a["name"]) != want:
 				continue
-			for tr in a["tracks"]:
+			for tr: Variant in a["tracks"]:
 				if String((tr as Dictionary).get("law", "")) != "paint":
 					continue
 				var pl: Dictionary = WorkActs.of(w).paint.plan_of(tr, float(r["t1"]) - float(r["t0"]))
 				print("  phases of %s (%.2f - %.2f):" % [want, float(r["t0"]), float(r["t1"])])
-				for phz in pl["phases"]:
+				for phz: Variant in pl["phases"]:
 					var pd: Dictionary = phz
 					print("    %-6s %-8s %8.2f - %8.2f  (show %8.2f - %8.2f)"
 						% [String(pd["kind"]), String(pd.get("el", "")), float(pd["a"]), float(pd["b"]), float(r["t0"])
@@ -257,7 +259,7 @@ func _run() -> void:
 	# ...each thing the table moved from where it was written, how far and why (`--placed`: [method TableThings.blueprint])
 	if _arg(args, "placed", "") != "":
 		var bp := format.blueprint()
-		for th in bp.get("things", []):
+		for th: Variant in bp.get("things", []):
 			var d: Dictionary = th
 			var at: Vector2 = d["at"]
 			var front: Vector2 = d["front"]
@@ -266,7 +268,7 @@ func _run() -> void:
 			if float(d.get("moved", 0.0)) > 0.0005:
 				print("  placed: %s moved %.1f cm - %s"
 					% [String(d["name"]), float(d["moved"]) * 100.0, String(d.get("why", ""))])
-		for u in bp.get("unstood", []):
+		for u: Variant in bp.get("unstood", []):
 			print("  placed: %s not stood - %s"
 				% [String((u as Dictionary).get("name", "")), String((u as Dictionary).get("why", ""))])
 	# ...how far each painting tool is held off its surface (`--held`): each program's held keys' stand-off, where the surface is
@@ -274,7 +276,7 @@ func _run() -> void:
 	if _arg(args, "held", "") != "" and WorkActs.of(w).paint != null:
 		for si in WorkActs.of(w).paint.skins.size():
 			var sd: Dictionary = WorkActs.of(w).paint.skins[si]
-			for key in (sd.get("held", {}) as Dictionary):
+			for key: Variant in (sd.get("held", {}) as Dictionary):
 				var kept: Dictionary = sd["held"][key]
 				var hs: PackedVector4Array = kept.get("held", PackedVector4Array())
 				var most := 0.0
@@ -292,7 +294,7 @@ func _run() -> void:
 					hs.size(), over, most * 1000.0, arcs_over, arc_most * 1000.0])
 				# ...and where each key stood off is, on the surface (millimeters) - its program's own key
 				var prog_keys: Array = []
-				for made in WorkActs.of(w).paint._made.values():
+				for made: Variant in WorkActs.of(w).paint._made.values():
 					var pp: Dictionary = (made as Dictionary).get("program", {})
 					if not pp.is_empty() and String(key).begins_with(String(pp.get("id", "")) + "|"):
 						prog_keys = pp["keys"]
@@ -311,12 +313,12 @@ func _run() -> void:
 		get_tree().quit(1)
 		return
 	var end := 0.0
-	for r in w.runs:
+	for r: Variant in w.runs:
 		end = maxf(end, float((r as Dictionary)["t1"]))
 	end += 5.0
 	var t_to := _arg(args, "to", str(end)).to_float()
 	if _arg(args, "acts", "") != "":
-		for r in w.runs:
+		for r: Variant in w.runs:
 			var a: Dictionary = w.acts[int((r as Dictionary)["i"])]
 			print("  act %-22s %7.2f - %7.2f  %s"
 				% [a["name"], float(r["t0"]), float(r["t1"]), String(a.get("about", "")).left(80)])
@@ -334,7 +336,7 @@ func _run() -> void:
 			if nm.contains(String(word).to_lower()) and ph._rigid_of.has(-1 - ti):
 				picks.append({"label": "thing: " + nm, "wi": -1, "ti": ti})
 				break
-	for p in picks:
+	for p: Variant in picks:
 		var key := int((p as Dictionary)["wi"]) if int((p as Dictionary)["wi"]) >= 0 else -1 - int((p as Dictionary)["ti"])
 		print("  watching %s (%s)"
 			% [(p as Dictionary)["label"], "a rigid body" if ph._rigid_of.has(key)
@@ -344,7 +346,7 @@ func _run() -> void:
 		var lead := _arg(args, "heard", "12").to_float()
 		lead = 12.0 if lead <= 1.0 else lead
 		var last_word := 0.0
-		for wd in all_words:
+		for wd: Variant in all_words:
 			last_word = maxf(last_word, float((wd as Dictionary)["t1"]))
 		var s_at := 0.0
 		var plans := 0
@@ -369,7 +371,7 @@ func _run() -> void:
 					% [s_at, plans, float(Time.get_ticks_msec() - clock) / 1000.0, ph.baked_to()])
 			s_at += 0.25
 		end = 0.0
-		for r in w.runs:
+		for r: Variant in w.runs:
 			end = maxf(end, float((r as Dictionary)["t1"]))
 		end += 5.0
 		t_to = _arg(args, "to", str(end)).to_float()
@@ -380,7 +382,7 @@ func _run() -> void:
 			rs.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
 			var hand_end := -INF
 			var gaps := 0
-			for r in rs:
+			for r: Variant in rs:
 				var a: Dictionary = w.acts[int((r as Dictionary)["i"])]
 				if hand_end > -INF and float(r["t0"]) - hand_end > 8.0:
 					print("    IDLE %.1f s (%.1f - %.1f)" % [float(r["t0"]) - hand_end, hand_end, float(r["t0"])])
@@ -388,10 +390,11 @@ func _run() -> void:
 				# ...and the hand put down inside its act: an act longer than its work puts its tool back and stands still to its
 				# end ([method WorkPaint.plan_of]'s `still`)
 				var done := float(r["t1"])
-				for tr in a["tracks"]:
+				for tr: Variant in a["tracks"]:
 					if String((tr as Dictionary)["law"]) != "paint":
 						continue
-					for phz in (WorkActs.of(w).paint.plan_of(tr, float(r["t1"]) - float(r["t0"])) as Dictionary).get("phases",
+					for phz: Variant in (WorkActs.of(w).paint.plan_of(tr, float(r["t1"])
+						- float(r["t0"])) as Dictionary).get("phases",
 						[]):
 						if String((phz as Dictionary)["kind"]) == "still":
 							done = minf(done, float(r["t0"]) + float((phz as Dictionary)["a"]))
@@ -412,7 +415,7 @@ func _run() -> void:
 		w.profiling = true
 		ph.profiling_drawn = true
 		ph.drawn_profile = {}
-		for mode in ["static", "work", "format"]:
+		for mode: Variant in ["static", "work", "format"]:
 			var cpu_us := 0
 			var started := Time.get_ticks_usec()
 			for k in 60:
@@ -430,9 +433,9 @@ func _run() -> void:
 				% [mode, at, cpu_us / 60000.0, (Time.get_ticks_usec() - started) / 60000.0])
 			if mode == "work" and not w.profile.is_empty():
 				var parts := PackedStringArray()
-				for key in w.profile:
+				for key: Variant in w.profile:
 					parts.append("%s %.2f ms" % [key, int(w.profile[key]) / 60000.0])
-				for key in ph.drawn_profile:
+				for key: Variant in ph.drawn_profile:
 					parts.append("%s %.2f ms" % [key, int(ph.drawn_profile[key]) / 60000.0])
 				print("    the work's frame: " + ", ".join(parts))
 				w.profile = {}
@@ -445,7 +448,7 @@ func _run() -> void:
 		var sp_at := _arg(args, "spoken", "").split(",")
 		var spoken_all: PackedStringArray = format._plan.parse.get("spoken", PackedStringArray())
 		var marks := {}
-		for c in format._plan.parse.get("cues", []):
+		for c: Variant in format._plan.parse.get("cues", []):
 			marks[int((c as Dictionary)["si"])] = String((c as Dictionary)["name"])
 		var line := PackedStringArray()
 		for si in range(String(sp_at[0]).to_int(), mini(String(sp_at[1]).to_int(), spoken_all.size())):
@@ -464,10 +467,10 @@ func _run() -> void:
 		while ts <= te:
 			ph.bake_until(ts)
 			var acting := PackedStringArray()
-			for r in w.runs:
+			for r: Variant in w.runs:
 				if ts >= float((r as Dictionary)["t0"]) and ts < float((r as Dictionary)["t1"]):
 					acting.append(String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]))
-			for p in picks:
+			for p: Variant in picks:
 				var pd: Dictionary = p
 				var key := int(pd["wi"]) if int(pd["wi"]) >= 0 else -1 - int(pd["ti"])
 				if ph._loose_of.has(key):
@@ -541,19 +544,19 @@ func _run() -> void:
 	if _arg(args, "carry-cost", "") != "":
 		var act_name := _arg(args, "carry-cost", "")
 		w.profiling = true
-		for ch in w._chan:
-			for e in w._chan[ch]:
+		for ch: Variant in w._chan:
+			for e: Variant in w._chan[ch]:
 				var ed: Dictionary = e
 				if String(ed.get("act", "")) != act_name:
 					continue
-				for at in [["end", float(ed["s1"])], ["middle", (float(ed["s0"]) + float(ed["s1"])) * 0.5]]:
-					for key in ["_down", "_clear", "_clear_path", "_room", "_rise", "_pour", "_dip", "_entry"]:
+				for at: Variant in [["end", float(ed["s1"])], ["middle", (float(ed["s0"]) + float(ed["s1"])) * 0.5]]:
+					for key: Variant in ["_down", "_clear", "_clear_path", "_room", "_rise", "_pour", "_dip", "_entry"]:
 						ed.erase(key)
 					w.profile = {}
 					var c0 := Time.get_ticks_usec()
 					w._eval_entry(ed, float(at[1]) - float(ed["t0"]), float(at[1]))
 					var parts := PackedStringArray()
-					for key in w.profile:
+					for key: Variant in w.profile:
 						parts.append("%s %.0f ms" % [key, int(w.profile[key]) / 1000.0])
 					print("  %s %s (%s) at its %s: %.0f ms  [%s]"
 						% [act_name, ch, String((ed["track"] as Dictionary).get("law", "")), at[0],
@@ -616,7 +619,7 @@ func _run() -> void:
 				"STOOD" if format._work == was_work else "was BUILT AGAIN", float(second["waited"]), Time.get_ticks_msec()
 					- started, str(second["against"])])
 			if _arg(args, "acts", "") != "":
-				for r in format._work.runs:
+				for r: Variant in format._work.runs:
 					var a: Dictionary = format._work.acts[int((r as Dictionary)["i"])]
 					print("  act %-22s %7.2f - %7.2f" % [a["name"], float(r["t0"]), float(r["t1"])])
 		Spectrum.virtual_clock = -1.0
@@ -648,14 +651,14 @@ func _run() -> void:
 			n += 1
 			if ms > 50.0:
 				var parts := PackedStringArray()
-				for key in w.profile:
+				for key: Variant in w.profile:
 					if int(w.profile[key]) > 2000:
 						parts.append("%s %.0f ms" % [key, int(w.profile[key]) / 1000.0])
-				for key in ph.drawn_profile:
+				for key: Variant in ph.drawn_profile:
 					if int(ph.drawn_profile[key]) > 2000:
 						parts.append("%s %.0f ms" % [key, int(ph.drawn_profile[key]) / 1000.0])
 				var acting := PackedStringArray()
-				for r in w.runs:
+				for r: Variant in w.runs:
 					if s >= float((r as Dictionary)["t0"]) - 0.5 and s < float((r as Dictionary)["t1"]) + 0.5:
 						acting.append(String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]))
 				print("  STALL at %7.2f s: %6.0f ms  [%s]  (%s)" % [s, ms, ", ".join(parts), ", ".join(acting)])
@@ -676,7 +679,7 @@ func _run() -> void:
 			Spectrum.current.time = t_gap
 			format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 			await get_tree().process_frame
-			for p in picks:
+			for p: Variant in picks:
 				print("  gap %.1f s %s" % [t_gap, _drawn_gap(w, p)])
 		Spectrum.virtual_clock = -1.0
 		print("episode_bake_probe: done")
@@ -726,7 +729,7 @@ func _run() -> void:
 			var keys := ph.profile.keys()
 			keys.sort()
 			var parts := PackedStringArray()
-			for key in keys:
+			for key: Variant in keys:
 				var v := int(ph.profile[key])
 				parts.append(("%s %d" % [key, v]) if String(key).begins_with("why") or String(key) == "frames asked"
 					else ("%s %.2f s" % [key, v / 1e6]))
@@ -766,10 +769,10 @@ func _run() -> void:
 	while s <= t_to:
 		var line := PackedStringArray()
 		var acts_now := PackedStringArray()
-		for r in w.runs:
+		for r: Variant in w.runs:
 			if s >= float((r as Dictionary)["t0"]) and s < float((r as Dictionary)["t1"]):
 				acts_now.append(String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]))
-		for p in picks:
+		for p: Variant in picks:
 			line.append(_pose_line(w, ph, p, s))
 		var f: Variant = ph.frame_at(s)
 		if f is Dictionary:
@@ -784,14 +787,14 @@ func _run() -> void:
 			var streams: Array = (f as Dictionary).get("streams", [])
 			if not streams.is_empty():
 				var lo := INF
-				for st in streams:
+				for st: Variant in streams:
 					for pt in ((st as Dictionary)["pts"] as PackedVector3Array):
 						lo = minf(lo, pt.y)
 				line.append("%d stream(s) in the air, the lowest at %.1f cm" % [streams.size(), lo * 100.0])
 		print("%7.2f [%s] %s" % [s, ",".join(acts_now), " | ".join(line)])
 		s += every
 	# each pour's plan, as the bake made it: where its lip was held, against the mouth it poured into
-	for k in ph._held:
+	for k: Variant in ph._held:
 		var h: Variant = ph._held[k]
 		if h is Dictionary and (h as Dictionary).get("_pour") is Dictionary \
 			and not ((h as Dictionary)["_pour"] as Dictionary).is_empty():
@@ -802,13 +805,13 @@ func _run() -> void:
 					* 100.0,
 				ph.twin._mouth_of(String(tr.get("into")), float((h as Dictionary)["t0"]))])
 	# each act's report, as the puppeteer would be told it
-	for r in w.runs:
+	for r: Variant in w.runs:
 		if float(r["t1"]) > t_to or float(r["t1"]) < t_from:
 			continue
 		var a: Dictionary = w.acts[int((r as Dictionary)["i"])]
 		# ...each pour judged against what it was meant for, as `act` judges it ([method Work.check])
 		var pours: Array = []
-		for tr in a["tracks"]:
+		for tr: Variant in a["tracks"]:
 			var td: Dictionary = tr
 			if String(td.get("law", "")) == "pour" and (td.has("_ti") or td.has("_wi")):
 				pours.append({"label": String(td.get("thing", "")),
@@ -866,8 +869,8 @@ func _drawn_gap(w: Work, p: Dictionary) -> String:
 	var own: Array = []
 	var others := PackedVector3Array()
 	var names: Array = []   # [first face, label]
-	for th in w.things:
-		for m in (th as Dictionary)["meshes"]:
+	for th: Variant in w.things:
+		for m: Variant in (th as Dictionary)["meshes"]:
 			var mi := m as MeshInstance3D
 			if mi == null or mi.mesh == null or not mi.is_visible_in_tree():
 				continue
@@ -887,7 +890,7 @@ func _drawn_gap(w: Work, p: Dictionary) -> String:
 	var least := INF
 	var at := Vector3.ZERO
 	var onto := "the table"
-	for mi in own:
+	for mi: Variant in own:
 		var xf := w._world_of(mi)
 		var seen := {}
 		for q in (mi as MeshInstance3D).mesh.get_faces():
@@ -905,7 +908,7 @@ func _drawn_gap(w: Work, p: Dictionary) -> String:
 					drop = v.y - hy
 					var fi := int(hit.get("face_index", -1))
 					what = "?"
-					for nm in names:
+					for nm: Variant in names:
 						if fi >= int((nm as Array)[0]):
 							what = String((nm as Array)[1])
 			if drop < least:
@@ -953,14 +956,14 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 		(out["over"] as Array)[1] += 1 if ms > 100.0 else 0
 		if ms > 50.0:
 			var parts := PackedStringArray()
-			for key in w.profile:
+			for key: Variant in w.profile:
 				if int(w.profile[key]) > 2000:
 					parts.append("%s %.0f ms" % [key, int(w.profile[key]) / 1000.0])
-			for key in ph.drawn_profile:
+			for key: Variant in ph.drawn_profile:
 				if int(ph.drawn_profile[key]) > 2000:
 					parts.append("%s %.0f ms" % [key, int(ph.drawn_profile[key]) / 1000.0])
 			var acting := PackedStringArray()
-			for r in w.runs:
+			for r: Variant in w.runs:
 				if format._now >= float((r as Dictionary)["t0"]) - 0.5 and format._now < float((r as Dictionary)["t1"]) + 0.5:
 					acting.append(String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]))
 			print("  STALL at %7.2f s: %6.0f ms, baked to %7.2f s%s  [%s]  (%s)"
@@ -981,7 +984,7 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 				if line != String(out.get("liq_was", "")):
 					out["liq_was"] = line
 					print("  LIQ %7.2f s (baked to %.2f): %s" % [format._now, ph.baked_to(), line])
-		for p in picks:
+		for p: Variant in picks:
 			var pd: Dictionary = p
 			var node: Node3D = (w.works[int(pd["wi"])] as Dictionary)["node"] if int(pd["wi"]) >= 0 \
 				else (w.things[int(pd["ti"])] as Dictionary)["node"]
@@ -1048,7 +1051,7 @@ func _series(w: Work, ph: WorkPhysics, t_to: float) -> Dictionary:
 	var items := {}
 	var keys: Array = []
 	var seen := {}
-	for key in ph._rigid_of.keys() + ph._loose_of.keys():
+	for key: Variant in ph._rigid_of.keys() + ph._loose_of.keys():
 		var label := _series_label(w, ph, int(key))
 		var n := int(seen.get(label, 0))
 		seen[label] = n + 1
@@ -1057,7 +1060,7 @@ func _series(w: Work, ph: WorkPhysics, t_to: float) -> Dictionary:
 	while s <= t_to:
 		ts.append(s)
 		var fr: Variant = ph.frame_at(s)
-		for pair in keys:
+		for pair: Variant in keys:
 			var pose: Variant = ph.pose_of(int(pair[0]), s)
 			var xf: Transform3D = pose if pose != null else Transform3D()
 			var q := xf.basis.orthonormalized().get_rotation_quaternion()
@@ -1098,7 +1101,7 @@ func _series_against(mine: Dictionary, other: Dictionary) -> void:
 	var ta: PackedFloat32Array = mine["t"]
 	var n := mini(ta.size(), (other["t"] as PackedFloat32Array).size())
 	var said := 0
-	for label in mine["items"]:
+	for label: Variant in mine["items"]:
 		if not (other["items"] as Dictionary).has(label):
 			print("  APART %s: the other has none" % label)
 			said += 1
@@ -1148,7 +1151,7 @@ func _series_against(mine: Dictionary, other: Dictionary) -> void:
 ## it fell from and to.
 func _streams_said(ph: WorkPhysics) -> void:
 	var by := {}
-	for p in ph.parcels:
+	for p: Variant in ph.parcels:
 		var pd: Dictionary = p
 		var key := "%s -> %s" \
 			% [ph._liquid_label(int(pd["from"])).get_slice("'s ", 1), ph._liquid_label(int(pd["into"])).get_slice("'s ", 1)
@@ -1159,7 +1162,7 @@ func _streams_said(ph: WorkPhysics) -> void:
 		b["vol"] = float(b["vol"]) + float(pd["vol"])
 		b["t1"] = float(pd["t0"])
 		b["p1"] = pd["p"]
-	for key in by:
+	for key: Variant in by:
 		var b: Dictionary = by[key]
 		print("  STREAM %s: %.1f ml from %.2f to %.2f s, left from %s to %s"
 			% [key, float(b["vol"]) * 1e6, float(b["t0"]), float(b["t1"]),
@@ -1167,7 +1170,7 @@ func _streams_said(ph: WorkPhysics) -> void:
 			str(((b["p1"] as Vector3) * 100.0).snapped(Vector3.ONE * 0.1))])
 	# ...and where what nothing caught stopped: on what, how far down
 	var lost := 0
-	for p in ph.parcels:
+	for p: Variant in ph.parcels:
 		var pd: Dictionary = p
 		if int(pd["into"]) < 0:
 			lost += 1
@@ -1207,7 +1210,7 @@ func _words_of_plan(pace: float) -> Array:
 func _arrived(words: Array, ahead: float, s: float) -> Array:
 	var out: Array = []
 	var first := {}
-	for wd in words:
+	for wd: Variant in words:
 		var si := int((wd as Dictionary).get("sentence", 0))
 		if not first.has(si):
 			first[si] = float((wd as Dictionary).get("t0", 0.0))
@@ -1275,7 +1278,7 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 					note.call("the surface of %s jumps a frame" % ph._liquid_label(li), t, absf(y - float(last_level[li]))
 						* 100.0)
 				last_level[li] = y
-		for pd in ph.parcels:
+		for pd: Variant in ph.parcels:
 			var pp: Dictionary = pd
 			if float(pp["t0"]) <= t and (float(pp["t1"]) > t or int(pp["into"]) == -1):
 				whole += float(pp["vol"])
@@ -1283,12 +1286,12 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 			note.call("liquid is not kept (ml)", t, absf(whole - start) * 1e6)
 		t += dt * 3.0
 	var by_where := {}
-	for pd in ph.parcels:
+	for pd: Variant in ph.parcels:
 		var pp: Dictionary = pd
 		if int(pp["into"]) == -1:
 			var src := ph._liquid_label(int(pp["from"]))
 			by_where[src] = float(by_where.get(src, 0.0)) + float(pp["vol"])
-	for src in by_where:
+	for src: Variant in by_where:
 		print("  AUDIT %.1f ml spilled from %s" % [float(by_where[src]) * 1e6, src])
 	# ...bodies: each frame's move, each step what it stands in
 	var keys: Array = ph._rigid_of.keys()
@@ -1299,7 +1302,7 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 	t = 0.0
 	while t < t_to:
 		var f: Dictionary = ph.frame_at(t)
-		for key in keys:
+		for key: Variant in keys:
 			var bi := int(ph._rigid_of[key])
 			if ph._frame_rank(f, bi) < 0:
 				continue
@@ -1344,7 +1347,7 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 		# ...never what stands to it as it was built (carried together, or put back where it was): said once, as built
 		var as_built := {}
 		if what.is_empty():
-			for si in worlds:
+			for si: Variant in worlds:
 				var with: Transform3D = (worlds[si] as Transform3D) \
 					* ((ph.solids[int(si)] as Dictionary)["rest"] as Transform3D).affine_inverse()
 				if with.origin.distance_to(m.origin) < 0.001 \
@@ -1371,13 +1374,13 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 		built[si] = (ph.solids[si] as Dictionary)["rest"]
 		if not ph._shown(ph.solids[si], 0.0):
 			hidden[si] = true
-	for key in keys:
+	for key: Variant in keys:
 		meets.call(int(key), Transform3D.IDENTITY, built, hidden, 0.0, " as built")
 	t = 0.0
 	while t < t_to:
 		var f: Dictionary = ph.frame_at(t)
 		motion = {}
-		for key in keys:
+		for key: Variant in keys:
 			if ph._frame_rank(f, int(ph._rigid_of[key])) >= 0:
 				motion[int(ph._rigid_of[key])] = pose_at.call(int(key), t)
 		var worlds := {}
@@ -1392,7 +1395,7 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 			elif rides.has(si) and motion.has(int(rides[si])):
 				xf = (motion[int(rides[si])] as Transform3D) * xf
 			worlds[si] = xf
-		for key in keys:
+		for key: Variant in keys:
 			var bi := int(ph._rigid_of[key])
 			if not motion.has(bi):
 				continue
@@ -1403,7 +1406,7 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 				continue
 			meets.call(int(key), m, worlds, hidden, t, "")
 		# ...a loose thing's surface, past the walls of the inside its middle is in
-		for li in drawn:
+		for li: Variant in drawn:
 			var L: Dictionary = ph.loose[int(li)]
 			var pv: Variant = ph.pose_of(int(L["wi"]), t)
 			# ...one ground to pieces is drawn as its pieces, its pose no longer anywhere
@@ -1454,7 +1457,7 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 							* 1000.0)
 		t += AUDIT_STEP
 	# ...what came of what each move left: how far it went on after its hand was done, by itself - fell, slid, tipped
-	for key in keys:
+	for key: Variant in keys:
 		var ch: String = ph._ch_of(int(key))
 		var entries: Array = w._chan.get(ch, [])
 		for k in entries.size():
@@ -1486,7 +1489,7 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 			if gap > AUDIT_FLOAT:
 				note.call("%s after %s hangs in the air (cm)" % [label.call(key), String(e.get("act", "?"))], after, gap * 100.0)
 	# ...and what has come to rest: over what is under it, by how much, and how it lies
-	for key in keys:
+	for key: Variant in keys:
 		var bi := int(ph._rigid_of[key])
 		var f: Dictionary = ph.frame_at(t_to - 0.1)
 		if ph._frame_rank(f, bi) < 0:
@@ -1502,11 +1505,11 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 	_audit_paint(w, ph, t_to, note)
 	var said: Array = found.keys()
 	said.sort_custom(func(a: String, b: String) -> bool: return float((found[a] as Dictionary)["t0"]) < float((found[b] as Dictionary)["t0"]))
-	for what in said:
+	for what: Variant in said:
 		var d: Dictionary = found[what]
 		print("  AUDIT %7.2f - %7.2f  %s: %.1f at %.2f"
 			% [float(d["t0"]), float(d["t1"]), what, float(d["worst"]), float(d["at"])])
-	for tool in _through_n:
+	for tool: Variant in _through_n:
 		print("  AUDIT %s stood through a sheet at %d of the moments looked at" % [tool, int(_through_n[tool])])
 	print("  AUDIT %d kind(s) of thing said" % said.size())
 
@@ -1526,7 +1529,7 @@ const AUDIT_GIVES := ["cream", "powder", "liquid", "sponge", "fabric"]
 func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void:
 	if WorkActs.of(w).paint == null:
 		return
-	for ch in w._chan:
+	for ch: Variant in w._chan:
 		var cs := String(ch)
 		if not cs.begins_with("w") or not cs.ends_with(":pose"):
 			continue
@@ -1544,9 +1547,9 @@ func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void
 		# no further off the surface than AUDIT_PAINT_OFF (measured on the skin's own meshes along the tool, as the picture draws
 		# it; its field is coarse at a rim)
 		var skin_tm: TriangleMesh = null
-		for sd in WorkActs.of(w).paint.skins:
+		for sd: Variant in WorkActs.of(w).paint.skins:
 			var faces := PackedVector3Array()
-			for m in (sd as Dictionary)["meshes"]:
+			for m: Variant in (sd as Dictionary)["meshes"]:
 				var mi := m as MeshInstance3D
 				if mi.mesh != null:
 					var to := w._world_of(mi)
@@ -1555,7 +1558,7 @@ func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void
 			if not faces.is_empty():
 				skin_tm = Work._ray_mesh(faces)
 		var tool: Dictionary = WorkActs.of(w).paint.tools.get(cs, {})
-		for e in entries:
+		for e: Variant in entries:
 			var t := float((e as Dictionary)["t0"])
 			var t1 := minf(float((e as Dictionary)["t1"]), t_to)
 			var tr: Dictionary = (e as Dictionary)["track"]
@@ -1579,7 +1582,8 @@ func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void
 						# along the tool, a brush meeting a steep rim at a graze reads a small gap as a long one)
 						var skin_w := WorkActs.of(w).paint.holder_world(0, tt)
 						var along: Vector3 = (skin_w.basis
-							* ((WorkActs.of(w).paint.skins[0] as Dictionary)["surface"] as Dictionary)["front"]).normalized()
+							* (((WorkActs.of(w).paint.skins[0] as Dictionary)["surface"] as Dictionary)["front"] as Vector3)) \
+							.normalized()
 						var hit := Work._ray(skin_tm, tip_w + along * 0.05, -along)
 						var hn: Vector3 = (hit["normal"] as Vector3).normalized() if not hit.is_empty() else along
 						hn = hn if hn.dot(along) > 0.0 else -hn
@@ -1744,7 +1748,7 @@ func _audit_float(w: Work, ph: WorkPhysics, keys: Array, key: int, t: float) -> 
 		return 0.0
 	var m := (pv as Transform3D) * ph._rest_of(key).affine_inverse()
 	var worlds := {}
-	for other in keys:
+	for other: Variant in keys:
 		var obi := int(ph._rigid_of[other])
 		if ph._frame_rank(f as Dictionary, obi) >= 0:
 			worlds[obi] = (ph.pose_of(int(other), t) as Transform3D) * ph._rest_of(int(other)).affine_inverse()
@@ -1791,7 +1795,7 @@ func _contact_audit(w: Work, ph: WorkPhysics, t_from: float, t_to: float) -> voi
 	for k in range(int(ceil(t_from * WorkPhysics.FPS)), int(floor(t_to * WorkPhysics.FPS)) + 1):
 		var t := float(k) / WorkPhysics.FPS
 		var motion := {}
-		for key in ph._rigid_of:
+		for key: Variant in ph._rigid_of:
 			var pose: Variant = ph.pose_of(int(key), t)
 			if pose != null:
 				motion[int(ph._rigid_of[key])] = (pose as Transform3D) * ph._rest_of(int(key)).affine_inverse()
@@ -1802,7 +1806,7 @@ func _contact_audit(w: Work, ph: WorkPhysics, t_from: float, t_to: float) -> voi
 			if sd.has("body") and motion.has(int(sd["body"])):
 				xf = (motion[int(sd["body"])] as Transform3D) * xf
 			worlds[si] = xf
-		for L in ph.loose:
+		for L: Variant in ph.loose:
 			if bool(L["soft"]) and ph.pose_of(int(L["wi"]), t) != null and ph.whole(int(L["wi"]), t):
 				_audit_through(w, ph, L, t, worlds, note)
 		frames += 1
@@ -1841,7 +1845,7 @@ func _audit_through(w: Work, ph: WorkPhysics, L: Dictionary, t: float, worlds: D
 			continue
 		var xf := w._world_of(mi)
 		var faces := mi.mesh.get_faces()
-		for sg in segs:
+		for sg: Variant in segs:
 			var a: Vector3 = (sg as Array)[0]
 			var b: Vector3 = (sg as Array)[1]
 			var cap_box := AABB(a, Vector3.ZERO).expand(b).grow(float((sg as Array)[3]))
@@ -1890,7 +1894,7 @@ func _audit_soft_line(ph: WorkPhysics, L: Dictionary, t: float, worlds: Dictiona
 			if vs.contains(q):
 				inn += 1
 			elif q.y < vs.top_y:
-				if float((ph.solids[int(LQ["solid"])] as Dictionary)["field"].sample(q).x) < 0.0:
+				if float(((ph.solids[int(LQ["solid"])] as Dictionary)["field"] as ShapeField).sample(q).x) < 0.0:
 					inwall += 1
 				else:
 					out += 1

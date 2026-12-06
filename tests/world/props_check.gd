@@ -95,7 +95,7 @@ func _initialize() -> void:
 		quit(0)
 		return
 	print("props_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("  FAIL: " + String(f))
 	quit(1)
 
@@ -160,7 +160,7 @@ func _open_edges(g: Props.Tris, skip := -1) -> int:
 			var k := a + "|" + b if a < b else b + "|" + a
 			count[k] = int(count.get(k, 0)) + 1
 	var odd := 0
-	for k in count:
+	for k: Variant in count:
 		odd += int(count[k]) % 2
 	return odd
 
@@ -178,12 +178,12 @@ func _flat_ends() -> void:
 		% [lo, hi])
 	# the control: curved through with no corners kept, it sags and domes
 	var pts: Array = []
-	for q in prof:
+	for q: Variant in prof:
 		pts.append(Vector2(q[0], q[1]) * 0.01)
 	var c: Array = Props._curve(pts, PackedFloat32Array(), true, 6)["pts"]
 	var clo := INF
 	var chi := -INF
-	for q in c:
+	for q: Variant in c:
 		clo = minf(clo, (q as Vector2).y)
 		chi = maxf(chi, (q as Vector2).y)
 	_ok(clo < -0.0003 and chi > 0.0733, "the control did not sag or dome (%.5f to %.5f): the flat-end check proves nothing"
@@ -212,7 +212,7 @@ func _elbow() -> void:
 	var near := func(p: Dictionary) -> float:
 		var c := Props._curve([Vector3(0, 0, 0), Vector3(0.05, 0, 0), Vector3(0.05, 0.05, 0)], Props._rounds_m(p, 3), false)
 		var d := INF
-		for q in c["pts"]:
+		for q: Variant in c["pts"]:
 			d = minf(d, (q as Vector3).distance_to(Vector3(0.05, 0, 0)))
 		return d
 	var rounded: float = near.call(_part({"shape": "tube", "path": [[0, 0, 0], [5, 0, 0, 2], [5, 5, 0]], "smooth": false}))
@@ -370,7 +370,7 @@ func _unround(g: Props.Tris) -> float:
 		var span: Vector2 = bands.get(k, Vector2(INF, -INF))
 		bands[k] = Vector2(minf(span.x, r), maxf(span.y, r))
 	var most := 0.0
-	for k in bands:
+	for k: Variant in bands:
 		most = maxf(most, (bands[k] as Vector2).y - (bands[k] as Vector2).x)
 	return most
 
@@ -384,7 +384,7 @@ func _junk() -> void:
 	_ok(secs.size() == 3, "a loft kept %d sections of 4 written (one was not a section)" % secs.size())
 	var ok_secs := true
 	var last := -1.0
-	for sd in secs:
+	for sd: Variant in secs:
 		var d: Dictionary = sd
 		ok_secs = ok_secs and Props.EXTRUDE_OUTLINES.has(String(d["outline"])) and float(d["at"]) >= last and float(d["at"]) \
 			<= 1.0 \
@@ -426,8 +426,8 @@ func _closest_apart(line: PackedVector3Array, apart: float) -> float:
 
 
 func _strands() -> void:
-	for lay in ["coil", "heap", "flemish"]:
-		for kind in ["rope", "cord", "wire"]:
+	for lay: Variant in ["coil", "heap", "flemish"]:
+		for kind: Variant in ["rope", "cord", "wire"]:
 			var p := _part({"shape": "strand", "kind": kind, "lay": lay, "length": 160, "thickness": 1.0, "loose": 0.6})
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 11
@@ -453,7 +453,7 @@ func _strands() -> void:
 		flat3.append(Vector3(q.x, 0.005, q.y))
 	_ok(_closest_apart(flat3, 0.02) < 0.009, "control: a tangle laid flat does not cross itself, so the measure sees nothing")
 	# every kind builds, and what it builds stands on the cloth
-	for kind in Props.STRANDS:
+	for kind: Variant in Props.STRANDS:
 		var b := Props.build(Props.sanitize({"things": [{"name": "s",
 			"parts": [{"shape": "strand", "kind": kind, "lay": "coil", "length": 80}]}]}, PAL)["things"][0], {}, 3)
 		_ok(not (b["meshes"] as Array).is_empty() and absf((b["size"] as AABB).position.y) < 1e-4,
@@ -500,7 +500,7 @@ func _draped() -> void:
 
 
 func _bones() -> void:
-	for kind in Props.BONES:
+	for kind: Variant in Props.BONES:
 		var g := _geo({"shape": "bone", "kind": kind, "length": 20})
 		var box := AABB(g.v[0], Vector3.ZERO)
 		for q in g.v:
@@ -508,7 +508,7 @@ func _bones() -> void:
 		_ok(absf(box.position.y) < 1e-4, "a %s bone does not rest on the cloth" % kind)
 		_ok(maxf(box.size.x, box.size.z) > 0.15 and maxf(box.size.x, box.size.z) < 0.3, "a %s bone of 20 cm is %.0f cm long"
 			% [kind, maxf(box.size.x, box.size.z) * 100.0])
-	for kind in Props.SKULLS:
+	for kind: Variant in Props.SKULLS:
 		var rng := RandomNumberGenerator.new()
 		var geos := Props._geometry(_part({"shape": "skull", "kind": kind, "length": 18}), rng)
 		var g: Props.Tris = (geos[0] as Dictionary)["geo"]
@@ -613,7 +613,7 @@ func _coins() -> void:
 		var laid := Props._strewn(true, 14, 1.0, 0.03, Transform3D.IDENTITY, Vector3.ZERO, bounds, rng)
 		_ok(laid.size() == 14, "seed %d: all fourteen coins are laid" % seed)
 		_ok(not _coins_touch(laid, a, b), "seed %d: two coins in a heap share space" % seed)
-		for t in laid:
+		for t: Variant in laid:
 			_ok((t as Transform3D).basis.y.normalized().dot(Vector3.UP) > 0.9999, "seed %d: a coin lies flat" % seed)
 	var same := [Transform3D(Basis(), Vector3(0, b, 0)), Transform3D(Basis(), Vector3(0.005, b, 0))]
 	_ok(_coins_touch(same, a, b), "the control: two coins on one spot are found overlapping")
@@ -622,8 +622,8 @@ func _coins() -> void:
 ## Whether a lump of [param one] passes through a lump of [param two] (each a rounded lump [param a] wide and [param b] high, half
 ## sizes, scaled as its transform is).
 func _lumps_cross(one: Array, two: Array, a: float, b: float) -> bool:
-	for t1 in one:
-		for t2 in two:
+	for t1: Variant in one:
+		for t2: Variant in two:
 			var s1 := (t1 as Transform3D).basis.get_scale().x
 			var s2 := (t2 as Transform3D).basis.get_scale().x
 			var d := (t1 as Transform3D).origin - (t2 as Transform3D).origin
@@ -770,14 +770,15 @@ func _hits(g: Props.Tris, from: Vector3, dir: Vector3) -> int:
 
 func _mean(a: Array) -> float:
 	var s := 0.0
-	for x in a:
+	for x: Variant in a:
 		s += float(x)
 	return s / maxf(float(a.size()), 1.0)
 
 
 func _told() -> void:
 	var words := Props.describe()
-	for k in ["- strand:", "- bone:", "- skull:", "- sculpt:", "- scroll:", "\"mirror\": {", "`carve`", "`mirror`", "DRAPED:",
+	for k: Variant in ["- strand:", "- bone:", "- skull:", "- sculpt:", "- scroll:", "\"mirror\": {", "`carve`", "`mirror`",
+		"DRAPED:",
 		"- loft:", "- coil:", "WARP:", "\"bend\"", "\"wobble\"", "[x, y, z, r]", "[radius, height, 0]", "WHERE PARTS MEET:",
 		"lens", "drop"]:
 		_ok(words.contains(k), "the set dresser is not told %s" % k)
@@ -801,8 +802,8 @@ func _box(g: Props.Tris) -> AABB:
 
 
 func _scrolls() -> void:
-	for kind in ["volute", "c", "s"]:
-		for sec in ["round", "square"]:
+	for kind: Variant in ["volute", "c", "s"]:
+		for sec: Variant in ["round", "square"]:
 			var g := _geo({"shape": "scroll", "kind": kind, "size": 6, "width": 0.4, "depth": 0.5, "section": sec, "bud": 0.5,
 				"material": "brass"})
 			_ok(g.v.size() > 0 and _open_edges(g) == 0, "a %s scroll, %s, is closed (%d open edges)"
@@ -878,7 +879,7 @@ func _built(parts: Array, merge: bool) -> Array:
 		"wood": {"kind": "wood", "color": "#5a3a20"}, "wax": {"kind": "wax", "color": "#eeeeee"}}}, PAL)
 	var b := Props.build((safe["things"] as Array)[0], safe["materials"], 3, false, merge)
 	var tris := 0
-	for m in b["meshes"]:
+	for m: Variant in b["meshes"]:
 		tris += ((m as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 	var out := [(b["meshes"] as Array).size(), tris, int(b.get("over", 0))]
 	(b["node"] as Node).free()

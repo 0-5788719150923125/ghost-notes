@@ -6,7 +6,8 @@ class_name AgentToolset
 ## stays in its method; only the declaration and the dispatch are here.
 ##
 ## A row is keyed by the tool's name and holds only code: `args` (its input schema's properties: types, never words) and
-## `required` where any are, `writes` (what it changes, a [constant WRITES] key: what a card's binding reads) and `by` (the
+## `required` where any are, `writes` (what it changes, a [constant WRITES] key; one a card sets too `binds` the operation the
+## card's control calls, which the row's method calls too - docs.py's tool-and-card parity) and `by` (the
 ## method that answers it, given the call's arguments where it takes any, returning `{text, images, error}` and awaited where it
 ## waits). A row may add `when` (a method saying whether it is offered now: one not offered is not listed, and a call to it is
 ## answered as no tool) and `tool` (the name the agent sees, where two rows offer one name under two conditions).
@@ -25,6 +26,11 @@ class_name AgentToolset
 ## A call waits for the one in hand where [method _one_at_a_time] says so, may be turned away whole by [method _refuse], and is
 ## answered by [method _call] (the row's method, unless a toolset runs it elsewhere). A toolset whose every operation answers
 ## at once serves `call_tool` with [method answer], so a caller need not await it.
+##
+## WHAT EVERY ROLE'S RUN DOES ALIKE IS HERE, its rules file's words where it writes them: what the agent is told of its tools (its
+## `instructions`), the tools closed ([method release], a call after answered with its `closed` reply), a tool it does not offer
+## (its `no_tool` reply, else the shared words) and the pictures it has looked at ([method looks_used], against a designer's
+## `LOOKS`). A toolset keeps only what its role does.
 
 ## The rules file of the words every toolset shares ([method shared]): the text's own tools' ([TextTools]), what a toolset answers
 ## a tool it does not offer ([method _no_tool]), and what the tool server answers in a toolset's place ([AgentTools]).
@@ -44,6 +50,9 @@ const WRITES := {
 	"scene": {"label": "The scene", "blurb": "What happens at the table, in the order it is called: the scene's script and its sheets, which nothing takes back."},
 	"text": {"label": "The text", "blurb": "The text the author and the agent work on, changed where the author sees it."},
 	"note": {"label": "The note", "blurb": "What the note keeps in its folder, handed to a playing show at once."},
+	"things": {"label": "The note's things",
+		"blurb": "A value of one of the note's things, set as a card's control sets it: a step Ctrl+Z takes back.",
+		"binds": "set_field"},
 	"library": {"label": "The library", "blurb": "A thing kept on one of the library's shelves, where every show finds it."},
 }
 
@@ -54,6 +63,8 @@ var rules := ""
 var _busy := false
 ## The tools are closed: a call after is turned away ([method _refuse]).
 var _released := false
+## How many pictures it has looked at ([method looks_used]).
+var _looks := 0
 var _rows_held: Variant = null
 
 
@@ -135,6 +146,16 @@ func rules_file() -> String:
 ## The part [param path] of its rules file (`instructions`), [param vars] filled in.
 func say(path: String, vars: Dictionary = {}) -> String:
 	return Rules.say("%s.%s" % [rules_file(), path], vars)
+
+
+## Whether its rules file writes the part [param path] (`replies.no_tool`), said missing nowhere.
+func writes_words(path: String) -> bool:
+	var v: Variant = Rules.load_file(rules_file())
+	for key in path.split("."):
+		if not (v is Dictionary and (v as Dictionary).has(key)):
+			return false
+		v = (v as Dictionary)[key]
+	return true
 
 
 ## Its reply [param name] (an entry of its rules file's `replies`), [param vars] filled in.
@@ -221,6 +242,22 @@ static func clear_run(dir: String, looks := false) -> void:
 			Files.remove(dir.path_join(f))
 
 
+## The tools closed: a call after is turned away, with its `closed` reply ([method _refuse]). A toolset holding a studio lets go
+## of it too.
+func release() -> void:
+	_released = true
+
+
+## How many pictures it has looked at.
+func looks_used() -> int:
+	return _looks
+
+
+## What the agent is told of its tools: its rules file's `instructions`, "" where it writes none.
+func instructions() -> String:
+	return say("instructions") if writes_words("instructions") else ""
+
+
 # --- what a toolset may answer differently ----------------------------------------------------------------------------------
 
 ## The words its rows' `{key}`s take now.
@@ -238,9 +275,10 @@ func _one_at_a_time() -> bool:
 	return false
 
 
-## Why every call is turned away now, as an answer (`{text, error}`); {} while the tools are open.
+## Why every call is turned away now, as an answer (`{text, error}`): its `closed` reply once it is released, {} while the tools
+## are open.
 func _refuse(_name: String) -> Dictionary:
-	return {}
+	return {"text": reply("closed"), "error": true} if _released else {}
 
 
 ## The call's answer, by the row's method ([method run]); a toolset may run it elsewhere (on a worker).
@@ -254,8 +292,11 @@ func _answered() -> void:
 	pass
 
 
-## The answer to a tool no row offers now.
+## The answer to a tool no row offers now: its rules file's `no_tool` reply where it writes one, else the shared words, which
+## name the tools it offers.
 func _no_tool(name: String) -> Dictionary:
+	if writes_words("replies.no_tool"):
+		return {"text": reply("no_tool", {"name": name}), "error": true}
 	var names := PackedStringArray()
 	var rows := rows_of()
 	for key: Variant in rows:

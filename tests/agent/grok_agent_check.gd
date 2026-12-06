@@ -66,17 +66,17 @@ func _run() -> void:
 	if settings != null:
 		settings.set("_read_only", true)
 	var keep := {}
-	for k in ["GROK_HOME", "GROK_DEFAULT_MODEL"]:
+	for k: Variant in ["GROK_HOME", "GROK_DEFAULT_MODEL"]:
 		keep[k] = OS.get_environment(k)
 	OS.unset_environment("GROK_DEFAULT_MODEL")
 	_scratch = ProjectSettings.globalize_path("user://grok_agent_check")
 	Files.remove_tree(_scratch)
 	DirAccess.make_dir_recursive_absolute(_scratch.path_join("home"))
 	OS.set_environment("GROK_HOME", _scratch.path_join("home"))
-	for check in [_command, _agent_file, _message, _isolation, _reply, _picture, _stale_picture, _sessions, _catalog]:
+	for check: Callable in [_command, _agent_file, _message, _isolation, _reply, _picture, _stale_picture, _sessions, _catalog]:
 		if not bool(check.call()):
 			_ok(false, "a check stopped part way (script error?)")
-	for k in keep:
+	for k: Variant in keep:
 		if String(keep[k]).is_empty():
 			OS.unset_environment(k)
 		else:
@@ -179,7 +179,7 @@ func _message() -> bool:
 	var dir := _scratch.path_join("job")
 	var a := _scratch.path_join("a.png")
 	var b := _scratch.path_join("b.png")
-	for f in [a, b]:
+	for f: Variant in [a, b]:
 		Image.create(8, 8, false, Image.FORMAT_RGB8).save_png(f)
 	var m := TextGen.Grok.compose({"dir": dir, "prompt": "Write.", "images": [
 		{"path": a, "label": "The card:", "flip": true}, {"path": b, "label": "The table:"}]})
@@ -209,8 +209,8 @@ func _isolation() -> bool:
 	print("-- none of the author's setup")
 	var env: Dictionary = TextGen.Grok.ISOLATION
 	var off := 0
-	for who in ["CLAUDE", "CURSOR", "CODEX"]:
-		for what in ["AGENTS", "RULES", "SKILLS", "MCPS", "HOOKS", "SESSIONS"]:
+	for who: Variant in ["CLAUDE", "CURSOR", "CODEX"]:
+		for what: Variant in ["AGENTS", "RULES", "SKILLS", "MCPS", "HOOKS", "SESSIONS"]:
 			if String(env.get("GROK_%s_%s_ENABLED" % [who, what], "")) == "0":
 				off += 1
 	_ok(off == 18, "every source borrowed from Claude, Cursor and Codex is off (%d of 18)" % off)
@@ -308,7 +308,7 @@ func _sessions() -> bool:
 	var group := TextGen.Grok.group_of(dir)
 	_ok(group == _scratch.path_join("home/sessions").path_join(dir.uri_encode()), "a directory's sessions folder, URL-encoded")
 	_ok(TextGen.Grok.group_of("").is_empty(), "no directory names no folder (never the whole sessions root)")
-	for s in ["01a11f65-aaaa", "01a11f65-bbbb", "not a session"]:
+	for s: Variant in ["01a11f65-aaaa", "01a11f65-bbbb", "not a session"]:
 		DirAccess.make_dir_recursive_absolute(group.path_join(s))
 	_put(group.path_join("prompt_history.jsonl"), "{}\n")
 	var ids := TextGen.Grok.sessions_of(dir, "01a11f65-aaaa")
@@ -318,7 +318,7 @@ func _sessions() -> bool:
 	_ok(TextGen.Grok.sessions_of(dir, "../../etc").size() == 2, "...and a reply naming no id adds none")
 	TextGen.Grok.clear_group(dir)
 	_ok(DirAccess.dir_exists_absolute(group), "the control: with a session left, the folder stays")
-	for s in ["01a11f65-aaaa", "01a11f65-bbbb", "not a session"]:
+	for s: Variant in ["01a11f65-aaaa", "01a11f65-bbbb", "not a session"]:
 		Files.remove(group.path_join(s))
 	_ok(TextGen.Grok.forget({"dir": dir, "sessions": []}, "grok") == 0 and not DirAccess.dir_exists_absolute(group),
 		"none left: no step, and the folder (its prompt history) is gone")

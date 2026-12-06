@@ -457,8 +457,7 @@ func _on_sung(id: int, msg: Dictionary) -> void:
 		panel.status("The voice could not sing: %s" % String(msg.get("error", "")))
 		return
 	if _sing_player == null:
-		_sing_player = AudioStreamPlayer.new()
-		panel.add_child(_sing_player)
+		_sing_player = Mixer.player(&"alone", panel)
 	_sing_player.stream = AudioStreamWAV.load_from_file(path)
 	_sing_player.play()
 	panel.status("")

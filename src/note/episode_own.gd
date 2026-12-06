@@ -141,6 +141,12 @@ static func _keep_what_stood(folder: String) -> void:
 		NoteHistory.record_data(folder.path_join(HISTORY), stood)
 
 
+## Whether the episode in [param folder] may be written by this session: the author's things may be, or a test made it its own
+## ([method allow_writes_for_test]).
+static func writable(folder: String) -> bool:
+	return _writes(folder)
+
+
 static func _writes(folder: String) -> bool:
 	return Files.authors_writable() or (not _test_root.is_empty()
 		and (ProjectSettings.globalize_path(folder).simplify_path() + "/").begins_with(_test_root + "/"))

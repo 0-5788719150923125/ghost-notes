@@ -29,7 +29,7 @@ func _kinds() -> void:
 	var codes := {}
 	var rows_ok := true
 	var ends_bad: Array = []
-	for name in Ease.KINDS:
+	for name: Variant in Ease.KINDS:
 		var row: Dictionary = Ease.KINDS[name]
 		rows_ok = rows_ok and row.get("label") is String and row.get("blurb") is String and row.get("code") is int
 		codes[Ease.code(StringName(name))] = name
@@ -62,7 +62,7 @@ func _replaced() -> void:
 		var u := float(i) / SWEEP
 		var wide := lerpf(-0.5, 1.5, u)            # past both ends, as a caller's unclamped share
 		_same(bad, "Hands.smooth", Hands.smooth(wide), _old_hands_smooth(wide))
-		for kind in ["both", "in", "out", "none"]:
+		for kind: Variant in ["both", "in", "out", "none"]:
 			_same(bad, "Hands.ease_by " + kind, Hands.ease_by(wide, kind), _old_ease_by(wide, kind))
 		_same(bad, "PenWay, PagePart, LegalPad smooth", Ease.smooth(u), _old_page_smooth(u))
 		_same(bad, "a page's smooth with its clamp", Ease.smooth(wide), _old_page_smooth(clampf(wide, 0.0, 1.0)))
@@ -89,10 +89,10 @@ func _shapes() -> void:
 	var css := {0.1: 0.09479630571604324, 0.25: 0.40851059135539586, 0.5: 0.802403387584857, 0.75: 0.9604589783489741}
 	var in_out := {0.1: 0.019722453548311196, 0.25: 0.1291619310473198, 0.5: 0.5, 0.9: 0.9802775464516889}
 	var near := true
-	for x in css:
+	for x: Variant in css:
 		near = near and absf(Ease.bezier(x, 0.25, 0.1, 0.25, 1.0) - float(css[x])) < 1e-5
 		near = near and absf(Ease.at(&"bezier", x) - float(css[x])) < 1e-5
-	for x in in_out:
+	for x: Variant in in_out:
 		near = near and absf(Ease.bezier(x, 0.42, 0.0, 0.58, 1.0) - float(in_out[x])) < 1e-5
 	_ok(near, "a bezier meets CSS's ease and ease-in-out at known points (and is CSS's ease where its shape gives none)")
 	var line := true

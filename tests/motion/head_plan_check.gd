@@ -84,7 +84,7 @@ func _init() -> void:
 	for i in stressed.size():
 		(stressed[i] as Dictionary)["emph"] = 1 if i % 3 == 1 else 0
 	var free_weave: Dictionary = (bank[0] as Dictionary).duplicate(true)
-	for mv in free_weave["moves"]:
+	for mv: Variant in free_weave["moves"]:
 		(mv as Dictionary)["land"] = "free"
 	var on_stress := _landed(HeadPlan.make([{"at": float((stressed[10] as Dictionary)["t0"]), "name": "weave"}], stressed,
 		[bank[0]], 3), stressed)
@@ -246,12 +246,12 @@ func _words(n: int, step: float, from: float) -> Array:
 func _landed(plan: Dictionary, words: Array) -> float:
 	var reaches := 0
 	var landed := 0
-	for k in plan["keys"]:
+	for k: Variant in plan["keys"]:
 		var kt := float((k as Dictionary)["t"])
 		if float((k as Dictionary)["swing"]) == 0.0 or kt < float((words[10] as Dictionary)["t0"]):
 			continue
 		reaches += 1
-		for w in words:
+		for w: Variant in words:
 			if int((w as Dictionary)["emph"]) > 0 and absf(float((w as Dictionary)["t0"]) - kt) < 0.02:
 				landed += 1
 				break
@@ -260,7 +260,7 @@ func _landed(plan: Dictionary, words: Array) -> float:
 
 ## The first key of [param plan] after [param t].
 func _first_key_after(plan: Dictionary, t: float) -> Dictionary:
-	for k in plan["keys"]:
+	for k: Variant in plan["keys"]:
 		if float((k as Dictionary)["t"]) > t:
 			return k
 	return {}

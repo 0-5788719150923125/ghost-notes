@@ -80,8 +80,8 @@ func _run() -> void:
 		Drifts.at(pop, 40.0)
 		Drifts.laid(pop, [], [sw])
 		var m := float(pop["size"]) * 0.5
-		for lv in pop["lives"]:
-			for sg in (lv as Dictionary)["segs"]:
+		for lv: Variant in pop["lives"]:
+			for sg: Variant in (lv as Dictionary)["segs"]:
 				var d: Dictionary = sg
 				if String(d["kind"]) != "shoved":
 					continue

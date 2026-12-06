@@ -25,7 +25,7 @@ func _initialize() -> void:
 		["draw", true, CardActions.LAY + CardActions.DRAW], ["jumper", false, CardActions.JUMP],
 			["jumper", true, CardActions.LAY + CardActions.JUMP],
 		["spread", true, CardActions.LAY + CardActions.SETTLE], ["spread", false, CardActions.SETTLE]]
-	for c in cases:
+	for c: Variant in cases:
 		var got := CardActions.rest_of(String(c[0]), bool(c[1]))
 		_ok(is_equal_approx(got, float(c[2])), "%s %s: %.2f s (was %.2f)" % [c[0],
 			"after a shown card" if c[1] else "with nothing shown", got, float(c[2])])
@@ -34,10 +34,10 @@ func _initialize() -> void:
 		and CardActions.lead_of("draw", false) == CardActions.LAY,
 		"a card's lead: the push for a first draw, none for a first jumper, the lay after a card")
 	print("-- the moments")
-	for k in CardActions.REGISTRY:
-		for m in CardActions.REGISTRY[k]["moments"]:
+	for k: Variant in CardActions.REGISTRY:
+		for m: Variant in CardActions.REGISTRY[k]["moments"]:
 			_ok(TableLook.MOMENTS.has(m), "%s makes '%s', which the air knows" % [k, m])
-	for m in TableLook.MOMENTS:
+	for m: Variant in TableLook.MOMENTS:
 		_ok(CardActions.moments().has(m), "the air's '%s' is made by some verb" % m)
 	print("-- the marks")
 	_ok(CardActions.written()
@@ -46,7 +46,7 @@ func _initialize() -> void:
 		"the written verbs include searching, a silent hold, a card's work, a show with no cards and what happens at a game's table (%s)" % str(CardActions.written()))
 	# A game's mark names what happened, neither a card nor a beat (next/tabletop.md): and every one of them is a thing the ledger
 	# says a viewer sees
-	for k in GameLedger.KINDS:
+	for k: Variant in GameLedger.KINDS:
 		_ok(bool((GameLedger.KINDS[k] as Dictionary)["table"]) == CardActions.names_event(k),
 			"the ledger and the table agree whether a viewer sees '%s'" % k)
 	_ok(not CardActions.names_event("draw") and not CardActions.names_event("work"),
@@ -54,12 +54,12 @@ func _initialize() -> void:
 	_ok(CardReading.rest_of("linger", true) == CardActions.LINGER and
 		CardReading.rest_of("rummage", true) == CardActions.LAY + CardActions.RUMMAGE,
 		"a silent hold preserves the shown card, while a search puts it down first")
-	for v in CardActions.written():
+	for v: Variant in CardActions.written():
 		var line := "<!-- table: %s 2 -->" % v if CardActions.takes_card(v) else "<!-- table: %s -->" % v
 		var p := CardReading.parse(line + "\n\nWords.\n")
 		_ok((p["passages"] as Array).any(func(x: Dictionary) -> bool: return String(x["kind"]) == v),
 			"'%s' is read as a mark" % line)
-	for v in ["lay", "push", "square", "gather"]:
+	for v: Variant in ["lay", "push", "square", "gather"]:
 		var p := CardReading.parse("<!-- table: %s -->\n\nWords.\n" % v)
 		_ok((p["actions"] as Array).is_empty(), "'%s' is not a mark a reading writes" % v)
 	_ok(CardReading.is_reading("<!-- table: spread -->") and not CardReading.is_reading("<!-- table: lay -->"),
@@ -82,7 +82,7 @@ func _initialize() -> void:
 		quit(0)
 		return
 	print("table_actions_unit: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	quit(1)
 

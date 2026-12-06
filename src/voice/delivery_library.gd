@@ -9,24 +9,16 @@ class_name DeliveryLibrary
 ## file of the shelf changes ([method Files.entries_held]).
 
 const SHELF := "deliveries"
+## Why a name cannot be a delivery's.
+const SAY_NAME := "a delivery is named in lowercase words a script can say (not a degree, an axis or a shape)"
 
 ## The versions of a delivery a note tunes, each kept in the folder of its Lab beside the note ([KeptVersions]): its spec as it
 ## was then ([method DeliveryBank.spec_of]). The one used is the delivery as the note says it while the note's list says it is
 ## tuned ([DeliverySection]).
 static var versions := KeptVersions.new("spec", "by hand")
-## Moves whenever the shelf is written: the Dex and every note's list read it again.
-static var version := 0
-
-
-## The shelf's folder, absolute.
-static func dir() -> String:
-	return Library.shelf(SHELF)
-
-
-## Every delivery kept, sorted by name: each `{name, about, spec, file, wav}`. Held and shared: an asker that changes one
+## The shelf: a delivery a file, its last test beside it ([Library]). Its entries are held and shared: an asker that changes one
 ## duplicates it first.
-static func entries() -> Array:
-	return Files.entries_held(dir(), _file_entry)
+static var shelf := Library.new(SHELF, _file_entry, PackedStringArray([".wav"]))
 
 
 ## The delivery kept in the file at [param path], {} for none (no spec, no name).
@@ -42,19 +34,10 @@ static func _file_entry(path: String) -> Dictionary:
 	return e
 
 
-## The delivery kept as [param name], {} for none.
-static func find(name: String) -> Dictionary:
-	var n := clean_name(name)
-	for e: Variant in entries():
-		if String((e as Dictionary)["name"]) == n:
-			return e
-	return {}
-
-
 ## Every delivery kept, as a note's tuning reads it ([method DeliveryBank.defs_for]): `{name: spec}`.
 static func tuned() -> Dictionary:
 	var out := {}
-	for e: Variant in entries():
+	for e: Variant in shelf.entries():
 		out[String((e as Dictionary)["name"])] = (e as Dictionary)["spec"]
 	return out
 
@@ -62,7 +45,7 @@ static func tuned() -> Dictionary:
 ## What each delivery kept under a name of its own is, for what an agent is told ([method DeliveryBank.listed]): `{name: about}`.
 static func about() -> Dictionary:
 	var out := {}
-	for e: Variant in entries():
+	for e: Variant in shelf.entries():
 		var n := String((e as Dictionary)["name"])
 		if not DeliveryBank.is_named(n):
 			out[n] = String((e as Dictionary).get("about", ""))
@@ -83,53 +66,21 @@ static func clean_name(name: String) -> String:
 ## [param spec] kept as [param name], what it is said by [param about], its last test [param wav] beside it ("" for none). One
 ## kept under that name is written over. "" kept, else why not.
 static func keep(name: String, spec: Dictionary, about_ := "", wav := "") -> String:
-	if not Library.writable():
-		return "this session is read-only"
 	var n := clean_name(name)
 	if n.is_empty():
-		return "a delivery is named in lowercase words a script can say (not a degree, an axis or a shape)"
+		return SAY_NAME
 	if spec.is_empty():
 		return "nothing to keep"
-	DirAccess.make_dir_recursive_absolute(dir())
-	var slug := n.replace(" ", "-").validate_filename().left(48)
-	var path := dir().path_join(slug + ".json")
-	var wrote := Files.write_text(path, JSON.stringify({"name": n, "about": about_.strip_edges().left(240), "spec": spec}, "\t"))
-	if not wrote.is_empty():
-		return wrote
-	if not wav.is_empty() and FileAccess.file_exists(wav):
-		Files.copy(wav, dir().path_join(slug + ".wav"))
-	version += 1
-	return ""
-
-
-## The delivery kept as [param name] taken off the shelf, to the trash. "" done, else why not.
-static func remove(name: String) -> String:
-	if not Library.writable():
-		return "this session is read-only"
-	var e := find(name)
-	if e.is_empty():
-		return "no delivery is kept as %s" % name
-	Library.trash(String(e["file"]))
-	if FileAccess.file_exists(String(e["wav"])):
-		Library.trash(String(e["wav"]))
-	version += 1
-	return ""
+	var err := shelf.write(n, {"name": n, "about": about_.strip_edges().left(240), "spec": spec})
+	if err.is_empty() and not wav.is_empty() and FileAccess.file_exists(wav):
+		Files.copy(wav, shelf.where(shelf.find(n)).get_basename() + ".wav")
+	return err
 
 
 ## The delivery kept as [param name] kept as [param new_name] instead. "" done, else why not.
 static func rename(name: String, new_name: String) -> String:
-	var e := find(name)
-	if e.is_empty():
-		return "no delivery is kept as %s" % name
+	var e := shelf.find(name)
 	var n := clean_name(new_name)
 	if n.is_empty():
-		return "a delivery is named in lowercase words a script can say"
-	if n == String(e["name"]):
-		return ""
-	if not find(n).is_empty():
-		return "a delivery is kept as %s already" % n
-	var wav := String(e["wav"]) if FileAccess.file_exists(String(e["wav"])) else ""
-	var err := keep(n, e["spec"], String(e.get("about", "")), wav)
-	if not err.is_empty():
-		return err
-	return remove(String(e["name"]))
+		return SAY_NAME
+	return shelf.rename(name, n, {"name": n, "about": String(e.get("about", "")), "spec": e.get("spec", {})})

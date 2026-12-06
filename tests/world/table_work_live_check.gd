@@ -36,6 +36,9 @@ const MATERIALS := {"iron": {"kind": "metal", "color": "#2c2a28"},
 	"glass": {"kind": "ceramic", "color": "#5a7a9a"}, "ink": {"kind": "liquid", "color": "#7a2050"},
 		"brass": {"kind": "metal", "color": "#b08d3c"}}
 
+## The words timed as the table look probe times them ([method LookProbe.timeline]).
+const LookProbe := preload("res://tests/world/table_look_probe.gd")
+
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -150,7 +153,7 @@ func _build(acts: Variant) -> void:
 		cards.append({"key": "c%d" % i, "name": "Card %d" % i, "numeral": str(i), "reversed": false, "jumper": false,
 			"position": positions[i], "booklet": {}, "art": ""})
 	var passages: Array = []
-	for m in TableProducer.choreography(plan, cards):
+	for m: Dictionary in TableProducer.choreography(plan, cards):
 		var text := "Some words said about it at an easy pace for a while, and then a few more words after that."
 		if String(m.get("say", "")) == "say:work:2":
 			text = "Into the mortar they go and now we <!-- act: grind --> grind them slowly round and round, a little more, until they are fine."
@@ -158,14 +161,14 @@ func _build(acts: Variant) -> void:
 			else ""})
 	var script := CardReading.compose(passages)
 	var doc := {"show": "table-work-live-check", "seed": 4, "dir": DIR, "plan": plan, "cards": cards}
-	subs.words = load("res://tests/world/table_look_probe.gd").timeline(CardReading.parse(script), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(CardReading.parse(script), 0.36, Director.intro_hold)
 	subs.document = {"source": script, "title": "Work Check", "table": doc}
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
+	(format.format.part_by("beats") as BeatsPart).place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 
 
@@ -177,14 +180,14 @@ func _posed(t: float) -> void:
 
 
 func _run_of(name: String) -> Dictionary:
-	for r in format._work.runs:
+	for r: Variant in format._work.runs:
 		if String((format._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]) == name:
 			return r
 	return {}
 
 
 func _action_t0(kind: String, card := 0) -> float:
-	for e in format._sched:
+	for e: Variant in format._sched:
 		var a: Dictionary = (e as Dictionary)["a"]
 		if String(a["kind"]) == kind and (card == 0 or int(a.get("card", 0)) == card):
 			return float((e as Dictionary)["t0"])
@@ -193,7 +196,7 @@ func _action_t0(kind: String, card := 0) -> float:
 
 func _worked() -> void:
 	_build(_acts())
-	var w = format._work
+	var w: Work = format._work
 	_ok((w.acts as Array).size() == 4 and (w.notes as PackedStringArray).is_empty(),
 		"the work is found on the table: %d acts kept, said against it: %s" % [(w.acts as Array).size(), "; ".join(w.notes)])
 	_ok((w.runs as Array).size() == 4, "every act is scheduled: %d" % (w.runs as Array).size())
@@ -204,7 +207,7 @@ func _worked() -> void:
 		"card 1's work begins after its `work 1`: %s, the mark %s" % [fetch.get("t0"), _action_t0("work", 1)])
 	_ok(not close.is_empty() and float(close["t0"]) >= _action_t0("spread"), "the close's work begins after the spread")
 	var cue_si := -1
-	for c in format._plan.parse.get("cues", []):
+	for c: Variant in format._plan.parse.get("cues", []):
 		if String((c as Dictionary)["name"]) == "grind":
 			cue_si = int((c as Dictionary)["si"])
 	_ok(cue_si >= 0 and not grind.is_empty() and absf(float(grind["t0"]) - float((subs.words[cue_si] as Dictionary)["t0"]))
@@ -214,7 +217,7 @@ func _worked() -> void:
 	# the clock runs
 	_posed(300.0)
 	var hand: Node3D = null
-	for wk in w.works:
+	for wk: Variant in w.works:
 		if String((wk as Dictionary)["name"]) == "minute hand":
 			hand = (wk as Dictionary)["node"]
 	_ok(hand != null and absf(-rad_to_deg(hand.transform.basis.get_euler().z) - 30.0) < 0.1,
@@ -222,7 +225,7 @@ func _worked() -> void:
 		% (str(-rad_to_deg(hand.transform.basis.get_euler().z)) if hand != null else "no hand"))
 	# the steam rises at every moment looked at
 	var steamy := 0
-	for t in [5.0, 31.0, 77.0, 140.0]:
+	for t: Variant in [5.0, 31.0, 77.0, 140.0]:
 		_posed(t)
 		var p: WorkAir.Plume = WorkActs.of(w).air._plumes[0] if not (WorkActs.of(w).air._plumes as Array).is_empty() else null
 		if p == null:
@@ -280,11 +283,11 @@ func _worked() -> void:
 		var mid_shown := false
 		for k in 28:
 			_posed(lerpf(float(pour["t0"]), float(pour["t1"]), 0.05 + 0.03 * float(k)))
-			for s in ph._streams:
+			for s: Variant in ph._streams:
 				mid_shown = mid_shown or (s as MeshInstance3D).visible
 		_posed(float(pour["t1"]) + 1.5)
 		var after_shown := false
-		for s in ph._streams:
+		for s: Variant in ph._streams:
 			after_shown = after_shown or (s as MeshInstance3D).visible
 		_ok(mid_shown and not after_shown, "the stream shows while the ink pours (%s) and not after (%s)"
 			% [mid_shown, after_shown])
@@ -312,7 +315,7 @@ func _worked() -> void:
 	else:
 		_ok(false, "the pestle has no shade to follow it")
 	# the cue's burst and the hatchlings' huffs have their particles
-	var air = WorkActs.of(w).air._air
+	var air: Variant = WorkActs.of(w).air._air
 	var bursts: Array = air.bursts if air != null else []
 	var counts: Array = bursts.map(func(b: Dictionary) -> int: return ((b["layer"] as Dictionary)["mm"] as MultiMesh).instance_count)
 	_ok(counts.size() == 2 and int(counts[0]) > 0 and int(counts[1]) > 0, "the cue's burst and the huffs' puffs were not born: %s"
@@ -321,7 +324,7 @@ func _worked() -> void:
 
 
 func _seek() -> void:
-	var w = format._work
+	var w: Work = format._work
 	var ph: WorkPhysics = WorkActs.of(w).physics
 	var grind := _run_of("grind")
 	if grind.is_empty() or ph == null:
@@ -361,7 +364,7 @@ func _seek() -> void:
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
+	(format.format.part_by("beats") as BeatsPart).place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, at)
 	var after: Variant = ph.pose_of(pestle, at)
 	_ok(is_same(format._work, w), "the seek: the table is %s"
@@ -377,7 +380,7 @@ func _seek() -> void:
 
 func _skip() -> void:
 	_build(_acts())
-	var w = format._work
+	var w: Work = format._work
 	var words: Array = subs.words
 	var spoken: PackedStringArray = format._plan.parse["spoken"]
 	# ...the reading from its top, its first words heard
@@ -389,7 +392,8 @@ func _skip() -> void:
 	var heard_to := float((words[4] as Dictionary)["t1"])
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	format.format.part_by("beats").place(w, format._sched, format._plan.parse, format._follow.said0, format._follow.said1,
+	(format.format.part_by("beats") as BeatsPart).place(w, format._sched, format._plan.parse, format._follow.said0,
+		format._follow.said1,
 		format._est, heard_to)
 	_ok(_run_of("grind").is_empty(), "the skip: before it, the grind's word not heard, the grind is not placed")
 	# ...and started again a few words past the grind's
@@ -424,9 +428,10 @@ func _skip() -> void:
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	format.format.part_by("beats").place(w, format._sched, format._plan.parse, format._follow.said0, format._follow.said1,
+	(format.format.part_by("beats") as BeatsPart).place(w, format._sched, format._plan.parse, format._follow.said0,
+		format._follow.said1,
 		format._est, at)
-	for act in [["fetch-jar", 3.0], ["pour-ink", 4.0]]:
+	for act: Variant in [["fetch-jar", 3.0], ["pour-ink", 4.0]]:
 		var r := _run_of(String(act[0]))
 		_ok(not r.is_empty() and float(r["t1"]) - float(r["t0"]) >= float(act[1]) * 0.9,
 			"the skip: %s runs its written %.0f s, not squeezed: %s" % [act[0], float(act[1]),
@@ -460,7 +465,7 @@ func _live_air() -> void:
 	var still: Array = format._things_part.on_table.map(func(th: Dictionary) -> Variant: return th.get("node"))
 	# (its motes the Environment's: handed among the table's own elements, [method AirPart.environment_inputs])
 	var mote_kinds: Array = SetSurroundings.MOTE_KINDS.values()
-	var handed: Array = format.format.part_by("air").environment_inputs().get("elements", [])
+	var handed: Array = (format.format.part_by("air") as AirPart).environment_inputs().get("elements", [])
 	_ok(not format._rebuild_wanted and handed.any(func(e: Dictionary) -> bool: return String(e["kind"]) in mote_kinds)
 		and still == stood and not stood.is_empty(),
 		"its air changed live is handed to the Environment at once, the things standing as they stood, nothing built again")
@@ -484,7 +489,7 @@ func _live_air() -> void:
 
 func _restarted() -> void:
 	_build(_acts())
-	var w = format._work
+	var w: Work = format._work
 	var spoken: PackedStringArray = format._plan.parse["spoken"]
 	var was_hold: float = Director.intro_hold
 	var grind_was := float(_run_of("grind").get("t0", -1.0))
@@ -502,7 +507,7 @@ func _restarted() -> void:
 		subs = preload("res://src/show/subtitles.gd").new()
 		add_child(subs)
 		subs.document = doc
-		subs.words = load("res://tests/world/table_look_probe.gd").timeline(CardReading.parse(String(doc["source"])), 0.36,
+		subs.words = LookProbe.timeline(CardReading.parse(String(doc["source"])), 0.36,
 			Director.intro_hold)
 		format.format.bind_captions(subs)
 		format._ensure_doc()
@@ -519,7 +524,8 @@ func _restarted() -> void:
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	format.format.part_by("beats").place(w, format._sched, format._plan.parse, format._follow.said0, format._follow.said1,
+	(format.format.part_by("beats") as BeatsPart).place(w, format._sched, format._plan.parse, format._follow.said0,
+		format._follow.said1,
 		format._est, 0.0)
 	var grind_now := float(_run_of("grind").get("t0", -1.0))
 	_ok(grind_was >= 0.0 and absf(grind_now - grind_was - 3.0) < 0.5,
@@ -563,7 +569,7 @@ func _laid_rests() -> void:
 
 func _control() -> void:
 	_build(null)
-	var w = format._work
+	var w: Work = format._work
 	# ...and no stream shown (a stream's node is made with the table, hidden, so the GPU has what it needs before a first drip -
 	# WorkPhysics._drawn_nodes)
 	_ok((w.acts as Array).is_empty() and (w.runs as Array).is_empty() and (WorkActs.of(w).physics == null
@@ -572,7 +578,7 @@ func _control() -> void:
 			% [(w.acts as Array).size(), (w.runs as Array).size()])
 	_posed(300.0)
 	var turned := false
-	for wk in w.works:
+	for wk: Variant in w.works:
 		if String((wk as Dictionary)["name"]) == "minute hand":
 			turned = absf(-rad_to_deg(((wk as Dictionary)["node"] as Node3D).transform.basis.get_euler().z) - 30.0) < 0.1
 	_ok(turned, "the control: the clock does not run on a table with no acts")

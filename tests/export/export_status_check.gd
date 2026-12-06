@@ -1,9 +1,9 @@
-extends "res://tests/check_case.gd"
+extends "res://tests/probe_case.gd"
 
 ## export_status_check - the export's status line wraps within the screen and stays above the bottom-right button row,
 ## whatever its length and wherever the row sits.
 ##
-##   godot --headless --path . --script res://tests/export/export_status_check.gd
+##   tests/run_boot_probe.sh tests/export/export_status_check.gd 300
 ##
 ## The control is the old arrangement (the row's band, no wrapping), which fails both halves.
 
@@ -11,32 +11,32 @@ const ROW_TOP := Shell.ROW_TOP   # the button row's top, above the bottom edge
 const RIGHT := 28.0             # the row's right margin
 
 
-func _init() -> void:
+func _ready() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
-	var settings := root.get_node_or_null("Settings")
+	var settings := get_tree().root.get_node_or_null("Settings")
 	if settings != null:
 		settings.set("_read_only", true)
 	# built by hand, its status line moved into the tree on a layer of its own as the exporter's is: the exporter's _ready would
 	# clear a live render's override.cfg
-	var ex = load("res://src/export/exporter.gd").new()
+	var ex := Exporter.new()
 	ex._build_ui()
 	var layer := CanvasLayer.new()
-	root.add_child(layer)
+	get_tree().root.add_child(layer)
 	var status: Label = ex._status
 	ex.remove_child(status)
 	layer.add_child(status)
-	root.size = Vector2i(1280, 720)
+	get_tree().root.size = Vector2i(1280, 720)
 	var long := ("⏺  Rendering Why You Keep Waking Up At 4AM (And What The Universe Is Trying To Tell You - "
 		+ "It Is Usually Your Bladder).mp4 …  12.3%   ⚠ leave the render window visible   ⇪ YouTube: signed in")
-	for inset in [0.0, 120.0]:
+	for inset: Variant in [0.0, 120.0]:
 		ex.set_bottom_inset(inset)
 		ex._set_status(long, Color.WHITE)
-		await process_frame
-		await process_frame
-		var vp := root.get_visible_rect().size
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var vp := get_tree().root.get_visible_rect().size
 		var r := status.get_global_rect()
 		_ok(r.end.x <= vp.x - RIGHT + 0.5 and r.position.x >= 0.0,
 			"inset %d: a long line stays within the screen (%.0f..%.0f of %.0f)" % [inset, r.position.x, r.end.x, vp.x])
@@ -46,10 +46,10 @@ func _run() -> void:
 			% [inset, r.size.y])
 	ex.set_bottom_inset(0.0)
 	ex._set_status("✓  Saved  /a/short.mp4", Color.WHITE)
-	await process_frame
-	await process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
 	var one := status.get_global_rect()
-	_ok(one.size.y <= 36.5 and absf(one.end.y - (root.get_visible_rect().size.y - Shell.STATUS_BOTTOM)) < 1.0,
+	_ok(one.size.y <= 36.5 and absf(one.end.y - (get_tree().root.get_visible_rect().size.y - Shell.STATUS_BOTTOM)) < 1.0,
 		"after a long line, a short one shrinks back to its own row just above the buttons (%.0f px tall, bottom %.0f)"
 		% [one.size.y, one.end.y])
 
@@ -62,13 +62,13 @@ func _run() -> void:
 	status.offset_right = -160
 	status.offset_bottom = -28
 	status.text = long
-	await process_frame
-	await process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
 	var old := status.get_global_rect()
-	var vp2 := root.get_visible_rect().size
+	var vp2 := get_tree().root.get_visible_rect().size
 	_ok(old.end.x > vp2.x and old.end.y > vp2.y - ROW_TOP,
 		"control: the old line ran past the edge (%.0f > %.0f) and into the row" % [old.end.x, vp2.x])
 	layer.queue_free()
 	ex.free()
 	print("export_status_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
-	quit(0 if _fails == 0 else 1)
+	get_tree().quit(0 if _fails == 0 else 1)

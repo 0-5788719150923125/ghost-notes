@@ -18,6 +18,13 @@ a puppet is one skin a drawing, so a limb swung far stretches what is weighted w
 a narrator, two adventurers and a village's keeper, with timed rests where a line wants room (`<!-- hesitation: N -->`) and
 one line brought in over the last (`<!-- over: -->`).
 
+A character's turnaround is painted over its stand-in (`TurnaroundPainter`, `StandInGuide`): five drawings the stand-in turns
+through, carrying what its words carry (`CarriedKit`, data/figures/carried.json - a writer reads the words against a list of
+plain shapes, each on its own side, kept in the library by those words), so a weapon on the back stays over the same shoulder
+from the front round to the back. Every pose sheet and head guide carries the same shapes, its painter told what each is. The
+Reference card says what a character carries (Read again), shows its stand-in in 3D (Stand-in), and shows what each picture's
+painter was sent beside what it made (What was sent).
+
 A character can be a **paper doll** instead (`Doll`, `DollPuppet`; made by `DollMaker` with `--cartoon - --doll NAME`: its
 pieces painted apart on three sheets - its body, four left hands, four heads that differ only in mouth and eyes - then cut and
 pegged by the puppet host, rig.py `doll`, which makes its arms a person's length and its hands its forearm's size, mirrors an
@@ -150,8 +157,10 @@ From the reference and editing practice:
 ## Open
 
 - How characters are drawn: key poses carry the scene now; paper dolls and 3D figures stay for what poses cannot hold (a
-  limb moving through a line, a turn). What a character carries in its poses: the painter keeps a thing its drawing holds
-  (the keeper's book) in every pose, tucked where both hands are busy; whether a guide should say where it goes.
+  limb moving through a line, a turn).
+- What a character holds: the guides carry only what is worn or stowed, and every hand is painted empty. A thing held (a
+  staff, a lantern, a book open in a hand) wants a shape on the hand's bone and poses that hold it; which poses, and whether a
+  held thing swaps for its stowed one between shots.
 
 - What the scene risks: "Four Stones" has no stakes yet - nothing is lost if the count comes out wrong - and a scene without
   them is forgotten however it moves.

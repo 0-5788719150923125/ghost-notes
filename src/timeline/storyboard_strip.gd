@@ -56,6 +56,9 @@ func _init() -> void:
 	custom_minimum_size = Vector2(120, HEIGHT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_NONE
+	resized.connect(func() -> void:
+		view.width = maxf(1.0, size.x)
+		queue_redraw())
 
 
 ## Show [param p_rows], keeping the ruler's zoom. The ruler is as long as the entries, and a
@@ -68,12 +71,6 @@ func set_rows(p_rows: Array) -> void:
 	view.extent = end * 1.08 + 0.5
 	view.pan(0.0)
 	queue_redraw()
-
-
-func _process(_delta: float) -> void:
-	if not is_equal_approx(view.width, size.x):
-		view.width = maxf(1.0, size.x)
-		queue_redraw()
 
 
 ## The entry whose block is under [param x], or -1.

@@ -65,7 +65,7 @@ func _run() -> void:
 		quit(0)
 		return
 	print("components_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	quit(1)
 
@@ -88,18 +88,18 @@ func _ok(cond: bool, msg: String) -> void:
 func _registry() -> void:
 	print("-- the registry")
 	# an agent role names its registry by path (Capabilities is under the agents): each row loads
-	for role in Capabilities.ROLES:
+	for role: Variant in Capabilities.ROLES:
 		var reg := load(String(Capabilities.ROLES[role])) as GDScript
 		_ok(reg != null and reg.get_script_constant_map().get("REGISTRY") is Dictionary,
 			"the %s role's registry loads and lists its backends" % role)
-	for cap in Capabilities.TABLE:
+	for cap: Variant in Capabilities.TABLE:
 		var role := String((Capabilities.TABLE[cap] as Dictionary).get("role", ""))
 		_ok(role.is_empty() or Capabilities.ROLES.has(role),
 			"%s: its role '%s' has a registry" % [cap, role])
 	# a card any panel can show is named by path (the registry is under every card): each row loads,
 	# answers the card contract, and the rows that name one are exactly the keys panels build
 	var scripted: Array = []
-	for k in Components.REGISTRY:
+	for k: Variant in Components.REGISTRY:
 		var path := String((Components.REGISTRY[k] as Dictionary).get("script", ""))
 		if path.is_empty():
 			continue
@@ -131,14 +131,14 @@ func _registry() -> void:
 	_ok(none.get_child_count() == 0, "CONTROL: a component with no row gets an empty card, and says so")
 	none.free()
 	var blocks := {}
-	for k in Components.REGISTRY:
+	for k: Variant in Components.REGISTRY:
 		var row: Dictionary = Components.REGISTRY[k]
 		_ok(Components.FAMILIES.has(row["family"]), "%s: family '%s' is known" % [k, row["family"]])
-		for c in row["capabilities"]:
+		for c: Variant in row["capabilities"]:
 			_ok(Capabilities.TABLE.has(c), "%s: capability '%s' is in the table" % [k, c])
-		for r in row["requires"]:
+		for r: Variant in row["requires"]:
 			_ok(Components.REGISTRY.has(r), "%s: brings '%s', which exists" % [k, r])
-		for slot in row["slots"]:
+		for slot: Variant in row["slots"]:
 			_ok(Components.SLOTS.has(slot), "%s: its slot '%s' is one there is" % [k, slot])
 		var ws := String(row["workspace"])
 		_ok(ws.is_empty() or Components.WORKSPACES.has(ws), "%s: its workspace '%s' is one there is" % [k, ws])
@@ -147,11 +147,11 @@ func _registry() -> void:
 			_ok(not blocks.has(b), "%s: its block '%s' is its own (also %s)" % [k, b, blocks.get(b, "-")])
 			blocks[b] = k
 		# what "+" writes for a component is in a block that is its own, or of what comes only with it
-		for written in Components.attach_blocks(k):
+		for written: Variant in Components.attach_blocks(k):
 			_ok(written == b or Components.blocks_of(k).has(written),
 				"%s: attaching it writes its own block, or one of what comes with it ('%s', not '%s')" % [k, b, written])
 	# the blocks the panels keep are the components' blocks
-	for b in ["voice", "format", "illustrations", "look", "bookends", "table", "sound", "clip", "youtube"]:
+	for b: Variant in ["voice", "format", "illustrations", "look", "bookends", "table", "sound", "clip", "youtube"]:
 		_ok(blocks.has(b), "the document block '%s' belongs to a component" % b)
 	_ok(not blocks.has("synthesis"), "no component keeps a synthesis: block - the formant voice is a Voice's")
 	_ok(not blocks.has("scenes"), "the control: no component keeps a scenes: block (a storyboard is kept in the note's folder)")
@@ -168,11 +168,11 @@ func _registry() -> void:
 		and Format.offered(["audio", "reading"]).has("dispatch") and not Format.offered(["audio", "reading"]).has("table"),
 		"a reading is offered every pickable format, the Letter and the Dispatch desk among them")
 	# A format's own rows are a script the Format card loads (by path), and a format's `uses` are the card's own groups
-	for k in Format.REGISTRY:
+	for k: Variant in Format.REGISTRY:
 		var own := String(Registry.field(Format.REGISTRY, k, "card", ""))
 		_ok(own.is_empty() or (load(own) is GDScript and (load(own) as GDScript).get_script_method_list().any(
 			func(m: Dictionary) -> bool: return String(m["name"]) == "for_note")), "%s: its own rows, where it has them, are a card's script (%s)" % [k, own])
-		for tag in Registry.field(Format.REGISTRY, k, "uses", []) as Array:
+		for tag: Variant in Registry.field(Format.REGISTRY, k, "uses", []) as Array:
 			_ok(String(tag) in ["scenes", "camera", "films", "illustrations", "handwriting", "ink", "opening"],
 				"%s: it uses '%s', a group some card shows" % [k, tag])
 	_ok(Format.uses("full", "scenes") and Format.uses("comic", "scenes") and not Format.uses("tablet", "scenes")
@@ -197,18 +197,18 @@ func _composition() -> void:
 		[{"table": {}}, "table", "a show of cards"],
 		[{"table": {}, "voice": {}, "look": {}}, "table", "a show of cards with its voice written down"],
 	]
-	for c in cases:
+	for c: Variant in cases:
 		var ws := Components.workspace_of(Components.attached_of(c[0]))
 		_ok(ws == String(c[1]), "%s runs in the '%s' workspace (%s)" % [c[2], c[1], ws])
 	# two-sided: it is Cards that takes the voice's note from the reading, not the voice's absence
 	_ok(Components.workspace_of(["text", "voice"]) == "reading" and Components.workspace_of(["text", "voice", "table"])
 		== "table",
 		"the same voice is a reading alone, and a show's with the Cards that bring it")
-	for w in Components.WORKSPACES:
+	for w: Variant in Components.WORKSPACES:
 		if w == "note":
 			continue
 		var named := false
-		for k in Components.REGISTRY:
+		for k: Variant in Components.REGISTRY:
 			named = named or String(Components.REGISTRY[k]["workspace"]) == w
 		_ok(named, "the '%s' workspace is some component's" % w)
 	# a storyboard is no component: a note shown in a format keeps one in its folder ([NoteStoryboard])
@@ -221,7 +221,7 @@ func _composition() -> void:
 		and not Components.attach_blocks("look").has("illustrations"),
 		"...and its pictures with a look of their own, never the last note's (control: a Look writes none)")
 	# every attachable component is seen once its blocks are in the note
-	for k in Components.REGISTRY:
+	for k: Variant in Components.REGISTRY:
 		var add := Components.attach_blocks(k)
 		if not add.is_empty():
 			_ok(Components.attached_of(add).has(k), "%s: what attaching it writes is read back as attached" % k)
@@ -259,7 +259,7 @@ func _slots() -> void:
 
 func _detach() -> void:
 	print("-- everything attached comes off")
-	for k in Components.REGISTRY:
+	for k: Variant in Components.REGISTRY:
 		var add: Array = Components.attach_blocks(k).keys()
 		if add.is_empty():
 			continue
@@ -313,7 +313,7 @@ func _adopted() -> void:
 func _desktop() -> void:
 	print("-- on this desktop")
 	Deps.platform_override = ""
-	for c in Capabilities.TABLE:
+	for c: Variant in Capabilities.TABLE:
 		if String(c).begins_with("agent:"):
 			continue
 		var why := Capabilities.impossible(c)
@@ -322,7 +322,7 @@ func _desktop() -> void:
 			continue
 		_ok(why.is_empty(), "'%s' is possible here (%s)" % [c, why])
 	_ok(not Capabilities.impossible("nonsense").is_empty(), "an unknown capability is impossible, and says so")
-	for k in Components.REGISTRY:
+	for k: Variant in Components.REGISTRY:
 		if not ((Components.REGISTRY[k] as Dictionary)["capabilities"] as Array).any(func(c: String) -> bool: return c.begins_with("agent:")):
 			_ok(Components.impossible(k).is_empty(), "%s can be attached here" % k)
 
@@ -331,7 +331,7 @@ func _android() -> void:
 	print("-- asked as Android")
 	Deps.platform_override = "android"
 	_ok(not Capabilities.impossible("subprocess").is_empty(), "no program can start (%s)" % Capabilities.impossible("subprocess"))
-	for k in Components.REGISTRY:
+	for k: Variant in Components.REGISTRY:
 		var why := Components.impossible(k)
 		if k == "text":
 			_ok(why.is_empty(), "the text is possible: a phone keeps notes")
@@ -350,7 +350,7 @@ func _menu() -> void:
 	# An agent made missing the way a launch would find it, as splash_agents_check does: every
 	# agent's program resolved to "" in the cache a launch reads.
 	var keep := Deps._resolved.duplicate()
-	for prog in AGENT_PROGRAMS:
+	for prog: Variant in AGENT_PROGRAMS:
 		Deps._resolved[prog] = ""
 	_ok(not Capabilities.not_ready("agent:writer").is_empty(), "the control: with %s gone, no writer is ready"
 		% str(AGENT_PROGRAMS))
@@ -363,7 +363,7 @@ func _menu() -> void:
 	_ok(_item(menu, "scenes") < 0 and _item(menu, "masks") < 0 and _item(menu, "illustrations") < 0,
 		"what only comes with another component is not offered by itself")
 	# a plain note is offered everything that can be attached, with no list of what "decides" it
-	for k in ["sound", "voice", "clip", "table", "format", "look", "bookends", "youtube"]:
+	for k: Variant in ["sound", "voice", "clip", "table", "format", "look", "bookends", "youtube"]:
 		_ok(_item(menu, k) >= 0, "a plain note's \"+\" offers %s" % k)
 	_ok(_item(menu, "voice_lab") < 0, "...and no voice lab: the formant voice is one the Voice card picks")
 	var look := _item(menu, "look")

@@ -19,6 +19,9 @@ extends "res://tests/probe_case.gd"
 const DIR := "user://table_cardless_check"
 const LIVE := preload("res://tests/world/table_work_live_check.gd")
 
+## The words timed as the table look probe times them ([method LookProbe.timeline]).
+const LookProbe := preload("res://tests/world/table_look_probe.gd")
+
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -78,7 +81,7 @@ func _build(bare: bool) -> void:
 			cards.append({"key": "c%d" % i, "name": "Card %d" % i, "numeral": str(i), "reversed": false, "jumper": false,
 				"position": positions[i], "booklet": {}, "art": ""})
 	var passages: Array = []
-	for m in TableProducer.choreography(plan, cards):
+	for m: Dictionary in TableProducer.choreography(plan, cards):
 		var say := String(m.get("say", ""))
 		var text := "Some words said about it at an easy pace for a while, and then a few more words after that."
 		if say == ("say:2" if bare else "say:work:2"):
@@ -86,14 +89,14 @@ func _build(bare: bool) -> void:
 		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": text if not say.is_empty() else ""})
 	var script := CardReading.compose(passages)
 	var doc := {"show": "table-cardless-check", "seed": 5, "dir": DIR, "plan": plan, "cards": cards, "deck_n": 0 if bare else 12}
-	subs.words = load("res://tests/world/table_look_probe.gd").timeline(CardReading.parse(script), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(CardReading.parse(script), 0.36, Director.intro_hold)
 	subs.document = {"source": script, "title": "Bare Check", "table": doc}
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
+	(format.format.part_by("beats") as BeatsPart).place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 
 
@@ -105,14 +108,14 @@ func _posed(t: float) -> void:
 
 
 func _run_of(name: String) -> Dictionary:
-	for r in format._work.runs:
+	for r: Variant in format._work.runs:
 		if String((format._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]) == name:
 			return r
 	return {}
 
 
 func _action_t0(kind: String, card := 0) -> float:
-	for e in format._sched:
+	for e: Variant in format._sched:
 		var a: Dictionary = (e as Dictionary)["a"]
 		if String(a["kind"]) == kind and (card == 0 or int(a.get("card", 0)) == card):
 			return float((e as Dictionary)["t0"])
@@ -121,7 +124,7 @@ func _action_t0(kind: String, card := 0) -> float:
 
 ## Where the thing called [param name] stands on the table (meters, x z), or none.
 func _stood(name: String) -> Variant:
-	for th in format._things_part.on_table:
+	for th: Variant in format._things_part.on_table:
 		if String((th as Dictionary)["name"]) == name:
 			var n: Node3D = (th as Dictionary)["node"]
 			return Vector2(n.position.x, n.position.z)
@@ -143,7 +146,7 @@ func _bare() -> void:
 	var written := Tables.ORIGIN + Vector2(0.0, -0.06)
 	_ok(mask is Vector2 and (mask as Vector2).distance_to(written) < 0.005,
 		"the thing written in the middle stands there: %s (written %s)" % [str(mask), str(written)])
-	var w = format._work
+	var w: Variant = format._work
 	_ok((w.acts as Array).size() == 4 and (w.notes as PackedStringArray).is_empty(),
 		"every act is kept by its beat: %d, said against them: %s" % [(w.acts as Array).size(), "; ".join(w.notes)])
 	_ok((w.runs as Array).size() == 4, "every act is scheduled: %d" % (w.runs as Array).size())
@@ -154,7 +157,7 @@ func _bare() -> void:
 		"beat 1's work begins after its `work 1`: %s, the mark %s" % [fetch.get("t0"), _action_t0("work", 1)])
 	_ok(not close.is_empty() and float(close["t0"]) >= _action_t0("spread"), "the close's work begins after the spread")
 	var cue_si := -1
-	for c in format._plan.parse.get("cues", []):
+	for c: Variant in format._plan.parse.get("cues", []):
 		if String((c as Dictionary)["name"]) == "grind":
 			cue_si = int((c as Dictionary)["si"])
 	_ok(cue_si >= 0 and not grind.is_empty() and absf(float(grind["t0"]) - float((subs.words[cue_si] as Dictionary)["t0"]))
@@ -166,7 +169,7 @@ func _bare() -> void:
 	var t := 0.0
 	while t < end:
 		_posed(t)
-		for m in cards_part._cards:
+		for m: Variant in cards_part._cards:
 			if (m as MeshInstance3D).visible:
 				shown += 1
 		if cards_part._page != null and (cards_part._page as Node3D).visible:

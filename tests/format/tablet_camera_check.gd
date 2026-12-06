@@ -69,11 +69,11 @@ func _check_table_columns() -> void:
 		+ "| Architect | Filled | The successful candidate drew houses until they were no longer houses, and still does. |\n" \
 		+ "| Facilitator of meaning | Open | Must be comfortable signing papers without knowing what they say. |\n"
 	var doc := WebScript.parse(src)
-	for o in [0, 1]:
+	for o: Variant in [0, 1]:
 		var lp := WebPage.new()
 		lp.build(doc, 0, ScreenBrowsing.logical(o).x, 1000.0)
 		var t: Dictionary = {}
-		for b in (doc["pages"][0] as Dictionary)["blocks"]:
+		for b: Variant in (doc["pages"][0] as Dictionary)["blocks"]:
 			if String((b as Dictionary)["kind"]) == "table":
 				t = b
 		var head: Array = t.get("head_cells", [])
@@ -108,8 +108,8 @@ func _check_site_name_once() -> void:
 func _check_geometry() -> void:
 	var band := BrowsingPart.READ_BAND
 	var mid := (band.x + band.y) * 0.5
-	for sev in [Director.CAMERA_MIN, 1.0, Director.CAMERA_MAX]:
-		for o in [0, 1]:
+	for sev: Variant in [Director.CAMERA_MIN, 1.0, Director.CAMERA_MAX]:
+		for o: Variant in [0, 1]:
 			var vh := ScreenBrowsing.logical(o).y - ScreenBrowsing.TOP
 			var cv := BrowsingPart.close_view(o, sev, float(Format.part_settings("tablet", "world")["fov"]))
 			var above := (mid - band.x) * vh
@@ -121,7 +121,7 @@ func _check_geometry() -> void:
 
 ## Read [param body] with a synthetic voice - from the start, or from [param from] as a scrub
 ## would - and return the audit.
-func _read(body: String, from := "", intro := 1.0, show := false) -> RefCounted:
+func _read(body: String, from := "", intro := 1.0, show := false) -> Audit:
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true
@@ -146,7 +146,7 @@ func _read(body: String, from := "", intro := 1.0, show := false) -> RefCounted:
 	if format.bind_captions(subs):
 		subs.overlay_hidden = true
 	var tab := format.part(BrowsingPart) as BrowsingPart
-	var audit = Audit.new(Vector2(W, H))
+	var audit := Audit.new(Vector2(W, H))
 	var end := float((subs.words.back() as Dictionary)["t1"]) + 1.0
 	var t := 0.0
 	var step := 0
@@ -181,7 +181,7 @@ func _read(body: String, from := "", intro := 1.0, show := false) -> RefCounted:
 
 
 func _check_motion() -> void:
-	var audit = await _read(_long_page(), "", 1.0, true)
+	var audit: Audit = await _read(_long_page(), "", 1.0, true)
 	print("tablet_camera_check: " + audit.summary())
 	var plain := Node.new()
 	_ok(_sampled >= 2 and RigSamples.new().frame(plain, 0.0).is_empty(),
@@ -197,7 +197,7 @@ func _check_motion() -> void:
 	var close_d := near + (BrowsingPart.wide_of(0.0) - near) / 6.0
 	var close := 0
 	var worst := 0.0
-	for i in audit.redirects.size():
+	for i: Variant in audit.redirects.size():
 		if audit.drag_dist[i] < close_d and audit.drag_far[i] < close_d:
 			close += 1
 			worst = maxf(worst, audit.redirects[i])
@@ -212,13 +212,13 @@ func _check_motion() -> void:
 	_ok(not first.is_empty() and float(first["scroll"]) == 0.0,
 		"the page opened where its first paragraph already was - no swipe on arrival (scroll %s)" % str(first.get("scroll", "?")))
 	_ok(audit.pictures.size() == 1, "the skim stopped on the picture (%d)" % audit.pictures.size())
-	for pc in audit.pictures:
+	for pc: Variant in audit.pictures:
 		_ok(absf(float(pc["mid"]) - 0.5) < 0.08,
 			"the picture was centered where the camera looks (middle %.2f of the frame)" % float(pc["mid"]))
 
 
 func _check_scrub() -> void:
-	var audit = await _read(_long_page(), "Sentence two five of the long")
+	var audit: Audit = await _read(_long_page(), "Sentence two five of the long")
 	print("tablet_camera_check: from a scrub - " + audit.summary())
 	var first: Dictionary = audit.first_heard.get(0, {})
 	_ok(not first.is_empty() and not bool(first["busy"]),
@@ -235,9 +235,9 @@ func _check_scrub() -> void:
 func _check_intro() -> void:
 	const INTRO := 5.0
 	var body := "---\ntitle: Intro\n---\n\n<!-- url: intro.test -->\n\n# Intro\n\nOne line, read once the tablet is awake.\n"
-	var audit = await _read(body, "", INTRO)
+	var audit: Audit = await _read(body, "", INTRO)
 	var run := 0.0
-	for a in WebScript.parse(body)["actions"]:
+	for a: Variant in WebScript.parse(body)["actions"]:
 		run += float(a["dur"])
 	print("tablet_camera_check: intro %.1f s, opening run %.1f s - the screen lit at %.2f s, the first word at %.2f s"
 		% [INTRO, run, audit.woke_at, audit.first_word_at])
@@ -266,4 +266,4 @@ func _long_page() -> String:
 
 func _num(n: int) -> String:
 	const ONES := ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
-	return " ".join(Array(str(n).split("")).map(func(c): return ONES[int(c)]))
+	return " ".join(Array(str(n).split("")).map(func(c: Variant) -> String: return ONES[int(c)]))

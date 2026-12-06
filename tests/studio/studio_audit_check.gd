@@ -78,7 +78,7 @@ func _run() -> void:
 		seen["frames"] = int(seen["frames"]) + 1
 		seen["things"] = maxi(int(seen["things"]), things.size())
 		seen["eyes"] = int(seen["eyes"]) + (1 if f.has("eye") else 0)
-		for k in ["block_a", "block_b", "brush"]:
+		for k: Variant in ["block_a", "block_b", "brush"]:
 			if things.has(k) and bool((things[k] as Dictionary)["held"]):
 				seen["held_brush" if k == "brush" else "held_block"] = int(seen["held_brush" if k == "brush" else "held_block"]) \
 					+ 1
@@ -86,7 +86,7 @@ func _run() -> void:
 					seen["held_early"] = int(seen["held_early"]) + 1
 		# the block that moves more in the second before the blocks are given one motion leads it
 		if t >= as_one.x - 1.0 and t < as_one.x:
-			for k in moved:
+			for k: Variant in moved:
 				var p := (rigs[k] as PropRig).node.global_position
 				if last.has(k):
 					moved[k] = float(moved[k]) + p.distance_to(last[k])
@@ -122,7 +122,7 @@ func _run() -> void:
 	_ok(int(seen["held_block"]) > 0 and int(seen["held_brush"]) > 0 and int(seen["held_early"]) == 0,
 		"the blocks and the brush are held while an act has them (%d and %d frames), nothing before the first act"
 			% [int(seen["held_block"]), int(seen["held_brush"])])
-	for rule in HELD:
+	for rule: Variant in HELD:
 		_ok(clean.of(rule).is_empty(), "the fixture show breaks no `%s`" % rule)
 	print(clean.report())
 	var eyed := eye_control.of("eye").filter(func(x: Dictionary) -> bool: return (x["things"] as Array).has("block_a"))

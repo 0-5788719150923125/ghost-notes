@@ -83,7 +83,7 @@ func _run() -> void:
 		if pv != null and pv._format != null and is_instance_valid(pv._format) and pv._format._work != null:
 			ph = pv._format._tw.physics
 		var names := PackedStringArray()
-		for a in (c.get("args", {}) as Dictionary).get("acts", []):
+		for a: Variant in (c.get("args", {}) as Dictionary).get("acts", []):
 			names.append(String((a as Dictionary).get("name", "")))
 		print("call %2d %-7s %6.1f s  resumed at %7.1f s, baked to %7.1f s  %s%s" % [i, tool, took,
 			ph.resumed_at if ph != null else -1.0, ph.baked_to() if ph != null else -1.0, ",".join(names),
@@ -92,7 +92,7 @@ func _run() -> void:
 				int(pv.timing.get("checks", 0)) / 1000.0]) if tool == "act" and pv != null and not pv.timing.is_empty() else ""])
 		var text := String(out.get("text", ""))
 		# ...and what it showed, saved beside the copy's job as the server saves it for the agent
-		for img in out.get("images", []):
+		for img: Variant in out.get("images", []):
 			if img is Image:
 				var shot := job.path_join("look_%02d.jpg" % i)
 				(img as Image).save_jpg(shot, 0.9)

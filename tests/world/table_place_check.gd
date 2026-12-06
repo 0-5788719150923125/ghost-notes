@@ -71,6 +71,9 @@ const TOGETHER := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}}, "t
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [2.4, 0], [2.4, 5], [0, 5]], "material": "wax", "wick": true}]},
 	]}
 
+## The words timed as the table look probe times them ([method LookProbe.timeline]).
+const LookProbe := preload("res://tests/world/table_look_probe.gd")
+
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -231,7 +234,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 		format._ensure_doc()
 		var things: Array = format._things_part.on_table
 		n["things"] += things.size()
-		for th in things:
+		for th: Variant in things:
 			var t: Dictionary = th
 			var node: Node3D = t["node"]
 			var r: Rect2 = t["rect"]
@@ -251,7 +254,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 					+ DeckShuffle.CLOTH.y * 0.5:
 					n["off_cloth"] += 1
 					break
-			for k in format._things_part.off_limits():
+			for k: Variant in format._things_part.off_limits():
 				if Geo.within(t["outline"], Geo.of_rect(k as Rect2), 0.0):
 					n["on_cards"] += 1
 		for i in things.size():
@@ -263,22 +266,22 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 				if String(a["group"]) != String(b["group"]) and (a["rect"] as Rect2).intersects(b["rect"] as Rect2):
 					n["overlap"] += 1
 		n["candles"] += format._lights.size()
-		for l in format._lights:
+		for l: Variant in format._lights:
 			n["flames"] += ((l as Dictionary)["flames"] as Array).size()
 		# the light: the holder under each wick is left out of its own shadows;
 		# separate accessories in that thing still catch and cast its light
-		for th in things:
+		for th: Variant in things:
 			var t: Dictionary = th
 			for i in format._lights.size():
 				var mask: int = ((format._lights[i] as Dictionary)["light"] as OmniLight3D).shadow_caster_mask
-				for m in t["meshes"]:
+				for m: Variant in t["meshes"]:
 					var cast := (mask & (m as MeshInstance3D).layers) != 0
 					if (t["lights"] as Array).has(i) and cast and (m as MeshInstance3D).layers != TablePart.THING_LAYER:
 						n["own_shadow"] += 1
 					elif not (t["lights"] as Array).has(i) and not cast:
 						n["no_shadow"] += 1
 		# how pale the cloth is by each candle, against at the spot its zone aims for
-		for th in things:
+		for th: Variant in things:
 			var t: Dictionary = th
 			if int(t["lit"]) == 0:
 				continue
@@ -307,14 +310,14 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 			var field: Dictionary = fields[i]
 			var own_cap := minf(SetLight.KEY_ENERGY if i == old_key else SetLight.FILL_ENERGY,
 				SetLight.HEAT / maxf(SetLight._field_max(field), 0.05))
-			for c in field:
+			for c: Variant in field:
 				total[c] = float(total.get(c, 0.0)) + float((format._lights[i] as Dictionary)["energy"]) * float(field[c])
 				alone[c] = float(alone.get(c, 0.0)) + own_cap * float(field[c])
-		for c in total:
+		for c: Variant in total:
 			if float(total[c]) > SetLight.HEAT + 0.001:
 				n["over_joint"] += 1
 				break
-		for c in alone:
+		for c: Variant in alone:
 			if float(alone[c]) > SetLight.HEAT + 0.001:
 				n["alone_over"] += 1
 				break
@@ -370,7 +373,7 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 		subs.document = {"source": _script, "title": "Place Check", "table": doc}
 		format._key = ""
 		format._ensure_doc()
-		for collide in [true, false]:
+		for collide: Variant in [true, false]:
 			cards_part._shuffles._collide = collide
 			var plan := cards_part._shuffles._wash_plan(s * 7919, 14.0)
 			cards_part._shuffles._collide = true
@@ -381,7 +384,7 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 					var at := Vector2(q.x + format._plan.mid.x, q.z + format._plan.mid.z)
 					var card := DeckShuffle._card_corners(at, q.w)
 					var hit := false
-					for st in format._things_part.standing:
+					for st: Variant in format._things_part.standing:
 						# the foot as it stands, without the margin a card keeps from it, less a hair
 						if _sat_strict(card, Geo.grown(st as PackedVector2Array, -LayoutPlacer.FOOT_MARGIN - 0.001)):
 							hit = true
@@ -389,7 +392,7 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 					if collide:
 						out["samples"] += 1
 						out["through"] += 1 if hit else 0
-						for st in format._things_part.standing:
+						for st: Variant in format._things_part.standing:
 							if Geo.within(card, st as PackedVector2Array, 0.03):
 								out["near"] += 1
 								break
@@ -407,7 +410,7 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 
 ## Two convex shapes truly overlapping (no gap at all on any axis).
 func _sat_strict(a: PackedVector2Array, b: PackedVector2Array) -> bool:
-	for poly in [a, b]:
+	for poly: Variant in [a, b]:
 		var p: PackedVector2Array = poly
 		for i in p.size():
 			var e := p[(i + 1) % p.size()] - p[i]
@@ -443,9 +446,9 @@ func _flicker() -> void:
 		var old_tempos := PackedFloat32Array()
 		var dips: Array = []
 		var flames: Array = []
-		for l in format._lights:
+		for l: Variant in format._lights:
 			flames.append_array((l as Dictionary)["flames"])
-		for f in flames:
+		for f: Variant in flames:
 			var fk: Dictionary = (f as Dictionary)["flicker"]
 			var series := PackedFloat32Array()
 			var old := PackedFloat32Array()
@@ -475,7 +478,7 @@ func _flicker() -> void:
 				drafted += (pi_ + pj) / 3600.0
 				both += pij / 1800.0
 				expected += (pi_ / 1800.0) * (pj / 1800.0)
-		for g in format._light_part._glows:
+		for g: Variant in format._light_part._glows:
 			glows += 1
 			glows_seen += 1 if format._light_part._in_shot((g as Dictionary)["base"]) else 0
 			glow_shadows += 1 if ((g as Dictionary)["light"] as OmniLight3D).shadow_enabled else 0
@@ -541,7 +544,7 @@ func _backdrop() -> void:
 		var to := (bx.origin - eye2).normalized()
 		var down := rad_to_deg(asin(-to.y))
 		tilted += 1 if absf(down - float(view["tilt"])) < 0.05 and bx.basis.z.normalized().dot(-to) > 0.999 else 0
-		for v in [true, false]:
+		for v: Variant in [true, false]:
 			if v:
 				_put(vf, JSON.stringify({"view": "level", "lens_mm": 20}))
 			elif FileAccess.file_exists(vf):
@@ -578,7 +581,7 @@ func _held() -> void:
 	_ok(format._cam.transform.is_equal_approx(format._plan.cam_base), "control: a table camera with no Sway is the episode's own")
 	Director.set_cameras([{"sort": "table", "sway": 2.0}])
 	var turned := 0
-	for t in [3.0, 12.3, 40.7]:
+	for t: Variant in [3.0, 12.3, 40.7]:
 		format._tick_camera(t)
 		var xf := format._cam.transform
 		var a := (-xf.basis.z).angle_to(-format._plan.cam_base.basis.z)
@@ -601,7 +604,7 @@ func _outro() -> void:
 		cards.append({"key": "c%d" % i, "name": "Card %d" % i, "numeral": str(i), "reversed": false,
 			"jumper": false, "position": {}, "booklet": {}, "art": ""})
 	var doc := {"show": "place-check", "seed": 7, "dir": DIR.path_join("dark"), "plan": {"look": {"candles": 2}}, "cards": cards}
-	subs.words = load("res://tests/world/table_look_probe.gd").timeline(CardReading.parse(_script), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(CardReading.parse(_script), 0.36, Director.intro_hold)
 	subs.document = {"source": _script, "title": "Place Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
@@ -676,7 +679,7 @@ func _outro() -> void:
 	var box := CardReading.compose([{"kind": "open", "card": 0, "text": "Open the box."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "draw", "card": 2, "text": "Two."},
 		{"kind": "draw", "card": 3, "text": "Three."}, {"kind": "spread", "card": 0, "text": "Done."}])
-	subs.words = load("res://tests/world/table_look_probe.gd").timeline(CardReading.parse(box), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(CardReading.parse(box), 0.36, Director.intro_hold)
 	subs.document = {"source": box, "title": "Place Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
@@ -757,9 +760,9 @@ func _spread(v: PackedFloat32Array) -> float:
 ## [param at], as the table's search measures it.
 func _box_rect(at: Vector3, r: float, h: float) -> Rect2:
 	var corners := PackedVector3Array()
-	for cx in [-r, r]:
-		for cy in [0.0, h]:
-			for cz in [-r, r]:
+	for cx: Variant in [-r, r]:
+		for cy: Variant in [0.0, h]:
+			for cz: Variant in [-r, r]:
 				corners.append(Vector3(cx, cy, cz))
 	var k := tan(deg_to_rad(format._cam.fov * 0.5))
 	return Cameras.screen_rect(corners, at, format._plan.cam_base.affine_inverse(), Vector2(k * 16.0 / 9.0, k))
@@ -781,7 +784,7 @@ func _fixture() -> void:
 	var cream := Color(0.74, 0.7, 0.6)
 	var size := Vector2i(384, 256)
 	var crop := Tables.cloth_crop(Vector2(size), DeckShuffle.CLOTH)
-	for cloth in ["half", "pale", "dark", "stripe"]:
+	for cloth: Variant in ["half", "pale", "dark", "stripe"]:
 		var dir := DIR.path_join(cloth)
 		var surf := Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
 		for y in size.y:

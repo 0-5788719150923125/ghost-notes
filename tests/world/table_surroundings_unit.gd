@@ -88,7 +88,7 @@ func _sound() -> void:
 	var t := _table()
 	var els := _els_of(t)
 	var kinds := els.map(func(e: Dictionary) -> String: return String(e["kind"]))
-	for k in ["wind", "sea", "rain", "fire", "stream", "insects", "ride"]:
+	for k: Variant in ["wind", "sea", "rain", "fire", "stream", "insects", "ride"]:
 		_ok(kinds.count(k) == 1, "the sound's %s is one element (%s)" % [k, str(kinds)])
 	_ok(kinds.count("creature") == 2, "each creature is an element of its own")
 	_ok(els.all(func(e: Dictionary) -> bool: return e.has("own")), "each is the table's as written")
@@ -178,7 +178,7 @@ func _aside() -> void:
 	var read := _els_of(set_aside)
 	_ok(read.filter(func(e: Dictionary) -> bool: return e.get("off") == true).size() == 2, "read again, both are set aside")
 	var on := read.duplicate(true)
-	for e in on:
+	for e: Variant in on:
 		(e as Dictionary).erase("off")
 	var used := TableLook.with_surroundings(set_aside, on, 7, PALETTE)
 	_ok(Soundscape.sanitize(used["sound"]).has("fire") and not used.has(SetSurroundings.ASIDE),

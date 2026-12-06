@@ -78,7 +78,7 @@ func _run() -> void:
 	var td: Dictionary = table
 	if td.has("top") or td.has("layers"):
 		var built := {"materials": td.get("materials", {})}
-		for k in ["top", "layers"]:
+		for k: Variant in ["top", "layers"]:
 			if td.has(k):
 				built[k] = td[k]
 		await _call(tools, "put", built, "table")
@@ -90,7 +90,7 @@ func _run() -> void:
 	var effects: Array = ((air as Dictionary).get("effects", []) if air is Dictionary else air) if air != null else []
 	if not effects.is_empty():
 		await _call(tools, "put", {"effects": effects}, "air")
-		for e in effects:
+		for e: Variant in effects:
 			await _call(tools, "watch", {"name": String((e as Dictionary).get("name", ""))}, "watch_"
 				+ String((e as Dictionary).get("name", "")).replace(" ", "_"))
 	var lv: Variant = JSON.parse_string(FileAccess.get_file_as_string(light_path)) if not light_path.is_empty() \
@@ -107,7 +107,7 @@ func _run() -> void:
 	var spots: Array = []
 	if not tools._unplaced().is_empty() and TablePreview.can_set():
 		var hunted: Dictionary = await tools._preview.table(tools.draft())
-		for st in hunted.get("stood", []):
+		for st: Variant in hunted.get("stood", []):
 			if tools._unplaced().has(String((st as Dictionary)["name"])):
 				var at: Vector2 = (st as Dictionary)["at"]
 				spots.append({"name": String((st as Dictionary)["name"]), "at": [at.x, at.y]})
@@ -121,9 +121,9 @@ func _run() -> void:
 			moving.append("clouds")
 		if not (safe.get("birds", {}) as Dictionary).is_empty():
 			moving.append("birds")
-		for e in safe.get("through", []) + safe.get("lamps", []) + safe.get("shadows", []):
+		for e: Variant in safe.get("through", []) + safe.get("lamps", []) + safe.get("shadows", []):
 			moving.append(String((e as Dictionary)["name"]))
-		for nm in moving:
+		for nm: Variant in moving:
 			await _call(tools, "watch", {"name": String(nm)}, "watch_" + String(nm).replace(" ", "_"))
 	if quick:
 		print("set_dresser_look_probe: done in %.1f s" % [(Time.get_ticks_msec() - t0) / 1000.0])
@@ -145,7 +145,7 @@ func _call(tools: SetDresserTools, name: String, args: Dictionary, tag: String) 
 	print("\n== %s (%d ms)%s\n%s"
 		% [name, Time.get_ticks_msec() - t0, "  ERROR" if bool(r.get("error", false)) else "", String(r.get("text", ""))])
 	var i := 0
-	for img in r.get("images", []):
+	for img: Variant in r.get("images", []):
 		var path := "%s_%s%s.png" % [_out, tag, "" if i == 0 else str(i)]
 		(img as Image).save_png(path)
 		var flat := _uniform(img as Image)

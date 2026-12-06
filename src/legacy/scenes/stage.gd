@@ -168,7 +168,7 @@ func update(f: AudioFeatures, delta: float) -> void:
 		a.update(f, delta, _acts)
 	# Pose locks resolve after every body has advanced, so a locked pair is exact.
 	for a: Cast.Actor in _acts.cast.values():
-		var to_id := String(a.state.get("lock_to", ""))
+		var to_id := a.lock_to
 		if to_id != "" and _acts.cast.has(to_id):
 			var to: Cast.Actor = _acts.cast[to_id]
 			if a.body is PrismBody and to.body is PrismBody:

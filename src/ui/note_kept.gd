@@ -10,18 +10,23 @@ class_name NoteKept
 ##     keeps of its own ([EpisodeOwn]: its things moved, locked, swapped). Going back keeps what stood: the note, storyboard or
 ##     episode's things put back is kept as its newest state, a step put back sends what stood a version back - so the list only
 ##     grows.
-##   - Ctrl+Z and Ctrl+Y walk that timeline a change at a time, among a person's changes to the app's settings by time: the
+##   - Ctrl+Z and Ctrl+Y walk that timeline a change at a time, among a person's changes to the app's settings and the steps of
+##     the note's things' store ([member things]: each value set, put back in the store with no file written and read back; a
+##     save that changed nothing else is no step of its own, [method Things.held_alone]) by time: the
 ##     keys and the session's cursor ([UndoCursor]) are the [Shell]'s, this the note's keeper there ([method claim_undo]) -
 ##     its states listed ([method entries]), one put back ([method put_back]), what is waiting written first ([method
 ##     settle]). What an undo puts back is kept as an entry and never taken as a change. What was undone is said where the
 ##     panel says what it did ([member say]).
 ##
 ## Handed by its panel: the note's [member doc], where its cache is ([member cache_dir]) and its history
-## ([member history_dir]), its storyboard's ([member board_history], [member board_restore]) and the episode it
-## shows ([member feed]). Never written from a process that may not write the author's things.
+## ([member history_dir]), its storyboard's ([member board_history], [member board_restore]), the episode it
+## shows ([member feed]) and its things' store ([member things]). Never written from a process that may not write the author's
+## things.
 
 ## The note's source: what is put back is written through it, and each of its writes is kept.
 var doc: DocSource
+## What the note sets on its things ([Things]): its steps walked with the rest, each put back in it.
+var things: Things = null
 ## () -> String: the folder of what is made for what the note shows now.
 var cache_dir: Callable = Callable()
 ## () -> String: where the note's saved states are kept ("" for a note with no file).
@@ -105,7 +110,8 @@ func keep_now() -> String:
 	var path := doc.doc_path()
 	if dir.is_empty() or path.is_empty() or not FileAccess.file_exists(path):
 		return "the note has no file yet"
-	return NoteHistory.record(dir, FileAccess.get_file_as_string(path))
+	return NoteHistory.record(dir, FileAccess.get_file_as_string(path), NoteHistory.KEPT,
+		Things.held_alone if things != null else Callable())
 
 
 func open_cache() -> void:
@@ -117,8 +123,9 @@ func open_cache() -> void:
 
 
 ## Every state to go back to, newest first: `[{at, where, said, note?: entry, board?: entry, own?: entry (and its folder),
-## key?: an episode's version}]`, each with what [UndoCursor] tells it by: its `id`, its `store` and `group`, and whether it is
-## a state a change `replaced` (an episode's version) rather than one a change made.
+## key?: an episode's version, step?: a step of the things' store}]`, each with what [UndoCursor] tells it by: its `id`, its
+## `store` and `group`, and whether it is a state a change `replaced` (an episode's version), a `change` itself (a step of the
+## store) or a `quiet` save (one whose change the store holds as a step) rather than one a change made.
 func entries() -> Array:
 	var out: Array = []
 	var mine := "kept%d/" % get_instance_id()      # this note opened: its ids and groups none other's
@@ -127,7 +134,10 @@ func entries() -> Array:
 		for e: Variant in NoteHistory.entries(dir):
 			out.append({"at": float((e as Dictionary)["at"]), "where": "The note", "said": String((e as Dictionary)["said"]),
 				"note": e, "id": mine + "note/" + String((e as Dictionary)["file"]), "store": mine + "note",
-				"group": mine + "note"})
+				"group": mine + "note", "quiet": bool((e as Dictionary).get("quiet", false))})
+	if things != null:
+		for st: Variant in things.steps():
+			out.append(_step_entry(st as Dictionary, mine + "things"))
 	var bdir := String(board_history.call()) if board_history.is_valid() else ""
 	if not bdir.is_empty():
 		for e: Variant in NoteHistory.entries(bdir):
@@ -153,14 +163,33 @@ func entries() -> Array:
 	return out
 
 
+## A step of the things' store ([method Things.steps]) as an entry of the timeline, in group [param group]: a change itself, said
+## as each value went.
+static func _step_entry(st: Dictionary, group: String) -> Dictionary:
+	var back := PackedStringArray()
+	var forth := PackedStringArray()
+	var changes: Array = st["changes"]
+	for c: Variant in changes.slice(0, 2):
+		var d: Dictionary = c
+		back.append(NoteHistory.change_said(Things.place_of(d), d["after"], d["before"]))
+		forth.append(NoteHistory.change_said(Things.place_of(d), d["before"], d["after"]))
+	var more := " and %d more" % (changes.size() - 2) if changes.size() > 2 else ""
+	return {"at": float(st["at"]), "where": "The things", "said": ", ".join(forth) + more, "id": group + "/%d" % int(st["n"]),
+		"store": group, "group": group, "change": true, "step": int(st["n"]), "undid": ", ".join(back) + more,
+		"redid": ", ".join(forth) + more}
+
+
 ## Entry [param e] ([method entries]) put back: the note's text written as its file and read back into the panel - kept as its
-## newest save - the storyboard or the episode's things written as they stood and taken by what shows them, or an episode's
-## step version put back. "" done, else why not.
+## newest save - the storyboard or the episode's things written as they stood and taken by what shows them, an episode's
+## step version put back, or a step of the things' store put back in it, to what it was before where `undo` is set on the entry
+## (a change's undo and redo name one entry), else after. "" done, else why not.
 func put_back(e: Dictionary) -> String:
 	if not _may_write():
 		return "this session is read-only"
 	var err := ""
-	if e.has("note"):
+	if e.has("step"):
+		err = things.put_step(int(e["step"]), bool(e.get("undo", false))) if things != null else "the note's things are gone"
+	elif e.has("note"):
 		var dir := String(history_dir.call()) if history_dir.is_valid() else ""
 		var text := NoteHistory.text_of(dir, e["note"])
 		var path := doc.doc_path() if doc != null else ""
@@ -209,9 +238,11 @@ func redo() -> String:
 	return sh.redo() if sh != null else "there is no shell to redo in"
 
 
-## What is waiting written and kept, before a step is walked (a change just made is the one undone): the note's autosave, its
-## file kept, the episode's things a hand is still moving.
+## What is waiting written and kept, before a step is walked (a change just made is the one undone): the store's open step
+## closed, the note's autosave, its file kept, the episode's things a hand is still moving.
 func settle() -> void:
+	if things != null:
+		things.settle()
 	if doc != null:
 		doc.settle()
 	keep_now()

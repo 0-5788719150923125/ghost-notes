@@ -100,7 +100,7 @@ func _lit_letters() -> void:
 	_ok(turned.r > turned.b, "control: the same ink with no lit letters is turned by the lamp: %s" % turned)
 	# as bright as the lamp is: a grey letter is lit as grey ink is, less the lamp's color
 	var grey := _card(Color(0.5, 0.5, 0.5))
-	for m in [plain, lit]:
+	for m: Variant in [plain, lit]:
 		(m as ShaderMaterial).set_shader_parameter("front", grey)
 		(m as ShaderMaterial).set_shader_parameter("back", grey)
 	var grey_kept := (await _shoot(mesh, lit, mid, out, 1.0, orange, 1.0)).get_pixel(W / 2, H / 2).srgb_to_linear()
@@ -109,7 +109,7 @@ func _lit_letters() -> void:
 		and absf(grey_kept.r - grey_kept.b) < 0.01,
 		"a grey lit letter is as bright as grey ink under the lamp, without its color (%.3f, %.3f)"
 		% [grey_kept.get_luminance(), grey_turned.get_luminance()])
-	for m in [plain, lit]:
+	for m: Variant in [plain, lit]:
 		(m as ShaderMaterial).set_shader_parameter("front", _card(teal))
 		(m as ShaderMaterial).set_shader_parameter("back", _card(teal))
 	var none := (await _shoot(mesh, lit, mid, out, 1.0, orange, 0.0)).get_pixel(W / 2, H / 2)

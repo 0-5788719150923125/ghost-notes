@@ -2,8 +2,8 @@ extends RefCounted
 class_name ReadingAudition
 
 ## ReadingAudition - one voice heard on its own (the Voice card's Test): a fixed passage read in the voice on the
-## selected tab - its tone, pace, pauses, delivery and room - and played straight out, with no stage, subtitles
-## or Director.
+## selected tab - its tone, pace, pauses, delivery and room - and played straight out on the mixer's track for what is heard
+## alone ([Mixer]), with no stage, subtitles or Director.
 ##
 ## Streamed, like a reading: sentences are asked of the host a few seconds ahead of what is heard ([method _ask_ahead]), each with
 ## the voice's settings as they are when it is asked - and a sentence already said in this voice as it is now lands at once, never
@@ -142,11 +142,11 @@ func _ask_ahead() -> void:
 		var key: String = panel.take_key(s, args)
 		var to := panel.take_dir + "/test_%d_%d.wav" % [_round, _asked]
 		# said before in this voice as it is now: it lands as the host's reply would, no host asked
-		var kept := TakeCache.find(key)
+		var kept := TakeCache.reply(key)
 		var copy := TakeCache.copy_out(key, to) if not kept.is_empty() else ""
 		if not copy.is_empty():
 			_asked += 1
-			_landed(_asked - 1, copy, kept["out"], "")
+			_landed(_asked - 1, copy, kept, "")
 			continue
 		var id := panel._host.request("", panel._cast.voice_id_of(s), to, args, null)
 		_req[id] = _asked
@@ -374,14 +374,18 @@ func _pump_fx() -> void:
 	var n := mini(_dry.size(), int(FX_PIECE * float(_sr)))
 	# a distance the piece has reached goes in before it; a piece stops at the next one (the voice
 	# never changes - its own room is dialed onto every piece)
-	var near := {}
+	var moved := false
+	var near_c := 0.0
+	var hush := 0.0
 	var marks := _join.marks
-	while not marks.is_empty() and int((marks[0] as Dictionary)["at"]) <= _dry_at:
-		var m: Dictionary = marks.pop_front()
-		if m.has("near"):
-			near = m["near"]
+	while not marks.is_empty() and marks[0].at <= _dry_at:
+		var m: RoomMark = marks.pop_front()
+		if m.moves:
+			moved = true
+			near_c = m.near_c
+			hush = m.hush
 	if not marks.is_empty():
-		n = mini(n, int((marks[0] as Dictionary)["at"]) - _dry_at)
+		n = mini(n, marks[0].at - _dry_at)
 	var piece := _dry.slice(0, n)
 	_dry = _dry.slice(n)
 	# ...the voices over this line, as the reading and the export have them ([ReadingJoin])
@@ -393,8 +397,8 @@ func _pump_fx() -> void:
 	var box := [PackedVector2Array()]
 	_fx_task = {"box": box, "task": WorkerThreadPool.add_task(func() -> void:
 		Delivery.apply_fx(fx, cfg)
-		if not near.is_empty():
-			Delivery.near_to(fx, near)
+		if moved:
+			fx.near_to(near_c, hush)
 		fx.side = over
 		fx.spread = wide
 		box[0] = fx.process_stereo(piece))}
@@ -410,13 +414,9 @@ func _start_playback() -> void:
 	if playing or (_hold.size() - _read <= 0 and not done):
 		return
 	if _player == null:
-		_player = AudioStreamPlayer.new()
-		panel.add_child(_player)
-	var gen := AudioStreamGenerator.new()
-	gen.mix_rate = _sr
+		_player = Mixer.player(&"alone", panel)
 	# A short ring: the room is already applied (on a worker), so a frame only copies samples.
-	gen.buffer_length = 1.0
-	_player.stream = gen
+	_player.stream = Mixer.generator(_sr, 1.0)
 	_player.play()
 	var pb := _player.get_stream_playback() as AudioStreamGeneratorPlayback
 	# Measured, not computed: Godot rounds a generator's ring to a power of two, so "empty" is whatever it reports

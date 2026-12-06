@@ -77,7 +77,7 @@ func _read(rec: Dictionary) -> void:
 	var rolls: Dictionary = rec["rolls"]
 	var req := _request("")
 	_check(rolls.size() == (req["rolls"] as Array).size(), "every throw is in the record")
-	for r in req["rolls"]:
+	for r: Variant in req["rolls"]:
 		var rd: Dictionary = r
 		var id := int(rd["id"])
 		var got: Dictionary = rolls[id]
@@ -124,7 +124,7 @@ func _read(rec: Dictionary) -> void:
 
 
 static func _same(a: Dictionary, b: Dictionary) -> bool:
-	for id in a["rolls"]:
+	for id: Variant in a["rolls"]:
 		var x: Dictionary = a["rolls"][id]
 		var y: Dictionary = b["rolls"][id]
 		if float(x["dur"]) != float(y["dur"]):

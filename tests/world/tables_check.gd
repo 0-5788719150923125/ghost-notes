@@ -45,7 +45,7 @@ func _initialize() -> void:
 		quit(0)
 		return
 	print("tables_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	quit(1)
 
@@ -60,8 +60,8 @@ func _vocabulary() -> void:
 	print("-- the vocabulary is the registries")
 	var d := Tables.describe()
 	var missing := PackedStringArray()
-	for reg in [Tables.SHAPES, Tables.EDGES, Tables.FABRICS, Tables.PATTERNS, Tables.RELIEFS]:
-		for k in reg:
+	for reg: Variant in [Tables.SHAPES, Tables.EDGES, Tables.FABRICS, Tables.PATTERNS, Tables.RELIEFS]:
+		for k: Variant in reg:
 			if not d.contains("- %s:" % k) and not d.contains("  - %s:" % k):
 				missing.append(String(k))
 	_ok(missing.is_empty(), "every registry word is described (missing: %s)" % ", ".join(missing))
@@ -145,25 +145,25 @@ func _holds_cards() -> void:
 		for n in range(1, 11):
 			var rng := RandomNumberGenerator.new()
 			rng.seed = seed * 31 + n
-			for sl in CardPositions.seeded(n, rng, lay):
+			for sl: Variant in CardPositions.seeded(n, rng, lay):
 				for c in CardPositions.corners(sl):
 					if not holds.has_point(c):
 						out += 1
 						worst = maxf(worst, maxf(holds.position.y - c.y, c.y - holds.end.y))
 		var deck: Rect2 = CardPositions.deck_keep(lay["deck"])
-		for c in [deck.position, deck.end]:
+		for c: Variant in [deck.position, deck.end]:
 			if not holds.grow(0.001).has_point(c):
 				out += 1
 		# the shuffle and the wash: an ellipse round the middle, a card's half-diagonal past it
 		var mid: Vector3 = lay["mid"]
 		var reach := Vector2(0.29, 0.15) + Vector2.ONE * Vector2(0.035, 0.06).length()
-		for c in [Vector2(mid.x - reach.x, mid.z - 0.01), Vector2(mid.x + reach.x, mid.z - 0.01),
+		for c: Variant in [Vector2(mid.x - reach.x, mid.z - 0.01), Vector2(mid.x + reach.x, mid.z - 0.01),
 			Vector2(mid.x, mid.z - 0.01 - reach.y),
 				Vector2(mid.x, mid.z - 0.01 + reach.y)]:
 			if not holds.has_point(c):
 				out += 1
 	_ok(out == 0, "every preset card, the deck and the wash lie where every top holds (%d out, worst %.3f m)" % [out, worst])
-	for shape in ["round", "oval", "rect", "polygon"]:
+	for shape: Variant in ["round", "oval", "rect", "polygon"]:
 		var small := {"shape": shape, "size": [70, 60], "sides": 8}
 		var raw := Tables._sanitize_top(small, {}, [], PackedStringArray())
 		raw["size"] = [70.0, 60.0] if shape != "round" else [70.0, 70.0]
@@ -184,7 +184,7 @@ func _outlines() -> void:
 		{"shape": "round", "size": [130]}, {"shape": "oval", "size": [180, 120]},
 			{"shape": "polygon", "size": [140, 140], "sides": 8},
 		{"shape": "round", "size": [140], "scallops": 24}]
-	for t in tops:
+	for t: Variant in tops:
 		var top := Tables._sanitize_top(t, {}, [], PackedStringArray())
 		var o := Tables.top_outline(top)
 		var worst := 0.0
@@ -289,7 +289,7 @@ func _lightness() -> void:
 
 ## A surface photographed from above, made: boards with a grain and knots, from [param seed].
 func _edge_shading() -> void:
-	for edge in ["bevel", "eased", "bullnose"]:
+	for edge: Variant in ["bevel", "eased", "bullnose"]:
 		var spec := Tables.sanitize({"shape": "rect", "size": [120.0, 60.0], "thickness": 4.5, "edge": edge, "material": "x"}, [],
 			{"x": Props.sanitize_material({"kind": "wood"}, "#2a1810")}, [])
 		var o := Tables.top_outline(spec["top"])
@@ -325,7 +325,7 @@ func _edge_shading() -> void:
 	var inset := 0.008
 	var drawn := Vector2.ZERO
 	var sides := []
-	for i in at:
+	for i: Variant in at:
 		drawn = pts[i] - (m["offsets"] as PackedVector2Array)[i] * inset
 		sides.append((m["normals"] as PackedVector2Array)[i])
 	var diag := Vector2(h.x, h.y) - Tables._grad_local(ro, Vector2(h.x, h.y)) * inset

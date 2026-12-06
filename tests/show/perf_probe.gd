@@ -194,7 +194,7 @@ func _mark_draw_end() -> void:
 ## the RenderingServer's share of the frame.
 func _viewports() -> Array:
 	var out: Array = [get_viewport().get_viewport_rid()]
-	for vp in _all_subviewports(self):
+	for vp: Viewport in _all_subviewports(self):
 		out.append(vp.get_viewport_rid())
 	return out
 
@@ -219,7 +219,7 @@ func _measure(name: String, live_n: int) -> Dictionary:
 	var prims: Array = []
 	var objs: Array = []
 	var vps := _viewports()
-	for rid in vps:
+	for rid: Variant in vps:
 		RenderingServer.viewport_set_measure_render_time(rid, true)
 	var obj0 := Performance.get_monitor(Performance.OBJECT_COUNT)
 	var mem0 := Performance.get_monitor(Performance.MEMORY_STATIC)
@@ -243,7 +243,7 @@ func _measure(name: String, live_n: int) -> Dictionary:
 		eng.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 		var cpu := 0.0
 		var gpu := 0.0
-		for rid in vps:
+		for rid: Variant in vps:
 			cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
 		rcpu.append(cpu)
@@ -278,14 +278,14 @@ func _summary() -> void:
 	if _rows.is_empty():
 		return
 	var by_frame := _rows.duplicate()
-	by_frame.sort_custom(func(a, b): return float(a.frame_mean) > float(b.frame_mean))
+	by_frame.sort_custom(func(a: Variant, b: Variant) -> bool: return float(a.frame_mean) > float(b.frame_mean))
 	print("=== heaviest by mean frame ms (sim = update/commit/advance; draw = _draw callbacks; render cpu = RenderingServer per viewport; other = present + everything else) ===")
-	for r in by_frame.slice(0, mini(30, by_frame.size())):
+	for r: Variant in by_frame.slice(0, mini(30, by_frame.size())):
 		print("  %-26s %-9s frame %6.1f = sim %5.1f + draw %5.1f + render %5.1f + other %5.1f | gpu %5.1f | calls %5.0f prims %7.0f" % [
 			r.name, r.kind, r.frame_mean, r.sim_mean, r.draw_mean, r.rcpu_mean, r.rest_mean,
 			r.rgpu_mean, r.calls, r.prims])
 	var tot := {"sim": 0.0, "draw": 0.0, "rcpu": 0.0, "rest": 0.0, "frame": 0.0, "gpu": 0.0}
-	for r in _rows:
+	for r: Variant in _rows:
 		tot.sim += float(r.sim_mean)
 		tot.draw += float(r.draw_mean)
 		tot.rcpu += float(r.rcpu_mean)
@@ -306,13 +306,13 @@ func _mean(a: Array) -> float:
 	if a.is_empty():
 		return 0.0
 	var s := 0.0
-	for v in a:
+	for v: Variant in a:
 		s += float(v)
 	return s / float(a.size())
 
 
 func _max(a: Array) -> float:
 	var m := 0.0
-	for v in a:
+	for v: Variant in a:
 		m = maxf(m, float(v))
 	return m

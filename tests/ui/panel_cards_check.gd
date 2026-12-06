@@ -47,7 +47,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("panel_cards_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 
@@ -66,7 +66,7 @@ func _settle(frames := 6) -> void:
 ## Build [param make]'s panel by hand, as panel_fit_check does (an editor's _ready would start the
 ## voice host), into the tree so the cards are ready.
 func _build(make: Callable) -> Array:
-	var ed: Node = make.call()
+	var ed: ReadingPanel = make.call()
 	ed._build_panel()
 	# not the author's document: a built panel comes up synced to whatever they have open
 	ed._doc._sync = false
@@ -87,7 +87,7 @@ func _panel(name: String, make: Callable, overflows: bool) -> void:
 	# a card the panel has hidden (a Pipeline card with nothing to list) has no chip showing, as it has no place in cards()
 	_ok(panel.card_row != null and panel.card_row.get_children().filter(func(c: Control) -> bool: return c.visible).size() == cards.size(),
 		"%s: a chip for every card" % name)
-	for c in cards:
+	for c: Variant in cards:
 		var card: Card = c
 		_ok(not card.key.is_empty() and card.key.begins_with(panel.card_prefix + "."),
 			"%s: '%s' has a key of its panel's (%s)" % [name, card.title, card.key])
@@ -137,7 +137,7 @@ func _note_panel() -> void:
 	var chips := np._panel.card_row.get_children().filter(func(c: Node) -> bool: return (c as CanvasItem).visible)
 	_ok(chips.size() == cards.size(), "...with a chip each (%d shown for %d cards)" % [chips.size(), cards.size()])
 	var rows := {"Body": "text", "Sound": "sound", "Format": "format"}
-	for c in cards:
+	for c: Variant in cards:
 		var card: Card = c
 		var want := String((Components.REGISTRY.get(rows.get(card.title, ""), {"blurb": "?"}) as Dictionary)["blurb"])
 		_ok(card.blurb == want and _says(card, np._panel.card_row), "...'%s' says its component's blurb on its bar and its chip"

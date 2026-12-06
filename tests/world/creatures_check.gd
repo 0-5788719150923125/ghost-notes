@@ -38,7 +38,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check in [_sanitize, _sliced, _every, _breathes, _one_at_a_time, _seen, _apart, _control]:
+	for check: Variant in [_sanitize, _sliced, _every, _breathes, _one_at_a_time, _seen, _apart, _control]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("creatures_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -90,7 +90,7 @@ func _sanitize() -> bool:
 	var twice := Soundscape.sanitize(once)
 	_ok(str(once) == str(twice), "made safe twice reads otherwise:\n    %s\n    %s" % [str(once), str(twice)])
 	var words := Soundscape.describe()
-	for k in Soundscape.CALLS:
+	for k: Variant in Soundscape.CALLS:
 		_ok(words.contains("- %s:" % k), "the vocabulary does not name the call %s" % k)
 	_ok(words.contains("creatures") and Soundscape.summary(once).contains("hatchlings"),
 		"no creatures in the vocabulary, or none in the summary")
@@ -122,18 +122,18 @@ func _sliced() -> bool:
 
 
 func _every() -> bool:
-	for kind in Soundscape.CALLS:
+	for kind: Variant in Soundscape.CALLS:
 		var e := 0.0
 		var count := 0
 		var peak := 0.0
 		var nan := false
-		for seed in [7, 8]:
+		for seed: Variant in [7, 8]:
 			var sound := Soundscape.sanitize({"creatures": [{"calls": [kind], "rate": 40, "near": 0.7, "size": 0.3, "breath": 0.4,
 				"awake": [0.5, 0.5]}]})
 			var pcm := _make(sound, seed).render(SR * 30)
 			var c: Dictionary = (sound["creatures"] as Array)[0]
 			for w in 4:
-				for call in Soundscape._calls_in(c, 0, w, seed):
+				for call: Variant in Soundscape._calls_in(c, 0, w, seed):
 					var a := int(float(call["t"]) * SR)
 					var b := mini(pcm.size(), int((float(call["t"]) + float(call["dur"])) * SR))
 					if b > a:
@@ -178,7 +178,7 @@ func _breathes() -> bool:
 	var c: Dictionary = (sound["creatures"] as Array)[0]
 	var purr := {}
 	for w in 12:
-		for call in Soundscape._calls_in(c, 0, w, 11):
+		for call: Variant in Soundscape._calls_in(c, 0, w, 11):
 			if purr.is_empty() and (call["parts"] as PackedFloat32Array).size() >= 3:
 				purr = call
 	_ok(not purr.is_empty(), "no purr of three breaths in two minutes of a purring creature")
@@ -228,7 +228,7 @@ func _one_at_a_time() -> bool:
 static func _heard_at(pcm: PackedVector2Array, t0: float, seen: Array) -> int:
 	var loudest := 0.0
 	var levels := PackedFloat32Array()
-	for s in seen:
+	for s: Variant in seen:
 		var a := int((float((s as Dictionary)["t"]) - t0) * SR)
 		var r := _rms(pcm, a, a + SR / 3)
 		levels.append(r)
@@ -246,7 +246,7 @@ func _seen() -> bool:
 	# past the soundscape's own fade in (Soundscape.FADE)
 	var seen := Soundscape.seen_calls(sound, 5, 2.0, 60.0)
 	_ok(seen.size() >= 3, "only %d huffs seen in a minute of a huffing place" % seen.size())
-	for s in seen:
+	for s: Variant in seen:
 		var d: Dictionary = s
 		_ok(d.has("side") and d.has("near") and d.has("size") and String(d["call"]) == "huff",
 			"a seen call is not {t, call, side, near, size}: %s" % str(d))
@@ -261,10 +261,10 @@ func _seen() -> bool:
 	# the control: another seed's huffs, where none of this seed's is near, fall where this place is quiet
 	var quiet := 0
 	var elsewhere := 0
-	for s in Soundscape.seen_calls(sound, 6, 0.0, 58.0):
+	for s: Variant in Soundscape.seen_calls(sound, 6, 0.0, 58.0):
 		var t := float((s as Dictionary)["t"])
 		var near := false
-		for m in seen:
+		for m: Variant in seen:
 			near = near or absf(float((m as Dictionary)["t"]) - t) < 2.5
 		if near:
 			continue

@@ -93,8 +93,8 @@ func _measured() -> void:
 	_ok(w._vessels.size() == 1, "the tub is measured")
 	var v: Dictionary = w._vessels[0]
 	var off := 0.0
-	for a in [0.0, 0.7, 1.57, 2.6, 3.14, 4.4, 5.9]:
-		for y in [0.02, 0.04, 0.06, 0.08]:
+	for a: Variant in [0.0, 0.7, 1.57, 2.6, 3.14, 4.4, 5.9]:
+		for y: Variant in [0.02, 0.04, 0.06, 0.08]:
 			off = maxf(off, absf(AssemblyWorld._wall_at(v, float(a), float(y)) - _inner(float(a), float(y))))
 	_ok(off < 0.0015, "its inside is where its profile puts it, at worst %.2f mm off" % (off * 1000.0))
 	_ok(float(v["open"]) > 0.08 and float(v["open"]) < 0.094, "its wall is held up to %.1f cm, under its rim of 9.4"
@@ -220,7 +220,7 @@ func _only_that() -> void:
 func _edge() -> void:
 	var top := Tables.top_outline({"shape": "rect", "size": [50.0, 40.0], "corner": 0.0})
 	var res := {}
-	for how in ["edge", "slab"]:
+	for how: Variant in ["edge", "slab"]:
 		var space := PhysicsServer3D.space_create()
 		PhysicsServer3D.space_set_active(space, true)
 		_spaces.append(space)
@@ -338,22 +338,22 @@ func _fallen_used() -> void:
 			continue
 		var seg: Dictionary = bytes_to_var(FileAccess.get_file_as_bytes(file))
 		last = seg["rest"]
-		for id in seg["keys"]:
+		for id: Variant in seg["keys"]:
 			var mine: PackedFloat32Array = keys.get(int(id), PackedFloat32Array())
 			mine.append_array(seg["keys"][id] as PackedFloat32Array)
 			keys[int(id)] = mine
-		for s in seg["seat_log"]:
+		for s: Variant in seg["seat_log"]:
 			if bool((s as Array)[2]):
 				seated_at[int((s as Array)[0])] = float((s as Array)[1])
 	if last.is_empty():
 		_ok(false, "no record to read")
 		return
-	for nm in ids:
+	for nm: Variant in ids:
 		_ok(int((last["state"] as PackedByteArray)[int(ids[nm])]) == AssemblyWorld.SEATED, "the one %s is pressed home"
 			% String(nm))
 	# never through the table
 	_ok(Tables.sdf(top, Vector2(0.05, 0.03)) < 0.0, "the control: the first lay under the table")
-	for nm in ["under", "past"]:
+	for nm: Variant in ["under", "past"]:
 		var path_keys: PackedFloat32Array = keys.get(int(ids[nm]), PackedFloat32Array())
 		var through := 0
 		var i := 0

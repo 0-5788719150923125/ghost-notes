@@ -20,6 +20,12 @@ extends "res://tests/unit_ok_case.gd"
 ## A thing's place in a studio (`moved`): a map of a whole facet lays each thing's block by name (the set's `places`), a value
 ## past its bounds held and one as made left out; an older map hands each property to a thing that sets none of it (the control:
 ## the camera's own height kept), a name with no block and a property of no facet's left out.
+##
+## Its own history: each value set is a step, put back in the store and announced - undone to what it was, redone to what it
+## became - with no step of its own; a value set again soon after joins its step, and changes after a settle are steps of their
+## own. A block a hand sets is one step of each property it changes; a block read, a map handed over and a value set to what it
+## is are no step (the controls). A note's save that changed only what the store keeps is told from one that changed its
+## words or another setting (the controls).
 
 
 func _init() -> void:
@@ -79,6 +85,7 @@ func _run() -> void:
 	_ok(n.facet_block(Things.NOTE, "bookends") == {"intro": 9.0} and not n.capture().has(Things.NOTE),
 		"things: applied keeps the note's own entry, and is written without it")
 	_ok(float(n.value_or_made(Things.NOTE, "bookends", "outro")) == 6.0, "a property not set is as made")
+	_history()
 	print("things_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 
@@ -134,3 +141,47 @@ func _moved() -> void:
 	_ok(t.blocks_by_name("moved") == {"camera": {"y": 4.0, "x": 150.0, "z": 2.0}, "tripod": {"turn": 20.0}},
 		"an older map hands each property to a thing that sets none of it - the camera's own height kept (the control) (%s)"
 			% str(t.blocks_by_name("moved")))
+
+
+## The store's own steps, put back in it.
+func _history() -> void:
+	var t := Things.new()
+	var said: Array = []
+	t.changed.connect(func(thing: String, facet: String, property: String) -> void: said.append([thing, facet, property]))
+	t.apply({"lamp": {"light": {"strength": 0.5}}})
+	t.take_maps("environment", {"heard": {"radio": 0.25}})
+	t.take_facet(Things.NOTE, "bookends", {"intro": 4.0})
+	_ok(t.steps().is_empty(), "the controls: a block read, a map handed over and a block taken are no step")
+	t.set_value("lamp", "light", "strength", 0.8)
+	t.set_value("lamp", "light", "strength", 0.9)
+	_ok(t.steps().size() == 1 and (t.steps()[0]["changes"] as Array).size() == 1
+		and is_equal_approx(float(t.steps()[0]["changes"][0]["before"]), 0.5)
+		and is_equal_approx(float(t.steps()[0]["changes"][0]["after"]), 0.9),
+		"a value set is a step, and set again soon after joins it (%s)" % str(t.steps()))
+	t.settle()
+	t.set_value("lamp", "light", "strength", 0.9)
+	_ok(t.steps().size() == 1, "the control: a value set to what it is is no step")
+	t.set_value(Things.NOTE, "bookends", "intro", 7.0)
+	_ok(t.steps().size() == 2 and int(t.steps()[0]["n"]) == 2, "after a settle, a change is a step of its own, newest first")
+	said.clear()
+	_ok(t.put_step(1, true).is_empty() and is_equal_approx(float(t.value("lamp", "light", "strength")), 0.5)
+		and said == [["lamp", "light", "strength"]] and t.steps().size() == 2,
+		"a step undone puts the value back in the store, announced, and is no step of its own")
+	_ok(t.put_step(1, false).is_empty() and is_equal_approx(float(t.value("lamp", "light", "strength")), 0.9),
+		"redone, it is what it became")
+	_ok(t.put_step(2, true).is_empty() and float(t.value(Things.NOTE, "bookends", "intro")) == 4.0
+		and not t.put_step(99, true).is_empty(), "the note's own facet the same, and a step not kept is said")
+	t.settle()
+	t.take_facet("chair", "moved", {"x": 10.0, "turn": 30.0}, true)
+	var st: Dictionary = t.steps()[0]
+	_ok(t.steps().size() == 3 and (st["changes"] as Array).size() == 2,
+		"a block a hand sets is one step of each property it changes")
+	_ok(t.put_step(int(st["n"]), true).is_empty() and t.facet_block("chair", "moved").is_empty(), "...undone whole")
+	_ok(Things.place_of(st["changes"][0]) == "chair.moved.x" and Things.place_of({"thing": Things.NOTE, "facet": "look",
+		"property": "noir"}) == "look.noir", "a change is said by its place")
+	var head := ("---\nghost:\n  things:\n    lamp:\n      light:\n        strength: %s\n"
+		+ "  look:\n    noir: %s\n    lut: %s\n---\nWords.\n")
+	var a := head % ["0.5", "0.2", "warm"]
+	_ok(Things.held_alone(a, head % ["0.8", "0.4", "warm"]), "a save that changed only what the store keeps is told")
+	_ok(not Things.held_alone(a, head % ["0.5", "0.2", "cold"]), "the control: another setting of the block changed")
+	_ok(not Things.held_alone(a, a.replace("Words.", "Other words.")), "the control: the words changed")

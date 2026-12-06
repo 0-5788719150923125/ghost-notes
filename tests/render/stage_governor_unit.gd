@@ -36,7 +36,7 @@ func _initialize() -> void:
 		quit(0)
 		return
 	print("stage_governor_unit: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	quit(1)
 

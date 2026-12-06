@@ -117,7 +117,7 @@ func _run() -> void:
 	var b := cast._lab
 	var wide := b._popup.size.x
 	var row_of := func(k: String) -> Control:
-		for f in cast._slot_forms:
+		for f: Variant in cast._slot_forms:
 			if (f as SchemaForm).rows.has(k):
 				return (f as SchemaForm)._row_of[k]
 		return null
@@ -394,7 +394,7 @@ func _run() -> void:
 	cast._open_lab()
 	_ok(not game.visible, "CONTROL: ...and its Lab shows no game")
 
-	for f in _fails:
+	for f: Variant in _fails:
 		print("  FAIL: ", f)
 	print("reader_browser_check: ", "ALL OK" if _fails.is_empty() else "%d FAILED" % _fails.size())
 	get_tree().quit(1 if not _fails.is_empty() else 0)

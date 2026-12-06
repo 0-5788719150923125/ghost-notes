@@ -41,7 +41,8 @@ func _ok(cond: bool, msg: String) -> void:
 
 
 func _init() -> void:
-	for check in [_mask, _design, _paths, _reveal, _hairs, _paints, _held, _brush_clear, _kept_clear, _pad, _inside, _scheduled,
+	for check: Variant in [_mask, _design, _paths, _reveal, _hairs, _paints, _held, _brush_clear, _kept_clear, _pad, _inside,
+		_scheduled,
 		_details, _coats, _put_back, _paced_ways, _paced_keys, _laid_as_drawn, _trailed, _picture]:
 		var began := Time.get_ticks_msec()
 		var done: Variant = (check as Callable).call()
@@ -199,7 +200,7 @@ func _reveal() -> bool:
 	_ok(lifts >= pulls.size() - 1, "a line is not lifted between its pulls: %d lifts for %d pulls" % [lifts, pulls.size()])
 	var line_runs := Skins._strokes_of(String(line["d"]))
 	var run_most := 0.0
-	for rr in line_runs:
+	for rr: Variant in line_runs:
 		run_most = maxf(run_most, (rr as PackedVector2Array)[(rr as PackedVector2Array).size() - 1].x
 			- (rr as PackedVector2Array)[0].x)
 	_ok(run_most > Skins.PULL.y * 2.0, "THE CONTROL: the line's runs alone are only %.1f mm" % run_most)
@@ -213,7 +214,7 @@ func _reveal() -> bool:
 	var sides := func(sts: Array) -> int:
 		var turns := 0
 		var last_side := -1
-		for st in sts:
+		for st: Variant in sts:
 			var sp: PackedVector2Array = (st as Dictionary)["pts"] if st is Dictionary else st
 			var side := 0 if sp[0].x < 70.0 else 1
 			turns += 1 if last_side >= 0 and side != last_side else 0
@@ -267,7 +268,7 @@ func _reveal() -> bool:
 	var back := func(o: Array) -> float:
 		var far := 0.0
 		var worst := 0.0
-		for q in o:
+		for q: Variant in o:
 			var d := (q as Vector2).distance_to(o[0] as Vector2)
 			worst = maxf(worst, far - d)
 			far = maxf(far, d)
@@ -287,7 +288,7 @@ func _reveal() -> bool:
 		if int((p2["keys"][k] as Array)[5]) == 1 and int((p2["keys"][k - 1] as Array)[5]) != 1:
 			trips.append(float((p2["keys"][k] as Array)[0]))
 	var runs: Array = [[]]
-	for st in p2["strokes"]:
+	for st: Variant in p2["strokes"]:
 		var at_t := float((st["t"] as PackedFloat32Array)[0])
 		while runs.size() - 1 < trips.size() and at_t > float(trips[runs.size() - 1]):
 			runs.append([])
@@ -298,7 +299,7 @@ func _reveal() -> bool:
 	_ok(runs.slice(0, runs.size() - 1).all(func(r: Array) -> bool: return float(r[0]) > float(r.back()) + 0.2),
 		"a stipple's presses do not lay less as its load runs out: %s" % [runs.slice(0, 2)])
 	var all_laid: Array = []
-	for r in runs:
+	for r: Variant in runs:
 		all_laid.append_array(r)
 	_ok(all_laid.min() >= Skins.LAYS_LEAST - 1e-4, "a press laid nothing at all: %.3f" % float(all_laid.min()))
 	# ...each press its own: not one load's presses laying less every time
@@ -320,8 +321,8 @@ func _reveal() -> bool:
 		% [lo, hi])
 	# the control: a line lays as much at its end as at its start (a liner never runs pale)
 	var line_lo := 1.0
-	for st in prog["strokes"]:
-		for v in (st as Dictionary)["load"]:
+	for st: Variant in prog["strokes"]:
+		for v: Variant in (st as Dictionary)["load"]:
 			line_lo = minf(line_lo, float(v))
 	_ok(line_lo > 0.999, "THE CONTROL: a line lays less as it goes: %.2f at the least" % line_lo)
 	# ...now and then pushed on, nearly dry: over a whole face's base some load is run down far past where most go back; and a
@@ -332,14 +333,14 @@ func _reveal() -> bool:
 	var cf := Skins.cover(face, rf, Skins.WHEN_PX, FaceForm.outline_path(FaceForm.SIZE), frame)
 	var pf := Skins.program(face, "stipple", 16.0, cf, rf)
 	var faintest := 1.0
-	for st in pf["strokes"]:
+	for st: Variant in pf["strokes"]:
 		faintest = minf(faintest, float((st["load"] as PackedFloat32Array)[0]))
 	_ok(faintest < Skins.DRY_DABS * 0.5,
 		"no load of a face's base is ever pushed on past where most go back: the faintest press lays %.2f" % faintest)
 	var sweep := Skins.program(face, "sweep", 10.0, cf, rf)
 	var sweep_lo := 1.0
-	for st in sweep["strokes"]:
-		for v in (st as Dictionary)["load"]:
+	for st: Variant in sweep["strokes"]:
+		for v: Variant in (st as Dictionary)["load"]:
 			sweep_lo = minf(sweep_lo, float(v))
 	_ok(sweep_lo > Skins.DRY_SWEEP - 0.08, "a sweep lays a stroke as pale as %.2f: a stripe in its fill to the end" % sweep_lo)
 	return true
@@ -493,7 +494,7 @@ func _hairs() -> bool:
 	_ok(turns_back.call(was_angs) >= 20, "THE CONTROL: by each key's own steps it turned back only %d times"
 		% turns_back.call(was_angs))
 	var three := []
-	for st in [[0.0, Vector2(10, 100)], [15.0, Vector2(10, 110)], [55.0, Vector2(10, 120)]]:
+	for st: Variant in [[0.0, Vector2(10, 100)], [15.0, Vector2(10, 110)], [55.0, Vector2(10, 120)]]:
 		var d := Vector2.from_angle(deg_to_rad(float(st[0])))
 		var at: Vector2 = st[1]
 		var t0 := float(three.size()) * 2.0
@@ -602,7 +603,7 @@ func _paints() -> bool:
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08),
 		"white pot": Vector3(-0.09, 0, 0.12), "black pot": Vector3(0.09, 0, 0.12)}
-	for nm in at:
+	for nm: Variant in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 	# (and a band wider than the liner is, which its strokes leave bare along its edges for it to go back over)
 	var doc := design()
@@ -626,14 +627,14 @@ func _paints() -> bool:
 	_ok(Array(m._work.notes).any(func(n: String) -> bool: return n.contains("no such")), "an element the design does not have is not said: %s" % "; ".join(m._work.notes))
 	# a surface with no design: the same acts refused, and why said - the acts above, kept, are the control
 	var bare := _format()
-	for nm in at:
+	for nm: Variant in at:
 		_stand(bare, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 	bare._tw.skin_doc = {}
 	bare._work.build(bare_acts, 2)
 	_ok((bare._work.acts as Array).is_empty(), "a paint act on a surface with no design is taken: %d acts"
 		% (bare._work.acts as Array).size())
 	_ok(Array(bare._work.notes).any(func(n: String) -> bool: return n.contains("no design yet")), "a surface with no design is not said: %s" % "; ".join(bare._work.notes))
-	for a in m._work.acts:
+	for a: Variant in m._work.acts:
 		_ok(float((a as Dictionary).get("_natural", 0.0)) > 5.0, "%s has no length at a hand's pace" % (a as Dictionary)["name"])
 	var times: Dictionary = m._work.rehearse(10.0)
 	var tp: WorkPaint = m._tw.paint
@@ -665,11 +666,11 @@ func _paints() -> bool:
 	# mask lying back on its cradle by the board did - `episode_bake_probe --audit` says a painting tool off what it paints)
 	var along_lift := 0.0
 	var between_lift := 0.0
-	for key in (tp.skins[si].get("held", {}) as Dictionary):
+	for key: Variant in ((tp.skins[si] as Dictionary).get("held", {}) as Dictionary):
 		var kept: Dictionary = tp.skins[si]["held"][key]
 		var arcs: PackedFloat32Array = kept.get("arcs", PackedFloat32Array())
 		var prog_keys: Array = []
-		for made in tp._made.values():
+		for made: Variant in tp._made.values():
 			var pp: Dictionary = (made as Dictionary).get("program", {})
 			if not pp.is_empty() and String(key).begins_with(String(pp.get("id", "")) + "|"):
 				prog_keys = pp["keys"]
@@ -687,13 +688,13 @@ func _paints() -> bool:
 	var drawing := 0
 	var worst := 0.0
 	var lifted := 0.0
-	for p in plan["phases"]:
+	for p: Variant in plan["phases"]:
 		var pd: Dictionary = p
 		if String(pd["kind"]) != "el":
 			continue
 		var prog: Dictionary = pd["prog"]
 		var k := (float(pd["b"]) - float(pd["a"])) / float(prog["natural"])
-		for key in prog["keys"]:
+		for key: Variant in prog["keys"]:
 			var kk: Array = key
 			var t := float(brow[0]) + float(pd["a"]) + float(kk[0]) * k
 			m._work.tick(t)
@@ -781,7 +782,7 @@ func _paints() -> bool:
 		% against_was)
 	var brow_prog: Dictionary = (((tp.skins[si]["items"] as Dictionary).get("brow", {}) as Dictionary).get("made",
 		{}) as Dictionary).get("program", {})
-	var brow_held: Dictionary = (tp.skins[si].get("held", {}) as Dictionary).get(WorkPaint._held_key(brow_prog,
+	var brow_held: Dictionary = ((tp.skins[si] as Dictionary).get("held", {}) as Dictionary).get(WorkPaint._held_key(brow_prog,
 		String(tool.get("ch", "")), "tip"), {})
 	var bh: PackedVector4Array = brow_held.get("held", PackedVector4Array())
 	var bk: Array = brow_prog.get("keys", [])
@@ -808,7 +809,8 @@ func _paints() -> bool:
 		if foot == null:
 			return Vector2i(-1, 0)
 		var fpx := float(foot.get_width()) / maxf(band_rect.size.x, 1.0)
-		var cv := Skins.cover(band_el, band_rect, fpx, String(tp.skins[si].get("outline", "")), tp.skins[si]["frame"])
+		var cv := Skins.cover(band_el, band_rect, fpx, String((tp.skins[si] as Dictionary).get("outline", "")),
+			tp.skins[si]["frame"])
 		var n_bare := 0
 		var n_all := 0
 		for y in mini(cv.get_height(), foot.get_height()):
@@ -823,7 +825,7 @@ func _paints() -> bool:
 	_ok(band_bare >= 0 and band_bare < band_all * 0.06 and not band_made.has("gaps"),
 		"a band wider than the liner is laid whole in pulls side by side: %d of its %d points bare" % [band_bare, band_all])
 	var one_pull := {"natural": 5.0, "strokes": []}
-	for run in Skins._strokes_of(String(band_el["d"])):
+	for run: Variant in Skins._strokes_of(String(band_el["d"])):
 		var ts := PackedFloat32Array()
 		ts.resize((run as PackedVector2Array).size())
 		for k in ts.size():
@@ -847,7 +849,7 @@ func _paints() -> bool:
 	var on_face := 0
 	var sworst := 0.0
 	var stood_off := 0.0
-	for p in bplan["phases"]:
+	for p: Variant in bplan["phases"]:
 		var pd: Dictionary = p
 		if String(pd["kind"]) != "el":
 			continue
@@ -925,9 +927,9 @@ func _paints() -> bool:
 		return names
 	var code := (WorkPaint._CANVAS as Shader).code
 	var read: Array = pictures_of.call(code)
-	_ok(read.size() == own.size() and read.all(func(n): return own.has(n)), "an element draws from more than its own maps: %s" % [read])
+	_ok(read.size() == own.size() and read.all(func(n: Variant) -> bool: return own.has(n)), "an element draws from more than its own maps: %s" % [read])
 	var was: Array = pictures_of.call(code + "\nuniform sampler2D reference : source_color, filter_linear, repeat_disable;\n")
-	_ok(not was.all(func(n): return own.has(n)), "THE CONTROL: the shader that read the painting draws from its own maps alone")
+	_ok(not was.all(func(n: Variant) -> bool: return own.has(n)), "THE CONTROL: the shader that read the painting draws from its own maps alone")
 	return true
 
 
@@ -939,7 +941,7 @@ func _held() -> bool:
 	var m := _format()
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "sponge": Vector3(-0.16, 0, 0.08), "white pot": Vector3(-0.09, 0, 0.12)}
-	for nm in at:
+	for nm: Variant in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "a base",
 		"elements": [{"id": "base", "stage": "base", "paint": "#f6f2ea", "fill": "all"}]}]}
@@ -975,7 +977,7 @@ func _held() -> bool:
 		var worst := 0.0
 		var worst_held := 0.0
 		var count := 0
-		for p in plan["phases"]:
+		for p: Variant in plan["phases"]:
 			var pd: Dictionary = p
 			if String(pd["kind"]) != "el":
 				continue
@@ -987,7 +989,7 @@ func _held() -> bool:
 			for j in range(0, keys.size() - 1, maxi(keys.size() / 120, 1) * every):
 				var ta := float((keys[j] as Array)[0])
 				var tb := float((keys[j + 1] as Array)[0])
-				for f in [0.0, 0.33, 0.67]:
+				for f: Variant in [0.0, 0.33, 0.67]:
 					moments.append(lerpf(ta, tb, float(f)))
 			for tau in moments:
 				m._work.tick(float(t[0]) + float(pd["a"]) + tau * k)
@@ -1072,7 +1074,8 @@ func _held() -> bool:
 		var track := _track_of(m, "stipple")
 		var tool_s: Dictionary = tp.tools["w%d:pose" % sw]
 		var mm_s := float(tp._layers["0|base"]["mm"])
-		var cov_s := Skins.cover(tp.element(0, "base"), made["rect"], Skins.WHEN_PX, String(tp.skins[0].get("outline", "")),
+		var cov_s := Skins.cover(tp.element(0, "base"), made["rect"], Skins.WHEN_PX,
+			String((tp.skins[0] as Dictionary).get("outline", "")),
 			tp.skins[0]["frame"])
 		# ...its edge's moment carried past its edge: a press's ragged edge reads the map up to 1.6 mm off each point, and past
 		# the face's edge it reads points no tool touched; the points two out from what it covers, as far from a point shown, hold
@@ -1113,7 +1116,7 @@ func _held() -> bool:
 		var seen_b := {}
 		# (the plan's presses are its own places - a press put in at the first look is pressed no harder than they are)
 		var planned_at := {}
-		for st in (made["planned"] as Dictionary)["strokes"]:
+		for st: Variant in (made["planned"] as Dictionary)["strokes"]:
 			planned_at[((st as Dictionary)["pts"] as PackedVector2Array)[0]] = true
 		var nb := mini(bkeys.size(), ways_b.size())
 		var j := 0
@@ -1158,7 +1161,7 @@ func _held() -> bool:
 		var anyway := WorkPaint._painted_anyway(two_touches,
 			[PackedVector2Array([Vector2(12, 10), Vector2(28, 10), Vector2(27, 11)])])
 		var by_u := {}
-		for tc in anyway:
+		for tc: Variant in anyway:
 			if (tc as Dictionary).get("anyway", false):
 				by_u[float((tc as Dictionary)["u"])] = ((tc as Dictionary)["pts"] as PackedVector2Array).size()
 		_ok(anyway.size() == 4 and by_u.get(0.1, 0) == 1 and by_u.get(0.9, 0) == 2,
@@ -1168,7 +1171,7 @@ func _held() -> bool:
 		# laid by the second. Control: not told what reached it, it is laid by the nearest, its own press again, and stays a
 		# single press's film
 		var thin_by := func(firsts: Array) -> float:
-			for tc in WorkPaint._painted_anyway(two_touches, [PackedVector2Array([Vector2(12, 10)])], firsts):
+			for tc: Variant in WorkPaint._painted_anyway(two_touches, [PackedVector2Array([Vector2(12, 10)])], firsts):
 				if (tc as Dictionary).get("anyway", false):
 					return float((tc as Dictionary)["u"])
 			return -1.0
@@ -1210,14 +1213,14 @@ func _held() -> bool:
 		_ok(edge_was.y < edge_was.x * 0.8, "THE CONTROL: with nothing carried out, %d of %d did" % [edge_was.y, edge_was.x])
 		var two: Array = []
 		for k in 2:
-			for c in Skins._dabs(cov_s, made["rect"], mm_s * Skins.DABS, k):
+			for c: Variant in Skins._dabs(cov_s, made["rect"], mm_s * Skins.DABS, k):
 				two.append(Vector3((c as Vector2).x, (c as Vector2).y, 1.0))
 		var old_way := Skins.pressed(tp.element(0, "base"), "stipple", mm_s, two)
 		old_way["id"] = "two passes"
 		(tp.skins[0]["held"] as Dictionary)[WorkPaint._held_key(old_way, "w%d:pose" % sw, "corner")] = tp._held_keys(0, old_way,
 			tool_s, "corner")
 		var touches0: Array = []
-		for st in old_way["strokes"]:
+		for st: Variant in old_way["strokes"]:
 			var t0s: PackedFloat32Array = (st as Dictionary)["t"]
 			touches0.append({"u": t0s[0] / float(old_way["natural"]),
 				"pts": tp._touched(0, tool_s, WorkPaint._hold_of(tp._surface_hold(0, old_way, t0s[0], 0.0, track), tool_s))})
@@ -1324,7 +1327,7 @@ func _held() -> bool:
 	var old_low := INF
 	var old_ws := PackedVector3Array()
 	for q in pts:
-		var v: Vector3 = q - sq_m * maxf((q - stool["center"]).dot(sq_m), 0.0) * sq_w
+		var v: Vector3 = q - sq_m * maxf((q - (stool["center"] as Vector3)).dot(sq_m), 0.0) * sq_w
 		old_ws.append(old * v)
 		old_low = minf(old_low, (old * v).y)
 	var old_on := PackedVector3Array()
@@ -1510,8 +1513,8 @@ static func _holes(wm: Image, cov: Image, natural: float) -> Vector2:
 ## whole face as it is drawn ([method WorkPaint.pressed_drawn]) - in nothing, and lying on more of the face than held flat.
 func _pad() -> bool:
 	var mono := true
-	for zf in [0.0, 0.004, 0.009]:
-		for back in [0.0, 0.5, 1.0]:
+	for zf: Variant in [0.0, 0.004, 0.009]:
+		for back: Variant in [0.0, 0.5, 1.0]:
 			var last := -INF
 			for k in 200:
 				var hh := WorkPaint.press_lands(-0.02 + float(k) * 0.0002, float(zf), float(back), 0.0032)
@@ -1561,7 +1564,7 @@ func _pad() -> bool:
 	var lying := 0
 	var lying_held := 0
 	var hard := WorkPaint.PAD_GIVE * WorkPaint.PRESS_SAG * 0.95
-	for p in plan["phases"]:
+	for p: Variant in plan["phases"]:
 		var pd: Dictionary = p
 		if String(pd["kind"]) != "el":
 			continue
@@ -1569,7 +1572,7 @@ func _pad() -> bool:
 		var k := (float(pd["b"]) - float(pd["a"])) / float((pd["prog"] as Dictionary)["natural"])
 		var moments := PackedFloat32Array()
 		for j in range(0, keys.size() - 1, maxi(keys.size() / 40, 1)):
-			for f in [0.0, 0.33, 0.67]:
+			for f: Variant in [0.0, 0.33, 0.67]:
 				moments.append(lerpf(float((keys[j] as Array)[0]), float((keys[j + 1] as Array)[0]), float(f)))
 		for tau in moments:
 			m._work.tick(float(t[0]) + float(pd["a"]) + tau * k)
@@ -1674,17 +1677,18 @@ func _inside() -> bool:
 		"the flat brush did not ease off where it ran past at the first look and nowhere at the last: %s" % [spilt])
 	# the control: its rows as they were, over the whole shape and past it
 	var ch := ""
-	for a in m._work.acts:
-		for tr in (a as Dictionary)["tracks"]:
+	for a: Variant in m._work.acts:
+		for tr: Variant in (a as Dictionary)["tracks"]:
 			ch = String((tr as Dictionary).get("_ch", ""))
 	var track := _track_of(m, "fill")
 	var tool: Dictionary = tp.tool_of(ch, track)
 	var ed := tp.element(0, "gem")
 	var gem_rect: Rect2 = made["rect"]
-	var cov1 := Skins.cover(ed, gem_rect, Skins.WHEN_PX, String(tp.skins[0].get("outline", "")), tp.skins[0]["frame"])
+	var cov1 := Skins.cover(ed, gem_rect, Skins.WHEN_PX, String((tp.skins[0] as Dictionary).get("outline", "")),
+		tp.skins[0]["frame"])
 	var mm := float(((tp._layers as Dictionary).get("0|gem", {}) as Dictionary).get("mm", 10.0))
 	var rows: Array = []
-	for st in Skins._rows(cov1, gem_rect, mm * Skins.ROWS):
+	for st: Variant in Skins._rows(cov1, gem_rect, mm * Skins.ROWS):
 		var pts := Skins._resampled(st, Skins.ROW_KEYS)
 		var pr := PackedFloat32Array()
 		pr.resize(pts.size())
@@ -1726,12 +1730,12 @@ func _inside() -> bool:
 		var k_prev := (ri - 1) * 19 + 9
 		var k_now := ri * 19 + 9
 		rolled_most = maxf(rolled_most,
-			rad_to_deg(across_at.call(k_prev, rdirs[k_prev]).angle_to(across_at.call(k_now, rdirs[k_now]))))
+			rad_to_deg((across_at.call(k_prev, rdirs[k_prev]) as Vector3).angle_to(across_at.call(k_now, rdirs[k_now]))))
 		var own := func(kx: int) -> Vector2:
 			return (Vector2(float(rows_keys[kx + 1][1]), float(rows_keys[kx + 1][2]))
 				- Vector2(float(rows_keys[kx][1]), float(rows_keys[kx][2]))).normalized()
 		rolled_was = maxf(rolled_was,
-			rad_to_deg(across_at.call(k_prev, own.call(k_prev)).angle_to(across_at.call(k_now, own.call(k_now)))))
+			rad_to_deg((across_at.call(k_prev, own.call(k_prev)) as Vector3).angle_to(across_at.call(k_now, own.call(k_now)))))
 	print("  back and forth along its rows the flat brush rolls %.0f degrees at most from one to the next (each row's own way: %.0f)" % [rolled_most, rolled_was])
 	_ok(tool.has("across") and rolled_most <= 90.0,
 		"back and forth along its rows the flat brush rolls %.0f degrees from one to the next" % rolled_most)
@@ -1779,8 +1783,8 @@ func _inside() -> bool:
 	var bstrokes: Array = bprog["strokes"]
 	var lightest := 1.0
 	var heaviest := 0.0
-	for st in bstrokes:
-		for pr in (st as Dictionary).get("press", PackedFloat32Array()):
+	for st: Variant in bstrokes:
+		for pr: Variant in (st as Dictionary).get("press", PackedFloat32Array()):
 			lightest = minf(lightest, pr)
 			heaviest = maxf(heaviest, pr)
 	_ok(bstrokes.size() >= 3 and float(bprog["natural"]) > 50.0 / Skins.LINE_SPEED * 0.8 and heaviest > lightest * 1.5,
@@ -1798,7 +1802,7 @@ func _inside() -> bool:
 	var against := func(prog: Dictionary, by_frame: bool) -> Vector2i:
 		var pushed_n := 0
 		var all := 0
-		for st in prog["strokes"]:
+		for st: Variant in prog["strokes"]:
 			var pts: PackedVector2Array = (st as Dictionary)["pts"]
 			if pts.size() < 2 or pts[0].distance_to(pts[pts.size() - 1]) < Skins.PULL_PIECE_LEAST:
 				continue
@@ -1852,7 +1856,8 @@ func _inside() -> bool:
 ## past element [param id]'s shape, how much of its shape it leaves bare, and how large that shape is - square millimeters.
 static func _past_shape(tp: WorkPaint, id: String, foot: Image, rect: Rect2) -> Vector3:
 	var fpx := float(foot.get_width()) / maxf(rect.size.x, 1.0)
-	var cov := Skins.cover(tp.element(0, id), rect, fpx, String(tp.skins[0].get("outline", "")), tp.skins[0]["frame"])
+	var cov := Skins.cover(tp.element(0, id), rect, fpx, String((tp.skins[0] as Dictionary).get("outline", "")),
+		tp.skins[0]["frame"])
 	var inside := WorkPaint.covered_in(cov)
 	var w := cov.get_width()
 	var h := cov.get_height()
@@ -1889,7 +1894,7 @@ func _coats() -> bool:
 	var m := _format()
 	var spec := station()
 	# (...the powder pot with its powder in it - the station's has none, and the puff checks above dip into it bare)
-	for th in spec["things"]:
+	for th: Variant in spec["things"]:
 		if String((th as Dictionary)["name"]) == "powder pot":
 			((th as Dictionary)["parts"] as Array).insert(1,
 				{"shape": "lathe", "profile": [[0, 0.3], [3.3, 0.3], [3.3, 2.6], [0, 2.7]], "material": "setting powder"})
@@ -1898,7 +1903,7 @@ func _coats() -> bool:
 		"white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08),
 			"powder pot": Vector3(-0.3, 0, 0.14)}
-	for nm in at:
+	for nm: Variant in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "coats", "elements": [
 		{"id": "coat one", "stage": "base", "paint": "#d5b9a1", "fill": "all", "opacity": 0.85},
@@ -1988,7 +1993,7 @@ func _paced_ways_once(paced: bool) -> float:
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08),
 		"white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
-	for nm in at:
+	for nm: Variant in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 	# (...paced or not before anything is planned: an act's plan is made as it is prepared)
 	if m._tw.paint != null:
@@ -2002,11 +2007,11 @@ func _paced_ways_once(paced: bool) -> float:
 		"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint",
 		"on": "mask", "paint": ["brow", "chin"], "from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 1)
 	var action := {"kind": "work", "card": 1, "after": 0, "dur": 0.0}
-	m.format.part_by("beats").place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
+	(m.format.part_by("beats") as BeatsPart).place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
 		{"actions": [action], "spoken": PackedStringArray(["one", "two"]), "cues": [{"name": "both", "si": 0}]},
 		PackedFloat32Array([2.0, 60.0]), PackedFloat32Array([2.5, 60.5]), PackedFloat32Array(), 0.0)
 	var node: Node3D = null
-	for wk in m._work.works:
+	for wk: Variant in m._work.works:
 		if String((wk as Dictionary)["name"]) == "liner":
 			node = (wk as Dictionary)["node"]
 	var run: Dictionary = (m._work.runs as Array)[0]
@@ -2014,7 +2019,7 @@ func _paced_ways_once(paced: bool) -> float:
 	var trk := _track_of(m, "both")
 	var pl: Dictionary = tp.plan_of(trk, float(run["t1"]) - float(run["t0"]))
 	var windows: Array = []
-	for ph in pl["phases"]:
+	for ph: Variant in pl["phases"]:
 		var pd: Dictionary = ph
 		windows.append([String(pd["kind"]), String(pd.get("el", "")), float(run["t0"]) + float(pd["a"]), float(run["t0"])
 			+ float(pd["b"]), 0.0])
@@ -2031,7 +2036,7 @@ func _paced_ways_once(paced: bool) -> float:
 			var j := p.distance_to(last)
 			if j > 0.02:
 				jumps += 1
-			for wnd in windows:
+			for wnd: Variant in windows:
 				if t >= float(wnd[2]) and t < float(wnd[3]):
 					wnd[4] = maxf(float(wnd[4]), j)
 			if j > worst:
@@ -2041,7 +2046,7 @@ func _paced_ways_once(paced: bool) -> float:
 		t += 1.0 / 30.0
 	var ways := 0.0
 	var said := PackedStringArray()
-	for wnd in windows:
+	for wnd: Variant in windows:
 		if String(wnd[0]) in ["move", "rinse", "dry", "load"]:
 			ways = maxf(ways, float(wnd[4]))
 			said.append("%s %.1f" % [wnd[0], float(wnd[4]) * 100.0])
@@ -2062,7 +2067,7 @@ func _paced_keys_once(paced: bool) -> float:
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08),
 		"white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
-	for nm in at:
+	for nm: Variant in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 	if m._tw.paint != null:
 		m._tw.paint.paced = paced
@@ -2076,11 +2081,11 @@ func _paced_keys_once(paced: bool) -> float:
 		"on": "mask", "paint": ["brow", "chin"], "from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 1)
 	# (...in as long as the act takes at a hand's pace, never slowed to fill more: slowed, the control's swing has time enough)
 	var nat := 0.0
-	for a in m._work.acts:
+	for a: Variant in m._work.acts:
 		if String((a as Dictionary)["name"]) == "both":
 			nat = float((a as Dictionary).get("_natural", 0.0))
 	var action := {"kind": "work", "card": 1, "after": 0, "dur": 0.0}
-	m.format.part_by("beats").place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
+	(m.format.part_by("beats") as BeatsPart).place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
 		{"actions": [action], "spoken": PackedStringArray(["one", "two"]), "cues": [{"name": "both", "si": 0}]},
 		PackedFloat32Array([2.0, 1.5 + nat]), PackedFloat32Array([2.5, 2.0 + nat]), PackedFloat32Array(), 0.0)
 	var wi := -1
@@ -2098,7 +2103,7 @@ func _paced_keys_once(paced: bool) -> float:
 	var bi := int(phys._rigid_of[wi])
 	var worst := 0.0
 	var els := 0
-	for ph in pl["phases"]:
+	for ph: Variant in pl["phases"]:
 		var pd: Dictionary = ph
 		if String(pd["kind"]) != "el":
 			continue
@@ -2144,17 +2149,17 @@ func _laid_as_drawn() -> bool:
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08),
 		"white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
-	for nm in at:
+	for nm: Variant in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 	m._tw.skin_doc = design()
 	m._work.build({"acts": [{"name": "brow", "beat": 1, "length": "under",
 		"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint",
 		"on": "mask", "paint": ["brow"], "from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 1)
 	var nat := 0.0
-	for a in m._work.acts:
+	for a: Variant in m._work.acts:
 		nat = float((a as Dictionary).get("_natural", 0.0))
 	var action := {"kind": "work", "card": 1, "after": 0, "dur": 0.0}
-	m.format.part_by("beats").place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
+	(m.format.part_by("beats") as BeatsPart).place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
 		{"actions": [action], "spoken": PackedStringArray(["one", "two"]), "cues": [{"name": "brow", "si": 0}]},
 		PackedFloat32Array([2.0, 1.5 + nat]), PackedFloat32Array([2.5, 2.0 + nat]), PackedFloat32Array(), 0.0)
 	var wi := -1
@@ -2223,17 +2228,17 @@ func _trailed() -> bool:
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08),
 		"white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
-	for nm in at:
+	for nm: Variant in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 	m._tw.skin_doc = design()
 	m._work.build({"acts": [{"name": "brow", "beat": 1, "length": "under",
 		"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint",
 		"on": "mask", "paint": ["brow"], "from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 1)
 	var nat := 0.0
-	for a in m._work.acts:
+	for a: Variant in m._work.acts:
 		nat = float((a as Dictionary).get("_natural", 0.0))
 	var action := {"kind": "work", "card": 1, "after": 0, "dur": 0.0}
-	m.format.part_by("beats").place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
+	(m.format.part_by("beats") as BeatsPart).place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
 		{"actions": [action], "spoken": PackedStringArray(["one", "two"]), "cues": [{"name": "brow", "si": 0}]},
 		PackedFloat32Array([2.0, 1.5 + nat]), PackedFloat32Array([2.5, 2.0 + nat]), PackedFloat32Array(), 0.0)
 	var wi := -1
@@ -2255,7 +2260,7 @@ func _trailed() -> bool:
 			Transform3D.IDENTITY), tool)
 	var flat := func(v: Vector3) -> Vector2: return Vector2(v.x, v.z).normalized() if Vector2(v.x, v.z).length() > 1e-9 else Vector2.ZERO
 	var judged := {}
-	for kind in ["rinse", "dry"]:
+	for kind: Variant in ["rinse", "dry"]:
 		var ph: Array = (plan["phases"] as Array).filter(func(p: Dictionary) -> bool: return String(p["kind"]) == kind)
 		if ph.size() != 1:
 			_ok(false, "the liner has no %s" % kind)
@@ -2313,7 +2318,7 @@ func _put_back() -> bool:
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08),
 		"white pot": Vector3(-0.09, 0, 0.12),
 		"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
-	for nm in at:
+	for nm: Variant in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 	var doc := design()
 	(((doc["designs"] as Array)[0] as Dictionary)["elements"] as Array).append({"id": "lid", "stage": "lines", "paint": "#121214",
@@ -2338,16 +2343,16 @@ func _put_back() -> bool:
 		brow_t.get("_keep", false), lid_t.get("_loaded", "")])
 	var action := {"kind": "work", "card": 1, "after": 0, "dur": 0.0}
 	var cues: Array = [{"name": "brow", "si": 0}, {"name": "lid", "si": 1}, {"name": "base", "si": 2}]
-	m.format.part_by("beats").place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
+	(m.format.part_by("beats") as BeatsPart).place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
 		{"actions": [action], "spoken": PackedStringArray(["one", "two", "three"]), "cues": cues},
 		PackedFloat32Array([2.0, 3.0, 4.0]), PackedFloat32Array([2.5, 3.5, 4.5]), PackedFloat32Array(), 0.0)
 	var ch := String(brow_t.get("_ch", ""))
 	var x0: Transform3D = m._work._rest.get(ch, Transform3D.IDENTITY)
 	var ents := {}
-	for e in m._work._chan.get(ch, []):
+	for e: Variant in m._work._chan.get(ch, []):
 		ents[String((e as Dictionary)["act"])] = e
 	var base_e := {}
-	for e in m._work._chan.get(String(_track_of(m, "base").get("_ch", "")), []):
+	for e: Variant in m._work._chan.get(String(_track_of(m, "base").get("_ch", "")), []):
 		base_e = e
 	_ok(ents.has("brow") and ents.has("lid") and not base_e.is_empty(), "the liner's acts and the sponge's were not placed: %s"
 		% [ents.keys()])
@@ -2400,7 +2405,7 @@ func _picture() -> bool:
 		var at := {"mask": Vector3(0, 0, -0.06), "flat jar": Vector3(0.2, 0, 0.06), "sponge": Vector3(-0.16, 0, 0.08),
 			"white pot": Vector3(-0.09, 0, 0.12),
 			"black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06), "towel": Vector3(-0.24, 0, -0.08)}
-		for nm in at:
+		for nm: Variant in at:
 			_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 		m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "picture", "elements": [
 			{"id": "base", "stage": "base", "paint": "#f6f2ea", "fill": "all"},
@@ -2467,7 +2472,7 @@ func _picture() -> bool:
 
 
 static func _track_of(m: TablePart, act: String) -> Dictionary:
-	for a in m._work.acts:
+	for a: Variant in m._work.acts:
 		if String((a as Dictionary)["name"]) == act:
 			return ((a as Dictionary)["tracks"] as Array)[0]
 	return {}
@@ -2475,7 +2480,7 @@ static func _track_of(m: TablePart, act: String) -> Dictionary:
 
 static func _faces_of(sd: Dictionary) -> PackedVector3Array:
 	var faces := PackedVector3Array()
-	for mi in sd["meshes"]:
+	for mi: Variant in sd["meshes"]:
 		faces.append_array((mi as MeshInstance3D).mesh.get_faces())
 	return faces
 
@@ -2583,7 +2588,7 @@ static func _format() -> TablePart:
 static func _stand(m: TablePart, spec: Dictionary, name: String, at: Vector3, seed := 5) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
-	for t in safe["things"]:
+	for t: Variant in safe["things"]:
 		if String((t as Dictionary)["name"]) == name:
 			thing = t
 	var b := Props.build(thing, safe["materials"], seed)
@@ -2602,7 +2607,7 @@ func _scheduled() -> bool:
 		"white pot": Vector3(-0.09, 0, 0.12), "black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06)}
 	var made := func(two_beats: bool) -> TablePart:
 		var m := _format()
-		for nm in at:
+		for nm: Variant in at:
 			_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 		m._tw.skin_doc = design()
 		var acts: Array = [
@@ -2622,7 +2627,7 @@ func _scheduled() -> bool:
 	var parse := {"actions": [action], "spoken": PackedStringArray(["one", "two", "three"]), "cues": cues}
 	var sched := [{"a": action, "t0": 2.0, "s": 1.0}]
 	var span_of := func(m: TablePart, nm: String) -> Vector2:
-		for r in m._work.runs:
+		for r: Variant in m._work.runs:
 			if String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]) == nm:
 				return Vector2(float(r["t0"]), float(r["t1"]))
 		return Vector2(INF, INF)
@@ -2634,17 +2639,17 @@ func _scheduled() -> bool:
 	var nat := float((m._work.acts[0] as Dictionary).get("_natural", 0.0))
 	var guess := 2.0 + nat * 1.3
 	var heard := 2.0 + nat * 1.1
-	m.format.part_by("beats").place(m._work, sched, parse, PackedFloat32Array([2.0, guess, guess + 60.0]),
+	(m.format.part_by("beats") as BeatsPart).place(m._work, sched, parse, PackedFloat32Array([2.0, guess, guess + 60.0]),
 		PackedFloat32Array([2.5, guess + 0.5, guess + 60.5]), PackedFloat32Array(), 2.0)
 	var first: Vector2 = span_of.call(m, "base")
-	m.format.part_by("beats").place(m._work, sched, parse, PackedFloat32Array([2.0, heard, heard + 60.0]),
+	(m.format.part_by("beats") as BeatsPart).place(m._work, sched, parse, PackedFloat32Array([2.0, heard, heard + 60.0]),
 		PackedFloat32Array([2.5, heard + 0.5, heard + 60.5]), PackedFloat32Array(), 20.0)
 	var later: Vector2 = span_of.call(m, "base")
 	_ok(absf(first.y - guess) < 0.05 and absf(later.y - first.y) < 0.01,
 		"a paint act begun moved its end with a later plan: %s, then %s (the next cue %.1f, then %.1f)"
 		% [first, later, guess, heard])
 	var fresh: TablePart = made.call(false)
-	fresh.format.part_by("beats").place(fresh._work, sched, parse, PackedFloat32Array([2.0, heard, heard + 60.0]),
+	(fresh.format.part_by("beats") as BeatsPart).place(fresh._work, sched, parse, PackedFloat32Array([2.0, heard, heard + 60.0]),
 		PackedFloat32Array([2.5, heard + 0.5, heard + 60.5]), PackedFloat32Array(), 2.0)
 	_ok(absf((span_of.call(fresh, "base") as Vector2).y - heard) < 0.05,
 		"THE CONTROL: planned afresh it does not end at the word heard (%s, the word %.1f)"
@@ -2654,7 +2659,7 @@ func _scheduled() -> bool:
 	var h: TablePart = made.call(true)
 	var a2 := {"kind": "work", "card": 2, "after": 1, "dur": 0.0}
 	var cues3: Array = [{"name": "base", "si": 0}, {"name": "splash", "si": 1}, {"name": "brow", "si": 1}]
-	h.format.part_by("beats").place(h._work, [{"a": action, "t0": 2.0, "s": 1.0}, {"a": a2, "t0": 5.0, "s": 1.0}],
+	(h.format.part_by("beats") as BeatsPart).place(h._work, [{"a": action, "t0": 2.0, "s": 1.0}, {"a": a2, "t0": 5.0, "s": 1.0}],
 		{"actions": [action, a2], "spoken": parse["spoken"], "cues": cues3},
 		PackedFloat32Array([2.0, 5.0, 400.0]), PackedFloat32Array([2.5, 5.5, 400.5]), PackedFloat32Array(), 0.0)
 	var base: Vector2 = span_of.call(h, "base")
@@ -2662,7 +2667,7 @@ func _scheduled() -> bool:
 	var splash: Vector2 = span_of.call(h, "splash")
 	_ok(base.y > 5.0 and brow.x >= base.y - 0.01, "the brow began beside the base: base %s, brow %s" % [base, brow])
 	_ok(absf(splash.x - 5.0) < 0.01, "THE CONTROL: what is not painted, cued at the same word, does not begin on it: %s" % splash)
-	for x in [m, fresh, h]:
+	for x: Variant in [m, fresh, h]:
 		(x as TablePart)._root3.free()
 	return true
 
@@ -2723,7 +2728,7 @@ func _details() -> bool:
 		"black pot": Vector3(0.09, 0, 0.12), "red pot": Vector3(0.03, 0, 0.14), "water cup": Vector3(0.22, 0, -0.06),
 			"towel": Vector3(-0.24, 0, -0.08), "atomizer": Vector3(-0.3, 0, 0.04),
 		"tall bottle": Vector3(0.15, 0, -0.063)}
-	for nm in at:
+	for nm: Variant in at:
 		_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
 	m._tw.skin_doc = {"designs": [{"thing": "mask", "part": "face", "name": "details", "elements": [
 		{"id": "base", "stage": "base", "paint": "#f6f2ea", "fill": "all", "finish": "powder"},
@@ -2777,7 +2782,7 @@ func _details() -> bool:
 			hair_mat.get_shader_parameter("bristle_lay") as Vector2)
 	var on_towel := false
 	var in_cup := false
-	for p in plan["phases"]:
+	for p: Variant in plan["phases"]:
 		var pd: Dictionary = p
 		if not String(pd["kind"]) in ["rinse", "dry"]:
 			continue
@@ -2868,7 +2873,7 @@ func _details() -> bool:
 		var xw: Transform3D = tp._node_at(was, tool, tool["x0"])
 		return lying.call(xw, xw.basis.inverse() * (got[0] as Vector3), got[1] as Vector2, level)
 	var judged := {}
-	for kind in ["load", "rinse", "dry"]:
+	for kind: Variant in ["load", "rinse", "dry"]:
 		var ph: Dictionary = (plan["phases"] as Array).filter(func(p: Dictionary) -> bool: return String(p["kind"]) == kind)[0]
 		var tt := float(lines_t[0]) + lerpf(float(ph["a"]), float(ph["b"]), 0.65)
 		var hk: Array = hold_now.call(tt)
@@ -2879,7 +2884,7 @@ func _details() -> bool:
 		judged[kind] = [lying_now.call(level) if not is_nan(level) else 0.0, (tip.y - level) * 1000.0, (level - straight.y)
 			* 1000.0,
 			lying_was.call(hk, kind) if not is_nan(level) else 1.0]
-	for kind in judged:
+	for kind: Variant in judged:
 		var j: Array = judged[kind]
 		_ok(float(j[0]) >= 0.3 and float(j[0]) <= 0.5 and absf(float(j[1])) <= WorkPaint.TOUCH_BAND * 1000.0 and float(j[2])
 			>= hair_give * 1000.0,
@@ -2978,8 +2983,8 @@ func _details() -> bool:
 	var ml_sponge := WorkPaint.rinsed_ml(sponge_tool)
 	var ml_liner := WorkPaint.rinsed_ml(tool)
 	var cloud_tr: Dictionary = {}
-	for a in m._work.acts:
-		for tr in (a as Dictionary)["tracks"]:
+	for a: Variant in m._work.acts:
+		for tr: Variant in (a as Dictionary)["tracks"]:
 			if String((tr as Dictionary)["law"]) == "cloud":
 				cloud_tr = tr
 	var water_ml: float = m._tw.paint._water_ml(cloud_tr)
@@ -3004,7 +3009,7 @@ func _details() -> bool:
 	# ...seen through, a clear liquid, under the glass round it - and the murk rinsed into it reaches what draws it. Control: a
 	# brew (clarity 0.25) keeps the opaque body; the water before the rinse, none
 	var water_mat: ShaderMaterial = null
-	for L in m._tw.physics.liquids:
+	for L: Variant in m._tw.physics.liquids:
 		if int((L as Dictionary)["wi"]) == ww and not ((L as Dictionary)["mats"] as Array).is_empty():
 			water_mat = ((L as Dictionary)["mats"] as Array)[0]
 	_ok(water_mat != null and water_mat.shader.resource_path.ends_with("prop_liquid_clear.gdshader") and water_mat.render_priority
@@ -3055,7 +3060,7 @@ func _details() -> bool:
 	var wrung: Array = count.call(sponge_tool, rinse_pot, "rinse", func(p: Vector3) -> bool: return p.y > cup_box.end.y, 0.9)
 	var blots: Array = count.call(sponge_tool, dry_pot, "dry", func(p: Vector3) -> bool: return p.y < (dry_pot[0] as Vector3).y + 0.004, 0.95)
 	var spots := {}
-	for x in blots[1]:
+	for x: Variant in blots[1]:
 		spots[x] = true
 	_ok(int(under[0]) >= WorkPaint.SOAKS and int(wrung[0]) == WorkPaint.WRINGS,
 		"a sponge is squeezed %d times under the water and wrung %d times over the cup" % [int(under[0]), int(wrung[0])])
@@ -3088,7 +3093,7 @@ func _details() -> bool:
 		% least_between)
 	var sponge_plan := tp.plan_of(str_tr, 60.0)
 	var rinse_at := -1.0
-	for p in sponge_plan["phases"]:
+	for p: Variant in sponge_plan["phases"]:
 		if String((p as Dictionary)["kind"]) == "rinse" and rinse_at < 0.0:
 			rinse_at = lerpf(float((p as Dictionary)["a"]), float((p as Dictionary)["b"]), 0.5)
 	_ok(rinse_at >= 0.0 and WorkPaint._phase_kind(sponge_plan, rinse_at) == "rinse" and WorkPaint._phase_kind(sponge_plan, -1.0)
@@ -3138,7 +3143,7 @@ func _details() -> bool:
 		var e := {"id": "l", "kind": "line", "d": "M 20 20 L 60 20", "width": width}
 		var pr := Skins.program(e, "line", 6.0, null, Rect2(0, 0, 80, 40))
 		var most := 0.0
-		for kk in pr["keys"]:
+		for kk: Variant in pr["keys"]:
 			most = maxf(most, float((kk as Array)[4]))
 		return most
 	var half_line: float = line_of.call(3.0)
@@ -3155,7 +3160,7 @@ func _details() -> bool:
 	var spray_t: Array = times["spray"]
 	var splan := tp.plan_of(_track_of(m, "spray"), float(spray_t[1]) - float(spray_t[0]))
 	var sprayed := false
-	for p in splan["phases"]:
+	for p: Variant in splan["phases"]:
 		var pd: Dictionary = p
 		if String(pd["kind"]) != "el":
 			continue
@@ -3211,7 +3216,7 @@ func _brush_clear() -> bool:
 	var hw := tp.holder_world(0, 0.0)
 	var face := _face_of(tp, 0)
 	var face_box := AABB()
-	for mi in (tp.skins[0] as Dictionary)["meshes"]:
+	for mi: Variant in (tp.skins[0] as Dictionary)["meshes"]:
 		face_box = face_box.merge(hw * (mi as MeshInstance3D).get_aabb()) if face_box.size != Vector3.ZERO else hw \
 			* (mi as MeshInstance3D).get_aabb()
 	face_box = face_box.grow(0.002)
@@ -3237,9 +3242,9 @@ func _brush_clear() -> bool:
 	# ...the places: rings round the nose's bridge and its tip, as far out as a ferrule reaches over it from the hairs
 	var marks := FaceForm.landmarks(Vector3(15, 21, 8))
 	var places := PackedVector2Array()
-	for nm in ["the nose's bridge", "the nose's tip"]:
+	for nm: Variant in ["the nose's bridge", "the nose's tip"]:
 		var c: Vector2 = (marks[nm] as Dictionary)["at"]
-		for r in [7.0, 13.0, 19.0]:
+		for r: Variant in [7.0, 13.0, 19.0]:
 			for k in 12:
 				places.append(c + Vector2.from_angle(TAU * float(k) / 12.0) * float(r))
 	# how deep its handle and ferrule stand in the face as drawn, the deepest over every [param every]-th place and way, held by
@@ -3309,7 +3314,7 @@ func _kept_clear() -> bool:
 	var hw := tp.holder_world(0, 0.0)
 	var face := _face_of(tp, 0)
 	var face_box := AABB()
-	for mi in (tp.skins[0] as Dictionary)["meshes"]:
+	for mi: Variant in (tp.skins[0] as Dictionary)["meshes"]:
 		face_box = face_box.merge(hw * (mi as MeshInstance3D).get_aabb()) if face_box.size != Vector3.ZERO else hw \
 			* (mi as MeshInstance3D).get_aabb()
 	face_box = face_box.grow(0.002)
@@ -3336,9 +3341,9 @@ func _kept_clear() -> bool:
 	# ...the places: rings round the nose's bridge and its tip, each pose held as a hand holds it, nothing held clear
 	var marks := FaceForm.landmarks(Vector3(15, 21, 8))
 	var places := PackedVector2Array()
-	for nm in ["the nose's bridge", "the nose's tip"]:
+	for nm: Variant in ["the nose's bridge", "the nose's tip"]:
 		var c: Vector2 = (marks[nm] as Dictionary)["at"]
-		for r in [7.0, 13.0, 19.0]:
+		for r: Variant in [7.0, 13.0, 19.0]:
 			for k in 12:
 				places.append(c + Vector2.from_angle(TAU * float(k) / 12.0) * float(r))
 	var poses: Array = []
@@ -3362,7 +3367,7 @@ func _kept_clear() -> bool:
 	var drawn := 0.0
 	var kept := 0
 	var clear_poses := 0
-	for pz in poses:
+	for pz: Variant in poses:
 		var x: Transform3D = (pz as Array)[0]
 		var was_in: float = stiff_in.call(x)
 		var got := tp._kept_out(0, tool, x, (pz as Array)[1], 0.0)

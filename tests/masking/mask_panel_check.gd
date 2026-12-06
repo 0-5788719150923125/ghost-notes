@@ -1,7 +1,7 @@
-extends "res://tests/check_case.gd"
+extends "res://tests/probe_case.gd"
 
 ## mask_panel_check - the Masking panel's options are one live form ([SchemaForm] over [constant MaskSession.KNOBS]).
-##   godot --headless --path . --script res://tests/masking/mask_panel_check.gd
+##   tests/run_boot_probe.sh tests/masking/mask_panel_check.gd 300
 ##
 ## - The editor makes no slider of its own: every slider on its panel is a row of the form, and the wheel moves none of them.
 ## - Only the effect's knobs show, named as it means them: clown's Smear and Wear, then snow's Sensitivity and Gust once the
@@ -14,13 +14,12 @@ extends "res://tests/check_case.gd"
 ## The session is made here and never saved (it has no path); no author's session is opened.
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
-	# (by path, as the editor names the autoloads: a class named here would compile before them)
-	var ed: Node = load("res://src/masking/mask_editor.gd").new()
+	var ed := MaskEditor.new()
 	var s := MaskSession.new()
 	s.duration = 10.0
 	var m := {}
@@ -30,7 +29,7 @@ func _run() -> void:
 	m["fx_density"] = 0.0
 	s.markers.append(m)
 	ed.session = s
-	root.add_child(ed)
+	get_tree().root.add_child(ed)
 	ed._timeline = MaskTimeline.new()
 	ed.add_child(ed._timeline)
 	ed._build_panel()
@@ -65,7 +64,7 @@ func _run() -> void:
 	for v: float in [0.3, 0.6, 1.0]:
 		slide.value = v
 		seen.append(float(m["fx_density"]))
-		await process_frame
+		await get_tree().process_frame
 	_ok(seen == [0.3, 0.6, 1.0], "each step of the drag writes the marker: %s" % str(seen))
 	_ok(is_instance_valid(slide) and slide.is_inside_tree() and _labels(form) == before,
 		"during the drag the slider stays the one drawn and no row moves")
@@ -98,12 +97,12 @@ func _run() -> void:
 	ed.queue_free()
 	await _frames()
 	print("mask_panel_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
-	quit(0 if _fails == 0 else 1)
+	get_tree().quit(0 if _fails == 0 else 1)
 
 
 func _frames() -> void:
 	for i in 3:
-		await process_frame
+		await get_tree().process_frame
 
 
 ## The form's row labels, top to bottom.

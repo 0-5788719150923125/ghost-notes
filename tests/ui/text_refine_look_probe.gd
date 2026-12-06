@@ -19,7 +19,7 @@ func _ready() -> void:
 			_out = String(a).trim_prefix("--out=")
 	DirAccess.make_dir_recursive_absolute(_out)
 	TextRefine.root = ROOT
-	for size in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
+	for size: Variant in [Vector2i(1920, 1080), Vector2i(1280, 720)]:
 		get_tree().root.size = size
 		await get_tree().process_frame
 		await _shot(size, "refine.png" if size.x == 1920 else "small.png")

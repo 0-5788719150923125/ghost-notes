@@ -29,6 +29,8 @@ const LONG_MS := 150
 ## Past this much of the machine's memory (MB) the probe stops itself: a runaway is said, never left to take the machine.
 const MOST_MB := 6000
 
+const App := preload("res://tests/app_reach.gd")
+
 var _note := ""
 var _design := ""
 var _play := 12.0
@@ -57,7 +59,7 @@ var _marks: Array = []
 
 
 ## A mark after every child of [param node], and so on down [param deep] levels: each named by its path and its script.
-var _main: Node = null   # the app, once it is opened
+var _main: App.Main = null   # the app, once it is opened
 var _close_at := Vector3.ZERO
 var _close_on := false
 var _look := false
@@ -86,7 +88,7 @@ func _say_marks() -> void:
 	var by_at := _marks.filter(func(m: Variant) -> bool: return is_instance_valid(m) and (m as Mark).is_inside_tree())
 	by_at.sort_custom(func(a: Mark, b: Mark) -> bool: return a.at < b.at)
 	var before: int = _was[1]
-	for m in by_at:
+	for m: Variant in by_at:
 		if (m as Mark).at < before:
 			continue
 		if (m as Mark).at - before >= 20000:
@@ -177,7 +179,7 @@ func _run() -> void:
 		w.close()
 		_copy_dir(NoteUpload.folder_of(_with).replace(ProjectSettings.globalize_path(NoteUpload.root),
 			ProjectSettings.globalize_path("user://readings")), NoteUpload.folder_of(other))
-	var main_node: Node = preload("res://scenes/main.tscn").instantiate()
+	var main_node := App.made()
 	_main = main_node
 	add_child(main_node)
 	var after := After.new()
@@ -185,18 +187,18 @@ func _run() -> void:
 	add_child(after)
 	for i in 30:
 		await get_tree().process_frame
-	main_node._list._open(note)
+	App.open(main_node, note)
 	for i in 60:
 		await get_tree().process_frame
 	var panel: Node = main_node.get("_generative")
 	var secs: Array = (panel.get("prop_sections") as Array) if panel != null else []
 	print("popup_app_probe: opened; format %s; the Props card's sections %s" % [Director.resolved_format(),
 		str(secs.map(func(x: Object) -> String: return (x.get_script() as Script).resource_path.get_file()))])
-	for sec in secs:
+	for sec: Object in secs:
 		print("popup_app_probe:   %s lists %s" % [(sec.get_script() as Script).resource_path.get_file(),
 			str((sec.call("rows") as Array).map(func(r: Dictionary) -> String: return String(r["key"])))])
 	# what a look at each section costs this thread: as it stands, and after the note's words are said to have changed
-	for sec in secs:
+	for sec: Object in secs:
 		var t := Time.get_ticks_usec()
 		sec.call("rows")
 		var plain := Time.get_ticks_usec() - t
@@ -299,7 +301,7 @@ func _watched(what: String, secs: float) -> void:
 func _say_air() -> void:
 	var n := _air_frames.size()
 	var rows := PackedStringArray()
-	for fr in _air_frames:
+	for fr: Variant in _air_frames:
 		var inv := Transform3D(fr[3] as Basis, fr[2] as Vector3).affine_inverse()
 		var e := (fr[3] as Basis).get_euler()
 		var c: Vector3 = fr[6] if (fr as Array).size() > 6 else Vector3.ZERO
@@ -337,7 +339,7 @@ func _say_air() -> void:
 		if turn.length() > 1e-6 and last_turn.length() > 1e-6 and turn.dot(last_turn) < 0.0:
 			flips += 1
 		last_turn = turn
-	for k in [4, 5]:
+	for k: Variant in [4, 5]:
 		var off := 0.0
 		var offs: Array = []
 		var still := 0
@@ -362,7 +364,7 @@ func _turned() -> float:
 	var pp := (Director._format as Format).part(PopupPart) as PopupPart if Director._format is Format else null
 	if pp == null or pp.bound == null or pp.book.turn_t < 0.0:
 		return -1.0
-	return pp.book.turn_t / maxf(pp.bound._turn_len, 0.01)
+	return pp.book.turn_t / maxf((pp.bound as BoundBookPart)._turn_len, 0.01)
 
 
 ## The stage camera's frame cast onto the desk's top (y = 0): its four corners as (x, z), top left first and round, a corner
@@ -374,7 +376,7 @@ func _frame_on_desk() -> String:
 		return ""
 	var size := Vector2(stage.size)
 	var out := PackedStringArray()
-	for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+	for corner: Variant in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
 		var from := cam.project_ray_origin(size * (corner as Vector2))
 		var way := cam.project_ray_normal(size * (corner as Vector2))
 		if way.y < -1e-4:
@@ -414,15 +416,15 @@ func _lit(main_node: Node) -> void:
 	print("popup_app_probe: the eye at %s, fov %.1f, show %.2f s" % [str(cam.global_position), cam.fov, Spectrum.current.time])
 	var casting: Array = lights.filter(func(l: Light3D) -> bool: return l.shadow_enabled)
 	var looks := [["lit", lights]]
-	for l in casting:
+	for l: Variant in casting:
 		looks.append(["light%d" % lights.find(l), [l]])
-	for look in looks:
-		for l in lights:
+	for look: Variant in looks:
+		for l: Variant in lights:
 			(l as Light3D).visible = (look[1] as Array).has(l)
 		await _photo(stage, "%s" % look[0])
 		if _look:
 			if _through >= 0.0:
-				for m in pieces:
+				for m: Variant in pieces:
 					((m as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("through", _through)
 				await _photo(stage, "lit_through")
 			break
@@ -430,7 +432,7 @@ func _lit(main_node: Node) -> void:
 			(pieces[i] as MeshInstance3D).visible = false
 			await _photo(stage, "%s_less%d" % [look[0], i])
 			(pieces[i] as MeshInstance3D).visible = true
-	for l in lights:
+	for l: Variant in lights:
 		(l as Light3D).visible = true
 
 
@@ -453,7 +455,7 @@ func _closely(main_node: Node) -> void:
 					print("popup_app_probe: a light at %s, energy %.3f, shadow %s" % [str((l as OmniLight3D).global_position),
 						(l as OmniLight3D).light_energy, (l as OmniLight3D).shadow_enabled])
 		var was := stage.get_camera_3d()
-		for view in [["side", Vector3(0.0, 0.11, 0.3), Vector3(0.0, 0.05, 0.0)],
+		for view: Variant in [["side", Vector3(0.0, 0.11, 0.3), Vector3(0.0, 0.05, 0.0)],
 			["above", Vector3(0.0, 0.5, 0.02), Vector3.ZERO]]:
 			eye.look_at_from_position(_close_at + (view[1] as Vector3), _close_at + (view[2] as Vector3), Vector3.UP)
 			eye.make_current()

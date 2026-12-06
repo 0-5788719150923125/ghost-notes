@@ -2,10 +2,10 @@ extends VBoxContainer
 class_name SketchStep
 
 ## SketchStep - the step that makes a note's sketches, for any format whose script describes drawings a pen makes: who draws them
-## ([AgentPick]) and the note's folder on its rows, and on the note's Pipeline card ([Section]) a row a sketch and one for their
-## ink. Generate draws each sketch not drawn yet (or drawn from words since changed) and lays them out once they are in; a
-## sketch's ⟳ draws it again, told why the ink step could not read it where it could not. Nothing runs on open. What is made is
-## kept by [Sketches].
+## ([AgentPick]) and the note's folder on its rows, and on the note's Pipeline card ([method steps], [MadeSteps]) a step a sketch
+## and one for their ink. Generate draws each sketch not drawn yet (or drawn from words since changed, or one the ink step could
+## not read, told why) and lays them out once they are in; a sketch's ⟳ draws it again and lays them out after. Nothing runs on
+## open. What is made is kept by [Sketches]; the Pipeline card's refresh is when what ended lands ([method made_tick]).
 ##
 ## Its format's rows make one ([method make]) with what only they know: the rules the drawer is told, which marks of the script
 ## are sketches (`sketches_of(body) -> [{key, prompt, said, parts}]`), what the ink step lays out for them (`items_of(body, svgs)
@@ -32,12 +32,11 @@ var _items_of: Callable
 var _body: Callable
 var _title := ""
 var _syncing := false
-var _row_t := 0.0
 var _seen := ""                  # the script the list was made for
 var _asked := false              # Generate or a ⟳ asked: the ink is laid out once the drawings are in
 var _ink_tried := ""             # the drawings the ink step last failed on, not tried again unasked
 var _installing := ""            # what the ink step waits to be installed, "" for nothing
-var _section: Section = null
+var _section: MadeSteps = null
 var _writer: AgentPick
 
 
@@ -52,8 +51,21 @@ static func make(note: String, told: String, title: String, sketches_of: Callabl
 	step._sketches_of = sketches_of
 	step._items_of = items_of
 	step._body = body
+	step._section = MadeSteps.of(title, steps(told), step)
 	step._build()
 	return step
+
+
+## Its steps on the note's Pipeline card ([MadeSteps]): a sketch each, drawn by an agent told the rules [param told], and the ink
+## they are laid out in, TeX's, with no ⟳ of its own: it follows the drawings.
+static func steps(told: String) -> Dictionary:
+	return {
+		"sketch:K": {"label": "Sketch", "blurb": "A sketch the script describes, drawn as the pen draws it.",
+			"each": "sketch_keys",
+			"rules": told, "again": true, "by": "sketcher"},
+		"ink": {"label": "Ink", "blurb": "The drawings laid out by TeX, as the pen draws them.", "when": ["has_sketches"],
+			"needs": ["sketch:*"], "local": true},
+	}
 
 
 func _exit_tree() -> void:
@@ -61,17 +73,6 @@ func _exit_tree() -> void:
 		sketches.stop()
 
 
-func _process(delta: float) -> void:
-	_row_t -= delta
-	if _row_t > 0.0:
-		return
-	_row_t = 0.25
-	sketches.tick()
-	var body := String(_body.call())
-	if body != _seen:
-		_seen = body
-		listed = _sketches_of.call(_seen)
-	_lay_out_when_drawn()
 
 
 # --- the block ---------------------------------------------------------------------------------
@@ -111,25 +112,6 @@ func _ids(body: String, all: Dictionary) -> Dictionary:
 
 # --- the sketches --------------------------------------------------------------------------------
 
-func _generate() -> void:
-	var body := String(_body.call())
-	var all_sketches: Array = _sketches_of.call(body)
-	sketches.writer = _writer.choice()
-	# A drawing the ink step refused is drawn again, told why
-	var refused := sketches.refused()
-	var all := sketches.svgs(all_sketches)
-	var ids := _ids(body, all)
-	for s: Variant in all_sketches:
-		var svg := String(all.get(String((s as Dictionary)["key"]), ""))
-		var why := String(refused.get(String(ids.get(svg, "")), "")) if not svg.is_empty() else ""
-		if not why.is_empty():
-			sketches.redo(s, why)
-	sketches.generate(all_sketches)
-	_asked = true
-	_ink_tried = ""
-	_say("Drawing the sketches…" if sketches.busy() else "Every sketch is drawn.")
-
-
 func _redo(sketch: Dictionary) -> void:
 	sketches.writer = _writer.choice()
 	sketches.redo(sketch)
@@ -143,51 +125,104 @@ func _stop() -> void:
 	_say("Stopped - what was drawn is kept.")
 
 
-# --- on the Pipeline card ------------------------------------------------------------------------
-
-## What it makes, on the note's one list ([PipelineCard]): a row a sketch, and their ink.
-class Section extends PipelineSection:
-	var step: SketchStep
-
-	func _init(s: SketchStep) -> void:
-		step = s
-		owner = s
-		title = s._title
-
-	func shown() -> bool:
-		return not step.listed.is_empty()
-
-	func rows() -> Array:
-		return step._step_rows()
-
-	func make() -> void:
-		step._generate()
-
-	func make_tip() -> String:
-		return "Draw every sketch not drawn yet (or drawn from words since changed), then lay them out with TeX. Spends the drawer's quota."
-
-	func stop() -> void:
-		step._stop()
-
-	func busy() -> bool:
-		return step.sketches.busy()
-
-	func missing() -> bool:
-		return step._to_draw()
-
+# --- on the Pipeline card: the steps' maker, what [MadeSteps] asks ----------------------------------------------------------
 
 ## What it hands the note's Pipeline card.
 func pipeline() -> PipelineSection:
 	return _section
 
 
-## Whether Generate has a sketch to draw or a drawing to lay out.
-func _to_draw() -> bool:
-	for s: Variant in listed:
-		if sketches.state(s) != "ready":
-			return true
-	var items: Array = _items_of.call(_seen, sketches.svgs(listed))
-	return sketches.ink_state(items) != "ready"
+## Each refresh: what the drawer and the ink step ended with, the sketches the script describes now, and the ink laid out once
+## they are drawn, where it was asked for.
+func made_tick() -> void:
+	sketches.tick()
+	var body := String(_body.call())
+	if body != _seen:
+		_seen = body
+		listed = _sketches_of.call(_seen)
+	_lay_out_when_drawn()
+
+
+func made_busy() -> bool:
+	return sketches.busy() or not _installing.is_empty()
+
+
+func made_stop() -> void:
+	_stop()
+
+
+func has_sketches() -> bool:
+	return not listed.is_empty()
+
+
+func sketch_keys() -> Array:
+	return listed.map(func(sk: Dictionary) -> String: return String(sk["key"]))
+
+
+func step_row(step: String, r: PipelineRow) -> void:
+	var all := sketches.svgs(listed)
+	if step == "ink":
+		_ink_row(all, r)
+		return
+	var sketch := _sketch(step)
+	var key := String(sketch["key"])
+	r.label = String(sketch["prompt"])
+	r.tip = r.label
+	var st := sketches.state(sketch)
+	match st:
+		"ready", "stale":
+			var why := _refused_of(key, all)
+			if not why.is_empty():
+				r.state = "failed"
+				r.said = "TeX could not lay it out: " + why
+			elif st == "ready":
+				r.state = "made"
+				r.said = "drawn"
+			else:
+				r.state = "stale"
+				r.said = "drawn from words since changed - ⟳ draws it again"
+		"running", "queued", "failed":
+			r.state = st
+			r.said = "waiting its turn" if st == "queued" else sketches.said(sketch)
+		_:
+			r.state = "missing"
+
+
+## ⟳: the sketch drawn again, and the drawings laid out once it is in.
+func step_redo(step: String) -> void:
+	_redo(_sketch(step))
+
+
+## Generate's: a sketch drawn - again, told why, where the ink step could not read it - and the ink laid out once they are in.
+func step_make(step: String) -> void:
+	sketches.writer = _writer.choice()
+	_asked = true
+	_ink_tried = ""
+	if step == "ink":
+		_lay_out_when_drawn()
+		return
+	var sketch := _sketch(step)
+	var why := _refused_of(String(sketch["key"]), sketches.svgs(listed))
+	if not why.is_empty():
+		sketches.redo(sketch, why)
+	else:
+		sketches.generate([sketch])
+	_say("Drawing the sketches…")
+
+
+## The sketch listed for [param step] (`sketch:<key>`).
+func _sketch(step: String) -> Dictionary:
+	var key := step.trim_prefix("sketch:")
+	for sk: Variant in listed:
+		if String(sk["key"]) == key:
+			return sk
+	return {"key": key, "prompt": ""}
+
+
+## Why the ink step could not read sketch [param key]'s drawing ([param all]: key -> SVG), "" where it could.
+func _refused_of(key: String, all: Dictionary) -> String:
+	var svg := String(all.get(key, ""))
+	return String(sketches.refused().get(String(_ids(_seen, all).get(svg, "")), "")) if not svg.is_empty() else ""
 
 
 ## Once the drawings are in, the ink: laid out by TeX when they are not the ones it was laid out from, after Generate or a ⟳,
@@ -239,7 +274,6 @@ func _build() -> void:
 		_knobs["writer_effort"] = String(c["effort"])
 		changed.emit())
 	add_child(_writer)
-	_section = Section.new(self)
 	var brow := HBoxContainer.new()
 	brow.add_theme_constant_override("separation", 6)
 	add_child(brow)
@@ -261,57 +295,11 @@ func _show_knobs() -> void:
 	_syncing = false
 
 
-## A row a sketch, its words its name, and the ink they are laid out in, which is the tools' and has no ⟳: it follows the drawings
-## ([method _lay_out_when_drawn]).
-func _step_rows() -> Array:
-	var out: Array = []
-	if listed.is_empty():
-		return out
-	var refused := sketches.refused()
-	var all := sketches.svgs(listed)
-	var ids := _ids(_seen, all)
-	for s: Variant in listed:
-		var sketch: Dictionary = s
-		var key := String(sketch["key"])
-		var r := PipelineRow.new(key, String(sketch["prompt"]), "")
-		r.tip = String(sketch["prompt"])
-		var st := sketches.state(sketch)
-		match st:
-			"ready", "stale":
-				var why := String(refused.get(String(ids.get(String(all.get(key, "")), "")), ""))
-				if not why.is_empty():
-					r.state = "failed"
-					r.said = "TeX could not lay it out: " + why
-				elif st == "ready":
-					r.state = "made"
-					r.said = "drawn"
-				else:
-					r.state = "stale"
-					r.said = "drawn from words since changed - ⟳ draws it again"
-			"running":
-				r.state = "running"
-				r.said = sketches.said(sketch)
-				r.wraps = true
-			"queued":
-				r.state = "queued"
-				r.said = "waiting its turn"
-			"failed":
-				r.state = "failed"
-				r.said = sketches.said(sketch)
-			_:
-				r.state = "missing"
-		r.again = Rules.job(sketches.rules)
-		r.open = not st in ["running", "queued"]
-		r.redo = _redo.bind(sketch)
-		out.append(r)
-	out.append(_ink_row(all))
-	return out
-
-
-func _ink_row(all: Dictionary) -> PipelineRow:
+## The ink's row: laid out, being laid out, failed, laid out for other drawings, or waiting for them - or for what TeX runs on to
+## be fetched, the first time.
+func _ink_row(all: Dictionary, r: PipelineRow) -> void:
 	var items: Array = _items_of.call(_seen, all)
 	var ink := sketches.ink_state(items)
-	var r := PipelineRow.new("ink", "Ink")
 	match ink:
 		"ready":
 			r.state = "made" if not items.is_empty() else "missing"
@@ -331,5 +319,3 @@ func _ink_row(all: Dictionary) -> PipelineRow:
 	if ink in ["missing", "stale"] and not _installing.is_empty():
 		r.state = "running"
 		r.said = _installing + " (the first time: a few hundred MB), then the drawings are laid out"
-		r.wraps = true
-	return r

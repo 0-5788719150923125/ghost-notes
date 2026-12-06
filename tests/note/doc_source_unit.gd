@@ -83,7 +83,7 @@ func _round_trip() -> void:
 			"has_colon": "a: b", "has_hash": "x #y", "dash": "-lead",
 			"empty_map": {}, "empty_list": [], "unicode": "café — ok"},
 	]
-	for case in cases:
+	for case: Variant in cases:
 		var text: String = MiniYaml_.emit(case)
 		var res: Dictionary = MiniYaml_.parse(text)
 		if not res.ok:
@@ -110,7 +110,7 @@ func _same(a: Variant, b: Variant) -> bool:
 		var db := b as Dictionary
 		if da.size() != db.size():
 			return false
-		for k in da:
+		for k: Variant in da:
 			if not db.has(k) or not _same(da[k], db[k]):
 				return false
 		return true
@@ -309,7 +309,7 @@ func _refusals(good: String) -> void:
 	# The frontmatter removed entirely.
 	cases["frontmatter removed altogether"] = String(FrontMatter_.split(good).body)
 
-	for why in cases:
+	for why: Variant in cases:
 		checks += 1
 		var reason: String = FrontMatter_._verify(good, String(cases[why]), "ghost")
 		if reason.is_empty():

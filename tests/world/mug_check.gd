@@ -69,7 +69,7 @@ static func _format() -> TablePart:
 static func _stand(m: TablePart, name: String, at: Vector3) -> Dictionary:
 	var safe := Props.sanitize(SPEC, [])
 	var thing: Dictionary = {}
-	for t in safe["things"]:
+	for t: Variant in safe["things"]:
 		if String((t as Dictionary)["name"]) == name:
 			thing = t
 	m._work.materials = safe["materials"]
@@ -125,7 +125,7 @@ static func _plume_at(m: TablePart, wi_plume: int, t: float) -> Array:
 
 func _plume() -> void:
 	var m := _format()
-	for nm in ["mug", "kept mug", "boiling mug", "censer"]:
+	for nm: Variant in ["mug", "kept mug", "boiling mug", "censer"]:
 		_stand(m, String(nm), Vector3(0.0, 0.0, 0.0))
 	m._work.build({"acts": []}, 1)
 	m._work.runs = []
@@ -143,7 +143,7 @@ func _plume() -> void:
 		"at 10 minutes it is thin, %.2f, and short-lived, %.2f s against %.2f" % [float(mid[0]), float(mid[2]), float(start[2])])
 	_ok(float(late[0]) == 0.0 and int(late[1]) == 0, "at 25 minutes nothing rises from it: %.2f, %d in the air"
 		% [float(late[0]), int(late[1])])
-	for nm in ["kept", "boiling", "smoke"]:
+	for nm: Variant in ["kept", "boiling", "smoke"]:
 		var other := _plume_at(m, int(by[nm]), 7200.0)
 		_ok(is_equal_approx(float(other[0]), 1.0) and int(other[1]) > 0, "the control: at two hours the %s one still rises, %.2f"
 			% [nm, float(other[0])])
@@ -196,7 +196,7 @@ static func _volume(m: TablePart, li: int, t: float) -> float:
 
 func _drink() -> void:
 	var res := {}
-	for how in ["drink", "carry"]:
+	for how: Variant in ["drink", "carry"]:
 		var m := _format()
 		var at := Vector3(-0.2, 0.0, -0.1)
 		var st := _stand(m, "mug", at)

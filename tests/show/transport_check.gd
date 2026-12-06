@@ -55,7 +55,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("transport_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 

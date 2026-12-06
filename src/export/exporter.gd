@@ -93,7 +93,13 @@ var _btn: Button
 var _status: Label
 var _dialog: FileDialog
 var _quality_menu: PopupMenu
-var _state := "idle"     # idle | baking | rendering | transcoding | stitching | upload_wait | uploading | done
+## idle | baking | rendering | transcoding | stitching | upload_wait | uploading | done: a change is work begun or ended
+## ([WorkWatch]).
+var _state := "idle":
+	set(v):
+		if v != _state:
+			_state = v
+			WorkWatch.moved()
 ## A stretch rendered again ([Stitch]): {old, t0, t1, span} while one is under way, {} otherwise.
 var _stretch := {}
 var _stretch_dialog: ConfirmationDialog

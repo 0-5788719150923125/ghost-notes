@@ -6,7 +6,7 @@ class_name OrnamentLibrary
 ## `<slug>/ornament.json` (`{name, kind, words, versions: [{code, said}], used}`, `kind` [constant ORNAMENT] or [constant
 ## TEXTURE]) beside the conversation its designer made it in ([OrnamentDesign]). A version is kept, never deleted; the one used is
 ## what every prop wearing it by its name draws ([method code_of]). Read once and held until the shelf is written here ([member
-## version]).
+## Library.version]), from any thread.
 ##
 ## A swatch shows one: an ornament on a turned vase and a plaque, a texture on a bowl and a block ([method swatch]), photographed
 ## as any prop is ([PropPictures]).
@@ -20,46 +20,13 @@ const TEXTURE := Ornaments.TEXTURE
 const NEW_NAME := "Ornament"
 const NEW_TEXTURE := "Texture"
 
-## Moves whenever the shelf is written: the Dex and whatever holds an entry read it again.
-static var version := 0
-static var _held: Array = []
-static var _held_for := ""
-static var _lock := Mutex.new()
-
-
-## The shelf's folder, absolute.
-static func dir() -> String:
-	return Library.shelf(SHELF)
+## The shelf: an ornament or a texture a folder ([Library]).
+static var shelf := Library.new(SHELF, _read, PackedStringArray(), FILE)
 
 
 ## Where the ornament named [param name] is kept: its folder.
 static func folder(name: String) -> String:
-	return dir().path_join(Manuscript.slug(name))
-
-
-## Every ornament and texture kept, sorted by name: each `{name, kind, words, versions, used, code, folder}` - `code` its version
-## used ("" while it has none). Read again only when the shelf is written or moved; any thread.
-static func entries() -> Array:
-	var stamp := "%s|%d" % [dir(), version]
-	_lock.lock()
-	if stamp != _held_for:
-		_held = _read_all()
-		_held_for = stamp
-	var out := _held.duplicate(true)
-	_lock.unlock()
-	return out
-
-
-static func _read_all() -> Array:
-	var out: Array = []
-	if not DirAccess.dir_exists_absolute(dir()):
-		return out
-	for sub in DirAccess.get_directories_at(dir()):
-		var e := _read(dir().path_join(sub))
-		if not e.is_empty():
-			out.append(e)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return String(a["name"]).naturalnocasecmp_to(String(b["name"])) < 0)
-	return out
+	return shelf.path_of(name)
 
 
 ## The entry in folder [param at] made safe, {} where it is none.
@@ -80,24 +47,19 @@ static func _read(at: String) -> Dictionary:
 	var used := clampi(int((d as Dictionary).get("used", versions.size() - 1)), -1, versions.size() - 1)
 	return {"name": name, "kind": kind, "words": Props._text((d as Dictionary).get("words", ""), 400), "versions": versions,
 		"used": used,
-		"code": String((versions[used] as Dictionary)["code"]) if used >= 0 else "", "folder": at}
+		"code": String((versions[used] as Dictionary)["code"]) if used >= 0 else ""}
 
 
 ## The one named [param name] (in any case), {} for none - or for one that is not a [param kind], where it says one.
 static func find(name: String, kind := "") -> Dictionary:
-	var want := name.strip_edges().to_lower()
-	if want.is_empty():
-		return {}
-	for e: Variant in entries():
-		if String((e as Dictionary)["name"]).to_lower() == want:
-			return e if kind.is_empty() or String((e as Dictionary)["kind"]) == kind else {}
-	return {}
+	var e := shelf.find(name)
+	return e if kind.is_empty() or String(e.get("kind", "")) == kind else {}
 
 
 ## Every [param kind] kept that has been made, as an agent is told of them: each `{name, words}`.
 static func listing(kind := ORNAMENT) -> Array:
 	var out: Array = []
-	for e: Variant in entries():
+	for e: Variant in shelf.entries():
 		if not String((e as Dictionary)["code"]).is_empty() and String((e as Dictionary)["kind"]) == kind:
 			out.append({"name": String((e as Dictionary)["name"]), "words": String((e as Dictionary)["words"])})
 	return out
@@ -111,8 +73,6 @@ static func code_of(name: String) -> String:
 ## A new [param kind] to be made from [param words] (perhaps none yet), called [param name] or a new name of its own: its name, ""
 ## where it cannot be kept.
 static func make(words := "", name := "", kind := ORNAMENT) -> String:
-	if not Library.writable():
-		return ""
 	var to := name.strip_edges().left(60)
 	if to.is_empty() or not find(to).is_empty():
 		var n := 1
@@ -121,7 +81,7 @@ static func make(words := "", name := "", kind := ORNAMENT) -> String:
 		while not find(to).is_empty() or DirAccess.dir_exists_absolute(folder(to)):
 			n += 1
 			to = "%s %d" % [base, n]
-	var err := _write({"name": to, "kind": kind, "words": words.strip_edges().left(400), "versions": [], "used": -1}, folder(to))
+	var err := _write({"name": to, "kind": kind, "words": words.strip_edges().left(400), "versions": [], "used": -1})
 	return to if err.is_empty() else ""
 
 
@@ -134,7 +94,7 @@ static func add_version(name: String, code: String, said := "") -> int:
 	var versions: Array = e["versions"]
 	versions.append({"code": code.strip_edges(), "said": said.strip_edges().left(400)})
 	e["used"] = versions.size() - 1
-	return int(e["used"]) if _write(e, String(e["folder"])).is_empty() else -1
+	return int(e["used"]) if _write(e).is_empty() else -1
 
 
 ## Version [param i] of [param name] made the one used. "" done, else why not.
@@ -145,7 +105,7 @@ static func use_version(name: String, i: int) -> String:
 	if i < 0 or i >= (e["versions"] as Array).size():
 		return "it has no such version"
 	e["used"] = i
-	return _write(e, String(e["folder"]))
+	return _write(e)
 
 
 ## The words [param name] is made from set to [param words].
@@ -154,42 +114,14 @@ static func set_words(name: String, words: String) -> String:
 	if e.is_empty():
 		return "%s is not in the library" % name
 	e["words"] = words.strip_edges().left(400)
-	return _write(e, String(e["folder"]))
+	return _write(e)
 
 
 ## The ornament [param name] called [param new_name], its folder moved with it. "" done, else why not.
 static func rename(name: String, new_name: String) -> String:
 	var e := find(name)
-	if e.is_empty():
-		return "%s is not in the library" % name
-	var to := new_name.strip_edges().left(60)
-	if to.is_empty():
-		return "it needs a name"
-	if to.to_lower() != name.to_lower() and not find(to).is_empty():
-		return "another is called %s" % to
-	if not Library.writable():
-		return "this session cannot write the library"
-	var at := String(e["folder"])
-	var dest := folder(to)
-	if dest != at:
-		if DirAccess.dir_exists_absolute(dest):
-			return "another is called %s" % to
-		if DirAccess.rename_absolute(at, dest) != OK:
-			return "could not move it to its new name"
-	e["name"] = to
-	return _write(e, dest)
-
-
-## The ornament [param name] taken off the shelf, to the trash ([method Library.trash]). "" done, else why not.
-static func remove(name: String) -> String:
-	var e := find(name)
-	if e.is_empty():
-		return "%s is not in the library" % name
-	if not Library.writable():
-		return "this session cannot write the library"
-	var err := "" if Library.trash(String(e["folder"])) == OK else "could not take %s off the shelf" % name
-	_changed()
-	return err
+	e["name"] = new_name.strip_edges().left(60)
+	return shelf.rename(name, String(e["name"]), _kept(e))
 
 
 ## What shows [param code] as a [param kind], on its shelf and to its designer: an ornament round a turned vase's middle, six
@@ -216,20 +148,11 @@ static func swatch(code: String, kind := ORNAMENT) -> Dictionary:
 			"swatch stone": {"kind": "stone", "color": "#d8d2c4", "color2": "#8a8478", "polish": 0.4, "pattern": 0.1}}}
 
 
-static func _write(e: Dictionary, at: String) -> String:
-	if not Library.writable():
-		return "this session cannot write the library"
-	DirAccess.make_dir_recursive_absolute(at)
-	var path := at.path_join(FILE)
-	var kept := {"name": e["name"], "kind": e.get("kind", ORNAMENT), "words": e.get("words", ""),
-		"versions": e.get("versions", []),
-		"used": e.get("used", -1)}
-	var err := Files.write_text(path, JSON.stringify(kept, "\t"))
-	_changed()
-	return err
+static func _write(e: Dictionary) -> String:
+	return shelf.write(String(e["name"]), _kept(e))
 
 
-static func _changed() -> void:
-	_lock.lock()
-	version += 1
-	_lock.unlock()
+## What entry [param e] keeps in its file.
+static func _kept(e: Dictionary) -> Dictionary:
+	return {"name": e.get("name", ""), "kind": e.get("kind", ORNAMENT), "words": e.get("words", ""),
+		"versions": e.get("versions", []), "used": e.get("used", -1)}

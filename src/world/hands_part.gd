@@ -85,6 +85,11 @@ var _now := 0.0
 # "act|thing" -> where that act takes the thing up from ([method Work.thing_in]); cleared as acts move
 var _from := {}
 var _subs: Object = null
+## The words heard so far, as the format hands them ([method take_words]), and whether the spine is to be handed them again: its
+## follower starts over when the acts are placed on a script ([method SpineState.follow_words]), and the format hands words only
+## as they grow or the show is sought back.
+var _words: Array = []
+var _rehand := false
 ## The spine that follows the words (reached by its key) and the words as it follows them ([SpineState]), taken once.
 var _spine: FormatPart = null
 var spine_st: SpineState
@@ -104,6 +109,10 @@ func bind_captions(subs: Variant) -> bool:
 	return false
 
 
+func take_words(words: Array, _again: bool) -> void:
+	_words = words
+
+
 func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	_now = heard_now(_subs, maxf(format.feed.show_time(), 0.0))
 	# (a set stood anew: every act's motion made again for it)
@@ -111,9 +120,10 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		_made_on = format.world_set
 		_make_for = ""
 	_read_document()
-	# (a script loaded or the show sought back: the acts placed again on the words heard so far, not only when more come)
-	if _spine != null and _subs != null and is_instance_valid(_subs) and _subs.get("words") is Array:
-		_spine.take_words(_subs.get("words"), false)
+	# (a script loaded: the acts placed again on the words heard so far, not only when more come)
+	if _rehand and _spine != null:
+		_rehand = false
+		_spine.take_words(_words, false)
 	take_made()
 	keep_clear()
 	# (what the hands hold is posed by the work ([HandsWork], law `hand`); the surfaces they touch drawn by its layers, members
@@ -238,6 +248,15 @@ func peak_at(t: float) -> Vector2:
 ## The moment the acts are placed against ([method Format.now]): the reading's own clock, as the hands follow it.
 func acts_planned() -> Dictionary:
 	return {"now": _now}
+
+
+var _held_plan := Format.ActPlan.new()
+
+
+## The moment the acts are placed against, typed ([method Format.held_plan]): no acts of its own.
+func plan_held() -> Format.ActPlan:
+	_held_plan.now = _now
+	return _held_plan
 
 
 ## The things the hands hold, for the one act engine that poses them ([WorkPart]): each kept thing of the set as it stands.
@@ -384,6 +403,7 @@ func load_script(source: String, start := PackedStringArray(), near := -1) -> vo
 	var spoken: PackedStringArray = _parsed["spoken"]
 	var from := WordMatch.find_run(spoken, start, near) if not start.is_empty() else -1
 	if spine_st != null:
+		_rehand = true
 		spine_st.follow_words(spoken, PackedByteArray(), from, ActMarks.word_starts(_parsed) if from > 0
 			else PackedFloat32Array(), 0.0, false, not start.is_empty())
 	format.asked("take_acts", [_acts], null)

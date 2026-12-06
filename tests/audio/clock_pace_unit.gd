@@ -52,7 +52,7 @@ func _init() -> void:
 	var held := 4.0
 	var doubted := false
 	var saw: Array = []
-	for said in [4.0005, 4.085, 4.0, 4.2, 4.2, 4.2004]:
+	for said: Variant in [4.0005, 4.085, 4.0, 4.2, 4.2, 4.2004]:
 		var kept: Array = Clock.steadied(held, said, doubted)
 		held = kept[0]
 		doubted = kept[1]

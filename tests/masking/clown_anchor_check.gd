@@ -99,7 +99,7 @@ func _run(dx: float) -> Image:
 	var ping := 0
 	for step in 40:
 		var mm: ShaderMaterial = rects[ping].material
-		mm.set_shader_parameter("u_prev", vps[1 - ping].get_texture())
+		mm.set_shader_parameter("u_prev", (vps[1 - ping] as SubViewport).get_texture())
 		mm.set_shader_parameter("u_frame", frame)
 		mm.set_shader_parameter("u_stencil", sten)
 		mm.set_shader_parameter("u_has_stencil", 1.0)
@@ -132,9 +132,9 @@ func _run(dx: float) -> Image:
 		vps[ping].render_target_update_mode = SubViewport.UPDATE_ONCE
 		await process_frame
 		ping = 1 - ping
-	var img: Image = vps[1 - ping].get_texture().get_image()
-	for vp in vps:
-		vp.queue_free()
+	var img: Image = (vps[1 - ping] as SubViewport).get_texture().get_image()
+	for vp: Variant in vps:
+		(vp as Node).queue_free()
 	await process_frame
 	return img
 
@@ -150,7 +150,7 @@ func _stencil(cx: float) -> Texture2D:
 			var e := 0.0
 			if Vector2((u - cx) / RX, (v - CY) / RY).length() < 1.0:
 				a = 1.0
-			for ex in [cx - 0.10, cx + 0.10]:
+			for ex: Variant in [cx - 0.10, cx + 0.10]:
 				if Vector2((u - ex) / 0.055, (v - 0.40) / 0.030).length() < 1.0:
 					e = 1.0
 			img.set_pixel(x, y, Color(e, 0, 0, a))

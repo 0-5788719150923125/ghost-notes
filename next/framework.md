@@ -10,8 +10,6 @@ data as checkable as code ("Data checked as code").
 - Studio's camera, microphone and lens sound bodies as data rather than constants.
 - Studio's p95 and p99 frame intervals, cold and warm, and the buffer left at each hitch: only `advance` has been measured.
 - `RenderWatch.write_fault` through `Files` (the export probe copies that file whole).
-- A parity check between agent tools and card controls: every tool that writes a note declares one operation with both bindings
-  (Studio's placing works this way; the Environment's fields next).
 
 ## Data checked as code
 

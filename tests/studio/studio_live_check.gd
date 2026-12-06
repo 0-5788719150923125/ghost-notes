@@ -42,7 +42,8 @@ func _ready() -> void:
 func _run() -> void:
 	Library.root = "user://studio_live_check"
 	var makes := {}
-	for pair in [["camera", "vlog_camera"], ["tripod", "tripod"], ["microphone", "microphone"], ["ring_light", "ring_light"]]:
+	for pair: Variant in [["camera", "vlog_camera"], ["tripod", "tripod"], ["microphone", "microphone"],
+		["ring_light", "ring_light"]]:
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/%s.prop.json" % pair[1]))
 		ThingLibrary.keep(d["thing"], d["materials"], String(d.get("line", "")), true)
 		makes[pair[0]] = {"kept": String((d["thing"] as Dictionary)["name"])}
@@ -71,7 +72,7 @@ func _run() -> void:
 	var tri_was: Vector3 = (rigs["tripod"] as PropRig).node.position
 	# the camera placed in the live document while paused: no play pressed
 	LiveDocument.publish(subs, "format", {"places": {"camera": {"y": 4.0}}})
-	await _frames(format, 240, func() -> bool: return format.world_set.get("rigs", {}).has("camera") and not ((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).node.position.is_equal_approx(cam_was))
+	await _frames(format, 240, func() -> bool: return (format.world_set.get("rigs", {}) as Dictionary).has("camera") and not ((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).node.position.is_equal_approx(cam_was))
 	var now: Dictionary = format.world_set.get("rigs", {})
 	_ok(now.has("camera") and is_equal_approx(snappedf(((now["camera"] as PropRig).node.position - cam_was).y, 0.001), 0.04)
 		and ((now["tripod"] as PropRig).node.position).is_equal_approx(tri_was),
@@ -88,7 +89,7 @@ func _run() -> void:
 	var chosen: Dictionary = ((subs.document["format"] as Dictionary)["makes"] as Dictionary).duplicate(true)
 	chosen["camera"] = PropMakes.chosen({"kept": cam_name})
 	LiveDocument.publish(subs, "format", {"makes": chosen})
-	await _frames(format, 240, func() -> bool: return format.world_set.get("rigs", {}).has("camera") and not SetPlaces.box_of(((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).node).size.is_equal_approx(box_was))
+	await _frames(format, 240, func() -> bool: return (format.world_set.get("rigs", {}) as Dictionary).has("camera") and not SetPlaces.box_of(((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).node).size.is_equal_approx(box_was))
 	var box_now := SetPlaces.box_of(((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).node).size
 	_ok(vi >= 0 and box_now.length() > box_was.length() * 1.2,
 		"another version of a make used stands at once, no restart (%s, was %s)" % [str(box_now), str(box_was)])
@@ -159,19 +160,22 @@ func _run() -> void:
 	# the flip screen across a stop and a play: built again, its face showing the new picture, its lens drawing every frame from
 	# the stage's own world, and the show held until it has drawn ([ViewReady])
 	var face := ((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).face("screen")
-	var was_tex: Texture2D = format.part(ScreenPart)._screen.texture() if format.part(ScreenPart)._screen != null else null
+	var was_tex: Texture2D = (format.part(ScreenPart) as ScreenPart)._screen.texture() \
+		if (format.part(ScreenPart) as ScreenPart)._screen != null else null
 	_ok(face != null and was_tex != null and (face.material_override as StandardMaterial3D).albedo_texture == was_tex,
 		"the camera's screen shows the flip screen's picture")
 	format.release()
 	format.bind_captions(subs)
 	feed.waits = {}
 	format.advance(null, 0.0, 1.0)
-	var tex: Texture2D = format.part(ScreenPart)._screen.texture() if format.part(ScreenPart)._screen != null else null
+	var tex: Texture2D = (format.part(ScreenPart) as ScreenPart)._screen.texture() \
+		if (format.part(ScreenPart) as ScreenPart)._screen != null else null
 	_ok(tex != null and tex != was_tex and face != null and (face.material_override as StandardMaterial3D).albedo_texture == tex,
 		"after a stop the screen is built again and its face shows the new picture, never the one let go")
-	_ok(format.part(ScreenPart)._screen != null and format.part(ScreenPart)._screen._see.render_target_update_mode
+	_ok((format.part(ScreenPart) as ScreenPart)._screen != null
+		and (format.part(ScreenPart) as ScreenPart)._screen._see.render_target_update_mode
 		== SubViewport.UPDATE_ALWAYS
-		and format.part(ScreenPart)._screen._see.world_3d == stage.find_world_3d(),
+		and (format.part(ScreenPart) as ScreenPart)._screen._see.world_3d == stage.find_world_3d(),
 			"...its lens drawing every frame from the stage's own world")
 	_ok(bool(feed.waits.get("the flip screen", false)), "the show is held until the screen bound again has drawn")
 	for i in 6:

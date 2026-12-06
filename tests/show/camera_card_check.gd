@@ -164,7 +164,7 @@ func _finish(ed: ReadingPanel, was_root: String) -> void:
 		print("camera_card_check: ALL OK")
 		get_tree().quit(0)
 		return
-	for f in _fails:
+	for f: Variant in _fails:
 		print("camera_card_check: FAIL - ", f)
 	print("camera_card_check: %d FAILED" % _fails.size())
 	get_tree().quit(1)

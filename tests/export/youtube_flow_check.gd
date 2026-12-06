@@ -91,9 +91,9 @@ func _run() -> void:
 	_client_path = client
 	_yt = YouTube.new()
 	root.add_child(_yt)
-	for check in [_sign_in, _upload, _resume, _lapsed_session, _thumbnail, _frame, _lapsed_sign_in, _declined,
+	for check: Variant in [_sign_in, _upload, _resume, _lapsed_session, _thumbnail, _frame, _lapsed_sign_in, _declined,
 			_sign_out, _playlists, _management, _export_management, _two_channels, _two_clients, _card_clients, _card_sign_in]:
-		if not bool(await check.call()):
+		if not bool(await (check as Callable).call()):
 			_ok(false, "a check stopped part way (script error?)")
 	Files.remove_tree(ROOT)
 	Files.remove_tree(ROOT + "_files")
@@ -114,7 +114,7 @@ func _run() -> void:
 
 ## No client kept, wherever it lies: what a fresh machine has.
 func _no_clients() -> void:
-	for c in YouTube.clients():
+	for c: Variant in YouTube.clients():
 		YouTube.forget_client(String((c as Dictionary)["key"]))
 
 
@@ -394,7 +394,7 @@ func _management() -> bool:
 	var original := {"privacyStatus": "public", "embeddable": false, "license": "creativeCommon",
 		"publicStatsViewable": false, "selfDeclaredMadeForKids": true, "containsSyntheticMedia": true,
 		"uploadStatus": "processed", "madeForKids": true}
-	for privacy in ["private", "unlisted", "public"]:
+	for privacy: Variant in ["private", "unlisted", "public"]:
 		_fake.videos["old-public"] = {"id": "old-public", "snippet": {"channelId": "UC-arc"}, "status": original.duplicate()}
 		var scheduled := original.merged({"privacyStatus": "private", "publishAt": "2099-01-01T00:00:00Z"}, true)
 		var private_status := original.merged({"privacyStatus": "private"}, true)
@@ -429,7 +429,7 @@ func _management() -> bool:
 			and _fake.videos["foreign"]["status"]["privacyStatus"] == "public" and _fake.items["PL-3"] == ["old-public"],
 			"private videos and schedules stay untouched; other status settings and playlist memberships survive")
 	var requests := _fake.management_requests
-	for policy in ["none", "unknown"]:
+	for policy: Variant in ["none", "unknown"]:
 		YouTube.queue(file, YouTube.video_body({}), "UC-arc", "", "", "PL-1", policy)
 		var res: Dictionary = await _yt.resume()
 		_ok(not res.has("management") and _fake.management_requests == requests, "%s sends no policy requests" % policy)
@@ -442,7 +442,7 @@ func _management() -> bool:
 		and not str(refused.get("playlist_error", "")).is_empty(),
 		"a refused playlist insertion prevents all management requests")
 	_fake.items["PL-1"] = ["old-public", "old-private"]
-	for id in ["old-public", "old-private"]:
+	for id: Variant in ["old-public", "old-private"]:
 		_fake.videos[id]["status"]["privacyStatus"] = "public"
 	_fake.management_forbidden = "old-private"
 	var record := _file("policy-record.json", "{\"uploads\": []}")
@@ -450,7 +450,7 @@ func _management() -> bool:
 	var partial: Dictionary = await _yt.resume()
 	var recorded: Dictionary = YouTube.uploads_in(record)[0]["management"]
 	_ok(not partial.has("error") and partial.get("playlist") == "PL-1" and partial["management"]["unlisted"] == 1
-		and str(partial["management"].get("error", "")).contains("old-private") and YouTube.pending().is_empty()
+		and str((partial["management"] as Dictionary).get("error", "")).contains("old-private") and YouTube.pending().is_empty()
 		and int(recorded["unlisted"]) == 1 and recorded["error"] == partial["management"]["error"],
 		"a policy failure records partial progress and the successful upload without queueing a duplicate (%s)" % str(partial))
 	_fake.management_forbidden = ""
@@ -458,47 +458,50 @@ func _management() -> bool:
 	var before := _fake.managed.size()
 	YouTube.queue(file, YouTube.video_body({}), "UC-arc", "", "", "PL-1", "unlist_others")
 	var failed_list: Dictionary = await _yt.resume()
-	_ok(not failed_list.has("error") and failed_list["management"].has("error") and _fake.managed.size() == before,
+	_ok(not failed_list.has("error") and (failed_list["management"] as Dictionary).has("error") and _fake.managed.size()
+		== before,
 		"a playlist read failure leaves all older videos alone and reports the successful upload")
 	_fake.management_list_error = false
 	# More than one videos.list batch, with only one video needing a write.
 	_fake.items["PL-1"] = []
 	for i in 51:
 		var id := "batch-%d" % i
-		_fake.items["PL-1"].append(id)
+		(_fake.items["PL-1"] as Array).append(id)
 		_fake.videos[id] = {"id": id, "snippet": {"channelId": "UC-arc"},
 			"status": {"privacyStatus": "public" if i == 50 else "unlisted"}}
 	YouTube.queue(file, YouTube.video_body({}), "UC-arc", "", "", "PL-1", "unlist_others")
 	var batched: Dictionary = await _yt.resume()
-	_ok(not batched["management"].has("error") and batched["management"]["unlisted"] == 1
+	_ok(not (batched["management"] as Dictionary).has("error") and batched["management"]["unlisted"] == 1
 		and batched["management"]["skipped"] == 50, "more than fifty videos are read in batches, including the last page")
 	return true
 
 
 ## The export queues the policy and shows its result even when YouTube overrides the new upload's visibility.
 func _export_management() -> bool:
-	var ex = load("res://src/export/exporter.gd").new()
-	ex._build_ui()
-	ex._yt = _yt
-	ex._out = _video("export-policy.mp4", 10)
-	ex._upload_meta = {"channel": "UC-arc", "playlist": "PL-1", "privacy": "public", "management_policy": "unlist_others"}
+	var ex: CanvasLayer = (load("res://src/export/exporter.gd") as GDScript).new()
+	ex.call("_build_ui")
+	ex.set("_yt", _yt)
+	ex.set("_out", _video("export-policy.mp4", 10))
+	ex.set("_upload_meta", {"channel": "UC-arc", "playlist": "PL-1", "privacy": "public", "management_policy": "unlist_others"})
 	_fake.items["PL-1"] = ["old-public"]
 	_fake.videos["old-public"]["status"]["privacyStatus"] = "public"
-	await ex._queue_upload()
+	await ex.call("_queue_upload")
 	_ok(YouTube.pending().get("management_policy") == "unlist_others", "the exporter queues the card's management policy")
-	await ex._run_upload()
-	_ok(ex._status.text.contains("On YouTube (public)") and ex._status.text.contains("Older videos unlisted: 1"),
-		"the exporter reports the successful upload and playlist management (%s)" % ex._status.text)
+	await ex.call("_run_upload")
+	_ok((ex.get("_status") as Label).text.contains("On YouTube (public)")
+		and (ex.get("_status") as Label).text.contains("Older videos unlisted: 1"),
+		"the exporter reports the successful upload and playlist management (%s)" % (ex.get("_status") as Label).text)
 	_fake.videos["old-public"]["status"]["privacyStatus"] = "public"
 	_fake.management_forbidden = "old-public"
 	_fake.upload_privacy = "private"
-	await ex._queue_upload()
-	await ex._run_upload()
-	_ok(ex._status.text.contains("YouTube kept it private") and ex._status.text.contains("playlist policy incomplete"),
-		"a visibility override still shows a playlist policy failure (%s)" % ex._status.text)
+	await ex.call("_queue_upload")
+	await ex.call("_run_upload")
+	_ok((ex.get("_status") as Label).text.contains("YouTube kept it private")
+		and (ex.get("_status") as Label).text.contains("playlist policy incomplete"),
+		"a visibility override still shows a playlist policy failure (%s)" % (ex.get("_status") as Label).text)
 	_fake.upload_privacy = ""
 	_fake.management_forbidden = ""
-	ex._yt = null
+	ex.set("_yt", null)
 	ex.free()
 	return true
 
@@ -561,7 +564,7 @@ func _two_channels() -> bool:
 
 ## Two clients, two projects, signed in at once: see the header.
 func _two_clients() -> bool:
-	for ch in YouTube.channels():
+	for ch: Variant in YouTube.channels():
 		YouTube.forget_channel(String(ch["id"]))
 	_no_clients()
 	var first: String = _fake.client_id
@@ -621,73 +624,76 @@ func _two_clients() -> bool:
 func _card_clients() -> bool:
 	var first: String = _fake.client_id
 	var second := "second.apps.googleusercontent.com"
-	var ex = load("res://src/export/exporter.gd").new()
-	ex._build_ui()
+	var ex: CanvasLayer = (load("res://src/export/exporter.gd") as GDScript).new()
+	ex.call("_build_ui")
 	var holder := Node.new()
 	root.add_child(holder)
-	for c in ex.get_children():
+	for c: Variant in ex.get_children():
 		ex.remove_child(c)
 		holder.add_child(c)
-	var card = load("res://src/export/youtube_card.gd").new()
-	card.exporter = ex
+	var card: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
+	card.set("exporter", ex)
 	holder.add_child(card)
 	var pick := func(key: String) -> void:
-		for i in card._clients.item_count:
-			if String(card._clients.get_item_metadata(i)) == key:
-				card._clients.select(i)
-				card._on_client_picked(i)
+		for i: Variant in (card.get("_clients") as OptionButton).item_count:
+			if String((card.get("_clients") as OptionButton).get_item_metadata(i)) == key:
+				(card.get("_clients") as OptionButton).select(i)
+				card.call("_on_client_picked", i)
 	_mode = "accept"
 	YouTube._drop_sign_in("UC-ink")
-	card.apply({"channel": "UC-ink", "channel_name": "@the-ink"})
-	card._seen = []
-	card._refresh_account()
-	_ok(String(card._clients.get_item_metadata(card._clients.selected)) == YouTube.client_key(first)
-		and card._account.text.contains("flow-check"),
-		"a lapsed channel's card shows the client it signed in with (%s)" % card._account.text)
+	card.call("apply", {"channel": "UC-ink", "channel_name": "@the-ink"})
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	_ok(String((card.get("_clients") as OptionButton).get_item_metadata((card.get("_clients") as OptionButton).selected))
+		== YouTube.client_key(first)
+		and (card.get("_account") as Label).text.contains("flow-check"),
+		"a lapsed channel's card shows the client it signed in with (%s)" % (card.get("_account") as Label).text)
 	_fake.account = "UC-ink"
-	card._on_sign()
-	_ok(await _until(func() -> bool: return ex._sign == "ok") and _saw.get("client_id") == first and YouTube.signed_in("UC-ink"),
-		"its Sign in goes through it, not the one imported since (%s)" % ex._sign_why)
+	card.call("_on_sign")
+	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok") and _saw.get("client_id") == first and YouTube.signed_in("UC-ink"),
+		"its Sign in goes through it, not the one imported since (%s)" % ex.get("_sign_why"))
 	# another picked moves it only on the person's press, and only once it lands
 	pick.call(YouTube.client_key(second))
 	var opens := _opens
 	await _frames(5)
-	_ok(_opens == opens and YouTube.channel_client("UC-ink") == YouTube.client_key(first) and card._sign.text == "Sign in again",
+	_ok(_opens == opens and YouTube.channel_client("UC-ink") == YouTube.client_key(first) and (card.get("_sign") as Button).text
+		== "Sign in again",
 		"picked, nothing opens and nothing changes")
-	card._on_sign()
+	card.call("_on_sign")
 	await _frames(5)
-	_ok(ex._sign == "signing_in" and _saw.get("client_id") == second and _opens == opens + 1,
+	_ok(ex.get("_sign") == "signing_in" and _saw.get("client_id") == second and _opens == opens + 1,
 		"Sign in again goes through the pick, though the channel is signed in")
-	_ok(ex._sign_dialog.dialog_text.contains("@the-ink through second-project")
-		and ex._sign_dialog.dialog_text.contains("project second-project")
-		and ex._sign_dialog.dialog_text.contains("test user"),
+	_ok((ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("@the-ink through second-project")
+		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("project second-project")
+		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("test user"),
 		"at Google's dead end the dialog names the project whose test users are asked after (%s)"
-			% ex._sign_dialog.dialog_text.left(60))
-	ex._sign_dialog.hide()
-	ex._on_sign_close()
+			% (ex.get("_sign_dialog") as AcceptDialog).dialog_text.left(60))
+	(ex.get("_sign_dialog") as AcceptDialog).hide()
+	ex.call("_on_sign_close")
 	await _frames(5)
 	_ok(YouTube.signed_in("UC-ink") and YouTube.channel_client("UC-ink") == YouTube.client_key(first),
 		"cancelled, its sign-in stands as it was")
 	(_fake.testers[second] as Array).append("UC-ink")
-	card._on_sign()
-	_ok(await _until(func() -> bool: return ex._sign == "ok") and YouTube.channel_client("UC-ink") == YouTube.client_key(second),
-		"a test user there, it lands, and the channel is that client's (%s)" % ex._sign_why)
-	card._seen = []
-	card._refresh_account()
-	_ok(card.capture()["client"] == "" and not card._sign.visible, "the pick is spent: the channel's own is the one shown")
+	card.call("_on_sign")
+	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok") and YouTube.channel_client("UC-ink") == YouTube.client_key(second),
+		"a test user there, it lands, and the channel is that client's (%s)" % ex.get("_sign_why"))
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	_ok(card.call("capture")["client"] == "" and not (card.get("_sign") as Button).visible,
+		"the pick is spent: the channel's own is the one shown")
 	# "+" goes through the pick
 	YouTube.forget_channel("UC-arc")
 	(_fake.testers[first] as Array).append("UC-arc")
 	pick.call(YouTube.client_key(first))
 	_fake.account = "UC-arc"
-	card._on_add()
-	_ok(await _until(func() -> bool: return card.capture()["channel"] == "UC-arc") and _saw.get("client_id") == first
-		and YouTube.channel_client("UC-arc") == YouTube.client_key(first) and card.capture()["client"] == "",
-		"+ signs in through the client picked, with no file asked for (%s)" % ex._sign_why)
+	card.call("_on_add")
+	_ok(await _until(func() -> bool: return card.call("capture")["channel"] == "UC-arc") and _saw.get("client_id") == first
+		and YouTube.channel_client("UC-arc") == YouTube.client_key(first) and card.call("capture")["client"] == "",
+		"+ signs in through the client picked, with no file asked for (%s)" % ex.get("_sign_why"))
 	# an export's check never opens a browser for a channel still signed in
 	opens = _opens
-	ex._check_sign_in(Callable(), [YouTube.SCOPE], "UC-arc", "@the-arc", YouTube.client_key(second))
-	_ok(await _until(func() -> bool: return ex._sign == "ok") and _opens == opens and YouTube.channel_client("UC-arc") == YouTube.client_key(first),
+	ex.call("_check_sign_in", Callable(), [YouTube.SCOPE], "UC-arc", "@the-arc", YouTube.client_key(second))
+	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok") and _opens == opens and YouTube.channel_client("UC-arc") == YouTube.client_key(first),
 		"an export whose note picked another uploads as the channel stands, with no browser")
 	holder.queue_free()
 	ex.free()
@@ -699,155 +705,168 @@ func _card_clients() -> bool:
 ## The YouTube card's sign-in, through the exporter's dialog. The exporter is built by hand and its
 ## children moved into the tree: its _ready would clear a live render's override.cfg.
 func _card_sign_in() -> bool:
-	for ch in YouTube.channels():
+	for ch: Variant in YouTube.channels():
 		YouTube.forget_channel(String(ch["id"]))
 	_fake.account = "UC-arc"
-	var ex = load("res://src/export/exporter.gd").new()
-	ex._build_ui()
+	var ex: CanvasLayer = (load("res://src/export/exporter.gd") as GDScript).new()
+	ex.call("_build_ui")
 	var holder := Node.new()
 	root.add_child(holder)
-	for c in ex.get_children():
+	for c: Variant in ex.get_children():
 		ex.remove_child(c)
 		holder.add_child(c)
-	var card = load("res://src/export/youtube_card.gd").new()
-	card.exporter = ex
+	var card: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
+	card.set("exporter", ex)
 	holder.add_child(card)
 	# bound to a Script card, as every panel binds its own (YouTubeCard.name_from), kept in no file
-	var names = load("res://src/ui/script_writer.gd").new()
-	names.setup("youtube_flow_check", PackedStringArray(), "note")
-	names.doc._sync = false
-	names.doc._fields = {"title": "A Note"}
-	card.name_from(names)
+	var names: VBoxContainer = (load("res://src/ui/script_writer.gd") as GDScript).new()
+	names.call("setup", "youtube_flow_check", PackedStringArray(), "note")
+	(names.get("doc") as VBoxContainer).set("_sync", false)
+	(names.get("doc") as VBoxContainer).set("_fields", {"title": "A Note"})
+	card.call("name_from", names)
 
 	# no client yet: its file is asked for first
 	_no_clients()
-	card._upload.button_pressed = true
-	_ok(ex._sign == "client" and not card.ticked(), "ticking with no client asks for its file, the box not ticked yet")
-	ex._on_client_cancel()
-	_ok(ex._sign == "failed" and not card.ticked(), "no file picked: the box stays clear")
+	(card.get("_upload") as CheckBox).button_pressed = true
+	_ok(ex.get("_sign") == "client" and not card.call("ticked"),
+		"ticking with no client asks for its file, the box not ticked yet")
+	ex.call("_on_client_cancel")
+	_ok(ex.get("_sign") == "failed" and not card.call("ticked"), "no file picked: the box stays clear")
 
 	_mode = "block"
 	_opens = 0
-	card._upload.button_pressed = true
-	_ok(ex._sign == "client", "ticking again asks for the file again")
-	ex._on_client_file(_client_path)
+	(card.get("_upload") as CheckBox).button_pressed = true
+	_ok(ex.get("_sign") == "client", "ticking again asks for the file again")
+	ex.call("_on_client_file", _client_path)
 	await _frames(10)
-	_ok(YouTube.has_client() and ex._sign == "signing_in" and ex._sign_dialog.visible and not card.ticked() and _opens == 1,
+	_ok(YouTube.has_client() and ex.get("_sign") == "signing_in" and (ex.get("_sign_dialog") as AcceptDialog).visible
+		and not card.call("ticked") and _opens == 1,
 		"the file imported, the browser and a dialog open at once, the box not ticked yet")
-	_ok(ex._sign_dialog.dialog_text.contains("Access blocked") and ex._sign_dialog.dialog_text.contains("test user"),
+	_ok((ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("Access blocked")
+		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("test user"),
 		"while Google's page is a dead end, the dialog names the test-user block")
 	_mode = "accept"
-	ex._on_sign_action("again")
-	_ok(await _until(func() -> bool: return ex._sign == "ok"), "the account allowed, the page opened again finishes the SAME sign-in")
-	_ok(_opens == 2 and YouTube.signed_in("UC-arc") and not ex._sign_dialog.visible and card.ticked(),
+	ex.call("_on_sign_action", "again")
+	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok"), "the account allowed, the page opened again finishes the SAME sign-in")
+	_ok(_opens == 2 and YouTube.signed_in("UC-arc") and not (ex.get("_sign_dialog") as AcceptDialog).visible
+		and card.call("ticked"),
 		"signed in: the dialog closes and the box is ticked")
-	_ok(card.capture()["channel"] == "UC-arc" and card.capture()["channel_name"] == "@the-arc",
+	_ok(card.call("capture")["channel"] == "UC-arc" and card.call("capture")["channel_name"] == "@the-arc",
 		"a note with no channel takes the one its tick signed in to")
 
 	YouTube._drop_sign_in("UC-arc")
 	_mode = "block"
-	card._upload.button_pressed = false
-	card._upload.button_pressed = true
+	(card.get("_upload") as CheckBox).button_pressed = false
+	(card.get("_upload") as CheckBox).button_pressed = true
 	await _frames(5)
-	ex._sign_dialog.hide()
-	ex._on_sign_close()
+	(ex.get("_sign_dialog") as AcceptDialog).hide()
+	ex.call("_on_sign_close")
 	await _frames(5)
-	_ok(ex._sign == "failed" and ex._sign_why.contains("cancelled") and ex._yt.phase == "" and not card.ticked(),
+	_ok(ex.get("_sign") == "failed" and (ex.get("_sign_why") as String).contains("cancelled") and (ex.get("_yt") as YouTube).phase
+		== "" and not card.call("ticked"),
 		"closing the dialog cancels the sign-in, and the box stays clear")
 
 	_mode = "deny"
-	card._upload.button_pressed = true
-	_ok(await _until(func() -> bool: return ex._sign == "failed"), "a refused consent fails the sign-in")
-	_ok(ex._sign_dialog.visible and ex._sign_dialog.dialog_text.contains("access_denied")
-		and ex._sign_dialog.dialog_text.contains("test user") and ex._sign_again.text == "Try again",
+	(card.get("_upload") as CheckBox).button_pressed = true
+	_ok(await _until(func() -> bool: return ex.get("_sign") == "failed"), "a refused consent fails the sign-in")
+	_ok((ex.get("_sign_dialog") as AcceptDialog).visible
+		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("access_denied")
+		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("test user") and (ex.get("_sign_again") as Button).text
+			== "Try again",
 		"the dialog says so, with the test-user hint, and offers to try again")
 	_mode = "accept"
-	ex._on_sign_action("again")
-	_ok(await _until(func() -> bool: return ex._sign == "ok") and card.ticked() and YouTube.signed_in("UC-arc"),
+	ex.call("_on_sign_action", "again")
+	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok") and card.call("ticked") and YouTube.signed_in("UC-arc"),
 		"trying again signs in and ticks the box")
 
 	# the playlist: ↻ signs in again, asking to see them, then loads them
 	_ok(YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-arc") and str(_saw.get("scope", "")).contains(YouTube.PLAYLIST_SCOPE),
 		"the one sign-in asked for the playlists too")
 	var swapped := _fake.exchanged
-	card.load_playlists()
-	_ok(await _until(func() -> bool: return card._playlist.item_count == 4) and _fake.exchanged == swapped,
+	card.call("load_playlists")
+	_ok(await _until(func() -> bool: return (card.get("_playlist") as OptionButton).item_count == 4) and _fake.exchanged == swapped,
 		"↻ loads the playlists with no second sign-in")
-	card._playlist.select(2)
-	card._on_playlist(2)
-	_ok(card.capture()["playlist"] == "PL-2" and card.capture()["playlist_title"] == "Shorts", "a playlist picked is the block's")
-	var m: Dictionary = card.meta({"tags": []})
-	_ok(m.get("playlist") == "PL-2" and m.get("channel") == "UC-arc" and ex.scopes_for(m)
+	(card.get("_playlist") as OptionButton).select(2)
+	card.call("_on_playlist", 2)
+	_ok(card.call("capture")["playlist"] == "PL-2" and card.call("capture")["playlist_title"] == "Shorts",
+		"a playlist picked is the block's")
+	var m: Dictionary = card.call("meta", {"tags": []})
+	_ok(m.get("playlist") == "PL-2" and m.get("channel") == "UC-arc" and ex.call("scopes_for", m)
 		== [YouTube.SCOPE, YouTube.PLAYLIST_SCOPE],
 		"and the upload asks for it, with the scope it needs, on the note's channel")
 
 	# "+": another channel, which becomes the note's - its person granting uploads and its name alone, for the control below
 	_fake.account = "UC-ink"
 	_fake.grant_only = " ".join([YouTube.SCOPE, YouTube.READ_SCOPE])
-	card._on_add()
-	_ok(await _until(func() -> bool: return card.capture()["channel"] == "UC-ink"), "+ signs in to another channel, and it becomes the note's")
+	card.call("_on_add")
+	_ok(await _until(func() -> bool: return card.call("capture")["channel"] == "UC-ink"), "+ signs in to another channel, and it becomes the note's")
 	_fake.grant_only = ""
-	_ok(card.capture()["channel_name"] == "@the-ink" and card.capture()["playlist"] == ""
-		and card.meta({"tags": []}).get("channel") == "UC-ink",
+	_ok(card.call("capture")["channel_name"] == "@the-ink" and card.call("capture")["playlist"] == ""
+		and (card.call("meta", {"tags": []}) as Dictionary).get("channel") == "UC-ink",
 		"named by its handle; the playlist, the other channel's, is cleared, and uploads go to it")
-	card._seen = []
-	card._refresh_account()
-	var chips: Array = card._chips.get_children().filter(func(c: Node) -> bool: return c != card._add)
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	var chips: Array = (card.get("_chips") as HFlowContainer).get_children().filter(func(c: Node) -> bool: return c != card.get("_add"))
 	_ok(chips.map(func(b: Button) -> String: return Card.toggle_words(b)) == ["@the-arc", "@the-ink"] and (chips[1] as Button).button_pressed,
 		"a toggle each, the new one pressed")
 	(chips[0] as Button).pressed.emit()
-	_ok(card.capture()["channel"] == "UC-arc" and ex._sign == "ok", "a toggle switches back, with nothing to sign in to")
+	_ok(card.call("capture")["channel"] == "UC-arc" and ex.get("_sign") == "ok",
+		"a toggle switches back, with nothing to sign in to")
 	# a note opened on a playlist renamed since it was picked: the card loads the list itself, asking and saying nothing, and
 	# the block takes YouTube's title; control: a channel whose sign-in may only upload is asked for nothing and keeps the
 	# block's title
 	var said: Array = []
 	var listed0: int = _fake.listed
 	var opens0 := _opens
-	var reopened = load("res://src/export/youtube_card.gd").new()
-	reopened.exporter = ex
-	reopened.noted.connect(func(m: String) -> void: said.append(m))
-	reopened.apply({"channel": "UC-arc", "channel_name": "@the-arc", "playlist": "PL-2", "playlist_title": "Old Shorts"})
+	var reopened: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
+	reopened.set("exporter", ex)
+	(reopened.get("noted") as Signal).connect(func(m: String) -> void: said.append(m))
+	reopened.call("apply", {"channel": "UC-arc", "channel_name": "@the-arc", "playlist": "PL-2", "playlist_title": "Old Shorts"})
 	holder.add_child(reopened)
-	_ok(await _until(func() -> bool: return reopened.capture()["playlist_title"] == "Shorts"),
+	_ok(await _until(func() -> bool: return reopened.call("capture")["playlist_title"] == "Shorts"),
 		"a note opened on a playlist renamed since takes YouTube's title, with no ↻")
-	_ok(reopened._playlist.get_item_text(reopened._playlist.selected) == "Shorts" and _fake.listed > listed0
-		and _opens == opens0 and said.is_empty() and ex._sign == "ok",
+	_ok((reopened.get("_playlist") as OptionButton).get_item_text((reopened.get("_playlist") as OptionButton).selected)
+		== "Shorts" and _fake.listed > listed0
+		and _opens == opens0 and said.is_empty() and ex.get("_sign") == "ok",
 		"it shows it, the list loaded with no sign-in and nothing said (%s)" % str(said))
-	var ink = load("res://src/export/youtube_card.gd").new()
-	ink.exporter = ex
-	ink.noted.connect(func(m: String) -> void: said.append(m))
-	ink.apply({"channel": "UC-ink", "channel_name": "@the-ink", "playlist": "PL-9", "playlist_title": "Old Ink"})
+	var ink: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
+	ink.set("exporter", ex)
+	(ink.get("noted") as Signal).connect(func(m: String) -> void: said.append(m))
+	ink.call("apply", {"channel": "UC-ink", "channel_name": "@the-ink", "playlist": "PL-9", "playlist_title": "Old Ink"})
 	holder.add_child(ink)
 	var listed1: int = _fake.listed
 	await _frames(10)
-	_ok(not YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-ink") and not ink._loading and _fake.listed == listed1
-		and _opens == opens0 and said.is_empty() and ink.capture()["playlist_title"] == "Old Ink"
-		and ink._playlist.get_item_text(ink._playlist.selected) == "Old Ink",
+	_ok(not YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-ink") and not ink.get("_loading") and _fake.listed == listed1
+		and _opens == opens0 and said.is_empty() and ink.call("capture")["playlist_title"] == "Old Ink"
+		and (ink.get("_playlist") as OptionButton).get_item_text((ink.get("_playlist") as OptionButton).selected) == "Old Ink",
 		"the control: a sign-in that may only upload is asked for nothing, and the block's title stays")
 	reopened.queue_free()
 	ink.queue_free()
 	# A sign-in meant for one channel that lands on another
 	YouTube._drop_sign_in("UC-arc")
 	_fake.account = "UC-ink"
-	card._on_sign()
-	_ok(await _until(func() -> bool: return ex._sign == "failed"), "a sign-in meant for @the-arc that lands on @the-ink fails")
-	_ok(ex._sign_why.contains("@the-ink") and ex._sign_why.contains("@the-arc") and ex._sign_dialog.visible
-		and ex._sign_dialog.dialog_text.contains("@the-arc") and card.capture()["channel"] == "UC-arc"
+	card.call("_on_sign")
+	_ok(await _until(func() -> bool: return ex.get("_sign") == "failed"), "a sign-in meant for @the-arc that lands on @the-ink fails")
+	_ok((ex.get("_sign_why") as String).contains("@the-ink") and (ex.get("_sign_why") as String).contains("@the-arc")
+		and (ex.get("_sign_dialog") as AcceptDialog).visible
+		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("@the-arc") and card.call("capture")["channel"]
+			== "UC-arc"
 			and not YouTube.signed_in("UC-arc"),
-		"saying where it landed and which to choose; the note's channel stays (%s)" % ex._sign_why)
+		"saying where it landed and which to choose; the note's channel stays (%s)" % ex.get("_sign_why"))
 	_fake.account = "UC-arc"
-	ex._on_sign_action("again")
-	_ok(await _until(func() -> bool: return ex._sign == "ok") and YouTube.signed_in("UC-arc"), "trying again on that channel signs it in")
+	ex.call("_on_sign_action", "again")
+	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok") and YouTube.signed_in("UC-arc"), "trying again on that channel signs it in")
 
 	_mode = "block"
-	ex._check_sign_in()
+	ex.call("_check_sign_in")
 	await _frames(5)
-	var first: String = ex._yt.sign_in_url
+	var first: String = (ex.get("_yt") as YouTube).sign_in_url
 	_mode = "accept"
-	ex._check_sign_in()
-	_ok(await _until(func() -> bool: return ex._sign == "ok"), "a newer sign-in replaces one still waiting, and finishes")
+	ex.call("_check_sign_in")
+	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok"), "a newer sign-in replaces one still waiting, and finishes")
 	await _frames(5)
-	_ok(ex._sign == "ok" and not first.is_empty() and ex._yt.sign_in_url.is_empty() and ex._yt.phase == "",
+	_ok(ex.get("_sign") == "ok" and not first.is_empty() and (ex.get("_yt") as YouTube).sign_in_url.is_empty()
+		and (ex.get("_yt") as YouTube).phase == "",
 		"the replaced one reports nothing over it")
 	holder.queue_free()
 	names.queue_free()          # with the card, which reads it until it goes
@@ -887,13 +906,13 @@ func _frame() -> bool:
 	OS.execute(Deps.resolve("ffmpeg"),
 		["-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=duration=4:size=640x360:rate=25",
 		"-pix_fmt", "yuv420p", mp4], out)
-	var ex = load("res://src/export/exporter.gd").new()
-	ex._build_ui()
-	var jpg: String = await ex._take_thumbnail(mp4, 1.5)
+	var ex: CanvasLayer = (load("res://src/export/exporter.gd") as GDScript).new()
+	ex.call("_build_ui")
+	var jpg: String = await ex.call("_take_thumbnail", mp4, 1.5)
 	var img := Image.load_from_file(jpg) if not jpg.is_empty() else null
 	_ok(img != null and img.get_width() == 1280 and img.get_height() == 720 and jpg.ends_with("clip.thumbnail.jpg"),
 		"the exporter takes a 1280x720 frame of the saved video, beside it (%s)" % jpg)
-	_ok(await ex._take_thumbnail(mp4 + ".missing.mp4", 1.0) == "", "no video, no thumbnail - and no hang")
+	_ok(await ex.call("_take_thumbnail", mp4 + ".missing.mp4", 1.0) == "", "no video, no thumbnail - and no hang")
 	ex.free()
 	return true
 
@@ -954,7 +973,7 @@ class FakeGoogle extends Node:
 	func _process(_dt: float) -> void:
 		while _tcp.is_connection_available():
 			_conns.append({"peer": _tcp.take_connection(), "buf": PackedByteArray()})
-		for c in _conns.duplicate():
+		for c: Variant in _conns.duplicate():
 			var conn: Dictionary = c
 			var peer: StreamPeerTCP = conn["peer"]
 			peer.poll()
@@ -1100,7 +1119,8 @@ class FakeGoogle extends Node:
 		var meta: Dictionary = s["meta"]
 		if not upload_privacy.is_empty():
 			meta["status"]["privacyStatus"] = upload_privacy
-		videos[s["id"]] = {"id": s["id"], "snippet": {"channelId": s["account"]}, "status": meta["status"].duplicate()}
+		videos[s["id"]] = {"id": s["id"], "snippet": {"channelId": s["account"]},
+			"status": (meta["status"] as Dictionary).duplicate()}
 		return _json(201, {"kind": "youtube#video", "id": s["id"],
 			"snippet": {"title": meta["snippet"]["title"], "channelId": s["account"],
 				"channelTitle": (CHANNELS[s["account"]] as Dictionary)["title"]},
@@ -1142,7 +1162,7 @@ class FakeGoogle extends Node:
 				or videos[id]["snippet"]["channelId"] != who["account"]:
 			return _json(400, {"error": {"message": "bad video update request"}})
 		var status: Dictionary = data["status"]
-		for key in status:
+		for key: Variant in status:
 			if key not in ["privacyStatus", "embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
 				"containsSyntheticMedia"]:
 				return _json(400, {"error": {"message": "invalid status field"}})
@@ -1160,7 +1180,7 @@ class FakeGoogle extends Node:
 		var from := int(str(q.get("pageToken", "0")))
 		var page: Array = []
 		var all: Array = playlists[who["account"]]
-		for p in all.slice(from, from + 2):
+		for p: Variant in all.slice(from, from + 2):
 			page.append({"id": p["id"], "snippet": {"title": p["title"]}, "status": {"privacyStatus": "public"},
 				"contentDetails": {"itemCount": 1}})
 		var out := {"kind": "youtube#playlistListResponse", "items": page}

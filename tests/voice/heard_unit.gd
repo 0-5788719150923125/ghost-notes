@@ -39,7 +39,7 @@ func _init() -> void:
 		print("heard_unit: ALL OK")
 		quit(0)
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("heard_unit: FAIL  " + f)
 		quit(1)
 
@@ -165,13 +165,13 @@ func _plan_and_join() -> void:
 	var plan := ReadingPlan.make(script, "", {"reader": "Control", "hesitate": true, "bare": 1.5, "outro": 0.0})
 	var by := {}
 	var said := PackedStringArray()
-	for c in plan["chunks"]:
+	for c: Variant in plan["chunks"]:
 		var ch: Dictionary = c
 		var who := String(ch["speaker"])
 		if not by.has(who):
 			by[who] = []
 		(by[who] as Array).append(String(ch.get("heard", "")))
-		for w in ch.get("words", []):
+		for w: Variant in ch.get("words", []):
 			said.append(String((w as Dictionary).get("text", "")).to_lower())
 	_ok(by.get("Control", []) == [""], "the room's turn is heard in the room (%s)" % str(by.get("Control")))
 	_ok(by.get("Aisle", []) == ["phone", "phone"], "every chunk of a turn marked phone is heard through one (%s)"
@@ -198,9 +198,9 @@ func _plan_and_join() -> void:
 	for i in chunks.size():
 		join.add(chunks, i, _tone(220.0, 0.05, 0.4), [], SLOT, 0.0)
 	var heard: Array = []
-	for m in join.marks:
-		if (m as Dictionary).has("speaker"):
-			heard.append("%s:%s" % [String(m["speaker"]), String(m.get("heard", ""))])
+	for m: RoomMark in join.marks:
+		if m.dials:
+			heard.append("%s:%s" % [m.speaker, m.heard])
 	_ok(heard == ["Control:", "Aisle:phone", "Van:desk", "Cough:"],
 		"the join marks each change of voice with what it is heard through (%s)" % str(heard))
 

@@ -102,13 +102,13 @@ func _ready() -> void:
 func _run() -> void:
 	Illustrations.use_for_test({"index": {}}, true)
 	var doc := _document()
-	for frame in ["landscape", "portrait"]:
+	for frame: Variant in ["landscape", "portrait"]:
 		var got := _judge(await _show(doc, frame, ""), frame)
-		for p in PROPERTIES:
+		for p: Variant in PROPERTIES:
 			_ok(bool(got[p][0]), "%s: %s - %s" % [frame, p, String(got[p][1])])
 	# the controls: each property but the desk's broken in the landscape show; the desk's in the portrait show
 	var broken := _judge(await _show(doc, "landscape", "broken"), "control landscape")
-	for p in PROPERTIES:
+	for p: Variant in PROPERTIES:
 		if p != "desk":
 			_ok(not bool(broken[p][0]), "control: %s holds of a show made to break it, so the check holds nothing" % p)
 	var roomless := _judge(await _show(doc, "portrait", "roomless"), "control portrait")
@@ -117,7 +117,7 @@ func _run() -> void:
 	if _fails.is_empty():
 		print("popup_camera_check: ALL OK (%d checks)" % _checks)
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("FAIL: " + String(f))
 		print("popup_camera_check: %d FAILED of %d" % [_fails.size(), _checks])
 	get_tree().quit(1 if not _fails.is_empty() else 0)
@@ -287,13 +287,13 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 	var pp := format.part(PopupPart) as PopupPart
 	if broken:
 		fr.book.standing = func(_s: int) -> BookKit.Standing: return null
-		for m in pp._pool.slice(12):
+		for m: Variant in pp._pool.slice(12):
 			(m as MeshInstance3D).visible = false
 		pp._pool = pp._pool.slice(0, 12)
 	elif how == "roomless":
 		var deskless := Deskless.new(pp)
 		fr.book.standing = func(s: int) -> BookKit.Standing: return deskless.book_standing(s)
-	var tp = format.answerer("the_pages")
+	var tp: BookPagesPart = format.answerer("the_pages")
 	var bk := format.part(BoundBookPart) as BoundBookPart
 	var cam := format.part(PageCameraPart) as PageCameraPart
 	var lay: BookLayout = tp.pages.layout
@@ -351,7 +351,7 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 		var k: float = bk._turn_k()
 		if bk.book.turn_t >= 0.0 and k >= 0.33 and k <= 0.67:
 			var stood := 0
-			for m in pp._pool:
+			for m: Variant in pp._pool:
 				stood += 1 if (m as MeshInstance3D).visible else 0
 			var whole: int = pp._pieces_of(bk.book.spread).size() + pp._pieces_of(bk.book.turn_to).size()
 			(out["pieces"] as Array).append([stood, whole])
@@ -372,7 +372,7 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 
 
 ## Where the word being read lies on its page (the book's units), INF for none.
-static func _word_read(tp: Object) -> Vector3:
+static func _word_read(tp: BookPagesPart) -> Vector3:
 	var r: TypesetPages.Reading = tp.pages.reading()
 	if r == null:
 		return Vector3.INF
@@ -386,7 +386,7 @@ static func _word_read(tp: Object) -> Vector3:
 ## are stood: each crease's foot on its page, raised along the spread's crease by the piece's height.
 static func _tops(pp: PopupPart) -> PackedVector3Array:
 	var out := PackedVector3Array()
-	for m in pp._pool:
+	for m: Variant in pp._pool:
 		var mi := m as MeshInstance3D
 		if not mi.visible:
 			continue
@@ -474,7 +474,7 @@ func _judge(got: Dictionary, tag: String) -> Dictionary:
 		% [float(got["left_end_across"]), BEFORE_END]]
 	var worst := ""
 	var close: Array = got["close"]
-	for c in close:
+	for c: Variant in close:
 		if not _inside(c["rect"], TALL_SLACK if tag.ends_with("portrait") else SLACK):
 			worst = "%s at %.1f s" % [str(c["rect"]), float(c["t"])]
 	out["in_frame"] = [close.size() >= SAMPLES and worst.is_empty() and float(got["tallest"]) >= TALL,
@@ -482,7 +482,7 @@ func _judge(got: Dictionary, tag: String) -> Dictionary:
 			float(got["tallest"])]]
 	var turn_bad := ""
 	var turned := false
-	for s in got["spread"]:
+	for s: Variant in got["spread"]:
 		var r: Rect2 = s["rect"]
 		turned = turned or bool(s["turning"])
 		# (in a frame as wide as it is tall or wider the turn's look is nearer than the whole spread, its outer edges past the
@@ -494,7 +494,7 @@ func _judge(got: Dictionary, tag: String) -> Dictionary:
 		"off: " + turn_bad)]
 	var short := ""
 	var pieces: Array = got["pieces"]
-	for p in pieces:
+	for p: Variant in pieces:
 		if int(p[0]) < int(p[1]):
 			short = "%d of %d" % [int(p[0]), int(p[1])]
 	out["pieces"] = [not pieces.is_empty() and short.is_empty(), "%d moments mid-turn%s" % [pieces.size(),
@@ -502,7 +502,7 @@ func _judge(got: Dictionary, tag: String) -> Dictionary:
 	out["desk"] = [float(got["far"]) >= -float(got["room"]), "the top edge %.2f behind the spine, the desk %.2f"
 		% [-float(got["far"]), float(got["room"])]]
 	var said: Array = []
-	for p in PROPERTIES:
+	for p: Variant in PROPERTIES:
 		said.append("%s %s (%s)" % [p, "ok" if bool(out[p][0]) else "BROKEN", String(out[p][1])])
 	print("popup_camera_check: %s - %s" % [tag, "; ".join(said)])
 	return out

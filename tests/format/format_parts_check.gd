@@ -45,8 +45,8 @@ func _run() -> void:
 	FormatPart.use_for_test("hosting", "res://tests/fixtures/formats/hosting_part.gd")
 	FormatPart.use_for_test("unparted", "res://src/format/book_layout.gd")
 	var f := Format.assemble(Format.read_definition(DEF))
-	var counting := f.part(COUNTING)
-	var hosting := f.part(HOSTING)
+	var counting: COUNTING = f.part(COUNTING)
+	var hosting: HOSTING = f.part(HOSTING)
 	_ok(f.get_script() == Format and f.parts.size() == 2 and f.parts[0] == counting and f.parts[1] == hosting,
 		"one Format with the two parts named, in order (%d parts)" % f.parts.size())
 	_ok(counting.setting("tone") == "high" and counting.setting("count") == 3 and not counting.settings.has("nope"),
@@ -151,7 +151,7 @@ func _print_end() -> void:
 
 ## The book base mounted: each one's eye its definition's world part's ([WorldPart]); Full frame, the control, has none.
 func _books() -> void:
-	for k in ["book", "notebook", "popup", "tablet", "comic", "full"]:
+	for k: Variant in ["book", "notebook", "popup", "tablet", "comic", "full"]:
 		var vp := SubViewport.new()
 		vp.size = Vector2i(320, 180)
 		vp.own_world_3d = true
@@ -227,7 +227,7 @@ func _room() -> void:
 	var def := Format.read_definition("res://tests/fixtures/formats/room.json")
 	var got := await _stand(def)
 	var seen := 0
-	for k in got["rigs"]:
+	for k: Variant in got["rigs"]:
 		if (got["cam"] as Camera3D).is_position_in_frustum((got["rigs"][k] as PropRig).node.global_position):
 			seen += 1
 	_ok(got["script"] == Format and got["root"] and got["cam"] != null and (got["cam"] as Camera3D).current

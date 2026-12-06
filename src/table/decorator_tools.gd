@@ -37,7 +37,6 @@ var reference := ""
 var skins: Array = []
 
 var _raw := {}               # skin index -> {name, elements: [...]} as written
-var _looks := 0
 var _warned := false
 
 
@@ -49,26 +48,8 @@ func _init(job_dir: String, table_skins: Array, keep := false) -> void:
 		AgentToolset.clear_run(dir, true)
 
 
-func release() -> void:
-	_released = true
-
-
-func looks_used() -> int:
-	return _looks
-
-
-func instructions() -> String:
-	return say("instructions")
-
-
 func _one_at_a_time() -> bool:
 	return true
-
-
-func _refuse(_name: String) -> Dictionary:
-	if _released:
-		return {"text": reply("closed"), "error": true}
-	return {}
 
 
 ## The surface [param on] names (a thing, or "thing/part"), or the first - -1 for none.

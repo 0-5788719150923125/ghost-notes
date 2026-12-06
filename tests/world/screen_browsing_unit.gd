@@ -79,7 +79,7 @@ func _links(sb: ScreenBrowsing) -> void:
 	sb.home = false
 	var lp := sb.page(0)
 	var word := -1
-	for wi in lp.word_rect.keys():
+	for wi: Variant in lp.word_rect.keys():
 		if String((sb.doc["words"][int(wi)] as Dictionary)["link"]) == "two.test":
 			word = int(wi) if word < 0 else mini(word, int(wi))
 	var steps := _typed_steps()

@@ -27,9 +27,6 @@ const GROUPS := [{"key": "the_desk", "label": "The desk",
 	"tip": "The desk everything stands on. Open it to change what its top is made of, its color, its boards and edge, a pattern inlaid in it; Roll draws another."},
 	{"key": "desk", "label": "On the desk",
 	"tip": "What is on this desk. Until one is taken off or added the desk's number chooses them; the first change keeps them. Open one's picture to turn it in 3D and refine it."}]
-const SHELVES := [{"key": "desk_things", "label": "A desk's things",
-	"tip": "What a desk can hold and this one does not, each as the desk's number draws it."},
-	{"key": "kept", "label": "Your library", "tip": "Every prop kept in your library: Use stands it on this desk as it is."}]
 
 ## The desk itself's row ([DeskMake]).
 const DESK := "part:desk"
@@ -136,9 +133,6 @@ func remove(key: String) -> String:
 	desk.set_thing(key, false)
 	return ""
 
-
-func shelves() -> Array:
-	return SHELVES
 
 
 ## The desk's things not on it, each as the desk's number draws it, then every prop kept in the library, one on the desk

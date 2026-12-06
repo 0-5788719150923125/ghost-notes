@@ -41,7 +41,7 @@ func _run() -> void:
 
 func _rows() -> void:
 	var sum := 0.0
-	for key in Fingers.BEATS:
+	for key: Variant in Fingers.BEATS:
 		sum += float((Fingers.BEATS[key] as Dictionary)["share"])
 	_ok(absf(sum - 1.0) < 1e-6, "the beats' shares come to all of them: %.3f" % sum)
 
@@ -161,7 +161,7 @@ func _no_jump() -> void:
 	var most := Vector2.ZERO
 	var far_when_falling := 0.0
 	for seed in 60:
-		for long in [Vector3.RIGHT, Vector3.BACK]:
+		for long: Variant in [Vector3.RIGHT, Vector3.BACK]:
 			var poses := _through_room(seed, long)
 			var s := _largest_step(poses)
 			most = Vector2(maxf(most.x, s.x), maxf(most.y, s.y))
@@ -181,7 +181,7 @@ func _no_jump() -> void:
 func _ends() -> void:
 	var worst := 0.0
 	for seed in 20:
-		for pair in [[0.0, 10.0], [10.0, 0.0]]:
+		for pair: Variant in [[0.0, 10.0], [10.0, 0.0]]:
 			var off: Array = Fingers.at(float(pair[0]), float(pair[1]), 1.0, 5.0, 0.0, seed, Vector3.RIGHT, 0.016)
 			worst = maxf(worst, (off[0] as Vector3).length())
 			# ...right after a grip and right before it leaves, the fingers are the room's to bring on: a knot is 0 there
@@ -199,9 +199,9 @@ static func _lowest(x: Transform3D, half: Vector3, off: Array) -> float:
 	var b := x.basis * Basis(off[1] as Quaternion)
 	var mid := x * up + (off[0] as Vector3)
 	var low := INF
-	for sx in [-1.0, 1.0]:
-		for sy in [-1.0, 1.0]:
-			for sz in [-1.0, 1.0]:
+	for sx: Variant in [-1.0, 1.0]:
+		for sy: Variant in [-1.0, 1.0]:
+			for sz: Variant in [-1.0, 1.0]:
 				low = minf(low, (mid + b * Vector3(float(sx) * half.x, float(sy) * half.y, float(sz) * half.z)).y)
 	return low
 
@@ -210,9 +210,9 @@ func _over_things() -> void:
 	var shapes := [[Vector3(0.016, 0.0048, 0.008), Vector3.RIGHT, 0.016], [Vector3(0.032, 0.0016, 0.008), Vector3.RIGHT, 0.032],
 		[Vector3(0.004, 0.0048, 0.024), Vector3.BACK, 0.024]]
 	var x := Transform3D.IDENTITY
-	for room in [Fingers.ROOM_TRIED, Fingers.ROOM_HOVER, Fingers.ROOM_DRAWN, Fingers.ROOM_CARRY]:
+	for room: Variant in [Fingers.ROOM_TRIED, Fingers.ROOM_HOVER, Fingers.ROOM_DRAWN, Fingers.ROOM_CARRY]:
 		var worst := INF
-		for sh in shapes:
+		for sh: Variant in shapes:
 			var half: Vector3 = sh[0]
 			var rest := _lowest(x, half, [Vector3.ZERO, Quaternion.IDENTITY])
 			for seed in 16:
@@ -271,11 +271,11 @@ func _same_twice() -> void:
 	for i in 60:
 		order.append(float(i) * 0.37)
 	var first := {}
-	for t in order:
+	for t: Variant in order:
 		first[t] = Fingers.at(float(t), 100.0, 1.0, float(t), 0.0, 9, Vector3.RIGHT, 0.016)
 	order.reverse()
 	var same := true
-	for t in order:
+	for t: Variant in order:
 		var again: Array = Fingers.at(float(t), 100.0, 1.0, float(t), 0.0, 9, Vector3.RIGHT, 0.016)
 		same = same and (again[0] as Vector3) == (first[t][0] as Vector3) and (again[1] as Quaternion) \
 			== (first[t][1] as Quaternion)

@@ -64,18 +64,18 @@ func _init() -> void:
 		"the key holds through %.0f s of the voice though a tenth of its windows are an octave up, which pull its mean %.1f semitones over the middle (the control)"
 		% [SECS, float(heard["mean"]) - mid])
 	var under := true
-	for sw in primed["swells"]:
+	for sw: Variant in primed["swells"]:
 		under = under and VoiceFX._semis(float(sw) * 2.0) <= mid - VoiceFX.BASS_UNDER + 0.01
 	_ok(not (primed["swells"] as Array).is_empty() and under,
 		"a low voice's every swell (%d) has its second partial %.0f semitones or more under its middle"
 		% [(primed["swells"] as Array).size(), VoiceFX.BASS_UNDER])
 	var high := _run(_voice(HIGH), true)
 	var kept := true
-	for sw in high["swells"]:
+	for sw: Variant in high["swells"]:
 		kept = kept and float(sw) >= VoiceFX.BASS_ROOT_LO and float(sw) < VoiceFX.BASS_ROOT_LO * 2.0
 	_ok(not (high["swells"] as Array).is_empty() and kept,
 		"the control: a voice with room under it keeps its bass where it was (%d swells, %s Hz)"
-		% [(high["swells"] as Array).size(), str((high["swells"] as Array).map(func(x): return snappedf(x, 0.1)))])
+		% [(high["swells"] as Array).size(), str((high["swells"] as Array).map(func(x: Variant) -> float: return snappedf(x, 0.1)))])
 	var low_v := _voice(LOW)
 	var high_v := _voice(HIGH)
 	var heard_low := _audible(low_v, _bed(low_v, VoiceFX.new()))
@@ -92,7 +92,7 @@ func _init() -> void:
 		print("pad_key_check: ALL OK")
 		quit(0)
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("pad_key_check: FAIL  " + f)
 		quit(1)
 

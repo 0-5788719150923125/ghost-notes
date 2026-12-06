@@ -38,7 +38,7 @@ func _initialize() -> void:
 			f.store_float(_expect_y(i, k))
 	f.close()
 
-	var ed: Node = load("res://src/masking/mask_editor.gd").new()
+	var ed := MaskEditor.new()
 	var s := MaskSession.new()
 	s.video_path = "res://masks/_face_check/video.ogv"
 	ed.session = s
@@ -53,7 +53,7 @@ func _initialize() -> void:
 	# the synthetic track is linear in the sample index (see _expect_x). Probes stay away from both ends
 	# (the kernel is truncated there, so no longer symmetric) and from the lost sample at 7 (its window is
 	# missing a member).
-	for probe in [[16, 0], [16, 33], [20, 263], [27, 1], [30, 477]]:
+	for probe: Variant in [[16, 0], [16, 33], [20, 263], [27, 1], [30, 477]]:
 		var i: int = probe[0]
 		var k: int = probe[1]
 		var got: Vector2 = ed._face._ft_point(k, float(i) / RATE)
@@ -110,7 +110,7 @@ func _initialize() -> void:
 	g.store_32(POINTS)
 	g.store_8(1)          # one byte of one sample, then nothing
 	g.close()
-	var ed2: Node = load("res://src/masking/mask_editor.gd").new()
+	var ed2 := MaskEditor.new()
 	ed2.session = s
 	ed2._face._ft_path = t2
 	ed2._face._ft_load()
@@ -137,8 +137,7 @@ func _initialize() -> void:
 
 
 ## Steadiness calms a jiggle. The clown's Steadiness dial sets the face track's kernel
-## (`MaskFaceTrack.sigma_for`, asked through the editor: a class named here would be compiled with this
-## test, before the autoloads it names exist); a track whose landmark shakes a pixel each way every sample
+## (`MaskFaceTrack.sigma_for`, asked through the editor); a track whose landmark shakes a pixel each way every sample
 ## is read at both ends of the dial, and the top must move the drawn point well under half as much from
 ## sample to sample. That the kernel never biases a straight line is held above.
 func _check_steady(s: MaskSession) -> void:
@@ -155,12 +154,12 @@ func _check_steady(s: MaskSession) -> void:
 			f.store_float(0.5 + 0.002 * sin(TAU * float(i) / JIGGLE_PERIOD))
 			f.store_float(0.5)
 	f.close()
-	var ed: Node = load("res://src/masking/mask_editor.gd").new()
+	var ed := MaskEditor.new()
 	ed.session = s
 	ed._face._ft_path = path
 	ed._face._ft_load()
 	var moved := {}
-	for steady in [0.0, 0.9]:
+	for steady: Variant in [0.0, 0.9]:
 		ed._ft_sigma = ed._face.sigma_for(steady)
 		var acc := 0.0
 		for i in range(54, 66):

@@ -32,21 +32,21 @@ var _scratch := DirAccess.create_temp("ghost-clown-controls-check", true).get_cu
 
 
 func _initialize() -> void:
-	_ed = load("res://src/masking/mask_editor.gd").new()
+	_ed = (load("res://src/masking/mask_editor.gd") as GDScript).new()
 	var s := MaskSession.new()
 	s.video_path = "res://masks/_controls_check/video.ogv"
 	var m := {}
-	for k in MaskSession.VECTOR_FIELDS:
+	for k: Variant in MaskSession.VECTOR_FIELDS:
 		m[k] = MaskSession.DEFAULTS.get(k, 0.0)
 	m["effect_a"] = float(MaskSession.EFFECT_CLOWN)
 	s.markers.append(m)
-	_ed.session = s
-	_ed._source_prep.src_size = Vector2i(W, H)
+	_ed.set("session", s)
+	(_ed.get("_source_prep") as Object).set("src_size", Vector2i(W, H))
 	root.add_child(_ed)
-	_ed._face._ft_path = _write_track()
-	_ed._face._ft_load()
-	if _ed._ft_state != "ready":
-		print("clown_controls_check: could not load the synthetic track (%s)" % _ed._ft_state)
+	(_ed.get("_face") as Object).set("_ft_path", _write_track())
+	(_ed.get("_face") as Object).call("_ft_load")
+	if _ed.get("_ft_state") != "ready":
+		print("clown_controls_check: could not load the synthetic track (%s)" % _ed.get("_ft_state"))
 		quit(2)
 		return
 	_frame = _make_frame()
@@ -71,7 +71,7 @@ func _initialize() -> void:
 		["Edge feather", "fx_x", 0.0, 1.0],
 	]
 	print("%-14s %-12s %s" % ["control", "field", "mean pixel change between its extremes"])
-	for k in knobs:
+	for k: Variant in knobs:
 		var a := await _render(String(k[1]), float(k[2]))
 		var b := await _render(String(k[1]), float(k[3]))
 		var d := 0.0
@@ -124,28 +124,28 @@ func _expect(ok: bool, msg: String) -> void:
 ## the panel-to-shader path is under test and not the shader alone.
 func _render(field: String, v: float) -> Image:
 	var l := {}
-	for k in MaskSession.VECTOR_FIELDS:
+	for k: Variant in MaskSession.VECTOR_FIELDS:
 		l[k] = MaskSession.DEFAULTS.get(k, 0.0)
 	l[field] = v
 	# Drip width and Drip curve shape a run that only exists once Drip is up, so they are swept on a run
 	# (with sat_floor at its stored default they would measure zero).
 	if field == "fx_y" or field == "intensity_b":
 		l["sat_floor"] = 1.0
-	_ed._clown_fs = clampf(float(l["fx_scale"]), 0.3, 2.5)
-	_ed._clown_bleed = clampf(float(l["fx_smooth"]), 0.0, 1.0)
-	_ed._clown_settle = clampf(float(l["fx_lag"]), 0.0, 1.0)
-	_ed._clown_hollow = clampf(float(l["fx_stick"]), 0.0, 1.0)
-	_ed._clown_evidence = clampf(float(l["resonance"]), 0.0, 1.0)
-	_ed._clown_eye_size = 1.2 + clampf(float(l["threshold"]), 0.0, 1.0) * 4.0
-	_ed._clown_drip = clampf(float(l["sat_floor"]), 0.0, 1.0)
-	_ed._clown_smudge = 0.45 + clampf(float(l["swap"]), 0.0, 1.0) * 0.55
-	_ed._clown_drip_w = 0.35 + clampf(float(l["fx_y"]), 0.0, 1.0) * 0.80
-	_ed._clown_drip_curve = 0.45 + clampf(float(l["intensity_b"]), 0.0, 1.0) * 1.55
-	_ed._clown_smile_w = 1.0 + (clampf(float(l["feather"]), 0.0, 0.5) - 0.12) * 8.0
-	_ed._clown_smile_curve = (clampf(float(l["fx_speed"]), 0.0, 2.0) - 1.0) * 0.12
-	_ed._clown_feather = 0.012 + clampf(float(l["fx_x"]), 0.0, 1.0) * 0.055
-	_ed._face.apply_model(T)
-	_ed._face.update_stencil(T)
+	_ed.set("_clown_fs", clampf(float(l["fx_scale"]), 0.3, 2.5))
+	_ed.set("_clown_bleed", clampf(float(l["fx_smooth"]), 0.0, 1.0))
+	_ed.set("_clown_settle", clampf(float(l["fx_lag"]), 0.0, 1.0))
+	_ed.set("_clown_hollow", clampf(float(l["fx_stick"]), 0.0, 1.0))
+	_ed.set("_clown_evidence", clampf(float(l["resonance"]), 0.0, 1.0))
+	_ed.set("_clown_eye_size", 1.2 + clampf(float(l["threshold"]), 0.0, 1.0) * 4.0)
+	_ed.set("_clown_drip", clampf(float(l["sat_floor"]), 0.0, 1.0))
+	_ed.set("_clown_smudge", 0.45 + clampf(float(l["swap"]), 0.0, 1.0) * 0.55)
+	_ed.set("_clown_drip_w", 0.35 + clampf(float(l["fx_y"]), 0.0, 1.0) * 0.80)
+	_ed.set("_clown_drip_curve", 0.45 + clampf(float(l["intensity_b"]), 0.0, 1.0) * 1.55)
+	_ed.set("_clown_smile_w", 1.0 + (clampf(float(l["feather"]), 0.0, 0.5) - 0.12) * 8.0)
+	_ed.set("_clown_smile_curve", (clampf(float(l["fx_speed"]), 0.0, 2.0) - 1.0) * 0.12)
+	_ed.set("_clown_feather", 0.012 + clampf(float(l["fx_x"]), 0.0, 1.0) * 0.055)
+	(_ed.get("_face") as Object).call("apply_model", T)
+	(_ed.get("_face") as Object).call("update_stencil", T)
 	for i in 3:
 		await process_frame
 	return await _composite(await _sim(), l)
@@ -174,39 +174,39 @@ func _sim() -> Texture2D:
 	var ping := 0
 	for step in 30:
 		var mm: ShaderMaterial = rects[ping].material
-		mm.set_shader_parameter("u_prev", vps[1 - ping].get_texture())
+		mm.set_shader_parameter("u_prev", (vps[1 - ping] as SubViewport).get_texture())
 		mm.set_shader_parameter("u_frame", _frame)
-		mm.set_shader_parameter("u_stencil", _ed._stencil_vp.get_texture())
+		mm.set_shader_parameter("u_stencil", (_ed.get("_stencil_vp") as SubViewport).get_texture())
 		mm.set_shader_parameter("u_has_stencil", 1.0)
-		mm.set_shader_parameter("u_coat_feather", _ed._clown_feather)
-		mm.set_shader_parameter("u_drip", _ed._clown_drip)
-		mm.set_shader_parameter("u_drip_w", _ed._clown_drip_w)
-		mm.set_shader_parameter("u_eye_smudge", _ed._clown_smudge)
-		mm.set_shader_parameter("u_drip_curve", _ed._clown_drip_curve)
+		mm.set_shader_parameter("u_coat_feather", _ed.get("_clown_feather"))
+		mm.set_shader_parameter("u_drip", _ed.get("_clown_drip"))
+		mm.set_shader_parameter("u_drip_w", _ed.get("_clown_drip_w"))
+		mm.set_shader_parameter("u_eye_smudge", _ed.get("_clown_smudge"))
+		mm.set_shader_parameter("u_drip_curve", _ed.get("_clown_drip_curve"))
 		mm.set_shader_parameter("u_dt", 0.033)
 		mm.set_shader_parameter("u_reset", 1 if step == 0 else 0)
 		mm.set_shader_parameter("u_time", float(step) * 0.033)
 		mm.set_shader_parameter("u_aspect", float(W) / float(H))
 		mm.set_shader_parameter("u_face_lum", 0.55)
 		mm.set_shader_parameter("u_face_red", 0.10)
-		mm.set_shader_parameter("u_eye_l", _ed._face_eye_l_ema)
-		mm.set_shader_parameter("u_eye_r", _ed._face_eye_r_ema)
-		mm.set_shader_parameter("u_mouth", _ed._face_mouth_ema)
-		mm.set_shader_parameter("u_nose", _ed._face_nose_ema)
-		mm.set_shader_parameter("u_face_c", _ed._face_c_ema)
-		mm.set_shader_parameter("u_face_r", _ed._face_r_ema)
-		mm.set_shader_parameter("u_eye_lr", _ed._face_eye_lr_ema)
-		mm.set_shader_parameter("u_eye_rr", _ed._face_eye_rr_ema)
-		mm.set_shader_parameter("u_mouth_r", _ed._face_mouth_r_ema)
-		mm.set_shader_parameter("u_scale", _ed._clown_fs)
-		mm.set_shader_parameter("u_evidence", _ed._clown_evidence)
-		mm.set_shader_parameter("u_settle", _ed._clown_settle)
-		mm.set_shader_parameter("u_bleed", _ed._clown_bleed)
-		mm.set_shader_parameter("u_hollow", _ed._clown_hollow)
+		mm.set_shader_parameter("u_eye_l", _ed.get("_face_eye_l_ema"))
+		mm.set_shader_parameter("u_eye_r", _ed.get("_face_eye_r_ema"))
+		mm.set_shader_parameter("u_mouth", _ed.get("_face_mouth_ema"))
+		mm.set_shader_parameter("u_nose", _ed.get("_face_nose_ema"))
+		mm.set_shader_parameter("u_face_c", _ed.get("_face_c_ema"))
+		mm.set_shader_parameter("u_face_r", _ed.get("_face_r_ema"))
+		mm.set_shader_parameter("u_eye_lr", _ed.get("_face_eye_lr_ema"))
+		mm.set_shader_parameter("u_eye_rr", _ed.get("_face_eye_rr_ema"))
+		mm.set_shader_parameter("u_mouth_r", _ed.get("_face_mouth_r_ema"))
+		mm.set_shader_parameter("u_scale", _ed.get("_clown_fs"))
+		mm.set_shader_parameter("u_evidence", _ed.get("_clown_evidence"))
+		mm.set_shader_parameter("u_settle", _ed.get("_clown_settle"))
+		mm.set_shader_parameter("u_bleed", _ed.get("_clown_bleed"))
+		mm.set_shader_parameter("u_hollow", _ed.get("_clown_hollow"))
 		vps[ping].render_target_update_mode = SubViewport.UPDATE_ONCE
 		await process_frame
 		ping = 1 - ping
-	return vps[1 - ping].get_texture()
+	return (vps[1 - ping] as SubViewport).get_texture()
 
 
 func _composite(paint: Texture2D, l: Dictionary) -> Image:
@@ -251,17 +251,17 @@ func _composite(paint: Texture2D, l: Dictionary) -> Image:
 		tds.append(Vector3(0.86, -0.37, -0.37))
 	mat.set_shader_parameter("u_l_tdir", tds)
 	mat.set_shader_parameter("u_clown_paint", paint)
-	mat.set_shader_parameter("u_clown_eye_l", _ed._face_eye_l_ema)
-	mat.set_shader_parameter("u_clown_eye_r", _ed._face_eye_r_ema)
-	mat.set_shader_parameter("u_clown_mouth", _ed._face_mouth_ema)
-	mat.set_shader_parameter("u_clown_face_r", _ed._face_r_ema)
-	mat.set_shader_parameter("u_clown_face_c", _ed._face_c_ema)
-	mat.set_shader_parameter("u_clown_eye_lr", _ed._face_eye_lr_ema)
-	mat.set_shader_parameter("u_clown_eye_rr", _ed._face_eye_rr_ema)
-	mat.set_shader_parameter("u_clown_mouth_r", _ed._face_mouth_r_ema)
+	mat.set_shader_parameter("u_clown_eye_l", _ed.get("_face_eye_l_ema"))
+	mat.set_shader_parameter("u_clown_eye_r", _ed.get("_face_eye_r_ema"))
+	mat.set_shader_parameter("u_clown_mouth", _ed.get("_face_mouth_ema"))
+	mat.set_shader_parameter("u_clown_face_r", _ed.get("_face_r_ema"))
+	mat.set_shader_parameter("u_clown_face_c", _ed.get("_face_c_ema"))
+	mat.set_shader_parameter("u_clown_eye_lr", _ed.get("_face_eye_lr_ema"))
+	mat.set_shader_parameter("u_clown_eye_rr", _ed.get("_face_eye_rr_ema"))
+	mat.set_shader_parameter("u_clown_mouth_r", _ed.get("_face_mouth_r_ema"))
 	mat.set_shader_parameter("u_clown_tint", Vector3(0.16, -0.02, -0.14))
 	mat.set_shader_parameter("u_clown_lum", 0.55)
-	var ev: Vector2 = (_ed._face_eye_r_ema - _ed._face_eye_l_ema) \
+	var ev: Vector2 = (_ed.get("_face_eye_r_ema") - _ed.get("_face_eye_l_ema")) \
 		* Vector2(float(W) / float(H), 1.0)
 	var el: float = maxf(ev.length(), 1e-4)
 	mat.set_shader_parameter("u_clown_frame", ev / (el * el))
@@ -297,7 +297,7 @@ func _make_frame() -> Texture2D:
 			if Vector2((u - 0.5) / 0.30, (v - 0.42) / 0.30).length() < 1.0:
 				var shade: float = 0.10 * sin(u * 34.0) + 0.08 * cos(v * 26.0)
 				c = Color(0.74 + shade, 0.57 + shade, 0.48 + shade)
-				for ex in [0.38, 0.62]:
+				for ex: Variant in [0.38, 0.62]:
 					if Vector2((u - ex) / 0.075, (v - 0.34) / 0.035).length() < 1.0:
 						c = Color(0.16, 0.14, 0.14)
 				if Vector2((u - 0.5) / 0.12, (v - 0.56) / 0.045).length() < 1.0:
@@ -316,11 +316,11 @@ func _write_track() -> String:
 	pts.resize(POINTS)
 	for i in POINTS:
 		pts[i] = Vector2(0.5, 0.42)
-	_ellipse(pts, _ed._face.FT_OVAL, Vector2(0.5, 0.42), Vector2(0.30, 0.30))
-	_ellipse(pts, _ed._face.FT_EYE_L, Vector2(0.38, 0.34), Vector2(0.075, 0.035))
-	_ellipse(pts, _ed._face.FT_EYE_R, Vector2(0.62, 0.34), Vector2(0.075, 0.035))
-	_ellipse(pts, _ed._face.FT_LIPS, Vector2(0.50, 0.56), Vector2(0.12, 0.045))
-	_ellipse(pts, _ed._face.FT_NOSE, Vector2(0.50, 0.45), Vector2(0.05, 0.07))
+	_ellipse(pts, _ed.get("_face").FT_OVAL, Vector2(0.5, 0.42), Vector2(0.30, 0.30))
+	_ellipse(pts, _ed.get("_face").FT_EYE_L, Vector2(0.38, 0.34), Vector2(0.075, 0.035))
+	_ellipse(pts, _ed.get("_face").FT_EYE_R, Vector2(0.62, 0.34), Vector2(0.075, 0.035))
+	_ellipse(pts, _ed.get("_face").FT_LIPS, Vector2(0.50, 0.56), Vector2(0.12, 0.045))
+	_ellipse(pts, _ed.get("_face").FT_NOSE, Vector2(0.50, 0.45), Vector2(0.05, 0.07))
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_buffer("GFT1".to_ascii_buffer())
 	f.store_32(1)

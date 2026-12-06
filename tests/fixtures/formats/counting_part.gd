@@ -21,7 +21,7 @@ func mount(_st: SubViewport) -> void:
 	mounted = true
 
 
-func advance(_features, _delta: float, _bookend: float) -> void:
+func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	advanced += 1
 
 
@@ -33,5 +33,5 @@ func style_for(style: int) -> int:
 	return style + 7
 
 
-func bind_captions(_subs) -> bool:
+func bind_captions(_subs: Variant) -> bool:
 	return true

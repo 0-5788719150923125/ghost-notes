@@ -59,7 +59,7 @@ var _fails := 0
 func _init() -> void:
 		# every check must reach its end: a script error inside one stops it part way and returns nothing, so the test would read
 		# all OK
-	for check in [_deck, _shuffle, _script, _schedule, _no_cheating, _redo, _helpers, _landing, _printing_inventory,
+	for check: Variant in [_deck, _shuffle, _script, _schedule, _no_cheating, _redo, _helpers, _landing, _printing_inventory,
 			_lanes, _rerun_clears, _scrub_near, _clear_of_deck, _trash_episode, _pictures, _only_what_was_asked, _no_objects,
 				_moves_after_words,
 			_few_remarks, _cards_meet, _art_director, _designed_in_order, _burst_moments, _ways_up,
@@ -83,7 +83,7 @@ func _deck() -> bool:
 	_ok(cards.size() == 78, "a Cards section of 78 read as %d cards" % cards.size())
 	var keys := {}
 	var by := {}
-	for c in cards:
+	for c: Variant in cards:
 		keys[String((c as Dictionary)["key"])] = true
 		by[String((c as Dictionary)["name"])] = c
 	_ok(keys.size() == 78, "card keys are not unique")
@@ -96,7 +96,7 @@ func _deck() -> bool:
 	_ok(String((by["Four of Cups"] as Dictionary)["numeral"]) == "IV", "a pip's numeral was lost")
 	_ok(String((by["Queen of Swords"] as Dictionary)["numeral"]).is_empty(), "a card listed with no numeral carries one")
 	var missing := 0
-	for c in cards:
+	for c: Variant in cards:
 		if String((c as Dictionary)["meaning"]).strip_edges().is_empty():
 			missing += 1
 	_ok(missing == 0, "%d listed cards lost their meaning" % missing)
@@ -159,17 +159,17 @@ func _shuffle() -> bool:
 	_ok(a != c, "two seeds shuffled the same")
 	_ok(a.size() == 78, "a shuffle lost cards")
 	var rev := 0
-	for x in a:
+	for x: Variant in a:
 		rev += 1 if bool((x as Dictionary)["reversed"]) else 0
 	_ok(rev > 10 and rev < 40, "%d of 78 reversed - far from a third" % rev)
 	var none := 0
-	for x in CardDeck.shuffled(deck, 7, false):
+	for x: Variant in CardDeck.shuffled(deck, 7, false):
 		none += 1 if bool((x as Dictionary)["reversed"]) else 0
 	_ok(none == 0, "reversals came up with reversals off")
 	_ok(not (deck[0] as Dictionary).has("reversed"), "a shuffle wrote into the deck it was given")
 	var small := [{"key": "a", "name": "A"}, {"key": "b", "name": "B"}, {"key": "c", "name": "C"}]
 	var names := {}
-	for x in CardDeck.shuffled(small, 3, true):
+	for x: Variant in CardDeck.shuffled(small, 3, true):
 		names[String((x as Dictionary)["name"])] = true
 	_ok(names.size() == 3, "an alternative deck lost cards in the shuffle")
 	var seeds := {}
@@ -219,7 +219,7 @@ func _script() -> bool:
 	var actions: Array = p["actions"]
 	_ok(actions.size() == 4, "%d actions, not 4" % actions.size())
 	var kinds := []
-	for a in actions:
+	for a: Variant in actions:
 		kinds.append(String((a as Dictionary)["kind"]))
 	_ok(kinds == ["shuffle", "jumper", "draw", "spread"], "actions out of order: %s" % str(kinds))
 	# The rests agree: what the voice is told to wait, and what the table performs in
@@ -235,7 +235,7 @@ func _script() -> bool:
 		_ok(absf(float(holds[i]) - float(want[i])) < 0.011, "rest %d is %.2fs, the table takes %.2fs" % [i, holds[i], want[i]])
 	# Every word spoken is a word the table follows, in order
 	var words := PackedStringArray()
-	for q in passages:
+	for q: Variant in passages:
 		for w in String((q as Dictionary)["text"]).split(" ", false):
 			for piece in String(w).split("\n", false):
 				var n := WordMatch.norm(piece)
@@ -258,7 +258,7 @@ func _script() -> bool:
 	var plain := CardReading.parse(CardReading.compose([{"kind": "shuffle", "text": "one two"},
 		{"kind": "draw", "card": 1, "text": "three four"}, {"kind": "draw", "card": 2, "text": "five six"}]))
 	var dur: Array = []
-	for a in plain["actions"]:
+	for a: Variant in plain["actions"]:
 		dur.append(float((a as Dictionary)["dur"]))
 	_ok(dur.size() == 3 and absf(float(dur[1]) - (CardReading.PUSH + CardReading.DRAW)) < 0.01
 		and absf(float(dur[2]) - (CardReading.LAY + CardReading.DRAW)) < 0.01,
@@ -279,7 +279,7 @@ func _schedule() -> bool:
 	var words: Array = []
 	var t := 5.0
 	var rest := {}
-	for a in p["actions"]:
+	for a: Variant in p["actions"]:
 		rest[int((a as Dictionary)["after"])] = float((a as Dictionary)["dur"]) + 0.5
 	for i in (p["spoken"] as PackedStringArray).size():
 		t += float(rest.get(i, 0.0))
@@ -289,7 +289,7 @@ func _schedule() -> bool:
 	_ok(f.known_last() == words.size() - 1, "the follower matched %d of %d words" % [f.known_last() + 1, words.size()])
 	var sched := f.place(p["actions"], 3.0, 0.25, 0.2)
 	_ok(sched.size() == 3, "%d actions placed, not 3" % sched.size())
-	for e in sched:
+	for e: Variant in sched:
 		var a: Dictionary = e["a"]
 		var n := int(a["after"])
 		var end := float(e["t0"]) + float(a["dur"]) * float(e["s"])
@@ -393,7 +393,7 @@ func _no_cheating() -> bool:
 		# The paintings sent: card K's own for card K when it is one the reader may stop on, all of them for
 		# the close, none before
 		var sent: Array = []
-		for im in p.get("images", []):
+		for im: Variant in p.get("images", []):
 			sent.append(String((im as Dictionary)["path"]).get_file())
 		var want: Array = []
 		if step == "close":
@@ -417,7 +417,7 @@ func _no_cheating() -> bool:
 func _redo() -> bool:
 	var n := 4
 	var ep := _episode(n)
-	for s in ["image:back", "image:surface", "image:backdrop"]:
+	for s: Variant in ["image:back", "image:surface", "image:backdrop"]:
 		ep.write_text(s, "png")
 	for k in range(1, n + 1):
 		ep.write_text("image:card:%d" % k, "png")
@@ -426,9 +426,9 @@ func _redo() -> bool:
 	ep.write_json("table", {"things": []})
 	_ok(ep.complete(), "a fully written episode is not complete")
 	ep.invalidate("design:2")
-	for s in ["design:2", "image:card:2", "say:2", "say:3", "say:4", "say:close", "script"]:
+	for s: Variant in ["design:2", "image:card:2", "say:2", "say:3", "say:4", "say:close", "script"]:
 		_ok(not ep.has(s), "redoing design 2 kept %s" % s)
-	for s in ["design:1", "design:3", "image:card:1", "image:card:3", "image:back", "say:1", "say:intro"]:
+	for s: Variant in ["design:1", "design:3", "image:card:1", "image:card:3", "image:back", "say:1", "say:intro"]:
 		_ok(ep.has(s), "redoing design 2 took %s with it" % s)
 	ep.invalidate("image:back")
 	_ok(not ep.has("image:back") and ep.has("image:card:3"), "redoing the back took a card's picture with it")
@@ -592,7 +592,7 @@ func _printing_inventory() -> bool:
 func _rerun_clears() -> bool:
 	var dir := ProjectSettings.globalize_path("user://cards_check/jobs_rerun")
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in ["image.png", "reply.jsonl", "prompt.txt"]:
+	for f: Variant in ["image.png", "reply.jsonl", "prompt.txt"]:
 		Files.write_text(dir.path_join(f), "old")
 	var err := AgentJobs.clear_outputs({"kind": "image", "dir": dir})
 	_ok(err.is_empty() and not FileAccess.file_exists(AgentJobs.paint_target(dir)),
@@ -629,12 +629,12 @@ func _clear_of_deck() -> bool:
 		var k := i if row == 0 else i - 5
 		rows.append({"pos": Vector3((float(k) - 2.0) * 0.085, 0.0, -0.165 + float(row) * 0.1344), "yaw": 0.02})
 	var touching := 0
-	for sl in rows:
+	for sl: Variant in rows:
 		touching += 1 if TableLook.footprint(sl["pos"], sl["yaw"], card).intersects(keep) else 0
 	_ok(touching > 0, "the control does not reach the deck - the check below proves nothing")
 	var off := TableLook.clear_of(rows, card, keep)
 	var still := 0
-	for sl in rows:
+	for sl: Variant in rows:
 		var moved: Vector3 = (sl["pos"] as Vector3) + Vector3(off.x, 0.0, off.y)
 		still += 1 if TableLook.footprint(moved, sl["yaw"], card).intersects(keep) else 0
 	_ok(still == 0, "%d cards still lie in the deck after the spread moved by %s" % [still, str(off)])
@@ -654,14 +654,14 @@ func _clear_of_deck() -> bool:
 func _trash_episode() -> bool:
 	TableEpisode.root = "user://cards_check"
 	var eps: Array = []
-	for seed in [5, 6]:
+	for seed: Variant in [5, 6]:
 		var ep := TableEpisode.open("trash-show", seed)
 		ep.write_json("plan", {"episode_title": "Episode %d" % seed})
 		Files.write_text(ep.job_dir("plan").path_join("prompt.txt"), "a prompt")
 		eps.append(ep)
 	var seeds := func() -> Array:
 		var out: Array = []
-		for h in TableEpisode.history("trash-show"):
+		for h: Variant in TableEpisode.history("trash-show"):
 			out.append(int((h as Dictionary)["seed"]))
 		out.sort()
 		return out
@@ -693,9 +693,9 @@ func _pictures() -> bool:
 	_ok(ep.needs("say:2").has("image:card:2") and not ep.needs("say:intro").has("image:card:1"),
 		"a card's passage does not wait for its painting: %s" % str(ep.needs("say:2")))
 	ep.invalidate("image:card:3")
-	for s in ["image:card:3", "say:3", "say:4", "say:close", "script"]:
+	for s: Variant in ["image:card:3", "say:3", "say:4", "say:close", "script"]:
 		_ok(not ep.has(s), "painting card 3 again kept %s" % s)
-	for s in ["image:card:4", "say:2", "image:card:2", "design:3"]:
+	for s: Variant in ["image:card:4", "say:2", "image:card:2", "design:3"]:
 		_ok(ep.has(s), "painting card 3 again took %s with it" % s)
 	var prod := TableProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards()})
 	var plan: Dictionary = ep.read_json("plan")
@@ -710,7 +710,7 @@ func _pictures() -> bool:
 	img.fill_rect(Rect2i(0, 900, 1200, 900), Color(0.1, 0.1, 0.9))
 	var path := ProjectSettings.globalize_path("user://cards_check/picture.png")
 	img.save_png(path)
-	for flip in [false, true]:
+	for flip: Variant in [false, true]:
 		var b := TextGen.image_block(path, flip)
 		var raw := Marshalls.base64_to_raw(String(((b.get("source", {}) as Dictionary).get("data", ""))))
 		var back := Image.new()
@@ -752,7 +752,7 @@ func _pictures() -> bool:
 	_ok(chosen.find("-m") >= 0 and chosen[chosen.find("-m") + 1] == "gpt-test" and chosen.find("--") > chosen.find("-m"),
 		"the Codex writer is not run on the model chosen for it")
 	_ok(TextGen.Codex.argv(job, []).find("-m") < 0, "the Codex writer names a model when none was chosen")
-	for list in [TextGen.Claude.models(), TextGen.Codex.models(), ImageGen.Codex.models()]:
+	for list: Variant in [TextGen.Claude.models(), TextGen.Codex.models(), ImageGen.Codex.models()]:
 		_ok((list as Array).size() >= 1 and String(((list as Array)[0] as Dictionary)["key"]) == "",
 			"a model list does not open on the CLI's own default")
 	return true
@@ -781,7 +781,7 @@ func _moves_after_words() -> bool:
 	var ep := _episode(n)
 	var prod := TableProducer.new(ep, {"title": "Test Tarot", "brief": "A brief.", "deck": FixtureDeck.cards()})
 	var plan: Dictionary = ep.read_json("plan")
-	for step in ["intro", "1", str(n), "close"]:
+	for step: Variant in ["intro", "1", str(n), "close"]:
 		var upto := 0 if step == "intro" else (n if step == "close" else int(step))
 		var said: Array = [] if step == "intro" else prod._said(n if step == "close" else int(step) - 1)
 		var text := String(TablePrompts.reader("Test Tarot", "A brief.", plan, step, said, prod._drawn(upto), n)["prompt"])
@@ -817,7 +817,7 @@ func _few_remarks() -> bool:
 	var free := String(TablePrompts.reader("T", "B", plan, "2", prod._said(1), drawn, n, true, [], [], [], true)["prompt"])
 	_ok(free.contains("MAY stop on its picture") and not free.contains("you do not describe it"),
 		"control: a card inside the share is not told it may stop on its picture")
-	for step in ["intro", "1", "2", "close"]:
+	for step: Variant in ["intro", "1", "2", "close"]:
 		var text := String(TablePrompts.reader("T", "B", plan, step, prod._said(0 if step == "intro" else 1),
 			prod._drawn(1 if step == "intro" else 2), n)["prompt"])
 		_ok(not text.contains("lead into"), "the %s prompt asks the reader to lead into a move" % step)
@@ -882,7 +882,7 @@ func _cards_meet() -> bool:
 func _art_director() -> bool:
 	var n := 3
 	var ep := _episode(n)
-	for s in ["image:back", "image:surface", "image:backdrop"]:
+	for s: Variant in ["image:back", "image:surface", "image:backdrop"]:
 		ep.write_text(s, "png")
 	ep.write_json("table", {"things": []})
 	ep.write_text("say:close", "Bye.")
@@ -1021,7 +1021,7 @@ func _ways_up() -> bool:
 	var ep := TableEpisode.open("check-show", 4243)
 	var turned := {}
 	var prompts := {}
-	for way in ["none", "read", "righted"]:
+	for way: Variant in ["none", "read", "righted"]:
 		ep.invalidate("plan")
 		var positions: Array = []
 		for i in 10:
@@ -1058,7 +1058,7 @@ func _ways_up() -> bool:
 		"the reader of a righted card was not told so, or the reader of another was")
 	var p := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, TableLook.FRAMES, [], FixtureDeck.cards())["prompt"])
 	var missing := PackedStringArray()
-	for k in TableLook.REVERSALS:
+	for k: Variant in TableLook.REVERSALS:
 		if not p.contains("`reversals` \"%s\"" % k):
 			missing.append(k)
 	_ok(missing.is_empty() and p.contains("`jumpers` true") and not p.contains("This show reads reversals"),
@@ -1086,7 +1086,7 @@ func _only_what_was_asked() -> bool:
 	var all := TableProducer.new(ep, {"title": "T", "brief": "B", "deck": FixtureDeck.cards()})
 	Files.remove(ep.file_of("design:1"))
 	all.start()
-	for s in ["design:1", "image:back", "image:surface", "say:intro"]:
+	for s: Variant in ["design:1", "image:back", "image:surface", "say:intro"]:
 		_ok(all._tries.has(s), "Generate did not try %s (it tried %s)" % [s, str(all._tries.keys())])
 	_ok(not all._tries.has("design:3"), "Generate designed card 3 before the cards before it")
 	return true
@@ -1108,7 +1108,7 @@ func _table_step() -> bool:
 		< steps.find("say:intro"),
 		"the table is not a step between the room and the reading: %s" % str(steps))
 	_ok(ep.needs("table") == ["plan", "image:surface", "image:backdrop"], "the table is made from %s" % str(ep.needs("table")))
-	for s in ["image:back", "image:surface", "image:backdrop"]:
+	for s: Variant in ["image:back", "image:surface", "image:backdrop"]:
 		ep.write_text(s, "png")
 	ep.write_json("table",
 		{"things": [{"name": "a cup", "parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 5], [0, 5]]}]}]})
@@ -1135,31 +1135,31 @@ func _table_step() -> bool:
 	var p := TablePrompts.set_dresser("Test Tarot", "A brief.", ep.read_json("plan"), ep.seed, head, ["a brass bell"], true)
 	var text := String(p["system"]) + "\n" + String(p["prompt"])
 	var leaks := 0
-	for nm in names:
+	for nm: Variant in names:
 		leaks += 1 if text.contains(String(nm)) else 0
 	_ok(leaks == 0, "%d drawn card(s) reached the set dresser" % leaks)
 	var cheat := TablePrompts.set_dresser("Test Tarot", "A brief. " + " ".join(PackedStringArray(names)), ep.read_json("plan"),
 		ep.seed, head, [], true)
 	var seen := 0
-	for nm in names:
+	for nm: Variant in names:
 		seen += 1 if (String(cheat["system"]) + String(cheat["prompt"])).contains(String(nm)) else 0
 	_ok(seen == names.size(), "the set dresser's leak check is blind (%d of %d seen in a prompt that holds them)"
 		% [seen, names.size()])
 	# ...and what it is told: every word the builder knows, the zones with their headroom, the
 	# candles, what earlier tables held
-	for k in Props.SHAPES:
+	for k: Variant in Props.SHAPES:
 		if k in Props.SCENE_SHAPES:
 			_ok(text.contains("- %s: %s" % [k, Props.FACE_WORDS]) and not text.contains(String(Props.SHAPES[k])),
 				"the set dresser is told %s as words on a thing, never as a scene fills it" % k)
 		else:
 			_ok(text.contains("- %s:" % k), "the set dresser is not told the shape %s" % k)
-	for k in Props.MATERIALS:
+	for k: Variant in Props.MATERIALS:
 		_ok(text.contains("- %s:" % k), "the set dresser is not told the material %s" % k)
-	for k in Props.ORNAMENTS:
+	for k: Variant in Props.ORNAMENTS:
 		_ok(text.contains("- %s:" % k), "the set dresser is not told the ornament %s" % k)
-	for k in Props.PLAYS:
+	for k: Variant in Props.PLAYS:
 		_ok(text.contains("- %s:" % k), "the set dresser is not told the play of light %s" % k)
-	for z in TableLook.ZONES:
+	for z: Variant in TableLook.ZONES:
 		_ok(text.contains("\"%s\": %s; up to %d cm" % [z, String((TableLook.ZONES[z] as Dictionary)["about"]), int(head[z])]),
 			"the set dresser is not told the zone %s and its headroom" % z)
 	_ok(text.contains("Exactly 1 lit thing -"), "the set dresser is not told how many lit things the look has")
@@ -1235,7 +1235,7 @@ func _things_built() -> bool:
 	_ok(String(giant["place"]) == "back" and String(giant["group"]) == "3" and float(giant["turn"]) == 0.0,
 		"a junk place, group or turn was kept: %s, %s, %s" % [giant["place"], giant["group"], giant["turn"]])
 	var flames := 0
-	for p in (things[1] as Dictionary)["parts"]:
+	for p: Variant in (things[1] as Dictionary)["parts"]:
 		flames += Props.flames_of(p as Dictionary)
 	_ok(flames == 6, "a candle's six flames (two parts of three copies) did not all survive: %d" % flames)
 	for i in things.size():
@@ -1249,7 +1249,7 @@ func _things_built() -> bool:
 			"%s has no foot or outline" % (things[i] as Dictionary)["name"])
 		_ok(not (b["meshes"] as Array).is_empty(), "%s built no meshes" % (things[i] as Dictionary)["name"])
 		var verts := 0
-		for m in b["meshes"]:
+		for m: Variant in b["meshes"]:
 			var arr := ((m as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
@@ -1273,7 +1273,7 @@ func _things_built() -> bool:
 	# The table before the set dresser: the look's candles, lit
 	var dt := TableLook.default_table({"candles": 3, "palette": ["#112233", "#445566", "#778899"]}, 5)
 	var lit := 0
-	for t in dt["things"]:
+	for t: Variant in dt["things"]:
 		var b := Props.build(t, dt["materials"], 2)
 		lit += (b["wicks"] as Array).size()
 		(b["node"] as Node).free()
@@ -1319,7 +1319,7 @@ func _stones() -> bool:
 	if things.size() != 3:
 		return true
 	# Scattered, never touching; heaped, piled without passing through
-	for t in [things[0], things[1]]:
+	for t: Variant in [things[0], things[1]]:
 		var part: Dictionary = (t as Dictionary)["parts"][0]
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 4
@@ -1364,7 +1364,7 @@ func _stones() -> bool:
 	var crossed := 0
 	var old_perched := 0
 	var slowest := 0
-	for c in [[18, 1.5, [2, 1.2, 1.6], 0.6], [7, 2.6, [1.8, 1.4, 2.2], 0.5], [12, 3.0, [2.2, 1.6, 2.0], 0.3],
+	for c: Variant in [[18, 1.5, [2, 1.2, 1.6], 0.6], [7, 2.6, [1.8, 1.4, 2.2], 0.5], [12, 3.0, [2.2, 1.6, 2.0], 0.3],
 			[24, 2.0, [1.4, 1.0, 1.6], 1.0], [16, 5.5, [2.2, 1.2, 2.4], 0.6]]:
 		var hp: Dictionary = (Props.sanitize({"things": [{"name": "h", "parts": [{"shape": "ball", "size": c[2], "lumpy": 0.4,
 			"copies": {"heap": {"count": c[0], "radius": c[1]}, "jitter": c[3]}}]}]},
@@ -1380,7 +1380,7 @@ func _stones() -> bool:
 			var lumps := _lumps(xforms, bounds)
 			perched += _perched(lumps)
 			crossed += _crossed(lumps)
-			for l in lumps:
+			for l: Variant in lumps:
 				piled += 1 if (l[0] as Vector3).y > float(l[2]) * 1.05 else 0
 			var old := RandomNumberGenerator.new()
 			old.seed = sd
@@ -1434,8 +1434,8 @@ func _stones() -> bool:
 		var leaves := Props._assemble(bparts, sd, [])
 		bwalls = Props._walls(leaves, 1, Vector3(0.0, 0.007, 0.0))
 		var faces := PackedVector3Array()
-		for e in (leaves[0] as Dictionary)["geos"]:
-			for xf in (leaves[0] as Dictionary)["xforms"]:
+		for e: Variant in (leaves[0] as Dictionary)["geos"]:
+			for xf: Variant in (leaves[0] as Dictionary)["xforms"]:
 				faces.append_array((xf as Transform3D) * ((e as Dictionary)["geo"] as Props.Tris).v)
 		# cast on as the work casts ([method Work._ray_mesh]: in centimeters)
 		var iron := Work._ray_mesh(faces)
@@ -1454,7 +1454,7 @@ func _stones() -> bool:
 	var heap := Props.build(things[1], mats, 3)
 	var colors := {}
 	var stray := 0
-	for m in heap["meshes"]:
+	for m: Variant in heap["meshes"]:
 		var mi: MeshInstance3D = m
 		var col := str((mi.material_override as ShaderMaterial).get_shader_parameter("color"))
 		var arr := (mi.mesh as ArrayMesh).surface_get_arrays(0)
@@ -1477,7 +1477,7 @@ func _stones() -> bool:
 	_ok(stray == 0, "%d vertices do not know their copy's middle" % stray)
 	(heap["node"] as Node).free()
 	var fixed_thing: Dictionary = (things[1] as Dictionary).duplicate(true)
-	for fp in fixed_thing["parts"]:
+	for fp: Variant in fixed_thing["parts"]:
 		if (fp as Dictionary).get("work") is Dictionary and bool(((fp as Dictionary)["work"] as Dictionary).get("loose", false)):
 			(fp as Dictionary).erase("work")
 	var fixed := Props.build(fixed_thing, mats, 3)
@@ -1512,7 +1512,7 @@ func _stones() -> bool:
 func _lumps(xforms: Array, bounds: Dictionary) -> Array:
 	var tall := float(bounds["high"]) - float(bounds["low"])
 	var out: Array = []
-	for x in xforms:
+	for x: Variant in xforms:
 		var xf: Transform3D = x
 		var s := xf.basis.get_scale().x
 		out.append([xf * Vector3(0.0, float(bounds["low"]) + tall * 0.5, 0.0), float(bounds["girth"]) * s, tall * s * 0.5])
@@ -1552,7 +1552,7 @@ func _perched(lumps: Array) -> int:
 ## the dish's floor height, meters.
 func _through_wall(lumps: Array, floor: float, walls: Dictionary) -> int:
 	var n := 0
-	for l in lumps:
+	for l: Variant in lumps:
 		var p: Vector3 = l[0]
 		if p.y - floor - float(l[2]) < float(walls["top"]) and Vector2(p.x, p.z).length() + float(l[1]) > float(walls["radius"]) \
 			+ 0.001:
@@ -1564,14 +1564,14 @@ func _through_wall(lumps: Array, floor: float, walls: Dictionary) -> int:
 ## odd count of its surfaces above the point ([method Work._inside]).
 func _in_solid(lumps: Array, solid: TriangleMesh) -> int:
 	var n := 0
-	for l in lumps:
+	for l: Variant in lumps:
 		var p: Vector3 = l[0]
 		var a := float(l[1]) * 0.9
 		var pts: Array = [p + Vector3(0.0, -float(l[2]) * 0.8, 0.0)]
 		for k in 8:
 			var d := Vector2.from_angle(TAU * k / 8.0) * a
 			pts.append(p + Vector3(d.x, 0.0, d.y))
-		for q in pts:
+		for q: Variant in pts:
 			if Work._inside(solid, q):
 				n += 1
 				break
@@ -1605,7 +1605,7 @@ func _retired_heap(n: int, jit: float, radius: float, bounds: Dictionary, rng: R
 			var q := Vector2.from_angle(rng.randf() * TAU) * radius * sqrt(rng.randf())
 			var y := hh
 			var held := 0.0
-			for e in laid:
+			for e: Variant in laid:
 				var touch := (girth * s + float(e[2])) * 0.9
 				var d := q.distance_to(Vector2(e[0].x, e[0].z))
 				if d < touch:
@@ -1682,7 +1682,7 @@ func _card_stock() -> bool:
 	_ok(not fresh.contains("#2b1d3c"), "control: a stock no earlier episode used is in the prompt")
 	_ok(not TablePrompts.dice(1).has("stock"), "a die still decides the card stock")
 	# The name reads on any stock: an ink that does not is moved until it does, either way round...
-	for pair in [["#14121a", "#1d1a2b"], ["#efe6d2", "#f2e4c4"], ["#7a7a7a", "#808080"]]:
+	for pair: Variant in [["#14121a", "#1d1a2b"], ["#efe6d2", "#f2e4c4"], ["#7a7a7a", "#808080"]]:
 		_ok(Colors.contrast(Color.html(pair[1]), Color.html(pair[0])) < TableLook.INK_CONTRAST,
 			"control: %s on %s already reads" % [pair[1], pair[0]])
 		var f: Dictionary = TableLook.sanitize_look({"frame": {"stock": pair[0], "ink": pair[1]}})["frame"]
@@ -1693,11 +1693,11 @@ func _card_stock() -> bool:
 	_ok(String(kept["ink"]) == "#3A2A20", "a readable ink was changed: %s" % kept["ink"])
 	# The booklet is printed in the card's colors: its page is the stock, a dark one included, and its
 	# type reads on it (the last look's ink and accent do not, as written)
-	for look in [{"frame": {"stock": "#1b2a3f", "ink": "#e9dcc0", "accent": "#c9a227"}},
+	for look: Variant in [{"frame": {"stock": "#1b2a3f", "ink": "#e9dcc0", "accent": "#c9a227"}},
 			{"frame": {"stock": "#efe6d2", "ink": "#3a2a20", "accent": "#7a2e3a"}},
 			{"frame": {"stock": "#16131c", "ink": "#2a2433", "accent": "#3a2f45"}}]:
 		var stock := Colors.color(String((look["frame"] as Dictionary)["stock"]))
-		for shade in [0.0, 1.0]:
+		for shade: Variant in [0.0, 1.0]:
 			var col := CardFaces.page_colors(look, shade)
 			var paper: Color = col["paper"]
 			_ok(Colors.contrast(paper, stock) < 1.15, "the booklet page %s is not the card's stock %s"
@@ -1727,7 +1727,7 @@ func _card_frame() -> bool:
 		"the picture's window leaves no border or no band for the numeral and the name: %s" % str(win))
 		# the ornament's room: with every frame style, the window leaves the ornament's line, its own band and the frame's
 		# outermost rule - the picture's rules never touch the ornament
-	for style in TableLook.FRAMES:
+	for style: Variant in TableLook.FRAMES:
 		if style in ["borderless", "written"]:
 			continue  # no border to keep: _borderless, and written_card_check
 		var orn := {"frame": {"style": style, "ornament": "beads"}}
@@ -1743,9 +1743,9 @@ func _card_frame() -> bool:
 		"control: a wider frame keeps no more room than a thin one")
 	var room := win.size.x - sz.x * 0.06 * 2.0
 	var worst := {"size": 999, "name": "", "face": ""}
-	for f in Fonts.FACES:
+	for f: Variant in Fonts.FACES:
 		var face := Fonts.face(String(f))
-		for c in FixtureDeck.cards():
+		for c: Variant in FixtureDeck.cards():
 			# set as the card sets it: the capital faces in capitals
 			var name := String((c as Dictionary)["name"])
 			if String(f) in ["roman", "deco", "sign", "typed"]:
@@ -1768,19 +1768,19 @@ func _card_frame() -> bool:
 	var slivers := Geometry2D.intersect_polygons(disc, oval).filter(func(q: PackedVector2Array) -> bool:
 		return Geometry2D.triangulate_polygon(q).is_empty())
 	_ok(not slivers.is_empty(), "the control: the grazing disc no longer leaves a sliver - find another")
-	for q in slivers:
+	for q: Variant in slivers:
 		_ok(not CardFaces.drawable(q), "the sliver an oval window left is called drawable")
 	_ok(CardFaces.placeholder_pieces(oval_r, [], 253, oval).all(func(e: Array) -> bool: return CardFaces.drawable(e[0])),
 		"the picture still to come on that oval draws the sliver")
 	_ok(CardFaces.drawable(PackedVector2Array([Vector2.ZERO, Vector2(10, 0), Vector2(0, 10)])),
 		"a plain triangle is not drawable")
 	var undrawable := 0
-	for shape in TableLook.WINDOWS:
+	for shape: Variant in TableLook.WINDOWS:
 		var look := TableLook.sanitize_look({"window": shape})
-		for back in [false, true]:
+		for back: Variant in [false, true]:
 			var r := CardFaces.window(back, look)
 			for seed in 200:
-				for piece in CardFaces.placeholder_pieces(r, [], seed, CardFaces.outline(String(shape), r)):
+				for piece: Variant in CardFaces.placeholder_pieces(r, [], seed, CardFaces.outline(String(shape), r)):
 					undrawable += 0 if CardFaces.drawable(piece[0]) else 1
 	_ok(undrawable == 0, "%d pieces of a picture still to come cannot be drawn" % undrawable)
 	print("cards_check: card frame - a border round every bordered style; the smallest name %s in %s at %d px"
@@ -1804,7 +1804,7 @@ func _borderless() -> bool:
 		and String(f["corners"]) == "round",
 		"a borderless look keeps a window shape or an ornament, or loses its corners: %s" % str(f))
 	var sz := Vector2(CardFaces.face_px(look))
-	for back in [false, true]:
+	for back: Variant in [false, true]:
 		_ok(CardFaces.window(back, look) == Rect2(Vector2.ZERO, sz), "a borderless %s's painting is not the whole card"
 			% ("back" if back else "face"))
 	_ok(CardFaces.front_window(look, true) == Rect2(Vector2.ZERO, sz), "a borderless card with details cuts its painting short")
@@ -1814,9 +1814,9 @@ func _borderless() -> bool:
 	var boxes := CardFaces.type_boxes(look)
 	var band: Rect2 = boxes["name"]
 	var worst := {"size": 999, "name": "", "face": ""}
-	for fk in Fonts.FACES:
+	for fk: Variant in Fonts.FACES:
 		var face := Fonts.face(String(fk))
-		for c in FixtureDeck.cards():
+		for c: Variant in FixtureDeck.cards():
 			var name := String((c as Dictionary)["name"])
 			if String(fk) in ["roman", "deco", "sign", "typed"]:
 				name = name.to_upper()
@@ -1860,7 +1860,8 @@ func _borderless() -> bool:
 			"ink": "#" + Color(rng.randf(), rng.randf(), rng.randf()).to_html(false)}})
 		var stock := Colors.color(String(d["frame"]["stock"]))
 		var ink := Colors.color(String(d["frame"]["ink"]))
-		for want in [[TableLook.TEXT_CONTRAST, TableLook.VEIL_HEAVIEST], [TableLook.PANEL_CONTRAST, TableLook.PANEL_HEAVIEST]]:
+		for want: Variant in [[TableLook.TEXT_CONTRAST, TableLook.VEIL_HEAVIEST],
+			[TableLook.PANEL_CONTRAST, TableLook.PANEL_HEAVIEST]]:
 			var v := TableLook.veil_of(ink, stock, want[0], want[1])
 			var a := float(v["alpha"])
 			heavy += 1 if a > float(want[1]) + 1e-6 else 0
@@ -1931,7 +1932,7 @@ func _title_screen() -> bool:
 		% str(two))
 	if two.size() == 2:
 		_ok(String(two[0]["text"]) + " " + String(two[1]["text"]) == long_name, "the two lines are not the name")
-		for l in two:
+		for l: Variant in two:
 			_ok(face.get_string_size(String(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(l["size"])).x <= room,
 				"a line of the long name runs wider than the frame allows")
 	# The color is the set dresser's, kept as written; anything else reads as the default
@@ -1940,7 +1941,7 @@ func _title_screen() -> bool:
 		== "deep ink on pale straw",
 		"the set dresser's color was not kept: %s" % str(spec["title"]))
 	var cream := Colors.color(TitleCard.INK)
-	for junk in [{"color": "red"}, {"color": "#12345"}, {"color": 7}, {"colour": "#1d2f5c"}, "#1d2f5c", null]:
+	for junk: Variant in [{"color": "red"}, {"color": "#12345"}, {"color": 7}, {"colour": "#1d2f5c"}, "#1d2f5c", null]:
 		var j := TableLook.sanitize_table({"title": junk}, {})
 		_ok((j["title"] as Dictionary).is_empty() and TableLook.title_ink(j) == cream, "a title of %s was kept" % str(junk))
 	_ok(TableLook.title_ink(TableLook.default_table({"candles": 1}, 3)) == cream,
@@ -1948,8 +1949,8 @@ func _title_screen() -> bool:
 	# The shade: every color reads against its own - two-sided, the ink itself as its shade reads against nothing
 	var worst := INF
 	for h in 12:
-		for v in [0.05, 0.3, 0.45, 0.5, 0.55, 0.7, 0.95]:
-			for sat in [0.0, 0.6, 1.0]:
+		for v: Variant in [0.05, 0.3, 0.45, 0.5, 0.55, 0.7, 0.95]:
+			for sat: Variant in [0.0, 0.6, 1.0]:
 				var ink := Color.from_hsv(h / 12.0, sat, v)
 				worst = minf(worst, Colors.contrast(ink, TitleCard.shade(ink)))
 	_ok(worst >= TableLook.INK_CONTRAST, "a name's shade reads against it at only %.2f" % worst)
@@ -2011,7 +2012,7 @@ func _candles() -> bool:
 		var box: AABB = b["size"]
 		_ok(absf(box.position.y) < 0.0005, "%s does not stand on the cloth (%.4f)" % [things[i]["name"], box.position.y])
 		var bad := 0
-		for m in b["meshes"]:
+		for m: Variant in b["meshes"]:
 			var arr := ((m as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var nn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
@@ -2043,10 +2044,10 @@ func _candles() -> bool:
 	# The candelabra: a flame in every cup, round the stem, as high as its tapers
 	var w5: Array = (built[3] as Dictionary)["wicks"]
 	var axis := Vector2.ZERO           # the stem: the flames' middle (a five-armed thing's box is not)
-	for w in w5:
+	for w: Variant in w5:
 		axis += Vector2((w as Vector3).x, (w as Vector3).z) / float(maxi(w5.size(), 1))
 	var placed := 0
-	for w in w5:
+	for w: Variant in w5:
 		var q: Vector3 = w
 		placed += 1 if absf(Vector2(q.x, q.z).distance_to(axis) - 0.08) < 0.006 and absf(q.y - 0.244) < 0.006 else 0
 	_ok(w5.size() == 5 and placed == 5,
@@ -2076,7 +2077,7 @@ func _candles() -> bool:
 			"copies": {"ring": {"count": 24, "radius": 20}}}]}]}, ["#112233"])
 	var leaves := func(parts: Array, f: Callable) -> int:
 		var c := 0
-		for q in parts:
+		for q: Variant in parts:
 			c += int(f.call((q as Dictionary)["parts"], f)) if (q as Dictionary).has("parts") else 1
 		return c
 	var nested := int(leaves.call((deep["things"][0] as Dictionary)["parts"], leaves))
@@ -2089,11 +2090,11 @@ func _candles() -> bool:
 		deep["materials"], 5)
 	var per := ((one["meshes"][0] as MeshInstance3D).mesh as ArrayMesh).surface_get_array_len(0)
 	var total := 0
-	for m in rep["meshes"]:
+	for m: Variant in rep["meshes"]:
 		total += ((m as MeshInstance3D).mesh as ArrayMesh).surface_get_array_len(0)
 	_ok(total > 0 and total <= per * Props.MAX_INSTANCES, "24 copies of 24 copies made %d balls (a thing makes %d at most)"
 		% [total / maxi(per, 1), Props.MAX_INSTANCES])
-	for b in built + [rep, one]:
+	for b: Variant in built + [rep, one]:
 		((b as Dictionary)["node"] as Node).free()
 	# the set dresser is told all of it
 	var words := Props.describe()
@@ -2108,7 +2109,7 @@ func _candles() -> bool:
 ## and the band fall said in the numbers the view gives. Control: a level picture puts that band in its bottom quarter.
 func _room_prompt() -> bool:
 	var lying := true
-	for seed in [1, 77, 1234, 98765]:
+	for seed: Variant in [1, 77, 1234, 98765]:
 		var v := TableLook.backdrop_view(seed)
 		var b: Array = v["band"]
 		var a0 := TableLook.backdrop_share(v, float(b[0]))
@@ -2149,7 +2150,7 @@ func _cloth_prompt() -> bool:
 	var plan := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, TableLook.FRAMES, [], FixtureDeck.cards())["prompt"])
 	_ok(plan.contains("the bare material, dry"), "the producer is not told the surface is the bare material, dry")
 	var cloth := Vector2(1.2, 0.72)
-	for pic in [Vector2(1024, 1024), Vector2(1536, 1024), Vector2(1024, 1536), Vector2(2048, 800)]:
+	for pic: Variant in [Vector2(1024, 1024), Vector2(1536, 1024), Vector2(1024, 1536), Vector2(2048, 800)]:
 		var crop := Tables.cloth_crop(pic, cloth)
 		# meters a pixel across and down: equal, and the crop inside the picture
 		var across: float = cloth.x / (crop.size.x * pic.x)
@@ -2206,7 +2207,7 @@ func _familiar() -> bool:
 	var p := CardReading.parse(script)
 	var who: Array = []
 	var star := ""
-	for q in Manuscript.passages(String(p["speakable"])):
+	for q: Variant in Manuscript.passages(String(p["speakable"])):
 		if not Manuscript.unspoken(String((q as Dictionary)["text"])).strip_edges().is_empty():
 			who.append(String((q as Dictionary)["speaker"]))
 			if String((q as Dictionary)["text"]).contains("The Star"):
@@ -2218,7 +2219,7 @@ func _familiar() -> bool:
 		"a cue's words are among the words the table follows")
 	_ok(String(p["speakable"]).count("action-hold") == 5, "a table's rest was lost among the cues (its settle and 4 actions)")
 	var naive := ""
-	for q in Manuscript.passages("\n\n".join(PackedStringArray(texts)).replace(" <!-- speaker: Familiar --> ",
+	for q: Variant in Manuscript.passages("\n\n".join(PackedStringArray(texts)).replace(" <!-- speaker: Familiar --> ",
 		"\n<!-- speaker: Familiar -->\n")):
 		if String((q as Dictionary)["text"]).contains("The Star"):
 			naive = String((q as Dictionary)["speaker"])
@@ -2245,7 +2246,7 @@ func _archive() -> bool:
 	var brief := "A brief. \"Hello, my loves\" opens every episode. Its last words are \"Go and do the thing.\""
 	var deck := FixtureDeck.cards()
 	var names: Array = []
-	for c in deck:
+	for c: Variant in deck:
 		names.append(String((c as Dictionary)["name"]))
 	var plan := {"episode_title": "THIS-TITLE", "audience": "everyone", "topic": "waiting",
 		"premise": "THIS-PREMISE", "reader_mood": "calm", "running_bit": "THIS-BIT",
@@ -2257,7 +2258,7 @@ func _archive() -> bool:
 	var ep := TableEpisode.open(show, 4242)
 	ep.write_json("plan", plan)
 	var drawn: Array = []
-	for nm in ["The Tower", "The Star", "The Moon"]:
+	for nm: Variant in ["The Tower", "The Star", "The Moon"]:
 		drawn.append({"name": nm, "reversed": false, "jumper": false, "meaning": "m"})
 	ep.write_json("draw", {"seed": 4242, "cards": drawn})
 	for k in range(1, 4):
@@ -2277,7 +2278,7 @@ func _archive() -> bool:
 	_ok(not alone.contains("EARLIER EPISODES") and not alone.contains("\"habits\""),
 		"a producer with no earlier episodes is shown some, or asked for their habits")
 	_ok(not (designer.call(1) as String).contains("EARLIER DECKS"), "a designer with no earlier decks is shown one")
-	for who in ["intro", "1", "close"]:
+	for who: Variant in ["intro", "1", "close"]:
 		_ok(not String(prod.say_prompt(who)["prompt"]).contains("HOW EARLIER"),
 			"a reader alone in its show is told what earlier ones said (%s)" % who)
 	# An earlier episode beside it
@@ -2312,7 +2313,8 @@ func _archive() -> bool:
 		"an episode is its own history")
 	# The producer: every choice the earlier one made, and the habits asked for
 	var pp := producer.call() as String
-	for mark in ["OLD-TITLE", "OLD-PREMISE", "OLD-MOOD", "OLD-BIT", "OLD-STYLE", "OLD-ART-1", "OLD-ART-3", "#123456", "OLD-CLOTH",
+	for mark: Variant in ["OLD-TITLE", "OLD-PREMISE", "OLD-MOOD", "OLD-BIT", "OLD-STYLE", "OLD-ART-1", "OLD-ART-3", "#123456",
+		"OLD-CLOTH",
 		"OLD-ROOM", "OLD-LIGHT", "OLD-SPREAD"]:
 		_ok(pp.contains(mark), "the producer is not shown the earlier episode's %s" % mark)
 	_ok(pp.contains("\"habits\"") and pp.contains("THE SHOW'S HABITS"), "the producer is not asked to name the show's habits")

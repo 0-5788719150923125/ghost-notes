@@ -30,11 +30,11 @@ extends SceneTree
 ##   PenPace.REST_MOST]; and before the words of a write a page is turned for. Controls: where the pen keeps up, a script voiced
 ##   already (its silences counted) and a drawing that fits under what is on the page each leave the script as it was.
 ## - The desk is seen whole first ([method PenPart._first_floor]): a write at the first word begins only after the desk has been
-##   seen for [constant float(m.dk.pen().setting("desk_seen"))], the camera wide till then (control: a desk with no floor begins
-##   on its word). The hand settles through a long wait ([method PenWay.settled]): on the page beside where it stopped
-##   (control: before a page turns it leaves the pad), the nib low and its drift nearly gone, readjusting its hold now and then
-##   and still between ([method Pen.readjust]; control: a held pen's sway never stops), lifted again before it sets off (control:
-##   a short wait is waited out held up).
+##   seen for [constant float((m.dk as DeskPart).pen().setting("desk_seen"))], the camera wide till then (control: a desk with no
+##   floor begins on its word). The hand settles through a long wait ([method PenWay.settled]): on the page beside where it
+##   stopped (control: before a page turns it leaves the pad), the nib low and its drift nearly gone, readjusting its hold now and
+##   then and still between ([method Pen.readjust]; control: a held pen's sway never stops), lifted again before it sets off
+##   (control: a short wait is waited out held up).
 ## - Live, nothing runs on words not said yet ([method EpisodePace.way]: a word not heard has no time): handed a sentence
 ##   at a time, through a pause before the next arrives the pen is no further on than with every word's time known (control: a
 ##   desk guessing unheard words a steady [constant PenPlan.EST_WORD] apart from the last heard runs on).
@@ -118,7 +118,7 @@ func _acts(extra := []) -> Dictionary:
 func _ink() -> Dictionary:
 	var it := WorkInk.item("tex", TEX)
 	var rec: Dictionary = {}
-	for r in _doc["items"]:
+	for r: Variant in _doc["items"]:
 		if String((r as Dictionary)["id"]) == "pyth":
 			rec = (r as Dictionary).duplicate(true)
 	rec["id"] = String(it["id"])
@@ -127,7 +127,7 @@ func _ink() -> Dictionary:
 
 func _kinds(actions: Array) -> PackedStringArray:
 	var out := PackedStringArray()
-	for a in actions:
+	for a: Variant in actions:
 		out.append(String((a as Dictionary)["kind"]))
 	return out
 
@@ -135,7 +135,7 @@ func _kinds(actions: Array) -> PackedStringArray:
 func _lesson() -> void:
 	var parsed := CardReading.parse(SCRIPT)
 	var cue := {}
-	for c in parsed["cues"]:
+	for c: Variant in parsed["cues"]:
 		cue[String((c as Dictionary)["name"])] = int(c["si"])
 	var got := EpisodeDeskPart.lesson_of(_acts(), _ink(), parsed, 0, 3)
 	var acts: Array = got["actions"]
@@ -175,24 +175,25 @@ func _lesson() -> void:
 func _struck() -> void:
 	var rows := [[0.0, 0.0, 200.0], [0.0, 210.0, 230.0], [3.0, 40.0, 46.0], [14.5, 0.0, 120.0], [29.0, 0.0, 60.0]]
 	var glyphs: Array = []
-	for r in rows:
+	for r: Variant in rows:
 		glyphs.append({"y": r[0], "x": r[1], "w": float(r[2]) - float(r[1])})
 	var m := EpisodeDeskPart.made()
-	m.pg.state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = LegalPad.new()
 	var write := {"kind": "pad-text", "id": "r", "at": Vector2(100.0, 200.0), "k": 1.0, "w": 230.0, "h": 8.0, "d": 40.0}
-	m.pg.state.records = {"r": {"glyphs": glyphs}, "one": {"glyphs": glyphs.slice(0, 2)}}
-	m.pg.state.actions = [write, {"kind": "strike", "of": 0, "write": 1.0},
+	(m.pg as PagePart).state.records = {"r": {"glyphs": glyphs}, "one": {"glyphs": glyphs.slice(0, 2)}}
+	(m.pg as PagePart).state.actions = [write, {"kind": "strike", "of": 0, "write": 1.0},
 		(write.duplicate() as Dictionary).merged({"id": "one"}, true),
 		{"kind": "strike", "of": 2, "write": 1.0}]
-	var path = m.pg.state.struck_path(m.pg.state.actions[1])
+	var path := (m.pg as PagePart).state.struck_path((m.pg as PagePart).state.actions[1])
 	_ok(path.size() == 6, "a block of three rows is crossed out row by row, its subscript no row (%d points)" % path.size())
 	_ok(path.size() == 6 and path[1].y < path[2].y and path[3].y < path[4].y and path[0].x < path[1].x and path[2].x < path[3].x
 		and path[4].x < path[5].x, "each row is its own stroke, left to right, the rows taken top down")
-	_ok(m.pg.state.struck_path(m.pg.state.actions[3]).size() == 2, "CONTROL: a record of one row is one stroke")
+	_ok((m.pg as PagePart).state.struck_path((m.pg as PagePart).state.actions[3]).size() == 2,
+		"CONTROL: a record of one row is one stroke")
 	var half := PageState.along(path, 0.5)
 	_ok(half.size() < path.size() and half[half.size() - 1].y < path[path.size() - 1].y,
 		"part of the way, only the first rows are drawn")
-	m.pg.state.pad.free()
+	(m.pg as PagePart).state.pad.free()
 	m.format.free()
 
 
@@ -219,7 +220,7 @@ func _played() -> void:
 	feed.intro_hold = 1.0
 	var m := EpisodeDeskPart.made()
 	m.format.feed = feed
-	m.pg.state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = LegalPad.new()
 	m.load_episode({"dir": DIR, "seed": 3, "plan": {}}, script)
 	var parsed := CardReading.parse(script)
 	var words: Array = []
@@ -227,12 +228,12 @@ func _played() -> void:
 	for i in spoken.size():
 		var t0 := 2.0 + float(i) * 0.4
 		words.append({"text": spoken[i], "t0": t0, "t1": t0 + 0.32})
-	m.pg.state.now = 0.0
+	(m.pg as PagePart).state.now = 0.0
 	m.format.take_words(words)
 	var cue := {}
-	for c in parsed["cues"]:
+	for c: Variant in parsed["cues"]:
 		cue[String((c as Dictionary)["name"])] = int(c["si"])
-	var start := float(m.pen_part._plan[0]["start"])
+	var start := float((m.pen_part as PenPart)._plan[0]["start"])
 	var said := float((words[int(cue["square"])] as Dictionary)["t0"])
 	var soonest := float((words[int(cue["square"]) - int(PenPace.AHEAD_MOST)] as Dictionary)["t0"])
 	_ok(absf(start - soonest) < 0.01,
@@ -246,62 +247,66 @@ func _played() -> void:
 	# ...a pen drawn evenly over its words, the same ink and words
 	var plain := EpisodeDeskPart.made()
 	plain.format.feed = feed
-	plain.pg.state.pad = LegalPad.new()
+	(plain.pg as PagePart).state.pad = LegalPad.new()
 	plain.load_episode({"dir": DIR, "seed": 3, "plan": {}}, script)
-	var map: PackedVector2Array = (m.pg.state.actions[0] as Dictionary)["map"]
-	(plain.pg.state.actions[0] as Dictionary)["map"] = PackedVector2Array([Vector2.ZERO,
-		Vector2(float(((m.pg.state.actions[0] as Dictionary)["own"] as PackedInt32Array).size()), 1.0)])
-	plain.pg.state.now = 0.0
+	var map: PackedVector2Array = ((m.pg as PagePart).state.actions[0] as Dictionary)["map"]
+	((plain.pg as PagePart).state.actions[0] as Dictionary)["map"] = PackedVector2Array([Vector2.ZERO,
+		Vector2(float((((m.pg as PagePart).state.actions[0] as Dictionary)["own"] as PackedInt32Array).size()), 1.0)])
+	(plain.pg as PagePart).state.now = 0.0
 	plain.format.take_words(words)
 	var even := _audit_of(plain, 0, words, map)
 	_ok(float(even["behind"]) > 1.0, "CONTROL: a pen drawn evenly over its words, not matched to them, falls behind (%.2f s)"
 		% even["behind"])
-	plain.pg.state.pad.free()
+	(plain.pg as PagePart).state.pad.free()
 	plain.format.free()
-	m.pg.state.now = (start + float(m.pen_part._plan[0]["end"])) * 0.5
-	var nib: PenWay.Nib = m.pen_part.pen_at()
-	var a: Dictionary = m.pg.state.actions[0]
+	(m.pg as PagePart).state.now = (start + float((m.pen_part as PenPart)._plan[0]["end"])) * 0.5
+	var nib: PenWay.Nib = (m.pen_part as PenPart).pen_at()
+	var a: Dictionary = (m.pg as PagePart).state.actions[0]
 	var box := Rect2((a["at"] as Vector2).x - 4.0, (a["at"] as Vector2).y - float(a["h"]) - 4.0, float(a["w"]) + 8.0,
 		float(a["h"]) + float(a["d"]) + 8.0)
 	_ok(box.has_point(nib.p) and nib.lift <= Pen.LIFT + 0.0001,
 		"the pen is on the formula's ink while it is written (%s in %s)" % [str(nib.p), str(box)])
 	# the pen lies at its place until it is picked up for its first stroke ([method PagePart._pick_up_pose])
-	var pick = m.pg._pick_up()
-	m.pg.state.now = pick.x
-	var lying = m.pg._lying(0)
+	var pick := (m.pg as PagePart)._pick_up()
+	(m.pg as PagePart).state.now = pick.x
+	var lying := (m.pg as PagePart)._lying(0)
 	var placed: Transform3D = m.page_st.pen_xf.call()
 	_ok(pick.x < INF and placed.is_equal_approx(lying), "the pen lies at its place until it is picked up (from %.2f s)" % pick.x)
 	_ok(pick.y <= start + 0.001, "the pick-up is over before the first stroke begins (%.2f s, the stroke at %.2f)"
 		% [pick.y, start])
-	m.pg.state.now = start
-	_ok(m.page_st.pen_xf.call().origin.distance_to(lying.origin) > 0.03,
+	(m.pg as PagePart).state.now = start
+	_ok((m.page_st.pen_xf.call() as Transform3D).origin.distance_to(lying.origin) > 0.03,
 		"CONTROL: as its first stroke begins, the pen is in hand, off its place")
-	_ok(m.pg.state.target_box(m.pg.state.actions[2]).size.x > 0.0, "the point finds the line its act names")
-	_ok(float(m.pen_part._plan[3]["start"]) >= float(m.pen_part._plan[0]["end"]), "the strike comes after the line it strikes")
+	_ok((m.pg as PagePart).state.target_box((m.pg as PagePart).state.actions[2]).size.x > 0.0,
+		"the point finds the line its act names")
+	_ok(float((m.pen_part as PenPart)._plan[3]["start"]) >= float((m.pen_part as PenPart)._plan[0]["end"]),
+		"the strike comes after the line it strikes")
 	# the Desk's rows: its number, chosen; its light the Environment's (a `mood` on the rows is no longer read)
-	var own_desk = m.pg.state.seed
-	var hand_was: Dictionary = (m.pg.state.strokes as Dictionary).duplicate(true)
-	m.dk.set_environment(Surroundings.sanitize({"elements": [{"kind": "light", "preset": "dusk"}]}))
+	var own_desk: Variant = (m.pg as PagePart).state.seed
+	var hand_was: Dictionary = ((m.pg as PagePart).state.strokes as Dictionary).duplicate(true)
+	(m.dk as DeskPart).set_environment(Surroundings.sanitize({"elements": [{"kind": "light", "preset": "dusk"}]}))
 	m.load_episode({"dir": DIR, "seed": 3, "plan": {}}, script, {"seed": 77, "mood": "candlelight"})
-	_ok(own_desk == 3 and m.pg.state.seed == 77 and String(m.pg.state.look["mood"]) == "dusk" and m.pg.state.strokes == hand_was,
-		"the rows' number is the desk's and its light the Environment's, never the rows' own `mood`; the hand is still the episode's (desk %d, then %d)" % [own_desk, m.pg.state.seed])
+	_ok(own_desk == 3 and (m.pg as PagePart).state.seed == 77 and String((m.pg as PagePart).state.look["mood"]) == "dusk"
+		and (m.pg as PagePart).state.strokes == hand_was,
+		"the rows' number is the desk's and its light the Environment's, never the rows' own `mood`; the hand is still the episode's (desk %d, then %d)" % [own_desk, (m.pg as PagePart).state.seed])
 	# ...chosen while it plays: the desk dressed again, the episode as it was
 	var subs := Words.new()
 	subs.document = {"source": script, "table": {"dir": DIR, "seed": 3, "plan": {}}, "format": {"seed": 77},
 		"environment": {"elements": [{"kind": "light", "preset": "dusk"}]}}
-	m.dk.state.subs = subs
-	m.dk.writing_lay_out()
-	var laid: Array = m.pg.state.actions
+	(m.dk as DeskPart).state.subs = subs
+	(m.dk as DeskPart).writing_lay_out()
+	var laid: Array = (m.pg as PagePart).state.actions
 	(subs.document["environment"] as Dictionary)["elements"] = [{"kind": "light", "preset": "candlelight"}]
 	(subs.document["format"] as Dictionary)["seed"] = 0
-	m.dk.writing_lay_out()
-	_ok(String(m.pg.state.look["mood"]) == "candlelight" and is_same(m.pg.state.actions, laid),
+	(m.dk as DeskPart).writing_lay_out()
+	_ok(String((m.pg as PagePart).state.look["mood"]) == "candlelight" and is_same((m.pg as PagePart).state.actions, laid),
 		"a light chosen while it plays dresses the desk again, the episode not loaded again")
-	_ok(m.pg.state.seed == 3, "CONTROL: rows with no number are the episode's own desk (%d)" % m.pg.state.seed)
+	_ok((m.pg as PagePart).state.seed == 3, "CONTROL: rows with no number are the episode's own desk (%d)"
+		% (m.pg as PagePart).state.seed)
 	subs.free()
-	m.pg.state.pad.free()
+	(m.pg as PagePart).state.pad.free()
 	m.format.free()
-	for f in ["acts.json", "ink.json"]:
+	for f: Variant in ["acts.json", "ink.json"]:
 		Files.remove(DIR.path_join(f))
 	Files.remove(DIR)
 
@@ -309,7 +314,7 @@ func _played() -> void:
 ## THE CAMERA WAITS FOR THE PEN: an opening said slowly before the first stroke is framed wide, though the episode has opened.
 func _framed() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
-	for pair in [["acts.json", _acts()], ["ink.json", _ink()]]:
+	for pair: Variant in [["acts.json", _acts()], ["ink.json", _ink()]]:
 		var f := FileAccess.open(DIR.path_join(String(pair[0])), FileAccess.WRITE)
 		f.store_string(JSON.stringify(pair[1]))
 		f.close()
@@ -319,12 +324,12 @@ func _framed() -> void:
 	feed.intro_hold = 1.0
 	var m := EpisodeDeskPart.made()
 	m.format.feed = feed
-	m.pg.state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = LegalPad.new()
 	m.load_episode({"dir": DIR, "seed": 3, "plan": {}}, script)
 	var parsed := CardReading.parse(script)
 	var spoken: PackedStringArray = parsed["spoken"]
 	var first := 0
-	for c in parsed["cues"]:
+	for c: Variant in parsed["cues"]:
 		if String((c as Dictionary)["name"]) == "square":
 			first = int(c["si"])
 	var words: Array = []
@@ -332,19 +337,19 @@ func _framed() -> void:
 	for i in spoken.size():
 		words.append({"text": spoken[i], "t0": t, "t1": t + 0.3})
 		t += 2.0 if i < first else 0.4
-	m.pg.state.now = 0.0
+	(m.pg as PagePart).state.now = 0.0
 	m.format.take_words(words)
-	var start := float(m.pen_part._plan[0]["start"])
-	m.pg.state.now = 12.0
+	var start := float((m.pen_part as PenPart)._plan[0]["start"])
+	(m.pg as PagePart).state.now = 12.0
 	var wide: float = m.desk_st.framing.call().k
-	m.pg.state.now = start + 0.5
+	(m.pg as PagePart).state.now = start + 0.5
 	var close: float = m.desk_st.framing.call().k
 	_ok(m.desk_st.opening.call() < 12.0 and start > 20.0 and wide == 0.0,
 		"the camera is wide through the talk before the first stroke (%.0f at 12 s, the stroke at %.1f s)" % [wide, start])
 	_ok(close == 1.0, "CONTROL: once the pen writes, the camera is close (%.0f)" % close)
-	m.pg.state.pad.free()
+	(m.pg as PagePart).state.pad.free()
 	m.format.free()
-	for f in ["acts.json", "ink.json"]:
+	for f: Variant in ["acts.json", "ink.json"]:
 		Files.remove(DIR.path_join(f))
 	Files.remove(DIR)
 
@@ -409,7 +414,7 @@ func _pinned_figure(tape: int, head: int) -> Dictionary:
 	var glyphs: Array = []
 	var paths: Array = []
 	var k := 0
-	for part in [["tape", tape], ["head", head]]:
+	for part: Variant in [["tape", tape], ["head", head]]:
 		var word := String(part[0])
 		for c in word.length():
 			glyphs.append({"c": word.unicode_at(c), "dp": 0.0, "f": "cmr12", "ht": 5.3, "k": k * 1000 + c + 1,
@@ -431,16 +436,16 @@ func _pinned() -> void:
 	var spoken: PackedStringArray = CardReading.parse(PINNED)["spoken"]
 	var m := EpisodeDeskPart.made()
 	_playing(m, PINNED, EpisodeDeskPart.VOICE_WORD, EpisodeDeskPart.VOICE_PAUSE)
-	var a: Dictionary = m.pg.state.actions[0]
+	var a: Dictionary = (m.pg as PagePart).state.actions[0]
 	var own: PackedInt32Array = a["own"]
-	var starts := PenPace.part_starts(m.pg.state.strokes[String(a["id"])], true)
+	var starts := PenPace.part_starts((m.pg as PagePart).state.strokes[String(a["id"])], true)
 	var map: PackedVector2Array = a["map"]
 	var head := PenPace.on_map(map, float(spoken.find("head") - own[0]))
 	_ok(starts.size() == 2 and PenPace.on_map(map, float(spoken.find("tape") - own[0])) <= starts[0] + 0.01
 		and absf(head - starts[1]) < 0.01,
 		"a drawing's labels are matched to the words naming them (the head's ink from %.2f, %.2f at its word)"
 			% [starts[1] if starts.size() == 2 else -1.0, head])
-	m.pg.state.pad.free()
+	(m.pg as PagePart).state.pad.free()
 	m.format.free()
 	var voiced := EpisodeDeskPart.voiced(PINNED, {"dir": DIR, "seed": 3, "plan": {}})
 	var quiets: Array = CardReading.parse(voiced)["quiets"]
@@ -454,10 +459,10 @@ func _pinned() -> void:
 		% [PenPace.LAG_OK, with_rest["behind"]])
 	_ok(float(without["behind"]) > PenPace.LAG_OK + 0.2, "CONTROL: played without it, the pen falls behind (%.2f s)"
 		% without["behind"])
-	for d in [rested, bare]:
-		(d as EpisodeDeskPart).pg.state.pad.free()
+	for d: Variant in [rested, bare]:
+		((d as EpisodeDeskPart).pg as PagePart).state.pad.free()
 		(d as EpisodeDeskPart).format.free()
-	for f in ["acts.json", "ink.json"]:
+	for f: Variant in ["acts.json", "ink.json"]:
 		Files.remove(DIR.path_join(f))
 	Files.remove(DIR)
 
@@ -465,21 +470,21 @@ func _pinned() -> void:
 ## How desk [param m]'s pen kept with its voice through write [param i] ([method PenPace.audit]), its words' times in
 ## [param words] as handed, on the write's own map or [param map].
 func _audit_of(m: EpisodeDeskPart, i: int, words: Array, map := PackedVector2Array()) -> Dictionary:
-	var a: Dictionary = m.pg.state.actions[i]
+	var a: Dictionary = (m.pg as PagePart).state.actions[i]
 	var said: Array = []
 	for k in (a["own"] as PackedInt32Array):
 		said.append(Vector2(float((words[k] as Dictionary)["t0"]), float((words[k] as Dictionary)["t1"])))
 	var times := PackedFloat32Array()
 	var drawn := PackedFloat32Array()
-	var was = m.pg.state.now
-	var t := float(m.pen_part._plan[i]["start"]) - 1.0
-	while t < float(m.pen_part._plan[i]["end"]) + 1.0:
-		m.pg.state.now = t
+	var was: Variant = (m.pg as PagePart).state.now
+	var t := float((m.pen_part as PenPart)._plan[i]["start"]) - 1.0
+	while t < float((m.pen_part as PenPart)._plan[i]["end"]) + 1.0:
+		(m.pg as PagePart).state.now = t
 		times.append(t)
-		drawn.append(m.pen_part._written(i))
+		drawn.append((m.pen_part as PenPart)._written(i))
 		t += 0.05
-	m.pg.state.now = was
-	return PenPace.audit(map if not map.is_empty() else a["map"], said, times, drawn, m.pen_part._length(i))
+	(m.pg as PagePart).state.now = was
+	return PenPace.audit(map if not map.is_empty() else a["map"], said, times, drawn, (m.pen_part as PenPart)._length(i))
 
 
 const LONG_TALK := "First we write a squared plus b squared equals c squared, and then we stop and say what each part of it means, slowly and in plain words, so that nothing on the page is a surprise when we come back to it later on, and every letter in it has a name we can say out loud before we go on to the next thing on the page."
@@ -518,11 +523,12 @@ class Unseen extends PenPart:
 func _own_pens() -> void:
 	var desk := EpisodeDeskPart.made()
 	var letter := LetterPart.made()
-	var dp = desk.dk.pen()
-	var lp = letter.dk.pen()
+	var dp := (desk.dk as DeskPart).pen()
+	var lp := (letter.dk as DeskPart).pen()
 	_ok(dp.setting("desk_seen") != null and bool(dp.setting("drawn_with_words")),
 		"the episode desk's pen: the desk seen first, a drawing done with its words (the control for the letter's)")
-	_ok(lp.setting("desk_seen") == null and not bool(lp.setting("drawn_with_words")) and letter.pen_part._first_floor() == -INF,
+	_ok(lp.setting("desk_seen") == null and not bool(lp.setting("drawn_with_words"))
+		and (letter.pen_part as PenPart)._first_floor() == -INF,
 		"a letter's pen is its own: no desk seen first, its drawings run on (%s)" % [lp.settings])
 	desk.format.free()
 	letter.format.free()
@@ -534,19 +540,21 @@ func _seen_first() -> void:
 	var script := _two(SHORT_TALK, false)
 	var m := EpisodeDeskPart.made()
 	var words := _playing(m, script, 0.4)
-	var floor = m.desk_st.opening.call() + float(m.dk.pen().setting("desk_seen")) + m.dk.camera_lead() + PagePart.PICK_UP
-	var start := float(m.pen_part._plan[0]["start"])
+	var floor: Variant = m.desk_st.opening.call() + float((m.dk as DeskPart).pen().setting("desk_seen")) \
+		+ (m.dk as DeskPart).camera_lead() + PagePart.PICK_UP
+	var start := float((m.pen_part as PenPart)._plan[0]["start"])
 	_ok(float((words[0] as Dictionary)["t0"]) < m.desk_st.opening.call() + 5.0 and start >= floor - 0.01,
 		"a write at the first word begins once the desk has been seen whole (%.1f s, the title gone at %.1f)"
 			% [start, m.desk_st.opening.call()])
-	m.pg.state.now = m.desk_st.opening.call() + float(m.dk.pen().setting("desk_seen")) - 0.5
+	(m.pg as PagePart).state.now = m.desk_st.opening.call() + float((m.dk as DeskPart).pen().setting("desk_seen")) - 0.5
 	_ok(m.desk_st.framing.call().k == 0.0, "the camera is wide while the desk is seen (%.0f)" % m.desk_st.framing.call().k)
 	var unseen := _with_pen(Unseen.new())
 	_playing(unseen, script, 0.4)
-	_ok(float(unseen.pen_part._plan[0]["start"]) < floor - 5.0, "CONTROL: a desk with no floor begins on its word (%.1f s)"
-		% float(unseen.pen_part._plan[0]["start"]))
-	for d in [m, unseen]:
-		(d as EpisodeDeskPart).pg.state.pad.free()
+	_ok(float((unseen.pen_part as PenPart)._plan[0]["start"]) < floor - 5.0,
+		"CONTROL: a desk with no floor begins on its word (%.1f s)"
+		% float((unseen.pen_part as PenPart)._plan[0]["start"]))
+	for d: Variant in [m, unseen]:
+		((d as EpisodeDeskPart).pg as PagePart).state.pad.free()
 		(d as EpisodeDeskPart).format.free()
 
 
@@ -555,10 +563,10 @@ func _settles() -> void:
 	_put(_two_acts(), _ink())
 	var m := EpisodeDeskPart.made()
 	_playing(m, _two(LONG_TALK), 0.4)
-	var end := float(m.pen_part._plan[0]["end"])
-	var go := float(m.pen_part._plan[1]["start"])
-	m.pg.state.now = (end + go) * 0.5
-	var at: PenWay.Nib = m.pen_part.pen_at()
+	var end := float((m.pen_part as PenPart)._plan[0]["end"])
+	var go := float((m.pen_part as PenPart)._plan[1]["start"])
+	(m.pg as PagePart).state.now = (end + go) * 0.5
+	var at: PenWay.Nib = (m.pen_part as PenPart).pen_at()
 	_ok(go - end > PenPart.SETTLE_WAIT + 2.0 and at.still > 0.99 and absf(at.lift - Pen.SETTLED_LIFT) < 0.0005,
 		"through a long wait the hand settles, the nib low (%.1f s of wait; %.3f m up, settled %.2f)"
 			% [go - end, at.lift, at.still])
@@ -568,14 +576,14 @@ func _settles() -> void:
 		held = maxf(held, Pen.drift(float(k) * 0.37, 3, Pen.REST_LIFT).length())
 		settled = maxf(settled, Pen.drift(float(k) * 0.37, 3, Pen.SETTLED_LIFT, 1.0).length())
 	_ok(settled < held * 0.05, "and its drift nearly gone (%.2f mm, held %.2f mm)" % [settled * 1000.0, held * 1000.0])
-	var stopped: Vector2 = m.pg.state.action_point(m.pg.state.actions[0], false)
+	var stopped: Vector2 = (m.pg as PagePart).state.action_point((m.pg as PagePart).state.actions[0], false)
 	_ok(at.p.x < DeskPart.PW and at.p.distance_to(stopped) < 150.0,
 		"it rests on the page beside where it stopped (%s, it stopped at %s)" % [str(at.p), str(stopped)])
-	(m.pg.state.actions[1] as Dictionary)["turn"] = true
-	m.pg.state.now = end + PenPart.PARK_AFTER + PenPart.PARK_EASE + 0.5
-	_ok(m.pen_part.pen_at().p.distance_to(PagePart.PARK) < 5.0,
-		"CONTROL: before a page turns, it leaves the pad (%s)" % str(m.pen_part.pen_at().p))
-	(m.pg.state.actions[1] as Dictionary)["turn"] = false
+	((m.pg as PagePart).state.actions[1] as Dictionary)["turn"] = true
+	(m.pg as PagePart).state.now = end + PenPart.PARK_AFTER + PenPart.PARK_EASE + 0.5
+	_ok((m.pen_part as PenPart).pen_at().p.distance_to(PagePart.PARK) < 5.0,
+		"CONTROL: before a page turns, it leaves the pad (%s)" % str((m.pen_part as PenPart).pen_at().p))
+	((m.pg as PagePart).state.actions[1] as Dictionary)["turn"] = false
 	# ...readjusting its hold now and then, the top more than the nib, and still between; a held pen sways all the time
 	var moving := 0
 	var held_moving := 0
@@ -601,21 +609,22 @@ func _settles() -> void:
 	_ok(moving > 36 and moving < 900 and longest > 3.0 and top > 2.0 and nib <= Pen.ADJUST_NIB * 1.5,
 		"a settled hand readjusts now and then and is still between (moving %d of 3600 frames, still %.1f s at most; the top within %.1f degrees, the nib %.2f mm)" % [moving, longest, top, nib * 1000.0])
 	_ok(held_moving > 3400, "CONTROL: a held pen's sway never stops (%d of 3600 frames)" % held_moving)
-	m.pg.state.now = go - PenPart.SETTLE_RISE * 0.2 - m.pen_part.state.way.reach(0, 1)
-	_ok(m.pen_part.pen_at().still < 0.3, "it lifts again before it sets off for the next (%.2f)" % m.pen_part.pen_at().still)
-	m.pg.state.pad.free()
+	(m.pg as PagePart).state.now = go - PenPart.SETTLE_RISE * 0.2 - (m.pen_part as PenPart).state.way.reach(0, 1)
+	_ok((m.pen_part as PenPart).pen_at().still < 0.3, "it lifts again before it sets off for the next (%.2f)"
+		% (m.pen_part as PenPart).pen_at().still)
+	(m.pg as PagePart).state.pad.free()
 	m.format.free()
 	var short := EpisodeDeskPart.made()
 	_playing(short, _two("First we write a squared plus b squared equals c squared, the rule for every right triangle."), 0.4)
-	var e := float(short.pen_part._plan[0]["end"])
-	var g := float(short.pen_part._plan[1]["start"])
-	short.pg.state.now = (e + g) * 0.5
-	var sat: PenWay.Nib = short.pen_part.pen_at()
+	var e := float((short.pen_part as PenPart)._plan[0]["end"])
+	var g := float((short.pen_part as PenPart)._plan[1]["start"])
+	(short.pg as PagePart).state.now = (e + g) * 0.5
+	var sat: PenWay.Nib = (short.pen_part as PenPart).pen_at()
 	_ok(g > e and g - e < PenPart.SETTLE_WAIT and sat.still == 0.0,
 		"CONTROL: a short wait (%.1f s) is waited out held up (%.3f m)" % [g - e, sat.lift])
-	short.pg.state.pad.free()
+	(short.pg as PagePart).state.pad.free()
 	short.format.free()
-	for f in ["acts.json", "ink.json"]:
+	for f: Variant in ["acts.json", "ink.json"]:
 		Files.remove(DIR.path_join(f))
 	Files.remove(DIR)
 
@@ -653,28 +662,28 @@ func _live() -> void:
 		t += 0.4 + (5.0 if i == first else 0.0)
 	var pause := float((words[first] as Dictionary)["t1"]) + 3.5
 	var shares := []
-	for d in [EpisodeDeskPart.made(), EpisodeDeskPart.made(), _with_pen(Guessing.new())]:
+	for d: Variant in [EpisodeDeskPart.made(), EpisodeDeskPart.made(), _with_pen(Guessing.new())]:
 		var m: EpisodeDeskPart = d
 		m.format.feed = ShowFeed.new()
 		m.format.feed.intro_hold = 1.0
-		m.pg.state.pad = LegalPad.new()
+		(m.pg as PagePart).state.pad = LegalPad.new()
 		m.load_episode({"dir": DIR, "seed": 3, "plan": {}}, script)
 		# the first desk knows every word's time; the others are handed the words up to the first sentence's end, as live -
 		# and, as a playing reading does, asked every half second as the time goes on
 		var handed: Array = words if shares.is_empty() else words.slice(0, first + 1)
-		m.pg.state.now = 0.0
-		while m.pg.state.now < pause:
+		(m.pg as PagePart).state.now = 0.0
+		while (m.pg as PagePart).state.now < pause:
 			m.format.take_words(handed)
-			m.pg.state.now = minf(m.pg.state.now + 0.5, pause)
+			(m.pg as PagePart).state.now = minf((m.pg as PagePart).state.now + 0.5, pause)
 		m.format.take_words(handed)
-		shares.append(m.pen_part._written(0))
-		m.pg.state.pad.free()
+		shares.append((m.pen_part as PenPart)._written(0))
+		(m.pg as PagePart).state.pad.free()
 		m.format.free()
 	_ok(float(shares[1]) <= float(shares[0]) + 0.05,
 		"live, through a pause before the next words arrive, the pen is no further on than knowing them (%.2f, known %.2f)"
 			% [shares[1], shares[0]])
 	_ok(float(shares[2]) > float(shares[0]) + 0.1, "CONTROL: a desk guessing unheard words as said runs on (%.2f)" % shares[2])
-	for f in ["acts.json", "ink.json"]:
+	for f: Variant in ["acts.json", "ink.json"]:
 		Files.remove(DIR.path_join(f))
 	Files.remove(DIR)
 
@@ -682,7 +691,7 @@ func _live() -> void:
 ## The episode's acts and ink, written to the test's folder.
 func _put(acts: Dictionary, ink: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
-	for pair in [["acts.json", acts], ["ink.json", ink]]:
+	for pair: Variant in [["acts.json", acts], ["ink.json", ink]]:
 		var f := FileAccess.open(DIR.path_join(String(pair[0])), FileAccess.WRITE)
 		f.store_string(JSON.stringify(pair[1]))
 		f.close()
@@ -690,7 +699,7 @@ func _put(acts: Dictionary, ink: Dictionary) -> void:
 
 func _cues(parsed: Dictionary) -> Dictionary:
 	var cue := {}
-	for c in parsed["cues"]:
+	for c: Variant in parsed["cues"]:
 		cue[String((c as Dictionary)["name"])] = int(c["si"])
 	return cue
 
@@ -701,7 +710,7 @@ func _playing(m: EpisodeDeskPart, script: String, word: float, pause := 0.0) -> 
 	var feed := ShowFeed.new()
 	feed.intro_hold = 1.0
 	m.format.feed = feed
-	m.pg.state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = LegalPad.new()
 	m.load_episode({"dir": DIR, "seed": 3, "plan": {}}, script)
 	var words: Array = []
 	var parsed := CardReading.parse(script)
@@ -712,14 +721,14 @@ func _playing(m: EpisodeDeskPart, script: String, word: float, pause := 0.0) -> 
 		t += _quiet_at(parsed, i)
 		words.append({"text": spoken[i], "t0": t, "t1": t + word * 0.8})
 		t += word + (pause if i < ends.size() and bool((ends[i] as Dictionary)["stop"]) else 0.0)
-	m.pg.state.now = 0.0
+	(m.pg as PagePart).state.now = 0.0
 	m.format.take_words(words)
 	return words
 
 
 ## The silence the voice is given before spoken word [param si] of [param parsed], 0 for none.
 func _quiet_at(parsed: Dictionary, si: int) -> float:
-	for q in parsed["quiets"]:
+	for q: Variant in parsed["quiets"]:
 		if int((q as Dictionary)["si"]) == si:
 			return float(q["s"])
 	return 0.0
@@ -741,7 +750,7 @@ func _paced() -> void:
 	var light := {"items": [_figure(GRID_SVG, 8)], "fonts": {}}
 	var parsed := CardReading.parse(PACED)
 	var cue := _cues(parsed)
-	var reader := CardReading.parse(GRID_WORDS)["spoken"].size() as int
+	var reader := (CardReading.parse(GRID_WORDS)["spoken"] as PackedStringArray).size()
 	var voiced := parsed.duplicate()
 	EpisodeDeskPart._with_words(voiced, EpisodeDeskPart._word_ends(PACED))
 	var own: Array = EpisodeDeskPart.lesson_of(acts, light, voiced, 0, 3)["actions"]
@@ -757,19 +766,20 @@ func _paced() -> void:
 	var m := EpisodeDeskPart.made()
 	var words := _playing(m, PACED, 0.4)
 	var said := float((words[int(cue["grid"]) + reader - 1] as Dictionary)["t1"])
-	var write := float((m.pg.state.actions[0] as Dictionary)["write"])
-	var end := float(m.pen_part._plan[0]["end"])
+	var write := float(((m.pg as PagePart).state.actions[0] as Dictionary)["write"])
+	var end := float((m.pen_part as PenPart)._plan[0]["end"])
 	# (within a step of the way's grid)
-	_ok(write > said - float(m.pen_part._plan[0]["start"]) and end <= said + PenPace.STEP + 0.01 and end > said - 2.0,
+	_ok(write > said - float((m.pen_part as PenPart)._plan[0]["start"]) and end <= said + PenPace.STEP + 0.01 and end > said
+		- 2.0,
 		"the drawing is done with its words (%.2f s, its last word ends %.2f; %.1f s of ink)" % [end, said, write])
 	var on := _with_pen(RunsOn.new())
 	_playing(on, PACED, 0.4)
-	_ok(float(on.pen_part._plan[0]["end"]) > said + 1.0,
+	_ok(float((on.pen_part as PenPart)._plan[0]["end"]) > said + 1.0,
 		"CONTROL: a desk that draws on at the hand's pace ends past them (%.2f s)"
-		% float(on.pen_part._plan[0]["end"]))
-	on.pg.state.pad.free()
+		% float((on.pen_part as PenPart)._plan[0]["end"]))
+	(on.pg as PagePart).state.pad.free()
 	on.format.free()
-	m.pg.state.pad.free()
+	(m.pg as PagePart).state.pad.free()
 	m.format.free()
 	# another voice's line among its words is none of its own
 	var aside := CardReading.parse(ASIDE)
@@ -789,7 +799,7 @@ func _paced() -> void:
 	var ends := EpisodeDeskPart._word_ends(PACED)
 	var at_ends := not (heard["quiets"] as Array).is_empty()
 	var longest := 0.0
-	for q in heard["quiets"]:
+	for q: Variant in heard["quiets"]:
 		var si := int((q as Dictionary)["si"])
 		at_ends = at_ends and si > 0 and bool((ends[si - 1] as Dictionary)["stop"])
 		longest = maxf(longest, float(q["s"]))
@@ -812,7 +822,7 @@ func _paced() -> void:
 	_put({"acts": [square, tall]}, {"items": [pyth, _figure(TALL_SVG, 2, 100.0)], "fonts": _doc.get("fonts", {})})
 	_ok(EpisodeDeskPart.voiced(TURNED, pay) == TURNED,
 		"CONTROL: a drawing that fits under what is on the page leaves the script as it was")
-	for f in ["acts.json", "ink.json"]:
+	for f: Variant in ["acts.json", "ink.json"]:
 		Files.remove(DIR.path_join(f))
 	Files.remove(DIR)
 

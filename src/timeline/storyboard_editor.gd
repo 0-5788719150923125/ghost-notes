@@ -44,7 +44,10 @@ const HISTORY := 100
 const NEW_VERB := "flash"
 
 ## The raw tree shown.
-var data := {}
+var data := {}:
+	set(v):
+		data = v
+		TimelineList.tell(self)
 var read_only := false
 ## Shown under the toolbar when the tree cannot be changed here: why, and what to do about it.
 var banner := ""
@@ -80,6 +83,7 @@ var _refresh_again := false        # ...and an edit landed meanwhile: once more 
 
 func _ready() -> void:
 	add_to_group(TimelineDock.GROUP)
+	TimelineList.tell(self)
 	# over the stage and the subtitles, under the transport (120) and everything modal
 	layer = 110
 	_build()
@@ -90,6 +94,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	BottomDock.leave(self, CLAIM)
+	TimelineList.tell(self)
 
 
 ## Show [param p_data]. [param p_read_only] with [param p_banner] for one that cannot be changed
@@ -153,25 +158,10 @@ func selected() -> int:
 	return _sel
 
 
-## Every item in the order it comes, for the panel's Timeline card ([TimelineList],
-## [constant TimelineDock.GROUP]): each entry, then its verbs and flags - `{label, at (the song's
-## seconds), kind, group, item}` - read from the storyboard as it stands ([method Storyboard.timeline]).
+## Every item in the order it comes, for the panel's Timeline card ([TimelineList], [constant TimelineDock.GROUP]): each
+## entry, then its verbs and flags, read from the storyboard as it stands ([method Storyboard.timeline]).
 func timeline_items() -> Array:
-	var out: Array = []
-	var groups: Array = Storyboard.timeline(data).get("groups", [])
-	for gi in groups.size():
-		var g: Dictionary = groups[gi]
-		out.append({"label": String(g["label"]), "at": float(g["start"]), "kind": "group", "group": gi})
-		var its: Array = []
-		for l: Variant in g["lanes"]:
-			for it: Variant in (l as Dictionary)["items"]:
-				its.append(it)
-		its.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
-		for it: Variant in its:
-			out.append({"label": String((it as Dictionary).get("label", "")), "at": float(g["start"])
-				+ float((it as Dictionary)["at"]),
-				"kind": String((it as Dictionary)["kind"]), "group": gi, "item": it})
-	return out
+	return TimelineList.items_of(Storyboard.timeline(data))
 
 
 ## Row [param i] of [method timeline_items] pressed: its entry picked and shown (the show goes there), a verb picked in the

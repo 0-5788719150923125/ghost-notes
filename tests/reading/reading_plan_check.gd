@@ -40,7 +40,6 @@ extends SceneTree
 ## its libraries read exist.
 
 var _fails: Array = []
-var _plan: GDScript
 
 
 func _initialize() -> void:
@@ -49,7 +48,6 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
-	_plan = load("res://src/reading/reading_plan.gd") as GDScript
 	var ask := {"reader": "Ryan", "hesitate": true, "bare": 1.5, "outro": 3.0}
 	var text := "First line here. <!-- hesitation: 2 --> Then a pause.\n\n<!-- speaker: Judge -->\n" \
 		+ "Order in the court. <!-- hesitation --> Sit.\n\n<!-- speaker: Narrator -->\nBack to Ryan."
@@ -62,7 +60,7 @@ func _run() -> void:
 	_check_said()
 	_check_before(ask)
 	_check_paragraphs(ask)
-	for f in _fails:
+	for f: Variant in _fails:
 		printerr("FAIL: ", f)
 	print("reading_plan_check: %s" % ("ALL OK" if _fails.is_empty() else "%d FAILED" % _fails.size()))
 	quit(0 if _fails.is_empty() else 1)
@@ -70,46 +68,46 @@ func _run() -> void:
 
 func _check_pure(text: String, ask: Dictionary) -> void:
 	var asked := ask.duplicate(true)
-	var a: Dictionary = _plan.make(text, "", ask)
-	var b: Dictionary = _plan.make(text, "", ask)
+	var a: Dictionary = ReadingPlan.make(text, "", ask)
+	var b: Dictionary = ReadingPlan.make(text, "", ask)
 	_ok(var_to_str(a) == var_to_str(b), "the same words and the same ask planned two different readings")
 	_ok(ask == asked, "planning changed what it was asked: %s" % str(ask))
 	_ok((a["chunks"] as Array).size() == 5, "five sentences, five chunks (got %d)" % (a["chunks"] as Array).size())
 	var off := ask.duplicate()
 	off["hesitate"] = false
-	_ok(var_to_str(_plan.make(text, "", off)) != var_to_str(a), "control: Hesitate off planned the same reading")
+	_ok(var_to_str(ReadingPlan.make(text, "", off)) != var_to_str(a), "control: Hesitate off planned the same reading")
 
 
 func _check_reader(text: String, ask: Dictionary) -> void:
 	var who: Array = []
-	for p in _plan.passages(text, "", ask):
+	for p: Variant in ReadingPlan.passages(text, "", ask):
 		who.append(String((p as Dictionary)["speaker"]))
 	_ok(who == ["Ryan", "Judge", "Ryan"], "the passages went to %s - the reader's cue is not the reader's" % str(who))
 	var other := ask.duplicate()
 	other["reader"] = "Ada"
-	var first := String((_plan.passages(text, "", other)[0] as Dictionary)["speaker"])
+	var first := String((ReadingPlan.passages(text, "", other)[0] as Dictionary)["speaker"])
 	_ok(first == "Ada", "control: a reader asked as Ada read the opening as %s" % first)
-	var titled: Array = _plan.passages("The words.", "A Title", ask)
+	var titled: Array = ReadingPlan.passages("The words.", "A Title", ask)
 	_ok(not titled.is_empty() and String((titled[0] as Dictionary)["text"]).begins_with("# A Title"),
 		"the title is not announced first")
 
 
 func _check_rests(text: String, ask: Dictionary) -> void:
-	var segs: Array = _plan.passages(text, "", ask)
+	var segs: Array = ReadingPlan.passages(text, "", ask)
 	var holds: Array = []
-	for p in segs:
+	for p: Variant in segs:
 		holds.append((p as Dictionary)["holds"])
 	_ok(holds == [[2.0], [1.5], []], "each passage's rests are not its own: %s" % str(holds))
 	var rested: Array = []
-	for c in _plan.make(text, "", ask)["chunks"]:
-		for h in (c as Dictionary)["holds"]:
+	for c: Variant in ReadingPlan.make(text, "", ask)["chunks"]:
+		for h: Variant in (c as Dictionary)["holds"]:
 			if float((h as Dictionary)["sec"]) > 0.0:
 				rested.append([String((c as Dictionary)["speaker"]), float((h as Dictionary)["sec"])])
 	_ok(rested == [["Ryan", 2.0], ["Judge", 1.5]], "the chunks rest %s" % str(rested))
 	var off := ask.duplicate()
 	off["hesitate"] = false
 	var none: Array = []
-	for p in _plan.passages(text, "", off):
+	for p: Variant in ReadingPlan.passages(text, "", off):
 		none.append_array((p as Dictionary)["holds"])
 	_ok(none.is_empty(), "control: Hesitate off still rests %s" % str(none))
 
@@ -126,54 +124,54 @@ func _check_told(ask: Dictionary) -> void:
 ## Every token of [param text]'s plan the voice is told a rest follows, as [text, seconds].
 func _told(text: String, ask: Dictionary) -> Array:
 	var out: Array = []
-	for c in _plan.make(text, "", ask)["chunks"]:
-		for t in (c as Dictionary)["tokens"]:
+	for c: Variant in ReadingPlan.make(text, "", ask)["chunks"]:
+		for t: Variant in (c as Dictionary)["tokens"]:
 			if (t as Dictionary).has("rest_after"):
 				out.append([String((t as Dictionary)["text"]), float((t as Dictionary)["rest_after"])])
 	return out
 
 
 func _check_fade(ask: Dictionary) -> void:
-	var marked: Dictionary = _plan.make("One. Two. <!-- outro --> Three. Four.", "", ask)
+	var marked: Dictionary = ReadingPlan.make("One. Two. <!-- outro --> Three. Four.", "", ask)
 	_ok(is_equal_approx(float(marked["fade"]), 3.0), "an outro mark fades for %s s, not the Outro's 3" % marked["fade"])
 	var brief := ask.duplicate()
 	brief["outro"] = 0.1
-	_ok(is_equal_approx(float(_plan.make("One. <!-- outro --> Two.", "", brief)["fade"]), _plan.OUTRO_MIN_FADE),
+	_ok(is_equal_approx(float(ReadingPlan.make("One. <!-- outro --> Two.", "", brief)["fade"]), ReadingPlan.OUTRO_MIN_FADE),
 		"a short Outro's fade is not held to the least a fade can be")
-	_ok(float(_plan.make("One. Two.", "", ask)["fade"]) == 0.0, "text with no outro mark fades")
+	_ok(float(ReadingPlan.make("One. Two.", "", ask)["fade"]) == 0.0, "text with no outro mark fades")
 
 
 func _check_grows(ask: Dictionary) -> void:
 	var one := "The first piece goes here. It has two sentences."
 	var two := "The second piece arrives later. It has two as well."
-	var a: Dictionary = _plan.make(one, "", ask)
-	var b: Dictionary = _plan.make(two, "", ask, int(a["sentences"]))
-	var whole: Dictionary = _plan.make(one + " " + two, "", ask)
+	var a: Dictionary = ReadingPlan.make(one, "", ask)
+	var b: Dictionary = ReadingPlan.make(two, "", ask, int(a["sentences"]))
+	var whole: Dictionary = ReadingPlan.make(one + " " + two, "", ask)
 	_ok(int(a["sentences"]) == 2 and int(b["sentences"]) == 4, "the pieces end at sentences %s and %s"
 		% [a["sentences"], b["sentences"]])
 	var grown: Array = (a["chunks"] as Array) + (b["chunks"] as Array)
 	_ok(_said(grown) == _said(whole["chunks"]), "the pieces said %s, the whole %s"
 		% [str(_said(grown)), str(_said(whole["chunks"]))])
-	var at: PackedFloat32Array = _plan.timeline(a["chunks"])
-	var all: PackedFloat32Array = _plan.timeline(grown)
+	var at: PackedFloat32Array = ReadingPlan.timeline(a["chunks"])
+	var all: PackedFloat32Array = ReadingPlan.timeline(grown)
 	_ok(at.size() == 3 and is_equal_approx(all[2], at[2]), "the second piece does not start where the first's estimate ends")
-	var clash: Dictionary = _plan.make(two, "", ask)
+	var clash: Dictionary = ReadingPlan.make(two, "", ask)
 	_ok(_said(clash["chunks"])[0][0] == 0, "control: a piece planned from sentence 0 numbered its first sentence %s"
 		% _said(clash["chunks"])[0][0])
 
 
 func _check_before(ask: Dictionary) -> void:
 	var text := "We waited so *very* long. Then it came! Did it?\n\nA new one.\n\n<!-- speaker: Judge -->\nThe judge."
-	var chunks: Array = _plan.make(text, "", ask)["chunks"]
+	var chunks: Array = ReadingPlan.make(text, "", ask)["chunks"]
 	var before: Array = []
-	for c in chunks:
+	for c: Variant in chunks:
 		var words: PackedStringArray = []
-		for t in (c as Dictionary).get("before", []):
+		for t: Variant in (c as Dictionary).get("before", []):
 			words.append(String((t as Dictionary)["text"]).to_lower() + String((t as Dictionary).get("punct", "")))
 		before.append(" ".join(words))
 	_ok(before == ["", "so very long.", "then it came!", "", ""],
 		"the words before each chunk are %s (its paragraph's sentence before, its last %d words)"
-			% [str(before), _plan.BEFORE_WORDS])
+			% [str(before), ReadingPlan.BEFORE_WORDS])
 	if before.size() != 5:
 		return
 	var leaned: Dictionary = ((chunks[0] as Dictionary)["tokens"] as Array)[3]
@@ -186,18 +184,18 @@ func _check_before(ask: Dictionary) -> void:
 ## Every word of [param chunks] as [sentence, text].
 func _said(chunks: Array) -> Array:
 	var out: Array = []
-	for c in chunks:
-		for w in (c as Dictionary)["words"]:
+	for c: Variant in chunks:
+		for w: Variant in (c as Dictionary)["words"]:
 			out.append([int((w as Dictionary)["sentence"]), String((w as Dictionary)["text"])])
 	return out
 
 
 func _check_paragraphs(ask: Dictionary) -> void:
 	var long := ""
-	for i in _plan.PARA_CEILING + 3:
+	for i: Variant in ReadingPlan.PARA_CEILING + 3:
 		long += "Sentence %d is here. " % (i + 1)
 	var text := "One. Two.\n\nThree. " + long.strip_edges() + "\n\n<!-- speaker: Judge -->\nThe judge."
-	var chunks: Array = _plan.make(text, "", ask)["chunks"]
+	var chunks: Array = ReadingPlan.make(text, "", ask)["chunks"]
 	var starts: Array = []
 	for i in chunks.size():
 		if bool((chunks[i] as Dictionary).get("para_start", false)):
@@ -211,7 +209,7 @@ func _check_paragraphs(ask: Dictionary) -> void:
 	_ok(is_equal_approx(Delivery.gap_before(chunks, 1, s), Delivery.seam_gap_of(s)) and Delivery.seam_gap_of(s)
 		< Delivery.paragraph_gap_of(s),
 		"the control: a sentence's seam rests at the Pause at sentence ends")
-	var cut := 3 + int(_plan.PARA_CEILING)
+	var cut := 3 + int(ReadingPlan.PARA_CEILING)
 	_ok(cut < chunks.size() and not bool((chunks[cut] as Dictionary).get("para_start", false)),
 		"the control: a long paragraph is not marked where it is cut")
 	var row := {"tone": 0, "pace": 1.0, "pause": 1.0, "pause_sentence": 2.0, "dynamics": 0.5, "arc": 0.4, "effort": 0.35}
@@ -228,14 +226,14 @@ func _ok(cond: bool, msg: String) -> void:
 
 func _check_said() -> void:
 	var src := "<!-- say: Io-A = AY1 OW0 EY1; Io-B = AY1 OW0 B IY1 -->\n\nThree columns, Io-A, Io-B and Io-C. Then [AY1 OW0 EY1] once."
-	var plan: Dictionary = _plan.call("make", src, "", {"reader": "Ryan", "said": _plan.call("said_in", src)})
+	var plan: Dictionary = ReadingPlan.make(src, "", {"reader": "Ryan", "said": ReadingPlan.said_in(src)})
 	var told := {}
 	var said_words: Array = []
 	var bracket: Array = []
-	for c in plan["chunks"]:
-		for t in (c as Dictionary).get("tokens", []):
+	for c: Variant in plan["chunks"]:
+		for t: Variant in (c as Dictionary).get("tokens", []):
 			told[String((t as Dictionary).get("text", ""))] = (t as Dictionary).get("arpa", [])
-		for w in (c as Dictionary).get("words", []):
+		for w: Variant in (c as Dictionary).get("words", []):
 			var wd: Dictionary = w
 			said_words.append(String(wd.get("text", "")).to_lower())
 			if String(wd.get("text", "")).begins_with("[AY1") or String(wd.get("text", "")).begins_with("AY1"):
@@ -248,11 +246,11 @@ func _check_said() -> void:
 	# ...its possessive and plural as told, the s voiced as ever; and a mark in the note's own words reaches a script that carries
 	# none
 	var owner := "<!-- say: Uthal = UW1 TH AA0 L -->\n\nUthal's hat. Two Uthals. Uthal."
-	var op: Dictionary = _plan.call("make", "Uthal's hat. Two Uthals.", "",
-		{"reader": "Ryan", "said": _plan.call("said_in", owner)})
+	var op: Dictionary = ReadingPlan.make("Uthal's hat. Two Uthals.", "",
+		{"reader": "Ryan", "said": ReadingPlan.said_in(owner)})
 	var ot := {}
-	for c in op["chunks"]:
-		for t in (c as Dictionary).get("tokens", []):
+	for c: Variant in op["chunks"]:
+		for t: Variant in (c as Dictionary).get("tokens", []):
 			ot[String((t as Dictionary).get("text", ""))] = (t as Dictionary).get("arpa", [])
 	_ok(ot.get("uthal's", []) == ["UW1", "TH0", "AA0", "L0", "Z0"] and ot.get("uthals", []) == ["UW1", "TH0", "AA0", "L0", "Z0"],
 		"a told word's possessive and plural are said as told, the s on it: %s, %s"
@@ -262,11 +260,11 @@ func _check_said() -> void:
 	# IPA between slashes goes beside the phonemes, for a neural voice to say; IPA alone beside the word's own reading (the
 	# control: a mark with phonemes alone sends none)
 	var ipa_src := "<!-- say: Gödel = G ER1 D AH0 L /ɡˈøːdəl/; Escher = /ˈɛʃɚ/ -->\n\nGödel, Escher and Io-A. "
-	var ipa_plan: Dictionary = _plan.call("make", ipa_src + src, "",
-		{"reader": "Ryan", "said": _plan.call("said_in", ipa_src + src)})
+	var ipa_plan: Dictionary = ReadingPlan.make(ipa_src + src, "",
+		{"reader": "Ryan", "said": ReadingPlan.said_in(ipa_src + src)})
 	var toks := {}
-	for c in ipa_plan["chunks"]:
-		for t in (c as Dictionary).get("tokens", []):
+	for c: Variant in ipa_plan["chunks"]:
+		for t: Variant in (c as Dictionary).get("tokens", []):
 			toks[String((t as Dictionary).get("text", ""))] = t
 	var godel: Dictionary = toks.get("gödel", {})
 	var escher: Dictionary = toks.get("escher", {})

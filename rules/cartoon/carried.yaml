@@ -1,0 +1,107 @@
+# WHAT A CHARACTER CARRIES - read from what is written of a character, so every guide painted over its stand-in shows each thing
+# it carries or wears where it is, on its side and pointing its way (CarriedKit, data/figures/carried.json).
+#
+# `read` is the writer's. The code gives {{name}}, {{words}}, {{things}} (the list: each thing's key and its `what`), {{heads}}
+# and {{most}}. `what` and `told` say each data/figures/carried.json row, the one its key flags: `what` the writer is told it
+# is, `told` how a painter is told it is worn, with {{side}} (left or right) and {{head}}. `guide` is said to every painter whose guide carries them, with
+# {{carried}} the kit as `told` says each, a line a thing; `turnaround` is what a character's turnaround is told of the guide
+# attached last (TurnaroundPainter, StandInGuide), `guide` after it where it carries anything.
+read_who: "You read character descriptions for an animation studio and note what each character carries or wears on its body."
+read:
+  - >-
+      Below is how a character is written. Note each thing on THE LIST that it carries or wears on its body - only what its words
+      give it, or what they plainly mean it has - at most {{most}}. Nothing is in its hands: a thing it would hold is noted where
+      it keeps it while its hands are free. Its clothes, hair and markings are not noted: the painter draws those from the words.
+      Where nothing on the list fits, note nothing.
+  - "THE CHARACTER: {{name}}\n<<<\n{{words}}\n>>>"
+  - "THE LIST (the key, then what it is):\n{{things}}"
+  - >-
+      `side` is which side of its own body the thing is on, as the character itself would say it: the hip it hangs at, the
+      shoulder the top of a thing on its back shows over, the shoulder a strap hangs from, the arm a shield is on, the ear or the
+      eye. Where the words do not say, it is worn as a right-handed person would wear it, to be drawn with the right hand.
+      `head` is only for a long weapon on the back: what tops it, one of {{heads}}.
+  - >-
+      Reply with JSON only, nothing before or after it: {"carries": [{"thing": "<a key from the list>", "side": "left or right",
+      "head": "<only for a long weapon on the back>"}]} - an empty list where it carries nothing on the list.
+
+what:
+  - when: long_back
+    say: "a long-handled weapon or tool slung across the back, its top over one shoulder"
+  - when: sword_back
+    say: "a sword in its scabbard across the back, its hilt over one shoulder"
+  - when: sword_hip
+    say: "a sword in its scabbard hung at one hip"
+  - when: dagger_hip
+    say: "a dagger or knife in its sheath at one hip"
+  - when: shield_arm
+    say: "a shield strapped to one forearm"
+  - when: shield_back
+    say: "a shield slung on the back"
+  - when: strap
+    say: "a strap, baldric or bandolier from one shoulder across the chest and back to the other hip"
+  - when: belt
+    say: "a belt round the waist, worn over the clothes"
+  - when: pack
+    say: "a pack, satchel or bedroll carried on the back"
+  - when: bag_hip
+    say: "a bag, purse or pouch hung at one hip"
+  - when: book_hip
+    say: "a book, ledger or scroll case hung at one hip"
+  - when: bow_back
+    say: "a bow slung across the back"
+  - when: quiver
+    say: "a quiver on the back"
+  - when: shoulder_creature
+    say: "a small creature that rides on one shoulder"
+  - when: earring
+    say: "an earring or other ornament at one ear only"
+  - when: eyepatch
+    say: "a patch over one eye"
+
+told:
+  - when: long_back
+    say: "a long-handled {{head}} slung across its back, its top over its {{side}} shoulder"
+  - when: sword_back
+    say: "a sword in its scabbard across its back, the hilt over its {{side}} shoulder"
+  - when: sword_hip
+    say: "a sword in its scabbard at its {{side}} hip, the hilt forward and up"
+  - when: dagger_hip
+    say: "a dagger in its sheath at its {{side}} hip"
+  - when: shield_arm
+    say: "a shield strapped to its {{side}} forearm, its face outward"
+  - when: shield_back
+    say: "a shield slung on its back"
+  - when: strap
+    say: "a strap from its {{side}} shoulder across its chest and back to the other hip"
+  - when: belt
+    say: "a belt round its waist"
+  - when: pack
+    say: "a pack on its back"
+  - when: bag_hip
+    say: "a bag at its {{side}} hip"
+  - when: book_hip
+    say: "a book at its {{side}} hip"
+  - when: bow_back
+    say: "a bow slung across its back, its upper end over its {{side}} shoulder"
+  - when: quiver
+    say: "a quiver on its back, its mouth over its {{side}} shoulder"
+  - when: shoulder_creature
+    say: "a small creature riding on its {{side}} shoulder"
+  - when: earring
+    say: "an ornament at its {{side}} ear"
+  - when: eyepatch
+    say: "a patch over its {{side}} eye"
+
+guide:
+  - "WHAT IT CARRIES: the darker gray shapes on the plain figure are the things it carries or wears:\n{{carried}}"
+  - >-
+      Paint each thing over its shape, as the character's own words and drawing describe it, in that place, on that side of its
+      body and pointing the way its shape points, in every drawing: a thing on its left is on its left whether it is seen from the
+      front, the side or behind. Where a shape is hidden behind the body, so is the thing.
+
+turnaround: >-
+  A guide drawn for this sheet: the character's plain stand-in five times in a row, seen from the front, three-quarter front,
+  the side, three-quarter back and the back. Draw each of the five drawings over one figure, where it stands and turned exactly
+  as it is turned. The stand-in's build is not the character's: draw the character's own build and proportions over it, every
+  drawing the same size, the feet on one level line. The guide's plain look, its colors and its gray ground are never copied:
+  the sheet's ground is white.

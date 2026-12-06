@@ -23,6 +23,9 @@ extends "res://tests/probe_case.gd"
 
 const SEEDS := 8
 
+## The words timed as the table look probe times them ([method LookProbe.timeline]).
+const LookProbe := preload("res://tests/world/table_look_probe.gd")
+
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -75,7 +78,7 @@ func _ready_reading(seed: int, reversed: bool) -> Dictionary:
 	var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": reversed, "jumper": false,
 		"position": {}, "booklet": {}, "art": ""}]
 	var doc := {"show": "turns-check", "seed": seed, "dir": "", "plan": {"look": {"candles": 2}}, "cards": cards}
-	subs.words = load("res://tests/world/table_look_probe.gd").timeline(CardReading.parse(script), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(CardReading.parse(script), 0.36, Director.intro_hold)
 	subs.document = {"source": script, "title": "Turns Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
@@ -153,7 +156,7 @@ func _chains() -> void:
 		format._now = te - 0.5
 		cards_part._pose(te - 0.5)     # the room the shuffle has
 		var last_top := -1
-		for m in moves:
+		for m: Variant in moves:
 			var d: Dictionary = m
 			var end := float(d["t0"]) + float(d["dur"])
 			if end + 0.1 > te - ts - 3.0:
@@ -178,7 +181,7 @@ func _chains() -> void:
 			if last_top >= 0 and top != last_top:
 				changed += 1
 			last_top = top
-	for k in by_kind:
+	for k: Variant in by_kind:
 		var v: Array = by_kind[k]
 		_ok(v[0] == v[1], "a %s hands every card over the way it lies (%d of %d)" % [k, v[0], v[1]])
 	_ok(checked > 0 and handed == checked, "no card reverts as a move ends (%d of %d hand-overs)" % [handed, checked])
@@ -193,7 +196,7 @@ func _ends_on_the_next_card() -> void:
 	var worst := 0
 	var n := 0
 	for s in range(1, SEEDS + 1):
-		for reversed in [false, true]:
+		for reversed: Variant in [false, true]:
 			# (a seed of its own: the format keeps the doc it has for the same show and seed)
 			var r := _ready_reading(100 + s + (1000 if reversed else 0), reversed)
 			var te: float = r["te"]
@@ -247,11 +250,11 @@ func _finished() -> void:
 	var old := {}
 	var tops_ok := 0
 	var n := 0
-	for kind in ["overhand", "cut", "riffle"]:
+	for kind: Variant in ["overhand", "cut", "riffle"]:
 		passes[kind] = 0
 		own[kind] = 0
 		old[kind] = 0
-		for into in [0.3, 0.55, 0.8]:
+		for into: Variant in [0.3, 0.55, 0.8]:
 			var r := _ready_reading(300 + n, n % 2 == 1)
 			var ts: float = r["ts"]
 			var te: float = r["te"]
@@ -309,7 +312,7 @@ func _finished() -> void:
 			if bool(face_end[hi]) != bool(cards_part._reversed(0)) and bool(settled[format._plan.deck_n - 1]) \
 				!= bool(cards_part._reversed(0)):
 				tops_ok += 1
-	for kind in passes:
+	for kind: Variant in passes:
 		_ok(int(passes[kind]) <= int(own[kind]),
 			"a %s the first card cuts off is finished along its own path: cards pass each other %d times, the move itself %d" % [
 			kind, int(passes[kind]), int(own[kind])])

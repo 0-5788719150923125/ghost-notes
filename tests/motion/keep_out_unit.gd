@@ -189,6 +189,6 @@ func _check_ground() -> void:
 static func _nearest(a: ThingTrack, b: ThingTrack, box: AABB, eyes: PackedVector3Array) -> float:
 	var out := INF
 	for i in a.size():
-		for tr in [a, b]:
+		for tr: Variant in [a, b]:
 			out = minf(out, KeepOut.box_point((tr as ThingTrack).pose(i), box, eyes[i]).distance_to(eyes[i]))
 	return out

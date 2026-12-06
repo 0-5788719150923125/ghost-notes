@@ -91,10 +91,11 @@ func _run() -> void:
 	var r := await _post(path, {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
 		"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "gate", "version": "1"}}})
 	var res: Dictionary = (r["json"] as Dictionary).get("result", {}) if r["json"] is Dictionary else {}
-	_ok(int(r["status"]) == 200 and String(r["headers"].get("content-type", "")) == "application/json",
-		"initialize was answered %d (%s)" % [r["status"], r["headers"].get("content-type", "")])
+	_ok(int(r["status"]) == 200 and String((r["headers"] as Dictionary).get("content-type", "")) == "application/json",
+		"initialize was answered %d (%s)" % [r["status"], (r["headers"] as Dictionary).get("content-type", "")])
 	_ok(String(res.get("protocolVersion", "")) == "2025-06-18", "initialize did not echo the client's version: %s" % str(res))
-	_ok(res.get("capabilities", {}).has("tools") and String(res.get("serverInfo", {}).get("name", "")) == "ghost",
+	_ok((res.get("capabilities", {}) as Dictionary).has("tools")
+		and String((res.get("serverInfo", {}) as Dictionary).get("name", "")) == "ghost",
 		"initialize did not offer tools as ghost: %s" % str(res))
 	_ok(String(res.get("instructions", "")) == "Tools for the gate.", "the toolset's instructions were not passed on")
 	_ok(String(r["text"]).contains("\"id\":1,") or String(r["text"]).contains("\"id\":1}"),
@@ -117,7 +118,7 @@ func _run() -> void:
 		% [r["status"], r["text"]])
 	r = await _post(path, {"jsonrpc": "2.0", "id": "a", "method": "tools/list"})
 	var names: Array = []
-	for t in (r["json"] as Dictionary).get("result", {}).get("tools", []):
+	for t: Variant in ((r["json"] as Dictionary).get("result", {}) as Dictionary).get("tools", []):
 		names.append(String((t as Dictionary)["name"]))
 	_ok(names == ["echo", "picture", "slow"] and String((r["json"] as Dictionary)["id"]) == "a",
 		"tools/list gave %s" % str(names))
@@ -125,20 +126,21 @@ func _run() -> void:
 	# A call, its content, its log
 	r = await _post(path,
 		{"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "echo", "arguments": {"say": "hi"}}})
-	var content: Array = (r["json"] as Dictionary).get("result", {}).get("content", [])
+	var content: Array = ((r["json"] as Dictionary).get("result", {}) as Dictionary).get("content", [])
 	_ok(content.size() == 1 and String(content[0]["text"]) == "you said: hi"
-		and not bool((r["json"] as Dictionary)["result"].get("isError", true)), "echo came back as %s" % str(r["json"]))
+		and not bool(((r["json"] as Dictionary)["result"] as Dictionary).get("isError", true)), "echo came back as %s"
+			% str(r["json"]))
 	r = await _post(path, {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "picture", "arguments": {}}})
-	content = (r["json"] as Dictionary).get("result", {}).get("content", [])
+	content = ((r["json"] as Dictionary).get("result", {}) as Dictionary).get("content", [])
 	var pic := Image.new()
-	var decoded := content.size() == 2 and String(content[1].get("type", "")) == "image" \
-		and String(content[1].get("mimeType", "")) == "image/jpeg" \
+	var decoded := content.size() == 2 and String((content[1] as Dictionary).get("type", "")) == "image" \
+		and String((content[1] as Dictionary).get("mimeType", "")) == "image/jpeg" \
 		and pic.load_jpg_from_buffer(Marshalls.base64_to_raw(String(content[1]["data"]))) == OK
 	_ok(decoded and pic.get_size() == Vector2i(64, 36) and pic.get_pixel(32, 18).g > 0.6 and pic.get_pixel(32, 18).r < 0.3,
 		"the picture did not come back as the JPEG made: %s" % str(content.slice(0, 1)))
 	_ok(FileAccess.file_exists(dir.path_join("look_01.jpg")), "the picture was not kept in the job's folder")
 	r = await _post(path, {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "slow", "arguments": {}}})
-	content = (r["json"] as Dictionary).get("result", {}).get("content", [])
+	content = ((r["json"] as Dictionary).get("result", {}) as Dictionary).get("content", [])
 	_ok(content.size() == 1 and String(content[0]["text"]) == "done after three frames",
 		"a tool taking frames was not waited for: %s" % str(r))
 	var log := FileAccess.get_file_as_string(dir.path_join("tools.jsonl")).strip_edges().split("\n")
@@ -177,10 +179,11 @@ func _run() -> void:
 	_ok(r["json"] is Array and (r["json"] as Array).size() == 2 and int(r["json"][1]["id"]) == 8,
 		"a batch was answered %s" % str(r["text"]))
 	r = await _post(path, {"jsonrpc": "2.0", "id": 9, "method": "resources/list"})
-	_ok(int((r["json"] as Dictionary).get("error", {}).get("code", 0)) == -32601, "an unknown method was answered %s"
+	_ok(int(((r["json"] as Dictionary).get("error", {}) as Dictionary).get("code", 0)) == -32601,
+		"an unknown method was answered %s"
 		% str(r["text"]))
 	r = await _send(_raw("POST", path, "{not json"))
-	_ok(int(r["status"]) == 400 and int((r["json"] as Dictionary).get("error", {}).get("code", 0)) == -32700,
+	_ok(int(r["status"]) == 400 and int(((r["json"] as Dictionary).get("error", {}) as Dictionary).get("code", 0)) == -32700,
 		"junk was answered %d %s" % [r["status"], r["text"]])
 	r = await _send(_raw("GET", path, ""))
 	_ok(int(r["status"]) == 405, "GET was answered %d" % r["status"])
@@ -194,11 +197,12 @@ func _run() -> void:
 	#An error said in words reaches the agent as one; "" is no error
 	r = await _post(path, {"jsonrpc": "2.0", "id": 8, "method": "tools/call", "params": {"name": "fails", "arguments": {}}})
 	var failed: Dictionary = (r["json"] as Dictionary).get("result", {}) if r["json"] is Dictionary else {}
-	_ok(bool(failed.get("isError", false)) and String(failed.get("content", [{}])[0].get("text", "")) == "the disk is full",
+	_ok(bool(failed.get("isError", false)) and String((failed.get("content", [{}])[0] as Dictionary).get("text", ""))
+		== "the disk is full",
 		"an error in words was answered %s" % str(r))
 	r = await _post(path, {"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": "fine", "arguments": {}}})
 	var fine: Dictionary = (r["json"] as Dictionary).get("result", {}) if r["json"] is Dictionary else {}
-	_ok(not bool(fine.get("isError", true)) and String(fine.get("content", [{}])[0].get("text", "")) == "kept",
+	_ok(not bool(fine.get("isError", true)) and String((fine.get("content", [{}])[0] as Dictionary).get("text", "")) == "kept",
 		"the control: an empty error is no error, answered %s" % str(r))
 
 	# A runaway loop ends
@@ -207,7 +211,8 @@ func _run() -> void:
 	r = await _post(path,
 		{"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {"name": "echo", "arguments": {"say": "more"}}})
 	var over: Dictionary = (r["json"] as Dictionary).get("result", {})
-	_ok(bool(over.get("isError", false)) and String(over.get("content", [{}])[0].get("text", "")).begins_with("No calls left"),
+	_ok(bool(over.get("isError", false))
+		and String((over.get("content", [{}])[0] as Dictionary).get("text", "")).begins_with("No calls left"),
 		"a call past the most a job may make was answered %s" % str(over))
 	_ok(ts.seen.count("echo") == echoes, "a call past the most a job may make reached its tool")
 
@@ -227,7 +232,7 @@ func _run() -> void:
 	AgentTools.close(late_url)
 	for i in 5:
 		await process_frame
-	_ok(pending.has("reply") and pending["reply"].has("error") and not AgentTools.working(late_dir)
+	_ok(pending.has("reply") and (pending["reply"] as Dictionary).has("error") and not AgentTools.working(late_dir)
 		and not FileAccess.file_exists(late_dir.path_join("tools.jsonl")) and AgentResume.read_checkpoint(late_dir).is_empty(),
 		"a call returning after Stop wrote progress over a continuation")
 
@@ -262,7 +267,7 @@ func _late_call(job: Dictionary, pending: Dictionary) -> void:
 func _raw(method: String, path: String, body: String, extra := {}) -> PackedByteArray:
 	var lines := PackedStringArray(["%s %s HTTP/1.1" % [method, path], "Host: 127.0.0.1:%d" % AgentTools.port(),
 		"Accept: application/json, text/event-stream", "Content-Type: application/json"])
-	for k in extra:
+	for k: Variant in extra:
 		lines.append("%s: %s" % [k, extra[k]])
 	var b := body.to_utf8_buffer()
 	lines.append("Content-Length: %d" % b.size())

@@ -102,8 +102,8 @@ func _check_curl_shadow_fills() -> void:
 	var raw_bad := 0
 	var bad := 0
 	var n := 0
-	for hinge in ["top", "right", "left"]:
-		for portrait in [false, true]:
+	for hinge: Variant in ["top", "right", "left"]:
+		for portrait: Variant in [false, true]:
 			var sz := Vector2(420, 290) if not portrait else Vector2(290, 420)
 			for deg in range(-10, 11, 2):
 				var ang := deg_to_rad(float(deg))
@@ -144,7 +144,7 @@ func _check_curl_shadow_fills() -> void:
 						us.append(u)
 						zs.append(z)
 						ph.append(bent)
-					for g in [4.0, 0.0]:
+					for g: Variant in [4.0, 0.0]:
 						n += 1
 						var poly := ClippedPhotosPart.curl_shadow(o, fold, side, a, us, zs, ph, ang, g)
 						if Geometry2D.triangulate_polygon(poly).is_empty():
@@ -170,15 +170,15 @@ func _check_curl_shadow_fills() -> void:
 ## One camera, one print: every inline photo is the same size, and a portrait is that print turned on its side.
 func _check_one_print_size() -> void:
 	var longs: Array = []
-	for portrait in [false, true]:
+	for portrait: Variant in [false, true]:
 		var l := HandLayout.new()
 		l.hand = "kalam"
 		l.hand_seed = 7
 		l.body_fs = int(PageHands.ROWS["kalam"]["size"])
 		var px := Vector2(1024, 1536) if portrait else Vector2(1536, 1024)
 		l.build(DOC, func(_k: String) -> Vector2: return px, "Station Notes")
-		for pg in l.pages:
-			for im in pg["images"]:
+		for pg: Dictionary in l.pages:
+			for im: Dictionary in pg["images"]:
 				if not bool(im.get("photo", false)) or bool(im.get("full", false)):
 					continue
 				var sz: Vector2 = (im["rect"] as Rect2).size
@@ -192,7 +192,7 @@ func _check_one_print_size() -> void:
 
 
 func _check_layout() -> void:
-	for strokes in [false, true]:
+	for strokes: Variant in [false, true]:
 		_check_layout_in(strokes)
 
 
@@ -202,7 +202,7 @@ func _check_layout_in(strokes: bool) -> void:
 	_ok(l.words.size() > 60, "the chapter typeset to only %d words" % l.words.size())
 	# On the rules: the baseline sits a fixed step above a rule, give or take the hand's wobble.
 	var off := 0
-	for w in l.words:
+	for w: Variant in l.words:
 		var y: float = (w["base"] as Vector2).y
 		if y < HandLayout.HEADER:
 			continue          # the title, in the header strip above the first rule
@@ -212,7 +212,7 @@ func _check_layout_in(strokes: bool) -> void:
 	_ok(off == 0, "%d words are off the rules" % off)
 	# RAGGED: the right ends of full lines disagree by more than a justified column's would.
 	var ends := {}
-	for w in l.words:
+	for w: Variant in l.words:
 		var key := "%d|%d" % [int(w["page"]), int(round((w["base"] as Vector2).y / HandLayout.RULE))]
 		var r: Rect2 = w["rect"]
 		ends[key] = maxf(float(ends.get(key, 0.0)), r.end.x)
@@ -222,7 +222,7 @@ func _check_layout_in(strokes: bool) -> void:
 		"the lines end together - the writing is justified")
 	# THE MARGIN: "09:40" and "10:15 am" left of the red line; "12:30" mid-sentence is not.
 	var margin: Array = []
-	for w in l.words:
+	for w: Variant in l.words:
 		if (w["rect"] as Rect2).end.x < HandLayout.MARGIN_X:
 			margin.append(String(w["text"]))
 	_ok(margin == ["09:40", "10:15", "am"], "the margin holds %s, wanted 09:40, 10:15 am" % [margin])
@@ -238,15 +238,15 @@ func _check_layout_in(strokes: bool) -> void:
 	_ok(moved == 0, "%d words moved for a photo - the writing should run on under it" % moved)
 	var photos: Array = []
 	var sketches: Array = []
-	for pg in l.pages:
-		for im in pg["images"]:
+	for pg: Dictionary in l.pages:
+		for im: Dictionary in pg["images"]:
 			if bool(im.get("photo", false)):
 				photos.append(im)
 			if bool(im.get("sketch", false)):
 				sketches.append(im)
 	_ok(photos.size() == 3, "%d photos, wanted 3" % photos.size())
 	var clips := 0
-	for ph in photos:
+	for ph: Variant in photos:
 		if not (ph["clip"] as Dictionary).is_empty():
 			clips += 1
 	_ok(clips == 2, "%d clips for 3 photos - two in a row should share one" % clips)
@@ -255,7 +255,7 @@ func _check_layout_in(strokes: bool) -> void:
 	if sketches.size() == 1:
 		var sr: Rect2 = sketches[0]["rect"]
 		var hit := 0
-		for w in l.words:
+		for w: Variant in l.words:
 			if (w["rect"] as Rect2).intersects(sr):
 				hit += 1
 		_ok(hit == 0, "%d words were written through the sketch" % hit)
@@ -265,9 +265,9 @@ func _check_markers() -> void:
 	var ims := Manuscript.images("Text.\n\n<!-- sketch: a flask -->\n\n<!-- image: a flask -->\n")
 	_ok(ims.size() == 2, "sketch + image parsed to %d blocks" % ims.size())
 	if ims.size() == 2:
-		_ok(bool(ims[0].get("sketch", false)) and String(ims[0]["placement"]) == "sketch",
+		_ok(bool((ims[0] as Dictionary).get("sketch", false)) and String(ims[0]["placement"]) == "sketch",
 			"the sketch marker was not read as a sketch")
-		_ok(not bool(ims[1].get("sketch", false)), "the image marker was read as a sketch")
+		_ok(not bool((ims[1] as Dictionary).get("sketch", false)), "the image marker was read as a sketch")
 		_ok(String(ims[0]["key"]) != String(ims[1]["key"]),
 			"a sketch and a picture with the same words share a key - one file for both")
 	# The sketch's own style and references (per kind) are held by illustrations_unit.
@@ -295,32 +295,33 @@ func _check_headings_are_read() -> void:
 	var path := "/home/crow/repos/rift/books/north-star/chapters/41-the-gift-of-guilt.md"
 	var doc := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else DOC
 	var heads: Array = []
-	for b in Manuscript.blocks(doc):
+	for b: Variant in Manuscript.blocks(doc):
 		if String(b["kind"]) == "heading":
 			heads.append(String(b["text"]))
 	_ok(not heads.is_empty(), "the control is wrong - the chapter has no headings")
-	for lay in [BookLayout.new(), _layout(true)]:
+	for lay: BookLayout in [BookLayout.new(), _layout(true)]:
 		if lay is HandLayout:
-			lay = HandLayout.new()
-			lay.hand = "kalam"
-			lay.body_fs = int(PageHands.ROWS["kalam"]["size"])
+			var hand := HandLayout.new()
+			hand.hand = "kalam"
+			hand.body_fs = int(PageHands.ROWS["kalam"]["size"])
+			lay = hand
 		lay.build(doc, func(_k: String) -> Vector2: return Vector2.ZERO, "Title Words")
 		# the title is read aloud first, so it is the first thing the reading can follow
 		_ok(lay.words.size() > 1 and String(lay.words[0]["norm"]) == "title"
 			and String(lay.words[1]["norm"]) == "words",
-			"%s: the title is not the first words on the page" % lay.get_script().get_global_name())
+			"%s: the title is not the first words on the page" % (lay.get_script() as Script).get_global_name())
 		var printed := ""
-		for w in lay.words:
+		for w: Variant in lay.words:
 			printed += String(w["norm"]) + " "
 		var missing := 0
-		for h in heads:
+		for h: Variant in heads:
 			var want := ""
-			for t in lay.tokens(h):
+			for t: Dictionary in lay.tokens(h):
 				want += lay.norm(String(t["text"])) + " "
 			if not printed.contains(want):
 				missing += 1
 		_ok(missing == 0, "%s: %d of %d headings are not words the reading can follow"
-			% [lay.get_script().get_global_name(), missing, heads.size()])
+			% [(lay.get_script() as Script).get_global_name(), missing, heads.size()])
 
 
 ## Each voice writes in its own ink, black by default: words carry their speaker (headings and
@@ -331,7 +332,7 @@ func _check_inks() -> void:
 	var l := HandLayout.new()
 	l.build(doc, func(_k: String) -> Vector2: return Vector2.ZERO, "T")
 	var who := {}
-	for w in l.words:
+	for w: Dictionary in l.words:
 		who[String(w["text"])] = String(w.get("speaker", "?"))
 	_ok(who.get("Opening.") == Manuscript.NARRATOR and who.get("Monday") == "Angel"
 		and who.get("09:40") == "Angel" and who.get("Blue") == "Angel" and who.get("Red") == "Ryan",
@@ -358,13 +359,13 @@ func _check_inks() -> void:
 ## Every hand writes on every rule: consecutive lines of one paragraph are one rule apart, in each hand.
 func _check_single_spaced() -> void:
 	var para := "word ".repeat(120)
-	for h in PageHands.ROWS:
+	for h: Variant in PageHands.ROWS:
 		var l := HandLayout.new()
 		l.hand = h
 		l.body_fs = int(PageHands.ROWS[h]["size"])
 		l.build(para, func(_k: String) -> Vector2: return Vector2.ZERO, "")
 		var ys: Array = []
-		for w in l.words:
+		for w: Variant in l.words:
 			var y := int(round(((w["base"] as Vector2).y + 8.0 - HandLayout.HEADER) / HandLayout.RULE))
 			if not ys.has(y):
 				ys.append(y)
@@ -377,17 +378,17 @@ func _check_single_spaced() -> void:
 func _check_heading_kept_with_text() -> void:
 	var path := "/home/crow/repos/rift/books/north-star/chapters/41-the-gift-of-guilt.md"
 	var doc := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else DOC
-	for lay in [BookLayout.new(), HandLayout.new()]:
+	for lay: BookLayout in [BookLayout.new(), HandLayout.new()]:
 		if lay is HandLayout:
-			lay.hand = "caveat"
+			(lay as HandLayout).hand = "caveat"
 			lay.body_fs = int(PageHands.ROWS["caveat"]["size"])
 		lay.build(doc, func(_k: String) -> Vector2: return Vector2(1536, 1024), "T")
 		var stranded := 0
-		for i in lay.words.size():
-			if not bool(lay.words[i].get("heading", false)):
+		for i: int in lay.words.size():
+			if not bool((lay.words[i] as Dictionary).get("heading", false)):
 				continue
 			var j: int = i + 1
-			while j < lay.words.size() and bool(lay.words[j].get("heading", false)) \
+			while j < lay.words.size() and bool((lay.words[j] as Dictionary).get("heading", false)) \
 					and int(lay.words[j]["page"]) == int(lay.words[i]["page"]):
 				j += 1
 			if j >= lay.words.size():
@@ -395,7 +396,7 @@ func _check_heading_kept_with_text() -> void:
 			if int(lay.words[j]["page"]) != int(lay.words[i]["page"]):
 				stranded += 1
 		_ok(stranded == 0, "%s: %d headings end a page with their text over the leaf"
-			% [lay.get_script().get_global_name(), stranded])
+			% [(lay.get_script() as Script).get_global_name(), stranded])
 
 
 ## Every clipped photo knows which words it hides, so it can lift while they are read: a photo
@@ -403,8 +404,8 @@ func _check_heading_kept_with_text() -> void:
 func _check_photo_covers() -> void:
 	var l := _layout(true)
 	var n := 0
-	for pg in l.pages:
-		for im in pg["images"]:
+	for pg: Dictionary in l.pages:
+		for im: Dictionary in pg["images"]:
 			if not bool(im.get("photo", false)):
 				continue
 			var cv: Array = im.get("cover", [-1, -1])
@@ -442,12 +443,12 @@ func _check_clip_sides() -> void:
 	var front: Array = ClippedPhotosPart._clip_path(false)
 	var back: Array = ClippedPhotosPart._clip_path(true)
 	var fmax := 0.0
-	for pth in front:
-		for pt in pth:
+	for pth: Variant in front:
+		for pt: Variant in pth:
 			fmax = maxf(fmax, (pt as Vector2).y)
 	var bmax := 0.0
-	for pth in back:
-		for pt in pth:
+	for pth: Variant in back:
+		for pt: Variant in pth:
 			bmax = maxf(bmax, (pt as Vector2).y)
 	# the front is the small loop, the back the big one - one loop a side
 	_ok(fmax < bmax * 0.85, "the front of a clip is not its small loop (%.0f vs %.0f)" % [fmax, bmax])
@@ -463,7 +464,7 @@ func _check_hand_drift() -> void:
 	l.build("word ".repeat(40), func(_k: String) -> Vector2: return Vector2.ZERO, "")
 	var ys := {}
 	var rules := {}
-	for w in l.words:
+	for w: Variant in l.words:
 		ys[snappedf((w["base"] as Vector2).y, 0.01)] = true
 		rules[int(round((w["base"] as Vector2).y / HandLayout.RULE))] = true
 	_ok(ys.size() == rules.size(), "words are offset one by one: %d baselines on %d lines" % [ys.size(), rules.size()])
@@ -507,8 +508,8 @@ func _check_pen_writes() -> void:
 	var spread_was := 0
 	var turns_wrong := 0
 	var sketches := 0
-	for a in actions:
-		for k in a.get("own", PackedInt32Array()):
+	for a: Dictionary in actions:
+		for k: Variant in a.get("own", PackedInt32Array()):
 			said.append(int(k))
 		if bool(a["turn"]) != (int(a["page"]) != spread_was):
 			turns_wrong += 1
@@ -537,7 +538,7 @@ func _check_pen_writes() -> void:
 ## a quarter of its size (the hand's slant and drift move it less).
 func _ink_off_words(l: HandLayout, out: Dictionary) -> int:
 	var off := 0
-	for a in out["actions"]:
+	for a: Dictionary in out["actions"]:
 		var own: PackedInt32Array = a.get("own", PackedInt32Array())
 		if own.is_empty():
 			continue
@@ -547,7 +548,7 @@ func _ink_off_words(l: HandLayout, out: Dictionary) -> int:
 		var dx := BookLayout.PAGE.x * float(int(a["leaf"]) % 2)
 		var lo := {}
 		var hi := {}
-		for st in sched["strokes"]:
+		for st: Variant in sched["strokes"]:
 			if String((st as Dictionary).get("name", "")) == "under":
 				continue
 			var wi := int(st["k"])
@@ -567,20 +568,21 @@ func _ink_off_words(l: HandLayout, out: Dictionary) -> int:
 ## a nib on a leaf follows it out of the gutter, and the pen keeps with a steady voice on running lines.
 func _check_written_book() -> void:
 	var nb := _written(0.45)
-	var pg = nb["format"].part_by("page")
-	var pen = nb["format"].part_by("pen")
-	var bound = nb["format"].answerer("the_bound_book")
+	var pg: PagePart = (nb["format"] as Format).part_by("page")
+	var pen: PenPart = (nb["format"] as Format).part_by("pen")
+	var bound: BoundBookPart = (nb["format"] as Format).answerer("the_bound_book")
 	_ok(pg.on_book() and not pg.state.actions.is_empty(), "the notebook's page writes no actions on the book's leaves")
-	_ok(nb["format"].part(BookPagePart).page_st != null, "the page drawn does not draw the pen's ink")
+	_ok(((nb["format"] as Format).part(BookPagePart) as BookPagePart).page_st != null,
+		"the page drawn does not draw the pen's ink")
 	# each leaf its own ink, the blank verso none
 	pg.state.now = 1.0e6
 	var leaves := {}
-	for a in pg.state.actions:
+	for a: Variant in pg.state.actions:
 		leaves[int(a["leaf"])] = true
 	_ok(pg.state.ink_of(0, 1.0) == null, "the blank verso shows ink")
-	for leaf in leaves:
+	for leaf: Variant in leaves:
 		var want := 0
-		for i in pg.state.actions.size():
+		for i: int in pg.state.actions.size():
 			if int(pg.state.actions[i]["leaf"]) == int(leaf) and not (pg.state.actions[i] as Dictionary).has("sketch"):
 				want += 1
 		var laid: InkPicture.Laid = pg.state.ink_of(int(leaf), 1.0)
@@ -600,7 +602,7 @@ func _check_written_book() -> void:
 			% [int(leaf), str(laid.count) if laid != null else "none", want, inked, latest])
 	# the leaf turned where the plan turns it
 	var ti := -1
-	for i in pg.state.actions.size():
+	for i: int in pg.state.actions.size():
 		if bool(pg.state.actions[i]["turn"]):
 			ti = i
 			break
@@ -620,9 +622,9 @@ func _check_written_book() -> void:
 		var after: BookKit.LeafTurn = pg.state.leaf_turn(pg.pen_st)
 		_ok(after.says(sp, -1, -1.0), "after the plan's turn the leaf is %s" % [after])
 	# a nib laid on a leaf lies on it, risen out of the gutter (the control: the leaf is not flat)
-	var surface = pg.state.pad
+	var surface: BookSurface = pg.state.pad
 	var worst := 0.0
-	for x in [1150.0, 1400.0, 1900.0, 300.0, 900.0]:
+	for x: Variant in [1150.0, 1400.0, 1900.0, 300.0, 900.0]:
 		var xf: Transform3D = surface.to_world(Transform3D(Basis.IDENTITY, surface.world(Vector2(x, 700.0), 0.0)))
 		var local: Vector3 = bound.book.node.global_transform.affine_inverse() * xf.origin
 		var out := absf(local.x) + 0.006
@@ -706,7 +708,7 @@ func _written(word: float, said: Array = []) -> Dictionary:
 	var words: Array = said
 	var t := 2.0
 	var si := 0
-	for w in l.words if said.is_empty() else []:
+	for w: Variant in l.words if said.is_empty() else []:
 		words.append({"text": String(w["text"]), "t0": t, "t1": t + word * 0.85, "sentence": si})
 		t += word
 		if String(w["text"]).ends_with("."):
@@ -719,7 +721,7 @@ func _written(word: float, said: Array = []) -> Dictionary:
 	subs.set_process(false)
 	f.bind_captions(subs)
 	f.advance(Spectrum.current, 0.033, 1.0)
-	var pg = f.part_by("page")
+	var pg: Variant = f.part_by("page")
 	pg.state.now = 0.0
 	f.take_words(words)
 	return {"format": f, "stage": stage, "subs": subs, "words": words}
@@ -733,13 +735,13 @@ func _free_written(nb: Dictionary) -> void:
 ## The most the pen is behind a word as it is said ([method PenPace.audit]) over the running lines of [param nb]: each line of
 ## words but a paragraph's first, the first after a sketch and the first on a spread - or, not [param running_only], every line.
 func _behind_running(nb: Dictionary, running_only := true) -> float:
-	var pg = nb["format"].part_by("page")
-	var pen = nb["format"].part_by("pen")
+	var pg: PagePart = (nb["format"] as Format).part_by("page")
+	var pen: PenPart = (nb["format"] as Format).part_by("pen")
 	var worst := -INF
 	var y_was := -INF
 	var spread_was := -1
 	var after_sketch := false
-	for i in pg.state.actions.size():
+	for i: int in pg.state.actions.size():
 		var a: Dictionary = pg.state.actions[i]
 		if a.has("sketch"):
 			after_sketch = true
@@ -763,7 +765,7 @@ func _behind_running(nb: Dictionary, running_only := true) -> float:
 			drawn.append(pen._written(i))
 			t += 0.05
 		var said: Array = []
-		for k in a["own"]:
+		for k: Variant in a["own"]:
 			said.append(Vector2(pen._word_t0(k), pen._word_t1(k)))
 		worst = maxf(worst, float(PenPace.audit(a["map"], said, times, drawn, pen._length(i))["behind"]))
 	return worst

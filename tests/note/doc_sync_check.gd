@@ -117,7 +117,7 @@ func _ready() -> void:
 		print("doc_sync_check: ALL OK")
 		get_tree().quit()
 		return
-	for f in _fails:
+	for f: Variant in _fails:
 		print("doc_sync_check: FAIL - ", f)
 	print("doc_sync_check: %d FAILED" % _fails.size())
 	get_tree().quit(1)
@@ -400,7 +400,7 @@ func _check_a_block_reshaped_on_open() -> void:
 	_ed.things.set_value(Things.NOTE, "look", "noir", null)
 	await _wait(int(DocSource.AUTOSAVE_MS) + 900)
 	_doc.noted.disconnect(hear)
-	var look: Dictionary = FrontMatter.read_block(FileAccess.get_file_as_string(_path)).data.get("look", {})
+	var look: Dictionary = (FrontMatter.read_block(FileAccess.get_file_as_string(_path)).data as Dictionary).get("look", {})
 	_ok(not look.has("filters") and not look.has("tonemap_adjust") and not look.has("noir")
 		and is_equal_approx(float(look.get("vignette", 0.0)), 0.45)
 			and is_equal_approx(float(look.get("agx_exposure", 0.0)), 0.25),
@@ -513,7 +513,7 @@ func _check_the_picture_travels() -> void:
 	# put the Director back as it was
 	_ed.things.set_value(Things.NOTE, "look", "static", null)
 	Director.set_format(String(was["format"]))
-	for k in Filters.REGISTRY:
+	for k: Variant in Filters.REGISTRY:
 		Director.set_filter(k, float((was["filters"] as Dictionary).get(k, 0.0)))
 	Director.set_pacing(float(was["pacing"]))
 	_ed.things.set_value(Things.NOTE, "camera", "severity", null)
@@ -566,7 +566,7 @@ func _check_one_block_per_component() -> void:
 ## The voice is the document's, whichever panel speaks it: the cards_panel panel opens this chapter and its cast is
 ## the cast written here. And what it then writes leaves the format alone.
 func _check_the_voice_is_the_documents() -> void:
-	var cards_panel = load("res://src/reading/reading_panel.gd").new()
+	var cards_panel := ReadingPanel.new()
 	cards_panel.workspace = "table"
 	cards_panel._build_panel()
 	cards_panel.remove_child(cards_panel._panel)     # in the tree, as the panel above is: sliders emit only there
@@ -582,7 +582,7 @@ func _check_the_voice_is_the_documents() -> void:
 	var mine: Dictionary = _ed._cast.cast_dict()
 	_ok(cast.size() == mine.size() and cast.has("Emily White") and cast.has(Manuscript.NARRATOR),
 		"the cards_panel panel does not hold the chapter's cast: %s against %s" % [cast.keys(), mine.keys()])
-	for who in mine:
+	for who: Variant in mine:
 		_ok(cast.has(who) and is_equal_approx(float((cast[who] as Dictionary).get("pace", 0.0)),
 			float((mine[who] as Dictionary).get("pace", -1.0))),
 			"the cards_panel panel's %s is not the chapter's: %s" % [who, str(cast.get(who))])
@@ -646,7 +646,7 @@ func _check_a_letters_look_travels() -> void:
 	fh.store_string("---\ntitle: A Letter\nghost:\n  voice: {}\n  format:\n    use: letter\n---\n\nDear Friend,\n\nYours,\n")
 	fh.close()
 	Illustrations.use_for_test({}, false)
-	var letter = load("res://src/reading/reading_panel.gd").new()
+	var letter := ReadingPanel.new()
 	letter.note_path = path
 	letter._build_panel()
 	letter.remove_child(letter._panel)
@@ -814,7 +814,7 @@ func _check_save_to() -> void:
 	_ok(_doc.is_sync() and _doc.doc_path() == target, "Save… did not stay with the new file")
 	_ok(FrontMatter.lf(String(FrontMatter.split(raw).body)).strip_edges() == "A new script.",
 		"the script did not land in the new file: %s" % raw)
-	_ok(FrontMatter.read_block(raw).data.has("voice"), "the voice did not go into its frontmatter")
+	_ok((FrontMatter.read_block(raw).data as Dictionary).has("voice"), "the voice did not go into its frontmatter")
 	_ok(FrontMatter.field_of(raw, "title") == "Untitled No More" and _doc._fields.is_empty(),
 		"the unsaved title did not move into the file")
 	_ok(moves == [["", target]], "Save… did not say where the script went: %s" % str(moves))
@@ -887,7 +887,7 @@ func _check_nothing_written_before_the_document_is_read() -> void:
 	var cards := {"voice": {"turn": 1.0, "voices": {}}}
 	d.capture = func() -> Dictionary: return cards.duplicate(true)
 	d.apply = func(blocks: Dictionary) -> void:
-		for k in blocks:
+		for k: Variant in blocks:
 			cards[k] = (blocks[k] as Dictionary).duplicate(true)
 	d.pull()
 	_ok(FileAccess.get_file_as_string(path) == before,

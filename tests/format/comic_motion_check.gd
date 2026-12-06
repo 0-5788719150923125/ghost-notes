@@ -80,7 +80,7 @@ func _run() -> void:
 	if _fails.is_empty():
 		print("comic_motion_check: ALL OK")
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("comic_motion_check: FAIL - %s" % f)
 	# End here, once the verdict is printed: the engine's own shutdown after freeing real scenes dies or hangs
 	# (tests/run_scene_smoke.sh). A SIGKILL on ourselves, as main._shutdown does, skips it. check.sh reads the
@@ -155,7 +155,7 @@ func _attached_run(stage: SubViewport) -> Array:
 func _line(lay: PanelsLayout) -> PackedFloat64Array:
 	var xf := v.world_camera.global_transform
 	var out := PackedFloat64Array([lay.spread_i, lay.read])
-	for x in [xf.origin, xf.basis.x, xf.basis.y, xf.basis.z]:
+	for x: Variant in [xf.origin, xf.basis.x, xf.basis.y, xf.basis.z]:
 		out.append_array([x.x, x.y, x.z])
 	for q in _grid():
 		out.append_array([q.x, q.y])
@@ -183,7 +183,7 @@ func _first_difference(a: Array, b: Array) -> int:
 func _check_release(stage: SubViewport) -> void:
 	var found := _teardown(stage, v, frames)
 	print("  a session torn down as main tears one down -> %s" % ("nothing made" if found.is_empty() else "; ".join(found)))
-	for f in found:
+	for f: Variant in found:
 		_fails.append(f)
 	var lf := Format.make("comic")
 	var leaky := LeakyFrames.new()
@@ -204,7 +204,7 @@ func _teardown(stage: SubViewport, f: Format, fr: FramedScenesPart) -> Array:
 	Director.detach()               # the first release, through the Director
 	var out: Array = []
 	var held := 0
-	for sc in fr._cast:
+	for sc: Variant in fr._cast:
 		if sc != null and is_instance_valid(sc) and not (sc as Node).is_queued_for_deletion():
 			held += 1
 	if held > 0:
@@ -275,7 +275,7 @@ func _drive(sev: float) -> void:
 	var mean := 0.0
 	var lo := INF
 	var hi := 0.0
-	for a in arrivals:
+	for a: Variant in arrivals:
 		mean += float(a)
 		lo = minf(lo, float(a))
 		hi = maxf(hi, float(a))
@@ -295,7 +295,7 @@ func _report(sev: float, moves: Array, areas: Array) -> void:
 	var worst: float = float(sorted[sorted.size() - 1])
 	var jumps := _teleports(moves)
 	var held := 0
-	for m in moves:
+	for m: Variant in moves:
 		if float(m) < STILL:
 			held += 1
 	var dir := 0
@@ -381,5 +381,5 @@ class StuckCamera extends BookFramingPart:
 class LeakyFrames extends FramedScenesPart:
 	func release() -> void:
 		super()
-		book_layout().open(String(setting("layout")), feed.session_seed())
+		(book_layout() as PanelsLayout).open(String(setting("layout")), feed.session_seed())
 		_turn(0)

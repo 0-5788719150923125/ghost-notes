@@ -46,7 +46,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("row_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 
@@ -97,7 +97,7 @@ func _geometry(ch: Chrome) -> void:
 	#surface suppresses it.
 	ch.suppress_export(&"row_check")
 	await _frames(3)
-	_ok(not ch.exporter._btn.visible, "a suppressed ⤓ is hidden")
+	_ok(not (ch.exporter as Exporter)._btn.visible, "a suppressed ⤓ is hidden")
 	var shown := _shown(ch)
 	var contiguous := true
 	var bottoms := true
@@ -119,7 +119,7 @@ func _geometry(ch: Chrome) -> void:
 	ch.claim_bottom(&"row_check", 120.0)
 	await _frames(3)
 	var lifted := true
-	for b in _shown(ch):
+	for b: Variant in _shown(ch):
 		if absf((b as Control).get_global_rect().end.y - (vp.y - Shell.ROW_FLOOR - 120.0)) > 0.5:
 			lifted = false
 	_ok(lifted, "a claim on the bottom lifts every button together")
@@ -132,7 +132,7 @@ func _geometry(ch: Chrome) -> void:
 	await _frames(3)
 	var env: Rect2 = ch.environment.get_global_rect()
 	var over := false
-	for b in _shown(ch):
+	for b: Variant in _shown(ch):
 		if (b as Control).get_global_rect().intersects(env):
 			over = true
 	_ok(not over and env.end.y <= vp.y - Shell.ROW_TOP, "the Setup panel stands above the row, over nothing")
@@ -150,10 +150,10 @@ func _clears_transport(ch: Chrome, vp: Vector2) -> void:
 	Spectrum.conduct(self, {"stale": Callable()})   # a hook that is not there: timed, and nothing plays
 	await _frames(4)
 	var still := true
-	for b in _shown(ch):
+	for b: Variant in _shown(ch):
 		if absf((b as Control).get_global_rect().end.y - rest) > 0.5:
 			still = false
-	_ok(not Spectrum.conductor().is_empty() and ch.transport._root.visible, "a timed show shows the transport")
+	_ok(not Spectrum.conductor().is_empty() and (ch.transport as Transport)._root.visible, "a timed show shows the transport")
 	_ok(still, "and the row stays where it stands on the notes list: one place on every screen")
 	Spectrum.release_conductor(self)
 	await _frames(4)
@@ -177,7 +177,7 @@ func _one_at_a_time(ch: Chrome) -> void:
 	ast_btn.pressed.emit()
 	await _frames(3)
 	_ok(_open(ch) == ["assistant"], "💬 opens the Assistant and closes the rest (%s)" % str(_open(ch)))
-	_ok(ch.assistant._backend_pick != null and ch.assistant._backend_pick.is_visible_in_tree(),
+	_ok((ch.assistant as Assistant)._backend_pick != null and (ch.assistant as Assistant)._backend_pick.is_visible_in_tree(),
 		"the Assistant's panel holds the picker for which assistant runs")
 	env_btn.pressed.emit()
 	await _frames(2)
@@ -196,9 +196,9 @@ func _open(ch: Chrome) -> Array:
 		out.append("environment")
 	if ch.graphics.visible:
 		out.append("graphics")
-	if ch.console._panel.visible:
+	if (ch.console as ConsoleView)._panel.visible:
 		out.append("console")
-	if ch.assistant._panel.visible:
+	if (ch.assistant as Assistant)._panel.visible:
 		out.append("assistant")
 	return out
 
@@ -211,7 +211,7 @@ func _step(ch: Chrome, s: float) -> void:
 
 ## The alpha of every piece of fading furniture: the row, the panel's corner, the transport.
 func _alphas(ch: Chrome, panel: SidePanel) -> Array:
-	return [ch.row.modulate.a, panel._restore.modulate.a, ch.transport._root.modulate.a]
+	return [ch.row.modulate.a, panel._restore.modulate.a, (ch.transport as Transport)._root.modulate.a]
 
 
 func _alone(ch: Chrome) -> void:
@@ -238,7 +238,7 @@ func _alone(ch: Chrome) -> void:
 		"after IDLE_AFTER the row, the corner and the transport fade out and the pointer is hidden (%s)"
 			% str(_alphas(ch, panel)))
 	var faded_rest := (_shown(ch)[0] as Control).get_global_rect().end.y
-	_ok(absf(faded_rest - rest) < 0.5 and ch.transport._root.visible,
+	_ok(absf(faded_rest - rest) < 0.5 and (ch.transport as Transport)._root.visible,
 		"faded, nothing moves: the row keeps its place (%.0f, %.0f)" % [rest, faded_rest])
 	# a move brings it back; a drift of a pixel from where it moved to does not
 	var at := Vector2(400, 300)
@@ -268,10 +268,10 @@ func _alone(ch: Chrome) -> void:
 	ch.set_graphics_open(true)
 	_ok(_stays(ch), "a panel open above the row stays up")
 	ch.set_graphics_open(false)
-	ch.transport._hover_x = 300.0
+	(ch.transport as Transport)._hover_x = 300.0
 	await _frames(2)
 	_ok(ch._holds.has(Transport.CLAIM) and _stays(ch), "the pointer on the transport's rail holds it up")
-	ch.transport._hover_x = -1.0
+	(ch.transport as Transport)._hover_x = -1.0
 	await _frames(2)
 	_ok(not ch._holds.has(Transport.CLAIM) and not _stays(ch), "and lets go when it leaves the rail")
 	# leaving the play brings the pointer back

@@ -32,6 +32,16 @@ class_name WorldRows
 ## before, and each one unlocked on the Props card is designed anew by Generate (another kind of it), the rest kept.
 
 ## The block each thing's place is laid in by name ([constant Things.MAPS]), its `places` the row an older note kept them on.
+## Its steps on the note's Pipeline card ([MadeSteps]): the studio's things, the head's phrases, and each act's sound, made from
+## its motion once the things it is done on are designed.
+const STEPS := {
+	"thing:K": {"label": "Thing", "blurb": "A thing of the set, designed by an agent for the show.", "group": "Things",
+		"each": "set_roles", "rules": "table/prop_designer", "again": true, "by": "prop designer"},
+	"head": {"label": "The head's phrases", "blurb": "How the creator's head moves: designed by an agent for the show.",
+		"group": "Things", "rules": "table/head_designer", "again": true, "asks": "asks", "by": "head designer"},
+	"act:K": {"label": "Act", "blurb": "An act's sound, heard from the hands' motion as they do it.", "group": "Sounds",
+		"each": "act_numbers", "needs": ["thing:*"], "rules": "table/hands", "again": true, "local": true},
+}
 const PLACES_IN := "parts/set"
 ## How many of a thing's place changes can be undone.
 const PLACE_UNDO := 40
@@ -46,7 +56,7 @@ var _place_undo := {}                   # role -> its places before each change,
 var _places_read := {}                  # the places as this card last held them when the block was read
 var _things: Things = null              # where each thing's place is kept ([method _store])
 var _panel: ReadingPanel = null
-var _section: Section
+var _section: MadeSteps
 var _maker := ContactSounds.new()
 var _geo := {}
 var _geo_task := -1
@@ -69,6 +79,7 @@ var _restand := true                    # the makes or the places changed since 
 var _design_errors := {}                # a thing whose design failed -> why
 var _head_key := ""                     # the show the head's phrases are kept by ([HeadBank])
 var _props: WorldProps = null          # its things on the Props card: their library and its versions
+var _heard := Heard.new(self)          # its sounds on the Sound card ([MadeSounds])
 var _head_error := ""                   # why the head's phrases could not be designed, the last time
 
 
@@ -91,7 +102,7 @@ static func for_note(ctx: Dictionary) -> WorldRows:
 	# every sound missing is made as soon as it is: after a restart, a refine, a take or a script written again, never waiting for
 	# a press
 	card._maker.auto = true
-	card._section = Section.new(card)
+	card._section = MadeSteps.of(card.place_title(), STEPS, card)
 	var title := FrontMatter.field_of(FileAccess.get_file_as_string(String(ctx.get("path", ""))), "title") \
 		if not String(ctx.get("path", "")).is_empty() else ""
 	card._head_key = HeadBank.key_of(ctx.get("blocks", {}) if ctx.get("blocks") is Dictionary else {},
@@ -102,7 +113,7 @@ static func for_note(ctx: Dictionary) -> WorldRows:
 	if card._panel != null:
 		card._panel.prop_sections.append(card._props)
 		# its sounds, on the Sound card ([MadeSounds])
-		card._panel.sound_sections.append(Heard.new(card))
+		card._panel.sound_sections.append(card._heard)
 	var about := Label.new()
 	about.text = String(Registry.field(Format.REGISTRY, card._key, "about", ""))
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -157,6 +168,7 @@ func _process(_delta: float) -> void:
 		_plan_task = -1
 		_keys = _plan_box.get("keys", [])
 		_maker.want(_plan_box.get("specs", {}))
+		_heard.changed.emit()
 	_maker.pump()
 	if _changed:
 		_changed = false
@@ -175,6 +187,7 @@ func _plan() -> void:
 	var marks: Dictionary = (_held["marks"] as Dictionary).duplicate(true)
 	var takes: Dictionary = (_held["takes"] as Dictionary).duplicate(true)
 	_acts = HandsWork.acts_of(_marks_reader(), _script, marks, takes)["acts"]
+	_heard.changed.emit()
 	_plan_box = {}
 	var box := _plan_box
 	var script := _script
@@ -647,7 +660,6 @@ func pipeline() -> PipelineSection:
 	return _section
 
 
-## The studio's things, a row each, and its sounds, a row an act.
 ## The studio's sounds as the Sound card lists them: each act's, in the order they are heard, made from its motion ([ShowSounds]).
 class Heard extends ShowSounds:
 	var card: WorldRows
@@ -681,160 +693,152 @@ class Heard extends ShowSounds:
 		return out
 
 
-class Section extends PipelineSection:
-	var card: WorldRows
+# --- the steps' maker: what [MadeSteps] asks -------------------------------------------------------------------------------
 
-	func _init(c: WorldRows) -> void:
-		card = c
-		owner = c
-		title = c.place_title()
+## The set's things, by role.
+func set_roles() -> Array:
+	return SetPart.roles_of(_key)
 
-	func shown() -> bool:
+
+## The acts, by number from 1.
+func act_numbers() -> Array:
+	return range(1, _acts.size() + 1)
+
+
+func made_tick() -> void:
+	# a take asked for: made once its new motion is
+	if _ask_after_plan and _plan_task < 0 and _planned_v == _plan_v:
+		_ask_after_plan = false
+		_maker.ask_missing()
+
+
+func step_row(step: String, r: PipelineRow) -> void:
+	if step == "head":
+		_head_row(r)
+	elif step.begins_with("thing:"):
+		_thing_row(step.trim_prefix("thing:"), r)
+	else:
+		var i := int(step.trim_prefix("act:")) - 1
+		r.label = act_name(i)
+		r.state = state_of_act(i)
+		r.said = why_act(i) if r.state == "failed" else "%s - %s" % [length_line(i), String((_acts[i] as Dictionary)["words"])]
+		r.open = i < _keys.size()
+
+
+func step_redo(step: String) -> void:
+	if step == "head":
+		design_head()
+	elif step.begins_with("thing:"):
+		var role := step.trim_prefix("thing:")
+		design(role, designed(role))
+	else:
+		_another_take(int(step.trim_prefix("act:")) - 1)
+
+
+## The head's phrases: designed, being designed, failed, or not designed yet.
+func _head_row(r: PipelineRow) -> void:
+	var running: Dictionary = HeadDesign.running.get(_head_key, {})
+	var bank := HeadBank.read(_head_key)
+	if not running.is_empty():
+		r.state = "running"
+		r.said = String(running.get("line", ""))
+	elif not _head_error.is_empty():
+		r.state = "failed"
+		r.said = _head_error
+	else:
+		r.state = "made" if not bank.is_empty() else "missing"
+		r.said = "%d habits: %s" % [bank.size(), ", ".join(PackedStringArray(bank.map(func(p: Dictionary) -> String:
+			return String(p["name"]))))] if not bank.is_empty() \
+				else "How the creator's head moves: designed by an agent for the show, measured and put right."
+	r.vars = {"made": not bank.is_empty()}
+
+
+## A thing of the set's: designed, being designed, failed, or not designed yet - or carried unlocked, to design again.
+func _thing_row(role: String, r: PipelineRow) -> void:
+	var made := designed(role)
+	r.label = PropMakes.name_of(role, make_of(role)) if made else String((PropMakes.ROLES[role] as Dictionary)["label"])
+	var running: Dictionary = RoleDesign.running.get(_design_key(role), {})
+	if not running.is_empty():
+		r.state = "running"
+		r.said = String(running.get("line", ""))
+	elif _design_errors.has(role):
+		r.state = "failed"
+		r.said = String(_design_errors[role])
+	elif to_replace(role):
+		r.state = "missing"
+		r.said = "from episode #%s, unlocked: Generate designs another for this episode (lock it on the Props card to keep it)" \
+			% carried_from()
+	else:
+		r.state = "made" if made else "missing"
+		r.said = String((PropMakes.ROLES[role] as Dictionary)["blurb"]) if not made \
+			else "refine it or choose another on the Props card"
+	r.vars = {"made": made, "place": place()}
+
+
+func made_line() -> String:
+	var things := 0
+	for role: Variant in set_roles():
+		if designed(String(role)) and not to_replace(String(role)):
+			things += 1
+	var made := 0
+	for i in _keys.size():
+		if state_of_act(i) == "made":
+			made += 1
+	var out := "%d of %d things designed" % [things, set_roles().size()]
+	return out if _keys.is_empty() else "%s, %d of %d sounds made" % [out, made, _keys.size()]
+
+
+## Generate: the script as it is now, its acts planned at once (a script written since is made into sounds in this same press);
+## the head's phrases and the things first, each by an agent, and once no thing is wanting, the sounds not made, each from its
+## act's motion - made on the set as it stands.
+func made_generate() -> void:
+	_read_script()
+	_read_take()
+	if not head_designed():
+		design_head()
+	var wanting := false
+	for role: Variant in set_roles():
+		var replace := to_replace(String(role))
+		if (replace or not designed(String(role))) and not RoleDesign.running.has(_design_key(String(role))):
+			wanting = true
+			design(String(role), replace)
+	if not wanting:
+		_maker.ask_missing()
+
+
+func made_busy() -> bool:
+	if HeadDesign.running.has(_head_key) or planning():
 		return true
-
-	func tick() -> void:
-		# a take asked for: made once its new motion is
-		if card._ask_after_plan and card._plan_task < 0 and card._planned_v == card._plan_v:
-			card._ask_after_plan = false
-			card._maker.ask_missing()
-
-	func rows() -> Array:
-		var out: Array = _thing_rows()
-		out.append(_head_row())
-		for i in card._acts.size():
-			var a: Dictionary = card._acts[i]
-			var r := PipelineRow.new()
-			r.key = "act:%d" % (i + 1)
-			r.group = "Sounds"
-			r.label = card.act_name(i)
-			var key := "act" if i < card._keys.size() else ""
-			r.state = card.state_of_act(i)
-			r.said = card.why_act(i) if r.state == "failed" else "%s - %s" % [card.length_line(i), String(a["words"])]
-			r.again = Rules.job("table/hands")
-			r.open = not key.is_empty()
-			var at := i
-			r.redo = func() -> void: card._another_take(at)
-			out.append(r)
-		return out
-
-	## The head's phrases: designed, being designed, failed, or not designed yet.
-	func _head_row() -> PipelineRow:
-		var r := PipelineRow.new()
-		r.key = "head"
-		r.group = "Things"
-		r.label = "The head's phrases"
-		var running: Dictionary = HeadDesign.running.get(card._head_key, {})
-		var bank := HeadBank.read(card._head_key)
-		if not running.is_empty():
-			r.state = "running"
-			r.said = String(running.get("line", ""))
-		elif not card._head_error.is_empty():
-			r.state = "failed"
-			r.said = card._head_error
-		else:
-			r.state = "made" if not bank.is_empty() else "missing"
-			r.said = "%d habits: %s" % [bank.size(), ", ".join(PackedStringArray(bank.map(func(p: Dictionary) -> String: return String(p["name"]))))] \
-				if not bank.is_empty() \
-					else "How the creator's head moves: designed by an agent for the show, measured and put right."
-		r.again = Rules.job("table/head_designer", "again", {"made": not bank.is_empty()})
-		r.asks = Rules.job("table/head_designer", "asks") if not bank.is_empty() else ""
-		r.open = running.is_empty()
-		r.redo = func() -> void: card.design_head()
-		return r
-
-	## A row for each of the studio's things: designed, being designed, failed, or not designed yet.
-	func _thing_rows() -> Array:
-		var out: Array = []
-		for role: Variant in SetPart.roles_of(card._key):
-			var rl := String(role)
-			var r := PipelineRow.new()
-			r.key = "thing:" + rl
-			r.group = "Things"
-			var made := card.designed(rl)
-			var replace := card.to_replace(rl)
-			r.label = PropMakes.name_of(rl, card.make_of(rl)) if made else String((PropMakes.ROLES[rl] as Dictionary)["label"])
-			var running: Dictionary = RoleDesign.running.get(card._design_key(rl), {})
-			if not running.is_empty():
-				r.state = "running"
-				r.said = String(running.get("line", ""))
-			elif card._design_errors.has(rl):
-				r.state = "failed"
-				r.said = String(card._design_errors[rl])
-			elif replace:
-				r.state = "missing"
-				r.said = "from episode #%s, unlocked: Generate designs another for this episode (lock it on the Props card to keep it)" \
-					% card.carried_from()
-			else:
-				r.state = "made" if made else "missing"
-				r.said = String((PropMakes.ROLES[rl] as Dictionary)["blurb"]) if not made \
-					else "refine it or choose another on the Props card"
-			r.again = Rules.job("table/prop_designer", "again", {"made": made, "place": card.place()})
-			r.open = running.is_empty()
-			r.redo = func() -> void: card.design(rl, made)
-			out.append(r)
-		return out
-
-	func line() -> String:
-		var things := 0
-		for role: Variant in SetPart.roles_of(card._key):
-			if card.designed(String(role)) and not card.to_replace(String(role)):
-				things += 1
-		var made := 0
-		for i in card._keys.size():
-			if card.state_of_act(i) == "made":
-				made += 1
-		var out := "%d of %d things designed" % [things, SetPart.roles_of(card._key).size()]
-		return out if card._keys.is_empty() else "%s, %d of %d sounds made" % [out, made, card._keys.size()]
-
-	func make() -> void:
-		# the script as it is now, and its acts planned at once: a script written since is made into sounds in this same press
-		card._read_script()
-		card._read_take()
-		if not card.head_designed():
-			card.design_head()
-		# the things first: the sounds are made on the set as they stand
-		var wanting := false
-		for role: Variant in SetPart.roles_of(card._key):
-			var replace := card.to_replace(String(role))
-			if (replace or not card.designed(String(role))) and not RoleDesign.running.has(card._design_key(String(role))):
-				wanting = true
-				card.design(String(role), replace)
-		if not wanting:
-			card._maker.ask_missing()
-
-	func make_tip() -> String:
-		return "Design %s's things and the head's phrases not designed yet, and another of each thing unlocked from the episode before, each by an agent; then make the sounds not made, each from its act's motion." % card.place()
-
-	func busy() -> bool:
-		if HeadDesign.running.has(card._head_key) or card.planning():
+	for role: Variant in set_roles():
+		if RoleDesign.running.has(_design_key(String(role))):
 			return true
-		for role: Variant in SetPart.roles_of(card._key):
-			if RoleDesign.running.has(card._design_key(String(role))):
-				return true
-		return card._maker.busy()
+	return _maker.busy()
 
-	func export_blocked() -> String:
-		var waiting := 0
-		for i in card._keys.size():
-			if card.state_of_act(i) != "made":
-				waiting += 1
-		if waiting > 0 or card._maker.busy() or card.planning():
-			return "%s's sounds are still being made (%d act%s waiting): an export plays only what is made - wait for the Pipeline's rows for them, or press Generate" % [card.place(), waiting, "" if waiting == 1 else "s"]
-		return ""
 
-	func missing() -> bool:
-		if not card.head_designed():
+func made_blocked() -> String:
+	var waiting := 0
+	for i in _keys.size():
+		if state_of_act(i) != "made":
+			waiting += 1
+	if waiting > 0 or _maker.busy() or planning():
+		return "%s's sounds are still being made (%d act%s waiting): an export plays only what is made - wait for the Pipeline's rows for them, or press Generate" % [place(), waiting, "" if waiting == 1 else "s"]
+	return ""
+
+
+func made_missing() -> bool:
+	if not head_designed():
+		return true
+	for role: Variant in set_roles():
+		if not designed(String(role)) or to_replace(String(role)):
 			return true
-		for role: Variant in SetPart.roles_of(card._key):
-			if not card.designed(String(role)) or card.to_replace(String(role)):
-				return true
-		for i in card._keys.size():
-			if card.state_of_act(i) != "made":
-				return true
-		return card._keys.is_empty() and not card._script.is_empty()
+	for i in _keys.size():
+		if state_of_act(i) != "made":
+			return true
+	return _keys.is_empty() and not _script.is_empty()
 
-	func stop() -> void:
-		card._maker.stop()
+
+func made_stop() -> void:
+	_maker.stop()
 
 
 ## The marks reader for this format's hands ([ActMarks]), made once.

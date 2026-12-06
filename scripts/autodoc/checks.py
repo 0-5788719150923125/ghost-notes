@@ -70,14 +70,13 @@ RULES: List[Rule] = [
              "mask_editor.gd",
                "storyboard_editor.gd", "timeline_dock.gd", "source_window.gd", "episode_script.gd", "design_window.gd",
                    "note_kept.gd", "note_grid.gd", "assistant.gd", "dex_window.gd", "prop_refine.gd", "text_refine.gd",
-                       "delivery_lab.gd")),
-    # `Films.pump()` is called from main's `_process`: a window cut is an ffmpeg child, and something with a
-    # frame must notice it exit and promote its output out of the `.part` name. A probe replaces the main scene,
-    # so no test sees this.
-    Rule("films pumped", ("src/*/main.gd",), r"Films\.pump\(\)",
-         "{file} never calls Films.pump() - a finished window cut will never be promoted, and film will "
-         "appear once per session at most",
-         (("main.gd", "func _process(d):\n\tpass", 1), ("main.gd", "func _process(d):\n\tFilms.pump()", 0)),
+                       "delivery_lab.gd", "picture_window.gd")),
+    # Films hooks its pump to the frame as a cut starts: a window cut is an ffmpeg child, and something with a frame must
+    # notice it exit and promote its output out of the `.part` name (tests/format/film_clock_check.gd sees one land unpumped).
+    Rule("films pumped", ("src/format/films.gd",), r"_jobs\[\w+\] = pid\s+_hook\(true\)",
+         "{file} never hooks its pump to the frame as a cut starts - a finished window cut will never be promoted, and film "
+         "will appear once per session at most",
+         (("films.gd", "\t_jobs[dest] = pid\n\t_tell()", 1), ("films.gd", "\t_jobs[dest] = pid\n\t_hook(true)", 0)),
          require=True),
     # Every panel control the mask editor syncs is built. Its panel is three lists that must agree: a member,
     # the line in _build_panel that makes it, the line in _refresh_panel_inner that writes it back. A build line
@@ -121,6 +120,16 @@ RULES: List[Rule] = [
          (("project.godot", "[editor_overrides]\n\n" + UID_OVERRIDE + "\n", 0),
           ("project.godot", "[editor_overrides]\n\n[x]\n" + UID_OVERRIDE + "\n", 1)),
          kinds=(".godot",), require=True, comments=True),
+    # Every heard thing is a track on the one mixer (next/small_core.md, step 6): a player of the show's sound, of what it makes
+    # as it plays or of what a card plays alone is made by Mixer on its track's bus, and every bus and bus effect is the mixer's
+    # graph. Masking's editor plays its clip on players of its own.
+    Rule("one mixer", ("src/**/*",),
+         r"\b(AudioStreamPlayer(?:2D|3D)?\.new|AudioStreamGenerator\.new|AudioServer\.(?:add_bus|set_bus_name|add_bus_effect))\(",
+         "{file}: calls {hit}() - every heard thing is a track on the one mixer: Mixer.player, Mixer.generator, and its graph "
+         "(src/audio/mixer.gd)",
+         (("a.gd", "\tvar p := AudioStreamPlayer.new()", 1), ("a.gd", "\tAudioServer.add_bus_effect(0, fx)", 1),
+          ("a.gd", "\tvar p := Mixer.player(&\"alone\", self)\n\t# AudioStreamPlayer.new() was here", 0)),
+         skip=("mixer.gd", "mask_*.gd")),
 ]
 
 
@@ -160,7 +169,8 @@ def check_rules() -> None:
         for p in files:
             try:
                 text_ = p.read_text()
-            except UnicodeDecodeError:
+            except (UnicodeDecodeError, FileNotFoundError):
+                # (a boot probe's private copy, tests/_probe_<pid>.tscn, goes as its run ends)
                 continue
             for said in rule_hits(rule, p.relative_to(ROOT).as_posix(), text_):
                 warn(said)
@@ -1159,15 +1169,22 @@ def check_tools() -> None:
     point, the method saying when (`when`), both in that script; what it requires is among its `args`. No script but
     `AgentToolset` lists tools in code (`func list_tools`).
 
+    A ROW THAT WRITES WHAT A CARD SETS ANSWERS THROUGH THE CARD'S BINDING (next/framework.md, tool-and-card parity): the binding
+    is read from the row's `writes` - its WRITES row's `binds`, the store's operation a card's control calls (`set_field` for the
+    note's things) - and the method that answers the row must call it; a binding no card's script (`*_card.gd`,
+    `*_section.gd`) calls fails too.
+
     A row's words are in the rules file its script names (`const RULES`, `words`): under `tools`, its `label` and its `blurb`,
     and each argument's words at an argument it takes (`places.thing`), every entry there a row's; under `replies`, every reply
-    its code asks for (`reply("name")`), each one asked for; and every other part it says (`say("instructions")`). Its row
-    writes none of them. A toolset naming no rules file fails.
+    its code asks for (`reply("name")`), each one asked for (a reply `AgentToolset` asks for any toolset - `closed`, `no_tool` -
+    is asked for where its rules write it); and every other part it says (`say("instructions")`). Its row writes none of them. A
+    toolset naming no rules file fails.
 
     The control, run first: a made-up toolset with a row that writes what no row of WRITES names, one whose method is not
     there, and one that requires an argument it does not take, must each be reported, and its clean twin must not; and a toolset
     naming its rules, with a row of no words there, words for an argument it does not take, a reply asked for and not written
-    and one written and never asked for, must each be reported, and its clean twin must not.
+    and one written and never asked for, must each be reported, and its clean twin must not; and a row writing what a card sets
+    whose method does not call the card's binding, and a binding no card calls, must each be reported, and their twins must not.
     """
     writes = {"nothing": {}, "draft": {}}
     clean = {"a": {"label": "A", "blurb": "b", "writes": "draft", "by": "_a", "args": {"x": {}}, "required": ["x"]}}
@@ -1177,14 +1194,27 @@ def check_tools() -> None:
     said = {"tools": {"a": {"label": "A", "blurb": "b", "args": {"x.y": "w"}}, "b": {"label": "B", "blurb": "b"}},
             "replies": {"ok": "Done."}}
     unsaid = {"tools": {"a": {"label": "A", "blurb": "b", "args": {"x.z": "w"}}}, "replies": {"ok": "Done.", "stray": "x"}}
+    bound = dict(writes, things={"binds": "set_field"})
+    sets = {"a": {"writes": "things", "by": "_a", "args": {"x": {}}}}
     control("check_tools", len(_tool_problems(wrong, "func _a():\n\tpass\n", writes)) == 3
             and not _tool_problems(clean, "func _a(args):\n\tpass\n", writes)
             and len(_tool_problems(rows, 'func _a(args):\n\treply("ok")\n\treply("gone")\n', writes, unsaid, "x/y")) == 4
-            and not _tool_problems(rows, 'func _a(args):\n\treturn {"text": reply("ok")}\n', writes, said, "x/y"))
+            and not _tool_problems(rows, 'func _a(args):\n\treturn {"text": reply("ok")}\n', writes, said, "x/y")
+            and len(_tool_problems(sets, "func _a(args):\n\t_block[args.x] = 1\nfunc _b():\n\tstore.set_field(k, f, v)\n",
+                                   bound)) == 1
+            and not _tool_problems(sets, "func _a(args):\n\treturn store.set_field(k, f, v)\n", bound)
+            and _unbound(bound, {"src/a/a_card.gd": "func _b():\n\tthings.set_value(k, f, p, v)\n"}) == ["set_field"]
+            and not _unbound(bound, {"src/a/a_card.gd": "func _b():\n\tthings.set_field(k, f, v)\n"}))
     base = find("agent_toolset")
     writes = base.const("WRITES", {})
     if not writes:
         warn(f"{base.rel}: no WRITES - what a tool changes is named nowhere")
+    # (what the base asks of every toolset's rules: asked wherever they write it, never required)
+    base_asks = "\n".join(re.findall(r'\breply\("\w+"', base.text))
+    cards = {p.relative_to(ROOT).as_posix(): script_at(p).text for p in sorted(SCRIPTS.glob("*/*.gd"))
+             if p.name.endswith(("_card.gd", "_section.gd"))}
+    for binding in _unbound(writes, cards):
+        warn(f"{base.rel}: WRITES binds `{binding}`, which no card's script calls - a tool and a card set it by one operation")
     for path in sorted(SCRIPTS.glob("*/*.gd")):
         sc = script_at(path)
         if path == base.path:
@@ -1201,14 +1231,14 @@ def check_tools() -> None:
             told = words.load(rules)
             if told is None:
                 continue  # words.load said why
-            for problem in _tool_problems(rows, sc.text, writes, told, rules):
+            for problem in _tool_problems(rows, sc.text + "\n" + base_asks, writes, told, rules, base_asks):
                 warn(f"{sc.rel}: {problem}")
         elif re.search(r"^func list_tools\(", sc.text, re.M):
             warn(f"{sc.rel}: lists tools in code - a toolset extends AgentToolset and declares its TOOLS as rows")
 
 
 def _tool_problems(rows: Dict[str, Any], code: str, writes: Dict[str, Any], told: Optional[Dict[str, Any]] = None,
-                   rules: str = "") -> List[str]:
+                   rules: str = "", optional: str = "") -> List[str]:
     """What is wrong with a toolset's rows [param rows], its script's text [param code] beside them, and, where it names its
     rules file [param rules], that file's words [param told]."""
     out = []
@@ -1228,14 +1258,37 @@ def _tool_problems(rows: Dict[str, Any], code: str, writes: Dict[str, Any], told
         for need in row.get("required", []) or []:
             if isinstance(args, dict) and need not in args:
                 out.append(f"TOOLS['{key}'] requires `{need}`, which is none of its args")
+        bound = writes.get(row.get("writes"))
+        binds = bound.get("binds") if isinstance(bound, dict) else None
+        body = _func_body(code, str(row.get("by", "")))
+        if binds and body is not None and not re.search(rf"\.{re.escape(binds)}\(", body):
+            out.append(f"TOOLS['{key}'] writes '{row.get('writes')}' but `{row.get('by')}` never calls `{binds}`, the operation a "
+                       f"card's control sets it by")
     if told is not None:
-        out += _tool_word_problems(rows, code, told, f"rules/{rules}.yaml")
+        out += _tool_word_problems(rows, code, told, f"rules/{rules}.yaml", optional)
     return out
 
 
-def _tool_word_problems(rows: Dict[str, Any], code: str, told: Dict[str, Any], file: str) -> List[str]:
+def _func_body(code: str, name: str) -> Optional[str]:
+    """The body of function [param name] in script text [param code], None where it has none."""
+    m = re.search(rf"^(?:static )?func {re.escape(name)}\(.*?(?=^(?:static )?func |\Z)", code, re.M | re.S)
+    return m.group(0) if m else None
+
+
+def _unbound(writes: Dict[str, Any], cards: Dict[str, str]) -> List[str]:
+    """Each binding a row of [param writes] names (`binds`) that none of [param cards] (path -> a card's script text) calls."""
+    out = []
+    for row in writes.values():
+        binds = row.get("binds") if isinstance(row, dict) else None
+        if binds and not any(re.search(rf"\.{re.escape(binds)}\(", text) for text in cards.values()):
+            out.append(binds)
+    return out
+
+
+def _tool_word_problems(rows: Dict[str, Any], code: str, told: Dict[str, Any], file: str, optional: str = "") -> List[str]:
     """What a toolset's words in its rules file [param told] (named [param file]) lack or hold too many of, for its rows
-    [param rows] and its script's text [param code]."""
+    [param rows] and its script's text [param code] - the replies [param optional] asks for (the base's) asked for where the
+    file writes them, never required."""
     out = []
     tools = told.get("tools") if isinstance(told.get("tools"), dict) else {}
     for key, row in rows.items():
@@ -1256,7 +1309,7 @@ def _tool_word_problems(rows: Dict[str, Any], code: str, told: Dict[str, Any], f
             out.append(f"{file}: `tools: {key}:` is the words of no row of TOOLS")
     replies = told.get("replies") if isinstance(told.get("replies"), dict) else {}
     asked = set(re.findall(r'\breply\("(\w+)"', code))
-    for name in sorted(asked - set(replies)):
+    for name in sorted(asked - set(replies) - set(re.findall(r'\breply\("(\w+)"', optional))):
         out.append(f"asks for the reply `{name}`, which {file} does not write under `replies`")
     for name in sorted(set(replies) - asked):
         out.append(f"{file}: the reply `{name}` is asked for by nothing (`reply(\"{name}\")`)")

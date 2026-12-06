@@ -50,6 +50,16 @@ static func for_note(ctx: Dictionary) -> FacetCard:
 	return FacetCard.new(String(ctx.get("card", "")), ctx.get("things") as Things, ctx)
 
 
+## The note itself as [ThingsTools] lists it, with each facet a card among [param cards] (block key -> card) shows: `[{key,
+## name, facets: {facet: {}}}]`, empty where none is a facet's.
+static func shown_in(cards: Dictionary) -> Array:
+	var own := {}
+	for key: Variant in cards:
+		if cards[key] is FacetCard:
+			own[String(declaration((cards[key] as FacetCard).block_key).get("facet", ""))] = {}
+	return [] if own.is_empty() else [{"key": Things.NOTE, "name": Things.NOTE, "facets": own}]
+
+
 ## The declaration of the card keyed [param key]: {} and an error where there is none.
 static func declaration(key: String) -> Dictionary:
 	if not _declared.has(key):

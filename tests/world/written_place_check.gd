@@ -108,10 +108,10 @@ func _run() -> void:
 		]
 		_build(s, {"materials": MATERIALS, "things": things})
 		var stood := {}
-		for th in format._things_part.on_table:
+		for th: Variant in format._things_part.on_table:
 			stood[String((th as Dictionary)["name"])] = th
 		var keep: Array = format._things_part.off_limits()
-		for t in things:
+		for t: Variant in things:
 			var d: Dictionary = t
 			if not d.has("at") or not stood.has(String(d["name"])):
 				continue
@@ -168,7 +168,7 @@ func _run() -> void:
 			n["flame_front"] += 1 if flame_at.y > mid.z else 0
 		# Deep in the cards' room: left off, and the blueprint says where it was written and why
 		var bp: Dictionary = format._things_part.blueprint()
-		for u in bp["unstood"]:
+		for u: Variant in bp["unstood"]:
 			if String((u as Dictionary)["name"]) == "a crate" \
 				and ((u as Dictionary)["written"] as Vector2).distance_to(room.get_center()) < 0.001 \
 					and String((u as Dictionary)["why"]).contains("cards"):
@@ -178,7 +178,7 @@ func _run() -> void:
 		var bottle: Dictionary = stood.get("a bottle", {})
 		if not bottle.is_empty() and bottle.get("written") == null:
 			var clear := true
-			for other in format._things_part.on_table:
+			for other: Variant in format._things_part.on_table:
 				if other != bottle and Geo.within(bottle["outline"], (other as Dictionary)["outline"], 0.0):
 					clear = false
 			n["zone_ok"] += 1 if clear else 0
@@ -186,12 +186,12 @@ func _run() -> void:
 		var fits := (bp["things"] as Array).size() == format._things_part.on_table.size() and (bp["cards"] as Array).size() \
 			== (format._plan.slots as Array).size() \
 			and not (bp["keep_out"] as Array).is_empty() and bp["camera"] is Transform3D
-		for t in bp["things"]:
+		for t: Variant in bp["things"]:
 			if String((t as Dictionary)["name"]) == "a slab":
 				fits = fits and (t as Dictionary)["written"] is Vector2 and float((t as Dictionary)["moved"]) > 0.0
 		var v := TableBlueprint.view(bp)
 		var room_px: Rect2 = v["room"]
-		for t in bp["things"]:
+		for t: Variant in bp["things"]:
 			var bb: Rect2 = (t as Dictionary)["bb"]
 			fits = fits and room_px.grow(1.0).has_point(TableBlueprint._to_px(v, bb.position)) \
 				and room_px.grow(1.0).has_point(TableBlueprint._to_px(v, bb.end))
@@ -227,7 +227,7 @@ func _run() -> void:
 			{"name": "a shallow dish", "at": [40.0, -24.0], "parts": [{"shape": "lathe", "material": "wood",
 				"profile": [[0, 0], [5, 0], [5.5, 2.5], [5, 2.5], [4.4, 0.5], [0, 0.5]]}]}, bead, crate, pebble, rod]})
 		var rest := {}
-		for th in format._things_part.on_table:
+		for th: Variant in format._things_part.on_table:
 			rest[String((th as Dictionary)["name"])] = th
 		var y_of := func(nm: String) -> float: return (rest[nm]["node"] as Node3D).position.y if rest.has(nm) else -1.0
 		if rest.has("a thin book") and rest.has("a thick book"):
@@ -246,11 +246,11 @@ func _run() -> void:
 			var pat := Vector2((rest["a pebble"]["node"] as Node3D).position.x, (rest["a pebble"]["node"] as Node3D).position.z)
 			n["rest_fallen"] += 1 if float(y_of.call("a pebble")) == 0.0 \
 				and pat.distance_to(Tables.ORIGIN + Vector2(0.46, -0.14)) < 0.001 else 0
-		for u in format._things_part.unstood:
+		for u: Variant in format._things_part.unstood:
 			if String((u as Dictionary)["name"]) == "a long rod" \
 				and String((u as Dictionary)["why"]).contains("runs off a flat stone"):
 				n["rest_off"] += 1 if not rest.has("a long rod") else 0
-		for t in format._things_part.blueprint()["things"]:
+		for t: Variant in format._things_part.blueprint()["things"]:
 			if String((t as Dictionary)["name"]) == "a flat stone" and String((t as Dictionary).get("on", "")) == "a thin book":
 				n["rest_marked"] += 1
 	print(n)
@@ -341,7 +341,7 @@ func _hits_room(foot: PackedVector2Array, keep: Array) -> bool:
 	for q in foot:
 		if Tables.sdf(format._top_o, q) > -Tables.THING_EDGE:
 			return true
-	for r in keep:
+	for r: Variant in keep:
 		if Geo.within(foot, Geo.of_rect(r as Rect2), 0.0):
 			return true
 	return false
@@ -355,10 +355,10 @@ func _hits(foot: PackedVector2Array, keep: Array, self_: Dictionary, flame_front
 	for q in foot:
 		if Tables.sdf(format._top_o, q) > -Tables.THING_EDGE:
 			return true
-	for r in keep:
+	for r: Variant in keep:
 		if Geo.within(foot, Geo.of_rect(r as Rect2), 0.0):
 			return true
-	for th in format._things_part.on_table:
+	for th: Variant in format._things_part.on_table:
 		var other := String((th as Dictionary)["name"])
 		var me := String(self_.get("name", ""))
 		var resting := other == String(self_.get("on", "")) or String((th as Dictionary).get("on", "")) == me

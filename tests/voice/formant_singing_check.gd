@@ -76,7 +76,7 @@ func _check_laid() -> void:
 	for i in mini(sung.size(), words.size()):
 		on_beat = on_beat and absf(float(sung[i]["t"]) - float(words[i]["notes"][0]["t"])) < 0.002
 	var first_onset := 0.0
-	for p in ["S"]:
+	for p: Variant in ["S"]:
 		first_onset += float((Phonemes.TABLE.get(p, {}) as Dictionary).get("dur", 80.0)) * 0.001 / spec.rate
 	_ok(on_beat and is_equal_approx(snappedf(float(laid["start"]), 0.001), snappedf(-first_onset - FormantSinging.LEAD, 0.001)),
 		"each vowel starts on its note, the take starting before the first by its onset and the lead (%s, start %.3f)"
@@ -142,7 +142,7 @@ func _check_pitch() -> void:
 	var said := PackedStringArray()
 	for i in words.size():
 		var nt: Dictionary = words[i]["notes"][0]
-		for u in ([0.6] if i < 2 else [0.3, 0.6, 0.85]):
+		for u: Variant in ([0.6] if i < 2 else [0.3, 0.6, 0.85]):
 			var t := float(nt["t"]) + float(nt["len"]) * float(u)
 			var a := _heard(low["pcm"], sr, t - float(low["start"]))
 			var b := _heard(high["pcm"], sr, t - float(high["start"]))

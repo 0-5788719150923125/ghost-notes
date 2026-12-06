@@ -54,7 +54,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check in [_blocks, _marks, _files, _word_maps, _every_show, _prompts]:
+	for check: Variant in [_blocks, _marks, _files, _word_maps, _every_show, _prompts]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("rules_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -105,7 +105,7 @@ func _files() -> bool:
 		if not bool(got["ok"]):
 			continue
 		var data: Dictionary = got["data"]
-		for part in data:
+		for part: Variant in data:
 			for problem in _part_problems(data, data[part], String(part)):
 				_ok(false, "%s.%s: %s" % [name, part, problem])
 	# the control: an include of a part that is not there
@@ -164,16 +164,16 @@ func _every_show() -> bool:
 func _named(v: Variant, words: Array) -> PackedStringArray:
 	var out := PackedStringArray()
 	if v is String:
-		for k in words:
+		for k: Variant in words:
 			var at := (v as String).to_lower().find(k)
 			if at >= 0:
 				out.append("%s, in \"...%s...\"" % [k, (v as String).substr(maxi(0, at - 30), 70).replace("\n", " ")])
 				break
 	elif v is Array:
-		for x in v:
+		for x: Variant in v:
 			out.append_array(_named(x, words))
 	elif v is Dictionary:
-		for k in v:
+		for k: Variant in v:
 			out.append_array(_named(v[k], words))
 	return out
 
@@ -181,16 +181,16 @@ func _named(v: Variant, words: Array) -> PackedStringArray:
 func _kinds_named(v: Variant) -> PackedStringArray:
 	var out := PackedStringArray()
 	if v is String:
-		for k in KINDS:
+		for k: Variant in KINDS:
 			var at := (v as String).to_lower().find(k)
 			if at >= 0:
 				out.append("%s, in \"...%s...\"" % [k, (v as String).substr(maxi(0, at - 30), 70).replace("\n", " ")])
 				break
 	elif v is Array:
-		for x in v:
+		for x: Variant in v:
 			out.append_array(_kinds_named(x))
 	elif v is Dictionary:
-		for k in v:
+		for k: Variant in v:
 			out.append_array(_kinds_named(v[k]))
 	return out
 
@@ -200,23 +200,23 @@ func _part_problems(data: Dictionary, part: Variant, name := "") -> PackedString
 	if part is String or part == null:
 		return out
 	if part is Dictionary and name == "tools":
-		for tool in part:
-			var words: Variant = part[tool]
-			if not (words is Dictionary):
+		for tool: Variant in part:
+			if not (part[tool] is Dictionary):
 				out.append("the tool \"%s\" is not a map of its words" % tool)
 				continue
-			for k in words:
+			var words: Dictionary = part[tool]
+			for k: Variant in words:
 				if not (String(k) in ["label", "blurb", "args"]):
 					out.append("the tool \"%s\"'s key \"%s\" means nothing" % [tool, k])
-			for k in ["label", "blurb"]:
+			for k: Variant in ["label", "blurb"]:
 				if not (words.get(k) is String) or String(words.get(k)).is_empty():
 					out.append("the tool \"%s\" has no %s" % [tool, k])
-			for arg in (words.get("args", {}) as Dictionary if words.get("args") is Dictionary else {}):
+			for arg: Variant in (words.get("args", {}) as Dictionary if words.get("args") is Dictionary else {}):
 				if not (words["args"][arg] is String):
 					out.append("the tool \"%s\"'s argument \"%s\" is not words" % [tool, arg])
 		return out
 	if part is Dictionary and name in ["replies", "job"]:
-		for entry in part:
+		for entry: Variant in part:
 			if part[entry] is Dictionary:
 				out.append("\"%s\" is a map, not words" % entry)
 			else:
@@ -226,13 +226,13 @@ func _part_problems(data: Dictionary, part: Variant, name := "") -> PackedString
 	if not (part is Array):
 		out.append("a part is neither text nor a list")
 		return out
-	for item in part:
+	for item: Variant in part:
 		if item == null or item is String:
 			continue
 		if not (item is Dictionary):
 			out.append("an item that is not a line or a map: %s" % str(item))
 			continue
-		for k in item:
+		for k: Variant in item:
 			if not (String(k) in ["when", "say", "insert", "include", "each"]):
 				out.append("an item's key \"%s\" means nothing" % String(k))
 		var inc := String((item as Dictionary).get("include", ""))
@@ -263,17 +263,17 @@ func _prompts() -> bool:
 			{"name": "now", "asks": "what is", "comes": "swept"}, {"name": "next", "asks": "what comes", "comes": "swept"}]}}
 	var card := {"name": "The Moth", "group": "Night", "meaning": "a leap", "art": "a cliff", "reversed": true, "jumper": false,
 		"booklet": {"keywords": ["a", "b"], "upright": "up", "reversed": "down"}}
-	var texts: Array = []
-	for chooses in [false, true]:
+	var texts: Array[String] = []
+	for chooses: Variant in [false, true]:
 		texts.append(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, TableLook.FRAMES, [],
 			FixtureDeck.cards().slice(0, 12), chooses)["prompt"])
 	_ok(String(texts[0]).contains("`text` \"front\""), "the producer can choose details on the front")
-	for text in ["booklet", "back", "front"]:
+	for text: Variant in ["booklet", "back", "front"]:
 		texts.append(TablePrompts.designer("Show", "## Format\na show", look, card, true, [], text)["prompt"])
 	var front_prompt := String(texts[texts.size() - 1])
 	_ok(front_prompt.contains("PRINTED WITH THE ART ON ITS FRONT") and front_prompt.contains("shared artwork"),
 		"the designer is told how to write a card with front details and a shared back")
-	for looks in [0, 40]:
+	for looks: Variant in [0, 40]:
 		texts.append(TablePrompts.set_dresser("Show", "a brief", plan, 7, TableLook.headroom(7), ["a bell"], true, looks, ["fog"],
 			"by me",
 			["a table"], ["a light"], true, false)["prompt"])
@@ -283,15 +283,17 @@ func _prompts() -> bool:
 		"ornaments": [{"name": "fine scrolls", "words": "a running border of thin scrolls"}],
 		"textures": [{"name": "knapped flint", "words": "the scallops of a struck flint"}]}
 	texts.append(Rules.say("table/prop_refiner.system", refine_vars) + "\n" + Rules.say("table/prop_refiner.prompt", refine_vars))
-	_ok(texts.back().contains("\"fine scrolls\": a running border of thin scrolls"),
+	_ok(String(texts.back()).contains("\"fine scrolls\": a running border of thin scrolls"),
 		"the prop refiner is told the ornaments kept in the library")
-	_ok(texts.back().contains("\"knapped flint\": the scallops of a struck flint") and texts.back().contains("`mottle`")
-		and texts.back().contains("chipped:"), "...and the textures kept, the surface's fields and the built-in textures")
+	_ok(String(texts.back()).contains("\"knapped flint\": the scallops of a struck flint")
+		and String(texts.back()).contains("`mottle`")
+		and String(texts.back()).contains("chipped:"), "...and the textures kept, the surface's fields and the built-in textures")
 	# ...shown what it made, as built, before the version is kept
 	var made_vars := refine_vars.merged({"has_adrift": true, "adrift": "- \"bead row\": 9 of its 16 copies touch no other part"})
 	texts.append(Rules.say("table/prop_refiner.made", made_vars))
-	_ok(texts.back().contains("AS BUILT") and texts.back().contains("9 of its 16 copies") and texts.back().contains("answer {}")
-		and texts.back().contains("which is the ring's MIDDLE"),
+	_ok(String(texts.back()).contains("AS BUILT") and String(texts.back()).contains("9 of its 16 copies")
+		and String(texts.back()).contains("answer {}")
+		and String(texts.back()).contains("which is the ring's MIDDLE"),
 		"the prop refiner is shown what it made, told what touches nothing and where a ring's middle is, and may leave it")
 	_ok(not Rules.say("table/prop_refiner.made",
 		refine_vars.merged({"has_adrift": false, "adrift": ""})).contains("Measured as built"),
@@ -299,9 +301,10 @@ func _prompts() -> bool:
 	# the table refined (table/table_refiner.yaml), the set dresser's table vocabulary with it
 	var tref := TableRefine.prompt({"top": {"shape": "rect"}, "materials": {"the oak": {}}}, plan, "a darker top", true)
 	texts.append(String(tref["system"]) + "\n" + String(tref["prompt"]))
-	_ok(texts.back().contains("a darker top") and texts.back().contains("\"the oak\"") and texts.back().contains("pedestal"),
+	_ok(String(texts.back()).contains("a darker top") and String(texts.back()).contains("\"the oak\"")
+		and String(texts.back()).contains("pedestal"),
 		"the table refiner is told the table, its materials and the table's vocabulary")
-	for step in ["intro", "1", "2", "close"]:
+	for step: Variant in ["intro", "1", "2", "close"]:
 		var upto := 0 if step == "intro" else (3 if step == "close" else int(step))
 		texts.append(TablePrompts.reader("Show", "a brief", plan, step, ["hello"], [card, card, card].slice(0, upto), 3, true, [],
 			[], ["Moth"])["prompt"])
@@ -321,7 +324,7 @@ func _prompts() -> bool:
 		PackedStringArray(["the wing is missing"])))
 	texts.append(TablePrompts.designer("Show", "a brief", look, card, true, [], "booklet",
 		[{"k": 1, "name": "The Owl", "art": "an owl"}])["prompt"])
-	for earlier in [0, 1, 2]:
+	for earlier: Variant in [0, 1, 2]:
 		texts.append(TablePrompts.art_director("Show", "a brief", look, card, earlier, "back")["prompt"])
 	texts.append(TablePrompts.reader("Show", "a brief", plan, "2", ["hello"], [card, card], 3, true, [], [], ["Moth"], true, true,
 		["the wing is missing"])["prompt"])
@@ -338,7 +341,7 @@ func _prompts() -> bool:
 		["a table"], ["a light"], true, false)["prompt"])
 	_ok(String(texts[texts.size() - 1]).contains("THE WORK.") and not String(texts[5]).contains("THE WORK."),
 		"the set dresser is told the plan's work (and, the control, not when there is none)")
-	for looks in [0, 30]:
+	for looks: Variant in [0, 30]:
 		texts.append(TablePrompts.puppeteer("Show", "a brief", worked, 7, [card, card, card], "- \"a cup\": stands at [0, 0] cm",
 			looks)["prompt"])
 	# What is built, designed first ([AssemblyModel]): the modeler told how a model is written and what this one is, and
@@ -346,7 +349,7 @@ func _prompts() -> bool:
 	var building := worked.duplicate(true)
 	building["assembly"] = true
 	building["build"] = "a tall thing with a door"
-	for looks in [0, 24]:
+	for looks: Variant in [0, 24]:
 		var words: String = TablePrompts.modeler("Show", "a brief", building, 7, ["a barn"] if looks > 0 else [], looks)["prompt"]
 		texts.append(words)
 		_ok(words.contains("a tall thing with a door") and words.contains("THE SHAPES") and words.contains("land:"),
@@ -376,7 +379,7 @@ func _prompts() -> bool:
 	_ok(work_words.contains("the work begins at the table") and work_words.contains("drop-leaf")
 		and not work_words.contains("HOW EARLIER EPISODES MET"),
 		"a work passage is not told its acts as the work it talks through")
-	for step in ["intro", "close"]:
+	for step: Variant in ["intro", "close"]:
 		texts.append(TablePrompts.reader("Show", "a brief", worked, step, ["hello"],
 			[card, card, card].slice(0, 0 if step == "intro" else 3), 3,
 			false, [], [], ["Moth"], true, false, [], acts)["prompt"])
@@ -432,18 +435,18 @@ func _prompts() -> bool:
 	texts.append(ImageGen.Grok.compose({"dir": "/x", "prompt": TablePrompts.card_image(look, card, "a cliff", "/x.png", true, 2),
 		"refs": [shown, shown]})["message"])
 	# what the YouTube card's step tells the show's writer of an episode, for its tags
-	var tags_prompt: Dictionary = load("res://src/export/youtube_tags.gd").prompt("Show", "An Episode", "a description",
-		PackedStringArray(["a", "b"]), "the words of a reading")
+	var tags_prompt: Dictionary = (load("res://src/export/youtube_tags.gd") as GDScript).call("prompt", "Show", "An Episode",
+		"a description", PackedStringArray(["a", "b"]), "the words of a reading")
 	texts.append(String(tags_prompt["system"]) + "\n" + String(tags_prompt["prompt"]))
 	# ...and of its painted thumbnail: the writer shown the episode's pictures, and the painter
 	var Thumb: GDScript = load("res://src/export/youtube_thumbnail.gd")
-	var thumb_prompt: Dictionary = Thumb.prompt("Show", "An Episode", "a description", "the words of a reading",
+	var thumb_prompt: Dictionary = Thumb.call("prompt", "Show", "An Episode", "a description", "the words of a reading",
 		PackedStringArray([shown]))
 	texts.append(String(thumb_prompt["system"]) + "\n" + String(thumb_prompt["prompt"]))
-	texts.append(Thumb.painting({"picture": "a lantern on a table", "words": "THE END", "after": [shown]}, false))
+	texts.append(Thumb.call("painting", {"picture": "a lantern on a table", "words": "THE END", "after": [shown]}, false))
 	# A likeness's agent (rules/likeness/): the audit of a set, whole, over a made set
 	var a_set := {"id": "set-x", "minutes": 12.5, "shots": [{"vid": "v", "n": 0}, {"vid": "v", "n": 1}]}
-	for more in [false, true]:
+	for more: Variant in [false, true]:
 		var au := ActorPrompts.audit("An Actor", a_set, more)
 		texts.append(String(au["system"]) + "\n" + String(au["prompt"]))
 	var re := ActorPrompts.rest("An Actor", 12)
@@ -453,7 +456,7 @@ func _prompts() -> bool:
 	# a delivery's designer (rules/voice/delivery.yaml), told what it tunes as its Lab tells it, with tools and without
 	var dd := DeliveryDesign.new("user://rules_check_delivery", "excited")
 	dd.words_of = func() -> String: return "The king laughed."
-	for tools in [true, false]:
+	for tools: Variant in [true, false]:
 		texts.append(WriterChat.system_of(dd.about(), tools, "voice/delivery") + "\n"
 			+ WriterChat.first_message(dd.about(), DeliveryDesign.text_of(DeliveryBank.spec_of_name("excited")), "livelier", "",
 				"", "voice/delivery"))
@@ -471,10 +474,10 @@ func _prompts() -> bool:
 		and pop_told.contains("THE COVER") and pop_told.contains("`look_cover`") and pop_told.contains("Begin with the cover"),
 		"the paper engineer is not told its cover, what a good one is, or to begin with it")
 	_ok(Rules.missing.is_empty(), "rendering every prompt left these unfilled: %s" % str(Rules.missing.slice(0, 6)))
-	for t in texts:
+	for t: Variant in texts:
 		_ok(_kinds_named(t).is_empty(), "a prompt over a fixture naming no kind of card names one: %s"
 			% ", ".join(_kinds_named(t)))
-	for t in texts:
+	for t: Variant in texts:
 		_ok(not String(t).contains("{{") and String(t).length() > 200, "a prompt with a mark left in it, or empty: %s"
 			% String(t).left(120))
 	# the control: a part asked for with a name nobody gives

@@ -30,6 +30,8 @@ const SONG_DIR := "user://frame_check"
 var _fails: Array = []
 
 
+const App := preload("res://tests/app_reach.gd")
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -44,7 +46,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("frame_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 
@@ -71,8 +73,8 @@ func _exporter() -> void:
 		"a standard (4:3) override shapes its window 4:3 and keeps its aspect")
 	_ok(Exporter.qualities_for("standard") == Exporter.STANDARD_QUALITIES and Exporter.STANDARD_QUALITIES.all(
 		func(q: Dictionary) -> bool: return int(q.w) * 3 == int(q.h) * 4), "a standard show's presets are 4:3")
-	for list in [Exporter.QUALITIES, Exporter.PORTRAIT_QUALITIES, Exporter.STANDARD_QUALITIES]:
-		for q in list:
+	for list: Variant in [Exporter.QUALITIES, Exporter.PORTRAIT_QUALITIES, Exporter.STANDARD_QUALITIES]:
+		for q: Dictionary in list:
 			var w := int(int(q.w) * float(q.get("ss", 1.0)))
 			var h := int(int(q.h) * float(q.get("ss", 1.0)))
 			_ok(w % 2 == 0 and h % 2 == 0, "%s renders at even sizes (%dx%d)" % [q.tag, w, h])
@@ -99,7 +101,7 @@ func _frames() -> void:
 	Director.set_format("comic")
 	_ok(Director.resolved_frame() == "landscape", "the comic has no portrait frame: landscape whatever was asked")
 	_ok(Director.frame == "portrait", "...and the asking is kept for a format that has one")
-	for key in Format.REGISTRY:
+	for key: Variant in Format.REGISTRY:
 		_ok(Format.supports(String(key), "landscape"), "%s shows in landscape" % key)
 	Director.set_format("dispatch")
 	Director.set_frame("standard")
@@ -138,7 +140,7 @@ func _stage() -> void:
 	Director.set_format("full")
 	Director.set_frame("landscape")
 	var song := _captioned_song()
-	var main: Node = preload("res://scenes/main.tscn").instantiate()
+	var main := App.made()
 	add_child(main)
 	for _i in 10:
 		await get_tree().process_frame
@@ -146,7 +148,7 @@ func _stage() -> void:
 	NoteStore.root = SONG_DIR
 	var note := NoteStore.create("frame check", "", {"song": {"path": song}, "format": {"use": "full"}})
 	NoteStore.root = keep_root
-	main._list._open(note)
+	App.open(main, note)
 	for _i in 10:
 		await get_tree().process_frame
 	var vis := get_viewport().get_visible_rect().size
@@ -170,7 +172,7 @@ func _stage() -> void:
 			% [sv.get_rect(), land])
 	side.visible = true
 	await get_tree().process_frame
-	var subs: Node = main._subtitles
+	var subs := main._subtitles
 	_ok(subs != null and is_instance_valid(subs) and subs.frame_rect == sv.get_rect(),
 		"the subtitles come up told the frame (%s)" % (subs.frame_rect if subs != null else "no subtitles"))
 	Director.set_frame("portrait")

@@ -87,7 +87,6 @@ var _field_rows := {}           # key -> [Label, LineEdit]: a row hidden outside
 var _fields_grid: GridContainer
 ## Fields another part keeps, not the document: key -> {read: Callable, write: Callable} ([method hand_field]).
 var _handed := {}
-var _handed_t := 0.0
 var _open_btn: Button
 var _clear_btn: Button
 var _save_btn: Button
@@ -99,6 +98,9 @@ var _mark_slot: Control
 var refine_folder: Callable
 ## What the note is made of, its components' keys: `func() -> Array`, set by the panel.
 var refine_parts: Callable
+## The writer's tools beside the words' own: `func(text: TextTools) -> Object` (the note's things', [ThingsTools]), set by the
+## panel; unset, the words' own alone.
+var refine_tools: Callable
 var _chat: WriterChat = null
 var _refine: TextRefine = null
 ## Find and replace over the editor (Ctrl+F, or its button in the foot).
@@ -279,12 +281,13 @@ func shows_field(key: String) -> bool:
 ## A field another part keeps, not the document (a show's Episode is its picked episode's): the box
 ## shows what [param read] returns (a String; null while there is nothing to name - the box empty, not
 ## editable, saying what it waits for), an edit goes to [param write] (the text; it returns "" once
-## written, else why not, said on the card), and the row is shown. Looked at again twice a second, as
-## what it keeps changes with no word to this card.
-func hand_field(key: String, read: Callable, write: Callable) -> void:
+## written, else why not, said on the card), and the row is shown. Looked at again whenever [param told] is raised.
+func hand_field(key: String, read: Callable, write: Callable, told: Signal) -> void:
 	_handed[key] = {"read": read, "write": write}
 	show_field(key)
 	_refresh_handed()
+	if not told.is_connected(_refresh_handed):
+		told.connect(_refresh_handed)
 
 
 ## What the field [param key] holds now: the part's that keeps it ([method hand_field]), else the
@@ -350,16 +353,9 @@ func _refresh_handed() -> void:
 			e.text = t
 
 
-func _process(dt: float) -> void:
+func _process(_dt: float) -> void:
 	if _chat != null:
 		_chat.poll()
-	if _handed.is_empty():
-		return
-	_handed_t -= dt
-	if _handed_t > 0.0:
-		return
-	_handed_t = 0.5
-	_refresh_handed()
 
 
 func _recount_soon() -> void:
@@ -377,6 +373,7 @@ func chat() -> WriterChat:
 	_chat.read_text = _words
 	_chat.apply = _splice_words
 	_chat.about = about
+	_chat.toolset = refine_tools
 	return _chat
 
 

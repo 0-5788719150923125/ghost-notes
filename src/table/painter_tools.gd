@@ -71,7 +71,6 @@ var _ops: Array = []         # the operations laid, in order
 var _snaps: Array = []       # the canvas before each of the last few
 var _laid := {}              # each operation's marks as laid, by its id - [method laid]
 var _based := false
-var _looks := 0
 var _name := ""
 
 
@@ -122,14 +121,6 @@ func _begin() -> void:
 	_pl = PaintLayers.begin(_ref, _frame, _bare, _creams, _ground, _surface)
 
 
-func release() -> void:
-	_released = true
-
-
-func looks_used() -> int:
-	return _looks
-
-
 ## The episode's beats as the painter is told them: `[{key, name, work}]`.
 func beats() -> Array:
 	return _beats
@@ -140,18 +131,8 @@ func ready() -> bool:
 	return _ref != null and not skins.is_empty() and not _creams.is_empty() and not _tools.is_empty()
 
 
-func instructions() -> String:
-	return say("instructions")
-
-
 func _one_at_a_time() -> bool:
 	return true
-
-
-func _refuse(_name: String) -> Dictionary:
-	if _released:
-		return {"text": reply("closed"), "error": true}
-	return {}
 
 
 ## Laid on a worker, never on the app's thread (a foundation takes the engine ten seconds): the frame goes on while it works.

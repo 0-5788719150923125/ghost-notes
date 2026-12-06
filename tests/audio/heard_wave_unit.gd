@@ -55,9 +55,9 @@ func _init() -> void:
 	var chunks: Array = []
 	var frames := int(0.1 * mix)
 	var k := 0
-	for size in [1600, 2400, frames - 4000]:
+	for size: Variant in [1600, 2400, frames - 4000]:
 		var c := PackedVector2Array()
-		for i in size:
+		for i: Variant in size:
 			var v := 0.6 * sin(TAU * 300.0 * float(k) / mix)
 			c.append(Vector2(v, v))
 			k += 1
@@ -86,7 +86,7 @@ func _init() -> void:
 		print("heard_wave_unit: ALL OK")
 		quit(0)
 	else:
-		for e in _fails:
+		for e: Variant in _fails:
 			print("heard_wave_unit: FAIL  " + e)
 		quit(1)
 

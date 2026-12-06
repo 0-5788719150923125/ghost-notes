@@ -184,7 +184,7 @@ static func _played(dir: String, people: PackedStringArray) -> Dictionary:
 	order.append("close")
 	var parts := PackedStringArray(["<!-- table: begin -->"])
 	var events: Array = []
-	for n in order:
+	for n: Variant in order:
 		var say := dir.path_join("say_%s.txt" % n)
 		if FileAccess.file_exists(say):
 			parts.append(FileAccess.get_file_as_string(say))
@@ -277,7 +277,7 @@ func _run() -> void:
 	var h := FileAccess.open(DIR.path_join("table.json"), FileAccess.WRITE)
 	h.store_string(JSON.stringify(table))
 	h.close()
-	for f in ["diorama.json", "minis.json", "page_1.png"]:
+	for f: Variant in ["diorama.json", "minis.json", "page_1.png"]:
 		Files.remove(ProjectSettings.globalize_path(DIR).path_join(f))
 	var session := _session()
 	if on_board:
@@ -285,7 +285,7 @@ func _run() -> void:
 		var land := LAND.duplicate(true)
 		if args.has("--floor"):
 			land["ground"] = "floor"
-		for pair in [["diorama.json", land], ["minis.json", MINIS]]:
+		for pair: Variant in [["diorama.json", land], ["minis.json", MINIS]]:
 			var fh := FileAccess.open(DIR.path_join(String(pair[0])), FileAccess.WRITE)
 			fh.store_string(JSON.stringify(pair[1]))
 			fh.close()
@@ -363,12 +363,12 @@ func _run() -> void:
 	var last := 0.0
 	var events: Array = []
 	subs.words = timeline(parse, Director.intro_hold)
-	for wd in subs.words:
+	for wd: Variant in subs.words:
 		last = maxf(last, float((wd as Dictionary)["t1"]))
 	var end := last + 3.0
 	print("game_look_probe: the show runs %.1f s" % end)
 	if times.is_empty() and clip.x < 0.0:
-		for e in tm._sched if not tm._sched.is_empty() else []:
+		for e: Variant in tm._sched if not tm._sched.is_empty() else []:
 			times.append(float((e as Dictionary)["t0"]))
 	var t := 0.0
 	var k := 0
@@ -386,14 +386,14 @@ func _run() -> void:
 		costs.append(float(Time.get_ticks_usec() - began) / 1000.0)
 		if t < 0.05 and times.is_empty() and clip.x < 0.0:
 			# ...the placed moves are known now: one frame shortly after each
-			for e in tm._sched:
+			for e: Variant in tm._sched:
 				var d: Dictionary = e
 				if CardActions.names_event(String((d["a"] as Dictionary)["kind"])):
 					want.append(float(d["t0"]) + (2.4 if String((d["a"] as Dictionary)["kind"]) == "roll" else 0.9))
 			want.sort()
 		if args.has("--claims") and t > 0.5:
 			# ...what each camera wants of the session, in the order they are laid
-			for cl in WorkActs.of(w).game._claims:
+			for cl: Variant in WorkActs.of(w).game._claims:
 				var cd: Dictionary = cl
 				print("game_look_probe: claim %s %.1f-%.1f ease %.1f %s"
 					% [String(cd["sort"]), float(cd["t0"]), float(cd["t1"]), float(cd.get("ease", Cameras.EASE)),
@@ -419,7 +419,7 @@ func _run() -> void:
 		t += DT
 	if clip.x >= 0.0:
 		var sounds := WorkSounds.new(w)
-		sounds._restart(clip.x)
+		sounds.restart(clip.x)
 		var pcm := sounds.render(int((clip.y - clip.x) * float(WorkSounds.RATE)))
 		sounds.stop()
 		Splice.write_wav(out + ".wav", pcm, 2, WorkSounds.RATE)

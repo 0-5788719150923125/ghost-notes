@@ -1,6 +1,6 @@
 # A small core
 
-**Status.** Formats are data, and the frame's string reads are down to 72 functions (`HOT_PATH`). What remains is the layer
+**Status.** Formats are data, and the frame's string reads are down to 33 functions (`HOT_PATH`). What remains is the layer
 above the formats: the cards, the settings and the things they set. That layer is where most bespoke code still grows. One
 object is set from two cards and stored in two places. Every kind of thing has its own library, shelf, versions and refine.
 A slider's range, step and default are written by hand in fourteen dialects. This note is the audit of that layer, with
@@ -42,10 +42,14 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 - [x] `ghost.cfg`'s settings among the steps: `Settings` announces each change (`changed`) and what is bound follows it, a
   control and its effect (`Settings.bind`'s `then`, `Settings.watch`); a person's change is marked by who writes it (a bound
   control, `write_by_hand`), the app's bookkeeping never; one timeline with the note's, by time, kept by the `Shell`
-- [ ] The store's own history: a step for each `set_value`, undone in the store with no file written and read back
+- [x] The store's own history: a step for each `set_value` or by-hand `take_facet`, undone in the store with no file written
+  and read back, said by its place ("Undid: bookends.outro 4.0 → 7.0"); an autosave that changed only what the store holds is
+  `quiet`, skipped by Ctrl+Z and listed by Restore
 - [x] `light` and `heard` on Props and Environment as one value; the share rows and the environment block's `lights`,
   `flicker` and `heard` maps gone (handed to each thing as a note opens)
-- [ ] `picture` on Pictures, Pipeline and the pop-up's Props entries
+- [x] `picture` on Pictures, Pipeline and the pop-up's Props entries (`data/facets/picture.json`: words, style, painter,
+  file; written through `Illustrations.set_value`, which refuses a style or painter there is not; the version shown the note's
+  choice by file, a newly landed one clearing it)
 - [x] `placed` (`data/facets/placed.json`): a desk's turns, places and sizes are one entry per thing in the store, laid
   into the show's document by name (`Things.MAPS`, one table for every block a facet maps onto); an old note's maps
   handed over once as it opens, things off the desk dropped; an episode keeps its own entries (`episode_own` naming
@@ -61,7 +65,8 @@ What is done and what is left, step by step ([The order](#the-order) has the why
   pasted back on any note and saved as any change on the card is)
 - [x] A typed `Entry` and one builder for every card's list (`EntryCard.of`); the Props card's rows `Entry`s too once a
   section answers with them
-- [ ] `data/cards/` and the one `Card`
+- [ ] `data/cards/` and the one `Card`: declared so far are Intro & outro, Look and Camera (`FacetCard`); each other card
+  follows as its things become entries (step 2), the lists first (Environment, Props, Pictures)
 - [x] A card as a view of the note's own facet: declared in `data/cards/` (`FacetCard`), its values the store's (`Things.NOTE`),
   written in its own block, only what differs, and played by the Director as they change (`Director.take_facet`); Intro &
   outro the first
@@ -73,33 +78,66 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 - [ ] Environment, Props and Pictures as views of things (waits on one entry per thing, step 2)
 - [x] The look facet takes its filters and each tonemapper's adjustments from the rows `Filters` and `Tonemaps` read
   (`data/filters.json`, `data/tonemaps.json`), named in its `properties_of` (`Facets.laid`), never copies held equal by a test
-- [ ] Pipeline as the `made` view, on `StepRows`
+- [x] Pipeline as the `made` view, on `StepRows` (`MadeSteps`: a card's steps as rows, answering `step_row`, `step_redo`
+  and where it needs them `step_make`, `step_edit`, `made_*`; the Pictures, pop-up, sketch, desk, Studio, Sound, episode,
+  actor and voice-training sections on it). The cartoon and animation rows keep `PipelineSection` until their session is done
 - [x] The Format card's own rows as parts' facets: every setting is its part's row on `PartRows` (`DeskLookPart`,
   `DispatchPart`, `SetPart`, `HandsPart`), set by `put` and taken back on `value_changed`; own rows keep no store (built alone,
   their own `PartRows`, `PartRows.or_own`); the desk family's wiring is one helper (`FormatDesk`); the Dispatch desk reads its
   script as the reading hands its words (`set_script_text`), the studio watches an episode's files as `episode_taken` says
-  another is up. Left: `TableRows` (not the Format card's), the episode check in `PartRows._process`, the films pumps
-- [ ] Change signals in place of the cards' polling (31 UI scripts run `_process`, from 36; `ghost.cfg`'s settings are
-  announced and followed, `Settings.watch`). Following a signal now: the chips (`CardRow`, a card's `visibility_changed`), a
+  another is up. Left: `TableRows` (not the Format card's)
+- [ ] Change signals in place of the cards' polling (`ghost.cfg`'s settings are announced and followed, `Settings.watch`; work
+  begun or ended is told by `WorkWatch`: a child started or found ended, a `Workers.away` task, an agent's job asked for or
+  cancelled, an upload's or an export's phase). Following a signal now: the chips (`CardRow`, a card's `visibility_changed`), a
   component's × (`SidePanel.follow_detach`, Masking's as its export starts and ends), the Pictures card
-  (`Director.resolved_format_changed`, `ReadingPanel.episode_changed`), the Pipeline card's chip, the Environment card's
-  Level, the Episode card's frame and Pacing rows (each step's file watched), the upload's tags (the note's file and words)
+  (`Director.resolved_format_changed`, `ReadingPanel.episode_changed`) and its list (`Illustrations.follow`, told from its pump
+  as a picture's state or the look moves), the Reference card (the same), the Pipeline card (at rest: `WorkWatch`, the pictures
+  and films, the note's file and things, a setting, the episode; four times a second only while something is made), the
+  Episode card (the same, its producer ticked while it makes), the Upload card (`WorkWatch`, its accounts' folders watched, a
+  title screen caught, the card used; twice a second only while it uploads, signs in, loads playlists or paints), the made
+  sounds (`ShowSounds.changed`, `WorkWatch`), the Environment card's Level, the Episode card's frame and Pacing rows (each
+  step's file watched), the upload's tags (the note's file and words), the Format card's rows (an episode moved,
+  `episode_changed`; a dragged setting handed on by a timer once it rests) and its films line (`Films.follow`), the timeline
+  lists (`TimelineList.tell`), the storyboard strip (its size), the save mark (`DocSource.save_changed`), the Voice lab's Play
+  (`ReadingPanel.testing_changed`), the Body card's handed fields (`hand_field`'s `told`), the notes grid (`FileWatch`, which
+  watches folders too). Per frame by nature: a playhead (`FlagStrip`, `TrackLane`, `VoiceShape`), a meter, the fishing game,
+  the deck's piling, a key held or a touch, a knob's ambient light, the graphics cost line, a live agent's line (the Direction
+  card, the Body card's chat, Refine, the prop viewer, a picture being painted), a recording's clock, an install's clock, a
+  worker's box (the Dispatch, world and animation rows' reads, the actor's builders, the Dex window's shelves and pictures
+  while it is open). Left: `DocSource`'s autosave and the Props card's sections, which follow `Things.changed` once each
+  control's value is an entry in the store (step 2's rewrite)
 
 **4. One library**
 - [x] One version keeper (`KeptVersions`) for a delivery's tunings and an environment's elements
 - [x] A sound effect's versions on the same keeper (`SoundEffects.KEPT`; a sound kept in `sound.json` read once and kept
   again)
-- [ ] One Library over every kind: props, ornaments, stickers, voices, deliveries, environment, sounds
-- [ ] One Shelf and one designer over every kind (`DesignChat` holds two of the five)
-- [ ] An upload profile and a picture style kept once and named by version in a note
+- [x] One Library over every kind: props, ornaments, voices, deliveries, environment and sounds each a `Library` kind (list,
+  find by name or a former one, write, rename, remove); stickers stay the sticker book's
+- [ ] One Shelf and one designer over every kind: `KeptShelf` serves the Sounds, Deliveries, Voices, Singers, Ornaments and
+  Environment shelves (the Environment card's kept elements, `EnvironmentSection.Kept`), and `DesignChat` the delivery,
+  environment sound, sound effect and ornament designers. The Dex lists every prop on one shelf, kept, seen or a scene's own
+  (`PropSection.SHELF`; the app's Dex joins the library's, a desk's and Dispatch's with a `ShelfUnion`). Left: the props'
+  library on `KeptShelf`, its versions and designer, whose versions live in each prop's file (moving them is a one-time
+  rewrite of the author's prop library)
+- [x] An upload profile and a picture style kept once and named by version in a note (`profile: {kept, v}`,
+  `style: {kept, v}`, in `user://library/uploads/` and `styles/pictures/`, `Library.refer`): kept once a value holds still a
+  second; a version this library lacks still named until the person changes it
 
 **5. One toolset**
 - [ ] One toolset over the store (`kinds`, `things`, `describe`, `set`, `add`, `remove`, `keep`, `version`); the role
-  toolsets keep only their algorithms
+  toolsets keep only their algorithms. Built: `ThingsTools` (`things`, `describe`, `set` through the card's own
+  `Things.set_field`, so Ctrl+Z takes it back), served on the Body card's Refine; what every role repeated (release, looks,
+  instructions, refuse, no tool) once in `AgentToolset`. Left: `kinds`, `add`, `remove`, `keep` and `version` wait on kinds
+  and the one library (step 4); the drafting tools (the set dresser's `put`, the modeler's `shape`) wait on each thing being
+  one entry (step 2)
 
 **6. Sound and voice on `heard` and `voice`**
-- [ ] One mixer under the Voice, Sound and Environment cards
-- [ ] The Sound card a list of songs with "+ Add", never a source picker
+- [x] One mixer under the Voice, Sound and Environment cards (`Mixer`: one bus graph built once - `master` with the
+  analyzer and the limiter, `show`, `made`, `alone` with one shared muffle, `input` - and every player, generator, follow and
+  meter reading made there; docs.py "one mixer" fails one made anywhere else, Masking's editor keeping its own)
+- [x] The Sound card a list of songs with "+ Add", never a source picker (`sound: {songs: [{kind, path | note, start,
+  loop, level}]}`, `SoundCard.listed`; an old block read into the list and written so at the next save): a note nothing else
+  times plays its first; beside a reading each file or note song is laid under it (`SongUnder`)
 
 **7. Typed questions and warnings**
 - [x] Godot's typing warnings as errors (`untyped_declaration`, `unsafe_property_access`, `unsafe_method_access`) on
@@ -113,7 +151,10 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 - [x] The owners' forwarding properties gone (`_now`, `_seed`, `_book`, `_layout`, ...): tests, probes and the pop-up studio
   read the state; what stays answers a question or adds an argument
 - [x] `stage` held: the actions and the cast reach the stage through a typed `StageActs` under both
-- [ ] `tests/` held to the same rules as `src/`: a test reading a field that moved fails as it compiles, never as it runs
+- [x] `tests/` held to the same rules as `src/`: a test reading a field that moved fails as it compiles, never as it runs. One
+  rule holds every folder (`directory_rules`: `res://` at 1); a `--script` test types what reaches the autoloads by its engine
+  class, since it compiles before they exist. Left: `tests/cartoon`, `tests/stage` and `tests/world`, rows at 0 while they hold
+  the animation session's tests
 - [x] `HOT_PATH` follows a call through a state's Callable to every method or lambda set on it, by the holder's type (control:
   a read behind one caught, its typed twin passed); what it found typed: the reading a `TypesetPages.Reading` and a page's
   printed words a span (`page_span`), the clipped photos' stacks and covers, the bound book's `opens` taken once, the pen's
@@ -131,10 +172,10 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 - [x] The desk's, the writing's, the hand's, the clipped photos' and the pop-up book's 32 hooks as typed overrides on their
   state (`DeskState`, `PageState`, `PageDrawing`, `OpenBook`, `TypesetPages`: the answerer setting its Callable in
   `took_parts`, the owner's own the default; `QUESTIONS` 89 rows to 57)
-- [ ] The tablet's (`sent_at`, `arrival_at`, `minutes_at`, `live_texture`), the camera's (`camera_aim`), the ride's
-  (`ride_give`) and the opening's (`opening_title`) as small states: each a new file costing more lines than the question
-  it replaces - the author's call. `camera_lead` waits on the author: only the desk answers it, so the notebook's pen
-  leads by 0
+- [x] The tablet's (`sent_at`, `arrival_at`, `minutes_at`, `live_texture`), the camera's (`camera_aim`), the ride's
+  (`ride_give`) and the opening's (`opening_title`) stay format questions, each with one asker and one answerer held by
+  `Format.QUESTIONS`: a small state for each would cost more lines than the question it replaces. `camera_lead` stays the
+  desk's alone, so the notebook's pen leads by 0
 
 **8. `legacy/` and `world/`**
 - [x] The table and its cards apart: `TablePart` (`table`: the plan, the table built from `table.json`, its things, the eye,
@@ -143,12 +184,13 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 - [x] Group A: all 14 scenes are declarations in `data/scenes/` played by `ScenePlay`, their scripts gone; vapors's `live`
   members set on its layer each frame from a `ShowValue`, the music's key a signal eased as a vector, byte-identical to its code
 - [ ] Group E on keys, with the cartoon
-- [ ] Group B on an elements layer: orbits and voxel_blocks declared (`Layer.Elements`), proven byte-identical; the other
-  seven need what a mapping cannot say (a 3D eye, a terrain, a beat-kicked swirl), and the two cost more lines than they
-  removed - whether the rest are ported, kept as code or retired is the author's call
-- [ ] Groups C, D, F and G stay code: a port of each adds 12 to 42 lines, since it drops only a scene's 6 to 11 lines of glue
-  (next/legacy_as_data.md, "Why C, D, F and G stay code") - whether they stay, are made again or are retired is the author's call
-- [ ] The 3D scenes surveyed
+- [x] Group B on an elements layer: orbits and voxel_blocks declared (`Layer.Elements`), proven byte-identical; the other
+  seven stay code, since they need what a mapping cannot say (a 3D eye, a terrain, a beat-kicked swirl) and the two ported
+  cost more lines than they removed
+- [x] Groups C, D, F and G stay code: a port of each adds 12 to 42 lines, since it drops only a scene's 6 to 11 lines of glue
+  (next/legacy_as_data.md, "Why C, D, F and G stay code"); one is ported once a primitive two of them would play appears
+- [x] The 3D scenes surveyed (next/legacy_as_data.md, "The 3D scenes"): the-point bodies go with Group E onto the cartoon's
+  keys, planes and wire_solid wait on Group B's elements under a lens, the rest stay code
 - [ ] `world/`'s subject code as kinds (a device a prop with a face program, never a part script)
 
 **Motion**
@@ -164,8 +206,8 @@ What is done and what is left, step by step ([The order](#the-order) has the why
   label, wrapping words, a row, a column, a box) and one walk from a control up to its card (`Card.holding`)
 - [x] One way to await a worker (`Workers.away`: its answer handed back, waited for by `Workers.settle` should the app quit
   first, the rendering server's queue flushed while the app's thread waits)
-- [ ] The function bodies still in two scripts: `_spent` in `Work` and `WorkPhysics`, `stop_sign_in` in `youtube.gd` and
-  `tiktok.gd`
+- [x] No function body in two scripts: a frame's cost by section is one (`Work.spent`), a site's sign-in stopped one
+  (`OAuth.Waiting.stopped`)
 - [x] Every word an agent reads (prompts, each tool's blurb, argument words and replies) and every description of an agent's
   job (a Pipeline row's `again`) in its role's file in `rules/`, so one generic engine serves several features by its rules
   alone; docs.py fails a sentence of them written in code (`check_words`) and a toolset naming no rules file (`check_tools`)
@@ -173,7 +215,8 @@ What is done and what is left, step by step ([The order](#the-order) has the why
   `rules/table/assembly.yaml`, `skins.yaml` and `work.yaml`
 - [x] The words the other `Work` members reply with (`work_writing`, `work_paint`, `work_assembly`, `work_physics`) and the
   table seen (`table_preview`) in `rules/table/`, a file each
-- [ ] The person-facing Generate tooltips (`make_tip`, `edit_tip`) decided as one class
+- [x] The person-facing Generate tooltips as one class: each ▶ one sentence from the step rows (who makes them, "spending
+  their quota" where an agent works, how long the long ones take, a row's `lasts`), each ✎ its row's `edit` words
 - [x] `docs/core.md`, the core's one-page map from its headers (`core_source`: each script's header, what it offers, its lines
   against the 5,000 aim)
 
@@ -266,8 +309,8 @@ version picker, "seen as built before it is kept") has to be built again in each
 - Each card writes its own `capture` and `apply` (26 and 33 of them). Each has its own way of telling the show: 13 callers of
   `publish_live`, 28 of `touch()`. It reaches its panel through an untyped context bag of 37 keys, its `workspace` called by
   duck typing.
-- Cards may not name each other, and there is no shared store that announces a change, so cards poll. 31 UI scripts run
-  `_process`. The Pipeline card asks every section for its rows four times a second while something is
+- Cards may not name each other, and there is no shared store that announces a change, so cards poll. 33 Control scripts
+  define `_process`. The Pipeline card asks every section for its rows four times a second while something is
   being made.
 
 ### 5. Strings where types belong
@@ -314,9 +357,9 @@ write.
 
 ### 10. Performance
 
-The frame is in good shape and improving: `HOT_PATH` lists 72 functions with 139 reads by name, most of them `world/`'s. What
-remains is mostly structural: the polling cards, five sound paths, values read by key, and how much code a launch compiles
-(the notes list's budget is 65,000 lines).
+The frame is in good shape and improving: `HOT_PATH` lists 33 functions with 63 reads by name, most of them the physics
+bake's records. What remains is mostly structural: the polling cards, five sound paths, values read by key, and how much code
+a launch compiles (the notes list's budget is 65,000 lines).
 
 ### What is already right, and is built on
 
@@ -605,12 +648,12 @@ The numbers this work moves, as they are now. `docs.py` can report each one and 
 | Numeric rows writing their own step | 287 (118 of them `0.05`) |
 | `num` rows with no range | 291 |
 | Sliders and number boxes built by hand | 25, in 13 files |
-| UI scripts with `_process` | 31 |
+| Control scripts with `_process` | 33 |
 | Reads by string key | about 36,000 |
 | Functions returning `Dictionary` / untyped `Array` / typed `Array` | 1,970 / 1,110 / 4 |
 | Format questions, and those with one asker and one answerer | 117, 80 |
 | Agent toolsets | 20 files, 6,952 lines, 86 tools |
-| Frame functions reading by name (`HOT_PATH`) | 72, 139 reads |
+| Frame functions reading by name (`HOT_PATH`) | 33, 63 reads |
 | `legacy/` | 22,333 lines |
 | `ghost:` front matter across the author's notes | 2,162 lines, over 4,853 lines of words |
 

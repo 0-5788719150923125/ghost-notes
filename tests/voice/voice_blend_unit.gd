@@ -36,16 +36,16 @@ func _ok(cond: bool, what: String) -> void:
 
 func _read(method: String, accent: String, voices: Array, breath: Array, push: Array, noise: Dictionary) -> Dictionary:
 	var vs: Array = []
-	for v in voices:
+	for v: Variant in voices:
 		var w: Array = []
-		for x in v[1]:
+		for x: Variant in v[1]:
 			w.append(float(x))
 		vs.append({"reader": v[0], "weights": w, "part": v[2]})
 	var b: Array = []
-	for x in breath:
+	for x: Variant in breath:
 		b.append(float(x))
 	var p: Array = []
-	for x in push:
+	for x: Variant in push:
 		p.append(float(x))
 	return {"method": method, "accent": accent, "voices": vs, "breath": b, "push": p, "noise": noise}
 
@@ -68,19 +68,19 @@ func _initialize() -> void:
 		"mix: af_heart, bf_emma; breath x/1; noise hiss 0.4; tremble 3": _read("mix", "",
 			[["af_heart", [1], "both"], ["bf_emma", [1], "both"]], [0], [0], {}),
 	}
-	for line in lines:
+	for line: Variant in lines:
 		var got := VoiceBlend.parse(line)
 		_ok(str(got) == str(lines[line]), "%s reads as the host reads it: %s" % [line, str(got)])
 		_ok(kept.contains('"%s"' % line), "...and is one of test_kokoro.py's lines")
-	for line in ["mix: af_heart", "af_heart, bf_emma", "mix: af_heart; noise fixed 0", ""]:
+	for line: Variant in ["mix: af_heart", "af_heart, bf_emma", "mix: af_heart; noise fixed 0", ""]:
 		_ok(VoiceBlend.parse(line).is_empty(), "CONTROL: '%s' is no voice" % line)
 
 	# a curve across a paragraph, as blend.py's CURVE_POINTS
 	var curves := [[[0.0, 1.0], {0.25: 0.25}], [[0.0, 1.0, 0.0], {0.25: 0.625, 0.5: 1.0, 0.75: 0.625}],
 		[[60.0, 50.0, 30.0, 35.0, 30.0], {0.1: 56.48, 0.3: 46.0, 0.6: 31.76, 0.9: 32.48}],
 		[[0.0, 0.0, 1.0, 1.0], {0.4: 0.104, 0.5: 0.5, 0.6: 0.896}], [[0.7], {0.4: 0.7}]]
-	for c in curves:
-		for u in (c[1] as Dictionary):
+	for c: Variant in curves:
+		for u: Variant in (c[1] as Dictionary):
 			var v := VoiceBlend.curve_at(c[0], float(u))
 			_ok(absf(v - float(c[1][u])) < 1e-6, "%s at %s is %s, as blend.py reads it (%f)" % [str(c[0]), u, c[1][u], v])
 	_ok(kept.contains("(60.0, 50.0, 30.0, 35.0, 30.0): {0.1: 56.48, 0.3: 46.0, 0.6: 31.76, 0.9: 32.48}"),
@@ -98,7 +98,7 @@ func _initialize() -> void:
 	_ok(absf(s[0] - 0.5) < 1e-6, "every weight nothing: each counts once")
 
 	# written back as read
-	for line in ["mix: af_heart 2, bf_emma", "split british: af_heart sound, bf_emma 0.5 delivery",
+	for line: Variant in ["mix: af_heart 2, bf_emma", "split british: af_heart sound, bf_emma 0.5 delivery",
 			"spherical: af_heart, am_puck 3.5, bf_emma",
 			"max: am_santa 60/50/30, af_nicole 40/50/70; breath 0.2/0.6; noise wander 0.3 17",
 			"mix: bf_emma; breath 0.7; push -1; noise fixed 0.5"]:
@@ -172,7 +172,7 @@ func _initialize() -> void:
 
 	# the host's words are these
 	var host := FileAccess.get_file_as_string("res://hosts/voice/blend.py")
-	for pair in [["METHODS", VoiceBlend.METHODS], ["PARTS", VoiceBlend.PARTS], ["ACCENTS", VoiceBlend.ACCENTS],
+	for pair: Variant in [["METHODS", VoiceBlend.METHODS], ["PARTS", VoiceBlend.PARTS], ["ACCENTS", VoiceBlend.ACCENTS],
 			["LANES", VoiceBlend.LANES], ["NOISES", VoiceBlend.NOISES]]:
 		var re := RegEx.create_from_string("(?m)^%s = \\(([^)]*)\\)" % pair[0])
 		var m := re.search(host)
@@ -182,14 +182,14 @@ func _initialize() -> void:
 				if not w.strip_edges().is_empty():
 					theirs.append(w.strip_edges().trim_prefix("\"").trim_suffix("\""))
 		var ours := PackedStringArray()
-		for k in (pair[1] as Dictionary):
+		for k: Variant in (pair[1] as Dictionary):
 			if not String(k).is_empty():
 				ours.append(String(k))
 		_ok(not theirs.is_empty() and theirs == ours, "%s here are blend.py's: %s / %s" % [pair[0], ours, theirs])
-		for k in (pair[1] as Dictionary):
+		for k: Variant in (pair[1] as Dictionary):
 			_ok(not Registry.label(pair[1], k).is_empty() and not Registry.blurb(pair[1], k).is_empty(),
 				"%s row '%s' has a label and a blurb" % [pair[0], k])
-	for k in VoiceBlend.SHAPES:
+	for k: Variant in VoiceBlend.SHAPES:
 		var row: Dictionary = VoiceBlend.SHAPES[k]
 		_ok(not Registry.label(VoiceBlend.SHAPES, k).is_empty() and not Registry.blurb(VoiceBlend.SHAPES, k).is_empty()
 			and (row["mix"] as Array).size() == VoiceBlend.POINTS and (row["breath"] as Array).size() == VoiceBlend.POINTS

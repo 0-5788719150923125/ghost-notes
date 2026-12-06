@@ -32,8 +32,8 @@ func _run() -> void:
 	# and the panel's own (the Ink) - asked of both
 	var pic: FormatCard = ed._block_cards.get("format")
 	var rows := {}
-	for owner_rows in [ed._format_rows, pic._format_rows]:
-		for tag in owner_rows:
+	for owner_rows: Variant in [ed._format_rows, pic._format_rows]:
+		for tag: Variant in owner_rows:
 			(rows.get_or_add(tag, []) as Array).append_array(owner_rows[tag])
 	var opt: OptionButton = pic._format_pick
 	if opt == null:
@@ -55,7 +55,7 @@ func _run() -> void:
 		# and that choosing one actually reaches the Director
 		var was := Director.format
 		var other := ""
-		for k in keys:
+		for k: Variant in keys:
 			if String(k) != was:
 				other = String(k)
 				break
@@ -90,14 +90,14 @@ func _run() -> void:
 		fails += 1
 	else:
 		var cam := Director.format
-		for key in Format.pickable():
+		for key: Variant in Format.pickable():
 			var vk := String(key)
 			# select() and the signal: a real click does both, and emitting alone leaves `selected` on the previous item.
 			pic._format_pick.select(Format.pickable().find(vk))
 			pic._format_pick.item_selected.emit(Format.pickable().find(vk))
-			for tag in rows:
+			for tag: Variant in rows:
 				var want: bool = Format.uses(vk, String(tag))
-				for row in rows[tag] as Array:
+				for row: Variant in rows[tag] as Array:
 					if (row as Control).visible != want:
 						print("format_pick_check: FAILED - on '%s' the '%s' rows are %s, want %s"
 							% [vk, tag, "shown" if (row as Control).visible else "hidden",
@@ -108,9 +108,9 @@ func _run() -> void:
 		# The control: at least one tag must differ between two media, or the sweep is satisfied by every row being
 		# visible everywhere.
 		var differs := false
-		for tag in rows:
+		for tag: Variant in rows:
 			var seen := {}
-			for key in Format.pickable():
+			for key: Variant in Format.pickable():
 				seen[Format.uses(String(key), String(tag))] = true
 			if seen.size() > 1:
 				differs = true
@@ -202,7 +202,7 @@ func _run() -> void:
 			% [look.rows.size(), Filters.REGISTRY.size()])
 		fails += 1
 	else:
-		for key in Filters.REGISTRY:
+		for key: Variant in Filters.REGISTRY:
 			var k := String(key)
 			var live := Director.filter_amount(k)
 			var shown := float(look.value(k))

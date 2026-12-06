@@ -11,13 +11,12 @@ class_name Cast
 ## An actor is a RefCounted, so a stage hands its live actors to the next stage through the morph payload
 ## and a body continues across a cut.
 ##
-## Verbs steer actors through the [Actor]'s fields - `tremble` (0..1 riser vibration), `shake`, `focus` (a world point
-## the eye looks at), `div`, `still` (spin damping), a pulse (scale breathing), a sprout's `vine`, a crystallize's
-## `crys` and a swarm's `split_k`, `travel`, `gather` and `lane` - and through `state` (a plain Dictionary):
-## `state.lock_to` (pose-lock source id), `state.mit` (a split under way, drawn as the eye's membrane or the prism's
-## bond), `state.form` (its place in a formation, held by the stage - [method Actions.Form.hold]), `state.upright` (a
-## slow righting under way, held by the stage - [method Actions.right]).
-## Kind classes read what they understand; unknown keys are inert, so a misspelled verb cannot crash a show.
+## Verbs steer actors through the [Actor]'s fields - `tremble` (0..1 riser vibration), `shake`, `focus` (a world point the eye
+## looks at), `div`, `still` (spin damping), `lock_to` (the actor whose pose it turns with), `mit` (a split under way, drawn as
+## the eye's membrane or the prism's bond), `form` (its place in a formation, held by the stage - [method Actions.Form.hold]),
+## a pulse (scale breathing), a sprout's `vine`, a crystallize's `crys` and a swarm's `split_k`, `travel`, `gather` and
+## `lane` - and through `state` (a plain Dictionary): `state.upright` (a slow righting under way, held by the stage - [method
+## Actions.right]). Kind classes read what they understand; unknown keys are inert, so a misspelled verb cannot crash a show.
 
 const REGISTRY := {
 	"eye": "eye",
@@ -123,6 +122,35 @@ static func _vec3(v: Variant, fallback: Vector3) -> Vector3:
 	return fallback
 
 
+## A split under way ([Actions.Split]): the twin it buds into (`to`), its seed, how thick the tie
+## still is (`waist`, 1 .. 0), how hard the two pull (`tug`, 0 .. 1) and the seconds since it tore (`snap`, -1 before) - drawn
+## as an eye's membrane or a prism's bond.
+class Mit extends RefCounted:
+	var to := ""
+	var seed := 0
+	var waist := 1.0
+	var tug := 0.0
+	var snap := -1.0
+
+
+## A member's place in a formation ([Actions.Form]), held by the stage every frame ([method Actions.Form.hold]): the shape's
+## center, the member's offset in it, its lean and its angle turning at its rate, how far it has come (`e`, 0 .. 1) from where
+## it set off (`from`, `from_q`, bowing out by `side`), the size it grows or shrinks to, and whether it has taken that size.
+class Place extends RefCounted:
+	var center := Vector3.ZERO
+	var offset := Vector3.ZERO
+	var tilt := 0.0
+	var angle := 0.0
+	var rate := 0.0
+	var e := 0.0
+	var from := Vector3.ZERO
+	var from_q := Quaternion()
+	var side := Vector3.ZERO
+	var scale_from := 0.3
+	var scale_to := 0.3
+	var sized := false
+
+
 ## The base performer. Subclasses own a body and know how to advance and draw it;
 ## everything a verb steers lives here.
 class Actor extends RefCounted:
@@ -148,6 +176,9 @@ class Actor extends RefCounted:
 	var focus_age := 0.0              # ...seconds since a verb last fed it
 	var div: Variant = null           # one eye's rare stray off the shared focus (a Vector3; null: none)
 	var still := 0.0                  # how far a hold_still verb has damped its own spin (0 not at all .. 1)
+	var lock_to := ""                 # the actor a lock verb has it turn as one with ("" none; desync lets go)
+	var mit: Mit = null               # a split under way (null: none)
+	var form: Place = null            # its place in a formation (null: in none; a leave takes it out)
 	var pulsing := false              # whether a pulse breathes its drawn size ([method draw_scale]) ...
 	var pulse_amp := 0.0              # ...by how much
 	var pulse_rate := 1.0             # ...and how fast
@@ -294,14 +325,13 @@ class EyeActor extends Actor:
 		var a := fade
 		items.append({"d": lens.depth(p), "call": func() -> void:
 			eye.draw(stage, lens, u, at, r, a)})
-	# The mitosis membrane: while the split verb stashes `state.mit`, a stretchy tissue bridge connects
+	# The mitosis membrane: while the split verb holds `mit`, a stretchy tissue bridge connects
 	# this eye to its budding twin, drawn just behind both eyeballs so the spheres cap its ends and only
 	# the strained middle shows.
-		var mit: Variant = state.get("mit")
-		if typeof(mit) == TYPE_DICTIONARY:
-			var other := acts.actor(String((mit as Dictionary).get("to", "")))
+		if mit != null:
+			var other := acts.actor(mit.to)
 			if other != null:
-				var m: Dictionary = mit
+				var m := mit
 				items.append({"d": lens.depth(p) + 0.08, "call": func() -> void:
 					_draw_membrane(stage, lens, u, m, other)})
 	# The crystallization cage: while the crystallize verb stashes `crys`, frost-like crystal edges
@@ -368,7 +398,7 @@ class EyeActor extends Actor:
 	# drooping under its own weight, veined and wet-lit, thinning to slimy strands and, after the snap,
 	# leaving retracting nubs and a pair of dangling remnants. Shapes derive from `m.seed`, so the same show
 	# tears the same way.
-	func _draw_membrane(stage: Scene3D, lens: Lens3D, u: float, m: Dictionary, other: Actor) -> void:
+	func _draw_membrane(stage: Scene3D, lens: Lens3D, u: float, m: Mit, other: Actor) -> void:
 		var p1 := lens.project(draw_pos())
 		var p2 := lens.project(other.draw_pos())
 		if p1.z <= lens.near or p2.z <= lens.near:
@@ -385,9 +415,9 @@ class EyeActor extends Actor:
 		var n := Vector2(-dir.y, dir.x)
 		if n.y > 0.0:
 			n = -n                                     # n points screen-up; droop is -n
-		var waist := clampf(float(m.get("waist", 1.0)), 0.0, 1.0)
-		var snap_t := float(m.get("snap", -1.0))
-		var seed: int = int(m.get("seed", 0))
+		var waist := clampf(m.waist, 0.0, 1.0)
+		var snap_t := m.snap
+		var seed := m.seed
 		var alpha := clampf(minf(fade, float(other.fade)), 0.0, 1.0)
 		if snap_t >= 0.0:
 			_draw_membrane_torn(stage, c1, c2, dir, n, r1, r2, snap_t, seed, alpha)
@@ -619,12 +649,11 @@ class PrismActor extends Actor:
 		var h := fposmod(hue, 1.0)
 		var a := fade
 		var items := [{"d": pj.z, "call": func() -> void: prism.draw(stage, center, px, h, a)}]
-		# a split's bond: while the split verb stashes `state.mit`, strands tie this prism to its budding twin
-		var mit: Variant = state.get("mit")
-		if typeof(mit) == TYPE_DICTIONARY:
-			var other := acts.actor(String((mit as Dictionary).get("to", "")))
+		# a split's bond: while the split verb holds `mit`, strands tie this prism to its budding twin
+		if mit != null:
+			var other := acts.actor(mit.to)
 			if other != null and other.fade > 0.003:
-				var m: Dictionary = mit
+				var m := mit
 				items.append({"d": pj.z + 0.08, "call": func() -> void:
 					_draw_bond(stage, lens, u, m, other)})
 		return items
@@ -633,7 +662,7 @@ class PrismActor extends Actor:
 	# thin and bright as the pull stretches them (`waist` starves to 0), quivering with the strain, faster and
 	# brighter as the tug-of-war goes on (`tug`); at the snap they tear, and a stub at each end whips back into its
 	# prism.
-	func _draw_bond(stage: Scene3D, lens: Lens3D, u: float, m: Dictionary, other: Actor) -> void:
+	func _draw_bond(stage: Scene3D, lens: Lens3D, u: float, m: Mit, other: Actor) -> void:
 		var pa := lens.project(pos)
 		var pb := lens.project(other.pos)
 		if pa.z <= lens.near or pb.z <= lens.near:
@@ -646,10 +675,10 @@ class PrismActor extends Actor:
 			return
 		var along := dir / far
 		var n := Vector2(-along.y, along.x)
-		var waist := clampf(float(m.get("waist", 1.0)), 0.0, 1.0)
+		var waist := clampf(m.waist, 0.0, 1.0)
 		var strain := 1.0 - waist
-		var tug := clampf(float(m.get("tug", 0.0)), 0.0, 1.0)
-		var snap := float(m.get("snap", -1.0))
+		var tug := clampf(m.tug, 0.0, 1.0)
+		var snap := m.snap
 		var ca := Color.from_hsv(fposmod(hue, 1.0), 0.55, 1.0)
 		var cb := Color.from_hsv(fposmod(other.hue, 1.0), 0.55, 1.0)
 		var shown := minf(fade, other.fade)
@@ -657,7 +686,7 @@ class PrismActor extends Actor:
 		if snap < 0.0:
 			var col := ca.lerp(cb, 0.5)
 			col.a = clampf(0.15 + 0.55 * strain + 0.2 * tug, 0.0, 1.0) * shown
-			var ph0 := float(int(m.get("seed", 0)) % 13)
+			var ph0 := float(m.seed % 13)
 			for s in 3:
 				var bow := (float(s) - 1.0) * far * 0.09 * waist
 				var pts := PackedVector2Array()

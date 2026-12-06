@@ -139,7 +139,7 @@ func _init() -> void:
 		print("song_bed_unit: ALL OK")
 		quit(0)
 	else:
-		for e in _fails:
+		for e: Variant in _fails:
 			print("song_bed_unit: FAIL  " + e)
 		quit(1)
 

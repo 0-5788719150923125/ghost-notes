@@ -84,7 +84,7 @@ func _initialize() -> void:
 		"put back: the words as they were, kept, what changed since a version back")
 	_ok(not ep.restore("say:2", 99).is_empty(), "the control: a version that is not there is not put back")
 	# The host's maps one back (TableProducer.swap_paint): the new put in place, the old kept, the one before that gone
-	for pass_n in [1, 2, 3]:
+	for pass_n: Variant in [1, 2, 3]:
 		var fresh := ep.dir.path_join(TableProducer.PAINT_NEXT)
 		DirAccess.make_dir_recursive_absolute(fresh)
 		var m := FileAccess.open(fresh.path_join("elements.json"), FileAccess.WRITE)

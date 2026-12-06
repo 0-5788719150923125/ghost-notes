@@ -1,10 +1,11 @@
-extends PipelineSection
+extends MadeSteps
 class_name ActorPipeline
 
 ## ActorPipeline - a person's steps as a section of the note's Pipeline card ([PipelineCard]; every step of the Actor card,
 ## the voice's alone of the Voice training card - [method ActorSteps.voice_chain]), a row each ([ActorSteps]): ✓ made, ⚠ stale,
-## its share while it runs, ▶ to make it and what it needs, ⟳ to make it again, after asking. Handed the folder and its
-## builder ([method show_actor]); what it has to say goes out as [signal said].
+## its share while it runs, ▶ to make it and what it needs, ⟳ to make it again, after asking, ✎ to put back what it made
+## before. The maker of its own view ([MadeSteps], [method view_rows]). Handed the folder and its builder ([method
+## show_actor]); what it has to say goes out as [signal said].
 ##
 ## Nothing here waits on the disk: the steps' states are worked out on a worker, on a folder of its own
 ## ([method ActorBuilder.states_of]), and only when what they are made from changed ([method _rows_key]); the runs are
@@ -15,11 +16,17 @@ signal said(text: String)
 ## Called before ▶ or ⟳ starts the builder: the Actor card hands it who labels.
 var before_start: Callable
 
+## How long a step takes, where that is long enough to say on the Generate ▶ ([MadeSteps]'s `lasts`).
+const LASTS := {
+	"survey": "about a quarter of the footage's length, on the processor",
+	"kokoro_voice": "about an hour, on the graphics card",
+}
+
 var _steps: Array = []
 var _keep := Callable()
 var _generate := Callable()
 var _line_of := Callable()
-var _make_tip := ""
+var _now_busy := false           # a run was under way as the rows were drawn
 var _actor: ActorFolder = null
 var _builder: ActorBuilder = null
 var _rows_seen := ""
@@ -34,21 +41,48 @@ var _was_busy := false           # the rows were drawn with a run under way: dra
 var _drawn: Array = []
 
 
-## A section called [param named] of the rows of [param steps], in their order, of the card [param by]: Generate is its
-## [param generate], the line over the rows [param line_of], and the ▶ on its heading says [param make_tip].
 var _kept := {}               # step -> whether what it made before its last ⟳ is kept ([method ActorBuilder.kept_back])
 
-func _init(named := "", steps: Array = [], by: Object = null, generate := Callable(), line_of := Callable(),
-	make_tip_said := "") -> void:
-	title = named
-	_steps = steps
-	owner = by
+
+## A section called [param named] of the rows of [param of_steps], in their order, of the card [param by]: Generate is its
+## [param generate] and the line over the rows [param line_of].
+func _init(named := "", of_steps: Array = [], by: Object = null, generate := Callable(), line_of := Callable()) -> void:
+	_steps = of_steps
 	_generate = generate
 	_line_of = line_of
-	_make_tip = make_tip_said
+	take(named, view_rows(of_steps), self, by)
 
 
-func shown() -> bool:
+## Each step's row on the card ([MadeSteps]): its name and what it does as [ActorSteps] says, its ⟳ and ✎ in one set of words, and
+## who makes it where an agent does.
+static func view_rows(of_steps: Array) -> Dictionary:
+	var out := {}
+	for s: Variant in of_steps:
+		var step := String(s)
+		var by_agent := String(Registry.field(ActorSteps.REGISTRY, step, "runs", "")) == "agent"
+		var row := {"label": Registry.label(ActorSteps.REGISTRY, step), "blurb": Registry.blurb(ActorSteps.REGISTRY, step),
+			"rules": "likeness/actor", "again": true, "asks": "asks",
+			"edit": "Put back what {{label}} made before its last ⟳: what stands now is kept one back in its place."}
+		if by_agent:
+			row["by"] = "labeler"
+		else:
+			row["local"] = true
+		if LASTS.has(step):
+			row["lasts"] = LASTS[step]
+		out[step] = row
+	return out
+
+
+# --- the steps' maker: what [MadeSteps] asks -------------------------------------------------------------------------------
+
+## The steps listed: those [method show_only] keeps, once a person is shown.
+func made_steps() -> Array:
+	if _actor == null or _builder == null:
+		return []
+	return _steps.filter(func(step: Variant) -> bool: return not _keep.is_valid() or bool(_keep.call(String(step))))
+
+
+func made_shown() -> bool:
 	return _actor != null and _builder != null
 
 
@@ -75,30 +109,26 @@ func show_only(keep: Callable) -> void:
 	_rows_drawn = false
 
 
-func busy() -> bool:
+func made_busy() -> bool:
 	return _builder != null and (_builder.running or _builder.busy())
 
 
-func make() -> void:
+func made_generate() -> void:
 	if _generate.is_valid():
 		_generate.call()
 
 
-func make_tip() -> String:
-	return _make_tip
-
-
-func line() -> String:
+func made_line() -> String:
 	return String(_line_of.call()) if _line_of.is_valid() else ""
 
 
-func stop() -> void:
+func made_stop() -> void:
 	if _builder != null:
 		_builder.stop()
 
 
 ## Whether a step here has something to make. Before the worker has answered, it may well.
-func missing() -> bool:
+func made_missing() -> bool:
 	if _drawn.is_empty():
 		return true
 	for r: Variant in _drawn:
@@ -116,11 +146,12 @@ func rows() -> Array:
 		_rows_seen = key
 		_work_rows()
 	_take_rows()
-	var now := busy()
+	var now := made_busy()
 	if not _rows_held.is_empty() and (now or not _rows_drawn or _was_busy):
 		_rows_drawn = true
 		_was_busy = now
-		_drawn = _fill_rows(now)
+		_now_busy = now
+		_drawn = super.rows()
 	return _drawn
 
 
@@ -133,13 +164,21 @@ func _make(step: String) -> void:
 	said.emit("Making %s, and whatever it needs first." % String(Registry.field(ActorSteps.REGISTRY, step, "label", step)))
 
 
-func _redo(step: String) -> void:
+func step_redo(step: String) -> void:
 	if _builder == null:
 		return
 	_kept = {}
 	if before_start.is_valid():
 		before_start.call()
 	_builder.redo(step)
+
+
+## ✎: what the step made before its last ⟳, put back (next/editing.md step 12).
+func step_edit(step: String) -> void:
+	_kept = {}
+	var name := Registry.label(ActorSteps.REGISTRY, step)
+	var err := _builder.put_back(step)
+	said.emit(("Not put back: " + err) if not err.is_empty() else "%s is as it was before its last ⟳." % name)
 
 
 ## What the steps' states are made from: the actor shown, and the folders as they stand ([method ActorFolder.version]: the data
@@ -183,63 +222,47 @@ func _take_rows(wait := false) -> void:
 		_work_rows()
 
 
-func _fill_rows(now_busy: bool) -> Array:
-	var out: Array = []
-	for s: Variant in _steps:
-		var step := String(s)
-		if _keep.is_valid() and not bool(_keep.call(step)):
-			continue
-		var name := String(Registry.field(ActorSteps.REGISTRY, step, "label", step))
-		var row := _builder.row_of(step, _rows_held)
-		var st := String(row["state"])
-		var count := ""
-		if ActorSteps.per(step) == "video" and int(row["total"]) > 1:
-			count = "%d/%d " % [int(row["made"]), int(row["total"])]
-		var r := PipelineRow.new(step, name)
-		match st:
-			"made":
-				r.state = "made"
-				r.said = count + String(row["said"])
-			"stale":
-				r.state = "stale"
-				r.said = count + "stale - made from inputs that changed; still used until made again"
-			"running":
-				var p := float(row["progress"])
-				r.state = "running"
-				r.said = count + ("%d%% " % int(p * 100.0) if p >= 0.0 else "") + String(row["said"])
-				r.wraps = true
-			"failed":
-				r.state = "failed"
-				r.said = String(row["error"])
-			"waiting":
-				r.state = "missing"
-				r.said = "waits for the sets"
-			"moot":
-				r.state = "none"
-				r.said = "read in place" if step == "fetch" else "no captions link"
-			"unavailable":
-				r.state = "none"
-				r.said = String(row["said"])
-			_:
-				r.state = "missing"
-				r.said = count
-		var blurb := String(Registry.field(ActorSteps.REGISTRY, step, "blurb", ""))
-		r.tip = (r.said + "\n\n" + blurb) if not r.said.is_empty() else blurb
-		r.go = "Make this step - and whatever it needs first - where it is missing or stale."
-		r.go_open = not now_busy and st != "running" and st != "unavailable"
-		r.make = _make.bind(step)
-		r.again = Rules.job("likeness/actor", "again", {"name": name})
-		r.open = not now_busy and (st == "made" or st == "stale" or st == "failed")
-		r.asks = Rules.job("likeness/actor", "asks", {"name": name})
-		r.redo = _redo.bind(step)
-		# ✎ where one is kept back: what the step made before its last ⟳, put back (next/editing.md step 12)
-		if not _kept.has(step):
-			_kept[step] = _builder.kept_back(step)
-		if bool(_kept[step]):
-			r.edit_tip = "Put back what %s made before its last ⟳: what stands now is kept one back in its place." % name
-			r.edit = func() -> void:
-				_kept = {}
-				var err := _builder.put_back(step)
-				said.emit(("Not put back: " + err) if not err.is_empty() else "%s is as it was before its last ⟳." % name)
-		out.append(r)
-	return out
+## Where [param step] stands, from the states the worker found with the runs laid over them; its ▶ makes it and what it needs,
+## its ⟳ (after asking) and its ✎ (where something is kept one back) are the rows' ([method view_rows]).
+func step_row(step: String, r: PipelineRow) -> void:
+	var row := _builder.row_of(step, _rows_held)
+	var st := String(row["state"])
+	var count := ""
+	if ActorSteps.per(step) == "video" and int(row["total"]) > 1:
+		count = "%d/%d " % [int(row["made"]), int(row["total"])]
+	match st:
+		"made":
+			r.state = "made"
+			r.said = count + String(row["said"])
+		"stale":
+			r.state = "stale"
+			r.said = count + "stale - made from inputs that changed; still used until made again"
+		"running":
+			var p := float(row["progress"])
+			r.state = "running"
+			r.said = count + ("%d%% " % int(p * 100.0) if p >= 0.0 else "") + String(row["said"])
+		"failed":
+			r.state = "failed"
+			r.said = String(row["error"])
+		"waiting":
+			r.state = "missing"
+			r.said = "waits for the sets"
+		"moot":
+			r.state = "none"
+			r.said = "read in place" if step == "fetch" else "no captions link"
+		"unavailable":
+			r.state = "none"
+			r.said = String(row["said"])
+		_:
+			r.state = "missing"
+			r.said = count
+	var blurb := Registry.blurb(ActorSteps.REGISTRY, step)
+	r.tip = (r.said + "\n\n" + blurb) if not r.said.is_empty() else blurb
+	r.go = "Make this step - and whatever it needs first - where it is missing or stale."
+	r.go_open = not _now_busy and st != "running" and st != "unavailable"
+	r.make = _make.bind(step)
+	r.open = not _now_busy and (st == "made" or st == "stale" or st == "failed")
+	if not _kept.has(step):
+		_kept[step] = _builder.kept_back(step)
+	# (a failed step may stand on what it made before: its ⟳ says what it throws away all the same)
+	r.vars = {"name": r.label, "made": st in ["made", "stale", "failed"], "edits": bool(_kept[step])}

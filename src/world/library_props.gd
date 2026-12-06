@@ -1,8 +1,9 @@
 extends PropSection
 class_name LibraryProps
 
-## LibraryProps - the library's props on the Dex's shelves ([DexWindow]): the props kept ("Kept props", [ThingLibrary]) and every
-## thing any episode's set dresser made, read where it stands ("Seen props", read on a worker, never copied until it is kept). A
+## LibraryProps - the library's props on the Dex's one props shelf ([DexWindow], [constant PropSection.SHELF]): the props kept
+## ([ThingLibrary]) and every thing any episode's set dresser made, read where it stands (read on a worker, never copied until it
+## is kept), side by side; each offer's `shelf` says which (`kept`, `seen`). A
 ## kept prop is renamed in place, exported to a `.prop.json` to hand on, or removed to the trash; any is turned whole in 3D
 ## ([method model_of]), where a seen one is kept (the view's Keep, [method PropSection.keep_prop]). A draft - a prop refined or
 ## chosen before it was kept - is on no shelf and says nothing is kept ([method kept_by_hash]); kept, it is the same prop with its
@@ -10,10 +11,6 @@ class_name LibraryProps
 ## every other on the shelf shown. Opened on its own it adds nothing; a presentation's section adds what it offers
 ## ([EpisodeProps]).
 
-const SHELVES := [
-	{"key": "kept", "label": "Kept props", "tip": "The props in your library, kept from any show."},
-	{"key": "seen", "label": "Seen props", "tip": "Every prop a set dresser has made for any episode, as it stands there. Open one and Keep it to have it in your library."},
-]
 ## How long what was read is trusted before it is read again (seconds): the library, and every episode's table.
 const LIBRARY_FRESH := 3.0
 const SEEN_FRESH := 60.0
@@ -23,8 +20,8 @@ var pictures := PropPictures.new()
 ## Where the shows stand whose sets' things are the seen props (`<show>/<seed>/table.json`, [method seen_in]): handed by
 ## whoever makes this - the table show's episodes ([TableEpisode]); none, nothing is seen.
 var seen_root := ""
-var _library: Array = []          # ThingLibrary.entries(), as last read
-var _library_from: Variant = null # the held listing it was read from ([method ThingLibrary.entries_held])
+var _library: Array = []          # the library's props, as last read
+var _library_from: Variant = null # the held listing it was read from ([method Library.entries])
 var _library_t := -INF
 var _kept_by := {}                # what kept_by_hash and held_by_hash answer, worked out once a read
 var _held_by := {}
@@ -34,9 +31,6 @@ var _seen_task := -1
 var _seen_box := {}                # what the worker read of the episodes, under `out` ([Workers]: never this section)
 var _seen_at := {}                # offer key -> its index in _seen
 
-
-func shelves() -> Array:
-	return SHELVES
 
 
 ## A library whose seen props are the things of the shows under [param root] ([member seen_root]).
@@ -179,11 +173,11 @@ func refresh() -> void:
 
 
 ## The props kept, as last read: looked at again once [constant LIBRARY_FRESH] has passed, and read again only where a prop's
-## file has changed since ([method ThingLibrary.entries_held]).
+## file has changed since ([method Library.entries]).
 func entries() -> Array:
 	if Time.get_ticks_msec() * 0.001 - _library_t > LIBRARY_FRESH:
 		_library_t = Time.get_ticks_msec() * 0.001
-		var held := ThingLibrary.entries_held()
+		var held := ThingLibrary.shelf.entries()
 		if _library_from != null and is_same(held, _library_from):
 			return _library
 		_library_from = held

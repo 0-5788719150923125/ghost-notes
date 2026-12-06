@@ -52,7 +52,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("graphics_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 
@@ -81,7 +81,7 @@ func _defaults() -> void:
 	}
 	_ok(int(ps.call("environment/ssil/quality")) == int(was["occlusion"]),
 		"the project's SSIL quality is its SSAO's, so one row holds both")
-	for key in Graphics.SETTINGS:
+	for key: Variant in Graphics.SETTINGS:
 		var row: Dictionary = Graphics.SETTINGS[key]
 		var values := Graphics.values_of(key)
 		_ok(not String(row.get("label", "")).is_empty() and not String(row.get("blurb", "")).is_empty() and values.size() >= 2,
@@ -110,7 +110,7 @@ func _tiers() -> void:
 	print("-- the tier reaches the stage")
 	# From the live column's defaults, whatever the author chose: set here in memory, as a probe's Settings never reach the disk,
 	# and theirs put back at the end ([method _restore])
-	for key in Graphics.SETTINGS:
+	for key: Variant in Graphics.SETTINGS:
 		Settings.write(Graphics.SECTION, Graphics.key_of(String(key), "live"), Graphics.default_of(String(key), "live"))
 	var st := SubViewport.new()
 	st.size = Vector2i(2880, 1620)
@@ -239,7 +239,7 @@ func _resolution() -> void:
 	_ok(Graphics.stage_size(frame) == Vector2i(1920, 1080) and Graphics.stage_size(Vector2(1344, 756)) == Vector2i(1344, 756),
 		"unchosen, the stage is a pixel to a unit of the window's canvas, as it always was")
 	var sizes := {720: Vector2i(1280, 720), 1440: Vector2i(2560, 1440), 2160: Vector2i(3840, 2160)}
-	for lines in sizes:
+	for lines: Variant in sizes:
 		Settings.write(Graphics.SECTION, "live_resolution", lines)
 		_ok(Graphics.stage_size(frame) == sizes[lines], "at %d lines a whole frame is %s (%s)"
 			% [lines, str(sizes[lines]), str(Graphics.stage_size(frame))])
@@ -271,8 +271,8 @@ func _panel() -> void:
 	add_child(p)
 	await _frames(2)
 	var all := true
-	for key in Graphics.SETTINGS:
-		for t in Graphics.TIERS:
+	for key: Variant in Graphics.SETTINGS:
+		for t: Variant in Graphics.TIERS:
 			var o := p.choice(key, t)
 			if Graphics.has_tier(key, t):
 				all = all and o != null and o.item_count == Graphics.values_of(key).size()
@@ -340,5 +340,5 @@ func _kept() -> Dictionary:
 func _restore(keep: Dictionary) -> void:
 	if Settings._cfg.has_section(Graphics.SECTION):
 		Settings._cfg.erase_section(Graphics.SECTION)
-	for k in keep:
+	for k: Variant in keep:
 		Settings._cfg.set_value(Graphics.SECTION, k, keep[k])

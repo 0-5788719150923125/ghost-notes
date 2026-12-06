@@ -68,6 +68,8 @@ const SPREAD_MOST := 10
 ## How many times the art director may send one card's painting back ([method _land_check]): past
 ## that the last painting stands, and the reader is told what it gets wrong.
 const REPAINTS := 2
+## Where a set's or an angle's stage guide is kept in its painting's job ([method StickerBook.stage_guide]).
+const STAGE_GUIDE := "stage_guide.png"
 ## The picture painted first is painted again in this many layers at the least and the most ([method _land_layers]).
 const LAYERS_LEAST := 3
 const LAYERS_MOST := 16
@@ -162,10 +164,14 @@ func _take_direction() -> void:
 
 
 ## [param system] (an agent's system prompt) with where the author took this episode after it ([method TableEpisode.direction],
-## rules/table/show.yaml `direction`) - every agent behind the episode told it, above the brief - or as it is, given none.
-func with_direction(system: String) -> String:
+## rules/table/show.yaml `direction`) and the references it is made with ([method TableEpisode.references], `references`) -
+## every agent behind the episode told them, above the brief, but [param step]'s own where it writes the references - or as it
+## is, given none.
+func with_direction(system: String, step := "") -> String:
 	var d := episode.direction()
-	return system if d.is_empty() else system + "\n\n" + Rules.say("table/show.direction", {"direction": d})
+	var out := system if d.is_empty() else system + "\n\n" + Rules.say("table/show.direction", {"direction": d})
+	var refs := References.text_of(episode.references()) if step != References.STEP else ""
+	return out if refs.is_empty() else out + "\n\n" + Rules.say("table/show.references", {"references": refs})
 
 
 ## What [param step]'s agent is doing now ([method AgentJobs.activity]); "" when it is not being made.
@@ -378,6 +384,43 @@ func _make_direction() -> void:
 	_finish("direction", episode.write_text("direction", String(spec.get("direction", "")).strip_edges() + "\n"))
 
 
+## The references the episode is made with, written from the brief ([References], rules/table/references.yaml): of those it stands
+## on ([method References.of_episode]: its own, or the episode's it was begun from) each locked one is kept as it is and the
+## writer writes the rest anew; carried with every one locked, they are this episode's as they stand, nothing asked.
+func _make_references() -> void:
+	var stands: Dictionary = References.of_episode(episode.dir)["block"]
+	var kept := References.locked_of(stands, EpisodeOwn.read(episode.dir))
+	if not again.has(References.STEP) and not kept.is_empty() and kept.size() == References.entries(stands).size():
+		_finish(References.STEP, episode.write_json(References.STEP, {"entries": kept}))
+		return
+	_submit_text(References.STEP, TablePrompts.references(String(spec.get("title", "")), String(spec.get("brief", "")), kept),
+		"best")
+
+
+## The references written ([method _make_references]): the locked ones as they stood, then each the writer wrote, made a new entry
+## (one of an unknown kind, or named as a kept one of its kind is, left out). "" kept, else why not.
+func _land_references(text: String) -> String:
+	var d: Variant = TextGen.extract_json(text)
+	var wrote: Variant = (d as Dictionary).get("references") if d is Dictionary else d
+	if not (wrote is Array):
+		return "the references were not JSON"
+	var kept := References.locked_of(References.of_episode(episode.dir)["block"], EpisodeOwn.read(episode.dir))
+	var block := {"entries": kept}
+	var named := {}
+	for e: Dictionary in kept:
+		named["%s|%s" % [String(e["kind"]), String(e.get("title", "")).strip_edges().to_lower()]] = true
+	for w: Variant in wrote:
+		var r: Dictionary = w if w is Dictionary else {}
+		var kind := String(r.get("kind", ""))
+		var title := String(r.get("title", "")).strip_edges()
+		var at := "%s|%s" % [kind, title.to_lower()]
+		if not References.KINDS.has(kind) or title.is_empty() or named.has(at):
+			continue
+		named[at] = true
+		block = References.added(block, kind, title, String(r.get("text", "")))["block"]
+	return episode.write_json(References.STEP, block)
+
+
 ## The table of a format that sets it itself (a desk's pad and pen, the studio's things), landed as a set dresser's table is.
 func _land_own_table() -> void:
 	var own: Variant = _format_answer("own_table")
@@ -397,7 +440,7 @@ func _submit_text(step: String, p: Dictionary, tier: String, extra: Dictionary =
 		_close_tools(step)
 		return
 	var job := {"kind": "text", "backend": String(spec.get("writer", "claude")),
-		"tier": tier, "dir": episode.job_dir(step), "system": with_direction(String(p["system"])),
+		"tier": tier, "dir": episode.job_dir(step), "system": with_direction(String(p["system"]), step),
 		"prompt": _with_asked(step, String(p["prompt"])), "images": p.get("images", []), "label": "table %s" % step,
 		"model": String(spec.get("writer_model", "")), "effort": String(spec.get("writer_effort", ""))}
 	job.merge(extra, true)
@@ -750,34 +793,129 @@ func _make_sticker(step: String, look: Dictionary) -> void:
 		in_hand["art"] = hand
 		in_hand["own_hand"] = true
 	var who := {}
-	var refs: Array = []
-	# ...an angle beside its set as first painted: the same place, seen from elsewhere
 	if kind == "angle":
 		var w := episode.set_of_angle(step)
 		who = (episode.game().get("sets", []) as Array)[w - 1] if w > 0 else {"name": String(entry.get("set", ""))}
-		if w > 0 and episode.has("image:set:%d" % w):
-			refs.append(episode.file_of("image:set:%d" % w))
 	if kind == "pose":
 		var m := episode.model_of_pose(step)
 		who = (episode.game().get("cast", []) as Array)[m - 1] if m > 0 else {"name": String(entry.get("who", ""))}
-		var painted := episode.painted_of("image:model:%d" % m)
-		if m > 0 and FileAccess.file_exists(painted):
-			refs.append(painted)
-		elif m > 0 and episode.has("image:model:%d" % m):
-			refs.append(episode.file_of("image:model:%d" % m))
+	# ...a set or an angle painted to the stage it is seen on: its guide the last image attached
+	if kind in ["set", "angle"]:
+		var why := Files.save_image(StickerBook.stage_guide(String(entry.get("angle", "")) if kind == "angle" else "wide"),
+			episode.job_dir(step).path_join(STAGE_GUIDE))
+		if not why.is_empty():
+			_errors[step] = why
+			return
+	var refs := _sticker_refs(step)
 	var target := "" if kind in ["set", "angle"] else episode.painted_of(step)
 	if not target.is_empty():
 		DirAccess.make_dir_recursive_absolute(target.get_base_dir())
 		Files.remove(target)
 		# ...what it is painted for, beside it: a painting never cut is cut later only for the entry it was made for
 		Files.write_text(target + KEY_SIDE, episode.sticker_key(step))
+	# ...told what the art director sent back of its earlier paintings, every fault once ([method _land_check])
+	var faults := PackedStringArray()
+	for round: Variant in episode.sent_back(TableEpisode.sent_key(step)):
+		for f in DataPath.strings(round):
+			if not faults.has(f):
+				faults.append(f)
+	# ...and a character told what it carries, as its `kit:K` step read it
+	var k := int(step.get_slice(":", 2)) if kind == "model" else episode.model_of_pose(step) if kind == "pose" else 0
+	var carried := CarriedKit.told(episode.kit_of(k)) if k > 0 else ""
 	_submit_image(step, TablePrompts.sticker_image(in_hand, kind, entry, AgentJobs.paint_target(episode.job_dir(step)), who,
-		String(entry.get("pose", entry.get("angle", ""))), not refs.is_empty()), refs, target)
+		String(entry.get("pose", entry.get("angle", ""))), refs.size() > (1 if kind in ["set", "angle"] else 0), faults,
+		carried), refs, target)
+
+
+## What sticker step [param step] is painted beside, in the order its brief names them: an angle's set as first painted (the same
+## place, seen from elsewhere), a pose's character as painted, and a set's or an angle's stage guide last.
+func _sticker_refs(step: String) -> Array:
+	var kind := step.get_slice(":", 1)
+	var refs: Array = []
+	if kind == "angle":
+		var w := episode.set_of_angle(step)
+		if w > 0 and episode.has("image:set:%d" % w):
+			refs.append(episode.file_of("image:set:%d" % w))
+	if kind == "pose":
+		var m := episode.model_of_pose(step)
+		var painted := episode.painted_of("image:model:%d" % m)
+		if m > 0 and FileAccess.file_exists(painted):
+			refs.append(painted)
+		elif m > 0 and episode.has("image:model:%d" % m):
+			refs.append(episode.file_of("image:model:%d" % m))
+	var guide := episode.job_dir(step).path_join(STAGE_GUIDE)
+	if kind in ["set", "angle"] and FileAccess.file_exists(guide):
+		refs.append(guide)
+	return refs
+
+
+## The art director's look at sticker painting [param step] (`check:<kind>:K`) as it came in, beside its painter's brief word for
+## word and what the painter was given, so what the brief asked and the picture lacks is seen before anything is cut from it or
+## stood on it. A picture copied in from one kept ([method _reused]) had no brief here, and stands as it was kept.
+## What character K carries or wears on its body read from its looks ([CarriedKit]): the kit already read from those words is
+## kept as it is; else a writer reads them (rules/cartoon/carried.yaml `read`).
+func _make_kit(step: String) -> void:
+	var who := _cast_of(step)
+	if who.is_empty():
+		_errors[step] = "the session names no such character"
+		return
+	var looks := String(who.get("looks", ""))
+	var kept: Variant = CarriedKit.kept_for(looks)
+	if kept is Array:
+		var why := episode.write_json(step, {"carries": kept})
+		if why.is_empty():
+			_made(step, "library")
+		else:
+			_errors[step] = why
+		return
+	_submit_text(step, CarriedKit.prompt(String(who.get("name", "")), looks), "fast")
+
+
+# The cast entry step [param step] (`<kind>:K`) is of, {} for none.
+func _cast_of(step: String) -> Dictionary:
+	var k := int(step.get_slice(":", 1))
+	var cast: Array = episode.game().get("cast", [])
+	return cast[k - 1] if k >= 1 and k <= cast.size() and cast[k - 1] is Dictionary else {}
+
+
+## What a writer read character K carries from its looks: kept as the step's file, and for those words in the library. "" or
+## why not.
+func _land_kit(step: String, text: String) -> String:
+	var kit: Variant = CarriedKit.from_reply(text)
+	if kit == null:
+		return "the reply named nothing on the list of what a character carries"
+	var looks := String(_cast_of(step).get("looks", ""))
+	if not looks.strip_edges().is_empty():
+		CarriedKit.keep(looks, kit)
+	return episode.write_json(step, {"carries": kit})
+
+
+func _make_sticker_check(step: String) -> void:
+	var painting := "image:" + step.trim_prefix("check:")
+	var brief := FileAccess.get_file_as_string(episode.job_dir(painting).path_join("prompt.txt")).strip_edges()
+	if brief.is_empty():
+		var err := episode.write_json(step, {"kept": true, "copied": true})
+		if err.is_empty():
+			_made(step, "")
+		else:
+			_errors[step] = err
+		return
+	var painted := episode.painted_of(painting)
+	var images: Array = [{"path": painted if FileAccess.file_exists(painted) else episode.file_of(painting),
+		"label": Rules.say("table/art_director.picture_face"), "flip": false, "edge": TextGen.LOOK_EDGE}]
+	var refs := _sticker_refs(painting)
+	for i in refs.size():
+		images.append({"path": refs[i], "label": Rules.say("table/art_director.picture_given", {"n": i + 1}), "flip": false,
+			"edge": TextGen.LOOK_EDGE})
+	var p := TablePrompts.sticker_check(String(spec.get("title", "")), String(spec.get("brief", "")), brief, refs.size())
+	p["images"] = images
+	_submit_text(step, p, "best")
 
 
 ## A character's poses (`poses:K`, [method TableEpisode.poses_for]): those its pages stand it in that its bank ([PoseMaker],
 ## kept with its puppet in the library for every later night) lacks, painted over the stand-in from its model as painted, and
-## cut into the bank; where the bank has them all already, only written down. The step's file says which bank and which poses.
+## cut into the bank, with its mouths on each view's head ([method PoseMaker.mouths_lack]); where the bank has them all already,
+## only written down. The step's file says which bank and which poses.
 func _make_poses(step: String) -> void:
 	var k := int(step.get_slice(":", 1))
 	var cast: Array = episode.game().get("cast", [])
@@ -791,7 +929,8 @@ func _make_poses(step: String) -> void:
 	if not bad.is_empty():
 		_errors[step] = "%s's poses: %s" % [name, bad]
 		return
-	if PoseMaker.lacks(bank, Array(wanted)).is_empty():
+	# ...kept as it is where it has every pose, and its mouths on every view's head
+	if PoseMaker.lacks(bank, Array(wanted)).is_empty() and PoseMaker.mouths_lack(bank).is_empty():
 		var why := _keep_poses(step, bank, Array(wanted))
 		if why.is_empty():
 			_made(step, "library")
@@ -804,8 +943,13 @@ func _make_poses(step: String) -> void:
 		"effort": String(spec.get("painter_effort", ""))}, false)
 	m.wanted = wanted
 	m.where = bank
+	# ...each sheet looked at by the show's writer before it is cut ([member PoseMaker.looker])
+	m.looker = {"agent": String(spec.get("writer", "claude")), "model": String(spec.get("writer_model", "")),
+		"effort": String(spec.get("writer_effort", ""))}
 	m.front = episode.painted_of(model) if FileAccess.file_exists(episode.painted_of(model)) else episode.file_of(model)
 	m.cut = episode.file_of(model)
+	# ...carrying what it carries on every guide
+	m.carries = episode.kit_of(k)
 	var err := m.start()
 	if not err.is_empty():
 		_errors[step] = "%s's poses: %s" % [name, err]
@@ -1267,7 +1411,7 @@ func _make_check(k: int) -> void:
 	var card := _card(k)
 	var images: Array = [{"path": episode.file_of("image:card:%d" % k),
 		"label": Rules.say("table/art_director.picture_painting", {"k": k, "name": String(card.get("name", ""))}),
-		"flip": false}]
+		"flip": false, "edge": TextGen.LOOK_EDGE}]
 	for j in range(1, k):
 		if episode.has("image:card:%d" % j):
 			images.append({"path": episode.file_of("image:card:%d" % j),
@@ -1715,8 +1859,9 @@ func _land_layer(step: String) -> String:
 ## bare surface it was painted on, it keeps it or sends it back with what is wrong.
 func _make_face_check() -> void:
 	var images: Array = [{"path": episode.file_of("image:face"), "label": Rules.say("table/art_director.picture_face"),
-		"flip": false},
-		{"path": episode.dir.path_join("face_bare.png"), "label": Rules.say("table/art_director.picture_bare"), "flip": false}]
+		"flip": false, "edge": TextGen.LOOK_EDGE},
+		{"path": episode.dir.path_join("face_bare.png"), "label": Rules.say("table/art_director.picture_bare"), "flip": false,
+			"edge": TextGen.LOOK_EDGE}]
 	var surfaces := Skins.skins_of(episode.read_json("table"))
 	var p := TablePrompts.face_check(String(spec.get("title", "")), String(spec.get("brief", "")), _plan(),
 		surfaces[0] if not surfaces.is_empty() else {})
@@ -2574,6 +2719,10 @@ func _land(step: String, res: Dictionary) -> bool:
 				err = _land_layers(String(res.get("text", "")))
 			"check":
 				err = _land_check(step, String(res.get("text", "")))
+			"kit":
+				err = _land_kit(step, String(res.get("text", "")))
+			"references":
+				err = _land_references(String(res.get("text", "")))
 			"say":
 				# ...keeping the act cues its own beat's acts may be started by ([CardReading], `<!-- act: name -->`)
 				var beat_acts := _acts_of(_beat_of(step, episode.cardless()))
@@ -3124,9 +3273,9 @@ func _land_check(step: String, text: String) -> String:
 	var d: Variant = TextGen.extract_json(text)
 	if not (d is Dictionary) or not (String((d as Dictionary).get("verdict", "")) in ["keep", "repaint"]):
 		return "the art director's reply was not a verdict"
-	var who := step.split(":")[1]
-	var k: Variant = int(who) if who.is_valid_int() else who
-	var painting := "image:card:%d" % k if who.is_valid_int() else "image:%s" % who
+	var who := step.trim_prefix("check:")
+	var painting := "image:card:%s" % who if who.is_valid_int() else "image:%s" % who
+	var k: Variant = TableEpisode.sent_key(painting)
 	var faults := Array(DataPath.strings((d as Dictionary).get("faults", [])))
 	var rounds := episode.sent_back(k).size()
 	if String((d as Dictionary)["verdict"]) == "keep" or faults.is_empty():
@@ -3139,6 +3288,10 @@ func _land_check(step: String, text: String) -> String:
 		return err
 	print("ghost: table %s - sent back: %s" % [step, "; ".join(faults)])
 	episode.invalidate(painting, true)
+	# ...a sticker's painting too, waiting in `painted/` to be cut: else it would be cut again, never painted ([method
+	# _painted_fits])
+	if FileAccess.file_exists(episode.painted_of(painting)):
+		Files.remove(episode.painted_of(painting))
 	# a new painting, and a new look at it: neither is a retry of a failed job
 	_tries.erase(step)
 	_tries.erase(painting)

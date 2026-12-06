@@ -18,6 +18,35 @@ class_name ReadingStream
 ## [VoiceFX] is GDScript, a seventh of a second of this thread per second of audio with every dial up). This thread joins
 ## what comes back and copies finished frames into the ring, so a sentence landing on an empty queue costs it nothing.
 
+## A sentence asked of the host: its chunk, the epoch it was asked in, when, and the key it is kept under ([TakeCache]).
+class Asked:
+	var idx := 0
+	var epoch := 0
+	var sent := 0
+	var key := ""
+
+
+## A take on its way to the push: read off the disk by a worker into [member box] ([method _land]), then, once read, queued
+## in order ([method _drain_ready]).
+class Take:
+	var index := 0
+	var spans: Array = []
+	var phones: Array = []
+	var epoch := 0
+	var task := -1
+	## What the worker reads, written only by it until its task is done: `[the take, its spread, and for one kept, its word
+	## timings, its phones and its rate]` ([method _land_kept]).
+	var box: Array = [PackedFloat32Array(), PackedFloat32Array(), [], [], 0]
+	var pcm := PackedFloat32Array()
+
+
+## A piece of the queue going through the room on a worker ([method _pump_fx]): its frames, and what the worker writes.
+class Piece:
+	var n := 0
+	var task := -1
+	var box: Array = [PackedVector2Array()]
+
+
 ## The [ReadingPanel] this is a part of: everything read through it is something this part is handed.
 var panel: ReadingPanel
 
@@ -89,14 +118,15 @@ var _start_chunk := 0
 var _seek_k := -1                        # a seek waiting for the bar to settle
 
 # The window: what is asked of the host and what has come back
-var _ready_takes: Array = []   # [{pcm, index, spans, phones}] synthesized and decoded, awaiting the push
+var _ready_takes: Array[Take] = []   # synthesized and decoded, awaiting the push
+var _speakers := PackedStringArray()  # who says each chunk, read once as the reading is planned
 var _wide := {}                # chunk index -> the spread of its take, where it was read for both ears (Splice.decode_take)
-var _landing: Array = []       # takes a worker is decoding: [{box, task, index, spans, phones, epoch}] ([method _land])
+var _landing: Array[Take] = []       # takes a worker is decoding ([method _land])
 var _left: Array = []          # workers on takes no longer wanted, waited for as they finish
 var _next_to_request := 0
 var _next_to_play := 0
 var _in_flight := 0
-var _req_chunk := {}           # request id -> {idx, epoch, sent}
+var _req_chunk := {}           # request id -> its [Asked]
 var _epoch := 0                # bumped on a pace change; stale replies are dropped
 # the host's seconds per estimated second of a chunk, 0 unmeasured: the host's, kept from reading to reading
 var _cost := 0.0
@@ -112,7 +142,7 @@ var _stream_open := false      # explicit: a null playback must not retry foreve
 var _pending := PackedFloat32Array()   # decoded samples not yet through the room
 var _read := 0                 # cursor into _pending (slicing it per frame would copy the whole queue)
 var _through := 0              # frames handed to the room: the clock its marks and the voices over the line are in
-var _fx_task := {}             # the one piece going through the room right now: {box, task, n}
+var _fx_task: Piece = null     # the one piece going through the room right now
 var _dial := {}                # a dial moved while a piece was on the worker, dialed in when it is back
 var _wet := PackedVector2Array()       # through the room, waiting for the ring to have room
 var _wet_read := 0             # cursor into _wet
@@ -301,8 +331,10 @@ func plan(body: String) -> void:
 	_head_plan = {}
 	_head_words = -1
 	chunks = made["chunks"]
+	_speakers = PackedStringArray()
 	for c: Variant in chunks:
 		var who := String((c as Dictionary).get("speaker", ""))
+		_speakers.append(who)
 		if not _voices.has(who):
 			_voices.append(who)
 	_fade_len = float(made["fade"])
@@ -328,6 +360,7 @@ func _reset_playback() -> void:
 	_planning = false
 	_plan_from = -1
 	chunks = []
+	_speakers = PackedStringArray()
 	take_path = ""
 	take_done = false
 	_ready_takes = []
@@ -349,14 +382,14 @@ func _reset_playback() -> void:
 	_read = 0
 		# The chain is the next reading's too, so a piece on the worker is waited for (a fraction of a second, as the
 		# audition's Stop does) and the dial that waited on it goes in; a take being decoded is left to finish.
-	if not _fx_task.is_empty():
-		WorkerThreadPool.wait_for_task_completion(int(_fx_task["task"]))
-	_fx_task = {}
+	if _fx_task != null:
+		WorkerThreadPool.wait_for_task_completion(_fx_task.task)
+	_fx_task = null
 	if not _dial.is_empty():
 		Delivery.apply_fx(fx, _dial)
 	_dial = {}
-	for l: Variant in _landing:
-		_left.append(int((l as Dictionary)["task"]))
+	for l: Take in _landing:
+		_left.append(l.task)
 	_landing = []
 	_wet = PackedVector2Array()
 	_wet_read = 0
@@ -465,7 +498,7 @@ func live() -> bool:
 		return false
 	if _next_to_play < chunks.size() or _pending.size() > _read or playback == null:
 		return true
-	if not _fx_task.is_empty() or _wet.size() > _wet_read:
+	if _fx_task != null or _wet.size() > _wet_read:
 		return true
 	return _ring_capacity - int(playback.get_frames_available()) > 256
 
@@ -651,7 +684,7 @@ func _buffered_seconds() -> float:
 	var queued := 0
 	if playback != null and _ring_capacity > 0:
 		queued = maxi(0, _ring_capacity - int(playback.get_frames_available()))
-	var in_room := int(_fx_task.get("n", 0)) + _wet.size() - _wet_read
+	var in_room := (_fx_task.n if _fx_task != null else 0) + _wet.size() - _wet_read
 	return float(maxi(_pending.size() - _read, 0) + in_room + queued) / float(maxi(panel._sr, 1))
 
 
@@ -660,8 +693,8 @@ func _buffered_seconds() -> float:
 ## to make is pulled in whole, and lands at once when that one does.
 func _ready_seconds() -> float:
 	var n := 0
-	for t: Variant in _ready_takes:
-		n += ((t as Dictionary).get("pcm", PackedFloat32Array()) as PackedFloat32Array).size()
+	for t: Take in _ready_takes:
+		n += t.pcm.size()
 	return float(n) / float(maxi(panel._sr, 1))
 
 
@@ -688,16 +721,16 @@ func yield_host() -> void:
 		return
 	var first := chunks.size()
 	for id: Variant in _req_chunk:
-		first = mini(first, int((_req_chunk[id] as Dictionary)["idx"]))
+		first = mini(first, (_req_chunk[id] as Asked).idx)
 	_let_go()
 	_next_to_request = mini(_next_to_request, first)
 	# a later sentence already in, from the take cache, comes in again when asked
 	for i in range(_ready_takes.size() - 1, -1, -1):
-		if int(_ready_takes[i]["index"]) >= first:
+		if _ready_takes[i].index >= first:
 			_ready_takes.remove_at(i)
-	for l: Variant in _landing:
-		if int(l["index"]) >= first:
-			l["epoch"] = -1
+	for l: Take in _landing:
+		if l.index >= first:
+			l.epoch = -1
 
 
 ## Keep LOOKAHEAD chunks in flight and start playback as soon as the chunk we are waiting for exists. Nothing is asked
@@ -718,21 +751,23 @@ func _pump() -> void:
 			planned = true
 			_plan_near(idx)
 		_next_to_request += 1
-		var s := panel._cast.cfg_of(String((chunks[idx] as Dictionary).get("speaker", "")))
+		var s := panel._cast.cfg_of(_speaker(idx))
 		var args: Dictionary = panel._request_args(s, chunks[idx])
 		var key: String = panel.take_key(s, args)
 				# A sentence said before ([TakeCache]) lands as the host's reply would - no host asked - read by the worker where
-				# it is kept: nothing of it is copied on this thread
-		var kept := TakeCache.find(key)
-		if not kept.is_empty():
-			var out: Dictionary = kept["out"]
-			panel._sr = int(out.get("sample_rate", panel._sr))
-			_land(TakeCache.wav_of(key), idx, out.get("tokens", []), out.get("phones", []))
+				# it is kept, its reply with it: nothing of it is read on this thread
+		if TakeCache.has(key):
+			_land_kept(key, idx)
 			continue
 		_in_flight += 1
 		var id := panel._host.request("", panel._cast.voice_id_of(s),
 			ReadingPanel.TAKE_DIR + "/chunk_%d_%d.wav" % [idx, _epoch], args, null)
-		_req_chunk[id] = {"idx": idx, "epoch": _epoch, "sent": Time.get_ticks_msec(), "key": key}
+		var asked := Asked.new()
+		asked.idx = idx
+		asked.epoch = _epoch
+		asked.sent = Time.get_ticks_msec()
+		asked.key = key
+		_req_chunk[id] = asked
 
 
 ## Where each reader is from chunk [param from] on ([method ReadingPanel._plan_near]), each voice's Near dial as it is
@@ -783,15 +818,15 @@ static func cost_after(cost: float, seen: float) -> float:
 ## A reply came back: what it cost the host, from when the host could start on it (when it was asked, or when the
 ## reply before it came back, whichever is later - the host makes one at a time) to now, per estimated second of
 ## its chunk. A reply from before a re-pace frees the host all the same, but says nothing about the cost.
-func _measure(meta: Dictionary) -> void:
+func _measure(meta: Asked) -> void:
 	var now := Time.get_ticks_msec()
-	var began := maxi(int(meta.get("sent", now)), _done_ms)
+	var began := maxi(meta.sent, _done_ms)
 	_done_ms = now
 	if _unmeasured:
 		_unmeasured = false
 		return
-	var k := int(meta["idx"])
-	if int(meta["epoch"]) != _epoch or k < 0 or k + 1 >= _chunk_t.size():
+	var k := meta.idx
+	if meta.epoch != _epoch or k < 0 or k + 1 >= _chunk_t.size():
 		return
 	var est := _chunk_t[k + 1] - _chunk_t[k]
 	if est >= 0.5:
@@ -821,17 +856,17 @@ func owns(id: int) -> bool:
 ## A chunk the reading asked for came back: decoded on a worker ([method _land]), then into the queue, in order
 ## ([method _drain_ready]).
 func arrived(id: int, result: Dictionary) -> void:
-	var meta: Dictionary = _req_chunk[id]
+	var meta: Asked = _req_chunk[id]
 	_req_chunk.erase(id)
 	_measure(meta)
 		# The slot is freed whether or not the result is wanted, before the epoch check: a reply this reading still
 		# owns held a slot. One let go of ([method _let_go]) is no longer owned and never reaches here.
 	_in_flight = maxi(0, _in_flight - 1)
-	if int(meta["epoch"]) != _epoch:
+	if meta.epoch != _epoch:
 				# Superseded by a pace change or a jump. Nothing to keep, but the pump may now have room.
 		_pump()
 		return
-	var idx: int = int(meta["idx"])
+	var idx := meta.idx
 
 	var wav := String(result.get("wav", ""))
 	if wav.is_empty():
@@ -839,7 +874,7 @@ func arrived(id: int, result: Dictionary) -> void:
 		return
 	panel._sr = int(result.get("sample_rate", panel._sr))
 	# ...kept, so it is never asked for again ([TakeCache]): the worker's own copy of the reply, written as it reads the take
-	var key := "" if Settings.is_read_only() else String(meta.get("key", ""))
+	var key := "" if Settings.is_read_only() else meta.key
 	_land(wav, idx, result.get("tokens", []), result.get("phones", []), key,
 		result.duplicate(true) if not key.is_empty() else {})
 	_pump()
@@ -854,15 +889,40 @@ func failed() -> void:
 ## sample) and, under a [param key], kept with the host's [param reply] ([method TakeCache.put], which lists the cache).
 ## [method _landed] takes it from there.
 func _land(wav: String, idx: int, spans: Array, phones: Array, key := "", reply := {}) -> void:
-	var box := [PackedFloat32Array(), PackedFloat32Array()]
+	var take := Take.new()
+	take.index = idx
+	take.spans = spans
+	take.phones = phones
+	take.epoch = _epoch
+	var box := take.box
 	var read := func() -> void:
 		if not key.is_empty():
 			TakeCache.put(key, wav, reply)
 		var got := Splice.decode_take(wav)
 		box[0] = got[0]
 		box[1] = got[1]
-	_landing.append({"box": box, "index": idx, "spans": spans, "phones": phones, "epoch": _epoch,
-		"task": WorkerThreadPool.add_task(read, true, "a reading's take")})
+	take.task = WorkerThreadPool.add_task(read, true, "a reading's take")
+	_landing.append(take)
+
+
+## Chunk [param idx]'s take kept under [param key] ([TakeCache]), read on a worker with the reply it was kept with: its word and
+## phone timings and its rate come back with its audio ([method _landed]).
+func _land_kept(key: String, idx: int) -> void:
+	var take := Take.new()
+	take.index = idx
+	take.epoch = _epoch
+	var box := take.box
+	var read := func() -> void:
+		var found := TakeCache.find(key)
+		var out: Dictionary = found.get("out", {})
+		box[2] = out.get("tokens", [])
+		box[3] = out.get("phones", [])
+		box[4] = int(out.get("sample_rate", 0))
+		var got := Splice.decode_take(String(found.get("wav", "")))
+		box[0] = got[0]
+		box[1] = got[1]
+	take.task = WorkerThreadPool.add_task(read, true, "a reading's kept take")
+	_landing.append(take)
 
 
 ## Every take a worker has finished reading, into the queue in order ([method _drain_ready]) - one asked for before a
@@ -875,21 +935,41 @@ func _landed() -> void:
 	var any := false
 	var i := 0
 	while i < _landing.size():
-		var l: Dictionary = _landing[i]
-		if not WorkerThreadPool.is_task_completed(int(l["task"])):
+		var l := _landing[i]
+		if not WorkerThreadPool.is_task_completed(l.task):
 			i += 1
 			continue
-		WorkerThreadPool.wait_for_task_completion(int(l["task"]))
+		WorkerThreadPool.wait_for_task_completion(l.task)
 		_landing.remove_at(i)
-		if int(l["epoch"]) != _epoch:
+		if l.epoch != _epoch:
 			continue
-		_ready_takes.append({"pcm": (l["box"] as Array)[0], "index": l["index"], "spans": l["spans"], "phones": l["phones"]})
-		if not ((l["box"] as Array)[1] as PackedFloat32Array).is_empty():
-			_wide[int(l["index"])] = (l["box"] as Array)[1]
+		l.pcm = l.box[0]
+		var rate: int = l.box[4]
+		if rate > 0:
+			panel._sr = rate
+			l.spans = l.box[2]
+			l.phones = l.box[3]
+		var wide: PackedFloat32Array = l.box[1]
+		if not wide.is_empty():
+			_wide[l.index] = wide
+		_ready_takes.append(l)
 		any = true
 	if any:
 		_drain_ready()
 		_pump()
+
+
+## Who says chunk [param idx], "" past the plan.
+func _speaker(idx: int) -> String:
+	return _speakers[idx] if idx >= 0 and idx < _speakers.size() else ""
+
+
+## The chunks whose takes are read and waiting ([method ReadingJoin.overlaps_ready]).
+func _ready_indices() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for t: Take in _ready_takes:
+		out.append(t.index)
+	return out
 
 
 # --- the take: joined in order ----------------------------------------------------------------
@@ -902,33 +982,33 @@ func _drain_ready() -> void:
 			return                   # the outro mark's fade has run out: the reading is over
 		var found := -1
 		for i in _ready_takes.size():
-			if int(_ready_takes[i]["index"]) == _next_to_play:
+			if _ready_takes[i].index == _next_to_play:
 				found = i
 				break
 		if found < 0:
 			return
 				# ...and whatever comes in over it is in hand (next/tabletop.md): once a chunk is on the stream its frames are
 				# gone, and a voice arriving late for them has nowhere to go
-		if not ReadingJoin.overlaps_ready(chunks, _next_to_play, _ready_takes):
+		if not ReadingJoin.overlaps_ready(chunks, _next_to_play, _ready_indices()):
 			return
-		var take: Dictionary = _ready_takes[found]
+		var take := _ready_takes[found]
 		_ready_takes.remove_at(found)
-		var idx := int(take["index"])
+		var idx := take.index
 		_next_to_play += 1
 
-		var pcm: PackedFloat32Array = take.get("pcm", PackedFloat32Array())
+		var pcm := take.pcm
 		if pcm.is_empty() or idx < 0 or idx >= chunks.size():
 			continue
-		var who := String((chunks[idx] as Dictionary).get("speaker", ""))
+		var who := _speaker(idx)
 				# One join, the export's too ([ReadingJoin]): the seam, the hesitations spliced in, the words in stream time
 				# and where the fade starts. The room's marks are scheduled, never dialed here: this runs when a chunk is
 				# decoded, seconds ahead of when it is heard, so the marks carry their frames and [method tick] dials each
 				# as the push reaches it.
 		_join.sr = panel._sr
 		var before := _join.frames
-		_pending.append_array(_join.add(chunks, idx, pcm, take.get("spans", []), panel._cast.cfg_of(who),
+		_pending.append_array(_join.add(chunks, idx, pcm, take.spans, panel._cast.cfg_of(who),
 			panel._cast.turn_scale(),
-			take.get("phones", []), _wide.get(idx, PackedFloat32Array())))
+			take.phones, _wide.get(idx, PackedFloat32Array())))
 		_wide.erase(idx)
 				# ...and the reading ends where the fade does: the rest of this chunk, and every chunk after it, is never heard
 		var end := _join.fade_end(_fade_len)
@@ -973,8 +1053,7 @@ func _drain_ready() -> void:
 			fx.setup(panel._sr)
 						# every dial onto the fresh chain, in one call, the preset's own nudge to the bed included. The opening
 						# voice's, not the tab on screen's.
-			_fx_live_name = String((_join.marks[0] as Dictionary).get("speaker", who)) \
-				if not _join.marks.is_empty() else who
+			_fx_live_name = _join.marks[0].speaker if not _join.marks.is_empty() and _join.marks[0].dials else who
 			Delivery.apply_fx(fx, panel._cast.cfg_of(_fx_live_name))
 						# the session opens on the first chunk and never again: one unbroken take, so the Director does not
 						# re-cut and the harmonic seed does not re-derive every few sentences
@@ -1079,12 +1158,13 @@ func tick(delta: float) -> void:
 ## is heard as it is made, so its workers are high priority: the pool keeps the rest (a bake, a set being built) to a
 ## few of its threads, and a piece waiting behind one of those is a ring run dry.
 func _pump_fx() -> void:
-	if not _fx_task.is_empty():
-		if not WorkerThreadPool.is_task_completed(int(_fx_task["task"])):
+	if _fx_task != null:
+		if not WorkerThreadPool.is_task_completed(_fx_task.task):
 			return
-		WorkerThreadPool.wait_for_task_completion(int(_fx_task["task"]))
-		_wet.append_array((_fx_task["box"] as Array)[0])
-		_fx_task = {}
+		WorkerThreadPool.wait_for_task_completion(_fx_task.task)
+		var wet: PackedVector2Array = _fx_task.box[0]
+		_wet.append_array(wet)
+		_fx_task = null
 		if not _dial.is_empty():
 			Delivery.apply_fx(fx, _dial)
 			_dial = {}
@@ -1113,10 +1193,13 @@ func _pump_fx() -> void:
 	if _read == _pending.size() or (_read > 4 * panel._sr and _read * 2 > _pending.size()):
 		_pending = _pending.slice(_read)
 		_read = 0
-	var box := [PackedVector2Array()]
+	var away := Piece.new()
+	away.n = n
+	var box := away.box
 	var run := func() -> void:
 		box[0] = chain.process_stereo(piece)
-	_fx_task = {"box": box, "n": n, "task": WorkerThreadPool.add_task(run, true, "a reading's room")}
+	away.task = WorkerThreadPool.add_task(run, true, "a reading's room")
+	_fx_task = away
 
 
 ## The room changes at a frame, not at a chunk. Dial in every scheduled change the chain has reached, and report
@@ -1127,17 +1210,16 @@ func _pump_fx() -> void:
 ## Split out of [method _pump_fx] because this arithmetic can be wrong by a buffer.
 func _fx_admit(avail: int) -> int:
 	var marks := _join.marks
-	while not marks.is_empty() and int((marks[0] as Dictionary)["at"]) <= _through:
-		var m: Dictionary = marks.pop_front()
-		if m.has("speaker"):
-			_fx_live_name = String(m["speaker"])
+	while not marks.is_empty() and marks[0].at <= _through:
+		var m: RoomMark = marks.pop_front()
+		if m.dials:
+			_fx_live_name = m.speaker
 			Delivery.apply_fx(fx, panel._cast.cfg_of(_fx_live_name))
-			fx.heard = String(m.get("heard", ""))
-		if m.has("near"):
-			Delivery.near_to(fx, m["near"])
+			fx.heard = m.heard
+		m.move(fx)
 	if marks.is_empty():
 		return avail
-	return mini(avail, maxi(0, int((marks[0] as Dictionary)["at"]) - _through))
+	return mini(avail, maxi(0, marks[0].at - _through))
 
 
 ## The outro mark's fade at stream sample [param sample]: 1 before it starts, easing to 0 over
@@ -1164,7 +1246,7 @@ func live_fx() -> void:
 ## The live chain dialed to a voice's settings [param s] ([method Delivery.apply_fx]): now, or, while a piece is on
 ## the worker (the chain is the worker's until it is back), when it is. The last one asked is the one dialed.
 func dial(s: Dictionary) -> void:
-	if _fx_task.is_empty():
+	if _fx_task == null:
 		Delivery.apply_fx(fx, s)
 	else:
 		_dial = s
@@ -1175,10 +1257,10 @@ func dial(s: Dictionary) -> void:
 func _notification(what: int) -> void:
 	if what != NOTIFICATION_PREDELETE:
 		return
-	if not _fx_task.is_empty():
-		Workers.release(int(_fx_task["task"]))
-	for l: Variant in _landing:
-		Workers.release(int((l as Dictionary)["task"]))
+	if _fx_task != null:
+		Workers.release(_fx_task.task)
+	for l: Take in _landing:
+		Workers.release(l.task)
 	for t: Variant in _left:
 		Workers.release(int(t))
 
@@ -1188,12 +1270,10 @@ func _notification(what: int) -> void:
 func _open_environment(t0: float) -> void:
 	_close_environment()
 	var place := panel.bed.of()
-	_env_key = String(place.get("key", ""))
+	_env_key = place.key
 	_env_poll = 0.0
-	if not place.has("make"):
-		return
-	var env: SoundBed = (place["make"] as Callable).call(panel._sr, t0)
-	if env == null or not env.active():
+	var env := place.bed(panel._sr, t0)
+	if env == null:
 		return
 	env.set_level(panel.bed.level())
 	env.gain_db = panel.bed.gain_db()
@@ -1221,6 +1301,5 @@ func _tick_environment(delta: float) -> void:
 	if _env_poll < 2.0:
 		return
 	_env_poll = 0.0
-	var place := panel.bed.of()
-	if String(place.get("key", "")) != _env_key:
+	if panel.bed.of().key != _env_key:
 		_open_environment(Spectrum.stream_origin() + float(_pushed) / float(panel._sr))

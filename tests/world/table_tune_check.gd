@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## table_tune_check - the numbers a person has judged, as rows ([WorkTune]; next/editing.md step 11).
 ##
@@ -13,8 +13,6 @@ extends SceneTree
 ##     with no bound draws none); each offered by the laws it paces (the control: acts that only turn things are offered none);
 ##     the Episode card's Pacing rows ([EpisodePacing]) shown while the episode offers a row, a row moved handed back (the
 ##     control: nothing offered, no rows), looked at again only when told (episode_environment_check follows the acts).
-
-var _fails := 0
 
 
 class Offer:
@@ -90,9 +88,3 @@ func _initialize() -> void:
 		return
 	print("table_tune_check: %d FAILED" % _fails)
 	quit(1)
-
-
-func _ok(cond: bool, msg: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + msg)
-	if not cond:
-		_fails += 1

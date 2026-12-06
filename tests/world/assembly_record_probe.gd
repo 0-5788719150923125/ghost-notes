@@ -51,18 +51,18 @@ func _report(dir: String, top: Vector2, deep: float, upto: int, list_n: int) -> 
 	var pieces: Array = _req["pieces"]
 	var steps: Array = _req["steps"]
 	var keys: PackedInt64Array = _req["keys"]
-	for s in _req["solids"]:
+	for s: Variant in _req["solids"]:
 		_add_solid((s as Dictionary)["faces"])
-	for q in pieces:
+	for q: Variant in pieces:
 		var row: Dictionary = Assembly.KINDS[String((q as Dictionary)["kind"])]
 		var tall := float(row["h"]) * Assembly.PLATE
 		_boxes.append([Vector3(float((q as Dictionary)["w"]) * Assembly.STUD * 0.5, tall * 0.5, float((q as Dictionary)["d"])
 			* Assembly.STUD * 0.5), Vector3(0.0, tall * 0.5, 0.0)])
 	var counts := {}
-	for sn in _req["stock_of"]:
+	for sn: Variant in _req["stock_of"]:
 		counts[String(sn)] = int(counts.get(String(sn), 0)) + 1
 	print("%d pieces, %d steps, %d solids; stocks %s" % [pieces.size(), steps.size(), _tris.size(), counts])
-	for nm in _req["stocks"]:
+	for nm: Variant in _req["stocks"]:
 		var sd: Dictionary = _req["stocks"][nm]
 		print("  %s: middle %s radius %.3f floor %.3f thing \"%s\""
 			% [nm, sd["middle"], float(sd["radius"]), float(sd["floor"]), sd["thing"]])
@@ -85,7 +85,7 @@ func _report(dir: String, top: Vector2, deep: float, upto: int, list_n: int) -> 
 		var seg: Dictionary = bytes_to_var(FileAccess.get_file_as_bytes(f))
 		var rest: Dictionary = seg["rest"]
 		# Where each part put on the plate in this stretch had lain as it began
-		for s in seg["seat_log"]:
+		for s: Variant in seg["seat_log"]:
 			var a: Array = s
 			if not bool(a[2]):
 				continue
@@ -98,8 +98,8 @@ func _report(dir: String, top: Vector2, deep: float, upto: int, list_n: int) -> 
 		last = rest["poses"]
 		was_rest = rest
 	print("parts built, by where they lay as the stretch began: %s" % from_where)
-	var worst: Array = depth.keys().filter(func(i): return String((pieces[int(i)] as Dictionary)["kind"]) in ["plate", "brick", "tile"])
-	worst.sort_custom(func(a, b): return float(depth[a]) > float(depth[b]))
+	var worst: Array = depth.keys().filter(func(i: Variant) -> bool: return String((pieces[int(i)] as Dictionary)["kind"]) in ["plate", "brick", "tile"])
+	worst.sort_custom(func(a: Variant, b: Variant) -> bool: return float(depth[a]) > float(depth[b]))
 	print("%d pieces stood in a solid at some time, %d of them true boxes (a slope, a round, an arch overlap by corners they do not have); the deepest boxes:" % [depth.size(), worst.size()])
 	for i in mini(list_n, worst.size()):
 		var id := int(worst[i])
@@ -171,7 +171,7 @@ func _where(_id: int, p: Vector3, stock: String) -> String:
 	var local := Basis(Vector3.UP, float(_req["yaw"])).inverse() * (p - base)
 	if absf(local.x) < float(size[0]) * Assembly.STUD * 0.5 and absf(local.z) < float(size[1]) * Assembly.STUD * 0.5:
 		return "on the plate"
-	for nm in _req["stocks"]:
+	for nm: Variant in _req["stocks"]:
 		var sd: Dictionary = _req["stocks"][nm]
 		var inside := false
 		if String(sd["thing"]).is_empty():
@@ -259,11 +259,11 @@ static func _overlap(c: Vector3, u: Array, e: Vector3, a: Vector3, b: Vector3, d
 	var f1 := p2 - p1
 	var f2 := p0 - p2
 	var axes: Array = [u[0], u[1], u[2], f0.cross(f1)]
-	for ui in u:
-		for f in [f0, f1, f2]:
+	for ui: Variant in u:
+		for f: Variant in [f0, f1, f2]:
 			axes.append((ui as Vector3).cross(f as Vector3))
 	var least := INF
-	for ax in axes:
+	for ax: Variant in axes:
 		var n: Vector3 = ax
 		var l := n.length()
 		if l < 1e-9:

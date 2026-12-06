@@ -107,7 +107,7 @@ static func _returns(pcm: PackedVector2Array, step: float, win: float, fmin: flo
 ## [param sc] with only [param keep] of its noise bands sounding (and none of the wind's body).
 static func _only(sc: Soundscape, keep: Array) -> Soundscape:
 	var bands: Array[BlockVoices.Band] = []
-	for b in keep:
+	for b: Variant in keep:
 		bands.append(b)
 	sc._synth.kit.bands = bands
 	sc._synth.kit.eddies.clear()
@@ -131,7 +131,7 @@ func _one_rate() -> bool:
 	var wash_pcm := _only(now, now._synth.state("water")["sloshes"]).render(SR * 30)
 	var plain := _returns(wash_pcm, 0.0025, 0.8, 6.0, 20.0)
 	var old := _make(sea, {}, 647530)
-	for b in old._synth.state("water")["sloshes"]:
+	for b: Variant in old._synth.state("water")["sloshes"]:
 		(b as BlockVoices.Band).am_depth = 0.55
 		(b as BlockVoices.Band).am_rate = 12.0
 	var motor := _returns(_only(old, old._synth.state("water")["sloshes"]).render(SR * 30), 0.0025, 0.8, 6.0, 20.0)

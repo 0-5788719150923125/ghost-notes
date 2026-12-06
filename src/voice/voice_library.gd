@@ -15,8 +15,9 @@ class_name VoiceLibrary
 ## it ([member maker]); [method sampled] tidies the samples no voice names.
 ##
 ## Every write refuses a session that may not write the library ([method Library.writable]); [member version] counts this
-## process's writes, so whatever shows the shelf knows to look again. A file from anywhere comes in through [method
-## sanitized], bounded: every number finite and in its dial's range, every text short, no path where a model is named.
+## process's writes ([member Library.version]), so whatever shows the shelf knows to look again. A file from anywhere comes in
+## through [method sanitized], bounded: every number finite and in its dial's range, every text short, no path where a model is
+## named.
 
 const SHELF := "voices"
 ## The ending of a voice handed on as a file ([method export_to]).
@@ -46,7 +47,7 @@ const LINE_MOST := 200
 const ID_MOST := 80
 const BLEND_MOST := 600
 ## The old names a voice answers to.
-const WAS_MOST := 8
+const WAS_MOST := Library.FORMER_MOST
 ## A voice's file is a few kilobytes; one larger is no voice.
 const FILE_MOST := 262144
 ## The formant voice's bounds: seeds in its lineage, keys in each of its maps, numbers in its bank, and the largest number.
@@ -56,16 +57,15 @@ const BANK_MOST := 384
 const NUMBER_MOST := 1.0e6
 const SEED_MOST := 2147483647
 
+## The shelf: a voice a file, answering to its old names (`was`) too ([Library]).
+static var shelf := Library.new(SHELF, _file_entry).known_by("was")
 ## How many times this process has written the shelf: a page showing it looks again when it moves.
-static var version := 0
+static var version: int:
+	get:
+		return shelf.version
 ## (name: String) -> void: makes the sample of the voice kept as `name` and calls [method sampled] once it is written. Set
 ## by the Voice card while it can make one; [method sample] asks it when a voice has none.
 static var maker: Callable = Callable()
-
-
-## The shelf's folder, absolute.
-static func dir() -> String:
-	return Library.shelf(SHELF)
 
 
 ## The kept fields of [param row] (a cast row, or a voice from anywhere): every one of [constant OWN], typed and bounded,
@@ -130,47 +130,28 @@ static func entry_of(voice: Dictionary, name: String, line := "") -> Dictionary:
 ## [param voice] kept as [param name], said by [param line]; a voice of its name already kept is replaced, and keeps the old
 ## names it answers to. "" kept, else why not.
 static func keep(voice: Dictionary, name: String, line := "") -> String:
-	if not Library.writable():
-		return "the library is not written from here"
 	var e := entry_of(voice, name, line)
 	if e.is_empty():
 		return "a voice needs a name and a model to be kept"
-	var had := _file_entry(_path_of(String(e["name"])))
+	var had := shelf.find(String(e["name"]), false)
 	if had.get("was") is Array:
 		e["was"] = had["was"]
-	return _write(e)
-
-
-## Every voice kept, sorted by name: each `{name, line, hash, voice}`, with `file` (where it is kept) and `was` (the old names
-## it answers to) where it has them.
-static func entries() -> Array:
-	return Files.entries(dir(), _file_entry)
+	return shelf.write(String(e["name"]), e)
 
 
 ## Every voice kept, by name, sorted.
 static func names() -> Array:
-	return entries().map(func(e: Dictionary) -> String: return String(e["name"]))
+	return shelf.names()
 
 
 ## The voice kept as [param name], or renamed from it: its entry, {} for none.
 static func read(name: String) -> Dictionary:
-	var n := name.strip_edges()
-	if n.is_empty():
-		return {}
-	var e := _file_entry(_path_of(n))
-	if not e.is_empty():
-		return e
-	var s := Manuscript.slug(n)
-	for x: Variant in entries():
-		for w: Variant in ((x as Dictionary).get("was", []) as Array):
-			if Manuscript.slug(String(w)) == s:
-				return x
-	return {}
+	return shelf.find(name)
 
 
 ## The name of the voice kept whose hash is [param h] ([method hash_of]), "" for none.
 static func kept_as(h: String) -> String:
-	for e: Variant in entries():
+	for e: Variant in shelf.entries():
 		if String((e as Dictionary)["hash"]) == h:
 			return String((e as Dictionary)["name"])
 	return ""
@@ -179,46 +160,23 @@ static func kept_as(h: String) -> String:
 ## The voice kept as [param name] taken off the shelf, to the trash ([method Library.trash]); its sample goes with it. "" done,
 ## else why not.
 static func remove(name: String) -> String:
-	if not Library.writable():
-		return "the library is not written from here"
-	var path := _path_of(name)
-	if not FileAccess.file_exists(path):
-		return "%s is not in the library" % name
-	if Library.trash(path) != OK:
-		return "could not take %s off the shelf" % name
-	version += 1
-	_sweep()
-	return ""
+	var err := shelf.remove(name)
+	if err.is_empty():
+		_sweep()
+	return err
 
 
 ## The voice kept as [param name] called [param new_name], said by [param line]; it answers to its old name too. "" done,
 ## else why not.
 static func rename(name: String, new_name: String, line: String) -> String:
-	if not Library.writable():
-		return "the library is not written from here"
-	var e := _file_entry(_path_of(name))
-	if e.is_empty():
-		return "%s is not in the library" % name
+	var e := shelf.find(name)
 	var to := _text(new_name, NAME_MOST)
-	if to.is_empty():
-		return "a voice needs a name"
-	var moved := Manuscript.slug(to) != Manuscript.slug(name)
-	if moved and FileAccess.file_exists(_path_of(to)):
-		return "another voice is called %s" % to
-	var was: Array = []
-	for w: Variant in (e.get("was", []) as Array) + ([String(e["name"])] if moved else []):
-		if Manuscript.slug(String(w)) != Manuscript.slug(to) and not was.has(String(w)):
-			was.append(String(w))
+	if e.is_empty() or to.is_empty():
+		return "%s is not in the library" % name if e.is_empty() else "a voice needs a name"
 	e.erase("file")
 	e["name"] = to
 	e["line"] = _text(line, LINE_MOST)
-	e["was"] = was.slice(maxi(0, was.size() - WAS_MOST))
-	if (e["was"] as Array).is_empty():
-		e.erase("was")
-	var err := _write(e)
-	if err.is_empty() and moved:
-		Files.remove(_path_of(name))
-	return err
+	return shelf.rename(name, to, e)
 
 
 ## The voice kept as [param name] written to [param path] as a file anyone can be handed: its name, line and kept fields -
@@ -235,9 +193,6 @@ static func export_to(name: String, path: String) -> String:
 ## told why not. A voice of its name already kept is never replaced by another: the one coming in takes a free name, and the
 ## same voice again is the one kept.
 static func import_from(path: String, why: Array = []) -> String:
-	if not Library.writable():
-		why.append("the library is not written from here")
-		return ""
 	var stem := path.get_file()
 	for end: String in [EXPORT, ".json"]:
 		if stem.ends_with(end):
@@ -251,14 +206,14 @@ static func import_from(path: String, why: Array = []) -> String:
 	var base := String(e["name"])
 	var name := base
 	for n in range(2, 1000):
-		var have := _file_entry(_path_of(name))
+		var have := shelf.find(name)
 		if have.is_empty():
 			break
 		if String(have["hash"]) == String(e["hash"]):
 			return String(have["name"])
 		name = "%s %d" % [base.left(NAME_MOST - 4), n]
 	e["name"] = name
-	var err := _write(e)
+	var err := shelf.write(name, e)
 	if not err.is_empty():
 		why.append(err)
 		return ""
@@ -292,32 +247,16 @@ static func sample(name: String) -> String:
 
 ## Where the sample of [param voice] is kept, absolute: named by what it sounds like ([method sound_of]).
 static func sample_path(voice: Dictionary) -> String:
-	return dir().path_join(sound_of(voice) + ".wav")
+	return shelf.dir().path_join(sound_of(voice) + ".wav")
 
 
 ## A sample was written: the samples no kept voice sounds like are let go, and [member version] moves.
 static func sampled() -> void:
-	version += 1
+	shelf.changed()
 	_sweep()
 
 
 # --- the shelf's files -----------------------------------------------------------------------------
-
-
-static func _path_of(name: String) -> String:
-	return dir().path_join(Manuscript.slug(name) + ".json")
-
-
-static func _write(e: Dictionary) -> String:
-	DirAccess.make_dir_recursive_absolute(dir())
-	var path := _path_of(String(e["name"]))
-	var out := e.duplicate(true)
-	out.erase("file")
-	var wrote := Files.write_text(path, JSON.stringify(out, "\t", false, true))
-	if not wrote.is_empty():
-		return wrote
-	version += 1
-	return ""
 
 
 ## The entry in the file at [param path], read as one from anywhere is ([method sanitized]) with the old names it answers to;
@@ -336,7 +275,6 @@ static func _file_entry(path: String) -> Dictionary:
 			was.append(t)
 	if not was.is_empty():
 		e["was"] = was
-	e["file"] = path
 	return e
 
 
@@ -354,15 +292,16 @@ static func _parse(path: String) -> Variant:
 
 ## Every sample on the shelf no kept voice sounds like, removed: a sample is made again, never kept for its own sake.
 static func _sweep() -> void:
-	if not Library.writable() or not DirAccess.dir_exists_absolute(dir()):
+	var at := shelf.dir()
+	if not Library.writable() or not DirAccess.dir_exists_absolute(at):
 		return
 	var keep := {}
-	for e: Variant in entries():
+	for e: Variant in shelf.entries():
 		keep[sound_of((e as Dictionary)["voice"])] = true
-	for fn in DirAccess.get_files_at(dir()):
+	for fn in DirAccess.get_files_at(at):
 		var f := String(fn)
 		if (f.ends_with(".wav") and not keep.has(f.get_basename())) or f.ends_with(".wav.part"):
-			Files.remove(dir().path_join(f))
+			Files.remove(at.path_join(f))
 
 
 # --- bounds ----------------------------------------------------------------------------------------

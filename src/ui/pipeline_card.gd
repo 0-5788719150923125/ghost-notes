@@ -27,11 +27,12 @@ const NAME_MOST := 124.0
 ## How far a group's rows stand in.
 const INDENT := 12.0
 ## How often the sections are asked for their rows while something is being made (seconds): four times a second, so a
-## step's progress is seen as it moves...
+## step's progress is seen as it moves. At rest they are asked only when told something changed ([method owe]): work began
+## or ended ([WorkWatch]), or what the note's panel hands it ([method follow]: a setting written among them).
 const EVERY := 0.25
-## ...and while nothing is: a row then changes only where a person changed something on another card, and a list of
+## How long a change a person makes rests before the rows are asked again: a drag asks once a second at most, as a list of
 ## thirty rows made again is most of a frame of the app's thread.
-const EVERY_IDLE := 1.0
+const SETTLE := 1.0
 ## The [Settings] section its groups' folds are kept in: the viewer's, never the note's.
 const FOLDS := "folds"
 ## How many times Generate asks one section again within a round, and how many rounds it goes again for what is still missing.
@@ -119,7 +120,41 @@ func _ready() -> void:
 	if card == null and _bar.get_parent() == null:
 		add_child(_bar)
 		move_child(_bar, 0)
+	WorkWatch.follow(owe.bind(EVERY))
+	visibility_changed.connect(owe.bind(0.0))
 	refresh()
+	_rest()
+
+
+## The rows asked again within [param after] seconds: something they show may have changed.
+func owe(after := 0.0) -> void:
+	_t = minf(_t, after) if is_processing() else after
+	set_process(true)
+
+
+## [param told] (any signal; its arguments are not read) makes the rows asked again: what the note's panel hands it - its file
+## written, its things set, an episode shown or made, the pictures or films moving.
+func follow(told: Signal, after := SETTLE) -> void:
+	var n := 0
+	for s: Dictionary in told.get_object().get_signal_list():
+		if StringName(s["name"]) == told.get_name():
+			n = (s["args"] as Array).size()
+	told.connect(owe.bind(after).unbind(n))
+
+
+## The note's own feeds followed: its file written ([signal DocSource.written]) and a value set on its things ([signal
+## Things.changed]).
+func follow_note(doc: DocSource, things: Things) -> void:
+	if doc != null:
+		follow(doc.written)
+	if things != null:
+		follow(things.changed)
+
+
+## Asked again while something is being made; at rest, only when told.
+func _rest() -> void:
+	_t = EVERY
+	set_process(busy())
 
 
 ## A bar never put on a title bar or the card has no one to free it (a card built by hand, and never shown).
@@ -142,7 +177,7 @@ func _process(delta: float) -> void:
 	if _t > 0.0:
 		return
 	refresh()
-	_t = EVERY if busy() else EVERY_IDLE
+	_rest()
 
 
 ## A section, under the ones handed before it - the order of the note's cards, so what writes the words
@@ -150,6 +185,8 @@ func _process(delta: float) -> void:
 func add(section: PipelineSection) -> void:
 	if section != null and not _sections.has(section):
 		_sections.append(section)
+		if is_inside_tree():
+			owe(0.0)
 
 
 ## The sections still here.
@@ -224,6 +261,7 @@ func carry_on() -> void:
 	_begun = false
 	_carried = true
 	_fresh_walk()
+	owe(0.0)
 
 
 ## Walks as far as it can: a section is started, and the walk waits while it is busy. Done and still missing something, it is
@@ -331,6 +369,8 @@ func refresh() -> void:
 	for s: Variant in all:
 		(s as PipelineSection).tick()
 	_walk()
+	if not is_processing() and busy():
+		owe(EVERY)
 	var shown := all.filter(func(s: PipelineSection) -> bool: return s.shown())
 	if card != null:
 		card.visible = not shown.is_empty()

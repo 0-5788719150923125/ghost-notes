@@ -165,12 +165,12 @@ func _init() -> void:
 	# INITIALISMS. Switches first, then the holds that keep the table from firing on ordinary
 	# words - and one check that the READER still sees what was written, because an override
 	# that reached the subtitles would put "see eye ay" on the page where "CIA" was typed.
-	for c in INITIALISM_SWITCHES:
+	for c: Variant in INITIALISM_SWITCHES:
 		var got: String = TextNorm_.normalize(String(c[0]))
 		if not got.contains(String(c[1])):
 			print("norm_unit: FAIL  initialism %-28s -> %s   (wanted %s)" % [c[0], got, c[1]])
 			fails += 1
-	for c in INITIALISM_HOLDS:
+	for c: Variant in INITIALISM_HOLDS:
 		var got: String = TextNorm_.normalize(String(c[0]))
 		if not got.contains(String(c[1])) or got.contains("ee sim") \
 				or got.contains("eye tee") or got.contains("see eye eigh"):
@@ -185,7 +185,7 @@ func _init() -> void:
 	# The span carries the token AS WRITTEN, its punctuation included - the same thing an
 	# abbreviation's span carries, and what the reader is shown in place of the expansion.
 	var kept_src := ""
-	for m in spans:
+	for m: Variant in spans:
 		if String((m as Dictionary).get("src", "")).begins_with("eSIM"):
 			kept_src = String((m as Dictionary).get("src", ""))
 	if kept_src != "eSIM.":
@@ -197,7 +197,7 @@ func _init() -> void:
 	# letter A is ˈeɪ, and that one respelling is what turned the override for CIA into "see eye
 	# eye". The table is small and hand-written, so this is the check that keeps the next entry
 	# from repeating it.
-	for k in TextNorm_.INITIALISMS:
+	for k: Variant in TextNorm_.INITIALISMS:
 		var spelled := String(TextNorm_.INITIALISMS[k])
 		if spelled.split(" ").has("ay") or spelled.split(" ").has("aye"):
 			print("norm_unit: FAIL  initialism '%s' is spelled '%s' - `ay` reads as ˈaɪ, "
@@ -214,7 +214,7 @@ func _init() -> void:
 			% TextNorm_.normalize("Square A4 was open."))
 		fails += 1
 
-	for c in CASES:
+	for c: Variant in CASES:
 		var got: String = TextNorm_.normalize(String(c[0]))
 		if not got.contains(String(c[1])):
 			print("norm_unit: FAIL  %-34s -> %s   (wanted %s)" % [c[0], got, c[1]])
@@ -241,7 +241,7 @@ func _init() -> void:
 		["line one\n2009 opened it.\n", "Two thousand nine"],
 		["tabbed\t2009.\n", "two thousand nine"],
 	]
-	for c in pos:
+	for c: Variant in pos:
 		var got2: String = TextNorm_.normalize(String(c[0]))
 		if not got2.contains(String(c[1])):
 			print("norm_unit: FAIL  %-24s -> %s   (wanted %s)"
@@ -259,7 +259,7 @@ func _init() -> void:
 	])
 	for para in paras:
 		var seen := 0
-		for sentence in Phonemes_.parse(para):
+		for sentence: Variant in Phonemes_.parse(para):
 			seen += (sentence as Array).size()
 		# What the parse SHOULD contain: one word per source token, except that a numeral
 		# expands into several - so the count may only ever be GREATER than the token count.
@@ -280,13 +280,13 @@ func _init() -> void:
 			fails += 1
 
 	# numerals must actually reach the synthesizer as phonemes, not just as text
-	for sentence in Phonemes_.parse("I counted 42 of them."):
-		for w in sentence:
+	for sentence: Variant in Phonemes_.parse("I counted 42 of them."):
+		for w: Dictionary in sentence:
 			if (w.phones as Array).is_empty():
 				print("norm_unit: FAIL  empty phones for word '%s'" % w.text)
 				fails += 1
 
-	for c in MACRO_CASES:
+	for c: Variant in MACRO_CASES:
 		var got_m: String = TextNorm_.normalize(String(c[0]))
 		if not got_m.contains(String(c[1])):
 			print("norm_unit: FAIL  %-52s -> %s   (wanted %s)" % [c[0], got_m, c[1]])
@@ -299,8 +299,8 @@ func _init() -> void:
 				% [c[0], got_m])
 			fails += 1
 		# ...and nothing may reach the voice as an empty phone array either
-		for sentence in Phonemes_.parse(String(c[0])):
-			for w in sentence:
+		for sentence: Variant in Phonemes_.parse(String(c[0])):
+			for w: Dictionary in sentence:
 				if (w.phones as Array).is_empty():
 					print("norm_unit: FAIL  empty phones for '%s' in %s" % [w.text, c[0]])
 					fails += 1
@@ -335,7 +335,7 @@ func _init() -> void:
 	# while a span measured on the wrong word leaves `cetera` behind it, which is
 	# how this very check first went green on a broken abbreviation span. What
 	# the reader sees must be the sentence they wrote, word for word.
-	for c in [["He left in 2009.", "two thousand nine"],
+	for c: Variant in [["He left in 2009.", "two thousand nine"],
 			["She paid $5.", "five dollars"],
 			["The 1st of May.", "first"],
 			["Dr. Smith left.", "doctor"],
@@ -345,8 +345,8 @@ func _init() -> void:
 			["Bring rope, etc.", "et cetera"]]:
 		var shown := ""
 		var spoken := ""
-		for sentence in Phonemes_.parse(String(c[0])):
-			for w in sentence:
+		for sentence: Variant in Phonemes_.parse(String(c[0])):
+			for w: Dictionary in sentence:
 				spoken += String(w.text) + " "
 				var d := String(w.get("display", ""))
 				if not d.is_empty():
@@ -363,8 +363,8 @@ func _init() -> void:
 	# takes to say - the words after the first carry the group and nothing to draw.
 	var grouped := 0
 	var blanks := 0
-	for sentence in Phonemes_.parse("in 2009."):
-		for w in sentence:
+	for sentence: Variant in Phonemes_.parse("in 2009."):
+		for w: Dictionary in sentence:
 			if int(w.get("src_span", -1)) >= 0:
 				grouped += 1
 				if String(w.get("display", "")).is_empty():
@@ -374,16 +374,16 @@ func _init() -> void:
 			% [grouped, blanks])
 		fails += 1
 	# a word nobody rewrote is its own source and belongs to no group
-	for sentence in Phonemes_.parse("plain words only."):
-		for w in sentence:
+	for sentence: Variant in Phonemes_.parse("plain words only."):
+		for w: Dictionary in sentence:
 			if int(w.get("src_span", -1)) != -1:
 				print("norm_unit: FAIL  '%s' was grouped and should not be" % w.text)
 				fails += 1
 
-	for c in PAUSE_CASES:
+	for c: Variant in PAUSE_CASES:
 		var found := false
-		for sentence in Phonemes_.parse(String(c[0])):
-			for w in sentence:
+		for sentence: Variant in Phonemes_.parse(String(c[0])):
+			for w: Dictionary in sentence:
 				if String(w.text).to_lower().begins_with(String(c[1])):
 					found = true
 					if String(w.pause_after) != String(c[2]):
@@ -403,12 +403,12 @@ func _init() -> void:
 	var years := {1985: "nineteen eighty five", 1900: "nineteen hundred",
 		1905: "nineteen oh five", 2000: "two thousand", 2009: "two thousand nine",
 		2019: "twenty nineteen", 2100: "twenty one hundred"}
-	for y in years:
+	for y: Variant in years:
 		if TextNorm_.year(y) != String(years[y]):
 			print("norm_unit: FAIL  year(%d) = '%s' (wanted '%s')"
 				% [y, TextNorm_.year(y), years[y]])
 			fails += 1
-	for n in nums:
+	for n: Variant in nums:
 		if TextNorm_.cardinal(n) != String(nums[n]):
 			print("norm_unit: FAIL  cardinal(%d) = '%s' (wanted '%s')"
 				% [n, TextNorm_.cardinal(n), nums[n]])

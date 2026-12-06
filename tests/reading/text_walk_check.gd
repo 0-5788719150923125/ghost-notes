@@ -23,12 +23,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
-	var walk_script := load("res://src/reading/text_walk.gd") as GDScript
-	var episode_walk := load("res://src/table/episode_walk.gd") as GDScript
-	var episodes := load("res://src/table/table_episode.gd") as GDScript
 
 	print("-- the note's own walk")
-	var own: RefCounted = walk_script.new()
+	var own := TextWalk.new()
 	var note := "A plain chapter.\n\nIt has two paragraphs."
 	_ok(own.body(note) == note, "the note's walk changed the note it was handed")
 	var said: Dictionary = own.spoken(note, "The Title")
@@ -43,17 +40,17 @@ func _run() -> void:
 	_ok(own.reads_source(), "an edit to the note leaves the note's reading out of date")
 
 	print("-- Cards' walk")
-	var root_was: String = episodes.get("root")
-	var discard_was: Callable = episodes.get("discard")
-	episodes.set("root", "user://text_walk_check")
-	episodes.set("discard", Files.remove_tree)
-	var ep: RefCounted = episodes.call("open", "walk", 1)
-	DirAccess.make_dir_recursive_absolute(ep.get("dir"))
+	var root_was := TableEpisode.root
+	var discard_was := TableEpisode.discard
+	TableEpisode.root = "user://text_walk_check"
+	TableEpisode.discard = Files.remove_tree
+	var ep := TableEpisode.open("walk", 1)
+	DirAccess.make_dir_recursive_absolute(ep.dir)
 	var script := "<!-- table: draw 1 -->\nThe first card is the Fool."
-	var f := FileAccess.open(ep.call("file_of", "script"), FileAccess.WRITE)
+	var f := FileAccess.open(ep.file_of("script"), FileAccess.WRITE)
 	f.store_string(script)
 	f.close()
-	var cards: RefCounted = episode_walk.new(func() -> RefCounted: return ep)
+	var cards := EpisodeWalk.new(func() -> RefCounted: return ep)
 	var brief := "THE BRIEF: tarot, 78 cards."
 	_ok(cards.body(brief) == script, "Cards' walk read %s, not the episode's script" % cards.body(brief).left(40))
 	_ok(cards.cast_text(brief) == script, "the cast comes from the episode, not the brief")
@@ -63,18 +60,18 @@ func _run() -> void:
 		"the episode is read without its table marks or a title (got %s)" % str(spoken))
 	_ok(not cards.has_method("test_passage"), "a table show's walk has no Test passage of its own")
 	_ok(not cards.reads_source(), "an edit to the brief changed the reading of the episode up now")
-	var none: RefCounted = episode_walk.new(func() -> RefCounted: return null)
+	var none := EpisodeWalk.new(func() -> RefCounted: return null)
 	_ok(none.body(brief) == "" and none.cast_text(brief) == "",
 		"CONTROL: with no episode up there is nothing to read - and never the brief")
 	Files.remove_tree("user://text_walk_check")
-	episodes.set("root", root_was)
-	episodes.set("discard", discard_was)
+	TableEpisode.root = root_was
+	TableEpisode.discard = discard_was
 
 	if _fails.is_empty():
 		print("text_walk_check: ALL OK")
 		quit(0)
 		return
-	for x in _fails:
+	for x: Variant in _fails:
 		print("text_walk_check: FAIL - ", x)
 	quit(1)
 

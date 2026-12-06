@@ -1,7 +1,7 @@
-extends SceneTree
+extends Node
 
 ## The Masking audio effect's bus, and that its knobs actually reach it.
-##   godot --headless --path . --script res://tests/masking/audio_fx_check.gd
+##   tests/run_boot_probe.sh tests/masking/audio_fx_check.gd 300
 ##
 ## Builds the bus, drives it at neutral / full / half, and asserts each stage moved. A property the effect
 ## class lacks raises at runtime and aborts the rest of the function, leaving later knobs at their
@@ -10,9 +10,9 @@ extends SceneTree
 var _fails: PackedStringArray = []
 
 
-func _initialize() -> void:
-	var ed: Node = load("res://src/masking/mask_editor.gd").new()
-	root.add_child(ed)
+func _ready() -> void:
+	var ed := MaskEditor.new()
+	get_tree().root.add_child(ed)
 	ed._audio_fx.ensure_bus()
 
 	var bi := AudioServer.get_bus_index(ed.MASK_BUS)
@@ -42,7 +42,7 @@ func _initialize() -> void:
 	_expect(neutral.tap1_db < -40.0, "neutral echoes (tap1 %.1f dB)" % neutral.tap1_db)
 
 	# Every stage moves: one entry per knob, so a stage that kept its defaults is named.
-	for probe in [["bass EQ", full.bass, neutral.bass], ["compressor", full.ratio, neutral.ratio],
+	for probe: Variant in [["bass EQ", full.bass, neutral.bass], ["compressor", full.ratio, neutral.ratio],
 			["echo level", full.tap1_db, neutral.tap1_db],
 			["echo time", full.tap1_ms, neutral.tap1_ms],
 			["feedback tone", full.fb_lp, neutral.fb_lp],
@@ -60,7 +60,7 @@ func _initialize() -> void:
 		% mult + "repeats stack instead of interleaving")
 
 	# The envelope scales it: half must land between neutral and full.
-	for probe in [["bass", half.bass, neutral.bass, full.bass],
+	for probe: Variant in [["bass", half.bass, neutral.bass, full.bass],
 			["reverb wet", half.wet, neutral.wet, full.wet]]:
 		var lo: float = minf(float(probe[2]), float(probe[3]))
 		var hi: float = maxf(float(probe[2]), float(probe[3]))
@@ -78,11 +78,11 @@ func _initialize() -> void:
 	if _fails.is_empty():
 		print("audio_fx_check: PASS - the chain is built, neutral is inaudible, ",
 			"every stage responds, the envelope scales it, and one room serves both modes.")
-		quit(0)
+		get_tree().quit(0)
 	else:
 		for f in _fails:
 			print("audio_fx_check: FAIL - ", f)
-		quit(1)
+		get_tree().quit(1)
 
 
 ## The ambience bed stays under the voice, and steady. A synthetic reader at 220 Hz speaking in word-length
@@ -132,7 +132,7 @@ func _check_bed_under_voice() -> void:
 ## What Ambience 1.0 adds to [param dry]: the chain at 1.0 minus the chain at 0, everything else off.
 func _bed_of(dry: PackedFloat32Array, sr: int) -> PackedFloat32Array:
 	var outs: Array = []
-	for pad in [0.0, 1.0]:
+	for pad: Variant in [0.0, 1.0]:
 		var fx := VoiceFX.new()
 		fx.pad_seed = 4321
 		fx.setup(sr)
@@ -295,7 +295,7 @@ static func _layer(env: float) -> Dictionary:
 		"fx_lag": 0.7, "fx_density": 0.9, "fx_scale": 1.6, "fx_contrast": 0.85}
 
 
-func _read(ed: Node, l: Dictionary) -> Dictionary:
+func _read(ed: MaskEditor, l: Dictionary) -> Dictionary:
 	ed._audio_fx.apply(l)
 	return {
 		"bass": ed._audio_fx._fx_eq.get_band_gain_db(0), "ratio": ed._audio_fx._fx_comp.ratio,

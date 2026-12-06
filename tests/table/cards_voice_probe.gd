@@ -75,7 +75,7 @@ func _run() -> void:
 	_ok(_ed._has_reading(), "the episode has a reading")
 	_ed._stream.play()
 	var holds := 0
-	for c in _ed._stream.chunks:
+	for c: Variant in _ed._stream.chunks:
 		holds += ((c as Dictionary).get("holds", []) as Array).size()
 	print("cards_voice_probe: planned %d chunks, %d rests" % [_ed._stream.chunks.size(), holds])
 	var acts: Array = CardReading.parse(_show._episode.script())["actions"]
@@ -99,9 +99,9 @@ func _run() -> void:
 	if _format != null:
 		var tm := _format.part_by("table") as TablePart
 		print("cards_voice_probe: the table followed %d of %d voice words; %d action(s) placed" % [
-			tm._follow.known_last() + 1, (tm._parse.get("spoken", PackedStringArray()) as PackedStringArray).size(),
+			tm._follow.known_last() + 1, (tm._plan.parse.get("spoken", PackedStringArray()) as PackedStringArray).size(),
 			tm._sched.size()])
-		for e in tm._sched:
+		for e: Variant in tm._sched:
 			print("   %-8s card %d  at %.2fs  speed %.2f" % [String((e["a"] as Dictionary)["kind"]),
 				int((e["a"] as Dictionary)["card"]), float(e["t0"]), float(e["s"])])
 		_ok(tm._sched.size() >= 2, "the shuffle and the first draw were placed against the real voice")

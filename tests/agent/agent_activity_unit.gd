@@ -26,7 +26,7 @@ func _init() -> void:
 func _run() -> void:
 	_dir = ProjectSettings.globalize_path("user://agent_activity_unit")
 	DirAccess.make_dir_recursive_absolute(_dir)
-	for check in [_claude, _codex, _grok, _bedrock, _line, _queue, _rows]:
+	for check: Callable in [_claude, _codex, _grok, _bedrock, _line, _queue, _rows]:
 		if not bool(check.call()):
 			_ok(false, "a check stopped part way (script error?)")
 	Files.remove_tree(_dir)
@@ -38,7 +38,7 @@ func _run() -> void:
 func _add(path: String, events: Array) -> void:
 	var f := FileAccess.open(path, FileAccess.READ_WRITE if FileAccess.file_exists(path) else FileAccess.WRITE)
 	f.seek_end()
-	for e in events:
+	for e: Variant in events:
 		f.store_line(JSON.stringify(e))
 	f.close()
 
@@ -72,7 +72,7 @@ func _claude() -> bool:
 	_add(path, [{"type": "result", "subtype": "success"}])
 	_ok(String(g.activity(job)["doing"]) == "finishing", "the result: finishing")
 	var again := TextGen.now_of({}, "starting")
-	for e in TextGen.new_events({}, path):
+	for e: Variant in TextGen.new_events({}, path):
 		TextGen.Claude.read(again, e)
 	_ok(int(again["tokens"]) == 100, "the control: the whole stream read at once counts the same, once")
 	var args: PackedStringArray = TextGen.Claude.argv({"dir": "/x", "tier": "best"}, "/x/system.txt", PackedStringArray())
@@ -182,14 +182,14 @@ func _queue() -> bool:
 
 func _rows() -> bool:
 	print("-- the Cards rows")
-	var ed: GDScript = load("res://src/table/episode_card.gd")
-	var makers: Dictionary = ed.MAKERS
+	var makers: Dictionary = EpisodeCard.MAKERS
 	var missing := PackedStringArray()
 	# (a beat's row is only a reading called what the producer calls one: `say:K`, a key of its own for its name and its ⟳)
-	for key in ed.STEPS:
+	for key: Variant in EpisodeCard.STEPS:
 		var kind := String(key).get_slice(":", 0)
 		if not (kind in ["draw", "script", "beat"]) and not makers.has(kind):
 			missing.append(String(key))
-	_ok(not (ed.STEPS as Dictionary).is_empty() and missing.is_empty(), "every agent step a row covers has a maker to name (%s)"
+	_ok(not (EpisodeCard.STEPS as Dictionary).is_empty() and missing.is_empty(),
+		"every agent step a row covers has a maker to name (%s)"
 		% ", ".join(missing))
 	return true

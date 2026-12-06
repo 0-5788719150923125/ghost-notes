@@ -38,7 +38,7 @@ var frames := 0
 ## When the room changes, ascending, in frames of the take: `{at, speaker, heard}` dials a voice's room in (and
 ## what it is heard through, [constant VoiceFX.HEARD], "" the room); `{at, near}` moves the reader (see
 ## [method Delivery.near_mark]). The first voice's is at 0, so a lead is heard in the opening voice's room.
-var marks: Array = []
+var marks: Array[RoomMark] = []
 ## Every word joined, timed in the take's seconds - handed in, and appended to in place (the live window's is the
 ## subtitle overlay's own list, held by reference).
 var words: Array = []
@@ -112,7 +112,7 @@ func add(chunks: Array, idx: int, pcm: PackedFloat32Array, spans: Array, s: Dict
 	if opening or who != _voice or heard != _heard:
 		_voice = who
 		_heard = heard
-		marks.append({"at": 0 if opening else frames, "speaker": who, "heard": heard})
+		marks.append(RoomMark.voice(0 if opening else frames, who, heard))
 	if opening:
 		Delivery.near_mark(marks, near, frames, _near)
 	_opened = true
@@ -160,17 +160,12 @@ static func overlaps(ch: Dictionary) -> bool:
 	return float(ch.get("over", -1.0)) >= 0.0 or bool(ch.get("together", false))
 
 
-## Is everything that comes in over chunk [param idx] here, among [param ready] (`{index}`)? Once it is on a live
+## Is everything that comes in over chunk [param idx] here, among the chunks [param ready]? Once it is on a live
 ## stream its frames are gone, and a voice arriving late for them has nowhere to go ([method ReadingStream._drain_ready]).
-static func overlaps_ready(chunks: Array, idx: int, ready: Array) -> bool:
+static func overlaps_ready(chunks: Array, idx: int, ready: PackedInt32Array) -> bool:
 	var k := idx + 1
 	while k < chunks.size() and overlaps(chunks[k]):
-		var here := false
-		for t: Variant in ready:
-			if int((t as Dictionary)["index"]) == k:
-				here = true
-				break
-		if not here:
+		if not ready.has(k):
 			return false
 		k += 1
 	return true

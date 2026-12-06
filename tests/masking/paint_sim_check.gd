@@ -29,7 +29,7 @@ func _initialize() -> void:
 	var ping := 0
 	for step in 40:
 		var m: ShaderMaterial = rects[ping].material
-		m.set_shader_parameter("u_prev", vps[1 - ping].get_texture())
+		m.set_shader_parameter("u_prev", (vps[1 - ping] as SubViewport).get_texture())
 		m.set_shader_parameter("u_dt", 0.033)
 		m.set_shader_parameter("u_reset", 1 if step == 0 else 0)
 		m.set_shader_parameter("u_time", float(step) * 0.033)
@@ -47,7 +47,7 @@ func _initialize() -> void:
 		vps[ping].render_target_update_mode = SubViewport.UPDATE_ONCE
 		await process_frame
 		ping = 1 - ping
-	var img: Image = vps[1 - ping].get_texture().get_image()
+	var img: Image = (vps[1 - ping] as SubViewport).get_texture().get_image()
 	img.save_png("/tmp/ghost_scratch/paint_field.png")
 	var corner := img.get_pixel(5, 5)
 	var wallL := img.get_pixel(20, 70)

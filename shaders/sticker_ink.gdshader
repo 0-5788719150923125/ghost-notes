@@ -1,13 +1,15 @@
 shader_type canvas_item;
 // A sticker book's page held to ink (src/world/sticker_book.gd, a game whose look says `ink`): whatever is drawn under it shown in
 // pure black, pure white and flat color - a gray goes black or white by how light it is, a color keeps its hue at full strength,
-// a color too dark to read goes black - so an edge softened by scaling comes back sharp, softened only across a pixel.
+// a color too dark to read goes black - so an edge softened by scaling comes back sharp, softened only across a pixel. A faint
+// tint is a gray (an edge's pixel half one color, half another, never a vivid third), and a gray goes white only once it is
+// well past the middle, so a thin ink line made gray by scaling stays a line.
 
 uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
 // below this saturation a pixel is a gray; below this value a color is black; the lightness a gray turns white at
-uniform float gray = 0.24;
+uniform float gray = 0.34;
 uniform float dark = 0.22;
-uniform float cut = 0.5;
+uniform float cut = 0.6;
 // the least saturation and value a color is shown at
 uniform float strong = 0.72;
 uniform float bright = 0.82;

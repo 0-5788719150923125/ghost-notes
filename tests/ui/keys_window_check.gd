@@ -49,7 +49,7 @@ func _run() -> void:
 	if w != null:
 		var words := _words(w)
 		var all := true
-		for section in KeysWindow.SECTIONS:
+		for section: Variant in KeysWindow.SECTIONS:
 			if not words.has(String(section[0])):
 				all = false
 		_ok(all, "every section is in it")
@@ -61,7 +61,7 @@ func _run() -> void:
 	await _frames(3)
 	_ok(get_tree().get_first_node_in_group(KeysWindow.GROUP) == null, "\"?\" again puts them away")
 	# F1 and Esc from inside
-	for key in [KEY_F1, KEY_ESCAPE]:
+	for key: Variant in [KEY_F1, KEY_ESCAPE]:
 		q.pressed.emit()
 		await _frames(3)
 		w = get_tree().get_first_node_in_group(KeysWindow.GROUP) as KeysWindow
@@ -121,7 +121,7 @@ func _finish() -> void:
 		get_tree().quit(0)
 		return
 	print("keys_window_check: %d FAILURE(S)" % _fails.size())
-	for m in _fails:
+	for m: Variant in _fails:
 		print("   ", m)
 	get_tree().quit(1)
 

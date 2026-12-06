@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## made_sounds_unit - the sounds a show makes on its own, on the Sound card ([MadeSounds], [ShowSounds]). It holds:
 ##
@@ -23,9 +23,6 @@ class Stub extends ShowSounds:
 
 	func chat_of(_key: String) -> WriterChat:
 		return chat
-
-
-var _fails := 0
 
 
 func _init() -> void:
@@ -58,9 +55,3 @@ func _init() -> void:
 	part.free()
 	print("made_sounds_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("ok    " if cond else "FAIL  ") + what)
-	if not cond:
-		_fails += 1

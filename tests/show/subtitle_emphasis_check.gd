@@ -77,19 +77,19 @@ func _ready() -> void:
 		print("subtitle_emphasis_check: ALL OK (%d level cases, %d spoken cases)"
 			% [CASES.size(), SPOKEN.size()])
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			printerr("subtitle_emphasis_check: " + String(f))
 		printerr("subtitle_emphasis_check: %d FAILURE(S)" % _fails.size())
 	get_tree().quit(0 if _fails.is_empty() else 1)
 
 
 func _check_levels() -> void:
-	for c in CASES:
+	for c: Variant in CASES:
 		var src := String(c[0])
 		var want: Array = c[1]
 		var got: Array = []
-		for sent in Phonemes_.parse(src):
-			for w in sent:
+		for sent: Variant in Phonemes_.parse(src):
+			for w: Variant in sent:
 				var shown := String((w as Dictionary).get("display", ""))
 				if shown.is_empty():
 					continue          # a continuation of a rewritten run draws nothing
@@ -107,7 +107,7 @@ func _check_levels() -> void:
 
 
 func _check_spoken() -> void:
-	for c in SPOKEN:
+	for c: Variant in SPOKEN:
 		var got := TextNorm_.normalize(String(c[0]))
 		if got != String(c[1]):
 			_fails.append("spoken text changed: %s -> %s, expected %s"
@@ -118,14 +118,14 @@ func _check_spoken() -> void:
 ## and the word would come out mispronounced by the letter rules with nothing logged.
 func _check_no_sentinels() -> void:
 	var src := "**Absolutely** *not*, said *Mr. Smith* in *2009*."
-	for sent in Phonemes_.parse(src):
-		for w in sent:
+	for sent: Variant in Phonemes_.parse(src):
+		for w: Variant in sent:
 			var d: Dictionary = w
-			for field in ["text", "display"]:
+			for field: Variant in ["text", "display"]:
 				var v := String(d.get(field, ""))
 				if v.contains(TextNorm_.EMPH_ITALIC) or v.contains(TextNorm_.EMPH_BOLD):
 					_fails.append("a sentinel survived into %s: %s" % [field, v])
-			for p in (d.get("phones", []) as Array):
+			for p: Variant in (d.get("phones", []) as Array):
 				var ph := String(p)
 				if ph.contains(TextNorm_.EMPH_ITALIC) or ph.contains(TextNorm_.EMPH_BOLD):
 					_fails.append("a sentinel survived into a phoneme: %s" % ph)
@@ -143,7 +143,7 @@ func _check_faces() -> void:
 		ov.free()
 		return
 	var box := {}
-	for lvl in [0, 1, 2, 3]:
+	for lvl: Variant in [0, 1, 2, 3]:
 		var face: Font = ov._face(base, lvl)
 		if lvl > 0 and face == base:
 			_fails.append("level %d got the plain face back" % lvl)

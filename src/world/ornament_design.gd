@@ -1,46 +1,28 @@
-extends RefCounted
+extends DesignChat
 class_name OrnamentDesign
 
 ## OrnamentDesign - one kept ornament or texture being made and refined (next/library.md): the code its designer works on through
-## its tools ([OrnamentTools]), the conversation it works in ([WriterChat], kept in its folder with
-## rules/table/ornament_designer.yaml, told which of the two it writes), and what a turn leaves: code that changed, passes [method
-## Ornaments.check] and compiles is a new version, used from then on ([method OrnamentLibrary.add_version]) - every prop wearing
-## it by name draws it.
+## its tools ([OrnamentTools]), in a conversation ([DesignChat], kept in its folder with rules/table/ornament_designer.yaml, told
+## which of the two it writes), and what a turn leaves: code that changed, passes [method Ornaments.check] and compiles is a new
+## version, used from then on ([method OrnamentLibrary.add_version]) - every prop wearing it by name draws it.
 ##
 ## Made and refined in a Refine… window ([TextRefine], [method open]): its first turn is the author saying what the ornament is,
-## which becomes its words. One design an ornament, held while the process runs and polled each frame by a node of its own
-## ([method of]).
-
-## Something to show: a turn begun or ended, a version kept.
-signal changed
+## which becomes its words. One design an ornament, held while the process runs ([method of]).
 
 var name := ""
 ## What it is: [constant OrnamentLibrary.ORNAMENT] or [constant OrnamentLibrary.TEXTURE].
 var kind := OrnamentLibrary.ORNAMENT
-var chat: WriterChat
-## The draft code.
-var draft := ""
-## What the last turn went wrong with, "" for nothing.
-var error := ""
 var window: TextRefine = null
 
-var _was_busy := false
-
 static var _open := {}            # name -> OrnamentDesign
-static var _poller: Node = null
 
 
-## The design of the ornament named [param name], made the first time it is asked for and polled from then on.
+## The design of the ornament named [param name], made the first time it is asked for.
 static func of(ornament: String) -> OrnamentDesign:
 	var d: OrnamentDesign = _open.get(ornament)
 	if d == null:
 		d = OrnamentDesign.new(ornament)
 		_open[ornament] = d
-	if _poller == null or not is_instance_valid(_poller):
-		var tree := Engine.get_main_loop() as SceneTree
-		if tree != null and tree.root != null:
-			_poller = Poller.new()
-			tree.root.add_child.call_deferred(_poller)
 	return d
 
 
@@ -65,19 +47,12 @@ func _init(ornament: String) -> void:
 	name = ornament
 	kind = String(OrnamentLibrary.find(name).get("kind", OrnamentLibrary.ORNAMENT))
 	draft = OrnamentLibrary.code_of(name)
-	chat = WriterChat.at(OrnamentLibrary.folder(name))
-	chat.rules = "table/ornament_designer"
-	chat.read_text = func() -> String: return draft
-	chat.apply = func(at: int, gone: int, put: String) -> void:
-		draft = draft.substr(0, at) + put + draft.substr(at + gone)
-	chat.about = about
-	chat.toolset = func(t: TextTools) -> Object:
+	_bind(OrnamentLibrary.folder(name), "table/ornament_designer", func(t: TextTools) -> Object:
 		var tools := OrnamentTools.new()
 		tools.text = t
 		tools.name = name
 		tools.kind = kind
-		return tools
-	_was_busy = chat.busy()
+		return tools)
 
 
 ## What the designer is told it works on: the system prompt's names (rules/table/ornament_designer.yaml), `texture` where it
@@ -86,10 +61,6 @@ func about() -> Dictionary:
 	var texture := kind == OrnamentLibrary.TEXTURE
 	return {"what": "the code of a texture" if texture else "the code of an ornament", "name": name,
 		"words": String(OrnamentLibrary.find(name).get("words", "")), "language": Ornaments.describe(kind), "texture": texture}
-
-
-func busy() -> bool:
-	return chat.busy()
 
 
 ## Its Refine… window opened, beside [param host] where there is one.
@@ -122,23 +93,15 @@ func _made() -> bool:
 	return true
 
 
-## A frame's look: the turn under way polled, and once it ends, what it left kept.
-func poll() -> void:
-	chat.poll()
-	if chat.busy():
-		_was_busy = true
-		return
-	if not _was_busy:
-		return
-	_was_busy = false
-	var last: Dictionary = chat.turns.back() if not chat.turns.is_empty() else {}
+## The turn that ended landed: what it went wrong with, the words the author first said it is (where it has none yet), and its
+## draft kept.
+func _land() -> void:
+	var last := last_turn()
 	error = String(last.get("error", ""))
-	# what the author first said it is, where it has no words yet
 	var e := OrnamentLibrary.find(name)
 	if not e.is_empty() and String(e["words"]).is_empty() and not chat.turns.is_empty():
 		OrnamentLibrary.set_words(name, String((chat.turns[0] as Dictionary).get("you", "")))
 	keep_draft(String(last.get("reply", "")))
-	changed.emit()
 
 
 ## The draft as a new version, where it changed, passes [method Ornaments.check] and compiles: its index, -1 for none kept
@@ -152,9 +115,3 @@ func keep_draft(said := "") -> int:
 		return -1
 	return OrnamentLibrary.add_version(name, draft, said)
 
-
-## What polls every open design each frame.
-class Poller extends Node:
-	func _process(_delta: float) -> void:
-		for d: Variant in OrnamentDesign._open.values():
-			(d as OrnamentDesign).poll()

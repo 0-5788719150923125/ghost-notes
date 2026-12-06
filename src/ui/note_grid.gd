@@ -14,8 +14,8 @@ class_name NoteGrid
 ## words or the names of its components and its Format's format ([method NoteStore.summary_of] `words`).
 ## Escape clears it; Enter opens the first note left.
 ##
-## A note saved, made or deleted elsewhere shows up within [constant POLL] seconds: the list is compared,
-## and a note's file is read again only when it changed.
+## A note saved, made or deleted elsewhere shows up as its file or folder is seen to change ([FileWatch]) - at once while the
+## grid is shown, else as it is shown again - and a note's file is read again only when it changed.
 
 signal opened(path: String)
 signal delete_asked(path: String)
@@ -26,7 +26,6 @@ const GAP := 16.0
 const MARGIN := 24.0
 const MOST_COLS := 3
 const LEAST_COLS := 2
-const POLL := 1.5
 
 ## The size of everything on it: 1 on a desktop, larger on a phone.
 var s := 1.0
@@ -48,7 +47,7 @@ var _empty: Label
 var _tiles: Array = []          # [NoteTile], in the list's order
 var _known := {}                # path -> {mtime, summary}: a file read again only when it changed
 var _seen := ""
-var _poll_t := 0.0
+var _stale := false             # a note changed while the grid was hidden
 
 
 func _init(p_scale := 1.0, p_deletable := true) -> void:
@@ -62,17 +61,16 @@ func _init(p_scale := 1.0, p_deletable := true) -> void:
 
 func _ready() -> void:
 	resized.connect(_layout)
+	visibility_changed.connect(func() -> void:
+		if _stale and is_visible_in_tree():
+			refresh())
 	refresh(true)
 	_layout()
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if not is_visible_in_tree():
 		return
-	_poll_t -= delta
-	if _poll_t <= 0.0:
-		_poll_t = POLL
-		refresh()
 	var at := get_global_mouse_position()
 	var view := _scroll.get_global_rect()
 	for t: Variant in _tiles:
@@ -162,7 +160,9 @@ func _build() -> void:
 
 ## Rebuild the tiles when the notes changed ([param force]: whether or not they did).
 func refresh(force := false) -> void:
+	_stale = false
 	var notes := NoteStore.list()
+	_watch(notes)
 	var sig := JSON.stringify(notes)
 	if sig == _seen and not force:
 		return
@@ -186,6 +186,20 @@ func refresh(force := false) -> void:
 	_known = known
 	_layout()
 	filter()
+
+
+## Each note's file and every folder notes are listed from watched ([FileWatch]).
+func _watch(notes: Array) -> void:
+	FileWatch.unwatch("", self)
+	var told := func(_path: String) -> void:
+		if is_visible_in_tree():
+			refresh()
+		else:
+			_stale = true
+	for p: String in PackedStringArray([NoteStore.folder()]) + NoteStore.sources():
+		FileWatch.watch(p, self, told)
+	for n: Variant in notes:
+		FileWatch.watch(String((n as Dictionary)["path"]), self, told)
 
 
 ## Show only the notes the search finds, and say so when none is left.

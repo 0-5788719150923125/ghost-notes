@@ -78,7 +78,7 @@ func _run() -> void:
 		"control: the desk of an untitled note lists another desk (%s against %s)"
 			% [str(untitled.on_desk()), str(desk.on_desk())])
 	# (the pictures the rows asked for taken before anything goes: a worker still building one as the test quits brings it down)
-	for p in [props, untitled.props()]:
+	for p: Variant in [props, untitled.props()]:
 		(p as DeskProps).settle()
 		var frames := 0
 		while bool((p as DeskProps).library.pictures.get("_pumping")) and frames < 600:
@@ -97,7 +97,7 @@ func _run() -> void:
 ## The desk as the pop-up's scene draws it from the note's rows ([method DeskLook.picks_of], its definition's `told`).
 func _scene_look(rows: PartRows, desk: DeskRows) -> Dictionary:
 	var doc := {}
-	for k in ["things", "makes", "card_text", "top"]:
+	for k: Variant in ["things", "makes", "card_text", "top"]:
 		var v: Variant = rows.value("desk_look", k)
 		if v != null and not (v is Dictionary and (v as Dictionary).is_empty()) and not (v is String and String(v).is_empty()):
 			doc[k] = v
@@ -116,7 +116,7 @@ func _listed(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	var built: Array = (got["things"] as Array).map(func(t: Dictionary) -> String: return String(t["key"]))
 	(got["root"] as Node).free()
 	var want: Array = []
-	for k in DeskLook.THINGS:
+	for k: Variant in DeskLook.THINGS:
 		if k in built or (k == "mat" and not (look["layers"] as Array).is_empty()):
 			want.append(k)
 	var keys := _listed_keys(props)
@@ -197,8 +197,8 @@ func _from_library(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	props.library.refresh()
 	var offered := func() -> Array: return props.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
 	var before := _built(rows, desk)
-	_ok(key in offered.call() and props.shelves().any(func(sh: Dictionary) -> bool: return String(sh["key"]) == "kept"),
-		"\"+ Add a prop\" offers the kept candle, on the library's shelf")
+	_ok(key in offered.call() and props.shelves() == [PropSection.SHELF],
+		"\"+ Add a prop\" offers the kept candle, on the one props shelf")
 	_ok(props.add(key).is_empty() and key in (rows.value("desk_look", "things") as Array), "Use keeps it in the note's desk rows")
 	var built := _built(rows, desk)
 	_ok(key in built and before.all(func(k: String) -> bool: return k in built),
@@ -208,7 +208,7 @@ func _from_library(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 		and not props.add(key).is_empty(),
 		"control: it was not on the desk before; on it, the library's shelf says so and will not set it out twice")
 	var row: Dictionary = {}
-	for r in props.rows():
+	for r: Variant in props.rows():
 		if String(r["key"]) == key:
 			row = r
 	_ok(String(row.get("name", "")) == CANDLE and (row.get("fields", {}) as Dictionary).has("turn"),
@@ -236,15 +236,15 @@ func _all_that_light(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 		"a test stone": [{"shape": "lathe", "material": "wax", "profile": jar}]}
 	var burns := {"a test jar of three wicks": true, "a test jar of placed wicks": true, "a test candle in a group": true,
 		"a test glow": false}
-	for name in made:
+	for name: Variant in made:
 		ThingLibrary.keep({"name": name, "parts": made[name]}, {"wax": {"kind": "wax", "color": "#f5f2eb"}}, "made for a test")
 	props.library.refresh()
-	for name in made:
+	for name: Variant in made:
 		_ok(props.add(DeskLook.KEPT + String(name)).is_empty(), "%s is set on the desk" % name)
 	var listed := {}
-	for l in props.lit():
+	for l: Variant in props.lit():
 		listed[String(l["key"])] = bool((l as Dictionary).get("burns", false))
-	for name in burns:
+	for name: Variant in burns:
 		var k := DeskLook.KEPT + String(name)
 		_ok(listed.has(k) and listed[k] == burns[name], "%s is on the Environment's list of lights, %s"
 			% [name, "burning" if burns[name] else "shining"])
@@ -252,19 +252,19 @@ func _all_that_light(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	# the scene: what it burns is what the list says burns, and every prop set out stands on the desk
 	var got := DeskLook.generate({"look": _scene_look(rows, desk), "seed": desk.desk_seed()}, desk.told)
 	var burning := {}
-	for l in got["lit"]:
+	for l: Variant in got["lit"]:
 		burning[String(((l as Dictionary)["node"] as Node).get_meta("kind", ""))] = true
 	var stood: Array = (got["things"] as Array).map(func(t: Dictionary) -> String: return String(t["key"]))
 	(got["root"] as Node).free()
 	var agree := true
-	for k in listed:
+	for k: Variant in listed:
 		agree = agree and (bool(listed[k]) == burning.has(k) or not String(k).begins_with(DeskLook.KEPT))
-	for k in burning:
+	for k: Variant in burning:
 		agree = agree and listed.get(k, false) == true
 	_ok(agree, "the scene burns what the list says burns (%s; %s)" % [str(burning.keys()), str(listed)])
-	for name in made:
+	for name: Variant in made:
 		_ok(DeskLook.KEPT + String(name) in stood, "%s stands on the desk, set where it found room" % name)
-	for name in made:
+	for name: Variant in made:
 		props.remove(DeskLook.KEPT + String(name))
 
 
@@ -272,7 +272,7 @@ func _all_that_light(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 func _tall(rows: PartRows, desk: DeskRows, key: String) -> float:
 	var got := DeskLook.generate({"look": _scene_look(rows, desk), "seed": desk.desk_seed()}, desk.told)
 	var tall := -1.0
-	for t in got["things"]:
+	for t: Variant in got["things"]:
 		if String(t["key"]) == key:
 			tall = (t["made"]["size"] as AABB).size.y
 	(got["root"] as Node).free()
@@ -330,19 +330,19 @@ func _designed() -> void:
 ## node's scale]`.
 func _stood(rows: PartRows, desk: DeskRows) -> Dictionary:
 	var doc := {}
-	for k in ["things", "makes", "card_text", "top"]:
+	for k: Variant in ["things", "makes", "card_text", "top"]:
 		var v: Variant = rows.value("desk_look", k)
 		if v != null and not (v is Dictionary and (v as Dictionary).is_empty()) and not (v is String and String(v).is_empty()):
 			doc[k] = v
 	# (each thing's turn, place and size its own, handed by name as a show's document has them, [method DeskRows.picks])
 	var picks := desk.picks()
-	for k in ["turns", "places", "sizes"]:
+	for k: Variant in ["turns", "places", "sizes"]:
 		if picks.has(k):
 			doc[k] = picks[k]
 	var look := DeskLook.of(desk.desk_seed(), DeskLook.picks_of(doc, {}), desk.told)
 	var got := DeskLook.generate({"look": look, "seed": desk.desk_seed()}, desk.told)
 	var out := {}
-	for t in got["things"]:
+	for t: Variant in got["things"]:
 		var n: Node3D = t["made"]["node"]
 		if n.has_meta("at"):
 			out[String(t["key"])] = [n.get_meta("at"), n.scale.x]
@@ -352,7 +352,7 @@ func _stood(rows: PartRows, desk: DeskRows) -> Dictionary:
 
 ## Whether every thing of [param was] but [param but] stands in [param now] where it stood, turned as it was.
 func _same(was: Dictionary, now: Dictionary, but: String) -> bool:
-	for k in was:
+	for k: Variant in was:
 		if k == but:
 			continue
 		if not now.has(k):
@@ -368,7 +368,7 @@ func _placed(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	var key := "mug"
 	var was := _stood(rows, desk)
 	var other := ""
-	for k in was:
+	for k: Variant in was:
 		if k != key and other.is_empty() and not bool(DeskLook.row_of(k).get("aims", false)):
 			other = k
 	# right on top of another thing: the packer, asked, would move that one away
@@ -392,7 +392,7 @@ func _placed(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 		desk.told)
 	var raw_got := DeskLook.generate({"look": raw_look, "seed": raw.desk_seed()}, desk.told)
 	var raw_moved := true
-	for t in raw_got["things"]:
+	for t: Variant in raw_got["things"]:
 		if String(t["key"]) == other:
 			var at: Vector3 = (t["made"]["node"] as Node3D).get_meta("at")
 			raw_moved = Vector2(at.x, at.y).distance_to(want) > 0.005
@@ -450,9 +450,9 @@ func _placed(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	_ok(not none.has("x") and not none.has("z") and _same(was, home, "") and desk.thing_places().has(key),
 		"Across unset too, every thing stands where it first stood, still held there")
 	# (the desk as its number lays it again, for the checks after)
-	for k in desk.thing_places().keys():
+	for k: Variant in desk.thing_places().keys():
 		desk.set_thing_place(String(k), null)
-	for k in desk.thing_turns().keys():
+	for k: Variant in desk.thing_turns().keys():
 		desk.set_turn(String(k), null)
 
 
@@ -493,9 +493,9 @@ func _coded(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	other.free()
 	# (the desk as it was, for the checks after: its number, and nothing set)
 	desk.set_seed(number)
-	for k in desk.thing_places().keys():
+	for k: Variant in desk.thing_places().keys():
 		desk.set_thing_place(String(k), null)
-	for k in desk.thing_turns().keys():
+	for k: Variant in desk.thing_turns().keys():
 		desk.set_turn(String(k), null)
 	props.set_field("mug", "size", null)
 	props.act(DeskProps.DESK, "own")

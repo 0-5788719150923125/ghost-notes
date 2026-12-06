@@ -118,7 +118,7 @@ func _shelf(trashed: Array) -> void:
 	var renamed := _cup()
 	ThingLibrary._rename_materials(renamed, {"tin": "tin (tin cup)"})
 	var rmats := {}
-	for m in _mats():
+	for m: Variant in _mats():
 		rmats["tin (tin cup)" if m == "tin" else m] = _mats()[m]
 	_ok(ThingLibrary.materials_used(renamed) != ThingLibrary.materials_used(_cup())
 		and ThingLibrary.kept_as(ThingLibrary.hash_of(renamed, rmats)) == "tin cup",
@@ -193,7 +193,7 @@ func _bounded() -> void:
 		"parts": [{"shape": "box", "size": [NAN, INF, -5.0], "at": [NAN, 0, 0]}]}})
 	var p: Dictionary = ((nan.get("thing", {}) as Dictionary).get("parts", [{}]) as Array)[0] if not nan.is_empty() else {}
 	var finite := true
-	for v in (p.get("size", []) as Array) + (p.get("at", []) as Array):
+	for v: Variant in (p.get("size", []) as Array) + (p.get("at", []) as Array):
 		finite = finite and is_finite(float(v))
 	_ok(not nan.is_empty() and finite, "a NaN or infinite size is made a number (%s)" % str(p.get("size")))
 	_ok(ThingLibrary.sanitized({"thing": {"name": "nothing", "parts": [{"shape": "teleporter"}]}}).is_empty(),

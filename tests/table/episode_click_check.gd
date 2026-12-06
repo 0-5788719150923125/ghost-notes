@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## Stage clicks select table objects only while the episode's timeline is already open.
 ## A click outside the voice lab during playback never opens or reopens it; the transport's timeline button does.
@@ -7,7 +7,6 @@ extends Node
 ##   tests/run_boot_probe.sh tests/table/episode_click_check.gd 120
 
 const ROOT := "user://episode_click_check"
-var _fails := 0
 
 
 class Pickable extends Format:
@@ -44,7 +43,7 @@ func _run() -> void:
 	ep.write_json("plan", {"episode_title": "Click", "staging": {"source": "none"}, "spread": {"positions": [{"name": "One"}]}})
 	ep.write_json("table", {"things": [{"name": "cup", "parts": [{"name": "bowl", "shape": "lathe", "material": "clay"}]}],
 		"materials": {"clay": {"kind": "clay"}}})
-	for step in ["say:intro", "say:1", "say:close"]:
+	for step: String in ["say:intro", "say:1", "say:close"]:
 		ep.write_text(step, "A few words.")
 	TableProducer.new(ep, {})._make_script()
 	var format := Pickable.new()
@@ -112,9 +111,3 @@ func _click() -> InputEventMouseButton:
 	event.pressed = true
 	event.position = Vector2(100, 100)
 	return event
-
-
-func _ok(condition: bool, what: String) -> void:
-	print(("  ok    " if condition else "  FAIL  ") + what)
-	if not condition:
-		_fails += 1

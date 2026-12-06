@@ -59,7 +59,7 @@ func _run() -> void:
 		"in ✎'s window the thing named is found and picked (line %d)" % w.text_edit.get_caret_line())
 	_ok(not w.find_text("\"candle\""), "the control: a name not written there is not found")
 	w.free()
-	for n in [near, far, unnamed]:
+	for n: Node in [near, far, unnamed]:
 		n.free()
 	if _fails == 0:
 		print("table_pick_check: ALL OK")

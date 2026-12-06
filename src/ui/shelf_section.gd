@@ -2,8 +2,9 @@ extends RefCounted
 class_name ShelfSection
 
 ## ShelfSection - what one kind of thing the library keeps puts on the Dex's shelves ([DexWindow]): props, voices. The window
-## draws, the section does; it names no component, and no component names the window. A presentation's Props card hands a
-## [PropSection], which is one of these with rows of its own.
+## draws, the section does; it names no component, and no component names the window. A kind kept in the library is a
+## [KeptShelf] (its entries listed, heard, renamed and removed one way); a presentation's Props card hands a [PropSection],
+## which is one of these with rows of its own.
 ##
 ## An offer is one entry on a shelf: `{key, name, line, shelf, picture, sound, named, tip, verbs}` - `picture` an Image (null
 ## until it is taken), `sound` a playable file ("" for none), `named` whether its name can be changed in place ([method rename]),
@@ -37,7 +38,8 @@ func find() -> String:
 	return ""
 
 
-## The shelves its offers stand on, in order: each `{key, label, tip}`.
+## The shelves its offers stand on, in order: each `{key, label, tip}`. A section with one shelf stands every offer on it,
+## whatever the offer's `shelf` says (where it comes from: the props on one shelf, [constant PropSection.SHELF]).
 func shelves() -> Array:
 	return []
 

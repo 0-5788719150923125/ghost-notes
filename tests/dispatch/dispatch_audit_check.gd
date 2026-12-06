@@ -110,7 +110,7 @@ func _run() -> void:
 	if md._set == null:
 		_end(st)
 		return
-	var end = float((words[words.size() - 1] as Dictionary)["t1"]) + md.spine().state.after_last() + 2.0
+	var end: Variant = float((words[words.size() - 1] as Dictionary)["t1"]) + (md.spine() as SpinePart).state.after_last() + 2.0
 	var samples := RigSamples.new()
 	var audit := ShowAudit.new()
 	var frames: Array = []
@@ -128,7 +128,7 @@ func _run() -> void:
 		var f := samples.frame(md.format, t)
 		audit.add(f)
 		frames.append(f)
-		for k in (f.get("things", {}) as Dictionary):
+		for k: Variant in (f.get("things", {}) as Dictionary):
 			var d: Dictionary = f["things"][k]
 			if bool(d["held"]):
 				first_held = minf(first_held, t)
@@ -144,12 +144,12 @@ func _run() -> void:
 	_ok(held_kinds.has("phone") and held_kinds.has("mug") and held_kinds.has("tablet") and first_held >= first_act - 0.01,
 		"a phone, the mug and the tablet are each held while a hand has them, nothing before the first act (%.1f s, the first act %.1f s; held %s)"
 			% [first_held, first_act, str(held_kinds.keys())])
-	for rule in HELD:
+	for rule: Variant in HELD:
 		var found := audit.of(rule)
 		_ok(found.is_empty(), "the night breaks no `%s`%s" % [rule, "" if found.is_empty() else ": " + str(found.slice(0, 3))])
 	var overlaps := 0
 	var free := {}
-	for m in md.phones().moves():
+	for m: Variant in (md.phones() as PhonesPart).moves():
 		var mv: Dictionary = m
 		overlaps += int(float(mv["t0"]) < float(free.get(String(mv["label"]), -INF)) - 0.001)
 		free[String(mv["label"])] = float(mv["t0"]) + float(mv["dur"])
@@ -157,17 +157,19 @@ func _run() -> void:
 	var tucked := not md._set.slab_clear(md._set.tablet_box, lies, [lies.translated(Vector3.UP * 0.03)],
 		float(DispatchSet.tablet_rule()["gap"]),
 		["tablet"], false)
-	_ok(overlaps == 0 and md.phones().moves().size() >= 5 and tucked and not md._tablet_drawn.origin.is_equal_approx(lies.origin)
+	_ok(overlaps == 0 and (md.phones() as PhonesPart).moves().size() >= 5 and tucked
+		and not md._tablet_drawn.origin.is_equal_approx(lies.origin)
 		and DispatchSet.tablet_clear(md._set, md._tablet_drawn, md._tablet_route),
 		"each phone's moves follow one another (%d moves, %d begun early), and the tablet tucked under an edge is slid out %.1f cm before it is lifted (the control: lifted straight up, it meets the edge: %s)"
-			% [md.phones().moves().size(), overlaps, md._tablet_drawn.origin.distance_to(lies.origin) * 100.0, tucked])
+			% [(md.phones() as PhonesPart).moves().size(), overlaps, md._tablet_drawn.origin.distance_to(lies.origin) * 100.0,
+				tucked])
 	# controls: the same frames with the mug lowered into the desk while held, a phone at the ear held still, and all of it twice
 	# as fast
 	var sunk := ShowAudit.new()
 	var frozen := ShowAudit.new()
 	var hurried := ShowAudit.new()
 	var ear_xf := {}
-	for f in frames:
+	for f: Variant in frames:
 		var fs: Dictionary = (f as Dictionary).duplicate(true)
 		var mug: Dictionary = (fs["things"] as Dictionary).get("mug", {})
 		if bool(mug.get("held", false)):

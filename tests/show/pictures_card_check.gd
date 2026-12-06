@@ -124,7 +124,7 @@ func _which() -> void:
 		% str(desk))
 	_ok(_prompts(Manuscript.images(DESK)) == ["Dawn over the field."], "the control: the plain image marks miss it")
 	var tab := Format.pictures_of("tablet", TABLET)
-	_ok(tab.size() == 2 and String(tab[0]["prompt"]) == "A harbor at dawn." and String(tab[1].get("url", ""))
+	_ok(tab.size() == 2 and String(tab[0]["prompt"]) == "A harbor at dawn." and String((tab[1] as Dictionary).get("url", ""))
 		== "https://www.shop.test/item/42",
 		"a tablet adds its real page, captured, with its url: %s" % str(_prompts(tab)))
 	_ok(Format.pictures_of("full", WORDS).is_empty() and Format.pictures_of("comic", WORDS).is_empty(),
@@ -156,11 +156,11 @@ func _comes_with() -> void:
 ## but is not among its `hosts`: made for the note, and put on no panel.
 static func _unhosted(workspaces: Dictionary) -> Array:
 	var out: Array = []
-	for ws in workspaces:
+	for ws: Variant in workspaces:
 		var hosts: Variant = (workspaces[ws] as Dictionary).get("hosts")
 		if not (hosts is Array):
 			continue
-		for k in Components.REGISTRY:
+		for k: String in Components.REGISTRY:
 			var with: Array = (Components.REGISTRY[k] as Dictionary).get("comes_with", [])
 			if not (hosts as Array).has(k) and with.any(func(h: String) -> bool: return (hosts as Array).has(h)):
 				out.append([ws, k])
@@ -172,53 +172,53 @@ static func _unhosted(workspaces: Dictionary) -> Array:
 func _one_card() -> void:
 	var director: Node = root.get_node("Director")
 	var cards: GDScript = load("res://src/ui/note_cards.gd")
-	var panel = load("res://src/ui/side_panel.gd").new()
-	panel.detach = func(_key: String) -> void: pass
+	var panel: Node = (load("res://src/ui/side_panel.gd") as GDScript).new()
+	panel.set("detach", func(_key: String) -> void: pass)
 	root.add_child(panel)
 	var have := Components.with_parts(["text", "voice", "format"])
 	var ws := Workspace.new()
-	var built: Dictionary = cards.build(panel, have, {"only": ["format", "illustrations"], "reading": true,
+	var built: Dictionary = cards.call("build", panel, have, {"only": ["format", "illustrations"], "reading": true,
 		"blocks": {"format": {"use": "letter"}}, "workspace": ws})
-	var pictures = built.get("illustrations")
-	_ok(pictures != null and built.has("format") and built["format"].own() != null,
+	var pictures: Node = built.get("illustrations")
+	_ok(pictures != null and built.has("format") and (built["format"] as Object).call("own") != null,
 		"a letter's panel builds the Pictures card beside the Format card, the Letter's rows on it: %s" % str(built.keys()))
 	if pictures == null:
 		panel.queue_free()
 		return
-	var crosses: Array = panel._detach_buttons.map(func(d: Array) -> String: return String(d[1]))
+	var crosses: Array = (panel.get("_detach_buttons") as Array).map(func(d: Array) -> String: return String(d[1]))
 	_ok(crosses.has("format") and not crosses.has("illustrations"), "the Format card has its ×, the Pictures card none: %s"
 		% str(crosses))
 	_ok(_lists(built["format"]) == 0 and _lists(pictures) == 1,
 		"the Format card with the Letter's rows carries no list of its own, the Pictures card one")
-	for fmt in ["dispatch", "tablet"]:
-		var other = cards.make("format", {"reading": true, "blocks": {"format": {"use": fmt}}})
+	for fmt: String in ["dispatch", "tablet"]:
+		var other: Node = cards.call("make", "format", {"reading": true, "blocks": {"format": {"use": fmt}}})
 		_ok(_lists(other) == 0, "...nor does it as a %s" % fmt)
 		other.free()
 	var pin := RefCounted.new()
-	director.pin_format("letter", pin)
-	pictures.set_script_text(WORDS)
-	var card = pictures._own_card()
-	var section = pictures.pipeline()
-	var listed := _prompts(pictures.list()._images)
+	director.call("pin_format", "letter", pin)
+	pictures.call("set_script_text", WORDS)
+	var card: Control = pictures.call("_own_card")
+	var section: PipelineSection = pictures.call("pipeline")
+	var listed := _prompts(_list(pictures)._images)
 	_ok(card != null and card.visible and listed == ["A harbor at dawn.", "A storm over the bay."] and section.shown(),
 		"pinned to a letter: the card stands, listing its pictures and not its sketch, and its section is listed: %s"
 			% str(listed))
 	await process_frame
-	var all = pictures.list()._all
+	var all: Button = _list(pictures)._all
 	_ok(all.visible and all.text == "Generate all (2)" and all.disabled,
 		"Generate all says how many have none - read-only, grayed: %s" % all.text)
 	all.pressed.emit()
-	_ok(pictures.list()._status.text.contains("read-only"), "pressed read-only, it says why: %s" % pictures.list()._status.text)
-	director.pin_format("full", pin)
-	_ok(not card.visible and not section.shown() and pictures.list()._images.is_empty(),
+	_ok(_list(pictures)._status.text.contains("read-only"), "pressed read-only, it says why: %s" % _list(pictures)._status.text)
+	director.call("pin_format", "full", pin)
+	_ok(not card.visible and not section.shown() and _list(pictures)._images.is_empty(),
 		"the control: under the full frame the card and its section are put away, as the pin is said")
 	_ok(not (pictures.get_script() as Script).get_script_method_list().any(
 		func(m: Dictionary) -> bool: return String(m["name"]) == "_process"), "...with no frame of its own: it runs no _process")
-	director.resolved_format_changed.disconnect(pictures._follow)
-	director.pin_format("book", pin)
+	director.disconnect("resolved_format_changed", Callable(pictures, "_follow"))
+	director.call("pin_format", "book", pin)
 	_ok(not card.visible, "the control: its connection cut, a pin leaves it as it was")
-	director.pin_format("full", pin)
-	director.resolved_format_changed.connect(pictures._follow)
+	director.call("pin_format", "full", pin)
+	director.connect("resolved_format_changed", Callable(pictures, "_follow"))
 	# what the episode's agents painted: shown whatever the format, and the card stood for it
 	var painted := "user://pictures_card_made_check.png"
 	Image.create(8, 12, false, Image.FORMAT_RGB8).save_png(painted)
@@ -227,27 +227,27 @@ func _one_card() -> void:
 	section.episode = func() -> EpisodeFeed: return feed
 	_ok(not card.visible, "the control: told nothing, the card shows what it showed")
 	ws.episode_changed.emit()
-	_ok(card.visible and pictures.made().visible and pictures.made().shown().size() == 1
-		and pictures.made()._flow.get_child_count() == 1,
+	_ok(card.visible and _made(pictures).visible and _made(pictures).shown().size() == 1
+		and _made(pictures)._flow.get_child_count() == 1,
 		"under the full frame the card stands for a picture the episode's agents made, its thumbnail listed, as it moves")
 	feed.list = []
 	ws.episode_changed.emit()
-	_ok(not card.visible and not pictures.made().visible, "the control: with none made, it is put away again")
+	_ok(not card.visible and not _made(pictures).visible, "the control: with none made, it is put away again")
 	section.episode = Callable()
 	Files.remove(painted)
-	director.pin_format("book", pin)
-	_ok(card.visible and section.shown() and pictures.list()._images.size() == 3,
+	director.call("pin_format", "book", pin)
+	_ok(card.visible and section.shown() and _list(pictures)._images.size() == 3,
 		"under a novel both are back, the sketch with them")
 	var made := "user://pictures_card_check.png"
 	Image.create(4, 4, false, Image.FORMAT_RGB8).save_png(made)
 	Illustrations.use_for_test({"index": {Manuscript.image_key("A harbor at dawn."): {"versions": [{"file": made, "sig": ""}],
 		"current": 0}}}, true)
-	director.pin_format("tablet", pin)
-	pictures.set_script_text(TABLET)
-	pictures.list()._refresh()
+	director.call("pin_format", "tablet", pin)
+	pictures.call("set_script_text", TABLET)
+	_list(pictures)._refresh()
 	_ok(all.text == "Generate all" and all.disabled,
 		"a page captured is never counted, and with every picture made there is none to paint: %s" % all.text)
-	director.unpin_format(pin)
+	director.call("unpin_format", pin)
 	panel.queue_free()
 	await process_frame
 	Files.remove(made)
@@ -259,14 +259,14 @@ func _clip_rows() -> void:
 	var im := _clip_entry()
 	var plain := im.duplicate()
 	plain.erase("clip")
-	var panel = load("res://src/format/illustration_panel.gd").new()
+	var panel: IllustrationPanel = (load("res://src/format/illustration_panel.gd") as GDScript).new()
 	root.add_child(panel)
 	panel.set_pictures([im])
 	var row: Control = panel._row(im)
 	var said := _buttons(row)
-	_ok(said.has("Import…") and said.has("Generate") and panel._owed().size() == 1 and panel._missing(),
+	_ok(said.has("Import…") and said.has("Generate") and panel._owed().size() == 1 and panel.made_missing(),
 		"a clip's row offers Generate (a painted loop) and Import…, and is owed until it has one: %s" % str(said))
-	var steps: Array = panel._step_rows()
+	var steps: Array = panel.pipeline().rows()
 	_ok(steps.size() == 1 and String(steps[0].again).contains("loop") and String(steps[0].said) == "clip: dog-tail.webm",
 		"...its Pipeline row's ⟳ paints the loop, and names the video its script wants: %s"
 			% (String(steps[0].said) if not steps.is_empty() else "none"))
@@ -274,7 +274,7 @@ func _clip_rows() -> void:
 	panel.set_pictures([plain])
 	row = panel._row(plain)
 	said = _buttons(row)
-	_ok(said.has("Generate") and said.has("Import…") and panel._owed().size() == 1 and panel._missing(),
+	_ok(said.has("Generate") and said.has("Import…") and panel._owed().size() == 1 and panel.made_missing(),
 		"the same picture without `clip` is owed and offers Generate as well: %s" % str(said))
 	row.free()
 	panel.queue_free()
@@ -289,7 +289,7 @@ func _flip_row() -> void:
 	var im := {"kind": "image", "prompt": "A harbor at dawn.", "placement": "inline", "key": key}
 	var page := {"kind": "image", "prompt": "www.shop.test/item/42", "placement": "page", "url": "https://www.shop.test/item/42",
 		"key": "a-page-captured"}
-	var panel = load("res://src/format/illustration_panel.gd").new()
+	var panel: IllustrationPanel = (load("res://src/format/illustration_panel.gd") as GDScript).new()
 	root.add_child(panel)
 	panel.set_pictures([im, page])
 	var row: Control = panel._row(im)
@@ -389,12 +389,13 @@ func _clip_decode() -> void:
 			and Illustrations.is_imported(key)
 		and not Illustrations.is_stale(key), "its picture is its first frame, and past the last it wraps")
 	var said: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(c.get("dir", "")).path_join("clip.json")))
-	_ok(said is Dictionary and int(said.get("fps", 0)) == 12 and int(said.get("frames", 0)) == int(c.get("frames", -1))
-		and said.get("size", []) == [480.0, 270.0] and String(said.get("sound", "")) == "sound.wav",
+	_ok(said is Dictionary and int((said as Dictionary).get("fps", 0)) == 12
+		and int((said as Dictionary).get("frames", 0)) == int(c.get("frames", -1))
+		and (said as Dictionary).get("size", []) == [480.0, 270.0]
+		and String((said as Dictionary).get("sound", "")) == "sound.wav",
 		"clip.json beside the frames says the same: %s" % str(said))
-	var panel_script: GDScript = load("res://src/format/illustration_panel.gd")
-	_ok(String(panel_script.call("_clip_label", im)).begins_with("clip, 12 fps, 1."), "the row says it is a clip: %s"
-		% panel_script.call("_clip_label", im))
+	_ok(Illustrations.clip_label(im).begins_with("clip, 12 fps, 1."), "the row says it is a clip: %s"
+		% Illustrations.clip_label(im))
 	Illustrations.import_clip(im, silent)
 	await _decoded(key)
 	var s := Illustrations.clip_of(key)
@@ -441,12 +442,11 @@ func _painted_loop(im: Dictionary) -> void:
 		var f := Image.load_from_file(Illustrations.clip_frame(c, k))
 		var mid := f.get_pixel(f.get_width() / 2, f.get_height() / 2) if f != null else Color.BLACK
 		right = right and f != null and absf(mid.h - (colors[k] as Color).h) < 0.03
-	var panel_script: GDScript = load("res://src/format/illustration_panel.gd")
 	_ok(err.is_empty() and int(c.get("frames", 0)) == cells.x * cells.y and int(c.get("fps", 0)) == Illustrations.LOOP_FPS
 		and right
 		and FileAccess.file_exists(String(c.get("dir", "")).path_join(Illustrations.LOOP_SHEET))
 			and not Illustrations.is_imported(key)
-		and not Illustrations.is_stale(key) and String(panel_script.call("_clip_label", im)) == "painted loop, 6 frames at 8 fps",
+		and not Illustrations.is_stale(key) and Illustrations.clip_label(im) == "painted loop, 6 frames at 8 fps",
 		"a painted sheet is cut into a loop, a cell a frame in order, its sheet kept: %s %s" % [err, str(c)])
 	Illustrations.delete_version(key, 0)
 
@@ -502,6 +502,16 @@ static func _prompts(rows: Array) -> Array:
 	return rows.map(func(r: Dictionary) -> String: return String(r["prompt"]))
 
 
+## The Pictures card [param pictures]' list of the note's pictures.
+static func _list(pictures: Node) -> IllustrationPanel:
+	return pictures.call("list")
+
+
+## The Pictures card [param pictures]' strip of what an episode's agents made.
+static func _made(pictures: Node) -> MadePictures:
+	return pictures.call("made")
+
+
 func _design_pictures() -> void:
 	var uploads := load("res://src/reading/note_upload.gd") as GDScript   # by path: it names the show, up by now
 	var was: String = uploads.get("root")
@@ -528,14 +538,14 @@ func _design_pictures() -> void:
 		"a pop-up's engineer's cover and layers are its pictures, from the file the card watches (control: no note, the words' own): %s / %s"
 			% [str(keys), str(plain)])
 	# ...on the card, but on the Pipeline only in their maker's section: the Pictures section lists the words' own
-	var panel = load("res://src/format/illustration_panel.gd").new()
+	var panel: IllustrationPanel = (load("res://src/format/illustration_panel.gd") as GDScript).new()
 	var listed: Array = Format.pictures_of("popup", words, note)
 	panel.set_pictures(listed)
-	var rows: Array = panel._step_rows().map(func(r: PipelineRow) -> String: return r.key)
+	var rows: Array = panel.pipeline().rows().map(func(r: PipelineRow) -> String: return r.key.trim_prefix("picture:"))
 	panel.set_pictures(listed.map(func(im: Dictionary) -> Dictionary: return im.duplicate()).map(func(im: Dictionary) -> Dictionary:
 		im.erase("made")
 		return im))
-	var unmarked: Array = panel._step_rows().map(func(r: PipelineRow) -> String: return r.key)
+	var unmarked: Array = panel.pipeline().rows().map(func(r: PipelineRow) -> String: return r.key.trim_prefix("picture:"))
 	_ok(not rows.has(cover) and plain.all(func(k: String) -> bool: return rows.has(k) or k == script_cover) and unmarked.has(cover),
 		"what the engineer made is no row of the Pictures section, whose own pictures are (control: unmarked, it is): %s"
 			% str(rows))
@@ -558,18 +568,18 @@ func _design_pictures() -> void:
 func _delete_all() -> void:
 	Illustrations.use_for_test({}, false)
 	var ims: Array = []
-	for words in ["A harbor at dawn.", "A storm at sea."]:
+	for words: String in ["A harbor at dawn.", "A storm at sea."]:
 		ims.append({"kind": "image", "prompt": words, "placement": "inline", "key": Manuscript.image_key(words)})
 	var src := ProjectSettings.globalize_path("user://pictures_card_delete_check.png")
 	Image.create(8, 4, false, Image.FORMAT_RGB8).save_png(src)
-	for im in ims:
+	for im: Dictionary in ims:
 		Illustrations.import_file(im, src)
 	Illustrations.import_file(ims[0], src)
 	var files: Array = []
-	for im in ims:
-		for v in Illustrations.versions(String(im["key"])):
+	for im: Dictionary in ims:
+		for v: Variant in Illustrations.versions(String(im["key"])):
 			files.append(ProjectSettings.globalize_path(String((v as Dictionary)["file"])))
-	var panel = load("res://src/format/illustration_panel.gd").new()
+	var panel: IllustrationPanel = (load("res://src/format/illustration_panel.gd") as GDScript).new()
 	root.add_child(panel)
 	panel.set_pictures(ims)
 	panel._delete_all.pressed.emit()

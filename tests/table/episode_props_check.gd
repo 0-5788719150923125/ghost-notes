@@ -73,7 +73,7 @@ func _run() -> void:
 			"parts": [{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 12], [0, 12]], "material": "wax", "wick": true}]}],
 		"materials": {"clay": {"kind": "clay", "color": "#b5651d"}, "wax": {"kind": "wax", "color": "#f2e8c9"}}})
 	var sec: EpisodeProps = null
-	for s in ed.prop_sections:
+	for s: Variant in ed.prop_sections:
 		if s is EpisodeProps:
 			sec = s
 	_ok(sec != null, "the episode card hands the panel its props")
@@ -135,9 +135,9 @@ func _run() -> void:
 	var verbs_of := func(key: String) -> Array:
 		var row: Array = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == key)
 		return (row[0]["verbs"] as Array).map(func(v: Dictionary) -> String: return String(v["key"])) if not row.is_empty() else []
-	_ok(not verbs_of.call("thing:cup").has("always") and verbs_of.call("thing:cup").has("select"),
+	_ok(not (verbs_of.call("thing:cup") as Array).has("always") and (verbs_of.call("thing:cup") as Array).has("select"),
 		"a used row offers Select, never Always")
-	_ok(not verbs_of.call("thing:cup").has("keep"), "a row has no Keep: a prop is kept from its 3D view")
+	_ok(not (verbs_of.call("thing:cup") as Array).has("keep"), "a row has no Keep: a prop is kept from its 3D view")
 	_ok(sec.keep_prop("thing:cup").is_empty() and ThingLibrary.names() == ["cup"],
 		"Keep in its 3D view puts it in the library (%s)" % str(ThingLibrary.names()))
 	sec.library.refresh()
@@ -145,7 +145,7 @@ func _run() -> void:
 	_ok(String(kept_row["line"]).contains("in your library"), "and its row says it is in your library (%s)"
 		% String(kept_row["line"]))
 	sec.set_on("thing:candle", false)
-	_ok(not verbs_of.call("aside:candle").has("select"), "the control: a thing set aside offers no Select")
+	_ok(not (verbs_of.call("aside:candle") as Array).has("select"), "the control: a thing set aside offers no Select")
 	sec.set_on("aside:candle", true)
 
 	# A prop whole, in 3D
@@ -185,7 +185,7 @@ func _run() -> void:
 	var landed := FixedTable.merge(written, both)
 	var lc: Dictionary = {}
 	var ls: Dictionary = {}
-	for x in landed["things"]:
+	for x: Variant in landed["things"]:
 		if String((x as Dictionary)["name"]) == "candle":
 			lc = x
 		elif String((x as Dictionary)["name"]) == "stand":
@@ -254,17 +254,25 @@ func _run() -> void:
 
 	# The Dex: the library on its own adds nothing, and the card's section offers its shelves to Use
 	var lib := LibraryProps.seeing(TableEpisode.root)
-	_ok(lib.adds().is_empty() and lib.shelves().size() == 2 and lib.turns(),
-		"the library's own shelves add nothing, and turn in 3D")
+	_ok(lib.adds().is_empty() and lib.shelves() == [PropSection.SHELF] and lib.turns(),
+		"the library's props stand on the one props shelf, add nothing, and turn in 3D")
 	var kept_offers: Array = lib.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "kept")
-	_ok(kept_offers.map(func(o: Dictionary) -> String: return String(o["name"])).has("brass bell"), "the Kept props shelf has what is kept")
+	_ok(kept_offers.map(func(o: Dictionary) -> String: return String(o["name"])).has("brass bell"), "the props kept are among them, said to be kept")
 	var dex := DexWindow.new()
 	card.add_child(dex)
 	dex.open([sec])
 	_ok(String(dex.adds_label()) == "Use", "opened from the card, the Dex offers Use (%s)" % dex.adds_label())
 	dex.open([lib, LibraryVoices.new()])
-	_ok(dex.adds_label().is_empty() and dex.shelf_labels().size() == 3,
-		"opened on its own, it has every shelf and adds nothing (%s)" % str(dex.shelf_labels()))
+	_ok(dex.adds_label().is_empty() and dex.shelf_labels().size() == 2 and String(dex.shelf_labels()[0]).begins_with("Props ("),
+		"opened on its own, it has one props shelf beside the voices and adds nothing (%s)" % str(dex.shelf_labels()))
+	# ...and as the app opens it (Chrome's): the library's props and a desk's own on that one shelf, with nothing between them
+	var desk := DeskThings.new()
+	dex.open([ShelfUnion.new([lib, desk], {}), LibraryVoices.new()])
+	var every := lib.offers().size() + desk.offers().size()
+	_ok(dex.shelf_labels() == ["Props (%d)" % every, "Kept voices (0)"] and desk.offers().size() > 0,
+		"as the app opens it, every prop, kept, seen or a desk's own, is on one shelf (%s, %d)"
+			% [str(dex.shelf_labels()), every])
+	desk.library.settle()
 	dex.free()
 	lib.settle()
 	sec.library.settle()
@@ -294,7 +302,7 @@ func _run() -> void:
 ## The table itself and its cloth on the Props card ([TableProp]): set, unset, a cloth taken off, built whole.
 func _furniture(sec: EpisodeProps, ep: TableEpisode) -> void:
 	var row_of := func(key: String) -> Dictionary:
-		for r in sec.rows():
+		for r: Variant in sec.rows():
 			if String(r["key"]) == key:
 				return r
 		return {}
@@ -304,7 +312,7 @@ func _furniture(sec: EpisodeProps, ep: TableEpisode) -> void:
 		and (top["verbs"] as Array).any(func(v: Dictionary) -> bool: return String(v["key"]) == "refine"),
 		"the table is a row under The table: its size said, its rows at what it is, Refine… offered (%s)"
 			% str(top.get("line", "")))
-	_ok(not row_of.call("furniture:cloth:0").is_empty(), "the cloth the cards are read on is a row of its own")
+	_ok(not (row_of.call("furniture:cloth:0") as Dictionary).is_empty(), "the cloth the cards are read on is a row of its own")
 	_ok(sec.set_field("furniture:top", "width", 220.0).is_empty(), "the table's width is set")
 	var t: Dictionary = ep.read_json("table")
 	_ok(float((t["top"] as Dictionary)["size"][0]) == 220.0 and (t["things"] as Array).size() == 2 and ep.kept("table")
@@ -326,7 +334,7 @@ func _furniture(sec: EpisodeProps, ep: TableEpisode) -> void:
 		(model["node"] as Node).free()
 	_ok(not sec.remove("furniture:top").is_empty(), "the control: the table's own × cannot take it off")
 	_ok(sec.remove("furniture:cloth:0").is_empty() and ((ep.read_json("table") as Dictionary)["layers"] as Array).is_empty()
-		and row_of.call("furniture:cloth:0").is_empty(), "a cloth's × takes it off the table")
+		and (row_of.call("furniture:cloth:0") as Dictionary).is_empty(), "a cloth's × takes it off the table")
 	_ok(sec.act("furniture:top", "own").is_empty() and not (ep.read_json("table") as Dictionary).has("layers")
 		and ((ep.read_json("table") as Dictionary)["things"] as Array).size() == 2,
 		"Set dresser's puts the table and its cloths back as the set dresser laid them, the things as they are")
@@ -393,7 +401,7 @@ func _stands(ep: TableEpisode, name: String) -> bool:
 	var t: Variant = ep.read_json("table")
 	if not (t is Dictionary):
 		return false
-	for x in TableLook.sanitize_table(t as Dictionary, TableLook.sanitize_look({}))["things"]:
+	for x: Variant in TableLook.sanitize_table(t as Dictionary, TableLook.sanitize_look({}))["things"]:
 		if String((x as Dictionary).get("name", "")) == name:
 			return true
 	return false
@@ -401,13 +409,13 @@ func _stands(ep: TableEpisode, name: String) -> bool:
 
 func _shape_of(tools: SetDresserTools, name: String) -> String:
 	var i := tools._index_of(name)
-	return String(((tools._things[i] as Dictionary)["parts"] as Array)[0].get("shape", "")) if i >= 0 else ""
+	return String((((tools._things[i] as Dictionary)["parts"] as Array)[0] as Dictionary).get("shape", "")) if i >= 0 else ""
 
 
 ## The padlocks of [param sec]'s rows whose keys begin [param prefix]: name -> locked (each with words on hover).
 func _locks(sec: EpisodeProps, prefix: String) -> Dictionary:
 	var out := {}
-	for r in sec.rows():
+	for r: Dictionary in sec.rows():
 		if String(r["key"]).begins_with(prefix) and not String(r.get("lock_tip", "")).is_empty():
 			out[String(r["name"])] = r.get("locked")
 	return out

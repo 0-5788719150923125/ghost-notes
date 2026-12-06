@@ -12,14 +12,6 @@ class_name MakeShelf
 ## A role with no prop of its own (the desk, drawn from its properties) is the scene's to build: the scene says how ([member
 ## own_made]), and its own is pictured and turned as built.
 
-const SHELVES := [
-	{"key": "drawn", "label": "Its own", "tip": "The part's own make: the one the scene comes with."},
-	{"key": "kept_makes", "label": "Kept props",
-		"tip": "The props in your library: any can play the part, made the size it wants."},
-	{"key": "seen_makes", "label": "Seen props",
-		"tip": "Every prop a set dresser has made: any can play the part. Keep one in its 3D view to have it in your library."},
-]
-
 ## The role chosen for ([constant PropMakes.ROLES]).
 var role: String
 ## Where the kept and seen props, and every picture, come from.
@@ -65,9 +57,6 @@ func find() -> String:
 func file_kind() -> Dictionary:
 	return {}
 
-
-func shelves() -> Array:
-	return SHELVES
 
 
 func offers() -> Array:

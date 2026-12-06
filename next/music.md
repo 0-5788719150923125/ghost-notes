@@ -18,6 +18,8 @@ designer agent. The first song, ERROR ME FOUND, and the first sound effects wait
 - The stream's stems kept: a part made over windows is made again at every window and seek; the host could make its stem
   whole beside the stream.
 - The band by ear: each instrument rendered alone and kept or cut.
+- The motif and the riff as lanes, once a lane can draw a phrase once and repeat it; the drums' fills, rolls and ghost
+  notes on the same engine.
 - Wider banks: a lead that answers the voice, meters other than 4/4, sections that build and drop, a blues scale under a
   twelve-bar; for ambient, harmony that wanders (a Markov chain over chord functions), loops of incommensurate lengths, the
   Soundscape's layers tuned to the chord, and a Lock on a part (how much its loop changes each pass).

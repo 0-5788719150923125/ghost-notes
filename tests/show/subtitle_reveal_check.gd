@@ -66,7 +66,7 @@ func _run() -> void:
 
 
 func _settles() -> void:
-	for span in [0.12, 0.4, 2.0]:
+	for span: Variant in [0.12, 0.4, 2.0]:
 		var t0 := 10.0
 		var t1 := t0 + float(span)
 		var n := 9
@@ -88,7 +88,7 @@ func _front() -> void:
 	var spans: Array = []
 	var c := 0
 	var t := 1.0
-	for w in ["Hello,", "my", "loves.", "Pull", "up", "a", "chair."]:
+	for w: String in ["Hello,", "my", "loves.", "Pull", "up", "a", "chair."]:
 		spans.append([c, w.length(), t, t + 0.3])
 		c += w.length() + 1
 		t += 0.35 if w != "loves." else 1.35
@@ -103,7 +103,7 @@ func _front() -> void:
 			if at > 1.0:
 				rate = f - last
 		last = f
-	for sp in spans:
+	for sp: Variant in spans:
 		var n := int(sp[1])
 		var done := Subtitles.settle_at(float(sp[2]), float(sp[3]), n, n)
 		_ok(Subtitles.glitch_front(spans, done + 1e-3) >= float(int(sp[0]) + n) - 1e-3,
@@ -114,7 +114,7 @@ func _front() -> void:
 	# control: the old front, each word written as it is said, stands still there
 	var old := func(at: float) -> int:
 		var n := 0
-		for sp in spans:
+		for sp: Variant in spans:
 			if at >= Subtitles.settle_at(float(sp[2]), float(sp[3]), int(sp[1]), int(sp[1])):
 				n = int(sp[0]) + int(sp[1])
 		return n
@@ -251,7 +251,7 @@ func _centered() -> void:
 	var gap := 14.0
 	var row: Array = []
 	var c := 0
-	for w in ["Full", "dark", "already,", "and", "a", "sea", "fog", "pressed", "right", "up", "against", "the", "glass."]:
+	for w: String in ["Full", "dark", "already,", "and", "a", "sea", "fog", "pressed", "right", "up", "against", "the", "glass."]:
 		row.append({"idx": row.size(), "word": {"text": w}, "w": font.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x,
 			"cstart": c})
 		c += w.length() + 1
@@ -285,23 +285,23 @@ func _fits() -> void:
 	for i in 40:
 		long_words.append(["Something", "moved", "behind", "the", "factory", "gate", "tonight,", "and", "nobody", "saw"][i % 10])
 	var wide_word := "Antidisestablishmentarianism-and-everything-after-it-in-one-breath"
-	for size in [Vector2(1920, 1080), Vector2(3840, 2160), Vector2(1080, 1920)]:
+	for size: Variant in [Vector2(1920, 1080), Vector2(3840, 2160), Vector2(1080, 1920)]:
 		var frame := Rect2(Vector2.ZERO, size)
 		var box := Subtitles.text_area(frame)
 		var area: Rect2 = box["area"]
 		_ok(area.position.x >= size.x * 0.04 and area.end.x <= size.x * 0.96, "the %s area runs to the frame's edge (%.0f..%.0f)"
 			% [size, area.position.x, area.end.x])
-		for words in [long_words, ["A", wide_word, "came", "in."]]:
+		for words: Variant in [long_words, ["A", wide_word, "came", "in."]]:
 			var items: Array = []
 			var c := 0
-			for w in words:
+			for w: Variant in words:
 				items.append({"idx": items.size(), "word": {"text": w}, "w": 0.0, "cstart": c})
 				c += String(w).length() + 1
 			var fit := ov.fit_line(items, font, float(box["k"]), float(box["max_w"]), float(box["gap"]))
 			var lines: Array = fit["lines"]
-			for row in lines:
+			for row: Array in lines:
 				var drawn := -float(box["gap"])
-				for item in row:
+				for item: Variant in row:
 					drawn += float(item.w) + float(box["gap"])
 				var left := float(box["cx"]) - drawn * 0.5 - float(box["pad"])
 				var right := float(box["cx"]) + drawn * 0.5 + float(box["pad"])
@@ -311,7 +311,7 @@ func _fits() -> void:
 	# control: the space unscaled when wrapping and scaled when drawn, a 4K row runs past its area
 	var box4 := Subtitles.text_area(Rect2(0, 0, 3840, 2160))
 	var items4: Array = []
-	for w in long_words:
+	for w: Variant in long_words:
 		items4.append({"idx": items4.size(), "word": {"text": w}, "w": 0.0, "cstart": 0})
 	var rows := ov._wrap(items4, font, int(round(Subtitles.Overlay.BASE_FS * float(box4["k"]))), float(box4["max_w"]),
 		Subtitles.GAP)
@@ -339,7 +339,7 @@ func _word() -> void:
 	_ok(int(fading[0]) == 1 and float(fading[1]) > 0.0 and float(fading[1]) < 1.0, "the word does not fade after its hang")
 	_ok(int(Subtitles.word_at(words, 3.0)[0]) == -1, "a word stays up through a long pause")
 	_ok(int(Subtitles.word_at(words, 4.2)[0]) == 2, "the word after a pause does not show")
-	for pair in [["\"Hello,", "Hello"], ["there.\"", "there"], ["Why?", "Why?"], ["“stop”", "stop"], ["wait...", "wait"],
+	for pair: Variant in [["\"Hello,", "Hello"], ["there.\"", "there"], ["Why?", "Why?"], ["“stop”", "stop"], ["wait...", "wait"],
 		["now:", "now"],
 			["‘yes’", "yes"], ["don't", "don't"], ["—", "—"], ["Go!", "Go!"]]:
 		_ok(Subtitles.word_shown(pair[0]) == pair[1], "%s is shown as %s, not %s"
@@ -362,7 +362,7 @@ func _draws() -> void:
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	var words: Array = []
 	var t := 0.5
-	for w in ["Hello,", "my", "loves.", "Pull", "up", "a", "chair."]:
+	for w: String in ["Hello,", "my", "loves.", "Pull", "up", "a", "chair."]:
 		words.append({"text": w, "t0": t, "t1": t + 0.3, "sentence": 0 if words.size() < 3 else 1})
 		t += 0.4
 	subs.words = words
@@ -370,7 +370,7 @@ func _draws() -> void:
 	# the clock in the middle of the second sentence, so the line is up and part of it is still to come
 	Spectrum.virtual_clock = 2.0
 	Spectrum.current.time = 2.0
-	for reveal in ["karaoke", "glitch", "credits", "word"]:
+	for reveal: Variant in ["karaoke", "glitch", "credits", "word"]:
 		Director.set_subtitle_reveal(reveal)
 		for f in 12:
 			subs._process(1.0 / 30.0)

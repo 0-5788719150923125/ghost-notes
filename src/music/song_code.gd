@@ -4,7 +4,7 @@ class_name SongCode
 ## SongCode - a composed Sound's settings as one code (next/music.md): every value its `sound:` block
 ## sets - the song's roll, Likeness, tempo, key, where its sections are pinned, each part and all set on it - and the code
 ## back to them ([BlockCode]). The code changes with every change on the card; pasted back, the settings come back.
-## What the song is made OVER is not in it: the note's words, the reference and the source (LEFT_OUT) stay the note's,
+## What the song is made OVER is not in it: the note's words, the reference and its songs (LEFT_OUT) stay the note's,
 ## so one code on another note is the same choices over its own words.
 ##
 ## A value at its default (DEFAULTS, PART_DEFAULTS) is left out, so a fresh roll is a short code and a tuned song a
@@ -12,7 +12,7 @@ class_name SongCode
 ## never reorder or remove one (tests/music/song_code_unit.gd pins them); a name not in them is written out.
 
 ## What the code leaves to the note.
-const LEFT_OUT := ["source", "path", "reference"]
+const LEFT_OUT := ["source", "path", "reference", "songs"]
 ## What the block's own keys mean when they are not set: a value equal to one is left out of the code. (A setting a
 ## roll draws where it is unset - Likeness, a level, the vocoder - has none: set to any value, it is in.)
 const DEFAULTS := {"seed": 1, "tempo": 0.0, "key": ""}

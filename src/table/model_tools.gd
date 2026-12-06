@@ -36,7 +36,6 @@ var submitted := false
 
 var _raw := {"sections": []}
 var _made := {}
-var _looks := 0
 var _warned_floating := false
 
 
@@ -47,26 +46,8 @@ func _init(job_dir: String, keep := false) -> void:
 		AgentToolset.clear_run(dir, true)
 
 
-func release() -> void:
-	_released = true
-
-
-func looks_used() -> int:
-	return _looks
-
-
-func instructions() -> String:
-	return say("instructions")
-
-
 func _one_at_a_time() -> bool:
 	return true
-
-
-func _refuse(_name: String) -> Dictionary:
-	if _released:
-		return {"text": reply("closed"), "error": true}
-	return {}
 
 
 ## The draft as written - the shape a one-reply answer has.

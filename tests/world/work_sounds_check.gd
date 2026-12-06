@@ -94,7 +94,7 @@ static func _format() -> TablePart:
 static func _stand(m: TablePart, spec: Dictionary, name: String, cm: Vector2) -> void:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
-	for t in safe["things"]:
+	for t: Variant in safe["things"]:
 		if String((t as Dictionary)["name"]) == name:
 			thing = t
 	var b := Props.build(thing, safe["materials"], 5)
@@ -260,12 +260,12 @@ func _simmer() -> bool:
 	var rolling := Boil.bubbles(3, 0.0, 10.0, at.call(2.0), Boil.ACROSS)
 	var lowest := func(list: Array) -> float:
 		var f := INF
-		for bb in list:
+		for bb: Variant in list:
 			f = minf(f, Boil.pitch(float((bb as Dictionary)["r"])))
 		return f
 	var biggest := func(list: Array) -> float:
 		var r := 0.0
-		for bb in list:
+		for bb: Variant in list:
 			r = maxf(r, float((bb as Dictionary)["r"]))
 		return r
 	_ok(float(lowest.call(rolling)) < 2000.0, "the control: a rolling boil's bubbles ring no lower than %.0f Hz"
@@ -281,9 +281,9 @@ func _simmer() -> bool:
 	# ...the same bubbles drawn and heard
 	var seen := 0
 	var heard := Boil.bubbles(3, 5.0, 6.0, at.call(1.0), Boil.ACROSS)
-	for bb in heard:
+	for bb: Variant in heard:
 		var tb := float((bb as Dictionary)["t"])
-		for sb in Boil.showing(3, tb - 0.01, at.call(1.0), Boil.ACROSS, 64):
+		for sb: Variant in Boil.showing(3, tb - 0.01, at.call(1.0), Boil.ACROSS, 64):
 			if is_equal_approx(float((sb as Dictionary)["r"]), float((bb as Dictionary)["r"])) \
 				and ((sb as Dictionary)["at"] as Vector2).is_equal_approx((bb as Dictionary)["at"]):
 				seen += 1

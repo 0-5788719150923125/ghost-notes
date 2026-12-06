@@ -76,14 +76,14 @@ func _run() -> void:
 	var fx := VoiceFX.new()
 	fx.setup(join.sr)
 	var pan := func(who: String) -> float: return Delivery.pan_of_seat(float((cast.get(who, {}) as Dictionary).get("seat", 0.0)))
-	var marks: Array = join.marks
+	var marks := join.marks
 	var wet := PackedVector2Array()
 	for k in marks.size():
-		var m: Dictionary = marks[k]
-		if m.has("speaker"):
-			Delivery.apply_fx(fx, cast.get(String(m["speaker"]), cast[reader]))
-		var a := int(m["at"])
-		var b := line.size() if k == marks.size() - 1 else int((marks[k + 1] as Dictionary)["at"])
+		var m := marks[k]
+		if m.dials:
+			Delivery.apply_fx(fx, cast.get(m.speaker, cast[reader]))
+		var a := m.at
+		var b := line.size() if k == marks.size() - 1 else marks[k + 1].at
 		if b > a:
 			fx.side = join.side_between(a, b, pan)
 			wet.append_array(fx.process_stereo(line.slice(a, b)))
@@ -105,10 +105,10 @@ func _measure(join: ReadingJoin, wet: PackedVector2Array, pan: Callable) -> void
 			clipped += 1
 	print("game_take_probe: peak %.3f, %d frames clipped of %d" % [peak, clipped, wet.size()])
 	var over := 0
-	for v in join.side:
+	for v: Variant in join.side:
 		over += ((v as Dictionary)["pcm"] as PackedFloat32Array).size()
 	print("game_take_probe: %.1f s of voice over the line" % (float(over) / float(join.sr)))
-	for v in join.side.slice(0, 12):
+	for v: Variant in join.side.slice(0, 12):
 		var d: Dictionary = v
 		print("  %7.2f s  %-6s %.2f s  pan %+.2f"
 			% [float(d["at"]) / float(join.sr), String(d["speaker"]), float((d["pcm"] as PackedFloat32Array).size())
@@ -123,7 +123,7 @@ func _cast_of(src: String) -> Dictionary:
 	var data: Dictionary = parsed["data"] if bool(parsed["ok"]) else {}
 	var voices: Dictionary = ((data.get("ghost", {}) as Dictionary).get("voice", {}) as Dictionary).get("voices", {})
 	var out := {}
-	for name in voices:
+	for name: Variant in voices:
 		var s: Dictionary = ReadingPanel.SLOT_DEFAULTS.duplicate()
 		s.merge(voices[name], true)
 		out[String(name)] = s

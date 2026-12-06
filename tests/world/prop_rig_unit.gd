@@ -75,11 +75,11 @@ func _run() -> void:
 	var b := Props.build(thing, safe["materials"], 7)
 	_ok((b["faces"] as Array).size() == 1 and (b["lights"] as Array).size() == 1, "built: one face and one light")
 	var studio_dark := true
-	for l in b["lights"]:
+	for l: Variant in b["lights"]:
 		studio_dark = studio_dark and not ((l as Dictionary)["node"] as Light3D).visible
 	_ok(studio_dark, "a light is built dark: a host with no rig never shows it")
 	var hazeless := true
-	for l in b["lights"]:
+	for l: Variant in b["lights"]:
 		hazeless = hazeless and is_zero_approx(((l as Dictionary)["node"] as Light3D).light_volumetric_fog_energy)
 	# a screen's light glints softly, as the pane it is (the control: the bulb's, a point, as Godot makes it)
 	var lit_screen := Props.sanitize({"things": [{"name": "set", "parts": [{"shape": "face", "name": "glass", "size": [10, 8],

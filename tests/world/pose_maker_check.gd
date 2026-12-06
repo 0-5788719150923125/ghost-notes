@@ -14,6 +14,16 @@ extends SceneTree
 ##   (control: every row of data/figures/views.json is one).
 ## - A NEW DRAWING BEGINS A NEW BANK: poses asked for from another drawing set the bank aside as a version and begin afresh;
 ##   asked for from the first drawing again, its bank comes back whole (control: the same drawing keeps its bank where it is).
+## - ITS MOUTHS ARE PAINTED ON EACH VIEW'S OWN HEAD: a bank with cels seen three-quarter, in profile and from behind lacks the
+##   first two's mouths, never the back's (control: none once a mouth sheet has those views); its mouth sheet is a row each,
+##   that view's head as cut repeated across [constant PoseMaker.MOUTH_COLUMNS], each copy's head inside its own place on a
+##   sheet the painter's size.
+## - EVERY SHEET IS LOOKED AT BEFORE IT IS USED ([member PoseMaker.looker]): one sent back is kept beside it, never used, and
+##   painted again told every fault; one sent back [constant PoseMaker.REPAINTS] times stands (control: one kept is used as it is;
+##   a look with no verdict stops the making).
+## - WHAT IT CARRIES IS TOLD WITH ITS GUIDES ([member PoseMaker.carries], [CarriedKit]): a sheet's painter is told what each
+##   darker shape is, on its side; the heads' painter only what is worn on the head (control: guides drawn carrying nothing tell
+##   nothing).
 ##
 ##     godot --headless --path . --script tests/world/pose_maker_check.gd
 
@@ -86,6 +96,84 @@ func _initialize() -> void:
 	back.start()
 	_check(FileAccess.file_exists(bank.path_join(PoseBank.FILE)) and not DirAccess.dir_exists_absolute(kept)
 		and back._new.is_empty(), "the first drawing again brings its bank back whole: %s" % str(back._new))
+
+	# ITS MOUTHS ARE PAINTED ON EACH VIEW'S OWN HEAD
+	var faces := dir.path_join("Di").path_join(PoseMaker.DIR)
+	DirAccess.make_dir_recursive_absolute(faces.path_join("cels"))
+	DirAccess.make_dir_recursive_absolute(faces.path_join(PoseMaker.SHEETS))
+	var cels := {}
+	for q: String in ["stand", "walk_1@profile", "walk_1@back"]:
+		var img := Image.create_empty(60, 200, false, Image.FORMAT_RGBA8)
+		img.fill_rect(Rect2i(20, 10, 20, 20), Color(0.9, 0.8, 0.7))
+		img.fill_rect(Rect2i(15, 30, 30, 160), Color(0.3, 0.3, 0.6))
+		img.save_png(faces.path_join("cels/%s.png" % q))
+		cels[q] = {"image": "cels/%s.png" % q, "ground": [30, 190], "head": {"at": [30, 20], "up": [0, -1], "size": 22}}
+	var fw := FileAccess.open(faces.path_join(PoseBank.FILE), FileAccess.WRITE)
+	fw.store_string(JSON.stringify({"tall": 180, "cels": cels}))
+	fw.close()
+	var lacking := PoseMaker.mouths_lack(faces)
+	_check(Array(lacking) == ["three_quarter", "profile"], "it lacks the mouths of the views its faces are seen from: %s"
+		% str(lacking))
+	var box := {}
+	var guide := PoseMaker.guide_file(faces, "mouths_0")
+	PoseMaker._lay_mouths(box, faces, lacking, "mouths_0", PoseMaker.painted_file(faces, "mouths_0"), guide)
+	var entry: Dictionary = box.get("entry", {})
+	var laid := Image.load_from_file(guide) if FileAccess.file_exists(guide) else null
+	var inside := not entry.is_empty()
+	for c: Variant in entry.get("cells", []):
+		var r: Array = (c as Dictionary)["rect"]
+		var h: Array = ((c as Dictionary)["head"] as Dictionary)["at"]
+		inside = inside and Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])).has_point(Vector2(float(h[0]), float(h[1])))
+	_check(laid != null and laid.get_size() == PoseMaker.MOUTH_SHEET
+		and (entry.get("cells", []) as Array).size() == 2 * PoseMaker.MOUTH_COLUMNS.size() and inside,
+		"its mouth sheet is a row a view, its head across every column, each inside its place: %s" % String(box.get("error", "")))
+	var lw := FileAccess.open(faces.path_join(PoseMaker.SHEETS).path_join(PoseMaker.LAYOUT), FileAccess.WRITE)
+	lw.store_string(JSON.stringify({"mouths": [entry]}))
+	lw.close()
+	_check(PoseMaker.mouths_lack(faces).is_empty(), "control: none lacked once a mouth sheet has those views")
+
+	# EVERY SHEET IS LOOKED AT BEFORE IT IS USED
+	var looked := dir.path_join("looked")
+	_guides(looked, front, [["stand"]], true)
+	var lm := _maker(looked, front, ["stand", "point"])
+	lm.looker = {"agent": "claude"}
+	var sheet := PoseMaker.painted_file(looked, "1")
+	_picture(sheet, Color.WHITE)
+	lm.sheets = {"0": "painted", "1": "looking"}
+	lm._briefs["1"] = {"prompt": "Paint the sheet.", "refs": PackedStringArray([front])}
+	_check(lm._looked("1", {"ok": true, "text": "{\"verdict\": \"keep\", \"faults\": []}"}).is_empty()
+		and String(lm.sheets["1"]) == "painted" and FileAccess.file_exists(sheet), "control: a sheet kept is used as painted")
+	lm.sheets["1"] = "looking"
+	var sent := lm._looked("1", {"ok": true, "text": "{\"verdict\": \"repaint\", \"faults\": [\"the halo is cut off\"]}"})
+	_check(sent.is_empty() and not FileAccess.file_exists(sheet) and FileAccess.file_exists(sheet.get_basename() + "_sent_1.png")
+		and String(lm.sheets["1"]) != "painted", "a sheet sent back is kept beside it and never used")
+	_check(String((lm._briefs["1"] as Dictionary)["prompt"]).contains("the halo is cut off") and lm.error.contains("read-only"),
+		"and painted again, its painter told what was wrong (here, read-only, it stops at the asking): %s" % lm.error)
+	lm.error = ""
+	lm._rounds["1"] = PoseMaker.REPAINTS
+	_picture(sheet, Color.WHITE)
+	lm.sheets["1"] = "looking"
+	_check(lm._looked("1", {"ok": true, "text": "{\"verdict\": \"repaint\", \"faults\": [\"still cut off\"]}"}).is_empty()
+		and String(lm.sheets["1"]) == "painted" and FileAccess.file_exists(sheet),
+		"one sent back %d times stands with what was found" % PoseMaker.REPAINTS)
+	_check(not lm._looked("1", {"ok": false, "error": "no reply"}).is_empty(), "control: a look with no verdict stops it")
+
+	# WHAT IT CARRIES IS TOLD WITH ITS GUIDES
+	var km := _maker(looked, front, ["stand"])
+	km.carries = [{"thing": "sword_hip", "side": "left"}, {"thing": "earring", "side": "right"}]
+	km.start()
+	km._paint("0")
+	var told := String((km._briefs.get("0", {"prompt": ""}) as Dictionary)["prompt"])
+	_check(told.contains("WHAT IT CARRIES") and told.contains("left hip") and told.contains("right ear"),
+		"a sheet's painter is told what each darker shape is, on its side")
+	km._paint("heads")
+	var heads_told := String((km._briefs.get("heads", {"prompt": ""}) as Dictionary)["prompt"])
+	_check(heads_told.contains("right ear") and not heads_told.contains("left hip"),
+		"the heads' painter is told only what is worn on the head")
+	km._layout["carries"] = []
+	km._paint("0")
+	_check(not String((km._briefs["0"] as Dictionary)["prompt"]).contains("WHAT IT CARRIES"),
+		"control: guides drawn carrying nothing tell nothing")
 
 	if _fails.is_empty():
 		print("pose_maker_check: ALL OK")

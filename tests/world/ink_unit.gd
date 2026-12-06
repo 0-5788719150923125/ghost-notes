@@ -28,7 +28,7 @@ func _init() -> void:
 	var layout: Dictionary = parsed if parsed is Dictionary else {}
 	_check(not layout.is_empty(), "the fixture reads")
 	var items := {}
-	for it in layout.get("items", []):
+	for it: Variant in layout.get("items", []):
 		items[String(it["id"])] = it
 	var outlines: Dictionary = layout.get("fonts", {})
 	_coverage(items, outlines)
@@ -43,7 +43,7 @@ func _init() -> void:
 		quit(0)
 	else:
 		print("ink_unit: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 		quit(1)
 
@@ -56,7 +56,7 @@ func _check(ok: bool, msg: String) -> void:
 
 func _names(strokes: Array) -> PackedStringArray:
 	var out := PackedStringArray()
-	for s in strokes:
+	for s: Variant in strokes:
 		var n := String(s["name"])
 		if out.is_empty() or out[out.size() - 1] != n:
 			out.append(n)
@@ -69,8 +69,8 @@ func _coverage(items: Dictionary, outlines: Dictionary) -> void:
 	print("-- every glyph has a hand")
 	var uncovered := PackedStringArray()
 	var seen := 0
-	for id in items:
-		for g in items[id]["glyphs"]:
+	for id: Variant in items:
+		for g: Variant in items[id]["glyphs"]:
 			seen += 1
 			var name := String(g["n"])
 			if name.begins_with("contintegral"):
@@ -79,7 +79,7 @@ func _coverage(items: Dictionary, outlines: Dictionary) -> void:
 				uncovered.append("%s:%s" % [g["f"], name])
 	_check(seen > 100, "the fixture has its glyphs (%d)" % seen)
 	_check(uncovered.is_empty(), "every glyph but the contour integral has strokes (%s)" % ", ".join(uncovered))
-	for id in items:
+	for id: Variant in items:
 		var got := Ink.strokes_of(items[id], 7, outlines)
 		var missing: PackedStringArray = got["missing"]
 		if id == "oint":
@@ -113,7 +113,7 @@ func _coverage(items: Dictionary, outlines: Dictionary) -> void:
 
 func _points(strokes: Array) -> Array:
 	var out: Array = []
-	for s in strokes:
+	for s: Variant in strokes:
 		out.append(Array(s["points"]))
 	return out
 
@@ -164,7 +164,7 @@ func _boxes(items: Dictionary, outlines: Dictionary) -> void:
 	print("-- each glyph stays in the box TeX gave it")
 	var wide := PackedStringArray()
 	var off := PackedStringArray()
-	for id in items:
+	for id: Variant in items:
 		var item: Dictionary = items[id]
 		var by_k := {}
 		var glyphs: Array = (item["glyphs"] as Array).duplicate()
@@ -179,15 +179,15 @@ func _boxes(items: Dictionary, outlines: Dictionary) -> void:
 			by_k[int(g["k"])] = g
 		var got := Ink.strokes_of(item, 7, outlines)
 		var extents := {}
-		for s in got["strokes"]:
+		for s: Variant in got["strokes"]:
 			var k := int(s["k"])
 			if not by_k.has(k):
 				continue
 			var r: Rect2 = extents.get(k, Rect2())
-			for p in s["points"]:
+			for p: Variant in s["points"]:
 				r = Rect2(p, Vector2.ZERO) if r == Rect2() else r.expand(p)
 			extents[k] = r
-		for k in extents:
+		for k: Variant in extents:
 			var g: Dictionary = by_k[k]
 			var r: Rect2 = extents[k]
 			var size := float(g["s"])
@@ -212,7 +212,7 @@ func _boxes(items: Dictionary, outlines: Dictionary) -> void:
 func _proportions() -> void:
 	print("-- a glyph keeps its own proportions")
 	var bad := PackedStringArray()
-	for pair in [["comma", ","], ["period", "."], ["colon", ":"], ["m", "m"], ["w", "w"], ["x", "x"]]:
+	for pair: Variant in [["comma", ","], ["period", "."], ["colon", ":"], ["m", "m"], ["w", "w"], ["x", "x"]]:
 		var name := String(pair[0])
 		# The font's own points, in its own units - never through the hand's code, or a bug there would bend the reference the
 		# same way.
@@ -221,8 +221,8 @@ func _proportions() -> void:
 		var item := {"id": "p_" + name, "rules": [], "glyphs": [{"k": 1, "f": "cmr12", "c": 0,
 			"n": name, "x": 0.0, "y": 0.0, "s": 12.0, "w": 20.0, "ht": 8.0, "dp": 3.0}]}
 		var drawn := Rect2()
-		for st in Ink.strokes_of(item, 3)["strokes"]:
-			for q in st["points"]:
+		for st: Variant in Ink.strokes_of(item, 3)["strokes"]:
+			for q: Variant in st["points"]:
 				drawn = Rect2(q, Vector2.ZERO) if drawn == Rect2() else drawn.expand(q)
 		var want := raw.size.x / maxf(raw.size.y, 1e-6)
 		var got := drawn.size.x / maxf(drawn.size.y, 1e-6)
@@ -233,8 +233,8 @@ func _proportions() -> void:
 
 func _extent(strokes: Array) -> Rect2:
 	var r := Rect2()
-	for st in strokes:
-		for q in st:
+	for st: Variant in strokes:
+		for q: Variant in st:
 			r = Rect2(q, Vector2.ZERO) if r == Rect2() else r.expand(q)
 	return r
 
@@ -243,7 +243,7 @@ func _extent(strokes: Array) -> Rect2:
 
 func _drawn(ink: Array) -> float:
 	var total := 0.0
-	for s in ink:
+	for s: Variant in ink:
 		var pts: PackedVector2Array = s["points"]
 		for i in range(1, pts.size()):
 			total += pts[i - 1].distance_to(pts[i])
@@ -280,7 +280,7 @@ func _time(items: Dictionary, outlines: Dictionary) -> void:
 	_check(_drawn(early["ink"]) == _drawn(again["ink"]) and early["pen"] == again["pen"],
 		"a moment is the same whatever was asked before it")
 	var writing := false
-	for s in sched["strokes"]:
+	for s: Variant in sched["strokes"]:
 		var row: Dictionary = s
 		var t_in := (float(row["t0"]) + float(row["t1"])) * 0.5
 		var now := Ink.at(sched, t_in)
@@ -298,8 +298,8 @@ func _time(items: Dictionary, outlines: Dictionary) -> void:
 func _figure(items: Dictionary) -> void:
 	print("-- a drawing, by the same hand")
 	var label: Dictionary = {}
-	for id in items:
-		for g in (items[id] as Dictionary).get("glyphs", []):
+	for id: Variant in items:
+		for g: Variant in (items[id] as Dictionary).get("glyphs", []):
 			if String((g as Dictionary).get("n", "")) == "one":
 				label = (g as Dictionary).duplicate()
 	_check(not label.is_empty(), "the fixture has a glyph to label the drawing with")
@@ -313,7 +313,7 @@ func _figure(items: Dictionary) -> void:
 	var got := Ink.strokes_of(rec, 5)
 	var strokes: Array = got["strokes"]
 	var names := PackedStringArray()
-	for st in strokes:
+	for st: Variant in strokes:
 		names.append(String((st as Dictionary)["name"]))
 	_check(names.size() >= 4 and names[0] == "line" and names[names.size() - 2] == "arrow" and names[names.size() - 1] == "dot"
 		and names.slice(1, names.size() - 2).has("one"), "paths and labels in one order (%s)" % ", ".join(names))

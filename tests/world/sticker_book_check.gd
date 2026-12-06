@@ -36,9 +36,10 @@ extends SceneTree
 ##   first very short one on the eyes and no other (control: a shot of the whole is no close); everyone turns to whoever spoke
 ##   last, who turns to the rest (control: before anyone speaks, as laid out); one standing as itself is held in the pose its
 ##   keys name (control: one sitting keeps its own); a travelling page walks its people through a walk's drawings a step apart,
-##   all one way, its backdrop moving behind them (control: a page that stays put walks nobody); a page from far off stands its
-##   people smaller (control: the wide's as they were); an extreme close and a page that says `tilt` turn the frame off level
-##   (control: a plain page is level); a game whose look says `ink` is held to ink (control: one that does not, is not); someone
+##   all one way, its backdrop moving behind them, the ground a stride for every two drawings and what stands behind it slower
+##   (control: a page that stays put walks nobody); a page from far off stands its people smaller (control: the wide's as they
+##   were); an extreme close and a page that says `tilt` turn the frame off level (control: a plain page is level); a game whose
+##   look says `ink` is held to ink (control: one that does not, is not); someone
 ##   a page puts in `shadow` is drawn darkened, eyes lit white, a cloud behind them, and the ledger keeps it for someone and never
 ##   for a thing (control: the same person on a plain page, drawn as they are).
 ## - THE OPENING: no page comes up before the table has been seen from its head; several placed before then are one page, the
@@ -606,9 +607,15 @@ func _moving() -> void:
 	_check(book.cel_at(next, 0.0) == "walk_2", "the next a step apart (%s)" % book.cel_at(next, 0.0))
 	_check((l1["members"] as Array).all(func(d: Dictionary) -> bool: return not bool(d["flip"]) and not book.flip_of(l1, d, 5.5)),
 		"all one way, never turning to whoever speaks")
-	var o0 := float(book.wrap_at(l1, 0.0).get_shader_parameter("offset"))
-	var o1 := float(book.wrap_at(l1, 1.0).get_shader_parameter("offset"))
+	var o0 := float(book.wrap_at(l1, 0.0).get_shader_parameter("step"))
+	var w1 := book.wrap_at(l1, 1.0)
+	var o1 := float(w1.get_shader_parameter("step"))
+	var f1 := float(w1.get_shader_parameter("far"))
 	_check(o1 > o0, "its backdrop moves behind them (%.3f, %.3f)" % [o0, o1])
+	_check(f1 > 0.0 and f1 < o1 * 0.5, "what stands behind the ground passes slower than the ground (%.3f of %.3f)" % [f1, o1])
+	var stride := StickerBook.WALK_STRIDE * float(walker["stand"]) / float(l1["wide"])
+	_check(is_equal_approx(o1, stride / (2.0 * StickerBook.WALK_HOLD)),
+		"the ground passes a stride for every two drawings (%.3f a second)" % o1)
 	book._keys = null
 	_check(book.cel_at(milo, 0.0) == "stand" and not bool(milo["walks"]), "control: a page that stays put walks nobody")
 	# ...a page from far off
@@ -676,7 +683,7 @@ func _opening() -> void:
 	w.join(Marks.new())
 	var g := WorkGame.new(w, game, "", 1, null)
 	g.schedule([{"a": {"kind": "begin"}, "t0": 6.0}, {"a": {"kind": "picture", "card": 1}, "t0": 6.4},
-		{"a": {"kind": "picture", "card": 2}, "t0": 8.0},
+		{"a": {"kind": "picture", "card": 2}, "t0": 6.0 + WorkGame.OPENING_SEES * 0.7},
 		{"a": {"kind": "picture", "card": 3}, "t0": 20.0}])
 	var held := g.opening_end()
 	_check(is_equal_approx(held, 6.0 + WorkGame.OPENING_SEES), "the opening ends once the table has been seen: %.2f" % held)

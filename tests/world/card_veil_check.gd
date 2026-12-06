@@ -48,21 +48,21 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	var faces: Array = []
-	for d in DECKS:
+	for d: Variant in DECKS:
 		var look := TableLook.sanitize_look({"frame": {"style": "borderless", "stock": d[0], "ink": d[1]}, "title_face": "roman"})
 		var stock := Colors.color(String(look["frame"]["stock"]))
 		var ink := Colors.color(String(look["frame"]["ink"]))
 		var name_veil := TableLook.veil_of(ink, stock, TableLook.TEXT_CONTRAST, TableLook.VEIL_HEAVIEST)
 		var panel_veil := TableLook.veil_of(ink, stock, TableLook.PANEL_CONTRAST, TableLook.PANEL_HEAVIEST)
-		for paint in [Color.BLACK, Color.WHITE, name_veil["ink"]]:
-			for details in [false, true]:
+		for paint: Variant in [Color.BLACK, Color.WHITE, name_veil["ink"]]:
+			for details: Variant in [false, true]:
 				faces.append({"deck": d, "look": look, "paint": paint, "details": details,
 					"veil": panel_veil if details else name_veil, "num_veil": name_veil,
 					"vp": _face(look, paint, details)})
 	for i in 4:
 		await process_frame
 	var split := 0
-	for f in faces:
+	for f: Variant in faces:
 		var img: Image = (f["vp"] as SubViewport).get_texture().get_image()
 		_ok(img != null and not img.is_empty(), "no pixels read back - is this running under --headless?")
 		if img == null or img.is_empty():
@@ -99,7 +99,7 @@ func _judge(f: Dictionary, img: Image) -> int:
 	var split := 0
 	var lines: Array = [["numeral", f["num_veil"], TableLook.TEXT_CONTRAST]]
 	lines.append(["panel", f["veil"], TableLook.PANEL_CONTRAST] if f["details"] else ["name", f["veil"], TableLook.TEXT_CONTRAST])
-	for line in lines:
+	for line: Variant in lines:
 		var band: Rect2 = boxes[line[0]]
 		var v: Dictionary = line[1]
 		var want := paint.lerp(v["veil"], float(v["alpha"]))
@@ -107,7 +107,7 @@ func _judge(f: Dictionary, img: Image) -> int:
 		# the ground: down the band's left end, clear of the type (which starts 12 px in on a panel, and a short name is centered
 		# far from it), from its top to its foot
 		var ground := Color()
-		for y in [band.position.y + 2.0, band.get_center().y, band.end.y - 2.0]:
+		for y: Variant in [band.position.y + 2.0, band.get_center().y, band.end.y - 2.0]:
 			var got := img.get_pixelv(Vector2i(int(band.position.x + 3.0), int(y)))
 			ground = got
 			_ok(_dist(got, want) <= NEAR, "%s, %s: the ground at y %d is %s, planned %s"

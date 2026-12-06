@@ -40,7 +40,7 @@ func _init() -> void:
 		quit(0)
 	else:
 		print("assistant_backend_check: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 		quit(1)
 
@@ -134,7 +134,7 @@ func _launcher() -> void:
 	_run("sh", ["-c", "printf %s \"$" + probe + "\""], {"out": out_p, "err": err_p})
 	_check(FileAccess.get_file_as_string(out_p).is_empty() and OS.get_environment(probe).is_empty(),
 		"the control: without env the child sees none, and this process never had it")
-	for p in [out_p, err_p, in_p]:
+	for p: Variant in [out_p, err_p, in_p]:
 		Files.remove(p)
 
 

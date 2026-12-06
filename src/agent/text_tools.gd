@@ -50,10 +50,6 @@ func _refuse(_name: String) -> Dictionary:
 	return {}
 
 
-func _no_tool(name: String) -> Dictionary:
-	return {"text": "", "error": reply("no_tool", {"name": name})}
-
-
 func _has_note() -> bool:
 	return read_note.is_valid()
 

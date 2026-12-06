@@ -62,7 +62,7 @@ func _ready() -> void:
 	await _check_keeps_up()
 	# 0 is the control (its correct answer is the start, so a seek that never fires cannot pass by accident); 50 and 95
 	# are in the second and third windows.
-	for t in [0.0, 13.0, 50.0, 95.0, 124.0, -3.0]:
+	for t: Variant in [0.0, 13.0, 50.0, 95.0, 124.0, -3.0]:
 		await _check_at(float(t))
 	await _check_boundary()
 	await _check_catch_up()
@@ -70,7 +70,7 @@ func _ready() -> void:
 	if _fails.is_empty():
 		print("film_clock_check: ALL OK")
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			printerr("film_clock_check: " + String(f))
 		printerr("film_clock_check: %d FAILURE(S)" % _fails.size())
 	get_tree().quit(0 if _fails.is_empty() else 1)
@@ -80,7 +80,7 @@ func _ready() -> void:
 func _check_pure() -> void:
 	var cases := [[0.0, 0.0], [5.0, 5.0], [99.9, 99.9], [100.0, 0.0], [124.0, 24.0],
 		[-3.0, 97.0], [-100.0, 0.0], [243.5, 43.5]]
-	for c in cases:
+	for c: Variant in cases:
 		var got := Films.position_at(_clip, float(c[0]))
 		if absf(got - float(c[1])) > 0.001:
 			_fails.append("position_at(%.1f) = %.3f, expected %.3f" % [c[0], got, c[1]])
@@ -95,7 +95,7 @@ func _check_windows() -> void:
 	var w := Films.WINDOW
 	var cases := [[0.0, 0, 0.0], [w - 0.5, 0, w - 0.5], [w, 1, 0.0], [w + 7.0, 1, 7.0],
 		[2.0 * w + 1.0, 2, 1.0]]
-	for c in cases:
+	for c: Variant in cases:
 		var pos := float(c[0])
 		var i := Films.window_index(pos)
 		var local := Films.window_local(pos)
@@ -135,12 +135,17 @@ func _check_fit() -> void:
 	print("  fit: cover crops one axis, never both")
 
 
-## Cut every window of the fixture up front, so the checks measure playback rather than encode speed.
+## Cut every window of the fixture up front, so the checks measure playback rather than encode speed. Nobody pumps: Films
+## hooks its own pump to the frame while a cut is out and lets go once none is (seen held mid-cut, where the windows were not
+## already cut by an earlier run).
 func _cut_windows() -> bool:
 	var n := Films.window_index(DUR - 0.1) + 1
 	var waited := 0.0
+	var held := false
+	var cutting := false
 	while waited < 120.0:
-		Films.pump()
+		cutting = cutting or Films.busy(_clip)
+		held = held or (Films.busy(_clip) and get_tree().process_frame.is_connected(Films.pump))
 		# Ask every frame, not once: Films.PIPELINE caps how many cuts run at a time and a request over the cap is
 		# refused (the app's `warm` runs again on every page).
 		for i in n:
@@ -151,6 +156,13 @@ func _cut_windows() -> bool:
 				ready += 1
 		if ready == n:
 			print("  cut %d window(s) of %.0fs in %.1fs" % [n, Films.WINDOW, waited])
+			await get_tree().process_frame
+			if not cutting:
+				print("  the windows were cut by an earlier run: Films' own pump not exercised")
+			elif not held:
+				_fails.append("a cut was out with Films' pump off the frame")
+			if get_tree().process_frame.is_connected(Films.pump):
+				_fails.append("every cut has landed, yet Films' pump is still on every frame")
 			return true
 		await get_tree().process_frame
 		waited += 1.0 / 60.0
@@ -159,8 +171,7 @@ func _cut_windows() -> bool:
 
 ## Film keeps appearing, page after page. The window the show wants advances at 1x realtime while cutting one takes
 ## tens of seconds, so [method Films.warm] keeps one window ahead; asserts that once a clip is playable at some
-## moment, the window after it is already cut or cutting. (Promoting a finished cut out of its `.part` name is wired
-## in `main.gd` and checked by docs.py, since a probe replaces the main scene.)
+## moment, the window after it is already cut or cutting.
 func _check_keeps_up() -> void:
 	var clock := 0.0
 	var served := 0
@@ -231,7 +242,7 @@ func _check_rate() -> void:
 	var fr := v.part_by("framed_scenes") as FramedScenesPart
 	var lay: PanelsLayout = fr.book_layout()
 	var spreads := 400
-	for freq in [0.0, 0.5, 1.0]:
+	for freq: Variant in [0.0, 0.5, 1.0]:
 		Films.use_for_test([_clip], float(freq))
 		var with := 0
 		var panels := 0
@@ -324,7 +335,7 @@ func _open(show_t: float) -> Dictionary:
 	sv.disable_3d = true
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
-	var sc: GhostScene = FilmPanel.new()
+	var sc := FilmPanel.new()
 	sc.set_clip(_clip, show_t)
 	sc.init_with_seed(1, "static")
 	sv.add_child(sc)

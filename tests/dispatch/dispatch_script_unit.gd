@@ -83,10 +83,10 @@ func _init() -> void:
 	_ok((d["warnings"] as PackedStringArray).is_empty(), "a sound note has nothing to say about it (%s)" % str(d["warnings"]))
 	# calls
 	var calls: Array = []
-	for a in actions:
+	for a: Variant in actions:
 		if String((a as Dictionary)["kind"]) == "call":
 			var moves: Array = []
-			for p in a["parts"]:
+			for p: Variant in a["parts"]:
 				moves.append("%s:%s" % [String(p["label"]), String(p["move"])])
 			calls.append(moves)
 	_ok(calls
@@ -141,8 +141,8 @@ func _init() -> void:
 		"a fence or a desk mark reaches the voice, or no rest does")
 	var plan := ReadingPlan.make(sp, "", {"reader": "Control", "hesitate": true, "bare": 1.5, "outro": 0.0})
 	var said := PackedStringArray()
-	for c in plan["chunks"]:
-		for w in (c as Dictionary).get("words", []):
+	for c: Variant in plan["chunks"]:
+		for w: Variant in (c as Dictionary).get("words", []):
 			var n := WordMatch.norm(String((w as Dictionary).get("text", "")))
 			if not n.is_empty():
 				said.append(n)
@@ -160,7 +160,7 @@ func _init() -> void:
 	var holds := RegEx.create_from_string("<!--\\s*action-hold\\s*:").search_all(sp).size()
 	var timed := actions.filter(func(a: Dictionary) -> bool: return float(a["rest"]) > 0.0).size()
 	var at_once: Array = []
-	for a in actions:
+	for a: Dictionary in actions:
 		if float((a as Dictionary)["rest"]) <= 0.0:
 			at_once.append("passing" if bool(a.get("passing", false))
 				else ("dark" if bool(a.get("dark", false)) else String(a["kind"])))
@@ -211,7 +211,7 @@ func _init() -> void:
 			% str(seconds["warnings"]))
 	# a reply: the room's next words typed into the phone that texted, and still said
 	var reply: Dictionary = {}
-	for a in actions:
+	for a: Variant in actions:
 		if String((a as Dictionary)["kind"]) == "reply":
 			reply = a
 	_ok(String(reply.get("label", "")) == "AISLE" and String(reply.get("text", "")) == "Good. Let him wonder."
@@ -399,7 +399,7 @@ func _init() -> void:
 		var r := TerminalProgram.compile(PackedStringArray(block), up_glass, TerminalProgram.config_of(""), PackedStringArray())
 		var shown_by := 0.0
 		var key_t := -1.0
-		for o in r["ops"]:
+		for o: Variant in r["ops"]:
 			if String(o["op"]) == "key":
 				key_t = float(o["t"])
 			elif key_t < 0.0:
@@ -518,7 +518,7 @@ func _init() -> void:
 	var bad := DispatchScript.parse("<!-- speaker: Control -->\n\nHi.\n\n```terminal\n> zz\n```\n")
 	var bad_ops: Array = (bad["actions"] as Array)[0]["ops"]
 	var invalid := 0
-	for o in bad_ops:
+	for o: Variant in bad_ops:
 		if String((o as Dictionary)["op"]) == "alert" and Array(o["lines"]) == [TerminalProgram.INVALID]:
 			invalid += 1
 	_ok(str(bad["warnings"]).contains("opens nothing") and invalid == 1,
@@ -546,7 +546,7 @@ func _init() -> void:
 	var typed: Dictionary = {}
 	var printed: Dictionary = {}
 	var struck: Dictionary = {}
-	for a in actions:
+	for a: Variant in actions:
 		match String((a as Dictionary)["kind"]):
 			"type":
 				if typed.is_empty():
@@ -561,7 +561,7 @@ func _init() -> void:
 	var struck_on := TerminalProgram.up(struck["glass"])
 	var struck_off := TerminalProgram.up(TerminalProgram.struck(struck["glass"], 1.0))
 	_ok(String(actions[int(struck["block"])]["text"]).begins_with("WHAT")
-		and bool(actions[int(struck["block"])].get("struck", false))
+		and bool((actions[int(struck["block"])] as Dictionary).get("struck", false))
 		and String(Array(struck_on["body"]).back()).begins_with("WHAT")
 			and not String(Array(struck_off["body"]).back()).begins_with("WHAT"),
 		"a strike takes the line typed before it off the glass (%s)" % str(struck_off.get("body")))
@@ -599,7 +599,7 @@ func _init() -> void:
 			"a said line's redacted words are warned of, never shown or said")
 	# pings by bearing and range
 	var stops: Array = []
-	for a in actions:
+	for a: Variant in actions:
 		if String((a as Dictionary)["kind"]) == "ping":
 			stops.append({"place": a["place"], "bearing": a["bearing"], "range": a["range"]})
 	var radar := RadarPart.new()
@@ -609,8 +609,8 @@ func _init() -> void:
 	var stair: Vector2 = spots[2]
 	_ok(hall.distance_to(Vector2(0.5, 0.0)) < 0.001 and stair.distance_to(Vector2(0.0, 0.75)) < 0.001 and (spots[3] as Vector2)
 		== hall
-		and bool(actions[_nth(actions, "ping", 3)].get("jump", false))
-			and not bool(actions[_nth(actions, "ping", 2)].get("jump", false)),
+		and bool((actions[_nth(actions, "ping", 3)] as Dictionary).get("jump", false))
+			and not bool((actions[_nth(actions, "ping", 2)] as Dictionary).get("jump", false)),
 		"a ping is where its bearing and range put it (90 at two rings: right, half out; 180 at three: below), a place named bare again the same spot, the first after a fade with no track (%s, %s)" % [hall, stair])
 	var bare := DispatchScript.parse("<!-- speaker: Control -->\n\n<!-- ping: the stairwell -->\n\nOh.\n")
 	_ok(str(bare["warnings"]).contains("no bearing and range"), "the control: a place never given numbers is warned of (%s)"
@@ -709,17 +709,18 @@ func _init() -> void:
 	var aside := "<!-- speaker: Control -->\n\nHi.\n\n<!-- image (feed, unwatched): an empty aisle -->\n\n<!-- image (tv): a dog -->\n\n<!-- video (tv, unwatched): dog.webm | a dog spinning -->\n\nThere.\n"
 	var told := DispatchScript.parse(aside)
 	var pics: Array = (told["actions"] as Array).filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "picture")
-	_ok(pics.size() == 3 and bool(pics[0].get("unwatched", false)) and String(pics[0]["screen"]) == "feed"
+	_ok(pics.size() == 3 and bool((pics[0] as Dictionary).get("unwatched", false)) and String(pics[0]["screen"]) == "feed"
 		and String(pics[0]["key"]) == Manuscript.image_key("an empty aisle")
 			and is_equal_approx(float(pics[0]["rest"]), ScreensPart.PICTURE)
-		and not pics[1].has("unwatched") and bool(pics[2].get("unwatched", false)) and String(pics[2]["clip"]) == "dog.webm"
+		and not (pics[1] as Dictionary).has("unwatched") and bool((pics[2] as Dictionary).get("unwatched", false))
+			and String(pics[2]["clip"]) == "dog.webm"
 		and (told["warnings"] as PackedStringArray).is_empty() and ScreensPart.pictures_in(aside).size() == 3
 		and ScreensPart.pictures_in(aside).any(func(im: Dictionary) -> bool: return String(im["key"]) == String(pics[0]["key"])),
 		"a picture told unwatched is the same picture on its screen, marked for the camera, and handed to the painter (%s)"
 			% str(told["warnings"]))
 	var mistold := DispatchScript.parse("<!-- speaker: Control -->\n\nHi.\n\n<!-- image (feed, sideways): an aisle -->\n\n<!-- image (full, unwatched): a hill -->\n\nThere.\n\n<!-- /image -->\n")
 	var mis: Array = (mistold["actions"] as Array).filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "picture")
-	_ok(mis.size() == 1 and not mis[0].has("unwatched") and (mistold["spans"] as Array).size() == 1
+	_ok(mis.size() == 1 and not (mis[0] as Dictionary).has("unwatched") and (mistold["spans"] as Array).size() == 1
 		and str(mistold["warnings"]).contains("image (feed, sideways)")
 			and str(mistold["warnings"]).contains("image (full, unwatched)"),
 		"the controls: a word a picture is not told, and a picture over the whole screen told one, are each warned of (%s)"
@@ -746,7 +747,7 @@ func _init() -> void:
 		and csp.find("speaker: Control", csp.find("Wait")) > 0 and VoiceFX.HEARD.has(ScriptWalk.RECEIVER),
 		"a line typed in a voice with no phone comes in on the receiver, in its own voice, and the room comes back after it (%s)"
 			% csp.replace("\n", " / "))
-	_ok(typed_turns.size() == 2 and String(typed_turns[0].get("heard", "")) == ScriptWalk.RECEIVER
+	_ok(typed_turns.size() == 2 and String((typed_turns[0] as Dictionary).get("heard", "")) == ScriptWalk.RECEIVER
 		and String(typed_turns[0]["storm"]) == "popcorn" and String(typed_turns[1]["storm"]) == "surf",
 		"the receiver opens on the storm it last opened on, Io-B's before any (%s)" % str(typed_turns.map(func(a: Dictionary) -> String: return String(a.get("storm", "")))))
 	var said_council: Array = actions.filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "receiver")
@@ -805,7 +806,7 @@ func _init() -> void:
 		print("dispatch_script_unit: ALL OK (%d words, %d actions)" % [spoken.size(), actions.size()])
 		quit(0)
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("dispatch_script_unit: FAIL  " + f)
 		quit(1)
 
@@ -898,7 +899,8 @@ func _grid_down() -> void:
 	var odd := DispatchScript.parse("<!-- speaker: Control -->\n\nHi.\n\n<!-- power: dim -->\n\n<!-- environment: beams sideways -->\n\n<!-- play (phone): x.mp4 -->\n\n<!-- play (tv, mono): x.mp4 -->\n\nThere.\n")
 	var oa: Array = odd["actions"]
 	var ow := str(odd["warnings"])
-	_ok(oa.size() == 1 and String(oa[0]["kind"]) == "play" and bool(oa[0].get("mono", false)) and ow.contains("power: dim")
+	_ok(oa.size() == 1 and String(oa[0]["kind"]) == "play" and bool((oa[0] as Dictionary).get("mono", false))
+		and ow.contains("power: dim")
 		and ow.contains("environment: beams sideways") and ow.contains("play (phone)"),
 		"the controls: a power neither on nor off, an element neither on nor off and a film on no screen are warned of and do nothing (%s)" % ow)
 
@@ -947,8 +949,8 @@ func _browsing() -> void:
 		and String(acts[acts.find(posts[0]) + 1]["kind"]) == "sent" and int(acts[acts.find(posts[0]) + 1]["after"])
 			== int(posts[0]["to"])
 		and is_equal_approx(float(acts[acts.find(posts[0]) + 1]["rest"]), TabletPart.TABLET_SENT)
-		and bool(doc_pages[7].get("reply", false)) and bool(doc_pages[8].get("reply", false))
-			and not bool(doc_pages[0].get("reply", false))
+		and bool((doc_pages[7] as Dictionary).get("reply", false)) and bool((doc_pages[8] as Dictionary).get("reply", false))
+			and not bool((doc_pages[0] as Dictionary).get("reply", false))
 		and int(acts[at[13]]["behind"]) == int(acts[at[12]]["behind"]),
 		"reply: tablet types the room's next words into the page's message box, still said, and the voice waits for it to be sent; the page loaded again keeps its box and adds nothing behind it")
 	var lost := DispatchScript.parse("<!-- speaker: Control -->\n\n<!-- back -->\n\n<!-- new tab -->\n\n<!-- tablet -->\n\n<!-- new tab -->\n\n"

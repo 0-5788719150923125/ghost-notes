@@ -123,7 +123,7 @@ func _run() -> void:
 		if j.parse(FileAccess.get_file_as_string(design_path)) == OK:
 			skin = j.data
 	var the_acts := acts()
-	for f in [["table.json", table], ["acts.json", the_acts], ["skin.json", skin]]:
+	for f: Variant in [["table.json", table], ["acts.json", the_acts], ["skin.json", skin]]:
 		var h := FileAccess.open(DIR.path_join(String(f[0])), FileAccess.WRITE)
 		h.store_string(JSON.stringify(f[1]))
 		h.close()
@@ -137,10 +137,10 @@ func _run() -> void:
 	var cards: Array = []
 	var passages: Array = []
 	var natural := {}
-	for ad in the_acts["acts"]:
+	for ad: Variant in the_acts["acts"]:
 		var b := str(int((ad as Dictionary)["beat"]))
 		natural[b] = float(natural.get(b, 0.0)) + Skins.act_natural(ad, skin, table)
-	for m in TableProducer.choreography(plan, cards):
+	for m: Dictionary in TableProducer.choreography(plan, cards):
 		var text := ""
 		var say := String(m.get("say", ""))
 		if not say.is_empty():
@@ -177,10 +177,10 @@ func _run() -> void:
 	for n in tm._work.notes:
 		print("paint_look_probe: note - %s" % n)
 	if tm._tw.paint != null:
-		for sd in tm._tw.paint.skins:
+		for sd: Variant in tm._tw.paint.skins:
 			print("paint_look_probe: skin %s/%s %s mm, %d elements designed, %d laid" % [sd["name"], sd["part"], sd["frame"],
 				((sd["design"] as Dictionary).get("elements", []) as Array).size(), (sd["items"] as Dictionary).size()])
-			for id in sd["items"]:
+			for id: Variant in sd["items"]:
 				print("paint_look_probe:   %-14s laid %s" % [id, (sd["items"][id] as Dictionary).get("span", "-")])
 	# ...the first loads (`--loads N`): each moment a sponge is pressed hardest into its paint, found by posing the work alone
 	if loads > 0 and tm._tw.paint != null:
@@ -190,8 +190,8 @@ func _run() -> void:
 		while tt < 900.0 and times.size() < loads:
 			tm._work.tick(tt)
 			var by := 0.0
-			for ch in tm._tw.paint.tools:
-				for sp in (tm._tw.paint.tools[ch] as Dictionary).get("sponges", []):
+			for ch: Variant in tm._tw.paint.tools:
+				for sp: Variant in (tm._tw.paint.tools[ch] as Dictionary).get("sponges", []):
 					var v: Variant = ((sp as Dictionary)["mat"] as ShaderMaterial).get_shader_parameter("flat_by")
 					by = maxf(by, (v as Vector3).x if v is Vector3 else 0.0)
 			if by < was and rising and was > 0.0:
@@ -201,11 +201,11 @@ func _run() -> void:
 			was = by
 			tt += 0.05
 	if times.is_empty() and clip.y <= clip.x:
-		for r in tm._work.runs:
+		for r: Variant in tm._work.runs:
 			var a: Dictionary = tm._work.acts[int((r as Dictionary)["i"])]
 			# ...while it paints: an act slowed only so far, then resting, paints in about its natural length
 			var busy := minf(float(r["t1"]) - float(r["t0"]), float(a.get("_natural", 1e9)) * WorkPaint.SLOW_MOST)
-			for u in [0.4, 0.75, 1.0]:
+			for u: Variant in [0.4, 0.75, 1.0]:
 				times.append(float(r["t0"]) + busy * u)
 			print("paint_look_probe: %-12s %6.1f s to %6.1f s (natural %.0f s)"
 				% [String(a["name"]), float(r["t0"]), float(r["t1"]), float(a.get("_natural", 0.0))])
@@ -217,7 +217,7 @@ func _run() -> void:
 	times.sort()
 	var frame := 0
 	var step := 0
-	for want in times:
+	for want: Variant in times:
 		# a long jump is a scrub: it lands where a play would (the work is a function of time)
 		if float(want) - t > 20.0:
 			t = float(want) - 2.0

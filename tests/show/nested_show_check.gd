@@ -6,7 +6,8 @@ extends Node
 ##   tests/run_boot_probe.sh tests/show/nested_show_check.gd 120
 ##
 ## - Begun at a moment, it has its own Director, song and viewport: a scene of its own in its own viewport; the session's Director
-##   is still the show that is up, nothing added to the Master bus (the control: a session's Spectrum adds its analyzer there).
+##   is still the show that is up, nothing added to the Master bus, and its song is on the mixer's track for what the show makes
+##   (the control: a session's song is on the show's own track, [Mixer]).
 ## - Its clock is the one handed; a clock gone back past BACK starts a seeded show again (a new Director) and walks a written one
 ##   there (the same Director), one going on keeps it, and one a little behind the last holds it where it is (the control: on
 ##   again, it goes on); its Director and song are stepped by its host alone (the control: a Director told not to process before
@@ -20,6 +21,7 @@ extends Node
 
 const FixtureAudio := preload("res://tests/fixture_audio.gd")
 const NESTED := "res://src/show/nested_show.gd"
+const DirectorScript := preload("res://src/show/director.gd")
 
 var _fails: Array = []
 
@@ -45,27 +47,27 @@ func _run() -> void:
 	add_child(show)
 	show.call("play_at", 1.0, 1.0 / 30.0, true, true, false)
 	await get_tree().process_frame
-	var inner = show.get("_show")
+	var inner: DirectorScript = show.get("_show")
 	var vp: SubViewport = show.get("_vp")
 	var scenes := vp.find_children("*", "GhostScene", true, false) if vp != null else []
 	_ok(inner != null and inner != Director and bool(inner.nested) and not scenes.is_empty() and vp.own_world_3d,
 		"begun, it has a Director of its own and a scene in a viewport of its own (%d)" % scenes.size())
 	var kept := AudioServer.get_bus_effect_count(0) == effects
+	var nested_song: Node = show.get("_song")
+	var made_on := (nested_song.get("_player") as AudioStreamPlayer).bus if nested_song != null else &""
 	var session: Node = (load("res://src/audio/spectrum.gd") as GDScript).new()
 	add_child(session)
-	var added := AudioServer.get_bus_effect_count(0) > effects
+	var session_on := (session.get("_player") as AudioStreamPlayer).bus
 	session.free()
-	while AudioServer.get_bus_effect_count(0) > effects:
-		AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
-	_ok(ShowFeed.playing() == Director and kept and added,
-		"the session's Director is still the show that is up, and nothing is added to the Master bus (the control: a session's song adds its analyzer)")
+	_ok(ShowFeed.playing() == Director and kept and made_on == Mixer.bus(&"made") and session_on == Mixer.bus(&"show"),
+		"the session's Director is still the show that is up, nothing is added to the Master bus, and its song is on the track for what the show makes (%s; the control: a session's song is on the show's own, %s)" % [made_on, session_on])
 	_ok(absf(float(inner.show_time()) - 1.0) < 0.01, "its clock is the one handed (%.3f)" % float(inner.show_time()))
 	show.call("play_at", 2.0, 1.0 / 30.0, true, true, false)
 	var same: bool = show.get("_show") == inner
 	show.call("play_at", 0.5, 1.0 / 30.0, true, true, false)
-	_ok(same and show.get("_show") != inner and absf(float(show.get("_show").show_time()) - 0.5) < 0.01,
+	_ok(same and show.get("_show") != inner and absf(float((show.get("_show") as DirectorScript).show_time()) - 0.5) < 0.01,
 		"a clock going on keeps its show; gone back, it starts again from there")
-	_ok(not show.get("_show").is_processing() and not show.get("_song").is_processing(),
+	_ok(not (show.get("_show") as Node).is_processing() and not (show.get("_song") as Node).is_processing(),
 		"its Director and song are stepped by its host alone, never on their own")
 	var loose: Node = (load("res://src/show/director.gd") as GDScript).new()
 	loose.set_process(false)
@@ -75,13 +77,13 @@ func _run() -> void:
 	loose.free()
 	# a clock read a little behind the last (a reading's, re-based as its audio is mixed) holds it where it is
 	show.call("play_at", 1.0, 1.0 / 30.0, true, true, false)
-	var at_one := float(show.get("_show").show_time())
+	var at_one := float((show.get("_show") as DirectorScript).show_time())
 	show.call("play_at", 0.98, 1.0 / 30.0, true, true, false)
-	var behind := float(show.get("_show").show_time())
+	var behind := float((show.get("_show") as DirectorScript).show_time())
 	show.call("play_at", 1.02, 1.0 / 30.0, true, true, false)
-	_ok(is_equal_approx(behind, at_one) and absf(float(show.get("_show").show_time()) - 1.02) < 0.001,
+	_ok(is_equal_approx(behind, at_one) and absf(float((show.get("_show") as DirectorScript).show_time()) - 1.02) < 0.001,
 		"a clock a little behind the last holds it where it is (%.3f), and on again it goes on (the control, %.3f)"
-			% [behind, float(show.get("_show").show_time())])
+			% [behind, float((show.get("_show") as DirectorScript).show_time())])
 	# a written show gone back (round again on a loop) is walked there: the same Director, the entry then
 	var board := Storyboard.from_data({"loop": true, "bookend": false, "sequence": [
 		{"scene": "stage", "hold": 2.0, "cast": []}, {"scene": "stage", "hold": 2.0, "cast": []}]}, "loop")
@@ -92,14 +94,14 @@ func _run() -> void:
 	while t < 2.5:
 		written.call("play_at", t, 1.0 / 30.0, true, true, false)
 		t += 1.0 / 30.0
-	var walker = written.get("_show")
+	var walker: DirectorScript = written.get("_show")
 	var second := int(walker.get("_manual_i"))
 	written.call("play_at", 0.3, 1.0 / 30.0, true, true, false)
 	_ok(second == 1 and written.get("_show") == walker and int(walker.get("_manual_i")) == 0,
 		"a written show gone back is walked there by its own Director (entry %d -> %d)" % [second, int(walker.get("_manual_i"))])
 	written.free()
 	# its song: heard while asked, held while held, silent once nobody asks
-	var player: AudioStreamPlayer = show.get("_song").get("_player")
+	var player: AudioStreamPlayer = (show.get("_song") as Node).get("_player")
 	_ok(player.playing, "its song plays while it is asked for and heard")
 	show.call("play_at", 0.6, 1.0 / 30.0, true, true, true)
 	_ok(player.stream_paused, "...holds while the show is held")
@@ -126,7 +128,7 @@ func _run() -> void:
 		print("nested_show_check: ALL OK")
 		get_tree().quit(0)
 		return
-	for f in _fails:
+	for f: Variant in _fails:
 		print("nested_show_check: FAIL  " + String(f))
 	get_tree().quit(1)
 

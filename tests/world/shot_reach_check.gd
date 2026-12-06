@@ -57,7 +57,7 @@ func _run() -> void:
 		_box("bowl", [10, 5, 10], [0, -22])]
 	_build({"materials": MATERIALS, "things": things}, null)
 	var out := {}
-	for th in format._things_part.on_table:
+	for th: Variant in format._things_part.on_table:
 		out[String((th as Dictionary)["name"])] = ShotReach.shown((th as Dictionary)["rect"]) < ShotReach.OUT
 	_ok(out.get("jar", false) and out.get("screen", false) and out.get("candle", false) and not out.get("bowl", true),
 		"the fixture: the jar, the screen and the candle stand out of the shot, the bowl in it (%s)" % str(out))
@@ -113,7 +113,7 @@ func _build(table: Dictionary, acts: Variant) -> void:
 
 
 func _node(name: String) -> Node3D:
-	for th in format._things_part.on_table:
+	for th: Variant in format._things_part.on_table:
 		if String((th as Dictionary)["name"]) == name:
 			return (th as Dictionary)["node"]
 	return null

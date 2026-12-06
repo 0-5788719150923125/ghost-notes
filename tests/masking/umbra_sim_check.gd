@@ -60,7 +60,7 @@ func _initialize() -> void:
 	var t := 0.0
 	for step in 45:
 		var mat: ShaderMaterial = rects[ping].material
-		mat.set_shader_parameter("u_prev", vps[1 - ping].get_texture())
+		mat.set_shader_parameter("u_prev", (vps[1 - ping] as SubViewport).get_texture())
 		mat.set_shader_parameter("u_region", rtex)
 		mat.set_shader_parameter("u_dt", 0.033)
 		mat.set_shader_parameter("u_reset", 1 if step == 0 else 0)
@@ -91,7 +91,7 @@ func _initialize() -> void:
 		ping = 1 - ping
 		t += 0.033
 
-	var img: Image = vps[1 - ping].get_texture().get_image()
+	var img: Image = (vps[1 - ping] as SubViewport).get_texture().get_image()
 	print("field %dx%d fmt=%d" % [img.get_width(), img.get_height(), img.get_format()])
 	var probes := {
 		"ghost head    ": Vector2(1.10 / 1.7778, 0.16),
@@ -103,7 +103,7 @@ func _initialize() -> void:
 	}
 	var worst := 0.0
 	var under := 0.0
-	for k in probes:
+	for k: String in probes:
 		var p: Vector2 = probes[k]
 		var c: Color = img.get_pixel(int(p.x * float(W)), int(p.y * float(H)))
 		print("  %s mass=%.3f essence=%.3f guard=%.3f" % [k, c.r, c.g, c.a])

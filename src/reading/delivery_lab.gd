@@ -226,6 +226,8 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_color_override("font_color", Color(0.55, 0.95, 0.75, 0.9))
 	outer.add_child(_status)
+	if section.cast != null and section.cast.panel != null:
+		section.cast.panel.testing_changed.connect(_show_playing)
 
 
 func _label(t: String, size_: int) -> Label:
@@ -272,9 +274,8 @@ func _close() -> void:
 	hide()
 
 
-func _process(_delta: float) -> void:
-	if not visible:
-		return
+## The two buttons say which of this Lab's tests plays ([signal ReadingPanel.testing_changed]).
+func _show_playing(_on := false) -> void:
 	if _playing != "" and not section.cast.panel.testing():
 		_playing = ""
 	_said_b.text = "As said ■" if _playing == "said" else "As said"
@@ -565,8 +566,8 @@ func _renamed() -> void:
 func _play(which: String) -> void:
 	var panel := section.cast.panel
 	if _playing == which and panel.testing():
-		panel.stop_testing()
 		_playing = ""
+		panel.stop_testing()
 		return
 	var text := passage() if which == "said" else DeliveryHearing.plain_of(passage())
 	var plan := ReadingPlan.make(text, "", panel._plan_ask(text))
@@ -575,6 +576,7 @@ func _play(which: String) -> void:
 		return
 	panel.audition_chunks(plan["chunks"], _voice_name())
 	_playing = which if panel.testing() else ""
+	_show_playing()
 	if _playing.is_empty():
 		_say("The voice is not ready yet.")
 

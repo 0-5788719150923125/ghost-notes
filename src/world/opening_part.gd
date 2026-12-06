@@ -143,18 +143,16 @@ func opening_from() -> float:
 
 ## The focus pull at show time [param now] (0 the intro's blur, 1 sharp).
 func focus_at(now: float) -> float:
-	var w := format.words_followed()
+	var w := format.held_words()
 	var at := opening_from()
-	var pull := ShowOpening.pull(ShowOpening.style_of(format.feed.opening, bool(w.get("midway", false))), now, at,
-		int(w.get("heard_n", 0)) > 0)
+	var pull := ShowOpening.pull(ShowOpening.style_of(format.feed.opening, w.midway), now, at, w.heard_n > 0)
 	return spine_st.pull(now, at) if spine_st != null else pull
 
 
 ## How far up the name is at show time [param now] (0-1).
 func title_alpha_at(now: float) -> float:
-	var w := format.words_followed()
-	return ShowOpening.title_alpha(ShowOpening.style_of(format.feed.opening, bool(w.get("midway", false))), now, opening_from(),
-		int(w.get("heard_n", 0)) > 0)
+	var w := format.held_words()
+	return ShowOpening.title_alpha(ShowOpening.style_of(format.feed.opening, w.midway), now, opening_from(), w.heard_n > 0)
 
 
 ## Where the opening's settle before the first word begins (show time, s): INF until the first word is heard.

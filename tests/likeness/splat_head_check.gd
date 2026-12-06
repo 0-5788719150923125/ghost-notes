@@ -267,7 +267,7 @@ func _reference(h: Dictionary, arr: Dictionary, shift: Vector3, transposed: bool
 		for x in SIZE:
 			var c := Vector3.ZERO
 			var px := Vector2(x + 0.5, y + 0.5)
-			for sh in shapes:
+			for sh: Variant in shapes:
 				var d: Vector2 = px - sh["mean"]
 				var v1: Vector2 = sh["v1"]
 				if absf(d.dot(v1)) > float(sh["r1"]) or absf(d.dot(Vector2(-v1.y, v1.x))) > float(sh["r2"]):

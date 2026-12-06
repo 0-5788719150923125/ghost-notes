@@ -53,7 +53,7 @@ func _run() -> void:
 	vp.add_child(fmt)
 	# steady: the box drifts a little a meter in front of the eye
 	var steady := _render(fmt, DIR.path_join("steady.json"), func(t: float) -> Vector3: return Vector3(0.02 * sin(t), 0.0, -1.0), false)
-	_ok(bool(steady["after"].get("audited", false)) and (steady["after"]["findings"] as Array).is_empty()
+	_ok(bool((steady["after"] as Dictionary).get("audited", false)) and (steady["after"]["findings"] as Array).is_empty()
 		and int(steady["after"]["frames"]) > 100
 		and RenderAudit.line(steady["after"]).begins_with("Show audit: clean"),
 		"a steady show: audited, nothing found, said clean (%s)" % RenderAudit.line(steady["after"]))
@@ -61,8 +61,9 @@ func _run() -> void:
 	var whipped := _render(fmt, DIR.path_join("whipped.json"),
 		func(t: float) -> Vector3: return Vector3(-0.6 + clampf(t - 1.0, 0.0, 0.3) * 4.0, 0.0, -1.5), true)
 	var line := RenderAudit.line(whipped["after"])
-	_ok(not (whipped["during"].get("findings", []) as Array).is_empty(),
-		"the finding is in the file while the render goes on (%d)" % (whipped["during"].get("findings", []) as Array).size())
+	_ok(not ((whipped["during"] as Dictionary).get("findings", []) as Array).is_empty(),
+		"the finding is in the file while the render goes on (%d)"
+			% ((whipped["during"] as Dictionary).get("findings", []) as Array).size())
 	_ok(line.contains("Too fast") and line.contains("brush") and line.contains("0:01") and line.contains("m/s")
 		and not RenderAudit.line(steady["after"]).contains("Too fast"),
 		"the line names the rule, the thing, when and how much: %s (control: the steady show's names nothing)" % line)

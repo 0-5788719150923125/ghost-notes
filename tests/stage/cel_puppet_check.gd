@@ -2,10 +2,11 @@ extends SceneTree
 
 ## Test for a character's key poses read ([PoseBank]) and held from keys ([CelPuppet]), on a made bank, out of the tree: a
 ## standing painting 40 x 100 px (its feet at 20, 95, its head found at 20, 15 half as big as painted apart), an explaining one
-## whose head was not found, a pointing one whose open mouth the bank laid on its own features (no shut eyes laid there), and
-## stickers of its mouth open and its eyes shut; it stands 90 px tall in them.
+## whose head was not found, a pointing one whose open mouth the bank laid on its own features (no shut eyes laid there), a
+## walking one in profile with its view's own painted mouths laid on it (wide, and its eyes shut), and stickers of its mouth open
+## and its eyes shut; it stands 90 px tall in them.
 ##
-## - IT READS WHOLE: the three paintings and both stickers, its chin from its standing head; a bank naming a picture it has not
+## - IT READS WHOLE: the four paintings and all four stickers, its chin from its standing head; a bank naming a picture it has not
 ##   reads with an error (CONTROL).
 ## - IT SHOWS THE PAINTING OF ITS POSE: explaining shows the explaining painting; a pose it has no painting of shows it standing
 ##   (CONTROL: standing keyed shows standing too, explaining never).
@@ -17,6 +18,9 @@ extends SceneTree
 ## - NO STICKERS WHERE ITS HEAD WAS NOT FOUND: explaining, its mouth open lays nothing.
 ## - A STICKER LIES WHERE THE BANK LAID IT on that painting: pointing, the open mouth's corner on (30, 40) of the painting and
 ##   half as big; its eyes shut lay nothing, the bank having laid none there (CONTROL: standing, they are laid).
+## - A VIEW'S PAINTED MOUTHS SAY THE SOUND: walking in profile, the sound said with a wide mouth lays its view's wide mouth and
+##   shut eyes its view's; one said with a mouth it has none for lays nothing, its painting's own mouth said for it (CONTROL:
+##   standing, which has none painted, the same sound lays the open mouth by how far the jaw is).
 ## - NO STATE OF ITS OWN: the same moment reached from two others is drawn the same.
 ##
 ##     godot --headless --path . --script tests/stage/cel_puppet_check.gd
@@ -30,7 +34,7 @@ func _initialize() -> void:
 	var bank := PoseBank.read_now(folder)
 
 	# IT READS WHOLE
-	_check(bank.ok() and bank.cels.size() == 3 and bank.stickers.size() == 2,
+	_check(bank.ok() and bank.cels.size() == 4 and bank.stickers.size() == 4,
 		"it reads whole: %d paintings, %d stickers (%s)" % [bank.cels.size(), bank.stickers.size(), bank.error])
 	_check(is_equal_approx(bank.chin, 0.16), "its chin from its standing head (%.2f)" % bank.chin)
 	var bad := PoseBank.read_now(_make(scratch.get_current_dir().path_join("broken").path_join(PoseBank.DIR), false))
@@ -106,6 +110,27 @@ func _initialize() -> void:
 	puppet.pose(talking, Vector2(500, 800), 180.0)
 	_check(eyes.visible, "CONTROL: standing, the shut eyes are laid")
 
+	# A VIEW'S PAINTED MOUTHS SAY THE SOUND
+	var walking := _pose("walk_1@profile")
+	walking.mouth = 0.3
+	walking.shape = "wide"
+	walking.eyes = 0.9
+	puppet.pose(walking, Vector2(500, 800), 180.0)
+	_check(mouth.visible and String(mouth.get_meta(&"key", "")) == "profile_mouth_wide.png",
+		"walking in profile, a wide sound lays its view's wide mouth (%s)" % String(mouth.get_meta(&"key", "")))
+	_check(eyes.visible and String(eyes.get_meta(&"key", "")) == "profile_eyes_shut.png",
+		"and shut eyes its view's (%s)" % String(eyes.get_meta(&"key", "")))
+	walking.shape = "round"
+	puppet.pose(walking, Vector2(500, 800), 180.0)
+	_check(not mouth.visible, "a sound it has no painted mouth for lays nothing: its painting's own mouth is said")
+	var at_ease := _pose("stand")
+	at_ease.mouth = 0.3
+	at_ease.shape = "wide"
+	puppet.pose(at_ease, Vector2(500, 800), 180.0)
+	_check(mouth.visible and String(mouth.get_meta(&"key", "")) == "mouth_open.png",
+		"CONTROL: standing, with none painted, the same sound lays the open mouth by its jaw (%s)"
+		% String(mouth.get_meta(&"key", "")))
+
 	# NO STATE OF ITS OWN
 	puppet.pose(said, Vector2(500, 800), 180.0)
 	puppet.pose(talking, Vector2(500, 800), 180.0)
@@ -131,6 +156,9 @@ func _make(folder: String, whole: bool) -> String:
 	_picture(folder.path_join("cels/point.png"), Vector2i(70, 100))
 	_picture(folder.path_join("mouth_open.png"), Vector2i(6, 4))
 	_picture(folder.path_join("eyes_shut.png"), Vector2i(8, 3))
+	_picture(folder.path_join("cels/walk.png"), Vector2i(50, 100))
+	_picture(folder.path_join("profile_mouth_wide.png"), Vector2i(5, 6))
+	_picture(folder.path_join("profile_eyes_shut.png"), Vector2i(4, 3))
 	var bank := {"tall": 90, "cels": {
 		"stand": {"image": "cels/stand.png", "ground": [20, 95], "head": {"at": [20, 15], "up": [0, -1], "size": 10},
 			"face": {"at": [20, 15], "scale": 0.5, "turn": 0.0, "fits": true}},
@@ -139,9 +167,15 @@ func _make(folder: String, whole: bool) -> String:
 			"fits": false}},
 		"point": {"image": "cels/point.png", "ground": [30, 95], "head": {"at": [30, 15], "up": [0, -1], "size": 10},
 			"face": {"at": [30, 15], "scale": 0.5, "turn": 0.0, "fits": true,
-				"stickers": {"mouth_open": [30, 40, 0.5, 0, 0, 0.5], "mouth_match": 0.8, "eyes_match": 0.3}}}},
+				"stickers": {"mouth_open": [30, 40, 0.5, 0, 0, 0.5], "mouth_match": 0.8, "eyes_match": 0.3}}},
+		"walk_1@profile": {"image": "cels/walk.png", "ground": [25, 95], "head": {"at": [28, 15], "up": [0, -1], "size": 10},
+			"face": {"at": [28, 15], "scale": 1.0, "turn": 0.0, "fits": true,
+				"stickers": {"profile/mouth_wide": [26, 20, 1, 0, 0, 1], "profile/eyes_shut": [27, 12, 1, 0, 0, 1],
+					"profile/mouth_match": 0.9}}}},
 		"face": {"anchor": [10, 10], "stickers": {"mouth_open": {"image": "mouth_open.png", "at": [7, 14]},
-			"eyes_shut": {"image": "eyes_shut.png", "at": [6, 8]}}}}
+			"eyes_shut": {"image": "eyes_shut.png", "at": [6, 8]},
+			"profile/mouth_wide": {"image": "profile_mouth_wide.png", "at": [8, 14]},
+			"profile/eyes_shut": {"image": "profile_eyes_shut.png", "at": [8, 8]}}}}
 	var w := FileAccess.open(folder.path_join(PoseBank.FILE), FileAccess.WRITE)
 	w.store_string(JSON.stringify(bank))
 	w.close()

@@ -59,10 +59,6 @@ var design := {}
 var _shapes := {}                # picture key -> width / height of its painting
 
 
-func instructions() -> String:
-	return say("instructions")
-
-
 func _words() -> Dictionary:
 	return {"most": PopupDesign.MOST, "wait_most": WAIT_MOST, "least": BoundBookPart.COVER_LEAST}
 
@@ -71,10 +67,6 @@ func _refuse(_name: String) -> Dictionary:
 	if _note_words().is_empty():
 		return {"error": reply("closed")}
 	return {}
-
-
-func _no_tool(name: String) -> Dictionary:
-	return {"error": reply("no_tool", {"name": name})}
 
 
 ## The note's words as they stand, "" once it is closed.

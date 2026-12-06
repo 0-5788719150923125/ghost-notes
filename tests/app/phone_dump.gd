@@ -22,7 +22,7 @@ func _init() -> void:
 	print("text: %s" % text)
 	print("%-5s %-6s %-7s %8s  %8s %8s %8s   %s" % [
 		"phone", "t0", "dur_ms", "rms_dB", "0-1k", "1-3k", "3-8k", "word"])
-	for ph in res.phones:
+	for ph: Variant in res.phones:
 		var a := int(float(ph.t0) * Voice_.SR)
 		var b := mini(int(float(ph.t1) * Voice_.SR), pcm.size())
 		if b - a < 8:
@@ -32,7 +32,7 @@ func _init() -> void:
 			ph.p, ph.t0, (float(ph.t1) - float(ph.t0)) * 1000.0,
 			_db(r), _db(sqrt(_band(pcm, a, b, 200.0, 1000.0))),
 			_db(sqrt(_band(pcm, a, b, 1000.0, 3000.0))),
-			_db(sqrt(_band(pcm, a, b, 3000.0, 8000.0))), ph.get("word", -1)])
+			_db(sqrt(_band(pcm, a, b, 3000.0, 8000.0))), (ph as Dictionary).get("word", -1)])
 	Voice_.write_wav(OUT_DIR + "/phone_dump.wav", pcm)
 	print("-> %s/phone_dump.wav" % OUT_DIR)
 	quit()

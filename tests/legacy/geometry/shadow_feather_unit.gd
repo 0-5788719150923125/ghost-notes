@@ -26,7 +26,7 @@ func _init() -> void:
 		quit(0)
 	else:
 		print("shadow_feather_unit: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 		quit(1)
 
@@ -138,7 +138,7 @@ func _round_silhouette() -> void:
 	var l := Vector3(0.02, 1.0, 0.02).normalized()
 	var r := 0.6
 	var res := []
-	for round_ in [false, true]:
+	for round_: Variant in [false, true]:
 		var sf := ShadowField.new()
 		sf.build(l, Vector3(-half, -relief, -half), Vector3(half, relief + 1.4, half), 128)
 		sf.add_box(Vector3(0, 1.0, 0), Vector3.UP, Vector3.RIGHT, Vector3.BACK, r, 0.2, round_)

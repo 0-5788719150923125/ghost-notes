@@ -66,9 +66,8 @@ func _init() -> void:
 		if not visible:
 			for sec: Variant in _sections:
 				(sec as ShelfSection).prepare_pictures([]))
-	_player = AudioStreamPlayer.new()
+	_player = Mixer.player(&"alone", self)
 	_player.finished.connect(func() -> void: _playing = "")
-	add_child(_player)
 	var bg := PanelContainer.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
@@ -241,10 +240,12 @@ func _fill() -> void:
 			if sec.category() != String(cat):
 				continue
 			var all := sec.offers()
+			var one := sec.shelves().size() == 1
 			for s: Variant in sec.shelves():
 				var sd: Dictionary = s
 				var key := "%d:%s" % [i, String(sd["key"])]
-				var n := all.filter(func(o: Dictionary) -> bool: return String(o.get("shelf", "")) == String(sd["key"])).size()
+				var n := all.size() if one else \
+					all.filter(func(o: Dictionary) -> bool: return String(o.get("shelf", "")) == String(sd["key"])).size()
 				var b := Button.new()
 				b.text = "%s (%d)" % [String(sd["label"]), n]
 				b.tooltip_text = String(sd.get("tip", ""))
@@ -278,11 +279,13 @@ func _fill() -> void:
 	_count = offers.size()
 	_version = _versions()
 	var shelf := _tab.get_slice(":", 1) if not _tab.is_empty() else ""
+	# (a section with one shelf stands every offer on it: [method ShelfSection.shelves])
+	var one := sec != null and sec.shelves().size() == 1
 	var words := _filter.text.strip_edges().to_lower().split(" ", false)
 	var shown := 0
 	for o: Variant in offers:
 		var od: Dictionary = o
-		if String(od.get("shelf", "")) != shelf:
+		if not one and String(od.get("shelf", "")) != shelf:
 			continue
 		var said := ("%s %s %s" % [String(od.get("name", "")), String(od.get("line", "")), String(od.get("tip", ""))]).to_lower()
 		if not Array(words).all(func(w: String) -> bool: return said.contains(w)):
@@ -394,6 +397,12 @@ func _button(text: String, tip: String, off: bool, pressed: Callable) -> Button:
 
 ## The entry of offer [param key] of [param sec], called [param name], opened whole in 3D ([PropViewer]).
 func look_at(sec: ShelfSection, key: String, name: String) -> void:
+	if sec is ShelfUnion:
+		var at := (sec as ShelfUnion).part_of(key)
+		if at.is_empty():
+			return
+		sec = at[0]
+		key = String(at[1])
 	if _viewer == null or not is_instance_valid(_viewer):
 		_viewer = PropViewer.new()
 		add_child(_viewer)

@@ -51,18 +51,18 @@ func _init() -> void:
 		"a flame five times as tall is drawn so, its light higher, farther and brighter (control: a candle's)")
 	_ok((l5.shadow_caster_mask & Flame.UNDER) == 0 and (l5.light_cull_mask & Flame.UNDER) != 0,
 		"a flame's light lights what stands close under it and takes no shadow from it")
-	for n in small + tall + [l1, l5]:
+	for n: Variant in small + tall + [l1, l5]:
 		(n as Node).free()
 	# close under the flame
 	var under := {}
-	for sd in torch["solids"]:
+	for sd: Variant in torch["solids"]:
 		var nm := String(((sd["part"] as Dictionary).get("work", {}) as Dictionary).get("name", "head"))
 		var mesh: MeshInstance3D = (sd["meshes"] as Array)[0]
 		under[nm] = Flame.under(mesh, torch["wicks"], torch["flames"])
 	_ok(under.get("cord") == true, "a cord round a torch's burning head stands close under its flame (%s)" % str(under))
 	_ok(under.get("cage") == false and under.get("foot") == false,
 		"controls: a cage rising past the flame and the foot throw their shadows (%s)" % str(under))
-	for b in [torch, candle]:
+	for b: Variant in [torch, candle]:
 		((b as Dictionary)["node"] as Node).free()
 	print("flame_size_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)

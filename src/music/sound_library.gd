@@ -3,27 +3,15 @@ class_name SoundLibrary
 
 ## SoundLibrary - sound effects kept to use on any note (next/music.md; [SoundEffects]): the library's `sounds` shelf
 ## ([Library]), one sound a pair of files - `<slug>.json` (`{name, words, patch}`, the patch as its designer left it, a recipe
-## of play `patch`, [method SoundEffects.migrated]) and
-## `<slug>.wav` (it made into sound, to hear on the shelf). Kept by a person's choice, never automatically; used on a mark, its
-## patch is copied in as a new version of that mark's sound.
+## of play `patch`, [method SoundEffects.migrated]) and `<slug>.wav` (it made into sound, to hear on the shelf). Kept by a
+## person's choice, never automatically; used on a mark, its patch is copied in as a new version of that mark's sound.
 
 const SHELF := "sounds"
-
-## Moves whenever the shelf is written: the Dex reads it again.
-static var version := 0
-
-
-## The shelf's folder, absolute.
-static func dir() -> String:
-	return Library.shelf(SHELF)
+## The shelf: a sound a file, what it sounds like beside it ([Library]).
+static var shelf := Library.new(SHELF, _file_entry, PackedStringArray([".wav"]))
 
 
-## Every sound kept, sorted by name: each `{name, words, patch, file, wav}`.
-static func entries() -> Array:
-	return Files.entries(dir(), _file_entry)
-
-
-## The sound kept in the file at [param path], {} for none (no patch).
+## The sound kept in the file at [param path], {} for none (no patch): with `wav`, where its sound is.
 static func _file_entry(path: String) -> Dictionary:
 	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not (j is Dictionary) or not ((j as Dictionary).get("patch") is Dictionary):
@@ -36,44 +24,15 @@ static func _file_entry(path: String) -> Dictionary:
 	return e
 
 
-## The kept sound named [param name], {} for none.
-static func find(name: String) -> Dictionary:
-	for e: Variant in entries():
-		if String((e as Dictionary).get("name", "")) == name:
-			return e
-	return {}
-
-
 ## [param patch] kept as [param name] (said by [param words]), its sound [param wav] beside it. "" kept, else why not.
 static func keep(name: String, words: String, patch: Dictionary, wav: String) -> String:
-	if not Library.writable():
-		return "this session is read-only"
 	var n := name.strip_edges()
 	if n.is_empty() or patch.is_empty():
 		return "nothing to keep"
-	DirAccess.make_dir_recursive_absolute(dir())
-	var slug := n.to_lower().replace(" ", "-").validate_filename().left(48)
-	var path := dir().path_join(slug + ".json")
-	if not Files.write_text(path, JSON.stringify({"name": n, "words": words, "patch": patch}, "\t")).is_empty():
-		return "could not write " + path
-	if FileAccess.file_exists(wav):
-		Files.copy(wav, dir().path_join(slug + ".wav"))
-	version += 1
-	return ""
-
-
-## The kept sound [param name] taken off the shelf, to the trash. "" done, else why not.
-static func remove(name: String) -> String:
-	if not Library.writable():
-		return "this session is read-only"
-	var e := find(name)
-	if e.is_empty():
-		return "no sound is kept as %s" % name
-	Library.trash(String(e["file"]))
-	if FileAccess.file_exists(String(e["wav"])):
-		Library.trash(String(e["wav"]))
-	version += 1
-	return ""
+	var err := shelf.write(n, {"name": n, "words": words, "patch": patch})
+	if err.is_empty() and FileAccess.file_exists(wav):
+		Files.copy(wav, shelf.where(shelf.find(n)).get_basename() + ".wav")
+	return err
 
 
 ## A name for a sound said by [param words]: its first few words.

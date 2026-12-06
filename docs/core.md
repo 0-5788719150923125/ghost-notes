@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-17 scripts, 4,145 lines; the aim is under 5,000.
+17 scripts, 4,168 lines; the aim is under 5,000.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -18,7 +18,7 @@
 | [`FrontMatter`](#frontmatter) | 378 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
-| [`KeptVersions`](#keptversions) | 178 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
+| [`KeptVersions`](#keptversions) | 201 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
 | [`macros`](#macros) | 263 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: ... |
 | [`Manuscript`](#manuscript) | 579 | what a chapter file says about itself, beyond the words to be read. |
 | [`Registry`](#registry) | 61 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
@@ -139,7 +139,7 @@ Offers `size_of`.
 
 ## KeptVersions
 
-[`src/core/kept_versions.gd`](../src/core/kept_versions.gd), 178 lines.
+[`src/core/kept_versions.gd`](../src/core/kept_versions.gd), 201 lines.
 
 KeptVersions - the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, who made it ("" a hand) and when. A version is kept, never deleted; which one the thing is now is `of` (a thing changed by hand since is none of them), and the one last made or chosen is `used`.
 
@@ -147,7 +147,7 @@ A kind is one keeper, made once where its library is: the key its value is kept 
 
 Read once and held (`entry`); written whole by rename. The author's folders are written only from a session that may write the author's things (`Files.authors_writable`); a test's own folder (`root_aside`) from any.
 
-Offers `writable`, `what`, `entry`, `versions`, `used`, `label_of`, `now`, `of`, `add`, `set_hand`, `use`, `put`.
+Offers `writable`, `what`, `hash_of`, `entry`, `versions`, `used`, `label_of`, `now`, `by_hash`, `of`, `add`, `set_hand`, `use`, `put`.
 
 ## macros
 

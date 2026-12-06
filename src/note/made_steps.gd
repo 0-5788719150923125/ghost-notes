@@ -1,0 +1,277 @@
+extends PipelineSection
+class_name MadeSteps
+
+## MadeSteps - THE PIPELINE'S ONE VIEW ([PipelineCard]): what a card makes for a note, as the steps it declares in rows
+## ([StepRows]) and a row of the card each ([PipelineRow]). A card hands one ([method of]) made from its rows and itself, the
+## maker: the rows say what each step is called and stands under, who makes it, what it is made from and what its ⟳ and ✎ do; the
+## maker says where each stands and makes it. GENERATE WALKS THE STEPS: each not made, failed or stale (but where its row keeps
+## one stale), whose steps it is made from are made, is made by its maker - and at the Pipeline's next ask the rest, so a step
+## made from another is made once that one is. The ▶ on its heading says the same for every section ([method make_tip]).
+##
+## The rows' own fields, besides the walk's:
+##   group        the group it stands in on the card
+##   again        what its ⟳ does: a job of its `rules` file ([method Rules.job]; `true` the file's `again`, else the job's name),
+##                filled with its row's [member PipelineRow.vars] and `made`; none: no ⟳
+##   asks         what its ⟳ throws away besides what it remakes, a job of the same file, said once something is made
+##   edit         what its ✎ does, in words (`{{label}}` its name), offered where its row's vars say `edits`
+##   keeps_stale  Generate passes it by stale: made under another look, it plays until its ⟳
+##   lasts        how long it takes, in words, where that is long enough to say on the ▶ (`about an hour, on the graphics card`)
+##
+## The maker answers by name, the walk's predicates and lists among them ([method problems] holds it):
+##   step_row(step, row)    where the step stands, on its row: its state, what it says, its vars, any of the rest  (required)
+##   step_redo(step)        its ⟳ (required where a row has `again`), and how Generate makes it where there is no step_make
+##   step_make(step)        how Generate makes it, where that is not its ⟳
+##   step_edit(step)        its ✎ (required where a row has `edit`)
+## and, for the section, each where the default is not it:
+##   made_steps() -> Array  the steps listed, in order (default: the walk's [method StepRows.steps_of])
+##   made_row_of(step) -> String  the row a step stands under (default: its own, else its last word K: [method StepRows.row_of])
+##   made_shown() -> bool   listed now (default: while any step is)
+##   made_generate()        Generate (default: the walk above)
+##   made_busy() -> bool    making anything (default: a row running or queued)
+##   made_missing() -> bool Generate has work here (default: a step it would make)
+##   made_stop()  made_tick()  made_line() -> String  made_blocked() -> String  made_widens() -> bool
+##   made_leave()           the panel going: what must not outlive it stopped (default: nothing - a card's work is its own)
+##   made_left(feed)        an episode left: what is being made of it stopped
+##   made_group_said(group) -> String  made_group_again(group) -> PipelineRow
+## A maker that holds what it lists itself may be its own view ([method take]: [EpisodeSteps], [ActorPipeline]).
+##
+## Test: tests/note/made_steps_unit.gd.
+
+## The fields of a row the view reads, besides the walk's ([constant StepRows.FIELDS]).
+const FIELDS := ["group", "again", "asks", "edit", "keeps_stale", "lasts"]
+## The section's own answers a maker may give, each with the default it replaces.
+const HOOKS := ["made_steps", "made_shown", "made_generate", "made_busy", "made_missing", "made_stop", "made_tick", "made_leave",
+	"made_left", "made_line", "made_blocked", "made_widens", "made_group_said", "made_group_again", "made_row_of", "step_make",
+	"step_edit"]
+## The states Generate makes a step from.
+const WANTING := ["missing", "failed", "stale"]
+
+## The rows walked.
+var steps: StepRows
+## Who makes them, and says where each stands: itself where it is its own view (held so, never as a reference to itself).
+var maker: Object:
+	get:
+		return self if _own else _maker
+
+var _maker: Object = null
+var _own := false
+
+var _has := {}                   # a hook of [constant HOOKS] -> whether the maker answers it
+
+
+## A section titled [param named] of [param rows] (step key -> row, as [StepRows] reads them), made by [param by], of the card
+## [param card] (the maker where none is given).
+static func of(named: String, rows: Dictionary, by: Object, card: Object = null) -> MadeSteps:
+	var s := MadeSteps.new()
+	s.take(named, rows, by, card)
+	return s
+
+
+## Titled [param named], of [param rows], made by [param by], of the card [param card] (the maker where none is given): what
+## [method of] makes, for a view made otherwise.
+func take(named: String, rows: Dictionary, by: Object, card: Object = null) -> void:
+	title = named
+	steps = StepRows.new(rows, {}, FIELDS, false)
+	_own = by == self
+	_maker = null if _own else by
+	owner = card if card != null else (null if _own else by)
+	for h: String in HOOKS:
+		_has[h] = by.has_method(h)
+
+
+## The steps listed now, in order.
+func listed() -> Array:
+	if not _alive():
+		return []
+	return maker.call(&"made_steps") if _has["made_steps"] else steps.steps_of(maker)
+
+
+func shown() -> bool:
+	if not _alive():
+		return false
+	return bool(maker.call(&"made_shown")) if _has["made_shown"] else not listed().is_empty()
+
+
+func rows() -> Array:
+	var out: Array = []
+	for step: Variant in listed():
+		out.append(row_of(String(step)))
+	return out
+
+
+## [param step]'s row: where it stands as its maker says, and the rest as its step's row says.
+func row_of(step: String) -> PipelineRow:
+	var key := _row_key(step)
+	var row: Dictionary = steps.rows.get(key, {})
+	var r := PipelineRow.new(step, String(row.get("label", step)), String(row.get("group", "")))
+	maker.call(&"step_row", step, r)
+	var going := r.state == "running" or r.state == "queued"
+	if going:
+		r.wraps = true
+	var made := r.state == "made" or r.state == "stale"
+	var vars := {"made": made}
+	vars.merge(r.vars, true)
+	var rules := String(row.get("rules", ""))
+	var again: Variant = row.get("again")
+	if r.again.is_empty() and again != null and not rules.is_empty():
+		r.again = Rules.job(rules, "again" if again is bool else String(again), vars)
+	if not r.again.is_empty():
+		if not r.redo.is_valid():
+			r.redo = _redo.bind(step)
+		if going:
+			r.open = false
+	if r.asks.is_empty() and row.has("asks") and bool(vars["made"]):
+		r.asks = Rules.job(rules, String(row["asks"]), vars)
+	if row.has("edit") and bool(vars.get("edits", false)) and not r.edit.is_valid():
+		r.edit_tip = Rules.fill(String(row["edit"]), {"label": r.label})
+		r.edit = Callable(maker, &"step_edit").bind(step)
+	return r
+
+
+## Whether Generate makes the step on [param r] (its step's row [param row]): not made, failed, or stale where its row does not
+## keep one stale; never one kept by its padlock.
+static func wants(r: PipelineRow, row: Dictionary) -> bool:
+	if r.locked or not WANTING.has(r.state):
+		return false
+	return r.state != "stale" or not bool(row.get("keeps_stale", false))
+
+
+func make() -> void:
+	if not _alive():
+		return
+	if _has["made_generate"]:
+		maker.call(&"made_generate")
+		return
+	var at := {}
+	for r: Variant in rows():
+		at[(r as PipelineRow).key] = r
+	for step: String in at:
+		var r: PipelineRow = at[step]
+		if not wants(r, steps.rows.get(_row_key(step), {})):
+			continue
+		var ready := true
+		for need: Variant in steps.needs_of(maker, step):
+			var n: PipelineRow = at.get(String(need))
+			if n != null and n.state != "made" and n.state != "stale":
+				ready = false
+		if ready:
+			maker.call(&"step_make" if _has["step_make"] else &"step_redo", step)
+
+
+## The ▶ on its heading, said one way for every section: what it makes, by whom - the makers of the steps listed now - and how
+## long the long ones take.
+func make_tip() -> String:
+	var who := PackedStringArray()
+	var long := PackedStringArray()
+	var agents := false
+	for step: Variant in listed():
+		var row: Dictionary = steps.rows.get(_row_key(String(step)), {})
+		var by := String(row.get("by", ""))
+		if not by.is_empty() and not who.has(by):
+			who.append(by)
+		agents = agents or (row.has("rules") and not bool(row.get("local", false)))
+		var lasts := "%s takes %s" % [String(row.get("label", step)), String(row.get("lasts", ""))]
+		if row.has("lasts") and not long.has(lasts):
+			long.append(lasts)
+	var by := ""
+	if not who.is_empty():
+		var last := who[who.size() - 1]
+		who.resize(who.size() - 1)
+		by = " - by the %s%s" % [(", the ".join(who) + " and the ") if not who.is_empty() else "", last]
+	var tip := "Make what is missing or out of date here, top to bottom, each once what it is made from is made%s%s." % [by,
+		", spending their quota" if agents else ""]
+	return tip + ((" " + "; ".join(long) + ".") if not long.is_empty() else "")
+
+
+func busy() -> bool:
+	if not _alive():
+		return false
+	if _has["made_busy"]:
+		return bool(maker.call(&"made_busy"))
+	for r: Variant in rows():
+		if (r as PipelineRow).state == "running" or (r as PipelineRow).state == "queued":
+			return true
+	return false
+
+
+func missing() -> bool:
+	if not _alive():
+		return false
+	if _has["made_missing"]:
+		return bool(maker.call(&"made_missing"))
+	for r: Variant in rows():
+		if wants(r as PipelineRow, steps.rows.get(_row_key((r as PipelineRow).key), {})):
+			return true
+	return false
+
+
+func stop() -> void:
+	if _alive() and _has["made_stop"]:
+		maker.call(&"made_stop")
+
+
+func tick() -> void:
+	if _alive() and _has["made_tick"]:
+		maker.call(&"made_tick")
+
+
+func line() -> String:
+	return String(maker.call(&"made_line")) if _alive() and _has["made_line"] else ""
+
+
+func export_blocked() -> String:
+	return String(maker.call(&"made_blocked")) if _alive() and _has["made_blocked"] else ""
+
+
+func widens() -> bool:
+	return _alive() and _has["made_widens"] and bool(maker.call(&"made_widens"))
+
+
+func group_said(group: String) -> String:
+	return String(maker.call(&"made_group_said", group)) if _alive() and _has["made_group_said"] else ""
+
+
+func group_again(group: String) -> PipelineRow:
+	return maker.call(&"made_group_again", group) as PipelineRow if _alive() and _has["made_group_again"] else null
+
+
+func leave() -> void:
+	if _alive() and _has["made_leave"]:
+		maker.call(&"made_leave")
+
+
+func episode_left(feed: EpisodeFeed) -> void:
+	if _alive() and _has["made_left"]:
+		maker.call(&"made_left", feed)
+
+
+## The row [param step] stands under.
+func _row_key(step: String) -> String:
+	return String(maker.call(&"made_row_of", step)) if _has["made_row_of"] else steps.row_of(step)
+
+
+func _redo(step: String) -> void:
+	if _alive():
+		maker.call(&"step_redo", step)
+
+
+func _alive() -> bool:
+	return alive() and is_instance_valid(maker)
+
+
+## What is wrong with the rows and the maker: the walk's problems ([method StepRows.problems], the maker answering its predicates
+## and lists), a maker with no `step_row`, a row with `again` but no `rules` or a maker with no `step_redo`, and a row with `edit`
+## and a maker with no `step_edit`. [] for none.
+func problems() -> PackedStringArray:
+	var out := steps.problems(maker, maker)
+	if not maker.has_method(&"step_row"):
+		out.append("its maker has no step_row")
+	for key: Variant in steps.rows:
+		var row: Dictionary = steps.rows[key]
+		if row.has("again") and String(row.get("rules", "")).is_empty():
+			out.append("the row '%s' has a ⟳ and no rules to say it" % key)
+		if row.has("again") and not maker.has_method(&"step_redo"):
+			out.append("the row '%s' has a ⟳ and its maker no step_redo" % key)
+		if row.has("edit") and not maker.has_method(&"step_edit"):
+			out.append("the row '%s' has a ✎ and its maker no step_edit" % key)
+	return out

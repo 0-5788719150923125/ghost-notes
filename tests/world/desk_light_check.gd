@@ -71,7 +71,7 @@ func _run() -> void:
 		quit(0)
 	else:
 		print("desk_light_check: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 		quit(1)
 
@@ -95,7 +95,7 @@ func _moods() -> void:
 		var sun: Dictionary = light.get("sun", {})
 		var share := float((l["lamp"] as Dictionary)["share"])
 		var lit := 0
-		for t in l["things"]:
+		for t: Variant in l["things"]:
 			lit += int(bool((DeskLook.THINGS[String((t as Dictionary)["kind"])] as Dictionary).get("lit", false)))
 		var ok := true
 		match mood:
@@ -111,7 +111,7 @@ func _moods() -> void:
 			why = "seed %d (%s)" % [seed, mood]
 		right = right and ok
 	var drawn := 0
-	for k in Surroundings.LIGHTS:
+	for k: Variant in Surroundings.LIGHTS:
 		drawn += int(float((Surroundings.LIGHTS[k] as Dictionary)["weight"]) > 0.0)
 	_check(seen.size() == drawn and right and not seen.has("moonlight") and not seen.has("darkness"),
 		"every mood a number draws comes up across 400 desks (%s), each lit as it says, and never one only chosen%s"
@@ -121,8 +121,8 @@ func _moods() -> void:
 	var msun: Dictionary = (moon["light"] as Dictionary).get("sun", {})
 	var dark := DeskLook.of(9, {"mood": "darkness"})
 	var burning := 0
-	for l in [moon, dark]:
-		for t in (l as Dictionary)["things"]:
+	for l: Variant in [moon, dark]:
+		for t: Variant in (l as Dictionary)["things"]:
 			burning += int(bool((DeskLook.THINGS[String((t as Dictionary)["kind"])] as Dictionary).get("lit", false)))
 	_check(String(msun.get("look", "")) == "moon" and Color.html(String(msun["color"])).s < 0.15
 		and not ((moon["light"] as Dictionary)["through"] as Array).is_empty() and float((moon["lamp"] as Dictionary)["share"])
@@ -147,11 +147,11 @@ func _moods() -> void:
 		if String(l["mood"]) != "candlelight":
 			continue
 		desks += 1
-		for t in l["things"]:
+		for t: Variant in l["things"]:
 			asked += int(bool((DeskLook.THINGS[String((t as Dictionary)["kind"])] as Dictionary).get("lit", false)))
 		var dressed := DeskLook.dress(l, seed, LegalPad.DESK_Y)
 		var sides := Vector2i.ZERO
-		for t in dressed["lit"]:
+		for t: Variant in dressed["lit"]:
 			placed += 1
 			var at := ((t as Dictionary)["node"] as Node3D).position
 			banded += int(DeskLook.CANDLE_BAND.has_point(Vector2(at.x, at.z))
@@ -182,7 +182,7 @@ static func _candlelit() -> int:
 		if String(l["mood"]) != "candlelight":
 			continue
 		var n := 0
-		for t in l["things"]:
+		for t: Variant in l["things"]:
 			n += int(String((t as Dictionary)["kind"]) in ["taper", "pillar"])
 		if n >= 2:
 			return seed
@@ -209,17 +209,17 @@ func _candles() -> void:
 	light.build(look, dressed["lit"], seed)
 	var lit: Array = dressed["lit"]
 	var wicks := 0
-	for t in lit:
+	for t: Variant in lit:
 		wicks += ((t as Dictionary)["wicks"] as Array).size()
 	var flames := 0
 	var filtered := true
-	for c in light._candles:
+	for c: Variant in light._candles:
 		flames += (c as SetLight.Candle).flames.size()
 		var l := (c as SetLight.Candle).light
 		filtered = filtered and l.shadow_enabled and l.light_size == 0.0 \
 			and is_equal_approx(l.shadow_normal_bias, ShadowFilter.normal_bias(l, Lights.SHADOW_TEXELS))
 	var lights := 0
-	for t in lit:
+	for t: Variant in lit:
 		lights += clampi(((t as Dictionary)["wicks"] as Array).size(), 1, DeskLight.LIGHTS_MOST)
 	_check(seed >= 0 and lit.size() >= 2 and flames == wicks and light.candles() == lit.size() and filtered
 		and light.lights() == lights,
@@ -253,13 +253,13 @@ func _candles() -> void:
 	var stood := func() -> Array:
 		light.tick(3.0)
 		var out: Array = []
-		for c in light._candles:
-			for f in (c as SetLight.Candle).flames:
+		for c: Variant in light._candles:
+			for f: Variant in (c as SetLight.Candle).flames:
 				out.append((f as SetLight.CandleFlame).mesh.transform)
 		return out
 	var from_here: Array = stood.call()
 	var upright := true
-	for xf in from_here:
+	for xf: Variant in from_here:
 		upright = upright and (xf as Transform3D).basis.y.normalized().dot(Vector3.UP) > 0.9999
 	var was := m._cam.transform
 	m._cam.transform = Transform3D(Basis(Vector3.UP, 1.9) * Basis(Vector3.RIGHT, -0.4), Vector3(0.6, 0.3, -0.5))
@@ -283,16 +283,16 @@ func _minute(light: DeskLight) -> Array:
 	var hi := {}
 	for i in 240:
 		light.tick(float(i) * 0.25)
-		for c in light._candles:
+		for c: Variant in light._candles:
 			var cd: SetLight.Candle = c
 			far = maxf(far, cd.light.position.distance_to(cd.light_base))
 			var e := cd.light.light_energy / maxf(cd.energy, 1e-6)
 			lo[cd] = minf(float(lo.get(cd, INF)), e)
 			hi[cd] = maxf(float(hi.get(cd, -INF)), e)
-			for f in cd.flames:
+			for f: Variant in cd.flames:
 				var fm := (f as SetLight.CandleFlame).mesh.material_override as ShaderMaterial
 				lean = maxf(lean, absf(float(fm.get_shader_parameter("bend"))) / Flame.H)
-	for cd in lo:
+	for cd: Variant in lo:
 		swing = maxf(swing, float(hi[cd]) - float(lo[cd]))
 	return [far, swing, lean]
 
@@ -305,14 +305,14 @@ func _flickers(light: DeskLight) -> void:
 		"over a minute a candle's light strays with its flame (%.1f mm) and flickers (%.2f of itself)"
 			% [float(made[0]) * 1000.0, float(made[1])])
 	var all := {}
-	for c in light._candles:
+	for c: Variant in light._candles:
 		all[(c as SetLight.Candle).kind] = 0.0
 	light.flickers = all
 	var steady := _minute(light)
 	_check(float(steady[0]) < 1e-6 and float(steady[1]) < 1e-6,
 		"control: at a flicker of 0 its light is steady and still (%.2f mm, %.3f)"
 			% [float(steady[0]) * 1000.0, float(steady[1])])
-	for k in all:
+	for k: Variant in all:
 		all[k] = 2.0
 	var wild := _minute(light)
 	_check(float(wild[0]) > 1.9 * float(made[0]) and float(wild[1]) > 1.5 * float(made[1]),
@@ -373,7 +373,7 @@ func _tea_lights() -> void:
 	var made := Props.build((safe["things"] as Array)[0], safe["materials"], 7)
 	var meshes: Array = made["meshes"]
 	var lowest: MeshInstance3D = null
-	for m in meshes:
+	for m: Variant in meshes:
 		var mi := m as MeshInstance3D
 		if lowest == null or _top_of(mi) < _top_of(lowest):
 			lowest = mi
@@ -398,7 +398,7 @@ func _beside_wick(mi: MeshInstance3D, wicks: Array) -> bool:
 	var b := mi.get_aabb()
 	var c := parent.transform * b.get_center()
 	var half := b.size * parent.scale.abs() * 0.5
-	for w in wicks:
+	for w: Variant in wicks:
 		var p := w as Vector3
 		if Vector2(maxf(absf(c.x - p.x) - half.x, 0.0), maxf(absf(c.z - p.z) - half.z, 0.0)).length() < 0.018:
 			return true
@@ -411,20 +411,20 @@ func _stage() -> void:
 	vp.size = Vector2i(320, 180)
 	root.add_child(vp)
 	var before := {}
-	for key in WorldStage.STAGE:
+	for key: Variant in WorldStage.STAGE:
 		before[key] = vp.get(key)
 	var m := Format.make("desk").part_by("desk") as DeskPart
 	m.format.feed = ShowFeed.new()
 	m.format.mount(vp)
 	var set_ok := true
-	for key in WorldStage.STAGE:
+	for key: Variant in WorldStage.STAGE:
 		set_ok = set_ok and vp.get(key) == WorldStage.STAGE[key]
 	var differs := false
-	for key in WorldStage.STAGE:
+	for key: Variant in WorldStage.STAGE:
 		differs = differs or before[key] != WorldStage.STAGE[key]
 	vp.remove_child(m.format)
 	var back := true
-	for key in WorldStage.STAGE:
+	for key: Variant in WorldStage.STAGE:
 		back = back and vp.get(key) == before[key]
 	_check(set_ok and differs and back,
 		"a mounted desk sets the card table's stage (atlas %d, debanding) and gives it back as it leaves (the control: the stage's own, atlas %d, differs)"
@@ -533,7 +533,7 @@ func _environment() -> void:
 	await _lit_as(m, candle_env, candle_seed)
 	var full := _candle_light(m)
 	var shares := {}
-	for t in m.page_st.look["things"]:
+	for t: Variant in m.page_st.look["things"]:
 		if bool((DeskLook.THINGS.get(String(t["kind"]), {}) as Dictionary).get("lit", false)):
 			shares[String(t["kind"])] = 0.4
 	m.set_environment(Surroundings.sanitize(candle_env.merged({"lights": shares})))
@@ -553,7 +553,7 @@ static func _kinds(block: Dictionary) -> Array:
 ## Block [param block] with its entry of [param kind] given [param field] at [param value].
 static func _turned(block: Dictionary, kind: String, field: String, value: Variant) -> Dictionary:
 	var out := block.duplicate(true)
-	for e in out["elements"]:
+	for e: Variant in out["elements"]:
 		if String((e as Dictionary)["kind"]) == kind:
 			(e as Dictionary)[field] = value
 	return out
@@ -613,7 +613,7 @@ func _landed(m: DeskPart) -> void:
 static func _candle_light(m: DeskPart) -> PackedFloat32Array:
 	m._light.tick(1.0)
 	var out := PackedFloat32Array()
-	for c in m._light._candles:
+	for c: Variant in m._light._candles:
 		out.append((c as SetLight.Candle).light.light_energy)
 	return out
 
@@ -654,7 +654,7 @@ func _set_stood() -> void:
 	rigs.sort()
 	kinds.sort()
 	var under := m._desk != null and m._desk.get_parent() == m.world_root
-	for k in m.format.world_rigs:
+	for k: Variant in m.format.world_rigs:
 		under = under and (m.format.world_rigs[k] as PropRig).node.get_parent() == m._desk
 	_check(sp != null and String(sp.setting("generator")) == "desk" and rigs == kinds and under and lit.size() >= 2
 		and m._light.candles() == lit.size(),
@@ -693,11 +693,11 @@ func _set_stood() -> void:
 static func _spread(air: Variant) -> float:
 	var homes: Array = []
 	if air != null:
-		for pop in air.motes:
-			for mo in (pop as Dictionary)["each"]:
+		for pop: Variant in air.motes:
+			for mo: Variant in (pop as Dictionary)["each"]:
 				homes.append((mo as Dictionary)["home"])
 	var most := 0.0
-	for a in homes:
-		for b in homes:
+	for a: Variant in homes:
+		for b: Variant in homes:
 			most = maxf(most, (a as Vector3).distance_to(b as Vector3))
 	return most

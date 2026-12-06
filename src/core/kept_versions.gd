@@ -18,6 +18,7 @@ const FILE := "versions.json"
 ## A test's own folder: what is kept under it is written whatever the session.
 static var root_aside := ""
 static var _held := {}            # folder -> its entry, read once
+static var _hashes := {}          # folder -> [its entry, {hash: index}]
 
 ## The field a version keeps its value under.
 var key: String
@@ -43,6 +44,11 @@ static func writable(dir: String) -> bool:
 ## A value as one text to tell two apart by: its JSON, keys sorted, numbers to the text's rounding.
 static func what(value: Dictionary) -> String:
 	return JSON.stringify(_rounded(value), "", true)
+
+
+## What [param value] is, as a short hash of [method what]: what a note names a version by.
+static func hash_of(value: Dictionary) -> String:
+	return what(value).sha256_text().left(16)
 
 
 static func _rounded(v: Variant) -> Variant:
@@ -95,6 +101,23 @@ func label_of(dir: String, i: int) -> String:
 func now(dir: String) -> Dictionary:
 	var u := used(dir)
 	return clean.call((versions(dir)[u] as Dictionary).get(key, {})) if u >= 0 else {}
+
+
+## What is kept of the version of [param dir] whose hash is [param h] ([method hash_of]), {} for none. Each version's hash is
+## worked out once, as its entry is read.
+func by_hash(dir: String, h: String) -> Dictionary:
+	var at := ProjectSettings.globalize_path(dir)
+	var e := entry(dir)
+	var held: Array = _hashes.get(at, [])
+	if held.is_empty() or not is_same(held[0], e):
+		var by := {}
+		var vs := versions(dir)
+		for i in vs.size():
+			by[hash_of(clean.call((vs[i] as Dictionary).get(key, {})))] = i
+		held = [e, by]
+		_hashes[at] = held
+	var i := int((held[1] as Dictionary).get(h, -1))
+	return clean.call((versions(dir)[i] as Dictionary).get(key, {})) if i >= 0 else {}
 
 
 ## Which version [param value] is (the one last made or chosen first), -1 where it is none of them.

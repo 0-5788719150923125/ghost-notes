@@ -63,10 +63,10 @@ func _run() -> void:
 	var loose: PackedStringArray = []
 	var first_num: Array = []
 	var declared := 0
-	for s in scripts:
+	for s: Variant in scripts:
 		var fields := _fields(s)
 		var name := String(s)
-		for key in fields:
+		for key: Variant in fields:
 			settings += 1
 			declared += 0 if GhostScene.declaration_named(s).is_empty() else 1
 			var row: Dictionary = fields[key]
@@ -93,7 +93,7 @@ func _run() -> void:
 			var ok_row := not String(row.get("label", "")).is_empty() and not String(row.get("blurb", "")).is_empty() \
 				and String(row.get("type", "")) == "choice" and not options.is_empty() and row.get("default") == null
 			if row.has("names"):
-				for o in options:
+				for o: Variant in options:
 					ok_row = ok_row and typeof(o) == TYPE_INT and int(o) < names.size()
 			if ok_row:
 				whole += 1
@@ -122,10 +122,10 @@ func _run() -> void:
 	var snow := SceneRoster.fields_of("snowfall")
 	_ok(snow.has("snow") and (snow["snow"]["options"] as Array) == ["", "powder", "flurry", "blizzard", "hoar"]
 		and String(snow["snow"]["type"]) == "choice", "unset first, then each option (%s)"
-			% str(snow.get("snow", {}).get("options", [])))
+			% str((snow.get("snow", {}) as Dictionary).get("options", [])))
 	var fractal := SceneRoster.fields_of("fractal_zoom")
 	_ok(fractal.has("family") and (fractal["family"]["options"] as Array).has("julia"),
-		"an option that is an index shows its name (%s)" % str(fractal.get("family", {}).get("options", [])))
+		"an option that is an index shows its name (%s)" % str((fractal.get("family", {}) as Dictionary).get("options", [])))
 	var told_julia := _build("fractal_zoom", "drift", {"family": "julia"})
 	_ok(int(told_julia.chosen.get("family", -1)) == 1, "...and is told by it (julia: %s)" % str(told_julia.chosen.get("family")))
 	told_julia.free()
@@ -161,7 +161,7 @@ func _told(script: Variant, behavior: String, key: String, options: Array) -> Di
 	var base := _dump(plain)
 	plain.free()
 	var other: Variant = null
-	for o in options:
+	for o: Variant in options:
 		if str(o) != str(drawn):
 			other = o
 			break
@@ -195,7 +195,7 @@ func _number_setting(script: Variant, behavior: String, key: String, row: Dictio
 	for s in range(1, SEEDS + 1):
 		if s != SEED:
 			seeds.append(s)
-	for s in seeds:
+	for s: Variant in seeds:
 		var plain := _build(script, behavior, {}, s)
 		var drawn: Variant = plain.chosen.get(key)
 		if drawn == null:
@@ -231,7 +231,7 @@ func _number_setting(script: Variant, behavior: String, key: String, row: Dictio
 
 ## A scene built from [param script]: a scene's name ([method SceneRoster.make]), or a made-up script.
 func _build(script: Variant, behavior: String, set: Dictionary, seed := SEED) -> GhostScene:
-	var sc: GhostScene = SceneRoster.make(script) if script is String else (script as Script).new()
+	var sc: GhostScene = SceneRoster.make(script) if script is String else (script as GDScript).new()
 	if not set.is_empty():
 		sc.spec = {"set": set}
 	sc.init_with_seed(seed, behavior)
@@ -270,20 +270,20 @@ func _text(v: Variant, depth: int) -> String:
 			if v == null or not is_instance_valid(v):
 				return "<null>"
 			if depth >= DEPTH or (v as Object).get_script() == null or v is ShowFeed:
-				return "<%s>" % v.get_class()
+				return "<%s>" % (v as Object).get_class()
 			var parts: PackedStringArray = []
 			for prop in (v as Object).get_property_list():
 				if int(prop["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE != 0:
 					parts.append("%s=%s" % [prop["name"], _text((v as Object).get(prop["name"]), depth + 1)])
-			return "<%s %s>" % [v.get_class(), " ".join(parts)]
+			return "<%s %s>" % [(v as Object).get_class(), " ".join(parts)]
 		TYPE_ARRAY:
 			var parts: PackedStringArray = []
-			for x in v:
+			for x: Variant in v:
 				parts.append(_text(x, depth))
 			return "[" + ", ".join(parts) + "]"
 		TYPE_DICTIONARY:
 			var parts: PackedStringArray = []
-			for k in v:
+			for k: Variant in v:
 				parts.append("%s: %s" % [str(k), _text(v[k], depth)])
 			return "{" + ", ".join(parts) + "}"
 	return var_to_str(v)

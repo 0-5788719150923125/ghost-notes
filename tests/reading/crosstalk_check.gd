@@ -49,10 +49,11 @@ func _plan() -> void:
 	var chunks := _chunks()
 	_check(chunks.size() == 6, "six sentences: %d" % chunks.size())
 	_check(not ReadingJoin.overlaps(chunks[0]), "the first line overlaps nothing")
-	_check(is_equal_approx(float(chunks[1].get("over", -1.0)), 0.6), "Bea's turn comes in 0.6 s over")
+	_check(is_equal_approx(float((chunks[1] as Dictionary).get("over", -1.0)), 0.6), "Bea's turn comes in 0.6 s over")
 	_check(String(chunks[1]["speaker"]) == "Bea", "...and is hers")
-	_check(bool(chunks[2].get("together", false)), "Milo's comes in together")
-	_check(is_equal_approx(float(chunks[3].get("over", -1.0)), Manuscript.OVER_BARE), "a bare over takes the usual overlap")
+	_check(bool((chunks[2] as Dictionary).get("together", false)), "Milo's comes in together")
+	_check(is_equal_approx(float((chunks[3] as Dictionary).get("over", -1.0)), Manuscript.OVER_BARE),
+		"a bare over takes the usual overlap")
 	_check(not ReadingJoin.overlaps(chunks[4]), "a turn's second sentence follows it, and overlaps nothing")
 	_check(not ReadingJoin.overlaps(chunks[5]), "a turn with no mark is what it always was")
 	var s0 := int(((chunks[0] as Dictionary)["words"] as Array)[0]["sentence"])
@@ -112,14 +113,14 @@ func _join() -> void:
 		"Milo comes in with the line's start, a reaction apart: %.3f" % after)
 	# the words: on the take's clock, overlapping
 	var by_who := {}
-	for w in j.words:
+	for w: Variant in j.words:
 		var d: Dictionary = w
 		var who := String(d["speaker"])
 		if not by_who.has(who):
 			by_who[who] = float(d["t0"])
 	_check(is_equal_approx(float(by_who["Bea"]), float(bea["at"]) / float(SR)), "Bea's words start where her voice does")
 	var dell_last := 0.0
-	for w in j.words:
+	for w: Variant in j.words:
 		if String((w as Dictionary)["speaker"]) == "Dell" and float((w as Dictionary)["sentence"]) \
 			== float((j.words[0] as Dictionary)["sentence"]):
 			dell_last = maxf(dell_last, float((w as Dictionary)["t1"]))
@@ -236,7 +237,7 @@ func _card_reading() -> void:
 		"after the dice, whoever was speaking still is")
 	var chunks := ReadingPlan.make(speak, "", ASK)["chunks"] as Array
 	var found := false
-	for c in chunks:
+	for c: Variant in chunks:
 		found = found or is_equal_approx(float((c as Dictionary).get("over", -1.0)), 0.4)
 	_check(found, "and the plan sees it, through the table's own reading")
 
@@ -244,8 +245,7 @@ func _card_reading() -> void:
 ## A live window holds: a chunk does not go out while what overlaps it is not here.
 func _hold() -> void:
 	var chunks := _chunks()
-	_check(not ReadingJoin.overlaps_ready(chunks, 0, [{"index": 0}]), "the first line waits for what comes in over it")
-	_check(not ReadingJoin.overlaps_ready(chunks, 0, [{"index": 0}, {"index": 1}, {"index": 2}]), "...for all of it")
-	_check(ReadingJoin.overlaps_ready(chunks, 0, [{"index": 0}, {"index": 1}, {"index": 2}, {"index": 3}]),
-		"...and goes once it is here")
-	_check(ReadingJoin.overlaps_ready(chunks, 4, [{"index": 4}]), "the control: what nothing overlaps does not wait")
+	_check(not ReadingJoin.overlaps_ready(chunks, 0, PackedInt32Array([0])), "the first line waits for what comes in over it")
+	_check(not ReadingJoin.overlaps_ready(chunks, 0, PackedInt32Array([0, 1, 2])), "...for all of it")
+	_check(ReadingJoin.overlaps_ready(chunks, 0, PackedInt32Array([0, 1, 2, 3])), "...and goes once it is here")
+	_check(ReadingJoin.overlaps_ready(chunks, 4, PackedInt32Array([4])), "the control: what nothing overlaps does not wait")

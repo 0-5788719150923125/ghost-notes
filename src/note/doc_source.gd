@@ -79,6 +79,8 @@ signal moved(from: String, to: String)
 ## A change made here reached the file - the text, the panel's settings or a field. Raised only
 ## after the write was verified, so a [SaveMark] ticking is the file holding what is on screen.
 signal written
+## [method save_state] changed: the [SaveMark] follows it.
+signal save_changed
 
 ## The panel's settings, as they are right now -> `{block: Dictionary}`, one entry per block
 ## this source owns ([member _blocks]), stored under `ghost:` as siblings. Set by the owner; a
@@ -128,14 +130,27 @@ var _saved := ""
 var _filed := ""
 var _settled_ms := 0
 var _polled_ms := 0
-var _autosave_note := ""         # last failure said, so a retry does not repeat it
+var _autosave_note := "":        # last failure said, so a retry does not repeat it
+	set(v):
+		_autosave_note = v
+		_state_moved()
 # The body's autosave: the same quiet period keyed on the editor's version counter.
 var _body_seen_v := -1
 var _body_settled_ms := 0
 var _body_failed_v := -1         # a write refused at this version is not retried until an edit
-var _conflict := false           # the file moved under an unsaved edit; the author decides
-var _body_fault := ""            # why the text's last write was refused, "" once one lands
-var _waiting := false            # a change made here is not in the file yet (the poll's finding)
+var _conflict := false:          # the file moved under an unsaved edit; the author decides
+	set(v):
+		_conflict = v
+		_state_moved()
+var _body_fault := "":           # why the text's last write was refused, "" once one lands
+	set(v):
+		_body_fault = v
+		_state_moved()
+var _waiting := false:           # a change made here is not in the file yet (the poll's finding)
+	set(v):
+		_waiting = v
+		_state_moved()
+var _said_state := ""            # the save state last announced ([signal save_changed])
 var _written_clock := ""         # when the last write landed, as the wall clock says it
 ## Lets a test that tests the autosave run it in a probe. Separate from [method Settings.allow_writes_for_test],
 ## which would also let the test write the author's real config.
@@ -308,6 +323,12 @@ func draft() -> String:
 ## state is.
 func shown() -> String:
 	return _text.text if _text != null else ""
+
+
+## The body as last read from the file or written to it (the box's words when synced to nothing) - nothing read, flushed or
+## applied: what a card asks of the words, never [method pull].
+func held_body() -> String:
+	return _body if is_sync() else shown()
 
 
 ## The real-time read: the document as it is on disk at this instant, words and voice. Every Play and every export
@@ -573,6 +594,13 @@ func save_state() -> String:
 	if _conflict or not _body_fault.is_empty() or not _autosave_note.is_empty():
 		return "failed"
 	return "pending" if _waiting else "saved"
+
+
+func _state_moved() -> void:
+	var now := save_state()
+	if now != _said_state:
+		_said_state = now
+		save_changed.emit()
 
 
 ## [method save_state] in a sentence, with the file's whole path: the [SaveMark]'s tooltip.

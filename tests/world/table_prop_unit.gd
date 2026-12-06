@@ -38,7 +38,7 @@ func _initialize() -> void:
 		print("table_prop_unit: ALL OK")
 		quit(0)
 		return
-	for f in _fails:
+	for f: Variant in _fails:
 		print("table_prop_unit: FAIL - ", f)
 	print("table_prop_unit: %d FAILED" % _fails.size())
 	quit(1)
@@ -82,7 +82,7 @@ func _bases() -> void:
 		_ok(not shadows, "the base casts no shadow")
 	_ok((bare["node"] as Node3D).get_node_or_null("Base") == null, "control: a base of none builds nothing")
 	_ok((built["bounds"] as AABB).is_equal_approx(bare["bounds"]), "the built bounds are the top and its cloths alone")
-	for b in [built, bare]:
+	for b: Variant in [built, bare]:
 		(b["node"] as Node).free()
 	var round_built := Tables.build(_safe({"shape": "round", "size": [140]}), 3)
 	var ped: Node3D = (round_built["node"] as Node3D).get_node_or_null("Base")
@@ -111,7 +111,7 @@ func _properties() -> void:
 	var sets := {"width": 220.0, "depth": 100.0, "corner": 6.0, "edge": "ogee", "thickness": 6.5, "base": "trestle",
 		"made": "stone"}
 	var bad: Array = []
-	for f in sets:
+	for f: Variant in sets:
 		var t := TableProp.set_top(raw, made, f, sets[f])
 		var back := TableProp.top_values(_safe(t)["top"])
 		if str(back[f]) != str(sets[f]) \
@@ -119,12 +119,12 @@ func _properties() -> void:
 			bad.append("%s: %s" % [f, back[f]])
 	var wood := TableProp.set_top(raw, made, "made", "wood")
 	var wood_made: Dictionary = _safe(wood)["top"]
-	for f in {"color": "#224466", "polish": 0.9, "wear": 0.6, "boards": 24.0}:
+	for f: Variant in {"color": "#224466", "polish": 0.9, "wear": 0.6, "boards": 24.0}:
 		var v: Variant = {"color": "#224466", "polish": 0.9, "wear": 0.6, "boards": 24.0}[f]
 		var back := TableProp.top_values(_safe(TableProp.set_top(wood, wood_made, f, v))["top"])
 		if str(back[f]) != str(v) and not (typeof(back[f]) == TYPE_FLOAT and is_equal_approx(float(back[f]), float(v))):
 			bad.append("%s: %s" % [f, back[f]])
-	_ok(bad.is_empty(), "every property of the top reads back as set (%s)" % ", ".join(PackedStringArray(bad.map(func(b): return str(b)))))
+	_ok(bad.is_empty(), "every property of the top reads back as set (%s)" % ", ".join(PackedStringArray(bad.map(func(b: Variant) -> String: return str(b)))))
 	var colored: Dictionary = _safe(TableProp.set_top(wood, wood_made, "color", "#ffffff"))["top"]
 	_ok(String(colored["look"]["color2"]) != String(wood_made["look"]["color2"])
 		and Color.html(String(colored["look"]["color2"])).v < 0.9,
@@ -142,13 +142,13 @@ func _properties() -> void:
 	var lsets := {"fabric": "velvet", "pattern": "checks", "color": "#aa0000", "color2": "#00aa00", "scale": 12.0, "width": 180.0,
 		"depth": 50.0, "turn": 45.0, "fringe": 6.0, "sheen": 0.9}
 	var lbad: Array = []
-	for f in lsets:
+	for f: Variant in lsets:
 		var ls := TableProp.set_cloth(cloths, made_l, 0, f, lsets[f])
 		var back := TableProp.cloth_values(_safe(raw, ls)["layers"][0])
 		if str(back[f]) != str(lsets[f]) \
 			and not (typeof(back[f]) == TYPE_FLOAT and is_equal_approx(float(back[f]), float(lsets[f]))):
 			lbad.append("%s: %s" % [f, back[f]])
-	_ok(lbad.is_empty(), "every property of a cloth reads back as set (%s)" % ", ".join(PackedStringArray(lbad.map(func(b): return str(b)))))
+	_ok(lbad.is_empty(), "every property of a cloth reads back as set (%s)" % ", ".join(PackedStringArray(lbad.map(func(b: Variant) -> String: return str(b)))))
 	var third: Array = TableProp.set_cloth(cloths, made_l, 0, "color", "#aa0000")[0]["pattern"]["colors"]
 	_ok(third.size() == 3 and String(third[2]) == "#778899", "a cloth's color set keeps its other colors")
 	var dflt := TableProp.set_cloth(null, _safe(raw)["layers"], 0, "fabric", "silk")

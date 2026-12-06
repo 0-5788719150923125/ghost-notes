@@ -5,9 +5,14 @@ extends Node
 ## guides are drawn on the graphics card: run it with a display, never headless.
 ##
 ##   xvfb-run -a godot --path . -- --poses NAME [--poses NAME...] [--poses-again NAME] [--guides-only] [--python PY]
+##     [--front PNG] [--painter AGENT] [--painter-model MODEL] [--painter-effort EFFORT] [--mouths]
+##     [--writer AGENT] [--writer-model MODEL] [--writer-effort EFFORT]
 ##
 ## `--poses-again` paints every sheet anew; `--guides-only` draws the guides and stops; `--python` runs the puppet host on that
-## interpreter.
+## interpreter. `--front` paints from that drawing (a show's model as painted, the drawing its bank was painted from) in place of
+## the puppet's own; `--painter` and its model and effort choose who paints, else the painter the settings name. `--mouths` wants
+## only the poses its bank has, so all it paints is the mouths its views lack ([method PoseMaker.mouths_lack]). `--writer` and its
+## model and effort choose who looks at each sheet before it is cut ([member PoseMaker.looker]), else Claude.
 
 var _makers: Array[PoseMaker] = []
 var _t0 := 0
@@ -16,14 +21,34 @@ var _t0 := 0
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var only := args.has("--guides-only")
+	var front := ""
+	var painter := Illustrations.painter_choice()
+	var looker := {"agent": "claude", "model": "", "effort": ""}
 	for i in args.size():
 		var v := String(args[i + 1]) if i + 1 < args.size() else ""
 		match String(args[i]):
 			"--python": RiggerTools.python = v
-			"--poses", "--poses-again":
-				var m := PoseMaker.new(v, Illustrations.painter_choice(), String(args[i]) == "--poses-again")
-				m.guides_only = only
-				_makers.append(m)
+			"--front": front = v
+			"--painter": painter["agent"] = v
+			"--painter-model": painter["model"] = v
+			"--painter-effort": painter["effort"] = v
+			"--writer": looker["agent"] = v
+			"--writer-model": looker["model"] = v
+			"--writer-effort": looker["effort"] = v
+	for i in args.size():
+		var v := String(args[i + 1]) if i + 1 < args.size() else ""
+		if String(args[i]) in ["--poses", "--poses-again"]:
+			var m := PoseMaker.new(v, painter, String(args[i]) == "--poses-again")
+			m.guides_only = only
+			m.looker = looker
+			if not front.is_empty():
+				m.front = front
+				m.cut = front
+			if args.has("--mouths"):
+				var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(PoseMaker.folder_of(v).path_join(PoseBank.FILE)))
+				if got is Dictionary and (got as Dictionary).get("cels") is Dictionary:
+					m.wanted = PackedStringArray(((got as Dictionary)["cels"] as Dictionary).keys())
+			_makers.append(m)
 	for m: PoseMaker in _makers:
 		var why := m.start()
 		if not why.is_empty():

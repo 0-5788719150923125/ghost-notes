@@ -42,7 +42,7 @@ func _init() -> void:
 		quit(0)
 	else:
 		print("provision_check: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 		quit(1)
 
@@ -60,15 +60,15 @@ func _platforms() -> void:
 	var key := Provision.platform_key()
 	_check(RegEx.create_from_string("^(linux|macos|windows)-[a-z0-9_]+$").search(key) != null,
 		"this machine is named as <os>-<arch> (%s)" % key)
-	for plat in Provision.PLATFORMS:
+	for plat: Variant in Provision.PLATFORMS:
 		_check(Provision.WHEEL_TAGS.has(plat), "%s has a wheel tag pattern" % plat)
 	# A phone has no builds of anything: it must not ask for linux-arm64 and fetch an FFmpeg it cannot run.
 	var mine := Provision.unsupported("ffmpeg")
-	for plat in ["android", "ios", "web"]:
+	for plat: Variant in ["android", "ios", "web"]:
 		Deps.platform_override = plat
 		_check(not Provision.PLATFORMS.has(Provision.platform_key()),
 			"%s is not a platform ghost provisions (%s)" % [plat, Provision.platform_key()])
-		for dep in ["uv", "ffmpeg", "python", "voice_venv"]:
+		for dep: Variant in ["uv", "ffmpeg", "python", "voice_venv"]:
 			var why := Provision.unsupported(dep)
 			_check(why.contains("no builds"), "%s: %s is refused, with the reason (%s)" % [plat, dep, why])
 	Deps.platform_override = ""
@@ -103,7 +103,7 @@ func _pypi() -> void:
 	print("-- PyPI: the wheel for each machine")
 	var want := {"linux-x86_64": "U-linux", "linux-arm64": "U-linux-arm",
 		"macos-arm64": "U-mac-arm", "macos-x86_64": "U-mac-x86", "windows-arm64": "U-win-arm"}
-	for plat in want:
+	for plat: Variant in want:
 		var got := Provision.pick_pypi(PYPI_UV, plat)
 		var files: Array = got.get("files", [])
 		_check(not files.is_empty() and String(files[0]["url"]) == want[plat],
@@ -188,7 +188,7 @@ func _riedl() -> void:
 func _zip(path: String, members: Dictionary) -> void:
 	var zp := ZIPPacker.new()
 	zp.open(path)
-	for name in members:
+	for name: Variant in members:
 		zp.start_file(String(name))
 		zp.write_file(String(members[name]).to_utf8_buffer())
 		zp.close_file()
@@ -259,7 +259,7 @@ func _trees() -> void:
 	_check(Provision.zip_unsafe(lean_zip).is_empty(), "a toolchain zip may be unpacked")
 	# Unpacked as ghost's Python would leave it: the files, and no permissions.
 	var staging := dir.path_join("lean.staging")
-	for rel in ["lean-4.35.0-linux/bin/lean", "lean-4.35.0-linux/bin/lake",
+	for rel: String in ["lean-4.35.0-linux/bin/lean", "lean-4.35.0-linux/bin/lake",
 			"lean-4.35.0-linux/lib/lean/Init.olean", "lean-4.35.0-linux/share/tool/bin/lean"]:
 		_touch(staging.path_join(rel), "DECOY" if rel.contains("share")
 			else "OLEAN" if rel.ends_with(".olean") else rel.get_file().to_upper())
@@ -285,7 +285,7 @@ func _trees() -> void:
 
 	# TeX Live keeps its programs one folder below bin/.
 	var tex := dir.path_join("tex.staging")
-	for rel in [".TinyTeX/bin/x86_64-linux/latex", ".TinyTeX/bin/x86_64-linux/kpsewhich",
+	for rel: Variant in [".TinyTeX/bin/x86_64-linux/latex", ".TinyTeX/bin/x86_64-linux/kpsewhich",
 			".TinyTeX/texmf-dist/tex/latex/base/article.cls"]:
 		_touch(tex.path_join(rel), "X")
 	res = Provision.adopt_tree(tex, PackedStringArray(["latex", "kpsewhich"]), dir.path_join("tex-out"),
@@ -315,7 +315,7 @@ func _fake_tool(key: String, version: String, programs: Array) -> void:
 	var dir := Provision.tools_dir().path_join(key).path_join(version)
 	DirAccess.make_dir_recursive_absolute(dir)
 	var files := {}
-	for p in programs:
+	for p: Variant in programs:
 		var name := String(p) + (".exe" if OS.get_name() == "Windows" else "")
 		var f := FileAccess.open(dir.path_join(name), FileAccess.WRITE)
 		f.store_string("#!/bin/sh\n")
@@ -491,18 +491,18 @@ func _envs() -> void:
 
 func _table() -> void:
 	print("-- the tables say enough to install from")
-	for t in Deps.FETCHED:
+	for t: Dictionary in Deps.FETCHED:
 		var key := String(t["key"])
 		_check(not (t.get("provides", []) as Array).is_empty(), "%s names what it provides" % key)
-		for plat in Provision.PLATFORMS:
+		for plat: Variant in Provision.PLATFORMS:
 			var why: Dictionary = t.get("unsupported", {})
 			var src := Provision.source(t, plat)
 			_check(why.has(plat) or ["pypi", "github", "riedl", "lean"].has(String(src.get("via", ""))),
 				"%s has a source for %s" % [key, plat])
-	for m in Deps.MANAGED:
+	for m: Dictionary in Deps.MANAGED:
 		var key := String(m["key"])
 		var why: Dictionary = m.get("unsupported", {})
-		for plat in why:
+		for plat: Variant in why:
 			_check(Provision.PLATFORMS.has(plat), "%s's exception %s is a real machine" % [key, plat])
 		if not (m.has("requirements") or m.has("packages")):
 			continue
@@ -510,10 +510,10 @@ func _table() -> void:
 		_check(not String(m.get("imports", "")).is_empty(), "%s says what to import to check it" % key)
 		var req := String(m.get("requirements", ""))
 		_check(req.is_empty() or FileAccess.file_exists(req), "%s's requirements file exists" % key)
-		for p in m.get("packages", []):
+		for p: Variant in m.get("packages", []):
 			# argv on Windows is quoted, never escaped: a package spec may not carry a quote.
 			_check(not String(p).contains("\""), "%s's package %s has no quote in it" % [key, p])
-		for f in m.get("files", []):
+		for f: Variant in m.get("files", []):
 			var file: Dictionary = f
 			_check(String(file.get("url", "")).begins_with("https://"), "%s fetches over https" % file.get("key", ""))
 			_check(RegEx.create_from_string("^[0-9a-f]{64}$").search(String(file.get("sha256", ""))) != null,

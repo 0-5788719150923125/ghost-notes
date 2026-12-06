@@ -235,7 +235,7 @@ func _centered() -> bool:
 	const N := 640
 	var worst := 0.0
 	for body: String in AppIcon.BODIES:
-		for mirror in [false, true]:
+		for mirror: Variant in [false, true]:
 			worst = maxf(worst, _off_middle(_alone(body, mirror), N))
 	# Within half a pixel of a 128 icon.
 	_ok(worst <= 0.5 * N / 128.0, "a body stands %.1f px of %d off the frame's middle" % [worst, N])
@@ -317,7 +317,7 @@ func _over_face(d: Dictionary) -> int:
 func _prop_boxes() -> bool:
 	var keys := []
 	for key: String in AppIcon.PROPS:
-		if AppIcon.PROPS[key].has("box"):
+		if (AppIcon.PROPS[key] as Dictionary).has("box"):
 			keys.append(key)
 			var miss := _box_miss(key, AppIcon.PROPS[key]["box"])
 			_ok(miss <= 0.5, "the %s's box is %.1f off what it draws" % [key, miss])

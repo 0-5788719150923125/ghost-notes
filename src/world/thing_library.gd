@@ -17,7 +17,8 @@ class_name ThingLibrary
 ##
 ## A VERSION MAY CARRY A NAME AND A LINE of its own (an agent's refinement that made it something else, or a person's naming it),
 ## and the prop takes them when that version is used. A prop renamed keeps its former names (`aka`), so whatever chose it by one
-## of them (a desk's part, a Dispatch role) still finds it ([method read]); a new prop is never kept under one.
+## of them (a desk's part, a Dispatch role) still finds it ([method read], [method Library.find]); a new prop is never kept under
+## one.
 ##
 ## Put on a table ([method put_on]) it is that thing again: named so no other thing there shares its name, each material it
 ## uses added under its own name, and renamed where the table has another of that name, so it looks the same on every table.
@@ -36,10 +37,14 @@ const NOTE_MOST := 2000
 ## The ending of a prop handed on as a file ([method export_to]).
 const EXPORT := ".prop.json"
 
+## The shelf: a prop a file, answering to every name it had (`aka`) too ([Library]). Each entry is read once for each time its
+## file changes ([method _copy_held]); the listing is held and shared.
+static var shelf := Library.new(SHELF, _copy_held).known_by("aka", 0)
+
 
 ## The shelf's folder, absolute.
 static func dir() -> String:
-	return Library.shelf(SHELF)
+	return shelf.dir()
 
 
 ## A kept prop's name made generic: whose it was taken off its front ("Mike's glass of water" is a glass of water). A prop is kept
@@ -108,18 +113,7 @@ static func keep(thing: Dictionary, materials: Dictionary, line := "", draft := 
 
 
 static func _write(e: Dictionary) -> String:
-	return Files.write_json(dir().path_join(Manuscript.slug(String(e["name"])) + ".json"), e)
-
-
-## Every prop kept, sorted by name: each its entry with `file`, the path it is kept at.
-static func entries() -> Array:
-	return Files.entries(dir(), _copy_held)
-
-
-## [method entries] as held: listed once, the same Array until a prop's file is made, removed or changes ([method
-## Files.entries_held]). SHARED: read, never changed.
-static func entries_held() -> Array:
-	return Files.entries_held(dir(), _copy_held)
+	return shelf.write(String(e["name"]), e)
 
 
 ## The entry at [param path] as [method read_file] reads it, read once for each time the file changes ([method Files.held]): a
@@ -131,7 +125,8 @@ static func _copy_held(path: String) -> Dictionary:
 
 ## Every prop kept, by name, sorted: never a draft.
 static func names() -> Array:
-	return entries().filter(func(e: Dictionary) -> bool: return not bool(e["draft"])).map(func(e: Dictionary) -> String: return String(e["name"]))
+	return shelf.entries().filter(func(e: Dictionary) -> bool: return not bool(e["draft"])).map(func(e: Dictionary) -> String:
+		return String(e["name"]))
 
 
 ## The draft [param name] kept: a person's choice, said by [param line] where it says nothing yet. "" done, else why not.
@@ -151,7 +146,7 @@ static func mark_kept(name: String, line := "") -> String:
 ## The prop kept as [param name], or once called it ([method rename]): its entry, {} for none.
 static func read(name: String) -> Dictionary:
 	var e := held(name)
-	return e.duplicate(true) if not e.is_empty() else known_as(name)
+	return e.duplicate(true) if not e.is_empty() else shelf.find(name)
 
 
 ## The prop kept as [param name] as [method read] answers, read once for each time its file changes (its hashes worked out once,
@@ -175,17 +170,6 @@ static func stamp(name: String) -> String:
 	var n := (vs as Array).size()
 	var i := clampi(int(at), 0, n - 1) if (at is float or at is int) else n - 1
 	return "%d of %d %s" % [i, n, String((vs[i] as Dictionary).get("hash", "")) if vs[i] is Dictionary else ""]
-
-
-## The prop that was once called [param name] and has been renamed since, {} for none.
-static func known_as(name: String) -> Dictionary:
-	var slug := Manuscript.slug(name)
-	if slug.is_empty():
-		return {}
-	for e: Variant in entries():
-		if ((e as Dictionary).get("aka", []) as Array).any(func(a: Variant) -> bool: return Manuscript.slug(String(a)) == slug):
-			return e
-	return {}
 
 
 ## The entry in the file at [param path], its fields filled; {} where it is no prop.
@@ -220,7 +204,7 @@ static func read_file(path: String) -> Dictionary:
 ## The name of the prop kept or held as a draft whose hash, or one of whose versions' hashes, is [param h] ([method hash_of]), ""
 ## for none.
 static func kept_as(h: String) -> String:
-	for e: Variant in entries():
+	for e: Variant in shelf.entries():
 		if hashes_of(e).has(h):
 			return String((e as Dictionary)["name"])
 	return ""
@@ -347,7 +331,6 @@ static func use_version(name: String, i: int) -> String:
 		return "%s has no version %d" % [name, i + 1]
 	var v: Dictionary = vs[i]
 	var was := String(e["name"])
-	var file := String(e.get("file", ""))
 	e.erase("file")
 	if not String(v["name"]).is_empty() and String(v["name"]) != was and free_for(String(v["name"]), was):
 		_called(e, String(v["name"]))
@@ -359,30 +342,14 @@ static func use_version(name: String, i: int) -> String:
 	e["hash"] = String(v["hash"])
 	e["versions"] = vs
 	e["at"] = i
-	return _moved(e, was, file)
+	return shelf.rename(was, String(e["name"]), e)
 
 
-## Entry [param e] called [param to]: its name, the thing's, and its former name kept among those it was known as ([method
-## known_as]).
+## Entry [param e] called [param to]: its name and the thing's (the shelf keeps the name it had among its former ones, [method
+## Library.rename]).
 static func _called(e: Dictionary, to: String) -> void:
-	var was := String(e["name"])
-	var aka: Array = (e.get("aka", []) as Array).filter(func(a: Variant) -> bool: return Manuscript.slug(String(a)) != Manuscript.slug(to))
-	if Manuscript.slug(was) != Manuscript.slug(to) and not aka.any(func(a: Variant) -> bool: return Manuscript.slug(String(a)) == Manuscript.slug(was)):
-		aka.append(was)
-	e["aka"] = aka
 	e["name"] = to
 	(e["thing"] as Dictionary)["name"] = to
-
-
-## Entry [param e] written under its name, the file it was read from ([param file], [param was] its name then) taken away where
-## the name moved it. "" done, else why not.
-static func _moved(e: Dictionary, was: String, file := "") -> String:
-	var err := _write(e)
-	var old := file if not file.is_empty() else dir().path_join(Manuscript.slug(was) + ".json")
-	if err.is_empty() and Manuscript.slug(String(e["name"])) != Manuscript.slug(was) and old \
-		!= dir().path_join(Manuscript.slug(String(e["name"])) + ".json"):
-		Files.remove(old)
-	return err
 
 
 ## Version [param i] of the prop kept as [param name] called [param to] - the prop too, where that is the version used. "" done,
@@ -412,14 +379,11 @@ static func name_version(name: String, i: int, to: String) -> String:
 
 ## The prop kept as [param name] taken off the shelf, to the trash ([method Library.trash]). "" done, else why not.
 static func remove(name: String) -> String:
-	var path := dir().path_join(Manuscript.slug(name) + ".json")
-	if not FileAccess.file_exists(path):
-		return "%s is not in the library" % name
-	return "" if Library.trash(path) == OK else "could not take %s off the shelf" % name
+	return shelf.remove(name)
 
 
 ## The prop kept as [param name] called [param new_name], said by [param line] - and so the version used, which carries them. Its
-## former name is kept among those it was known as ([method known_as]). "" done, else why not.
+## former name is kept among those it was known as ([method Library.find]). "" done, else why not.
 static func rename(name: String, new_name: String, line: String) -> String:
 	var e := read(name)
 	if e.is_empty():
@@ -430,7 +394,6 @@ static func rename(name: String, new_name: String, line: String) -> String:
 	var was := String(e["name"])
 	if not free_for(to, was):
 		return "another prop is called %s" % to
-	var file := String(e.get("file", ""))
 	e.erase("file")
 	var vs := versions_of(e)
 	var at := used_of(e)
@@ -441,7 +404,7 @@ static func rename(name: String, new_name: String, line: String) -> String:
 	if to != was:
 		_called(e, to)
 	e["line"] = line.strip_edges().left(LINE_MOST)
-	return _moved(e, was, file)
+	return shelf.rename(was, to, e)
 
 
 ## [param table] with [param entry] ([method read]) put on it: the thing appended, named so no other thing there has its name, and
@@ -502,7 +465,7 @@ static func given(names: Array) -> Dictionary:
 static func search(words: String, most := FOUND) -> Array:
 	var want := _words(words)
 	var scored: Array = []
-	for e: Variant in entries():
+	for e: Variant in shelf.entries():
 		if bool(e["draft"]):
 			continue
 		var said := "%s %s %s" % [String(e["name"]), String(e["line"]), " ".join(PackedStringArray(_traits(e)))]

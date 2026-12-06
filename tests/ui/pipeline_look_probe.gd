@@ -12,6 +12,8 @@ extends Node
 
 const ROOT := "user://pipeline_look_probe"
 
+const App := preload("res://tests/app_reach.gd")
+
 var _ed: ReadingPanel
 var _pipe: PipelineCard
 var _ep: TableEpisode
@@ -30,14 +32,14 @@ func _ready() -> void:
 	get_tree().root.size = Vector2i(1280, 1000)
 	var note := NoteStore.create("The Quiet Crucible", "Someone brews a thing, slowly.\n", {"table": {"show": "look", "seed": 7},
 		"voice": {"engine": "piper"}, "look": {"look": ""}, "bookends": {"intro": 8.0}, "youtube": {"write_tags": true}})
-	var main_node: Node = preload("res://scenes/main.tscn").instantiate()
+	var main_node := App.made()
 	add_child(main_node)
 	for i in 30:
 		await get_tree().process_frame
-	main_node._list._open(note)
+	App.open(main_node, note)
 	for i in 30:
 		await get_tree().process_frame
-	_ed = main_node._generative
+	_ed = App.reading(main_node)
 	var show: EpisodeCard = _ed._block_cards["table"]
 	_pipe = _ed.pipeline()
 	show._knobs["show"] = "look"
@@ -50,7 +52,7 @@ func _ready() -> void:
 	_ep.write_json("draw",
 		{"cards": [{"name": "The Tower", "key": "tower"}, {"name": "The Moon", "key": "moon", "reversed": true},
 		{"name": "The Star", "key": "star"}, {"name": "Death", "key": "death"}], "deck_n": 78})
-	for st in ["design:1", "design:2", "design:3", "design:4", "image:back", "image:surface", "image:backdrop", "table",
+	for st: Variant in ["design:1", "design:2", "design:3", "design:4", "image:back", "image:surface", "image:backdrop", "table",
 		"image:card:1", "check:1", "say:intro", "say:1"]:
 		_touch(st)
 	# a painting under way and a reading that failed, as the card shows them

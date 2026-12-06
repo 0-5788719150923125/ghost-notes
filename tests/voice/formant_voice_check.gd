@@ -43,7 +43,7 @@ func _run() -> void:
 ## A sentence as the reading hands it: each word its spelling, its spoken form and its mark.
 func _tokens(words: Array) -> Array:
 	var out: Array = []
-	for w in words:
+	for w: Variant in words:
 		var s := String(w)
 		var punct := s.right(1) if s.right(1) in [".", ",", "?", "!"] else ""
 		var bare := s.trim_suffix(punct)
@@ -113,7 +113,7 @@ func _check_level() -> void:
 	var words: Array = Array(FormantVoice.LEVEL_TEXT.split(" "))
 	var raw: Array = []
 	var out: Array = []
-	for seed_value in [901, 903]:
+	for seed_value: Variant in [901, 903]:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value
 		var voice := FormantVoice.kept([seed_value], Voice.Spec.sample(rng).traits, {}, {}, [])

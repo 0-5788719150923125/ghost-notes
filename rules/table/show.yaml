@@ -45,6 +45,19 @@ direction: >-
 
   </direction>
 
+# The episode's references (TableProducer.with_direction, References.text_of): who and what it is made with, as the author keeps
+# them; told to every agent behind the episode after the direction.
+references: >-
+  THE EPISODE'S REFERENCES, as the author keeps them on the show's Reference card: who and what this episode is made with. A
+  character, place or thing named here is written and painted as these words say it, its looks its words, wherever it appears:
+
+
+  <references>
+
+  {{references}}
+
+  </references>
+
 
   Where the direction and the brief - or anything else you are told about what this episode is about, or what happens in
   it - disagree, follow the direction. Keep the brief's voice and its standing rules unless the direction changes them in

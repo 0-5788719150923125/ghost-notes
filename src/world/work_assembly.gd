@@ -89,6 +89,7 @@ var _bake_failed := false
 var _behind := false
 var _looked := 0
 var _landing := -1
+var _landing_path := ""          # the stretch of the record the worker reads ([method _read_stretch]), set before it starts
 var _landed: Variant = null
 var _mutex := Mutex.new()
 var _runs: Array = []
@@ -838,7 +839,8 @@ func _pump() -> void:
 	else:
 		var path := _next_file()
 		if not path.is_empty():
-			_landing = WorkerThreadPool.add_task(_read_stretch.bind(path), false, "a stretch of the bricks' record")
+			_landing_path = path
+			_landing = WorkerThreadPool.add_task(_read_stretch, false, "a stretch of the bricks' record")
 			return
 	if _pid > 0 and not Subprocess.alive(_pid) and not _bake_whole and _next_file().is_empty() and _landing < 0:
 		if track.stock_ready and _next >= log.steps.size():
@@ -849,8 +851,8 @@ func _pump() -> void:
 			_bake_failed = true
 
 
-func _read_stretch(path: String) -> void:
-	var v: Variant = bytes_to_var(FileAccess.get_file_as_bytes(path))
+func _read_stretch() -> void:
+	var v: Variant = bytes_to_var(FileAccess.get_file_as_bytes(_landing_path))
 	_mutex.lock()
 	_landed = v
 	_mutex.unlock()

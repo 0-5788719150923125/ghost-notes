@@ -60,11 +60,10 @@ func _init() -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
 	add_child(_list)
-	_player = AudioStreamPlayer.new()
+	_player = Mixer.player(&"alone", self)
 	_player.finished.connect(func() -> void:
 		_playing = ""
 		_draw_list())
-	add_child(_player)
 
 
 ## The designer picked, from the card's block.
@@ -95,11 +94,6 @@ func _design(key: String, words: String) -> SoundDesign:
 		d.changed.connect(func() -> void: _show_line(key))
 		_designs[key] = d
 	return _designs[key]
-
-
-func _process(_delta: float) -> void:
-	for k: Variant in _designs:
-		(_designs[k] as SoundDesign).poll()
 
 
 # --- the list ---------------------------------------------------------------------------------------
@@ -250,7 +244,7 @@ func _from_dex(key: String, words: String) -> void:
 		_dex = DexWindow.new()
 		add_child(_dex)
 	_dex.open([SoundShelf.new(func(name: String) -> void:
-		var kept := SoundLibrary.find(name)
+		var kept := SoundLibrary.shelf.find(name)
 		if not kept.is_empty():
 			var v := SoundEffects.add_version(key, words, kept["patch"])
 			if v >= 0:

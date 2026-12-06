@@ -51,8 +51,16 @@ var _stderr: FileAccess              # the host's diagnostics
 var _erx := ""
 # requests for [FormantVoice] waiting their turn: [{id, out, params}], a sung one with op, words, style
 var _here: Array = []
-var _making := {}                    # the one being made: {id, task, box}
+var _making: Making = null          # the one being made, null for none
 var _env := ENV                      # the environment the host runs from, picked at each start
+
+
+## A request being made here: its id, its worker, the box the worker answers in, and what it asks (`synthesize`, `sing`).
+class Making:
+	var id := 0
+	var task := -1
+	var box := {}
+	var op := ""
 
 
 func _ready() -> void:
@@ -271,15 +279,15 @@ func _wait_for_env() -> void:
 	if Provision.ensure(_env):
 		_spawn_host()
 		return
-	var s := Provision.state(_env)
-	if not bool(s.get("running", false)):
-		if s.has("error"):
-			_fail("deps", "the voice environment could not be installed: %s" % s["error"])
+	if not Provision.running(_env):
+		var why := Provision.failed(_env)
+		if not why.is_empty():
+			_fail("deps", "the voice environment could not be installed: %s" % why)
 			return
 		if not Provision.can_install():
 			_fail("deps", Provision.hint(ENV))
 			return
-	var line := "Preparing the voice - " + Provision.describe(_env, s)
+	var line := "Preparing the voice - " + Provision.describe(_env)
 	if line != _said:
 		_said = line
 		progress.emit("deps", line)
@@ -311,7 +319,7 @@ func _fail(stage: String, msg: String) -> void:
 	print("ghost/voice: FAILED at %s - %s" % [stage, msg])
 	Provision.release(_env, "voice host")
 	_state = "dead"
-	set_process(not _making.is_empty())    # a sentence made here still comes back
+	set_process(_making != null)    # a sentence made here still comes back
 	failed.emit(stage, msg)
 
 
@@ -347,7 +355,7 @@ func _process(delta: float) -> void:
 
 ## The next request for the voice made here onto a worker, when none is being made.
 func _make_next_here() -> void:
-	if not _making.is_empty() or _here.is_empty():
+	if _making != null or _here.is_empty():
 		return
 	var r: Dictionary = _here.pop_front()
 	var params: Dictionary = r["params"]
@@ -363,16 +371,20 @@ func _make_next_here() -> void:
 		task = WorkerThreadPool.add_task(func() -> void:
 			box["result"] = FormantVoice.say(params.get("tokens", []) as Array, params.get("formant", {}) as Dictionary,
 				params, out))
-	_making = {"id": int(r["id"]), "task": task, "box": box, "op": String(r.get("op", "synthesize"))}
+	_making = Making.new()
+	_making.id = int(r["id"])
+	_making.task = task
+	_making.box = box
+	_making.op = String(r.get("op", "synthesize"))
 	set_process(true)
 
 
 ## A request made here that has finished, answered as the host answers one; then the next.
 func _pump_here() -> void:
-	if _making.is_empty() or not WorkerThreadPool.is_task_completed(int(_making["task"])):
+	if _making == null or not WorkerThreadPool.is_task_completed(_making.task):
 		return
-	var id := int(_making["id"])
-	var op := String(_making.get("op", "synthesize"))
+	var id := _making.id
+	var op := _making.op
 	var result: Dictionary = _finish_here()
 	_make_next_here()
 	if not bool(result.get("ok", false)):
@@ -385,11 +397,11 @@ func _pump_here() -> void:
 
 ## The worker of the request being made, waited for: its result, {} when none was being made.
 func _finish_here() -> Dictionary:
-	if _making.is_empty():
+	if _making == null:
 		return {}
-	WorkerThreadPool.wait_for_task_completion(int(_making["task"]))
-	var result: Dictionary = (_making["box"] as Dictionary).get("result", {})
-	_making = {}
+	WorkerThreadPool.wait_for_task_completion(_making.task)
+	var result: Dictionary = _making.box.get("result", {})
+	_making = null
 	return result
 
 

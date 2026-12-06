@@ -35,7 +35,7 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	await process_frame
 	TextRefine.root = ROOT
-	for check in [_component, _keeps, _refine, _in_window]:
+	for check: Variant in [_component, _keeps, _refine, _in_window]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	for i in 3:
@@ -69,7 +69,7 @@ func _keeps() -> bool:
 		"who refined it becomes the conversation's first pick (%s)" % str(card.chat().pick))
 	var doc := MiniYaml.emit({"ghost": {Direction.KEY: got}})
 	var back: Variant = MiniYaml.parse(doc).get("data")
-	var block: Variant = (back as Dictionary).get("ghost", {}).get(Direction.KEY) if back is Dictionary else null
+	var block: Variant = ((back as Dictionary).get("ghost", {}) as Dictionary).get(Direction.KEY) if back is Dictionary else null
 	_ok(Direction.text_of(block) == said.strip_edges(), "a direction of several lines comes back whole through the frontmatter")
 	_ok(Direction.text_of({}) == "" and Direction.text_of(null) == "" and Direction.text_of({"text": "  "}) == "",
 		"CONTROL: a block with no words, or none at all, is no direction")

@@ -132,7 +132,7 @@ func _run() -> void:
 	if not _image.is_empty() or not _sketch.is_empty() or not _popup.is_empty() or not _cover.is_empty():
 		var idx := {}
 		var nth := 0
-		for im in Manuscript.images(body):
+		for im: Dictionary in Manuscript.images(body):
 			var f := _sketch if bool(im.get("sketch", false)) \
 				else _one_of(_popup if bool(im.get("popup", false)) else _image, nth)
 			nth += 1
@@ -142,7 +142,7 @@ func _run() -> void:
 				idx[String(im["key"])] = {"versions": [{"file": f, "sig": ""}], "current": 0}
 		# a design's own layers stood in for the same way: its scenery and floor as pictures, its cut-outs as pop-ups
 		var design: Variant = JSON.parse_string(FileAccess.get_file_as_string(_design)) if not _design.is_empty() else null
-		for pic in PopupDesign.pictures_of(design if design is Dictionary else {}):
+		for pic: Variant in PopupDesign.pictures_of(design if design is Dictionary else {}):
 			var layer := String((pic as Dictionary)["layer"])
 			var f := _cover if layer == "cover" else _one_of(_popup if layer.begins_with("piece") else _image, int(pic["scene"]))
 			if not f.is_empty():
@@ -189,10 +189,10 @@ func _run() -> void:
 	subs.words = _timeline(body)
 	# the voices' inks, as the Generative panel hands them over (book_document)
 	var inks := {}
-	var voices: Variant = (FrontMatter.read_block(body).data as Dictionary).get("voice", {}).get("voices", {})
+	var voices: Variant = ((FrontMatter.read_block(body).data as Dictionary).get("voice", {}) as Dictionary).get("voices", {})
 	if voices is Dictionary:
-		for who in voices:
-			if voices[who] is Dictionary and not String(voices[who].get("ink", "")).is_empty():
+		for who: Variant in voices:
+			if voices[who] is Dictionary and not String((voices[who] as Dictionary).get("ink", "")).is_empty():
 				inks[who] = String(voices[who]["ink"])
 	subs.document = {"source": body, "inks": inks}
 	# the note's Environment, as its card hands it to the reading
@@ -236,7 +236,7 @@ func _run() -> void:
 		format.advance(Spectrum.current, 0.0, 1.0)
 		_add_moments(format)
 	_times.sort()
-	for want in _times:
+	for want: Variant in _times:
 		while t < float(want):
 			t += DT
 			Spectrum.virtual_clock = t
@@ -295,7 +295,7 @@ func _run() -> void:
 			_flat += 1
 		print("book_look_probe: t=%.1f %s -> %s (spread %.3f)" % [want,
 			(format.part(BoundBookPart) as BoundBookPart).debug_line(), path, st])
-	for p in _pages:
+	for p: Variant in _pages:
 		var bv := format.part(BookPagePart) as BookPagePart
 		var c: BookPagePart.PageCanvas = bv._canvases[0]
 		bv.drawing.page_of[0] = int(p)
@@ -402,14 +402,14 @@ const AUDIT_FASTEST := 4.3
 ## past the desk's bounds.
 func _audit_all(body: String) -> void:
 	print("book_look_probe: audit - voice / words        behind(s)  ahead(words)  fastest  jumps  crawl(s)  lines past")
-	for w in [0.35, 0.45, 0.55]:
+	for w: Variant in [0.35, 0.45, 0.55]:
 		_word = w
 		var words := _timeline(body)
-		for live in [-1.0, 1.0, 0.0]:
+		for live: Variant in [-1.0, 1.0, 0.0]:
 			var got := _audit_run(body, words, live)
 			var worst := {"behind": -INF, "ahead": 0.0, "fastest": 0.0, "jumps": 0, "crawl": 0.0}
 			var past: Array = []
-			for r in got:
+			for r: Variant in got:
 				var a: Dictionary = r["audit"]
 				worst["behind"] = maxf(float(worst["behind"]), float(a["behind"]))
 				worst["ahead"] = maxf(float(worst["ahead"]), float(a["ahead"]))
@@ -422,7 +422,7 @@ func _audit_all(body: String) -> void:
 			print("book_look_probe: audit - %-14s %-7s %8.1f  %12.1f  %7.1f  %5d  %8.1f  %d of %d" % ["%.2f s a word" % w,
 				"known" if live < 0.0 else "live %.0f" % live, worst["behind"], worst["ahead"], worst["fastest"], worst["jumps"],
 				worst["crawl"], past.size(), got.size()])
-			for r in past:
+			for r: Variant in past:
 				var a: Dictionary = r["audit"]
 				print("book_look_probe: audit -     %6.1f s  %-34s behind %.1f  ahead %.1f  fastest %.1f (at %.1f)  jumps %d  crawl %.1f"
 					% [float(r["at"]), String(r["what"]).substr(0, 34), a["behind"], a["ahead"], a["fastest"], a["fastest_at"],
@@ -452,23 +452,23 @@ func _audit_run(body: String, words: Array, live: float) -> Array:
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = 0.0
 	format.advance(Spectrum.current, DT, 1.0)
-	var pg = format.part_by("page")
-	var pen = format.part_by("pen")
+	var pg: PagePart = format.part_by("page")
+	var pen: PenPart = format.part_by("pen")
 	var opens := PackedFloat32Array()
 	var last := -1
-	for wd in words:
+	for wd: Variant in words:
 		if int((wd as Dictionary)["sentence"]) != last:
 			last = int(wd["sentence"])
 			opens.append(float(wd["t0"]))
 		else:
 			opens.append(opens[opens.size() - 1])
 	var writes: Array = []
-	for i in pg.state.actions.size():
+	for i: int in pg.state.actions.size():
 		if (pg.state.actions[i] as Dictionary).has("map"):
 			writes.append(i)
 	var times_of := {}
 	var drawn_of := {}
-	for i in writes:
+	for i: Variant in writes:
 		times_of[i] = PackedFloat32Array()
 		drawn_of[i] = PackedFloat32Array()
 	var end := float((words.back() as Dictionary)["t1"]) + 4.0
@@ -481,7 +481,7 @@ func _audit_run(body: String, words: Array, live: float) -> Array:
 				n += 1
 		pg.state.now = t
 		format.take_words(words.slice(0, n) if n < words.size() else words)
-		for i in writes:
+		for i: Variant in writes:
 			if float(pen._plan[i]["start"]) <= t and t <= float(pen._plan[i]["end"]) + 0.5:
 				var ts: PackedFloat32Array = times_of[i]
 				ts.append(t)
@@ -491,10 +491,10 @@ func _audit_run(body: String, words: Array, live: float) -> Array:
 				drawn_of[i] = ds
 		t += 0.1
 	var out: Array = []
-	for i in writes:
+	for i: Variant in writes:
 		var a: Dictionary = pg.state.actions[i]
 		var said: Array = []
-		for k in a["own"]:
+		for k: Variant in a["own"]:
 			said.append(Vector2(pen._word_t0(k), pen._word_t1(k)))
 		var times: PackedFloat32Array = times_of[i]
 		if times.size() < 2:
@@ -530,7 +530,7 @@ var _framing_said := ""
 ## One frame of the eye at show time [param t]: its speeds since the last, the audits fed, the framing's change said.
 func _follow(format: Format, bk: BoundBookPart, t: float) -> void:
 	var cam: Camera3D = bk.book.cam
-	var pc = format.part_by("page_camera")
+	var pc: PageCameraPart = format.part_by("page_camera")
 	if cam == null or pc == null:
 		return
 	var xf := cam.global_transform
@@ -551,7 +551,7 @@ func _follow(format: Format, bk: BoundBookPart, t: float) -> void:
 		_audit_things.add(f)
 	_audit_eye.add({"t": t, "things": {"eye": {"kind": "eye", "xf": xf, "box": AABB(Vector3.ONE * -0.01, Vector3.ONE * 0.02),
 		"held": false, "shown": true}}})
-	var framing = format.part_by("book_framing")
+	var framing: BookFramingPart = format.part_by("book_framing")
 	var line := String(framing.call("framing_line")) if framing != null and framing.has_method("framing_line") else ""
 	if line != _framing_said:
 		_framing_said = line
@@ -562,7 +562,7 @@ func _follow(format: Format, bk: BoundBookPart, t: float) -> void:
 ## page and half through it, the pull out before the leaf lifts and the spread just before it does, the leaf half over, the push
 ## in after it lies down and the new left page read - from the words' times and the book's turn lead.
 func _add_moments(format: Format) -> void:
-	var tp = format.answerer("the_pages")
+	var tp: Variant = format.answerer("the_pages")
 	var bk := format.part(BoundBookPart) as BoundBookPart
 	var lay: BookLayout = tp.pages.layout
 	if lay == null or lay.pages.size() < 4:
@@ -580,7 +580,7 @@ func _add_moments(format: Format) -> void:
 	var at := {"1_left": float(said.get(int(p0[p0.size() / 2]), 0.0)), "2_pan": float(said.get(int(p1[0]), 0.0)) - 0.2,
 		"3_right": float(said.get(int(p1[p1.size() / 2]), 0.0)), "4_out": lift - 2.0, "5_spread": lift - 0.1,
 		"6_turn": lift + 0.8, "7_in": land + 1.4, "8_close": land + 4.5}
-	for k in at:
+	for k: Variant in at:
 		var v := snappedf(float(at[k]), DT)
 		_times.append(v)
 		_moment_names[v] = k
@@ -597,7 +597,7 @@ func _say_track() -> void:
 	var top := [0.0, 0.0, 0.0, 0.0]
 	var top_t := [0.0, 0.0, 0.0, 0.0]
 	var span := 0.0
-	for r in _track_rows:
+	for r: Variant in _track_rows:
 		span += DT
 		for k in 4:
 			if float(r[k + 1]) > float(top[k]):

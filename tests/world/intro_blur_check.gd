@@ -42,14 +42,14 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for frame in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
+	for frame: Variant in [Vector2i(1280, 720), Vector2i(1920, 1080)]:
 		var size: Vector2i = frame
 		var edge := _edge(size, false)
 		# the instrument: an unblurred edge reads as sharp
 		var bare := await _render(edge, size, -1.0)
 		_ok(_sigma(bare, size, false) < 1.0, "%s: the unblurred edge reads %.1f px wide - the instrument cannot see a sharp edge"
 			% [size, _sigma(bare, size, false)])
-		for w in [0.02, 0.05, TitleCard.BLUR]:
+		for w: Variant in [0.02, 0.05, TitleCard.BLUR]:
 			var want: float = w
 			var img := await _render(edge, size, want)
 			var got := _sigma(img, size, false) / size.y

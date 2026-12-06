@@ -99,7 +99,7 @@ func _run() -> void:
 					clip = Vector2(float(ab[0]), float(ab[1]))
 	DirAccess.make_dir_recursive_absolute(DIR)
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
-	for f in [["table.json", _table()], ["acts.json", _acts()]]:
+	for f: Variant in [["table.json", _table()], ["acts.json", _acts()]]:
 		var h := FileAccess.open(DIR.path_join(String(f[0])), FileAccess.WRITE)
 		h.store_string(JSON.stringify(f[1]))
 		h.close()
@@ -112,7 +112,7 @@ func _run() -> void:
 		cards.append({"key": "c%d" % i, "name": "Card %d" % i, "numeral": str(i), "reversed": false, "jumper": false,
 			"position": positions[i], "booklet": {}, "art": ""})
 	var passages: Array = []
-	for m in TableProducer.choreography(plan, cards):
+	for m: Dictionary in TableProducer.choreography(plan, cards):
 		var text := "Some words said about it at an easy pace for a while, and then a few more words after that, slowly."
 		if String(m.get("say", "")) == "say:work:2":
 			text = "Into the mortar it goes and now we grind it slowly round and round, a little more, until it is fine, and a little more, and a little more again."
@@ -144,9 +144,9 @@ func _run() -> void:
 	for n in tm._work.notes:
 		print("physics_look_probe: note - %s" % n)
 	if times.is_empty() and clip.y <= clip.x:
-		for r in tm._work.runs:
+		for r: Variant in tm._work.runs:
 			var a: Dictionary = tm._work.acts[int((r as Dictionary)["i"])]
-			for u in [0.15, 0.5, 0.85]:
+			for u: Variant in [0.15, 0.5, 0.85]:
 				times.append(lerpf(float(r["t0"]), float(r["t1"]), u))
 			print("physics_look_probe: %-10s %6.1f s to %6.1f s" % [String(a["name"]), float(r["t0"]), float(r["t1"])])
 	if clip.y > clip.x:
@@ -157,7 +157,7 @@ func _run() -> void:
 	times.sort()
 	var frame := 0
 	var step := 0
-	for want in times:
+	for want: Variant in times:
 		while t < float(want):
 			t += DT
 			Spectrum.virtual_clock = t

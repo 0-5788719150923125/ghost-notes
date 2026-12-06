@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## form_leave_unit - ten prisms forming one large tetrahedron as a squadron and holding it, and members leaving the
 ## frame ([Actions.Form], [Actions.Leave]).
@@ -31,7 +31,6 @@ const DT := 1.0 / 30.0
 const HALF := Vector2(0.889, 0.5)
 const SIZE := 1.2
 
-var _fails := 0
 
 
 ## A stage made here, its cast for the caller to fill: its lens 5 back, a 16:9 frame's half. Its flashes are kept, never
@@ -50,7 +49,7 @@ func _initialize() -> void:
 	# the lattice
 	var ten: Array = Actions.Form.slots("tetra", 10, 1.0)
 	var middle := 1e9
-	for p in ten:
+	for p: Vector3 in ten:
 		middle = minf(middle, (p as Vector3).length())
 	_ok(ten.size() == 10 and middle > 0.2, "ten places, none at the shape's middle (nearest %.3f)" % middle)
 	var one: Array = Actions.Form.slots("tetra", 1, 1.0)
@@ -68,17 +67,17 @@ func _initialize() -> void:
 	var args := {"shape": "tetra", "size": SIZE, "center": [0, 0, 0], "tilt": 18.0, "turn": 6.0}
 	var form := Actions.make("form", args, _rng(11))
 	_run(stage, form, members, f, 60)
-	var fm: Dictionary = members[0].state["form"]
+	var fm: Cast.Place = members[0].form
 	var off := 0.0
-	for a in members:
-		off = maxf(off, a.pos.distance_to(Actions.Form.place(a.state["form"], float(fm["angle"]))))
+	for a: Cast.Actor in members:
+		off = maxf(off, a.pos.distance_to(Actions.Form.place(a.form, fm.angle)))
 	_ok(off < 1e-4, "formed: each member at its place (off by %.6f)" % off)
 	_ok(_spread(members) < 1e-3, "formed: all ten turned to one heading (spread %.6f)" % _spread(members))
-	var want := Basis(Actions.FLIP * Actions.Form.frame(float(fm["tilt"]), float(fm["angle"])) * Actions.FLIP)
+	var want := Basis(Actions.FLIP * Actions.Form.frame(fm.tilt, fm.angle) * Actions.FLIP)
 	_ok(_angle(Basis.from_euler((members[0].body as PrismBody).rot), want) < 1e-3,
 		"formed: the heading is the shape's own, so each member is a small copy of the whole")
 	var fitted := Actions.Form.spacing("tetra", 10, SIZE) / Actions.Form.EDGE
-	_ok(members.all(func(a) -> bool: return is_equal_approx(a.scale, fitted)), "formed: each member sized to the spacing (%.3f)" % fitted)
+	_ok(members.all(func(a: Cast.Actor) -> bool: return is_equal_approx(a.scale, fitted)), "formed: each member sized to the spacing (%.3f)" % fitted)
 	var met := _meetings(members, fm)
 	_ok(met == 24, "formed: every pair of neighbors meets corner to corner as drawn (%d of 24)" % met)
 	_ok(stage.flashes.size() == 10, "formed: each member glints once as it locks in (%d)" % stage.flashes.size())
@@ -87,29 +86,29 @@ func _initialize() -> void:
 	var loose := _stage(false)
 	var lf := Actions.make("form", args.merged({"fit": false}), _rng(11))
 	_run(loose, lf, loose.actors(), f, 60)
-	_ok(_meetings(loose.actors(), loose.actors()[0].state["form"]) == 0, "the control: unfitted, no neighbors meet")
+	_ok(_meetings(loose.actors(), loose.actors()[0].form) == 0, "the control: unfitted, no neighbors meet")
 
 	# latched: the verb is done, the stage goes on holding and turning it
-	var was: Array = members.map(func(a) -> Vector3: return a.pos)
+	var was: Array = members.map(func(a: Cast.Actor) -> Vector3: return a.pos)
 	var d01 := _apart(members[0], members[4])
 	for i in 45:
 		_step(stage, f)
 	var moved := 0.0
 	for i in members.size():
-		moved = maxf(moved, members[i].pos.distance_to(was[i]))
+		moved = maxf(moved, (members[i] as Cast.Actor).pos.distance_to(was[i]))
 	_ok(moved > 0.05, "latched: the shape goes on turning once the verb is done (moved %.3f)" % moved)
 	_ok(absf(_apart(members[0], members[4]) - d01) < 1e-4 and _spread(members) < 1e-3,
 		"latched: it turns as one rigid body, still aligned")
 
 	# carried on: the same shape again starts where it stands
-	var before: Array = members.map(func(a) -> Vector3: return a.pos)
+	var before: Array = members.map(func(a: Cast.Actor) -> Vector3: return a.pos)
 	var flashed := stage.flashes.size()
 	var again := Actions.make("form", args.merged({"turn": 18.0}), _rng(12))
 	again.begin(stage, members)
 	again.apply(stage, members, 0.0, f, DT)
 	var jump := 0.0
 	for i in members.size():
-		jump = maxf(jump, Actions.Form.held_pos(members[i].state["form"]).distance_to(before[i]))
+		jump = maxf(jump, Actions.Form.held_pos(members[i].form).distance_to(before[i]))
 	_ok(jump < 0.02, "carried on: a second form of the same shape starts where the first holds it (jump %.4f)" % jump)
 	var rigid := 0.0
 	for i in 30:
@@ -121,18 +120,18 @@ func _initialize() -> void:
 		"carried on: it stays one rigid body while its turning speeds up, and locks in no second time")
 
 	# leave: one thrown, one drifting; the rest stay in the shape
-	var thrown = members[0]
-	var drifting = members[1]
+	var thrown: Cast.Actor = members[0]
+	var drifting: Cast.Actor = members[1]
 	_ok(_on_frame(stage, thrown), "the control: before it leaves, it is on the frame")
 	var start: Vector3 = thrown.pos
 	var mid := Vector3.ZERO
-	for a in members.slice(1):
+	for a: Cast.Actor in members.slice(1):
 		mid += a.pos
 	mid /= 9.0
 	_run(stage, Actions.make("leave", {"force": 1.0}, _rng(13)), [thrown], f, 30)
 	_ok(not _on_frame(stage, thrown) and thrown.fade == 0.0, "thrown: past the frame's edge and hidden")
 	_ok((thrown.pos - start).dot(start - mid) > 0.0, "thrown: away from the others")
-	_ok(not (thrown.state.get("form") is Dictionary), "thrown: out of the formation")
+	_ok(thrown.form == null, "thrown: out of the formation")
 	_run(stage, Actions.make("leave", {"force": 0.0, "to": [1, 0, 0]}, _rng(14)), [drifting], f, 60)
 	_ok(not _on_frame(stage, drifting) and drifting.pos.x > 0.5, "drifting: out the way it was told, and hidden")
 	var rest: Array = members.slice(2)
@@ -140,7 +139,7 @@ func _initialize() -> void:
 	for i in 30:
 		_step(stage, f)
 	_ok(absf(_apart(rest[0], rest[1]) - dd) < 1e-4 and _spread(rest) < 1e-3, "the others are still in the shape")
-	_ok(thrown.pos.distance_to(Actions.Form.place(fm, float(rest[0].state["form"]["angle"]))) > 1.0,
+	_ok(thrown.pos.distance_to(Actions.Form.place(fm, (rest[0] as Cast.Actor).form.angle)) > 1.0,
 		"the control: the member that left is not where the shape would hold it")
 
 	_depth(f)
@@ -153,10 +152,10 @@ func _initialize() -> void:
 ## Leaving in depth: toward the camera, a straight dive at it, and away into the distance.
 func _depth(f: AudioFeatures) -> void:
 	var near := Actions.Leave.NEAREST
-	for way in [[0.3, 0.1, 0.95], [0.0, 0.0, 1.0]]:
+	for way: Array in [[0.3, 0.1, 0.95], [0.0, 0.0, 1.0]]:
 		var stage := _new_stage()
 		stage.cast["p"] = Cast.make("prism", _rng(21), {"id": "p", "at": [0.3, -0.1, 0.0], "scale": 0.3})
-		var p = stage.cast["p"]
+		var p: Cast.Actor = stage.cast["p"]
 		var size0 := _size(stage, p)
 		var leave := Actions.make("leave", {"to": way, "force": 0.6}, _rng(22))
 		leave.begin(stage, [p])
@@ -185,7 +184,7 @@ func _depth(f: AudioFeatures) -> void:
 	# away: it shrinks and is faded out by its window's end, still inside the frame
 	var stage := _new_stage()
 	stage.cast["p"] = Cast.make("prism", _rng(23), {"id": "p", "at": [0.3, -0.1, 0.0], "scale": 0.3})
-	var p = stage.cast["p"]
+	var p: Cast.Actor = stage.cast["p"]
 	var size0 := _size(stage, p)
 	var leave := Actions.make("leave", {"to": [0.2, 0.3, -0.93], "force": 0.3}, _rng(24))
 	leave.begin(stage, [p])
@@ -209,13 +208,13 @@ func _dissolve(f: AudioFeatures) -> void:
 	var sb := Storyboard.load_file("res://data/showcase.json")
 	var seq: Array = sb["sequence"]
 	var left: Array = []
-	for n in [seq.size() - 2, seq.size() - 1]:
+	for n: int in [seq.size() - 2, seq.size() - 1]:
 		var e: Dictionary = seq[n]
 		var stage := _new_stage()
 		stage.lens.eye = Storyboard.sample_vec3((e["camera"] as Dictionary).get("eye"), _rng(1), Vector3(0, 0, 4))
 		stage.lens.prepare()
 		var rng := _rng(30 + n)
-		for c in e["cast"]:
+		for c: Dictionary in e["cast"]:
 			stage.cast[String(c["id"])] = Cast.make(String(c["kind"]), rng, c)
 		var track := Track.new(e["track"], rng)
 		var hold := float(e["hold"])
@@ -224,7 +223,7 @@ func _dissolve(f: AudioFeatures) -> void:
 			t += DT
 			track.advance(t, hold, stage, f, DT)
 			_step(stage, f)
-		for a in stage.actors():
+		for a: Cast.Actor in stage.actors():
 			if a.fade > 0.01 and not (n == seq.size() - 2 and a.id == "red"):
 				left.append("%s (entry %d, %.2f)" % [a.id, n + 1, a.fade])
 	_ok(left.is_empty(), "the dissolve: every actor ends hidden, the last red after its own exit %s"
@@ -244,10 +243,10 @@ func _headings(f: AudioFeatures) -> void:
 	var dt := 1.0 / 15.0
 	var formed: Dictionary = seq[seq.size() - 3]
 	var broken: Dictionary = seq[seq.size() - 2]
-	for c in formed["cast"]:
+	for c: Dictionary in formed["cast"]:
 		stage.cast[String(c["id"])] = Cast.make(String(c["kind"]), rng, c)
 	var flights := {}
-	for sp in broken["track"]["spans"]:
+	for sp: Dictionary in broken["track"]["spans"]:
 		if String(sp["action"]) == "leave":
 			var force := float((sp["args"] as Dictionary).get("force", 0.5))
 			# launched at the wind-up's end, turned to its way a little after ([method Actions.Leave.apply])
@@ -255,7 +254,7 @@ func _headings(f: AudioFeatures) -> void:
 			var way := Storyboard.sample_vec3((sp["args"] as Dictionary).get("to"), rng, Vector3.ZERO)
 			flights[String(sp["target"])] = {"t0": t0, "t1": float(sp["to"]), "way": way.normalized(), "cos": 1.0, "flat": 1.0,
 				"n": 0}
-	for e in [formed, broken]:
+	for e: Dictionary in [formed, broken]:
 		stage.lens.eye = Storyboard.sample_vec3((e["camera"] as Dictionary).get("eye"), _rng(1), Vector3(0, 0, 4))
 		stage.lens.prepare()
 		var track := Track.new(e["track"], rng)
@@ -264,14 +263,14 @@ func _headings(f: AudioFeatures) -> void:
 		while t + dt < hold:
 			t += dt
 			track.advance(t, hold, stage, f, dt)
-			for a in stage.actors():
+			for a: Cast.Actor in stage.actors():
 				a.update(f, dt, stage)
-			for a in stage.actors():
+			for a: Cast.Actor in stage.actors():
 				Actions.hold(a, dt)
 			if e != broken:
 				continue
-			for id in flights:
-				var a = stage.cast[id]
+			for id: String in flights:
+				var a: Cast.Actor = stage.cast[id]
 				var fl: Dictionary = flights[id]
 				if t < float(fl["t0"]) or t > float(fl["t1"]) or a.fade <= 0.01 or not _on_frame(stage, a):
 					continue
@@ -283,7 +282,7 @@ func _headings(f: AudioFeatures) -> void:
 				fl["n"] = int(fl["n"]) + 1
 	var bad: Array = []
 	var deep: Array = []
-	for id in flights:
+	for id: String in flights:
 		var fl: Dictionary = flights[id]
 		if int(fl["n"]) < 3 or float(fl["cos"]) < 0.99:
 			bad.append("%s (%d frames, cosine %.3f)" % [id, int(fl["n"]), float(fl["cos"])])
@@ -317,7 +316,7 @@ func _against_side_on(tip: Vector2) -> float:
 
 
 ## How large [param a] is drawn, in the lens's unit fractions.
-func _size(stage: StageActs, a) -> float:
+func _size(stage: StageActs, a: Cast.Actor) -> float:
 	var pj := stage.lens.project(a.pos)
 	return a.scale * stage.lens._focal / maxf(0.1, pj.z)
 
@@ -335,13 +334,13 @@ func _stage(_fit: bool) -> StageActs:
 
 ## How many pairs of neighboring members have a corner of one where a corner of the other is drawn: a prism is
 ## drawn as its corners turned by its heading, sized by its scale and squashed as [constant Actions.Form.SQUASH].
-func _meetings(members: Array, fm: Dictionary) -> int:
-	var basis := Actions.Form.frame(float(fm["tilt"]), float(fm["angle"]))
+func _meetings(members: Array, fm: Cast.Place) -> int:
+	var basis := Actions.Form.frame(fm.tilt, fm.angle)
 	var gap := Actions.Form.spacing("tetra", members.size(), SIZE)
 	var corners: Array = []
-	for a in members:
+	for a: Cast.Actor in members:
 		var c: Array = []
-		for v in PrismBody.VERTS:
+		for v: Vector3 in PrismBody.VERTS:
 			var w: Vector3 = a.pos + Actions.Form.SQUASH * (basis * (Actions.FLIP * (v as Vector3))) \
 				* (a.scale * Actions.Form.EDGE)
 			c.append(Vector2(w.x, w.y))
@@ -349,13 +348,13 @@ func _meetings(members: Array, fm: Dictionary) -> int:
 	var met := 0
 	for i in members.size():
 		for j in range(i + 1, members.size()):
-			var oi: Vector3 = members[i].state["form"]["offset"]
-			var oj: Vector3 = members[j].state["form"]["offset"]
+			var oi: Vector3 = (members[i] as Cast.Actor).form.offset
+			var oj: Vector3 = (members[j] as Cast.Actor).form.offset
 			if absf(oi.distance_to(oj) - gap) > 0.02 and absf(oi.distance_to(oj) - gap * 1.155) > 0.02:
 				continue
 			var touch := false
-			for x in corners[i]:
-				for y in corners[j]:
+			for x: Vector2 in corners[i]:
+				for y: Vector2 in corners[j]:
 					touch = touch or (x as Vector2).distance_to(y) < 1e-3
 			met += 1 if touch else 0
 	return met
@@ -363,8 +362,8 @@ func _meetings(members: Array, fm: Dictionary) -> int:
 
 ## How far apart two members of a formation are in the shape itself: their places with the drawn squash taken out,
 ## which a rigid turn keeps.
-func _apart(a, b) -> float:
-	var c: Vector3 = a.state["form"]["center"]
+func _apart(a: Cast.Actor, b: Cast.Actor) -> float:
+	var c: Vector3 = a.form.center
 	return ((a.pos - c) / Actions.Form.SQUASH).distance_to((b.pos - c) / Actions.Form.SQUASH)
 
 
@@ -379,9 +378,9 @@ func _run(stage: StageActs, verb: Actions.Action, who: Array, f: AudioFeatures, 
 
 ## One frame of the stage after its verbs: the bodies advance, then formations hold.
 func _step(stage: StageActs, f: AudioFeatures) -> void:
-	for a in stage.actors():
+	for a: Cast.Actor in stage.actors():
 		a.update(f, DT, stage)
-	for a in stage.actors():
+	for a: Cast.Actor in stage.actors():
 		Actions.hold(a, DT)
 
 
@@ -395,7 +394,7 @@ func _rng(s: int) -> RandomNumberGenerator:
 func _spread(who: Array) -> float:
 	var b0 := Basis.from_euler((who[0].body as PrismBody).rot)
 	var worst := 0.0
-	for a in who:
+	for a: Cast.Actor in who:
 		worst = maxf(worst, _angle(b0, Basis.from_euler((a.body as PrismBody).rot)))
 	return worst
 
@@ -406,12 +405,6 @@ func _angle(x: Basis, y: Basis) -> float:
 	return maxf((x.x - y.x).length(), maxf((x.y - y.y).length(), (x.z - y.z).length()))
 
 
-func _on_frame(stage: StageActs, a) -> bool:
+func _on_frame(stage: StageActs, a: Cast.Actor) -> bool:
 	var pj := stage.lens.project(a.pos)
 	return absf(pj.x) < HALF.x and absf(pj.y) < HALF.y
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("ok    " if cond else "FAIL  ") + what)
-	if not cond:
-		_fails += 1

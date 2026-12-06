@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/probe_case.gd"
 
 ## declared_match_probe - a scene written as data (`data/scenes/<name>.json`) against the coded scene it replaces, its
 ## script as the last commit that held it, copied into a folder Godot does not scan (one with a `.gdignore`) and renamed so
@@ -33,7 +33,6 @@ var _seeds := 80
 var _runs := 0
 var _size := Vector2i(320, 180)
 var _gpu := false
-var _fails := 0
 var _feed: Feed
 
 
@@ -55,12 +54,6 @@ class Feed:
 
 func _ready() -> void:
 	_run.call_deferred()
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("  ok    " if cond else "  FAIL  ") + what)
-	if not cond:
-		_fails += 1
 
 
 func _run() -> void:
@@ -115,9 +108,9 @@ func _run() -> void:
 	var missing: PackedStringArray = []
 	var fields := GhostScene.fields_in(decl)
 	for k: String in fields:
-		if String(fields[k].get("type", "")) != "choice":
+		if String((fields[k] as Dictionary).get("type", "")) != "choice":
 			continue
-		for o: Variant in GhostScene.table_in(decl, String(fields[k].get("options", ""))):
+		for o: Variant in GhostScene.table_in(decl, String((fields[k] as Dictionary).get("options", ""))):
 			if not reached.has("%s=%s" % [k, str(o)]):
 				missing.append("%s=%s" % [k, str(o)])
 	_ok(missing.is_empty(), "every row of every table chosen from is reached (missing: %s)" % ", ".join(missing))

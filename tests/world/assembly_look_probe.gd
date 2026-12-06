@@ -72,7 +72,7 @@ static func _acts() -> Dictionary:
 ## The work's sound from A to B of [param clip], to a WAV.
 static func _write_sound(w: Work, clip: Vector2, path: String) -> void:
 	var sounds := WorkSounds.new(w)
-	sounds._restart(clip.x)
+	sounds.restart(clip.x)
 	var pcm := sounds.render(int((clip.y - clip.x) * float(WorkSounds.RATE)))
 	sounds.stop()
 	Splice.write_wav(path, pcm, 2, WorkSounds.RATE)
@@ -87,8 +87,8 @@ static func _sheet_acts() -> Dictionary:
 	var ops: Array = []
 	var x := 1
 	var z := 1
-	for kind in Assembly.KINDS:
-		for s in (Assembly.KINDS[kind] as Dictionary)["sizes"]:
+	for kind: Variant in Assembly.KINDS:
+		for s: Variant in (Assembly.KINDS[kind] as Dictionary)["sizes"]:
 			var w := int((s as Array)[0])
 			var d := int((s as Array)[1])
 			if w > 4 or d > 6:
@@ -126,21 +126,21 @@ static func _report_holds(lg: Assembly, words_end: float) -> void:
 		by_kind[String(st["do"])] = [int(row[0]) + 1, float(row[1]) + lg._t1[k] - lg._t0[k], float(row[2]) + held, float(row[3])
 			+ free]
 	print("assembly_look_probe: holds, of %.0f s of words" % words_end)
-	for kind in by_kind:
+	for kind: Variant in by_kind:
 		var row: Array = by_kind[kind]
 		print("  %-6s x%-4d %7.1f s in all, %7.1f s stopped in hand, %7.1f s stopped with nothing in hand"
 			% [kind, int(row[0]), float(row[1]), float(row[2]), float(row[3])])
 	longest.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
 	var total := 0.0
 	var over := [0, 0, 0, 0]
-	for l in longest:
+	for l: Variant in longest:
 		total += float(l[0])
 		for j in 4:
 			if float(l[0]) >= [1.0, 3.0, 8.0, 20.0][j]:
 				over[j] += 1
 	print("  stops in hand: %d, %.1f s in all; over 1 s: %d, over 3 s: %d, over 8 s: %d, over 20 s: %d"
 		% [longest.size(), total, over[0], over[1], over[2], over[3]])
-	for l in longest.slice(0, 12):
+	for l: Variant in longest.slice(0, 12):
 		print("  %6.1f s  stop %d of step %d, a %s at %.1f s" % [float(l[0]), int(l[2]), int(l[1]), String(l[3]), float(l[4])])
 	for k in lg.steps.size():
 		if String((lg.steps[k] as Dictionary)["do"]) == "look":
@@ -204,7 +204,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
 	if episode.is_empty():
-		for f in [["table.json", _table()], ["acts.json", _sheet_acts() if sheet else _acts()]]:
+		for f: Variant in [["table.json", _table()], ["acts.json", _sheet_acts() if sheet else _acts()]]:
 			var h := FileAccess.open(DIR.path_join(String(f[0])), FileAccess.WRITE)
 			h.store_string(JSON.stringify(f[1]))
 			h.close()
@@ -240,7 +240,7 @@ func _run() -> void:
 		"say:close": "<!-- act: down-it-comes --> No. That wall was wrong from the start, and I knew it. <!-- quiet: 16 --> Brick by brick.",
 	}
 	var passages: Array = []
-	for m in TableProducer.choreography(plan, []):
+	for m: Dictionary in TableProducer.choreography(plan, []):
 		var say := String(m.get("say", ""))
 		passages.append({"kind": m["kind"], "card": m.get("card", 0),
 			"text": String(said.get(say, "A few plain words said for a while at an easy pace."))})
@@ -286,16 +286,16 @@ func _run() -> void:
 		print(WorkActs.of(w).assembly.report())
 		print("assembly_look_probe: %d pieces, %d steps"
 			% [WorkActs.of(w).assembly.log.pieces.size(), WorkActs.of(w).assembly.log.steps.size()])
-		for a in w.acts:
+		for a: Variant in w.acts:
 			print("assembly_look_probe: %s"
 				% "\n".join(WorkActs.of(w).assembly.log.report_of(String((a as Dictionary)["name"]))))
 	var words: Array = subs.words
 	var last_t: float = float((words[words.size() - 1] as Dictionary)["t1"]) if not words.is_empty() else 0.0
 	print("assembly_look_probe: the words end at %.1f s" % last_t)
 	if times.is_empty() and clip.y <= clip.x:
-		for r in w.runs:
+		for r: Variant in w.runs:
 			var a: Dictionary = w.acts[int((r as Dictionary)["i"])]
-			for u in [0.2, 0.55, 0.9]:
+			for u: Variant in [0.2, 0.55, 0.9]:
 				times.append(lerpf(float(r["t0"]), float(r["t1"]), u))
 			print("assembly_look_probe: %-14s %7.1f s to %7.1f s" % [String(a["name"]), float(r["t0"]), float(r["t1"])])
 	if clip.y > clip.x:
@@ -308,7 +308,7 @@ func _run() -> void:
 	var step := 0
 	var spent := 0
 	var ticks := 0
-	for want in times:
+	for want: Variant in times:
 		# ...nothing has to be walked to where the plan has things
 		if (WorkAssembly.plan_only or args.has("--jump")) and float(want) - t > 1.0:
 			t = float(want) - DT * 2.0
@@ -353,7 +353,7 @@ func _run() -> void:
 		_report_holds(WorkActs.of(w).assembly.log, last_t)
 	if WorkActs.of(w).assembly != null and args.has("--steps"):
 		var lg: Assembly = WorkActs.of(w).assembly.log
-		for r in w.runs:
+		for r: Variant in w.runs:
 			print("assembly_look_probe: run %s %.1f - %.1f"
 				% [String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]), float(r["t0"]), float(r["t1"])])
 		for k in mini(lg.steps.size(), 40):

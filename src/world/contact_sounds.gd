@@ -352,7 +352,7 @@ func _make(keys: Array) -> void:
 	elif not Provision.unsupported(ENV).is_empty():
 		fail = "the music environment cannot be installed here: " + Provision.unsupported(ENV)
 	elif not Provision.ensure(ENV):
-		status = "installing the music environment (%s)" % String(Deps.entry(ENV).get("size", ""))
+		status = Provision.installing(ENV)
 		return
 	var py := Deps.venv_bin(VENV, "python")
 	var script := BundledHosts.path(SCRIPT)

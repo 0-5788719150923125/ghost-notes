@@ -88,7 +88,7 @@ func _init() -> void:
 		"the spoken words leave marks and headings out")
 	_ok(int(a0["after"]) == 4 and int(acts[1]["after"]) == 8, "each act knows how many words came before it")
 	_ok(int(a0["seed"]) != int(acts[5]["seed"]), "the same words twice are two numbers")
-	_ok(ActMarks.new(HandsPart.of("studio")).parse(note)["acts"].map(func(a: Dictionary) -> int: return int(a["seed"])) == acts.map(func(a: Dictionary) -> int: return int(a["seed"])),
+	_ok((ActMarks.new(HandsPart.of("studio")).parse(note)["acts"] as Array).map(func(a: Dictionary) -> int: return int(a["seed"])) == acts.map(func(a: Dictionary) -> int: return int(a["seed"])),
 		"the same note the same numbers")
 
 	# the acts made
@@ -115,7 +115,7 @@ func _init() -> void:
 	var tap := HandsWork.made(acts[2], geo)
 	var hits: Array = tap["sound"]["hits"]
 	var hits_ok := hits.size() > 4
-	for h in hits:
+	for h: Variant in hits:
 		if float(h["t"]) < 0.0 or float(h["t"]) > 5.0 or float(h["speed"]) <= 0.0 or String(h["on"]) != "plastic" \
 			or (h["at"] as Array).size() != 3:
 			hits_ok = false
@@ -166,9 +166,9 @@ func _init() -> void:
 		"control: a format with no marks of its own keeps none")
 	var told := String(Format.answer("studio", "reader_rules", []))
 	var tells_all := not told.is_empty()
-	for v in VerbLaws.VERBS:
+	for v: Variant in VerbLaws.VERBS:
 		tells_all = tells_all and told.contains("- %s (" % v)
-	for k in VerbLaws.SIDES:
+	for k: Variant in VerbLaws.SIDES:
 		tells_all = tells_all and told.contains("- %s:" % k)
 	_ok(tells_all and not told.contains("{{"), "the reader is told every verb and side the studio reads, filled in")
 	_check_roles()
@@ -197,10 +197,10 @@ func _init() -> void:
 	# verb's)
 	var known := true
 	var whys: Array = []
-	for a in acts:
+	for a: Variant in acts:
 		var m := HandsWork.made(a, geo)
-		for one in (m["sound"]["contacts"] as Array) + (m["sound"]["hits"] as Array):
-			for side in ["on", "by"]:
+		for one: Variant in (m["sound"]["contacts"] as Array) + (m["sound"]["hits"] as Array):
+			for side: Variant in ["on", "by"]:
 				if not (Synth.SETS["hands"]["materials"] as Dictionary).has(String((one as Dictionary).get(side, ""))):
 					known = false
 					whys.append("%s %s: %s '%s'"
@@ -349,14 +349,14 @@ func _check_open(geo: Dictionary) -> void:
 	taps.merge({"i": 0, "seed": 9, "timed": false}, true)
 	var tw := ContactSounds.windows_of(HandsWork.made(taps, geo, 40.0)["sound"], true)
 	var every := true
-	for h in HandsWork.made(taps, geo, 40.0)["sound"]["hits"]:
+	for h: Variant in HandsWork.made(taps, geo, 40.0)["sound"]["hits"]:
 		var t := float((h as Dictionary)["t"])
 		if t > float(tw.size()) * ContactSounds.WINDOW:
 			continue
 		var held := false
-		for w in tw:
+		for w: Variant in tw:
 			var w0 := float(w["at"]) - float(w["sound"]["skip"])
-			for hh in w["sound"]["hits"]:
+			for hh: Variant in w["sound"]["hits"]:
 				held = held or is_equal_approx(float(hh["t"]) + w0, t)
 		every = every and held
 	_ok(every, "every tap is in a window that sounds it")
@@ -435,7 +435,7 @@ func _check_roles() -> void:
 ## view.
 func _check_rests() -> void:
 	var pts := {}
-	for k in SetPart.lies_of("studio"):
+	for k: Variant in SetPart.lies_of("studio"):
 		var r: Array = SetPart.lies_of("studio")[k]
 		var deg: Vector3 = r[1]
 		var xf := Transform3D(Basis.from_euler(deg * PI / 180.0), r[0])
@@ -444,14 +444,14 @@ func _check_rests() -> void:
 			for c in 8:
 				own.append(Vector3(0.075 * (1 - 2 * (c & 1)), 0.02 * ((c >> 1) & 1), 0.025 * (1 - 2 * ((c >> 2) & 1))))
 		var on_desk := true
-		for q in own:
+		for q: Variant in own:
 			var w: Vector3 = xf * (q as Vector3)
 			pts["%s %s" % [k, str(q)]] = w
 			on_desk = on_desk and w.y >= SetPart.shelf_of("studio") - 0.005
 		_ok(on_desk, "%s rests on the side table, not in it" % k)
 	var worst := INF
 	var worst_screen := INF
-	for k in pts:
+	for k: Variant in pts:
 		worst = minf(worst,
 			_below_view(pts[k], WorldPart.eye_of("studio"), WorldPart.look_of("studio"), WorldPart.fov_of("studio")))
 		worst_screen = minf(worst_screen,
@@ -514,7 +514,7 @@ func _check_head() -> void:
 		var hp := HeadPlan.pose_at(plan, t)
 		var eye: Vector3 = lis * (hp["eyes"] as Vector3)
 		var look: Vector3 = lis.basis * (hp["look"] as Vector3)
-		for k in SetPart.lies_of("studio"):
+		for k: Variant in SetPart.lies_of("studio"):
 			var off := rad_to_deg(look.angle_to(((SetPart.lies_of("studio")[k] as Array)[0] as Vector3) - eye))
 			# a view 28 degrees tall and 16:9 wide reaches about 27 degrees off its middle at its corners
 			if off < worst:
@@ -529,7 +529,8 @@ func _check_places() -> void:
 	_ok(p == {"x": 150.0, "y": 3.0}, "a place is made safe: each field in its range, defaults and strangers dropped: %s" % str(p))
 	Library.root = "user://studio_script_check"
 	var makes := {}
-	for pair in [["camera", "vlog_camera"], ["tripod", "tripod"], ["microphone", "microphone"], ["ring_light", "ring_light"]]:
+	for pair: Variant in [["camera", "vlog_camera"], ["tripod", "tripod"], ["microphone", "microphone"],
+		["ring_light", "ring_light"]]:
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/%s.prop.json" % pair[1]))
 		ThingLibrary.keep(d["thing"], d["materials"], String(d.get("line", "")), true)
 		makes[pair[0]] = {"kept": String((d["thing"] as Dictionary)["name"])}
@@ -575,7 +576,7 @@ func _check_places() -> void:
 			% str(mid))
 	var off := SetScene.describe("studio", moved, makes, {"camera": {"y": 10.0}}, "camera")
 	_ok(off.contains("moved from where the studio stands it by"), "...and says where a thing was moved from")
-	for r in [home, moved]:
+	for r: Variant in [home, moved]:
 		((r as Dictionary)["root"] as Node).free()
 	Files.remove_tree(ThingLibrary.dir())
 	Library.root = Library.ROOT
@@ -630,7 +631,7 @@ func _below_view(p: Vector3, eye: Vector3, look: Vector3, vfov: float) -> float:
 func _geo() -> Dictionary:
 	var view := Basis.looking_at(WorldPart.look_of("studio") - WorldPart.eye_of("studio"), Vector3.UP)
 	var rests := {}
-	for k in SetPart.lies_of("studio"):
+	for k: Variant in SetPart.lies_of("studio"):
 		var deg: Vector3 = SetPart.lies_of("studio")[k][1]
 		rests[k] = Transform3D(Basis.from_euler(deg * PI / 180.0), SetPart.lies_of("studio")[k][0])
 	# (the top block on the other, as the set stacks them)

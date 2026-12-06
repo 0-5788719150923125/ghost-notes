@@ -33,7 +33,7 @@ func _init() -> void:
 func _hands() -> void:
 	var told := FaceWords.told()
 	var bad := PackedStringArray()
-	for k in FaceWords.HANDS:
+	for k: Variant in FaceWords.HANDS:
 		var row: Dictionary = FaceWords.HANDS[k]
 		var path := String(row.get("font", ""))
 		if Registry.label(FaceWords.HANDS, k).is_empty() or Registry.blurb(FaceWords.HANDS, k).is_empty() \
@@ -42,9 +42,9 @@ func _hands() -> void:
 			bad.append(String(k))
 	_ok(bad.is_empty() and FaceWords.HANDS.size() >= 12, "every hand has a label, a blurb, a font and is told (%s)"
 		% ", ".join(bad))
-	for k in FaceWords.NUMBERS:
+	for k: Variant in FaceWords.NUMBERS:
 		_ok(told.contains("`%s`" % k), "an agent is told `%s`" % k)
-	for k in FaceWords.WORDS:
+	for k: Variant in FaceWords.WORDS:
 		_ok(told.contains("`%s`" % k), "an agent is told `%s`" % k)
 	var plain := FaceWords.font_of({"hand": "fell"})
 	_ok(not (plain is FontVariation) and FaceWords.font_of({"hand": "garamond", "weight": 700}) is FontVariation
@@ -81,9 +81,9 @@ func _laid() -> void:
 		"a long title allowed three lines is broken and stands larger (%.5f, one line %.5f): %s"
 			% [three["pixel"], one["pixel"], String(three["text"]).replace("\n", " / ")])
 	var bad := PackedStringArray()
-	for words in [title, "Ox", "A\nWritten\nBreak", "Supercalifragilistic"]:
-		for lines in [1, 2, 4]:
-			for fill in [0.3, 0.86, 1.0]:
+	for words: Variant in [title, "Ox", "A\nWritten\nBreak", "Supercalifragilistic"]:
+		for lines: Variant in [1, 2, 4]:
+			for fill: Variant in [0.3, 0.86, 1.0]:
 				var l := FaceWords.laid(words, f, face, fill, lines, 4.0)
 				var rows := String(l["text"]).split("\n")
 				var wide := 0.0

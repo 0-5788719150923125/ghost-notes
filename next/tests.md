@@ -19,9 +19,9 @@ tests/unit_case.gd, tests/run_units.gd); a test that sweeps whole scenarios says
   physics spread thin over 80 checks, the longest `_carried` 18 s.
 - The impure mid-size tests (box_clip, deck_turns, table_light, assembly_bake, cards, doc_sync, notes_list) looked over for what a
   unit could hold instead.
-- The 207 tests that still write an `_ok` of their own: 11 are the bases' own and take one as they are. Whether the rest take
-  one is the author's call, since each log would change: 43 print as the bases do but keep their failures in a list printed at
-  the end, 117 print only a failure, and 36 keep the list alone.
+- The 198 tests that still write an `_ok` of their own: 2 count their checks as they go (`head_lane_unit`, `head_plan_check`)
+  and keep theirs. Whether the rest take the base's is the author's call, since each log would change: 43 print as the bases
+  do but keep their failures in a list printed at the end, 117 print only a failure, and 36 keep the list alone.
 
 ## Decided
 

@@ -17,9 +17,9 @@ func _initialize() -> void:
 	box.size = Vector3(1.0, 2.0, 3.0)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for p in [Vector3.ZERO, Vector3.RIGHT, Vector3.UP, Vector3(1, 1, 0)]:
+	for p: Variant in [Vector3.ZERO, Vector3.RIGHT, Vector3.UP, Vector3(1, 1, 0)]:
 		st.add_vertex(p)
-	for i in [0, 1, 2, 2, 1, 3]:
+	for i: Variant in [0, 1, 2, 2, 1, 3]:
 		st.add_index(i)
 	var indexed := st.commit()
 	var raw: PackedVector3Array = indexed.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -29,7 +29,8 @@ func _initialize() -> void:
 	_ok(MeshFaces.of(null).is_empty(), "no mesh has no triangles")
 	var off := SurfaceTool.new()
 	off.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for p in [Vector3(0.0123456, 0.0, -0.0076543), Vector3(0.2101987, 0.0000449, 0.0), Vector3(-0.0000551, 0.1789012, 0.0333333)]:
+	for p: Variant in [Vector3(0.0123456, 0.0, -0.0076543), Vector3(0.2101987, 0.0000449, 0.0),
+		Vector3(-0.0000551, 0.1789012, 0.0333333)]:
 		off.add_vertex(p)
 	var off_mesh := off.commit()
 	var off_raw: PackedVector3Array = off_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]

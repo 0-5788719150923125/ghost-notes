@@ -21,8 +21,8 @@ class_name StickerPoses
 ## beside the set's first painting, which is its `wide`). A scene is covered from its set's angles as a film covers one. Where the
 ## camera is changes the stage the cast stands on: `view` the view everyone in it is drawn from (data/figures/views.json: from
 ## below, above or overhead), `horizon` and `feet` its eye level and the middle depth's floor and `person` how tall a person
-## stands there (shares of the set's height, as [StickerBook]'s own are), and `travel` a long view they walk along while it
-## passes behind them, painted to join end to end.
+## stands there (shares of the set's height, as [StickerBook]'s own are), `whole` that the page holds the place whole however
+## small those in it stand, and `travel` a flat side view they walk along while it passes behind them, repeated mirrored.
 
 ## The pose a character talks in ([StickerBook]): their model with only its mouth open.
 const SPEAK := "speak"
@@ -158,7 +158,7 @@ const ANGLES := {
 	"close": {"label": "Close",
 		"ask": "seen close, from where someone stands in it: one part of it - a wall, a corner, a workbench - filling the view, its floor at the bottom",
 		"blurb": "one part of the place seen close, a wall or a corner or a bench filling the view: behind a close shot, or a few people in a tight spot"},
-	"far": {"label": "From far away", "person": 0.14, "horizon": 0.5, "feet": 0.72,
+	"far": {"label": "From far away", "person": 0.14, "horizon": 0.5, "feet": 0.72, "whole": true,
 		"ask": "seen from very far away: the whole place small in the middle of a much wider view of the land or the hall round it, with a great deal of empty space, anyone in it tiny",
 		"blurb": "the place from very far off, everyone in it tiny: a fight seen in the distance, someone small against something huge, the scene's last look"},
 	"low": {"label": "From below", "view": "low", "horizon": 0.86, "feet": 0.97, "person": 0.62,
@@ -170,8 +170,8 @@ const ANGLES := {
 	"overhead": {"label": "Overhead", "view": "overhead", "horizon": 0.0, "feet": 0.7, "person": 0.36,
 		"ask": "seen from straight overhead, looking down on its floor as on a map, no wall or sky seen",
 		"blurb": "straight down on the place like a map: where everyone stands, someone laid out on the floor, a chase"},
-	"travel": {"label": "On the way", "travel": true, "view": "profile",
-		"ask": "a long view along a way through this place, seen from the side: the ground running level across the whole picture from edge to edge, painted so that its left edge carries on into its right edge when the two are laid side by side, nothing tall cut by either edge",
+	"travel": {"label": "On the way", "travel": true, "view": "profile", "horizon": 0.74, "feet": 0.9,
+		"ask": "a flat side-on view of the way they go, like a stage flat or the backdrop of a side-scrolling game: the ground they walk on is the bottom quarter of the picture, level from edge to edge and seen from just above; along its far side, a quarter of the way up from the bottom, whatever lines the way - walls, fences, house fronts, hedges, trees - stands square to us in a straight level row, and everything behind it is flat against the picture too. No road or street leading away into the distance, no vanishing point, nothing seen at an angle; nothing tall cut by the left or right edge",
 		"blurb": "a long side view of the way they go: everyone in it walks, seen from the side, while the place passes behind them - for talk on the move"},
 }
 
@@ -182,7 +182,7 @@ const SHOTS := {
 		"blurb": "from the waist up, their hands seen: what they do while they talk"},
 	"close": {"label": "Close", "tall": 0.3,
 		"blurb": "the head and shoulders filling the frame: a reaction, a line that lands"},
-	"extreme": {"label": "Extreme close", "tall": 0.12,
+	"extreme": {"label": "Extreme close", "tall": 0.17,
 		"blurb": "the eyes alone, so close the frame cuts the face: shock, fury, a stare-down, the moment before it goes wrong"},
 }
 

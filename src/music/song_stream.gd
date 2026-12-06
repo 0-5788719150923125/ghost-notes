@@ -407,7 +407,7 @@ func _start_host() -> void:
 		return
 	if not Provision.ensure(ENV):
 		if _host != "provisioning":
-			said.emit("installing the music environment (%s)" % String(Deps.entry(ENV).get("size", "")))
+			said.emit(Provision.installing(ENV))
 		_host = "provisioning"
 		return
 	var py := Deps.venv_bin(VENV, "python")
@@ -778,7 +778,7 @@ func _sing() -> void:
 			host.failed.connect(_on_failed)
 		var singer := SongBake.singer_of(l.singer)
 		_singing = wav
-		_sing_id = host.sing(l.words, String(singer.get("voice", "kokoro")), _singing, SongBake.params_of(singer), l.style)
+		_sing_id = host.sing(l.words, SongBake.voice_of(singer), _singing, SongBake.params_of(singer), l.style)
 		return
 
 

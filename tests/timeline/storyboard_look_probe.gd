@@ -13,9 +13,10 @@ extends Node
 
 const ROOT := "user://storyboard_look_probe"
 const FixtureAudio := preload("res://tests/fixture_audio.gd")
+const App := preload("res://tests/app_reach.gd")
 
 var _out := ""
-var _main: Node
+var _main: App.Main
 
 
 func _ready() -> void:
@@ -37,17 +38,17 @@ func _run() -> void:
 	NoteUpload.root = ROOT.path_join("readings")
 	NoteStore.create("A chapter", "Words.\n", {"voice": {}, "format": {"use": "book"}})
 	NoteStore.create("A show of cards", "A brief.\n", {"table": {}})
-	_main = preload("res://scenes/main.tscn").instantiate()
+	_main = App.made()
 	add_child(_main)
 	await _frames(40)
-	_main._chrome.set_environment_open(false, false)
+	App.chrome(_main).set_environment_open(false, false)
 	await _frames(10)
 	_shot("list")
 	# a new note, and what "+" offers it
-	_main._list.new_note()
-	_main._list.open_whole()
+	App.notes(_main).new_note()
+	App.notes(_main).open_whole()
 	await _frames(20)
-	var panel: NotePanel = _main._note_panel
+	var panel: NotePanel = App.panel(_main)
 	panel._panel.plus.show_popup()
 	await _frames(10)
 	_shot("plus")
@@ -58,9 +59,9 @@ func _run() -> void:
 	var song: String = FixtureAudio.silence(20.0)
 	var note := NoteStore.create("A prism divides", "Words.\n", {"song": {"path": song}, "format": {"use": "full"}})
 	NoteStoryboard.write(NoteUpload.folder_of(note), Storyboard.read_raw(Showcase.STORYBOARD)["data"])
-	_main._list._open(note)
+	App.open(_main, note)
 	await _frames(30)
-	panel = _main._note_panel
+	panel = App.panel(_main)
 	var card: NoteStoryboard = panel._story
 	card.open_editor()
 	await _frames(6)

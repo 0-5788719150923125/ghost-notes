@@ -46,7 +46,7 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(out_dir)
 
 	var manifest: Array = []
-	for name in FIXTURES:
+	for name: String in FIXTURES:
 		var text: String = FIXTURES[name]
 		var spec: Variant = Voice_.Spec.from_traits({}, int(LINEAGE[0]), LINEAGE)
 		var t0 := Time.get_ticks_msec()

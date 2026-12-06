@@ -59,6 +59,8 @@ var nz := 0
 ## Each place built, by name: `{node, size, at}`.
 var places := {}
 var _built := {}
+## Every place's model as one mesh a sight line is tested against ([method blocks]), made by [method build]; null before it.
+var _scenery: TriangleMesh = null
 
 
 func _init(spec_of: Dictionary, seed_of: int) -> void:
@@ -373,7 +375,39 @@ func build(breathe := Callable()) -> Node3D:
 			Vector3(w.x, (BOARD_H + float(pl.get("level", 0.0))) * 0.01, w.y))
 		n.name = String(name).validate_node_name()
 		root.add_child(n)
+	_scenery = _scenery_mesh()
 	return root
+
+
+## Whether anything built on the board - a place's model, never its ground - stands between [param from] and [param to] (meters,
+## the table's space).
+func blocks(from: Vector3, to: Vector3) -> bool:
+	if _scenery == null or from.distance_to(to) < 1e-4:
+		return false
+	var hit := Work._ray(_scenery, from, (to - from).normalized())
+	return not hit.is_empty() and from.distance_to(hit["position"]) < from.distance_to(to)
+
+
+# Every place's model's faces, where it stands on the board, as one ray mesh; null for none.
+func _scenery_mesh() -> TriangleMesh:
+	var faces := PackedVector3Array()
+	for name: Variant in places:
+		var top: Node3D = (places[name] as Dictionary)["node"]
+		var todo: Array[Node] = [top]
+		while not todo.is_empty():
+			var n: Node = todo.pop_back()
+			todo.append_array(n.get_children())
+			var mi := n as MeshInstance3D
+			if mi == null or mi.mesh == null:
+				continue
+			var xf := mi.transform
+			var up := mi.get_parent()
+			while up != null and up != top.get_parent() and up is Node3D:
+				xf = (up as Node3D).transform * xf
+				up = up.get_parent()
+			for q in MeshFaces.of(mi.mesh):
+				faces.append(xf * q)
+	return Work._ray_mesh(faces) if not faces.is_empty() else null
 
 
 ## Whether the board is the inside of somewhere ([constant GROUNDS]).

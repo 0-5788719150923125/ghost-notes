@@ -95,7 +95,7 @@ func apply(e: Dictionary) -> void:
 				f["at"] = e.get("to", f.get("at", [0, 0]))
 		"place":
 			figures[String(e.get("figure", ""))] = {"at": e.get("at", [0, 0]), "down": false, "owner": String(e.get("owner", "")),
-				"looks": String(e.get("looks", "")), "map": maps.size() - 1}
+				"looks": String(e.get("looks", "")), "height": float(e.get("height", 0.0)), "map": maps.size() - 1}
 		"fall", "rise":
 			var f: Dictionary = figures.get(String(e.get("figure", "")), {})
 			if not f.is_empty():
@@ -255,8 +255,9 @@ func map_down(name: String, looks: String, size: Array, grid := true, unit := UN
 	return {"ok": true, "event": e, "words": said}
 
 
-## A new figure on the map. `owner`: the person who plays it, if anyone does.
-func place(figure: String, at: Array, looks: String, owner := "") -> Dictionary:
+## A new figure on the map. `owner`: the person who plays it, if anyone does; [param height]: how tall it stands (centimeters, 0
+## unsaid), which its pictures draw it at until one says otherwise.
+func place(figure: String, at: Array, looks: String, owner := "", height := 0.0) -> Dictionary:
 	if figure.is_empty():
 		return {"ok": false, "words": "a figure needs a name"}
 	if maps.is_empty():
@@ -267,6 +268,8 @@ func place(figure: String, at: Array, looks: String, owner := "") -> Dictionary:
 	if not bad.is_empty():
 		return {"ok": false, "words": bad}
 	var e := {"id": next_id(), "kind": "place", "figure": figure, "at": _clean_at(at), "looks": looks, "owner": owner}
+	if height > 0.0:
+		e["height"] = clampf(height, 3.0, 3000.0)
 	var shared := _standing_at(at)
 	apply(e)
 	var said := "%s stands at %s" % [figure, _at(at)]
@@ -383,12 +386,15 @@ func page(p: Dictionary) -> Dictionary:
 		var known := drawn.has(nm.to_lower()) or (not thing and _figure_looks(nm) != "")
 		if not known and looks.is_empty():
 			return {"ok": false, "words": "%s has not been drawn yet tonight: say `looks` (what %s looks like, for the painter) and `height` in centimeters. Drawn so far: %s. Nothing was shown." % [nm, nm, _names(drawn)]}
+		var h: Variant = d.get("height")
+		var tall := clampf(float(h), 3.0, 3000.0) if (h is float or h is int) and float(h) > 0.0 else 0.0
 		if not looks.is_empty() and not drawn.has(nm.to_lower()):
 			m["looks"] = looks
-			var h: Variant = d.get("height")
-			m["height"] = clampf(float(h), 3.0, 3000.0) if (h is float or h is int) and float(h) > 0.0 \
+			m["height"] = tall if tall > 0.0 else _figure_height(nm) if not thing and _figure_height(nm) > 0.0 \
 				else (THING_DEFAULT if thing else HEIGHT_DEFAULT)
 			fresh.append(nm)
+		elif tall > 0.0 and not drawn.has(nm.to_lower()):
+			m["height"] = tall
 		if not thing:
 			m["pose"] = StickerPoses.key_of(String(d.get("pose", "")))
 		var facing := String(d.get("facing", "")).strip_edges().to_lower()
@@ -432,6 +438,14 @@ func page(p: Dictionary) -> Dictionary:
 	if not fresh.is_empty():
 		words += "; drawn for the first time: %s" % ", ".join(fresh)
 	return {"ok": true, "event": e, "words": words + " (%d pictures so far tonight)" % pictures.size()}
+
+
+## How tall figure [param name] was said to stand when set on the board (centimeters), 0 for unsaid or none.
+func _figure_height(name: String) -> float:
+	for f: Variant in figures:
+		if String(f).to_lower() == name.to_lower():
+			return float((figures[f] as Dictionary).get("height", 0.0))
+	return 0.0
 
 
 ## What figure [param name] was set on the board looking like, "" for none.

@@ -20,7 +20,8 @@ extends Node
 ## - Stop with a piece on the worker leaves no worker in the chain and nothing of the reading behind;
 ## - a take lands on a worker: asked to land, nothing is decoded in the call; landed, it is the file's samples in the
 ##   queue, and kept under its key ([TakeCache], moved aside); the last sentence joined, the show is told how long it is
-##   ([member Spectrum.stream_length]; control: none before it lands);
+##   ([member Spectrum.stream_length]; control: none before it lands); said again, it lands from where it is kept, its
+##   reply read with it on the worker (control: a key never kept lands nothing);
 ## - a long script's plan is a worker's ([method ReadingPanel.plan_ahead]): Play plans nothing in the call and asks
 ##   the host for nothing, Play again changes nothing, and when the plan lands Play carries on - the plan is the one
 ##   [method ReadingPlan.make] makes here, and the host is asked for the window's first sentences;
@@ -108,7 +109,7 @@ func _run() -> void:
 		print("stream_chain_check: ALL OK - the room and the takes are workers' work.")
 	else:
 		print("stream_chain_check: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 	_ed._stream._reset_playback()
 	_ed._plans_finish()
@@ -166,7 +167,7 @@ func _open(dry: PackedFloat32Array, tap: VoiceFX) -> void:
 	s.fx = tap
 	s._pending = dry
 	s._join.frames = dry.size()
-	s._join.marks = [{"at": 0, "speaker": Manuscript.NARRATOR}, {"at": HANDOVER, "speaker": "Voice 2"}]
+	s._join.marks.assign([RoomMark.voice(0, Manuscript.NARRATOR), RoomMark.voice(HANDOVER, "Voice 2")])
 
 
 func _check_the_room_is_a_workers() -> void:
@@ -181,8 +182,8 @@ func _check_the_room_is_a_workers() -> void:
 	var piece_most := int(ReadingStream.FX_PIECE * RATE)
 	s.tick(0.016)
 	_ok(s._pushed == 0 and s._wet.is_empty(), "the frame that finds the voice hands the ring nothing (%d pushed)" % s._pushed)
-	_ok(not s._fx_task.is_empty() and int(s._fx_task.get("n", 0)) > 0 and int(s._fx_task.get("n", 0)) <= piece_most,
-		"...and a worker a piece of at most %d frames (%d)" % [piece_most, int(s._fx_task.get("n", 0))])
+	var piece := s._fx_task.n if s._fx_task != null else 0
+	_ok(piece > 0 and piece <= piece_most, "...and a worker a piece of at most %d frames (%d)" % [piece_most, piece])
 	_ok(is_equal_approx(s._buffered_seconds(), SECONDS), "the window counts what is in the room: %.2f s of %.2f"
 		% [s._buffered_seconds(), SECONDS])
 	# a dial moved now is the worker's chain's to wait for
@@ -194,7 +195,7 @@ func _check_the_room_is_a_workers() -> void:
 		"a dial moved while a piece is on the worker waits for it")
 	var frames := 0
 	var dialed := -1.0
-	while (s._pushed < dry.size() or not s._fx_task.is_empty()) and frames < 3000:
+	while (s._pushed < dry.size() or s._fx_task != null) and frames < 3000:
 		await get_tree().process_frame
 		s.tick(0.016)
 		frames += 1
@@ -242,9 +243,9 @@ func _check_the_room_is_a_workers() -> void:
 	# Stop with a piece on the worker
 	_open(dry, tap)
 	s.tick(0.016)
-	_ok(not s._fx_task.is_empty(), "a piece is on the worker again")
+	_ok(s._fx_task != null, "a piece is on the worker again")
 	s._reset_playback()
-	_ok(s._fx_task.is_empty() and tap.inside == 0, "Stop leaves no worker in the chain")
+	_ok(s._fx_task == null and tap.inside == 0, "Stop leaves no worker in the chain")
 	_ok(s._wet.is_empty() and s._through == 0 and s._pending.is_empty() and s._dial.is_empty(),
 		"...and nothing of the reading behind")
 
@@ -291,6 +292,24 @@ func _check_a_take_lands_on_a_worker() -> void:
 		and is_equal_approx(Spectrum.stream_length, Spectrum.stream_origin() + float(s._end_at) / float(RATE)),
 		"the show is not told its length once the reading's end is made: %.2f s, the stream ending at frame %d"
 			% [Spectrum.stream_length, s._end_at])
+	# ...and said again, it lands from where it is kept, read on the worker with its reply ([method ReadingStream._land_kept])
+	for key: String in ["never-kept", "stream-chain-check"]:
+		s._reset_playback()
+		s.plan(_ed._text.text)
+		s._land_kept(key, 0)
+		_ok(s._landing.size() == 1 and s._ready_takes.is_empty(), "a kept take is asked to land, nothing read in the call")
+		waited = 0
+		while not s._landing.is_empty() and waited < 3000:
+			await get_tree().process_frame
+			s.tick(0.016)
+			waited += 1
+		var joined := s._join.chunk_at.has(0)
+		if key == "never-kept":
+			_ok(not joined, "THE CONTROL: a key never kept lands nothing")
+		else:
+			var from := int(s._join.chunk_at.get(0, 0))
+			_ok(joined and s._pending.slice(from, from + decoded.size()) == decoded,
+				"said again, it lands from where it is kept, the file's samples in the queue")
 	TakeCache.root = cache_was
 	s._reset_playback()
 	Files.remove_tree(dir)

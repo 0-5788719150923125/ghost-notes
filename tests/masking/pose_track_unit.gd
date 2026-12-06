@@ -54,7 +54,7 @@ func _initialize() -> void:
 			f.store_8(_expect_cell(i, c))
 	f.close()
 
-	var ed: Node = load("res://src/masking/mask_editor.gd").new()
+	var ed: MaskEditor = (load("res://src/masking/mask_editor.gd") as GDScript).new()
 	var s := MaskSession.new()
 	s.video_path = "res://masks/_pose_check/video.ogv"
 	ed.session = s
@@ -86,7 +86,7 @@ func _initialize() -> void:
 
 	# Landmarks round-trip at their own sample, with no smoothing (blending two silhouettes would give a
 	# ghost two outlines), so this is an exact equality and a stride error names itself.
-	for probe in [0, 1, 11, 23]:
+	for probe: int in [0, 1, 11, 23]:
 		var p: Vector2 = ed._pose.point(base + probe, 5)
 		_expect(absf(p.x - _expect_x(probe, 5)) < 1e-5
 				and absf(p.y - _expect_y(probe, 5)) < 1e-5,
@@ -104,9 +104,9 @@ func _initialize() -> void:
 	# The silhouette is what a stride error destroys most visibly and has no landmark to cross-check it.
 	# Sampled at cells whose value is a function of (sample, cell), so a shift of one byte, row or sample
 	# is a different number.
-	for probe in [0, 3, 23]:
+	for probe: int in [0, 3, 23]:
 		var mask: PackedByteArray = ed._pose._pt_chunks[CHUNK]["mask"]
-		for cell in [0, 1, MW, MW * MH - 1]:
+		for cell: int in [0, 1, MW, MW * MH - 1]:
 			var got: int = mask[probe * MW * MH + cell]
 			_expect(got == _expect_cell(probe, cell),
 				"mask cell %d of sample %d read %d, wrote %d"
@@ -128,7 +128,7 @@ func _initialize() -> void:
 	var g := FileAccess.open(short, FileAccess.WRITE)
 	g.store_buffer(raw.slice(0, raw.size() - 900))
 	g.close()
-	var ed2: Node = load("res://src/masking/mask_editor.gd").new()
+	var ed2: MaskEditor = (load("res://src/masking/mask_editor.gd") as GDScript).new()
 	ed2.session = s
 	ed2._pt_state = "ready"
 	ed2._pose._pt_load_chunk(CHUNK, short)

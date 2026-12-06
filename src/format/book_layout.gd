@@ -65,9 +65,15 @@ var pages: Array = []
 ## Every word of the chapter in reading order: `{page, rect, base, text, norm, emph, fs}`.
 ## `base` is the baseline origin draw_string wants; `rect` is the box a highlight covers.
 var words: Array = []
+## Each word's page and the middle of its box down the page, by its index in [member words]: what a frame asks of a word, set
+## once the layout is built.
+var word_page := PackedInt32Array()
+var word_mid_y := PackedFloat32Array()
 var title := ""
 ## The front cover's picture, `{key, prompt}` (`<!-- image (cover): -->`), or {}: printed on no page.
 var cover := {}
+## Its key, "" for none: what a frame asks of it.
+var cover_key := ""
 ## The body size. A variable so a layout in another hand ([HandLayout]) can set its own.
 var body_fs := BODY_FS
 ## Whose voice reads the block being set; every word records it (a hand inks by it).
@@ -200,6 +206,17 @@ func build(source: String, image_size: Callable, title_override := "") -> void:
 		_blank_page()
 	_set_notes()
 	_finish()
+	_index_words()
+
+
+## [member word_page] and [member word_mid_y] from the words as laid.
+func _index_words() -> void:
+	word_page.resize(words.size())
+	word_mid_y.resize(words.size())
+	for i in words.size():
+		var w: Dictionary = words[i]
+		word_page[i] = int(w["page"])
+		word_mid_y[i] = (w["rect"] as Rect2).get_center().y
 
 
 func spreads() -> int:
@@ -209,11 +226,13 @@ func spreads() -> int:
 ## [param blocks] without the cover's picture, which becomes [member cover] (the first, if several are pinned so).
 func _take_cover(blocks: Array) -> Array:
 	cover = {}
+	cover_key = ""
 	var out: Array = []
 	for b: Variant in blocks:
 		if String((b as Dictionary).get("placement", "")) == "cover":
 			if cover.is_empty():
 				cover = {"key": String(b["key"]), "prompt": String(b["prompt"])}
+				cover_key = String(b["key"])
 			continue
 		out.append(b)
 	return out

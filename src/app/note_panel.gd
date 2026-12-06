@@ -96,6 +96,8 @@ func _ready() -> void:
 	_writer.setup(SECTION, PackedStringArray(_doc_blocks()), "song" if _attached.has("sound") else SECTION)
 	_writer.refine_folder = func() -> String: return NoteUpload.folder_of(path)
 	_writer.refine_parts = func() -> Array: return _attached
+	_writer.refine_tools = func(t: TextTools) -> Object: return ThingsTools.beside(t, _things,
+		func() -> Array: return FacetCard.shown_in(_cards))
 	_writer.bind_note()
 	_writer.doc.moved.connect(_on_note_moved)
 	script_card.add_child(_writer)
@@ -105,6 +107,7 @@ func _ready() -> void:
 	kept.cache_dir = func() -> String: return NoteUpload.folder_of(path)
 	kept.history_dir = func() -> String: return NoteUpload.folder_of(path).path_join("history") if not path.is_empty() else ""
 	kept.say = _note
+	kept.things = _things
 	script_card.add_child(kept)
 	_cards = NoteCards.build(_panel, _attached,
 		{"blocks": _blocks, "reshape": _reshape, "path": path, "brought": Components.brought_by(words),
@@ -143,6 +146,12 @@ func _ready() -> void:
 			var section: PipelineSection = (_cards[key] as Object).call("pipeline")
 			if section != null:
 				_pipeline.add(section)
+	# ...asked again as what it shows moves
+	if _pipeline != null:
+		_pipeline.follow_note(_writer.doc, _things)
+		_pipeline.follow(Settings.changed)
+		Illustrations.follow(_pipeline.owe.bind(PipelineCard.EVERY))
+		Films.follow(_pipeline.owe.bind(PipelineCard.EVERY))
 	for key: Variant in _cards:
 		if (_cards[key] as Object).has_signal("noted"):
 			(_cards[key] as Object).connect("noted", _note)
@@ -252,15 +261,14 @@ func _on_format() -> void:
 		restage.call(show_plan())
 
 
-## Another song file for the note: its block written, and the note opened again around it.
+## Another song file for the note: written into its Sound as the song that times it ([method SoundCard.with_file]), and the note
+## opened again around it.
 func _choose_song(song: String) -> void:
 	_rewrite(func(held: Dictionary) -> String:
 		var ghost := NoteStore.blocks_of(path)
 		ghost.merge(held, true)
-		var sound: Dictionary = (held.get("sound", {}) as Dictionary).duplicate()
-		sound["source"] = "file"
-		sound["path"] = song
-		ghost["sound"] = sound
+		var sound: Variant = ghost.get("sound")
+		ghost["sound"] = SoundCard.with_file(sound if sound is Dictionary else {"songs": []}, song)
 		ghost.erase("song")
 		return FrontMatter.write_block(path, ghost))
 

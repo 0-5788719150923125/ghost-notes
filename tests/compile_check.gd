@@ -10,10 +10,10 @@ extends SceneTree
 ## test happens to load it first, as a failure that says nothing about where it came from. This
 ## loads every script under src/ and tests/ and names any that does not come back.
 ##
-## THE FOLDERS HELD TO THEIR TYPES are project.godot's warning `directory_rules` rows marked 1: there a declaration without a
-## type, or a property or method a value's type may not have, is a compile error (`untyped_declaration`,
-## `unsafe_property_access`, `unsafe_method_access` at 2), so this sweep holds them too. A folder joins once it compiles
-## under them, and none leaves.
+## EVERY FOLDER IS HELD TO ITS TYPES (project.godot's warning `directory_rules`: `res://` marked 1, the longer path winning):
+## there a declaration without a type, or a property or method a value's type may not have, is a compile error
+## (`untyped_declaration`, `unsafe_property_access`, `unsafe_method_access` at 2), so this sweep holds them too. A row marked 0
+## leaves a folder out: the tests of another session's work, until they are typed and the row goes.
 
 const ROOTS := ["res://src", "res://tests"]
 
@@ -29,8 +29,8 @@ func _run() -> void:
 	await process_frame
 	var bad: Array = []
 	var n := 0
-	for root in ROOTS:
-		for path in _scripts(root):
+	for root: String in ROOTS:
+		for path: String in _scripts(root):
 			n += 1
 			# Through the cache: a script already loaded (an autoload, a dependency) compiled to
 			# get there, and reloading one that is live - CACHE_MODE_IGNORE - trips an internal
@@ -48,6 +48,9 @@ func _run() -> void:
 	# THE TYPING CONTROL: each folder held to its types (project.godot's warning `directory_rules`, a folder's row 1) must refuse
 	# a script that leaves a type out, or a folder could fall off its rules unseen.
 	var typed := _typed_folders()
+	for root: String in ROOTS:
+		if not typed.has(root):
+			typed.append(root)
 	var loose: Array = []
 	for d: String in typed:
 		var t := GDScript.new()
@@ -61,7 +64,7 @@ func _run() -> void:
 		print("compile_check: ALL OK - %d scripts compile, %d folders held to their types" % [n, typed.size()])
 		quit(0)
 		return
-	for p in bad:
+	for p: String in bad:
 		print("compile_check: FAIL - %s does not compile" % p)
 	quit(1)
 

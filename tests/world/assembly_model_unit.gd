@@ -40,9 +40,9 @@ static func _model(sections: Array, size := [16, 16]) -> Dictionary:
 
 static func _cells_of(m: Dictionary) -> Dictionary:
 	var out := {}
-	for p in m["parts"]:
+	for p: Variant in m["parts"]:
 		var q: Dictionary = p
-		for c in Assembly.cells_of(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]),
+		for c: Variant in Assembly.cells_of(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]),
 			int(q["l"])):
 			var at := Vector3i(int(c[0]), int(c[1]), int(c[2]))
 			out[at] = int(out.get(at, 0)) + 1
@@ -55,14 +55,14 @@ func _laying() -> void:
 		{"shape": "round", "at": [8, 8], "radius": 5, "y": [6, 41], "color": "red"}]}])
 	var parts: Array = m["parts"]
 	var all_real := true
-	for p in parts:
+	for p: Variant in parts:
 		var q: Dictionary = p
 		var sizes: Array = (Assembly.KINDS[String(q["kind"])] as Dictionary)["sizes"]
 		all_real = all_real and sizes.has([int(q["w"]), int(q["d"])]) and int(q["turn"]) % 90 == 0
 	_ok(not parts.is_empty() and all_real, "every part is one really made: %d of them" % parts.size())
 	var cells := _cells_of(m)
 	var twice := 0
-	for at in cells:
+	for at: Variant in cells:
 		if int(cells[at]) > 1:
 			twice += 1
 	_ok(twice == 0, "nothing lies in anything: %d cells taken twice" % twice)
@@ -74,7 +74,7 @@ func _laying() -> void:
 				missing += 1
 	_ok(missing == 0, "its outside is all there: %d cells missing" % missing)
 	var extra := 0
-	for at in cells:
+	for at: Variant in cells:
 		# ...x, its stud deep, its level
 		var a: Vector3i = at
 		var in_box := a.x >= 0 and a.x <= 15 and a.y >= 0 and a.y <= 15 and a.z >= 0 and a.z <= 5
@@ -85,7 +85,7 @@ func _laying() -> void:
 	# hollow where nobody sees
 	var solid := 16 * 16 * 6
 	var kept := 0
-	for at in cells:
+	for at: Variant in cells:
 		if (at as Vector3i).z <= 5:
 			kept += 1
 	var big := _model([{"name": "a", "shapes": [{"shape": "box", "from": [0, 0, 0], "to": [31, 31, 29], "color": "tan"}]}],
@@ -104,7 +104,7 @@ func _laying() -> void:
 		"shapes": [{"shape": "round", "at": [16, 16], "radius": 12, "y": [0, 2], "color": "tan"},
 		{"shape": "round", "at": [16, 16], "radius": 11, "y": [0, 2], "carve": true}]}], [32, 32])
 	var round_studs := 0
-	for at in _cells_of(ring_m):
+	for at: Variant in _cells_of(ring_m):
 		if (at as Vector3i).z == 0:
 			round_studs += 1
 	_ok((ring_m["parts"] as Array).size() * 2 < round_studs, "a curved wall is not crumbs: %d parts for %d studs of it"
@@ -113,7 +113,7 @@ func _laying() -> void:
 	var wall := _model([{"name": "w", "shapes": [{"shape": "box", "from": [0, 4, 0], "to": [31, 4, 23], "color": "tan"}]}],
 		[32, 32])
 	var joints := {}
-	for p in wall["parts"]:
+	for p: Variant in wall["parts"]:
 		var q: Dictionary = p
 		if String(q["kind"]) == "brick":
 			var course := int(q["l"]) / 3
@@ -122,9 +122,9 @@ func _laying() -> void:
 			(joints[course] as Dictionary)[int(q["x"])] = true
 	var same := 0
 	var checked := 0
-	for c in joints:
+	for c: Variant in joints:
 		if joints.has(int(c) + 1):
-			for x in joints[c]:
+			for x: Variant in joints[c]:
 				if int(x) > 0:
 					checked += 1
 					if (joints[int(c) + 1] as Dictionary).has(x):
@@ -140,18 +140,18 @@ func _laying() -> void:
 static func _holds_in_order(parts: Array) -> int:
 	var at := {}
 	var bad := 0
-	for p in parts:
+	for p: Variant in parts:
 		var q: Dictionary = p
 		var joined := int(q["l"]) == 0
 		var kind := String(q["kind"])
 		var cells := Assembly.cells_of(kind, int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]), int(q["l"]))
-		for c in cells:
+		for c: Variant in cells:
 			var k := Vector3i(int(c[0]), int(c[1]), int(c[2]))
 			if at.has(k + Vector3i(0, 0, -1)) or at.has(k + Vector3i(0, 0, 1)):
 				joined = true
 		if not joined:
 			bad += 1
-		for c in cells:
+		for c: Variant in cells:
 			at[Vector3i(int(c[0]), int(c[1]), int(c[2]))] = true
 	return bad
 
@@ -213,7 +213,7 @@ func _language() -> void:
 		{"shape": "box", "from": [0, 0, 6], "to": [7, 7, 20], "paint": true, "color": "red"}]}])
 	var reds := 0
 	var over := 0
-	for p in painted["parts"]:
+	for p: Variant in painted["parts"]:
 		var q: Dictionary = p
 		if String(q["color"]) == "red":
 			reds += 1
@@ -251,7 +251,7 @@ func _language() -> void:
 		"shapes": [{"shape": "part", "part": "arch 1x4 red", "at": [4, 4, 0], "turn": 0},
 		{"shape": "box", "from": [0, 0, 0], "to": [8, 8, 2], "color": "tan"}]}])
 	var arches := 0
-	for p in turned_part["parts"]:
+	for p: Variant in turned_part["parts"]:
 		if String((p as Dictionary)["kind"]) == "arch":
 			arches += 1
 	_ok(arches == 1, "a part written is that part, whatever is painted round it")
@@ -263,7 +263,7 @@ func _slopes_and_roof() -> void:
 		{"shape": "roof", "from": [3, 3], "to": [13, 11], "y": 9, "ridge": "x", "color": "red"}]}])
 	var slopes := 0
 	var turns := {}
-	for p in house["parts"]:
+	for p: Variant in house["parts"]:
 		var q: Dictionary = p
 		if String(q["kind"]) == "slope":
 			slopes += 1
@@ -274,7 +274,7 @@ func _slopes_and_roof() -> void:
 		"shapes": [{"shape": "box", "from": [4, 4, 0], "to": [10, 12, 8], "color": "tan"},
 		{"shape": "roof", "from": [3, 3], "to": [11, 13], "y": 9, "color": "red"}]}])
 	var ways := {}
-	for p in along_z["parts"]:
+	for p: Variant in along_z["parts"]:
 		if String((p as Dictionary)["kind"]) == "slope":
 			ways[int((p as Dictionary)["turn"])] = true
 	_ok(ways.has(90) and ways.has(270), "and along its longer side, unless told")
@@ -282,14 +282,14 @@ func _slopes_and_roof() -> void:
 	var hill := _model([{"name": "h",
 		"shapes": [{"shape": "box", "from": [0, 0, 0], "to": [15, 15, 2], "color": "tan", "slopes": true}]}])
 	var edge_right := false
-	for p in hill["parts"]:
+	for p: Variant in hill["parts"]:
 		var q: Dictionary = p
 		if String(q["kind"]) == "slope" and int(q["turn"]) == 90 and int(q["x"]) == 14:
 			edge_right = true
 	_ok(edge_right, "`slopes` finishes an edge that drops, its low side outward")
 	var flat := _model([{"name": "h", "shapes": [{"shape": "box", "from": [0, 0, 0], "to": [15, 15, 2], "color": "tan"}]}])
 	var any := false
-	for p in flat["parts"]:
+	for p: Variant in flat["parts"]:
 		any = any or String((p as Dictionary)["kind"]) == "slope"
 	_ok(not any, "control: and left out, nothing is sloped")
 
@@ -321,7 +321,7 @@ func _build_steps() -> void:
 	a = _assembly(m)
 	a.perform([{"name": "n", "ops": [{"do": "build", "section": "the base", "parts": "rest"}]}])
 	var base_parts := 0
-	for p in m["parts"]:
+	for p: Variant in m["parts"]:
 		if int((p as Dictionary)["section"]) == 0:
 			base_parts += 1
 	_ok(a._stand_of.size() == base_parts, "`build` of a section lays that section: %d of %d" % [a._stand_of.size(), base_parts])
@@ -413,7 +413,7 @@ func _finish_always() -> void:
 		"control: with all of it built nothing is owed, and it takes no time")
 	_ok(String((last_ops[0] as Dictionary)["do"]) == "finish" and String((last_ops[1] as Dictionary)["do"]) == "pause",
 		"the last act that builds begins by finishing it, and then is looked at")
-	_ok(((d["acts"][1] as Dictionary)["tracks"][0] as Dictionary)["ops"].size() == 1, "control: and no other does")
+	_ok((((d["acts"][1] as Dictionary)["tracks"][0] as Dictionary)["ops"] as Array).size() == 1, "control: and no other does")
 	Assembly.with_finish(d)
 	_ok((((d["acts"][0] as Dictionary)["tracks"][0] as Dictionary)["ops"] as Array).size() == 2,
 		"and it is written once, however often it is asked")
@@ -433,7 +433,7 @@ func _finish_always() -> void:
 
 func _words() -> void:
 	var text := AssemblyModel.describe()
-	for k in AssemblyModel.SHAPES:
+	for k: Variant in AssemblyModel.SHAPES:
 		_ok(text.contains("- %s:" % String(k)), "the language says %s" % String(k))
 	_ok(not Assembly.describe(true).contains("- put (") and Assembly.describe(true).contains("- build (")
 		and Assembly.describe(true).contains("- wrong ("), "a build to a model is told `build`, never `put`")

@@ -120,16 +120,21 @@ static var backoff_unit := 1.0
 ## How the consent page is opened: the system browser, unless a test plays the browser.
 static var open_url: Callable = Callable()
 
-## "" | "signing_in" | "uploading"
-var phase := ""
+## "" | "signing_in" | "uploading": a change is work begun or ended ([WorkWatch]).
+var phase := "":
+	set(v):
+		if v != phase:
+			phase = v
+			WorkWatch.moved()
 ## How much of the upload YouTube has confirmed, 0..1.
 var progress := 0.0
 ## The consent page of the sign-in waiting now, "" when none: to open again, or to copy.
-var sign_in_url := ""
+var sign_in_url: String:
+	get:
+		return _waiting.url
 var _stop := false
 ## Which sign-in may still finish: a newer one, or a cancel, moves it on.
-var _wait := 0
-var _cancelled := -1
+var _waiting := OAuth.Waiting.new()
 
 
 # --- the client ----------------------------------------------------------------------------------
@@ -495,30 +500,29 @@ func sign_in(scopes: Array = [SCOPE], key := "", id := "") -> Dictionary:
 	for sc: Variant in scopes:
 		if not ask.has(sc):
 			ask.append(sc)
-	_wait += 1
-	var mine := _wait
+	var mine := _waiting.begin()
 	var tcp := TCPServer.new()
 	if tcp.listen(0, "127.0.0.1") != OK:
 		phase = ""
-		sign_in_url = ""
+		_waiting.url = ""
 		return {"error": "Ghost Notes could not listen on 127.0.0.1 for Google's answer"}
 	var redirect := "http://127.0.0.1:%d" % tcp.get_local_port()
 	var v := verifier()
 	var state := Crypto.new().generate_random_bytes(16).hex_encode()
-	sign_in_url = auth_url(c, redirect, challenge(v), state, ask)
+	_waiting.url = auth_url(c, redirect, challenge(v), state, ask)
 	phase = "signing_in"
 	reopen_sign_in()
 	print("ghost: YouTube - signing in through the browser, the client of %s (Google answers on %s)" % [client_name(c), redirect])
 	var got: Dictionary = await _await_answer(tcp, state, mine)
 	tcp.stop()
-	if mine != _wait:
+	if not _waiting.newest(mine):
 		return {"error": String(got.get("error", "the sign-in was replaced by a newer one"))}
-	sign_in_url = ""
+	_waiting.url = ""
 	if got.has("error"):
 		phase = ""
 		return {"error": String(got["error"])}
 	var out: Dictionary = await _trade(c, str(got["code"]), redirect, v, ask)
-	if mine == _wait:
+	if _waiting.newest(mine):
 		phase = ""
 	return out
 
@@ -575,33 +579,19 @@ func _whose(access: String) -> Dictionary:
 ## Open the waiting sign-in's page again (it may have opened behind a window, or Google may have blocked it until the account
 ## was made a test user). False when no sign-in is waiting.
 func reopen_sign_in() -> bool:
-	if sign_in_url.is_empty():
-		return false
-	if open_url.is_valid():
-		open_url.call(sign_in_url)
-	elif OS.shell_open(sign_in_url) != OK:
-		print("ghost: YouTube - no browser opened; open this address to sign in: " + sign_in_url)
-	return true
+	return _waiting.reopen(open_url, "YouTube")
 
 
 ## Stop waiting for the browser.
 func stop_sign_in() -> void:
-	if phase != "signing_in":
-		return
-	_cancelled = _wait
-	_wait += 1
-	phase = ""
-	sign_in_url = ""
+	phase = _waiting.stopped(phase)
 
 
 ## The browser's answer at the listener: `{code}`, or `{error}`. Anything else that knocks (a favicon, a stale tab) is turned
 ## away and the wait goes on, until the sign-in [param mine] is replaced or stopped.
 func _await_answer(tcp: TCPServer, state: String, mine: int) -> Dictionary:
-	var still := func() -> String:
-		if mine == _wait:
-			return ""
-		return "the sign-in was cancelled" if _cancelled == mine else "the sign-in was replaced by a newer one"
-	var got: Dictionary = await OAuth.await_code(tcp, state, still, "Google", "Google refused access (access_denied): "
+	var got: Dictionary = await OAuth.await_code(tcp, state, _waiting.ended.bind(mine), "Google",
+		"Google refused access (access_denied): "
 		+ "the consent screen was declined, or this Google account is not one of the Cloud project's test users")
 	if got.has("code"):
 		return {"code": got["code"]}

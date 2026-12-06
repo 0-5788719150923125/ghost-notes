@@ -66,8 +66,10 @@ const READINGS := "user://teardown_check_readings"
 ## loaded runner.
 const PROBE_WAIT_MS := 120000
 
+const App := preload("res://tests/app_reach.gd")
+
 var _fails: Array = []
-var _main: Node
+var _main: App.Main
 var _notes := {}       # make-up -> the test's note made of it
 
 
@@ -80,7 +82,7 @@ func _run() -> void:
 	NoteStore.root = ROOT
 	NoteUpload.root = READINGS
 	_notes = {}
-	_main = preload("res://scenes/main.tscn").instantiate()
+	_main = App.made()
 	add_child(_main)
 	# the notes list and the Setup panel's first probe (a thread) settle first
 	await _frames(30)
@@ -88,7 +90,7 @@ func _run() -> void:
 	var home := _measure()
 	var ch: Chrome = _main._chrome
 	_ok(not ch._home_button.visible, "the notes list has no ⌂ (there is nothing to leave)")
-	for mode in MODES:
+	for mode: Variant in MODES:
 		var seen: Array = []
 		for cycle in CYCLES:
 			await _enter(mode, song)
@@ -111,10 +113,10 @@ func _run() -> void:
 			seen.append(m)
 			_check_home(mode, cycle, m, home)
 		# Cycles 2..N agree: nothing grows with each visit
-		for k in ["nodes", "orphans", "buses", "procs", "row"]:
+		for k: Variant in ["nodes", "orphans", "buses", "procs", "row"]:
 			var vals := seen.slice(1).map(func(x: Dictionary) -> Variant: return x[k])
 			var same := vals.all(func(v: Variant) -> bool: return str(v) == str(vals[0]))
-			_ok(same, "%s: %s holds steady from the second visit on (%s)" % [mode, k, str(seen.map(func(x): return x[k]))])
+			_ok(same, "%s: %s holds steady from the second visit on (%s)" % [mode, k, str(seen.map(func(x: Variant) -> Variant: return x[k]))])
 	await _check_fresh(song)
 	await _control(song)
 	NoteUpload.root = NoteUpload.ROOT
@@ -136,7 +138,7 @@ func _has_node_of(n: Node, script: Script) -> bool:
 ## Enter [param mode] the way the notes list does: a note made from the template (once), opened by the list's
 ## own handler, which calls main and then frees the list.
 func _enter(mode: String, song: String) -> void:
-	var list: Node = _main._list
+	var list := App.notes(_main)
 	if list == null or not is_instance_valid(list):
 		_ok(false, "%s: there is no notes list to open it from" % mode)
 		return
@@ -164,7 +166,7 @@ func _blocks(mode: String, song: String) -> Dictionary:
 ## The storyboard's editor, opened over the note's show: it claims room at the bottom of the frame and from the
 ## stage, and the leaving that follows must give both back.
 func _open_timeline(cycle: int) -> void:
-	var panel: NotePanel = _main._note_panel
+	var panel: NotePanel = App.panel(_main)
 	var card: NoteStoryboard = panel._story if panel != null else null
 	_ok(card != null, "story #%d: the note holds its storyboard" % (cycle + 1))
 	if card == null:
@@ -200,14 +202,14 @@ func _check_home(mode: String, cycle: int, m: Dictionary, home: Dictionary) -> v
 ## then the hold lifts and the same press leaves.
 func _check_refused_while_preparing() -> void:
 	var ch: Chrome = _main._chrome
-	ch.exporter._prepping = true
+	(ch.exporter as Exporter)._prepping = true
 	ch._paint_home()
 	var why: String = _main.leave_mode()
 	_ok(not why.is_empty() and ch._home_button.disabled and ch._home_button.tooltip_text == why,
 		"leaving is refused while an export makes the take, and the ⌂ says why ('%s')" % why)
 	_ok(_main._generative != null and is_instance_valid(_main._generative) and _main._list == null,
 		"...and the mode is still up")
-	ch.exporter._prepping = false
+	(ch.exporter as Exporter)._prepping = false
 	ch._paint_home()
 	_ok(not ch._home_button.disabled, "the ⌂ comes back once the take is made")
 
@@ -217,14 +219,14 @@ func _check_fresh(song: String) -> void:
 	var ch: Chrome = _main._chrome
 	var chapter := NoteStore.create("teardown fresh", "Words.\n",
 		{"voice": {}, "format": {"use": "tablet"}, "look": {"filters": {"monochrome": 1.0}}})
-	_main._list._open(chapter)
+	App.open(_main, chapter)
 	await _frames(20)
 	_ok(Director.format == "tablet" and Director.filter_amount("monochrome") > 0.0,
 		"a chapter sets its format and look (%s, %s)" % [Director.format, str(Director.filters)])
 	ch._home_button.pressed.emit()
 	await _frames(12)
 	var plain := NoteStore.create("teardown plain", "Words.\n")
-	_main._list._open(plain)
+	App.open(_main, plain)
 	await _frames(12)
 	_ok(Director.format == "full" and Director.resolved_filters().is_empty(),
 		"the note opened after it starts from nothing (%s, %s)" % [Director.format, str(Director.filters)])
@@ -232,7 +234,7 @@ func _check_fresh(song: String) -> void:
 	ch._home_button.pressed.emit()
 	await _frames(12)
 	var auto := NoteStore.create("teardown stopped", "", _blocks("auto", song))
-	_main._list._open(auto)
+	App.open(_main, auto)
 	await _frames(20)
 	_ok(Spectrum.has_audio() and not Spectrum.transport_playing() and Spectrum.current.time < 0.05,
 		"a song note opens stopped, at its start (playing %s, %.2fs)" % [Spectrum.transport_playing(), Spectrum.current.time])
@@ -296,7 +298,7 @@ func _quiet(home_procs: int) -> void:
 ## The Setup panel's first probe runs on a thread and builds its rows when it returns: waited on by the
 ## clock, since how many frames a cold probe takes is the machine's.
 func _settle_probe() -> void:
-	var env: DepsPanel = _main._chrome.environment
+	var env: DepsPanel = App.chrome(_main).environment
 	var t0 := Time.get_ticks_msec()
 	while not _probed(env) and Time.get_ticks_msec() - t0 < PROBE_WAIT_MS:
 		await get_tree().process_frame
@@ -327,6 +329,6 @@ func _report() -> void:
 		get_tree().quit(0)
 		return
 	print("teardown_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)

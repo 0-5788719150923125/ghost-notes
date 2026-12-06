@@ -2,16 +2,22 @@ extends RefCounted
 class_name FileWatch
 
 ## FileWatch - the one place a file changing on the disk is noticed. Whoever needs to know asks to be told ([method watch]) and is
-## called back once the file changes, is made, or is removed; the disk is looked at for every watched file together, at most once
-## each [constant EVERY] seconds, on the main loop's frame - never by a format's or a card's own frame, and never by re-reading
-## the file to compare it. A watcher that is freed is dropped.
+## called back once the file changes, is made, or is removed (a folder: once an entry in it comes, goes or is renamed); the disk
+## is looked at for every watched file together, at most once each [constant EVERY] seconds, on the main loop's frame - never by a
+## format's or a card's own frame, and never by re-reading the file to compare it. A change in the same second as the last is told
+## by the size or the count of entries it moved, or else as that second settles ([constant FRESH_S]). A watcher that is freed is
+## dropped.
 ##
 ## Test: tests/platform/file_watch_check.gd.
 
 ## How often the watched files are looked at (seconds).
 const EVERY := 1.0
+## How long after its modified time a file or folder may still change unseen by that time alone (the disk's times are whole
+## seconds): a stamp taken within it holds the size or the count of entries too, and its watchers are told once more as it
+## settles.
+const FRESH_S := 2.0
 
-static var _watched := {}         # absolute path -> {stamp, subs: [{owner: WeakRef, call: Callable}]}
+static var _watched := {}         # absolute path -> {stamp: String, subs: [{owner: WeakRef, call: Callable}]}
 static var _hooked := false
 static var _next_ms := 0
 
@@ -44,10 +50,20 @@ static func unwatch(path: String, owner: Object) -> void:
 			_watched.erase(key)
 
 
-## When the file at [param path] last changed (its modified time), 0 where there is none: what a watcher keeps to tell a change
-## by.
-static func stamp(path: String) -> int:
-	return int(FileAccess.get_modified_time(path)) if not path.is_empty() and FileAccess.file_exists(path) else 0
+## What a watcher keeps to tell a change to the file or folder at [param path] by: when it last changed (its modified time), and
+## while that time is fresh ([constant FRESH_S]) its size, or a folder's count of entries, too. "" where there is none.
+static func stamp(path: String) -> String:
+	if path.is_empty():
+		return ""
+	var folder := DirAccess.dir_exists_absolute(path)
+	if not folder and not FileAccess.file_exists(path):
+		return ""
+	var mt := FileAccess.get_modified_time(path)
+	if Time.get_unix_time_from_system() - float(mt) >= FRESH_S:
+		return str(mt)
+	var n := DirAccess.get_files_at(path).size() + DirAccess.get_directories_at(path).size() if folder \
+		else FileAccess.get_size(path)
+	return "%d|%d" % [mt, n]
 
 
 ## Every watched file looked at now, whatever the time: those changed tell their watchers. A test's, and the frame's once due.
@@ -62,7 +78,7 @@ static func look() -> void:
 			continue
 		w["subs"] = subs
 		var now := stamp(key)
-		if now == int(w["stamp"]):
+		if now == String(w["stamp"]):
 			continue
 		w["stamp"] = now
 		for s: Variant in subs:

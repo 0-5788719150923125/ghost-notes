@@ -24,12 +24,12 @@ const OUT_DIR := "/tmp/ghost_scratch"
 func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT_DIR)
 	print("song  vowels  median  p90     max     on-note held  |df0/dt|     total   spread   sustained")
-	for song in [0.0, 0.5, 1.0]:
+	for song: Variant in [0.0, 0.5, 1.0]:
 		var spec := Voice_.Spec.from_traits({"song": song}, 1, [1])
 		var segs := Voice_.plan(TEXT, spec)
 		var durs: Array = []
-		for seg in segs:
-			if Phonemes.TABLE.get(String(seg.p), {}).get("type", "") == "vowel":
+		for seg: Variant in segs:
+			if (Phonemes.TABLE.get(String(seg.p), {}) as Dictionary).get("type", "") == "vowel":
 				durs.append(float(seg.dur) * 1000.0)
 		durs.sort()
 		var res: Dictionary = Voice_.synth(segs, spec)
@@ -41,18 +41,18 @@ func _init() -> void:
 		# how uneven the syllables are - a cadence needs contrast, a drone does
 		# not have any. CV near 0 is a metronome; speech runs ~0.55.
 		var total := 0.0
-		for seg in segs:
+		for seg: Variant in segs:
 			total += float(seg.dur)
 		var mean := 0.0
-		for d in durs:
+		for d: Variant in durs:
 			mean += d
 		mean /= maxf(float(durs.size()), 1.0)
 		var sd := 0.0
-		for d in durs:
+		for d: Variant in durs:
 			sd += (d - mean) * (d - mean)
 		sd = sqrt(sd / maxf(float(durs.size()), 1.0))
 		var held := 0
-		for d in durs:
+		for d: Variant in durs:
 			if d > 300.0:
 				held += 1
 		print("%.1f   %4d    %5.0f   %5.0f   %5.0f   %5.1f%% %5.1f%%   %6.0f cents/s   %5.1fs  CV %.2f  held %2d%%" % [

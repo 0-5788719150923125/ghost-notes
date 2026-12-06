@@ -235,8 +235,7 @@ func _build() -> void:
 	_body.add_child(_sources)
 
 	_steps = ActorPipeline.new(String(Registry.field(Components.REGISTRY, KEY, "label", "Voice training")),
-		ActorSteps.voice_chain(), self,
-		_generate, _pipeline_line, "Make their voice and whatever it needs that is missing or stale, in order: each recording fetched (its sound alone) and heard, their sentences cut, then Kokoro's lessons on the graphics card - about an hour.")
+		ActorSteps.voice_chain(), self, _generate, _pipeline_line)
 	_steps.said.connect(_say)
 	var grow := Controls.row(6)
 	_body.add_child(grow)

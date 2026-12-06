@@ -58,8 +58,8 @@ func _plan(text: String) -> Dictionary:
 ## Every token of a plan, in order: [text, token].
 func _tokens(plan: Dictionary) -> Array:
 	var out := []
-	for c in plan["chunks"]:
-		for t in (c as Dictionary)["tokens"]:
+	for c: Variant in plan["chunks"]:
+		for t: Variant in (c as Dictionary)["tokens"]:
 			out.append([String((t as Dictionary)["text"]), t])
 	return out
 
@@ -70,37 +70,38 @@ func _x(t: Dictionary, axis: String, neutral: float) -> float:
 
 func _acts(t: Dictionary) -> Array:
 	var out := []
-	for a in t.get("acts", []):
+	for a: Variant in t.get("acts", []):
 		out.append(String(a[0]))
 	return out
 
 
 func _rows() -> void:
-	for k in DeliveryBank.BANK:
+	for k: Variant in DeliveryBank.BANK:
 		var row: Dictionary = DeliveryBank.BANK[k]
 		_ok(row.has("label") and row.has("blurb") and DeliveryBank.FAMILIES.has(String(row.get("family", ""))),
 			"bank row %s is not a row of a family" % k)
 		var d := DeliveryBank.row(k)
 		_ok((d["unknown"] as Array).is_empty(), "bank row %s says words no delivery knows: %s" % [k, str(d["unknown"])])
 		_ok(k == "steady" or k == "narrator" or not DeliveryBank.is_empty(d), "bank row %s moves nothing" % k)
-	for table in [DeliveryBank.AXES, DeliveryBank.DEGREES, DeliveryBank.SHAPES, DeliveryBank.ACTS, DeliveryBank.FAMILIES]:
-		for k in table:
+	for table: Variant in [DeliveryBank.AXES, DeliveryBank.DEGREES, DeliveryBank.SHAPES, DeliveryBank.ACTS,
+		DeliveryBank.FAMILIES]:
+		for k: Variant in table:
 			_ok((table[k] as Dictionary).has("label") and not String((table[k] as Dictionary).get("blurb", "")).is_empty(),
 				"%s has no label or blurb" % k)
 	# a name is one thing: a synonym never shadows another row's own name
 	var own := {}
-	for table in [DeliveryBank.BANK, DeliveryBank.ACTS, DeliveryBank.SHAPES]:
-		for k in table:
+	for table: Variant in [DeliveryBank.BANK, DeliveryBank.ACTS, DeliveryBank.SHAPES]:
+		for k: Variant in table:
 			_ok(not own.has(k), "%s is the name of two things" % k)
 			own[k] = true
-	for table in [DeliveryBank.BANK, DeliveryBank.ACTS, DeliveryBank.SHAPES]:
-		for k in table:
-			for a in (table[k] as Dictionary).get("aka", []):
+	for table: Variant in [DeliveryBank.BANK, DeliveryBank.ACTS, DeliveryBank.SHAPES]:
+		for k: Variant in table:
+			for a: Variant in (table[k] as Dictionary).get("aka", []):
 				_ok(not own.has(String(a)), "%s, a synonym of %s, is another row's own name" % [a, k])
 	_ok(DeliveryBank.listed().contains("excited") and DeliveryBank.listed().contains("drawn"),
 		"the list an agent is told leaves the bank out")
 	# ...what each act sounds like, and the numbers it shows read as they are shown
-	for k in DeliveryBank.ACTS:
+	for k: Variant in DeliveryBank.ACTS:
 		var told := String((DeliveryBank.ACTS[k] as Dictionary).get("told", ""))
 		_ok(not told.is_empty() and DeliveryBank.listed().contains("%s (%s)" % [k, told]),
 			"an agent is not told what %s sounds like" % k)
@@ -147,7 +148,7 @@ func _grammar() -> void:
 
 func _acts_named(d: Dictionary) -> Array:
 	var out := []
-	for a in d["acts"]:
+	for a: Variant in d["acts"]:
 		out.append(String(a[0]))
 	return out
 
@@ -155,12 +156,12 @@ func _acts_named(d: Dictionary) -> Array:
 func _stretches() -> void:
 	var plain := _tokens(_plan("One two three. Four five six seven eight."))
 	var any := false
-	for p in plain:
+	for p: Variant in plain:
 		any = any or (p[1] as Dictionary).has("x") or (p[1] as Dictionary).has("acts")
 	_ok(not any, "a script with no delivery moved a word (the control)")
 	var toks := _tokens(_plan("Calm words here.\n\n<!-- delivery: faster -->\nOne two three four five six seven eight nine ten.\n\nAfter that, quiet, steady, and far along to the very end."))
 	var r := {}
-	for p in toks:
+	for p: Variant in toks:
 		r[p[0]] = _x(p[1], "rate", 1.0)
 	_ok(float(r["calm"]) == 1.0 and float(r["here"]) == 1.0, "the words before a stretch were moved (the control): %s" % str(r))
 	_ok(float(r["one"]) > 1.0 and float(r["one"]) < float(r["four"]) and is_equal_approx(float(r["ten"]), 1.15),
@@ -170,21 +171,21 @@ func _stretches() -> void:
 	# closed: exact, from its first word to its last, eased neither way
 	toks = _tokens(_plan("One two <!-- delivery: faster -->three four five<!-- /delivery --> six seven."))
 	r = {}
-	for p in toks:
+	for p: Variant in toks:
 		r[p[0]] = _x(p[1], "rate", 1.0)
 	_ok(float(r["two"]) == 1.0 and is_equal_approx(float(r["three"]), 1.15) and is_equal_approx(float(r["five"]), 1.15)
 			and float(r["six"]) == 1.0, "a closed stretch is not exact: %s" % str(r))
 	# a stretch inside one adds to it
 	toks = _tokens(_plan("<!-- delivery: faster, sudden -->\nOne two <!-- delivery: faster -->three<!-- /delivery --> four."))
 	r = {}
-	for p in toks:
+	for p: Variant in toks:
 		r[p[0]] = _x(p[1], "rate", 1.0)
 	_ok(absf(float(r["three"]) - 1.15 * 1.15) < 0.002 and absf(float(r["four"]) - 1.15) < 0.002,
 		"a stretch inside another does not add to it: %s" % str(r))
 	# steady ends one; another to its paragraph's end replaces it
 	toks = _tokens(_plan("<!-- delivery: faster, sudden -->\nOne two three four. <!-- delivery: steady --> Five six seven eight nine ten eleven twelve."))
 	r = {}
-	for p in toks:
+	for p: Variant in toks:
 		r[p[0]] = _x(p[1], "rate", 1.0)
 	_ok(is_equal_approx(float(r["four"]), 1.15) and float(r["twelve"]) == 1.0, "steady does not end a delivery: %s" % str(r))
 
@@ -192,19 +193,20 @@ func _stretches() -> void:
 func _words() -> void:
 	var toks := _tokens(_plan("A frog, [and]{drawn, held} five arrows. [Get down now]{shouting} he said. [So very]{none, hit} true."))
 	var t := {}
-	for p in toks:
+	for p: Variant in toks:
 		t[p[0]] = p[1]
 	_ok(_acts(t["and"]) == ["drawn", "held"] and _acts(t["frog"]).is_empty() and _acts(t["five"]).is_empty(),
 		"a word's acts do not reach it alone: %s" % str(t["and"]))
 	_ok(is_equal_approx(_x(t["get"], "pitch", 0.0), 8.0) and is_equal_approx(_x(t["now"], "pitch", 0.0), 8.0)
 			and _x(t["he"], "pitch", 0.0) == 0.0 and _x(t["arrows"], "pitch", 0.0) == 0.0,
-		"the bracketed words are not all of it, or it reaches past them: %s %s" % [str(t["get"].get("x")), str(t["he"].get("x"))])
-	_ok(_acts(t["so"]) == ["none"] and _acts(t["very"]) == ["none"] and int(t["so"].get("emph", 0)) == 1
-			and int(t["very"].get("emph", 0)) == 1, "an act every word takes did not reach every word")
+		"the bracketed words are not all of it, or it reaches past them: %s %s"
+			% [str((t["get"] as Dictionary).get("x")), str((t["he"] as Dictionary).get("x"))])
+	_ok(_acts(t["so"]) == ["none"] and _acts(t["very"]) == ["none"] and int((t["so"] as Dictionary).get("emph", 0)) == 1
+			and int((t["very"] as Dictionary).get("emph", 0)) == 1, "an act every word takes did not reach every word")
 	# a contour goes on the last word alone
 	toks = _tokens(_plan("You [ate all]{scoop} of it?"))
 	t = {}
-	for p in toks:
+	for p: Variant in toks:
 		t[p[0]] = p[1]
 	_ok(_acts(t["all"]) == ["scoop"] and _acts(t["ate"]).is_empty(), "a contour is not on its stretch's last word alone")
 
@@ -212,7 +214,7 @@ func _words() -> void:
 func _shapes() -> void:
 	var toks := _tokens(_plan("<!-- delivery: excited, building -->\nOne two three four five six seven eight nine ten."))
 	var p := []
-	for q in toks:
+	for q: Variant in toks:
 		p.append(_x(q[1], "pitch", 0.0))
 	var rising := true
 	for i in range(1, p.size()):
@@ -220,7 +222,7 @@ func _shapes() -> void:
 	_ok(rising and float(p[0]) < 0.6 and float(p[p.size() - 1]) > 2.5, "building does not build: %s" % str(p))
 	toks = _tokens(_plan("<!-- delivery: speeding up -->\nOne two three four five six seven eight nine ten.<!-- delivery: sudden -->"))
 	var r := []
-	for q in toks:
+	for q: Variant in toks:
 		r.append(_x(q[1], "rate", 1.0))
 	var faster := true
 	for i in range(1, r.size()):
@@ -249,7 +251,7 @@ func _defined() -> void:
 	var plan := _plan("<!-- delivery: giddy = excited, speeding up -->\n\nPlain words first.\n\n<!-- delivery: giddy -->\nThen the rest of it all comes out at once in a rush.\n\n<!-- delivery: wibbly -->\nAnd a word nobody knows.")
 	var toks := _tokens(plan)
 	var t := {}
-	for p in toks:
+	for p: Variant in toks:
 		t[p[0]] = p[1]
 	_ok(_x(t["first"], "pitch", 0.0) == 0.0 and _x(t["rush"], "pitch", 0.0) > 2.0 and _x(t["rush"], "rate", 1.0) > 1.2,
 		"a note's own named delivery is not said by its name")
@@ -292,10 +294,10 @@ func _seams() -> void:
 	# a hesitation as long as the delivery round it says: out, doubled, in seconds; untouched outside it (control)
 	var held := func(text: String) -> Array:
 		var out: Array = []
-		for c in _plan(text)["chunks"]:
-			for h in (c as Dictionary)["holds"]:
+		for c: Variant in _plan(text)["chunks"]:
+			for h: Variant in (c as Dictionary)["holds"]:
 				out.append(float((h as Dictionary)["sec"]))
-			for t in (c as Dictionary)["tokens"]:
+			for t: Variant in (c as Dictionary)["tokens"]:
 				if (t as Dictionary).has("rest_after"):
 					out.append(-float((t as Dictionary)["rest_after"]))
 		return out
@@ -325,7 +327,7 @@ func _seams() -> void:
 
 func _specs() -> void:
 	var near := func(a: float, b: float) -> bool: return absf(a - b) < 1e-3
-	for k in DeliveryBank.BANK:
+	for k: Variant in DeliveryBank.BANK:
 		var spec := DeliveryBank.spec_of_name(String(k))
 		var back := DeliveryBank.from_spec(spec)
 		var row := DeliveryBank.row(String(k))
@@ -333,12 +335,12 @@ func _specs() -> void:
 		var sent_row := DeliveryBank.outer(row["axes"])
 		var sent_back := DeliveryBank.outer(back["axes"])
 		var same := true
-		for axis in sent_row:
+		for axis: Variant in sent_row:
 			same = same and (sent_back.has(axis) and near.call(float(sent_back[axis]), float(sent_row[axis])) \
 				or (back["ramps"] as Dictionary).has(axis))
-		for axis in row["ramps"]:
-			for x in [0.0, 0.3, 0.7, 1.0]:
-				var held := float(row["axes"].get(axis, 0.0))
+		for axis: Variant in row["ramps"]:
+			for x: Variant in [0.0, 0.3, 0.7, 1.0]:
+				var held := float((row["axes"] as Dictionary).get(axis, 0.0))
 				same = same \
 					and near.call(DeliveryBank.ramp_at(axis, back["ramps"][axis], x),
 					DeliveryBank.ramp_at(axis, row["ramps"][axis], x) + held)
@@ -399,7 +401,7 @@ func _tuned() -> void:
 		"a delivery set aside moves something, or is not named: %s" % str(d))
 	_ok((DeliveryBank.parse("drawn, held", defs)["acts"] as Array).size() == 1, "an act set aside is still said")
 	var with_drawn := ""
-	for k in DeliveryBank.BANK:
+	for k: Variant in DeliveryBank.BANK:
 		if String(DeliveryBank.BANK[k]["terms"]).contains("drawn"):
 			with_drawn = String(k)
 			break

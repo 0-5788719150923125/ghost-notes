@@ -1,10 +1,15 @@
 extends VBoxContainer
 class_name SoundCard
 
-## SoundCard - the note's Sound (next/music.md): what the show is timed by and heard with. Its first row is its
-## Source - a file the note plays (what the Song card was), or a song COMPOSED for the note - mirroring the Format
-## card's Format: a way of making the sound is a source on one card, never a second component. Its block is `sound:`;
-## a note written before keeps `song: {path}`, read as a file.
+## SoundCard - the note's Sound (next/music.md): what the show is timed by and heard with. ITS SONGS ARE A LIST, never a
+## source picked from a mode list: each song an entry of its own kind ([constant KINDS]: a song from a file, a song COMPOSED
+## for the note, another note's song), "+ Add a song" offering those kinds, and no song an empty list. WHICH SOUND TIMES THE
+## NOTE IS WORKED OUT FROM WHAT IS ATTACHED: with nothing else to time it (a Voice reading it, [method clock_elsewhere]) the
+## note is timed by its song, and plays one; beside a reading, every song from a file or another note is laid under the voice,
+## each from its Start at, once or looped, at its own Level - tracks of the one mix the reading is heard in ([SongUnder],
+## [Mixer]). Its block is `sound:`, the songs its `songs` (`{kind, path | note, start, loop, level}`) and the composed song's
+## settings at its top, where the composer reads them; a block written before the list names a `source` (or a Song's
+## `song: {path}`), read into the list ([method listed]) and written so at the card's next change.
 ##
 ## Composed, the card is choices, not a DAW: a REFERENCE (a song file the importer reads for its grid, key, chords, form, drums
 ## and melody - never its sound), the tempo and key (the reference's, or drawn), and its PARTS as entries ([EntryCard]): each its
@@ -34,14 +39,20 @@ class_name SoundCard
 ##
 ## The block this card keeps under a document's `ghost:` key.
 const KEY := "sound"
-const SOURCES := {
-	"file": {"label": "A file", "blurb": "A song from a file plays as the note's sound: its beat and spectrum drive the scenes."},
-	"composed": {"label": "Composed",
+## What a song of the list can be, each an entry of its own kind: what "+ Add a song" offers.
+const KINDS := {
+	"file": {"label": "A song from a file",
+		"blurb": "A song from a file: the note's sound, its beat and spectrum driving the scenes - or, beside a voice reading the note, laid under the reading."},
+	"composed": {"label": "A composed song",
 		"blurb": "A song composed for the note from its choices and its seed, every sound synthesized, the note's words sung."},
 	"note": {"label": "Another note's song",
-		"blurb": "The song another note plays: its composed mix (made again first, where its song changed since), or its file. Compose a song in a note of its own and pick it here."},
-	"none": {"label": "None - sound effects only", "blurb": "No song: the card holds the sound effects the script asks for, and the note is timed by whatever else it has (a voice reading it)."},
+		"blurb": "The song another note plays: its composed mix (made again first, where its song changed since), or its file. Compose a song in a note of its own and add it here."},
 }
+## The kinds of song laid under a reading: a composed song is timed by its own grid, so it plays in a note of its own.
+const UNDER_KINDS := ["file", "note"]
+## What a song of a file or another note keeps of its own: its file or note, and where it starts, whether it loops and its level
+## under a reading. A block written before the list kept them at its top.
+const SONG_FIELDS := ["path", "note", "start", "loop", "level"]
 ## The folder in the note's own folder a composed Sound keeps what it makes in.
 const FOLDER := "sound"
 ## Its timeline's place among a note's ([method Transport.offer_timeline]): the clock's, as a reading's words.
@@ -56,7 +67,7 @@ const DRAWN_ALPHA := 0.55
 ## ([constant SongBed.SILENT]).
 const UNDER_LEVEL := -12.0
 const UNDER_LEVELS := Vector2(SongBed.SILENT, 6.0)
-## The Level of a song under a reading, kept in the block's `level`.
+## The Level of a song under a reading, kept in its entry's `level`.
 const UNDER_ROWS := {
 	"level": {"type": "level", "label": "Level", "min": SongBed.SILENT, "max": 6.0, "default": UNDER_LEVEL,
 		"blurb": "How loud the song is under the voice, in dB over the song's own loudness, all the way down to off: heard while the reading plays (a few seconds on, as the voice ahead is already laid)."},
@@ -77,9 +88,7 @@ const DIALS := {
 	"vocoder": {"type": "fraction", "label": "Vocoder",
 		"blurb": "How much of the voice is heard through a vocoder: a synth playing the melody's own notes, given the voice's words. At 1 the robot alone, every note exactly in tune; at 0 the voice as it sings. Dimmed, the roll drew it; moved, it is set."},
 }
-## The sources a song under a reading can come from: a file, or another note's.
-const UNDER_SOURCES := ["file", "note"]
-## How often another note's song is asked after while it is not there (s).
+## How long another note's song, once asked after, is held before it is asked again (s): the panel asks many times a second.
 const OTHER_EVERY := 2.0
 
 ## A file was picked for the file source: its path. The panel writes it into the note and opens the note again.
@@ -93,7 +102,7 @@ var _block := {}
 var _note := ""                 # the note's file
 var _note_folder := ""          # the note's own folder
 var _bake: SongBake = null
-var _section: _SoundSection = null
+var _section: MadeSteps = null
 var _status := ""
 var _made := {}                 # what the last mix was made from: {hash, at}
 var _score := {}                # the score as it stands, worked out when asked
@@ -112,10 +121,14 @@ var _ref_stamp_now := ""        # the chosen reference file as it stands: its pa
 var _voices := {}               # the kept voices that can sing ([method Singers.kept]), read once a library version
 var _voices_at := -1
 
-var _source: OptionButton
-var _file_box: VBoxContainer
-var _file_name: Label
-var _file_info: Label
+var _songs_box: VBoxContainer  # an entry a song ([EntryCard])
+var _none: Label                # what an empty list says
+var _add_song: MenuButton       # "+ Add a song", offering the kinds
+var _open_songs := {}           # the song entries open, by key
+var _songs_stamp := "-"         # what the entries were drawn from: drawn again only when it changes
+## Each song's entry and its own controls, in the list's order: `{entry, info, pick, start, loop, level}` (those it has).
+var _song_rows: Array = []
+var _parked: Control            # where the composed song's settings wait while no entry shows them
 var _composed_box: VBoxContainer
 var _ref_name: Label
 var _ref_info: Label
@@ -145,31 +158,18 @@ var _show_made: MadeSounds = null   # the sounds a show made on its own ([ShowSo
 var _show_sounds := Callable()   # () -> Array of ShowSounds: the context's `show_sounds`
 var _brought := false          # made with no block, by the note's sound marks: it writes none until a setting changes
 var _song_of := Callable()     # (title) -> {path, why}: another note's song ([NoteSong.of_title]), the context's `song_of`
-var _other := {}               # that song as last asked after: {title, path, why, stamp}
-var _other_at := -INF
-var _other_missing := false    # the note picked has no song there yet: asked after until it has
-var _note_box: VBoxContainer
-var _note_pick: OptionButton
-var _note_info: Label
-var _under_box: VBoxContainer   # a song under a reading: when it starts, whether it loops, its level
-var _start_at: LineEdit
-var _loop: Button
-var _under_form: SchemaForm     # its Level ([constant UNDER_ROWS])
+var _others := {}              # each other note's song as last asked after, by its title: {path, why, at}
+var _watching := {}            # what decides one is watched ([FileWatch]), by path
 
 
 ## This card for a note's panel ([method NoteCards.make]): `blocks` the note's, `path` its file, `folder` its own folder
 ## (what is made for it is kept there).
 static func for_note(ctx: Dictionary) -> SoundCard:
 	var blocks: Dictionary = ctx.get("blocks", {})
-	var block: Variant = blocks.get("sound", null)
-	if not (block is Dictionary):
-		# a Song's old block is the file source; with no block at all the card was brought by the note's sound marks
-		# ([method Components.brought_by]) and holds their sounds alone
-		var old: Variant = blocks.get("song", null)
-		block = {"source": "file", "path": String((old as Dictionary).get("path", ""))} if old is Dictionary \
-			else {"source": "none"}
-	var card := SoundCard.new(block as Dictionary, String(ctx.get("path", "")), String(ctx.get("folder", "")),
-		clock_elsewhere(blocks))
+	# with no block at all the card was brought by the note's sound marks ([method Components.brought_by]) and holds their
+	# sounds alone
+	var block: Dictionary = blocks["sound"] if blocks.get("sound") is Dictionary else {"songs": songs_in(blocks)}
+	var card := SoundCard.new(block, String(ctx.get("path", "")), String(ctx.get("folder", "")), clock_elsewhere(blocks))
 	card._brought = not (blocks.get("sound") is Dictionary) and not (blocks.get("song") is Dictionary)
 	card._video = bool(ctx.get("video", false))
 	card._live = bool(ctx.get("live", false))
@@ -177,24 +177,21 @@ static func for_note(ctx: Dictionary) -> SoundCard:
 	card._end_stream = ctx.get("end_stream", Callable())
 	card._show_sounds = ctx.get("show_sounds", Callable())
 	card._song_of = ctx.get("song_of", Callable())
-	card._other_at = -INF
+	card._others = {}
 	card._refresh()
 	card._show_save()
 	return card
 
 
 func _init(block := {}, note := "", note_folder := "", clock_by := "") -> void:
-	_block = block.duplicate(true)
+	_block = listed(block)
 	_note = note
 	_note_folder = note_folder
 	_clock_by = clock_by
 	set_process(false)
 	add_theme_constant_override("separation", 6)
 	_build()
-	_section = _SoundSection.new()
-	_section.card = self
-	_section.owner = self
-	_section.title = "Sound"
+	_section = MadeSteps.of("Sound", STEPS, self)
 	_read_made()
 	_words_text = _words()
 	_load_ref()
@@ -231,7 +228,7 @@ func _exit_tree() -> void:
 ## The block as it stands; null for a card the note's sound marks brought whose settings were never changed (no block is written
 ## for it, so the marks alone keep it).
 func capture() -> Variant:
-	if _brought and _block == {"source": "none"}:
+	if _brought and _block == {"songs": []}:
 		return null
 	return _block.duplicate(true)
 
@@ -244,11 +241,12 @@ func apply(block: Dictionary) -> void:
 	_words_text = words
 	if _effects != null:
 		_effects.refresh(_words_text)
-	if JSON.stringify(block) == JSON.stringify(_block):
+	var now := listed(block)
+	if JSON.stringify(now) == JSON.stringify(_block):
 		if new_words:
 			_changed()
 		return
-	_block = block.duplicate(true)
+	_block = now
 	_load_ref()
 	_refresh()
 
@@ -264,17 +262,19 @@ func set_script_text(body: String) -> void:
 	_changed()
 
 
-## The file the note plays now: the file source's file, or the composed song's mix once made. "" for none (sound effects only,
-## or another thing times the note).
+## The file the note plays now: the song that times it ([method clock_song]) - its file, another note's song, or the composed
+## song's mix once made. "" for none (no song, or another thing times the note).
 func playable() -> String:
-	if source() == "none":
-		return ""
-	if _composed():
-		var mix := SongBake.mix_of(folder())
-		return mix if FileAccess.file_exists(mix) else ""
-	if source() == "note":
-		return String(other_song()["path"])
-	return String(_block.get("path", ""))
+	var song := clock_song()
+	match String(song.get("kind", "")):
+		"composed":
+			var mix := SongBake.mix_of(folder())
+			return mix if FileAccess.file_exists(mix) else ""
+		"note":
+			return String(other_song(String(song.get("note", "")))["path"])
+		"file":
+			return String(song.get("path", ""))
+	return ""
 
 
 ## Whether the song is heard as it is made ([SongStream]): composed, in a session a person plays.
@@ -301,7 +301,7 @@ func _start_stream() -> void:
 ## kept sung, rendered) - its sidecar written beside it; a file's own path. "" when there is none.
 func export_song() -> String:
 	if not _composed():
-		var p := playable() if source() == "note" else String(_block.get("path", ""))
+		var p := playable()
 		return p if FileAccess.file_exists(p) else ""
 	if _bake == null:
 		return ""
@@ -324,9 +324,7 @@ func export_song() -> String:
 
 ## Whether there is a song for an export: composed, or a file that is there.
 func can_export_song() -> bool:
-	if source() == "note":
-		return not playable().is_empty()
-	return _composed() or FileAccess.file_exists(String(_block.get("path", "")))
+	return _composed() or (not playable().is_empty() and FileAccess.file_exists(playable()))
 
 
 ## Whether the note's sound is there to play.
@@ -349,89 +347,156 @@ func _composed() -> bool:
 	return source() == "composed"
 
 
-## The source the card plays: its block's, or "none" while something else times the note ([method clock_elsewhere]).
+## The songs, in the list's order: `[{kind, path | note, start, loop, level}]`, a composed song's settings at the block's top.
+func songs() -> Array:
+	return _block["songs"]
+
+
+## The song that times the note: its first, while nothing else does ([method clock_elsewhere]); {} for none.
+func clock_song() -> Dictionary:
+	return songs()[0] if _clock_by.is_empty() and not songs().is_empty() else {}
+
+
+## The kind of song that times the note ([constant KINDS]), "none" for none.
 func source() -> String:
-	if not _clock_by.is_empty():
-		return "none"
-	return chosen_source()
+	return String(clock_song().get("kind", "none"))
 
 
-## The source the block names (a song under a reading comes from it too, [method under_voice]).
-func chosen_source() -> String:
-	var s := String(_block.get("source", "composed"))
-	return s if SOURCES.has(s) else "composed"
+## The songs laid under what else times the note (a Voice reading it, [SongUnder]): `[{index, path, start, loop, level, key}]`
+## - its place in the list, its file, the show time it starts at, whether it loops, its level (dB, heard as it is set: [method
+## under_level]) and what changes when any but the level does; each song from a file or another note whose song is there, none
+## where nothing else times the note.
+func under_voice() -> Array:
+	var out: Array = []
+	if _clock_by.is_empty():
+		return out
+	for i in songs().size():
+		var song: Dictionary = songs()[i]
+		var path := _path_of(song)
+		if not UNDER_KINDS.has(String(song.get("kind", ""))) or path.is_empty() or not FileAccess.file_exists(path):
+			continue
+		var start := maxf(float(song.get("start", 0.0)), 0.0)
+		var loop := bool(song.get("loop", false))
+		out.append({"index": i, "path": path, "start": start, "loop": loop, "level": under_level(i),
+			"key": "%s@%d|%.3f|%s" % [path, FileAccess.get_modified_time(path), start, loop]})
+	return out
 
 
-## The song laid under what else times the note (a Voice reading it, [SongUnder]): `{path, start, loop, level, key}` - its file,
-## the show time it starts at, whether it loops, its level (dB, heard as it is set: [method under_level]) and what changes when
-## any but the level does; {} for none (no reading,
-## another source, or no song there yet).
-func under_voice() -> Dictionary:
-	if _clock_by.is_empty() or not UNDER_SOURCES.has(chosen_source()):
-		return {}
-	var path := String(other_song()["path"]) if chosen_source() == "note" else String(_block.get("path", ""))
-	if path.is_empty() or not FileAccess.file_exists(path):
-		return {}
-	var start := maxf(float(_block.get("start", 0.0)), 0.0)
-	var loop := bool(_block.get("loop", false))
-	return {"path": path, "start": start, "loop": loop, "level": under_level(),
-		"key": "%s@%d|%.3f|%s" % [path, FileAccess.get_modified_time(path), start, loop]}
+## The file song [param song] plays: its own, or another note's song where it is there; "" for none.
+func _path_of(song: Dictionary) -> String:
+	if String(song.get("kind", "")) == "note":
+		return String(other_song(String(song.get("note", "")))["path"])
+	return String(song.get("path", ""))
 
 
-## Why an export may not be made yet for the song under a reading, "" where nothing holds it back: another note's song, or a
+## Why an export may not be made yet for the songs under a reading, "" where nothing holds it back: another note's song, or a
 ## file, chosen to lay under the reading and not there (a mix being made, a note or file gone) - a take joined then would have
 ## no song under it.
 func under_blocked() -> String:
-	if _clock_by.is_empty() or not UNDER_SOURCES.has(chosen_source()) or not under_voice().is_empty():
+	if _clock_by.is_empty():
 		return ""
-	if chosen_source() == "note":
-		var other := other_song()
-		if String(other["title"]).strip_edges().is_empty():
-			return ""
-		return "the song laid under the reading is not there - %s" % String(other["why"]).trim_suffix(".")
-	var path := String(_block.get("path", ""))
-	return "" if path.is_empty() else "the song laid under the reading, %s, is not there" % path.get_file()
+	for one: Variant in songs():
+		var song: Dictionary = one
+		var kind := String(song.get("kind", ""))
+		if kind == "note" and not String(song.get("note", "")).strip_edges().is_empty():
+			var other := other_song(String(song["note"]))
+			if String(other["path"]).is_empty():
+				return "the song laid under the reading is not there - %s" % String(other["why"]).trim_suffix(".")
+		elif kind == "file" and not String(song.get("path", "")).is_empty() and not FileAccess.file_exists(String(song["path"])):
+			return "the song laid under the reading, %s, is not there" % String(song["path"]).get_file()
+	return ""
 
 
-## The level of the song under a reading, in dB over its own: the Level dial's.
-func under_level() -> float:
-	return clampf(float(_block.get("level", UNDER_LEVEL)), UNDER_LEVELS.x, UNDER_LEVELS.y)
+## The level of song [param i] under a reading, in dB over its own: its Level dial's.
+func under_level(i: int) -> float:
+	var song: Dictionary = songs()[i] if i >= 0 and i < songs().size() else {}
+	return clampf(float(song.get("level", UNDER_LEVEL)), UNDER_LEVELS.x, UNDER_LEVELS.y)
 
 
-## Another note's song, the source `note`'s ([method NoteSong.of_title] through the context's `song_of`): `{title, path, why}`,
-## asked after again when the note picked changes and every [constant OTHER_EVERY] seconds while it is not there (its mix being
-## made) or until it changes.
-func other_song() -> Dictionary:
-	var title := String(_block.get("note", ""))
+## The song of the note titled [param title] ([method NoteSong.of_title] through the context's `song_of`): `{title, path, why}`,
+## held [constant OTHER_EVERY] seconds; while it is not there (its mix being made), what decides it is watched ([FileWatch]: the
+## answer's `watch`) and the card says when it is.
+func other_song(title: String) -> Dictionary:
 	var now := Time.get_ticks_msec() / 1000.0
-	if String(_other.get("title", "")) == title and now - _other_at < OTHER_EVERY:
-		return _other
-	_other_at = now
-	var was := String(_other.get("path", ""))
-	if title.strip_edges().is_empty():
-		_other = {"title": title, "path": "", "why": "Pick the note whose song plays."}
-	elif not _song_of.is_valid():
-		_other = {"title": title, "path": "", "why": "Another note's song plays where the note is open in the app."}
+	var held: Dictionary = _others.get(title, {})
+	if not held.is_empty() and now - float(held["at"]) < OTHER_EVERY:
+		return held
+	var got := {"title": title, "path": "", "why": "Pick the note whose song plays.", "at": now}
+	var watch := PackedStringArray()
+	if not title.strip_edges().is_empty():
+		var said: Dictionary = _song_of.call(title) if _song_of.is_valid() \
+			else {"why": "Another note's song plays where the note is open in the app."}
+		got["path"] = String(said.get("path", ""))
+		got["why"] = String(said.get("why", ""))
+		watch = said.get("watch", PackedStringArray())
+	_others[title] = got
+	var was := String(held.get("path", ""))
+	if String(got["path"]) != was:
+		_show_lines()
+		# a note whose song is its clock opens again around the song once it is there
+		if was.is_empty() and not held.is_empty() and String(clock_song().get("note", "\n")) == title and is_inside_tree():
+			baked.emit(String(got["path"]))
+	if String(got["path"]).is_empty():
+		for path: Variant in watch:
+			if not _watching.has(String(path) + "\n" + title):
+				_watching[String(path) + "\n" + title] = true
+				FileWatch.watch(String(path), self, _other_changed.bind(title))
+	return got
+
+
+## What decides another note's song changed on the disk: asked after again.
+func _other_changed(_path: String, title: String) -> void:
+	if _others.has(title):
+		_others[title]["at"] = -INF
+	other_song(title)
+
+
+## [param block] (a `sound:` block) in the list's shape, a copy: its `songs`, or the one song a block written before the list
+## named moved into it - its `source` (a file, a composed song, another note's song; none an empty list; unnamed, composed) with
+## what a file or another note's song kept of its own ([constant SONG_FIELDS]). A composed song's settings stay at the top.
+static func listed(block: Dictionary) -> Dictionary:
+	var out := block.duplicate(true)
+	if out.get("songs") is Array:
+		return out
+	var kind := String(out.get("source", "composed"))
+	if kind != "none" and not KINDS.has(kind):
+		kind = "composed"
+	var song := {"kind": kind}
+	for k: Variant in SONG_FIELDS:
+		if out.has(k) and UNDER_KINDS.has(kind):
+			song[k] = out[k]
+		out.erase(k)
+	out.erase("source")
+	out["songs"] = [] if kind == "none" else [song]
+	return out
+
+
+## [param block] (a `sound:` block, [method listed]) with the file at [param path] its first song, the one that times a note
+## nothing else times: a file or another note's song first is replaced (a file's own Start at, Loop and Level kept), a composed
+## one moved after it.
+static func with_file(block: Dictionary, path: String) -> Dictionary:
+	var out := listed(block)
+	var songs: Array = out["songs"]
+	var first: Dictionary = songs[0] if not songs.is_empty() else {}
+	var kind := String(first.get("kind", ""))
+	var song := first.duplicate() if kind == "file" else {}
+	song["kind"] = "file"
+	song["path"] = path
+	if kind == "file" or kind == "note":
+		songs[0] = song
 	else:
-		var got: Dictionary = _song_of.call(title)
-		_other = {"title": title, "path": String(got.get("path", "")), "why": String(got.get("why", ""))}
-	var path := String(_other["path"])
-	if path != was and _note_info != null:
-		_show_other()
-	# a note whose song is its clock opens again around the song once it is there
-	if _other_missing and not path.is_empty() and _clock_by.is_empty() and is_inside_tree():
-		baked.emit(path)
-	_other_missing = path.is_empty() and not title.strip_edges().is_empty()
-	set_process(_other_missing and chosen_source() == "note")
-	return _other
+		songs.push_front(song)
+	return out
 
 
-## While another note's song is not there, it is asked after (its mix being made), so the card says when it is.
-func _process(_delta: float) -> void:
-	if chosen_source() != "note":
-		set_process(false)
-		return
-	other_song()
+## The songs a note's [param blocks] attach, in order ([method listed]): its Sound's, or a Song's `song: {path}` written before
+## the Sound; none where it has neither.
+static func songs_in(blocks: Dictionary) -> Array:
+	if blocks.get("sound") is Dictionary:
+		return listed(blocks["sound"])["songs"]
+	if blocks.get("song") is Dictionary:
+		return [{"kind": "file", "path": String((blocks["song"] as Dictionary).get("path", ""))}]
+	return []
 
 
 ## What else attached to a note with [param blocks] times it (a Voice reading it, an Actor, a cartoon, a clip): its label, ""
@@ -449,89 +514,284 @@ static func clock_elsewhere(blocks: Dictionary) -> String:
 
 # --- the card -----------------------------------------------------------------------------------------
 
-## The file source's file, said: its name, or that it is missing.
-func _show_file() -> void:
-	var p := String(_block.get("path", ""))
+## Song [param i]'s name and line, as it stands: `[name, line]`.
+func _said_of(i: int) -> Array:
+	var song: Dictionary = songs()[i]
+	var kind := String(song.get("kind", ""))
+	var under := not _clock_by.is_empty()
+	if kind == "composed":
+		if under:
+			return ["Composed", ("Not heard: this note is timed by its %s, and a song composed here cannot play beside it - "
+				+ "compose it in a note of its own and add that note's song.") % _clock_by.to_lower()]
+		return ["Composed", _ref_line() if i == 0 else _second_line()]
+	var laid := "Laid under the reading, from %s%s." % [_time_text(float(song.get("start", 0.0))),
+		", looped" if bool(song.get("loop", false)) else ", once"]
+	var heard := laid if under else ("Plays from the transport below the stage: Space plays and pauses." if i == 0
+		else _second_line())
+	if kind == "note":
+		var title := String(song.get("note", ""))
+		if title.strip_edges().is_empty():
+			return [Registry.label(KINDS, kind), "Pick the note whose song plays."]
+		var got := other_song(title)
+		var path := String(got["path"])
+		if path.is_empty():
+			return ["♪  " + title, String(got["why"])]
+		var info := HeardWave.wav_info(path)
+		var length := float(info.get("frames", 0)) / maxf(float(info.get("rate", 1)), 1.0) if not info.is_empty() else 0.0
+		return ["♪  " + title, (Clock.text(length) + " · " if length > 0.0 else "") + heard]
+	var p := String(song.get("path", ""))
 	if p.is_empty():
-		_file_name.text = "No song yet"
-		_file_info.text = "Choose a song for this note: it plays from the transport, and a Format shows a scene for it." \
-			if _clock_by.is_empty() else "Choose a song to lay under the reading."
-	elif not FileAccess.file_exists(p):
-		_file_name.text = "Missing: " + p.get_file()
-		_file_info.text = "The song is not where the note says it is - choose it again."
-	else:
-		_file_name.text = "♪  " + p.get_file().get_basename()
-		_file_info.text = "Plays from the transport below the stage: Space plays and pauses." if _clock_by.is_empty() \
-			else "Laid under the reading, from Start at."
-	_file_name.tooltip_text = p
+		return [Registry.label(KINDS, kind), "No file yet: Choose… one - a WAV, MP3, OGG or FLAC file."]
+	if not FileAccess.file_exists(p):
+		return ["Missing: " + p.get_file(), "The song is not where the note says it is - choose it again."]
+	return ["♪  " + p.get_file().get_basename(), heard]
 
 
-## Another note's song, said: the note picked, and its song's length or what stands in the way.
-func _show_other() -> void:
-	var title := String(_block.get("note", ""))
-	if _note_pick.item_count == 0 or String(_note_pick.get_item_metadata(maxi(_note_pick.selected, 0))) != title:
-		_note_pick.clear()
-		_note_pick.add_item(title if not title.is_empty() else "Pick a note…")
-		_note_pick.set_item_metadata(0, title)
-		_note_pick.select(0)
-	var got := other_song()
-	var path := String(got.get("path", ""))
-	if path.is_empty():
-		_note_info.text = String(got.get("why", "Pick the note whose song plays."))
+## What a song after the first says where the note is timed by its song.
+static func _second_line() -> String:
+	return "Not heard: a note timed by its song plays its first. Take that one off (×) to hear this one."
+
+
+## Each song's entry said again as it stands: its name and its line.
+func _show_lines() -> void:
+	for i in mini(_song_rows.size(), songs().size()):
+		var e: EntryCard = (_song_rows[i] as Dictionary).get("entry")
+		if e == null or not is_instance_valid(e):
+			continue
+		var said := _said_of(i)
+		e.name_label.text = String(said[0])
+		e.line_label.text = String(said[1])
+		e.line_label.visible = not String(said[1]).is_empty()
+
+
+## The songs drawn, an entry each, where the list changed since they were drawn (else only their lines said again), and "+ Add a
+## song" offering what can be added now.
+func _draw_songs() -> void:
+	var stamp := JSON.stringify([_clock_by, songs().map(func(sg: Dictionary) -> Array:
+		return [sg.get("kind", ""), sg.get("path", ""), sg.get("note", "")])])
+	_offer_songs()
+	if stamp == _songs_stamp:
+		_show_lines()
 		return
-	var secs := HeardWave.wav_info(path)
-	var length := float(secs.get("frames", 0)) / maxf(float(secs.get("rate", 1)), 1.0) if not secs.is_empty() else 0.0
-	_note_info.text = "♪  %s%s · %s" % [title, " · " + Clock.text(length) if length > 0.0 else "",
-		"laid under the reading" if not _clock_by.is_empty() else "plays from the transport below the stage"]
+	_songs_stamp = stamp
+	_park_composed()
+	for c in _songs_box.get_children():
+		_songs_box.remove_child(c)
+		c.queue_free()
+	_song_rows = []
+	for i in songs().size():
+		var row := {}
+		_song_rows.append(row)
+		var song: Dictionary = songs()[i]
+		var kind := String(song.get("kind", ""))
+		var said := _said_of(i)
+		var en := Entry.new("%d:%s" % [i, kind], String(said[0]), String(said[1]), Registry.blurb(KINDS, kind))
+		en.remove = _take_off.bind(i)
+		en.remove_tip = "Take this song off the note." if kind != "composed" \
+			else "Take the composed song off the note, and its settings with it (Ctrl+Z brings them back)."
+		if kind == "file":
+			en.opens.append(_button("Choose…", "Choose the song - a WAV, MP3, OGG or FLAC file.", _choose_file.bind(i)))
+		elif kind == "note":
+			en.opens.append(_note_row(i, row))
+		elif kind == "composed" and _clock_by.is_empty() and _composed_box.get_parent() == _parked:
+			_parked.remove_child(_composed_box)
+			en.opens.append(_composed_box)
+		if UNDER_KINDS.has(kind) and not _clock_by.is_empty():
+			en.opens.append(_under_rows(i, row))
+		# a note's one song stands open until it is closed
+		if songs().size() == 1 and not _open_songs.has(en.key):
+			_open_songs[en.key] = true
+		var e := EntryCard.of(en, _open_songs)
+		row["entry"] = e
+		_songs_box.add_child(e)
+	_composed_box.visible = true
+	_none.visible = songs().is_empty()
+	_none.text = ("No song: the note is timed by its %s, and the card holds its sound effects. + Add a song lays one under the "
+		+ "reading.") % _clock_by.to_lower() if not _clock_by.is_empty() \
+		else "No song: + Add a song - a file, one composed for the note, or another note's. The card holds the note's sound effects too."
 
 
-## The notes with a song to pick, listed in the note picker as they are now: every note with a Sound playing one, but this note.
-func _list_notes() -> void:
-	var title := String(_block.get("note", ""))
-	_note_pick.clear()
+## The composed song's settings put by while no entry shows them, so they stay the card's.
+func _park_composed() -> void:
+	if _composed_box.get_parent() != _parked:
+		if _composed_box.get_parent() != null:
+			_composed_box.get_parent().remove_child(_composed_box)
+		_parked.add_child(_composed_box)
+
+
+## "+ Add a song"'s kinds, each offered where it can be added now and said why not where not.
+func _offer_songs() -> void:
+	var popup := _add_song.get_popup()
+	popup.clear()
+	var has_composed := songs().any(func(sg: Dictionary) -> bool: return String(sg.get("kind", "")) == "composed")
+	for k: Variant in KINDS:
+		popup.add_item(Registry.label(KINDS, k))
+		var at := popup.item_count - 1
+		var why := ""
+		if _clock_by.is_empty() and not songs().is_empty():
+			why = ("This note is timed by its song, and plays one: take it off (×) to add another. Beside a voice reading the "
+				+ "note, songs are laid under the reading, as many as you like.")
+		elif not _clock_by.is_empty() and not UNDER_KINDS.has(k):
+			why = ("This note is timed by its %s: a song composed here cannot play beside it. Compose it in a note of its own "
+				+ "and add that note's song here.") % _clock_by
+		elif k == "composed" and has_composed:
+			why = "The note has its composed song."
+		popup.set_item_disabled(at, not why.is_empty())
+		popup.set_item_tooltip(at, why if not why.is_empty() else Registry.blurb(KINDS, k) \
+			+ (" Laid under the %s's reading, from its Start at, once or looped." % _clock_by.to_lower()
+				if not _clock_by.is_empty()
+				else ""))
+
+
+## A song of kind [param kind] added at the end of the list: a file chosen first, the others opened to be set.
+func _add_kind(kind: String) -> void:
+	if kind == "file":
+		_pick_file("Choose a song for this note", func(p: String) -> void:
+			songs().append({"kind": "file", "path": p})
+			_changed()
+			if String(clock_song().get("path", "")) == p:
+				chosen.emit(p))
+		return
+	songs().append({"kind": kind} if kind == "composed" else {"kind": kind, "note": ""})
+	_open_songs["%d:%s" % [songs().size() - 1, kind]] = true
+	_changed()
+
+
+## Song [param i] taken off the list; a composed song's settings go with it.
+func _take_off(i: int) -> void:
+	if i < 0 or i >= songs().size():
+		return
+	var gone: Dictionary = songs()[i]
+	songs().remove_at(i)
+	_open_songs = {}
+	if String(gone.get("kind", "")) == "composed":
+		for k: Variant in _block.keys():
+			if not String(k) in ["songs", "designer"]:
+				_block.erase(k)
+		_load_ref()
+	_changed()
+
+
+## Song [param i]'s file chosen: a song that times the note opens the note again around it ([signal chosen]).
+func _choose_file(i: int) -> void:
+	_pick_file("Choose a song for this note", func(p: String) -> void:
+		if i >= songs().size():
+			return
+		songs()[i]["path"] = p
+		_changed()
+		if i == 0 and _clock_by.is_empty():
+			chosen.emit(p))
+
+
+## Song [param i]'s note picker, listing the notes with a song as it opens.
+func _note_row(i: int, row: Dictionary) -> VBoxContainer:
+	var box := Controls.column(4)
+	var r := _row("Note", box)
+	var pick := OptionButton.new()
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pick.fit_to_longest_item = false
+	pick.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	pick.tooltip_text = "The note whose song plays: every note with a Sound is listed. Its composed mix is made again first where its song changed since it was made."
+	var title := String((songs()[i] as Dictionary).get("note", ""))
+	pick.add_item(title if not title.is_empty() else "Pick a note…")
+	pick.set_item_metadata(0, title)
+	# the notes are listed as the picker opens, so it lists them as they are now
+	pick.button_down.connect(func() -> void: _list_notes(pick, String((songs()[i] as Dictionary).get("note", ""))))
+	pick.item_selected.connect(func(at: int) -> void:
+		var t := String(pick.get_item_metadata(at))
+		if i >= songs().size() or t == String((songs()[i] as Dictionary).get("note", "")):
+			return
+		songs()[i]["note"] = t
+		_others.erase(t)
+		_changed()
+		var path := String(other_song(t)["path"])
+		if i == 0 and _clock_by.is_empty() and not path.is_empty() and is_inside_tree():
+			baked.emit(path))
+	r.add_child(pick)
+	row["pick"] = pick
+	return box
+
+
+## The notes with a song to pick, listed in [param pick] as they are now: every note with a Sound playing one, but this note;
+## [param title] the one picked.
+func _list_notes(pick: OptionButton, title: String) -> void:
+	pick.clear()
 	var titles: Array = []
 	for n: Variant in NoteStore.list():
 		var p := String((n as Dictionary)["path"])
-		if p == _note:
-			continue
-		var b := NoteStore.blocks_of(p)
-		var snd: Variant = b.get("sound")
-		if (snd is Dictionary and String((snd as Dictionary).get("source", "composed")) != "none") or b.get("song") is Dictionary:
+		if p != _note and not songs_in(NoteStore.blocks_of(p)).is_empty():
 			titles.append(String((n as Dictionary)["title"]))
 	titles.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 	if not title.is_empty() and not titles.has(title):
 		titles.push_front(title)
 	if titles.is_empty():
-		_note_pick.add_item("No other note has a song")
-		_note_pick.set_item_metadata(0, "")
-		_note_pick.set_item_disabled(0, true)
+		pick.add_item("No other note has a song")
+		pick.set_item_metadata(0, "")
+		pick.set_item_disabled(0, true)
 	for t: Variant in titles:
-		_note_pick.add_item(String(t))
-		_note_pick.set_item_metadata(_note_pick.item_count - 1, String(t))
+		pick.add_item(String(t))
+		pick.set_item_metadata(pick.item_count - 1, String(t))
 		if String(t) == title:
-			_note_pick.select(_note_pick.item_count - 1)
+			pick.select(pick.item_count - 1)
 
 
-## When a song under a reading starts, whether it loops and its level, shown as the block has them.
-func _show_under() -> void:
-	if not _start_at.has_focus():
-		_start_at.text = _time_text(float(_block.get("start", 0.0)))
-	Card.put_toggle(_loop, bool(_block.get("loop", false)))
-	_under_form.refresh()
-
-
-## A time typed into Start at, taken: written where it reads as one, else the time it had shown again.
-func _take_start(t: String) -> void:
-	var at := Clock.parse(t) if not t.strip_edges().is_empty() else 0.0
-	if at >= 0.0 and absf(at - float(_block.get("start", 0.0))) > 0.0005:
-		if at > 0.0:
-			_block["start"] = at
+## Song [param i] under a reading: when it starts, whether it loops and its Level ([constant UNDER_ROWS]).
+func _under_rows(i: int, row: Dictionary) -> VBoxContainer:
+	var box := Controls.column(4)
+	var ur := _row("Start at", box)
+	var start_at := LineEdit.new()
+	start_at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	start_at.placeholder_text = "0:00"
+	start_at.select_all_on_focus = true
+	start_at.text = _time_text(float((songs()[i] as Dictionary).get("start", 0.0)))
+	start_at.tooltip_text = "The moment of the video the song starts at: minutes and seconds (1:30), or seconds (90). The video's opening hold counts: 0:00 is its first frame."
+	start_at.text_submitted.connect(func(t: String) -> void:
+		_take_start(i, t, start_at)
+		start_at.release_focus())
+	start_at.focus_exited.connect(func() -> void: _take_start(i, start_at.text, start_at))
+	ur.add_child(start_at)
+	var loop := Button.new()
+	loop.toggle_mode = true
+	loop.focus_mode = Control.FOCUS_NONE
+	loop.tooltip_text = "Loop: the song plays again from its start each time it ends, to the end of the video. Off, it plays once."
+	Card.toggle_look(loop, &"sound", "Loop")
+	Card.put_toggle(loop, bool((songs()[i] as Dictionary).get("loop", false)))
+	loop.toggled.connect(func(on: bool) -> void:
+		if on:
+			songs()[i]["loop"] = true
 		else:
-			_block.erase("start")
+			(songs()[i] as Dictionary).erase("loop")
 		_changed(false)
+		_show_lines())
+	ur.add_child(loop)
+	var level := SchemaForm.bound(UNDER_ROWS, func(_k: String) -> Variant: return (songs()[i] as Dictionary).get("level"),
+		func(_k: String, v: Variant) -> void:
+			songs()[i]["level"] = v
+			_changed(false))
+	box.add_child(level)
+	row["start"] = start_at
+	row["loop"] = loop
+	row["level"] = level
+	return box
+
+
+## A time typed into song [param i]'s Start at ([param field]), taken: written where it reads as one, else the time it had shown
+## again.
+func _take_start(i: int, t: String, field: LineEdit) -> void:
+	if i >= songs().size():
+		return
+	var song: Dictionary = songs()[i]
+	var at := Clock.parse(t) if not t.strip_edges().is_empty() else 0.0
+	if at >= 0.0 and absf(at - float(song.get("start", 0.0))) > 0.0005:
+		if at > 0.0:
+			song["start"] = at
+		else:
+			song.erase("start")
+		_changed(false)
+		_show_lines()
 	elif at < 0.0:
 		_say("Start at reads a time as 1:30 or 90 seconds.")
-	_start_at.text = _time_text(float(_block.get("start", 0.0)))
+	field.text = _time_text(float(song.get("start", 0.0)))
 
 
 ## [param t] seconds as the clock says it, with its tenths where it has them.
@@ -540,109 +800,24 @@ static func _time_text(t: float) -> String:
 	var tenths := int(round(fposmod(t, 1.0) * 10.0))
 	return whole if tenths == 0 or tenths == 10 else "%s.%d" % [whole, tenths]
 
-func _build() -> void:
-	var row := _row("Source")
-	_source = OptionButton.new()
-	_source.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_source.fit_to_longest_item = false
-	for k: Variant in SOURCES:
-		_source.add_item(Registry.label(SOURCES, k))
-		_source.set_item_metadata(_source.item_count - 1, k)
-		_source.set_item_tooltip(_source.item_count - 1, Registry.blurb(SOURCES, k))
-	_source.item_selected.connect(func(i: int) -> void:
-		_block["source"] = String(_source.get_item_metadata(i))
-		_changed())
-	row.add_child(_source)
-	if not _clock_by.is_empty():
-		for i in _source.item_count:
-			var k := String(_source.get_item_metadata(i))
-			if k == "none":
-				_source.set_item_tooltip(i, "No song: this note is timed by its %s, and the card holds its sound effects."
-					% _clock_by)
-			elif UNDER_SOURCES.has(k):
-				_source.set_item_tooltip(i, Registry.blurb(SOURCES, k)
-					+ " Laid under the %s's reading, from Start at, once or looped." % _clock_by.to_lower())
-			else:
-				_source.set_item_disabled(i, true)
-				_source.set_item_tooltip(i,
-					("This note is timed by its %s: a song composed here cannot play beside it. Compose it in a "
-					+ "note of its own and pick that note's song here.") % _clock_by)
-	_file_box = VBoxContainer.new()
-	add_child(_file_box)
-	var fr := HBoxContainer.new()
-	_file_box.add_child(fr)
-	_file_name = Label.new()
-	_file_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_file_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	fr.add_child(_file_name)
-	fr.add_child(_button("Choose…", "Choose a song for this note - a WAV, MP3, OGG or FLAC file.", func() -> void:
-		_pick_file("Choose a song for this note", func(p: String) -> void:
-			# beside a reading the song is laid under it, kept in the block; a song that is the clock opens the note again
-			if _clock_by.is_empty():
-				chosen.emit(p)
-				return
-			_block["source"] = "file"
-			_block["path"] = p
-			_changed())))
-	_file_info = _small("")
-	_file_box.add_child(_file_info)
-	_note_box = VBoxContainer.new()
-	add_child(_note_box)
-	var nr := _row("Note", _note_box)
-	_note_pick = OptionButton.new()
-	_note_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_note_pick.fit_to_longest_item = false
-	_note_pick.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_note_pick.tooltip_text = "The note whose song plays: every note with a Sound is listed. Its composed mix is made again first where its song changed since it was made."
-	# the notes are listed as the picker opens, so it lists them as they are now
-	_note_pick.button_down.connect(_list_notes)
-	_note_pick.item_selected.connect(func(i: int) -> void:
-		var t := String(_note_pick.get_item_metadata(i))
-		if t == String(_block.get("note", "")):
-			return
-		_block["note"] = t
-		_other_at = -INF
-		_changed()
-		var path := String(other_song()["path"])
-		if _clock_by.is_empty() and not path.is_empty() and is_inside_tree():
-			baked.emit(path))
-	nr.add_child(_note_pick)
-	_note_info = _small("")
-	_note_box.add_child(_note_info)
-	_under_box = VBoxContainer.new()
-	add_child(_under_box)
-	var ur := _row("Start at", _under_box)
-	_start_at = LineEdit.new()
-	_start_at.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_start_at.placeholder_text = "0:00"
-	_start_at.select_all_on_focus = true
-	_start_at.tooltip_text = "The moment of the video the song starts at: minutes and seconds (1:30), or seconds (90). The video's opening hold counts: 0:00 is its first frame."
-	_start_at.text_submitted.connect(func(t: String) -> void:
-		_take_start(t)
-		_start_at.release_focus())
-	_start_at.focus_exited.connect(func() -> void: _take_start(_start_at.text))
-	ur.add_child(_start_at)
-	_loop = Button.new()
-	_loop.toggle_mode = true
-	_loop.focus_mode = Control.FOCUS_NONE
-	_loop.tooltip_text = "Loop: the song plays again from its start each time it ends, to the end of the video. Off, it plays once."
-	Card.toggle_look(_loop, &"sound", "Loop")
-	_loop.toggled.connect(func(on: bool) -> void:
-		if on:
-			_block["loop"] = true
-		else:
-			_block.erase("loop")
-		_changed(false))
-	ur.add_child(_loop)
-	_under_form = SchemaForm.bound(UNDER_ROWS, func(_k: String) -> Variant: return _block.get("level"), func(_k: String,
-		v: Variant) -> void:
-			_block["level"] = v
-			_changed(false))
-	_under_box.add_child(_under_form)
 
+func _build() -> void:
+	_songs_box = Controls.column(4)
+	add_child(_songs_box)
+	_none = _small("")
+	add_child(_none)
+	_add_song = MenuButton.new()
+	_add_song.text = "+ Add a song"
+	_add_song.flat = false
+	_add_song.tooltip_text = "Another song for the note: a file, one composed for the note, or another note's."
+	_add_song.get_popup().id_pressed.connect(func(id: int) -> void: _add_kind(String(KINDS.keys()[id])))
+	add_child(_add_song)
+	_parked = Control.new()
+	_parked.visible = false
+	add_child(_parked)
 	_composed_box = VBoxContainer.new()
 	_composed_box.add_theme_constant_override("separation", 6)
-	add_child(_composed_box)
+	_parked.add_child(_composed_box)
 	var rr := HBoxContainer.new()
 	_composed_box.add_child(rr)
 	var rl := Controls.label("Reference", 12)
@@ -771,26 +946,9 @@ func _build() -> void:
 
 func _refresh() -> void:
 	var composed := _composed()
-	var shown := source() if _clock_by.is_empty() or not UNDER_SOURCES.has(chosen_source()) else chosen_source()
-	for i in _source.item_count:
-		if String(_source.get_item_metadata(i)) == shown:
-			_source.select(i)
-	_file_box.visible = shown == "file"
-	_note_box.visible = shown == "note"
-	_under_box.visible = not _clock_by.is_empty() and UNDER_SOURCES.has(shown)
-	_composed_box.visible = composed
-	if _note_box.visible:
-		_show_other()
-	if _under_box.visible:
-		_show_under()
-	if _file_box.visible:
-		_show_file()
+	_draw_songs()
 	if _effects != null:
 		_effects.refresh(_words_text)
-	if source() == "none":
-		_show_save()
-		_offer_timeline()
-		return
 	_show_save()
 	_offer_timeline()
 	if not composed:
@@ -798,15 +956,7 @@ func _refresh() -> void:
 	var ref_path := _ref_path()
 	_ref_name.text = ("♪  " + ref_path.get_file().get_basename()) if not ref_path.is_empty() else "None"
 	_ref_name.tooltip_text = ref_path
-	var ref := _ref
-	if ref_path.is_empty():
-		_ref_info.text = "Composed from the seed and the words alone."
-	elif needs_reading():
-		_ref_info.text = "Not read yet: Generate reads it."
-	else:
-		_ref_info.text = "%.1f BPM · %s · %d bars · %d chords · %d bars sung" % [float(ref.get("tempo", 0.0)),
-			String((ref.get("key", {}) as Dictionary).get("name", "")), int(ref.get("bars", 0)),
-			(ref.get("chords", []) as Array).size(), (ref.get("voice", {}) as Dictionary).size()]
+	_ref_info.text = _ref_line()
 	var sc := score()
 	_roll_form.rows["likeness"]["default"] = float((sc.get("roll", {}) as Dictionary).get("likeness", 0.5))
 	_roll_form.rows["tempo"]["default"] = float(sc.get("tempo", 0.0))
@@ -1325,6 +1475,18 @@ func _changed(rebuild := true) -> void:
 		_dock.reload(_dock.timeline)
 
 
+## What the composed song is made over, in a line: its reference read, or none.
+func _ref_line() -> String:
+	var ref_path := _ref_path()
+	if ref_path.is_empty():
+		return "Composed from the seed and the words alone."
+	if needs_reading():
+		return "Not read yet: Generate reads it."
+	return "%.1f BPM · %s · %d bars · %d chords · %d bars sung" % [float(_ref.get("tempo", 0.0)),
+		String((_ref.get("key", {}) as Dictionary).get("name", "")), int(_ref.get("bars", 0)),
+		(_ref.get("chords", []) as Array).size(), (_ref.get("voice", {}) as Dictionary).size()]
+
+
 func _ref_path() -> String:
 	var r: Variant = _block.get("reference")
 	return String((r as Dictionary).get("path", "")) if r is Dictionary else ""
@@ -1474,32 +1636,69 @@ func _on_done(job: String, ok: bool, path: String, why: String) -> void:
 	baked.emit(path)
 
 
-## The pipeline's rows ([PipelineRow]): the reference, the sung lines, the mix.
+## The song's steps on the Pipeline card, then each sound effect's ([MadeSteps]): the reference read, the lines sung, the mix, a
+## sound a mark asks for.
+const STEPS := {
+	"reference": {"label": "Reference read", "blurb": "The reference song read for its tempo, key and sections.",
+		"when": ["reads_reference"], "rules": "sound/song", "again": "reference", "local": true},
+	"takes": {"label": "Lines sung", "blurb": "Every line of the song sung by its voice, each kept.", "when": ["sings_lines"],
+		"rules": "sound/song", "again": "sing", "asks": "sing_asks", "local": true},
+	"mix": {"label": "Mix", "blurb": "The song rendered from its parts and the lines sung.", "when": ["composed_song"],
+		"rules": "sound/song", "again": true, "local": true},
+	"sound:K": {"label": "Sound", "blurb": "A sound the script's marks ask for, made by a designer as a synth patch.",
+		"each": "effect_keys", "rules": "sound/designer", "again": true, "by": "sound designer"},
+}
+
+
+## The song's rows ([PipelineRow]): the reference, the sung lines, the mix.
 func pipeline_rows() -> Array:
-	var out: Array = []
+	return _section.rows().filter(func(r: PipelineRow) -> bool: return not r.key.begins_with("sound:"))
+
+
+func reads_reference() -> bool:
+	return _composed() and not _ref_path().is_empty()
+
+
+func sings_lines() -> bool:
+	return _composed() and not SongBake.lines_of(score()).is_empty()
+
+
+func composed_song() -> bool:
+	return _composed()
+
+
+## Each sound effect's key, as its row on the Pipeline card has it.
+func effect_keys() -> Array:
+	return (_effects.rows() if _effects != null else []).map(func(r: PipelineRow) -> String:
+		return r.key.trim_prefix("sound:"))
+
+
+func step_row(step: String, r: PipelineRow) -> void:
 	var busy := _bake != null and _bake.busy()
-	if not _ref_path().is_empty():
-		var r := PipelineRow.new("reference", "Reference read")
-		r.state = "running" if busy and _bake.job() == "analyze" \
-			else ("stale" if needs_reading() and not _ref.is_empty() else ("missing" if needs_reading() else "made"))
-		r.said = _ref_info.text if _ref_info != null else ""
-		r.again = Rules.job("sound/song", "reference")
-		r.redo = read_reference
-		out.append(r)
+	match step:
+		"reference":
+			r.state = "running" if busy and _bake.job() == "analyze" \
+				else ("stale" if needs_reading() and not _ref.is_empty() else ("missing" if needs_reading() else "made"))
+			r.said = _ref_info.text if _ref_info != null else ""
+		"takes":
+			var phrases := SongBake.lines_of(score())
+			r.state = "running" if busy and _bake.job() == "sing" \
+				else ("made" if _kept >= phrases.size() else ("on_demand" if streams() else "missing"))
+			r.said = "%d lines, %d kept" % [phrases.size(), mini(_kept, phrases.size())] \
+				+ (" - sung as the song plays" if r.state == "on_demand" else "")
+			r.vars = {"made": _kept > 0}
+		"mix":
+			_mix_row(r, busy)
+		_:
+			for er: Variant in _effects.rows():
+				if (er as PipelineRow).key == step:
+					r.label = (er as PipelineRow).label
+					r.state = (er as PipelineRow).state
+					r.said = (er as PipelineRow).said
+
+
+func _mix_row(m: PipelineRow, busy: bool) -> void:
 	var s := score()
-	var phrases := SongBake.lines_of(s)
-	if not phrases.is_empty():
-		var t := PipelineRow.new("takes", "Lines sung")
-		var kept := _kept
-		t.state = "running" if busy and _bake.job() == "sing" \
-			else ("made" if kept >= phrases.size() else ("on_demand" if streams() else "missing"))
-		t.said = "%d lines, %d kept" % [phrases.size(), mini(kept, phrases.size())] \
-			+ (" - sung as the song plays" if t.state == "on_demand" else "")
-		t.again = Rules.job("sound/song", "sing")
-		t.asks = Rules.job("sound/song", "sing_asks") if kept > 0 else ""
-		t.redo = sing_again
-		out.append(t)
-	var m := PipelineRow.new("mix", "Mix")
 	var mix := SongBake.mix_of(folder())
 	if busy and _bake.job() == "render":
 		m.state = "running"
@@ -1519,10 +1718,62 @@ func pipeline_rows() -> Array:
 			Clock.text(float(s.get("length", 0.0)))]
 		+ (" - made by an export" if m.state == "on_demand"
 			else (" - made from the song as it was" if m.state == "stale" else "")))
-	m.again = Rules.job("sound/song")
-	m.redo = make
-	out.append(m)
-	return out
+
+
+func step_redo(step: String) -> void:
+	match step:
+		"reference":
+			read_reference()
+		"takes":
+			sing_again()
+		"mix":
+			make()
+		_:
+			for er: Variant in _effects.rows():
+				if (er as PipelineRow).key == step:
+					(er as PipelineRow).redo.call()
+
+
+func made_shown() -> bool:
+	return _composed() or (_effects != null and _effects.has_sounds())
+
+
+func made_line() -> String:
+	return _status
+
+
+## Generate: the song (the reference read, every line not kept sung, the mix rendered) and every sound effect not made yet.
+func made_generate() -> void:
+	if _composed():
+		make()
+	if _effects != null:
+		_effects.make_missing()
+
+
+func made_busy() -> bool:
+	return (_bake != null and _bake.busy()) or (_effects != null and _effects.busy())
+
+
+func made_blocked() -> String:
+	return under_blocked()
+
+
+func made_missing() -> bool:
+	if _effects != null and _effects.missing():
+		return true
+	if not _composed():
+		return false
+	for r: Variant in pipeline_rows():
+		if String((r as PipelineRow).state) in ["missing", "stale"]:
+			return true
+	return false
+
+
+func made_stop() -> void:
+	if _bake != null:
+		_bake.stop()
+	if _effects != null:
+		_effects.stop()
 
 
 func _say(text: String) -> void:
@@ -1649,49 +1900,3 @@ func _small(text: String) -> Label:
 	var l := Controls.words(text, 12)
 	l.modulate = Color(1, 1, 1, 0.7)
 	return l
-
-
-## What the Sound card hands the Pipeline card.
-class _SoundSection extends PipelineSection:
-	var card: SoundCard
-
-	func shown() -> bool:
-		return card != null and (card._composed() or (card._effects != null and card._effects.has_sounds()))
-
-	func rows() -> Array:
-		return (card.pipeline_rows() if card._composed() else []) + (card._effects.rows() if card._effects != null else [])
-
-	func line() -> String:
-		return told if not told.is_empty() else card._status
-
-	func make() -> void:
-		if card._composed():
-			card.make()
-		if card._effects != null:
-			card._effects.make_missing()
-
-	func make_tip() -> String:
-		return ("Make the song (the reference read, every line not kept sung, the mix rendered) and every sound effect not made yet."
-			if card._composed() else "Make every sound effect the script asks for that is not made yet, each by the designer picked on the Sound card.")
-
-	func busy() -> bool:
-		return (card._bake != null and card._bake.busy()) or (card._effects != null and card._effects.busy())
-
-	func export_blocked() -> String:
-		return card.under_blocked()
-
-	func missing() -> bool:
-		if card._effects != null and card._effects.missing():
-			return true
-		if not card._composed():
-			return false
-		for r: Variant in card.pipeline_rows():
-			if String((r as PipelineRow).state) in ["missing", "stale"]:
-				return true
-		return false
-
-	func stop() -> void:
-		if card._bake != null:
-			card._bake.stop()
-		if card._effects != null:
-			card._effects.stop()

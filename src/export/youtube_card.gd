@@ -85,6 +85,17 @@ const DEFAULTS := {"upload": false, "targets": ["youtube"], "title": YouTube.TIT
 	"thumbnail_painter": "codex", "thumbnail_painter_model": "", "thumbnail_painter_effort": "", "thumbnail_match": true}
 ## The Script card's rows the title's macros are read from ([method name_from]): [constant Macros.ROWS]' keys of the same names.
 const NAMES := ["title", "episode", "author", "book"]
+## The block's fields that are the note's own: whether it goes up, what it is called and says, and whether its episodes write
+## their tags. The rest is its UPLOAD PROFILE - where it goes and how, the same in most notes - kept once in the library, named
+## by its channel, and named in the block by version (`profile: {kept, v}`, [method Library.refer]); a block from before
+## carries the profile whole, and is read as it is.
+const OWN := ["upload", "title", "description", "write_tags"]
+## The name of a profile with no channel.
+const PROFILE_NAME := "Upload"
+
+## Upload profiles, kept in the library by version: the shelf, and what a version keeps (the block without the note's own).
+static var profiles := Library.versioned("uploads")
+static var profile := KeptVersions.new("profile", "", func(b: Dictionary) -> Dictionary: return _profile_of(b))
 
 signal noted(msg: String)
 
@@ -162,10 +173,13 @@ var _chan := {"id": "", "name": ""}
 var _client_pick := ""
 ## The playlist the block names, kept whole even before the list is loaded: `{id, title}`.
 var _list := {"id": "", "title": ""}
+## A profile the block named that this library has not: `{ref, shown}` - named again as it was until the card's profile is
+## changed from `shown` (what the card showed for it), so a note opened where its profile is not kept loses nothing.
+var _unfound := {}
 var _lists: Array = []          # the channel's playlists, as last loaded
 var _looked := ""               # the channel they were last asked for, by ↻ or as the card opened
 var _loading := false
-var _poll := 0.0
+var _poll := 0.0                # until it looks again, while it works
 var _seen := []                 # what the account rows were last drawn for
 var _tip := ""                  # the title's tooltip as last set
 
@@ -371,8 +385,50 @@ func _init() -> void:
 	add_child(_tt)
 
 
+## How often it looks while it works - an upload, a sign-in, a playlist loading, a thumbnail painted or refined (seconds). At
+## rest it looks only when told something changed ([method _owe]).
+const WORKING_EVERY := 0.5
+
+
 func _ready() -> void:
+	# told: work begun or ended ([WorkWatch]: an export, a painter, an upload or a sign-in), the accounts kept on the disk, a
+	# title screen caught, a setting written, and the card used
+	WorkWatch.follow(_owe)
+	for dir: String in [YouTube.root, YouTube.root.path_join(YouTube.CHANNELS), YouTube.root.path_join(YouTube.CLIENTS),
+			TikTokRows.TikTok.root]:
+		FileWatch.watch(dir, self, _owe.unbind(1))
+	_title_screen.caught.connect(_owe)
+	set_process_input(true)
 	refresh()
+
+
+## Looked at at the next frame: something it shows may have changed.
+func _owe() -> void:
+	_poll = 0.0
+	set_process(true)
+
+
+## A press or a key on the card: what it changed is shown at the next frame (a handler that also refreshes is not waited for).
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	var pressed := (event is InputEventMouseButton and not (event as InputEventMouseButton).pressed) \
+		or (event is InputEventKey and (event as InputEventKey).pressed)
+	if pressed and get_global_rect().has_point(get_global_mouse_position()):
+		_owe()
+
+
+## Whether something it shows moves on its own: an upload or a sign-in, a playlist loading, a thumbnail being painted.
+func _working() -> bool:
+	if _loading or _refine_feed != null or (_tt != null and _tt.working()):
+		return true
+	var ex := _exporter()
+	if ex != null:
+		var yt := ex.youtube()
+		if ex.youtube_busy() or (yt != null and not yt.phase.is_empty()):
+			return true
+	var feed := _thumb_feed()
+	return feed != null and _thumb.busy(feed)
 
 
 ## The thumbnail's rows: the choice, the writer and the painter of a painted one (shown only then), the line that says what
@@ -491,12 +547,26 @@ func _process(dt: float) -> void:
 	_poll -= dt
 	if _poll > 0.0:
 		return
-	_poll = 0.5
+	_poll = WORKING_EVERY
 	refresh()
+	set_process(_working())
 
 
-## The block for a document.
+## The block for a document: its profile named by version where the library keeps it ([method referred]) - or as the note
+## named it, where that profile is not in this library and the card has not changed it.
 func capture() -> Dictionary:
+	var out := _block()
+	if not _unfound.is_empty() and KeptVersions.what(_profile_of(out)) == String(_unfound["shown"]):
+		var kept := {"profile": _unfound["ref"]}
+		for k: Variant in OWN:
+			kept[k] = out.get(k)
+		return kept
+	_unfound = {}
+	return referred(out)
+
+
+## The block whole, every field as the card shows it.
+func _block() -> Dictionary:
 	var w := _thumb_writer.choice()
 	var p := _thumb_painter.choice()
 	var out := {"upload": _upload.button_pressed, "targets": targets(), "title": _title.text, "privacy": _privacy_key(),
@@ -511,10 +581,50 @@ func capture() -> Dictionary:
 	return out
 
 
+## Block [param block] with its profile kept in the library and named by version, where the library keeps it ([method
+## Library.refer]); else whole.
+static func referred(block: Dictionary) -> Dictionary:
+	var name := String(block.get("channel_name", "")).strip_edges()
+	var ref := profiles.refer(name if not name.is_empty() else PROFILE_NAME, block, profile)
+	if ref.is_empty():
+		return block
+	var out := {"profile": ref}
+	for k: Variant in OWN:
+		out[k] = block.get(k)
+	return out
+
+
+## Block [param block] whole: the profile it names by version laid under its own fields ({} of it where the library has no such
+## version, with [param why] told which). A block that names none is whole already.
+static func whole(block: Dictionary, why: Array = []) -> Dictionary:
+	if not Library.is_ref(block.get("profile")):
+		return block
+	var out := profiles.referred(block["profile"], profile, why).duplicate(true)
+	for k: Variant in block:
+		if k != "profile":
+			out[k] = block[k]
+	return out
+
+
+## What a profile keeps of [param block]: every field but the note's own ([constant OWN]).
+static func _profile_of(block: Dictionary) -> Dictionary:
+	var out := block.duplicate(true)
+	out.erase("profile")
+	for k: Variant in OWN:
+		out.erase(k)
+	return out
+
+
 ## ...and back. A key the block does not name keeps the card's default; a privacy YouTube does not know is Private, a
 ## category it does not offer is People & Blogs, a thumbnail it does not know is YouTube's choice, and no channel is the first
-## one kept here.
-func apply(block: Dictionary) -> void:
+## one kept here. A profile it names that this library has not is said ([signal noted]), and its fields are the defaults.
+func apply(named: Dictionary) -> void:
+	var why: Array = []
+	var block := whole(named, why)
+	if not why.is_empty():
+		push_warning("ghost: the upload profile " + String(why[0]))
+		noted.emit("⚠  The upload profile " + String(why[0]))
+	_unfound = {}
 	var b := DEFAULTS.duplicate()
 	b.merge(block, true)
 	_upload.set_pressed_no_signal(bool(b["upload"]))
@@ -555,6 +665,8 @@ func apply(block: Dictionary) -> void:
 	_fill_playlists()
 	_seen = []
 	refresh()
+	if not why.is_empty():
+		_unfound = {"ref": named["profile"], "shown": KeptVersions.what(_profile_of(_block()))}
 
 
 func _privacy_key() -> String:
@@ -1442,6 +1554,7 @@ func _on_again() -> void:
 		var why := String(ex.call("youtube_upload_again"))
 		if not why.is_empty():
 			_state.text = "⚠  Not sent: " + why
+		_owe()
 		ask.queue_free())
 	ask.canceled.connect(ask.queue_free)
 	add_child(ask)
@@ -1478,6 +1591,7 @@ func load_playlists(quiet := false) -> void:
 		ex.youtube_sign_in(again, [YouTube.SCOPE, YouTube.PLAYLIST_SCOPE], id, _channel_name(), _client_key())
 		return
 	_loading = true
+	_owe()
 	_looked = id
 	_seen = []
 	var got: Dictionary = await ex.youtube().playlists(id)

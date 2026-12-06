@@ -31,7 +31,7 @@ const ROOT := "user://tiktok_check"
 const CHUNK := 64 * 1024
 
 var _fake: FakeTikTok
-var _tt: Node
+var _tt: TikTok
 var _turned_away := 0
 var _page := 0
 
@@ -232,7 +232,8 @@ func _post() -> void:
 	var rec := ProjectSettings.globalize_path(ROOT + "_files/episode/tiktok.json")
 	TikTok.queue(file, TikTok.post_of(meta, 30.0), rec)
 	var res: Dictionary = await _tt.resume()
-	_ok(res.has("error") and res["error"].contains("Everyone") and _fake.inits == 0 and not TikTok.pending().is_empty(),
+	_ok(res.has("error") and (res["error"] as String).contains("Everyone") and _fake.inits == 0
+		and not TikTok.pending().is_empty(),
 		"control: a privacy the account does not offer is refused before a byte is sent, and the upload waits (%s)"
 			% res.get("error", ""))
 	meta["tiktok"]["privacy"] = "FOLLOWER_OF_CREATOR"
@@ -255,7 +256,7 @@ func _post() -> void:
 
 
 static func YouTube_uploads(path: String) -> Array:
-	return load("res://src/export/youtube.gd").uploads_in(path)
+	return preload("res://src/export/youtube.gd").uploads_in(path)
 
 
 func _draft() -> void:
@@ -264,70 +265,78 @@ func _draft() -> void:
 	var res: Dictionary = await _tt.resume()
 	var u: Dictionary = _fake.uploads.get(str(res.get("publish_id", "")), {})
 	_ok(not res.has("error") and res.get("status") == "SEND_TO_USER_INBOX" and u.get("inbox") == true
-		and not u.has("post_info") and u.get("data", PackedByteArray()).size() == 5000,
+		and not u.has("post_info") and (u.get("data", PackedByteArray()) as PackedByteArray).size() == 5000,
 		"a draft goes to the inbox whole, with no post settings (%s)" % res.get("error", ""))
 
 
 func _exporter() -> void:
-	var ex = load("res://src/export/exporter.gd").new()
-	ex._build_ui()
-	ex.tiktok().free()
-	ex._tk = _tt
+	var ex: CanvasLayer = (load("res://src/export/exporter.gd") as GDScript).new()
+	ex.call("_build_ui")
+	(ex.call("tiktok") as Node).free()
+	ex.set("_tk", _tt)
 	var file := _video("export.mp4", 9000)
-	ex._out = file
-	ex._song_dur = 12.0
-	ex._upload_meta = {"title": "Exported", "targets": ["tiktok"], "tiktok": {"mode": "draft"}}
-	ex._set_status("✓  Saved  " + file, Color.WHITE)
-	ex._queue_upload()
-	_ok(await _until(func() -> bool: return ex._state == "done") and ex._status.text.contains("inbox")
-		and ex._status.text.begins_with("✓  Saved") and TikTok.pending().is_empty(),
-		"through the exporter, a TikTok-only export goes up once saved and the line says so (%s)" % ex._status.text)
-	ex._tk = null
+	ex.set("_out", file)
+	ex.set("_song_dur", 12.0)
+	ex.set("_upload_meta", {"title": "Exported", "targets": ["tiktok"], "tiktok": {"mode": "draft"}})
+	ex.call("_set_status", "✓  Saved  " + file, Color.WHITE)
+	ex.call("_queue_upload")
+	_ok(await _until(func() -> bool: return ex.get("_state") == "done") and (ex.get("_status") as Label).text.contains("inbox")
+		and (ex.get("_status") as Label).text.begins_with("✓  Saved") and TikTok.pending().is_empty(),
+		"through the exporter, a TikTok-only export goes up once saved and the line says so (%s)"
+			% (ex.get("_status") as Label).text)
+	ex.set("_tk", null)
 	ex.free()
 
 
 func _card() -> void:
-	var YouTube = load("res://src/export/youtube.gd")
+	var YouTube: Variant = load("res://src/export/youtube.gd")
 	var yt_root: String = YouTube.root
 	YouTube.root = ROOT + "_youtube"
-	var ex = load("res://src/export/exporter.gd").new()
-	ex._build_ui()
-	var card = load("res://src/export/youtube_card.gd").new()
-	card.exporter = ex
+	var ex: CanvasLayer = (load("res://src/export/exporter.gd") as GDScript).new()
+	ex.call("_build_ui")
+	var card: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
+	card.set("exporter", ex)
 	root.add_child(card)
-	var cap: Dictionary = card.capture()
+	var cap: Dictionary = card.call("capture")
 	_ok(cap["targets"] == ["youtube"] and cap["tiktok_mode"] == "draft" and cap["tiktok_privacy"] == "" and cap["tiktok_aigc"]
 		== true
-		and cap["channel"] == "" and not card._tt.visible and card._yt_box.visible,
+		and cap["channel"] == "" and not (card.get("_tt") as VBoxContainer).visible
+			and (card.get("_yt_box") as VBoxContainer).visible,
 		"a new card goes to YouTube alone, TikTok's rows hidden, a draft (%s)" % str(cap))
-	var names = load("res://src/ui/script_writer.gd").new()
-	names.setup("tiktok_check", PackedStringArray(), "")
-	names.doc._sync = false
-	names.doc._fields = {"title": "Night Shift", "episode": "One"}
-	card.name_from(names)
+	var names: VBoxContainer = (load("res://src/ui/script_writer.gd") as GDScript).new()
+	names.call("setup", "tiktok_check", PackedStringArray(), "")
+	(names.get("doc") as VBoxContainer).set("_sync", false)
+	(names.get("doc") as VBoxContainer).set("_fields", {"title": "Night Shift", "episode": "One"})
+	card.call("name_from", names)
 	var block := cap.duplicate()
 	block.merge({"upload": true, "targets": ["youtube", "tiktok"], "tiktok_mode": "post", "tiktok_privacy": "SELF_ONLY",
 		"tiktok_comments": true, "tiktok_brand_own": true}, true)
-	card.apply(block)
-	_ok(card.capture() == block and card._tt.visible, "targets and TikTok's rows round-trip through the block (%s)"
-		% str(card.capture()))
+	card.call("apply", block)
+	_ok(card.call("capture") == block and (card.get("_tt") as VBoxContainer).visible,
+		"targets and TikTok's rows round-trip through the block (%s)"
+		% str(card.call("capture")))
 	TikTok.forget_client()
-	_ok(str(card.meta({"tags": []}).get("refused", "")).contains("Client key"), "TikTok with no client is refused, saying so")
+	_ok(str((card.call("meta", {"tags": []}) as Dictionary).get("refused", "")).contains("Client key"),
+		"TikTok with no client is refused, saying so")
 	TikTok.set_client("ck-1", "secret-1")
-	_ok(str(card.meta({"tags": []}).get("refused", "")).contains("Sign in"), "...not signed in, refused, saying so")
+	_ok(str((card.call("meta", {"tags": []}) as Dictionary).get("refused", "")).contains("Sign in"),
+		"...not signed in, refused, saying so")
 	TikTok._write(TikTok._path("account.json"), JSON.stringify({"refresh_token": "r", "refresh_expires_at": TikTok._now() + 999,
 		"access_token": "a", "expires_at": TikTok._now() + 999, "scope": "user.info.basic,video.publish"}), true)
-	card.apply(block.merged({"tiktok_privacy": ""}, true))
-	_ok(str(card.meta({"tags": []}).get("refused", "")).contains("Who sees it"), "...a post with no privacy picked, refused")
-	card.apply(block)
-	var m: Dictionary = card.meta({"tags": ["a"]})
+	card.call("apply", block.merged({"tiktok_privacy": ""}, true))
+	_ok(str((card.call("meta", {"tags": []}) as Dictionary).get("refused", "")).contains("Who sees it"),
+		"...a post with no privacy picked, refused")
+	card.call("apply", block)
+	var m: Dictionary = card.call("meta", {"tags": ["a"]})
 	_ok(not m.has("refused") and m.get("targets") == ["youtube", "tiktok"] and (m.get("tiktok", {}) as Dictionary).get("privacy")
 		== "SELF_ONLY"
 		and (m.get("tiktok", {}) as Dictionary).get("comments") == true, "ready, the upload carries TikTok's part (%s)" % str(m))
-	card.apply(block.merged({"targets": ["youtube"]}, true))
-	_ok(not card.meta({"tags": []}).has("tiktok") and not card._tt.visible, "control: YouTube alone carries no TikTok part")
-	card.apply(block.merged({"targets": []}, true))
-	_ok(str(card.meta({"tags": []}).get("refused", "")).contains("Goes to"), "no target at all is refused")
+	card.call("apply", block.merged({"targets": ["youtube"]}, true))
+	_ok(not (card.call("meta", {"tags": []}) as Dictionary).has("tiktok") and not (card.get("_tt") as VBoxContainer).visible,
+		"control: YouTube alone carries no TikTok part")
+	card.call("apply", block.merged({"targets": []}, true))
+	_ok(str((card.call("meta", {"tags": []}) as Dictionary).get("refused", "")).contains("Goes to"),
+		"no target at all is refused")
 	card.queue_free()
 	ex.free()
 	names.free()
@@ -362,7 +371,7 @@ class FakeTikTok extends Node:
 	func _process(_dt: float) -> void:
 		while _tcp.is_connection_available():
 			_conns.append({"peer": _tcp.take_connection(), "buf": PackedByteArray()})
-		for c in _conns.duplicate():
+		for c: Variant in _conns.duplicate():
 			var conn: Dictionary = c
 			var peer: StreamPeerTCP = conn["peer"]
 			peer.poll()

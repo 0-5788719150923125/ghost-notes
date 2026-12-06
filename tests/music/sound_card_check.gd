@@ -5,16 +5,20 @@ extends "res://tests/probe_case.gd"
 ##
 ##   tests/run_boot_probe.sh tests/music/sound_card_check.gd 120
 ##
-## - A Song's old block is a Sound's file: `for_note` reads `song: {path}` as the file source, and what it plays is that
-##   file; the control - a composed Sound with nothing made plays nothing.
+## - ITS SONGS ARE A LIST ([method SoundCard.listed]): a Song's old block is a file song, and what it plays is that file (the
+##   control - a composed Sound with nothing made plays nothing); a block written before the list (its `source`, a file's start,
+##   loop and level) is read into it, `none` an empty list, and one with its `songs` kept as it is. A song file chosen is the
+##   first song ([method SoundCard.with_file]): a composed one after it, a file's Start at kept. "+ Add a song" offers every
+##   kind on an empty list and none beside the song that times the note, which plays one; a song added is an entry, and a
+##   composed song taken off takes its settings with it.
 ## - What it keeps is what it shows: `capture` hands back the block it was given, a part's pattern set is written into
-##   `parts`, and `apply` of another block shows it (Source, Key).
+##   `parts`, and `apply` of another block shows it (its songs, Key).
 ## - Its parts are entries: one a part, the voice's among them; a part taken off is gone from the block.
 ## - ITS CODE IS EVERY SETTING ([SongCode]): the Code row shows it and it changes as a dial moves; ROLL DRAWS EVERY SETTING (the
 ##   key and tempo set drawn again, the parts and what is muted kept) and the dials it drew show dimmed, their value the score's -
 ##   the control, a dial set, lit; a part's Roll draws that part alone (its pattern gone, its mute kept) and its Roll notes only
 ##   its notes (its pattern and sound kept as Auto drew them, a new number - the control, its Roll, leaves the pattern to the
-##   roll), and a code entered brings its settings back, the source kept - the control, a bad code, is refused and changes
+##   roll), and a code entered brings its settings back, the songs kept - the control, a bad code, is refused and changes
 ##   nothing; Back walks to the song before each. THE FIELD NEVER HOLDS A STALE CODE: focused, a roll still writes it there and
 ##   letting it go changes nothing; typed into, it is entered when let go (a bad one refused); a press outside lets it go - the
 ##   control, a press on it, keeps it. A part shows a Roll and no number.
@@ -62,9 +66,10 @@ extends "res://tests/probe_case.gd"
 ##   SoundCard.under_voice], [SongUnder]) - a song composed here is not offered - from Start at (1:30 or 90 seconds; the control,
 ##   a word, refused), once or looped, at its level, never the note's clock; its Level heard as it is moved while the reading
 ##   plays (the bed not made again; an export's take joined again), and shown as it was set, its value beside it, when the note
-##   opens again; the reading's bed is the song over the place it
-##   had. The controls: a note not there lays nothing, the card says why and an export is held back until it is there (one
-##   there holds none back); with nothing else timing the note, the other note's song is its song.
+##   opens again; the reading's bed is the song over the place it had, and a second song laid over the first (the control, one
+##   taken off, one). The controls: a note not there lays nothing, the card says why and an export is held back until it is
+##   there (one there holds none back); with nothing else timing the note, the other note's song is its song. One not there yet
+##   is asked after again as what decides it changes on the disk ([FileWatch]) - the control, nothing changed, it is held.
 ## - Where the music environment is installed, the music host streams a short song: the first sound is heard once its
 ##   preroll is made, a roll is taken while it plays, a seek starts it again there, Stop ends it.
 
@@ -191,28 +196,62 @@ func _old_block(note: String, folder: String) -> void:
 	w.store_buffer(PackedByteArray([0, 0, 0, 0]))
 	w.close()
 	var c := _card({"song": {"path": song}}, note, folder)
-	_ok(String(c.capture()["source"]) == "file" and c.playable() == song and c.ready_to_play(),
-		"a Song's old block is the file source, and it plays that file")
+	_ok(JSON.stringify(c.capture()["songs"]) == JSON.stringify([{"kind": "file", "path": song}]) and c.source() == "file"
+		and c.playable() == song and c.ready_to_play(), "a Song's old block is a file song, and it plays that file")
 	c.queue_free()
 	var d := _card({"sound": {"source": "composed"}}, note, folder)
 	_ok(d.playable().is_empty() and not d.ready_to_play(), "the control: a composed Sound with nothing made plays nothing")
 	d.queue_free()
+	var old := SoundCard.listed({"source": "file", "path": song, "start": 90.0, "loop": true, "level": -6.0, "designer": {}})
+	_ok(JSON.stringify(old) == JSON.stringify({"designer": {}, "songs": [{"kind": "file", "path": song, "start": 90.0,
+		"loop": true, "level": -6.0}]}), "a block written before the list is read into it, its file's own with it (%s)" % old)
+	_ok((SoundCard.listed({"source": "none", "path": song})["songs"] as Array).is_empty()
+		and JSON.stringify(SoundCard.listed({"parts": {}})["songs"]) == JSON.stringify([{"kind": "composed"}]),
+		"...none an empty list, and one naming no source the composed song it was")
+	var chose := SoundCard.with_file({"songs": [{"kind": "composed"}], "key": "D dorian"}, song)
+	var again := SoundCard.with_file({"songs": [{"kind": "file", "path": "/old.wav", "start": 4.0}]}, song)
+	_ok(JSON.stringify(chose["songs"]) == JSON.stringify([{"kind": "file", "path": song}, {"kind": "composed"}])
+		and chose["key"] == "D dorian" and JSON.stringify(again["songs"])
+			== JSON.stringify([{"kind": "file", "path": song, "start": 4.0}]),
+		"a song file chosen is the first song, a composed one after it, a file's own Start at kept (%s)" % str(chose["songs"]))
+	var over := SoundCard.with_file({"songs": [{"kind": "note", "note": "A", "start": 4.0}]}, song)
+	_ok(JSON.stringify(over["songs"]) == JSON.stringify([{"kind": "file", "path": song}]),
+		"the control: another note's song first is replaced, nothing of it kept (%s)" % str(over["songs"]))
+	var listed := {"songs": [{"kind": "note", "note": "A"}, {"kind": "file", "path": song}], "parts": {}}
+	_ok(JSON.stringify(SoundCard.listed(listed)) == JSON.stringify(listed),
+		"the control: a block with its songs is kept as it is")
+	# "+ Add a song": every kind on an empty list, none beside the song that times the note
+	var none := _card({"sound": {"songs": []}}, note, folder)
+	var pop := none._add_song.get_popup()
+	_ok(pop.item_count == SoundCard.KINDS.size() and range(pop.item_count).all(func(i: int) -> bool:
+		return not pop.is_item_disabled(i)) and none._none.visible and none.source() == "none",
+		"an empty list says so, and + Add a song offers every kind")
+	none._add_kind("composed")
+	_ok(none.source() == "composed" and none._song_rows.size() == 1 and none._composed_box.get_parent() != none._parked
+		and range(pop.item_count).all(func(i: int) -> bool: return pop.is_item_disabled(i)) and not none._none.visible,
+		"a composed song added is an entry showing its settings; the note plays one, so nothing more is offered")
+	none._block["key"] = "D dorian"
+	none._take_off(0)
+	_ok(none.songs().is_empty() and not none._block.has("key") and none._composed_box.get_parent() == none._parked
+		and not pop.is_item_disabled(0), "a composed song taken off takes its settings with it, and the kinds are offered again")
+	none.queue_free()
 	Files.remove(song)
 
 
 func _keeps(note: String, folder: String) -> void:
 	var block := {"source": "composed", "seed": 4, "key": "D dorian", "parts": {"drums": {"seed": 2}, "bass": {}, "vocal": {}}}
 	var c := _card({"sound": block}, note, folder)
-	_ok(JSON.stringify(c.capture()) == JSON.stringify(block), "capture hands back the block it was given")
+	_ok(JSON.stringify(c.capture()) == JSON.stringify(SoundCard.listed(block)), "capture hands back the block it was given")
 	c._set_part("drums", "pattern", "four_floor")
 	_ok(String(c.capture()["parts"]["drums"]["pattern"]) == "four_floor", "a part's pattern set is written into its block")
 	var entries := c._parts_box.get_children().filter(func(n: Node) -> bool: return n is EntryCard and not n.is_queued_for_deletion())
 	_ok(entries.size() == 3, "an entry a part, the voice's among them (%d)" % entries.size())
 	c.apply({"source": "file", "path": ""})
-	_ok(not c._composed_box.visible and c._file_box.visible, "apply of a file block shows the file source")
+	_ok(c._composed_box.get_parent() == c._parked and c.source() == "file" and c._song_rows.size() == 1,
+		"apply of a file block shows its file song")
 	c.apply(block)
-	_ok(c._composed_box.visible and String(c._key.get_item_metadata(c._key.selected)) == "D dorian",
-		"...and of the composed one, its key")
+	_ok(c._composed_box.get_parent() != c._parked and String(c._key.get_item_metadata(c._key.selected)) == "D dorian",
+		"...and of the composed one, its settings and key")
 	var parts: Dictionary = c.capture()["parts"]
 	parts.erase("bass")
 	c._block["parts"] = parts
@@ -245,14 +284,15 @@ func _code(note: String, folder: String) -> void:
 	var song_code := c._code.text
 	c.roll_part("bass")
 	var rolled: Dictionary = c.capture()["parts"]
-	_ok(rolled["bass"].has("seed") and bool(rolled["bass"]["mute"]) and not rolled["drums"].has("seed")
-		and not rolled["vocal"].has("seed")
+	_ok((rolled["bass"] as Dictionary).has("seed") and bool(rolled["bass"]["mute"])
+		and not (rolled["drums"] as Dictionary).has("seed")
+		and not (rolled["vocal"] as Dictionary).has("seed")
 		and c._code.text != song_code, "a part's Roll draws it alone, its mute kept, and moves the code")
 	var part_code := c._code.text
 	var why := c.enter_code(kept)
 	_ok(why.is_empty() and JSON.stringify(SongCode.settings(c.capture())) == kept_settings and c._code.text == kept,
 		"a code entered brings its settings back: %s" % (why if not why.is_empty() else c._code.text))
-	_ok(String(c.capture()["source"]) == "composed", "...the source kept")
+	_ok(JSON.stringify(c.capture()["songs"]) == JSON.stringify([{"kind": "composed"}]), "...the songs kept")
 	var before := JSON.stringify(c.capture())
 	why = c.enter_code("1zzzzz")
 	_ok(not why.is_empty() and JSON.stringify(c.capture()) == before and c._code.text == kept,
@@ -328,16 +368,16 @@ func _voices(note: String, folder: String) -> void:
 		return e.options.find_children("*", "Label", true, false).map(func(l: Node) -> String: return (l as Label).text)
 	var pickers: Array = voice.options.find_children("*", "OptionButton", true, false) if voice != null else []
 	var singer: OptionButton = null
-	for p in pickers:
+	for p: Variant in pickers:
 		for i in (p as OptionButton).item_count:
 			if (p as OptionButton).get_item_text(i) == "♥ Deep Ana":
 				singer = p
-	_ok(voice != null and not labels.call(voice).has("Vibrato") and labels.call(voice).has("Tune")
-		and labels.call(voice).has("Vocoder")
-		and labels.call(voice).has("Melody") and singer != null and singer.get_item_text(1) == "♥ Deep Ana",
+	_ok(voice != null and not (labels.call(voice) as Array).has("Vibrato") and (labels.call(voice) as Array).has("Tune")
+		and (labels.call(voice) as Array).has("Vocoder")
+		and (labels.call(voice) as Array).has("Melody") and singer != null and singer.get_item_text(1) == "♥ Deep Ana",
 		"the Voice entry has its Melody, Tune and Vocoder but no Vibrato of its own, and lists the kept voices first")
-	_ok(second != null and labels.call(second).has("Sings") and labels.call(second).has("Used in")
-		and not labels.call(second).has("Melody"),
+	_ok(second != null and (labels.call(second) as Array).has("Sings") and (labels.call(second) as Array).has("Used in")
+		and not (labels.call(second) as Array).has("Melody"),
 		"a second voice is an entry of its own - what it sings and where - singing the first's melody")
 	var toggles: Array = []
 	if second != null:
@@ -374,7 +414,7 @@ func _voices(note: String, folder: String) -> void:
 		and names.has("Outro"),
 		"an instrument is used in the sections of the song, a toggle each - its intro and outro too: %s" % str(names))
 	var off: Button = null
-	for b in used:
+	for b: Variant in used:
 		if (b as Button).button_pressed:
 			off = b
 	if off != null:
@@ -386,7 +426,7 @@ func _voices(note: String, folder: String) -> void:
 	var rows: Array = c.pipeline_rows()
 	var lines := SongBake.lines_of(c.score()).size()
 	var said := ""
-	for r in rows:
+	for r: Variant in rows:
 		if (r as PipelineRow).key == "takes":
 			said = (r as PipelineRow).said
 	_ok(said.begins_with("%d lines" % lines) and lines > (Composer.voice_of(c.score())["phrases"] as Array).size(),
@@ -449,7 +489,7 @@ func _pipeline(note: String, folder: String) -> void:
 	_ok(gone.is_empty() or (gone["who"] as WeakRef).get_ref() != c, "a file has no timeline of its own: the offer is taken back")
 	_ok(not c._save.visible, "...nor a ⤓ of its own")
 	c.queue_free()
-	for name in [SongBake.MIX, SongBake.MADE]:
+	for name: String in [SongBake.MIX, SongBake.MADE]:
 		Files.remove(folder.path_join("sound").path_join(name))
 
 
@@ -460,7 +500,7 @@ func _export(note: String, folder: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var mix := dir.path_join(SongBake.MIX)
 	_wav(mix, 1.5)
-	for ext in ["wav", "mp3"]:
+	for ext: String in ["wav", "mp3"]:
 		var dest := dir.path_join("out." + ext)
 		if ext == "mp3" and Provision.tool_path("ffmpeg", "ffmpeg").is_empty():
 			print("  skip the MP3: ghost has no FFmpeg here")
@@ -487,7 +527,7 @@ func _export(note: String, folder: String) -> void:
 	_ok(words.size() == 3 and is_equal_approx(float(words[1]["t0"]), 2.5) and is_equal_approx(float(words[1]["t1"]), 3.0)
 		and int(words[2]["sentence"]) == 1,
 			"the subtitles beside a mix: its words when sung, each line a sentence, a voice that does not lead left out")
-	for f in [mix, mix.get_basename() + ".json"]:
+	for f: Variant in [mix, mix.get_basename() + ".json"]:
 		Files.remove(f)
 	c.queue_free()
 
@@ -503,78 +543,127 @@ func _another(note: String, folder: String) -> void:
 	var was_root := NoteStore.root
 	NoteStore.root = ROOT
 	var f := FileAccess.open(tune, FileAccess.WRITE)
-	f.store_string("---\ntitle: Sound Card Check Tune\nghost:\n  sound:\n    source: file\n    path: %s\n---\n" % wav)
+	f.store_string("---\ntitle: Sound Card Check Tune\nghost:\n  sound:\n    songs:\n      - kind: file\n        path: %s\n---\n"
+		% wav)
 	f.close()
+	# a relay written before the list: its source read into it
 	f = FileAccess.open(relay, FileAccess.WRITE)
 	f.store_string("---\ntitle: Sound Card Check Relay\nghost:\n  sound:\n    source: note\n    note: sound card check tune\n---\n")
 	f.close()
 	_ok(NoteSong.song_of(tune) == wav and NoteSong.song_of(relay) == wav and NoteSong.song_of(note).is_empty(),
 		"another note's song is the file it plays, and a note playing another's is followed to it - the control, a song never made, none")
+	var watched := NoteSong.decided_by("Sound Card Check Relay")
+	_ok(watched.has(NoteStore.root) and watched.has(relay) and watched.has(tune) and not watched.has(note),
+		"what decides a note's song is its file and each it plays from (%s)" % ", ".join(Array(watched).map(func(w: String) -> String:
+			return w.get_file())))
+	var other := root.path_join("other2.wav")
+	_wav(other, 1.0)
 	var stub := func(title: String) -> Dictionary:
-		return {"path": wav, "why": ""} if title == "Lone Tune" else {"path": "", "why": "There is no note titled %s." % title}
+		if title == "Lone Tune":
+			return {"path": wav, "why": ""}
+		if title == "Second Tune":
+			return {"path": other, "why": ""}
+		return {"path": "", "why": "There is no note titled %s." % title}
 	var block := {"voice": {}, "sound": {"source": "note", "note": "Lone Tune"}}
 	var c := SoundCard.for_note({"blocks": block, "path": note, "folder": folder, "song_of": stub})
 	add_child(c)
+	var pop := c._add_song.get_popup()
 	var offered := {}
-	for i in c._source.item_count:
-		offered[String(c._source.get_item_metadata(i))] = not c._source.is_item_disabled(i)
-	_ok(bool(offered["note"]) and bool(offered["file"]) and not bool(offered["composed"]) and bool(offered["none"])
-		and String(c._source.get_item_metadata(c._source.selected)) == "note" and c._note_box.visible and c._under_box.visible,
+	for i in pop.item_count:
+		offered[String(SoundCard.KINDS.keys()[i])] = not pop.is_item_disabled(i)
+	_ok(bool(offered["note"]) and bool(offered["file"]) and not bool(offered["composed"]) and c._song_rows.size() == 1
+		and (c._song_rows[0] as Dictionary).has("pick") and (c._song_rows[0] as Dictionary).has("start"),
 		"beside a voice a file or another note's song can be laid under the reading, a song composed here cannot (%s)" % offered)
-	var under := c.under_voice()
+	var under: Dictionary = c.under_voice()[0] if c.under_voice().size() == 1 else {}
 	_ok(String(under.get("path", "")) == wav and float(under.get("start", -1.0)) == 0.0 and not bool(under.get("loop", true))
 		and float(under.get("level", 0.0)) == SoundCard.UNDER_LEVEL and c.playable().is_empty(),
 		"another note's song is laid under the reading, from the start, once, at its level - and is not the note's clock")
 	_ok(c.under_blocked().is_empty() and c.pipeline().export_blocked().is_empty(),
 		"a song laid under the reading that is there holds no export back")
-	c._take_start("1:30")
-	var key := String(c.under_voice()["key"])
-	c._take_start("soon")
-	_ok(float(c.capture().get("start", 0.0)) == 90.0 and c._start_at.text == "1:30" and float(c.under_voice()["start"]) == 90.0,
-		"Start at reads 1:30 as 90 seconds - the control, a word, is refused and changes nothing (%s)" % c._start_at.text)
-	c._take_start("12.5")
-	_ok(float(c.capture().get("start", 0.0)) == 12.5 and c._start_at.text == "0:12.5", "...and seconds as seconds (%s)"
-		% c._start_at.text)
-	c._take_start("1:30")
-	c._loop.button_pressed = true
-	_ok(bool(c.capture().get("loop", false)) and bool(c.under_voice()["loop"]) and String(c.under_voice()["key"]) != key
-		and c._loop.text.begins_with("✓"), "Loop keeps it going, and the bed laid under the reading changes with it")
-	var live_key := String(SongUnder.new(c, ReadingBed.new()).of()["key"])
-	var take_key := String(SongUnder.new(c, ReadingBed.new()).of(true)["key"])
-	c._under_form.edit("level", -20.0)
-	_ok(String(SongUnder.new(c, ReadingBed.new()).of()["key"]) == live_key
-		and String(SongUnder.new(c, ReadingBed.new()).of(true)["key"]) != take_key and c.under_level() == -20.0,
+	var start_at: LineEdit = c._song_rows[0]["start"]
+	c._take_start(0, "1:30", start_at)
+	var key := String(c.under_voice()[0]["key"])
+	c._take_start(0, "soon", start_at)
+	_ok(float((c.songs()[0] as Dictionary).get("start", 0.0)) == 90.0 and start_at.text == "1:30"
+		and float(c.under_voice()[0]["start"]) == 90.0,
+		"Start at reads 1:30 as 90 seconds - the control, a word, is refused and changes nothing (%s)" % start_at.text)
+	c._take_start(0, "12.5", start_at)
+	_ok(float((c.songs()[0] as Dictionary).get("start", 0.0)) == 12.5 and start_at.text == "0:12.5",
+		"...and seconds as seconds (%s)"
+		% start_at.text)
+	c._take_start(0, "1:30", start_at)
+	var loop: Button = c._song_rows[0]["loop"]
+	loop.button_pressed = true
+	_ok(bool((c.songs()[0] as Dictionary).get("loop", false)) and bool(c.under_voice()[0]["loop"])
+		and String(c.under_voice()[0]["key"]) != key
+		and loop.text.begins_with("✓"), "Loop keeps it going, and the bed laid under the reading changes with it")
+	var live_key := SongUnder.new(c, ReadingBed.new()).of().key
+	var take_key := SongUnder.new(c, ReadingBed.new()).of(true).key
+	(c._song_rows[0]["level"] as SchemaForm).edit("level", -20.0)
+	_ok(SongUnder.new(c, ReadingBed.new()).of().key == live_key
+		and SongUnder.new(c, ReadingBed.new()).of(true).key != take_key and c.under_level(0) == -20.0,
 		"Level is heard as it is moved while the reading plays (the bed is not made again); an export's take is joined again")
-	var laid := SongUnder.new(c, ReadingBed.new())
-	var place := laid.of()
-	var made: SoundBed = (place["make"] as Callable).call(48000, 0.0) if place.has("make") else null
-	_ok(made is SongBed and made.active() and String(place["key"]).contains(wav),
+	var place := SongUnder.new(c, ReadingBed.new()).of()
+	var made := place.bed(48000, 0.0)
+	_ok(made is SongBed and made.active() and place.key.contains(wav),
 		"the reading's bed is the song laid over the place it had")
+	# a second song, laid over the first
+	c.songs().append({"kind": "note", "note": "Second Tune"})
+	c._changed()
+	place = SongUnder.new(c, ReadingBed.new()).of()
+	made = place.bed(48000, 0.0)
+	_ok(c.under_voice().size() == 2 and c._song_rows.size() == 2 and made is SongBed and (made as SongBed)._inner is SongBed
+		and place.key.contains(wav) and place.key.contains(other),
+		"a second song is an entry of its own, laid over the first under the reading")
+	c._take_off(1)
+	place = SongUnder.new(c, ReadingBed.new()).of()
+	made = place.bed(48000, 0.0)
+	_ok(c.under_voice().size() == 1 and made is SongBed and (made as SongBed)._inner == null
+		and not place.key.contains(other),
+		"the control: one taken off, one laid")
 	var kept := SoundCard.for_note({"blocks": {"voice": {}, "sound": {"source": "note", "note": "Lone Tune", "level": -24.0}},
 		"path": note, "folder": folder, "song_of": stub})
 	add_child(kept)
-	_ok(kept._under_form.value("level") == -24.0 and _lit(kept._under_form, "level"),
-		"a Level set is shown as it was set when the note opens again (%s)" % str(kept._under_form.value("level")))
-	kept._under_form.edit("level", SongBed.SILENT)
-	_ok(SongBed.gain_of(kept.under_level()) == 0.0 and SongBed.gain_of(-59.0) > 0.0,
+	var kept_level: SchemaForm = kept._song_rows[0]["level"]
+	_ok(kept_level.value("level") == -24.0 and _lit(kept_level, "level"),
+		"a Level set is shown as it was set when the note opens again (%s)" % str(kept_level.value("level")))
+	kept_level.edit("level", SongBed.SILENT)
+	_ok(SongBed.gain_of(kept.under_level(0)) == 0.0 and SongBed.gain_of(-59.0) > 0.0,
 		"Level all the way down is off: the song mixed at nothing (the control, a step above, is heard)")
 	kept.queue_free()
-	c.apply({"source": "note", "note": "Nowhere"})
-	c._other_at = -INF
-	_ok(c.under_voice().is_empty() and SongUnder.new(c, ReadingBed.new()).of().is_empty()
-		and c._note_info.text.contains("no note titled"), "the control: a note not there lays nothing, and the card says why (%s)"
-		% c._note_info.text)
+	c.apply({"songs": [{"kind": "note", "note": "Nowhere"}]})
+	_ok(c.under_voice().is_empty() and SongUnder.new(c, ReadingBed.new()).of().none()
+		and (c._song_rows[0]["entry"] as EntryCard).line_label.text.contains("no note titled"),
+		"the control: a note not there lays nothing, and the card says why (%s)"
+		% (c._song_rows[0]["entry"] as EntryCard).line_label.text)
 	_ok(c.pipeline().export_blocked().contains("no note titled"),
 		"...and an export is held back until it is there, never joined with no song under it (%s)"
 			% c.pipeline().export_blocked())
 	c.queue_free()
+	# a song not there yet is asked after again as what decides it changes, never on a timer
+	var asked := [0]
+	var late := func(title: String) -> Dictionary:
+		asked[0] += 1
+		return {"path": "", "why": "%s: its mix is being made." % title, "watch": PackedStringArray([tune])}
+	var waits := SoundCard.for_note({"blocks": {"sound": {"songs": [{"kind": "note", "note": "Late Tune"}]}}, "path": note,
+		"folder": folder, "song_of": late})
+	add_child(waits)
+	var before := int(asked[0])
+	waits.other_song("Late Tune")
+	var held := int(asked[0]) == before
+	waits._other_changed(tune, "Late Tune")
+	waits.other_song("Late Tune")
+	_ok(held and int(asked[0]) > before and waits._watching.has(tune + "\n" + "Late Tune"),
+		"a song not there yet is asked after again as what decides it changes on the disk - the control, nothing changed, it is held")
+	waits.queue_free()
 	var alone := SoundCard.for_note({"blocks": {"sound": {"source": "note", "note": "Lone Tune"}}, "path": note,
 		"folder": folder, "song_of": stub})
-	_ok(alone.under_voice().is_empty() and alone.playable() == wav and not alone._under_box.visible,
+	_ok(alone.under_voice().is_empty() and alone.playable() == wav and not (alone._song_rows[0] as Dictionary).has("start"),
 		"with nothing else timing the note, another note's song is its song - nothing laid under, no Start at")
 	alone.free()
+	Files.remove(other)
 	NoteStore.root = was_root
-	for p in [wav, tune, relay]:
+	for p: Variant in [wav, tune, relay]:
 		Files.remove(p)
 
 
@@ -602,7 +691,7 @@ func _wav(path: String, seconds: float) -> void:
 
 func _rows(c: SoundCard) -> Dictionary:
 	var out := {}
-	for r in c.pipeline_rows():
+	for r: Variant in c.pipeline_rows():
 		out[String((r as PipelineRow).key)] = String((r as PipelineRow).state)
 	return out
 
@@ -642,7 +731,7 @@ func _placed(note: String, folder: String) -> void:
 
 func _section_bars(score: Dictionary) -> Dictionary:
 	var out := {}
-	for s in score["sections"]:
+	for s: Variant in score["sections"]:
 		out[String(s["label"])] = int(s["bar"])
 	return out
 
@@ -656,8 +745,8 @@ func _timeline(note: String, folder: String) -> void:
 	_ok(Timeline.check(tl).is_empty(), "the score on the Timeline has no problems: %s" % ", ".join(Timeline.check(tl)))
 	_ok((tl["groups"] as Array).size() == (score["sections"] as Array).size(), "a group a section")
 	var words := 0
-	for g in tl["groups"]:
-		for l in g["lanes"]:
+	for g: Variant in tl["groups"]:
+		for l: Variant in g["lanes"]:
 			if String(l["id"]) == "vocal":
 				words += (l["items"] as Array).size()
 	_ok(words == 10, "the voice's lane holds its words (%d of 10)" % words)
@@ -707,7 +796,7 @@ func _stream(note: String, folder: String) -> void:
 		risen, still])
 	render.free()
 	file.free()
-	for p in [mix, mix.get_basename() + ".json", bare]:
+	for p: Variant in [mix, mix.get_basename() + ".json", bare]:
 		Files.remove(p)
 	_buffers(note, folder)
 	add_child(live)
@@ -773,7 +862,7 @@ func _buffers(note: String, folder: String) -> void:
 		st._host = "up"
 		st._ready_load = st._epoch
 		st._takes.clear()
-		for l in lines:
+		for l: Variant in lines:
 			if taken.has("all") or taken.has(String(l["id"])):
 				st._takes[l["id"]] = {"wav": "/nowhere.wav", "at": float(l["phrase"]["at"]), "voice": l["key"]}
 		st._subtitles = FakeSubtitles.new()
@@ -789,7 +878,7 @@ func _buffers(note: String, folder: String) -> void:
 		return out
 	var reach := func(windows: Array) -> float:
 		var most := 0.0
-		for w in windows:
+		for w: Variant in windows:
 			most = maxf(most, float(w["t1"]))
 		return most
 	var bar := 0.0
@@ -811,11 +900,11 @@ func _buffers(note: String, folder: String) -> void:
 	Spectrum.set_stream_paused(false)
 	st._buffer()
 	var held := st.buffering() and Spectrum.paused
-	_ok(held and st._subtitles.words.any(func(w: Dictionary) -> bool: return String(w["line"]) == "vocal:0"),
+	_ok(held and (st._subtitles as FakeSubtitles).words.any(func(w: Dictionary) -> bool: return String(w["line"]) == "vocal:0"),
 		"playing with nothing made left to hear, the player pauses itself, the line's words kept")
 	_ok(st.playing() and is_equal_approx(st.made_ahead(), 0.0),
 		"...still playing as the transport shows it, nothing made ahead on the rail")
-	for l in lines:
+	for l: Variant in lines:
 		st._takes[l["id"]] = {"wav": "/nowhere.wav", "at": float(l["phrase"]["at"]), "voice": l["key"]}
 	var on: Array = asked.call(st)
 	var frames := PackedVector2Array()
@@ -832,7 +921,7 @@ func _buffers(note: String, folder: String) -> void:
 	st.free()
 	st = made.call([], true)
 	var past := float(reach.call(asked.call(st)))
-	_ok(past > bar + 0.01 and st._missed.has("vocal:0") and not st._subtitles.words.any(func(w: Dictionary) -> bool: return String(w["line"]) == "vocal:0"),
+	_ok(past > bar + 0.01 and st._missed.has("vocal:0") and not (st._subtitles as FakeSubtitles).words.any(func(w: Dictionary) -> bool: return String(w["line"]) == "vocal:0"),
 		"a line no voice is left to sing goes without, its words off the subtitles")
 	st.free()
 	var ready: SongStream = made.call(["all"])
@@ -872,4 +961,4 @@ func _until(cond: Callable, seconds: float) -> bool:
 
 ## A form's row [param k] shows a value set (lit), not its default (dimmed).
 func _lit(f: SchemaForm, k: String) -> bool:
-	return (f._row_of[k] as Control).get_child(1).modulate.a == 1.0
+	return ((f._row_of[k] as Control).get_child(1) as CanvasItem).modulate.a == 1.0

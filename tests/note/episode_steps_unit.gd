@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
 ## episode_steps_unit - what one card makes from the episode another makes, as a section of the note's Pipeline card
-## ([EpisodeSteps], [PipelineSection]).
+## ([EpisodeSteps], [MadeSteps]).
 ##
 ##   a unit of tests/note/note_units_check.gd (`-- --only=episode_steps_unit`)
 ##
@@ -29,7 +29,7 @@ func _run() -> void:
 
 
 func _check() -> void:
-	var step = _script("""extends "res://src/note/episode_step.gd"
+	var step: EpisodeStep = _script("""extends "res://src/note/episode_step.gd"
 var on := true
 func _init() -> void:
 	key = "stub"
@@ -39,20 +39,21 @@ func _init() -> void:
 func wanted() -> bool:
 	return on
 """).new()
-	var feed = _feed("one", "Some words.")
-	var other = _feed("two", "Other words.")
-	var shown = [feed]
-	var steps = load("res://src/note/episode_steps.gd").new("Stub card", func() -> Array: return [step])
+	var feed := _feed("one", "Some words.")
+	var other := _feed("two", "Other words.")
+	var shown: Array = [feed]
+	var steps: EpisodeSteps = preload("res://src/note/episode_steps.gd").new("Stub card", func() -> Array: return [step])
 	steps.episode = func() -> Object: return shown[0]
 
 	# what is listed
-	_ok(steps.listed(feed) == [step] and steps.shown(),
+	_ok(steps.listed_for(feed) == [step] and steps.shown(),
 		"a step wanted, for an episode kept somewhere, is listed, and the section shown")
-	step.on = false
-	var unwanted: Array = steps.listed(feed)
+	step.set("on", false)
+	var unwanted: Array = steps.listed_for(feed)
 	var hid: bool = not steps.shown()
-	step.on = true
-	_ok(unwanted.is_empty() and hid and steps.listed(_feed("", "Some words.")).is_empty() and steps.listed(null).is_empty(),
+	step.set("on", true)
+	_ok(unwanted.is_empty() and hid and steps.listed_for(_feed("", "Some words.")).is_empty()
+		and steps.listed_for(null).is_empty(),
 		"control: one not wanted, an episode with no folder or none at all lists nothing, and no section")
 
 	# the episode is the panel's to say
@@ -64,7 +65,7 @@ func wanted() -> bool:
 	_ok(steps.missing() and steps.names(feed, true) == PackedStringArray(["stub"]), "not made: missing, and named")
 
 	# words not written: its ⟳ waits
-	var empty = _feed("three", "")
+	var empty := _feed("three", "")
 	shown[0] = empty
 	var waits: PipelineRow = steps.rows()[0]
 	_ok(not waits.open and waits.again.contains("once there are words"), "with no words, its ⟳ waits and says so")
@@ -84,15 +85,16 @@ func wanted() -> bool:
 		"made from the episode's words: no longer missing, and named only when every one is asked for")
 	r = steps.rows()[0]
 	_ok(r.state == "made" and r.again == "Make it again" and r.open, "its row: made, and its ⟳ says it makes it again")
-	feed.said = "Words written again."
+	feed.set("said", "Words written again.")
 	r = steps.rows()[0]
 	_ok(r.state == "stale" and r.said.contains("so does Generate"), "words written again: stale, saying what makes it (%s)"
 		% r.said)
-	feed.said = "Some words."
-	feed.by = "Generate, or an export that goes up"
-	feed.said = "Words written again."
-	_ok(String(steps.rows()[0].said).contains("so does Generate, or an export that goes up"), "...in the feed's own words")
-	feed.said = "Some words."
+	feed.set("said", "Some words.")
+	feed.set("by", "Generate, or an export that goes up")
+	feed.set("said", "Words written again.")
+	_ok(String((steps.rows()[0] as PipelineRow).said).contains("so does Generate, or an export that goes up"),
+		"...in the feed's own words")
+	feed.set("said", "Some words.")
 
 	# stop, and an episode left
 	step._jobs[feed.folder()] = {"id": "text-episode-steps-check", "feed": feed, "stamp": feed.stamp()}
@@ -111,22 +113,22 @@ func wanted() -> bool:
 	_ok(not steps.busy(), "the panel going stops it too")
 
 	# a card freed under them
-	var holder = _script("""extends RefCounted
+	var holder: RefCounted = _script("""extends RefCounted
 var held: Array = []
 func offered() -> Array:
 	return held
 """).new()
-	holder.held = [step]
-	var gone = load("res://src/note/episode_steps.gd").new("Gone card", Callable(holder, "offered"))
+	holder.set("held", [step])
+	var gone: EpisodeSteps = preload("res://src/note/episode_steps.gd").new("Gone card", Callable(holder, "offered"))
 	var before: Array = gone.offered()
 	holder = null
-	_ok(before == [step] and gone.offered().is_empty() and gone.listed(feed).is_empty(),
+	_ok(before == [step] and gone.offered().is_empty() and gone.listed_for(feed).is_empty(),
 		"what a card freed under them offered is gone with it (control: offered while it was up)")
 
 
 ## An episode of the test's own, kept in [param name] under the scratch folder ("" for none), saying [param words].
-func _feed(name: String, words: String) -> Object:
-	var f = _script("""extends "res://src/note/episode_feed.gd"
+func _feed(name: String, words: String) -> EpisodeFeed:
+	var f: EpisodeFeed = _script("""extends "res://src/note/episode_feed.gd"
 var dir := ""
 var said := ""
 var by := "Generate"
@@ -137,8 +139,8 @@ func words() -> String:
 func made_by() -> String:
 	return by
 """).new()
-	f.dir = ProjectSettings.globalize_path(ROOT).path_join(name) if not name.is_empty() else ""
-	f.said = words
+	f.set("dir", ProjectSettings.globalize_path(ROOT).path_join(name) if not name.is_empty() else "")
+	f.set("said", words)
 	return f
 
 

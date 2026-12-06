@@ -85,7 +85,7 @@ func _refused() -> void:
 	var v := {"seed": 4242, "parts": {"drums": {"level": -3.0}}, "likeness": 0.65, "name": "a song"}
 	var code := BlockCode.encode(v, [])
 	_ok(_same(BlockCode.decode(code, [])["value"], v), "the control: the code reads")
-	for bad in ["", "   ", "9" + code.substr(1), code.substr(0, code.length() - 1), code + "u", code.substr(0, 5)]:
+	for bad: Variant in ["", "   ", "9" + code.substr(1), code.substr(0, code.length() - 1), code + "u", code.substr(0, 5)]:
 		_ok(not String(BlockCode.decode(bad, [])["why"]).is_empty(), "refused: '%s' (%s)"
 			% [bad, BlockCode.decode(bad, [])["why"]])
 	var misread := 0
@@ -115,7 +115,7 @@ func _same(a: Variant, b: Variant) -> bool:
 	if a is Dictionary:
 		if (a as Dictionary).size() != (b as Dictionary).size():
 			return false
-		for k in a:
+		for k: Variant in a:
 			if not (b as Dictionary).has(k) or not _same(a[k], b[k]):
 				return false
 		return true

@@ -83,7 +83,7 @@ func _run() -> void:
 	print("cost: an empty frame %.3f ms of this thread" % base_ms)
 	var seen := {}
 	var done := 0
-	for e in SceneRoster.SCENES:
+	for e: Dictionary in SceneRoster.SCENES:
 		var path := String(e["path"])
 		if seen.has(path):
 			continue

@@ -117,6 +117,7 @@ static func submit(spec: Dictionary) -> String:
 		job["dest"] = String(spec.get("target", ""))
 		job["target"] = paint_target(String(spec["dir"]))
 	_queue.append(job)
+	WorkWatch.moved()
 	pump()
 	return id
 
@@ -170,6 +171,7 @@ static func forget(id: String) -> void:
 
 ## Withdraw a queued job or stop a running one. Its outcome is a failure reading "cancelled".
 static func cancel(id: String) -> void:
+	WorkWatch.moved()
 	for i in _queue.size():
 		if String((_queue[i] as Dictionary)["id"]) == id:
 			_queue.remove_at(i)

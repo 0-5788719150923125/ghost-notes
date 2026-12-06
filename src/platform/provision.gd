@@ -82,6 +82,29 @@ static func state(key: String) -> Dictionary:
 	return a.call("state", key)
 
 
+## Whether a job is installing or updating [param key] now.
+static func running(key: String) -> bool:
+	return bool(state(key).get("running", false))
+
+
+## Why the last job on [param key] failed, "" where none did.
+static func failed(key: String) -> String:
+	var s := state(key)
+	if not s.has("error"):
+		return ""
+	var why := String(s["error"])
+	return why if not why.is_empty() else "it stopped without saying why"
+
+
+## What a job waiting on [param key] says meanwhile: "installing the music environment (~170 MB)", and what the install is doing
+## where it says (": downloading").
+static func installing(key: String) -> String:
+	var row := Deps.entry(key)
+	var phase := String(state(key).get("phase", ""))
+	return "installing the %s (%s)%s" % [String(row.get("name", key)).to_lower(), String(row.get("size", "")),
+		": " + phase if not phase.is_empty() else ""]
+
+
 ## Every key with a job running, in start order.
 static func active() -> PackedStringArray:
 	var a := agent()

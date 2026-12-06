@@ -39,7 +39,7 @@ class Flies extends FormatPart:
 	func look_reach() -> float:
 		return REACH
 
-	func advance(_features, _delta: float, _bookend: float) -> void:
+	func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 		read = format.world_camera.transform
 		if poses:
 			format.world_camera.transform = pose

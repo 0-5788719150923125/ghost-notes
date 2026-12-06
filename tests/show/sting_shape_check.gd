@@ -40,10 +40,10 @@ var _fails: Array = []
 
 
 func _ready() -> void:
-	var t_saved = Director._sting_t
-	var span_saved = Director._sting_span
+	var t_saved: Variant = Director._sting_t
+	var span_saved: Variant = Director._sting_span
 
-	for period in PERIODS:
+	for period: Variant in PERIODS:
 		var span: float = clampf(float(period) * 0.55, 0.28, 0.7)
 		var now := _walk_new(span)
 		var was := _walk_old()
@@ -76,7 +76,7 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	print("sting_shape_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 

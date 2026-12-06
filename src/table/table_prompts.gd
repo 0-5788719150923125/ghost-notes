@@ -171,6 +171,16 @@ static func show_context(title: String, brief: String) -> String:
 	return Rules.say("table/show.context", {"title": title, "brief": brief.strip_edges()})
 
 
+## What the writer of an episode's references is told (rules/table/references.yaml, [References]): the show's context and brief,
+## the kinds there are, and [param kept], the entries locked as they are.
+static func references(title: String, brief: String, kept: Array) -> Dictionary:
+	var kinds := PackedStringArray()
+	for k: String in References.KINDS:
+		kinds.append("- %s: %s" % [k, String((References.KINDS[k] as Dictionary)["blurb"])])
+	return {"system": show_context(title, brief), "prompt": Rules.say("table/references.prompt",
+		{"kinds": "\n".join(kinds), "kept": References.text_of({"entries": kept})})}
+
+
 ## The dice: numbers drawn from the seed that push an episode somewhere the show has not been.
 ## Numbers, not word lists - a place, a year, a hue, an hour - so the space they draw from is
 ## the whole world rather than a list someone typed.
@@ -798,12 +808,19 @@ static func game_image(look: Dictionary, kind: String, thing: Dictionary, target
 ## `game_pose`, `game_thing`, `game_angle`): [param kind] one of those words, [param entry] its entry in the session (a set or
 ## thing `{name, looks}`, a character `{name, looks, height}`), [param who] the character a pose is of or the set an angle is of,
 ## [param pose] a pose's key or an angle's ([StickerPoses]), [param model] whether the character's model drawing (or the set's
-## first painting) goes with it.
+## first painting) goes with it. A set or an angle is painted to its stage, its guide ([method StickerBook.stage_guide]) the last
+## image attached. [param carried] is what a character carries said plainly ([method CarriedKit.told]), "" for nothing.
 static func sticker_image(look: Dictionary, kind: String, entry: Dictionary, target: String, who := {}, pose := "",
-	model := false) -> String:
+	model := false, sent_back := PackedStringArray(), carried := "") -> String:
 	var vars := _look_vars(look, target)
+	vars["sent_back"] = Array(sent_back)
+	vars["carried"] = carried
 	var of: Dictionary = who if kind in ["pose", "angle"] else entry
 	vars["angle"] = String(Registry.field(StickerPoses.ANGLES, pose, "ask", "")) if kind == "angle" else ""
+	var stage := StickerBook.stage_of(pose if kind == "angle" else "wide")
+	vars.merge({"eye_level": "%d%%" % roundi(float(stage["horizon"]) * 100.0),
+		"stand_line": "%d%%" % roundi(float(stage["feet"]) * 100.0),
+		"person_tall": "%d%%" % roundi(float(stage["person"]) * 100.0)}, true)
 	vars.merge({"name": String(of.get("name", "")), "looks": String(of.get("looks", "")),
 		"height": str(roundi(float(of.get("height", 170.0)))),
 		"art": String(look.get("art", "")), "own_hand": bool(look.get("own_hand", false)), "pose": StickerPoses.ask(pose),
@@ -1568,6 +1585,13 @@ static func layer_image(look: Dictionary, add: String, target: String, k: int, n
 	var vars := _look_vars(look, target)
 	vars.merge({"add": add.strip_edges(), "k": k, "n": n}, true)
 	return Rules.say("table/painter.layer", vars)
+
+
+## The art director's look at a sticker book's picture ([method TableProducer._make_sticker_check]): its painter's [param brief]
+## word for word, and how many images the painter was given ([param given]) - the painting and those go with the job.
+static func sticker_check(title: String, show_brief: String, brief: String, given: int) -> Dictionary:
+	return {"system": show_context(title, show_brief),
+		"prompt": Rules.say("table/art_director.sticker", {"brief": brief, "given": given, "many": given > 1})}
 
 
 ## The art director's look at the face painted first ([method TableProducer._make_face_check]): what it was asked to be, on [param

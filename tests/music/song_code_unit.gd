@@ -63,14 +63,14 @@ func _words() -> void:
 	_ok(w.size() >= PINNED and "\n".join(PackedStringArray(w.slice(0, PINNED))).sha256_text() == PINNED_HASH,
 		"the first %d words are as pinned: appended to, never reordered or removed" % PINNED)
 	var seen := {}
-	for x in w:
+	for x: Variant in w:
 		seen[x] = true
 	_ok(seen.size() == w.size(), "no word twice")
 	var missing: Array = []
-	for k in SongParts.PARTS.keys() + SongParts.PATTERNS.keys() + Instruments.ROWS.keys():
+	for k: Variant in SongParts.PARTS.keys() + SongParts.PATTERNS.keys() + Instruments.ROWS.keys():
 		if not seen.has(k):
 			missing.append(k)
-	for scale in ["major", "minor", "dorian", "mixolydian", "lydian"]:
+	for scale: Variant in ["major", "minor", "dorian", "mixolydian", "lydian"]:
 		for t in 12:
 			if not seen.has(MusicTheory.key_name(t, scale)):
 				missing.append(MusicTheory.key_name(t, scale))
@@ -92,7 +92,7 @@ func _round_trip() -> void:
 	var a := Composer.score(tuned, {"lyrics": lyrics})
 	var b := Composer.score(SongCode.applied(tuned, code)["block"], {"lyrics": lyrics})
 	_ok(JSON.stringify(a) == JSON.stringify(b), "the song a code brings back is the same song")
-	for bad in ["", "1zzzz", code.substr(0, code.length() - 2), "hello"]:
+	for bad: Variant in ["", "1zzzz", code.substr(0, code.length() - 2), "hello"]:
 		var r := SongCode.applied(note, bad)
 		_ok(not String(r["why"]).is_empty() and r["block"] == note, "refused, nothing changed: '%s' (%s)" % [bad, r["why"]])
 	_ok(not String(SongCode.applied(note, BlockCode.encode([1, 2], SongCode.WORDS))["why"]).is_empty(),
@@ -104,7 +104,7 @@ func _defaults() -> void:
 	_ok(SongCode.of({"seed": 1, "tempo": 0.0, "key": "", "parts": {}, "source": "composed"}) == bare,
 		"a value at its default is left out: %s" % bare)
 	var like := SongCode.of({"likeness": 0.5})
-	_ok(like != bare and SongCode.applied({}, like)["block"].has("likeness"),
+	_ok(like != bare and (SongCode.applied({}, like)["block"] as Dictionary).has("likeness"),
 		"...but Likeness, which a roll draws where it is unset, is in at one half")
 	_ok(SongCode.of({"parts": {"drums": {"seed": 1, "mute": false}}}) == SongCode.of({"parts": {"drums": {}}}),
 		"...a part's too, the part kept")
@@ -116,12 +116,12 @@ func _defaults() -> void:
 	var code := SongCode.of(tuned)
 	_ok(SongCode.of(_tuned()) == code, "the control: the same block is the same code")
 	var moved: Array = []
-	for change in [["likeness", 0.85], ["tempo", 120.0], ["key", "F# dorian"], ["place", {"1": 33, "3": 60}]]:
+	for change: Variant in [["likeness", 0.85], ["tempo", 120.0], ["key", "F# dorian"], ["place", {"1": 33, "3": 60}]]:
 		var t := _tuned()
 		t[change[0]] = change[1]
 		if SongCode.of(t) != code:
 			moved.append(change[0])
-	for change in [["drums", "level", -2.0], ["bass", "pattern", "walking"],
+	for change: Variant in [["drums", "level", -2.0], ["bass", "pattern", "walking"],
 		["vocal", "singer", {"voice": "kokoro", "speaker": 0, "name": "af_heart"}],
 			["keys", "seed", 77], ["lead", "mute", false]]:
 		var t := _tuned()

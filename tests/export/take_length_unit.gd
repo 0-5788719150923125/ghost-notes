@@ -55,18 +55,16 @@ func _wav(name: String, rate: int, channels: int, extra: bool, open := false) ->
 
 
 func _run() -> void:
-	# loaded once the autoloads are up: the exporter names them, and a --script test compiles before them
-	var ex: GDScript = load("res://src/export/exporter.gd")
 	var mono := _wav("take_mono_22050.wav", 22050, 1, false)
 	var stereo := _wav("take_stereo_22050.wav", 22050, 2, false)
 	var listed := _wav("take_stereo_44100_list.wav", 44100, 2, true)
 	var writing := _wav("take_stereo_22050_open.wav", 22050, 2, false, true)
-	for c in [[mono, "a mono take at 22050"], [stereo, "a stereo take at 22050"],
+	for c: Variant in [[mono, "a mono take at 22050"], [stereo, "a stereo take at 22050"],
 			[listed, "a stereo take at 44100 with a chunk before its data"],
 			[writing, "a take still being written (its data size 0)"]]:
-		var got: float = ex._wav_seconds(String(c[0]))
+		var got: float = Exporter._wav_seconds(String(c[0]))
 		_ok(absf(got - SECONDS) < 0.001, "%s plays %.3f s (%.3f s)" % [c[1], SECONDS, got])
-	_ok(ex._wav_seconds(ProjectSettings.globalize_path("res://project.godot")) == 0.0,
+	_ok(Exporter._wav_seconds(ProjectSettings.globalize_path("res://project.godot")) == 0.0,
 		"a file that is no WAV reads as 0")
 	# control: the old reading, mono past a 44-byte header
 	var size := FileAccess.get_file_as_bytes(stereo).size()

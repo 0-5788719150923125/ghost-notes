@@ -114,38 +114,36 @@ func _fault_file() -> void:
 
 func _short() -> void:
 	print("render_watch_unit: [a video shorter than asked for]")
-	var Ex: GDScript = load("res://src/export/exporter.gd")
-	_ok(Ex.is_short(57.48, 896.81), "0:57 of 14:56 is short")
-	_ok(not Ex.is_short(896.85, 896.81), "the incident's own length (896.85 of 896.81) is whole")
-	_ok(not Ex.is_short(890.0, 896.81), "an encode a few seconds shy of a long take is whole (within 1%)")
-	_ok(Ex.is_short(880.0, 896.81), "17 s shy of it is not")
-	_ok(not Ex.is_short(28.5, 30.0) and Ex.is_short(27.5, 30.0), "a short take: 2 s of slack")
-	_ok(not Ex.is_short(0.0, 30.0) and not Ex.is_short(10.0, 0.0) and not Ex.is_short(-1.0, 30.0),
+	_ok(Exporter.is_short(57.48, 896.81), "0:57 of 14:56 is short")
+	_ok(not Exporter.is_short(896.85, 896.81), "the incident's own length (896.85 of 896.81) is whole")
+	_ok(not Exporter.is_short(890.0, 896.81), "an encode a few seconds shy of a long take is whole (within 1%)")
+	_ok(Exporter.is_short(880.0, 896.81), "17 s shy of it is not")
+	_ok(not Exporter.is_short(28.5, 30.0) and Exporter.is_short(27.5, 30.0), "a short take: 2 s of slack")
+	_ok(not Exporter.is_short(0.0, 30.0) and not Exporter.is_short(10.0, 0.0) and not Exporter.is_short(-1.0, 30.0),
 		"a length not known is never short")
 
 
 func _display() -> void:
 	print("render_watch_unit: [does a render draw on its display of its own]")
-	var Ex: GDScript = load("res://src/export/exporter.gd")
-	var ok: Dictionary = Ex.read_display_check(
+	var ok: Dictionary = Exporter.read_display_check(
 		"Godot Engine v4.7.2\nghost: settings are READ-ONLY in this process (a render)\n"
 		+ "ghost display: X11 | Intel(R) Iris(R) Xe Graphics (ADL GT2)\n", 0)
 	_ok(bool(ok["ok"]) and ok["adapter"] == "Intel(R) Iris(R) Xe Graphics (ADL GT2)", "X11, and the card that draws it")
 	# the laptop before the fix: X11 failed, Godot fell back to the desktop
-	var fell: Dictionary = Ex.read_display_check("WARNING: Display driver x11 failed, falling back to wayland.\n"
+	var fell: Dictionary = Exporter.read_display_check("WARNING: Display driver x11 failed, falling back to wayland.\n"
 		+ "ghost display: Wayland | Intel(R) Iris(R) Xe Graphics (ADL GT2)\n", 0)
 	_ok(not bool(fell["ok"]) and str(fell["why"]).contains("Wayland"), "came up on Wayland: not working (%s)" % fell["why"])
-	var died: Dictionary = Ex.read_display_check("MESA: info: vulkan: No DRI3 support detected - required for presentation\n"
+	var died: Dictionary = Exporter.read_display_check("MESA: info: vulkan: No DRI3 support detected - required for presentation\n"
 		+ "ERROR: None of the devices supports both graphics and present queues.\n"
 		+ "   at: initialize (servers/rendering/rendering_device.cpp:8364)\n", 1)
 	_ok(not bool(died["ok"]) and str(died["why"]) == "None of the devices supports both graphics and present queues.",
 		"no display at all: the first error is the reason (%s)" % died["why"])
-	var hung: Dictionary = Ex.read_display_check("", 124)
+	var hung: Dictionary = Exporter.read_display_check("", 124)
 	_ok(not bool(hung["ok"]) and str(hung["why"]).contains("did not answer"), "hung: timed out (%s)" % hung["why"])
-	var mute: Dictionary = Ex.read_display_check("", 1)
+	var mute: Dictionary = Exporter.read_display_check("", 1)
 	_ok(not bool(mute["ok"]) and str(mute["why"]).contains("exit 1"), "silent: how it ended (%s)" % mute["why"])
 	# Setup's row, marked from an answer already had (no check run here)
-	Ex.forget_display()
+	Exporter.forget_display()
 	var rows := [{"key": "xvfb", "name": "xvfb-run", "found": true, "version": "installed"}]
-	Ex.mark_display(rows, false)
+	Exporter.mark_display(rows, false)
 	_ok(rows[0]["version"] == "installed", "no answer yet, not asked to run: the row is left as it is")

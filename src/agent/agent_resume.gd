@@ -184,15 +184,11 @@ static func archive(dir: String) -> String:
 
 static func continuation(toolset: Object, entries: Array, calls: int) -> String:
 	var draft: Variant = toolset.call("draft") if toolset.has_method("draft") else state_of(toolset)
-	var lines := PackedStringArray([
-		"RESUME THE INTERRUPTED WORK. Your tools already hold the saved draft below. Continue from it; do not start over or repeat completed calls just to reconstruct it. The original task still applies. The look budget and tool-call budget have NOT reset (%d calls already used). Only the call interrupted by the stop may need repeating. Use the saved observations to decide what remains, then submit through your tools." % calls,
-		"SAVED DRAFT:\n" + JSON.stringify(draft),
-		"RECENT COMPLETED CALLS (earlier changes are already in the saved draft):"])
-	if toolset.has_method("looks_used"):
-		var most := int((toolset.get_script() as Script).get_script_constant_map().get("LOOKS", 0))
-		var used := int(toolset.call("looks_used"))
-		lines.insert(1, "Looks already used: %d of %d. Looks remaining: %d." % [used, most, maxi(0, most - used)])
+	var most := int((toolset.get_script() as Script).get_script_constant_map().get("LOOKS", 0))
+	var used := int(toolset.call("looks_used")) if toolset.has_method("looks_used") else 0
+	var made := PackedStringArray()
 	for entry: Dictionary in entries.slice(maxi(0, entries.size() - 32)):
-		lines.append("%s %s\n%s"
+		made.append("%s %s\n%s"
 			% [entry["tool"], JSON.stringify(entry["args"]).left(2000), String(entry.get("text", "")).left(4000)])
-	return "\n\n".join(lines)
+	return Rules.say("agents/tools.resumed", {"calls": calls, "looks": most > 0, "used": used, "most": most,
+		"left": maxi(0, most - used), "draft": JSON.stringify(draft), "made": "\n\n".join(made)})

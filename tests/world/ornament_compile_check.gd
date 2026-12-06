@@ -89,7 +89,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for p in ["res://shaders/prop.gdshader", "res://shaders/prop_glass.gdshader", "res://shaders/prop_lens.gdshader"]:
+	for p: Variant in ["res://shaders/prop.gdshader", "res://shaders/prop_glass.gdshader", "res://shaders/prop_lens.gdshader"]:
 		var sh := Shader.new()
 		sh.code = (load(p) as Shader).code
 		_ok(sh.get_shader_uniform_list().size() > 0, "%s compiles with the ornament's hook" % p)
@@ -121,7 +121,7 @@ func _run() -> void:
 				hi = maxf(hi, v)
 		spread = hi - lo
 	_ok(img != null and spread > 0.2, "its swatch is photographed, no flat field (spread %.2f)" % spread)
-	for p in paths:
+	for p: Variant in paths:
 		Files.remove(String(p))
 	var tv := Ornaments.shader_for(base, GOOD, TEX)
 	_ok(tv != base and tv.get_shader_uniform_list().size() == plain.get_shader_uniform_list().size(),
@@ -139,7 +139,7 @@ func _run() -> void:
 	var timg: Image = Image.load_from_file(String(tpaths[0])) if not tpaths.is_empty() else null
 	_ok(timg != null and _spread(timg) > 0.2, "the texture's swatch is photographed, no flat field (spread %.2f)"
 		% (_spread(timg) if timg != null else 0.0))
-	for p in tpaths:
+	for p: Variant in tpaths:
 		Files.remove(String(p))
 	var coal := {"name": "coal",
 		"parts": [{"shape": "ball", "size": [6, 4, 5], "lumpy": 0.8, "facets": true, "material": "coal"}]}

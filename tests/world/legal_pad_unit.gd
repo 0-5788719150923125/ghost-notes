@@ -20,7 +20,7 @@ func _init() -> void:
 	var box := LegalPad._box_in(top, b["node"]) if top != null else AABB()
 	var canvas_top := float(g.get("top", 0.0)) + float(g.get("off", 0.0))
 	var head_edge := -INF
-	for mi in g.get("head", []):
+	for mi: Variant in g.get("head", []):
 		head_edge = maxf(head_edge, LegalPad._box_in(mi, b["node"]).end.z)
 	var foot := -float(g.get("thick", 0.0))
 	_ok(not g.is_empty() and absf(box.end.y) < 1e-5 and absf(box.get_center().x) < 1e-5

@@ -17,9 +17,9 @@ func _init() -> void:
 		text = " ".join(args)
 	var sentences := Phonemes_.parse(text)
 	Phrasing_.annotate(sentences)
-	for words in sentences:
+	for words: Variant in sentences:
 		var line := ""
-		for w in words:
+		for w: Dictionary in words:
 			var p := float(w.get("prominence", 0.0))
 			var t := String(w.get("display", w.get("text", "")))
 			if bool(w.get("nuclear", false)):

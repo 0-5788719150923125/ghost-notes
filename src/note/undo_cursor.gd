@@ -10,14 +10,16 @@ class_name UndoCursor
 ## undone], [method redone]) and never as a change, and a change made after an undo drops the steps it could redo - from
 ## here, never from the history. The steps and the cursor are in memory, the session's.
 ##
-## Handed the timeline newest first, by time, each entry `{id, store, group, at, said, where, replaced, change, undid,
+## Handed the timeline newest first, by time, each entry `{id, store, group, at, said, where, replaced, change, quiet, undid,
 ## redid}`:
 ## - a state after a change (a note's save, a storyboard's state): undoing the change puts back the store's entry before it;
 ##   a store's first entry is no change;
 ## - a state a change replaced (an episode step's version; `replaced`): undoing the change puts that entry back, and putting
 ##   it back keeps the state it replaced, which a redo puts back in turn;
 ## - a change itself (a setting's step, its value before and after; `change`): undoing and redoing it name the entry, its
-##   keeper putting back the one value or the other; always a change made in the session.
+##   keeper putting back the one value or the other; always a change made in the session;
+## - a state whose change another store holds as steps of its own (`quiet`: a note's save that changed only what its things'
+##   store keeps): no step, but the state a later change of its store puts back.
 ## A group (the note, its storyboard, one episode) seen for the first time brings its states after as steps already done,
 ## each among the session's steps by its time (`at`), so an undo reaches back before the session; the states it replaced
 ## before it was seen are changes nobody can order. A group no longer listed (the note closed, another episode shown) takes
@@ -59,6 +61,8 @@ func take(entries: Array) -> int:
 		if id.is_empty() or _seen.has(id):
 			continue
 		_seen[id] = group
+		if bool(e.get("quiet", false)):
+			continue
 		var replaced := bool(e.get("replaced", false))
 		var change := bool(e.get("change", false))
 		var first := not _groups.has(group)

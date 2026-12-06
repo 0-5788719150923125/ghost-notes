@@ -162,6 +162,8 @@ var _words_held := Format.WordsHeld.new()
 func words_held() -> Format.WordsHeld:
 	_words_held.follower = state.follower
 	_words_held.spoken_n = state.spoken_n
+	_words_held.midway = state.midway
+	_words_held.heard_n = maxi(state.built_n, 0)
 	return _words_held
 
 

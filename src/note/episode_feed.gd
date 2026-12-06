@@ -79,6 +79,19 @@ func versions() -> Array:
 func put_back(_key: Variant) -> String:
 	return "nothing here keeps versions"
 
+## [param steps] of the episode made by its maker alone, made again where [param again]: a card asking for a step it shows
+## ([ReferenceCard]'s Write from the guide). "" once asked, else why not.
+func make(_steps: Array, _again := false) -> String:
+	return "nothing makes this episode's steps"
+
+## What its maker is doing for [param step] now, "" when nothing.
+func doing(_step: String) -> String:
+	return ""
+
+## Why [param step] stopped, "" where it did not.
+func failed(_step: String) -> String:
+	return ""
+
 
 ## The episode's own pictures, absolute paths (a show's paintings), for a step that may be shown them; none for an
 ## episode painted nothing.

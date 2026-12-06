@@ -15,6 +15,8 @@ extends "res://tests/check_case.gd"
 ## Run: godot --headless --path . --script tests/format/pictures_held_check.gd
 
 const DIR := "user://pictures_held_check"
+const I := preload("res://src/format/illustrations.gd")
+const Stub := preload("res://tests/ui/pipeline_stub_section.gd")
 
 
 func _init() -> void:
@@ -25,7 +27,6 @@ func _run() -> void:
 	var settings := root.get_node_or_null("Settings")
 	if settings != null:
 		settings.set("_read_only", true)
-	var I = load("res://src/format/illustrations.gd")
 	I.use_for_test({})
 	var dir := ProjectSettings.globalize_path(DIR)
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -78,7 +79,7 @@ func _run() -> void:
 	var before: String = I.current_signature("image")
 	I.set_style("in heavy ink", "image")
 	_ok(I.current_signature("image") != before, "a style written is another look at once")
-	for f in files + I.references("image"):
+	for f: Variant in files + I.references("image"):
 		Files.remove(String(f))
 	Files.remove(dir)
 	I.use_for_test({})
@@ -87,24 +88,28 @@ func _run() -> void:
 	quit(0 if _fails == 0 else 1)
 
 
-## The card's own beat: a quarter second while a section is busy, a second while none is.
+## The card's own beat: a quarter second while a section is busy; at rest none, until it is told something changed, and then
+## once that change has rested.
 func _cadence() -> void:
 	var Card: GDScript = load("res://src/ui/pipeline_card.gd")
-	var Stub: GDScript = load("res://tests/ui/pipeline_stub_section.gd")
-	var card = Card.new()
-	var section = Stub.new("Cadence gate")
+	var card: Node = Card.new()
+	var section := Stub.new("Cadence gate")
 	var row := PipelineRow.new("one", "one")
 	row.state = "made"
 	section.listed = [row]
 	section.has_missing = false
-	card.add(section)
-	card._t = 0.0
-	card._process(0.01)
-	var idle: float = card._t
+	card.call("add", section)
+	card.set("_t", 0.0)
+	card.call("_process", 0.01)
+	var resting: bool = not card.is_processing()
+	card.call("owe", Card.get("SETTLE"))
+	var told: bool = card.is_processing() and is_equal_approx(card.get("_t"), Card.get("SETTLE"))
 	section.is_busy = true
-	card._t = 0.0
-	card._process(0.01)
-	var busy: float = card._t
-	_ok(is_equal_approx(idle, Card.EVERY_IDLE) and is_equal_approx(busy, Card.EVERY) and Card.EVERY_IDLE >= 4.0 * Card.EVERY,
-		"the card asks for its rows once a second while nothing is being made (next in %.2f s; the control, a busy section, in %.2f s)" % [idle, busy])
+	card.set("_t", 0.0)
+	card.call("_process", 0.01)
+	var busy: float = card.get("_t")
+	_ok(resting and told and card.is_processing() and is_equal_approx(busy, Card.get("EVERY"))
+		and Card.get("SETTLE") >= 4.0 * Card.get("EVERY"),
+		"the card asks for its rows at rest only when told, once the change rests (at rest %s, told %s; the control, a busy section, next in %.2f s)"
+			% [resting, told, busy])
 	card.free()

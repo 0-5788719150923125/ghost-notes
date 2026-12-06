@@ -1,8 +1,8 @@
-extends SceneTree
+extends Node
 
 ## Masking's tracks and its transport ([MaskTracks], [method MaskEditor.transport_hooks]; next/structure.md,
 ## steps 25 and 26), on a clip of its own.
-##   godot --headless --path . --script res://tests/masking/mask_tracks_check.gd
+##   tests/run_boot_probe.sh tests/masking/mask_tracks_check.gd 300
 ##
 ## - The lanes are the session's: the main clip's lane and one per track, built again after each edit.
 ## - A split cuts at the playhead: a track split there is two lanes edge to edge (the right half's in point
@@ -46,19 +46,22 @@ class Stand:
 		return room
 
 
-func _initialize() -> void:
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	var session := _fixture()
 	if session.is_empty():
 		print("mask_tracks_check: could not build the fixture (is ffmpeg on PATH?)")
-		quit(2)
+		get_tree().quit(2)
 		return
 	var stand := Stand.new()
 	stand.room = ROOM
-	root.add_child(stand)
-	# Loaded by path, untyped: a --script test compiles before the autoloads, and the editor names one.
-	var ed: Node = load("res://src/masking/mask_editor.gd").new()
-	root.add_child(ed)
+	get_tree().root.add_child(stand)
+	var ed := MaskEditor.new()
+	get_tree().root.add_child(ed)
 	# A frame first: under _initialize nothing is inside the tree, and the editor finds its shell there.
 	await _frames(1)
 	ed.open_source(session)
@@ -71,18 +74,18 @@ func _initialize() -> void:
 	if hooks.is_empty():
 		_finish()
 		return
-	_ok(is_equal_approx(float(hooks["length"].call()), ed.session.duration), "its length is the clip's (%.2f)"
-		% float(hooks["length"].call()))
-	hooks["seek"].call(2.5)
+	_ok(is_equal_approx(float((hooks["length"] as Callable).call()), ed.session.duration), "its length is the clip's (%.2f)"
+		% float((hooks["length"] as Callable).call()))
+	(hooks["seek"] as Callable).call(2.5)
 	await _frames(4)
-	_ok(absf(ed.playhead() - 2.5) < 0.1 and absf(float(hooks["position"].call()) - ed.playhead()) < 0.001,
+	_ok(absf(ed.playhead() - 2.5) < 0.1 and absf(float((hooks["position"] as Callable).call()) - ed.playhead()) < 0.001,
 		"a seek moves the master clock (%.2f), and the position read is the clock's" % ed.playhead())
-	hooks["play"].call()
+	(hooks["play"] as Callable).call()
 	await _frames(3)
-	_ok(bool(hooks["playing"].call()), "play plays")
-	hooks["stop"].call()
+	_ok(bool((hooks["playing"] as Callable).call()), "play plays")
+	(hooks["stop"] as Callable).call()
 	await _frames(4)
-	_ok(not bool(hooks["playing"].call()) and absf(ed.playhead() - ed.session.clip_in) < 0.1,
+	_ok(not bool((hooks["playing"] as Callable).call()) and absf(ed.playhead() - ed.session.clip_in) < 0.1,
 		"stop goes back to the in point (%.2f) and waits there" % ed.playhead())
 
 	print("the timeline stands above the rail")
@@ -94,7 +97,7 @@ func _initialize() -> void:
 	await _frames(2)
 	_ok(is_equal_approx(ed._lanes_col.offset_bottom, -90.0)
 		and is_equal_approx(ed._video_area.offset_bottom, -90.0
-		- float(ed._tracks.get_script().get_script_constant_map()["_LANE_H"])),
+		- float((ed._tracks.get_script() as Script).get_script_constant_map()["_LANE_H"])),
 		"the control: under a shell with no transport they stand where they always did (%.0f, %.0f)"
 		% [ed._lanes_col.offset_bottom, ed._video_area.offset_bottom])
 
@@ -148,7 +151,7 @@ func _initialize() -> void:
 	ed._on_scrub(1.5)
 	await _frames(4)
 	ed._tracks.sync()
-	var first = ed._tracks.runtime[0]
+	var first: Variant = ed._tracks.runtime[0]
 	_ok(first.active, "with the playhead over it (1.5 in 1.0..%.1f), it is active" % left_end)
 	ed._on_scrub(3.5)
 	await _frames(4)
@@ -158,14 +161,14 @@ func _initialize() -> void:
 	await _frames(2)
 
 	print("a clip whose sound loads on the worker")
-	var held: Node = load("res://src/masking/mask_editor.gd").new()
-	root.add_child(held)
+	var held := MaskEditor.new()
+	get_tree().root.add_child(held)
 	await _frames(1)
 	held.open_source(_held_fixture())
 	var threaded: bool = held._audio_thread != null
 	var waited := 0
 	while held._audio_thread != null and waited < 600:
-		await process_frame
+		await get_tree().process_frame
 		waited += 1
 	await _frames(3)
 	_ok(threaded and bool(held._playing), "it starts once the sound lands (loaded on the worker: %s, playing: %s)"
@@ -179,11 +182,11 @@ func _finish(ed: Node = null) -> void:
 	print("")
 	if _fails.is_empty():
 		print("mask_tracks_check: ALL OK")
-		quit(0)
+		get_tree().quit(0)
 	else:
 		for f in _fails:
 			print("mask_tracks_check: FAIL - ", f)
-		quit(1)
+		get_tree().quit(1)
 
 
 func _ok(cond: bool, what: String) -> void:
@@ -194,7 +197,7 @@ func _ok(cond: bool, what: String) -> void:
 
 func _frames(n: int) -> void:
 	for i in n:
-		await process_frame
+		await get_tree().process_frame
 
 
 ## The same clip with its sound as a WAV alone - no `.ogg` beside it, so the editor loads it on a worker -

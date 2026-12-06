@@ -557,9 +557,9 @@ func _take_document() -> void:
 	if subs == null or not is_instance_valid(subs):
 		return
 	var v := LiveDocument.version(subs)
-	if v >= 0 and v == _doc_taken and subs.get_instance_id() == _doc_taker and Illustrations.revision == _pics_taken:
+	if v >= 0 and v == _doc_rev and subs.get_instance_id() == _doc_taker and Illustrations.revision == _pics_taken:
 		return
-	_doc_taken = v
+	_doc_rev = v
 	_doc_taker = subs.get_instance_id()
 	var d: Variant = subs.get("document")
 	var doc: Dictionary = d if d is Dictionary else {}
@@ -610,7 +610,7 @@ func _note_of(doc: Dictionary) -> Dictionary:
 ## The reading's document as last taken ([method _take_document]; {} before any).
 var document := {}
 var _doc_hashes := {}                   # each key of the document as last taken, hashed
-var _doc_taken := -2
+var _doc_rev := -2                      # the document's version as last taken ([method LiveDocument.version])
 var _doc_taker := 0
 var _pics_taken := -1
 var _note_parts := {}                   # the note's own settings as last taken ([method take_note])
@@ -1036,10 +1036,10 @@ func grid_rising(t: float) -> bool:
 	return false
 
 
-## The show's time as the format keeps it now (the plan's `now`, else the feed's).
+## The show's time as the format keeps it now (the held plan's `now`, else the feed's).
 func now() -> float:
-	var plan := act_plan()
-	return float(plan["now"]) if plan.has("now") else (feed.show_time() if feed != null else 0.0)
+	var t := held_plan().now
+	return t if not is_nan(t) else (feed.show_time() if feed != null else 0.0)
 
 
 ## WHAT THE PARTS HAVE A HAND CARRY, GATHERED ONCE: each part's `work_acts(thing_of)` (`[{name, tracks, t0, t1}]` - acts of the
@@ -1157,6 +1157,7 @@ class ActPlan:
 	var t0 := PackedFloat32Array()
 	var sp := PackedFloat32Array()
 	var chars := {}
+	var now := NAN                  # the moment the acts are placed against; NAN where the feed's time stands
 
 
 ## [method act_plan] typed ([ActPlan]), as the format or a part holds it (its `plan_held()`); an empty plan where none does.
@@ -1172,11 +1173,13 @@ func held_plan() -> ActPlan:
 var _no_plan := ActPlan.new()
 
 
-## The words as followed ([method words_followed]) as a frame reads them: the follower (null for none) and how many words the
-## script says.
+## The words as followed ([method words_followed]) as a frame reads them: the follower (null for none), how many words the
+## script says, whether the reading began part way and how many have been heard.
 class WordsHeld:
 	var follower: ReadingFollower = null
 	var spoken_n := 0
+	var midway := false
+	var heard_n := 0
 
 
 ## [method words_followed] typed ([WordsHeld]), as the format or a part holds it (its `words_held()`); no follower where none

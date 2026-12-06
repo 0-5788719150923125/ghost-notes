@@ -73,7 +73,7 @@ func _run() -> void:
 	var tall := 0.0
 	var built: Array = []
 	var i := 0
-	for t in spec["things"]:
+	for t: Variant in spec["things"]:
 		var b := Props.build(t as Dictionary, spec["materials"], 1000 + i)
 		i += 1
 		var size: AABB = b["size"]
@@ -90,11 +90,11 @@ func _run() -> void:
 			(b["foot"] as PackedVector2Array).size(), (b["wicks"] as Array).size()])
 	var at := -x * 0.5
 	var lights := 0
-	for e in built:
+	for e: Variant in built:
 		var node: Node3D = e[0]
 		var w := float(e[1])
 		node.position = Vector3(at + w * 0.5, 0.0, 0.0)
-		for wk in ((e[2] as Dictionary)["wicks"] as Array):
+		for wk: Variant in ((e[2] as Dictionary)["wicks"] as Array):
 			var p: Vector3 = node.transform * (wk as Vector3)
 			var flame := MeshInstance3D.new()
 			var q := QuadMesh.new()

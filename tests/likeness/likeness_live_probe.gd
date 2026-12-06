@@ -22,8 +22,9 @@ extends Node
 
 const WORDS := "Hello there. This is a short test of the likeness, read in my own voice. " \
 	+ "The quick brown fox jumps over the lazy dog. Maybe we should move on, but please, bear with me."
+const App := preload("res://tests/app_reach.gd")
 
-var _main: Node
+var _main: App.Main
 var _out := "user://likeness_live_probe"
 var _play := 20.0
 ## A plain reading (a Voice alone) on the same words: the control the actor's own cost is read against.
@@ -71,13 +72,13 @@ func _run() -> void:
 	if _stamp:
 		var a := Actors.open(actor)
 		var sid := a.chosen_set()
-		for st in ["visemes", "motion"]:
+		for st: Variant in ["visemes", "motion"]:
 			a.put_stamp(st, "", "stamped by the probe")
-		for st in ["stills", "rig", "library", "frames", "face", "avatar", "fit"]:
+		for st: Variant in ["stills", "rig", "library", "frames", "face", "avatar", "fit"]:
 			a.put_stamp(st, "s:" + sid, "stamped by the probe")
 		print("stamped the copy's set %s: playable %s" % [sid, a.playable()])
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_out))
-	_main = preload("res://scenes/main.tscn").instantiate()
+	_main = App.made()
 	add_child(_main)
 	await _frames(30)
 	# ▶ with no words
@@ -85,7 +86,7 @@ func _run() -> void:
 	if panel == null:
 		return
 	_cards(panel)
-	panel.transport_hooks()["play"].call()
+	(panel.transport_hooks()["play"] as Callable).call()
 	await _frames(10)
 	print("play with no words -> status: '%s'; live %s" % [panel._status.text, panel._stream.live()])
 	_main._chrome._home_button.pressed.emit()
@@ -103,7 +104,7 @@ func _run() -> void:
 	if not _plain:
 		_cards(panel)
 		_card_costs()
-	panel.transport_hooks()["play"].call()
+	(panel.transport_hooks()["play"] as Callable).call()
 	print("play with words -> status: '%s'" % panel._status.text)
 	var t0 := Time.get_ticks_msec()
 	var shot := 0
@@ -115,12 +116,12 @@ func _run() -> void:
 		var lm := m.part(LikenessPart) as LikenessPart
 		if int(t) != said:
 			said = int(t)
-			var subs: Node = _main._subtitles
+			var subs := _main._subtitles
 			print("t %4.1f  fps %d  process %.1f ms  show %.2f  bright %.2f  timed %s  format %s  ready %s  why '%s'  library %s  words %d  phones %d  status '%s'" % [t,
 				Engine.get_frames_per_second(), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Director.show_time(),
-				lm.modulate.r if lm != null else -1.0,
+				lm.format.modulate.r if lm != null else -1.0,
 				("%d/%d" % [lm._follower.known_last(), lm._spoken_n]) if lm != null and lm._follower != null else "-",
-				m.get_script().get_global_name() if m != null else "none",
+				(m.get_script() as Script).get_global_name() if m != null else "none",
 				lm._ready_set if lm != null else false, lm._why if lm != null else "",
 				lm._library_tex != null if lm != null else false,
 				(subs.words as Array).size() if subs != null else -1,
@@ -141,7 +142,7 @@ func _run() -> void:
 			shot += 1
 	_diag(_main._format.part(LikenessPart) as LikenessPart)
 	_costs(_main._format.part(LikenessPart) as LikenessPart)
-	panel.transport_hooks()["stop"].call()
+	(panel.transport_hooks()["stop"] as Callable).call()
 	await _frames(10)
 	if _bake:
 		var take := await panel._render_take()
@@ -163,9 +164,9 @@ func _run() -> void:
 
 ## Open [param note] as the notes list does, and wait for its voice: its reading panel, or null (and quit).
 func _open(note: String) -> ReadingPanel:
-	_main._list._open(note)
+	App.open(_main, note)
 	await _frames(20)
-	var panel: ReadingPanel = _main._generative as ReadingPanel
+	var panel := App.reading(_main)
 	if panel == null:
 		print("likeness_live_probe: FAILED - the note opened no reading")
 		get_tree().quit(1)
@@ -185,7 +186,7 @@ func _diag(lm: LikenessPart) -> void:
 		return
 	var st: SubViewport = _main._stage
 	print("diag: format modulate %s visible %s in tree %s; brightness %.3f (show %.2f, live_fade %.2f, tail %.2f)" % [
-		lm.modulate, lm.is_visible_in_tree(), lm.is_inside_tree(), lm._brightness(lm.feed.show_time()),
+		lm.format.modulate, lm.format.is_visible_in_tree(), lm.is_inside_tree(), lm._brightness(lm.feed.show_time()),
 		lm.feed.show_time(), lm.feed.live_fade, lm.feed.tail()])
 	print("diag: stage %s size %s update %d" % [st, st.size if st != null else Vector2i.ZERO,
 		st.render_target_update_mode if st != null else -1])
@@ -209,26 +210,26 @@ func _costs(lm: LikenessPart) -> void:
 		var t := lm._now + float(k) / 30.0
 		var c := Time.get_ticks_usec()
 		var hd := lm._plan.motion(t)
-		parts["head"].append(Time.get_ticks_usec() - c)
+		(parts["head"] as Array).append(Time.get_ticks_usec() - c)
 		c = Time.get_ticks_usec()
 		var ey := lm._plan.eyes(t)
-		parts["eyes"].append(Time.get_ticks_usec() - c)
+		(parts["eyes"] as Array).append(Time.get_ticks_usec() - c)
 		c = Time.get_ticks_usec()
 		var mo := lm._plan.mouth(t)
-		parts["mouth"].append(Time.get_ticks_usec() - c)
+		(parts["mouth"] as Array).append(Time.get_ticks_usec() - c)
 		c = Time.get_ticks_usec()
 		var posed := lm._face.pose(hd)
-		parts["pose"].append(Time.get_ticks_usec() - c)
+		(parts["pose"] as Array).append(Time.get_ticks_usec() - c)
 		c = Time.get_ticks_usec()
 		var bn := lm._face.bones(posed, hd, lm._plan.breath(t), lm._plan.lifts(t), lm._plan.hands(t))
-		parts["bones"].append(Time.get_ticks_usec() - c)
+		(parts["bones"] as Array).append(Time.get_ticks_usec() - c)
 		c = Time.get_ticks_usec()
 		lm._face.vertices(posed, lm._face.target(posed, mo, ey), bn)
-		parts["target+vertices"].append(Time.get_ticks_usec() - c)
+		(parts["target+vertices"] as Array).append(Time.get_ticks_usec() - c)
 		c = Time.get_ticks_usec()
 		lm.draw_at(t)
-		parts["draw_at"].append(Time.get_ticks_usec() - c)
-	for k in parts:
+		(parts["draw_at"] as Array).append(Time.get_ticks_usec() - c)
+	for k: Variant in parts:
 		var v: Array = parts[k]
 		v.sort()
 		print("cost %-16s least %6d us  median %6d us  (%d)" % [k, v[0] if not v.is_empty() else -1,
@@ -238,10 +239,10 @@ func _costs(lm: LikenessPart) -> void:
 ## What the two cards cost the main thread, four times a second: each one's refresh, the least of 5.
 func _card_costs() -> void:
 	var ac := _find(_main, ActorCard) as ActorCard
-	for pair in [["actor card refresh", func() -> void: ac._refresh()],
+	for pair: Variant in [["actor card refresh", func() -> void: ac._refresh()],
 			["  step rows", func() -> void:
 				ac._actor.forget()
-				for st in ac._steps._steps:
+				for st: Variant in ac._steps._steps:
 					ac._builder.row_of(String(st))],
 			["  sets", func() -> void: ac._actor.forget(); ac._sets_seen = ""; ac._fill_sets()],
 			["  stills", func() -> void: ac._stills_seen = ""; ac._fill_stills()],

@@ -78,7 +78,7 @@ func _process(_d: float) -> void:
 	producer.tick()
 	var left := want.filter(func(s: String) -> bool: return not episode.has(s))
 	var errors := PackedStringArray()
-	for s in want:
+	for s: Variant in want:
 		var e := producer.error_of(String(s))
 		if not e.is_empty():
 			errors.append("%s: %s" % [s, e])
@@ -97,7 +97,7 @@ func _report(errors: PackedStringArray) -> void:
 	var f := FileAccess.open(out.path_join("transcript.txt"), FileAccess.WRITE)
 	if f == null:
 		return
-	for s in want:
+	for s: Variant in want:
 		if String(s).begins_with("say:") and episode.has(String(s)):
 			var heard := FileAccess.get_file_as_string(episode.dir.path_join("heard_%s.txt" % String(s).trim_prefix("say:")))
 			f.store_string("--- %s ---\n%s\n\n" % [s, heard])

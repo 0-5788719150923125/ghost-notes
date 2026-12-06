@@ -35,7 +35,7 @@ func _init() -> void:
 	_events(ep, "say:intro", e1)
 	_events(ep, "say:1", e1
 		+ [{"id": 3, "kind": "picture", "name": "The wheel", "looks": "the wheel turning, dark water", "shows": []}])
-	for st in ["plan", "say:intro", "say:1", "say:close"]:
+	for st: Variant in ["plan", "say:intro", "say:1", "say:close"]:
 		ep.note_made(st, "gate")
 	var mf := FileAccess.open(ep.file_of("minis"), FileAccess.WRITE)
 	mf.store_string("{}")
@@ -45,7 +45,7 @@ func _init() -> void:
 		"the script and its two pictures are put together")
 	ep.note_made("script", "gate")
 	ep.note_made("minis", "gate")
-	for k in [1, 2]:
+	for k: Variant in [1, 2]:
 		var f := FileAccess.open(ep.file_of("image:page:%d" % k), FileAccess.WRITE)
 		f.store_string("page %d" % k)
 		f.close()
@@ -62,8 +62,8 @@ func _init() -> void:
 	_ok(String((ep.game()["pages"] as Array)[0]["looks"]) == "a mill in the rain, one lamp lit",
 		"a picture's new words are the session's")
 	var both := true
-	for st in ["say:intro", "say:1"]:
-		for e in JSON.parse_string(FileAccess.get_file_as_string(ep.events_file(st))):
+	for st: Variant in ["say:intro", "say:1"]:
+		for e: Variant in JSON.parse_string(FileAccess.get_file_as_string(ep.events_file(st))):
 			if int(e["id"]) == 1 and String(e["looks"]) != "a mill in the rain, one lamp lit":
 				both = false
 	_ok(both, "...in every stretch's events")
@@ -74,7 +74,7 @@ func _init() -> void:
 	_ok(not ep.stale("say:close") and not ep.stale("minis") and not ep.stale("script"),
 		"an edit is no step's making: the stretch after a passage changed, and what is made from the script, stay fresh")
 	var roll_said := false
-	for e in JSON.parse_string(FileAccess.get_file_as_string(ep.events_file("say:1"))):
+	for e: Variant in JSON.parse_string(FileAccess.get_file_as_string(ep.events_file("say:1"))):
 		if int(e["id"]) == 2:
 			roll_said = String(e["words"]) == "7"
 	_ok(roll_said, "a throw's words after the bar are only read: what was thrown stands")

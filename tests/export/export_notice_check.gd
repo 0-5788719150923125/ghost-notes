@@ -1,4 +1,4 @@
-extends "res://tests/check_case.gd"
+extends "res://tests/probe_case.gd"
 
 ## export_notice_check - what an export's show audit found reaches whoever made it, though nothing waits on it ([Exporter],
 ## [RenderAudit], [RowStatus]). It holds:
@@ -12,32 +12,30 @@ extends "res://tests/check_case.gd"
 ## - a line saying how the export ended stays while the window is not looked at, counts down once it is, and the findings go with
 ##   it: a later line carries none.
 ##
-##   godot --headless --path . --script tests/export/export_notice_check.gd
+##   tests/run_boot_probe.sh tests/export/export_notice_check.gd 300
 
 const DIR := "user://export_notice_check"
 
 
-## The exporter, its window looked at or not as the test says, counting how often it asks for attention: made once the autoloads
-## stand (the exporter names them), as export_status_check loads it.
-const WATCHED := """extends "res://src/export/exporter.gd"
-var seen := true
-var asked := 0
+## The exporter, its window looked at or not as the test says, counting how often it asks for attention.
+class Watched extends Exporter:
+	var seen := true
+	var asked := 0
 
-func _window_seen() -> bool:
-	return seen
+	func _window_seen() -> bool:
+		return seen
 
-func _ask_to_be_seen() -> void:
-	if not seen:
-		asked += 1
-"""
+	func _ask_to_be_seen() -> void:
+		if not seen:
+			asked += 1
 
 
-func _init() -> void:
+func _ready() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
-	var settings := root.get_node_or_null("Settings")
+	var settings := get_tree().root.get_node_or_null("Settings")
 	if settings != null:
 		settings.set("_read_only", true)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
@@ -48,10 +46,7 @@ func _run() -> void:
 	var found_path := _kept("found.json", found)
 	var clean_path := _kept("clean.json", clean)
 	# built by hand (the exporter's _ready would clear a live render's override.cfg), its frame kept off the Export button
-	var watched := GDScript.new()
-	watched.source_code = WATCHED
-	watched.reload()
-	var ex: Variant = watched.new()
+	var ex := Watched.new()
 	ex._build_ui()
 	ex.suppressed = true
 	ex.seen = false
@@ -60,7 +55,7 @@ func _run() -> void:
 	var lines := logged.split("\n", false)
 	_ok(lines.size() == 2 and lines[0].begins_with("⚠ Through") and lines[1].contains("cleaning rag") and ex.asked == 1,
 		"ended with findings: each logged, the worst first, and the window asks for attention (%s)" % logged.replace("\n", " | "))
-	var calm: Variant = watched.new()
+	var calm := Watched.new()
 	calm._build_ui()
 	calm.seen = false
 	calm._audit_ended(clean_path)
@@ -98,7 +93,7 @@ func _run() -> void:
 	calm.free()
 	Files.remove_tree(DIR)
 	print("export_notice_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
-	quit(1 if _fails > 0 else 0)
+	get_tree().quit(1 if _fails > 0 else 0)
 
 
 ## [param found] kept as a render keeps its audit, at [param name] in the test's folder; its path.

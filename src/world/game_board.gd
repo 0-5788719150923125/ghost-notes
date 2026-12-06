@@ -149,7 +149,8 @@ static func gather(events: Array, people: PackedStringArray, prep: Dictionary, g
 		if String((e as Dictionary).get("kind", "")) == "place":
 			var nm := String((e as Dictionary).get("figure", "")).to_lower()
 			if not looks_of.has(nm):
-				looks_of[nm] = String((e as Dictionary).get("looks", ""))
+				looks_of[nm] = {"looks": String((e as Dictionary).get("looks", "")),
+					"height": float((e as Dictionary).get("height", 0.0))}
 	for e: Variant in events:
 		var d: Dictionary = (e as Dictionary).duplicate()
 		match String(d.get("kind", "")):
@@ -196,11 +197,16 @@ static func _stuck(d: Dictionary, book: Dictionary, looks_of: Dictionary) -> Dic
 		var nm := String(m.get("thing" if thing else "who", ""))
 		var list: Array = book["things" if thing else "cast"]
 		if _index(list, nm) < 0:
+			var fig: Dictionary = looks_of.get(nm.to_lower(), {}) if not thing else {}
 			var looks := String(m.get("looks", ""))
-			if looks.is_empty() and not thing:
-				looks = String(looks_of.get(nm.to_lower(), ""))
-			list.append({"name": nm, "looks": looks,
-				"height": float(m.get("height", GameLedger.THING_DEFAULT if thing else GameLedger.HEIGHT_DEFAULT))})
+			if looks.is_empty():
+				looks = String(fig.get("looks", ""))
+			var tall := float(m.get("height", 0.0))
+			if tall <= 0.0:
+				tall = float(fig.get("height", 0.0))
+			if tall <= 0.0:
+				tall = GameLedger.THING_DEFAULT if thing else GameLedger.HEIGHT_DEFAULT
+			list.append({"name": nm, "looks": looks, "height": tall})
 		m.erase("looks")
 		m.erase("height")
 		cast.append(m)

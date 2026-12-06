@@ -94,10 +94,16 @@ static func key_of(pose: String, view: String) -> String:
 ## and the point it looks at: `[eye, look]`.
 static func view_camera(view: String, tall: float, dist: float) -> Array:
 	var v: Dictionary = VIEWS.get(view, VIEWS.get(FIRST_VIEW, {}))
-	var yaw := deg_to_rad(float(v.get("yaw", 28.0)))
-	var pitch := deg_to_rad(float(v.get("pitch", 0.0)))
-	var look := Vector3(0, float(v.get("look", 0.52)) * tall, 0)
-	return [look + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * dist, look]
+	return turned_camera(float(v.get("yaw", 28.0)), float(v.get("pitch", 0.0)), float(v.get("look", 0.52)), tall, dist)
+
+
+## Where a camera stands and looks at a figure [param tall] meters tall from [param dist] meters, [param yaw] degrees round
+## toward its own left and [param pitch] above, looking at [param look] of its height: [eye, the point looked at].
+static func turned_camera(yaw: float, pitch: float, look: float, tall: float, dist: float) -> Array:
+	var y := deg_to_rad(yaw)
+	var p := deg_to_rad(pitch)
+	var at := Vector3(0, look * tall, 0)
+	return [at + Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p)) * dist, at]
 
 
 ## How far a figure at rest as [param rest] is raised (centimeters, below zero lowered) when turned as [param turns], so the

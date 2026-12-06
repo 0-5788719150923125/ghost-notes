@@ -53,7 +53,7 @@ static func _runs(to: PackedInt32Array, cut: int) -> Array:
 func _clumpy(all: Array, who: String) -> bool:
 	var total := 0
 	var singles := 0
-	for r in all:
+	for r: Variant in all:
 		total += int(r)
 		singles += 1 if int(r) == 1 else 0
 	var mean := float(total) / maxf(float(all.size()), 1.0)
@@ -109,7 +109,7 @@ func _riffles() -> void:
 		var runs := _runs(to, cut)
 		all_runs.append_array(runs)
 		var longest := 0
-		for r in runs.slice(0, runs.size() - 1):
+		for r: Variant in runs.slice(0, runs.size() - 1):
 			longest = maxi(longest, int(r))
 		_ok(longest <= DeckShuffle.RIFFLE_CLUMP, "riffle %d lets go of %d cards at once while the other half still held some"
 			% [seed, longest])
@@ -146,11 +146,11 @@ func _riffles() -> void:
 
 
 func _small_decks() -> void:
-	for n in [0, 1, 2, 3, 5, 22]:
+	for n: Variant in [0, 1, 2, 3, 5, 22]:
 		for seed in range(1, 41):
 			var plan := DeckShuffle._riffle_plan(seed, n)
 			var to: PackedInt32Array = plan["to"]
 			var seen := {}
-			for i in n:
+			for i: Variant in n:
 				seen[to[i]] = true
 			_ok(to.size() == n and seen.size() == n, "a riffle of %d cards (seed %d) lands %d places" % [n, seed, seen.size()])

@@ -1,8 +1,8 @@
-extends SceneTree
+extends Node
 
 ## Every way the Masking editor edits a session tells it, and the frame follows ([member MaskSession.version]; the
 ## frame reads the session's typed copies, never its dictionaries).
-##   godot --headless --path . --script res://tests/masking/mask_frame_check.gd
+##   tests/run_boot_probe.sh tests/masking/mask_frame_check.gd 300
 ##
 ## On a clip and a session of its own, each edit path - a panel field on the selected marker, a field touched with
 ## nothing selected (it plants a marker), Ramp/Damp, the view cycle, the timeline's drag, the region box, delete, undo,
@@ -24,7 +24,7 @@ const UNIFORMS := ["u_threshold", "u_feather", "u_sat_floor", "u_l_count", "u_l_
 	"u_l_stick", "u_l_tint", "u_l_accent", "u_l_tdir", "u_l_region", "u_l_regsoft", "u_fade"]
 
 var _fails: PackedStringArray = []
-var _ed: Node
+var _ed: MaskEditor
 
 
 ## A shell that takes the transport and gives it no room.
@@ -38,17 +38,16 @@ class Stand:
 		pass
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	var path := _fixture()
 	if path.is_empty():
 		print("mask_frame_check: could not build the fixture (is ffmpeg on PATH?)")
-		quit(2)
+		get_tree().quit(2)
 		return
-	root.add_child(Stand.new())
-	# Loaded by path, untyped: a --script test compiles before the autoloads, and the editor names one.
-	_ed = load("res://src/masking/mask_editor.gd").new()
-	root.add_child(_ed)
+	get_tree().root.add_child(Stand.new())
+	_ed = MaskEditor.new()
+	get_tree().root.add_child(_ed)
 	await _frames(1)
 	_ed.open_source(path)
 	await _frames(20)
@@ -58,43 +57,43 @@ func _initialize() -> void:
 
 	print("the markers")
 	_ed._select_marker(s.markers[1])
-	_path("a panel field on the selected marker", func(): _ed._edit("hue_a", 0.55))
-	_path("an effect picked (it bumps the view)", func(): _ed._edit("effect_a", 5.0))
+	_path("a panel field on the selected marker", func() -> void: _ed._edit("hue_a", 0.55))
+	_path("an effect picked (it bumps the view)", func() -> void: _ed._edit("effect_a", 5.0))
 	_ed._selected = null
 	_ed._on_scrub(2.6)
 	await _frames(3)
-	_path("a field touched with nothing selected", func(): _ed._edit("fx_density", 0.8))
-	_path("Damp", func(): _ed._add_marker_at_playhead(1))
-	_path("the view cycle", func(): _ed._cycle_view_mode())
-	var drag := func():
+	_path("a field touched with nothing selected", func() -> void: _ed._edit("fx_density", 0.8))
+	_path("Damp", func() -> void: _ed._add_marker_at_playhead(1))
+	_path("the view cycle", func() -> void: _ed._cycle_view_mode())
+	var drag := func() -> void:
 		_ed._timeline._dragging_marker = s.markers[2]
 		_ed._timeline._drag_marker_to_x(_ed._tview.x_of(0.7))
 		_ed._timeline._dragging_marker = null
 	_path("the timeline's drag", drag)
 	_ed._select_marker(s.markers[0])
 	_path("the region box", _region)
-	_path("delete", func(): _ed._delete_selected())
-	_path("undo", func(): _ed._undo.undo())
-	_path("redo", func(): _ed._undo.redo())
+	_path("delete", func() -> void: _ed._delete_selected())
+	_path("undo", func() -> void: _ed._undo.undo())
+	_path("redo", func() -> void: _ed._undo.redo())
 
 	print("the tracks")
-	var add_track := func():
+	var add_track := func() -> void:
 		s.tracks.append({"video_path": s.video_path, "source_path": s.video_path, "duration": float(CLIP_SECONDS),
 			"clip_in": 0.5, "clip_out": 3.0, "offset": 0.5, "fade_in": 0.2, "fade_out": 0.2, "volume": 1.0})
 		s.changed()
 		_ed._tracks.build_view(0)
 		_ed._tracks.refresh_lanes()
 	_path("a track added, then changed()", add_track)
-	_path("a track's lane", func(): _ed._tracks._track_setter(0, "offset").call(1.0))
+	_path("a track's lane", func() -> void: _ed._tracks._track_setter(0, "offset").call(1.0))
 	_path("its volume knob", _pull_knob)
 	_ed._on_scrub(2.0)
 	await _frames(3)
-	_path("a track split", func(): _ed._tracks._split_track(0))
+	_path("a track split", func() -> void: _ed._tracks._split_track(0))
 	_ed._on_scrub(1.2)
 	await _frames(3)
-	_path("the main clip split", func(): _ed._tracks._split_main())
-	_path("a track deleted", func(): _ed._tracks._delete_track(1))
-	_path("undo of a track edit", func(): _ed._undo.undo())
+	_path("the main clip split", func() -> void: _ed._tracks._split_main())
+	_path("a track deleted", func() -> void: _ed._tracks._delete_track(1))
+	_path("undo of a track edit", func() -> void: _ed._undo.undo())
 
 	print("a marker planted by mask_marker_tool.gd")
 	_marker_tool()
@@ -132,7 +131,7 @@ func _pull_knob() -> void:
 
 ## The region box dragged across the frame, through the overlay's own drag.
 func _region() -> void:
-	var r = _ed._region
+	var r := _ed._region
 	var sz: Vector2 = r._region_overlay.size if r._region_overlay != null else Vector2.ZERO
 	if sz.x <= 0.0 or sz.y <= 0.0:
 		sz = Vector2(320, 180)
@@ -195,8 +194,8 @@ func _pushed(t: float) -> Array:
 	_ed._apply_frame_state(t, t)
 	_ed._apply_main_fade(t)
 	var vals := []
-	for mat in [_ed._mat_main, _ed._mat_inset]:
-		for u in UNIFORMS:
+	for mat: ShaderMaterial in [_ed._mat_main, _ed._mat_inset]:
+		for u: Variant in UNIFORMS:
 			vals.append(mat.get_shader_parameter(u))
 	return vals
 
@@ -206,11 +205,11 @@ func _finish() -> void:
 	print("")
 	if _fails.is_empty():
 		print("mask_frame_check: ALL OK")
-		quit(0)
+		get_tree().quit(0)
 	else:
 		for f in _fails:
 			print("mask_frame_check: FAIL - ", f)
-		quit(1)
+		get_tree().quit(1)
 
 
 func _ok(cond: bool, what: String) -> void:
@@ -221,7 +220,7 @@ func _ok(cond: bool, what: String) -> void:
 
 func _frames(n: int) -> void:
 	for i in n:
-		await process_frame
+		await get_tree().process_frame
 
 
 ## The clip, its sound and the test's own session with four markers on it; the session's path, or "" when ffmpeg is

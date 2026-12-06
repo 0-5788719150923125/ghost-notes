@@ -22,10 +22,10 @@ extends Node
 ##   patch's play is one the synthesizer knows, made ahead by a set it reads; the system prompt names every source and field.
 ## - A WAV is read into frames as written (16-bit stereo): left and right apart, at their levels; the control, not a WAV, none.
 ## - The heard numbers are told in words: an abrupt end says so, a fade says how long.
-## - The Sound card: beside a Voice it plays no song (its Source none, what is composed here grayed saying why, a file's or a
-##   note's song left to lie under the reading) and holds the sound effects; alone, composed (the control). Its part lists one
-##   entry a sound mark, and the Pipeline a row a sound - missing, then made once its file is there. Generate's tip names the
-##   sound effects where there is no song.
+## - The Sound card: beside a Voice it plays no song (none times the note, + Add a song grays what is composed here saying why
+##   and offers a file's or a note's song to lie under the reading) and holds the sound effects; alone, composed (the control).
+##   Its part lists one entry a sound mark, and the Pipeline a row a sound - missing, then made once its file is there.
+##   Generate's tip names who makes the sounds, and no song where there is none.
 ## - Kept: a sound kept is on the library's shelf with its patch and its sound, offered on the Dex's Sounds shelf, and "Use it"
 ##   hands its name to the sound it was opened from; removed, it is gone.
 
@@ -43,7 +43,7 @@ func _ready() -> void:
 	Files.remove_tree(ROOT)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ROOT))
 	var only := OS.get_cmdline_user_args()
-	for part in [_marks, _versions, _design, _rows, _frames, _card, _kept]:
+	for part: Variant in [_marks, _versions, _design, _rows, _frames, _card, _kept]:
 		if only.is_empty() or only.has((part as Callable).get_method()):
 			(part as Callable).call()
 	Files.remove_tree(ROOT)
@@ -171,7 +171,7 @@ func _rows() -> void:
 	# the rows are the set's, which the host reads too: sound.py names its sources and filters from it and holds none
 	var py := FileAccess.get_file_as_string("res://hosts/music/sound.py")
 	var rows: Variant = JSON.parse_string(FileAccess.get_file_as_string(SoundEffects.SET_FILE))
-	var theirs: Array = (rows as Dictionary).get("sources", {}).keys() if rows is Dictionary else []
+	var theirs: Array = ((rows as Dictionary).get("sources", {}) as Dictionary).keys() if rows is Dictionary else []
 	var mine: Array = SoundEffects.SOURCES.keys()
 	theirs.sort()
 	mine.sort()
@@ -185,9 +185,9 @@ func _rows() -> void:
 	var d := SoundDesign.new(SoundEffects.key_of(WORDS), WORDS, "A Night")
 	var sys := WriterChat.system_of(d.about(), true, "sound/designer")
 	var named := true
-	for k in SoundEffects.SOURCES:
+	for k: String in SoundEffects.SOURCES:
 		named = named and sys.contains("- %s (" % k)
-	for k in SoundEffects.FIELDS:
+	for k: String in SoundEffects.FIELDS:
 		named = named and sys.contains("- %s (" % k)
 	_ok(named and sys.contains("A Night") and not sys.contains("{{") and Rules.missing.is_empty(),
 		"the designer's system prompt names every source and field, whole")
@@ -250,14 +250,15 @@ func _card() -> void:
 	add_child(beside)
 	var grayed := true
 	var why := ""
-	for i in beside._source.item_count:
-		var k := String(beside._source.get_item_metadata(i))
+	var offer := beside._add_song.get_popup()
+	for i in offer.item_count:
+		var k := String(SoundCard.KINDS.keys()[i])
 		if k == "composed":
-			why = beside._source.get_item_tooltip(i)
-		grayed = grayed and (beside._source.is_item_disabled(i) == (k != "none" and not SoundCard.UNDER_SOURCES.has(k)))
+			why = offer.get_item_tooltip(i)
+		grayed = grayed and (offer.is_item_disabled(i) == not SoundCard.UNDER_KINDS.has(k))
 	_ok(beside.source() == "none" and beside.playable().is_empty() and not beside._composed() and grayed
 		and why.contains("Voice"),
-		"beside a Voice the card plays no song: its Source none, what is composed here grayed saying why, what lies under a reading left")
+		"beside a Voice the card plays no song: none times the note, what is composed here grayed saying why, what lies under a reading offered")
 	var alone := SoundCard.for_note({"blocks": {"sound": {"source": "composed"}}, "path": note, "folder": folder})
 	add_child(alone)
 	_ok(alone.source() == "composed", "the control: alone, it is composed")
@@ -275,7 +276,8 @@ func _card() -> void:
 	var second: PipelineRow = rows[1]
 	_ok(String(first.state) == "made" and String(second.state) == "missing" and beside.pipeline().missing(),
 		"a sound with its file is made and one never made is missing (%s, %s)" % [first.state, second.state])
-	_ok(beside.pipeline().make_tip().contains("sound effect"), "Generate's tip names the sound effects where there is no song")
+	_ok(beside.pipeline().make_tip().contains("sound designer") and not beside.pipeline().make_tip().contains("song"),
+		"Generate's tip names who makes the sounds, and no song where there is none: %s" % beside.pipeline().make_tip())
 	beside.queue_free()
 	alone.queue_free()
 	Files.remove(note)
@@ -285,7 +287,7 @@ func _card() -> void:
 func _kept() -> void:
 	var key := SoundEffects.key_of(WORDS)
 	var why := SoundLibrary.keep("Can falls", WORDS, SoundEffects.patch_of(key), SoundEffects.wav_path(key))
-	var kept := SoundLibrary.find("Can falls")
+	var kept := SoundLibrary.shelf.find("Can falls")
 	_ok(why.is_empty() and not kept.is_empty() and (kept["patch"] as Dictionary).has("layers")
 		and FileAccess.file_exists(String(kept["wav"])),
 		"a sound kept is on the shelf with its patch and its sound (%s)" % why)
@@ -296,4 +298,5 @@ func _kept() -> void:
 		and shelf.add("kept:Can falls").is_empty() and picked[0] == "Can falls" and not shelf.adds().is_empty(),
 		"it is offered on the Dex's Sounds shelf, heard there, and Use it hands its name to the sound it was opened from")
 	_ok(SoundShelf.new().adds().is_empty(), "the control: the Dex opened on its own offers no Use it")
-	_ok(shelf.act("kept:Can falls", "forget").is_empty() and SoundLibrary.find("Can falls").is_empty(), "removed, it is gone")
+	_ok(shelf.act("kept:Can falls", "forget").is_empty() and SoundLibrary.shelf.find("Can falls").is_empty(),
+		"removed, it is gone")

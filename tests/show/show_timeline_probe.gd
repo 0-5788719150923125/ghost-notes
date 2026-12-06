@@ -101,7 +101,7 @@ func _report(length: float) -> void:
 	_say("")
 	_say("%d cut(s) over %.0fs - one scene every %.1fs on average"
 		% [_cuts.size(), length, length / maxf(1.0, float(_cuts.size()))])
-	for m in _marks:
+	for m: Variant in _marks:
 		var at := float(m)
 		var live := {"t": 0.0, "scene": "(nothing cut yet)"}
 		var ends := length
@@ -116,13 +116,13 @@ func _report(length: float) -> void:
 			% [float(live["t"]), ends, ends - float(live["t"])])
 	_say("")
 	_say("the whole running order:")
-	for c in _cuts:
+	for c: Variant in _cuts:
 		_say("   %8.1fs  %s" % [float(c["t"]), c["scene"]])
 	# The neighborhood of each mark, so a scene that merely started near it is visible too.
-	for m in _marks:
+	for m: Variant in _marks:
 		_say("")
 		_say("cuts within 40s of %.1fs:" % float(m))
-		for c in _cuts:
+		for c: Variant in _cuts:
 			if absf(float(c["t"]) - float(m)) <= 40.0:
 				_say("   %8.1fs  %s" % [float(c["t"]), c["scene"]])
 

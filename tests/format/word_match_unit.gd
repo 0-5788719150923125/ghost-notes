@@ -71,6 +71,6 @@ func _initialize() -> void:
 
 func _run(m: WordMatch, norms: PackedStringArray, heard: Array) -> Array:
 	var out: Array = []
-	for h in heard:
+	for h: Variant in heard:
 		out.append(m.step(String(h), norms))
 	return out

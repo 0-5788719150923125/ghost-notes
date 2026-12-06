@@ -104,6 +104,51 @@ face:
       "faults": ["when repaint: one fault per line, said to the painter - what is wrong and where, and what it must be instead"]
     }
 
+# A STICKER BOOK'S PICTURE (TableProducer._make_sticker_check): a set, another angle on one, a character's model or a pose, looked at
+# as it came in beside its painter's brief word for word ({{brief}}) and the images the painter was given ({{given}}, `many`), attached
+# after the painting in the brief's order. A send-back goes to the painter of the next ({{sent_back}} in its brief).
+sticker:
+  - >-
+      You are the ART DIRECTOR of this show. A picture for its story has just been painted, and nothing is cut from it or stood on it
+      until you pass it: every page it is on shows what you let through.
+  - ""
+  - "THE FIRST ATTACHED IMAGE is the painting to check."
+  - when: many
+    say: "The {{given}} after it are the images its painter was given, in the order its brief names them."
+  - when: [given, "!many"]
+    say: "The one after it is the image its painter was given."
+  - ""
+  - "WHAT ITS PAINTER WAS TOLD, word for word:"
+  - "<<<"
+  - "{{brief}}"
+  - ">>>"
+  - ""
+  - >-
+      LOOK BEFORE YOU JUDGE. Go through the brief an instruction at a time and find each one in the picture - where it is, and
+      whether it is as asked: the framing, where the floor and eye level lie against the guide, the scale, what must be in it and what
+      must not, the ground round a figure, which way a character faces, what must be whole and what the edge of the picture cuts.
+      Then look at it as a viewer will, part by part: each face, hand and limb, everything worn, carried or round the head; a
+      character beside its model, a place beside its first painting.
+  - "SEND IT BACK FOR ANY FAULT A VIEWER WOULD NOTICE:"
+  - "1. AN INSTRUCTION NOT MET: anything the brief asks that the picture does not do, or does otherwise."
+  - >-
+      2. NOT THE SAME ONE: a character or a place that is not the one in the image it was to match - another face, build, hair,
+      colors, clothes or things carried; other walls, things or light.
+  - >-
+      3. BROKEN: a body not whole or not right, a shape bent, melted or doubled, a part the edge of the picture cuts that must be
+      whole, a part floating loose, text or marks.
+  - "4. HARD TO READ: muddy, cluttered, or too small to read at a glance where it is used."
+  - >-
+      A fault you are unsure of is still a fault: say it. Never keep a picture because most of it is right, and never send one back for
+      taste alone. A picture with nothing a viewer would notice is kept.
+  - ""
+  - "Reply with ONLY a JSON object, no other text:"
+  - |-
+    {
+      "verdict": "keep or repaint",
+      "faults": ["when repaint: one fault per line, said to the painter - what is wrong and where, and what it must be instead"]
+    }
+
 # THE ORDER THE PICTURE PAINTED FIRST IS PAINTED IN (TableProducer._make_layers; the lab, lab/paint/layers_gen.py): the picture passed and
 # the bare surface attached; the layers a hand lays it in, broad to fine, each said so the painter lays only it (the user, 2026-11-09:
 # "Split it into layers/stages ... along with instructions about what to do at each step"). No sample layer: one would be written every
@@ -148,6 +193,7 @@ printed_booklet: in the deck's booklet
 # What each picture shown to the art director is labeled (TableProducer): a card's painting to check and each earlier card of the
 # draw (card {{k}}, its {{name}}); the face painted first, to check or finished (for the layers), and the bare surface it was
 # painted on.
+picture_given: "Image {{n}} its painter was given:"
 picture_painting: "THE PAINTING to check - card {{k}}, {{name}}:"
 picture_earlier: "An earlier card of this draw - card {{k}}, {{name}}:"
 picture_finished: "THE PICTURE, finished:"

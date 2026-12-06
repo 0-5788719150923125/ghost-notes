@@ -107,7 +107,7 @@ func _shoot(rect: Rect2, light: OmniLight3D, table: bool, also: Array = []) -> I
 	vp.size = Vector2i(W, H)
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for key in WorldStage.STAGE:
+	for key: Variant in WorldStage.STAGE:
 		vp.set(key, WorldStage.STAGE[key])
 	if not table:
 		vp.positional_shadow_atlas_size = 4096
@@ -149,7 +149,7 @@ func _shoot(rect: Rect2, light: OmniLight3D, table: bool, also: Array = []) -> I
 	deck.material_override = dark
 	deck.position = DECK.get_center()
 	world.add_child(deck)
-	for n in also:
+	for n: Variant in also:
 		world.add_child(n)
 	world.add_child(light)
 	# ...what casts is cut as the table cuts it ([ShadowCasters]): a paraboloid draws a big triangle's depth wrong
@@ -197,7 +197,7 @@ func _pool(lit: Image, off: Image) -> Dictionary:
 	var keys := bins.keys()
 	keys.sort()
 	var prof := PackedFloat32Array()
-	for b in keys:
+	for b: Variant in keys:
 		prof.append(float(bins[b][0]) / float(bins[b][1]))
 	var sq := 0.0
 	var n := 0

@@ -43,7 +43,7 @@ func _run() -> void:
 		["a scalloped awning", {"name": "a", "kind": "awning", "cover": 0.5, "edge": "scalloped", "sway": 0.6}, 4.0],
 		["a parasol", {"name": "p", "kind": "parasol", "at": [-10, -10], "size": 110, "ribs": 8}, 0.0],
 	]
-	for c in cases:
+	for c: Variant in cases:
 		await _case(String(c[0]), sun, c[1] as Dictionary, float(c[2]), c[3] if (c as Array).size() > 3 else {})
 	print("light_screen_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
@@ -94,10 +94,10 @@ func _case(what: String, sun: Dictionary, screen: Dictionary, t: float, force: D
 	rig.fit(0.3)
 	rig.tick(t)
 	# forced on the shader and on the reckoning alike
-	for sc in rig.screens:
-		for k in force:
+	for sc: Variant in rig.screens:
+		for k: Variant in force:
 			((sc as Dictionary)["mat"] as ShaderMaterial).set_shader_parameter(String(k), force[k])
-	for g in rig.geom:
+	for g: Variant in rig.geom:
 		((g as Dictionary)["u"] as Dictionary).merge(force, true)
 	rig.sun.shadow_blur = 0.5
 	rig.sun.directional_shadow_max_distance = 6.0
@@ -111,7 +111,7 @@ func _case(what: String, sun: Dictionary, screen: Dictionary, t: float, force: D
 	var geom: Array = rig.geom
 	# the same screen on another salt: another noise (or, for geometry, a pattern moved off its place)
 	var other := []
-	for g in geom:
+	for g: Variant in geom:
 		var o := (g as Dictionary).duplicate(true)
 		(o["u"] as Dictionary)["salt"] = int((o["u"] as Dictionary)["salt"]) ^ 0x5bd1e995
 		(o["u"] as Dictionary)["edge"] = float((o["u"] as Dictionary)["edge"]) + 0.15
@@ -129,7 +129,7 @@ func _case(what: String, sun: Dictionary, screen: Dictionary, t: float, force: D
 			var cpu := Lights.sunlit(geom, s, p, t)
 			# away from the pattern's edges: the same answer a centimeter round it
 			var clean := true
-			for d in [Vector3(0.012, 0, 0), Vector3(-0.012, 0, 0), Vector3(0, 0, 0.012), Vector3(0, 0, -0.012)]:
+			for d: Variant in [Vector3(0.012, 0, 0), Vector3(-0.012, 0, 0), Vector3(0, 0, 0.012), Vector3(0, 0, -0.012)]:
 				clean = clean and Lights.sunlit(geom, s, p + d, t) == cpu
 			if not clean:
 				continue

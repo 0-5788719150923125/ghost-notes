@@ -18,14 +18,14 @@ var _fails: Array = []
 
 func _init() -> void:
 	var fx := VoiceFX.new()
-	for sev in [0.05, 0.1]:
+	for sev: Variant in [0.05, 0.1]:
 		fx.pad = sev
 		var c := fx._chance(VoiceFX.BASS_ONSET, VoiceFX.BASS_CHANCE)
 		_ok(c == 0.0, "at %.2f a cue can still be taken (summed chance %.4f)" % [sev, c])
 	var dry := _voice()
 	var low := _run(dry, 0.1)
 	var high := _run(dry, 1.0)
-	_ok(low["swells"].is_empty(), "0.1 should be the bed alone, got %d swells" % low["swells"].size())
+	_ok((low["swells"] as Array).is_empty(), "0.1 should be the bed alone, got %d swells" % (low["swells"] as Array).size())
 	_check_swells(high)
 	# Before the first phrase has ended there is no cue, so the two renders are the SAME bed.
 	var a: PackedFloat32Array = low["out"]
@@ -44,12 +44,12 @@ func _init() -> void:
 	_ok(ev > 0.0003, "the events at 1.0 are inaudible (RMS %.5f)" % ev)
 	_ok(ev < vo * 0.25, "the events at 1.0 compete with the voice (RMS %.4f vs voice %.4f)" % [ev, vo])
 	print("ambience_severity_check: 1.0 plays %d swells, events RMS %.4f vs voice %.4f"
-		% [high["swells"].size(), ev, vo])
+		% [(high["swells"] as Array).size(), ev, vo])
 	if _fails.is_empty():
 		print("ambience_severity_check: ALL OK")
 		quit(0)
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("ambience_severity_check: FAIL  " + f)
 		quit(1)
 
@@ -59,7 +59,7 @@ func _check_swells(run: Dictionary) -> void:
 	_ok(swells.size() >= 1, "1.0 answered none of the pitch moves in %ds" % SECS)
 	var bar := int(run["eighth"]) * 8
 	var key := float(run["key"])
-	for sw in swells:
+	for sw: Variant in swells:
 		_ok(int(sw[0]) % bar == 0, "a swell began off the bar line (sample %d, bar %d)" % [sw[0], bar])
 		var semis := 12.0 * log(float(sw[1]) / key) / log(2.0)
 		var pc := posmod(int(round(semis)), 12)

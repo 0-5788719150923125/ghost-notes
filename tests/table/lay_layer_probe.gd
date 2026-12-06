@@ -100,7 +100,7 @@ static func _elements(path: String) -> Array:
 
 static func _skin(ep: TableEpisode) -> Array:
 	var d: Variant = ep.read_json("skin")
-	for g in ((d as Dictionary).get("designs", []) if d is Dictionary else []):
+	for g: Variant in ((d as Dictionary).get("designs", []) if d is Dictionary else []):
 		if g is Dictionary:
 			return (g as Dictionary).get("elements", [])
 	return []

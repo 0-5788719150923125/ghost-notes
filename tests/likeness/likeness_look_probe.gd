@@ -92,14 +92,15 @@ func _run() -> void:
 	var tiles: Array = []
 	var lips := _lips_of(face.still_face)
 	tiles.append(await _pose_mouth(m, vp, [[-1, 1.0]], lips))
-	for c in ["open", "mid", "round", "spread", "pbm", "fv", "w", "sh", "sz", "tdnl", "kg", "r", "th", "h"]:
+	for c: Variant in ["open", "mid", "round", "spread", "pbm", "fv", "w", "sh", "sz", "tdnl", "kg", "r", "th", "h"]:
 		if face.mouths_of.has(c):
 			tiles.append(await _pose_mouth(m, vp, [[int(face.mouths_of[c][0]), 1.0]], lips))
 	_save_row(tiles, "sounds.png", 1.0)
 	# THE EYES: the still's own, half closed, shut
 	var eyes_crop := _eyes_of(face.still_face)
 	var eye_tiles: Array = []
-	for mix in [[[-1, 1.0]], [[int(face.eyes_of.get("half", [-1])[0]), 1.0]], [[int(face.eyes_of.get("closed", [-1])[0]), 1.0]]]:
+	for mix: Variant in [[[-1, 1.0]], [[int(face.eyes_of.get("half", [-1])[0]), 1.0]],
+		[[int(face.eyes_of.get("closed", [-1])[0]), 1.0]]]:
 		m._layer.points = face.vertices(face.still_face, face.target(face.still_face, [[-1, 1.0]], mix))
 		mat.set_shader_parameter("library_on", 1.0)
 		m._layers_of(mat, "m", [[-1, 1.0]])
@@ -157,7 +158,7 @@ func _play_take(sz: Vector2i) -> void:
 	var phones: Array = (t as Dictionary).get("phones", [])
 	var duration := float((t as Dictionary).get("duration", 0.0))
 	if duration <= 0.0:
-		for p in phones:
+		for p: Variant in phones:
 			duration = maxf(duration, float((p as Dictionary)["t1"]))
 		duration += 1.0
 	var m := await _format(sz)
@@ -197,7 +198,7 @@ func _crop_of(face: PackedVector2Array) -> Rect2i:
 ## Round the lips of [param face].
 func _lips_of(face: PackedVector2Array) -> Rect2i:
 	var r := Rect2(face[61], Vector2.ZERO)
-	for i in [61, 291, 0, 17, 13, 14, 152]:
+	for i: Variant in [61, 291, 0, 17, 13, 14, 152]:
 		r = r.expand(face[i])
 	var w := r.size.x * 2.0
 	return Rect2i(Vector2i(r.get_center() - Vector2(w * 0.5, w * 0.4)), Vector2i(int(w), int(w * 0.8)))
@@ -206,7 +207,7 @@ func _lips_of(face: PackedVector2Array) -> Rect2i:
 ## Round both eyes of [param face].
 func _eyes_of(face: PackedVector2Array) -> Rect2i:
 	var r := Rect2(face[33], Vector2.ZERO)
-	for i in [33, 133, 263, 362, 159, 145, 386, 374]:
+	for i: Variant in [33, 133, 263, 362, 159, 145, 386, 374]:
 		r = r.expand(face[i])
 	return Rect2i(Vector2i(r.position - r.size * Vector2(0.15, 1.2)), Vector2i(r.size * Vector2(1.3, 3.4)))
 
@@ -214,12 +215,12 @@ func _eyes_of(face: PackedVector2Array) -> Rect2i:
 func _save_row(imgs: Array, name: String, k: float) -> void:
 	var h := 0
 	var w := 0
-	for i in imgs:
+	for i: Variant in imgs:
 		h = maxi(h, (i as Image).get_height())
 		w += (i as Image).get_width()
 	var row := Image.create(w, h, false, Image.FORMAT_RGB8)
 	var x := 0
-	for i in imgs:
+	for i: Variant in imgs:
 		var img := i as Image
 		img.convert(Image.FORMAT_RGB8)
 		row.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(x, 0))

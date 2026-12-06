@@ -53,7 +53,7 @@ func _init() -> void:
 		quit(0)
 	else:
 		print("subprocess_pact_check: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 		quit(1)
 
@@ -195,7 +195,7 @@ func _echo_half() -> void:
 	catch.lock.lock()
 	var said := catch.said.duplicate()
 	catch.lock.unlock()
-	for want in ["OUT [parity] parity out", "ERR [parity] parity err", "OUT [parity] parity tick 1",
+	for want: Variant in ["OUT [parity] parity out", "ERR [parity] parity err", "OUT [parity] parity tick 1",
 			"OUT [parity] parity tick 2", "OUT [parity] parity last"]:
 		_check(said.has(want), "the log has `%s`" % want)
 	_check(loose > 0 and not said.any(func(l: String) -> bool: return l.contains("parity loose")),
@@ -263,7 +263,7 @@ func _mark_half() -> void:
 	Subprocess.reap_all()
 	_check(not _running(ob), "reap_all() took b's orphan, though only b was registered")
 	_check(_running(ol), "CONTROL: a detached child's orphan carries no mark and survives the reap")
-	for p in [ol, loose, oa, ob]:
+	for p: Variant in [ol, loose, oa, ob]:
 		if _running(p):
 			OS.kill(p)
 	for p in files:
@@ -316,7 +316,7 @@ func _pact_half() -> void:
 	_check(_gone_within(bound_orphan), "the bound child's ORPHAN died too: the guardian swept the mark")
 	_check(_running(loose_orphan), "the detached child's orphan survived - so the mark is what found the other")
 	# Leave nothing behind, whichever way the checks went.
-	for p in [loose, bound, loose_orphan, bound_orphan, loose_shell, kid]:
+	for p: Variant in [loose, bound, loose_orphan, bound_orphan, loose_shell, kid]:
 		if p > 0 and _running(p):
 			OS.kill(p)
 	Files.remove(PID_FILE)
@@ -356,7 +356,7 @@ func _gone_within(pid: int) -> bool:
 
 func _orphan_files(names: Array) -> PackedStringArray:
 	var out := PackedStringArray()
-	for n in names:
+	for n: Variant in names:
 		var p := OS.get_temp_dir().path_join("subprocess_pact_check_orphan_%s.txt" % n)
 		Files.remove(p)
 		out.append(p)

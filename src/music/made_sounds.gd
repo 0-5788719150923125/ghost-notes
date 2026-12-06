@@ -5,18 +5,13 @@ class_name MadeSounds
 ## makes ([ShowSounds]) an entry ([EntryCard]) - what it is, what it is now, and opened, Test (heard alone) and, where the show
 ## can change it, Refine… (a conversation with a writer, [TextRefine], [method ShowSounds.chat_of]); where the show sets one, its
 ## Level and Muffle, and the same for all of them at once, heard at once ([method ShowSounds.level_of]). Its × stands grayed: a
-## show's sound is there because the show makes it, and making it again is its row's on the Pipeline card. Read again each second
-## while it is shown, and rebuilt only when what it lists changed.
+## show's sound is there because the show makes it, and making it again is its row's on the Pipeline card. Read again when a show
+## says its sounds changed ([signal ShowSounds.changed]) or work began or ended ([WorkWatch]), and rebuilt only when what it lists
+## changed.
 
-## How often what it lists is read again (s).
-const EVERY := 1.0
-## A sound's Level, least and most (dB); its Muffle as the Test hears it - the low-pass's corner unmuffled and fully muffled (Hz,
-## as the show's own); and the Test's own bus.
+## A sound's Level, least and most (dB).
 const LEVEL_LEAST := -30.0
 const LEVEL_MOST := 12.0
-const MUFFLE_FROM := 9000.0
-const MUFFLE_TO := 450.0
-const TEST_BUS := &"MadeSoundsTest"
 ## A sound's Level and Muffle ([method _levels_row]), the `%s` in each blurb what they change.
 const LEVEL_ROWS := {
 	"db": {"type": "level", "label": "Level", "min": LEVEL_LEAST, "max": LEVEL_MOST,
@@ -27,7 +22,7 @@ const LEVEL_ROWS := {
 
 var _sources := Callable()      # () -> Array of ShowSounds
 var _stamp := "-"               # what is listed, by key and line: rebuilt only when that changes
-var _since := EVERY
+var _owed := false              # read again at the end of this frame
 var _list: VBoxContainer
 var _player: AudioStreamPlayer
 var _playing := ""               # the key heard now
@@ -43,34 +38,43 @@ func _init() -> void:
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
 	add_child(_list)
-	_player = AudioStreamPlayer.new()
+	_player = Mixer.player(&"alone", self)
 	_player.finished.connect(func() -> void:
+		Mixer.muffle(&"alone", 0.0)
 		_playing = ""
-		_stamp = "-")
-	add_child(_player)
+		_stamp = "-"
+		_owe())
 	visible = false
 
 
 ## Where its sounds come from: [param sources] () -> an Array of [ShowSounds].
 func follow(sources: Callable) -> void:
 	_sources = sources
+	WorkWatch.follow(_owe)
 	refresh()
 
 
-func _process(delta: float) -> void:
-	_since += delta
-	if _since >= EVERY:
-		refresh()
+## Read again once, at the end of this frame: a show's sounds or its work moved.
+func _owe() -> void:
+	if not _owed:
+		_owed = true
+		_owed_now.call_deferred()
+
+
+func _owed_now() -> void:
+	_owed = false
+	refresh()
 
 
 ## What the shows make now, read again: rebuilt only when it changed. Whether there is any.
 func refresh() -> bool:
-	_since = 0.0
 	var groups: Array = []
 	var parts := PackedStringArray([_playing])
 	for s: Variant in (_sources.call() if _sources.is_valid() else []):
 		if not (s is ShowSounds):
 			continue
+		if not (s as ShowSounds).changed.is_connected(_owe):
+			(s as ShowSounds).changed.connect(_owe)
 		var list: Array = (s as ShowSounds).sounds()
 		if list.is_empty():
 			continue
@@ -158,26 +162,14 @@ func _levels_row(src: ShowSounds, key: String, title: String, what: String) -> C
 	return box
 
 
-## The Test player heard as sound [param key] is: its level and every sound's, through its muffle and every sound's (the Test's
-## own bus, [constant TEST_BUS], a low-pass on it).
+## The Test player heard as sound [param key] is: its level and every sound's, through its muffle and every sound's (the
+## mixer's track for what is heard alone, muffled, [method Mixer.muffle]).
 func _tone_test(key: String) -> void:
 	var src: ShowSounds = _sources_of.get(key)
 	var own: Dictionary = src.level_of(key) if src != null else {}
 	var all: Dictionary = src.level_of("") if src != null else {}
 	_player.volume_db = float(own.get("db", 0.0)) + float(all.get("db", 0.0))
-	var m := clampf(float(own.get("muffle", 0.0)) + float(all.get("muffle", 0.0)), 0.0, 1.0)
-	var bus := AudioServer.get_bus_index(TEST_BUS)
-	if bus < 0:
-		AudioServer.add_bus()
-		bus = AudioServer.bus_count - 1
-		AudioServer.set_bus_name(bus, TEST_BUS)
-		AudioServer.set_bus_send(bus, "Master")
-		AudioServer.add_bus_effect(bus, AudioEffectLowPassFilter.new())
-	var lp := AudioServer.get_bus_effect(bus, 0) as AudioEffectLowPassFilter
-	if lp != null:
-		lp.cutoff_hz = MUFFLE_FROM * pow(MUFFLE_TO / MUFFLE_FROM, m)
-	AudioServer.set_bus_effect_enabled(bus, 0, m > 0.001)
-	_player.bus = TEST_BUS
+	Mixer.muffle(&"alone", clampf(float(own.get("muffle", 0.0)) + float(all.get("muffle", 0.0)), 0.0, 1.0))
 
 
 ## Sound [param key]'s Refine… as a toggle, docked beside the card ([RefineDock]); [param button] pressed while it is open.
@@ -196,6 +188,7 @@ func _refine(key: String, name: String, button: BaseButton) -> void:
 func test_sound(key: String) -> void:
 	if _playing == key:
 		_player.stop()
+		Mixer.muffle(&"alone", 0.0)
 		_playing = ""
 		_stamp = "-"
 		refresh()
@@ -215,4 +208,5 @@ func test_sound(key: String) -> void:
 ## Whatever is heard stopped.
 func stop() -> void:
 	_player.stop()
+	Mixer.muffle(&"alone", 0.0)
 	_playing = ""

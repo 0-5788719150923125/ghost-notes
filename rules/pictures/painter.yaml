@@ -49,7 +49,7 @@ prompt:
     say: "STYLE (applies to every illustration in this book): {{style}}"
   - each: groups
     say: >-
-      {{#refs}}REFERENCES{{/refs}}{{#model}}ON MODEL{{/model}}{{#earlier}}EARLIER PICTURES{{/earlier}}
+      {{#refs}}REFERENCES{{/refs}}{{#model}}ON MODEL{{/model}}{{#earlier}}EARLIER PICTURES{{/earlier}}{{#guide}}GUIDE{{/guide}}
       ({{#only}}the{{/only}}{{#first}}the first{{/first}}{{#next}}the next{{/next}}{{#last}}the last{{/last}} {{n}} attached
       image{{^one}}s{{/one}}): {{text}}
   # A sketch may be labeled where its description says so; a picture never is.
@@ -159,3 +159,9 @@ on_model: >-
   The model sheets of who and what this picture shows. Draw each one that appears exactly as it is on its sheet - face, build,
   hair, clothes, colors and proportions - in whichever view the moment needs. Do NOT copy a sheet's layout, its row of drawings
   or its plain ground.
+
+# What a guide attached last is (a request's `guide`), where the request says nothing of its own.
+on_guide: >-
+  A guide drawn for this picture: plain figures standing exactly as the drawings must stand. Paint the subject over them, each
+  drawing where a figure is, as big, turned the same way and seen from the same side; the guide's plain look, its colors and its
+  ground are never copied.

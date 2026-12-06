@@ -373,11 +373,32 @@ game_set:
       THE PICTURE: a SET for the pictures of a story - {{name}}: {{looks}}. Drawn by the people who make this show: {{art}}
   - >-
       The place itself, EMPTY: nobody in it - no person, no creature, no figure, nothing held - only the place and what is always in it.
-      Seen from eye level, as a stage set is seen from the front row: its floor or ground runs across the lower third of the picture,
-      open and clear, so people can be stood on it near and far; the walls, the furniture and the far distance above and behind that.
-      Nothing big in the foreground cuts across the picture. Wide, calm and simple enough to be read at a glance behind people stood
-      in front of it, with its own light. The whole picture, edge to edge.{{^own_hand}} Its colors: {{palette}}.{{/own_hand}}
+      Seen as a stage set is seen from the front row, its floor or ground open and clear, so people can be stood on it near and far;
+      the walls, the furniture and the far distance above and behind that. Nothing big in the foreground cuts across the picture. Wide,
+      calm and simple enough to be read at a glance behind people stood in front of it, with its own light. The whole picture, edge to
+      edge.{{^own_hand}} Its colors: {{palette}}.{{/own_hand}}
+  - include: stage_guide
+  - include: sent_back
   - "FORMAT: LANDSCAPE 3:2 (1536x1024). No text, no lettering, no border, no watermark, no signature."
+
+# SENT BACK (TableProducer._land_check): what the art director found wrong with this picture's earlier paintings, each fault once.
+sent_back:
+  - when: sent_back
+    say: "THIS PICTURE WAS PAINTED BEFORE, and the art director sent it back for:"
+  - each: sent_back
+    say: "  - {{it}}"
+  - when: sent_back
+    say: "Paint it again with every one of these put right, and everything else as asked."
+
+# Where a set's floor lies, as the guide attached last draws it (StickerBook.stage_guide): people are stood on the picture there.
+stage_guide:
+  - >-
+      THE LAST ATTACHED IMAGE is a GUIDE to where the camera stands, a plain diagram that is never painted itself: the gray line across
+      it is eye level ({{eye_level}} of the way down) - where the far floor or ground meets the walls, the land or the sky; everything
+      shaded below it is floor or ground, and the thin lines on it show it receding; the dark line ({{stand_line}} of the way down) is
+      where people stand in the middle of the scene, and a grown person standing on it is {{person_tall}} of the picture's height tall.
+      Paint the place so its floor lies exactly where the guide shades it and its eye level is exactly on that line, everything in it
+      at that person's scale - a door as tall as a door is to them. No line, shading or mark of the guide appears in the picture.
 
 game_model:
   - include: head
@@ -387,15 +408,18 @@ game_model:
       make this show: {{art}}
   - >-
       ONE character, whole, from the top of its head to its feet, standing as this person stands, turned a little toward the RIGHT side
-      of the page, whatever it always carries held as it carries it, its mouth closed and its face in the expression it wears most;
+      of the page, {{#carried}}its hands empty{{/carried}}{{^carried}}whatever it always carries held as it carries it{{/carried}}, its mouth closed and its face in the expression it wears most;
       big in the frame, its head near the top and its feet near the bottom. A DESIGNED cartoon character, not a generic figure: a
       silhouette nobody else in the show has, shapes and proportions pushed to say who it is (its build, its posture, its one or two
       features a person would draw first), and only the detail that reads at a glance. Every picture of this character is drawn from
       this one, so it is clear and complete: its face, build, clothes and colors.
+  - when: carried
+    say: "WHAT IT CARRIES, worn on its body exactly where and on the side each says (its own left and right), never in a hand, so every picture of it keeps each thing there:\n{{carried}}"
   - >-
       ON A FLAT MAGENTA GROUND: everything round the character is one flat, even, pure bright magenta (#FF00FF), edge to edge, like a
       chroma-key screen - no paper texture, no shadow, no floor, no ground line, no other thing. The character itself is drawn exactly in the hand
       above, its own colors and its own paper inside its outline; only the ground round it is magenta. That magenta appears nowhere in the character itself.
+  - include: sent_back
   - "FORMAT: PORTRAIT 2:3 (1024x1536). No text, no lettering, no border, no watermark, no signature."
 
 game_pose:
@@ -425,6 +449,7 @@ game_pose:
       ON A FLAT MAGENTA GROUND: everything round the character is one flat, even, pure bright magenta (#FF00FF), edge to edge, like a
       chroma-key screen - no paper texture, no shadow, no floor, no ground line, no other thing, nothing else in the picture. The character itself
       is drawn exactly in the hand above, its own colors and its own paper inside its outline. That magenta appears nowhere in the character itself.
+  - include: sent_back
   - "FORMAT: PORTRAIT 2:3 (1024x1536). No text, no lettering, no border, no watermark, no signature."
 
 game_thing:
@@ -439,6 +464,7 @@ game_thing:
       ON A FLAT MAGENTA GROUND: everything round the thing is one flat, even, pure bright magenta (#FF00FF), edge to edge, like a
       chroma-key screen - no paper texture, no shadow, no table, no ground line. The thing itself is drawn exactly in the hand above, its own colors
       and its own paper inside its outline. That magenta appears nowhere in the thing itself.
+  - include: sent_back
   - "FORMAT: SQUARE 1:1 (1024x1024). No text, no lettering, no border, no watermark, no signature."
 
 # Another ANGLE of a set (StickerPoses.ANGLES): the same place as its first painting, attached, seen from elsewhere - so a scene is cut
@@ -450,12 +476,14 @@ game_angle:
       THE PICTURE: the same SET as the attached image - {{name}}: {{looks}} - {{angle}}. Drawn by the people who make this show: {{art}}
   - when: has_model
     say: >-
-      THE ATTACHED IMAGE is this place as it was first painted: keep everything in it exactly - its walls, floor, things, light, colors
-      and hand - and show it from this other view. Nothing is added that is not in it, and nothing in it changes.
+      THE FIRST ATTACHED IMAGE is this place as it was first painted: keep everything in it exactly - its walls, floor, things, light,
+      colors and hand - and show it from this other view. Nothing is added that is not in it, and nothing in it changes.
   - >-
-      The place itself, EMPTY: nobody in it - no person, no creature, no figure, nothing held. Seen from eye level, its floor or ground
-      across the lower third of the picture, open and clear, so people can be stood on it; nothing big in the foreground cuts across the
-      picture. The whole picture, edge to edge.{{^own_hand}} Its colors: {{palette}}.{{/own_hand}}
+      The place itself, EMPTY: nobody in it - no person, no creature, no figure, nothing held. Its floor or ground open and clear, so
+      people can be stood on it; nothing big in the foreground cuts across the picture. The whole picture, edge to edge.{{^own_hand}}
+      Its colors: {{palette}}.{{/own_hand}}
+  - include: stage_guide
+  - include: sent_back
   - "FORMAT: LANDSCAPE 3:2 (1536x1024). No text, no lettering, no border, no watermark, no signature."
 
 # The canvas's edges, as a back is told where its cut runs ({{cut_where}}) and which it leaves whole ({{whole_where}};

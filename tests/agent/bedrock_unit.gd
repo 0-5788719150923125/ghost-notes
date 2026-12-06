@@ -36,7 +36,7 @@ const ACCOUNT := "123456789012"
 
 
 func _init() -> void:
-	for check in [_catalog, _region, _writer, _writer_retries, _tools, _painter, _steps]:
+	for check: Callable in [_catalog, _region, _writer, _writer_retries, _tools, _painter, _steps]:
 		if not bool(check.call()):
 			_ok(false, "a check stopped part way (script error?)")
 	print("bedrock_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
@@ -170,7 +170,7 @@ func _catalog() -> bool:
 	# kept a week, for the region asked; listed Amazon first
 	var now := int(Time.get_unix_time_from_system())
 	var region := Catalog.region()
-	for case in [[region, now, true, "this region, today"], ["xx-nowhere-1", now, false, "another region"],
+	for case: Variant in [[region, now, true, "this region, today"], ["xx-nowhere-1", now, false, "another region"],
 			[region, now - 8 * 86400, false, "eight days old"]]:
 		_with_catalog(Catalog.build(d[0], d[1], d[2], String(case[0]), int(case[1])), func() -> void:
 			_ok(Catalog.fresh().is_empty() != bool(case[2]), "the saved catalog is %s: %s"
@@ -196,7 +196,7 @@ func _region() -> bool:
 	print("the region")
 	var names := ["AWS_REGION", "AWS_DEFAULT_REGION", "AWS_CONFIG_FILE", "AWS_PROFILE", "AWS_DEFAULT_PROFILE"]
 	var was := {}
-	for n in names:
+	for n: Variant in names:
 		was[n] = OS.get_environment(n)
 		OS.unset_environment(n)
 	var cfg := _scratch().path_join("config")
@@ -209,7 +209,7 @@ func _region() -> bool:
 	_ok(Catalog.region() == "us-west-2", "AWS_DEFAULT_REGION over the config file")
 	OS.set_environment("AWS_REGION", "ca-central-1")
 	_ok(Catalog.region() == "ca-central-1", "AWS_REGION over everything")
-	for n in names:
+	for n: Variant in names:
 		if String(was[n]).is_empty():
 			OS.unset_environment(n)
 		else:
@@ -236,6 +236,24 @@ func _writer() -> bool:
 	_ok(String(m["shown"]).begins_with("[picture: Card 1 (turned over, as it lies) - card.png]"), "the record lists the picture")
 	_ok(not String(TextGen.Bedrock.compose({"prompt": "x", "images": [{"path": path + ".missing"}]})["error"]).is_empty(),
 		"an unreadable picture stops the run")
+	# ...one looked at for its faults sent large by every writer: Bedrock's block, Claude's message, the picture Codex is handed
+	var look := {"prompt": "Look.", "dir": _scratch(), "images": [{"path": path, "label": "Sheet:", "flip": false,
+		"edge": TextGen.LOOK_EDGE}]}
+	var by_bedrock := String(((((TextGen.Bedrock.compose(look)["content"] as Array)[1] as Dictionary)["image"] as Dictionary)
+		["source"] as Dictionary)["bytes"])
+	var said: Variant = JSON.parse_string(String(TextGen.Claude.compose(look)["input"]))
+	var by_claude := String((((((said as Dictionary)["message"] as Dictionary)["content"] as Array)[1] as Dictionary)
+		["source"] as Dictionary)["data"]) if said is Dictionary else ""
+	var longest := PackedInt32Array()
+	for b64: String in [by_bedrock, by_claude]:
+		var im := Image.new()
+		var read := im.load_jpg_from_buffer(Marshalls.base64_to_raw(b64)) == OK
+		longest.append(maxi(im.get_width(), im.get_height()) if read else 0)
+	var for_codex: Array = TextGen.Codex.compose(look)["pictures"]
+	_ok(Array(longest) == [TextGen.LOOK_EDGE, TextGen.LOOK_EDGE] and not for_codex.is_empty()
+		and int((for_codex[0] as Dictionary).get("edge", 0)) == TextGen.LOOK_EDGE,
+		"a picture looked at for its faults goes at %d px on its long edge to every writer (control above: %d): %s"
+		% [TextGen.LOOK_EDGE, TextGen.PICTURE_EDGE, longest])
 	var req := TextGen.Bedrock.request("us.amazon.nova-pro-v1:0", "SYSTEM-SECRET", [{"text": "PROMPT-SECRET"}], 4096)
 	_ok(String(req["modelId"]) == "us.amazon.nova-pro-v1:0" and String(((req["system"] as Array)[0] as Dictionary)["text"])
 		== "SYSTEM-SECRET"
@@ -338,7 +356,7 @@ func _tools() -> bool:
 	var specs: Array = job.get("tools", [])
 	_ok(specs.size() == 2 and String(((specs[0] as Dictionary)["toolSpec"] as Dictionary)["name"]) == "echo"
 		and String(((specs[1] as Dictionary)["toolSpec"] as Dictionary)["description"]) == "picture"
-		and ((specs[0] as Dictionary)["toolSpec"] as Dictionary)["inputSchema"]["json"]["properties"].has("say"),
+		and (((specs[0] as Dictionary)["toolSpec"] as Dictionary)["inputSchema"]["json"]["properties"] as Dictionary).has("say"),
 		"the tools as toolSpecs, a tool with no words named by its name")
 	_ok(String(job["system"]).begins_with("SYSTEM") and String(job["system"]).ends_with("TOOLS-SAY"),
 		"the toolset's own words follow the system prompt")

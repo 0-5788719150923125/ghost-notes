@@ -72,7 +72,7 @@ func _golden() -> void:
 		"desk_crowded": _desk(_desk_crowded(), 1.0),
 		"desk_restarted": _desk(_desk_shots(), 1.5, 2.5),
 	}
-	for key in GOLDEN:
+	for key: Variant in GOLDEN:
 		var buf: PackedVector2Array = made[key]
 		var want: Array = GOLDEN[key]
 		var got := _hash(buf)
@@ -203,7 +203,8 @@ static func _desk_shots() -> Array:
 	var plan: Array = []
 	var k := 0.1
 	var i := 0
-	for what in ["flip", "snap", "lay", "key", "space", "enter", "dtmf", "chime", "pad", "sent", "ping", "echo", "tick", "alarm",
+	for what: Variant in ["flip", "snap", "lay", "key", "space", "enter", "dtmf", "chime", "pad", "sent", "ping", "echo", "tick",
+		"alarm",
 		"alarm_hi",
 			"toggle", "thud", "lift", "crt", "breaker", "power_on", "click", "detent", "lamp", "tear", "key", "key"]:
 		plan.append({"t": k, "what": what, "digit": i % 10, "at": Vector3(-0.6 + 0.1 * float(i % 12), 0.76, 0.0)})
@@ -236,7 +237,7 @@ static func _middle(_where: Vector3) -> Vector2:
 
 func _caps() -> void:
 	var kept := {}
-	for caps in [Vector2i(2, 1), Vector2i(3, 2)]:
+	for caps: Variant in [Vector2i(2, 1), Vector2i(3, 2)]:
 		var kit := SynthVoices.new(22050, caps.x, caps.y, 5, _middle)
 		for k in 3:
 			kit.sine(440.0 * (k + 1), 0.5, 0.1, Vector2(0.7, 0.7))

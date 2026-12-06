@@ -21,6 +21,8 @@ const ROOT := "user://handheld_check"
 var _fails: Array = []
 
 
+const App := preload("res://tests/app_reach.gd")
+
 func _ready() -> void:
 	_run.call_deferred()
 
@@ -115,8 +117,8 @@ func _settings() -> void:
 	_ok(trimmed, "the Android preset leaves out the hosts, masks, feedback, build, tests, next and docs")
 
 
-func _boot() -> Node:
-	var main: Node = preload("res://scenes/main.tscn").instantiate()
+func _boot() -> App.Main:
+	var main := App.made()
 	add_child(main)
 	await _frames(8)
 	return main
@@ -152,6 +154,6 @@ func _report() -> void:
 		get_tree().quit(0)
 		return
 	print("handheld_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)

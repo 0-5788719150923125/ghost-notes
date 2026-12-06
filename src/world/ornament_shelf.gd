@@ -1,7 +1,7 @@
-extends ShelfSection
+extends KeptShelf
 class_name OrnamentShelf
 
-## OrnamentShelf - the ornaments and textures kept in the library on the Dex's shelves ([DexWindow], [OrnamentLibrary];
+## OrnamentShelf - the ornaments and textures kept in the library on the Dex's shelves ([KeptShelf], [OrnamentLibrary];
 ## next/library.md), under Surfaces. A tile on each shelf makes a new one: Make… opens its Refine… window ([OrnamentDesign]),
 ## where the author says what it is and a designer writes it, renders it and shows it. Each kept one shows its swatch ([method
 ## OrnamentLibrary.swatch]), its words and which version is used; Refine… asks for a change, ‹ and › step through its versions
@@ -15,6 +15,10 @@ const SHELVES := [{"key": "kept", "label": "Ornaments",
 var pictures := PropPictures.new()
 
 
+func _init() -> void:
+	super(OrnamentLibrary.shelf)
+
+
 func title() -> String:
 	return "Ornaments and textures"
 
@@ -23,43 +27,41 @@ func category() -> String:
 	return "Surfaces"
 
 
-func version() -> int:
-	return OrnamentLibrary.version
-
-
 func shelves() -> Array:
 	return SHELVES
 
 
 func offers() -> Array:
-	var out: Array = [{"key": "new", "name": "A new ornament", "shelf": "kept",
+	return [{"key": "new", "name": "A new ornament", "shelf": "kept",
 		"line": "Say what it is: a designer writes it, renders it and shows it to you.",
 		"tip": "Make an ornament from your words. Each version the designer makes is kept; the one shown is used.",
 		"verbs": [{"key": "make", "label": "Make…", "tip": "Open a conversation with a designer about a new ornament."}]},
 		{"key": "new_texture", "name": "A new texture", "shelf": "textures",
 		"line": "Say what it is like to the touch: a designer writes it, renders it on a bowl and a block and shows it to you.",
 		"tip": "Make a texture from your words - grain, pits, cracks, weave, scales. Each version the designer makes is kept; the one shown is used.",
-		"verbs": [{"key": "make", "label": "Make…", "tip": "Open a conversation with a designer about a new texture."}]}]
-	for e: Variant in OrnamentLibrary.entries():
-		var ed: Dictionary = e
-		var name := String(ed["name"])
-		var n := (ed["versions"] as Array).size()
-		var used := int(ed["used"])
-		var busy := OrnamentDesign._open.has(name) and (OrnamentDesign._open[name] as OrnamentDesign).busy()
-		var line := String(ed["words"]).left(80)
-		line += ("  ·  " if not line.is_empty() else "") + ("version %d of %d" % [used + 1, n] if n > 0 else "nothing made yet")
-		if busy:
-			line += "  ·  the designer is at work"
-		var texture := String(ed["kind"]) == OrnamentLibrary.TEXTURE
-		out.append({"key": "kept:" + name, "name": name, "named": true, "shelf": "textures" if texture else "kept", "line": line,
-			"tip": String(ed["words"]), "picture": _picture(String(ed["code"]), String(ed["kind"])),
-			"verbs": [{"key": "refine", "label": "Refine…",
-				"tip": "Ask the designer for a change: a new version, kept beside the others.",
-				"pressed": OrnamentDesign.open_now(name)},
-				{"key": "older", "label": "‹", "tip": "Use the version before this one.", "off": used <= 0},
-				{"key": "newer", "label": "›", "tip": "Use the version after this one.", "off": used >= n - 1},
-				{"key": "forget", "label": "Remove", "tip": "Take it out of your library, to the trash. A prop wearing it by its name keeps the version it wore last." if texture else "Take it out of your library, to the trash. A prop wearing it by its name wears none."}]})
-	return out
+		"verbs": [{"key": "make", "label": "Make…", "tip": "Open a conversation with a designer about a new texture."}]}] \
+		+ super.offers()
+
+
+func offer(e: Dictionary) -> Dictionary:
+	var name := String(e["name"])
+	var n := (e["versions"] as Array).size()
+	var used := int(e["used"])
+	var line := String(e["words"]).left(80)
+	line += ("  ·  " if not line.is_empty() else "") + ("version %d of %d" % [used + 1, n] if n > 0 else "nothing made yet")
+	if _busy(name):
+		line += "  ·  the designer is at work"
+	return {"shelf": "textures" if String(e["kind"]) == OrnamentLibrary.TEXTURE else "kept", "line": line,
+		"tip": String(e["words"]), "picture": _picture(String(e["code"]), String(e["kind"])),
+		"verbs": [{"key": "refine", "label": "Refine…", "pressed": OrnamentDesign.open_now(name),
+			"tip": "Ask the designer for a change: a new version, kept beside the others."},
+			{"key": "older", "label": "‹", "tip": "Use the version before this one.", "off": used <= 0},
+			{"key": "newer", "label": "›", "tip": "Use the version after this one.", "off": used >= n - 1}]}
+
+
+func forget_tip(e: Dictionary) -> String:
+	return "Take it out of your library, to the trash. " + ("A prop wearing it by its name keeps the version it wore last."
+		if String(e["kind"]) == OrnamentLibrary.TEXTURE else "A prop wearing it by its name wears none.")
 
 
 func act(key: String, verb: String) -> String:
@@ -69,9 +71,10 @@ func act(key: String, verb: String) -> String:
 			return "this session cannot write the library"
 		OrnamentDesign.of(name).open()
 		return ""
-	if not key.begins_with("kept:"):
-		return "nothing here does that"
-	var name := key.substr(5)
+	return super.act(key, verb)
+
+
+func act_on(name: String, verb: String) -> String:
 	var e := OrnamentLibrary.find(name)
 	if e.is_empty():
 		return "%s is not in the library" % name
@@ -80,25 +83,32 @@ func act(key: String, verb: String) -> String:
 			OrnamentDesign.of(name).toggle()
 			return ""
 		"older", "newer":
-			var i := int(e["used"]) + (-1 if verb == "older" else 1)
-			var err := OrnamentLibrary.use_version(name, i)
-			if err.is_empty() and OrnamentDesign._open.has(name) and not (OrnamentDesign._open[name] as OrnamentDesign).busy():
+			var err := OrnamentLibrary.use_version(name, int(e["used"]) + (-1 if verb == "older" else 1))
+			if err.is_empty() and OrnamentDesign._open.has(name) and not _busy(name):
 				(OrnamentDesign._open[name] as OrnamentDesign).draft = OrnamentLibrary.code_of(name)
 			return err
-		"forget":
-			OrnamentDesign.forget(name)
-			return OrnamentLibrary.remove(name)
 	return "nothing here does that"
 
 
-func rename(key: String, new_name: String) -> String:
-	if not key.begins_with("kept:"):
-		return "only a kept ornament or texture can be renamed"
-	var name := key.substr(5)
-	if OrnamentDesign._open.has(name) and (OrnamentDesign._open[name] as OrnamentDesign).busy():
+func forget(name: String) -> String:
+	OrnamentDesign.forget(name)
+	return super.forget(name)
+
+
+func renames() -> bool:
+	return true
+
+
+func renamed(name: String, to: String) -> String:
+	if _busy(name):
 		return "the designer is at work on it: rename it once it is done"
 	OrnamentDesign.forget(name)
-	return OrnamentLibrary.rename(name, new_name)
+	return OrnamentLibrary.rename(name, to)
+
+
+## Whether a designer is at work on the one called [param name].
+static func _busy(name: String) -> bool:
+	return OrnamentDesign._open.has(name) and (OrnamentDesign._open[name] as OrnamentDesign).busy()
 
 
 func pictures_from() -> Object:
@@ -106,9 +116,9 @@ func pictures_from() -> Object:
 
 
 func picture(key: String) -> Variant:
-	if not key.begins_with("kept:"):
+	if not key.begins_with(KEPT):
 		return null
-	var e := OrnamentLibrary.find(key.substr(5))
+	var e := OrnamentLibrary.find(key.substr(KEPT.length()))
 	return _picture(String(e.get("code", "")), String(e.get("kind", OrnamentLibrary.ORNAMENT)))
 
 
@@ -124,9 +134,9 @@ func _picture(code: String, kind: String) -> Variant:
 func pictured(keys: Array) -> Array:
 	var out: Array = []
 	for k: Variant in keys:
-		if not String(k).begins_with("kept:"):
+		if not String(k).begins_with(KEPT):
 			continue
-		var e := OrnamentLibrary.find(String(k).substr(5))
+		var e := OrnamentLibrary.find(String(k).substr(KEPT.length()))
 		var code := String(e.get("code", ""))
 		if code.is_empty():
 			continue

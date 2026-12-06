@@ -25,7 +25,7 @@ var _doc := {}
 
 func _init() -> void:
 	_doc = JSON.parse_string(FileAccess.get_file_as_string("res://tests/world/ink_layout.json"))
-	for check in [_items, _record, _page, _law]:
+	for check: Variant in [_items, _record, _page, _law]:
 		var done: Variant = (check as Callable).call()
 		if done != true:
 			_ok(false, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
@@ -34,7 +34,7 @@ func _init() -> void:
 		quit(0)
 	else:
 		print("page_ink_unit: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 		quit(1)
 
@@ -46,7 +46,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _rec(id: String) -> Dictionary:
-	for r in _doc["items"]:
+	for r: Variant in _doc["items"]:
 		if String((r as Dictionary).get("id", "")) == id:
 			return r
 	return {}
@@ -168,7 +168,7 @@ func _page() -> bool:
 	# Words a pen writes are the hand's strokes ([Handwriting]), for a pen to follow, inside their box; a typewriter's are set
 	var laid: Dictionary = ((words["layout"] as Dictionary)["items"] as Array)[0]
 	var inside := true
-	for st in laid["strokes"]:
+	for st: Variant in laid["strokes"]:
 		for q in (st as Dictionary)["points"] as PackedVector2Array:
 			var at := q + Vector2(float(laid["ox"]), float(laid["oy"]))
 			inside = inside \

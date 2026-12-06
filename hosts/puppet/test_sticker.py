@@ -18,6 +18,8 @@ ring), a pink patch inside the figure, a speck of ink off on its own:
      each said in words. CONTROL: the flat magenta one is cut.
   6. A CLOSE DRAWING IS CUT: head and shoulders running off the bottom and both sides, the ground only above and beside the head, is cut
      off it, its bottom kept where the page ends.
+  7. A THIN INK LINE BETWEEN A FILL AND THE GROUND STAYS: a halo, a white ring outlined in black, keeps its outline opaque and black
+     wherever it runs. CONTROL: read only as the fill nearest it (no inks), the outline is lost.
 """
 import json
 import sys
@@ -121,6 +123,32 @@ def run():
         "a close drawing's ground above it is clear")
     check(c[-1, c.shape[1] // 2, 3] == 255 and y0 + c.shape[0] == 600,
         "and its shoulders run to the page's bottom: %s at %s" % (c.shape, got["crop"]))
+    # 7
+    halo = Image.new("RGB", (400, 600), MAGENTA)
+    d = ImageDraw.Draw(halo)
+    d.rectangle([140, 200, 260, 560], fill=KRAFT, outline=INK, width=6)
+    d.ellipse([110, 20, 290, 200], outline=INK, width=8)
+    d.ellipse([112, 22, 288, 198], outline=(255, 255, 255), width=4)
+    halo.save(tmp / "halo.png")
+    def outline(inks):
+        was = rig.KEY_INKS
+        rig.KEY_INKS = inks
+        try:
+            got = rig.sticker({"src": str(tmp / "halo.png"), "out": str(tmp / "h.png"), "dir": str(tmp)})
+        finally:
+            rig.KEY_INKS = was
+        h = np.asarray(Image.open(tmp / "h.png").convert("RGBA")).astype(int)
+        hx, hy = got["crop"]
+        painted = np.asarray(halo).astype(int)
+        ring = (np.abs(painted - np.array(INK)).sum(axis=2) < 30)
+        ring[200:, :] = False
+        ys, xs = np.nonzero(ring)
+        px = h[ys - hy, xs - hx]
+        return ((px[:, 3] > 200) & (px[:, :3].max(axis=1) < 80)).mean()
+    kept = outline(rig.KEY_INKS)
+    lost = outline(())
+    check(kept > 0.95, "a halo's thin outline stays opaque and black (%.2f of it)" % kept)
+    check(lost < 0.8, "CONTROL: read only as the fill nearest it, the outline is lost (%.2f kept)" % lost)
     print("test_sticker:", "ok" if fails == 0 else "%d failed" % fails)
     return 1 if fails else 0
 

@@ -40,7 +40,7 @@ func _run() -> void:
 	# the copy is made again each run: a table left from the last would be a step already made
 	DirAccess.make_dir_recursive_absolute(ep.dir)
 	Files.remove(ep.file_of("table"))
-	for f in COPIED:
+	for f: Variant in COPIED:
 		if FileAccess.file_exists(source.dir.path_join(String(f))):
 			DirAccess.copy_absolute(source.dir.path_join(String(f)), ep.dir.path_join(String(f)))
 	if not ep.has("plan") or not ep.has("image:surface"):
@@ -75,7 +75,7 @@ func _run() -> void:
 	print("set_dresser_run_probe: %s after %.0f s - %s" % ["SET" if table is Dictionary else "NOT SET",
 		float(Time.get_ticks_msec() - t0) / 1000.0, prod.error_of("table") if prod.error_of("table") != "" else "no error"])
 	if table is Dictionary:
-		for th in (table as Dictionary).get("things", []):
+		for th: Variant in (table as Dictionary).get("things", []):
 			print("  - %s (%s)" % [String((th as Dictionary).get("name", "")), String((th as Dictionary).get("place", ""))])
 	_usage(ep.job_dir("table").path_join("reply.jsonl"))
 	get_tree().quit(0 if table is Dictionary else 1)
@@ -87,8 +87,9 @@ static func _usage(path: String) -> void:
 		var d: Variant = JSON.parse_string(String(line)) if String(line).begins_with("{") else null
 		if d is Dictionary and String((d as Dictionary).get("type", "")) == "result":
 			var u: Dictionary = (d as Dictionary).get("usage", {})
-			print("  %d turns, %.0f s, $%.3f; input %d + cache %d/%d, output %d" % [int(d.get("num_turns", 0)),
-				float(d.get("duration_ms", 0)) / 1000.0, float(d.get("total_cost_usd", 0.0)), int(u.get("input_tokens", 0)),
+			print("  %d turns, %.0f s, $%.3f; input %d + cache %d/%d, output %d" % [int((d as Dictionary).get("num_turns", 0)),
+				float((d as Dictionary).get("duration_ms", 0)) / 1000.0, float((d as Dictionary).get("total_cost_usd", 0.0)),
+					int(u.get("input_tokens", 0)),
 				int(u.get("cache_creation_input_tokens", 0)), int(u.get("cache_read_input_tokens", 0)),
 					int(u.get("output_tokens", 0))])
 

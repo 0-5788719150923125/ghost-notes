@@ -47,7 +47,7 @@ func _fields() -> void:
 		"reg_x0": MaskSession.F_REG_X0, "reg_y0": MaskSession.F_REG_Y0, "reg_x1": MaskSession.F_REG_X1,
 		"reg_y1": MaskSession.F_REG_Y1, "reg_soft": MaskSession.F_REG_SOFT}
 	var wrong := []
-	for key in named:
+	for key: Variant in named:
 		if MaskSession.VECTOR_FIELDS[named[key]] != key:
 			wrong.append(key)
 	_ok(wrong.is_empty() and MaskSession.FIELD_COUNT == MaskSession.VECTOR_FIELDS.size(),
@@ -58,19 +58,19 @@ func _edits() -> void:
 	var s := _session()
 	_ok(_follows(s), "a session as built: the frame is a fresh session's at every moment")
 	var m: Dictionary = s.markers[3]
-	_path(s, "set_field", func(): s.set_field(m, "hue_a", 0.61))
-	_path(s, "add_marker", func(): s.add_marker(7.3, 1))
-	_path(s, "remove_marker", func(): s.remove_marker(s.markers[1]))
-	_path(s, "move_marker", func(): s.move_marker(m, 2.2))
+	_path(s, "set_field", func() -> void: s.set_field(m, "hue_a", 0.61))
+	_path(s, "add_marker", func() -> void: s.add_marker(7.3, 1))
+	_path(s, "remove_marker", func() -> void: s.remove_marker(s.markers[1]))
+	_path(s, "move_marker", func() -> void: s.move_marker(m, 2.2))
 	var snap: Array = s.markers.duplicate(true)
-	_path(s, "markers assigned (undo)", func(): s.markers = snap)
-	_path(s, "set_track_field", func(): s.set_track_field(0, "offset", 6.0))
-	_path(s, "tracks assigned (undo)", func(): s.tracks = s.tracks.duplicate(true))
-	var append := func():
+	_path(s, "markers assigned (undo)", func() -> void: s.markers = snap)
+	_path(s, "set_track_field", func() -> void: s.set_track_field(0, "offset", 6.0))
+	_path(s, "tracks assigned (undo)", func() -> void: s.tracks = s.tracks.duplicate(true))
+	var append := func() -> void:
 		s.tracks.append({"video_path": s.video_path, "clip_in": 1.0, "clip_out": 4.0, "offset": 1.0, "fade_in": 0.5})
 		s.changed()
 	_path(s, "an append, then changed()", append)
-	_path(s, "video_path assigned", func(): s.video_path = "res://masks/_session_unit/other.ogv")
+	_path(s, "video_path assigned", func() -> void: s.video_path = "res://masks/_session_unit/other.ogv")
 
 	print("the control: edits in place that never tell the session")
 	var was := s.version

@@ -33,7 +33,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	_parse_args()
-	for want in _chars:
+	for want: Variant in _chars:
 		var sv := _find_seed(String(want))
 		if sv < 0:
 			print("vapor_look_probe: no seed in the search range rolled character '%s'" % want)
@@ -105,7 +105,7 @@ func _shoot(want: String, sv: int) -> void:
 	for pl: Dictionary in vapor.get("_plumes"):
 		hues.append("%.2f" % float(pl.hue))
 	print("    plumes: %s (hues %s)" % [(vapor.get("_plumes") as Array).size(), ", ".join(hues)])
-	for k in _knobs:
+	for k: Variant in _knobs:
 		(vapor.get("_mat") as ShaderMaterial).set_shader_parameter(String(k), float(_knobs[k]))
 	var t := 0.0
 	for target: float in _times:

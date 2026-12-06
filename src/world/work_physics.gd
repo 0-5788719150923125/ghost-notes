@@ -2458,7 +2458,7 @@ func _frame(k: int) -> Dictionary:
 	# ...what swings by its weight first: where it has swung to is where its solids are
 	_swings_step(t, dt)
 	busy = _solids_at(t) or busy
-	_spent("solids", c0)
+	Work.spent(profile, profiling, "solids", c0)
 	# ...or what the work holds of the loose things and of the parts it picks up: carried, it moves though nothing else does
 	if not busy:
 		for L: Variant in loose:
@@ -2476,23 +2476,23 @@ func _frame(k: int) -> Dictionary:
 	var c := Time.get_ticks_usec() if profiling else 0
 	if not rigid.bodies.is_empty():
 		_rigid_step(t, dt)
-	c = _spent("rigid", c)
+	c = Work.spent(profile, profiling, "rigid", c)
 	_parcels_step(t, dt)
-	c = _spent("parcels", c)
+	c = Work.spent(profile, profiling, "parcels", c)
 	var world := _liquids_step(t, dt)
-	c = _spent("liquids", c)
+	c = Work.spent(profile, profiling, "liquids", c)
 	_wake_near_loose(t)
 	_held_step(t, dt)
 	_sprinkle_step(t, dt)
 	_reveal_step(t)
-	c = _spent("held", c)
+	c = Work.spent(profile, profiling, "held", c)
 	sim.step(dt, world)
-	c = _spent("particles", c)
+	c = Work.spent(profile, profiling, "particles", c)
 	_events(t)
 	_rest_loose(dt)
-	c = _spent("events", c)
+	c = Work.spent(profile, profiling, "events", c)
 	var rec := _record(t)
-	_spent("record", c)
+	Work.spent(profile, profiling, "record", c)
 	return rec
 
 
@@ -2527,15 +2527,6 @@ func _why(t: float) -> void:
 	for w in why:
 		profile["why: " + w] = int(profile.get("why: " + w, 0)) + 1
 	profile["frames asked"] = int(profile.get("frames asked", 0)) + 1
-
-
-## A frame's cost by what took it, while [member profiling] (a probe's): microseconds by section, and the frames stepped.
-func _spent(section: String, since: int) -> int:
-	if not profiling:
-		return 0
-	var now := Time.get_ticks_usec()
-	profile[section] = int(profile.get(section, 0)) + now - since
-	return now
 
 
 ## Whether a stream is still falling.
@@ -2675,7 +2666,7 @@ func _liquids_step(t: float, dt: float) -> Dictionary:
 	var lw: Array = []
 	var cw := Time.get_ticks_usec() if profiling else 0
 	_wet_ids = _wet_now()
-	_spent("liquid: wet", cw)
+	Work.spent(profile, profiling, "liquid: wet", cw)
 	for li in liquids.size():
 		var L: Dictionary = liquids[li]
 		var S: Dictionary = _liq[li]
@@ -2720,7 +2711,7 @@ func _liquids_step(t: float, dt: float) -> Dictionary:
 		var cl := Time.get_ticks_usec() if profiling else 0
 		var up := (binv * Vector3.UP).normalized()
 		var s := _level_of(li, up, xf, scale)
-		cl = _spent("liquid: level", cl)
+		cl = Work.spent(profile, profiling, "liquid: level", cl)
 		var c_l := vs.surface_middle(up, s)
 		var c_w := xf * c_l
 		# SLOSH: the surface's tilt, a damped oscillator at its first mode driven by how its middle is pushed about
@@ -2751,7 +2742,7 @@ func _liquids_step(t: float, dt: float) -> Dictionary:
 		S["d"] = d
 		S["dd"] = dd
 		var n_w := (Vector3.UP + Vector3(d.x, 0.0, d.y)).normalized()
-		cl = _spent("liquid: slosh", cl)
+		cl = Work.spent(profile, profiling, "liquid: slosh", cl)
 		# A tool in it turns it
 		for sj in solids.size():
 			var o: Dictionary = solids[sj]
@@ -2774,7 +2765,7 @@ func _liquids_step(t: float, dt: float) -> Dictionary:
 				S["core"] = lerpf(float(S["core"]), core, minf(1.0, SWIRL_PULL * dt))
 		S["swirl"] = float(S["swirl"]) * exp(-dt / SWIRL_LIFE)
 		S["angle"] = float(S["angle"]) + float(S["swirl"]) * dt
-		cl = _spent("liquid: swirl", cl)
+		cl = Work.spent(profile, profiling, "liquid: swirl", cl)
 		# Over the rim where it stands above it - unless something stoppers it
 		var sealed := false
 		for pj: Variant in L["plugs"]:
@@ -2798,10 +2789,10 @@ func _liquids_step(t: float, dt: float) -> Dictionary:
 				parcels.append({"t0": t, "p": lip, "v": way * sqrt(GRAVITY * head * 0.667) + carried, "vol": out, "from": li,
 					"t1": INF,
 					"into": -2, "color": S["color"]})
-		cl = _spent("liquid: rim", cl)
+		cl = Work.spent(profile, profiling, "liquid: rim", cl)
 		# Its surface moved by what crosses it ([SurfaceWaves])
 		_waves_step(li, binv * Vector3.UP, s, dt, t)
-		cl = _spent("liquid: waves", cl)
+		cl = Work.spent(profile, profiling, "liquid: waves", cl)
 		S["lw"] = {"agit": _agitation(li, t, float(S["swirl"])), "flow": L["flow"], "t": t, "core": float(S["core"]),
 			"vessel": vs, "xf": xf, "inv": sd["inv"], "n": n_w, "c": c_w, "axis": c_w, "swirl": S["swirl"], "volume": S["v"],
 			"solid": int(L["solid"]), "waves": L["waves"], "w": S["w"], "dip": _dip(li), "r2": R * R * 0.5}
@@ -2813,10 +2804,10 @@ func _liquids_step(t: float, dt: float) -> Dictionary:
 		# own surface, drawn under the brew's, would show through it as a second, broken one
 		var over := _under_liquid(c_w + Vector3.UP * 0.001, li)
 		S["sunk"] = over >= 0 and float((liquids[over] as Dictionary)["full_v"]) > float(L["full_v"])
-		_spent("liquid: sunk", cl)
+		Work.spent(profile, profiling, "liquid: sunk", cl)
 	var cd := Time.get_ticks_usec() if profiling else 0
 	_dips(dt)
-	_spent("liquid: dips", cd)
+	Work.spent(profile, profiling, "liquid: dips", cd)
 	var vessels: Array = []
 	for L: Variant in liquids:
 		vessels.append({"solid": int((L as Dictionary)["solid"]), "vessel": (L as Dictionary)["vessel"]})
@@ -4941,11 +4932,11 @@ func tick(t: float) -> void:
 	var c := Time.get_ticks_usec() if profiling_drawn else 0
 	if not is_same(fd, _drawn):
 		_draw_particles(fd)
-		c = _drawn_spent("drawn: particles", c)
+		c = Work.spent(drawn_profile, profiling_drawn, "drawn: particles", c)
 		_draw_streams(fd)
 		_draw_drops(fd)
 		_draw_pieces(fd)
-		c = _drawn_spent("drawn: streams, drops, pieces", c)
+		c = Work.spent(drawn_profile, profiling_drawn, "drawn: streams, drops, pieces", c)
 		_drawn = fd
 
 
@@ -4957,16 +4948,7 @@ func draw_liquids(t: float) -> void:
 		return
 	var c := Time.get_ticks_usec() if profiling_drawn else 0
 	_draw_liquids(f, t)
-	_drawn_spent("drawn: liquids", c)
-
-
-## The picture's cost by section ([member drawn_profile]), while [member profiling_drawn].
-func _drawn_spent(section: String, since: int) -> int:
-	if not profiling_drawn:
-		return 0
-	var now := Time.get_ticks_usec()
-	drawn_profile[section] = int(drawn_profile.get(section, 0)) + now - since
-	return now
+	Work.spent(drawn_profile, profiling_drawn, "drawn: liquids", c)
 
 
 ## The baked frame at [param t], or null when none is yet.

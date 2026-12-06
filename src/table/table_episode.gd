@@ -160,12 +160,16 @@ func file_of(step: String) -> String:
 				# where the author took this episode ([Direction]): the Direction card's words as the plan was first made
 		"direction":
 			return dir.path_join("direction.md")
+		"references":
+			return dir.path_join(References.EPISODE_FILE)
 		"draw":
 			return dir.path_join("draw.json")
 		"design":
 			return dir.path_join("design_%s.json" % parts[1])
 		"check":
-			return dir.path_join("check_%s.json" % parts[1])
+			return dir.path_join("check_%s.json" % "_".join(parts.slice(1)))
+		"kit":
+			return dir.path_join("kit_%s.json" % parts[1])
 		"image":
 			if parts.size() == 3:
 				return dir.path_join("%s_%s.png" % [parts[1], parts[2]])     # card_K
@@ -432,9 +436,16 @@ func poses_for(k: int) -> PackedStringArray:
 	return out
 
 
-## The model character [param k]'s poses are painted from.
+## The model character [param k]'s poses are painted from, and what it carries.
 func cast_model(k: int) -> Array:
-	return ["image:model:%d" % k]
+	return ["kit:%d" % k, "image:model:%d" % k, "check:model:%d" % k]
+
+
+## What character [param k] carries ([CarriedKit]), as its `kit:K` step read it from its looks: [] where it was not read.
+func kit_of(k: int) -> Array:
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(file_of("kit:%d" % k))) \
+		if FileAccess.file_exists(file_of("kit:%d" % k)) else null
+	return CarriedKit.sanitized((got as Dictionary).get("carries", [])) if got is Dictionary else []
 
 
 ## What this session paints: [constant STICKER_PICTURES] where it is [method composed], else [constant GAME_PICTURES].
@@ -569,6 +580,17 @@ func step_shape() -> String:
 	if own_set():
 		return "own_set"
 	return "beats" if cardless() else "cards"
+
+
+## Whether the episode keeps references ([References]): its own, or those of the episode it was begun from - then it is made
+## with them, and every agent behind it told them. A show whose author never asked for any keeps none.
+func keeps_references() -> bool:
+	return has(References.STEP) or not References.entries(References.of_episode(dir)["block"]).is_empty()
+
+
+## The references the episode is made with ([method References.of_episode]), {} for none.
+func references() -> Dictionary:
+	return References.of_episode(dir)["block"] if keeps_references() else {}
 
 
 ## Whether the episode was given a direction (`direction.md`): the plan is made from it.
@@ -710,13 +732,13 @@ func page_window(k: int) -> Array:
 ## The model pose [param k] is painted from, and made from: a model painted again paints its poses again.
 func pose_model(k: int) -> Array:
 	var m := model_of_pose("image:pose:%d" % k)
-	return ["image:model:%d" % m] if m > 0 else []
+	return ["image:model:%d" % m, "check:model:%d" % m] if m > 0 else []
 
 
 ## The set angle [param k] is painted from: its first painting.
 func angle_set(k: int) -> Array:
 	var w := set_of_angle("image:angle:%d" % k)
-	return ["image:set:%d" % w] if w > 0 else []
+	return ["image:set:%d" % w, "check:set:%d" % w] if w > 0 else []
 
 
 ## What [param step] is made from, as it stands: each made step it needs (never one it waits on only for order, [method
@@ -1093,6 +1115,9 @@ func invalidate(step: String, keep_sent := false) -> Array:
 			Files.remove(_sent_back_file("face"))
 		if not keep_sent and card != String(s) and card.is_valid_int():
 			Files.remove(_sent_back_file(int(card)))
+		if not keep_sent and String(s).get_slice(":", 0) == "image" \
+			and STICKER_PICTURES.values().has(String(s).get_slice(":", 1)):
+			Files.remove(_sent_back_file(sent_key(String(s))))
 	_script_cache = {}
 	return gone
 
@@ -1122,6 +1147,13 @@ func sent_back(k: Variant) -> Array:
 	var raw := FileAccess.get_file_as_string(_sent_back_file(k))
 	var j := JSON.new()
 	return j.data if not raw.is_empty() and j.parse(raw) == OK and j.data is Array else []
+
+
+## What a painting's send-backs are kept under ([method sent_back]): a card's number, else its step's words after `image:`
+## (`face`, `set_2`).
+static func sent_key(painting: String) -> Variant:
+	var card := painting.trim_prefix("image:card:")
+	return int(card) if card != painting and card.is_valid_int() else "_".join(painting.split(":").slice(1))
 
 
 ## Card [param k]'s painting sent back for [param faults]: added to [method sent_back]. "" written.

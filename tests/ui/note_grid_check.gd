@@ -50,7 +50,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("note_grid_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 
@@ -82,7 +82,7 @@ func _check_layout() -> void:
 	_ok(g.columns == 3 and is_equal_approx(g.side, NoteGrid.TILE), "a desktop's grid: three columns of %d squares (%d of %.0f)"
 		% [NoteGrid.TILE, g.columns, g.side])
 	var sizes := {}
-	for t in g._tiles:
+	for t: Variant in g._tiles:
 		var tile: NoteTile = t
 		sizes[str(tile.size.round())] = true
 	_ok(sizes.size() == 1 and g._tiles.size() == 4 and absf((g._tiles[0] as NoteTile).size.x - (g._tiles[0] as NoteTile).size.y)
@@ -142,10 +142,10 @@ func _check_colors() -> void:
 		"knots", "limits"]
 	var hues := {}
 	var widest := 0.0
-	for a in names:
+	for a: Variant in names:
 		var ca := NoteTile.color_of("notes/%s.md" % a, same)
 		hues[snappedf(ca.h, 0.01)] = true
-		for b in names:
+		for b: Variant in names:
 			widest = maxf(widest, _hue_apart(ca, NoteTile.color_of("notes/%s.md" % b, same)))
 	_ok(hues.size() >= 10 and widest > 120.0,
 		"twelve notes made of the same things are many colors (%d hues, %.0f degrees apart at most)" % [hues.size(), widest])
@@ -164,7 +164,7 @@ func _check_search(notes: Dictionary) -> void:
 		["actor", [notes["actor"]], "a component's name"], ["letter", [notes["letter"]], "the format its Format names"],
 			["voice", [notes["letter"], notes["table"], notes["actor"]], "a component every reading has"],
 		["voice cards", [notes["table"]], "two words: only the notes with both"]]
-	for c in cases:
+	for c: Variant in cases:
 		g.search.text = String(c[0])
 		g.search.text_changed.emit(g.search.text)
 		var got := g.visible_paths()
@@ -208,7 +208,7 @@ func _check_taps(notes: Dictionary) -> void:
 	tile._x.pressed.emit()
 	_ok(asked == [notes["table"]], "the × asks to delete its note")
 	var later := NoteStore.create("Made Later", "Words.\n")
-	g._poll_t = 0.0
+	FileWatch.look()
 	await _frames(2)
 	_ok(g.visible_paths().has(later), "a note made after the grid is up appears at its next look")
 	g.queue_free()

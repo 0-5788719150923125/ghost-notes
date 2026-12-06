@@ -67,7 +67,7 @@ func _build(table: Dictionary, acts: Dictionary, said: Dictionary) -> void:
 	var plan := {"look": {"candles": 0, "palette": ["#3a2a20", "#c8a060"]}, "spread": {"positions": positions}, "work_close": "",
 		"staging": {"source": "none"}, "assembly": true}
 	var passages: Array = []
-	for m in TableProducer.choreography(plan, []):
+	for m: Dictionary in TableProducer.choreography(plan, []):
 		var say := String(m.get("say", ""))
 		passages.append({"kind": m["kind"], "card": m.get("card", 0),
 			"text": String(said.get(say, "A few plain words said for a while at an easy pace."))})
@@ -80,7 +80,7 @@ func _build(table: Dictionary, acts: Dictionary, said: Dictionary) -> void:
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
+	(format.format.part_by("beats") as BeatsPart).place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 
 
@@ -143,7 +143,7 @@ func _scheduled() -> void:
 		return
 	var lg: Assembly = WorkActs.of(w).assembly.log
 	var times := {}
-	for r in w.runs:
+	for r: Variant in w.runs:
 		times[String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = [float(r["t0"]), float(r["t1"])]
 	_ok(times.size() == 4, "every act placed: %s" % str(times.keys()))
 	var words: Array = subs.words
@@ -203,7 +203,7 @@ func _said() -> void:
 	_ok(said.contains("put x") and said.contains("level 0:"), "`act` says what it does and shows the model: %s" % said.left(300))
 	_ok(not said.contains("Nothing in it moves"), "...and never that nothing moves")
 	var raw := Look._acts().duplicate(true)
-	((((raw["acts"] as Array)[1] as Dictionary)["tracks"] as Array)[0] as Dictionary)["ops"].append({"do": "put",
+	(((((raw["acts"] as Array)[1] as Dictionary)["tracks"] as Array)[0] as Dictionary)["ops"] as Array).append({"do": "put",
 		"part": "brick 2x4 tan", "at": [40, 40]})
 	format.rework(raw)
 	w.rehearsed()

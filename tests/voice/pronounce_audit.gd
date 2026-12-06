@@ -91,7 +91,7 @@ func _init() -> void:
 	var pinned := {}
 	var total := 0
 
-	for path in files:
+	for path: Variant in files:
 		var text := FileAccess.get_file_as_string(path)
 		if text.is_empty():
 			print("pronounce_audit: could not read ", path)
@@ -100,8 +100,8 @@ func _init() -> void:
 		# folding, number expansion, abbreviations and all. Auditing the raw text would
 		# report words the pipeline never actually produces.
 		var normed := TextNorm.normalize(text)
-		for sentence in Phonemes.parse(normed):
-			for w in sentence:
+		for sentence: Variant in Phonemes.parse(normed):
+			for w: Dictionary in sentence:
 				var raw := String(w.get("text", "")).strip_edges()
 				if raw.is_empty():
 					continue
@@ -171,13 +171,13 @@ func _report(title: String, d: Dictionary, with_ctx: bool) -> void:
 		print("  (none)")
 		return
 	var keys := d.keys()
-	keys.sort_custom(func(a, b): return int(d[a]["n"]) > int(d[b]["n"]))
-	for k in keys:
+	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return int(d[a]["n"]) > int(d[b]["n"]))
+	for k: Variant in keys:
 		var e: Dictionary = d[k]
 		var note := String(AMBIGUOUS.get(k, ""))
 		print("  %-16s x%-4d %s" % [k, int(e["n"]), note])
 		if with_ctx:
-			for c in (e["ctx"] as Array):
+			for c: Variant in (e["ctx"] as Array):
 				print("       %s" % c)
 			if int(e["n"]) > (e["ctx"] as Array).size():
 				print("       ... and %d more" % (int(e["n"]) - (e["ctx"] as Array).size()))

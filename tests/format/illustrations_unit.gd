@@ -22,6 +22,10 @@ extends "res://tests/unit_case.gd"
 ## still its left); a version is flipped by itself; unflipped, the copy is gone; a clip's every frame is mirrored; a
 ## deleted version takes its copy; a read-only session refuses.
 
+const I := preload("res://src/format/illustrations.gd")
+const G := preload("res://src/agent/image_gen.gd")
+const M := preload("res://src/core/manuscript.gd")
+
 var _fails := 0
 
 
@@ -32,7 +36,7 @@ func _check(ok: bool, what: String) -> void:
 
 
 ## Until [param key]'s mirrored copy is written (a guard against a hang, never a measure of the machine).
-func _flipped(I, key: String) -> void:
+func _flipped(key: String) -> void:
 	var until := Time.get_ticks_msec() + 60000
 	while I.flipping(key) and Time.get_ticks_msec() < until:
 		I._advance_flips()
@@ -40,10 +44,6 @@ func _flipped(I, key: String) -> void:
 
 
 func _init() -> void:
-	var I = load("res://src/format/illustrations.gd")
-	var G = load("res://src/agent/image_gen.gd")
-	var M = load("res://src/core/manuscript.gd")
-
 	print("-- prompt")
 	var desc := "A gaunt gray wolf detective, one paw raised to his brow as if peering through fog"
 	var p: String = I.build_prompt(desc, "full", "ink and wash", 2, "/x/image.png")
@@ -248,6 +248,36 @@ func _init() -> void:
 	_check(I.versions(k1).size() == 3, "a reroll ADDS a version")
 	_check(I.current_index(k1) == 2, "...and selects it")
 	_check(I.revision > rev, "...and bumps the revision")
+	_check(I.sent_of(k1).is_empty(), "CONTROL: a version landed without what was sent has none")
+
+	print("-- a guide, and what was sent")
+	var guided: Dictionary = I.request_of({"key": k1, "prompt": desc, "placement": "sheet", "guide": files[0],
+		"guide_text": "PAINT OVER THE FIGURES"})
+	_check(String(guided.get("guide", "")) == files[0] and String(guided.get("guide_text", "")) == "PAINT OVER THE FIGURES"
+		and not I.request_of({"key": k1, "prompt": desc}).has("guide"),
+			"a request carries its guide and its words (control: none)")
+	var gp: String = I.build_prompt("x", "sheet", "", 0, "/t.png", 0, "", "", 1, "", 1, "OVER THESE")
+	_check(gp.contains("ON MODEL (the first 1 attached image)") and gp.contains("GUIDE (the last 1 attached image): OVER THESE"),
+		"a guide is told last, apart from the model sheets")
+	_check(not wp.contains("GUIDE"), "CONTROL: a picture with no guide is told of none")
+	var gj: Dictionary = I.job_of(guided)
+	var roles: Array = ((gj["sent"] as Dictionary)["refs"] as Array).map(func(r: Dictionary) -> String: return String(r["as"]))
+	_check(String((gj["refs"] as Array).back()) == ProjectSettings.globalize_path(files[0]) and roles.back() == "guide"
+		and String(gj["prompt"]).contains("PAINT OVER THE FIGURES"), "a guide is attached last and named so: %s" % [roles])
+	gj["target"] = files[1]
+	var had: int = I.versions(k1).size()
+	I._land(k1, gj)
+	var kept_sent: Dictionary = I.sent_of(k1)
+	var copied := String(((kept_sent.get("refs", [{}]) as Array).back() as Dictionary).get("path", ""))
+	var landed := String((I.versions(k1)[I.current_index(k1)] as Dictionary)["file"])
+	_check(I.versions(k1).size() == had + 1 and String(kept_sent.get("prompt", "")) == String(gj["prompt"])
+		and copied.begins_with(ProjectSettings.globalize_path(landed).get_basename() + ".sent_")
+			and FileAccess.file_exists(copied),
+		"what was sent is kept with the version it made, a picture from outside the library copied beside it: %s" % copied)
+	_check(not (I.versions(k1)[I.current_index(k1)] as Dictionary).has("sent"), "...beside it, never in the index")
+	I.delete_version(k1, I.current_index(k1))
+	_check(not FileAccess.file_exists(copied) and not FileAccess.file_exists(
+		ProjectSettings.globalize_path(landed).get_basename() + ".sent.json"), "a deleted version takes what was sent with it")
 
 	print("-- refining")
 	var ask := "the left hand is a left hand"
@@ -348,7 +378,7 @@ func _init() -> void:
 		+ '{"type":"item.completed","item":{"type":"agent_message","text":"saved it"}}\n')
 	fa.close()
 	OS.set_environment("CODEX_HOME", home)
-	var cx = G.make("codex")
+	var cx := G.make("codex")
 	_check(G.Codex.thread_id(ev) == tid, "the thread id is read from the event log")
 	_check(G.Codex.last_message(ev) == "saved it", "the agent's last words are kept for errors")
 	var job := {"events": ev, "target": dir.path_join("absent.png"), "started": 0}
@@ -423,7 +453,7 @@ func _init() -> void:
 	var fr: int = I.revision
 	_check(I.set_flipped(fk, true) == "" and I.flipping(fk) and not I.is_flipped(fk) and I.path_for(fk) == plain,
 		"a flip asked for is served as made until its copy is written")
-	_flipped(I, fk)
+	_flipped(fk)
 	var mirror: String = I.path_for(fk)
 	var seen := Image.load_from_file(mirror)
 	_check(I.is_flipped(fk) and mirror != plain and seen != null and seen.get_pixel(0, 0).b > 0.9 and seen.get_pixel(7, 0).r
@@ -440,7 +470,7 @@ func _init() -> void:
 		and not FileAccess.file_exists(mirror),
 		"unflipped, it is served as made and the copy is gone")
 	I.set_flipped(fk, true)
-	_flipped(I, fk)
+	_flipped(fk)
 	_check(I.is_flipped(fk) and I.delete_version(fk, 0) and not FileAccess.file_exists(mirror)
 		and not FileAccess.file_exists(plain)
 		and not I.is_flipped(fk), "deleting a flipped version takes its copy too")
@@ -456,7 +486,7 @@ func _init() -> void:
 	I._keep_loop(ck, sheet, {"sig": "", "backend": "test", "description": "a loop"})
 	var made: Dictionary = I.clip_of(ck)
 	I.set_flipped(ck, true)
-	_flipped(I, ck)
+	_flipped(ck)
 	var turned: Dictionary = I.clip_of(ck)
 	var every := int(turned.get("frames", 0)) == cells.x * cells.y and String(turned.get("dir", "")) \
 		!= String(made.get("dir", ""))

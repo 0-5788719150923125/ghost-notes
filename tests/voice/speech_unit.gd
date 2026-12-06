@@ -5,6 +5,9 @@ extends "res://tests/unit_case.gd"
 ##
 ## - A MOUTH OPENS ON ITS OWN VOICE: through the first speaker's line their mouth is open on its open vowels and shut on its
 ##   P B M, and it opens and shuts more than once. CONTROL: the second speaker's mouth is shut all through it.
+## - A DRAWN MOUTH SAYS THE SOUND ([method Speech.shape]): on Ann's open vowel the wide mouth, on her B the closed one, and Bo's
+##   long vowel wide too; its mouth is one of [constant PoseBank.MOUTHS] at every moment. CONTROL: Bo through Ann's line, and
+##   anyone before a word, says `rest`.
 ## - SILENCE IS SHUT: before anyone speaks and in the rest between the lines, every mouth is shut.
 ## - A MOUTH IS A DRAWING: read at [constant Speech.DRAWN] a second, two moments within one drawn frame have the same mouth.
 ## - LINES: a speaker's words closer than [constant Speech.LINE_GAP] are one line, farther apart two; each line names its
@@ -50,6 +53,19 @@ func _init() -> void:
 	_check(not s.open("Ann", 1.51), "and shut on a B (%.2f)" % s.mouth("Ann", 1.51))
 	_check(not bo_open, "CONTROL: Bo's mouth is shut all through Ann's line")
 
+	# A DRAWN MOUTH SAYS THE SOUND
+	_check(s.shape("Ann", 1.17) == "wide", "on Ann's open vowel, the wide mouth (%s)" % s.shape("Ann", 1.17))
+	_check(s.shape("Ann", 1.51) == "closed", "on her B, the closed one (%s)" % s.shape("Ann", 1.51))
+	_check(s.shape("Bo", 3.3) == "wide", "Bo's long vowel, wide (%s)" % s.shape("Bo", 3.3))
+	var known := true
+	t = 0.5
+	while t < 5.0:
+		known = known and PoseBank.MOUTHS.has(s.shape("Ann", t)) and PoseBank.MOUTHS.has(s.shape("Bo", t))
+		t += 0.05
+	_check(known, "every moment's mouth is one of the drawn mouths")
+	_check(s.shape("Bo", 1.17) == "rest" and s.shape("Ann", 0.5) == "rest",
+		"CONTROL: Bo through Ann's line, and anyone before a word, says rest")
+
 	# SILENCE IS SHUT
 	_check(not s.open("Ann", 0.5) and not s.open("Bo", 0.5), "before anyone speaks, every mouth is shut")
 	_check(not s.open("Ann", 2.7) and not s.open("Bo", 2.7), "in the rest between lines, every mouth is shut")
@@ -91,7 +107,7 @@ func _init() -> void:
 		print("speech_unit: ALL OK")
 		quit(0)
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("speech_unit: FAIL  " + f)
 		quit(1)
 
@@ -99,7 +115,7 @@ func _init() -> void:
 ## A word of [param who] at [param at] made of [param sounds], each 0.2 s (a P B M 0.04 s), its phones beside it.
 func _word(words: Array, phones: Array, who: String, at: float, sounds: Array) -> void:
 	var t := at
-	for p in sounds:
+	for p: Variant in sounds:
 		var d := 0.04 if String(p) in ["p", "b", "m"] else 0.2
 		phones.append({"p": p, "t0": t, "t1": t + d})
 		t += d

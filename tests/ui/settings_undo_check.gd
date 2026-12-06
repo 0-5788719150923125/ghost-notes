@@ -20,8 +20,10 @@ extends Node
 const PROBE_WAIT_MS := 120000     # a backstop for the Setup panel's first probe
 const BOOKKEEPING := "settings_undo_check"
 
+const App := preload("res://tests/app_reach.gd")
+
 var _fails: Array = []
-var _main: Node
+var _main: App.Main
 
 
 func _ready() -> void:
@@ -30,7 +32,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var kept := _kept()
-	_main = preload("res://scenes/main.tscn").instantiate()
+	_main = App.made()
 	add_child(_main)
 	await _frames(20)
 	await _settle_probe()
@@ -176,13 +178,13 @@ func _kept() -> Dictionary:
 func _restore(keep: Dictionary) -> void:
 	if Settings._cfg.has_section(Graphics.SECTION):
 		Settings._cfg.erase_section(Graphics.SECTION)
-	for k in keep:
+	for k: Variant in keep:
 		Settings._cfg.set_value(Graphics.SECTION, k, keep[k])
 
 
 ## The Setup panel's first probe lands from a thread, its rows built as it does: waited on by the clock.
 func _settle_probe() -> void:
-	var env: DepsPanel = _main._chrome.environment
+	var env: DepsPanel = App.chrome(_main).environment
 	var t0 := Time.get_ticks_msec()
 	while (env._rows.is_empty() or env._thread != null) and Time.get_ticks_msec() - t0 < PROBE_WAIT_MS:
 		await get_tree().process_frame
@@ -206,6 +208,6 @@ func _report() -> void:
 		get_tree().quit(0)
 		return
 	print("settings_undo_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)

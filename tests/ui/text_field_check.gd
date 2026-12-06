@@ -44,7 +44,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("text_field_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 
@@ -85,7 +85,7 @@ func _panel_with(it: Control) -> SidePanel:
 
 ## In the viewport's own coordinates: the window is stretched.
 func _press(at: Vector2, button: MouseButton) -> void:
-	for pressed in [true, false]:
+	for pressed: Variant in [true, false]:
 		var ev := InputEventMouseButton.new()
 		ev.button_index = button
 		ev.pressed = pressed
@@ -97,7 +97,7 @@ func _press(at: Vector2, button: MouseButton) -> void:
 
 
 func _key(code: Key, typed: String) -> void:
-	for pressed in [true, false]:
+	for pressed: Variant in [true, false]:
 		var ev := InputEventKey.new()
 		ev.keycode = code
 		ev.physical_keycode = code

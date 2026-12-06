@@ -11,14 +11,13 @@ class_name VoiceSampler
 ## sits where the living voice sits: pitch, tempo, breathiness, pausing, melodic spread.
 ##
 ## Recording is the stock Godot microphone pattern: an [AudioStreamMicrophone] played onto a muted bus carrying an
-## [AudioEffectRecord], heard through the system's default microphone (no device is asked for: the sound goes on playing where
-## ghost plays it, and the input is the one the system already uses). The Master bus is pulled down while the mic is open, so the
-## take cannot bleed into the measurement. Analysis runs on a [WorkerThreadPool] thread; `seed_ready` fires back on the main
-## thread.
+## [AudioEffectRecord] (the mixer's track `input`, [Mixer]), heard through the system's default microphone (no device is asked
+## for: the sound goes on playing where ghost plays it, and the input is the one the system already uses). The Master bus is
+## pulled down while the mic is open, so the take cannot bleed into the measurement. Analysis runs on a [WorkerThreadPool] thread;
+## `seed_ready` fires back on the main thread.
 
 signal seed_ready(traits: Dictionary, genome: Dictionary, report: String)
 
-const BUS_NAME := "VoiceIn"
 const MIN_SECONDS := 8.0            # too little speech = statistics of nothing
 const MAX_SECONDS := 600.0          # auto-stop; the Test passage reads in about six minutes
 
@@ -71,9 +70,9 @@ func _ready() -> void:
 	_status.add_theme_font_size_override("font_size", 11)
 	_status.modulate = Color(1, 1, 1, 0.75)
 	col.add_child(_status)
-	# the bus is created once, at boot: reshaping the bus layout while the mixer is live can corrupt
-	# state under the audio thread
-	_ensure_bus()
+	_effect = Mixer.effect(&"input", "record") as AudioEffectRecord
+	_player = Mixer.player(&"input", self, AudioStreamMicrophone.new())
+	set_process(false)
 
 
 ## Open the booth on [param passage]: the words every voice is tested with, so an echo is heard on the same ones.
@@ -94,24 +93,6 @@ func close() -> void:
 		_player.stop()
 	_set_show_quiet(false)
 	visible = false
-
-
-func _ensure_bus() -> void:
-	var idx := AudioServer.get_bus_index(BUS_NAME)
-	if idx < 0:
-		idx = AudioServer.bus_count
-		AudioServer.add_bus(idx)
-		AudioServer.set_bus_name(idx, BUS_NAME)
-		# muted so the mic never reaches the speakers, but a muted bus still feeds its effects
-		AudioServer.set_bus_mute(idx, true)
-		_effect = AudioEffectRecord.new()
-		_effect.format = AudioStreamWAV.FORMAT_16_BITS
-		AudioServer.add_bus_effect(idx, _effect)
-	if _player == null:
-		_player = AudioStreamPlayer.new()
-		_player.stream = AudioStreamMicrophone.new()
-		_player.bus = BUS_NAME
-		add_child(_player)
 
 
 func _toggle_record() -> void:
@@ -140,6 +121,7 @@ func _start_recording() -> void:
 	_player.play()
 	_effect.set_recording_active(true)
 	_recording = true
+	set_process(true)
 	_rec_t = 0.0
 	_record_btn.text = "Stop"
 	_status.text = "listening - read the passage"
@@ -149,6 +131,7 @@ func _abort_recording() -> void:
 	_effect.set_recording_active(false)
 	_player.stop()
 	_recording = false
+	set_process(false)
 	_record_btn.text = "Record"
 
 
@@ -193,9 +176,8 @@ func _exit_tree() -> void:
 	_set_show_quiet(false)
 
 
+## While it records: how long, said, and stopped at the longest.
 func _process(delta: float) -> void:
-	if not _recording:
-		return
 	_rec_t += delta
 	_status.text = "listening - %.0f s (Stop when you have read it)" % _rec_t
 	if _rec_t >= MAX_SECONDS:

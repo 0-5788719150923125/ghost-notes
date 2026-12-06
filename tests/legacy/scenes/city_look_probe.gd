@@ -15,6 +15,8 @@ extends Node
 const W := 1280
 const H := 720
 const DT := 1.0 / 30.0
+const TerrainCity := preload("res://src/legacy/scenes/terrain_city.gd")
+const Spires := preload("res://src/legacy/scenes/spires.gd")
 
 var _out := "user://city"
 var _scenes: Array = ["terrain_city", "spires"]
@@ -29,8 +31,8 @@ func _ready() -> void:
 
 func _run() -> void:
 	_parse_args()
-	for name in _scenes:
-		for sv in _seeds:
+	for name: Variant in _scenes:
+		for sv: Variant in _seeds:
 			await _shoot(String(name), int(sv))
 	print("city_look_probe: wrote %d frame(s) under %s" % [_wrote, _out])
 	for _i in 6:
@@ -63,7 +65,7 @@ func _shoot(name: String, sv: int) -> void:
 	vp.transparent_bg = false
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
-	var sc = load("res://src/legacy/scenes/%s.gd" % name).new()
+	var sc: GhostScene = (load("res://src/legacy/scenes/%s.gd" % name) as GDScript).new()
 	vp.add_child(sc)                       # parented BEFORE init: it sizes off the viewport
 	sc.init_with_seed(sv, "drift")
 	print("--- %s seed %d: %s ---" % [name, sv, sc.params])
@@ -92,31 +94,33 @@ func _shoot(name: String, sv: int) -> void:
 
 ## The lean if the terrain normal were followed, sampled at the plots that built. It reports the
 ## terrain, not the scene; whether the scene follows it is what the picture shows.
-func _lean_available(sc, name: String) -> String:
+func _lean_available(sc: GhostScene, name: String) -> String:
 	var worst := 0.0
 	var acc := 0.0
 	var n := 0
 	if name == "spires":
-		for sp in sc._spires:
-			var nrm: Vector3 = sc._terrain.normal_world(float(sp.base.x), float(sp.base.z))
+		var spires: Spires = sc
+		for sp: Variant in spires._spires:
+			var nrm: Vector3 = spires._terrain.normal_world(float(sp.base.x), float(sp.base.z))
 			var a := rad_to_deg(nrm.lerp(Vector3.UP, 0.96).normalized().angle_to(Vector3.UP))
 			worst = maxf(worst, a)
 			acc += a
 			n += 1
 		return "%d spires; following the terrain normal would lean them %.2f deg mean, %.2f worst"\
 			% [n, acc / float(maxi(1, n)), worst]
-	for cy in sc.C:
-		for cx in sc.C:
-			if float(sc._grown[cy * sc.C + cx]) < 0.02:
+	var city: TerrainCity = sc
+	for cy in city.C:
+		for cx in city.C:
+			if float(city._grown[cy * city.C + cx]) < 0.02:
 				continue
-			var nr: Vector3 = sc._terrain.normal_world(sc._plot_wx(cx), sc._plot_wz(cy))
+			var nr: Vector3 = city._terrain.normal_world(city._plot_wx(cx), city._plot_wz(cy))
 			var b := rad_to_deg(nr.lerp(Vector3.UP, 0.92).normalized().angle_to(Vector3.UP))
 			worst = maxf(worst, b)
 			acc += b
 			n += 1
 	var lo := 1e9
 	var hi := -1e9
-	for v in sc._heading:
+	for v: Variant in city._heading:
 		lo = minf(lo, float(v))
 		hi = maxf(hi, float(v))
 	return ("%d built plots; following the terrain normal would lean them %.2f deg mean, %.2f "

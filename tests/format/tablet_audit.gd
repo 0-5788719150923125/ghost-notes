@@ -68,7 +68,7 @@ func _init(size: Vector2) -> void:
 static func timeline(body: String, word_s: float, intro: float, from_si := 0) -> Array:
 	var d := WebScript.parse(body)
 	var holds := {}
-	for a in d["actions"]:
+	for a: Variant in d["actions"]:
 		var n := int(a["after"])
 		holds[n] = float(holds.get(n, 0.0)) + float(a["dur"])
 	var out: Array = []
@@ -204,7 +204,7 @@ func _measure_pictures(tab: BrowsingPart) -> void:
 	if tab._sched.size() != _planned:
 		_planned = tab._sched.size()
 		_pic_plan = []
-		for e in tab._sched:
+		for e: Variant in tab._sched:
 			var a: Dictionary = e["a"]
 			if String(a["kind"]) != "skim" or not a.has("word"):
 				continue
@@ -215,7 +215,7 @@ func _measure_pictures(tab: BrowsingPart) -> void:
 					+ WebScript.PICTURE_DWELL * k + WebScript.PICTURE_DRAG + WebScript.PICTURE_HOLD * 0.5
 				if tm > tab._now:
 					_pic_plan.append({"t": tm, "page": int(a["from"]), "bi": int(pics[k])})
-		_pic_plan.sort_custom(func(x, y): return float(x["t"]) < float(y["t"]))
+		_pic_plan.sort_custom(func(x: Variant, y: Variant) -> bool: return float(x["t"]) < float(y["t"]))
 	while not _pic_plan.is_empty() and tab._now >= float(_pic_plan[0]["t"]):
 		var pp: Dictionary = _pic_plan.pop_front()
 		var page := int(pp["page"])
@@ -261,10 +261,10 @@ func summary() -> String:
 	for i in redirects.size():
 		out += "\n  drag @%.1f (camera at %.2f, furthest %.2f): aim moved %.0f px" % [drag_times[i],
 			drag_dist[i], drag_far[i], redirects[i]]
-	for pc in pictures:
+	for pc: Variant in pictures:
 		out += "\n  picture @%.1f (page %d): top %.2f, middle %.2f, bottom %.2f of the frame" % [
 			float(pc["t"]), int(pc["page"]), float(pc["top"]), float(pc["mid"]), float(pc["bot"])]
-	for l in lapses.slice(0, 40):
+	for l: Variant in lapses.slice(0, 40):
 		out += "\n  lapse " + String(l)
 	return out
 
@@ -272,7 +272,7 @@ func summary() -> String:
 ## Where the frame's center falls on the page, in logical y, or -1.
 static func _aim_y(tab: BrowsingPart, o: int) -> float:
 	var cam := tab._cam
-	var hit = tab.glass_plane().intersects_ray(cam.global_position, -cam.global_transform.basis.z)
+	var hit: Variant = tab.glass_plane().intersects_ray(cam.global_position, -cam.global_transform.basis.z)
 	if hit == null:
 		return -1.0
 	return (ScreenBrowsing.content_xf(o).affine_inverse() * tab.screen_of(hit as Vector3)).y

@@ -83,7 +83,7 @@ func _run() -> void:
 		return
 	ContactSounds.root = _sounds
 	var parsed := ActMarks.new(HandsPart.of("studio")).parse(source)
-	for u in parsed["unknown"]:
+	for u: Variant in parsed["unknown"]:
 		print("studio_probe: act %d does not know '%s'" % [int(u[0]), String(u[1])])
 	var words := ActMarks.rehearsal(parsed)
 	var stage := SubViewport.new()
@@ -111,7 +111,7 @@ func _run() -> void:
 	add_child(subs)
 	format.bind_captions(subs)
 	var end := minf(float((words.back() as Dictionary)["t1"]) + 6.0, _until)
-	for a in parsed["acts"]:
+	for a: Variant in parsed["acts"]:
 		var at := float((words[mini(int(a["after"]), words.size() - 1)] as Dictionary)["t0"])
 		print("studio_probe: %-8s %-7s %-12s %5.1fs  before word %4d (~%6.1fs)%s"
 			% [String(a["verb"]), String(a["thing"]), String(a["side"]),
@@ -142,7 +142,7 @@ func _run() -> void:
 		else ""])
 	var t := 0.0
 	var audio := PackedVector2Array()
-	for want in _times + ([end] if not _sound.is_empty() else []):
+	for want: Variant in _times + ([end] if not _sound.is_empty() else []):
 		while t < float(want):
 			t += DT
 			Spectrum.virtual_clock = t
@@ -231,7 +231,7 @@ func _fixture_makes() -> Dictionary:
 	var by_role := {"camera": "vlog_camera", "tripod": "tripod", "ring_light": "ring_light", "microphone": "microphone",
 		"block": "wood_block", "brush": "powder_brush", "room": "room"}
 	var makes := {}
-	for role in by_role:
+	for role: Variant in by_role:
 		var path := String(_props[role]) if _props.has(role) else "res://tests/fixtures/studio/%s.prop.json" % by_role[role]
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if not (d is Dictionary):

@@ -14,7 +14,7 @@ var _part: AttentionPart
 
 func _init() -> void:
 	_part = AttentionPart.new()
-	for k in AttentionPart.FIELDS:
+	for k: Variant in AttentionPart.FIELDS:
 		_part.settings[k] = AttentionPart.FIELDS[k]["default"]
 	_part.settings["read"] = ["text"]
 	var radar := {"aim": Vector3(1, 0, 0), "eye": Vector3.ZERO, "fov": 30.0}

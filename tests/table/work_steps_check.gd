@@ -37,7 +37,7 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	await process_frame
-	for check in [_steps, _script, _no_cheating, _cues, _lands, _chapters]:
+	for check: Variant in [_steps, _script, _no_cheating, _cues, _lands, _chapters]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	Files.remove_tree("user://work_steps_check")
@@ -122,11 +122,11 @@ func _script() -> bool:
 		"the control: a plan with no work has a work move")
 	# composed and walked: the card shown is laid as the work begins
 	var passages: Array = []
-	for m in moves:
+	for m: Dictionary in moves:
 		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": "Words of %s." % String(m.get("say", "nothing"))})
 	var parse := CardReading.parse(CardReading.compose(passages))
 	var work: Dictionary = {}
-	for a in parse["actions"]:
+	for a: Variant in parse["actions"]:
 		if String((a as Dictionary)["kind"]) == "work":
 			work = a
 	_ok(not work.is_empty() and is_equal_approx(float(work["dur"]), CardActions.LAY + CardActions.WORK_LEAD),

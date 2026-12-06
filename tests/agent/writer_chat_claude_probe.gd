@@ -41,7 +41,8 @@ func _run() -> void:
 			"marks": [{"label": "Speaker cue", "example": "<!-- speaker: Name -->",
 				"blurb": "Hands the words after it to the named voice."}]}
 	var pick := {"agent": "claude", "model": model, "effort": ""}
-	for ask in ["Change 'sunny' to 'rainy'. Nothing else.", "Now hand the last line to a voice called Mo, with a speaker cue."]:
+	for ask: Variant in ["Change 'sunny' to 'rainy'. Nothing else.",
+		"Now hand the last line to a voice called Mo, with a speaker cue."]:
 		var why := chat.send(ask, pick)
 		if not why.is_empty():
 			print("writer_chat_claude_probe: not sent - %s" % why)
@@ -54,7 +55,7 @@ func _run() -> void:
 			await process_frame
 		var turn: Dictionary = chat.turns.back()
 		print("turn %d: %s" % [chat.turns.size(), ask])
-		for e in turn["events"]:
+		for e: Variant in turn["events"]:
 			print("  %s" % str(e))
 		print("  reply: %s" % String(turn["reply"]))
 		print("  usage: %s   error: %s" % [str(turn["usage"]), String(turn["error"])])

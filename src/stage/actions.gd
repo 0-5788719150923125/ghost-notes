@@ -577,7 +577,7 @@ class Sprout extends Action:
 
 
 ## split - mitosis: one eye divides into two. The twin buds off the source as a blank wet ball (no iris
-## yet), connected by a stretching tissue membrane (drawn by [Cast.EyeActor] from `state.mit`); volume is
+## yet), connected by a stretching tissue membrane (drawn by [Cast.EyeActor] from its `mit`); volume is
 ## conserved, so the parent deflates as the bud swells (one R eye -> two ~0.79R twins). The pull is
 ## stick-slip up to the SNAP, where the membrane tears: both eyes recoil on a damped spring to their slots,
 ## droplets spatter, and then the newborn's iris surfaces, followed by its first blink.
@@ -702,11 +702,15 @@ class Split extends Action:
 			into.focus = into.pos + Vector3(0, 0, 9.0)
 			into.focus_age = 0.0
 		# The membrane, for the actor's draw pass. `waist` starves through the pull.
-		src.state["mit"] = {"to": into_id, "seed": _seed,
-			"waist": 1.0 - kp, "snap": -1.0 if not _snapped else float((src.state["mit"] as Dictionary).get("snap", -1.0)) + _dt}
+		if src.mit == null:
+			src.mit = Cast.Mit.new()
+		src.mit.to = into_id
+		src.mit.seed = _seed
+		src.mit.waist = 1.0 - kp
+		src.mit.snap = -1.0 if not _snapped else src.mit.snap + _dt
 		if k >= _snap_k and not _snapped:
 			_snapped = true
-			src.state["mit"]["snap"] = 0.0
+			src.mit.snap = 0.0
 			var at := _from_pos.lerp(s0.lerp(s1, 0.5), sep)
 			if into.body is PrismBody:
 				# a crystal tears clean: shards in both colors and a flash on the newborn
@@ -722,7 +726,7 @@ class Split extends Action:
 	func finish(stage: StageActs, actors: Array) -> void:
 		var src: Cast.Actor = actors[0]
 		var into := stage.actor(into_id)
-		src.state.erase("mit")
+		src.mit = null
 		src.tremble = 0.0
 		if _clone:
 			if into != null:
@@ -845,8 +849,13 @@ class Split extends Action:
 		into.fade = smoothstep(0.0, maxf(0.05, lead), t)
 		src.tremble = tr
 		into.tremble = tr
-		src.state["mit"] = {"to": into_id, "seed": _seed, "waist": waist, "tug": tug,
-			"snap": -1.0 if not _snapped else t - _snap_at}
+		if src.mit == null:
+			src.mit = Cast.Mit.new()
+		src.mit.to = into_id
+		src.mit.seed = _seed
+		src.mit.waist = waist
+		src.mit.tug = tug
+		src.mit.snap = -1.0 if not _snapped else t - _snap_at
 
 
 ## crystallize - the eye freezes over into the prism (a staged physical transition, not a crossfade). Phase
@@ -935,11 +944,16 @@ class Tremble extends Action:
 ## another actor (the eye it erupts from). Usually a point span gated on a beat:
 ## `{at: 0, on: beat, by: 0.8, action: burst, ...}`.
 class Burst extends Action:
+	var _replaces := ""
+
+	func begin(_stage: StageActs, _actors: Array) -> void:
+		_replaces = String(args.get("replaces", ""))
+
 	func apply(stage: StageActs, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
 		for a: Cast.Actor in actors:
 			a.fade = 1.0
 			stage.flash(a, Color(1.0, 0.5, 0.4))
-		var rep := stage.actor(String(args.get("replaces", "")))
+		var rep := stage.actor(_replaces)
 		if rep != null:
 			rep.fade = 0.0
 			rep.tremble = 0.0
@@ -963,7 +977,7 @@ class Lock extends Action:
 				var to := stage.actor(to_id)
 				if to != null:
 					stage.tie(a, to)
-			a.state["lock_to"] = to_id
+			a.lock_to = to_id
 			Actions.let_go(a)
 		_snapped = true
 
@@ -972,7 +986,7 @@ class Lock extends Action:
 class Desync extends Action:
 	func apply(_stage: StageActs, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
 		for a: Cast.Actor in actors:
-			a.state.erase("lock_to")
+			a.lock_to = ""
 
 
 ## hold_still - damp the target's own spin toward rest (it keeps breathing). Latches.
@@ -1112,7 +1126,7 @@ class Specialize extends Action:
 ## midpoints; twenty, its edge thirds and face centers), so members sized to their spacing (`fit`) meet corner to
 ## corner and read as one large tetrahedron, with no member where the shape has no node. A ring's places are round
 ## its rim, a line's abreast. Once formed the shape turns about its upright as one rigid body. It latches: the
-## formation lives in each member's `state.form` and the stage holds it there every frame ([method hold]), across a
+## formation lives in each member's `form` ([Cast.Place]) and the stage holds it there every frame ([method hold]), across a
 ## cut too, until a `leave` takes a member out. A `form` over members already in one carries it on from where it
 ## stands, so the same shape and size continue without a jump while the turning eases to the new rate. args: shape,
 ## size, fit, center, tilt (degrees), turn (turns a minute), stagger.
@@ -1194,34 +1208,32 @@ class Form extends Action:
 
 	## Where the formation in [param fm] places its member at [param angle]: its offset turned with the shape and
 	## squashed as a prism is drawn.
-	static func place(fm: Dictionary, angle: float) -> Vector3:
-		return (fm["center"] as Vector3) + SQUASH * (frame(float(fm["tilt"]), angle) * (fm["offset"] as Vector3))
+	static func place(fm: Cast.Place, angle: float) -> Vector3:
+		return fm.center + SQUASH * (frame(fm.tilt, angle) * fm.offset)
 
 	## Where the formation in [param fm] holds its member now: on the way from where it set off, or at its place.
-	static func held_pos(fm: Dictionary) -> Vector3:
-		var e := float(fm["e"])
-		return (fm["from"] as Vector3).lerp(place(fm, float(fm["angle"])), e) + (fm["side"] as Vector3) * sin(PI * e)
+	static func held_pos(fm: Cast.Place) -> Vector3:
+		return fm.from.lerp(place(fm, fm.angle), fm.e) + fm.side * sin(PI * fm.e)
 
 	## A member of a formation put where it holds it, turned to its heading and, while it gathers, grown or shrunk
 	## to its fitted size; the shape's turning advanced by [param dt]. What the stage calls for every actor each
 	## frame, after the bodies have advanced.
 	static func hold(a: Cast.Actor, dt: float) -> void:
-		var fm: Variant = a.state.get("form")
-		if not (fm is Dictionary):
+		var d := a.form
+		if d == null:
 			return
-		var d: Dictionary = fm
-		d["angle"] = float(d["angle"]) + float(d["rate"]) * dt
-		var e := float(d["e"])
+		d.angle += d.rate * dt
+		var e := d.e
 		a.pos = held_pos(d)
 		a.home = a.pos
 		if e < 1.0:
-			a.scale = lerpf(float(d["scale_from"]), float(d["scale_to"]), e)
-		elif not bool(d.get("sized", false)):
-			a.scale = float(d["scale_to"])     # once: a later verb may change its size
-			d["sized"] = true
+			a.scale = lerpf(d.scale_from, d.scale_to, e)
+		elif not d.sized:
+			a.scale = d.scale_to     # once: a later verb may change its size
+			d.sized = true
 		if a.body is PrismBody:
-			var heading := Quaternion(Actions.FLIP * frame(float(d["tilt"]), float(d["angle"])) * Actions.FLIP)
-			var q: Quaternion = heading if e >= 1.0 else (d["from_q"] as Quaternion).slerp(heading, e)
+			var heading := Quaternion(Actions.FLIP * frame(d.tilt, d.angle) * Actions.FLIP)
+			var q: Quaternion = heading if e >= 1.0 else d.from_q.slerp(heading, e)
 			(a.body as PrismBody).rot = Basis(q).get_euler()
 
 	func begin(_stage: StageActs, actors: Array) -> void:
@@ -1245,24 +1257,30 @@ class Form extends Action:
 		# a formation carried on keeps its angle and rate, so the turning never jumps
 		var angle := 0.0
 		for a: Cast.Actor in actors:
-			if a.state.get("form") is Dictionary:
-				angle = float(a.state["form"]["angle"])
-				_rate0 = float(a.state["form"]["rate"])
+			if a.form != null:
+				angle = a.form.angle
+				_rate0 = a.form.rate
 				break
 		for i in n:
 			var a: Cast.Actor = actors[i]
-			var from: Vector3 = held_pos(a.state["form"]) if a.state.get("form") is Dictionary else a.pos
-			var from_q := Quaternion(Basis.from_euler((a.body as PrismBody).rot)) if a.body is PrismBody else Quaternion()
-			var fm := {"center": center, "offset": places[i], "tilt": tilt, "angle": angle, "rate": _rate0,
-				"e": 0.0, "from": from, "from_q": from_q, "side": Vector3.ZERO,
-				"scale_from": a.scale, "scale_to": fitted if fit else a.scale}
+			var from: Vector3 = held_pos(a.form) if a.form != null else a.pos
+			var fm := Cast.Place.new()
+			fm.center = center
+			fm.offset = places[i]
+			fm.tilt = tilt
+			fm.angle = angle
+			fm.rate = _rate0
+			fm.from = from
+			fm.from_q = Quaternion(Basis.from_euler((a.body as PrismBody).rot)) if a.body is PrismBody else Quaternion()
+			fm.scale_from = a.scale
+			fm.scale_to = fitted if fit else a.scale
 			var d := place(fm, angle) - from
-			var settled: bool = a.state.get("form") is Dictionary and d.length() < 0.01
-			fm["e"] = 1.0 if settled else 0.0
-			fm["side"] = Vector3(-d.y, d.x, 0.0) * rng.randf_range(-0.22, 0.22)
-			a.state.erase("lock_to")
+			var settled := a.form != null and d.length() < 0.01
+			fm.e = 1.0 if settled else 0.0
+			fm.side = Vector3(-d.y, d.x, 0.0) * rng.randf_range(-0.22, 0.22)
+			a.lock_to = ""
 			Actions.let_go(a)
-			a.state["form"] = fm
+			a.form = fm
 			_docked.append(settled)
 			_starts.append(minf(float(i) * stagger, GATHER - 0.3))
 
@@ -1272,8 +1290,8 @@ class Form extends Action:
 		var travel := maxf(0.3, GATHER - float(_starts.max() if not _starts.is_empty() else 0.0))
 		for i in actors.size():
 			var a: Cast.Actor = actors[i]
-			var fm: Variant = a.state.get("form")
-			if not (fm is Dictionary):
+			var fm := a.form
+			if fm == null:
 				continue                # it left
 			var s := float(_starts[i]) if i < _starts.size() else 0.0
 			var e := smoothstep(0.0, 1.0, clampf((k - s) / travel, 0.0, 1.0))
@@ -1282,14 +1300,14 @@ class Form extends Action:
 			elif e >= 1.0 and i < _docked.size():
 				_docked[i] = true
 				stage.flash(a, Color.from_hsv(fposmod(a.hue, 1.0), 0.45, 1.0))    # home: a glint as it locks in
-			fm["e"] = e
-			fm["rate"] = rate
+			fm.e = e
+			fm.rate = rate
 
 	func finish(_stage: StageActs, actors: Array) -> void:
 		for a: Cast.Actor in actors:
-			if a.state.get("form") is Dictionary:
-				a.state["form"]["e"] = 1.0
-				a.state["form"]["rate"] = _turn
+			if a.form != null:
+				a.form.e = 1.0
+				a.form.rate = _turn
 
 
 ## leave - the reverse of arrive: a brief wind-up (it draws back a little, turning its apex the way it will go),
@@ -1362,7 +1380,7 @@ class Leave extends Action:
 		_lens.prepare()
 		_half = stage.view_half()
 		for a: Cast.Actor in actors:
-			a.state.erase("form")
+			a.form = null
 			Actions.let_go(a)
 			var dir := Vector3.ZERO
 			if args.get("to") != null:
@@ -1635,8 +1653,10 @@ class Move extends Action:
 class Pose extends Action:
 	var _from := {}
 	var _to := {}
+	var _drawing := ""
 
 	func begin(stage: StageActs, actors: Array) -> void:
+		_drawing = String(PuppetBody.POSE_DRAWINGS.get(String(args.get("pose", "rest")), ""))
 		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb == null:
@@ -1665,7 +1685,7 @@ class Pose extends Action:
 	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		# on a puppet with a model sheet, a pose it has a drawing for shows that drawing once the limbs are more than half way
 		# there (the body swaps it in when they have bent most of the way); a spiked pose's drawing goes as the pose comes back
-		var shown := String(PuppetBody.POSE_DRAWINGS.get(String(args.get("pose", "rest")), "")) if k > 0.5 else ""
+		var shown := _drawing if k > 0.5 else ""
 		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb == null or not _from.has(a):
@@ -1792,9 +1812,11 @@ class Strike extends Action:
 	var _swing := {}
 	var _home := {}
 	var _landed := false
+	var _at := ""
 
 	func begin(stage: StageActs, actors: Array) -> void:
-		var victim := stage.actor(String(args.get("at", "")))
+		_at = String(args.get("at", ""))
+		var victim := stage.actor(_at)
 		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb == null:
@@ -1816,7 +1838,7 @@ class Strike extends Action:
 			_home[a] = a.pos
 
 	func apply(stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
-		var victim := stage.actor(String(args.get("at", "")))
+		var victim := stage.actor(_at)
 		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb == null or not _from.has(a):

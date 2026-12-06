@@ -46,7 +46,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check in [_wind, _sanitize, _drift, _often, _ways, _cards, _laid, _washed, _shaken]:
+	for check: Variant in [_wind, _sanitize, _drift, _often, _ways, _cards, _laid, _washed, _shaken]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("drifts_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -160,7 +160,7 @@ func _drift() -> bool:
 		var now := {}
 		var lives: Array = pop["lives"]
 		var bin: Array = (pop["bins"] as Dictionary).get(floori(t / Drifts.BIN), [])
-		for id in bin:
+		for id: Variant in bin:
 			var lv: Dictionary = lives[int(id)]
 			if t < float(lv["t0"]) or t >= float(lv["end"]):
 				continue
@@ -197,16 +197,16 @@ func _drift() -> bool:
 	_ok(Drifts._hits(pop, lv, rest_y), "a fall straight through the thing was not found")
 	# gusts lift what lies - and with grip 1, nothing ever does
 	var offs := 0
-	for l in pop["lives"]:
-		for s in (l as Dictionary).get("segs", []):
+	for l: Variant in pop["lives"]:
+		for s: Variant in (l as Dictionary).get("segs", []):
 			offs += 1 if String((s as Dictionary)["kind"]) == "off" else 0
 	_ok(offs > 0, "no gust carried anything off a light grip")
 	# a gust lifts what it blows along: no skid hops more than its slope of the way it goes (a piece that goes nowhere rises
 	# nowhere), and one carried off climbs along a slant, never straight up
 	var steep := 0
 	var skids := 0
-	for l in pop["lives"]:
-		for s in (l as Dictionary).get("segs", []):
+	for l: Variant in pop["lives"]:
+		for s: Variant in (l as Dictionary).get("segs", []):
 			var d: Dictionary = s
 			if String(d["kind"]) == "skid":
 				skids += 1
@@ -228,8 +228,8 @@ func _drift() -> bool:
 	var wrong := 0
 	var gentle := 0
 	var carried := 0
-	for l in pop["lives"]:
-		for s in (l as Dictionary).get("segs", []):
+	for l: Variant in pop["lives"]:
+		for s: Variant in (l as Dictionary).get("segs", []):
 			var d: Dictionary = s
 			if String(d["kind"]) == "off":
 				carried += 1
@@ -242,14 +242,14 @@ func _drift() -> bool:
 	var held := _pop({"look": "petals", "every": 8, "shake": 3, "settle": 1.0, "grip": 1.0, "lying": 6}, breeze)
 	Drifts.at(held, 240.0)
 	var lifted := 0
-	for l in held["lives"]:
+	for l: Variant in held["lives"]:
 		var segs: Array = (l as Dictionary).get("segs", [])
 		if bool((l as Dictionary).get("settled", true)) and segs.size() > 1:
 			lifted += 1
 	_ok(lifted == 0, "%d pieces lifted at grip 1" % lifted)
 	# lying when the reading begins
 	var at0 := 0
-	for l in pop["lives"]:
+	for l: Variant in pop["lives"]:
 		if float((l as Dictionary)["t0"]) <= -Lights.HORIZON:
 			var p: Vector3 = Drifts.pose(pop, l, 0.0).origin
 			at0 += 1 if absf(p.y - rest_y) < 0.004 and Drifts._on_top(pop, Vector2(p.x, p.z)) else 0
@@ -261,7 +261,7 @@ func _drift() -> bool:
 func _started(pop: Dictionary, a: float, b: float) -> int:
 	Drifts.at(pop, b)
 	var n := 0
-	for l in pop["lives"]:
+	for l: Variant in pop["lives"]:
 		n += 1 if float((l as Dictionary)["t0"]) >= a and float((l as Dictionary)["t0"]) < b else 0
 	return n
 
@@ -280,7 +280,7 @@ func _often() -> bool:
 	var wind: Dictionary = pop["wind"]
 	var in_gust := 0
 	var all := 0
-	for l in pop["lives"]:
+	for l: Variant in pop["lives"]:
 		var t0 := float((l as Dictionary)["t0"])
 		if t0 < 0.0 or t0 >= 600.0:
 			continue
@@ -303,7 +303,7 @@ func _ways() -> bool:
 	var pop := _pop({"look": "petals", "every": 6, "shake": 0}, {"from": "left", "strength": 0.3, "gusts": 0.0, "every": 20})
 	Drifts.at(pop, 600.0)
 	var ways := {}
-	for l in pop["lives"]:
+	for l: Variant in pop["lives"]:
 		ways[String((l as Dictionary)["way"])] = true
 	_ok(ways.size() >= 3, "petals fall only %s" % str(ways.keys()))
 	var r := RandomNumberGenerator.new()
@@ -357,13 +357,13 @@ func _cards() -> bool:
 	var covered := _pop({"look": "petals", "every": 6, "shake": 3, "settle": 1.0, "grip": 0.2, "lying": 20}, gusty, cover)
 	var bare := _pop({"look": "petals", "every": 6, "shake": 3, "settle": 1.0, "grip": 0.2, "lying": 20}, gusty)
 	var counts: Array = []
-	for pop in [covered, bare]:
+	for pop: Variant in [covered, bare]:
 		Drifts.at(pop, 300.0)
 		var rest_y := float(pop["rest_y"])
 		var on := 0
 		var t := 0.0
 		while t < 300.0:
-			for l in pop["lives"]:
+			for l: Variant in pop["lives"]:
 				var lv: Dictionary = l
 				if t < float(lv["t0"]) or t >= float(lv["end"]):
 					continue
@@ -494,12 +494,12 @@ func _washed() -> bool:
 	var pop := _pop(fx, still)
 	var control := _pop(fx, still)
 	var fresh := _pop(fx, still)
-	for p in [pop, control, fresh]:
+	for p: Variant in [pop, control, fresh]:
 		Drifts.at(p, 60.0)
 	var lives: Array = pop["lives"]
 	_ok(lives.size() >= 8, "only %d pieces lie to be washed" % lives.size())
 	var was: Array = []
-	for lv in lives:
+	for lv: Variant in lives:
 		was.append(Drifts.pose(pop, lv, 1.0).origin)
 	Drifts.laid(pop, [], [sw])
 	Drifts.laid(fresh, [], [sw])
@@ -546,7 +546,7 @@ func _washed() -> bool:
 	_ok(worst < 0.03, "a piece jumps %.1f mm in a frame" % (worst * 1000.0))
 	# pure: told of the wash before the piece was asked at all, the same
 	var same := true
-	for t in [9.0, 12.3, 17.7, 25.0]:
+	for t: Variant in [9.0, 12.3, 17.7, 25.0]:
 		same = same and str(Drifts.at(fresh, t).map(func(p: Dictionary) -> String: return str(p["xf"]))) \
 			== str(Drifts.at(pop, t).map(func(p: Dictionary) -> String: return str(p["xf"])))
 	_ok(same, "the pieces under a wash depend on when it was told of")
@@ -560,7 +560,7 @@ func _washed() -> bool:
 func _hauled(at: Array, slot: Array, a: float, w0: float) -> Dictionary:
 	var frames := 81
 	var n := 0
-	for k in slot:
+	for k: Variant in slot:
 		n = maxi(n, int(k) + 1)
 	var data := PackedFloat32Array()
 	data.resize(frames * n * 5)
@@ -600,7 +600,7 @@ func _shaken() -> bool:
 	var left := 0
 	var dragged := 0
 	var tried := 0
-	for a in [0.3, 16.0]:
+	for a: Variant in [0.3, 16.0]:
 		var pop := _pop(fx, still)
 		Drifts.at(pop, 60.0)
 		# a card to a piece, none of them in another's way: lanes a card's length and more apart, each

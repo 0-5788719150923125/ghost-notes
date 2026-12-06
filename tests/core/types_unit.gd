@@ -23,12 +23,12 @@ func _initialize() -> void:
 
 func _tree() -> void:
 	var bad := []
-	for name in Types.rows():
+	for name: Variant in Types.rows():
 		if String(Types.of(String(name)).get("control", "")).is_empty():
 			bad.append(name)
 	_ok(bad.is_empty(), "every type resolves to a control (%s)" % ", ".join(bad))
 	var named := []
-	for name in Types.rows():
+	for name: Variant in Types.rows():
 		if (Types.rows()[name] as Dictionary).has("alias") or String(Types.of(String(name))["type"]) != String(name):
 			named.append(name)
 	_ok(named.is_empty(), "every name is a type's own, never another name for one (%s)" % ", ".join(named))

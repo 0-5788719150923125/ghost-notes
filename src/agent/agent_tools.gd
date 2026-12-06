@@ -221,8 +221,9 @@ func _rpc(job: Dictionary, msg: Dictionary) -> Dictionary:
 			var result := {"protocolVersion": asked if not asked.is_empty() else PROTOCOL,
 				"capabilities": {"tools": {"listChanged": false}},
 				"serverInfo": {"name": "ghost", "version": "1.0"}}
-			if toolset.has_method("instructions"):
-				result["instructions"] = String(toolset.call("instructions"))
+			var instructions := String(toolset.call("instructions")) if toolset.has_method("instructions") else ""
+			if not instructions.is_empty():
+				result["instructions"] = instructions
 			return HttpWire.rpc_result(id, result)
 		"ping":
 			return HttpWire.rpc_result(id, {})

@@ -115,7 +115,7 @@ func _turned() -> void:
 	var turned := DeskLook.dress(DeskLook.of(seed, DeskLook.picks_of(rows.picks())), seed, LegalPad.DESK_Y)
 	var plain := DeskLook.dress(DeskLook.of(seed, DeskLook.picks_of({"things": rows.desk_things()})), seed, LegalPad.DESK_Y)
 	var mug_of := func(d: Dictionary) -> float:
-		for t in d["things"]:
+		for t: Variant in d["things"]:
 			if String((t as Dictionary)["key"]) == "mug":
 				return fposmod(((t as Dictionary)["made"]["node"] as Node3D).rotation.y, TAU)
 		return -1.0
@@ -137,7 +137,7 @@ func _listed() -> void:
 	(got["root"] as Node).free()
 	var after := DeskLook.stood_of(look, seed)
 	var want: Array = []
-	for k in DeskLook.THINGS:
+	for k: Variant in DeskLook.THINGS:
 		if k in built or (k == "mat" and not (look["layers"] as Array).is_empty()):
 			want.append(k)
 	_ok(after == want and "mat" in after, "once the set stands, what is listed is what it stood, the mat with it (%s)"

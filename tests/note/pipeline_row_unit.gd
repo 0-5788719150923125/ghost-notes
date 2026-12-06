@@ -24,7 +24,7 @@ func _run() -> void:
 	var states: Array = PipelineRow.STATES.keys()
 	_ok(not states.has("ready") and not states.has("error"),
 		"the library's own words are no row's state (control: they would draw a dot)")
-	for st in ["ready", "error", "queued", "running", "missing", "anything"]:
+	for st: Variant in ["ready", "error", "queued", "running", "missing", "anything"]:
 		_ok(states.has(PipelineRow.from_picture(st)), "%s becomes a state a row has" % st)
 	print("pipeline_row_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)

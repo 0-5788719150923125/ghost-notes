@@ -47,7 +47,7 @@ func _entry(k: int, kind: String) -> Dictionary:
 	match kind:
 		"frozen":
 			genome = Voice.ProsodyWalk._lineage_genome(lin)
-			for key in genome:
+			for key: String in genome:
 				genome[key] = float(genome[key]) * (1.0 + 0.1 * sin(float(k + key.length())))
 		"partial":
 			genome = {"heat": 1.2 + 0.05 * k, "breath_span": 8.0 + k}
@@ -82,7 +82,7 @@ func _check_partial_genome() -> void:
 	var kept: Dictionary = (e.genome as Dictionary).duplicate()
 	var g := VoiceParty.member_genome(e)
 	var whole := true
-	for key in Voice.ProsodyWalk.PRIOR:
+	for key: Variant in Voice.ProsodyWalk.PRIOR:
 		var want: float = float(kept[key]) if kept.has(key) else float(Voice.ProsodyWalk.PRIOR[key])
 		whole = whole and g.has(key) and is_equal_approx(float(g[key]), want)
 	_ok(whole, "a partial genome comes back whole: %d measured genes, %d from the PRIOR" % [
@@ -107,7 +107,7 @@ func _ask(belt: Array, cand: Dictionary, drift: float) -> Array:
 		VoiceParty.relative_norm([0.1, 0.5, -0.3]), VoiceParty.field_bias(field.vec),
 		VoiceParty.temper_traits({"pitch": 1.0, "grit": 1.0, "air": 1.0, "song": 1.0}, drift, belt, field),
 		VoiceParty.temper_traits(cand.traits, drift, belt, field)])
-	for e in belt:
+	for e: Variant in belt:
 		out.append_array([VoiceParty.member_genome(e), VoiceParty.seed_value(e),
 			VoiceParty.acceptance(e, belt), VoiceParty.closeness(e, cand),
 			VoiceParty.member_bearing(e, party)])
@@ -126,10 +126,10 @@ func _check_reads_only() -> void:
 	var differs: Array = []
 	var moved := false
 	var bi := 0
-	for belt0 in _belts():
+	for belt0: Variant in _belts():
 		var ci := 0
-		for cand0 in _cands():
-			for drift in [0.0, 0.4, 2.5]:
+		for cand0: Variant in _cands():
+			for drift: Variant in [0.0, 0.4, 2.5]:
 				var belt: Array = (belt0 as Array).duplicate(true)
 				var cand: Dictionary = (cand0 as Dictionary).duplicate(true)
 				var before := var_to_bytes([belt, cand])

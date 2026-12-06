@@ -17,7 +17,7 @@ func _initialize() -> void:
 	img.fill(Color(0.4, 0.2, 0.7))
 	var files := {"png": img.save_png(DIR.path_join("a.png")), "jpg": img.save_jpg(DIR.path_join("a.jpg")),
 		"webp": img.save_webp(DIR.path_join("a.webp"), true, 0.7), "lossless": img.save_webp(DIR.path_join("b.webp"))}
-	for k in files:
+	for k: Variant in files:
 		var path := DIR.path_join({"png": "a.png", "jpg": "a.jpg", "webp": "a.webp", "lossless": "b.webp"}[k])
 		_ok(files[k] == OK and ImageHeader.size_of(path) == Vector2i(173, 91),
 			"a %s says its size (%s)" % [k, str(ImageHeader.size_of(path))])

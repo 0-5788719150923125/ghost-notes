@@ -10,8 +10,8 @@ class_name ScreenFilm
 ## past it, starts the decoder again there. A render ([param wait] in [method frame_at]) waits for the frame due; live, the last
 ## frame stays up until it comes.
 ##
-## The sound is a WAV beside the film, loaded on a worker, played by a player of its own under the node its scene hands it
-## ([method hear]), sought where it strays from the film's time by more than [constant DRIFT].
+## The sound is a WAV beside the film, loaded on a worker, played by a player of its own on the mixer's track for what the show
+## makes, under the node its scene hands it ([method hear]), kept to the film's time ([method Mixer.follow]).
 ##
 ## A film is `{video, sound, secs, size, fps}` (absolute paths, seconds, pixels, frames a second) - what [NoteFilm] makes of a
 ## note or reads of a video file.
@@ -23,10 +23,6 @@ const JUMP := 45
 const WAIT_MOST := 8000
 ## The largest a picture is decoded at (px): a screen in a scene is never larger in the frame.
 const LARGEST := Vector2i(960, 720)
-## How far the sound may stray from the film's time before it is sought (s).
-const DRIFT := 0.12
-## How far it may stray in a render before it is sought (s): only a jump.
-const MOVIE_JUMP := 0.5
 
 var video := ""
 var sound := ""
@@ -130,27 +126,8 @@ func hear(t: float, host: Node, on: bool, paused := false, wait := false) -> voi
 		if _stream == null:
 			return
 	if _player == null:
-		_player = AudioStreamPlayer.new()
-		_player.name = "Film sound"
-		_player.stream = _stream
-		host.add_child(_player)
-	var inside := on and t >= 0.0 and t < _stream.get_length()
-	if not inside:
-		if _player.playing:
-			_player.stop()
-		return
-	_player.stream_paused = paused
-	if paused:
-		return
-	if not _player.playing:
-		_player.play(t)
-		return
-	# a Movie Maker render mixes one frame of sound a frame: the wall clock since the last mix means nothing there, and only a
-	# jump (a loop round) is sought
-	var movie := not Engine.get_write_movie_path().is_empty()
-	var at := _player.get_playback_position() + (0.0 if movie else AudioServer.get_time_since_last_mix())
-	if absf(at - t) > (MOVIE_JUMP if movie else DRIFT):
-		_player.seek(t)
+		_player = Mixer.player(&"made", host, _stream, "Film sound")
+	Mixer.follow(_player, t, on, paused)
 
 
 ## Stop decoding and hearing it, and let go of what it holds.

@@ -53,6 +53,9 @@ const FPS := 30.0
 ## The least a searched card's front is held to the eye, seconds.
 const LOOK_LEAST := 0.8
 
+## The words timed as the table look probe times them ([method LookProbe.timeline]).
+const LookProbe := preload("res://tests/world/table_look_probe.gd")
+
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -95,8 +98,8 @@ func _run() -> void:
 		["a tin with room for one pile", {"box_style": "open", "contents": "loose"}, "large",
 			[{}, back, {}, {}]],
 	]
-	for s in shows:
-		for seed in SEEDS:
+	for s: Variant in shows:
+		for seed: Variant in SEEDS:
 			_show(String(s[0]), seed, s[1] as Dictionary, String(s[2]), s[3] as Array)
 	_one_pile()
 	_chest()
@@ -184,7 +187,7 @@ func _clips(t0: float, t1: float) -> Dictionary:
 	var reach := half.length() * 2.0
 	var move := cards_part._box_part.move
 	var statics: Array = []
-	for xf in cards_part._box_part.stood.get("filed", []):
+	for xf: Variant in cards_part._box_part.stood.get("filed", []):
 		statics.append(move * (xf as Transform3D))
 	var out := {"hits": 0, "first": INF, "what": ""}
 	# below the tops of a file's cards, nothing shows
@@ -210,7 +213,7 @@ func _clips(t0: float, t1: float) -> Dictionary:
 					_hit(out, t, "card %d and card %d" % [a, b])
 			if not moved:
 				continue
-			for s in statics:
+			for s: Variant in statics:
 				var o: Vector3 = (s as Transform3D).origin
 				var p: Vector3 = (now[a] as Transform3D).origin
 				if Vector2(o.x - p.x, o.z - p.z).length() > reach or absf(o.y - p.y) > reach:
@@ -239,8 +242,8 @@ func _meets(fa: Transform3D, ta: Transform3D, fb: Transform3D, tb: Transform3D, 
 func _crosses(fa: Transform3D, ta: Transform3D, fb: Transform3D, tb: Transform3D, half: Vector2, hidden: float) -> bool:
 	var ib := fb.affine_inverse()
 	var jb := tb.affine_inverse()
-	for gx in [-0.96, 0.0, 0.96]:
-		for gz in [-0.96, -0.5, 0.0, 0.5, 0.96]:
+	for gx: Variant in [-0.96, 0.0, 0.96]:
+		for gz: Variant in [-0.96, -0.5, 0.0, 0.5, 0.96]:
 			var p := Vector3(float(gx) * half.x, 0.0, float(gz) * half.y)
 			if (ta * p).y < hidden:
 				continue
@@ -257,9 +260,9 @@ func _crosses(fa: Transform3D, ta: Transform3D, fb: Transform3D, tb: Transform3D
 ## a search looks at, and the card lent for a look.
 func _cards_now() -> Array:
 	var out: Array = []
-	for c in cards_part._cards:
+	for c: Variant in cards_part._cards:
 		out.append((c as MeshInstance3D).transform if (c as MeshInstance3D).visible else null)
-	for c in cards_part._box_part.searched:
+	for c: Variant in cards_part._box_part.searched:
 		out.append((c as MeshInstance3D).transform if (c as MeshInstance3D).visible else null)
 	out.append(cards_part._rummage_card.transform if cards_part._rummage_card.visible else null)
 	return out
@@ -268,7 +271,7 @@ func _cards_now() -> Array:
 ## How long each card a search looks at shows the eye its front, seconds (a look [param scale] as long).
 func _looks(tm: Dictionary, scale := 1.0) -> Array:
 	var out: Array = []
-	for e in tm["rummages"]:
+	for e: Variant in tm["rummages"]:
 		var span := CardActions.RUMMAGE * float((e as Dictionary)["s"]) * scale
 		var n := cards_part._card_poses.search_looks()
 		for i in n:
@@ -316,12 +319,12 @@ func _load(seed: int, positions: Array, plan: Dictionary, tin := false, table :=
 	var cards := _cards(positions)
 	plan["spread"] = {"positions": positions}
 	var passages: Array = []
-	for m in TableProducer.choreography(plan, cards):
+	for m: Dictionary in TableProducer.choreography(plan, cards):
 		passages.append({"kind": m["kind"], "card": m.get("card", 0), "last": m.get("last", m.get("card", 0)),
 			"text": "Some words said about it, at an easy pace, for a while." if not String(m.get("say", "")).is_empty() else ""})
 	var script := CardReading.compose(passages)
 	var doc := {"show": "box-clip-check", "seed": seed, "dir": DIR, "plan": plan, "cards": cards}
-	subs.words = load("res://tests/world/table_look_probe.gd").timeline(CardReading.parse(script), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(CardReading.parse(script), 0.36, Director.intro_hold)
 	subs.document = {"source": script, "title": "Box Clip Check", "table": doc}
 	format._key = ""
 	format._ensure_doc()
@@ -353,7 +356,7 @@ func _chest() -> void:
 		return n
 	var bad := 0
 	var worst := 0
-	for xf in filed:
+	for xf: Variant in filed:
 		if xf is Transform3D:
 			var n: int = inside.call(xf)
 			bad += 1 if n > 0 else 0
@@ -368,7 +371,7 @@ func _chest() -> void:
 
 ## When card [param k]'s event of kind [param kind] begins.
 func _at(k: int, kind: String) -> float:
-	for e in (cards_part._times()["events"] as Array)[k]:
+	for e: Variant in (cards_part._times()["events"] as Array)[k]:
 		if String((e as Dictionary)["k"]) == kind:
 			return float((e as Dictionary)["t0"])
 	return INF

@@ -5,7 +5,7 @@ The tools Ghost Notes serves an agent while it works, each a row: what it is, wh
 
 The tools an agent calls while it works, declared as rows and served from them (`AgentTools`): a toolset extends it with a `const TOOLS` and the methods its rows name, and this answers the agent's list and its calls. What an operation does stays in its method; only the declaration and the dispatch are here.
 
-A row is keyed by the tool's name and holds only code: `args` (its input schema's properties: types, never words) and `required` where any are, `writes` (what it changes, a `WRITES` key: what a card's binding reads) and `by` (the method that answers it, given the call's arguments where it takes any, returning `{text, images, error}` and awaited where it waits). A row may add `when` (a method saying whether it is offered now: one not offered is not listed, and a call to it is answered as no tool) and `tool` (the name the agent sees, where two rows offer one name under two conditions).
+A row is keyed by the tool's name and holds only code: `args` (its input schema's properties: types, never words) and `required` where any are, `writes` (what it changes, a `WRITES` key; one a card sets too `binds` the operation the card's control calls, which the row's method calls too - docs.py's tool-and-card parity) and `by` (the method that answers it, given the call's arguments where it takes any, returning `{text, images, error}` and awaited where it waits). A row may add `when` (a method saying whether it is offered now: one not offered is not listed, and a call to it is answered as no tool) and `tool` (the name the agent sees, where two rows offer one name under two conditions).
 
 EVERY WORD AN AGENT READS OF IT IS IN ITS ROLE'S RULES FILE, named by `const RULES` ("table/diorama": rules/table/diorama.yaml, `Rules`), or by `rules` for a toolset serving another role: under `tools`, each row's `label`, `blurb` (the description the agent reads) and `args` (each argument's words, by its path: `places.thing`); under `replies`, what its methods answer (`reply`), and any other part it is told (`say`: `instructions`). A row with no words there, or words for an argument it does not take, is said in `Rules.missing`. What every toolset says alike (a call to a tool it does not offer) is the shared words' (`shared`).
 
@@ -13,11 +13,13 @@ Values a constant cannot hold are filled from `_words`: `{key}` in a row's strin
 
 A call waits for the one in hand where `_one_at_a_time` says so, may be turned away whole by `_refuse`, and is answered by `_call` (the row's method, unless a toolset runs it elsewhere). A toolset whose every operation answers at once serves `call_tool` with `answer`, so a caller need not await it.
 
+WHAT EVERY ROLE'S RUN DOES ALIKE IS HERE, its rules file's words where it writes them: what the agent is told of its tools (its `instructions`), the tools closed (`release`, a call after answered with its `closed` reply), a tool it does not offer (its `no_tool` reply, else the shared words) and the pictures it has looked at (`looks_used`, against a designer's `LOOKS`). A toolset keeps only what its role does.
+
 Source: [src/agent/agent_toolset.gd](../src/agent/agent_toolset.gd)
 
 ## What a tool changes
 
-`AgentToolset.WRITES` in [src/agent/agent_toolset.gd](../src/agent/agent_toolset.gd), 8 rows.
+`AgentToolset.WRITES` in [src/agent/agent_toolset.gd](../src/agent/agent_toolset.gd), 9 rows.
 
 | Key | Name | What it is |
 | --- | --- | --- |
@@ -28,6 +30,7 @@ Source: [src/agent/agent_toolset.gd](../src/agent/agent_toolset.gd)
 | `scene` | The scene | What happens at the table, in the order it is called: the scene's script and its sheets, which nothing takes back. |
 | `text` | The text | The text the author and the agent work on, changed where the author sees it. |
 | `note` | The note | What the note keeps in its folder, handed to a playing show at once. |
+| `things` | The note's things | A value of one of the note's things, set as a card's control sets it: a step Ctrl+Z takes back. |
 | `library` | The library | A thing kept on one of the library's shelves, where every show finds it. |
 
 ## The text's own

@@ -71,7 +71,7 @@ func _run() -> void:
 
 	print("a table with a light of its own")
 	_lay("dark", {"light": DAY})
-	var rig = format._light_part._rig
+	var rig: Lights.Rig = format._light_part._rig
 	_ok(rig != null, "the light is built")
 	_ok(not format._lamp.visible and not format._fill.visible and format._light_part._glows.is_empty(),
 		"the lamp, the fill and the room's candles give way to it (%s, %s, %d)"
@@ -81,14 +81,14 @@ func _run() -> void:
 	_ok(rig.leads() and format._light_part._key_flame == -1 and format._light_part.lead_name() == "the sun",
 		"the sun leads, every candle a fill (%s)" % format._light_part.lead_name())
 	var cast_screens := 0
-	for l in format._lights:
+	for l: Variant in format._lights:
 		cast_screens += 1 if (((l as Dictionary)["light"] as OmniLight3D).shadow_caster_mask & Lights.SCREEN_MASK) != 0 else 0
-	for l in rig.lamps:
+	for l: Variant in rig.lamps:
 		cast_screens += 1 if (((l as Dictionary)["light"] as Light3D).shadow_caster_mask & Lights.SCREEN_MASK) != 0 else 0
 	cast_screens += 1 if (format._lamp.shadow_caster_mask & Lights.SCREEN_MASK) != 0 else 0
 	_ok(cast_screens == 0 and not format._lights.is_empty(), "no light but the sun casts with its screens (%d do)" % cast_screens)
 	var shadow_casters := 0
-	for l in rig.lamps:
+	for l: Variant in rig.lamps:
 		shadow_casters += 1 if (((l as Dictionary)["light"] as Light3D).shadow_caster_mask & Lights.CASTER_LAYER) != 0 else 0
 	_ok(rig.casters.size() == 2 and shadow_casters == rig.lamps.size() and (format._lamp.shadow_caster_mask & Lights.CASTER_LAYER)
 		!= 0,
@@ -169,7 +169,7 @@ func _wind_lean() -> void:
 	_lay("dark", {"light": {"sky": {"color": "#b8c8d8", "strength": 0.6},
 		"wind": {"from": "back left", "strength": 0.6, "gusts": 0.0, "every": 30}}}, things)
 	var flames: Array = []
-	for l in format._lights:
+	for l: Variant in format._lights:
 		flames.append_array((l as Dictionary)["flames"])
 	_ok(flames.size() == 2, "two candles stand (%d)" % flames.size())
 	if flames.size() != 2:
@@ -179,7 +179,7 @@ func _wind_lean() -> void:
 	var by_sight := PackedFloat32Array()
 	var apart := (flames[0]["base"] as Vector3).distance_to(flames[1]["base"] as Vector3)
 	format._light_part.tick_props(20.0)
-	for f in flames:
+	for f: Dictionary in flames:
 		var up: Vector3 = ((f["mesh"] as MeshInstance3D).transform.basis.y).normalized()
 		shown.append(up.dot(right) / maxf(up.y, 1e-3))
 		var w := Winds.flame(format._wind, 20.0, f["base"] as Vector3, Flame.H, float(f.get("open", 1.0)))
@@ -209,12 +209,12 @@ func _energies() -> Array:
 	var out: Array = []
 	if format._light_part._rig != null:
 		out.append(format._light_part._rig.sun.light_energy if format._light_part._rig.sun != null else 0.0)
-		for l in format._light_part._rig.lamps:
+		for l: Variant in format._light_part._rig.lamps:
 			out.append(((l as Dictionary)["light"] as Light3D).light_energy)
 			out.append(((l as Dictionary)["light"] as Light3D).position)
-		for b in format._light_part._rig.bird_nodes:
+		for b: Variant in format._light_part._rig.bird_nodes:
 			out.append((b as MeshInstance3D).visible)
-		for c in format._light_part._rig.casters:
+		for c: Variant in format._light_part._rig.casters:
 			out.append(((c as Dictionary)["pivot"] as Node3D).transform)
 	return out
 
@@ -240,7 +240,7 @@ func _lay(cloth: String, extra: Dictionary, things: Dictionary = THINGS) -> void
 
 func _fixture() -> void:
 	Files.remove_tree(DIR)
-	for cloth in ["dark", "pale"]:
+	for cloth: Variant in ["dark", "pale"]:
 		var dir := DIR.path_join(cloth)
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 		var surf := Image.create(192, 128, false, Image.FORMAT_RGB8)

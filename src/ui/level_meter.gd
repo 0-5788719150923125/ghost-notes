@@ -5,9 +5,9 @@ class_name LevelMeter
 ## AMBER], red past [constant RED]; each ear's highest held a moment ([constant HOLD]); and a scale. Where speech belongs is the
 ## amber's edge: its peaks around -12 to -6, red too loud.
 ##
-## Placed on a panel it reads a bus as the engine measures it ([member bus], the Master by default: everything heard, the ambience
-## and the bed included, after every effect). Another meter drawn its own way feeds a [LevelMeter.Reading] and draws it with
-## [method draw_meter] (the Studio's flip screen). Gate: tests/ui/level_meter_unit.gd.
+## Placed on a panel it reads a track of the one mixer as the engine measures it ([member track], [method Mixer.peak]; the Master
+## by default: everything heard, the ambience and the bed included, after every effect). Another meter drawn its own way feeds a
+## [LevelMeter.Reading] and draws it with [method draw_meter] (the Studio's flip screen). Gate: tests/ui/level_meter_unit.gd.
 
 ## The scale's floor (dBFS), how fast a reading falls back (dB a second) and how long a peak is held (s).
 const FLOOR := -60.0
@@ -21,8 +21,8 @@ const GREEN_C := Color(0.3, 0.9, 0.35)
 const AMBER_C := Color(0.95, 0.8, 0.2)
 const RED_C := Color(0.95, 0.25, 0.2)
 
-## The bus it reads (empty: fed by hand, [member reading]).
-var bus := &"Master"
+## The mixer's track it reads (empty: fed by hand, [member reading]).
+var track := &"master"
 ## What it shows.
 var reading := Reading.new()
 
@@ -55,12 +55,10 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	if bus.is_empty() or not is_visible_in_tree():
+	if track.is_empty() or not is_visible_in_tree():
 		return
-	var i := AudioServer.get_bus_index(bus)
-	if i < 0:
-		return
-	reading.feed(AudioServer.get_bus_peak_volume_left_db(i, 0), AudioServer.get_bus_peak_volume_right_db(i, 0), delta)
+	var p := Mixer.peak(track)
+	reading.feed(p.x, p.y, delta)
 	queue_redraw()
 
 

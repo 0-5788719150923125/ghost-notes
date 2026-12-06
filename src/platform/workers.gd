@@ -26,12 +26,14 @@ static func away(make: Callable, name := "", none: Variant = null) -> Variant:
 	var out := [none]
 	var task := WorkerThreadPool.add_task(func() -> void: out[0] = make.call(), false, name)
 	_awaited[task] = true
+	WorkWatch.moved()
 	var tree := Engine.get_main_loop() as SceneTree
 	# (waited for already, and forgotten, where settle took it: a task waited for is gone and may not be asked after)
 	while _awaited.has(task) and not WorkerThreadPool.is_task_completed(task):
 		await tree.process_frame
 	if _awaited.erase(task):
 		WorkerThreadPool.wait_for_task_completion(task)
+	WorkWatch.moved()
 	return out[0]
 
 

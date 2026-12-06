@@ -220,7 +220,8 @@ var frame_rect := Rect2()
 ## session's.
 var clock := Callable()
 ## The song the colors listen to (a [member Spectrum.nested] one, its harmony and bands); null for the session's.
-var song: Node = null
+var song: _Song = null
+const _Song := preload("res://src/audio/spectrum.gd")
 ## How the words are revealed here, a key of [constant REVEALS]; "" for the show's own choice ([member Director.subtitle_reveal]).
 var reveal := ""
 ## The safe area of a portrait frame, as shares of it: what every platform draws its buttons and captions
@@ -551,7 +552,7 @@ func _process(delta: float) -> void:
 		var rate := 3.0 + 7.0 * clampf(absf(gap) - 0.15, 0.0, 1.5)
 		_cursor = lerpf(_cursor, target, 1.0 - exp(-rate * delta))
 	# the sea runs on through a hidden line, as the eye does, so a line shown again is not calm
-	sea.hear((song.get("current") as AudioFeatures).bands if song != null else Spectrum.current.bands, now)
+	sea.hear(song.current.bands if song != null else Spectrum.current.bands, now)
 	sea.emit(now, _eye_letter())
 	if overlay_hidden or reveal_now() == "none":
 		if _overlay.visible:
@@ -1056,7 +1057,7 @@ class Overlay:
 		return lines
 
 	func _harmonic_hue() -> float:
-		var sig: PackedFloat32Array = owner_node.song.call("harmonic_signature") if owner_node.song != null \
+		var sig: PackedFloat32Array = owner_node.song.harmonic_signature() if owner_node.song != null \
 			else Spectrum.harmonic_signature()
 		if sig.size() >= 12:
 			var best := 0

@@ -102,7 +102,7 @@ static func _tub_faces() -> PackedVector3Array:
 	for s in sides:
 		var a0 := TAU * float(s) / float(sides)
 		var a1 := TAU * float(s + 1) / float(sides)
-		for r in [TUB_R, TUB_R + 0.004]:
+		for r: Variant in [TUB_R, TUB_R + 0.004]:
 			var p0 := c + Vector3(cos(a0), 0.0, sin(a0)) * float(r)
 			var p1 := c + Vector3(cos(a1), 0.0, sin(a1)) * float(r)
 			var up := Vector3(0.0, TUB_H, 0.0)
@@ -145,7 +145,7 @@ func _bake(name: String, acts: Array, seed_value: int, keep := false) -> Diction
 		if FileAccess.file_exists(file):
 			var seg: Dictionary = bytes_to_var(FileAccess.get_file_as_bytes(file))
 			track.add_stretch(seg)
-			for st in seg["steps"]:
+			for st: Variant in seg["steps"]:
 				a.take_record(int((st as Dictionary)["k"]), st as Dictionary)
 			hops += 1
 			k = int(seg["to"])
@@ -161,7 +161,7 @@ func _plate_at(log: Assembly, track: AssemblyTrack, tau: float) -> Transform3D:
 
 func _end_of(track: AssemblyTrack) -> float:
 	var out := 0.0
-	for k in track.steps:
+	for k: Variant in track.steps:
 		out = maxf(out, float((track.steps[k] as Dictionary)["t1"]))
 	return out
 
@@ -195,7 +195,7 @@ func _stock(log: Assembly, track: AssemblyTrack) -> void:
 ## is a run of keys going down ever faster, past what any hand's move reaches, ended by a hit.
 static func _gravity_of(keys: Array) -> float:
 	var seen: Array = []
-	for k in keys:
+	for k: Variant in keys:
 		var a: PackedFloat32Array = k
 		var run: Array = []
 		var i := 8
@@ -228,7 +228,7 @@ func _falls(log: Assembly, track: AssemblyTrack) -> void:
 		slow.append_array(PackedFloat32Array([t, 0.0, 1.0 - 0.5 * t - 0.5 * 3.2 * t * t, 0.0, 0.0, 0.0, 0.0, 1.0]))
 	# ...a run ended by a stop, three times over
 	var again := slow.duplicate()
-	for j in [1.0, 2.0]:
+	for j: Variant in [1.0, 2.0]:
 		for i in 40:
 			var t := float(i) / 60.0
 			again.append_array(PackedFloat32Array([t + float(j) * 2.0, 0.0, 1.0 - 0.5 * t - 0.5 * 3.2 * t * t, 0.0, 0.0, 0.0, 0.0,
@@ -247,7 +247,7 @@ func _nothing_flung(track: AssemblyTrack) -> void:
 	_ok(hardest < 3.5, "the hardest hit is a drop's, nothing flung: %.2f m/s" % hardest)
 	_ok(hardest > 0.3, "control: and things really do hit: %.2f" % hardest)
 	var fastest := 0.0
-	for k in track.keys:
+	for k: Variant in track.keys:
 		var a: PackedFloat32Array = k
 		var i := 8
 		while i < a.size():
@@ -263,24 +263,24 @@ func _stops_at_rest(log: Assembly, track: AssemblyTrack) -> void:
 	var worst := 0.0
 	var stops := 0
 	var somewhere := 0.0
-	for k in track.steps:
+	for k: Variant in track.steps:
 		var st: Dictionary = track.steps[k]
-		for s in st["stops"]:
+		for s: Variant in st["stops"]:
 			var a: Array = s
 			if float(a[1]) + float(a[3]) <= 0.0:
 				continue
 			stops += 1
 			var at := float(st["t0"]) + float(a[0])
 			var hand: Dictionary = st.get("hand", {})
-			for id in track.moved_between(at - 0.04, at):
+			for id: Variant in track.moved_between(at - 0.04, at):
 				if at < 0.05 or (int(hand.get("id", -1)) == int(id) and float(a[0]) <= float(hand["to"])):
 					continue
 				var plate := _plate_at(log, track, at)
 				var d := track.pose_of(int(id), at, plate).origin.distance_to(track.pose_of(int(id), at - 0.033, plate).origin)
 				worst = maxf(worst, d / 0.033)
 		# ...against how fast things go between them
-		for tau in [float(st["t0"]) + 0.8, float(st["t0"]) + 1.2]:
-			for id in track.moved_between(float(tau) - 0.04, float(tau)):
+		for tau: Variant in [float(st["t0"]) + 0.8, float(st["t0"]) + 1.2]:
+			for id: Variant in track.moved_between(float(tau) - 0.04, float(tau)):
 				var plate := _plate_at(log, track, float(tau))
 				somewhere = maxf(somewhere,
 					track.pose_of(int(id), float(tau),
@@ -295,14 +295,14 @@ static func _sunk(a: Transform3D, ha: Vector3, b: Transform3D, hb: Vector3) -> f
 	var ax := [a.basis.x.normalized(), a.basis.y.normalized(), a.basis.z.normalized()]
 	var bx := [b.basis.x.normalized(), b.basis.y.normalized(), b.basis.z.normalized()]
 	var axes: Array = ax + bx
-	for u in ax:
-		for v in bx:
+	for u: Variant in ax:
+		for v: Variant in bx:
 			var c: Vector3 = (u as Vector3).cross(v as Vector3)
 			if c.length() > 1e-3:
 				axes.append(c.normalized())
 	var d := b.origin - a.origin
 	var least := INF
-	for ax_any in axes:
+	for ax_any: Variant in axes:
 		var n: Vector3 = ax_any
 		var ra := absf(n.dot(ax[0])) * ha.x + absf(n.dot(ax[1])) * ha.y + absf(n.dot(ax[2])) * ha.z
 		var rb := absf(n.dot(bx[0])) * hb.x + absf(n.dot(bx[1])) * hb.y + absf(n.dot(bx[2])) * hb.z
@@ -372,7 +372,7 @@ func _pressed_home(log: Assembly, track: AssemblyTrack) -> void:
 	var worst := 0.0
 	var turned := 0.0
 	for id in log.pieces.size():
-		for s in track.seats[id]:
+		for s: Variant in track.seats[id]:
 			var a: Array = s
 			seated += 1
 			if float(a[1]) == INF:
@@ -380,7 +380,7 @@ func _pressed_home(log: Assembly, track: AssemblyTrack) -> void:
 			var on := float(a[0]) + 0.01
 			var at := track.pose_of(id, on, _plate_at(log, track, on))
 			worst = maxf(worst, at.origin.distance_to(_plate_at(log, track, on) * (a[2] as Transform3D).origin))
-	for k in track.turns:
+	for k: Variant in track.turns:
 		turned = maxf(turned, absf(float((k as Array)[3]) - float((k as Array)[2])))
 	_ok(seated == 3, "three pieces pressed home: %d" % seated)
 	_ok(off == 0, "and the wreck took every one of them: %d left" % -off)
@@ -407,7 +407,7 @@ func _heard(log: Assembly, track: AssemblyTrack) -> void:
 		var tau := track.ev_t[i]
 		var moving := false
 		var plate := _plate_at(log, track, tau)
-		for id in track.moved_between(tau - 0.05, tau + 0.05):
+		for id: Variant in track.moved_between(tau - 0.05, tau + 0.05):
 			var p0 := track.pose_of(int(id), tau - 0.05, plate).origin
 			var p1 := track.pose_of(int(id), tau + 0.05, plate).origin
 			# ...where it is at that moment: a brick falling at 2 m/s is 10 cm from where it landed a twentieth of a second before
@@ -427,13 +427,13 @@ func _heard(log: Assembly, track: AssemblyTrack) -> void:
 	_ok(WorkSounds.hit_level(1.0, 1.5, "hand") < WorkSounds.hit_level(1.0, 1.5, "plastic") * 0.5, "against a hand, softer")
 	# ...a stop is silent, the record holds nothing there: control, a moment of nothing has nothing
 	var quiet_at := -1.0
-	for k in track.steps:
+	for k: Variant in track.steps:
 		if String((log.steps[int(k)] as Dictionary)["do"]) == "pause":
 			quiet_at = float((track.steps[k] as Dictionary)["t0"])
 	_ok(quiet_at > 0.0 and track.events_between(quiet_at, quiet_at).is_empty(), "control: a stop has nothing to hear")
 	# ...a piece carried through the air is silent, the last of a put from over its place to home
 	var put: Dictionary = {}
-	for k in track.steps:
+	for k: Variant in track.steps:
 		if String((log.steps[int(k)] as Dictionary)["do"]) == "put":
 			put = track.steps[k]
 			break
@@ -455,7 +455,7 @@ func _in_hand(log: Assembly, track: AssemblyTrack) -> void:
 	var turned_most := 0.0
 	var turned_least := INF
 	var slowest := INF
-	for k in track.steps:
+	for k: Variant in track.steps:
 		var st: Dictionary = track.steps[k]
 		var do := String((log.steps[int(k)] as Dictionary)["do"])
 		if not st.has("hand"):
@@ -492,14 +492,14 @@ func _in_hand(log: Assembly, track: AssemblyTrack) -> void:
 	var lens: Transform3D = log.world["lens"]
 	var fov := float(log.world["fov"])
 	var spots: Array = []
-	for k in track.steps:
+	for k: Variant in track.steps:
 		var st: Dictionary = track.steps[k]
 		if String((log.steps[int(k)] as Dictionary)["do"]) != "look" or not st.has("hand"):
 			continue
 		var at := float(st["t0"]) + float(((st["stops"] as Array)[1] as Array)[0])
 		spots.append(track.pose_of(int((st["hand"] as Dictionary)["id"]), at, _plate_at(log, track, at)).origin)
 	_ok(not spots.is_empty(), "something is held up to be looked at: %d" % spots.size())
-	for p in spots:
+	for p: Variant in spots:
 		var v: Vector3 = lens.affine_inverse() * (p as Vector3)
 		var high := tan(deg_to_rad(fov * 0.5)) * -v.z
 		var sx: float = v.x / (high * float(Bake.VIEW_ASPECT))
@@ -568,7 +568,7 @@ func _goes_on() -> void:
 	var first_step := int((one["log"] as Assembly).steps.size())
 	_ok(String(FileAccess.get_file_as_string(dir.path_join("log.txt"))).contains("from step %d" % first_step),
 		"and began where the last one had stopped, at step %d" % first_step)
-	for f in times:
+	for f: Variant in times:
 		_ok(FileAccess.get_file_as_bytes(dir.path_join(String(f))).size() == int(times[f]), "what was written stays: %s"
 			% String(f))
 	# ...where it goes on, nothing jumps

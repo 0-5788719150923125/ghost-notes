@@ -4,8 +4,8 @@ extends FormatPart
 
 
 func planned() -> void:
-	format.get("log").append("part planned")
+	(format.get("log") as Array).append("part planned")
 
 
 func looked() -> void:
-	format.get("log").append("part looked")
+	(format.get("log") as Array).append("part looked")

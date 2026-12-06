@@ -51,7 +51,7 @@ func _ready() -> void:
 	for k in shots:
 		var at := Vector2(float(k % cols) * CELL.x, float(k / cols) * CELL.y) + ORIGIN
 		_cell = Rect2(at - ORIGIN, Vector2(CELL))
-		for poly in scene["solids"]:
+		for poly: Variant in scene["solids"]:
 			_poly(img, at, poly, Color(0.72, 0.72, 0.72))
 		var heap: Vector2 = scene["heap"]
 		_poly(img, at,

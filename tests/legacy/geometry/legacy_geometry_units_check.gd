@@ -7,10 +7,13 @@ extends SceneTree
 ##   godot --headless --path . --script tests/legacy/geometry/legacy_geometry_units_check.gd [-- --only=NAME_unit]
 
 
+const RunUnits := preload("res://tests/run_units.gd")
+
+
 func _init() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
-	var code: int = await load("res://tests/run_units.gd").run(self, "res://tests/legacy/geometry")
+	var code: int = await RunUnits.run(self, "res://tests/legacy/geometry")
 	quit(code)

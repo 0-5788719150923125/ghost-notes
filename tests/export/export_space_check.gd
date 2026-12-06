@@ -1,16 +1,16 @@
-extends "res://tests/check_case.gd"
+extends "res://tests/probe_case.gd"
 
 ## export_space_check - an export's disk estimate: before the render it covers the busiest rate a quality has had (or the
 ## prior), the whole MJPEG scratch only where it is not given back; in flight it projects the MP4 from what is written; the
 ## kept rates stay a short list per quality; the free space read matches the disk's.
 ##
-##   godot --headless --path . --script res://tests/export/export_space_check.gd
+##   tests/run_boot_probe.sh tests/export/export_space_check.gd 300
 ##
 ## The control is an estimate that leaves out the scratch where it is not given back, which an hour of 4K overruns by tens of
 ## gigabytes.
 
 
-func _init() -> void:
+func _ready() -> void:
 	_run.call_deferred()
 
 
@@ -62,19 +62,19 @@ func _run() -> void:
 	_dialog()
 
 	print("export_space_check: %s" % ("PASS" if _fails == 0 else "FAIL (%d)" % _fails))
-	quit(1 if _fails > 0 else 0)
+	get_tree().quit(1 if _fails > 0 else 0)
 
 
 ## The exporter during a render that cannot fit: the dialog opens once an export, its × leaves the render going, its Stop
 ## ends it. Built by hand (out of the tree: its _ready would clear a live render's override.cfg), the dialog alone in the tree.
 func _dialog() -> void:
-	var settings := root.get_node_or_null("Settings")
+	var settings := get_tree().root.get_node_or_null("Settings")
 	if settings != null:
 		settings.set("_read_only", true)
-	var ex = load("res://src/export/exporter.gd").new()     # by path: the class names autoloads a --script gate compiles before
+	var ex := Exporter.new()
 	ex._build_ui()
 	ex.remove_child(ex._space_dialog)
-	root.add_child(ex._space_dialog)
+	get_tree().root.add_child(ex._space_dialog)
 	ex._status.text = ""
 	ex._out = OS.get_cache_dir().path_join("ghost_space_check.mp4")    # never written
 	ex._song_dur = 1.0e7                 # far more than any disk holds

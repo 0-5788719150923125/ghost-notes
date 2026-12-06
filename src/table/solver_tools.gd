@@ -72,10 +72,6 @@ func _init(ep: TableEpisode, fixed: Dictionary, dir: String) -> void:
 	job_dir = dir
 
 
-func release() -> void:
-	_released = true
-
-
 ## "proof" (a Lean statement to prove) or "computation" (a claim settled by code that runs) - the plan's `check`.
 static func kind_of(p: Dictionary) -> String:
 	return "computation" if String(p.get("check", "")) == "computation" else "proof"
@@ -101,16 +97,6 @@ func instructions() -> String:
 
 func _words() -> Dictionary:
 	return {"seconds": int(RUN_SECONDS_DEFAULT), "most": int(RUN_SECONDS)}
-
-
-func _refuse(_name: String) -> Dictionary:
-	if _released:
-		return {"text": reply("closed"), "error": true}
-	return {}
-
-
-func _no_tool(name: String) -> Dictionary:
-	return {"text": "", "error": reply("no_tool", {"name": name})}
 
 
 func _computing() -> bool:

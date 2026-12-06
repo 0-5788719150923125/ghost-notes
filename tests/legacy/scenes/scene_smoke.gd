@@ -35,10 +35,10 @@ func _run() -> void:
 	print("scene_smoke: %d registry entries x %d seeds x %d frames"
 		% [entries.size(), SEEDS.size(), FRAMES])
 	var by_script := {}
-	for e in entries:
+	for e: Dictionary in entries:
 		var path := String(e["path"])
 		by_script[path] = true
-		for sv in SEEDS:
+		for sv: Variant in SEEDS:
 			await _run_one(path, String(e.get("behavior", "drift")), int(sv))
 	print("scene_smoke: %d distinct scripts, %d instantiations, %d rendered frames"
 		% [by_script.size(), _checked, _drawn])
@@ -46,7 +46,7 @@ func _run() -> void:
 		print("scene_smoke: ALL OK")
 	else:
 		print("scene_smoke: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 	# Settle before quitting: freeing many Node2Ds hands the RenderingServer that many canvas items to
 	# retire, and quitting in the same frame as the last free tears the server down mid-drain (a fatal

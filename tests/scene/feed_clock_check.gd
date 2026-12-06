@@ -43,13 +43,13 @@ func _run() -> void:
 	if spectrum == null:
 		_fails.append("no Spectrum autoload - the clock this test winds away is missing")
 	else:
-		spectrum.get("current").set("time", 100.0)
+		(spectrum.get("current") as AudioFeatures).time = 100.0
 	_check_format(0.6, 0.5, "handed 0.6 s")
 	_check_format(0.0, 0.0, "control: handed 0 s")
 	_check_scene()
 	if _done != 3:
 		_fails.append("%d of 3 checks finished - a part failed to load or run (read the errors above)" % _done)
-	for f in _fails:
+	for f: Variant in _fails:
 		printerr("FAIL: ", f)
 	print("feed_clock_check: %s" % ("ALL OK" if _fails.is_empty() else "%d FAILED" % _fails.size()))
 	quit(0 if _fails.is_empty() else 1)
@@ -82,7 +82,7 @@ func _check_scene() -> void:
 	sig[4] = 1.0
 	feed.sig = sig
 	root.add_child(feed)
-	var scene: Node = load("res://src/scene/ghost_scene.gd").new()
+	var scene := GhostScene.new()
 	scene.feed = feed
 	var hue: Vector2 = scene.chroma_hue()
 	if absf(hue.x - 4.0 / 12.0) > 0.01 or hue.y <= 0.5:

@@ -61,7 +61,7 @@ func _scatter() -> void:
 	var bad_none := 0
 	var tall_low := 0
 	for seed in 40:
-		for tall in [false, true]:
+		for tall: Variant in [false, true]:
 			var r := RandomNumberGenerator.new()
 			r.seed = seed
 			var p := Layout.scatter(rule, r, 0.03, tall, [Vector3(0.3, 0.0, 0.05)], within, true, {})
@@ -115,7 +115,7 @@ func _pack() -> void:
 		var got := Layout.pack(rule, _items(seed), {}, [], seed % 2 == 0)
 		var feet: Array = []
 		var seen_tall := false
-		for g in got:
+		for g: Dictionary in got:
 			if not g.has("at"):
 				continue
 			var tall := int(g["i"]) == 1
@@ -125,7 +125,7 @@ func _pack() -> void:
 				order_bad += 1
 			if Layout.overlap(g["bare"], flat_zone) or tall and Layout.overlap(g["bare"], tall_zone):
 				bad += 1
-			for f in feet:
+			for f: Variant in feet:
 				if Layout.overlap(g["foot"], f):
 					bad += 1
 			feet.append(g["foot"])
@@ -136,7 +136,7 @@ func _pack() -> void:
 	_ok(again_bad == 0, "the same generators pack the same (%d)" % again_bad)
 	var in_zone := 0
 	for seed in 12:
-		for g in Layout.pack(_pack_rule(false), _items(seed), {}, [], true):
+		for g: Dictionary in Layout.pack(_pack_rule(false), _items(seed), {}, [], true):
 			if g.has("at") and Layout.overlap(g["bare"], flat_zone):
 				in_zone += 1
 	_ok(in_zone > 0, "control: packed with no keep-out, something lies in the stretch")

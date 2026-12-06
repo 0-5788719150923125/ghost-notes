@@ -40,7 +40,7 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	Files.remove_tree(ROOT)
-	for check in [_tools, _told, _landing, _alone, _sessions]:
+	for check: Variant in [_tools, _told, _landing, _alone, _sessions]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	Files.remove_tree(ROOT)

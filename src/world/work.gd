@@ -1194,9 +1194,10 @@ func _order_of_posing() -> PackedInt32Array:
 	return _pose_order
 
 
-## A frame's cost by what took it, while [member profiling] (a probe's): microseconds by section.
-func _spent(section: String, since: int) -> int:
-	if not profiling:
+## A frame's cost by what took it, while [param on] (a probe's): the microseconds since [param since] added to [param profile]
+## under [param section]. The time now, else 0.
+static func spent(profile: Dictionary, on: bool, section: String, since: int) -> int:
+	if not on:
 		return 0
 	var now := Time.get_ticks_usec()
 	profile[section] = int(profile.get(section, 0)) + now - since
@@ -2086,7 +2087,7 @@ func _timelines() -> void:
 			now[ch] = e["end"]
 			if pass_i == 0:
 				_add(ch, e)
-	c = _spent("plan: each move's ends", c)
+	c = Work.spent(profile, profiling, "plan: each move's ends", c)
 	_chains()
 	_posed_of = {}
 	_found_before = {}
@@ -2104,11 +2105,11 @@ func _timelines() -> void:
 			(e as Dictionary).erase("_clear")
 			(e as Dictionary).erase("_clear_path")
 	_posed_of = {}
-	c = _spent("plan: chains", c)
+	c = Work.spent(profile, profiling, "plan: chains", c)
 	_planned_own()
 	for m in members:
 		m.work_planned()
-	_spent("plan: the format's own", c)
+	Work.spent(profile, profiling, "plan: the format's own", c)
 
 
 ## One move through its places: a run of carries and paths on one thing or part, each begun as the last
@@ -2298,7 +2299,7 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 				if law.down:
 					end0.origin.y += _settle(tr, end0, t0 + w.y * d)
 				p.keep_room(_room(tr, end0, t0 + w.y * d))
-				_spent("carry: room and set-down", pc)
+				Work.spent(profile, profiling, "carry: room and set-down", pc)
 			to += p.room
 			# ...and laid as it rests where it is set down, never where it would tip or roll once let go ([method _lay])
 			if law.down and law.has_to:
@@ -2308,7 +2309,7 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 					var low := _settle(tr, end1, t0 + w.y * d)
 					end1.origin.y += low
 					p.keep_lay(_lay(tr, end1, t0 + w.y * d) * Transform3D(Basis.IDENTITY, Vector3(0.0, low, 0.0)))
-					_spent("carry: room and set-down", pc)
+					Work.spent(profile, profiling, "carry: room and set-down", pc)
 				var lay := p.lay
 				if not lay.is_equal_approx(Transform3D(Basis.IDENTITY, lay.origin)):
 					r_to = lay.basis * r_to.orthonormalized()
@@ -2330,7 +2331,7 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 				if not p.has_clear:
 					pc = Time.get_ticks_usec() if profiling else 0
 					p.keep_clear(_clearance(tr, p_from, to, ma, mb, r_from, r_to, q0, x0, seed, t0 + (w.x + w.y) * 0.5 * d))
-					_spent("carry: way over", pc)
+					Work.spent(profile, profiling, "carry: way over", pc)
 			lift = maxf(lift, p.clear if p.has_clear else 0.0)
 			# ...up clear of what stands close round it before it goes, and down among what stands close where it goes last
 			# ([method _rise_among], [method Hands.carried])
@@ -2339,7 +2340,7 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 					pc = Time.get_ticks_usec() if profiling else 0
 					p.keep_rise(Vector2(_rise_among(tr, from, t0 + w.x * d),
 						_rise_among(tr, _rebuilt(r_to.orthonormalized(), to, q0, x0), t0 + w.y * d)))
-					_spent("carry: rise among", pc)
+					Work.spent(profile, profiling, "carry: rise among", pc)
 			var rise := p.rise if p.has_rise else Vector2.ZERO
 			lift = maxf(lift, maxf(rise.x, rise.y) + CLEAR_GAP)
 			var pt := Hands.carried(p_from, to, ma, mb, lift, lin, seed, rise)
@@ -2355,7 +2356,7 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 				if not p.has_down:
 					pc = Time.get_ticks_usec() if profiling else 0
 					p.keep_down(_settle(tr, _rebuilt(r_to.orthonormalized(), to, q0, x0), t0 + w.y * d))
-					_spent("carry: room and set-down", pc)
+					Work.spent(profile, profiling, "carry: room and set-down", pc)
 				out.origin.y += p.down * s
 		"follow":
 			# Along a way its format draws ([member paths]), from its start to its end
@@ -2406,7 +2407,7 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 				if not p.has_clear_path:
 					var pc := Time.get_ticks_usec() if profiling else 0
 					p.keep_clear_path(_path_clearance(e, tr, keys, mk, p_from, r_from, d, q0, x0, seed))
-					_spent("path: way over", pc)
+					Work.spent(profile, profiling, "path: way over", pc)
 			var cl := p.clear_path if p.has_clear_path else PackedFloat32Array()
 			for i in range(mini(last, cl.size())):
 				if cl[i] > 0.0 and u > at[i] and u < at[i + 1]:
@@ -2491,7 +2492,7 @@ func _entry_lift(p: Posed, from: Transform3D, d: float, x0: Transform3D, q0: Vec
 		var pc := Time.get_ticks_usec() if profiling else 0
 		var need := _clearance(p.law.tr, rel_from * q0, rel_to * q0, Vector3.ZERO, Vector3.ZERO,
 			rel_from.basis.orthonormalized(), rel_to.basis.orthonormalized(), q0, x0, p.law.hand, p.t0)
-		_spent("entry: way over", pc)
+		Work.spent(profile, profiling, "entry: way over", pc)
 		p.keep_entry(need)
 	return p.entry
 
@@ -3430,7 +3431,7 @@ func tick(t: float) -> void:
 	var c := Time.get_ticks_usec() if profiling else 0
 	# What the format's own solver has, as far as this moment - first, since a thing an act moves is drawn where it has it
 	_tick_before(t, true)
-	c = _spent("physics drawn", c)
+	c = Work.spent(profile, profiling, "physics drawn", c)
 	# What moved this frame: -1 - a thing, or a part. A node takes what hangs from it, in the picture, and what the solver has
 	# elsewhere is posed against it again (below)
 	var stirred := {}
@@ -3448,7 +3449,7 @@ func tick(t: float) -> void:
 		if not node.transform.is_equal_approx(x):
 			stirred[-1 - ti] = true
 		node.transform = x
-	c = _spent("things posed", c)
+	c = Work.spent(profile, profiling, "things posed", c)
 	# ...and its loose parts and the parts it picks up posed by it ([method _pose_work]) - only what can
 	# have changed ([method _settled]): of a set's hundreds of parts a frame finds a few moving. After
 	# a jump in time, a new plan or a check, every one.
@@ -3474,14 +3475,14 @@ func tick(t: float) -> void:
 				stirred[wi] = true
 		elif above:
 			stirred[wi] = true
-	c = _spent("parts posed", c)
+	c = Work.spent(profile, profiling, "parts posed", c)
 	# ...what follows show time on its own: a liquid's surface, copies glowing apart ([member _timed])
 	for m: Variant in _timed:
 		(m as ShaderMaterial).set_shader_parameter("show_time", t)
 	_tick_after(t)
 	for m in members:
 		m.work_tick_after(t)
-	_spent("the format's own", c)
+	Work.spent(profile, profiling, "the format's own", c)
 
 
 ## Whether work [param wi] is drawn as it is at [param t] already ([method tick]): no channel it is posed

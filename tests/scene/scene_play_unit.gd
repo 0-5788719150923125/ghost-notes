@@ -177,7 +177,7 @@ func _coded(seed: int) -> Array:
 
 func _layers(layers: Array) -> String:
 	var out := PackedStringArray()
-	for l in layers:
+	for l: Variant in layers:
 		var layer: Layer.Base = l
 		out.append("cfg %s" % _text(layer.cfg))
 		for prop in layer.get_property_list():
@@ -194,12 +194,12 @@ func _text(v: Variant) -> String:
 		return var_to_str(float(v))
 	if v is Dictionary:
 		var parts := PackedStringArray()
-		for key in v:
+		for key: Variant in v:
 			parts.append("%s:%s" % [key, _text(v[key])])
 		return "{%s}" % ", ".join(parts)
 	if v is Array:
 		var items := PackedStringArray()
-		for x in v:
+		for x: Variant in v:
 			items.append(_text(x))
 		return "[%s]" % ", ".join(items)
 	if v is Object:
@@ -259,7 +259,7 @@ func _elements() -> void:
 			"gate_drive": {"mix": [0.1, {"signal": "energy", "times": rng.randf_range(0.2, 0.4)}]}})
 		for i in 3:
 			layer.update(f, 0.1, Vector2.ONE)
-		var played: PackedFloat32Array = s.layers[0].get("_levels")
+		var played: PackedFloat32Array = (s.layers[0] as Layer.Elements)._levels
 		if _text(s.params) == _text({"rows": rows}) and _layers(s.layers).get_slice("\n", 0) \
 			== _layers([layer]).get_slice("\n", 0) \
 				and played == layer.get("_levels") and played.size() == n * n and played[n * n - 1] > 0.0 \
@@ -302,7 +302,7 @@ func _live() -> void:
 			s.update(f, 0.1)
 			var raw := s.chroma_hue()
 			vec = vec.lerp(Vector2(cos(raw.x * TAU), sin(raw.x * TAU)) * raw.y, 1.0 - exp(-0.1 / 0.5))
-			var got: Vector2 = s.layers[0].get("tonal")
+			var got: Vector2 = (s.layers[0] as Layer.Vapor).tonal
 			same += 1 if got == Vector2(fposmod(vec.angle() / TAU, 1.0), clampf(vec.length(), 0.0, 1.0)) else 0
 			tonal = maxf(tonal, got.y)
 		played.append([same, tonal, (s.get("_play") as ScenePlay).error])
@@ -332,7 +332,7 @@ func _errors() -> void:
 		"no member 'glow' to set": {"layer": "fog", "live": {"glow": {"signal": "energy"}}},
 		"it takes no 'times'": {"layer": "vapor", "live": {"tonal": {"signal": "key", "times": 2}}},
 	}
-	for why in cases:
+	for why: Variant in cases:
 		var bad: Dictionary = FIXTURE.duplicate(true)
 		(bad["steps"] as Array).append(cases[why])
 		if why == "is told nothing after":
@@ -351,7 +351,7 @@ func _declarations() -> void:
 		if f.ends_with(".json"):
 			names.append(f.get_basename())
 	_ok(not names.is_empty(), "data/scenes/ holds declarations")
-	for name in names:
+	for name: Variant in names:
 		_ok(SceneRoster.path_of(name).ends_with(".json"), "%s: no scene file of its name stands in for it" % name)
 		var errors := 0
 		var chosen := {}
@@ -362,7 +362,7 @@ func _declarations() -> void:
 				errors += 1
 			if s.layers.is_empty():
 				errors += 1
-			for key in s.chosen:
+			for key: Variant in s.chosen:
 				if not chosen.has(key):
 					chosen[key] = {}
 				chosen[key][str(s.chosen[key])] = true
@@ -373,7 +373,7 @@ func _declarations() -> void:
 		var fields := GhostScene.fields_in(d)
 		_ok(rows.size() == fields.size() and not rows.is_empty(),
 			"%s: the inspector shows its %d settings" % [name, rows.size()])
-		for key in fields:
+		for key: Variant in fields:
 			var row: Dictionary = fields[key]
 			if String(row["type"]) == "choice":
 				var options := GhostScene.table_in(d, String(row.get("options", "")))

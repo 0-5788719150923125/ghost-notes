@@ -25,7 +25,7 @@ func _run() -> void:
 	print("assembly_model_probe: made in %d ms" % (Time.get_ticks_msec() - t0))
 	print(AssemblyModel.report(m))
 	var kinds := {}
-	for p in m["parts"]:
+	for p: Variant in m["parts"]:
 		var k := "%s %dx%d" % [p["kind"], p["w"], p["d"]]
 		kinds[k] = int(kinds.get(k, 0)) + 1
 	print(kinds)

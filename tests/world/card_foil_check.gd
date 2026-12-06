@@ -32,7 +32,7 @@ func _ready() -> void:
 	if m != null:
 		var inner := float(m.get_string(1))
 		var outer := float(m.get_string(2))
-		for d in DECKS:
+		for d: Variant in DECKS:
 			var look := {"frame": {"accent": d[0], "stock": d[1]}}
 			var mat := ShaderMaterial.new()
 			CardsPart._foil_accent(mat, look)
@@ -57,7 +57,7 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	print("card_foil_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   FAIL: ", f)
 	get_tree().quit(1)
 

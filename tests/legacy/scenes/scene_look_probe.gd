@@ -32,7 +32,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	_parse_args()
-	for sv in _seeds:
+	for sv: Variant in _seeds:
 		await _shoot(int(sv))
 	print("scene_look_probe: wrote %d frame(s) under %s" % [_wrote, _out])
 	for _i in 6:

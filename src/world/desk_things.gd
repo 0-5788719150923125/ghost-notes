@@ -5,14 +5,8 @@ class_name DeskThings
 ## data/props ([PropMakes]), to look at in 3D and keep in the library, where a set dresser and any scene can use it. A desk's mat
 ## lies under its pad, never on its own, and is not offered.
 
-const SHELVES := [{"key": "desk_things", "label": "Desk things", "tip": "What a desk sets out - mugs, pencils, books, candles - each as the desk comes with it. Open one and Keep it to use it anywhere."}]
-
 ## Where the pictures come from, and where a kept one goes.
 var library := LibraryProps.new()
-
-
-func shelves() -> Array:
-	return SHELVES
 
 
 func offers() -> Array:

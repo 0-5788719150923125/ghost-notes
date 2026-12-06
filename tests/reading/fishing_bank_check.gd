@@ -60,7 +60,7 @@ func _ready() -> void:
 		print("fishing_bank_check: ALL OK - a voice sings with its own throw's bank, and the tab gets what was cast or held.")
 	else:
 		print("fishing_bank_check: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 	_game.free()
 	get_tree().quit(1 if not _fails.is_empty() else 0)

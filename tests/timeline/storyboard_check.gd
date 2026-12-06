@@ -41,7 +41,7 @@ func _initialize() -> void:
 		quit(0)
 		return
 	print("storyboard_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	quit(1)
 
@@ -140,7 +140,7 @@ func _blocks() -> void:
 func _library() -> void:
 	print("-- the shipped storyboard, copied into a note, plays as the file does")
 	_ok(not bool(Storyboard.read_raw("showcase")["ok"]), "a bare name is no file: a storyboard file is named by its path")
-	for name in ["res://data/showcase.json"]:
+	for name: Variant in ["res://data/showcase.json"]:
 		var raw := Storyboard.read_raw(name)
 		_ok(bool(raw["ok"]), "%s is read as it is written" % name)
 		if not bool(raw["ok"]):
@@ -153,14 +153,14 @@ func _library() -> void:
 		_ok(parsed is Dictionary, "%s is JSON a note can keep" % name)
 		var from_note := Storyboard.from_data(parsed if parsed is Dictionary else {}, Storyboard.IN_NOTE)
 		_ok(bool(from_note["ok"]), "%s loads from a note's block (%s)" % [name, String(from_note["error"])])
-		for k in ["name", "loop", "transition", "sensitivity", "sequence", "tail"]:
+		for k: Variant in ["name", "loop", "transition", "sensitivity", "sequence", "tail"]:
 			_ok(DataPath.same(from_note.get(k), from_file.get(k)), "%s: '%s' is the file's, value for value" % [name, k])
 		_ok(DataPath.same(raw["data"], held), "%s: loading left the raw tree as it was" % name)
 		# what a render is handed: the loaded form, written out as a tree and loaded again
 		var handed := Storyboard.from_yaml(Storyboard.to_yaml(Storyboard.raw_of(from_file)))
 		var rendered := Storyboard.from_data(handed["data"], "a render's")
 		_ok(bool(handed["ok"]) and bool(rendered["ok"]), "%s: the loaded form can be written out for a render" % name)
-		for k in ["loop", "transition", "sensitivity", "sequence", "tail"]:
+		for k: Variant in ["loop", "transition", "sensitivity", "sequence", "tail"]:
 			_ok(DataPath.same(rendered.get(k), from_file.get(k)), "%s: a render's '%s' is the session's" % [name, k])
 		_ok((raw["data"] as Dictionary).has("defs") == (block as Dictionary).has("defs"), "%s: its defs came along" % name)
 
@@ -203,9 +203,9 @@ func _timing() -> void:
 
 func _schema() -> void:
 	print("-- the fields")
-	for table in [["BOARD", Storyboard.BOARD], ["ENTRY", Storyboard.ENTRY], ["TIMING_FIELDS", Storyboard.TIMING_FIELDS],
+	for table: Variant in [["BOARD", Storyboard.BOARD], ["ENTRY", Storyboard.ENTRY], ["TIMING_FIELDS", Storyboard.TIMING_FIELDS],
 			["STAGE", Storyboard.STAGE], ["CAMERA", Storyboard.CAMERA], ["ACTOR", Storyboard.ACTOR], ["SPAN", Storyboard.SPAN]]:
-		for key in (table[1] as Dictionary):
+		for key: Variant in (table[1] as Dictionary):
 			var row: Dictionary = table[1][key]
 			var ok := row.has("label") and row.has("type") and row.has("default") and not String(row.get("blurb", "")).is_empty()
 			var drawn := Types.resolve(row)
@@ -214,8 +214,8 @@ func _schema() -> void:
 			if String(drawn["control"]) == "number" and not bool(drawn.get("whole", false)):
 				ok = ok and drawn.has("min") and drawn.has("max") and drawn.has("step")
 			_ok(ok, "%s.%s says what it is" % [table[0], key])
-	for key in Storyboard.BOARD:
+	for key: Variant in Storyboard.BOARD:
 		_ok(Storyboard.KEYS.has(key), "the storyboard's field '%s' is a key a note writes" % key)
-	for t in Storyboard.TIMINGS:
-		for k in (Storyboard.TIMINGS[t]["keys"] as Array):
+	for t: Variant in Storyboard.TIMINGS:
+		for k: Variant in (Storyboard.TIMINGS[t]["keys"] as Array):
 			_ok(Storyboard.TIMING_FIELDS.has(k), "the %s timing's key '%s' has a field" % [t, k])

@@ -36,7 +36,7 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	await process_frame
 	_doc = JSON.parse_string(FileAccess.get_file_as_string("res://tests/world/ink_layout.json"))
-	for check in [_order, _pen, _pen_way]:
+	for check: Variant in [_order, _pen, _pen_way]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("page_writing_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -44,7 +44,7 @@ func _run() -> void:
 
 
 func _rec(id: String) -> Dictionary:
-	for r in _doc["items"]:
+	for r: Variant in _doc["items"]:
 		if String((r as Dictionary).get("id", "")) == id:
 			return r
 	return {}
@@ -94,7 +94,7 @@ static func _format() -> TablePart:
 static func _stand(m: TablePart, spec: Dictionary, name: String, at: Vector3) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
-	for t in safe["things"]:
+	for t: Variant in safe["things"]:
 		if String((t as Dictionary)["name"]) == name:
 			thing = t
 	var b := Props.build(thing, safe["materials"], 5)
@@ -136,8 +136,8 @@ func _pen() -> bool:
 		"CONTROL: a point at a name nothing carries is refused, naming what can be pointed at (%s)" % said)
 	var pen_tr: Dictionary = {}
 	var point_tr: Dictionary = {}
-	for a in m._work.acts:
-		for t in (a as Dictionary)["tracks"]:
+	for a: Variant in m._work.acts:
+		for t: Variant in (a as Dictionary)["tracks"]:
 			if String((t as Dictionary)["law"]) == "pen":
 				pen_tr = t
 			elif String((t as Dictionary)["law"]) == "point" and (t as Dictionary).has("_pointed"):
@@ -236,8 +236,8 @@ func _pen_way() -> bool:
 		{"i": 3, "t0": 32.0, "t1": 36.0}, {"i": 4, "t0": 38.0, "t1": 40.0}, {"i": 5, "t0": 42.0, "t1": 46.0}]
 	m._work._timelines()
 	var pens: Array = []
-	for a in m._work.acts:
-		for t in (a as Dictionary)["tracks"]:
+	for a: Variant in m._work.acts:
+		for t: Variant in (a as Dictionary)["tracks"]:
 			if String((t as Dictionary)["law"]) == "pen":
 				pens.append(t)
 	_ok(pens.size() == 4, "each write with the pen brings it (%d)" % pens.size())
@@ -268,7 +268,7 @@ func _pen_way() -> bool:
 		"the pen moves on between two writes, never left where the first ended")
 	# ...and is drawn there, as the table holds it between the acts (the physics' hold, [method WorkPhysics._walked])
 	var off_by := 0.0
-	for T in [15.0, 18.0, 21.0, 26.5, 31.0]:
+	for T: Variant in [15.0, 18.0, 21.0, 26.5, 31.0]:
 		var nib := w._pen_nib(pens[0] if T < 22.0 else pens[1], T)
 		var want: Vector3 = w._page_world(way.wi, nib.p, nib.lift, T) \
 			+ Pen.drift(T, int((pens[0] as Dictionary).get("_hand", 0)), nib.lift, nib.still)

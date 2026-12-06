@@ -20,8 +20,9 @@ class_name PartRows
 ## A FACET OF THE THINGS IT NAMES SO (`things.placed`, the desk's turns, places and sizes; `things.moved`, the studio's places) is
 ## kept the same way in [member own_things], a plain store ([Things]) whose entries are the episode up now's ([method
 ## EpisodeOwn.things_of]) - swapped as the episode changes, each change kept there - and the note's while none is up (the first
-## looked at takes them, and the note's store then holds none of them). A card that sets the facet is handed this store ([method
-## things_for]); the show is handed its maps laid into `parts` ([method shown]).
+## looked at takes them, and the note's store then holds none of them, each change a step of its history, followed back here as
+## one is put back). A card that sets the facet is handed this store ([method things_for]); the show is handed its maps laid into
+## `parts` ([method shown]).
 ##
 ## Test: tests/format/format_parts_check.gd (a note's settings of its parts); tests/row/desk_placed_check.gd and
 ## tests/row/set_moved_check.gd (a facet each episode keeps).
@@ -60,10 +61,17 @@ static func for_note(ctx: Dictionary) -> PartRows:
 		else:
 			card._episode_rows.append(String(e))
 	card._episodic = Format.makes_episodes(key)
+	if card._episodic and card._panel != null and card._panel.has_signal(&"episode_changed"):
+		card._panel.connect(&"episode_changed", card._episode_moved)
+	card._settle.one_shot = true
+	card._settle.timeout.connect(card._publish)
+	card.add_child(card._settle)
 	card.own_things.changed.connect(func(_t: String, _f: String, _p: String) -> void:
 		if not card._things_due:
 			card._things_due = true
 			card._keep_things.call_deferred())
+	if card._note_things() != null and not card._episode_facets.is_empty():
+		card._note_things().changed.connect(card._note_changed)
 	card._build()
 	if card._panel != null and card._panel.get("document_parts") is Dictionary:
 		(card._panel.get("document_parts") as Dictionary)["parts"] = func() -> Dictionary:
@@ -150,7 +158,7 @@ func _put(part: String, field: String, value: Variant, settle := 0.0) -> void:
 	if _panel != null and _panel.has_method("touch"):
 		_panel.call("touch")
 	if settle > 0.0:
-		_due = settle
+		_settle.start(settle)
 	else:
 		_publish()
 	noted.emit("%s: %s" % [Registry.label(Format.REGISTRY, _key), _label_of(part, field)])
@@ -158,7 +166,7 @@ func _put(part: String, field: String, value: Variant, settle := 0.0) -> void:
 
 ## What the note set handed to the playing show ([method Format.take_note]).
 func _publish() -> void:
-	_due = 0.0
+	_settle.stop()
 	if _panel != null and _panel.has_method("publish_live_block"):
 		_panel.call("publish_live_block", "parts", _shown_set())
 
@@ -168,16 +176,13 @@ func _shown_set() -> Dictionary:
 	return (own_things.laid({"parts": _set}).get("parts", {}) as Dictionary).duplicate(true)
 
 
-func _process(delta: float) -> void:
+## The episode up now moved ([signal ReadingPanel.episode_changed]): its own settings looked at once the note's block is taken.
+func _episode_moved() -> void:
 	if _applied:
 		_sync_episode()
-	if _due > 0.0:
-		_due -= delta
-		if _due <= 0.0:
-			_publish()
 
 
-var _due := 0.0
+var _settle := Timer.new()              # a dragged setting handed to the show once it rests
 
 
 ## Setting [param field] of [param part] as the note has it (the definition's where it set none): what another card shows of a
@@ -491,6 +496,14 @@ func _keep_things() -> void:
 	elif note != null:
 		for t: Variant in own_things.capture().keys() + _note_entries().keys():
 			for f: Variant in _episode_facets:
-				note.take_facet(String(t), String(f), own_things.facet_block(String(t), String(f)))
+				note.take_facet(String(t), String(f), own_things.facet_block(String(t), String(f)), true)
 	_publish()
+
+
+## A value of the note's store changed (a step of its history put back): one of a facet each episode keeps, while none is up,
+## taken into [member own_things] as the store now holds it.
+func _note_changed(thing: String, facet: String, _property: String) -> void:
+	var note := _note_things()
+	if note != null and not keeps_own() and _episode_facets.has(facet):
+		own_things.take_facet(thing, facet, note.facet_block(thing, facet))
 

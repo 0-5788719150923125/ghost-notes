@@ -115,13 +115,13 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-## [param text] written to [param path] so the watch can tell: a file's stamp is its time to the second, so it is written again,
-## a moment apart, until its stamp is not the one the watch holds (a measured wait, never a guess at the clock).
+## [param text] written to [param path] so the watch can tell whatever it held: written again, a moment apart, until the file's
+## modified time (whole seconds) moves past the one it had (a measured wait, never a guess at the clock).
 func _write_seen(path: String, text: String) -> void:
-	var held := FileWatch.stamp(path)
+	var held := FileAccess.get_modified_time(path)
 	for i in 30:
 		_write(path, text)
-		if FileWatch.stamp(path) != held:
+		if FileAccess.get_modified_time(path) != held:
 			return
 		await create_timer(0.1).timeout
 

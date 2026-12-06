@@ -103,8 +103,6 @@ func _seek_current() -> void:
 func update(f: AudioFeatures, delta: float) -> void:
 	_show_t += delta
 	_since_open += delta
-	# Someone with a frame has to notice a finished cut; while a panel is live this is it.
-	Films.pump()
 	_advance()
 	# The audio reaches the picture faintly, as a little breathing on the tint rather than a shake.
 	if f != null:

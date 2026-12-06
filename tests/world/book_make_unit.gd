@@ -52,7 +52,7 @@ func _closed(thing: Dictionary, mats: Dictionary) -> void:
 	_ok(absf((fat["size"] as AABB).size.y - sz.size.y - 0.0112) < 0.001,
 		"pages twice as thick make it thicker by its blocks alone (%.4f against %.4f)" % [(fat["size"] as AABB).size.y,
 			sz.size.y])
-	for b in [shut, open, fat]:
+	for b: Variant in [shut, open, fat]:
 		(b["node"] as Node).free()
 
 
@@ -118,7 +118,7 @@ func _desk(thing: Dictionary, mats: Dictionary) -> void:
 	var theirs := DeskLook.stacked("books", thing, mats, 7, false)
 	var mm: Dictionary = mine["materials"]
 	var worn := true
-	for k in mm:
+	for k: Variant in mm:
 		if String(k).begins_with("book cloth") and String((mm[k] as Dictionary).get("texture", "")) != "pitted":
 			worn = false
 	_ok(String((mm["book cloth"] as Dictionary)["color"]) == "#1d7a3a" and _uses(mine["things"][0], "book cloth") and worn,
@@ -136,7 +136,7 @@ func _built(thing: Dictionary, mats: Dictionary) -> Dictionary:
 ## Built thing [param b]'s first face whose words are a title, where it lies in it: `{xf}`, {} for none.
 func _face(b: Dictionary, size: AABB) -> Dictionary:
 	var root: Node3D = b["node"]
-	for f in b.get("faces", []):
+	for f: Variant in b.get("faces", []):
 		var part: Dictionary = (f as Dictionary).get("part", {})
 		var sz: Vector2 = part.get("size", Vector2.ZERO)
 		if sz.x > 15.5 and sz.y > 5.0:
@@ -157,8 +157,8 @@ func _spine(b: Dictionary) -> AABB:
 ## The words on [param thing]'s faces (as written), each with its ink.
 func _words(thing: Dictionary) -> Dictionary:
 	var out := {}
-	for g in thing.get("parts", []):
-		for p in (g as Dictionary).get("parts", []):
+	for g: Variant in thing.get("parts", []):
+		for p: Dictionary in (g as Dictionary).get("parts", []):
 			if (p as Dictionary).has("text"):
 				out[String(p["text"])] = String(p.get("foil", p.get("ink", "")))
 	return out
@@ -166,7 +166,7 @@ func _words(thing: Dictionary) -> Dictionary:
 
 ## The desk's books in [param look]: `{thing, materials}`.
 func _books(look: Dictionary) -> Dictionary:
-	for t in look.get("things", []):
+	for t: Variant in look.get("things", []):
 		if String((t as Dictionary)["kind"]) == "books":
 			return {"thing": t["thing"], "materials": t["materials"]}
 	return {}
@@ -175,14 +175,14 @@ func _books(look: Dictionary) -> Dictionary:
 ## How many shaped parts [param parts] (made safe) and their groups hold.
 func _shaped(parts: Array) -> int:
 	var n := 0
-	for p in parts:
+	for p: Variant in parts:
 		n += _shaped((p as Dictionary)["parts"]) if (p as Dictionary).has("parts") else 1
 	return n
 
 
 ## Whether a part of [param thing] (as written) or its groups is of material [param m].
 func _uses(thing: Dictionary, m: String) -> bool:
-	for p in thing.get("parts", []):
+	for p: Variant in thing.get("parts", []):
 		if String((p as Dictionary).get("material", "")) == m or ((p as Dictionary).get("parts") is Array
 				and _uses(p, m)):
 			return true

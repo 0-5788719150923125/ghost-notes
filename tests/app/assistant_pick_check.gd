@@ -20,6 +20,8 @@ extends Node
 ## what the row says, while a follow-up on a conversation pinned to another CLI keeps what that one last ran
 ## on (control: the same entry on the CLI the row names takes the row's).
 
+const App := preload("res://tests/app_reach.gd")
+
 var _fails: Array = []
 var _pick: OptionButton
 
@@ -29,7 +31,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	var main: Node = preload("res://scenes/main.tscn").instantiate()
+	var main := App.made()
 	add_child(main)
 	for _i in 20:
 		await get_tree().process_frame
@@ -38,8 +40,8 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	while env._rows.is_empty() and Time.get_ticks_msec() - t0 < 30000:
 		await get_tree().process_frame
-	_pick = chrome.assistant._backend_pick
-	chrome.assistant._set_expanded(true)
+	_pick = (chrome.assistant as Assistant)._backend_pick
+	(chrome.assistant as Assistant)._set_expanded(true)
 	for _i in 4:
 		await get_tree().process_frame
 	_ok(_pick != null and _pick.is_visible_in_tree(), "the Assistant's panel holds the picker")
@@ -49,14 +51,14 @@ func _run() -> void:
 	await _row(chrome.assistant)
 	# --- no assistant at all
 	var keep := Deps._resolved.duplicate()
-	for k in AssistantBackends.REGISTRY:
+	for k: Variant in AssistantBackends.REGISTRY:
 		Deps._resolved[AssistantBackends.dep(k)] = ""
 	env.probed.emit()
 	await get_tree().process_frame
 	_state("no assistant")
 	var tip := _pick.tooltip_text
 	_ok(tip.contains("No AI assistant is installed"), "the tooltip says no AI assistant is installed")
-	for k in AssistantBackends.REGISTRY:
+	for k: Variant in AssistantBackends.REGISTRY:
 		_ok(tip.contains(AssistantBackends.label(k).replace(" ", " ")), "the tooltip lists the supported %s"
 			% AssistantBackends.label(k))
 	_ok(tip.contains("Install one or several of them"), "the tooltip suggests installing one or several")
@@ -89,7 +91,7 @@ func _state(label: String) -> void:
 	_ok(Boot.wrap_tip(_pick.tooltip_text).split("\n\n").size() == paras.size(),
 		"%s: the tooltip keeps its paragraphs through Boot's re-flow" % label)
 	var was: Variant = Settings.read("assistant", "backend", "")
-	for k in keys:
+	for k: Variant in keys:
 		Settings.write("assistant", "backend", k)
 		var usable := have.has(k)
 		_ok(AssistantBackends.choice() == k, "%s: the choice '%s' is kept as chosen" % [label, k])
@@ -104,20 +106,20 @@ func _state(label: String) -> void:
 func _row(a: Assistant) -> void:
 	var pick: AgentPick = a._pick
 	var kept := {}
-	for k in ["backend", "model", "effort"]:
+	for k: Variant in ["backend", "model", "effort"]:
 		kept[k] = Settings._cfg.get_value("assistant", k) if Settings._cfg.has_section_key("assistant", k) else null
 	var resolved := Deps._resolved.duplicate()
-	for k in AssistantBackends.REGISTRY:
+	for k: Variant in AssistantBackends.REGISTRY:
 		Deps._resolved[AssistantBackends.dep(k)] = OS.get_executable_path()
 	a._refresh_backend_pick()
-	for k in AssistantBackends.REGISTRY:
+	for k: Variant in AssistantBackends.REGISTRY:
 		var i := pick._keys.find(k)
 		pick.agents.select(i)
 		pick.agents.item_selected.emit(i)
 		var backend: GDScript = Registry.field(TextGen.REGISTRY, AssistantBackends.writer(k), "backend")
-		var want_m: Array = backend.models().map(func(m: Dictionary) -> String: return String(m["label"]))
+		var want_m: Array = (backend.call("models") as Array).map(func(m: Dictionary) -> String: return String(m["label"]))
 		var got_m: Array = range(pick.models.item_count).map(func(j: int) -> String: return pick.models.get_item_text(j))
-		var want_e: Array = backend.efforts("").map(func(e: Dictionary) -> String: return String(e["label"]))
+		var want_e: Array = (backend.call("efforts", "") as Array).map(func(e: Dictionary) -> String: return String(e["label"]))
 		var got_e: Array = range(pick.efforts.item_count).map(func(j: int) -> String: return pick.efforts.get_item_text(j))
 		_ok(got_m == want_m and got_e == want_e, "%s: the model and level lists are its writer's (%s / %s)" % [k, got_m, got_e])
 		_ok(Settings.read("assistant", "backend", "") == k and Settings.read("assistant", "model", "x") == ""
@@ -149,7 +151,7 @@ func _row(a: Assistant) -> void:
 		and Settings.read("assistant", "backend", "x") == "", "Off has no model and no level, and is stored as Off")
 	# A Claude chosen before there was a model to choose: a fresh Assistant reads Sonnet
 	Settings.write("assistant", "backend", "claude_cli")
-	for k in ["model", "effort"]:
+	for k: Variant in ["model", "effort"]:
 		if Settings._cfg.has_section_key("assistant", k):
 			Settings._cfg.erase_section_key("assistant", k)
 	Assistant.root = "user://assistant_pick_check"
@@ -162,7 +164,7 @@ func _row(a: Assistant) -> void:
 	Files.remove_tree("user://assistant_pick_check")
 	await get_tree().process_frame
 	Deps._resolved = resolved
-	for k in kept:
+	for k: Variant in kept:
 		if kept[k] == null:
 			if Settings._cfg.has_section_key("assistant", k):
 				Settings._cfg.erase_section_key("assistant", k)
@@ -192,7 +194,7 @@ func _hover(c: Control) -> String:
 ## A left click on [param c], as the pointer makes one.
 func _press(c: Control) -> void:
 	var at := c.get_global_rect().get_center()
-	for pressed in [true, false]:
+	for pressed: Variant in [true, false]:
 		var mb := InputEventMouseButton.new()
 		mb.button_index = MOUSE_BUTTON_LEFT
 		mb.pressed = pressed

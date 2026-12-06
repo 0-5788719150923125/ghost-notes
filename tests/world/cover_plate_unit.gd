@@ -48,7 +48,7 @@ func _init() -> void:
 	var own := PropMakes.own_of("bound_book")
 	var said := BookMake.worded(own["thing"], {"title": "Cut It Out", "author": "A. Writer"})
 	var texts := {}
-	for p in said["parts"]:
+	for p: Variant in said["parts"]:
 		if String((p as Dictionary).get("shape", "")) == "face":
 			texts[String(p["name"])] = String((p as Dictionary).get("text", ""))
 	var written := (own["thing"]["parts"] as Array).filter(func(p: Dictionary) -> bool: return String(p.get("name", "")) == "title")

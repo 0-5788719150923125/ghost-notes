@@ -53,7 +53,7 @@ func _cameras() -> void:
 	_ok(Cameras.sway_at(4.2, {"sort": "chair"}) != Vector3.ZERO and not Cameras.told("chair", "sway_speed"),
 		"the chair, held by a hand, sways")
 	var bad: Array = []
-	for k in Cameras.REGISTRY:
+	for k: Variant in Cameras.REGISTRY:
 		var fields: Dictionary = Registry.field(Cameras.REGISTRY, k, "fields", {})
 		var whole := Cameras.HELD.all(func(f: String) -> bool: return fields.has(f))
 		if bool(Registry.field(Cameras.REGISTRY, k, "held", false)) != whole:
@@ -70,8 +70,8 @@ func _media() -> void:
 	_ok(Format.uses("full", "flourish") and Format.told("feature", "flourish"),
 		"an unknown feature group answers true and is reported")
 	var bad: Array = []
-	for k in Format.REGISTRY:
-		for f in Registry.field(Format.REGISTRY, k, "uses", []):
+	for k: Variant in Format.REGISTRY:
+		for f: Variant in Registry.field(Format.REGISTRY, k, "uses", []):
 			if not String(f) in Format.FEATURES:
 				bad.append("%s %s" % [k, f])
 	_ok(bad.is_empty(), "every row's uses names a known group (not: %s)" % str(bad))

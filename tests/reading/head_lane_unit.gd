@@ -30,7 +30,7 @@ func _init() -> void:
 			"a mark is read after its four words, its own words and the heading unspoken: %s" % str(d))
 	var words: Array = []
 	var t := 1.0
-	for w in ["Hello", "there,", "my", "friend.", "Now", "I", "am", "close", "to", "you."]:
+	for w: Variant in ["Hello", "there,", "my", "friend.", "Now", "I", "am", "close", "to", "you."]:
 		words.append({"text": w, "t0": t, "t1": t + 0.3})
 		t += 0.4
 	var timed := HeadMarks.timed(body, words)

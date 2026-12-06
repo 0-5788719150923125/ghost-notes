@@ -3,7 +3,9 @@ class_name CelPuppet
 
 ## CelPuppet - a character held in key poses ([PoseBank]), as a TV cartoon holds a drawing: the painting of the pose its keys name
 ## (`NAME.pose`, [member CartoonKeys.Pose.pose]: a paper doll's motion names the pose each hold shows) shown whole and cut to the
-## next where the pose changes, its mouth and eyes stickers laid on that painting's own head as it talks and blinks. Painted
+## next where the pose changes, its mouth and eyes stickers laid on that painting's own head as it talks and blinks: the mouth
+## its view was painted with for the sound said ([member CartoonKeys.Pose.shape], [constant PoseBank.MOUTHS]) where the bank has
+## them, else one drawn open or wide by how far the jaw is. Painted
 ## facing right, it is mirrored to face left. It keeps nothing of its own: what it shows at a moment is the same however that
 ## moment was reached.
 ##
@@ -123,9 +125,15 @@ func pose(p: CartoonKeys.Pose, feet: Vector2, tall: float) -> void:
 	else:
 		var k := float(face["scale"])
 		_face.transform = Transform2D(float(face["turn"]), Vector2(k, k), 0.0, (face["at"] as Vector2) - ground)
-	var said := "mouth_wide" if p.mouth >= WIDE and _has(laid, "mouth_wide") else ("mouth_open" if p.mouth >= OPEN else "")
+	# ...the mouth its view was painted with for the sound said, where it has them; else open or wide by how far the jaw is
+	var mouths: Dictionary = face.get("mouths", {})
+	var said := ""
+	if not mouths.is_empty() and not p.shape.is_empty():
+		said = String(mouths.get(p.shape, ""))
+	else:
+		said = "mouth_wide" if p.mouth >= WIDE and _has(laid, "mouth_wide") else ("mouth_open" if p.mouth >= OPEN else "")
 	_sticker(_mouth, said, laid)
-	_sticker(_eyes, "eyes_shut" if p.eyes >= SHUT or shadowed else "", laid)
+	_sticker(_eyes, String(face.get("eyes", PoseBank.EYES_SHUT)) if p.eyes >= SHUT or shadowed else "", laid)
 
 
 # A shadowed one's aura round cel [param c]'s outline, and its veil over the head where the bank says where that is.

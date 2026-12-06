@@ -131,7 +131,7 @@ func _roll() -> void:
 		"one unset is drawn inside its roll (%.2f)" % float(v["width"]))
 	_ok(Roll.values(fields, {"count": 7}, 41) == v, "the same number draws the same")
 	var other := false
-	for s in [42, 43, 44, 45]:
+	for s: int in [42, 43, 44, 45]:
 		other = other or Roll.values(fields, {"count": 7}, s)["width"] != v["width"]
 	_ok(other, "the control: other numbers draw it otherwise")
 	_ok(String(v["color"]).is_empty(), "a field with no roll is its default")
@@ -223,7 +223,7 @@ func _wind() -> void:
 	_ok(Soundscape.lull(Soundscape.LULLS).is_equal_approx(Vector2.ONE) and none.x < 1.0 and none.y > 1.0 and most.x > 1.0
 		and most.y < 0.05, "a wind told nothing ebbs as it did; fewer lulls lift its floor, more sink it (%s, %s)" % [none, most])
 	var swings := {}
-	for l in [0.0, 1.0]:
+	for l: float in [0.0, 1.0]:
 		var made := Surroundings.heard(Surroundings.sanitize({"elements": [el.merged({"strength": 0.35, "gusts": 0.6,
 			"lulls": l})]}))
 		var bed := Soundscape.new(made["sound"], made["wind"], int(made["seed"]), 8000, 0.0, made["ride"])
@@ -259,9 +259,9 @@ func _wind() -> void:
 
 func _presets() -> void:
 	var whole := true
-	for k in Surroundings.LIGHTS:
+	for k: Variant in Surroundings.LIGHTS:
 		var row: Dictionary = Surroundings.LIGHTS[k]
-		for f in ["label", "blurb", "weight", "lamp", "candles", "leads", "ambient", "ambient_energy", "key", "key_color",
+		for f: String in ["label", "blurb", "weight", "lamp", "candles", "leads", "ambient", "ambient_energy", "key", "key_color",
 			"key_strength", "fog"]:
 			whole = whole and row.has(f)
 		whole = whole and Color.html_is_valid(String(row["ambient"])) and Color.html_is_valid(String(row["key_color"]))
@@ -280,11 +280,11 @@ func _presets() -> void:
 
 func _fields() -> void:
 	var bad: Array = []
-	for kind in Surroundings.KINDS:
+	for kind: Variant in Surroundings.KINDS:
 		var fields := Surroundings.fields_of(kind)
 		if fields.is_empty():
 			bad.append("%s has no fields" % kind)
-		for k in fields:
+		for k: Variant in fields:
 			var f := Types.resolve(fields[k] as Dictionary)
 			if String(f.get("label", "")).is_empty() or String(f.get("blurb", "")).is_empty() or not f.has("type") \
 				or not (fields[k] as Dictionary).has("default"):
@@ -335,7 +335,7 @@ func _air() -> void:
 		"a host with more air round the work has as many more motes there (%d of %d), and no more past it (the control: fireflies, far, %d)"
 		% [int(spread_out[0]["count"]), int(plain[0]["count"]), int(spread_out[1]["count"])])
 	var every: Array = []
-	for k in Surroundings.KINDS:
+	for k: Variant in Surroundings.KINDS:
 		if String((Surroundings.KINDS[k] as Dictionary)["group"]) == "air":
 			every.append({"kind": k})
 	var all := Surroundings.effects_of(Surroundings.sanitize({"elements": every}), fog)
@@ -401,7 +401,7 @@ func _shafts() -> void:
 		var base := LightShafts.beam_radius(float(v["width"]), 0.0, 0.0, reach)
 		wide = wide and _rad(shaft) >= base - 1e-5 and _rad(shaft) <= base * pow(LightShafts.VARIETY_MOST, float(v["variety"])) \
 			+ 1e-5
-		for o in lands:
+		for o: Variant in lands:
 			inside = inside and (o as Vector3).distance_to(land) > 0.1
 		lands.append(land)
 		radii.append(_rad(shaft))
@@ -525,7 +525,7 @@ func _shafts() -> void:
 		var beam := nested.get_child(b * 3) as MeshInstance3D
 		var br := _rad(beam)
 		var bg := float(beam.get_instance_shader_parameter("glow"))
-		for j in [1, 2]:
+		for j: int in [1, 2]:
 			var sh := nested.get_child(b * 3 + j) as MeshInstance3D
 			var sr := _rad(sh)
 			var off := Vector2(sh.position.x - beam.position.x, sh.position.z - beam.position.z).length()
@@ -724,7 +724,7 @@ func _fog() -> void:
 	gusty.tick(20.0)
 	_ok((mat.get_shader_parameter("carried") as Vector3).is_equal_approx(Effects.fog_run(run, 20.0)),
 		"ticked, it is where its wind has carried it")
-	for air in [gusty, steady, other, still]:
+	for air: Variant in [gusty, steady, other, still]:
 		(air as Effects.Air).root.free()
 	# the curves
 	_ok(Effects.fog_activation("wisps", 0.5, 0.5) > 0.9 and Effects.fog_activation("wisps", 0.85, 0.85) < 0.01
@@ -754,90 +754,92 @@ func _card(trashed: Array) -> void:
 	var bed_script: GDScript = card_script.get("Bed")
 	var panel: Node = panel_script.new()
 	var subs := Words.new()
-	panel.subtitles = subs
+	panel.set("subtitles", subs)
 	var card: Control = card_script.call("for_note", {"workspace": panel})
 	root.add_child(card)
 	await process_frame
-	_ok(panel.bed.get_script() == bed_script and (panel.document_parts.get("environment") as Callable).is_valid(),
+	_ok((panel.get("bed") as Object).get_script() == bed_script
+		and ((panel.get("document_parts") as Dictionary).get("environment") as Callable).is_valid(),
 		"it hands the panel its part of the document and its bed")
-	_ok(panel.bed.of().get("make") == null, "nothing heard: the bed makes nothing")
-	card.apply({"elements": [{"kind": "light", "preset": "moonlight", "seed": 9}, {"kind": "pixies", "seed": 4}]})
-	var got: Dictionary = card.capture()
+	_ok(not (panel.get("bed") as ReadingBed).of().make.is_valid(), "nothing heard: the bed makes nothing")
+	card.call("apply", {"elements": [{"kind": "light", "preset": "moonlight", "seed": 9}, {"kind": "pixies", "seed": 4}]})
+	var got: Dictionary = _captured(card)
 	_ok((got["elements"] as Array).size() == 2 and Surroundings.preset_of(got) == "moonlight", "applied a block, it keeps it")
 	var sec: PropSection = card.get("section")
 	_ok(sec.rows().size() == 2 and String(sec.rows()[0]["name"]) == "Moonlight" and sec.rows()[1]["picture"] is Image,
 		"a row an element, named as it is and pictured")
 	_ok((card.get("list") as PropsCard).row_count() == 2, "the list draws them")
 	panel.set("_dirty", false)
-	_ok(sec.add("kind:rain").is_empty() and Surroundings.sound_of(card.capture()).has("rain") and bool(panel.get("_dirty")),
+	_ok(sec.add("kind:rain").is_empty() and Surroundings.sound_of(_captured(card)).has("rain") and bool(panel.get("_dirty")),
 		"Use from the Dex adds one and touches the note")
 	_ok(subs.document.get("environment") is Dictionary and Surroundings.sound_of(subs.document["environment"]).has("rain"),
 		"the live document a playing scene reads has it at once")
-	_ok(((panel.document_parts["environment"] as Callable).call() as Dictionary).get("environment") == card.scene_block(),
+	_ok((((panel.get("document_parts") as Dictionary)["environment"] as Callable).call() as Dictionary).get("environment")
+		== _scene_block(card),
 		"its part of the document is the block as a scene reads it")
-	var heard: Dictionary = panel.bed.of()
-	_ok(heard.get("make") is Callable and ((heard["make"] as Callable).call(22050, 0.0)) is Soundscape,
+	var heard: ReadingBed.Place = (panel.get("bed") as ReadingBed).of()
+	_ok(heard.make.is_valid() and heard.make.call(22050, 0.0) is Soundscape,
 		"something heard: a Soundscape")
 	sec.add("preset:daylight")
-	var lights := (card.capture()["elements"] as Array).filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "light")
-	_ok(lights.size() == 1 and Surroundings.preset_of(card.capture()) == "daylight", "a light added takes the light's place")
+	var lights := (_captured(card)["elements"] as Array).filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "light")
+	_ok(lights.size() == 1 and Surroundings.preset_of(_captured(card)) == "daylight", "a light added takes the light's place")
 	# a sound's Kind is a property of its own: set, the element stays what it is and its sound takes it; an element's own keys are
 	# no property (the control: an element told it is crickets is nothing at all)
 	sec.add("kind:insects")
-	var ins := (card.capture()["elements"] as Array).size() - 1
+	var ins := (_captured(card)["elements"] as Array).size() - 1
 	var told := sec.set_field("el:%d" % ins, "sort", "cicadas")
-	var bug: Dictionary = Surroundings.sound_of(card.capture()).get("insects", {})
-	_ok(told.is_empty() and String(card.capture()["elements"][ins]["kind"]) == "insects" and String(bug.get("kind", ""))
+	var bug: Dictionary = Surroundings.sound_of(_captured(card)).get("insects", {})
+	_ok(told.is_empty() and String(_captured(card)["elements"][ins]["kind"]) == "insects" and String(bug.get("kind", ""))
 		== "cicadas"
 		and sec.rows().size() > ins, "an insect's Kind set: still insects, the cicadas heard (%s %s)" % [told, bug])
-	_ok(not sec.set_field("el:%d" % ins, "kind", "crickets").is_empty() and String(card.capture()["elements"][ins]["kind"])
+	_ok(not sec.set_field("el:%d" % ins, "kind", "crickets").is_empty() and String(_captured(card)["elements"][ins]["kind"])
 		== "insects",
 		"an element's own kind is no property: told otherwise, it stays")
 	_ok(Surroundings.element({"kind": "crickets"}).is_empty(), "the control: an element told it is crickets is nothing")
 	# Test: a sound heard alone, following what is changed on it, stopped when pressed again; the insects' dials reach their sound
 	var test_label := func() -> String:
-		for v in (sec.rows()[ins]["verbs"] as Array):
+		for v: Variant in (sec.rows()[ins]["verbs"] as Array):
 			if String((v as Dictionary)["key"]) == "test":
 				return String((v as Dictionary)["label"])
 		return ""
-	_ok(sec.act("el:%d" % ins, "test").is_empty() and card.testing(ins) and card.tester.playing() and test_label.call()
+	_ok(sec.act("el:%d" % ins, "test").is_empty() and card.call("testing", ins) and _tester(card).playing() and test_label.call()
 		== "Test ■",
 		"Test on a sound plays it alone (%s)" % test_label.call())
-	var heard_was: String = card.tester.key()
+	var heard_was: String = _tester(card).key()
 	sec.set_field("el:%d" % ins, "amount", 1.0)
-	_ok(card.tester.key() != heard_was
-		and float((Surroundings.sound_of(card.capture())["insects"] as Dictionary).get("amount", -1.0)) == 1.0,
+	_ok(_tester(card).key() != heard_was
+		and float((Surroundings.sound_of(_captured(card))["insects"] as Dictionary).get("amount", -1.0)) == 1.0,
 		"a property changed while it plays is heard at once, the insects' How many reaching their sound")
-	_ok(sec.act("el:%d" % ins, "test").is_empty() and not card.tester.playing() and test_label.call() == "Test",
+	_ok(sec.act("el:%d" % ins, "test").is_empty() and not _tester(card).playing() and test_label.call() == "Test",
 		"pressed again, it stops")
 	var light_i := -1
-	for i in (card.capture()["elements"] as Array).size():
-		if String(card.capture()["elements"][i]["kind"]) == "light":
+	for i in (_captured(card)["elements"] as Array).size():
+		if String(_captured(card)["elements"][i]["kind"]) == "light":
 			light_i = i
-	_ok(light_i >= 0 and not card.test(light_i).is_empty() and not card.tester.playing()
+	_ok(light_i >= 0 and not String(card.call("test", light_i)).is_empty() and not _tester(card).playing()
 		and not (sec.rows()[light_i]["verbs"] as Array).any(func(v: Dictionary) -> bool: return String(v["key"]) == "test"),
 		"the control: a light has no Test and makes no sound to hear")
 	sec.remove("el:%d" % ins)
 	# Roll, properties, Used, Remove: on the pixies (row 1)
-	_ok(sec.set_field("el:1", "count", 20).is_empty() and int(card.capture()["elements"][1]["count"]) == 20,
+	_ok(sec.set_field("el:1", "count", 20).is_empty() and int(_captured(card)["elements"][1]["count"]) == 20,
 		"a property set is pinned")
-	var seed := int(card.capture()["elements"][1]["seed"])
+	var seed := int(_captured(card)["elements"][1]["seed"])
 	var drawn: Array = []
 	for i in 4:
 		sec.act("el:1", "roll")
-		drawn.append(Surroundings.values_of(card.capture()["elements"][1])["glow"])
-	_ok(int(card.capture()["elements"][1]["seed"]) != seed and int(card.capture()["elements"][1]["count"]) == 20
+		drawn.append(Surroundings.values_of(_captured(card)["elements"][1])["glow"])
+	_ok(int(_captured(card)["elements"][1]["seed"]) != seed and int(_captured(card)["elements"][1]["count"]) == 20
 		and drawn.any(func(g: float) -> bool: return not is_equal_approx(g, float(drawn[0]))),
 		"Roll draws another: a new number, what is set kept, what is not drawn again (%s)" % str(drawn))
 	sec.set_field("el:1", "count", null)
-	_ok(not (card.capture()["elements"][1] as Dictionary).has("count"), "unset, it is the number's again")
+	_ok(not (_captured(card)["elements"][1] as Dictionary).has("count"), "unset, it is the number's again")
 	sec.set_on("el:1", false)
-	_ok(Surroundings.effects_of(card.capture(), Color.BLACK).is_empty() and sec.rows()[1]["on"] == false,
+	_ok(Surroundings.effects_of(_captured(card), Color.BLACK).is_empty() and sec.rows()[1]["on"] == false,
 		"Used unticked, it is set aside")
 	sec.set_on("el:1", true)
 	# the props' lights and sounds: each its facet, the thing's own value in the note's things, one value on both cards
-	panel.prop_sections = [Lit.new()]
-	var things: Things = panel.things
+	panel.set("prop_sections", [Lit.new()])
+	var things: Things = panel.get("things")
 	var keys: Array = sec.rows().map(func(r: Dictionary) -> String: return String(r["key"]))
 	_ok(keys.has("light:lamp") and keys.has("heard:receiver"),
 		"a row stands for the lamp and the receiver the Props section names (%s)" % str(keys))
@@ -845,33 +847,35 @@ func _card(trashed: Array) -> void:
 	sec.set_field("heard:receiver", "heard.loudness", 0.0)
 	_ok(is_equal_approx(float(things.value("lamp", "light", "strength")), 0.4)
 		and is_zero_approx(float(things.value("receiver", "heard", "loudness")))
-		and is_equal_approx(Surroundings.share_of(card.scene_block(), "lamp"), 0.4)
-		and is_zero_approx(Surroundings.heard_of(card.scene_block(), "receiver")),
+		and is_equal_approx(Surroundings.share_of(_scene_block(card), "lamp"), 0.4)
+		and is_zero_approx(Surroundings.heard_of(_scene_block(card), "receiver")),
 		"the lamp's light and the receiver's loudness kept on each thing, and read by name by the scene")
-	_ok(not card.capture().has("lights") and not card.capture().has("heard"), "the block keeps neither: they are the things'")
-	var props := PropsCard.new(func() -> Array: return panel.prop_sections, things)
-	var on_props: Array = props.call("_with_facets", panel.prop_sections[0], (panel.prop_sections[0] as PropSection).rows())
+	_ok(not _captured(card).has("lights") and not _captured(card).has("heard"), "the block keeps neither: they are the things'")
+	var props := PropsCard.new(func() -> Array: return panel.get("prop_sections"), things)
+	var on_props: Array = props.call("_with_facets", (panel.get("prop_sections") as Array)[0],
+		((panel.get("prop_sections") as Array)[0] as PropSection).rows())
 	_ok((on_props[0]["fields"] as Dictionary).has("light.strength") and on_props[0]["values"] == {"light.strength": 0.4}
 		and not (on_props[2] as Dictionary).has("fields"),
 		"the lamp's entry on the Props card shows the same light (the control: the shelf, which throws none, shows none)")
-	props.call("_set_field", panel.prop_sections[0], on_props[0], "light.strength", 0.8)
+	props.call("_set_field", (panel.get("prop_sections") as Array)[0], on_props[0], "light.strength", 0.8)
 	var lamp_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "light:lamp")[0]
-	_ok(lamp_row["values"] == {"light.strength": 0.8} and is_equal_approx(Surroundings.share_of(card.scene_block(), "lamp"), 0.8),
+	_ok(lamp_row["values"] == {"light.strength": 0.8} and is_equal_approx(Surroundings.share_of(_scene_block(card), "lamp"), 0.8),
 		"set on the Props card, the Environment card and the scene have it: one value")
 	props.free()
 	var candle_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "light:candle")[0]
 	sec.set_field("light:candle", "light.flicker", 2.0)
 	_ok((candle_row["fields"] as Dictionary).has("light.flicker")
-		and is_equal_approx(Surroundings.flicker_of(card.scene_block(), "candle"), 2.0)
-		and is_equal_approx(Surroundings.share_of(card.scene_block(), "candle"), 1.0),
+		and is_equal_approx(Surroundings.flicker_of(_scene_block(card), "candle"), 2.0)
+		and is_equal_approx(Surroundings.share_of(_scene_block(card), "candle"), 1.0),
 		"a thing that burns has a Flicker beside its light, kept alone")
 	_ok(not (lamp_row["fields"] as Dictionary).has("light.flicker"), "control: a lamp, which does not burn, has none")
 	sec.set_field("light:candle", "light.flicker", null)
 	_ok(things.value("candle", "light", "flicker") == null and not things.capture().has("candle"), "unset, the candle is as made")
-	card.apply({"elements": card.capture()["elements"], "lights": {"desk lamp": 0.7, "lamp": 0.9}, "flicker": {"candle": 0.5}})
+	card.call("apply", {"elements": _captured(card)["elements"], "lights": {"desk lamp": 0.7, "lamp": 0.9},
+		"flicker": {"candle": 0.5}})
 	_ok(is_equal_approx(float(things.value("desk lamp", "light", "strength")), 0.7)
 		and is_equal_approx(float(things.value("candle", "light", "flicker")), 0.5)
-		and not card.capture().has("lights") and not card.capture().has("flicker"),
+		and not _captured(card).has("lights") and not _captured(card).has("flicker"),
 		"a block naming its things' light hands it to each thing, and keeps none itself")
 	_ok(is_equal_approx(float(things.value("lamp", "light", "strength")), 0.8),
 		"the control: a thing's own value is never taken over by a block naming it")
@@ -880,32 +884,50 @@ func _card(trashed: Array) -> void:
 	_ok(sec.act("el:1", "keep").is_empty(), "Keep puts it in the library")
 	var kept_row: Dictionary = sec.rows()[1]
 	var kept_name := String((kept_row["verbs"] as Array)[1]["tip"]).trim_prefix("In your library as ").trim_suffix(".")
-	_ok(String((kept_row["verbs"] as Array)[1]["label"]) == "Kept" and EnvironmentLibrary.entries().size() == 1, "and says so")
+	_ok(String((kept_row["verbs"] as Array)[1]["label"]) == "Kept" and EnvironmentLibrary.shelf.entries().size() == 1,
+		"and says so")
 	var shelf := sec.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "kept")
 	_ok(shelf.size() == 1 and String(shelf[0]["name"]) == kept_name, "the Dex's Kept shelf has it (%s)" % kept_name)
-	_ok(sec.rename("kept:" + kept_name, "Sparkle").is_empty() and not EnvironmentLibrary.read("Sparkle").is_empty(),
+	_ok(sec.rename("kept:" + kept_name, "Sparkle").is_empty() and not EnvironmentLibrary.shelf.find("Sparkle").is_empty(),
 		"renamed in place")
-	_ok(sec.rows()[1].has("remove_tip") and sec.rows().filter(func(r: Dictionary) -> bool: return bool(r.get("open", false))).all(
+	_ok((sec.rows()[1] as Dictionary).has("remove_tip")
+		and sec.rows().filter(func(r: Dictionary) -> bool: return bool(r.get("open", false))).all(
 		func(r: Dictionary) -> bool: return not r.has("remove_tip")), "an element's entry has its ×, a prop's share none")
 	sec.remove("el:1")
-	_ok((card.capture()["elements"] as Array).size() == 2, "Remove takes it away")
+	_ok((_captured(card)["elements"] as Array).size() == 2, "Remove takes it away")
 	sec.add("kept:Sparkle")
-	var back: Dictionary = (card.capture()["elements"] as Array).back()
+	var back: Dictionary = (_captured(card)["elements"] as Array).back()
 	_ok(String(back["kind"]) == "pixies" and String(back["name"]) == "Sparkle", "a kept one used is the same element again")
 	sec.act("kept:Sparkle", "forget")
-	_ok(EnvironmentLibrary.entries().is_empty() and trashed.size() == 1, "removed from the library, to the test's own trash")
+	_ok(EnvironmentLibrary.shelf.entries().is_empty() and trashed.size() == 1,
+		"removed from the library, to the test's own trash")
 	# a panel whose bed is another's keeps it
 	var other: Node = panel_script.new()
-	other.bed = bed_script.new(card)
-	var kept_bed: Object = other.bed
+	other.set("bed", bed_script.new(card))
+	var kept_bed: Object = other.get("bed")
 	var second: Control = card_script.call("for_note", {"workspace": other})
-	_ok(other.bed == kept_bed, "the control: a panel whose bed is another card's keeps it")
+	_ok(other.get("bed") == kept_bed, "the control: a panel whose bed is another card's keeps it")
 	second.free()
 	other.free()
 	card.queue_free()
 	await process_frame
 	subs.free()
 	panel.free()
+
+
+## What the Environment card [param card] keeps: its block as written.
+static func _captured(card: Control) -> Dictionary:
+	return card.call("capture")
+
+
+## The Environment card [param card]'s block as a scene reads it.
+static func _scene_block(card: Control) -> Dictionary:
+	return card.call("scene_block")
+
+
+## What plays a sound element alone on the Environment card [param card].
+static func _tester(card: Control) -> SoundTest:
+	return card.get("tester")
 
 
 func _dex() -> void:

@@ -51,8 +51,6 @@ By family - the color a component's card, chip and marks are drawn in.
   - gives text
 - **Direction** (`direction`) - Where to take what is made next: every agent making the next episode is told it first. The note's own words stay as you wrote them.
   - asks for `agent:writer`; kept in `direction:`
-- **Reference** (`reference`) - What an episode is planned from and its agents come back to: the story's beats as storyboard panels, its characters as model sheets, its places, and anything else you add - each with words and painted pictures.
-  - asks for `agent:painter`; kept in `references:`
 - **Intro & outro** (`bookends`) - Seconds held before the first word and after the last, and how the show opens.
   - needs audio; asks for `forward_plus`; kept in `bookends:`
 
@@ -81,6 +79,8 @@ By family - the color a component's card, chip and marks are drawn in.
   - needs audio; gives picture, moments; asks for `forward_plus`
 - **Pictures** (`illustrations`) - The note's pictures: painted by an agent from the image marks in its words, imported from a file, or made by a show's agents for its episode.
   - needs text; gives picture; comes with Format, Table; asks for `forward_plus`; kept in `illustrations:`
+- **Reference** (`reference`) - What an episode is planned from and its agents come back to: the story's beats as storyboard panels, its characters as model sheets, its places, and anything else you add - each with words and painted pictures.
+  - asks for `agent:painter`; kept in `references:`
 - **Actor** (`actor`) - An actor reads the note in their own room, learned from their own videos - their look, motion, face and voice, every pixel their own.
   - needs reading; gives picture; brings Voice; takes the presentation; asks for `forward_plus`, `subprocess`, `ffmpeg`, `python:face`, `python:speech`, `python:download`, `agent:writer`; kept in `actor:`
 - **Clip** (`clip`) - A video from a file or a link, with chroma-key effects over it: markers, tracks and renders.

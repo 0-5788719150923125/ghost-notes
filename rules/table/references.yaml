@@ -1,0 +1,23 @@
+# THE REFERENCES - the characters, places and things an episode is made with, written from the brief (and the author's direction,
+# given beside it) before the episode is planned (TableProducer._make_references, References): kept in the episode, shown on the
+# note's Reference card, and told to every agent after it (show.yaml `references`).
+#
+# The code gives {{kinds}} (each kind's key, then what it is) and {{kept}} (the entries the author locked, kept as they are; empty
+# for none). Only what the brief or the direction names is written: nothing invented, so no character, place or scene is made
+# that was never asked for.
+prompt:
+  - >-
+      Write this episode's REFERENCES: the characters, places and things it is made with, each as the painters will draw it and
+      every writer after you will keep to it. Write only what the brief or the author's direction names or plainly means: the
+      show's regular characters, and the places, things and other characters this episode uses. Invent nothing, and leave out
+      what this episode does not use.
+  - "THE KINDS (the key, then what it is):\n{{kinds}}"
+  - >-
+      A character is written as it looks - its build, face, hair, clothes, colors, what it carries and its manner - in the brief's
+      own words where it gives them. A place is what is there, its light and where people stand. A beat is a moment of this
+      episode's story, in the order it is told, and is written only where the direction sets out what happens.
+  - when: kept
+    say: "KEPT AS THEY ARE (the author locked these: they stay as written, and are not written again):\n{{kept}}"
+  - >-
+      Reply with JSON only, nothing before or after it: {"references": [{"kind": "<a key from the kinds>", "title": "<its name>",
+      "text": "<its words>"}]}.

@@ -77,7 +77,7 @@ func _this_machine(seed: PackedByteArray) -> Image:
 
 	# A phone's view of the same seed: Android shows the middle 72 of the adaptive icon's 108.
 	var pack := AppIcon.packaged(seed)
-	var adaptive: Image = pack["android_background"].duplicate()
+	var adaptive: Image = (pack["android_background"] as Image).duplicate()
 	_put(adaptive, pack["android_foreground"], Vector2i.ZERO)
 	var shown := adaptive.get_region(Rect2i(72, 72, 288, 288))
 	shown.resize(phone, phone, Image.INTERPOLATE_LANCZOS)
@@ -92,7 +92,7 @@ func _this_machine(seed: PackedByteArray) -> Image:
 				themed.set_pixel(px, py, themed.get_pixel(px, py).lerp(tint, a))
 	themed = themed.get_region(Rect2i(72, 72, 288, 288))
 	themed.resize(phone, phone, Image.INTERPOLATE_LANCZOS)
-	var ios: Image = pack["ios"].duplicate()
+	var ios: Image = (pack["ios"] as Image).duplicate()
 	ios.resize(phone, phone, Image.INTERPOLATE_LANCZOS)
 	var y := band * 2 + gap
 	x = gap

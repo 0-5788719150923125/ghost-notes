@@ -117,7 +117,7 @@ func _init() -> void:
 	sp.settle()
 	var c := mid + 10
 	var full := true
-	for r in [5, 3, 5 - S.ROWS + 1]:
+	for r: Variant in [5, 3, 5 - S.ROWS + 1]:
 		full = full and sp.image.get_pixel(c, S.row_y(r)) == _color(S.row_at(float(r) / S.ROW_RATE, open, none, true), c, lut)
 	_ok(sp.head == 5 and sp.top() == S.row_y(5) and full,
 		"from its first frame every row of the waterfall is made, each in the palette's colors where its ring says")
@@ -155,7 +155,7 @@ func _init() -> void:
 		print("dispatch_spectrum_unit: ALL OK")
 		quit(0)
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("dispatch_spectrum_unit: FAIL  " + f)
 		quit(1)
 

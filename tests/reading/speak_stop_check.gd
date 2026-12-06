@@ -37,7 +37,7 @@ func _run() -> void:
 		print("speak_stop_check: ALL OK - Stop ends a reading and hands the stage back.")
 	else:
 		print("speak_stop_check: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 	# Freed by hand: the editor was never in the tree, and its two reparented children are not freed by it.
 	_ed._panel.queue_free()
@@ -63,21 +63,21 @@ func _check_stop_ends_a_reading() -> void:
 	_ed._stream._req_chunk = {7: 0, 8: 1}
 	_ed._stream._pushed = 12345
 	_ed._stream._join.frames = 77175
-	_ed._stream._join.marks.append({"at": 0, "speaker": "Narrator"})
+	_ed._stream._join.marks.append(RoomMark.voice(0, "Narrator"))
 	_ed._stream._join.fade_at = 500
-	_ed._stream._ready_takes = [{"stub": true}]
+	_ed._stream._ready_takes.append(ReadingStream.Take.new())
 	_ed._stream._sub_words.append({"w": "the"})
 	_ended = 0
 	_ed._stream.stop()
 	_ok(_ended == 1, "the owner's end_stream was called exactly once (%d)" % _ended)
 	# by name, so a name the stream does not hold is a failure, never a null that reads as empty
-	for name in ["chunks", "_ready_takes", "_sub_words"]:
+	for name: Variant in ["chunks", "_ready_takes", "_sub_words"]:
 		_ok(name in _ed._stream and (_ed._stream.get(name) as Array).is_empty(), "%s is empty" % name)
 	_ok(_ed._stream._req_chunk.is_empty(),
 		"the pending request map is cleared, so replies in flight are discarded on arrival")
 	_ok(not _ed._stream._stream_open, "_stream_open is false")
 	_ok(_ed._stream.playback == null, "_playback is released")
-	for name in ["_next_to_request", "_next_to_play", "_in_flight", "_pushed", "_read",
+	for name: Variant in ["_next_to_request", "_next_to_play", "_in_flight", "_pushed", "_read",
 			"_ring_capacity"]:
 		_ok(name in _ed._stream and int(_ed._stream.get(name)) == 0, "%s is zero (%s)" % [name, str(_ed._stream.get(name))])
 	_ok(_ed._stream._join.frames == 0 and _ed._stream._join.marks.is_empty() and _ed._stream._join.fade_at == -1,
@@ -103,21 +103,22 @@ func _check_the_transport_follows_the_state() -> void:
 	print("")
 	print("the_transport_follows_the_state")
 	var h: Dictionary = _ed.transport_hooks()
-	for k in ["play", "pause", "stop", "playing", "can_play", "can_stop", "position", "length", "seek"]:
+	for k: Variant in ["play", "pause", "stop", "playing", "can_play", "can_stop", "position", "length", "seek"]:
 		_ok((h.get(k) as Callable).is_valid(), "the panel hands the transport its '%s'" % k)
-	_ok(not bool(h["can_play"].call()), "Play cannot start before a voice has loaded")
-	_ok(not bool(h["can_stop"].call()), "Stop is grayed with nothing playing")
-	_ok(float(h["length"].call()) == 0.0, "and the rail is empty")
+	_ok(not bool((h["can_play"] as Callable).call()), "Play cannot start before a voice has loaded")
+	_ok(not bool((h["can_stop"] as Callable).call()), "Stop is grayed with nothing playing")
+	_ok(float((h["length"] as Callable).call()) == 0.0, "and the rail is empty")
 	_ed._text.text = "One sentence is enough. And a second one, to have two."
 	_ed._stream.plan(_ed._text.text)
 	_ed._stream._sync_speak_buttons()
-	_ok(bool(h["can_stop"].call()), "Stop is live once a reading is planned")
-	_ok(float(h["length"].call()) > 0.0, "and the rail has the reading on it (%.1fs)" % float(h["length"].call()))
+	_ok(bool((h["can_stop"] as Callable).call()), "Stop is live once a reading is planned")
+	_ok(float((h["length"] as Callable).call()) > 0.0, "and the rail has the reading on it (%.1fs)"
+		% float((h["length"] as Callable).call()))
 	_ed._stream.stale = true
 	_ok(_ed._stream.play_label().ends_with("●"), "an edit since the reading began shows its dot (%s)" % _ed._stream.play_label())
 	_ed._stream.stop()
-	_ok(not bool(h["can_stop"].call()), "Stop is grayed again after Stop")
-	_ok(float(h["length"].call()) == 0.0, "the rail is empty again - a seek there would start a reading")
+	_ok(not bool((h["can_stop"] as Callable).call()), "Stop is grayed again after Stop")
+	_ok(float((h["length"] as Callable).call()) == 0.0, "the rail is empty again - a seek there would start a reading")
 	_ok(_ed._stream.play_label() == "Play", "Play has dropped its unsaved-edit dot after a stop (%s)" % _ed._stream.play_label())
 
 

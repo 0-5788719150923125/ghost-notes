@@ -75,7 +75,7 @@ func _run() -> void:
 	m.set_shader_parameter("has_face", true)
 	m.set_shader_parameter("face", _term.texture())
 	m.set_shader_parameter("tint", Color.WHITE)
-	for k in glass:
+	for k: Variant in glass:
 		m.set_shader_parameter(String(k), glass[k])
 	_glass.material_override = m
 	_vp.add_child(_glass)
@@ -93,7 +93,7 @@ func _run() -> void:
 		var drawn := TerminalProgram.unredacted(String(line))
 		var text := String(drawn["text"])
 		plain.append(text)
-		for sp in drawn["spans"]:
+		for sp: Variant in drawn["spans"]:
 			var run: Vector2i = sp
 			text = text.substr(0, run.x) + " ".repeat(run.y - run.x) + text.substr(run.y)
 		blank.append(text)
@@ -114,9 +114,9 @@ func _run() -> void:
 	var boxes: Array = _censor.boxes
 	_ok(boxes.size() == 3, "a box over each group (%d)" % boxes.size())
 	var larger := true
-	for r in runs:
+	for r: Variant in runs:
 		var held := false
-		for b in boxes:
+		for b: Variant in boxes:
 			held = held or _holds_words(b, r["rect"], -3.0)
 		larger = larger and held
 	_ok(larger, "a box holds the words as the camera sees them, with room round them")
@@ -139,9 +139,9 @@ func _run() -> void:
 	var worst_spread := 0.0
 	var worst_mean := 0.0
 	var lettered := 0
-	for bx in boxes:
+	for bx: Variant in boxes:
 		var shards := _shards(bx)
-		for id in shards:
+		for id: Variant in shards:
 			var inner: Array = shards[id]["inner"]
 			var all: Array = shards[id]["all"]
 			if inner.size() < 20:
@@ -151,7 +151,7 @@ func _run() -> void:
 			var hi := Color(0, 0, 0)
 			var bare_lo := 1.0
 			var bare_hi := 0.0
-			for p in inner:
+			for p: Variant in inner:
 				var c := censored.get_pixelv(p)
 				lo = Color(minf(lo.r, c.r), minf(lo.g, c.g), minf(lo.b, c.b))
 				hi = Color(maxf(hi.r, c.r), maxf(hi.g, c.g), maxf(hi.b, c.b))
@@ -162,7 +162,7 @@ func _run() -> void:
 			if bare_hi - bare_lo > 0.2:
 				lettered += 1
 			var mean := Color(0, 0, 0)
-			for p in all:
+			for p: Variant in all:
 				mean += bare.get_pixelv(p)
 			mean /= float(all.size())
 			var drawn := censored.get_pixelv(inner[inner.size() / 2])
@@ -254,7 +254,7 @@ func _holds_words(b: Dictionary, r: Rect2, grow: float) -> bool:
 	var along := Redaction.seen_along(r, _glass, CURVE, _cam, Vector2(TerminalPart.SIZE))
 	if along.is_empty():
 		return false
-	for p in along["points"]:
+	for p: Variant in along["points"]:
 		if not Redaction.inside(b, p, grow):
 			return false
 	return true
@@ -273,7 +273,7 @@ func _within(b: Dictionary, r: Rect2) -> bool:
 
 
 static func _inside(boxes: Array, p: Vector2, grow: float) -> bool:
-	for b in boxes:
+	for b: Variant in boxes:
 		if Redaction.inside(b, p, grow):
 			return true
 	return false
@@ -309,7 +309,7 @@ func _shards(b: Dictionary) -> Dictionary:
 				out[id] = {"all": [], "inner": []}
 			(out[id]["all"] as Array).append(Vector2i(x, y))
 			var interior := own.grow(-1.5).has_point(l)
-			for d in [Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.5), Vector2(0, -1.5), Vector2(1.1, 1.1),
+			for d: Variant in [Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.5), Vector2(0, -1.5), Vector2(1.1, 1.1),
 				Vector2(-1.1, -1.1), Vector2(1.1, -1.1), Vector2(-1.1, 1.1)]:
 				interior = interior and Redaction.shard(lines, (l + d) * scale) == id
 			if interior:

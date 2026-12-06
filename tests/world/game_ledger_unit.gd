@@ -143,11 +143,12 @@ func _needs() -> void:
 		_check(bool(e["made"]) == (int(e["total"]) <= 40), "under is under: %d" % int(e["total"]))
 	var bucket: Dictionary = g.roll("Bea", "20d6>=3", "volley", 42, false, "12")["event"]
 	_check(bool(bucket["made"]) == (int(bucket["successes"]) >= 12), "a bucket's need is its successes")
-	_check(not g.roll("Bea", "8d6", "a hit", 42, false, "none")["event"].has("made"), "a roll that needs nothing has no verdict")
+	_check(not (g.roll("Bea", "8d6", "a hit", 42, false, "none")["event"] as Dictionary).has("made"),
+		"a roll that needs nothing has no verdict")
 	# a die's own extremes, when one die counted: the die kept, read from the same dice the ledger threw
 	var seen := {}
 	for k in 200:
-		for dice in ["1d20+2", "2d20kh1"]:
+		for dice: Variant in ["1d20+2", "2d20kh1"]:
 			var id := g.next_id()
 			var e: Dictionary = g.roll("Milo", dice, "x", 42)["event"]
 			var d: Dictionary = (DiceNotation.roll(dice, hash([42, "game", id]))["groups"] as Array)[0]
@@ -160,4 +161,4 @@ func _needs() -> void:
 				% [dice, String(e["words"]), want if not want.is_empty() else "no extreme"])
 			seen[want] = true
 	_check(seen.has("highest") and seen.has("lowest") and seen.has(""), "a control: extremes come up, and mostly do not")
-	_check(not g.roll("Bea", "8d6", "a hit", 42)["event"].has("extreme"), "many dice counted have no one face")
+	_check(not (g.roll("Bea", "8d6", "a hit", 42)["event"] as Dictionary).has("extreme"), "many dice counted have no one face")

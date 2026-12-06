@@ -186,7 +186,8 @@ func busy() -> bool:
 		if (_posers[k] as PoseMaker).busy():
 			return true
 	for e: Dictionary in entries():
-		if Illustrations.status(String(picture_of(e).get("key", ""))) in ["queued", "running"]:
+		var key := String(picture_of(e).get("key", ""))
+		if Illustrations.status(key) in ["queued", "running"] or TurnaroundPainter.working(key):
 			return true
 	return false
 
@@ -210,8 +211,22 @@ func poser(name: String) -> PoseMaker:
 ## Character [param name]'s key poses made ([param anew]: every sheet painted again): "" once started, else why not.
 func pose(name: String, anew: bool) -> String:
 	var m := PoseMaker.new(name, Illustrations.painter_choice(), anew)
+	# ...carrying on every guide what its words carry, as they were read when its turnaround was painted
+	for e: Dictionary in entries():
+		if String(e["kind"]) == "character" and String(e["title"]).strip_edges() == name:
+			var kit: Variant = CarriedKit.kept_for(String(e.get("text", "")))
+			m.carries = kit if kit is Array else []
 	_posers[name] = m
 	return m.start()
+
+
+## Picture [param p] of entry [param e] painted: a character's turnaround over its stand-in, carrying what its words carry (read
+## by the card's writer, [TurnaroundPainter]), anything else from its words. "" once started, else why not.
+func paint(e: Dictionary, p: Dictionary) -> String:
+	if String(p.get("view", "")) != "turnaround":
+		return Illustrations.generate(p)
+	return TurnaroundPainter.paint(p, String(e["title"]).strip_edges(), String(e.get("text", "")), {"agent":
+		String(_knobs["rigger"]), "model": String(_knobs["rigger_model"]), "effort": String(_knobs["rigger_effort"])})
 
 
 ## Generate: what is missing made, a step at a time ([method _step]) until nothing is; each picture and puppet started at most
@@ -233,7 +248,8 @@ func _step() -> void:
 		var key := String(p.get("key", ""))
 		if Illustrations.current_index(key) < 0 and not _tried.has(key):
 			_tried[key] = true
-			why = Illustrations.generate(p)
+			# ...a character's turnaround over its stand-in, carrying what its words carry
+			why = paint(e, p)
 			painting = painting or why.is_empty()
 	if not painting:
 		var cast: Array = entries().filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "character").map(cast_of)
@@ -260,6 +276,8 @@ func _outcome() -> String:
 	for e: Dictionary in entries():
 		var title := String(e["title"]).strip_edges()
 		var key := String(picture_of(e).get("key", ""))
+		if not TurnaroundPainter.error_of(key).is_empty():
+			return "%s's picture was not painted: %s" % [title, TurnaroundPainter.error_of(key)]
 		if Illustrations.status(key) == "error":
 			return "%s's picture was not painted: %s" % [title, Illustrations.error_of(key)]
 		if String(e["kind"]) == "character" and not producer().error_of("rig:" + title).is_empty():
@@ -304,10 +322,12 @@ class Section extends PipelineSection:
 			var r := PipelineRow.new("ref:" + key, ("%s's model sheet" if String(e["kind"]) == "character" else "%s painted")
 				% title, "Animation")
 			var st := Illustrations.status(key)
-			r.state = "running" if st in ["queued", "running"] else ("made" if painted else "missing")
+			var readying := TurnaroundPainter.working(key)
+			r.state = "running" if st in ["queued", "running"] or readying else ("made" if painted else "missing")
+			r.said = TurnaroundPainter.doing(key) if readying else TurnaroundPainter.error_of(key)
 			r.again = Rules.job("pictures/painter", "reference")
-			r.open = not st in ["queued", "running"]
-			r.redo = func() -> void: Illustrations.generate(p)
+			r.open = not st in ["queued", "running"] and not readying
+			r.redo = func() -> void: card.paint(e, p)
 			out.append(r)
 			if String(e["kind"]) != "character":
 				continue

@@ -64,7 +64,7 @@ func _run() -> void:
 			"insects": {"kind": "crickets", "strength": 0.4}},
 		"effects": [{"name": "mist", "kind": "fog", "where": "beyond the table", "density": 0.3},
 			{"name": "pop", "kind": "burst", "look": "sparks", "on": "close"}]})
-	_ok(not env_card._level.visible and not env_card.get_script().get_script_method_list().any(
+	_ok(not env_card._level.visible and not (env_card.get_script() as Script).get_script_method_list().any(
 		func(m: Dictionary) -> bool: return String(m["name"]) == "_process"),
 		"the control: told nothing, the Level stays put away as the episode's table is written - the card looks at nothing")
 	FileWatch.look()
@@ -91,9 +91,10 @@ func _run() -> void:
 	var verbs_of := func(name: String) -> Array:
 		var r: Array = sec.rows().filter(func(x: Dictionary) -> bool: return String(x["name"]) == name)
 		return (r[0]["verbs"] as Array).map(func(v: Dictionary) -> String: return String(v["key"])) if not r.is_empty() else []
-	_ok(verbs_of.call("Wind").has("test") and verbs_of.call("Wind").has("keep") and not verbs_of.call("Wind").has("roll"),
+	_ok((verbs_of.call("Wind") as Array).has("test") and (verbs_of.call("Wind") as Array).has("keep")
+		and not (verbs_of.call("Wind") as Array).has("roll"),
 		"a sound has Test and Keep, and no Roll (%s)" % str(verbs_of.call("Wind")))
-	_ok(not verbs_of.call("Haze").has("test"), "the haze has no Test")
+	_ok(not (verbs_of.call("Haze") as Array).has("test"), "the haze has no Test")
 
 	# A property changed
 	var key_of := func(name: String) -> String:
@@ -118,7 +119,7 @@ func _run() -> void:
 		"its × takes the haze off the table")
 
 	# Keep, and from the Dex
-	_ok(sec.act(key_of.call("Wind"), "keep").is_empty() and EnvironmentLibrary.entries().size() == 1,
+	_ok(sec.act(key_of.call("Wind"), "keep").is_empty() and EnvironmentLibrary.shelf.entries().size() == 1,
 		"Keep puts the wind in the library")
 	var wind_row: Array = sec.rows().filter(func(x: Dictionary) -> bool: return String(x["name"]) == "Wind")
 	_ok(not wind_row.is_empty() and ((wind_row[0]["verbs"] as Array).filter(func(v: Dictionary) -> bool: return String(v["key"]) == "keep")[0] as Dictionary)["label"] == "Kept",
@@ -135,8 +136,8 @@ func _run() -> void:
 	_ok(sec.test(wi).is_empty() and not sec.testing(wi), "pressed again, it stops")
 
 	# The bed: the episode's at its table
-	var at_table: Dictionary = ed.bed.of()
-	_ok(at_table.has("make"), "at its table the reading hears the episode's sound")
+	var at_table := ed.bed.of()
+	_ok(at_table.make.is_valid(), "at its table the reading hears the episode's sound")
 	env_card.apply({"elements": [{"kind": "rain", "seed": 5}]})
 	var plan: Dictionary = ep.read_json("plan")
 	plan["format"] = "desk"
@@ -145,9 +146,9 @@ func _run() -> void:
 	Files.remove(ep.file_of("table"))
 	_ok(ed.environment.call() == null and env_card.sections() == [env_card.section],
 		"the control: at the desk the card lists the note's own")
-	var at_desk: Dictionary = ed.bed.of()
-	_ok(at_desk.has("make") and String(at_desk.get("key", "")).contains("rain"),
-		"at the desk the reading hears the Environment card's (%s)" % str(at_desk.get("key", "")))
+	var at_desk := ed.bed.of()
+	_ok(at_desk.make.is_valid() and at_desk.key.contains("rain"),
+		"at the desk the reading hears the Environment card's (%s)" % at_desk.key)
 	_ok(is_equal_approx(ed.bed.level(), EnvironmentCard.Bed.new(env_card).level()), "at its level")
 	_finish(ed, was_root, was_library)
 

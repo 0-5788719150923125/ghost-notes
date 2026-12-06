@@ -4,7 +4,7 @@ class_name NoteSong
 ## NoteSong - another note's song, found by the note's title: the file its Sound plays, or its composed mix. A composed mix is
 ## made again first, here, where the song changed since it was made or it was never made: nobody opens that note to make it
 ## ([method mix_now]). A Dispatch screen plays a note's song with it ([ScreenPlays]); a Sound card plays one, or lays one under a
-## reading, with it (its source `note`, [method of_title]).
+## reading, with it (a song of the kind `note`, [method of_title]).
 ##
 ## A note whose own Sound plays another note's song is followed to that song, at most [constant FOLLOW_MOST] notes deep.
 
@@ -35,60 +35,78 @@ static func note_of(title: String) -> String:
 	return p if not p.is_empty() and FileAccess.file_exists(p) else ""
 
 
-## The song of the note at [param note] as its Sound card made it: the composed mix, the file it plays, or the song of the note
-## it plays from; "" where none is made.
+## The song of the note at [param note] as its Sound card made it, its first ([method SoundCard.songs_in]): the composed mix, the
+## file it plays, or the song of the note it plays from; "" where none is made.
 static func song_of(note: String, depth := 0) -> String:
-	var blocks := NoteStore.blocks_of(note)
-	var snd: Dictionary = blocks.get("sound", {}) if blocks.get("sound") is Dictionary else {}
-	var old: Dictionary = blocks.get("song", {}) if blocks.get("song") is Dictionary else {}
+	var songs := SoundCard.songs_in(NoteStore.blocks_of(note))
+	var song: Dictionary = songs[0] if not songs.is_empty() else {}
 	var path := ""
-	var src := String(snd.get("source", "composed"))
-	if not snd.is_empty() and src == "composed":
-		path = SongBake.mix_of(NoteUpload.folder_of(note).path_join(SoundCard.FOLDER))
-	elif not snd.is_empty() and src == "note":
-		var other := note_of(String(snd.get("note", "")))
-		return song_of(other, depth + 1) if not other.is_empty() and other != note and depth < FOLLOW_MOST else ""
-	elif not snd.is_empty():
-		path = String(snd.get("path", ""))
-	elif not old.is_empty():
-		path = String(old.get("path", ""))
+	match String(song.get("kind", "")):
+		"composed":
+			path = SongBake.mix_of(NoteUpload.folder_of(note).path_join(SoundCard.FOLDER))
+		"note":
+			var other := note_of(String(song.get("note", "")))
+			return song_of(other, depth + 1) if not other.is_empty() and other != note and depth < FOLLOW_MOST else ""
+		"file":
+			path = String(song.get("path", ""))
 	if path.is_empty():
 		return ""
 	path = ProjectSettings.globalize_path(path)
 	return path if FileAccess.file_exists(path) else ""
 
 
-## The song of the note titled [param title], for a Sound card: `{path, why}` - its song where it is there and made from the
-## song as it stands, else `path` "" and `why` what stands in the way (its mix made again is begun here).
+## The song of the note titled [param title], for a Sound card: `{path, why, watch}` - its song where it is there and made
+## from the song as it stands, else `path` "" and `why` what stands in the way (its mix made again is begun here) and `watch`
+## what decides it, to be watched until it is there ([method decided_by]).
 static func of_title(title: String) -> Dictionary:
 	if title.strip_edges().is_empty():
-		return {"path": "", "why": "No note is chosen."}
+		return {"path": "", "why": "No note is chosen.", "watch": PackedStringArray()}
 	var note := note_of(title)
 	if note.is_empty():
-		return {"path": "", "why": "There is no note titled %s." % title}
+		return {"path": "", "why": "There is no note titled %s." % title, "watch": decided_by(title)}
 	var at := _played_from(note)
 	var making := mix_now(at)
 	if not making.is_empty():
-		return {"path": "", "why": "%s: %s." % [title, making]}
+		return {"path": "", "why": "%s: %s." % [title, making], "watch": decided_by(title)}
 	var path := song_of(note)
 	if path.is_empty():
-		return {"path": "", "why": "%s has no song made (Generate on its own Sound card)." % title}
-	return {"path": path, "why": ""}
+		return {"path": "", "why": "%s has no song made (Generate on its own Sound card)." % title, "watch": decided_by(title)}
+	return {"path": path, "why": "", "watch": PackedStringArray()}
 
 
 ## The note whose own song the note at [param note] plays: itself, or the note its Sound plays from, followed.
 static func _played_from(note: String) -> String:
 	var at := note
 	for _i in FOLLOW_MOST:
-		var blocks := NoteStore.blocks_of(at)
-		var snd: Dictionary = blocks.get("sound", {}) if blocks.get("sound") is Dictionary else {}
-		if String(snd.get("source", "")) != "note":
+		var songs := SoundCard.songs_in(NoteStore.blocks_of(at))
+		var song: Dictionary = songs[0] if not songs.is_empty() else {}
+		if String(song.get("kind", "")) != "note":
 			return at
-		var next := note_of(String(snd.get("note", "")))
+		var next := note_of(String(song.get("note", "")))
 		if next.is_empty() or next == at:
 			return at
 		at = next
 	return at
+
+
+## What decides the song of the note titled [param title] ([method of_title]), to be watched while it is not there ([FileWatch]):
+## the notes' folder (a note given the title), the note's file and each it plays from, and the folder its composed mix lands in.
+static func decided_by(title: String) -> PackedStringArray:
+	var out := PackedStringArray([NoteStore.root])
+	var note := note_of(title)
+	if note.is_empty():
+		return out
+	var at := note
+	for _i in FOLLOW_MOST:
+		out.append(at)
+		var songs := SoundCard.songs_in(NoteStore.blocks_of(at))
+		var song: Dictionary = songs[0] if not songs.is_empty() else {}
+		var next := note_of(String(song.get("note", ""))) if String(song.get("kind", "")) == "note" else ""
+		if next.is_empty() or next == at or out.has(next):
+			break
+		at = next
+	out.append(NoteUpload.folder_of(at).path_join(SoundCard.FOLDER))
+	return out
 
 
 ## Whether the mix of the note at [param note] is being made again.
@@ -101,8 +119,9 @@ static func making(note: String) -> bool:
 ## else the mix is made again ([method _make]), and this says so.
 static func mix_now(note: String) -> String:
 	var blocks := NoteStore.blocks_of(note)
-	var snd: Dictionary = blocks.get("sound", {}) if blocks.get("sound") is Dictionary else {}
-	if snd.is_empty() or String(snd.get("source", "composed")) != "composed" or Settings.is_read_only():
+	var snd: Dictionary = SoundCard.listed(blocks["sound"]) if blocks.get("sound") is Dictionary else {}
+	var songs: Array = snd.get("songs", [])
+	if songs.is_empty() or String((songs[0] as Dictionary).get("kind", "")) != "composed" or Settings.is_read_only():
 		return ""
 	if _making.has(note):
 		return "its song is being made, as it stands now"

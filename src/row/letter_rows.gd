@@ -148,7 +148,7 @@ func _body() -> String:
 	var doc := _panel.doc_source() if _panel != null else null
 	if _panel != null and _panel.source_box() != null:
 		return _panel.source_box().text
-	return doc.pull() if doc != null else ""
+	return doc.held_body() if doc != null else ""
 
 
 ## What it hands the note's Pipeline card: its sketches' step.

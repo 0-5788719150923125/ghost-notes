@@ -108,7 +108,7 @@ func _check_traits() -> int:
 	if a.pcm == c.pcm:
 		print("voice_check: FAIL - a moved trait did not change the audio")
 		bad += 1
-	print("voice_check: trait determinism ok (%d samples)" % a.pcm.size())
+	print("voice_check: trait determinism ok (%d samples)" % (a.pcm as PackedFloat32Array).size())
 	return bad
 
 
@@ -133,7 +133,7 @@ func _check_readings() -> int:
 		bad += 1
 	var segs := Voice_.plan(text, Voice_.Spec.from_traits({}, 0, [11]))
 	var breaths := 0
-	for s in segs:
+	for s: Variant in segs:
 		if s.p == "SIL" and s.dur >= 0.1 and int(s.sentence) >= 0:
 			breaths += 1
 	if breaths < 1:
@@ -190,11 +190,11 @@ func _check_ornament_aging() -> int:
 	# the aged root gesture must DIE at the finalize stage while it survives
 	# in the shallow lineage (same damp either way)
 	var kept_shallow := false
-	for m in Voice_.ProsodyWalk._finalize_mods(shallow, 0.35):
+	for m: Variant in Voice_.ProsodyWalk._finalize_mods(shallow, 0.35):
 		if absf(float(m.rate) - float(m0.rate)) < 1e-6:
 			kept_shallow = true
 	var kept_deep := false
-	for m in Voice_.ProsodyWalk._finalize_mods(deep, 0.35):
+	for m: Variant in Voice_.ProsodyWalk._finalize_mods(deep, 0.35):
 		if absf(float(m.rate) - float(m0.rate)) < 1e-6:
 			kept_deep = true
 	if not kept_shallow or kept_deep:
@@ -234,7 +234,7 @@ func _check_sentence() -> int:
 		print("voice_check: FAIL - expected ~19 words, got %d" % words.size())
 		bad += 1
 	var prev_end := 0.0
-	for w in words:
+	for w: Variant in words:
 		if w.t0 < prev_end - 0.001 or w.t1 <= w.t0:
 			print("voice_check: FAIL - non-monotonic timing at '%s'" % w.text)
 			bad += 1
@@ -246,7 +246,7 @@ func _check_sentence() -> int:
 	# authored %HESITATION: parses into a filled "um" shown as an ellipsis
 	var hsegs := Voice_.plan("%HESITATION welcome, welcome.", Voice_.Spec.from_traits({}))
 	var found_hesit := false
-	for s in hsegs:
+	for s: Variant in hsegs:
 		if s.text == "…":
 			found_hesit = true
 			break
@@ -280,7 +280,7 @@ func _check_sentence() -> int:
 	# (bimodal register - expect clearly different PEOPLE, not takes)
 	var q := Voice_.render("Is it alive? It is alive.", spec)
 	Voice_.write_wav(OUT_DIR + "/voice_question.wav", q.pcm)
-	for s in [3, 12, 31, 47]:
+	for s: Variant in [3, 12, 31, 47]:
 		var vr := RandomNumberGenerator.new()
 		vr.seed = s
 		var vspec := Voice_.Spec.sample(vr)

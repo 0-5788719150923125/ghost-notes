@@ -89,7 +89,7 @@ func _face(rests: bool) -> LikenessFace:
 	var body := [[500.0, 500.0], [700.0, 700.0], [660.0, 600.0], [950.0, 100.0]]
 	var rest := oval + body.size() + 4
 	var skin := {}
-	for b in LikenessFace.BONES:
+	for b: Variant in LikenessFace.BONES:
 		var col: Array = []
 		col.resize(rest)
 		col.fill(0.0)
@@ -176,7 +176,7 @@ func _posture() -> void:
 	var late := q.posture(400.0)
 	q.posture(3.0)
 	var same := true
-	for t in [3.0, 41.7, 400.0, 0.2]:
+	for t: Variant in [3.0, 41.7, 400.0, 0.2]:
 		var a := p.posture(t)
 		var b := q.posture(t)
 		for k in 4:

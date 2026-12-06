@@ -27,7 +27,7 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	print("bookend_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 

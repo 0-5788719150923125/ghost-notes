@@ -166,7 +166,7 @@ func _run() -> void:
 	var in_scan := false
 	for mi in node.find_children("*", "MeshInstance3D", true, false):
 		in_scan = in_scan or (mi as Node).has_meta("fur") \
-			or ((mi as MeshInstance3D).mesh != null and (mi as MeshInstance3D).mesh.surface_get_primitive_type(0)
+			or ((mi as MeshInstance3D).mesh != null and ((mi as MeshInstance3D).mesh as ArrayMesh).surface_get_primitive_type(0)
 			!= Mesh.PRIMITIVE_TRIANGLES)
 	_ok(not in_scan, "no MeshInstance3D scan meets the strip")
 	var sm := hair.material_override as ShaderMaterial if hair != null else null

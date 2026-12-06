@@ -81,7 +81,7 @@ func _run() -> void:
 ## Which definitions offer the book's role.
 func _offered() -> void:
 	var roles := {}
-	for k in ["book", "comic", "notebook", "popup", "tablet"]:
+	for k: Variant in ["book", "comic", "notebook", "popup", "tablet"]:
 		roles[k] = BookProps.role_of(k)
 	_ok(roles == {"book": "bound_book", "comic": "bound_book", "notebook": "composition_book", "popup": "bound_book",
 		"tablet": ""}, "every definition with a bound book offers its role, the tablet none (%s)" % str(roles))
@@ -90,7 +90,7 @@ func _offered() -> void:
 
 ## The Format card hands the panel the book's section, and the tablet's hands none.
 func _card() -> void:
-	for k in ["book", "tablet"]:
+	for k: Variant in ["book", "tablet"]:
 		var panel := FakePanel.new()
 		var card := FormatCard.new({"reading": true, "blocks": {"format": {"use": k}}, "workspace": panel})
 		var books := panel.prop_sections.filter(func(s: Variant) -> bool: return s is BookProps)
@@ -103,7 +103,7 @@ func _card() -> void:
 		else:
 			_ok(books.is_empty(), "control: the tablet's Format card hands the Props card no book (%d sections)"
 				% panel.prop_sections.size())
-		for s in books:
+		for s: Variant in books:
 			(s as BookProps).settle()
 		card.free()
 
@@ -187,7 +187,7 @@ func _one_make() -> void:
 	var look := DeskLook.of(7, desk.picks())
 	var got := DeskLook.generate({"look": look, "seed": 7}, {})
 	var cloth := 0
-	for t in got["things"]:
+	for t: Variant in got["things"]:
 		if String((t as Dictionary)["key"]) == "books":
 			for mi in ((t as Dictionary)["made"]["node"] as Node).find_children("*", "MeshInstance3D", true, false):
 				cloth += 1 if String((mi as Node).get_meta("material", "")) == "book cloth" else 0
@@ -217,7 +217,7 @@ func _open_cloth(sec: BookProps) -> String:
 
 ## The cloth of the desk's books worn as the make has it (the top book's), "" where none wears it, as [param desk] draws them.
 func _desk_cloth(desk: DeskRows) -> String:
-	for t in DeskLook.of(7, desk.picks())["things"]:
+	for t: Variant in DeskLook.of(7, desk.picks())["things"]:
 		if String((t as Dictionary)["kind"]) == "books":
 			var m: Dictionary = (t as Dictionary)["materials"]
 			if _uses((t as Dictionary)["thing"], "book cloth") and m.has("book cloth"):
@@ -227,7 +227,7 @@ func _desk_cloth(desk: DeskRows) -> String:
 
 ## Whether a part of [param thing] or its groups is of material [param m].
 func _uses(thing: Dictionary, m: String) -> bool:
-	for p in thing.get("parts", []):
+	for p: Variant in thing.get("parts", []):
 		if String((p as Dictionary).get("material", "")) == m or ((p as Dictionary).get("parts") is Array and _uses(p, m)):
 			return true
 	return false
@@ -259,7 +259,7 @@ func _played() -> void:
 	var own := PropMakes.own_of("bound_book")
 	var moved: Dictionary = (own["thing"] as Dictionary).duplicate(true)
 	moved["name"] = "book titled low"
-	for p in moved["parts"]:
+	for p: Variant in moved["parts"]:
 		if String((p as Dictionary).get("name", "")) == "title":
 			(p as Dictionary)["at"] = [-10.07, 0.0, 4.0]
 	_ok(ThingLibrary.keep(moved, own["materials"], "a book with its title low").is_empty(), "the book titled low is kept")
@@ -284,7 +284,7 @@ func _played() -> void:
 func _shown_book() -> void:
 	var src := "<!-- image (cover): a feather -->\n\nOnce there was a book.\n"
 	var key := ""
-	for im in Format.pictures_of("book", src):
+	for im: Variant in Format.pictures_of("book", src):
 		if String((im as Dictionary).get("placement", "")) == Illustrations.COVER:
 			key = String(im["key"])
 	var png := ProjectSettings.globalize_path(ROOT).path_join("cover.png")
@@ -332,7 +332,7 @@ func _shown_book() -> void:
 		"a refine of the book is told what the show lays on it and shown it dressed, and places nothing (%s)" % told.left(120))
 	_ok(String(bare.scene_of(role).get("wears", "x")).is_empty() and sec.scene_of("no such row").is_empty(),
 		"control: a section with no note tells a refine nothing of a cover")
-	for g in [got, version, plain]:
+	for g: Dictionary in [got, version, plain]:
 		if g.get("node") is Node:
 			(g["node"] as Node).free()
 	sec.settle()

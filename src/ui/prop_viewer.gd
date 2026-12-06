@@ -185,18 +185,54 @@ func open(sec: ShelfSection, key: String, name: String) -> void:
 	_caption.text = ""
 	_waiting.text = "Building it…"
 	_waiting.visible = true
-	if not visible:
-		var room := Shell.room_beside(get_parent())
-		size = Vector2i(mini(SIZE.x, int(room.size.x * MOST.x)), mini(SIZE.y, int(room.size.y * MOST.y)))
-		popup()
-		Shell.center_beside(self, get_parent())
-		(func() -> void: Shell.center_beside(self, get_parent())).call_deferred()
+	_pop_up()
 	var got: Dictionary = await sec.model_of(key)
 	if mine != _asked or not is_instance_valid(self):
 		if got.get("node") is Node:
 			(got["node"] as Node).queue_free()
 		return
 	hold(got, name)
+
+
+## Shown at once, called [param name], holding what [param make] builds once it is built (on a worker: `{node, box, size}` as
+## [method hold] takes it): a thing built by code, with no shelf, versions, Keep or Refine.
+func view(name: String, make: Callable) -> void:
+	keep_shown()
+	_asked += 1
+	var mine := _asked
+	_drop()
+	_sec = null
+	_key = ""
+	_name = name
+	_pv = null
+	_kept = ""
+	_shown = -1
+	_moved = false
+	_say("")
+	_show_versions()
+	title = name
+	_named.text = name
+	_caption.text = ""
+	_waiting.text = "Building it…"
+	_waiting.visible = true
+	_pop_up()
+	var got: Dictionary = await Workers.away(make, "prop view", {})
+	if mine != _asked or not is_instance_valid(self):
+		if got.get("node") is Node:
+			(got["node"] as Node).queue_free()
+		return
+	hold(got, name)
+
+
+# Shown beside the side panel, as big as the room there allows, where it is not shown already.
+func _pop_up() -> void:
+	if visible:
+		return
+	var room := Shell.room_beside(get_parent())
+	size = Vector2i(mini(SIZE.x, int(room.size.x * MOST.x)), mini(SIZE.y, int(room.size.y * MOST.y)))
+	popup()
+	Shell.center_beside(self, get_parent())
+	(func() -> void: Shell.center_beside(self, get_parent())).call_deferred()
 
 
 ## [param got] held to be turned (`{node, box, size}`, [method PropStudio.model]), captioned [param name] and its size.

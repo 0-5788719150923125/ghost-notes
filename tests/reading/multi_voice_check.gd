@@ -78,7 +78,7 @@ func _ready() -> void:
 	_check_voice_colors()
 	_check_note_starts_fresh()
 	# Free the children moved into the tree while their callback owner is still alive, including deferred UI work.
-	for child in [_ed._panel, _ed._cast._repace_timer, _ed._cast._cast_timer]:
+	for child: Node in [_ed._panel, _ed._cast._repace_timer, _ed._cast._cast_timer]:
 		child.queue_free()
 	for _i in 4:
 		await get_tree().process_frame
@@ -88,7 +88,7 @@ func _ready() -> void:
 		print("multi_voice_check: ALL OK")
 		get_tree().quit()
 		return
-	for f in _fails:
+	for f: Variant in _fails:
 		print("multi_voice_check: FAIL - ", f)
 	print("multi_voice_check: %d FAILED" % _fails.size())
 	get_tree().quit(1)
@@ -118,7 +118,7 @@ func _cast(names: Array) -> void:
 
 func _who(segs: Array) -> Array:
 	var out: Array = []
-	for s in segs:
+	for s: Variant in segs:
 		out.append(String((s as Dictionary)["speaker"]))
 	return out
 
@@ -127,7 +127,7 @@ func _who(segs: Array) -> Array:
 ## [method ReadingPlan.passages]).
 func _rests(segs: Array) -> Array:
 	var out: Array = []
-	for s in segs:
+	for s: Variant in segs:
 		out.append_array((s as Dictionary).get("holds", []))
 	return out
 
@@ -175,7 +175,7 @@ func _check_cues() -> void:
 	_ok(_who(num) == ["Narrator", "2"], "a numbered cue is not read as a name: %s" % [_who(num)])
 
 	# HOLDS: prose that mentions a speaker, and a cue that is not alone on its line
-	for hold in ["speaker: Ryan is what he said.", "He said <!-- speaker: Ryan --> aloud.",
+	for hold: Variant in ["speaker: Ryan is what he said.", "He said <!-- speaker: Ryan --> aloud.",
 			"The speaker: Ryan of them, in fact."]:
 		var h: Array = _ed._split_speakers("Before.\n%s\nAfter." % hold)
 		_ok(h.size() == 1, "prose taken for a cue: %s" % hold)
@@ -204,9 +204,9 @@ func _check_outro_mark() -> void:
 	var said := ""
 	var before := 0
 	var fading := 0
-	for c in chunks:
+	for c: Variant in chunks:
 		var f := bool((c as Dictionary).get("fade", false))
-		for w in (c as Dictionary)["words"]:
+		for w: Variant in (c as Dictionary)["words"]:
 			said += String((w as Dictionary)["text"]) + " "
 			if not f:
 				before += 1
@@ -305,8 +305,8 @@ func _check_comments_never_spoken() -> void:
 	var chunks: Array = _ed._build_chunks(
 		"The pen comes back. <!-- ask about the llama -->\n\n<!-- speaker: Voice 2 -->\n\nNo Diddy.")
 	var said := ""
-	for c in chunks:
-		for w in (c as Dictionary)["words"]:
+	for c: Variant in chunks:
+		for w: Variant in (c as Dictionary)["words"]:
 			said += String((w as Dictionary)["text"]) + " "
 	_ok(not said.to_lower().contains("llama") and not said.to_lower().contains("ask"),
 		"an authoring note reached the voice: %s" % said)
@@ -324,7 +324,7 @@ func _check_chunks_carry_their_voice() -> void:
 		return
 	var slots: Array = []
 	var nums: Array = []
-	for c in chunks:
+	for c: Variant in chunks:
 		slots.append(String((c as Dictionary).get("speaker", "?")))
 		nums.append(int(((c as Dictionary)["words"][0] as Dictionary)["sentence"]))
 	_ok(slots == ["Narrator", "Narrator", "Voice 2", "Voice 2"], "chunk voices came out %s" % [slots])
@@ -439,7 +439,7 @@ func _check_take_channels() -> void:
 	for i in frames.size():
 		var v := 0.3 * sin(TAU * 200.0 * float(i) / float(_ed._sr))
 		frames[i] = Vector2(v * 0.6, v * 1.3)
-	for ch in [1, 2]:
+	for ch: Variant in [1, 2]:
 		var path := "user://_lean_probe_%d.wav" % ch
 		var abs_path: String = Splice.write_wav(path, frames, ch, _ed._sr)
 		var wav := AudioStreamWAV.load_from_file(abs_path)
@@ -457,7 +457,7 @@ func _check_handover_is_sample_accurate() -> void:
 	_slots(2)
 	_ed._cast._slots[1]["echo"] = 0.9
 	_ed._stream.fx = VoiceFX.new()
-	_ed._stream._join.marks = [{"at": 0, "speaker": "Narrator"}, {"at": 1000, "speaker": "Voice 2"}]
+	_ed._stream._join.marks.assign([RoomMark.voice(0, "Narrator"), RoomMark.voice(1000, "Voice 2")])
 	_ed._stream._fx_live_name = ""
 	_ed._stream._through = 0
 	# at the head: the first voice is dialed in, and the push stops at the change
@@ -751,7 +751,7 @@ func _check_cards_familiar() -> void:
 	var n := Manuscript.NARRATOR
 	_ok(_who(segs) == [n, "Familiar", n, "Familiar", n], "a card reading's voices go %s" % str(_who(segs)))
 	var star := ""
-	for sg in segs:
+	for sg: Variant in segs:
 		if String((sg as Dictionary)["text"]).contains("Star"):
 			star = String((sg as Dictionary)["speaker"])
 	_ok(star == n, "the card after the familiar's quip is read by '%s'" % star)
@@ -769,12 +769,12 @@ func _check_voice_colors() -> void:
 	var said: Array = []
 	for i in _ed._stream.chunks.size():
 		var spans: Array = []
-		for w in (_ed._stream.chunks[i] as Dictionary)["words"]:
+		for w: Variant in (_ed._stream.chunks[i] as Dictionary)["words"]:
 			spans.append({"index": int((w as Dictionary)["index"]), "t0": 0.1, "t1": 0.2})
 		said.append_array(_ed._stream.words_for(i, spans))
 	_ed._stream.chunks = was
 	var who: Array = []
-	for w in said:
+	for w: Variant in said:
 		if who.is_empty() or who.back() != String((w as Dictionary).get("speaker", "")):
 			who.append(String((w as Dictionary).get("speaker", "")))
 	_ok(who == [Manuscript.NARRATOR, "Familiar"], "subtitle words carry voices %s" % str(who))
@@ -821,8 +821,8 @@ func _check_frontmatter() -> void:
 		"---\ntitle: Charlotte's Web of Lies\n---\n\nThere is one report.\n\n"
 		+ "<!-- speaker: Voice 2 -->\n\nI am the spider.")
 	var said := ""
-	for c in chunks:
-		for w in (c as Dictionary)["words"]:
+	for c: Variant in chunks:
+		for w: Variant in (c as Dictionary)["words"]:
 			said += String((w as Dictionary)["text"]) + " "
 	_ok(not said.to_lower().contains("title"), "the frontmatter was read aloud: %s" % said)
 	# ...but the title's value is, once, before the chapter
@@ -855,8 +855,8 @@ func _check_macros() -> void:
 		"It has said so for ${CHAPTERS_BEFORE_IN_WORDS:twenty-one} chapters.\n\n"
 		+ "<!-- speaker: Voice 2 -->\n\nAnd ${WORD_COUNT_IN_WORDS} of them.")
 	var said := ""
-	for c in chunks:
-		for w in (c as Dictionary)["words"]:
+	for c: Variant in chunks:
+		for w: Variant in (c as Dictionary)["words"]:
 			said += String((w as Dictionary)["text"]) + " "
 	_ok(said.contains("twenty-one"), "the default was not read: %s" % said)
 	_ok(not said.contains("CHAPTERS") and not said.to_lower().contains("word_count")
@@ -871,8 +871,8 @@ func _check_macros() -> void:
 	var long_chunks: Array = _ed._build_chunks(
 		"Before it.\n\n${BODY:First line of it.\n\nA whole second paragraph, at length.}\n\nAfter it.")
 	var long_said := ""
-	for c in long_chunks:
-		for w in (c as Dictionary)["words"]:
+	for c: Variant in long_chunks:
+		for w: Variant in (c as Dictionary)["words"]:
 			long_said += String((w as Dictionary)["text"]) + " "
 	_ok(long_said.contains("First line of it") and long_said.contains("second paragraph")
 		and long_said.contains("Before it") and long_said.contains("After it"),
@@ -880,7 +880,7 @@ func _check_macros() -> void:
 	_ok(not long_said.contains("BODY") and not long_said.contains("$"),
 		"the macro's own text reached the voice: %s" % long_said)
 	_ok(_ed._plan_note.is_empty(), "a usable long default was reported: %s" % _ed._plan_note)
-	for c in long_chunks:
+	for c: Variant in long_chunks:
 		var u := float((c as Dictionary).get("plan_u", -1.0))
 		_ok(u >= 0.0 and u <= 1.0, "paragraph placement came out %.2f on a long default" % u)
 
@@ -899,12 +899,12 @@ func _check_subtitles_show_the_source() -> void:
 	var shown := ""
 	var spoken := ""
 	var reach := {}          # card text -> how many spoken words it covers
-	for c in chunks:
-		for w in (c as Dictionary)["words"]:
+	for c: Variant in chunks:
+		for w: Variant in (c as Dictionary)["words"]:
 			var d: Dictionary = w
 			shown += String(d["text"]) + " "
 			reach[String(d["text"])] = int(d.get("end", d["index"])) - int(d["index"]) + 1
-		for t in (c as Dictionary)["tokens"]:
+		for t: Variant in (c as Dictionary)["tokens"]:
 			spoken += String((t as Dictionary)["text"]) + " "
 	_ok(shown.contains("2009.") and shown.contains("$5") and shown.contains("1st"),
 		"the source spelling is not what the subtitle shows: %s" % shown)
@@ -923,8 +923,8 @@ func _check_subtitles_show_the_source() -> void:
 		% [reach.get("1st.", 0), reach.keys()])
 	_ok(not shown.contains("  "), "a blank card was emitted: %s" % JSON.stringify(shown))
 	# no card may be empty, whatever the phonemizer did with the run
-	for c in chunks:
-		for w in (c as Dictionary)["words"]:
+	for c: Variant in chunks:
+		for w: Variant in (c as Dictionary)["words"]:
 			_ok(not String((w as Dictionary)["text"]).strip_edges().is_empty(),
 				"an empty subtitle card was emitted")
 
@@ -939,8 +939,8 @@ func _check_hesitations() -> void:
 		"She comes all the way around, <!-- hesitation --> and stops on me.\n\n"
 		+ "<!-- speaker: Voice 2 -->\n\n<!-- hesitation: 2.5 -->\n\nHis.")
 	var said := ""
-	for c in chunks:
-		for t in (c as Dictionary)["tokens"]:
+	for c: Variant in chunks:
+		for t: Variant in (c as Dictionary)["tokens"]:
 			said += String((t as Dictionary)["text"]) + " "
 	_ok(not said.to_lower().contains("hesitation") and not said.contains(TextNorm.HOLD_MARK),
 		"the marker reached the voice: %s" % said)
@@ -962,8 +962,8 @@ func _check_hesitations() -> void:
 			and is_equal_approx(float(h1[0]["sec"]), 2.5),
 		"a leading marker with its own length came out %s" % [h1])
 	# the subtitle still shows the word without the sentinel
-	for c in chunks:
-		for w in (c as Dictionary)["words"]:
+	for c: Variant in chunks:
+		for w: Variant in (c as Dictionary)["words"]:
 			_ok(not String((w as Dictionary)["text"]).contains(TextNorm.HOLD_MARK),
 				"the sentinel reached a subtitle card")
 
@@ -972,9 +972,9 @@ func _check_hesitations() -> void:
 	var off: Array = _ed._build_chunks("Around, <!-- hesitation --> and stops.")
 	var any := 0
 	var off_said := ""
-	for c in off:
+	for c: Variant in off:
 		any += ((c as Dictionary).get("holds", []) as Array).size()
-		for t in (c as Dictionary)["tokens"]:
+		for t: Variant in (c as Dictionary)["tokens"]:
 			off_said += String((t as Dictionary)["text"]) + " "
 	_ok(any == 0, "Hesitate off still rested")
 	_ok(not off_said.to_lower().contains("hesitation"), "Hesitate off spoke the marker: %s" % off_said)
@@ -1058,7 +1058,7 @@ func _check_hesitation_splice() -> void:
 func _check_hum_is_held() -> void:
 	var chunks: Array = _ed._build_chunks("Hmm. Who looks like they want to speak?")
 	var h: Array = (chunks[0] as Dictionary).get("holds", []) if chunks.size() > 0 else []
-	_ok(h.size() == 1 and is_equal_approx(float(h[0].get("hum", 0.0)), 0.75),
+	_ok(h.size() == 1 and is_equal_approx(float((h[0] as Dictionary).get("hum", 0.0)), 0.75),
 		"Hmm. was not marked to be held: %s" % [h])
 	var sr := 22050
 	_ed._sr = sr
@@ -1134,8 +1134,8 @@ func _check_hum_is_smooth() -> void:
 	var spans: Array = [{"index": 0, "t0": 0.0, "t1": 0.3}]
 	var r: Dictionary = Splice.chunk(pcm, [{"tok": 0, "sec": 0.0, "before": false, "hum": 0.9}], spans, 1.0, _ed._sr)
 	var cuts: Array = r["cuts"]
-	_ok(cuts.size() == 1 and cuts[0].has("fill"), "the gliding hum was not held")
-	if cuts.size() != 1 or not cuts[0].has("fill"):
+	_ok(cuts.size() == 1 and (cuts[0] as Dictionary).has("fill"), "the gliding hum was not held")
+	if cuts.size() != 1 or not (cuts[0] as Dictionary).has("fill"):
 		return
 	var fill: PackedFloat32Array = cuts[0]["fill"]
 	var o: PackedFloat32Array = r["pcm"]
@@ -1157,11 +1157,11 @@ func _check_hum_is_smooth() -> void:
 			e += fill[i + k] * fill[i + k]
 		rms.append(sqrt(e / float(hop)))
 	var mean := 0.0
-	for v in rms:
+	for v: Variant in rms:
 		mean += v
 	mean /= float(rms.size())
 	var dev := 0.0
-	for v in rms:
+	for v: Variant in rms:
 		dev += (v - mean) * (v - mean)
 	var flutter := sqrt(dev / float(rms.size())) / maxf(mean, 1e-9)
 	_ok(flutter < 0.1, "the held hum flutters (10 ms loudness varies %.2f of its mean)" % flutter)
@@ -1194,8 +1194,8 @@ func _check_timestamp_pauses() -> void:
 	var ht := String(head[0]["text"]) if not head.is_empty() else ""
 	_ok(ht.begins_with("## " + TextNorm.HOLD_MARK), "the rest landed before the heading's #s: %s" % JSON.stringify(ht))
 	var said := ""
-	for c in _ed._build_chunks("<!-- speaker: A -->\n<!-- hesitation: 2 -->\n\n## October 13, 2026\n\nText."):
-		for w in (c as Dictionary)["words"]:
+	for c: Variant in _ed._build_chunks("<!-- speaker: A -->\n<!-- hesitation: 2 -->\n\n## October 13, 2026\n\nText."):
+		for w: Variant in (c as Dictionary)["words"]:
 			said += String((w as Dictionary)["text"]) + " "
 	_ok(not said.contains("#"), "a heading marker was spoken: %s" % said)
 	_ed._cast._cast_form.edit("hesitate_on", false)
@@ -1232,8 +1232,8 @@ func _check_stress_reaches_the_voice() -> void:
 	_slots(1)
 	var emph := func(text: String) -> Dictionary:
 		var out := {}
-		for c in _ed._build_chunks(text):
-			for t in (c as Dictionary)["tokens"]:
+		for c: Variant in _ed._build_chunks(text):
+			for t: Variant in (c as Dictionary)["tokens"]:
 				var d: Dictionary = t
 				if d.has("emph"):
 					out[String(d["text"])] = int(d["emph"])
@@ -1259,8 +1259,8 @@ func _check_delivery_marks() -> void:
 	var chunks: Array = _ed._build_chunks("Calm start here.\n\n<!-- delivery: excited -->\nOh wow. This is big. "
 		+ "Really big.\n\nBack to calm now. And calmer and calmer, on and on, to the very end.\n\n<!-- delivery: nonsense -->\nStill the voice's own.")
 	var rate := {}
-	for c in chunks:
-		for t in (c as Dictionary)["tokens"]:
+	for c: Variant in chunks:
+		for t: Variant in (c as Dictionary)["tokens"]:
 			rate[String((t as Dictionary)["text"])] = float(((t as Dictionary).get("x", {}) as Dictionary).get("rate", 1.0))
 	_ok(float(rate.get("start", 0.0)) == 1.0 and float(rate.get("here", 0.0)) == 1.0,
 		"the paragraph before a delivery was moved: %s" % str(rate))
@@ -1272,8 +1272,8 @@ func _check_delivery_marks() -> void:
 	_ok(float(rate.get("still", 0.0)) == 1.0, "an unknown delivery word moved the voice: %s" % str(rate))
 	var lit: Dictionary = _ed._request_args(_ed._cast.slot_cfg(0), chunks[3])
 	var sent := false
-	for t in lit["tokens"]:
-		sent = sent or ((t as Dictionary).has("x") and float((t as Dictionary)["x"].get("pitch", 0.0)) > 0.0)
+	for t: Variant in lit["tokens"]:
+		sent = sent or ((t as Dictionary).has("x") and float(((t as Dictionary)["x"] as Dictionary).get("pitch", 0.0)) > 0.0)
 	_ok(sent and not lit.has("lean_semis"), "what a delivery says of a word does not reach the request: %s" % str(lit["tokens"]))
 	_ok((DeliveryBank.parse("nonsense words")["unknown"] as Array) == ["nonsense words"]
 			and is_equal_approx(float(DeliveryBank.parse("faster faster")["axes"]["rate"]), 2.0 * log(1.15)),
@@ -1281,12 +1281,13 @@ func _check_delivery_marks() -> void:
 	# A passage that opens on something stripped (an authoring note): the delivery still starts on its own first word.
 	var led: Array = _ed._build_chunks("<!-- a note -->\n\nCalm start here.\n\n<!-- delivery: excited -->\nOh wow. This is big.")
 	var led_x := {}
-	for c in led:
-		for t in (c as Dictionary)["tokens"]:
+	for c: Variant in led:
+		for t: Variant in (c as Dictionary)["tokens"]:
 			led_x[String((t as Dictionary)["text"])] = (t as Dictionary).has("x")
 	_ok(not bool(led_x.get("here", true)) and bool(led_x.get("wow", false)) and bool(led_x.get("big", false)),
 		"a delivery marked after a stripped opening did not start on its own first word: %s" % str(led_x))
 	# VOLUME is level and effort: louder asks for both and no pitch at all
 	var loud: Dictionary = DeliveryBank.parse("louder")
-	_ok(float(loud["axes"].get("volume", 0.0)) > 0.0 and float(loud["axes"].get("effort", 0.0)) > 0.0
+	_ok(float((loud["axes"] as Dictionary).get("volume", 0.0)) > 0.0 and float((loud["axes"] as Dictionary).get("effort", 0.0))
+		> 0.0
 		and not (loud["axes"] as Dictionary).has("pitch"), "louder moved the pitch, or not the level")

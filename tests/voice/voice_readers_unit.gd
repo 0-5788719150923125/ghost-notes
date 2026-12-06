@@ -46,7 +46,7 @@ func _initialize() -> void:
 		_ok(String(ten.get("reader", "")) == "3615" and String(ten.get("g", "")) == "F",
 			"speaker 10 is reader 3615, female: %s" % str(ten))
 		var known := 0
-		for r in all:
+		for r: Variant in all:
 			if not String((r as Dictionary)["g"]).is_empty():
 				known += 1
 		_ok(known > 880, "nearly every speaker has a gender (%d of %d)" % [known, all.size()])

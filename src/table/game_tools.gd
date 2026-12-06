@@ -80,11 +80,11 @@ const TOOLS := {
 			"size": {"type": "array", "items": {"type": "number"}}, "grid": {"type": "boolean"}, "unit": {"type": "string"}},
 		"required": ["name", "looks"], "writes": "scene", "by": "_map", "when": "_on_map"},
 	"place": {"args": {"figure": {"type": "string"}, "at": {"type": "array", "items": {"type": "number"}},
-			"looks": {"type": "string"}, "owner": {"type": "string"}},
-		"required": ["figure", "at", "looks"], "writes": "scene", "by": "_place", "when": "_on_map"},
+			"looks": {"type": "string"}, "height": {"type": "number"}, "owner": {"type": "string"}},
+		"required": ["figure", "at", "looks", "height"], "writes": "scene", "by": "_place", "when": "_on_map"},
 	"place_on_board": {"tool": "place", "args": {"figure": {"type": "string"}, "at": {}, "looks": {"type": "string"},
-			"owner": {"type": "string"}},
-		"required": ["figure", "at", "looks"], "writes": "scene", "by": "_place", "when": "_on_board"},
+			"height": {"type": "number"}, "owner": {"type": "string"}},
+		"required": ["figure", "at", "looks", "height"], "writes": "scene", "by": "_place", "when": "_on_board"},
 	"move": {"args": {"figure": {"type": "string"}, "to": {"type": "array", "items": {"type": "number"}}},
 		"required": ["figure", "to"], "writes": "scene", "by": "_move", "when": "_on_map"},
 	"move_on_board": {"tool": "move", "args": {"figure": {"type": "string"},
@@ -240,8 +240,9 @@ func _place(args: Dictionary) -> Dictionary:
 	var at := _where(args.get("at"), String(args.get("figure", "")))
 	if at.is_empty():
 		return {"text": _nowhere(args.get("at")), "error": true}
+	var h: Variant = args.get("height", 0.0)
 	return _did(ledger.place(String(args.get("figure", "")), at, String(args.get("looks", "")),
-		_owner(args.get("owner", ""))), "place")
+		_owner(args.get("owner", "")), float(h) if h is float or h is int else 0.0), "place")
 
 
 func _board() -> Dictionary:

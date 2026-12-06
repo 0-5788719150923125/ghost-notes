@@ -88,7 +88,7 @@ func _init() -> void:
 	var coat := pl.lay({"id": "coat", "manner": "stipple", "paint": WHITE, "r": r, "base": true,
 		"rect": Rect2(Vector2.ZERO, size), "frame": size, "seed": 3})
 	var dabs: Array = []
-	for st in (coat["program"] as Dictionary)["strokes"]:
+	for st: Variant in (coat["program"] as Dictionary)["strokes"]:
 		dabs.append(((st as Dictionary)["pts"] as PackedVector2Array)[0])
 	var apart := r * 2.0 * PaintLayers.DAB_APART
 	var back := _returns(dabs, TILE)

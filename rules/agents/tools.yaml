@@ -70,6 +70,27 @@ not_flag: >-
 # A call answered whose progress could not be kept for its job to resume from ({{why}}), told after its answer.
 unsaved: "Progress could not be saved for resuming: {{why}}"
 
+# A job resumed after its run stopped part way, told in place of its prompt's end (AgentResume.continuation): {{calls}} the calls
+# it made already, {{looks}} whether its role counts its pictures ({{used}} of {{most}}, {{left}} left), {{draft}} what its tools
+# hold (JSON), and {{made}} its last calls, each its tool, what it was given and what it answered.
+resumed:
+  - >-
+      RESUME THE INTERRUPTED WORK. Your tools already hold the saved draft below. Continue from it; do not start over or repeat
+      completed calls just to reconstruct it. The original task still applies. The look budget and tool-call budget have NOT
+      reset ({{calls}} calls already used). Only the call interrupted by the stop may need repeating. Use the saved observations to
+      decide what remains, then submit through your tools.
+  - ""
+  - when: looks
+    say: "Looks already used: {{used}} of {{most}}. Looks remaining: {{left}}."
+  - when: looks
+    say: ""
+  - "SAVED DRAFT:"
+  - "{{draft}}"
+  - ""
+  - "RECENT COMPLETED CALLS (earlier changes are already in the saved draft):"
+  - ""
+  - "{{made}}"
+
 # A job resumed after its run stopped part way (ShowProducer.resume, AgentResume), told after its prompt: the notes the writer
 # left so far ({{notes}}), and the label of each picture it looked at before the stop.
 resumed_notes:

@@ -303,12 +303,28 @@ func _answer(q: String) -> Object:
 
 
 var _answers := {}
+## The questions a frame asks of another part, held as the book is mounted: its method, invalid where the book's own stands.
+var _leaves_by := Callable()
+var _turn_lead_by := Callable()
+var _spread_by := Callable()
+
+
+## [member _leaves_by], [member _turn_lead_by] and [member _spread_by] from the format's parts.
+func _hold_answers() -> void:
+	var held := func(q: String) -> Callable:
+		var by := _answer(q)
+		return Callable(by, StringName(q)) if by != null else Callable()
+	_leaves_by = held.call("book_place_leaves")
+	_turn_lead_by = held.call("book_turn_lead")
+	_spread_by = held.call("book_spread_wanted")
 
 
 # --- mount -------------------------------------------------------------------
 
 func mount(st: SubViewport) -> void:
 	super.mount(st)
+	_hold_answers()
+	_bare_leaves = not bool(setting("boards"))
 	book.build_world.call()
 
 
@@ -529,6 +545,7 @@ func _choice(role: String) -> Dictionary:
 ## before ([method _land_make]).
 func settings_changed() -> void:
 	_opens_taken = false
+	_bare_leaves = not bool(setting("boards"))
 	if book.node == null:
 		return
 	var role := String(setting("role"))
@@ -1000,9 +1017,8 @@ func _turn_k() -> float:
 
 ## (asked of the part that answers `book_place_leaves`, else the book's own, [method _place_leaves_own])
 func _place_leaves() -> void:
-	var by := _answer("book_place_leaves")
-	if by != null:
-		by.call("book_place_leaves")
+	if _leaves_by.is_valid():
+		_leaves_by.call()
 	else:
 		_place_leaves_own()
 	fill_gutter()
@@ -1375,7 +1391,7 @@ func fit_cover(scale: float, shift: Vector2, key: String) -> void:
 ## The plate laid again when its painting, its shape or its fit changed, shown while there is a painting ([method
 ## CoverPlate.lay]). A new painting is read once for its ground ([CoverPicture]).
 func _refresh_cover() -> void:
-	var key := cover_key if not cover_key.is_empty() else String(pages.layout.cover.get("key", ""))
+	var key := cover_key if not cover_key.is_empty() else pages.layout.cover_key
 	var tex: Texture2D = pages.pictures.texture_for(key) if not key.is_empty() else null
 	var state := "%s|%s|%d" % [key, _cover_room, tex.get_instance_id() if tex != null else 0]
 	if state == _cover_drawn:
@@ -1497,15 +1513,14 @@ func _labeled() -> bool:
 ## vertical, so the lift is signed by side (0 at vertical, so continuous); unsigned it sank the landing leaf under
 ## the page it covers.
 func _leaf_bend(a: float) -> Vector2:
-	if bool(setting("boards")):
+	if not _bare_leaves:
 		return Vector2.ZERO
 	return Vector2(1.1 * sin(a), 0.05 * (1.0 - sin(a)) * (1.0 if a < PI * 0.5 else -1.0))
 
 
 ## (asked of the part that answers `book_turn_lead`, else the book's own, [method _turn_lead_own])
 func _turn_lead() -> float:
-	var by := _answer("book_turn_lead")
-	return by.call("book_turn_lead") if by != null else _turn_lead_own()
+	return _turn_lead_by.call() if _turn_lead_by.is_valid() else _turn_lead_own()
 
 
 ## How long before the next spread's first word the leaf starts to turn: [constant BookKit.TURN_LEAD], so it lands as the
@@ -1516,8 +1531,7 @@ func _turn_lead_own() -> float:
 
 ## (asked of the part that answers `book_spread_wanted`, else the book's own, [method _spread_wanted_own])
 func _spread_wanted(want: int) -> int:
-	var by := _answer("book_spread_wanted")
-	return by.call("book_spread_wanted", want) if by != null else _spread_wanted_own(want)
+	return _spread_by.call(want) if _spread_by.is_valid() else _spread_wanted_own(want)
 
 
 ## The spread to show, given [param want], the one the reading is on. That one, in print; a format with pages the

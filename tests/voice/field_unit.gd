@@ -53,7 +53,7 @@ func _make_belt(n: int) -> Array:
 		var v := PackedFloat32Array()
 		for _k in Voice.TRAIT_KEYS.size():
 			v.append(rng.randf_range(-1.0, 1.0))
-		for key in Voice.ProsodyWalk.PRIOR:
+		for key: Variant in Voice.ProsodyWalk.PRIOR:
 			var b: Array = Voice.ProsodyWalk.G_BOUNDS.get(key, [])
 			var spread: float = (float(b[1]) - float(b[0])) if b.size() == 2 else 1.0
 			v.append((float(g[key]) - float(Voice.ProsodyWalk.PRIOR[key])) / maxf(spread, 0.001))
@@ -91,7 +91,7 @@ func _check_falloff(belt: Array) -> int:
 	# centered on the origin, and a monotonic-from-zero assumption was wrong
 	# about the model rather than finding a bug in it.
 	var extent := 0.0
-	for s in belt:
+	for s: Variant in belt:
 		extent = maxf(extent, (s.pos as Vector3).length() + float(s.range))
 	var last := INF
 	var mono := true
@@ -101,7 +101,7 @@ func _check_falloff(belt: Array) -> int:
 		var r: float = extent + float(step) * extent * 0.5
 		var e := 0.0
 		# average over directions so this measures distance, not one bearing
-		for d in _dirs():
+		for d: Variant in _dirs():
 			e += float(VoiceField_.evaluate(belt, (d as Vector3) * r).energy)
 		e /= float(_dirs().size())
 		line += " %.1f:%.4f" % [r, e]
@@ -126,12 +126,12 @@ func _check_falloff(belt: Array) -> int:
 func _check_angle(belt: Array) -> int:
 	var r := 0.9
 	var vals: Array = []
-	for d in _dirs():
+	for d: Variant in _dirs():
 		vals.append(float(VoiceField_.evaluate(belt, (d as Vector3) * r).energy))
 	var lo: float = vals[0]
 	var hi: float = vals[0]
 	var mean := 0.0
-	for v in vals:
+	for v: Variant in vals:
 		lo = minf(lo, v)
 		hi = maxf(hi, v)
 		mean += v
@@ -175,13 +175,13 @@ func _check_range_separation(belt: Array) -> int:
 func _check_polarity(belt: Array) -> int:
 	var pos := belt.duplicate()
 	var flipped: Array = []
-	for s in belt:
+	for s: Variant in belt:
 		var t: Dictionary = (s as Dictionary).duplicate()
 		t.amp = absf(float(t.amp))
 		flipped.append(t)
 	var opposed := 0
 	var n := 0
-	for d in _dirs():
+	for d: Variant in _dirs():
 		var p: Vector3 = (d as Vector3) * 0.7
 		var a: Vector3 = VoiceField_.evaluate(pos, p).vec
 		var b: Vector3 = VoiceField_.evaluate(flipped, p).vec
@@ -214,14 +214,14 @@ func _check_budget() -> int:
 func _check_modes(belt: Array) -> int:
 	var p := Vector3(0.4, -0.25, 0.3)
 	var out := {}
-	for m in VoiceField_.COMBINE:
+	for m: Variant in VoiceField_.COMBINE:
 		out[m] = VoiceField_.evaluate(belt, p, m).vec
 	var distinct := true
 	var line := ""
-	for m in VoiceField_.COMBINE:
+	for m: Variant in VoiceField_.COMBINE:
 		line += "  %s %.4f" % [m, (out[m] as Vector3).length()]
-	for a in VoiceField_.COMBINE:
-		for b in VoiceField_.COMBINE:
+	for a: Variant in VoiceField_.COMBINE:
+		for b: Variant in VoiceField_.COMBINE:
 			if a != b and (out[a] as Vector3).is_equal_approx(out[b]):
 				distinct = false
 	print("field_unit: modes%s %s" % [line, "ok" if distinct else "FAIL (two modes identical)"])

@@ -28,7 +28,7 @@ func _run() -> void:
 	var seed := int(src.get_file())
 	var copy := out.path_join("table").path_join(show).path_join(str(seed))
 	DirAccess.make_dir_recursive_absolute(copy)
-	for f in ["table.json", "plan.json", "draw.json"]:
+	for f: Variant in ["table.json", "plan.json", "draw.json"]:
 		if FileAccess.file_exists(src.path_join(f)):
 			DirAccess.copy_absolute(src.path_join(f), copy.path_join(f))
 	TableEpisode.root = out.path_join("table")
@@ -45,7 +45,7 @@ func _run() -> void:
 	card._knobs["seed"] = seed
 	card._open_episode()
 	var sec: EpisodeProps = null
-	for s in ed.prop_sections:
+	for s: Variant in ed.prop_sections:
 		if s is EpisodeProps:
 			sec = s
 	var bg := ColorRect.new()
@@ -61,7 +61,7 @@ func _run() -> void:
 	# a few kept, so the shelf has some
 	var t: Dictionary = card._episode.read_json("table")
 	var names: Array = (t.get("things", []) as Array).map(func(x: Dictionary) -> String: return String(x.get("name", "")))
-	for n in names.slice(0, 3):
+	for n: Variant in names.slice(0, 3):
 		sec.keep_prop("thing:" + n)
 	sec.set_on("thing:" + String(names.back()), false)
 	var t0 := Time.get_ticks_msec()
@@ -80,14 +80,14 @@ func _run() -> void:
 	_shot(out.path_join("props_card.png"))
 	props.open_shelf(sec)
 	var shelf: DexWindow = props._shelf
-	for tab in ["kept", "seen"]:
+	for tab: Variant in ["kept", "seen"]:
 		shelf._tab = "0:" + tab
 		shelf._fill()
 		var t1 := Time.get_ticks_msec()
 		while Time.get_ticks_msec() - t1 < 60000 and PropStudio.can_see():
 			shelf._show_pictures()
 			var missing := 0
-			for k in shelf._tiles:
+			for k: Variant in shelf._tiles:
 				if not bool((shelf._tiles[k] as Dictionary)["has"]):
 					missing += 1
 			if missing == 0 or (tab == "seen" and Time.get_ticks_msec() - t1 > 40000):

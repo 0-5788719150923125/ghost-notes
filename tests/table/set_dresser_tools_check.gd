@@ -129,7 +129,8 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	AgentJobs.allow_for_tool()
-	for check in [_fresh_start, _tools_listed, _put_reports, _tops, _remove_look_set, _submit, _title, _producer, _prompts,
+	for check: Variant in [_fresh_start, _tools_listed, _put_reports, _tops, _remove_look_set, _submit, _title, _producer,
+		_prompts,
 		_claude_argv,
 		_air, _table_itself, _light, _ride, _one_at_a_time, _verdict, _blueprint, _drawing, _fills, _out_of_shot]:
 		var done: Variant = await (check as Callable).call()
@@ -149,7 +150,7 @@ func _episode() -> TableEpisode:
 		"premise": "the premise", "reader_mood": "calm", "spread": {"name": "Three", "positions": [{"name": "One"},
 		{"name": "Two"}, {"name": "Three"}]}, "look": TableLook.sanitize_look({"deck_name": "The Test Deck", "candles": 2})})
 	var cards: Array = []
-	for c in CardDeck.shuffled(FixtureDeck.cards(), ep.seed, true).slice(0, 3):
+	for c: Variant in CardDeck.shuffled(FixtureDeck.cards(), ep.seed, true).slice(0, 3):
 		cards.append(c)
 	ep.write_json("draw", {"seed": ep.seed, "cards": cards})
 	return ep
@@ -171,7 +172,7 @@ func _fresh_start() -> bool:
 	var ep := _episode()
 	var jd := ep.job_dir("table")
 	DirAccess.make_dir_recursive_absolute(jd)
-	for f in [SetDresserTools.SUBMITTED, "tools.jsonl", "look_01.jpg", "prompt.txt"]:
+	for f: Variant in [SetDresserTools.SUBMITTED, "tools.jsonl", "look_01.jpg", "prompt.txt"]:
 		Files.write_text(jd.path_join(String(f)), "old")
 	var t := _tools(ep)
 	_ok(not FileAccess.file_exists(jd.path_join(SetDresserTools.SUBMITTED))
@@ -186,7 +187,7 @@ func _tools_listed() -> bool:
 	var t := _tools(_episode())
 	var names: Array = []
 	var shaped := true
-	for d in t.list_tools():
+	for d: Variant in t.list_tools():
 		names.append(String((d as Dictionary)["name"]))
 		shaped = shaped and String(((d as Dictionary)["inputSchema"] as Dictionary).get("type", "")) == "object" \
 			and not String((d as Dictionary).get("description", "")).is_empty()
@@ -330,7 +331,7 @@ func _submit() -> bool:
 		and JSON.stringify(j.data) == JSON.stringify(JSON.parse_string(JSON.stringify(t.draft())))
 	_ok(not bool(r.get("error", false)) and t.submitted and same and String(r["text"]).begins_with("Handed in: 1 thing"),
 		"a table was not handed in exactly as drafted: %s" % r)
-	_ok(same and String((j.data as Dictionary).get("title", {}).get("color", "")) == "#1d2f5c",
+	_ok(same and String(((j.data as Dictionary).get("title", {}) as Dictionary).get("color", "")) == "#1d2f5c",
 		"the name's color was not handed in with the table")
 	t.release()
 	# The name's color, asked for once - a table handed in without one gets the default
@@ -382,7 +383,7 @@ func _title() -> bool:
 		"the draft does not carry the name's color: %s" % str(t.draft()))
 	_ok(TableLook.title_ink(TableLook.sanitize_table(t.draft(), {})).to_html(false) == "1d2f5c",
 		"the table does not print the name in the color chosen")
-	for junk in ["navy", "#1d2f5", 12, ""]:
+	for junk: Variant in ["navy", "#1d2f5", 12, ""]:
 		r = await t.call_tool("title", {"color": junk})
 		_ok(bool(r.get("error", false)) and String((t.draft()["title"] as Dictionary)["color"]) == "#1d2f5c",
 			"a color of %s was taken, or lost the one before: %s" % [str(junk), r])
@@ -464,9 +465,9 @@ func _prompts() -> bool:
 	var ep := _episode()
 	var head := TableLook.headroom(ep.seed)
 	var size := TablePrompts.table_size(ep.seed)
-	_ok(TablePrompts.set_dresser("T", "B", ep.read_json("plan"), ep.seed, head, [], true, 0, ["sea mist (fog)"])["prompt"].contains("EARLIER EPISODES' AIR was this. Give this table its own, or none: sea mist (fog)"),
+	_ok((TablePrompts.set_dresser("T", "B", ep.read_json("plan"), ep.seed, head, [], true, 0, ["sea mist (fog)"])["prompt"] as String).contains("EARLIER EPISODES' AIR was this. Give this table its own, or none: sea mist (fog)"),
 		"the set dresser is not told what air earlier tables had")
-	for looks in [0, SetDresserTools.LOOKS]:
+	for looks: Variant in [0, SetDresserTools.LOOKS]:
 		var p := TablePrompts.set_dresser("Test Tarot", "A brief.", ep.read_json("plan"), ep.seed, head, [], true, looks)
 		var text := String(p["prompt"])
 		var tag := "with tools" if looks > 0 else "in one reply"
@@ -474,14 +475,14 @@ func _prompts() -> bool:
 			"the set dresser %s is not told it builds no bodies" % tag)
 		_ok(text.contains("Exactly 2 lit things -") and text.contains("and %d to %d other things" % [size.x, size.y]),
 			"the set dresser %s is not told what the table holds" % tag)
-		for k in Props.SHAPES:
+		for k: Variant in Props.SHAPES:
 			if k in Props.SCENE_SHAPES:
 				_ok(text.contains("- %s: %s" % [k, Props.FACE_WORDS]) and not text.contains(String(Props.SHAPES[k])),
 					"the set dresser %s is told %s as words on a thing, never as a scene fills it" % [tag, k])
 			else:
 				_ok(text.contains("- %s:" % k), "the set dresser %s is not told the shape %s" % [tag, k])
 		# Zones for the reply written blind; the blueprint for the one that sees
-		for z in TableLook.ZONES:
+		for z: Variant in TableLook.ZONES:
 			_ok(text.contains("\"%s\": %s; up to %d cm" % [z, String((TableLook.ZONES[z] as Dictionary)["about"]), int(head[z])])
 				== (looks == 0),
 				"the set dresser %s is %s the zone %s" % [tag, "told" if looks > 0 else "not told", z])
@@ -497,14 +498,14 @@ func _prompts() -> bool:
 		_ok(text.contains("THE AIR:"), "the set dresser %s is not told about the air" % tag)
 		_ok(text.contains("THE LIGHT:") and text.contains(Rules.say("table/set_dresser.light_example")),
 			"the set dresser %s is not told about the light, or shown its format" % tag)
-		for k in Lights.SCREENS.keys() + Lights.BIRDS.keys() + Lights.LAMPS.keys() + Lights.SUNS.keys() \
+		for k: Variant in Lights.SCREENS.keys() + Lights.BIRDS.keys() + Lights.LAMPS.keys() + Lights.SUNS.keys() \
 			+ Lights.CASTER_SHAPES.keys() + Lights.CASTER_MOVES.keys():
 			_ok(text.contains("- %s:" % k), "the set dresser %s is not told the light's word %s" % [tag, k])
 		_ok(text.contains("- shadows:") and text.contains("a rope or a lantern swinging"),
 			"the set dresser %s is not told of shadows out of the shot" % tag)
-		for k in Effects.KINDS.keys() + Effects.MOTES.keys() + Effects.BURSTS.keys():
+		for k: Variant in Effects.KINDS.keys() + Effects.MOTES.keys() + Effects.BURSTS.keys():
 			_ok(text.contains("- %s:" % k), "the set dresser %s is not told the effect word %s" % [tag, k])
-		for k in TableLook.AIR.keys() + TableLook.MOMENTS.keys():
+		for k: Variant in TableLook.AIR.keys() + TableLook.MOMENTS.keys():
 			_ok(text.contains("- \"%s\":" % k), "the set dresser %s is not told the place or moment %s" % [tag, k])
 		_ok(text.contains("HOW YOU WORK") == (looks > 0) and text.contains("Reply with ONLY a JSON object") == (looks == 0),
 			"the set dresser %s is told the other way of working" % tag)
@@ -544,7 +545,7 @@ func _claude_argv() -> bool:
 		and String(j.data["mcpServers"]["ghost"]["url"]) == String(job["tools_url"]) \
 			and String(j.data["mcpServers"]["ghost"]["type"]) == "http"
 	_ok(cfg_ok, "the tools' config does not name the job's URL")
-	_ok(cfg_ok and int(j.data["mcpServers"]["ghost"].get("timeout", 0)) == TextGen.Claude.TOOL_TIMEOUT_MS
+	_ok(cfg_ok and int((j.data["mcpServers"]["ghost"] as Dictionary).get("timeout", 0)) == TextGen.Claude.TOOL_TIMEOUT_MS
 		and TextGen.Claude.TOOL_TIMEOUT_MS == TextGen.Codex.TOOL_TIMEOUT * 1000,
 		"a call of ghost's tools is not given Codex's ten minutes: %s" % str(j.data))
 	var at := args.find("--setting-sources")
@@ -573,8 +574,9 @@ func _claude_argv() -> bool:
 		and joined.contains("mcp_servers.ghost.tool_timeout_sec=%d" % TextGen.Codex.TOOL_TIMEOUT)
 		and not joined.contains("ab".repeat(16)) and cx[cx.size() - 1] == "-",
 		"Codex with tools is not pointed at ghost's alone, its calls approved, its token out of argv: %s" % joined)
-	_ok(TextGen.Codex.compose({"dir": dir, "prompt": "Set it.", "tools_url": cx_url})["prompt"].contains("MCP server \"ghost\"")
-		and not TextGen.Codex.compose({"dir": dir, "prompt": "Set it."})["prompt"].contains("MCP server"),
+	_ok((TextGen.Codex.compose({"dir": dir, "prompt": "Set it.",
+		"tools_url": cx_url})["prompt"] as String).contains("MCP server \"ghost\"")
+		and not (TextGen.Codex.compose({"dir": dir, "prompt": "Set it."})["prompt"] as String).contains("MCP server"),
 		"Codex with tools is not told its tools are no commands or files (or one without is)")
 	_ok(not " ".join(TextGen.Codex.argv({"dir": dir, "tier": "best"}, [])).contains("mcp_servers"),
 		"the control: Codex without tools was given a server")
@@ -608,7 +610,7 @@ func _air() -> bool:
 		"a fly was not reported unlit, or not counted as flies:\n%s" % text)
 	r = await t.call_tool("put", {"effects": [{"name": "sea mist", "kind": "fog", "where": "low on the cloth", "density": 0.2}]})
 	var fogs := 0
-	for e in t.draft()["effects"]:
+	for e: Variant in t.draft()["effects"]:
 		fogs += 1 if String((e as Dictionary)["name"]) == "sea mist" else 0
 	_ok(fogs == 1 and String(r["text"]).contains("sea mist: fog low on the cloth"),
 		"an effect put again under its name was not replaced")
@@ -692,7 +694,7 @@ func _ride() -> bool:
 		"a moving part on a riding table does not say how it moves:\n%s" % r["text"])
 	r = await t.call_tool("remove", {"names": ["ride"]})
 	_ok(not bool(r.get("error", false)) and not t.draft().has("ride"), "the ride is not taken off by name")
-	for looks in [0, 10]:
+	for looks: Variant in [0, 10]:
 		var prompt := String(TablePrompts.set_dresser("Test Tarot", "A brief.", ep.read_json("plan"), ep.seed,
 			TableLook.headroom(ep.seed), [], true, looks)["prompt"])
 		_ok(prompt.contains("THE RIDE (`ride`)") and prompt.contains("MOVING PARTS") and prompt.contains("- needle:")
@@ -977,7 +979,7 @@ func _blueprint() -> bool:
 		"parts": [{"shape": "extrude", "outline": "rect", "size": [17, 20], "height": 8, "wall": 0.6, "material": "beeswax"}]}]})
 	_ok(t._unplaced().has("the card chest"), "a card chest cannot be placed on the blueprint")
 	await t.call_tool("blueprint", {"things": [{"name": "the card chest", "at": [38, -55]}]})
-	_ok(t.draft()["things"][3].get("at") == [38.0, -55.0] and t._unplaced().is_empty(),
+	_ok((t.draft()["things"][3] as Dictionary).get("at") == [38.0, -55.0] and t._unplaced().is_empty(),
 		"the blueprint refused a written position for the card chest")
 	# One thing resting on another
 	await t.call_tool("put",
@@ -992,8 +994,8 @@ func _blueprint() -> bool:
 		"a thing resting on a placed one waits off the table: %s" % str(t._unplaced()))
 	_ok(text.contains("a pebble: on a slab, over its middle")
 		and text.contains("\"a pillar\": nothing called \"a nothing\" has been put for it to rest on")
-		and text.contains("\"a bowl\" cannot rest on itself") and not t.draft()["things"][0].has("on")
-			and not t.draft()["things"][1].has("on"),
+		and text.contains("\"a bowl\" cannot rest on itself") and not (t.draft()["things"][0] as Dictionary).has("on")
+			and not (t.draft()["things"][1] as Dictionary).has("on"),
 		"the blueprint did not say what rests on what, or kept a refused `on`:\n%s" % text)
 	await t.call_tool("put",
 		{"things": [{"name": "a pebble", "parts": [{"shape": "ball", "size": [2, 1, 2], "material": "beeswax"}]}]})
@@ -1016,7 +1018,7 @@ func _blueprint() -> bool:
 
 ## Where everything falls on the blueprint ([TableBlueprint]), worked out with no renderer.
 func _drawing() -> bool:
-	for seed in [7, 5150, 15853]:
+	for seed: Variant in [7, 5150, 15853]:
 		var lay := TableLook.layout_of(seed)
 		var cam: Transform3D = lay["camera"]
 		var fov := float(lay["fov"])
@@ -1024,7 +1026,7 @@ func _drawing() -> bool:
 		var head := TableLook.headroom(seed)
 		var worst := 0.0
 		var wide := 0.0
-		for z in TableLook.ZONES:
+		for z: Variant in TableLook.ZONES:
 			# the walk stops at 60 cm
 			if float(head[z]) >= 59.0:
 				continue
@@ -1036,7 +1038,7 @@ func _drawing() -> bool:
 			% [seed, wide])
 		# Each height's line: that height at its ends; a thing that tall seen whole nearer the reader, cut behind
 		var area := Rect2(-0.6, -0.55, 1.2, 0.8)
-		for h in TableBlueprint.HEIGHTS:
+		for h: Variant in TableBlueprint.HEIGHTS:
 			var seg := TableBlueprint.height_line(cam, fov, float(h) * 0.01, area)
 			if seg.size() < 2:
 				continue
@@ -1072,7 +1074,7 @@ func _drawing() -> bool:
 	var v := TableBlueprint.view(d)
 	var room: Rect2 = v["room"]
 	var fits := true
-	for p in [Vector2(-0.62, -0.4), Vector2(0.6, 0.0), Vector2(-0.1, -0.05), Tables.ORIGIN]:
+	for p: Variant in [Vector2(-0.62, -0.4), Vector2(0.6, 0.0), Vector2(-0.1, -0.05), Tables.ORIGIN]:
 		fits = fits and room.grow(0.5).has_point(TableBlueprint._to_px(v, p))
 	_ok(fits and float(v["scale"]) > 300.0, "the plan does not fit the table in the drawing: %s" % str(v))
 	_ok(absf(_area(TableBlueprint.card_outline(Vector2.ZERO, 0.7, Vector2(0.07, 0.12))) - 0.0084) < 1e-6,

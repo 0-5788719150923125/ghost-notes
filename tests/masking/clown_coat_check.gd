@@ -29,8 +29,8 @@ func _initialize() -> void:
 	var sten := _stencil()
 	var frame := _frame()
 	var seen := {}
-	for settle in [0.0, 0.35, 1.0]:
-		for bleed in [0.0, 1.0]:
+	for settle: Variant in [0.0, 0.35, 1.0]:
+		for bleed: Variant in [0.0, 1.0]:
 			var field := await _sim(frame, sten, settle, bleed)
 			var res := _measure(field)
 			seen["%.2f/%.1f" % [settle, bleed]] = res.cover
@@ -47,7 +47,7 @@ func _initialize() -> void:
 	# shows up here first, even if every coverage number still passes the bar above.
 	var lo := 1.0
 	var hi := 0.0
-	for k in seen:
+	for k: Variant in seen:
 		lo = minf(lo, seen[k])
 		hi = maxf(hi, seen[k])
 	print("")
@@ -146,7 +146,7 @@ func _sim(frame: Texture2D, sten: Texture2D, settle: float, bleed: float) -> Ima
 	var ping := 0
 	for step in 60:
 		var mm: ShaderMaterial = rects[ping].material
-		mm.set_shader_parameter("u_prev", vps[1 - ping].get_texture())
+		mm.set_shader_parameter("u_prev", (vps[1 - ping] as SubViewport).get_texture())
 		mm.set_shader_parameter("u_frame", frame)
 		mm.set_shader_parameter("u_stencil", sten)
 		mm.set_shader_parameter("u_has_stencil", 1.0)
@@ -174,8 +174,8 @@ func _sim(frame: Texture2D, sten: Texture2D, settle: float, bleed: float) -> Ima
 		vps[ping].render_target_update_mode = SubViewport.UPDATE_ONCE
 		await process_frame
 		ping = 1 - ping
-	var img: Image = vps[1 - ping].get_texture().get_image()
-	for vp in vps:
-		vp.queue_free()
+	var img: Image = (vps[1 - ping] as SubViewport).get_texture().get_image()
+	for vp: Variant in vps:
+		(vp as Node).queue_free()
 	await process_frame
 	return img

@@ -79,7 +79,7 @@ func _run() -> void:
 	var prev := TablePreview.new(ep, plan, ProjectSettings.globalize_path(ROOT.path_join("preview")), "Check Tarot", "")
 	var lit := TABLE.duplicate(true)
 	lit["light"] = LIGHT
-	for pair in [["with no light of its own", TABLE], ["with its own light", lit]]:
+	for pair: Variant in [["with no light of its own", TABLE], ["with its own light", lit]]:
 		var raw: Dictionary = pair[1]
 		var tag := String(pair[0])
 		# Built on a worker: the main thread's longest frame while it is built
@@ -110,7 +110,7 @@ func _run() -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		get_tree().root.add_child(vp)
 		var mf := Format.make(TablePreview.MEDIUM)
-		var m = mf.part_by("table")
+		var m: TablePart = mf.part_by("table")
 		# a preview's table, as the worker's is: nothing out of the shot hidden ([method TablePart.hide_idle])
 		m.hides_idle = false
 		mf.mount(vp)
@@ -136,7 +136,7 @@ func _run() -> void:
 		_ok(worker_frames >= 3 and worker_frame < main_ms,
 			"the app stopped drawing while the table %s was built on a worker: %d frames, the longest %d ms, the build %d ms"
 				% [tag, worker_frames, worker_frame, main_ms])
-		for k in ["stood", "left_off", "key", "held_down", "cards", "deck"]:
+		for k: Variant in ["stood", "left_off", "key", "held_down", "cards", "deck"]:
 			_ok(str(a[k]) == str(b[k]), "the table %s built on a worker differs in %s: %s against %s"
 				% [tag, k, str(a[k]), str(b[k])])
 		_ok(not (a["stood"] as Array).is_empty(), "nothing stood on the table %s (the comparison proves nothing)" % tag)
@@ -152,7 +152,7 @@ func _run() -> void:
 	stage.size = TablePreview.SHEET
 	get_tree().root.add_child(stage)
 	var lf := Format.make(TablePreview.MEDIUM)
-	var lm = lf.part_by("table")
+	var lm: TablePart = lf.part_by("table")
 	lf.mount(stage)
 	var live := LiveDoc.new()
 	live.document = prev._doc.document

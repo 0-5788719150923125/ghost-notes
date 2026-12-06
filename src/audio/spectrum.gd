@@ -2,7 +2,7 @@ extends Node
 
 ## Spectrum - the audio front end (autoload).
 ##
-## Owns the [AudioStreamPlayer] and the [AudioEffectSpectrumAnalyzer] on the Master bus. Every frame it
+## Owns the show's player (its track on the one mixer, [Mixer]) and reads the analyzer on the Master bus. Every frame it
 ## samples the analyzer across log-spaced bands, packs the result into a typed [AudioFeatures] on
 ## [member current], and owns the session clock. Scenes read [member current]; they never see the
 ## analyzer.
@@ -58,8 +58,6 @@ var virtual_clock: float = -1.0
 ## the definition of the clock. A/V cannot drift under it: Movie Maker writes audio at the same fixed
 ## rate as frames. Live playback keeps asking the player, which is the authority on where the sound is.
 var render_clock := false
-## How far a followed player ([method follow]) may stray in a render before it is sought (s): only a jump (a loop round, a seek).
-const MOVIE_JUMP := 0.5
 var _render_t := 0.0
 var _sig: HarmonicSignature = null       # rolling perceptual harmonic descriptor + content seed
 var _sig_fast: HarmonicSignature = null  # short-memory twin for the Echo re-localizer: recognizing
@@ -109,8 +107,6 @@ var bookend_baked := false
 ## not the player: the analyzer runs before the bus volume, so the ramp is heard and recorded without
 ## dimming what the scenes see.
 var fade_audio := true
-## The most the Master bus lets out (dBFS): a limiter there catches what would clip, and nothing under it.
-const CEILING_DB := -0.3
 ## How loud what plays is heard (dB, 0 as made): a reading's take at its input gain and Level ([ReadingCast]) - read from its
 ## sidecar's `take_db` as it begins, so a render hears it too. Reset with the session.
 var take_db := 0.0:
@@ -229,13 +225,11 @@ func _ready() -> void:
 	if not nested:
 		_setup_analyzer()
 	_precompute_bands()
-	_player = AudioStreamPlayer.new()
-	_player.bus = "Master"
+	# the show's own track, whose capture is the heard waveform; a nested song is made beside the clock ([Mixer])
+	_player = Mixer.player(&"made" if nested else &"show", self)
 	if not nested:
 		_player.finished.connect(_on_player_finished)
-		# on a bus of its own, sent to the Master bus: what it plays is caught for the heard waveform, and nothing else is
-		_heard.tap(_player)
-	add_child(_player)
+		_heard.listen()
 	#Audio is loaded in begin(), when main decides (a direct boot, or a note with a song opens).
 
 
@@ -309,27 +303,9 @@ func hear_silence(name: String) -> void:
 	song_hash = hash("silent:" + name)
 
 
-## A nested song's sound at [param t] seconds into it while [param on], held while [param held]: its player started
-## there, sought where it strays more than [param drift] seconds. In a Movie Maker render the mixer moves one frame of sound a
-## frame and the wall clock since the last mix means nothing, so it is sought only where [param t] jumps ([constant MOVIE_JUMP]).
-func follow(t: float, on: bool, held: bool, drift := 0.12) -> void:
-	if _player == null or _player.stream == null:
-		return
-	var inside := on and t >= 0.0 and t < _player.stream.get_length()
-	if not inside:
-		if _player.playing:
-			_player.stop()
-		return
-	_player.stream_paused = held
-	if held:
-		return
-	if not _player.playing:
-		_player.play(t)
-		return
-	var movie := not Engine.get_write_movie_path().is_empty()
-	var at := _player.get_playback_position() + (0.0 if movie else AudioServer.get_time_since_last_mix())
-	if absf(at - t) > (MOVIE_JUMP if movie else drift):
-		_player.seek(t)
+## A nested song's sound at [param t] seconds into it while [param on], held while [param held] ([method Mixer.follow]).
+func follow(t: float, on: bool, held: bool) -> void:
+	Mixer.follow(_player, t, on, held)
 
 
 # Pre-analyze the loaded song into a spectrum timeline (export render only). Blocks until done; Movie
@@ -403,10 +379,7 @@ func begin_stream(fp: int, sr: int) -> AudioStreamGeneratorPlayback:
 	var held := paused
 	stop()
 	paused = held
-	var gen := AudioStreamGenerator.new()
-	gen.mix_rate = sr
-	gen.buffer_length = STREAM_BUFFER
-	_player.stream = gen
+	_player.stream = Mixer.generator(sr, STREAM_BUFFER)
 	song_hash = fp
 	_loaded_path = ""
 	_streaming = true
@@ -922,23 +895,13 @@ func _write_tap() -> void:
 		float(n) / float(rate), rate])
 
 
-# Install the analyzer on the Master bus and grab its instance.
+# The mixer's graph made ([Mixer.build]: the analyzer and the limiter on the Master bus), its analyzer taken; and the diagnostic
+# tap armed where it is asked for.
 func _setup_analyzer() -> void:
-	var bus := AudioServer.get_bus_index("Master")
-	var fx := AudioEffectSpectrumAnalyzer.new()
-	fx.buffer_length = 0.1   # short window - tighter reaction to transients
-	AudioServer.add_bus_effect(bus, fx)
-	var idx := AudioServer.get_bus_effect_count(bus) - 1
-	_analyzer = AudioServer.get_bus_effect_instance(bus, idx)
-	# what is heard never clips: a limiter last on the Master bus, its ceiling just under full scale (it only acts on what would
-	# clip)
-	var lim := AudioEffectHardLimiter.new()
-	lim.ceiling_db = CEILING_DB
-	AudioServer.add_bus_effect(bus, lim)
+	Mixer.build()
+	_analyzer = Mixer.analyzer()
 	if LIVE_TAP or OS.get_cmdline_user_args().has("--live-tap"):
-		_tap = AudioEffectCapture.new()
-		_tap.buffer_length = 0.5
-		AudioServer.add_bus_effect(bus, _tap)
+		_tap = Mixer.tap()
 		_tap_ring.resize(int(TAP_SECONDS * AudioServer.get_mix_rate()))
 		print("ghost: LIVE TAP armed - last %ds of the Master bus -> synth/live_tap.wav on quit (mix %d Hz, out latency %.1f ms, device '%s')"
 			% [int(TAP_SECONDS), int(AudioServer.get_mix_rate()),

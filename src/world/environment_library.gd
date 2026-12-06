@@ -11,27 +11,8 @@ const SHELF := "environment"
 ## An element's versions, each kept in the folder of its Refine… beside the note or the episode it is round ([KeptVersions],
 ## [EnvironmentSoundDesign]): what is kept of one is [method kept]; making one the element again is [EnvironmentSection]'s.
 static var versions := KeptVersions.new("element", "as it was", func(el: Dictionary) -> Dictionary: return kept(el))
-
-
-## The shelf's folder, absolute.
-static func dir() -> String:
-	return Library.shelf(SHELF)
-
-
-## Every element kept, sorted by name: each `{name, element, file}`.
-static func entries() -> Array:
-	return Files.entries(dir(), read_file)
-
-
-## [method entries] as held: listed once, the same Array until an element's file is made, removed or changes ([method
-## Files.entries_held]). SHARED: read, never changed.
-static func entries_held() -> Array:
-	return Files.entries_held(dir(), read_file)
-
-
-## The element kept as [param name]: `{name, element}`, {} for none.
-static func read(name: String) -> Dictionary:
-	return read_file(dir().path_join(Manuscript.slug(name) + ".json"))
+## The shelf: an element a file ([Library]).
+static var shelf := Library.new(SHELF, read_file)
 
 
 ## The entry in the file at [param path], made safe; {} where it is no element.
@@ -54,11 +35,9 @@ static func keep(el: Dictionary, name: String) -> String:
 	var safe := Surroundings.element(el)
 	if to.is_empty() or safe.is_empty():
 		return "an element needs a name and a kind to be kept"
-	if not Library.writable():
-		return "this session cannot write the library"
 	safe.erase("off")
 	safe["name"] = to
-	return _write({"name": to, "element": safe})
+	return shelf.write(to, {"name": to, "element": safe})
 
 
 ## The name element [param el] is kept as - the same kind, number and properties - or "" where it is not kept.
@@ -70,33 +49,13 @@ static func kept_as(el: Dictionary, entries_now: Array) -> String:
 	return ""
 
 
-## The element kept as [param name] taken off the shelf, to the trash ([method Library.trash]). "" done, else why not.
-static func remove(name: String) -> String:
-	var path := dir().path_join(Manuscript.slug(name) + ".json")
-	if not FileAccess.file_exists(path):
-		return "%s is not in the library" % name
-	if not Library.writable():
-		return "this session cannot write the library"
-	return "" if Library.trash(path) == OK else "could not take %s off the shelf" % name
-
-
 ## The element kept as [param name] called [param new_name]. "" done, else why not.
 static func rename(name: String, new_name: String) -> String:
-	var e := read(name)
-	if e.is_empty():
-		return "%s is not in the library" % name
+	var e := shelf.find(name)
 	var to := new_name.strip_edges().left(60)
-	if to.is_empty():
-		return "it needs a name"
-	if Manuscript.slug(to) != Manuscript.slug(name) and not read(to).is_empty():
-		return "another is called %s" % to
-	if not Library.writable():
-		return "this session cannot write the library"
-	(e["element"] as Dictionary)["name"] = to
-	var err := _write({"name": to, "element": e["element"]})
-	if err.is_empty() and Manuscript.slug(to) != Manuscript.slug(name):
-		Files.remove(dir().path_join(Manuscript.slug(name) + ".json"))
-	return err
+	if not e.is_empty():
+		(e["element"] as Dictionary)["name"] = to
+	return shelf.rename(name, to, {"name": to, "element": e.get("element", {})})
 
 
 ## What an element is, kept as a version and told apart by: its kind, number and properties, never its name or whether it is set
@@ -112,6 +71,3 @@ static func kept(el: Dictionary) -> Dictionary:
 static func what(el: Dictionary) -> String:
 	return KeptVersions.what(kept(el))
 
-
-static func _write(e: Dictionary) -> String:
-	return Files.write_json(dir().path_join(Manuscript.slug(String(e["name"])) + ".json"), e)

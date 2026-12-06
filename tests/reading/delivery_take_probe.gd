@@ -46,7 +46,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	var files := Array(DirAccess.get_files_at(scripts))
 	files.sort()
-	for f in files:
+	for f: Variant in files:
 		if not String(f).ends_with(".md"):
 			continue
 		var text := FileAccess.get_file_as_string(scripts.path_join(f))
@@ -67,7 +67,7 @@ func _take(text: String, cast: Dictionary, voice: String, dir: String, path: Str
 	for i in chunks.size():
 		var ch: Dictionary = chunks[i]
 		var s: Dictionary = cast.get(String(ch["speaker"]), cast[voice])
-		for t in ch["tokens"]:
+		for t: Variant in ch["tokens"]:
 			var d: Dictionary = t
 			if d.has("x") or d.has("acts"):
 				print("   %-12s %s %s" % [String(d["text"]), str(d.get("x", {})), str(d.get("acts", []))])
@@ -106,7 +106,7 @@ func _cast_of(src: String) -> Dictionary:
 	var data: Dictionary = parsed["data"] if bool(parsed["ok"]) else {}
 	var voices: Dictionary = ((data.get("ghost", {}) as Dictionary).get("voice", {}) as Dictionary).get("voices", {})
 	var out := {}
-	for name in voices:
+	for name: Variant in voices:
 		var s: Dictionary = ReadingPanel.SLOT_DEFAULTS.duplicate()
 		s.merge(voices[name], true)
 		out[String(name)] = s

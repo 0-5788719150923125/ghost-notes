@@ -43,7 +43,7 @@ func _run() -> void:
 		await get_tree().process_frame
 	get_tree().root.get_texture().get_image().save_png(args[0])
 
-	var agent: Node = Provision.agent()
+	var agent := Provisioner
 	var now := Time.get_ticks_msec()
 	agent._jobs["ffmpeg"] = {"action": "install", "phase": "downloading 9.0.2 (1 of 2)",
 		"fraction": 0.42, "done": 14 * 1048576, "total": 33 * 1048576, "started": now - 9000,
@@ -52,7 +52,7 @@ func _run() -> void:
 		"fraction": -1.0, "done": 0, "total": 0, "started": now - 41000, "beat": now}
 	agent._fail["ytdlp_venv"] = {"message": "pypi.org could not be reached (no connection)", "at": now}
 	var rows := panel._rows.duplicate(true)
-	for r in rows:
+	for r: Dictionary in rows:
 		if String(r.get("key", "")) in ["ffmpeg", "voice_venv", "ytdlp_venv"]:
 			r["found"] = false
 			r["version"] = ""

@@ -27,8 +27,8 @@ func _initialize() -> void:
 		"ten minutes in view ticks each minute, six seconds each half second")
 	var fits := 0
 	var first := 0
-	for span in [3.0, 17.0, 95.0, 400.0, 2400.0]:
-		for most in [6.0, 14.0, 30.0]:
+	for span: Variant in [3.0, 17.0, 95.0, 400.0, 2400.0]:
+		for most: Variant in [6.0, 14.0, 30.0]:
 			var st := TimelineView.step_for(span, most)
 			fits += 1 if span / st <= most or st == float(TimelineView.STEPS[-1]) else 0
 			var i := TimelineView.STEPS.find(st)
@@ -70,7 +70,7 @@ func _initialize() -> void:
 
 	print("no copies")
 	var wheels: PackedStringArray = []
-	for p in TIMELINES:
+	for p: Variant in TIMELINES:
 		if _handles_wheel(FileAccess.get_file_as_string(p)):
 			wheels.append(String(p).get_file())
 	_ok(wheels.is_empty(), "no timeline handles the wheel itself (%s)" % ", ".join(wheels))

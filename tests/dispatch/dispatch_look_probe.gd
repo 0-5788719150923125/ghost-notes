@@ -119,9 +119,9 @@ func _run() -> void:
 	var parsed := DispatchScript.parse(source, _films)
 	var pictures := {}
 	if not _picture.is_empty():
-		for s in parsed["spans"]:
+		for s: Variant in parsed["spans"]:
 			pictures[String((s as Dictionary)["key"])] = _picture
-		for a in parsed["actions"]:
+		for a: Variant in parsed["actions"]:
 			if String((a as Dictionary)["kind"]) == "picture":
 				pictures[String(a["key"])] = _picture
 	var words := ScriptWalk.rehearsal(parsed, _word, 0.35, _lead)
@@ -147,7 +147,7 @@ func _run() -> void:
 	format.bind_captions(subs)
 	var end := float((words.back() as Dictionary)["t1"]) + 8.0
 	var actions: Array = parsed["actions"]
-	for a in actions:
+	for a: Dictionary in actions:
 		var k := String((a as Dictionary)["kind"])
 		print("dispatch_look_probe: %-8s at word %5d (~%7.1fs) rest %.1f  %s" % [k, int(a["after"]), _at(words, int(a["after"])),
 			float(a["rest"]), String(a.get("label", a.get("place", a.get("screen", a.get("at", "")))))])
@@ -172,7 +172,7 @@ func _run() -> void:
 		while tt <= _looks.y:
 			var on := desk.looking_at(tt)
 			var said := ""
-			for w in words:
+			for w: Variant in words:
 				if float((w as Dictionary)["t0"]) <= tt and float(w["t1"]) >= tt - 0.3:
 					said = String(w["text"])
 			print("dispatch_look_probe: looks t=%.1f %-9s %s%s" % [tt, on, "<- turns  " if on != was else "", said])
@@ -192,7 +192,7 @@ func _run() -> void:
 	if not _voice.is_empty():
 		print("dispatch_look_probe: voice %s, %d frames" % [_voice, voiced.size()])
 	Spectrum.virtual_clock = 0.0
-	for want in _times:
+	for want: Variant in _times:
 		while t < float(want):
 			t += DT
 			Spectrum.virtual_clock = t
@@ -232,13 +232,13 @@ func _run() -> void:
 		var img := stage.get_texture().get_image()
 		var path := "%s_t%06.1f.png" % [_out, float(want)]
 		img.save_png(path)
-		if _sdr and desk.receiver() != null:
-			desk.receiver().sdr_texture().get_image().save_png(path.trim_suffix(".png") + "_sdr.png")
+		if _sdr and (desk.receiver() as ReceiverPart) != null:
+			(desk.receiver() as ReceiverPart).sdr_texture().get_image().save_png(path.trim_suffix(".png") + "_sdr.png")
 		var st := _spread(img)
 		if st < 0.02:
 			_flat += 1
 		var saying := ""
-		for w in words:
+		for w: Variant in words:
 			if float((w as Dictionary)["t0"]) <= desk._now and float(w["t1"]) >= desk._now - 0.3:
 				saying = String(w["text"])
 		print("dispatch_look_probe: t=%.1f (spread %.3f) %s - looking at %s, saying \"%s\""
@@ -259,7 +259,7 @@ func _run() -> void:
 ## frames in turn, through the receiver's band (300-2600 Hz, rolled off 12 dB an octave), while any of [param words] is said;
 ## silence between.
 static func _saying(words: Array, t: float) -> bool:
-	for w in words:
+	for w: Variant in words:
 		if float((w as Dictionary)["t0"]) <= t and t <= float(w["t1"]) + 0.1:
 			return true
 	return false
@@ -268,7 +268,7 @@ static func _saying(words: Array, t: float) -> bool:
 static func _voice_bands(words: Array, t: float, voiced: Array) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(AudioFeatures.BAND_COUNT)
-	for w in words:
+	for w: Variant in words:
 		if float((w as Dictionary)["t0"]) <= t and t <= float(w["t1"]) + 0.1:
 			var raw: PackedFloat32Array = voiced[int(t * 30.0) % voiced.size()]
 			var ratio := AudioFeatures.FREQ_MAX / AudioFeatures.FREQ_MIN

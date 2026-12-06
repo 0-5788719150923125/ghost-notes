@@ -44,12 +44,12 @@ func _initialize() -> void:
 	var lane_n := 0
 	for step in 30:
 		var img := await _render(tex, 1.0, 1.0, 0.0, 2.0 + float(step) * 0.211)
-		for c in _centers(img, src):
+		for c: Variant in _centers(img, src):
 			if c < win_lo or c > win_hi:
 				continue
 			lane_n += 1
 			var dup := false
-			for d in lane_x:
+			for d: Variant in lane_x:
 				if absf(float(c) - float(d)) <= 1.0:
 					dup = true
 					break
@@ -110,7 +110,7 @@ func _expect(ok: bool, msg: String) -> void:
 ## streak is several pixels wide, and counting each would report a wide drop as several distinct positions.
 func _centers(got: Image, src: Image) -> Array:
 	var out := []
-	for row in [int(H * 0.30), int(H * 0.50), int(H * 0.70)]:
+	for row: Variant in [int(H * 0.30), int(H * 0.50), int(H * 0.70)]:
 		var run_start := -1
 		for x in range(2, W - 2):
 			var wet := _diff(got, src, x, row) > 0.06

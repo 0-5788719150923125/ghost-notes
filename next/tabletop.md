@@ -3,25 +3,37 @@
 **Status.** Built: a game master who plays live through tools that write the script and `ask` player agents, dice as real bodies
 whose numbers are honest, voices over each other, a model of the land with modeled figures and a list of cameras (`GameDiorama`,
 `Cameras`), and a game's pictures as a sticker book (`StickerBook`), in landscape or portrait, played as a television cartoon
-plays: a page is a scene, its talk covered by the code (`Coverage`, close on whoever speaks), and each character's mouth opening
-and shutting with the voice that is theirs (`Speech`). A character stands in the stand-in's poses (`data/figures/poses.json`; the
+plays: a page is a scene, its talk covered by the code (`Coverage`, close on whoever speaks, two in one shot for a quick
+exchange), and each character's mouth saying the sound with the voice that is theirs (`Speech.shape`: a sheet of mouths and shut
+eyes painted on each view's head, `PoseMaker`). Every painting of the book is looked at by the art director against its painter's
+brief, word for word, and sent back with its faults before anything is cut from it (`check:<kind>:K`), and so is each sheet
+of a character's poses and mouths (`PoseMaker.looker`): the show's writer looks, sent the pictures large (`TextGen.LOOK_EDGE`). A character stands in the stand-in's poses (`data/figures/poses.json`; the
 game master is refused any other), painted over guides into its bank of key poses the first time a page asks for one (`poses:K`,
 `PoseMaker`, next/animation_study.md) and kept for every later episode; the book draws it by its puppet (`CelPuppet`), its mouth
 and eyes stickers on each painting's own face, blinking. A night made before banks keeps its sticker poses. Its people move: one
 standing as itself is held in the poses a paper doll's keys name as the words go (`CartoonMotion`, its gestures and rests painted
 into the bank), everyone turns to whoever spoke last, and a page seen from a `travel` angle walks them through a walk's four
-drawings while its backdrop, joined end to end, passes behind them. Where the camera is: a page's angle sets its stage (far, low,
+drawings while its backdrop, mirrored end to end, passes behind them in parallax (the ground a stride for every two drawings,
+the far side slower; the set painted as a flat side view). Where the camera is: a page's angle sets its stage (far, low,
 high, overhead) and the view its people are painted from (`data/figures/views.json`, a pose keyed `pose@view`); a pose stands on
 its lowest knee or foot (`FigureBody.grounded`), a seated one on a block the painter makes a crate or a step; the talk's closes go
 from the waist to the head to the eyes by how long a turn is, an extreme close and a page told `tilt` turned off level. A
-character drawn again starts a new bank, the last kept as a version (`PoseMaker.version_of`). A game whose look says `ink` is held
+character drawn again starts a new bank, the last kept as a version (`PoseMaker.version_of`). What a character carries or wears on one side
+is read from its looks before its model is painted (`kit:K`, `CarriedKit`): its model's painter is told each thing and its side,
+its hands empty, and every guide its poses are painted over carries the same plain shapes. An episode's references (its
+characters, places, things and beats) are its own (`references.json`, the `references` step before the plan, told to every agent
+after): none until the author adds one or has the writer write them from the guide (the Reference card's Write from the guide,
+that step alone), each padlocked as a prop is, a new episode keeping the locked ones and having the rest written anew. A game whose look says `ink` is held
 to black, white and flat color. Someone a page puts in `shadow` is drawn overtaken by something dark: a black aura boiling round
 their outline, a band of shadow across their eyes, their eyes white slits (`CelPuppet.shadowed`). Awaited: the walking test
-episode of Mistakes Were Made (`rift/animations/mistakes-were-made.md`, its Direction card 60 to 75 seconds).
+episode of Mistakes Were Made made again (`rift/animations/mistakes-were-made.md`, its Direction card 60 to 75 seconds).
 
 ## Next
 
 - **A real episode end to end**, to an export. It spends painter quota, so when is the author's call.
+- **A director's look at the laid pages**: a still of each page as the book lays it, seen by an agent beside the script, free to
+  stage a page again (its angle, who is in it, their poses, a walk) before the episode is called made. Today the art director
+  sees each painting alone, never a page.
 - **Knocked figures.** A die that hits a figure knocks it over, and the ledger hears of it; today a figure is a post in the
   dice's way. Next once the first version is watched.
 - **The diorama's walls**: figures walk through a room's walls, and dice bounce off the board alone, not what stands on it.

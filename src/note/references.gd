@@ -14,10 +14,18 @@ class_name References
 ## paints ([Illustrations]: `key`, `prompt`, `placement`, and `with` - the pictures of the characters and places the entry
 ## names, so a beat's panel draws its people as their sheets do). Names are found in the words as whole words, any case.
 ##
+## A SHOW THAT MAKES EPISODES KEEPS THEM IN EACH EPISODE, never the note: its folder's [constant EPISODE_FILE], the block's shape,
+## the step [constant STEP] (written from the guide by the show's writer, or by hand). An episode with none of its own shows those
+## of the episode it was begun from ([method of_episode], [method EpisodeOwn.carry]); a new episode keeps each one locked there
+## ([method EpisodeOwn.locked], by its id) and has the rest written anew. With no episode and no history there are none.
+##
 ## Test: tests/note/references_unit.gd.
 
 ## The block it keeps under `ghost:`.
 const KEY := "references"
+## Where an episode keeps its own, in its folder, and the step that makes them.
+const EPISODE_FILE := "references.json"
+const STEP := "references"
 
 ## The kinds of reference, listed under their `heading`. `views` are its pictures, each painted from the entry's words by `ask`
 ## (the title and the words follow it) on a `placement` of [Illustrations]; `names` whether other entries may draw on its
@@ -165,9 +173,9 @@ static func named_in(block: Variant, e: Dictionary) -> Array:
 	return out
 
 
-## What entry [param e] of [param block] asks to be painted: one row per view of its kind, `{key, view, label, prompt,
-## placement, with}`. `with` holds the first view's picture of each entry it names that has one, as [param picture_of]
-## (a Callable from a key to a path, "" for none) gives it.
+## What entry [param e] of [param block] asks to be painted: one row per view of its kind, `{key, id, view, label, prompt,
+## placement, with}` (`id` the entry's). `with` holds the first view's picture of each entry it names that has one, as [param
+## picture_of] (a Callable from a key to a path, "" for none) gives it.
 static func pictures_of(block: Variant, e: Dictionary, picture_of := Callable()) -> Array:
 	var out: Array = []
 	var kind: Dictionary = KINDS.get(String(e.get("kind", "")), {})
@@ -182,7 +190,7 @@ static func pictures_of(block: Variant, e: Dictionary, picture_of := Callable())
 	for v: Variant in kind.get("views", []):
 		var view: Dictionary = v
 		var words := "%s\n%s: %s" % [String(view["ask"]), String(e.get("title", "")), String(e.get("text", ""))]
-		out.append({"key": key_of(String(e["id"]), String(view["view"])), "view": String(view["view"]),
+		out.append({"key": key_of(String(e["id"]), String(view["view"])), "id": String(e["id"]), "view": String(view["view"]),
 			"label": String(view["label"]), "prompt": words.strip_edges(), "placement": String(view["placement"]),
 			"with": with.duplicate()})
 	return out
@@ -210,6 +218,43 @@ static func text_of(block: Variant, picture_of := Callable()) -> String:
 				if not path.is_empty():
 					lines.append("  %s: %s" % [String((p as Dictionary)["label"]), path])
 	return "\n".join(lines)
+
+
+## The references the episode in folder [param folder] stands on: `{block, from}` - its own ([constant EPISODE_FILE]; `from` ""),
+## else those of the episode it was begun from ([method EpisodeOwn.read]'s `from`, named in `from`), else none. Read once and
+## held until the file changes ([method Files.held]).
+static func of_episode(folder: String) -> Dictionary:
+	if folder.is_empty():
+		return {"block": {}, "from": ""}
+	var own: Variant = Files.held(folder.path_join(EPISODE_FILE), _block_at)
+	if own is Dictionary:
+		return {"block": (own as Dictionary).duplicate(true), "from": ""}
+	var from := String(EpisodeOwn.read(folder).get("from", ""))
+	var was: Variant = Files.held(folder.get_base_dir().path_join(from).path_join(EPISODE_FILE), _block_at) \
+		if not from.is_empty() else null
+	return {"block": (was as Dictionary).duplicate(true) if was is Dictionary else {}, "from": from if was is Dictionary else ""}
+
+
+## The entries of [param block] the episode whose own is [param own] keeps as they are ([method EpisodeOwn.locked], by id).
+static func locked_of(block: Variant, own: Dictionary) -> Array:
+	return entries(block).filter(func(e: Dictionary) -> bool: return EpisodeOwn.locked(own, String(e["id"])))
+
+
+## [param block] kept as the episode's in folder [param folder], by a hand. "" done, else why not: never in a session that may not
+## write the author's things ([method EpisodeOwn.writable]).
+static func write_episode(folder: String, block: Dictionary) -> String:
+	if folder.is_empty():
+		return "there is no episode to keep them in"
+	if not EpisodeOwn.writable(folder):
+		return "this session is read-only: nothing is kept"
+	return Files.write_json(folder.path_join(EPISODE_FILE), block)
+
+
+static func _block_at(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return d if d is Dictionary else null
 
 
 # Words lower-cased, everything but letters and digits a space.

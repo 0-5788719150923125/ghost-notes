@@ -6,21 +6,24 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/ui/note_undo_check.gd 300
 ##
-## Holds: two settings changed on the note's Intro & outro card, each written by the autosave; Ctrl+Z brings back the first
-## change's value and says what it undid, Ctrl+Z again the note as it opened, and once more says there is nothing to undo;
-## Ctrl+Y and Ctrl+Shift+Z redo both; a change made after an undo drops the redo (Ctrl+Y says there is nothing to redo) and
-## Restore still lists every state; the Body's editor, typed in, takes Ctrl+Z for its own typing and the note stays as it was.
+## Holds: two settings changed on the note's Intro & outro card, each a step of the note's things' store and written by the
+## autosave, its save kept as a state but no step of its own; Ctrl+Z brings back the first change's value in the store at once -
+## no file written and read back, the file following by the autosave - and says what it undid, Ctrl+Z again the note as it opened,
+## and once more says there is nothing to undo; Ctrl+Y and Ctrl+Shift+Z redo both; a change made after an undo drops the redo
+## (Ctrl+Y says there is nothing to redo) and Restore still lists every state; the Body's editor, typed in, takes Ctrl+Z for its
+## own typing and the note stays as it was.
 ## What takes Ctrl+Z before the shell keeps it: a workspace's own undo in the tree after it, in `_unhandled_input` as Masking's or
 ## `_unhandled_key_input` as the storyboard's dock. Controls: with the note's keeper let go of the shell, Ctrl+Z leaves the
 ## value changed; in a read-only session it does nothing and says why. Leaving the note lets go of its keeper.
 
 const ROOT := "user://note_undo_check"
 const FixtureAudio := preload("res://tests/fixture_audio.gd")
+const App := preload("res://tests/app_reach.gd")
 const PROBE_WAIT_MS := 120000     # a backstop for the Setup panel's first probe
 const WRITE_WAIT_MS := 8000       # a backstop for the autosave's quiet period and its write
 
 var _fails: Array = []
-var _main: Node
+var _main: App.Main
 var _note := ""
 
 
@@ -67,8 +70,8 @@ func _run() -> void:
 func _undo() -> void:
 	var song: String = FixtureAudio.silence(8.0)
 	_note = NoteStore.create("undo", "Words to undo.\n",
-		{"sound": {"source": "file", "path": song}, "bookends": {"intro": 2.0, "outro": 4.0}})
-	_main._list._open(_note)
+		{"sound": {"songs": [{"kind": "file", "path": song}]}, "bookends": {"intro": 2.0, "outro": 4.0}})
+	App.open(_main, _note)
 	await _frames(24)
 	var panel: NotePanel = _main._note_panel
 	var found: Array = panel.find_children("*", "NoteKept", true, false) if panel != null else []
@@ -90,36 +93,43 @@ func _undo() -> void:
 	_ok(await _lands("intro", 3.0), "the first change is written: intro %s" % str(_value("intro")))
 	things.set_value(Things.NOTE, "bookends", "outro", 7.0)
 	_ok(await _lands("outro", 7.0), "the second is written: outro %s" % str(_value("outro")))
-	_ok(kept.entries().size() == opened + 2, "each is kept (%d states)" % kept.entries().size())
+	var listed := kept.entries()
+	var steps := listed.filter(func(e: Dictionary) -> bool: return e.has("step")).size()
+	var quiet := listed.filter(func(e: Dictionary) -> bool: return bool(e.get("quiet", false))).size()
+	_ok(listed.size() == opened + 4 and steps == 2 and quiet == 2,
+		"each is a step of the store, and each save a state kept but no step of its own (%d states, %d steps, %d quiet)"
+		% [listed.size(), steps, quiet])
 
 	print("-- Ctrl+Z")
 	_key(KEY_Z)
-	_ok(_is(4.0, 3.0) and _shown(things, "outro", 4.0), "Ctrl+Z brings back the first change's value: intro %s, outro %s"
-		% [str(_value("intro")), str(_value("outro"))])
+	_ok(_now(things, 4.0, 3.0) and is_equal_approx(float(_value("outro")), 7.0),
+		"Ctrl+Z brings back the first change's value in the store at once, no file written and read back (store outro %s, "
+		% str(things.value_or_made(Things.NOTE, "bookends", "outro")) + "file outro %s)" % str(_value("outro")))
 	_ok(panel._status.text.begins_with("Undid: ") and panel._status.text.contains("outro"),
 		"...and says what it undid: %s" % panel._status.text)
+	_ok(await _lands("outro", 4.0), "...the file following by the autosave (outro %s)" % str(_value("outro")))
 	_key(KEY_Z)
-	_ok(_is(4.0, 2.0) and _shown(things, "intro", 2.0), "Ctrl+Z again: the note as it opened (intro %s, outro %s)"
+	_ok(_now(things, 4.0, 2.0) and await _lands("intro", 2.0), "Ctrl+Z again: the note as it opened (intro %s, outro %s)"
 		% [str(_value("intro")), str(_value("outro"))])
 	_key(KEY_Z)
-	_ok(_is(4.0, 2.0) and panel._status.text == "Nothing to undo.", "once more: nothing to undo, said (%s)" % panel._status.text)
+	_ok(_now(things, 4.0, 2.0) and panel._status.text == "Nothing to undo.",
+		"once more: nothing to undo, said (%s)" % panel._status.text)
 
 	print("-- Ctrl+Y and Ctrl+Shift+Z")
 	_key(KEY_Y)
-	_ok(_is(4.0, 3.0) and panel._status.text.begins_with("Redid: "), "Ctrl+Y redoes the first change (intro %s): %s"
-		% [str(_value("intro")), panel._status.text])
+	_ok(_now(things, 4.0, 3.0) and panel._status.text.begins_with("Redid: "), "Ctrl+Y redoes the first change (intro %s): %s"
+		% [str(things.value(Things.NOTE, "bookends", "intro")), panel._status.text])
 	_key(KEY_Z, true)
-	_ok(_is(7.0, 3.0) and _shown(things, "outro", 7.0), "Ctrl+Shift+Z the second (outro %s)" % str(_value("outro")))
+	_ok(_now(things, 7.0, 3.0) and await _lands("outro", 7.0), "Ctrl+Shift+Z the second (outro %s)" % str(_value("outro")))
 
 	print("-- the controls")
 	ch.release_undo(kept)
 	_key(KEY_Z)
-	_ok(_is(7.0, 3.0), "the control: with the note's keeper let go of the shell, Ctrl+Z leaves the value changed (outro %s)"
-		% str(_value("outro")))
+	_ok(_now(things, 7.0, 3.0), "the control: with the note's keeper let go of the shell, Ctrl+Z leaves the value changed")
 	kept._claim()
 	kept._saves_for_test = false
 	_key(KEY_Z)
-	_ok(_is(7.0, 3.0) and panel._status.text.contains("read-only"),
+	_ok(_now(things, 7.0, 3.0) and panel._status.text.contains("read-only"),
 		"in a read-only session Ctrl+Z does nothing and says why: %s" % panel._status.text)
 	kept._saves_for_test = true
 	for by_key: bool in [false, true]:
@@ -127,22 +137,21 @@ func _undo() -> void:
 		taker.by_key = by_key
 		_main.add_child(taker)
 		_key(KEY_Z)
-		_ok(_is(7.0, 3.0) and taker.took == 1,
-			"what takes Ctrl+Z first keeps it: a workspace's own undo added after the shell, %s, takes it (outro %s)"
-			% ["in _unhandled_key_input as the storyboard's dock" if by_key else "in _unhandled_input as Masking's",
-				str(_value("outro"))])
+		_ok(_now(things, 7.0, 3.0) and taker.took == 1,
+			"what takes Ctrl+Z first keeps it: a workspace's own undo added after the shell, %s, takes it"
+			% ["in _unhandled_key_input as the storyboard's dock" if by_key else "in _unhandled_input as Masking's"])
 		taker.queue_free()
 	await _frames(2)
 
 	print("-- a change after an undo")
 	_key(KEY_Z)
-	_ok(_is(4.0, 3.0), "Ctrl+Z (outro %s)" % str(_value("outro")))
+	_ok(_now(things, 4.0, 3.0) and await _lands("outro", 4.0), "Ctrl+Z (outro %s)" % str(_value("outro")))
 	var states := kept.entries().size()
 	things.set_value(Things.NOTE, "bookends", "intro", 9.0)
 	_ok(await _lands("intro", 9.0), "a change made after it is written: intro %s" % str(_value("intro")))
 	_key(KEY_Y)
-	_ok(_is(4.0, 9.0) and panel._status.text == "Nothing to redo.", "...and drops the redo: %s" % panel._status.text)
-	_ok(kept.entries().size() == states + 1, "Restore still lists every state, the redone and undone among them (%d)"
+	_ok(_now(things, 4.0, 9.0) and panel._status.text == "Nothing to redo.", "...and drops the redo: %s" % panel._status.text)
+	_ok(kept.entries().size() == states + 2, "Restore still lists every state, the redone and undone among them (%d)"
 		% kept.entries().size())
 
 	print("-- a box being typed in")
@@ -153,7 +162,7 @@ func _undo() -> void:
 	te.insert_text_at_caret(" More words.")
 	_ok(te.has_focus() and te.text != words, "the Body's editor has the keys and is typed in")
 	_key(KEY_Z)
-	_ok(te.text == words and _is(4.0, 9.0) and _shown(things, "intro", 9.0),
+	_ok(te.text == words and _is(4.0, 9.0) and _now(things, 4.0, 9.0),
 		"Ctrl+Z there undoes its own typing, and the note stays as it was (intro %s, outro %s)"
 		% [str(_value("intro")), str(_value("outro"))])
 	panel._writer._window.hide()
@@ -182,9 +191,10 @@ func _is(outro: float, intro: float) -> bool:
 	return is_equal_approx(float(_value("outro")), outro) and is_equal_approx(float(_value("intro")), intro)
 
 
-## The card shows it: the panel's store holds [param v] for [param property].
-func _shown(things: Things, property: String, v: float) -> bool:
-	return is_equal_approx(float(things.value(Things.NOTE, "bookends", property)), v)
+## The card shows it: the panel's store holds [param outro] and [param intro].
+func _now(things: Things, outro: float, intro: float) -> bool:
+	return is_equal_approx(float(things.value_or_made(Things.NOTE, "bookends", "outro")), outro) \
+		and is_equal_approx(float(things.value_or_made(Things.NOTE, "bookends", "intro")), intro)
 
 
 func _value(property: String) -> Variant:
@@ -205,7 +215,7 @@ func _lands(property: String, v: float) -> bool:
 
 ## The Setup panel's first probe lands from a thread, its rows built as it does: waited on by the clock.
 func _settle_probe() -> void:
-	var env: DepsPanel = _main._chrome.environment
+	var env: DepsPanel = App.chrome(_main).environment
 	var t0 := Time.get_ticks_msec()
 	while (env._rows.is_empty() or env._thread != null) and Time.get_ticks_msec() - t0 < PROBE_WAIT_MS:
 		await get_tree().process_frame
@@ -234,6 +244,6 @@ func _report() -> void:
 		get_tree().quit(0)
 		return
 	print("note_undo_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)

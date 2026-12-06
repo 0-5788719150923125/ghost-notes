@@ -64,7 +64,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("ui_scale_check: %d FAILURE(S)" % _fails.size())
-	for m in _fails:
+	for m: Variant in _fails:
 		print("   ", m)
 	get_tree().quit(1)
 

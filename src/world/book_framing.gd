@@ -456,10 +456,8 @@ func _frame(delta: float) -> void:
 		else:
 			var li := _camera_word(lead)
 			if li >= 0:
-				var w: Dictionary = pages.layout.words[li]
-				var rect: Rect2 = w["rect"]
-				page_x = -0.5 if int(w["page"]) % 2 == 0 else 0.5
-				line_z = (rect.get_center().y / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H
+				page_x = -0.5 if pages.layout.word_page[li] % 2 == 0 else 0.5
+				line_z = (pages.layout.word_mid_y[li] / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H
 		_reading_z = lerpf(_reading_z, line_z, 1.0 - exp(-maxf(delta, 0.0) / LINE_TAU))
 		close_aim = _local_aim(page_x, _reading_z)
 		k = _arc()
@@ -661,10 +659,9 @@ var _read_pitch := 0.0
 
 ## Where layout word [param li]'s line lies down its page (the book's z), within [param deep]; the foot for none.
 func _line_z(li: int, deep: float) -> float:
-	if li < 0 or li >= pages.layout.words.size():
+	if li < 0 or li >= pages.layout.word_mid_y.size():
 		return deep
-	var rect: Rect2 = (pages.layout.words[li] as Dictionary)["rect"]
-	return clampf((rect.get_center().y / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H, -deep, deep)
+	return clampf((pages.layout.word_mid_y[li] / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H, -deep, deep)
 
 
 ## The entrance's first look at the closed cover's shot [param cover]: [member _enter_far] times as far, from [member

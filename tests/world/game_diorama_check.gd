@@ -49,8 +49,8 @@ func _init() -> void:
 	var again := GameDiorama.sanitize(JSON.parse_string(JSON.stringify(d)))
 	var shapes := func(spec: Dictionary) -> Array:
 		var out: Array = []
-		for p in spec["places"]:
-			for q in ((p as Dictionary).get("thing", {}) as Dictionary).get("parts", []):
+		for p: Variant in spec["places"]:
+			for q: Variant in ((p as Dictionary).get("thing", {}) as Dictionary).get("parts", []):
 				out.append(String((q as Dictionary)["shape"]))
 		return out
 	_ok(shapes.call(again) == shapes.call(d) and shapes.call(d) == ["box", "lathe"],

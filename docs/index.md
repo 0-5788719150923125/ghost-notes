@@ -95,6 +95,7 @@ The machine under Ghost Notes: the one owner of its settings file, the earliest 
 - [`subprocess.gd`](../src/platform/subprocess.gd) **Subprocess** - every external program ghost starts, in one place, with one promise
 - [`system_keyboard.gd`](../src/platform/system_keyboard.gd) **SystemKeyboard** - what a phone's on-screen keyboard covers, and how it is asked to type
 - [`ui_scale.gd`](../src/platform/ui_scale.gd) **UiScale** - how large the interface is drawn on a person's screen
+- [`work_watch.gd`](../src/platform/work_watch.gd) **WorkWatch** - the one place work beginning or ending is told
 - [`workers.gd`](../src/platform/workers.gd) **Workers** - A WORKER IS NEVER WAITED FOR AS ITS OWNER IS FREED: a task its owner lets go of is handed here instead (`release`) and waited for at a safe moment
 
 ### `audio/` - Audio & analysis
@@ -108,13 +109,14 @@ From a song file to the typed per-frame `AudioFeatures` every scene consumes - l
 - [`echo.gd`](../src/audio/echo.gd) **Echo** - content re-localization
 - [`harmonic_signature.gd`](../src/audio/harmonic_signature.gd) **HarmonicSignature** - a perceptual, loudness-invariant descriptor of the recent audio, plus a cosine-LSH (SimHash) seed derived from it, so the same music reconstructs the same visuals even when re-encoded, cut apart or ...
 - [`heard_wave.gd`](../src/audio/heard_wave.gd) **HeardWave** - the heard audio's waveform (`AudioFeatures.wave`), for what draws a sound as it is (a scope)
+- [`mixer.gd`](../src/audio/mixer.gd) **Mixer** - every heard thing a track on one mixer
 - [`song_bed.gd`](../src/audio/song_bed.gd) **SongBed** - a song laid under a voice
 - [`sound_bed.gd`](../src/audio/sound_bed.gd) **SoundBed** - a sound laid under a voice
 - [`sound_measure.gd`](../src/audio/sound_measure.gd) **SoundMeasure** - what a stretch of sound is like, as numbers an agent reads instead of listening (`EnvironmentSoundTools`)
 - [`sound_test.gd`](../src/audio/sound_test.gd) **SoundTest** - a sound heard alone while a person tunes it, as a voice's Test is
 - [`spectrum.gd`](../src/audio/spectrum.gd) **spectrum** - the audio front end (autoload)
 - [`still_clock.gd`](../src/audio/still_clock.gd) **StillClock** - whether a show stands still, from the show time a sound's player is handed each tick (`SynthPlayer`)
-- [`synth_player.gd`](../src/audio/synth_player.gd) **SynthPlayer** - a sound made as the show plays, kept a little ahead of it in a player of its own (the one synthesizer's, the hands' sounds)
+- [`synth_player.gd`](../src/audio/synth_player.gd) **SynthPlayer** - a sound made as the show plays, kept a little ahead of it in a player of its own on the mixer's track for what the show makes (`Mixer`
 - [`synth_voices.gd`](../src/audio/synth_voices.gd) **SynthVoices** - the voices a synthesized sound is rung with (the one synthesizer's, made sample by sample
 
 ### `render/` - Drawing
@@ -277,8 +279,9 @@ The note as a file: where notes live, a document kept in step with its file, the
 - [`episode_feed.gd`](../src/note/episode_feed.gd) **EpisodeFeed** - one episode a card makes, as the steps the note's other cards add to it read it (`EpisodeStep`)
 - [`episode_own.gd`](../src/note/episode_own.gd) **EpisodeOwn** - what an episode keeps of its own of its note's settings, in its folder (`FILE`)
 - [`episode_step.gd`](../src/note/episode_step.gd) **EpisodeStep** - a thing one card makes from the episode another card makes
-- [`episode_steps.gd`](../src/note/episode_steps.gd) **EpisodeSteps** - the steps one card makes from the episode another card makes (`EpisodeStep`, `EpisodeFeed`), as a section of the note's Pipeline card (`PipelineSection`)
+- [`episode_steps.gd`](../src/note/episode_steps.gd) **EpisodeSteps** - the steps one card makes from the episode another card makes (`EpisodeStep`, `EpisodeFeed`), the maker of its own section of the note's Pipeline card (`MadeSteps`)
 - [`kept_steps.gd`](../src/note/kept_steps.gd) **KeptSteps** - an episode's steps, kept, never deleted, for every show that makes episodes a step at a time (`Episode`)
+- [`made_steps.gd`](../src/note/made_steps.gd) **MadeSteps** - THE PIPELINE'S ONE VIEW (`PipelineCard`)
 - [`note_history.gd`](../src/note/note_history.gd) **NoteHistory** - a note's every saved state, to go back to
 - [`note_store.gd`](../src/note/note_store.gd) **NoteStore** - where notes live
 - [`pipeline_row.gd`](../src/note/pipeline_row.gd) **PipelineRow** - one thing made for a note, as one line of its Pipeline card (`PipelineSection`, `PipelineCard`)
@@ -289,6 +292,7 @@ The note as a file: where notes live, a document kept in step with its file, the
 - [`show_producer.gd`](../src/note/show_producer.gd) **ShowProducer** - makes whatever an episode made in steps (`Episode`) is missing, in the order its steps follow from each other
 - [`step_rows.gd`](../src/note/step_rows.gd) **StepRows** - the walk over a show's step rows, for every show made in steps (`Episode`, `ShowProducer`)
 - [`things.gd`](../src/note/things.gd) **Things** - THE ONE OWNER of what a note sets on its things
+- [`things_tools.gd`](../src/note/things_tools.gd) **ThingsTools** - the one toolset over a note's things
 - [`undo_cursor.gd`](../src/note/undo_cursor.gd) **UndoCursor** - Ctrl+Z and Ctrl+Y over one timeline (`Shell`)
 
 ### `ui/` - The panel kit
@@ -308,6 +312,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`find_bar.gd`](../src/ui/find_bar.gd) **FindBar** - find and replace in a `TextEdit`, as a code editor has it
 - [`graphics_panel.gd`](../src/ui/graphics_panel.gd) **GraphicsPanel** - how finely the picture is drawn, live and in an export, above the bottom-right row (Chrome's framed-picture button, beside the Environment's)
 - [`icons.gd`](../src/ui/icons.gd) **Icons** - the few pictures a button wears in place of words
+- [`kept_shelf.gd`](../src/ui/kept_shelf.gd) **KeptShelf** - what one kind kept in the library (`Library`) puts on the Dex's shelves (`DexWindow`), one way for every kind
 - [`keys_window.gd`](../src/ui/keys_window.gd) **KeysWindow** - every keyboard shortcut, in a small window
 - [`level_meter.gd`](../src/ui/level_meter.gd) **LevelMeter** - a meter of what is heard, as a recorder's or a mixer's reads
 - [`note_cards.gd`](../src/ui/note_cards.gd) **NoteCards** - a note's component cards, built one way on whichever panel shows the note, and the two edits that change what a note is made of
@@ -330,6 +335,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`script_highlighter.gd`](../src/ui/script_highlighter.gd) **ScriptHighlighter** - colors a script by the marks the panel reading it understands
 - [`script_writer.gd`](../src/ui/script_writer.gd) **ScriptWriter** - where a note's words are written
 - [`shelf_section.gd`](../src/ui/shelf_section.gd) **ShelfSection** - what one kind of thing the library keeps puts on the Dex's shelves (`DexWindow`)
+- [`shelf_union.gd`](../src/ui/shelf_union.gd) **ShelfUnion** - several sections' offers on one shelf of the Dex (`DexWindow`)
 - [`shell.gd`](../src/ui/shell.gd) **Shell** - what a panel asks of the window it is in
 - [`side_panel.gd`](../src/ui/side_panel.gd) **SidePanel** - a mode's control panel, bound to the window rather than to its contents
 - [`source_window.gd`](../src/ui/source_window.gd) **SourceWindow** - the edit button on a row
@@ -351,10 +357,11 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 - [`delivery_shelf.gd`](../src/voice/delivery_shelf.gd) **DeliveryShelf** - the deliveries on the Dex's shelves (`DexWindow`)
 - [`formant_singing.gd`](../src/voice/formant_singing.gd) **FormantSinging** - a phrase sung by the formant voice
 - [`formant_voice.gd`](../src/voice/formant_voice.gd) **FormantVoice** - Ghost Notes' own voice as one the Voice card lists
-- [`library_voices.gd`](../src/voice/library_voices.gd) **LibraryVoices** - the voices kept for every note on the Dex's shelves (`DexWindow`, `VoiceLibrary`)
+- [`library_voices.gd`](../src/voice/library_voices.gd) **LibraryVoices** - the voices kept for every note on the Dex's shelves (`KeptShelf`, `VoiceLibrary`)
 - [`phonemes.gd`](../src/voice/phonemes.gd) **Phonemes** - the phoneme inventory and the text-to-phoneme expansion
 - [`phrasing.gd`](../src/voice/phrasing.gd) **Phrasing** - sentence-level prominence, derived from the text
 - [`room_fx.gd`](../src/voice/room_fx.gd) **RoomFX** - the room, decided once and rendered by two engines
+- [`room_mark.gd`](../src/voice/room_mark.gd) **RoomMark** - where the room under a reading's voice changes, at a frame of its take (`ReadingJoin.marks`)
 - [`speech.gd`](../src/voice/speech.gd) **Speech** - who is speaking at a moment, and how far their mouth is open, for a drawn character's mouth
 - [`splice.gd`](../src/voice/splice.gd) **Splice** - the cuts a reading makes in a voice's take once the model has rendered it
 - [`text_norm.gd`](../src/voice/text_norm.gd) **TextNorm** - turn written English into speakable words, before anything else
@@ -404,7 +411,6 @@ The player: the Director's schedule and transitions, the one transport, karaoke 
 - [`nested_show.gd`](../src/show/nested_show.gd) **NestedShow** - another note's show played inside this one, live (a Dispatch desk's terminal, `play (terminal)
 - [`part_rows.gd`](../src/show/part_rows.gd) **PartRows** - what a note may set of its format's parts, on the Format card (`FormatCard`)
 - [`pictures_card.gd`](../src/show/pictures_card.gd) **PicturesCard** - the note's pictures, one card
-- [`reference_card.gd`](../src/show/reference_card.gd) **ReferenceCard** - the Reference card
 - [`stage_look.gd`](../src/show/stage_look.gd) **StageLook** - the stage looked over while the show is paused
 - [`subtitle_sea.gd`](../src/show/subtitle_sea.gd) **SubtitleSea** - the water the subtitles' color moves on
 - [`subtitles.gd`](../src/show/subtitles.gd) **Subtitles** - the karaoke overlay, session-owned rather than editor-owned
@@ -446,7 +452,7 @@ A note that makes its own sound (next/music.md): the theory and the banks a song
 - [`sound_effects.gd`](../src/music/sound_effects.gd) **SoundEffects** - the sounds a note's `<!-- sound
 - [`sound_effects_part.gd`](../src/music/sound_effects_part.gd) **SoundEffectsPart** - the Sound card's sound effects
 - [`sound_library.gd`](../src/music/sound_library.gd) **SoundLibrary** - sound effects kept to use on any note
-- [`sound_shelf.gd`](../src/music/sound_shelf.gd) **SoundShelf** - the sound effects kept for every note on the Dex's shelves (`DexWindow`, `SoundLibrary`)
+- [`sound_shelf.gd`](../src/music/sound_shelf.gd) **SoundShelf** - the sound effects kept for every note on the Dex's shelves (`KeptShelf`, `SoundLibrary`)
 - [`sound_timeline.gd`](../src/music/sound_timeline.gd) **SoundTimeline** - a composed Sound's score as the one `Timeline`
 - [`sound_tools.gd`](../src/music/sound_tools.gd) **SoundTools** - what a sound designer can do to one sound's patch while it works on it with the author
 
@@ -491,7 +497,7 @@ The panels a voice runs in: the reading (script, cast, voice, stream, export), t
 - [`reading_publish.gd`](../src/reading/reading_publish.gd) **ReadingPublish** - how a reading goes out
 - [`reading_stream.gd`](../src/reading/reading_stream.gd) **ReadingStream** - the reading on the stream
 - [`reading_timeline.gd`](../src/reading/reading_timeline.gd) **ReadingTimeline** - a note's words as a timeline
-- [`song_under.gd`](../src/reading/song_under.gd) **SongUnder** - a Sound card's song laid under a reading (`SoundCard.under_voice`
+- [`song_under.gd`](../src/reading/song_under.gd) **SongUnder** - a Sound card's songs laid under a reading (`SoundCard.under_voice`
 - [`take_cache.gd`](../src/reading/take_cache.gd) **TakeCache** - every sentence the voice has said, kept by what it said and how
 - [`text_walk.gd`](../src/reading/text_walk.gd) **TextWalk** - what a reading reads of its note
 - [`voice_card.gd`](../src/reading/voice_card.gd) **VoiceCard** - the Voice
@@ -549,6 +555,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`card_positions.gd`](../src/world/card_positions.gd) **CardPositions** - where cards lie on the table, as data
 - [`card_reading.gd`](../src/world/card_reading.gd) **CardReading** - a card reading as the voice reads it and the table performs it
 - [`cards_part.gd`](../src/world/cards_part.gd) **CardsPart** - the cards a table show deals, beside the table (its `table`, reached by key)
+- [`carried_kit.gd`](../src/world/carried_kit.gd) **CarriedKit** - what a character carries or wears on its body, as plain shapes on its stand-in (data/figures/carried.json), so every guide a painter paints it over - the turnaround, a model, the pose sheets, the ...
 - [`carry_ways.gd`](../src/world/carry_ways.gd) **CarryWays** - the ways a thing is carried over a set
 - [`censor_part.gd`](../src/world/censor_part.gd) **CensorPart** - marked words hidden over the finished frame wherever the eye sees them on a screen
 - [`clipped_photos_part.gd`](../src/world/clipped_photos_part.gd) **ClippedPhotosPart** - photos paper-clipped to a book's pages, lifted off while the words under them are read
@@ -616,7 +623,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`letter_pace.gd`](../src/world/letter_pace.gd) **LetterPace** - a letter's pen (`DeskPace`)
 - [`letter_part.gd`](../src/world/letter_part.gd) **LetterPart** - somebody writing a letter at a desk, reading it aloud as the pen puts it down
 - [`letter_script.gd`](../src/world/letter_script.gd) **LetterScript** - a letter as the voice reads it and the desk writes it
-- [`library_props.gd`](../src/world/library_props.gd) **LibraryProps** - the library's props on the Dex's shelves (`DexWindow`)
+- [`library_props.gd`](../src/world/library_props.gd) **LibraryProps** - the library's props on the Dex's one props shelf (`DexWindow`, `PropSection.SHELF`)
 - [`library_versions.gd`](../src/world/library_versions.gd) **LibraryVersions** - the versions of the library's props, and refining one
 - [`lift_part.gd`](../src/world/lift_part.gd) **LiftPart** - a thing lifted to the mouth and drunk from
 - [`light_part.gd`](../src/world/light_part.gd) **LightPart** - a set's light as a part
@@ -672,6 +679,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`receiver_part.gd`](../src/world/receiver_part.gd) **ReceiverPart** - a shortwave receiver over show time
 - [`receiver_sound.gd`](../src/world/receiver_sound.gd) **ReceiverSound** - a shortwave receiver's own sound, as numbers
 - [`redaction.gd`](../src/world/redaction.gd) **Redaction** - words hidden over the picture, as an editor hides a name in a video after it was shot (`CensorPart`)
+- [`reference_card.gd`](../src/world/reference_card.gd) **ReferenceCard** - the Reference card
 - [`resting.gd`](../src/world/resting.gd) **Resting** - where a thing rests
 - [`rests_part.gd`](../src/world/rests_part.gd) **RestsPart** - acts placed in the rests a voice leaves
 - [`ride_part.gd`](../src/world/ride_part.gd) **RidePart** - what a set is aboard and the wind over it
@@ -701,6 +709,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`spine_part.gd`](../src/world/spine_part.gd) **SpinePart** - what every scripted format repeats
 - [`spine_state.gd`](../src/world/spine_state.gd) **SpineState** - the words as a spine follows them, as the parts round it read them
 - [`stage_beams.gd`](../src/world/stage_beams.gd) **StageBeams** - beams of colored light from fixtures high over a scene (`Surroundings`' `beams`), as a stage's or a club's moving heads throw them
+- [`stand_in_guide.gd`](../src/world/stand_in_guide.gd) **StandInGuide** - a character's stand-in (data/figures/mannequin.json) carrying what it carries (`CarriedKit`), as a guide a painter paints over and as a model to turn in the hand
 - [`sticker_book.gd`](../src/world/sticker_book.gd) **StickerBook** - the night's book as a sticker book
 - [`sticker_library.gd`](../src/world/sticker_library.gd) **StickerLibrary** - what a sticker book draws, kept in the library (`Library`) to be drawn the same on any later night
 - [`sticker_poses.gd`](../src/world/sticker_poses.gd) **StickerPoses** - what a page of a sticker book can ask of the drawings laid on it
@@ -728,6 +737,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`thing_library.gd`](../src/world/thing_library.gd) **ThingLibrary** - props kept to stand on any table
 - [`title_card.gd`](../src/world/title_card.gd) **TitleCard** - the channel's name over the picture while the intro holds, and its byline under it ("with Pen & Ink"), on a soft shade with a halo round every letter, so it reads over whatever is behind it
 - [`tripod_part.gd`](../src/world/tripod_part.gd) **TripodPart** - the world's eye from a seat
+- [`turnaround_painter.gd`](../src/world/turnaround_painter.gd) **TurnaroundPainter** - a character's turnaround painted over its stand-in (`StandInGuide`), so each of its five drawings is turned as the stand-in is and what it carries (`CarriedKit`) stays on its own side however it turns
 - [`typeset_pages.gd`](../src/world/typeset_pages.gd) **TypesetPages** - a book's pages typeset and the voice followed across them
 - [`vessel.gd`](../src/world/vessel.gd) **Vessel** - the inside of a hollow part, what a liquid fills
 - [`web_page.gd`](../src/world/web_page.gd) **WebPage** - one web page of a `WebScript`, set into a column of a given width

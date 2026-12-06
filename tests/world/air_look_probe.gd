@@ -90,12 +90,12 @@ func _run() -> void:
 		str(tm._env.volumetric_fog_enabled), end])
 	if moments:
 		var mo: Dictionary = (format.part_by("cards") as CardsPart).air_moments()
-		for name in mo:
-			for m in mo[name]:
+		for name: Variant in mo:
+			for m: Variant in mo[name]:
 				var t0 := float((m as Dictionary)["t"])
 				var dur := float((m as Dictionary).get("dur", 0.0))
 				print("air_look_probe: moment %-9s at %6.1f s for %.2f s" % [name, t0, dur])
-				for d in [0.12, 0.45, 0.9, 1.5]:
+				for d: Variant in [0.12, 0.45, 0.9, 1.5]:
 					times.append(t0 + d + (dur * 0.5 if dur > 0.5 else 0.0))
 	if clip.y > clip.x:
 		var tc := clip.x
@@ -105,7 +105,7 @@ func _run() -> void:
 	times.sort()
 	var frame := 0
 	var step := 0
-	for want in times:
+	for want: Variant in times:
 		while t < float(want):
 			t += DT
 			Spectrum.virtual_clock = t
@@ -119,8 +119,8 @@ func _run() -> void:
 			await get_tree().process_frame
 		var img := stage.get_texture().get_image()
 		if show_motes and tm._air != null:
-			for pop in tm._air.motes:
-				for m in (pop as Dictionary)["each"]:
+			for pop: Variant in tm._air.motes:
+				for m: Variant in (pop as Dictionary)["each"]:
 					var at: Dictionary = Effects.mote_at(pop, m, float(want))
 					var scr: Variant = Effects._screen(tm._air.stage, at["pos"])
 					print("air_look_probe:   mote at %s bright %.2f presence %.2f screen %s hidden %s" % [

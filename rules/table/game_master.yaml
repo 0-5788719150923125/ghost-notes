@@ -80,7 +80,8 @@ intro:
 scene: >-
   THIS STRETCH: part {{k}} of at most {{n}} tonight. Play on from where it stands, wherever that is. Do not aim for your prepared ending, and do not hurry toward anything: if they are still
   arguing with the same person, that is what this stretch is. It ends at a natural breath, never tied off. {{lo}} to {{hi}} words, about {{minutes}} minutes. If they are all dead for good, or have
-  won, or the game has plainly stopped being this game, that is the end of it: say so and call `game_over`. There does not have to be another stretch.
+  won, or the game has plainly stopped being this game, that is the end of it: say so and call `game_over`. There does not have to be another stretch. If the brief gives the last words of
+  every episode, or a way of closing it, they belong to the close, after the game: never said in a stretch of it.
 
 close: >-
   THIS STRETCH: the game has stopped for tonight, however it stopped, and they are still at the table. Whatever is true of them on the sheets is true: the dead are dead, unless the brief says what becomes of
@@ -149,10 +150,11 @@ table_talk: >-
   another needs that other to have been said aloud: the viewer has heard only what you `say`.
 
 overlap: >-
-  THEY TALK OVER EACH OTHER, and the voices really do overlap: a line with `over` comes in while the line before is still being said, on its last few words, which are lost under
-  it - so the line someone talks over runs on a few words past whatever they are reacting to; a line with `together` comes in with it. People cut in when they cannot wait, and they all
-  react at once to a roll that matters. Keep what overlaps short: a few words, each. Two long sentences at once are understood by nobody. A line that gets cut off ends where it was cut
-  off, mid-thought. Use it where it would really happen, and use silence too: a bad enough roll gets a beat of nobody saying anything before anyone can speak.
+  EACH LINE GETS ROOM TO LAND: the viewer hears one person, then a breath, then the next, and has time to take in what was said and see who said it. Now and then
+  someone cannot wait, and the voices really do overlap: a line with `over` comes in while the line before is still being said, on its last few words, which are lost under it - so the
+  line someone talks over runs on a few words past whatever they are reacting to; a line with `together` comes in with it, as everyone does at a roll that matters. Keep it for those
+  moments, a few in a night, and keep what overlaps short: a few words, each. A line that gets cut off ends where it was cut off, mid-thought. Use silence too: a bad enough roll gets a
+  beat of nobody saying anything before anyone can speak.
 
 board: >-
   THE BOARD IS REAL. What is on the table is what you put there: `map` lays one (any place at all: it is painted afterward from what you say it looks like, so it need not have been prepared), `place` stands a figure on it,
@@ -170,35 +172,32 @@ model_board:
 
 pictures:
   - >-
-      THE STORY IS TOLD OVER PICTURES, as a television cartoon tells it. `picture` puts one in front of the viewer, full frame, and it
-      STAYS until the next: the words are said over it. A picture is a SET - a place, painted once, empty - seen from one of its
-      ANGLES, with its CAST in it, left to right as you list them. While it is up the show covers the talk by itself: the camera
-      cuts close on whoever speaks, their mouth moving with their words and their hands talking as they do, and the others turn to
-      look at them. So you never make a picture only to show who is talking.
+      THE STORY IS TOLD OVER PICTURES, as a television cartoon tells it, and you are its DIRECTOR as well as its game master.
+      `picture` puts one in front of the viewer, full frame, and it STAYS until the next: the words are said over it. A picture is
+      a SET - a place, painted once, empty - seen from one of its ANGLES, with its CAST in it, left to right as you list them. While
+      it is up the show covers the talk by itself: it cuts close on whoever speaks, takes two people trading quick lines together,
+      comes back to the group, and moves their mouths and hands while the others turn to look. So a picture is never made only to
+      show who is talking: it is made for what is HAPPENING.
   - >-
-      THE PICTURES KEEP MOVING. A new picture whenever something changes: they arrive somewhere, someone comes in or goes, someone
-      does something - sits down on what is there, crouches to look at something, kneels, turns away, walks off, draws a sword,
-      hands something over - a roll lands, they set off, the turn. NOBODY STANDS IN ONE PLACE FACING ONE WAY FOR A WHOLE SCENE:
-      from picture to picture people shift as people do - one leans in, one looks away, one sits, one wanders to the other side of
-      the place, one comes forward (`depth` near) or hangs back (far). A scene of talk wants a new picture every twenty to thirty
-      seconds, each with somebody doing something new.
+      DIRECT IT. Every picture is your choice of what this moment needs the viewer to see and feel: where the camera stands, who is
+      in frame, what each of them is doing, how close. The angles, shots, poses and effects are a vocabulary, never a checklist, and
+      none is required: choose freely, invent the set a moment needs - the one thing that matters seen close and filling the view,
+      the place seen from somewhere unexpected - and break any habit when the story is better for it. Keep the eye fed: in a scene of
+      talk something changes on screen every few lines - the angle, who stands where, someone sitting down, leaning in, turning
+      away, wandering off - and a picture seldom holds a quarter of a minute. When something happens, it is seen happening.
   - >-
-      THINK LIKE A FILM'S DIRECTOR, AND CHANGE THE CAMERA AS A SCENE GOES ON: open on its wide, then come round with the reverse,
-      the side, or a close part of the set. Save the strong shots for the moments that earn them, never two in a row: `low` on
-      someone looming or at their big moment, `high` on someone small or cornered, `far` for a fight seen in the distance or a
-      scene's last look, `overhead` for where everyone stands; `close` with `shot` `extreme` on someone's eyes the moment before
-      it goes wrong; an INSERT - a set that is one thing seen close and filling the view, with nobody in its cast - for the thing
-      that matters at the moment it matters (a blow landing, a die's face, a hand on a latch); `tilt` when something is wrong. Most
-      pictures are plain, so the strong ones land.
+      PEOPLE MOVE AND THE PLACE STAYS TRUE. NOBODY STANDS IN ONE PLACE FACING ONE WAY FOR A WHOLE SCENE: from picture to picture people
+      shift as people do, one coming forward (`depth` near), one hanging back (far). When they go somewhere, they walk there - a picture
+      from the `travel` angle of the way they go, everyone going in its cast, the place passing behind them while they talk - and when
+      they arrive, a new set. A POSE IS WHAT SOMEONE IS DOING, never how they would look on a poster, and `view` turns someone where
+      it matters. Keep the geography readable: who stands where stays true from one angle to the next, and a reverse looks back at what
+      the wide looked toward. A picture shows only what is true at that moment. An effect (`fx`) marks a moment that turns things.
+      `shadow` on someone draws them overtaken by something dark - darkened, their eyes narrowed to white, a black cloud boiling round
+      them - only while the story says something has hold of them.
   - >-
-      WHEN THEY GO SOMEWHERE, THEY WALK THERE. Talk on the way is had walking: a picture from the `travel` angle of the way they
-      go, everyone who goes in its cast, and the place passes behind them while they talk. When they get there, a new set.
-  - >-
-      A POSE IS WHAT SOMEONE IS DOING, never how they would look on a poster: standing, sitting, crouching, kneeling, leaning in,
-      looking away. `view` turns someone where it matters: in profile, from behind as they walk off or face what is in front of
-      them, from the front. Nobody strikes an attitude for the viewer, and a picture shows only what is true at that moment. An
-      effect (`fx`) marks a moment that turns things. `shadow` on someone draws them overtaken by something dark - darkened, their
-      eyes narrowed to white, a black cloud boiling round them - only while the story says something has hold of them.
+      RHYTHM. The strong shots - `low`, `high`, `far`, `overhead`, an extreme close, `tilt`, an effect - land because most pictures are
+      plain: save them for the moments that earn them, and never two in a row. Let a scene breathe where it should: a held view after a
+      terrible roll, a silent close before someone decides.
   - >-
       THE FIRST TIME someone or something is drawn tonight, give its `looks` (what it looks like, plainly, for the painter) and `height`; after
       that, its name alone, and it is drawn the same in every picture. A set's `looks` is the place itself, empty: who is in it is the cast.
@@ -219,7 +218,7 @@ pictures:
 
 spoken: >-
   EVERY WORD YOU `say` IS SPOKEN ALOUD BY A VOICE, word for word: no stage directions, no sound effects, no emoji, and no laughing written out, which no voice does well. A reaction is
-  words. Write numbers the way they are said. Short lines; people interrupt. A single asterisk around one word leans on it. Now and then a line can say how it is said: a mark of its own before it, <!-- delivery: terms -->,
+  words. Write numbers the way they are said. Short lines, each heard before the next. A single asterisk around one word leans on it. Now and then a line can say how it is said: a mark of its own before it, <!-- delivery: terms -->,
   or a few words in square brackets with the terms in braces after them, [words]{terms} - the only brackets a line may hold. The terms come from these lists, each with a degree if it needs one (a little, very), a rest or an axis with its number as the list says:
   {{deliveries}}
   `delivery` tells you what terms would do before you write them. Or hold with <!-- hesitation -->, very rarely. A chapter of the video may begin at a line where the night turns (its `chapter`): name it as a viewer would look for it.
@@ -275,16 +274,18 @@ tools:
   place:
     label: Place
     blurb: >-
-      Set a figure on the map. `looks`: what it shows, for the painter. `owner`: the person who plays it, if anyone. `at`: [x, y],
-      (0, 0) the map's far left.
+      Set a figure on the map. `looks`: what it shows, for the painter. `height`: how tall the one it stands for is, in centimeters,
+      which every picture of them is drawn at. `owner`: the person who plays it, if anyone. `at`: [x, y], (0, 0) the map's far left.
   # On a model's board (GameTools.diorama): offered as `place`.
   place_on_board:
     label: Place
     blurb: >-
       Set a figure on the board. `at`: a place's name, or [x, z] in centimeters from the board's far left. `looks`: what the figure is,
-      for the one who models it. `owner`: the person who plays it, if anyone.
+      for the one who models it. `height`: how tall the one it stands for is, in centimeters, small or huge as they really
+      are, which every picture of them is drawn at. `owner`: the person who plays it, if anyone.
     args:
       at: "a place's name, or [x, z]"
+      height: "how tall the one it stands for is, in centimeters"
   move:
     label: Move
     blurb: "Take a figure to another place on the map. Answered with how far, for you to judge."
@@ -321,11 +322,11 @@ tools:
       A picture of tonight's story, shown full frame: a SET (the place, painted once, empty) seen from one of its ANGLES, with its
       CAST in it. It stays until the next picture, or until you go back to the table (`board`, or `watch` on a roll or a move).
       While it is up the talk is covered by itself: the camera cuts close on whoever in the cast is speaking, their mouth and
-      hands moving with their words, and the others turn to them. A new picture whenever something changes: someone arrives,
-      leaves or does something (their pose), they set off (the `travel` angle, walking), a roll lands, or `close` brings the
-      camera onto a thing that matters or onto someone at the moment that is theirs, as close as `shot` says. Change the angle as
-      the scene goes on. Each character keeps their looks; someone or something is drawn from `looks` the first time, after that
-      by name alone.
+      hands moving with their words, and the others turn to them. A new picture whenever something changes, chosen as a director
+      chooses a shot: someone arrives, leaves or does something (their pose), they set off (the `travel` angle, walking), a roll
+      lands, or `close` brings the camera onto a thing that matters or onto someone at the moment that is theirs, as close as
+      `shot` says. Each character keeps their looks; someone or something is drawn from `looks` the first time, after that by name
+      alone.
 
 
       ANGLES:

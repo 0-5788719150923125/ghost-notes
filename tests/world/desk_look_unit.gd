@@ -63,7 +63,7 @@ func _init() -> void:
 ## How many of [param things] (as the desk dressed them) stand within [param half] of the pad's middle, either way.
 func _near(things: Array, half: Vector2) -> int:
 	var n := 0
-	for t in things:
+	for t: Variant in things:
 		var p: Vector3 = ((t as Dictionary)["made"]["node"] as Node3D).position
 		if absf(p.x) < half.x and absf(p.z) < half.y:
 			n += 1
@@ -73,7 +73,7 @@ func _near(things: Array, half: Vector2) -> int:
 ## Where the things of a dressed desk ([param dressed], freed here) stand across, on average (meters, the pad's middle 0).
 func _mean_x(dressed: Dictionary) -> float:
 	var x := 0.0
-	for t in dressed["things"]:
+	for t: Variant in dressed["things"]:
 		x += ((t as Dictionary)["made"]["node"] as Node3D).position.x
 	var n := maxi((dressed["things"] as Array).size(), 1)
 	(dressed["root"] as Node).free()

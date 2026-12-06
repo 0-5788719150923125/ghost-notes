@@ -29,9 +29,11 @@ static func key_of(voice: String, meta: Dictionary, args: Dictionary) -> String:
 	return ctx.finish().hex_encode()
 
 
-## Where [param key]'s audio is kept (absolute), whether or not it is.
-static func wav_of(key: String) -> String:
-	return ProjectSettings.globalize_path(root).path_join(key) + ".wav"
+## Whether something is kept under [param key]: two looks at the disk, nothing read - [method find] reads it, on a worker
+## wherever a reading asks.
+static func has(key: String) -> bool:
+	var base := ProjectSettings.globalize_path(root).path_join(key)
+	return FileAccess.file_exists(base + ".wav") and FileAccess.file_exists(base + ".json")
 
 
 ## What is kept under [param key]: `{wav (absolute), out (the host's reply as it came, its `wav` this file)}`, {} for nothing.
@@ -44,6 +46,11 @@ static func find(key: String) -> Dictionary:
 		return {}
 	(out as Dictionary)["wav"] = base + ".wav"
 	return {"wav": base + ".wav", "out": out}
+
+
+## The host's reply kept under [param key] (its `wav` the file kept), {} for nothing.
+static func reply(key: String) -> Dictionary:
+	return find(key).get("out", {})
 
 
 ## [param wav] (the host's file for the request) and its reply [param out] kept under [param key] - copied, so its owner may

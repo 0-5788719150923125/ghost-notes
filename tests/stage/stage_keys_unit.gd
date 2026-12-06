@@ -43,7 +43,7 @@ func _initialize() -> void:
 	var g: Dictionary = tl["groups"][0]
 	var cam: Dictionary = {}
 	var verb: Dictionary = {}
-	for l in g["lanes"]:
+	for l: Variant in g["lanes"]:
 		if String(l["id"]) == "camera":
 			cam = (l["items"] as Array)[0]
 		if String(l["id"]) == "blue":
@@ -77,9 +77,10 @@ func _initialize() -> void:
 		"track": {"nominal": 4.0, "keys": [{"field": "look", "filter": "slip", "at": 2.0, "to": 0.9}]}}]}
 	var lane_ids: Array = ((Storyboard.timeline(lb)["groups"] as Array)[0]["lanes"] as Array).map(func(l: Dictionary) -> String: return String(l["id"]))
 	_ok(lane_ids.has("look"), "on the timeline it stands in lane \"look\" (%s)" % str(lane_ids))
-	board["sequence"][0]["track"]["keys"].append({"field": "actor.scale", "actor": "blue", "at": 4.0, "to": 0.6, "over": 1.0})
+	(board["sequence"][0]["track"]["keys"] as Array).append({"field": "actor.scale", "actor": "blue", "at": 4.0, "to": 0.6,
+		"over": 1.0})
 	var lanes: Dictionary = {}
-	for l in Storyboard.timeline(board)["groups"][0]["lanes"]:
+	for l: Variant in Storyboard.timeline(board)["groups"][0]["lanes"]:
 		lanes[String(l["id"])] = (l["items"] as Array).map(func(it: Dictionary) -> String: return String(it["label"]))
 	_ok((lanes.get("blue", []) as Array).has("blue.scale"), "it stands in its actor's lane, beside its verbs: %s" % str(lanes))
 	if _fails == 0:

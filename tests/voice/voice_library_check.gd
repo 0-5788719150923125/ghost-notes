@@ -79,7 +79,7 @@ func _kept() -> void:
 	var own := VoiceLibrary.OWN.duplicate()
 	own.sort()
 	_ok(keys == own, "a voice kept holds exactly who speaks and how (%s)" % str(keys))
-	for k in VoiceLibrary.ROOM:
+	for k: String in VoiceLibrary.ROOM:
 		_ok(not v.has(k), "the room's %s is kept" % k)
 	_ok(not v.has("kept"), "the name a row reads by is kept as part of the voice")
 	_ok(String(v["voice"]) == "kokoro" and int(v["speaker"]) == 3 and int(v["tone"]) == 2
@@ -100,7 +100,7 @@ func _kept() -> void:
 func _singing() -> void:
 	var old := _row()
 	var defaults := _row()
-	for k in VoiceLibrary.SINGING:
+	for k: String in VoiceLibrary.SINGING:
 		defaults[k] = VoiceLibrary.DEFAULTS[k]
 	_ok(VoiceLibrary.hash_of(old) == VoiceLibrary.hash_of(defaults), "a voice kept before it sang is another voice now")
 	var swaying := _row()
@@ -123,7 +123,7 @@ func _singing() -> void:
 func _hashes() -> void:
 	var h := VoiceLibrary.hash_of(_row())
 	var other := _row()
-	for k in VoiceLibrary.ROOM:
+	for k: String in VoiceLibrary.ROOM:
 		other[k] = 0.0
 	other["kept"] = "Another"
 	_ok(VoiceLibrary.hash_of(other) == h, "the same voice with another room hashes otherwise")
@@ -144,7 +144,7 @@ func _hashes() -> void:
 	# were apart (its own fields without them); one apart is another voice
 	var paused := _row().merged({"pause_sentence": 2.5, "pause_paragraph": 2.5}, true)
 	var before := VoiceLibrary.own_of(paused)
-	for k in ["vibrato", "vibrato_rate", "drift", "pause_sentence", "pause_paragraph", "double"]:
+	for k: String in ["vibrato", "vibrato_rate", "drift", "pause_sentence", "pause_paragraph", "double"]:
 		before.erase(k)
 	_ok(VoiceLibrary.hash_of(paused) == JSON.stringify(VoiceLibrary._canon(before), "", true).sha256_text().left(16),
 		"pauses at sentence and paragraph ends equal to the Pause at commas leave the voice as it was")
@@ -163,7 +163,7 @@ func _shelf(trashed: Array) -> void:
 	_ok(not got.is_empty() and String(got["name"]) == "Ada" and String(got["hash"]) == VoiceLibrary.hash_of(_row()),
 		"a voice kept is not read back by its name (%s)" % str(got))
 	_ok(_same(got.get("voice", {}), VoiceLibrary.own_of(_row())), "a voice read back is not the voice kept")
-	_ok(VoiceLibrary.names() == ["Ada"] and (VoiceLibrary.entries()[0] as Dictionary).has("voice"), "the shelf lists %s"
+	_ok(VoiceLibrary.names() == ["Ada"] and (VoiceLibrary.shelf.entries()[0] as Dictionary).has("voice"), "the shelf lists %s"
 		% str(VoiceLibrary.names()))
 	_ok(VoiceLibrary.kept_as(VoiceLibrary.hash_of(_row())) == "Ada" and VoiceLibrary.kept_as("0000") == "",
 		"a voice is not found as kept by its hash")
@@ -177,7 +177,7 @@ func _shelf(trashed: Array) -> void:
 	_ok(String(renamed.get("line", "")) == "the narrator, renamed" and is_equal_approx(float(renamed["voice"]["pace"]), 1.3),
 		"a voice renamed lost itself")
 	_ok(String(VoiceLibrary.read("Ada").get("name", "")) == "Ada Prime", "a voice renamed does not answer to its old name")
-	_ok(not FileAccess.file_exists(VoiceLibrary.dir().path_join("ada.json")), "the old name's file stayed")
+	_ok(not FileAccess.file_exists(VoiceLibrary.shelf.dir().path_join("ada.json")), "the old name's file stayed")
 	_ok(VoiceLibrary.keep(_row(1.4), "Ada Prime", "").is_empty() and String(VoiceLibrary.read("Ada").get("name", ""))
 		== "Ada Prime",
 		"a voice kept again forgot the old name it answers to")
@@ -211,7 +211,7 @@ func _bounded() -> void:
 	_ok(not name.is_empty(), "a wild file was refused: %s" % str(why))
 	var e := VoiceLibrary.read(name)
 	var v: Dictionary = e.get("voice", {})
-	_ok(String(e.get("file", "")).get_base_dir() == VoiceLibrary.dir() and not name.contains("\n") and name.length()
+	_ok(String(e.get("file", "")).get_base_dir() == VoiceLibrary.shelf.dir() and not name.contains("\n") and name.length()
 		<= VoiceLibrary.NAME_MOST,
 		"a name with a path in it was kept outside the shelf or long (%s)" % String(e.get("file", "")))
 	_ok(String(e.get("line", "")).length() <= VoiceLibrary.LINE_MOST and not String(e.get("line", "")).contains("\n"),
@@ -266,7 +266,7 @@ func _samples() -> void:
 	_ok(VoiceLibrary.sample("Ada Prime") == "" and asked == ["Ada Prime"], "a voice with no sample did not ask for one (%s)"
 		% str(asked))
 	var at := VoiceLibrary.sample_path(e["voice"])
-	_ok(at.get_base_dir() == VoiceLibrary.dir() and at.get_file() == VoiceLibrary.sound_of(e["voice"]) + ".wav",
+	_ok(at.get_base_dir() == VoiceLibrary.shelf.dir() and at.get_file() == VoiceLibrary.sound_of(e["voice"]) + ".wav",
 		"a sample is not kept beside its voice")
 	_write(at, "RIFF")
 	_ok(VoiceLibrary.sample("Ada Prime") == at and asked.size() == 1, "a sample made is not found")

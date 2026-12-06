@@ -131,7 +131,7 @@ func _run() -> void:
 static func fixture_show(library: String) -> Dictionary:
 	Library.root = library
 	var makes := {}
-	for role in FIXTURE_PROPS:
+	for role: Variant in FIXTURE_PROPS:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/%s.prop.json"
 			% FIXTURE_PROPS[role]))
 		if not (d is Dictionary):
@@ -169,7 +169,7 @@ static func episode_show(note: String, episode: String, library: String) -> Dict
 	DirAccess.make_dir_recursive_absolute(ThingLibrary.dir())
 	var makes: Dictionary = (doc.get("format", {}) as Dictionary).get("makes", {}) \
 		if (doc.get("format", {}) as Dictionary).get("makes") is Dictionary else {}
-	for role in makes:
+	for role: Variant in makes:
 		var name := String((makes[role] as Dictionary).get("kept", "")) if makes[role] is Dictionary else ""
 		var file := Manuscript.slug(name) + ".json"
 		if not name.is_empty() and FileAccess.file_exists(from.path_join(file)):
@@ -261,13 +261,14 @@ static func motion_ready(studio: Format) -> bool:
 		or not (studio.part(HandsPart) as HandsPart).clear_ready():
 		return false
 	for i in (studio.part(HandsPart) as HandsPart)._t0.size():
-		if (studio.part(HandsPart) as HandsPart)._t0[i] == INF or studio.part(HandsPart)._now \
-			< (studio.part(HandsPart) as HandsPart)._t0[i] - HandsPart.WAIT_AHEAD or studio.part(HandsPart)._now \
+		if (studio.part(HandsPart) as HandsPart)._t0[i] == INF or (studio.part(HandsPart) as HandsPart)._now \
+			< (studio.part(HandsPart) as HandsPart)._t0[i] - HandsPart.WAIT_AHEAD or (studio.part(HandsPart) as HandsPart)._now \
 			> (studio.part(HandsPart) as HandsPart)._t1[i]:
 			continue
 		if i >= (studio.part(HandsPart) as HandsPart)._made.size() or (studio.part(HandsPart) as HandsPart)._made[i] == null:
 			return false
-		if not bool(((studio.part(HandsPart) as HandsPart)._acts[i] as Dictionary)["timed"]) and studio.part(HandsPart)._now \
+		if not bool(((studio.part(HandsPart) as HandsPart)._acts[i] as Dictionary)["timed"]) \
+			and (studio.part(HandsPart) as HandsPart)._now \
 			- (studio.part(HandsPart) as HandsPart)._t0[i] \
 			> float(((studio.part(HandsPart) as HandsPart)._made[i] as Dictionary)["secs"]) - 1.0:
 			return false
@@ -282,14 +283,14 @@ static func said(f: Dictionary) -> String:
 	var one := ShowAudit.new()
 	one.add(f)
 	var things: Dictionary = f["things"]
-	for k in things:
+	for k: Variant in things:
 		var d: Dictionary = things[k]
 		var w: AABB = (d["xf"] as Transform3D) * (d["box"] as AABB)
 		lines.append("  %-11s middle %s  box %s .. %s%s%s"
 			% [k, str(((d["xf"] as Transform3D) * (d["box"] as AABB).get_center()).snappedf(0.001)),
 			str(w.position.snappedf(0.001)), str(w.end.snappedf(0.001)), "  held" if bool(d["held"]) else "", ""
 				if bool(d["shown"]) else "  hidden"])
-	for key in one._depth:
+	for key: Variant in one._depth:
 		if float(one._depth[key]) > 0.0:
 			lines.append("  %s %.1f cm into each other" % [String(key).replace("|", " and "), float(one._depth[key]) * 100.0])
 	return "\n".join(lines)

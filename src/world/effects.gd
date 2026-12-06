@@ -500,7 +500,9 @@ static func build(effects: Array, stage: Dictionary, seed: int) -> Air:
 			"burst":
 				air.bursts.append(_burst(fx, salt, air.root))
 			"drift":
-				air.drifts.append(Drifts.build(fx, stage, salt, air.root))
+				var pop := Drifts.build(fx, stage, salt, air.root)
+				air.drifts.append(pop)
+				air.drift_states.append(pop["state"])
 			"shafts":
 				shafts.append(fx)
 			"beams":
@@ -1339,6 +1341,7 @@ class Air:
 	var motes: Array = []
 	var bursts: Array = []
 	var drifts: Array = []              # what the wind carries ([Drifts])
+	var drift_states: Array[Drifts.State] = []    # ...as a frame poses them, one a drift
 	var wind := {}                      # the light's wind ([method Winds.plan]) when it wrote one, else {}: still air
 	var draft_wind := {}                # the wind that carries what has a draft ([method Effects.build]), and how much gets in
 	var draft_share := 0.0
@@ -1412,8 +1415,8 @@ class Air:
 			bm.set_shader_parameter("show_time", t)
 			bm.set_shader_parameter("air_carried", run)
 			bm.set_shader_parameter("air_vel", vel)
-		for d: Variant in drifts:
-			Drifts.tick(d, t)
+		for st in drift_states:
+			Drifts.tick(st, t)
 		var drafted := Vector3.ZERO
 		if _drafts:
 			var went := Winds.carried_by_breeze(draft_wind, t) * Effects.DRAFT_STEADY * draft_steady \

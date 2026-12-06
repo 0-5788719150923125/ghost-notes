@@ -66,7 +66,8 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	_rng.seed = 4242
-	for check in [_sanitize, _vocabulary, _noise, _window, _screens, _clouds, _birds, _lamps, _failing, _lightning, _built,
+	for check: Variant in [_sanitize, _vocabulary, _noise, _window, _screens, _clouds, _birds, _lamps, _failing, _lightning,
+		_built,
 		_shadows, _shade]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
@@ -126,10 +127,11 @@ func _sanitize() -> bool:
 	var lamps: Array = l["lamps"]
 	_ok(lamps.size() == Lights.MAX_LAMPS, "%d lamps kept, the cap is %d" % [lamps.size(), Lights.MAX_LAMPS])
 	var casting := 0
-	for lamp in lamps:
+	for lamp: Variant in lamps:
 		casting += 1 if bool((lamp as Dictionary)["shadows"]) else 0
 	_ok(casting == Lights.MAX_SHADOWED, "%d lamps cast, at most %d may" % [casting, Lights.MAX_SHADOWED])
-	for what in ["a laser", "north by northwest", "a chandelier", "dragon", "spotlight", "past %d screens" % Lights.MAX_SCREENS,
+	for what: Variant in ["a laser", "north by northwest", "a chandelier", "dragon", "spotlight", "past %d screens"
+		% Lights.MAX_SCREENS,
 		"lowered", "casts no shadows"]:
 		var said := false
 		for n in notes:
@@ -153,8 +155,8 @@ func _sanitize() -> bool:
 func _vocabulary() -> bool:
 	var text := Lights.describe()
 	var missing := PackedStringArray()
-	for reg in [Lights.SUNS, Lights.SCREENS, Lights.LATTICES, Lights.BIRDS, Lights.LAMPS, Lights.FROM]:
-		for k in reg:
+	for reg: Variant in [Lights.SUNS, Lights.SCREENS, Lights.LATTICES, Lights.BIRDS, Lights.LAMPS, Lights.FROM]:
+		for k: Variant in reg:
 			if not text.contains(String(k)):
 				missing.append(String(k))
 	_ok(missing.is_empty(), "the vocabulary leaves out: %s" % ", ".join(missing))
@@ -198,7 +200,7 @@ func _window() -> bool:
 	# the middle of the middle pane, a pane's width off in x (a bar lies on the middle line)
 	var pane := mid + Vector3(0.0, 0.0, 0.0)
 	var lit_near := 0
-	for dx in [-0.25, 0.25]:
+	for dx: Variant in [-0.25, 0.25]:
 		lit_near += 1 if Lights.sunlit(g, s, pane + Vector3(dx, 0.0, 0.0), 0.0) else 0
 	_ok(lit_near == 2, "the window's patch does not light the panes either side of its middle (%d of 2)" % lit_near)
 	_ok(not Lights.sunlit(g, s, mid + Vector3(2.5, 0.0, 0.0), 0.0)
@@ -221,8 +223,8 @@ func _window() -> bool:
 		"control: with nothing to fall through, not all the table is lit")
 	_ok(Lights.coverage(g, s, _seen(), 0.0) < 0.9, "a window lights nearly all the table: the wall shades nothing")
 	# the wall stands past everything on the sun's side, from every side
-	for from in [0.0, 60.0, 90.0, 150.0, 200.0, 270.0, 330.0]:
-		for h in [10.0, 40.0, 65.0]:
+	for from: Variant in [0.0, 60.0, 90.0, 150.0, 200.0, 270.0, 330.0]:
+		for h: Variant in [10.0, 40.0, 65.0]:
 			var lw := _light({"through": [{"name": "w", "kind": "window"}]}, {"from": from, "height": h})
 			var gw: Dictionary = _geom(lw)[0]
 			var n: Vector3 = gw["normal"]
@@ -241,7 +243,7 @@ func _screens() -> bool:
 	var seen := _seen()
 	var sun := {"look": "sun", "from": "right", "height": 50}
 	var s := Lights.sun_dir(Lights.sanitize({"sun": sun})["sun"])
-	for cover in [0.2, 0.5, 0.8]:
+	for cover: Variant in [0.2, 0.5, 0.8]:
 		var aw := _light({"through": [{"name": "a", "kind": "awning", "cover": cover, "sway": 0.0}]}, sun)
 		var lit := Lights.coverage(_geom(aw), s, seen, 0.0)
 		_ok(absf((1.0 - lit) - cover) < 0.06, "an awning asked to shade %.0f%% shades %.0f%%"
@@ -256,7 +258,7 @@ func _screens() -> bool:
 	var pts := PackedVector3Array()
 	for i in 600:
 		pts.append(Vector3(_rng.randf_range(-0.6, 0.6), 0.0, _rng.randf_range(-0.5, 0.3)))
-	for cover in [0.3, 0.7]:
+	for cover: Variant in [0.3, 0.7]:
 		var lv := _light({"through": [{"name": "l", "kind": "leaves", "cover": cover, "size": 8, "sway": 0.5}]}, sun)
 		var gl := _geom(lv)
 		var held := 1.0 - Lights.coverage(gl, s, pts, 0.0)
@@ -271,7 +273,7 @@ func _screens() -> bool:
 		moved += 1 if Lights.sunlit(gs, s, p, 0.0) != Lights.sunlit(gs, s, p, 3.0) else 0
 		unmoved += 1 if Lights.sunlit(gt, s, p, 0.0) != Lights.sunlit(gt, s, p, 3.0) else 0
 	_ok(moved > 20 and unmoved == 0, "leaves in a breeze moved %d points in 3 s, in still air %d" % [moved, unmoved])
-	for kind in ["fronds", "branches"]:
+	for kind: Variant in ["fronds", "branches"]:
 		var c := Lights.coverage(_geom(_light({"through": [{"name": "c", "kind": kind, "cover": 0.5}]}, sun)), s, pts, 0.0)
 		_ok(c > 0.25 and c < 0.75, "%s covering half let through %.0f%%" % [kind, c * 100.0])
 	# blinds let through about what they are open, inside the window
@@ -283,7 +285,7 @@ func _screens() -> bool:
 		inside.append(Vector3(_rng.randf_range(-0.3, 0.3), 0.0, _rng.randf_range(-0.25, 0.2)))
 	var through := Lights.coverage(_geom(bl), sl, inside, 0.0)
 	_ok(absf(through - 0.4) < 0.1, "blinds open 40%% let through %.0f%%" % (through * 100.0))
-	for pat in Lights.LATTICES:
+	for pat: Variant in Lights.LATTICES:
 		var la := _light({"through": [{"name": "x", "kind": "lattice", "size": [300, 300], "pattern": pat, "cell": 8,
 			"bars": 1.5}]}, low)
 		var c := Lights.coverage(_geom(la), sl, inside, 0.0)
@@ -302,7 +304,7 @@ func _clouds() -> bool:
 	for t in range(0, 600, 7):
 		steady = steady and absf(Lights.transmission(covered, float(t)) - tau0) < 1e-5
 	_ok(steady and tau0 < 0.6, "a covered sky does not hold the sun back steadily (%.2f)" % tau0)
-	for cover in [0.15, 0.5, 0.85]:
+	for cover: Variant in [0.15, 0.5, 0.85]:
 		var under := 0.0
 		var n := 0
 		for seed in 6:
@@ -348,7 +350,7 @@ func _birds() -> bool:
 		"birds": {"look": "gull", "every": 30, "flock": 3, "speed": 0.5}})["birds"] as Dictionary
 	var cs := Lights.crossings(birds, 99)
 	var first := []
-	for c in cs:
+	for c: Variant in cs:
 		if float((c as Dictionary)["t"]) < 3600.0:
 			first.append(c)
 	var mean := 3600.0 / maxf(float(first.size()), 1.0)
@@ -356,12 +358,12 @@ func _birds() -> bool:
 	_ok(str(Lights.crossings(birds, 99)) == str(cs), "the same seed gives other skies")
 	var over := 0
 	var flocks := 0
-	for c in first:
+	for c: Variant in first:
 		var d: Dictionary = c
 		var near := INF
 		var t := float(d["t"]) - 1.0
 		while t < float(d["t"]) + 1.0:
-			for b in Lights.birds_at(cs, "gull", t):
+			for b: Variant in Lights.birds_at(cs, "gull", t):
 				near = minf(near, ((b as Dictionary)["at"] as Vector2).length())
 			t += 0.02
 		over += 1 if near < 0.6 else 0
@@ -377,7 +379,7 @@ func _birds() -> bool:
 	var t2 := float(visit["t"])
 	while t2 < float(visit["t"]) + float(visit["dur"]):
 		var now := false
-		for b in Lights.birds_at(hc, "hawk", t2):
+		for b: Variant in Lights.birds_at(hc, "hawk", t2):
 			now = now or ((b as Dictionary)["at"] as Vector2).length() < 0.8
 		if now and not was:
 			passes += 1
@@ -419,7 +421,7 @@ func _lamps() -> bool:
 	var fitted: Array = []
 	var under: Array = []
 	var near := 0.0
-	for st in [0.1, 0.5, 1.0]:
+	for st: Variant in [0.1, 0.5, 1.0]:
 		var fire := Lights.build(Lights.sanitize({"lamps": [{"name": "fire", "look": "fire", "from": "right",
 			"strength": st}]}), stage, 7)
 		fire.fit(hot)
@@ -471,7 +473,7 @@ func _lamps() -> bool:
 
 ## An electric light is steady, and a failing one browns out ([method Lights._failing]).
 func _failing() -> bool:
-	for look in ["lamp", "hanging lamp", "street lamp", "fluorescent", "neon"]:
+	for look: Variant in ["lamp", "hanging lamp", "street lamp", "fluorescent", "neon"]:
 		var fk := Lights.flicker_of(Lights.sanitize({"lamps": [{"look": look}]})["lamps"][0], 6)
 		var steady := true
 		for i in 3600:
@@ -545,7 +547,7 @@ func _failing() -> bool:
 	_ok(float(Lights.flicker("lamp", fk, s0 + float(sg[0]) + 0.001)["bright"]) > 0.95,
 		"the control: a bulb went dark the moment the voltage sagged")
 	# a tube's bank loses one tube; a sign one stroke
-	for look in ["fluorescent", "neon"]:
+	for look: Variant in ["fluorescent", "neon"]:
 		var tf := Lights.flicker_of(Lights.sanitize({"lamps": [{"look": look, "failing": true, "every": 120}]})["lamps"][0], 7)
 		var parts := float(tf["parts"])
 		var low := 1.0
@@ -569,12 +571,12 @@ func _failing() -> bool:
 	for i in 400:
 		times.append(s0 - 0.2 + float(i) * 0.013)
 	var asked := {}
-	for t2 in times:
+	for t2: Variant in times:
 		asked[t2] = Lights.flicker("lamp", fk, t2)["bright"]
 	times.shuffle()
 	var again := Lights.flicker_of(lamp, 41)
 	var same := true
-	for t2 in times:
+	for t2: Variant in times:
 		same = same and is_equal_approx(float(Lights.flicker("lamp", again, t2)["bright"]), float(asked[t2]))
 	_ok(same, "a failing bulb asked out of order is not the bulb asked in order")
 	return true
@@ -798,7 +800,7 @@ func _built() -> bool:
 	for k in rig.suns.size():
 		# each sun: the window, its own copy of the leaves, every bird
 		_ok(int(per_sun[k]) == 2 + Lights.MAX_BIRDS, "sun %d casts %d screens and birds" % [k, int(per_sun[k])])
-	for l in rig.lamps:
+	for l: Variant in rig.lamps:
 		var node: Light3D = (l as Dictionary)["light"]
 		_ok((node.shadow_caster_mask & Lights.SCREEN_MASK) == 0, "a lamp casts with the sun's screens")
 	# the control: crisp screens alone - one sun, one caster each
@@ -880,7 +882,7 @@ func _shadows() -> bool:
 	_ok(String((cs[2] as Dictionary)["around"]) == "glow" and String((cs[3] as Dictionary)["by"]) == "sun",
 		"round a lamp, or by a lamp that casts no shadows: not settled (%s, %s)"
 			% [(cs[2] as Dictionary)["around"], (cs[3] as Dictionary)["by"]])
-	for what in ["teapot", "wobble", "\"dim\" is not a lamp that casts", "past %d shadows" % Lights.MAX_CASTERS,
+	for what: Variant in ["teapot", "wobble", "\"dim\" is not a lamp that casts", "past %d shadows" % Lights.MAX_CASTERS,
 		"path needs two"]:
 		var said := false
 		for n in notes:
@@ -899,7 +901,7 @@ func _shadows() -> bool:
 		{"parts": [{"shape": "tube", "path": [[0, 0, 0], [30, 0, 0]], "radius": 1}],
 			"copies": {"around": {"count": 6}}}]}]})["shadows"][0]["parts"])
 	var angles := {}
-	for m in arms.slice(1):
+	for m: Variant in arms.slice(1):
 		var at: Vector3 = ((m as Dictionary)["xform"] as Transform3D).origin
 		angles[snappedf(rad_to_deg(atan2(at.z, at.x)), 1.0)] = true
 	_ok(arms.size() == 7 and angles.size() == 6, "a hoop and six arms round it built as %d parts at %d angles"
@@ -959,7 +961,7 @@ func _shadows() -> bool:
 	_ok(outlines.size() == 2 and Lights.in_outlines(outlines, under) and not Lights.in_outlines(outlines, between),
 		"two beams' outlines do not leave the sun between them (%d outlines)" % outlines.size())
 	var all_pts := PackedVector2Array()
-	for o in outlines:
+	for o: Variant in outlines:
 		all_pts.append_array(o)
 	_ok(Geo.has_point(Geometry2D.convex_hull(all_pts), between),
 		"control: one outline round both does not take in the sun between them")
@@ -1006,14 +1008,14 @@ func _shadows() -> bool:
 	root.add_child(rig.root)
 	var cast_meshes := 0
 	var wrong := 0
-	for c in rig.casters:
+	for c: Variant in rig.casters:
 		for n in ((c as Dictionary)["pivot"] as Node).find_children("*", "MeshInstance3D", true, false):
 			cast_meshes += 1
 			var mi := n as MeshInstance3D
 			wrong += 0 if mi.layers == Lights.CASTER_LAYER and mi.cast_shadow \
 				== GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY else 1
 	_ok(cast_meshes > 0 and wrong == 0, "%d of %d shadow parts are drawn or off their layer" % [wrong, cast_meshes])
-	for lp in rig.lamps:
+	for lp: Variant in rig.lamps:
 		_ok((((lp as Dictionary)["light"] as Light3D).shadow_caster_mask & Lights.CASTER_LAYER) != 0,
 			"a lamp does not cast with the shadows out of the shot")
 	rig.release()

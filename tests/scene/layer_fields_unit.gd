@@ -18,14 +18,14 @@ var _fails: Array = []
 
 
 func _initialize() -> void:
-	for key in Layer.REGISTRY:
+	for key: Variant in Layer.REGISTRY:
 		var rows: Dictionary = Layer.fields_of(key)
 		var own: Dictionary = (Layer.REGISTRY[key] as GDScript).get("FIELDS")
 		if rows.keys().front() != "z" or rows.size() != own.size() + Layer.Base.COMMON.size():
 			_fails.append("%s: fields_of gave %s - not the shared rows and then its own" % [key, rows.keys()])
 			continue
 		var told := {}
-		for k in rows:
+		for k: Variant in rows:
 			var row: Dictionary = rows[k]
 			if not (row.has("label") and row.has("type") and row.has("blurb")):
 				_fails.append("%s.%s: a row with no label, type or blurb" % [key, k])
@@ -43,7 +43,7 @@ func _initialize() -> void:
 		_fails.append("control: a key no layer has did not get the shared rows alone")
 	if _frame(Layer.make("snow", _rng(7))) == _frame(Layer.make("snow", _rng(7), {"count": 7})):
 		_fails.append("control: a snow told 7 flakes drew the same frame as one told nothing - the comparison cannot fail")
-	for f in _fails:
+	for f: Variant in _fails:
 		printerr("FAIL: ", f)
 	print("layer_fields_unit: %s" % ("ALL OK" if _fails.is_empty() else "%d FAILED" % _fails.size()))
 	quit(0 if _fails.is_empty() else 1)
@@ -82,12 +82,12 @@ func _text(v: Variant) -> String:
 		return (v as Object).get_class()
 	if v is Array:
 		var parts := PackedStringArray()
-		for x in v:
+		for x: Variant in v:
 			parts.append(_text(x))
 		return "[%s]" % ", ".join(parts)
 	if v is Dictionary:
 		var parts := PackedStringArray()
-		for k in v:
+		for k: Variant in v:
 			parts.append("%s: %s" % [str(k), _text(v[k])])
 		return "{%s}" % ", ".join(parts)
 	return var_to_str(v)

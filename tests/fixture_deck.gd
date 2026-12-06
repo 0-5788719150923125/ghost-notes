@@ -27,7 +27,7 @@ static func section() -> String:
 	var out := PackedStringArray(["## Cards", "", "### Major Arcana", ""])
 	for i in MAJORS.size():
 		out.append("- %s. %s: the meaning of %s. Reversed: its shadow." % [ROMAN[i], MAJORS[i], MAJORS[i]])
-	for s in SUITS:
+	for s: String in SUITS:
 		out.append_array(["", "### " + String(s), ""])
 		for r in RANKS.size():
 			var name := "%s of %s" % [RANKS[r], s]

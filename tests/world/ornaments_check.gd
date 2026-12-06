@@ -115,7 +115,7 @@ func _library() -> void:
 		and DirAccess.dir_exists_absolute(OrnamentLibrary.folder("Fine scrolls"))
 			and not DirAccess.dir_exists_absolute(OrnamentLibrary.folder(a)),
 		"renamed, its folder moves with it")
-	_ok(OrnamentLibrary.remove(b).is_empty() and OrnamentLibrary.find(b).is_empty(), "removed, it goes")
+	_ok(OrnamentLibrary.shelf.remove(b).is_empty() and OrnamentLibrary.find(b).is_empty(), "removed, it goes")
 
 
 func _part_of(orn: Dictionary) -> Dictionary:

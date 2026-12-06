@@ -32,7 +32,7 @@ static func sings(v: Dictionary) -> bool:
 ## Every kept voice that can sing, by name ([method summary]).
 static func kept() -> Dictionary:
 	var out := {}
-	for e: Variant in VoiceLibrary.entries():
+	for e: Variant in VoiceLibrary.shelf.entries():
 		var v: Dictionary = (e as Dictionary).get("voice", {})
 		if sings(v):
 			out[String(e["name"])] = summary(v)

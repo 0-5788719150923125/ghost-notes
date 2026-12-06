@@ -119,7 +119,7 @@ func _run() -> void:
 	for _r in 400:
 		if a._next >= n:
 			break
-		for id in a._req.keys():
+		for id: Variant in a._req.keys():
 			a.take(int(id), {"wav": files[int(a._req[id])], "sample_rate": SR, "tokens": []})
 		await _settle(a)
 	_ok(a._next == n, "%d of %d sentences joined" % [a._next, n])
@@ -136,7 +136,7 @@ func _run() -> void:
 	var s: Dictionary = _ed._cast.cfg_of(Manuscript.NARRATOR)
 	var seam := int(Delivery.seam_gap_of(s) * SR)
 	var spoken := 0
-	for v in sizes:
+	for v: Variant in sizes:
 		spoken += int(v)
 	var whole := spoken + (n - 1) * seam + SR
 	_ok(a._join.frames == whole, "the audition joined %d frames, not %d of sentences, %d seams of %d and a second of tail"
@@ -192,7 +192,7 @@ func _run() -> void:
 	var kept_plan: Array = ReadingPlan.make(line, "", _ed._plan_ask(line))["chunks"]
 	_ed.audition_chunks(kept_plan, Manuscript.NARRATOR)
 	_ed._stop_test()
-	for c in kept_plan:
+	for c: Variant in kept_plan:
 		TakeCache.put(_ed.take_key(cfg, _ed._request_args(cfg, c)), _wav(200, int(SR * 0.4)), {"sample_rate": SR, "tokens": []})
 	var kept_from := _host.asked.size()
 	_ed.audition_chunks(kept_plan, Manuscript.NARRATOR)
@@ -206,10 +206,10 @@ func _run() -> void:
 	# is done, a later take already in goes, and the stream asks nothing while Test plays
 	var st := _ed._stream
 	st.chunks = [{}, {}, {}, {}, {}, {}]
-	st._req_chunk = {700: {"idx": 3, "epoch": st._epoch, "sent": 0}, 701: {"idx": 4, "epoch": st._epoch, "sent": 0}}
+	st._req_chunk = {700: _asked(3, st._epoch), 701: _asked(4, st._epoch)}
 	st._in_flight = 2
 	st._next_to_request = 5
-	st._ready_takes = [{"index": 2}, {"index": 4}]
+	st._ready_takes.assign([_take(2), _take(4)])
 	_host.cancelled = []
 	_ed._on_test()
 	var held := _host.asked.size()
@@ -219,8 +219,8 @@ func _run() -> void:
 	_ok(let == [700, 701] and st._req_chunk.is_empty() and st._in_flight == 0,
 		"Test left the reading's sentences in the host's line (%s let go)" % [let])
 	_ok(st._next_to_request == 3, "the reading would ask again from sentence %d, not its first let go (3)" % st._next_to_request)
-	_ok(st._ready_takes.map(func(t: Dictionary) -> int: return int(t["index"])) == [2],
-		"control: the takes kept were %s, not the one before the first let go" % [st._ready_takes])
+	var kept: Array = st._ready_takes.map(func(t: ReadingStream.Take) -> int: return t.index)
+	_ok(kept == [2], "control: the takes kept were %s, not the one before the first let go" % [kept])
 	_ok(_host.asked.size() == held, "the reading asked the host %d times while Test played" % (_host.asked.size() - held))
 	_ed._stop_test()
 	_host.cancelled = []
@@ -228,7 +228,7 @@ func _run() -> void:
 	st.yield_host()
 	_ok(_host.cancelled.is_empty() and st._next_to_request == 5,
 		"control: with nothing of the reading's in line, Test cancelled %s" % [_host.cancelled])
-	st._ready_takes = []
+	st._ready_takes.clear()
 	st.chunks = []
 	# Test pauses a show playing where it is, and never ends it: a reading on the stream stays there
 	var calls: Array = []
@@ -253,11 +253,11 @@ func _run() -> void:
 	if _fails.is_empty():
 		print("audition_check: ALL OK")
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("audition_check: FAIL - ", f)
 		print("audition_check: %d FAILED" % _fails.size())
 	# what a failing audition left behind goes too: the takes stand in for the host's
-	for f in files:
+	for f: Variant in files:
 		if FileAccess.file_exists(f):
 			Files.remove(f)
 	_ed._panel.queue_free()
@@ -291,3 +291,18 @@ func _settle(a: ReadingAudition) -> void:
 func _ok(cond: bool, msg: String) -> void:
 	if not cond:
 		_fails.append(msg)
+
+
+## A sentence the stream asked the host for: chunk [param idx], in [param epoch].
+func _asked(idx: int, epoch: int) -> ReadingStream.Asked:
+	var a := ReadingStream.Asked.new()
+	a.idx = idx
+	a.epoch = epoch
+	return a
+
+
+## A take read and waiting: chunk [param idx]'s.
+func _take(idx: int) -> ReadingStream.Take:
+	var t := ReadingStream.Take.new()
+	t.index = idx
+	return t

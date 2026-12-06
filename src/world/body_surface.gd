@@ -108,7 +108,7 @@ static func shake(hits: Array, n: int, row: Array) -> PackedFloat32Array:
 
 
 ## As the work's frame begins at show time [param t] ([param solver] false): each rig a stroke or a tap sways swayed as the
-## hands' acts sway it then ([method HandsWork.hold_at]'s `shake`).
+## hands' acts sway it then ([method HandsWork.shake_at]).
 func work_tick(t: float, solver: bool) -> void:
 	var by := hands_work
 	if solver or by == null:
@@ -116,7 +116,7 @@ func work_tick(t: float, solver: bool) -> void:
 	var sv := by.set_view()
 	if sv.stood.is_empty():
 		return
-	sway(sv.stood, sv.things, by.hold_at(t)["shake"])
+	sway(sv.stood, sv.things, by.shake_at(t))
 
 
 ## Each rig a stroke or a tap sways ([param things]' `shakes`) on set [param stood], swayed by [param by] (`{role: radians}`)

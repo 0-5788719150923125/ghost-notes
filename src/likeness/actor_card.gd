@@ -669,7 +669,7 @@ func _build() -> void:
 	_body.add_child(_sources)
 
 	_steps = ActorPipeline.new(String(Registry.field(Components.REGISTRY, KEY, "label", "Actor")), ActorSteps.ORDER, self,
-		_generate, _pipeline_line, "Make every step that is missing or stale, in order: the survey takes about a quarter of the footage's length in CPU, the rest a few minutes, and the audit the labeler's quota.")
+		_generate, _pipeline_line)
 	_steps.said.connect(_say)
 	_steps.before_start = func() -> void:
 		if _builder != null:

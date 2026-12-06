@@ -109,7 +109,7 @@ func _laid(thing: String, part: String) -> Dictionary:
 		"size": [21.4, 29.0], "material": "canary paper", "joint": {"kind": "free"}, "loose": true}]}]
 	var safe := Props.sanitize({"things": things, "materials": prop["materials"]}, [])
 	var spec: Dictionary = {}
-	for t in safe["things"]:
+	for t: Variant in safe["things"]:
 		if String((t as Dictionary)["name"]) == thing:
 			spec = t
 	var b := Props.build(spec, safe["materials"], 5)
@@ -144,7 +144,7 @@ func _shoot(laid: Dictionary, shadowed: bool) -> Image:
 	vp.size = Vector2i(W, H)
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	for key in WorldStage.STAGE:
+	for key: Variant in WorldStage.STAGE:
 		vp.set(key, WorldStage.STAGE[key])
 	get_root().add_child(vp)
 	var world := Node3D.new()
@@ -195,7 +195,7 @@ func _shoot(laid: Dictionary, shadowed: bool) -> Image:
 		Vector3(box.end.x, box.end.y, box.end.z), Vector3(box.position.x, box.end.y, box.end.z)]
 	var mid := box.get_center()
 	var region := PackedVector2Array()
-	for c in corners:
+	for c: Variant in corners:
 		region.append(cam.unproject_position((c as Vector3).lerp(Vector3(mid.x, box.end.y, mid.z), INSET)))
 	laid["region"] = region
 	world.remove_child(m._root3)

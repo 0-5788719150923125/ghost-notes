@@ -69,7 +69,7 @@ func _read() -> String:
 ## The turn that ended landed: its draft, where it changed the element, kept as a version and put in the element's place.
 func _land() -> void:
 	error = ""
-	var last: Dictionary = chat.turns.back() if not chat.turns.is_empty() else {}
+	var last := last_turn()
 	var said_error := String(last.get("error", ""))
 	var now := _element()
 	var base := now if not now.is_empty() else _from

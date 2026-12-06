@@ -69,13 +69,13 @@ func _depth(stage: Dictionary, p: Vector3) -> float:
 func _marked(moments: Array, which: Variant) -> Array:
 	var w: Variant = (_clean([{"kind": "burst", "look": "stars", "on": "reveal", "which": which}])[0] as Dictionary)["which"]
 	var out: Array = []
-	for m in Effects.picked(moments, w):
+	for m: Variant in Effects.picked(moments, w):
 		out.append(float((m as Dictionary)["t"]))
 	return out
 
 
 func _run() -> void:
-	for check in [_sanitize, _vocabulary, _motes, _flies, _bursts, _homes, _floors, _built]:
+	for check: Variant in [_sanitize, _vocabulary, _motes, _flies, _bursts, _homes, _floors, _built]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("effects_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -102,7 +102,7 @@ func _sanitize() -> bool:
 		crowd.append({"kind": "motes", "look": "ember", "where": "over the cloth", "count": 40})
 	var motes := 0
 	var kept := _clean(crowd)
-	for m in kept:
+	for m: Variant in kept:
 		motes += int(m["count"])
 	_ok(kept.size() <= Effects.MAX_EFFECTS and motes <= Effects.MAX_MOTES_ALL, "%d effects with %d motes were kept"
 		% [kept.size(), motes])
@@ -131,7 +131,7 @@ func _sanitize() -> bool:
 
 func _vocabulary() -> bool:
 	var text := Effects.describe({"here": "a place"}, {"now": "a moment"})
-	for k in Effects.KINDS.keys() + Effects.MOTES.keys() + Effects.BURSTS.keys():
+	for k: Variant in Effects.KINDS.keys() + Effects.MOTES.keys() + Effects.BURSTS.keys():
 		_ok(text.contains("- %s:" % k), "the vocabulary does not name %s" % k)
 	_ok(text.contains("- \"here\": a place") and text.contains("- \"now\": a moment"),
 		"the vocabulary does not name the host's places and moments")
@@ -229,8 +229,8 @@ func _motes() -> bool:
 	var away_out := 0
 	var aways := 0
 	var away_deep := 0
-	for m in pix["each"]:
-		for t in [0.0, 13.7, 61.2]:
+	for m: Variant in pix["each"]:
+		for t: Variant in [0.0, 13.7, 61.2]:
 			var a := Effects.mote_at(pix, m, t)
 			var b := Effects.mote_at(pix, m, t)
 			same = same and a["pos"] == b["pos"] and a["bright"] == b["bright"]
@@ -265,8 +265,8 @@ func _motes() -> bool:
 	_ok(rises > ys.size() * 0.7 and ys[ys.size() - 1] <= box.end.y + 1e-3,
 		"an ember does not rise through its region and round (%d of %d steps up)" % [rises, ys.size()])
 	var under := 0
-	for pop in air.motes:
-		for m in (pop as Dictionary)["each"]:
+	for pop: Variant in air.motes:
+		for m: Variant in (pop as Dictionary)["each"]:
 			for i in 50:
 				under += 1 if (Effects.mote_at(pop, m, float(i) * 1.7)["pos"] as Vector3).y \
 					< float((pop as Dictionary)["floor"]) - 1e-4 else 0
@@ -299,8 +299,8 @@ func _flies() -> bool:
 	# a hover is a fraction of a second, and the plan loops without a jump
 	var longest := 0.0
 	var loops := true
-	for pop in [air.motes[0], air.motes[2]]:
-		for m in (pop as Dictionary)["each"]:
+	for pop: Variant in [air.motes[0], air.motes[2]]:
+		for m: Variant in (pop as Dictionary)["each"]:
 			var times: PackedFloat32Array = m["zt"]
 			var kinds: PackedByteArray = m["zk"]
 			for i in kinds.size():
@@ -319,7 +319,7 @@ func _flies() -> bool:
 	var samples := 0
 	var far: Dictionary = air.motes[2]
 	var body := float(fx[2]["size"]) * 0.001
-	for m in far["each"]:
+	for m: Variant in far["each"]:
 		for i in 1200:
 			var a := Effects.mote_at(far, m, float(i) * 0.25)
 			samples += 1
@@ -361,7 +361,7 @@ func _flight(pop: Dictionary) -> Dictionary:
 	var turns := 0
 	var halves := 0
 	var still := 0
-	for m in pop["each"]:
+	for m: Variant in pop["each"]:
 		var ps: Array = []
 		for i in 3601:
 			ps.append(Effects.mote_at(pop, m, float(i) * dt)["pos"])
@@ -389,7 +389,7 @@ func _bursts() -> bool:
 	var inside := 0
 	var early := 0
 	var near := 0
-	for p in a:
+	for p: Variant in a:
 		var born := float((p as Dictionary)["born"])
 		inside += 1 if born >= 10.0 and born <= 11.0 else 0
 		early += 1 if born < 10.3 else 0
@@ -484,18 +484,18 @@ func _floors() -> bool:
 	var bare_into := 0
 	var step := 0.0
 	var bare_step := 0.0
-	for pop in air.motes:
+	for pop: Variant in air.motes:
 		var lit := bool(((pop as Dictionary)["fx"] as Dictionary)["light"])
 		var bare := (pop as Dictionary).duplicate()
 		bare["under"] = []
-		for m in (pop as Dictionary)["each"]:
+		for m: Variant in (pop as Dictionary)["each"]:
 			var last := Vector3.INF
 			var bare_last := Vector3.INF
 			for i in 2400:
 				var t := float(i) / 30.0
 				var p: Vector3 = Effects.mote_at(pop, m, t)["pos"]
 				var q: Vector3 = Effects.mote_at(bare, m, t)["pos"]
-				for o in stage["occluders"]:
+				for o: Variant in stage["occluders"]:
 					var b: AABB = o
 					if p.x > b.position.x and p.x < b.end.x and p.z > b.position.z and p.z < b.end.z:
 						into += 1 if p.y < b.end.y else 0
@@ -516,7 +516,7 @@ func _floors() -> bool:
 	var fog := INF
 	for i in 40:
 		air.tick(float(i) * 1.3)
-		for l in (air.motes[0] as Dictionary)["lights"]:
+		for l: Variant in (air.motes[0] as Dictionary)["lights"]:
 			var light: OmniLight3D = (l as Dictionary)["light"]
 			var d := Effects.LIT_CLEAR
 			var fall := pow(maxf(1.0 - pow(d / light.omni_range, 4.0), 0.0), 2.0) * pow(d, -light.omni_attenuation)

@@ -186,10 +186,10 @@ func _init() -> void:
 ## happily while "asterisk" was still being spoken at both ends of the line.
 func _markup() -> int:
 	var bad := 0
-	for c in MARKUP:
+	for c: Variant in MARKUP:
 		var got: Array = []
-		for s in Phonemes.parse(TextNorm.normalize(String(c[0]))):
-			for w in s:
+		for s: Variant in Phonemes.parse(TextNorm.normalize(String(c[0]))):
+			for w: Dictionary in s:
 				var t := String(w.get("text", "")).to_lower().strip_edges()
 				if not t.is_empty():
 					got.append(t)
@@ -208,11 +208,11 @@ func _markup() -> int:
 ## subtitle fault first.
 func _normalize() -> int:
 	var bad := 0
-	for c in NORMALIZE:
+	for c: Variant in NORMALIZE:
 		var said: Array = []
 		var seen: Array = []
-		for s in Phonemes.parse(TextNorm.normalize(String(c[0]))):
-			for w in s:
+		for s: Variant in Phonemes.parse(TextNorm.normalize(String(c[0]))):
+			for w: Dictionary in s:
 				said.append(String(w.get("text", "")))
 				seen.append(String(w.get("display", w.get("text", ""))))
 		var got_said := " ".join(PackedStringArray(said))
@@ -232,11 +232,11 @@ func _normalize() -> int:
 ## How the words are DIVIDED, which the voice never sees - it is what the karaoke draws.
 func _grouping() -> int:
 	var bad := 0
-	for c in GROUPING:
+	for c: Variant in GROUPING:
 		var got: Array = []
-		for sent in Phonemes.parse(TextNorm.normalize(String(c[0]))):
+		for sent: Variant in Phonemes.parse(TextNorm.normalize(String(c[0]))):
 			var line: Array = []
-			for w in sent:
+			for w: Dictionary in sent:
 				line.append(String(w.get("display", w.get("text", ""))))
 			got.append(" ".join(PackedStringArray(line)))
 		if got != (c[1] as Array):
@@ -249,7 +249,7 @@ func _grouping() -> int:
 
 func _run(label: String, cases: Array) -> int:
 	var bad := 0
-	for c in cases:
+	for c: Variant in cases:
 		var got := _phones_for(String(c[0]), String(c[1]))
 		var want := _bare(String(c[2]))
 		if got != want:
@@ -262,10 +262,10 @@ func _run(label: String, cases: Array) -> int:
 ## Whether each word is pinned (`literal`: ghost's own phones beat eSpeak's on the neural path).
 func _pinned() -> int:
 	var bad := 0
-	for c in PINNED:
+	for c: Variant in PINNED:
 		var got := "<not found>"
-		for s in Phonemes.parse(TextNorm.normalize(String(c[0]))):
-			for w in s:
+		for s: Variant in Phonemes.parse(TextNorm.normalize(String(c[0]))):
+			for w: Dictionary in s:
 				if String(w.get("text", "")).to_lower().strip_edges() == String(c[1]):
 					got = str(bool(w.get("literal", false)))
 		if got != str(bool(c[2])):
@@ -290,11 +290,11 @@ func _bare(spec: String) -> String:
 ## Runs the REAL path - TextNorm then Phonemes.parse - so folding and tokenization
 ## are exercised too (a quoted "Hmm," reaching the table at all was itself a bug).
 func _phones_for(text: String, target: String) -> String:
-	for s in Phonemes.parse(TextNorm.normalize(text)):
-		for w in s:
+	for s: Variant in Phonemes.parse(TextNorm.normalize(text)):
+		for w: Dictionary in s:
 			if String(w.get("text", "")).to_lower().strip_edges() == target:
 				var out: Array = []
-				for p in w.get("phones", []):
+				for p: Variant in w.get("phones", []):
 					out.append(String(p))
 				return " ".join(out)
 	return "<not found>"

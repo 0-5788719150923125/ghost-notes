@@ -68,7 +68,7 @@ func _ready() -> void:
 	KeptVersions.root_aside = HOME
 	Library.root = HOME + "/library"
 	Library.discard = Files.remove_tree
-	DeliveryLibrary.version += 1
+	DeliveryLibrary.shelf.changed()
 	_ed = ReadingPanel.new()
 	_ed._build_panel()
 	_ed.walk = TextWalk.new()
@@ -105,7 +105,7 @@ func _ok(cond: bool, msg: String) -> void:
 
 func _rows() -> Dictionary:
 	var out := {}
-	for r in _card._deliveries.rows():
+	for r: Variant in _card._deliveries.rows():
 		out[String((r as Dictionary)["key"])] = r
 	return out
 
@@ -113,14 +113,14 @@ func _rows() -> Dictionary:
 ## Every word of the script as planned now, with its token: [[text, token]].
 func _words(text := SCRIPT) -> Array:
 	var out: Array = []
-	for c in ReadingPlan.make(text, "", _ed._plan_ask(text))["chunks"]:
-		for t in (c as Dictionary)["tokens"]:
+	for c: Variant in ReadingPlan.make(text, "", _ed._plan_ask(text))["chunks"]:
+		for t: Variant in (c as Dictionary)["tokens"]:
 			out.append([String((t as Dictionary)["text"]), t])
 	return out
 
 
 func _token(word: String, text := SCRIPT) -> Dictionary:
-	for w in _words(text):
+	for w: Variant in _words(text):
 		if String(w[0]) == word:
 			return w[1]
 	return {}
@@ -134,9 +134,10 @@ func _run() -> void:
 	_ok(rows.has("drawn") and rows.has("held") and rows.has("excited") and String(rows["excited"]["group"]) == "script",
 		"the list does not hold what the script says: %s" % str(rows.keys()))
 	_ok(not rows.has("sad") and not rows.has("building"), "the list holds what the script never says (control)")
-	_ok(rows.has("giddy2") and String(rows["giddy2"].get("line", "")).begins_with("defined in the script")
+	_ok(rows.has("giddy2") and String((rows["giddy2"] as Dictionary).get("line", "")).begins_with("defined in the script")
 			and (rows["giddy2"]["verbs"] as Array).is_empty(), "a name the script defines is not listed as the script's")
-	_ok(bool(rows["excited"]["on"]) and not rows["excited"].has("remove_tip"), "a delivery the script says can be taken off")
+	_ok(bool(rows["excited"]["on"]) and not (rows["excited"] as Dictionary).has("remove_tip"),
+		"a delivery the script says can be taken off")
 	# set aside, and back
 	var moved := _token("laughed").get("x", {}) as Dictionary
 	_ok(not moved.is_empty(), "excited moves nothing before it is set aside (control): %s" % str(moved))
@@ -204,20 +205,18 @@ func _run() -> void:
 	_host.asked.clear()
 	lab._play("said")
 	var said_tokens: Array = []
-	for a in _host.asked:
+	for a: Variant in _host.asked:
 		said_tokens.append_array(((a as Dictionary)["params"] as Dictionary).get("tokens", []))
 	_ok(said_tokens.any(func(t: Dictionary) -> bool: return t.has("acts")), "As said does not ask the host with the delivery on its words")
-	lab._process(0.0)
 	_ok(_ed.testing() and lab._said_b.text == "As said ■" and lab._plain_b.text == "Plain", "As said does not say it is playing")
 	var asked_said := _host.asked.size()
 	lab._play("said")
-	lab._process(0.0)
 	_ok(not _ed.testing() and lab._said_b.text == "As said" and _host.asked.size() == asked_said,
 		"As said pressed again does not stop it")
 	_host.asked.clear()
 	lab._play("plain")
 	var plain_tokens: Array = []
-	for a in _host.asked:
+	for a: Variant in _host.asked:
 		plain_tokens.append_array(((a as Dictionary)["params"] as Dictionary).get("tokens", []))
 	_ok(not plain_tokens.is_empty() and plain_tokens.all(func(t: Dictionary) -> bool: return not t.has("acts") and not t.has("x")),
 		"Plain asks the host with a delivery on its words")
@@ -231,12 +230,13 @@ func _run() -> void:
 		"a designer's version is not its own")
 	_ok(sec.act("drawn", "version:0").is_empty() and absf(float(lab.spec_now()["axes"]["rate"][0][1]) - 1.2) < 0.01,
 		"the first version picked again is not said so")
-	_ok(DeliveryDesign.landed(DeliveryDesign.text_of(theirs)).get("spec", {}).get("axes", {}).has("rate")
+	_ok(((DeliveryDesign.landed(DeliveryDesign.text_of(theirs)).get("spec", {}) as Dictionary).get("axes",
+		{}) as Dictionary).has("rate")
 			and DeliveryDesign.landed("{ not json").has("error")
 			and (DeliveryDesign.landed('{"axes": {"wobble": [[0, 1]]}, "colour": 1}')["unknown"] as Array).size() == 2,
 		"the designer's text does not land as a spec, or a broken one is not said")
 	lab._keep()
-	_ok(not DeliveryLibrary.find("drawn").is_empty() and not cast.deliveries["drawn"].has("tuned")
+	_ok(not DeliveryLibrary.shelf.find("drawn").is_empty() and not (cast.deliveries["drawn"] as Dictionary).has("tuned")
 			and String(sec.said_as("drawn")["from"]) == "kept", "Keep does not put it in the library, the note following it")
 	var shelf := DeliveryShelf.new()
 	_ok(shelf.adds().is_empty() and shelf.offers().any(func(o: Dictionary) -> bool: return String(o["key"]) == "kept:drawn")
@@ -280,7 +280,7 @@ func _run() -> void:
 
 	Files.remove_tree(HOME)
 	# the Labs are windows: closed and freed before the tree goes
-	for l in sec._labs.values():
+	for l: Variant in sec._labs.values():
 		if is_instance_valid(l):
 			(l as Window).hide()
 			(l as Window).queue_free()

@@ -32,7 +32,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check in [_heights, _points, _rests, _order]:
+	for check: Variant in [_heights, _points, _rests, _order]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("rest_on_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -45,7 +45,7 @@ func _run() -> void:
 static func _slab(st: SurfaceTool, lo: Vector3, hi: Vector3) -> void:
 	var c := [Vector3(lo.x, lo.y, lo.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, lo.y, hi.z), Vector3(lo.x, lo.y, hi.z),
 		Vector3(lo.x, hi.y, lo.z), Vector3(hi.x, hi.y, lo.z), Vector3(hi.x, hi.y, hi.z), Vector3(lo.x, hi.y, hi.z)]
-	for q in [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]:
+	for q: Variant in [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]:
 		st.add_vertex(c[q[0]])
 		st.add_vertex(c[q[1]])
 		st.add_vertex(c[q[2]])
@@ -57,7 +57,7 @@ static func _slab(st: SurfaceTool, lo: Vector3, hi: Vector3) -> void:
 static func _mesh(boxes: Array) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for b in boxes:
+	for b: Variant in boxes:
 		_slab(st, b[0], b[1])
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -132,20 +132,20 @@ func _heights() -> bool:
 	# a steep face is never rested on
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v in [Vector3(-0.1, 0.0, 0.0), Vector3(0.1, 0.0, 0.0), Vector3(0.0, 0.5, 0.05)]:
+	for v: Variant in [Vector3(-0.1, 0.0, 0.0), Vector3(0.1, 0.0, 0.0), Vector3(0.0, 0.5, 0.05)]:
 		st.add_vertex(v)
 	var steep := MeshInstance3D.new()
 	steep.mesh = st.commit()
 	_ok(Resting.faces_of(Node3D.new(), Transform3D.IDENTITY, [steep]).is_empty(), "a face at 84 degrees is taken to rest on")
 	var st2 := SurfaceTool.new()
 	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v in [Vector3(-0.1, 0.0, 0.0), Vector3(0.1, 0.0, 0.0), Vector3(0.0, 0.05, 0.2)]:
+	for v: Variant in [Vector3(-0.1, 0.0, 0.0), Vector3(0.1, 0.0, 0.0), Vector3(0.0, 0.05, 0.2)]:
 		st2.add_vertex(v)
 	var gentle := MeshInstance3D.new()
 	gentle.mesh = st2.commit()
 	_ok(Resting.faces_of(Node3D.new(), Transform3D.IDENTITY, [gentle]).size() == 3,
 		"the control: a face at 14 degrees is not taken to rest on")
-	for n in [root, tray_root, turned, steep, gentle, liquid]:
+	for n: Variant in [root, tray_root, turned, steep, gentle, liquid]:
 		(n as Node).free()
 	return true
 
@@ -172,10 +172,10 @@ func _points() -> bool:
 ## link of a circle, or a stack past the most.
 static func _bad_on(things: Array) -> int:
 	var by := {}
-	for t in things:
+	for t: Variant in things:
 		by[String((t as Dictionary)["name"])] = t
 	var bad := 0
-	for t in things:
+	for t: Variant in things:
 		var d: Dictionary = t
 		if not d.has("on"):
 			continue
@@ -222,11 +222,11 @@ func _rests() -> bool:
 	TableLook.rests(things)
 	_ok(_bad_on(things) == 0, "%d bad `on`s are left after the table is made safe" % _bad_on(things))
 	var by := {}
-	for t in things:
+	for t: Variant in things:
 		by[String((t as Dictionary)["name"])] = t
 	_ok(String((by["a pebble"] as Dictionary).get("on", "")) == "a tall book",
 		"a pebble written on \"A TALL BOOK\" does not rest on \"a tall book\"")
-	for nm in ["a mirror", "a coin", "a bead", "a ring"]:
+	for nm: Variant in ["a mirror", "a coin", "a bead", "a ring"]:
 		_ok(not (by[nm] as Dictionary).has("on"), "%s keeps an `on` that is no rest" % nm)
 	_ok(int((by["a"] as Dictionary).has("on")) + int((by["b"] as Dictionary).has("on")) == 1,
 		"a circle of two keeps %s of its links, not one" %
@@ -240,7 +240,7 @@ func _rests() -> bool:
 	var safe := TableLook.sanitize_table({"things": [_thing("a slate"), _thing("a shell", "a slate"), _thing("a key", "a key")],
 		"materials": {"wood": {"kind": "wood", "color": "#8a6a3a"}}}, {})
 	var got := {}
-	for t in safe["things"]:
+	for t: Variant in safe["things"]:
 		got[String((t as Dictionary)["name"])] = t
 	_ok(got.has("a shell") and String((got["a shell"] as Dictionary).get("on", "")) == "a slate",
 		"sanitize_table drops a good `on`")

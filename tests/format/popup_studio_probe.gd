@@ -34,14 +34,14 @@ func _run() -> void:
 	var body := FileAccess.get_file_as_string(_doc)
 	if not _cover.is_empty():
 		var idx := {}
-		for im in Manuscript.images(body):
+		for im: Dictionary in Manuscript.images(body):
 			if String(im.get("placement", "")) == Illustrations.COVER:
 				idx[String(im["key"])] = {"versions": [{"file": _cover, "sig": ""}], "current": 0}
 		Illustrations.use_for_test({"index": idx}, true)
 	var design: Variant = JSON.parse_string(FileAccess.get_file_as_string(_design)) if not _design.is_empty() else {}
 	var doc := {"source": body, "title": FrontMatter.field_of(body, "title"), "popup": design if design is Dictionary else {}}
 	var fails := 0
-	for sc in _scenes:
+	for sc: Variant in _scenes:
 		var shots: Array = await PopupStudio.look(doc, int(sc), PopupStudio.VIEWS)
 		for i in shots.size():
 			var path := "%s_%d_%s.png" % [_out, int(sc), String(PopupStudio.VIEWS[i])]

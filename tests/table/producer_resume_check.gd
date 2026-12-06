@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## Interrupted authoring resumes its draft, observations, guards and budgets after a new producer
 ## opens the episode. No agent, GPU or simulation runs: the queue is captured at its boundary.
@@ -7,7 +7,6 @@ extends SceneTree
 
 const ROOT := "user://producer_resume_check"
 const SPEC := {"title": "Resume", "brief": "A brief", "writer": "claude"}
-var _fails := 0
 var _queued: Array = []
 
 
@@ -21,20 +20,14 @@ func _run() -> void:
 	var was := TableEpisode.root
 	TableEpisode.root = ROOT
 	Files.remove_tree(ROOT)
-	for test in [_restart, _guards, _already_submitted, _legacy, _other_tools, _explicit_remake, _warned_from_journal]:
-		var done: Variant = (test as Callable).call()
-		_ok(done == true, "%s ran to completion" % (test as Callable).get_method())
+	for test: Callable in [_restart, _guards, _already_submitted, _legacy, _other_tools, _explicit_remake, _warned_from_journal]:
+		var done: Variant = test.call()
+		_ok(done == true, "%s ran to completion" % test.get_method())
 	TableEpisode.root = was
 	AgentJobs.allow_for_tool(false)
 	Files.remove_tree(ROOT)
 	print("producer_resume_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
-
-
-func _ok(ok: bool, text: String) -> void:
-	print(("  ok    " if ok else "  FAIL  ") + text)
-	if not ok:
-		_fails += 1
 
 
 func _episode(seed: int) -> TableEpisode:
@@ -194,7 +187,7 @@ func _legacy() -> bool:
 	Files.write_text(dir.path_join("prompt.txt"), "old task")
 	Files.write_text(dir.path_join("system.txt"), "old system")
 	var at := int(Time.get_unix_time_from_system())
-	for entry in [
+	for entry: Dictionary in [
 		{"tool": "act", "args": {"acts": [_act("lift"), _act("lower")]}},
 		{"tool": "watch", "args": {"name": "lift"}, "images": ["look_01.jpg"]},
 		{"tool": "act", "args": {"acts": [_act("lift")]}},
@@ -230,7 +223,7 @@ func _other_tools() -> bool:
 	var solve := SolverTools.new(ep, {}, ep.job_dir("solve"))
 	solve.checks = 7
 	solve.runs = 4
-	for pair in [["table", table], ["model", model], ["skin", skin], ["solve", solve]]:
+	for pair: Array in [["table", table], ["model", model], ["skin", skin], ["solve", solve]]:
 		var step := String(pair[0])
 		var tool: Object = pair[1]
 		var dir := ep.job_dir(step)

@@ -72,6 +72,11 @@ POSES  {"dir": the poses' folder, "layout": its guides.json (PoseMaker: each she
   bank.json: {tall, cels: {pose: {image, scale, ground, head, face: {at, scale, turn, error, fits, stickers}}}, face: {anchor,
   stickers: {name: {image, at}}}} - a sticker's `at` its corner on the first head, `anchor` that head's middle, a cel's face
   `at` where the anchor lands on it.
+  THE MOUTH SHEETS (layout `mouths`: [{key, painted, guide, first_view, cells: [{view, shape, rect, head}]}], PoseBank.MOUTHS):
+  a row for each view, its head as cut repeated across it and painted with one mouth (`shape`) or its eyes shut (`eyes_shut`) in
+  each, its `rest` as it was. A row's rest is that view's head and what changed on each other copy its stickers
+  (`<view>/mouth_<shape>`, `<view>/eyes_shut`; a copy painted no different gives none); every cel seen from that view (its key
+  after an `@`, else `first_view`) has its head found and its stickers laid from that head, never from the heads sheet's.
 
 BUILD  {"dir", "bones": [{name, parent, head: [x, y], tail: [x, y], role?, side?}], "jaw"?: {outline: [[x, y], ...], hinge: [x, y],
         parent?, cavity?: "#rrggbb", open?: degrees, drop?: px}, "eyes"?: [{name?, center, radius: r | [rx, ry], lid?: "#rrggbb"}],
@@ -142,6 +147,9 @@ KEY_FAR = 160.0
 KEY_BAND = 3
 ## How much of an edge pixel must be drawing for its color to be its own; less, and it takes the color of the drawing nearest.
 KEY_SURE = 0.5
+## What an edge pixel may be the ground mixed with, besides the drawing nearest it: an ink line between a fill and the ground is
+## neither, and read as the fill it would be all but lost.
+KEY_INKS = ((0.0, 0.0, 0.0), (255.0, 255.0, 255.0))
 GROUND_EDGE = 0.25
 ## How vivid a ground must be to be keyed: its saturation, and its brightest channel (0-255).
 GROUND_VIVID = 0.6
@@ -390,16 +398,31 @@ def _keyed(rgb, speck):
     bare = d < KEY_NEAR
     band = (ndi.distance_transform_edt(~bare) <= KEY_BAND) & ~bare
     a = np.where(bare, 0.0, 1.0)
-    # an edge pixel is the drawing nearest it laid over the ground, as much of it as its color goes from the ground toward the
-    # drawing's
+    col = rgb.copy()
+    # an edge pixel is a color laid over the ground, as much of it as its color goes from the ground toward it: of the drawing
+    # nearest it and the inks (KEY_INKS), the one that mixed with the ground makes it best - and that color is its own, with
+    # nothing of the ground left in it
     inner = ~bare & ~band
+    own = np.zeros(a.shape, bool)
     if inner.any() and band.any():
         _, (iy, ix) = ndi.distance_transform_edt(~inner, return_indices=True)
-        fg = rgb[iy[band], ix[band]] - ground
         pg = rgb[band] - ground
-        den = (fg * fg).sum(axis=1)
-        ramp = np.clip((d[band] - KEY_NEAR) / (KEY_FAR - KEY_NEAR), 0.0, 1.0)
-        a[band] = np.where(den > (2.0 * KEY_NEAR) ** 2, np.clip((pg * fg).sum(axis=1) / np.maximum(den, 1.0), 0.0, 1.0), ramp)
+        near = rgb[iy[band], ix[band]]
+        best_a = np.clip((d[band] - KEY_NEAR) / (KEY_FAR - KEY_NEAR), 0.0, 1.0)
+        best_c = rgb[band].copy()
+        best_r = np.full(len(pg), np.inf)
+        for c in [near] + [np.broadcast_to(np.array(k), near.shape) for k in KEY_INKS]:
+            fg = c - ground
+            den = (fg * fg).sum(axis=1)
+            ak = np.clip((pg * fg).sum(axis=1) / np.maximum(den, 1.0), 0.0, 1.0)
+            r = np.linalg.norm(pg - ak[:, None] * fg, axis=1)
+            better = (r < best_r) & (den > (2.0 * KEY_NEAR) ** 2)
+            best_a = np.where(better, ak, best_a)
+            best_c = np.where(better[:, None], c, best_c)
+            best_r = np.where(better, r, best_r)
+        a[band] = best_a
+        col[band] = best_c
+        own[band] = np.isfinite(best_r)
     else:
         a[band] = np.clip((d[band] - KEY_NEAR) / (KEY_FAR - KEY_NEAR), 0.0, 1.0)
     # the specks the painter left go: what is not part of a piece at least SPECK of the largest
@@ -410,13 +433,12 @@ def _keyed(rgb, speck):
     keep = np.isin(lab, 1 + np.nonzero(areas >= speck * areas.max())[0])
     keep = ndi.binary_dilation(keep, iterations=KEY_BAND + 1)
     a = np.where(keep, a, 0.0)
-    # a soft edge's color is the drawing's alone: the ground taken back out of it
-    col = rgb.copy()
-    soft = (a > 0.02) & (a < 1.0)
+    # a soft edge's color is the drawing's alone: the ground taken back out of it, where no color above made it
+    soft = (a > 0.02) & (a < 1.0) & ~own
     col[soft] = np.clip((col[soft] - ground * (1.0 - a[soft, None])) / a[soft, None], 0, 255)
     # what is clear, or nearly, is the color of the drawing nearest it: nothing that averages the sticker's pixels - a smaller
     # copy of it, a filter over it - finds the ground there
-    sure = a >= KEY_SURE
+    sure = (a >= KEY_SURE) | (own & (a > 0.02))
     if sure.any():
         _, (sy, sx) = ndi.distance_transform_edt(~sure, return_indices=True)
         col = np.where(sure[..., None], col, col[sy, sx])
@@ -932,8 +954,13 @@ def poses(spec):
         piece, at = _cropped(laid, name)
         Image.fromarray(piece).save(out / ("%s.png" % name))
         stickers[name] = {"image": "%s.png" % name, "at": [at[0], at[1]]}
+    head_stickers = dict(stickers)
     head_size = float(heads["cells"][0]["head"]["size"])
     head_up = heads["cells"][0]["head"]["up"]
+    rows = _mouth_rows(layout, out)
+    first_view = next((str(sh.get("first_view")) for sh in layout.get("mouths") or [] if sh.get("first_view")), "three_quarter")
+    for row in rows.values():
+        stickers.update(row["stickers"])
     cels = {}
     for sheet in layout.get("sheets", []):
         for (rgba, at), cell in zip(_figures(sheet, "sheet %s" % sheet.get("key")), sheet["cells"]):
@@ -945,10 +972,21 @@ def poses(spec):
             hat = [float(h["at"][0]) - at[0], float(h["at"][1]) - at[1]]
             k0 = float(h["size"]) / max(head_size, 1.0)
             turn0 = math.atan2(float(h["up"][1]), float(h["up"][0])) - math.atan2(float(head_up[1]), float(head_up[0]))
-            face = _face_fit(rgba, base, anchor, hat, k0, turn0, float(h["size"]))
-            if face["fits"]:
-                face["stickers"] = _stickers_fit(rgba, base, anchor, face, stickers, out, float(h["size"]))
-                face["fits"] = any(n in face["stickers"] for n in stickers)
+            row = rows.get(pose.partition("@")[2] or first_view)
+            if row is not None:
+                # ...its view's own head, and the mouths painted on it
+                k1 = float(h["size"]) / max(row["size"], 1.0)
+                turn1 = math.atan2(float(h["up"][1]), float(h["up"][0])) - math.atan2(float(row["up"][1]), float(row["up"][0]))
+                face = _face_fit(rgba, row["base"], row["anchor"], hat, k1, turn1, float(h["size"]))
+                if face["fits"]:
+                    face["stickers"] = _stickers_fit(rgba, row["base"], row["anchor"], face, row["stickers"], out,
+                                                     float(h["size"]))
+                    face["fits"] = any(n in face["stickers"] for n in row["stickers"])
+            else:
+                face = _face_fit(rgba, base, anchor, hat, k0, turn0, float(h["size"]))
+                if face["fits"]:
+                    face["stickers"] = _stickers_fit(rgba, base, anchor, face, head_stickers, out, float(h["size"]))
+                    face["fits"] = any(n in face["stickers"] for n in head_stickers)
             cels[pose] = {"image": "cels/%s.png" % pose, "scale": float(cell.get("scale", 1.0)),
                           "ground": [round(float(cell["ground"][0]) - at[0], 1), round(float(cell["ground"][1]) - at[1], 1)],
                           "head": {"at": [round(hat[0], 1), round(hat[1], 1)], "up": h["up"], "size": h["size"]}, "face": face}
@@ -1007,6 +1045,45 @@ def _figures(sheet, what):
     return found
 
 
+def _mouth_rows(layout, out):
+    """The mouth sheets of [layout] cut, a row each view: {view: {base (its head at rest, rgba), anchor (that head's middle on
+    it), size, up, stickers {name: {image, at}}}}."""
+    rows = {}
+    for sheet in layout.get("mouths") or []:
+        got = {}
+        for (rgba, at), cell in zip(_figures(sheet, "mouth sheet %s" % sheet.get("key")), sheet["cells"]):
+            got.setdefault(cell["view"], {})[cell["shape"]] = (rgba, at, cell)
+        for view, shapes in got.items():
+            if "rest" not in shapes:
+                raise SpecError("the mouth sheet's %s row has no head at rest" % view)
+            base, b_at, bc = shapes["rest"]
+            row = {"base": base, "anchor": [float(bc["head"]["at"][0]) - b_at[0], float(bc["head"]["at"][1]) - b_at[1]],
+                   "size": float(bc["head"]["size"]), "up": bc["head"]["up"], "stickers": {}}
+            (out / "mouths" / view).mkdir(parents=True, exist_ok=True)
+            for shape, (rgba, _, _) in shapes.items():
+                if shape == "rest":
+                    continue
+                name = shape if shape == "eyes_shut" else "mouth_" + shape
+                try:
+                    laid, _ = laid_on(base, rgba, zone_share=1.0, most=HEAD_CHANGE_MOST, alone=True)
+                    piece, corner = _cropped(laid, name)
+                except SpecError:
+                    # ...a copy painted no different from the rest is no mouth of its own: the rest is said for it
+                    continue
+                Image.fromarray(piece).save(out / "mouths" / view / ("%s.png" % name))
+                row["stickers"]["%s/%s" % (view, name)] = {"image": "mouths/%s/%s.png" % (view, name),
+                                                           "at": [corner[0], corner[1]]}
+            rows[view] = row
+    return rows
+
+
+def _group_of(name):
+    """The group a face sticker is laid with ([_stickers_fit]): its mouth's or its eyes', of its view's head where it names one
+    (`<view>/mouth_<shape>`)."""
+    view, _, own = name.rpartition("/")
+    return (view + "/" if view else "") + own.split("_")[0]
+
+
 def _dark(rgba):
     """How dark each pixel of [rgba] (float) is, 0-1, nothing where it is clear."""
     lum = (rgba[..., 0] * 0.299 + rgba[..., 1] * 0.587 + rgba[..., 2] * 0.114) / 255.0
@@ -1021,7 +1098,7 @@ def _stickers_fit(cel, head, anchor, face, stickers, folder, size):
     groups = {}
     shapes = {}
     for name, st in stickers.items():
-        groups.setdefault(name.split("_")[0], []).append((name, st))
+        groups.setdefault(_group_of(name), []).append((name, st))
         img = np.asarray(Image.open(folder / st["image"]).convert("RGBA")).astype(np.float32)
         shapes[name] = img[..., 3] / 255.0
     out = {}

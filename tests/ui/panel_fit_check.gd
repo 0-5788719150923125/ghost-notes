@@ -77,7 +77,7 @@ func _run() -> void:
 	_ok(letter_card != null, "a Letter note's panel has the Format card, the Letter's rows on it")
 	# a voice list as the host fills it - its longest name is what a picker sized to its items
 	# would be as wide as
-	for e in [_ed, _cards, _letter]:
+	for e: Variant in [_ed, _cards, _letter]:
 		(e as ReadingPanel)._cast.voice_pick.add_item("libritts high  (downloads)")
 		(e as ReadingPanel)._cast.voice_pick.add_item("en_GB southern english female format  (downloads)")
 
@@ -94,7 +94,7 @@ func _run() -> void:
 	await _check_refine_docks()
 	await _check_the_old_arrangement_overflows()
 	await _check_wheel_skips_sliders(_ed._panel)
-	for pair in [["Generative", _ed._panel], ["Cards", _cards._panel],
+	for pair: Variant in [["Generative", _ed._panel], ["Cards", _cards._panel],
 			["Letter", _letter._panel]]:
 		var found := _scrollers_in((pair[1] as SidePanel).body)
 		_ok(found.is_empty(), "the %s panel has %d thing(s) scrolling on a card: %s" % [pair[0], found.size(), found.slice(0, 5)])
@@ -113,7 +113,7 @@ func _run() -> void:
 		print("panel_fit_check: ALL OK")
 		get_tree().quit()
 		return
-	for f in _fails:
+	for f: Variant in _fails:
 		print("panel_fit_check: FAIL - ", f)
 	print("panel_fit_check: %d FAILED" % _fails.size())
 	get_tree().quit(1)
@@ -136,7 +136,7 @@ func _check_wheel_skips_sliders(panel: SidePanel_) -> void:
 	var sliders: Array = panel.find_children("*", "Slider", true, false)
 	_ok(sliders.size() > 5, "found only %d sliders on the panel" % sliders.size())
 	var loose: Array = []
-	for sl in sliders:
+	for sl: Variant in sliders:
 		if (sl as Slider).scrollable:
 			loose.append((sl as Slider).name)
 	_ok(loose.is_empty(), "%d slider(s) still take the wheel: %s" % [loose.size(), loose.slice(0, 5)])
@@ -164,7 +164,7 @@ func _settle() -> void:
 ## The two halves, at every height: the panel is inside the window, and every row can be scrolled into it.
 func _check_fits(name: String, panel: SidePanel_) -> void:
 	var overflowed := false
-	for h in HEIGHTS:
+	for h: Variant in HEIGHTS:
 		get_tree().root.size = Vector2i(1280, int(h))
 		await _settle()
 		var vp := get_viewport().get_visible_rect().size
@@ -337,7 +337,7 @@ func _rows_of(card: Node) -> int:
 ## the Cards panel pointed at them - its episode list and its rows then hold them.
 func _cards_episodes() -> void:
 	TableEpisode.root = "user://panel_fit_check_cards"
-	for seed in [11, 12]:
+	for seed: Variant in [11, 12]:
 		var ep := TableEpisode.open("fit-check", seed)
 		ep.write_json("plan", {"episode_title": "Why You Keep Waking Up At 4AM (And What The Universe Is "
 			+ "Trying To Tell You - It Is Usually Your Bladder) #%d" % seed,
@@ -360,7 +360,7 @@ func _check_width(name: String, panel: SidePanel_) -> void:
 	await _settle()
 	var w := panel.get_combined_minimum_size().x
 	var names := PackedStringArray()
-	for c in SidePanel_.overwide(panel):
+	for c: Variant in SidePanel_.overwide(panel):
 		names.append("%s (%d px)" % [SidePanel_.describe(c as Control), int((c as Control).get_combined_minimum_size().x)])
 	_ok(w <= panel.custom_minimum_size.x + 0.5, "%s: the panel is %.0f px wide, not %.0f - %s"
 		% [name, w, panel.custom_minimum_size.x, ", ".join(names)])
@@ -402,7 +402,7 @@ func _check_rows_named() -> void:
 		return pipe.names() + pipe.group_names()
 	var text_of := func(title: String) -> String:
 		pipe.refresh()
-		for s in pipe.listed():
+		for s: Variant in pipe.listed():
 			if title in (s as PipelineSection).rows().map(func(r: PipelineRow) -> String: return r.group):
 				return (s as PipelineSection).group_said(title)
 		return ""

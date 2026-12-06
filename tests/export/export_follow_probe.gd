@@ -119,7 +119,7 @@ func _control() -> void:
 	OS.kill(pid)
 	await get_tree().create_timer(2.0).timeout
 	_check(godot > 0 and _alive(tree, godot), "control: stopping xvfb-run alone leaves its Godot rendering")
-	for p in tree.keys():
+	for p: Variant in tree.keys():
 		OS.kill(int(p))
 	await get_tree().create_timer(1.0).timeout
 	Files.remove(avi)
@@ -401,7 +401,7 @@ func _tree(pid: int) -> Dictionary:
 
 
 func _godot_of(tree: Dictionary) -> int:
-	for p in tree.keys():
+	for p: Variant in tree.keys():
 		var cmd: String = tree[p]
 		if cmd.contains("--write-movie") and not cmd.contains("xvfb-run") and not cmd.contains("setpriv"):
 			return int(p)
@@ -426,7 +426,7 @@ func _alive(tree: Dictionary, pid: int) -> bool:
 
 
 func _any_alive(tree: Dictionary) -> bool:
-	for p in tree.keys():
+	for p: Variant in tree.keys():
 		if _alive(tree, int(p)):
 			return true
 	return false

@@ -1,4 +1,4 @@
-extends "res://tests/unit_case.gd"
+extends "res://tests/unit_ok_case.gd"
 
 ## prism_motion_unit - how a prism divides, arrives and leaves ([Actions.Split]'s clone, [Actions.Arrive],
 ## [Actions.Leave]).
@@ -23,7 +23,6 @@ extends "res://tests/unit_case.gd"
 
 const DT := 1.0 / 30.0
 
-var _fails := 0
 
 
 ## A stage made here, its cast for the caller to fill: its lens at the default camera, a 16:9 frame's half.
@@ -39,7 +38,7 @@ func _new_stage() -> StageActs:
 
 func _initialize() -> void:
 	var f := AudioFeatures.new()
-	for secs in [1.5, 2.4, 3.6]:
+	for secs: float in [1.5, 2.4, 3.6]:
 		_clone(secs, f)
 	_arrive(f)
 	_righting_clone(f)
@@ -53,8 +52,8 @@ func _clone(secs: float, f: AudioFeatures) -> void:
 	var rng := _rng(3)
 	stage.cast["blue"] = Cast.make("prism", rng, {"id": "blue", "at": [0, 0, 0], "scale": 0.38, "hue": 0.6})
 	stage.cast["red"] = Cast.make("prism", rng, {"id": "red", "at": [0.5, 0, 0], "hue": 0.6, "hidden": true})
-	var blue = stage.cast["blue"]
-	var red = stage.cast["red"]
+	var blue: Cast.Actor = stage.cast["blue"]
+	var red: Cast.Actor = stage.cast["red"]
 	var split := Actions.make("split", {"into": "red", "hue": 0.0, "slots": [[-0.5, 0, 0], [0.5, 0, 0]]}, _rng(5))
 	split.begin(stage, [blue])
 	var tag := "%.1f s:" % secs
@@ -67,9 +66,9 @@ func _clone(secs: float, f: AudioFeatures) -> void:
 	var twin_off := 0.0
 	for i in frames:
 		split.apply(stage, [blue], float(i + 1) / float(frames), f, DT)
-		for a in stage.actors():
+		for a: Cast.Actor in stage.actors():
 			a.update(f, DT, stage)
-		var torn := float(blue.state["mit"]["snap"]) >= 0.0
+		var torn := blue.mit != null and blue.mit.snap >= 0.0
 		if torn and snap_at < 0.0:
 			snap_at = float(i + 1) * DT
 		if not torn:
@@ -86,13 +85,13 @@ func _clone(secs: float, f: AudioFeatures) -> void:
 	var tugs := _turns(seps.slice(n_ramp, n_snap - 1))
 	_ok(tugs >= (1 if secs < 2.0 else 3), "%s at the limit it tugs back and forth (%d turns)" % [tag, tugs])
 	var past := 0.0
-	for d in seps.slice(n_snap):
+	for d: float in seps.slice(n_snap):
 		past = maxf(past, float(d))
 	_ok(past > 1.02, "%s after the tear each springs past its place (%.3f apart at most, 1 at rest)" % [tag, past])
 	split.finish(stage, [blue])
 	_ok(is_equal_approx(red.pos.distance_to(blue.pos), 1.0) and red.fade == 1.0, "%s and settles on it" % tag)
 	for i in 10:
-		for a in stage.actors():
+		for a: Cast.Actor in stage.actors():
 			a.update(f, DT, stage)
 	_ok((red.body as PrismBody).rot.distance_to((blue.body as PrismBody).rot) > 0.01,
 		"%s the control: after the tear the twin turns on its own" % tag)
@@ -101,7 +100,7 @@ func _clone(secs: float, f: AudioFeatures) -> void:
 func _arrive(f: AudioFeatures) -> void:
 	var stage := _new_stage()
 	stage.cast["p"] = Cast.make("prism", _rng(4), {"id": "p", "at": [0, 0, 0], "scale": 0.38, "hidden": true})
-	var p = stage.cast["p"]
+	var p: Cast.Actor = stage.cast["p"]
 	var arrive := Actions.make("arrive", {"from": [3.0, 2.0, 0.0], "upright": 2.0}, _rng(6))
 	arrive.begin(stage, [p])
 	var way := Vector3(-3.0, -2.0, 0.0).normalized()
@@ -149,7 +148,7 @@ func _arrive(f: AudioFeatures) -> void:
 	# the control: a righting too slow to finish is not upright in time
 	var slow := _new_stage()
 	slow.cast["q"] = Cast.make("prism", _rng(4), {"id": "q", "at": [0, 0, 0], "scale": 0.38, "hidden": true})
-	var q = slow.cast["q"]
+	var q: Cast.Actor = slow.cast["q"]
 	var late := Actions.make("arrive", {"from": [3.0, 2.0, 0.0], "upright": 50.0}, _rng(6))
 	late.begin(slow, [q])
 	for i in frames:
@@ -162,7 +161,7 @@ func _arrive(f: AudioFeatures) -> void:
 	# a window cut on its entry's last frame never finishes: the righting is latched all the same
 	var cut := _new_stage()
 	cut.cast["c"] = Cast.make("prism", _rng(4), {"id": "c", "at": [0, 0, 0], "scale": 0.38, "hidden": true})
-	var c = cut.cast["c"]
+	var c: Cast.Actor = cut.cast["c"]
 	var short := Actions.make("arrive", {"from": [3.0, 2.0, 0.0], "upright": 2.0}, _rng(6))
 	short.begin(cut, [c])
 	for i in frames - 1:
@@ -178,8 +177,8 @@ func _righting_clone(f: AudioFeatures) -> void:
 	var rng := _rng(4)
 	stage.cast["blue"] = Cast.make("prism", rng, {"id": "blue", "at": [0, 0, 0], "scale": 0.38, "hue": 0.6, "hidden": true})
 	stage.cast["red"] = Cast.make("prism", rng, {"id": "red", "at": [0.5, 0, 0], "hue": 0.6, "hidden": true})
-	var blue = stage.cast["blue"]
-	var red = stage.cast["red"]
+	var blue: Cast.Actor = stage.cast["blue"]
+	var red: Cast.Actor = stage.cast["red"]
 	var arrive := Actions.make("arrive", {"from": [3.0, 2.0, 0.0], "upright": 3.0}, _rng(6))
 	arrive.begin(stage, [blue])
 	for i in 60:
@@ -194,7 +193,7 @@ func _righting_clone(f: AudioFeatures) -> void:
 	for i in frames:
 		split.apply(stage, [blue], float(i + 1) / float(frames), f, DT)
 		_frame(stage, f)
-		if float(blue.state["mit"]["snap"]) < 0.0:
+		if blue.mit == null or blue.mit.snap < 0.0:
 			twin_off = maxf(twin_off, (red.body as PrismBody).rot.distance_to((blue.body as PrismBody).rot))
 	split.finish(stage, [blue])
 	var turned := rad_to_deg(acos(clampf(start.dot(Actions.apex_of(blue.body)), -1.0, 1.0)))
@@ -209,14 +208,14 @@ func _righting_clone(f: AudioFeatures) -> void:
 
 ## One frame of the stage after its verbs: the bodies advance, then what verbs latch is held.
 func _frame(stage: StageActs, f: AudioFeatures) -> void:
-	for a in stage.actors():
+	for a: Cast.Actor in stage.actors():
 		a.update(f, DT, stage)
-	for a in stage.actors():
+	for a: Cast.Actor in stage.actors():
 		Actions.hold(a, DT)
 
 
 ## [param secs] seconds of the stage with no verb running; how near upright [param a]'s apex is at the end.
-func _right_for(stage: StageActs, a, f: AudioFeatures, secs: float) -> float:
+func _right_for(stage: StageActs, a: Cast.Actor, f: AudioFeatures, secs: float) -> float:
 	for i in int(round(secs / DT)):
 		_frame(stage, f)
 	return Actions.apex_of(a.body).dot(Vector3.UP)
@@ -225,7 +224,7 @@ func _right_for(stage: StageActs, a, f: AudioFeatures, secs: float) -> float:
 func _leave(f: AudioFeatures) -> void:
 	var stage := _new_stage()
 	stage.cast["p"] = Cast.make("prism", _rng(8), {"id": "p", "at": [0, 0, 0], "scale": 0.38})
-	var p = stage.cast["p"]
+	var p: Cast.Actor = stage.cast["p"]
 	var leave := Actions.make("leave", {"to": [1, 0.3, 0], "force": 0.3}, _rng(9))
 	leave.begin(stage, [p])
 	var way := Vector3(1, 0.3, 0).normalized()
@@ -248,7 +247,7 @@ func _leave(f: AudioFeatures) -> void:
 	_ok(seen.x > 0.7, "leave: as drawn, the apex leads its motion on the screen (least cosine %.3f)" % seen.x)
 	_ok(seen.y < 0.7, "leave: the control: the same measure with the apex flipped fails (%.3f)" % seen.y)
 	var least := 0.0
-	for x in along.slice(0, 15):
+	for x: float in along.slice(0, 15):
 		least = minf(least, float(x))
 	_ok(least < -0.05, "leave: it draws back first (%.3f)" % least)
 	var middle := float(along[39]) - float(along[29])
@@ -260,20 +259,20 @@ func _leave(f: AudioFeatures) -> void:
 
 
 ## Where [param a]'s center is drawn on the screen (the lens's unit fractions, y down).
-func _screen(stage: StageActs, a) -> Vector2:
+func _screen(stage: StageActs, a: Cast.Actor) -> Vector2:
 	var pj := stage.lens.project(a.pos)
 	return Vector2(pj.x, pj.y)
 
 
 ## Whether [param a]'s center is on the frame.
-func _on(stage: StageActs, a) -> bool:
+func _on(stage: StageActs, a: Cast.Actor) -> bool:
 	var s := _screen(stage, a)
 	return absf(s.x) < 0.889 and absf(s.y) < 0.5
 
 
 ## [param least] lowered by this frame's screen cosines of center-to-apex with [param moved]: the apex where the prism
 ## draws it ([method PrismBody.draw]: its frame's corner, then x and y at 0.8 height, in perspective), and flipped.
-func _least(least: Vector2, stage: StageActs, a, moved: Vector2) -> Vector2:
+func _least(least: Vector2, stage: StageActs, a: Cast.Actor, moved: Vector2) -> Vector2:
 	if moved.length() < 1e-5:
 		return least
 	var c: Vector3 = Basis.from_euler((a.body as PrismBody).rot) * PrismBody.APEX
@@ -301,9 +300,3 @@ func _rng(s: int) -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new()
 	r.seed = s
 	return r
-
-
-func _ok(cond: bool, what: String) -> void:
-	print(("ok    " if cond else "FAIL  ") + what)
-	if not cond:
-		_fails += 1

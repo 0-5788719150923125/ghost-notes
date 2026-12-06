@@ -53,6 +53,7 @@ func doc_forget() -> void:
 const SHADER := preload("res://src/likeness/likeness_warp.gdshader")
 
 var _subs: Variant = null
+var _subs_phones := false       # whether the captions carry the voice's phones beside its words, known as they are bound
 var _doc_key := ""
 var _ready_set := false
 var _why := ""
@@ -219,6 +220,7 @@ func owns_bookend() -> bool:
 ## The words stay the overlay's to show.
 func bind_captions(subs: Variant) -> bool:
 	_subs = subs
+	_subs_phones = subs is Object and "phones" in subs
 	_doc_key = ""
 	doc_forget()
 	return false
@@ -724,7 +726,7 @@ func _take_voice() -> void:
 	if words.size() != _built_n:
 		_built_n = words.size()
 		_follower.extend(words)
-	var phones: Array = (_subs as Object).get("phones") if (_subs as Object).get("phones") is Array else []
+	var phones: Array = _subs.phones if _subs_phones and _subs.phones is Array else []
 	if phones.size() != _phones_n:
 		_phones_n = phones.size()
 		_plan.set_voice(phones)

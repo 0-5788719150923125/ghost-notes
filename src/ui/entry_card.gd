@@ -103,12 +103,7 @@ static func of(entry: Entry, held: Dictionary = {}) -> EntryCard:
 	if entry.picture != null:
 		e.set_picture(entry.picture)
 	if entry.locked is bool:
-		var lock := _snug(4)
-		lock.icon = Icons.padlock(bool(entry.locked))
-		lock.tooltip_text = entry.lock_tip
-		lock.pressed.connect(entry.lock)
-		e._head.add_child(lock)
-		e._head.move_child(lock, e._x.get_index())
+		e.set_lock(bool(entry.locked), entry.lock_tip, entry.lock)
 	if entry.remove.is_valid() or not entry.remove_off.is_empty():
 		e.set_remove(entry.remove, entry.remove_tip, entry.remove_off, entry.remove_word)
 	for c: Control in entry.opens:
@@ -117,6 +112,17 @@ static func of(entry: Entry, held: Dictionary = {}) -> EntryCard:
 	e.open = bool(held.get(entry.key, false))
 	e.toggled.connect(func(on: bool) -> void: held[entry.key] = on)
 	return e
+
+
+## Its padlock beside its ×: [param on] locked, [param tip] on hover, [param act] called on a press.
+func set_lock(on: bool, tip: String, act: Callable) -> void:
+	var lock := _snug(4)
+	lock.name = "Lock"
+	lock.icon = Icons.padlock(on)
+	lock.tooltip_text = tip
+	lock.pressed.connect(act)
+	_head.add_child(lock)
+	_head.move_child(lock, _x.get_index())
 
 
 ## A flat button snug at the top of its head, [param top] the room above it (-1 the theme's): its × and its padlock.

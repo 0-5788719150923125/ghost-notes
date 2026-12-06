@@ -236,6 +236,7 @@ static func _start_with_pipe(path: String, args: PackedStringArray, tag: String)
 		_tracked[pid] = tag if tag != "" else path.get_file()
 		if not word.is_empty():
 			_marks[pid] = word
+		WorkWatch.moved()
 	return info
 
 
@@ -456,6 +457,7 @@ static func alive(pid: int) -> bool:
 		return true
 	_tracked.erase(pid)
 	_marks.erase(pid)
+	WorkWatch.moved()
 	return false
 
 
@@ -474,6 +476,7 @@ static func stop(pid: int) -> bool:
 	terminate(pid)
 	_tracked.erase(pid)
 	_release_pumps(pid)
+	WorkWatch.moved()
 	return true
 
 

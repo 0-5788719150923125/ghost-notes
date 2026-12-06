@@ -43,7 +43,7 @@ func _initialize() -> void:
 	var span := chin - EYE_Y
 	print("eye at y=%.2f, chin at y=%.2f -> %.2f of the frame between them" % [EYE_Y, chin, span])
 	var reached := {}
-	for drip in [0.0, 0.35, 1.0]:
+	for drip: Variant in [0.0, 0.35, 1.0]:
 		var f := await _run(drip, false)
 		var low := -1.0
 		for y in range(int(EYE_Y * H) + 6, H):
@@ -127,7 +127,7 @@ func _initialize() -> void:
 		for x in range(W):
 			var u := (float(x) + 0.5) / float(W)
 			var v := (float(y) + 0.5) / float(H)
-			for ex in [CX - 0.10, CX + 0.10]:
+			for ex: Variant in [CX - 0.10, CX + 0.10]:
 				# The central half of the opening: the synthetic hole is about four texels tall, so a sample near
 				# its rim reads the ring through bilinear filtering.
 				if Vector2((u - ex) / 0.055, (v - EYE_Y) / 0.030).length() < HOLE * 0.55:
@@ -183,7 +183,7 @@ func _spans(f: Image, uy: float) -> Array:
 func _center(spans: Array) -> float:
 	var acc := 0.0
 	var w := 0.0
-	for sp in spans:
+	for sp: Variant in spans:
 		var s2: Vector2 = sp
 		acc += (s2.x + s2.y) * 0.5 * (s2.y - s2.x)
 		w += s2.y - s2.x
@@ -192,7 +192,7 @@ func _center(spans: Array) -> float:
 
 func _width(spans: Array) -> float:
 	var w := 0.0
-	for s in spans:
+	for s: Variant in spans:
 		w += s.y - s.x
 	return w
 
@@ -236,7 +236,7 @@ func _run(drip: float, ridge: bool) -> Image:
 	var ping := 0
 	for step in 40:
 		var mm: ShaderMaterial = rects[ping].material
-		mm.set_shader_parameter("u_prev", vps[1 - ping].get_texture())
+		mm.set_shader_parameter("u_prev", (vps[1 - ping] as SubViewport).get_texture())
 		mm.set_shader_parameter("u_frame", frame)
 		mm.set_shader_parameter("u_stencil", sten)
 		mm.set_shader_parameter("u_has_stencil", 1.0)
@@ -268,9 +268,9 @@ func _run(drip: float, ridge: bool) -> Image:
 		vps[ping].render_target_update_mode = SubViewport.UPDATE_ONCE
 		await process_frame
 		ping = 1 - ping
-	var img: Image = vps[1 - ping].get_texture().get_image()
-	for vp in vps:
-		vp.queue_free()
+	var img: Image = (vps[1 - ping] as SubViewport).get_texture().get_image()
+	for vp: Variant in vps:
+		(vp as Node).queue_free()
 	await process_frame
 	return img
 
@@ -286,7 +286,7 @@ func _stencil() -> Texture2D:
 			if Vector2((u - CX) / RX, (v - CY) / RY).length() < 1.0:
 				a = 1.0
 				# A ring, like the real stencil: an annulus whose opening clears the eyeball at the stored Hollow.
-			for ex in [CX - 0.10, CX + 0.10]:
+			for ex: Variant in [CX - 0.10, CX + 0.10]:
 				var d := Vector2((u - ex) / 0.055, (v - EYE_Y) / 0.030).length()
 				if d < 1.0 and d > HOLE:
 					e = 1.0

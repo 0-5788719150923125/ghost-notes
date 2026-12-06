@@ -1,7 +1,7 @@
-extends SceneTree
+extends Node
 
 ## Does the clown's face model see the same face the same way regardless of the clip's shape?
-##   godot --headless --path . --script res://tests/masking/clown_face_check.gd
+##   tests/run_boot_probe.sh tests/masking/clown_face_check.gd 300
 ##
 ## Bounds written in raw UV are not shape-independent (0.145 of the frame's width is 0.258 frame-heights
 ## on 16:9 and 0.082 on 9:16), so the model and clown_paint.gdshader must size against the frame's shorter
@@ -37,9 +37,9 @@ const SHADER_CAP_YHI := 0.205
 var _fails: PackedStringArray = []
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	var seen := []
-	for shape in SHAPES:
+	for shape: Variant in SHAPES:
 		var size: Vector2i = shape[1]
 		var asp := float(size.x) / float(size.y)
 		var short := float(mini(size.x, size.y))
@@ -47,7 +47,7 @@ func _initialize() -> void:
 		var rx_uv := FACE_R_SHORT * short / float(size.x)
 		var ry_uv := FACE_R_SHORT * FACE_TALL * short / float(size.y)
 		var img := _draw_face(size, rx_uv, ry_uv)
-		var ed: Node = load("res://src/masking/mask_editor.gd").new()
+		var ed := MaskEditor.new()
 		ed.session = _session()
 		for i in 24:
 			ed._update_face_model(img)
@@ -108,7 +108,7 @@ func _initialize() -> void:
 	# Width is the sharp one: the aspect divides out of every other quantity, but a width bound in raw uv
 	# scales directly with the frame's shape. Height and separation are looser: at ordinary framing the
 	# coat's height cap bites on 16:9 and not on portrait, which is intended.
-	for row in [["coat half-width", a.fx, b.fx, 0.85, 1.20],
+	for row: Variant in [["coat half-width", a.fx, b.fx, 0.85, 1.20],
 			["coat half-height", a.fy, b.fy, 0.70, 1.45],
 			["eye separation", a.fsep, b.fsep, 0.75, 1.35]]:
 		var la: float = row[1]
@@ -126,11 +126,11 @@ func _initialize() -> void:
 	if _fails.is_empty():
 		print("clown_face_check: PASS - the same face fits the same on either frame shape, ",
 			"and Steady actually steadies it.")
-		quit(0)
+		get_tree().quit(0)
 	else:
 		for f in _fails:
 			print("clown_face_check: FAIL - ", f)
-		quit(1)
+		get_tree().quit(1)
 
 
 func _expect(ok: bool, msg: String) -> void:
@@ -143,7 +143,7 @@ func _expect(ok: bool, msg: String) -> void:
 func _session() -> MaskSession:
 	var s := MaskSession.new()
 	var m := {}
-	for k in MaskSession.VECTOR_FIELDS:
+	for k: Variant in MaskSession.VECTOR_FIELDS:
 		m[k] = MaskSession.DEFAULTS.get(k, 0.0)
 	m["effect_a"] = float(MaskSession.EFFECT_CLOWN)
 	m["hue_a"] = 0.05        # skin
@@ -169,7 +169,7 @@ func _draw_face(size: Vector2i, rx: float, ry: float, dx := 0.0) -> Image:
 			if d < 1.0:
 				c = Color(0.80, 0.60, 0.48)           # lit skin
 				# Sockets, drawn in the SAME proportions on both frames.
-				for e in [eye_l, eye_r]:
+				for e: Variant in [eye_l, eye_r]:
 					var de := Vector2((uv.x - e.x) / (rx * 0.22),
 						(uv.y - e.y) / (ry * 0.13)).length()
 					if de < 1.0:

@@ -34,7 +34,8 @@ func _run() -> void:
 	form.show_fields(schema, {"tint": "#00ff00"}, {"actors": ["blue", "red"]})
 	var slide: HSlider = _first(form, "HSlider")
 	var spin: SpinBox = _first(form, "SpinBox")
-	_ok(slide != null and spin != null and is_equal_approx(slide.value, 48.0) and slide.get_parent().modulate.a < 1.0,
+	_ok(slide != null and spin != null and is_equal_approx(slide.value, 48.0) and (slide.get_parent() as Control).modulate.a
+		< 1.0,
 		"a bounded number unset is a slider and its box at the default, dimmed")
 	slide.drag_started.emit()
 	slide.value = 60.0
@@ -93,7 +94,7 @@ func _run() -> void:
 		"choice": {"label": "Kind", "type": "choice", "options": ["", "a", "b"]},
 		"unlisted": {"label": "Named", "type": "choice", "default": "a"}}
 	var n := {}
-	for k in shapes:
+	for k: Variant in shapes:
 		n[k] = SchemaForm.normalize(shapes[k])
 	_ok(n["switch"]["type"] == "toggle" and n["words"]["type"] == "text" and n["exposure"]["type"] == "number"
 		and n["slip"]["type"] == "number" and float(n["slip"]["max"]) == 1.0 and n["choice"]["type"] == "choice"

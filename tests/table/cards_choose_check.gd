@@ -41,7 +41,7 @@ Any kind of collectible card, chosen fresh each episode.
 
 
 func _init() -> void:
-	for check in [_chooses, _framing, _box, _put_back, _no_cheating, _painter]:
+	for check: Variant in [_chooses, _framing, _box, _put_back, _no_cheating, _painter]:
 		_ok((check as Callable).call() == true, "%s stopped part way (a script error - see above)"
 			% (check as Callable).get_method())
 	Files.remove_tree(ROOT)
@@ -96,7 +96,7 @@ func _framing() -> bool:
 	# The producer asks every show for its kind of cards, and names none of its own
 	var chosen := String(TablePrompts.producer("Show and Tell", BRIEF, 7, Fonts.FACES, TableLook.FRAMES, [], [], true)["prompt"])
 	var listed := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, TableLook.FRAMES, [], FixtureDeck.cards())["prompt"])
-	for pr in [chosen, listed]:
+	for pr: Variant in [chosen, listed]:
 		_ok(String(pr).contains("\"kind\": \"what these cards are") and not String(pr).to_lower().contains("tarot"),
 			"a producer is not asked for its deck's kind, or is told of tarot by the rules")
 	_ok(chosen.contains("THE DECK is yours to choose") and chosen.contains("\"deck\": [{"),
@@ -139,7 +139,7 @@ func _box() -> bool:
 	prod._finish("draw", prod._make_draw())
 	_ok(ep.has("draw"), "no draw was made from the box: %s" % prod.error_of("draw"))
 	var names: Array = []
-	for c in plan["deck"] as Array:
+	for c: Variant in plan["deck"] as Array:
 		names.append(String((c as Dictionary)["name"]))
 	var drawn: Array = (ep.read_json("draw") as Dictionary)["cards"]
 	_ok(drawn.size() == 4 and drawn.all(func(c: Variant) -> bool: return names.has(String((c as Dictionary)["name"]))),
@@ -168,7 +168,7 @@ func _put_back() -> bool:
 	var reported := [{"comment": "brief", "destination": "box"}, {"destination": "stack"},
 		{"comes": "searched", "comment": "story", "destination": "stack", "on": true}, {"comment": "story", "destination": "box"}]
 	TableProducer.back_only_passed(reported, st)
-	_ok(String(reported[3].get("destination", "")) == "stack" and String(reported[3]["comment"]) == "story",
+	_ok(String((reported[3] as Dictionary).get("destination", "")) == "stack" and String(reported[3]["comment"]) == "story",
 		"a card given a story was still put back in the box while others stay out: %s" % str(reported[3]))
 	_ok(String(reported[0]["destination"]) == "box" and String(reported[0]["comment"]) == "brief",
 		"a quick look was not put back as planned: %s" % str(reported[0]))
@@ -176,7 +176,7 @@ func _put_back() -> bool:
 	# asked for is looked at briefly
 	var row := [{"destination": "box"}, {}, {"comment": "story", "destination": "box"}, {"comment": "none", "destination": "box"}]
 	TableProducer.back_only_passed(row, st)
-	_ok(not (row[2] as Dictionary).has("destination") and String(row[0].get("comment", "")) == "brief"
+	_ok(not (row[2] as Dictionary).has("destination") and String((row[0] as Dictionary).get("comment", "")) == "brief"
 		and String(row[0]["destination"]) == "box" and String(row[3]["comment"]) == "none" and String(row[3]["destination"])
 			== "box",
 		"a spread laid in a row did not keep its storied card out, or its returns quick: %s" % str(row))
@@ -284,7 +284,7 @@ func _no_cheating() -> bool:
 	var first := String((drawn[0] as Dictionary)["name"])
 	var p1 := String(prod.say_prompt("1")["prompt"]) + String(prod.say_prompt("1")["system"])
 	var leaked: Array = []
-	for c in box:
+	for c: Variant in box:
 		var nm := String((c as Dictionary)["name"])
 		if nm != first and p1.contains(nm):
 			leaked.append(nm)

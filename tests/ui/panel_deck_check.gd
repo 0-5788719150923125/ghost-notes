@@ -48,7 +48,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("panel_deck_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 
@@ -109,7 +109,7 @@ func _fits() -> void:
 	var panel := await _panel(3, 2)
 	var all := _cards(panel)
 	var still := true
-	for c in all:
+	for c: Variant in all:
 		var card: Card = c
 		still = still and panel._deck.side_of(card) == 0 and absf(card.head.global_position.y - card.global_position.y) < 1.0
 		still = still and absf(card.head.size.x - card.size.x) < 1.0 \
@@ -207,7 +207,7 @@ func _titles_show() -> void:
 	panel.detach = func(_key: String) -> void: pass
 	var plain := panel.add_card("plain", "Plain", &"paper")
 	var comp := panel.add_card("comp", "Component", &"voice", "voice")
-	for box in [plain, comp]:
+	for box: Variant in [plain, comp]:
 		var l := Label.new()
 		l.text = "row"
 		(box as VBoxContainer).add_child(l)
@@ -460,7 +460,7 @@ func _keeps_the_end() -> void:
 	_ok(bar.value > was + 100.0 and _at_end(panel) and _foot_shows(panel, last), "...and rows added to a card above it")
 	# The list built again, longer: what it had freed, and more, in one frame
 	var rows := last.body.get_children()
-	for r in rows.slice(rows.size() - 4):
+	for r: Node in rows.slice(rows.size() - 4):
 		last.body.remove_child(r)
 		r.queue_free()
 	_grow(last, 10)
@@ -468,7 +468,7 @@ func _keeps_the_end() -> void:
 	_ok(_at_end(panel) and _foot_shows(panel, last), "...and a list built again, longer")
 	# Shorter, then longer, frames apart
 	rows = last.body.get_children()
-	for r in rows.slice(rows.size() - 10):
+	for r: Node in rows.slice(rows.size() - 10):
 		last.body.remove_child(r)
 		r.queue_free()
 	await _settle(2)
@@ -505,7 +505,7 @@ func _keeps_the_end() -> void:
 	# A short card whole where it stands: nothing has to bring it, so nothing takes the view from the end, and its bar stays under
 	# the pointer
 	panel = await _panel(2, 40)
-	for key in ["short", "foot"]:
+	for key: Variant in ["short", "foot"]:
 		var box := panel.add_card(key, key, &"paper")
 		for r in (3 if key == "short" else 14):
 			var l := Label.new()

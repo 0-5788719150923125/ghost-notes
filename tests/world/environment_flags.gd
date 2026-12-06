@@ -27,7 +27,7 @@ static func take(block: Dictionary, flag: String, value: String) -> void:
 			block["elements"] = els.filter(func(e: Dictionary) -> bool: return String(e["kind"]) != "light")
 		"--light", "--bright":
 			var light := {}
-			for e in els:
+			for e: Variant in els:
 				if String((e as Dictionary)["kind"]) == "light":
 					light = e
 			if light.is_empty():

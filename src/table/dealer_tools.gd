@@ -60,10 +60,6 @@ func _words() -> Dictionary:
 	return {"cards": _n}
 
 
-func _no_tool(name: String) -> Dictionary:
-	return {"text": "", "error": reply("no_tool", {"name": name})}
-
-
 func _look_answer() -> Dictionary:
 	return {"text": _look()}
 

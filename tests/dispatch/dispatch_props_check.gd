@@ -95,7 +95,7 @@ func _makes() -> void:
 	_ok((cup["size"] as AABB).is_equal_approx(cup_shipped["size"] as AABB)
 		and not (cup["size"] as AABB).is_equal_approx(own["size"] as AABB),
 		"and the cup of pencils its own (the control: another make than the mug)")
-	for n in [own, cup, shipped, cup_shipped]:
+	for n: Variant in [own, cup, shipped, cup_shipped]:
 		(n["node"] as Node).free()
 	# kept props: one too tall for a mug, one that fits
 	ThingLibrary.keep({"name": "tall vase",
@@ -115,7 +115,7 @@ func _makes() -> void:
 	var gone := PropMakes.made("mug", {"kept": "no such prop"}, seed)
 	var its_own := _shipped("mug")
 	_ok((gone["size"] as AABB).is_equal_approx(its_own["size"] as AABB), "a kept name the library lacks is the scene's own")
-	for n in [vase, tin, gone, its_own]:
+	for n: Variant in [vase, tin, gone, its_own]:
 		(n["node"] as Node).free()
 
 
@@ -193,7 +193,7 @@ func _format_and_card() -> void:
 	var mug_row: Dictionary = rows[0]
 	var verbs: Array = (mug_row["verbs"] as Array).map(func(v: Dictionary) -> String: return String(v["key"]))
 	_ok(String(mug_row["name"]) == "tin cup" and verbs.has("choose") and verbs.has("own") and not verbs.has("keep")
-		and bool((mug_row["verbs"] as Array)[0].get("opens", false)),
+		and bool(((mug_row["verbs"] as Array)[0] as Dictionary).get("opens", false)),
 			"the mug's row names its make and offers Choose… and the desk's own; Keep is its 3D view's (%s)" % str(verbs))
 	var choices := sec.choices("role:mug")
 	_ok(choices is MakeShelf and sec.choices("role:terminal") is MakeShelf and sec.choices("role:bookshelf") == null,
@@ -206,7 +206,7 @@ func _format_and_card() -> void:
 			"Keep puts the mug on the desk in the library, said to be what the part is")
 	# taken off: a spare thing's × takes it off and "+ Add a prop" sets it out again; what the desk or its script works stays
 	var by_key := func(k: String) -> Dictionary:
-		for r in sec.rows():
+		for r: Variant in sec.rows():
 			if String((r as Dictionary)["key"]) == k:
 				return r
 		return {}
@@ -283,7 +283,7 @@ func _format_and_card() -> void:
 		ds.makes = makes
 		var n := ds.build(PackedStringArray(["A", "B", "C", "D"]), 3, {})
 		var out: Array = []
-		for ph in ds.phones:
+		for ph: Variant in ds.phones:
 			for mi in ((ph as Dictionary)["node"] as Node).find_children("*", "MeshInstance3D", true, false):
 				var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 				if mat != null and String((mi as MeshInstance3D).get_meta("material", "")) == DispatchSet.PHONE_TINT:
@@ -323,8 +323,8 @@ func _format_and_card() -> void:
 			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 			if mat != null and String((mi as MeshInstance3D).get_meta("material", "")) == DispatchSet.TERMINAL_LAMP:
 				(out["lamps"] as Array).append(mat.get_shader_parameter("color"))
-		for k in ["terminal", "radar"]:
-			for l in (ds.rigs[k] as PropRig).lights():
+		for k: Variant in ["terminal", "radar"]:
+			for l: Variant in (ds.rigs[k] as PropRig).lights():
 				(out[k] as Array).append((l as Light3D).light_color)
 		n.free()
 		return out
@@ -385,7 +385,7 @@ func _format_and_card() -> void:
 		ds.makes = makes
 		var n := ds.build(PackedStringArray(["A"]), 3, {"dial": PlaceholderTexture2D.new()})
 		var out := []
-		for face in [ds.meter, ds.dial]:
+		for face: Variant in [ds.meter, ds.dial]:
 			var m := (face as MeshInstance3D).material_override as StandardMaterial3D if face != null else null
 			out.append("%s %s" % [m.albedo_color.to_html(false), m.emission.to_html(false)] if m != null else "")
 		n.free()
@@ -463,7 +463,7 @@ func _format() -> void:
 
 ## Every thing the desk works as a make: built whole from its own file, offered and played when kept, fed.
 func _working() -> void:
-	for role in DispatchSet.MAKE_SALTS:
+	for role: Variant in DispatchSet.MAKE_SALTS:
 		var row: Dictionary = PropMakes.ROLES.get(role, {})
 		_ok(row.has("own"), "%s is a role with a make of its own" % role)
 		if not row.has("own"):
@@ -474,7 +474,7 @@ func _working() -> void:
 			== _parts_in(own["thing"]["parts"])
 			and PropMakes.fits(String(role), own["thing"]), "%s's own make builds whole, every part kept, with its faces" % role)
 		var b := PropMakes.made(String(role), {}, 1)
-		for w in b.get("works", []):
+		for w: Variant in b.get("works", []):
 			var wk: Dictionary = (w as Dictionary)["work"]
 			var jt: Dictionary = wk.get("joint", {}) if wk.get("joint") is Dictionary else {}
 			if String(jt.get("kind", "")) == "hinge":
@@ -489,10 +489,10 @@ func _working() -> void:
 		"the lamp's light points out of its shade's opening (%.1f degrees off)" % _lamp_aimed(lamp["thing"], lamp["materials"]))
 	var sideways: Dictionary = (lamp["thing"] as Dictionary).duplicate(true)
 	var wide: Dictionary = (lamp["thing"] as Dictionary).duplicate(true)
-	for part in sideways["parts"]:
+	for part: Variant in sideways["parts"]:
 		if String((part as Dictionary).get("name", "")) == "lamp":
 			part["light"]["aim"] = [1, 0.3, 0]
-	for part in wide["parts"]:
+	for part: Variant in wide["parts"]:
 		if String((part as Dictionary).get("name", "")) == "lamp":
 			part["light"]["angle"] = 66
 	_ok(_lamp_aimed(sideways, lamp["materials"]) > 5.0 and _lamp_aimed(wide, lamp["materials"]) > 5.0,
@@ -560,13 +560,13 @@ static func _lamp_aimed(thing: Dictionary, materials: Dictionary) -> float:
 		var aim := (lxf.basis * Vector3.FORWARD).normalized()
 		var local := px.affine_inverse() * lxf.origin
 		var part: Dictionary = {}
-		for q in (safe["things"] as Array)[0]["parts"]:
+		for q: Variant in (safe["things"] as Array)[0]["parts"]:
 			if String(((q as Dictionary).get("work", {}) as Dictionary).get("name", "")) == "lamp":
 				part = q
 		var prof: Array = part.get("profile", [])
 		var rim := 0.0
 		var deep := 0.0
-		for pt in prof:
+		for pt: Variant in prof:
 			rim = maxf(rim, (pt as Vector2).x)
 			deep = maxf(deep, (pt as Vector2).y)
 		var inside := local.y > 0.0 and local.y * 100.0 < deep and Vector2(local.x, local.z).length() * 100.0 < rim
@@ -579,7 +579,7 @@ static func _lamp_aimed(thing: Dictionary, materials: Dictionary) -> float:
 
 static func _parts_in(parts: Array) -> int:
 	var n := 0
-	for p in parts:
+	for p: Variant in parts:
 		n += _parts_in(p["parts"]) if (p as Dictionary).has("parts") else 1
 	return n
 
@@ -626,7 +626,7 @@ func _remade_live() -> void:
 	var words := ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32)
 	md._now = 4.0
 	md.format.take_words(words.slice(0, 12))
-	var built_n = md.spine().state.built_n
+	var built_n: Variant = (md.spine() as SpinePart).state.built_n
 	var set_was: DispatchSet = md._set
 	var tall_was := _mug_tall(md._set)
 	(subs.document["dispatch"] as Dictionary)["things"] = {"mug": {"kept": "tall vase"}}
@@ -634,7 +634,7 @@ func _remade_live() -> void:
 	var want := PropMakes.made("mug", {"kept": "tall vase"}, 11)
 	var tall := (want["size"] as AABB).size.y
 	(want["node"] as Node).free()
-	_ok(md._set != set_was and absf(_mug_tall(md._set) - tall) < 0.001 and md.spine().state.built_n == built_n,
+	_ok(md._set != set_was and absf(_mug_tall(md._set) - tall) < 0.001 and (md.spine() as SpinePart).state.built_n == built_n,
 		"a make chosen while the note plays builds the desk with it and keeps the reading's place (%.3f, was %.3f, want %.3f)"
 			% [_mug_tall(md._set), tall_was, tall])
 	var set_now: DispatchSet = md._set
@@ -643,8 +643,9 @@ func _remade_live() -> void:
 	# colors picked while the note plays: each screen drawn in its own, the title in the terminal's hue, the reading kept where it
 	# is (the control: the screens' own until then)
 	var inks := func() -> PackedStringArray:
-		return PackedStringArray([md.terminal()._ink.to_html(false), md.radar()._ink.to_html(false),
-			md.receiver()._ink.to_html(false)])
+		return PackedStringArray([(md.terminal() as TerminalPart)._ink.to_html(false),
+			(md.radar() as RadarPart)._ink.to_html(false),
+			(md.receiver() as ReceiverPart)._ink.to_html(false)])
 	var own_inks: PackedStringArray = inks.call()
 	(subs.document["dispatch"] as Dictionary)["terminal_screen"] = {"text": "#ffb000"}
 	(subs.document["dispatch"] as Dictionary)["radar_screen"] = {"glow": "#ffa31a"}
@@ -660,7 +661,7 @@ func _remade_live() -> void:
 		ReceiverPart.SCOPE_GLOW.to_html(false)])
 		and inks.call() == PackedStringArray(["ffb000", "ffa31a", "7fd4ff"])
 			and absf((md.part(OpeningPart) as OpeningPart).title().ink.h - Color.html("#ffb000").h) < 0.01
-		and md.spine().state.built_n == built_n,
+		and (md.spine() as SpinePart).state.built_n == built_n,
 			"colors picked while the note plays draw each screen in its own, the reading kept (%s, was %s)"
 			% [inks.call(), own_inks])
 	md.format.free()

@@ -738,6 +738,7 @@ func plan_held() -> Format.ActPlan:
 	_held_plan.t0 = _t0
 	_held_plan.sp = _sp
 	_held_plan.chars = _chars
+	_held_plan.now = _now
 	return _held_plan
 
 

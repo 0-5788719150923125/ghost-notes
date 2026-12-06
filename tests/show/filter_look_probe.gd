@@ -54,12 +54,12 @@ func _run() -> void:
 	else:
 	# The default contact sheet: every filter at its registry default, plus the unfiltered picture.
 		wrote.append(await _shot({}, "none"))
-		for key in Filters_.REGISTRY:
+		for key: Variant in Filters_.REGISTRY:
 			wrote.append(await _shot({String(key): float(Filters_.REGISTRY[key]["default"])},
 				"%s_default" % key))
 
 	print("filter_look_probe: wrote %d image(s) to %s" % [wrote.size(), _out])
-	for w in wrote:
+	for w: Variant in wrote:
 		print("  " + String(w))
 	quit()
 

@@ -68,7 +68,7 @@ func _read() -> String:
 ## The turn that ended landed: its draft, where it changed the delivery, made the version used.
 func _land() -> void:
 	error = ""
-	var last: Dictionary = chat.turns.back() if not chat.turns.is_empty() else {}
+	var last := last_turn()
 	var said_error := String(last.get("error", ""))
 	var got := landed(draft)
 	if got.has("error"):

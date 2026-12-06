@@ -24,6 +24,9 @@ const LATE := 0.2
 ## Bumped each time a catch is kept, so the card draws it again.
 var kept := 0
 
+## A catch kept: what shows it draws it again.
+signal caught
+
 var _folder: Callable            # () -> String: the episode's folder, "" for none
 var _moment: Callable            # () -> float: when the title screen stands whole, seconds into the take; < 0 for none
 var _top := false                # this Play started from the top, no seek away since
@@ -31,7 +34,7 @@ var _was := false                # playing at the last frame
 var _last := 0.0                 # the clock at the last frame
 var _done := false               # caught, or missed, this Play
 var _view: SubViewport = null    # the picture drawn at the thumbnail's size, until what was read back is written
-var _box := {}                   # the catch in hand: {task, path} once its pixels came back, {failed} if they cannot
+var _box: Box = null             # the catch in hand, null for none
 var _found := {}                 # folder -> {path, at}: its preview ("" for none), looked for once
 
 
@@ -115,27 +118,41 @@ func _catch(folder: String) -> void:
 	Filters.apply(pic, Director.resolved_filters(), Vector2(size))
 	_view.add_child(pic)
 	add_child(_view)
-	_box = {}
-	RenderingServer.frame_post_draw.connect(_drawn.bind(folder, size), CONNECT_ONE_SHOT)
+	_box = Box.new()
+	_box.to = folder.path_join(FILE)
+	_box.size = size
+	if not RenderingServer.frame_post_draw.is_connected(_drawn):
+		RenderingServer.frame_post_draw.connect(_drawn, CONNECT_ONE_SHOT)
 
 
 ## Drawn: its pixels asked of the graphics card, and written on a worker once they come.
-func _drawn(folder: String, size: Vector2i) -> void:
+func _drawn() -> void:
 	var rd := RenderingServer.get_rendering_device()
 	var tex := RenderingServer.texture_get_rd_texture(_view.get_texture().get_rid()) if _view != null else RID()
-	if rd == null or not tex.is_valid():
-		_box["failed"] = true
+	if rd == null or not tex.is_valid() or _box == null:
+		if _box != null:
+			_box.failed = true
 		return
-	_ask(rd, tex, size, folder.path_join(FILE), _box)
+	_ask(rd, tex, _box.size, _box.to, _box)
+
+
+## A catch in hand: where it goes and how big it is, the worker writing it once its pixels came back (-1 before), the file it
+## wrote ("" until then, or for none), and whether its pixels cannot come.
+class Box:
+	var to := ""
+	var size := Vector2i()
+	var task := -1
+	var path := ""
+	var failed := false
 
 
 ## Static, so what comes back is written whether or not this node is still there to see it: the worker's task goes in
-## [param box] as the pixels come, and its answer, the file written, under `path` once it is done.
-static func _ask(rd: RenderingDevice, tex: RID, size: Vector2i, to: String, box: Dictionary) -> void:
+## [param box] as the pixels come, and its answer, the file written, in its `path` once it is done.
+static func _ask(rd: RenderingDevice, tex: RID, size: Vector2i, to: String, box: Box) -> void:
 	var err := rd.texture_get_data_async(tex, 0, func(data: PackedByteArray) -> void:
-		box["task"] = WorkerThreadPool.add_task(func() -> void: box["path"] = write(data, size, to), false, "a title screen"))
+		box.task = WorkerThreadPool.add_task(func() -> void: box.path = write(data, size, to), false, "a title screen"))
 	if err != OK:
-		box["failed"] = true
+		box.failed = true
 
 
 ## [param data], RGBA8 pixels [param size] big, written as a JPEG at [param to] by rename, so it is there whole or not at
@@ -152,14 +169,14 @@ static func write(data: PackedByteArray, size: Vector2i, to: String) -> String:
 
 ## A catch written: kept as the episode's preview, said to the card, and its viewport let go.
 func _landed() -> void:
-	if _box.has("task") and not WorkerThreadPool.is_task_completed(int(_box["task"])):
+	if _box == null or (_box.task >= 0 and not WorkerThreadPool.is_task_completed(_box.task)):
 		return
-	if not _box.has("task") and not _box.has("failed"):
+	if _box.task < 0 and not _box.failed:
 		return
-	if _box.has("task"):
-		WorkerThreadPool.wait_for_task_completion(int(_box["task"]))
-	var path := String(_box.get("path", ""))
-	_box = {}
+	if _box.task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_box.task)
+	var path := _box.path
+	_box = null
 	if _view != null:
 		_view.queue_free()
 		_view = null
@@ -168,11 +185,12 @@ func _landed() -> void:
 		return
 	_found[path.get_base_dir()] = {"path": path, "at": FileAccess.get_modified_time(path)}
 	kept += 1
+	caught.emit()
 	print("ghost: title screen caught for the thumbnail's preview -> " + path)
 
 
 ## A catch still being written is waited for: a worker running as the app quits brings it down.
 func _exit_tree() -> void:
-	if _box.has("task"):
-		WorkerThreadPool.wait_for_task_completion(int(_box["task"]))
-		_box = {}
+	if _box != null and _box.task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_box.task)
+		_box = null

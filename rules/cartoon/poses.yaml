@@ -57,6 +57,95 @@ heads:
   - include: cartoon/doll.ground
   - "FORMAT: LANDSCAPE 3:2 (1536x1024). No text, no numbers, no lettering, no border, no watermark, no signature."
 
+# A character's mouths (PoseMaker, PoseBank.MOUTHS): its own head as cut from each view's painting, repeated across a row, each copy
+# painted with one mouth. {{rows}} how many rows, {{views}} what each row is seen from in order; the columns are in the order
+# PoseMaker.MOUTH_COLUMNS gives them, each said by its `mouth_<key>` below.
+mouths:
+  - include: cartoon/doll.start
+  - >-
+      The first attached picture is a sheet of ONE CHARACTER'S HEAD: {{rows}} row(s), each row one head repeated eight times across
+      it, all eight copies the same drawing ({{views}}, top to bottom). The second is the character as its maker drew it; the third
+      is the character painted over plain figures, its colors and hand. PAINT THE SHEET AGAIN, EVERY COPY EXACTLY AS IT IS - the
+      same head, hair, everything above or round the head, outline, tilt, size, place and colors, line for line - changing ONLY THE
+      MOUTH, OR THE EYES, as its column says, left to right:
+  - each: columns
+    say: "{{n}}. {{says}}"
+  - >-
+      Draw each mouth as this character's own mouth would make that shape, seen from the way that row's head is turned, in the same
+      hand and line as the rest of the face: a real mouth shape a cartoonist would draw for that sound, clear at a glance, said in an
+      ordinary speaking voice - nothing shouted, gasped or pulled into an expression. NOTHING
+      ELSE CHANGES from copy to copy, so one laid over another differs only in its mouth or its eyes.
+  - include: cartoon/doll.ground
+  - "FORMAT: LANDSCAPE 3:2 (1536x1024). No text, no numbers, no lettering, no border, no watermark, no signature."
+
+# THE LOOK AT A SHEET (PoseMaker._look): a sheet just painted, shown to a writer beside its painter's brief word for word ({{brief}})
+# and the images the painter was given ({{given}}, `many`), attached after the sheet in the brief's order; its reply keeps the sheet
+# or sends it back with its faults, said to the painter of the next (`sent_back`).
+look_who: "You are the art director of an animated show, checking a character's drawings before the animators use them."
+look_painting: "THE SHEET to check:"
+look_given: "Image {{n}} its painter was given:"
+look:
+  - >-
+      A sheet of one character's drawings has just been painted. Every drawing on it is cut out and used in every show this
+      character is in, so nothing on it is used until you pass it.
+  - ""
+  - "THE FIRST ATTACHED IMAGE is the sheet to check."
+  - when: many
+    say: "The {{given}} after it are the images its painter was given, in the order its brief names them."
+  - when: [given, "!many"]
+    say: "The one after it is the image its painter was given."
+  - ""
+  - "WHAT ITS PAINTER WAS TOLD, word for word:"
+  - "<<<"
+  - "{{brief}}"
+  - ">>>"
+  - ""
+  - >-
+      LOOK BEFORE YOU JUDGE. Go through the brief an instruction at a time and find each one on the sheet - where it is, and whether
+      it is as asked. Then take each drawing in turn and look at it part by part, beside the guide under it and the character as
+      its maker drew it: the face, the hair, everything worn, carried or round the head, each hand and limb, the outline, the colors,
+      the ground round it.
+  - "SEND IT BACK FOR ANY FAULT AN ANIMATOR OR A VIEWER WOULD NOTICE:"
+  - "1. AN INSTRUCTION NOT MET: anything the brief asks that the sheet does not do, or does otherwise."
+  - >-
+      2. NOT THIS CHARACTER: a drawing whose face, build, proportions, hair, clothes, colors or things carried differ from the
+      character as its maker drew it, or from the other drawings on the sheet.
+  - >-
+      3. NOT ITS GUIDE: a drawing not standing where its guide stands, not at its size, not in its pose or not turned its way; a
+      copy meant to be the same as another that is not, beyond the one change it was asked for.
+  - >-
+      4. BROKEN: a body not whole or not right, a hand or a face drawn wrong, a part cut off by the edge of its place or the sheet,
+      something round the head cropped or missing, a ragged or broken outline, the flat ground not clean round a drawing, text or
+      marks.
+  - >-
+      A fault you are unsure of is still a fault: say it. Never keep a sheet because most of it is right, and never send one back for
+      taste alone. A sheet with nothing anyone would notice is kept.
+  - ""
+  - "Reply with ONLY a JSON object, no other text:"
+  - |-
+    {
+      "verdict": "keep or repaint",
+      "faults": ["when repaint: one fault per line, said to the painter - which drawing, what is wrong, and what it must be instead"]
+    }
+
+# SENT BACK (PoseMaker._looked): what the art director found wrong with this sheet's earlier paintings, each fault once, said after
+# the brief.
+sent_back:
+  - "THIS SHEET WAS PAINTED BEFORE, and the art director sent it back for:"
+  - each: sent_back
+    say: "  - {{it}}"
+  - "Paint it again with every one of these put right, and everything else as asked."
+
+# What each column of the mouths sheet is painted with (PoseBank.MOUTHS, and the eyes).
+mouth_rest: "exactly as it is: the mouth at rest, the eyes open."
+mouth_closed: "the lips pressed together, as for P, B or M."
+mouth_teeth: "the teeth together and showing, the lips parted and drawn back a little, as for S, T, K or EE."
+mouth_open: "the mouth half open, relaxed, as in the middle of a word, as for EH or UH."
+mouth_wide: "the mouth open as far as it goes in ordinary talk, as for a long AH: open, never a shout or a gasp."
+mouth_round: "the lips rounded into a small O, as for OH, OO or W, as small as a word makes them."
+mouth_fv: "the lower lip tucked under the upper front teeth, as for F or V."
+mouth_eyes_shut: "the mouth at rest as in the first, both EYES SHUT."
+
 # What making a character's key poses is, said to the person on its Pipeline row ({{name}} the character): what its ⟳ does, and
 # what that throws away.
 job:

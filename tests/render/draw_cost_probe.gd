@@ -109,8 +109,8 @@ func _call_cost() -> void:
 	vp.add_child(p)
 	print("=== (1) GDScript draw cost for IDENTICAL geometry, %dx%d, mean of %d frames ===" % [W, H, REPS])
 	print("    mode        shapes   _draw ms   us/shape   draw calls   prims")
-	for n in SHAPES:
-		for mode in ["circle", "poly", "poly_aa", "batch", "batch_raw"]:
+	for n: Variant in SHAPES:
+		for mode: Variant in ["circle", "poly", "poly_aa", "batch", "batch_raw"]:
 			p.mode = mode
 			p.n = n
 			var us := 0.0
@@ -161,7 +161,7 @@ func _nested_viewport() -> void:
 		{"name": "stage DISABLED + process off, panel ALWAYS (a skipped frame)",
 			"stage": SubViewport.UPDATE_DISABLED, "proc": Node.PROCESS_MODE_DISABLED},
 	]
-	for c in cases:
+	for c: Variant in cases:
 		stage.render_target_update_mode = c["stage"]
 		stage.process_mode = c["proc"]
 		RenderingServer.viewport_set_measure_render_time(stage.get_viewport_rid(), true)

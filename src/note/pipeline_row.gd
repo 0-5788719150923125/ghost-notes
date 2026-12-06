@@ -42,6 +42,8 @@ var said := ""
 var wraps := false
 ## What its name's and its words' tooltips say, "" for what it says.
 var tip := ""
+## What its words are filled with, as its maker says them ([MadeSteps]: its ⟳'s and its ✎'s; `edits`, whether it has a ✎ now).
+var vars := {}
 ## What its ⟳ does, in words: its tooltip. "" for a row with no ⟳ (nothing of it can be made again by itself).
 var again := ""
 ## Whether its ⟳ is offered now.

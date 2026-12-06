@@ -87,7 +87,7 @@ func _run() -> void:
 	var formats := _formats()
 	_ok(formats.size() >= 4, "every format that mounts a rig is found in the registry (%s)" % ", ".join(formats.map(func(f: Dictionary) -> String: return String(f["key"]))))
 	var desk_like: EnvironmentRig = null
-	for f in formats:
+	for f: Variant in formats:
 		print("-- %s" % f["key"])
 		var h := _mount(f)
 		var rig: EnvironmentRig = h["rig"]
@@ -96,7 +96,7 @@ func _run() -> void:
 			_unmount(h)
 			continue
 		_document(f, h)
-		for kind in Surroundings.KINDS:
+		for kind: Variant in Surroundings.KINDS:
 			_kind(String(f["key"]), rig, String(kind))
 		_again(String(f["key"]), rig)
 		_lit(String(f["key"]), rig)
@@ -119,7 +119,7 @@ func _run() -> void:
 ## an [EnvironmentPart] (`{key, part: true}`).
 func _formats() -> Array:
 	var out: Array = []
-	for k in Format.REGISTRY:
+	for k: Variant in Format.REGISTRY:
 		var row: Dictionary = Format.REGISTRY[k]
 		if (row.get("parts", []) as Array).any(func(p: Dictionary) -> bool: return String(p.get("part", "")) == "environment"):
 			out.append({"key": k, "part": true})
@@ -149,7 +149,7 @@ func _mount(f: Dictionary) -> Dictionary:
 		if part != null:
 			part.advance(null, 0.0, 1.0)
 		return {"vp": vp, "m": made, "part": part, "rig": part.rig() if part != null else null}
-	var m: Format = (f["script"] as Script).new()
+	var m: Format = (f["script"] as GDScript).new()
 	m.feed = ShowFeed.new()
 	m.mount(vp)
 	return {"vp": vp, "m": m, "rig": m.get(String(f["rig"]))}
@@ -237,10 +237,10 @@ func _kind(host: String, rig: EnvironmentRig, kind: String) -> void:
 ## One element of each group but [param group], none of them the light: what stands while another changes.
 func _bystanders(group: String) -> Array:
 	var out: Array = []
-	for g in GROUP_PARTS:
+	for g: Variant in GROUP_PARTS:
 		if g == group:
 			continue
-		for k in Surroundings.KINDS:
+		for k: Variant in Surroundings.KINDS:
 			var el := {"kind": k, "seed": SEED + 1}
 			if String((Surroundings.KINDS[k] as Dictionary)["group"]) == g \
 				and Surroundings.light_element({"elements": [el]}).is_empty():
@@ -253,11 +253,11 @@ func _bystanders(group: String) -> Array:
 func _field(kind: String) -> Dictionary:
 	var fields := Surroundings.fields_of(kind)
 	var drawn := Surroundings.values_of(Surroundings.element({"kind": kind, "seed": SEED}))
-	for n in fields:
+	for n: Variant in fields:
 		var r := Types.resolve(fields[n] as Dictionary)
 		if not (String(r.get("control", "")) == "number" and r.has("min") and r.has("max")):
 			continue
-		for u in [0.37, 0.63, 0.9]:
+		for u: Variant in [0.37, 0.63, 0.9]:
 			var v: Variant = lerpf(float(r["min"]), float(r["max"]), u)
 			if bool(r.get("whole", false)):
 				v = roundi(float(v))
@@ -313,7 +313,7 @@ func _shows(rig: EnvironmentRig, kind: String) -> String:
 ## Why room light [param el] of [param kind] does not show in [param rig]'s room's light ("" where it does): a sky its fill at its
 ## strength, the world's ambient as that fill gives it; a sun the sun; a lamp out of the shot a lamp for each one in use.
 func _room_shows(rig: EnvironmentRig, kind: String, el: Dictionary) -> String:
-	var room = rig.room
+	var room: Lights.Rig = rig.room
 	if room == null:
 		return "no room light"
 	var v := Surroundings.values_of(el)
@@ -345,7 +345,7 @@ func _seen(rig: EnvironmentRig) -> String:
 	out.append("room " + (_nodes(rig.room.root) if rig.room != null else "-"))
 	out.append("rays " + (_nodes(rig.rays.root) if rig.rays != null else "-"))
 	out.append("air " + (_nodes(rig.air.root) if rig.air != null else "-"))
-	for k in rig._lit:
+	for k: Variant in rig._lit:
 		out.append("lit %s %s" % [k, (rig._lit[k] as PropRig).get("_light_scale")])
 	out.append("sound %s" % str(rig.sound()))
 	return "\n".join(out)
@@ -370,7 +370,7 @@ func _nodes(n: Node) -> String:
 
 func _params(m: ShaderMaterial) -> String:
 	var out := PackedStringArray()
-	for u in m.shader.get_shader_uniform_list():
+	for u: Variant in m.shader.get_shader_uniform_list():
 		var v: Variant = m.get_shader_parameter(String((u as Dictionary)["name"]))
 		if not (v is Object):
 			out.append(str(v))
@@ -396,11 +396,11 @@ func _again(host: String, rig: EnvironmentRig) -> void:
 func _lit(host: String, rig: EnvironmentRig) -> void:
 	rig.apply({})
 	var lights := {}
-	for k in rig._lit:
+	for k: Variant in rig._lit:
 		lights[String(rig._role_of.call(String(k)) if rig._role_of.is_valid() else String(k))] = 0.4
 	var done := rig.apply({"lights": lights, "heard": {"receiver": 0.5}})
 	var all := true
-	for k in rig._lit:
+	for k: Variant in rig._lit:
 		all = all and is_equal_approx(float((rig._lit[k] as PropRig).get("_light_scale")), 0.4)
 	_ok(all and done.has("own") and (lights.is_empty() or done.has("lit")) and not done.has("rays") and not done.has("air"),
 		"%s: its %d lit props at their share, its own lights tuned (%s)" % [host, rig._lit.size(), done.keys()])
@@ -444,7 +444,7 @@ func _copy(from: EnvironmentRig, to: EnvironmentRig) -> EnvironmentRig:
 
 func _controls(skips_fog: EnvironmentRig, only_shafts: EnvironmentRig, skips_room: EnvironmentRig) -> void:
 	print("-- the controls")
-	for kind in Surroundings.KINDS:
+	for kind: Variant in Surroundings.KINDS:
 		var fx: Dictionary = (Surroundings.KINDS[kind] as Dictionary).get("effect", {})
 		if String(fx.get("kind", "")) == "fog":
 			skips_fog.apply({"elements": [{"kind": kind, "seed": SEED}]})
@@ -455,7 +455,7 @@ func _controls(skips_fog: EnvironmentRig, only_shafts: EnvironmentRig, skips_roo
 	_ok(not why.is_empty(), "CONTROL: a rig that builds rays only for shafts fails colored beams alone (%s)" % why)
 	only_shafts.apply({"elements": [{"kind": "beams", "seed": SEED}, {"kind": "shafts", "seed": SEED}]})
 	_ok(_shows(only_shafts, "beams").is_empty(), "...and with shafts beside them, it shows them")
-	for kind in Surroundings.ROOM_KINDS:
+	for kind: Variant in Surroundings.ROOM_KINDS:
 		skips_room.apply({"elements": [{"kind": kind, "seed": SEED}]})
 		var dark := _shows(skips_room, String(kind))
 		_ok(not dark.is_empty(), "CONTROL: a rig that skips the room's light fails %s (%s)" % [kind, dark])

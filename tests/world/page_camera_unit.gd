@@ -33,10 +33,10 @@ func _ok(cond: bool, what: String) -> void:
 
 func _rows() -> void:
 	var named := 0
-	for fmt in Format.REGISTRY:
+	for fmt: Variant in Format.REGISTRY:
 		var given: Dictionary = Format.part_settings(String(fmt), "page_camera")
 		var named_row := false
-		for p in (Format.REGISTRY[fmt] as Dictionary).get("parts", []):
+		for p: Variant in (Format.REGISTRY[fmt] as Dictionary).get("parts", []):
 			named_row = named_row or String((p as Dictionary).get("part", "")) == "page_camera"
 		if not named_row:
 			continue
@@ -45,7 +45,7 @@ func _rows() -> void:
 		_ok(String(Registry.field(Cameras.REGISTRY, sort, "format", "")) == String(fmt),
 			"%s's page camera moves by `%s`, which is no row of its own" % [fmt, sort])
 		_ok(not Cameras.kept(sort).is_empty(), "%s's page camera row `%s` could be taken off the Camera card" % [fmt, sort])
-		for k in FEEL:
+		for k: Variant in FEEL:
 			Cameras.value({"sort": sort}, k)
 			_ok(not Cameras.told(sort, k), "%s's row `%s` has no field `%s`" % [fmt, sort, k])
 	_ok(named >= 7, "only %d formats name the page camera (the novel, notebook, pop-up book, comic, tablet, Letter and desk)"
@@ -63,8 +63,8 @@ func _closeness() -> void:
 		"the novel comes %s of the way at Camera 0, 1 and 2, not 0.55, 0.85 and all of it" % [book])
 	_ok(is_equal_approx(PageShot.close_share("tablet", 0.0), 0.55), "the tablet comes %.2f of the way at Camera 0, not 0.55"
 		% PageShot.close_share("tablet", 0.0))
-	for sort in ["desk", "letter"]:
-		for sev in [0.0, 1.0, 2.0]:
+	for sort: Variant in ["desk", "letter"]:
+		for sev: Variant in [0.0, 1.0, 2.0]:
 			_ok(is_equal_approx(PageShot.close_share(sort, sev), 1.0),
 				"the %s comes %.2f of the way at Camera %.0f, not all of it"
 				% [sort, PageShot.close_share(sort, sev), sev])

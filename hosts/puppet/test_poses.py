@@ -19,6 +19,9 @@ eyes shut):
   5. A FEATURE PAINTED OTHERWISE TAKES NO STICKER: the third, its mouth not painted, takes no mouth stickers and its eyes still
      (CONTROL: the first takes both).
   6. A HEADS SHEET OF ANOTHER COUNT IS REFUSED, in words: three heads painted.
+  7. THE MOUTHS ARE PAINTED ON THE VIEW'S OWN HEAD: a mouth sheet of one row (the cels' head as painted, repeated, each copy with
+     one mouth) gives that view's stickers, and the wide mouth lies on the first cel's own mouth, never the heads sheet's
+     stickers there (CONTROL: a copy painted no different from the rest - the closed mouth - gives no sticker).
 """
 import json
 import math
@@ -200,6 +203,50 @@ def main():
             check(False, "three heads painted is refused")
         except rig.SpecError as e:
             check("figure 4" in str(e), "three heads painted is refused: %s" % e)
+
+        # 7. THE MOUTHS ARE PAINTED ON THE VIEW'S OWN HEAD
+        t3 = t / "mouths"
+        t3.mkdir()
+        layout3 = json.loads(sheets(t3).read_text())
+        cols = [("rest", "closed", "open"), ("closed", "closed", "open"), ("teeth", "open", "open"), ("open", "open", "open"),
+                ("wide", "wide", "open"), ("round", "wide", "open"), ("fv", "closed", "open"), ("eyes_shut", "closed", "shut")]
+        mg = Image.new("RGB", (100 * len(cols), 200), MAGENTA)
+        mp = Image.new("RGB", mg.size, MAGENTA)
+        a3, b3 = ImageDraw.Draw(mg), ImageDraw.Draw(mp)
+        r = FIGURES[0][1]
+        mcells = []
+        for i, (shape, mouth, eyes) in enumerate(cols):
+            cx, cy = 100 * i + 50, 100
+            head(a3, cx, cy, r, (CEL_MOUTH, "closed"))
+            head(b3, cx, cy, r, (CEL_MOUTH, mouth), eyes=eyes)
+            mcells.append({"view": "three_quarter", "shape": shape, "rect": [100 * i, 0, 100, 200],
+                           "head": {"at": [cx, cy], "up": [0, -1], "size": 2.0 * r}})
+        mg.save(t3 / "guide_mouths_0.png")
+        mp.save(t3 / "sheet_mouths_0.png")
+        layout3["mouths"] = [{"key": "mouths_0", "guide": str(t3 / "guide_mouths_0.png"),
+            "painted": str(t3 / "sheet_mouths_0.png"),
+                              "first_view": "three_quarter", "cells": mcells}]
+        (t3 / "guides.json").write_text(json.dumps(layout3))
+        out3 = t3 / "poses"
+        rig.poses({"dir": str(out3), "layout": str(t3 / "guides.json")})
+        bank3 = json.loads((out3 / "bank.json").read_text())
+        st3 = bank3["face"]["stickers"]
+        mine = {n for n in st3 if n.startswith("three_quarter/")}
+        check({"three_quarter/mouth_open", "three_quarter/mouth_wide", "three_quarter/eyes_shut"} <= mine,
+              "the view's mouths and eyes are stickers: %s" % sorted(mine))
+        check("three_quarter/mouth_closed" not in mine, "CONTROL: a copy painted no different gives no sticker")
+        f3 = bank3["cels"]["p0"]["face"]
+        laid3 = f3.get("stickers", {})
+        check("three_quarter/mouth_wide" in laid3 and "mouth_open" not in laid3,
+              "the first cel takes its view's mouths, never the heads sheet's: %s" % sorted(n for n in laid3 if "_match" not in n))
+        if "three_quarter/mouth_wide" in laid3:
+            sp3 = np.asarray(Image.open(out3 / st3["three_quarter/mouth_wide"]["image"]).convert("RGBA"))
+            mx, my = mouth_middle(sp3)
+            ox, oy, xx, xy, yx, yy = laid3["three_quarter/mouth_wide"]
+            at3 = (ox + xx * mx + yx * my, oy + xy * mx + yy * my)
+            hx, hy = bank3["cels"]["p0"]["head"]["at"]
+            off3 = math.dist(at3, (hx, hy + CEL_MOUTH * r))
+            check(off3 < 2.0, "the wide mouth lies on the cel's own mouth (%.2f px off)" % off3)
 
     print("test_poses: %s" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS)))
     return 1 if FAILS else 0

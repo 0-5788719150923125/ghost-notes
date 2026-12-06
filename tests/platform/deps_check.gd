@@ -30,7 +30,7 @@ func _init() -> void:
 		quit(0)
 	else:
 		print("deps_check: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 		quit(1)
 
@@ -46,8 +46,8 @@ func _check(ok: bool, msg: String) -> void:
 func _table_shape() -> void:
 	print("-- table shape")
 	var keys := {}
-	for table in [Deps.TOOLS, Deps.FETCHED, Deps.MANAGED]:
-		for t in table:
+	for table: Variant in [Deps.TOOLS, Deps.FETCHED, Deps.MANAGED]:
+		for t: Dictionary in table:
 			var key := String(t.get("key", ""))
 			_check(not key.is_empty(), "every row has a key")
 			_check(not keys.has(key), "key '%s' is unique across the tables" % key)
@@ -57,15 +57,15 @@ func _table_shape() -> void:
 			_check(String(t.get("used_for", "")).length() > 30,
 				"%s says what it is used for" % key)
 			_check(Deps.entry(key) == t, "Deps.entry finds %s" % key)
-	for t in Deps.TOOLS:
+	for t: Dictionary in Deps.TOOLS:
 		var key := String(t.get("key", ""))
 		_check(not Array(t.get("bins", [])).is_empty(), "%s is actually probeable (bins)" % key)
-	for t in Deps.FETCHED:
+	for t: Dictionary in Deps.FETCHED:
 		var key := String(t.get("key", ""))
 		_check(int(t.get("kind", -1)) == Deps.KIND_FETCHED, "%s is marked fetched" % key)
 		_check(not Array(t.get("provides", [])).is_empty(), "%s names the programs it provides" % key)
 		_check(not String(t.get("size", "")).is_empty(), "%s says what it costs to download" % key)
-	for m in Deps.MANAGED:
+	for m: Dictionary in Deps.MANAGED:
 		var key := String(m.get("key", ""))
 		_check(int(m.get("kind", -1)) == Deps.KIND_MANAGED, "%s is marked managed" % key)
 		_check(key == "python" or not String(m.get("check", "")).is_empty()
@@ -78,15 +78,15 @@ func _table_shape() -> void:
 ## only an assertion catches it.
 func _platform_hints() -> void:
 	print("-- install hints cover every platform a row applies to")
-	for t in Deps.TOOLS:
+	for t: Dictionary in Deps.TOOLS:
 		var key := String(t.get("key", ""))
 		var only: Array = t.get("platforms", [])
 		var wanted: Array = only if not only.is_empty() else ["linux", "macos", "windows"]
 		var install: Dictionary = t.get("install", {})
-		for plat in wanted:
+		for plat: Variant in wanted:
 			_check(not String(install.get(plat, "")).strip_edges().is_empty(),
 				"%s has an install hint for %s" % [key, plat])
-		for plat in install.keys():
+		for plat: Variant in install.keys():
 			_check(wanted.has(String(plat)),
 				"%s's '%s' hint is for a platform it claims" % [key, plat])
 		_check(String(t.get("site", "")).begins_with("http"),
@@ -99,13 +99,13 @@ func _platform_hints() -> void:
 func _source_drift() -> void:
 	print("-- every spawned program name has a table row")
 	var declared := {}
-	for t in Deps.TOOLS:
-		for b in t.get("bins", []):
+	for t: Dictionary in Deps.TOOLS:
+		for b: Variant in t.get("bins", []):
 			declared[String(b)] = true
-	for t in Deps.FETCHED:
-		for b in t.get("provides", []):
+	for t: Dictionary in Deps.FETCHED:
+		for b: Variant in t.get("provides", []):
 			declared[String(b)] = true
-	for a in ASSUMED:
+	for a: Variant in ASSUMED:
 		declared[a] = true
 
 	var re := RegEx.new()
@@ -122,9 +122,9 @@ func _source_drift() -> void:
 				continue
 			if not seen.has(prog):
 				seen[prog] = []
-			seen[prog].append(path.get_file())
+			(seen[prog] as Array).append(path.get_file())
 	_check(not seen.is_empty(), "the scan found spawn sites at all (the regex still matches)")
-	for prog in seen.keys():
+	for prog: Variant in seen.keys():
 		_check(declared.has(prog), "'%s' (spawned in %s) has a Deps row"
 			% [prog, ", ".join(PackedStringArray(seen[prog]))])
 
@@ -200,7 +200,7 @@ func _reporting() -> void:
 	print("-- reporting")
 	var rows := Deps.report()
 	_check(rows.size() >= Deps.MANAGED.size() + Deps.FETCHED.size(), "the report has rows")
-	for r in rows:
+	for r: Dictionary in rows:
 		_check(r.has("found") and r.has("name"), "%s row is shaped" % String(r.get("key", "?")))
 		# Nothing on a platform's exclusion list should be reported there at all.
 		var only: Array = r.get("platforms", [])
@@ -208,14 +208,14 @@ func _reporting() -> void:
 			"%s applies here" % String(r.get("key", "?")))
 
 	var text := Deps.format_report(rows)
-	for r in rows:
+	for r: Dictionary in rows:
 		_check(text.contains(String(r.get("name", "?"))),
 			"the text report mentions %s" % String(r.get("name", "?")))
 
 	# verdict() is what `--deps`'s exit code reads, so it must agree with the rows. An environment is not
 	# "missing" (it is built when its feature asks), but anything else a feature needs is.
 	var missing_feature := false
-	for r in rows:
+	for r: Dictionary in rows:
 		var env := int(r.get("kind", Deps.KIND_TOOL)) == Deps.KIND_MANAGED \
 			and String(r.get("key", "")) != "python"
 		if int(r.get("tier", Deps.TIER_EXTRA)) == Deps.TIER_FEATURE and not env \

@@ -51,7 +51,7 @@ func _init() -> void:
 		failures += 1
 	# the genome must land inside the walk's own gene bounds ("anchors" is
 	# the reserved melodic-modes key, not a gene)
-	for key in a.genome:
+	for key: Variant in a.genome:
 		if key == "anchors":
 			continue
 		if not Voice_.ProsodyWalk.G_BOUNDS.has(key):
@@ -64,11 +64,11 @@ func _init() -> void:
 			print("sampler_unit: FAIL - genome %s=%.2f outside G_BOUNDS %s" % [key, v, str(lohi)])
 			failures += 1
 	# the melodic modes: present, sane, and honored by the walk
-	var anchors: Array = a.genome.get("anchors", [])
+	var anchors: Array = (a.genome as Dictionary).get("anchors", [])
 	if anchors.is_empty() or anchors.size() > 5:
 		print("sampler_unit: FAIL - expected 1-5 measured anchors, got %d" % anchors.size())
 		failures += 1
-	for an in anchors:
+	for an: Variant in anchors:
 		if absf(float(an)) > 14.0:
 			print("sampler_unit: FAIL - anchor %.1f st out of range" % float(an))
 			failures += 1
@@ -99,9 +99,9 @@ func _init() -> void:
 		failures += 1
 	# and the minted spec must be renderable: a smoke synthesis from the echo
 	var spec := Voice_.Spec.from_traits(a.traits, 424242, [424242])
-	spec.adrenochrome = a.genome.duplicate()
+	spec.adrenochrome = (a.genome as Dictionary).duplicate()
 	var take := Voice_.render("the echo speaks with a borrowed shape", spec)
-	if take.pcm.size() < Voice_.SR:
+	if (take.pcm as PackedFloat32Array).size() < Voice_.SR:
 		print("sampler_unit: FAIL - the echoed spec rendered almost nothing")
 		failures += 1
 	if failures == 0:

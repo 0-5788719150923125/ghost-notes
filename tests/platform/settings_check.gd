@@ -25,7 +25,7 @@ func _run() -> void:
 	# test.
 	Settings.allow_writes_for_test()
 	# Everything this touches is put back at the end (it is the user's real config).
-	for k in ["pacing", "flourish", "camera", "format"]:
+	for k: Variant in ["pacing", "flourish", "camera", "format"]:
 		_restore[k] = Settings.read("director", k, null)
 
 	# 1. read-back before any disk write
@@ -117,7 +117,7 @@ func _run() -> void:
 	if _gd_files("res://src").size() < 50:
 		_fail("the writer scan read only %d scripts under res://src" % _gd_files("res://src").size())
 
-	for k in _restore:
+	for k: Variant in _restore:
 		if _restore[k] != null:
 			Settings.write("director", k, _restore[k])
 	Settings.flush()
@@ -126,7 +126,7 @@ func _run() -> void:
 	if _fails.is_empty():
 		print("settings_check: ALL OK")
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("settings_check: FAILED - %s" % f)
 	for _i in 3:
 		await get_tree().process_frame
@@ -159,7 +159,7 @@ func _on_disk_str(key: String, dflt: String) -> String:
 ## How many scripts still open the config themselves (the rule docs.py enforces too).
 func _writers() -> int:
 	var n := 0
-	for f in _gd_files("res://src"):
+	for f: String in _gd_files("res://src"):
 		if f.get_file() == "settings.gd" or f.get_file().contains("mask"):
 			continue
 		var t := FileAccess.get_file_as_string(f)

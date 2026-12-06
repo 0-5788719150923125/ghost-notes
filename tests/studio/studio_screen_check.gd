@@ -41,7 +41,8 @@ func _run() -> void:
 		return
 	Library.root = "user://studio_screen_check"
 	var makes := {}
-	for pair in [["camera", "vlog_camera"], ["tripod", "tripod"], ["microphone", "microphone"], ["ring_light", "ring_light"]]:
+	for pair: Variant in [["camera", "vlog_camera"], ["tripod", "tripod"], ["microphone", "microphone"],
+		["ring_light", "ring_light"]]:
 		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/%s.prop.json" % pair[1]))
 		ThingLibrary.keep(d["thing"], d["materials"], String(d.get("line", "")), true)
 		makes[pair[0]] = {"kept": String((d["thing"] as Dictionary)["name"])}
@@ -60,28 +61,30 @@ func _run() -> void:
 	add_child(subs)
 	format.bind_captions(subs)
 	var stood: bool = await _until(format, 600, func() -> bool:
-		return format.part(ScreenPart)._screen != null and not format.world_set.is_empty() \
+		return (format.part(ScreenPart) as ScreenPart)._screen != null and not format.world_set.is_empty() \
 			and not bool(feed.waits.get(WHO, false)))
 	_ok(stood, "the studio stands, its flip screen built and the show let go on")
 	if not stood:
 		_end(format)
 		return
-	var first := _varies(format.part(ScreenPart)._screen._see.get_texture())
+	var first := _varies((format.part(ScreenPart) as ScreenPart)._screen._see.get_texture())
 	var face := ((format.world_set["rigs"] as Dictionary)["camera"] as PropRig).face("screen")
 	_ok(first > VARIES and face != null and (face.material_override as StandardMaterial3D).albedo_texture
-		== format.part(ScreenPart)._screen.texture(),
+		== (format.part(ScreenPart) as ScreenPart)._screen.texture(),
 		"the lens's picture is the studio (its light varies %.3f), shown on the camera's screen face" % first)
 	# a stop and a play: built again
 	format.release()
 	format.bind_captions(subs)
 	feed.waits = {}
 	format.advance(null, 0.0, 1.0)
-	var bound := _varies(format.part(ScreenPart)._screen._see.get_texture()) if format.part(ScreenPart)._screen != null else 0.0
+	var bound := _varies((format.part(ScreenPart) as ScreenPart)._screen._see.get_texture()) \
+		if (format.part(ScreenPart) as ScreenPart)._screen != null else 0.0
 	var held := bool(feed.waits.get(WHO, false))
-	_ok(format.part(ScreenPart)._screen != null and bound <= VARIES and held,
+	_ok((format.part(ScreenPart) as ScreenPart)._screen != null and bound <= VARIES and held,
 		"the control: the instant it is bound again its lens has drawn nothing (%.3f) - and the show is held" % bound)
 	var let_go: bool = await _until(format, 60, func() -> bool: return not bool(feed.waits.get(WHO, true)))
-	var after := _varies(format.part(ScreenPart)._screen._see.get_texture()) if format.part(ScreenPart)._screen != null else 0.0
+	var after := _varies((format.part(ScreenPart) as ScreenPart)._screen._see.get_texture()) \
+		if (format.part(ScreenPart) as ScreenPart)._screen != null else 0.0
 	_ok(let_go and after > VARIES, "by the frame the show is let go on, the lens's picture is the studio again (%.3f)" % after)
 	_end(format)
 

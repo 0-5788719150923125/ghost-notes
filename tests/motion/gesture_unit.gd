@@ -138,7 +138,7 @@ func _init() -> void:
 		% [quick_gaps, rests, hits.size()])
 	var lands := true
 	var speeds_ok := true
-	for h in hits:
+	for h: Variant in hits:
 		var i := int(round(float(h["t"]) * Gesture.RATE))
 		if i < 2 or i >= lift.size():
 			continue

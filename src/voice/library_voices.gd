@@ -1,101 +1,78 @@
-extends ShelfSection
+extends KeptShelf
 class_name LibraryVoices
 
-## LibraryVoices - the voices kept for every note on the Dex's shelves ([DexWindow], [VoiceLibrary]): each heard from its sample
+## LibraryVoices - the voices kept for every note on the Dex's shelves ([KeptShelf], [VoiceLibrary]): each heard from its sample
 ## (the opening of the Test passage said once in it), renamed in place, exported to a `.voice.json` to hand on, or removed to the
 ## trash; Import takes such a file in. A voice with no sample yet is said once on asking, by whatever can say it ([member
-## VoiceLibrary.maker], the Voice card). Its shelf is read again when the library is written ([member VoiceLibrary.version]).
+## VoiceLibrary.maker], the Voice card).
 
-const SHELVES := [{"key": "kept", "label": "Kept voices",
-	"tip": "The voices in your library, kept from any note's Voice card: every note can read in one by name."}]
 
-var _entries: Array = []
-var _version := -1
+func _init(on_pick: Callable = Callable()) -> void:
+	super(VoiceLibrary.shelf, on_pick)
 
 
 func title() -> String:
 	return "Voices"
 
 
-func version() -> int:
-	return VoiceLibrary.version
-
-
-func shelves() -> Array:
-	return SHELVES
+func kept_shelf() -> Dictionary:
+	return {"key": "kept", "label": "Kept voices",
+		"tip": "The voices in your library, kept from any note's Voice card: every note can read in one by name."}
 
 
 func file_kind() -> Dictionary:
 	return {"ext": VoiceLibrary.EXPORT, "label": "Voices"}
 
 
-func offers() -> Array:
-	var out: Array = []
-	for e: Variant in _read():
-		var ed: Dictionary = e
-		var name := String(ed["name"])
-		var voice: Dictionary = ed["voice"]
-		var path := VoiceLibrary.sample_path(voice)
-		var heard := FileAccess.file_exists(path)
-		var verbs: Array = []
-		if not heard:
-			verbs.append({"key": "say", "label": "Say it", "tip": "Have it say a few lines once, to hear it from here on."})
-		verbs.append({"key": "forget", "label": "Remove",
-			"tip": "Take it out of your library, to the trash. Notes that read in it keep their copy."})
-		out.append({"key": "kept:" + name, "name": name, "line": String(ed.get("line", ""))
-			if not String(ed.get("line", "")).is_empty() else _said(voice),
-			"tip": _said(voice), "shelf": "kept", "named": true, "sound": path if heard else "", "verbs": verbs})
-	return out
+func offer(e: Dictionary) -> Dictionary:
+	var voice: Dictionary = e["voice"]
+	var sound := heard(VoiceLibrary.sample_path(voice))
+	var verbs: Array = []
+	if sound.is_empty():
+		verbs.append({"key": "say", "label": "Say it", "tip": "Have it say a few lines once, to hear it from here on."})
+	return {"line": String(e.get("line", "")) if not String(e.get("line", "")).is_empty() else _said(voice),
+		"tip": _said(voice), "sound": sound, "verbs": verbs}
 
 
-func act(key: String, verb: String) -> String:
-	if not key.begins_with("kept:"):
+func forget_tip(_e: Dictionary) -> String:
+	return "Take it out of your library, to the trash. Notes that read in it keep their copy."
+
+
+func forget(name: String) -> String:
+	return VoiceLibrary.remove(name)
+
+
+func act_on(name: String, verb: String) -> String:
+	if verb != "say":
 		return "nothing here does that"
-	var name := key.substr(5)
-	match verb:
-		"forget":
-			if not Library.writable():
-				return "this session is read-only"
-			return VoiceLibrary.remove(name)
-		"say":
-			if not VoiceLibrary.maker.is_valid():
-				return "open a note's Voice card to have it said"
-			VoiceLibrary.sample(name)
-			return "saying it - Hear is ready once it has been said"
-	return "nothing here does that"
+	if not VoiceLibrary.maker.is_valid():
+		return "open a note's Voice card to have it said"
+	VoiceLibrary.sample(name)
+	return "saying it - Hear is ready once it has been said"
 
 
-func rename(key: String, name: String) -> String:
-	if not key.begins_with("kept:"):
-		return "only a kept voice can be renamed"
-	if not Library.writable():
-		return "this session is read-only"
-	var was := key.substr(5)
-	return VoiceLibrary.rename(was, name, String(VoiceLibrary.read(was).get("line", "")))
+func renames() -> bool:
+	return true
+
+
+func renamed(name: String, to: String) -> String:
+	return VoiceLibrary.rename(name, to, String(VoiceLibrary.read(name).get("line", "")))
 
 
 func exportable(key: String) -> bool:
-	return key.begins_with("kept:")
+	return key.begins_with(KEPT)
 
 
 func export_to(key: String, path: String) -> String:
-	return VoiceLibrary.export_to(key.substr(5), path) if key.begins_with("kept:") else "only a kept voice can be exported"
+	if not key.begins_with(KEPT):
+		return "only a kept voice can be exported"
+	return VoiceLibrary.export_to(key.substr(KEPT.length()), path)
 
 
 func import_from(path: String) -> String:
-	if not Library.writable():
-		return "this session is read-only"
 	var why: Array = []
 	var name := VoiceLibrary.import_from(path, why)
 	return "" if not name.is_empty() else "; ".join(PackedStringArray(why))
-
-
-## The voices kept, read again when the library has been written since.
-func _read() -> Array:
-	if _version != VoiceLibrary.version or _entries.is_empty():
-		_entries = VoiceLibrary.entries()
-		_version = VoiceLibrary.version
-	return _entries
 
 
 ## What [param voice] is, in a few words: its model and reader, and its pace where it is not even.

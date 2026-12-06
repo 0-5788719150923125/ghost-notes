@@ -65,11 +65,18 @@ const STEPS := {
 	"image:reveal:K": {"label": "Picture", "again": true},
 	"image:page:K": {"label": "Page", "again": true},
 	"image:set:K": {"label": "Set", "again": true},
+	"check:set:K": {"label": "Art check", "again": false},
 	"image:angle:K": {"label": "Angle", "again": true},
+	"check:angle:K": {"label": "Art check", "again": false},
+	"kit:K": {"label": "Carries", "again": false},
+	"references": {"label": "References", "again": true},
 	"image:model:K": {"label": "Character", "again": true},
+	"check:model:K": {"label": "Art check", "again": false},
 	"image:pose:K": {"label": "Pose", "again": true},
+	"check:pose:K": {"label": "Art check", "again": false},
 	"poses:K": {"label": "Poses", "again": false},
 	"image:thing:K": {"label": "Thing", "again": true},
+	"check:thing:K": {"label": "Art check", "again": false},
 	"diorama": {"label": "The land", "again": true},
 	"minis": {"label": "Figures", "again": true},
 	"image:height": {"label": "Depth", "again": false},
@@ -108,6 +115,9 @@ var _take_cache := {}                  # the take's state as last worked out ([m
 var _take_failed := ""                 # what the last take that failed was said from: not tried again on its own until it changes
 # a group on the Pipeline card -> the steps in it that can be made again, as its rows were last built
 var _group_steps := {}
+var _listing := {}                # each step listed on the Pipeline card -> {kind, group, named} ([method made_steps])
+var _rows_f := {}                 # ...and the facts and whether work was under way, as they were listed
+var _rows_busy := false
 # what the dock's Undo takes back, last last: {episode, step, digest} - the version before each edit
 var _undo: Array = []
 var _source_window: SourceWindow = null    # ✎'s window, made the first time a row's is pressed
@@ -128,8 +138,9 @@ var _del_btn: Button
 var _writer: AgentPick
 var _painter: AgentPick
 var _row_t := 0.0
+var _take_held := false     # the take could not be looked at (a show playing, a run making): looked at again at the next tick
 ## What it hands the note's pipeline card ([method pipeline]).
-var _section: Section = null
+var _section: MadeSteps = null
 ## What the rows are drawn from, read again only when the episode's files change ([method _facts]): they refresh four
 ## times a second, and an episode's steps are a JSON parse each.
 var _facts_of := []
@@ -143,6 +154,9 @@ var _tools_log := {}            # step -> {mt, path, said}: its agent's last too
 ## and an episode picked meanwhile must not lend the take its cards or its upload notes.
 ## {episode, body, doc, title}, or empty.
 var _export_pin := {}
+## The place [method bed_of] made last, kept while its table's file, size and seed stand as they were ([member _bed_held]).
+var _bed_place: ReadingBed.Place = null
+var _bed_held := ""
 ## The take the last export rendered and the episode it is of: the upload describes them (see
 ## [method upload_base]) after the pin is let go. {take, episode}, or empty.
 var _taken := {}
@@ -205,6 +219,17 @@ func serve(panel: ReadingPanel) -> void:
 	_doc.mode_changed.connect(_on_doc_mode)
 	reading.source_edited.connect(func() -> void: _brief_changed = true)
 	reading.persisted.connect(_persist)
+	# looked at again as what it shows moves, never on a clock of its own at rest
+	WorkWatch.follow(_owe)
+	reading.episode_changed.connect(_owe)
+	reading.source_edited.connect(_owe)
+	reading.testing_changed.connect(_owe.unbind(1))
+	reading.things.changed.connect(_owe.unbind(3))
+	Settings.changed.connect(_owe.unbind(4))
+	_doc.written.connect(_owe)
+	Director.resolved_format_changed.connect(_owe)
+	if _text != null:
+		_text.text_changed.connect(_owe)
 	reading.ready.connect(_on_reading_ready, CONNECT_ONE_SHOT)
 	_build()
 	_load_persisted()
@@ -248,23 +273,32 @@ func _exit_tree() -> void:
 		Director.unpin_format(self)
 
 
+## Four times a second while its producer makes, a take waits for the show to stop or an edit for its wait to end (each tick asks
+## the disk which steps exist); at rest, once when told something changed ([method _owe]).
 func _process(delta: float) -> void:
 	if reading == null:
+		set_process(false)
 		return
 	if _yt_dirty > 0.0:
 		_yt_dirty -= delta
 		if _yt_dirty <= 0.0:
 			_flush_upload_fields(true)
-	# four times a second is plenty for runs that take tens of seconds, and every tick asks the
-	# disk which steps exist
 	_row_t -= delta
 	if _row_t <= 0.0:
 		_row_t = 0.25
+		_take_held = false
 		if _producer != null and _producer.holder == self:
 			_producer.tick()
 		_keep_take()
 		_refresh_card()
 		_seed_globals()
+		set_process(_making() or _yt_dirty > 0.0 or _take_held)
+
+
+## Looked at at the next frame: work began or ended ([WorkWatch]), the episode or the note changed, a setting was written.
+func _owe() -> void:
+	_row_t = 0.0
+	set_process(true)
 
 
 ## The frame the episode's pages are painted for, told as it opens and as the Director's changes ([member TableEpisode.frame]) to
@@ -322,9 +356,9 @@ class Bed extends ReadingBed:
 	func _init(c: EpisodeCard) -> void:
 		card = c
 
-	func of(export := false) -> Dictionary:
+	func of(export := false) -> ReadingBed.Place:
 		var own := card.bed_of(export)
-		_gave_way = own.is_empty() and under != null
+		_gave_way = own.none() and under != null
 		return under.of(export) if _gave_way else own
 
 	## The Environment's level, or the level of the bed it gave way to.
@@ -429,6 +463,22 @@ class Feed extends EpisodeFeed:
 		card._after_hand(String(k[0]), err)
 		return err
 
+	func make(steps: Array, again := false) -> String:
+		if card._episode != episode:
+			return "another episode is open now"
+		if Settings.is_read_only():
+			return "this session is read-only (a render or a probe) - nothing is made here"
+		card._run(steps, again)
+		return ""
+
+	func doing(step: String) -> String:
+		var p := card._producer
+		return p.activity_of(step) if p != null and card._episode == episode and p.running else ""
+
+	func failed(step: String) -> String:
+		var p := card._producer
+		return p.error_of(step) if p != null and card._episode == episode else ""
+
 	func show_title() -> String:
 		return card._doc.field("title").strip_edges() if card._doc != null else ""
 
@@ -496,7 +546,7 @@ class Feed extends EpisodeFeed:
 			"effort": String(card._knobs["writer_effort"])}
 
 
-func bed_of(export := false) -> Dictionary:
+func bed_of(export := false) -> ReadingBed.Place:
 	var dir := ""
 	var seed := 0
 	if export and not _export_pin.is_empty():
@@ -507,16 +557,20 @@ func bed_of(export := false) -> Dictionary:
 		seed = _episode.seed
 	var path := dir.path_join("table.json")
 	if dir.is_empty() or not FileAccess.file_exists(path):
-		return {}
+		return ReadingBed.Place.new()
 	var key := "%s|%d" % [path, FileAccess.get_modified_time(path)]
+	var held := "%s|%d|%d" % [key, FileAccess.get_size(path), seed]
+	if held == _bed_held:
+		return _bed_place
+	var place := ReadingBed.Place.new(key)
 	var table: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not (table is Dictionary):
-		return {"key": key}
-	var made := Soundscape.of_table(table as Dictionary, seed)
-	if (made["sound"] as Dictionary).is_empty():
-		return {"key": key}
-	return {"key": key, "make": func(sample_rate: int, t0: float) -> SoundBed:
-		return Soundscape.new(made["sound"], made["wind"], seed, sample_rate, t0, made["ride"])}
+	var made := Soundscape.of_table(table as Dictionary, seed) if table is Dictionary else {}
+	if not made.is_empty() and not (made["sound"] as Dictionary).is_empty():
+		place.make = func(sample_rate: int, t0: float) -> SoundBed:
+			return Soundscape.new(made["sound"], made["wind"], seed, sample_rate, t0, made["ride"])
+	_bed_held = held
+	_bed_place = place
+	return place
 
 
 ## The reading's document [param d], at a table: the show's title and byline (its macros filled for the episode, [method
@@ -967,7 +1021,7 @@ func _build() -> void:
 		+ "shuffle of the deck, from a seed drawn from the system's own randomness; no agent ever picks a card.")
 	_deck_note.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.add_child(_deck_note)
-	_section = Section.new(self)
+	_section = MadeSteps.of(String(Registry.field(Components.REGISTRY, KEY, "heading", "Episode")), view_rows(), self)
 	_show_knobs()
 
 
@@ -1230,51 +1284,36 @@ func _redo(step: String) -> void:
 
 # --- on the Pipeline card ------------------------------------------------------------------------
 
-## What this card makes, on the note's one list ([PipelineCard]).
-class Section extends PipelineSection:
-	var card: EpisodeCard
+## What a ✎ does, by what its step made: the words its tooltip says ([MadeSteps]'s `edit`).
+const EDITS := {
+	"script": "Edit the whole script: the words between its marks go back to their passages, each kept as yours.",
+	"words": "Edit these words by hand: kept as yours, the script put together again from them.",
+	"data": "Edit what was made, as JSON: taken back if it is still a map, kept as yours, what stood a version back.",
+	"picture": "Use a picture of your own instead: imported over this one, kept as yours, what stood a version back.",
+}
 
-	func _init(c: EpisodeCard) -> void:
-		card = c
-		owner = c
-		title = String(Registry.field(Components.REGISTRY, EpisodeCard.KEY, "heading", "Episode"))
 
-	func shown() -> bool:
-		return card._episode != null
-
-	func rows() -> Array:
-		return card._step_rows()
-
-	func group_said(group: String) -> String:
-		return card._group_said(group)
-
-	func group_again(group: String) -> PipelineRow:
-		return card.group_again(group)
-
-	func line() -> String:
-		return card._pipeline_line()
-
-	func make() -> void:
-		card._generate()
-
-	func make_tip() -> String:
-		return ("Make whatever this episode is missing or needs refreshed, preserving kept steps, in order: the plan, the shuffle, the deck, the pictures, and the "
-			+ "reading - one card at a time, each written knowing only the cards already drawn. Spends the writer's and "
-			+ "the painter's quota.")
-
-	func stop() -> void:
-		if card._producer != null:
-			card._producer.stop()
-
-	func busy() -> bool:
-		return card._making()
-
-	# (...a row made again runs alone, what was made from it waiting for Generate: pressed meanwhile, the rest is made after it)
-	func widens() -> bool:
-		return card._producer != null and card._producer.running and not card._producer.only.is_empty() and missing()
-
-	func missing() -> bool:
-		return card._producer != null and card._producer.needs_work()
+## Its steps' rows on the note's Pipeline card ([MadeSteps]): each kind of [constant STEPS], its ⟳ a job of the producer's rules,
+## its ✎'s words where a hand can change what it made ([constant EDITS]) and who makes it; then the Voice's take.
+static func view_rows() -> Dictionary:
+	var out := {}
+	for kind: Variant in STEPS:
+		var k := String(kind)
+		var row := {"label": String((STEPS[k] as Dictionary)["label"]), "rules": "table/producer"}
+		if bool((STEPS[k] as Dictionary)["again"]):
+			row["again"] = k
+		var edit := "script" if k == "script" else ("words" if k.begins_with("say:") or k == "beat:K"
+			else ("data" if k in EDITABLE_DATA else ("picture" if k.begins_with("image:") else "")))
+		if not edit.is_empty():
+			row["edit"] = EDITS[edit]
+		var by := String(MAKERS.get(k.get_slice(":", 0), ""))
+		if not by.is_empty():
+			row["by"] = by
+		else:
+			row["local"] = true
+		out[k] = row
+	out["take"] = {"label": "Voice", "rules": "voice/reading", "again": true, "local": true}
+	return out
 
 
 ## What it hands the note's Pipeline card.
@@ -1321,67 +1360,67 @@ func _see_cameras(plan: Variant) -> void:
 	Director.see_cameras(TablePart.cameras_seen(plan is Dictionary and TableLook.game_of(plan as Dictionary)))
 
 
-## The episode's rows, each thing that can be made again a row of its own.
-func _step_rows() -> Array:
+# --- the steps' maker: what [MadeSteps] asks ------------------------------------------------------------------------------
+
+## The episode's steps on the Pipeline card, in order, each thing that can be made again a row of its own: what each stands under,
+## its group and its name held for its row ([method step_row]), and each group's steps that can be made again for its ⟳.
+func made_steps() -> Array:
+	_listing = {}
+	_group_steps = {}
 	if _episode == null or _producer == null:
 		return []
 	var f := _facts()
 	var has: Array = f["steps"]
-	var busy := _making()
-	_group_steps = {}
+	_rows_f = f
+	_rows_busy = _making()
 	# ...the direction it was made from, where it was given one ([Direction]): first, as the plan is made from it
-	var out: Array = ([_row_of("direction", "direction", "", busy, f)] if has.has("direction") else []) \
-		+ [_row_of("plan", "plan", "", busy, f)]
+	var out: Array = []
+	if has.has("direction"):
+		_list(out, "direction", "direction")
+	_list(out, "plan", "plan")
 	if not bool(f["cardless"]):
-		out.append(_row_of("draw", "draw", "", busy, f))
+		_list(out, "draw", "draw")
 	if has.has("prep"):
-		out.append(_row_of("prep", "prep", "", busy, f))
+		_list(out, "prep", "prep")
 	if has.has("diorama"):
-		out.append(_row_of("diorama", "diorama", "Table", busy, f))
+		_list(out, "diorama", "diorama", "Table")
 	# The table: a back only where cards are drawn, and a back per printing the drawn cards are in (TableEpisode.printings)
 	if has.has("image:back"):
-		out.append(_row_of("image:back", "image:back", "Table", busy, f))
+		_list(out, "image:back", "image:back", "Table")
 	for key: Variant in f["printings"]:
 		if has.has("image:back:%s" % key):
-			out.append(_row_of("image:back:%s" % key, "image:back:", "Table", busy, f, "Back: %s" % key))
+			_list(out, "image:back:%s" % key, "image:back:", "Table", "Back: %s" % key)
 	if has.has("model"):
-		out.append(_row_of("model", "model", "", busy, f))
+		_list(out, "model", "model")
 	# ...the problem worked, where the plan fixed one ([SolverTools]): before the table is set
 	if has.has("solve"):
-		out.append(_row_of("solve", "solve", "", busy, f))
+		_list(out, "solve", "solve")
 	for st: Variant in ["image:surface", "image:backdrop", "table"]:
 		if has.has(st):
-			out.append(_row_of(st, st, "Table", busy, f))
+			_list(out, st, st, "Table")
 	if bool(f["depth"]):
-		out.append(_row_of("image:height", "image:height", "Table", busy, f))
+		_list(out, "image:height", "image:height", "Table")
 	# ...what is painted, painted first as a picture and looked at, then copied (TableEpisode.wants_face)
 	for st: Variant in ["image:face", "check:face"]:
 		if has.has(st):
-			out.append(_row_of(st, st, "", busy, f))
+			_list(out, st, st)
 	# ...and again in layers, the order written then each layer painted over the one before (StepGraph `image:layer:K`)
 	if has.has("layers"):
-		out.append(_row_of("layers", "layers", "Layers", busy, f))
+		_list(out, "layers", "layers", "Layers")
 		var layers := _episode.layers()
 		for k in range(1, layers.size() + 1):
 			var st := "image:layer:%d" % k
 			if has.has(st):
-				var lr := _row_of(st, "image:layer:K", "Layers", busy, f, "%d. %s"
-					% [k, String((layers[k - 1] as Dictionary).get("name", "Layer"))])
-				# ...ITS ▶: this layer laid again on the table, alone (TableProducer.lay_layer) - where the painting is laid
-				# already
-				if has.has("skin") and FileAccess.file_exists(_episode.dir.path_join("paint").path_join("elements.json")):
-					lr.go = Rules.job("table/painting", "lay")
-					lr.go_open = not busy
-					lr.make = _lay_layer.bind(k)
-				out.append(lr)
+				_list(out, st, "image:layer:K", "Layers",
+					"%d. %s" % [k, String((layers[k - 1] as Dictionary).get("name", "Layer"))])
 	if has.has("skin"):
-		out.append(_row_of("skin", "skin", "", busy, f))
+		_list(out, "skin", "skin")
 	if has.has("acts"):
-		out.append(_row_of("acts", "acts", "", busy, f))
+		_list(out, "acts", "acts")
 	# ...and what it writes that TeX lays out ([WorkInk])
 	if has.has("ink"):
-		out.append(_row_of("ink", "ink", "", busy, f))
-	out.append(_row_of("say:intro", "say:intro", "", busy, f))
+		_list(out, "ink", "ink")
+	_list(out, "say:intro", "say:intro")
 	var word := String(f["word"])
 	for k in range(1, int(f["cards"]) + 1):
 		var group := "%s %d" % [word, k]
@@ -1390,14 +1429,14 @@ func _step_rows() -> Array:
 			# ...a card read before checks has none (TableEpisode.checks), a written card no picture, and a card its work
 			# words only where it has work: what the episode has
 			if has.has(st):
-				out.append(_row_of(st, String(kind), group, busy, f))
+				_list(out, st, String(kind), group)
 	for k in range(1, int(f["beats"]) + 1):
-		out.append(_row_of("say:%d" % k, "beat:K", "", busy, f, "%s %d" % [word, k]))
-	out.append(_row_of("say:close", "say:close", "", busy, f))
-	out.append(_row_of("script", "script", "", busy, f))
+		_list(out, "say:%d" % k, "beat:K", "", "%s %d" % [word, k])
+	_list(out, "say:close", "say:close")
+	_list(out, "script", "script")
 	if has.has("minis"):
-		out.append(_row_of("minis", "minis", "", busy, f))
-	out.append(_take_row(busy))
+		_list(out, "minis", "minis")
+	_list(out, "take", "take")
 	# ...what the session turned out to need, each named, painted after it was played (next/tabletop.md)
 	var played: Dictionary = _episode.game()
 
@@ -1415,15 +1454,96 @@ func _step_rows() -> Array:
 				elif word2 == "angle":
 					named = "%s, %s" \
 						% [String(entry.get("set", "")), Registry.label(StickerPoses.ANGLES, String(entry.get("angle", "")))]
-				out.append(_row_of(st, "image:%s:K" % word2, String(PICTURE_GROUPS.get(word2, "Pictures")), busy, f, named))
+				_list(out, st, "image:%s:K" % word2, String(PICTURE_GROUPS.get(word2, "Pictures")), named)
 	# ...and each character's poses, from its bank ([PoseMaker])
 	var cast: Array = played.get("cast", [])
 	for k in cast.size():
 		var st := "poses:%d" % (k + 1)
 		if has.has(st):
-			out.append(_row_of(st, "poses:K", String(PICTURE_GROUPS.get("pose", "Pictures")), busy, f,
-				"%s's poses" % String((cast[k] as Dictionary).get("name", ""))))
+			_list(out, st, "poses:K", String(PICTURE_GROUPS.get("pose", "Pictures")),
+				"%s's poses" % String((cast[k] as Dictionary).get("name", "")))
 	return out
+
+
+## [param step] listed in [param out], under its kind's row [param kind], in [param group], called [param named] ("" its row's
+## name) - and among its group's steps its ⟳ makes again, where it has a ⟳.
+func _list(out: Array, step: String, kind: String, group := "", named := "") -> void:
+	out.append(step)
+	_listing[step] = {"kind": kind, "group": group, "named": named}
+	if not group.is_empty() and bool((STEPS.get(kind, {}) as Dictionary).get("again", false)):
+		(_group_steps.get_or_add(group, []) as Array).append(step)
+
+
+func made_row_of(step: String) -> String:
+	return String((_listing.get(step, {}) as Dictionary).get("kind", kind_of(step)))
+
+
+func made_shown() -> bool:
+	return _episode != null
+
+
+func made_group_said(group: String) -> String:
+	return _group_said(group)
+
+
+func made_group_again(group: String) -> PipelineRow:
+	return group_again(group)
+
+
+func made_line() -> String:
+	return _pipeline_line()
+
+
+func made_generate() -> void:
+	_generate()
+
+
+func made_stop() -> void:
+	if _producer != null:
+		_producer.stop()
+
+
+func made_busy() -> bool:
+	return _making()
+
+
+# (...a row made again runs alone, what was made from it waiting for Generate: pressed meanwhile, the rest is made after it)
+func made_widens() -> bool:
+	return _producer != null and _producer.running and not _producer.only.is_empty() and made_missing()
+
+
+func made_missing() -> bool:
+	return _producer != null and _producer.needs_work()
+
+
+## Where [param step] stands, under the name and in the group it was listed with.
+func step_row(step: String, r: PipelineRow) -> void:
+	var at: Dictionary = _listing.get(step, {})
+	r.group = String(at.get("group", ""))
+	if not String(at.get("named", "")).is_empty():
+		r.label = String(at["named"])
+	if step == "take":
+		_take_row(r)
+		return
+	var kind := String(at.get("kind", kind_of(step)))
+	_fill_row(r, step, kind)
+	# ...a layer's ▶: laid again on the table, alone (TableProducer.lay_layer) - where the painting is laid already
+	if kind == "image:layer:K" and (_rows_f["steps"] as Array).has("skin") \
+			and FileAccess.file_exists(_episode.dir.path_join("paint").path_join("elements.json")):
+		r.go = Rules.job("table/painting", "lay")
+		r.go_open = not _rows_busy
+		r.make = _lay_layer.bind(int(StepRows.k_of(step)))
+
+
+func step_redo(step: String) -> void:
+	if step == "take":
+		_make_take()
+	else:
+		_redo(step)
+
+
+func step_edit(step: String) -> void:
+	_edit_step(step)
 
 
 ## The show's [param key] tuned to [param value] ([WorkTune]; null unsets it, back to its row's default): made safe, kept in the
@@ -1442,22 +1562,17 @@ func set_tune(key: String, value: Variant) -> void:
 
 ## An optional saved narration: excluded from the tally until requested or saved, then running, made or stale.
 ## Its ⟳ says the whole script once, reusing cached sentences, and keeps it with the episode.
-func _take_row(busy: bool) -> PipelineRow:
-	var r := PipelineRow.new("take", "Voice")
+func _take_row(r: PipelineRow) -> void:
 	var has_take := FileAccess.file_exists(_episode.take_file())
 	# ...this episode's take: one still stopping for an episode left is not this one's
 	var taking := _taking and _taking_dir == _episode.dir
 	r.state = "running" if taking else ("made" if bool(_take_now()["matches"]) else ("stale" if has_take else "none"))
 	r.said = ("being said, a sentence at a time" if taking
 		else (Clock.text(_episode.take_length()) if has_take else "said on its own once nothing else is running"))
-	r.wraps = taking
 	r.tip = ("The whole reading kept as audio, said on its own whenever the script or a voice changes, while nothing else is being made "
 		+ "and nothing plays. Play plays it as the export will, the table plans on when each word is really said rather than a guess, and "
 		+ "a seek lands where it is asked. Its ⟳ says it now.")
-	r.again = Rules.job("voice/reading")
-	r.open = not busy and not _taking and _episode.has("script") and reading != null and reading.can_export_take()
-	r.redo = _make_take
-	return r
+	r.open = not _rows_busy and not _taking and _episode.has("script") and reading != null and reading.can_export_take()
 
 
 ## What a take of the reading as it stands is said from ([method ReadingPanel.take_sig]): "" without a reading, and then only the
@@ -1477,6 +1592,7 @@ func _keep_take() -> void:
 	if Settings.is_probe_launch(OS.get_cmdline_args()):
 		return
 	if _making() or Spectrum.transport_playing() or not reading.can_export_take():
+		_take_held = true            # looked at again until it can be said
 		return
 	var now := _take_now()
 	if bool(now["matches"]) or String(now["sig"]) == _take_failed:
@@ -1555,9 +1671,13 @@ static func kind_of(step: String) -> String:
 	return step
 
 
-func _row_of(step: String, kind: String, group: String, busy: bool, f: Dictionary, named := "") -> PipelineRow:
-	var info: Dictionary = STEPS[kind]
-	var r := PipelineRow.new(step, named if not named.is_empty() else String(info["label"]), group)
+## [param step]'s row, of its kind [param kind]: where it stands and what its agent is doing, its ▶ where a draft resumes, its 🔒,
+## and its ⟳ - waiting its turn, or for what it is made from, and saying what it throws away. Its ✎ is its kind's row's, where it
+## made something or waits for a hand.
+func _fill_row(r: PipelineRow, step: String, kind: String) -> void:
+	var busy := _rows_busy
+	var f := _rows_f
+	r.vars = {"edits": _episode.has(step) or _episode.by_hand(step)}
 	var st := _producer.state_of(step)
 	r.state = String({"ready": "made", "running": "running", "queued": "queued", "failed": "failed"}.get(st, "missing"))
 	# Stale: made from something that has changed since - it still plays (TableEpisode.stale)
@@ -1602,9 +1722,8 @@ func _row_of(step: String, kind: String, group: String, busy: bool, f: Dictionar
 		if not err.is_empty():
 			_set_status("Could not keep the lock: " + err)
 		_mark_stale()
-	if not bool(info["again"]):
-		_edit_of(r, step)
-		return r
+	if not bool((STEPS[kind] as Dictionary)["again"]):
+		return
 	r.again = Rules.say("table/producer.job." + kind)
 	# Requests may wait for inputs already queued; an active or queued step takes only one request.
 	var ready := _producer.can_queue(step)
@@ -1617,15 +1736,6 @@ func _row_of(step: String, kind: String, group: String, busy: bool, f: Dictionar
 	r.asks = _asks_of(step, f)
 	if resumable:
 		r.asks = Rules.job("table/producer", "restarts", {"asks": r.asks})
-	r.redo = _redo.bind(step)
-	# ...and its group's ⟳ makes it again with the rest of the group (group_again)
-	if not group.is_empty():
-		if not _group_steps.has(group):
-			_group_steps[group] = []
-		if not (_group_steps[group] as Array).has(step):
-			(_group_steps[group] as Array).append(step)
-	_edit_of(r, step)
-	return r
 
 
 ## A group's own ⟳ ([method PipelineSection.group_again]): every step in [param group] that can be made again, made again - but
@@ -2200,24 +2310,6 @@ func pick_thing(thing: String, part := "") -> String:
 const EDITABLE_DATA := ["plan", "table", "acts", "skin", "layers", "model"]
 
 
-## ✎ on [param r], where what [param step] made can be changed by hand: the script whole, a passage alone, the data as JSON, a
-## picture by one's own - each written as a hand's version, kept (TableEpisode.set_kept), what stood a version back.
-func _edit_of(r: PipelineRow, step: String) -> void:
-	if not _episode.has(step) and not _episode.by_hand(step):
-		return
-	if step == "script":
-		r.edit_tip = "Edit the whole script: the words between its marks go back to their passages, each kept as yours."
-	elif step.begins_with("say:"):
-		r.edit_tip = "Edit these words by hand: kept as yours, the script put together again from them."
-	elif step in EDITABLE_DATA:
-		r.edit_tip = "Edit what was made, as JSON: taken back if it is still a map, kept as yours, what stood a version back."
-	elif step.begins_with("image:"):
-		r.edit_tip = "Use a picture of your own instead: imported over this one, kept as yours, what stood a version back."
-	else:
-		return
-	r.edit = _edit_step.bind(step)
-
-
 ## The episode's script, read and edited ([EpisodeScript]): what the Script… button and the Script row's edit open.
 func open_script() -> void:
 	if _episode == null or not _episode.has("script"):
@@ -2635,6 +2727,7 @@ func _upload_edited() -> void:
 	if _syncing:
 		return
 	_yt_dirty = 0.8
+	set_process(true)
 	_refresh_upload_note()
 
 

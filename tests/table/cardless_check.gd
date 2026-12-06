@@ -34,7 +34,7 @@ func _init() -> void:
 func _run() -> void:
 	await process_frame
 	Rules.clear()
-	for check in [_steps, _lands, _script, _prompts, _work, _own_work]:
+	for check: Variant in [_steps, _lands, _script, _prompts, _work, _own_work]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s ran to its end (a script error stops it - see above)" % (check as Callable).get_method())
 	_ok(Rules.missing.is_empty(), "every prompt rendered whole: %s" % ", ".join(Rules.missing))
@@ -132,7 +132,7 @@ func _script() -> bool:
 	_ok(kinds == ["begin 0 say:intro", "work 1 say:1", "work 2 say:2", "work 3 say:3", "spread 0 say:close"],
 		"it begins, works each beat and closes: %s" % str(kinds))
 	var passages: Array = []
-	for m in moves:
+	for m: Dictionary in moves:
 		passages.append({"kind": m["kind"], "card": m.get("card", 0), "text": "Some words of %s, said at an easy pace."
 			% String(m["say"])})
 	var script := CardReading.compose(passages)
@@ -144,7 +144,7 @@ func _script() -> bool:
 	# chaptered at each beat: the words timed as a voice says them
 	var words: Array = []
 	var t := 1.0
-	for w in parse["spoken"]:
+	for w: Variant in parse["spoken"]:
 		words.append({"text": String(w), "t0": t, "t1": t + 0.3})
 		t += 0.4
 	var chapters: Array = CardReading.chapters(script, words).map(func(c: Dictionary) -> String: return "%s %d" % [String(c["kind"]), int(c["card"])])
@@ -155,7 +155,7 @@ func _script() -> bool:
 		{"kind": "work", "card": 1, "text": "Now we work it."}, {"kind": "spread", "text": "Goodbye now."}])
 	var cw: Array = []
 	t = 1.0
-	for w in CardReading.parse(carded)["spoken"]:
+	for w: Variant in CardReading.parse(carded)["spoken"]:
 		cw.append({"text": String(w), "t0": t, "t1": t + 0.3})
 		t += 0.4
 	_ok(not CardReading.chapters(carded, cw).any(func(c: Dictionary) -> bool: return String(c["kind"]) == "work"), "the control: a reading of cards has no chapter at its work")

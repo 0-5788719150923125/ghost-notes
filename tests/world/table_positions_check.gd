@@ -39,7 +39,7 @@ func _initialize() -> void:
 		quit(0)
 		return
 	print("table_positions_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	quit(1)
 
@@ -91,12 +91,12 @@ func _presets() -> void:
 
 func _aside() -> void:
 	print("-- the deck put aside")
-	var m = load("res://src/world/table_part.gd").new()
+	var m := TablePart.new()
 	var moved := 0
 	var bad := 0
 	var lone := 0
 	for seed in range(1, 101):
-		for n in [1, 5, 6, 7, 8]:
+		for n: Variant in [1, 5, 6, 7, 8]:
 			var lay := TableLook.layout_of(seed)
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash([seed, "aside-check"])
@@ -111,7 +111,7 @@ func _aside() -> void:
 			lone += 1 if n == 1 else 0
 			var r := CardPositions.deck_keep(m._plan.deck_far)
 			bad += 0 if CardPositions._frame_trouble(r, lay).is_empty() else 1
-			for sl in m._plan.slots:
+			for sl: Variant in m._plan.slots:
 				bad += 1 if TableLook.footprint(sl["pos"], float(sl["yaw"]), CARD).intersects(r) else 0
 	m.free()
 	_ok(moved > 0, "a crowded deck is put aside now and then (%d of 400 long spreads)" % (moved - lone))
@@ -173,7 +173,7 @@ func _dealer() -> void:
 	var cards: Array = doc["cards"]
 	_ok(cards.size() == 3 and (cards[0]["position"] as Dictionary).has("x") and String(cards[0]["position"]["name"]) == "Root",
 		"the episode lays the dealer's coordinates over the plan's positions, names kept")
-	_ok(String(cards[2]["position"].get("face", "")) == "down", "the flipped card lies face down")
+	_ok(String((cards[2]["position"] as Dictionary).get("face", "")) == "down", "the flipped card lies face down")
 	var slots := CardPositions.given(cards, ep.seed)
 	_ok(slots.size() == 3, "the table takes the dealer's layout")
 	_ok(CardPositions.troubles(slots, ep.seed).is_empty(), "every position on the cloth, in the frame and clear of the deck")
@@ -233,6 +233,6 @@ func _old(n: int, rng: RandomNumberGenerator, deck_base: Vector3) -> Array:
 	var keep := Rect2(deck_base.x - CARD.x * 0.5 - DECK_CLEAR, deck_base.z - CARD.y * 0.5 - DECK_CLEAR,
 		CARD.x + DECK_CLEAR * 2.0, CARD.y + DECK_CLEAR * 2.0)
 	var off := TableLook.clear_of(out, CARD, keep)
-	for sl in out:
+	for sl: Variant in out:
 		sl["pos"] = sl["pos"] + Vector3(off.x, 0.0, off.y)
 	return out

@@ -64,7 +64,6 @@ var materials := {}
 ## What must be modeled (figures mode): `[{name, looks, owner}]`.
 var wanted: Array = []
 var submitted := false
-var _looks := 0
 var _plain_told := false
 
 
@@ -76,22 +75,10 @@ func _init(job_dir: String, seed_of: int, which: String) -> void:
 	AgentToolset.clear_run(dir)
 
 
-func release() -> void:
-	_released = true
-
-
-func instructions() -> String:
-	return say("instructions")
-
-
 func _refuse(_name: String) -> Dictionary:
 	if _released or submitted:
 		return {"text": reply("closed"), "error": true}
 	return {}
-
-
-func _no_tool(name: String) -> Dictionary:
-	return {"text": reply("no_tool", {"name": name}), "error": true}
 
 
 func _of_land() -> bool:

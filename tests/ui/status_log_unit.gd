@@ -59,7 +59,7 @@ func _init() -> void:
 		print("status_log_unit: ALL OK")
 		quit(0)
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("status_log_unit: FAIL  " + f)
 		quit(1)
 

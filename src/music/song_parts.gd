@@ -9,6 +9,28 @@ class_name SongParts
 ## A drum pattern is a bar of sixteenths a hit (`X` accented, `x` played, `o` soft, `.` rest). A pattern of any part
 ## named `reference` takes the part from the song a Sound imported ([member Composer] reads the reference).
 ##
+## A PITCHED PATTERN IS LANES ([class Lane], played by [method Composer._lanes]), each over its part's `lane` (what every lane
+## of the part is unless it says otherwise):
+##   `on`      the rhythm: a bar's sixteenths (`x` a hit, `?` a hit by the lane's `chance`, `.` none), `start` (the section's
+##             first step), `change` (a beat a chord begins on), a list of those together, `spread` (the even spread the
+##             part or the pattern draws once a song: `spread` {hits: [one drawn], turn: the most it is turned}), or `kick`
+##             (where the kick hits; `else` the bar where a section has none)
+##   `pitch`   one rule a hit, in turn: semitones over the chord's root (a list of them struck together), `third` (the
+##             chord's third), {tone: k, near: semitones} (the chord's tone k nearest there over the root), `approach` (the
+##             next beat's root from a half step above or below, drawn), or {is, or, chance} (`or` now and then: a chance,
+##             or `lift`, the part's drawn once a song); a lane of `voices` picks tones of the chord voiced (an index past
+##             them an octave up), every tone where it names none
+##   `root`    where the chord's root is played nearest, over the part's lowest note
+##   `voices`  the chord voiced in that many tones: `led` moving as little as it can from the part's last voicing, inside
+##             its register narrowed by `lo` and `hi`; else laid up from the root raised by `lo`, up to the register's top
+##             and `hi`; `strum` beats between its tones
+##   `len`     beats (one a hit, in turn), `chord` (to the chord's end, `within` the section or the bar) or `next` (to the
+##             lane's next hit), less `less`, never under `least`
+##   `vel`     one a hit, in turn; `vary` added at most, drawn a note; `energy` the share of it the section's energy scales
+##   `count`   `chord`: a hit's turn counted from where its chord began, not the section
+## A section with under half the energy plays the pattern's `quiet` pattern (else its part's). A pattern that needs more than
+## lanes names its `play` ([constant PLAYS]), and may write over that play's settings on its own row.
+##
 ## THE BEAT LEADS: a pattern, an instrument ([Instruments]) and a progression name the `styles` they belong to, and a
 ## roll favors the rows that share one with the drums' pattern - so a song drawn hangs together, and pinning the beat
 ## steers the rest. A drum pattern also names its `tempo` range (what a roll draws the tempo in), its feel (`swing`,
@@ -16,30 +38,33 @@ class_name SongParts
 ## and bass (`duck`), whether its hats roll (`rolls`) and whether it plays its steps alone, no fill, crash, ghost note
 ## or roll (`plain`). A pattern that is `snappy` plays its instrument with a quick attack and release. A progression
 ## names the `modes` it is written for (none: any), a `quality` every chord takes, `sevenths`, and `bars` a chord where
-## its rhythm is fixed. A flute's song names its manner: the highest step it dwells on (`top`), how long it holds
-## (`hold`), how often it ornaments (`flicks`) and whether each phrase has its echo (`echo`) - [method Composer._flute_song].
+## its rhythm is fixed.
 
 ## A SONG HAS UP TO VOICES_MOST VOICES, each a part of its own (`vocal`, `vocal_2`...: [method voice_keys]): each sings
 ## the song's one tune or a harmony to it ([constant SINGS]) in the sections of the words it is given - [method
 ## Composer._voices]. The first voice's pattern is how the tune is made.
 ##
 ## The parts: the instrument and pattern each starts with, its register (MIDI, low to high), its level (dB) and pan,
-## and its effects (the music host's: hosts/music/render.py).
+## its effects (the music host's: hosts/music/render.py), and what its patterns' lanes share: their `lane`, what it draws
+## once a song (`lift`, how often its lanes' `lift` comes up; `spread`) and its `quiet` pattern.
 const PARTS := {
 	"drums": {"label": "Drums", "blurb": "A drum kit: kick, snare, hats, toms and cymbals.", "instrument": "kit_band",
 		"pattern": "backbeat", "register": [0, 0], "level": -2.0, "pan": 0.0, "fx": {"reverb": 0.08}},
 	"bass": {"label": "Bass", "blurb": "The low line under the chords: their roots, and the notes between.",
 		"instrument": "synth_bass",
-		"pattern": "root_eighths", "register": [28, 52], "level": -4.0, "pan": 0.0, "fx": {}},
+		"pattern": "root_eighths", "register": [28, 52], "level": -4.0, "pan": 0.0, "fx": {},
+		"lane": {"root": 8}, "lift": [0.2, 0.9], "quiet": "drone"},
 	"keys": {"label": "Keys", "blurb": "The chords played in a rhythm: a piano, an organ, a synth, a bell.",
 		"instrument": "epiano",
-		"pattern": "offbeat_stabs", "register": [55, 79], "level": -9.0, "pan": -0.25, "fx": {"reverb": 0.25}},
+		"pattern": "offbeat_stabs", "register": [55, 79], "level": -9.0, "pan": -0.25, "fx": {"reverb": 0.25},
+		"lane": {"voices": 3, "led": true, "lo": 3, "hi": -3, "vel": 0.7, "energy": 0.3},
+		"spread": {"hits": [3, 5, 5, 7], "turn": 3}, "quiet": "block"},
 	"pad": {"label": "Pad", "blurb": "The chords held long and soft under everything, gliding from one to the next.",
 		"instrument": "warm_pad", "pattern": "held", "register": [52, 76], "level": -13.0, "pan": 0.0,
-		"fx": {"reverb": 0.4, "chorus": 0.4}},
+		"fx": {"reverb": 0.4, "chorus": 0.4}, "lane": {"voices": 4, "led": true, "lo": 3, "hi": -3}},
 	"guitar": {"label": "Guitar", "blurb": "A guitar: power chords driven through an amp, a clean strum, a riff.",
 		"instrument": "drive_guitar", "pattern": "power_eighths", "register": [40, 64], "level": -11.0, "pan": 0.3,
-		"fx": {"reverb": 0.12}},
+		"fx": {"reverb": 0.12}, "lane": {"root": 6}},
 	"lead": {"label": "Lead", "blurb": "A melody of its own where nobody sings: a motif, a riff, an arpeggio.",
 		"instrument": "saw_lead",
 		"pattern": "motif", "register": [64, 88], "level": -10.0, "pan": 0.1,
@@ -142,130 +167,164 @@ const PATTERNS := {
 		"steps": {"frame": "Xo......Xo......"}, "styles": ["ambient", "folk"], "tempo": [56, 72], "straight": true,
 		"plain": true},
 	"reference": {"label": "From the reference", "part": "",
-		"blurb": "Taken from the song imported: its drum pattern, its bass, its melody.",
-		"steps": {}},
+		"blurb": "Taken from the song imported: its drum pattern, its bass, its melody."},
 	# bass
 	"root_eighths": {"label": "Root eighths", "part": "bass",
 		"blurb": "The chord's root on every eighth note, jumping an octave now and then: driving.",
-		"steps": {}, "styles": ["rock", "pop", "edm"]},
+		"styles": ["rock", "pop", "edm"], "lanes": [{"on": "x.x.x.x.x.x.x.x.", "len": 0.42, "vel": [0.9, 0.75],
+			"pitch": [0, 0, 0, 0, 0, 0, 0, {"is": 0, "or": 12, "chance": "lift"}]}]},
 	"root_fifth": {"label": "Root and fifth", "part": "bass",
-		"blurb": "The root on one, the fifth on three: country, folk, a march.", "steps": {},
-		"styles": ["folk", "latin", "pop"]},
+		"blurb": "The root on one, the fifth on three: country, folk, a march.",
+		"styles": ["folk", "latin", "pop"], "lanes": [{"on": "x.......x.......", "pitch": [0, 7], "len": 1.7, "vel": 0.85}]},
 	"follow_kick": {"label": "With the kick", "part": "bass", "blurb": "A note wherever the kick drum hits: locked to the beat.",
-		"steps": {},
-		"styles": ["pop", "hiphop", "funk", "rock"]},
+		"styles": ["pop", "hiphop", "funk", "rock"], "lanes": [{"on": "kick", "len": 0.45, "vel": 0.9}]},
 	"walking": {"label": "Walking", "part": "bass",
-		"blurb": "A note every beat, chord tones and the step leading to the next chord: jazz.", "steps": {},
-		"styles": ["jazz", "blues"]},
-	"drone": {"label": "Drone", "part": "bass", "blurb": "Each chord's root held as long as it lasts.", "steps": {},
-		"styles": ["ballad", "edm"]},
+		"blurb": "A note every beat, chord tones and the step leading to the next chord: jazz.",
+		"styles": ["jazz", "blues"], "lanes": [{"on": "x...x...x...x...", "len": 0.9, "vel": 0.8,
+			"pitch": [0, {"tone": 1, "near": 3}, {"tone": 2, "near": 7}, "approach"]}]},
+	"drone": {"label": "Drone", "part": "bass", "blurb": "Each chord's root held as long as it lasts.",
+		"styles": ["ballad", "edm"], "lanes": [{"on": ["start", "change"], "len": "chord", "within": "section",
+			"less": 0.1, "least": 0.5, "vel": 0.75}]},
 	"octaves": {"label": "Octaves", "part": "bass",
-		"blurb": "The root and its octave in turn on the eighths: disco's and house's bounce.", "steps": {},
-		"styles": ["funk", "edm", "pop"]},
+		"blurb": "The root and its octave in turn on the eighths: disco's and house's bounce.",
+		"styles": ["funk", "edm", "pop"],
+		"lanes": [{"on": "x.x.x.x.x.x.x.x.", "root": 5, "pitch": [0, 12], "len": 0.4, "vel": [0.9, 0.8]}]},
 	"offbeat": {"label": "Offbeat", "part": "bass",
-		"blurb": "A note on every offbeat, between the kicks: house and trance's pump.", "steps": {},
-		"styles": ["edm"]},
+		"blurb": "A note on every offbeat, between the kicks: house and trance's pump.",
+		"styles": ["edm"], "lanes": [{"on": "..x...x...x...x.", "len": 0.4, "vel": 0.9}]},
 	"boogie": {"label": "Boogie", "part": "bass", "blurb": "Up the chord and back on the eighths - root, third, fifth, sixth, flat seventh: boogie-woogie, blues, rock and roll.",
-		"steps": {}, "styles": ["blues", "rock"]},
+		"styles": ["blues", "rock"], "lanes": [{"on": "x.x.x.x.x.x.x.x.", "root": 5, "count": "chord",
+			"pitch": [0, "third", 7, 9, 10, 9, 7, "third"], "len": 0.42, "vel": [0.9, 0.75]}]},
 	"gallop": {"label": "Gallop", "part": "bass",
-		"blurb": "An eighth and two sixteenths on every beat, on the root: a charge, metal's gallop.", "steps": {},
-		"styles": ["rock"]},
+		"blurb": "An eighth and two sixteenths on every beat, on the root: a charge, metal's gallop.",
+		"styles": ["rock"], "lanes": [{"on": "x.xxx.xxx.xxx.xx", "root": 5, "len": [0.45, 0.2, 0.2],
+			"vel": [0.95, 0.75, 0.75]}]},
 	"slap": {"label": "Slap", "part": "bass",
 		"blurb": "Funk's line: the root on the one, octaves popped on the sixteenths between, the fifth now and then.",
-		"steps": {},
-		"styles": ["funk"]},
+		"styles": ["funk"], "lanes": [{"on": "x..xx..x..xx..x.", "root": 5, "pitch": [0, 0, 12, 0, 12, 7, 0], "len": 0.2,
+			"vel": [0.95, 0.7, 0.85, 0.75, 0.85, 0.7, 0.8]}]},
 	"glide": {"label": "808 glide", "part": "bass", "blurb": "Long notes on the kick, sliding into each other: trap's 808.",
-		"steps": {},
-		"styles": ["hiphop"]},
+		"styles": ["hiphop"], "lanes": [{"on": "kick", "else": "x.......x.......", "root": 3,
+			"pitch": [0, 0, 0, {"is": 0, "or": 12, "chance": 0.35}], "len": "next", "less": 0.05, "least": 0.3, "vel": 0.95}]},
 	"rolling": {"label": "Rolling", "part": "bass",
-		"blurb": "The root on every sixteenth, the beats accented: drum and bass, trance.", "steps": {},
-		"styles": ["edm"]},
+		"blurb": "The root on every sixteenth, the beats accented: drum and bass, trance.",
+		"styles": ["edm"], "lanes": [{"on": "xxxxxxxxxxxxxxxx", "root": 5, "len": 0.2,
+			"vel": [0.95, 0.65, 0.65, 0.65]}]},
 	# keys
 	"offbeat_stabs": {"label": "Offbeat stabs", "part": "keys", "blurb": "Short chords on the offbeats: ska, reggae, funk.",
-		"steps": {},
-		"styles": ["reggae", "funk", "edm"]},
-	"block": {"label": "Block chords", "part": "keys", "blurb": "Each chord struck once and held: hymns, ballads.", "steps": {},
-		"styles": ["ballad", "pop", "rock"]},
+		"styles": ["reggae", "funk", "edm"], "lanes": [{"on": "..x...x...x...x.", "len": 0.3}]},
+	"block": {"label": "Block chords", "part": "keys", "blurb": "Each chord struck once and held: hymns, ballads.",
+		"styles": ["ballad", "pop", "rock"],
+		"lanes": [{"on": ["start", "change"], "len": "chord", "less": 0.1, "least": 0.5}]},
 	"syncopated": {"label": "Syncopated", "part": "keys",
-		"blurb": "Chords on an even spread of the bar's sixteenths (a Euclidean rhythm): tresillo, cinquillo.", "steps": {},
-		"styles": ["latin", "funk"]},
+		"blurb": "Chords on an even spread of the bar's sixteenths (a Euclidean rhythm): tresillo, cinquillo.",
+		"styles": ["latin", "funk"], "lanes": [{"on": "spread", "len": 0.4}]},
 	"arpeggio": {"label": "Arpeggio", "part": "keys", "blurb": "The chord's notes one at a time, up and down, on the sixteenths.",
-		"steps": {},
-		"styles": ["edm", "ballad"]},
+		"styles": ["edm", "ballad"], "lanes": [{"on": "xxxxxxxxxxxxxxxx", "pitch": [0, 1, 2, 1, 3, 4, 5, 4], "len": 0.3,
+			"vel": 0.65, "energy": 0.0}]},
 	"pounding": {"label": "Quarter chords", "part": "keys",
-		"blurb": "A chord on every beat, struck hard: pop piano, a rock song's drive.", "steps": {},
-		"styles": ["pop", "rock"]},
+		"blurb": "A chord on every beat, struck hard: pop piano, a rock song's drive.",
+		"styles": ["pop", "rock"], "lanes": [{"on": "x...x...x...x...", "len": 0.8}]},
 	"anthem": {"label": "Anthem", "part": "keys",
-		"blurb": "Chords in three, three and two across each half bar: a dance anthem's stabs.", "steps": {},
-		"styles": ["edm", "pop"], "snappy": true},
+		"blurb": "Chords in three, three and two across each half bar: a dance anthem's stabs.",
+		"styles": ["edm", "pop"], "snappy": true, "lanes": [{"on": "x..x..x.x..x..x.", "len": 0.35}]},
 	"broken": {"label": "Broken chords", "part": "keys",
-		"blurb": "The root low, then the chord's notes rising and falling in eighths: a ballad's piano.", "steps": {},
-		"styles": ["ballad", "pop", "folk"]},
+		"blurb": "The root low, then the chord's notes rising and falling in eighths: a ballad's piano.",
+		"styles": ["ballad", "pop", "folk"],
+		"lanes": [{"on": "change", "voices": 0, "root": -6, "len": "chord", "less": 0.1, "least": 0.5,
+			"energy": 0.0}, {"on": "x.x.x.x.x.x.x.x.", "pitch": [0, 1, 2, 1], "len": 0.9, "vel": 0.6, "energy": 0.0}]},
 	"comp": {"label": "Shuffle comp", "part": "keys",
-		"blurb": "Short chords on the and of two and four, swung: blues and jazz comping.", "steps": {},
-		"styles": ["blues", "jazz"]},
+		"blurb": "Short chords on the and of two and four, swung: blues and jazz comping.",
+		"styles": ["blues", "jazz"], "lanes": [{"on": "?.....x.......x.", "chance": 0.3, "len": 0.3}]},
 	# pad
 	"held": {"label": "Held chords", "part": "pad",
-		"blurb": "Each chord held for as long as it lasts, its voices moving as little as they can.", "steps": {},
-		"styles": ["ballad", "pop", "rock", "folk", "blues", "jazz"]},
+		"blurb": "Each chord held for as long as it lasts, its voices moving as little as they can.",
+		"styles": ["ballad", "pop", "rock", "folk", "blues", "jazz"],
+		"lanes": [{"on": ["start", "change"], "len": "chord", "within": "section", "less": 0.05, "least": 0.5, "vel": 0.55,
+			"vary": 0.1}]},
 	"open_drone": {"label": "Drone", "part": "pad",
 		"blurb": "The key's root and the fifth above it, each held a breath long and breathed again, never both at once.",
-		"steps": {}, "styles": ["ambient", "folk"]},
+		"styles": ["ambient", "folk"], "play": "drone"},
 	"gated": {"label": "Gated", "part": "pad", "blurb": "The chord chopped into sixteenths in a pattern: trance's gate.",
-		"steps": {},
-		"styles": ["edm"], "snappy": true},
+		"styles": ["edm"], "snappy": true, "spread": {"hits": [5, 7, 9, 11], "turn": 3}, "quiet": "held",
+		"lanes": [{"on": "spread", "len": 0.2, "vel": 0.6}]},
 	# guitar
 	"power_eighths": {"label": "Power eighths", "part": "guitar",
-		"blurb": "A root, fifth and octave on every eighth note, damped short: rock's engine.", "steps": {},
-		"styles": ["rock", "pop"]},
+		"blurb": "A root, fifth and octave on every eighth note, damped short: rock's engine.",
+		"styles": ["rock", "pop"], "lanes": [{"on": "x.x.x.x.x.x.x.x.", "pitch": [[0, 7, 12]], "len": 0.38,
+			"vel": [0.85, 0.7, 0.7, 0.7]}]},
 	"strum": {"label": "Strum", "part": "guitar", "blurb": "Chords strummed down and up in a folk pattern.",
-		"steps": {"strum": "x.x..x.xx.x..x.x"},
-		"styles": ["folk", "pop", "latin"]},
+		"styles": ["folk", "pop", "latin"], "lanes": [{"on": "x.x..x.xx.x..x.x", "voices": 5, "strum": 0.02, "len": 0.45,
+			"vel": 0.6, "vary": 0.2}]},
 	"palm_mute": {"label": "Palm-muted", "part": "guitar",
-		"blurb": "Power chords chugged in sixteenths, the palm on the strings, the beats accented: punk and metal.", "steps": {},
-		"styles": ["rock"]},
+		"blurb": "Power chords chugged in sixteenths, the palm on the strings, the beats accented: punk and metal.",
+		"styles": ["rock"], "lanes": [{"on": "xxxxxxxxxxxxxxxx", "pitch": [[0, 7]], "len": [0.2, 0.12, 0.12, 0.12],
+			"vel": [0.85, 0.6, 0.6, 0.6]}]},
 	"power_held": {"label": "Held power chords", "part": "guitar",
-		"blurb": "Each chord's power chord struck and left ringing: a big chorus.", "steps": {},
-		"styles": ["rock", "pop"]},
+		"blurb": "Each chord's power chord struck and left ringing: a big chorus.",
+		"styles": ["rock", "pop"], "lanes": [{"on": ["x...............", "change"], "pitch": [[0, 7, 12]], "len": "chord",
+			"within": "bar", "less": 0.05, "least": 0.4, "vel": 0.9}]},
 	"shuffle_riff": {"label": "Shuffle riff", "part": "guitar",
 		"blurb": "The root and fifth, then the root and sixth, rocking on the eighths: the blues' and rock and roll's riff.",
-		"steps": {},
-		"styles": ["blues", "rock"]},
+		"styles": ["blues", "rock"], "lanes": [{"on": "x.x.x.x.x.x.x.x.", "len": 0.4, "vel": [0.85, 0.7],
+			"pitch": [[0, 7], [0, 7], [0, 9], [0, 9], [0, 7], [0, 7], [0, 9], {"is": [0, 9], "or": [0, 10], "chance": 0.4}]}]},
 	"scratch": {"label": "Funk scratch", "part": "guitar",
 		"blurb": "Muted strings scratched in sixteenths, the chord struck on the offbeats between: funk's rhythm guitar.",
-		"steps": {},
-		"styles": ["funk"]},
+		"styles": ["funk"], "lanes": [{"on": "...x..x....x..x.", "voices": 3, "lo": 12, "hi": 6, "len": 0.14, "vel": 0.8},
+			{"on": "???.??.????.??.?", "chance": 0.7, "pitch": [12], "len": 0.04, "vel": 0.3}]},
 	"picked": {"label": "Picked", "part": "guitar",
-		"blurb": "The chord's notes picked one at a time on the eighths, left ringing: a ballad's guitar.", "steps": {},
-		"styles": ["ballad", "folk", "pop"]},
+		"blurb": "The chord's notes picked one at a time on the eighths, left ringing: a ballad's guitar.",
+		"styles": ["ballad", "folk", "pop"], "lanes": [{"on": "x.x.x.x.x.x.x.x.", "voices": 4, "hi": 5,
+			"pitch": [0, 2, 1, 3, 2, 1, 3, 2], "len": 1.2, "vel": 0.65, "vary": 0.1}]},
 	"skank": {"label": "Skank", "part": "guitar", "blurb": "Short chords on every offbeat, the upstroke: reggae and ska.",
-		"steps": {},
-		"styles": ["reggae"]},
+		"styles": ["reggae"], "lanes": [{"on": "..x...x...x...x.", "voices": 3, "lo": 12, "hi": 6, "strum": 0.008, "len": 0.15,
+			"vel": 0.75}]},
 	# lead
 	"motif": {"label": "Motif", "part": "lead",
-		"blurb": "A short tune of its own, repeated and varied: moved up, turned over, answered.", "steps": {}},
+		"blurb": "A short tune of its own, repeated and varied: moved up, turned over, answered.", "play": "motif"},
 	"riff": {"label": "Riff", "part": "lead",
-		"blurb": "A one-bar riff on the pentatonic, moved with the chords and repeated: rock, blues, funk.", "steps": {},
-		"styles": ["rock", "blues", "funk"]},
+		"blurb": "A one-bar riff on the pentatonic, moved with the chords and repeated: rock, blues, funk.",
+		"styles": ["rock", "blues", "funk"], "play": "riff"},
 	"arp_lead": {"label": "Arpeggiator", "part": "lead",
-		"blurb": "The chord's notes in sixteenths, up two octaves and over: trance and synth-pop.", "steps": {},
-		"styles": ["edm", "pop"], "snappy": true},
+		"blurb": "The chord's notes in sixteenths, up two octaves and over: trance and synth-pop.",
+		"styles": ["edm", "pop"], "snappy": true, "lanes": [{"on": "xxxxxxxxxxxxxxxx", "voices": 3, "led": true, "hi": -12,
+			"pitch": [0, 1, 2, 3, 4, 5, 4, 3], "len": 0.2, "vel": [0.8, 0.6, 0.6, 0.6]}]},
 	"flute_song": {"label": "Flute song", "part": "lead",
 		"blurb": "Breath-long phrases out of time: a long note swelling into vibrato, grace notes flicked, cascaded and trilled around it, a fall where the breath ends, a rest between; each phrase lower than the last, home at the end.",
-		"steps": {}, "styles": ["ambient", "folk"]},
+		"styles": ["ambient", "folk"], "play": "flute"},
 	"flute_echo": {"label": "Echo song", "part": "lead",
 		"blurb": "The flute song with each phrase answered by its own echo, softer and as often as not a step lower, as if from across a canyon.",
-		"steps": {}, "styles": ["ambient", "folk"], "echo": true, "hold": 0.8},
+		"styles": ["ambient", "folk"], "play": "flute", "echo": true, "hold": 0.8},
 	"flute_lament": {"label": "Lament", "part": "lead",
 		"blurb": "The flute song kept low, under the octave: longer notes, slides between them where the others flick, few grace notes.",
-		"steps": {}, "styles": ["ambient", "folk"], "top": 3, "hold": 1.4, "flicks": 0.3},
+		"styles": ["ambient", "folk"], "play": "flute", "top": 3, "hold": 1.4, "flicks": 0.3},
 	# bells
-	"sparse": {"label": "Sparse", "part": "bells", "blurb": "A chord tone now and then, left to ring.", "steps": {}},
+	"sparse": {"label": "Sparse", "part": "bells", "blurb": "A chord tone now and then, left to ring.", "play": "sparse"},
 	# vocal
-	"composed": {"label": "Composed", "part": "vocal", "blurb": "A melody made for the words: stressed syllables on strong beats, chord tones there, a contour each line, answering lines.",
-		"steps": {}},
+	"composed": {"label": "Composed", "part": "vocal", "blurb": "A melody made for the words: stressed syllables on strong beats, chord tones there, a contour each line, answering lines."},
 	"recite": {"label": "Recited", "part": "vocal",
-		"blurb": "A psalm tone: the words recited on one note, turning at the end of each line.", "steps": {}},
+		"blurb": "A psalm tone: the words recited on one note, turning at the end of each line."},
+}
+
+## What a pattern plays that lanes cannot say, each a method of the composer's, and its settings (a pattern naming it
+## may write over any on its own row, [method setting]). The flute's: where its root sits (MIDI, F#4: a mid flute), the
+## highest step of the five a phrase dwells on (`top`: the octave; a grace note goes one above), how long its long notes
+## are (`hold`) and how often it ornaments (`flicks`) against its own, whether each phrase has its echo (`echo`), a grace
+## note's and a trill's note (seconds), the chance a long note has a finger lifted once (`mordent`), how long a slide
+## takes, the rest between phrases (seconds) and how many times longer it is after a phrase that comes home
+## (`home_rest`), the time a walk home is left where the flute stops (`home`), how loud an echo is against its phrase
+## (`softer`) and the least time a phrase is begun in (`least`). The drone's: where its root sits (MIDI), how many bars a
+## breath holds and the breath between (seconds).
+const PLAYS := {
+	"motif": {"label": "Motif",
+		"blurb": "Two bars of rhythm and contour drawn once, on each chord's tones, repeated and varied."},
+	"riff": {"label": "Riff", "blurb": "A bar on the key's five notes drawn once, moved with each bar's chord and repeated."},
+	"flute": {"label": "Flute song", "blurb": "Breath-long phrases out of time on the key's five notes, ornamented.",
+		"root": 66, "top": 5, "hold": 1.0, "flicks": 1.0, "echo": false, "grace": 0.055, "trill": 0.07, "mordent": 0.35,
+		"slide": 0.18, "rest": [1.4, 3.2], "home_rest": 1.8, "home": 10.0, "softer": 0.62, "least": 5.0},
+	"drone": {"label": "Drone", "blurb": "The key's root and its fifth, each held a breath long and breathed again.",
+		"root": 54, "breath": 2, "gap": 0.4},
+	"sparse": {"label": "Sparse", "blurb": "Now and then a bar's chord tone struck somewhere in it, left to ring."},
 }
 
 ## Progressions as scale degrees (0 the tonic), a chord a bar.
@@ -433,3 +492,151 @@ static func drum_steps(pattern: String) -> Dictionary:
 			row.append({"X": 1.0, "x": 0.8, "o": 0.45}.get(ch, 0.0))
 		out[hit] = row
 	return out
+
+
+## The pattern part [param kind] plays for [param pattern]: the pattern where it is one of the part's, else the part's own.
+static func played(kind: String, pattern: String) -> String:
+	return pattern if String(Registry.field(PATTERNS, pattern, "part", "")) == kind \
+		else String(Registry.field(PARTS, kind, "pattern", ""))
+
+
+## Setting [param name] of what pattern [param pattern] plays: the pattern's own where it writes one, else its play's.
+static func setting(pattern: String, name: String) -> Variant:
+	var own := Registry.row(PATTERNS, pattern)
+	return own[name] if own.has(name) else Registry.field(PLAYS, String(own.get("play", "")), name)
+
+
+## Pattern [param pattern]'s lanes as part [param kind] plays them, each over the part's `lane`.
+static func lanes_of(kind: String, pattern: String) -> Array[Lane]:
+	var out: Array[Lane] = []
+	var base: Dictionary = Registry.field(PARTS, kind, "lane", {})
+	for row: Variant in Registry.field(PATTERNS, pattern, "lanes", []):
+		out.append(Lane.new(base.merged(row, true)))
+	return out
+
+
+## The words a lane's rhythm, pitch and length may be besides a bar, a number or a rule ([class Lane]).
+const LANE_FIELDS := ["on", "else", "chance", "count", "pitch", "root", "voices", "led", "lo", "hi", "strum", "len", "within",
+	"less", "least", "vel", "vary", "energy"]
+const LANE_ONS := ["start", "change", "kick", "spread"]
+
+
+## WHAT IS WRONG with the pitched patterns of [param patterns] (parts [param parts]): a lane writing a field no lane reads, a
+## rhythm neither a bar of `x`, `?` and `.` nor a word the lanes know, a `?` with no `chance`, a pitch rule or a length no lane
+## plays, a `spread` or a `lift` nothing draws, a kick lane beside another, a `quiet` pattern of another part; a pattern with
+## neither lanes nor a play, or a play there is no row of. [] where all is well.
+static func pattern_problems(patterns: Dictionary = PATTERNS, parts: Dictionary = PARTS) -> Array:
+	var out: Array = []
+	for name: Variant in patterns:
+		var row: Dictionary = patterns[name]
+		var kind := String(row.get("part", ""))
+		if kind in ["", "drums", "vocal"]:
+			continue
+		var part: Dictionary = parts.get(kind, {})
+		var lanes: Array = row.get("lanes", [])
+		if row.has("play") or lanes.is_empty():
+			if not PLAYS.has(String(row.get("play", ""))):
+				out.append("%s: no lanes, and no play PLAYS has" % name)
+			continue
+		var quiet := String(row.get("quiet", part.get("quiet", name)))
+		if String(Registry.field(patterns, quiet, "part", "")) != kind:
+			out.append("%s: its quiet pattern `%s` is not the %s's" % [name, quiet, kind])
+		for lane: Dictionary in lanes:
+			var d: Dictionary = (part.get("lane", {}) as Dictionary).merged(lane, true)
+			var wrong := lane.keys().filter(func(k: String) -> bool: return not LANE_FIELDS.has(k))
+			var ons: Array = d["on"] if d.get("on") is Array else [d.get("on", "")]
+			if d.has("else"):
+				ons.append(String(d["else"]))
+			var bar := RegEx.create_from_string("^[x?.]{16}$")
+			wrong += ons.filter(func(o: Variant) -> bool: return not LANE_ONS.has(o) and bar.search(String(o)) == null)
+			if ons.any(func(o: Variant) -> bool: return String(o).contains("?")) and not d.has("chance"):
+				wrong.append("? with no chance")
+			if ons.has("kick") and lanes.size() > 1:
+				wrong.append("kick beside another lane")
+			if ons.has("spread") and not part.has("spread") and not row.has("spread"):
+				wrong.append("spread nothing draws")
+			for p: Variant in d.get("pitch", []):
+				if not _pitch_ok(p, part, int(d.get("voices", 0)) > 0):
+					wrong.append("pitch %s" % str(p))
+			var l: Variant = d.get("len", 0.25)
+			if not (typeof(l) in [TYPE_INT, TYPE_FLOAT] or l is Array or String(l) in ["chord", "next"]) \
+				or String(d.get("within", "section")) not in ["section", "bar"] or String(d.get("count", "chord")) != "chord":
+				wrong.append("len %s" % str(l))
+			if not wrong.is_empty():
+				out.append("%s: %s" % [name, ", ".join(wrong.map(func(w: Variant) -> String: return str(w)))])
+	return out
+
+
+static func _pitch_ok(p: Variant, part: Dictionary, voiced: bool) -> bool:
+	if typeof(p) == TYPE_INT:
+		return true
+	if voiced:
+		return false
+	if p is Array:
+		return (p as Array).all(func(i: Variant) -> bool: return typeof(i) == TYPE_INT)
+	if p is Dictionary:
+		var d: Dictionary = p
+		if d.has("tone"):
+			return d.keys() == ["tone", "near"] or d.keys() == ["near", "tone"]
+		return d.has("is") and d.has("or") and _pitch_ok(d["is"], part, false) and _pitch_ok(d["or"], part, false) \
+			and (typeof(d.get("chance")) == TYPE_FLOAT or (String(d.get("chance")) == "lift" and part.has("lift")))
+	return String(p) in ["third", "approach"]
+
+
+## A LANE of a pitched pattern, its row over its part's `lane` read once (the header has the words): its rhythm (`grid`, a
+## bar's sixteenths, and the hits `start`, `change`, `kick` and `spread` add), its pitch rules and how its chord is voiced,
+## its length (`lengths` in turn, or `to` the chord's end or the next hit) and its weight.
+class Lane:
+	var grid := ""
+	var start := false
+	var change := false
+	var kick := false
+	var spread := false
+	var chance := 1.0
+	var by_chord := false
+	var pitch: Array = []
+	var root := 0
+	var voices := 0
+	var led := false
+	var lo := 0
+	var hi := 0
+	var strum := 0.0
+	var lengths: Array = []
+	var to := ""
+	var within := ""
+	var less := 0.0
+	var least := 0.0
+	var vels: Array = []
+	var vary := 0.0
+	var energy := 0.0
+
+	func _init(row: Dictionary) -> void:
+		var ons: Array = row["on"] if row.get("on") is Array else [row.get("on", "")]
+		start = ons.has("start")
+		change = ons.has("change")
+		kick = ons.has("kick")
+		spread = ons.has("spread")
+		for o: Variant in ons:
+			grid = grid if LANE_ONS.has(o) else String(o)
+		grid = String(row.get("else", grid))
+		chance = float(row.get("chance", 1.0))
+		by_chord = String(row.get("count", "")) == "chord"
+		voices = int(row.get("voices", 0))
+		pitch = row.get("pitch", [] if voices > 0 else [0])
+		root = int(row.get("root", 0))
+		led = bool(row.get("led", false))
+		lo = int(row.get("lo", 0))
+		hi = int(row.get("hi", 0))
+		strum = float(row.get("strum", 0.0))
+		var l: Variant = row.get("len", 0.25)
+		if l is String:
+			to = String(l)
+		else:
+			lengths = l if l is Array else [l]
+		within = String(row.get("within", ""))
+		less = float(row.get("less", 0.0))
+		least = float(row.get("least", 0.0))
+		var v: Variant = row.get("vel", 0.8)
+		vels = v if v is Array else [v]
+		vary = float(row.get("vary", 0.0))
+		energy = float(row.get("energy", 0.0))

@@ -8,7 +8,9 @@ extends SceneTree
 ## but the dice's, that a scene is not handed in on a roll nobody answered, that a stretch with no dice is handed in only when
 ## asked twice, and that a chapter named at the end names the stretch. It holds it on a d20 game, a wargame's bucket of sixes on a
 ## board measured in inches, and a percentile game with no map. No game is named in the code: this test is where the three stand.
-## The controls are the refused calls.
+## The controls are the refused calls. It holds an episode's references ([References]): no step where nobody asked for any; its
+## own, or those of the episode it was begun from, written before the plan and told to every agent after; each locked one kept as
+## it is and the rest written anew, or, every one locked, kept with nothing asked.
 ##
 ##     timeout 300 godot --headless --path . --script tests/table/game_tools_check.gd
 
@@ -37,6 +39,7 @@ func _run() -> void:
 	_gather()
 	_prompts()
 	_steps()
+	_references()
 	_pages()
 	await _stickers()
 	_budget()
@@ -117,7 +120,7 @@ func _d20() -> void:
 	var body := "<!-- table: begin -->\n\n%s" % text
 	var parsed := CardReading.parse(body)
 	var kinds: Array = (parsed["actions"] as Array).map(func(a: Dictionary) -> String: return String(a["kind"]))
-	for k in ["roll", "map", "place", "move", "fall", "reveal"]:
+	for k: Variant in ["roll", "map", "place", "move", "fall", "reveal"]:
 		_check(kinds.has(k), "the script's moves include %s" % k)
 	_check(int(parsed["cards"]) == 0, "none of them draws a card")
 	_check((parsed["chapters"] as Array).size() == 1, "a chapter named as it was played")
@@ -125,7 +128,7 @@ func _d20() -> void:
 		{"reader": "Dell", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"]
 	var overlapping := 0
 	var names := {}
-	for c in chunks:
+	for c: Variant in chunks:
 		names[String((c as Dictionary)["speaker"])] = true
 		if ReadingJoin.overlaps(c):
 			overlapping += 1
@@ -134,9 +137,9 @@ func _d20() -> void:
 		% str(names.keys()))
 	# The events' ids match the marks: no mark names what did not happen
 	var ids := {}
-	for e in (got as Dictionary)["events"]:
+	for e: Variant in (got as Dictionary)["events"]:
 		ids[int((e as Dictionary)["id"])] = String((e as Dictionary)["kind"])
-	for a2 in parsed["actions"]:
+	for a2: Variant in parsed["actions"]:
 		var ad: Dictionary = a2
 		if CardActions.names_event(String(ad["kind"])):
 			_check(String(ids.get(int(ad["card"]), "")) == String(ad["kind"]), "mark %s %d names what happened"
@@ -273,7 +276,7 @@ func _gather() -> void:
 	var ids: Array = at.keys()
 	_check((at[ids[0]] as Array).size() == 2 and (at[ids[1]] as Array).size() == 2, "what stands at each throw")
 	# a map lies in its room, and its squares are where the figures stand
-	for m in board["maps"]:
+	for m: Variant in board["maps"]:
 		var rect := GameBoard.rect_of(m)
 		_check(rect.size.x <= GameBoard.MAP_MOST.x + 0.001 and rect.size.y <= GameBoard.MAP_MOST.y + 0.001,
 			"a map lies in the room it has")
@@ -295,7 +298,7 @@ func _prompts() -> void:
 	var ledger := GameLedger.from(TableProducer.sheets_of(prep, people))
 	var aim := TablePrompts.game_words("1", 6)
 	_check(aim.x > 0 and aim.y >= aim.x, "a stretch has a length: %s" % str(aim))
-	for step in ["intro", "2", "close"]:
+	for step: Variant in ["intro", "2", "close"]:
 		var p: Dictionary = TablePrompts.game_master("T", "B", plan, people, step, 6, prep, ledger, "Dell: Hello." if step
 			!= "intro" else "", aim)
 		var text := String(p["prompt"])
@@ -321,7 +324,7 @@ func _prompts() -> void:
 		"and only what was prepared for them")
 	var pr := TablePrompts.game_prep("T", "B", plan, people, [])
 	_check(String(pr["prompt"]).contains("Bea") and not String(pr["prompt"]).contains("{{"), "the preparation is whole")
-	for kind in ["map", "figure", "reveal"]:
+	for kind: Variant in ["map", "figure", "reveal"]:
 		var img := TablePrompts.game_image({"palette": ["#112233"], "art": "gouache"}, kind, {"name": "N", "looks": "L"},
 			"/tmp/x.png")
 		_check(img.contains("L") and not img.contains("{{"), "a %s is told what it shows" % kind)
@@ -335,7 +338,7 @@ func _steps() -> void:
 		{"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}, {"name": "Part 2"}]},
 		"look": {}})
 	var steps := ep.steps()
-	for s in ["prep", "table", "say:intro", "say:1", "say:2", "say:close", "script"]:
+	for s: Variant in ["prep", "table", "say:intro", "say:1", "say:2", "say:close", "script"]:
 		_check(steps.has(s), "a game has %s: %s" % [s, str(steps)])
 	_check(not steps.has("design:1"), "no card is designed")
 	_check(ep.needs("say:1") == ["say:intro"] and ep.needs("say:2") == ["say:1"], "a stretch follows the last")
@@ -343,7 +346,7 @@ func _steps() -> void:
 	_check(ep.needs("say:close") == ["say:2"], "the close follows the last stretch")
 	ep.write_json("game", {"maps": [{"name": "M"}], "figures": [{"name": "F"}, {"name": "G"}], "reveals": [{"name": "R"}]})
 	var after := ep.steps()
-	for s in ["image:map:1", "image:figure:1", "image:figure:2", "image:reveal:1"]:
+	for s: Variant in ["image:map:1", "image:figure:1", "image:figure:2", "image:reveal:1"]:
 		_check(after.has(s), "the session asked for %s" % s)
 	_check(ep.needs("image:map:1") == ["script"], "a picture waits for what it shows to have happened")
 	ep.write_json("game",
@@ -388,7 +391,7 @@ func _steps() -> void:
 func _stickers() -> void:
 	var t := _tools("4")
 	var tool: Dictionary = {}
-	for d in t.list_tools():
+	for d: Variant in t.list_tools():
 		if String((d as Dictionary)["name"]) == "picture":
 			tool = d
 	_check(String(tool.get("description", "")).contains("explain_both") and String(tool.get("description", "")).contains("lines"),
@@ -441,14 +444,27 @@ func _stickers() -> void:
 			"figures": [{"name": "Bea"}],
 		"pages": [{"name": "", "set": "The Barn", "cast": [{"who": "Bea", "pose": "shock"}], "fx": []}]})
 	var steps := ep.steps()
-	for st in ["image:set:1", "image:model:1", "image:pose:1", "image:thing:1"]:
+	for st: Variant in ["image:set:1", "image:model:1", "image:pose:1", "image:thing:1"]:
 		_check(steps.has(st), "a night made before banks paints %s: %s" % [st, str(steps)])
 	_check(not steps.has("poses:1"), "control: and no bank's poses")
 	_check(not steps.has("image:page:1") and not steps.has("image:figure:1"), "and no whole page, nor a figure's own picture")
 	_check(ep.needs("image:pose:1").has("image:model:1"), "a pose is made from its character's model")
+	# ...each painting looked at by the art director right after it is painted, and what is painted from it waiting for that look
+	for kind: Variant in ["set", "model", "pose", "thing"]:
+		var at := steps.find("image:%s:1" % kind)
+		_check(at >= 0 and steps.find("check:%s:1" % kind) == at + 1, "%s 1 is looked at right after it is painted" % kind)
+	_check(ep.needs("image:pose:1").has("check:model:1"), "a pose waits for its model to pass")
+	# ...what a character carries read from its looks before its model is painted
+	_check(steps.has("kit:1") and steps.find("kit:1") < steps.find("image:model:1") and ep.needs("image:model:1").has("kit:1")
+		and ep.file_of("kit:1").ends_with("kit_1.json"), "what a character carries is read before its model is painted")
+	_check(ep.kit_of(1).is_empty(), "control: nothing carried where it was not read")
+	_check(ep.file_of("check:set:1").ends_with("check_set_1.json") and ep.file_of("check:2").ends_with("check_2.json"),
+		"a check's file names what it looked at; control: a card's keeps its name")
+	_check(TableEpisode.sent_key("image:set:1") == "set_1" and TableEpisode.sent_key("image:face") == "face"
+		and TableEpisode.sent_key("image:card:3") == 3, "a painting's send-backs are kept by its own name, a card's by number")
 	_check(ep.painted_of("image:pose:1").ends_with("painted/pose_1.png"),
 		"a sticker's painting lands beside the episode, to be cut")
-	for st in ["image:model:1", "image:set:1"]:
+	for st: Variant in ["image:model:1", "image:set:1"]:
 		var f := FileAccess.open(ep.file_of(st), FileAccess.WRITE)
 		f.store_string("one")
 		f.close()
@@ -465,7 +481,7 @@ func _stickers() -> void:
 	_check(ep.sticker_key("image:pose:1") != pose_key, "a model painted again leaves its poses stale")
 	Rules.clear()
 	var look := {"palette": ["#112233"], "art": "ink on brown paper"}
-	for kind in ["set", "model", "thing"]:
+	for kind: Variant in ["set", "model", "thing"]:
 		var entry: Dictionary = {"set": {"name": "The Barn", "looks": "a dark barn"},
 			"model": {"name": "Bea", "looks": "a tall woman", "height": 180.0},
 			"thing": {"name": "A Cake", "looks": "a cake", "height": 30.0}}[kind]
@@ -499,7 +515,7 @@ func _reuse() -> void:
 		{"sets": [{"name": "The Barn", "looks": "a dark barn"}],
 		"cast": [{"name": "Bea", "looks": "a tall woman", "height": 180.0}],
 		"poses": [{"who": "Bea", "pose": "shock"}], "things": [], "pages": []})
-	for st in ["image:model:1", "image:pose:1"]:
+	for st: Variant in ["image:model:1", "image:pose:1"]:
 		var f := FileAccess.open(before.file_of(st), FileAccess.WRITE)
 		f.store_string("drawing of " + st)
 		f.close()
@@ -541,6 +557,76 @@ func _reuse() -> void:
 	_check(p3._painted_fits("image:model:1"), "and one whose key beside it is its entry's")
 	Files.write_text(painted + TableProducer.KEY_SIDE, "another entry")
 	_check(not p3._painted_fits("image:model:1"), "control: one painted for another entry is painted again")
+	# ...sent back by the art director: painted again, never cut again, its painter told every fault
+	Files.write_text(painted + TableProducer.KEY_SIDE, other.sticker_key("image:model:1"))
+	_check(p3._land_check("check:model:1", "{\"verdict\": \"keep\", \"faults\": []}").is_empty()
+		and FileAccess.file_exists(painted), "control: a painting kept stays to be cut")
+	_check(p3._land_check("check:model:1", "{\"verdict\": \"repaint\", \"faults\": [\"the left hand has six fingers\"]}")
+		.is_empty() and not FileAccess.file_exists(painted) and not p3._painted_fits("image:model:1"),
+		"a painting sent back is painted again, never cut as it was")
+	_check(str(other.sent_back(TableEpisode.sent_key("image:model:1"))) == str([["the left hand has six fingers"]]),
+		"and what was wrong is kept for its painter")
+	var told := TablePrompts.sticker_image({"palette": ["#112233"], "art": "ink"}, "model", {"name": "Bea", "looks": "Bea"},
+		"/tmp/x.png", {}, "", false, PackedStringArray(["the left hand has six fingers"]))
+	_check(told.contains("the left hand has six fingers") and told.contains("sent it back")
+		and not TablePrompts.sticker_image({"palette": ["#112233"], "art": "ink"}, "model", {"name": "Bea", "looks": "Bea"},
+		"/tmp/x.png").contains("sent it back"), "its painter is told every fault; control: a first painting is told none")
+	# ...what it carries kept as the kit step read it (never in the author's library: a test is read-only), and told to its
+	# painter
+	_check(p3._land_kit("kit:1", "{\"carries\": [{\"thing\": \"sword_hip\", \"side\": \"left\"}, {\"thing\": \"lute\"}]}")
+		.is_empty() and other.kit_of(1) == [{"thing": "sword_hip", "side": "left"}],
+			"a kit read is kept, what is not on the list left out")
+	_check(not p3._land_kit("kit:1", "nothing to say").is_empty(), "control: a reply with no kit is an error")
+	var carried := TablePrompts.sticker_image({"art": "ink"}, "model", {"name": "Bea", "looks": "Bea"}, "/tmp/x.png", {}, "",
+		false, PackedStringArray(), CarriedKit.told(other.kit_of(1)))
+	_check(carried.contains("WHAT IT CARRIES") and carried.contains("left hip") and carried.contains("its hands empty")
+		and not told.contains("WHAT IT CARRIES"), "its model's painter is told what it carries, its hands empty; control: none")
+
+
+## An episode's references: no step where nobody asked for any; its own, or the episode's it was begun from, kept where locked.
+func _references() -> void:
+	EpisodeOwn.allow_writes_for_test(ROOT)
+	var bare := TableEpisode.open("refs", 1)
+	DirAccess.make_dir_recursive_absolute(bare.dir)
+	_check(not bare.keeps_references() and not bare.steps().has("references") and not bare.needs("plan").has("references"),
+		"control: an episode nobody asked references of has no references step")
+	var first := TableEpisode.open("refs", 2)
+	var juno := {"id": "character_a1", "kind": "character", "title": "Juno", "text": "pale as ash"}
+	var lane := {"id": "place_b2", "kind": "place", "title": "Bark Lane", "text": "a muddy lane"}
+	_check(References.write_episode(first.dir, {"entries": [juno, lane]}).is_empty(), "references kept in an episode by a hand")
+	var order: Array = first.steps()
+	_check(first.keeps_references() and order.has("references") and order.find("references") < order.find("plan")
+		and first.needs("plan").has("references") and first.file_of("references").ends_with(References.EPISODE_FILE),
+		"an episode that keeps references writes them before its plan, which is made from them: %s" % [order.slice(0, 4)])
+	var prod := TableProducer.new(first, {"title": "S", "brief": "B"})
+	_check(prod.with_direction("SYSTEM").contains("pale as ash")
+		and not prod.with_direction("SYSTEM", References.STEP).contains("pale as ash"),
+		"every agent after is told them; control: the writer of the references is not")
+	var next := TableEpisode.open("refs", 3)
+	EpisodeOwn.write(next.dir, EpisodeOwn.with_lock({"from": "2"}, "place_b2", false))
+	_check(next.keeps_references() and String(References.of_episode(next.dir)["from"]) == "2"
+		and References.entries(next.references()).size() == 2, "a new episode stands on those of the one it was begun from")
+	var locked: Array = References.locked_of(next.references(), EpisodeOwn.read(next.dir))
+	var asked := String(TablePrompts.references("S", "B", locked)["prompt"])
+	_check(asked.contains("pale as ash") and not asked.contains("muddy lane"),
+		"its writer is told the locked one as it is, and not the unlocked")
+	var p2 := TableProducer.new(next, {"title": "S", "brief": "B"})
+	var reply := ('{"references": [{"kind": "place", "title": "The river shed", "text": "planks"}, '
+		+ '{"kind": "character", "title": "juno", "text": "another"}, {"kind": "spell", "title": "Sparks", "text": "y"}]}')
+	_check(p2._land_references(reply).is_empty(), "the writer's references landed")
+	var got: Array = References.entries(References.of_episode(next.dir)["block"])
+	var titles: Array = got.map(func(e: Dictionary) -> String: return String(e["title"]))
+	_check(titles == ["Juno", "The river shed"] and String((got[0] as Dictionary)["id"]) == "character_a1"
+		and String((got[0] as Dictionary)["text"]) == "pale as ash",
+		"the locked one kept as it was, the rest anew; one named as a kept one and an unknown kind left out: %s" % [titles])
+	_check(not p2._land_references("nothing to say").is_empty(), "control: a reply with no references is an error")
+	var all_locked := TableEpisode.open("refs", 4)
+	EpisodeOwn.write(all_locked.dir, {"from": "2"})
+	var p4 := TableProducer.new(all_locked, {"title": "S", "brief": "B"})
+	p4._make_references()
+	_check(all_locked.has("references") and References.entries(all_locked.references()).size() == 2
+		and p4.error_of("references").is_empty(), "carried with every one locked, they are the episode's as they stand, unasked")
+	EpisodeOwn.allow_writes_for_test("")
 
 
 ## A page of the book: painted beside the latest earlier pages that share something with it, never every page before it, each

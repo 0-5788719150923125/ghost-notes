@@ -48,7 +48,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("showcase_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 
@@ -59,7 +59,7 @@ func _check_stamp(dir: String) -> void:
 	var other := dir.path_join("other.gd")
 	var out := dir.path_join("showcase.webp")
 	var stamp := dir.path_join("showcase.json")
-	for p in [a, b, other, out]:
+	for p: String in [a, b, other, out]:
 		_put(p, "first " + p.get_file())
 	var files := PackedStringArray([a, b])
 	_put(stamp, JSON.stringify({"digest": Showcase.digest(files), "files": Array(files)}))
@@ -84,7 +84,7 @@ func _check_loaded() -> void:
 	var files := Showcase.loaded_files()
 	_ok(files.has("res://src/app/showcase.gd") and files.has("res://src/stage/storyboard.gd"),
 		"the list holds the scripts this process has loaded (%d files)" % files.size())
-	for p in Showcase.ALWAYS:
+	for p: Variant in Showcase.ALWAYS:
 		_ok(files.has(p), "...and %s, which is read rather than loaded" % p)
 	_ok(not ResourceLoader.has_cached("res://src/audio/bake_runner.gd") and not files.has("res://src/audio/bake_runner.gd"),
 		"the control: a script never loaded here is not on it")
@@ -97,7 +97,7 @@ func _check_song(dir: String) -> void:
 	var seq: Array = board.get("sequence", [])
 	_ok(bool(board.get("ok", false)) and not seq.is_empty() and seq.all(func(e: Dictionary) -> bool: return e.has("hold")),
 		"the showcase storyboard loads, and each entry holds for its own seconds (%d entries)" % seq.size())
-	for e in seq:
+	for e: Variant in seq:
 		total += float((e as Dictionary).get("hold", 0.0)) / tempo
 	_ok(Showcase.song() > 0.0 and is_equal_approx(total, Showcase.song()),
 		"its holds at its tempo add up to the song (%.2f s, the song %.2f s)" % [total, Showcase.song()])
@@ -133,7 +133,7 @@ func _check_day(dir: String) -> void:
 ## The two watchers of a child, with the child gone: once because it died, once because ghost is
 ## closing and killed it.
 func _check_closing(dir: String) -> void:
-	for closing in [false, true]:
+	for closing: Variant in [false, true]:
 		Subprocess._closing = closing
 		var show := Showcase.new()
 		show._work = dir

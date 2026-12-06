@@ -87,17 +87,11 @@ func setup(text: String, spec: Voice.Spec) -> void:
 	_state = Voice.synth_state(spec)
 
 
-## Start speaking on a player of its own, on bus [param bus]: the prebuffer synthesized and pushed in this
-## frame (pushed sample N plays at N / SR), then production handed to the worker thread. Once, after
-## [method setup], in the tree.
-func play(bus := &"Master") -> void:
-	_player = AudioStreamPlayer.new()
-	var gen := AudioStreamGenerator.new()
-	gen.mix_rate = Voice.SR
-	gen.buffer_length = Spectrum.STREAM_BUFFER
-	_player.stream = gen
-	_player.bus = bus
-	add_child(_player)
+## Start speaking on a player of its own, on the mixer's track for what is heard alone ([Mixer]): the prebuffer synthesized and
+## pushed in this frame (pushed sample N plays at N / SR), then production handed to the worker thread. Once, after [method
+## setup], in the tree.
+func play() -> void:
+	_player = Mixer.player(&"alone", self, Mixer.generator(Voice.SR, Spectrum.STREAM_BUFFER))
 	_player.play()
 	_playback = _player.get_stream_playback()
 	_synth_chunks(int(PREBUFFER * Voice.SR))

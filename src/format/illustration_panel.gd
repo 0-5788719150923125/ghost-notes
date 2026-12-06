@@ -8,9 +8,10 @@ class_name IllustrationPanel
 ## show that style; Generate all (every picture with none yet); and the note's pictures, an entry each ([EntryCard]): what exists,
 ## and a × deleting the picture shown; opened, its versions, buttons to make or remake it or import a file instead (Import…),
 ## Refine…, which has the painter change only what the author says in the picture shown ([PropRefine], [method
-## Illustrations.refine]), and Flip, which shows it mirrored ([method Illustrations.set_flipped]). The same pictures are rows of
-## the note's Pipeline card ([Section]). A picture that stands for a clip (its row has `clip`, the video the script names) is
-## painted as a short loop (Generate) or imported from a video (Import…), owed like any picture until it has one.
+## Illustrations.refine]), Flip, which shows it mirrored ([method Illustrations.set_flipped]), and what the note sets on it - its
+## words, style and painter ([method form], the `picture` facet). The same pictures are steps of the note's Pipeline card
+## ([constant STEPS], [MadeSteps]). A picture that stands for a clip (its row has `clip`, the video the script names) is painted
+## as a short loop (Generate) or imported from a video (Import…), owed like any picture until it has one.
 ##
 ## The list follows the text, not the library: [method set_pictures] is handed the pictures the note's words
 ## call for whenever they are read (which marks those are is the presentation's to say, [method Format.pictures_of]),
@@ -24,6 +25,16 @@ const KEY := "illustrations"
 
 ## A line for the panel's status: a reference image the document names is not on this machine.
 signal noted(msg: String)
+
+## The pictures as steps of the note's Pipeline card ([MadeSteps]): all of them again where more than one is painted, and a step a
+## picture (a painted still, a clip's loop, a page captured) in reading order. A picture a format part makes is that part's step.
+const STEPS := {
+	"all": {"label": "All pictures", "blurb": "Every picture of the note painted again.", "when": ["paints_several"],
+		"rules": "pictures/painter", "again": "all", "asks": "all_asks", "by": "painter"},
+	"picture:K": {"label": "Picture",
+		"blurb": "A picture the note's words describe: painted from them, a page captured, a clip a loop.",
+		"each": "picture_keys", "rules": "pictures/painter", "again": true, "keeps_stale": true, "by": "painter"},
+}
 
 ## Big enough to judge a picture without opening it. Click for the full-size preview.
 const THUMB := 112
@@ -46,7 +57,7 @@ var _kind_label: Label          # names the row only while its picker shows ([me
 var _self_ref: CheckBox
 var _pick: AgentPick
 ## What it hands the note's pipeline card ([method pipeline]).
-var _section := Section.new(self)
+var _section := MadeSteps.of("Pictures", STEPS, self)
 var _preview: PictureWindow = null
 var _status: Label
 var _dialog: FileDialog = null
@@ -63,6 +74,7 @@ var _refine_n := 0                 # how many versions it had when asked
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
+	Illustrations.follow(_moved)
 	# The painter is every card's row ([AgentPick]: agent, model, effort), kept in the look.
 	_pick = Illustrations.painter_row("Who paints the pictures. Takes effect at the next picture painted.")
 	add_child(_pick)
@@ -142,7 +154,8 @@ func _ready() -> void:
 	# Its own row: a wrapping label given a sliver wraps every character.
 	add_child(_status)
 
-	# Generate all, here and on the Pipeline card's heading ([Section]): one function behind both; beside it Delete all
+	# Generate all, here and on the Pipeline card's heading ([method made_generate]): one function behind both; beside it Delete
+	# all
 	var all_row := Controls.row(6)
 	add_child(all_row)
 	_all = Button.new()
@@ -204,13 +217,35 @@ func set_script_text(body: String) -> void:
 	set_pictures(Manuscript.images(body))
 
 
+## A picture's state moved ([method Illustrations.follow]): the rows redrawn where what they show changed, a refine followed.
+func _moved() -> void:
+	if not is_inside_tree():
+		return
+	_refresh()
+	_follow_refine()
+	_wake()
+
+
+## Per frame only while a picture is painted or refined: what its painter is doing, said as it does it.
 func _process(_delta: float) -> void:
 	Illustrations.pump()
-	_refresh()
-	if _delete_armed > 0 and Time.get_ticks_msec() - _delete_armed > DELETE_ARMED_MS:
-		_delete_armed = 0              # the second press never came: Delete all asks again
-		_show_all()
+	_show_live()
 	_follow_refine()
+	_wake()
+
+
+func _wake() -> void:
+	set_process(not _live.is_empty() or not _refining.is_empty())
+
+
+## A picture being painted says what its painter is doing, updated in place: the list is rebuilt only when something else
+## changes.
+func _show_live() -> void:
+	for key: Variant in _live:
+		var live: Array = _live[key]
+		if is_instance_valid(live[0]):
+			var doing := Illustrations.activity(String(key))
+			(live[0] as Label).text = String(live[1]) + (("  -  " + String(live[2]) + doing) if not doing.is_empty() else "")
 
 
 ## Rebuild the rows only when something a row shows has changed (a status, a version, the look): a list
@@ -222,13 +257,7 @@ func _refresh() -> void:
 		Illustrations.current_signature("sketch"), _images.size()]
 	for im: Variant in _images:
 		sig += "|" + Illustrations.status(String(im["key"]))
-	# a picture being painted says what its painter is doing, updated in place: the list is rebuilt
-	# only when something else changes
-	for key: Variant in _live:
-		var live: Array = _live[key]
-		if is_instance_valid(live[0]):
-			var doing := Illustrations.activity(String(key))
-			(live[0] as Label).text = String(live[1]) + (("  -  " + String(live[2]) + doing) if not doing.is_empty() else "")
+	_show_live()
 	if sig == _seen:
 		return
 	_seen = sig
@@ -247,6 +276,7 @@ func _refresh() -> void:
 		_status.text = "⏳  " + PageCapture.doing() + "…"
 	_show_all()
 	_show_kinds()
+	_wake()
 
 
 ## Delete all: every version of every picture listed, files and all, so the note's pictures can be painted afresh. The first
@@ -256,6 +286,8 @@ func _delete_all_pressed() -> void:
 	if _delete_armed == 0 or now - _delete_armed > DELETE_ARMED_MS:
 		_delete_armed = now
 		_show_all()
+		if is_inside_tree():
+			get_tree().create_timer(DELETE_ARMED_MS / 1000.0).timeout.connect(_disarm.bind(now))
 		return
 	_delete_armed = 0
 	var gone := 0
@@ -273,6 +305,13 @@ func _delete_all_pressed() -> void:
 func _painted_listed() -> int:
 	return _images.filter(func(im: Dictionary) -> bool:
 		return not Illustrations.versions(String(im["key"])).is_empty()).size()
+
+
+## The second press of Delete all never came (armed at [param at]): it asks again.
+func _disarm(at: int) -> void:
+	if _delete_armed == at:
+		_delete_armed = 0
+		_show_all()
 
 
 ## Generate all says how many it would paint, and is grayed with nothing to paint.
@@ -316,7 +355,8 @@ func _row(im: Dictionary) -> Control:
 	var key := String(im["key"])
 	var st := Illustrations.status(key)
 	var clip := im.has("clip")
-	var parts := PackedStringArray([_clip_label(im) if clip else _placement_label(im), String(im.get("side", "")), st])
+	var parts := PackedStringArray([Illustrations.clip_label(im) if clip else _placement_label(im), String(im.get("side", "")),
+		st])
 	parts = PackedStringArray(Array(parts).filter(func(p: String) -> bool: return not p.is_empty()))
 	var vs := Illustrations.versions(key)
 	if vs.size() > 1:
@@ -370,7 +410,7 @@ func _row(im: Dictionary) -> Control:
 	var go := Controls.button("Regenerate" if not path.is_empty() else "Generate",
 		Rules.job("pictures/painter", "again", {"made": not path.is_empty()}))
 	if clip:
-		go.tooltip_text = _loop_tip(not path.is_empty())
+		go.tooltip_text = Illustrations.loop_words(not path.is_empty())
 	if im.has("url"):
 		go.text = "Recapture" if not path.is_empty() else "Capture"
 		go.tooltip_text = Rules.job("pictures/capture")
@@ -382,6 +422,7 @@ func _row(im: Dictionary) -> Control:
 	acts.add_child(_import_button(im))
 	if _paintable(im):
 		acts.add_child(_flip_check(im, not path.is_empty()))
+		en.opens.append(form(im))
 	var e := EntryCard.of(en, _open)
 	# what it shows, in two lines at most
 	var desc := e.name_label
@@ -493,7 +534,7 @@ func _open_preview(im: Dictionary) -> void:
 	var imp := _import_button(im)
 	imp.pressed.connect(func() -> void: _preview.hide())
 	extras.append(imp)
-	_preview.fill("Picture  ·  %s" % (_clip_label(im) if im.has("clip") else _placement_label(im)),
+	_preview.fill("Picture  ·  %s" % (Illustrations.clip_label(im) if im.has("clip") else _placement_label(im)),
 		Illustrations.path_for(key), String(im["prompt"]), at,
 		Illustrations.versions(key).size(), "(stale)" if Illustrations.is_stale(key) else "",
 		func(dir: int) -> void:
@@ -575,6 +616,7 @@ func _refine_asked(direction: String, pick: Dictionary) -> void:
 		_refine.say("Not refined: %s." % err)
 		return
 	_refining = key
+	_wake()
 	_refine_at = at
 	_refine_n = Illustrations.versions(key).size()
 	_refine.working(true)
@@ -678,65 +720,37 @@ static func _paintable(im: Dictionary) -> bool:
 	return not im.has("url")
 
 
-## What a clip's Generate does, in words (rules/pictures/painter.yaml).
-static func _loop_tip(has_one: bool) -> String:
-	return Rules.job("pictures/painter", "loop", {"cells": Illustrations.LOOP_CELLS.x * Illustrations.LOOP_CELLS.y,
-		"fps": Illustrations.LOOP_FPS, "made": has_one})
-
-
-## How a clip's row says what it is: "clip, 12 fps, 8.0 s" for a video, "painted loop, 6 frames at 8 fps" for a loop,
-## else the video its script names.
-static func _clip_label(im: Dictionary) -> String:
-	var key := String(im["key"])
-	var c := Illustrations.clip_of(key)
-	if c.is_empty():
-		return "clip: %s" % String(im["clip"])
-	var at := Illustrations.current_index(key)
-	if at >= 0 and (Illustrations.versions(key)[at] as Dictionary).has("loop"):
-		return "painted loop, %d frames at %d fps" % [int(c["frames"]), int(c["fps"])]
-	return "clip, %d fps, %.1f s" % [int(c["fps"]), float(c["frames"]) / maxf(float(c["fps"]), 1.0)]
-
-
 # --- on the Pipeline card ------------------------------------------------------------------------
 
-## What this panel makes, on the note's one list ([PipelineCard]): a row a picture, and all of them
-## again. Listed while the panel is shown and the note's words call for any.
-class Section extends PipelineSection:
-	var panel: IllustrationPanel
-
-	func _init(p: IllustrationPanel) -> void:
-		panel = p
-		owner = p
-		title = "Pictures"
-
-	func shown() -> bool:
-		return panel.visible and not panel._images.is_empty()
-
-	func rows() -> Array:
-		return panel._step_rows()
-
-	func make() -> void:
-		panel._generate_missing()
-
-	func make_tip() -> String:
-		return "Paint every picture in this note that does not have one yet."
-
-	func stop() -> void:
-		Illustrations.stop(panel._images.map(func(im: Dictionary) -> String: return String(im["key"])))
-
-	func busy() -> bool:
-		return panel._painting()
-
-	func missing() -> bool:
-		return panel._missing()
-
-
-## What it hands the note's Pipeline card.
+## What it hands the note's Pipeline card: its pictures, a step each ([constant STEPS]).
 func pipeline() -> PipelineSection:
 	return _section
 
 
-func _painting() -> bool:
+## The form of what the note sets on [param im]'s picture ([method Illustrations.fields_of]): its words, style and painter, read
+## from the note open and written to it, as a pop-up's paper on the Props card sets them too.
+static func form(im: Dictionary) -> SchemaForm:
+	var key := String(im.get("key", ""))
+	return SchemaForm.bound(Illustrations.fields_of(im),
+		func(k: String) -> Variant: return Illustrations.set_of(key, k.trim_prefix(Illustrations.FACET + ".")),
+		func(k: String, v: Variant) -> void: Illustrations.set_value(key, k.trim_prefix(Illustrations.FACET + "."), v))
+
+
+# (the steps' maker: what [MadeSteps] asks)
+
+func made_shown() -> bool:
+	return visible and not _stepped().is_empty()
+
+
+func made_generate() -> void:
+	_generate_missing()
+
+
+func made_stop() -> void:
+	Illustrations.stop(_images.map(func(im: Dictionary) -> String: return String(im["key"])))
+
+
+func made_busy() -> bool:
 	for im: Variant in _images:
 		if Illustrations.status(String(im["key"])) in ["queued", "running"]:
 			return true
@@ -744,67 +758,43 @@ func _painting() -> bool:
 
 
 ## Whether a picture of the note that can be painted has none. (A page is captured, never painted: its own ⟳.)
-func _missing() -> bool:
+func made_missing() -> bool:
 	return not _owed().is_empty()
 
 
-## A row a picture, its words its name; with more than one, all of them again (a note's worth of quota, so it asks).
-func _step_rows() -> Array:
-	var out: Array = []
-	if _images.is_empty():
-		return out
-	var ro := Illustrations.read_only()
-	var painting := _painting()
-	var stepped := _stepped()
-	if stepped.is_empty():
-		return out
-	var painted := stepped.filter(_paintable).size()
-	if painted > 1:
-		var all := PipelineRow.new("all", "All pictures")
-		all.state = "none"
-		all.again = Rules.job("pictures/painter", "all")
-		all.open = not ro and not painting
-		all.asks = Rules.job("pictures/painter", "all_asks", {"n": painted})
-		all.redo = _generate_all
-		out.append(all)
-	for im: Dictionary in stepped:
-		var key := String(im["key"])
-		var r := PipelineRow.new(key, String(im["prompt"]))
-		r.tip = String(im["prompt"])
-		var st := Illustrations.status(key)
-		var captured: bool = (im as Dictionary).has("url")
-		match st:
-			"ready":
-				r.state = "stale" if Illustrations.is_stale(key) else "made"
-				var vs := Illustrations.versions(key).size()
-				r.said = ("v%d/%d" % [Illustrations.current_index(key) + 1, vs]) if vs > 1 else ""
-				if Illustrations.is_stale(key):
-					r.said = (r.said + " - " if not r.said.is_empty() else "") + "made under another style"
-			"queued", "running":
-				r.state = st
-				r.said = Illustrations.activity(key)
-				r.wraps = true
-			"error":
-				r.state = "failed"
-				r.said = Illustrations.error_of(key)
-			_:
-				r.state = "missing"
-		var has_one := not Illustrations.path_for(key).is_empty()
-		if im.has("clip"):
-			# a clip is painted as a loop, or a video imported for it on the Pictures card
-			if st in ["ready", "missing"]:
-				r.said = _clip_label(im) + ((" - " + r.said) if not r.said.is_empty() else "")
-			r.tip = "%s\n\nA clip: painted as a short loop, or a video imported for it on the Pictures card (Import…)." \
-				% String(im["prompt"])
-			r.again = _loop_tip(has_one)
-		elif captured:
-			r.again = Rules.job("pictures/capture")
-		else:
-			r.again = Rules.job("pictures/painter", "again", {"made": has_one})
-		r.open = not ro and not st in ["queued", "running"]
-		r.redo = _ask.bind(im)
-		out.append(r)
-	return out
+## Whether more than one picture listed is painted: all of them again is a step of its own.
+func paints_several() -> bool:
+	return _stepped().filter(_paintable).size() > 1
+
+
+## The pictures listed, by key, in reading order.
+func picture_keys() -> Array:
+	return _stepped().map(func(im: Dictionary) -> String: return String(im["key"]))
+
+
+func step_row(step: String, r: PipelineRow) -> void:
+	if step == "all":
+		r.state = "none"
+		r.vars = {"made": true, "n": _stepped().filter(_paintable).size()}
+		r.open = not Illustrations.read_only() and not made_busy()
+		return
+	Illustrations.fill_row(_picture(step), r)
+
+
+func step_redo(step: String) -> void:
+	if step == "all":
+		_generate_all()
+	else:
+		_ask(_picture(step))
+
+
+## The picture listed for [param step] (`picture:<key>`).
+func _picture(step: String) -> Dictionary:
+	var key := step.trim_prefix("picture:")
+	for im: Variant in _images:
+		if String(im["key"]) == key:
+			return im
+	return {"key": key, "prompt": ""}
 
 
 ## Keyed by the file's path and modification time (and the size asked for): a path can come to hold a

@@ -5,7 +5,11 @@ The library of props and voices, the Dex, the Props card, roles any make can pla
 
 ## The library
 
-What a person keeps to use on every note (next/library.md): one root, `user://library/`, a folder per shelf - `things/` (props, `ThingLibrary`) and `pictures/` (a prop's picture, named by the hash of what it is, `PropStudio`). `voices/`: voices kept for every note, each beside its sample (`VoiceLibrary`). Moved aside under test (`root`), so a test never writes the author's library; what is removed goes to the system trash, as a note does (`trash`).
+What a person keeps to use on every note (next/library.md): one root, `user://library/`, a shelf (a folder) per kind - `things/` (props, `ThingLibrary`), `pictures/` (a prop's picture by the hash of what it is, `PropStudio`), `voices/` (`VoiceLibrary`), `deliveries/`, `environment/`, `sounds/`, `ornaments/`, and the kinds a note names by version: `uploads/` and `styles/`. Moved aside under test (`root`), so a test never writes the author's library; what is removed goes to the system trash, as a note does (`trash`).
+
+A KIND is one of these, made once where its library is (`Library.new(shelf, read)`): an entry a file, `<slug>.json` - or a folder, `<slug>/`, where it keeps more than one file (`inside`) - listed and held (`entries`), found by its name or one it was known by (`find`), written (`write`), renamed (`rename`) and taken to the trash (`remove`) one way for every kind, with what it keeps beside its file (`beside`: a sound's `.wav`). `version` moves whenever this process writes the shelf.
+
+A KIND NAMED BY VERSION (`refer`, `referred`): each entry a folder of `KeptVersions`, and a note writes the entry's name and the hash of its version, `{kept, v}`, never the value - the library holds it, and a version never changes once kept, so the reference replays exactly. A value is kept once it has held still a moment (`hold_ms`): a box being typed in keeps none of the words on the way.
 
 Source: [src/platform/library.gd](../src/platform/library.gd)
 
@@ -17,7 +21,7 @@ A prop refined is still one prop: its file keeps every version (`versions`, olde
 
 A DRAFT IS NOT KEPT: a prop refined, or chosen to play a part, before a person keeps it holds its versions in a file of its own here (`draft`), found by its hash and its name as a kept one is, but never listed as kept, searched or offered to an agent (`names`, `search`) until a person keeps it (`mark_kept`).
 
-A VERSION MAY CARRY A NAME AND A LINE of its own (an agent's refinement that made it something else, or a person's naming it), and the prop takes them when that version is used. A prop renamed keeps its former names (`aka`), so whatever chose it by one of them (a desk's part, a Dispatch role) still finds it (`read`); a new prop is never kept under one.
+A VERSION MAY CARRY A NAME AND A LINE of its own (an agent's refinement that made it something else, or a person's naming it), and the prop takes them when that version is used. A prop renamed keeps its former names (`aka`), so whatever chose it by one of them (a desk's part, a Dispatch role) still finds it (`read`, `Library.find`); a new prop is never kept under one.
 
 Put on a table (`put_on`) it is that thing again: named so no other thing there shares its name, each material it uses added under its own name, and renamed where the table has another of that name, so it looks the same on every table. A file from anywhere (one handed on, or edited by hand) comes in through `sanitized`, bounded as a made one is (`Props.sanitize`).
 
@@ -31,7 +35,7 @@ A note reads a kept voice by name (`kept:` on its row, `ReadingCast`) and carrie
 
 Its sample (`sample`): the opening of the Test passage said once in the voice, a WAV on the shelf named by what the voice sounds like (`sound_of`), so a rename keeps it and a change to the voice asks for another. The Voice card makes it (`maker`); `sampled` tidies the samples no voice names.
 
-Every write refuses a session that may not write the library (`Library.writable`); `version` counts this process's writes, so whatever shows the shelf knows to look again. A file from anywhere comes in through `sanitized`, bounded: every number finite and in its dial's range, every text short, no path where a model is named.
+Every write refuses a session that may not write the library (`Library.writable`); `version` counts this process's writes (`Library.version`), so whatever shows the shelf knows to look again. A file from anywhere comes in through `sanitized`, bounded: every number finite and in its dial's range, every text short, no path where a model is named.
 
 Source: [src/voice/voice_library.gd](../src/voice/voice_library.gd)
 
@@ -41,7 +45,7 @@ The Dex: what the library keeps and what scenes build, a shelf at a time, a tile
 
 Source: [src/ui/dex_window.gd](../src/ui/dex_window.gd)
 
-What one kind of thing the library keeps puts on the Dex's shelves (`DexWindow`): props, voices. The window draws, the section does; it names no component, and no component names the window. A presentation's Props card hands a `PropSection`, which is one of these with rows of its own.
+What one kind of thing the library keeps puts on the Dex's shelves (`DexWindow`): props, voices. The window draws, the section does; it names no component, and no component names the window. A kind kept in the library is a `KeptShelf` (its entries listed, heard, renamed and removed one way); a presentation's Props card hands a `PropSection`, which is one of these with rows of its own.
 
 An offer is one entry on a shelf: `{key, name, line, shelf, picture, sound, named, tip, verbs}` - `picture` an Image (null until it is taken), `sound` a playable file ("" for none), `named` whether its name can be changed in place (`rename`), `verbs` its buttons, each `{key, label, tip}` with `off` (grayed, `tip` saying why) where it applies, done by `act`. An offer that can be built whole is turned in 3D (`model_of`, `PropViewer`). These defaults offer nothing.
 
@@ -53,21 +57,10 @@ Source: [src/ui/shelf_section.gd](../src/ui/shelf_section.gd)
 
 | Section | Shelf | What it holds |
 | --- | --- | --- |
-| [DispatchProps](../src/dispatch/dispatch_props.gd) | Dispatch desk | What the Dispatch desk works, each as the first desk draws it. |
-| [SoundShelf](../src/music/sound_shelf.gd) | Kept sounds | The sound effects in your library, kept from any note's Sound card: any sound a note asks for can use one. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | Kept deliveries | The deliveries in your library, kept from any note's Voice card: one kept under a bank name is said that way in every note, one under a name of its own is a word every script may say. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | The bank | Every delivery Ghost Notes knows, as it comes: expressions, ways of telling, ramps over a stretch. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | On a word | What one word can do: a pitch shape, drawn out, clipped, cut off, stressed. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | New | A delivery that moves nothing yet, named by you and shaped in its Lab. |
-| [LibraryVoices](../src/voice/library_voices.gd) | Kept voices | The voices in your library, kept from any note's Voice card: every note can read in one by name. |
-| [DeskProps](../src/world/desk_props.gd) | A desk's things | What a desk can hold and this one does not, each as the desk's number draws it. |
-| [DeskProps](../src/world/desk_props.gd) | Your library | Every prop kept in your library: Use stands it on this desk as it is. |
-| [DeskThings](../src/world/desk_things.gd) | Desk things | What a desk sets out - mugs, pencils, books, candles - each as the desk comes with it. Open one and Keep it to use it anywhere. |
-| [LibraryProps](../src/world/library_props.gd) | Kept props | The props in your library, kept from any show. |
-| [LibraryProps](../src/world/library_props.gd) | Seen props | Every prop a set dresser has made for any episode, as it stands there. Open one and Keep it to have it in your library. |
-| [MakeShelf](../src/world/make_shelf.gd) | Its own | The part's own make: the one the scene comes with. |
-| [MakeShelf](../src/world/make_shelf.gd) | Kept props | The props in your library: any can play the part, made the size it wants. |
-| [MakeShelf](../src/world/make_shelf.gd) | Seen props | Every prop a set dresser has made: any can play the part. Keep one in its 3D view to have it in your library. |
 | [OrnamentShelf](../src/world/ornament_shelf.gd) | Ornaments | Ornament written by a designer, worn on any prop by its name: relief, and where a color is laid in it. |
 | [OrnamentShelf](../src/world/ornament_shelf.gd) | Textures | Texture written by a designer, worn by any material by its name: relief, roughness and its second color all over it. |
 | [StickerShelf](../src/world/sticker_shelf.gd) | Characters | The characters and things kept from a sticker book's pages: a later night that draws one of the same name draws it this way. |

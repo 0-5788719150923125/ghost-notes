@@ -85,7 +85,7 @@ func _run() -> void:
 	# ...when each happened: the marks a reading would place, after the show opens and its opening has held the table
 	# (WorkGame.opening_end)
 	var when := {}
-	var t := WorkGame.OPENING_SEES + Cameras.EASE + 1.0
+	var t := maxf(WorkGame.OPENING_SEES, WorkGame.OPENING_LEAST) + Cameras.EASE + 1.0
 	var sched: Array = [{"a": {"kind": "begin"}, "t0": 0.0, "s": 1.0}]
 	for e in ev:
 		when[int((e as Dictionary)["id"])] = t

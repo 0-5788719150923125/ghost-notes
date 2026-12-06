@@ -1,33 +1,20 @@
-extends RefCounted
+extends DesignChat
 class_name SoundDesign
 
 ## SoundDesign - one sound being made and refined (next/music.md): the draft patch a designer works on through its tools
-## ([SoundTools]), the conversation it works in ([WriterChat], kept in the sound's folder with rules/sound/designer.yaml), and
-## what a turn leaves: a patch that changed and can be made is a new version of the sound ([method SoundEffects.add_version]),
-## made into sound at once and played from then on. Generate is the conversation's first turn ([method generate]); Refine… is
-## every turn after ([method refine], [TextRefine]). Its owner polls it from a frame ([method poll]).
+## ([SoundTools]), in a conversation ([DesignChat], kept in the sound's folder with rules/sound/designer.yaml), and what a turn
+## leaves: a patch that changed and can be made is a new version of the sound ([method SoundEffects.add_version]), made into
+## sound at once and played from then on. Generate is the conversation's first turn ([method generate]); Refine… is every turn
+## after ([method refine], [TextRefine]).
 ##
 ## The draft is the patch as JSON text, starting from the version used. A turn that leaves no valid patch keeps no version, and
 ## says why ([member error]).
 
-## Something to show: a turn begun or ended, a draft heard, a version made.
-signal changed
-
 var key := ""
 var words := ""
-## The note's title, for what the designer is told.
-var title := ""
-var chat: WriterChat
-## The draft patch, as text.
-var draft := ""
-## What the last turn or make went wrong with, "" for nothing.
-var error := ""
-## What it is doing now, as a line ("" for nothing).
-var doing := ""
 ## What the draft sounded like when last rendered.
 var heard := {}
 
-var _was_busy := false
 var _making := false
 
 
@@ -37,21 +24,14 @@ func _init(sound_key: String, sound_words: String, note_title := "") -> void:
 	title = note_title
 	var p := SoundEffects.patch_of(key)
 	draft = JSON.stringify(p, "\t") if not p.is_empty() else ""
-	chat = WriterChat.at(SoundEffects.folder(key))
-	chat.rules = "sound/designer"
-	chat.read_text = func() -> String: return draft
-	chat.apply = func(at: int, gone: int, put: String) -> void:
-		draft = draft.substr(0, at) + put + draft.substr(at + gone)
-	chat.about = about
-	chat.toolset = func(text: TextTools) -> Object:
+	_bind(SoundEffects.folder(key), "sound/designer", func(text: TextTools) -> Object:
 		var t := SoundTools.new()
 		t.text = text
 		t.key = key
 		t.rendered = func(h: Dictionary) -> void:
 			heard = h
 			changed.emit()
-		return t
-	_was_busy = chat.busy()
+		return t)
 
 
 ## What the designer is told it works on: the system prompt's names (rules/sound/designer.yaml).
@@ -70,7 +50,7 @@ func about() -> Dictionary:
 
 ## Whether a turn is under way, or a version is being made into sound.
 func busy() -> bool:
-	return chat.busy() or _making
+	return super() or _making
 
 
 ## The sound made from its words by the designer [param pick] (`{agent, model, effort}`): the conversation's first turn, or a
@@ -83,34 +63,21 @@ func generate(pick: Dictionary) -> String:
 func refine(message: String, pick: Dictionary) -> String:
 	error = ""
 	var why := chat.send(message, pick)
-	if why.is_empty():
-		_was_busy = true
-		doing = "the designer is at work"
-	else:
+	if not why.is_empty():
 		error = why
-	changed.emit()
+		changed.emit()
 	return why
 
 
-## A frame's look: the turn under way polled, and once it ends, what it left kept.
-func poll() -> void:
-	chat.poll()
-	if chat.busy():
-		var a := chat.activity()
-		if a != doing:
-			doing = a
-			changed.emit()
-		return
-	if _was_busy:
-		_was_busy = false
-		doing = ""
-		var last: Dictionary = chat.turns.back() if not chat.turns.is_empty() else {}
-		if not String(last.get("error", "")).is_empty():
-			error = String(last["error"])
-		var v := keep_draft()
-		if v >= 0:
-			make(v)
-		changed.emit()
+## The turn that ended landed: what it went wrong with, and its draft, where it changed and can be made, a new version made
+## into sound.
+func _land() -> void:
+	var last := last_turn()
+	if not String(last.get("error", "")).is_empty():
+		error = String(last["error"])
+	var v := keep_draft()
+	if v >= 0:
+		make(v)
 
 
 ## The draft as a new version, where it changed and can be made: its index, -1 for none kept ([member error] says why, where

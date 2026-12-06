@@ -89,7 +89,7 @@ func _run() -> void:
 	if _fails.is_empty():
 		print("voice_made_check: ALL OK")
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("voice_made_check: FAIL - ", f)
 		print("voice_made_check: %d FAILED" % _fails.size())
 	_ed._panel.queue_free()

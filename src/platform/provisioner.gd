@@ -31,7 +31,8 @@ const STALL_S := 90.0
 const DEAD_AFTER_MS := 300000
 const POLL_S := 0.25
 
-var _jobs := {}           # key -> {action, phase, fraction, done, total, started, beat}
+var _jobs := {}           # key -> {action, phase, fraction, done, total, started}
+var _beats := {}          # key -> when its job last showed it was alive (msec)
 var _fail := {}           # key -> {message, at, permanent}
 var _holds := {}          # key -> {who: true}
 var _memo := {}           # key -> installed, between jobs
@@ -92,7 +93,7 @@ func _process(dt: float) -> void:
 	_tick = 0.0
 	var now := Time.get_ticks_msec()
 	for key: Variant in _jobs.keys():
-		if now - int((_jobs[key] as Dictionary).get("beat", now)) > DEAD_AFTER_MS:
+		if now - int(_beats.get(key, now)) > DEAD_AFTER_MS:
 			_end(key, false, "the install stopped responding")
 
 
@@ -314,8 +315,8 @@ func _need(key: String) -> bool:
 
 func _begin(key: String, action: String, phase: String) -> void:
 	var now := Time.get_ticks_msec()
-	_jobs[key] = {"action": action, "phase": phase, "fraction": -1.0, "done": 0, "total": 0,
-		"started": now, "beat": now}
+	_jobs[key] = {"action": action, "phase": phase, "fraction": -1.0, "done": 0, "total": 0, "started": now}
+	_beats[key] = now
 	_memo.erase(key)
 	_say(key, phase)
 	changed.emit(key)
@@ -325,7 +326,7 @@ func _step(key: String, phase: String, fraction := -1.0, done := 0, total := 0) 
 	var job: Dictionary = _jobs.get(key, {})
 	if job.is_empty():
 		return
-	job["beat"] = Time.get_ticks_msec()
+	_beats[key] = Time.get_ticks_msec()
 	if phase == String(job.get("phase", "")) and absf(fraction - float(job.get("fraction", -1.0))) < 0.004 \
 			and done == int(job.get("done", 0)):
 		return
@@ -340,11 +341,12 @@ func _step(key: String, phase: String, fraction := -1.0, done := 0, total := 0) 
 
 func _beat(key: String) -> void:
 	if _jobs.has(key):
-		_jobs[key]["beat"] = Time.get_ticks_msec()
+		_beats[key] = Time.get_ticks_msec()
 
 
 func _end(key: String, ok: bool, message: String) -> bool:
 	_jobs.erase(key)
+	_beats.erase(key)
 	_memo.erase(key)
 	if ok:
 		_fail.erase(key)

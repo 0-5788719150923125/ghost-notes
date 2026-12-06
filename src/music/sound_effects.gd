@@ -217,7 +217,7 @@ static func render(patch: Dictionary, seed: int, out: String, said := Callable()
 		return {"ok": false, "error": "the music environment cannot be installed here: " + Provision.unsupported(ENV)}
 	while not Provision.ensure(ENV):
 		if said.is_valid():
-			said.call("installing the music environment (%s)" % String(Deps.entry(ENV).get("size", "")))
+			said.call(Provision.installing(ENV))
 		await tree.create_timer(0.5).timeout
 		if Subprocess.closing():
 			return {"ok": false, "error": "Ghost Notes is closing"}

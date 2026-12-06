@@ -40,9 +40,10 @@ const ROOT := "user://storyboard_editor_check"
 const FixtureAudio := preload("res://tests/fixture_audio.gd")
 const CUTS := 6
 const PROBE_WAIT_MS := 120000     # a backstop for the Setup panel's first probe
+const App := preload("res://tests/app_reach.gd")
 
 var _fails: Array = []
-var _main: Node
+var _main: App.Main
 
 
 func _ready() -> void:
@@ -56,7 +57,7 @@ func _run() -> void:
 	NoteStore.discard = Files.remove
 	_tables()
 	await _form()
-	_main = preload("res://scenes/main.tscn").instantiate()
+	_main = App.made()
 	add_child(_main)
 	await _frames(20)
 	await _settle_probe()
@@ -80,36 +81,36 @@ func _tables() -> void:
 	_same(shots, Shots.REGISTRY.keys(), "its shots are the Shots registry's")
 	_same(Storyboard.ACTOR["kind"]["options"], Cast.REGISTRY.keys(), "an actor's kinds are the Cast registry's")
 	_same(Storyboard.SPAN["action"]["options"], Actions.REGISTRY.keys(), "a span's verbs are the Actions registry's")
-	for fmt in ["auto", "full", "comic"]:
+	for fmt: Variant in ["auto", "full", "comic"]:
 		_ok(NoteStoryboard.plays_scenes(fmt), "a note shown as %s offers its storyboard" % fmt)
-	for fmt in ["letter", "book", "table"]:
+	for fmt: Variant in ["letter", "book", "table"]:
 		_ok(not NoteStoryboard.plays_scenes(fmt), "the control: a note shown as %s plays no scenes, and offers none" % fmt)
-	for kind in Cast.REGISTRY:
+	for kind: Variant in Cast.REGISTRY:
 		_ok(Cast.PARAMS.has(kind), "the kind '%s' has a table of what it can be told" % kind)
-	for kind in Cast.PARAMS:
+	for kind: Variant in Cast.PARAMS:
 		_ok(Cast.REGISTRY.has(kind), "Cast.PARAMS['%s'] is a kind there is" % kind)
-	for verb in Actions.ARGS:
+	for verb: Variant in Actions.ARGS:
 		_ok(Actions.REGISTRY.has(verb), "Actions.ARGS['%s'] is a verb there is" % verb)
-	for table in [Cast.PARAMS, Actions.ARGS]:
-		for owner in table:
-			for key in (table[owner] as Dictionary):
+	for table: Variant in [Cast.PARAMS, Actions.ARGS]:
+		for owner: Variant in table:
+			for key: Variant in (table[owner] as Dictionary):
 				var row: Dictionary = table[owner][key]
 				_ok(row.has("label") and row.has("type") and row.has("default") and not String(row.get("blurb", "")).is_empty(),
 					"%s.%s says what it is" % [owner, key])
 	# eases: each name the table offers is one Track tells apart from the rest
 	var track := Track.new({"nominal": 1, "spans": []}, RandomNumberGenerator.new())
 	var seen := {}
-	for ease in (Storyboard.SPAN["ease"]["options"] as Array):
+	for ease: Variant in (Storyboard.SPAN["ease"]["options"] as Array):
 		seen[snappedf(track._eased(0.25, String(ease)), 0.0001)] = ease
 	_ok(seen.size() == (Storyboard.SPAN["ease"]["options"] as Array).size(), "every ease is one Track knows (%s)" % str(seen))
 	_ok(is_equal_approx(track._eased(0.25, "nonsense"), track._eased(0.25, "smooth")),
 		"the control: a name Track does not know is not told apart")
 	# cues: each name is a trigger of its own
 	var triggers := {}
-	for cue in (Storyboard.TIMING_FIELDS["exit"]["options"] as Array):
+	for cue: Variant in (Storyboard.TIMING_FIELDS["exit"]["options"] as Array):
 		triggers[Director._trigger_from_name(String(cue))] = cue
 	_ok(triggers.size() == 3, "every cue an entry can leave on is a trigger of its own (%s)" % str(triggers))
-	for cue in (Storyboard.SPAN["on"]["options"] as Array):
+	for cue: Variant in (Storyboard.SPAN["on"]["options"] as Array):
 		_ok(String(cue).is_empty() or (Storyboard.TIMING_FIELDS["exit"]["options"] as Array).has(cue),
 			"a span waits for a cue there is ('%s')" % cue)
 	_ok(StoryboardEditor.scene_names()[0] == "stage" and StoryboardEditor.scene_names().size() > 20,
@@ -207,7 +208,7 @@ func _inspector_form(ed: StoryboardEditor, label: String) -> SchemaForm:
 func _forecast(song: String) -> void:
 	print("-- the seeded show is a storyboard nobody wrote down")
 	var note := NoteStore.create("seeded", "", {"song": {"path": song}, "format": {"use": "full"}})
-	_main._list._open(note)
+	App.open(_main, note)
 	await _frames(24)
 	_ok(Director.is_attached() and not Director.is_manual(), "a song and a Format: the show is up, and the seed chooses")
 	if not Director.is_attached():
@@ -240,9 +241,9 @@ func _write_and_edit(song: String) -> void:
 	var ch: Chrome = _main._chrome
 	var note := NoteStore.create("story", "Words.\n", {"song": {"path": song}, "format": {"use": "full"}})
 	var board_file := NoteStoryboard.path_in(NoteUpload.folder_of(note))
-	_main._list._open(note)
+	App.open(_main, note)
 	await _frames(24)
-	var panel: NotePanel = _main._note_panel
+	var panel: NotePanel = App.panel(_main)
 	var card: NoteStoryboard = panel._story if panel != null else null
 	_ok(card != null, "a note shown in a format holds its storyboard, with nothing attached")
 	if card == null:
@@ -324,7 +325,7 @@ func _write_and_edit(song: String) -> void:
 		["the entry's hold dragged longer", func() -> void: ed._resize(3, 11.0)],
 		["the storyboard's own tempo set", func() -> void: ed._write(["sensitivity"], 2.0)],
 	]
-	for e in edits:
+	for e: Variant in edits:
 		var before: Dictionary = ed.data
 		var held := before.duplicate(true)
 		(e[1] as Callable).call()
@@ -402,7 +403,8 @@ func _write_and_edit(song: String) -> void:
 	if motion != null:
 		var want := String(motion.get_item_metadata(0))
 		motion.item_selected.emit(0)
-		_ok(String(ed.data["sequence"][2].get("behavior", "")) == want, "a row moved there lands in the tree, at that entry (%s)"
+		_ok(String((ed.data["sequence"][2] as Dictionary).get("behavior", "")) == want,
+			"a row moved there lands in the tree, at that entry (%s)"
 			% want)
 	# a line still being typed when another entry is picked: committed where it was typed
 	form = _inspector_form(ed, "Seed")
@@ -418,9 +420,10 @@ func _write_and_edit(song: String) -> void:
 		var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 		ed._pick(4)
 		await _frames(3)
-		_ok(int(ed.data["sequence"][2].get("seed", 0)) == 777 and (ed.data["sequence"][4] as Dictionary).get("seed") == other,
+		_ok(int((ed.data["sequence"][2] as Dictionary).get("seed", 0)) == 777
+			and (ed.data["sequence"][4] as Dictionary).get("seed") == other,
 			"a line being typed when another entry is picked is kept, in the entry it was typed in (entry 3's seed %s, entry 5's %s)"
-			% [str(ed.data["sequence"][2].get("seed")), str((ed.data["sequence"][4] as Dictionary).get("seed"))])
+			% [str((ed.data["sequence"][2] as Dictionary).get("seed")), str((ed.data["sequence"][4] as Dictionary).get("seed"))])
 		var forms := ed._inspector.get_children().filter(func(c: Node) -> bool: return c is SchemaForm and not c.is_queued_for_deletion())
 		var headings := ed._inspector.get_children().filter(func(c: Node) -> bool:
 			return c is Label and not c.is_queued_for_deletion() and (c as Label).text.begins_with("Entry "))
@@ -480,9 +483,9 @@ func _write_and_edit(song: String) -> void:
 	await _frames(12)
 	_ok(not ch._bottom_claims.has(StoryboardEditor.CLAIM) and is_zero_approx(ch.stage_bottom),
 		"leaving the note closes the dock and gives its room back")
-	_main._list._open(note)
+	App.open(_main, note)
 	await _frames(24)
-	panel = _main._note_panel
+	panel = App.panel(_main)
 	card = panel._story if panel != null else null
 	_ok(card != null and DataPath.same(card.raw(), kept), "opened again, the note shows the same storyboard")
 	_ok(Director.is_manual() and Director._storyboard_seq.size() == (kept["sequence"] as Array).size(),
@@ -519,9 +522,9 @@ func _voice(_song: String) -> void:
 	var note := NoteStore.create("narrated", "Words.\n", {"voice": {}, "format": {"use": "full"}})
 	NoteStoryboard.write(NoteUpload.folder_of(note),
 		{"loop": true, "sequence": [{"scene": "aurora", "hold": 4}, {"scene": "embers", "hold": 4}]})
-	_main._list._open(note)
+	App.open(_main, note)
 	await _frames(24)
-	var reading: Node = _main._generative
+	var reading := App.reading(_main)
 	_ok(reading != null and is_instance_valid(reading), "it opens as a reading")
 	if reading != null:
 		var titles: Array = (reading._panel as SidePanel).cards().map(func(c: Node) -> String: return (c as Card).title)
@@ -543,7 +546,7 @@ func _voice(_song: String) -> void:
 ## The Setup panel's first probe lands from a thread, its rows built as it does: waited on by
 ## the clock (teardown_check's header says why).
 func _settle_probe() -> void:
-	var env: DepsPanel = _main._chrome.environment
+	var env: DepsPanel = App.chrome(_main).environment
 	var t0 := Time.get_ticks_msec()
 	while not _probed(env) and Time.get_ticks_msec() - t0 < PROBE_WAIT_MS:
 		await get_tree().process_frame
@@ -578,6 +581,6 @@ func _report() -> void:
 		get_tree().quit(0)
 		return
 	print("storyboard_editor_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)

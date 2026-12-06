@@ -198,6 +198,22 @@ Across the 18 the glue is 159 lines, the most any port could remove; ported each
 would hold more: Group D's three share only `Filament.grow` and `draw_growing` (already a primitive), Group C's two nothing;
 their colors, cycles, launches and looks are each their own.
 
+## The 3D scenes
+
+14 scenes extend `Scene3D` (5,434 lines): a `Lens3D` camera over meshes projected and depth-sorted on the 2D path. Five groups.
+
+| Group | Scenes (lines) | Moved by | What data could hold |
+|---|---|---|---|
+| The-point bodies | eye (99), two_eyes (177), eye_prism (222), prism_swarm (264) | `EyeBody` and `PrismBody` on phases, morphs between scenes | a cast and a track of verbs, as `stage` plays them: Group E's move, on the same keys |
+| The data stage | stage (312) | the storyboard entry's `cast:`, `track:` and `camera:` | already a player of data; the one the-point bodies would move onto |
+| Worlds on terrain | terrain (154), terrain_city (436), spires (450), canopy (1,126) | a `Field` recipe for the land; a swarm-grown city, lofted spires, trees grown by `Branch3D` | the land's six recipes as rows; what stands on it is an algorithm each |
+| The spectrum in 3D | planes (243), wire_solid (132), neural_field (745) | bands per plane, a solid's turn and glow, an activation network | planes as Group B's elements under a `Lens3D`, wire_solid as a solid, lens and scheme; neural_field's routing is an algorithm |
+| A ride and a fracture | tunnel_run (698), shatter_glass (376) | a track integrated from seeded curvatures; `Geo.fracture` shards on the beat | nothing a mapping says: code |
+
+The-point bodies go with Group E onto the cartoon's keys. Planes and wire_solid wait on Group B's elements layer taking a 3D lens.
+Terrain's recipes as rows would trade about as many lines of JSON as they remove, so they earn a row only once an agent writes
+worlds. The rest stay code, as Groups C, D, F and G do.
+
 ## Next
 
 1. Group E with the cartoon: the first keys both read.
@@ -212,7 +228,5 @@ their colors, cycles, launches and looks are each their own.
   has none between).
 - Whether a port keeps the coded scene's exact draws, as now, or may re-roll once for a cleaner order.
 - A session's first declared scene builds about 40 ms slower (the player compiled, the declaration read), on a cut.
-- The 3D scenes (14, 5,460 lines) are a survey of their own.
-- Groups C, D, F and G (18 scenes, 9,688 lines): a port adds 12 to 42 lines a scene (Why C, D, F and G stay code). Whether they
-  stay code, are made again as a new show (not byte for byte, so the same seed plays another), or are retired is the author's
-  call; wallpaper (481 lines) is not in the rotation.
+- Groups B (the seven left), C, D, F and G stay code (a port adds lines). Whether any is made again as a new show (not byte
+  for byte, so the same seed plays another) or retired; wallpaper (481 lines) is not in the rotation.

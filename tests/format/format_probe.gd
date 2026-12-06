@@ -103,7 +103,7 @@ func _check_textured_grid() -> bool:
 	lens.prepare()
 
 	var results := {}
-	for div in [1, 8]:
+	for div: Variant in [1, 8]:
 		var vp := SubViewport.new()
 		vp.size = OUT
 		vp.transparent_bg = false

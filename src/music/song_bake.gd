@@ -287,7 +287,7 @@ func _sing_next() -> void:
 	_say("singing: \"%s\"%s (%d left)"
 		% [String((line["phrase"] as Dictionary)["text"]), (" (%s)" % who) if not who.is_empty() else "", left])
 	var singer := singer_of((line["voice"] as Dictionary).get("singer", {}))
-	_asking = _host.sing((line["phrase"] as Dictionary)["words"], String(singer.get("voice", "kokoro")), String(q["out"]),
+	_asking = _host.sing((line["phrase"] as Dictionary)["words"], voice_of(singer), String(q["out"]),
 		params_of(singer), (line["voice"] as Dictionary).get("style", {}))
 
 
@@ -351,9 +351,7 @@ func _start_host(job: String) -> void:
 		return
 	if not Provision.ensure(ENV):
 		_env_wait = job
-		var st := Provision.state(ENV)
-		_say("installing the music environment (%s)%s" % [String(Deps.entry(ENV).get("size", "")),
-			(": " + String(st.get("phase", ""))) if not String(st.get("phase", "")).is_empty() else ""])
+		_say(Provision.installing(ENV))
 		return
 	if job == "analyze":
 		var ff := Provision.tool_path("ffmpeg", "ffmpeg")
@@ -498,6 +496,11 @@ static func params_of(singer: Dictionary) -> Dictionary:
 static func take_of(folder: String, vocal: Dictionary, phrase: Dictionary) -> String:
 	var h := _take_hash(singer_of(vocal.get("singer", {})), vocal.get("style", {}), phrase["words"])
 	return ProjectSettings.globalize_path(folder).path_join("takes").path_join(h + ".wav")
+
+
+## The voice a singer ([method singer_of]) sings in: its model's id, Kokoro where it names none.
+static func voice_of(singer: Dictionary) -> String:
+	return String(singer.get("voice", "kokoro"))
 
 
 ## Who sings: the score's singer, a voice kept in the library read by its name (`kept`: its reader, its blend or a formant

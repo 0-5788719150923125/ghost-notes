@@ -10,10 +10,23 @@ class_name PictureWindow
 ##
 ## A Refine docks into it ([RefineDock]) and is not its own: filled again, it replaces only what it shows, clear of a refine
 ## standing open. What a painter refining the picture is doing is said under its words ([method say]), the refine open or not.
+##
+## What was sent to make it ([method sent]) is a toggle in its bar, What was sent: on, the words the painter was sent stand in
+## place of its own (selectable, to be copied), who painted it above them, and a row of every picture attached in order under the
+## picture, what each was for under it - a click shows one whole where the picture is, and Made shows the picture again.
+
+## How tall a picture attached is shown in the row of what was sent (px).
+const SENT_THUMB := 96
 
 var _held: Control = null        # what it shows, replaced whole as it is filled
 var _said: Label = null          # the line under the picture's words
 var _status := ""
+var _pic: TextureRect = null     # the picture shown, or an attachment in its place
+var _desc: Label = null          # its words
+var _bar: HBoxContainer = null
+var _col: VBoxContainer = null
+var _path := ""                  # the picture's own file
+var _sent_box: VBoxContainer = null  # what was sent, shown while its toggle is on
 
 
 func _init() -> void:
@@ -40,7 +53,10 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 	RefineDock.keep_clear(self, bg)
 	var col := Controls.column(8)
 	bg.add_child(col)
+	_col = col
+	_path = path
 	var pic := TextureRect.new()
+	_pic = pic
 	pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -49,6 +65,7 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 		pic.texture = ImageTexture.create_from_image(img)
 	col.add_child(pic)
 	var desc := Controls.words(words, 12)
+	_desc = desc
 	col.add_child(desc)
 	# (always a line, so what is said coming and going never resizes the picture)
 	_said = Label.new()
@@ -60,6 +77,7 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 	var bar := HBoxContainer.new()
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.add_theme_constant_override("separation", 8)
+	_bar = bar
 	col.add_child(bar)
 	for dir: Variant in [-1, 1]:
 		if step.is_valid():
@@ -75,6 +93,90 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 		var shown := Controls.button("Show in folder",
 			"Open your file manager at this picture's file:\n" + ProjectSettings.globalize_path(path), show_in_folder.bind(path))
 		bar.add_child(shown)
+
+
+## What was sent to make the picture shown: [param what] as [method Illustrations.sent_of] gives it (`{prompt, backend, model,
+## effort, refs}`, each of `refs` `{path, as}`) - a What was sent toggle put in its bar, off. Nothing where [param what] is
+## empty.
+func sent(what: Dictionary) -> void:
+	if _bar == null or what.is_empty():
+		return
+	var box := Controls.column(6)
+	box.visible = false
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.size_flags_stretch_ratio = 0.7
+	_sent_box = box
+	var row := Controls.row(8)
+	box.add_child(row)
+	var shown: Array = [{"path": _path, "as": "made"}]
+	shown.append_array(what.get("refs", []) as Array)
+	for i in shown.size():
+		var r: Dictionary = shown[i]
+		var path := String(r.get("path", ""))
+		var cell := Controls.column(2)
+		var t := TextureRect.new()
+		t.custom_minimum_size = Vector2(SENT_THUMB, SENT_THUMB)
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var img := Image.load_from_file(path) if FileAccess.file_exists(path) else null
+		if img != null and not img.is_empty():
+			var k := float(SENT_THUMB) / float(maxi(img.get_width(), img.get_height()))
+			img.resize(maxi(1, int(img.get_width() * k)), maxi(1, int(img.get_height() * k)), Image.INTERPOLATE_BILINEAR)
+			t.texture = ImageTexture.create_from_image(img)
+		t.tooltip_text = ("Click to see what it made." if i == 0 else "Click to see it whole.\n" + path) if t.texture != null \
+			else "Not on this computer any more:\n" + path
+		t.gui_input.connect(func(ev: InputEvent) -> void:
+			var b := ev as InputEventMouseButton
+			if b != null and b.pressed and b.button_index == MOUSE_BUTTON_LEFT:
+				_show_file(path))
+		cell.add_child(t)
+		var said := Controls.label("Made" if i == 0 else "%d · %s" % [i, String(r.get("as", ""))])
+		said.add_theme_font_size_override("font_size", 11)
+		said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(said)
+		row.add_child(cell)
+	var who := String(what.get("backend", ""))
+	for k: String in ["model", "effort"]:
+		if not String(what.get(k, "")).is_empty():
+			who += ", " + String(what[k])
+	var by := Controls.label("Painted by %s, sent %d picture%s and these words:" % [who, shown.size() - 1,
+		"" if shown.size() == 2 else "s"])
+	by.add_theme_font_size_override("font_size", 12)
+	box.add_child(by)
+	var words := TextEdit.new()
+	words.text = String(what.get("prompt", ""))
+	words.editable = false
+	words.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	words.custom_minimum_size = Vector2(0, 160)
+	box.add_child(words)
+	_col.add_child(box)
+	_col.move_child(box, _desc.get_index() + 1)
+	var toggle := Controls.button("What was sent", "The words and pictures its painter was sent to make it.", func() -> void:
+		show_sent(not _sent_box.visible))
+	toggle.toggle_mode = true
+	toggle.name = "SentToggle"
+	_bar.add_child(toggle)
+
+
+## What was sent shown ([param on]), or the picture and its own words again.
+func show_sent(on: bool) -> void:
+	if _sent_box == null:
+		return
+	_sent_box.visible = on
+	_desc.visible = not on
+	var t := _bar.get_node_or_null("SentToggle") as Button
+	if t != null:
+		t.set_pressed_no_signal(on)
+	if not on:
+		_show_file(_path)
+
+
+# The picture at [param path] shown where the picture is.
+func _show_file(path: String) -> void:
+	var img := Image.load_from_file(path) if FileAccess.file_exists(path) else null
+	if _pic != null and img != null and not img.is_empty():
+		_pic.texture = ImageTexture.create_from_image(img)
 
 
 ## The file manager opened at [param path], the file picked out where the file manager can do that.
@@ -99,6 +201,11 @@ func clear() -> void:
 		_held.queue_free()
 	_held = null
 	_said = null
+	_pic = null
+	_desc = null
+	_bar = null
+	_col = null
+	_sent_box = null
 
 
 ## Opens it over [param host]'s view, most of its size.

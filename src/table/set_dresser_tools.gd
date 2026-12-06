@@ -120,7 +120,6 @@ var _sound_put := false
 var _ride := {}                  # what the table is aboard ([Rides]), as written, once put
 var _assembly := {}              # what is built on it ([Assembly]), as written, once put
 var _ride_put := false
-var _looks := 0
 var _set_since_change := false
 var _warned := false
 var _warned_title := false
@@ -173,10 +172,6 @@ func release() -> void:
 		_preview.release()
 
 
-func instructions() -> String:
-	return say("instructions")
-
-
 ## One call at a time, and none once the tools are closed: two calls at once share one studio and its camera, so a call waits for
 ## the one before it, a call after [method release] is turned away, and a release during a call gives the stages back when the
 ## call is done.
@@ -184,19 +179,9 @@ func _one_at_a_time() -> bool:
 	return true
 
 
-func _refuse(_name: String) -> Dictionary:
-	if _released:
-		return {"text": reply("closed"), "error": true}
-	return {}
-
-
 func _answered() -> void:
 	if _released:
 		_preview.release()
-
-
-func _no_tool(name: String) -> Dictionary:
-	return {"text": reply("no_tool", {"name": name}), "error": true}
 
 
 ## The draft as the set dresser has written it - the shape a one-reply table had.
@@ -701,10 +686,6 @@ func judge_of(faults: int, titled: bool) -> String:
 
 
 ## How many pictures this set dresser has taken, of [constant LOOKS].
-func looks_used() -> int:
-	return _looks
-
-
 ## The blueprint: each thing named in [param args]' `things` placed - its `at`, `turn` and `scale`, only
 ## those given - then the table drawn as a plan with every placed thing standing on it
 ## ([method TablePreview.blueprint]), and said in words thing by thing ([method _plan_lines]).

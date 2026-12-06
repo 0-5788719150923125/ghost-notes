@@ -79,7 +79,7 @@ func _init() -> void:
 		{"name": "firm", "lvl": kept * 2.0},
 	]
 	var failures := 0
-	for rung in ladder:
+	for rung: Variant in ladder:
 		Voice_.FRIC_LEVEL = float(rung.lvl)
 		var res: Dictionary = Voice_.render(text, spec)
 		var pcm: PackedFloat32Array = res.pcm
@@ -93,7 +93,7 @@ func _init() -> void:
 		var corr := _report_distinctness(pcm, res.phones)
 		# only the shipped seat is a test; the other rungs are for the ear
 		if rung.name == "seated":
-			for row in rep:
+			for row: Variant in rep:
 				if float(row.band_lo) >= CONTRAST_FLOOR_HZ and float(row.contrast) < WANT_CONTRAST_DB:
 					print("  FAIL: /%s/ in-band contrast %.1f dB < %.1f dB - buried" % [
 						String(row.p).to_lower(), row.contrast, WANT_CONTRAST_DB])
@@ -121,7 +121,7 @@ func _init() -> void:
 ## consonant in the language is audible).
 func _report_contrast(pcm: PackedFloat32Array, phones: Array) -> Array:
 	var rows: Array = []
-	for p in VOICELESS_FRIC:
+	for p: String in VOICELESS_FRIC:
 		var vals: Array = []
 		var band := _fric_band(p)
 		for i in phones.size():
@@ -169,11 +169,11 @@ func _report_contrast(pcm: PackedFloat32Array, phones: Array) -> Array:
 ## "one sound wearing four labels" - reports the WORST (most collapsed) pair.
 func _report_distinctness(pcm: PackedFloat32Array, phones: Array) -> float:
 	var shapes := {}
-	for p in VOICELESS_FRIC:
+	for p: String in VOICELESS_FRIC:
 		var acc := PackedFloat32Array()
 		acc.resize(SHAPE_BINS)
 		var n := 0
-		for ph in phones:
+		for ph: Variant in phones:
 			if String(ph.p) != p:
 				continue
 			var s := _shape(pcm, ph)
@@ -216,7 +216,7 @@ func _lenient(pair: String) -> bool:
 
 
 func _adjacent_vowel(phones: Array, i: int) -> int:
-	for j in [i - 1, i + 1]:
+	for j: Variant in [i - 1, i + 1]:
 		if j >= 0 and j < phones.size() and VOWELS.has(String(phones[j].p)):
 			return j
 	return -1
@@ -229,7 +229,7 @@ func _adjacent_vowel(phones: Array, i: int) -> int:
 ## was already right. Reading the band from the table means the metric follows
 ## the data instead of having to be maintained alongside it.
 func _fric_band(p: String) -> Array:
-	var par: Array = Phonemes.TABLE.get(p, {}).get("par", [])
+	var par: Array = (Phonemes.TABLE.get(p, {}) as Dictionary).get("par", [])
 	# span the poles that actually CARRY the phoneme (amplitude >= 0.5), each
 	# widened by half its bandwidth. An octave centered on the topmost pole was
 	# the first attempt and it overshot: it gave /sh/ a 2.2-5.0 kHz window when
@@ -237,7 +237,7 @@ func _fric_band(p: String) -> Array:
 	# the ratio read 3 dB low. The band has to be the phoneme's own support.
 	var lo := 1e9
 	var hi := 0.0
-	for t in par:
+	for t: Variant in par:
 		if float(t[2]) < 0.5:
 			continue
 		lo = minf(lo, float(t[0]) - float(t[1]) * 0.5)

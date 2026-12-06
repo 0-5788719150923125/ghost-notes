@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/check_case.gd"
 
 ## Episode budgets and content history, without a writer or renderer. New plans default to [constant TablePrompts.MINUTES]; a
 ## brief's explicit range survives. The word budget covers the whole show at the selected voice's pace, including a card's
@@ -9,26 +9,19 @@ extends SceneTree
 ##   godot --headless --path . --script tests/table/episode_budget_check.gd
 
 const ROOT := "user://episode_budget_check"
-var _fails := 0
 
 
 func _init() -> void:
 	_run.call_deferred()
 
 
-func _ok(condition: bool, what: String) -> void:
-	print(("  ok    " if condition else "  FAIL  ") + what)
-	if not condition:
-		_fails += 1
-
-
 func _run() -> void:
 	TableEpisode.root = ROOT
 	Files.remove_tree(ROOT)
 	Rules.clear()
-	for check in [_budgets, _landed, _history]:
-		var done: Variant = (check as Callable).call()
-		_ok(done == true, "%s completes" % (check as Callable).get_method())
+	for check: Callable in [_budgets, _landed, _history]:
+		var done: Variant = check.call()
+		_ok(done == true, "%s completes" % check.get_method())
 	_ok(Rules.missing.is_empty(), "every prompt renders whole: %s" % str(Rules.missing))
 	Files.remove_tree(ROOT)
 	TableEpisode.root = TableEpisode.ROOT
@@ -48,10 +41,10 @@ static func _plan(n: int, work := false, bare := false) -> Dictionary:
 
 
 func _budgets() -> bool:
-	for n in [1, 3, 10]:
-		for work in [false, true]:
-			for bare in [false, true]:
-				for pace in [0.36, 0.52, 0.75]:
+	for n: int in [1, 3, 10]:
+		for work: bool in [false, true]:
+			for bare: bool in [false, true]:
+				for pace: float in [0.36, 0.52, 0.75]:
 					var plan := _plan(n, work, bare)
 					var ranges := TablePrompts.passage_words(plan, pace)
 					var total := Vector2.ZERO
@@ -90,7 +83,7 @@ func _budgets() -> bool:
 	plan["quiet"] = 0.5
 	var quiet := TablePrompts.passage_words(plan)
 	var quiet_total := Vector2.ZERO
-	for key in quiet:
+	for key: String in quiet:
 		quiet_total += Vector2(quiet[key]) * TablePrompts.SAID_WORD / (0.5 if key == "work:1" else 1.0)
 	_ok(absf(quiet_total.x - 600.0) < 5.0 and absf(quiet_total.y - 900.0) < 5.0, "quiet time counts toward the episode budget")
 	var quiet_passage := TablePrompts.reader("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false, [],
@@ -111,13 +104,14 @@ func _landed() -> bool:
 	plan.erase("minutes")
 	_ok(producer._land_plan(JSON.stringify(plan)).is_empty(), "a plan without a duration lands")
 	var dflt := [TablePrompts.MINUTES.x, TablePrompts.MINUTES.y]
-	_ok(ep.read_json("plan").get("minutes") == dflt, "new plans default to the default range (%s)"
-		% str(ep.read_json("plan").get("minutes")))
+	_ok((ep.read_json("plan") as Dictionary).get("minutes") == dflt, "new plans default to the default range (%s)"
+		% str((ep.read_json("plan") as Dictionary).get("minutes")))
 	plan["minutes"] = [2, 3]
-	_ok(producer._land_plan(JSON.stringify(plan)).is_empty() and ep.read_json("plan").get("minutes") == [2.0, 3.0],
+	_ok(producer._land_plan(JSON.stringify(plan)).is_empty() and (ep.read_json("plan") as Dictionary).get("minutes")
+		== [2.0, 3.0],
 		"a requested range survives landing")
 	var beats := {"beats": [{"name": "First", "asks": "what happens"}], "look": {}}
-	_ok(producer._land_plan(JSON.stringify(beats)).is_empty() and ep.read_json("plan").get("minutes") == dflt,
+	_ok(producer._land_plan(JSON.stringify(beats)).is_empty() and (ep.read_json("plan") as Dictionary).get("minutes") == dflt,
 		"a plan of beats gets the same default")
 	var requested: Vector2i = producer.say_prompt("1")["words"]
 	_ok(not TableProducer.short_passage("A tiny story.", requested).is_empty(), "a tiny story fails its requested budget")
@@ -135,7 +129,8 @@ func _landed() -> bool:
 	producer._tries["say:1"] = 1
 	producer._jobs["say:1"] = "episode_budget_check_refused"
 	var landed := producer._land("say:1", {"ok": true, "text": "A tiny story."})
-	_ok(not landed and ep.has("say:1") and String(ep.record("say:1").get("from", {}).get("plan", "")) == "an older plan",
+	_ok(not landed and ep.has("say:1") and String((ep.record("say:1").get("from", {}) as Dictionary).get("plan", ""))
+		== "an older plan",
 		"a passage made again whose reply is refused says so, and the one before keeps its record (control above: a full one lands)")
 	producer._jobs.erase("say:1")
 	return true

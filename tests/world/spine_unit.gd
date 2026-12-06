@@ -37,7 +37,7 @@ func _words(n: int) -> Array:
 
 func _phases() -> void:
 	var f: Format = Format.assemble({"parts": [{"part": "spine"}, {"part": "phase"}]},
-		load("res://tests/fixtures/formats/phase_format.gd").new())
+		(load("res://tests/fixtures/formats/phase_format.gd") as GDScript).new())
 	var spine := f.part(SpinePart) as SpinePart
 	spine.state.follow_words(PackedStringArray(SPOKEN), PackedByteArray())
 	var log: Array = f.get("log")

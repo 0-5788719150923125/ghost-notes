@@ -13,7 +13,9 @@ extends "res://tests/probe_case.gd"
 const ROOT := "user://producer_reopen_check"
 const EPISODES := "user://producer_reopen_check_episodes"
 
-var _main: Node
+const App := preload("res://tests/app_reach.gd")
+
+var _main: App.Main
 
 
 func _ready() -> void:
@@ -30,13 +32,13 @@ func _run() -> void:
 	var path := ProjectSettings.globalize_path(ROOT).path_join("reopen.md")
 	FrontMatter.create(path, {"table": {"show": "reopen", "seed": 7}}, "A show at a table.\n", "", FrontMatter.KEY,
 		{"title": "Reopen"})
-	_main = preload("res://scenes/main.tscn").instantiate()
+	_main = App.made()
 	add_child(_main)
 	await _frames(20)
 	_main.open_note(path)
 	await _frames(20)
-	var editor := _main._generative as ReadingPanel
-	var card: Object = editor._block_cards.get("table") if editor != null else null
+	var editor := App.reading(_main)
+	var card: EpisodeCard = editor._block_cards.get("table") if editor != null else null
 	_ok(card != null and card._episode != null, "the table show's note opens on its episode")
 	if card == null:
 		return _report()
@@ -46,15 +48,15 @@ func _run() -> void:
 	TableProducer._live[p.episode.dir] = p
 	editor.pipeline().generate()
 	_ok(editor.pipeline().walking(), "Generate walks, waiting on the episode being made")
-	for fmt in ["desk", "table"]:
+	for fmt: Variant in ["desk", "table"]:
 		var format := _format_card(editor)
 		_ok(format != null and format._keys.has(fmt), "the Format card offers %s" % fmt)
 		if format == null:
 			return _report()
 		format._pick(format._keys.find(fmt))
 		await _frames(20)
-		var next := _main._generative as ReadingPanel
-		var took: Object = next._block_cards.get("table") if next != null else null
+		var next := App.reading(_main)
+		var took: EpisodeCard = next._block_cards.get("table") if next != null else null
 		_ok(next != null and next != editor and took != null and took != card,
 			"%s picked: the note opens again, a panel built anew (control)" % fmt)
 		if took == null:

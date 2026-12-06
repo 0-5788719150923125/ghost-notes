@@ -66,7 +66,7 @@ func _run() -> void:
 	var pa := (a["m"] as LikenessPart)._plan
 	_ok(pa.face(at).size() == 2 and pa.face(at) != pa.face(2.7), "their face's own motion was not read, or does not move: %s"
 		% str(pa.face(at)))
-	for med in [a, b, c]:
+	for med: Variant in [a, b, c]:
 		(med["m"] as LikenessPart).release()
 		(med["vp"] as SubViewport).queue_free()
 	await process_frame
@@ -133,12 +133,12 @@ func _make_set(dir: String, sd: String) -> void:
 	var anchors: Array = []
 	var anchor_px := PackedVector2Array()
 	for i in 7:
-		for y in [0.0, 1.0]:
+		for y: Variant in [0.0, 1.0]:
 			anchors.append([float(i) / 6.0, y])
 	for i in range(1, 6):
-		for x in [0.0, 1.0]:
+		for x: Variant in [0.0, 1.0]:
 			anchors.append([x, float(i) / 6.0])
-	for a in anchors:
+	for a: Variant in anchors:
 		anchor_px.append(Vector2(float(a[0]) * W, float(a[1]) * H))
 	var face := LikenessFace.new()
 	face.oval = PackedInt32Array(range(OVAL))
@@ -153,7 +153,7 @@ func _make_set(dir: String, sd: String) -> void:
 	var box := [c.x - 45.0, c.y - 60.0, c.x + 45.0, c.y + 60.0]
 	# its body: the far ring on the torso (the head's half of it), the frame's edge the room's; arms that go with the shoulders
 	var skin := {}
-	for b in LikenessFace.BONES:
+	for b: Variant in LikenessFace.BONES:
 		var col: Array = []
 		for i in OVAL + anchors.size():
 			col.append(0.5 if i < OVAL and (b == "torso" or b == "head") else 0.0)
@@ -168,7 +168,7 @@ func _make_set(dir: String, sd: String) -> void:
 		"eye_weights": Array(eye_weights), "oval": range(OVAL), "ring1": 1.35, "ring2": 2.0, "ring_moves": 0.6,
 		"anchors": anchors, "mean": _pairs(mean), "triangles": tris, "box": box, "image": [64, 64],
 		"masks": {"mouth": "mask_mouth.png", "eyes": "mask_eyes.png"}, "stills": [body]})
-	for m in [["mask_mouth.png", Rect2i(12, 34, 40, 20)], ["mask_eyes.png", Rect2i(8, 14, 48, 10)]]:
+	for m: Variant in [["mask_mouth.png", Rect2i(12, 34, 40, 20)], ["mask_eyes.png", Rect2i(8, 14, 48, 10)]]:
 		var mask := Image.create(64, 64, false, Image.FORMAT_L8)
 		mask.fill(Color.BLACK)
 		mask.fill_rect(m[1], Color.WHITE)
@@ -190,7 +190,7 @@ func _make_set(dir: String, sd: String) -> void:
 	DirAccess.make_dir_recursive_absolute(sd.path_join("library"))
 	var mouths: Array = []
 	var k := 0
-	for cl in ["open", "pbm", "round", "spread", "sz"]:
+	for cl: Variant in ["open", "pbm", "round", "spread", "sz"]:
 		for v in 2:
 			var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
 			img.fill(Color.from_hsv(float(k) / 10.0, 0.6, 0.8))
@@ -204,7 +204,7 @@ func _make_set(dir: String, sd: String) -> void:
 			mouths.append({"class": cl, "file": file, "light": [0.5, 0.45, 0.4, 0.1, 0.1, 0.1], "shape": _pairs(shape)})
 			k += 1
 	var eyes: Array = []
-	for st in ["half", "closed"]:
+	for st: Variant in ["half", "closed"]:
 		var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
 		img.fill(Color(0.6, 0.45, 0.4) if st == "half" else Color(0.7, 0.5, 0.45))
 		var file := "eye_%s_0.png" % st

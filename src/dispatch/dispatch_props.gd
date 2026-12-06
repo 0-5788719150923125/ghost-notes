@@ -29,9 +29,6 @@ const GROUPS := [
 ## terminal's and the radar's glass, the receiver's glows, the security monitor's static.
 const ROLE_PARTS := {"phone": "phones", "terminal": "terminal_screen", "radar": "radar_screen", "receiver": "receiver_glow",
 	"feed": "feed_screen"}
-const SHELVES := [{"key": "dispatch", "label": "Dispatch desk",
-	"tip": "What the Dispatch desk works, each as the first desk draws it."}]
-const OFF_SHELF := [{"key": "taken_off", "label": "Taken off", "tip": "What was taken off this desk: Use sets it out again."}]
 
 ## Where the kept and seen props, and every picture, come from.
 var library := LibraryProps.seeing(TableEpisode.root)
@@ -51,9 +48,6 @@ func _init(rows: DispatchRows = null) -> void:
 func groups() -> Array:
 	return GROUPS
 
-
-func shelves() -> Array:
-	return SHELVES if _rows == null else OFF_SHELF
 
 
 func rows() -> Array:

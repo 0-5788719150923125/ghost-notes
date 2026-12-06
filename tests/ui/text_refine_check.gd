@@ -1,10 +1,10 @@
-extends SceneTree
+extends "res://tests/probe_case.gd"
 
 ## text_refine_check - Refine… for a note's text ([TextRefine]; next/refine.md): the chat window on a conversation
 ## ([WriterChat]), a writer's change landing in a text box, and the Body card's editor offering it ([ScriptWriter]). No writer
 ## runs: turns are written into the conversation as a run's would be, and a send is refused (a test starts no agent).
 ##
-##   godot --headless --path . --script res://tests/ui/text_refine_check.gd
+##   tests/run_boot_probe.sh tests/ui/text_refine_check.gd 300
 ##
 ## - A change lands as one step the box's undo takes back, the caret where it was (control: the text before it differs).
 ## - A turn reads as a chat: the author's words shown as written (control: a bracket in them is no tag), a change as the lines
@@ -24,36 +24,28 @@ extends SceneTree
 
 const ROOT := "user://text_refine_check"
 
-var _fails := 0
 
-
-func _init() -> void:
+func _ready() -> void:
 	_run.call_deferred()
 
 
-func _ok(cond: bool, what: String) -> void:
-	if not cond:
-		_fails += 1
-		print("  FAIL: " + what)
-
-
 func _run() -> void:
-	await process_frame
+	await get_tree().process_frame
 	TextRefine.root = ROOT
 	Files.remove_tree(ROOT)
-	for check in [_splice, _reads, _window, _beside, _refilled, _body]:
+	for check: Variant in [_splice, _reads, _window, _beside, _refilled, _body]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	for i in 3:
-		await process_frame
+		await get_tree().process_frame
 	Files.remove_tree(ROOT)
 	print("text_refine_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
-	quit(1 if _fails > 0 else 0)
+	get_tree().quit(1 if _fails > 0 else 0)
 
 
 func _splice() -> bool:
 	var te := TextEdit.new()
-	root.add_child(te)
+	get_tree().root.add_child(te)
 	te.text = "The cat sat.\nThe dog sat.\nThe end."
 	te.clear_undo_history()
 	te.set_caret_line(2)
@@ -100,7 +92,7 @@ func _window() -> bool:
 	chat.apply = func(at: int, gone: int, put: String) -> void: held[0] = String(held[0]).substr(0, at) + put + String(held[0]).substr(at + gone)
 	chat.turns.append({"you": "Shorter.", "agent": "claude", "events": [], "reply": "Cut it.", "usage": {}, "error": ""})
 	var w := TextRefine.new(chat, "Body")
-	root.add_child(w)
+	get_tree().root.add_child(w)
 	_ok(w._labels.size() == 1 and not w._empty.visible, "each turn drawn")
 	chat.turns.append({"you": "Darker.", "agent": "claude", "events": [], "reply": "", "usage": {}, "error": "", "running": true})
 	chat.changed.emit()
@@ -131,21 +123,21 @@ func _window() -> bool:
 func _beside() -> bool:
 	var host := Window.new()
 	host.min_size = Vector2i(560, 320)
-	root.add_child(host)
-	var screen := Vector2i(root.get_visible_rect().size)
+	get_tree().root.add_child(host)
+	var screen := Vector2i(get_tree().root.get_visible_rect().size)
 	host.popup(Rect2i(int(screen.x * 0.1), int(screen.y * 0.09), int(screen.x * 0.5), int(screen.y * 0.82)))
 	host.size = Vector2i(int(screen.x * 0.5), int(screen.y * 0.82))
 	var content := VBoxContainer.new()
 	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	host.add_child(content)
 	var was := host.size
-	await process_frame
+	await get_tree().process_frame
 	var content_w := content.size.x
 	var button := Button.new()
 	var w := TextRefine.new(WriterChat.at(TextRefine.folder_for("", "beside")), "Body")
-	root.add_child(w)
+	get_tree().root.add_child(w)
 	_ok(w.toggle(host, button), "the Refine button opens it")
-	await process_frame
+	await get_tree().process_frame
 	_ok(w.get_parent() == host and host.size.x == was.x + RefineDock.WIDTH and host.size.y == was.y,
 		"docked into its window, which widens by it (host %s, was %s)" % [host.size, was])
 	_ok(absf(content.size.x - content_w) < 1.0 and absf(w.position.x - content_w) < 1.0 and absf(w.size.y - float(host.size.y))
@@ -154,14 +146,14 @@ func _beside() -> bool:
 			% [content.size.x, w.position, w.size])
 	_ok(button.toggle_mode and button.button_pressed, "the button shows it open")
 	_ok(not w.toggle(host, button), "pressed again it folds away")
-	await process_frame
+	await get_tree().process_frame
 	_ok(not w.visible and host.size == was and absf(content.size.x - float(was.x)) < 1.0 and not button.button_pressed,
 		"the window narrows back to what it was, the content its whole width again (host %s, content %.0f)"
 			% [host.size, content.size.x])
 	host.size = Vector2i(int(screen.x * 0.9), host.size.y)
 	host.position = Vector2i(int(screen.x * 0.05), host.position.y)
 	w.toggle(host, button)
-	await process_frame
+	await get_tree().process_frame
 	_ok(host.position.x >= 0 and host.position.x + host.size.x <= screen.x,
 		"on a window too wide to widen, it widens to the screen and stays on it (host %s+%s, screen %s)"
 			% [host.position, host.size, screen])
@@ -174,18 +166,18 @@ func _beside() -> bool:
 ## A window that fills itself again keeps the refine docked into it.
 func _refilled() -> bool:
 	var win := PictureWindow.new()
-	root.add_child(win)
+	get_tree().root.add_child(win)
 	win.fill("A picture", "", "its words", 0, 1)
 	win.popup(Rect2i(40, 40, 700, 500))
 	var dock := Control.new()
 	RefineDock.open(win, dock)
-	await process_frame
+	await get_tree().process_frame
 	var shown: Control = win._held
 	_ok(RefineDock.is_open(dock) and is_equal_approx(shown.offset_right, -float(RefineDock.WIDTH)),
 		"a refine docks into a picture's window, the picture moved clear of it (%.0f)" % shown.offset_right)
 	win.say("a painter is at work")
 	win.fill("A picture", "", "its words, another version", 0, 2)
-	await process_frame
+	await get_tree().process_frame
 	_ok(is_instance_valid(dock) and not dock.is_queued_for_deletion() and RefineDock.is_open(dock) and dock.get_parent() == win,
 		"filled again, the window keeps the refine docked into it, open")
 	_ok(not is_instance_valid(shown) or shown.is_queued_for_deletion(), "control: what it showed before is freed")
@@ -204,12 +196,12 @@ func _refilled() -> bool:
 
 
 func _body() -> bool:
-	var table = load("res://src/ui/script_writer.gd").new()
+	var table := ScriptWriter.new()
 	table.setup("text_refine_check", PackedStringArray(), "table")
 	table.doc._sync = false
-	root.add_child(table)
+	get_tree().root.add_child(table)
 	var foot: HBoxContainer = null
-	for b in table._window.find_children("*", "Button", true, false):
+	for b: Variant in table._window.find_children("*", "Button", true, false):
 		if (b as Button).text == "Refine…":
 			foot = (b as Button).get_parent()
 	var names: Array = foot.get_children().map(func(c: Node) -> String: return (c as Button).text if c is Button else "") if foot != null else []
@@ -219,10 +211,10 @@ func _body() -> bool:
 	var marks: Array = (about["marks"] as Array).map(func(m: Dictionary) -> String: return String(m["label"]))
 	_ok(bool(about["brief"]) and not bool(about["script"]) and marks.has("The deck"), "a show's brief, with its own marks (%s)"
 		% str(marks))
-	var reading = load("res://src/ui/script_writer.gd").new()
+	var reading := ScriptWriter.new()
 	reading.setup("text_refine_check", PackedStringArray(), "generative")
 	reading.doc._sync = false
-	root.add_child(reading)
+	get_tree().root.add_child(reading)
 	reading.refine_parts = func() -> Array: return ["voice"]
 	var r: Dictionary = reading.about()
 	_ok(bool(r["script"]) and (r["marks"] as Array).any(func(m: Dictionary) -> bool: return String(m["example"]).begins_with("<!-- speaker:"))
@@ -237,16 +229,16 @@ func _body() -> bool:
 	reading.refine_folder = func() -> String: return ROOT.path_join("note")
 	reading._chat = null
 	var live: WriterChat = reading.chat()
-	var again = load("res://src/ui/script_writer.gd").new()
+	var again := ScriptWriter.new()
 	again.setup("text_refine_check", PackedStringArray(), "generative")
 	again.doc._sync = false
 	again.refine_folder = func() -> String: return ROOT.path_join("note")
-	root.add_child(again)
-	var other = load("res://src/ui/script_writer.gd").new()
+	get_tree().root.add_child(again)
+	var other := ScriptWriter.new()
 	other.setup("text_refine_check", PackedStringArray(), "generative")
 	other.doc._sync = false
 	other.refine_folder = func() -> String: return ROOT.path_join("another")
-	root.add_child(other)
+	get_tree().root.add_child(other)
 	_ok(again._chat == live and live.read_text == Callable(again, "_words"),
 		"a panel built again takes up the conversation live for its words")
 	_ok(other._chat == null, "CONTROL: one with none live reads nothing")

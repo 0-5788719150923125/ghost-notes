@@ -46,7 +46,7 @@ func _run() -> void:
 	pay["dir"] = copy
 	book["table"] = pay
 	book["source"] = FileAccess.get_file_as_string(src_dir.path_join("script.md"))
-	for key in ["start_words", "start_index", "start_time"]:
+	for key: Variant in ["start_words", "start_index", "start_time"]:
 		book.erase(key)
 	var stage := SubViewport.new()
 	stage.size = Vector2i(640, 360)
@@ -78,7 +78,7 @@ func _run() -> void:
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
+	(format.format.part_by("beats") as BeatsPart).place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 	print("paint_preview_probe: stood and scheduled in %d ms" % (Time.get_ticks_msec() - clock))
 	var tp: WorkPaint = format._tw.paint

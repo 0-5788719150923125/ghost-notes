@@ -1,7 +1,7 @@
-extends SceneTree
+extends Node
 
 ## The Umbra's cast transform: the geometry, asserted without a clip, a renderer or mediapipe.
-##   godot --headless --path . --script res://tests/masking/umbra_cast_check.gd
+##   tests/run_boot_probe.sh tests/masking/umbra_cast_check.gd 300
 ##
 ## The effect's claim is positional: the ghost's head lands where it was placed, its eyes land on that head,
 ## and it stands clear of her. Each fails silently (a transposed pair of matrix columns is still a
@@ -29,15 +29,15 @@ const EAR_R := Vector2(0.49, 0.19)
 const WALK := 0.004
 
 var _fails: PackedStringArray = []
-var _ed: Node
+var _ed: MaskEditor
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	var scratch := DirAccess.create_temp("ghost-umbra-cast-check", true).get_current_dir()   # never the author's pose tracks
 	var path := scratch.path_join("_cast_check.bin")
 	_write_track(path)
 
-	_ed = load("res://src/masking/mask_editor.gd").new()
+	_ed = MaskEditor.new()
 	var s := MaskSession.new()
 	s.video_path = "res://masks/_cast_check/video.ogv"
 	_ed.session = s
@@ -45,7 +45,7 @@ func _initialize() -> void:
 	_ed._pose._pt_load_chunk(0, path)
 	if not _ed._pose._pt_chunks.has(0):
 		print("umbra_cast_check: the synthetic window did not load")
-		quit(2)
+		get_tree().quit(2)
 		return
 
 	_forward_and_inverse_agree()
@@ -61,11 +61,11 @@ func _initialize() -> void:
 	print("")
 	if _fails.is_empty():
 		print("umbra_cast_check: PASS - the throw puts the ghost where it says it does.")
-		quit(0)
+		get_tree().quit(0)
 	else:
 		for x in _fails:
 			print("umbra_cast_check: FAIL - ", x)
-		quit(1)
+		get_tree().quit(1)
 
 
 ## Every knob at once, so a case is one line and nothing keeps the last case's setting.
@@ -111,7 +111,7 @@ func _forward_and_inverse_agree() -> void:
 ## collapses everything onto one point, so the separation is asserted too, at three Scales (the
 ## placement is scale-dependent).
 func _eyes_land_on_the_head() -> void:
-	for sc in [0.8, 1.6, 2.8]:
+	for sc: Variant in [0.8, 1.6, 2.8]:
 		if not _solve(sc, 0.5, 0.35, 1.05):
 			_fails.append("the solve refused scale %.1f" % sc)
 			continue
@@ -137,7 +137,7 @@ func _eyes_land_on_the_head() -> void:
 ## Scale: a ghost drawn on her is eaten by her own exclusion mask.
 func _it_stands_clear_of_her() -> void:
 	var her_hw := absf(EAR_L.x - EAR_R.x) * ASP * 0.5
-	for sc in [0.8, 1.6, 2.8]:
+	for sc: Variant in [0.8, 1.6, 2.8]:
 		if not _solve(sc, 0.5, 0.35, 1.05):
 			continue
 		var mid: Vector2 = (_ed._umb_eye_l + _ed._umb_eye_r) * 0.5
@@ -252,7 +252,7 @@ func _the_lead_actually_leads() -> void:
 ## Move the whole subject sideways by rewriting the track in place (the room rule is about where she is).
 func _shift_subject(dx: float) -> void:
 	var xy: PackedFloat32Array = _ed._pose._pt_chunks[0]["xy"]
-	for k in [_ed.PT_SH_L, _ed.PT_SH_R, _ed.PT_EYE_L, _ed.PT_EYE_R,
+	for k: Variant in [_ed.PT_SH_L, _ed.PT_SH_R, _ed.PT_EYE_L, _ed.PT_EYE_R,
 			_ed.PT_EAR_L, _ed.PT_EAR_R]:
 		xy[(0 * POINTS + int(k)) * 2] = _base_x(int(k)) + dx
 	_ed._pose._pt_chunks[0]["xy"] = xy

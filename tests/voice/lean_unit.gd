@@ -74,7 +74,7 @@ func _track(k: float, seconds: float, seed: int = 1) -> PackedFloat32Array:
 func _check_zero_is_off() -> void:
 	var a := VoiceFX.new()
 	var b := VoiceFX.new()
-	for fx in [a, b]:
+	for fx: VoiceFX in [a, b]:
 		fx.pad_seed = 5
 		fx.setup(22050)
 		fx.echo_wet = 0.3

@@ -15,10 +15,11 @@ const KEPT := 300
 const INDEX := "history.json"
 
 
-## The note's text [param text] kept in [param dir] (the newest [param kept]), the change since the one before said. ""
-## kept, or the same as the newest (kept once); else why not.
-static func record(dir: String, text: String, kept := KEPT) -> String:
-	return _keep(dir, text, "md", summary, kept)
+## The note's text [param text] kept in [param dir] (the newest [param kept]), the change since the one before said, and marked
+## `quiet` where [param quiet] (`(before: String, after: String) -> bool`) says another store holds that change as steps of its
+## own ([method Things.held_alone]). "" kept, or the same as the newest (kept once); else why not.
+static func record(dir: String, text: String, kept := KEPT, quiet := Callable()) -> String:
+	return _keep(dir, text, "md", summary, kept, quiet)
 
 
 ## [param data], a tree the note keeps beside its file (its storyboard), kept in [param dir] as JSON, the change since
@@ -49,7 +50,7 @@ static func data_summary(before: String, after: String) -> String:
 	return shown + (" and %d more" % (changes.size() - 3) if changes.size() > 3 else "")
 
 
-static func _keep(dir: String, text: String, ext: String, said: Callable, kept: int) -> String:
+static func _keep(dir: String, text: String, ext: String, said: Callable, kept: int, quiet := Callable()) -> String:
 	if dir.is_empty():
 		return "the note has no folder of its own"
 	var list := _index(dir)
@@ -69,6 +70,8 @@ static func _keep(dir: String, text: String, ext: String, said: Callable, kept: 
 		return "could not keep the note's state in " + dir
 	list.append({"at": at, "file": file, "said": String(said.call(before, text)) if not list.is_empty()
 		else "as it was first kept"})
+	if list.size() > 1 and quiet.is_valid() and bool(quiet.call(before, text)):
+		(list.back() as Dictionary)["quiet"] = true
 	while list.size() > kept:
 		Files.remove(dir.path_join(String((list.pop_front() as Dictionary)["file"])))
 	if not Files.write_text(dir.path_join(INDEX), JSON.stringify(list, "\t")).is_empty():
@@ -76,7 +79,7 @@ static func _keep(dir: String, text: String, ext: String, said: Callable, kept: 
 	return ""
 
 
-## Every state kept in [param dir], newest first: `[{at (unix seconds), file, said}]`.
+## Every state kept in [param dir], newest first: `[{at (unix seconds), file, said, quiet?}]`.
 static func entries(dir: String) -> Array:
 	var list := _index(dir)
 	list.reverse()
@@ -123,7 +126,16 @@ static func _diff(a: Variant, b: Variant, at: String, out: PackedStringArray) ->
 				_diff((a as Dictionary)[k], (b as Dictionary)[k], place, out)
 		return
 	if not DataPath.same(a, b):
-		out.append("%s %s → %s" % [at, _short(a), _short(b)])
+		out.append(change_said(at, a, b))
+
+
+## A value at [param at] going from [param a] to [param b] (null: unset), in words: `look.vignette 0.4 → 0.35`.
+static func change_said(at: String, a: Variant, b: Variant) -> String:
+	if a == null:
+		return "%s set to %s" % [at, _short(b)]
+	if b == null:
+		return "%s unset" % at
+	return "%s %s → %s" % [at, _short(a), _short(b)]
 
 
 static func _short(v: Variant) -> String:

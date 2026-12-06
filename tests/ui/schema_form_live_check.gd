@@ -39,7 +39,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	var again := _first(live, "HSlider") as HSlider
-	_ok(again != slide and is_equal_approx(again.value, 0.8) and again.get_parent().modulate.a == 1.0,
+	_ok(again != slide and is_equal_approx(again.value, 0.8) and (again.get_parent() as Control).modulate.a == 1.0,
 		"after the release the row is drawn again, set at 0.8")
 
 	var still := {}

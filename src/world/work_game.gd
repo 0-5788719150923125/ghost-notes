@@ -31,8 +31,9 @@ class_name WorkGame
 ## [StickerBook] (a set with its cast stuck on it, the camera moving across it from page to page), or a whole painted page
 ## (`page_K.png`), pushed in slowly, in a session told that way.
 ##
-## THE OPENING HOLDS THE TABLE FROM ITS HEAD ([method opening_end]): pushed slowly in from the intro's start, settled, and seen
-## [constant OPENING_SEES] past the show's first words before any page or other camera may take the view.
+## THE OPENING FALLS FROM THE TABLE'S HEAD ONTO THE PARTY ([method opening_end]): from high over the whole table it swings round
+## and comes down to a low angle on the figures standing on the board, in focus, landing [constant OPENING_SEES] past the show's
+## first words, before any page or other camera may take the view; a board with no figures is pushed in on from the head.
 ##
 ## THE CAMERA IS A LIST ([Cameras], the feed's `cameras`, every sort of the format's where it names none): each sort wants moments
 ## of the session - the dice as they land, a march as figures walk, whoever's turn it is from their seat, long narration round the
@@ -105,13 +106,27 @@ const MINI_BASE := Vector2(0.0125, 0.0035)
 const PAGE_FAR := 0.25
 const PAGE_FADE := 0.9
 const PAGE_LEAST := 4.5
-## The opening: once the show opens (its `begin`), how long the table is seen whole from its head before a page or any other
-## camera may take the view, and how much of that the camera is settled and still at its end (seconds); how far in it is pushed by
-## then (a share of the way to what it looks at), slowly from the very start of the intro - at least OPENING_PUSH, and in a frame
-## taller than the table is dressed for as far as it takes for the frame's bottom to fall on the board, OPENING_MARGIN (meters) of
-## table in front of it, rather than past the table into the dark, at most OPENING_PUSH_MOST ([method _opening_push]).
-const OPENING_SEES := 5.0
-const OPENING_STILL := 1.5
+## The opening: once the show opens (its `begin`), how long it goes on before a page or any other camera may take the view, the
+## least it lasts from the show's start, so the fall is never hurried, and how much of it the camera is settled and still at its
+## end (seconds).
+const OPENING_SEES := 1.5
+const OPENING_LEAST := 5.0
+const OPENING_STILL := 0.6
+## Where it lands on the party: how high over the board the eye comes to rest and how far back from the figures' middle (meters),
+## how far round them it swings as it falls (degrees from the head's bearing), its lens and its miniature there.
+const OPENING_LOW := 0.045
+const OPENING_BACK := 0.28
+const OPENING_SWING := 30.0
+const OPENING_LENS := 32.0
+const OPENING_MINI := 0.35
+## How near figures stand to be the group the opening lands on (meters); the bearings it tries round them (in steps of
+## OPENING_SWING from the head's, nearest first), and how much higher it tries each round of them, until one sees them all.
+const OPENING_GROUP := 0.12
+const OPENING_BEARINGS := [1, -1, 2, -2, 0, 3, -3, 4, -4, 6]
+const OPENING_LIFTS := [0.0, 0.03, 0.07, 0.12]
+## On a board with no figures, how far in the head's camera is pushed (a share of the way to what it looks at) - at least
+## OPENING_PUSH, and in a frame taller than the table is dressed for as far as it takes for the frame's bottom to fall on the
+## board, OPENING_MARGIN (meters) of table in front of it, at most OPENING_PUSH_MOST ([method _opening_push]).
 const OPENING_PUSH := 0.12
 const OPENING_PUSH_MOST := 0.6
 const OPENING_MARGIN := 0.08
@@ -180,6 +195,7 @@ var _shot_t := NAN
 var _shot_cache: Shot = null
 var _opened := INF             # when the show opened (its `begin`), seconds of show time
 var _push := OPENING_PUSH      # how far in the opening pushes ([method _opening_push]), as the cameras were last planned
+var _landing: Shot = null      # where the opening lands ([method _opening_landing]), as the cameras were last planned
 var _book: StickerBook = null  # the night's book as a sticker book, where its pages are stuck on sets ([StickerBook])
 var _speech := Speech.new()     # who says what when, from the words heard ([method hear]): what the book's pages cover and mouth
 var _sheet: MeshInstance3D = null
@@ -1208,9 +1224,10 @@ func _plan_cameras() -> void:
 		d["ease"] = maxf(float(d.get("ease", Cameras.EASE)), full * float(d.get("weight", 1.0)) * 1.5 / Cameras.SPEED)
 	# ...the lowest in the list laid first, so the one above it takes what both want
 	_claims.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return int(x["rank"]) > int(y["rank"]) or (int(x["rank"]) == int(y["rank"]) and float(x["t0"]) < float(y["t0"])))
-	# ...and over them all, the opening: the table from its head, pushed slowly in from the intro's start and settled, until it
-	# has been seen ([method opening_end]); what any other camera wanted by then it takes from there
+	# ...and over them all, the opening: from the table's head down onto the party, until it has landed ([method opening_end]);
+	# what any other camera wanted by then it takes from there
 	_push = _opening_push()
+	_landing = _opening_landing()
 	_claims.append({"sort": "opening", "rank": -1, "t0": -INF, "t1": opening_end(), "entry": {}, "ease": Cameras.EASE})
 	_claim_views = []
 	for c: Variant in _claims:
@@ -1289,27 +1306,97 @@ func _claim_shot_of(c: Claim, t: float) -> Shot:
 	return out
 
 
-## When the opening is over: [constant OPENING_SEES] after the show opens, INF until its opening is placed (-INF for a show with
-## none). No page shows before it.
+## When the opening is over: [constant OPENING_SEES] after the show opens and at least [constant OPENING_LEAST] into the show, INF
+## until its opening is placed (-INF for a show with none). No page shows before it.
 func opening_end() -> float:
-	return _opened + OPENING_SEES if is_finite(_opened) else _opened
+	return maxf(_opened + OPENING_SEES, OPENING_LEAST) if is_finite(_opened) else _opened
 
 
-## The table from its head at [param t] of the opening as `{eye, at, fov, mini}` ([method _opening_shot_of]).
+## The opening at [param t] as `{eye, at, fov, mini}` ([method _opening_shot_of]).
 func _opening_shot(t: float) -> Dictionary:
 	return _opening_shot_of(t).dict()
 
 
-## The table from its head at [param t] of the opening: pushed in toward what it looks at, from the intro's start until
-## [constant OPENING_STILL] before the opening ends, eased, and still from there.
+## The opening at [param t]: from the table's head down onto the party ([method _opening_landing]) from the show's start until
+## [constant OPENING_STILL] before the opening ends, and still from there. The eye swings round the figures as it closes in, and
+## falls later than it closes, so it comes down onto them rather than sliding along the table; it is looking at them before it
+## arrives, so they are in the miniature's focus as it falls. A board with no figures is pushed in on from the head.
 func _opening_shot_of(t: float) -> Shot:
-	var out := _overhead_shot()
+	var from := _overhead_shot()
 	var end := opening_end() - OPENING_STILL
 	if not is_finite(end) or end <= 0.0:
-		return out
-	var u := Hands.smooth(clampf(t / end, 0.0, 1.0))
-	out.eye = out.eye.lerp(out.at, _push * u)
-	return out
+		return from
+	var u := clampf(t / end, 0.0, 1.0)
+	var to := _landing
+	if to == null:
+		from.eye = from.eye.lerp(from.at, _push * Hands.smooth(u))
+		return from
+	var mid := to.at
+	var a := Vector2(from.eye.x - mid.x, from.eye.z - mid.z)
+	var b := Vector2(to.eye.x - mid.x, to.eye.z - mid.z)
+	var s := Hands.smooth(u)
+	var bearing := lerp_angle(a.angle(), b.angle(), s)
+	var reach := lerpf(a.length(), b.length(), s)
+	var y := lerpf(from.eye.y, to.eye.y, Hands.smooth(pow(u, 1.5)))
+	var eye := Vector3(mid.x + cos(bearing) * reach, y, mid.z + sin(bearing) * reach)
+	var at := from.at.lerp(to.at, Hands.smooth(minf(u * 1.6, 1.0)))
+	return Shot.of(eye, at, lerpf(from.fov, to.fov, s), lerpf(from.mini, to.mini, s))
+
+
+## Where the opening lands: low beside the figures standing together on the board as it ends (the most of them within
+## [constant OPENING_GROUP] of one another), [constant OPENING_BACK] back from their middle, looking at them from the lowest eye
+## nearest the head's bearing that sees every one of them past what is built on the board ([method GameDiorama.blocks]) and over
+## its ground; null where none stands.
+func _opening_landing() -> Shot:
+	var t := opening_end()
+	var at: Array[Vector3] = []
+	for life in _figure_views:
+		if _when(life.placed) <= t and t < _ended(life):
+			at.append(_pose_of(life, t).at)
+	if at.is_empty():
+		return null
+	var group: Array[Vector3] = []
+	for a in at:
+		var near: Array[Vector3] = []
+		for b in at:
+			if Vector2(a.x - b.x, a.z - b.z).length() <= OPENING_GROUP:
+				near.append(b)
+		if near.size() > group.size():
+			group = near
+	var mid := Vector3.ZERO
+	for g in group:
+		mid += g
+	mid /= float(group.size())
+	var head := _overhead_shot().eye
+	var back := Vector2(head.x - mid.x, head.z - mid.z)
+	back = back.normalized() if back.length() > 0.001 else Vector2(0.0, 1.0)
+	var look := mid + Vector3.UP * 0.015
+	# ...the lowest eye that sees every one of them, round from the head's bearing either way, before any higher one
+	var first: Shot = null
+	for lift: float in OPENING_LIFTS:
+		for k: int in OPENING_BEARINGS:
+			var p := Vector2(mid.x, mid.z) + back.rotated(deg_to_rad(OPENING_SWING * float(k))) * OPENING_BACK
+			var eye := _opening_eye(p, group, float(lift))
+			if first == null:
+				first = Shot.of(eye, look, OPENING_LENS, OPENING_MINI)
+			if _diorama == null or group.all(func(g: Vector3) -> bool: return not _diorama.blocks(eye, g + Vector3.UP * 0.02)):
+				return Shot.of(eye, look, OPENING_LENS, OPENING_MINI)
+	return first
+
+
+## An eye over [param p], [constant OPENING_LOW] and [param lift] over the ground (meters), lifted until the ground between it and
+## each of [param group] is under its line of sight.
+func _opening_eye(p: Vector2, group: Array[Vector3], lift: float) -> Vector3:
+	var eye := Vector3(p.x, maxf(_ground(p), group[0].y) + OPENING_LOW + lift, p.y)
+	for g in group:
+		for i in range(1, 12):
+			var u := float(i) / 12.0
+			var q := Vector2(lerpf(p.x, g.x, u), lerpf(p.y, g.z, u))
+			var clear := _ground(q) + 0.004
+			var sight := lerpf(eye.y, g.y + 0.015, u)
+			if sight < clear:
+				eye.y += (clear - sight) / maxf(1.0 - u, 0.05)
+	return eye
 
 
 ## How far in the opening pushes: [constant OPENING_PUSH], or as far as it takes (at most [constant OPENING_PUSH_MOST]) for the

@@ -31,7 +31,7 @@ func _run() -> void:
 	var worst_fixed := 1.0
 	var worst_zoom := 1.0
 	var bad: Array = []
-	for st in states:
+	for st: Variant in states:
 		var v := _view(st as Dictionary)
 		var m := v.matrix(size)
 		# The rule under test, and the two it replaced.
@@ -67,7 +67,7 @@ func _run() -> void:
 		print("frame_cover_check: ALL OK - content sized from visible_half cannot show its edge.")
 	else:
 		print("frame_cover_check: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 	for _i in 4:
 		await get_tree().process_frame

@@ -37,7 +37,7 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	await process_frame
-	for check in [_problem, _steps, _tools, _lands, _told, _spoken]:
+	for check: Variant in [_problem, _steps, _tools, _lands, _told, _spoken]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	Files.remove_tree(ROOT)

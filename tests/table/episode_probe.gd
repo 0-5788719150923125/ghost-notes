@@ -54,7 +54,7 @@ func _init() -> void:
 	while true:
 		AgentJobs.pump()
 		prod.tick()
-		for s in ep.steps():
+		for s: Variant in ep.steps():
 			var st := prod.state_of(String(s))
 			if seen.get(s, "") != st:
 				seen[s] = st
@@ -63,7 +63,7 @@ func _init() -> void:
 					("  - " + why) if not why.is_empty() else ""])
 		if not want.is_empty():
 			var all := true
-			for w in want:
+			for w: Variant in want:
 				all = all and ep.has(String(w))
 			if all:
 				prod.stop()

@@ -53,7 +53,6 @@ var submitted := false
 
 var _table := {}
 var _acts: Array = []           # the draft, in the order put
-var _looks := 0
 var _warned_unseen := false
 var _watched := {}              # act name -> true, once watched since it was last written
 var _preview: TablePreview
@@ -84,19 +83,9 @@ func release() -> void:
 		_preview.halt()
 
 
-func instructions() -> String:
-	return say("instructions")
-
-
 ## One call at a time, and none once the tools are closed (as [SetDresserTools]).
 func _one_at_a_time() -> bool:
 	return true
-
-
-func _refuse(_name: String) -> Dictionary:
-	if _released:
-		return {"text": reply("closed"), "error": true}
-	return {}
 
 
 func _answered() -> void:
@@ -107,10 +96,6 @@ func _answered() -> void:
 ## The draft as written - the shape a one-reply answer has.
 func draft() -> Dictionary:
 	return {"acts": _acts.duplicate(true)}
-
-
-func looks_used() -> int:
-	return _looks
 
 
 ## Older runs have a completed-call journal but no checkpoint. Recover only the draft edits and

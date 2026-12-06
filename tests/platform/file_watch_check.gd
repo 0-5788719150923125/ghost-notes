@@ -9,6 +9,8 @@ extends "res://tests/check_case.gd"
 ## - Two watchers of one file are each told; one that stops watching is not; one that is freed is dropped, and a file nobody
 ##   watches any more is no longer looked at.
 ## - The same watcher asking twice is told once.
+## - A change in the same second as the last (the disk's times are whole seconds): told at once where its size moved; where it did
+##   not, told once that second has settled, and no more after (the control: not told before it settles).
 ## Control: a change made while nobody watches is not told to a watcher that comes after it.
 ##
 ## Writes only under the repo's dist/ (a scratch folder, removed at the end).
@@ -71,14 +73,46 @@ func _initialize() -> void:
 	_ok(w3.told.is_empty(), "control: a change made before watching was told")
 	FileWatch.unwatch("", w3)
 
+	_same_second(a)
 	Files.remove_tree(root)
 	print("file_watch_check: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ALL OK"))
 	quit(1 if _fails > 0 else 0)
 
 
+## Changes to [param path] within one second: one that moves its size, then one that does not.
+func _same_second(path: String) -> void:
+	# begun just after a second turns, so the writes (a few milliseconds) share it
+	while fmod(Time.get_unix_time_from_system(), 1.0) > 0.3:
+		OS.delay_msec(20)
+	Files.write_text(path, "first")
+	var w := Watcher.new()
+	FileWatch.watch(path, w, w.on)
+	var mt := FileAccess.get_modified_time(path)
+	Files.write_text(path, "second words")
+	FileWatch.look()
+	_ok(w.told.size() == 1, "a change in the same second whose size moved is told at once (%s)" % [w.told])
+	Files.write_text(path, "third words!")
+	FileWatch.look()
+	if FileAccess.get_modified_time(path) != mt:
+		print("  the writes crossed a second: the settling is not exercised")
+		FileWatch.unwatch("", w)
+		return
+	_ok(w.told.size() == 1, "THE CONTROL: one of the same size in that second is not told yet")
+	var waited := 0
+	while w.told.size() == 1 and waited < 5000:
+		OS.delay_msec(100)
+		waited += 100
+		FileWatch.look()
+	_ok(w.told.size() == 2, "...and is told once that second has settled (%d ms)" % waited)
+	OS.delay_msec(300)
+	FileWatch.look()
+	_ok(w.told.size() == 2, "settled, it is told no more")
+	FileWatch.unwatch("", w)
+
+
 ## [param path] written again with a modified time later than the one it had (the disk's times are whole seconds).
 func _touch(path: String, text: String) -> void:
-	var was := FileWatch.stamp(path)
-	while FileWatch.stamp(path) == was:
+	var was := FileAccess.get_modified_time(path)
+	while FileAccess.get_modified_time(path) == was:
 		OS.delay_msec(250)
 		Files.write_text(path, text)

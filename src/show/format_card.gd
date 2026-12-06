@@ -54,7 +54,7 @@ var _frame_pick: OptionButton
 var _forms := {}            # a shared row's tag -> the form drawing its rows ([constant ROWS])
 var _film_list: VBoxContainer
 var _film_status: Label
-var _film_cutting := -1     # windows being cut last frame, so the status line only changes on change
+var _film_cutting := -1     # windows being cut when last told, so the status line only changes on change
 var _film_dialog: FileDialog = null
 var _waiting: Label         # what a format the note cannot have is waiting for
 ## Rows only some formats use, by the `uses` tag they answer to ([member Format.REGISTRY]).
@@ -353,10 +353,6 @@ func own() -> Control:
 	return _own
 
 
-func _process(_delta: float) -> void:
-	_pump_films()
-
-
 func _tag(feature: String, row: Control) -> void:
 	(_format_rows.get_or_add(feature, []) as Array).append(row)
 
@@ -573,6 +569,7 @@ func _build_films() -> void:
 	_film_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_film_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(_film_status)
+	Films.follow(_say_films)
 
 	_shared_form("films", box)
 	_refresh_films()
@@ -653,11 +650,8 @@ func _start_film_import(source: String) -> void:
 	_refresh_films()
 
 
-## Polled from _process: a window cut is a subprocess, so something with a frame must notice it finished.
-## A film panel does the same while it is live, which between them covers every moment one is awaited.
-func _pump_films() -> void:
-	Films.pump()
-	# The status line follows the cutting rather than a one-shot import.
+## The status line following the cutting ([method Films.follow]: told as each window's cut starts and ends).
+func _say_films() -> void:
 	if _film_status == null or not is_instance_valid(_film_status):
 		return
 	var cutting := 0

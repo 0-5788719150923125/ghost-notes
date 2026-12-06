@@ -64,15 +64,15 @@ func _storyboard() -> void:
 	_ok(starts_ok, "each group starts where the Director's schedule starts its entry")
 	var first: Dictionary = groups[0]
 	var blue: Dictionary = {}
-	for l in first["lanes"]:
+	for l: Variant in first["lanes"]:
 		if String(l["id"]) == "blue":
 			blue = l
 	var arrive: Dictionary = {}
-	for it in blue.get("items", []):
+	for it: Variant in blue.get("items", []):
 		if String((it as Dictionary).get("label", "")) == "arrive":
 			arrive = it
 	var written: Dictionary = {}
-	for sp in seq[0]["track"]["spans"]:
+	for sp: Variant in seq[0]["track"]["spans"]:
 		if String((sp as Dictionary).get("action", "")) == "arrive":
 			written = sp
 	var scale := float(first["length"]) / float(seq[0]["track"]["nominal"])
@@ -87,9 +87,9 @@ func _storyboard() -> void:
 	var all_verbs := true
 	var flags_seek := true
 	var spans := 0
-	for g in groups:
-		for l in g["lanes"]:
-			for it in l["items"]:
+	for g: Variant in groups:
+		for l: Variant in g["lanes"]:
+			for it: Variant in l["items"]:
 				var written_at: Variant = DataPath.at(raw, it["source"])
 				# a flag ([StageKeys]) is a key of the track's, on the `time` engine: seekable
 				if (it["source"] as Array).has("keys"):
@@ -124,7 +124,7 @@ func _episode() -> void:
 	var beat1: Dictionary = groups[1]
 	var sponge: Dictionary = {}
 	var words: Dictionary = {}
-	for l in beat1["lanes"]:
+	for l: Variant in beat1["lanes"]:
 		if String(l["id"]) == "sponge":
 			sponge = (l["items"] as Array)[0]
 		if String(l["id"]) == "words":

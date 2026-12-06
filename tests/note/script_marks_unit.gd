@@ -50,15 +50,15 @@ func _ok(cond: bool, msg: String) -> void:
 
 
 func _registry_shape() -> void:
-	for k in ScriptMarks.REGISTRY:
+	for k: Variant in ScriptMarks.REGISTRY:
 		var e: Dictionary = ScriptMarks.REGISTRY[k]
-		for f in ["label", "group", "blurb", "before", "fill", "after", "line", "modes", "pattern"]:
+		for f: Variant in ["label", "group", "blurb", "before", "fill", "after", "line", "modes", "pattern"]:
 			_ok(e.has(f), "%s has no `%s`" % [k, f])
 		_ok(ScriptMarks.GROUPS.has(e.get("group", "")), "%s names an unknown group" % k)
 		_ok(String(e.get("line", "")) in ["", "own", "start"], "%s has an unknown line rule" % k)
-		for m in e.get("modes", []):
+		for m: Variant in e.get("modes", []):
 			_ok(m in ["generative", "table", "song"], "%s names an unknown mode %s" % [k, m])
-		for m in e.get("blurbs", {}):
+		for m: Variant in e.get("blurbs", {}):
 			_ok((e["modes"] as Array).has(m) and not String(e["blurbs"][m]).is_empty(),
 				"%s words itself for %s, a panel it is not offered in" % [k, m])
 		_ok(String(e.get("within", "")) in ["", "deck"], "%s names an unknown `within`" % k)
@@ -69,7 +69,7 @@ func _registry_shape() -> void:
 		"the per-mode palettes are not what they should be")
 	# ...and so has a brief: its own marks, and none that need a page or a tablet
 	var cards := ScriptMarks.for_mode("table")
-	for k in ["speaker", "deck", "card", "suit", "note", "macro", "hesitation", "delivery"]:
+	for k: Variant in ["speaker", "deck", "card", "suit", "note", "macro", "hesitation", "delivery"]:
 		_ok(cards.has(k), "a Cards brief is not offered `%s`" % k)
 	for k in cards:
 		_ok(not String(ScriptMarks.REGISTRY[k]["group"]) in ["pictures", "tablet", "pronunciation"],
@@ -81,7 +81,7 @@ func _registry_shape() -> void:
 
 ## The color is a claim too: the highlight pattern must find the whole example, on a line of its own inside prose.
 func _patterns_match_examples() -> void:
-	for k in ScriptMarks.REGISTRY:
+	for k: Variant in ScriptMarks.REGISTRY:
 		var e: Dictionary = ScriptMarks.REGISTRY[k]
 		var ex := ScriptMarks.example(k)
 		var doc := "Some prose before.\n\n%s%s\n\nSome prose after." % [
@@ -100,10 +100,10 @@ func _patterns_match_examples() -> void:
 ## {word: its acts, comma-joined} for every token of [param chunks] ([DeliveryBank]): "" for a word with none.
 func _acts_of(chunks: Array) -> Dictionary:
 	var out := {}
-	for c in chunks:
-		for tok in (c as Dictionary)["tokens"]:
+	for c: Variant in chunks:
+		for tok: Variant in (c as Dictionary)["tokens"]:
 			var names := PackedStringArray()
-			for a in (tok as Dictionary).get("acts", []):
+			for a: Variant in (tok as Dictionary).get("acts", []):
 				names.append(String(a[0]))
 			out[String((tok as Dictionary)["text"])] = ",".join(names)
 	return out
@@ -112,8 +112,8 @@ func _acts_of(chunks: Array) -> Dictionary:
 ## {word: its axis values} for every token of [param chunks] that a delivery moves.
 func _xs_of(chunks: Array) -> Dictionary:
 	var out := {}
-	for c in chunks:
-		for tok in (c as Dictionary)["tokens"]:
+	for c: Variant in chunks:
+		for tok: Variant in (c as Dictionary)["tokens"]:
 			if (tok as Dictionary).has("x"):
 				out[String((tok as Dictionary)["text"])] = (tok as Dictionary)["x"]
 	return out
@@ -121,7 +121,7 @@ func _xs_of(chunks: Array) -> Dictionary:
 
 func _kinds(d: Dictionary) -> Array:
 	var out := []
-	for a in d["actions"]:
+	for a: Variant in d["actions"]:
 		out.append(String(a["kind"]))
 	return out
 
@@ -129,7 +129,7 @@ func _kinds(d: Dictionary) -> Array:
 ## How a dispatch desk's tablet reaches each of its pages, in order.
 func _hows(d: Dictionary) -> Array:
 	var out := []
-	for a in d["actions"]:
+	for a: Variant in d["actions"]:
 		if String(a["kind"]) == "page":
 			out.append(String(a["how"]))
 	return out
@@ -138,7 +138,7 @@ func _hows(d: Dictionary) -> Array:
 ## The proof: each example, read by the parser of record. A key missing from this match fails, so a new entry cannot
 ## ship unverified.
 func _parsers_agree() -> void:
-	for k in ScriptMarks.REGISTRY:
+	for k: Variant in ScriptMarks.REGISTRY:
 		var e: Dictionary = ScriptMarks.REGISTRY[k]
 		var ex := ScriptMarks.example(k)
 		var fill := String(e["fill"])
@@ -177,11 +177,11 @@ func _parsers_agree() -> void:
 				var made := ReadingPlan.make(text + "\n", "",
 					{"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
 				var shown := ""
-				for c in made:
-					for w in (c as Dictionary)["words"]:
+				for c: Variant in made:
+					for w: Variant in (c as Dictionary)["words"]:
 						shown += String((w as Dictionary)["text"]) + " "
 				var page := ""
-				for blk in Manuscript.blocks(text + "\n"):
+				for blk: Variant in Manuscript.blocks(text + "\n"):
 					page += String((blk as Dictionary).get("text", ""))
 				_ok(not said.has("lean") and said.has("closer") and not shown.contains("lean") and shown.contains("closer")
 						and not page.contains("lean") and page.contains("closer"),
@@ -194,14 +194,14 @@ func _parsers_agree() -> void:
 			"inflect":
 				# the words it wraps carry its act to the voice - none on every word, rise on the last - the words round it
 				# nothing (the control), spaced or not, and no sentinel is spoken or shown
-				for form in [ex, ex.replace("-->A", "--> A").replace("?<!", "? <!"), ex.replace(": none", ": rise")]:
+				for form: String in [ex, ex.replace("-->A", "--> A").replace("?<!", "? <!"), ex.replace(": none", ": rise")]:
 					var kind := "rise" if form.contains("rise") else "none"
 					var made := ReadingPlan.make("They left. %s Then what?\n" % form, "",
 						{"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
 					var got := _acts_of(made)
 					var shown := ""
-					for c in made:
-						for w in (c as Dictionary)["words"]:
+					for c: Variant in made:
+						for w: Variant in (c as Dictionary)["words"]:
 							shown += String((w as Dictionary)["text"]) + " "
 					var want_am := kind if kind == "none" else ""
 					_ok(got.get("am", "") == want_am and got.get("i", "") == want_am and got.get("fired", "") == kind,
@@ -221,7 +221,7 @@ func _parsers_agree() -> void:
 				_ok(desk_said.get("fired", "") == "none" and desk_said.get("go", "x") == "",
 					"a dispatch desk drops the words an inflection mark wraps on a line of its own (%s)" % str(desk_said))
 				var letter := ""
-				for b in LetterScript.blocks(own):
+				for b: Variant in LetterScript.blocks(own):
 					if String((b as Dictionary)["kind"]) == "para":
 						letter += String((b as Dictionary)["text"])
 				_ok(letter.contains("Am I fired?"), "a letter drops the words an inflection mark wraps on a line of its own")
@@ -240,19 +240,19 @@ func _parsers_agree() -> void:
 						and got.get("five", "x") == "" and got.get("frog", "x") == "",
 					"%s does not reach its word alone (%s)" % [ex, str(got)])
 				var shown := ""
-				for c in made:
-					for w in (c as Dictionary)["words"]:
+				for c: Variant in made:
+					for w: Variant in (c as Dictionary)["words"]:
 						shown += String((w as Dictionary)["text"]) + " "
 				_ok(not shown.contains("[") and not shown.contains("{") and shown.contains("and"),
 					"%s is captioned as written (%s)" % [ex, shown])
 				var page := ""
-				for blk in Manuscript.blocks("A frog, %s five arrows.\n" % ex):
+				for blk: Variant in Manuscript.blocks("A frog, %s five arrows.\n" % ex):
 					page += String((blk as Dictionary).get("text", ""))
 				_ok(page == "A frog, and five arrows.", "%s reached the page as written (%s)" % [ex, page])
 				_ok(Manuscript.unspoken("A frog, %s five." % ex) == "A frog, and five.", "%s survives into a reading of no marks"
 					% ex)
 				var letter := ""
-				for blk in LetterScript.blocks("A frog, %s five arrows.\n" % ex):
+				for blk: Variant in LetterScript.blocks("A frog, %s five arrows.\n" % ex):
 					if String((blk as Dictionary)["kind"]) == "para":
 						letter += String((blk as Dictionary)["text"])
 				_ok(not letter.contains("{") and Manuscript.unspoken(letter).contains("and five"),
@@ -305,7 +305,7 @@ func _parsers_agree() -> void:
 			"redirect":
 				var d := WebScript.parse("<!-- url: a.test -->\n\n[Go](b.test)\n\n%s\n<!-- url: b.test -->\n\nThere.\n" % ex)
 				var hops := []
-				for a in d["actions"]:
+				for a: Dictionary in d["actions"]:
 					if a["kind"] == "link":
 						hops = a.get("hops", [])
 				_ok(hops.size() == WebScript.REDIRECT_HOPS, "a redirect mark sends the tap through no hops")
@@ -320,7 +320,7 @@ func _parsers_agree() -> void:
 				var pre := "<!-- landscape -->\n" if k == "portrait" else ""
 				var d := WebScript.parse("<!-- url: a.test -->\n%s%s\n\nText.\n" % [pre, ex])
 				var to := -1
-				for a in d["actions"]:
+				for a: Variant in d["actions"]:
 					if a["kind"] == "rotate":
 						to = int(a["to"])
 				_ok(to == (1 if k == "landscape" else 0), "%s does not turn to %s" % [k, k])
@@ -330,7 +330,7 @@ func _parsers_agree() -> void:
 			"filler":
 				var d := WebScript.parse("<!-- url: a.test -->\n\nText.\n\n%s\n" % ex)
 				var n := 0
-				for b in (d["pages"][0]["blocks"] as Array):
+				for b: Variant in (d["pages"][0]["blocks"] as Array):
 					if b["kind"] == "filler":
 						n += int(b["n"])
 				_ok(n == int(fill), "a filler mark does not put %s stories in" % fill)
@@ -338,22 +338,24 @@ func _parsers_agree() -> void:
 				var d := WebScript.parse("<!-- url: a.test -->\n\n# Thread\n\n%s\n\nIts body.\n" % ex)
 				var bl: Array = d["pages"][0]["blocks"]
 				_ok(bl.size() == 3 and String(bl[1]["kind"]) == "post" and String(bl[1]["who"]) == "nightlog"
-					and int(bl[2].get("post", 0)) == int(bl[1]["n"]), "a post mark makes no post, or its body is not its own")
+					and int((bl[2] as Dictionary).get("post", 0)) == int(bl[1]["n"]),
+						"a post mark makes no post, or its body is not its own")
 				_ok(not String(d["speakable"]).contains("nightlog"), "a post's author is read aloud")
 			"pager":
 				var d := WebScript.parse("<!-- url: a.test -->\n\n# Board\n\n%s\n" % ex)
 				var tp := WebPage.new()
 				tp.build(d, 0, 1200.0, 3000.0)
 				var pages := -1
-				for it in tp.items:
+				for it: Variant in tp.items:
 					if String((it as Dictionary)["kind"]) == "pager":
 						pages = int((it as Dictionary)["pages"])
 				_ok(pages == int(fill), "a pager mark sets no pager of %s pages (%d)" % [fill, pages])
 			"nav":
 				var d := WebScript.parse("<!-- url: a.test -->\n%s\n\n# Site\n" % ex)
-				_ok((d["pages"][0].get("nav", PackedStringArray()) as PackedStringArray).size() == 4, "a nav mark names no menu")
+				_ok(((d["pages"][0] as Dictionary).get("nav", PackedStringArray()) as PackedStringArray).size() == 4,
+					"a nav mark names no menu")
 				var desk := DispatchScript.parse("<!-- speaker: Control -->\n\n<!-- tablet -->\n\n```page\nurl: a.test\nnav: %s\n\n# Site\n```\n\n<!-- /tablet -->\n\nDone.\n" % fill)
-				_ok((desk["tablet"]["pages"][0].get("nav", PackedStringArray()) as PackedStringArray).size() == 4,
+				_ok(((desk["tablet"]["pages"][0] as Dictionary).get("nav", PackedStringArray()) as PackedStringArray).size() == 4,
 					"a page fence's nav: line names no menu on a dispatch desk's tablet")
 			"timestamp":
 				var t := Manuscript.mark_timestamp_pauses(ex + "The subject was moved.")
@@ -375,10 +377,10 @@ func _parsers_agree() -> void:
 					_ok(String(imgs[0]["placement"]) == want,
 						"%s is placed %s, not %s" % [k, imgs[0]["placement"], want])
 					if k == "image_left":
-						_ok(String(imgs[0].get("side", "")) == "left", "a left pin is not left")
+						_ok(String((imgs[0] as Dictionary).get("side", "")) == "left", "a left pin is not left")
 			"phonetic":
 				var ws: Array = Phonemes.parse("The %s sat." % ex)[0]
-				_ok(ws.size() == 3 and bool(ws[1].get("literal", false))
+				_ok(ws.size() == 3 and bool((ws[1] as Dictionary).get("literal", false))
 						and (ws[1]["phones"] as Array) == ["K", "AE", "T"],
 					"an inline pronunciation is not read as its phonemes")
 			"say":
@@ -431,9 +433,10 @@ func _parsers_agree() -> void:
 					"a pre-chorus does not play as a bridge, or a hook as a chorus, each named as written: %s" % str(named))
 			"instrumental":
 				var secs := Lyrics.parse("<!-- intro: 2 -->\n<!-- verse -->\nWelcome\n%s\n<!-- chorus -->\nError me found\n<!-- ending -->\n" % ex)
-				var before: Array = secs[1].get("before", []) if secs.size() == 2 else []
-				var after: Array = secs[1].get("after", []) if secs.size() == 2 else []
-				_ok(secs.size() == 2 and (secs[0].get("before", []) as Array).size() == 1 and int(secs[0]["before"][0]["bars"])
+				var before: Array = (secs[1] as Dictionary).get("before", []) if secs.size() == 2 else []
+				var after: Array = (secs[1] as Dictionary).get("after", []) if secs.size() == 2 else []
+				_ok(secs.size() == 2 and ((secs[0] as Dictionary).get("before", []) as Array).size() == 1
+					and int(secs[0]["before"][0]["bars"])
 					== 2
 						and before.size() == 1 and String(before[0]["kind"]) == "break" and int(before[0]["bars"]) == 8
 						and after.size() == 1 and String(after[0]["kind"]) == "outro" and int(after[0]["bars"])
@@ -456,7 +459,7 @@ func _parsers_agree() -> void:
 				var ws: Array = Phonemes.parse("A %s word." % ex)[0]
 				var lit := false
 				var spoken := PackedStringArray()
-				for w in ws:
+				for w: Dictionary in ws:
 					spoken.append(String(w["text"]))
 					if int(w.get("emph", 0)) & want:
 						lit = true
@@ -472,7 +475,7 @@ func _parsers_agree() -> void:
 					"")["body"]).contains("And this"),
 					"a note with no unread line is cut")
 				var printed := ""
-				for blk in Manuscript.blocks(Manuscript.unread_part(src)):
+				for blk: Variant in Manuscript.blocks(Manuscript.unread_part(src)):
 					printed += String((blk as Dictionary).get("text", ""))
 				_ok(printed.contains("Not this") and not printed.contains("unread"),
 					"the unread part is not what follows the line")
@@ -494,7 +497,7 @@ func _parsers_agree() -> void:
 					"a delivery mark is read aloud")
 				var b := Manuscript.blocks("Before.\n%s\nAfter.\n" % ex)
 				var shown := ""
-				for blk in b:
+				for blk: Variant in b:
 					shown += String((blk as Dictionary).get("text", ""))
 				_ok(not shown.contains("excited"), "a delivery mark reached the page")
 				var told := _xs_of(ReadingPlan.make("Calm here.\n\n%s\nThis goes up and up and up.\n\nCalm again, and on and on, and later still at home." % ex, "", {"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array)
@@ -553,8 +556,8 @@ func _cards_brief() -> void:
 	# (what the voice makes of a level is the reading panel's and the host's: multi_voice_check's
 	# "a word leaned on is sent leaned on", hosts/voice/test_expression.py's "bold leans harder")
 	var levels := {}
-	for sentence in Phonemes.parse(two):
-		for w in sentence:
+	for sentence: Variant in Phonemes.parse(two):
+		for w: Dictionary in sentence:
 			if int(w.get("emph", 0)) != 0:
 				levels[String(w["text"]).to_lower()] = int(w["emph"])
 	_ok(levels.size() == 2 and int(levels.get("never", 0)) == TextNorm.EMPH_I and int(levels.get("must", 0)) == TextNorm.EMPH_B,
@@ -574,7 +577,7 @@ func _cards_brief() -> void:
 	var deck := ScriptMarks.color_of("card")
 	var l1 := hl.get_line_syntax_highlighting(1)
 	_ok(l1.has(0) and (l1[0]["color"] as Color).is_equal_approx(plain), "a list outside the deck is colored as cards: %s" % l1)
-	for i in [3, 4, 5]:
+	for i: Variant in [3, 4, 5]:
 		var l := hl.get_line_syntax_highlighting(i)
 		_ok(l.has(0) and (l[0]["color"] as Color).is_equal_approx(deck), "line %d of the deck is not colored as the deck: %s"
 			% [i, l])
@@ -595,7 +598,7 @@ func _song_marks() -> void:
 		and not offered.has("speaker"), "a song's editor does not offer a song's marks: %s" % str(offered))
 	var secs := Lyrics.parse("# A title\n\n<!-- verse -->\n<!-- a note -->\nWelcome random user\n<!-- a note that\nruns over lines -->\nTo my soliloquy\n")
 	var sung := PackedStringArray()
-	for l in Lyrics.lines_of(secs):
+	for l: Variant in Lyrics.lines_of(secs):
 		sung.append(String(l["text"]))
 	_ok(sung == PackedStringArray(["Welcome random user", "To my soliloquy"]),
 		"a heading or a note to self is sung in a song: %s" % str(sung))
@@ -609,8 +612,8 @@ func _song_marks() -> void:
 
 
 func _stressed(text: String, word: String) -> bool:
-	for sentence in Phonemes.parse(Manuscript.unspoken(text)):
-		for w in sentence:
+	for sentence: Variant in Phonemes.parse(Manuscript.unspoken(text)):
+		for w: Dictionary in sentence:
 			if String(w["text"]).to_lower().begins_with(word) and int(w.get("emph", 0)) != 0:
 				return true
 	return false
@@ -618,8 +621,8 @@ func _stressed(text: String, word: String) -> bool:
 
 func _words(text: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	for s in Phonemes.parse(text):
-		for w in s:
+	for s: Variant in Phonemes.parse(text):
+		for w: Variant in s:
 			out.append(String(w["text"]))
 	return out
 
@@ -713,7 +716,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var d := DispatchScript.parse(head + call
 				+ "\n\n<!-- speaker: Aisle -->\n\nHello?\n\n<!-- speaker: Control -->\n\nGo.\n\n" + end + tail)
 			var kinds: Array = []
-			for a in d["actions"]:
+			for a: Variant in d["actions"]:
 				kinds.append(String(a["kind"]))
 			var sp := String(d["speakable"])
 			_ok(kinds == ["call", "hang_up"] and String(d["actions"][0]["how"]) == "dial"
@@ -777,7 +780,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 				and String(sea["storm"]) == "surf", "a static's seconds or its storm are not read")
 		"print":
 			var d := DispatchScript.parse(head + "```terminal\ntype: LOGGED.\n```\n\n" + ex + tail)
-			var a: Dictionary = d["actions"].back()
+			var a: Dictionary = (d["actions"] as Array).back()
 			_ok(String(a["kind"]) == "print" and Array(a["lines"]).has("LOGGED."), "a print does not print what was typed")
 		"sleep", "screen_off", "look", "lift", "switch", "live":
 			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
@@ -808,7 +811,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
 			var clips := 0
-			for im in ScreensPart.pictures_in(ex):
+			for im: Variant in ScreensPart.pictures_in(ex):
 				if (im as Dictionary).has("clip"):
 					clips += 1
 			_ok(String(a["kind"]) == "picture" and String(a["screen"]) == "tv" and String(a.get("clip", "")) == "dog.webm"
@@ -839,7 +842,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 				+ (ex if k == "tablet_end" else "<!-- /tablet -->")
 			var d := DispatchScript.parse(head + body + tail)
 			var kinds: Array = []
-			for x in d["actions"]:
+			for x: Variant in d["actions"]:
 				kinds.append(String((x as Dictionary)["kind"]))
 			_ok(kinds == ["tablet", "page", "tablet"] and (d["warnings"] as PackedStringArray).is_empty()
 				and (d["pages"] as Array).size() == 1
@@ -922,7 +925,7 @@ func _letter_mark(k: String, ex: String) -> void:
 		"thought":
 			var d := LetterScript.parse("Written first.\n\n%s\n\nWritten after.\n" % ex)
 			var written := ""
-			for a in d["actions"]:
+			for a: Dictionary in d["actions"]:
 				written += String(a.get("text", "")) + " "
 			_ok(not written.contains("fine") and written.contains("first") and (d["spoken"] as PackedStringArray).has("fine")
 				and (d["spans"] as Array).size() == 1 and String(d["spans"][0]["kind"]) == "thought",
@@ -930,32 +933,33 @@ func _letter_mark(k: String, ex: String) -> void:
 		"strike":
 			var d := LetterScript.parse("Kept.\n\nCrossed out.\n\n%s\n" % ex)
 			var of := -1
-			for a in d["actions"]:
+			for a: Variant in d["actions"]:
 				if String(a["kind"]) == "strike":
 					of = int(a["of"])
 			_ok(of >= 0 and String(d["actions"][of]["text"]) == "Crossed out.", "a strike crosses out the wrong line")
 		"struck":
 			var d := LetterScript.parse("It looks like %s mourning.\n" % ex)
 			var st: Dictionary = {}
-			for a in d["actions"]:
+			for a: Variant in d["actions"]:
 				if String(a["kind"]) == "strike":
 					st = a
 			_ok(not st.is_empty() and st.has("x1") and String(d["actions"][int(st["of"])]["text"]).ends_with("morning")
-				and bool(d["actions"].back().get("cont", false)) and (d["spoken"] as PackedStringArray).has("morning")
+				and bool(((d["actions"] as Array).back() as Dictionary).get("cont", false))
+					and (d["spoken"] as PackedStringArray).has("morning")
 				and not String(d["speakable"]).contains("struck"),
 				"struck words are not written, said and crossed out alone, the words after them beside them")
 		"color":
 			var d := LetterScript.parse("Before %s after.\n" % ex)
 			var swap: Dictionary = {}
-			for a in d["actions"]:
+			for a: Variant in d["actions"]:
 				if String(a["kind"]) == "swap":
 					swap = a
-			_ok(Array(d["pens"]) == ["", "red"] and not swap.is_empty() and String(d["actions"].back()["ink"]) == "red"
+			_ok(Array(d["pens"]) == ["", "red"] and not swap.is_empty() and String((d["actions"] as Array).back()["ink"]) == "red"
 				and not String(d["speakable"]).contains("color"),
 				"an ink mark does not change the pen there, or is read aloud")
 		"unspoken":
 			var d := LetterScript.parse("Said.\n\n%s\n" % ex)
-			var line: Dictionary = d["actions"].back()
+			var line: Dictionary = (d["actions"] as Array).back()
 			_ok(String(line["text"]) == "Dear Ink," and int(line["span"]) == 0
 				and not String(d["speakable"]).contains("Dear"), "an unspoken line is said, or not written")
 			var inline := LetterScript.parse("I said %s goodbye.\n" % ex)
@@ -980,14 +984,14 @@ func _letter_mark(k: String, ex: String) -> void:
 				"a timed sketch is not a page's sketch, or is handed to the painter")
 		"point":
 			var d := LetterScript.parse("<!-- sketch: a dot -->\n\nA dot.\n\n%s *That one.*\n" % ex, 1, svgs)
-			var pt: Dictionary = d["actions"].back()
+			var pt: Dictionary = (d["actions"] as Array).back()
 			_ok(String(pt["kind"]) == "point" and String(pt["part"]) == "the-dot"
 				and String(d["actions"][int(pt["of"])]["kind"]) == "draw" and int(pt["after"]) == 2,
 				"a point does not go to the part of the sketch it names")
 			_ok(not String(d["speakable"]).contains("point"), "a point is read aloud")
 		"tap":
 			var d := LetterScript.parse("One.\n\n%s\n\n*Two.*\n" % ex)
-			_ok(String(d["actions"].back()["kind"]) == "tap" and String(d["speakable"]).contains("action-hold"),
+			_ok(String((d["actions"] as Array).back()["kind"]) == "tap" and String(d["speakable"]).contains("action-hold"),
 				"a tap is not the pen's, or the voice does not wait for it")
 		"image_end":
 			var d := LetterScript.parse("<!-- image (full): a street -->\n\nUnder it.\n\n%s\n\nAfter it.\n" % ex)
@@ -1001,5 +1005,5 @@ func _letter_mark(k: String, ex: String) -> void:
 				"a still does not hold from its mark to the next written line")
 		"new_page":
 			var d := LetterScript.parse("One.\n\n%s\n\nTwo.\n" % ex)
-			_ok(bool(d["actions"].back()["turn"]) and int(d["actions"].back()["page"]) == 1,
+			_ok(bool((d["actions"] as Array).back()["turn"]) and int((d["actions"] as Array).back()["page"]) == 1,
 				"a new page mark does not turn the page")

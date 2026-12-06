@@ -41,7 +41,7 @@ func _reads() -> void:
 	var m := DiceNotation.roll("2d6+1d4-1", 7)
 	_check(bool(m["ok"]) and (m["thrown"] as Array).size() == 3, "terms add, and three bodies are thrown")
 	var sum := 0
-	for g in m["groups"]:
+	for g: Variant in m["groups"]:
 		sum += int((g as Dictionary)["sum"])
 	_check(int(m["total"]) == sum - 1, "a term is added and a modifier taken away")
 	_check(int(DiceNotation.roll("8d6", 3)["natural"]) == 0, "a handful has no natural")
@@ -71,7 +71,7 @@ func _buckets() -> void:
 	_check(bool(r["ok"]) and bool(r["counted"]), "a bucket counts")
 	var g: Dictionary = (r["groups"] as Array)[0]
 	var hits := 0
-	for v in g["rolled"]:
+	for v: Variant in g["rolled"]:
 		if int(v) >= 3:
 			hits += 1
 	_check(int(r["successes"]) == hits, "successes are the dice at the target or better")
@@ -81,7 +81,7 @@ func _buckets() -> void:
 	_check((over["thrown"] as Array).size() >= 6, "an exploding die throws at least what was asked")
 	var rr := DiceNotation.roll("10d6r1", 9)
 	_check((rr["thrown"] as Array).size() >= 10, "a reroll throws what was rerolled too")
-	for v in ((rr["groups"] as Array)[0] as Dictionary)["rolled"]:
+	for v: Variant in ((rr["groups"] as Array)[0] as Dictionary)["rolled"]:
 		_check(int(v) >= 1 and int(v) <= 6, "a rerolled die is still a die")
 
 
@@ -101,7 +101,7 @@ func _printed() -> void:
 	var f := DiceNotation.roll("4dF", 4)
 	_check(bool(f["ok"]), "fudge dice read")
 	_check(absi(int(f["total"])) <= 4, "fudge dice add their printed numbers")
-	for t in f["thrown"]:
+	for t: Variant in f["thrown"]:
 		_check(int((t as Dictionary)["shape"]) == 6, "a fudge die is a six")
 	var s := DiceNotation.roll("2d6[skull,sword,sword,shield,shield,blank]", 8)
 	_check(bool(s["ok"]) and (s["labels"] as PackedStringArray).size() == 2, "printed faces come back by name")
@@ -146,7 +146,7 @@ func _fair() -> void:
 static func _chi(counts: Array, n: int) -> float:
 	var want := float(n) / float(counts.size())
 	var out := 0.0
-	for c in counts:
+	for c: Variant in counts:
 		out += pow(float(c) - want, 2.0) / want
 	return out
 
@@ -158,6 +158,6 @@ static func _limit(k: int) -> float:
 
 
 func _refuses() -> void:
-	for bad in ["", "banana", "1d7", "0d6", "1d20++2", "90d6", "1d20 2d6"]:
+	for bad: Variant in ["", "banana", "1d7", "0d6", "1d20++2", "90d6", "1d20 2d6"]:
 		var r := DiceNotation.roll(bad, 1)
 		_check(not bool(r["ok"]) and not String(r["error"]).is_empty(), "\"%s\" is refused in words" % bad)

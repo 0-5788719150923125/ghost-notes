@@ -36,12 +36,12 @@ func _init() -> void:
 	_events(ep, "say:intro", e1)
 	_events(ep, "say:1", e1
 		+ [{"id": 3, "kind": "picture", "name": "The wheel", "looks": "the wheel turning, dark water", "shows": []}])
-	for st in ["plan", "say:intro", "say:1", "say:close"]:
+	for st: Variant in ["plan", "say:intro", "say:1", "say:close"]:
 		ep.note_made(st, "gate")
 	var p := TableProducer.new(ep, {"voices": ["Dell", "Bea"], "writer": "claude", "brief": "a game"})
 	_ok(p._make_script().is_empty() and ep.has("script"), "the script is put together")
 	ep.note_made("script", "gate")
-	for k in [1, 2]:
+	for k: Variant in [1, 2]:
 		var f := FileAccess.open(ep.file_of("image:page:%d" % k), FileAccess.WRITE)
 		f.store_string("page %d" % k)
 		f.close()
@@ -66,7 +66,7 @@ func _init() -> void:
 	_ok(ep.stale("script") and not ep.stale("image:page:1") and not ep.stale("image:page:2") and ep.changed_by_hand("say:1"),
 		"the fixture: the script stale, the pages fresh, a passage changed by a hand")
 	var stale_before := {}
-	for st in ep.steps():
+	for st: Variant in ep.steps():
 		stale_before[String(st)] = ep.stale(String(st))
 	var versions_before := ep.versions("say:intro").size()
 
@@ -101,7 +101,7 @@ func _init() -> void:
 	_ok(FileAccess.get_file_as_string(ep.take_file().get_basename() + ".json").contains("Bea"),
 		"the take's record is left to be said again")
 	var same := true
-	for st in ep.steps():
+	for st: Variant in ep.steps():
 		if ep.stale(String(st)) != bool(stale_before[String(st)]):
 			same = false
 			print("  %s was %s, now %s" % [st, stale_before[st], ep.stale(String(st))])

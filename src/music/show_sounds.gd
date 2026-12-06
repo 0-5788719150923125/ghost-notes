@@ -6,6 +6,10 @@ class_name ShowSounds
 ## so the card names no show. Making one again is its row's, on the Pipeline card (docs.py "one pipeline"). It is only ever a
 ## show's own subclass: one that does not say its sounds ([method sounds]) is reported.
 
+## Its sounds changed - one planned, made, begun or failed: whatever lists them reads them again ([MadeSounds]). Work begun or
+## ended is told by [WorkWatch] as well.
+signal changed
+
 static var _told := {}           # the scripts reported for not saying their sounds, once each
 
 

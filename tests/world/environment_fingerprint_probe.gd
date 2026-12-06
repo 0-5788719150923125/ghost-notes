@@ -37,7 +37,7 @@ func _process(_delta: float) -> bool:
 		return false
 	_ran = true
 	var sun := _sun_seed()
-	for host in ["desk:1", "desk:%d" % sun, "popup", "dispatch"]:
+	for host: Variant in ["desk:1", "desk:%d" % sun, "popup", "dispatch"]:
 		for i in SPECS.size():
 			var h: Dictionary = _mount(String(host))
 			_dress(h, Surroundings.sanitize(SPECS[i]))
@@ -118,7 +118,7 @@ func _fingerprint(h: Dictionary) -> PackedStringArray:
 	var m: Variant = h["m"]
 	var env: Environment = m._env
 	var w3: Node3D = m._root3
-	for k in ["background_color", "tonemap_mode", "tonemap_exposure", "tonemap_white", "ambient_light_color",
+	for k: Variant in ["background_color", "tonemap_mode", "tonemap_exposure", "tonemap_white", "ambient_light_color",
 		"ambient_light_energy",
 			"fog_enabled", "fog_density", "volumetric_fog_enabled", "volumetric_fog_density", "volumetric_fog_albedo",
 			"volumetric_fog_length", "volumetric_fog_emission", "volumetric_fog_anisotropy", "glow_enabled"]:
@@ -126,9 +126,9 @@ func _fingerprint(h: Dictionary) -> PackedStringArray:
 	out.append("env base exposure = %s" % _v(env.get_meta(Tonemaps.BASE_META, -1.0)))
 	# the shafts and beams, then the air, wherever under the world they were put
 	var roots := _env_roots(w3)
-	for kind in ["Rays", "Beams", "Air"]:
+	for kind: Variant in ["Rays", "Beams", "Air"]:
 		var found := 0
-		for n in roots:
+		for n: Variant in roots:
 			if String(roots[n]) == kind:
 				found += 1
 				_tree(n, 0, out, "%s %d" % [kind, found])
@@ -144,10 +144,10 @@ func _fingerprint(h: Dictionary) -> PackedStringArray:
 		out.append("dispatch lamp share = %s crack = %s/%s vis=%s candles = %s vis=%s receiver = %s"
 			% [_v(md._lamp_share), _v(md._crack_energy),
 			_v(md._crack.light_energy), md._crack.visible, _v(md._candles.light_energy), md._candles.visible,
-			_v(md._sounds.receiver_share if md._sounds != null else -1.0)])
+			_v(md._sounds.share("receiver") if md._sounds != null else -1.0)])
 		var keys: Array = md._set.rigs.keys()
 		keys.sort()
-		for k in keys:
+		for k: Variant in keys:
 			out.append("rig %s light scale = %s" % [k, _v((md._set.rigs[k] as PropRig).get("_light_scale"))])
 	else:
 		out.append("lamp vis=%s energy=%s" % [m._lamp.visible, _v(m._lamp.light_energy)])
@@ -208,7 +208,7 @@ func _tree(n: Node, depth: int, out: PackedStringArray, head: String) -> void:
 			var lv: Dictionary = n.get_meta(k)
 			var ks: Array = lv.keys()
 			ks.sort()
-			metas.append("levels=%s" % [ks.map(func(key) -> String: return "%s:%s" % [key, _v(float((lv[key] as Dictionary)["strength"]))])])
+			metas.append("levels=%s" % [ks.map(func(key: Variant) -> String: return "%s:%s" % [key, _v(float((lv[key] as Dictionary)["strength"]))])])
 	if not metas.is_empty():
 		line += " " + " ".join(metas)
 	out.append(line)
@@ -224,7 +224,7 @@ func _mat(m: Material) -> String:
 		var sm := m as ShaderMaterial
 		var parts := PackedStringArray(["shader:%d" % (sm.shader.code.hash() if sm.shader != null else 0)])
 		if sm.shader != null:
-			for u in sm.shader.get_shader_uniform_list():
+			for u: Variant in sm.shader.get_shader_uniform_list():
 				var un := String((u as Dictionary)["name"])
 				parts.append("%s=%s" % [un, _v(sm.get_shader_parameter(un))])
 		return "{%s}" % ", ".join(parts)
@@ -248,13 +248,13 @@ func _v(x: Variant) -> String:
 		return "[%s %s]" % [_v((x as AABB).position), _v((x as AABB).size)]
 	if x is Array or x is PackedFloat32Array or x is PackedVector3Array or x is PackedColorArray:
 		var parts := PackedStringArray()
-		for e in x:
+		for e: Variant in x:
 			parts.append(_v(e))
 		return "[%s]" % ", ".join(parts)
 	if x is Dictionary:
 		var ks: Array = (x as Dictionary).keys()
 		ks.sort()
-		return "{%s}" % ", ".join(ks.map(func(k) -> String: return "%s: %s" % [k, _v((x as Dictionary)[k])]))
+		return "{%s}" % ", ".join(ks.map(func(k: Variant) -> String: return "%s: %s" % [k, _v((x as Dictionary)[k])]))
 	if x is Texture2D:
 		return "tex %s" % _v(Vector2((x as Texture2D).get_size()))
 	if x is Object:

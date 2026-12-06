@@ -138,7 +138,7 @@ func _check_region() -> void:
 	var full := await _render(tex, MaskSession.EFFECT_REPAINT,
 		{"accent": 0.0, "stick": 0.0, "tint": 0.0, "con": 0.5,
 		 "region": Vector4(0.0, 0.0, 1.0, 1.0), "regsoft": 0.5})
-	for p in [Vector2i(1, 1), Vector2i(W - 2, 1), Vector2i(W / 2, H / 2), Vector2i(1, H - 2)]:
+	for p: Variant in [Vector2i(1, 1), Vector2i(W - 2, 1), Vector2i(W / 2, H / 2), Vector2i(1, H - 2)]:
 		_expect(_dist(full.get_pixel(p.x, p.y), Color(0, 0, 0)) < 0.16,
 			"a full-frame region left %s unpainted at (%d,%d) - the default box is "
 			% [_fmt(full.get_pixel(p.x, p.y)), p.x, p.y] + "vignetting")
@@ -146,7 +146,7 @@ func _check_region() -> void:
 	# The flush edge and the uniform interior: a box taken over the whole upper half must leave no band of
 	# the removed color at the top of the picture (row 0 specifically), a side flush with the frame's edge
 	# is not faded, and the default Region edge must not turn the box into a gradient.
-	for soft in [0.0, 0.5]:
+	for soft: Variant in [0.0, 0.5]:
 		var flush := await _render(tex, MaskSession.EFFECT_REPAINT,
 			{"accent": 0.0, "stick": 0.0, "tint": 0.0, "con": 0.5,
 			 "region": Vector4(0.0, 0.0, 1.0, 0.5), "regsoft": soft})
@@ -180,7 +180,7 @@ func _check_smoothing() -> void:
 	var tex := ImageTexture.create_from_image(img)
 	print("")
 	var widths := []
-	for soft in [0.0, 1.0]:
+	for soft: Variant in [0.0, 1.0]:
 		var got := await _render(tex, MaskSession.EFFECT_REPAINT,
 			{"accent": 0.0, "stick": 0.0, "tint": 0.0, "con": 0.5,
 			 "region": Vector4(0.0, 0.0, 1.0, 1.0), "regsoft": 0.0, "smooth": soft})

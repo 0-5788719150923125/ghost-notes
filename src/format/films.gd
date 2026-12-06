@@ -194,6 +194,7 @@ static func window_exists(clip: Dictionary, index: int) -> bool:
 ## Running window cuts, keyed by the window's path so two requests for one window are one ffmpeg
 ## process. Static because a window belongs to the clip, not to the panel that asked first.
 static var _jobs := {}
+static var _told: Array[Callable] = []     # told whenever a cut starts or ends ([method follow])
 
 
 ## Ask for a window. Returns true if it is already playable; false means "not yet", and a cut has been
@@ -235,14 +236,16 @@ static func request_window(clip: Dictionary, index: int) -> bool:
 	if pid <= 0:
 		return false
 	_jobs[dest] = pid
+	_hook(true)
+	_tell()
 	return false
 
 
-## Notice finished cuts. Call from anywhere with a frame: the film panel does while it is live, and the
-## Generative panel while an import is warming. Never blocks on a cut: the subprocess runs whether or not
-## anyone is pumping.
+## Notice finished cuts: run on every frame while a cut is out ([method _hook]), and callable from anywhere with a frame. Never
+## blocks on a cut: the subprocess runs whether or not anyone is pumping.
 static func pump() -> void:
 	if _jobs.is_empty():
+		_hook(false)
 		return
 	for dest: Variant in _jobs.keys():
 		var pid: int = int(_jobs[dest])
@@ -257,6 +260,31 @@ static func pump() -> void:
 		if FileAccess.file_exists(abs + ".part"):
 			Files.put_in_place(abs + ".part", abs)
 			_trim_cache(String(dest).get_base_dir())
+		_tell()
+	if _jobs.is_empty():
+		_hook(false)
+
+
+## [method pump] run on the main loop's every frame ([param on]), or no longer.
+static func _hook(on: bool) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or tree.process_frame.is_connected(pump) == on:
+		return
+	if on:
+		tree.process_frame.connect(pump)
+	else:
+		tree.process_frame.disconnect(pump)
+
+
+## [param on_change] called whenever a window's cut starts or ends, for as long as its object lives.
+static func follow(on_change: Callable) -> void:
+	_told.append(on_change)
+
+
+static func _tell() -> void:
+	_told = _told.filter(func(c: Callable) -> bool: return c.is_valid())
+	for c in _told:
+		c.call()
 
 
 ## Is a cut running for this clip right now? The UI says so rather than looking idle.

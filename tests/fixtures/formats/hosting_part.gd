@@ -14,7 +14,7 @@ func owns_bookend() -> bool:
 	return true
 
 
-func advance(_features, _delta: float, _bookend: float) -> void:
+func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	advanced += 1
 
 

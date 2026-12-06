@@ -251,6 +251,9 @@ signal persisted
 ## changed on the disk. Raised by whoever makes the note's episodes; a card that shows what an episode holds follows it.
 signal episode_changed
 
+## A test began or ended (the Voice card's, or a delivery's Lab's).
+signal testing_changed(on: bool)
+
 ## The scrub's settle: a drag on the transport's rail restarts the reading once it stops.
 var _seek_timer: Timer
 
@@ -262,6 +265,8 @@ func _ready() -> void:
 	layer = 10
 	DirAccess.make_dir_recursive_absolute(TAKE_DIR)
 	_block_cards[Things.KEY] = things
+	# (what the note sets on its pictures is kept here: one value wherever it is set)
+	Illustrations.use_store(things)
 	things.changed.connect(func(_t: String, _f: String, _p: String) -> void:
 		touch()
 		if not _things_due:
@@ -310,6 +315,7 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	Illustrations.let_go(things)
 	if _cast.keep != null:
 		_cast.keep.release()
 	_plans_finish()
@@ -408,7 +414,7 @@ func _build_panel() -> void:
 		# a show that names its episodes keeps the Script card's Episode: the picked one's title
 	if not publish.note_is_episode():
 		_writer.hand_field("episode", func() -> Variant: return publish.episode_title(),
-			func(t: String) -> String: return publish.name_episode(t))
+			func(t: String) -> String: return publish.name_episode(t), episode_changed)
 		# the rest are the note's: the Voice ([VoiceCard], the cast this panel reads), the Format, the
 		# Look, the bookends...
 	_note_cards(false)
@@ -425,8 +431,14 @@ func _build_panel() -> void:
 	_panel.add_card("props", "Props", &"format", "", PropsCard.BLURB).add_child(PropsCard.new(func() -> Array: return prop_sections, things))
 		# ...the timeline open, as a list ([TimelineList]): a card shown only while a timeline editor is open
 	_panel.add_card("timeline", "Timeline", &"picture", "", TimelineList.BLURB).add_child(TimelineList.new())
-	# ...and what is made for all of it, last of them: found in one place on every note
+	# ...and what is made for all of it, last of them: found in one place on every note, asked again as what it shows moves
 	_pipeline.put_on(_panel)
+	_pipeline.follow_note(_doc, things)
+	_pipeline.follow(Settings.changed)
+	_pipeline.follow(episode_changed, PipelineCard.EVERY)
+	_pipeline.follow(source_edited)
+	Illustrations.follow(_pipeline.owe.bind(PipelineCard.EVERY))
+	Films.follow(_pipeline.owe.bind(PipelineCard.EVERY))
 	# rows only some media use (the Ink) follow the format the moment it changes
 	_sync_format_rows()
 	Director.format_changed.connect(_sync_format_rows)
@@ -664,6 +676,7 @@ func _build_source(box: VBoxContainer) -> void:
 	_writer.setup(_section, _doc_blocks(), _mode)
 	_writer.refine_folder = func() -> String: return NoteUpload.folder_of(note_path)
 	_writer.refine_parts = func() -> Array: return _attached
+	_writer.refine_tools = func(t: TextTools) -> Object: return ThingsTools.beside(t, things, things_shown)
 	if not note_path.is_empty():
 		_writer.bind_note()
 		_writer.doc.moved.connect(_on_note_moved)
@@ -706,6 +719,7 @@ func _build_source(box: VBoxContainer) -> void:
 		# go back to
 	var kept := NoteKept.new()
 	kept.doc = _doc
+	kept.things = things
 	kept.cache_dir = func() -> String:
 		var f := episode_feed()
 		return f.folder() if f != null and not f.folder().is_empty() else NoteUpload.folder_of(note_path)
@@ -885,6 +899,23 @@ func touch() -> void:
 func publish_live(key: String, part: Dictionary, only_present := false) -> void:
 	if subtitles != null and is_instance_valid(subtitles):
 		LiveDocument.publish(subtitles, key, part, only_present)
+
+
+## Every thing the note's cards show that an agent may set as a card does ([ThingsTools]): `[{key, name, facets: {facet: has}}]` -
+## the note itself with each facet a card of it shows ([FacetCard]), and each thing a component sets down that throws light or
+## makes a sound of its own ([method PropSection.lit], [method PropSection.heard]), its episode's among them.
+func things_shown() -> Array:
+	var out: Array = FacetCard.shown_in(_block_cards)
+	var sections := prop_sections.duplicate()
+	var round: PropSection = environment.call()
+	if round != null:
+		sections.append(round)
+	for sec: Variant in sections:
+		for e: Dictionary in (sec as PropSection).lit():
+			out.append({"key": String(e["key"]), "name": String(e.get("name", e["key"])), "facets": {"light": e}})
+		for e: Dictionary in (sec as PropSection).heard():
+			out.append({"key": String(e["key"]), "name": String(e.get("name", e["key"])), "facets": {"heard": e}})
+	return out
 
 
 ## The document's block [param key] replaced whole for the playing show ([method LiveDocument.publish_block]), with the maps of
@@ -1408,6 +1439,7 @@ func _stop_test() -> void:
 ## The Test button says what pressing it does now.
 func _show_testing(on: bool) -> void:
 	_cast.show_testing(on)
+	testing_changed.emit(on)
 
 
 # --- the host -------------------------------------------------------------------------------------
@@ -1588,8 +1620,7 @@ func take_sig(body := "") -> String:
 		for v: Variant in _cast.voice_meta:
 			if String((v as Dictionary).get("id", "")) == id:
 				records[id] = v
-	var place := bed.of(true)
-	var parts := [b, cast, records, Director.intro_hold, Director.outro_hold, String(place.get("key", "")), bed.level()]
+	var parts := [b, cast, records, Director.intro_hold, Director.outro_hold, bed.of(true).key, bed.level()]
 	# ...and the fade its sound goes out by at the end of an outro hold ([method ShowFeed.end_gain])
 	if Director.outro_hold > 0.0:
 		parts.append(["end fade", ShowFeed.END_FADE])
@@ -1766,15 +1797,10 @@ func _render_take(stop: Dictionary = {}) -> String:
 			t0 = Time.get_ticks_msec()
 		# The place, under the whole take (its first sample at show time 0, since the take carries its own bookend), so
 		# the export hears the gusts the render shows: made here, mixed on the worker.
-	var env: SoundBed = null
-	var place := bed.of(true)
-	if place.has("make"):
-		env = (place["make"] as Callable).call(_sr, 0.0)
-		if env != null and env.active():
-			env.set_level(bed.level())
-			env.gain_db = bed.gain_db()
-		else:
-			env = null
+	var env := bed.of(true).bed(_sr, 0.0)
+	if env != null:
+		env.set_level(bed.level())
+		env.gain_db = bed.gain_db()
 	for who: Variant in join_speakers(chunks):
 		if not cfgs.has(who):
 			cfgs[who] = _cast.cfg_of(who)
@@ -1921,27 +1947,26 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 		fx.prime_key(pcm)
 		# One chain, re-dialed per passage, never one per voice: the effects are stateful, so a second chain would start
 		# each speaker in a dead room and cut the previous tail off. The first voice's mark is at 0: it owns the intro.
-	var marks: Array = join.marks
+	var marks := join.marks
 	# where the show's head is performed, the voice is heard from where the mouth is ([HeadMarks]): on the take's own words
 	var head_plan := HeadMarks.plan(String(job.get("body", "")), join.words, job.get("bank", []) as Array, {},
 		job.get("feel", {}) as Dictionary)
 		# Stereo only when somebody leans: a take where nobody moves is the same mono file, at half the size.
 	var leans := not head_plan.is_empty()
 	var wet := PackedVector2Array()
-	var cfg: Dictionary = cfg_of.call(String((marks[0] as Dictionary)["speaker"]))
+	var cfg: Dictionary = cfg_of.call(marks[0].speaker)
 	for k in marks.size():
-		var m: Dictionary = marks[k]
+		var m := marks[k]
 				# every mark is applied, even one with no audio before the next: a distance and a voice can change at the
 				# same frame
-		if m.has("speaker"):
-			cfg = cfg_of.call(String(m["speaker"]))
+		if m.dials:
+			cfg = cfg_of.call(m.speaker)
 			leans = leans or float(cfg["lean"]) > 0.0 or absf(float(cfg.get("seat", 0.0))) > 0.5
 			Delivery.apply_fx(fx, cfg)
-			fx.heard = String(m.get("heard", ""))
-		if m.has("near"):
-			Delivery.near_to(fx, m["near"])
-		var a := int(m["at"])
-		var b := pcm.size() if k == marks.size() - 1 else int((marks[k + 1] as Dictionary)["at"])
+			fx.heard = m.heard
+		m.move(fx)
+		var a := m.at
+		var b := pcm.size() if k == marks.size() - 1 else marks[k + 1].at
 		if b > a:
 			# ...the voices over this line, each where it sits ([ReadingJoin])
 			fx.side = join.side_between(a, b, pan_of)

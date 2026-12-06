@@ -160,6 +160,7 @@ func hold_at(t: float) -> Dictionary:
 	_held = {"posed": {}, "touches": [null, null], "shake": {}, "brushing": -1}
 	_holding = {}
 	_brushing = -1
+	_shake = {}
 	touch_track = [null, null]
 	if _stood.is_empty():
 		return _held
@@ -214,6 +215,7 @@ func hold_at(t: float) -> Dictionary:
 	_held = {"posed": out, "held": posed, "touches": touches, "shake": shake, "brushing": brushing}
 	_holding = posed
 	_brushing = brushing
+	_shake = shake
 	return _held
 
 
@@ -228,6 +230,15 @@ var touch_fade := PackedFloat64Array([0.0, 0.0])
 func brushing_at(t: float) -> int:
 	hold_at(t)
 	return _brushing
+
+
+## How far each rig a stroke or a tap sways is swayed at show time [param t]: `{role: radians}` ([method hold_at]'s `shake`).
+func shake_at(t: float) -> Dictionary:
+	hold_at(t)
+	return _shake
+
+
+var _shake := {}
 
 
 ## How far thing [param k] is pushed clear at show time [param t] ([method push_of] on the stretches as they stand).

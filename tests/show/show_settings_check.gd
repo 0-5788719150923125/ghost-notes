@@ -44,7 +44,7 @@ func _apply(values: Dictionary) -> void:
 	Director.set_opening(String(values["opening"]))
 	Director.set_format(String(values["format"]))
 	Director.set_frame(String(values["frame"]))
-	for k in Filters.REGISTRY:
+	for k: Variant in Filters.REGISTRY:
 		Director.set_filter(String(k), float((values["filters"] as Dictionary).get(k, 0.0)))
 	Director.set_subtitle_reveal(String(values["subtitle_reveal"]))
 	Director.set_tonemap_all(String(values["tonemap"]), values["tonemap_adjust"])
@@ -64,7 +64,7 @@ func _run() -> void:
 	_apply(handed)
 	var wrote := Director.show_values().duplicate(true)
 	_ok(wrote.keys() == plain.keys(), "the show settings' keys change with their values")
-	for key in wrote:
+	for key: Variant in wrote:
 		_ok(str(wrote[key]) != str(plain[key]), "the check never moves %s off its default (%s), so its reading back is untested"
 			% [key, str(plain[key])])
 	_ok(Director.write_show_settings(path) == OK, "the show settings could not be written")
@@ -77,7 +77,7 @@ func _run() -> void:
 	_ok(cfg != null, "the written show settings do not load")
 	Director._load_pacing(cfg)
 	var got := Director.show_values()
-	for key in wrote:
+	for key: Variant in wrote:
 		_ok(str(got[key]) == str(wrote[key]), "handed %s = %s, the render shows %s" % [key, str(wrote[key]), str(got[key])])
 	# control: from the shared settings the render shows the note opened since
 	Director._load_pacing(null)

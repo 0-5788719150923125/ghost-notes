@@ -140,7 +140,7 @@ func _init() -> void:
 		print("dispatch_scope_unit: ALL OK")
 		quit(0)
 	else:
-		for e in _fails:
+		for e: Variant in _fails:
 			print("dispatch_scope_unit: FAIL  " + e)
 		quit(1)
 

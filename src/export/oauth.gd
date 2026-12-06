@@ -3,11 +3,59 @@ extends RefCounted
 ## OAuth - what every upload site's sign-in and requests share: the one-shot listener on 127.0.0.1 that catches the browser's
 ## redirect ([method await_code]), the page it answers with, and one HTTP exchange ([method send]).
 ##
-## A site's own script (youtube.gd, tiktok.gd) builds its consent page and trades the code; this only waits for it. Loaded by
-## path (no class_name), as those are.
+## A site's own script (youtube.gd, tiktok.gd) builds its consent page and trades the code; this only waits for it, and keeps
+## which sign-in is the newest ([Waiting]). Loaded by path (no class_name), as those are.
 
 ## How long the browser is waited for, in seconds.
 const SIGN_IN_TIMEOUT := 600.0
+
+
+## A sign-in waited for in the browser: the consent page it opened ([member url]) and which wait is the newest - a newer
+## sign-in replaces one still waiting, and one stopped ends it.
+class Waiting:
+	## The consent page of the sign-in waiting now, "" when none: to open again, or to copy.
+	var url := ""
+	var _newest := 0
+	var _stopped := -1
+
+	## A new wait begun: its number.
+	func begin() -> int:
+		_newest += 1
+		return _newest
+
+	## Whether wait [param mine] is the newest.
+	func newest(mine: int) -> bool:
+		return mine == _newest
+
+	## Why wait [param mine] ended, "" while it is the newest: what [method await_code] is told.
+	func ended(mine: int) -> String:
+		if mine == _newest:
+			return ""
+		return "the sign-in was cancelled" if _stopped == mine else "the sign-in was replaced by a newer one"
+
+	## The newest wait given up.
+	func stop() -> void:
+		_stopped = _newest
+		_newest += 1
+		url = ""
+
+	## A site's [param phase] once its sign-in is given up: "" where it was signing in (the wait stopped), else as it was.
+	func stopped(phase: String) -> String:
+		if phase != "signing_in":
+			return phase
+		stop()
+		return ""
+
+	## Its page opened again through [param open_url], else the system's browser ([param site] says whose, where none opens).
+	## False when no sign-in waits.
+	func reopen(open_url: Callable, site: String) -> bool:
+		if url.is_empty():
+			return false
+		if open_url.is_valid():
+			open_url.call(url)
+		elif OS.shell_open(url) != OK:
+			print("ghost: %s - no browser opened; open this address to sign in: %s" % [site, url])
+		return true
 
 
 ## The browser's answer at [param tcp] for the sign-in sent with [param state]: `{code}`, or `{error}`. Anything else that

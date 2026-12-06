@@ -71,16 +71,21 @@ static var status_every := 5.0
 ## How the consent page is opened: the system browser, unless a test plays the browser.
 static var open_url: Callable = Callable()
 
-## "" | "signing_in" | "uploading" | "processing"
-var phase := ""
+## "" | "signing_in" | "uploading" | "processing": a change is work begun or ended ([WorkWatch]).
+var phase := "":
+	set(v):
+		if v != phase:
+			phase = v
+			WorkWatch.moved()
 ## How much of the file TikTok has taken, 0..1.
 var progress := 0.0
 ## The consent page of the sign-in waiting now, "" when none.
-var sign_in_url := ""
+var sign_in_url: String:
+	get:
+		return _waiting.url
 ## What the account allows a post now, as last asked ([method creator_info]): {} until asked.
 var creator := {}
-var _wait := 0
-var _cancelled := -1
+var _waiting := OAuth.Waiting.new()
 var _stop := false
 
 
@@ -184,34 +189,29 @@ func sign_in(scopes: Array) -> Dictionary:
 	var c := client()
 	if c.is_empty():
 		return {"error": "no TikTok client yet - enter your app's Client key and secret on the Upload card"}
-	_wait += 1
-	var mine := _wait
+	var mine := _waiting.begin()
 	var tcp := TCPServer.new()
 	if tcp.listen(0, "127.0.0.1") != OK:
 		return {"error": "Ghost Notes could not listen on 127.0.0.1 for TikTok's answer"}
 	var redirect := "http://127.0.0.1:%d%s" % [tcp.get_local_port(), REDIRECT_PATH]
 	var v := verifier()
 	var state := Crypto.new().generate_random_bytes(16).hex_encode()
-	sign_in_url = consent_url(str(c["client_key"]), redirect, challenge(v), state, scopes)
+	_waiting.url = consent_url(str(c["client_key"]), redirect, challenge(v), state, scopes)
 	phase = "signing_in"
 	reopen_sign_in()
 	print("ghost: TikTok - signing in through the browser (TikTok answers on %s)" % redirect)
-	var still := func() -> String:
-		if mine == _wait:
-			return ""
-		return "the sign-in was cancelled" if _cancelled == mine else "the sign-in was replaced by a newer one"
-	var got: Dictionary = await OAuth.await_code(tcp, state, still, "TikTok",
+	var got: Dictionary = await OAuth.await_code(tcp, state, _waiting.ended.bind(mine), "TikTok",
 		"TikTok refused access: the consent page was declined, or this account may not use the app yet (a sandbox app's target users)",
 		REDIRECT_PATH)
 	tcp.stop()
-	if mine != _wait:
+	if not _waiting.newest(mine):
 		return {"error": str(got.get("error", "the sign-in was replaced by a newer one"))}
-	sign_in_url = ""
+	_waiting.url = ""
 	if got.has("error"):
 		phase = ""
 		return {"error": str(got["error"])}
 	var out: Dictionary = await _trade(c, str(got["code"]), redirect, v, scopes)
-	if mine == _wait:
+	if _waiting.newest(mine):
 		phase = ""
 	return out
 
@@ -266,22 +266,12 @@ func _whose(access: String) -> Dictionary:
 
 ## Open the waiting sign-in's page again. False when none is waiting.
 func reopen_sign_in() -> bool:
-	if sign_in_url.is_empty():
-		return false
-	if open_url.is_valid():
-		open_url.call(sign_in_url)
-	elif OS.shell_open(sign_in_url) != OK:
-		print("ghost: TikTok - no browser opened; open this address to sign in: " + sign_in_url)
-	return true
+	return _waiting.reopen(open_url, "TikTok")
 
 
+## Stop waiting for the browser.
 func stop_sign_in() -> void:
-	if phase != "signing_in":
-		return
-	_cancelled = _wait
-	_wait += 1
-	phase = ""
-	sign_in_url = ""
+	phase = _waiting.stopped(phase)
 
 
 ## A live access token: `{token}`, renewed from the refresh token when it has run out, or `{error}` - with `signed_out` when

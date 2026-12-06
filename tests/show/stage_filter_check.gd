@@ -102,7 +102,7 @@ func _ok(cond: bool, msg: String) -> void:
 func _check_uniform_contract() -> void:
 	var src := FileAccess.get_file_as_string(Filters_.SHADER)
 	_ok(not src.is_empty(), "the stage filter shader could not be read at all")
-	for key in Filters_.REGISTRY:
+	for key: Variant in Filters_.REGISTRY:
 		var name := String(Filters_.REGISTRY[key]["uniform"])
 		_ok(src.contains("uniform float %s" % name),
 			"filter '%s' drives `%s`, which the shader does not declare - "
@@ -155,14 +155,14 @@ func _check_off_is_off() -> void:
 ## visibly gained grain), and it flatters a filter that tints everything faintly and does nothing worth
 ## seeing. The share of pixels actually moved answers "is this doing something" for both shapes.
 func _check_each_filter_acts() -> void:
-	for key in Filters_.REGISTRY:
+	for key: Variant in Filters_.REGISTRY:
 		if key == "slip" or key == "dust":
 			continue          # sparse and per-frame - see _check_slip / _check_dust
 	# On pinned film frames (see FRAMES): a filter that changes frame to frame is judged on the one
 	# where it does the most, and one that does not is the same picture four times
 		var f := 0.0
 		var soft_f := 0.0
-		for frame in FRAMES:
+		for frame: Variant in FRAMES:
 			f = maxf(f, _changed_fraction(await _render({String(key): 1.0}, frame), _plain))
 			soft_f = maxf(soft_f,
 				_changed_fraction(await _render({String(key): float(Filters_.REGISTRY[key]["default"])}, frame), _plain))
@@ -224,7 +224,7 @@ func _check_vignette() -> void:
 		"top": Rect2i(W / 2 - 12, 0, 24, 24),
 		"bottom": Rect2i(W / 2 - 12, H - 24, 24, 24),
 	}
-	for name in edges:
+	for name: Variant in edges:
 		var f := _fall(shut, edges[name] as Rect2i)
 		_ok(f > 0.45,
 			"at full strength the %s EDGE fell by only %.3f - the vignette is still only "
@@ -277,7 +277,7 @@ func _check_slip() -> void:
 	var grain := await _render({"static": 1.0}, fired)
 	var in_band := 0
 	var n := 0
-	for y in rows:
+	for y: Variant in rows:
 		for x in range(0, W, 2):
 			var p := grain.get_pixel(x, y)
 			var q := _plain.get_pixel(x, y)
@@ -294,7 +294,7 @@ func _check_grain() -> void:
 	# the pinned frame with the most grain in the mid patch (mottle leaves it nearly clean on some)
 	var got: Image = null
 	var mid := -1.0
-	for frame in FRAMES:
+	for frame: Variant in FRAMES:
 		var one := await _render({"static": 1.0}, frame)
 		if _added_variance(one, MID) > mid:
 			mid = _added_variance(one, MID)
@@ -359,7 +359,7 @@ func _check_combining() -> void:
 	var grain := await _render({"static": 1.0}, FRAMES[0])
 	var both := await _render({"monochrome": 1.0, "static": 1.0}, FRAMES[0])
 	var apart := _mean_diff(both, mono)
-	for frame in FRAMES.slice(1):
+	for frame: Variant in FRAMES.slice(1):
 		apart = maxf(apart, _mean_diff(await _render({"monochrome": 1.0, "static": 1.0}, frame), mono))
 	_ok(apart > 0.002,
 		"monochrome + grain is indistinguishable from monochrome alone (%.4f apart at most)" % apart)
@@ -371,13 +371,13 @@ func _check_combining() -> void:
 	# Mottle leaves whole regions nearly clean for a while, so one frame can catch the mid patch in a quiet
 	# spell: the best of a few pinned frames, never the clock.
 	var mid_var := 0.0
-	for frame in FRAMES:
+	for frame: Variant in FRAMES:
 		mid_var = maxf(mid_var, _added_variance(await _render({"monochrome": 1.0, "static": 1.0}, frame), MID))
 	_ok(mid_var > 0.0005, "monochrome flattened the grain out of the midtones")
 	# The whole stack, the setting most likely to be used and to hit a clamp: it must still be a picture
 	# rather than black or white.
 	var all := {}
-	for k in Filters_.REGISTRY:
+	for k: Variant in Filters_.REGISTRY:
 		all[String(k)] = float(Filters_.REGISTRY[k]["default"])
 	var everything := await _render(all)
 	var l := _mean_luma(everything)
@@ -390,7 +390,7 @@ func _check_combining() -> void:
 func _check_fisheye() -> void:
 	var aspect := float(W) / float(H)
 	var at_points := [Vector2(0.15, 0.12), Vector2(0.3, 0.3), Vector2(0.62, 0.2), Vector2(0.85, 0.36), Vector2(0.45, 0.08)]
-	for a in [float(Filters_.REGISTRY["fisheye"]["default"]), 1.0]:
+	for a: Variant in [float(Filters_.REGISTRY["fisheye"]["default"]), 1.0]:
 		var got := await _render({"fisheye": a})
 		var worst := 0.0
 		var control := INF
@@ -404,7 +404,7 @@ func _check_fisheye() -> void:
 		_ok(control > 3.0, "the control is wrong - the plain frame lands within %.2f px of the fisheye's curve at %.2f"
 			% [control, a])
 		# the top corners read the pixels they always did (the frame stays full, nothing comes in from outside it)
-		for c in [Vector2i(0, 0), Vector2i(W - 1, 0)]:
+		for c: Variant in [Vector2i(0, 0), Vector2i(W - 1, 0)]:
 			var d := _max_channel(got.get_pixelv(c), _plain.get_pixelv(c))
 			_ok(d < 0.03, "the fisheye at %.2f moved the corner %s by %.3f - the frame is no longer full" % [a, c, d])
 		# ...and the middle swells: a point a fifth of the way in reads the picture well toward the middle
@@ -633,11 +633,11 @@ func _variance(img: Image, r: Rect2i) -> float:
 		for x in range(r.position.x, r.position.x + r.size.x):
 			vals.append(_luma(img.get_pixel(x, y)))
 	var mean := 0.0
-	for v in vals:
+	for v: Variant in vals:
 		mean += float(v)
 	mean /= maxf(float(vals.size()), 1.0)
 	var acc := 0.0
-	for v in vals:
+	for v: Variant in vals:
 		acc += pow(float(v) - mean, 2.0)
 	return acc / maxf(float(vals.size()), 1.0)
 
@@ -662,11 +662,11 @@ func _luma_spread_of(img: Image, r: Rect2i) -> float:
 		for x in range(r.position.x, r.position.x + r.size.x, 2):
 			vals.append(_luma(img.get_pixel(x, y)))
 	var mean := 0.0
-	for v in vals:
+	for v: Variant in vals:
 		mean += float(v)
 	mean /= maxf(float(vals.size()), 1.0)
 	var acc := 0.0
-	for v in vals:
+	for v: Variant in vals:
 		acc += pow(float(v) - mean, 2.0)
 	return sqrt(acc / maxf(float(vals.size()), 1.0))
 
@@ -687,7 +687,7 @@ func _check_dust() -> void:
 		moved.append(_changed_fraction(got, _plain))
 	var lo := 1.0
 	var hi := 0.0
-	for m in moved:
+	for m: Variant in moved:
 		lo = minf(lo, float(m))
 		hi = maxf(hi, float(m))
 	_ok(lo > 0.0005, "dust at 1.0 left a frame untouched (%.4f moved)" % lo)

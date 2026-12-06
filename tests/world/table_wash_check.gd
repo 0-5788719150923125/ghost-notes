@@ -46,6 +46,9 @@ const SWEEP := 0.12
 const FAST := 0.3
 const STILL := 0.01
 
+## The words timed as the table look probe times them ([method LookProbe.timeline]).
+const LookProbe := preload("res://tests/world/table_look_probe.gd")
+
 var format: TablePart
 ## The cards dealt on its table ([CardsPart]), beside it in its format.
 var cards_part: CardsPart
@@ -87,7 +90,7 @@ func _run() -> void:
 		plans.append(plan)
 		_throw_facts(plan)
 		var m := _measure(plan, dur)
-		for k in m:
+		for k: Variant in m:
 			n[k] = float(n[k]) + float(m[k]) / float(SEEDS) if k in ["dur", "mix", "path", "sweep", "long", "reach", "knocked"] \
 				else int(n[k]) + int(m[k])
 	# The cost of the longest wash (see the header), and the control: made twice over it costs twice as much - the clock follows
@@ -183,7 +186,7 @@ func _jumper() -> void:
 	var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": false, "jumper": true,
 		"position": {}, "booklet": {}, "art": ""}]
 	var doc := {"show": "wash-check", "seed": 77, "dir": "", "plan": {"look": {"candles": 2}}, "cards": cards}
-	subs.words = load("res://tests/world/table_look_probe.gd").timeline(CardReading.parse(script), 0.36, Director.intro_hold)
+	subs.words = LookProbe.timeline(CardReading.parse(script), 0.36, Director.intro_hold)
 	subs.document = {"source": script, "title": "Wash Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
@@ -271,15 +274,15 @@ func _resting() -> void:
 					on.append(i)
 			# which cards have a card lying on them (where they cross, or squared on it)
 			var held := {}
-			for i in on:
+			for i: Variant in on:
 				var qi: Vector4 = (tracks[i] as PackedVector4Array)[st]
-				for j in on:
+				for j: Variant in on:
 					var qj: Vector4 = (tracks[j] as PackedVector4Array)[st]
 					if held.has(j) or qj.y > qi.y or (qj.y == qi.y and j >= i):
 						continue
 					if DeckShuffle._cards_overlap(Vector2(qi.x, qi.z), qi.w, Vector2(qj.x, qj.z), qj.w):
 						held[j] = true
-			for i in on:
+			for i: Variant in on:
 				var qi: Vector4 = (tracks[i] as PackedVector4Array)[st]
 				var si := cards_part._shuffles._wash_spread_at(plan, i, v)
 				var thi := lerpf(CardsPart.DECK_T, DeckShuffle.WASH_T, si)
@@ -300,7 +303,7 @@ func _resting() -> void:
 					least = minf(least, gap)
 					pts.append(corners[c] - mid)
 					hs.append(low)
-				for j in on:
+				for j: Variant in on:
 					var qj: Vector4 = (tracks[j] as PackedVector4Array)[st]
 					if qj.y > qi.y or (qj.y == qi.y and j >= i):
 						continue
@@ -402,7 +405,7 @@ func _posed() -> void:
 		var mix: Vector2 = plan["mix"]
 		# The fan-out, at 30 frames a second: how often a card turns faster than 60 deg/s - calmed, and the bare rest as the
 		# control
-		for calm in [true, false]:
+		for calm: Variant in [true, false]:
 			cards_part._shuffles.wash_calm = calm
 			var was: Array = []
 			for f in int((mix.x + 0.5) * 30.0):
@@ -538,7 +541,7 @@ static func _plane_y(xf: Transform3D, p: Vector2) -> float:
 ## A posed card's four corners on the table (x by z).
 static func _foot(xf: Transform3D) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	for sv in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+	for sv: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var s: Vector2 = sv
 		var p: Vector3 = xf.origin + xf.basis.x * (CardsPart.CARD.x * 0.5 * s.x) + xf.basis.z * (CardsPart.CARD.y * 0.5 * s.y)
 		out.append(Vector2(p.x, p.z))
@@ -575,8 +578,8 @@ func _nudge() -> void:
 	var bad := 0
 	var control := 0
 	var cases := 0
-	for k in [DeckShuffle.WASH_KNOCK * 1.25, 0.5 * 1.25]:
-		for off in [Vector2.ZERO, Vector2(0.03, 0.0), Vector2(0.03, 0.05), Vector2(-0.02, 0.055)]:
+	for k: Variant in [DeckShuffle.WASH_KNOCK * 1.25, 0.5 * 1.25]:
+		for off: Variant in [Vector2.ZERO, Vector2(0.03, 0.0), Vector2(0.03, 0.05), Vector2(-0.02, 0.055)]:
 			var bot := Vector2(0.0, 0.0)
 			var top := Vector2(-0.07, 0.0) + (off as Vector2)
 			var vel := PackedVector2Array([Vector2(1.0, 0.0), Vector2.ZERO])
@@ -605,7 +608,7 @@ func _nudge() -> void:
 func _throws(plans: Array) -> void:
 	var some := 0
 	var most := 0
-	for p in plans:
+	for p: Variant in plans:
 		var k := ((p as Dictionary)["flights"] as Array).size()
 		some += 1 if k > 0 else 0
 		most = maxi(most, k)
@@ -634,7 +637,7 @@ func _throw_facts(plan: Dictionary) -> void:
 	var off := Vector2(format._plan.mid.x, format._plan.mid.z)
 	var cloth := Rect2(-DeckShuffle.CLOTH.x * 0.5, -0.02 - DeckShuffle.CLOTH.y * 0.5, DeckShuffle.CLOTH.x,
 		DeckShuffle.CLOTH.y)
-	for f in plan["flights"]:
+	for f: Variant in plan["flights"]:
 		var fd: Dictionary = f
 		_thrown["n"] = int(_thrown["n"]) + 1
 		_thrown["soft"] = int(_thrown["soft"]) + (1 if float(fd.get("blow", 0.0)) < DeckShuffle.EJECT_SPEED else 0)
@@ -652,7 +655,7 @@ func _throw_facts(plan: Dictionary) -> void:
 		_thrown["off"] = int(_thrown["off"]) + (1 if off_cloth else 0)
 		_thrown["unseen"] = int(_thrown["unseen"]) + (1 if unseen else 0)
 		var things := not cards_part._shuffles._path_clear(fd["from"], fd["to"])
-		for foot in format._things_part.standing:
+		for foot: Variant in format._things_part.standing:
 			things = things or Geo.within(card, foot, 0.0)
 		_thrown["things"] = int(_thrown["things"]) + (1 if things else 0)
 
@@ -666,12 +669,12 @@ func _wash_jumper() -> void:
 	var words := "I'm just mixing the cards slowly, no rush at all, while we settle in. Nobody needs anything from you right now. Breathe out, and let the hour be whatever hour it is. There."
 	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": words},
 		{"kind": "jumper", "card": 1, "text": "Oh, one jumped."}, {"kind": "spread", "card": 0, "text": "Done."}])
-	for reversed in [false, true]:
+	for reversed: Variant in [false, true]:
 		var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": reversed, "jumper": true,
 			"position": {}, "booklet": {}, "art": ""}]
 		var doc := {"show": "wash-check", "seed": 78 if reversed else 77, "dir": "", "plan": {"look": {"candles": 2}},
 			"cards": cards}
-		subs.words = load("res://tests/world/table_look_probe.gd").timeline(CardReading.parse(script), 0.36, Director.intro_hold)
+		subs.words = LookProbe.timeline(CardReading.parse(script), 0.36, Director.intro_hold)
 		subs.document = {"source": script, "title": "Wash Check", "table": doc}
 		format._ensure_doc()
 		format._follow.extend(subs.words)
@@ -725,7 +728,7 @@ func _wash_jumper() -> void:
 						posed.append(dm.transform)
 				var r := _overlaps(posed, {})
 				through += int(r["crossings"]) + int(r["sinks"])
-				for key in r["tops"]:
+				for key: Variant in r["tops"]:
 					if int(key) < 64 and not bool(r["tops"][key]):
 						on_top = false
 			t += 1.0 / 20.0
@@ -775,7 +778,7 @@ func _wash_jumper() -> void:
 				+ DeckShuffle.JUMP_MIX \
 				and at - float(m["t0"]) <= float((cards_part._shuffles._whole(m)["mix"] as Vector2).y)
 			var early := 0
-			for mv in cards_part._shuffles.moves:
+			for mv: Variant in cards_part._shuffles.moves:
 				if String((mv as Dictionary)["kind"]) == "wash" and float((mv as Dictionary)["t0"]) < format._plan.wash_from \
 					- 6.0:
 					early += 1
@@ -922,9 +925,9 @@ func _looks() -> void:
 	var free_seen := 0
 	for k in 40:
 		var until := 9.0 + 0.5 * float(k)
-		for forced in [true, false]:
+		for forced: Variant in [true, false]:
 			cards_part._spin_wanted = forced
-			cards_part._spin_key = "%d|%d" % [format.spine().state.built_n, format._sched.size()]
+			cards_part._spin_key = "%d|%d" % [(format.spine() as SpinePart).state.built_n, format._sched.size()]
 			cards_part._spin_k = k if forced else -1
 			var spun := false
 			var prev2 := 0.0
@@ -1042,7 +1045,7 @@ func _measure(plan: Dictionary, dur: float) -> Dictionary:
 			sweep = r
 			break
 	var knocked := 0
-	for k in knocks:
+	for k: Variant in knocks:
 		var c := int((k as Array)[0])
 		var st := int((k as Array)[1])
 		var p: Vector4 = (tracks[c] as PackedVector4Array)[st]

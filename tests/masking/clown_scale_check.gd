@@ -23,7 +23,7 @@ var _fails: PackedStringArray = []
 
 func _initialize() -> void:
 	var res := {}
-	for scale in [0.5, 1.0, 2.5]:
+	for scale: Variant in [0.5, 1.0, 2.5]:
 		res[scale] = await _run(scale)
 		var r: Dictionary = res[scale]
 		print("")
@@ -97,7 +97,7 @@ func _run(scale: float) -> Dictionary:
 	var ping := 0
 	for step in 40:
 		var m: ShaderMaterial = rects[ping].material
-		m.set_shader_parameter("u_prev", vps[1 - ping].get_texture())
+		m.set_shader_parameter("u_prev", (vps[1 - ping] as SubViewport).get_texture())
 		m.set_shader_parameter("u_dt", 0.033)
 		m.set_shader_parameter("u_reset", 1 if step == 0 else 0)
 		m.set_shader_parameter("u_time", float(step) * 0.033)
@@ -115,7 +115,7 @@ func _run(scale: float) -> Dictionary:
 		vps[ping].render_target_update_mode = SubViewport.UPDATE_ONCE
 		await process_frame
 		ping = 1 - ping
-	var img: Image = vps[1 - ping].get_texture().get_image()
+	var img: Image = (vps[1 - ping] as SubViewport).get_texture().get_image()
 	var mid := (NOSE + MOUTH) * 0.5
 	# One eye-patch width outboard of the left eye, and well above the eye line.
 	var out := EYE_L + Vector2(-0.024, 0.0)
@@ -126,8 +126,8 @@ func _run(scale: float) -> Dictionary:
 		"eye": _at(img, EYE_L).r, "eye_out": _at(img, out).r,
 		"nose": _at(img, NOSE).b, "lip": _at(img, MOUTH).g,
 	}
-	for vp in vps:
-		vp.queue_free()
+	for vp: Variant in vps:
+		(vp as Node).queue_free()
 	await process_frame
 	return got
 

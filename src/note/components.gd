@@ -157,11 +157,11 @@ const REGISTRY := {
 		"needs": [], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["agent:writer"], "marks": [], "block": "direction", "card": "direction",
 		"script": "res://src/ui/direction_card.gd"},
-	"reference": {"label": "Reference", "family": &"paper",
+	"reference": {"label": "Reference", "family": &"picture",
 		"blurb": "What an episode is planned from and its agents come back to: the story's beats as storyboard panels, its characters as model sheets, its places, and anything else you add - each with words and painted pictures.",
 		"needs": [], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["agent:painter"], "marks": [], "block": "references", "card": "reference",
-		"script": "res://src/show/reference_card.gd"},
+		"script": "res://src/world/reference_card.gd"},
 	"bookends": {"label": "Intro & outro", "family": &"paper",
 		"blurb": "Seconds held before the first word and after the last, and how the show opens.",
 		"needs": ["audio"], "provides": [], "requires": [], "slots": [], "workspace": "",
@@ -275,9 +275,9 @@ static func attach_blocks(key: String) -> Dictionary:
 			return {"actor": {}}
 		"voice_training":
 			return {"voice_training": {}}
-		# a new Sound is composed: the seeded song plays once Generate makes it, and its card offers a file instead
+		# a new Sound is composed: the seeded song plays once Generate makes it, and its card lists a file instead
 		"sound":
-			return {"sound": {"source": "composed"}}
+			return {"sound": {"songs": [{"kind": "composed"}]}}
 		"clip":
 			return {"clip": {"path": ""}}
 		# A format starts as the seeded show; its card picks another format. Its pictures start with a look of their own -

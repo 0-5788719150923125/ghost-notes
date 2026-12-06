@@ -111,6 +111,8 @@ func walk(back: bool) -> String:
 	elif e.has("setting"):
 		err = Settings.put_step(int(e["setting"]), back)
 	else:
+		# (a change's undo and redo name one entry: its keeper is told which)
+		e["undo"] = back
 		var put: Variant = (_undo_claims.get(e["keeper"], {}) as Dictionary).get("put_back")
 		err = String((put as Callable).call(e)) if put is Callable and (put as Callable).is_valid() else err
 	if not err.is_empty():

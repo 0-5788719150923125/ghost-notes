@@ -14,9 +14,11 @@ class_name Coverage
 ## A TURN IS ONE SPEAKER'S LINES WITH NOBODY ELSE'S BETWEEN THEM: three short sentences in a row are one turn, cut to as one,
 ## never three lines each too short to cut for.
 ##
-## SINGLES, for a frame too narrow to show a group (a portrait one): every turn by someone the scene shows is on them, however
-## quick the back-and-forth or long the talk has stayed close, each held at least [constant HOLD_SINGLE]; the home shot is for
-## the scene's opening and for those it does not show.
+## SINGLES, for a frame too narrow to show a group (a portrait one): a turn by someone the scene shows is on them, each held at
+## least [constant HOLD_SINGLE]; a quick back-and-forth between two of them is on the two together, a two-shot (`on` both names
+## joined by [constant BOTH]); and once the talk has stayed close for [constant CLOSE_MOST_SINGLE] in a scene showing three or
+## more, the next change of speaker goes back to the home shot. The home shot is for the scene's opening, for those it does not
+## show, and for those returns.
 ##
 ## A pure function of who the scene shows, the lines said over it and when it is up, so any player of shots - a picture
 ## book's pages, a cartoon's stage - covers a scene the same way.
@@ -41,18 +43,23 @@ const AFTER := 0.35
 ## A line shorter than this, with another speaker's as short just before or after it, is a quick back-and-forth (s)...
 const QUICK := 3.0
 ## ...when the two are no further apart than this (s).
-const EXCHANGE := 0.6
+const EXCHANGE := 1.6
 ## The least of a line still to come for a cut to its speaker to be worth making (s).
 const WORTH := 0.8
 ## In singles: the shortest turn cut to, the least a shot is held, and the least of a turn still to come for its cut (s).
 const LINE_LEAST_SINGLE := 0.6
 const HOLD_SINGLE := 1.0
 const WORTH_SINGLE := 0.4
+## In singles, how long close shots may run before the next change of speaker goes back to the home shot (s), and what joins the
+## two names a two-shot is on.
+const CLOSE_MOST_SINGLE := 9.0
+const BOTH := "|"
 
 
 ## The shots of a scene up from [param from] to [param to] (INF where its end is not known yet): `[{at, on}]` in order, `on`
-## the speaker it is close on (one of [param shown], their names as [param said] give them) or "" for the home shot. [param
-## said] are `[{who, t0, t1}]` ([method Speech.lines]), in the order they began; [param singles] covers it in singles.
+## the speaker it is close on (one of [param shown], their names as [param said] give them), two of them joined by [constant BOTH]
+## for a two-shot (in singles), or "" for the home shot. [param said] are `[{who, t0, t1}]` ([method Speech.lines]), in the
+## order they began; [param singles] covers it in singles.
 static func shots(shown: PackedStringArray, said: Array, from: float, to: float, singles := false) -> Array:
 	var lines := turns(said)
 	var least := LINE_LEAST_SINGLE if singles else LINE_LEAST
@@ -74,10 +81,17 @@ static func shots(shown: PackedStringArray, said: Array, from: float, to: float,
 		if t1 - t0 < least:
 			continue
 		var who := String(d["who"])
-		var want := who if shown.has(who) and (singles or not _quick(shown, lines, i)) else ""
+		var other := _quick(shown, lines, i)
+		var want := ""
+		if shown.has(who):
+			if not singles:
+				want = who if other.is_empty() else ""
+			else:
+				want = who if other.is_empty() else both(shown, who, other)
 		if want == on:
 			continue
-		if not singles and not want.is_empty() and not on.is_empty() and t0 - close_since >= CLOSE_MOST:
+		var most := CLOSE_MOST_SINGLE if singles else CLOSE_MOST
+		if not want.is_empty() and not on.is_empty() and t0 - close_since >= most and (not singles or shown.size() >= 3):
 			want = ""
 		var cue := t0 + AFTER if pause < PAUSE else t0 - clampf(pause * 0.5, BEFORE, BEFORE_MOST)
 		var at := maxf(maxf(cue, last_at + hold), from + OPENS)
@@ -117,18 +131,23 @@ static func at(shots: Array, t: float) -> int:
 	return k
 
 
-# Whether line [param i] is one of a quick back-and-forth between speakers the scene shows.
-static func _quick(shown: PackedStringArray, lines: Array, i: int) -> bool:
+## The two-shot of [param a] and [param b]: their names in the order [param shown] stands them, joined by [constant BOTH].
+static func both(shown: PackedStringArray, a: String, b: String) -> String:
+	return (a + BOTH + b) if shown.find(a) <= shown.find(b) else (b + BOTH + a)
+
+
+# Who else line [param i] is a quick back-and-forth with, among the speakers the scene shows; "" where it is none.
+static func _quick(shown: PackedStringArray, lines: Array, i: int) -> String:
 	var d: Dictionary = lines[i]
 	if float(d["t1"]) - float(d["t0"]) >= QUICK:
-		return false
+		return ""
 	for j: int in [i - 1, i + 1]:
 		if j < 0 or j >= lines.size():
 			continue
 		var e: Dictionary = lines[j]
 		var first: Dictionary = e if j < i else d
 		var then: Dictionary = d if j < i else e
-		if String(e["who"]) != String(d["who"]) and shown.has(String(e["who"])) \
+		if String(e["who"]) != String(d["who"]) and shown.has(String(e["who"])) and shown.has(String(d["who"])) \
 				and float(e["t1"]) - float(e["t0"]) < QUICK and float(then["t0"]) - float(first["t1"]) < EXCHANGE:
-			return true
-	return false
+			return String(e["who"])
+	return ""

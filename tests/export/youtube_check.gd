@@ -37,6 +37,11 @@ extends "res://tests/check_case.gd"
 ##   lays its title, privacy, category, playlist and channel over the panel's part. Channel toggles per channel kept, the note's
 ##   pressed; a channel not kept here shows dimmed with its name kept; another's toggle clears the playlist; a resume goes to its
 ##   channel; `title_shape` marks the episode's title in the template.
+## - the upload profile: where a library may be written, the card's block is its own fields and `profile: {kept, v}` - the rest
+##   kept once in the library, named by its channel - and a block naming one reads back whole; two notes alike but for their
+##   own fields name one version, a profile changed names another and the first still reads as it was. Controls: a value not
+##   yet held still a moment, and a library that cannot be written, keep the block whole; a version this library has not is
+##   said, its fields are the defaults, and the block names that version still until the card's profile is changed.
 ## - management policy: None on new/older/unknown blocks, round-trips and reaches upload metadata, with a playlist hint.
 ## - the tag field (tag_field.gd): chips, comma/Enter/paste splitting, × and Backspace removal, each tag once, fixed tags first,
 ##   dimmed chip with a reason, read-only has no ×, a long tag cannot widen the field.
@@ -99,9 +104,11 @@ func _run() -> void:
 	Files.remove_tree(ROOT)
 	Files.remove_tree(TAROT)
 	Files.remove_tree(ROOT + "_files")
-	for check in [_client, _import, _clients, _channels, _pkce, _auth_url, _query, _wire, _fit, _body, _records, _episode_notes,
-			_menu, _card, _episode_tags, _thumbnails, _title_preview, _tag_field, _panel_fields, _note_steps, _doc_file]:
-		if not bool(check.call()):
+	for check: Variant in [_client, _import, _clients, _channels, _pkce, _auth_url, _query, _wire, _fit, _body, _records,
+		_episode_notes,
+			_menu, _card, _profile, _episode_tags, _thumbnails, _title_preview, _tag_field, _panel_fields, _note_steps,
+			_doc_file]:
+		if not bool((check as Callable).call()):
 			_ok(false, "a check stopped part way (script error?)")
 	Files.remove_tree(ROOT)
 	Files.remove_tree(TAROT)
@@ -133,7 +140,7 @@ func _client_json(id := "123-abc.apps.googleusercontent.com", kind := "installed
 
 ## No client kept, wherever it lies: what a fresh machine has.
 func _no_clients() -> void:
-	for c in YouTube.clients():
+	for c: Variant in YouTube.clients():
 		YouTube.forget_client(String((c as Dictionary)["key"]))
 
 
@@ -271,7 +278,7 @@ func _clients() -> bool:
 		"client": {"client_id": old, "client_secret": "s", "token_uri": YouTube.TOKEN_URI}}), true)
 	var files := func() -> Array:
 		var out: Array = []
-		for dir in ["", YouTube.CHANNELS, YouTube.CLIENTS]:
+		for dir: String in ["", YouTube.CHANNELS, YouTube.CLIENTS]:
 			if DirAccess.dir_exists_absolute(YouTube._path(dir)):
 				for f in DirAccess.get_files_at(YouTube._path(dir)):
 					out.append("%s/%s@%d" % [dir, f, FileAccess.get_modified_time(YouTube._path(dir).path_join(f))])
@@ -285,7 +292,7 @@ func _clients() -> bool:
 	_ok(files.call() == before and not DirAccess.dir_exists_absolute(YouTube._path(YouTube.CLIENTS)),
 		"reading them writes nothing")
 	_ok(YouTube.import_client(_file("old.json", _client_json(old, "installed", {"project_id": "ghost-notes"}))) == ""
-		and names.call().has("ghost-notes") and not names.call().has("project 1048"),
+		and (names.call() as Array).has("ghost-notes") and not (names.call() as Array).has("project 1048"),
 		"its file imported names the project")
 	YouTube.forget_client(kb)
 	_ok(not FileAccess.file_exists(YouTube._path(YouTube.OLD_CLIENT)) and YouTube.client(kb).has("error"),
@@ -617,33 +624,34 @@ func _episode_notes() -> bool:
 
 
 func _menu() -> bool:
-	var ex = load("res://src/export/exporter.gd").new()
-	ex._build_ui()            # not added to the tree: its _ready would clear a live render's override.cfg
-	var menu: PopupMenu = ex._quality_menu
-	ex.upload_provider = func(_take: String) -> Dictionary: return {"title": "An Episode"}
-	ex._label_qualities()
+	var ex: CanvasLayer = (load("res://src/export/exporter.gd") as GDScript).new()
+	ex.call("_build_ui")            # not added to the tree: its _ready would clear a live render's override.cfg
+	var menu: PopupMenu = ex.get("_quality_menu")
+	ex.set("upload_provider", func(_take: String) -> Dictionary: return {"title": "An Episode"})
+	ex.call("_label_qualities")
 	var said: Array = []
 	for i in menu.item_count:
 		said.append(menu.get_item_text(i))
 	_ok(not said.any(func(t: String) -> bool: return t.contains("YouTube") or t.contains("Google")),
 		"the export menu says nothing of YouTube, whatever the mode describes (%s)" % str(said))
 	if Deps.has("ffmpeg"):
-		ex.take_provider = func() -> String: return ""
-		ex.upload_provider = func(_take: String) -> Dictionary: return {"refused": "The title names %seed%."}
-		ex._on_export()
-		_ok(ex._status.text.begins_with("⚠  The title names %seed%.") and not ex._quality_menu.visible and not ex._dialog.visible,
+		ex.set("take_provider", func() -> String: return "")
+		ex.set("upload_provider", func(_take: String) -> Dictionary: return {"refused": "The title names %seed%."})
+		ex.call("_on_export")
+		_ok((ex.get("_status") as Label).text.begins_with("⚠  The title names %seed%.")
+			and not (ex.get("_quality_menu") as PopupMenu).visible and not (ex.get("_dialog") as FileDialog).visible,
 			"an upload whose title cannot be made is refused at the click, saying why, before anything is asked (%s)"
-				% ex._status.text)
+				% (ex.get("_status") as Label).text)
 	ex.free()
 	return true
 
 
 func _card() -> bool:
-	var ex = load("res://src/export/exporter.gd").new()
-	ex._build_ui()
-	var card = load("res://src/export/youtube_card.gd").new()
-	card.exporter = ex
-	var cap: Dictionary = card.capture()
+	var ex: CanvasLayer = (load("res://src/export/exporter.gd") as GDScript).new()
+	ex.call("_build_ui")
+	var card: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
+	card.set("exporter", ex)
+	var cap: Dictionary = card.call("capture")
 	_ok(cap
 		== {"upload": false, "targets": ["youtube"], "title": "%title%: %episode%", "privacy": "private", "category": "22",
 		"playlist": "",
@@ -654,15 +662,19 @@ func _card() -> bool:
 		"tiktok_mode": "draft", "tiktok_privacy": "", "tiktok_comments": false, "tiktok_duet": false, "tiktok_stitch": false,
 		"tiktok_aigc": true, "tiktok_brand_own": false, "tiktok_brand_paid": false},
 		"a new card uploads nothing, privately, as People & Blogs, titled by the template, to no channel yet, with YouTube's thumbnail - matched to the video's pictures once painted (%s)" % str(cap))
-	var names = _names({"title": "Truthful Tarot", "episode": "The Tower", "author": "Pen", "book": "Major Arcana"})
-	_ok(not names.shows_field("title") and not names.shows_field("episode") and not names.shows_field("author")
-		and not names.shows_field("book"),
+	var names: VBoxContainer = _names({"title": "Truthful Tarot", "episode": "The Tower", "author": "Pen",
+		"book": "Major Arcana"})
+	_ok(not names.call("shows_field", "title") and not names.call("shows_field", "episode")
+		and not names.call("shows_field", "author")
+		and not names.call("shows_field", "book"),
 			"a Script card in a mode no field stands in shows no Title, Episode, Author or Book of its own")
-	card.name_from(names)
-	_ok(names.shows_field("title") and names.shows_field("episode") and names.shows_field("author") and names.shows_field("book")
-		and card.values_now() == {"title": "Truthful Tarot", "episode": "The Tower", "author": "Pen", "book": "Major Arcana"},
-		"bound, the card shows all four on it and reads the note's names from there (%s)" % str(card.values_now()))
-	_ok(card.meta({"tags": ["a"]}).is_empty(), "unticked, it describes no upload whatever the panel has")
+	card.call("name_from", names)
+	_ok(names.call("shows_field", "title") and names.call("shows_field", "episode") and names.call("shows_field", "author")
+		and names.call("shows_field", "book")
+		and card.call("values_now")
+			== {"title": "Truthful Tarot", "episode": "The Tower", "author": "Pen", "book": "Major Arcana"},
+		"bound, the card shows all four on it and reads the note's names from there (%s)" % str(card.call("values_now")))
+	_ok((card.call("meta", {"tags": ["a"]}) as Dictionary).is_empty(), "unticked, it describes no upload whatever the panel has")
 	var block := {"upload": true, "targets": ["youtube"], "title": "%title% - %episode% (%date%)", "privacy": "unlisted",
 		"category": "27",
 		"management_policy": "unlist_others",
@@ -674,30 +686,33 @@ func _card() -> bool:
 		"tiktok_mode": "post", "tiktok_privacy": "SELF_ONLY", "tiktok_comments": true, "tiktok_duet": false,
 			"tiktok_stitch": true,
 		"tiktok_aigc": false, "tiktok_brand_own": true, "tiktok_brand_paid": false}
-	card.apply(block)
-	_ok(card.capture() == block, "its block round-trips, the description's lines and all (%s)" % str(card.capture()))
-	_ok(card.meta({"tags": []}).get("management_policy") == "unlist_others" and card._management_note.visible
-		and card._management.tooltip_text.contains("Private videos and scheduled publication stay unchanged")
-		and card._management_note.text.contains("Private videos and scheduled publication stay unchanged")
-		and card._management.tooltip_text.contains("everywhere"),
+	card.call("apply", block)
+	_ok(card.call("capture") == block, "its block round-trips, the description's lines and all (%s)" % str(card.call("capture")))
+	_ok((card.call("meta", {"tags": []}) as Dictionary).get("management_policy") == "unlist_others"
+		and (card.get("_management_note") as Label).visible
+		and (card.get("_management") as OptionButton).tooltip_text.contains("Private videos and scheduled publication stay unchanged")
+		and (card.get("_management_note") as Label).text.contains("Private videos and scheduled publication stay unchanged")
+		and (card.get("_management") as OptionButton).tooltip_text.contains("everywhere"),
 		"the policy reaches upload metadata and explains preserving private videos and visibility outside the playlist")
-	card.apply({"management_policy": "unknown"})
-	_ok(card.management_policy() == "none", "an unknown policy leaves other videos alone")
-	card.apply({"management_policy": "unlist_others"})
-	_ok(card._management_note.text.contains("Choose a playlist"), "a policy without a playlist says how to activate it")
-	card.apply(block.merged({"thumbnail": "youtube"}, true))
-	_ok(not card._desc.visible and card.description().is_empty()
-		and card.meta({"tags": [], "description": "Theirs."}).get("description") == "Theirs.",
+	card.call("apply", {"management_policy": "unknown"})
+	_ok(card.call("management_policy") == "none", "an unknown policy leaves other videos alone")
+	card.call("apply", {"management_policy": "unlist_others"})
+	_ok((card.get("_management_note") as Label).text.contains("Choose a playlist"),
+		"a policy without a playlist says how to activate it")
+	card.call("apply", block.merged({"thumbnail": "youtube"}, true))
+	_ok(not (card.get("_desc") as VBoxContainer).visible and (card.call("description") as String).is_empty()
+		and (card.call("meta", {"tags": [], "description": "Theirs."}) as Dictionary).get("description") == "Theirs.",
 		"control: its description box is hidden until the panel shows it, and then nothing of it goes up")
-	card.describe()
-	_ok(card._desc.visible and card.meta({"tags": [], "description": "Theirs."}).get("description")
+	card.call("describe")
+	_ok((card.get("_desc") as VBoxContainer).visible
+		and (card.call("meta", {"tags": [], "description": "Theirs."}) as Dictionary).get("description")
 		== "Line one.\n\nLine two.\n\nTheirs."
-		and card.meta({"tags": []}).get("description") == "Line one.\n\nLine two.",
+		and (card.call("meta", {"tags": []}) as Dictionary).get("description") == "Line one.\n\nLine two.",
 		"shown, what is written there goes up first, then the panel's (%s)"
-			% str(card.meta({"tags": [], "description": "Theirs."}).get("description")))
-	card.apply({"upload": true, "title": "%title% - %episode% (%date%)", "privacy": "unlisted", "category": "27",
+			% str((card.call("meta", {"tags": [], "description": "Theirs."}) as Dictionary).get("description")))
+	card.call("apply", {"upload": true, "title": "%title% - %episode% (%date%)", "privacy": "unlisted", "category": "27",
 		"playlist": "PL1", "playlist_title": "Readings", "channel": "UC-x", "channel_name": "@x", "write_tags": true})
-	var m: Dictionary = card.meta({"tags": ["a"], "record": "r.json"})
+	var m: Dictionary = card.call("meta", {"tags": ["a"], "record": "r.json"})
 	_ok(m.get("management_policy") == "none", "an older block defaults to leaving other videos alone")
 	_ok(m.get("title") == "Truthful Tarot - The Tower (%s)" % Time.get_date_string_from_system() and m.get("privacy")
 		== "unlisted"
@@ -705,62 +720,74 @@ func _card() -> bool:
 		and m.get("playlist") == "PL1" and m.get("playlist_title") == "Readings" and m.get("tags") == ["a"]
 		and m.get("channel") == "UC-x" and m.get("channel_name") == "@x" and m.get("record") == "r.json",
 		"ticked, it lays its title, privacy, category, playlist and channel over the panel's part (%s)" % str(m))
-	_ok(card.meta({}).is_empty(), "...and describes nothing when the panel has nothing")
-	card._title.text = "%book% %episode% by %author%"
-	card.refresh()
-	_ok(card.why_not().is_empty() and card.title_now() == "Major Arcana The Tower by Pen"
-		and card._title.tooltip_text.contains("%author%") and card._title.tooltip_text.contains("%book%"),
-		"%%author%% and %%book%% are the Script card's Author and Book, and the tooltip names them (%s)" % card.title_now())
-	_ok(card.meta({"tags": [], "values": {"title": "Show", "episode": "Rendered One", "seed": "7"}}).get("title")
+	_ok((card.call("meta", {}) as Dictionary).is_empty(), "...and describes nothing when the panel has nothing")
+	(card.get("_title") as LineEdit).text = "%book% %episode% by %author%"
+	card.call("refresh")
+	_ok((card.call("why_not") as String).is_empty() and card.call("title_now") == "Major Arcana The Tower by Pen"
+		and (card.get("_title") as LineEdit).tooltip_text.contains("%author%")
+			and (card.get("_title") as LineEdit).tooltip_text.contains("%book%"),
+		"%%author%% and %%book%% are the Script card's Author and Book, and the tooltip names them (%s)" % card.call("title_now"))
+	_ok((card.call("meta",
+		{"tags": [], "values": {"title": "Show", "episode": "Rendered One", "seed": "7"}}) as Dictionary).get("title")
 		== "Major Arcana Rendered One by Pen",
 		"an export's own values are laid over the note's: its episode, the note's author and book")
-	names.doc._fields["author"] = ""
-	_ok(card.why_not().is_empty() and card.title_now().begins_with("Major Arcana The Tower"),
-		"an empty Author is filled, and nothing is refused (%s)" % card.title_now())
-	names.doc._fields["author"] = "Pen"
-	card.apply({"upload": true, "title": "%title% - %episode% (%date%)", "privacy": "unlisted", "category": "27",
+	(names.get("doc") as VBoxContainer).get("_fields")["author"] = ""
+	_ok((card.call("why_not") as String).is_empty() and (card.call("title_now") as String).begins_with("Major Arcana The Tower"),
+		"an empty Author is filled, and nothing is refused (%s)" % card.call("title_now"))
+	(names.get("doc") as VBoxContainer).get("_fields")["author"] = "Pen"
+	card.call("apply", {"upload": true, "title": "%title% - %episode% (%date%)", "privacy": "unlisted", "category": "27",
 		"playlist": "PL1", "playlist_title": "Readings", "channel": "UC-x", "channel_name": "@x", "write_tags": true})
-	_ok(card.meta({"values": {"title": "Show", "episode": "Rendered One"}}).get("title").begins_with("Show - Rendered One")
-		and not card.meta({"values": {"title": "S"}}).has("values"),
+	_ok(String((card.call("meta",
+		{"values": {"title": "Show", "episode": "Rendered One"}}) as Dictionary).get("title")).begins_with("Show - Rendered One")
+		and not (card.call("meta", {"values": {"title": "S"}}) as Dictionary).has("values"),
 		"the values a panel hands with its part (the episode an export rendered) win, and do not go up")
 	# what it claims is what the note fills
-	card._title.text = "%title% #%seed%"
-	card.refresh()
-	_ok(card.why_not().contains("%seed%") and card.meta({"tags": []}).has("refused") and not card.meta({"tags": []}).has("title")
-		and card._preview.text.begins_with("⚠  The title names %seed%"),
-		"a title naming %%seed%% on a note with no episodes is said under it and does not go up (%s)" % card._preview.text)
-	_ok(card._title.tooltip_text.contains("%title%") and card._title.tooltip_text.contains("%episode%")
-		and card._title.tooltip_text.contains("%date%") and not card._title.tooltip_text.contains("%seed%"),
-		"the title's tooltip names only the macros the note fills (%s)" % card._title.tooltip_text)
+	(card.get("_title") as LineEdit).text = "%title% #%seed%"
+	card.call("refresh")
+	_ok((card.call("why_not") as String).contains("%seed%") and (card.call("meta", {"tags": []}) as Dictionary).has("refused")
+		and not (card.call("meta", {"tags": []}) as Dictionary).has("title")
+		and (card.get("_preview") as Label).text.begins_with("⚠  The title names %seed%"),
+		"a title naming %%seed%% on a note with no episodes is said under it and does not go up (%s)"
+			% (card.get("_preview") as Label).text)
+	_ok((card.get("_title") as LineEdit).tooltip_text.contains("%title%")
+		and (card.get("_title") as LineEdit).tooltip_text.contains("%episode%")
+		and (card.get("_title") as LineEdit).tooltip_text.contains("%date%")
+			and not (card.get("_title") as LineEdit).tooltip_text.contains("%seed%"),
+		"the title's tooltip names only the macros the note fills (%s)" % (card.get("_title") as LineEdit).tooltip_text)
 	# the tooltip stays wrapped: Boot folds it on hover, and the card's refresh must not unfold it
-	var folded: String = load("res://src/platform/boot.gd").wrap_tip(card._title.tooltip_text)
-	card._title.tooltip_text = folded
-	card.refresh()
-	card.refresh()
-	_ok(folded.contains("\n") and card._title.tooltip_text == folded,
+	var folded: String = (load("res://src/platform/boot.gd") as GDScript).call("wrap_tip",
+		(card.get("_title") as LineEdit).tooltip_text)
+	(card.get("_title") as LineEdit).tooltip_text = folded
+	card.call("refresh")
+	card.call("refresh")
+	_ok(folded.contains("\n") and (card.get("_title") as LineEdit).tooltip_text == folded,
 		"folded on hover, the title's tooltip stays folded through the card's refresh (%d lines)" % folded.count("\n"))
-	card.values = func() -> Dictionary: return {"seed": "7"}
-	card.refresh()
-	_ok(card.why_not().is_empty() and card.meta({"tags": []}).get("title") == "Truthful Tarot #7"
-		and card._title.tooltip_text.contains("%seed%")
-		and card._title.tooltip_text != folded,
+	card.set("values", func() -> Dictionary: return {"seed": "7"})
+	card.call("refresh")
+	_ok((card.call("why_not") as String).is_empty() and (card.call("meta", {"tags": []}) as Dictionary).get("title")
+		== "Truthful Tarot #7"
+		and (card.get("_title") as LineEdit).tooltip_text.contains("%seed%")
+		and (card.get("_title") as LineEdit).tooltip_text != folded,
 		"control: a panel that adds the seed fills it, the same title goes up, and the tooltip is made again")
-	card.values = Callable()
-	card._title.text = YouTube.TITLE_TEMPLATE
-	names.doc._fields["episode"] = ""
-	_ok(card.title_now() == "Truthful Tarot", "an empty Episode leaves the Title alone (%s)" % card.title_now())
-	var unbound = load("res://src/export/youtube_card.gd").new()
-	unbound.apply({"upload": true})
-	_ok(unbound.values_now().is_empty() and unbound.meta({"tags": []}).has("refused") and unbound._preview.text.begins_with("⚠"),
+	card.set("values", Callable())
+	(card.get("_title") as LineEdit).text = YouTube.TITLE_TEMPLATE
+	(names.get("doc") as VBoxContainer).get("_fields")["episode"] = ""
+	_ok(card.call("title_now") == "Truthful Tarot", "an empty Episode leaves the Title alone (%s)" % card.call("title_now"))
+	var unbound: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
+	unbound.call("apply", {"upload": true})
+	_ok((unbound.call("values_now") as Dictionary).is_empty()
+		and (unbound.call("meta", {"tags": []}) as Dictionary).has("refused")
+		and (unbound.get("_preview") as Label).text.begins_with("⚠"),
 		"control: a card no panel bound fills nothing, says so, and nothing goes up")
 	unbound.free()
-	_ok(card._playlist.get_item_text(card._playlist.selected) == "Readings",
+	_ok((card.get("_playlist") as OptionButton).get_item_text((card.get("_playlist") as OptionButton).selected) == "Readings",
 		"the block's playlist is shown before the list is loaded")
-	card.apply({"privacy": "everyone"})
-	_ok(card.capture()["privacy"] == "private", "a privacy YouTube does not know reads as private")
-	_ok(card.capture()["category"] == "22", "and a block that names no category is People & Blogs, as every upload was")
-	card.apply({"category": "30"})
-	_ok(card.capture()["category"] == "22", "the control: a category an upload cannot take (Movies) reads as People & Blogs")
+	card.call("apply", {"privacy": "everyone"})
+	_ok(card.call("capture")["privacy"] == "private", "a privacy YouTube does not know reads as private")
+	_ok(card.call("capture")["category"] == "22", "and a block that names no category is People & Blogs, as every upload was")
+	card.call("apply", {"category": "30"})
+	_ok(card.call("capture")["category"] == "22",
+		"the control: a category an upload cannot take (Movies) reads as People & Blogs")
 	# the line an episode's title goes up in, shown to whoever names the episode
 	_ok(YouTube.title_shape("%title%: %episode%", {"title": "Truthful Tarot"}, "[x]") == "Truthful Tarot: [x]",
 		"the default template's line")
@@ -772,133 +799,154 @@ func _card() -> bool:
 		"control: no line when the episode's title stands alone, or is left out")
 	# the channel and the account rows
 	_no_clients()
-	card.apply({})
-	card._seen = []
-	card._refresh_account()
-	_ok(card._client.text == "Import client…" and not card._sign.visible and not card._remove.visible
-		and card.capture()["channel"] == "" and _chips(card).is_empty() and card._add.get_parent() == card._chips,
+	card.call("apply", {})
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	_ok((card.get("_client") as Button).text == "Import client…" and not (card.get("_sign") as Button).visible
+		and not (card.get("_remove") as Button).visible
+		and card.call("capture")["channel"] == "" and _chips(card).is_empty() and (card.get("_add") as Button).get_parent()
+			== card.get("_chips"),
 		"with no client and no channel, it offers to import a client, and + alone")
-	_ok(card._clients.disabled and card._clients.get_item_text(0) == "None yet" and not card._client_del.visible,
+	_ok((card.get("_clients") as OptionButton).disabled and (card.get("_clients") as OptionButton).get_item_text(0) == "None yet"
+		and not (card.get("_client_del") as Button).visible,
 		"the list has nothing to pick")
 	YouTube.import_client(_file("card_client.json", _client_json()))
 	YouTube._keep({"id": "UC-arc", "handle": "@the-arc", "title": "The Arc"}, YouTube.client(), {"refresh_token": "rt"},
 		YouTube.SCOPE + " " + YouTube.READ_SCOPE)
 	YouTube._keep({"id": "UC-ink", "handle": "@the-ink", "title": "The Ink"}, YouTube.client(), {"refresh_token": "rt2"},
 		YouTube.SCOPE + " " + YouTube.PLAYLIST_SCOPE)
-	card.apply({"upload": true, "playlist": "PL1", "playlist_title": "Readings"})
-	_ok(card.capture()["channel"] == "UC-arc" and card.capture()["channel_name"] == "@the-arc",
-		"a block that names no channel takes the first one kept (%s)" % card.capture()["channel"])
-	card._seen = []
-	card._refresh_account()
+	card.call("apply", {"upload": true, "playlist": "PL1", "playlist_title": "Readings"})
+	_ok(card.call("capture")["channel"] == "UC-arc" and card.call("capture")["channel_name"] == "@the-arc",
+		"a block that names no channel takes the first one kept (%s)" % card.call("capture")["channel"])
+	card.set("_seen", [])
+	card.call("_refresh_account")
 	_ok(_chips(card).map(func(b: Button) -> String: return Card.toggle_words(b)) == ["@the-arc", "@the-ink"] and _pressed(card) == "@the-arc"
-		and card._chips.get_child(card._chips.get_child_count() - 1) == card._add,
+		and (card.get("_chips") as HFlowContainer).get_child((card.get("_chips") as HFlowContainer).get_child_count() - 1)
+			== card.get("_add"),
 		"a toggle per channel, named as YouTube names it, the note's pressed, + last")
 	var arc_b: Button = _chips(card)[0]
 	var ink_b: Button = _chips(card)[1]
 	_ok(arc_b.text == "✓ @the-arc" and ink_b.text == "@the-ink"
 		and arc_b.get_theme_stylebox("pressed") != ink_b.get_theme_stylebox("normal"),
 		"the pressed channel is told at a glance - filled, with a ✓ - the other an outline (the control: no ✓ on it)")
-	var tt_was: bool = card._to_tt.button_pressed
-	Card.put_toggle(card._to_tt, true)
-	_ok(card._to_tt.text == "✓ TikTok" and card._to_tt.button_pressed, "a target set without a signal shows its ✓")
-	Card.put_toggle(card._to_tt, tt_was)
-	_ok(card._client.text == "Import another…" and card._account.text.contains("through ghost-check")
-		and card._account.text.contains("@the-arc") and card._account.text.contains("uploads only")
-		and card._remove.visible and not card._sign.visible,
-			"signed in, it says where uploads go and what the sign-in may do (%s)" % card._account.text)
+	var tt_was: bool = (card.get("_to_tt") as Button).button_pressed
+	Card.put_toggle(card.get("_to_tt"), true)
+	_ok((card.get("_to_tt") as Button).text == "✓ TikTok" and (card.get("_to_tt") as Button).button_pressed,
+		"a target set without a signal shows its ✓")
+	Card.put_toggle(card.get("_to_tt"), tt_was)
+	_ok((card.get("_client") as Button).text == "Import another…"
+		and (card.get("_account") as Label).text.contains("through ghost-check")
+		and (card.get("_account") as Label).text.contains("@the-arc")
+			and (card.get("_account") as Label).text.contains("uploads only")
+		and (card.get("_remove") as Button).visible and not (card.get("_sign") as Button).visible,
+			"signed in, it says where uploads go and what the sign-in may do (%s)" % (card.get("_account") as Label).text)
 	var ink: Button = _chips(card)[1]
 	ink.pressed.emit()
-	_ok(card.capture()["channel"] == "UC-ink" and card.capture()["channel_name"] == "@the-ink" and card.capture()["playlist"]
+	_ok(card.call("capture")["channel"] == "UC-ink" and card.call("capture")["channel_name"] == "@the-ink"
+		and card.call("capture")["playlist"]
 		== ""
-		and card.meta({"tags": []}).get("channel") == "UC-ink",
+		and (card.call("meta", {"tags": []}) as Dictionary).get("channel") == "UC-ink",
 		"another channel's toggle makes it the note's, and clears the playlist - the other channel's")
-	card._seen = []
-	card._refresh_account()
-	_ok(_pressed(card) == "@the-ink" and card._account.text.contains("playlists too"), "the rows speak for the channel picked")
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	_ok(_pressed(card) == "@the-ink" and (card.get("_account") as Label).text.contains("playlists too"),
+		"the rows speak for the channel picked")
 	_ok(YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-ink") and not YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-arc"),
 		"one channel may see playlists while the other may only upload")
-	_ok(ex.scopes_for({"playlist": "PL1"}) == [YouTube.SCOPE, YouTube.PLAYLIST_SCOPE] and ex.scopes_for({}) == [YouTube.SCOPE],
+	_ok(ex.call("scopes_for", {"playlist": "PL1"}) == [YouTube.SCOPE, YouTube.PLAYLIST_SCOPE] and ex.call("scopes_for", {})
+		== [YouTube.SCOPE],
 		"an upload joining a playlist asks for the playlists' scope, one without asks for uploads alone")
 	# the client is picked from those kept
 	var own_key := YouTube.client_key("123-abc.apps.googleusercontent.com")
 	var other_id := "456-def.apps.googleusercontent.com"
 	var other_key := YouTube.client_key(other_id)
 	YouTube.import_client(_file("card_other.json", _client_json(other_id, "installed", {"project_id": "other-project"})))
-	card.apply({"upload": true, "channel": "UC-ink", "channel_name": "@the-ink"})
-	card._seen = []
-	card._refresh_account()
-	_ok(card._clients.item_count == 2 and card._clients.get_item_text(0) == "ghost-check (@the-arc, @the-ink)"
-		and card._clients.get_item_text(1) == "other-project" and not card._clients.disabled,
-		"the list holds each client by its project and channels (%s)" % card._clients.get_item_text(0))
-	_ok(card._clients.selected == 0 and card.capture()["client"] == "" and card.meta({"tags": []}).get("client") == own_key
-		and not card._client_del.visible and not card._sign.visible,
+	card.call("apply", {"upload": true, "channel": "UC-ink", "channel_name": "@the-ink"})
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	_ok((card.get("_clients") as OptionButton).item_count == 2 and (card.get("_clients") as OptionButton).get_item_text(0)
+		== "ghost-check (@the-arc, @the-ink)"
+		and (card.get("_clients") as OptionButton).get_item_text(1) == "other-project"
+			and not (card.get("_clients") as OptionButton).disabled,
+		"the list holds each client by its project and channels (%s)" % (card.get("_clients") as OptionButton).get_item_text(0))
+	_ok((card.get("_clients") as OptionButton).selected == 0 and card.call("capture")["client"] == ""
+		and (card.call("meta", {"tags": []}) as Dictionary).get("client") == own_key
+		and not (card.get("_client_del") as Button).visible and not (card.get("_sign") as Button).visible,
 		"it shows the channel's own, though another was imported since; the block picks nothing, and one a channel holds cannot be forgotten")
-	card._clients.select(1)
-	card._on_client_picked(1)
-	_ok(card.capture()["client"] == other_key and not str(card.capture()).contains(other_id)
-		and card.meta({"tags": []}).get("client") == other_key,
+	(card.get("_clients") as OptionButton).select(1)
+	card.call("_on_client_picked", 1)
+	_ok(card.call("capture")["client"] == other_key and not str(card.call("capture")).contains(other_id)
+		and (card.call("meta", {"tags": []}) as Dictionary).get("client") == other_key,
 		"another picked is kept in the block by its key, never its id, and an upload's sign-in would go through it")
-	_ok(YouTube.signed_in("UC-ink") and YouTube.channel_client("UC-ink") == own_key and card._sign.visible and card._sign.text
+	_ok(YouTube.signed_in("UC-ink") and YouTube.channel_client("UC-ink") == own_key and (card.get("_sign") as Button).visible
+		and (card.get("_sign") as Button).text
 		== "Sign in again"
-		and card._account.text.contains("through ghost-check") and card._account.text.contains("moves it to other-project")
-			and card._client_del.visible,
-		"the channel stays signed in as it was, and the card offers to sign in again (%s)" % card._account.text)
-	card.apply(card.capture())
-	card._seen = []
-	card._refresh_account()
-	_ok(card._clients.selected == 1, "the pick comes back with the block")
-	card._clients.select(0)
-	card._on_client_picked(0)
-	_ok(card.capture()["client"] == "" and not card._sign.visible, "the channel's own picked again is no pick at all")
-	card._clients.select(1)
-	card._on_client_picked(1)
+		and (card.get("_account") as Label).text.contains("through ghost-check")
+			and (card.get("_account") as Label).text.contains("moves it to other-project")
+			and (card.get("_client_del") as Button).visible,
+		"the channel stays signed in as it was, and the card offers to sign in again (%s)" % (card.get("_account") as Label).text)
+	card.call("apply", card.call("capture"))
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	_ok((card.get("_clients") as OptionButton).selected == 1, "the pick comes back with the block")
+	(card.get("_clients") as OptionButton).select(0)
+	card.call("_on_client_picked", 0)
+	_ok(card.call("capture")["client"] == "" and not (card.get("_sign") as Button).visible,
+		"the channel's own picked again is no pick at all")
+	(card.get("_clients") as OptionButton).select(1)
+	card.call("_on_client_picked", 1)
 	(_chips(card)[0] as Button).pressed.emit()
-	card._seen = []
-	card._refresh_account()
-	_ok(card.capture()["client"] == "" and card.capture()["channel"] == "UC-arc" and card._clients.selected == 0,
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	_ok(card.call("capture")["client"] == "" and card.call("capture")["channel"] == "UC-arc"
+		and (card.get("_clients") as OptionButton).selected == 0,
 		"another channel's toggle clears the pick: the row follows that channel's own")
-	card.apply({"upload": true, "channel": "UC-ink", "client": "not-here"})
-	card._seen = []
-	card._refresh_account()
-	_ok(card._clients.selected == 0 and card.capture()["client"] == "not-here" and card.meta({"tags": []}).get("client")
-		== own_key and not card._sign.visible,
+	card.call("apply", {"upload": true, "channel": "UC-ink", "client": "not-here"})
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	_ok((card.get("_clients") as OptionButton).selected == 0 and card.call("capture")["client"] == "not-here"
+		and (card.call("meta", {"tags": []}) as Dictionary).get("client")
+		== own_key and not (card.get("_sign") as Button).visible,
 		"a pick not kept here shows the channel's own, and the block keeps it for the machine that has it")
-	card.apply({"channel": "UC-ink", "client": other_key})
-	card._seen = []
-	card._refresh_account()
-	card._forget_client()
-	_ok(YouTube.client(other_key).has("error") and card.capture()["client"] == "" and card._clients.item_count == 1
-		and card._clients.selected == 0,
+	card.call("apply", {"channel": "UC-ink", "client": other_key})
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	card.call("_forget_client")
+	_ok(YouTube.client(other_key).has("error") and card.call("capture")["client"] == ""
+		and (card.get("_clients") as OptionButton).item_count == 1
+		and (card.get("_clients") as OptionButton).selected == 0,
 		"✕ forgets the client shown, and the row goes back to the channel's own")
 	# a channel not signed in here: a note from another machine, or one whose channel was removed
-	card.apply({"channel": "UC-gone", "channel_name": "@gone"})
-	card._seen = []
-	card._refresh_account()
+	card.call("apply", {"channel": "UC-gone", "channel_name": "@gone"})
+	card.set("_seen", [])
+	card.call("_refresh_account")
 	var gone: Button = _chips(card).back() if not _chips(card).is_empty() else null
 	_ok(gone != null and Card.toggle_words(gone) == "@gone" and gone.button_pressed and gone.modulate.a < 1.0
 		and _chips(card).size() == 3
-		and card.capture()["channel"] == "UC-gone" and card.capture()["channel_name"] == "@gone",
+		and card.call("capture")["channel"] == "UC-gone" and card.call("capture")["channel_name"] == "@gone",
 		"the block's channel, not signed in here, shows dimmed and pressed, its name kept")
-	_ok(card._sign.visible and card._sign.text == "Sign in" and not card._remove.visible
-		and card._account.text.contains("not signed in here"),
-		"it offers to sign in, and nothing to remove (%s)" % card._account.text)
+	_ok((card.get("_sign") as Button).visible and (card.get("_sign") as Button).text == "Sign in"
+		and not (card.get("_remove") as Button).visible
+		and (card.get("_account") as Label).text.contains("not signed in here"),
+		"it offers to sign in, and nothing to remove (%s)" % (card.get("_account") as Label).text)
 	YouTube._drop_sign_in("UC-arc")
-	card.apply({"channel": "UC-arc"})
-	card._seen = []
-	card._refresh_account()
-	_ok(card._account.text.contains("lapsed") and card._sign.visible and card._remove.visible and _chips(card)[0].modulate.a
+	card.call("apply", {"channel": "UC-arc"})
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	_ok((card.get("_account") as Label).text.contains("lapsed") and (card.get("_sign") as Button).visible
+		and (card.get("_remove") as Button).visible and _chips(card)[0].modulate.a
 		< 1.0,
-		"a lapsed sign-in keeps its channel: dimmed, to sign in again or remove (%s)" % card._account.text)
+		"a lapsed sign-in keeps its channel: dimmed, to sign in again or remove (%s)" % (card.get("_account") as Label).text)
 	var video := _file("card.mp4", "abc")
 	YouTube.queue(video, {}, "UC-ink")
-	card._seen = []
-	card._refresh_account()
-	_ok(card._resume.visible and card._resume.text.ends_with("card.mp4 to @the-ink"),
-		"a waiting upload can be resumed, to its channel (%s)" % card._resume.text)
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	_ok((card.get("_resume") as Button).visible and (card.get("_resume") as Button).text.ends_with("card.mp4 to @the-ink"),
+		"a waiting upload can be resumed, to its channel (%s)" % (card.get("_resume") as Button).text)
 	Files.remove(video)
-	card._seen = []
-	card._refresh_account()
-	_ok(not card._resume.visible, "not once its file is gone")
+	card.set("_seen", [])
+	card.call("_refresh_account")
+	_ok(not (card.get("_resume") as Button).visible, "not once its file is gone")
 	YouTube.forget_pending()
 	YouTube.forget_channel("UC-arc")
 	YouTube.forget_channel("UC-ink")
@@ -910,138 +958,220 @@ func _card() -> bool:
 
 
 ## A note read as it is written is its own episode.
+func _profile() -> bool:
+	var keep_lib := Library.root
+	var keep_aside := KeptVersions.root_aside
+	Library.root = ROOT.path_join("library")
+	KeptVersions.root_aside = ROOT
+	var ex: CanvasLayer = (load("res://src/export/exporter.gd") as GDScript).new()
+	ex.call("_build_ui")
+	var Card: GDScript = load("res://src/export/youtube_card.gd")
+	var card: VBoxContainer = Card.new()
+	card.set("exporter", ex)
+	var block := {"upload": true, "targets": ["youtube", "tiktok"], "title": "%title%", "privacy": "unlisted", "category": "27",
+		"management_policy": "none", "playlist": "PL1", "playlist_title": "Readings", "channel": "UC-x", "channel_name": "@x",
+		"client": "", "write_tags": false, "description": "Words.", "thumbnail": "youtube", "thumbnail_writer": "claude",
+		"thumbnail_writer_model": "", "thumbnail_writer_effort": "", "thumbnail_painter": "codex",
+		"thumbnail_painter_model": "", "thumbnail_painter_effort": "", "thumbnail_match": true, "tiktok_mode": "draft",
+		"tiktok_privacy": "", "tiktok_comments": false, "tiktok_duet": false, "tiktok_stitch": false, "tiktok_aigc": true,
+		"tiktok_brand_own": false, "tiktok_brand_paid": false}
+	card.call("apply", block)
+	Library.hold_ms = 60000
+	var early: Dictionary = card.call("capture")
+	Library.hold_ms = 0
+	var cap: Dictionary = card.call("capture")
+	_ok(early == block and Library.is_ref(cap.get("profile")) and cap.size() == 5 and String(cap["profile"]["kept"]) == "@x",
+		"its profile is kept once it holds still and named by version, the note's own fields beside it (the control: not yet "
+			+ "held still, the block is whole): %s" % str(cap))
+	_ok(Card.call("whole", cap) == block, "a block naming its profile reads back whole")
+	card.call("apply", cap)
+	_ok(Card.call("whole", card.call("capture")) == block, "applied, it round-trips")
+	var other: Dictionary = Card.call("referred", block.merged({"title": "Another", "description": "", "upload": false}, true))
+	_ok(other.get("profile") == cap["profile"], "a note alike but for its own fields names the same version")
+	var moved: Dictionary = Card.call("referred", block.merged({"privacy": "private"}, true))
+	Library.hold_ms = Library.HOLD_MS
+	_ok(Library.is_ref(moved.get("profile")) and moved["profile"] != cap["profile"]
+		and Card.call("whole", cap)["privacy"] == "unlisted" and Card.call("whole", moved)["privacy"] == "private",
+		"a profile changed names another version, and the first still reads as it was")
+	var told: Array = []
+	(card.get("noted") as Signal).connect(func(m: String) -> void: told.append(m))
+	card.call("apply", {"upload": true, "title": "T", "profile": {"kept": "@x", "v": "0000000000000000"}})
+	Library.hold_ms = Library.HOLD_MS
+	var unknown := {"kept": "@x", "v": "0000000000000000"}
+	var shown: Dictionary = card.call("_block")
+	_ok(not told.is_empty() and shown["privacy"] == "private" and shown["title"] == "T",
+		"the control: a version this library has not is said, and its fields are the defaults (%s)" % str(told))
+	Library.hold_ms = 0
+	_ok((card.call("capture") as Dictionary).get("profile") == unknown and card.call("capture")["title"] == "T",
+		"while the card's profile is not changed, the note names the version it named, never the defaults")
+	(card.get("_privacy") as OptionButton).select(1)
+	var changed: Dictionary = card.call("capture")
+	_ok(Library.is_ref(changed.get("profile")) and changed["profile"] != unknown,
+		"the control: changed on the card, the profile is kept and named anew (%s)" % str(changed))
+	Library.root = Library.ROOT
+	Library.hold_ms = 0
+	_ok(Card.call("referred", block.merged({"privacy": "public"}, true)) == block.merged({"privacy": "public"}, true),
+		"the control: a library this session cannot write keeps the block whole")
+	Library.hold_ms = Library.HOLD_MS
+	Library.root = keep_lib
+	KeptVersions.root_aside = keep_aside
+	card.free()
+	ex.free()
+	return true
+
+
 func _note_steps() -> bool:
-	var keep: String = load("res://src/reading/note_upload.gd").root
-	load("res://src/reading/note_upload.gd").root = ROOT + "_readings"
-	var ed = load("res://src/reading/reading_panel.gd").new()
-	ed.workspace = "reading"
-	ed._build_panel()
-	ed._doc._sync = false
-	ed._doc._fields = {"title": "A Reading", "tags": "readings, voice"}
-	ed.note_path = ROOT + "_files/A Reading.md"
-	ed._text.text = "The quick brown fox <!-- a mark --> jumps over the lazy dog."
-	ed.publish = _own_publish()
-	var hid: bool = not ed._writer.shows_field("episode")
-	ed._attach("youtube")
-	_ok(hid and ed._writer.shows_field("episode") and ed._writer.shows_field("title"),
+	var keep: String = (load("res://src/reading/note_upload.gd") as GDScript).get("root")
+	(load("res://src/reading/note_upload.gd") as GDScript).set("root", ROOT + "_readings")
+	var ed: CanvasLayer = (load("res://src/reading/reading_panel.gd") as GDScript).new()
+	ed.set("workspace", "reading")
+	ed.call("_build_panel")
+	(ed.get("_doc") as VBoxContainer).set("_sync", false)
+	(ed.get("_doc") as VBoxContainer).set("_fields", {"title": "A Reading", "tags": "readings, voice"})
+	ed.set("note_path", ROOT + "_files/A Reading.md")
+	(ed.get("_text") as TextEdit).text = "The quick brown fox <!-- a mark --> jumps over the lazy dog."
+	ed.set("publish", _own_publish())
+	var hid: bool = not (ed.get("_writer") as VBoxContainer).call("shows_field", "episode")
+	ed.call("_attach", "youtube")
+	_ok(hid and (ed.get("_writer") as VBoxContainer).call("shows_field", "episode")
+		and (ed.get("_writer") as VBoxContainer).call("shows_field", "title"),
 		"its Script card shows the Episode once it has a YouTube card (the control: not before)")
-	var up = ed._note_upload
-	_ok(up != null and ed._youtube._desc.visible and _tag_fields(ed._youtube) == 1,
+	var up: VBoxContainer = ed.get("_note_upload")
+	_ok(up != null and ((ed.get("_youtube") as VBoxContainer).get("_desc") as VBoxContainer).visible
+		and _tag_fields(ed.get("_youtube")) == 1,
 		"on the YouTube card: a description box, and the note's tags as one list")
-	ed._youtube._upload.set_pressed_no_signal(true)
-	ed._youtube._desc.text = "What this video is.\n\nA second paragraph."
-	var m: Dictionary = ed.upload_meta("")
+	((ed.get("_youtube") as VBoxContainer).get("_upload") as CheckBox).set_pressed_no_signal(true)
+	((ed.get("_youtube") as VBoxContainer).get("_desc") as VBoxContainer).set("text",
+		"What this video is.\n\nA second paragraph.")
+	var m: Dictionary = ed.call("upload_meta", "")
 	_ok(m.get("description") == "What this video is.\n\nA second paragraph.\n\nA likeness of Someone, said."
 		and m.get("tags") == ["readings", "voice", "theirs"] and m.get("title") == "A Reading",
 		"the upload goes with the description written there, then the component's, and the note's tags with its own (%s)"
 			% str(m))
-	_ok(ed.export_name() == "A Reading", "its export is named after the note's Title (%s), never the exporter's own"
-		% ed.export_name())
-	ed._doc._fields["episode"] = "Part One"
-	_ok(ed.upload_meta("").get("title") == "A Reading: Part One",
+	_ok(ed.call("export_name") == "A Reading", "its export is named after the note's Title (%s), never the exporter's own"
+		% ed.call("export_name"))
+	(ed.get("_doc") as VBoxContainer).get("_fields")["episode"] = "Part One"
+	_ok((ed.call("upload_meta", "") as Dictionary).get("title") == "A Reading: Part One",
 		"its Episode, on the Script card, is the %episode% it goes up with")
-	_ok(ed.export_name() == "Part One", "...and names the export, as a show's episode does (%s)" % ed.export_name())
-	ed._doc._fields.erase("episode")
-	ed._doc._fields.erase("title")
-	_ok(ed.export_name() == "", "control: a note with no Title, kept in no file, leaves the exporter its own name")
-	ed._doc._fields["title"] = "A Reading"
-	ed._doc._fields["episode"] = "Part One"
-	ed._youtube._title.text = "%title% #%seed%"
-	_ok(ed.upload_meta("").has("refused") and ed._youtube.why_not().contains("%seed%"),
+	_ok(ed.call("export_name") == "Part One", "...and names the export, as a show's episode does (%s)" % ed.call("export_name"))
+	((ed.get("_doc") as VBoxContainer).get("_fields") as Dictionary).erase("episode")
+	((ed.get("_doc") as VBoxContainer).get("_fields") as Dictionary).erase("title")
+	_ok(ed.call("export_name") == "", "control: a note with no Title, kept in no file, leaves the exporter its own name")
+	(ed.get("_doc") as VBoxContainer).get("_fields")["title"] = "A Reading"
+	(ed.get("_doc") as VBoxContainer).get("_fields")["episode"] = "Part One"
+	((ed.get("_youtube") as VBoxContainer).get("_title") as LineEdit).text = "%title% #%seed%"
+	_ok((ed.call("upload_meta", "") as Dictionary).has("refused")
+		and ((ed.get("_youtube") as VBoxContainer).call("why_not") as String).contains("%seed%"),
 		"control: %seed%, which a note read as it is written does not have, stops the upload, saying why")
-	ed._youtube._title.text = YouTube.TITLE_TEMPLATE
-	ed._doc._fields.erase("episode")
-	var said: String = load("res://src/likeness/actor_card.gd").disclosure("Someone", "gaussian")
-	var bent: String = load("res://src/likeness/actor_card.gd").disclosure("Someone", "2d")
+	((ed.get("_youtube") as VBoxContainer).get("_title") as LineEdit).text = YouTube.TITLE_TEMPLATE
+	((ed.get("_doc") as VBoxContainer).get("_fields") as Dictionary).erase("episode")
+	var said: String = (load("res://src/likeness/actor_card.gd") as GDScript).call("disclosure", "Someone", "gaussian")
+	var bent: String = (load("res://src/likeness/actor_card.gd") as GDScript).call("disclosure", "Someone", "2d")
 	_ok(said.contains("Gaussian splats") and not said.contains("pixel") and bent.contains("Every pixel of them is a real one"),
 		"an actor's upload says how they were made: splats for Gaussian, their own pixels bent for 2D (control)")
 	# the tags step, listed here with the note as its episode
-	var step = ed._youtube.episode_steps()[0]
-	var pipe = ed.pipeline()
-	up.refresh()
-	pipe.refresh()
-	_ok(step.shown == null and pipe.row(step.key).is_empty(), "control: with the box clear, the step is not listed")
-	_ok(ed.episode_feed() == up.feed() and ed._youtube._write_tags.text == "Write the note's tags",
+	var step: EpisodeStep = (ed.get("_youtube") as VBoxContainer).call("episode_steps")[0]
+	var pipe: VBoxContainer = ed.call("pipeline")
+	up.call("refresh")
+	pipe.call("refresh")
+	_ok(step.get("shown") == null and (pipe.call("row", step.get("key")) as Dictionary).is_empty(),
+		"control: with the box clear, the step is not listed")
+	_ok(ed.call("episode_feed") == up.call("feed") and ((ed.get("_youtube") as VBoxContainer).get("_write_tags") as CheckBox).text
+		== "Write the note's tags",
 		"no card shows another episode: the note is its own, and the box says the note's tags")
-	ed._youtube._write_tags.button_pressed = true
-	up.refresh()
-	pipe.refresh()
-	var folder: String = up._feed.folder()
-	_ok(step.shown == up._feed and not pipe.row(step.key, "Upload").is_empty()
+	((ed.get("_youtube") as VBoxContainer).get("_write_tags") as CheckBox).button_pressed = true
+	up.call("refresh")
+	pipe.call("refresh")
+	var folder: String = (up.get("_feed") as EpisodeFeed).folder()
+	_ok(step.get("shown") == up.get("_feed") and not (pipe.call("row", step.get("key"), "Upload") as Dictionary).is_empty()
 		and folder.begins_with(ProjectSettings.globalize_path(ROOT + "_readings"))
 			and folder.get_file().begins_with("a-reading-"),
 		"ticked, it is on the Pipeline card, the note its episode, kept in the note's own folder (%s)" % folder.get_file())
-	_ok(up._feed.words() == "The quick brown fox  jumps over the lazy dog." and up._feed.episode_title() == "A Reading"
-		and up._feed.description().begins_with("What this video is.") and Array(up._feed.tags()) == ["readings", "voice"]
-		and up._feed.writer()["agent"] == "codex",
+	_ok((up.get("_feed") as EpisodeFeed).words() == "The quick brown fox  jumps over the lazy dog."
+		and (up.get("_feed") as EpisodeFeed).episode_title() == "A Reading"
+		and (up.get("_feed") as EpisodeFeed).description().begins_with("What this video is.")
+			and Array((up.get("_feed") as EpisodeFeed).tags()) == ["readings", "voice"]
+		and (up.get("_feed") as EpisodeFeed).writer()["agent"] == "codex",
 		"the step reads the note's words with the marks out, the title as it goes up, the description, the tags and the component's writer")
-	ed._text.text = "The slow grey fox <!-- a mark --> naps."
-	_ok(up._feed.words() == "The slow grey fox  naps." and not (up.get_script() as Script).get_script_method_list().any(
+	(ed.get("_text") as TextEdit).text = "The slow grey fox <!-- a mark --> naps."
+	_ok((up.get("_feed") as EpisodeFeed).words() == "The slow grey fox  naps."
+		and not (up.get_script() as Script).get_script_method_list().any(
 		func(mm: Dictionary) -> bool: return String(mm["name"]) == "_process"),
-		"its words follow the note's as they are asked for, with no look of its own (%s)" % up._feed.words())
-	ed._doc._fields["tags"] = "fresh, line"
-	_ok(Array(up._tags_field.get_tags()) == ["readings", "voice"],
+		"its words follow the note's as they are asked for, with no look of its own (%s)"
+			% (up.get("_feed") as EpisodeFeed).words())
+	(ed.get("_doc") as VBoxContainer).get("_fields")["tags"] = "fresh, line"
+	_ok(Array((up.get("_tags_field") as HFlowContainer).call("get_tags")) == ["readings", "voice"],
 		"the control: the line changed and nothing said, the chips stay")
-	ed._text.text_changed.emit()
-	_ok(Array(up._tags_field.get_tags()) == ["fresh", "line"], "...and follow it as the note's words change")
-	ed._doc._fields["tags"] = "from, the, file"
-	Files.write_text(ed.note_path, "---\ntags: from, the, file\n---\nWords.\n")
+	(ed.get("_text") as TextEdit).text_changed.emit()
+	_ok(Array((up.get("_tags_field") as HFlowContainer).call("get_tags")) == ["fresh", "line"],
+		"...and follow it as the note's words change")
+	(ed.get("_doc") as VBoxContainer).get("_fields")["tags"] = "from, the, file"
+	Files.write_text(ed.get("note_path"), "---\ntags: from, the, file\n---\nWords.\n")
 	FileWatch.look()
-	_ok(Array(up._tags_field.get_tags()) == ["from", "the", "file"], "...and as the note's file changes")
-	Files.remove(ed.note_path)
-	ed._doc._fields["tags"] = "readings, voice"
-	ed._text.text = "The quick brown fox <!-- a mark --> jumps over the lazy dog."
-	ed._youtube._refresh_tags()
-	_ok(ed._youtube._tags_note.text.ends_with("and so does Generate, or an export that goes up."),
-		"the card says Generate and an export that goes up write them (%s)" % ed._youtube._tags_note.text)
-	ed._youtube._upload.set_pressed_no_signal(false)
-	up.start()
-	_ok(step.state(up._feed) == "missing", "control: an export that does not go up starts nothing")
-	ed._youtube._upload.set_pressed_no_signal(true)
-	up.start()
-	up.refresh()
-	pipe.refresh()
-	var r: Dictionary = pipe.row(step.key)
-	_ok(step.state(up._feed) == "failed" and not up._steps.busy_on(up._feed) and (r["text"] as Label).text.contains("read-only"),
+	_ok(Array((up.get("_tags_field") as HFlowContainer).call("get_tags")) == ["from", "the", "file"],
+		"...and as the note's file changes")
+	Files.remove(ed.get("note_path"))
+	(ed.get("_doc") as VBoxContainer).get("_fields")["tags"] = "readings, voice"
+	(ed.get("_text") as TextEdit).text = "The quick brown fox <!-- a mark --> jumps over the lazy dog."
+	(ed.get("_youtube") as VBoxContainer).call("_refresh_tags")
+	_ok(((ed.get("_youtube") as VBoxContainer).get("_tags_note") as Label).text.ends_with("and so does Generate, or an export that goes up."),
+		"the card says Generate and an export that goes up write them (%s)"
+			% ((ed.get("_youtube") as VBoxContainer).get("_tags_note") as Label).text)
+	((ed.get("_youtube") as VBoxContainer).get("_upload") as CheckBox).set_pressed_no_signal(false)
+	up.call("start")
+	_ok(step.call("state", up.get("_feed")) == "missing", "control: an export that does not go up starts nothing")
+	((ed.get("_youtube") as VBoxContainer).get("_upload") as CheckBox).set_pressed_no_signal(true)
+	up.call("start")
+	up.call("refresh")
+	pipe.call("refresh")
+	var r: Dictionary = pipe.call("row", step.get("key"))
+	_ok(step.call("state", up.get("_feed")) == "failed" and not (up.get("_steps") as RefCounted).call("busy_on", up.get("_feed"))
+		and (r["text"] as Label).text.contains("read-only"),
 		"one that goes up starts it - here refused, read-only, and said on its row (%s)" % (r["text"] as Label).text)
-	step._errors.clear()
+	(step.get("_errors") as Dictionary).clear()
 	AgentJobs._ended["text-youtube-check-note"] = {"ok": true,
 		"text": "{\"tags\": [\"quick brown fox\", \"lazy dog\", \"fable\"]}"}
-	step._jobs[folder] = {"id": "text-youtube-check-note", "feed": up._feed, "stamp": up._feed.stamp()}
-	_ok(up._steps.busy_on(up._feed), "while its job runs, an export waits for it")
-	up.refresh()
-	pipe.refresh()
-	r = pipe.row(step.key)
-	_ok(not up._steps.busy_on(up._feed) and (r["glyph"] as Label).text == "✓" and (r["text"] as Label).text
+	step.get("_jobs")[folder] = {"id": "text-youtube-check-note", "feed": up.get("_feed"),
+		"stamp": (up.get("_feed") as EpisodeFeed).stamp()}
+	_ok((up.get("_steps") as RefCounted).call("busy_on", up.get("_feed")), "while its job runs, an export waits for it")
+	up.call("refresh")
+	pipe.call("refresh")
+	r = pipe.call("row", step.get("key"))
+	_ok(not (up.get("_steps") as RefCounted).call("busy_on", up.get("_feed")) and (r["glyph"] as Label).text == "✓"
+		and (r["text"] as Label).text
 		== "3 tags: quick brown fox, lazy dog, fable" and not (r["redo"] as Button).disabled,
 		"landed: its ✓, its tags, its ⟳ (%s)" % (r["text"] as Label).text)
-	_ok(ed._doc.field("tags") == "quick brown fox, lazy dog, fable" and Array(up._tags_field.get_tags())
+	_ok((ed.get("_doc") as VBoxContainer).call("field", "tags") == "quick brown fox, lazy dog, fable"
+		and Array((up.get("_tags_field") as HFlowContainer).call("get_tags"))
 		== ["quick brown fox", "lazy dog", "fable"]
-		and ed.upload_meta("").get("tags") == ["quick brown fox", "lazy dog", "fable", "theirs"],
-		"they replace the note's tags: on the card, and going up (%s)" % ed._doc.field("tags"))
-	ed._text.text = "Words written again."
-	up.refresh()
-	pipe.refresh()
-	_ok(step.state(up._feed) == "missing" and (pipe.row(step.key)["text"] as Label).text.contains("written again"),
+		and (ed.call("upload_meta", "") as Dictionary).get("tags") == ["quick brown fox", "lazy dog", "fable", "theirs"],
+		"they replace the note's tags: on the card, and going up (%s)" % (ed.get("_doc") as VBoxContainer).call("field", "tags"))
+	(ed.get("_text") as TextEdit).text = "Words written again."
+	up.call("refresh")
+	pipe.call("refresh")
+	_ok(step.call("state", up.get("_feed")) == "missing"
+		and (pipe.call("row", step.get("key"))["text"] as Label).text.contains("written again"),
 		"words written again make them stale: the next export that goes up writes new ones")
 	# its own pictures, for a thumbnail painted in their look
 	var painted := _file("pictures/harbor.png", "")
 	Image.create(8, 8, false, Image.FORMAT_RGB8).save_png(painted)
-	ed._text.text = "Words. <!-- image: A harbor at dawn. --> More. <!-- image: A storm not yet painted. --> <!-- image: A harbor at dawn. -->"
+	(ed.get("_text") as TextEdit).text = "Words. <!-- image: A harbor at dawn. --> More. <!-- image: A storm not yet painted. --> <!-- image: A harbor at dawn. -->"
 	Illustrations.use_for_test({"index": {Manuscript.image_key("A harbor at dawn."): {"versions": [{"file": painted, "sig": ""}],
 		"current": 0}}}, true)
 	# as its presentation shows them (the Pictures card's list, Format.pictures_of): a novel prints them
 	var pin := RefCounted.new()
-	root.get_node("Director").pin_format("book", pin)
-	_ok(Array(up._feed.pictures()) == [painted],
-		"the note hands the step its painted pictures, each once - one not painted, none (%s)" % str(up._feed.pictures()))
-	root.get_node("Director").pin_format("full", pin)
-	_ok(up._feed.pictures().is_empty(), "the control: shown in a format that shows no pictures, the video has none to hand (%s)"
-		% str(up._feed.pictures()))
-	root.get_node("Director").unpin_format(pin)
+	root.get_node("Director").call("pin_format", "book", pin)
+	_ok(Array((up.get("_feed") as EpisodeFeed).pictures()) == [painted],
+		"the note hands the step its painted pictures, each once - one not painted, none (%s)"
+			% str((up.get("_feed") as EpisodeFeed).pictures()))
+	root.get_node("Director").call("pin_format", "full", pin)
+	_ok((up.get("_feed") as EpisodeFeed).pictures().is_empty(),
+		"the control: shown in a format that shows no pictures, the video has none to hand (%s)"
+		% str((up.get("_feed") as EpisodeFeed).pictures()))
+	root.get_node("Director").call("unpin_format", pin)
 	ed.free()
 	Files.remove_tree(ROOT + "_readings")
-	load("res://src/reading/note_upload.gd").root = keep
+	(load("res://src/reading/note_upload.gd") as GDScript).set("root", keep)
 	return true
 
 
@@ -1061,11 +1191,11 @@ func _own_publish() -> Object:
 
 ## A Script card of the test's own, in a mode no field stands in (no Title or Episode of its own) and kept in no
 ## file: the note's names are [param fields].
-func _names(fields: Dictionary):
-	var w = load("res://src/ui/script_writer.gd").new()
-	w.setup("youtube_check", PackedStringArray(), "")
-	w.doc._sync = false
-	w.doc._fields = fields
+func _names(fields: Dictionary) -> VBoxContainer:
+	var w: VBoxContainer = (load("res://src/ui/script_writer.gd") as GDScript).new()
+	w.call("setup", "youtube_check", PackedStringArray(), "")
+	(w.get("doc") as VBoxContainer).set("_sync", false)
+	(w.get("doc") as VBoxContainer).set("_fields", fields)
 	return w
 
 
@@ -1110,12 +1240,12 @@ class FakeFeed extends "res://src/note/episode_feed.gd":
 
 ## A card's channel toggles, in order ("+" left out).
 func _chips(card: Node) -> Array:
-	return card._chips.get_children().filter(func(c: Node) -> bool: return c != card._add)
+	return (card.get("_chips") as HFlowContainer).get_children().filter(func(c: Node) -> bool: return c != card.get("_add"))
 
 
 ## The pressed toggle's words, "" for none.
 func _pressed(card: Node) -> String:
-	for b in _chips(card):
+	for b: Variant in _chips(card):
 		if (b as Button).button_pressed:
 			return Card.toggle_words(b as Button)
 	return ""
@@ -1124,14 +1254,14 @@ func _pressed(card: Node) -> String:
 ## Built by hand, as panel_fit_check builds it: its _ready would start the voice host.
 func _panel_fields() -> bool:
 	# loaded here, not named: the panel's scripts need the autoloads, which are only up by now
-	var ed = load("res://src/reading/reading_panel.gd").new()
-	ed.workspace = "table"
-	ed._build_panel()
-	var show = ed._block_cards["table"]      # the episode's card ([EpisodeCard])
-	_ok(ed._youtube == null and show._yt_desc == null and ed.upload_meta("").is_empty(),
+	var ed: CanvasLayer = (load("res://src/reading/reading_panel.gd") as GDScript).new()
+	ed.set("workspace", "table")
+	ed.call("_build_panel")
+	var show: VBoxContainer = ed.get("_block_cards")["table"]      # the episode's card ([EpisodeCard])
+	_ok(ed.get("_youtube") == null and show.get("_yt_desc") == null and (ed.call("upload_meta", "") as Dictionary).is_empty(),
 		"a show with no YouTube card has no description or tags to edit, and uploads nothing")
-	ed._panel.plus.about_to_popup.emit()
-	var pop: PopupMenu = ed._panel.plus.get_popup()
+	((ed.get("_panel") as PanelContainer).get("plus") as MenuButton).about_to_popup.emit()
+	var pop: PopupMenu = ((ed.get("_panel") as PanelContainer).get("plus") as MenuButton).get_popup()
 	# "+" lists what a note can have; on a show of cards the clock and the presentation are taken,
 	# so what takes neither is all it can be given - YouTube, Voice training (its reader can be
 	# taught someone's voice), a Direction (where to take the next episode) and a Reference (what an
@@ -1145,15 +1275,17 @@ func _panel_fields() -> bool:
 			at = i
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			lit.append(key)
-	_ok(at >= 0 and lit == ["reference", "direction", "voice_training", "youtube"],
+	lit.sort()
+	_ok(at >= 0 and lit == ["direction", "reference", "voice_training", "youtube"],
 		"its \"+\" offers YouTube, Voice training, a Direction and a Reference, and nothing that takes the show's clock or"
 			+ " presentation (%s)" % str(lit))
-	_ok(ed._block_cards.has("environment"), "the Environment is on the show already, brought by Table")
+	_ok((ed.get("_block_cards") as Dictionary).has("environment"), "the Environment is on the show already, brought by Table")
 	if at >= 0:
 		pop.id_pressed.emit(pop.get_item_id(at))
-	_ok(ed._youtube != null and show._yt_desc != null and show._yt_desc.get_parent() == ed._youtube.extra,
+	_ok(ed.get("_youtube") != null and show.get("_yt_desc") != null and (show.get("_yt_desc") as VBoxContainer).get_parent()
+		== (ed.get("_youtube") as VBoxContainer).get("extra"),
 		"attached, the YouTube card holds the show's description and tags")
-	ed._panel.plus.about_to_popup.emit()
+	((ed.get("_panel") as PanelContainer).get("plus") as MenuButton).about_to_popup.emit()
 	var left: Array = []
 	var twice := false
 	for i in pop.item_count:
@@ -1161,197 +1293,227 @@ func _panel_fields() -> bool:
 		twice = twice or key == "youtube"
 		if not key.is_empty() and not pop.is_item_disabled(i):
 			left.append(key)
-	_ok(not twice and left == ["reference", "direction", "voice_training"],
+	left.sort()
+	_ok(not twice and left == ["direction", "reference", "voice_training"],
 		"and \"+\" does not offer it twice - Voice training, a Direction and a Reference are all it can be given now (%s)"
 			% str(left))
-	ed._youtube._upload.set_pressed_no_signal(true)
+	((ed.get("_youtube") as VBoxContainer).get("_upload") as CheckBox).set_pressed_no_signal(true)
 	# not the author's show: a panel comes up synced to whatever document the person running this has open, and
 	# DocSource.set_field writes a synced document at once
-	ed._doc._sync = false
-	ed._doc._fields = {}
+	(ed.get("_doc") as VBoxContainer).set("_sync", false)
+	(ed.get("_doc") as VBoxContainer).set("_fields", {})
 	var ep := TableEpisode.open("panel-check", 21)
 	ep.write_json("plan", {"episode_title": "The Producer's Title", "description": "The producer's words.",
 		"tags": ["tarot", "4am"], "premise": "p", "spread": {"positions": [{"name": "Past"}]}})
-	show._knobs["show"] = "panel-check"
-	show._knobs["seed"] = 21
-	show._open_episode()
-	var episode: LineEdit = ed._writer._field_edits["episode"]
-	ed._writer._refresh_handed()
-	_ok(ed._writer.shows_field("episode") and episode.text == "The Producer's Title" and episode.editable,
+	show.get("_knobs")["show"] = "panel-check"
+	show.get("_knobs")["seed"] = 21
+	show.call("_open_episode")
+	var episode: LineEdit = (ed.get("_writer") as VBoxContainer).get("_field_edits")["episode"]
+	(ed.get("_writer") as VBoxContainer).call("_refresh_handed")
+	_ok((ed.get("_writer") as VBoxContainer).call("shows_field", "episode") and episode.text == "The Producer's Title"
+		and episode.editable,
 		"the Script card's Episode is the picked episode's title")
-	_ok(show._yt_desc.text.is_empty() and show._yt_tags.get_tags().is_empty(),
+	_ok(((show.get("_yt_desc") as VBoxContainer).get("text") as String).is_empty()
+		and ((show.get("_yt_tags") as HFlowContainer).call("get_tags") as PackedStringArray).is_empty(),
 		"a show with no description or tags shows none yet")
-	show._seed_from_plan()
-	_ok(show._yt_desc.text == "The producer's words." and Array(show._yt_tags.get_tags()) == ["tarot", "4am"]
-		and ed._doc.field("tags") == "tarot, 4am", "...and takes the picked episode's once, as the show's own")
+	show.call("_seed_from_plan")
+	_ok((show.get("_yt_desc") as VBoxContainer).get("text") == "The producer's words."
+		and Array((show.get("_yt_tags") as HFlowContainer).call("get_tags")) == ["tarot", "4am"]
+		and (ed.get("_doc") as VBoxContainer).call("field", "tags") == "tarot, 4am",
+			"...and takes the picked episode's once, as the show's own")
 	var before := ep.read_text("plan")
-	show._flush_upload_fields()
+	show.call("_flush_upload_fields")
 	_ok(ep.read_text("plan") == before, "nothing is written without an edit")
 	episode.text = "  My Own Title  "
-	ed._writer._commit_field("episode")
+	(ed.get("_writer") as VBoxContainer).call("_commit_field", "episode")
 	var plan: Dictionary = ep.read_json("plan")
 	_ok(plan["episode_title"] == "My Own Title" and plan["premise"] == "p" and (plan["spread"] as Dictionary).has("positions")
 		and episode.text == "My Own Title", "an edited Episode is written into the episode's plan, the rest of it kept")
-	show._yt_desc.text = "Mine."
-	show._upload_edited()
-	_ok(show._yt_dirty > 0.0, "an edit of the description waits a moment before it is kept")
-	show._flush_upload_fields(true)
-	var doc: Dictionary = ed._doc_capture()["table"]
+	(show.get("_yt_desc") as VBoxContainer).set("text", "Mine.")
+	show.call("_upload_edited")
+	_ok(show.get("_yt_dirty") > 0.0, "an edit of the description waits a moment before it is kept")
+	show.call("_flush_upload_fields", true)
+	var doc: Dictionary = ed.call("_doc_capture")["table"]
 	_ok(not doc.has("episode_title") and doc.get("description") == "Mine." and not doc.has("youtube"),
 		"the block holds the show's description - no episode's title, no record per episode")
-	_ok(ed.export_name() == "My Own Title", "and the title names the export")
+	_ok(ed.call("export_name") == "My Own Title", "and the title names the export")
 	episode.text = "   "
-	ed._writer._commit_field("episode")
+	(ed.get("_writer") as VBoxContainer).call("_commit_field", "episode")
 	_ok(String((ep.read_json("plan") as Dictionary)["episode_title"]) == "My Own Title" and episode.text == "My Own Title"
-		and ed._writer._note.text.contains("needs a title"), "an emptied Episode is not written, and the card says why")
-	show._yt_tags._input.text = "satire, "
-	show._yt_tags._on_typed(show._yt_tags._input.text)
-	show._yt_tags.remove("4am")
-	_ok(ed._doc.field("tags") == "tarot, satire", "the chips write the show's tags line (%s)" % ed._doc.field("tags"))
-	var meta: Dictionary = ed.upload_meta("")
+		and ((ed.get("_writer") as VBoxContainer).get("_note") as Label).text.contains("needs a title"),
+			"an emptied Episode is not written, and the card says why")
+	((show.get("_yt_tags") as HFlowContainer).get("_input") as LineEdit).text = "satire, "
+	(show.get("_yt_tags") as HFlowContainer).call("_on_typed",
+		((show.get("_yt_tags") as HFlowContainer).get("_input") as LineEdit).text)
+	(show.get("_yt_tags") as HFlowContainer).call("remove", "4am")
+	_ok((ed.get("_doc") as VBoxContainer).call("field", "tags") == "tarot, satire", "the chips write the show's tags line (%s)"
+		% (ed.get("_doc") as VBoxContainer).call("field", "tags"))
+	var meta: Dictionary = ed.call("upload_meta", "")
 	_ok(meta.get("title") == "My Own Title" and meta.get("description") == "Mine." and meta.get("chapters") == []
 		and meta.get("tags") == ["tarot", "satire"] and String(meta.get("record", "")).ends_with("/21/youtube.json"),
 		"the upload: the episode's title, the show's description and tags")
 	_ok(not meta.has("thumbnail_at") and not meta.has("thumbnail") and not meta.has("folder"),
 		"and no thumbnail the episode card chose: the YouTube card's is YouTube's, and the folder stays off the wire")
-	ed._doc._fields["title"] = "Truthful Tarot"
-	_ok(ed.upload_meta("").get("title") == "Truthful Tarot: My Own Title" and ed.export_name() == "My Own Title",
+	(ed.get("_doc") as VBoxContainer).get("_fields")["title"] = "Truthful Tarot"
+	_ok((ed.call("upload_meta", "") as Dictionary).get("title") == "Truthful Tarot: My Own Title" and ed.call("export_name")
+		== "My Own Title",
 		"the upload's title is the show's name, then the episode's - the file keeps the episode's alone")
-	show._yt_desc.text = "- Episode %seed% of %title%: %episode%"
-	show._flush_upload_fields(true)
-	_ok(ed.upload_meta("").get("description") == "- Episode 21 of Truthful Tarot: My Own Title"
-		and show._yt_desc.text.contains("%episode%"),
+	(show.get("_yt_desc") as VBoxContainer).set("text", "- Episode %seed% of %title%: %episode%")
+	show.call("_flush_upload_fields", true)
+	_ok((ed.call("upload_meta", "") as Dictionary).get("description") == "- Episode 21 of Truthful Tarot: My Own Title"
+		and ((show.get("_yt_desc") as VBoxContainer).get("text") as String).contains("%episode%"),
 		"the show's description takes the title's macros, filled for the episode as it goes up and kept as written (%s)"
-		% ed.upload_meta("").get("description"))
-	show._yt_desc.text = "Mine."
-	show._flush_upload_fields(true)
-	_ok(ed.upload_meta("").get("description") == "Mine.", "control: a description naming none goes up as written")
-	show._refresh_upload_note()
-	_ok(ed._youtube._preview.text.begins_with("Goes up as \"Truthful Tarot: My Own Title\""),
+		% (ed.call("upload_meta", "") as Dictionary).get("description"))
+	(show.get("_yt_desc") as VBoxContainer).set("text", "Mine.")
+	show.call("_flush_upload_fields", true)
+	_ok((ed.call("upload_meta", "") as Dictionary).get("description") == "Mine.",
+		"control: a description naming none goes up as written")
+	show.call("_refresh_upload_note")
+	_ok(((ed.get("_youtube") as VBoxContainer).get("_preview") as Label).text.begins_with("Goes up as \"Truthful Tarot: My Own Title\""),
 		"the card shows the title as it goes up")
 	# the producer is shown that line before it names the next episode
-	_ok(show._spec().get("uploads_as") == "Truthful Tarot: [episode_title]",
-		"the producer is not handed the line a title goes up in (%s)" % str(show._spec().get("uploads_as")))
-	ed._youtube._title.text = "%episode% | %title% #%seed%"
-	_ok(show._spec().get("uploads_as") == "[episode_title] | Truthful Tarot #21", "the line is not the card's own template (%s)"
-		% str(show._spec().get("uploads_as")))
-	ed._youtube._title.text = "%title% #%seed%"
-	_ok(show._spec().get("uploads_as") == "", "control: a template without the episode's title still made a line")
-	ed._youtube._title.text = YouTube.TITLE_TEMPLATE
-	_ok(show.upload_title("Truthful Tarot", "truthful tarot: Already Named") == "truthful tarot: Already Named"
-		and show.upload_title("", "Bare") == "Bare" and show.upload_title("Show", "") == "Show",
+	_ok((show.call("_spec") as Dictionary).get("uploads_as") == "Truthful Tarot: [episode_title]",
+		"the producer is not handed the line a title goes up in (%s)" % str((show.call("_spec") as Dictionary).get("uploads_as")))
+	((ed.get("_youtube") as VBoxContainer).get("_title") as LineEdit).text = "%episode% | %title% #%seed%"
+	_ok((show.call("_spec") as Dictionary).get("uploads_as") == "[episode_title] | Truthful Tarot #21",
+		"the line is not the card's own template (%s)"
+		% str((show.call("_spec") as Dictionary).get("uploads_as")))
+	((ed.get("_youtube") as VBoxContainer).get("_title") as LineEdit).text = "%title% #%seed%"
+	_ok((show.call("_spec") as Dictionary).get("uploads_as") == "",
+		"control: a template without the episode's title still made a line")
+	((ed.get("_youtube") as VBoxContainer).get("_title") as LineEdit).text = YouTube.TITLE_TEMPLATE
+	_ok(show.call("upload_title", "Truthful Tarot", "truthful tarot: Already Named") == "truthful tarot: Already Named"
+		and show.call("upload_title", "", "Bare") == "Bare" and show.call("upload_title", "Show", "") == "Show",
 		"no name twice, none when the show has no title, the name alone when the episode has none")
-	var long_title: String = show.upload_title("Truthful Tarot", "word ".repeat(30))
+	var long_title: String = show.call("upload_title", "Truthful Tarot", "word ".repeat(30))
 	_ok(long_title.begins_with("Truthful Tarot: ") and not YouTube.title_problem(long_title).is_empty(),
 		"one over 100 characters keeps every word, and is refused")
-	ed._doc._fields.erase("title")
-	_ok(show._spec().get("uploads_as") == "", "control: a show with no name has no line round its episode's title")
+	((ed.get("_doc") as VBoxContainer).get("_fields") as Dictionary).erase("title")
+	_ok((show.call("_spec") as Dictionary).get("uploads_as") == "",
+		"control: a show with no name has no line round its episode's title")
 	# the byline, on the document card right under Title: shown, with the brief's marks and its name; the card is in the table's
 	# mode, never its settings section
-	var card = ed._writer
-	var edits: Array = card._field_edits.keys()
+	var card: VBoxContainer = ed.get("_writer")
+	var edits: Array = (card.get("_field_edits") as Dictionary).keys()
 	_ok(edits.find("byline") == edits.find("title") + 1, "the byline is the card's field right under Title (%s)" % str(edits))
 	var marks: GDScript = load("res://src/note/script_marks.gd")
-	_ok(card.shows_field("byline") and card._mode == "table" and marks.for_mode(card._mode).has("speaker")
-		and card._wording("window", "") == "Brief" and ed._cast._cast_form._row_of["hesitate"].visible,
+	_ok(card.call("shows_field", "byline") and card.get("_mode") == "table"
+		and (marks.call("for_mode", card.get("_mode")) as PackedStringArray).has("speaker")
+		and card.call("_wording", "window", "") == "Brief"
+			and ((ed.get("_cast") as RefCounted).get("_cast_form") as VBoxContainer).get("_row_of")["hesitate"].visible,
 		"it is shown on a table's Script card, which offers a brief's marks and calls it a Brief - and the Voice card its Hesitate row")
-	_ok(ed.section() == "cards" and marks.for_mode(ed.section()).is_empty()
-		and String((card.WORDING.get(ed.section(), {}) as Dictionary).get("window", "")).is_empty()
-		and not (card.FIELDS["byline"]["modes"] as Array).has(ed.section()),
+	_ok(ed.call("section") == "cards" and (marks.call("for_mode", ed.call("section")) as PackedStringArray).is_empty()
+		and String(((card.get("WORDING") as Dictionary).get(ed.call("section"), {}) as Dictionary).get("window", "")).is_empty()
+		and not (card.get("FIELDS")["byline"]["modes"] as Array).has(ed.call("section")),
 		"the control: the table's settings section names no marks, no wording and no Byline - a card set up in it shows none of them")
-	(card._field_edits["byline"] as LineEdit).text = "with Pen & Ink"
-	card._commit_field("byline")
-	_ok(ed._doc.field("byline") == "with Pen & Ink" and ed.book_document()["byline"] == "with Pen & Ink",
+	(card.get("_field_edits")["byline"] as LineEdit).text = "with Pen & Ink"
+	card.call("_commit_field", "byline")
+	_ok((ed.get("_doc") as VBoxContainer).call("field", "byline") == "with Pen & Ink" and ed.call("book_document")["byline"]
+		== "with Pen & Ink",
 		"it is the show's `byline:`, handed to the title screen")
-	(card._field_edits["byline"] as LineEdit).text = "with Pen & Ink - %episode%"
-	card._commit_field("byline")
-	_ok(ed._doc.field("byline") == "with Pen & Ink - %episode%" and ed.book_document()["byline"]
+	(card.get("_field_edits")["byline"] as LineEdit).text = "with Pen & Ink - %episode%"
+	card.call("_commit_field", "byline")
+	_ok((ed.get("_doc") as VBoxContainer).call("field", "byline") == "with Pen & Ink - %episode%"
+		and ed.call("book_document")["byline"]
 		== "with Pen & Ink - My Own Title"
-		and String(show._spec().get("byline")) == "with Pen & Ink - %episode%"
-		and (show._spec().get("names") as Dictionary).get("title") == ""
-			and String(card.FIELDS["byline"]["tip"]).contains("%episode%"),
+		and String((show.call("_spec") as Dictionary).get("byline")) == "with Pen & Ink - %episode%"
+		and ((show.call("_spec") as Dictionary).get("names") as Dictionary).get("title") == ""
+			and String(card.get("FIELDS")["byline"]["tip"]).contains("%episode%"),
 		"the byline takes the macros: kept as written, the title screen's filled for the picked episode (%s), the producer handed both"
-		% ed.book_document()["byline"])
-	show._knobs["seed"] = 24
-	show._open_episode()
-	_ok(ed.book_document()["byline"] == "with Pen & Ink", "control: an episode not yet named leaves the words alone (%s)"
-		% ed.book_document()["byline"])
-	show._knobs["seed"] = 21
-	show._open_episode()
-	(card._field_edits["byline"] as LineEdit).text = "with Pen & Ink"
-	card._commit_field("byline")
+		% ed.call("book_document")["byline"])
+	show.get("_knobs")["seed"] = 24
+	show.call("_open_episode")
+	_ok(ed.call("book_document")["byline"] == "with Pen & Ink", "control: an episode not yet named leaves the words alone (%s)"
+		% ed.call("book_document")["byline"])
+	show.get("_knobs")["seed"] = 21
+	show.call("_open_episode")
+	(card.get("_field_edits")["byline"] as LineEdit).text = "with Pen & Ink"
+	card.call("_commit_field", "byline")
 	# a new episode: the show's values at once
-	show._knobs["seed"] = 22
-	show._open_episode()
-	ed._writer._refresh_handed()
-	_ok(show._yt_desc.text == "Mine." and Array(show._yt_tags.get_tags()) == ["tarot", "satire"],
+	show.get("_knobs")["seed"] = 22
+	show.call("_open_episode")
+	(ed.get("_writer") as VBoxContainer).call("_refresh_handed")
+	_ok((show.get("_yt_desc") as VBoxContainer).get("text") == "Mine."
+		and Array((show.get("_yt_tags") as HFlowContainer).call("get_tags")) == ["tarot", "satire"],
 		"a new episode shows the show's description and tags at once")
 	_ok(episode.text.is_empty() and not episode.editable and episode.placeholder_text == "named with the episode",
 		"its Episode waits for its plan, saying so - never the last episode's")
 	var other := TableEpisode.open("panel-check", 23)
 	other.write_json("plan", {"episode_title": "Another Episode"})
 	var take := ProjectSettings.globalize_path(ROOT + "_files/take_9.wav")
-	show._taken = {"take": take, "episode": ep}
-	show._knobs["seed"] = 23
-	show._open_episode()
-	ed._writer._refresh_handed()
-	_ok(episode.text == "Another Episode" and not ed._doc_capture()["table"].has("episode_title")
-		and show._yt_desc.text == "Mine.", "an episode with a plan shows its own title; the description stays the show's")
-	_ok(ed.upload_meta(take).get("title") == "My Own Title" and ed.upload_meta("").get("title") == "Another Episode",
+	show.set("_taken", {"take": take, "episode": ep})
+	show.get("_knobs")["seed"] = 23
+	show.call("_open_episode")
+	(ed.get("_writer") as VBoxContainer).call("_refresh_handed")
+	_ok(episode.text == "Another Episode" and not (ed.call("_doc_capture")["table"] as Dictionary).has("episode_title")
+		and (show.get("_yt_desc") as VBoxContainer).get("text") == "Mine.",
+			"an episode with a plan shows its own title; the description stays the show's")
+	_ok((ed.call("upload_meta", take) as Dictionary).get("title") == "My Own Title"
+		and (ed.call("upload_meta", "") as Dictionary).get("title") == "Another Episode",
 		"an export's upload describes the episode it rendered, not the one picked since")
 	_ok(not DirAccess.dir_exists_absolute(TableEpisode.open("panel-check", 22).dir), "nothing was written for the new episode")
 	# the steps the note's other cards add: the YouTube card's tags, on the Episode card, neither naming the other
-	var tags_step = ed._youtube.episode_steps()[0]
-	var pipe = ed.pipeline()
-	var youtube_rows = ed._youtube.pipeline()
-	_ok(ed._youtube.episode_steps().size() == 2 and pipe.sections().has(youtube_rows),
+	var tags_step: EpisodeStep = (ed.get("_youtube") as VBoxContainer).call("episode_steps")[0]
+	var pipe: VBoxContainer = ed.call("pipeline")
+	var youtube_rows: RefCounted = (ed.get("_youtube") as VBoxContainer).call("pipeline")
+	_ok(((ed.get("_youtube") as VBoxContainer).call("episode_steps") as Array).size() == 2
+		and (pipe.call("sections") as Array).has(youtube_rows),
 		"the YouTube card hands the Pipeline card its own section: the tags and the thumbnail")
-	pipe.refresh()
-	_ok(pipe.row(tags_step.key).is_empty(), "box clear, no tags are listed")
-	ed._youtube._write_tags.button_pressed = true
-	pipe.refresh()
-	var row: Dictionary = pipe.row(tags_step.key, "Upload")
-	var listed: Array = pipe.names()
-	_ok(not row.is_empty() and listed.find("Tags") > listed.find("Close") and pipe.row(tags_step.key, "Episode").is_empty(),
+	pipe.call("refresh")
+	_ok((pipe.call("row", tags_step.get("key")) as Dictionary).is_empty(), "box clear, no tags are listed")
+	((ed.get("_youtube") as VBoxContainer).get("_write_tags") as CheckBox).button_pressed = true
+	pipe.call("refresh")
+	var row: Dictionary = pipe.call("row", tags_step.get("key"), "Upload")
+	var listed: Array = pipe.call("names")
+	_ok(not row.is_empty() and listed.find("Tags") > listed.find("Close")
+		and (pipe.call("row", tags_step.get("key"), "Episode") as Dictionary).is_empty(),
 		"ticked, its row stands under the Close, in the YouTube section, never the Episode's: %s" % str(listed))
-	_ok(tags_step.shown == show._feed and tags_step.shown.folder() == show._episode.dir,
+	_ok(tags_step.get("shown") == show.get("_feed") and (tags_step.get("shown") as EpisodeFeed).folder()
+		== (show.get("_episode") as RefCounted).get("dir"),
 		"the step is told which episode is shown")
-	_ok((row["glyph"] as Label).text == "·" and (row["text"] as Label).text == tags_step.waits
+	_ok((row["glyph"] as Label).text == "·" and (row["text"] as Label).text == tags_step.get("waits")
 		and (row["redo"] as Button).disabled
-		and youtube_rows.missing(), "before the reading is written the row waits, its ⟳ too")
-	show._episode.write_text("script", "<!-- table: draw 1 -->\nThe first card is the moon.")
-	_ok(show._feed.words() == "The first card is the moon.", "the step reads the reading as it is said, its marks out (%s)"
-		% show._feed.words())
-	youtube_rows.make()
-	pipe.refresh()
-	row = pipe.row(tags_step.key)
-	_ok(tags_step.state(show._feed) == "failed" and (row["glyph"] as Label).text == "✗"
+		and youtube_rows.call("missing"), "before the reading is written the row waits, its ⟳ too")
+	(show.get("_episode") as RefCounted).call("write_text", "script", "<!-- table: draw 1 -->\nThe first card is the moon.")
+	_ok((show.get("_feed") as EpisodeFeed).words() == "The first card is the moon.",
+		"the step reads the reading as it is said, its marks out (%s)"
+		% (show.get("_feed") as EpisodeFeed).words())
+	youtube_rows.call("make")
+	pipe.call("refresh")
+	row = pipe.call("row", tags_step.get("key"))
+	_ok(tags_step.call("state", show.get("_feed")) == "failed" and (row["glyph"] as Label).text == "✗"
 		and (row["text"] as Label).text.contains("read-only"),
 		"once the words are written, Generate makes it - here refused, read-only, and said on its row")
-	tags_step._errors.clear()
-	_ok(_tag_fields(ed._youtube) == 1 and ed.upload_meta("").get("tags") == ["tarot", "satire"],
+	(tags_step.get("_errors") as Dictionary).clear()
+	_ok(_tag_fields(ed.get("_youtube")) == 1 and (ed.call("upload_meta", "") as Dictionary).get("tags") == ["tarot", "satire"],
 		"the YouTube card shows one list of tags, and it is what goes up")
 	AgentJobs._ended["text-youtube-check-cards"] = {"ok": true,
 		"text": "{\"tags\": [\"lunar omens\", \"nocturne\", \"divination\"]}"}
-	tags_step._jobs[show._feed.folder()] = {"id": "text-youtube-check-cards", "feed": show._feed, "stamp": show._feed.stamp()}
-	pipe.refresh()
-	row = pipe.row(tags_step.key)
+	tags_step.get("_jobs")[(show.get("_feed") as EpisodeFeed).folder()] = {"id": "text-youtube-check-cards",
+		"feed": show.get("_feed"), "stamp": (show.get("_feed") as EpisodeFeed).stamp()}
+	pipe.call("refresh")
+	row = pipe.call("row", tags_step.get("key"))
 	_ok((row["glyph"] as Label).text == "✓" and (row["text"] as Label).text == "3 tags: lunar omens, nocturne, divination"
-		and not (row["redo"] as Button).disabled and (row["redo"] as Button).tooltip_text == tags_step.again
-		and not youtube_rows.missing(), "made: its ✓, its tags and its ⟳ to write them again")
-	_ok(ed._doc.field("tags") == "lunar omens, nocturne, divination" and Array(show._yt_tags.get_tags())
+		and not (row["redo"] as Button).disabled and (row["redo"] as Button).tooltip_text == tags_step.get("again")
+		and not youtube_rows.call("missing"), "made: its ✓, its tags and its ⟳ to write them again")
+	_ok((ed.get("_doc") as VBoxContainer).call("field", "tags") == "lunar omens, nocturne, divination"
+		and Array((show.get("_yt_tags") as HFlowContainer).call("get_tags"))
 		== ["lunar omens", "nocturne", "divination"]
-		and _tag_fields(ed._youtube) == 1 and ed.upload_meta("").get("tags") == ["lunar omens", "nocturne", "divination"],
-		"landed, they replace the show's tags: still one list on the card, and what goes up (%s)" % ed._doc.field("tags"))
-	_ok(ed.upload_meta(take).get("tags") == ["lunar omens", "nocturne", "divination"],
+		and _tag_fields(ed.get("_youtube")) == 1 and (ed.call("upload_meta", "") as Dictionary).get("tags")
+			== ["lunar omens", "nocturne", "divination"],
+		"landed, they replace the show's tags: still one list on the card, and what goes up (%s)"
+			% (ed.get("_doc") as VBoxContainer).call("field", "tags"))
+	_ok((ed.call("upload_meta", take) as Dictionary).get("tags") == ["lunar omens", "nocturne", "divination"],
 		"an export of another episode goes up with the same list")
-	ed._youtube._write_tags.button_pressed = false
-	pipe.refresh()
-	_ok(pipe.row(tags_step.key).is_empty() and ed.upload_meta("").get("tags") == ["lunar omens", "nocturne", "divination"],
+	((ed.get("_youtube") as VBoxContainer).get("_write_tags") as CheckBox).button_pressed = false
+	pipe.call("refresh")
+	_ok((pipe.call("row", tags_step.get("key")) as Dictionary).is_empty()
+		and (ed.call("upload_meta", "") as Dictionary).get("tags") == ["lunar omens", "nocturne", "divination"],
 		"box cleared: the row goes, and the list stays as it was written")
 	_ok(Openings.title_moment(9.0) == 3.6 and Openings.title_moment(3.0) == 1.5 and Openings.title_moment(0.5) == 1.5,
 		"the title screen's frame is taken with the name up and the table still out of focus")
-	var args: PackedStringArray = load("res://src/export/exporter.gd").thumbnail_args("/v/a b.mp4", "/v/a b.thumbnail.jpg", 3.6)
+	var args: PackedStringArray = (load("res://src/export/exporter.gd") as GDScript).call("thumbnail_args", "/v/a b.mp4",
+		"/v/a b.thumbnail.jpg", 3.6)
 	_ok(Array(args) == ["-y", "-nostdin", "-loglevel", "error", "-ss", "3.600", "-i", "/v/a b.mp4", "-frames:v", "1",
 		"-vf", "crop=w=min(iw\\,ih*16/9):h=min(ih\\,iw*9/16),scale=1280:720:flags=lanczos", "-q:v", "2", "/v/a b.thumbnail.jpg"],
 		"one frame, at the moment, cut about its middle to 16:9 and 1280x720")
@@ -1363,28 +1525,29 @@ func _panel_fields() -> bool:
 func _episode_tags() -> bool:
 	var Tags: GDScript = load("res://src/export/youtube_tags.gd")
 	# the answer, landed
-	var got: Variant = Tags.land(TextGen.extract_json("```json\n{\"tags\": [\"#Readings\", \"readings\", \"the tower\", \"a, b\", \" \"]}\n```"))
+	var got: Variant = Tags.call("land",
+		TextGen.extract_json("```json\n{\"tags\": [\"#Readings\", \"readings\", \"the tower\", \"a, b\", \" \"]}\n```"))
 	_ok(got is Dictionary and (got as Dictionary)["tags"] == ["Readings", "the tower", "a b"],
 		"an answer's tags are cleaned - no hashtag sign, no comma inside - each kept once whatever its case (%s)" % str(got))
-	_ok(Tags.land(["one", "two", "three"]) is Dictionary, "a bare list is an answer too")
-	_ok(Tags.land(null) is String and Tags.land({"tags": "one, two, three"}) is String
-		and Tags.land({"tags": ["one", "#", "two"]}) is String,
+	_ok(Tags.call("land", ["one", "two", "three"]) is Dictionary, "a bare list is an answer too")
+	_ok(Tags.call("land", null) is String and Tags.call("land", {"tags": "one, two, three"}) is String
+		and Tags.call("land", {"tags": ["one", "#", "two"]}) is String,
 		"the controls: no JSON, no list, and too few usable tags are not kept")
 	var already := "The Show\nThe Tower Falls\nA reading of three cards, and what they say."
-	var trimmed: Variant = Tags.land({"tags": ["The Tower Falls", "falls tower", "the show", "three cards", "tower card",
+	var trimmed: Variant = Tags.call("land", {"tags": ["The Tower Falls", "falls tower", "the show", "three cards", "tower card",
 		"tarot spread", "fortune telling", "major arcana"]}, already)
 	_ok(trimmed is Dictionary and (trimmed as Dictionary)["tags"]
 		== ["tower card", "tarot spread", "fortune telling", "major arcana"]
 		and (trimmed as Dictionary)["said"] == ["The Tower Falls", "falls tower", "the show", "three cards"]
-		and Tags.new().summary(trimmed).ends_with("left out, as the title or description says them: The Tower Falls, falls tower, the show, three cards"),
+		and ((Tags.new() as EpisodeStep).call("summary", trimmed) as String).ends_with("left out, as the title or description says them: The Tower Falls, falls tower, the show, three cards"),
 		"a tag whose every word the show's name, the title or the description says is left out, and said; one with a word of its own is kept (%s)" % str(trimmed))
-	var few: Variant = Tags.land({"tags": ["the tower", "three cards", "major arcana"]}, already)
+	var few: Variant = Tags.call("land", {"tags": ["the tower", "three cards", "major arcana"]}, already)
 	_ok(few is String and String(few).contains("2 more only said what the title or description says")
-		and Tags.land({"tags": ["the tower", "three cards", "major arcana"]}) is Dictionary,
+		and Tags.call("land", {"tags": ["the tower", "three cards", "major arcana"]}) is Dictionary,
 		"left with too few, the answer is refused saying why - and with nothing said already, all three are tags (%s)" % str(few))
 	# what the writer is told
 	Rules.clear()
-	var p: Dictionary = Tags.prompt("The Show", "The Tower Falls", "A reading of three.",
+	var p: Dictionary = Tags.call("prompt", "The Show", "The Tower Falls", "A reading of three.",
 		PackedStringArray(["readings", "cards"]),
 		"The first card is the tower.")
 	var text := String(p["prompt"])
@@ -1394,96 +1557,106 @@ func _episode_tags() -> bool:
 		and text.contains("THE SHOW'S TAGS NOW, which yours replace: readings, cards") and text.contains(str(YouTube.TAGS_MAX))
 		and text.contains("YouTube searches them already"),
 		"the writer is told the show, the episode's title, description and words, the note's tags (which its answer replaces), YouTube's limit and to leave out what they say already (%s)" % str(Rules.missing))
-	var bare := String(Tags.prompt("", "", "", PackedStringArray(), "Words.")["prompt"])
+	var bare := String(Tags.call("prompt", "", "", "", PackedStringArray(), "Words.")["prompt"])
 	_ok(not bare.contains("THE SHOW:") and not bare.contains("TAGS NOW") and not bare.contains("DESCRIPTION")
 		and bare.contains("Words."),
 		"the control: what an episode does not have is not said")
 	# the step
 	var on := [false]
-	var step = Tags.new(func() -> bool: return bool(on[0]))
+	var step: EpisodeStep = Tags.new(func() -> bool: return bool(on[0]))
 	var feed := FakeFeed.new()
 	feed.dir = ProjectSettings.globalize_path(ROOT + "_files").path_join("episode_1")
 	feed.note_tags = PackedStringArray(["the note's"])
-	_ok(not step.wanted() and EpisodeStep.listed_of([step]).is_empty(), "with the box clear, the step is not one")
+	_ok(not step.call("wanted") and EpisodeStep.listed_of([step]).is_empty(), "with the box clear, the step is not one")
 	on[0] = true
-	_ok(step.wanted() and EpisodeStep.listed_of([step, "not a step"]) == [step],
+	_ok(step.call("wanted") and EpisodeStep.listed_of([step, "not a step"]) == [step],
 		"ticked, it is listed (and nothing that is not a step)")
-	_ok(step.state(feed) == "missing" and step.said(feed) == step.waits and not step.generate(feed) and not step.redo(feed),
+	_ok(step.call("state", feed) == "missing" and step.call("said", feed) == step.get("waits") and not step.call("generate", feed)
+		and not step.call("redo", feed),
 		"before the episode's words are written it waits for them, and neither Generate nor ⟳ starts it")
 	feed.said = "The first card is the tower."
-	_ok(step.generate(feed) and step.state(feed) == "failed" and step.said(feed).contains("read-only"),
-		"once they are, Generate starts it - in a read-only test it stops, saying why (%s)" % step.said(feed))
-	step._errors.clear()
+	_ok(step.call("generate", feed) and step.call("state", feed) == "failed"
+		and (step.call("said", feed) as String).contains("read-only"),
+		"once they are, Generate starts it - in a read-only test it stops, saying why (%s)" % step.call("said", feed))
+	(step.get("_errors") as Dictionary).clear()
 	# control: a note that cannot keep tags - the answer is not landed, and the step says why
 	feed.refuse = "the note is gone"
 	AgentJobs._ended["text-youtube-check-0"] = {"ok": true, "text": "{\"tags\": [\"tarot\", \"cards\", \"readings\"]}"}
-	step._jobs[feed.folder()] = {"id": "text-youtube-check-0", "feed": feed, "stamp": feed.stamp()}
-	step._tries[feed.folder()] = 2
-	step.tick()
-	_ok(step.state(feed) == "failed" and step.said(feed) == "the note is gone" and Array(feed.note_tags) == ["the note's"]
+	step.get("_jobs")[feed.folder()] = {"id": "text-youtube-check-0", "feed": feed, "stamp": feed.stamp()}
+	step.get("_tries")[feed.folder()] = 2
+	step.call("tick")
+	_ok(step.call("state", feed) == "failed" and step.call("said", feed) == "the note is gone" and Array(feed.note_tags)
+		== ["the note's"]
 		and not FileAccess.file_exists(feed.folder().path_join("youtube_tags.json")),
-		"the control: a note that cannot keep them fails the step, saying why, and nothing is kept (%s)" % step.said(feed))
-	step._errors.clear()
-	step._tries.clear()
+		"the control: a note that cannot keep them fails the step, saying why, and nothing is kept (%s)"
+			% step.call("said", feed))
+	(step.get("_errors") as Dictionary).clear()
+	(step.get("_tries") as Dictionary).clear()
 	feed.refuse = ""
 	AgentJobs._ended["text-youtube-check-1"] = {"ok": true,
 		"text": "{\"tags\": [\"the tower\", \"tarot\", \"cards\", \"readings\", \"fortune\"]}"}
-	step._jobs[feed.folder()] = {"id": "text-youtube-check-1", "feed": feed, "stamp": feed.stamp()}
-	_ok(step.busy(feed) and step.state(feed) == "queued", "while its job is out, it is being made")
-	step.tick()
-	_ok(step.state(feed) == "ready" and step.fresh(feed) and Array(feed.note_tags) == ["tarot", "cards", "readings", "fortune"]
-		and step.said(feed)
+	step.get("_jobs")[feed.folder()] = {"id": "text-youtube-check-1", "feed": feed, "stamp": feed.stamp()}
+	_ok(step.call("busy", feed) and step.call("state", feed) == "queued", "while its job is out, it is being made")
+	step.call("tick")
+	_ok(step.call("state", feed) == "ready" and step.call("fresh", feed) and Array(feed.note_tags)
+		== ["tarot", "cards", "readings", "fortune"]
+		and step.call("said", feed)
 			== "4 tags: tarot, cards, readings, fortune - left out, as the title or description says them: the tower"
-		and not step.busy(feed),
+		and not step.call("busy", feed),
 		"a job that ended replaces the note's tags - less the one its title says already - and the step is made (%s)"
-			% step.said(feed))
+			% step.call("said", feed))
 	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(feed.folder().path_join("youtube_tags.json")))
 	_ok(kept is Dictionary and (kept as Dictionary).get("from") == feed.stamp(),
 		"kept in the episode's folder, with the fingerprint of the words it was sent")
 	feed.note_tags = PackedStringArray(["edited by hand"])
 	AgentJobs._ended["text-youtube-check-2"] = {"ok": false, "error": "the quota ran out"}
-	step._jobs[feed.folder()] = {"id": "text-youtube-check-2", "feed": feed, "stamp": feed.stamp()}
-	step._tries[feed.folder()] = 2
-	step.tick()
-	_ok(step.state(feed) == "failed" and step.said(feed) == "the quota ran out" and Array(feed.note_tags) == ["edited by hand"],
+	step.get("_jobs")[feed.folder()] = {"id": "text-youtube-check-2", "feed": feed, "stamp": feed.stamp()}
+	step.get("_tries")[feed.folder()] = 2
+	step.call("tick")
+	_ok(step.call("state", feed) == "failed" and step.call("said", feed) == "the quota ran out" and Array(feed.note_tags)
+		== ["edited by hand"],
 		"a run that fails past its retry says why, and leaves the note's tags as they are")
-	step._errors.clear()
+	(step.get("_errors") as Dictionary).clear()
 	feed.said = "The first card is the moon."
-	_ok(step.state(feed) == "missing" and step.said(feed).contains("written again"),
+	_ok(step.call("state", feed) == "missing" and (step.call("said", feed) as String).contains("written again"),
 		"once the words are written again the step is not made for them")
 	feed.said = "The first card is the tower."
-	_ok(step.state(feed) == "ready", "the same words again, and it is made once more")
+	_ok(step.call("state", feed) == "ready", "the same words again, and it is made once more")
 	# the box on the card
-	var ex = load("res://src/export/exporter.gd").new()
-	ex._build_ui()
-	var card = load("res://src/export/youtube_card.gd").new()
-	card.exporter = ex
-	var names = _names({"title": "The Show", "episode": "The Tower Falls"})
-	card.name_from(names)
-	card.apply({"upload": true})
-	var mine = card.episode_steps()[0] if card.episode_steps().size() == 2 else null
-	_ok(mine != null and not mine.wanted() and not card.capture()["write_tags"],
+	var ex: CanvasLayer = (load("res://src/export/exporter.gd") as GDScript).new()
+	ex.call("_build_ui")
+	var card: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
+	card.set("exporter", ex)
+	var names: VBoxContainer = _names({"title": "The Show", "episode": "The Tower Falls"})
+	card.call("name_from", names)
+	card.call("apply", {"upload": true})
+	var mine: EpisodeStep = card.call("episode_steps")[0] if (card.call("episode_steps") as Array).size() == 2 else null
+	_ok(mine != null and not mine.call("wanted") and not card.call("capture")["write_tags"],
 		"the card offers its step, not wanted while the box is clear")
 	var base := {"tags": ["the note's"]}
-	_ok(card.meta(base).get("tags") == ["the note's"], "box clear: the panel's tags go up")
-	card._write_tags.button_pressed = true
-	_ok(card.capture()["write_tags"] and mine.wanted(), "ticked, its block says so and its step is wanted")
-	_ok(card.meta(base).get("tags") == ["the note's"] and _tag_fields(card) == 0,
+	_ok((card.call("meta", base) as Dictionary).get("tags") == ["the note's"], "box clear: the panel's tags go up")
+	(card.get("_write_tags") as CheckBox).button_pressed = true
+	_ok(card.call("capture")["write_tags"] and mine.call("wanted"), "ticked, its block says so and its step is wanted")
+	_ok((card.call("meta", base) as Dictionary).get("tags") == ["the note's"] and _tag_fields(card) == 0,
 		"ticked too: the card lays no tags of its own over the panel's, and holds no list of its own")
-	card._refresh_tags()
-	_ok(card._tags_note.visible and card._tags_note.text.begins_with("Nothing on this note makes episodes"),
+	card.call("_refresh_tags")
+	_ok((card.get("_tags_note") as Label).visible
+		and (card.get("_tags_note") as Label).text.begins_with("Nothing on this note makes episodes"),
 		"with nothing listing the step, it says nothing on the note makes episodes")
-	mine.listed(feed)
-	card._refresh_tags()
-	_ok(card._tags_note.text.contains("replaced the tags above") and card._tags_note.text.contains("in the Pipeline"),
-		"listed and made, it says the tags above were written over, and where they are written again (%s)" % card._tags_note.text)
+	mine.call("listed", feed)
+	card.call("_refresh_tags")
+	_ok((card.get("_tags_note") as Label).text.contains("replaced the tags above")
+		and (card.get("_tags_note") as Label).text.contains("in the Pipeline"),
+		"listed and made, it says the tags above were written over, and where they are written again (%s)"
+			% (card.get("_tags_note") as Label).text)
 	feed.said = "Other words."
-	card._refresh_tags()
-	_ok(card._tags_note.text.contains("written again") and card._tags_note.text.contains("over the tags above"),
-		"words written again: it says new ones are written over the list (%s)" % card._tags_note.text)
-	card._write_tags.button_pressed = false
-	card._refresh_tags()
-	_ok(not card._tags_note.visible, "box clear: nothing of them")
+	card.call("_refresh_tags")
+	_ok((card.get("_tags_note") as Label).text.contains("written again")
+		and (card.get("_tags_note") as Label).text.contains("over the tags above"),
+		"words written again: it says new ones are written over the list (%s)" % (card.get("_tags_note") as Label).text)
+	(card.get("_write_tags") as CheckBox).button_pressed = false
+	card.call("_refresh_tags")
+	_ok(not (card.get("_tags_note") as Label).visible, "box clear: nothing of them")
 	card.free()
 	names.free()
 	ex.free()
@@ -1494,75 +1667,83 @@ func _episode_tags() -> bool:
 func _thumbnails() -> bool:
 	var Thumb: GDScript = load("res://src/export/youtube_thumbnail.gd")
 	var Ex: GDScript = load("res://src/export/exporter.gd")
-	var ex = Ex.new()
-	ex._build_ui()
-	var card = load("res://src/export/youtube_card.gd").new()
-	card.exporter = ex
-	var names = _names({"title": "The Show", "episode": "The Tower Falls"})
-	card.name_from(names)
-	card.apply({"upload": true})
+	var ex: CanvasLayer = Ex.new()
+	ex.call("_build_ui")
+	var card: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
+	card.set("exporter", ex)
+	var names: VBoxContainer = _names({"title": "The Show", "episode": "The Tower Falls"})
+	card.call("name_from", names)
+	card.call("apply", {"upload": true})
 	var files := ProjectSettings.globalize_path(ROOT + "_files")
 	var dir := files.path_join("thumb_episode")
 	DirAccess.make_dir_recursive_absolute(dir)
-	var m: Dictionary = card.meta({"tags": [], "folder": dir})
-	_ok(card.thumbnail() == "youtube" and card.capture()["thumbnail"] == "youtube" and not m.has("thumbnail")
-		and not m.has("thumbnail_at") and not m.has("thumbnail_why") and not m.has("folder") and not card._thumb_writer.visible,
+	var m: Dictionary = card.call("meta", {"tags": [], "folder": dir})
+	_ok(card.call("thumbnail") == "youtube" and card.call("capture")["thumbnail"] == "youtube" and not m.has("thumbnail")
+		and not m.has("thumbnail_at") and not m.has("thumbnail_why") and not m.has("folder")
+			and not (card.get("_thumb_writer") as HBoxContainer).visible,
 		"a new card's thumbnail is YouTube's choice: its upload names none, and the episode's folder stays off the wire")
 	# the block
-	card.apply({"upload": true, "thumbnail": "painted", "thumbnail_writer": "claude", "thumbnail_writer_model": "m1",
+	card.call("apply", {"upload": true, "thumbnail": "painted", "thumbnail_writer": "claude", "thumbnail_writer_model": "m1",
 		"thumbnail_writer_effort": "high", "thumbnail_painter": "grok"})
-	var c: Dictionary = card.capture()
+	var c: Dictionary = card.call("capture")
 	_ok(c["thumbnail"] == "painted" and c["thumbnail_writer"] == "claude" and c["thumbnail_writer_model"] == "m1"
-		and c["thumbnail_writer_effort"] == "high" and c["thumbnail_painter"] == "grok" and card._thumb_writer.visible
-		and card._thumb_painter.visible, "its block keeps the choice and a painted one's writer and painter, shown only then")
-	card.apply({"upload": true, "thumbnail": "sparkles"})
-	_ok(card.thumbnail() == "youtube" and card.capture()["thumbnail_painter"] == "codex",
+		and c["thumbnail_writer_effort"] == "high" and c["thumbnail_painter"] == "grok"
+			and (card.get("_thumb_writer") as HBoxContainer).visible
+		and (card.get("_thumb_painter") as HBoxContainer).visible,
+			"its block keeps the choice and a painted one's writer and painter, shown only then")
+	card.call("apply", {"upload": true, "thumbnail": "sparkles"})
+	_ok(card.call("thumbnail") == "youtube" and card.call("capture")["thumbnail_painter"] == "codex",
 		"a thumbnail it does not know is YouTube's, and a block naming no painter has the card's own")
 	# the title screen, asked of the take
-	card._select(card._thumbnail, "title")
+	card.call("_select", card.get("_thumbnail"), "title")
 	var titled := _file("takes/titled.json",
 		JSON.stringify({"bookend": {"in": 9.0, "out": 6.0}, "opening": "title"})).get_basename() + ".wav"
 	var bare := _file("takes/bare.json", JSON.stringify({"bookend": {"in": 9.0, "out": 6.0}, "opening": "none"})).get_basename() \
 		+ ".wav"
-	var mt: Dictionary = card.meta({"tags": []}, titled)
+	var mt: Dictionary = card.call("meta", {"tags": []}, titled)
 	_ok(is_equal_approx(float(mt.get("thumbnail_at", -1.0)), Openings.title_moment(9.0)) and not mt.has("thumbnail_why"),
 		"Title screen: a frame of a take that opened on its title, at its moment (%.1f s)" % float(mt.get("thumbnail_at", -1.0)))
 	var shown := RefCounted.new()
-	root.get_node("Director").pin_format("full", shown)
-	var mb: Dictionary = card.meta({"tags": []}, bare)
+	root.get_node("Director").call("pin_format", "full", shown)
+	var mb: Dictionary = card.call("meta", {"tags": []}, bare)
 	_ok(not mb.has("thumbnail_at") and String(mb.get("thumbnail_why", "")).contains("does not open on its title"),
 		"the control: a take that opened on nothing has no title screen, and the upload says so (%s)"
 			% mb.get("thumbnail_why", ""))
-	root.get_node("Director").pin_format("popup", shown)
-	var mp: Dictionary = card.meta({"tags": []}, bare)
+	root.get_node("Director").call("pin_format", "popup", shown)
+	var mp: Dictionary = card.call("meta", {"tags": []}, bare)
 	_ok(is_equal_approx(float(mp.get("thumbnail_at", -1.0)), 9.0 + Format.title_at("popup")) and not mp.has("thumbnail_why"),
 		"a pop-up book's title screen is its closed cover, its title and author on it (%.1f s)"
 			% float(mp.get("thumbnail_at", -1.0)))
-	root.get_node("Director").unpin_format(shown)
+	root.get_node("Director").call("unpin_format", shown)
 	# painted, asked of the episode's folder
-	card._select(card._thumbnail, "painted")
-	var step = card.episode_steps()[1]
-	_ok(step.wanted() and step.key == "youtube_thumbnail", "Painted: the card's thumbnail step is wanted")
-	_ok(String(card.meta({"tags": [], "folder": dir}, titled).get("thumbnail_why", "")).contains("no thumbnail is painted")
-		and String(card.meta({"tags": []}, titled).get("thumbnail_why", "")).contains("nothing on this note makes an episode"),
+	card.call("_select", card.get("_thumbnail"), "painted")
+	var step: EpisodeStep = card.call("episode_steps")[1]
+	_ok(step.call("wanted") and step.get("key") == "youtube_thumbnail", "Painted: the card's thumbnail step is wanted")
+	_ok(String((card.call("meta", {"tags": [], "folder": dir}, titled) as Dictionary).get("thumbnail_why",
+		"")).contains("no thumbnail is painted")
+		and String((card.call("meta", {"tags": []}, titled) as Dictionary).get("thumbnail_why",
+			"")).contains("nothing on this note makes an episode"),
 		"until it is painted the upload says so - and on a note with no episode, that nothing makes one")
-	card._select(card._thumbnail, "youtube")
-	_ok(not step.wanted() and EpisodeStep.listed_of([step]).is_empty(), "the control: on YouTube's choice the step is not one")
-	card._select(card._thumbnail, "painted")
+	card.call("_select", card.get("_thumbnail"), "youtube")
+	_ok(not step.call("wanted") and EpisodeStep.listed_of([step]).is_empty(),
+		"the control: on YouTube's choice the step is not one")
+	card.call("_select", card.get("_thumbnail"), "painted")
 	# what the writer answers, landed
 	var pics := PackedStringArray(["/p/one.png", "/p/two.png", "/p/three.png"])
-	var got: Variant = Thumb.land(JSON.parse_string("{\"picture\": \"A lantern on a dark table.\", \"words\": \" \\\"THE LAST CARD\\\" \", \"lettering\": \" Cut from old paper, upper left. \", \"after\": [2, \"1\", 2, 9, 0]}"), pics)
+	var got: Variant = Thumb.call("land", JSON.parse_string("{\"picture\": \"A lantern on a dark table.\", \"words\": \" \\\"THE LAST CARD\\\" \", \"lettering\": \" Cut from old paper, upper left. \", \"after\": [2, \"1\", 2, 9, 0]}"), pics)
 	_ok(got is Dictionary and got["picture"] == "A lantern on a dark table." and got["words"] == "THE LAST CARD"
 		and got["lettering"] == "Cut from old paper, upper left." and got["after"] == ["/p/two.png", "/p/one.png"],
 		"the writer's answer is kept: what to paint, the words trimmed, how they are lettered, the pictures it named - each once, only those there (%s)" % str(got))
-	_ok((Thumb.land({"picture": "A lantern.", "words": "", "lettering": "Big and red."}, pics) as Dictionary)["lettering"] == "",
+	_ok((Thumb.call("land", {"picture": "A lantern.", "words": "", "lettering": "Big and red."}, pics) as Dictionary)["lettering"]
+		== "",
 		"the control: with no words, no lettering is kept")
-	_ok(Thumb.land({"picture": " ", "words": "x"}, pics) is String and Thumb.land(null, pics) is String
-		and (Thumb.land({"picture": "A lantern."}, pics) as Dictionary)["after"] == [],
+	_ok(Thumb.call("land", {"picture": " ", "words": "x"}, pics) is String and Thumb.call("land", null, pics) is String
+		and (Thumb.call("land", {"picture": "A lantern."}, pics) as Dictionary)["after"] == [],
 		"the controls: nothing to paint and no JSON are refused; naming no picture follows none")
 	# what the writer is told
 	Rules.clear()
-	var p: Dictionary = Thumb.prompt("The Show", "The Tower Falls", "A reading of three.", "The first card is the tower.", pics)
+	var p: Dictionary = Thumb.call("prompt", "The Show", "The Tower Falls", "A reading of three.", "The first card is the tower.",
+		pics)
 	var text := String(p["prompt"])
 	var images: Array = p["images"]
 	_ok(Rules.missing.is_empty() and not text.contains("{{") and not String(p["system"]).is_empty()
@@ -1571,22 +1752,23 @@ func _thumbnails() -> bool:
 		and text.contains("never plain white block capitals") and text.contains("lower right corner") and images.size() == 3
 		and (images[1] as Dictionary)["path"] == "/p/two.png" and (images[1] as Dictionary)["label"] == "Picture 2:",
 		"the writer is told the episode and shown its pictures, numbered (%s)" % str(Rules.missing))
-	var none: Dictionary = Thumb.prompt("", "", "", "Words.", PackedStringArray())
+	var none: Dictionary = Thumb.call("prompt", "", "", "", "Words.", PackedStringArray())
 	_ok(not String(none["prompt"]).contains("attached") and not String(none["prompt"]).contains("\"after\"")
 		and not String(none["prompt"]).contains("THE SHOW:") and (none["images"] as Array).is_empty()
 			and Rules.missing.is_empty(),
 		"the control: an episode with no pictures and no name is told of neither")
 	# what the painter is told
-	var said: String = Thumb.painting(got, false)
+	var said: String = Thumb.call("painting", got, false)
 	_ok(Rules.missing.is_empty() and said.contains("A lantern on a dark table.")
 		and said.contains("exactly these and no others, every letter spelled as given: \"THE LAST CARD\"")
 		and said.contains("Letter them so: Cut from old paper, upper left.") and said.contains("clear of the lower right corner")
 		and said.contains("frames of the video itself") and ImageGen.Bedrock.ratio_in(said) == "16:9",
 		"the painter is told what to paint, the words exactly, lettered as the writer designed, clear of the length's corner, the pictures' look, and 16:9 first")
-	var unlettered: String = Thumb.painting({"picture": "A lantern.", "words": "THE END", "lettering": "", "after": []}, false)
+	var unlettered: String = Thumb.call("painting", {"picture": "A lantern.", "words": "THE END", "lettering": "", "after": []},
+		false)
 	_ok(unlettered.contains("never plain white block capitals") and not unlettered.contains("Letter them so:"),
 		"the control: words with no lettering designed are lettered with character all the same, never plain block capitals")
-	var plain: String = Thumb.painting({"picture": "A lantern.", "words": "", "after": []}, true)
+	var plain: String = Thumb.call("painting", {"picture": "A lantern.", "words": "", "after": []}, true)
 	_ok(plain.contains("No text, letters or numbers") and not plain.contains("frames of the video")
 		and ImageGen.Bedrock.ratio_in(plain) == "9:16",
 		"the control: no words is no text at all, no pictures no look to follow, and a portrait video's is 9:16")
@@ -1598,158 +1780,181 @@ func _thumbnails() -> bool:
 	img.fill_rect(Rect2i(0, 1024 - 70, 1536, 70), Color.RED)
 	img.save_png(src)
 	var jpg := files.path_join("cut.jpg")
-	var err: String = Thumb.fit(src, jpg, false)
+	var err: String = Thumb.call("fit", src, jpg, false)
 	var cut := Image.load_from_file(jpg) if err.is_empty() else null
 	_ok(cut != null and cut.get_size() == Vector2i(1280, 720) and cut.get_pixel(640, 2).g > 0.8 and cut.get_pixel(640, 717).g
 		> 0.8
 		and cut.get_pixel(640, 2).r < 0.3,
 			"a 3:2 painting is cut about its middle to 1280x720, what was painted past 16:9 gone (%s)" % err)
-	_ok(Thumb.fit(src, jpg, true).is_empty() and Image.load_from_file(jpg).get_size() == Vector2i(720, 1280),
+	_ok((Thumb.call("fit", src, jpg, true) as String).is_empty() and Image.load_from_file(jpg).get_size() == Vector2i(720, 1280),
 		"a portrait video's, to 720x1280")
-	_ok(not Thumb.fit(src + ".none", jpg, false).is_empty(), "the control: no painting, no thumbnail, and why")
+	_ok(not (Thumb.call("fit", src + ".none", jpg, false) as String).is_empty(),
+		"the control: no painting, no thumbnail, and why")
 	# the step: the writer, then the painter, then kept
 	var feed := FakeFeed.new()
 	feed.dir = dir
 	feed.said = "The first card is the tower."
 	feed.pics = pics
-	_ok(step._writer(feed) == card._thumb_writer.choice(), "its writer is the card's")
-	var job: Dictionary = step._after({"picture": "A lantern.", "words": "", "after": ["/p/one.png"]}, feed)
-	_ok(job.get("kind") == "image" and job.get("backend") == card._thumb_painter.choice()["agent"] and job.get("refs")
+	_ok(step.call("_writer", feed) == (card.get("_thumb_writer") as HBoxContainer).call("choice"), "its writer is the card's")
+	var job: Dictionary = step.call("_after", {"picture": "A lantern.", "words": "", "after": ["/p/one.png"]}, feed)
+	_ok(job.get("kind") == "image" and job.get("backend") == (card.get("_thumb_painter") as HBoxContainer).call("choice")["agent"]
+		and job.get("refs")
 		== ["/p/one.png"]
 		and job.get("target") == dir.path_join("youtube_thumbnail_1.png") and String(job.get("prompt")).contains("A lantern."),
 		"the writer's answer is the card's painter's job, into the episode's folder")
 	# matched to the video's pictures
 	var eight := PackedStringArray(["/p/0", "/p/1", "/p/2", "/p/3", "/p/4", "/p/5", "/p/6", "/p/7"])
-	_ok(Thumb.spread(eight, 4) == ["/p/0", "/p/2", "/p/5", "/p/7"] and Thumb.spread(pics, 4) == Array(pics),
-		"a few spread through the pictures: the first and the last among them, in order (%s)" % str(Thumb.spread(eight, 4)))
-	var told: Dictionary = step._prompt(feed)
-	var free: Dictionary = step._after({"picture": "A lantern.", "words": "", "after": []}, feed)
-	_ok(step.matching() and (told["images"] as Array).size() == 3
+	_ok(Thumb.call("spread", eight, 4) == ["/p/0", "/p/2", "/p/5", "/p/7"] and Thumb.call("spread", pics, 4) == Array(pics),
+		"a few spread through the pictures: the first and the last among them, in order (%s)"
+			% str(Thumb.call("spread", eight, 4)))
+	var told: Dictionary = step.call("_prompt", feed)
+	var free: Dictionary = step.call("_after", {"picture": "A lantern.", "words": "", "after": []}, feed)
+	_ok(step.call("matching") and (told["images"] as Array).size() == 3
 		and String(told["prompt"]).contains("look like one more of them")
 			and String(told["prompt"]).contains("in the pictures' own colors")
 		and not String(told["prompt"]).contains("colors that stand apart") and free.get("refs") == Array(pics)
 		and String(free.get("prompt")).contains("frames of the video itself"),
 		"matching, the writer is told to design one more of the video's pictures, and the painter handed some of them though none were named")
-	card._thumb_match.button_pressed = false
-	told = step._prompt(feed)
-	free = step._after({"picture": "A lantern.", "words": "", "after": []}, feed)
-	_ok(not step.matching() and (told["images"] as Array).is_empty() and not String(told["prompt"]).contains("attached")
+	(card.get("_thumb_match") as CheckBox).button_pressed = false
+	told = step.call("_prompt", feed)
+	free = step.call("_after", {"picture": "A lantern.", "words": "", "after": []}, feed)
+	_ok(not step.call("matching") and (told["images"] as Array).is_empty() and not String(told["prompt"]).contains("attached")
 		and String(told["prompt"]).contains("colors that stand apart") and (free.get("refs") as Array).is_empty()
-		and not String(free.get("prompt")).contains("frames of the video") and card.capture()["thumbnail_match"] == false,
+		and not String(free.get("prompt")).contains("frames of the video") and card.call("capture")["thumbnail_match"] == false,
 		"the control: cleared, the writer is shown none and the painter handed none")
-	card._thumb_match.button_pressed = true
+	(card.get("_thumb_match") as CheckBox).button_pressed = true
 	feed.pics = PackedStringArray()
-	step.listed(feed)
-	card._refresh_thumbnail()
-	_ok(card._thumb_match.visible and card._thumb_note.text.contains("no pictures of its own yet"),
-		"with none to match, the card says so (%s)" % card._thumb_note.text)
+	step.call("listed", feed)
+	card.call("_refresh_thumbnail")
+	_ok((card.get("_thumb_match") as CheckBox).visible
+		and (card.get("_thumb_note") as Label).text.contains("no pictures of its own yet"),
+		"with none to match, the card says so (%s)" % (card.get("_thumb_note") as Label).text)
 	feed.pics = pics
 	AgentJobs._ended["text-youtube-check-thumb"] = {"ok": true,
 		"text": "{\"picture\": \"A lantern.\", \"words\": \"\", \"after\": [1]}"}
-	step._jobs[dir] = {"id": "text-youtube-check-thumb", "feed": feed, "stamp": feed.stamp(), "who": "writer"}
-	step._tries[dir] = 2
-	step.tick()
-	_ok(step.state(feed) == "failed" and step.said(feed).contains("read-only") and Thumb.image_in(dir).is_empty()
+	step.get("_jobs")[dir] = {"id": "text-youtube-check-thumb", "feed": feed, "stamp": feed.stamp(), "who": "writer"}
+	step.get("_tries")[dir] = 2
+	step.call("tick")
+	_ok(step.call("state", feed) == "failed" and (step.call("said", feed) as String).contains("read-only")
+		and (Thumb.call("image_in", dir) as String).is_empty()
 		and not FileAccess.file_exists(dir.path_join("youtube_thumbnail.json")),
 		"the writer's answer starts the painter - here refused, read-only, and said - and nothing is kept before the painting")
-	step._errors.clear()
+	(step.get("_errors") as Dictionary).clear()
 	var painted := String(job["target"])
 	img.save_png(painted)
 	AgentJobs._ended["image-youtube-check-thumb"] = {"ok": true, "path": painted}
-	step._jobs[dir] = {"id": "image-youtube-check-thumb", "feed": feed, "stamp": feed.stamp(), "who": "painter",
+	step.get("_jobs")[dir] = {"id": "image-youtube-check-thumb", "feed": feed, "stamp": feed.stamp(), "who": "painter",
 		"got": {"picture": "A lantern.", "words": "THE LAST CARD", "after": ["/p/one.png"]}}
-	step.tick()
-	var made: String = Thumb.image_in(dir)
-	var want := Vector2i(720, 1280) if Thumb._portrait() else Vector2i(1280, 720)
+	step.call("tick")
+	var made: String = Thumb.call("image_in", dir)
+	var want := Vector2i(720, 1280) if Thumb.call("_portrait") else Vector2i(1280, 720)
 	var kept: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("youtube_thumbnail.json")))
-	_ok(step.state(feed) == "ready" and made == dir.path_join("youtube_thumbnail_1.jpg") and Image.load_from_file(made).get_size()
+	_ok(step.call("state", feed) == "ready" and made == dir.path_join("youtube_thumbnail_1.jpg")
+		and Image.load_from_file(made).get_size()
 		== want
-		and step.said(feed).begins_with("painted with \"THE LAST CARD\": A lantern.") and kept is Dictionary
-		and ((kept as Dictionary).get("versions", []) as Array).size() == 1 and step.made(feed).get("from") == feed.stamp(),
-		"the painting landed is cut beside it and the step made, with the fingerprint of the words (%s)" % step.said(feed))
-	step.listed(feed)
-	card._refresh_thumbnail()
-	_ok(card._thumb_note.text.contains("goes up with it") and card._thumb_note.text.contains("in the Pipeline")
-		and card._thumb_view.visible,
-		"the card shows it, and says it goes up (%s)" % card._thumb_note.text)
-	_ok(card.meta({"tags": [], "folder": dir}, titled).get("thumbnail") == made, "and it goes up")
+		and (step.call("said", feed) as String).begins_with("painted with \"THE LAST CARD\": A lantern.") and kept is Dictionary
+		and ((kept as Dictionary).get("versions", []) as Array).size() == 1
+			and (step.call("made", feed) as Dictionary).get("from") == feed.stamp(),
+		"the painting landed is cut beside it and the step made, with the fingerprint of the words (%s)"
+			% step.call("said", feed))
+	step.call("listed", feed)
+	card.call("_refresh_thumbnail")
+	_ok((card.get("_thumb_note") as Label).text.contains("goes up with it")
+		and (card.get("_thumb_note") as Label).text.contains("in the Pipeline")
+		and (card.get("_thumb_view") as TextureRect).visible,
+		"the card shows it, and says it goes up (%s)" % (card.get("_thumb_note") as Label).text)
+	_ok((card.call("meta", {"tags": [], "folder": dir}, titled) as Dictionary).get("thumbnail") == made, "and it goes up")
 	feed.said = "Other words."
-	card._refresh_thumbnail()
-	_ok(card._thumb_note.text.contains("before the episode's words were written again")
-		and card.meta({"tags": [], "folder": dir}, titled).get("thumbnail") == made,
+	card.call("_refresh_thumbnail")
+	_ok((card.get("_thumb_note") as Label).text.contains("before the episode's words were written again")
+		and (card.call("meta", {"tags": [], "folder": dir}, titled) as Dictionary).get("thumbnail") == made,
 		"words written again: it says so, and goes up as it is until another is painted")
 	# nothing paints over a choice
-	_ok(step.generate(feed) and not step.busy(feed) and step.state(feed) == "missing" and not step.owed(feed)
-		and not step.to_make(feed) and step.said(feed).contains("and kept")
-		and not card._thumb_note.text.contains("an export") and not card._thumb_note.text.contains("making the episode"),
-		"...and Generate, or an export that goes up, paints none over it - only its ⟳ paints another (%s)" % step.said(feed))
+	_ok(step.call("generate", feed) and not step.call("busy", feed) and step.call("state", feed) == "missing"
+		and not step.call("owed", feed)
+		and not step.call("to_make", feed) and (step.call("said", feed) as String).contains("and kept")
+		and not (card.get("_thumb_note") as Label).text.contains("an export")
+			and not (card.get("_thumb_note") as Label).text.contains("making the episode"),
+		"...and Generate, or an export that goes up, paints none over it - only its ⟳ paints another (%s)"
+			% step.call("said", feed))
 	var video := files.path_join("v.mp4")
-	_ok(Ex._beside(made, video) == files.path_join("v.thumbnail.jpg")
+	_ok(Ex.call("_beside", made, video) == files.path_join("v.thumbnail.jpg")
 		and FileAccess.file_exists(files.path_join("v.thumbnail.jpg")),
 		"the exporter puts a painted thumbnail beside the video it goes up with")
 	# another, kept beside it
 	feed.said = "The first card is the tower."
-	var again: String = step._prompt(feed)["prompt"]
+	var again: String = step.call("_prompt", feed)["prompt"]
 	_ok(Rules.missing.is_empty() and again.contains("ALREADY PAINTED") and again.contains("1. A lantern.")
 		and again.contains("Its words: \"THE LAST CARD\"") and not again.contains("{{"),
 		"painted again, the writer is shown the thumbnail kept - its brief and its words - and told to make another (%s)"
 			% str(Rules.missing))
 	_ok(not text.contains("ALREADY PAINTED"), "the control: the first time, it is shown none")
-	var job2: Dictionary = step._after({"picture": "A tower.", "words": "", "after": []}, feed)
+	var job2: Dictionary = step.call("_after", {"picture": "A tower.", "words": "", "after": []}, feed)
 	var painted2 := String(job2.get("target", ""))
 	_ok(painted2 == dir.path_join("youtube_thumbnail_2.png"), "the next painting has files of its own (%s)" % painted2)
 	img.save_png(painted2)
 	AgentJobs._ended["image-youtube-check-thumb-2"] = {"ok": true, "path": painted2}
-	step._jobs[dir] = {"id": "image-youtube-check-thumb-2", "feed": feed, "stamp": feed.stamp(), "who": "painter",
+	step.get("_jobs")[dir] = {"id": "image-youtube-check-thumb-2", "feed": feed, "stamp": feed.stamp(), "who": "painter",
 		"got": {"picture": "A tower.", "words": "", "after": []}}
-	step.tick()
-	var second: String = Thumb.image_in(dir)
-	_ok(step.versions(feed).size() == 2 and step.chosen(feed) == 1 and second == dir.path_join("youtube_thumbnail_2.jpg")
-		and FileAccess.file_exists(made) and card.meta({"tags": [], "folder": dir}, titled).get("thumbnail") == second
-		and step.said(feed).begins_with("painted: A tower."),
-		"the one painted after it is kept beside the first, and goes up (%s)" % step.said(feed))
-	card._refresh_thumbnail()
-	_ok(card._thumb_steps.visible and card._thumb_at.text == "v2/2" and not card._thumb_back.disabled and card._thumb_on.disabled
-		and card._thumb_note.text.contains("2 painted"), "the card steps between them, the latest shown (%s)"
-			% card._thumb_note.text)
+	step.call("tick")
+	var second: String = Thumb.call("image_in", dir)
+	_ok((step.call("versions", feed) as Array).size() == 2 and step.call("chosen", feed) == 1 and second
+		== dir.path_join("youtube_thumbnail_2.jpg")
+		and FileAccess.file_exists(made)
+			and (card.call("meta", {"tags": [], "folder": dir}, titled) as Dictionary).get("thumbnail") == second
+		and (step.call("said", feed) as String).begins_with("painted: A tower."),
+		"the one painted after it is kept beside the first, and goes up (%s)" % step.call("said", feed))
+	card.call("_refresh_thumbnail")
+	_ok((card.get("_thumb_steps") as HBoxContainer).visible and (card.get("_thumb_at") as Label).text == "v2/2"
+		and not (card.get("_thumb_back") as Button).disabled and (card.get("_thumb_on") as Button).disabled
+		and (card.get("_thumb_note") as Label).text.contains("2 painted"), "the card steps between them, the latest shown (%s)"
+			% (card.get("_thumb_note") as Label).text)
 	_refined(step, card, feed, dir, img)
-	card._fill_thumb_window()
-	var big: Array = card._thumb_window.find_children("*", "TextureRect", true, false)
-	var said_big := " ".join(card._thumb_window.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
-	_ok(card._thumb_view.mouse_filter == Control.MOUSE_FILTER_STOP and big.size() == 1 and (big[0] as TextureRect).texture != null
+	card.call("_fill_thumb_window")
+	var big: Array = (card.get("_thumb_window") as Window).find_children("*", "TextureRect", true, false)
+	var said_big := " ".join((card.get("_thumb_window") as Window).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+	_ok((card.get("_thumb_view") as TextureRect).mouse_filter == Control.MOUSE_FILTER_STOP and big.size() == 1
+		and (big[0] as TextureRect).texture != null
 		and Vector2i((big[0] as TextureRect).texture.get_size()) == want and said_big.contains("No words on it.")
 		and said_big.contains("A tower.") and said_big.contains("version 2 of 2"),
 		"a click opens it full size: the one chosen, its brief, and which version it is (%s)" % said_big)
-	var back: Array = card._thumb_window.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "‹ previous")
-	back[0].pressed.emit()
-	_ok(step.chosen(feed) == 0 and Thumb.image_in(dir) == made and card._thumb_at.text == "v1/2" and card._thumb_back.disabled
-		and step.said(feed).contains("THE LAST CARD"), "‹ there chooses the first: it goes up again, and the step says so")
-	card._fill_thumb_window()
-	said_big = " ".join(card._thumb_window.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+	var back: Array = (card.get("_thumb_window") as Window).find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "‹ previous")
+	(back[0] as Button).pressed.emit()
+	_ok(step.call("chosen", feed) == 0 and Thumb.call("image_in", dir) == made and (card.get("_thumb_at") as Label).text == "v1/2"
+		and (card.get("_thumb_back") as Button).disabled
+		and (step.call("said", feed) as String).contains("THE LAST CARD"),
+			"‹ there chooses the first: it goes up again, and the step says so")
+	card.call("_fill_thumb_window")
+	said_big = " ".join((card.get("_thumb_window") as Window).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
 	_ok(said_big.contains("Its words: \"THE LAST CARD\"") and said_big.contains("version 1 of 2"), "and the window shows it (%s)"
 		% said_big)
-	card._choose_thumb(-1)
-	_ok(step.chosen(feed) == 0, "the control: there is nothing before the first")
-	card._thumb_del.pressed.emit()
-	_ok(step.versions(feed).size() == 2 and card._thumb_del.text == "Delete?", "✕ pressed once only asks")
-	card._thumb_del.pressed.emit()
-	_ok(step.versions(feed).size() == 1 and step.chosen(feed) == 0 and Thumb.image_in(dir) == second
-		and not FileAccess.file_exists(made) and not FileAccess.file_exists(painted) and not card._thumb_back.visible
-		and card._thumb_del.text == "✕", "pressed again, the one shown is deleted with its painting, and the other goes up")
-	_ok(step.delete(feed, 0).is_empty() and step.versions(feed).is_empty() and Thumb.image_in(dir).is_empty()
-		and not FileAccess.file_exists(dir.path_join("youtube_thumbnail.json")) and step.state(feed) == "missing"
-		and step.owed(feed) and step.to_make(feed),
+	card.call("_choose_thumb", -1)
+	_ok(step.call("chosen", feed) == 0, "the control: there is nothing before the first")
+	(card.get("_thumb_del") as Button).pressed.emit()
+	_ok((step.call("versions", feed) as Array).size() == 2 and (card.get("_thumb_del") as Button).text == "Delete?",
+		"✕ pressed once only asks")
+	(card.get("_thumb_del") as Button).pressed.emit()
+	_ok((step.call("versions", feed) as Array).size() == 1 and step.call("chosen", feed) == 0 and Thumb.call("image_in", dir)
+		== second
+		and not FileAccess.file_exists(made) and not FileAccess.file_exists(painted)
+			and not (card.get("_thumb_back") as Button).visible
+		and (card.get("_thumb_del") as Button).text == "✕",
+			"pressed again, the one shown is deleted with its painting, and the other goes up")
+	_ok((step.call("delete", feed, 0) as String).is_empty() and (step.call("versions", feed) as Array).is_empty()
+		and (Thumb.call("image_in", dir) as String).is_empty()
+		and not FileAccess.file_exists(dir.path_join("youtube_thumbnail.json")) and step.call("state", feed) == "missing"
+		and step.call("owed", feed) and step.call("to_make", feed),
 		"the last one deleted, the episode has none - and Generate, or an export, paints one (the control)")
-	card._fill_thumb_window()
-	_ok(card._thumb_window.get_child_count() == 0, "the control: with none left the window holds nothing")
+	card.call("_fill_thumb_window")
+	_ok((card.get("_thumb_window") as Window).get_child_count() == 0, "the control: with none left the window holds nothing")
 	img.save_jpg(dir.path_join("youtube_thumbnail.jpg"))
 	var f := FileAccess.open(dir.path_join("youtube_thumbnail.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify({"picture": "Kept before.", "words": "", "after": [], "from": feed.stamp(),
 		"image": "youtube_thumbnail.jpg"}))
 	f.close()
-	_ok(step.versions(feed).size() == 1 and step.state(feed) == "ready" and Thumb.image_in(dir)
+	_ok((step.call("versions", feed) as Array).size() == 1 and step.call("state", feed) == "ready" and Thumb.call("image_in", dir)
 		== dir.path_join("youtube_thumbnail.jpg")
-		and Thumb._next_in(dir) == "youtube_thumbnail_1",
+		and Thumb.call("_next_in", dir) == "youtube_thumbnail_1",
 			"a record kept before there were versions is one, its files named in it")
 	card.free()
 	names.free()
@@ -1761,35 +1966,35 @@ func _thumbnails() -> bool:
 func _title_preview() -> bool:
 	var Screen: GDScript = load("res://src/export/title_screen.gd")
 	var at := Openings.title_moment(9.0)
-	var ts = Screen.new(Callable(), func() -> float: return at)
+	var ts: Node = Screen.new(Callable(), func() -> float: return at)
 	var hits := []
 	for i in 600:
-		if ts.due(i / 60.0, true):
+		if ts.call("due", i / 60.0, true):
 			hits.append(i / 60.0)
-	_ok(hits.size() == 1 and float(hits[0]) >= at and float(hits[0]) <= at + Screen.LATE,
+	_ok(hits.size() == 1 and float(hits[0]) >= at and float(hits[0]) <= at + Screen.get("LATE"),
 		"a Play from the top catches the title screen once, at its moment (%s)" % str(hits))
-	ts.due(9.0, false)
+	ts.call("due", 9.0, false)
 	var midway := 0
 	for i in 600:
-		midway += 1 if ts.due(2.0 + i / 60.0, true) else 0
+		midway += 1 if ts.call("due", 2.0 + i / 60.0, true) else 0
 	_ok(midway == 0, "the control: a Play started part way catches nothing")
-	ts.due(0.0, false)
+	ts.call("due", 0.0, false)
 	var away := 0
 	for i in 600:
 		var t := i / 60.0 if i <= 60 else 30.0 + (i - 60) / 60.0
 		if i == 61:
-			ts._sought(30.0)
-		away += 1 if ts.due(t, true) else 0
+			ts.call("_sought", 30.0)
+		away += 1 if ts.call("due", t, true) else 0
 	_ok(away == 0, "the control: a seek away before the moment catches nothing")
-	ts.due(0.0, false)
+	ts.call("due", 0.0, false)
 	var again := 0
 	for i in 600:
-		again += 1 if ts.due(i / 60.0, true) else 0
+		again += 1 if ts.call("due", i / 60.0, true) else 0
 	_ok(again == 1, "the next Play from the top catches it again")
-	var bare = Screen.new(Callable(), func() -> float: return -1.0)
+	var bare: Node = Screen.new(Callable(), func() -> float: return -1.0)
 	var none := 0
 	for i in 600:
-		none += 1 if bare.due(i / 60.0, true) else 0
+		none += 1 if bare.call("due", i / 60.0, true) else 0
 	_ok(none == 0, "the control: a note with no title screen catches nothing")
 	ts.free()
 	bare.free()
@@ -1798,37 +2003,39 @@ func _title_preview() -> bool:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var px := Image.create(1280, 720, false, Image.FORMAT_RGBA8)
 	px.fill(Color(0.2, 0.3, 0.6))
-	var to := dir.path_join(Screen.FILE)
-	var wrote: String = Screen.write(px.get_data(), Vector2i(1280, 720), to)
+	var to := dir.path_join(Screen.get("FILE"))
+	var wrote: String = Screen.call("write", px.get_data(), Vector2i(1280, 720), to)
 	_ok(wrote == to and Image.load_from_file(to).get_size() == Vector2i(1280, 720)
 		and not FileAccess.file_exists(to + ".part.jpg"),
 		"what comes back is written whole, at the thumbnail's size (%s)" % wrote)
 	var short := dir.path_join("short.jpg")
-	_ok(String(Screen.write(px.get_data().slice(0, 100), Vector2i(1280, 720), short)).is_empty()
+	_ok(String(Screen.call("write", px.get_data().slice(0, 100), Vector2i(1280, 720), short)).is_empty()
 		and not FileAccess.file_exists(short),
 		"the control: pixels that are not the size asked write nothing")
 	# on the card
-	var ex = load("res://src/export/exporter.gd").new()
-	ex._build_ui()
-	var card = load("res://src/export/youtube_card.gd").new()
-	card.exporter = ex
+	var ex: CanvasLayer = (load("res://src/export/exporter.gd") as GDScript).new()
+	ex.call("_build_ui")
+	var card: VBoxContainer = (load("res://src/export/youtube_card.gd") as GDScript).new()
+	card.set("exporter", ex)
 	var feed := FakeFeed.new()
 	feed.dir = dir
-	card._section.episode = func() -> EpisodeFeed: return feed
+	(card.get("_section") as RefCounted).set("episode", func() -> EpisodeFeed: return feed)
 	var director := root.get_node("Director")
-	var keep_format: String = director.format_override
-	var keep_opening: String = director.opening
-	director.format_override = "desk"
-	director.opening = "title"
-	card.apply({"upload": true, "thumbnail": "title"})
-	card._refresh_thumbnail()
-	_ok(card._thumb_view.visible and card._thumb_view.texture != null and card._thumb_note.text.contains("last Play from the top")
-		and card._thumb_note.text.contains("today at") and not card._thumb_steps.visible,
-		"Title screen: the card shows the one caught and says when (%s)" % card._thumb_note.text)
-	card._fill_thumb_window()
-	var big: Array = card._thumb_window.find_children("*", "TextureRect", true, false)
-	var said := " ".join(card._thumb_window.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
-	var buttons: Array = card._thumb_window.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	var keep_format: String = director.get("format_override")
+	var keep_opening: String = director.get("opening")
+	director.set("format_override", "desk")
+	director.set("opening", "title")
+	card.call("apply", {"upload": true, "thumbnail": "title"})
+	card.call("_refresh_thumbnail")
+	_ok((card.get("_thumb_view") as TextureRect).visible and (card.get("_thumb_view") as TextureRect).texture != null
+		and (card.get("_thumb_note") as Label).text.contains("last Play from the top")
+		and (card.get("_thumb_note") as Label).text.contains("today at")
+			and not (card.get("_thumb_steps") as HBoxContainer).visible,
+		"Title screen: the card shows the one caught and says when (%s)" % (card.get("_thumb_note") as Label).text)
+	card.call("_fill_thumb_window")
+	var big: Array = (card.get("_thumb_window") as Window).find_children("*", "TextureRect", true, false)
+	var said := " ".join((card.get("_thumb_window") as Window).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+	var buttons: Array = (card.get("_thumb_window") as Window).find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
 	_ok(big.size() == 1 and (big[0] as TextureRect).texture != null and Vector2i((big[0] as TextureRect).texture.get_size())
 		== Vector2i(1280, 720)
 		and said.contains("into the last Play from the top") and buttons.has("Show in folder") and not buttons.has("‹ previous")
@@ -1837,20 +2044,22 @@ func _title_preview() -> bool:
 	var empty := dir.path_join("none_yet")
 	DirAccess.make_dir_recursive_absolute(empty)
 	feed.dir = empty
-	card._refresh_thumbnail()
-	_ok(not card._thumb_view.visible and card._thumb_note.text.contains("Play the note from the top"),
-		"the control: an episode with none caught yet asks for a Play from the top (%s)" % card._thumb_note.text)
-	px.save_jpg(empty.path_join(Screen.FILE))
-	card._refresh_thumbnail()
-	_ok(not card._thumb_view.visible, "a file put there since is not looked for on every refresh")
-	card._thumbnail.item_selected.emit(card._thumbnail.selected)
-	_ok(card._thumb_view.visible, "...and is shown once the Thumbnail is picked again")
+	card.call("_refresh_thumbnail")
+	_ok(not (card.get("_thumb_view") as TextureRect).visible
+		and (card.get("_thumb_note") as Label).text.contains("Play the note from the top"),
+		"the control: an episode with none caught yet asks for a Play from the top (%s)"
+			% (card.get("_thumb_note") as Label).text)
+	px.save_jpg(empty.path_join(Screen.get("FILE")))
+	card.call("_refresh_thumbnail")
+	_ok(not (card.get("_thumb_view") as TextureRect).visible, "a file put there since is not looked for on every refresh")
+	(card.get("_thumbnail") as OptionButton).item_selected.emit((card.get("_thumbnail") as OptionButton).selected)
+	_ok((card.get("_thumb_view") as TextureRect).visible, "...and is shown once the Thumbnail is picked again")
 	feed.dir = dir
-	card._select(card._thumbnail, "youtube")
-	card._refresh_thumbnail()
-	_ok(not card._thumb_view.visible, "the control: YouTube's choice shows nothing")
-	director.format_override = keep_format
-	director.opening = keep_opening
+	card.call("_select", card.get("_thumbnail"), "youtube")
+	card.call("_refresh_thumbnail")
+	_ok(not (card.get("_thumb_view") as TextureRect).visible, "the control: YouTube's choice shows nothing")
+	director.set("format_override", keep_format)
+	director.set("opening", keep_opening)
 	card.free()
 	ex.free()
 	return true
@@ -1861,42 +2070,44 @@ func _title_preview() -> bool:
 ## What is docked into the thumbnail's window is not the window's to drop: drawn again (as it is whenever the thumbnail's state
 ## moves), the window replaces what it shows and keeps the rest; what the painter does is said under the picture, drawn again or
 ## not, with no Refine open.
-func _refine_docked(card: Variant) -> void:
-	card._fill_thumb_window()
-	var win: Window = card._thumb_window
+func _refine_docked(card: VBoxContainer) -> void:
+	card.call("_fill_thumb_window")
+	var win: Window = card.get("_thumb_window")
 	var dock := Control.new()
 	win.add_child(dock)
-	var shown: Control = win._held
-	card._say_refine("A painter is refining it: laying the sky…")
-	card._fill_thumb_window()
+	var shown: Control = win.get("_held")
+	card.call("_say_refine", "A painter is refining it: laying the sky…")
+	card.call("_fill_thumb_window")
 	_ok(is_instance_valid(dock) and not dock.is_queued_for_deletion() and dock.get_parent() == win,
 		"the window drawn again keeps what is docked into it")
-	_ok(shown.is_queued_for_deletion() and win._held != shown, "control: what the window itself showed is replaced")
-	_ok(String(win._said.text).contains("laying the sky"),
-		"what the painter does is said under the picture, drawn again and with no Refine open (%s)" % win._said.text)
-	card._say_refine("")
-	_ok(String(win._said.text).is_empty(), "control: said nothing, the line is empty")
+	_ok(shown.is_queued_for_deletion() and win.get("_held") != shown, "control: what the window itself showed is replaced")
+	_ok(String((win.get("_said") as Label).text).contains("laying the sky"),
+		"what the painter does is said under the picture, drawn again and with no Refine open (%s)"
+			% (win.get("_said") as Label).text)
+	card.call("_say_refine", "")
+	_ok(String((win.get("_said") as Label).text).is_empty(), "control: said nothing, the line is empty")
 	win.remove_child(dock)
 	dock.free()
 
 
-func _refined(step: Variant, card: Variant, feed: Variant, dir: String, img: Image) -> void:
+func _refined(step: EpisodeStep, card: VBoxContainer, feed: FakeFeed, dir: String, img: Image) -> void:
 	var Thumb: GDScript = load("res://src/export/youtube_thumbnail.gd")
-	var pick: Dictionary = card._thumb_painter.choice()
-	var job: Dictionary = step.refine_job(feed, 1, "Make the tower red.", pick)
+	var pick: Dictionary = (card.get("_thumb_painter") as HBoxContainer).call("choice")
+	var job: Dictionary = step.call("refine_job", feed, 1, "Make the tower red.", pick)
 	_ok(job.get("kind") == "image" and job.get("refs") == [dir.path_join("youtube_thumbnail_2.png")]
 		and job.get("target") == dir.path_join("youtube_thumbnail_3.png") and job.get("backend") == pick["agent"]
 		and String(job.get("prompt")).contains("Make the tower red.") and String(job.get("prompt")).contains("A tower.")
 		and String(job.get("prompt")).contains("no words on it"),
 		"Refine hands the painter the painting shown and the author's ask, with what it was painted from (%s)" % str(job))
-	_ok(String(step.refine_job(feed, 1, "  ", pick).get("error", "")).contains("say what")
-		and String(step.refine_job(feed, 5, "x", pick).get("error", "")).contains("no such"),
+	_ok(String((step.call("refine_job", feed, 1, "  ", pick) as Dictionary).get("error", "")).contains("say what")
+		and String((step.call("refine_job", feed, 5, "x", pick) as Dictionary).get("error", "")).contains("no such"),
 		"the control: no ask, or no such version, is refused and says why")
-	var later: String = Thumb.refining({"picture": "A lantern.", "words": "", "refined": "Make the moon green.",
+	var later: String = Thumb.call("refining", {"picture": "A lantern.", "words": "", "refined": "Make the moon green.",
 		"refined_from": 1}, "Bigger.", false)
 	_ok(later.contains("Bigger.") and not later.contains("moon green"),
 		"refined again, the painter is told this ask alone, never the one before it")
-	var worded: String = Thumb.refining({"picture": "A lantern.", "words": "THE LAST CARD", "lettering": "Cut from paper."},
+	var worded: String = Thumb.call("refining",
+		{"picture": "A lantern.", "words": "THE LAST CARD", "lettering": "Cut from paper."},
 		"Bigger.", false)
 	_ok(worded.contains("\"THE LAST CARD\"") and worded.contains("Cut from paper.") and worded.contains("Keep them exactly")
 		and worded.contains("LANDSCAPE 16:9") and not worded.contains("{{") and Rules.missing.is_empty(),
@@ -1905,87 +2116,93 @@ func _refined(step: Variant, card: Variant, feed: Variant, dir: String, img: Ima
 	var target := String(job["target"])
 	img.save_png(target)
 	AgentJobs._ended["image-youtube-check-refine"] = {"ok": true, "path": target}
-	var from: String = step.versions(feed)[1].get("from", "")
-	step._jobs[dir] = {"id": "image-youtube-check-refine", "feed": feed, "stamp": from, "who": "painter", "alone": job,
+	var from: String = (step.call("versions", feed)[1] as Dictionary).get("from", "")
+	step.get("_jobs")[dir] = {"id": "image-youtube-check-refine", "feed": feed, "stamp": from, "who": "painter", "alone": job,
 		"got": {"picture": "A tower.", "words": "", "lettering": "", "after": [], "refined": "Make the tower red.",
 			"refined_from": 2}}
-	step.tick()
-	var v: Dictionary = step.made(feed)
-	_ok(step.versions(feed).size() == 3 and step.chosen(feed) == 2 and Thumb.image_in(dir)
+	step.call("tick")
+	var v: Dictionary = step.call("made", feed)
+	_ok((step.call("versions", feed) as Array).size() == 3 and step.call("chosen", feed) == 2 and Thumb.call("image_in", dir)
 		== dir.path_join("youtube_thumbnail_3.jpg")
 		and v.get("refined") == "Make the tower red." and int(v.get("refined_from", 0)) == 2 and v.get("picture") == "A tower."
 		and v.get("from") == from,
 			"the refined painting lands as a new version that goes up, its brief and words' fingerprint its source's")
-	card._fill_thumb_window()
-	var said := " ".join(card._thumb_window.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
-	var buttons: Array = card._thumb_window.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
-	_ok(said.contains("Refined from version 2: Make the tower red.") and buttons.has("Refine…") and card._thumb_refine.visible,
+	card.call("_fill_thumb_window")
+	var said := " ".join((card.get("_thumb_window") as Window).find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text))
+	var buttons: Array = (card.get("_thumb_window") as Window).find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
+	_ok(said.contains("Refined from version 2: Make the tower red.") and buttons.has("Refine…")
+		and (card.get("_thumb_refine") as Button).visible,
 		"the window says what it was refined from, and Refine… is there and under the card's thumbnail (%s)" % said)
 	_refine_docked(card)
 	# a refine that fails: tried again as itself, then said apart, the step as it was
 	AgentJobs._ended["image-youtube-check-refine-x"] = {"ok": false, "error": "the painter fell over"}
-	step._tries[dir] = 2
-	step._jobs[dir] = {"id": "image-youtube-check-refine-x", "feed": feed, "stamp": from, "who": "painter", "alone": job,
+	step.get("_tries")[dir] = 2
+	step.get("_jobs")[dir] = {"id": "image-youtube-check-refine-x", "feed": feed, "stamp": from, "who": "painter", "alone": job,
 		"got": {}}
-	step.tick()
-	_ok(step.lost(feed).contains("the painter fell over") and step.state(feed) != "failed" and step.versions(feed).size() == 3
-		and not step.busy(feed), "a refine out of tries is said apart and the step stays as it was (%s)" % step.lost(feed))
-	step.choose(feed, 1)
-	step.delete(feed, 2)
-	_ok(step.versions(feed).size() == 2 and step.chosen(feed) == 1, "the refined version deleted, the two before it remain")
+	step.call("tick")
+	_ok((step.call("lost", feed) as String).contains("the painter fell over") and step.call("state", feed) != "failed"
+		and (step.call("versions", feed) as Array).size() == 3
+		and not step.call("busy", feed), "a refine out of tries is said apart and the step stays as it was (%s)"
+			% step.call("lost", feed))
+	step.call("choose", feed, 1)
+	step.call("delete", feed, 2)
+	_ok((step.call("versions", feed) as Array).size() == 2 and step.call("chosen", feed) == 1,
+		"the refined version deleted, the two before it remain")
 
 
 func _tag_field() -> bool:
-	var f = load("res://src/ui/tag_field.gd").new()
+	var f: HFlowContainer = (load("res://src/ui/tag_field.gd") as GDScript).new()
 	var changes := [0]
-	f.changed.connect(func() -> void: changes[0] += 1)
+	(f.get("changed") as Signal).connect(func() -> void: changes[0] += 1)
 	var chips := func() -> Array:
 		return f.get_children().filter(func(c: Node) -> bool: return c is PanelContainer)
-	f.set_tags(PackedStringArray(["tarot", "Tarot", "  4am "]))
-	_ok(Array(f.get_tags()) == ["tarot", "4am"] and changes[0] == 0 and (chips.call() as Array).size() == 2,
+	f.call("set_tags", PackedStringArray(["tarot", "Tarot", "  4am "]))
+	_ok(Array(f.call("get_tags")) == ["tarot", "4am"] and changes[0] == 0 and (chips.call() as Array).size() == 2,
 		"filled: a chip per tag, each once, trimmed - and no change signal")
-	_ok(f.get_child(f.get_child_count() - 1) == f._input, "the typing box comes after the chips")
-	f._input.text = "pick a card, timeless"
-	f._on_typed(f._input.text)
-	_ok(Array(f._tags) == ["tarot", "4am", "pick a card"] and f._input.text == "timeless" and changes[0] == 1,
+	_ok(f.get_child(f.get_child_count() - 1) == f.get("_input"), "the typing box comes after the chips")
+	(f.get("_input") as LineEdit).text = "pick a card, timeless"
+	f.call("_on_typed", (f.get("_input") as LineEdit).text)
+	_ok(Array(f.get("_tags")) == ["tarot", "4am", "pick a card"] and (f.get("_input") as LineEdit).text == "timeless"
+		and changes[0] == 1,
 		"a comma makes a chip of what came before it, and the rest stays typed")
-	_ok(Array(f.get_tags()).back() == "timeless", "what is still typed counts as a tag")
-	f.commit()
-	_ok(Array(f._tags).back() == "timeless" and f._input.text.is_empty(), "Enter (or leaving the box) makes it a chip")
-	f._input.text = "x, \"y\", , TAROT, z,"
-	f._on_typed(f._input.text)
-	_ok(Array(f._tags).slice(-3) == ["x", "y", "z"] and f._input.text.is_empty(),
+	_ok(Array(f.call("get_tags")).back() == "timeless", "what is still typed counts as a tag")
+	f.call("commit")
+	_ok(Array(f.get("_tags")).back() == "timeless" and (f.get("_input") as LineEdit).text.is_empty(),
+		"Enter (or leaving the box) makes it a chip")
+	(f.get("_input") as LineEdit).text = "x, \"y\", , TAROT, z,"
+	f.call("_on_typed", (f.get("_input") as LineEdit).text)
+	_ok(Array(f.get("_tags")).slice(-3) == ["x", "y", "z"] and (f.get("_input") as LineEdit).text.is_empty(),
 		"a pasted list splits into chips, quotes and empties dropped, a tag already there not doubled")
 	var before: int = changes[0]
 	var row: Control = (chips.call() as Array)[1]
 	var x: Button = row.find_children("*", "Button", true, false)[0]
 	x.pressed.emit()
-	_ok(not f._has(f._tags, "4am") and changes[0] == before + 1, "× removes its tag")
+	_ok(not f.call("_has", f.get("_tags"), "4am") and changes[0] == before + 1, "× removes its tag")
 	var k := InputEventKey.new()
 	k.keycode = KEY_BACKSPACE
 	k.pressed = true
-	f._on_key(k)
-	_ok(not f._has(f._tags, "z"), "Backspace in the empty box removes the last chip")
-	f.set_fixed(PackedStringArray(["Truthful Tarot"]), "The show's own tag.")
+	f.call("_on_key", k)
+	_ok(not f.call("_has", f.get("_tags"), "z"), "Backspace in the empty box removes the last chip")
+	f.call("set_fixed", PackedStringArray(["Truthful Tarot"]), "The show's own tag.")
 	var first: Control = (chips.call() as Array)[0]
 	_ok(first.find_children("*", "Button", true, false).is_empty() and first.tooltip_text.contains("show's own"),
 		"a fixed tag comes first, with no ×, saying where it is kept")
-	f.mark({"X": "it is already there"})
+	f.call("mark", {"X": "it is already there"})
 	var marked: Control = null
-	for c in chips.call():
+	for c: Variant in chips.call():
 		if ((c as Control).find_children("*", "Label", true, false)[0] as Label).text == "x":
 			marked = c
 	_ok(marked != null and marked.modulate.a < 1.0 and marked.tooltip_text.contains("it is already there"),
 		"a chip that will not go up is dimmed, saying why")
-	f.editable = false
+	f.set("editable", false)
 	var buttons := 0
-	for c in chips.call():
+	for c: Variant in chips.call():
 		buttons += (c as Control).find_children("*", "Button", true, false).size()
-	_ok(buttons == 0 and not f._input.editable, "read-only: no × and no typing")
-	f.editable = true
-	f.set_tags(PackedStringArray(["a very long tag ".repeat(12).strip_edges()]))
+	_ok(buttons == 0 and not (f.get("_input") as LineEdit).editable, "read-only: no × and no typing")
+	f.set("editable", true)
+	f.call("set_tags", PackedStringArray(["a very long tag ".repeat(12).strip_edges()]))
 	var long_chip: Control = (chips.call() as Array).back()
-	_ok(long_chip.get_combined_minimum_size().x <= f.MAX_CHIP + 40.0,
+	_ok(long_chip.get_combined_minimum_size().x <= f.get("MAX_CHIP") + 40.0,
 		"a long tag is cut with an ellipsis instead of widening the field (%.0f px)" % long_chip.get_combined_minimum_size().x)
 	f.free()
 	return true
@@ -1994,23 +2211,24 @@ func _tag_field() -> bool:
 ## A real show file: opened, seeded, its byline set on the card, written by the document's own writer, read back, and opened
 ## again by another panel, whose new episode is filled from it at once.
 func _doc_file() -> bool:
-	var ed = load("res://src/reading/reading_panel.gd").new()
-	ed.workspace = "table"
-	ed._build_panel()
-	var epi = ed._block_cards["table"]      # the episode's card ([EpisodeCard])
-	ed._attach("youtube")
+	var ed: CanvasLayer = (load("res://src/reading/reading_panel.gd") as GDScript).new()
+	ed.set("workspace", "table")
+	ed.call("_build_panel")
+	var epi: VBoxContainer = ed.get("_block_cards")["table"]      # the episode's card ([EpisodeCard])
+	ed.call("_attach", "youtube")
 	var ep := TableEpisode.open("doc-check", 31)
 	ep.write_json("plan", {"episode_title": "Episode Thirty-One", "description": "First paragraph.\n\nSecond: with a colon.",
 		"tags": ["tarot", "pick a card"], "spread": {"positions": [{"name": "Past"}]}})
 	var body := "# The brief\n\nWhat the show is.\n"
 	var path := _file("show.md", "---\ntitle: Doc Check Show\nghost:\n  table:\n    show: doc-check\n    seed: 31\n---\n" + body)
-	ed._doc._on_picked(path)
-	_ok(ed._doc.is_sync() and int(epi._knobs["seed"]) == 31 and ed._writer.field_value("episode") == "Episode Thirty-One",
+	(ed.get("_doc") as VBoxContainer).call("_on_picked", path)
+	_ok((ed.get("_doc") as VBoxContainer).call("is_sync") and int(epi.get("_knobs")["seed"]) == 31
+		and (ed.get("_writer") as VBoxContainer).call("field_value", "episode") == "Episode Thirty-One",
 		"the show file opens on its episode")
-	epi._seed_from_plan()
-	(ed._writer._field_edits["byline"] as LineEdit).text = "with Pen & Ink"
-	ed._writer._commit_field("byline")
-	_ok(ed._doc.save(), "the panel's block is written into the show file")
+	epi.call("_seed_from_plan")
+	((ed.get("_writer") as VBoxContainer).get("_field_edits")["byline"] as LineEdit).text = "with Pen & Ink"
+	(ed.get("_writer") as VBoxContainer).call("_commit_field", "byline")
+	_ok((ed.get("_doc") as VBoxContainer).call("save"), "the panel's block is written into the show file")
 	var raw := FileAccess.get_file_as_string(path)
 	var head := raw.substr(0, raw.find("\n---\n", 4))
 	_ok(head.begins_with("---\ntitle: Doc Check Show\n") and head.contains("\ntags: tarot, pick a card\n")
@@ -2027,17 +2245,19 @@ func _doc_file() -> bool:
 	_ok(raw.ends_with("---\n" + body), "the body is untouched")
 	ed.free()
 	# another panel opens the file, and makes a new episode: filled from the file at once
-	var again = load("res://src/reading/reading_panel.gd").new()
-	again.workspace = "table"
-	again._build_panel()
-	var again_show = again._block_cards["table"]
-	again._attach("youtube")
-	again._doc._on_picked(path)
-	again_show._knobs["seed"] = 99
-	again_show._open_episode()
-	_ok(again._writer.field_value("episode").is_empty() and again_show._yt_desc.text
+	var again: CanvasLayer = (load("res://src/reading/reading_panel.gd") as GDScript).new()
+	again.set("workspace", "table")
+	again.call("_build_panel")
+	var again_show: VBoxContainer = again.get("_block_cards")["table"]
+	again.call("_attach", "youtube")
+	(again.get("_doc") as VBoxContainer).call("_on_picked", path)
+	again_show.get("_knobs")["seed"] = 99
+	again_show.call("_open_episode")
+	_ok(((again.get("_writer") as VBoxContainer).call("field_value", "episode") as String).is_empty()
+		and (again_show.get("_yt_desc") as VBoxContainer).get("text")
 		== "First paragraph.\n\nSecond: with a colon."
-		and Array(again_show._yt_tags.get_tags()) == ["tarot", "pick a card"] and again._writer._field_edits["byline"].text
+		and Array((again_show.get("_yt_tags") as HFlowContainer).call("get_tags")) == ["tarot", "pick a card"]
+			and (again.get("_writer") as VBoxContainer).get("_field_edits")["byline"].text
 			== "with Pen & Ink",
 		"a new episode is filled from the file at once: description, tags, byline - its Episode its own plan's")
 	again.free()

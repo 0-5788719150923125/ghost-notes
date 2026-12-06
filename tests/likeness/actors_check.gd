@@ -61,7 +61,7 @@ func _run() -> void:
 	# two videos in a folder (a few bytes is a video to the library, which reads only their names)
 	var folder := ProjectSettings.globalize_path(ROOT).path_join("footage_in")
 	DirAccess.make_dir_recursive_absolute(folder)
-	for n in ["@someone - First talk (1080p, h264).mp4", "Second talk.mkv", "notes.txt"]:
+	for n: Variant in ["@someone - First talk (1080p, h264).mp4", "Second talk.mkv", "notes.txt"]:
 		var f := FileAccess.open(folder.path_join(n), FileAccess.WRITE)
 		f.store_string("not really a video " + n)
 		f.close()
@@ -73,7 +73,7 @@ func _run() -> void:
 	var ids := held.keys()
 	ids.sort()
 	ids.reverse()
-	for vid in ids:
+	for vid: Variant in ids:
 		var row: Variant = held[vid]
 		held.erase(vid)
 		held[vid] = row
@@ -102,7 +102,7 @@ func _run() -> void:
 	var sid := _actor.chosen_set()
 	_ok(not sid.is_empty(), "no set was chosen once the sets were made")
 	var s := "s:" + sid
-	for v in vids:
+	for v: Variant in vids:
 		var sc := "v:" + String(v)
 		_ok(_ever.find("survey|" + sc) >= 0 and _ever.find("survey|" + sc) < _ever.find("shots|" + sc),
 			"a video's shots came before its survey")
@@ -114,7 +114,7 @@ func _run() -> void:
 		"the rig or the library came out of order")
 	_ok(_before("stills|" + s, "rest|" + s), "At rest came before the stills")
 	_ok(_made.has("motion|") and _made.has("library|" + s), "Generate left steps unmade: %s" % str(_made))
-	for v in vids:
+	for v: Variant in vids:
 		var sc := "v:" + String(v)
 		_ok(_ever.find("probe|" + sc) >= 0 and _ever.find("probe|" + sc) < _ever.find("hear|" + sc)
 			and _before("hear|" + sc, "utterances|"),
@@ -172,7 +172,7 @@ func _run() -> void:
 	_spin(b)
 	_actor.forget()
 	var heads: Array = []
-	for v in _actor.ticked():
+	for v: Variant in _actor.ticked():
 		heads.append("head_frames|v:" + String(v))
 	_ok(_made == heads + ["head_rig|", "head|", "frames|" + s, "face|" + s, "avatar|" + s, "fit|" + s],
 		"a gaussian run after a 2D one made %s" % str(_made))
@@ -188,7 +188,7 @@ func _run() -> void:
 	# A row from the states a worker works out (`states_of`, on a folder of its own) is the row worked out here
 	var worked := ActorBuilder.states_of(ActorFolder.open(_actor.id))
 	var apart: Array = []
-	for st in ActorSteps.ORDER:
+	for st: Variant in ActorSteps.ORDER:
 		if JSON.stringify(b.row_of(st)) != JSON.stringify(b.row_of(st, worked)):
 			apart.append(st)
 	_ok(apart.is_empty() and worked.size() == ActorSteps.ORDER.size(), "rows from the worker's states differ: %s" % str(apart))
@@ -277,7 +277,7 @@ func _run() -> void:
 	_ok(ActorSources.rescan(_actor) == 1, "CONTROL: a copy beside its original was taken for it")
 	# ...but once their lengths are known, the copy is left out of every step
 	var copy_id := ""
-	for vid in _actor.videos():
+	for vid: Variant in _actor.videos():
 		if String(_actor.video(String(vid))["path"]) == more.path_join(copy_from.get_file()):
 			copy_id = String(vid)
 	_actor.video(String(vids[1]))["duration"] = 61.25
@@ -290,7 +290,7 @@ func _run() -> void:
 	# every step a program makes is landed by its main file (a step without one would be "done" and never stamped); control: a
 	# step that runs no program needs none
 	var unlanded: Array = []
-	for st in ActorSteps.ORDER:
+	for st: Variant in ActorSteps.ORDER:
 		var runs := String(Registry.field(ActorSteps.REGISTRY, st, "runs", ""))
 		if (runs == "python" or runs == "train") and not ActorBuilder.MAIN.has(st):
 			unlanded.append(st)
@@ -327,7 +327,7 @@ func _run() -> void:
 	# (an app building an actor meanwhile writes there too: the message names what changed)
 	var now := _listing(ActorsRoot.real())
 	var changed: Array = []
-	for p in now.keys() + real.keys():
+	for p: Variant in now.keys() + real.keys():
 		if now.get(p, -1) != real.get(p, -1) and not changed.has(p):
 			changed.append(p)
 	_ok(changed.is_empty(), "the author's library changed: %s" % ", ".join(PackedStringArray(changed.slice(0, 3))))
@@ -349,7 +349,7 @@ func _make(step: String, scope: String) -> String:
 	_ever.append(step + "|" + scope)
 	var dir := _actor.scope_dir(scope)
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in ActorSteps.outputs(step):
+	for f: Variant in ActorSteps.outputs(step):
 		var p := dir.path_join(String(f))
 		if String(f).get_extension().is_empty():
 			DirAccess.make_dir_recursive_absolute(p)
@@ -359,7 +359,7 @@ func _make(step: String, scope: String) -> String:
 		if String(f) == "sets.json" or String(f) == "audit.json":
 			# a usable shot of each video: their head is read from every one ("One head")
 			var shots: Array = []
-			for v in _actor.ticked():
+			for v: Variant in _actor.ticked():
 				shots.append({"vid": String(v), "start": 1.0, "end": 61.0, "usable": 50.0})
 			text = JSON.stringify({"sets": [{"id": "set-made", "usable": 5.0, "minutes": 6.0, "shots": shots, "size": [64, 36]}]})
 		var fa := FileAccess.open(p, FileAccess.WRITE)
@@ -379,8 +379,8 @@ func _restarted() -> Array:
 	_actor.forget()
 	var again := ActorFolder.open(_actor.id)
 	var out: Array = []
-	for step in ActorSteps.ORDER:
-		for sc in _actor.scopes_of(step):
+	for step: Variant in ActorSteps.ORDER:
+		for sc: Variant in _actor.scopes_of(step):
 			if _actor.state_of(step, sc) != again.state_of(step, sc):
 				out.append("%s|%s %s, not %s" % [step, sc, again.state_of(step, sc), _actor.state_of(step, sc)])
 	return out

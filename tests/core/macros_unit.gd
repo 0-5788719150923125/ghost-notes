@@ -27,7 +27,7 @@ func _initialize() -> void:
 	_claims()
 	_dates()
 	var dates := RegEx.create_from_string(Macros.DATES)
-	for k in Macros.ROWS:
+	for k: Variant in Macros.ROWS:
 		var label := Registry.label(Macros.ROWS, k)
 		_ok(label.begins_with("%" + String(k)) and Array(Macros.named_in(label)) == [String(k)]
 				and not Registry.blurb(Macros.ROWS, k).is_empty(),

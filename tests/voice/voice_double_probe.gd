@@ -46,7 +46,7 @@ func _run() -> void:
 	var words := _find.to_lower().split(" ")
 	for i in chunks.size():
 		var said := PackedStringArray()
-		for w in (chunks[i] as Dictionary)["words"]:
+		for w: Variant in (chunks[i] as Dictionary)["words"]:
 			said.append(String((w as Dictionary)["text"]).to_lower())
 		if " ".join(said).contains(" ".join(words)):
 			k = i

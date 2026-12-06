@@ -213,7 +213,13 @@ func why_not() -> String:
 	return ""
 
 
-## The rows follow the account, its sign-in and a waiting upload; the card calls it twice a second.
+## Whether TikTok is at work: signing in, uploading or processing.
+func working() -> bool:
+	var tt := _node()
+	return tt != null and not String(tt.phase).is_empty()
+
+
+## The rows follow the account, its sign-in and a waiting upload; the card calls it as it refreshes.
 func refresh() -> void:
 	var tt := _node()
 	var phase := String(tt.phase) if tt != null else ""

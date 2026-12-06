@@ -161,7 +161,7 @@ func _heights(plans: Array) -> void:
 	var judged := 0
 	var lifted := 0.0
 	var end_off := 0.0
-	for p in plans:
+	for p: Variant in plans:
 		var plan: Dictionary = p
 		var m := {"kind": "wash", "t0": 0.0, "dur": WASH_S, "pause": 1000.0, "seed": 0, "plan": plan}
 		var n := (plan["tracks"] as Array).size()
@@ -230,7 +230,7 @@ func _under_share(plan: Dictionary) -> Vector2i:
 func _swept(plans: Array) -> void:
 	var right := 0
 	var pairs := 0
-	for p in plans:
+	for p: Variant in plans:
 		var r := _under_share(p as Dictionary)
 		right += r.x
 		pairs += r.y
@@ -262,7 +262,7 @@ func _alone(plan: Dictionary, tracks: Array) -> Array:
 			alone.fill(0)
 			continue
 		var palms: Array = []
-		for e in log:
+		for e: Variant in log:
 			var g: Dictionary = (e as Array)[1]
 			for tt: float in [t - 1.0 / DeckShuffle.WASH_HZ, t]:
 				var a := DeckShuffle._gesture_at(g, tt)
@@ -336,7 +336,7 @@ func _still(plans: Array) -> void:
 			for e: Array in seen:
 				counts[int(e[0])] = int(counts.get(int(e[0]), 0)) + 1
 			var c := int(counts.keys()[0])
-			for key in counts:
+			for key: Variant in counts:
 				if int(counts[key]) > int(counts[c]):
 					c = int(key)
 			var made: Array = (plan["tracks"] as Array).duplicate()
@@ -368,7 +368,7 @@ func _heaps(plans: Array) -> void:
 	var steepest := 0.0
 	var n := 0
 	var mixed := PackedFloat32Array()
-	for p in plans:
+	for p: Variant in plans:
 		var plan: Dictionary = p
 		n = (plan["tracks"] as Array).size()
 		var last := ((plan["tracks"] as Array)[0] as PackedVector4Array).size() - 1

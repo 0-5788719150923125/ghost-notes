@@ -60,7 +60,21 @@ var _record_test := false
 var _followers := {}
 
 
+# Whether this process may write is decided as the node is made, from the command line alone: a test script's first moments run
+# before any autoload is ready, and what they ask must already be answered.
+func _init() -> void:
+	var why := _read_only_why()
+	_read_only = not why.is_empty()
+	if _read_only:
+		print("ghost: settings are READ-ONLY in this process (%s)" % why)
+
+
 func _ready() -> void:
+	_cfg.load(PATH)              # missing file is fine - everything falls back to its default
+
+
+# Why this process must not write the author's settings; "" where it may.
+static func _read_only_why() -> String:
 	var args := OS.get_cmdline_user_args()
 	# The two subprocesses an export spawns: the Movie Maker render (--export, which also carries --bake-file) and
 	# the offline analyzer (--bake-song / --bake-out, see bake_runner.gd), plus the README recording (--showcase,
@@ -77,10 +91,7 @@ func _ready() -> void:
 	# ...and the bricks' record ([AssemblyBake]), a second ghost with nothing to say to anyone's settings
 	elif OS.get_cmdline_args().has("res://src/world/assembly_bake.gd"):
 		why = "the bricks' record"
-	_read_only = not why.is_empty()
-	_cfg.load(PATH)              # missing file is fine - everything falls back to its default
-	if _read_only:
-		print("ghost: settings are READ-ONLY in this process (%s)" % why)
+	return why
 
 
 ## Is this process a test ([method Files.is_probe_launch]): a SceneTree gate has every autoload and would otherwise flush what it

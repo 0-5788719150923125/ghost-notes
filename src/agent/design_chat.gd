@@ -3,8 +3,10 @@ class_name DesignChat
 
 ## DesignChat - a thing tuned with a designer in a conversation kept in a folder ([WriterChat]): the draft the designer changes
 ## through its tools, what it is doing now as a line, and each turn that ends landed by what is designed ([method _land]) - a
-## delivery's ([DeliveryDesign]), a heard element's ([EnvironmentSoundDesign]). A design says what the designer sees ([method
-## _read]) and is told ([method about]); this holds the conversation and the turn.
+## delivery's ([DeliveryDesign]), a heard element's ([EnvironmentSoundDesign]), a sound effect's ([SoundDesign]), an ornament's
+## or a texture's ([OrnamentDesign]). A design says what the designer sees ([method _read]) and is told ([method about]); this
+## holds the conversation and the turn, which ends whoever holds it (the conversation follows its own turn, [method
+## WriterChat.poll]): nothing polls a design.
 
 ## Something to show: a turn begun or ended, the designer at work, a version made.
 signal changed
@@ -72,6 +74,11 @@ func _on_chat() -> void:
 	doing = ""
 	_land()
 	changed.emit()
+
+
+## The conversation's last turn, {} before the first.
+func last_turn() -> Dictionary:
+	return chat.turns.back() if not chat.turns.is_empty() else {}
 
 
 ## Who made a turn's change, in a few words: the agent and its model.

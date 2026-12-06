@@ -23,6 +23,10 @@ class_name PropSection
 ## A row's or an offer's picture is its prop's ([method prop_of]), taken where [method ShelfSection.pictures_from] says: a section
 ## says where, and what a prop is as written, worked out once, it keeps through [method made_once].
 
+## The one shelf every prop stands on ([method shelves]).
+const SHELF := {"key": "props", "label": "Props",
+	"tip": "Every prop: the ones you kept, the ones made for an episode, and the ones a scene comes with. Open one to turn it in 3D; Keep puts it in your library."}
+
 var _props_once := {}            # what [method made_once] worked out, by its key
 
 
@@ -32,6 +36,12 @@ func title() -> String:
 
 func category() -> String:
 	return "Props"
+
+
+## The props' one shelf in the Dex: every prop, kept, made for an episode or one a scene comes with, with nothing between them.
+## An offer's own `shelf` says where it comes from.
+func shelves() -> Array:
+	return [SHELF]
 
 
 func turns() -> bool:

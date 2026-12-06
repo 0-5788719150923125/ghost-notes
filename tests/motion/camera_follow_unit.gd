@@ -36,8 +36,8 @@ func _init() -> void:
 	_ok(CameraFollow.sanitize({"settle": 2, "long": "fast", "else": 1.0}) == {"settle": 2.0},
 		"a card keeps only the numbers it has rows for")
 	var bad: Array = []
-	for k in Format.REGISTRY:
-		for f in Format.follow_of(String(k)):
+	for k: Variant in Format.REGISTRY:
+		for f: Variant in Format.follow_of(String(k)):
 			if not CameraFollow.FIELDS.has(f):
 				bad.append("%s.%s" % [k, f])
 	_ok(bad.is_empty(), "every format's own names only settings there are (%s)" % ", ".join(bad))

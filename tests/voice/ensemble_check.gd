@@ -110,7 +110,7 @@ func _check_bounded() -> int:
 		rng.seed = s
 		var c: Array = VoiceParty.ensemble_traits(belt[0], rng, belt, NEAR).contributions
 		most = maxi(most, c.size())
-		for k in c:
+		for k: Variant in c:
 			heaviest = maxf(heaviest, absf(float(k.w)))
 	var ok: bool = most == VoiceParty.ENSEMBLE_MAX and heaviest <= VoiceParty.ENSEMBLE_W * 1.6
 	print("ensemble_check: six seeds -> at most %d contributors (max %d), heaviest |w| %.3f (bound %.3f) %s" % [
@@ -179,9 +179,9 @@ func _check_order_is_the_lineage() -> int:
 	var firsts := {}
 	for s in 40:
 		var made: Array = []
-		for g in [1, 987654]:
+		for g: Variant in [1, 987654]:
 			seed(g)
-			for _i in g % 7:
+			for _i: Variant in g % 7:
 				randi()
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash(str([s, 7]))
@@ -214,7 +214,7 @@ func _peaks(traits: Dictionary, contributions: Array) -> Array:
 
 func _jaccard(a: Array, b: Array) -> float:
 	var inter := 0
-	for v in a:
+	for v: Variant in a:
 		if b.has(v):
 			inter += 1
 	var uni: int = a.size() + b.size() - inter
@@ -223,10 +223,10 @@ func _jaccard(a: Array, b: Array) -> float:
 
 func _sd(a: Array) -> float:
 	var m := 0.0
-	for v in a:
+	for v: Variant in a:
 		m += float(v)
 	m /= float(a.size())
 	var s := 0.0
-	for v in a:
+	for v: Variant in a:
 		s += (float(v) - m) * (float(v) - m)
 	return sqrt(s / float(a.size()))

@@ -3,14 +3,13 @@ class_name HeardWave
 
 ## HeardWave - the heard audio's waveform ([method AudioFeatures.wave]), for what draws a sound as it is (a scope): a WAV file
 ## playing, read exactly at its moment off the disk ([method of_wav]); or a stream (a reading said live, a song made as it
-## plays), caught off the bus the show's own audio plays on ([method tap], [method drain], [method caught]). Each answer a
+## plays), caught off the show's own track on the mixer ([method listen], [method drain], [method caught]). Each answer a
 ## window of [constant AudioFeatures.WAVE_SAMPLES] samples, mono, at [constant AudioFeatures.WAVE_RATE], its last sample the
 ## moment asked for; each a Callable bound to its own copies, so a worker may read it.
 ##
 ## A file is read where it lies, never held in memory whole (a long take is hundreds of megabytes); a 16-bit or float WAV.
 
-## The bus the show's player plays on, sent on to the Master bus, and how much of a stream is kept (s).
-const BUS := "Heard"
+## How much of a stream is kept (s).
 const KEPT := 0.15
 
 var _cap: AudioEffectCapture
@@ -18,26 +17,12 @@ var _chunks: Array = []          # what was caught, oldest first: a PackedVector
 var _held := 0                   # frames in them
 
 
-## [param player] moved onto the show's own bus ([constant BUS], made where there is none, sent to the Master bus) with a
-## capture on it, so what it plays is caught and nothing else is.
-func tap(player: AudioStreamPlayer) -> void:
-	var idx := AudioServer.get_bus_index(BUS)
-	if idx < 0:
-		idx = AudioServer.bus_count
-		AudioServer.add_bus(idx)
-		AudioServer.set_bus_name(idx, BUS)
-		AudioServer.set_bus_send(idx, "Master")
-	for k in AudioServer.get_bus_effect_count(idx):
-		if AudioServer.get_bus_effect(idx, k) is AudioEffectCapture:
-			_cap = AudioServer.get_bus_effect(idx, k)
-	if _cap == null:
-		_cap = AudioEffectCapture.new()
-		_cap.buffer_length = KEPT * 2.0
-		AudioServer.add_bus_effect(idx, _cap)
-	player.bus = BUS
+## What the show's own track plays caught ([Mixer]: its capture), and nothing else.
+func listen() -> void:
+	_cap = Mixer.effect(&"show", "capture") as AudioEffectCapture
 
 
-## What the bus played since the last frame taken in, and what is older than [constant KEPT] let go: whole chunks, never a
+## What the track played since the last frame taken in, and what is older than [constant KEPT] let go: whole chunks, never a
 ## loop over their samples.
 func drain() -> void:
 	if _cap == null:
@@ -53,7 +38,7 @@ func drain() -> void:
 		_chunks.pop_front()
 
 
-## This moment's window of what the bus played, as a Callable ([method of_caught]) bound to its own copy.
+## This moment's window of what the track played, as a Callable ([method of_caught]) bound to its own copy.
 func caught() -> Callable:
 	return HeardWave.of_caught.bind(_chunks.duplicate(), AudioServer.get_mix_rate())
 

@@ -30,7 +30,7 @@ func _run() -> void:
 	var names: Array = lent.map(func(f: Font) -> String: return ", ".join((f as SystemFont).font_names) if f is SystemFont else "?")
 	print("lent: %s (installed of the list: %s)" % [names, want])
 	var ok_shape := true
-	for f in lent:
+	for f: Variant in lent:
 		var sf := f as SystemFont
 		if sf == null or sf.font_names.size() != 1 or sf.font_weight != base.get_font_weight():
 			ok_shape = false
@@ -64,7 +64,7 @@ func _run() -> void:
 	if have.has("DejaVu Sans"):
 		var found := true
 		var none_in_base := true
-		for c in [0x25CB, 0x2713, 0x2715, 0x2699]:
+		for c: Variant in [0x25CB, 0x2713, 0x2715, 0x2699]:
 			# (has_char counts a font's fallbacks: asked of the default font with them off)
 			base.fallbacks = []
 			if base.has_char(c):
@@ -81,7 +81,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("symbol_fonts_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 

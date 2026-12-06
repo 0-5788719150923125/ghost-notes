@@ -1,9 +1,9 @@
-extends "res://tests/check_case.gd"
+extends "res://tests/probe_case.gd"
 
 ## voice_training_check - the Voice training card (next/likeness.md): a person whose voice is all that is
 ## learned of them, from their own recordings, and the note reading in it.
 ##
-##   godot --headless --path . --script tests/likeness/voice_training_check.gd
+##   tests/run_boot_probe.sh tests/likeness/voice_training_check.gd 300
 ##
 ## A voice alone is listed apart: the card offers the voices alone and the Actor card the actors (control: each is the other's).
 ## Its folders' sound files are its recordings: a folder of a video, a sound file and a text file gives a voice alone two rows
@@ -26,14 +26,13 @@ var _made: Array = []
 var _folder: ActorFolder
 
 
-func _init() -> void:
-	# deferred: the panel and the cards need the autoloads, which are only up once the tree is
+func _ready() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
 	# a test never writes the settings of whoever runs it, and starts no agent
-	var settings := root.get_node_or_null("Settings")
+	var settings := get_tree().root.get_node_or_null("Settings")
 	if settings != null:
 		settings.set("_read_only", true)
 	var real := _folders(ProjectSettings.globalize_path(Actors.ROOT))
@@ -42,14 +41,14 @@ func _run() -> void:
 	_ok(_folders(ProjectSettings.globalize_path(Actors.ROOT)) == real, "no actor was added to the author's library")
 	Files.remove_tree(ROOT)
 	print("voice_training_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
-	quit(0 if _fails == 0 else 1)
+	get_tree().quit(0 if _fails == 0 else 1)
 
 
 func _check() -> void:
 	var base := ProjectSettings.globalize_path(ROOT)
 	var rec := base.path_join("recordings")
 	DirAccess.make_dir_recursive_absolute(rec)
-	for n in ["A talk.mp4", "A podcast.m4a", "notes.txt"]:
+	for n: Variant in ["A talk.mp4", "A podcast.m4a", "notes.txt"]:
 		_write(rec.path_join(n), "not really a recording " + n)
 	var single := base.path_join("Interview.mp3")
 	_write(single, "not really a recording")
@@ -98,13 +97,13 @@ func _check() -> void:
 		"the sound file a fetch leaves is what was fetched, its .part never (%s)" % String(got["video"]).get_file())
 
 	# THE CARD, on a reading built by hand (its _ready would start the voice host)
-	var ed = load("res://src/reading/reading_panel.gd").new()
+	var ed := ReadingPanel.new()
 	ed.workspace = "reading"
 	ed._build_panel()
 	ed._doc._sync = false
-	var card = load("res://src/likeness/voice_training_card.gd").for_note({"workspace": ed})
+	var card := VoiceTrainingCard.for_note({"workspace": ed})
 	card.apply({"id": voice.id})
-	var actor_card = load("res://src/likeness/actor_card.gd").for_note({})
+	var actor_card := ActorCard.for_note({})
 	actor_card.apply({"id": actor.id})
 	_ok(card._pick.ids().has(voice.id) and not card._pick.ids().has(actor.id) and card._voice != null and card._voice.id
 		== voice.id,
@@ -166,7 +165,7 @@ func _check() -> void:
 ## The steps made since the last clear, once each, in the order first made.
 func _steps_made() -> Array:
 	var out: Array = []
-	for m in _made:
+	for m: Variant in _made:
 		var st := String(m).get_slice("|", 0)
 		if not out.has(st):
 			out.append(st)
@@ -178,7 +177,7 @@ func _make(step: String, scope: String) -> String:
 	_made.append("%s|%s" % [step, scope])
 	var dir := _folder.scope_dir(scope)
 	DirAccess.make_dir_recursive_absolute(dir)
-	for f in ActorSteps.outputs(step):
+	for f: Variant in ActorSteps.outputs(step):
 		var p := dir.path_join(String(f))
 		if String(f).get_extension().is_empty():
 			DirAccess.make_dir_recursive_absolute(p)

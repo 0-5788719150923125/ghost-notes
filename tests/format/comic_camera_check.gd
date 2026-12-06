@@ -47,7 +47,7 @@ func _run() -> void:
 	var was := Director.camera
 	var swing: Array = []
 	var spread: Array = []
-	for sev in LEVELS:
+	for sev: Variant in LEVELS:
 		Director.set_camera(float(sev))
 		var r := _measure(row, float(sev))
 		swing.append(r["swing"])
@@ -78,7 +78,7 @@ func _run() -> void:
 	if _fails.is_empty():
 		print("comic_camera_check: ALL OK")
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("comic_camera_check: FAIL - %s" % f)
 	# End here, once the verdict is printed: the engine's own shutdown after freeing real scenes dies or hangs
 	# (tests/run_scene_smoke.sh). A SIGKILL on ourselves, as main._shutdown does, skips it. check.sh reads the
@@ -117,7 +117,7 @@ func _check_film_fit(v: Format, row: Dictionary) -> void:
 	var eye: Camera3D = v.world_camera
 	eye.fov = Cameras.value(row, "lens")
 	var out := {}
-	for whole in [false, true]:
+	for whole: Variant in [false, true]:
 		cam._fill = Cameras.value(row, "close")
 		var pitch := 62.0
 		var d := cam._fit(rect.size / BookLayout.PAGE.x, pitch, whole)
@@ -127,7 +127,7 @@ func _check_film_fit(v: Format, row: Dictionary) -> void:
 		eye.look_at(mid, Vector3.UP)
 		var view := Vector2(eye.get_viewport().get_visible_rect().size)
 		var worst := 0.0
-		for q in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
+		for q: Variant in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
 			var s := eye.unproject_position(FramedScenesPart.page_point(page, q))
 			worst = maxf(worst, maxf(absf(s.x - view.x * 0.5) / (view.x * 0.5), absf(s.y - view.y * 0.5) / (view.y * 0.5)))
 		out[whole] = worst

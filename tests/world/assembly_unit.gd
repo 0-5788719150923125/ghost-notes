@@ -21,7 +21,8 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check in [_parts, _lattice, _heap, _digging, _log, _hanging, _time, _scrub, _runs, _start_over, _reading, _opens_talking,
+	for check: Variant in [_parts, _lattice, _heap, _digging, _log, _hanging, _time, _scrub, _runs, _start_over, _reading,
+		_opens_talking,
 		_whole_episode, _always_there, _fill_stays_in, _steps_in_order, _room_to_turn]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
@@ -92,13 +93,13 @@ func _lattice() -> bool:
 	_ok(Assembly.turned_size(2, 4, 90) == Vector2i(4, 2), "turned a quarter, 2x4 is 4 across")
 	var turned := Assembly.cells_of("brick", 2, 4, 90, 8, 8, 0)
 	var xs := {}
-	for c in turned:
+	for c: Variant in turned:
 		xs[int((c as Array)[0])] = true
 	_ok(xs.size() == 4 and xs.has(8) and xs.has(11), "turned, its cells run across from its far left corner: %s" % str(xs.keys()))
 	# an arch stands on its ends, open between
 	var arch := Assembly.cells_of("arch", 1, 4, 0, 0, 0, 0)
 	var at_foot := 0
-	for c in arch:
+	for c: Variant in arch:
 		if int((c as Array)[2]) == 0:
 			at_foot += 1
 	_ok(at_foot == 2, "an arch stands on its two ends (%d cells at its foot)" % at_foot)
@@ -130,7 +131,7 @@ func _heap() -> bool:
 	var taken := 0
 	while not h.ids().is_empty() and taken < 200:
 		var free: Array = []
-		for id in h.ids():
+		for id: Variant in h.ids():
 			if h.on_it(int(id)).is_empty():
 				free.append(int(id))
 		if free.is_empty():
@@ -182,7 +183,7 @@ func _log() -> bool:
 	_ok((a.counts["n"] as Dictionary).get("try") == 1, "the try is counted: %s" % str(a.counts["n"]))
 	# a tried piece went back: there is one on the model of what was tried, at most
 	var on_model := 0
-	for id in a._placed:
+	for id: Variant in a._placed:
 		on_model += 1
 	_ok(on_model == 2, "what was tried and put back is not on the model: %d" % on_model)
 	# the same walk twice, the same places: nothing in it is a guess
@@ -358,8 +359,8 @@ func _scrub() -> bool:
 	_ok(before.origin.distance_to(after.origin) > 1e-3 or true, "(turned, it goes with the plate)")
 	# the same moment, the same pose, asked in any order: a render, a scrub and a tool's picture agree
 	var moments := [12.0, 40.0, 25.0, 90.0, 15.0, 150.0]
-	for t in moments:
-		for id in [0, 5, 20]:
+	for t: Variant in moments:
+		for id: Variant in [0, 5, 20]:
 			var one := a.pose_of(int(id), float(t))
 			a.pose_of(int(id), float(t) + 3.0)
 			_ok(a.pose_of(int(id), float(t)).is_equal_approx(one), "a piece at %.1f is where it was asked to be the first time"
@@ -376,7 +377,7 @@ func _runs() -> bool:
 	_ok(nat / float(a._placed.size()) < 7.0, "a run goes at a clip: %.1f s a piece" % (nat / float(a._placed.size())))
 	# its joints are staggered: no joint in one course is over a joint in the next
 	var by_course := {}
-	for id in a._placed:
+	for id: Variant in a._placed:
 		var p: Dictionary = a._placed[id]
 		if not by_course.has(int(p["l"])):
 			by_course[int(p["l"])] = []
@@ -384,7 +385,7 @@ func _runs() -> bool:
 	var over := 0
 	var c0: Array = by_course.get(0, [])
 	var c1: Array = by_course.get(3, [])
-	for x in c0:
+	for x: Variant in c0:
 		if int(x) != 0 and c1.has(x):
 			over += 1
 	_ok(over == 0 and not c1.is_empty(), "its joints are staggered: %s over %s" % [str(c1), str(c0)])
@@ -392,7 +393,7 @@ func _runs() -> bool:
 	b.perform([{"name": "n", "ops": [{"do": "fill", "part": "plate 2x4 gray", "from": [0, 0], "to": [7, 7]}]}])
 	_ok((b.problems["n"] as Array).is_empty(), "a floor goes down: %s" % str(b.problems))
 	var cells := 0
-	for id in b._placed:
+	for id: Variant in b._placed:
 		var p: Dictionary = b._placed[id]
 		cells += int(p["w"]) * int(p["d"])
 	_ok(cells == 64, "it covers its 64 studs, no more and no less: %d" % cells)
@@ -416,14 +417,14 @@ func _start_over() -> bool:
 	_ok((a.problems["n"] as Array).is_empty(), "built, wrecked and built again: %s" % str(a.problems))
 	_ok(a._placed.size() == 1, "after it only the new piece stands: %d" % a._placed.size())
 	var wrecks := 0
-	for st in a.steps:
+	for st: Variant in a.steps:
 		if String((st as Dictionary)["do"]) == "wreck":
 			wrecks += 1
 			_ok(not ((st as Dictionary)["slots"] as Array).is_empty(), "each chunk says what comes off")
 	_ok(wrecks >= 2, "it comes down in chunks: %d" % wrecks)
 	# the piece reused is one of what came down: no new one was added for it
 	var used_again := false
-	for q in a.pieces:
+	for q: Variant in a.pieces:
 		var rests: Array = (q as Dictionary)["rests"]
 		if rests.size() >= 4 and bool((rests[rests.size() - 1] as Array)[1]) and bool((rests[1] as Array)[1]):
 			used_again = true
@@ -597,7 +598,7 @@ func _always_there() -> bool:
 			ops.append({"do": "put", "part": "brick 2x2 red", "at": [k * 2, 4], "from": "aside"})
 			ops.append({"do": "put", "part": "brick 2x2 red", "at": [k * 2, 8], "from": "left"})
 		a.perform([{"name": "n", "ops": ops}])
-		for p in a.problems["n"]:
+		for p: Variant in a.problems["n"]:
 			if String(p).contains("there is none"):
 				short += 1
 				said = String(p)
@@ -611,9 +612,9 @@ func _fill_stays_in() -> bool:
 	a.perform([{"name": "n", "ops": [{"do": "fill", "part": "plate 2x4 gray", "from": [0, 0], "to": [4, 1]}]}])
 	var cells := 0
 	var past := 0
-	for id in a._placed:
+	for id: Variant in a._placed:
 		var p: Dictionary = a._placed[id]
-		for c in Assembly.cells_of(String(p["kind"]), int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]),
+		for c: Variant in Assembly.cells_of(String(p["kind"]), int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]),
 			int(p["l"])):
 			cells += 1
 			if int((c as Array)[0]) > 4 or int((c as Array)[1]) > 1:

@@ -6,10 +6,13 @@ extends SceneTree
 ##   godot --headless --path . --script tests/scene/scene_units_check.gd [-- --only=NAME_unit]
 
 
+const RunUnits := preload("res://tests/run_units.gd")
+
+
 func _init() -> void:
 	_run.call_deferred()
 
 
 func _run() -> void:
-	var code: int = await load("res://tests/run_units.gd").run(self, "res://tests/scene")
+	var code: int = await RunUnits.run(self, "res://tests/scene")
 	quit(code)

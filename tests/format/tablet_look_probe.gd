@@ -74,9 +74,9 @@ func _run() -> void:
 	# stand-ins: --image for every picture, and any capture already taken for a real page
 	var idx := {}
 	if not _image.is_empty():
-		for im in Manuscript.images(body):
+		for im: Variant in Manuscript.images(body):
 			idx[String(im["key"])] = {"versions": [{"file": _image, "sig": ""}], "current": 0}
-	for sn in WebScript.snapshots(body):
+	for sn: Variant in WebScript.snapshots(body):
 		var cap := ProjectSettings.globalize_path(PageCapture.DIR.path_join("%s.png" % String(sn["key"])))
 		if FileAccess.file_exists(cap):
 			idx[String(sn["key"])] = {"versions": [{"file": cap, "sig": ""}], "current": 0}
@@ -124,7 +124,7 @@ func _run() -> void:
 		await _run_audit(tab, format, end, subs)
 		_times = []
 	_times.sort()
-	for want in _times:
+	for want: Variant in _times:
 		while t < float(want):
 			t += DT
 			Spectrum.virtual_clock = t
@@ -154,7 +154,7 @@ func _run() -> void:
 # --- the audit ---------------------------------------------------------------------------
 
 func _run_audit(tab: BrowsingPart, format: Format, end: float, subs: Subtitles) -> void:
-	var audit = Audit.new(Vector2(W, H))
+	var audit := Audit.new(Vector2(W, H))
 	# stepped by hand, awaiting a real frame only now and then: a whole chapter otherwise takes
 	# most of an hour
 	subs.process_mode = Node.PROCESS_MODE_DISABLED
@@ -198,7 +198,7 @@ func _run_audit(tab: BrowsingPart, format: Format, end: float, subs: Subtitles) 
 			if int(row["wi"]) == focus_wi:
 				focus_t = t
 				print("tablet_look_probe: focus '%s' first spoken at t=%.2f" % [_focus, t])
-				for l in recent:
+				for l: Variant in recent:
 					print(l)
 		elif t - focus_t < 8.0 and n % 3 == 0:
 			print(line)

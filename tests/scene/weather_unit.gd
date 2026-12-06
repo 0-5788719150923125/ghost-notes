@@ -24,7 +24,7 @@ func _init() -> void:
 		quit()
 		return
 	print("weather_unit: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	quit(1)
 
@@ -42,7 +42,7 @@ func _rng(sv: int) -> RandomNumberGenerator:
 
 ## Silence versus a loud passage, run to steady state, counting how many flakes are actually visible: the headline number.
 func _check_density() -> void:
-	for kind in ["snow", "rain"]:
+	for kind: Variant in ["snow", "rain"]:
 		var quiet := _visible(kind, _quiet(), 8.0)
 		var loud := _visible(kind, _loud(), 8.0)
 		var ratio := float(loud) / maxf(1.0, float(quiet))
@@ -61,9 +61,10 @@ func _visible(kind: String, f: AudioFeatures, secs: float) -> int:
 	for i in n:
 		l.update(f, dt, Vector2(0.9, 0.55))
 	var shown := 0
-	var arr: Array = l._flakes if kind == "snow" else l._drops
-	for p in arr:
-		if smoothstep(0.0, 0.14, l._density - float(p["rank"])) >= 0.02:
+	var arr: Array = (l as Layer.Snow)._flakes if kind == "snow" else (l as Layer.Rain)._drops
+	var density: float = (l as Layer.Snow)._density if kind == "snow" else (l as Layer.Rain)._density
+	for p: Variant in arr:
+		if smoothstep(0.0, 0.14, density - float(p["rank"])) >= 0.02:
 			shown += 1
 	return shown
 
@@ -74,7 +75,7 @@ func _check_bank_variety() -> void:
 	var bank := Crystal.bank(_rng(9), 20,
 		{"stellar": 0.4, "fern": 0.2, "plate": 0.2, "needle": 0.1, "column": 0.1}, 0.7, 0.2)
 	var sigs := {}
-	for sh in bank:
+	for sh: Crystal.Shape in bank:
 		var total := 0.0
 		for i in sh.size():
 			total += sh.a[i].distance_to(sh.b[i])
@@ -84,7 +85,7 @@ func _check_bank_variety() -> void:
 		"bank: at least 16 of 20 crystals should be measurably different, got %d" % sigs.size())
 	# and the old single-scalar generator could not produce a flake with NO arms at all
 	var habits := {}
-	for sh in bank:
+	for sh: Crystal.Shape in bank:
 		habits[sh.habit] = true
 	_ok(habits.size() >= 3, "bank: expected several habits in the mix, got %s" % str(habits.keys()))
 
@@ -96,10 +97,10 @@ func _check_habits_differ() -> void:
 	var powder := Crystal.bank(_rng(3), 24, {"column": 0.45, "needle": 0.30, "plate": 0.25}, 0.1, 0.05)
 	var hoar := Crystal.bank(_rng(3), 24, {"fern": 0.40, "stellar": 0.35, "sectored": 0.25}, 0.9, 0.0)
 	var pset := {}
-	for sh in powder:
+	for sh: Crystal.Shape in powder:
 		pset[sh.habit] = true
 	var overlap := 0
-	for sh in hoar:
+	for sh: Crystal.Shape in hoar:
 		if pset.has(sh.habit):
 			overlap += 1
 	_ok(overlap == 0,
@@ -108,9 +109,9 @@ func _check_habits_differ() -> void:
 	# and hoar's dendrites must genuinely be more complex than powder's columns
 	var pseg := 0
 	var hseg := 0
-	for sh in powder:
+	for sh: Crystal.Shape in powder:
 		pseg += sh.size()
-	for sh in hoar:
+	for sh: Crystal.Shape in hoar:
 		hseg += sh.size()
 	print("weather_unit: mean segments  powder=%.1f  hoar=%.1f" % [pseg / 24.0, hseg / 24.0])
 	_ok(hseg > pseg * 1.5,
@@ -120,9 +121,9 @@ func _check_habits_differ() -> void:
 
 ## The test must admit roughly the fraction it is given.
 func _check_crystal_reach() -> void:
-	var l := Layer.make("snow", _rng(11), {"count": 600, "crystal_frac": 0.5})
+	var l: Layer.Snow = Layer.make("snow", _rng(11), {"count": 600, "crystal_frac": 0.5})
 	var n := 0
-	for fl in l._flakes:
+	for fl: Variant in l._flakes:
 		if bool(fl["is_crystal"]):
 			n += 1
 	var frac := float(n) / 600.0
@@ -134,9 +135,9 @@ func _check_crystal_reach() -> void:
 ## A flake must not fall down the same column forever. Run past a full traversal and
 ## check that the horizontal positions have genuinely changed.
 func _check_column_break() -> void:
-	var l := Layer.make("snow", _rng(5), {"count": 120, "fall": 0.5})
+	var l: Layer.Snow = Layer.make("snow", _rng(5), {"count": 120, "fall": 0.5})
 	var before: Array = []
-	for fl in l._flakes:
+	for fl: Variant in l._flakes:
 		before.append(float(fl["x"]))
 	var dt := 1.0 / 30.0
 	for i in int(12.0 / dt):

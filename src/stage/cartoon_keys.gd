@@ -71,6 +71,7 @@ class Pose extends RefCounted:
 	var bob := 0.0
 	var eyes := 0.0
 	var mouth := 0.0
+	var shape := ""
 	var pose := "rest"
 	var pose_mix := 0.0
 	var bones := {}

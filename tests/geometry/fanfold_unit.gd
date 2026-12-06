@@ -92,7 +92,7 @@ func _init() -> void:
 		quit(0)
 	else:
 		print("fanfold_unit: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 		quit(1)
 
@@ -106,7 +106,7 @@ func _check(ok: bool, msg: String) -> void:
 static func _scene(more: Dictionary) -> Dictionary:
 	var out := SCENE.duplicate(true)
 	var solids: Array = []
-	for poly in SCENE["solids"]:
+	for poly: Variant in SCENE["solids"]:
 		solids.append(PackedVector2Array(poly))
 	out["solids"] = solids
 	out.merge(more, true)

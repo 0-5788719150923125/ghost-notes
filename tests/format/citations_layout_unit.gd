@@ -77,8 +77,8 @@ func _ok(cond: bool, what: String) -> void:
 func _initialize() -> void:
 	print("citations_layout_unit")
 	var voice := _voice()
-	for kind in ["popup", "print"]:
-		for mode in MODES:
+	for kind: Variant in ["popup", "print"]:
+		for mode: Variant in MODES:
 			_book(kind, mode, voice)
 	_hand()
 	_web()
@@ -133,14 +133,14 @@ func _book(kind: String, mode: String, voice: PackedStringArray) -> void:
 	var lay := _built(kind, MODES[mode])
 	var at := "%s %s:" % [kind, mode]
 	var cited := 0
-	for w in lay.words:
+	for w: Variant in lay.words:
 		var t := String((w as Dictionary)["text"])
 		if t in ["(Plutarch,", "1914).", "(Horton,", "(Leavitt", "al.,", "46)."]:
 			cited += 1
 	var marks: Array = []
 	var notes: Array = []
 	for p in lay.pages.size():
-		for l in (lay.pages[p] as Dictionary)["labels"]:
+		for l: Variant in (lay.pages[p] as Dictionary)["labels"]:
 			if not bool((l as Dictionary).get("cite", false)) or (l as Dictionary).has("rule"):
 				continue
 			if not (l as Dictionary).has("foot"):
@@ -156,7 +156,7 @@ func _book(kind: String, mode: String, voice: PackedStringArray) -> void:
 		_held(lay, at, marks, notes, String(MODES[mode]["marks"]), 2 if kind == "popup" else 1)
 	# the voice, the same text in every mode, every word of it on the page in order
 	var norms := PackedStringArray()
-	for w in lay.words:
+	for w: Variant in lay.words:
 		norms.append(String((w as Dictionary)["norm"]))
 	var m := WordMatch.new()
 	m.reset(0)
@@ -177,13 +177,13 @@ func _book(kind: String, mode: String, voice: PackedStringArray) -> void:
 func _held(lay: BookLayout, at: String, marks: Array, notes: Array, kind: String, pages: int) -> void:
 	var first := {}
 	var raised := true
-	for mk in marks:
+	for mk: Variant in marks:
 		var p := int(mk["page"])
 		var l: Dictionary = mk["label"]
 		if not first.has(p):
 			first[p] = String(l["text"]).split(",")[0]
 		var near := false
-		for wi in (lay.pages[p] as Dictionary)["words"]:
+		for wi: Variant in (lay.pages[p] as Dictionary)["words"]:
 			var w: Dictionary = lay.words[int(wi)]
 			var base: Vector2 = w["base"]
 			var r: Rect2 = w["rect"]
@@ -193,11 +193,11 @@ func _held(lay: BookLayout, at: String, marks: Array, notes: Array, kind: String
 		raised = raised and near
 	_ok(raised, "%s each mark raised hard after the word it follows" % at)
 	var clear := true
-	for mk in marks:
+	for mk: Variant in marks:
 		var l: Dictionary = mk["label"]
 		var x0 := float((l["pos"] as Vector2).x)
 		var x1 := x0 + lay.measure(String(l["text"]), 0, int(l["fs"]))
-		for wi in (lay.pages[int(mk["page"])] as Dictionary)["words"]:
+		for wi: Variant in (lay.pages[int(mk["page"])] as Dictionary)["words"]:
 			var r: Rect2 = (lay.words[int(wi)] as Dictionary)["rect"]
 			if r.position.y < (l["pos"] as Vector2).y and r.end.y > (l["pos"] as Vector2).y and r.position.x < x1 \
 					and r.end.x > x0 + 0.5:
@@ -207,15 +207,15 @@ func _held(lay: BookLayout, at: String, marks: Array, notes: Array, kind: String
 	_ok(first.values().all(func(s: String) -> bool: return s == want) and first.size() >= pages,
 		"%s marks counted afresh on each page (%d pages open on %s)" % [at, first.size(), want])
 	var under := true
-	for nt in notes:
+	for nt: Variant in notes:
 		var p := int(nt["page"])
 		var y := float((nt["label"]["pos"] as Vector2).y)
-		for wi in (lay.pages[p] as Dictionary)["words"]:
+		for wi: Variant in (lay.pages[p] as Dictionary)["words"]:
 			under = under and y > ((lay.words[int(wi)] as Dictionary)["rect"] as Rect2).end.y
 		under = under and y <= lay._notes_end(p) + 1.0
 	_ok(under, "%s every note under the words of its page and above its foot" % at)
 	var said := PackedStringArray()
-	for nt in notes:
+	for nt: Variant in notes:
 		said.append(String(nt["label"]["text"]))
 	var joined := " ".join(said)
 	_ok(joined.contains("Plutarch. (1914). Lycurgus") and joined.contains("Leavitt, P. A., et al.")
@@ -227,16 +227,16 @@ func _hand() -> void:
 	var marks := 0
 	var cited := 0
 	var refs := false
-	for p in lay.pages:
-		for l in (p as Dictionary)["labels"]:
+	for p: Variant in lay.pages:
+		for l: Variant in (p as Dictionary)["labels"]:
 			marks += 1 if bool((l as Dictionary).get("cite", false)) else 0
-	for w in lay.words:
+	for w: Variant in lay.words:
 		cited += 1 if String((w as Dictionary)["text"]) in ["(Plutarch,", "1914)."] else 0
 		refs = refs or String((w as Dictionary)["text"]) == "Lycurgus"
 	_ok(marks == 0 and cited == 0 and refs, "the hand takes footnotes as off: no mark, no citation, the references written")
 	var inline := _built("hand", MODES["inline"])
 	var cited_inline := 0
-	for w in inline.words:
+	for w: Variant in inline.words:
 		cited_inline += 1 if String((w as Dictionary)["text"]) in ["(Plutarch,", "1914)."] else 0
 	_ok(cited_inline > 0, "control: the hand inline writes them")
 
@@ -247,7 +247,7 @@ func _web() -> void:
 	_ok(not said.contains("Plutarch, 1914") and said.contains("learn to steal.") and said.contains("(see below)"),
 		"the web: a citation is never spoken; a parenthesis citing nothing is (control): %s" % said)
 	var shown := false
-	for w in plain["words"]:
+	for w: Variant in plain["words"]:
 		if String((w as Dictionary)["text"]) == "(Plutarch,":
 			shown = not bool(w["spoken"])
 	_ok(shown, "the web: inline, the citation is shown and not spoken")
@@ -260,7 +260,7 @@ func _web() -> void:
 	for wi in (d["words"] as Array).size():
 		if String(d["words"][wi]["text"]) == "steal.":
 			steal = wi
-	_ok(steal >= 0 and Array(d["words"][steal].get("cites", PackedInt32Array())) == [0],
+	_ok(steal >= 0 and Array((d["words"][steal] as Dictionary).get("cites", PackedInt32Array())) == [0],
 		"the web: the mark rides on the word before it")
 	var page := WebPage.new()
 	page.placeholders = false
@@ -268,7 +268,7 @@ func _web() -> void:
 	var last := 0.0
 	var mark := {}
 	var note := {}
-	for it in page.items:
+	for it: Variant in page.items:
 		var dd: Dictionary = it
 		if String(dd["kind"]) == "word":
 			last = maxf(last, (dd["rect"] as Rect2).end.y)

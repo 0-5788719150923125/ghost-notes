@@ -32,7 +32,7 @@ func _run() -> void:
 	var good: Dictionary = await _render(root, Exporter.override_text(1080, 1920), song)
 	_ok(good["recorded"] == Vector2i(1080, 1920), "the portrait render records 1080x1920 (%s)" % good["recorded"])
 	_ok(good["view"] == good["recorded"], "...and the show was laid out in exactly that picture (view %s)" % good["view"])
-	_ok(good["audit"].has("audited") and not bool(good["audit"]["audited"]),
+	_ok((good["audit"] as Dictionary).has("audited") and not bool(good["audit"]["audited"]),
 		"...and the render kept its show audit, a full-frame show answering none (%s)" % str(good["audit"]))
 	var old := "[display]\n\nwindow/size/viewport_width=1080\nwindow/size/viewport_height=1920\nwindow/size/window_width_override=480\nwindow/size/window_height_override=270\nwindow/stretch/mode=\"viewport\"\n"
 	var trapped: Dictionary = await _render(root, old, song)
@@ -44,7 +44,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("portrait_render_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 

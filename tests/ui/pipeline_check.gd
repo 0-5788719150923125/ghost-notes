@@ -63,79 +63,83 @@ func _row(key: String, state := "made", again := "") -> PipelineRow:
 
 
 func _resume_action() -> void:
-	var card = _Card.new()
-	var section = Stub.new("Resume gate")
-	card.add(section)
+	var card: VBoxContainer = _Card.new()
+	var section: RefCounted = Stub.new("Resume gate")
+	card.call("add", section)
 	var calls: Array = []
 	var work := _row("work", "missing", "Start work again")
 	work.go_text = "Resume"
 	work.go = "Continue saved progress"
 	work.make = func() -> void: calls.append("resumed")
-	section.listed = [work]
-	card.refresh()
-	var button: Button = card.row("work")["make"]
+	section.set("listed", [work])
+	card.call("refresh")
+	var button: Button = card.call("row", "work")["make"]
 	_ok(button != null and button.text == "Resume" and not button.disabled,
 		"a resumable row offers a labelled Resume action alongside regenerate")
 	button.pressed.emit()
-	_ok(calls == ["resumed"] and section.made == 0, "Resume invokes its own continuation, without generating the section")
+	_ok(calls == ["resumed"] and section.get("made") == 0, "Resume invokes its own continuation, without generating the section")
 	work.go_open = false
-	card.refresh()
-	card._press_make("Resume gate/work")
+	card.call("refresh")
+	card.call("_press_make", "Resume gate/work")
 	_ok(calls.size() == 1 and button.disabled, "a busy or unavailable Resume cannot be pressed")
 	work.go = ""
-	card.refresh()
-	_ok(card.row("work")["make"] == null, "a row with no resumable progress has no Resume button")
+	card.call("refresh")
+	_ok(card.call("row", "work")["make"] == null, "a row with no resumable progress has no Resume button")
 	card.free()
 
 
 ## One place
 func _one_place() -> void:
-	var panel = load("res://src/ui/side_panel.gd").new()
+	var panel: PanelContainer = (load("res://src/ui/side_panel.gd") as GDScript).new()
 	root.add_child(panel)
-	var usual: VBoxContainer = panel.add_card("usual", "Usual", &"paper")
-	var card = _Card.new()
-	card.put_on(panel)
+	var usual: VBoxContainer = panel.call("add_card", "usual", "Usual", &"paper")
+	var card: VBoxContainer = _Card.new()
+	card.call("put_on", panel)
 	await process_frame
-	card.refresh()
-	_ok(card.card != null and not card.card.visible, "with no section it is hidden")
+	card.call("refresh")
+	_ok(card.get("card") != null and not (card.get("card") as Container).visible, "with no section it is hidden")
 	# Put on a panel already in the tree, as the app does: joining it runs the card's _ready there and then, which must not take
 	# the bar for a card never put on a panel
-	_ok(card.card.head.is_ancestor_of(card._generate) and not card.card.body.is_ancestor_of(card._generate),
+	_ok(((card.get("card") as Container).get("head") as PanelContainer).is_ancestor_of(card.get("_generate"))
+		and not ((card.get("card") as Container).get("body") as VBoxContainer).is_ancestor_of(card.get("_generate")),
 		"Generate stands on the title bar, not in the list")
-	var s = Stub.new("A")
-	card.add(s)
-	card.refresh()
-	_ok(not card.card.visible, "a section with nothing listed: still hidden")
+	var s: RefCounted = Stub.new("A")
+	card.call("add", s)
+	card.call("refresh")
+	_ok(not (card.get("card") as Container).visible, "a section with nothing listed: still hidden")
 	var rows: Array = []
 	for i in 4:
 		rows.append(_row("r%d" % i))
-	s.listed = rows
-	card.refresh()
+	s.set("listed", rows)
+	card.call("refresh")
 	await process_frame
 	await process_frame
-	_ok(card.card.visible, "a row to list: it stands")
-	_ok(panel._scroll.is_ancestor_of(card) and panel._scroll.is_ancestor_of(usual) and not panel._foot_pad.visible,
+	_ok((card.get("card") as Container).visible, "a row to list: it stands")
+	_ok((panel.get("_scroll") as ScrollContainer).is_ancestor_of(card)
+		and (panel.get("_scroll") as ScrollContainer).is_ancestor_of(usual)
+		and not (panel.get("_foot_pad") as MarginContainer).visible,
 		"it stands in what scrolls, as a card added the usual way does, and the footer stays empty")
-	_ok(card.card.get_index() > usual.get_parent().get_parent().get_index(), "...after the note's cards")
+	_ok((card.get("card") as Container).get_index() > usual.get_parent().get_parent().get_index(), "...after the note's cards")
 	rows = []
 	for i in 200:
 		rows.append(_row("r%d" % i))
-	s.listed = rows
-	card.refresh()
+	s.set("listed", rows)
+	card.call("refresh")
 	await process_frame
 	await process_frame
 	_ok(card.find_children("*", "ScrollContainer", true, false).is_empty(), "a long list has no scroll of its own")
-	_ok(card._list.get_combined_minimum_size().y > root.get_visible_rect().size.y and panel._scroll.get_v_scroll_bar().max_value
-		> panel._scroll.size.y,
+	_ok((card.get("_list") as VBoxContainer).get_combined_minimum_size().y > root.get_visible_rect().size.y
+		and (panel.get("_scroll") as ScrollContainer).get_v_scroll_bar().max_value
+		> (panel.get("_scroll") as ScrollContainer).size.y,
 		"the control: the list is longer than the window, and the panel's one scroll takes it (%d px)"
-			% int(card._list.get_combined_minimum_size().y))
-	var bar: ScrollBar = panel._scroll.get_v_scroll_bar()
+			% int((card.get("_list") as VBoxContainer).get_combined_minimum_size().y))
+	var bar: ScrollBar = (panel.get("_scroll") as ScrollContainer).get_v_scroll_bar()
 	bar.value = 100.0
 	await process_frame
 	for i in range(200, 220):
 		rows.append(_row("r%d" % i))
-	s.listed = rows.duplicate()
-	card.refresh()
+	s.set("listed", rows.duplicate())
+	card.call("refresh")
 	await process_frame
 	await process_frame
 	_ok(is_equal_approx(bar.value, 100.0), "the control: new steps in the list leave a view short of the end where it is")
@@ -144,27 +148,27 @@ func _one_place() -> void:
 	var was: float = bar.value
 	for i in range(220, 240):
 		rows.append(_row("r%d" % i))
-	s.listed = rows.duplicate()
-	card.refresh()
+	s.set("listed", rows.duplicate())
+	card.call("refresh")
 	await process_frame
 	await process_frame
-	var foot: Control = card.row("r239")["line"]
+	var foot: Control = card.call("row", "r239")["line"]
 	_ok(bar.value > was and bar.value >= bar.max_value - bar.page - 1.0 and foot.get_global_rect().end.y
-		<= panel._scroll.global_position.y + panel._scroll.size.y + 1.0,
+		<= (panel.get("_scroll") as ScrollContainer).global_position.y + (panel.get("_scroll") as ScrollContainer).size.y + 1.0,
 		"at the end, new steps in the list: it stays at the end, the last of them in sight (%d to %d)"
 			% [int(was), int(bar.value)])
-	s.listed = []
-	card.refresh()
-	_ok(not card.card.visible, "nothing left to list: gone again")
+	s.set("listed", [])
+	card.call("refresh")
+	_ok(not (card.get("card") as Container).visible, "nothing left to list: gone again")
 	panel.queue_free()
 	await process_frame
 
 
 ## One ⟳
 func _one_redo() -> void:
-	var card = _Card.new()
-	var s = Stub.new("A")
-	card.add(s)
+	var card: VBoxContainer = _Card.new()
+	var s: RefCounted = Stub.new("A")
+	card.call("add", s)
 	var ran: Array = []
 	var plain := _row("plain", "made", "Make it again")
 	plain.redo = func() -> void: ran.append("plain")
@@ -175,37 +179,38 @@ func _one_redo() -> void:
 	var shut := _row("shut", "running", "Make it again")
 	shut.open = false
 	shut.redo = func() -> void: ran.append("shut")
-	s.listed = [plain, costly, bare, shut]
-	card.refresh()
+	s.set("listed", [plain, costly, bare, shut])
+	card.call("refresh")
 	var a_menu := _a_menu()
 	_ok(_menus(card) == 0 and _menus(a_menu) == 1, "no ⟳ is a menu (the control: the walk finds one in a menu)")
 	a_menu.free()
-	var r: Dictionary = card.row("plain")
-	_ok(r["redo"] is Button and (r["redo"] as Button).tooltip_text == "Make it again" and not card.asks_first("plain"),
+	var r: Dictionary = card.call("row", "plain")
+	_ok(r["redo"] is Button and (r["redo"] as Button).tooltip_text == "Make it again" and not card.call("asks_first", "plain"),
 		"its tooltip says what it does, and it does not ask (the control)")
 	(r["redo"] as Button).pressed.emit()
-	_ok(ran == ["plain"] and card.asking == null, "pressed, it does its one thing at once, and opens nothing")
+	_ok(ran == ["plain"] and card.get("asking") == null, "pressed, it does its one thing at once, and opens nothing")
 	ran.clear()
-	var c: Dictionary = card.row("costly")
+	var c: Dictionary = card.call("row", "costly")
 	var redo: Button = c["redo"]
-	_ok(card.asks_first("costly") and redo.tooltip_text.contains("the little thing"),
+	_ok(card.call("asks_first", "costly") and redo.tooltip_text.contains("the little thing"),
 		"what throws other work away asks first, and says what before it is pressed (%s)" % redo.tooltip_text.replace("\n", " "))
 	_ok(redo.modulate == (r["redo"] as Button).modulate,
 		"and wears the color every ⟳ does (the user, of the amber: \"it's not clear why\")")
 	redo.pressed.emit()
-	_ok(ran.is_empty() and card.asking != null and card.asking.dialog_text.contains("the little thing"),
+	_ok(ran.is_empty() and card.get("asking") != null
+		and (card.get("asking") as ConfirmationDialog).dialog_text.contains("the little thing"),
 		"pressed, it runs nothing yet and asks, naming what goes")
-	card.asking.canceled.emit()
-	_ok(ran.is_empty() and card.asking == null, "no: nothing ran")
+	(card.get("asking") as ConfirmationDialog).canceled.emit()
+	_ok(ran.is_empty() and card.get("asking") == null, "no: nothing ran")
 	redo.pressed.emit()
-	card.asking.confirmed.emit()
-	_ok(ran == ["costly"] and card.asking == null, "yes: it ran, once")
+	(card.get("asking") as ConfirmationDialog).confirmed.emit()
+	_ok(ran == ["costly"] and card.get("asking") == null, "yes: it ran, once")
 	ran.clear()
-	var b: Dictionary = card.row("bare")
+	var b: Dictionary = card.call("row", "bare")
 	(b["redo"] as Button).pressed.emit()
 	_ok((b["redo"] as Button).modulate.a == 0.0 and (b["redo"] as Button).disabled and ran.is_empty(),
 		"a row with no ⟳ keeps its place and takes no press")
-	var o: Dictionary = card.row("shut")
+	var o: Dictionary = card.call("row", "shut")
 	(o["redo"] as Button).pressed.emit()
 	_ok((o["redo"] as Button).disabled and ran.is_empty(), "one not open now takes none")
 	_ok((b["glyph"] as Label).text == "✓" and (o["glyph"] as Label).text == "◌", "each says where it stands")
@@ -214,68 +219,73 @@ func _one_redo() -> void:
 
 ## One generate
 func _one_generate() -> void:
-	var card = _Card.new()
-	var first = Stub.new("First")
-	var second = Stub.new("Second")
-	var third = Stub.new("Third")
-	first.listed = [_row("a", "missing")]
-	second.listed = [_row("b", "missing")]
-	third.listed = [_row("c")]
-	first.has_missing = true
-	second.has_missing = false         # its words are written by the first
-	third.has_missing = false
-	for s in [first, second, third]:
-		card.add(s)
-	card.refresh()
-	_ok(not card._generate.disabled and card._stop.disabled, "something missing: Generate is offered, Stop is not")
-	card.generate()
-	_ok(first.made == 1 and second.made == 0 and first.is_busy, "Generate starts the first")
-	card.refresh()
-	card.refresh()
-	_ok(first.made == 1 and second.made == 0 and card.walking() and card._generate.disabled and not card._stop.disabled,
+	var card: VBoxContainer = _Card.new()
+	var first: RefCounted = Stub.new("First")
+	var second: RefCounted = Stub.new("Second")
+	var third: RefCounted = Stub.new("Third")
+	first.set("listed", [_row("a", "missing")])
+	second.set("listed", [_row("b", "missing")])
+	third.set("listed", [_row("c")])
+	first.set("has_missing", true)
+	second.set("has_missing", false)         # its words are written by the first
+	third.set("has_missing", false)
+	for s: Variant in [first, second, third]:
+		card.call("add", s)
+	card.call("refresh")
+	_ok(not (card.get("_generate") as Button).disabled and (card.get("_stop") as Button).disabled,
+		"something missing: Generate is offered, Stop is not")
+	card.call("generate")
+	_ok(first.get("made") == 1 and second.get("made") == 0 and first.get("is_busy"), "Generate starts the first")
+	card.call("refresh")
+	card.call("refresh")
+	_ok(first.get("made") == 1 and second.get("made") == 0 and card.call("walking") and (card.get("_generate") as Button).disabled
+		and not (card.get("_stop") as Button).disabled,
 		"the control: while it is busy the next is not started, and it is started once")
 	var ran: Array = []
 	var redo := _row("b", "missing", "Make b")
 	redo.redo = func() -> void: ran.append("b")
-	second.listed = [redo]
-	card.refresh()
-	(card.row("b")["redo"] as Button).pressed.emit()
-	_ok((card.row("b")["redo"] as Button).disabled and ran.is_empty(), "an owner without queued requests waits during Generate")
+	second.set("listed", [redo])
+	card.call("refresh")
+	(card.call("row", "b")["redo"] as Button).pressed.emit()
+	_ok((card.call("row", "b")["redo"] as Button).disabled and ran.is_empty(),
+		"an owner without queued requests waits during Generate")
 	redo.queueable = true
-	card.refresh()
-	(card.row("b")["redo"] as Button).pressed.emit()
-	_ok(not (card.row("b")["redo"] as Button).disabled and ran == ["b"] and card.walking() and first.is_busy,
+	card.call("refresh")
+	(card.call("row", "b")["redo"] as Button).pressed.emit()
+	_ok(not (card.call("row", "b")["redo"] as Button).disabled and ran == ["b"] and card.call("walking") and first.get("is_busy"),
 		"an owner accepting queued requests keeps its row available during Generate, without interrupting the walk")
-	second.has_missing = true          # the first has written its words
-	first.has_missing = false          # ...which was all it was missing
-	first.is_busy = false
-	card.refresh()
-	_ok(second.made == 1 and third.made == 0,
+	second.set("has_missing", true)          # the first has written its words
+	first.set("has_missing", false)          # ...which was all it was missing
+	first.set("is_busy", false)
+	card.call("refresh")
+	_ok(second.get("made") == 1 and third.get("made") == 0,
 		"the first done, the second is started: asked at its turn, it has something to make now")
-	second.is_busy = false
-	second.has_missing = false         # all it was missing is made
-	first.has_missing = false
-	card.refresh()
-	_ok(third.made == 0 and not card.walking(), "a section with nothing missing is passed by, and the walk is over")
-	card.refresh()
-	first.has_missing = false
-	second.has_missing = false
-	card.refresh()
-	_ok(card._generate.disabled and card._stop.disabled, "nothing missing and nothing being made: both grayed")
-	first.has_missing = true
-	second.has_missing = true
-	card.generate()
-	card.stop()
-	_ok(not card.walking() and first.stopped == 1 and second.stopped == 1 and third.stopped == 1, "Stop stops all of it")
-	first.is_busy = false
-	first.made = 0
-	second.made = 0
-	card.refresh()
-	_ok(first.made == 0 and second.made == 0, "...and nothing is started after it")
-	(card._heads[second]["go"] as Button).pressed.emit()
-	_ok(second.made == 1 and first.made == 0,
+	second.set("is_busy", false)
+	second.set("has_missing", false)         # all it was missing is made
+	first.set("has_missing", false)
+	card.call("refresh")
+	_ok(third.get("made") == 0 and not card.call("walking"), "a section with nothing missing is passed by, and the walk is over")
+	card.call("refresh")
+	first.set("has_missing", false)
+	second.set("has_missing", false)
+	card.call("refresh")
+	_ok((card.get("_generate") as Button).disabled and (card.get("_stop") as Button).disabled,
+		"nothing missing and nothing being made: both grayed")
+	first.set("has_missing", true)
+	second.set("has_missing", true)
+	card.call("generate")
+	card.call("stop")
+	_ok(not card.call("walking") and first.get("stopped") == 1 and second.get("stopped") == 1 and third.get("stopped") == 1,
+		"Stop stops all of it")
+	first.set("is_busy", false)
+	first.set("made", 0)
+	second.set("made", 0)
+	card.call("refresh")
+	_ok(first.get("made") == 0 and second.get("made") == 0, "...and nothing is started after it")
+	(card.get("_heads")[second]["go"] as Button).pressed.emit()
+	_ok(second.get("made") == 1 and first.get("made") == 0,
 		"the ▶ on a heading makes that section alone (the control: the other is not started)")
-	second.is_busy = false
+	second.set("is_busy", false)
 	card.free()
 
 
@@ -283,47 +293,48 @@ func _one_generate() -> void:
 ## opens only once a section below it is made is asked in a round again. Control: one still missing whose ask starts nothing is
 ## asked no more, and the walk ends.
 func _staged() -> void:
-	var card = _Card.new()
-	var things = Stub.new("Things")     # its sounds can be made only once its things are
-	var words = Stub.new("Words")       # what the sounds are made from
-	things.listed = [_row("t", "missing")]
-	words.listed = [_row("w", "missing")]
-	things.has_missing = true
-	words.has_missing = true
-	card.add(things)
-	card.add(words)
-	card.refresh()
-	card.generate()
-	_ok(things.made == 1 and words.made == 0, "Generate starts the first")
-	things.is_busy = false             # its things made: its sounds still missing
-	card.refresh()
-	_ok(things.made == 2 and things.is_busy and words.made == 0, "done but still missing what it opened, it is asked again")
-	things.is_busy = false
-	things.has_missing = false         # nothing it can make now: the sounds wait for the words
-	card.refresh()
-	_ok(words.made == 1, "...then the next is started")
-	things.has_missing = true          # the words written: its sounds can be made
-	words.is_busy = false
-	words.has_missing = false
-	card.refresh()
-	_ok(things.made == 3 and card.walking(), "what a section below opened is made in a round again")
-	things.is_busy = false
-	things.has_missing = false
-	card.refresh()
-	_ok(not card.walking(), "and the walk ends once nothing is missing")
+	var card: VBoxContainer = _Card.new()
+	var things: RefCounted = Stub.new("Things")     # its sounds can be made only once its things are
+	var words: RefCounted = Stub.new("Words")       # what the sounds are made from
+	things.set("listed", [_row("t", "missing")])
+	words.set("listed", [_row("w", "missing")])
+	things.set("has_missing", true)
+	words.set("has_missing", true)
+	card.call("add", things)
+	card.call("add", words)
+	card.call("refresh")
+	card.call("generate")
+	_ok(things.get("made") == 1 and words.get("made") == 0, "Generate starts the first")
+	things.set("is_busy", false)             # its things made: its sounds still missing
+	card.call("refresh")
+	_ok(things.get("made") == 2 and things.get("is_busy") and words.get("made") == 0,
+		"done but still missing what it opened, it is asked again")
+	things.set("is_busy", false)
+	things.set("has_missing", false)         # nothing it can make now: the sounds wait for the words
+	card.call("refresh")
+	_ok(words.get("made") == 1, "...then the next is started")
+	things.set("has_missing", true)          # the words written: its sounds can be made
+	words.set("is_busy", false)
+	words.set("has_missing", false)
+	card.call("refresh")
+	_ok(things.get("made") == 3 and card.call("walking"), "what a section below opened is made in a round again")
+	things.set("is_busy", false)
+	things.set("has_missing", false)
+	card.call("refresh")
+	_ok(not card.call("walking"), "and the walk ends once nothing is missing")
 	# the control: missing, but its ask starts nothing
-	var stuck = Stub.new("Stuck")
-	stuck.listed = [_row("s", "missing")]
-	var card2 = _Card.new()
-	card2.add(stuck)
-	card2.refresh()
-	card2.generate()
-	stuck.is_busy = false
+	var stuck: RefCounted = Stub.new("Stuck")
+	stuck.set("listed", [_row("s", "missing")])
+	var card2: VBoxContainer = _Card.new()
+	card2.call("add", stuck)
+	card2.call("refresh")
+	card2.call("generate")
+	stuck.set("is_busy", false)
 	for i in 12:
-		card2.refresh()
-		stuck.is_busy = false
-	_ok(stuck.made <= 1 + PipelineCard.AGAIN_MOST * (1 + PipelineCard.ROUNDS_MOST) and not card2.walking(),
-		"control: a section whose asks start nothing is not asked forever (%d asks)" % stuck.made)
+		card2.call("refresh")
+		stuck.set("is_busy", false)
+	_ok(stuck.get("made") <= 1 + PipelineCard.AGAIN_MOST * (1 + PipelineCard.ROUNDS_MOST) and not card2.call("walking"),
+		"control: a section whose asks start nothing is not asked forever (%d asks)" % stuck.get("made"))
 	card.free()
 	card2.free()
 
@@ -332,72 +343,75 @@ func _staged() -> void:
 ## making what it was asked carries on as it is, and the next is made at its turn. Control: Generate pressed over the same
 ## sections asks the busy one again.
 func _carried_on() -> void:
-	var card = _Card.new()
-	var first = Stub.new("First")
-	var second = Stub.new("Second")
-	first.listed = [_row("a", "running")]
-	second.listed = [_row("b", "missing")]
-	first.is_busy = true
-	for s in [first, second]:
-		card.add(s)
-	card.carry_on()
-	_ok(first.made == 0 and card.walking(), "carried on, it walks - from the next refresh")
-	card.refresh()
-	card.refresh()
-	_ok(first.made == 0 and second.made == 0 and card.walking() and card._generate.disabled,
+	var card: VBoxContainer = _Card.new()
+	var first: RefCounted = Stub.new("First")
+	var second: RefCounted = Stub.new("Second")
+	first.set("listed", [_row("a", "running")])
+	second.set("listed", [_row("b", "missing")])
+	first.set("is_busy", true)
+	for s: Variant in [first, second]:
+		card.call("add", s)
+	card.call("carry_on")
+	_ok(first.get("made") == 0 and card.call("walking"), "carried on, it walks - from the next refresh")
+	card.call("refresh")
+	card.call("refresh")
+	_ok(first.get("made") == 0 and second.get("made") == 0 and card.call("walking")
+		and (card.get("_generate") as Button).disabled,
 		"the section still making what it was asked carries on as it is, and the next waits")
-	first.is_busy = false
-	first.has_missing = false
-	card.refresh()
-	_ok(second.made == 1 and first.made == 0, "the first done, the next is made at its turn")
-	second.is_busy = false
-	second.made = 0
-	first.is_busy = true
-	first.has_missing = true
-	card.carry_on()
-	first.is_busy = false               # ...its work stopped with the panel before
-	card.refresh()
-	_ok(first.made == 1, "a section no longer making anything is made at its turn")
-	card.stop()
+	first.set("is_busy", false)
+	first.set("has_missing", false)
+	card.call("refresh")
+	_ok(second.get("made") == 1 and first.get("made") == 0, "the first done, the next is made at its turn")
+	second.set("is_busy", false)
+	second.set("made", 0)
+	first.set("is_busy", true)
+	first.set("has_missing", true)
+	card.call("carry_on")
+	first.set("is_busy", false)               # ...its work stopped with the panel before
+	card.call("refresh")
+	_ok(first.get("made") == 1, "a section no longer making anything is made at its turn")
+	card.call("stop")
 	card.free()
-	var control = _Card.new()
-	var busy = Stub.new("Busy")
-	busy.listed = [_row("a", "running")]
-	busy.is_busy = true
-	control.add(busy)
-	control.generate()
-	_ok(busy.made == 1, "control: Generate pressed over the same sections asks the busy one again")
-	control.stop()
+	var control: VBoxContainer = _Card.new()
+	var busy: RefCounted = Stub.new("Busy")
+	busy.set("listed", [_row("a", "running")])
+	busy.set("is_busy", true)
+	control.call("add", busy)
+	control.call("generate")
+	_ok(busy.get("made") == 1, "control: Generate pressed over the same sections asks the busy one again")
+	control.call("stop")
 	control.free()
 
 
 ## Generate widens a row made again: while a section makes only some of what it is missing, Generate is offered, and
 ## pressed it starts the section again for all of it. Control: a section busy making all it is missing leaves Generate grayed.
 func _widened() -> void:
-	var card = _Card.new()
-	var s = Stub.new("Episode")
-	s.listed = [_row("a", "running"), _row("b", "missing")]
-	card.add(s)
-	s.is_busy = true
-	s.is_part = true
-	card.refresh()
-	_ok(not card._generate.disabled and not card._stop.disabled, "a row made again alone, the rest waiting: Generate is offered")
-	card.generate()
-	_ok(s.made == 1 and card.walking() and card._generate.disabled, "pressed, it starts the section for the rest, once")
-	card.stop()
-	s.is_busy = true
-	s.is_part = false
-	card.refresh()
-	_ok(card._generate.disabled, "the control: busy making all it is missing, Generate is grayed")
-	s.is_busy = false
+	var card: VBoxContainer = _Card.new()
+	var s: RefCounted = Stub.new("Episode")
+	s.set("listed", [_row("a", "running"), _row("b", "missing")])
+	card.call("add", s)
+	s.set("is_busy", true)
+	s.set("is_part", true)
+	card.call("refresh")
+	_ok(not (card.get("_generate") as Button).disabled and not (card.get("_stop") as Button).disabled,
+		"a row made again alone, the rest waiting: Generate is offered")
+	card.call("generate")
+	_ok(s.get("made") == 1 and card.call("walking") and (card.get("_generate") as Button).disabled,
+		"pressed, it starts the section for the rest, once")
+	card.call("stop")
+	s.set("is_busy", true)
+	s.set("is_part", false)
+	card.call("refresh")
+	_ok((card.get("_generate") as Button).disabled, "the control: busy making all it is missing, Generate is grayed")
+	s.set("is_busy", false)
 	card.free()
 
 
 ## A lock beside a refresh button (next/editing.md step 1): a made row carries one, open until pressed; pressed, the row is
 ## kept and its tooltip says Generate passes it by. Control: a row that is not lockable carries none.
 func _locks() -> void:
-	var card = _Card.new()
-	var s = Stub.new("Episode")
+	var card: VBoxContainer = _Card.new()
+	var s: RefCounted = Stub.new("Episode")
 	var calls: Array = []
 	var held := _row("painted", "made", "Paint it again")
 	held.lockable = true
@@ -405,53 +419,54 @@ func _locks() -> void:
 		calls.append(on)
 		held.locked = on
 	var last := _row("tags", "made", "Write them again")
-	s.listed = [held, last]
-	card.add(s)
-	card.refresh()
-	var lock_b: Variant = card.row("painted").get("lock")
+	s.set("listed", [held, last])
+	card.call("add", s)
+	card.call("refresh")
+	var lock_b: Variant = (card.call("row", "painted") as Dictionary).get("lock")
 	_ok(lock_b is Button and (lock_b as Button).tooltip_text.begins_with("Press to keep"), "a made row carries a lock, open")
 	(lock_b as Button).pressed.emit()
-	_ok(calls == [true] and (card.row("painted")["lock"] as Button).tooltip_text.begins_with("Kept"),
+	_ok(calls == [true] and (card.call("row", "painted")["lock"] as Button).tooltip_text.begins_with("Kept"),
 		"pressed, it is kept and says so: %s" % str(calls))
-	_ok(card.row("tags").get("lock") == null, "the control: a row that is not lockable carries none")
+	_ok((card.call("row", "tags") as Dictionary).get("lock") == null, "the control: a row that is not lockable carries none")
 	card.free()
 
 
 func _groups_and_rebuilds() -> void:
-	var card = _Card.new()
-	var s = Stub.new("A")
-	card.add(s)
+	var card: VBoxContainer = _Card.new()
+	var s: RefCounted = Stub.new("A")
+	card.call("add", s)
 	var one := PipelineRow.new("one", "One", "Card 3")
 	one.state = "made"
 	var two := PipelineRow.new("two", "Two", "Card 3")
 	two.state = "failed"
-	s.listed = [one, two]
-	card.refresh()
-	var at: String = card._groups.keys()[0]
-	var head: Button = card._groups[at]["head"]
+	s.set("listed", [one, two])
+	card.call("refresh")
+	var at: String = (card.get("_groups") as Dictionary).keys()[0]
+	var head: Button = card.get("_groups")[at]["head"]
 	_ok(head.text.contains("Card 3") and head.text.contains("✗") and head.text.contains("▾"),
 		"a group is named, says how its rows stand (%s)" % head.text)
-	var line: Control = card.row("one")["line"]
+	var line: Control = card.call("row", "one")["line"]
 	head.pressed.emit()
 	_ok(not line.visible and head.text.contains("▸"), "folded, its rows are hidden")
 	head.pressed.emit()
 	_ok(line.visible, "...and unfolded, back")
-	card.refresh()
-	_ok(card.row("one")["line"] == line, "a refresh with the same rows keeps the same controls")
-	s.listed = [one, two, _row("three")]
-	card.refresh()
-	_ok(card.row("one")["line"] != line and not card.row("three").is_empty(), "the control: a new row builds the list again")
+	card.call("refresh")
+	_ok(card.call("row", "one")["line"] == line, "a refresh with the same rows keeps the same controls")
+	s.set("listed", [one, two, _row("three")])
+	card.call("refresh")
+	_ok(card.call("row", "one")["line"] != line and not (card.call("row", "three") as Dictionary).is_empty(),
+		"the control: a new row builds the list again")
 	# ...a group's own ⟳: shown where its section offers one, pressed it makes the group again; none offered, none shown
-	var g: Dictionary = card._groups.values()[0]
+	var g: Dictionary = (card.get("_groups") as Dictionary).values()[0]
 	_ok(not (g["redo"] as Button).visible, "a group whose section offers no ⟳ shows none")
 	var pressed := [0]
 	var whole := PipelineRow.new("group:Card 3", "Card 3", "Card 3")
 	whole.again = "Make everything in Card 3 again"
 	whole.open = true
 	whole.redo = func() -> void: pressed[0] += 1
-	s.group_redo = whole
-	card.refresh()
-	g = card._groups.values()[0]
+	s.set("group_redo", whole)
+	card.call("refresh")
+	g = (card.get("_groups") as Dictionary).values()[0]
 	_ok((g["redo"] as Button).visible and not (g["redo"] as Button).disabled, "a group whose section offers one shows its ⟳")
 	(g["redo"] as Button).pressed.emit()
 	_ok(pressed[0] == 1, "...and pressed, makes the whole group again")
@@ -459,17 +474,17 @@ func _groups_and_rebuilds() -> void:
 
 
 func _gone_with_its_card() -> void:
-	var card = _Card.new()
+	var card: VBoxContainer = _Card.new()
 	var held := Node.new()
-	var s = Stub.new("A")
-	s.owner = held
-	s.listed = [_row("a")]
-	card.add(s)
-	card.refresh()
-	var was: bool = not card.row("a").is_empty()
+	var s: RefCounted = Stub.new("A")
+	s.set("owner", held)
+	s.set("listed", [_row("a")])
+	card.call("add", s)
+	card.call("refresh")
+	var was: bool = not (card.call("row", "a") as Dictionary).is_empty()
 	held.free()
-	card.refresh()
-	_ok(was and card.row("a").is_empty() and card.sections().is_empty(),
+	card.call("refresh")
+	_ok(was and (card.call("row", "a") as Dictionary).is_empty() and (card.call("sections") as Array).is_empty(),
 		"a card freed takes its section along (control: listed while it was up)")
 	card.free()
 

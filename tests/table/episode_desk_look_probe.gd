@@ -122,13 +122,13 @@ func _run() -> void:
 	var end := float((words.back() as Dictionary)["t1"]) + 8.0
 	var desk := format.part_by("episode_desk") as EpisodeDeskPart
 	desk.format.advance(Spectrum.current, DT, 1.0)
-	for i in desk.pg.state.actions.size():
-		var a: Dictionary = desk.pg.state.actions[i]
+	for i: int in (desk.pg as PagePart).state.actions.size():
+		var a: Dictionary = (desk.pg as PagePart).state.actions[i]
 		print("episode_desk_look_probe: %-9s page %d at %6.1fs  %s"
 			% [String(a["kind"]) + ("+turn" if bool(a.get("turn", false)) else ""),
 			int(a.get("page", 0)), _at(words, int(a.get("after", 0))), String(a.get("tex", a.get("target", ""))).substr(0, 50)])
 	print("episode_desk_look_probe: %d synthetic words, %d pen actions, %.0fs; notes: %s"
-		% [words.size(), desk.pg.state.actions.size(), end,
+		% [words.size(), (desk.pg as PagePart).state.actions.size(), end,
 		", ".join(desk.notes)])
 	if _plan_only:
 		_print_plan(desk, words)
@@ -148,7 +148,7 @@ func _run() -> void:
 	_times.sort()
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
-	for want in _times:
+	for want: Variant in _times:
 		while t < float(want):
 			t += DT
 			Spectrum.virtual_clock = t
@@ -163,17 +163,18 @@ func _run() -> void:
 		var path := "%s_t%06.1f.png" % [_out, float(want)]
 		img.save_png(path)
 		if _page:
-			desk.pg._vp.get_texture().get_image().save_png("%s_t%06.1f_page.png" % [_out, float(want)])
+			(desk.pg as PagePart)._vp.get_texture().get_image().save_png("%s_t%06.1f_page.png" % [_out, float(want)])
 		var st := _spread(img)
 		if st < 0.02:
 			_flat += 1
 		var writing := ""
-		var ps: PageState = desk.pg.state
+		var ps: PageState = (desk.pg as PagePart).state
 		for i in ps.actions.size():
-			if float(desk.pen_part._plan[i]["start"]) <= ps.now and float(desk.pen_part._plan[i]["end"]) > ps.now:
+			if float((desk.pen_part as PenPart)._plan[i]["start"]) <= ps.now \
+				and float((desk.pen_part as PenPart)._plan[i]["end"]) > ps.now:
 				writing = String((ps.actions[i] as Dictionary).get("tex", ps.actions[i]["kind"])).substr(0, 40)
 		print("episode_desk_look_probe: t=%.1f (spread %.3f) %s - the pen at %s, page %d, writing \"%s\"" % [want, st, path,
-			desk.pen_part.pen_at().p, desk.pg._pages().x, writing])
+			(desk.pen_part as PenPart).pen_at().p, (desk.pg as PagePart)._pages().x, writing])
 	print("episode_desk_look_probe: done, %d flat" % _flat)
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)
@@ -215,7 +216,7 @@ func _sample() -> String:
 		["table3", "tex", "(q_0, \\sqcup) \\to (q_1, 1, \\rightarrow)",
 			"A blank becomes a one too, for a number that was all ones."],
 	]
-	for l in lines:
+	for l: Variant in lines:
 		var tr := {"law": "write", "thing": "legal pad", "part": "sheet 1", "with": "pen"}
 		if String(l[1]) == "strike":
 			tr["strike"] = l[2]
@@ -242,7 +243,7 @@ func _sample() -> String:
 static func _rehearse(parsed: Dictionary, word: float, text := "") -> Array:
 	var spoken: PackedStringArray = parsed["spoken"]
 	var quiet := {}
-	for q in parsed.get("quiets", []):
+	for q: Variant in parsed.get("quiets", []):
 		quiet[int((q as Dictionary)["si"])] = float(q["s"])
 	# ...which words end a sentence, read off the script (the spoken words are normalized: no stops in them)
 	var ends: Array = EpisodeDeskPart._word_ends(text) if not text.is_empty() else []
@@ -263,13 +264,13 @@ static func _rehearse(parsed: Dictionary, word: float, text := "") -> Array:
 ## its words it runs.
 static func _print_plan(desk: EpisodeDeskPart, words: Array) -> void:
 	print("episode_desk_look_probe: kind      words from - to     pen from - to      past  write  behind  ahead  what")
-	for i in desk.pg.state.actions.size():
-		var a: Dictionary = desk.pg.state.actions[i]
+	for i: int in (desk.pg as PagePart).state.actions.size():
+		var a: Dictionary = (desk.pg as PagePart).state.actions[i]
 		var after := int(a.get("after", 0))
 		var span := maxi(int(a.get("span", 0)), 1)
 		var w0 := _at(words, after)
 		var w1 := float((words[mini(after + span - 1, words.size() - 1)] as Dictionary)["t1"])
-		var p: Dictionary = desk.pen_part._plan[i]
+		var p: Dictionary = (desk.pen_part as PenPart)._plan[i]
 		var kept := _kept(desk, words, i) if a.has("map") else {}
 		print("episode_desk_look_probe: %-9s %7.1f - %7.1f  %7.1f - %7.1f  %+6.1f  %5.1f  %6s  %5s  %s"
 			% [String(a["kind"]), w0, w1,
@@ -281,21 +282,21 @@ static func _print_plan(desk: EpisodeDeskPart, words: Array) -> void:
 
 ## How write [param i]'s pen keeps with its own words ([method PenPace.audit]), every word's time known ([param words]).
 static func _kept(desk: EpisodeDeskPart, words: Array, i: int) -> Dictionary:
-	var a: Dictionary = desk.pg.state.actions[i]
+	var a: Dictionary = (desk.pg as PagePart).state.actions[i]
 	var said: Array = []
 	for k in (a["own"] as PackedInt32Array):
 		said.append(Vector2(float((words[k] as Dictionary)["t0"]), float((words[k] as Dictionary)["t1"])))
-	var keep = desk.pg.state.now
+	var keep: Variant = (desk.pg as PagePart).state.now
 	var times := PackedFloat32Array()
 	var drawn := PackedFloat32Array()
-	var t := float(desk.pen_part._plan[i]["start"])
-	while t <= float(desk.pen_part._plan[i]["end"]) + 0.5:
-		desk.pg.state.now = t
+	var t := float((desk.pen_part as PenPart)._plan[i]["start"])
+	while t <= float((desk.pen_part as PenPart)._plan[i]["end"]) + 0.5:
+		(desk.pg as PagePart).state.now = t
 		times.append(t)
-		drawn.append(desk.pen_part._written(i))
+		drawn.append((desk.pen_part as PenPart)._written(i))
 		t += 0.05
-	desk.pg.state.now = keep
-	return PenPace.audit(a["map"], said, times, drawn, desk.pen_part._length(i)) if times.size() > 1 else {}
+	(desk.pg as PagePart).state.now = keep
+	return PenPace.audit(a["map"], said, times, drawn, (desk.pen_part as PenPart)._length(i)) if times.size() > 1 else {}
 
 
 ## When each word's sentence begins: its `sentence` where the words carry one, else a sentence ends at a word ending in a stop
@@ -305,7 +306,7 @@ static func _sentence_starts(words: Array) -> PackedFloat32Array:
 	var begun := 0.0
 	var fresh := true
 	var was := -1
-	for w in words:
+	for w: Dictionary in words:
 		var numbered := (w as Dictionary).has("sentence") and int(w["sentence"]) != was
 		if fresh or numbered:
 			begun = float(w["t0"])
@@ -343,15 +344,15 @@ func _audit_all(source: String, pay: Dictionary) -> void:
 	var voices: Array = []
 	if not _take.is_empty():
 		voices.append(["take", _taken(_take)])
-	for w in [0.35, 0.45, 0.55]:
+	for w: Variant in [0.35, 0.45, 0.55]:
 		voices.append(["%.2f s a word" % w, _rehearse(parsed, w, heard)])
 	print("episode_desk_look_probe: audit - voice / words        behind(s)  ahead(words)  fastest  jumps  crawl(s)  writes past")
-	for v in voices:
-		for live in [-1.0, 1.0, 0.0]:
+	for v: Variant in voices:
+		for live: Variant in [-1.0, 1.0, 0.0]:
 			var got := _audit_run(source, pay, v[1], live)
 			var worst := {"behind": -INF, "ahead": 0.0, "fastest": 0.0, "jumps": 0, "crawl": 0.0}
 			var past: Array = []
-			for r in got:
+			for r: Variant in got:
 				var a: Dictionary = r["audit"]
 				worst["behind"] = maxf(float(worst["behind"]), float(a["behind"]))
 				worst["ahead"] = maxf(float(worst["ahead"]), float(a["ahead"]))
@@ -364,7 +365,7 @@ func _audit_all(source: String, pay: Dictionary) -> void:
 			print("episode_desk_look_probe: audit - %-14s %-7s %8.1f  %12.1f  %7.1f  %5d  %8.1f  %d" % [v[0],
 				"known" if live < 0.0 else "live %.0f" % live, worst["behind"], worst["ahead"], worst["fastest"], worst["jumps"],
 				worst["crawl"], past.size()])
-			for r in past:
+			for r: Variant in past:
 				var a: Dictionary = r["audit"]
 				print("episode_desk_look_probe: audit -     %6.1f s  %-34s behind %.1f  ahead %.1f  fastest %.1f (at %.1f)  jumps %d  crawl %.1f" % [
 					float(r["at"]), String(r["what"]).substr(0, 34).replace("\n", " "), a["behind"], a["ahead"], a["fastest"],
@@ -377,16 +378,16 @@ func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> A
 	var m := EpisodeDeskPart.made()
 	m.format.feed = ShowFeed.new()
 	m.format.feed.intro_hold = 1.0
-	m.pg.state.pad = LegalPad.new()
+	(m.pg as PagePart).state.pad = LegalPad.new()
 	m.load_episode(pay, source)
 	var opens := _sentence_starts(words)
 	var writes: Array = []
-	for i in m.pg.state.actions.size():
-		if (m.pg.state.actions[i] as Dictionary).has("map"):
+	for i: int in (m.pg as PagePart).state.actions.size():
+		if ((m.pg as PagePart).state.actions[i] as Dictionary).has("map"):
 			writes.append(i)
 	var times_of := {}
 	var drawn_of := {}
-	for i in writes:
+	for i: Variant in writes:
 		times_of[i] = PackedFloat32Array()
 		drawn_of[i] = PackedFloat32Array()
 	var end := float((words.back() as Dictionary)["t1"]) + 4.0
@@ -397,31 +398,31 @@ func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> A
 			n = 0
 			while n < words.size() and opens[n] <= t + live:
 				n += 1
-		m.pg.state.now = t
+		(m.pg as PagePart).state.now = t
 		m.format.take_words(words.slice(0, n) if n < words.size() else words)
-		for i in writes:
-			var start := float(m.pen_part._plan[i]["start"])
-			if start <= t and t <= float(m.pen_part._plan[i]["end"]) + 0.5:
+		for i: Variant in writes:
+			var start := float((m.pen_part as PenPart)._plan[i]["start"])
+			if start <= t and t <= float((m.pen_part as PenPart)._plan[i]["end"]) + 0.5:
 				# (a packed array is a value: taken out, grown, and put back)
 				var ts: PackedFloat32Array = times_of[i]
 				ts.append(t)
 				times_of[i] = ts
 				var ds: PackedFloat32Array = drawn_of[i]
-				ds.append(m.pen_part._written(i))
+				ds.append((m.pen_part as PenPart)._written(i))
 				drawn_of[i] = ds
 		t += 0.1
 	var out: Array = []
-	for i in writes:
-		var a: Dictionary = m.pg.state.actions[i]
+	for i: Variant in writes:
+		var a: Dictionary = (m.pg as PagePart).state.actions[i]
 		var said: Array = []
-		for k in a["own"]:
+		for k: Variant in a["own"]:
 			said.append(Vector2(float((words[k] as Dictionary)["t0"]), float((words[k] as Dictionary)["t1"])))
 		var times: PackedFloat32Array = times_of[i]
 		if times.size() < 2:
 			continue
 		out.append({"at": times[0], "what": String(a.get("tex", "")), "audit": PenPace.audit(a["map"], said, times, drawn_of[i],
-			m.pen_part._length(i))})
-	m.pg.state.pad.free()
+			(m.pen_part as PenPart)._length(i))})
+	(m.pg as PagePart).state.pad.free()
 	m.format.free()
 	return out
 
@@ -457,7 +458,7 @@ static func _most(xs: PackedFloat32Array) -> float:
 static func _taken(path: String) -> Array:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var out: Array = []
-	for w in (d as Dictionary).get("words", []) if d is Dictionary else []:
+	for w: Dictionary in (d as Dictionary).get("words", []) if d is Dictionary else []:
 		out.append({"text": String(w["text"]), "t0": float(w["t0"]), "t1": float(w["t1"]), "sentence": int(w.get("sentence", 0))})
 	return out
 

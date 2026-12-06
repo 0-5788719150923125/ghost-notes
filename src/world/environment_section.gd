@@ -23,14 +23,37 @@ const GROUPS := [
 ## heard.
 const FACET_OF := {"lit": "light", "heard": "heard"}
 const KEPT_SHELF := {"key": "kept", "label": "Kept", "tip": "What you kept from an environment, to use on any note."}
-## How long the library is trusted before it is read again (seconds), and the most pictures held.
-const LIBRARY_FRESH := 2.0
+## The most pictures held.
 const PICTURES_HELD := 96
+
+
+## The kept elements on the Dex's shelf ([KeptShelf], [EnvironmentLibrary]): each one's offer drawn under the light its
+## section's card chooses, its name changed in place.
+class Kept extends KeptShelf:
+	var section: EnvironmentSection
+	## The light the offers are drawn under, set by the section as it lists them.
+	var spec := {}
+
+	func _init(s: EnvironmentSection) -> void:
+		super(EnvironmentLibrary.shelf)
+		section = s
+
+	func offer(e: Dictionary) -> Dictionary:
+		var el: Dictionary = e["element"]
+		var k := String(el["kind"])
+		return {"line": "%s - %s" % [Registry.label(Surroundings.KINDS, k), Surroundings.line_of(el)],
+			"tip": Registry.blurb(Surroundings.KINDS, k), "picture": section.picture_under(el, spec)}
+
+	func renames() -> bool:
+		return true
+
+	func renamed(name: String, to: String) -> String:
+		return EnvironmentLibrary.rename(name, to)
+
 
 ## The card whose note it lists, null on the Dex alone.
 var card: EnvironmentCard = null
-var _kept: Array = []
-var _kept_t := -INF
+var _kept := Kept.new(self)
 var _pictures := {}               # what an element is, under the light it is drawn in -> its picture
 var _refines := {}                # a sound's folder -> its Refine… window
 
@@ -74,7 +97,7 @@ func rows() -> Array:
 		return []
 	var spec := card.capture()
 	var key_color := "#" + Color.html(String(Surroundings.light_of(spec)["key_color"])).to_html(false)
-	var kept := _kept_entries()
+	var kept := EnvironmentLibrary.shelf.entries()
 	var out: Array = []
 	var els: Array = spec["elements"]
 	for i in els.size():
@@ -85,7 +108,7 @@ func rows() -> Array:
 		var heard := String((Surroundings.KINDS.get(kind, {}) as Dictionary).get("group", "")) == "sound"
 		out.append({"key": "el:%d" % i, "name": name_of(el), "line": refining_line(els, i, Surroundings.line_of(el)),
 			"group": "here",
-			"tip": Registry.blurb(Surroundings.KINDS, kind), "picture": _picture(el, spec), "on": el.get("off") != true,
+			"tip": Registry.blurb(Surroundings.KINDS, kind), "picture": picture_under(el, spec), "on": el.get("off") != true,
 			"on_tip": "Ticked, it is round the scene; unticked, it is set aside, with everything set on it.",
 			"remove_tip": "Take it away from round the scene, with everything set on it.",
 			"verbs": ([{"key": "test", "label": "Test ■" if card.testing(i) else "Test",
@@ -137,9 +160,8 @@ func set_field(key: String, field: String, value: Variant) -> String:
 
 
 func act(key: String, verb: String) -> String:
-	if verb == "forget" and key.begins_with("kept:"):
-		_kept_t = -INF
-		return EnvironmentLibrary.remove(key.substr(5))
+	if key.begins_with(KeptShelf.KEPT):
+		return _kept.act(key, verb)
 	var i := _index(key)
 	if i < 0:
 		return "nothing here does that"
@@ -152,7 +174,6 @@ func act(key: String, verb: String) -> String:
 			return card.roll(i)
 		"keep":
 			var el: Dictionary = (card.capture()["elements"] as Array)[i]
-			_kept_t = -INF
 			return EnvironmentLibrary.keep(el, String(el.get("name", "%s %d" % [name_of(el), int(el["seed"])])))
 	return "nothing here does that"
 
@@ -343,14 +364,14 @@ func offers() -> Array:
 		var o: Dictionary = built[k]
 		var el := Surroundings.element(o["element"])
 		out.append({"key": k, "name": String(o["label"]), "line": Surroundings.line_of(el), "shelf": String(o["group"]),
-			"tip": String(o["blurb"]), "picture": _picture(el, spec)})
-	for e: Variant in _kept_entries():
-		var el: Dictionary = (e as Dictionary)["element"]
-		out.append({"key": "kept:" + String(e["name"]), "name": String(e["name"]), "shelf": "kept", "named": true,
-			"line": "%s - %s" % [Registry.label(Surroundings.KINDS, String(el["kind"])), Surroundings.line_of(el)],
-			"tip": Registry.blurb(Surroundings.KINDS, String(el["kind"])), "picture": _picture(el, spec),
-			"verbs": [{"key": "forget", "label": "Remove", "tip": "Take it out of your library, to the trash."}]})
+			"tip": String(o["blurb"]), "picture": picture_under(el, spec)})
+	_kept.spec = spec
+	out.append_array(_kept.offers())
 	return out
+
+
+func version() -> int:
+	return _kept.version()
 
 
 func picture(key: String) -> Variant:
@@ -371,8 +392,8 @@ func add(key: String) -> String:
 	if card == null:
 		return "nothing here takes it"
 	var el := {}
-	if key.begins_with("kept:"):
-		el = (EnvironmentLibrary.read(key.substr(5)).get("element", {}) as Dictionary).duplicate(true)
+	if key.begins_with(KeptShelf.KEPT):
+		el = (EnvironmentLibrary.shelf.find(key.substr(KeptShelf.KEPT.length())).get("element", {}) as Dictionary).duplicate(true)
 	else:
 		var o: Dictionary = Surroundings.offers().get(key, {})
 		el = Surroundings.element(o.get("element"))
@@ -387,22 +408,13 @@ func add(key: String) -> String:
 
 
 func rename(key: String, name: String) -> String:
-	if not key.begins_with("kept:"):
+	if not key.begins_with(KeptShelf.KEPT):
 		return "only what you kept can be renamed"
-	_kept_t = -INF
-	return EnvironmentLibrary.rename(key.substr(5), name)
-
-
-func _kept_entries() -> Array:
-	var now := Time.get_ticks_msec() / 1000.0
-	if now - _kept_t > LIBRARY_FRESH:
-		_kept = EnvironmentLibrary.entries_held()
-		_kept_t = now
-	return _kept
+	return _kept.rename(key, name)
 
 
 ## Element [param el]'s picture under the light [param spec] chooses, drawn once ([method Surroundings.picture]).
-func _picture(el: Dictionary, spec: Dictionary) -> Image:
+func picture_under(el: Dictionary, spec: Dictionary) -> Image:
 	var safe := el.duplicate()
 	safe.erase("off")
 	safe.erase("name")

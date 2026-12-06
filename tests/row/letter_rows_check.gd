@@ -140,11 +140,11 @@ func _kept() -> void:
 func _card() -> void:
 	print("-- what the rows hand the reading")
 	# (by path: the panels' card list names the UI, which compiles only once the autoloads are up)
-	_check((load("res://src/ui/note_cards.gd").get("KEYS") as Array).has("format")
-		and not (load("res://src/ui/note_cards.gd").get("KEYS") as Array).has("letter"),
+	_check(((load("res://src/ui/note_cards.gd") as GDScript).call("get", "KEYS") as Array).has("format")
+		and not ((load("res://src/ui/note_cards.gd") as GDScript).call("get", "KEYS") as Array).has("letter"),
 			"every panel builds the Format card, and no Letter card")
 	var director: Node = root.get_node("Director")
-	director.reset_show()
+	director.call("reset_show")
 	var format_card: GDScript = load("res://src/show/format_card.gd")
 	var as_letter: Control = format_card.new({"reading": true, "blocks": {"format": {"use": "letter"}}})
 	var as_tablet: Control = format_card.new({"reading": true, "blocks": {"format": {"use": "tablet"}}})
@@ -154,25 +154,25 @@ func _card() -> void:
 		and as_tablet.call("own") == null and on_song.call("own") == null,
 		"the Format card builds the Letter's rows for a letter - none for a tablet, nor for a letter on a song alone (the controls)")
 	on_song.call("apply", {"use": "letter", "seed": 9})
-	_check(on_song.call("capture") == {"use": "letter", "seed": 9} and director.format == "full",
+	_check(on_song.call("capture") == {"use": "letter", "seed": 9} and director.get("format") == "full",
 		"a letter on a song alone is kept as it was, and not shown")
 	var script: GDScript = load("res://src/row/letter_rows.gd")
-	var card: Control = script.call("for_note", {})
-	card.apply({"seed": 42, "hand": "patrick", "writer": "claude", "writer_model": "m", "writer_effort": ""})
-	var block: Dictionary = card.capture()
-	director.set_hand("caveat")
+	var card: Control = script.call("call", "for_note", {})
+	card.call("apply", {"seed": 42, "hand": "patrick", "writer": "claude", "writer_model": "m", "writer_effort": ""})
+	var block: Dictionary = card.call("capture")
+	director.call("set_hand", "caveat")
 	_check(int(_desk_of(block)["seed"]) == 42 and String(block["writer_model"]) == "m" and not block.has("hand")
 		and String((card.call("document") as Dictionary)["hand"]) == "caveat",
 		"its block round trips without a hand: the document carries the Format card's Handwriting")
-	director.set_hand("random")
+	director.call("set_hand", "random")
 	var drawn := String((card.call("document") as Dictionary)["hand"])
 	_check(Handwriting.HANDS.has(drawn) and String((card.call("document") as Dictionary)["hand"]) == drawn,
 		"Random is drawn from the note's own number, the same each time (%s)" % drawn)
 	director.set("hand", "comic")
 	_check(String((card.call("document") as Dictionary)["hand"]) == Handwriting.DEFAULT,
 		"a hand it does not know is Kalam (the control)")
-	director.set_hand("caveat")
-	director.set_format("letter")
+	director.call("set_hand", "caveat")
+	director.call("set_format", "letter")
 	as_letter.call("apply", {"use": "letter", "hand": "caveat", "seed": 7, "mood": "dusk"})
 	var whole: Dictionary = as_letter.call("capture")
 	_check(String(whole["use"]) == "letter" and String(whole["hand"]) == "caveat"
@@ -180,16 +180,16 @@ func _card() -> void:
 		and not whole.has("mood") and not whole.has("camera") and not whole.has("scene_hold"),
 		"the Format card's one block holds the format, the hand and the desk's rows (under its parts) - and nothing the letter does not use (its light is the Environment's)")
 	# the hand back to the default the walk is compared against (the Format card's own, which the walk follows)
-	director.set_hand(Handwriting.DEFAULT)
-	card.apply({})
+	director.call("set_hand", Handwriting.DEFAULT)
+	card.call("apply", {})
 	_check(int(_rows(card).call("desk_seed")) == 1, "without a note, its desk is the first")
-	var walk: TextWalk = load("res://src/row/letter_rows.gd").Walk.new(card)
+	var walk: TextWalk = ((load("res://src/row/letter_rows.gd") as GDScript).get("Walk") as GDScript).new(card)
 	var read: Dictionary = walk.spoken(LETTER, "A Title")
 	_check(String(read["title"]).is_empty() and String(read["body"]) == LetterScript.speakable(LETTER, 1),
 		"the walk reads the letter as the letter's own format does, with no title announced")
-	for c in [card, as_letter, as_tablet, on_song]:
+	for c: Variant in [card, as_letter, as_tablet, on_song]:
 		(c as Node).free()
-	director.reset_show()
+	director.call("reset_show")
 	_desk()
 	_steps()
 	_reopened()
@@ -211,10 +211,10 @@ func _desk() -> void:
 	_candles()
 	print("-- what is on the desk, chosen")
 	var script: GDScript = load("res://src/row/letter_rows.gd")
-	var card: Control = script.call("for_note", {})
+	var card: Control = script.call("call", "for_note", {})
 	# in the tree, as it is on a panel: a Range out of it never says its value changed
 	root.add_child(card)
-	card.apply({"seed": 42})
+	card.call("apply", {"seed": 42})
 	var drawn := DeskLook.kinds(DeskLook.of(42))
 	var props: PropSection = _rows(card).call("props")
 	# (the desk itself first, which stays; then each thing on it)
@@ -224,7 +224,7 @@ func _desk() -> void:
 	var offered: Array = props.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "desk_things") \
 		.map(func(o: Dictionary) -> String: return String(o["key"]))
 	var rest := DeskLook.THINGS.keys().filter(func(k: String) -> bool: return not k in drawn)
-	_check(_rows(card).call("desk_things") == drawn and not _desk_of(card.capture()).has("things") and listed == drawn
+	_check(_rows(card).call("desk_things") == drawn and not _desk_of(card.call("capture")).has("things") and listed == drawn
 		and offered == rest
 		and things.all(func(r: Dictionary) -> bool: return r.has("remove_tip")) and not props.adds().is_empty()
 		and String((props.rows()[0] as Dictionary)["key"]) == DeskProps.DESK,
@@ -234,14 +234,14 @@ func _desk() -> void:
 	while DeskLook.kinds(DeskLook.of(other)) == drawn:
 		other += 1
 	_rows(card).call("set_seed", other)
-	var block: Dictionary = _desk_of(card.capture())
+	var block: Dictionary = _desk_of(card.call("capture"))
 	_check(int(block["seed"]) == other and block.get("things") == drawn and not block.has("mood"),
 		"another number keeps what was on the desk - the control, that number's own desk, is another (%s)"
 		% ", ".join(DeskLook.kinds(DeskLook.of(other))))
 	# the number is the desk's alone: the words written and said as they were
 	var long := LETTER + "\n" \
 		+ "I keep the tag by the lamp, where I can see it while I write to you about the days we had. ".repeat(6) + "\n"
-	var walk: TextWalk = load("res://src/row/letter_rows.gd").Walk.new(card)
+	var walk: TextWalk = ((load("res://src/row/letter_rows.gd") as GDScript).get("Walk") as GDScript).new(card)
 	var at_other: String = walk.spoken(long, "")["body"]
 	_rows(card).call("set_seed", 777)
 	var doc_now: Dictionary = card.call("document")
@@ -251,39 +251,40 @@ func _desk() -> void:
 		"the number is the desk's alone: the document's hand is the note's own, and the letter is said the same at either desk - the control, the hand seeded by the number, is said otherwise")
 	var gone := String(drawn[0])
 	props.remove(gone)
-	_check(not (_desk_of(card.capture())["things"] as Array).has(gone) and props.offers().any(func(o: Dictionary) -> bool: return String(o["key"]) == gone),
+	_check(not (_desk_of(card.call("capture"))["things"] as Array).has(gone) and props.offers().any(func(o: Dictionary) -> bool: return String(o["key"]) == gone),
 		"a thing's × takes it off the desk, and the Dex offers it again")
 	props.add("dog_tag")
-	block = _desk_of(card.capture())
+	block = _desk_of(card.call("capture"))
 	var doc: Dictionary = card.call("document")
 	_check((block["things"] as Array).has("dog_tag") and doc["things"] == block["things"] and not doc.has("mood"),
 		"a thing added from the Dex is kept in the block, and the document a render reads carries it")
 	# the block as the note keeps it: written and read back
-	var again: Control = script.call("for_note", {})
-	again.apply(MiniYaml.parse(MiniYaml.emit({"letter": card.capture()}))["data"]["letter"])
-	var none: Control = script.call("for_note", {})
-	none.apply(MiniYaml.parse(MiniYaml.emit({"letter": {"seed": other, "things": []}}))["data"]["letter"])
-	var odd: Control = script.call("for_note", {})
-	odd.apply({"seed": other, "things": ["mug", "a spaceship"], "mood": "dusk"})
+	var again: Control = script.call("call", "for_note", {})
+	again.call("apply", MiniYaml.parse(MiniYaml.emit({"letter": card.call("capture")}))["data"]["letter"])
+	var none: Control = script.call("call", "for_note", {})
+	none.call("apply", MiniYaml.parse(MiniYaml.emit({"letter": {"seed": other, "things": []}}))["data"]["letter"])
+	var odd: Control = script.call("call", "for_note", {})
+	odd.call("apply", {"seed": other, "things": ["mug", "a spaceship"], "mood": "dusk"})
 	_check(_rows(again).call("desk_things") == block["things"]
 		and (_rows(none).call("desk_things") as Array).is_empty() and _rows(odd).call("desk_things") == ["mug"]
-		and not odd.capture().has("mood"),
+		and not (odd.call("capture") as Dictionary).has("mood"),
 		"the block round trips through the note's frontmatter, an empty desk too; a thing it does not know is dropped, and a light too")
 	# what is written on the index cards (the Format card's generic rows: built alone, the rows' own)
 	var address := "Send letters to:\nRyan Brooks\n1500 Southwest Chandler Avenue\nBend, OR 97702"
 	(_rows(card).call("parts") as PartRows).put("desk_look", "card_text", address)
-	var whole: Dictionary = card.capture()
+	var whole: Dictionary = card.call("capture")
 	block = _desk_of(whole)
 	doc = card.call("document")
 	var picks := DeskLook.picks_of(doc)
 	var back: Dictionary = MiniYaml.parse(MiniYaml.emit({"letter": whole}))["data"]["letter"]
-	var reread: Control = script.call("for_note", {})
-	reread.apply(back)
+	var reread: Control = script.call("call", "for_note", {})
+	reread.call("apply", back)
 	_check(String(block["card_text"]) == address and String(doc["card_text"]) == address
 		and String(picks.get("card_text", "")) == address and String(picks.get("hand", "")) == String(doc["hand"])
-		and String(_desk_of(reread.capture())["card_text"]) == address and String(_rows(reread).call("card_text")) == address,
+		and String(_desk_of(reread.call("capture"))["card_text"]) == address and String(_rows(reread).call("card_text"))
+			== address,
 		"what is written on the index cards is kept in the block, carried by the document to the desk with the letter's hand, and round trips through the frontmatter, its lines and all")
-	for c in [card, again, none, odd, reread]:
+	for c: Variant in [card, again, none, odd, reread]:
 		(c as Node).free()
 
 
@@ -308,67 +309,74 @@ func _candles() -> void:
 
 func _steps() -> void:
 	print("-- the steps the note's other cards add")
-	var note_upload = load("res://src/reading/note_upload.gd")
-	var keep: String = note_upload.root
-	note_upload.root = _scratch.path_join("readings")
+	var note_upload: GDScript = load("res://src/reading/note_upload.gd")
+	var keep: String = note_upload.get("root")
+	note_upload.set("root", _scratch.path_join("readings"))
 	# the note, read by a panel built by hand (its _ready would start the voice host)
-	var ed = load("res://src/reading/reading_panel.gd").new()
-	ed.workspace = "reading"
-	ed._build_panel()
-	ed._doc._sync = false
-	ed._doc._fields = {"title": "A Letter", "tags": "letters"}
-	ed.note_path = _scratch.path_join("notes/A Letter.md")
-	ed._text.text = LETTER
-	var card = load("res://src/row/letter_rows.gd").for_note({"workspace": ed})
-	ed._add_block(card)
-	ed._attach("youtube")
-	var up = ed._note_upload
-	var pipe = ed.pipeline()
-	var step = ed._youtube.episode_steps()[0]
-	_check(up != null and ed.episode_feed() == up.feed(), "the note is its own episode")
+	var ed: CanvasLayer = (load("res://src/reading/reading_panel.gd") as GDScript).new()
+	ed.set("workspace", "reading")
+	ed.call("_build_panel")
+	(ed.get("_doc") as VBoxContainer).set("_sync", false)
+	(ed.get("_doc") as VBoxContainer).set("_fields", {"title": "A Letter", "tags": "letters"})
+	ed.set("note_path", _scratch.path_join("notes/A Letter.md"))
+	(ed.get("_text") as TextEdit).text = LETTER
+	var card: VBoxContainer = (load("res://src/row/letter_rows.gd") as GDScript).call("for_note", {"workspace": ed})
+	ed.call("_add_block", card)
+	ed.call("_attach", "youtube")
+	var up: VBoxContainer = ed.get("_note_upload")
+	var pipe: VBoxContainer = ed.call("pipeline")
+	var step: RefCounted = (ed.get("_youtube") as VBoxContainer).call("episode_steps")[0]
+	_check(up != null and ed.call("episode_feed") == up.call("feed"), "the note is its own episode")
 	_tick_steps(card, up, pipe)
-	_check(pipe.row(step.key).is_empty() and step.shown == null, "control: with the box clear, no row")
-	_check(not pipe.row("ink").is_empty() and not pipe.names().is_empty(),
+	_check((pipe.call("row", step.get("key")) as Dictionary).is_empty() and step.get("shown") == null,
+		"control: with the box clear, no row")
+	_check(not (pipe.call("row", "ink") as Dictionary).is_empty() and not (pipe.call("names") as Array).is_empty(),
 		"the letter's own rows are on the Pipeline card: a sketch's, and the ink")
-	ed._youtube._write_tags.button_pressed = true
+	((ed.get("_youtube") as VBoxContainer).get("_write_tags") as CheckBox).button_pressed = true
 	_tick_steps(card, up, pipe)
-	var feed = up.feed()
-	_check(step.shown == feed and not pipe.row(step.key, "Upload").is_empty() and pipe.row(step.key, "Letter").is_empty(),
+	var feed: RefCounted = up.call("feed")
+	_check(step.get("shown") == feed and not (pipe.call("row", step.get("key"), "Upload") as Dictionary).is_empty()
+		and (pipe.call("row", step.get("key"), "Letter") as Dictionary).is_empty(),
 		"ticked: its row is the YouTube section's, the note its episode, never the Letter's")
-	var names: Array = pipe.names()
+	var names: Array = pipe.call("names")
 	_check(names.find("Ink") < names.find("Tags"), "the words' own steps stand above what is made from them (%s)" % str(names))
-	ed._youtube._refresh_tags()
-	var line: String = ed._youtube._tags_note.text
+	(ed.get("_youtube") as VBoxContainer).call("_refresh_tags")
+	var line: String = ((ed.get("_youtube") as VBoxContainer).get("_tags_note") as Label).text
 	_check(line.contains("Tags row in the Pipeline") and line.ends_with("and so does Generate, or an export that goes up."),
 		"the YouTube card says where the row is and what makes it (%s)" % line)
 	# Generate: the sketches first, then the note's tags
-	card._step.sketches._jobs["held"] = {"id": "text-letter-format-check-sketch", "sketch": {}, "tries": 1}
-	pipe.generate()
+	# (a sketch's job waiting its turn: queued with the agents until the test lets it go - each refresh lands what ended)
+	AgentJobs._queue.append({"id": "text-letter-format-check-sketch"})
+	((card.get("_step") as VBoxContainer).get("sketches") as Sketches)._jobs["held"] = {"id": "text-letter-format-check-sketch",
+		"sketch": {"key": "held"}, "tries": 1}
+	pipe.call("generate")
 	_tick_steps(card, up, pipe)
-	_check(step.state(feed) == "missing" and pipe._generate.disabled and not pipe._stop.disabled,
-		"while a sketch is drawn, the tags wait for it (%s)" % step.state(feed))
-	card._step.sketches._jobs.erase("held")
+	_check(step.call("state", feed) == "missing" and (pipe.get("_generate") as Button).disabled
+		and not (pipe.get("_stop") as Button).disabled,
+		"while a sketch is drawn, the tags wait for it (%s)" % step.call("state", feed))
+	((card.get("_step") as VBoxContainer).get("sketches") as Sketches)._jobs.erase("held")
+	AgentJobs.cancel("text-letter-format-check-sketch")
 	_tick_steps(card, up, pipe)
-	var r: Dictionary = pipe.row(step.key)
-	_check(step.state(feed) == "failed" and (r["text"] as Label).text.contains("read-only"),
+	var r: Dictionary = pipe.call("row", step.get("key"))
+	_check(step.call("state", feed) == "failed" and (r["text"] as Label).text.contains("read-only"),
 		"then Generate starts the tags - here refused, read-only, and said on its row (%s)" % (r["text"] as Label).text)
 	# a job landed: its ✓, and the note's tags replaced
-	step._errors.clear()
+	(step.get("_errors") as Dictionary).clear()
 	AgentJobs._ended["text-letter-card-check"] = {"ok": true, "text": "{\"tags\": [\"handwriting\", \"a cross\", \"a dot\"]}"}
-	step._jobs[feed.folder()] = {"id": "text-letter-card-check", "feed": feed, "stamp": feed.stamp()}
-	_check(pipe.busy(), "while its job runs, Generate waits")
+	step.get("_jobs")[feed.call("folder")] = {"id": "text-letter-card-check", "feed": feed, "stamp": feed.call("stamp")}
+	_check(pipe.call("busy"), "while its job runs, Generate waits")
 	_tick_steps(card, up, pipe)
-	r = pipe.row(step.key)
+	r = pipe.call("row", step.get("key"))
 	_check((r["glyph"] as Label).text == "✓" and (r["text"] as Label).text == "3 tags: handwriting, a cross, a dot"
-		and ed._doc.field("tags") == "handwriting, a cross, a dot",
+		and (ed.get("_doc") as VBoxContainer).call("field", "tags") == "handwriting, a cross, a dot",
 		"landed: its ✓, and the note's tags replaced (%s)" % (r["text"] as Label).text)
 	# Stop stops a job writing them
-	step._jobs[feed.folder()] = {"id": "text-letter-card-check-2", "feed": feed, "stamp": feed.stamp()}
-	pipe._stop.pressed.emit()
-	_check(not step.busy(feed) and not pipe.busy(), "Stop stops the tags being written")
+	step.get("_jobs")[feed.call("folder")] = {"id": "text-letter-card-check-2", "feed": feed, "stamp": feed.call("stamp")}
+	(pipe.get("_stop") as Button).pressed.emit()
+	_check(not step.call("busy", feed) and not pipe.call("busy"), "Stop stops the tags being written")
 	card.free()
 	ed.free()
-	note_upload.root = keep
+	note_upload.set("root", keep)
 
 
 ## A note opened again keeps its format: the old panel's Format card leaves the tree after the new one has applied the note.
@@ -378,41 +386,42 @@ func _reopened() -> void:
 	var format_card: GDScript = load("res://src/show/format_card.gd")
 	var made: Array = []
 	for _k in 2:
-		var ed = load("res://src/reading/reading_panel.gd").new()
-		ed.workspace = "reading"
-		ed._build_panel()
-		ed._doc._sync = false
+		var ed: CanvasLayer = (load("res://src/reading/reading_panel.gd") as GDScript).new()
+		ed.set("workspace", "reading")
+		ed.call("_build_panel")
+		(ed.get("_doc") as VBoxContainer).set("_sync", false)
 		made.append([ed, format_card.new({"reading": true, "workspace": ed, "blocks": {"format": {"use": "letter"}}})])
 	var old: Node = made[0][1]
 	var new: Node = made[1][1]
-	director.reset_show()
+	director.call("reset_show")
 	root.add_child(old)
 	old.call("apply", {"use": "letter"})
-	var shown: bool = director.resolved_format() == "letter"
+	var shown: bool = director.call("resolved_format") == "letter"
 	# opened again: the new card comes up and applies the note, and the old one, only queued to be freed, leaves after it
-	director.reset_show()
-	var bare: String = director.resolved_format()
+	director.call("reset_show")
+	var bare: String = director.call("resolved_format")
 	root.add_child(new)
 	new.call("apply", {"use": "letter"})
 	root.remove_child(old)
-	var kept: String = director.resolved_format()
+	var kept: String = director.call("resolved_format")
 	root.remove_child(new)
-	_check(shown and kept == "letter" and director.resolved_format() == "letter" and String(director.format_override).is_empty()
+	_check(shown and kept == "letter" and director.call("resolved_format") == "letter"
+		and String(director.get("format_override")).is_empty()
 		and bare == "full",
 		"the old card leaving after the new one has applied the note leaves it a letter (%s), and nothing is pinned - the control, a reset without the block, is %s"
 		% [kept, bare])
-	for m in made:
+	for m: Variant in made:
 		(m[1] as Node).free()
 		(m[0] as Node).free()
-	director.reset_show()
+	director.call("reset_show")
 
 
 ## A refresh of the note and the rows, as their _process makes one.
 func _tick_steps(card: Object, up: Object, pipe: Object) -> void:
-	card._step._seen = card._body()
-	card._step.listed = LetterScript.sketches(card._step._seen)
-	up.refresh()
-	pipe.refresh()
+	(card.get("_step") as VBoxContainer).set("_seen", card.call("_body"))
+	(card.get("_step") as VBoxContainer).set("listed", LetterScript.sketches((card.get("_step") as VBoxContainer).get("_seen")))
+	up.call("refresh")
+	pipe.call("refresh")
 
 
 func _finish() -> void:
@@ -423,6 +432,6 @@ func _finish() -> void:
 		quit(0)
 	else:
 		print("letter_rows_check: %d FAILURE(S)" % _fails.size())
-		for f in _fails:
+		for f: Variant in _fails:
 			print("   ", f)
 		quit(1)

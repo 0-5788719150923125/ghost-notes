@@ -90,7 +90,7 @@ func _run() -> void:
 					push.length())
 			hits.append_array(_hits_near(studio, i, t, hits_seen))
 		# each knock where the held block is drawn as it lands: the studio posed at that very moment
-		for hv in hits:
+		for hv: Variant in hits:
 			var hd: Dictionary = hv
 			var i := int(hd["i"])
 			var m: Dictionary = (studio.part(HandsPart) as HandsPart)._made[i]
@@ -109,7 +109,7 @@ func _run() -> void:
 					studio.advance(null, 0.0, 1.0), Callable(), 5) / 20.0)
 	_ok(ok, "the fixture show plays to its end")
 	var kinds := PackedStringArray()
-	for v in by:
+	for v: Variant in by:
 		kinds.append("%s %.2f mm over %d" % [v, float(by[v]["worst"]) * 1000.0, int(by[v]["n"])])
 	_ok(int(all["n"]) > 100 and float(all["worst"]) < NEAR and by.has("brush") and by.has("scrape") and by.has("knock hit")
 		and int(by["knock hit"]["n"]) >= 2,
@@ -155,7 +155,7 @@ static func _count(by: Dictionary, all: Dictionary, kind: String, off: float, ct
 ## the other.
 static func _frame_of(m: Dictionary) -> String:
 	var tracks: Dictionary = m["tracks"]
-	for k in ["brush", "block_b", "block_a"]:
+	for k: Variant in ["brush", "block_b", "block_a"]:
 		if tracks.has(k) and not HandsWork.held_of(m, {"hands": HandsPart.of("studio")}).is_empty():
 			return k
 	return ""
@@ -184,7 +184,7 @@ static func _heard_at(studio: Format, i: int, u: float) -> Array:
 	var lr := float(spec.get("lane_rate", Gesture.RATE))
 	var i0 := int(floor((float(st[j]) - float(spec.get("skip", 0.0))) * lr))
 	var out: Array = []
-	for c in spec.get("contacts", []):
+	for c: Variant in spec.get("contacts", []):
 		out.append(_lane_at((c as Dictionary)["lanes"], u * lr - float(i0)))
 	return out
 
@@ -195,7 +195,7 @@ static func _lane_at(lanes: Dictionary, x: float) -> Variant:
 	var ys: Variant = lanes["y"]
 	var zs: Variant = lanes["z"]
 	var fs: Variant = lanes["force"]
-	var n: int = xs.size()
+	var n: int = len(xs)
 	if x < 0.0 or x > float(n - 1):
 		return null
 	var a := int(x)
@@ -219,14 +219,14 @@ static func _hits_near(studio: Format, i: int, t: float, seen: Dictionary) -> Ar
 	var st: PackedFloat32Array = (studio.part(HandsPart) as HandsPart)._starts[i]
 	for j in ks.size():
 		var spec: Dictionary = (studio.part(HandsPart) as HandsPart)._specs.get(ks[j], {})
-		for hv in spec.get("hits", []):
+		for hv: Variant in spec.get("hits", []):
 			var h: Dictionary = hv
 			var u := float(h["t"]) + float(st[j]) - float(spec.get("skip", 0.0))
 			var th := (studio.part(HandsPart) as HandsPart)._t0[i] + u
 			var key := "%d:%.3f" % [i, u]
 			if absf(th - t) > 0.5 / 30.0 + 1e-6 or seen.has(key):
 				continue
-			for ov in own:
+			for ov: Variant in own:
 				if absf(float((ov as Dictionary)["t"]) - u) < 1e-3:
 					seen[key] = true
 					var oa: Array = (ov as Dictionary)["at"]
@@ -314,12 +314,12 @@ func _check_plan(studio: Format, show: Dictionary) -> void:
 	var made := HandsWork.made_of(plan, geo, head)
 	var missing := 0
 	var played := 0
-	for ks in (studio.part(HandsPart) as HandsPart)._keys:
-		for k in (ks if ks != null else PackedStringArray()):
+	for ks: Variant in (studio.part(HandsPart) as HandsPart)._keys:
+		for k: Variant in (ks if ks != null else PackedStringArray()):
 			played += 1
 			if not (made["specs"] as Dictionary).has(k):
 				missing += 1
-	_ok(same and not head.is_empty() and head == studio.part(HeadPart)._head and played > 0 and missing == 0,
+	_ok(same and not head.is_empty() and head == (studio.part(HeadPart) as HeadPart)._head and played > 0 and missing == 0,
 		"the card performs the head and places every act as the scene does, and makes every window it plays (%d of %d missing)"
 			% [missing, played])
 	# (the control: the same take said a second later places the acts a second later - the comparison sees a plan that differs)
@@ -345,7 +345,7 @@ func _check_keys(studio: Format) -> void:
 	var again := _keys_of(studio)
 	var kept := 0
 	var total := 0
-	for i in before:
+	for i: Variant in before:
 		for j in (before[i] as PackedStringArray).size():
 			total += 1
 			if j < (again[i] as PackedStringArray).size() and (again[i] as PackedStringArray)[j] \
@@ -355,15 +355,15 @@ func _check_keys(studio: Format) -> void:
 		% [kept, total])
 	# the control: another push - the eye in the chair, never leaning in - keys anew the windows it moves, and only windows a push
 	# moves
-	var head: Dictionary = studio.part(HeadPart)._head
-	studio.part(HeadPart)._head = {}
+	var head: Dictionary = (studio.part(HeadPart) as HeadPart)._head
+	(studio.part(HeadPart) as HeadPart)._head = {}
 	(studio.part(HandsPart) as HandsPart).moved()
 	var chair_ok: bool = await _settle(studio)
 	var chair := _keys_of(studio)
 	var anew := 0
 	var stray := 0
 	var held := 0
-	for i in before:
+	for i: Variant in before:
 		var free := HandsWork.held_of((studio.part(HandsPart) as HandsPart)._made[i], studio.world_set["geo"]).is_empty()
 		for j in (before[i] as PackedStringArray).size():
 			held += 0 if free else 1
@@ -375,7 +375,7 @@ func _check_keys(studio: Format) -> void:
 	_ok(chair_ok and anew > 0 and stray == 0,
 		"control: the eye in the chair keys anew %d of the %d windows of acts holding a thing kept clear, and none of the others (%d)" \
 		% [anew, held, stray])
-	studio.part(HeadPart)._head = head
+	(studio.part(HeadPart) as HeadPart)._head = head
 	(studio.part(HandsPart) as HandsPart).moved()
 	await _settle(studio)
 

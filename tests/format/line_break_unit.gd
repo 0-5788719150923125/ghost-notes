@@ -56,7 +56,7 @@ func _web() -> void:
 	var col := minf(700.0 - WebPage.MARGIN * 2.0, WebPage.MAX_COLUMN)
 	var x0 := (700.0 - col) * 0.5
 	var rows := {}
-	for it in pg.items:
+	for it: Variant in pg.items:
 		var d: Dictionary = it
 		if String(d.get("kind", "")) != "word" or int(d["fs"]) != WebPage.BODY:
 			continue
@@ -68,7 +68,7 @@ func _web() -> void:
 	ys.sort()
 	var lines: Array = []
 	var sp := WebPage.face(pg.serif, 0).get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, WebPage.BODY).x
-	for y in ys:
+	for y: Variant in ys:
 		var ws: Array = rows[y]
 		var first: Dictionary = ws[0]
 		var last: Dictionary = ws[ws.size() - 1]
@@ -87,7 +87,7 @@ func _book() -> void:
 	var c := lay.column(1)
 	var sp := lay.measure(" ", 0, lay.body_fs)
 	var rows := {}
-	for wd in lay.words:
+	for wd: Variant in lay.words:
 		var d: Dictionary = wd
 		if int(d["fs"]) != lay.body_fs:
 			continue
@@ -98,7 +98,7 @@ func _book() -> void:
 	var ys := rows.keys()
 	ys.sort()
 	var lines: Array = []
-	for y in ys:
+	for y: Variant in ys:
 		var ws: Array = rows[y]
 		var used := 0.0
 		for k in ws.size():
@@ -114,6 +114,6 @@ func _book() -> void:
 ## [param lines] as if each had ended a word early: shorter, and the next line's first word one that would have fit.
 func _early(lines: Array) -> Array:
 	var out: Array = []
-	for ln in lines:
+	for ln: Variant in lines:
 		out.append([float(ln[0]), float(ln[1]) * 0.8, float(ln[2]) * 0.1])
 	return out

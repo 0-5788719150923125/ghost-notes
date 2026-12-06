@@ -118,7 +118,7 @@ func _check_manners() -> void:
 	var report := func(name: String, m: Dictionary) -> void:
 		print("near_unit: %-6s voice %+5.1f dB  tail %+5.1f dB  low end %+5.1f dB" % [name,
 			_db(m.voice, home.voice), _db(m.tail, home.tail), _db(m.low, home.low)])
-	for row in [["plain", plain], ["hushed", hushed], ["back", back]]:
+	for row: Variant in [["plain", plain], ["hushed", hushed], ["back", back]]:
 		report.call(row[0], row[1])
 	_ok(_db(plain.voice, home.voice) > 3.0, "coming in plainly is not louder")
 	_ok(absf(_db(plain.tail, home.tail)) < 1.0, "coming in plainly changed the room")
@@ -186,7 +186,7 @@ func _plan(k: float, n: int, seed: int = 7) -> Array:
 
 func _away(plan: Array) -> float:
 	var n := 0
-	for p in plan:
+	for p: Variant in plan:
 		if float((p as Dictionary)["c"]) != 0.0:
 			n += 1
 	return float(n) / float(plan.size())
@@ -194,7 +194,7 @@ func _away(plan: Array) -> float:
 
 func _reach(plan: Array, key: String) -> float:
 	var far := 0.0
-	for p in plan:
+	for p: Variant in plan:
 		far = maxf(far, absf(float((p as Dictionary)[key])))
 	return far
 
@@ -228,7 +228,7 @@ func _check_plan() -> void:
 	var plain := 0
 	var hushed := 0
 	var wrong := 0
-	for p in _plan(0.6, n):
+	for p: Variant in _plan(0.6, n):
 		var d: Dictionary = p
 		if d.has("whisper"):
 			wrong += 1

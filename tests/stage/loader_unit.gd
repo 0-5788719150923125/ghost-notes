@@ -33,7 +33,7 @@ func deep_eq(a: Variant, b: Variant) -> bool:
 	if typeof(a) == TYPE_DICTIONARY:
 		if (a as Dictionary).size() != (b as Dictionary).size():
 			return false
-		for k in a:
+		for k: Variant in a:
 			if not (b as Dictionary).has(k) or not deep_eq(a[k], b[k]):
 				return false
 		return true
@@ -99,7 +99,7 @@ seq:
 		check("list inline map", li[1].id == "left")
 		check("list block map", li[2].kind == "eye" and li[2].at[0] is float)
 		check("list nested block", li[3].nested.deep == "yes_string")
-		check("same-indent list under key", d.seq.size() == 2 and d.seq[0] == "top_level_list_item")
+		check("same-indent list under key", (d.seq as Array).size() == 2 and d.seq[0] == "top_level_list_item")
 	check("empty doc is a map", MiniYaml.parse("\n# only comments\n").ok
 		and typeof(MiniYaml.parse("").data) == TYPE_DICTIONARY)
 

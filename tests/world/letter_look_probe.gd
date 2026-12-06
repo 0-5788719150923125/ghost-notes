@@ -82,7 +82,7 @@ func _run() -> void:
 	var ink: Variant = JSON.parse_string(FileAccess.get_file_as_string(_ink)) if not _ink.is_empty() else {}
 	var pictures := {}
 	if not _picture.is_empty():
-		for s in LetterScript.parse(source, _seed)["spans"]:
+		for s: Variant in LetterScript.parse(source, _seed)["spans"]:
 			if String((s as Dictionary)["kind"]) == "image":
 				pictures[String(s["key"])] = _picture
 	var letter := {"seed": _seed, "hand": _hand, "svgs": svgs if svgs is Dictionary else {},
@@ -122,12 +122,12 @@ func _run() -> void:
 		subs.overlay_hidden = true
 	var end := float((words.back() as Dictionary)["t1"]) + 8.0
 	# Where things happen, for choosing `--times`: each action but a line, and each span, at its first word
-	for a in parsed["actions"]:
+	for a: Dictionary in parsed["actions"]:
 		var k := String((a as Dictionary)["kind"])
 		if k != "pad-text" or bool(a.get("turn", false)):
 			print("letter_look_probe: %-8s at %7.1fs  %s" % [k + ("+turn" if bool(a.get("turn", false)) else ""),
 				_at(words, int(a.get("after", 0))), String(a.get("text", a.get("target", ""))).substr(0, 50)])
-	for s in parsed["spans"]:
+	for s: Variant in parsed["spans"]:
 		print("letter_look_probe: span %-8s %7.1fs to %7.1fs" % [String((s as Dictionary)["kind"]),
 			_at(words, int(s["from"])), _at(words, int(s["to"]) - 1)])
 	print("letter_look_probe: %d synthetic words, %d pen actions, %d spans, %.0fs" % [words.size(),
@@ -141,7 +141,7 @@ func _run() -> void:
 	_times.sort()
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
-	for want in _times:
+	for want: Variant in _times:
 		while t < float(want):
 			t += DT
 			Spectrum.virtual_clock = t
@@ -165,7 +165,7 @@ func _run() -> void:
 		var pen := format.part_by("pen") as PenPart
 		# what is being said then, against what is being written
 		var saying := ""
-		for w in words:
+		for w: Variant in words:
 			if float((w as Dictionary)["t0"]) <= page.state.now and float(w["t1"]) >= page.state.now - 0.3:
 				saying = String(w["text"])
 		var writing := ""

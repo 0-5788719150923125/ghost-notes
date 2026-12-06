@@ -1,7 +1,7 @@
-extends SceneTree
+extends Node
 
 ## Does mask mode handle a clip that is not 16:9 (a phone video shot in portrait, 1080x1920) end to end?
-##   godot --headless --path . --script res://tests/masking/mask_portrait_check.gd
+##   tests/run_boot_probe.sh tests/masking/mask_portrait_check.gd 300
 ##
 ## Everything downstream of the picture is shaped by one pair of numbers, MaskPrep.src_size (probed from
 ## the clip, confirmed from the decoded texture). This boots a real MaskEditor on a synthetic portrait
@@ -23,20 +23,24 @@ const CLIP_SECONDS := 3
 var _fails: PackedStringArray = []
 
 
-func _initialize() -> void:
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	# _write_render_override targets res://override.cfg, the file tests/run_boot_probe.sh uses to hijack
 	# the main scene. Never clobber one.
 	if FileAccess.file_exists(ProjectSettings.globalize_path("res://override.cfg")):
 		print("mask_portrait_check: override.cfg already exists in the project root - ",
 			"inspect and remove it first. Refusing to run.")
-		quit(2)
+		get_tree().quit(2)
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
-	for size in [PORTRAIT, LANDSCAPE]:
+	for size: Variant in [PORTRAIT, LANDSCAPE]:
 		if not _ensure_fixture(size):
 			print("mask_portrait_check: could not build the %dx%d fixture (is ffmpeg on PATH?)"
 				% [size.x, size.y])
-			quit(2)
+			get_tree().quit(2)
 			return
 
 	await _check(PORTRAIT, "SWITCH portrait")
@@ -46,23 +50,23 @@ func _initialize() -> void:
 	if _fails.is_empty():
 		print("mask_portrait_check: PASS - the clip's own frame size reaches the editor slot, ",
 			"the export resolution and the meta pane.")
-		quit(0)
+		get_tree().quit(0)
 	else:
 		for f in _fails:
 			print("mask_portrait_check: FAIL - ", f)
-		quit(1)
+		get_tree().quit(1)
 
 
 ## Boot a real MaskEditor on `size`'s session and check everything the picture's shape has to reach.
 func _check(size: Vector2i, label: String) -> void:
 	var aspect := float(size.x) / float(size.y)
-	var editor: Node = load("res://src/masking/mask_editor.gd").new()
-	root.add_child(editor)
+	var editor := MaskEditor.new()
+	get_tree().root.add_child(editor)
 	editor.open_source(_session_path(size))
 	# A few frames: _sync_source_size adopts the decoder's own size once the first frame has decoded, and
 	# the container needs a layout pass before its rect means anything.
 	for i in 30:
-		await process_frame
+		await get_tree().process_frame
 
 	print("")
 	print("--- %s (%dx%d, aspect %.4f) ---" % [label, size.x, size.y, aspect])
@@ -113,7 +117,7 @@ func _check(size: Vector2i, label: String) -> void:
 	# one's natural width would become the column's minimum), and a wrapping label's minimum width is about
 	# one character: beside an expanding sibling in an HBox it is squeezed to that. A short label wrapping
 	# to more than two lines is the signature.
-	for node in _walk(editor):
+	for node: Variant in _walk(editor):
 		if not (node is Label):
 			continue
 		var lbl := node as Label
@@ -156,8 +160,8 @@ func _check(size: Vector2i, label: String) -> void:
 		"%s: the meta mirror must return a canvas the size of the capture" % label)
 
 	editor.queue_free()
-	await process_frame
-	await process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 func _expect(ok: bool, msg: String) -> void:

@@ -16,16 +16,16 @@ static func run(tree: SceneTree, dir: String) -> int:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7).split(",")
-	var names: Array = []
+	var names: Array[String] = []
 	for f in DirAccess.get_files_at(dir):
 		if f.ends_with("_unit.gd") and (only.is_empty() or only.has(f.get_basename())):
 			names.append(f)
 	names.sort()
 	var failed: Array = []
-	for f in names:
+	for f: String in names:
 		var t0 := Time.get_ticks_msec()
 		print("== %s" % f.get_basename())
-		var unit: Object = load(dir.path_join(f)).new()
+		var unit: Object = (load(dir.path_join(f)) as GDScript).new()
 		# (a test written to start where a SceneTree starts its main loop)
 		if unit.has_method("_initialize") and int(unit.get("exit_code")) < 0:
 			unit.call("_initialize")

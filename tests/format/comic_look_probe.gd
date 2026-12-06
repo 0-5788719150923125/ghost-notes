@@ -267,7 +267,7 @@ func _page_line(format: Format) -> String:
 
 ## Every panel's state, per cut: `c` a live scene is in it, `L` its viewport runs this frame, `w` it has drawn enough to hold,
 ## then its viewport's height.
-func _panel_line(format: Object) -> String:
+func _panel_line(format: Format) -> String:
 	var fr := format.part_by("framed_scenes") as FramedScenesPart
 	var out := ""
 	for i in _pages(format).frames.size():
@@ -280,7 +280,7 @@ func _panel_line(format: Object) -> String:
 
 
 ## The comic's pages: the spread, its plan and the panel read.
-func _pages(format: Object) -> PanelsLayout:
+func _pages(format: Format) -> PanelsLayout:
 	return (format.part_by("framed_scenes") as FramedScenesPart).book_layout()
 
 

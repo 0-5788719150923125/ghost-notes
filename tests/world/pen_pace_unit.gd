@@ -66,7 +66,7 @@ func _matched() -> void:
 	for k in labels.size():
 		starts.append(float(k) / float(labels.size()))
 	var at := {}
-	for h in PenPace.matches(labels, starts, words):
+	for h: Variant in PenPace.matches(labels, starts, words):
 		at[int(h[0])] = int(h[1])
 	_ok(int(at.get(6, -1)) == words.find("five") and int(at.get(7, -1)) == words.find("six") and int(at.get(8, -1))
 		== words.find("seven"),
@@ -147,7 +147,7 @@ func _rested() -> void:
 		0.4, 0.3)
 	var at_ends := true
 	var longest := 0.0
-	for k in given:
+	for k: Variant in given:
 		at_ends = at_ends and bool(ends[int(k)])
 		longest = maxf(longest, float(given[k]))
 	_ok(not given.is_empty() and at_ends and longest <= PenPace.REST_MOST + 1e-4,

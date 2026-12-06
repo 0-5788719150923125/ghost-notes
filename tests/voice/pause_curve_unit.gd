@@ -32,7 +32,7 @@ func _init() -> void:
 			var m: float = free.call(scale)
 			return maxf(0.0, top_up) if is_equal_approx(m, 1.0) else maxf(0.0, (dwell + top_up) * m - dwell)
 		var over := {}
-		for m in _misses(cases, free, free_rest):
+		for m: Variant in _misses(cases, free, free_rest):
 			over[float((m as Array)[0])] = true
 		_ok(not over.is_empty() and float(over.keys().min()) > Delivery.MAX_PAUSE_SCALE,
 			"the control: the curve with no ceiling misses only the cases past it (at %s)" % str(over.keys()))
@@ -44,7 +44,7 @@ func _init() -> void:
 ## seconds) put elsewhere than they say: `[scale, dwell, multiplier, rest, wanted]` each.
 static func _misses(cases: Array, multiplier: Callable, rest: Callable) -> Array:
 	var out: Array = []
-	for c in cases:
+	for c: Variant in cases:
 		var cd: Dictionary = c
 		var scale := float(cd["scale"])
 		var m := float(multiplier.call(scale))

@@ -89,7 +89,7 @@ func _run() -> void:
 	if _fails.is_empty():
 		print("kept_voice_check: ALL OK")
 	else:
-		for f in _fails:
+		for f: Variant in _fails:
 			print("kept_voice_check: FAIL - ", f)
 		print("kept_voice_check: %d FAILED" % _fails.size())
 	VoiceLibrary.maker = Callable()
@@ -147,7 +147,7 @@ func _sig() -> String:
 ## What the host is asked for every sentence of the body, in order.
 func _said() -> Array:
 	var out: Array = []
-	for ch in _ed._build_chunks(BODY):
+	for ch: Variant in _ed._build_chunks(BODY):
 		var s := _c.cfg_of(String((ch as Dictionary).get("speaker", "")))
 		out.append(JSON.stringify(_ed._request_args(s, ch), "", true))
 	return out
@@ -160,7 +160,7 @@ func _own(who: String) -> String:
 func _room_of(who: String) -> Dictionary:
 	var cfg := _c.cfg_of(who)
 	var out := {}
-	for k in VoiceLibrary.ROOM:
+	for k: String in VoiceLibrary.ROOM:
 		out[k] = cfg[k]
 	return out
 
@@ -172,7 +172,7 @@ func _structure() -> void:
 	slot.sort()
 	_ok(keys == slot, "the kept fields and the room are not every field of a cast row (%s against %s)" % [str(keys), str(slot)])
 	_ok(VoiceLibrary.OWN.all(func(k: String) -> bool: return not VoiceLibrary.ROOM.has(k)), "a field is both the voice's and the room's")
-	for k in VoiceLibrary.OWN:
+	for k: String in VoiceLibrary.OWN:
 		if k != "voice":
 			_ok(DocSource.same_value(VoiceLibrary.DEFAULTS[k], ReadingPanel.SLOT_DEFAULTS[k]),
 				"the store's default %s is not the row's" % k)
@@ -319,7 +319,7 @@ func _sample() -> void:
 	_ok(n >= 3 and asked.size() == n and asked.all(func(a: Dictionary) -> bool: return String(a["voice"]) == "kokoro"),
 		"a sample asked the host %d times, not once a sentence (%d) in the kept voice" % [asked.size(), n])
 	var made: Array = []
-	for id in (k._making.get("req", {}) as Dictionary).keys():
+	for id: Variant in (k._making.get("req", {}) as Dictionary).keys():
 		var path := ProjectSettings.globalize_path(ROOT).path_join("said_%d.wav" % int(id))
 		var frames := PackedVector2Array()
 		for i in 6615:
@@ -332,7 +332,7 @@ func _sample() -> void:
 	if k._making.has("task"):
 		k._finish()
 	var at := VoiceLibrary.sample("Sam")
-	_ok(not at.is_empty() and at.get_base_dir() == VoiceLibrary.dir() and Splice.decode_wav(at).size() >= n * 6615,
+	_ok(not at.is_empty() and at.get_base_dir() == VoiceLibrary.shelf.dir() and Splice.decode_wav(at).size() >= n * 6615,
 		"the sample was not written beside the kept voice (%s)" % at)
 	_ok(made.all(func(p: String) -> bool: return not FileAccess.file_exists(p)), "the host's files for a sample were kept")
 	var far := _voice()
@@ -357,6 +357,6 @@ func _ok(cond: bool, msg: String) -> void:
 
 ## The tab's row [param k] moved to [param v] as a hand moves it, in whichever of the cast's forms has it.
 func _dial(k: String, v: float) -> void:
-	for f in _c._slot_forms:
+	for f: Variant in _c._slot_forms:
 		if (f as SchemaForm).rows.has(k):
 			(f as SchemaForm).edit(k, v)

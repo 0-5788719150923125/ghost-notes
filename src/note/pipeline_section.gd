@@ -8,8 +8,8 @@ class_name PipelineSection
 ## ReadingPanel._offer_pipeline]); no card names another, none is told where it stands, and none lists anyone else's
 ## steps.
 ##
-## A card subclasses it, usually as a small inner class over its own methods. The card keeps its own producer and how it
-## ticks it; a section is only what the Pipeline card asks of that.
+## A card hands the one view of it, [MadeSteps]: its steps declared in rows, where each stands said by the card. The card keeps
+## its own producer and how it ticks it; a section is only what the Pipeline card asks of that.
 
 ## Its heading.
 var title := ""

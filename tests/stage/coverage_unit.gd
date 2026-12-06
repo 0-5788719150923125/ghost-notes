@@ -17,8 +17,9 @@ extends "res://tests/unit_case.gd"
 ##   CONTROL: with no limit reached, it cuts from one to the other.
 ## - A TURN IS CUT TO AS ONE: Bo's three short sentences in a row, each shorter than [constant Coverage.LINE_LEAST], are one
 ##   turn, close on Bo (CONTROL: one of them alone changes nothing).
-## - SINGLES: a quick back-and-forth cuts to each speaker, and talk past [constant Coverage.CLOSE_MOST] stays close (CONTROL:
-##   the same talk without singles stays in the home shot); no shot is held less than [constant Coverage.HOLD_SINGLE].
+## - SINGLES: a quick back-and-forth is a two-shot of both (CONTROL: the same talk in longer lines cuts to each speaker); talk
+##   between two past [constant Coverage.CLOSE_MOST_SINGLE] stays close, and in a scene showing three it goes back to the home
+##   shot (CONTROL: the two); no shot is held less than [constant Coverage.HOLD_SINGLE].
 ## - [method Coverage.at] finds the shot up at a moment.
 ##
 ## Run: a unit of tests/stage/stage_units_check.gd (`-- --only=coverage_unit`)
@@ -96,9 +97,21 @@ func _init() -> void:
 	var ons := {}
 	for sh in each:
 		ons[String(sh["on"])] = true
-	_check(ons.has("ann") and ons.has("bo"), "in singles, a quick back-and-forth cuts to each speaker: %s" % str(each))
-	_check(_on_at(Coverage.shots(shown, _talk(3.5, 4.0), 10.0, 60.0, true), 13.0 + 7 * 4.0 + 1.0) == "bo",
-		"and talk past %.0f s stays close" % Coverage.CLOSE_MOST)
+	_check(ons.has("ann" + Coverage.BOTH + "bo") and not ons.has("ann") and not ons.has("bo"),
+		"in singles, a quick back-and-forth is a two-shot of both: %s" % str(each))
+	var each_long := Coverage.shots(shown, _talk(3.5, 4.0), 10.0, 60.0, true)
+	var ons_long := {}
+	for sh in each_long:
+		ons_long[String(sh["on"])] = true
+	_check(ons_long.has("ann") and ons_long.has("bo"), "CONTROL: the same talk in longer lines cuts to each speaker")
+	_check(_on_at(each_long, 13.0 + 7 * 4.0 + 1.0) == "bo",
+		"and talk between two past %.0f s stays close" % Coverage.CLOSE_MOST_SINGLE)
+	var three := Coverage.shots(PackedStringArray(["ann", "bo", "cy"]), _talk(3.5, 4.0), 10.0, 60.0, true)
+	var home := false
+	for i in range(1, three.size()):
+		if String(three[i]["on"]) == "" and float(three[i]["at"]) > 13.0 + Coverage.CLOSE_MOST_SINGLE - 1.0:
+			home = true
+	_check(home, "in a scene showing three, talk past %.0f s goes back to the home shot" % Coverage.CLOSE_MOST_SINGLE)
 	var held := INF
 	for i in range(1, each.size()):
 		held = minf(held, float(each[i]["at"]) - float(each[i - 1]["at"]))

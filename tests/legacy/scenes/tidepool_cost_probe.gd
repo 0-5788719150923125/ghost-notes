@@ -7,12 +7,12 @@ extends Node
 const W := 1920.0
 const H := 1080.0
 const REPS := 8
+const Tidepool := preload("res://src/legacy/scenes/tidepool.gd")
 
 
 func _ready() -> void:
-	var script := load("res://src/legacy/scenes/tidepool.gd")
 	for s in 6:
-		var sc = script.new()
+		var sc := Tidepool.new()
 		sc.init_with_seed(3000 + s, "drift")
 		sc.size = Vector2(W, H)
 
@@ -22,7 +22,7 @@ func _ready() -> void:
 		var cell := maxf(W * over / float(gw - 1), H * over / float(gh - 1))
 
 		# Wave periods, straight off the dispersion relation the field was built with.
-		var wf = sc._wf
+		var wf: WaveField = sc._wf
 		var n: int = wf.count()
 		var slow := 0.0
 		var fast := 1e9
@@ -63,7 +63,7 @@ func _ready() -> void:
 		var ms := float(Time.get_ticks_usec() - t0) / 1000.0 / float(REPS)
 
 	# Per stage, each driven as run() drives it.
-		var job = sc._job
+		var job: Tidepool.PoolJob = sc._job
 		var nn := gw * gh
 		var t_sweep := 0.0
 		var t_cast := 0.0

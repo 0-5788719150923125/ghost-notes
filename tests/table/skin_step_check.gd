@@ -166,7 +166,7 @@ func _face() -> void:
 	var base := Color.html(String(skin.get("color", "#e8e2d6")))
 	var spread := 0.0
 	var raw_spread := 0.0
-	for p in [Vector2i(225, 250), Vector2i(60, 320), Vector2i(390, 320), Vector2i(225, 560)]:
+	for p: Variant in [Vector2i(225, 250), Vector2i(60, 320), Vector2i(390, 320), Vector2i(225, 560)]:
 		var c := ref.get_pixel(p.x, p.y)
 		var r := bare.get_pixel(at.x + p.x, at.y + p.y)
 		spread = maxf(spread, absf(c.get_luminance() - base.get_luminance()))
@@ -375,7 +375,7 @@ func _painter() -> void:
 		"control: its ground is the painting's white, never a gloss: #%s" % pt._ground.to_html(false))
 	var sponge := ""
 	var liner := ""
-	for t in pt._tools:
+	for t: Variant in pt._tools:
 		if String((t as Dictionary)["kind"]) == "sponge" and sponge.is_empty():
 			sponge = String((t as Dictionary)["name"])
 		if String((t as Dictionary)["kind"]) == "brush" \
@@ -451,7 +451,7 @@ func _painter() -> void:
 	var bound := Work.resolve_cues(words, lacts)
 	_ok(String((bound[0] as Dictionary)["name"]) == String((lacts[1] as Dictionary)["name"]),
 		"a cue naming a layer starts the act laying it: %s" % str(bound[0]))
-	for x in lacts:
+	for x: Variant in lacts:
 		(x as Dictionary)["name"] = String((x as Dictionary)["name"]) + "-again"
 	var rebound := Work.resolve_cues(words, lacts)
 	_ok(String((rebound[0] as Dictionary)["name"]) == String((lacts[1] as Dictionary)["name"]) and String(words[0]["name"])
@@ -522,7 +522,7 @@ func _prompts() -> void:
 		"spread": {"positions": [{"name": "the base", "asks": "x", "work": "the base goes on"}]},
 		"painted_design": "\"a face\", painted on \"mask/face\":\n- \"base\" (base): a fill",
 			"fixed_things": "\"mask\" at [0, 6]"}
-	for looks in [0, DecoratorTools.LOOKS]:
+	for looks: Variant in [0, DecoratorTools.LOOKS]:
 		var p := TablePrompts.decorator("Show", "A brief.", plan, 7, surfaces, ["an old face"], looks)
 		_ok(Rules.missing.is_empty() and String(p["prompt"]).contains("left eye") and String(p["prompt"]).contains("an old face"),
 			"the decorator's prompt renders whole (%d looks)" % looks)

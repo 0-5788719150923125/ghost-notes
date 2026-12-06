@@ -60,7 +60,7 @@ func _run() -> void:
 	var unequal := 0
 	var reseeded_same := 0
 	var made := 0
-	for c in configs:
+	for c: Variant in configs:
 		for s in range(1, SEEDS + 1):
 			var doc := _doc(c, s)
 			var json: Variant = c["table"] if c["table"] is Dictionary else null
@@ -99,7 +99,7 @@ func _run() -> void:
 	_ok(held > 0 and others == 0, "...and nothing the plan decides, a jumper's held wash included (%d of 40 changed; %d held)"
 		% [others, held])
 	var elsewhere := 0
-	for c in configs:
+	for c: Variant in configs:
 		var doc := _doc(c, 3)
 		var there := doc.duplicate(true)
 		(there["table"] as Dictionary)["dir"] = DIR.path_join("elsewhere")
@@ -115,8 +115,8 @@ func _run() -> void:
 	var off_plan := 0
 	var written := 0
 	var poses := 0
-	for c in configs:
-		for s in [2, 5]:
+	for c: Variant in configs:
+		for s: Variant in [2, 5]:
 			_write_table(c)
 			subs.document = {"source": c["script"], "title": "Plan Check", "table": _doc(c, s)["table"]}
 			format._key = ""
@@ -132,7 +132,7 @@ func _run() -> void:
 			var have := _snap(format._plan)
 			if have != want:
 				differs += 1
-				for k in want:
+				for k: Variant in want:
 					if have.get(k) != want[k]:
 						print("    %s seed %d: %s differs" % [c["label"], s, k])
 			off_plan += 0 if format._cam.transform.is_equal_approx(format._plan.cam_base) \

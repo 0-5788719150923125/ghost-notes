@@ -14,6 +14,13 @@ class_name Things
 ## `places`, the studio's `places`, ...): the store lays them there as the document is made ([method laid]), and a block keeps
 ## none of them - one an older note kept is handed to its things once ([method take_maps]).
 ##
+## IT KEEPS ITS OWN HISTORY: each [method set_value] (and a block a hand sets, [method take_facet]) is a step - each value it
+## changed, before and after - that Ctrl+Z puts back here, announced as any change is, with no file written and read back
+## ([method steps], [method put_step]; [NoteKept] walks them with the note's other changes, by time). What the store is
+## handed as a note opens or is read again ([method apply], [method take_maps]) is no step. Changes to one value closer together
+## than [constant STEP_QUIET_MS] are one step (a slider dragged), and so are the changes of one frame (a call setting several).
+## A save of the note that changes nothing but what the store keeps is no change of its own ([method held_alone]).
+##
 ## Test: tests/note/things_unit.gd.
 
 ## A value of [param thing]'s set or unset.
@@ -32,8 +39,17 @@ const MAPS := {
 }
 ## The note's own entry.
 const NOTE := "note"
+## Changes to one value closer together than this (ms) are one step.
+const STEP_QUIET_MS := 1200
+## The most steps kept, the oldest let go.
+const STEPS_KEPT := 300
 
 var _set := {}
+## Its steps, oldest first: `{n, at (unix seconds), ms, frame, changes: [{thing, facet, property, before, after}]}`.
+var _steps: Array[Dictionary] = []
+var _step_n := 0
+## Whether the next change may join the newest step (closed by [method settle] and by a step put back).
+var _step_open := false
 
 
 func capture() -> Dictionary:
@@ -56,8 +72,8 @@ func facet_block(thing: String, facet: String) -> Dictionary:
 
 
 ## [param block] taken as all [param thing] sets of facet [param facet] (kept as [method Facets.clean] keeps it), each property
-## that changes announced.
-func take_facet(thing: String, facet: String, block: Dictionary) -> void:
+## that changes announced - and, set [param by_hand] (a hand or an agent placing it, never a block read), a step of its own.
+func take_facet(thing: String, facet: String, block: Dictionary, by_hand := false) -> void:
 	var kept: Dictionary = (Facets.clean({thing: {facet: block}}).get(thing, {}) as Dictionary).get(facet, {})
 	var entry: Dictionary = _set.get(thing, {})
 	var was: Dictionary = entry.get(facet, {})
@@ -70,7 +86,9 @@ func take_facet(thing: String, facet: String, block: Dictionary) -> void:
 	else:
 		_set[thing] = entry
 	for p: String in Facets.properties(facet):
-		if was.get(p) != kept.get(p):
+		if not DataPath.same(was.get(p), kept.get(p)):
+			if by_hand:
+				_record(thing, facet, p, DataPath.copy(was.get(p)), DataPath.copy(kept.get(p)))
 			changed.emit(thing, facet, p)
 
 
@@ -157,17 +175,22 @@ func take_maps(block: String, maps: Dictionary) -> void:
 			var vals: Variant = {fp[1]: m[name]} if fp.size() > 1 else m[name]
 			for p: Variant in vals if vals is Dictionary else {}:
 				if value(String(name), fp[0], String(p)) == null:
-					set_value(String(name), fp[0], String(p), vals[p])
+					_put(String(name), fp[0], String(p), vals[p], false)
 
 
 ## [param thing]'s [param facet] [param property] set to [param v], or unset (null, or the value it is made with: [method
-## Facets.as_made]). "" done, else why not.
+## Facets.as_made]), a step of the store's history. "" done, else why not.
 func set_value(thing: String, facet: String, property: String, v: Variant) -> String:
+	return _put(thing, facet, property, v, true)
+
+
+func _put(thing: String, facet: String, property: String, v: Variant, record: bool) -> String:
 	var why := Facets.wrong(facet, property, v)
 	if not why.is_empty():
 		return why
 	var entry: Dictionary = _set.get(thing, {})
 	var vals: Dictionary = entry.get(facet, {})
+	var before: Variant = DataPath.copy(vals.get(property))
 	if Facets.as_made(facet, property, Facets.held(facet, property, v)):
 		vals.erase(property)
 	else:
@@ -180,6 +203,8 @@ func set_value(thing: String, facet: String, property: String, v: Variant) -> St
 		_set.erase(thing)
 	else:
 		_set[thing] = entry
+	if record and not DataPath.same(before, vals.get(property)):
+		_record(thing, facet, property, before, DataPath.copy(vals.get(property)))
 	changed.emit(thing, facet, property)
 	return ""
 
@@ -191,3 +216,99 @@ func set_field(thing: String, field: String, v: Variant) -> String:
 	if dot < 0:
 		return "%s is no facet's property" % field
 	return set_value(thing, field.left(dot), field.substr(dot + 1), v)
+
+
+# --- its history ----------------------------------------------------------------------------------------------------------
+
+func _record(thing: String, facet: String, property: String, before: Variant, after: Variant) -> void:
+	var now := Time.get_ticks_msec()
+	var frame := Engine.get_process_frames()
+	var change := {"thing": thing, "facet": facet, "property": property, "before": before, "after": after}
+	if _step_open and not _steps.is_empty():
+		var last: Dictionary = _steps.back()
+		var changes: Array = last["changes"]
+		var same := -1
+		for i in changes.size():
+			var c: Dictionary = changes[i]
+			if c["thing"] == thing and c["facet"] == facet and c["property"] == property:
+				same = i
+		if int(last["frame"]) == frame or (same >= 0 and changes.size() == 1 and now - int(last["ms"]) < STEP_QUIET_MS):
+			if same >= 0:
+				(changes[same] as Dictionary)["after"] = after
+			else:
+				changes.append(change)
+			last["ms"] = now
+			last["frame"] = frame
+			return
+	_step_n += 1
+	_steps.append({"n": _step_n, "at": Time.get_unix_time_from_system(), "ms": now, "frame": frame, "changes": [change]})
+	if _steps.size() > STEPS_KEPT:
+		_steps.remove_at(0)
+	_step_open = true
+
+
+## The next change begins a step of its own (before an undo, so the step it takes back is whole).
+func settle() -> void:
+	_step_open = false
+
+
+## Its steps, newest first: `[{n, at, changes: [{thing, facet, property, before, after}]}]`, copies.
+func steps() -> Array:
+	var out: Array = []
+	for i in range(_steps.size() - 1, -1, -1):
+		var st: Dictionary = _steps[i]
+		out.append({"n": st["n"], "at": st["at"], "changes": (st["changes"] as Array).duplicate(true)})
+	return out
+
+
+## Step [param n] ([method steps]) put back: each value it changed to what it was before ([param back]) or after, set as a block
+## read sets it (no step of its own) and announced. "" done, else why not.
+func put_step(n: int, back: bool) -> String:
+	var at := -1
+	for i in _steps.size():
+		if int(_steps[i]["n"]) == n:
+			at = i
+	if at < 0:
+		return "that change is no longer kept"
+	_step_open = false
+	var changes: Array = (_steps[at]["changes"] as Array).duplicate(true)
+	if back:
+		changes.reverse()
+	for c: Variant in changes:
+		var d: Dictionary = c
+		var why := _put(String(d["thing"]), String(d["facet"]), String(d["property"]), d["before"] if back else d["after"], false)
+		if not why.is_empty():
+			return why
+	return ""
+
+
+## Where change [param c] of a step ([method steps]) is, as a note's history says a place: `facet.property` for the note's own,
+## `thing.facet.property` for another thing's.
+static func place_of(c: Dictionary) -> String:
+	var at := "%s.%s" % [c["facet"], c["property"]]
+	return at if String(c["thing"]) == NOTE else "%s.%s" % [c["thing"], at]
+
+
+## [param blocks] (a note's `ghost:` blocks) without what a store keeps: its own block ([constant KEY]) and, in the block named
+## for each facet, the note's values of it (a card that shows the note's facet writes it under the facet's name, [FacetCard]).
+static func unheld(blocks: Dictionary) -> Dictionary:
+	var out := blocks.duplicate(true)
+	out.erase(KEY)
+	for facet: String in Facets.all():
+		var block: Variant = out.get(facet)
+		if block is Dictionary:
+			for p: String in Facets.properties(facet):
+				(block as Dictionary).erase(p)
+	return out
+
+
+## Whether a note's text went from [param before] to [param after] changing only what a store keeps ([method unheld]): its
+## words the same, and its blocks the same without the store's.
+static func held_alone(before: String, after: String) -> bool:
+	if String(FrontMatter.split(before)["body"]).strip_edges() != String(FrontMatter.split(after)["body"]).strip_edges():
+		return false
+	var a := FrontMatter.read_block(before)
+	var b := FrontMatter.read_block(after)
+	if not bool(a["ok"]) or not bool(b["ok"]) or not (a["data"] is Dictionary) or not (b["data"] is Dictionary):
+		return false
+	return DataPath.same(unheld(a["data"]), unheld(b["data"]))

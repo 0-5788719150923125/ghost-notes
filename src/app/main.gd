@@ -378,7 +378,7 @@ func open_note(path: String) -> void:
 	var ws := Components.workspace_of(Components.attached_of(blocks))
 	_note = path
 	Director.reset_show()
-	Films.set_frequency(Films.FREQ_DEFAULT)
+	Settings.write("films", "frequency", null)     # the films' frequency as made
 	match ws:
 		"reading", "table":
 			var section := String((Components.WORKSPACES[ws] as Dictionary)["section"])
@@ -848,10 +848,8 @@ func _frame_rect() -> Rect2:
 
 
 func _process(delta: float) -> void:
-	#Window cuts are noticed here, before anything else can return early: a film window is an ffmpeg
-	#subprocess, and something has to see it exit and promote its output. This is the only `_process`
-	#that is always running.
-	Films.pump()
+	# Pictures and agents' jobs are noticed here, before anything else can return early: this is the only `_process` that is
+	# always running.
 	Illustrations.pump()
 	# ...and every other agent's writing and painting (the Table mode's episodes).
 	AgentJobs.pump()

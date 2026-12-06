@@ -144,7 +144,7 @@ func _pictures() -> void:
 	var sections := {"the library": [lib, "kept:boxy camera"], "a part's makes": [shelf, "own"],
 		"a desk's things": [desk_things, "desk:mug"],
 		"the Dispatch desk's shelf": [desk, "role:mug"]}
-	for what in sections:
+	for what: Variant in sections:
 		var sec: PropSection = sections[what][0]
 		var key := String(sections[what][1])
 		var p := sec.prop_of(key)
@@ -152,14 +152,14 @@ func _pictures() -> void:
 		_ok(sec.pictures_from() != null and not p.is_empty() and asked.size() == 1 and String(asked[0][0]) == String(p["hash"])
 			and asked[0][1] == p["thing"], "%s asks for its prop's picture as its prop is (%s)" % [what, str(asked.size())])
 	_ok(DispatchProps.DeskDraws.new(desk).pictures_from() == null, "control: a section with no pictures of its own asks for none")
-	for sec in [lib, desk_things, desk]:
+	for sec: Variant in [lib, desk_things, desk]:
 		(sec as Object).call("settle")
 
 
 ## [param parts] with every face taken out, their groups' too.
 func _without_faces(parts: Array) -> Array:
 	var out: Array = []
-	for p in parts:
+	for p: Variant in parts:
 		if p is Dictionary and String((p as Dictionary).get("shape", "")) == "face":
 			continue
 		if p is Dictionary and (p as Dictionary).get("parts") is Array:

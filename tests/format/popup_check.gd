@@ -118,9 +118,9 @@ func _clear() -> void:
 	var under_control := 0
 	while seed < 60:
 		var look := DeskLook.of(seed, {"things": ["books", "eraser", "pencil", "clips", "ruler", "cards"], "mood": "lamplight"})
-		for told in [{"clear": clear}, {}]:
+		for told: Dictionary in [{"clear": clear}, {}]:
 			var got := DeskLook.generate({"look": look, "seed": seed}, told)
-			for t in got["things"]:
+			for t: Variant in got["things"]:
 				var n: Node3D = (t as Dictionary)["made"]["node"]
 				if clear.size() == 2 and absf(n.position.x) < float(clear[0]) and absf(n.position.z) < float(clear[1]):
 					if told.is_empty():
@@ -156,14 +156,14 @@ func _layout() -> void:
 	var floor_spans: Array = []
 	for side in 2:
 		printed_first += ((lay.pages[side] as Dictionary)["images"] as Array).size()
-		for im in (lay.pages[2 + side] as Dictionary)["images"]:
+		for im: Variant in (lay.pages[2 + side] as Dictionary)["images"]:
 			floor_spans.append(int((im as Dictionary).get("span", -1)))
 	_ok(printed_first == 0, "the scenery is printed flat on the page")
 	_ok(floor_spans == [0, 1], "the floor does not lie across both pages: %s" % str(floor_spans))
 	_ok(String(lay.cover.get("prompt", "")) == "a paper town on a hill", "the cover is not the book's cover: %s" % str(lay.cover))
 	var titled := false
-	for pg in lay.pages:
-		for l in (pg as Dictionary)["labels"]:
+	for pg: Variant in lay.pages:
+		for l: Variant in (pg as Dictionary)["labels"]:
 			titled = titled or String((l as Dictionary).get("text", "")).contains("Paper Town")
 	_ok(not titled and lay.words.size() > 1 and String(lay.words[0]["text"]) == "The" and String(lay.words[1]["text"]) == "first"
 		and int(lay.words[0]["page"]) == 0, "the title is printed on a spread, or comes before the story's first words: %s"
@@ -174,7 +174,7 @@ func _layout() -> void:
 	var outside := 0
 	var short_pages := {}
 	var back_words := 0
-	for w in lay.words:
+	for w: Variant in lay.words:
 		var r: Rect2 = w["rect"]
 		var page := int(w["page"])
 		if page < lay.back_from * 2 and r.position.y < top - 2.0:
@@ -211,7 +211,7 @@ func _layout() -> void:
 	var tight := PopupLayout.new()
 	tight.build(split_doc, func(_k: String) -> Vector2: return Vector2.ZERO)
 	var tight_pages := {}
-	for w in tight.words:
+	for w: Variant in tight.words:
 		tight_pages[int(w["page"])] = true
 	_ok(tight.spreads() == 1 and tight_pages.keys().size() == 2,
 		"a scene that fits a spread spills onto another, split where the right page cannot hold the rest (%d spreads)"
@@ -220,7 +220,7 @@ func _layout() -> void:
 	var novel := BookLayout.new()
 	novel.build(DOC, func(_k: String) -> Vector2: return Vector2.ZERO)
 	var novel_above := 0
-	for w in novel.words:
+	for w: Variant in novel.words:
 		if (w["rect"] as Rect2).position.y < top - 2.0:
 			novel_above += 1
 	_ok(novel_above > 0, "control: a novel's layout sets nothing above the pop-up's band, so the check above holds nothing")
@@ -317,7 +317,7 @@ func _leaf_cut() -> void:
 		even.append(BoundBookPart.CURL_INTO * float(i) / float(cuts.size() - 1))
 	var worst := 0.0
 	var control := 0.0
-	for tall in [BoundBookPart.STACK_LEAST * 0.5, BoundBookPart.STACK_GROWS * 0.5, BoundBookPart.STACK_GROWS]:
+	for tall: Variant in [BoundBookPart.STACK_LEAST * 0.5, BoundBookPart.STACK_GROWS * 0.5, BoundBookPart.STACK_GROWS]:
 		worst = maxf(worst, _strays(cuts, tall))
 		control = maxf(control, _strays(even, tall))
 	_ok(cuts.size() > 8 and worst < BoundBookPart.LEAF_NEAR * 0.5 and control > BoundBookPart.LEAF_NEAR,
@@ -363,7 +363,7 @@ func _long_scene() -> void:
 	lay.build(doc, func(_k: String) -> Vector2: return Vector2.ZERO)
 	var fs := {}
 	var last_spread := -1
-	for w in lay.words:
+	for w: Variant in lay.words:
 		last_spread = maxi(last_spread, int(w["page"]) / 2)
 		fs[int(w["fs"])] = true
 	_ok(lay.spreads() == 2 and last_spread == 1 and fs.keys().any(func(f: int) -> bool: return f < PopupLayout.POPUP_FS)
@@ -378,7 +378,7 @@ func _long_scene() -> void:
 	noted.build("<!-- popup: a lighthouse -->\n\nA short first scene.\n\n<!-- popup: a fishing boat -->\n\n%s" % cited,
 		func(_k: String) -> Vector2: return Vector2.ZERO)
 	var noted_last := -1
-	for w in noted.words:
+	for w: Variant in noted.words:
 		noted_last = maxi(noted_last, int(w["page"]) / 2)
 	_ok(noted.spreads() == 2 and noted_last == 1,
 		"a long scene with footnotes spills past its own spread (%d spreads, its words to spread %d)" % [noted.spreads(),
@@ -433,8 +433,8 @@ func _footprints() -> void:
 		{"folds": [0.2, 0.4, 0.6, 0.8], "turns": [30.0, -30.0, 30.0, -30.0, 30.0], "at": 2},
 			{"folds": [0.5], "turns": [-6.0, 6.0], "at": 1}]
 	var bad := 0
-	for shape in shapes:
-		for z in [-0.4, -0.1, 0.12]:
+	for shape: Variant in shapes:
+		for z: Variant in [-0.4, -0.1, 0.12]:
 			var fp := PopupPart.footprint((shape as Dictionary).merged({"z": z, "height": 5.0}), 1.6, words_z)
 			var h := float(fp["height"])
 			for p in (fp["feet"] as PackedVector2Array):
@@ -443,8 +443,8 @@ func _footprints() -> void:
 					bad += 1
 	_ok(bad == 0, "%d feet of pieces asked too tall stand outside the page, on the words, or fold out past the page" % bad)
 	# every default slot stands its V whole, in front of the scenery
-	for n in PopupPart.SLOTS:
-		for sl in PopupPart.SLOTS[n]:
+	for n: Variant in PopupPart.SLOTS:
+		for sl: Variant in PopupPart.SLOTS[n]:
 			var fp := PopupPart.footprint(PopupPart.V.merged({"z": sl[0], "height": sl[1]}), 1.0, words_z)
 			_ok(is_equal_approx(float(fp["height"]), float(sl[1])) and (fp["feet"] as PackedVector2Array)[0].y
 				> float(PopupPart.SCENERY["z"]),
@@ -501,7 +501,7 @@ func _timing() -> void:
 ## the camera's pull-out before and the scene stood after (control: a book told no straying turns every leaf alike).
 func _turns() -> void:
 	var rows := {}
-	for p in (JSON.parse_string(FileAccess.get_file_as_string("res://data/formats/popup.json")) as Dictionary)["parts"]:
+	for p: Variant in (JSON.parse_string(FileAccess.get_file_as_string("res://data/formats/popup.json")) as Dictionary)["parts"]:
 		if String((p as Dictionary).get("part", "")) == "bound_book":
 			rows = (p as Dictionary).get("settings", {})
 	var secs := float(rows.get("turn_secs", 0.0))
@@ -531,7 +531,7 @@ func _turns() -> void:
 func _guide() -> void:
 	var asked := Format.pictures_of("popup", DOC)
 	var placements: Array = []
-	for im in asked:
+	for im: Variant in asked:
 		placements.append(String((im as Dictionary)["placement"]))
 	_ok(placements.count("spread") == 1 and placements.count("popup") == 6 and placements.count("cover") == 1
 		and placements.count("floor") == 1 and placements.count("brief") == 0,
@@ -625,7 +625,7 @@ func _proportions() -> void:
 		PopupPart.V.merged({"kind": "person", "z": -0.55, "x": -0.3})]
 	var aspects := PackedFloat32Array([0.4, 3.2, 1.2, 1.5, 0.4])
 	var asks := PackedFloat32Array()
-	for pc in pieces:
+	for pc: Variant in pieces:
 		asks.append(PopupDesign.asked_height(design, entry, pc))
 	var h := PopupPart.stood_heights(pieces, asks, aspects, words_z)
 	_ok(absf(h[0] - h[1]) < 1e-5 and h[3] < h[0] and h[0] < h[2] and h[4] < h[0] and h[1] < asks[1],
@@ -649,7 +649,7 @@ func _proportions() -> void:
 		stood_then.append(float(PopupPart.footprint(old["spreads"][0]["pieces"][i], PopupDesign.SHAPE, words_z)["height"]))
 		stood_now.append(PopupDesign.asked_height(now, e, e["pieces"][i]))
 	_ok(absf(float(stood_then[0]) - float(stood_now[0])) < 1e-3 and absf(float(stood_then[1]) - float(stood_now[1])) < 1e-3
-		and not (e["pieces"][0] as Dictionary).has("height") and old["spreads"][0]["pieces"][0].has("height")
+		and not (e["pieces"][0] as Dictionary).has("height") and (old["spreads"][0]["pieces"][0] as Dictionary).has("height")
 		and PopupDesign.migrated(now) == now,
 		"a design of heights does not keep its shape read as one of sizes, or is changed in place: %s, %s" % [str(stood_then),
 			str(stood_now)])
@@ -664,7 +664,7 @@ func _proportions() -> void:
 ## painted to its edges is not plain. The control: a plate over the whole board lies under the title and the author.
 func _cover() -> void:
 	var fields := {}
-	for k in ["cover_margin", "cover_most"]:
+	for k: Variant in ["cover_margin", "cover_most"]:
 		fields[k] = float(FormatPart.default_of("bound_book", k))
 	_ok(float(fields["cover_margin"]) > 0.0 and float(fields["cover_most"]) < 1.0,
 		"the cover's settings are not rows of the bound book: %s" % str(fields))
@@ -708,11 +708,12 @@ func _cover() -> void:
 	var most := float(fields["cover_most"])
 	var bad := PackedStringArray()
 	var cases := 0
-	for size in [Vector2(1100, 1500), Vector2(1100, 700), Vector2(1100, 1100)]:
-		for shape in [Vector2(1024, 1536), Vector2(1536, 1024), Vector2(1024, 1024), Vector2(400, 2000), Vector2(2400, 300)]:
-			for seen in [whole, small]:
-				for scale in [1.0, 0.6, 0.1, 3.0]:
-					for shift in [Vector2.ZERO, Vector2(-1, -1), Vector2(1, 1), Vector2(5, -5)]:
+	for size: Variant in [Vector2(1100, 1500), Vector2(1100, 700), Vector2(1100, 1100)]:
+		for shape: Variant in [Vector2(1024, 1536), Vector2(1536, 1024), Vector2(1024, 1024), Vector2(400, 2000),
+			Vector2(2400, 300)]:
+			for seen: Variant in [whole, small]:
+				for scale: Variant in [1.0, 0.6, 0.1, 3.0]:
+					for shift: Variant in [Vector2.ZERO, Vector2(-1, -1), Vector2(1, 1), Vector2(5, -5)]:
 						var p := BoundBookPart.cover_plan(size, shape, seen, most, scale, shift)
 						cases += 1
 						var why := _cover_wrong(p, shape)

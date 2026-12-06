@@ -94,7 +94,7 @@ func _own_names() -> Dictionary:
 	for n: Variant in cast.deliveries:
 		if not DeliveryBank.is_named(String(n)):
 			out[String(n)] = true
-	for e: Variant in DeliveryLibrary.entries():
+	for e: Variant in DeliveryLibrary.shelf.entries():
 		if not DeliveryBank.is_named(String((e as Dictionary)["name"])):
 			out[String((e as Dictionary)["name"])] = true
 	return out
@@ -108,7 +108,7 @@ func said_as(name: String) -> Dictionary:
 		var s := DeliveryLibrary.versions.now(cast.delivery_folder(name))
 		if not s.is_empty():
 			return {"spec": s, "from": "tuned"}
-	var kept := DeliveryLibrary.find(name)
+	var kept := DeliveryLibrary.shelf.find(name)
 	if not kept.is_empty():
 		return {"spec": (kept["spec"] as Dictionary).duplicate(true), "from": "kept"}
 	if DeliveryBank.is_named(name):
@@ -299,7 +299,7 @@ func _picked(name: String) -> void:
 	if n.is_empty():
 		n = "new delivery"
 		var k := 2
-		while cast.deliveries.has(n) or not DeliveryLibrary.find(n).is_empty():
+		while cast.deliveries.has(n) or not DeliveryLibrary.shelf.find(n).is_empty():
 			n = "new delivery %d" % k
 			k += 1
 	if not cast.deliveries.has(n):

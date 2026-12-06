@@ -1,9 +1,10 @@
 extends RefCounted
 class_name SynthPlayer
 
-## SynthPlayer - a sound made as the show plays, kept a little ahead of it in a player of its own (the one synthesizer's, the
-## hands' sounds): the show's time handed each tick ([method tick]), the sound begun again where the show jumped, held where it is
-## while the show stands still ([StillClock]), and the next samples asked of its maker as the player has room for them.
+## SynthPlayer - a sound made as the show plays, kept a little ahead of it in a player of its own on the mixer's track for what
+## the show makes ([Mixer]: the one synthesizer's, the hands' sounds): the show's time handed each tick ([method tick]), the sound
+## begun again where the show jumped, held where it is while the show stands still ([StillClock]), and the next samples asked of
+## its maker as the player has room for them.
 ##
 ## Its maker is three callables: [member made_to] (the show time of the next sample made, NAN before any), [member restart]
 ## (begin again at a show time) and [member make] (the next n samples, stereo, its clock going on with them).
@@ -28,13 +29,7 @@ var _pb: AudioStreamGeneratorPlayback = null
 ## again where the show jumped and held where it is while the show stands still.
 func tick(t: float, host: Node) -> void:
 	if player == null:
-		var gen := AudioStreamGenerator.new()
-		gen.mix_rate = rate
-		gen.buffer_length = buffer
-		player = AudioStreamPlayer.new()
-		player.name = name
-		player.stream = gen
-		host.add_child(player)
+		player = Mixer.player(&"made", host, Mixer.generator(rate, buffer), name)
 	if still.still(t):
 		player.stream_paused = true
 		return

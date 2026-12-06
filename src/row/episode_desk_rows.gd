@@ -9,14 +9,19 @@ class_name EpisodeDeskRows
 ##
 ## WHAT IS ON THE DESK IS EACH EPISODE'S OWN ([EpisodeOwn], the format's `episode_own`), how each thing is turned, placed and
 ## sized with it: a new episode begins with the desk of the one before, its number with it; a thing a role plays that was carried
-## unlocked is designed anew by an agent on Generate (its [method pipeline] section, [RoleDesign]), and the make it designs plays
-## it in this episode, laid out by the desk again.
+## unlocked is designed anew by an agent on Generate (its steps on the Pipeline card, [constant STEPS], [RoleDesign]), and the
+## make it designs plays it in this episode, laid out by the desk again.
 
 ## Its format, by key in [constant Format.REGISTRY].
 const FORMAT_KEY := "desk"
+## Its steps on the note's Pipeline card ([MadeSteps]): another make of each thing carried unlocked from the episode before.
+const STEPS := {
+	"thing:K": {"label": "Thing", "blurb": "A thing carried unlocked from the episode before, designed anew for this one.",
+		"group": "Things", "each": "to_replace", "rules": "table/prop_designer", "again": "another", "by": "prop designer"},
+}
 var _desk: DeskRows
 var _panel: ReadingPanel = null
-var _section: Section = null
+var _section: MadeSteps = null
 var _title := ""                 # the note's title, the show its designer is told of
 var _errors := {}                # kind -> why its design failed
 
@@ -49,7 +54,7 @@ func _episode_seed() -> int:
 ## What it hands the note's Pipeline card: another make of each thing carried unlocked from the episode before.
 func pipeline() -> PipelineSection:
 	if _section == null:
-		_section = Section.new(self)
+		_section = MadeSteps.of("The desk", STEPS, self)
 	return _section
 
 
@@ -89,58 +94,28 @@ func design(kind: String) -> void:
 	_desk.set_make(kind, {"kept": String(got["name"])})
 
 
-class Section extends PipelineSection:
-	var card: EpisodeDeskRows
+# --- the steps' maker: what [MadeSteps] asks -------------------------------------------------------------------------------
 
-	func _init(c: EpisodeDeskRows) -> void:
-		card = c
-		owner = c
-		title = "The desk"
+func step_row(step: String, r: PipelineRow) -> void:
+	var kind := step.trim_prefix("thing:")
+	r.label = String((PropMakes.ROLES[kind] as Dictionary)["label"])
+	var running: Dictionary = RoleDesign.running.get(_design_key(kind), {})
+	if not running.is_empty():
+		r.state = "running"
+		r.said = String(running.get("line", ""))
+	elif _errors.has(kind):
+		r.state = "failed"
+		r.said = String(_errors[kind])
+	else:
+		r.state = "missing"
+		r.said = "from episode #%s, unlocked: Generate designs another for this episode (lock it on the Props card to keep it)" \
+			% _desk.parts().carried_from()
 
-	func shown() -> bool:
-		return not card.to_replace().is_empty()
 
-	func rows() -> Array:
-		var out: Array = []
-		for k: Variant in card.to_replace():
-			var kind := String(k)
-			var r := PipelineRow.new()
-			r.key = "thing:" + kind
-			r.group = "Things"
-			r.label = String((PropMakes.ROLES[kind] as Dictionary)["label"])
-			var running: Dictionary = RoleDesign.running.get(card._design_key(kind), {})
-			if not running.is_empty():
-				r.state = "running"
-				r.said = String(running.get("line", ""))
-			elif card._errors.has(kind):
-				r.state = "failed"
-				r.said = String(card._errors[kind])
-			else:
-				r.state = "missing"
-				r.said = "from episode #%s, unlocked: Generate designs another for this episode (lock it on the Props card to keep it)" \
-					% card._desk.parts().carried_from()
-			r.again = Rules.job("table/prop_designer", "another")
-			r.open = running.is_empty()
-			r.redo = func() -> void: card.design(kind)
-			out.append(r)
-		return out
+func step_redo(step: String) -> void:
+	design(step.trim_prefix("thing:"))
 
-	func line() -> String:
-		var n := card.to_replace().size()
-		return "%d thing%s unlocked from the episode before, to design again" % [n, "" if n == 1 else "s"]
 
-	func make() -> void:
-		for k: Variant in card.to_replace():
-			card.design(String(k))
-
-	func make_tip() -> String:
-		return "Design another of each thing unlocked from the episode before, each by an agent."
-
-	func busy() -> bool:
-		for k: Variant in card.to_replace():
-			if RoleDesign.running.has(card._design_key(String(k))):
-				return true
-		return false
-
-	func missing() -> bool:
-		return not card.to_replace().is_empty()
+func made_line() -> String:
+	var n := to_replace().size()
+	return "%d thing%s unlocked from the episode before, to design again" % [n, "" if n == 1 else "s"]

@@ -25,8 +25,8 @@ func _init() -> void:
 	var text := f.get_as_text()
 	f.close()
 	var freq := {}
-	for sentence in Phonemes_.parse(text):
-		for w in sentence:
+	for sentence: Variant in Phonemes_.parse(text):
+		for w: Variant in sentence:
 			var key := String(w.text)
 			if key.is_empty():
 				continue
@@ -34,13 +34,13 @@ func _init() -> void:
 				freq[key] = {"n": 0, "phones": w.phones}
 			freq[key].n += 1
 	var words: Array = freq.keys()
-	words.sort_custom(func(a, b): return freq[a].n > freq[b].n)
+	words.sort_custom(func(a: Variant, b: Variant) -> bool: return freq[a].n > freq[b].n)
 	var total := 0
-	for k in words:
+	for k: Variant in words:
 		total += int(freq[k].n)
 	print("%d tokens, %d types" % [total, words.size()])
 	var shown := 0
-	for k in words:
+	for k: Variant in words:
 		if shown >= limit:
 			break
 		print("%5d  %-16s %s" % [freq[k].n, k, " ".join(PackedStringArray(freq[k].phones))])

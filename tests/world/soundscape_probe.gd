@@ -46,7 +46,7 @@ func _init() -> void:
 	var ignore := FileAccess.open(out_dir.path_join(".gdignore"), FileAccess.WRITE)
 	if ignore != null:
 		ignore.close()
-	for name in PLACES:
+	for name: Variant in PLACES:
 		var p: Dictionary = PLACES[name]
 		var table := {"sound": p["sound"]}
 		if not (p["wind"] as Dictionary).is_empty():

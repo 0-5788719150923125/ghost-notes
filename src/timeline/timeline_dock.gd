@@ -33,7 +33,10 @@ signal closed
 signal sought(t: float)
 
 ## The Timeline shown.
-var timeline: Dictionary = {}
+var timeline: Dictionary = {}:
+	set(v):
+		timeline = v
+		TimelineList.tell(self)
 ## Its heading.
 var title := "Timeline"
 ## The group picked, -1 for none.
@@ -74,6 +77,7 @@ var _said: Label
 func _ready() -> void:
 	layer = 110
 	add_to_group(GROUP)
+	TimelineList.tell(self)
 	_build()
 	_place()
 	get_viewport().size_changed.connect(_place)
@@ -107,24 +111,9 @@ func _process(_delta: float) -> void:
 		_groups.queue_redraw()
 
 
-## Every item in the order it comes ([TimelineList]): each group, then its items - `{label, at (seconds of the timeline), kind
-## ("group", "span" or "flag"), group, item}`.
+## Every item in the order it comes ([method TimelineList.items_of]).
 func timeline_items() -> Array:
-	var out: Array = []
-	var groups: Array = timeline.get("groups", [])
-	for gi in groups.size():
-		var g: Dictionary = groups[gi]
-		out.append({"label": String(g["label"]), "at": float(g["start"]), "kind": "group", "group": gi})
-		var its: Array = []
-		for l: Variant in g["lanes"]:
-			for it: Variant in (l as Dictionary)["items"]:
-				its.append(it)
-		its.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
-		for it: Variant in its:
-			out.append({"label": String((it as Dictionary).get("label", "")), "at": float(g["start"])
-				+ float((it as Dictionary)["at"]),
-				"kind": String((it as Dictionary)["kind"]), "group": gi, "item": it})
-	return out
+	return TimelineList.items_of(timeline)
 
 
 ## Row [param i] of [method timeline_items] pressed: its group picked, it shown in the inspector, and the show moved to it.
@@ -143,6 +132,7 @@ func pick_item(i: int) -> void:
 
 func _exit_tree() -> void:
 	BottomDock.leave(self, CLAIM)
+	TimelineList.tell(self)
 
 
 ## Show [param tl], called [param heading]: its first group picked.

@@ -53,7 +53,7 @@ func _ready() -> void:
 	var ref_file := _out.path_join(SongBake.REFERENCE)
 	if _block.has("reference") and (_args.has("read") or not FileAccess.file_exists(ref_file)):
 		var lines: Array = []
-		for l in Lyrics.lines_of(Lyrics.parse(_words)):
+		for l: Variant in Lyrics.lines_of(Lyrics.parse(_words)):
 			lines.append({"text": l["text"]})
 		_bake.analyze(String(_block["reference"]["path"]), lines, _out)
 	else:
@@ -66,14 +66,14 @@ func _compose_and_bake() -> void:
 	print("sound_bake_probe: %.1f BPM, %s, %d bars, %.1f s" % [float(score["tempo"]),
 		MusicTheory.key_name(int(score["key"]["tonic"]), String(score["key"]["scale"])), int(score["bars"]),
 			float(score["length"])])
-	for s in score["sections"]:
+	for s: Variant in score["sections"]:
 		print("  %-8s bars %3d-%3d" % [String(s["label"]), int(s["bar"]), int(s["bar"]) + int(s["bars"]) - 1])
 	var phrases: Array = Composer.voice_of(score).get("phrases", [])
-	for p in phrases:
+	for p: Variant in phrases:
 		var notes := PackedStringArray()
-		for w in p["words"]:
+		for w: Variant in p["words"]:
 			var ms := PackedStringArray()
-			for n in w["notes"]:
+			for n: Variant in w["notes"]:
 				ms.append(MusicTheory.NAMES[posmod(int(n["midi"]), 12)] + str(floori(int(n["midi"]) / 12.0) - 1))
 			notes.append("%s(%s)" % [String(w["text"]), "-".join(ms)])
 		print("  bar %3d  %s" % [int(p["bar"]), " ".join(notes)])

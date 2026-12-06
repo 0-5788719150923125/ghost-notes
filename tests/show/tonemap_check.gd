@@ -41,7 +41,7 @@ func _run() -> void:
 		get_tree().quit(0)
 		return
 	print("tonemap_check: %d FAILURE(S)" % _fails.size())
-	for f in _fails:
+	for f: Variant in _fails:
 		print("   ", f)
 	get_tree().quit(1)
 
@@ -60,11 +60,11 @@ func _filmic() -> void:
 		and is_equal_approx(env.tonemap_white, 1.0) and is_equal_approx(env.adjustment_contrast, 1.0)
 		and is_equal_approx(env.adjustment_saturation, 1.0) and env.adjustment_enabled,
 		"Filmic's preset, nothing adjusted: Filmic at the set's own exposure, white, contrast and saturation 1")
-	for key in Tonemaps.REGISTRY:
+	for key: Variant in Tonemaps.REGISTRY:
 		var row: Dictionary = Tonemaps.REGISTRY[key]
 		_ok(not String(row.get("label", "")).is_empty() and not String(row.get("blurb", "")).is_empty() and row.has("mode"),
 			"'%s' has a label, a blurb and a mode" % key)
-	for name in Tonemaps.ADJUSTMENTS:
+	for name: Variant in Tonemaps.ADJUSTMENTS:
 		var a: Dictionary = Tonemaps.ADJUSTMENTS[name]
 		_ok(float(a["min"]) <= float(a["default"]) and float(a["default"]) <= float(a["max"]), "'%s' is neutral inside its range"
 			% name)
@@ -99,7 +99,7 @@ func _kept() -> void:
 		and is_equal_approx(float(Director.tonemap_adjustments()["contrast"]), 1.1), "back to AgX, its own are there")
 	Director.set_tonemap_adjust("saturation", 9.0)
 	_ok(is_equal_approx(float(Director.tonemap_adjustments()["saturation"]), 1.5), "out of range is held to it")
-	for n in Tonemaps.ADJUSTMENTS:
+	for n: Variant in Tonemaps.ADJUSTMENTS:
 		Director.set_tonemap_adjust(n, Tonemaps.neutral(n))
 	_ok(not Director.tonemap_adjust.has("agx"), "put back at its preset, it is forgotten")
 	Director.set_tonemap_adjust("exposure", 0.5)

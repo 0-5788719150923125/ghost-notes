@@ -17,6 +17,10 @@ extends "res://tests/unit_ok_case.gd"
 ## across both, redo forward, and a change of either after an undo drops the redo. A note closed takes its steps with it and,
 ## opened again, brings its saves back as steps among the settings' by time. The control: the same timeline without its times,
 ## the note's save from before is taken after the setting and undone first.
+##
+## The things' store's own steps: a step of the store is a change itself, and a save that changed only what the store keeps
+## (`quiet`) is no step, yet the state a later save's undo puts back; a quiet save after an undo drops no redo. The control: the
+## same saves not quiet are steps, the store's change undone by writing the note back.
 
 var _clock := 0.0
 var _all: Array = []        # every entry, oldest first
@@ -107,7 +111,51 @@ func _run() -> void:
 		"the control: a putting back not handed to undone as the cursor's own is a change, and drops the redo")
 	_merged(true)
 	_merged(false)
+	_quiet(true)
+	_quiet(false)
 	quit(0 if _fails == 0 else 1)
+
+
+## A step of the things' store and the note's saves around it, the saves of its change alone [param quiet] (the control: not).
+func _quiet(quiet: bool) -> void:
+	print("-- the store's own steps" + ("" if quiet else " (the control: no quiet saves)"))
+	_all = []
+	_clock = 300.0
+	_timed = true
+	var c := UndoCursor.new()
+	var n0 := _save("note", "as it was first kept")
+	_ok(c.take(_listed()) == 0, "the note as it opened is no step")
+	var s1 := _store_step("look.noir 0.2 → 0.4")
+	var q1 := _save("note", "look.noir 0.2 → 0.4", quiet)
+	var n1 := _save("note", "the words, 3 more")
+	if not quiet:
+		_ok(c.take(_listed()) == 3 and String(c.undo_step()["put"]) == q1,
+			"the control: a save of the store's change alone is a step, its undo writing the note back (%s)" % str(c.counts()))
+		return
+	_ok(c.take(_listed()) == 2 and c.counts() == Vector2i(2, 0),
+		"the store's step is a change, its save no step, the words' save one (%s)" % str(c.counts()))
+	var u := c.undo_step()
+	_ok(String(u["put"]) == q1, "the words' undo puts back the quiet save before it, the store's change kept in it")
+	_save("note", "the words, 3 fewer")
+	c.undone(_listed())
+	u = c.undo_step()
+	_ok(String(u["put"]) == s1 and bool(u.get("replaced", false)) == false and String(u["undid"]).contains("0.4 → 0.2"),
+		"the store's change is undone by its own step: %s" % String(u["undid"]))
+	c.undone(_listed())
+	_save("note", "look.noir 0.4 → 0.2", true)
+	_ok(c.take(_listed()) == 0 and c.counts() == Vector2i(0, 2) and String(c.redo_step()["put"]) == s1,
+		"a quiet save after it drops no redo, and redo makes the store's change again first")
+	_ok(not n0.is_empty() and not n1.is_empty(), "every entry has an id")
+
+
+## A step of the things' store, as [NoteKept] lists it: a change itself. Its id.
+func _store_step(said: String) -> String:
+	_clock += 1.0
+	var id := "things/%d" % int(_clock)
+	var parts := said.split(" ")
+	_all.append({"id": id, "store": "things", "group": "things", "said": said, "where": "The things", "change": true,
+		"undid": "%s %s → %s" % [parts[0], parts[3], parts[1]], "redid": said, "at": _clock})
+	return id
 
 
 ## The settings' steps and a note's saves on one timeline, each entry at its time ([param timed]; the control, none at all).
@@ -137,8 +185,9 @@ func _merged(timed: bool) -> void:
 		if String(u["store"]) == "note":
 			_save("note", "as it was")        # what putting a save back keeps
 		c.undone(_listed())
-	_ok(order[0].begins_with(s2) and order[0].contains("4 → 2") and order[1] == n1 and order[2].begins_with(s1)
-		and order[2].contains("2.0 → 1.0") and order[3] == n0 and c.undo_step().is_empty(),
+	_ok(String(order[0]).begins_with(s2) and String(order[0]).contains("4 → 2") and order[1] == n1
+		and String(order[2]).begins_with(s1) and String(order[2]).contains("2.0 → 1.0") and order[3] == n0
+			and c.undo_step().is_empty(),
 		"undo walks back newest first across both, a setting's said as it went back: %s" % str(order))
 	order = []
 	for i in 4:
@@ -167,12 +216,13 @@ func _merged(timed: bool) -> void:
 		+ "first (%d steps)" % c.counts().x)
 
 
-## A save of [param store] ("note" or "board"): a state after a change. Its id.
-func _save(store: String, said: String) -> String:
+## A save of [param store] ("note" or "board"): a state after a change, or ([param quiet]) one whose change the things' store
+## holds as a step. Its id.
+func _save(store: String, said: String, quiet := false) -> String:
 	_clock += 1.0
 	var id := "%s/%d" % [store, int(_clock)]
 	_all.append({"id": id, "store": store, "group": store, "said": said, "where": store, "replaced": false,
-		"at": _clock if _timed else 0.0})
+		"at": _clock if _timed else 0.0, "quiet": quiet})
 	return id
 
 
