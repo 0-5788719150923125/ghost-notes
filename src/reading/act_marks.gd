@@ -8,9 +8,9 @@ class_name ActMarks
 ## An act is a mark, `<!-- VERB: words -->` ([constant VerbLaws.VERBS]), on a line of its own or inside a paragraph (there
 ## it comes where it is written). Its words, split at commas, in any order: a thing ([HandsPart] `things`), a side
 ## ([constant VerbLaws.SIDES]), a hand ([constant VerbLaws.HANDS]), a number of seconds, paces ([constant VerbLaws.PACES]),
-## a pressure, a pattern, a tool (nails, fingertips) and `alone` - and how it is heard: a level (`-6 dB`) and a muffle ([constant
-## MUFFLES], `muffled 0.3`), which change its sound as it plays and never what the hands do. A word it does not know is named
-## ([method parse]'s `unknown`), never guessed at.
+## a pressure and how it goes over the act ([constant VerbLaws.PRESS_WAYS]), a pattern, a tool (nails, fingertips) and `alone` -
+## and how it is heard: a level (`-6 dB`) and a muffle ([constant MUFFLES], `muffled 0.3`), which change its sound as it plays and
+## never what the hands do. A word it does not know is named ([method parse]'s `unknown`), never guessed at.
 ##
 ## AN ACT GOES ON UNDER THE WORDS until it ends: at its closing mark (`<!-- /VERB -->`, or `<!-- /VERB: left hand -->` where both
 ## hands do it), after its seconds where it names a number, when another act takes its hand, or at the end of the script. The
@@ -43,6 +43,12 @@ var hands: Dictionary = {}
 
 func _init(set_hands: Dictionary = {}) -> void:
 	hands = set_hands
+
+
+## Thing [param thing]'s row of [member hands] ({} where it has no such thing).
+func row_of(thing: String) -> Dictionary:
+	var things: Dictionary = hands.get("things", {}) if hands.get("things") is Dictionary else {}
+	return things[thing] if things.get(thing) is Dictionary else {}
 
 
 ## The verbs a mark may open with, as a pattern's alternatives ([constant VerbLaws.VERBS], in their order).
@@ -140,7 +146,7 @@ func hands_and_ends(acts: Array, closes: Array) -> PackedStringArray:
 		var a: Dictionary = acts[i]
 		var hand := String(a["hand"])
 		# (a thing held in both hands takes both, whichever hand the mark names)
-		if bool((HandLayer.row_of({"hands": hands}, String(a["thing"]))).get("both", false)):
+		if bool(row_of(String(a["thing"])).get("both", false)):
 			hand = "both"
 		elif hand.is_empty():
 			if VerbLaws.BOTH_HANDS.has(String(a["verb"])):
@@ -150,7 +156,7 @@ func hands_and_ends(acts: Array, closes: Array) -> PackedStringArray:
 				hand = "left" if x < -0.3 else "right" if x > 0.3 \
 					else ("right" if int(holding["right"]) < 0 else "left" if int(holding["left"]) < 0 else "right")
 		a["hand"] = hand
-		if not bool(a.get("side_named", false)) and hand != "both" and HandLayer.kind_of({"hands": hands}, String(a["thing"])) \
+		if not bool(a.get("side_named", false)) and hand != "both" and String(row_of(String(a["thing"])).get("kind", "body")) \
 			== "ball":
 			a["side"] = "back-left" if hand == "left" else "back-right"
 		for h: Variant in (["left", "right"] if hand == "both" else [hand]):
@@ -232,7 +238,8 @@ func act_of(verb: String, words: String, unknown: Array, index := 0) -> Dictiona
 	var takes: Array = (hands.get("takes", {}) as Dictionary).get(verb, [])
 	var act := {"verb": verb, "thing": "", "side": "back", "side_named": false, "hand": "", "secs": float(row["secs"]),
 		"timed": false,
-		"alone": false, "under": true, "paces": [], "press": "", "pattern": "", "tool": "", "end": -1, "ends": "",
+		"alone": false, "under": true, "paces": [], "press": "", "press_way": "", "pattern": "", "tool": "", "end": -1,
+			"ends": "",
 			"words": words.strip_edges(),
 		"db": 0.0, "muffle": 0.0}
 	for piece in words.split(",", false):
@@ -293,6 +300,9 @@ func _take(act: Dictionary, p: String, _verb: String) -> bool:
 		return true
 	if VerbLaws.PRESSES.has(p):
 		act["press"] = p
+		return true
+	if VerbLaws.PRESS_WAYS.has(p):
+		act["press_way"] = p
 		return true
 	if VerbLaws.PATTERNS.has(p):
 		act["pattern"] = p

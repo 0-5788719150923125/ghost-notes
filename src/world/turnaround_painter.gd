@@ -2,8 +2,9 @@ extends RefCounted
 class_name TurnaroundPainter
 
 ## TurnaroundPainter - a character's turnaround painted over its stand-in ([StandInGuide]), so each of its five drawings is
-## turned as the stand-in is and what it carries ([CarriedKit]) stays on its own side however it turns: what its words carry is
-## read by a writer first where those words were never read ([method CarriedKit.prompt]), the stand-in carrying it is built on a
+## turned as the stand-in is, built to the character's proportions, and what it carries ([CarriedKit]) stays on its own side
+## however it turns: how its words build it and what they carry are read by a writer first where those words were never read
+## ([method CarriedKit.prompt]), the stand-in built to that build ([method FigureFit.fitted]) and carrying that kit is built on a
 ## worker and drawn as a guide, and the picture library paints it with the guide attached last ([method Illustrations.generate],
 ## its `guide`), told what the guide is and what each darker shape is (rules/cartoon/carried.yaml `turnaround`, `guide`).
 ## The Reference card's character sheets and the Animation format's are painted through it.
@@ -14,6 +15,8 @@ class_name TurnaroundPainter
 
 ## Where each character's guide is kept, by its picture's key.
 const GUIDES := "user://library/carried/guides"
+## What it says it is doing while its words are read.
+const READING := "reading its build and what it carries"
 
 static var _doing := {}          # key -> what it is doing
 static var _errors := {}         # key -> why it stopped
@@ -31,7 +34,7 @@ static func paint(image: Dictionary, name: String, words: String, writer := {}) 
 	if working(key) or Illustrations.status(key) in ["queued", "running"]:
 		return ""
 	_errors.erase(key)
-	_doing[key] = "reading what it carries"
+	_doing[key] = READING
 	Illustrations.making_ready(key, true)
 	_ready_then_paint(image.duplicate(true), name, words, writer)
 	return ""
@@ -45,7 +48,7 @@ static func read_again(key: String, name: String, words: String, writer := {}) -
 	if working(key):
 		return ""
 	_errors.erase(key)
-	_doing[key] = "reading what it carries"
+	_doing[key] = READING
 	_reread(key, name, words, writer)
 	return ""
 
@@ -82,14 +85,18 @@ static func _ready_then_paint(image: Dictionary, name: String, words: String, wr
 static func _run(image: Dictionary, name: String, words: String, writer: Dictionary) -> void:
 	var key := String(image["key"])
 	var kit: Variant = CarriedKit.kept_for(words)
-	if kit == null:
-		kit = await _read(key, name, words, writer)
-		if kit == null:
+	var build: Variant = CarriedKit.build_for(words)
+	if kit == null or build == null:
+		var read: Variant = await _read(key, name, words, writer)
+		if read == null:
 			_doing.erase(key)
 			return
+		kit = (read as Dictionary)["kit"]
+		build = (read as Dictionary)["build"]
 	_doing[key] = "drawing its stand-in"
 	var held: Array = kit
-	var b: Dictionary = await Workers.away(func() -> Dictionary: return StandInGuide.built(held), "stand-in guide", {})
+	var body: Dictionary = build
+	var b: Dictionary = await Workers.away(func() -> Dictionary: return StandInGuide.built(held, body), "stand-in guide", {})
 	var img: Image = null
 	if b.has("fig"):
 		img = await StandInGuide.turnaround(b)
@@ -116,12 +123,14 @@ static func _reread(key: String, name: String, words: String, writer: Dictionary
 	_doing.erase(key)
 
 
-# What [param words] carry, read by [param writer] and kept for them; null (and why, for [param key]) where it was not read.
+# How [param words] build their character and what they carry, read by [param writer] and kept for them: `{kit, build}`; null
+# (and why, for [param key]) where it was not read.
 static func _read(key: String, name: String, words: String, writer: Dictionary) -> Variant:
 	var asked := CarriedKit.prompt(name, words)
 	var id := AgentJobs.submit({"kind": "text", "backend": String(writer.get("agent", "")), "tier": "fast",
 		"dir": ProjectSettings.globalize_path(GUIDES.path_join("read_" + key)), "system": String(asked["system"]),
-		"prompt": String(asked["prompt"]), "label": "what %s carries" % name, "model": String(writer.get("model", "")),
+		"prompt": String(asked["prompt"]), "label": "how %s is built and what it carries" % name,
+		"model": String(writer.get("model", "")),
 		"effort": String(writer.get("effort", ""))})
 	if id.is_empty():
 		_errors[key] = "this session cannot start agents (read-only)"
@@ -137,11 +146,12 @@ static func _read(key: String, name: String, words: String, writer: Dictionary) 
 		_errors[key] = "what it carries was not read: %s" % (String(res.get("error", "")).left(200) if not bool(res.get("ok",
 			false)) else "the reply named nothing on the list")
 		return null
-	var why := CarriedKit.keep(words, kit)
+	var build := CarriedKit.build_from_reply(String(res.get("text", "")))
+	var why := CarriedKit.keep(words, kit, build)
 	if not why.is_empty():
 		_errors[key] = "what it carries was not kept: %s" % why
 		return null
-	return kit
+	return {"kit": kit, "build": build}
 
 
 static func _stop(key: String, why: String) -> void:

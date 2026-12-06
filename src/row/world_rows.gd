@@ -452,9 +452,30 @@ func set_locked(role: String, on: bool) -> String:
 	return _parts_rows.set_locked(role, on)
 
 
-## Whether role [param role]'s make came from the episode before, unlocked: Generate designs another for this one.
+## Whether role [param role]'s make came from the episode before, unlocked: Generate designs another for this one (never one on
+## the set only once someone describes it: [method _drop_unasked]).
 func to_replace(role: String) -> bool:
-	return _parts_rows.to_replace(role) and designed(role)
+	return _parts_rows.to_replace(role) and designed(role) and not SetPart.asked(_key, role)
+
+
+## Whether role [param role] is on the set only once someone describes it and its make came from the episode before, unlocked:
+## Generate takes it off this one.
+func to_drop(role: String) -> bool:
+	return SetPart.asked(_key, role) and _parts_rows.to_replace(role) and designed(role)
+
+
+## Each thing on the set only once someone describes it (a set row's `asked`) that came from the episode before unlocked, taken
+## off this one on Generate ([method made_generate]): nothing designed in its place nobody asked for.
+func _drop_unasked() -> void:
+	var makes := make_of_all()
+	var dropped := false
+	for role: Variant in SetPart.roles_of(_key):
+		if to_drop(String(role)):
+			makes.erase(role)
+			_parts_rows.made_anew(String(role))
+			dropped = true
+	if dropped:
+		_keep("makes", makes)
 
 
 ## The episode this one was begun from (its number), "" for none.
@@ -695,9 +716,10 @@ class Heard extends ShowSounds:
 
 # --- the steps' maker: what [MadeSteps] asks -------------------------------------------------------------------------------
 
-## The set's things, by role.
+## The set's things, by role: one on the set only once someone describes it (its set row's `asked`) only once a make plays it -
+## Generate never designs one nobody asked for.
 func set_roles() -> Array:
-	return SetPart.roles_of(_key)
+	return SetPart.roles_of(_key).filter(func(r: Variant) -> bool: return not SetPart.asked(_key, String(r)) or designed(String(r)))
 
 
 ## The acts, by number from 1.
@@ -768,6 +790,10 @@ func _thing_row(role: String, r: PipelineRow) -> void:
 		r.state = "missing"
 		r.said = "from episode #%s, unlocked: Generate designs another for this episode (lock it on the Props card to keep it)" \
 			% carried_from()
+	elif to_drop(role):
+		r.state = "missing"
+		r.said = "from episode #%s, unlocked: Generate takes it off this episode (lock it on the Props card to keep it)" \
+			% carried_from()
 	else:
 		r.state = "made" if made else "missing"
 		r.said = String((PropMakes.ROLES[role] as Dictionary)["blurb"]) if not made \
@@ -794,6 +820,7 @@ func made_line() -> String:
 func made_generate() -> void:
 	_read_script()
 	_read_take()
+	_drop_unasked()
 	if not head_designed():
 		design_head()
 	var wanting := false

@@ -31,8 +31,8 @@ const FILL := Vector2(0.92, 0.9)
 const STANDS := "stand"
 
 
-## The stand-in carrying [param kit], fitted to build [param build] ([method FigureFit.measured]; {} its own) and built: `{fig,
-## rest, spec}`, or `{error}` where the stand-in does not read. A worker's.
+## The stand-in carrying [param kit], fitted to build [param build] (measured, written or both, [method FigureFit.fitted]; {} its
+## own) and built: `{fig, rest, spec}`, or `{error}` where the stand-in does not read. A worker's.
 static func built(kit: Array, build := {}) -> Dictionary:
 	var spec := FigureFit.mannequin()
 	if spec.is_empty():
@@ -42,14 +42,10 @@ static func built(kit: Array, build := {}) -> Dictionary:
 	return {"fig": fig, "rest": fig["rest"], "spec": fitted}
 
 
-## The build the stand-in was fitted to as [param fitted] says (`{girth, head}`, how much wider and how much bigger-headed than
-## the stand-in as written, [method FigureFit.fitted]'s `fitted`), as [method FigureFit.measured] gives a build; {} for its own.
+## The build the stand-in was fitted to as [param fitted] says (`{girth, head, legs}`, how much wider, bigger-headed and
+## longer-legged than the stand-in as written, [method FigureFit.fitted]'s `fitted`), to fit it the same again; {} for its own.
 static func build_of(fitted: Dictionary) -> Dictionary:
-	if fitted.is_empty():
-		return {}
-	var at: Dictionary = FigureFit.mannequin().get("measured", {})
-	return {"girth": float(at.get("girth", 1.0)) * float(fitted.get("girth", 1.0)),
-		"eye": float(at.get("eye", 1.0)) * float(fitted.get("head", 1.0))}
+	return {} if fitted.is_empty() else {"fitted": fitted}
 
 
 ## The stand-in carrying [param kit] whole, plain and standing, to be turned in the hand ([method PropViewer.hold]): `{node, box,

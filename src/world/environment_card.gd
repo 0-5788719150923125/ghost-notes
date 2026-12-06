@@ -18,6 +18,12 @@ class_name EnvironmentCard
 ## Where a component's show makes what is round the scene ([member ReadingPanel.environment]: a table show's episode at its table,
 ## [EpisodeEnvironment]), the list is that show's, in place of the note's own.
 ##
+## EACH EPISODE KEEPS ITS OWN ENVIRONMENT in a show whose episodes keep their own things ([method Format.episode_own]: the studio,
+## the desk): the elements are the episode up now's ([EpisodeOwn]'s row [constant OWN_ROW]), each with a padlock ([method
+## set_locked]). A new episode begins as the one before it stands (the Format card carries what it keeps, [PartRows]): a locked
+## element kept as it is, an unlocked one drawn again for it ([method _take_episode]). An episode that keeps none of its own yet
+## shows the note's, and its first change keeps them as its own; the note's block keeps its own elements all the while.
+##
 ## Each element that is heard has a Test: it alone, at the level it has under the voice, following what is changed on it until
 ## pressed again ([method test], [SoundTest]); and Refine…, a conversation with a designer who hears it and changes it, each
 ## change a version kept in the note's folder ([EnvironmentSoundDesign], [KeptVersions]). A note's scene hears its sounds as a
@@ -25,6 +31,8 @@ class_name EnvironmentCard
 
 ## The block this card keeps under a document's `ghost:` key.
 const KEY := "environment"
+## The row an episode keeps its environment's elements in ([EpisodeOwn]'s `rows`).
+const OWN_ROW := "environment.elements"
 ## Its Level over everything heard round the scene (dB), kept in the block. The sound is part of the voice's take, so a change
 ## makes the take again.
 const ROWS := {
@@ -47,6 +55,8 @@ var _test_i := -1
 ## elements heard as it last looked.
 var _level: SchemaForm
 var _heard_own: Array = []
+var _note_els: Array = []               # the note's own elements, as its block keeps them
+var _episode := ""                      # the folder of the episode up now that keeps its own environment ("" none)
 
 
 ## This card for a note's panel, from what the panel says of itself ([method NoteCards.make]): its workspace, which is handed the
@@ -63,6 +73,8 @@ static func for_note(ctx: Dictionary) -> EnvironmentCard:
 		else:
 			card._panel.bed.under = Bed.new(card)
 		card._panel.episode_changed.connect(card._follow_heard)
+		card._panel.episode_changed.connect(card._episode_moved)
+		card._panel.own_put_back.connect(card._episode_moved)
 		if card._panel.doc_source() != null:
 			card._panel.doc_source().written.connect(card._follow_heard)
 	return card
@@ -97,7 +109,15 @@ static func note_defaults() -> Dictionary:
 	return {"elements": []}
 
 
+## The note's block: its own elements (never an episode's) and its Level.
 func capture() -> Dictionary:
+	var out := shown()
+	out["elements"] = _note_els.duplicate(true)
+	return out
+
+
+## The block as the card shows it and the scene hears it: the episode up now's elements where it keeps its own.
+func shown() -> Dictionary:
 	var out := _spec.duplicate(true)
 	for k: String in Things.MAPS[KEY]:
 		out.erase(k)
@@ -108,7 +128,7 @@ func capture() -> Dictionary:
 ## ([method Things.laid]).
 func scene_block() -> Dictionary:
 	var s := store()
-	return (s.laid({KEY: capture()})[KEY] as Dictionary) if s != null else capture()
+	return (s.laid({KEY: shown()})[KEY] as Dictionary) if s != null else shown()
 
 
 ## The note's store of what is set on its things ([member ReadingPanel.things]), null without a panel.
@@ -138,9 +158,133 @@ func apply(block: Dictionary) -> void:
 	_hand_shares(_spec)
 	for k: String in Things.MAPS[KEY]:
 		_spec.erase(k)
+	_note_els = (_spec["elements"] as Array).duplicate(true)
+	_take_episode()
 	_level.refresh()
 	_follow_heard()
 	list.refresh(true)
+
+
+# --- each episode's own -----------------------------------------------------------------------------------------------
+
+## The folder of the episode up now whose environment is its own: its show's episodes keep their own things ([method
+## Format.episode_own]); "" for none.
+func _own_dir() -> String:
+	if _panel == null or not is_instance_valid(_panel):
+		return ""
+	var fb: Variant = _panel.block_now("format")
+	var shown_in := String((fb as Dictionary).get("use", "")) if fb is Dictionary else ""
+	if shown_in.is_empty() or not Format.makes_episodes(shown_in) or Format.episode_own(shown_in).is_empty():
+		return ""
+	var feed := _panel.episode_feed()
+	return feed.folder() if feed != null else ""
+
+
+## The elements shown: the episode up now's where it keeps its own ([constant OWN_ROW]) - each carried unlocked and not drawn
+## again since drawn again for it now ([method EpisodeOwn.to_replace]) - else the note's.
+func _take_episode() -> void:
+	_episode = _own_dir()
+	var els: Array = _note_els.duplicate(true)
+	if not _episode.is_empty():
+		var own := EpisodeOwn.read(_episode)
+		var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
+		if rows.get(OWN_ROW) is Array:
+			els = Surroundings.sanitize({"elements": rows[OWN_ROW]})["elements"]
+			var drawn := false
+			for i in els.size():
+				var k := lock_key(els, i)
+				if (els[i] as Dictionary).has("own") or not EpisodeOwn.to_replace(own, k):
+					continue
+				var was := int(els[i]["seed"])
+				while int(els[i]["seed"]) == was:
+					els[i]["seed"] = Roll.fresh()
+				own = EpisodeOwn.made_anew(own, k)
+				drawn = true
+			if drawn:
+				rows[OWN_ROW] = els.duplicate(true)
+				own["rows"] = rows
+				EpisodeOwn.write(_episode, own)
+	_spec["elements"] = els
+
+
+## The episode up now moved, or a state of what it keeps put back: its environment shown once the Format card has carried it
+## ([PartRows], told on the same signal).
+func _episode_moved() -> void:
+	_retake.call_deferred()
+
+
+func _retake() -> void:
+	var was: Array = (_spec["elements"] as Array).duplicate(true)
+	_take_episode()
+	list.refresh(true)
+	if was == (_spec["elements"] as Array):
+		return
+	_follow_heard()
+	if _panel != null and is_instance_valid(_panel):
+		_panel.publish_live_block(KEY, scene_block())
+
+
+## The padlock's key of element [param i] of [param els]: its kind and its count among its kind before it.
+static func lock_key(els: Array, i: int) -> String:
+	var kind := String((els[i] as Dictionary)["kind"])
+	var n := 0
+	for j in i:
+		if String((els[j] as Dictionary)["kind"]) == kind:
+			n += 1
+	return "%s:%s:%d" % [KEY, kind, n]
+
+
+## Whether the next episode keeps element [param i] as it is: null where no episode keeps its own environment.
+func locked(i: int) -> Variant:
+	if _episode.is_empty() or i < 0 or i >= (_spec["elements"] as Array).size():
+		return null
+	return EpisodeOwn.locked(EpisodeOwn.read(_episode), lock_key(_spec["elements"], i))
+
+
+## Element [param i] locked ([param on]: the next episode keeps it as it is) or unlocked (the next draws it again); the episode
+## keeps the elements as its own from now. "" done, else why not.
+func set_locked(i: int, on: bool) -> String:
+	var els: Array = _spec["elements"]
+	if _episode.is_empty():
+		return "nothing here is kept from one episode to the next"
+	if i < 0 or i >= els.size():
+		return "it is no longer round the scene"
+	return _keep_elements(EpisodeOwn.with_lock(EpisodeOwn.read(_episode), lock_key(els, i), on))
+
+
+## The elements shown kept: in the episode's own where it keeps its own environment (with [param own], what it keeps as it is to
+## be written; {} as it stands), else as the note's. "" done, else why not.
+func _keep_elements(own: Dictionary = {}) -> String:
+	if _episode.is_empty():
+		_note_els = (_spec["elements"] as Array).duplicate(true)
+		return ""
+	if own.is_empty():
+		own = EpisodeOwn.read(_episode)
+	var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
+	rows[OWN_ROW] = (_spec["elements"] as Array).duplicate(true)
+	own["rows"] = rows
+	return EpisodeOwn.write(_episode, own)
+
+
+## [param own] with element [param i]'s padlock gone and those of its kind after it moved down one, as their keys are once it is
+## taken away.
+func _locks_without(own: Dictionary, i: int) -> Dictionary:
+	var els: Array = _spec["elements"]
+	var after := els.duplicate()
+	after.remove_at(i)
+	var to := {}
+	for j in range(i + 1, els.size()):
+		if String((els[j] as Dictionary)["kind"]) == String((els[i] as Dictionary)["kind"]):
+			to[lock_key(els, j)] = lock_key(after, j - 1)
+	var gone := lock_key(els, i)
+	var out := own.duplicate(true)
+	for list: String in ["unlocked", "anew"]:
+		var moved: Array = []
+		for k: Variant in (own.get(list, []) as Array):
+			if String(k) != gone:
+				moved.append(to.get(String(k), k))
+		out[list] = moved
+	return out
 
 
 # --- its Level ---------------------------------------------------------------------------------------------------------
@@ -181,15 +325,16 @@ func add(el: Dictionary) -> String:
 	return _changed()
 
 
-## Element [param i] taken away.
+## Element [param i] taken away (its padlock with it).
 func remove(i: int) -> String:
+	var own := _locks_without(EpisodeOwn.read(_episode), i) if not _episode.is_empty() else {}
 	(_spec["elements"] as Array).remove_at(i)
 	if i == _test_i:
 		_test_i = -1
 		tester.stop()
 	elif i < _test_i:
 		_test_i -= 1
-	return _changed()
+	return _changed(own)
 
 
 ## Whether element [param i] is heard alone now ([method test]).
@@ -291,7 +436,7 @@ func set_field(i: int, field: String, value: Variant) -> String:
 
 
 ## Every thing on the panel's Props card's sections that throws light ([param kind] "lit") or makes a sound of its own ("heard"):
-## `[{key, name}]`, each once.
+## `[{key, name, from}]`, each once, `from` the section listing it.
 func things(kind: String) -> Array:
 	var out: Array = []
 	var seen := {}
@@ -304,7 +449,9 @@ func things(kind: String) -> Array:
 			var k := String((t as Dictionary).get("key", ""))
 			if not k.is_empty() and not seen.has(k):
 				seen[k] = true
-				out.append(t)
+				var e := (t as Dictionary).duplicate()
+				e["from"] = sec
+				out.append(e)
 	return out
 
 
@@ -331,15 +478,17 @@ class Bed extends ReadingBed:
 		return Surroundings.level_of(card._spec)
 
 
-## The note touched, and a playing scene given the environment at once. "" (nothing went wrong), for the list to say.
-func _changed() -> String:
+## The elements kept (the episode's where it keeps its own, with [param own] as it is to be written: [method _keep_elements]), the
+## note touched, and a playing scene given the environment at once. "" (nothing went wrong), for the list to say.
+func _changed(own: Dictionary = {}) -> String:
+	var err := _keep_elements(own)
 	if Surroundings.in_use(_spec, "sound") != _heard_own:
 		_follow_heard()
 	if _test_i >= 0:
 		_keep_testing()
 	if _panel == null:
-		return ""
+		return err
 	_panel.touch()
 	if is_instance_valid(_panel):
 		_panel.publish_live_block(KEY, scene_block())
-	return ""
+	return err

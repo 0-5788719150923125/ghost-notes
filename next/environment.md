@@ -3,7 +3,8 @@
 **Status.** Built: the Environment card lists what is round a scene as elements (light, shafts, colored beams, fog, what
 drifts, what is heard), each with properties and Roll, kept in the Dex, refined by a designer who hears a sound, with
 versions. The desk, the Letter and the Dispatch desk read it through `EnvironmentRig`; a table show lists its episode's
-sound and air there. The wind is one element, heard and felt: its Strength, Gusts and Lulls shape what is heard, and its
+sound and air there. In a show whose episodes keep their own things (the studio, the desk) each episode keeps its own elements,
+each padlocked: a new episode keeps a locked one and draws an unlocked one again; a lit or heard thing shows its Props padlock. The wind is one element, heard and felt: its Strength, Gusts and Lulls shape what is heard, and its
 Draft is how much of it leans a desk's flames. A burning thing's light flickers and strays with its flame, by its Flicker
 beside its light on the card; a desk's flame stands in the world and throws its own light, as tall as its part's `flame`
 says (a candle's to a fire's), the taller the brighter. A part close under its flame throws no shadow from it (`Flame.under`).

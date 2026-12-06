@@ -186,7 +186,7 @@ func _take_feel(cams: Array) -> void:
 	var set_part := format.part_by("set")
 	var places := SetPlaces.places_of({"places": set_part.setting("places")} if set_part != null else {},
 		SetPlaces.place_names(Format.part_settings(format.key, "set")))
-	_feel_now = HeadPlan.feel_of(cams, places.get(String(setting("around")), {}))
+	_feel_now = HeadPlan.feel_of(cams, places.get(String(setting("around")), {}), HeadMarks.reach_rows(format.key))
 	var e := Cameras.entry_of(Cameras.sanitize(cams, true, format.key), String(setting("camera")))
 	_aim_now = Vector2(Cameras.value(e, "tilt"), Cameras.value(e, "pan"))
 

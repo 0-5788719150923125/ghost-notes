@@ -8,12 +8,24 @@ class_name HeadMarks
 ## and the Studio's camera moves by it (the studio, data/formats/studio.json), from the same words, bank and number ([constant
 ## SEED]), so they are one performance. A show with no bank places nothing.
 ##
+## THE HEAD STAYS WITHIN REACH OF WHAT THE HANDS WORK: where the show's hands work a thing only a near head reaches (its row's
+## `reach`, m: the windscreen, the microphone's body - [method reach_rows]), each act on it holds the head that near from a moment
+## before its hand lands to where it ends ([method near], [method HeadPlan.reach_at]) - the script's acts read as the hands read
+## them ([ActMarks]), so the voice and the camera keep the same head.
+##
 ## A heading or a rule is never said, and a mark's own words are never spoken. Pure. Gate: tests/reading/head_lane_unit.gd.
 
 ## A head mark: group 1 its words.
 const MARK := "<!--\\s*head\\s*:\\s*([^>]*?)\\s*-->"
 ## Every head plan's own number: the same script moves the same in the voice and in the picture.
 const SEED := 1
+## How long before an act's first word its hand reaches the thing (s): the head is near by then.
+const REACH_LEAD := 2.5
+## The acts of each script read for [method near], held by the script's hash and the hands' (a few kept), under a lock: plans are
+## made on workers as the words arrive.
+const HELD_ACTS := 4
+static var _acts_held := {}
+static var _acts_lock := Mutex.new()
 
 
 static func _rx(pattern: String) -> RegEx:
@@ -90,7 +102,77 @@ static func timed(body: String, words: Array) -> Array:
 static func plan(body: String, words: Array, bank: Array, targets := {}, feel := {}) -> Dictionary:
 	if bank.is_empty() or words.is_empty():
 		return {}
-	return HeadPlan.make(timed(body, words), words, bank, SEED, targets, -1.0, feel, whole(body, words))
+	var how := feel
+	if feel.get("hands") is Dictionary:
+		how = feel.duplicate()
+		how["near"] = near(body, words, feel["hands"])
+	return HeadPlan.make(timed(body, words), words, bank, SEED, targets, -1.0, how, whole(body, words))
+
+
+## The hands' rows of format [param key] where any thing they work says how near the head must be to reach it (its `reach`, m):
+## `{things, takes, tools}` as [ActMarks] reads them; {} where none does.
+static func reach_rows(key: String) -> Dictionary:
+	if key.is_empty():
+		return {}
+	var told := Format.part_settings(key, "hands")
+	var things: Dictionary = told.get("things", {}) if told.get("things") is Dictionary else {}
+	for k: Variant in things:
+		if things[k] is Dictionary and (things[k] as Dictionary).has("reach"):
+			return {"things": things, "takes": told.get("takes", {}), "tools": told.get("tools", {})}
+	return {}
+
+
+## Where the hands of [param hands] ([method reach_rows]) work a thing only a near head reaches, as [param body]'s acts go on and
+## [param words] (a take's) time them: `[[t0, t1, most], ...]` - from [constant REACH_LEAD] before the act's first word to the
+## word it ends at (its seconds, or on to the end), within its thing's `reach` m. An act whose first word is not heard yet is left
+## out.
+static func near(body: String, words: Array, hands: Dictionary) -> Array:
+	var acts := _acts_of(body, hands)
+	if acts.is_empty():
+		return []
+	var f := ReadingFollower.new()
+	f.reset(read(body)["spoken"])
+	f.extend(words)
+	var n := f.said0.size()
+	var things: Dictionary = hands.get("things", {})
+	var out: Array = []
+	for a: Variant in acts:
+		var row: Variant = things.get(String((a as Dictionary)["thing"]))
+		if not (row is Dictionary) or not (row as Dictionary).has("reach"):
+			continue
+		var k := int((a as Dictionary)["after"])
+		if k >= n or f.said0[k] == ReadingFollower.NO_TIME:
+			continue
+		var t0 := f.said0[k]
+		var t1 := INF
+		var e := int((a as Dictionary).get("end", -1))
+		if e >= 0 and e < n and f.said0[e] != ReadingFollower.NO_TIME:
+			t1 = f.said0[e]
+		elif e < 0 and String((a as Dictionary).get("ends", "")) == "secs":
+			t1 = t0 + float((a as Dictionary)["secs"])
+		elif e >= 0:
+			# (its end not heard yet: as far as the words go)
+			t1 = float((words[words.size() - 1] as Dictionary)["t1"])
+		out.append([t0 - REACH_LEAD, t1, float((row as Dictionary)["reach"])])
+	return out
+
+
+## [param body]'s acts as [param hands] read them ([method ActMarks.parse]), held a while: a plan is made again as each word
+## arrives.
+static func _acts_of(body: String, hands: Dictionary) -> Array:
+	var key := hash([body, hands])
+	_acts_lock.lock()
+	var held: Variant = _acts_held.get(key)
+	_acts_lock.unlock()
+	if held is Array:
+		return held
+	var acts: Array = ActMarks.new(hands).parse(body)["acts"]
+	_acts_lock.lock()
+	if _acts_held.size() >= HELD_ACTS:
+		_acts_held.clear()
+	_acts_held[key] = acts
+	_acts_lock.unlock()
+	return acts
 
 
 ## Whether [param words] reach the last word [param body] says: the whole reading heard, its close known.

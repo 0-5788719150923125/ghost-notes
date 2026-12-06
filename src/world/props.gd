@@ -67,7 +67,7 @@ const SHAPES := {
 	"scroll": "AN ORNAMENTAL SCROLL: a band that curls into a spiral, standing upright in the thing's x-y plane and facing its front (+z), placed by its middle - what scrollwork, filigree, wrought iron, a clock's crest and feet, a mirror's frame and a bracket are made of. `kind`: volute (a tail curling into one spiral, as a fiddlehead or a column's capital; it stands, its tail below and its curl above), c (a band with a curl at each end, both curling the same way) or s (a curl at each end, curling opposite ways) - a c and an s lie along x, eye to eye. `size` (centimeters along its longest side), `curl` (how far each curl winds in, in turns: 0.5 a hook, 1.25 a scroll, 3 a tight coil), `tightness` 0-1 (how fast it closes: 0 its rings evenly spaced, 1 closing hard to a small eye, as a shell), `width` (how wide the band looks from the front, at its widest), `depth` (how deep it is front to back; as wide as it looks unless given), `taper` 0-0.95 (how much thinner it grows into each curl: 0.6 an iron scroll, 0.9 a tendril), `section` round (a wire, a cane, a tendril) or square (a bar of iron, a ribbon, a carved band), `bud` (centimeters: a ball at the eye of each curl, 0 none), `bend` (degrees the middle arches between the curls, or the tail bends before its curl; below 0 the other way) and `flip` true (winds the other way, as a mirror would). Its curls never cross themselves. Pairs of them make most ornament: copy one with `mirror` (COPIES), turn it with `turn`, and gather them in a GROUP.",
 	"sheet": "a thin flat piece lying on the cloth unless turned, placed by its middle: a leaf, a petal, a feather, a page, a scrap of cloth. `outline` (leaf, petal, feather, oval or rect - or `points` [[x,z], ...] for any outline), `size` [width, length] (its length runs front to back), `bend` -1..1 (the tip curls up), `fold` 0-1 (the sides lift).",
 	"bloom": "a flower head, petals in rings round a small middle: `petals`, `layers` 1-4, `radius`, `cup` 0 (open flat) to 1 (a closed bud), `width` (a petal's width over its length).",
-	"strand": "something long and limp laid down: a rope, a cord, a wire, a vine, a string of beads, a chain. `kind` (rope, cord, wire, vine, beads or chain), `length` (centimeters along it), `thickness` (how wide it is), and how it lies, `lay`: \"coil\" (coiled down, loop piled on loop, as a rope is - `radius` the loops'), \"flemish\" (wound flat in a spiral from the middle out), \"heap\" (dropped in a loose tangle, crossing over itself - within `radius`), \"path\" (laid along `path` [[x, z], ...], centimeters from the thing's middle, its length the path's) or \"drape\" (laid across the table itself and over its edge - DRAPED, below). `loose` 0-1: how unkempt it lies, 0 laid neatly, 1 thrown down. A vine carries leaves - `leaf` their length (centimeters) and `leaves` their material, if not the stem's. It rests on the cloth, and on itself wherever it crosses itself.",
+	"strand": "something long and limp laid down or hung up: a rope, a cord, a wire, a vine, a string of beads, a chain, a string of lights. `kind` (rope, cord, wire, vine, beads or chain), `length` (centimeters along it), `thickness` (how wide it is), and how it lies, `lay`: \"coil\" (coiled down, loop piled on loop, as a rope is - `radius` the loops'), \"flemish\" (wound flat in a spiral from the middle out), \"heap\" (dropped in a loose tangle, crossing over itself - within `radius`), \"path\" (laid along `path` [[x, z], ...], centimeters from the thing's middle, its length the path's), \"hang\" (HUNG UP: from point to point of `path` [[x, y, z], ...] in the thing's own space, centimeters, sagging `sag` centimeters at the middle of each meter of a span between two points - 0 taut, stuck along them as an LED strip is; it runs straight down a side, its length the path's) or \"drape\" (laid across the table itself and over its edge - DRAPED, below). `loose` 0-1: how unkempt it lies, 0 laid neatly, 1 thrown down. A vine carries leaves - `leaf` their length (centimeters) and `leaves` their material, if not the stem's. It rests on the cloth, and on itself wherever it crosses itself (hung, it rests on nothing). `bulbs` makes it a STRING OF LIGHTS - Christmas lights, fairy lights, an LED strip: {\"every\" (centimeters between bulbs), \"size\" (a bulb's, centimeters), \"shape\" (round, a fairy light's; drop, a big Christmas bulb hanging under the wire; or chip, an LED strip's flat square facing the thing's front), \"material\" (a name, or a LIST of names the bulbs take in turn: red, green, blue and gold bulbs - a glass or plastic that glows its color), \"lit\" (0-1, how brightly they glow), \"light\" ({\"strength\" 0-8, \"reach\" centimeters}: the light they throw on what is near, a few lights spread along it in the bulbs' colors; false throws none)}.",
 	"bone": "a bone, lying on its side along x: `kind` \"femur\" (a thigh bone: a ball on a neck at one end, two knuckles at the other), \"long\" (an arm or leg bone, knobbed at both ends), \"rib\" (a curved, flattened bar), \"small\" (a chicken's or a small animal's - thin, knobbed, a little bent: copy it in a `heap` for a pile of them) or \"wishbone\"; `length` and `thickness` (the shaft's, centimeters). Its material is most often `bone`.",
 	"skull": "a skull, resting on its jaw and facing the thing's front: `kind` \"human\", \"horned\" (a cow's, a goat's or a ram's, long-snouted, with `horns` \"straight\", \"curved\" or \"curled\", or \"none\") or \"bird\" (a long beak); `length` (centimeters, front to back - a person's is about 19). Its sockets are deep and its openings go through. It is bone, not a head: no eyes, no skin, nothing living.",
 	"sculpt": "a form modeled freely, as clay is, from STROKES - for what no other shape makes: the skull or the jaw of a creature not listed, a shell, an antler, a gnarled root, a seed pod, a mushroom, a stone worn into a shape, a carved charm. `strokes` [{`points` [[x, y, z, r], ...]}, ...] in order: each stroke a rod through its points (curving through them; `smooth` false joins them straight), r its thickness there (a radius, centimeters), so it swells and narrows as it goes; one point is a ball, stretched to `size` [width, height, depth] if given. Each stroke melts into what came before it, `blend` centimeters soft (0 a crisp seam); `carve` true cuts it out of what came before instead - a socket, a groove, a hollow, a hole right through, the gap under an arch. `mirror` true makes it the same on both sides of x = 0: draw only its middle and its right side. It is one surface, its hollows shut in from the light; a rod much thinner than a hundredth of the whole comes out broken. Draw it blind and you will not get it right first: look at it from every side, and put it again.",
@@ -82,7 +82,13 @@ const SHAPES := {
 const STRANDS := {"rope": {"thickness": 1.2}, "cord": {"thickness": 0.5}, "wire": {"thickness": 0.15},
 	"vine": {"thickness": 0.45}, "beads": {"thickness": 0.8}, "chain": {"thickness": 0.7}}
 ## How a strand lies ([method _strand_line]).
-const LAYS := ["coil", "flemish", "heap", "path", "drape"]
+const LAYS := ["coil", "flemish", "heap", "path", "drape", "hang"]
+## A string of lights' bulbs ([method _bulbs]): each shape's size when none is given (centimeters); the most bulbs a strand
+## carries, and the most lights it throws its light by, spread along it one every [constant BULB_LIGHT_EVERY] centimeters at most.
+const BULBS := {"round": {"size": 0.9}, "drop": {"size": 1.6}, "chip": {"size": 0.6}}
+const BULBS_MOST := 600
+const BULB_LIGHTS := 8
+const BULB_LIGHT_EVERY := 40.0
 ## The longest a strand is (centimeters), how far from the middle of the reading a draped one's path may
 ## run (centimeters - past the edge of the largest top), and the most points it is cut into.
 const MAX_STRAND := 600.0
@@ -749,9 +755,17 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 			out["radius"] = _num(p["radius"], 6.0, 0.5, MAX_SIZE * 0.5) if (p.get("radius") is float or p.get("radius") is int) \
 				else -1.0
 			var far := maxf(DRAPE_REACH, MAX_SIZE) if out["lay"] == "drape" else MAX_SIZE
-			out["path"] = _points2(p.get("path"), Vector2(-far, -far), Vector2(far, far)).slice(0, MAX_POINTS)
-			if out["lay"] in ["path", "drape"] and (out["path"] as Array).size() < 2:
+			if out["lay"] == "hang":
+				# (hung: its points in the thing's own space, in three dimensions)
+				out["path"] = _points3(p.get("path"), MAX_SIZE)
+				out["sag"] = _num(p.get("sag"), 3.0, 0.0, 60.0)
+			else:
+				out["path"] = _points2(p.get("path"), Vector2(-far, -far), Vector2(far, far)).slice(0, MAX_POINTS)
+			if out["lay"] in ["path", "drape", "hang"] and (out["path"] as Array).size() < 2:
 				out["lay"] = "heap"
+			var bulbs := _sanitize_bulbs(p.get("bulbs"), mats)
+			if not bulbs.is_empty():
+				out["bulbs"] = bulbs
 			out["leaf"] = _num(p.get("leaf"), 3.0, 0.5, 15.0)
 			var lm := word(p.get("leaves"), "").strip_edges() if p.get("leaves") is String else ""
 			out["leaves"] = lm if mats.has(lm) else ""
@@ -859,6 +873,34 @@ static func _moves(parts: Array) -> bool:
 
 ## A part's light as written ([method describe_working]): `{kind, color, strength, reach, angle, aim, at, falloff, shadows, soft,
 ## shade}`, or {} for none.
+## A strand's bulbs as written ([constant BULBS]; [method _bulbs]), {} for none: `{every, size, shape, materials, lit, light}` -
+## `materials` the names of [param mats] they take in turn (none: the strand's own), `light` how they light what is near ({}
+## none; its `color` "" for the bulbs' own).
+static func _sanitize_bulbs(v: Variant, mats: Dictionary) -> Dictionary:
+	if not (v is Dictionary or (v is bool and v)):
+		return {}
+	var d: Dictionary = v if v is Dictionary else {}
+	var shape := word(d.get("shape"), "round").strip_edges().to_lower() if d.get("shape") is String else "round"
+	if not BULBS.has(shape):
+		shape = "round"
+	var names: Array = []
+	for nm: Variant in (d["material"] if d.get("material") is Array else [d.get("material")]):
+		if nm is String and mats.has(String(nm).strip_edges()):
+			names.append(String(nm).strip_edges())
+	var light := {}
+	if not (d.get("light") is bool and not d["light"]):
+		var ld: Dictionary = d["light"] if d.get("light") is Dictionary else {}
+		light = _sanitize_light(ld)
+		light["kind"] = "point"
+		light["strength"] = _num(ld.get("strength"), 0.4, 0.0, 8.0)
+		light["reach"] = _num(ld.get("reach"), 80.0, 1.0, LIGHT_REACH)
+		light["color"] = _color(ld["color"], "#fff2dc") if ld.get("color") is String else ""
+		light["shadows"] = false
+	return {"every": _num(d.get("every"), 10.0, 1.0, 100.0), "size": _num(d.get("size"),
+		float((BULBS[shape] as Dictionary)["size"]), 0.2, 6.0), "shape": shape, "materials": names,
+		"lit": _num(d.get("lit"), 1.0, 0.0, 1.0), "light": light}
+
+
 static func _sanitize_light(v: Variant) -> Dictionary:
 	if not (v is Dictionary):
 		return {}
@@ -946,6 +988,9 @@ static func has_light(parts: Array) -> bool:
 	for q: Variant in parts:
 		if q is Dictionary \
 			and ((q as Dictionary).get("light") is Dictionary
+			or (q as Dictionary).get("bulbs") is Dictionary
+				and not (((q as Dictionary)["bulbs"] as Dictionary).get("light") is bool
+					and not (q as Dictionary)["bulbs"]["light"])
 			or ((q as Dictionary).get("parts") is Array and has_light(q["parts"]))):
 			return true
 	return false
@@ -1470,6 +1515,9 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 					if (part.get("work", {}) as Dictionary).get("start") is Dictionary else {}
 				if starts.has("glow") or part.has("lit"):
 					mat.set_shader_parameter("glow", float(starts.get("glow", part.get("lit", 0.0))))
+				# (a piece that glows of its own: a string of lights' bulbs, [method _bulbs])
+				if (geos[gi] as Dictionary).has("lit"):
+					mat.set_shader_parameter("glow", float((geos[gi] as Dictionary)["lit"]))
 				# a part's copies each glow their own way (prop.gdshader `apart`)
 				if xforms.size() > 1:
 					mat.set_shader_parameter("apart", 1.0)
@@ -1534,6 +1582,17 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 				ln.light_specular = FACE_GLINT
 			first.add_child(ln)
 			lights.append({"name": work_name, "node": ln, "energy": float((part["light"] as Dictionary)["strength"])})
+		# ...and a string of lights' lights along it ([method _bulbs]), each in the color of the bulbs round it
+		for e: Variant in geos:
+			for at: Variant in (e as Dictionary).get("lights", []):
+				var bl: Dictionary = ((part["bulbs"] as Dictionary)["light"] as Dictionary).duplicate()
+				if String(bl["color"]).is_empty():
+					var bm: Dictionary = materials.get(String((at as Array)[1]), {})
+					bl["color"] = String(bm.get("color", "#fff2dc"))
+				bl["at"] = ((at as Array)[0] as Vector3) * 100.0
+				var bn := _light_node(bl, xforms[0])
+				first.add_child(bn)
+				lights.append({"name": work_name, "node": bn, "energy": float(bl["strength"])})
 		var sch: Array = leaf["chains"]
 		for ci in xforms.size():
 			var holder := _holder(sch[ci] if ci < sch.size() else [], inner, movers, mover_at, seed, works)
@@ -1578,7 +1637,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 static func _plain(part: Dictionary, m: Dictionary, fixed: bool) -> bool:
 	if not fixed or part.has("work") or part.get("skin") == true or part.has("light") or part.has("lit") or part.get("wick") \
 		== true \
-			or part.has("fur"):
+			or part.has("fur") or part.has("bulbs"):
 		return false
 	if String(part.get("shape", "")) in ["face", "tuft", "grains"] or not (part.get("ornament", {}) as Dictionary).is_empty():
 		return false
@@ -4841,6 +4900,14 @@ static func _smin(a: float, b: float, k: float) -> float:
 ## wire, a vine and its leaves, beads on a thread, a chain's links.
 static func _strand(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var line := strand_line(p, rng)
+	var out := _strand_body(p, rng, line)
+	if not out.is_empty() and p.get("bulbs") is Dictionary:
+		out.append_array(_bulbs(p, line, rng))
+	return out
+
+
+## What is built along a strand's centerline [param line] ([method _strand]), its bulbs apart.
+static func _strand_body(p: Dictionary, rng: RandomNumberGenerator, line: PackedVector3Array) -> Array:
 	var t := float(p["thickness"]) * 0.01
 	var n := line.size()
 	if n < 2:
@@ -4954,11 +5021,66 @@ static func _strand(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 	return [{"geo": g}]
 
 
+## A string of lights' bulbs along strand [param p]'s centerline [param line] (meters; [method _sanitize_bulbs]): one every
+## `every` centimeters from half that in, as big and shaped as it says - a round one or a drop hanging under the wire, a chip
+## lying on it facing the thing's front - a piece for each material they take in turn, glowing `lit`; the first carries where the
+## strand's lights stand (`lights`: `[at, material]`), spread evenly along it, [constant BULB_LIGHTS] at most.
+static func _bulbs(p: Dictionary, line: PackedVector3Array, rng: RandomNumberGenerator) -> Array:
+	var b: Dictionary = p["bulbs"]
+	var spine: Array = Array(line)
+	var along := _lengths(spine)
+	var total := along[along.size() - 1] if along.size() > 0 else 0.0
+	var each := float(b["every"]) * 0.01
+	var size := float(b["size"]) * 0.01
+	var t := float(p["thickness"]) * 0.01
+	var shape := String(b["shape"])
+	var names: Array = b["materials"]
+	if names.is_empty():
+		names = [""]
+	var dims := Vector3(size, size * 1.7, size) if shape == "drop" else Vector3(size, size, size * 0.35) if shape == "chip" \
+		else Vector3.ONE * size
+	var bulb := _ball(dims * 100.0, 0.0, shape == "chip", rng, clampf(size / 0.012, 0.35, 1.0))
+	var geos: Array = []
+	for _n: Variant in names:
+		geos.append(Tris.new())
+	var count := 0
+	var s := each * 0.5
+	while s < total and count < BULBS_MOST:
+		var at := _at_length(spine, along, s)
+		var mid: Vector3 = at[0]
+		# (round and drop bulbs hang under the wire; a chip lies on it, facing the thing's front)
+		mid += Vector3(0.0, 0.0, t * 0.5 + dims.z * 0.5) if shape == "chip" else Vector3(0.0, -(t * 0.5 + dims.y * 0.45), 0.0)
+		_xf_append(geos[count % names.size()], bulb, Transform3D(Basis(), mid))
+		s += each
+		count += 1
+	var out: Array = []
+	for i in names.size():
+		var g: Tris = geos[i]
+		if g.v.is_empty():
+			continue
+		g.measure()
+		var piece := {"geo": g, "lit": float(b["lit"])}
+		if not String(names[i]).is_empty():
+			piece["material"] = String(names[i])
+		out.append(piece)
+	if not out.is_empty() and not (b["light"] as Dictionary).is_empty() and total > 0.0:
+		var n := clampi(ceili(total * 100.0 / BULB_LIGHT_EVERY), 1, BULB_LIGHTS)
+		var lights: Array = []
+		for k in n:
+			var at := _at_length(spine, along, total * (float(k) + 0.5) / float(n))
+			var nearest := int(round((total * (float(k) + 0.5) / float(n) - each * 0.5) / maxf(each, 1e-4)))
+			lights.append([(at[0] as Vector3) - Vector3(0.0, t, 0.0), String(names[posmod(nearest, names.size())])])
+		(out[0] as Dictionary)["lights"] = lights
+	return out
+
+
 ## A strand's centerline (meters): laid out flat as `lay` says ([method _strand_flat]), raised to rest on the
 ## cloth and on itself wherever it crosses ([method _strand_rest]) - and, draped over the table's edge, falling
 ## down past it ([method _draped]), when the table has given it its `ground`.
 static func strand_line(p: Dictionary, rng: RandomNumberGenerator) -> PackedVector3Array:
 	var t := float(p["thickness"]) * 0.01
+	if String(p["lay"]) == "hang":
+		return _hung(p["path"], float(p.get("sag", 0.0)) * 0.01, maxf(t * 0.5, 0.002))
 	var flat := _strand_flat(p, rng)
 	var ys := _strand_rest(flat, t)
 	var out := PackedVector3Array()
@@ -4966,6 +5088,31 @@ static func strand_line(p: Dictionary, rng: RandomNumberGenerator) -> PackedVect
 		out.append(Vector3(flat[i].x, ys[i], flat[i].y))
 	if String(p["lay"]) == "drape" and p.get("ground") is Dictionary:
 		out = _draped(out, p["ground"], t)
+	return out
+
+
+## A strand hung from point to point of [param path] (centimeters, the thing's own space): between each two it sags [param sag]
+## meters at the middle of each meter of the span - a parabola, as a light line hangs - across the span only, so it runs straight
+## down a side. Points about [param ds] apart (meters), [constant STRAND_SAMPLES] at most.
+static func _hung(path: Array, sag: float, ds: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var total := 0.0
+	for i in range(1, path.size()):
+		total += ((path[i] as Vector3) - (path[i - 1] as Vector3)).length() * 0.01
+	var step := maxf(ds, total / float(STRAND_SAMPLES - 1))
+	for i in range(1, path.size()):
+		var a: Vector3 = (path[i - 1] as Vector3) * 0.01
+		var b: Vector3 = (path[i] as Vector3) * 0.01
+		var span := b - a
+		var l := span.length()
+		if l < 1e-5:
+			continue
+		var dir := span / l
+		var down := Vector3.DOWN - dir * Vector3.DOWN.dot(dir)
+		var m := maxi(ceili(l / step), 1)
+		for k in range(0 if out.is_empty() else 1, m + 1):
+			var u := float(k) / float(m)
+			out.append(a.lerp(b, u) + down * sag * l * 4.0 * u * (1.0 - u))
 	return out
 
 

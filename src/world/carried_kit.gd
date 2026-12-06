@@ -6,10 +6,13 @@ class_name CarriedKit
 ## each thing where it is, on its side and pointing its way, in every turn and pose. A kit is a list of `{thing, side, head}`:
 ## `thing` a row, `side` the character's own "left" or "right" (where the row is `sided`), `head` one of a long one's `heads`.
 ##
-## It is read from what is written of a character by a writer (rules/cartoon/carried.yaml `read`, [method prompt],
-## [method from_reply]) and kept in the library by those words ([method kept_for], [method keep]): the same words carry the
-## same things wherever they are drawn. [method worn] puts a kit's pieces on a stand-in's spec before it is fitted
-## ([FigureFit]) and built ([FigureBuild]); [method told] is the kit said plainly, for a painter's brief and its art director.
+## It is read from what is written of a character by a writer (rules/cartoon/carried.yaml `read`, [method prompt], [method
+## from_reply]) and kept in the library by those words ([method kept_for], [method keep]): the same words carry the same things
+## wherever they are drawn. The same writer reads how the character is built - how many heads tall, how long its legs, how wide
+## ([method build_from_reply], [method FigureFit.written]) - kept beside the kit ([method build_for]), so every stand-in it is
+## painted over is built to its proportions; words kept before builds were read are read again. [method worn] puts a kit's pieces
+## on a stand-in's spec before it is fitted ([FigureFit]) and built ([FigureBuild]); [method told] is the kit said plainly, for a
+## painter's brief and its art director.
 ##
 ## Test: tests/world/carried_kit_unit.gd.
 
@@ -226,6 +229,26 @@ static func from_reply(text: String) -> Variant:
 	return sanitized(j.data) if j.data is Array else null
 
 
+## The build in a writer's reply [param text] ([method prompt], [method FigureFit.written]): {} where it gave none.
+static func build_from_reply(text: String) -> Dictionary:
+	var d: Variant = TextGen.extract_json(text)
+	return FigureFit.written((d as Dictionary).get("build")) if d is Dictionary else {}
+
+
+## The build read from [param words] beside their kit ([method keep]): {} where they say nothing of it; null where they were
+## never read, or read before builds were.
+static func build_for(words: String) -> Variant:
+	var path := KEPT.path_join(sha_of(words) + ".json")
+	if not FileAccess.file_exists(path):
+		return null
+	return build_in(Files.held(path, _parsed))
+
+
+## The build in kept file [param got] (as [method keep] writes it): null where it was kept before builds were read.
+static func build_in(got: Variant) -> Variant:
+	return FigureFit.written((got as Dictionary)["build"]) if got is Dictionary and (got as Dictionary).has("build") else null
+
+
 ## What a character's words are kept by.
 static func sha_of(words: String) -> String:
 	return words.strip_edges().sha256_text()
@@ -240,9 +263,11 @@ static func kept_for(words: String) -> Variant:
 	return sanitized((got as Dictionary).get("carries", [])) if got is Dictionary else null
 
 
-## [param kit] kept as what [param words] carry: "" or why not. Never in a read-only session (a test, a render).
-static func keep(words: String, kit: Array) -> String:
+## [param kit] kept as what [param words] carry, and [param build] as how they build it ([method FigureFit.written]): "" or why
+## not. Never in a read-only session (a test, a render).
+static func keep(words: String, kit: Array, build: Dictionary) -> String:
 	if not Files.authors_writable():
 		return "this session is read-only: what a character carries is not kept"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(KEPT))
-	return Files.write_json(KEPT.path_join(sha_of(words) + ".json"), {"carries": sanitized(kit)})
+	return Files.write_json(KEPT.path_join(sha_of(words) + ".json"), {"carries": sanitized(kit),
+		"build": FigureFit.written(build)})

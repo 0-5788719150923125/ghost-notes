@@ -2,9 +2,13 @@
 
 **Status.** Built: one of Table's formats, data alone (`data/formats/studio.json`), with things its agents design, hand acts heard
 from their own motion, fur, the flip screen and the performed head. Each episode keeps its own things, as every table show's
-does (`EpisodeOwn`): Generate designs another of each thing unlocked on the Props card. Table's agents have not yet made an episode
-end to end. Awaiting the author's ear and eye on the
-first episode, the things its agents design, the head's moves and the fur's color.
+does (`EpisodeOwn`): Generate designs another of each thing unlocked on the Props card. Each episode keeps its own environment
+too, its elements padlocked on the Environment card: a new episode draws an unlocked one again. A reader is told how loud each
+act is (`VerbLaws.loudness`) and a whisper over loud hands is handed back (`HandsPart.buried`). Pressure is words (feather, soft,
+firm, hard, swelling), and the brush's hairs lie down on what is hard under them as hard as it is pressed. The head goes round
+the microphone, and stays within reach while the hands work it. A piece (a glass, a jar) is on the set once the Props card
+describes one: shown, swirled and tapped, what is in it sloshing (`HeldPiece`). Awaiting the author's ear and eye on the next
+episode: the slow, gentle stretches, the brush's pressure, a piece and the head's path.
 
 ## Next
 - The hush when the head comes close. The near plan stands aside for the head, and its hush goes with it.
@@ -12,9 +16,11 @@ first episode, the things its agents design, the head's moves and the fur's colo
 - A head phrase refined on its own. Today ⟳ designs the whole bank again.
 - One meaning for a named point. A designed make reads it in the thing's own space (`PropRig.point_in_thing`), a shipped make
   in its part's node (`PropRig.point`).
+- A piece poured into, or set down on the table in view.
 - Its verbs and things onto `Work` (next/formats_as_data.md, step 2).
 
 ## Open
-- The first episode Table makes, by ear (the fur first) and by eye.
+- The next episode Table makes, by ear (the fur, the slow brush, the loudness against the voice) and by eye (the head's path).
 - The things its agents design, and the fur's color.
 - The bank of head phrases an agent designs, by eye and by ear.
+- A piece's slosh, by eye: how far it tips and how long it rings.

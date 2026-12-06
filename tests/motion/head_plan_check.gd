@@ -15,6 +15,9 @@ extends SceneTree
 ## - made as the words arrive it performs what the plan of all of them does (control: calmed as if the reading ended there); the
 ##   head rests at the chair wherever the microphone is moved;
 ## - measured as its designer is told: a weave crosses the ears, a calm phrase does not;
+## - from one side of the microphone to the other the head goes round the chair's side, its face turning no faster than a head
+##   turns, never over the capsule (control: a straight line between the same places passes over it, the face flipping);
+## - while the hands work something only a near head reaches, the head stays that near, eased in and out (control: no span);
 ## - a bank is kept for its show and read back, the one before a version back.
 ##
 ##   godot --headless --path . --script tests/motion/head_plan_check.gd
@@ -214,6 +217,84 @@ func _init() -> void:
 	_ok(float(weave["crossings"]) >= 2.0 and float(calm["crossings"]) < 0.5 and float(weave["differ"]) > 0.003,
 		"measured: a weave crosses the ears (%.1f), a calm phrase does not (%.1f), and two performances differ (%.3f m)"
 			% [weave["crossings"], calm["crossings"], weave["differ"]])
+
+	# round the microphone: from its left to its right the head goes round the chair's side facing it, never over the capsule,
+	# its face turning no faster than a head turns (control: a straight line between the same two places passes over it and
+	# turns the face about at once)
+	var cross := HeadPlan.sanitize_phrase({"name": "cross", "moves": [
+		{"side": -90, "distance": 0.4, "rise": 0.05, "take": 1, "hold": 0.1},
+		{"side": 90, "distance": 0.4, "rise": 0.05, "take": 1, "hold": 0.1}]})
+	var long_words := _words(400, 0.42, 3.0)
+	var steady := {"turns": 0.0, "sway": 0.0}
+	var round_plan := HeadPlan.make([{"at": float((long_words[200] as Dictionary)["t0"]), "name": "cross"}], long_words, [cross],
+		11, {}, -1.0, steady)
+	# (a move from a key at the left to the next, at the right)
+	var lk := {}
+	var rk := {}
+	var rkeys: Array = round_plan["keys"]
+	for i in range(1, rkeys.size()):
+		if float((rkeys[i - 1] as Dictionary)["t"]) > float((long_words[200] as Dictionary)["t0"]) \
+			and ((rkeys[i - 1] as Dictionary)["mouth"] as Vector3).x < -0.3 and ((rkeys[i] as Dictionary)["mouth"] as Vector3).x \
+				> 0.3:
+			lk = rkeys[i - 1]
+			rk = rkeys[i]
+			break
+	var least_out := 9.0
+	var least_z := 9.0
+	var fastest := 0.0
+	var fastest_line := 0.0
+	if not rk.is_empty():
+		var ta := float(lk["t"])
+		var tb := float(rk["t"])
+		var was: Vector3 = HeadPlan.pose_at(round_plan, ta)["facing"]
+		var was_line := -(lk["mouth"] as Vector3).normalized()
+		var steps := 60
+		for i in range(1, steps + 1):
+			var tt := lerpf(ta, tb, float(i) / float(steps))
+			var p: Dictionary = HeadPlan.pose_at(round_plan, tt)
+			var m: Vector3 = p["mouth"]
+			least_out = minf(least_out, Vector2(m.x, m.z).length())
+			if i > steps / 4 and i < steps * 3 / 4:
+				least_z = minf(least_z, m.z)
+			fastest = maxf(fastest, rad_to_deg((p["facing"] as Vector3).angle_to(was)) / ((tb - ta) / float(steps)))
+			was = p["facing"]
+			var on_line := (lk["mouth"] as Vector3).lerp(rk["mouth"], Hands.smooth(float(i) / float(steps)))
+			var face_line := -on_line.normalized()
+			fastest_line = maxf(fastest_line, rad_to_deg(face_line.angle_to(was_line)) / ((tb - ta) / float(steps)))
+			was_line = face_line
+	var line_mid := (lk["mouth"] as Vector3).lerp(rk["mouth"], 0.5) if not rk.is_empty() else Vector3.ZERO
+	_ok(not rk.is_empty() and least_out > 0.25 and least_z > 0.1 and fastest < HeadPlan.TURN_SPEED * 2.2
+		and Vector2(line_mid.x, line_mid.z).length() < 0.12 and fastest_line > fastest * 2.0,
+		"from the left to the right the head goes round the chair's side (out %.2f m, z %.2f m at least), its face turning %.0f deg/s at most (control: a straight line passes %.2f m from the upright, turning %.0f deg/s)"
+			% [least_out, least_z, fastest, Vector2(line_mid.x, line_mid.z).length(), fastest_line])
+	_ok(HeadPlan.bounded(Vector3(0.0, 0.2, 0.0)).distance_to(Vector3.ZERO) >= HeadPlan.NEAREST
+		and Vector2(HeadPlan.bounded(Vector3(0.0, 0.2, 0.0)).x, HeadPlan.bounded(Vector3(0.0, 0.2, 0.0)).z).length()
+			>= HeadPlan.AROUND_LEAST - 1e-4,
+		"a head is never right over the capsule: %s" % str(HeadPlan.bounded(Vector3(0.0, 0.2, 0.0))))
+
+	# within reach while the hands work the microphone: sat far back otherwise, held near through the span and eased into it
+	# (control: with no span it sits far back there too)
+	var far := HeadPlan.sanitize_phrase({"name": "far back", "moves": [
+		{"side": [-20, 20], "distance": 0.8, "rise": 0.05, "take": 1, "hold": 0.6}], "length": 6})
+	var span := [70.0, 110.0, 0.6]
+	var held := HeadPlan.make([], long_words, [far], 4, {}, -1.0, {"near": [span]})
+	var free := HeadPlan.make([], long_words, [far], 4)
+	var most_in := 0.0
+	var most_free := 0.0
+	var step_most := 0.0
+	var last_d := (HeadPlan.pose_at(held, 60.0)["mouth"] as Vector3).length()
+	var tt := 60.0
+	while tt < 120.0:
+		var d := (HeadPlan.pose_at(held, tt)["mouth"] as Vector3).length()
+		if tt >= float(span[0]) and tt <= float(span[1]):
+			most_in = maxf(most_in, d)
+			most_free = maxf(most_free, (HeadPlan.pose_at(free, tt)["mouth"] as Vector3).length())
+		step_most = maxf(step_most, absf(d - last_d))
+		last_d = d
+		tt += 0.05
+	_ok(most_in <= float(span[2]) + 0.02 and most_free > 0.7 and step_most < 0.02,
+		"while the hands work the microphone the head stays within reach (%.2f m at most; control %.2f m), eased (%.3f m a step at most)"
+			% [most_in, most_free, step_most])
 
 	# kept for its show
 	Library.root = ROOT

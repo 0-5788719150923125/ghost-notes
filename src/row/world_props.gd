@@ -16,6 +16,7 @@ var library := LibraryProps.seeing(TableEpisode.root)
 var _rows: WorldRows
 var _lit: Array = []             # [method lit] as worked out for the makes in [member _lit_key]
 var _lit_key := "-"
+var _adding := {}                # role -> the Dex's shelf of its makes its add button opens ([method adds])
 
 
 ## The studio's things for the Studio format [param rows] (its note's Props card).
@@ -40,6 +41,9 @@ func rows() -> Array:
 		var choice := _rows.make_of(String(role))
 		var sp := _spec(String(role), choice)
 		var h := String(sp[0])
+		# (a thing on the set only once someone describes it is listed once one plays it: "+ Add" describes one, [method adds])
+		if h.is_empty() and SetPart.asked(_rows._key, String(role)):
+			continue
 		var line := PackedStringArray([String(row["label"])])
 		if h.is_empty():
 			line.append("not designed yet: Generate on the Pipeline card designs it")
@@ -50,6 +54,8 @@ func rows() -> Array:
 			line.append("in your library as %s" % as_kept)
 		if _rows.to_replace(String(role)):
 			line.append("unlocked from episode #%s: Generate designs another" % _rows.carried_from())
+		elif _rows.to_drop(String(role)):
+			line.append("unlocked from episode #%s: Generate takes it off" % _rows.carried_from())
 		out.append({"key": "role:" + String(role), "name": PropMakes.name_of(String(role), choice) if not h.is_empty()
 			else String(row["label"]),
 			"line": " - ".join(line), "tip": String(row["blurb"]), "group": _rows._key,
@@ -59,11 +65,42 @@ func rows() -> Array:
 			"remove_off": "%s works it: Choose… another to play it, or design another on the Pipeline card."
 				% _rows.place_title()})
 		# (its lock, where each episode keeps its own things)
-		if _rows.keeps_own():
+		if _rows.keeps_own() and not h.is_empty():
 			var on := _rows.locked(String(role))
 			out[-1]["locked"] = on
-			out[-1]["lock_tip"] = PropSection.lock_tip(on, _rows.to_replace(String(role)), "designs another")
+			out[-1]["lock_tip"] = PropSection.lock_tip(on, _rows.to_replace(String(role)) or _rows.to_drop(String(role)),
+				_anew(String(role)))
 	return out
+
+
+func lock_of(key: String) -> Dictionary:
+	var role := _role_of(key)
+	if role.is_empty() or _rows == null or not _rows.keeps_own():
+		return {}
+	var on := _rows.locked(role)
+	return {"locked": on, "lock_tip": PropSection.lock_tip(on, _rows.to_replace(role) or _rows.to_drop(role), _anew(role))}
+
+
+## What a new episode does in place of role [param role]'s make, unlocked: designs another, or - one on the set only once someone
+## describes it - leaves it off.
+func _anew(role: String) -> String:
+	return "leaves it off" if SetPart.asked(_rows._key, role) else "designs another"
+
+
+## The add button under the rows while the set has a thing on it only once someone describes it and none plays it yet (a piece):
+## it opens the Dex on that thing's makes, where "New…" describes one for an agent to design ([MakeShelf]). {} while there is
+## none.
+func adds() -> Dictionary:
+	if _rows == null:
+		return {}
+	for role: Variant in SetPart.roles_of(_rows._key):
+		if SetPart.asked(_rows._key, String(role)) and not _rows.designed(String(role)):
+			var label := String((PropMakes.ROLES[role] as Dictionary)["label"]).to_lower().trim_prefix("the ")
+			if not _adding.has(role):
+				_adding[role] = choices("role:" + String(role))
+			return {"label": "+ Add a %s" % label, "shelf": _adding[role],
+				"tip": "Bring a %s into this episode: pick one from your library, or describe one with New… and an agent designs it." % label}
+	return {}
 
 
 ## Row [param key]'s thing locked ([param on]: the next episode keeps it) or unlocked. "" done, else why not.
@@ -132,7 +169,11 @@ func scene_of(key: String) -> Dictionary:
 
 func choices(key: String) -> PropSection:
 	var role := _role_of(key)
-	return MakeShelf.of(role, 1, library, _rows, func() -> Dictionary: return _rows.make_of(role))
+	var shelf := MakeShelf.of(role, 1, library, _rows, func() -> Dictionary: return _rows.make_of(role))
+	# (a thing on the set only once someone describes it is described here, and designed from those words)
+	if shelf != null and SetPart.asked(_rows._key, role):
+		shelf.show = _rows._show
+	return shelf
 
 
 func prop_of(key: String) -> Dictionary:

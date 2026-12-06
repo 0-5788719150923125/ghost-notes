@@ -9,23 +9,25 @@ extends SceneTree
 ##   written are in the block it hands back ([method ReferenceCard.capture]); a beat moved earlier goes past the place between it
 ##   and the beat before; one removed is gone and the rest kept, and its editor closes with it. Each change tells the workspace.
 ## - EVERY ENTRY IS THE SAME SIZE: each is its name, a frame of one height ([constant ReferenceCard.BANNER_TALL]) with its first
-##   picture in it, and its words held to their lines - one not painted says so in its frame, a painted one says nothing over it;
-##   none opens in place. A painted entry with a word is as tall as one not painted with a paragraph (CONTROL: the same with its
+##   picture in it, and its words held to their lines - one not painted says so in its frame, a painted one says nothing over it,
+##   and what is said over one lies along its foot inside the frame (CONTROL: a strip growing down spills over the words); none
+##   opens in place. A painted entry with a word is as tall as one not painted with a paragraph (CONTROL: the same with its
 ##   frame not held to one height is not). A held line is as tall saying a paragraph as saying two words (CONTROL: one not held is
 ##   not).
 ## - A CLICK ON AN ENTRY OPENS ITS EDITOR: on its picture or its name; the wheel over it opens nothing (CONTROL: a left click
 ##   does).
-## - THE EDITOR IS THE PICTURE'S WINDOW: Paint (grayed in a read-only session) and Refine… in its bar, and under it the entry's
-##   editor ([ReferenceEditor]) - a button each for a character's turnaround, faces and mouths, its name, the names it is called
-##   by and its words. Words written there are in the block and on its entry, which is not built again under the hand; another
-##   view picked shows that picture with the same editor; the picture shown changing (begun painting) fills the window again with
-##   the editor kept under the new bar. A beat's editor moves it Earlier and Later.
+## - THE EDITOR IS THE PICTURE'S WINDOW: Paint (grayed in a read-only session) and Refine… in its buttons at the bottom, and over
+##   them the entry's editor ([ReferenceEditor]) - a button each for a character's turnaround, faces and mouths, its name, the
+##   names it is called by and its words. Words written there are in the block and on its entry, which is not built again under
+##   the hand; another view picked shows that picture with the same editor; the picture shown changing (begun painting) fills the
+##   window again with the editor kept over the new buttons. A beat's editor moves it Earlier and Later.
 ## - BUILT ONLY WHERE IT CHANGED: a list drawn again with nothing changed keeps every entry's card; a picture begun builds its own
 ##   entry again and no other; what its painter is doing is no change to build, said in place over its entry's picture and in its
-##   window; Paint the missing counts only what is not being painted, and says so with every missing one painting (CONTROL: none
+##   window; a picture queued says what it waits for, never that it is painted (CONTROL: one painted after nothing waits its
+##   turn); Paint the missing counts only what is not being painted, and says so with every missing one painting (CONTROL: none
 ##   painting, it counts them all).
-## - A CHARACTER SAYS WHAT IT CARRIES, in its editor: words never read say so, with Read again grayed in a read-only session and
-##   Stand-in to see its stand-in in 3D; a place's editor says nothing of it.
+## - A CHARACTER SAYS HOW IT IS BUILT AND WHAT IT CARRIES, in its editor: words never read say so of both, with Read again grayed
+##   in a read-only session and Stand-in to see its stand-in in 3D; a place's editor says nothing of it.
 ## - REFINE… IN ITS WINDOW ([PictureRefine]): the painted picture's to change it, grayed in a read-only session (CONTROL: one not
 ##   painted is grayed with nothing to refine).
 ## - WHAT WAS SENT IS SHOWN WITH IT: a version kept with what its painter was sent reads back its words and pictures in order,
@@ -127,11 +129,14 @@ func _init() -> void:
 	var views: Array = editor.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.toggle_mode)
 	var edits: Array = editor.find_children("*", "LineEdit", true, false)
 	var words: Array = editor.find_children("*", "TextEdit", true, false)
-	_check(editor != null and editor.get_parent() == c._preview._col and editor.get_index() > c._preview._bar.get_index()
+	var col_kids: Array = c._preview._col.get_children()
+	_check(editor != null and editor.get_parent() == c._preview._col and editor.get_index() == c._preview._said.get_index() - 1
+		and col_kids.back() == c._preview._bar
 		and views.map(func(b: Button) -> String: return b.text) == ["Turnaround", "Faces", "Mouths"]
 		and (views[0] as Button).button_pressed and edits.size() == 2 and (edits[0] as LineEdit).text == "Wren Ash"
 		and words.size() == 1 and (words[0] as TextEdit).text == "A short miller.",
-		"under its window's bar, a button for each picture, its name, what it is called and its words")
+		"over the line above its window's buttons, which stay at the bottom: a button for each picture, its name, what it is "
+			+ "called and its words")
 	var paint := _window_button(c, "Paint")
 	_check(paint != null and paint.disabled and _window_button(c, "Refine…") != null,
 		"Paint is in its bar, grayed in a read-only session, with Refine…")
@@ -156,21 +161,21 @@ func _init() -> void:
 		"a list drawn again with nothing changed keeps every entry's card")
 	var turn := References.key_of("character_a", "turnaround")
 	var col_before: Control = c._preview._col
-	TurnaroundPainter._doing[turn] = "reading what it carries"
+	TurnaroundPainter._doing[turn] = TurnaroundPainter.READING
 	_check(c._changed(), "a picture begun is a change to build")
 	c._draw()
 	var begun: EntryCard = c._cards["character_a"]
 	_check(begun != kept_cards["character_a"] and c._cards["beat_a"] == kept_cards["beat_a"],
 		"a picture begun builds its own entry again, and no other")
 	_check(c._preview._col != col_before and c._preview.kept() == editor and editor.get_parent() == c._preview._col
-		and editor.get_index() > c._preview._bar.get_index(),
-		"the picture shown changing fills its window again, the editor kept under the new bar")
+		and editor.get_index() == c._preview._said.get_index() - 1 and c._preview._col.get_children().back() == c._preview._bar,
+		"the picture shown changing fills its window again, the editor kept over the new buttons")
 	TurnaroundPainter._doing[turn] = "painting the turnaround"
 	_check(not c._changed(), "what its painter is doing is no change to build")
 	c._live()
 	var over: Label = c._status["character_a"]
-	_check(over.text.ends_with("painting the turnaround") and over.visible
-		and c._preview._said.text == "painting the turnaround",
+	_check(over.text == "Making its turnaround ready: painting the turnaround" and over.visible
+		and c._preview._said.text == "Making its turnaround ready: painting the turnaround",
 		"...it is said in place, over its entry's picture and in its window: %s, %s" % [over.text, c._preview._said.text])
 	_check(c._missing.text == "Paint the missing (5)", "Paint the missing counts only what is not being painted: %s"
 		% c._missing.text)
@@ -184,14 +189,28 @@ func _init() -> void:
 	TurnaroundPainter._doing.clear()
 	c._draw()
 	_check(c._missing.text == "Paint the missing (6)", "CONTROL: none painting, it counts them all: %s" % c._missing.text)
+	var faces_key := References.key_of("character_a", "faces")
+	Illustrations._queue.append({"key": faces_key, "after": [turn]})
+	c._draw()
+	var waits: String = (c._status["character_a"] as Label).text
+	_check(waits == "Faces: waits for its turnaround", "a picture queued says what it waits for, never that it is painted: %s"
+		% waits)
+	Illustrations._queue.append({"key": turn, "after": []})
+	c._draw()
+	var turn_waits: String = (c._status["character_a"] as Label).text
+	_check(turn_waits == "Turnaround: waiting its turn to be painted" and c._said_of(faces_key) == "Waits for its turnaround",
+		"CONTROL: one painted after nothing waits its turn, and its window says the same of the one after it: %s, %s"
+			% [turn_waits, c._said_of(faces_key)])
+	Illustrations._queue.clear()
+	c._draw()
 
 	# A CHARACTER SAYS WHAT IT CARRIES
-	var carries: Array = editor.get_children().filter(func(n: Node) -> bool:
-		return n is VBoxContainer and n.get_child_count() == 2 and n.get_child(0) is Label \
-			and (n.get_child(0) as Label).text.begins_with("Carries:"))
-	_check(carries.size() == 1 and (carries[0].get_child(0) as Label).text.contains("not read"),
-		"a character's editor says its words were never read for what it carries")
-	var buttons: Array = carries[0].get_child(1).get_children() if carries.size() == 1 else []
+	var carries: Array = editor._col.get_children().filter(_says_carries)
+	var lines: Array = carries[0].get_children().filter(func(n: Node) -> bool: return n is Label) if carries.size() == 1 else []
+	_check(carries.size() == 1 and lines.size() == 2 and (lines[0] as Label).text.begins_with("Build: not read")
+		and (lines[1] as Label).text.contains("not read"),
+		"a character's editor says its words were never read for how it is built or what it carries")
+	var buttons: Array = (carries[0].get_children().back() as Node).get_children() if carries.size() == 1 else []
 	_check(buttons.size() == 2 and (buttons[0] as Button).disabled and (buttons[1] as Button).text == "Stand-in",
 		"Read again is grayed in a read-only session, and Stand-in is there")
 	c._open_editor("beat_a")
@@ -199,9 +218,8 @@ func _init() -> void:
 		.map(func(b: Button) -> String: return b.text)
 	_check(moves.has("Earlier") and moves.has("Later"), "a beat's editor moves it Earlier and Later: %s" % [moves])
 	c._add("place")
-	_check((c._preview.kept() as ReferenceEditor).get_children().all(func(n: Node) -> bool:
-		return not (n is VBoxContainer and n.get_child_count() == 2 and n.get_child(0) is Label
-			and (n.get_child(0) as Label).text.begins_with("Carries:"))), "a place's editor says nothing of it")
+	_check((c._preview.kept() as ReferenceEditor)._col.get_children().filter(_says_carries).is_empty(),
+		"a place's editor says nothing of it")
 	c._remove(c._editing_id)
 	_check(c._editing_id.is_empty() and c._preview.kept() == null and not c._preview.visible,
 		"one removed closes its editor")
@@ -231,6 +249,24 @@ func _init() -> void:
 	_check(bare_frame is Panel and (bare_frame.get_child(0) as TextureRect).texture == null
 		and (probe._status["beat_a"] as Label).text == "Not painted yet" and (probe._status["beat_a"] as Label).visible,
 		"one not painted has the same frame, saying so")
+	# (each sized to its words, measured from the frame's foot: before a frame, nothing is laid out against the frame's size)
+	var lone := probe._banner(References.entry(probe._shown(), "character_a"),
+		probe._pictures(References.entry(probe._shown(), "character_a")))
+	var foot: Label = lone.get_child(1)
+	foot.text = "Being painted: mouths"
+	foot.visible = true
+	foot.reset_size()
+	var spill := Label.new()
+	spill.text = foot.text
+	spill.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	spill.reset_size()
+	_check(is_equal_approx(foot.anchor_top, 1.0) and is_equal_approx(foot.anchor_bottom, 1.0) and foot.offset_bottom <= 0.5
+		and foot.offset_top < -1.0, "what is said over a painted picture lies along its foot, inside its frame (%.0f to %.0f)"
+			% [foot.offset_top, foot.offset_bottom])
+	_check(spill.offset_bottom > 1.0, "CONTROL: a strip anchored there growing down spills over the words under it (%.0f to %.0f)"
+		% [spill.offset_top, spill.offset_bottom])
+	spill.free()
+	lone.free()
 	_check(entry_a.line_label.max_lines_visible == ReferenceCard.LINE_LINES
 		and bare_entry.line_label.max_lines_visible == ReferenceCard.LINE_LINES,
 		"every entry's words are held to their lines")
@@ -445,6 +481,12 @@ func _entries(c: ReferenceCard) -> Array:
 func _headings(c: ReferenceCard) -> Array:
 	return c._list.get_children().filter(func(n: Node) -> bool: return n is Label and not n.is_queued_for_deletion()) \
 		.map(func(l: Label) -> String: return l.text)
+
+
+## Whether [param n] is a character's column of how it is built and what it carries.
+func _says_carries(n: Node) -> bool:
+	return n is VBoxContainer and n.get_children().any(func(l: Node) -> bool:
+		return l is Label and (l as Label).text.begins_with("Carries:"))
 
 
 func _check(ok: bool, what: String) -> void:

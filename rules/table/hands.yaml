@@ -8,9 +8,14 @@ job:
 
 # What is wrong with the marks a reader wrote in a passage (HandsPart.reader_check): each a fault, the code parting them by
 # semicolons, told to the reader when it is asked again (table/show.sent_back). The code gives {{words}} (each word no list has,
-# quoted, or a head's `fault_no_phrase`), a head phrase's {{name}}, {{marks}} (each closing mark that ends nothing) and the {{made}}
-# seconds of sound the marks give where about {{asked}} were asked for.
+# quoted, or a head's `fault_no_phrase`), a head phrase's {{name}}, {{marks}} (each closing mark that ends nothing), the {{made}}
+# seconds of sound the marks give where about {{asked}} were asked for, and {{where}} (each stretch said quietly over loud hands, a
+# `fault_buried_at`: its first {{words}}, {{how}} they are said and the {{acts}} going on under them).
 fault_unknown: "these words are in no list a mark may use: {{words}}"
 fault_no_phrase: '"{{name}}" (no phrase of the head is called that)'
 fault_stray: "these closing marks end nothing open: {{marks}}"
 fault_short: "its marks give the hands {{made}} seconds of sound where about {{asked}} were asked for"
+fault_buried: >-
+  a quiet voice is buried under loud hands here: {{where}}. Over loud hands speak up - a warm, ordinary voice close to the
+  microphone - or make the hands gentler while the voice is quiet: slower, softer, one hand
+fault_buried_at: '"{{words}}" ({{how}}) over {{acts}}'

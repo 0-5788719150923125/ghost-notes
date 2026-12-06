@@ -6,8 +6,8 @@ class_name HandLayer
 ## where the verb's row names one, `lays`, else `on` - static, pure on the act and the set's `geo`, a worker's) and, joined to the
 ## work as a member ([method HandsWork.layers]), what it draws on its thing each frame in the work's own frame ([method
 ## WorkMember.work_tick], from the hands' holds, [method HandsWork.hold_at]). Each kind its own ([constant SURFACES], [method
-## surface_of]: the windscreen's [FurSurface], the pair's [PairSurface], a body's [BodySurface]; the brush a hand brings,
-## [BrushTool]).
+## surface_of]: the windscreen's [FurSurface], the pair's [PairSurface], a body's [BodySurface], a thing brought out to show,
+## [HeldPiece]; the brush a hand brings, [BrushTool]).
 ##
 ## WHAT THE HANDS WORK IS THE SET'S ([method hands_of]: the things, which of them each verb takes and the tools a hand brings, its
 ## definition's [HandsPart], handed in with the set's `geo`), and a thing's layer goes by its KIND - a `ball`, a `body` or a
@@ -22,6 +22,7 @@ const SURFACES := {
 		"blurb": "The fur ball round the microphone: the motion laid over its fur, the strands parted where a hand presses."},
 	"pair": {"label": "The pair", "blurb": "The two blocks held up together: one carried on the other, the motion between them."},
 	"body": {"label": "A body", "blurb": "Any other thing: the motion laid on its surface where the hand reaches it."},
+	"held": {"label": "A piece", "blurb": "A thing a hand brings out from beside the chair, holds up in view and puts back: what is in it sloshes as it moves."},
 }
 ## The least an act's own work lasts (s).
 const WORK_LEAST := 1.2
@@ -44,6 +45,8 @@ static func surface_of(kind: String) -> Script:
 			return FurSurface
 		"pair":
 			return PairSurface
+		"held":
+			return HeldPiece
 	return BodySurface
 
 
@@ -60,7 +63,7 @@ static func row_of(geo: Dictionary, thing: String) -> Dictionary:
 	return things[thing] if things.get(thing) is Dictionary else {}
 
 
-## Thing [param thing]'s surface's kind: `ball`, `body` or `pair`.
+## Thing [param thing]'s surface's kind: `ball`, `body`, `pair` or `held`.
 static func kind_of(geo: Dictionary, thing: String) -> String:
 	return String(row_of(geo, thing).get("kind", "body"))
 
@@ -122,9 +125,11 @@ static func taps_on(act: Dictionary, thing: String, secs: float, geo: Dictionary
 		o["rate"] = float(o["rate"]) * float((VerbLaws.PACES.get(String(p), {}) as Dictionary).get("pace", 1.0))
 	o["speed"] = float(o["speed"]) * float((VerbLaws.PRESSES.get(String(act.get("press", "")), {}) as Dictionary).get("press",
 		1.0))
-	var start := PairSurface.COME if kind == "pair" else 0.0
-	var work := maxf(secs - ((PairSurface.COME + (0.0 if bool(act["_open"]) else PairSurface.GO)) if kind == "pair" else 0.0),
-		WORK_LEAST)
+	# (what is brought first - the pair, a piece - is tapped once it is held)
+	var come := PairSurface.COME if kind == "pair" else HandsWork.COME if kind == "held" else 0.0
+	var go := PairSurface.GO if kind == "pair" else HandsWork.GO if kind == "held" else 0.0
+	var start := come
+	var work := maxf(secs - come - (0.0 if bool(act["_open"]) else go), WORK_LEAST)
 	var tp := VerbLaws.taps(seed, work, o)
 	var hits: Array = tp["hits"]
 	var spot: Dictionary = surface.call("tap_spot", act, thing, geo, out, tp, work, seed)

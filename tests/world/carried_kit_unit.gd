@@ -18,6 +18,9 @@ extends "res://tests/unit_ok_case.gd"
 ##   where it was (CONTROL: at rest the pack is behind).
 ## - A KIT IS SAID: a painter is told each thing on its side; a person reads its labels; a writer's reply is read whole or as a
 ##   list, and none is null; the writer is told every thing.
+## - A BUILD IS READ BESIDE IT: the writer is asked how the character is built; a reply's build is read and held within reach,
+##   one with none reads as none; a kept file's build is read back, and one kept before builds were read is null, so its words
+##   are read again (CONTROL: words never read are null too).
 ##
 ## Run: a unit of tests/world/world_units_check.gd (`-- --only=carried_kit_unit`)
 
@@ -131,6 +134,19 @@ func _init() -> void:
 			missing.append(k)
 	_ok(missing.is_empty() and asked.contains("A ranger."), "the writer is told every thing and the words (missing: %s)"
 		% [missing])
+
+	# A BUILD IS READ BESIDE IT
+	_ok(asked.contains("`heads`") and asked.contains("`legs`") and asked.contains("`wide`"),
+		"the writer is asked how the character is built")
+	var reply := "{\"carries\": [], \"build\": {\"heads\": 4.5, \"legs\": 0.38, \"wide\": 40}}"
+	_ok(CarriedKit.build_from_reply(reply) == {"heads": 4.5, "legs": 0.38, "wide": FigureFit.WIDE.y}
+		and CarriedKit.build_from_reply("{\"carries\": []}").is_empty(),
+		"a reply's build read and held within reach; none reads as none: %s" % [CarriedKit.build_from_reply(reply)])
+	_ok(CarriedKit.build_in({"carries": [], "build": {"heads": 4.5}}) == {"heads": 4.5}
+		and CarriedKit.build_in({"carries": []}) == null and CarriedKit.build_in({"carries": [], "build": {}}) == {},
+		"a kept build read back; one kept before builds were read is null, so its words are read again")
+	_ok(CarriedKit.build_for("words nobody has written, %d" % Time.get_ticks_usec()) == null,
+		"CONTROL: words never read are null")
 	quit(1 if _fails > 0 else 0)
 
 

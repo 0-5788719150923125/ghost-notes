@@ -6,6 +6,8 @@ extends "res://tests/unit_case.gd"
 ## - a mark is timed at the start of the word after it as a take says it, naming its phrase; one whose word is not heard yet is
 ##   left out; a name the bank has no phrase for is named;
 ## - a show with a bank is performed whether or not its script calls a phrase (control: with no bank nothing is placed);
+## - an act on a thing only a near head reaches keeps the head near from just before its first word to its end (control: an act
+##   on a thing with no reach keeps nothing), and the plan is handed it;
 ## - the lane steps evenly from its first frame to its last, as the chain eases between its points;
 ## - the chain hands a placed voice to the ear the head leans to: leaning in at the left, the left ear louder (control: with no
 ##   lane both ears alike); a mouth turned away is duller (less above the muffle's corner, control: facing); a lane is used for
@@ -42,6 +44,21 @@ func _init() -> void:
 	_ok(not HeadMarks.plan("Hello there, my friend. Now I am close to you.", words, bank).is_empty()
 		and HeadMarks.plan(body, words, []).is_empty(),
 		"a show with a bank is performed with no phrase called (control: with no bank, nothing)")
+
+	# the head kept near while the hands work the windscreen: a span from just before the act's first word to its closing mark
+	# (control: an act on the blocks, which hold no reach, keeps nothing)
+	var hands := {"things": {"fur": {"kind": "ball", "reach": 0.6, "also": ["windscreen"]},
+		"blocks": {"kind": "pair", "both": true, "also": ["block"]}},
+		"takes": {"rub": ["fur", "blocks"], "knock": ["blocks"]}, "tools": {}}
+	var acted := "Hello there, <!-- rub: fur, slow --> my friend. Now I am <!-- /rub --> close to you.\n"
+	var near := HeadMarks.near(acted, words, hands)
+	var none := HeadMarks.near("Hello there, <!-- knock: blocks --> my friend. Now I am close to you.\n", words, hands)
+	_ok(near.size() == 1 and is_equal_approx(float(near[0][0]), 1.8 - HeadMarks.REACH_LEAD)
+		and is_equal_approx(float(near[0][1]), 3.8) and is_equal_approx(float(near[0][2]), 0.6) and none.is_empty(),
+		"an act on the windscreen keeps the head near from before its first word to its closing mark: %s (control: %s)"
+			% [str(near), str(none)])
+	var kept := HeadMarks.plan(acted, words, bank, {}, HeadPlan.feel_of([], {}, hands))
+	_ok((kept.get("feel", {}) as Dictionary).get("near") == near, "the plan is handed the span to keep")
 
 	# leaning in at the left, held: the lane of a plan that calls it at the start
 	var plan := HeadPlan.make([{"at": 0.0, "name": "lean in left"}], [], [bank[1]], 1, {}, 0.01)

@@ -56,6 +56,7 @@ var card: EnvironmentCard = null
 var _kept := Kept.new(self)
 var _pictures := {}               # what an element is, under the light it is drawn in -> its picture
 var _refines := {}                # a sound's folder -> its Refine… window
+var _prop_locks := {}             # a thing's row -> [its Props section, its row there]: whose padlock it shows
 
 
 func _init(c: EnvironmentCard = null) -> void:
@@ -95,7 +96,7 @@ func shelves() -> Array:
 func rows() -> Array:
 	if card == null:
 		return []
-	var spec := card.capture()
+	var spec := card.shown()
 	var key_color := "#" + Color.html(String(Surroundings.light_of(spec)["key_color"])).to_html(false)
 	var kept := EnvironmentLibrary.shelf.entries()
 	var out: Array = []
@@ -122,10 +123,35 @@ func rows() -> Array:
 						else "Keep it in your library, to use on any note."}]
 				+ (refine_verbs(els, i) if heard else []),
 			"fields": Surroundings.shown_of(el, key_color), "values": set})
+		# (its padlock, where each episode keeps its own environment)
+		var on: Variant = card.locked(i)
+		if on is bool:
+			out[-1]["locked"] = on
+			out[-1]["lock_tip"] = PropSection.lock_tip(bool(on), false, "draws it again")
+	_prop_locks = {}
 	for kind: String in FACET_OF:
 		for t: Dictionary in card.things(kind):
 			out.append(facet_row(FACET_OF[kind], t, card.store()))
+			# (a thing's padlock as the Props card has it: one lock, wherever it is shown)
+			var from: PropSection = t.get("from")
+			var lock := from.lock_of(String(t.get("row", ""))) if from != null and t.has("row") else {}
+			if lock.get("locked") is bool:
+				out[-1]["locked"] = lock["locked"]
+				out[-1]["lock_tip"] = String(lock.get("lock_tip", ""))
+				_prop_locks[String(out[-1]["key"])] = [from, String(t["row"])]
 	return out
+
+
+## Row [param key] locked ([param on]: the next episode keeps it) or unlocked: an element's padlock ([method
+## EnvironmentCard.set_locked]), or a thing's, as its Props section keeps it. "" done, else why not.
+func set_locked(key: String, on: bool) -> String:
+	var i := _index(key)
+	if i >= 0:
+		return card.set_locked(i, on)
+	var at: Variant = _prop_locks.get(key)
+	if at is Array:
+		return ((at as Array)[0] as PropSection).set_locked(String((at as Array)[1]), on)
+	return "nothing here is kept from one episode to the next"
 
 
 ## The row of a thing on the Props card that throws light or makes a sound of its own ([param t], an entry of [method
@@ -173,7 +199,7 @@ func act(key: String, verb: String) -> String:
 		"roll":
 			return card.roll(i)
 		"keep":
-			var el: Dictionary = (card.capture()["elements"] as Array)[i]
+			var el: Dictionary = (card.shown()["elements"] as Array)[i]
 			return EnvironmentLibrary.keep(el, String(el.get("name", "%s %d" % [name_of(el), int(el["seed"])])))
 	return "nothing here does that"
 
@@ -187,7 +213,7 @@ func home() -> String:
 
 ## Its elements as they stand, in the list's order.
 func elements() -> Array:
-	return (card.capture()["elements"] as Array) if card != null and is_instance_valid(card) else []
+	return (card.shown()["elements"] as Array) if card != null and is_instance_valid(card) else []
 
 
 ## How element [param el] is heard where it is: `{sound, wind, ride, seed}` ([method EnvironmentCard.heard]).
@@ -337,7 +363,7 @@ func _index(key: String) -> int:
 	if card == null or not key.begins_with("el:") or not key.substr(3).is_valid_int():
 		return -1
 	var i := int(key.substr(3))
-	return i if i >= 0 and i < (card.capture()["elements"] as Array).size() else -1
+	return i if i >= 0 and i < (card.shown()["elements"] as Array).size() else -1
 
 
 ## What element [param el] is called: the name it was kept as, a light by its preset, a creature by its own name, else its kind.
@@ -357,7 +383,7 @@ static func name_of(el: Dictionary) -> String:
 # --- the Dex's shelves --------------------------------------------------------------------------------------------------
 
 func offers() -> Array:
-	var spec := card.capture() if card != null else Surroundings.sanitize({})
+	var spec := card.shown() if card != null else Surroundings.sanitize({})
 	var out: Array = []
 	var built := Surroundings.offers()
 	for k: Variant in built:
@@ -398,7 +424,7 @@ func add(key: String) -> String:
 		var o: Dictionary = Surroundings.offers().get(key, {})
 		el = Surroundings.element(o.get("element"))
 		# the one pictured, unless the scene has it already: then another of it
-		for had: Variant in (card.capture()["elements"] as Array):
+		for had: Variant in (card.shown()["elements"] as Array):
 			if not el.is_empty() and String((had as Dictionary)["kind"]) == String(el["kind"]) \
 				and int((had as Dictionary)["seed"]) == int(el["seed"]):
 				el["seed"] = Roll.fresh()

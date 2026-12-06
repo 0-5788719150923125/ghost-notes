@@ -24,10 +24,10 @@ extends Node
 ##
 ## The Camera (`data/cards/camera.json`) holds:
 ##
-## - a row the show makes at a value of its own ([method Director.made_of]) stands dimmed at it while unset: a follow row at the
-##   format in use's own, drawn again as the format changes, while the store keeps nothing; a value set is kept whatever it is,
-##   its row's own default among them (control: Severity, made by the facet alone, stands at the facet's 1, and a value unset
-##   leaves the block and the Director's follow);
+## - a row the show makes at a value of its own ([method Director.made_of]) stands at it while unset, with no ↺: a follow row at
+##   the format in use's own, drawn again as the format changes, while the store keeps nothing; a value set is kept whatever it
+##   is, its row's own default among them (control: Severity, made by the facet alone, stands at the facet's 1, and a value
+##   unset leaves the block and the Director's follow);
 ## - its panel ([CameraList]) stands below the rows and keeps the block's `cameras`: applied, the Director takes them, and
 ##   captured they come back beside what the store sets (control: a block without them clears them and captures none; a card
 ##   declaring no panel has none);
@@ -157,7 +157,7 @@ func _camera() -> void:
 		and is_equal_approx(float(Director.made_of("camera", "settle")), settle)
 		and is_equal_approx(float(card._form.value("settle")), settle)
 		and is_equal_approx((dial.call("settle") as HSlider).value, settle) and card.capture().is_empty()
-		and ((dial.call("settle") as HSlider).get_parent() as Control).modulate.a < 1.0,
+		and ((card._form._row_of["settle"] as Node).get_child(2) as Control).modulate.a == 0.0,
 		"a follow row unset stands at the Letter's own %.2f, the store keeping nothing (%s, %s)"
 			% [settle, card._form.value("settle"), card.capture()])
 	_ok(Director.made_of("camera", "severity") == null and is_equal_approx(float(card._form.value("severity")), 1.0),

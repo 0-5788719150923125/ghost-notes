@@ -85,6 +85,8 @@ var _brush := BrushTool.new()
 var _body := BodySurface.new()
 var _fur := FurSurface.new()
 var _pair := PairSurface.new()
+var _piece := HeldPiece.new()
+var _by := {}                           # thing -> the act holding it at [member _held_t] ([method holding_act])
 
 
 func _init() -> void:
@@ -99,7 +101,7 @@ func work_laws() -> PackedStringArray:
 ## The layers of what the acts touch, each a member of the work beside this one that draws its thing in the work's frame
 ## ([HandLayer]): the brush, a body, the windscreen, the pair.
 func layers() -> Array:
-	return [_brush, _body, _fur, _pair]
+	return [_brush, _body, _fur, _pair, _piece]
 
 
 ## The hands' acts as they stand: each act's motion [param made] (null until made), its place [param t0] - [param t1] (show
@@ -159,6 +161,7 @@ func hold_at(t: float) -> Dictionary:
 	_held_t = t
 	_held = {"posed": {}, "touches": [null, null], "shake": {}, "brushing": -1}
 	_holding = {}
+	_by = {}
 	_brushing = -1
 	_shake = {}
 	touch_track = [null, null]
@@ -173,6 +176,7 @@ func hold_at(t: float) -> Dictionary:
 	var sc := _scene_now()
 	var by := {}
 	var posed := Work.held_by(sc, t, by)
+	_by = by
 	var brushing := int(by.get(set.tool, -1))
 	for i in mini(_made.size(), _t0.size()):
 		if not Work.act_reaches(sc, i, t):
@@ -224,6 +228,12 @@ func hold_at(t: float) -> Dictionary:
 var touch_track: Array = [null, null]
 var touch_u := PackedFloat64Array([0.0, 0.0])
 var touch_fade := PackedFloat64Array([0.0, 0.0])
+
+
+## The act holding thing [param k] at show time [param t] (-1 none, [method hold_at]).
+func holding_act(k: String, t: float) -> int:
+	hold_at(t)
+	return int(_by.get(k, -1))
 
 
 ## The act holding the brush at show time [param t] (-1 none, [method hold_at]).
@@ -484,7 +494,8 @@ static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 		var group := String(sp["group"])
 		var from := float(sp["from"])
 		var to := float(sp["to"])
-		var box: AABB = PairSurface.box(geo) if group == HandLayer.pair_thing(geo) else geo.get("brush_box", AABB())
+		var box: AABB = PairSurface.box(geo) if group == HandLayer.pair_thing(geo) \
+			else HeldPiece.box_of(geo, group) if (geo.get("held", {}) as Dictionary).has(group) else geo.get("brush_box", AABB())
 		var roles: Array = kept_of(geo).get(group, [])
 		var tracks: Array = []
 		for k: Variant in roles:
@@ -544,6 +555,10 @@ static func kept_of(geo: Dictionary) -> Dictionary:
 		out[pair] = HandLayer.pair_of(geo)
 	for v: Variant in (HandLayer.hands_of(geo).get("tools", {}) as Dictionary):
 		var role := HandLayer.tool_role(geo, String(v))
+		out[role] = [role]
+	# (a piece brought out, where one stands)
+	for k: Variant in (geo.get("held", {}) as Dictionary):
+		var role := String(HandLayer.row_of(geo, String(k)).get("role", k))
 		out[role] = [role]
 	return out
 

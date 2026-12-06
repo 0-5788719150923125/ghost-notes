@@ -15,7 +15,7 @@ class_name FacetCard
 ## older shape is read as the facet says ([method Facets.migrated]), and the next save writes it as it is now.
 ##
 ## A row the show makes at a value of its own, differing by what plays ([method Director.made_of]: a camera's follow at the
-## format's own), stands dimmed at it while unset; the store still keeps only what the note sets. A declaration's `panel` names a
+## format's own), stands at it while unset; the store still keeps only what the note sets. A declaration's `panel` names a
 ## script by path that keeps its own key of the block (its `KEY`: the Camera's list of cameras), drawn below the rows: handed that
 ## key on [method apply] (`apply(value)`) and asked it on [method capture] (`capture()`, null for none), drawn again with the
 ## card (`refresh()`), asked whether it has anything to list (`shows()`), and raising `changed` when what it lists changes. With
@@ -140,8 +140,8 @@ func refresh() -> void:
 	_show_when()
 
 
-## Each of [param rows] the show makes at a value of its own now ([method Director.made_of]) dimmed at it while unset, and unset
-## at the facet's own made value.
+## Each of [param rows] the show makes at a value of its own now ([method Director.made_of]) at it while unset, and unset at
+## the facet's own made value.
 func _lay_made(rows: Dictionary) -> void:
 	for p: String in rows:
 		var made: Variant = Director.made_of(_facet, p)

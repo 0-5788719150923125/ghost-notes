@@ -736,6 +736,23 @@ static func miniatures(title: String, brief: String, plan: Dictionary, figures: 
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/diorama.figures", vars)}
 
 
+## The art director's look at the laid pages of book [param book] ([PageLookTools], rules/table/page_look.yaml): who and what is
+## drawn tonight, the sets, and the vocabulary the game master staged them in; [param tall] where they are shown upright.
+static func page_look(title: String, brief: String, book: Dictionary, tall: bool) -> Dictionary:
+	var lines := {"cast": [], "things": []}
+	for list: String in lines:
+		for e: Variant in book.get(list, []):
+			var d: Dictionary = e
+			(lines[list] as Array).append(Rules.say("table/page_look.drawn_line", {"name": String(d.get("name", "")),
+				"height": roundi(float(d.get("height", 0.0))), "looks": String(d.get("looks", "")).strip_edges()}))
+	var sets := PackedStringArray((book.get("sets", []) as Array).map(func(s: Dictionary) -> String: return String(s.get("name", ""))))
+	return {"system": show_context(title, brief), "prompt": Rules.say("table/page_look.prompt", {"show_title": title,
+		"count": (book.get("pages", []) as Array).size(), "cast": lines["cast"], "things_said": "\n".join(lines["things"]),
+		"has_things": not (lines["things"] as Array).is_empty(), "sets": ", ".join(sets), "tall": tall,
+		"angles": StickerPoses.angles_told(), "poses": StickerPoses.told(), "views": StickerPoses.views_told(),
+		"shots": StickerPoses.shots_told(), "effects": StickerPoses.effects_told()})}
+
+
 ## A player, asked ([GameTools]): only who they are playing (the preparation's line for them, and their sheet), their want, what
 ## was said aloud and what they were just asked.
 static func game_player(title: String, brief: String, plan: Dictionary, who: String, people: PackedStringArray, sheet: Dictionary,

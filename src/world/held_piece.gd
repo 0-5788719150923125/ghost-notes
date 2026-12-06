@@ -1,0 +1,285 @@
+extends HandLayer
+class_name HeldPiece
+
+## HeldPiece - the layer of a thing a hand brings out from beside the chair to show and work ([HandsPart]'s kind `held`: a set's
+## piece, on the set once a make plays it): brought from where it rests to where its row holds it in view (`show`, the set's
+## space, meters), held there swaying as a hand does, and taken back - shown turning slowly in the light ([method show]), swirled
+## in small circles ([method swirl]) or tapped by the other hand's nail ([method tap], [method tap_spot]: each tap rings it, heard
+## where it lands, and nudges it). WHAT IS IN IT SLOSHES: each liquid surface in it that sloshes (a part's `move` `slosh`,
+## [Rides]) is tipped by how its vessel is pushed about and by every tap - a damped ring at the liquid's first sloshing mode,
+## worked out with the act's motion (`slosh`, [method sloshed]) and turned each frame ([method work_tick]). The laying is a
+## worker's: pure on the act and the set's `geo`.
+##
+## Test: tests/studio/studio_script_check.gd.
+
+## How far the holding hand sways (m); how far it turns a thing it shows either way (radians), and how long a turn takes (s); a
+## swirl's circle (m) and how often it goes round at its verb's own pace (a second); and how far a tap nudges it (m at 1 m/s).
+const SWAY := 0.004
+const TURN := 0.45
+const TURN_SECS := 5.0
+const SWIRL := 0.02
+const NUDGE := 0.0015
+## The liquid's first sloshing mode in an upright cylinder (w0^2 = g xi / R tanh(xi h / R)): its root, how much of a ring each
+## period keeps (its damping ratio), the most its surface tips (radians), and how hard a tap at 1 m/s sets it going (rad/s).
+const XI := 1.841
+const DAMP := 0.035
+const TIP_MOST := 0.35
+const TAP_KICK := 1.2
+## How far up the vessel the liquid is taken to stand where nothing says (a share of its height), and its radius (a share of the
+## vessel's narrower side).
+const DEPTH := 0.25
+const RADIUS := 0.4
+
+
+
+## A thing brought out and shown: held up in view, turned slowly in the light, then put back.
+static func show(act: Dictionary, _verb: String, thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
+	var seed := int(act.get("seed", 1))
+	var ph := float(absi(hash([seed, "show"])) % 1000) * 0.01
+	var pose := func(tt: float, w: float) -> Transform3D:
+		var turn := TURN * sin(TAU * tt / TURN_SECS + ph) * w
+		var tilt := 0.12 * sin(TAU * tt / (TURN_SECS * 1.7) + ph * 2.0) * w
+		return Transform3D(Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, tilt), Vector3.ZERO)
+	_lay(act, thing, secs, geo, out, pose)
+
+
+## A thing brought out and swirled in small circles in the hand, at its pace ([method VerbLaws.stroke_opts]), so what is in it
+## swirls and sloshes.
+static func swirl(act: Dictionary, verb: String, thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
+	var o := VerbLaws.stroke_opts(act, verb)
+	var hz0 := float(o["pace"])
+	var hz1 := float(o["pace_to"])
+	var work := _work_of(act, secs)
+	var r := SWIRL * clampf(float(o["reach"]) / maxf(float((VerbLaws.VERBS[verb]["strokes"] as Dictionary)["reach"]), 1e-4),
+		0.4, 2.0)
+	var pose := func(tt: float, w: float) -> Transform3D:
+		# (the turn's phase the sum of its pace so far: a pace that eases from one to the other never jumps round)
+		var k := clampf(tt / maxf(work, 0.01), 0.0, 1.0)
+		var phase := TAU * (hz0 * tt + (hz1 - hz0) * tt * k * 0.5)
+		return Transform3D(Basis(), Vector3(cos(phase) - 1.0, 0.0, sin(phase)) * r * w)
+	_lay(act, thing, secs, geo, out, pose)
+
+
+## A thing brought out and tapped in rolls by the other hand's nail ([method HandLayer.taps_on]).
+static func tap(act: Dictionary, _verb: String, thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
+	taps_on(act, thing, secs, geo, out, HeldPiece)
+
+
+## Where a roll of taps [param tp] lands on held [param thing]: `{each}` - on its side toward the tapping hand, two thirds up it,
+## as the hand holds it then - its track laid here, each tap nudging it away and setting what is in it going.
+static func tap_spot(act: Dictionary, thing: String, geo: Dictionary, out: Dictionary, tp: Dictionary, _work: float,
+	_seed: int) -> Dictionary:
+	var hits: Array = tp["hits"]
+	var box := box_of(geo, thing)
+	var lis: Transform3D = geo["listener"]
+	# (the tapping hand is the other one: on the side of the hand that does not hold it)
+	var side := lis.basis.x * (1.0 if String(act.get("hand", "right")) == "left" else -1.0)
+	var spot := Vector3(box.get_center().x, box.position.y + box.size.y * 0.66, box.get_center().z) \
+		+ Vector3(side.x, 0.0, side.z).normalized() * minf(box.size.x, box.size.z) * 0.5
+	var kicks: Array = []
+	for h: Variant in hits:
+		kicks.append([float(h["t"]), -Vector3(side.x, 0.0, side.z).normalized() * float(h["speed"])])
+	var away := -Vector3(side.x, 0.0, side.z).normalized()
+	var pose := func(tt: float, _w: float) -> Transform3D:
+		var push := Vector3.ZERO
+		for h: Variant in hits:
+			var after := tt - float(h["t"])
+			if after >= 0.0 and after < 0.4:
+				push += away * NUDGE * float(h["speed"]) * after * 30.0 * exp(-after * 30.0)
+		return Transform3D(Basis(), push)
+	var held := _lay(act, thing, float(out["secs"]), geo, out, pose, kicks)
+	return {"each": func(t: float) -> Vector3:
+		if held.is_empty():
+			return lis.origin
+		return (held[clampi(int(t * Gesture.RATE), 0, held.size() - 1)] as Transform3D) * spot}
+
+
+## The box held [param thing]'s make takes as a hand holds it (meters, its own space; [method HandsPart.measure]'s `held`): a
+## small one where none stands.
+static func box_of(geo: Dictionary, thing: String) -> AABB:
+	var h: Dictionary = (geo.get("held", {}) as Dictionary).get(thing, {})
+	return h.get("box", AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.1, 0.08)))
+
+
+## How long act [param act]'s own work lasts in an act [param secs] long: between its coming and its going.
+static func _work_of(act: Dictionary, secs: float) -> float:
+	return maxf(secs - HandsWork.COME - (0.0 if bool(act["_open"]) else HandsWork.GO), WORK_LEAST)
+
+
+## Held [param thing] brought from where it rests to where its row shows it, held there as [param pose] has it (a function of the
+## work's time and how far the hold is in - 0 at its ends, 1 between - giving the turn and offset from where it is shown), and
+## taken back: its track and what is in it sloshing laid in [param out], set going by each of [param kicks] too (`[t, push]`, the
+## work's time and m/s). The held part's transforms, a sample each (none where the set has no such thing standing).
+static func _lay(act: Dictionary, thing: String, secs: float, geo: Dictionary, out: Dictionary, pose: Callable,
+	kicks: Array = []) -> Array:
+	var held_row: Dictionary = (geo.get("held", {}) as Dictionary).get(thing, {})
+	var role := String(row_of(geo, thing).get("role", thing))
+	var rests: Dictionary = geo.get("rests", {})
+	if held_row.is_empty() or not rests.has(role):
+		return []
+	var seed := int(act.get("seed", 1))
+	var open := bool(act["_open"])
+	var work := _work_of(act, secs)
+	var rest: Transform3D = rests[role]
+	var upright := Basis(rest.basis.get_rotation_quaternion())
+	var shown := Transform3D(upright, held_row["show"])
+	var n := maxi(int(work * Gesture.RATE), 2)
+	var held: Array = []
+	var s := float(absi(hash([seed, "held"])) % 1000) * 0.013
+	for i in n:
+		var tt := float(i) / Gesture.RATE
+		var w := smoothstep(0.0, 0.8, tt) * (1.0 if open else 1.0 - smoothstep(work - 0.8, work, tt))
+		var off: Transform3D = pose.call(tt, w)
+		var sway := Vector3(sin(0.71 * tt + s) * 0.6 + sin(1.93 * tt + 2.0 * s) * 0.4,
+			sin(0.53 * tt + 3.0 * s) * 0.5 + sin(1.61 * tt + s) * 0.3, sin(0.87 * tt + 5.0 * s) * 0.6) * SWAY * w
+		held.append(Transform3D(shown.basis * off.basis, shown.origin + off.origin + sway))
+	var track := carry(seed, rest, held[0], HandsWork.COME, Vector3(0.0, 0.06, 0.0))
+	var lead := track.size()
+	track.append_array(held)
+	if not open:
+		track.append_array(carry(seed + 1, held[n - 1], rest, secs - HandsWork.COME - work, Vector3(0.0, 0.05, 0.0), false))
+	out["tracks"][role] = Work.sampled(track)
+	var at_kicks: Array = []
+	for kk: Variant in kicks:
+		at_kicks.append([float(kk[0]) + float(lead) / Gesture.RATE, kk[1]])
+	out["slosh"] = {role: sloshed(track, at_kicks, box_of(geo, thing))}
+	return held
+
+
+## What is in a vessel moved along [param track] ([constant Gesture.RATE] a second) doing: its surface's tip, a sample each (the
+## way its top leans, radians, the set's x and z, as a ride's lean turns it: [RidePart]) - a damped ring at its first sloshing
+## mode in a vessel as big as [param box], driven by how the vessel is pushed about (its surface stands square to gravity less the
+## push: it rises at the back of the way it is pushed) and set going by each of [param kicks] (`[t, push]`, m/s the way it is
+## pushed).
+static func sloshed(track: Array, kicks: Array, box: AABB) -> PackedVector2Array:
+	var n := track.size()
+	var out := PackedVector2Array()
+	out.resize(n)
+	var r := maxf(minf(box.size.x, box.size.z) * RADIUS, 0.005)
+	var h := maxf(box.size.y * DEPTH, 0.003)
+	var w0 := sqrt(9.81 * XI / r * tanh(XI * h / r))
+	var dt := 1.0 / Gesture.RATE
+	var d := Vector2.ZERO
+	var dd := Vector2.ZERO
+	var ki := 0
+	var order := kicks.duplicate()
+	order.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	for i in n:
+		var a := Vector2.ZERO
+		if i > 0 and i < n - 1:
+			var acc := ((track[i + 1] as Transform3D).origin - 2.0 * (track[i] as Transform3D).origin
+				+ (track[i - 1] as Transform3D).origin) / (dt * dt)
+			a = -Vector2(acc.x, acc.z) / 9.81
+		while ki < order.size() and float(order[ki][0]) <= float(i) * dt:
+			var push: Vector3 = order[ki][1]
+			dd -= Vector2(push.x, push.z) * TAP_KICK
+			ki += 1
+		for _sub in 2:
+			var step := dt * 0.5
+			dd += (-2.0 * DAMP * w0 * dd - w0 * w0 * (d - a)) * step
+			d += dd * step
+		d = d.limit_length(TIP_MOST)
+		out[i] = d
+	return out
+
+
+## As the work's frame begins at show time [param t] ([param solver] false): what is in each held thing sloshing as the act
+## holding it has it ([method sloshed]), its surfaces tipped about where they are held as a ride's are ([RidePart]); level where
+## no act holds it.
+func work_tick(t: float, solver: bool) -> void:
+	var by := hands_work
+	if solver or by == null or by.set_of().is_empty():
+		return
+	var set := by.set_view()
+	if _pieces_changed(set):
+		_take_pieces(set)
+	for p: Piece in _pieces:
+		var i := by.holding_act(p.role, t)
+		var m: Variant = by.act_made(i)
+		if _lane_changed(p, m):
+			_take_lane(p, m)
+		if not p.tip(p.lean_at((t - by.act_t0(i)) * Gesture.RATE)):
+			_pieces_for = null
+
+
+## Each held thing standing on the set, as a frame reads it: its role, its rig, its sloshing surfaces and the lane of the act
+## holding it.
+class Piece:
+	var role := ""
+	var rig: PropRig
+	var nodes: Array[Node3D] = []
+	var pivots := PackedVector3Array()
+	var made: Variant = null           # the motion [member lane] was taken from
+	var lane := PackedVector2Array()
+
+	## The lean its lane has [param x] samples in (none: level).
+	func lean_at(x: float) -> Vector2:
+		if lane.is_empty() or is_nan(x) or is_inf(x):
+			return Vector2.ZERO
+		var c := clampf(x, 0.0, float(lane.size() - 1))
+		var j := int(c)
+		return lane[j].lerp(lane[mini(j + 1, lane.size() - 1)], c - float(j))
+
+	## Its surfaces tipped by [param lean] (radians, the set's x and z) about where each is held, in its rig's own turn; false
+	## where one is gone (gathered again).
+	func tip(lean: Vector2) -> bool:
+		var into := rig.node.transform.basis.orthonormalized().inverse()
+		var axis := Vector3(lean.y, 0.0, -lean.x)
+		var a := axis.length()
+		var rot := Basis((into * (axis / a)).normalized(), a) if a > 1e-7 else Basis.IDENTITY
+		for k in nodes.size():
+			if not is_instance_valid(nodes[k]):
+				return false
+			nodes[k].transform = Transform3D(rot, pivots[k] - rot * pivots[k])
+		return true
+
+
+var _pieces: Array[Piece] = []
+var _pieces_for: Variant = null          # the set they were gathered from
+var _rigs_for: Array = []                # ...and its rigs then
+
+
+## Whether the set or its rigs are other than the pieces were gathered from.
+func _pieces_changed(set: HandsWork.SetView) -> bool:
+	if not is_same(_pieces_for, set.geo) or _rigs_for.size() != _pieces.size():
+		return true
+	for k in _pieces.size():
+		if not is_same(_rigs_for[k], set.rigs.get(_pieces[k].role)):
+			return true
+	return false
+
+
+## Each held thing standing on set [param set] gathered ([Piece]): its sloshing surfaces, [method Props.build]'s `movers` whose
+## `move` is `slosh`.
+func _take_pieces(set: HandsWork.SetView) -> void:
+	_pieces = []
+	_rigs_for = []
+	_pieces_for = set.geo
+	var things: Dictionary = HandLayer.hands_of(set.geo).get("things", {})
+	for k: Variant in things:
+		var row: Dictionary = things[k]
+		var rig: PropRig = set.rigs.get(String(row.get("role", k))) if String(row.get("kind", "")) == "held" else null
+		if rig == null:
+			continue
+		var p := Piece.new()
+		p.role = String(row.get("role", k))
+		p.rig = rig
+		for md: Variant in rig.built.get("movers", []):
+			if String(((md as Dictionary).get("move", {}) as Dictionary).get("kind", "")) == "slosh":
+				p.nodes.append((md as Dictionary)["node"])
+				p.pivots.append((md as Dictionary)["pivot"])
+		if not p.nodes.is_empty():
+			_pieces.append(p)
+			_rigs_for.append(rig)
+
+
+## Whether piece [param p]'s act's motion [param m] is other than its lane was taken from.
+func _lane_changed(p: Piece, m: Variant) -> bool:
+	return not is_same(p.made, m)
+
+
+## Piece [param p]'s lane taken from motion [param m] (`slosh`, [method _lay]): none where it has none.
+func _take_lane(p: Piece, m: Variant) -> void:
+	p.made = m
+	var lanes: Variant = (m as Dictionary).get("slosh", {}) if m is Dictionary else {}
+	p.lane = (lanes as Dictionary).get(p.role, PackedVector2Array()) if lanes is Dictionary else PackedVector2Array()

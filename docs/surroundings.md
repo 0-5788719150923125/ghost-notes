@@ -13,6 +13,8 @@ Its block in a document is `environment:` (`Surroundings.KNOBS`), its elements a
 
 Where a component's show makes what is round the scene (`ReadingPanel.environment`: a table show's episode at its table, `EpisodeEnvironment`), the list is that show's, in place of the note's own.
 
+EACH EPISODE KEEPS ITS OWN ENVIRONMENT in a show whose episodes keep their own things (`Format.episode_own`: the studio, the desk): the elements are the episode up now's (`EpisodeOwn`'s row `OWN_ROW`), each with a padlock (`set_locked`). A new episode begins as the one before it stands (the Format card carries what it keeps, `PartRows`): a locked element kept as it is, an unlocked one drawn again for it (`_take_episode`). An episode that keeps none of its own yet shows the note's, and its first change keeps them as its own; the note's block keeps its own elements all the while.
+
 Each element that is heard has a Test: it alone, at the level it has under the voice, following what is changed on it until pressed again (`test`, `SoundTest`); and Refine…, a conversation with a designer who hears it and changes it, each change a version kept in the note's folder (`EnvironmentSoundDesign`, `KeptVersions`). A note's scene hears its sounds as a table with no wind of its own does (`heard`): a wind is planned for what is heard, or a wind element would be silent.
 
 Source: [src/world/environment_card.gd](../src/world/environment_card.gd)

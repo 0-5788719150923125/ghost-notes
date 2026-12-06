@@ -16,8 +16,8 @@ extends "res://tests/probe_case.gd"
 ##   puts the sound back on Auto, and a kit picked that lacks the pattern's the pattern (the control: a pair that fits stays).
 ## - Its parts are entries: one a part, the voice's among them; a part taken off is gone from the block.
 ## - ITS CODE IS EVERY SETTING ([SongCode]): the Code row shows it and it changes as a dial moves; ROLL DRAWS EVERY SETTING (the
-##   key and tempo set drawn again, the parts and what is muted kept) and the dials it drew show dimmed, their value the score's -
-##   the control, a dial set, lit; a part's Roll draws that part alone (its pattern gone, its mute kept) and its Roll notes only
+##   key and tempo set drawn again, the parts and what is muted kept) and the dials it drew show no ↺, their value the score's -
+##   the control, a dial set, its ↺; a part's Roll draws that part alone (its pattern gone, its mute kept) and its Roll notes only
 ##   its notes (its pattern and sound kept as Auto drew them, a new number - the control, its Roll, leaves the pattern to the
 ##   roll), and a code entered brings its settings back, the songs kept - the control, a bad code, is refused and changes
 ##   nothing; Back walks to the song before each. THE FIELD NEVER HOLDS A STALE CODE: focused, a roll still writes it there and
@@ -279,7 +279,7 @@ func _code(note: String, folder: String) -> void:
 	c._roll_form.edit("tempo", 120.0)
 	c._roll_form.refresh()
 	_ok(c._code.text == SongCode.of(c.capture()) and c._code.text != SongCode.of(block), "...which changes as a dial moves")
-	_ok(_lit(c._roll_form, "tempo"), "...the tempo set shows lit")
+	_ok(_held(c._roll_form, "tempo"), "...the tempo set shows its ↺")
 	c._set_part("bass", "mute", true)
 	c._set_part("bass", "pattern", "walking")
 	var kept := c._code.text
@@ -291,8 +291,8 @@ func _code(note: String, folder: String) -> void:
 		and JSON.stringify(after["parts"]["bass"]) == JSON.stringify({"mute": true}) and (after["parts"] as Dictionary).size()
 			== 3,
 		"...every setting drawn again (the key and tempo set gone, the bass's pattern), the parts and the bass's mute kept")
-	_ok(not _lit(c._roll_form, "tempo") and int(c._roll_form.value("tempo")) == int(roundf(float(c.score()["tempo"]))),
-		"...the tempo it drew shows dimmed: %d BPM" % int(c._roll_form.value("tempo")))
+	_ok(not _held(c._roll_form, "tempo") and int(c._roll_form.value("tempo")) == int(roundf(float(c.score()["tempo"]))),
+		"...the tempo it drew shows no ↺: %d BPM" % int(c._roll_form.value("tempo")))
 	var song_code := c._code.text
 	c.roll_part("bass")
 	var rolled: Dictionary = c.capture()["parts"]
@@ -637,7 +637,7 @@ func _another(note: String, folder: String) -> void:
 		"path": note, "folder": folder, "song_of": stub})
 	add_child(kept)
 	var kept_level: SchemaForm = kept._song_rows[0]["level"]
-	_ok(kept_level.value("level") == -24.0 and _lit(kept_level, "level"),
+	_ok(kept_level.value("level") == -24.0 and _held(kept_level, "level"),
 		"a Level set is shown as it was set when the note opens again (%s)" % str(kept_level.value("level")))
 	kept_level.edit("level", SongBed.SILENT)
 	_ok(SongBed.gain_of(kept.under_level(0)) == 0.0 and SongBed.gain_of(-59.0) > 0.0,
@@ -971,6 +971,6 @@ func _until(cond: Callable, seconds: float) -> bool:
 	return bool(cond.call())
 
 
-## A form's row [param k] shows a value set (lit), not its default (dimmed).
-func _lit(f: SchemaForm, k: String) -> bool:
-	return ((f._row_of[k] as Control).get_child(1) as CanvasItem).modulate.a == 1.0
+## A form's row [param k] shows a value set (its ↺ there), not its default (none).
+func _held(f: SchemaForm, k: String) -> bool:
+	return ((f._row_of[k] as Control).get_child(2) as CanvasItem).modulate.a > 0.0

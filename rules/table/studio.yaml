@@ -30,7 +30,14 @@ reader:
     A mark names only these words; anything else in it is dropped. Use the sides: sound that moves from ear to ear (around, left
     to right) and sound close to one ear (left, right) is what this footage is for. Let the hands build and change - slow, then
     quicker, then slow again; soft, then firm; one hand, then both - and say what they are doing only now and then, never every
-    time.
+    time. Long, slow, gentle stretches are the heart of it: very slow and soft or feather, going on for a minute or more, the
+    pressure swelling and easing like the sea.
+  # LOUDNESS: the voice and the hands are heard together, and HandsPart.reader_check hands back a quiet voice over loud hands
+  - >-
+    LOUDNESS. Your voice and the hands are heard together, and loud hands bury a quiet voice. Quick strokes, firm or hard
+    pressure, scratching with nails, both hands at once, knocks and scrapes are loud: over them speak up - a warm, ordinary voice
+    close to the microphone - or let the hands ease off (slower, softer, one hand) for the words you whisper. Keep whispers and
+    hushed words for gentle hands: slow, soft or feather, one hand.
   # THE PLAN'S WORK IS THE PASSAGE'S MARKS: nobody else blocks it, so the reader is told it and how long its sound runs. What it
   # describes that no mark can do is left out, never forced into a word.
   - when: work
@@ -44,7 +51,9 @@ reader:
   - >-
     THE HEAD. The viewer sees through the creator's eyes, and the voice is heard from where the mouth is: leaning in at the left of
     the microphone the picture comes close at its left and the voice is warm in the left ear; turned away, the voice muffles. The
-    head moves all the time on its own, in this show's habits, keeping near the middle through the opening and the close.
+    head moves all the time on its own, in this show's habits, keeping near the middle through the opening and the close. While
+    the hands work the microphone, the camera or its lens the head stays within their reach, and it goes round the microphone,
+    never over it: a habit that draws far back is for talk, or for hands working the blocks.
   - when: has_phrases
     say: >-
       Where you want one of its habits at a moment - to bring the voice close for something said in confidence, to lean in where the

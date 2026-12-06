@@ -12,9 +12,9 @@ class_name SchemaForm
 ## and whoever owns the data makes the edit (a new tree, [DataPath]) and shows the result again with
 ## [method show_fields]. The form never holds a value the data does not.
 ##
-## Unset is a value. A key the map does not have means "the default", so a row shows the default dimmed,
-## and a row whose key is written carries an unset button ([signal edited] with null). Writing a default
-## explicitly and leaving it unset are different things, and both are kept.
+## Unset is a value. A key the map does not have means "the default", so a row shows the default, and a row whose key is
+## written carries an unset button, ↺ ([signal edited] with null): the button alone tells a value set from a default, every
+## value drawn alike. Writing a default explicitly and leaving it unset are different things, and both are kept.
 ##
 ## Each row names a type of `data/types.json` ([Types]) and is drawn by its type's `control`: `toggle`, `choice`, `number`,
 ## `seed`, `text`, `scene` (a choice among [code]context.scenes[/code]), `actor` (one of [code]context.actors[/code]),
@@ -23,7 +23,7 @@ class_name SchemaForm
 ## the table does not gets a row by what its value is ([method infer]).
 ##
 ## A bounded number is a slider beside its box (next/editing.md step 5): dragged, it is one edit,
-## written as the drag ends, and unset, it stands at the default, dimmed, and sets the value only once
+## written as the drag ends, and unset, it stands at the default and sets the value only once
 ## moved. `color` is a picker, written `#rrggbb` once it closes; `ref` a choice among the names the context lists under
 ## the field's `of` (an actor, a thing, a point), "" unsetting it. A `choice` picks among its `options`, listed on the row (its
 ## owner fills them in from their table where they are another's: [method Surroundings.fields_of], [method
@@ -37,7 +37,6 @@ class_name SchemaForm
 signal edited(key: String, value: Variant)
 
 const LABEL_W := 92.0
-const DIM := Color(1, 1, 1, 0.45)
 
 ## Rows are shown, never changed (a storyboard read from a file; a sound not yet made): a bound form drawn again so.
 var read_only := false:
@@ -63,9 +62,10 @@ var _row_of := {}                # key -> its row
 
 
 ## A form that reads and writes for its owner: each of [param p_rows] (key -> row) shows what [param read] (`(key) -> Variant`)
-## holds, unset (dimmed at its default) where that is null or the row's unset value; a row moved hands [param write] (`(key,
+## holds, unset (at its default) where that is null or the row's unset value; a row moved hands [param write] (`(key,
 ## value)`) its value, and its reset the unset value. A row's unset value is its default, or its `unset` where the owner holds
-## another for it (a filter off is 0, its dial dimmed where it lands once moved). [method refresh] shows what the owner holds now.
+## another for it (a filter off is 0, its dial at its default where it lands once moved). [method refresh] shows what the owner
+## holds now.
 static func bound(p_rows: Dictionary, read: Callable, write: Callable, context := {}) -> SchemaForm:
 	var form := SchemaForm.new()
 	form.rows = p_rows.duplicate(true)
@@ -304,9 +304,6 @@ func _add_row(key: String, raw: Dictionary, values: Dictionary, context: Diction
 	var control := _control(key, field, value, has, context)
 	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	control.tooltip_text = String(field.get("blurb", ""))
-	if not has:
-		# a color dimmed by fading would show the picker's checkerboard through it: darkened instead
-		control.modulate = DIM if String(field.get("control", "")) != "color" else Color(0.6, 0.6, 0.6)
 	row.add_child(control)
 	var reset := Controls.button("↺", "Unset: back to the default.", func() -> void: edited.emit(key, null))
 	reset.flat = true
@@ -385,8 +382,8 @@ func _control(key: String, field: Dictionary, value: Variant, has: bool, context
 
 
 ## A bounded number: a slider and its box, as one. The box writes what is typed; the slider writes once,
-## as its drag ends (or at once for a click or a key; a [member live] form's at every step). Unset, both stand at the default,
-## dimmed.
+## as its drag ends (or at once for a click or a key; a [member live] form's at every step). Unset, both stand at the
+## default.
 func _slider(key: String, field: Dictionary, value: Variant, has: bool) -> Control:
 	var whole := bool(field.get("whole", false))
 	var row := HBoxContainer.new()
@@ -412,7 +409,6 @@ func _slider(key: String, field: Dictionary, value: Variant, has: bool) -> Contr
 	slide.focus_mode = Control.FOCUS_NONE
 	spin.get_line_edit().text_submitted.connect(func(_t: String) -> void: spin.get_line_edit().release_focus())
 	_boxes.append(spin.get_line_edit())
-	row.modulate.a = 1.0 if has else 0.6
 	var out := func(v: float) -> Variant: return int(v) if whole else v
 	var dragging := [false]
 	slide.drag_started.connect(func() -> void:

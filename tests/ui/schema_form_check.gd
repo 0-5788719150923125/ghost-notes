@@ -6,7 +6,8 @@ extends "res://tests/check_case.gd"
 ##
 ## What it holds:
 ##   - a bounded number is a slider and its box: a drag is one edit, written as it ends (control: the steps of the drag write
-##     nothing), the box writes what is typed, and unset both stand at the default, dimmed;
+##     nothing), the box writes what is typed, and unset both stand at the default, drawn as a value set is, with no ↺ (the
+##     control: a value set has one);
 ##   - the box's edit is handed over after its press, so an owner that draws its form again never frees the box mid-press
 ##     (control: a slider's drag, handed over at once);
 ##   - a color is a picker, written `#rrggbb` once, handed over after it closes, so an owner that draws its form again never takes
@@ -34,9 +35,11 @@ func _run() -> void:
 	form.show_fields(schema, {"tint": "#00ff00"}, {"actors": ["blue", "red"]})
 	var slide: HSlider = _first(form, "HSlider")
 	var spin: SpinBox = _first(form, "SpinBox")
+	var reset_of := func(key: String) -> Control: return (form._row_of[key] as Node).get_child(2) as Control
 	_ok(slide != null and spin != null and is_equal_approx(slide.value, 48.0) and (slide.get_parent() as Control).modulate.a
-		< 1.0,
-		"a bounded number unset is a slider and its box at the default, dimmed")
+		== 1.0 and (reset_of.call("fov") as Control).modulate.a == 0.0,
+		"a bounded number unset is a slider and its box at the default, drawn as a value set is, with no ↺")
+	_ok((reset_of.call("tint") as Control).modulate.a == 1.0, "control: a value set has its ↺")
 	slide.drag_started.emit()
 	slide.value = 60.0
 	await process_frame

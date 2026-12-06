@@ -181,6 +181,8 @@ const ROLES := {
 		"designed": true, "find": "brush", "tall": [10.0, 35.0], "faces": [], "feeds": {},
 		"needs": {"point tip": "the tip of its bristles (`tuft` parts, whose hairs bend as it sweeps), straight up its length",
 			"point grip": "where a hand holds its handle"}},
+	"piece": {"label": "The piece", "blurb": "A thing the hands bring out from beside the chair to show and work - a glass, a jar, a shell: whatever the episode asks for, in its own words, standing upright on its base as it is held. A liquid in it is a `liquid` material part whose flat top part sloshes (`move` `slosh`). Not on the set until someone describes it.",
+		"designed": true, "find": "piece", "tall": [3.0, 40.0], "faces": [], "feeds": {}, "needs": {}},
 	"backdrop": {"label": "The green screen", "blurb": "A green cloth backdrop on its stands behind the viewer's chair: the camera's flip screen shows it behind nobody.",
 		"designed": true, "find": "backdrop", "tall": [180.0, 300.0], "faces": [], "feeds": {},
 		"needs": {"part cloth": "the cloth, chroma-key green and matte, hung wide (at least two meters across) and flat enough to key, facing its front (+z)"}},

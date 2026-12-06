@@ -211,11 +211,14 @@ func poser(name: String) -> PoseMaker:
 ## Character [param name]'s key poses made ([param anew]: every sheet painted again): "" once started, else why not.
 func pose(name: String, anew: bool) -> String:
 	var m := PoseMaker.new(name, Illustrations.painter_choice(), anew)
-	# ...carrying on every guide what its words carry, as they were read when its turnaround was painted
+	# ...carrying on every guide what its words carry and built as they build it, as they were read when its turnaround was
+	# painted
 	for e: Dictionary in entries():
 		if String(e["kind"]) == "character" and String(e["title"]).strip_edges() == name:
 			var kit: Variant = CarriedKit.kept_for(String(e.get("text", "")))
 			m.carries = kit if kit is Array else []
+			var body: Variant = CarriedKit.build_for(String(e.get("text", "")))
+			m.body = body if body is Dictionary else {}
 	_posers[name] = m
 	return m.start()
 

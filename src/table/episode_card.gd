@@ -77,6 +77,7 @@ const STEPS := {
 	"poses:K": {"label": "Poses", "again": false},
 	"image:thing:K": {"label": "Thing", "again": true},
 	"check:thing:K": {"label": "Art check", "again": false},
+	"page_look": {"label": "Page look", "again": true},
 	"diorama": {"label": "The land", "again": true},
 	"minis": {"label": "Figures", "again": true},
 	"image:height": {"label": "Depth", "again": false},
@@ -1079,6 +1080,8 @@ func _open_episode() -> void:
 	if _episode_pick == null:
 		return
 	var ep := TableEpisode.open(_show_key(), int(_knobs["seed"]))
+	# (one with no plan yet is shown in the note's format: its own set and environment, never a table's)
+	ep.meant = _note_format()
 	if _making() and (_episode == null or _episode.dir != ep.dir):
 		_producer.stop()
 	# ...and the take being said of the one left: an episode's take is said only while it is open

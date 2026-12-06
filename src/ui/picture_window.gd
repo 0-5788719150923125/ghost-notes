@@ -8,8 +8,9 @@ class_name PictureWindow
 ## made pictures ([MadePictures]) and on the Upload card's thumbnail ([YouTubeCard]). Escape or the
 ## window's close hides it.
 ##
-## What its owner keeps under its bar ([method keep]) stays as it is filled again: a reference's words being written are not
-## lost as its pictures and versions are stepped through.
+## What its owner keeps in it ([method keep]), between the picture and the line over its buttons, stays as it is filled again: a
+## reference's words being written are not lost as its pictures and versions are stepped through. The buttons stay at the
+## bottom, as in every window that refines.
 ##
 ## A Refine docks into it ([RefineDock]) and is not its own: filled again, it replaces only what it shows, clear of a refine
 ## standing open. What a painter refining the picture is doing is said under its words ([method say]), the refine open or not.
@@ -30,7 +31,7 @@ var _bar: HBoxContainer = null
 var _col: VBoxContainer = null
 var _path := ""                  # the picture's own file
 var _sent_box: VBoxContainer = null  # what was sent, shown while its toggle is on
-var _kept: Control = null        # its owner's controls under the bar, kept as it is filled again
+var _kept: Control = null        # its owner's controls over the buttons, kept as it is filled again
 var _kept_focus: Control = null  # what had the focus in them as it was filled again, given it back
 
 
@@ -101,8 +102,8 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 	_place_kept()
 
 
-## [param c], its owner's controls, under its bar from now on, kept as it is filled again; null for none. One kept before is let
-## go.
+## [param c], its owner's controls, between the picture and the line over its buttons from now on, kept as it is filled again;
+## null for none. One kept before is let go.
 func keep(c: Control) -> void:
 	if c == _kept:
 		_place_kept()
@@ -115,7 +116,7 @@ func keep(c: Control) -> void:
 	_place_kept()
 
 
-## What its owner keeps under its bar, or null.
+## What its owner keeps in it, or null.
 func kept() -> Control:
 	return _kept if _kept != null and is_instance_valid(_kept) else null
 
@@ -126,6 +127,7 @@ func _place_kept() -> void:
 	if _kept.get_parent() != null:
 		_kept.get_parent().remove_child(_kept)
 	_col.add_child(_kept)
+	_col.move_child(_kept, _said.get_index())
 	if _kept_focus != null and is_instance_valid(_kept_focus) and _kept_focus.is_inside_tree():
 		_kept_focus.grab_focus()
 	_kept_focus = null

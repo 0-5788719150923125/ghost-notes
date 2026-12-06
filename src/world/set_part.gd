@@ -527,6 +527,16 @@ static func roles_of(key: String) -> Array:
 	return out
 
 
+## Whether role [param role] of format [param key]'s set is on it only once someone describes it (a thing's `asked`): Generate
+## designs none for it, and it stands only once a make plays it.
+static func asked(key: String, role: String) -> bool:
+	for t: Variant in Format.part_settings(key, "set").get("things", []):
+		if String((t as Dictionary).get("role", (t as Dictionary).get("key", ""))) == role \
+			and bool((t as Dictionary).get("asked", false)):
+			return true
+	return false
+
+
 ## The number format [param key]'s set is always stood with: a make built with another comes out a hair otherwise.
 static func seed_of(key: String) -> int:
 	return int(Format.part_settings(key, "set").get("seed", 1))

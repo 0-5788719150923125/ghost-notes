@@ -44,6 +44,9 @@ var _height_wanted := false
 var _game_cache := {}
 var _dressed_stamp := ""            # the set dresser's table as last read ([method dressed]), and when its file was
 var _dressed := {}
+## The format the note shows it in ([method format]), for an episode with no plan yet (one begun and not made): set as it is
+## opened, "" for none ("table").
+var meant := ""
 
 
 static func open(show_key: String, seed_value: int) -> TableEpisode:
@@ -197,6 +200,9 @@ func file_of(step: String) -> String:
 			return dir.path_join("minis.json")
 		"game":
 			return dir.path_join("game.json")
+		"page_look":
+			# the pages the art director's look restaged ([PageLookTools]), laid over the gathered book
+			return dir.path_join("page_look.json")
 				# a character's poses as its bank holds them for this episode ([PoseMaker]): where, and which
 		"poses":
 			return dir.path_join("poses_%s.json" % parts[1])
@@ -290,16 +296,20 @@ func card_count() -> int:
 
 ## Whether the episode draws no cards: its plan says so ([method TableLook.cardless]) - the episode is beats of words and work at
 ## the table, each beat a passage of its own (`say:K`) said while its work is done.
+## One not planned yet draws none where the format the note shows it in sets its own ([method own_set]).
 func cardless() -> bool:
 	var p: Variant = _plan()
-	return p is Dictionary and TableLook.cardless(p as Dictionary)
+	if p is Dictionary:
+		return TableLook.cardless(p as Dictionary)
+	return bool(Registry.field(Format.REGISTRY, format(), "own_set", false))
 
 
 ## What the episode is shown in: its plan's `format` (the note's Format card's as the plan was made, one of Table's rows of
-## [member Format.REGISTRY]), "table" for an episode that names none.
+## [member Format.REGISTRY]); with no plan yet, the one the note shows it in ([member meant]); "table" for an episode that names
+## none.
 func format() -> String:
 	var p: Variant = _plan()
-	var m := String((p as Dictionary).get("format", "table")) if p is Dictionary else "table"
+	var m := String((p as Dictionary).get("format", "table")) if p is Dictionary else meant if not meant.is_empty() else "table"
 	return m if Format.mode_of(m) == "table" else "table"
 
 
@@ -406,14 +416,19 @@ func banked() -> bool:
 ## ([constant PoseMaker.FIRST] among them) - a walk's drawings where a page travels, and where it stands in a page as itself,
 ## every pose its keys may move it through as it talks ([method CartoonMotion.doll_poses]).
 func poses_for(k: int) -> PackedStringArray:
-	var cast: Array = game().get("cast", [])
+	return poses_in(game(), k)
+
+
+## The poses character [param k] stands in on the pages of book [param book] ([method poses_for], of a book as restaged).
+static func poses_in(book: Dictionary, k: int) -> PackedStringArray:
+	var cast: Array = book.get("cast", [])
 	var out := PackedStringArray([PoseMaker.FIRST])
 	if k < 1 or k > cast.size():
 		return out
 	var name := String((cast[k - 1] as Dictionary).get("name", ""))
 	var nm := name.to_lower()
 	var moves := false
-	for pg: Variant in game().get("pages", []):
+	for pg: Variant in book.get("pages", []):
 		var angle := StickerPoses.angle_of((pg as Dictionary).get("angle"))
 		var walks := bool((StickerPoses.ANGLES[angle] as Dictionary).get("travel", false))
 		for c: Variant in (pg as Dictionary).get("cast", []) if (pg as Dictionary).get("cast") is Array else []:
@@ -436,6 +451,16 @@ func poses_for(k: int) -> PackedStringArray:
 	return out
 
 
+## The art director's checks of every painting of a sticker book: what its look at the laid pages waits for, beside the
+## paintings.
+func book_checks(_k := 0) -> Array:
+	var out: Array = []
+	for kind: String in ["set", "angle", "model", "pose", "thing"]:
+		for j: Variant in pictured({"set": "sets", "angle": "angles", "model": "cast", "pose": "poses", "thing": "things"}[kind]):
+			out.append("check:%s:%d" % [kind, int(j)])
+	return out
+
+
 ## The model character [param k]'s poses are painted from, and what it carries.
 func cast_model(k: int) -> Array:
 	return ["kit:%d" % k, "image:model:%d" % k, "check:model:%d" % k]
@@ -446,6 +471,14 @@ func kit_of(k: int) -> Array:
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(file_of("kit:%d" % k))) \
 		if FileAccess.file_exists(file_of("kit:%d" % k)) else null
 	return CarriedKit.sanitized((got as Dictionary).get("carries", [])) if got is Dictionary else []
+
+
+## How character [param k] is built ([method FigureFit.written]), as its `kit:K` step read it from its looks: {} where it was
+## not read.
+func body_of(k: int) -> Dictionary:
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(file_of("kit:%d" % k))) \
+		if FileAccess.file_exists(file_of("kit:%d" % k)) else null
+	return FigureFit.written((got as Dictionary).get("build")) if got is Dictionary else {}
 
 
 ## What this session paints: [constant STICKER_PICTURES] where it is [method composed], else [constant GAME_PICTURES].

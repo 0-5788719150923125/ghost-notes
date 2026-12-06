@@ -13,6 +13,13 @@ extends "res://tests/unit_case.gd"
 ## - A BIGGER HEAD GROWS ABOUT ITS JOINT: at eye 0.12, the head's size and its tip's height above its joint grow by a fifth, and
 ##   the joint stays where it is.
 ## - A HAND GOES WITH ITS WRIST: the wrist set out, the hand's points set out as far, its size as written.
+## - A WRITTEN BUILD IS MET EXACTLY: fitted to 4.5 heads tall on legs 0.4 of its height (a goblin), the stand-in measured back
+##   stands 4.5 heads tall on legs 0.4 of it, its feet where they were (CONTROL: fitted to nothing, it stands as written, 6.6
+##   heads on legs 0.48). Written 1.5 times as wide, its body is half again as wide as its own height has it.
+## - A MEASURED HEAD WITH WRITTEN LEGS: the drawing's head a fifth bigger, the words' legs 0.4 of its height - both held.
+## - A FIT KEPT FITS AGAIN: what a fitted stand-in keeps as `fitted`, given back, fits the same.
+## - WHAT A WRITER SAYS OF A BUILD IS HELD WITHIN REACH: a head count past the most is the most, words that are no number are
+##   dropped, and nothing gives nothing.
 ##
 ## Run: a unit of tests/stage/stage_units_check.gd (`-- --only=figure_fit_unit`)
 
@@ -71,7 +78,46 @@ func _init() -> void:
 	_check(_near(hand["points"][0], [33, 74, 0]) and _near(hand["size"], [3, 8, 7]),
 		"the hand set out with its wrist (%s), its size as written" % [hand["points"][0]])
 
+	# A WRITTEN BUILD IS MET EXACTLY
+	var goblin := FigureFit.fitted(SPEC, {"heads": 4.5, "legs": 0.4})
+	var gf := FigureFit.frame_of(goblin)
+	var heads := float(gf["top"]) / (float(gf["top"]) - float(gf["chin"]))
+	var legs := float(gf["legs"]) / float(gf["top"])
+	_check(absf(heads - 4.5) < 0.02 and absf(legs - 0.4) < 0.005 and is_equal_approx(_v3(goblin["joints"]["hips"]).y,
+		float(gf["legs"])), "written 4.5 heads on legs 0.4, it measures %.2f heads on legs %.3f" % [heads, legs])
+	var own := FigureFit.frame_of(FigureFit.fitted(SPEC, {}))
+	var own_heads := float(own["top"]) / (float(own["top"]) - float(own["chin"]))
+	_check(absf(own_heads - 6.6) < 0.02 and absf(float(own["legs"]) / float(own["top"]) - 80.0 / 165.0) < 0.005,
+		"CONTROL: fitted to nothing, %.2f heads on legs %.3f, as written" % [own_heads, float(own["legs"]) / float(own["top"])])
+	var broad := FigureFit.fitted(SPEC, {"heads": 6.6, "legs": 80.0 / 165.0, "wide": 1.5})
+	var bf := FigureFit.frame_of(broad)
+	var broad_torso: Array = (broad["pieces"][0]["strokes"] as Array)[0]["size"]
+	_check(absf(float(broad_torso[0]) - 30.0 * 1.5 * float(bf["top"]) / 165.0) < 0.05,
+		"written half again as wide, its body %.2f across for its height" % float(broad_torso[0]))
+
+	# A MEASURED HEAD WITH WRITTEN LEGS
+	var both := FigureFit.fitted(SPEC, {"girth": 0.3, "eye": 0.12, "legs": 0.4})
+	var both_f := FigureFit.frame_of(both)
+	var both_head: Array = (both["pieces"][1]["strokes"] as Array)[0]["size"]
+	_check(_near(both_head, [24, 28.8, 24]) and absf(float(both_f["legs"]) / float(both_f["top"]) - 0.4) < 0.005,
+		"the drawing's head a fifth bigger %s, the words' legs %.3f of its height" % [both_head,
+			float(both_f["legs"]) / float(both_f["top"])])
+
+	# A FIT KEPT FITS AGAIN
+	var again := FigureFit.fitted(SPEC, {"fitted": goblin["fitted"]})
+	_check(_same(again["joints"], goblin["joints"]) and _same(again["pieces"], goblin["pieces"]),
+		"what it was fitted at, given back, fits the same: %s" % [goblin["fitted"]])
+
+	# WHAT A WRITER SAYS OF A BUILD IS HELD WITHIN REACH
+	_check(FigureFit.written({"heads": 20, "legs": "short", "wide": 1.2}) == {"heads": FigureFit.HEADS.y, "wide": 1.2}
+		and FigureFit.written(null).is_empty(), "past the most is the most, no number is dropped, nothing gives nothing: %s"
+			% [FigureFit.written({"heads": 20, "legs": "short", "wide": 1.2})])
+
 	quit(1 if not _fails.is_empty() else 0)
+
+
+func _v3(a: Array) -> Vector3:
+	return Vector3(float(a[0]), float(a[1]), float(a[2]))
 
 
 # A front drawing 200 px tall with [param mid] px of width over its chest-to-hips band and 90 elsewhere, cut off its paper.

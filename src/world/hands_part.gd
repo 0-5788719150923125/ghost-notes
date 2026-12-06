@@ -3,25 +3,29 @@ class_name HandsPart
 
 ## HandsPart - what hands nobody sees can work in a format's world (next/formats_as_data.md): the things they work, as rows, and
 ## which things each of the verbs takes - a format's definition names it with its set. The verbs themselves are the engine's
-## ([constant VerbLaws.VERBS]: rub, brush, scratch, tap, scrape, knock, cup), the same everywhere; what they are done to
-## is the set's.
+## ([constant VerbLaws.VERBS]: rub, brush, scratch, tap, scrape, knock, cup, show, swirl), the same everywhere; what they are
+## done to is the set's.
 ##
 ## A THING IS ITS SURFACE'S KIND, never its name: `ball` (a soft round thing stroked and pressed - a fur windscreen, measured as a
 ## ball and its fur), `body` (a hard thing in its place: worked at a point the set measures, `at`, out of it along `normal` - a
 ## measured direction or an axis of the listener, `x`, `y` or `z` - its strokes along `along`, swaying the thing `shakes` names as
 ## a tap sways it, `shake`: how fast it sways (Hz), how soon it settles (s) and how far a tap at 1 m/s turns it (radians)), `pair`
-## (two things brought up in both hands, `holds` their roles, worked against each other) - each with its `material`
+## (two things brought up in both hands, `holds` their roles, worked against each other), `held` (a piece brought from where it
+## lies to where its row `show`s it - the set's space, meters - and put back, [HeldPiece]) - each with its `material`
 ## (contact.py's), its ringing `body` where it rings, the other words a mark may call it by (`also`) and `both` where it is held
 ## in both hands. A body may say how much of a stroke fits on it (`fit`), how the brush comes at it (`brush_aside` from the hand's
 ## side, `brush_up`), how its rig rolls as it sways (`roll`, of its tip), that it sits in the ball's reach (`in_ball`: the brush's
-## hard parts kept out of the fur round it) and what taps it (`tapped_by`).
+## hard parts kept out of the fur round it), what taps it (`tapped_by`) and how near the capsule the head must be to reach it
+## (`reach`, m: while a hand works it the head stays that near, [method HeadMarks.near]). A thing on the set only once a make
+## plays it (`asked`, the set's too: Generate designs none) is told to the reader only where one stands, with what it is ([method
+## present], [method asked_of]).
 ##
 ## WHAT THE HANDS WORK IS MEASURED FROM THE MAKES USED, never assumed ([method measure], the set's `geo`): the listener
 ## (`listener`); a ball, its rig's part `part` (its radius, middle, how long its fur is and how far out it reaches - `radius` and
 ## `fur` where none stands); a body, its role `of`'s point `point` (`else` where its make has none, `missing` from where the role
 ## stands where it has no make); a pair, its box and face as its make is fitted and placed (`box` where none, `placed_as` its
 ## place); each tool's tip (`tool_tips`); the places a gaze aims at (`looks`); and where each thing that lies until used rests
-## (the set's `lies`, the pair's top one stacked on the other).
+## (the set's `lies`, the pair's top one stacked on the other); each piece's box and where it is shown (`held`).
 ##
 ## Test: tests/studio/studio_script_check.gd (the studio's hands, from its definition).
 
@@ -711,8 +715,52 @@ static func reader_rules(key: String, told: Dictionary = {}) -> String:
 		return ""
 	var planned := String(told.get("work", "")).strip_edges()
 	var phrases := _phrases_told(String(told.get("show", ""))) if _has_head(key) else ""
-	return Rules.say(rules, {"vocabulary": VerbLaws.vocabulary(of(key)), "work": not planned.is_empty(), "planned": planned,
+	var asked := asked_of(key, EpisodeOwn.read(String(told.get("episode", ""))))
+	return Rules.say(rules, {"vocabulary": VerbLaws.vocabulary(present(key, asked)), "work": not planned.is_empty(),
+		"planned": planned,
 		"seconds": sound_seconds(key, told), "phrases": phrases, "has_phrases": not phrases.is_empty()})
+
+
+## Format [param key]'s hands as its reader is told them: each thing on the set only once a make plays it (its row's `asked`)
+## there where [param asked] has it (`{thing: what it is, in a few words}`, [method asked_of]) and told what it is, else left out
+## - and so are the verbs that take nothing that is there.
+static func present(key: String, asked: Dictionary) -> Dictionary:
+	var h := of(key).duplicate(true)
+	var things: Dictionary = h.get("things", {})
+	for k: Variant in things.keys():
+		if not bool((things[k] as Dictionary).get("asked", false)):
+			continue
+		if asked.has(k):
+			(things[k] as Dictionary)["blurb"] = "%s: %s" % [String((things[k] as Dictionary).get("blurb", k)), String(asked[k])]
+		else:
+			things.erase(k)
+	var takes: Dictionary = h.get("takes", {})
+	for v: Variant in takes.keys():
+		var on: Array = (takes[v] as Array).filter(func(k: Variant) -> bool: return things.has(k))
+		if on.is_empty():
+			takes.erase(v)
+		else:
+			takes[v] = on
+	return h
+
+
+## The things of format [param key] on the set only once a make plays them (a hands row's `asked`) that an episode's own [param
+## own] ([EpisodeOwn]: its `set.makes`) has a make for: `{thing: what it is, in a few words}` - its kept make's line, else its
+## name.
+static func asked_of(key: String, own: Dictionary) -> Dictionary:
+	var makes: Dictionary = (own.get("rows", {}) as Dictionary).get("set.makes", {}) \
+		if (own.get("rows", {}) as Dictionary).get("set.makes") is Dictionary else {}
+	var out := {}
+	var things: Dictionary = of(key).get("things", {})
+	for k: Variant in things:
+		var row: Dictionary = things[k]
+		var c: Variant = makes.get(String(row.get("role", k)))
+		if not bool(row.get("asked", false)) or not (c is Dictionary) or String((c as Dictionary).get("kept", "")).is_empty():
+			continue
+		var e := ThingLibrary.read(String(c["kept"]))
+		if not e.is_empty():
+			out[k] = String(e.get("line", "")) if not String(e.get("line", "")).is_empty() else String(e.get("name", k))
+	return out
 
 
 ## What a reader is told is wrong with its marks, each a fault of rules/table/hands.yaml (its `fault_` parts).
@@ -720,8 +768,9 @@ const FAULTS := "table/hands.fault_"
 
 
 ## What is wrong with the marks in passage [param text] ([param told] as [method reader_rules] has it), "" for nothing: a word a
-## mark does not know, a closing mark that ends nothing, and far less of the hands' sound than the passage was asked for (an act
-## that goes on counted for as long as a steady voice takes to reach where it ends) - the reader is asked once more, told this.
+## mark does not know, a closing mark that ends nothing, far less of the hands' sound than the passage was asked for (an act
+## that goes on counted for as long as a steady voice takes to reach where it ends), and a quiet voice under loud hands ([method
+## buried]) - the reader is asked once more, told this.
 static func reader_check(key: String, text: String, told: Dictionary = {}) -> String:
 	var faults := PackedStringArray()
 	var d := ActMarks.new(of(key)).parse(text)
@@ -745,7 +794,134 @@ static func reader_check(key: String, text: String, told: Dictionary = {}) -> St
 			made += float(lengths.get(int((a as Dictionary)["i"]), float((a as Dictionary)["secs"])))
 		if made < float(asked) * 0.5:
 			faults.append(Rules.say(FAULTS + "short", {"made": roundi(made), "asked": asked}))
+	var under := buried(text, d)
+	if not under.is_empty():
+		faults.append(Rules.say(FAULTS + "buried", {"where": " / ".join(under)}))
 	return "; ".join(faults)
+
+
+## A delivery is quiet from [constant QUIET_DB] dB down (its volume and its whisper, [constant WHISPER_DB] dB for all breath), an
+## act loud from [constant LOUD_DB] dB over a rub ([method VerbLaws.loudness]), and the two together bury the voice from [constant
+## BURIED_DB]; at most [constant BURIED_MOST] stretches are named, each by its first [constant BURIED_WORDS] words.
+const QUIET_DB := 5.0
+const WHISPER_DB := 10.0
+const LOUD_DB := 2.0
+const BURIED_DB := 14.0
+const BURIED_MOST := 3
+const BURIED_WORDS := 6
+
+
+## Each stretch of passage [param text] ([param d], its [method ActMarks.parse]) said quietly over loud hands, in the words of
+## rules/table/hands.yaml's `fault_buried_at`: its first words, how they are said and the acts going on under them. A delivery's
+## words run to its closing mark or its paragraph's end ([constant Manuscript.DELIVERY]); an act's from its mark to where it ends,
+## its seconds by a steady voice ([method ActMarks.word_starts]); the hands over a word are as loud as their acts together.
+static func buried(text: String, d: Dictionary) -> PackedStringArray:
+	var spoken: PackedStringArray = d["spoken"]
+	var n := spoken.size()
+	var out := PackedStringArray()
+	if n == 0 or (d["acts"] as Array).is_empty():
+		return out
+	# how far down the voice is at each word, and the deliveries that put it there
+	var down := PackedFloat32Array()
+	down.resize(n)
+	var how: Array = []
+	how.resize(n)
+	for span: Variant in _delivery_spans(text):
+		var drop := _quiet_of(String(span[2]))
+		for i in range(int(span[0]), mini(int(span[1]), n)):
+			down[i] += drop
+			if drop > 0.0:
+				how[i] = String(span[2]) if how[i] == null else "%s + %s" % [how[i], span[2]]
+	# how loud the hands are at each word: their acts' powers summed
+	var power := PackedFloat32Array()
+	power.resize(n)
+	var acts_at: Array = []
+	acts_at.resize(n)
+	var starts := ActMarks.word_starts(d)
+	for a: Variant in d["acts"]:
+		var act: Dictionary = a
+		if not bool(act["under"]):
+			continue
+		var i0 := int(act["after"])
+		var i1 := n
+		match String(act["ends"]):
+			"mark", "hand":
+				i1 = int(act["end"])
+			"secs":
+				var t1 := (starts[i0] if i0 < n else 0.0) + float(act["secs"])
+				i1 = i0
+				while i1 < n and starts[i1] < t1:
+					i1 += 1
+		var loud := VerbLaws.loudness(act)
+		for i in range(i0, mini(i1, n)):
+			power[i] += pow(10.0, loud / 10.0)
+			acts_at[i] = [act] if acts_at[i] == null else (acts_at[i] as Array) + [act]
+	var i := 0
+	while i < n and out.size() < BURIED_MOST:
+		var hands := 10.0 * log(maxf(power[i], 1e-6)) / log(10.0)
+		if down[i] < QUIET_DB or hands < LOUD_DB or down[i] + hands < BURIED_DB:
+			i += 1
+			continue
+		var j := i
+		while j < n and down[j] >= QUIET_DB and power[j] > 0.0 and down[j] + 10.0 * log(power[j]) / log(10.0) >= BURIED_DB:
+			j += 1
+		var loud_acts := PackedStringArray()
+		for act: Variant in acts_at[i]:
+			if VerbLaws.loudness(act) >= LOUD_DB - 3.0:
+				loud_acts.append("<!-- %s: %s -->" % [String((act as Dictionary)["verb"]), String((act as Dictionary)["words"])])
+		out.append(Rules.say(FAULTS + "buried_at", {"words": " ".join(spoken.slice(i, mini(j, i + BURIED_WORDS))),
+			"how": String(how[i]), "acts": ", ".join(loud_acts)}))
+		i = j
+	return out
+
+
+## Passage [param text]'s deliveries ([constant Manuscript.DELIVERY]) as `[first word, past the last, terms]` in its spoken words
+## ([method ActMarks.parse]'s, counted the same way): each from where it is written to its closing mark, else its paragraph's end.
+static func _delivery_spans(text: String) -> Array:
+	var out: Array = []
+	var open: Array = []          # [first word, terms], innermost last
+	var any := Manuscript._rx(Manuscript.COMMENT)
+	var opens := Manuscript._rx(Manuscript.DELIVERY)
+	var closes := Manuscript._rx(Manuscript.DELIVERY_END)
+	var wi := 0
+	for raw_line in Manuscript.strip_frontmatter(text).split("\n"):
+		var line := String(raw_line)
+		var stripped := line.strip_edges()
+		if stripped.is_empty():
+			for o: Variant in open:
+				out.append([int(o[0]), wi, String(o[1])])
+			open.clear()
+			continue
+		if stripped.begins_with("#") or stripped == "---" or stripped == "***":
+			continue
+		var at := 0
+		for m in any.search_all(line):
+			wi += HeadMarks.words_of(line.substr(at, m.get_start() - at)).size()
+			at = m.get_end()
+			var mark := m.get_string()
+			var opened := opens.search(mark)
+			if opened != null and opened.get_start() == 0:
+				open.append([wi, opened.get_string(1)])
+			elif closes.search(mark) != null and not open.is_empty():
+				var o: Array = open.pop_back()
+				out.append([int(o[0]), wi, String(o[1])])
+		wi += HeadMarks.words_of(line.substr(at)).size()
+	for o: Variant in open:
+		out.append([int(o[0]), wi, String(o[1])])
+	return out
+
+
+## How far down delivery [param terms] puts the voice (dB, [DeliveryBank]): its lowest volume, and its most breath as a whisper's
+## [constant WHISPER_DB] dB; 0 for one no quieter.
+static func _quiet_of(terms: String) -> float:
+	var axes: Dictionary = DeliveryBank.spec_of(terms).get("axes", {})
+	var vol := 0.0
+	for pt: Variant in axes.get("volume", []):
+		vol = minf(vol, float(pt[1]))
+	var breath := 0.0
+	for pt: Variant in axes.get("whisper", []):
+		breath = maxf(breath, float(pt[1]))
+	return maxf(-vol + breath * WHISPER_DB, 0.0)
 
 
 ## About how many seconds of the hands' sound a passage's marks take in format [param key] ([param told] as [method reader_rules]
@@ -858,6 +1034,22 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 			geo["%s_hard" % verb] = hard_parts(rig, geo.get("%s_tip_v" % verb, Vector3(0.0, float(geo["%s_tip" % verb]), 0.0)),
 				kt)
 			geo["%s_box" % verb] = hard_box(rig, kt)
+			var hair := hair_of(rig, kt)
+			if hair > 0.0:
+				geo["%s_hair" % verb] = hair
+	# each piece brought out: where it is shown and its box as its make is drawn, where one stands
+	for k: Variant in things:
+		var row: Dictionary = things[k]
+		var role := String(row.get("role", k))
+		if String(row.get("kind", "")) != "held" or not rigs.has(role):
+			continue
+		var built: Variant = (rigs[role] as PropRig).built.get("size")
+		var kh := float((geo["scales"] as Dictionary).get(role, 1.0))
+		var hbox := AABB((built as AABB).position * kh, (built as AABB).size * kh) if built is AABB \
+			else AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.1, 0.08))
+		if not geo.has("held"):
+			geo["held"] = {}
+		(geo["held"] as Dictionary)[k] = {"box": hbox, "show": FormatPart.as_vec3(row.get("show", [0.0, 1.1, -0.45]))}
 	# the pair: its box and face as its make is fitted and placed, the top one lying on the other
 	for k: Variant in things:
 		var row: Dictionary = things[k]
@@ -967,6 +1159,19 @@ static func chain(n: Node, root: Node) -> Transform3D:
 		xf = (at as Node3D).transform * xf
 		at = at.get_parent()
 	return xf
+
+
+## How long [param rig]'s longest tuft of hairs is ([Bristles]), in its own space as a hand holds it ([param k] times as big as
+## built): 0 where it has none.
+static func hair_of(rig: PropRig, k: float) -> float:
+	var out := 0.0
+	for mi in rig.node.find_children("*", "MeshInstance3D", true, false):
+		var mat := (mi as MeshInstance3D).material_override
+		if mat == null or not mat.has_meta("tuft"):
+			continue
+		var tuft: Dictionary = mat.get_meta("tuft")
+		out = maxf(out, float(tuft.get("len", 0.0)) * chain(mi, rig.node).basis.get_scale().y * k)
+	return out
 
 
 ## [param rig]'s hard parts (every mesh but a tuft's hairs, [Bristles]) as one box in its own space as a hand holds it ([param k]

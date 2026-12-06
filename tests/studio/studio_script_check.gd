@@ -15,6 +15,13 @@ extends SceneTree
 ## - each act its own number: the same words twice are two numbers, the same note the same numbers;
 ## - a rub on the left of the windscreen is heard left (every lane x under 0; control: one on the right, over 0); one `around`
 ##   crosses from ear to ear; its contact never slides at one speed nor along a line; `faster` ends quicker than it began;
+##   a feathered brush barely bends its hairs in the fur and a hard one lays them over on the core, on a body too (control: soft
+##   lays them less than hard); the brush comes, sweeps and goes without a jump (control: a 2 cm step put into it);
+##   a piece is brought out, shown, swirled and tapped and put back smoothly, what is in it sloshing as it is swirled and ringing
+##   at each tap (control: shown); the reader is told of it only where one stands (control: none);
+##   a whisper over loud hands is handed back to the reader (controls: spoken up, over gentle hands, once the hands stop);
+##   feather presses under soft, soft under firm, firm under hard; `swelling` rises and falls in slow waves (control: steady),
+##   `harder` ends pressing more than it began and `lighter` less;
 ## - taps hit inside the act, each with a speed, a material and a place; a scrape brings both blocks from their rests and puts
 ##   them back, its contact a scrape of wood on wood; the brush is brought and taken back; only an act on the windscreen
 ##   presses it.
@@ -111,6 +118,31 @@ func _init() -> void:
 	var q := fsp.size() / 4
 	_ok(_mean(fsp, fsp.size() - q - 150, fsp.size() - 150) > _mean(fsp, 150, 150 + q) * 1.5, "faster ends quicker than it began")
 	_ok((left["touches"] as Array).size() == 1, "a rub on the windscreen presses it")
+	# how hard, and how the pressure goes over the act: feather under soft under firm under hard; swelling rises and falls in slow
+	# waves round where it is (control: a steady one barely moves); harder ends pressing more than it began, lighter less
+	var mid_force := func(words: String) -> float:
+		var m := HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of("rub", words, []), geo)
+		var f: PackedFloat32Array = m["sound"]["contacts"][0]["lanes"]["force"]
+		return _mean(f, f.size() / 4, f.size() * 3 / 4)
+	var presses := [mid_force.call("fur, back, 12, feather"), mid_force.call("fur, back, 12, soft"),
+		mid_force.call("fur, back, 12, firm"), mid_force.call("fur, back, 12, hard")]
+	_ok(float(presses[0]) < float(presses[1]) and float(presses[1]) < float(presses[2]) and float(presses[2]) < float(presses[3]),
+		"feather presses under soft, soft under firm, firm under hard: %s" % str(presses))
+	var swell := _slow_swing(HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of("rub", "fur, back, 30, slow, swelling",
+		[]), geo)["sound"]["contacts"][0]["lanes"]["force"])
+	var steady := _slow_swing(HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of("rub", "fur, back, 30, slow", []),
+		geo)["sound"]["contacts"][0]["lanes"]["force"])
+	_ok(swell > 0.5 and steady < swell * 0.4,
+		"swelling leans in and eases off in slow waves (its pressure swings %.2f of its mean, control steady %.2f)"
+			% [swell, steady])
+	var harder := HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of("rub", "fur, back, 16, harder", []), geo)
+	var lighter := HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of("rub", "fur, back, 16, lighter", []), geo)
+	var hf: PackedFloat32Array = harder["sound"]["contacts"][0]["lanes"]["force"]
+	var lf: PackedFloat32Array = lighter["sound"]["contacts"][0]["lanes"]["force"]
+	var qh := hf.size() / 5
+	_ok(_mean(hf, hf.size() - qh - 60, hf.size() - 60) > _mean(hf, 60, 60 + qh) * 1.6
+		and _mean(lf, lf.size() - qh - 60, lf.size() - 60) < _mean(lf, 60, 60 + qh) * 0.6,
+		"harder ends pressing more than it began, lighter less")
 
 	var tap := HandsWork.made(acts[2], geo)
 	var hits: Array = tap["sound"]["hits"]
@@ -151,6 +183,62 @@ func _init() -> void:
 	var lens_z := _mean((brush["sound"]["contacts"][0]["lanes"]["z"] as PackedFloat32Array), int(4.0 * Gesture.RATE),
 		int(5.0 * Gesture.RATE))
 	_ok(lens_z < -0.3, "the lens is heard far in front of the microphone (%.2f m)" % lens_z)
+	# a piece brought out: shown, swirled and tapped, each brought from where it rests and put back; what is in it sloshes under a
+	# swirl and rings at each tap (control: shown, it barely moves); the reader is told of it only where one stands
+	var pgeo := geo.duplicate()
+	pgeo["held"] = {"piece": {"box": AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.1, 0.08)),
+		"show": Vector3(-0.15, 1.08, -0.42)}}
+	var piece_act := func(words: String, verb: String) -> Dictionary:
+		return HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of(verb, words, []), pgeo)
+	var shown: Dictionary = piece_act.call("piece, 10", "show")
+	var swirled: Dictionary = piece_act.call("piece, 10", "swirl")
+	var tapped: Dictionary = piece_act.call("piece, 10", "tap")
+	var ptrack: Dictionary = (shown["tracks"] as Dictionary).get("piece", {})
+	var prest: Transform3D = rests["piece"]
+	_ok(not ptrack.is_empty() and Work.track_at(ptrack, 0.0).origin.distance_to(prest.origin) < 0.01
+		and Work.track_at(ptrack, 999.0).origin.distance_to(prest.origin) < 0.01
+		and Work.track_at(ptrack, 5.0).origin.distance_to(Vector3(-0.15, 1.08, -0.42)) < 0.06
+		and _worst_jerk(ptrack, 0.0) < 0.004,
+		"a piece is brought from where it rests, held up where it is shown and put back, smoothly")
+	var tip_of := func(m: Dictionary) -> float:
+		var lane: PackedVector2Array = (m.get("slosh", {}) as Dictionary).get("piece", PackedVector2Array())
+		var most := 0.0
+		for i in range(int(3.0 * Gesture.RATE), mini(lane.size(), int(7.0 * Gesture.RATE))):
+			most = maxf(most, lane[i].length())
+		return most
+	var hits_on: Array = (tapped["sound"]["hits"] as Array).filter(func(h: Dictionary) -> bool: return String(h["on"]) == "glass")
+	_ok(float(tip_of.call(swirled)) > float(tip_of.call(shown)) * 3.0 and float(tip_of.call(tapped)) > float(tip_of.call(shown))
+		and hits_on.size() > 4,
+		"what is in it sloshes as it is swirled (%.3f rad) and rings at each of %d taps on its glass (%.3f; control shown %.3f)"
+			% [float(tip_of.call(swirled)), hits_on.size(), float(tip_of.call(tapped)), float(tip_of.call(shown))])
+	var none := VerbLaws.vocabulary(HandsPart.present("studio", {}))
+	var some := VerbLaws.vocabulary(HandsPart.present("studio", {"piece": "a short glass with a little whiskey"}))
+	_ok(not none.contains("- piece:") and not none.contains("- swirl") and some.contains("a short glass with a little whiskey")
+		and some.contains("- swirl (piece)"),
+		"the reader is told of the piece, and what it is, only where one stands")
+	# its hairs as hard as it is pressed: a feather touch barely bends them in the fur, pressed hard they lie over against the
+	# core under it; on the microphone's body too (control: soft there lays them less than hard)
+	var lay_of := func(words: String) -> Vector2:
+		var m := HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of("brush", words, []), geo)
+		return _brush_lay(m, geo)
+	var feather: Vector2 = lay_of.call("fur, left, 12, slow, feather")
+	var hard: Vector2 = lay_of.call("fur, left, 12, slow, hard")
+	var body_soft: Vector2 = lay_of.call("mic, left, 12, slow, soft")
+	var body_hard: Vector2 = lay_of.call("mic, left, 12, slow, hard")
+	_ok(feather.y < 0.15 and hard.y > 0.7,
+		"feathered over the fur its hairs barely bend (laid %.0f deg), pressed hard they lie over on the core (%.0f deg)"
+			% [rad_to_deg(feather.y), rad_to_deg(hard.y)])
+	_ok(body_hard.y > body_soft.y + 0.4,
+		"...and on the microphone's body, hard lays them further over than soft (%.0f deg, %.0f deg)"
+			% [rad_to_deg(body_hard.y), rad_to_deg(body_soft.y)])
+	# the brush's whole way - brought, swept and taken back - never jumps: no step much bigger than its neighbors' (control: the
+	# same track with a 2 cm step put into it)
+	var whole: Dictionary = HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of("brush", "fur, around, 12, hard, swelling",
+		[]),
+		geo)["tracks"]["brush"]
+	var jerk := _worst_jerk(whole, 0.0)
+	_ok(jerk < 0.004 and _worst_jerk(whole, 0.02) > 0.01,
+		"the brush comes, sweeps and goes without a jump (its way bends %.4f m at most a sample)" % jerk)
 
 	# for the agents who make an episode for it
 	var voiced := String(Format.answer("studio", "voiced",
@@ -166,11 +254,13 @@ func _init() -> void:
 		"control: a format with no marks of its own keeps none")
 	var told := String(Format.answer("studio", "reader_rules", []))
 	var tells_all := not told.is_empty()
-	for v: Variant in VerbLaws.VERBS:
+	# (every verb that takes a thing on the set as it stands: one that takes only a piece nobody described is not told)
+	for v: Variant in (HandsPart.present("studio", {})["takes"] as Dictionary):
 		tells_all = tells_all and told.contains("- %s (" % v)
 	for k: Variant in VerbLaws.SIDES:
 		tells_all = tells_all and told.contains("- %s:" % k)
-	_ok(tells_all and not told.contains("{{"), "the reader is told every verb and side the studio reads, filled in")
+	_ok(tells_all and not told.contains("{{") and not told.contains("- swirl ("),
+		"the reader is told every verb and side the studio reads, filled in")
 	_check_roles()
 	_ok(bool(Registry.field(Format.REGISTRY, "studio", "own_set", false)) and Format.mode_of("studio") == "table"
 		and Format.offered(["reading", "episode"]).has("studio") and not Format.offered(["reading"]).has("studio"),
@@ -283,6 +373,23 @@ func _check_hands() -> void:
 	_ok(Array(d["stray"]) == ["/scratch"]
 		and String(Format.answer("studio", "reader_check", ["Hi.\n<!-- /tap -->\nThere."])).contains("<!-- /tap -->"),
 		"a closing mark that ends nothing is named, and a passage with one handed back")
+	# a whisper over loud hands is handed back, named by its first words and the act under it; the same words spoken up, or
+	# whispered over gentle hands, pass (controls); and an act ended before the whisper buries nothing
+	var loud_whisper := "Hi there.\n\n<!-- scratch: fur, right, right hand, nails, quick, firm -->\nAnd now the sound.\n\n" \
+		+ "<!-- delivery: whispered -->\nRight by your ear, nice and close.\n"
+	var buried := String(Format.answer("studio", "reader_check", [loud_whisper]))
+	var spoken_up := String(Format.answer("studio", "reader_check", [loud_whisper.replace("whispered", "warm")]))
+	var gentle := String(Format.answer("studio", "reader_check",
+		[loud_whisper.replace("nails, quick, firm", "slow, soft").replace("scratch:", "rub:")]))
+	var ended := String(Format.answer("studio", "reader_check",
+		[loud_whisper.replace("And now the sound.", "And now the sound. <!-- /scratch -->")]))
+	_ok(buried.contains("right by your ear") and buried.contains("whispered") and buried.contains("scratch: fur, right")
+		and spoken_up.is_empty() and gentle.is_empty() and ended.is_empty(),
+		"a whisper over loud hands is handed back (%s); spoken up, over gentle hands or once they stop it passes" % buried)
+	_ok(VerbLaws.loudness({"verb": "scratch", "paces": ["quick"], "press": "hard", "hand": "both"})
+		> VerbLaws.loudness({"verb": "scratch", "paces": ["slow"], "press": "soft", "hand": "right"}) + 12.0
+		and VerbLaws.loudness({"verb": "brush"}) < VerbLaws.loudness({"verb": "knock"}),
+		"quick, hard, two-handed scratching is far louder than slow, soft, one-handed; a brush quieter than a knock")
 	_ok(String((acts[0] as Dictionary)["side"]) == "back-left" and String((acts[2] as Dictionary)["side"]) == "back-right"
 		and String((acts[4] as Dictionary)["side"]) == "right",
 			"an act on the fur that names no side works its hand's side (control: one named)")
@@ -677,6 +784,65 @@ func _min(x: PackedFloat32Array) -> float:
 	for v in x:
 		m = minf(m, v)
 	return m
+
+
+## How far brush motion [param m]'s hairs are laid over in the middle of its work, on average ([method BrushTool.responded]): the
+## fixture brush's tuft, 5 cm of hair from 13.6 cm up its handle.
+func _brush_lay(m: Dictionary, geo: Dictionary) -> Vector2:
+	var bt := BrushTool.BendTarget.new()
+	var track: Dictionary = (m["tracks"] as Dictionary)["brush"]
+	bt.m = m
+	bt.geo = geo
+	bt.pos = track["pos"]
+	bt.rot = track["rot"]
+	bt.rate = float(track.get("rate", Gesture.RATE))
+	bt.press = (m["press"] as Dictionary)["brush"]
+	bt.normals = (m["normals"] as Dictionary)["brush"]
+	bt.hards = (m["hards"] as Dictionary)["brush"]
+	bt.fur = float((m["fur"] as Dictionary)["brush"])
+	bt.secs = float(m["secs"])
+	bt.tip_v = Vector3(0.0, 0.186, 0.0)
+	bt.root = Vector3(0.0, 0.136, 0.0)
+	bt.axis = Vector3.UP
+	bt.len = 0.05
+	bt.t0 = 0.0
+	bt.end = INF
+	var sum := 0.0
+	var count := 0
+	var t := HandsWork.COME + 2.0
+	while t < bt.secs - HandsWork.GO - 2.0:
+		sum += ((BrushTool.responded(bt.at, t, bt.len) as Array)[2] as Vector2).y
+		count += 1
+		t += 0.25
+	return Vector2(0.0, sum / maxf(float(count), 1.0))
+
+
+## The most a track [param track]'s way bends from one sample to the next (m: its second difference), sampled [constant
+## Gesture.RATE] a second - [param step] m added to it from its middle on (a control's jump).
+func _worst_jerk(track: Dictionary, step: float) -> float:
+	var secs := float((track["pos"] as PackedVector3Array).size()) / float(track.get("rate", Gesture.RATE))
+	var p := PackedVector3Array()
+	var n := int(secs * Gesture.RATE)
+	for i in n:
+		p.append(Work.track_at(track, float(i) / Gesture.RATE).origin + (Vector3(step, 0.0, 0.0) if i >= n / 2 else Vector3.ZERO))
+	var worst := 0.0
+	for i in range(1, n - 1):
+		worst = maxf(worst, (p[i + 1] - 2.0 * p[i] + p[i - 1]).length())
+	return worst
+
+
+## How far [param f]'s slow swing (its mean over each second) goes over its middle half, a share of its mean there.
+func _slow_swing(f: PackedFloat32Array) -> float:
+	var per := int(Gesture.RATE)
+	var lo := INF
+	var hi := 0.0
+	var i := f.size() / 4
+	while i + per <= f.size() * 3 / 4:
+		var m := _mean(f, i, i + per)
+		lo = minf(lo, m)
+		hi = maxf(hi, m)
+		i += per / 2
+	return (hi - lo) / maxf(_mean(f, f.size() / 4, f.size() * 3 / 4), 1e-6)
 
 
 func _mean(x: PackedFloat32Array, a: int, b: int) -> float:

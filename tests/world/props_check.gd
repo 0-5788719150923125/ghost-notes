@@ -39,6 +39,9 @@ extends SceneTree
 ## - A strand draped over the table's edge hangs down past it as far as it ran past, to the floor at most, and never into the
 ##   table (two-sided: with no ground it lies flat).
 ## - Bones and skulls rest on the cloth, are the length asked, and a draped thing keeps only its strand.
+## - A strand hung from point to point sags across a span and runs straight down a side (control: taut, the span is straight); its
+##   bulbs glow in the materials they take in turn and throw light from along it in their colors, listed as a thing that lights
+##   (control: `light` false throws none, and is not listed).
 ## - A sculpt is one closed surface; a carve goes right through; a mirrored stroke is on both sides; its hollows are shut in; a
 ##   stroke finer than the sculpt is cut is found before it is built; the skulls are sculpts (a bird's orbits are open right
 ##   through).
@@ -75,6 +78,7 @@ func _initialize() -> void:
 	_wobble()
 	_junk()
 	_strands()
+	_lights_on_a_string()
 	_draped()
 	_bones()
 	_sculpts()
@@ -459,6 +463,57 @@ func _strands() -> void:
 		_ok(not (b["meshes"] as Array).is_empty() and absf((b["size"] as AABB).position.y) < 1e-4,
 			"a %s strand did not build on the cloth" % kind)
 		(b["node"] as Node).free()
+
+
+func _lights_on_a_string() -> void:
+	# across the top of a window a meter wide and down both its sides
+	var path := [[-50, 20, 0], [-50, 120, 0], [50, 120, 0], [50, 20, 0]]
+	var hung := _part({"shape": "strand", "kind": "wire", "lay": "hang", "path": path, "sag": 4})
+	var taut := _part({"shape": "strand", "kind": "wire", "lay": "hang", "path": path, "sag": 0})
+	var mid_y := func(line: PackedVector3Array) -> float:
+		var best := INF
+		var y := 0.0
+		for q in line:
+			if absf(q.x) < best and q.y > 0.6:
+				best = absf(q.x)
+				y = q.y
+		return y
+	var line := Props.strand_line(hung, RandomNumberGenerator.new())
+	var side := 0.0
+	for q in line:
+		if q.y < 1.15:
+			side = maxf(side, absf(absf(q.x) - 0.5))
+	_ok(absf(float(mid_y.call(line)) - 1.16) < 0.004 and side < 1e-4
+		and absf(float(mid_y.call(Props.strand_line(taut, RandomNumberGenerator.new()))) - 1.2) < 0.001,
+		"a hung strand sags 4 cm across a meter's span (%.3f m at its middle) and runs straight down the sides (%.4f m off); taut, straight"
+			% [float(mid_y.call(line)), side])
+	var spec := {"materials": {"red bulb": {"kind": "glass", "color": "#e02020"},
+		"green bulb": {"kind": "glass", "color": "#20c040"},
+		"frame": {"kind": "wood"}},
+		"things": [{"name": "window lights",
+			"parts": [{"shape": "box", "size": [110, 4, 4], "at": [0, 122, -3], "material": "frame"},
+			{"shape": "strand", "kind": "wire", "lay": "hang", "path": path, "sag": 4, "material": "frame",
+				"bulbs": {"every": 10, "shape": "drop", "material": ["red bulb", "green bulb"], "light": {"strength": 0.5}}}]}]}
+	var b := Props.build(Props.sanitize(spec, PAL)["things"][0], Props.sanitize(spec, PAL)["materials"], 3)
+	var colors := {}
+	for l: Variant in b["lights"]:
+		colors[((l as Dictionary)["node"] as Light3D).light_color.to_html(false)] = true
+	var glowing := 0
+	for mi: Variant in b["meshes"]:
+		var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
+		if mat != null and float(mat.get_shader_parameter("glow") if mat.get_shader_parameter("glow") != null else 0.0) > 0.5:
+			glowing += 1
+	(b["node"] as Node).free()
+	var dark := spec.duplicate(true)
+	(((dark["things"][0] as Dictionary)["parts"] as Array)[1] as Dictionary)["bulbs"]["light"] = false
+	var db := Props.build(Props.sanitize(dark, PAL)["things"][0], Props.sanitize(dark, PAL)["materials"], 3)
+	_ok((b["lights"] as Array).size() == Props.BULB_LIGHTS and colors.size() == 2 and glowing == 2
+		and (db["lights"] as Array).is_empty()
+		and Props.has_light((spec["things"][0] as Dictionary)["parts"])
+			and not Props.has_light((dark["things"][0] as Dictionary)["parts"]),
+		"a string of lights glows in its two bulbs' materials (%d glowing) and throws %d lights in %d colors; with light false, none"
+			% [glowing, (b["lights"] as Array).size(), colors.size()])
+	(db["node"] as Node).free()
 
 
 func _draped() -> void:

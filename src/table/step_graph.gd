@@ -150,7 +150,7 @@ const STEPS := {
 		"blurb": "The art director looks at angle K's painting beside what its painter was told.",
 		"shapes": ["game"], "when": ["composed"], "with": "image:angle:K", "needs": ["image:angle:K"],
 		"maker": "_make_sticker_check", "takes": "step", "by": "art director", "rules": "table/art_director"},
-	"kit:K": {"label": "Carries", "blurb": "What character K carries or wears on its body, read from its looks: told to its painters and drawn on its stand-in in every guide.",
+	"kit:K": {"label": "Carries", "blurb": "How character K is built and what it carries or wears on its body, read from its looks: its stand-in built to it, and what it carries told to its painters and drawn on that stand-in in every guide.",
 		"shapes": ["game"], "when": ["composed"], "each": "pictured", "of": "cast", "needs": ["script"], "maker": "_make_kit",
 		"takes": "step", "by": "writer", "rules": "cartoon/carried"},
 	"image:model:K": {"label": "Character", "blurb": "A character's model sheet.",
@@ -179,6 +179,12 @@ const STEPS := {
 		"blurb": "The art director looks at thing K's painting beside what its painter was told.",
 		"shapes": ["game"], "when": ["composed"], "with": "image:thing:K", "needs": ["image:thing:K"],
 		"maker": "_make_sticker_check", "takes": "step", "by": "art director", "rules": "table/art_director"},
+	"page_look": {"label": "Page look",
+		"blurb": "The art director looks at the laid pages beside the words said over them, in order or anywhere in the night, and stages again any that mislead.",
+		"shapes": ["game"], "when": ["composed"],
+		"needs": ["script", "image:set:*", "image:angle:*", "image:model:*", "image:pose:*", "image:thing:*", "@book_checks",
+			"poses:* if banked"],
+		"maker": "_make_page_look", "by": "art director", "rules": "table/page_look"},
 }
 
 ## The one walk over [constant STEPS], made the first time an episode asks for its steps. What other classes' static fields read

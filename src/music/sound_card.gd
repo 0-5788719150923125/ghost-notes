@@ -61,8 +61,6 @@ const TIMELINE_RANK := 1
 const STREAM_SETTLE := 0.3
 ## The most songs Back keeps.
 const HISTORY_MOST := 64
-## How faint a setting the roll drew is, beside one set by hand.
-const DRAWN_ALPHA := 0.55
 ## A song laid under a reading: its level over its own (dB), as it starts and its range, the bottom of it off
 ## ([constant SongBed.SILENT]).
 const UNDER_LEVEL := -12.0
@@ -1195,14 +1193,13 @@ func _entry_line(k: String, cfg: Dictionary) -> String:
 
 
 ## The Used in row of part [param k]: a toggle each of [param named] (`{key, name}`, the sections it may be used in), those
-## in [param used] pressed - dimmed while its settings name none, the line-ups' and the roll's; pressing one sets them
-## all as they stand, and Auto lets them be drawn again.
+## in [param used] pressed - the line-ups' and the roll's while its settings name none; pressing one sets them all as they
+## stand, and Auto lets them be drawn again.
 func _used_in_row(o: VBoxContainer, k: String, cfg: Dictionary, named: Array, used: Array) -> void:
 	var set_sections := cfg.get("sections") is Array
 	var ir := _row("Used in", o)
 	var flow := HFlowContainer.new()
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	flow.modulate = Color.WHITE if set_sections else Color(1, 1, 1, DRAWN_ALPHA)
 	ir.add_child(flow)
 	for n: Variant in named:
 		var key: Variant = n["key"]
@@ -1454,8 +1451,8 @@ func _input(event: InputEvent) -> void:
 		_code.release_focus()
 
 
-## Dial [param key] of [constant DIALS] on [param box]: [param set] where a hand set it (null where unset), else, dimmed, what the
-## roll drew ([param drawn]). Moved, [param apply] takes its value; reset, null (drawn again).
+## Dial [param key] of [constant DIALS] on [param box]: [param set] where a hand set it (null where unset), else what the roll
+## drew ([param drawn]). Moved, [param apply] takes its value; reset, null (drawn again).
 func _drawn_dial(box: Container, key: String, set: Variant, drawn: float, apply: Callable) -> void:
 	var held := [set if _number(set) else null]
 	box.add_child(SchemaForm.bound({key: (DIALS[key] as Dictionary).merged({"default": drawn, "unset": null})},

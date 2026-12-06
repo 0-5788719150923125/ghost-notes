@@ -195,7 +195,7 @@ func _run() -> void:
 	Director.set_frame(frame_was)
 	tall.free()
 	# The look filters, and the same three questions: a row per registry entry, each showing the live setting (an off one
-	# unset, dimmed where its dial lands once moved), and a dial moved that actually reaches the Director.
+	# unset, with no ↺, where its dial lands once moved), and a dial moved that actually reaches the Director.
 	var look: SchemaForm = (ed._block_cards["look"] as FacetCard)._form
 	if not Filters.REGISTRY.keys().all(func(k: Variant) -> bool: return look.rows.has(k)):
 		print("format_pick_check: FAILED - the Look draws %d rows for %d registered filters"
@@ -210,11 +210,11 @@ func _run() -> void:
 			if not is_equal_approx(shown, want):
 				print("format_pick_check: FAILED - '%s' shows %.2f, the Director holds %.2f" % [k, shown, live])
 				fails += 1
-			# An off filter's dial must be dimmed, or an inert control looks live.
-			var dimmed := ((look._row_of[k] as Node).get_child(1) as Control).modulate.a < 1.0
-			if dimmed != (live <= 0.0):
-				print("format_pick_check: FAILED - '%s' dial is %s while the filter is %s"
-					% [k, "dimmed" if dimmed else "lit", "on" if live > 0.0 else "off"])
+			# An off filter's row has no ↺ and an on one has, or an inert control looks live.
+			var reset := ((look._row_of[k] as Node).get_child(2) as Control).modulate.a > 0.0
+			if reset != (live > 0.0):
+				print("format_pick_check: FAILED - '%s' row %s ↺ while the filter is %s"
+					% [k, "has its" if reset else "has no", "on" if live > 0.0 else "off"])
 				fails += 1
 		# One round trip through the first filter, then put it back: moved, it is on at that amount; its reset turns it off.
 		var first := String(Filters.REGISTRY.keys()[0])

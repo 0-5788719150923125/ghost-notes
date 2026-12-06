@@ -206,14 +206,18 @@ static func pictures_of(block: Variant, e: Dictionary) -> Array:
 	var out: Array = []
 	var kind: Dictionary = KINDS.get(String(e.get("kind", "")), {})
 	var named: Array = []
+	var shown := PackedStringArray()
 	for o: Variant in named_in(block, e):
 		var k := first_key(o)
 		if (kind.get("takes", []) as Array).has(String((o as Dictionary)["kind"])) and not k.is_empty():
 			named.append(k)
+			shown.append("- %s: %s" % [title_of(o), String((o as Dictionary).get("text", "")).strip_edges()])
+	# (whoever it shows told as their words have them - their heights and builds set against each other - beside their sheets)
+	var whom := "\n\n" + Rules.say("table/references.shows", {"shown": shown}) if not shown.is_empty() else ""
 	var views: Array = kind.get("views", [])
 	for i in views.size():
 		var view: Dictionary = views[i]
-		var words := "%s\n%s: %s" % [String(view["ask"]), String(e.get("title", "")), String(e.get("text", ""))]
+		var words := "%s\n%s: %s%s" % [String(view["ask"]), String(e.get("title", "")), String(e.get("text", "")), whom]
 		var after: Array = ([key_of(String(e["id"]), String((views[0] as Dictionary)["view"]))] if i > 0 else []) + named
 		out.append({"key": key_of(String(e["id"]), String(view["view"])), "id": String(e["id"]), "view": String(view["view"]),
 			"label": String(view["label"]), "prompt": words.strip_edges(), "placement": String(view["placement"]),

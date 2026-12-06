@@ -4,7 +4,7 @@ class_name Roll
 ## Roll - a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`,
 ## `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`,
 ## so a new number is another variant of the same thing, never a wild one. A field set is pinned and no roll moves it; unset, it
-## is the number's again ([SchemaForm] shows it dimmed). A field with no `roll` is its `default` until set.
+## is the number's again ([SchemaForm] shows it with no ↺). A field with no `roll` is its `default` until set.
 ##
 ## `roll` is `[least, most]` for a number, a list of the choices drawn among for a `choice` or a `color`, or a chance for a
 ## `toggle`. Pure: the same fields, set values and number give the same values on any machine. A draw that must stay put as a list
@@ -125,8 +125,8 @@ static func drawn(row: Dictionary, key: String, seed: int) -> Variant:
 	return row.get("default")
 
 
-## [param fields] with each unset field's `default` what the number [param seed] draws it as: what [SchemaForm] shows, dimmed, for
-## a field [param set] does not pin.
+## [param fields] with each unset field's `default` what the number [param seed] draws it as: what [SchemaForm] shows for a
+## field [param set] does not pin.
 static func shown(fields: Dictionary, set: Dictionary, seed: int) -> Dictionary:
 	var out := {}
 	for k: Variant in fields:

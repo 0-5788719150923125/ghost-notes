@@ -17,7 +17,7 @@ class_name StoryboardEditor
 ## storyboard keeps it and hands it to the show.
 ##
 ## What is written is what is shown. The tree is the raw one, `defs` and `use` in it: a map that uses a
-## def shows the def's values dimmed, as it shows any default, and a value changed there is written into
+## def shows the def's values as it shows any default, and a value changed there is written into
 ## the map itself, over the def. Source shows the whole tree as YAML and takes it back if it still loads
 ## ([method Storyboard.from_yaml]), so every key the spec has is reachable.
 ##
@@ -835,8 +835,8 @@ func _heading(text: String, size := 13) -> Label:
 	return l
 
 
-## Rows for the map at [param path], from [param schema]: what the map writes shown plainly, what
-## a def it uses gives shown dimmed, as a default is. [param extra] adds a row for each key the
+## Rows for the map at [param path], from [param schema]: what the map writes shown with its ↺, what
+## a def it uses gives shown as a default is. [param extra] adds a row for each key the
 ## map writes and the table lacks. An edit is written into the map itself, or handed to
 ## [param on_edit] (`(key, value) -> void`) where the caller has more to do than write it.
 func _form(path: Array, schema: Dictionary, extra := false, context := {}, on_edit := Callable()) -> SchemaForm:

@@ -254,7 +254,7 @@ func _lay_out(drawn: Array, anew := false) -> void:
 		var adds: Dictionary = d[3]
 		if not adds.is_empty():
 			var add := Controls.button(String(adds.get("label", "+ Add a prop")), String(adds.get("tip", "")),
-				open_shelf.bind(sec))
+				open_shelf.bind(adds["shelf"] if adds.get("shelf") is PropSection else sec))
 			want.append(add)
 	var stays := {}
 	for n: Variant in want:

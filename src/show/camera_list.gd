@@ -85,8 +85,6 @@ func refresh() -> void:
 	if not any:
 		return
 	var list := _cameras()
-	var own := Director.cameras.any(func(e: Dictionary) -> bool:
-		return String(Registry.field(Cameras.REGISTRY, String(e.get("sort", "")), "format", "")) == fmt)
 	for i in list.size():
 		var e: Dictionary = list[i]
 		var sort := String(e["sort"])
@@ -128,7 +126,6 @@ func refresh() -> void:
 				_set_list(l))
 			en.opens.append(up)
 		var entry := EntryCard.of(en, _open)
-		entry.modulate = Color(1, 1, 1, 1.0 if own else 0.6)
 		_list.add_child(entry)
 	var pop := _add.get_popup()
 	pop.clear()

@@ -139,7 +139,8 @@ func follow(told: Signal, after := SETTLE) -> void:
 	for s: Dictionary in told.get_object().get_signal_list():
 		if StringName(s["name"]) == told.get_name():
 			n = (s["args"] as Array).size()
-	told.connect(owe.bind(after).unbind(n))
+	# (unbind takes one or more: a signal with no arguments is connected as it is, or never at all)
+	told.connect(owe.bind(after).unbind(n) if n > 0 else owe.bind(after))
 
 
 ## The note's own feeds followed: its file written ([signal DocSource.written]) and a value set on its things ([signal

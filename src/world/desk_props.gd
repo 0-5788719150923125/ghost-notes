@@ -241,6 +241,13 @@ func _design_key() -> String:
 	return "desk thing %d" % get_instance_id()
 
 
+func lock_of(key: String) -> Dictionary:
+	var own := desk.parts() if PropMakes.ROLES.has(key) and desk.parts().keeps_own() else null
+	if own == null:
+		return {}
+	return {"locked": own.locked(key), "lock_tip": PropSection.lock_tip(own.locked(key), own.to_replace(key), "designs another")}
+
+
 func set_locked(key: String, on: bool) -> String:
 	if not DeskLook.THINGS.has(key) or not PropMakes.ROLES.has(key):
 		return "nothing here takes that"
@@ -508,7 +515,7 @@ func lit() -> Array:
 		var thing: Dictionary = prop_of(key).get("thing", {})
 		var burns := bool(row.get("lit", false)) or Props.flames_written(thing) > 0
 		if burns or bool(row.get("shines", false)) or (thing.get("parts") is Array and Props.has_light(thing["parts"])):
-			out.append({"key": key, "burns": burns, "name": key.substr(DeskLook.KEPT.length()) if _kept(key)
+			out.append({"key": key, "row": key, "burns": burns, "name": key.substr(DeskLook.KEPT.length()) if _kept(key)
 				else DeskRows.thing_name(String(row["label"]))})
 	return out
 

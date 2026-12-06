@@ -11,7 +11,8 @@ extends SceneTree
 ## The controls are the refused calls. It holds an episode's references ([References]): no step where nobody asked for any; its
 ## own, or those of the episode it was begun from, written before the plan and told to every agent after; each locked one kept as
 ## it is and the rest written anew, or, every one locked, kept with nothing asked; the pictures of the look the author attached
-## shown to its writer, told to write the look from them (control: none attached, none shown and nothing said of them).
+## shown to its writer, told to write the look from them (control: none attached, none shown and nothing said of them). What a
+## character carries and how it is built are read from its looks and kept for its stand-in (control: read with no build, none).
 ##
 ##     timeout 300 godot --headless --path . --script tests/table/game_tools_check.gd
 
@@ -575,8 +576,12 @@ func _reuse() -> void:
 	# ...what it carries kept as the kit step read it (never in the author's library: a test is read-only), and told to its
 	# painter
 	_check(p3._land_kit("kit:1", "{\"carries\": [{\"thing\": \"sword_hip\", \"side\": \"left\"}, {\"thing\": \"lute\"}]}")
-		.is_empty() and other.kit_of(1) == [{"thing": "sword_hip", "side": "left"}],
-			"a kit read is kept, what is not on the list left out")
+		.is_empty() and other.kit_of(1) == [{"thing": "sword_hip", "side": "left"}] and other.body_of(1).is_empty(),
+			"a kit read is kept, what is not on the list left out; read with no build, it has none")
+	_check(p3._land_kit("kit:1", "{\"carries\": [{\"thing\": \"sword_hip\", \"side\": \"left\"}], "
+		+ "\"build\": {\"heads\": 4.5, \"legs\": 0.4, \"wide\": 1}}").is_empty()
+		and other.body_of(1) == {"heads": 4.5, "legs": 0.4, "wide": 1.0} and other.kit_of(1).size() == 1,
+		"how it is built is kept beside it, for its stand-in: %s" % [other.body_of(1)])
 	_check(not p3._land_kit("kit:1", "nothing to say").is_empty(), "control: a reply with no kit is an error")
 	var carried := TablePrompts.sticker_image({"art": "ink"}, "model", {"name": "Bea", "looks": "Bea"}, "/tmp/x.png", {}, "",
 		false, PackedStringArray(), CarriedKit.told(other.kit_of(1)))

@@ -10,7 +10,7 @@ extends Node
 ## what the note's episode registers as the card opens it ([method EpisodeCard._open_episode] - the test never registers any
 ## itself): an episode with nothing made, or a reading, lists the table's own alone, with no follow rows and nothing to add, and
 ## its Sway set there keeps the game's cameras as they stood; an episode whose plan plays a game lists the game's four cuts too,
-## dimmed while the note has none of its own, with "+ Add", its own never taken off; a plan made for a game after the episode
+## drawn as any setting is while the note has none of its own, with "+ Add", its own never taken off; a plan made for a game after the episode
 ## opened lists them as soon as the card reads it; a camera moved at the desk is kept beside the note's table cameras, which stay
 ## as they were. Controls: the game's plan written but its episode not yet opened lists the table's own alone (nothing registered,
 ## nothing listed); opening a reading's episode after it takes the game's cameras off again; a format with no cameras shows no
@@ -92,7 +92,7 @@ func _run() -> void:
 	_open(show, cams, 3)
 	shown = _shown(cams)
 	_ok(shown == GAME, "an episode that plays a game lists %s, not its own and the four of its cuts" % [shown])
-	_ok(_entries(cams).all(func(e: EntryCard) -> bool: return e.modulate.a < 1.0), "a table's cameras unset are not dimmed")
+	_ok(_entries(cams).all(func(e: EntryCard) -> bool: return e.modulate.a == 1.0), "a table's cameras unset are not dimmed")
 	var ents := _entries(cams)
 	_ok(_list(cams)._add.visible and ents.size() == 5 and (ents[0] as EntryCard)._x.disabled
 		and ents.slice(1).all(func(e: EntryCard) -> bool: return not e._x.disabled),

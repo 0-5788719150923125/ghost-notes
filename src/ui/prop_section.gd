@@ -77,6 +77,12 @@ func set_locked(_key: String, _on: bool) -> String:
 	return "nothing here is kept from one episode to the next"
 
 
+## Row [param key]'s padlock as it stands, for another card that shows the same thing (the Environment card's lit and heard
+## things): `{locked, lock_tip}`, {} where nothing of it is kept from one episode to the next.
+func lock_of(_key: String) -> Dictionary:
+	return {}
+
+
 ## What a row's padlock says: [param on] locked; else [param replacing], carried unlocked from the episode before; where a new
 ## episode [param anew] in place of a thing unlocked ("designs another").
 static func lock_tip(on: bool, replacing: bool, anew: String) -> String:

@@ -14,7 +14,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
 - [Stage](stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
 - [Table](table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
-- [Props and the library](props.md) (22 shapes, 18 materials, 45 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
+- [Props and the library](props.md) (22 shapes, 18 materials, 46 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [The Environment](surroundings.md) (23 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Masking](masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
 - [Writing a script](script.md) (95 marks) - every mark a script may carry - the script editor's palette.
@@ -481,6 +481,7 @@ Rendering a session to video (bake + Movie Maker, background processes) and uplo
 
 The panels a voice runs in: the reading (script, cast, voice, stream, export), the Voice card and its Lab (who reads, a blend of readers, and the fishing game that breeds the formant voice).
 
+- [`act_marks.gd`](../src/reading/act_marks.gd) **ActMarks** - a note whose words carry acts
 - [`delivery_design.gd`](../src/reading/delivery_design.gd) **DeliveryDesign** - one delivery a note says tuned with a designer
 - [`delivery_hearing.gd`](../src/reading/delivery_hearing.gd) **DeliveryHearing** - words said with a delivery and without it, heard as numbers
 - [`delivery_lab.gd`](../src/reading/delivery_lab.gd) **DeliveryLab** - one delivery a note says, worked on in one place
@@ -524,7 +525,6 @@ A cartoon made from drawings (next/cartoon.md): the card that lists its characte
 
 What any format's 3D world is made of (next/formats_as_data.md): the things in it (Props, PropRig, roles and their makes, the library), the set that stands them by role (SetPart), a desk and the page a pen writes on it (DeskPart, PagePart, PenPart; the grammars a pen writes by, a lesson's and a letter's), a pop-up book's pieces (PopupPart), what is round it (the Environment's rig, its air: Effects, Drifts; its light: Lights, shafts, beams; its wind: Winds; its sound: Soundscape), the work done in it (Work, its laws and their vocabulary: WorkLaws, Motions; its members: physics, paint, pours, writing, the assembly, a game), a show at a table (TablePart: its plan, the table and its things, the eye, the air) and the cards dealt on it (CardsPart: the deck and its shuffle, the faces, the spread's places, the box) - the parts a format's definition names (`FormatPart.PARTS`).
 
-- [`act_marks.gd`](../src/world/act_marks.gd) **ActMarks** - a note whose words carry acts
 - [`air_part.gd`](../src/world/air_part.gd) **AirPart** - the air over a set
 - [`animation_part.gd`](../src/world/animation_part.gd) **AnimationPart** - a voiced cartoon
 - [`assembly.gd`](../src/world/assembly.gd) **Assembly** - a thing built of many small parts on a lattice
@@ -616,6 +616,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`hands_work.gd`](../src/world/hands_work.gd) **HandsWork** - what hands nobody sees hold, a member of the one act engine's work (`Work`, `WorkMember`)
 - [`handwriting.gd`](../src/world/handwriting.gd) **Handwriting** - words in a hand, as a pen's strokes
 - [`head_part.gd`](../src/world/head_part.gd) **HeadPart** - the world's eye as a person's head, performed over the words, a part any format with a world and a set names
+- [`held_piece.gd`](../src/world/held_piece.gd) **HeldPiece** - the layer of a thing a hand brings out from beside the chair to show and work (`HandsPart`'s kind `held`
 - [`ink.gd`](../src/world/ink.gd) **Ink** - a formula written by hand, as a function of time
 - [`ink_picture.gd`](../src/world/ink_picture.gd) **InkPicture** - THE ONE WAY INK BECOMES VISIBLE. A page's ink is drawn once, off the app's thread and off the tree, into a picture that says of each point how much ink is on it, which of the page's writes put it ...
 - [`lamp_part.gd`](../src/world/lamp_part.gd) **LampPart** - a lamp switched on and off over show time
@@ -685,7 +686,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`receiver_sound.gd`](../src/world/receiver_sound.gd) **ReceiverSound** - a shortwave receiver's own sound, as numbers
 - [`redaction.gd`](../src/world/redaction.gd) **Redaction** - words hidden over the picture, as an editor hides a name in a video after it was shot (`CensorPart`)
 - [`reference_card.gd`](../src/world/reference_card.gd) **ReferenceCard** - the Reference card
-- [`reference_editor.gd`](../src/world/reference_editor.gd) **ReferenceEditor** - one reference's words, written in the window its picture is shown whole in (`ReferenceCard`, `PictureWindow`)
+- [`reference_editor.gd`](../src/world/reference_editor.gd) **ReferenceEditor** - one reference's words, written in the window its picture is shown whole in (`ReferenceCard`, `PictureWindow`, between the picture and its buttons, in a column centered in the window)
 - [`resting.gd`](../src/world/resting.gd) **Resting** - where a thing rests
 - [`rests_part.gd`](../src/world/rests_part.gd) **RestsPart** - acts placed in the rests a voice leaves
 - [`ride_part.gd`](../src/world/ride_part.gd) **RidePart** - what a set is aboard and the wind over it
@@ -742,7 +743,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`thing_library.gd`](../src/world/thing_library.gd) **ThingLibrary** - props kept to stand on any table
 - [`title_card.gd`](../src/world/title_card.gd) **TitleCard** - the channel's name over the picture while the intro holds, and its byline under it ("with Pen & Ink"), on a soft shade with a halo round every letter, so it reads over whatever is behind it
 - [`tripod_part.gd`](../src/world/tripod_part.gd) **TripodPart** - the world's eye from a seat
-- [`turnaround_painter.gd`](../src/world/turnaround_painter.gd) **TurnaroundPainter** - a character's turnaround painted over its stand-in (`StandInGuide`), so each of its five drawings is turned as the stand-in is and what it carries (`CarriedKit`) stays on its own side however it turns
+- [`turnaround_painter.gd`](../src/world/turnaround_painter.gd) **TurnaroundPainter** - a character's turnaround painted over its stand-in (`StandInGuide`), so each of its five drawings is turned as the stand-in is, built to the character's proportions, and what it carries ...
 - [`typeset_pages.gd`](../src/world/typeset_pages.gd) **TypesetPages** - a book's pages typeset and the voice followed across them
 - [`vessel.gd`](../src/world/vessel.gd) **Vessel** - the inside of a hollow part, what a liquid fills
 - [`web_page.gd`](../src/world/web_page.gd) **WebPage** - one web page of a `WebScript`, set into a column of a given width
@@ -790,6 +791,7 @@ A show at a table nobody writes: a show's brief, its episodes - each planned, de
 - [`game_tools.gd`](../src/table/game_tools.gd) **GameTools** - the table, live
 - [`model_studio.gd`](../src/table/model_studio.gd) **ModelStudio** - a model seen before any table stands (`AssemblyModel`, `ModelTools`)
 - [`model_tools.gd`](../src/table/model_tools.gd) **ModelTools** - what the modeler works with (`TablePrompts.modeler`, `AssemblyModel`)
+- [`page_look_tools.gd`](../src/table/page_look_tools.gd) **PageLookTools** - the art director's look at a sticker book's laid pages
 - [`painter_tools.gd`](../src/table/painter_tools.gd) **PainterTools** - the painter's tools
 - [`puppeteer_tools.gd`](../src/table/puppeteer_tools.gd) **PuppeteerTools** - what the puppeteer can do while it blocks an episode's work at the table
 - [`set_dresser_tools.gd`](../src/table/set_dresser_tools.gd) **SetDresserTools** - what the set dresser can do while it sets the reader's table

@@ -24,7 +24,7 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - **The desk, the Letter and a lesson** (desk.md, letter.md) - a lesson watched; a real agent's sketches, voice and export; the set
   dresser's desk.
 - **Dispatch** (dispatch.md) - the author's eye and ear on a real night; agents dressing the desk from a note.
-- **Studio** (studio.md) - its first episode, by ear and eye.
+- **Studio** (studio.md) - its next episode, by ear and eye: the slow brush, loudness against the voice, a piece, the head's path.
 - **The reading formats** (reading_formats.md) - the pop-up's engineer on a real note; its case, gutter and hand-moved paper
   judged by eye (formats_matrix.md); the tablet's tabs and keyboard layers; the comic's inks, halftones and balloons (deferred).
 - **Environment and camera** (environment.md) - the author's eye and ear on each element; on the Dispatch desk's long looks, a

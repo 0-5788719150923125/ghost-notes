@@ -164,6 +164,23 @@
 						]
 					},
 					{
+						"key": "piece",
+						"salt": "studio piece",
+						"asked": true,
+						"lies": [
+							[
+								-0.3,
+								0.62,
+								0.04
+							],
+							[
+								0.0,
+								25.0,
+								0.0
+							]
+						]
+					},
+					{
 						"key": "backdrop",
 						"salt": "studio backdrop",
 						"turn": 180.0,
@@ -312,7 +329,8 @@
 						"rig": "microphone",
 						"part": "windscreen",
 						"radius": 0.088,
-						"fur": 0.024
+						"fur": 0.024,
+						"reach": 0.6
 					},
 					"camera": {
 						"label": "The camera",
@@ -350,7 +368,8 @@
 							0.03,
 							0.04,
 							-0.1
-						]
+						],
+						"reach": 0.6
 					},
 					"mic": {
 						"label": "The microphone's body",
@@ -391,7 +410,8 @@
 							0.0,
 							-0.14,
 							0.034
-						]
+						],
+						"reach": 0.6
 					},
 					"lens": {
 						"label": "The camera's lens",
@@ -438,7 +458,8 @@
 							0.0,
 							0.0,
 							0.0
-						]
+						],
+						"reach": 0.6
 					},
 					"blocks": {
 						"label": "The wooden blocks",
@@ -468,6 +489,20 @@
 						],
 						"placed_as": "block",
 						"face": "face"
+					},
+					"piece": {
+						"label": "The piece",
+						"kind": "held",
+						"asked": true,
+						"blurb": "the piece: a thing brought out from beside you, held up in view between you and the microphone, and put back",
+						"material": "glass",
+						"show": [
+							-0.15,
+							1.08,
+							-0.42
+						],
+						"reach": 0.6,
+						"also": []
 					}
 				},
 				"takes": {
@@ -494,7 +529,8 @@
 						"mic",
 						"lens",
 						"blocks",
-						"fur"
+						"fur",
+						"piece"
 					],
 					"scrape": [
 						"blocks"
@@ -504,6 +540,12 @@
 					],
 					"cup": [
 						"fur"
+					],
+					"show": [
+						"piece"
+					],
+					"swirl": [
+						"piece"
 					]
 				},
 				"tools": {

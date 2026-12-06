@@ -5,8 +5,11 @@
 # and {{most}}. `what` and `told` say each data/figures/carried.json row, the one its key flags: `what` the writer is told it
 # is, `told` how a painter is told it is worn, with {{side}} (left or right) and {{head}}. `guide` is said to every painter whose guide carries them, with
 # {{carried}} the kit as `told` says each, a line a thing; `turnaround` is what a character's turnaround is told of the guide
-# attached last (TurnaroundPainter, StandInGuide), `guide` after it where it carries anything.
-read_who: "You read character descriptions for an animation studio and note what each character carries or wears on its body."
+# attached last (TurnaroundPainter, StandInGuide), `guide` after it where it carries anything. `read` asks for its `build` too
+# (FigureFit.written), which the stand-in is built to.
+read_who: >-
+  You read character descriptions for an animation studio and note how each character is built and what it carries or wears on
+  its body.
 read:
   - >-
       Below is how a character is written. Note each thing on THE LIST that it carries or wears on its body - only what its words
@@ -21,8 +24,15 @@ read:
       eye. Where the words do not say, it is worn as a right-handed person would wear it, to be drawn with the right hand.
       `head` is only for a long weapon on the back: what tops it, one of {{heads}}.
   - >-
+      Note too how it is BUILT, for the plain figure every drawing of it is painted over: `heads`, how many of its own head's
+      heights tall it stands, chin to crown; `legs`, the share of its height its legs are, from the hip to the floor; `wide`, how
+      broad it is against most people of its own height, 1 for as broad. Take them from its words, and where they leave one out,
+      the one its kind and its words plainly mean: a grown person stands about 7 heads tall on legs about half its height, a
+      child or a small, big-headed creature far fewer heads on shorter legs, and a heavy brawler is wider than most.
+  - >-
       Reply with JSON only, nothing before or after it: {"carries": [{"thing": "<a key from the list>", "side": "left or right",
-      "head": "<only for a long weapon on the back>"}]} - an empty list where it carries nothing on the list.
+      "head": "<only for a long weapon on the back>"}], "build": {"heads": <a number>, "legs": <a share of 1>, "wide": <a
+      number>}} - an empty list where it carries nothing on the list.
 
 what:
   - when: long_back
@@ -102,6 +112,7 @@ guide:
 turnaround: >-
   A guide drawn for this sheet: the character's plain stand-in five times in a row, seen from the front, three-quarter front,
   the side, three-quarter back and the back. Draw each of the five drawings over one figure, where it stands and turned exactly
-  as it is turned. The stand-in's build is not the character's: draw the character's own build and proportions over it, every
-  drawing the same size, the feet on one level line. The guide's plain look, its colors and its gray ground are never copied:
+  as it is turned. The stand-in is built to the character's proportions as its words give them - as many heads tall, its legs
+  as long, as broad: keep them, drawing the character's own shape over it, every drawing the same size, the feet on one level
+  line. The guide's plain look, its colors and its gray ground are never copied:
   the sheet's ground is white.

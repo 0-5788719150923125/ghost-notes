@@ -6,6 +6,9 @@
 # for none) and {{shown}} (how many pictures of the look the author attached on the Pictures card, each labeled `style_picture`;
 # 0 for none). Only what the brief or the direction names is written: nothing invented, so no character, place or scene is made
 # that was never asked for. The pictures go to this writer alone: every agent after works from the words written here.
+#
+# `shows` is told to the painter of a picture that shows other entries (a beat's panel, a place's things; References.pictures_of),
+# after its own words: `shown` each entry it names, a line each, its title and its words.
 
 # What each attached picture of the look is labeled ({{n}} its number).
 style_picture: "The look the author wants, picture {{n}}"
@@ -18,8 +21,12 @@ prompt:
       them - one who only narrates, or the people outside the story who play or tell it - is no character here.
   - "THE KINDS (the key, then what it is):\n{{kinds}}"
   - >-
-      A character is written as it looks - its build, face, hair, clothes, colors, what it carries and its manner - in the brief's
-      own words where it gives them. A place is what is there, its light and where people stand. The show's look, where the brief
+      A character is written as it looks - its height and build first, then its face, hair, clothes, colors, what it carries and
+      its manner - in the brief's own words where it gives them. Its height is in feet and inches and set against the others
+      where there are others (whose waist, chest or shoulder it comes up to), its build with its weight in pounds and, for
+      anything not built as a grown person is, its proportions (how big its head is against its body, how long its legs): where
+      the brief gives none, the height and build its kind plainly has, so every painter draws the cast at one scale. A thing is
+      written with its size against a person's hand or height. A place is what is there, its light and where people stand. The show's look, where the brief
       sets one, is one entry of the look kind: how every picture is drawn - its line, light and color, what is left out - and it
       names no character, place or thing. A beat is a moment of this episode's story, in the order it is told, and is written only
       where the direction sets out what happens; its title is its name alone, unnumbered, since its place in the order numbers
@@ -41,3 +48,8 @@ prompt:
   - >-
       Reply with JSON only, nothing before or after it: {"references": [{"kind": "<a key from the kinds>", "title": "<its name>",
       "called": ["<a shorter name>"], "text": "<its words>"}]}.
+shows:
+  - >-
+      WHO AND WHAT IT SHOWS, as their own words have them: draw each as its sheet shows it, and keep each one's height and build
+      against the others exactly as these words set them.
+  - insert: shown

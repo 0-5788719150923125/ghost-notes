@@ -18,6 +18,8 @@ extends "res://tests/unit_case.gd"
 ## - A LOOK, A THING AND A CHARACTER ARE PAINTED ALONE: none waits on the sheet of whoever its words name, so nobody they
 ##   mention is guessed at; a thing is asked for by itself (CONTROL: a beat naming the same waits on it). A place waits on the
 ##   things it names and never on a character (CONTROL: the thing's sheet it waits on).
+## - A PANEL'S PAINTER IS TOLD WHO IT SHOWS: the words of each entry it names follow its own, so their heights and builds are
+##   kept against each other (CONTROL: what is painted alone - a look, a thing - is told nobody else's words).
 ## - A NAME IS FOUND BY WHAT IT IS CALLED: a character named by its first name (`called`) is found, and an agent is told it
 ##   (CONTROL: with nothing called, the first name alone finds nothing); a name the card types with commas is split.
 ## - A CHARACTER ASKS FOR A TURNAROUND, FACES AND MOUTHS, each a model sheet; a beat for a panel.
@@ -108,6 +110,12 @@ func _init() -> void:
 	var beat_names: Dictionary = References.pictures_of(block, {"id": "beat_9", "kind": "beat", "title": "Lift",
 		"text": "Wren lifts the sack."})[0]
 	_check(beat_names["after"] == [wren_sheet], "CONTROL: a beat naming the same waits on it: %s" % [beat_names["after"]])
+	var told_panel := String(beat_names["prompt"])
+	_check(told_panel.contains("WHO AND WHAT IT SHOWS") and told_panel.contains("\n- Wren: A tall miller, flour on her sleeves."),
+		"a beat's painter is told the words of whoever it shows, their heights and builds among them: %s"
+			% told_panel.get_slice("WHO", 1).left(80))
+	_check(not String(look["prompt"]).contains("WHO AND WHAT IT SHOWS") and not String(thing["prompt"]).contains("WHO AND WHAT"),
+		"CONTROL: what is painted alone is told nobody else's words")
 	var with_sack := {"entries": (block["entries"] as Array) + [{"id": "thing_2", "kind": "thing", "title": "The sack"}]}
 	var mill: Dictionary = References.pictures_of(with_sack, {"id": "place_9", "kind": "place", "title": "Yard",
 		"text": "Wren's yard, the sack by the door."})[0]

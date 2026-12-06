@@ -23,7 +23,7 @@ static func on(act: Dictionary, verb: String, thing: String, secs: float, geo: D
 	var lis: Transform3D = geo["listener"]
 	var o := VerbLaws.stroke_opts(act, verb)
 	o["press"] = float(o["press"]) * 0.6
-	o["press_to"] = o["press"]
+	o["press_to"] = float(o["press_to"]) * 0.6
 	var g := VerbLaws.strokes(seed, secs, o)
 	var s := spot_of(thing, geo)
 	var a1: Vector3 = s["along"]

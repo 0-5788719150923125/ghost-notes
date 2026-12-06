@@ -379,8 +379,8 @@ func _furniture_rows() -> Array:
 	return out
 
 
-## What of [param now] a hand changed from [param was] (the set dresser's): those properties alone, so the rest stand dimmed at
-## its.
+## What of [param now] a hand changed from [param was] (the set dresser's): those properties alone, so the rest stand at its,
+## unset.
 static func _yours(now: Dictionary, was: Dictionary) -> Dictionary:
 	var out := {}
 	for k: Variant in now:

@@ -209,8 +209,9 @@ func head_bank() -> Array:
 
 
 ## How gently the show's head is performed: the Camera card's head camera ([method HeadPlan.feel_of], the note's `camera` block),
-## and where it rests seen from the microphone where the note or its episode places it (the set's `places` as the playing show
-## is handed them, each thing's own laid in by name, [method Things.laid]).
+## and where it rests seen from the microphone where the note or its episode places it (the set's `places` as the playing show is
+## handed them, each thing's own laid in by name, [method Things.laid]) - and what its format's hands work that only a near head
+## reaches ([method HeadMarks.reach_rows], the note's Format block's `use`), so the voice keeps the head the camera keeps.
 func head_feel() -> Dictionary:
 	var cam: Dictionary = _blocks.get("camera", {}) if _blocks.get("camera") is Dictionary else {}
 	var got: Variant = (document_parts["parts"] as Callable).call() if document_parts.get("parts") is Callable else {}
@@ -218,8 +219,10 @@ func head_feel() -> Dictionary:
 	var parts: Dictionary = doc.get("parts", {}) if doc.get("parts") is Dictionary else {}
 	var set_block: Dictionary = parts.get("set", {}) if parts.get("set") is Dictionary else {}
 	var places: Dictionary = set_block.get("places", {}) if set_block.get("places") is Dictionary else {}
+	var fmt: Dictionary = _blocks.get("format", {}) if _blocks.get("format") is Dictionary else {}
 	return HeadPlan.feel_of(cam.get("cameras", []) if cam.get("cameras") is Array else [],
-		places.get("microphone", {}) if places.get("microphone") is Dictionary else {})
+		places.get("microphone", {}) if places.get("microphone") is Dictionary else {},
+		HeadMarks.reach_rows(String(fmt.get("use", ""))))
 
 
 ## Whether the show's head is performed ([HeadBank], [HeadMarks]): its voice is heard from where the mouth is, never by the Lean
@@ -238,6 +241,8 @@ var own_lights := Callable()
 ## What the episode up now keeps of its own taken again as its folder holds it (`() -> void`, a state of it put back on the Body
 ## card, [NoteKept]): the Format card's rows hand it ([method PartRows.retake_own]). None, as it is.
 var own_retaken := Callable()
+## ...and said to every card that shows something the episode keeps of its own (the Environment card's elements).
+signal own_put_back
 
 ## The author changed the script by hand (never a document arriving): for a component that keeps count of what
 ## an edit changes (a table show's brief changes the next episode, not this one).
@@ -730,6 +735,7 @@ func _build_source(box: VBoxContainer) -> void:
 	kept.own_taken = func() -> void:
 		if own_retaken.is_valid():
 			own_retaken.call()
+		own_put_back.emit()
 	box.add_child(kept)
 	_kept = kept
 

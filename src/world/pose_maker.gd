@@ -97,6 +97,9 @@ var where := ""
 ## What it carries or wears on its body ([CarriedKit]): drawn on its stand-in in every guide, darker than it, and its painter told
 ## what each shape is.
 var carries: Array = []
+## How its words build it ([method FigureFit.written]): its stand-in's legs as long as they have them, its head and width as its
+## drawing measures them, the words' where it cannot be measured.
+var body := {}
 ## Stop once the guides are drawn, painting nothing.
 var guides_only := false
 var error := ""
@@ -272,8 +275,9 @@ func start() -> String:
 	var at := cut
 	var eye := eye_y
 	var kit := CarriedKit.sanitized(carries)
+	var built := FigureFit.written(body)
 	state = "building"
-	_task = WorkerThreadPool.add_task(func() -> void: PoseMaker._build(box, at, eye, kit), false, "stand-in")
+	_task = WorkerThreadPool.add_task(func() -> void: PoseMaker._build(box, at, eye, kit, built), false, "stand-in")
 	return ""
 
 
@@ -388,10 +392,13 @@ func _keys() -> PackedStringArray:
 	return out
 
 
-# The stand-in carrying [param kit], measured, fitted and built into [param box] (a worker's).
-static func _build(box: Dictionary, cut_png: String, eye_y: float, kit: Array) -> void:
+# The stand-in carrying [param kit], fitted to the build its drawing measures over what [param written] (its words' build) says,
+# and built into [param box] (a worker's).
+static func _build(box: Dictionary, cut_png: String, eye_y: float, kit: Array, written: Dictionary) -> void:
 	var cut := Image.load_from_file(cut_png) if FileAccess.file_exists(cut_png) else null
-	var b := StandInGuide.built(kit, FigureFit.measured(cut, eye_y) if cut != null else {})
+	var build := written.duplicate()
+	build.merge(FigureFit.measured(cut, eye_y) if cut != null else {}, true)
+	var b := StandInGuide.built(kit, build)
 	if not b.has("fig"):
 		box["error"] = String(b.get("error", "the stand-in was not built"))
 		return

@@ -2,19 +2,28 @@ extends RefCounted
 class_name FigureFit
 
 ## FigureFit - a stand-in figure (data/figures/mannequin.json) fitted to a character's build, so what is painted over it keeps the
-## character's own shape: how wide it is for its height and how big its head is, measured from its front drawing
-## ([method measured]) and set against the build the stand-in is drawn at (its `measured`). Each piece follows as its `fit` says:
-## `body` wider and deeper, `limb` set out with the joints and a little thicker, `head` grown about its joint, `hand` carried with
-## its wrist. Pure: a spec in, a spec out.
+## character's own shape: how wide it is for its height, how big its head is and how long its legs, from a build MEASURED off its
+## front drawing ([method measured]: its width and where its eyes are, against the stand-in's own `measured`) or WRITTEN in its
+## words ([method written]: how many heads tall it stands, how much of its height is legs, how wide it is against most of its
+## height), the two together where both are known - the drawing's width and head with the words' legs. A written build is met
+## exactly: the stand-in fitted to it stands that many heads tall on legs that share of its height ([method frame_of] measures it
+## back). Legs are stretched or shortened below the hips, all above them carried up or down with them; each piece then follows
+## as its `fit` says: `body` wider and deeper, `limb` set out with the joints and a little thicker, `head` grown about its joint,
+## `hand` carried with its wrist. Pure: a spec in, a spec out.
 ##
 ## Test: tests/stage/figure_fit_unit.gd.
 
 const MANNEQUIN := "res://data/figures/mannequin.json"
 ## The band of a front drawing's height (from its top) its width is measured over: the chest to the hips.
 const GIRTH_BAND := Vector2(0.3, 0.5)
-## How far a build may be from the stand-in's, as a share of it.
+## How far a build may be from the stand-in's, as a share of it: its width, its head, its legs.
 const GIRTH_RANGE := Vector2(0.6, 1.8)
-const HEAD_RANGE := Vector2(0.8, 1.35)
+const HEAD_RANGE := Vector2(0.75, 1.9)
+const LEGS_RANGE := Vector2(0.5, 1.35)
+## What a written build may say: how many heads tall, the share of its height its legs are, how wide against most of its height.
+const HEADS := Vector2(3.0, 9.0)
+const LEGS_SHARE := Vector2(0.3, 0.6)
+const WIDE := Vector2(0.6, 1.8)
 
 
 ## The stand-in as written.
@@ -65,18 +74,100 @@ static func measured(cut: Image, eye_y: float) -> Dictionary:
 	return out
 
 
-## [param spec] (a stand-in, as [method mannequin] gives it) fitted to build [param build] ([method measured]): a new spec.
+## A build as a character's words give it, read by a writer (rules/cartoon/carried.yaml `read`): `{heads, legs, wide}` - how
+## many of its own head-heights tall it stands, the share of its height its legs are (the hip down), how wide it is against most
+## of its height - each held within what it may say ([constant HEADS], [constant LEGS_SHARE], [constant WIDE]); {} where
+## [param d] gives none.
+static func written(d: Variant) -> Dictionary:
+	var out := {}
+	if not (d is Dictionary):
+		return out
+	for k: String in ["heads", "legs", "wide"]:
+		var v: Variant = (d as Dictionary).get(k)
+		if v is float or v is int:
+			var reach: Vector2 = {"heads": HEADS, "legs": LEGS_SHARE, "wide": WIDE}[k]
+			out[k] = clampf(float(v), reach.x, reach.y)
+	return out
+
+
+## Written build [param build] said plainly, for the person who reads it on a card; "" for none.
+static func said(build: Dictionary) -> String:
+	var parts := PackedStringArray()
+	if build.has("heads"):
+		parts.append("%s heads tall" % String.num(float(build["heads"]), 1))
+	if build.has("legs"):
+		parts.append("legs %d%% of its height" % roundi(float(build["legs"]) * 100.0))
+	if build.has("wide"):
+		parts.append("%s as wide as most" % ("%s times" % String.num(float(build["wide"]), 2)))
+	return ", ".join(parts)
+
+
+## How stand-in [param spec] is proportioned, in centimeters up from its feet: where its legs end (`legs`, its thigh's joint),
+## its head's joint (`head`), its crown (`top`) and its chin (`chin`, the lowest of its head's strokes); {} where it has no head
+## to measure.
+static func frame_of(spec: Dictionary) -> Dictionary:
+	var j: Dictionary = spec.get("joints", {})
+	if not (j.has("head") and j.has("head_tip")):
+		return {}
+	var legs := _v(j.get("thigh_l", j.get("hips", [0, 0, 0]))).y
+	var hj := _v(j["head"]).y
+	var top := _v(j["head_tip"]).y
+	var chin := hj
+	for p: Dictionary in spec.get("pieces", []):
+		if String(p.get("fit", "")) != "head":
+			continue
+		for st: Dictionary in p.get("strokes", []):
+			if bool(st.get("carve", false)):
+				continue
+			for a: Variant in st.get("points", []):
+				var q := _v(a)
+				var below := float((st["size"] as Array)[1]) * 0.5 if st.get("size") is Array \
+					else (float((a as Array)[3]) if (a as Array).size() >= 4 else 0.0)
+				chin = minf(chin, q.y - below)
+	if legs <= 0.0 or hj <= legs or top <= hj or chin >= top:
+		return {}
+	return {"legs": legs, "head": hj, "top": top, "chin": chin}
+
+
+## [param spec] (a stand-in, as [method mannequin] gives it) fitted to build [param build]: measured ([method measured]: `girth`,
+## `eye`), written ([method written]: `heads`, `legs`, `wide`), both (a measured width and head with written legs), or the
+## factors it was fitted at before (`fitted`, as a spec fitted keeps them): a new spec, the factors it was fitted at kept as its
+## `fitted` (`{girth, head, legs}`).
 static func fitted(spec: Dictionary, build: Dictionary) -> Dictionary:
 	var at: Dictionary = spec.get("measured", {})
-	var g := clampf(float(build.get("girth", at.get("girth", 1.0))) / maxf(float(at.get("girth", 1.0)), 0.001),
-		GIRTH_RANGE.x, GIRTH_RANGE.y)
-	var k := clampf(float(build.get("eye", at.get("eye", 1.0))) / maxf(float(at.get("eye", 1.0)), 0.001), HEAD_RANGE.x,
-		HEAD_RANGE.y)
+	var f := frame_of(spec)
+	var g := float(build.get("girth", at.get("girth", 1.0))) / maxf(float(at.get("girth", 1.0)), 0.001)
+	var k := float(build.get("eye", at.get("eye", 1.0))) / maxf(float(at.get("eye", 1.0)), 0.001)
+	var m := 1.0
+	if build.get("fitted") is Dictionary:
+		var was: Dictionary = build["fitted"]
+		g = float(was.get("girth", 1.0))
+		k = float(was.get("head", 1.0))
+		m = float(was.get("legs", 1.0))
+	elif not f.is_empty() and (build.has("heads") or build.has("legs")):
+		# (its legs L, the trunk t from them to the head's joint, the head a above it and h0 from chin to crown: a figure of head
+		# k and legs m stands L*m + t + a*k tall, its head k*h0 of it and its legs L*m)
+		var legs := float(f["legs"])
+		var t := float(f["head"]) - legs
+		var a := float(f["top"]) - float(f["head"])
+		var s := clampf(float(build.get("legs", legs / float(f["top"]))), LEGS_SHARE.x, LEGS_SHARE.y)
+		if build.has("heads") and not build.has("eye"):
+			var n := clampf(float(build["heads"]), HEADS.x, HEADS.y)
+			k = t / maxf(n * (float(f["top"]) - float(f["chin"])) * (1.0 - s) - a, 0.001)
+		k = clampf(k, HEAD_RANGE.x, HEAD_RANGE.y)
+		m = clampf(s * (t + a * k) / (legs * (1.0 - s)), LEGS_RANGE.x, LEGS_RANGE.y)
+		# ...as wide as it is for its own height
+		var wide := g if build.has("girth") else float(build.get("wide", 1.0))
+		g = wide * (legs * m + t + a * k) / float(f["top"])
+	g = clampf(g, GIRTH_RANGE.x, GIRTH_RANGE.y)
+	k = clampf(k, HEAD_RANGE.x, HEAD_RANGE.y)
+	m = clampf(m, LEGS_RANGE.x, LEGS_RANGE.y) if not f.is_empty() else 1.0
+	var at_legs := float(f.get("legs", 0.0))
 	var out := spec.duplicate(true)
 	var joints: Dictionary = out.get("joints", {})
-	var head: Vector3 = _v(joints.get("head", [0, 0, 0]))
+	var head: Vector3 = _lifted(_v(joints.get("head", [0, 0, 0])), at_legs, m)
 	for j: Variant in joints:
-		var p := _v(joints[j])
+		var p := _lifted(_v(joints[j]), at_legs, m)
 		if String(j) == "head_tip":
 			p = head + (p - head) * k
 		else:
@@ -92,7 +183,7 @@ static func fitted(spec: Dictionary, build: Dictionary) -> Dictionary:
 			var pts: Array = s.get("points", [])
 			for i in pts.size():
 				var a: Array = pts[i]
-				var q := _fit_point(_v(a), how, g, k, head, hand_moved)
+				var q := _fit_point(_lifted(_v(a), at_legs, m), how, g, k, head, hand_moved)
 				var r: Array = [q.x, q.y, q.z]
 				if a.size() >= 4:
 					r.append(float(a[3]) * _thick(how, g, k))
@@ -102,11 +193,20 @@ static func fitted(spec: Dictionary, build: Dictionary) -> Dictionary:
 				s["size"] = _fit_size(_v(sz), how, g, k)
 		if p.get("face_box") is Array and how == "head":
 			var b: Array = p["face_box"]
-			var lo := head + (Vector3(float(b[0]), float(b[1]), 0) - head) * k
-			var hi := head + (Vector3(float(b[2]), float(b[3]), 0) - head) * k
+			var lo := head + (_lifted(Vector3(float(b[0]), float(b[1]), 0), at_legs, m) - head) * k
+			var hi := head + (_lifted(Vector3(float(b[2]), float(b[3]), 0), at_legs, m) - head) * k
 			p["face_box"] = [lo.x, lo.y, hi.x, hi.y]
-	out["fitted"] = {"girth": snappedf(g, 0.001), "head": snappedf(k, 0.001)}
+	# (unrounded: a fit kept and given back builds the very stand-in its guides were drawn over)
+	out["fitted"] = {"girth": g, "head": k, "legs": m}
 	return out
+
+
+# Point [param p] with legs [param m] times as long: below [param legs] (its thigh's height) stretched toward the feet, above it
+# carried up or down as far as the legs grew.
+static func _lifted(p: Vector3, legs: float, m: float) -> Vector3:
+	if is_equal_approx(m, 1.0):
+		return p
+	return Vector3(p.x, p.y * m if p.y <= legs else p.y + legs * (m - 1.0), p.z)
 
 
 # Point [param p] of a piece fitted as [param how].

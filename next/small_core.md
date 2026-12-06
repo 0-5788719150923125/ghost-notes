@@ -286,8 +286,8 @@ Measured across `src/`: 321,353 lines of GDScript in 698 files (233k code, 53k c
 - Nothing inherits. Changing "every fraction steps by 0.01" means editing about a hundred rows in about thirty files.
 - The type names drift: `num` and `float`, `choice` and `enum`, `text` and `string`, `bool` and `boolean`.
 - 25 sliders and number boxes are built by hand in 13 files. There are three shared builders, and each one behaves
-  differently. `SchemaForm` shows an unset value dimmed at its default and writes once a drag ends. `Card.slider_row` does
-  neither. `PartRows` guesses a step.
+  differently. `SchemaForm` shows an unset value at its default, a set one with its ↺, and writes once a drag ends.
+  `Card.slider_row` does neither. `PartRows` guesses a step.
 
 ### 3. Every kind of thing has its own stack
 
@@ -370,7 +370,7 @@ a launch compiles (the notes list's budget is 65,000 lines).
 
 ### What is already right, and is built on
 
-`Registry` rows (a `label` and a `blurb`). `SchemaForm`'s behavior (unset shown dimmed, one edit per drag, log scale).
+`Registry` rows (a `label` and a `blurb`). `SchemaForm`'s behavior (unset shown at its default with no ↺, one edit per drag, log scale).
 `EntryCard` (one look for an entry). `ShelfSection`, `PropSection` and `EnvironmentSection` (already one list base, the
 Environment card already a Props card). `Format.take_note` (a note stores only what differs from the definition). `KeptSteps`
 (history). `StepRows` and `StepGraph` (steps as data). `AgentToolset` (tools as rows that say what they write). `docs.py`'s

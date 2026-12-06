@@ -103,7 +103,8 @@ func turns() -> bool:
 
 
 ## What adding an offer does where the Dex was opened from, said on the button and its tooltip: `{label, verb, tip}`, {} where
-## nothing takes it (the Dex opened on its own).
+## nothing takes it (the Dex opened on its own). A Props section's may name the `shelf` its card's add button opens the Dex on, in
+## place of itself.
 func adds() -> Dictionary:
 	return {}
 

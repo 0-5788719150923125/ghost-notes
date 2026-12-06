@@ -861,8 +861,8 @@ func _sticker_refs(step: String) -> Array:
 ## The art director's look at sticker painting [param step] (`check:<kind>:K`) as it came in, beside its painter's brief word for
 ## word and what the painter was given, so what the brief asked and the picture lacks is seen before anything is cut from it or
 ## stood on it. A picture copied in from one kept ([method _reused]) had no brief here, and stands as it was kept.
-## What character K carries or wears on its body read from its looks ([CarriedKit]): the kit already read from those words is
-## kept as it is; else a writer reads them (rules/cartoon/carried.yaml `read`).
+## How character K is built and what it carries or wears on its body, read from its looks ([CarriedKit]): what was already read
+## from those words, its build among it, is kept as it is; else a writer reads them (rules/cartoon/carried.yaml `read`).
 func _make_kit(step: String) -> void:
 	var who := _cast_of(step)
 	if who.is_empty():
@@ -870,8 +870,9 @@ func _make_kit(step: String) -> void:
 		return
 	var looks := String(who.get("looks", ""))
 	var kept: Variant = CarriedKit.kept_for(looks)
-	if kept is Array:
-		var why := episode.write_json(step, {"carries": kept})
+	var built: Variant = CarriedKit.build_for(looks)
+	if kept is Array and built is Dictionary:
+		var why := episode.write_json(step, {"carries": kept, "build": built})
 		if why.is_empty():
 			_made(step, "library")
 		else:
@@ -887,16 +888,17 @@ func _cast_of(step: String) -> Dictionary:
 	return cast[k - 1] if k >= 1 and k <= cast.size() and cast[k - 1] is Dictionary else {}
 
 
-## What a writer read character K carries from its looks: kept as the step's file, and for those words in the library. "" or
-## why not.
+## How a writer read character K is built and what it carries from its looks: kept as the step's file, and for those words in
+## the library. "" or why not.
 func _land_kit(step: String, text: String) -> String:
 	var kit: Variant = CarriedKit.from_reply(text)
 	if kit == null:
 		return "the reply named nothing on the list of what a character carries"
+	var build := CarriedKit.build_from_reply(text)
 	var looks := String(_cast_of(step).get("looks", ""))
 	if not looks.strip_edges().is_empty():
-		CarriedKit.keep(looks, kit)
-	return episode.write_json(step, {"carries": kit})
+		CarriedKit.keep(looks, kit, build)
+	return episode.write_json(step, {"carries": kit, "build": build})
 
 
 func _make_sticker_check(step: String) -> void:
@@ -957,8 +959,9 @@ func _make_poses(step: String) -> void:
 		"effort": String(spec.get("writer_effort", ""))}
 	m.front = episode.painted_of(model) if FileAccess.file_exists(episode.painted_of(model)) else episode.file_of(model)
 	m.cut = episode.file_of(model)
-	# ...carrying what it carries on every guide
+	# ...carrying what it carries on every guide, its stand-in's legs as long as its looks have them
 	m.carries = episode.kit_of(k)
+	m.body = episode.body_of(k)
 	var err := m.start()
 	if not err.is_empty():
 		_errors[step] = "%s's poses: %s" % [name, err]
@@ -1399,8 +1402,15 @@ func _land_scene(step: String, handed: String) -> String:
 
 
 ## The session, gathered for the table and the painter (`game.json`): everything that happened, who sits where with which dice,
-## each thing it asked to be painted, once, and whether its pictures are held to ink (`ink`, [method TableLook.ink_of]).
+## each thing it asked to be painted, once, and whether its pictures are held to ink (`ink`, [method TableLook.ink_of]); the pages
+## the art director's look restaged laid over it ([method PageLookTools.staged]).
 func _write_game() -> String:
+	var staging: Variant = episode.read_json("page_look") if episode.has("page_look") else null
+	return episode.write_json("game", PageLookTools.staged(_gathered(), staging if staging is Dictionary else {}))
+
+
+## The session gathered as it was played ([method _write_game]), with no look's restaging.
+func _gathered() -> Dictionary:
 	var people := _people()
 	var prep: Variant = episode.read_json("prep")
 	var prep_d: Dictionary = prep if prep is Dictionary else {}
@@ -1410,7 +1420,47 @@ func _write_game() -> String:
 	var plan: Variant = episode.read_json("plan")
 	if plan is Dictionary and TableLook.ink_of(plan as Dictionary):
 		game["ink"] = true
-	return episode.write_json("game", game)
+	return game
+
+
+## The art director's look at the laid pages ([PageLookTools]): the book as played, its pictures and its script, every page it may
+## look at as the book lays it and restage; a look handed in before begins from the pages it restaged that are still as played.
+func _make_page_look() -> void:
+	_close_tools("page_look")
+	if not _writer_takes_tools():
+		_errors["page_look"] = "its writer cannot use tools, and the pages are looked at with them: pick another"
+		return
+	var played := _gathered()
+	var kept: Variant = episode.read_json("page_look") if episode.has("page_look") else null
+	var toolset := PageLookTools.new(episode.job_dir("page_look"), played, episode.dir, episode.read_text("script"),
+		9.0 / 16.0 if episode.tall() else 16.0 / 9.0, kept if kept is Dictionary else {})
+	var url := AgentTools.open(episode.job_dir("page_look"), toolset)
+	if url.is_empty():
+		_errors["page_look"] = "no tools can be served here"
+		return
+	_tools["page_look"] = {"url": url, "set": toolset}
+	_submit_text("page_look", TablePrompts.page_look(String(spec.get("title", "")), String(spec.get("brief", "")), played,
+		episode.tall()), "best", {"tools_url": url})
+
+
+## The pages the look restaged, kept as the step's file and laid over the night's book; a character they stand in a pose its bank
+## lacks has its poses painted again ([method _make_poses]). "" or why not.
+func _land_page_look(handed: String) -> String:
+	var got: Variant = JSON.parse_string(handed)
+	if not (got is Dictionary):
+		return "what was handed in is not an object"
+	var err := episode.write_json("page_look", got)
+	if err.is_empty():
+		err = _write_game()
+	if not err.is_empty() or not episode.banked():
+		return err
+	var cast: Array = episode.game().get("cast", [])
+	for k in range(1, cast.size() + 1):
+		var step := "poses:%d" % k
+		var bank := PoseBank.folder_of(String((cast[k - 1] as Dictionary).get("name", "")))
+		if episode.has(step) and not PoseMaker.lacks(bank, Array(episode.poses_for(k))).is_empty():
+			episode.keep_version(step, true)
+	return ""
 
 
 ## The art director looks at card [param k]'s painting before the reader does: shown the painting, the description it was painted
@@ -2317,14 +2367,14 @@ func say_prompt(who: String) -> Dictionary:
 
 ## What a passage's reader is told of its work where it writes the work itself ([method TableEpisode.own_work]): `work` (its
 ## beat's, in the producer's words; "" for none), `beat` ("intro", "close" or its number), `words` (the words it is asked for),
-## `said_word` (seconds a word), `quiet` (the share of the episode with no words, [method TablePrompts.quiet_of]) and `show` (the
-## show it is of). Empty where it does not.
+## `said_word` (seconds a word), `quiet` (the share of the episode with no words, [method TablePrompts.quiet_of]), `show` (the
+## show it is of) and `episode` (its folder: what stands on its set). Empty where it does not.
 func _own_work_of(who: String, words: Vector2i) -> Dictionary:
 	if not episode.own_work():
 		return {}
 	var plan := _plan()
 	return {"work": String(TableEpisode.work_of(plan).get(who, "")), "beat": who, "words": words, "said_word": _said_word(),
-		"quiet": TablePrompts.quiet_of(plan), "show": episode.show}
+		"quiet": TablePrompts.quiet_of(plan), "show": episode.show, "episode": episode.dir}
 
 
 ## A generated passage's word count, excluding voice and stage marks. A small tolerance allows for differing word counters.
@@ -2712,9 +2762,11 @@ func _land(step: String, res: Dictionary) -> bool:
 				err = _land_models(step, handed)
 			"say":
 				err = _land_scene(step, handed)
+			"page_look":
+				err = _land_page_look(handed)
 			_:
 				err = _land_table(handed)
-	elif episode.wants_game() and (step in ["prep", "diorama", "minis"] or step.begins_with("say:")):
+	elif episode.wants_game() and (step in ["prep", "diorama", "minis", "page_look"] or step.begins_with("say:")):
 		err = String(res.get("error", "")) if not bool(res.get("ok", false)) else "it stopped without handing its work in"
 	elif not bool(res.get("ok", false)):
 		err = String(res.get("error", "the job failed"))

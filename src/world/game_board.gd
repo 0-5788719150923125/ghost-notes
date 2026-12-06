@@ -216,7 +216,7 @@ static func _stuck(d: Dictionary, book: Dictionary, looks_of: Dictionary) -> Dic
 		(book["angles"] as Array).append({"set": where, "angle": angle})
 	var out := {"name": String(d.get("name", "")), "set": where, "cast": cast, "fx": d.get("fx", []) if d.get("fx") is Array
 		else []}
-	for k: Variant in ["where", "close", "angle"]:
+	for k: Variant in ["where", "close", "shot", "angle"]:
 		if d.has(k):
 			out[k] = d[k]
 	return out

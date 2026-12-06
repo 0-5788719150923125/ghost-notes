@@ -24,6 +24,15 @@ extends "res://tests/check_case.gd"
 ## - Groups: a group's rows fold under its name, which says how they stand. What is listed is built once: a refresh with the
 ##   same rows keeps the same controls - a list built again under a press loses it (control: a new row builds it again). A
 ##   section's card freed under it takes the section along.
+## - Followed feeds: a signal it follows asks its rows again, one with no arguments as well as one with them (control: a signal
+##   not followed asks nothing).
+
+# What a panel hands the card to follow: a feed with no arguments and one with one.
+class Teller extends Object:
+	signal plain
+	signal said(what: int)
+	signal unheard
+
 
 # loaded once the tree is up: the card reads Settings, an autoload a `--script` test's own compile cannot see
 var _Card: GDScript
@@ -51,6 +60,7 @@ func _run() -> void:
 	_locks()
 	_groups_and_rebuilds()
 	_gone_with_its_card()
+	_followed()
 	print("pipeline_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -333,7 +343,9 @@ func _staged() -> void:
 	for i in 12:
 		card2.call("refresh")
 		stuck.set("is_busy", false)
-	_ok(stuck.get("made") <= 1 + PipelineCard.AGAIN_MOST * (1 + PipelineCard.ROUNDS_MOST) and not card2.call("walking"),
+	# (read off the card loaded once the tree is up: named here, it would compile with all it names before Settings is)
+	var most: Dictionary = _Card.get_script_constant_map()
+	_ok(stuck.get("made") <= 1 + int(most["AGAIN_MOST"]) * (1 + int(most["ROUNDS_MOST"])) and not card2.call("walking"),
 		"control: a section whose asks start nothing is not asked forever (%d asks)" % stuck.get("made"))
 	card.free()
 	card2.free()
@@ -486,6 +498,26 @@ func _gone_with_its_card() -> void:
 	card.call("refresh")
 	_ok(was and (card.call("row", "a") as Dictionary).is_empty() and (card.call("sections") as Array).is_empty(),
 		"a card freed takes its section along (control: listed while it was up)")
+	card.free()
+
+
+func _followed() -> void:
+	var card: VBoxContainer = _Card.new()
+	var teller := Teller.new()
+	card.call("follow", teller.plain, 0.25)
+	card.call("follow", teller.said, 0.5)
+	var asked := func(emit: Callable) -> float:
+		card.set_process(false)
+		card.set("_t", 99.0)
+		emit.call()
+		return float(card.get("_t")) if card.is_processing() else 99.0
+	var plain: float = asked.call(func() -> void: teller.plain.emit())
+	var said: float = asked.call(func() -> void: teller.said.emit(3))
+	var unheard: float = asked.call(func() -> void: teller.unheard.emit())
+	_ok(is_equal_approx(plain, 0.25) and is_equal_approx(said, 0.5),
+		"a signal it follows asks its rows again, with no arguments or with them (%.2f, %.2f)" % [plain, said])
+	_ok(is_equal_approx(unheard, 99.0), "control: a signal not followed asks nothing")
+	teller.free()
 	card.free()
 
 

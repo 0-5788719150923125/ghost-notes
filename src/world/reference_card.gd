@@ -473,19 +473,27 @@ func _entry(e: Dictionary, beat: int) -> EntryCard:
 	return card
 
 
-# What character [param e] carries ([CarriedKit]), as read from its words, with Read again and Stand-in.
+# How character [param e] is built and what it carries ([CarriedKit], [method FigureFit.written]), as read from its words, with
+# Read again and Stand-in.
 func _carries_row(e: Dictionary, pics: Array) -> Control:
 	var col := Controls.column(4)
 	var words := String(e.get("text", ""))
 	var kit: Variant = CarriedKit.kept_for(words)
+	var build: Variant = CarriedKit.build_for(words)
 	var key := String((pics[0] as Dictionary)["key"]) if not pics.is_empty() else ""
+	var built := Controls.words("Build: " + (FigureFit.said(build) if build is Dictionary and not (build as Dictionary).is_empty()
+		else "not read from its words yet - read when its turnaround is painted"), 12)
+	built.tooltip_text = ("How its words build it - how many heads tall, how long its legs, how broad: the stand-in its turnaround "
+		+ "and poses are painted over is built to it.")
+	col.add_child(built)
 	var said := Controls.words("Carries: " + (("nothing on its body" if (kit as Array).is_empty() else CarriedKit.label(kit))
 		if kit is Array else "not read from its words yet - read when its turnaround is painted"), 12)
 	said.tooltip_text = ("What its words give it to carry or wear on its body, drawn on the stand-in in every guide it is painted "
 		+ "over, each on its own side.")
 	col.add_child(said)
 	var row := _flow(6)
-	var again := Controls.button("Read again", "Have a writer read what it carries from its words again.", func() -> void:
+	var again := Controls.button("Read again", "Have a writer read how it is built and what it carries from its words again.",
+		func() -> void:
 		var why := TurnaroundPainter.read_again(key, String(e.get("title", "")), words)
 		if not why.is_empty():
 			StatusLog.say("reference", why)
@@ -493,21 +501,24 @@ func _carries_row(e: Dictionary, pics: Array) -> Control:
 	again.disabled = key.is_empty() or words.strip_edges().is_empty() or TurnaroundPainter.working(key) \
 		or Illustrations.read_only()
 	row.add_child(again)
-	row.add_child(Controls.button("Stand-in", "See the stand-in its turnaround and poses are painted over, carrying what it "
-		+ "carries, whole in 3D.", _show_stand_in.bind(e)))
+	row.add_child(Controls.button("Stand-in", "See the stand-in its turnaround and poses are painted over, built as it is and "
+		+ "carrying what it carries, whole in 3D.", _show_stand_in.bind(e)))
 	col.add_child(row)
 	return col
 
 
 # Character [param e]'s stand-in whole in 3D: carrying what its words carry, fitted to the build its key poses' guides were drawn
-# at where it has them ([PoseMaker]), else as written.
+# at where it has them ([PoseMaker]), else to the build its words were read as (its turnaround's), else as written.
 func _show_stand_in(e: Dictionary) -> void:
 	var kit: Variant = CarriedKit.kept_for(String(e.get("text", "")))
 	var held: Array = kit if kit is Array else []
+	var written: Variant = CarriedKit.build_for(String(e.get("text", "")))
 	var layout := PoseBank.folder_of(String(e.get("title", "")).strip_edges()).path_join(PoseMaker.SHEETS) \
 		.path_join(PoseMaker.LAYOUT)
 	var drawn: Variant = JSON.parse_string(FileAccess.get_file_as_string(layout)) if FileAccess.file_exists(layout) else null
 	var build := StandInGuide.build_of((drawn as Dictionary).get("fitted", {})) if drawn is Dictionary else {}
+	if build.is_empty() and written is Dictionary:
+		build = written
 	if _viewer == null or not is_instance_valid(_viewer):
 		_viewer = PropViewer.new()
 		add_child(_viewer)
@@ -522,23 +533,62 @@ func _title_of(e: Dictionary, beat: int) -> String:
 	return "%d. %s" % [beat, t] if beat > 0 else t
 
 
-# What is said over entry [param e]'s picture: what a painter of one of its pictures [param pics] is doing, why one stopped, or
-# that its first is not painted yet; "" for nothing to say.
+# What is said over entry [param e]'s picture: what a painter of one of its pictures [param pics] is doing or why one stopped,
+# else what one waits for, else that its first is not painted yet; "" for nothing to say. A picture queued is never said as
+# being painted: most wait for the pictures they are painted after.
 func _status_of(e: Dictionary, pics: Array) -> String:
 	if e.is_empty():
 		return ""
 	for p: Variant in pics:
 		var key := String((p as Dictionary)["key"])
-		if TurnaroundPainter.working(key):
-			return "%s: %s" % [String((p as Dictionary)["label"]), TurnaroundPainter.doing(key)]
-		if not TurnaroundPainter.error_of(key).is_empty():
-			return TurnaroundPainter.error_of(key)
-		if Illustrations.status(key) in ["queued", "running"]:
-			return "Being painted: %s" % String((p as Dictionary)["label"]).to_lower()
-		if not Illustrations.error_of(key).is_empty() and Illustrations.current_index(key) < 0:
-			return Illustrations.error_of(key)
+		if TurnaroundPainter.working(key) or not TurnaroundPainter.error_of(key).is_empty() \
+				or Illustrations.status(key) == "running" \
+				or not Illustrations.error_of(key).is_empty() and Illustrations.current_index(key) < 0:
+			return _state_of(p)
+	for p: Variant in pics:
+		if Illustrations.status(String((p as Dictionary)["key"])) == "queued":
+			return "%s: %s" % [String((p as Dictionary)["label"]), _state_of(p)]
 	return "Not painted yet" if not pics.is_empty() and Illustrations.current_index(String((pics[0] as Dictionary)["key"])) < 0 \
 		else ""
+
+
+# What picture [param p] is going through, as it is now: made ready to paint, painted (what its painter is doing), waiting for
+# the pictures it is painted after (named) or its turn, or why it stopped; "" for none of these.
+func _state_of(p: Dictionary) -> String:
+	var key := String(p["key"])
+	var label := String(p["label"]).to_lower()
+	if TurnaroundPainter.working(key):
+		return "Making its %s ready: %s" % [label, TurnaroundPainter.doing(key)]
+	if not TurnaroundPainter.error_of(key).is_empty():
+		return TurnaroundPainter.error_of(key)
+	match Illustrations.status(key):
+		"running":
+			var doing := Illustrations.activity(key)
+			return "Painting the %s" % label + (": " + doing if not doing.is_empty() else "")
+		"queued":
+			var on := _waits_for(p)
+			return "waits for " + on if not on.is_empty() else "waiting its turn to be painted"
+		"error":
+			return Illustrations.error_of(key)
+	return ""
+
+
+# What picture [param p] waits for: each picture it is painted after that is not painted yet, by whose it is ("its
+# turnaround", "Karma Sutra's turnaround"), the first two named; "" for none.
+func _waits_for(p: Dictionary) -> String:
+	var names: Array = []
+	for k: Variant in p.get("after", []):
+		if Illustrations.current_index(String(k)) >= 0 and not _busy(String(k)):
+			continue
+		var q := _picture_by_key(String(k))
+		if q.is_empty():
+			continue
+		var whose := "its" if String(q.get("id", "")) == String(p.get("id", "")) \
+			else "%s's" % References.title_of(References.entry(_shown(), String(q.get("id", ""))))
+		names.append("%s %s" % [whose, String(q["label"]).to_lower()])
+	if names.size() > 2:
+		return "%s, %s and %d more" % [names[0], names[1], names.size() - 2]
+	return " and ".join(names)
 
 
 # The first lines of entry [param e]'s words, as its entry shows them.
@@ -563,16 +613,14 @@ static func _floor(l: Label) -> void:
 		+ l.get_theme_stylebox("normal").get_minimum_size().y)
 
 
-# What is said under picture [param key]'s row: what its painter is doing, why it stopped, or that it is not painted yet.
+# What is said under picture [param key] in its window: what it is going through ([method _state_of]), or that it is not
+# painted yet.
 func _said_of(key: String) -> String:
-	if TurnaroundPainter.working(key):
-		return TurnaroundPainter.doing(key)
-	if not TurnaroundPainter.error_of(key).is_empty():
-		return TurnaroundPainter.error_of(key)
-	var state := Illustrations.status(key)
-	var out := "" if state == "ready" else (Illustrations.activity(key) if state in ["queued", "running"]
-		else Illustrations.error_of(key))
-	return "Not painted yet" if out.is_empty() and Illustrations.current_index(key) < 0 else out
+	var p := _picture_by_key(key)
+	var out := _state_of(p) if not p.is_empty() else ""
+	if out.is_empty():
+		return "Not painted yet" if Illustrations.current_index(key) < 0 else ""
+	return out.left(1).to_upper() + out.substr(1)
 
 
 # Delete, for picture [param p]: its version shown deleted, pressed twice; hidden with none painted, grayed while it is painted.
@@ -679,6 +727,8 @@ func _banner(e: Dictionary, pics: Array) -> Control:
 	frame.add_child(pic)
 	var said := Label.new()
 	said.set_anchors_preset(Control.PRESET_FULL_RECT if path.is_empty() else Control.PRESET_BOTTOM_WIDE)
+	# (a strip along the picture's foot grows up from it, never down over the words under the frame)
+	said.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if path.is_empty() else VERTICAL_ALIGNMENT_BOTTOM
 	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -18,9 +18,14 @@ the far side slower; the set painted as a flat side view). Where the camera is: 
 high, overhead) and the view its people are painted from (`data/figures/views.json`, a pose keyed `pose@view`); a pose stands on
 its lowest knee or foot (`FigureBody.grounded`), a seated one on a block the painter makes a crate or a step; the talk's closes go
 from the waist to the head to the eyes by how long a turn is, an extreme close and a page told `tilt` turned off level. A
-character drawn again starts a new bank, the last kept as a version (`PoseMaker.version_of`). What a character carries or wears on one side
-is read from its looks before its model is painted (`kit:K`, `CarriedKit`): its model's painter is told each thing and its side,
-its hands empty, and every guide its poses are painted over carries the same plain shapes. An episode's references (its
+character drawn again starts a new bank, the last kept as a version (`PoseMaker.version_of`). What a character carries or wears on one side,
+and how it is built, are read from its looks before its model is painted (`kit:K`, `CarriedKit`, `FigureFit.written`): its model's
+painter is told each thing and its side, its hands empty, and every guide its poses are painted over carries the same plain shapes
+on a stand-in of its proportions. Once every painting is in, the art director looks at the laid pages beside the words said over
+them (`page_look`, `PageLookTools`): it reads every page's staging and words, looks at stills of pages in a run or anywhere in the
+night as the book lays them, and restages what misleads (its set, angle, cast and their poses, facing, depth and view, close,
+effects) from what the night has drawn; what it restaged is laid over the gathered book only where the page is still as played,
+and a pose or an angle it asked for that nothing has painted is painted after. An episode's references (its
 characters, places, things and beats) are its own (`references.json`, the `references` step before the plan, told to every agent
 after): none until the author adds one or has the writer write them from the guide (the Reference card's Write from the guide,
 that step alone), each padlocked as a prop is, a new episode keeping the locked ones and having the rest written anew. The show's look is a
@@ -36,9 +41,9 @@ episode of Mistakes Were Made made again (`rift/animations/mistakes-were-made.md
 ## Next
 
 - **A real episode end to end**, to an export. It spends painter quota, so when is the author's call.
-- **A director's look at the laid pages**: a still of each page as the book lays it, seen by an agent beside the script, free to
-  stage a page again (its angle, who is in it, their poses, a walk) before the episode is called made. Today the art director
-  sees each painting alone, never a page.
+- **The page look watched**: whether the art director catches the wrong person on screen, who faces whom, overlaps and scale,
+  and restages for the story rather than for taste; whether a still a moment after a page comes up shows enough of a page whose
+  talk is covered close.
 - **Knocked figures.** A die that hits a figure knocks it over, and the ledger hears of it; today a figure is a post in the
   dice's way. Next once the first version is watched.
 - **The diorama's walls**: figures walk through a room's walls, and dice bounce off the board alone, not what stands on it.
@@ -69,7 +74,8 @@ episode of Mistakes Were Made made again (`rift/animations/mistakes-were-made.md
 - Whether player agents make it funnier or mush, and whether the game master asks the table often enough (about twice a
   stretch so far, where the rules say at every real choice).
 - The diorama's land, figures and camera moves, all unseen, and whether a page a minute is the right rate.
-- The painter's likeness from pose to pose over a stand-in that is a person's shape: a goblin or a goliath painted over it.
+- The painter's likeness from pose to pose over a stand-in built to the character's proportions (`FigureFit.written`): whether
+  a goblin's stand-in at four or five heads keeps the painter from drawing a person's shape over it.
 - Whether the coverage's timings (`Coverage`) read as a cartoon's cutting on a phone, and whether the closes' sizes
   (`StickerBook.sizes_of`) and the roll read as a director's or as noise.
 - Whether the painter keeps a likeness across views and a walk's four drawings.
