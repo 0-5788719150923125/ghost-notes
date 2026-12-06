@@ -1,7 +1,7 @@
 class_name PaintLayers
 extends RefCounted
 
-## PaintLayers - repaints a picture of the finished surface with the table's own paints and tools (next/painted_surface.md).
+## PaintLayers - repaints a picture of the finished surface with the table's own paints and tools.
 ##
 ## Each operation (a tool, a pot, a manner, and where it works: an element of the decorator's, in its act's order) lays paint only
 ## where the canvas still differs from the picture, as far as the tool can resolve, and only where the tool's footprint fits. A
@@ -244,7 +244,7 @@ var mm := Vector2.ZERO
 # (the surface: one a point; and the surface [constant RIM_KEEP] in from its edge)
 var face := PackedByteArray()
 var _inner := PackedByteArray()
-# The canvas as the show holds and shows it (next/painted_surface.md): what the skin's color canvas holds - its color times its
+# The canvas as the show holds and shows it: what the skin's color canvas holds - its color times its
 # coverage (sRGB, as a 2D viewport blends sprites over clear) and its coverage - the bare surface under it (linear), and what that
 # shows: linear RGB and OKLab ([method _shown], prop.gdshader's skin mix). Paints mix in sRGB here because the show's canvas does.
 var pre := PackedVector3Array()
@@ -1323,7 +1323,7 @@ func _draw(p: Skins._Prog, _op: Dictionary, kind: String, pts_in: PackedVector2A
 
 # --- every operation but a foundation: marks fitted to the picture --------------------------------------------------------------
 
-## An operation's marks fitted to the picture by what they really lay (next/painted_surface.md): the picture itself is the aim,
+## An operation's marks fitted to the picture by what they really lay: the picture itself is the aim,
 ## point for point (never the palette's nearest or a majority over the tool's width, which would throw gradients, flakes, cracks
 ## and highlights away before a mark is chosen), and each mark is rastered as it will be drawn ([method raster]) and laid only
 ## where, over all it touches, it brings what the show will draw nearer the picture ([method _gain_of_raster]). Where: where

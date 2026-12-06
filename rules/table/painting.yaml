@@ -1,5 +1,5 @@
 # THE PAINTER AT THE TABLE - the picture painted first painted again with the table's own tools and paints, an operation at a time,
-# looking at each as it lands (next/painted_surface.md, "The painter"; PainterTools). Code lays each operation the way the show will
+# looking at each as it lands (PainterTools). Code lays each operation the way the show will
 # (PaintLayers: toward the picture itself, each mark by what it really lays); the writer decides what to do next, as a painter would.
 # No sample operation: one would be laid every time.
 #

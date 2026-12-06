@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PuppetBody
 
-## PuppetBody - a rigged drawing alive on the stage (next/cartoon.md): the [PuppetRig]'s pictures on its skeleton, drawn by the
+## PuppetBody - a rigged drawing alive on the stage: the [PuppetRig]'s pictures on its skeleton, drawn by the
 ## engine's own 2D skinning (a [Skeleton2D] of [Bone2D]s and a [Polygon2D] per layer, weighted as the rig says), and the motion
 ## the verbs steer ([Actions]: move, pose, talk, face, strike, hit, hop, shake).
 ##

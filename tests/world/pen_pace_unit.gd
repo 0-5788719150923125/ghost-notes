@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## Does a pen keep with its voice ([PenPace]; next/desk.md) - matched, paced and rested as the audit asks - on writes made here,
+## Does a pen keep with its voice ([PenPace]) - matched, paced and rested as the audit asks - on writes made here,
 ## with no episode, voice or renderer? Each item names its control, which must fail the assertion.
 ##
 ## - What goes with which words ([method PenPace.matches], [method PenPace.align]): rows said as they are not written ("5: q1",

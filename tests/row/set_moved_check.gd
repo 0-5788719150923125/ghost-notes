@@ -33,12 +33,12 @@ const PAIRS := [["camera", "vlog_camera"], ["tripod", "tripod"], ["microphone", 
 	["block", "wood_block"], ["brush", "powder_brush"], ["room", "room"]]
 ## A studio note's places as an older build wrote them: a thing's place by its role, one past its bounds, one of no role.
 const PLACES := {"camera": {"y": 4.0}, "tripod": {"x": 3.5, "turn": 20.0},
-	"microphone": {"z": -5.0, "scale": 1.2, "tilt": 10.0}, "brush": {"x": 500.0}, "lamp": {"y": 1.0}}
+	"microphone": {"z": -5.0, "scale": 1.2, "tilt": 10.0}, "brush": {"x": 50000.0}, "lamp": {"y": 1.0}}
 ## Its things as the note keeps them: the tripod's own turn, the ring light's light.
 const THINGS := {"tripod": {"moved": {"turn": 45.0}}, "ring_light": {"light": {"strength": 0.6}}}
 ## What it opens to.
 const OPENED := {"camera": {"moved": {"y": 4.0}}, "tripod": {"moved": {"turn": 45.0, "x": 3.5}},
-	"microphone": {"moved": {"z": -5.0, "scale": 1.2, "tilt": 10.0}}, "brush": {"moved": {"x": 150.0}},
+	"microphone": {"moved": {"z": -5.0, "scale": 1.2, "tilt": 10.0}}, "brush": {"moved": {"x": 20000.0}},
 	"ring_light": {"light": {"strength": 0.6}}}
 const SHOWS := "res://tests/fixtures/episode_own/shows"
 const OLD := "res://tests/fixtures/episode_own/studio/1"

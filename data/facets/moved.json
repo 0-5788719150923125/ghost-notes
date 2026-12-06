@@ -1,12 +1,12 @@
 {
 	"label": "Moved",
-	"blurb": "Where a thing is moved from where its set stands it, by a hand on the Props card or a refine that places it: centimeters, degrees and a size, each where the set stands it until set. Wherever it is moved it rests on what is under it: moved over another thing it stands on its top where the top holds it, else beside it.",
+	"blurb": "Where a thing is moved from where its set stands it, by a hand on the Props card or a refine that places it: centimeters, degrees and a size, each where the set stands it until set. Wherever it is moved it rests on what is under it - moved over another thing it stands on its top where the top holds it, else beside it - unless it is hung.",
 	"properties": {
-		"x": {"type": "centimeters", "label": "Across", "min": -150.0, "max": 150.0, "default": 0.0,
+		"x": {"type": "centimeters", "label": "Across", "min": -20000.0, "max": 20000.0, "slide": [-150.0, 150.0], "default": 0.0,
 			"blurb": "Centimeters toward the viewer's right (left, less than 0)."},
-		"y": {"type": "centimeters", "label": "Up", "min": 0.0, "max": 150.0, "default": 0.0,
-			"blurb": "Centimeters lifted over what it rests on: 0 standing on it - the floor, the table or the top of a thing it was moved onto."},
-		"z": {"type": "centimeters", "label": "Toward you", "min": -150.0, "max": 150.0, "default": 0.0,
+		"y": {"type": "centimeters", "label": "Up", "min": -200.0, "max": 20000.0, "slide": [-50.0, 150.0], "default": 0.0,
+			"blurb": "Centimeters lifted over what it rests on: 0 standing on it - the floor, the table or the top of a thing it was moved onto. Below 0 lowers only a thing hung; one resting on a surface stays on it."},
+		"z": {"type": "centimeters", "label": "Toward you", "min": -20000.0, "max": 20000.0, "slide": [-150.0, 150.0], "default": 0.0,
 			"blurb": "Centimeters toward the viewer (away, toward the camera, less than 0)."},
 		"turn": {"type": "angle", "label": "Turn", "default": 0.0,
 			"blurb": "Degrees turned about its upright, to its own left (to its right, less than 0)."},
@@ -15,6 +15,10 @@
 		"roll": {"type": "angle", "label": "Lean", "min": -90.0, "max": 90.0, "default": 0.0,
 			"blurb": "Degrees leaned toward its own left (its right, less than 0)."},
 		"scale": {"type": "times", "label": "Size", "default": 1.0,
-			"blurb": "How much bigger it is made here (1 its own size)."}
+			"blurb": "How much bigger it is made here (1 its own size)."},
+		"stays": {"type": "toggle", "label": "Stays put", "default": false,
+			"blurb": "Stands exactly where it is moved, never slid aside from what it would stand through (off: it is slid to the nearest spot clear of it, and its place follows)."},
+		"hung": {"type": "toggle", "label": "Hung", "default": false,
+			"blurb": "Hung where it is moved to - on a wall, from the ceiling, round a window - and never rested on what is under it: Up lifts it from where the set stands it."}
 	}
 }

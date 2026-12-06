@@ -1,7 +1,7 @@
 extends DesignChat
 class_name OrnamentDesign
 
-## OrnamentDesign - one kept ornament or texture being made and refined (next/library.md): the code its designer works on through
+## OrnamentDesign - one kept ornament or texture being made and refined: the code its designer works on through
 ## its tools ([OrnamentTools]), in a conversation ([DesignChat], kept in its folder with rules/table/ornament_designer.yaml, told
 ## which of the two it writes), and what a turn leaves: code that changed, passes [method Ornaments.check] and compiles is a new
 ## version, used from then on ([method OrnamentLibrary.add_version]) - every prop wearing it by name draws it.

@@ -1,7 +1,7 @@
 extends FormatPart
 class_name EpisodeDeskPart
 
-## EpisodeDeskPart - a table show's episode at the desk (next/desk.md): what its acts write and point at, on the desk's pad.
+## EpisodeDeskPart - a table show's episode at the desk: what its acts write and point at, on the desk's pad.
 ##
 ## The episode is made by Table's agents ([TableEpisode]) and drawn from the reading's document as the card table draws it:
 ## its `table` (the episode's folder, seed and plan) and its `source` (the episode's script, the reader's marks in it,

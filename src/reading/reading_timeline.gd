@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ReadingTimeline
 
-## ReadingTimeline - a note's words as a timeline (next/editing.md step 12): every mark in the words
+## ReadingTimeline - a note's words as a timeline: every mark in the words
 ## (`<!-- name: what -->`, the [ScriptMarks] a script may carry: a Letter's strike and sketch, the Dispatch desk's
 ## `heard`, `redact`, `bell` and `lamp`, a reading's `pause`) is a flag where it stands in them, on the voice's
 ## clock - each word as long as the reader says one ([method ReadingCast.said_word]), a rest a mark asks for

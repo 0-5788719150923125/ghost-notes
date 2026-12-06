@@ -10,7 +10,7 @@ class_name EpisodeCard
 ## at a time, in drawing order. What they write is then read by the note's voice, at the table ([TablePart]), which this
 ## card pins as the format.
 ##
-## A card on the reading, not a mode of it (next/structure.md, step 12): a component card built by [NoteCards] from the `table`
+## A card on the reading, not a mode of it: a component card built by [NoteCards] from the `table`
 ## row as the Look's is, and it hands the reading what a show of cards changes: what is read ([EpisodeWalk]: the episode's
 ## script, never the brief), where it is heard ([EpisodeCard.Bed]: the episode's table, its sound and wind) and how it goes out
 ## ([EpisodeCard.Publish]: the episode's title, the episode held through a render, upload notes and its chapters). The panel is
@@ -966,7 +966,7 @@ func _build() -> void:
 		+ "Refine… it with a writer: the words go back to their passages as yours, and a picture whose words change is painted again.")
 	_script_btn.pressed.connect(open_script)
 	arow.add_child(_script_btn)
-	# ...or one begun by hand (next/editing.md step 8): no agent asked, every row waiting for its ✎
+	# ...or one begun by hand: no agent asked, every row waiting for its ✎
 	var hand := Button.new()
 	hand.text = "By hand"
 	hand.tooltip_text = ("A fresh episode no agent makes: a plan of one beat, the table with the brief's fixed things, empty words - "
@@ -1006,7 +1006,7 @@ func _build() -> void:
 	_painter.changed.connect(_agents_chosen.bind(_painter, "painter"))
 	box.add_child(_painter)
 
-	# ...and its timeline (next/editing.md): its beats, acts and cues docked under the show, read from its files
+	# ...and its timeline: its beats, acts and cues docked under the show, read from its files
 	var tl := Button.new()
 	tl.text = "Timeline…"
 	tl.toggle_mode = true
@@ -1295,7 +1295,7 @@ func _exporting(ep: TableEpisode) -> bool:
 func _redo(step: String) -> void:
 	if _episode == null:
 		return
-	# Made again, nothing thrown away (next/editing.md step 1): what stands plays until the new one lands over it, a version back,
+	# Made again, nothing thrown away: what stands plays until the new one lands over it, a version back,
 	# and then everything made from it, in order, as Generate makes what goes stale - a 🔒 on a step stops it there
 	print("ghost: table make %s again, and what is made from it - what stands goes a version back" % step)
 	_mark_stale()
@@ -1796,7 +1796,7 @@ func _redo_group(group: String) -> void:
 	_run(all + _episode.remade_with(all), true, "", true)
 
 
-## The episode's timeline, docked under the show (its "Timeline…"; next/editing.md and step 6): its beats along the
+## The episode's timeline, docked under the show (its "Timeline…"): its beats along the
 ## top, the one picked below, and one inspector at the right for what is picked there or on the stage ([method _inspect]). Worked
 ## there - an act's block stretched, a cue's flag moved, a field of an act or a thing set, a thing dragged on the plan - each a
 ## hand's version of its step, kept, and taken back by its Undo ([method _take_back]). The dock, null without an episode.
@@ -2036,7 +2036,7 @@ func set_act_field(i: int, key: String, value: Variant) -> String:
 	return _episode.write_json("acts", {"acts": acts})
 
 
-## A thing on the table, shown to be changed (next/editing.md step 7: "one thing picked, one inspector"): the table from above to
+## A thing on the table, shown to be changed: the table from above to
 ## move it on ([TablePlanView], where the episode stands on the table now), its rows ([constant TableRows.THING]), each of its
 ## parts a press and the part picked as its rows ([method TableRows.part_fields]), or taken off the table. Kept in the library on
 ## the Props card.
@@ -2137,8 +2137,7 @@ func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 	_new_thing_row(box, td)
 
 
-## An agent asked about what is picked (next/editing.md step 9: "'Ask…' opens the step's role ... on the document as it stands,
-## only what is picked open to change, the person's note as its brief"): [param step]'s maker made it again with the note, which
+## An agent asked about what is picked: [param step]'s maker made it again with the note, which
 ## names [param about] and asks for nothing else changed - what stands plays until the new one lands, and Undo can put it back.
 func _ask_row(box: Container, step: String, about: String) -> void:
 	var maker := String(TableProducer.MAKERS.get(step.get_slice(":", 0), ""))
@@ -2328,7 +2327,7 @@ func pick_thing(thing: String, part := "") -> String:
 	return ""
 
 
-## The data a hand may edit as JSON (next/editing.md step 4), each step taken back only as a map.
+## The data a hand may edit as JSON, each step taken back only as a map.
 const EDITABLE_DATA := ["plan", "table", "acts", "skin", "layers", "model"]
 
 
@@ -2387,7 +2386,7 @@ func _edit_step(step: String) -> void:
 			_run(["script"], true)
 		_mark_stale()
 		return err
-	# ...and its maker asked again with a note (next/editing.md step 9), where an agent made it: what stands plays until the new
+	# ...and its maker asked again with a note, where an agent made it: what stands plays until the new
 	# one lands
 	var maker := String(MAKERS.get(step.get_slice(":", 0), ""))
 	w.ask = Callable() if maker.is_empty() or step == "script" else func(note: String) -> String:

@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## Test for the desk's sound (the one synthesizer, [Synth], playing data/sounds/dispatch.json; next/dispatch.md). It holds:
+## Test for the desk's sound (the one synthesizer, [Synth], playing data/sounds/dispatch.json). It holds:
 ##
 ## - the jet's pitch falls as it passes (the Doppler factor c / (c - v cos), falling all the way through) and it is loudest
 ##   overhead; it fades slowly away under the words after it, quieter each second to all but nothing (the control: as the words

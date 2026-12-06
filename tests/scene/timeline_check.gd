@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## timeline_check - one document for what a show does when ([Timeline]; next/editing.md).
+## timeline_check - one document for what a show does when ([Timeline]).
 ##
 ##   godot --headless --path . --script res://tests/scene/timeline_check.gd
 ##
@@ -148,7 +148,7 @@ func _episode() -> void:
 	f.store_string("{ broken")
 	f.close()
 	_ok(" ".join(ep.problems()).contains("table.json does not parse"), "a step's data that does not parse is a problem said")
-	# The take kept (next/editing.md step 3): kept with the script it was said from, it matches until the script changes (the
+	# The take kept: kept with the script it was said from, it matches until the script changes (the
 	# control), and the table's words take its times, aligned as a render's follower aligns them, a word it does not place keeping
 	# its guess
 	ep.write_text("script", "<!-- table: work 1 -->\n\nOne two three.\n")

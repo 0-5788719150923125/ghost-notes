@@ -1,8 +1,8 @@
 extends VBoxContainer
 class_name EpisodeDeskRows
 
-## EpisodeDeskRows - the Desk's own rows on the Format card: a table show's episodes at the desk ([EpisodeDeskPart];
-## next/desk.md). They are the Letter's desk rows ([DeskRows], [FormatDesk]): which desk by number, its light, what is on it
+## EpisodeDeskRows - the Desk's own rows on the Format card: a table show's episodes at the desk ([EpisodeDeskPart]).
+## They are the Letter's desk rows ([DeskRows], [FormatDesk]): which desk by number, its light, what is on it
 ## (ticked on the Props card, [DeskProps]) and the index cards' words, on the Format card's generic rows ([PartRows]), which hand
 ## a playing episode each change. Every episode shown at the desk is dressed so; a number of 0 is each episode's own, the desk up
 ## now placed from the episode's number ([method EpisodeFeed.seed]).

@@ -1,8 +1,8 @@
 extends WorkMember
 class_name WorkPhysics
 
-## WorkPhysics - what is in things, and what happens to it: a member of a format's work ([Work], [WorkMember];
-## next/table_physics.md), made and joined by the member that wants it (the table's at its first thing). On every set it joins:
+## WorkPhysics - what is in things, and what happens to it: a member of a format's work ([Work], [WorkMember]),
+## made and joined by the member that wants it (the table's at its first thing). On every set it joins:
 ##
 ##   - every liquid in a hollow part keeps its volume in that part's inside ([Vessel]) and its surface
 ##     level in the set's space; it sloshes as its vessel is carried, turns as it is stirred, pours over
@@ -150,11 +150,9 @@ const SLICE_LEAST := 0.03
 const GRAINS_MOST := 240
 ## How many loose things the plan never names keep room for a body all the same ([method _wakes_of]).
 const LOOSE_SPARE := 4
-## The liquids: the most vessels a table's are reckoned in; the first sloshing mode's root (an upright
-## cylinder's, w0^2 = g xi / R tanh(xi h / R)), how much of a slosh a period loses, how long a swirl
-## lasts (seconds), how hard a tool turns it; how long a stream's parcel may fall (seconds).
+## The liquids: the most vessels a table's are reckoned in; how much of a slosh a period loses ([method PropLiquids.slosh]),
+## how long a swirl lasts (seconds), how hard a tool turns it; how long a stream's parcel may fall (seconds).
 const LIQUID_MOST := 40
-const XI := 1.8412
 const SLOSH_DAMP := 0.05
 const SWIRL_LIFE := 3.0
 const SWIRL_PULL := 3.0
@@ -233,11 +231,6 @@ const LAY_POINTS := 240
 const MATTER_POINTS := 300
 const INSIDE_STEP := 4
 
-const _LIQUID := preload("res://shaders/prop_liquid.gdshader")
-## A liquid this clear is seen through (prop_liquid_clear.gdshader), and clouds as what is rinsed in it
-## builds up (the painter's rinse water). A brew, ink or wine below it keeps the opaque body.
-const CLEAR_LIQUID := 0.5
-const _LIQUID_CLEAR := preload("res://shaders/prop_liquid_clear.gdshader")
 
 ## What it does in the work ([WorkMember]): each thing taken, every loose thing laid out of what it was built in before the rest
 ## stand, built from it all, planned and bound again as the acts are, drawn as far as each moment, and let go with the set.
@@ -1082,7 +1075,7 @@ func _add_liquid(si: int, vs: Vessel, ld: Dictionary, mats: Dictionary) -> void:
 			mesh.mesh = _inside_mesh(vs, mesh, sd)
 			var mat := mesh.material_override as ShaderMaterial
 			if mat != null:
-				_liquid_shader(mat)
+				PropLiquids.shader(mat)
 				_cavity_uniforms(mat, vs, mesh, sd)
 				(entry["mats"] as Array).append(mat)
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1119,16 +1112,7 @@ func _add_liquid(si: int, vs: Vessel, ld: Dictionary, mats: Dictionary) -> void:
 ## The inside handed to a liquid's shader ([method Vessel.shader_tables]): [param mesh]'s space carried
 ## into vessel [param vs]'s own (solid [param sd]'s part space, [method _mesh_in_vessel]), its tables.
 func _cavity_uniforms(mat: ShaderMaterial, vs: Vessel, mesh: MeshInstance3D, sd: Dictionary) -> void:
-	var tb := vs.shader_tables()
-	var to_vessel := _mesh_in_vessel(mesh, sd)
-	mat.set_shader_parameter("cavity_xf", Projection(to_vessel))
-	mat.set_shader_parameter("cavity_scale", tb["scale"])
-	mat.set_shader_parameter("cavity_pivot", tb["pivot"])
-	mat.set_shader_parameter("cavity_y", tb["y"])
-	mat.set_shader_parameter("cavity_mid", tb["mid"])
-	mat.set_shader_parameter("cavity_r", tb["r"])
-	mat.set_shader_parameter("cavity_a", tb["a"])
-	mat.set_shader_parameter("cavity_known", true)
+	PropLiquids.cavity(mat, vs, _mesh_in_vessel(mesh, sd))
 
 
 ## [param mesh]'s space in vessel solid [param sd]'s part space - the two move together, so it is taken
@@ -1142,22 +1126,8 @@ func _mesh_in_vessel(mesh: MeshInstance3D, sd: Dictionary) -> Transform3D:
 
 ## The inside of [param vs] as a mesh in [param mesh]'s own space (the vessel [param sd]'s part space carried there).
 func _inside_mesh(vs: Vessel, mesh: MeshInstance3D, sd: Dictionary) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var spec := vs.part_spec()
-	var geos := Props._shaped(spec, rng)
-	if geos.is_empty():
-		return mesh.mesh as ArrayMesh
-	var g: Props.Tris = (geos[0] as Dictionary)["geo"]
-	if vs.field.kind == "extrude":
-		g.lift(vs.floor_y)
-	# the vessel's part space -> this mesh's space
-	var to := _mesh_in_vessel(mesh, sd).affine_inverse()
-	var nb := to.basis.inverse().transposed()
-	for i in g.v.size():
-		g.v[i] = to * vs.warp_point(g.v[i])
-		g.n[i] = (nb * g.n[i]).normalized()
-	return g.mesh()
+	var got := PropLiquids.inside_mesh(vs, _mesh_in_vessel(mesh, sd).affine_inverse())
+	return got if got != null else mesh.mesh as ArrayMesh
 
 
 ## The grains: each part's grains laid into the inside of the hollow part of its thing it is drawn in, from
@@ -2704,7 +2674,7 @@ func _liquids_step(t: float, dt: float) -> Dictionary:
 			continue
 		# A liquid at rest stays at rest: its vessel still, its surface level, calm and unwaved, nothing
 		# pouring from it, filling it or ringing it, nothing moving or awake in it - its last frame's
-		# answer, nothing reckoned (most of a table's liquids stand in bottles nobody touches, next/table_work.md).
+		# answer, nothing reckoned (most of a table's liquids stand in bottles nobody touches).
 		if _calm(li, t):
 			lw.append(S["lw"])
 			continue
@@ -2724,16 +2694,9 @@ func _liquids_step(t: float, dt: float) -> Dictionary:
 		S["c1"] = c_w
 		var R := maxf(vs.surface_radius(up, s) * pow(scale, 1.0 / 3.0), 0.003)
 		var hd := maxf(vs.depth(up, s) * pow(scale, 1.0 / 3.0), 0.001)
-		var w0 := sqrt(GRAVITY * XI / R * tanh(XI * hd / R))
-		var d: Vector2 = S["d"]
-		var dd: Vector2 = S["dd"]
-		var drive := Vector2(a.x, a.z) / GRAVITY
-		for sub in 2:
-			var h := dt * 0.5
-			var acc := -2.0 * SLOSH_DAMP * w0 * dd - w0 * w0 * (d - drive)
-			dd += acc * h
-			d += dd * h
-		d = d.limit_length(0.35)
+		var stepped := PropLiquids.slosh(S["d"], S["dd"], Vector2(a.x, a.z) / GRAVITY, PropLiquids.mode(R, hd), dt, SLOSH_DAMP)
+		var d: Vector2 = stepped[0]
+		var dd: Vector2 = stepped[1]
 		# ...and a vessel with part of its rim under a liquid has that liquid's surface ([method _dips]): nothing of its own to
 		# slosh
 		if (d.length() < 1e-5 and dd.length() < 1e-4) or int(S["dipped"]) >= 0:
@@ -3571,7 +3534,7 @@ func _rides_thing(wi: int) -> bool:
 
 
 ## Whether free part [param wi] is a body of its own: every free part is, whatever the acts do - riding
-## what holds it up as a thing set on another does (next/table_work.md). If a part were a body only
+## what holds it up as a thing set on another does. If a part were a body only
 ## when some act moved it, the same jar would be an immovable solid or a body by what came minutes after,
 ## and every new act that moved something would change the world itself, so nothing baked before it could
 ## be kept.
@@ -5129,7 +5092,7 @@ func _draw_particles(f: Dictionary) -> void:
 	var cut: PackedByteArray = ((f.get("cut", []) as Array).back() as Array)[1] if not (f.get("cut", []) as Array).is_empty() \
 		else PackedByteArray()
 	# ...only what moved, while nothing was born, died, broke or was cut since the frame last drawn: every
-	# instance in its place, so a particle where it was is where it is drawn (next/table_work.md)
+	# instance in its place, so a particle where it was is where it is drawn
 	var same: bool = not _drawn_parts.is_empty() and alive == _drawn_parts[0] and owner == _drawn_parts[1] and bi \
 		== _drawn_parts[2] \
 		and cut == _drawn_parts[3] and body == _drawn_parts[4]
@@ -5298,16 +5261,6 @@ func _wave_texture(li: int, bytes: Variant) -> Variant:
 	return tex
 
 
-## A liquid's material [param mat] turned to the liquid's shader: seen through when it is as clear as
-## [constant CLEAR_LIQUID], drawn under the glass round it (its glass and it are both seen through, and
-## the nearer of the two is not always the one drawn last).
-static func _liquid_shader(mat: ShaderMaterial) -> void:
-	var clarity: Variant = mat.get_shader_parameter("clarity")
-	var clear := clarity != null and float(clarity) >= CLEAR_LIQUID
-	mat.shader = _LIQUID_CLEAR if clear else _LIQUID
-	mat.render_priority = -1 if clear else 0
-
-
 ## The inside of empty vessel [param li], made as a liquid is first poured or dipped into it.
 func _make_inside_node(li: int) -> void:
 	var L: Dictionary = liquids[li]
@@ -5322,7 +5275,7 @@ func _make_inside_node(li: int) -> void:
 	mesh.mesh = _inside_mesh(L["vessel"], mesh, sd)
 	var mat := Props.material(Props.sanitize_material({"kind": "liquid", "color": "#" + (L["color"] as Color).to_html(false)},
 		"#5060a0"), {}, 10.0, 5.0, li)
-	_liquid_shader(mat)
+	PropLiquids.shader(mat)
 	_cavity_uniforms(mat, L["vessel"], mesh, sd)
 	mesh.material_override = mat
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

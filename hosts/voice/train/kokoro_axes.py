@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """kokoro_axes.py - where breath and push live in Kokoro's style, measured off its English readers and written for the
-voice host (hosts/voice/kokoro_axes.json, read by hosts/voice/blend.py; next/voice_engines.md, "A Kokoro blend that
-moves").
+voice host (hosts/voice/kokoro_axes.json, read by hosts/voice/blend.py).
 
     <voice_train_venv python> kokoro_axes.py --model <kokoro-v1_0.pth> --config <config.json>
         --packs <the host's kokoro/voices folder> [--out hosts/voice/kokoro_axes.json]

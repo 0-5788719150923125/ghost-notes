@@ -1,6 +1,6 @@
 extends "res://tests/probe_case.gd"
 
-## The table's plan is a function of the episode ([TablePlan], next/structure.md step 24), on fixture episodes of its own: a
+## The table's plan is a function of the episode ([TablePlan]), on fixture episodes of its own: a
 ## deck's reading, a jumper's, a long spread that crowds the deck, a box's and a shoebox's, a spread whose places are given, and a
 ## set dresser's table with things written where they stand.
 ##

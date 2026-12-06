@@ -1,7 +1,7 @@
 extends CanvasLayer
 class_name NotesList
 
-## NotesList - where Ghost Notes opens (next/notes.md): the user's notes - the default
+## NotesList - where Ghost Notes opens: the user's notes - the default
 ## folder and every folder or file added ([NoteStore]), newest first.
 ##
 ## A [NoteGrid] fills the window: the name, a search, and each note a square [NoteTile] bearing its title,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A DRAWING MADE A PUPPET (next/cartoon.md): a character drawn on paper cut off it, meshed, and weighted to the skeleton an agent
+"""A DRAWING MADE A PUPPET: a character drawn on paper cut off it, meshed, and weighted to the skeleton an agent
 placed on it - what the stage's puppet reads ([PuppetRig]).
 
     rig.py cut <spec.json>     the drawing off its paper:  cut.png, cut.json, cut_look.png
@@ -22,7 +22,7 @@ CUT  {"src": the drawing, "dir": the folder, "holes": [ids] | null, "keep": [ids
   The crop is the figure's before anything is taken out, so coordinates hold from one cut to the next.
 
 ALIGN  {"dir": the drawing's folder (its cut.png), "base": the folder of the drawing it is painted from, "by"?: height | width}
-  A drawing of a model sheet (next/cartoon.md) is resampled onto its base's canvas: scaled to the base figure's height, its feet's
+  A drawing of a model sheet is resampled onto its base's canvas: scaled to the base figure's height, its feet's
   middle on theirs - so it shares the base's coordinates, and a skeleton placed on the base fits it; `by: width` matches widths
   instead (a bed whose sleeper sits up in it keeps its size). The cut as painted is kept as `cut_raw.png`.
 
@@ -214,10 +214,11 @@ CLOAK_COVER = 0.4
 ## The open hand is a left hand palm out, its thumb away from the body (the picture's right): painted the other way, as a right
 ## hand, it is mirrored. Its thumb is the side it reaches further out across this stretch of its length, wrist up.
 THUMB_BAND = (0.2, 0.6)
-## A cel's head is looked for this much bigger and smaller than its guide says, as far as this share of its size from where the
-## guide puts it; a match worse than FACE_MOST (a mean difference, 0-255: two paintings of one head laid right differ by 60-75,
-## a hat or hair painted apart from the face up to 97) is no head there, and takes no stickers.
-FACE_SCALES = (0.9, 0.95, 1.0, 1.05, 1.1)
+## A cel's head is looked for this much bigger and smaller than its guide says (its painter gives it the head its drawing has,
+## which the guide's only guesses), as far as this share of its size from where the guide puts it; a match worse than FACE_MOST
+## (a mean difference, 0-255: two paintings of one head laid right differ by 60-75, a hat or hair painted apart from the face up
+## to 97) is no head there, and takes no stickers.
+FACE_SCALES = (0.8, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.17, 1.25)
 FACE_REACH = 0.25
 FACE_MOST = 110.0
 ## Then each sticker is laid on the cel's own features (its mouth on the cel's mouth, its eyes on its eyes): looked for as far as
@@ -235,6 +236,9 @@ STICK_CONTEXT = 0.45
 STICK_GROW = 0.03
 STICK_ROUND = 0.05
 STICK_EDGE = 0.06
+## Each of those searches looks first over copies shrunk until the head is FIT_SIDE px across, over its whole reach, then at full
+## size within a shrunk pixel of the best: it costs the same for a head of any size.
+FIT_SIDE = 64
 
 
 def main(argv):
@@ -1131,12 +1135,12 @@ def _stickers_fit(cel, head, anchor, face, stickers, folder, size):
 
     templ, weight, corner, c_h = template(list(stickers.items()))
     _, fx, fy, whole = _stick_search(cel, templ, weight, corner, c_h, anchor, face,
-                                     max(2, int(round(STICK_FACE_REACH * size))), (1.0,))
+                                     max(2, int(round(STICK_FACE_REACH * size))), (1.0,), size)
     laid = dict(face, at=[face["at"][0] + fx, face["at"][1] + fy])
     reach = max(2, int(round(STICK_REACH * size)))
     for group, members in groups.items():
         templ, weight, corner, c_h = template(members)
-        sx, dx, dy, score = _stick_search(cel, templ, weight, corner, c_h, anchor, laid, reach, STICK_STRETCH)
+        sx, dx, dy, score = _stick_search(cel, templ, weight, corner, c_h, anchor, laid, reach, STICK_STRETCH, size)
         out[group + "_match"] = round(score, 3)
         if score < STICK_LEAST:
             continue
@@ -1152,10 +1156,10 @@ def _stickers_fit(cel, head, anchor, face, stickers, folder, size):
     return out
 
 
-def _stick_search(cel, templ, weight, corner, c_h, anchor, face, reach, stretches):
+def _stick_search(cel, templ, weight, corner, c_h, anchor, face, reach, stretches, size):
     """The stretch (of [stretches]) and shift (up to [reach] px) that lay [templ] (darkness, [weight] how much each pixel counts;
-    its corner at [corner] on the head) on the [cel]'s own features best, from where the [face] puts it: (stretch, dx, dy,
-    match) - match a weighted correlation."""
+    its corner at [corner] on the head) on the [cel]'s own features best, from where the [face] puts it, its head [size] px
+    ([_shift_search]): (stretch, dx, dy, match) - match a weighted correlation."""
     cf = cel.astype(np.float32)
     dark = _dark(cf)
     ch, cw = dark.shape
@@ -1175,29 +1179,86 @@ def _stick_search(cel, templ, weight, corner, c_h, anchor, face, reach, stretche
         if len(xs) == 0:
             continue
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-        tw, wt = tt[y0:y1, x0:x1], ww[y0:y1, x0:x1]
-        sw = wt.sum()
-        tm = (tw * wt).sum() / sw
-        td = (tw - tm) * wt
-        tn = math.sqrt(max(((tw - tm) ** 2 * wt).sum(), 1e-9))
-        for dy in range(-reach, reach + 1):
-            for dx in range(-reach, reach + 1):
-                if y0 + dy < 0 or x0 + dx < 0 or y1 + dy > ch or x1 + dx > cw:
-                    continue
-                cwin = dark[y0 + dy:y1 + dy, x0 + dx:x1 + dx]
-                cm = (cwin * wt).sum() / sw
-                cn = math.sqrt(max(((cwin - cm) ** 2 * wt).sum(), 1e-9))
-                score = float((td * (cwin - cm)).sum() / (tn * cn))
-                if score > best[3]:
-                    best = (sx, dx, dy, score)
+        got = _shift_search(dark, np.dstack([tt[y0:y1, x0:x1], ww[y0:y1, x0:x1]]), (x0, y0), reach, size, _unlike)
+        if got is not None and -got[0] > best[3]:
+            best = (sx, got[1], got[2], -got[0])
     return best
+
+
+def _unlike(window, templ):
+    """How unlike [templ] (a template's darkness and how much each pixel counts, stacked) the darkness [window] is: their
+    weighted correlation, negated."""
+    tw, wt = templ[..., 0], templ[..., 1]
+    sw = wt.sum()
+    if sw <= 1e-9:
+        return 2.0
+    tm = (tw * wt).sum() / sw
+    tn = math.sqrt(max(((tw - tm) ** 2 * wt).sum(), 1e-9))
+    cm = (window * wt).sum() / sw
+    cn = math.sqrt(max(((window - cm) ** 2 * wt).sum(), 1e-9))
+    return -float(((tw - tm) * wt * (window - cm)).sum() / (tn * cn))
+
+
+def _apart(window, piece):
+    """How far apart [window] and [piece] (RGBA, premultiplied, 0-255) are where the piece is: the mean difference of their
+    colors over its own pixels, and of their coverage over all."""
+    av, ap = window[..., 3:4] / 255.0, piece[..., 3:4] / 255.0
+    return float((np.abs(window[..., :3] - piece[..., :3]) * ap).sum() / max(ap.sum(), 1.0) / 3.0
+                 + np.abs(av - ap).mean() * 255.0)
+
+
+def _premultiplied(rgba):
+    """[rgba] (float, 0-255) with its colors times its coverage."""
+    out = rgba.astype(np.float32, copy=True)
+    out[..., :3] *= out[..., 3:4] / 255.0
+    return out
+
+
+def _shrunk(a, q):
+    """[a] (float, h x w or h x w x c) shrunk by [q], each pixel the mean of those it covers."""
+    h, w = a.shape[:2]
+    size = (max(1, int(round(w * q))), max(1, int(round(h * q))))
+    planes = [a] if a.ndim == 2 else [a[..., i] for i in range(a.shape[2])]
+    out = [np.asarray(Image.fromarray(np.ascontiguousarray(pl, dtype=np.float32)).resize(size, Image.BOX)) for pl in planes]
+    return out[0] if a.ndim == 2 else np.dstack(out)
+
+
+def _shift_search(cel, piece, corner, reach, size, apart, step=1):
+    """The shift of [piece] (its corner at [corner] on [cel]) up to [reach] px each way that [apart](window, piece) finds least:
+    (apart, dx, dy), or None where no shift keeps it on the cel. Looked for over copies shrunk until a head [size] px across is
+    FIT_SIDE, over the whole reach, then at full size, sampled every [step] px, within a shrunk pixel of the best and within
+    the reach."""
+
+    def over(c, p, at, r, mid, st, lim):
+        best = None
+        h, w = p.shape[:2]
+        pp = p[::st, ::st]
+        for dy in range(max(-lim, mid[1] - r), min(lim, mid[1] + r) + 1):
+            for dx in range(max(-lim, mid[0] - r), min(lim, mid[0] + r) + 1):
+                y, x = at[1] + dy, at[0] + dx
+                if y < 0 or x < 0 or y + h > c.shape[0] or x + w > c.shape[1]:
+                    continue
+                e = apart(c[y:y + h:st, x:x + w:st], pp)
+                if best is None or e < best[0]:
+                    best = (e, dx, dy)
+        return best
+
+    q = min(1.0, FIT_SIDE / max(float(size), 1.0))
+    if q >= 1.0:
+        return over(cel, piece, corner, reach, (0, 0), step, reach)
+    small = max(1, int(round(reach * q)))
+    got = over(_shrunk(cel, q), _shrunk(piece, q), (int(round(corner[0] * q)), int(round(corner[1] * q))), small, (0, 0), 1,
+               small)
+    if got is None:
+        return None
+    return over(cel, piece, corner, int(math.ceil(1.0 / q)) + 1, (round(got[1] / q), round(got[2] / q)), step, reach)
 
 
 def _face_fit(cel, head, anchor, at, k0, turn0, size):
     """Where the [head] (its middle at [anchor]) lies on the [cel] whose own head the guide puts at [at], [k0] times as big and
     turned [turn0] radians: {at, scale, turn, error, fits} - the anchor's place on the cel."""
     reach = max(2, int(round(FACE_REACH * size)))
-    cf = cel.astype(np.float32)
+    cf = _premultiplied(cel.astype(np.float32))
     ch, cw = cel.shape[:2]
     best = None
     for s in FACE_SCALES:
@@ -1215,20 +1276,9 @@ def _face_fit(cel, head, anchor, at, k0, turn0, size):
         if len(xs) == 0:
             continue
         y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-        piece = laid[y0:y1, x0:x1]
-        pa = piece[..., 3:4] / 255.0
-        for dy in range(-reach, reach + 1):
-            for dx in range(-reach, reach + 1):
-                if y0 + dy < 0 or x0 + dx < 0 or y1 + dy > ch or x1 + dx > cw:
-                    continue
-                v = cf[y0 + dy:y1 + dy:2, x0 + dx:x1 + dx:2]
-                p = piece[::2, ::2]
-                ap = pa[::2, ::2]
-                av = v[..., 3:4] / 255.0
-                e = float((np.abs(v[..., :3] * av - p[..., :3] * ap) * ap).sum() / max(ap.sum(), 1.0) / 3.0
-                          + np.abs(av - ap).mean() * 255.0)
-                if best is None or e < best[0]:
-                    best = (e, k, dx, dy)
+        got = _shift_search(cf, _premultiplied(laid[y0:y1, x0:x1]), (x0, y0), reach, size, _apart, 2)
+        if got is not None and (best is None or got[0] < best[0]):
+            best = (got[0], k, got[1], got[2])
     if best is None:
         return {"at": [round(at[0], 1), round(at[1], 1)], "scale": round(k0, 4), "turn": round(turn0, 4), "error": 255.0,
                 "fits": False}

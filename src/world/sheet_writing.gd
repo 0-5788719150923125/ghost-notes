@@ -13,7 +13,7 @@ class_name SheetWriting
 ## shows that picture as far as the pen has got (`shaders/sheet_writing.gdshader`). A flexible sheet uses its own top triangles
 ## for the ink too ([method conform]), so the ink follows the same surface through a bend.
 ##
-## A page, written a line at a time ([method page], next/desk.md): several writes on one sheet go one under another from its head,
+## A page, written a line at a time ([method page]): several writes on one sheet go one under another from its head,
 ## as lines on a page do, all at one size - words in the sheet's hand, and what TeX lays out ([WorkInk]: a formula, a drawing,
 ## words with math) in the Hershey hand - so a lesson's working fills a page as it is done. Write K of N is the picture's item K,
 ## its ink put down while the sheet's `written` goes from K/N to (K+1)/N ([method WorkWriting._order_writing]) - the shader takes

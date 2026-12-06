@@ -1,4 +1,4 @@
-"""What a take sounds like as numbers (the host's `measure`; next/delivery.md, "Tuning a delivery"): its length, how much of it is
+"""What a take sounds like as numbers (the host's `measure`): its length, how much of it is
 voiced, its pitch (semitones over 100 Hz: the median, the 10th and 90th percentiles, the spread between them) and its level (dBFS
 of the part that sounds), and both across it in tenths - so a delivery's Lab and its designer hear a delivery against its plain
 twin. Pure numpy.

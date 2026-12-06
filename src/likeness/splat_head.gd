@@ -1,8 +1,8 @@
 extends Node2D
 class_name SplatHead
 
-## SplatHead - an actor as 3D Gaussian splats bound to their own face and body (next/likeness.md, "A head of
-## splats", "The whole of them"): the avatar hosts/avatar/train.py learned, read from its `.json` and `.bin`
+## SplatHead - an actor as 3D Gaussian splats bound to their own face and body:
+## the avatar hosts/avatar/train.py learned, read from its `.json` and `.bin`
 ## (its room is the `.plate.png` beside them, which the format draws behind it).
 ##
 ## The face and body are posed here, the splats on the graphics card: [method pose_face] moves the rig's neutral face (by

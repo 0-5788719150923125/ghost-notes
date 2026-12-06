@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The test of a page written at the table ([WorkWriting], the `write` law; next/desk.md): the order a page is written in, and a
+## The test of a page written at the table ([WorkWriting], the `write` law): the order a page is written in, and a
 ## pen seen writing and pointing on a real table. No renderer, no TeX: the records are TeX's own answer, kept as the ink test's
 ## fixture (tests/world/ink_layout.json). Which writes TeX lays out, how a record is written and how a sheet's writes become a
 ## page are tests/world/page_ink_unit.gd's.

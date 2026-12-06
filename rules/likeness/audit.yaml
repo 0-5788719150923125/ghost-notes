@@ -1,5 +1,5 @@
-# THE AUDIT - looks at a set of an actor's footage before anything is tracked in it (next/likeness.md,
-# "The steps", 7). A SET is the shots the clustering found with one camera placement; what it cannot
+# THE AUDIT - looks at a set of an actor's footage before anything is tracked in it.
+# A SET is the shots the clustering found with one camera placement; what it cannot
 # see is what the person looks like and what is happening in a shot, and both matter: a mouth taken
 # from a shot with glasses, put on a frame without, is a different face. Their footage was looked at on
 # 2026-10-20: edited, with inserts (a handheld close-up, a walk outside in a hat), glasses on for some

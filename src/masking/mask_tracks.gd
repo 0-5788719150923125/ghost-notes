@@ -2,7 +2,7 @@ extends RefCounted
 class_name MaskTracks
 
 ## MaskTracks - the clip's tracks: the trim lanes under the marker strip, a second clip imported onto the timeline, and
-## every track kept in step with the master clock. A part of [MaskEditor] (next/structure.md).
+## every track kept in step with the master clock. A part of [MaskEditor].
 ##
 ## The main clip's own lane and one per `session.tracks` entry, all on the editor's one [TimelineView]. An imported
 ## track is a lane first and a transcode second ([method finish_import]); its sound is a sidecar `.ogg` demuxed in the

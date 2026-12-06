@@ -419,7 +419,7 @@ func _widened() -> void:
 	card.free()
 
 
-## A lock beside a refresh button (next/editing.md step 1): a made row carries one, open until pressed; pressed, the row is
+## A lock beside a refresh button: a made row carries one, open until pressed; pressed, the row is
 ## kept and its tooltip says Generate passes it by. Control: a row that is not lockable carries none.
 func _locks() -> void:
 	var card: VBoxContainer = _Card.new()

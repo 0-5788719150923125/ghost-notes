@@ -1,6 +1,6 @@
 extends "res://tests/probe_case.gd"
 
-## The puppeteer's tools ([PuppeteerTools], next/table_work.md) on a table stood as the set dresser's is -
+## The puppeteer's tools ([PuppeteerTools]) on a table stood as the set dresser's is -
 ## built on a worker thread by [TablePreview], over an episode under a root of its own:
 ##
 ##   - `parts` names every working part of the set table, where its points are on it, and which thing holds
@@ -74,7 +74,7 @@ func _run() -> void:
 	_ok(answer.contains("a jar nobody built"), "act does not say an act naming a thing the table lacks was left out:\n%s"
 		% answer)
 	await tools.call_tool("remove", {"names": ["smash", "ghost-jar"]})
-	# One table for the session, its bake going on (next/table_work.md): the grinding put again as it was is bound to the table
+	# One table for the session, its bake going on: the grinding put again as it was is bound to the table
 	# the first call stood, and baked again only from where the draft changed - never from the start
 	var first_ph: WorkPhysics = tools._preview._format._tw.physics
 	_ok(first_ph != null and first_ph._clear_at == 0.0,

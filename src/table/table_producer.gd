@@ -574,7 +574,7 @@ func _make_plan() -> void:
 	var p := TablePrompts.producer(String(spec.get("title", "")), String(spec.get("brief", "")),
 		episode.seed, Fonts.FACES, TableLook.FRAMES, TableEpisode.archive(episode.show, episode.seed), _deck(),
 			bool(spec.get("chooses", false)),
-		String(spec.get("uploads_as", "")), _spread_most())
+		String(spec.get("uploads_as", "")), _spread_most(), _offers())
 	_submit_text("plan", p, "best")
 
 
@@ -2368,13 +2368,15 @@ func say_prompt(who: String) -> Dictionary:
 ## What a passage's reader is told of its work where it writes the work itself ([method TableEpisode.own_work]): `work` (its
 ## beat's, in the producer's words; "" for none), `beat` ("intro", "close" or its number), `words` (the words it is asked for),
 ## `said_word` (seconds a word), `quiet` (the share of the episode with no words, [method TablePrompts.quiet_of]), `show` (the
-## show it is of) and `episode` (its folder: what stands on its set). Empty where it does not.
+## show it is of), `episode` (its folder: what stands on its set) and `adds` (what its plan brings onto the set, [method
+## land_adds]). Empty where it does not.
 func _own_work_of(who: String, words: Vector2i) -> Dictionary:
 	if not episode.own_work():
 		return {}
 	var plan := _plan()
 	return {"work": String(TableEpisode.work_of(plan).get(who, "")), "beat": who, "words": words, "said_word": _said_word(),
-		"quiet": TablePrompts.quiet_of(plan), "show": episode.show, "episode": episode.dir}
+		"quiet": TablePrompts.quiet_of(plan), "show": episode.show, "episode": episode.dir,
+		"adds": plan.get("adds", []) if plan.get("adds") is Array else []}
 
 
 ## A generated passage's word count, excluding voice and stage marks. A small tolerance allows for differing word counters.
@@ -2991,6 +2993,35 @@ func _land_plan(text: String) -> String:
 func _land_format(plan: Dictionary) -> void:
 	var shown := String(spec.get("format", "table"))
 	plan["format"] = shown if Format.mode_of(shown) == "table" else "table"
+	plan["adds"] = land_adds(plan.get("adds"), _offers())
+
+
+## What the episode's format lets a plan bring onto its set ([method SetPart.adds_of], asked of the format): `{thing, label,
+## blurb, many}` each, [] for none.
+func _offers() -> Array:
+	var got: Variant = _format_answer("adds_of")
+	return got if got is Array else []
+
+
+## A plan's `adds` as it lands, against what its format offers ([param offers], [method _offers]): each `{thing, words}` a thing
+## offered and words saying what it is, a thing of one at most once - [] where nothing is offered. The words are the producer's,
+## kept whole.
+static func land_adds(raw: Variant, offers: Array) -> Array:
+	var out: Array = []
+	var once := {}
+	for o: Variant in offers:
+		once[String((o as Dictionary)["thing"])] = not bool((o as Dictionary).get("many", false))
+	for a: Variant in raw if raw is Array else []:
+		if not (a is Dictionary):
+			continue
+		var thing := _str((a as Dictionary).get("thing", ""))
+		var words := _str((a as Dictionary).get("words", ""))
+		if not once.has(thing) or words.is_empty():
+			continue
+		if bool(once[thing]) and out.any(func(x: Dictionary) -> bool: return String(x["thing"]) == thing):
+			continue
+		out.append({"thing": thing, "words": words})
+	return out
 
 
 ## The plan of a show that draws no cards, as it lands: its beats (`beats`) kept as the spread's positions -

@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## Test for the receiver's oscilloscope ([Oscilloscope], [method ReceiverSound.receiver_wave], next/dispatch.md). It holds:
+## Test for the receiver's oscilloscope ([Oscilloscope], [method ReceiverSound.receiver_wave]). It holds:
 ##
 ## - the receiver's own static: idle a faint hiss, opened up by a storm; a pop the receiver plays is a spike on the trace where
 ##   it is heard (the control: the moment before it, no spike); with the grid down, nothing;

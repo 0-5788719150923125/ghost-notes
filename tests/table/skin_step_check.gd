@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## The test of what is painted, designed ([DecoratorTools], [Skins], [FixedTable]; next/painted_surface.md), with no renderer.
+## The test of what is painted, designed ([DecoratorTools], [Skins], [FixedTable]), with no renderer.
 ##
 ##   godot --headless --path . --script res://tests/table/skin_step_check.gd
 ##
@@ -436,7 +436,7 @@ func _painter() -> void:
 	var designed := {"designs": [{"thing": "mask", "part": "face",
 		"elements": [{"id": "base", "paint": "#f4f1ea", "fill": "all"}]}]}
 	_ok(TableProducer.acts_from_painting(designed, table, 2).is_empty(), "control: a design no painter laid makes no acts")
-	# Words do not name the work's place in line (next/editing.md step 2): an act made from the painting carries the layers it
+	# Words do not name the work's place in line: an act made from the painting carries the layers it
 	# lays, kept through its sanitizer; a cue naming a layer starts the act laying it; acts renamed by a repaint start from the
 	# same words, not a byte of them changed. The control: a cue naming nothing starts nothing
 	var layered := doc.duplicate(true)

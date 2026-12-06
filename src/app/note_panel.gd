@@ -182,7 +182,7 @@ func _ready() -> void:
 	# a composed song conducts itself, heard as it is made ([SongStream]); a file, or a render's mix, plays as a song does
 	if has_song and _sound != null and not _sound.streams() and _sound.ready_to_play() and begin_song.is_valid():
 		begin_song.call(_sound.playable(), show_plan())
-	# a silent cartoon is timed by its storyboard: a silent track as long as it ([CartoonCard], next/cartoon.md)
+	# a silent cartoon is timed by its storyboard: a silent track as long as it ([CartoonCard])
 	elif not has_song and _cartoon != null and bool(_cartoon.call("ready_to_play")) and begin_song.is_valid():
 		begin_song.call(String(_cartoon.call("playable")), show_plan())
 

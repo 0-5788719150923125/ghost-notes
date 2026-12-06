@@ -83,7 +83,7 @@ func look_reach() -> float:
 	return _reach
 
 
-## A free look (next/editing.md step 7): the eye let go of, for a person looking the set over - turned about the middle and drawn
+## A free look: the eye let go of, for a person looking the set over - turned about the middle and drawn
 ## in or out ([method look_by]) - and given back as it was when [param on] is false. Never in a render: what is exported is the
 ## show's own eye.
 func free_look(on: bool) -> void:

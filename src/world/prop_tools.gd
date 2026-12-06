@@ -87,17 +87,22 @@ func _scene() -> Dictionary:
 	if not _live(sc, "look"):
 		return {"error": reply("no_scene")}
 	var seen: Dictionary = await (sc["look"] as Callable).call(dir.path_join("scene"))
-	var fields := PackedStringArray()
+	var fields: Array = []
 	for k: Variant in (sc.get("fields", {}) as Dictionary):
 		var f := Types.resolve(sc["fields"][k] as Dictionary)
-		fields.append("- \"%s\": %s (from %s to %s)" % [k, String(f["blurb"]), str(f["min"]), str(f["max"])])
+		var ranged := f.has("min") and f.has("max")
+		var toggle := not ranged and String(f.get("control", "")) == "toggle"
+		fields.append({"key": String(k), "blurb": String(f["blurb"]), "ranged": ranged, "toggle": toggle,
+			"other": not ranged and not toggle, "min": str(f.get("min", "")), "max": str(f.get("max", "")),
+			"type": String(f.get("type", ""))})
 	var roles := say("roles", {"roles": (sc.get("roles", []) as Array).map(func(r: Dictionary) -> Dictionary:
 		return {"role": String(r["role"]), "label": String(r["label"]), "this": String(r["role"]) == String(sc.get("role", "")),
 			"now": JSON.stringify(r.get("now", {}))})})
 	var views: Array = seen.get("views", []) if seen.get("views") is Array else []
 	var needs := String(sc.get("needs", ""))
 	return {"text": reply("seen", {"pictured": not views.is_empty(), "report": String(seen.get("report", "")),
-		"now": JSON.stringify(sc.get("now", {})), "roles": roles, "fields": "\n".join(fields), "has_needs": not needs.is_empty(),
+		"now": JSON.stringify(sc.get("now", {})), "roles": roles, "fields": say("fields", {"fields": fields}),
+			"has_needs": not needs.is_empty(),
 		"needs": needs}), "images": _images(views)}
 
 

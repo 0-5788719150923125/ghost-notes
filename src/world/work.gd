@@ -475,7 +475,7 @@ static func _beat_rank(b: Variant) -> int:
 	return int(b) if (b is int or b is float or (b is String and String(b).is_valid_int())) else 1 << 29
 
 
-## A thing is one only as far as something holds it together (next/table_physics.md): a
+## A thing is one only as far as something holds it together: a
 ## hand moving a thing whole grips what is fixed to it - its own unjointed geometry - and what stands free
 ## in it or on it (a `free` joint: a jar, a cork, a ladle on its rest) rides that as a body of its own, or
 ## does not. A thing with nothing fixed to it - four jars side by side with no tray under them - is the
@@ -786,7 +786,7 @@ static func _ray(tm: TriangleMesh, from: Vector3, dir: Vector3) -> Dictionary:
 		"face": int(hit.get("face_index", -1))}
 
 
-## Which act each cue starts (next/editing.md step 2: words do not name the work's place in line):
+## Which act each cue starts:
 ## [param cues] as [method CardReading.parse] gives them, each named for the act it starts - its own name
 ## where an act is called that, else the next act not yet cued that lays the layer it names (an act made
 ## from a painting is named by its place in line, which a repaint changes; its layers keep their names).
@@ -2787,7 +2787,7 @@ func _meshes_at(skip: int, T: float, skip_wi := -1) -> Array:
 ## nothing near is. What it is a part of or was built in is never in its way: a cork goes back into its
 ## jar, a pestle into its mortar, a ladle onto its rest. Measured on the solids' own fields ([member
 ## _solids_ref]), so a cup dipped into a bowl's hollow is clear of the bowl, where any box round the bowl
-## is not. The acts say where, the hand finds room (next/table_physics.md): two acts
+## is not. The acts say where, the hand finds room: two acts
 ## that send things to the same spot do not hold each other back.
 func _room(tr: Dictionary, end: Transform3D, T: float) -> Vector3:
 	if _solids_ref.is_empty():
@@ -3446,6 +3446,9 @@ func tick(t: float) -> void:
 		var baked: Variant = _solved_thing(ti, t)
 		var x := _parent_world(node).affine_inverse() \
 			* ((baked as Transform3D) if baked != null else (value(ch, t) as Transform3D))
+		# (shown moved on the Props card before its set stands again, [method SetPart._preview])
+		if node.has_meta(SetPart.NUDGED):
+			x = (node.get_meta(SetPart.NUDGED) as Transform3D) * x
 		if not node.transform.is_equal_approx(x):
 			stirred[-1 - ti] = true
 		node.transform = x

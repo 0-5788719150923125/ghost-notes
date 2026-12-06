@@ -22,6 +22,9 @@ eyes shut):
   7. THE MOUTHS ARE PAINTED ON THE VIEW'S OWN HEAD: a mouth sheet of one row (the cels' head as painted, repeated, each copy with
      one mouth) gives that view's stickers, and the wide mouth lies on the first cel's own mouth, never the heads sheet's
      stickers there (CONTROL: a copy painted no different from the rest - the closed mouth - gives no sticker).
+  8. A BIG HEAD IS LOOKED FOR SMALL FIRST AND FOUND WHERE LOOKING EVERYWHERE FINDS IT: a head 240 px across moved (13, -9) from
+     where it is looked for is found there by the search over shrunk copies, as by the search over every place at full size
+     (CONTROL: moved past the reach, it is not found there).
 """
 import json
 import math
@@ -247,6 +250,23 @@ def main():
             hx, hy = bank3["cels"]["p0"]["head"]["at"]
             off3 = math.dist(at3, (hx, hy + CEL_MOUTH * r))
             check(off3 < 2.0, "the wide mouth lies on the cel's own mouth (%.2f px off)" % off3)
+
+        # 8. A BIG HEAD IS LOOKED FOR SMALL FIRST AND FOUND WHERE LOOKING EVERYWHERE FINDS IT
+        r8, pad = 120, 4
+        canvas = Image.new("RGBA", (700, 700), (0, 0, 0, 0))
+        head(ImageDraw.Draw(canvas), 350, 350, r8, (CEL_MOUTH, "open"))
+        corner = (350 - r8 - pad, 350 - r8 - pad)
+        piece = rig._premultiplied(np.asarray(canvas, np.float32)[corner[1]:350 + r8 + pad, corner[0]:350 + r8 + pad])
+        for dx, dy in ((13, -9), (75, 0)):
+            cel = rig._premultiplied(np.asarray(canvas.transform(canvas.size, Image.AFFINE, (1, 0, -dx, 0, 1, -dy)), np.float32))
+            small = rig._shift_search(cel, piece, corner, 60, 2.0 * r8, rig._apart, 2)
+            whole = rig._shift_search(cel, piece, corner, 60, rig.FIT_SIDE, rig._apart, 2)
+            if dx < 60:
+                check(small[1:] == (dx, dy) and whole[1:] == (dx, dy),
+                      "a head 240 px across moved (%d, %d) is found at %s, as looking everywhere finds it at %s"
+                      % (dx, dy, small[1:], whole[1:]))
+            else:
+                check(small[1] != dx, "CONTROL: moved past the reach, it is not found there (%s)" % (small[1:],))
 
     print("test_poses: %s" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS)))
     return 1 if FAILS else 0

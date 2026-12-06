@@ -417,7 +417,7 @@ static func _kill(pid: int) -> void:
 ## not inherit a shell's PATH). Returns "" and says why, once, when the program is not there at all. A program
 ## ghost downloads itself is asked for on the way out, so the next attempt finds it.
 static func _program(path: String) -> String:
-	# Nothing starts where nothing can (next/notes.md): a phone executes no program ghost could fetch,
+	# Nothing starts where nothing can: a phone executes no program ghost could fetch,
 	# so a component that forgot to declare `subprocess` still launches nothing.
 	var impossible := Capabilities.impossible("subprocess")
 	if not impossible.is_empty():

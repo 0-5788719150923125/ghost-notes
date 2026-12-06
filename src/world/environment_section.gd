@@ -1,14 +1,14 @@
 extends PropSection
 class_name EnvironmentSection
 
-## EnvironmentSection - what is round a note's scene as a list ([Surroundings], next/environment.md), drawn by the Environment
+## EnvironmentSection - what is round a note's scene as a list ([Surroundings]), drawn by the Environment
 ## card's list ([EnvironmentCard], a [PropsCard]): an entry an element - its picture, its name, a line saying what it is and its ×
 ## (taken away); opened, Used, Roll (every property not set drawn again, [Roll]), Keep (into the library, [EnvironmentLibrary])
 ## and its properties - and an entry, always open, for each thing on the Props card that throws light or makes a sound of its own,
 ## its share. "+ Add to the environment" opens the Dex on its shelves: every light preset, light shafts and their looks, what
 ## drifts and what is heard, built in, and what was kept. With no card (the Dex opened on its own) it is those shelves alone.
 ##
-## A HEARD ELEMENT IS REFINED (next/environment.md): Refine… opens a conversation with a designer who hears it and
+## A HEARD ELEMENT IS REFINED: Refine… opens a conversation with a designer who hears it and
 ## changes it ([EnvironmentSoundDesign], [TextRefine]), each change a version ([KeptVersions]) - and once it has versions, its
 ## Version picker makes any of them the element again. Both are kept in a folder of the element's own under the section's home
 ## ([method home]), named by its kind and its count among its kind ([method sound_key]), so a sound keeps its history however the

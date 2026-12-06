@@ -1,7 +1,7 @@
 extends RefCounted
 class_name TakeCache
 
-## TakeCache - every sentence the voice has said, kept by what it said and how (next/editing.md step 3). The
+## TakeCache - every sentence the voice has said, kept by what it said and how. The
 ## host's reply for one chunk of a reading - its audio and its word and phone timings - is kept under a digest of
 ## the voice, the voice's own record and every argument the request carried (the text, its delivery, its pace):
 ## the same request is the same performance, so a reading heard again, or an export after one sentence changed,

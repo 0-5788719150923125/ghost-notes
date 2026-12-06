@@ -1,6 +1,6 @@
 extends SceneTree
 
-## A part's fur as strands ([FurStrands], [method Props._fur], [method PropRig.touch]; next/studio.md), with no renderer.
+## A part's fur as strands ([FurStrands], [method Props._fur], [method PropRig.touch]), with no renderer.
 ##
 ##   godot --headless --path . --script res://tests/world/fur_strands_check.gd
 ##

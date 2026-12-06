@@ -340,8 +340,8 @@ const MANAGED := [
 		"requirements": "res://hosts/paint/requirements.txt",
 		"imports": "numpy, scipy, PIL, torch",
 		"size": "~3 GB",
-		"used_for": "numpy, SciPy, Pillow and PyTorch, for the painter at the table (hosts/paint/run.py, "
-			+ "next/painted_surface.md): a show's picture painted again in layers, each laid with real "
+		"used_for": "numpy, SciPy, Pillow and PyTorch, for the painter at the table (hosts/paint/run.py): "
+			+ "a show's picture painted again in layers, each laid with real "
 			+ "marks found by gradient descent - on the GPU where there is one. Built the first time a "
 			+ "table show paints its layers.",
 	},
@@ -353,7 +353,7 @@ const MANAGED := [
 		"requirements": "res://hosts/puppet/requirements.txt",
 		"imports": "numpy, scipy, PIL",
 		"size": "~150 MB",
-		"used_for": "numpy, SciPy and Pillow, for making a drawing a puppet (hosts/puppet/rig.py, next/cartoon.md): "
+		"used_for": "numpy, SciPy and Pillow, for making a drawing a puppet (hosts/puppet/rig.py): "
 			+ "cut off its paper, meshed, and weighted to the skeleton an agent placed on it. Built the first "
 			+ "time a cartoon rigs a character.",
 	},
@@ -365,7 +365,7 @@ const MANAGED := [
 		"requirements": "res://hosts/music/requirements.txt",
 		"imports": "numpy, scipy",
 		"size": "~170 MB",
-		"used_for": "numpy and SciPy, for a composed Sound (hosts/music/render.py, next/music.md): every part "
+		"used_for": "numpy and SciPy, for a composed Sound (hosts/music/render.py): every part "
 			+ "synthesized from oscillators, noise and filters and mixed in one room - and a song file read for its "
 			+ "patterns (analyze.py): its tempo, key, chords, form, drums and sung melody, never its sound. Built the "
 			+ "first time a composed Sound is made.",

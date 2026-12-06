@@ -894,7 +894,7 @@ class FocusSampler extends RefCounted:
 		return float(v)
 
 
-## A drawing made a puppet ([PuppetBody] on a [PuppetRig], next/cartoon.md): its own pictures bent on its own skeleton, its feet
+## A drawing made a puppet ([PuppetBody] on a [PuppetRig]): its own pictures bent on its own skeleton, its feet
 ## on its place, drawn as a node over the stage in depth order with a soft shadow under it. Its rig is read on a worker the first
 ## time it is named, and it shows once read. The verbs `move`, `pose`, `talk`, `face`, `strike`, `hit`, `hop`, `shake` and `fx`
 ## steer it; `blink`, `set` and `ramp` (`fade`, `scale` its height) reach it as they reach any actor.

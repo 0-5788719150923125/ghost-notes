@@ -1,15 +1,15 @@
 extends RefCounted
 class_name FigureFit
 
-## FigureFit - a stand-in figure (data/figures/mannequin.json) fitted to a character's build, so what is painted over it keeps the
-## character's own shape: how wide it is for its height, how big its head is and how long its legs, from a build MEASURED off its
-## front drawing ([method measured]: its width and where its eyes are, against the stand-in's own `measured`) or WRITTEN in its
-## words ([method written]: how many heads tall it stands, how much of its height is legs, how wide it is against most of its
-## height), the two together where both are known - the drawing's width and head with the words' legs. A written build is met
-## exactly: the stand-in fitted to it stands that many heads tall on legs that share of its height ([method frame_of] measures it
-## back). Legs are stretched or shortened below the hips, all above them carried up or down with them; each piece then follows
-## as its `fit` says: `body` wider and deeper, `limb` set out with the joints and a little thicker, `head` grown about its joint,
-## `hand` carried with its wrist. Pure: a spec in, a spec out.
+## FigureFit - a stand-in figure (data/figures/mannequin.json) fitted to a character's build, so what is painted over it stands at
+## the character's own proportions: how wide it is for its height, how big its head is and how long its legs, from a build
+## MEASURED off its front drawing ([method measured]: its width and where its eyes are, against the stand-in's own `measured`) or
+## WRITTEN in its words ([method written]: how many heads tall it stands, how much of its height is legs, how wide it is against
+## most of its height), the two together where both are known - the drawing's width and head with the words' legs. A written build
+## is met exactly: the stand-in fitted to it stands that many heads tall on legs that share of its height ([method frame_of]
+## measures it back). Legs are stretched or shortened below the hips, all above them carried up or down with them; each piece then
+## follows as its `fit` says: `body` wider and deeper, `limb` set out with the joints and a little thicker, `head` grown about its
+## joint, `hand` carried with its wrist. Pure: a spec in, a spec out.
 ##
 ## Test: tests/stage/figure_fit_unit.gd.
 

@@ -3,7 +3,7 @@ class_name ReadingBed
 
 ## ReadingBed - what a reading lays under its voice: the place it is in, heard.
 ##
-## Handed, not overridden (next/structure.md, step 12). A [ReadingPanel] knows the sample rate and the moment;
+## Handed, not overridden. A [ReadingPanel] knows the sample rate and the moment;
 ## the component that knows the place (a table's wind and sea, the room a scene is set in) hands the reading one
 ## of these, and the panel asks it, live and for the export take. This one is no place: a chapter read on its own
 ## is heard over silence. The table show hands the episode's table, heard.

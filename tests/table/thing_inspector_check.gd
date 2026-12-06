@@ -1,7 +1,6 @@
 extends "res://tests/probe_case.gd"
 
-## thing_inspector_check - one thing picked, one inspector, on an episode (next/editing.md steps 5 to 8: [EpisodeCard.open_dock],
-## [TableRows], [TablePlanView]).
+## thing_inspector_check - one thing picked, one inspector, on an episode.
 ##
 ##   tests/run_boot_probe.sh tests/table/thing_inspector_check.gd 90
 ##

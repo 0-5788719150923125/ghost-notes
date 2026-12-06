@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Surroundings
 
-## Surroundings - what is round a scene (next/environment.md; [EnvironmentCard]): a list of elements, each a kind of thing
+## Surroundings - what is round a scene ([EnvironmentCard]): a list of elements, each a kind of thing
 ## ([constant KINDS]) - the light the scene is in, shafts of light through its haze, something drifting in its air, something
 ## heard round it, fog lying low or filling the air - with a number of its own and the properties a person set on it. A property
 ## never set is drawn from the element's number inside its field's bounds ([Roll]), so a new number is another variant of the same

@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## model_step_check: an episode that builds designs what it builds first ([AssemblyModel], [ModelTools], next/assembly.md). No
+## model_step_check: an episode that builds designs what it builds first ([AssemblyModel], [ModelTools]). No
 ## renderer, no writer.
 ##
 ##   godot --headless --path . --script res://tests/table/model_step_check.gd

@@ -1,6 +1,6 @@
 extends "res://tests/probe_case.gd"
 
-## actor_upload_check - an Actor's note as it goes up (next/likeness.md): the Actor card reads no title, and the steps made
+## actor_upload_check - an Actor's note as it goes up: the Actor card reads no title, and the steps made
 ## from the note's words stand with the actor's on the note's Pipeline card.
 ##
 ##   tests/run_boot_probe.sh tests/likeness/actor_upload_check.gd 300

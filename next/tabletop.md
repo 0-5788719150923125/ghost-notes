@@ -21,7 +21,8 @@ from the waist to the head to the eyes by how long a turn is, an extreme close a
 character drawn again starts a new bank, the last kept as a version (`PoseMaker.version_of`). What a character carries or wears on one side,
 and how it is built, are read from its looks before its model is painted (`kit:K`, `CarriedKit`, `FigureFit.written`): its model's
 painter is told each thing and its side, its hands empty, and every guide its poses are painted over carries the same plain shapes
-on a stand-in of its proportions. Once every painting is in, the art director looks at the laid pages beside the words said over
+on a stand-in of its proportions, a construction figure that gives the pose and never the body: its painter is told the figure's
+proportions are a guess and the drawing's body is right. Once every painting is in, the art director looks at the laid pages beside the words said over
 them (`page_look`, `PageLookTools`): it reads every page's staging and words, looks at stills of pages in a run or anywhere in the
 night as the book lays them, and restages what misleads (its set, angle, cast and their poses, facing, depth and view, close,
 effects) from what the night has drawn; what it restaged is laid over the gathered book only where the page is still as played,
@@ -49,8 +50,8 @@ episode of Mistakes Were Made made again (`rift/animations/mistakes-were-made.md
 - **The diorama's walls**: figures walk through a room's walls, and dice bounce off the board alone, not what stands on it.
 - **A story that leaves the board**, and the `map` tool on a board (a room inside something as its outside with a way in).
 - **A march camera's room**: a camera low enough to see past the table's edge sees the dark room, built only for the head of
-  the table (next/cards.md, Surroundings).
-- **The sticker book**: a thing held in a hand; a ground line traced on a set (the cartoon's surveyor, next/cartoon.md); any
+  the table.
+- **The sticker book**: a thing held in a hand; a ground line traced on a set (the cartoon's surveyor); any
   note's pictures told this way. Running and knocked flat as rows of `data/figures/poses.json`; a doll's gestures in views
   other than the first; one pose painted again without the others; a close from a waist-up painting rather than a whole one
   enlarged; an insert (two fists meeting) painted as a picture of its own; the library's `cast` and `puppets` shelves one shelf.
@@ -74,8 +75,8 @@ episode of Mistakes Were Made made again (`rift/animations/mistakes-were-made.md
 - Whether player agents make it funnier or mush, and whether the game master asks the table often enough (about twice a
   stretch so far, where the rules say at every real choice).
 - The diorama's land, figures and camera moves, all unseen, and whether a page a minute is the right rate.
-- The painter's likeness from pose to pose over a stand-in built to the character's proportions (`FigureFit.written`): whether
-  a goblin's stand-in at four or five heads keeps the painter from drawing a person's shape over it.
+- The painter's likeness from pose to pose over a construction figure (`data/figures/mannequin.json`): whether it takes the
+  drawing's body (a goblin's head, an ogre's shoulders) while keeping the figure's pose.
 - Whether the coverage's timings (`Coverage`) read as a cartoon's cutting on a phone, and whether the closes' sizes
   (`StickerBook.sizes_of`) and the roll read as a director's or as noise.
 - Whether the painter keeps a likeness across views and a walk's four drawings.

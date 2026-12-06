@@ -721,7 +721,7 @@ func _pages() -> void:
 	var bare := TablePrompts.game_image({"palette": ["#112233"], "art": "ink"}, "page", {"name": "N", "looks": "L"}, "/tmp/x.png")
 	_check(not bare.contains("ATTACHED") and not bare.contains("THE STORY ROUND"),
 		"a page with nothing beside it and no story is told of neither (the control)")
-	# A portrait show's pages (TikTok, next/cards.md): painted tall and composed for a phone held upright; a landscape page
+	# A portrait show's pages (TikTok): painted tall and composed for a phone held upright; a landscape page
 	# painted before goes stale in portrait, and Generate paints it again. The control: in landscape a page's key is the one it
 	# always had.
 	var tall := TablePrompts.game_image({"palette": ["#112233"], "art": "ink"}, "page", {"name": "N", "looks": "L"}, "/tmp/x.png",

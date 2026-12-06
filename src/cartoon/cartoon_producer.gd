@@ -1,7 +1,7 @@
 extends RefCounted
 class_name CartoonProducer
 
-## CartoonProducer - what agents make for a cartoon (next/cartoon.md), one note's: each character RIGGED from its drawing by the
+## CartoonProducer - what agents make for a cartoon, one note's: each character RIGGED from its drawing by the
 ## rigger ([RiggerTools], rules/cartoon/rigger.yaml) onto the library's `puppets` shelf, each set PAINTED in the cast's own
 ## drawing style (rules/cartoon/set_painter.yaml, the cast's drawings its references; a set row's `from` names a set it is painted
 ## from, the same place changed) onto the `sets` shelf, a set's GROUND LINE (where its characters walk across it, from its

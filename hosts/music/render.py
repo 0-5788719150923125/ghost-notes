@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""A composed Sound's score made into sound: each part a stem, the sung takes laid in, and the mix (next/music.md,
-"Rendering").
+"""A composed Sound's score made into sound: each part a stem, the sung takes laid in, and the mix.
 
     render.py <spec.json>
 

@@ -35,7 +35,8 @@
 # {{year}}, {{hue}}, {{hour}}, {{direction}}), the show's own deck ({{deck_size}}, {{deck_names}}) or the
 # box's range ({{box_lo}} to {{box_hi}}), the line the episode's title goes up in ({{uploads_as}}), and the
 # registries' keys for the reply's `frame` and `page` ({{frame_styles}}, {{windows}}, {{corners}},
-# {{ornaments}}, {{pages}}, {{faces}}).
+# {{ornaments}}, {{pages}}, {{faces}}), and what the episode may bring onto its format's set (`has_offers`, `offers` - each
+# {{thing}}, {{label}}, {{blurb}}, `many` - and {{offer_keys}}).
 prompt:
   - >-
       You are the PRODUCER. Plan episode #{{seed}} before the camera rolls.
@@ -168,6 +169,19 @@ prompt:
   # none leaves every `work` out, and the episode is what it always was
   - include: work
   - ""
+  # WHAT A DIRECTION ASKS FOR IS BROUGHT ONTO THE SET: a set's own things stand in every episode, and a thing the direction asks
+  # for beyond them is the plan's to list, in words a designer makes it from - nothing is designed that nobody asked for
+  - when: has_offers
+    say: >-
+          WHAT THIS EPISODE BRINGS ONTO THE SET. The set's own things stand in every episode already. Where the brief or the
+          direction asks for something more, list each such thing in `adds`, as one of these and in words its designer can
+          make it from - what it is, its size, what it is made of, its colors, and where it stands or hangs. List only what
+          is asked for, and nothing when nothing is:
+  - when: has_offers
+    each: offers
+    say: "- {{thing}}: {{label}} - {{blurb}}{{#many}} As many as are asked for, one entry each.{{/many}}"
+  - when: has_offers
+    say: ""
   - include: problem
   - ""
   - include: agents/episode.title
@@ -208,6 +222,9 @@ reply: |-
     "work_intro": "what is done at the table while the intro is said - optional",
     "work_close": "what is done at the table during the close - optional",
     "problem": "only where the brief's episodes work a problem a computer checks (PROBLEM, above): its object; left out otherwise",
+  {{#has_offers}}
+    "adds": [{"thing": "one of: {{offer_keys}}", "words": "what it is, as its designer makes it, and where it stands or hangs"}],
+  {{/has_offers}}
   {{#chooses}}
     "deck": [{"name": "the name printed on the card", "group": "its set, team, suit or type, if it has one", "series": "its printing's name, when the deck mixes printings", "meaning": "what the card is and why it is in this box, one or two sentences"}],
   {{/chooses}}
@@ -249,6 +266,9 @@ reply_beats: |-
     "beats": [{"name": "the beat's name", "asks": "what it does, in a short phrase", "work": "what is done at the table during it - optional"}],
     "work_intro": "what is done at the table while the intro is said - optional",
     "work_close": "what is done at the table during the close - optional",
+  {{#has_offers}}
+    "adds": [{"thing": "one of: {{offer_keys}}", "words": "what it is, as its designer makes it, and where it stands or hangs"}],
+  {{/has_offers}}
     "assembly": "true only when the work is building something out of many small parts that fit together on a grid",
     "build": "where `assembly` is true: the one thing this episode builds, so it can be designed before anything is picked up, in a sentence or two - what it is, what is in it, what makes it this one and no other",
     "painted": "where the brief has something painted at the table: what is painted on it this episode, as its designer would be told - the look, its colors, its parts and the order they go on, what makes it this one and no other - in three to six sentences; left out otherwise",

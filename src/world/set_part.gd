@@ -4,7 +4,8 @@ class_name SetPart
 ## SetPart - a set: things by role, each a make ([PropMakes]) worked through its rig ([PropRig]), placed by data
 ## (next/formats_as_data.md). What a format's definition writes (its `set`, [method stand]):
 ##
-##   things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as, ground}`:
+##   things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as, ground, asked,
+##           many}`:
 ##           `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed;
 ##           `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the
 ##           set's space) or another thing's anchor, `"camera.foot"` - with its own point `by` brought there (`by_else` where its
@@ -12,7 +13,9 @@ class_name SetPart
 ##           x, y, z]]` (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on
 ##           (what a camera of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a
 ##           note places it by (both blocks a "block"); `ground` where it is what the set stands in (a room): never rested, never
-##           rested on.
+##           rested on; `asked` it is on the set only once someone describes it (the plan's `adds`, the Props card's "+
+##           Add"), `many` any number of it, each under its own key (`dressing`, `dressing_2`, [method keys_of]) and its own salt,
+##           and each set down on what is under where it stands unless its place hangs it ([constant SetPlaces.FACET] `hung`).
 ##   floor   how high the floor is (m): the ground of a set written by hand ([Resting]), what nothing stands below.
 ##   lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation,
 ##           shadow_blur, rotation}`, a color `[r, g, b]` or HTML.
@@ -90,11 +93,14 @@ var _over_time: Array[Callable] = []   # what its generator made that changes ov
 static var away_in_tests := false
 var _task := -1
 var _box := {}
+static var _drop_lock := Mutex.new()   # a set's box between its worker and a part letting it go ([method _let_go])
 var _for := ""
 var _subs: Object = null
 var _seen := -2
 var _want: Array = []                  # the set last asked for: [makes, places, inputs], stood once what stands now lands
 var _waiting := false
+var _asked: Array = []                 # what the set standing was stood with: [makes, places, inputs]
+var _rested := {}                      # each node a preview moved -> where its set rested it
 
 
 ## The things the show audit samples ([RigSamples], [ShowAudit]): every thing of the set by its name - its node, its role (copies
@@ -185,17 +191,36 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 			_seen = v
 			# (the note's choices are this part's rows, laid over its settings by the format: [method Format.take_note])
 			var block := {"makes": setting("makes"), "places": setting("places")}
-			restand(makes_of(block), SetPlaces.places_of(block, SetPlaces.place_names(settings)))
+			var makes := makes_of(block)
+			var places := SetPlaces.places_of(block, SetPlaces.place_names(settings, makes))
+			_preview(makes, places)
+			restand(makes, places)
 
 
 func release() -> void:
 	_subs = null
 	_seen = -2
-	_wait()
+	_let_go()
 
 
 func _exit_tree() -> void:
-	_wait()
+	_let_go()
+
+
+## A set being stood let go, never waited for ([Workers.release]): the worker frees what it stood once nobody is left to take it.
+func _let_go() -> void:
+	if _task >= 0:
+		var root: Variant = null
+		_drop_lock.lock()
+		_box["dropped"] = true
+		if _box.has("set"):
+			root = (_box["set"] as Dictionary).get("root")
+		_drop_lock.unlock()
+		if root is Node and is_instance_valid(root):
+			(root as Node).free()
+		Workers.release(_task)
+	_task = -1
+	_hold(false)
 
 
 ## A generated set its format stands itself, inside its own build (a card table's, on its worker with the whole format out of the
@@ -236,19 +261,29 @@ func restand(makes: Dictionary, places := {}, inputs := {}) -> void:
 	var spec := {"things": setting("things"), "lights": setting("lights"), "generator": setting("generator"),
 		"generated": setting("generated"), "floor": setting("floor")}
 	var seed := int(setting("seed"))
-	var by := Callable(format.answerer("measure_set"), "measure_set") if format.answerer("measure_set") != null else Callable()
-	if not by.is_valid():
+	var who: Object = format.answerer("measure_set")
+	if who == null:
 		for p in format.parts:
 			if p.has_method("measure_set"):
-				by = Callable(p, "measure_set")
+				who = p
 				break
+	# (what the worker calls holds nothing of the part, which may go meanwhile: its `measurer`)
+	var by := Callable()
+	if who != null:
+		by = who.call("measurer") if who.has_method("measurer") else Callable(who, "measure_set")
 	var m := makes.duplicate(true)
 	var pl := places.duplicate(true)
 	var made := func() -> void:
 		var s := stand(spec, seed, m, pl, inputs)
 		s["geo"] = by.call(s["rigs"], pl) if by.is_valid() else {}
 		(s["geo"] as Dictionary)["ground"] = s.get("ground", [])
+		box["asked"] = [m, pl, inputs]
+		_drop_lock.lock()
 		box["set"] = s
+		var gone := box.has("dropped")
+		_drop_lock.unlock()
+		if gone and s.get("root") is Node:
+			(s["root"] as Node).free()
 	if (ShowFeed.render_waits() and not away_in_tests) or not format.is_inside_tree():
 		made.call()
 		_task = -2
@@ -256,7 +291,8 @@ func restand(makes: Dictionary, places := {}, inputs := {}) -> void:
 		return
 	_waiting = true
 	format.feed.wait_for(WAIT_FOR, true)
-	_task = WorkerThreadPool.add_task(made, false, "a set")
+	# (what is seen as it is set goes before what is made for later)
+	_task = WorkerThreadPool.add_task(made, true, "a set")
 
 
 ## The set, once the worker has stood it: put in the format's world in place of the one before, and the format told; then the set
@@ -274,6 +310,8 @@ func _land() -> void:
 	if not stood.is_empty() and is_instance_valid(stood["root"]):
 		(stood["root"] as Node).queue_free()
 	stood = got
+	_asked = _box.get("asked", [])
+	_rested.clear()
 	format.world_root.add_child(stood["root"])
 	format.world_rigs = stood["rigs"]
 	format.world_set = stood
@@ -283,14 +321,64 @@ func _land() -> void:
 			p.call("stood", stood)
 	format.asked("set_stood", [stood])
 	if not _want.is_empty() and str(_want) != _for:
+		_preview(_want[0], _want[1], _want[2])
 		restand(_want[0], _want[1], _want[2])
 
 
-func _wait() -> void:
-	if _task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_task)
-	_task = -1
-	_hold(false)
+## The metadata a thing's node carries while it is shown moved before its set stands again ([method _preview]): how far it is
+## moved, in its parent's space, laid over where the work poses it ([method Work.tick]).
+const NUDGED := &"set_nudged"
+
+
+## The set standing shown at once with [param places] where only places changed (the same [param makes] and [param inputs]): each
+## thing whose place changed moved from where its set rested it (slid aside or not) to it, turned and sized as much; its rest
+## left to the set stood again, which lands in its place.
+func _preview(makes: Dictionary, places: Dictionary, inputs := {}) -> void:
+	if stood.is_empty() or not stood.has("rest") or _asked.size() != 3 or str(_asked[0]) != str(makes) \
+			or str(_asked[2]) != str(inputs):
+		return
+	for e: Variant in stood["rest"]:
+		var d: Dictionary = e
+		var node: Node3D = d["node"]
+		if not is_instance_valid(node):
+			continue
+		var was := SetPlaces.place_of(d.get("place", {}))
+		var now: Dictionary = places.get(String(d.get("as", "")), {})
+		if str(was) == str(now) and not _rested.has(node):
+			continue
+		# (from where it rested: slid aside from where it was moved, [Resting])
+		var slid: Vector2 = d.get("slid", Vector2.ZERO)
+		was["x"] = float(was.get("x", 0.0)) + slid.x * 100.0
+		was["z"] = float(was.get("z", 0.0)) + slid.y * 100.0
+		# (a thing not hung is lowered no further than onto what is under it, as [Resting] stood it: `raised` over what its Up
+		# asked, `low` how far lower it may go)
+		if not bool(now.get("hung", false)):
+			was["y"] = float(was.get("y", 0.0)) + float(d.get("raised", 0.0))
+			now = now.duplicate()
+			now["y"] = maxf(float(now.get("y", 0.0)), float(was["y"]) - float(d.get("low", INF)))
+		if not _rested.has(node):
+			_rested[node] = node.transform
+		var rested: Transform3D = _rested[node]
+		node.transform = moved_by(rested, was, now)
+		# (what the work poses each frame is moved as far, [method Work.tick])
+		node.set_meta(NUDGED, node.transform * rested.affine_inverse())
+
+
+## Transform [param rested] (a thing as its set rested it with place [param was]) moved to place [param now] ([SetPlaces]): as
+## far across, up and toward the viewer as the places differ, turned and sized about its own origin as [Resting] turns it.
+static func moved_by(rested: Transform3D, was: Dictionary, now: Dictionary) -> Transform3D:
+	var k0 := float(was.get("scale", 1.0))
+	var k1 := float(now.get("scale", 1.0))
+	var turned := _turn_of(now) * _turn_of(was).inverse() * rested.basis.scaled(Vector3.ONE * (k1 / k0))
+	var by := Vector3(float(now.get("x", 0.0)) - float(was.get("x", 0.0)), float(now.get("y", 0.0)) - float(was.get("y", 0.0)),
+		float(now.get("z", 0.0)) - float(was.get("z", 0.0))) * 0.01
+	return Transform3D(turned, rested.origin + by)
+
+
+## The turn place [param p] gives a thing, as [Resting] turns it.
+static func _turn_of(p: Dictionary) -> Basis:
+	return Basis.from_euler(Vector3(deg_to_rad(float(p.get("tilt", 0.0))), deg_to_rad(float(p.get("turn", 0.0))),
+		deg_to_rad(float(p.get("roll", 0.0)))))
 
 
 func _hold(on: bool) -> void:
@@ -301,12 +389,13 @@ func _hold(on: bool) -> void:
 		format.feed.wait_for(WAIT_FOR, on)
 
 
-## The makes a Format block [param block] chooses: `{role: choice}` ([PropMakes]), each one its role can take.
+## The makes a Format block [param block] chooses: `{key: choice}` ([PropMakes]), each one the role its key plays can take
+## ([method PropMakes.role_of_key]).
 static func makes_of(block: Dictionary) -> Dictionary:
 	var out := {}
 	var m: Dictionary = block.get("makes", {}) if block.get("makes") is Dictionary else {}
 	for role: Variant in m:
-		if PropMakes.valid_for(String(role), m[role]) and not (m[role] as Dictionary).is_empty():
+		if PropMakes.valid_for(PropMakes.role_of_key(String(role)), m[role]) and not (m[role] as Dictionary).is_empty():
 			out[String(role)] = (m[role] as Dictionary).duplicate(true)
 	return out
 
@@ -328,6 +417,7 @@ static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs
 	var rest: Array = []
 	_stand_things(spec, seed, makes, places, out, rest)
 	Resting.rest_set(rest, root, out["ground"], true)
+	out["rest"] = rest
 	for l: Variant in spec.get("lights", []):
 		_light(root, l as Dictionary)
 	return out
@@ -343,12 +433,14 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 	var anchors: Dictionary = out["anchors"]
 	var roles: Dictionary = out["roles"]
 	var grounds: Dictionary = out["grounds"]
-	for t: Variant in spec.get("things", []):
+	for t: Variant in _each_of(spec.get("things", []), makes):
 		var th: Dictionary = t
 		var key := String(th.get("key", th.get("role", "")))
 		var role := String(th.get("role", key))
-		var b := PropMakes.made(role, makes.get(role, {}) if makes.get(role) is Dictionary else {},
-			hash([seed, String(th.get("salt", key))]))
+		var b := PropMakes.made(role, makes.get(key, {}) if makes.get(key) is Dictionary else {},
+			hash([seed, String(th.get("salt", key))])) if bool(th.get("many", false)) \
+			else PropMakes.made(role, makes.get(role, {}) if makes.get(role) is Dictionary else {},
+				hash([seed, String(th.get("salt", key))]))
 		if b.is_empty():
 			continue
 		var rig := PropRig.new(b)
@@ -371,11 +463,52 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 			if bool(one.get("ground", false)):
 				grounds[name] = true
 			rest.append({"node": r.node, "place": places.get(String(one.get("placed_as", name)), {}),
-				"ground": grounds.has(name)})
+				"ground": grounds.has(name), "settle": bool(one.get("many", false)), "as": String(one.get("placed_as", name))})
 			if one.has("layer"):
 				_layer(r.node, int(one["layer"]))
 				if bool(one.get("light_round", false)):
 					_light_round(r.node, int(one["layer"]))
+
+
+## How far apart the things of many stand where their set stands them (m): each after the first that far beside the one before,
+## across, on alternate sides, until it is placed.
+const MANY_APART := 0.45
+
+
+## Things [param things] as a set stands them: a thing of many (`many`) once for each key [param makes] plays it under, in their
+## order ([method keys_of]), its key that one, its salt that key's, and where it stands [constant MANY_APART] beside the others.
+static func _each_of(things: Array, makes: Dictionary) -> Array:
+	var out: Array = []
+	for t: Variant in things:
+		var th: Dictionary = t
+		if not bool(th.get("many", false)):
+			out.append(th)
+			continue
+		var role := String(th.get("role", th.get("key", "")))
+		var keys := _many_keys(role, makes)
+		for i in keys.size():
+			var k := String(keys[i])
+			var one := th.duplicate()
+			one["key"] = k
+			one["role"] = role
+			one["placed_as"] = k
+			one["salt"] = "%s %s" % [String(th.get("salt", role)), k] if k != role else String(th.get("salt", role))
+			if th.get("at") is Array and i > 0:
+				one["at"] = [float(th["at"][0]) + MANY_APART * ceilf(i * 0.5) * (1.0 if i % 2 == 1 else -1.0),
+					float(th["at"][1]), float(th["at"][2])]
+			out.append(one)
+	return out
+
+
+## The keys [param makes] plays role [param role] under, the role's own first, then by number.
+static func _many_keys(role: String, makes: Dictionary) -> Array:
+	var out: Array = []
+	for k: Variant in makes:
+		if PropMakes.role_of_key(String(k)) == role:
+			out.append(String(k))
+	out.sort_custom(func(a: String, b: String) -> bool:
+		return (0 if a == role else int(a.substr(role.length() + 1))) < (0 if b == role else int(b.substr(role.length() + 1))))
+	return out
 
 
 ## The set generator [param gen] stands from [param inputs] ([constant GENERATORS]; an unknown one is an error and stands
@@ -527,6 +660,52 @@ static func roles_of(key: String) -> Array:
 	return out
 
 
+## The things format [param key]'s set stands with [param makes] (`{key: choice}`), by key in its order: each role once, a role of
+## many (`many`) once for each key [param makes] plays it under ([method PropMakes.role_of_key]: `dressing`, `dressing_2`).
+static func keys_of(key: String, makes: Dictionary) -> Array:
+	var out: Array = []
+	for t: Variant in Format.part_settings(key, "set").get("things", []):
+		var r := String((t as Dictionary).get("role", (t as Dictionary).get("key", "")))
+		for k: Variant in (_many_keys(r, makes) if bool((t as Dictionary).get("many", false)) else [r]):
+			if not out.has(k):
+				out.append(k)
+	return out
+
+
+## Whether role [param role] of format [param key]'s set stands any number of it, each under its own key (a thing's `many`).
+static func many(key: String, role: String) -> bool:
+	for t: Variant in Format.part_settings(key, "set").get("things", []):
+		if String((t as Dictionary).get("role", (t as Dictionary).get("key", ""))) == role \
+			and bool((t as Dictionary).get("many", false)):
+			return true
+	return false
+
+
+## The key a new one of role [param role] is played under where [param makes] (`{key: choice}`) plays it already: the role's own
+## while free, else the next number free (`dressing_2`) - a role of one, its own.
+static func free_key(key: String, role: String, makes: Dictionary) -> String:
+	if not many(key, role) or not makes.has(role):
+		return role
+	var n := 2
+	while makes.has("%s_%d" % [role, n]):
+		n += 1
+	return "%s_%d" % [role, n]
+
+
+## What an episode may bring onto format [param key]'s set ([method Format.answer] `adds_of`: what its producer is told, the
+## plan's `adds`): each thing on it only once someone describes it, `{thing, label, blurb, many}` - [] where there is none.
+static func adds_of(key: String) -> Array:
+	var out: Array = []
+	for t: Variant in Format.part_settings(key, "set").get("things", []):
+		var th: Dictionary = t
+		var r := String(th.get("role", th.get("key", "")))
+		if bool(th.get("asked", false)) and PropMakes.ROLES.has(r) and not out.any(func(o: Dictionary) -> bool:
+				return String(o["thing"]) == r):
+			out.append({"thing": r, "label": String((PropMakes.ROLES[r] as Dictionary)["label"]),
+				"blurb": String((PropMakes.ROLES[r] as Dictionary)["blurb"]), "many": bool(th.get("many", false))})
+	return out
+
+
 ## Whether role [param role] of format [param key]'s set is on it only once someone describes it (a thing's `asked`): Generate
 ## designs none for it, and it stands only once a make plays it.
 static func asked(key: String, role: String) -> bool:
@@ -551,6 +730,17 @@ static func build_of(key: String, makes := {}, places := {}) -> Dictionary:
 	stood["geo"] = geo if geo is Dictionary else {}
 	(stood["geo"] as Dictionary)["ground"] = stood.get("ground", [])
 	return stood
+
+
+## How far each thing of stood set [param stood] was slid aside from where its place moved it ([Resting]), by the name it is
+## placed by: `{name: Vector2}` in centimeters across and toward the viewer, those standing where they were moved left out.
+static func slid_of(stood: Dictionary) -> Dictionary:
+	var out := {}
+	for e: Variant in stood.get("rest", []):
+		var slid: Variant = (e as Dictionary).get("slid")
+		if slid is Vector2:
+			out[String((e as Dictionary).get("as", ""))] = (slid as Vector2) * 100.0
+	return out
 
 
 ## How high format [param key]'s things that lie until used lie (m): the first such thing's height, zero where none lies.

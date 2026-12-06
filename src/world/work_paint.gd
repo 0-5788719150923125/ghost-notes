@@ -1,7 +1,7 @@
 extends WorkMember
 class_name WorkPaint
 
-## WorkPaint - the painted surface, played: a member of a format's work ([Work], [WorkMember]; next/painted_surface.md), made
+## WorkPaint - the painted surface, played: a member of a format's work ([Work], [WorkMember]), made
 ## and joined by the member that wants it (the table's for its laws and its skins). Every part with a `skin` on the set, the
 ## design painted on it ([Skins], as the work's members hand it - [method Work.painting]), and the `paint` law ([Motions]) that
 ## lays it on: a tool fetched from where it rests, loaded from its paint, pressed onto the surface and moved over each
@@ -1770,7 +1770,7 @@ func _touch_width(tool: Dictionary, contact: String) -> float:
 	return clampf(sqrt(mm2 * 4.0 / PI), 2.0, float(tool["mm"]))
 
 
-## The painting is the design (next/painted_surface.md; [PaintLayers]): where the surface was painted first as a picture (`ref` of
+## The painting is the design ([PaintLayers]): where the surface was painted first as a picture (`ref` of
 ## [method Work.painting]), each element a tool lays by dabs, pulls or lines is an operation (its act's tool, pot, manner, and its
 ## shape grown a little) laid from the picture on one canvas, element by element in the order the reading comes to their acts:
 ## strokes only where the canvas still differs from the picture and the tool's footprint fits, each made by the program the show
@@ -1936,7 +1936,7 @@ func _from_picture() -> void:
 			mat.set_shader_parameter("lods", Vector2(0.0, minf(lods.y, PICTURE_BLEND_LOD)))
 
 
-## An element the painter at the table laid (next/painted_surface.md; hosts/paint/export.py): its program - the hand's keys and
+## An element the painter at the table laid (hosts/paint/export.py): its program - the hand's keys and
 ## strokes, on the show's own pace - and its maps - what each point holds after each of its marks and when, what it comes
 ## to, its own colors - read from `paint/elements.json` as the host wrote them, and played as they are. Every element the
 ## painter laid is played from its program and maps - whatever act it falls in, its manner, or whether the surface has a

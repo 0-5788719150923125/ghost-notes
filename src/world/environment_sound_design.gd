@@ -1,7 +1,7 @@
 extends DesignChat
 class_name EnvironmentSoundDesign
 
-## EnvironmentSoundDesign - one sound round a scene refined with a designer (next/environment.md): the
+## EnvironmentSoundDesign - one sound round a scene refined with a designer: the
 ## element's properties as a text the designer changes through its tools and HEARS ([EnvironmentSoundTools]), in a conversation
 ## ([WriterChat], rules/sound/environment.yaml) kept in the sound's folder beside the note or the episode it is round, with its
 ## versions ([KeptVersions]). Refine… on the sound's entry opens it ([TextRefine], [EnvironmentSection]).

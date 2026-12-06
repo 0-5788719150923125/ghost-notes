@@ -51,6 +51,17 @@ const HANDOFF_LIFT := Vector2(0.07, 0.02)
 ## one held on the other stays on it.
 const CLEAR_RATE := 30.0
 const EYE_CLEAR := 0.24
+## A tool working a surface (the brush) is turned about its tip instead ([method ThingTrack.swung_from]): its length kept this far
+## from the eye (m), turned at most this far (radians).
+const TOOL_EYE_CLEAR := 0.18
+const TOOL_TURN_MOST := 1.3
+## A piece held up to show is kept this far from the eye (m): near enough to see well; and this far from a tool a hand works with
+## meanwhile, at each of these shares of the tool's length from its handle's end to its tip, anywhere nothing holds the tool
+## standing this far off.
+const HELD_EYE_CLEAR := 0.17
+const TOOL_CLEAR := 0.05
+const TOOL_POINTS: Array[float] = [0.0, 0.5, 1.0]
+const FAR := Vector3(0.0, -100.0, 0.0)
 const CLEAR_AHEAD := 0.75
 const FRONT := Vector3(0.0, -0.35, -0.94)
 const FRONT_LEAST := 0.35
@@ -199,11 +210,14 @@ func hold_at(t: float) -> Dictionary:
 		for j in a.shake_keys.size():
 			var k: Variant = a.shake_keys[j]
 			shake[k] = float(shake.get(k, 0.0)) + Gesture.at(a.shake_tracks[j], minf(held_u, a.secs)) * (1.0 - lifted)
-	# what is held as clear as was worked out ahead for it ([method keep_clear])
+	# what is held as clear as was worked out ahead for it ([method keep_clear]): pushed, and a tool turned about its tip
 	for k: Variant in posed:
 		var clear := _push_now(String(k), t)
 		if not clear.is_zero_approx():
 			posed[k] = (posed[k] as Transform3D).translated(clear)
+		var track := _track_now(String(k), t)
+		if track != null and not track.swing.is_empty():
+			posed[k] = track.swung(posed[k], t)
 	var out := {}
 	for j in set.kept.size():
 		var k: Variant = set.kept[j]
@@ -257,6 +271,14 @@ func _push_now(k: String, t: float) -> Vector3:
 		if t >= c.from and t <= c.to and c.roles.has(k):
 			return c.track.push_at(t)
 	return Vector3.ZERO
+
+
+## The track that keeps thing [param k] clear at show time [param t], null where none does.
+func _track_now(k: String, t: float) -> ThingTrack:
+	for c in _clear_views:
+		if t >= c.from and t <= c.to and c.roles.has(k):
+			return c.track
+	return null
 
 
 ## The set the acts stand on (`rigs`, `geo`; {} before one stands), as the layers draw on it.
@@ -484,8 +506,10 @@ static func stretches(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Arra
 
 
 ## Each of [param spans] ([method stretches]) of studio [param s] worked out: `{sig, group, from, to, track}` - the group's things
-## sampled ([ThingTrack]) and kept clear: the blocks of the eye as [param head] moves it, of the windscreen's fur and of each
-## other where one lies; the brush's hard parts of the windscreen's fur; and every one over the set's ground. A worker's.
+## sampled ([ThingTrack]) and kept clear: the blocks and a piece held up of the eye as [param head] moves it (pushed in front)
+## and of the windscreen's fur, the blocks of each other where one lies; the brush's hard parts of the windscreen's fur, and its
+## length of the eye by a turn about its tip, the bristles left where they work; and every one over the set's ground. A
+## worker's.
 static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 	var geo: Dictionary = s["geo"]
 	var rests: Dictionary = geo.get("rests", {})
@@ -503,11 +527,32 @@ static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 				rests.get(k, Transform3D())))
 		var volumes: Array = []
 		var reach := float(geo.get("fur_out", 0.0))
+		var eyes := PackedVector3Array()
+		eyes.resize((tracks[0] as ThingTrack).size())
+		for i in eyes.size():
+			eyes[i] = eye_in(head, geo, from + float(i) / CLEAR_RATE)
+		var held_up := (geo.get("held", {}) as Dictionary).has(group)
+		if held_up:
+			volumes.append({"kind": "point", "at": eyes, "clear": HELD_EYE_CLEAR, "way": FRONT, "least": FRONT_LEAST,
+				"most": PUSH_MOST, "window": CLEAR_AHEAD, "speed": PUSH_SPEED})
+			if geo.get("fur_c") is Vector3:
+				volumes.append({"kind": "ball", "at": geo["fur_c"], "r": reach + FUR_CLEAR, "window": CLEAR_AHEAD,
+					"speed": PUSH_SPEED})
+			# (and of each tool a hand works with meanwhile, along its length: two things held at once never pass through each
+			# other)
+			for other: Variant in kept_of(geo):
+				var tool_tip: Variant = tip_of(geo, String(other))
+				if not (tool_tip is Vector3):
+					continue
+				for share: float in TOOL_POINTS:
+					var along := PackedVector3Array()
+					along.resize(eyes.size())
+					for i in along.size():
+						var xf: Variant = Work.posed_in(s, String(other), from + float(i) / CLEAR_RATE)
+						along[i] = (xf as Transform3D) * ((tool_tip as Vector3) * share) if xf is Transform3D else FAR
+					volumes.append({"kind": "point", "at": along, "clear": TOOL_CLEAR, "way": Vector3.ZERO, "most": PUSH_MOST,
+						"window": CLEAR_AHEAD, "speed": PUSH_SPEED})
 		if group == HandLayer.pair_thing(geo):
-			var eyes := PackedVector3Array()
-			eyes.resize((tracks[0] as ThingTrack).size())
-			for i in eyes.size():
-				eyes[i] = eye_in(head, geo, from + float(i) / CLEAR_RATE)
 			volumes.append({"kind": "point", "at": eyes, "clear": EYE_CLEAR, "way": FRONT, "least": FRONT_LEAST,
 				"most": PUSH_MOST,
 				"window": CLEAR_AHEAD, "speed": PUSH_SPEED})
@@ -524,8 +569,21 @@ static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 			volumes.append({"kind": "ground", "surfaces": geo["ground"], "clear": GROUND_CLEAR, "window": CLEAR_AHEAD,
 				"speed": PUSH_SPEED})
 		ThingTrack.kept_out(tracks, volumes)
+		var tip: Variant = tip_of(geo, group)
+		if tip is Vector3 and not held_up and group != HandLayer.pair_thing(geo):
+			(tracks[0] as ThingTrack).swung_from(eyes, tip, TOOL_EYE_CLEAR, TOOL_TURN_MOST, CLEAR_AHEAD,
+				{"at": geo["fur_c"], "r": reach} if geo.get("fur_c") is Vector3 else {})
 		out.append({"sig": sp["sig"], "group": group, "roles": roles, "from": from, "to": to, "track": tracks[0]})
 	return out
+
+
+## The tip of the tool a hand brings as role [param role], in its own space as a hand holds it (its verb's `_tip_v`, [method
+## HandsPart.measure]), null where no tool plays it.
+static func tip_of(geo: Dictionary, role: String) -> Variant:
+	for v: Variant in (HandLayer.hands_of(geo).get("tools", {}) as Dictionary):
+		if HandLayer.tool_role(geo, String(v)) == role and geo.get("%s_tip_v" % String(v)) is Vector3:
+			return geo["%s_tip_v" % String(v)]
+	return null
 
 
 ## How far thing [param k] is pushed clear at show time [param t] by what [param clear] ([method cleared]) worked out: zero where

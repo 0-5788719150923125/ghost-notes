@@ -1,6 +1,6 @@
 extends SceneTree
 
-## likeness_determinism_check - a Likeness is a pure function of the show's time (next/likeness.md): the same
+## likeness_determinism_check - a Likeness is a pure function of the show's time: the same
 ## moment drawn twice, with other moments drawn between, is the same picture, and the head, eyes and mouth chosen for it are
 ## the same.
 ##

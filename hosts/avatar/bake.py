@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""bake.py - a set's avatar, made from the actor's head (next/likeness.md, "One head").
+"""bake.py - a set's avatar, made from the actor's head.
 
     <voice_train_venv python> bake.py --spec <spec.json> [--progress <file>]
 

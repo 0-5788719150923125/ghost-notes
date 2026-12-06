@@ -1,6 +1,6 @@
 extends SceneTree
 
-## writer_chat_check - a conversation with a writer about one text ([WriterChat], [TextTools]; next/refine.md), and the
+## writer_chat_check - a conversation with a writer about one text ([WriterChat], [TextTools]), and the
 ## writers keeping a CLI session for it ([TextGen]). No writer runs: a turn's outcome is handed in as a run's would be, and
 ## the session flags are read off the argument vectors.
 ##

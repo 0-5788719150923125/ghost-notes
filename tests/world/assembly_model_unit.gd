@@ -1,6 +1,6 @@
 extends "res://tests/unit_ok_case.gd"
 
-## assembly_model_unit: what is built is designed, and it stands by the end ([AssemblyModel], next/assembly.md).
+## assembly_model_unit: what is built is designed, and it stands by the end ([AssemblyModel]).
 ## Pure: no table, no bodies.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=assembly_model_unit`)

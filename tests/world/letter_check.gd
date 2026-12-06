@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Does a letter hold together without a voice, an agent or a renderer: the hand, the format, the voice's rests and the
-## desk's clock ([Handwriting], [LetterScript], [LetterPart]; next/letter.md)? Each item names its control, which must
+## desk's clock ([Handwriting], [LetterScript], [LetterPart])? Each item names its control, which must
 ## fail the assertion.
 ##
 ## - Hand: strokes for every letter, digit and mark; an i's dot after its stem; no letter lost (control: a word with one

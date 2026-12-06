@@ -5,7 +5,7 @@ class_name MaskUndo
 ## each change, a gesture (a slider drag, a handle dragged along the timeline) coalesced into one step, and the history
 ## line that says what Ctrl+Z will undo.
 ##
-## A part of the editor, cut along its banners (next/structure.md): it holds the two stacks and reads and rebuilds the
+## A part of the editor, cut along its banners: it holds the two stacks and reads and rebuilds the
 ## editor's session, lanes and panel through `editor`.
 
 ## The [MaskEditor] this is a part of: everything read through it is something this part is handed.

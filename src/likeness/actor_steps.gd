@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ActorSteps
 
-## ActorSteps - what an actor is made of, step by step (next/likeness.md): one row a step, in the order an actor is built - rows
+## ActorSteps - what an actor is made of, step by step: one row a step, in the order an actor is built - rows
 ## of the walk every show made in steps reads ([StepRows], [method walk]). The Actor card lists them, [ActorBuilder] runs them
 ## through the generic loop ([ShowProducer]), and [ActorFolder] keeps what each made.
 ##
@@ -15,12 +15,12 @@ class_name ActorSteps
 ##             (ghost itself), "agent" (a writer shown pictures) or "train" (on the graphics card,
 ##             hosts/voice/train/train.py - a lane of its own, beside the processor's)
 ##   env       what it runs on that ghost installs, as [Deps] keys
-##   voice     a step of their own voice (next/likeness.md): on a machine that cannot
+##   voice     a step of their own voice: on a machine that cannot
 ##             train one ([method ActorBuilder.cannot_train]) it is left alone and its row says why
 ##   renderer  the one renderer it is made for ([constant RENDERERS]), absent when both play from it: the
 ##             Actor card shows and makes the note's renderer's steps alone
 ##   person    the one kind of person it is made for ([method ActorFolder.kind]), absent when both are: an actor's
-##             voice is Piper's, a voice alone's Kokoro's (next/voice_engines.md)
+##             voice is Piper's, a voice alone's Kokoro's
 ##   outputs   the files it makes, in its folder: the video's, the actor's or the set's
 ##   settings  the [constant SETTINGS] it is made under: one changed makes it stale
 ##   version   bumped when what the step makes changes, which makes every one made before stale
@@ -83,7 +83,7 @@ const REGISTRY := {
 		"outputs": ["library.json", "library"], "settings": ["articulation"], "version": 2, "renderer": "2d",
 		"blurb": "A few clean real mouths for each sound and their eyes half and fully closed and glancing aside, from any video, turned as the still is, matched to the still's colors - each a real frame, never an average. A few minutes."},
 
-	# one head for every set (next/likeness.md): each video's moments, their face from all of them, and
+	# one head for every set: each video's moments, their face from all of them, and
 	# their head learned from every video at once
 	"head_frames": {"label": "Head frames", "each": "ticked", "needs": ["survey:K", "audit"], "runs": "python",
 		"env": ["ffmpeg", "face_venv"], "outputs": ["head/frames.npz", "head/img", "head/mask"], "settings": [],
@@ -96,7 +96,7 @@ const REGISTRY := {
 		"outputs": ["head/head.npz"], "settings": ["head_videos", "head_steps"], "version": 3, "renderer": "gaussian",
 		"blurb": "Learns their head as Gaussian splats from their videos at once - the Head videos with the most of them facing the camera, each its Head steps - on the graphics card: hair, beard and skin as they look, moved by their face's expressions, and each video's look - its light, the little that differs - learned beside it. Under two hours."},
 
-	# a set's avatar (next/likeness.md, "One head"): its moments, posed against their face,
+	# a set's avatar: its moments, posed against their face,
 	# their head baked as the set looks, and their body fitted to its still
 	"frames": {"label": "Frames", "each": "chosen_sets", "needs": ["stills:K"], "runs": "python", "env": ["ffmpeg", "face_venv"],
 		"outputs": ["avatar/frames.npz", "avatar/img", "avatar/mask"], "settings": [], "version": 2, "renderer": "gaussian",

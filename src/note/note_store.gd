@@ -1,7 +1,7 @@
 extends RefCounted
 class_name NoteStore
 
-## NoteStore - where notes live (next/notes.md step 8): a default folder, and every other folder or file the user
+## NoteStore - where notes live: a default folder, and every other folder or file the user
 ## points Ghost Notes at. One small interface (list, create, add, and a stamp for outside edits), so a database can
 ## arrive later as an index rebuilt from the files, which stay the source of truth.
 ##

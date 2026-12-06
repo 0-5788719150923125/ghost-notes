@@ -86,7 +86,9 @@ func release() -> void:
 
 ## Thing [param t] built of [param materials] on [param seed] and standing in the studio alone, its flames lit: its bounds.
 func hold(t: Dictionary, materials: Dictionary, seed: int) -> AABB:
-	return hold_built(Props.build(t, materials, seed))
+	var b := Props.build(t, materials, seed)
+	PropLiquids.of(b, materials)
+	return hold_built(b)
 
 
 ## A thing already built ([method Props.build]'s answer) standing in the studio alone, its flames lit: its bounds.
@@ -270,7 +272,10 @@ static func _built(thing: Dictionary, materials: Dictionary, h: String) -> Dicti
 	var none := {"built": {}, "adrift": PackedStringArray()}
 	var got: Dictionary = await Workers.away(func() -> Dictionary:
 		var built := Props.build(t, safe["materials"], hash(h))
-		return {"built": built, "adrift": Props.adrift(built)}, "a thing built to picture", none)
+		var adrift := Props.adrift(built)
+		# what is in it drawn as a liquid, as its scene draws it ([PropLiquids])
+		PropLiquids.of(built, safe["materials"])
+		return {"built": built, "adrift": adrift}, "a thing built to picture", none)
 	got["scale"] = float(t.get("scale", 1.0))
 	return got
 
@@ -339,7 +344,8 @@ static func views(thing: Dictionary, materials: Dictionary, h: String, dir: Stri
 
 
 ## Thing [param thing] built of [param materials] whole, to be looked at and turned ([PropViewer]): `{node, box, size}` - its node
-## with its flames and its lights lit ([PropRig], as its scene plays it at rest), at its own scale, out of any tree; its bounds
+## with its flames and its lights lit ([PropRig], as its scene plays it at rest) and what is in it a liquid, level and sloshing as
+## it is turned ([PropLiquids]), at its own scale, out of any tree; its bounds
 ## there; its size as [method size_text] says it. {} where nothing can be built. Built on a worker, seeded by [param h] as its
 ## picture is.
 static func model(thing: Dictionary, materials: Dictionary, h: String, dress := Callable()) -> Dictionary:

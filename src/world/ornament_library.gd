@@ -1,7 +1,7 @@
 extends RefCounted
 class_name OrnamentLibrary
 
-## OrnamentLibrary - surfaces written by an agent, kept to wear on any prop (next/library.md; [Ornaments]): ornaments (a part's
+## OrnamentLibrary - surfaces written by an agent, kept to wear on any prop ([Ornaments]): ornaments (a part's
 ## `ornament`) and textures (a material's `texture`), on the library's `ornaments` shelf ([Library]), a folder each -
 ## `<slug>/ornament.json` (`{name, kind, words, versions: [{code, said}], used}`, `kind` [constant ORNAMENT] or [constant
 ## TEXTURE]) beside the conversation its designer made it in ([OrnamentDesign]). A version is kept, never deleted; the one used is

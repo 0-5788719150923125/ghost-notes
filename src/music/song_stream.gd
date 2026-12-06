@@ -1,7 +1,7 @@
 extends Node
 class_name SongStream
 
-## SongStream - a composed Sound heard as it is made (next/music.md), the reading's sliding window ([ReadingStream]) for a
+## SongStream - a composed Sound heard as it is made, the reading's sliding window ([ReadingStream]) for a
 ## song: the music host (hosts/music/host.py, kept running) makes the song WINDOW seconds at a time, on ahead of what is
 ## heard to the song's end, each part read from its kept stem where it has one and made where it has none; the voice
 ## host sings every line ahead, nearest first, every take kept as a bake keeps it ([SongBake.take_of]). What comes back

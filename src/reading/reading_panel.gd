@@ -10,7 +10,7 @@ class_name ReadingPanel
 ## answered the same way. Everything downstream is shared, because a take is a WAV: [Spectrum], the scenes, the
 ## exporter, the subtitles and the feedback console work unchanged.
 ##
-## Made of (next/structure.md, steps 17-23): the voices and the Voice card's rows are [ReadingCast] (the `voice`
+## Made of: the voices and the Voice card's rows are [ReadingCast] (the `voice`
 ## block); the reading on the stream is [ReadingStream] (the sliding window: a chapter is too long to synthesize
 ## up front, so only a sentence or two is in flight); Test is [ReadingAudition]; what a reading will say is
 ## [ReadingPlan] (pure: the words in, the chunks out); every take - live, exported, auditioned - is joined by one
@@ -18,7 +18,7 @@ class_name ReadingPanel
 ## host, the transport's hooks and the export's render.
 
 ## A reading of a document, whoever wrote it: what is read comes from the document a [ScriptWriter] holds, and
-## what it is seen in is the cards of the note's components. Nothing extends it (next/structure.md, step 12): the
+## what it is seen in is the cards of the note's components. Nothing extends it: the
 ## workspace it runs is a row ([member workspace]: its section, title and the cards a panel without a note has),
 ## and a component that changes the reading hands it the part - what is read ([member walk]), where it is heard
 ## ([member bed]) and how it goes out ([member publish]). A table show's [EpisodeCard] hands all three, so the
@@ -32,7 +32,7 @@ var begin_stream: Callable     # begin_stream.call(fp, sample_rate, words) -> pl
 var end_stream: Callable
 
 ## Set by main: play a take kept whole as the session's audio, as a render plays it - `begin_take.call(path) ->
-## bool`, false when it would not load ([method kept_take]; next/editing.md step 3). Optional: without it a reading
+## bool`, false when it would not load ([method kept_take]). Optional: without it a reading
 ## is always said live.
 var begin_take: Callable
 
@@ -82,7 +82,7 @@ var _writer: ScriptWriter
 var _doc: DocSource
 var _text: TextEdit
 
-## The panel's play and stop are the transport's (next/notes.md step 3): this panel conducts the clock (see
+## The panel's play and stop are the transport's: this panel conducts the clock (see
 ## [method transport_hooks]) and the bar along the stage plays, pauses, stops and seeks the reading. True once a
 ## voice has loaded, so Play can do something.
 var _can_play := false
@@ -403,7 +403,7 @@ func _build_panel() -> void:
 	_build_header(box)
 	# made before the cards, which hand it what they make; pinned once they are, its chip after theirs
 	_pipeline = PipelineCard.new(_section)
-		# The cards (next/notes.md, step 2): each section a colored card that folds, its chip in the row under the
+		# The cards: each section a colored card that folds, its chip in the row under the
 		# heading, in the families' order: the text, what produces it, the voice, the picture, the Look.
 	_panel.card_prefix = _section
 	_panel.add_component_row(_has, _attach)
@@ -698,7 +698,7 @@ func _build_source(box: VBoxContainer) -> void:
 		_on_source_edited())
 	box.add_child(_writer)
 	_writer.doc.default_text = _starter()
-		# ...and its marks on the voice's clock (next/editing.md step 12: [ReadingTimeline]): docked under the show, read-only
+		# ...and its marks on the voice's clock: docked under the show, read-only
 	var tl := Button.new()
 	tl.text = "Timeline…"
 	tl.toggle_mode = true
@@ -1735,7 +1735,7 @@ func take_ended() -> void:
 
 
 ## The whole take, rendered as an export renders it and nothing else done (no upload notes, no publish): what a
-## show's "Voice" row keeps (next/editing.md step 3). Every sentence said before comes from the [TakeCache]. The
+## show's "Voice" row keeps. Every sentence said before comes from the [TakeCache]. The
 ## take's path, "" for none. [param stop] is the caller's to stop it by (`stop: true`): it ends after the sentence being
 ## said, keeping what is cached and nothing else - a take whose episode is left or thrown away.
 func render_take(stop: Dictionary = {}) -> String:

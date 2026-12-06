@@ -1,4 +1,4 @@
-"""kokoro_model.py - Kokoro-82M in PyTorch, for teaching it a voice (next/voice_engines.md, "Training Kokoro").
+"""kokoro_model.py - Kokoro-82M in PyTorch, for teaching it a voice.
 
 Adapted from hexgrad's kokoro 0.9.4 (Apache-2.0: kokoro/model.py, modules.py, istftnet.py), itself adapted from
 yl4579's StyleTTS 2 (MIT). What changed: PL-BERT is ALBERT written out here (`Albert`, the state dict's own key

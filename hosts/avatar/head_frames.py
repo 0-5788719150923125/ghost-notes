@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""head_frames.py - the moments of one video their head is learned from, with every other video's
-(next/likeness.md, "One head").
+"""head_frames.py - the moments of one video their head is learned from, with every other video's.
 
     <face_venv python> head_frames.py --ffmpeg <ffmpeg> --spec <spec.json> [--progress <file>]
 

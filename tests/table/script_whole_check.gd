@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## script_whole_check - the script is one text (next/editing.md, design point 3; [method CardReading.split],
+## script_whole_check - the script is one text ([method CardReading.split],
 ## [method TableProducer.write_script]).
 ##
 ##   godot --headless --path . --script res://tests/table/script_whole_check.gd
@@ -48,13 +48,13 @@ func _initialize() -> void:
 	_ok(cut != edited and not prod.write_script(cut).is_empty() and ep.read_text("say:2") == "The second beat's words.",
 		"the control: a script with a mark taken out is refused, and nothing is written")
 	_ok(not prod.write_script("Words first.\n\n" + edited).is_empty(), "the control: words before the first mark are refused")
-	# Asked again with a note (next/editing.md step 9): the author's note goes on that step's prompt alone
+	# Asked again with a note: the author's note goes on that step's prompt alone
 	prod.asked = {"say:1": "Say it in half the words."}
 	var p1 := prod._with_asked("say:1", "THE PROMPT")
 	_ok(p1.begins_with("THE PROMPT") and p1.contains("Say it in half the words.") and p1.contains("ASKS FOR IT AGAIN"),
 		"a step asked again with a note carries it on its own prompt")
 	_ok(prod._with_asked("say:2", "THE PROMPT") == "THE PROMPT", "the control: another step's prompt is as it was")
-	# Begun by hand (next/editing.md step 8): every part made by a hand and kept, the pictures it has not got waiting for one -
+	# Begun by hand: every part made by a hand and kept, the pictures it has not got waiting for one -
 	# Generate passes them by; the control a ⟳ asking for one, which it does not
 	var hand := TableEpisode.open("whole-show", 6)
 	var fixed := {"things": [{"name": "the mask", "shapes": []}]}

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name KeptSteps
 
-## KeptSteps - an episode's steps, kept, never deleted (next/editing.md step 1), for every show that makes episodes a
+## KeptSteps - an episode's steps, kept, never deleted, for every show that makes episodes a
 ## step at a time ([Episode]). Each step made is recorded in `steps.json` - who made it (a role, `code`, or a
 ## `hand`), when, a digest of its file and of each file it was made from ([method made_from]) - and whatever replaces
 ## or throws away a step's file first moves it a version back (`versions/<step>/vNNN/`, the newest [constant
@@ -245,7 +245,7 @@ func set_kept(step: String, on: bool) -> String:
 	return _write_records(all)
 
 
-## Whether [param step] is made by hand (next/editing.md step 8): a person makes it, never an agent unasked - Generate
+## Whether [param step] is made by hand: a person makes it, never an agent unasked - Generate
 ## passes it by, made or not, and its row says it waits. A ⟳ still hands it to its agent, and what the agent makes is
 ## the agent's ([method note_made] drops the mark).
 func by_hand(step: String) -> bool:

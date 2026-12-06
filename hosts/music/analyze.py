@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A song file read for its patterns: the reference a composed Sound can take its tempo, key, chords, form, groove and
-sung melody from (next/music.md, "Importing a song"). listen.py holds the pieces; this runs them in order.
+sung melody from. listen.py holds the pieces; this runs them in order.
 
     analyze.py <spec.json>
 

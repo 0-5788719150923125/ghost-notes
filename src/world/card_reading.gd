@@ -17,7 +17,7 @@ class_name CardReading
 ## [WorkActs]). A reading with no cards opens with `begin` and each of its beats with `work K` (K a beat, never a card) and
 ## closes with `spread`; each beat is a chapter of the video.
 ##
-## `<!-- act: grind -->` inside speech starts the episode's act `grind` as the word after it is said (next/table_work.md); [method
+## `<!-- act: grind -->` inside speech starts the episode's act `grind` as the word after it is said; [method
 ## parse] lists each (`cues`, `{name, si}`: the spoken word it starts at). `<!-- chapter: its name -->`, written by the reader,
 ## starts a chapter at the word after it; before a passage's first word it names the chapter the passage's own mark begins
 ## ([method chapters]). The take's word timings place every chapter. The voice never hears these marks.
@@ -416,8 +416,8 @@ static func chapters(body: String, words: Array) -> Array:
 
 
 ## A reading, written out: [param passages] are `{kind, card, text}` in order (the shape [method parse] returns), each its mark
-## and then its words. What [method compose] joined, split again (next/editing.md, design point 3: the script is one text, edited
-## whole and written back to its passages): `[{kind, card, last, text}]`, the first the words before any mark (kind ""), each
+## and then its words. What [method compose] joined, split again:
+## `[{kind, card, last, text}]`, the first the words before any mark (kind ""), each
 ## after it a mark's verb and the words up to the next. `split(compose(p))` gives back `p`'s marks and words, each stripped.
 static func split(script: String) -> Array:
 	var out: Array = []

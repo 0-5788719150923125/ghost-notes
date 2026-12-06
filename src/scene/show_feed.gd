@@ -118,7 +118,7 @@ func session_seed() -> int:
 # --- the show's time ------------------------------------------------------------------------------
 # A part is a function of the time it is handed: a format, the table and the scenes read the show's clock here, never
 # off the audio engine, so a show whose time is not a song's (a preview scrubbed by a timeline, a live show conducted
-# by what its agents write) drives them by answering these (next/structure.md, step 11).
+# by what its agents write) drives them by answering these.
 
 ## Where the show is, in seconds: the moment a part draws itself at - the whole timeline, the bookend's lead-in
 ## included, and below 0 before it starts. [Director]: the session clock.
@@ -195,7 +195,7 @@ func ready_ahead(_who: String, _seconds: float) -> void:
 
 
 
-## The look turned by a part of the show this moment (next/editing.md step 10: a stage's flags on a filter's dial): [param dials]
+## The look turned by a part of the show this moment: [param dials]
 ## `{filter: amount}` laid over the Look as it is set, {} to let go. [param who] names the part, so two never fight.
 func turn_look(_who: String, _dials: Dictionary) -> void:
 	pass

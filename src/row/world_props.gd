@@ -8,7 +8,9 @@ class_name WorldProps
 ## versions the studio follows ([method refined]) and kept - or placed: a refine is handed the studio it stands in ([method
 ## scene_of], [SetScene]) and may move, turn and size it there, which is no version. Its entry's fields move, turn and size it by
 ## hand ([constant SetPlaces.FACET]). The choice and the place are the episode's own ([EpisodeOwn]), and each thing's lock
-## says whether the next episode keeps it (locked) or Generate designs another for it (unlocked).
+## says whether the next episode keeps it (locked) or Generate designs another for it (unlocked). A thing on the set only once
+## someone describes it (a piece, a thing in the room: the plan's adds, or this card's "+ Add") has an entry once a make plays it,
+## and a × that takes it off this episode.
 
 
 ## Where kept and seen props, and every picture, come from.
@@ -36,13 +38,15 @@ func rows() -> Array:
 		return []
 	var out: Array = []
 	var kept := library.kept_by_hash()
-	for role: Variant in SetPart.roles_of(_rows._key):
-		var row: Dictionary = PropMakes.ROLES[role]
-		var choice := _rows.make_of(String(role))
-		var sp := _spec(String(role), choice)
+	for k: Variant in SetPart.keys_of(_rows._key, _rows.make_of_all()):
+		var role := String(k)
+		var row: Dictionary = PropMakes.ROLES[PropMakes.role_of_key(role)]
+		var choice := _rows.make_of(role)
+		var sp := _spec(role, choice)
 		var h := String(sp[0])
+		var asked := SetPart.asked(_rows._key, PropMakes.role_of_key(role))
 		# (a thing on the set only once someone describes it is listed once one plays it: "+ Add" describes one, [method adds])
-		if h.is_empty() and SetPart.asked(_rows._key, String(role)):
+		if h.is_empty() and asked:
 			continue
 		var line := PackedStringArray([String(row["label"])])
 		if h.is_empty():
@@ -52,24 +56,28 @@ func rows() -> Array:
 		var as_kept := String(kept.get(h, ""))
 		if not as_kept.is_empty():
 			line.append("in your library as %s" % as_kept)
-		if _rows.to_replace(String(role)):
+		if _rows.to_replace(role):
 			line.append("unlocked from episode #%s: Generate designs another" % _rows.carried_from())
-		elif _rows.to_drop(String(role)):
+		elif _rows.to_drop(role):
 			line.append("unlocked from episode #%s: Generate takes it off" % _rows.carried_from())
-		out.append({"key": "role:" + String(role), "name": PropMakes.name_of(String(role), choice) if not h.is_empty()
+		if not _rows.asked_words(role).is_empty():
+			line.append("asked for: %s" % _rows.asked_words(role))
+		out.append({"key": "role:" + role, "name": PropMakes.name_of(PropMakes.role_of_key(role), choice) if not h.is_empty()
 			else String(row["label"]),
 			"line": " - ".join(line), "tip": String(row["blurb"]), "group": _rows._key,
 			"picture": library.pictures.of(h, sp[1], sp[2]) if not h.is_empty() else null,
-			"verbs": _verbs(String(role)),
-			"fields": SetPlaces.fields(), "values": _rows.place_of(String(role)),
-			"remove_off": "%s works it: Choose… another to play it, or design another on the Pipeline card."
-				% _rows.place_title()})
+			"verbs": _verbs(role),
+			"fields": SetPlaces.fields(), "values": _rows.place_of(role)})
+		if asked:
+			out[-1]["remove_tip"] = "Take it off this episode's set (its prop stays in your library). While the plan asks for it, Generate brings it again."
+		else:
+			out[-1]["remove_off"] = "%s works it: Choose… another to play it, or design another on the Pipeline card." \
+				% _rows.place_title()
 		# (its lock, where each episode keeps its own things)
 		if _rows.keeps_own() and not h.is_empty():
-			var on := _rows.locked(String(role))
+			var on := _rows.locked(role)
 			out[-1]["locked"] = on
-			out[-1]["lock_tip"] = PropSection.lock_tip(on, _rows.to_replace(String(role)) or _rows.to_drop(String(role)),
-				_anew(String(role)))
+			out[-1]["lock_tip"] = PropSection.lock_tip(on, _rows.to_replace(role) or _rows.to_drop(role), _anew(role))
 	return out
 
 
@@ -84,22 +92,35 @@ func lock_of(key: String) -> Dictionary:
 ## What a new episode does in place of role [param role]'s make, unlocked: designs another, or - one on the set only once someone
 ## describes it - leaves it off.
 func _anew(role: String) -> String:
-	return "leaves it off" if SetPart.asked(_rows._key, role) else "designs another"
+	return "leaves it off" if SetPart.asked(_rows._key, PropMakes.role_of_key(role)) else "designs another"
 
 
-## The add button under the rows while the set has a thing on it only once someone describes it and none plays it yet (a piece):
-## it opens the Dex on that thing's makes, where "New…" describes one for an agent to design ([MakeShelf]). {} while there is
-## none.
+## Row [param key]'s thing taken off this episode's set: one on it only once someone describes it. "" done, else why not.
+func remove(key: String) -> String:
+	var role := _role_of(key)
+	if role.is_empty() or _rows == null:
+		return "nothing here takes it off"
+	return _rows.take_off(role)
+
+
+## The add button under the rows: for the first thing on the set only once someone describes it that it can take another of (a
+## piece while none plays it; a thing in the room, any number) - it opens the Dex on that thing's makes, where "New…" describes
+## one for an agent to design ([MakeShelf]), and what is picked stands under a key of its own. {} while there is none.
 func adds() -> Dictionary:
 	if _rows == null:
 		return {}
 	for role: Variant in SetPart.roles_of(_rows._key):
-		if SetPart.asked(_rows._key, String(role)) and not _rows.designed(String(role)):
-			var label := String((PropMakes.ROLES[role] as Dictionary)["label"]).to_lower().trim_prefix("the ")
-			if not _adding.has(role):
-				_adding[role] = choices("role:" + String(role))
-			return {"label": "+ Add a %s" % label, "shelf": _adding[role],
-				"tip": "Bring a %s into this episode: pick one from your library, or describe one with New… and an agent designs it." % label}
+		var r := String(role)
+		if not SetPart.asked(_rows._key, r) or (not SetPart.many(_rows._key, r) and _rows.designed(r)):
+			continue
+		var k := SetPart.free_key(_rows._key, r, _rows.make_of_all())
+		var label := String((PropMakes.ROLES[r] as Dictionary)["label"]).to_lower().trim_prefix("the ").trim_prefix("a ")
+		if not _adding.has(k):
+			_adding.clear()
+			_adding[k] = choices("role:" + k)
+		return {"label": "+ Add a %s" % label, "shelf": _adding[k],
+			"tip": "Bring a %s into this episode: pick one from your library, or describe one with New… and an agent designs it."
+				% label}
 	return {}
 
 
@@ -156,12 +177,15 @@ func scene_of(key: String) -> Dictionary:
 		return {}
 	var fmt := _rows
 	var roles: Array = []
-	for r: Variant in SetPart.roles_of(_rows._key):
-		roles.append({"role": String(r), "label": String((PropMakes.ROLES[r] as Dictionary)["label"]).to_lower(),
+	for r: Variant in fmt._names():
+		roles.append({"role": String(r),
+			"label": String((PropMakes.ROLES.get(PropMakes.role_of_key(String(r)),
+				{"label": r}) as Dictionary)["label"]).to_lower(),
 			"now": fmt.place_of(String(r))})
+	var plays := PropMakes.role_of_key(role)
 	return {"role": role, "now": fmt.place_of(role), "fields": SetPlaces.fields(), "roles": roles,
-		"needs": RoleDesign.needs_text(role),
-		"lacks": func(thing: Dictionary) -> PackedStringArray: return PropMakes.missing(role, thing, true),
+		"needs": RoleDesign.needs_text(plays),
+		"lacks": func(thing: Dictionary) -> PackedStringArray: return PropMakes.missing(plays, thing, true),
 		"place": func(place: Dictionary) -> String: return fmt.set_place(role, place, "by a refine of the %s" % role),
 		"place_role": func(other: String, place: Dictionary) -> String: return fmt.set_place(other, place, "by a refine of the %s" % role),
 		"look": func(dir: String) -> Dictionary: return await SetScene.look(fmt._key, fmt.make_of_all(), fmt.places_all(), role, dir)}
@@ -169,9 +193,11 @@ func scene_of(key: String) -> Dictionary:
 
 func choices(key: String) -> PropSection:
 	var role := _role_of(key)
+	if role.is_empty():
+		return null
 	var shelf := MakeShelf.of(role, 1, library, _rows, func() -> Dictionary: return _rows.make_of(role))
 	# (a thing on the set only once someone describes it is described here, and designed from those words)
-	if shelf != null and SetPart.asked(_rows._key, role):
+	if shelf != null and SetPart.asked(_rows._key, PropMakes.role_of_key(role)):
 		shelf.show = _rows._show
 	return shelf
 
@@ -184,7 +210,8 @@ func prop_of(key: String) -> Dictionary:
 	var sp := _spec(role, choice)
 	if (sp[1] as Dictionary).is_empty():
 		return {}
-	return {"name": PropMakes.name_of(role, choice), "thing": sp[1], "materials": sp[2], "hash": String(sp[0])}
+	return {"name": PropMakes.name_of(PropMakes.role_of_key(role), choice), "thing": sp[1], "materials": sp[2],
+		"hash": String(sp[0])}
 
 
 func model_of(key: String) -> Dictionary:
@@ -196,7 +223,7 @@ func model_of(key: String) -> Dictionary:
 
 ## A thing's prop is said, kept, to be what the part is.
 func keep_line(key: String) -> String:
-	var role := _role_of(key)
+	var role := PropMakes.role_of_key(_role_of(key))
 	return String((PropMakes.ROLES[role] as Dictionary)["blurb"]) if PropMakes.ROLES.has(role) else ""
 
 
@@ -211,7 +238,7 @@ func refined(key: String, name: String) -> String:
 	var role := _role_of(key)
 	if _rows == null or role.is_empty():
 		return ""
-	var r := PropMakes.choose_kept(role, name, _rows.make_of(role))
+	var r := PropMakes.choose_kept(PropMakes.role_of_key(role), name, _rows.make_of(role))
 	if not String(r["why"]).is_empty():
 		return "%s, so %s cannot work it" % [r["why"], _rows.place()]
 	return _rows.choose(role, r["choice"]) if bool(r["changed"]) else ""
@@ -231,11 +258,12 @@ func lit() -> Array:
 	if key == _lit_key:
 		return _lit
 	var out: Array = []
-	for role: Variant in SetPart.roles_of(_rows._key):
+	for role: Variant in SetPart.keys_of(_rows._key, _rows.make_of_all()):
 		var sp := _spec(String(role), _rows.make_of(String(role)))
 		if not (sp[1] as Dictionary).is_empty() and Props.has_light(((sp[1] as Dictionary).get("parts", [])) as Array):
+			# (named as its row on the Props card is: the make kept, else what the role is)
 			out.append({"key": String(role), "row": "role:" + String(role),
-				"name": String((PropMakes.ROLES[role] as Dictionary)["label"])})
+				"name": PropMakes.name_of(PropMakes.role_of_key(String(role)), _rows.make_of(String(role)))})
 	_lit_key = key
 	_lit = out
 	return out
@@ -247,12 +275,18 @@ func settle() -> void:
 		library.settle()
 
 
-## The role row [param key] stands for, "" for none.
+## The thing row [param key] stands for (a role, or a key one of many stands by), "" for none.
 func _role_of(key: String) -> String:
-	return key.substr(5) if key.begins_with("role:") and SetPart.roles_of(_rows._key).has(key.substr(5)) else ""
+	if _rows == null or not key.begins_with("role:"):
+		return ""
+	var k := key.substr(5)
+	var r := PropMakes.role_of_key(k)
+	return k if SetPart.roles_of(_rows._key).has(r) and (k == r or SetPart.many(_rows._key, r)) else ""
 
 
 ## Role [param role]'s make for [param choice] as written, worked out once (a kept one again once its file changes, [method
 ## PropMakes.now_key]): `[hash, thing, materials]`.
 func _spec(role: String, choice: Dictionary) -> Array:
-	return made_once("%s|%s" % [role, PropMakes.now_key(choice)], func() -> Array: return PropMakes.written(PropMakes.spec(role, choice, 1)))
+	var plays := PropMakes.role_of_key(role)
+	return made_once("%s|%s" % [plays, PropMakes.now_key(choice)], func() -> Array:
+		return PropMakes.written(PropMakes.spec(plays, choice, 1)))

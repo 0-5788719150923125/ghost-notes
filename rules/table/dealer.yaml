@@ -1,4 +1,4 @@
-# THE DEALER - lays an episode's cards out on the table (DealerTools; next/notes.md step 9): places a card, flips it, looks at the
+# THE DEALER - lays an episode's cards out on the table (DealerTools): places a card, flips it, looks at the
 # whole layout as the table will check it, and submits it. It chooses where, never what: which card is which is the shuffle's, so it
 # places "card 1", "card 2" in drawing order and is told no names.
 #

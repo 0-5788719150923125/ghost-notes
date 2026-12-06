@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""THE PAINTER AT THE TABLE, AS A HOST (next/painted_surface.md): an episode's picture, painted again in layers (`layer_K.png`),
+"""THE PAINTER AT THE TABLE, AS A HOST: an episode's picture, painted again in layers (`layer_K.png`),
 laid with real marks - each layer's thin parts traced on its own picture, its broad parts by strokes found by gradient descent
 (optimize.py) - and written as the show plays it (export.py): each element's program and maps.
 
@@ -94,7 +94,7 @@ def main():
         from export import export
         only = spec.get("only")
         if only is not None:
-            # One layer again (next/editing.md step 4): over the canvas the layers before it left (their maps, as kept), its
+            # One layer again: over the canvas the layers before it left (their maps, as kept), its
             # elements alone made and put among the rest - the others' as they were
             only = int(only)
             keep = Path(spec["keep"])

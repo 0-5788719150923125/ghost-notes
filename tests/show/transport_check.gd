@@ -1,6 +1,6 @@
 extends Node
 
-## transport_check - one transport for every mode (next/notes.md), driven through the bar.
+## transport_check - one transport for every mode, driven through the bar.
 ##
 ##   tests/run_boot_probe.sh tests/show/transport_check.gd 120
 ##

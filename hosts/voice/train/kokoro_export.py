@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""kokoro_export.py - a Kokoro voice taught here, written into the voice host's own graph (next/voice_engines.md,
-"Training Kokoro").
+"""kokoro_export.py - a Kokoro voice taught here, written into the voice host's own graph.
 
     <voice_train_venv python> kokoro_export.py --graph <the host's patched model.onnx> --model <kokoro-v1_0.pth>
         --config <config.json> --run <the run's last.pt> --out <voice folder> --name <shown name>

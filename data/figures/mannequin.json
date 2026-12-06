@@ -1,6 +1,6 @@
 {
 	"label": "A stand-in",
-	"blurb": "The plain white figure a character's key poses are painted over (PoseMaker): a body with no clothes, hair or face, its face only lines that show which way it turns (`turn_lines`), fitted to each character's build from its front drawing (FigureFit: `fit` says how a piece follows it - `body` wider and deeper, `limb` set out and a little thicker, `head` grown about its joint, `hand` carried with its wrist). `measured` is the build it is drawn at, as FigureFit.measured gives it.",
+	"blurb": "The plain white figure a character's key poses and turnaround are painted over (PoseMaker, TurnaroundPainter): a construction figure, as an animator roughs a pose in - thin limbs with round joints, a small oval for the ribs and one for the hips, hands and feet that show their shape and which way they point, and a head whose face is only lines that show which way it turns (`turn_lines`). It gives the pose, the height, the head's place and size and how long each limb is, never the body: the character's bulk and shape are its drawing's. Fitted to each character's build (FigureFit: `fit` says how a piece follows it - `body` wider and deeper, `limb` set out and a little thicker, `head` grown about its joint, `hand` carried with its wrist). `measured` is the build its joints are set for, as FigureFit.measured gives it.",
 	"name": "stand-in",
 	"ink": "#3a3a40",
 	"measured": {"girth": 0.317, "eye": 0.088},
@@ -8,20 +8,24 @@
 		"upper_arm_l": [17.5, 131, -1], "forearm_l": [21, 104, -2.5], "hand_l": [22.5, 79, -0.5], "hand_l_tip": [22, 64, 0.5],
 		"thigh_l": [9, 83, 0], "shin_l": [10, 45, 1], "foot_l": [10.5, 8, -1], "foot_l_tip": [10.5, 1, 15]},
 	"pieces": [
-		{"name": "torso", "color": "#f4f2ee", "bones": ["hips", "chest"], "blend": 4, "fit": "body", "strokes": [
-			{"points": [[0, 119, -0.5]], "size": [29, 30, 19]},
-			{"points": [[0, 128.5, -1]], "size": [33, 10, 16]},
-			{"points": [[0, 101, 0.3]], "size": [26, 22, 19]},
-			{"points": [[0, 86, 0]], "size": [31, 20, 21]}]},
+		{"name": "spine", "color": "#f4f2ee", "bones": ["hips", "chest"], "blend": 4, "fit": "limb", "strokes": [
+			{"points": [[0, 84, 0, 2], [0, 99, 0, 2], [0, 115, -0.5, 2], [0, 130, -1, 2]]}]},
+		{"name": "ribs", "color": "#f4f2ee", "bones": ["chest"], "fit": "limb", "strokes": [
+			{"points": [[0, 117, -0.5]], "size": [17, 25, 12]}]},
+		{"name": "shoulders", "color": "#f4f2ee", "bones": ["chest"], "fit": "limb", "strokes": [
+			{"points": [[-17.5, 131, -1, 2.8], [0, 131.5, -1, 2], [17.5, 131, -1, 2.8]]}]},
+		{"name": "pelvis", "color": "#f4f2ee", "bones": ["hips"], "fit": "limb", "strokes": [
+			{"points": [[0, 86.5, 0]], "size": [19, 12, 12]},
+			{"points": [[-9, 83, 0, 2.8], [0, 84, 0, 2], [9, 83, 0, 2.8]]}]},
 		{"name": "neck", "color": "#f4f2ee", "bones": ["chest", "neck", "head"], "blend": 3, "fit": "limb", "strokes": [
-			{"points": [[0, 128, -1, 4.6], [0, 143, -0.5, 4.3]]}]},
+			{"points": [[0, 129, -1, 2], [0, 143, -0.5, 2]]}]},
 		{"name": "head", "color": "#f4f2ee", "bones": ["head"], "fit": "head", "turn_lines": true,
 			"face_box": [-14.2, 136.9, 14.2, 166.5], "strokes": [
 			{"points": [[0, 154, -0.5]], "size": [19, 22, 21]},
 			{"points": [[0, 147, 1.5]], "size": [15, 14, 16]}]},
 		{"name": "arms", "color": "#f4f2ee", "bones": ["upper_arm_l", "forearm_l", "hand_l", "upper_arm_r", "forearm_r", "hand_r"],
 			"blend": 3, "mirror": true, "fit": "limb", "strokes": [
-			{"points": [[17.5, 131, -1, 4.6], [21, 104, -2.5, 3.9], [21.7, 95, -1.8, 3.5], [22.5, 79.5, -0.5, 2.7]]}]},
+			{"points": [[17.5, 131, -1, 2.8], [19.3, 117.5, -1.7, 2], [21, 104, -2.5, 2.8], [21.8, 92, -1.5, 2], [22.5, 79.5, -0.5, 1.8]]}]},
 		{"name": "hand_relaxed", "color": "#f4f2ee", "bones": ["hand_l"], "side": "l", "hand": "relaxed", "fit": "hand", "strokes": [
 			{"points": [[22.4, 75, -0.3]], "size": [3.4, 8, 7.4]},
 			{"points": [[22.3, 71.5, -2.5, 0.85], [21.9, 68.5, -2.6, 0.78], [21.2, 66.8, -2.6, 0.7]]},
@@ -48,8 +52,8 @@
 			{"points": [[22.5, 71.5, 2.5, 0.82], [22.5, 65.6, 3.3, 0.7]]},
 			{"points": [[22.0, 77, 2.8, 1.1], [21.6, 73.8, 5.2, 0.95], [21.4, 71.6, 6.3, 0.8]]}]},
 		{"name": "legs", "color": "#f4f2ee", "bones": ["hips", "thigh_l", "shin_l", "thigh_r", "shin_r"], "blend": 4, "mirror": true,
-			"fit": "body", "strokes": [
-			{"points": [[9, 82, 0, 7.8], [9.8, 62, 1, 6.8], [10, 46, 1.5, 5.4], [10.3, 25, 0.3, 4.4], [10.5, 11, -0.8, 3.8]]}]},
+			"fit": "limb", "strokes": [
+			{"points": [[9, 83, 0, 2.8], [9.5, 64, 0.5, 2], [10, 45, 1, 2.8], [10.3, 28, 0.1, 2], [10.5, 11, -0.8, 1.8]]}]},
 		{"name": "feet", "color": "#f4f2ee", "bones": ["shin_l", "foot_l", "shin_r", "foot_r"], "blend": 2, "mirror": true,
 			"fit": "limb", "strokes": [
 			{"points": [[10.5, 7.5, -1.2]], "size": [8.5, 8, 9.5]},

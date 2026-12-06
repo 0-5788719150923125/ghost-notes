@@ -1,6 +1,6 @@
 extends Node
 
-## frame_check - three frames, landscape, standard 4:3 and portrait (next/notes.md): the exporter, the stage and the
+## frame_check - three frames, landscape, standard 4:3 and portrait: the exporter, the stage and the
 ## subtitles, measured.
 ##
 ##   tests/run_boot_probe.sh tests/show/frame_check.gd 120

@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## design_window_check - a painted design's elements as rows ([DesignWindow]; next/editing.md step 4).
+## design_window_check - a painted design's elements as rows ([DesignWindow]).
 ##
 ##   godot --headless --path . --script res://tests/table/design_window_check.gd
 ##

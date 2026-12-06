@@ -173,7 +173,7 @@ func step_redo(step: String) -> void:
 	_builder.redo(step)
 
 
-## ✎: what the step made before its last ⟳, put back (next/editing.md step 12).
+## ✎: what the step made before its last ⟳, put back.
 func step_edit(step: String) -> void:
 	_kept = {}
 	var name := Registry.label(ActorSteps.REGISTRY, step)

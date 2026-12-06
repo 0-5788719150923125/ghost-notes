@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Motions
 
-## Motions - work at the table as data (next/table_work.md): what a thing's parts can do, the laws that move them, and the acts an
+## Motions - work at the table as data: what a thing's parts can do, the laws that move them, and the acts an
 ## episode's puppeteer writes out of them. Nothing here knows a clock, a pestle or a cauldron: a part can be jointed (a hinge, a
 ## slide, or free to be picked up), can carry named points, and can change (how full it is, how big, its color, its glow, whether
 ## it is there); a law says how one of those goes over time; an act is a few laws on a few parts, cued by the reading.
@@ -100,7 +100,7 @@ const LAWS := {
 		"blurb": "a vessel taken up and drunk from, as a person at the table drinks: lifted toward the lens until it has left the picture by its foot, held there out of sight, and set back exactly where it stood with that much less in it - give it a stretch of at least six seconds, with the words stopped for it, as nobody talks while they drink",
 		"fields": [["sip", "the share of what is in it that is drunk (left out: 0.15)"],
 			["between", "[u0, u1]: the stretch of the act it goes on for - the first third to the mouth, the last third back"]]},
-	# A thing built of many small parts (next/assembly.md): a law over no one part - the steps are [Assembly]'s, each a hand's
+	# A thing built of many small parts: a law over no one part - the steps are [Assembly]'s, each a hand's
 	# pick, try or press, and they say what they take. It runs "under" its words whatever it says: its length comes out of what
 	# its steps do
 	"assemble": {"label": "Assemble", "on": [], "by": "res://src/world/assembly.gd",
@@ -119,13 +119,13 @@ const LAWS := {
 			["with", "the pen that writes it, seen: a thing on the table (or \"thing/part\"), held by its point `tip` (its nib, else the end of its length) - it is picked up, writes each stroke as the ink goes down, lifts between them, and is held just over the page once the line is done (left out: the pen is unseen)"],
 			["ink", "\"#rrggbb\" (left out: a brown-black)"],
 				["between", "[u0, u1]: the stretch of the act the pen writes in (left out: all of it)"]]},
-		# pointing at what is said (next/desk.md): the pen comes to something written on a page and stays by it while it is talked
+		# pointing at what is said: the pen comes to something written on a page and stays by it while it is talked
 		# about ([method WorkWriting._point_nib])
 	"point": {"label": "Point", "on": ["pose"],
 		"blurb": "a pen (or any tool held by its tip) brought to something written or drawn on a sheet and held there, its nib just over the paper beside it - sweeping along under a wide formula or curve first - so the viewer sees what is being talked about; start it at the word that names the thing (<!-- act: name -->) and give it as long as the talk about it lasts",
 		"fields": [["on", "the sheet it points at, as a write names it (\"pad/page 1\")"],
 			["at", "what it points at: a part of a formula written as \\pin{name}{...}, an element of a drawing by its id=\"name\", or the name of the act that wrote the line"]]},
-		# what a scene feeds a prop it works (next/library.md): a part's `runs` only, never an act's, and never told the puppeteer
+		# what a scene feeds a prop it works: a part's `runs` only, never an act's, and never told the puppeteer
 		# ([method describe_laws]); at a table, where nothing is fed, the feed is its `rest`
 	"follow": {"label": "Follow", "on": ["angle", "offset", "glow", "shown", "light", "fill", "grow"], "fed": true,
 		"blurb": "it IS a formula at every moment, of the video's time and what the scene feeds the prop - a needle following a signal, a knob turned to a setting, a lid as open as the phone is, a light switched, a lamp's light blinking",
@@ -133,7 +133,7 @@ const LAWS := {
 			"the name of what the scene feeds it, whose value is `v` (left out: nothing is fed, and it follows the time alone)"],
 			["value", "a formula of `v` and `T` (the video's seconds) giving the channel's value - degrees, centimeters or a share: \"48 - 96 * v\", \"1 - step(0.1, fract(T / 2.4))\" (left out: `v` itself)"],
 			["rest", "what `v` is when nothing is fed (left out: 0)"]]},
-		# a surface painted (next/painted_surface.md): the agent says which elements of the design, with what and from where; the
+		# a surface painted: the agent says which elements of the design, with what and from where; the
 		# hand finds the way ([WorkPaint])
 	"paint": {"label": "Paint", "on": ["pose"],
 		"blurb": "a tool lays elements of a design onto a painted surface, as a careful hand does: fetched from where it rests, loaded from its paint, pressed onto the surface and moved over each element in the way its kind asks - a line drawn along its path in slow strokes, a fill swept back and forth, a fill stippled from its middle out with a sponge, a powder patted on (a little cloud at each pat), dots dabbed, a smear dragged in one pressed stroke, a mist sprayed from a hand's length off, stones carried from their dish and pressed on - lifting between strokes, going back for more when it runs dry, rinsed and dried between colors and before it is put down where there is water for it, and back where it rests at the end. The FIRST act to paint an element lays it; any later one goes over it again with nothing on the tool, softening and smearing its edges (a powder's: sweeping its excess off). It takes as long as its strokes take at a hand's pace, its length worked out from them; slowed, it rests between elements",
@@ -246,7 +246,7 @@ static func describe_parts() -> String:
 	for k: Variant in EMITS:
 		lines.append("  - %s: %s" % [k, String((EMITS[k] as Dictionary)["about"])])
 	lines.append("- material \"liquid\": what is IN a vessel - a brew, ink, oil, wine, water - as its own part filling the vessel's inside from its floor to the liquid's surface (a hollow part: its profile comes back down inside it); give it a `name` so the work can tint and light it. It is REAL: its surface stays level however its vessel is turned, it slops when its vessel is carried and turns when it is stirred, it pours over the rim once it is tipped far enough, and things that fall into it ring it, splash it, sink in it or float on it. A vessel's inside is as deep as the vessel is: draw it full only as far as it is full. A stopper across its mouth (a part of the same thing there) keeps it in, until the work takes the stopper away (`shown` 0).")
-	lines.append("- WHAT IS IN A THING IS WHAT IT IS (next/table_physics.md): a liquid is a liquid part, loose stuff poured in quantity is a `grains` part in its vessel, a loose thing lying in or on something is `loose`; each falls, pours, tumbles and lands for real when what holds it tips.")
+	lines.append("- WHAT IS IN A THING IS WHAT IT IS: a liquid is a liquid part, loose stuff poured in quantity is a `grains` part in its vessel, a loose thing lying in or on something is `loose`; each falls, pours, tumbles and lands for real when what holds it tips.")
 		# a blade cuts: a knife on a board cuts a thing into pieces with real cutting dynamics
 	lines.append("- `edge`: true on a BLADE - a knife's, a cleaver's, the blade of a pair of shears - built thin (a `box` or a `sheet` a millimeter or two across its flat) and its tool free or a whole thing. Brought down through a `loose` thing of a soft material (%s) - a root, a carrot, a fruit, a candle, a sheet of paper - it CUTS it along the blade, and the pieces come apart, fall and lie for real. Lay what is to be cut on a board the blade comes down onto." % ", ".join(PackedStringArray(["plant", "wax", "paper", "leather", "fabric"])))
 	return "\n".join(lines)
@@ -853,7 +853,7 @@ static func sanitize_acts(raw: Variant, beats: int) -> Dictionary:
 			continue
 		var act := {"name": nm, "about": Props._text(d.get("about", ""), 300), "beat": b}
 		# The layers it paints, where it was made from a painting (TableProducer.acts_from_painting): a reader's cue names one,
-		# and it survives the painting made again where the act's own name, its place in line, does not (next/editing.md step 2)
+		# and it survives the painting made again where the act's own name, its place in line, does not
 		var layers: Array = []
 		for l: Variant in (d.get("layers", []) if d.get("layers") is Array else []):
 			var ls := Manuscript.slug(str(l))

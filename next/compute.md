@@ -20,7 +20,7 @@ decisions on a compiled language, a saved bake and a picture judged again are aw
    the GDScript kept as its oracle and fallback. Done when four things are numbers: its real speed, the build step's
    cost in the tests, two runs building in one tree, and whether the phone exports without it. If clean, the solver
    (`WorkPhysics`, `Particles`, `RigidParts`, `Vessel`) next, then table builders if they prove to be script, then the
-   simulation scenes; a table standing and a bake are the waits a person editing feels (next/editing.md). If not, the
+   simulation scenes; a table standing and a bake are the waits a person editing feels. If not, the
    language question is closed.
 6. One tiny-network experiment, only on a measured expensive shader function a baked texture cannot hold: fit it,
    compare milliseconds and the worst error against the exact function, with a shuffled-weights control that must fail.

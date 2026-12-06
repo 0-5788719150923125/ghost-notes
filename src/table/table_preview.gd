@@ -650,7 +650,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	_sync_pictures()
 	var spec := JSON.stringify(raw, "\t")
 		# the table already standing, other acts: bound to them again, nothing built again - its bake kept as far as the acts
-		# agree ([method TablePart.rework]; next/table_work.md)
+		# agree ([method TablePart.rework])
 	if acts != null and spec == _stood and _format != null and is_instance_valid(_format) and _format._work != null \
 			and _format._tw.physics != null:
 		var e := Files.write_text(_dir.path_join("acts.json"), JSON.stringify(acts, "\t"))
@@ -716,7 +716,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 		m._textures = (_format._textures as Dictionary).duplicate()
 		m._mtimes = (_format._mtimes as Dictionary).duplicate()
 	m.aside = true
-	# ...photographed in the frame it is dressed for, whatever frame the show is in (a portrait one: next/cards.md)
+	# ...photographed in the frame it is dressed for, whatever frame the show is in (a portrait one)
 	m.previewed = true
 	# its acts are still being written: nothing out of the shot is hidden ([method TablePart.hide_idle])
 	m.hides_idle = false
@@ -831,7 +831,7 @@ func _pose_moment(on: String, moment: Dictionary, t: float) -> void:
 		c.transform = Effects._along(card, t)
 
 
-## The work on the table ([WorkActs], next/table_work.md), for the puppeteer: the table [param raw] stood
+## The work on the table ([WorkActs]), for the puppeteer: the table [param raw] stood
 ## with [param acts] - `{parts (what on it can be worked, in words), notes (what of the acts could not be
 ## kept), acts (the names kept)}`, or `{error}`.
 func work(raw: Dictionary, acts: Variant) -> Dictionary:

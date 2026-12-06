@@ -1,7 +1,7 @@
 extends RefCounted
 class_name HeadPlan
 
-## HeadPlan - a speaker's head performed over show time (next/studio.md): where the mouth is round a microphone, how the head is
+## HeadPlan - a speaker's head performed over show time: where the mouth is round a microphone, how the head is
 ## turned, tipped and leaned, where the eyes are and which way they look. One plan moves a camera that is the head (the Studio's)
 ## and places the voice ([method lane_at]: its pan, its nearness and how muffled it is, turned away), so what is seen and what is
 ## heard agree.
@@ -55,8 +55,9 @@ const PHRASE_FIELDS := {
 ## How gently it is performed, each 1 as the show's own ([method feel_of]): `reach` (how far a move goes from home), `turns` (how
 ## far the head turns, tips and leans), `pace` (how often it moves: each phrase lasts 1 / pace as long) and `sway` (how much a
 ## held head drifts, breathes and wavers between moves: 0 still). A feel may also carry `home` (where it rests, [method feel_of]),
-## `reach` rows' source `hands` ([method feel_of]) and `near` (`[[t0, t1, most], ...]`: from t0 to t1 s the mouth within `most` m
-## of the capsule, [method reach_at]).
+## `reach` rows' source `hands` ([method feel_of]), `near` (`[[t0, t1, most], ...]`: from t0 to t1 s the mouth within `most` m
+## of the capsule, [method reach_at]) and `shows` (`[[t0, t1, name], ...]`: from t0 to t1 s the hands hold up the thing whose place
+## is `targets[name]` to show it, and the eyes go to it, [method _shown_look]).
 const FEEL := {"reach": 1.0, "turns": 1.0, "pace": 1.0, "sway": 1.0}
 
 ## The nearest the mouth comes to the capsule (m); the highest over it a seated head reaches; the furthest out past it toward the
@@ -83,6 +84,8 @@ const MOTION := "round the microphone, within reach"
 ## dead).
 const REACH_EASE := 1.6
 const REACH_OPEN := 1.0
+## How long the eyes take to come to a thing the hands bring up to show, and to leave it once it is taken back (s).
+const LOOK_EASE := 1.2
 const REACH_KNEE := 0.08
 ## How long the opening and the close keep the head near home (s, from the first word and to the last), and how near.
 const OPENING := 30.0
@@ -542,6 +545,7 @@ static func _posed(mouth_in: Vector3, turn_in: float, tilt_in: float, roll_in: f
 		else ahead
 	var to := _wavered(((targets[look_to] as Vector3) - eyes).normalized(), waver) if targets.get(look_to) is Vector3 else ahead
 	look = from.slerp(to, clampf(k, 0.0, 1.0)) if from.dot(to) > -0.999 else to
+	look = _shown_look(plan, t, eyes, look, waver)
 	var p := Pose.new()
 	p.mouth = mouth
 	p.eyes = eyes
@@ -552,6 +556,26 @@ static func _posed(mouth_in: Vector3, turn_in: float, tilt_in: float, roll_in: f
 	p.tilt = tilt
 	p.roll = roll
 	return p
+
+
+## The way the eyes look ([param look], from [param eyes]) at time [param t] of [param plan], turned to a thing the hands hold up
+## to show while they show it (the feel's `shows`): coming to it over [constant LOOK_EASE] as it is brought up, and back after,
+## wavering as a held head does ([param waver]).
+static func _shown_look(plan: Dictionary, t: float, eyes: Vector3, look: Vector3, waver: Basis) -> Vector3:
+	var shows: Variant = (plan.get("feel", {}) as Dictionary).get("shows")
+	if not (shows is Array):
+		return look
+	var targets: Dictionary = plan.get("targets", {})
+	for sp: Variant in shows:
+		var t0 := float((sp as Array)[0])
+		var t1 := float((sp as Array)[1])
+		var at: Variant = targets.get(String((sp as Array)[2]))
+		if t < t0 or t > t1 + LOOK_EASE or not (at is Vector3):
+			continue
+		var k := smoothstep(t0, t0 + LOOK_EASE, t) * (1.0 - smoothstep(t1, t1 + LOOK_EASE, t))
+		var to := _wavered(((at as Vector3) - eyes).normalized(), waver)
+		return look.slerp(to, k) if look.dot(to) > -0.999 else to
+	return look
 
 
 ## The way [param dir] (a unit vector) turned by [param waver] in its own frame.
@@ -576,7 +600,7 @@ static func lane_at(plan: Dictionary, t: float) -> Vector3:
 	return Vector3(pan, clampf(near, -1.0, 1.0), muffle)
 
 
-## [param phrase] performed alone, measured as its designer is told it ([HeadBank], next/studio.md): over [param tries]
+## [param phrase] performed alone, measured as its designer is told it ([HeadBank]): over [param tries]
 ## performances, how many times the voice crosses from ear to ear, its pan's range, how near and how far it comes, how muffled it
 ## gets, how long it lasts, and how much two performances differ. `{crossings, pan_lo, pan_hi, nearest, farthest, muffled,
 ## seconds, differ}`.

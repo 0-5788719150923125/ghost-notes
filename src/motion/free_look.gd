@@ -1,55 +1,55 @@
 extends RefCounted
 class_name FreeLook
 
-## FreeLook - a person looking a paused show over: the show's own eye turned about what it looks at and drawn in or out ([method
-## look_by], a drag and the wheel on the stage, [StageLook]), held while the show stands still; once it plays again the eye eases
-## back to the show's own, slowly ([constant SETTLE]) - never a jump, and the eye's own roll kept all the way ([method eye]). A
-## render never sees it: what is exported is the show's eye.
+## FreeLook - a paused show looked over ([StageLook]): the eye turned about what it looks at and drawn in or out, until a lift
+## breaks it free to be flown, turned where it stands and moved along where it looks. Held while paused; once the show plays it
+## eases back to the show's own ([constant SETTLE]), its roll kept, bound to the camera again. Never rendered.
 
-## How slowly the eye eases back once the show plays (s: the time it takes to come most of a third of the way).
 const SETTLE := 0.9
-## How far ahead of the eye it turns about (m), and the nearest and farthest it is drawn (times as far).
 const PIVOT := 0.9
-const REACH := Vector2(0.25, 12.0)
+const RISE_MOST := 3.0
 
-var yaw := 0.0
-var pitch := 0.0
-var reach := 1.0
+var _orbit := Vector3(0.0, 0.0, 1.0)   # bound to the camera: turned, tipped (rad) and drawn (times as far)
+var _fly := Vector3.ZERO               # flown: turned and tipped where it stands (rad), and z 1 once a lift broke it free
+var _moved := Vector3.ZERO             # ...and moved (m)
+var _ahead := Vector3.FORWARD * PIVOT  # where the eye looked as last shown, as far as it turns about
 
 
-## Turned [param d_yaw] and tipped [param d_pitch] radians more, drawn to [param k] times as far.
-func look_by(d_yaw: float, d_pitch: float, k := 1.0) -> void:
-	yaw = wrapf(yaw + d_yaw, -PI, PI)
-	pitch = clampf(pitch + d_pitch, -1.3, 1.3)
-	reach = clampf(reach * k, REACH.x, REACH.y)
+## Turned, tipped (rad), drawn [param k] times as far (0.25 to 12 in all), lifted [param d_rise] m; flown, drawn is moved.
+func look_by(d_yaw: float, d_pitch: float, k := 1.0, d_rise := 0.0) -> void:
+	if _fly.z == 0.0 and d_rise == 0.0:
+		_orbit = Vector3(wrapf(_orbit.x + d_yaw, -PI, PI), clampf(_orbit.y + d_pitch, -1.3, 1.3), clampf(_orbit.z * k, 0.25, 12))
+		return
+	_fly = Vector3(wrapf(_fly.x + d_yaw, -PI, PI), clampf(_fly.y + d_pitch, -1.3, 1.3), 1.0)
+	_moved += _ahead * (1.0 - k)
+	_moved.y = clampf(_moved.y + d_rise, -RISE_MOST, RISE_MOST)
 
 
 ## Whether the eye is let go of at all.
 func active() -> bool:
-	return absf(yaw) > 1e-4 or absf(pitch) > 1e-4 or absf(reach - 1.0) > 1e-4
+	return _orbit.distance_to(Vector3(0.0, 0.0, 1.0)) > 1e-4 or Vector2(_fly.x, _fly.y).length() > 1e-4 or _moved.length() > 1e-4
 
 
-## Let go of entirely: the show's own eye at once.
+## The show's own eye at once, bound to its camera.
 func reset() -> void:
-	yaw = 0.0
-	pitch = 0.0
-	reach = 1.0
+	_orbit = Vector3(0.0, 0.0, 1.0)
+	_fly = Vector3.ZERO
+	_moved = Vector3.ZERO
 
 
-## The show's eye [param base] as a person turned it: about the point [param pivot_dist] meters ahead of it, turned round the
-## upright and over its own right, drawn in or out along its line. While [param held] (the show standing still) it holds; else it
-## eases back over [param delta] seconds. The base's roll is kept, so the last of the way back joins it without a jump.
+## Eye [param base] turned about [param pivot_dist] m ahead, drawn, flown; held while [param held], else eased back.
 func eye(base: Transform3D, delta: float, held: bool, pivot_dist := PIVOT) -> Transform3D:
 	if not held and active():
 		var k := exp(-maxf(delta, 0.0) / SETTLE)
-		yaw *= k
-		pitch *= k
-		reach = 1.0 + (reach - 1.0) * k
-		if not active():
-			reset()
-	if not active():
-		return base
-	var pivot := base.origin - base.basis.z.normalized() * pivot_dist
-	var right := base.basis.x.normalized()
-	var turn := Basis(Vector3.UP, yaw) * Basis(right, pitch)
-	return Transform3D(turn * base.basis, pivot + turn * (base.origin - pivot) * reach)
+		_orbit = Vector3(_orbit.x * k, _orbit.y * k, 1.0 + (_orbit.z - 1.0) * k)
+		_fly = Vector3(_fly.x * k, _fly.y * k, 0.0)
+		_moved *= k
+	var out := base
+	if active():
+		var pivot := base.origin - base.basis.z.normalized() * pivot_dist
+		var turn := Basis(Vector3.UP, _orbit.x) * Basis(base.basis.x.normalized(), _orbit.y)
+		out = Transform3D(turn * base.basis, pivot + turn * (base.origin - pivot) * _orbit.z)
+		var fly := Basis(Vector3.UP, _fly.x) * Basis(out.basis.x.normalized(), _fly.y)
+		out = Transform3D(fly * out.basis, out.origin + _moved)
+	_ahead = -out.basis.z.normalized() * pivot_dist
+	return out

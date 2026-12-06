@@ -1,7 +1,7 @@
 extends WorkMember
 class_name WorkActs
 
-## WorkActs - the table's own part of its work ([Work], next/table_work.md): a member of the one act engine that joins first, so
+## WorkActs - the table's own part of its work ([Work]): a member of the one act engine that joins first, so
 ## it is told before every other, holding what the table built and works by - the set dresser's working parts ([Motions]: joints,
 ## points, states, what runs all the time, what smokes) and the puppeteer's acts (`acts.json` in the episode) are the engine's;
 ## the members it makes as they are needed are this part's to hold (the physics at the first thing, the painter and the pourer for
@@ -36,7 +36,7 @@ var format: TablePart
 ## What is built on this table ([WorkAssembly]; null where the table has no `assembly`), and what the table wrote of it.
 var assembly: WorkAssembly
 var assembly_spec := {}
-## What is painted here ([WorkPaint], next/painted_surface.md): every part with a `skin`, the designs on
+## What is painted here ([WorkPaint]): every part with a `skin`, the designs on
 ## them (the episode's `skin.json`, as parsed - [member skin_doc]) and the acts that paint them.
 var paint: WorkPaint
 var skin_doc := {}
@@ -44,7 +44,7 @@ var skin_doc := {}
 var tune := {}
 ## ...and the picture the designs were made from (`face_ref.png`; null none) and the surface it is of
 ## (`face.json`'s `on`, "thing/part"): where each operation's paint is still wanted ([PaintLayers]) -
-## never laid itself, every mark a tool's (next/painted_surface.md).
+## never laid itself, every mark a tool's.
 var skin_ref: Image = null
 var skin_ref_on := ""
 ## The episode's folder, where the painter at the table kept what it laid (`paint/elements.json` - [method
@@ -65,7 +65,7 @@ const THROUGH_TOP := 0.002
 
 var _first_drawn := {}        # each part's node as first drawn ([method drawn_report])
 var _spot := Vector3.INF      # the work's spot, once found ([method work_spot])
-## What is in things ([WorkPhysics], next/table_physics.md): the liquids, the grains and the loose things,
+## What is in things ([WorkPhysics]): the liquids, the grains and the loose things,
 ## and the solids they meet - baked over show time from the schedule this keeps.
 var physics: WorkPhysics = null
 ## What rises and bursts over the work ([WorkAir]), a member from when the work is first built.

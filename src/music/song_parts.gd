@@ -1,7 +1,7 @@
 extends RefCounted
 class_name SongParts
 
-## SongParts - what a composed Sound is made of, as rows (next/music.md): its parts ([constant PARTS]: a
+## SongParts - what a composed Sound is made of, as rows: its parts ([constant PARTS]: a
 ## drum kit, a bass, keys, a pad, a guitar, a lead, bells, a voice), the patterns each can play ([constant PATTERNS]),
 ## the progressions its harmony walks ([constant PROGRESSIONS]) and the kinds of section a song has
 ## ([constant SECTIONS]: who plays in each). The composer ([Composer]) reads them; the Sound card offers them.

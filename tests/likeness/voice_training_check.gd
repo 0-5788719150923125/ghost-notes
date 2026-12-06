@@ -1,6 +1,6 @@
 extends "res://tests/probe_case.gd"
 
-## voice_training_check - the Voice training card (next/likeness.md): a person whose voice is all that is
+## voice_training_check - the Voice training card: a person whose voice is all that is
 ## learned of them, from their own recordings, and the note reading in it.
 ##
 ##   tests/run_boot_probe.sh tests/likeness/voice_training_check.gd 300

@@ -7,7 +7,7 @@ class_name ReadingPlan
 ## how long it is; the scrub bar's estimate of where each sentence starts; and, once a chunk is made, its words
 ## timed from the spans the host hands back.
 ##
-## A function of what it is handed (next/structure.md, step 17): the text, the title announced first and what is
+## A function of what it is handed: the text, the title announced first and what is
 ## asked go in, and the plan comes out, so the live window, the scrub, the audition and the export plan the same
 ## words the same way and none can disturb another.
 ##

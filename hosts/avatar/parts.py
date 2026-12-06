@@ -1,5 +1,5 @@
 """parts.py - the face's parts: the eyes, the brows and the mouth, each its own scores, its own points of
-MediaPipe's face mesh and how far round them it reaches (next/likeness.md, "The sixth pass").
+MediaPipe's face mesh and how far round them it reaches.
 
 MediaPipe's 52 scores are tied together in footage (a glance aside comes with the head turned to a lit screen, a
 wide mouth with the brows raised), so a basis fitted over every score has a glance move the cheeks and the jaw,

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Hands
 
-## Hands - how a hand moves a thing (next/table_physics.md). Nobody is in the chair, but what moves moves as if held. Every move
+## Hands - how a hand moves a thing. Nobody is in the chair, but what moves moves as if held. Every move
 ## [WorkActs] plays is shaped here, from what the study of reaching has measured, each with a share of its own drawn from its
 ## act's seed - no two alike, every one a function of its act's time:
 ##

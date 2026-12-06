@@ -1,7 +1,7 @@
 extends "res://tests/probe_case.gd"
 
 ## A sound round a scene refined, and its versions ([EnvironmentSoundDesign], [EnvironmentSoundTools], [KeptVersions],
-## [SoundMeasure], the Tone of [Soundscape]; next/environment.md), with no agent and no renderer.
+## [SoundMeasure], the Tone of [Soundscape]), with no agent and no renderer.
 ##
 ##   tests/run_boot_probe.sh tests/world/environment_refine_check.gd 300
 ##

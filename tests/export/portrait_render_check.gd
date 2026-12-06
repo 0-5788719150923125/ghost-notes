@@ -1,6 +1,6 @@
 extends Node
 
-## portrait_render_check - one small real render, read back (next/notes.md step 10). The exporter records the viewport inside
+## portrait_render_check - one small real render, read back. The exporter records the viewport inside
 ## a small window; under the project's `expand` aspect window and viewport are independent only while the two have one shape,
 ## so a 1080x1920 render in a 480x270 window lays the show out in a 3413x1920 view and Movie Maker records its middle 1080.
 ## The file's size cannot see this; what was laid out has to be compared with what was kept.

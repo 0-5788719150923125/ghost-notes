@@ -1,6 +1,6 @@
 extends "res://tests/unit_ok_case.gd"
 
-## song_code_unit - a composed Sound's settings as one code and back ([SongCode], [BlockCode]; next/music.md). No
+## song_code_unit - a composed Sound's settings as one code and back ([SongCode], [BlockCode]). No
 ## renderer.
 ##
 ##   a unit of tests/music/music_units_check.gd (`-- --only=song_code_unit`)

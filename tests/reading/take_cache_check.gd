@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## take_cache_check - every sentence the voice has said, kept, by what it said and how ([TakeCache]; next/editing.md step 3).
+## take_cache_check - every sentence the voice has said, kept, by what it said and how ([TakeCache]).
 ##
 ##   godot --headless --path . --script res://tests/reading/take_cache_check.gd
 ##

@@ -115,7 +115,7 @@ var take_db := 0.0:
 		if _player != null:
 			_player.volume_db = v
 
-## The conductor (next/notes.md): whatever plays the show's audio when it is not a
+## The conductor: whatever plays the show's audio when it is not a
 ## plain file (a live reading), and so whatever the transport's play, pause, stop and
 ## rail drive. One at a time, registered by its owner ([method conduct]), released by it ([method
 ## release_conductor]), and forgotten once the owner is freed.
@@ -582,7 +582,7 @@ func stream_paused() -> bool:
 	return paused
 
 
-# --- the conductor and the transport (next/notes.md) ---------------------
+# --- the conductor and the transport ---------------------
 
 ## Register [param owner] as what the transport drives, with [param hooks] (see `_conductor`). Replaces
 ## any other: there is one clock.

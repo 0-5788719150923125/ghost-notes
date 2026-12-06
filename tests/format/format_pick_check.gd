@@ -28,7 +28,7 @@ func _run() -> void:
 	var ed := ReadingPanel.new()
 	add_child(ed)
 	await get_tree().process_frame
-	# The format is a card (next/notes.md step 5): its controls, and the rows that follow the format - the card's
+	# The format is a card: its controls, and the rows that follow the format - the card's
 	# and the panel's own (the Ink) - asked of both
 	var pic: FormatCard = ed._block_cards.get("format")
 	var rows := {}
@@ -176,7 +176,7 @@ func _run() -> void:
 		print("format_pick_check: at the desk, its desk's rows keep its things in the block's parts (its light is the Environment's: a mood there is dropped); at the table none; a pick opens the note again")
 	at_desk.free()
 	at_its_table.free()
-	# A table show in portrait (TikTok, next/cards.md): its table takes the frame, its block keeps it and gives it back; a
+	# A table show in portrait (TikTok): its table takes the frame, its block keeps it and gives it back; a
 	# landscape one writes none, so every other table show's block stays as it was. The control: the desk has no portrait frame.
 	var frame_was := Director.frame
 	var tall := FormatCard.new({"reading": true, "provides": episodic, "blocks": {"format": {"use": "table"}}})

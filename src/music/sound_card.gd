@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name SoundCard
 
-## SoundCard - the note's Sound (next/music.md): what the show is timed by and heard with. ITS SONGS ARE A LIST, never a
+## SoundCard - the note's Sound: what the show is timed by and heard with. ITS SONGS ARE A LIST, never a
 ## source picked from a mode list: each song an entry of its own kind ([constant KINDS]: a song from a file, a song COMPOSED
 ## for the note, another note's song), "+ Add a song" offering those kinds, and no song an empty list. WHICH SOUND TIMES THE
 ## NOTE IS WORKED OUT FROM WHAT IS ATTACHED: with nothing else to time it (a Voice reading it, [method clock_elsewhere]) the
@@ -20,7 +20,7 @@ class_name SoundCard
 ## step). THE SONG'S CODE is every setting at once ([SongCode]): it changes as anything on the card does, and a code entered there
 ## brings that song's settings back. EVERY PART IS USED IN THE SECTIONS IT IS GIVEN: a toggle a section of the song on its entry
 ## (a voice's, a section of the words), dimmed while the line-ups and the roll choose, set once one is pressed. A SONG HAS UP TO
-## FOUR VOICES (next/music.md), each an entry of its own: what it sings (the tune, or a harmony to it) and who sings - a voice
+## FOUR VOICES, each an entry of its own: what it sings (the tune, or a harmony to it) and who sings - a voice
 ## kept in the library, designed on a Voice card with its Tone and how it sings in its Lab, or one of Kokoro's readers
 ## ([Singers]); the card keeps no voice of its own. The first voice's Melody is how the tune is made. A ROLL DRAWS EVERY SETTING
 ## ([method Composer.rolled]): the song's Roll leaves only the reference, the parts, what is muted and where the words are pinned;

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name HeadMarks
 
-## HeadMarks - the speaker's head as a script and a take have it (next/studio.md): the phrases the script calls (`<!-- head: NAME
+## HeadMarks - the speaker's head as a script and a take have it: the phrases the script calls (`<!-- head: NAME
 ## -->`, a phrase of the show's bank, [HeadBank]), each timed at the word after it as the take says it - the script's spoken words
 ## matched to the take's own by the follower the Studio reads with ([ReadingFollower]) - and the head performed on the take's
 ## words from them and the bank ([method plan], [HeadPlan]). The take's voice is placed by it ([method lane], [VoiceFX] `place`)
@@ -106,6 +106,7 @@ static func plan(body: String, words: Array, bank: Array, targets := {}, feel :=
 	if feel.get("hands") is Dictionary:
 		how = feel.duplicate()
 		how["near"] = near(body, words, feel["hands"])
+		how["shows"] = shows(body, words, feel["hands"])
 	return HeadPlan.make(timed(body, words), words, bank, SEED, targets, -1.0, how, whole(body, words))
 
 
@@ -154,6 +155,39 @@ static func near(body: String, words: Array, hands: Dictionary) -> Array:
 			# (its end not heard yet: as far as the words go)
 			t1 = float((words[words.size() - 1] as Dictionary)["t1"])
 		out.append([t0 - REACH_LEAD, t1, float((row as Dictionary)["reach"])])
+	return out
+
+
+## Where the hands of [param hands] bring a thing out to hold up in view (its row's kind `held`: a piece), as [param body]'s acts go
+## on and [param words] time them: `[[t0, t1, thing], ...]` - from the act's first word to the word it ends at (its seconds, or on
+## to the end), the thing's key the name of its place among the plan's targets ([method HeadPlan._shown_look]). An act whose first
+## word is not heard yet is left out.
+static func shows(body: String, words: Array, hands: Dictionary) -> Array:
+	var acts := _acts_of(body, hands)
+	if acts.is_empty():
+		return []
+	var f := ReadingFollower.new()
+	f.reset(read(body)["spoken"])
+	f.extend(words)
+	var n := f.said0.size()
+	var things: Dictionary = hands.get("things", {})
+	var out: Array = []
+	for a: Variant in acts:
+		var thing := String((a as Dictionary)["thing"])
+		var row: Variant = things.get(thing)
+		if not (row is Dictionary) or String((row as Dictionary).get("kind", "")) != "held":
+			continue
+		var k := int((a as Dictionary)["after"])
+		if k >= n or f.said0[k] == ReadingFollower.NO_TIME:
+			continue
+		var t0 := f.said0[k]
+		var t1 := float((words[words.size() - 1] as Dictionary)["t1"])
+		var e := int((a as Dictionary).get("end", -1))
+		if e >= 0 and e < n and f.said0[e] != ReadingFollower.NO_TIME:
+			t1 = f.said0[e]
+		elif e < 0 and String((a as Dictionary).get("ends", "")) == "secs":
+			t1 = t0 + float((a as Dictionary)["secs"])
+		out.append([t0, t1, thing])
 	return out
 
 

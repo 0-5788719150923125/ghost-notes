@@ -1,6 +1,6 @@
 extends "res://tests/unit_ok_case.gd"
 
-## reading_timeline_unit - a note's words as a timeline ([ReadingTimeline]; next/editing.md step 12).
+## reading_timeline_unit - a note's words as a timeline ([ReadingTimeline]).
 ##
 ##   a unit of tests/reading/reading_units_check.gd (`-- --only=reading_timeline_unit`)
 ##

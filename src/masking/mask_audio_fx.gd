@@ -10,7 +10,7 @@ class_name MaskAudioFx
 ##
 ## Chain order: EQ (shape the tone), COMPRESSOR (even it out), DELAY (echoes of the result), REVERB (the room, last).
 ##
-## A part of the editor, cut along its banners (next/structure.md): it holds the bus and its effects, and reads the
+## A part of the editor, cut along its banners: it holds the bus and its effects, and reads the
 ## editor's audio player through `editor`.
 
 ## The [MaskEditor] this is a part of: everything read through it is something this part is handed.

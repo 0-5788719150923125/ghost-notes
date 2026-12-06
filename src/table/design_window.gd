@@ -1,7 +1,7 @@
 extends Window
 class_name DesignWindow
 
-## DesignWindow - a painted design's elements as rows (next/editing.md step 4): reorder, move to a beat, re-time, remove.
+## DesignWindow - a painted design's elements as rows: reorder, move to a beat, re-time, remove.
 ##
 ## Each element of each design (`skin.json`, [Skins]) is a line - its id, the layer it lays, the tool and how, the pot, its place
 ## among the rest (up, down) and remove - over what may change of it, drawn by the one form: the beat it is laid in and the

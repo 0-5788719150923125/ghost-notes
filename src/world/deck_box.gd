@@ -5,7 +5,7 @@ class_name DeckBox
 ## unseen cards filed in it in uneven piles or on edge (the drawn ones on top), the small things kept with them, and
 ## the cards a search lifts or draws part of the way up.
 ##
-## A part of the table, cut along its banners (next/structure.md): it builds the box once per episode and holds what it
+## A part of the table, cut along its banners: it builds the box once per episode and holds what it
 ## built - [member box] (its node, its inside, where each card is filed, where a search looks), [member file],
 ## [member searched] - which the poses read through the format's `_box_part`; everything else it reads through `format`.
 

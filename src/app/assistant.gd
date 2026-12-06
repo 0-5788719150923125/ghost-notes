@@ -1033,7 +1033,7 @@ var _backend_row: Control           # the row, measured by _resize_panel
 var _backend_pick: OptionButton
 
 
-## The picker lives in this panel, its only user (next/notes.md): a --mask-edit Masking session has no
+## The picker lives in this panel, its only user: a --mask-edit Masking session has no
 ## home screen to reach it from.
 func _build_backend_pick(parent: Control) -> void:
 	_pick = AgentPick.assistant(ASSIST_TIP)

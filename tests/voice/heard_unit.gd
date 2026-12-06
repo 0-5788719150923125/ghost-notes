@@ -1,7 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## Test for A voice heard through something ([constant Manuscript.HEARD], [constant VoiceFX.HEARD]; next/dispatch.md,
-## the user's dispatch desk: every voice but the room's "comes through a phone"):
+## Test for A voice heard through something ([constant Manuscript.HEARD], [constant VoiceFX.HEARD]):
 ##
 ## - THE BAND: through a phone a 100 Hz tone (a man's fundamental) is taken far down and a 1 kHz tone passes; a phone
 ##   lying on the desk is quieter than one at the ear, and a voice through somebody else's phone quieter still;

@@ -279,7 +279,7 @@ static func schedule(sequence: Array, sensitivity: float, unauthored: float) -> 
 	return {"starts": starts, "lengths": lengths, "end": acc}
 
 
-## How long the storyboard [param board] (its loaded form) plays with no sound (a silent note, next/cartoon.md): its entries'
+## How long the storyboard [param board] (its loaded form) plays with no sound (a silent note): its entries'
 ## holds end to end, one timed by the music counted as [method schedule] counts it.
 static func silent_length(board: Dictionary) -> float:
 	var sens := float(board.get("sensitivity", -1.0))

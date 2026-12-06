@@ -21,7 +21,7 @@ extends Node
 ##   there keeps it with both versions (the Dex then has one jug, the seen one says so, the view says Kept), and its rows have no
 ##   Keep; using a seen prop for a desk's part holds it as a draft too, never kept; stepping back shows the first; the version
 ##   shown when the view is left (closed, or opened on another prop) is the prop - only opened and closed, nothing changes (the
-##   control). There is no button for it. The Dispatch desk's terminal offers Refine (next/library.md); the control, a prop with
+##   control). There is no button for it. The Dispatch desk's terminal offers Refine; the control, a prop with
 ##   no parts, offers none.
 ## - Named: a draft that gives a name and a line puts them on its version, the prop keeping its own until that version is used;
 ##   used, the prop takes them, its folder moves, and its former name still finds it (a desk choosing it by that name); the first

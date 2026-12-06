@@ -1,6 +1,6 @@
 extends "res://tests/probe_case.gd"
 
-## timeline_dock_check - any show's timeline, docked ([TimelineDock]; next/editing.md).
+## timeline_dock_check - any show's timeline, docked ([TimelineDock]).
 ##
 ##   tests/run_boot_probe.sh tests/timeline/timeline_dock_check.gd 60
 ##

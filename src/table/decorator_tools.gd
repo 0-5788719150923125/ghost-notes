@@ -1,7 +1,7 @@
 extends AgentToolset
 class_name DecoratorTools
 
-## DecoratorTools - the decorator's tools (next/painted_surface.md): what is painted at the table this episode, designed as
+## DecoratorTools - the decorator's tools: what is painted at the table this episode, designed as
 ## elements on the surface it goes on - written, seen there, and handed in. Served over ghost's MCP server ([AgentTools]) to a
 ## writer that takes tools; one that cannot hands the design in in one reply ([TableProducer]).
 ##

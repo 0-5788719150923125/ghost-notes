@@ -10,11 +10,11 @@ extends Node
 ## what the note's episode registers as the card opens it ([method EpisodeCard._open_episode] - the test never registers any
 ## itself): an episode with nothing made, or a reading, lists the table's own alone, with no follow rows and nothing to add, and
 ## its Sway set there keeps the game's cameras as they stood; an episode whose plan plays a game lists the game's four cuts too,
-## drawn as any setting is while the note has none of its own, with "+ Add", its own never taken off; a plan made for a game after the episode
-## opened lists them as soon as the card reads it; a camera moved at the desk is kept beside the note's table cameras, which stay
-## as they were. Controls: the game's plan written but its episode not yet opened lists the table's own alone (nothing registered,
-## nothing listed); opening a reading's episode after it takes the game's cameras off again; a format with no cameras shows no
-## list at all.
+## drawn as any setting is while the note has none of its own, with "+ Add", its own never taken off; a plan made for a game
+## after the episode opened lists them as soon as the card reads it; a camera moved at the desk is kept beside the note's table
+## cameras, which stay as they were. Controls: the game's plan written but its episode not yet opened lists the table's own
+## alone (nothing registered, nothing listed); opening a reading's episode after it takes the game's cameras off again; a format
+## with no cameras shows no list at all.
 
 const ROOT := "user://camera_card_check"
 const GAME := ["At the table", "Dice", "Marching", "Their seat", "Drifting"]

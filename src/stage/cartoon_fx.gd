@@ -1,7 +1,7 @@
 extends Node2D
 class_name CartoonFx
 
-## CartoonFx - the marks a cartoon draws over its puppets (next/cartoon.md): a star burst where a blow lands, dizzy stars round a
+## CartoonFx - the marks a cartoon draws over its puppets: a star burst where a blow lands, dizzy stars round a
 ## head, dust kicked up at the feet, sweat flying, an alarm over a head, speed lines behind a runner. Flat color inked black, as
 ## the drawings are. One node over a stage's puppets ([method of]), stepped on the stage's clock ([method step]) - each mark lives
 ## a moment and goes; one that follows a puppet ([member PuppetBody]) is drawn where that puppet's bone is now.

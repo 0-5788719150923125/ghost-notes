@@ -64,7 +64,7 @@ func _may_run(args: PackedStringArray) -> bool:
 	var st := get_node_or_null("/root/Settings")
 	if st != null and bool(st.call(&"is_read_only")):
 		return false
-	# The phone shell downloads nothing (next/notes.md step 11), on a phone or under --handheld
+	# The phone shell downloads nothing, on a phone or under --handheld
 	var boot := get_node_or_null("/root/Boot")
 	if boot != null and bool(boot.call(&"handheld")):
 		return false

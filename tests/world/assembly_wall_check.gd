@@ -1,7 +1,7 @@
 extends "res://tests/check_case.gd"
 
 ## assembly_wall_check: what is in a vessel stays in it, and what falls is still there ([method AssemblyWorld.add_vessel],
-## [AssemblyBake]; next/assembly.md). assembly_bake_check's own wall test looks at where a piece's origin
+## [AssemblyBake]). assembly_bake_check's own wall test looks at where a piece's origin
 ## goes, and an 8x8 plate standing 2.5 mm into a 3 mm wall has its origin well inside: this one looks at its corners.
 ##
 ## - A vessel's inside is measured: by rays, from its own surface, against what the profile says.

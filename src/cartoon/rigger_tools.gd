@@ -1,7 +1,7 @@
 extends AgentToolset
 class_name RiggerTools
 
-## RiggerTools - the rigger's tools (next/cartoon.md, rules/cartoon/rigger.yaml): a drawing cut off its paper, its skeleton, jaw,
+## RiggerTools - the rigger's tools: a drawing cut off its paper, its skeleton, jaw,
 ## eyes and parts built into a puppet, each answered with the picture the puppet host draws of it, and the puppet handed in.
 ## Served over ghost's MCP server ([AgentTools]) to a writer that takes tools.
 ##
@@ -13,7 +13,7 @@ class_name RiggerTools
 const RULES := "cartoon/rigger"
 const VENV := "user://puppet_venv"
 const HOST := "res://hosts/puppet/rig.py"
-## The longest one host run may take (s).
+## The longest one host run may take (s), unless its caller gives it longer for its work ([method host]'s `most`).
 const RUN_MOST := 180.0
 
 const TOOLS := {
@@ -130,9 +130,9 @@ func _run(step: String, spec: Dictionary, look: String) -> Dictionary:
 	return {"text": text, "images": images}
 
 
-## The puppet host's [param step] (cut, build) run on [param spec] (JSON, written in [param dir]), waited for frame by frame: what
-## it answered (`done.json`: `{ok, ...}` or `{ok: false, error}`).
-static func host(step: String, spec: Dictionary, dir: String) -> Dictionary:
+## The puppet host's [param step] (cut, build) run on [param spec] (JSON, written in [param dir]), waited for frame by frame for
+## at most [param most] seconds: what it answered (`done.json`: `{ok, ...}` or `{ok: false, error}`).
+static func host(step: String, spec: Dictionary, dir: String, most := RUN_MOST) -> Dictionary:
 	DirAccess.make_dir_recursive_absolute(dir)
 	if python.is_empty() and not Provision.ensure("puppet_venv"):
 		return {"ok": false,
@@ -154,9 +154,9 @@ static func host(step: String, spec: Dictionary, dir: String) -> Dictionary:
 	var tree := Engine.get_main_loop() as SceneTree
 	var t0 := Time.get_ticks_msec()
 	while Subprocess.alive(pid):
-		if Time.get_ticks_msec() - t0 > int(RUN_MOST * 1000.0):
+		if Time.get_ticks_msec() - t0 > int(most * 1000.0):
 			Subprocess.stop(pid)
-			return {"ok": false, "error": RiggerTools._host_error("overdue", {"most": int(RUN_MOST)})}
+			return {"ok": false, "error": RiggerTools._host_error("overdue", {"most": int(most)})}
 		await tree.process_frame
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(done)) if FileAccess.file_exists(done) else null
 	return got if got is Dictionary \

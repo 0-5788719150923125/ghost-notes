@@ -10,7 +10,7 @@ extends "res://tests/check_case.gd"
 ## script is only the readings put together. And only when that work exists (the control: the same row, on an episode with nothing
 ## made after it, asks nothing). A ⟳ only what can start: one whose inputs are not made is not offered, saying so. While the
 ## episode is being made other ⟳ buttons accept queued requests; an active or queued step takes no duplicate. Pressed and
-## answered, no file goes (next/editing.md step 1): the step is made again over what stands, and what was made from it goes stale
+## answered, no file goes: the step is made again over what stands, and what was made from it goes stale
 ## (the control: invalidate, which moves them a version back, out of place). A made row carries a lock, and locked it is kept.
 ## Generate includes stale unlocked outputs even when every file exists; Script's lock remains available without a ⟳. An unused
 ## optional Voice recording leaves a completed 15-step tally at 15/15; requested and saved recordings count normally. A take being
@@ -183,7 +183,7 @@ func _check() -> void:
 	(lock_b as Button).pressed.emit()
 	_ok(_ep.kept("say:1"), "pressed, the step is kept")
 
-	# ✎ on a row (next/editing.md step 4): what it made, changed by hand, kept as a hand's version
+	# ✎ on a row: what it made, changed by hand, kept as a hand's version
 	_pipe.call("refresh")
 	_ok(_row("script").get("edit") is Button and _row("say:intro").get("edit") is Button
 		and _row("plan").get("edit") is Button and _row("image:surface").get("edit") is Button,
@@ -218,7 +218,7 @@ func _check() -> void:
 	_ok(w.apply().is_empty() and String((_ep.read_json("plan") as Dictionary)["episode_title"]) == "Retitled by hand"
 		and _ep.kept("plan"),
 		"the plan's ✎: its JSON taken back, kept")
-	# A part by hand, not made yet (next/editing.md step 8): its row waits for you, with its ✎
+	# A part by hand, not made yet: its row waits for you, with its ✎
 	Files.remove(_ep.file_of("image:backdrop"))
 	_ep.set_by_hand("image:backdrop", true)
 	_pipe.call("refresh")

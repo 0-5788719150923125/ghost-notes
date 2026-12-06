@@ -50,7 +50,7 @@ const QUALITIES := [
 	{"label": "4K · 60 fps  (UHD, full resolution)", "w": 3840, "h": 2160, "fps": 60, "tag": "4k", "ss": 1.0},
 ]
 const DEFAULT_QUALITY := 1
-## The portrait presets, the landscape ones turned (next/notes.md step 10). No 4K portrait: Shorts stop at 1080p and
+## The portrait presets, the landscape ones turned. No 4K portrait: Shorts stop at 1080p and
 ## Instagram at 1920 pixels wide.
 const PORTRAIT_QUALITIES := [
 	{"label": "720 x 1280 · 30 fps  (portrait: Shorts, Reels, TikTok)", "w": 720, "h": 1280, "fps": 30, "tag": "720p-portrait",
@@ -319,7 +319,7 @@ func _build_ui() -> void:
 	for i in QUALITIES.size():
 		_quality_menu.add_item(QUALITIES[i].label, i)
 	_quality_menu.add_separator()
-	# a stretch of an earlier export rendered again (next/editing.md step 13; [Stitch])
+	# a stretch of an earlier export rendered again ([Stitch])
 	_quality_menu.add_item("A stretch again, into an earlier export…", STRETCH_ID)
 	_quality_menu.set_item_tooltip(_quality_menu.get_item_index(STRETCH_ID),
 		"Render only a stretch of an export you made before - a late fix - and put it back in its place: the rest of the\n"
@@ -577,7 +577,7 @@ func _tick_transcode(dt: float) -> void:
 		push_warning("ghost export: transcode failed; kept AVI at " + _avi)
 
 
-# --- a stretch again ([Stitch]; next/editing.md step 13) ------------------------------------------------------------------
+# --- a stretch again ([Stitch]) ------------------------------------------------------------------
 
 func _build_stretch_dialog() -> void:
 	_stretch_dialog = ConfirmationDialog.new()
@@ -1772,7 +1772,7 @@ func _label_qualities() -> void:
 
 ## The OS window an export records in, and the override's stretch: a window shaped like the frame. Under the project's
 ## `expand` aspect Godot widens the viewport to the window's shape, so a 1080x1920 render in a 480x270 window would lose the
-## edges of the picture (next/notes.md). A portrait or standard override shapes the window like the frame and
+## edges of the picture. A portrait or standard override shapes the window like the frame and
 ## says `aspect="keep"`; a landscape one is written plainly.
 static func override_text(w: int, h: int) -> String:
 	var wide := w * 9 == h * 16

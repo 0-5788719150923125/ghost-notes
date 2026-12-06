@@ -4,7 +4,7 @@
     run.py <spec.json>                      the host: runs the code, writes the answer to spec["out"]
     run.py --inner <code.py> <kept.json>    inside the sandbox: runs the code, with keep()
 
-The work shown is the work done (next/desk.md): a claim about a model, a simulation or data is settled by code
+The work shown is the work done: a claim about a model, a simulation or data is settled by code
 that really ran, and a drawing on the pad plots the numbers that code kept, never numbers an agent typed. A table
 show's solver hands its code to the `run` tool (SolverTools); this runs it.
 

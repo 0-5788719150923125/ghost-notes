@@ -1,6 +1,6 @@
 # A SOUND ROUND THE SCENE, REFINED - an element of a note's Environment that is heard (the wind, rain, a fire, a stream, the sea,
 # insects, a creature, the ride), changed by a designer as the author asks (EnvironmentSoundDesign, EnvironmentSoundTools,
-# WriterChat; next/environment.md). The app synthesizes it from its properties alone; the designer changes them, HEARS the result as
+# WriterChat). The app synthesizes it from its properties alone; the designer changes them, HEARS the result as
 # numbers, and changes them again until the sound is what the author asked for. Each turn that changes it is a new version.
 #
 # THE SYSTEM PROMPT IS FIXED FOR THE CONVERSATION (a CLI resuming its session sends it as first sent): what kind of sound it is,

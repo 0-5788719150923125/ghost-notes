@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name PopupRows
 
-## PopupRows - the pop-up book's own rows on the Format card ([PopupPart]; next/reading_formats.md): the Letter's desk rows
+## PopupRows - the pop-up book's own rows on the Format card ([PopupPart]): the Letter's desk rows
 ## ([DeskRows], [FormatDesk]: which desk by number and the index cards' words; what is on it ticked on the Props card,
 ## [DeskProps]), kept on the Format card's generic rows and carried to the book in the reading's document (`parts`), beside the
 ## note's pop-up design ([PopupDesign], `popup`). It hands the reading the walk that rests the voice for the book ([PopupWalk]),

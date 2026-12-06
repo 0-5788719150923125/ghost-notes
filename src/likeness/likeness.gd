@@ -1,7 +1,7 @@
 extends FormatPart
 class_name LikenessPart
 
-## LikenessPart - an actor reads the note, in their own room (next/likeness.md): one still of them
+## LikenessPart - an actor reads the note, in their own room: one still of them
 ## and a model of how they move - their head's own motion, blinks, and mouths for the voice's sounds ([LikenessPlan]).
 ## Every pixel of them is a real pixel of theirs, bent; no footage plays, so no hand, prop or jump cut is seen.
 ##
@@ -82,7 +82,7 @@ var _mask_eyes: ImageTexture = null
 ## full frame, both decoded once. Its files' times are in it, so a set made again is loaded again.
 var _loaded := ""
 var _placeholder: GhostScene
-## Them as splats (the note's renderer "gaussian": [SplatHead], next/likeness.md): their head and body
+## Them as splats (the note's renderer "gaussian": [SplatHead]): their head and body
 ## over the avatar's own learned room, under what stands before them - the avatar as the Fit step left it (`fit`), its
 ## body fitted to one still, which is the one played; the still's 2D layer is not drawn.
 var _renderer := "2d"

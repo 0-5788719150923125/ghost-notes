@@ -7,7 +7,7 @@ class_name ScreenPlays
 ##
 ## A note plays as its own show is made: its song as it stands ([NoteSong]: the file it plays, or its composed mix made again
 ## first where the song has changed since it was made or it was never made) - or silent, timed by its
-## storyboard, where it has no sound (a cartoon, next/cartoon.md) - its words as its Look shows them (the credits where it names
+## storyboard, where it has no sound (a cartoon) - its words as its Look shows them (the credits where it names
 ## none), heard through that song's bake ([SpectrumBake], taken by the bake runner once, where it has none, as an export takes
 ## it), in its format (one that plays scenes: Auto, Full frame, Comic), walking its storyboard where it keeps one. A video file
 ## has its size, rate and length probed and its sound taken out into a WAV, once, kept under `user://screen_films/`. Both are

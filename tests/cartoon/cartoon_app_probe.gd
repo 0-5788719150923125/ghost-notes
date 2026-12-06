@@ -1,6 +1,6 @@
 extends Node
 
-## cartoon_app_probe - a cartoon note as the app opens it (next/cartoon.md): opened on main the way a click opens it, its Cartoon
+## cartoon_app_probe - a cartoon note as the app opens it: opened on main the way a click opens it, its Cartoon
 ## card and Pipeline rows built in the panel, its show timed by its silent track (as long as its storyboard), and the window
 ## photographed a few seconds after Play. In roots of its own (notes, their folders); the puppets and sets are read from the
 ## library, never written. For looking; nothing is held.

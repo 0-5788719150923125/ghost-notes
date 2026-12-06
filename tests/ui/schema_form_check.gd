@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## schema_form_check - a form's controls ([SchemaForm]; next/editing.md step 5).
+## schema_form_check - a form's controls ([SchemaForm]).
 ##
 ##   godot --headless --path . --script res://tests/ui/schema_form_check.gd
 ##
@@ -106,7 +106,8 @@ func _run() -> void:
 	var own := {"type": "number", "label": "Seconds", "min": 0.5, "max": 9.0, "default": 1.0}
 	_ok(DataPath.same(SchemaForm.normalize(own), own), "the control: a row already in the shape is left as it is")
 	form.show_fields(shapes, {})
-	_ok(form.find_children("*", "CheckBox", true, false).size() == 1 and form.find_children("*", "HSlider", true, false).size()
+	_ok(form.find_children("*", "Button", true, false).filter(func(b: Node) -> bool: return (b as Button).has_meta(&"toggle_words")
+		).size() == 1 and form.find_children("*", "HSlider", true, false).size()
 		== 2
 		and form.find_children("*", "OptionButton", true, false).size() == 1,
 			"drawn by each type's control: a switch, two sliders, a pick")

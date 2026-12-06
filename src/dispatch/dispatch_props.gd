@@ -1,7 +1,7 @@
 extends PropSection
 class_name DispatchProps
 
-## DispatchProps - the Dispatch desk's things as props ([DispatchSet], next/library.md): on a note's Props card, an entry for
+## DispatchProps - the Dispatch desk's things as props ([DispatchSet]): on a note's Props card, an entry for
 ## every thing the desk works - the terminal, the phones, the radar, the mug... - each a role any make can play ([PropMakes]):
 ## Choose… opens the Dex on its makes ([MakeShelf]), Desk's own puts the desk's back, Keep puts the one on the desk in the
 ## library, and its picture opens it in 3D, where it is refined into versions the desk follows ([method refined]). A spare thing's
@@ -236,7 +236,7 @@ func lit() -> Array:
 		var p := prop_of("role:" + String(role))
 		if not p.is_empty() and Props.has_light((p["thing"] as Dictionary).get("parts", [])):
 			out.append({"key": String(role), "row": "role:" + String(role),
-				"name": String((PropMakes.ROLES[role] as Dictionary)["label"])})
+				"name": PropMakes.name_of(String(role), _choice(String(role)))})
 	_lit_key = key
 	_lit = out
 	return out

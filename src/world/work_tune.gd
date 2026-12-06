@@ -1,7 +1,7 @@
 extends RefCounted
 class_name WorkTune
 
-## WorkTune - the numbers a person has judged of the work's hands, as rows (next/editing.md step 11): a constant named and
+## WorkTune - the numbers a person has judged of the work's hands, as rows: a constant named and
 ## bounded, its default the value that proved right, told per show in its `table:` block
 ## (`tune: {slow_most: 3}`) and read by the work as it is built ([WorkActs], [WorkPaint]). Each row
 ## names the laws whose motion it paces, so a show is offered only the numbers its acts use. A value

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The test of what is in things ([ShapeField], [Vessel], [Particles], [WorkPhysics]; next/table_physics.md), with no
+## The test of what is in things ([ShapeField], [Vessel], [Particles], [WorkPhysics]), with no
 ## renderer.
 ##
 ##   timeout 600 godot --headless --path . --script res://tests/world/physics_check.gd [-- --only=_jars_apart,_sheet_lies]
@@ -3731,7 +3731,7 @@ func _pours_loose() -> bool:
 	return true
 
 
-## The world is the table's (next/table_work.md): every free part and every thing that may be moved is a body as built, whatever
+## The world is the table's: every free part and every thing that may be moved is a body as built, whatever
 ## the acts are - dormant until a hand takes it up or what holds it moves, exactly the solid it was before it was a body - so a
 ## new act that moves something new is baked from where it begins, never from the show's start. The control: the first act moved
 ## bakes again from its own start.

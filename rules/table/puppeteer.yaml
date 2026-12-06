@@ -1,6 +1,6 @@
 # THE PUPPETEER - what it is told (TablePrompts.puppeteer fills it in; src/core/rules.gd says how a rules file
-# reads). Once the table is set and the cards are drawn, it blocks the WORK the producer planned
-# (next/table_work.md): which things move, by what laws, for how long, beat by beat - the reader then says
+# reads). Once the table is set and the cards are drawn, it blocks the WORK the producer planned:
+# which things move, by what laws, for how long, beat by beat - the reader then says
 # what is done as it is done. Named for object theater, where a puppeteer moves everyday things with hands
 # the audience is not meant to see. The user, 2026-10-25: "I want to build a system that is flexible enough
 # to allow agents to do this for themselves" - so no kind of work is named here: the brief says what it is,
@@ -61,7 +61,7 @@ prompt:
   - when: "!tools"
     include: in_one_reply
 
-# DRAWINGS ON A PAGE (Proof's pad, at the table since 2026-11-11 - next/desk.md): a `write`'s `draw` is an SVG the pen draws
+# DRAWINGS ON A PAGE (Proof's pad, at the table since 2026-11-11): a `write`'s `draw` is an SVG the pen draws
 # (hosts/math/figure.py reads it), its labels set by TeX. A GRAPH IS COMPUTED, never guessed: a curve is a <plot> of its
 # expression, and numbers a run computed are a series it kept, drawn by its name (`data`).
 drawings:
@@ -112,7 +112,7 @@ drawings:
       function. A drawing takes the pen far longer than a line of words - every number on its axes
       and every label is written by hand - so give its act the seconds a hand takes.
 
-# THE WORK, AS IT WAS REALLY DONE (table/solver.worked; next/desk.md): where the plan fixed a problem, the puppeteer writes the
+# THE WORK, AS IT WAS REALLY DONE (table/solver.worked): where the plan fixed a problem, the puppeteer writes the
 # work at the table from the solver's notebook - never work of its own - and the reader says each line as it is written
 worked:
   - include: table/solver.worked
@@ -136,7 +136,7 @@ worked:
       points.
   - ""
 
-# A SURFACE PAINTED (next/painted_surface.md; the user, 2026-11-05: "this is gentle, and slow. We're in no rush. We are creating a
+# A SURFACE PAINTED (the user, 2026-11-05: "this is gentle, and slow. We're in no rush. We are creating a
 # work of art"): the design is the decorator's, and the puppeteer only says which tool lays which elements when - the hand finds the
 # way, and an act takes what its strokes take
 painting:
@@ -217,7 +217,7 @@ acts:
       whole.
   # WHAT IS IN THINGS IS REAL (the user, 2026-10-28: "The liquids are not liquids"; the snow should be "particles ...
   # With physics and collision"; the tipped dish's crystals "do not move and tumble, and they do not fall"; the
-  # mortar's grinding should "destroy those things" - next/table_physics.md). A pour is the tip, never a law. A DIP
+  # mortar's grinding should "destroy those things"). A pour is the tip, never a law. A DIP
   # FILLS (the-quiet-crucible 707668: its ladle "draws up a measure" and came up empty, and the vial it poured into was
   # filled by a `to` on its fill instead - unseen, "it slowly fills with liquid finally ... far too late"). A PINCH IS NO
   # POUR (841899: a mortar tipped 30 degrees two centimeters short of the cauldron and under its rim, while a sprinkle from
@@ -227,7 +227,7 @@ acts:
 # and A DIP IS THE HAND'S (its ladle, dipped by an aim's keys, came up full and tipped beside the rim, and 10 ml went over it).
 # AND THE EXAMPLE POURS WITH `pour` (2026-11-01, 841899: its `pour` of a mortar's powder poured nothing, and the puppeteer fell back
 # on the example's hand-written tip - a carry to a point and a path turned -50 degrees - which threw the powder into the brazier's
-# pan beside the pot: an example is copied, next/table_work.md)
+# pan beside the pot: an example is copied)
   - >-
       WHAT IS IN THINGS IS REAL, and moves by itself: a liquid pours when its vessel is tipped until it
       reaches the rim, grains spill from a tipped mouth, loose things tumble out of what holds them and
@@ -273,7 +273,7 @@ acts:
   # (the balance's way home at 17 cm was held back 53 cm short by the open tin), and a thing set where another stands is set
   # beside it (the balance and the batch jars, sent to one spot, held each other back for minutes)
   # ...AND NOTHING HANGS IN THE AIR (2026-11-01, 841899 played live, feedback 0001-0002: the ladle held "floating above the cauldron"
-  # and the pestle over its mortar, each for the words before its next act - held until a later act, however far; next/table_work.md):
+  # and the pestle over its mortar, each for the words before its next act - held until a later act, however far):
   # a hand holds a thing in the air only across a pause, then sets it down - and never where it would topple (feedback 0004-0007: the
   # mortar let go over the cauldron's rim): that it puts back - and an act that only brings a tool to its work is not written
   - >-
@@ -339,7 +339,7 @@ acts:
       keeps how a thing was turned unless it gives `turn`, counted from how it was built.{{#tools}} Look
       at the writing from the camera with `watch`.{{/tools}}
 
-# WHAT IS BUILT OF MANY SMALL PARTS (next/assembly.md; the user, 2026-11-02: "we might pull a brick, try to fit it, put it back, try a
+# WHAT IS BUILT OF MANY SMALL PARTS (the user, 2026-11-02: "we might pull a brick, try to fit it, put it back, try a
 # different one. We might build some structure, then destroy it and start over"): no carry per piece, which is 40 acts of a dozen
 # tracks. One law, `assemble`, and its steps say what; the hand finds where. Assembly.describe gives the parts and steps in the
 # registry's own words, so this file names no kind of part.

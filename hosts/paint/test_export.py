@@ -276,7 +276,7 @@ def loads():
 
 
 def check_one_layer(ref, pics, steps, els, root, shape):
-    """8. ONE LAYER PAINTED AGAIN (next/editing.md step 4): the second layer alone, over the canvas the first left (its elements'
+    """8. ONE LAYER PAINTED AGAIN: the second layer alone, over the canvas the first left (its elements'
     maps), merged among the rest - the others' elements as they were, ids and maps; the new ones past every kept id; and the
     canvas they all leave near the whole painting's. CONTROL: the layer left out, the canvas far from it."""
     from layers_paint import paint_layers

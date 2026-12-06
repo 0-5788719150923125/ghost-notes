@@ -6,7 +6,7 @@ class_name Delivery
 ## voice. How a script's delivery marks move the words is [DeliveryBank]'s, carried on each token (`x`, `acts`). A slot is one
 ## voice's settings ([constant ReadingPanel.SLOT_DEFAULTS]); everything here is a function of a slot and a chunk.
 ##
-## One copy of every rule (next/structure.md): the live window, the audition and the export all read a
+## One copy of every rule: the live window, the audition and the export all read a
 ## voice through these pure functions, so the render is the performance that was auditioned.
 
 # Ceiling for the Pause slider (the dial scales the whole rest along a power curve, see [method

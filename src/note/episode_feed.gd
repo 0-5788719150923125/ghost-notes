@@ -61,7 +61,7 @@ func made_by() -> String:
 	return "Generate"
 
 
-## The episode's voice, kept whole (next/editing.md step 3): its take's wav, absolute, where it was said from the
+## The episode's voice, kept whole: its take's wav, absolute, where it was said from the
 ## episode's words as they stand - "" for none, and then the reading is said live. Whether it was said in the voices
 ## as they stand is the reading's to judge ([method ReadingPanel.kept_take]).
 func take() -> String:

@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name EnvironmentCard
 
-## EnvironmentCard - the Environment: what is round the scene a note is shown in, as a list (next/environment.md; [Surroundings]).
+## EnvironmentCard - the Environment: what is round the scene a note is shown in, as a list ([Surroundings]).
 ## Each element is a row of the card's list ([EnvironmentSection], drawn as the Props card draws props, [PropsCard]): the light,
 ## shafts of light, what drifts in the air, what is heard - each with its properties, Roll for another of it, Keep, Remove, and
 ## Used to set it aside. "+ Add to the environment" opens the Dex on what can be round a scene. Below them, a row for each thing

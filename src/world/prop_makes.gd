@@ -183,6 +183,8 @@ const ROLES := {
 			"point grip": "where a hand holds its handle"}},
 	"piece": {"label": "The piece", "blurb": "A thing the hands bring out from beside the chair to show and work - a glass, a jar, a shell: whatever the episode asks for, in its own words, standing upright on its base as it is held. A liquid in it is a `liquid` material part whose flat top part sloshes (`move` `slosh`). Not on the set until someone describes it.",
 		"designed": true, "find": "piece", "tall": [3.0, 40.0], "faces": [], "feeds": {}, "needs": {}},
+	"dressing": {"label": "A thing in the room", "blurb": "Something that dresses the room the set stands in - a string of lights round a window, a plant, a poster, a lamp, a shelf - whatever the episode asks for, in its own words: nothing works it, and it stands on the floor or a thing there, or hangs on a wall or from the ceiling, where it is placed. A string of lights is a `strand` laid `hang` with `bulbs`. Not on the set until someone describes it.",
+		"designed": true, "find": "dressing", "tall": [3.0, 260.0], "faces": [], "feeds": {}, "needs": {}},
 	"backdrop": {"label": "The green screen", "blurb": "A green cloth backdrop on its stands behind the viewer's chair: the camera's flip screen shows it behind nobody.",
 		"designed": true, "find": "backdrop", "tall": [180.0, 300.0], "faces": [], "feeds": {},
 		"needs": {"part cloth": "the cloth, chroma-key green and matte, hung wide (at least two meters across) and flat enough to key, facing its front (+z)"}},
@@ -197,7 +199,7 @@ static var _owns_lock := Mutex.new()
 
 ## Role [param role]'s make for [param choice], built ([method Props.build]'s answer, meters: its foot on y = 0, centered, its
 ## front toward +z) and fitted to the role; [param seed] the scene's own number for it. {} where nothing can be built. Touches no
-## tree: a scene builds on a worker.
+## tree: a scene builds on a worker. Built once and copied after ([PropBuilds]), so a set stood again costs no building.
 static func made(role: String, choice: Dictionary, seed: int) -> Dictionary:
 	var row: Dictionary = ROLES.get(role, {})
 	var kept := choice.has("kept") and not ThingLibrary.read(String(choice["kept"])).is_empty() \
@@ -209,9 +211,15 @@ static func made(role: String, choice: Dictionary, seed: int) -> Dictionary:
 	if (safe["things"] as Array).is_empty():
 		return {}
 	var t: Dictionary = (safe["things"] as Array)[0]
-	var b := Props.build(t, safe["materials"], hash([seed, "made", String(choice["kept"]) if kept else role]))
-	# a kept make is fitted to the role; the role's own is built at its own size
-	return fitted(b, float(t.get("scale", 1.0)), row.get("tall", []) as Array) if kept else b
+	var mats: Dictionary = safe["materials"]
+	var at := hash([seed, "made", String(choice["kept"]) if kept else role])
+	var tall: Array = row.get("tall", [])
+	return PropBuilds.built(PropBuilds.key_of([t, mats, at, kept, tall]), func() -> Dictionary:
+		var b := Props.build(t, mats, at)
+		# what is in it is a liquid wherever it is carried ([PropLiquids])
+		PropLiquids.of(b, mats)
+		# a kept make is fitted to the role; the role's own is built at its own size
+		return fitted(b, float(t.get("scale", 1.0)), tall) if kept else b)
 
 
 ## Built thing [param b] at its own scale [param own], made [param tall] tall where it is not (cm, least and most): its node,
@@ -436,6 +444,17 @@ static func name_of(role: String, choice: Dictionary) -> String:
 	return String(row.get("label", role))
 
 
+
+
+## The role a set's thing keyed [param k] plays: [param k] itself where it is a role, else the role a numbered one of many is of
+## (`dressing_2` plays `dressing`, [method SetPart.keys_of]), else [param k].
+static func role_of_key(k: String) -> String:
+	if ROLES.has(k):
+		return k
+	var cut := k.rfind("_")
+	if cut > 0 and k.substr(cut + 1).is_valid_int() and ROLES.has(k.substr(0, cut)):
+		return k.substr(0, cut)
+	return k
 
 
 ## Whether [param choice] is one role [param role] can be handed ([method valid]).

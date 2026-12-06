@@ -1,8 +1,8 @@
 extends CanvasLayer
 class_name TimelineDock
 
-## TimelineDock - any show's [Timeline], docked under it, on Masking's controls (next/editing.md, "The
-## Timeline" and step 6): the show's groups as flags on one [FlagStrip] across the whole of it (an
+## TimelineDock - any show's [Timeline], docked under it, on Masking's controls:
+## the show's groups as flags on one [FlagStrip] across the whole of it (an
 ## episode's beats; picked by a flag's handle, or by scrubbing to a moment inside one), and the group
 ## picked on [TimelineLanes] below - its spans blocks, its flags flags, each labeled with what it is and
 ## who it happens to. What is wrong with the timeline ([method Timeline.check]) is said over it.

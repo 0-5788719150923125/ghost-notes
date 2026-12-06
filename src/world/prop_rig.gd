@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PropRig
 
-## PropRig - a built prop's working parts, played by what its scene feeds it (next/library.md). A scene works a prop only through
+## PropRig - a built prop's working parts, played by what its scene feeds it. A scene works a prop only through
 ## this: its faces, lights and jointed or changing parts found by their `name` ([Props], [Motions]), each part's `runs` worked out
 ## at a moment of the show with the scene's feeds (the `follow` law), its points where they are as it stands - never by the shapes
 ## it was handed, so any make of a role (its own, one kept, one refined) is worked the same way.
@@ -360,9 +360,9 @@ func has_faces(names: Array) -> bool:
 	return true
 
 
-## A rig of its own for a copy of this thing: its node duplicated, every part, face and light found again in the copy by where
-## it stands among its parents' children, and every material its own - one make built once for many of it (a row of phones), each
-## copy then told its own words, colors and feeds. Touches no tree.
+## A rig of its own for a copy of this thing: its node duplicated, every part, face, light and liquid found again in the copy by
+## where it stands among its parents' children, and every material its own - one make built once for many of it (a row of phones),
+## each copy then told its own words, colors and feeds. Touches no tree.
 func copy() -> PropRig:
 	var dup := node.duplicate() as Node3D
 	for mi in dup.find_children("*", "MeshInstance3D", true, false):
@@ -386,6 +386,9 @@ func copy() -> PropRig:
 		var m := l.duplicate()
 		m["node"] = _found(dup, l["node"])
 		return m)
+	var wet: Variant = built.get("liquids")
+	if wet is PropLiquids and is_instance_valid(wet):
+		b["liquids"] = (wet as PropLiquids).copy_into(_found(dup, wet) as PropLiquids, func(n: Node) -> Node: return _found(dup, n))
 	return PropRig.new(b)
 
 

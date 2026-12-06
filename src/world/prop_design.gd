@@ -1,7 +1,7 @@
 extends DesignChat
 class_name PropDesign
 
-## PropDesign - one kept prop refined with its designer (next/library.md, "Refining a prop"): the prop's text - its name, line,
+## PropDesign - one kept prop refined with its designer: the prop's text - its name, line,
 ## parts and materials as one JSON object ([method text_of]) - that the designer works on through its tools ([PropTools]: render
 ## it, and standing in a scene, look at the scene and place things there), in a conversation kept in the prop's folder beside its
 ## versions ([DesignChat], [KeptVersions], rules/table/prop_refiner.yaml). A turn that leaves the prop changed is a new version,
@@ -144,7 +144,8 @@ func _land() -> void:
 	var last := last_turn()
 	error = String(last.get("error", ""))
 	# a turn given up adds nothing, whatever it had changed
-	came = _made(String(last.get("you", "")), DesignChat.by_of(last)) if error != "stopped" else {}
+	# (what asked for it as a person reads it: a turn the app sent says so in a person's words, [method WriterChat.send])
+	came = _made(String(last.get("shown", last.get("you", ""))), DesignChat.by_of(last)) if error != "stopped" else {}
 	if not _moved.is_empty():
 		came["moved"] = _moved.duplicate()
 		came.erase("error")

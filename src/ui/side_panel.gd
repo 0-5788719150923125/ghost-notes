@@ -13,7 +13,7 @@ class_name SidePanel
 ## "‹" - stays in view however far the body is scrolled, and goes with the panel when it is hidden.
 ## A note's panel names no mode there ([method pin_title_row]).
 ##
-## Its cards are a deck ([PanelDeck]; next/notes.md): one scroll, and the title bars of the cards
+## Its cards are a deck ([PanelDeck]): one scroll, and the title bars of the cards
 ## out of view lie in piles at the scroll's top and bottom, so every card is one click away.
 ##
 ## A footer can be pinned under the scrolling body ([method add_footer_card]): a card that stays in view

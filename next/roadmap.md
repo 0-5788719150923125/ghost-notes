@@ -1,57 +1,69 @@
 # Ghost Notes Roadmap
 
-Where Ghost Notes is going: each part's next steps, one line each (its note has the rest), then what crosses parts. What is built is
-the auto-docs' (docs/). `python docs.py` keeps the open items above the closed ones.
+Where Ghost Notes is going: each part's next steps, one line each (where a part's work is under way, its note has the rest),
+then what crosses parts. What is built is the auto-docs' (docs/). `python docs.py` keeps the open items above the closed ones.
 
 ## By part
 
-- **A small core** (small_core.md) - the audit of cards, settings and things; one form on `data/types.json` done; next, things
-  with facets in one store, every card a view of them hearing each change (the Upload, Episode, Pipeline and Props cards still poll), one library
-  and one toolset.
-- **Legacy scenes as data** (legacy_as_data.md) - the layer compositions declared, each played by `GhostScene` from its JSON;
-  all of Group A and two of Group B declared; next, Group E on the cartoon's keys (C, D, F and G stay code: a port adds lines).
-- **Formats as data** (formats_as_data.md, formats_matrix.md) - done; now things as data: the place sound's algorithms as
-  primitives, the hands' sounds and music on the same recipes, inflection's rules as rows, the table's waits and pen, Dispatch's
-  devices by recipe.
-- **The docs** (docs.md) - the remaining pages as data, the line width check and formatter, guides, every header to its full shape.
-- **The framework** (framework.md) - a GPU test over a whole Studio episode, Studio's sound bodies, a tool-and-card parity check;
-  data checked as code (an unanswered question an error, every question a row, order written, the hot path typed).
-- **Table** (cards.md, table_work.md, table_physics.md) - verbs that find their own geometry; one model of where a thing is; card
-  state over show time; a portrait episode judged on a phone.
-- **What is built** (assembly.md) - the first real model judged.
-- **A game at the table** (tabletop.md) - the walking test episode judged by eye (motion, views, closes, travel, ink); running and knocked flat; inserts painted as their own pictures.
-- **What is painted** (painted_surface.md) - the author's eye; work longer than its reading; the decorator naming operations.
-- **The desk, the Letter and a lesson** (desk.md, letter.md) - a lesson watched; a real agent's sketches, voice and export; the set
-  dresser's desk.
-- **Dispatch** (dispatch.md) - the author's eye and ear on a real night; agents dressing the desk from a note.
-- **Studio** (studio.md) - its next episode, by ear and eye: the slow brush, loudness against the voice, a piece, the head's path.
-- **The reading formats** (reading_formats.md) - the pop-up's engineer on a real note; its case, gutter and hand-moved paper
-  judged by eye (formats_matrix.md); the tablet's tabs and keyboard layers; the comic's inks, halftones and balloons (deferred).
-- **Environment and camera** (environment.md) - the author's eye and ear on each element; on the Dispatch desk's long looks, a
-  Sway at the table and the dice camera cut in.
-- **Props, surfaces and the library** (library.md) - many props in one role at once; the setting's home; face programs; a first
-  real Refine; whole materials and painted tiles; books standing on a shelf, their spines' words; one kept desk for Dispatch and the
-  table show (a desk format plays one now); a first real "New prop…" and "New desk…" on a desk (an agent's design kept and set
-  out), and a library prop's place on a desk judged by eye.
-- **The note and its cards** (notes.md, refine.md, editing.md, storyboard.md) - the Pipeline and Pictures cards judged in the app
-  (Stop and Generate on the title bar, where a long Generate scrolls, Flip, a first real Refine); the reading and Masking
-  in the note's own panel; a song and a voice on one note; a show with no sound; a scene's look as data; keyframed property lanes;
-  the note owning the clock, feeds and seed.
-- **Sound** (music.md) - the chorus by ear; a song and a Voice card on one note; lyrics aligned by Whisper; notes on the Timeline;
-  sound effects judged by ear.
-- **Voices** (voice_engines.md, voice.md, delivery.md) - Manzanita by ear; delivery tuned by ear; the formant voice by ear.
-- **The actor** (likeness.md) - the splat head's fit.
-- **Cartoon** (cartoon.md) - the author's eye.
+- **A small core** (small_core.md) - mostly built; left: Environment, Props and Pictures as views of things; the autosave and
+  the Props card on `Things.changed`; the props on `KeptShelf`; the toolset's `kinds`, `add`, `remove`, `keep` and `version`;
+  `world/`'s devices as kinds; a cartoon as channels.
+- **Typed data** (typed_data.md) - the shapes passed around most as typed records, checked once where they enter: acts in
+  `Work` first, then props if the pilot's measures hold.
+- **Formats as data** (formats_as_data.md) - done; left: the hot path's last 33 functions, Dispatch's camera spots and device
+  builders as data, Studio's keep-out volumes and tracks on `Work`'s channels, one drawing of ink for the table and the desk.
+- **The docs** (docs.md) - the remaining pages as data, the line width check and formatter, guides, every header to its full
+  shape.
+- **The framework** - a GPU test over a whole Studio episode and the whole `--gpu` suite run again; Studio's sound bodies as
+  data; its frame intervals measured, cold and warm.
+- **Table** - verbs that find their own geometry (the `roll` and `present` laws, the puppeteer's `trace`); one model of where a
+  thing is, the physics its only answer; a faster bake (islands); `flip` in the plan and pick-a-pile episodes; a card reading
+  judged at 9:16; a rigid body that floats.
+- **What is built** - the first real model judged; the set dresser told how much a tub holds; a chunk joined until it lands;
+  the jigsaw on the assembly.
+- **A game at the table** (tabletop.md) - the walking test episode judged by eye (motion, views, closes, travel, ink); running
+  and knocked flat; inserts painted as their own pictures.
+- **What is painted** - the author's eye; finishes (gloss, glitter, stones, mist) in a layered episode; work no longer than its
+  words; one plan and one canvas everywhere; the host's sponge matching the table's.
+- **The desk, the Letter and a lesson** - a lesson watched; the producer choosing the format among those a note allows; the set
+  dresser dressing the desk (`DeskLook.dress`); the Letter's sketches paced by `PenPace`; instruments beside the pad.
+- **Dispatch** - the author's eye and ear on a real night; agents dressing the desk from a note's `desk:` block; an imported
+  clip's sound heard from its screen.
+- **Studio** (studio.md) - its next episode, by ear and eye: the slow brush, loudness against the voice, a piece, the head's
+  path, things the plan adds to the room.
+- **The reading formats** - the pop-up's engineer on a real note, a whole reading exported, and what it built judged by eye
+  (formats_as_data.md); the tablet's tabs, forward button and keyboard layers; the comic's inks, halftones and balloons
+  (deferred).
+- **Environment and camera** - the author's eye and ear on each element; a roll held to a range a person sets; an agent
+  choosing the environment from the brief; Export and Import of a kept element; a table's flames as a desk's; a Sway at the
+  table and the dice camera cut in.
+- **Props, surfaces and the library** - many props in one role at once; books standing on a shelf; face programs for the
+  Dispatch screens; Dispatch's chair and monitor arm as props; one kept desk for every desk; a first real "New prop…" and "New
+  desk…" judged by eye.
+- **The note and its cards** - the note owning the clock, feeds and seed; the reading and Masking as cards on the note's own
+  panel; a song and a voice on one note; a show with no sound; keyframed property lanes; a numeric control modulated by a
+  feed; the other agents reading the Direction too (the sketcher, the painter, the upload); a change on the set seen without
+  the table standing again.
+- **Sound** - the chorus by ear, as a cast of singers; lyrics aligned by Whisper; a piano roll on the Timeline; a key's mode;
+  the band by ear; sound effects judged by ear.
+- **Voices** - Manzanita by ear; delivery tuned by ear, with `{breath}`, `{sigh}` and `{um}` between words and the `energy`,
+  `creak` and `smile` axes; varied sentence ends; the whisper revisited; the formant voice by ear.
+- **The actor** - the splat head's fit; more of their videos; a likeness exported and watched; a disclosure line on the title
+  card.
+- **Cartoon** - the author's eye; more drawings on a model sheet; puppets kept in the Dex; one drawing of a character for the
+  puppets and the sticker book.
 - **Animation** (animation_study.md) - paper dolls made on Generate and the rigged drawing retired; a doll's views and depth; a
   Pose Lab; shots as data (a shot mark); mouths by phoneme; eyes that look; more intents (at someone, at a thing, a look); a
   sleeve the hand comes out of; heads and bodies turned; scenes without the cast, other bodies; business an agent writes;
   stakes in the scene; things held in a hand as stand-in shapes, beside what is worn.
-- **Upload** (upload.md) - TikTok on a real account; a playlist made from the card.
+- **Upload** - TikTok on a real account; a playlist made from the card.
+- **Streaming and V-tubing** (streaming.md) - ideas: the stage out to OBS, a camera keyed over a scene, scenes as loopable
+  backgrounds, a tracked avatar, an AI avatar talking with a chat.
 - **Shipping** (shipping.md) - a desktop build that runs everything; Steam; nothing from upstream until a week old; helpers in a
   sandbox; rendering in the cloud.
 - **Computing faster** (compute.md) - measure a frame first.
-- **Faster tests** (tests.md) - tiers, scenario sweeps cut to the least that holds, the rest of the pure tests as units, units on
-  the data-driven cores.
+- **Faster tests** (tests.md) - the long sweeps cut to the least that holds, the impure mid-size tests as units, a lower floor
+  for the test cache.
 
 ## Across parts
 
@@ -73,6 +85,9 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - [ ] **Tools for every agent**
       A painter checked by a vision pass, a reader's `check_passage`, a producer reading any earlier episode.
 
+- [ ] **Bedrock taking tools**
+      The writer's tool loop is built; next, whether Nova reads the pictures it is sent, then tools on the painter.
+
 - [ ] **Portrait beyond full frame**
       Single-page comic, book and notebook layouts, a portrait card table, and the scenes tuned for the tall frame.
 
@@ -81,9 +96,6 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 
 - [ ] **The tablet on ReadingFollower**
       The tablet keeps its own copy of the reading follower; port it, gated by tablet_unit and tablet_camera_check.
-
-- [ ] **Bedrock taking tools** (bedrock_tools.md)
-      The writer's tool loop is built; next, whether Nova reads the pictures it is sent, then tools on the painter.
 
 - [ ] **Delete the episodes' one-time move**
       `main._adopt_old_episodes` moves `user://tarot/` to `user://table/`; once it has run on the author's machine, it goes.
@@ -95,6 +107,6 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
       Whether a song moved to another key should play the same show: a key shift rotates the chroma, and only a shift-invariant
       `HarmonicSignature` would hold it.
 
-- [ ] **Things rest on what is under them** (resting.md)
+- [ ] **Things rest on what is under them**
       One rest holds for every placement (`Resting`): piles on the table, a thing moved onto another climbing it, nothing
       moved or carried through a surface. Left: a floor round the chair to pile things on, and the card table in the show audit.

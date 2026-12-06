@@ -1,7 +1,7 @@
 extends RefCounted
 class_name LikenessFace
 
-## LikenessFace - a set's rig and library, and the still a Likeness is drawn on (next/likeness.md).
+## LikenessFace - a set's rig and library, and the still a Likeness is drawn on.
 ## Read from `rig.json`, `library.json` and one of `stills.json`'s stills, which `actor.py rig`, `library` and `stills` make.
 ##
 ## The mesh: the face's 468 points, two rings round the face oval (1.35 and 2 times as far from its middle - over the hair

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Vessel
 
-## Vessel - the inside of a hollow part, what a liquid fills (next/table_physics.md): a
+## Vessel - the inside of a hollow part, what a liquid fills: a
 ## lathe's inside up from its inner floor to its rim, as a radius at each height ([member radius]); or a
 ## walled extrude's, its outline drawn smaller about its middle ([member ShapeField.k_in]) above its
 ## floor. Measured in the part's own space (meters), its warp's scale laid over it.

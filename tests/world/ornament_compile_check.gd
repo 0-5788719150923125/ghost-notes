@@ -1,7 +1,7 @@
 extends SceneTree
 
-## ornament_compile_check - an ornament written by an agent compiled and drawn by the real renderer ([Ornaments], [OrnamentTools];
-## next/library.md). Needs a GPU.
+## ornament_compile_check - an ornament written by an agent compiled and drawn by the real renderer ([Ornaments],
+## [OrnamentTools]). Needs a GPU.
 ##
 ##   tests/run_quiet.sh -- res://tests/world/ornament_compile_check.gd
 ##

@@ -1,5 +1,5 @@
 # THE ORNAMENT DESIGNER - an ornament or a texture kept in the library, made from words and refined turn after turn
-# (OrnamentDesign, OrnamentTools, Ornaments, OrnamentLibrary; next/library.md). The designer writes the body of one shader
+# (OrnamentDesign, OrnamentTools, Ornaments, OrnamentLibrary). The designer writes the body of one shader
 # function - an ornament's relief and where its color goes, cell by cell round a part, or a texture's relief, roughness and second
 # color all over a material; renders it on its swatch and looks at the pictures; and changes it until it is what the words say.
 # Each turn that leaves new code that compiles is a new version, which the author may choose.

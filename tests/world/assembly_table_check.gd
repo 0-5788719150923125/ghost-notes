@@ -1,6 +1,6 @@
 extends "res://tests/probe_case.gd"
 
-## What is built, on a mounted table ([WorkAssembly], next/assembly.md): a stock finds its inside on a real thing by rays, its
+## What is built, on a mounted table ([WorkAssembly]): a stock finds its inside on a real thing by rays, its
 ## pieces lie inside the walls, a thing with no hollow holds none and says so, nothing else stands on the plate, the acts are
 ## scheduled under the words and through their silences, and what `act` tells a puppeteer is true. A table on the stage begins a
 ## real record of it, which the show waits for, plays from and hears (what bodies do is assembly_bake_check's). An hour of it

@@ -4,7 +4,7 @@ class_name ReadingPublish
 ## ReadingPublish - how a reading goes out: what its export is called, what is held while the take
 ## renders, and what an upload of it says.
 ##
-## Handed, not overridden (next/structure.md, step 12). A [ReadingPanel] renders the take, writes its sidecar and
+## Handed, not overridden. A [ReadingPanel] renders the take, writes its sidecar and
 ## holds the YouTube card; the component whose show it is says the rest. This one is a note read aloud: named
 ## after the note ([method ReadingPanel.export_name]), the note's title on the upload, and the note as its own
 ## episode (its description and tags on the YouTube card, [NoteUpload]). A table show hands its own: an

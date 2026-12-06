@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## stitch_check - a stretch of an export rendered again and put back in its place ([Stitch]; next/editing.md step 13).
+## stitch_check - a stretch of an export rendered again and put back in its place ([Stitch]).
 ##
 ##   godot --headless --path . --script res://tests/export/stitch_check.gd
 ##

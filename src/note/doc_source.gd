@@ -21,7 +21,7 @@ class_name DocSource
 ## Play first writes any change still waiting, so what it reads back already holds it.
 ##
 ## Frontmatter is never spoken ([FrontMatter] cuts it off before the synthesizer); ghost keeps its own key in there.
-## One block per component, not per panel (next/notes.md step 5): `voice:`, `picture:`, `illustrations:`, `look:`,
+## One block per component, not per panel: `voice:`, `picture:`, `illustrations:`, `look:`,
 ## `bookends:`, `cards:`, `youtube:` are siblings under `ghost:`, a panel reads and writes the ones it has cards for
 ## ([method setup]'s [code]blocks[/code]), and a block no open panel owns is carried through untouched.
 ##

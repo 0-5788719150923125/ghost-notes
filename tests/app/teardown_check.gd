@@ -1,6 +1,6 @@
 extends Node
 
-## teardown_check - every note can be left and entered again (next/notes.md), through the real main scene: a
+## teardown_check - every note can be left and entered again, through the real main scene: a
 ## note of each make-up (words alone, a song and its show, a show written by hand with the storyboard's editor
 ## open, each workspace) opened the way the notes list opens a note, left by Chrome's ⌂ several times, and the
 ## app measured after every return home.

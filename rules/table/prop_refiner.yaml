@@ -243,6 +243,12 @@ replies:
   unplaced: "Not placed: {{why}}"
   nowhere: "Nothing was placed: it names no place."
 
+# The place's fields ({{fields}}): the list `fields` ({key, blurb; `ranged` a number from {{min}} to {{max}}, `toggle` a switch,
+# `other` neither, its {{type}}).
+fields:
+  - each: fields
+    say: "- \"{{key}}\": {{blurb}} ({{#ranged}}from {{min}} to {{max}}{{/ranged}}{{#toggle}}true or false{{/toggle}}{{#other}}{{type}}{{/other}})"
+
 # The scene's things a place is written under ({{roles}}): the list `roles` ({role, label, now: its place as JSON; `this`: the
 # prop refined}).
 roles:
@@ -290,11 +296,14 @@ made:
       outside the JSON.
 
 # WHAT A REFINE IS ASKED BY THE SCENE, said as the author's words where no author wrote them: a make an agent designed, once it is
-# looked at where it stands ({{place}} the scene: WorldRows).
+# looked at where it stands ({{place}} the scene: WorldRows) - one asked for in words (`has_asked`, {{asked}}: a plan's add)
+# placed where they put it.
 check: >-
   You designed this for {{place}}. Look at it where it stands: are its named points where they belong (the scene puts it by
   them), is its size right beside the others, does it rest on what it should and pass into nothing? Put right whatever is wrong -
-  its points and parts as a new version, where it stands as a place - and change nothing that is right.
+  its points and parts as a new version, where it stands as a place - and change nothing that is right.{{#has_asked}} It was
+  asked for as: "{{asked}}" - place it where those words put it, seen in the viewer's frame; a thing on a wall, round a window
+  or from the ceiling is placed `hung`, which holds it where it is placed.{{/has_asked}}
 
 # WHAT EACH PICTURE A LOOK AS BUILT IS SHOWN IS (LibraryVersions): the prop's own and the scene's, each by its view's flag
 # (`prop_front` ...), and `picture` for one of no view.

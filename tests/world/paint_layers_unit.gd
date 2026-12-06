@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## The test of the painting laid in layers ([PaintLayers]; next/painted_surface.md), on a picture made
+## The test of the painting laid in layers ([PaintLayers]), on a picture made
 ## here: a white oval with a purple disc, an orange streak across the disc, and a black line.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=paint_layers_unit`)

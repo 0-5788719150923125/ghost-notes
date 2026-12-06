@@ -1,6 +1,6 @@
 extends Node
 
-## delivery_lab_check - the deliveries on the Voice card and their Lab (next/delivery.md; [DeliverySection],
+## delivery_lab_check - the deliveries on the Voice card and their Lab ([DeliverySection],
 ## [DeliveryLab], [DeliveryShelf], [DeliveryLibrary], [KeptVersions], [DeliveryDesign]):
 ##
 ##   tests/run_boot_probe.sh tests/reading/delivery_lab_check.gd 180

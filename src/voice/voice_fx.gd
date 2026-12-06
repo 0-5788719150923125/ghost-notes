@@ -15,7 +15,7 @@ class_name VoiceFX
 ## on a decimated signal, and the tones sit at consonant intervals above the tracked pitch.
 
 # --- heard through something: a phone, a radio ----------------------------------
-# A voice through a phone (next/dispatch.md). The telephone's band is 300-3400 Hz (ITU-T G.712's voice
+# A voice through a phone. The telephone's band is 300-3400 Hz (ITU-T G.712's voice
 # channel): a second-order Butterworth high-pass and low-pass at a row's `low` and `high` (an RBJ biquad
 # each), then a soft clip, the small speaker's grit (`drive`: tanh, small-signal gain one), then its
 # level (`gain`). Applied to the voice as it leaves the model and before anything of the room's, so the

@@ -19,7 +19,7 @@ class_name IllustrationPanel
 ##
 ## Nothing here generates on its own; see [Illustrations].
 
-## The block this panel keeps under a document's `ghost:` key (next/notes.md step 5): the pictures'
+## The block this panel keeps under a document's `ghost:` key: the pictures'
 ## look - painter, styles, references - which travels with the note. Kept by the Pictures card.
 const KEY := "illustrations"
 

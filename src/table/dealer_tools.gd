@@ -1,7 +1,7 @@
 extends AgentToolset
 class_name DealerTools
 
-## DealerTools - what a dealer can do while it lays an episode's cards out (next/notes.md step 9):
+## DealerTools - what a dealer can do while it lays an episode's cards out:
 ## place a card, flip it, look at the whole layout as the table will check it, and submit it. Served
 ## as tools ([AgentTools]) like [SetDresserTools]; every answer says what the table would object to
 ## (a card off the cloth, partly out of frame, over the deck - [method CardPositions.troubles]).

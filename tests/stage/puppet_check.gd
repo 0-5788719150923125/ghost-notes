@@ -1,7 +1,7 @@
 extends Node
 
 ## puppet_check - a drawing made a puppet, as the stage plays it ([PuppetRig], [PuppetBody], the puppet verbs in [Actions]) and as
-## the cartoon's producer checks what its director writes ([CartoonProducer]; next/cartoon.md).
+## the cartoon's producer checks what its director writes ([CartoonProducer]).
 ##
 ##   tests/run_boot_probe.sh tests/stage/puppet_check.gd 120
 ##

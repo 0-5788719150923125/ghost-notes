@@ -632,8 +632,9 @@ func _check_head() -> void:
 
 ## Things placed in the studio: from the fixture makes held in a library of the test's own.
 func _check_places() -> void:
-	var p := SetPlaces.place_of({"x": 500.0, "y": 3.0, "scale": 1.0, "turn": "no", "nothing": 2})
-	_ok(p == {"x": 150.0, "y": 3.0}, "a place is made safe: each field in its range, defaults and strangers dropped: %s" % str(p))
+	var p := SetPlaces.place_of({"x": 50000.0, "y": 3.0, "scale": 1.0, "turn": "no", "nothing": 2})
+	_ok(p == {"x": 20000.0, "y": 3.0}, "a place is made safe: each field in its range, defaults and strangers dropped: %s"
+		% str(p))
 	Library.root = "user://studio_script_check"
 	var makes := {}
 	for pair: Variant in [["camera", "vlog_camera"], ["tripod", "tripod"], ["microphone", "microphone"],
@@ -725,9 +726,10 @@ func _check_places() -> void:
 	var told := String(seen.get("text", ""))
 	_ok(Rules.missing.is_empty() and WriterChat.system_of(info, true, "table/prop_refiner").contains("PLACE it with `place`")
 		and told.contains("THE STUDIO, measured.") and told.contains("\"tripod\": the tripod") and told.contains("\"scale\"")
+		and told.contains("\"hung\"")
 		and told.contains("WHAT THE SCENE WORKS ON IT") and told.contains("\"lens\"") and put.has("camera") and put.has("tripod")
 		and String(placed.get("text", "")).contains("tripod") and (names.call(tools) as Array).has("place"),
-		"the designer sees the scene and the place's fields, and places the camera and its tripod together: %s %s"
+		"the designer sees the scene and the place's fields (a toggle among them), and places the camera and its tripod together: %s %s"
 			% [", ".join(Rules.missing), str(placed)])
 	var bare := PropTools.new()
 	bare.text = TextTools.new()

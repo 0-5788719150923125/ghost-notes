@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """train.py - an actor as 3D Gaussian splats bound to their own face and body, over their own room, learned
-from one set's frames (next/likeness.md, "A head of splats", "The whole of them").
+from one set's frames.
 
     <voice_train_venv python> train.py --spec <spec.json> [--progress <file>]
 

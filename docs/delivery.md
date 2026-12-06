@@ -3,7 +3,7 @@
 
 How a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 
-The vocabulary a script says HOW its words are said in (next/delivery.md), and what it makes of a stretch of them. One vocabulary, three forms that differ only in how much they cover: `[words]{terms}` the words in the brackets (`Manuscript.DELIVERED`, read as a closed stretch round them), `<!-- delivery: terms -->` a stretch (to its paragraph's end, or to `<!-- /delivery -->`), and the terms themselves comma-separated.
+The vocabulary a script says HOW its words are said in, and what it makes of a stretch of them. One vocabulary, three forms that differ only in how much they cover: `[words]{terms}` the words in the brackets (`Manuscript.DELIVERED`, read as a closed stretch round them), `<!-- delivery: terms -->` a stretch (to its paragraph's end, or to `<!-- /delivery -->`), and the terms themselves comma-separated.
 
 A term is a delivery of `BANK` (an expression, a word for one axis, a ramp), an act of `ACTS` on the stretch's last word (or every word, for `none`, `hit` and `spaced`), a shape of `SHAPES` over the stretch, or an axis of `AXES` given a number (`rate 1.2`, `pitch +3st`, `volume -6dB`, `rate 1..1.4` a ramp). Any of them takes a degree: a word of `DEGREES` before or after it, or a number after it (0-2). A bank row is written in these same terms, so a row is a list of axis values, and a note may name its own (`<!-- delivery: giddy = excited, speeding up -->`).
 

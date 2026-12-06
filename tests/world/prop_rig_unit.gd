@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## A prop's working parts and what plays them ([Props] faces and lights, [Motions] `follow`, [PropRig]; next/library.md), with
+## A prop's working parts and what plays them ([Props] faces and lights, [Motions] `follow`, [PropRig]), with
 ## no renderer.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=prop_rig_unit`)

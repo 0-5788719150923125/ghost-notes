@@ -33,11 +33,11 @@ extends "res://tests/unit_case.gd"
 const FixtureDeck := preload("res://tests/fixture_deck.gd")
 ## What only a kind of card's own show may say: the rules name none of them.
 const KINDS := ["tarot", "arcana", "rider-waite", "pentacle"]
-## ...and what only a kind of work's own show may say (next/table_work.md).
+## ...and what only a kind of work's own show may say.
 const WORKS := ["alchemy", "alchemist", "potion", "cauldron", "baking", "bakery", "jigsaw", "dragon", "brick", "lego",
 	#...and no game (next/tabletop.md): a game is a brief's, never a rule's
 	"dungeon", "goblin", "wizard", "warhammer", "pathfinder", "hit points", "armor class", "d20", "spell slot", "initiative",
-	#...and no kind of painting (next/painted_surface.md): what a surface is painted with is the brief's
+	#...and no kind of painting: what a surface is painted with is the brief's
 	"makeup", "make-up", "clown", "joker", "lipstick", "eyeliner", "greasepaint"]
 
 var _fails := 0
@@ -330,7 +330,7 @@ func _prompts() -> bool:
 		texts.append(TablePrompts.art_director("Show", "a brief", look, card, earlier, "back")["prompt"])
 	texts.append(TablePrompts.reader("Show", "a brief", plan, "2", ["hello"], [card, card], 3, true, [], [], ["Moth"], true, true,
 		["the wing is missing"])["prompt"])
-	#The work at the table (next/table_work.md): a plan with work, its set dresser, its puppeteer with tools and
+	#The work at the table: a plan with work, its set dresser, its puppeteer with tools and
 	#without, a work passage and an intro and a close done over acts
 	var worked := plan.duplicate(true)
 	worked["work_intro"] = "the kettle is filled"

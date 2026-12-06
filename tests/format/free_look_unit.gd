@@ -8,10 +8,14 @@ extends "res://tests/unit_case.gd"
 ## - an eye no part poses turns once and holds, frame after frame (control: it did turn), and a part that reads the eye as
 ##   it advances reads the show's own, never the look's;
 ## - an eye a part poses every frame is that pose turned, and the part still reads the show's own;
-## - the eye turns about what the part that flies it looks at (its `look_reach`): turned, it still looks at that point, as far
-##   from it as the wheel drew it (control: a point half as far ahead is no longer looked at);
+## - bound to the camera, the eye turns about what the part that flies it looks at (its `look_reach`): turned, it still looks at
+##   that point, as far from it as the wheel drew it (control: a point half as far ahead is no longer looked at);
+## - a right-drag's lift raises the eye straight up, as it looks, held to its most, and breaks it free: a drag then turns it where
+##   it stands (control: the same drag bound to the camera moved it) and a notch of the wheel moves it along where it looks, a
+##   tenth of its reach;
 ## - once it plays the eye eases back to the show's own - most of the way within a few seconds, never in one frame - and the
-##   look ends; released, a format looked over is its own at once.
+##   look ends, bound to the camera again (a drag turns it about what it looks at); released, a format looked over is its own at
+##   once.
 ##
 ##   a unit of tests/format/format_units_check.gd (`-- --only=free_look_unit`)
 
@@ -80,15 +84,44 @@ func _init() -> void:
 			% [turned.origin.distance_to(own.origin), drift])
 	_ok(read_own, "a part that reads the eye as it advances reads the show's own, never the look's")
 
-	# about what it looks at
+	# bound to the camera: about what it looks at
 	var at := own.origin - own.basis.z.normalized() * REACH
 	var to := (at - turned.origin).normalized()
 	var near := own.origin - own.basis.z.normalized() * REACH * 0.5
 	_ok(to.dot(-turned.basis.z.normalized()) > 0.9999 and absf(turned.origin.distance_to(at) - REACH * 1.3) < 1e-4,
-		"turned, it still looks at what its part says it looks at, %.2f times as far (%.3f m)"
+		"bound to the camera, turned, it still looks at what its part says it looks at, %.2f times as far (%.3f m)"
 			% [1.3, turned.origin.distance_to(at)])
 	_ok((near - turned.origin).normalized().dot(-turned.basis.z.normalized()) < 0.999,
 		"control: a point half as far ahead is no longer looked at")
+	f.look_over(0.2, 0.0)
+	f.advance(null, STEP, 1.0)
+	var orbited := cam.transform.origin.distance_to(turned.origin)
+	turned = cam.transform
+
+	# lifted: straight up, held to its most, and broken free
+	f.look_over(0.0, 0.0, 1.0, 0.25)
+	f.advance(null, STEP, 1.0)
+	var lifted := cam.transform
+	_ok(lifted.origin.distance_to(turned.origin + Vector3.UP * 0.25) < 1e-4 and lifted.basis.is_equal_approx(turned.basis),
+		"a lift raises the eye straight up, as it looks (%.3f m)" % (lifted.origin.y - turned.origin.y))
+	f.look_over(0.0, 0.0, 1.0, 100.0)
+	f.advance(null, STEP, 1.0)
+	_ok(absf(cam.transform.origin.y - turned.origin.y - FreeLook.RISE_MOST) < 1e-4,
+		"...held to its most (%.2f m)" % (cam.transform.origin.y - turned.origin.y))
+	f.look_over(0.0, 0.0, 1.0, 0.25 - FreeLook.RISE_MOST)
+	f.look_over(0.2, 0.0)
+	f.advance(null, STEP, 1.0)
+	var swung := (-cam.transform.basis.z).angle_to(-lifted.basis.z)
+	_ok(cam.transform.origin.is_equal_approx(lifted.origin) and swung > 0.1 and orbited > 0.05,
+		"broken free, a drag turns it where it stands (%.2f rad, %.4f m moved; control: bound to the camera, the same drag moved it %.3f m)"
+			% [swung, cam.transform.origin.distance_to(lifted.origin), orbited])
+	var flown := cam.transform
+	f.look_over(0.0, 0.0, 0.9)
+	f.advance(null, STEP, 1.0)
+	var along := cam.transform.origin - flown.origin
+	_ok(along.normalized().dot(-flown.basis.z.normalized()) > 0.9999 and absf(along.length() - 0.1 * REACH) < 1e-4,
+		"...and a notch of the wheel moves it along where it looks, a tenth of its reach (%.3f m)" % along.length())
+	turned = cam.transform
 
 	# an eye a part poses every frame
 	part.poses = true
@@ -114,6 +147,14 @@ func _init() -> void:
 	_ok(first > whole * 0.8 and left < whole * 0.05 and not f.looked_over() and cam.transform.is_equal_approx(part.pose),
 		"once it plays the eye eases back (%.3f m of %.3f after a frame, %.4f m after four seconds) and the look ends"
 			% [first, whole, left])
+	feed.held = true
+	f.look_over(0.2, 0.0)
+	f.advance(null, STEP, 1.0)
+	_ok(cam.transform.origin.distance_to(part.pose.origin) > 0.05,
+		"...bound to the camera again: a drag turns it about what it looks at (%.3f m moved)"
+			% cam.transform.origin.distance_to(part.pose.origin))
+	f.release()
+	f.advance(null, STEP, 1.0)
 	feed.held = true
 	f.look_over(0.3, 0.0, 1.0)
 	f.release()

@@ -28,7 +28,7 @@ extends Node
 ## - The card's rows: every thing the desk works, the mug and the cup of pencils first, each with Choose… (which opens the Dex
 ##   on its makes, Use choosing for the desk) and Keep, the clock and the tablet only where the script uses them; the Dex on its
 ##   own offers the desk's things and a desk's things to keep, never a desk's mat.
-## - Every thing the desk works is a make (next/library.md): each role's own builds whole from its shipped file, every part
+## - Every thing the desk works is a make: each role's own builds whole from its shipped file, every part
 ##   kept, with the faces the desk shows its pictures on. A kept make with those faces is offered for the terminal and plays it -
 ##   its glass the one the format shows the program on, its own look on the desk; one with no screen is not offered, and chosen
 ##   anyway the desk's own plays it (the control). Every hinge of every own make turns

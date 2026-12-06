@@ -1,6 +1,6 @@
 extends SceneTree
 
-## NOT a test. The painting laid in layers ([PaintLayers]; next/painted_surface.md) on an episode's own painted face: its
+## NOT a test. The painting laid in layers ([PaintLayers]) on an episode's own painted face: its
 ## `face_ref.png` painted again with its table's creams (a powder or a gloss is a finish, not a color of it) and the station's
 ## tools, widest first - each pass's canvas, the last, and the picture side by side, and how far each stands from it.
 ##

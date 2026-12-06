@@ -213,7 +213,7 @@ def _structure_problems(edges: Dict[str, set], order: List[str], listed: List[Tu
     made-up graph: see `check_structure`."""
     up = _upward(edges, order)
     out = [f"src/{a}.gd names src/{b}.gd, which is ABOVE it: src/ is a stack, and a script names its own folder "
-           "and the ones below. Hand it what it reads (next/structure.md, \"The rules\") - do not add a row to UPWARD"
+           "and the ones below. Hand it what it reads - do not add a row to UPWARD"
            for a, b in up if (a, b) not in listed]
     out += [f"docs.py UPWARD lists {a} -> {b}, which is no longer in the code: delete its row (the list only shrinks)"
             for a, b in listed if (a, b) not in up]
@@ -475,7 +475,7 @@ def _camera_field_problems(sorts: Dict[str, Any], held: List[str], reads: Dict[s
 
 
 def check_fields() -> None:
-    """Every setting a composable thing reads is a row (next/structure.md, steps 16 and 27). A layer and a
+    """Every setting a composable thing reads is a row. A layer and a
     force read their config through `num` / `flag` / `txt`, a scene takes an entry's `set` through `choice`;
     each class declares those settings in its own `FIELDS` - what a timeline's inspector builds its rows from
     ([SchemaForm]) and what an agent choosing a part is shown - and this holds the two together: a setting
@@ -1169,7 +1169,7 @@ def check_tools() -> None:
     point, the method saying when (`when`), both in that script; what it requires is among its `args`. No script but
     `AgentToolset` lists tools in code (`func list_tools`).
 
-    A ROW THAT WRITES WHAT A CARD SETS ANSWERS THROUGH THE CARD'S BINDING (next/framework.md, tool-and-card parity): the binding
+    A ROW THAT WRITES WHAT A CARD SETS ANSWERS THROUGH THE CARD'S BINDING: the binding
     is read from the row's `writes` - its WRITES row's `binds`, the store's operation a card's control calls (`set_field` for the
     note's things) - and the method that answers the row must call it; a binding no card's script (`*_card.gd`,
     `*_section.gd`) calls fails too.

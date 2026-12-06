@@ -28,7 +28,7 @@ const ROW_TOP := ROW_FLOOR + ROW_BUTTON
 const ROW_GAP := 4.0
 const STATUS_BOTTOM := ROW_TOP + 6.0
 const STATUS_TOP := STATUS_BOTTOM + 36.0
-## The bottom-right row, left to right (next/notes.md). A piece of furniture
+## The bottom-right row, left to right. A piece of furniture
 ## hands its button to the row, which keeps this order, closes up around a hidden one, and is lifted
 ## as one by [method claim_bottom]. A mode's own export takes the export slot while the shared one is off
 ## screen: Masking's, and a composed Sound's on a note with no video.
@@ -41,7 +41,7 @@ var row: HBoxContainer
 var _row_layer: CanvasLayer
 var _row_buttons := {}           # who -> Button
 
-## The way home (next/notes.md step 6): main hands the shell the two halves only it knows
+## The way home: main hands the shell the two halves only it knows
 ## ([method set_home]): how to leave, and why the mode up now cannot be left this moment (an export
 ## making its take from the mode). The home button is grayed with that reason while it holds.
 var _home_button: Button

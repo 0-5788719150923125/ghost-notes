@@ -274,7 +274,7 @@ func _exit_tree() -> void:
 
 
 ## What is at [param at] (pixels of the view the stage is drawn in): `{actor: id}` for the nearest
-## actor drawn there, {} for none. What a click on the stage picks (next/editing.md). An actor not shown is not there.
+## actor drawn there, {} for none. What a click on the stage picks. An actor not shown is not there.
 func pick(at: Vector2) -> Dictionary:
 	if not is_inside_tree():
 		return {}

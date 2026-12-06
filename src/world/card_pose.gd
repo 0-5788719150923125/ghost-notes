@@ -8,7 +8,7 @@ class_name CardPose
 ## No state of its own. [method card_pose] is card i at show time t, read off the episode's plan ([TablePlan]), the
 ## schedule the reading laid down, and where the box's cards are filed; the format's frame loop applies what it answers
 ## to the meshes. A pose is the same whenever it is asked - live, in an export, after a scrub, or ahead of time on
-## another thread - so it is safe to compute in any order (next/structure.md).
+## another thread - so it is safe to compute in any order.
 ##
 ## Every `format.` below is something it reads of the table: mostly the plan (`format._plan`), the timing constants a
 ## show shares, and where the box and the deck are now. [method card_pose], [method looks], [method held_span],

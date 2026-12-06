@@ -241,10 +241,11 @@ static func _share(rng: RandomNumberGenerator, slots: Array, count: int, n: int)
 ## will stand ("Truthful Tarot: [episode_title]") - or "", and the producer is told of no line.
 ## How many cards are drawn, and whether any, are the producer's, from the brief: its spread's positions, at
 ## most [param spread_most] ([method TableProducer._land_plan]) - or, for a show that draws none, its beats, with
-## no staging, deck or printing.
+## no staging, deck or printing. [param offers]: what the episode may bring onto its format's set ([method SetPart.adds_of]),
+## which the plan lists in `adds` where the brief or the direction asks for it.
 static func producer(title: String, brief: String, seed: int,
 		faces: Dictionary, frames: Dictionary, history: Array, deck: Array = [], chooses := false,
-		uploads_as := "", spread_most := TableProducer.SPREAD_MOST) -> Dictionary:
+		uploads_as := "", spread_most := TableProducer.SPREAD_MOST, offers: Array = []) -> Dictionary:
 	var d := dice(seed)
 	var past := PackedStringArray()
 	for i in mini(history.size(), PAST_FULL + PAST_LINES):
@@ -258,7 +259,9 @@ static func producer(title: String, brief: String, seed: int,
 		"frame_styles": ", ".join(frames.keys()), "windows": ", ".join(TableLook.WINDOWS.keys()),
 			"corners": ", ".join(TableLook.CORNERS.keys()),
 		"ornaments": ", ".join(TableLook.ORNAMENTS.keys()), "pages": ", ".join(TableLook.PAGES.keys()),
-			"faces": ", ".join(faces.keys())}
+			"faces": ", ".join(faces.keys()),
+		"has_offers": not offers.is_empty(), "offers": offers,
+			"offer_keys": ", ".join(PackedStringArray(offers.map(func(o: Dictionary) -> String: return String(o["thing"]))))}
 	for part: Variant in [_deck_vars(deck), _box_vars(), _staging_vars(), _printed_vars()]:
 		vars.merge(part, true)
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/producer.prompt", vars), "dice": d}

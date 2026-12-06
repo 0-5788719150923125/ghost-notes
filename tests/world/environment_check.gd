@@ -1,7 +1,7 @@
 extends SceneTree
 
-## The Environment ([Surroundings], [LightShafts], [EnvironmentCard], [EnvironmentSection], [EnvironmentLibrary], [Roll];
-## next/environment.md): what is round a scene, a list of elements chosen on its card, with no renderer.
+## The Environment ([Surroundings], [LightShafts], [EnvironmentCard], [EnvironmentSection], [EnvironmentLibrary], [Roll]):
+## what is round a scene, a list of elements chosen on its card, with no renderer.
 ##
 ##   godot --headless --path . --script res://tests/world/environment_check.gd
 ##

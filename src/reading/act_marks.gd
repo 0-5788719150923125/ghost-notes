@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ActMarks
 
-## ActMarks - a note whose words carry acts (next/studio.md; next/formats_as_data.md): its act marks read into acts, the words the
+## ActMarks - a note whose words carry acts (next/formats_as_data.md): its act marks read into acts, the words the
 ## voice says, and what the voice reads. ONE IS MADE FOR A SET'S HANDS (`ActMarks.new(hands)`, [method HandsPart.of]): the things
 ## a mark may name and which each verb takes are theirs; the verbs, sides, hands, paces and the rest are [VerbLaws]' rows.
 ##

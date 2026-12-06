@@ -45,7 +45,7 @@ const PICTURE_EDGE := 768
 const LOOK_EDGE := 1568
 
 ## Keys are what `ghost: table: writer` (and anything else that asks for words) stores. One row a
-## backend, the one shape every registry here has (next/structure.md): `label` (its name in a picker),
+## backend, the one shape every registry here has: `label` (its name in a picker),
 ## `backend` (the inner class that runs it), `blurb` (one line for the tooltip and docs/agents.md - one
 ## string literal, not a `+` continuation, so docs.py reads it whole).
 const REGISTRY := {

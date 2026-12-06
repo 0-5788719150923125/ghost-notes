@@ -1,4 +1,4 @@
-"""wavlm.py - WavLM Base+ in PyTorch, as an ear for teaching Kokoro (next/voice_engines.md, "kikiri-tts read again").
+"""wavlm.py - WavLM Base+ in PyTorch, as an ear for teaching Kokoro.
 
 StyleTTS 2 teaches its decoder with a speech model listening (`WavLMLoss`, losses.py): its audio and the recording through WavLM
 Base+, the L1 between their 13 hidden states summed - what a frame-by-frame mel loss cannot hear, a stop said or smeared. This is

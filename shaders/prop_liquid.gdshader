@@ -1,4 +1,4 @@
-// A liquid in its vessel (src/world/work_physics.gd, next/table_physics.md "Liquids"): the vessel's inside, drawn cut
+// A liquid in its vessel (src/world/work_physics.gd): the vessel's inside, drawn cut
 // away above its surface and, where the cut is seen through, the surface itself at its true depth, level in the table's
 // space however the vessel is turned. The surface's place, its turning (the swirl), the rings on it and where a stream
 // falls on it come from the physics' bake, in the mesh's own space; time is handed in, never TIME, so a render and a

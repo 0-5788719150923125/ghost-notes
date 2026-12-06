@@ -37,7 +37,7 @@ func _ready() -> void:
 	# Synced to nothing: the settings are the author's own.
 	if _ed._doc != null:
 		_ed._doc._sync = false
-	# The panel conducts the clock from its _ready (next/notes.md step 3), which this test skips.
+	# The panel conducts the clock from its _ready, which this test skips.
 	Spectrum.conduct(_ed, _ed.transport_hooks())
 	# The panel must be in the tree: Range emits value_changed only for an owner inside one, so outside it every slider callback
 	# is dead.

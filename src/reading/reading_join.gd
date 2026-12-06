@@ -5,7 +5,7 @@ class_name ReadingJoin
 ## where the room changes voice and distance, every word timed in the take's own seconds, where each chunk starts
 ## and where the outro mark's fade begins.
 ##
-## One join for the live reading and the export (next/structure.md, step 18): both hold one of these, so the take
+## One join for the live reading and the export: both hold one of these, so the take
 ## that renders is the performance that was heard.
 ##
 ## The coordinate is frames of the take, from its first: the lead (the intro's silence, when the take opens on

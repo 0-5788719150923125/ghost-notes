@@ -1,7 +1,7 @@
 extends FormatPart
 class_name HeadPart
 
-## HeadPart - the world's eye as a person's head, performed over the words (next/studio.md; next/formats_as_data.md), a part any
+## HeadPart - the world's eye as a person's head, performed over the words (next/formats_as_data.md), a part any
 ## format with a world and a set names: the show's own phrases ([HeadBank], the document's `head`) and the phrases its script
 ## calls ([HeadMarks]) made into one plan ([method head_of], [HeadPlan]) round the set's listener (its `geo`), a move's look at
 ## the lens or the flip screen aimed where they stand; each frame the world's eye ([member Format.world_camera]) put where the
@@ -203,4 +203,7 @@ static func head_of(source: String, words: Array, bank: Array, geo: Dictionary, 
 		targets["lens"] = lis.affine_inverse() * (geo["lens"] as Vector3)
 		if geo.get("screen_at") is Vector3:
 			targets["screen"] = lis.affine_inverse() * (geo["screen_at"] as Vector3)
+		# (each thing the hands hold up to show, where they show it: what the eyes go to while it is shown)
+		for k: Variant in (geo.get("held", {}) as Dictionary):
+			targets[String(k)] = lis.affine_inverse() * ((geo["held"][k] as Dictionary)["show"] as Vector3)
 	return HeadMarks.plan(source, words, bank, targets, feel)

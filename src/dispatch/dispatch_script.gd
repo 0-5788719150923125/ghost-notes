@@ -1,7 +1,7 @@
 extends RefCounted
 class_name DispatchScript
 
-## DispatchScript - a note as the dispatch desk plays it (next/dispatch.md): what the voice reads, the words it says, and
+## DispatchScript - a note as the dispatch desk plays it: what the voice reads, the words it says, and
 ## everything the desk does between and alongside them.
 ##
 ## The note is the script, word for word. An ordinary paragraph is said by whoever the last speaker cue names; the first

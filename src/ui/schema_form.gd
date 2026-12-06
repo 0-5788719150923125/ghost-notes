@@ -22,7 +22,7 @@ class_name SchemaForm
 ## (three of those, `x, y, z`), `pair` (two plain numbers, `x, z`) and `data` (anything else, as JSON). A key the map has and
 ## the table does not gets a row by what its value is ([method infer]).
 ##
-## A bounded number is a slider beside its box (next/editing.md step 5): dragged, it is one edit,
+## A bounded number is a slider beside its box: dragged, it is one edit,
 ## written as the drag ends, and unset, it stands at the default and sets the value only once
 ## moved. `color` is a picker, written `#rrggbb` once it closes; `ref` a choice among the names the context lists under
 ## the field's `of` (an actor, a thing, a point), "" unsetting it. A `choice` picks among its `options`, listed on the row (its
@@ -37,8 +37,12 @@ class_name SchemaForm
 signal edited(key: String, value: Variant)
 
 const LABEL_W := 92.0
+## How much a number box's arrows and margins take beside its figures (px).
+const SPIN_ARROWS := 34.0
 
 ## Rows are shown, never changed (a storyboard read from a file; a sound not yet made): a bound form drawn again so.
+## The card family whose color a toggle row takes ([method Card.toggle_look]).
+var family: StringName = &"paper"
 var read_only := false:
 	set(on):
 		read_only = on
@@ -157,7 +161,7 @@ func show_fields(schema: Dictionary, values: Dictionary, context := {}) -> void:
 	_building = false
 
 
-## One row shape (next/editing.md step 5): what this form reads - `type`, `label`, `blurb`, `default`,
+## One row shape: what this form reads - `type`, `label`, `blurb`, `default`,
 ## and `min`/`max`/`step`, `options` or `of` as its type has them. A row that names its type is read as it is, but a
 ## `choice` with no `options` listed, which is a line of text (a scene's names its table: [method SceneRoster.fields_of]
 ## lists its options first). A row with no type is typed by what it writes: the Look's tonemap adjustments
@@ -315,8 +319,11 @@ func _add_row(key: String, raw: Dictionary, values: Dictionary, context: Diction
 func _control(key: String, field: Dictionary, value: Variant, has: bool, context: Dictionary) -> Control:
 	match String(field.get("control", "data")):
 		"toggle":
-			var box := CheckBox.new()
+			var box := Button.new()
+			box.toggle_mode = true
 			box.button_pressed = bool(value) if value != null else false
+			Card.toggle_look(box, family, "On")
+			box.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			box.disabled = read_only
 			box.focus_mode = Control.FOCUS_NONE
 			box.toggled.connect(func(on: bool) -> void: _emit(key, on))
@@ -389,12 +396,28 @@ func _slider(key: String, field: Dictionary, value: Variant, has: bool) -> Contr
 	var row := HBoxContainer.new()
 	var slide := HSlider.new()
 	var spin := SpinBox.new()
+	var now := float(value if has and value != null else field.get("default", field["min"]))
 	for r: Variant in [slide, spin]:
 		(r as Range).min_value = float(field["min"])
 		(r as Range).max_value = float(field["max"])
 		(r as Range).step = float(field.get("step", 1.0 if whole else 0.01))
-		(r as Range).set_value_no_signal(float(value if has and value != null else field.get("default", field["min"])))
+		(r as Range).set_value_no_signal(now)
+	# a range far wider than a drag can place finely (`slide`, `[lo, hi]`): the slider spans that, and the value it stands at; the
+	# box takes the whole range
+	var span: Variant = field.get("slide")
+	if span is Array and (span as Array).size() == 2:
+		slide.min_value = maxf(float(field["min"]), minf(float(span[0]), now))
+		slide.max_value = minf(float(field["max"]), maxf(float(span[1]), now))
+		slide.set_value_no_signal(now)
 	spin.suffix = String(field.get("suffix", "")).strip_edges()
+	# ...as wide as its longest value, every figure of it shown - of the slider's span where it has one, so a range far wider than
+	# a drag (centimeters to 200 m) never widens the panel
+	var reach := maxf(absf(float(field["min"])), absf(float(field["max"])))
+	if span is Array and (span as Array).size() == 2:
+		reach = minf(reach, maxf(absf(float(span[0])), absf(float(span[1]))))
+	var longest := "-%s.00 %s" % [num_text(reach), spin.suffix]
+	spin.custom_minimum_size.x = spin.get_theme_font("font", "LineEdit").get_string_size(longest, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		spin.get_theme_font_size("font_size", "LineEdit")).x + SPIN_ARROWS
 	# a field told `log` steps by ratio, not by amount: a few and hundreds both a short drag apart (its least above 0)
 	if bool(field.get("log", false)) and float(field.get("min", 0.0)) > 0.0:
 		slide.exp_edit = true
@@ -428,6 +451,8 @@ func _slider(key: String, field: Dictionary, value: Variant, has: bool) -> Contr
 	# The box's edit is handed over once its press is done: an arrow pressed sets the value and then
 	# starts the box's own repeat timer, which fails if an owner that redraws its form on an edit freed the box in between.
 	spin.value_changed.connect(func(v: float) -> void:
+		slide.min_value = minf(slide.min_value, v)
+		slide.max_value = maxf(slide.max_value, v)
 		slide.set_value_no_signal(v)
 		_emit.call_deferred(key, out.call(v)))
 	row.add_child(slide)

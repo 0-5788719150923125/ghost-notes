@@ -162,7 +162,7 @@ surface:
   - "Its colors belong to this palette: {{palette}}."
   - "FORMAT: LANDSCAPE 3:2 (1536x1024). No border, no vignette, no watermark, no text."
 
-# WHAT IS PAINTED, PAINTED FIRST AS A PICTURE (feedback 0023; next/painted_surface.md): the plan's `painted` put onto the attached
+# WHAT IS PAINTED, PAINTED FIRST AS A PICTURE (feedback 0023): the plan's `painted` put onto the attached
 # picture of the surface bare from its front (Skins.face_canvas) - which the decorator then copies, and the paint laid on the surface
 # carries (skin_paint.gdshader). Like `height`, an edit of the attached image in its own frame; Skins.face_fit checks it lies on the
 # surface. It names no kind of surface and no kind of painting: the plan says what is painted.
@@ -345,7 +345,7 @@ game_page:
       A real illustration, composed as a picture book's page is: a scene with depth, what matters big and clear, the light of the moment. It is shown wider than it is
       painted, its bottom trimmed: keep every head and face well clear of the top edge, and nothing that matters in the bottom sixth. It shows the story's own world, never a
       table, dice, figures or the people playing. Fills the whole frame, edge to edge.{{^own_hand}} Its colors: {{palette}}.{{/own_hand}} No text, no lettering, no border, no caption.
-  # A portrait show (TikTok, 9:16; next/cards.md): the page is painted tall and shown on a phone held upright, a little narrower than painted and pushed in
+  # A portrait show (TikTok, 9:16): the page is painted tall and shown on a phone held upright, a little narrower than painted and pushed in
   # slowly, so its sides and its bottom are trimmed (WorkGame._page_size, _tick_pages); the subtitles stand over its lower middle and TikTok's buttons and
   # caption over its right edge and bottom third (Subtitles.SAFE).
   - when: tall

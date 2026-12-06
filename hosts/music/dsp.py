@@ -1,5 +1,5 @@
-"""dsp.py - the music host's kit: every sound a composed Sound makes, from oscillators, noise and filters (next/music.md,
-"The instruments"). No samples and no model: what an instrument is is a few numbers read by these.
+"""dsp.py - the music host's kit: every sound a composed Sound makes, from oscillators, noise and filters.
+No samples and no model: what an instrument is is a few numbers read by these.
 
 Everything is a numpy array of float64 at RATE. An envelope, a filter's cutoff or a pitch may be a number or an array a
 sample each. The pieces:

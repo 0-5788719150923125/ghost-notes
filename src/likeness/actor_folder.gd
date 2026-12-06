@@ -1,7 +1,7 @@
 extends Episode
 class_name ActorFolder
 
-## Actor - one actor of the [Actors] library, as it lies on disk (next/likeness.md): `actor.json`
+## Actor - one actor of the [Actors] library, as it lies on disk: `actor.json`
 ## (name, sources, videos, which are ticked, the chosen set and each set's still) and a folder per thing a step covers -
 ## each video's (`videos/<vid>/`), the actor's own (the folder itself) and each set's (`sets/<set>/`). Every step is files
 ## ([constant ActorSteps.REGISTRY]'s `outputs`); beside them, `steps.json` records what each was made from.
@@ -17,7 +17,7 @@ class_name ActorFolder
 ## from it stale, a changed setting makes the steps that read it stale, and a video ticked or unticked makes the sets
 ## stale. A stale output is still used ([method state_of] says "stale", never "missing") until it is made again.
 ##
-## A voice alone (`kind` "voice", the Voice training card; next/likeness.md): a person whose voice is all
+## A voice alone (`kind` "voice", the Voice training card): a person whose voice is all
 ## that is learned of them - its steps the voice's alone ([method ActorSteps.voice_chain]), a link fetched as its sound
 ## ([method sound_only]), and a folder's sound files listed beside its videos. An actor is the rest (no `kind`).
 
@@ -362,7 +362,7 @@ func put_stamp(step: String, scope: String, summary := "") -> String:
 ## [param step]'s outputs for [param scope] thrown away, and its stamp: ⟳ makes it again, and
 ## what was made from it is stale once it is.
 func drop(step: String, scope: String) -> void:
-	# kept one back, never deleted (next/editing.md step 12): what the step made is moved - never copied, a model or
+	# kept one back, never deleted: what the step made is moved - never copied, a model or
 	# a video's frames are large - into `versions/<step>/`, its stamp beside it, over the one kept before ([method put_back])
 	var back := scope_dir(scope).path_join(VERSIONS).path_join(step)
 	var all := _stamps(scope)

@@ -163,12 +163,29 @@ static func episode_show(note: String, episode: String, library: String) -> Dict
 		doc["format"] = (ghost["format"] as Dictionary).duplicate(true)
 	if doc.get("table") is Dictionary:
 		(doc["table"] as Dictionary)["dir"] = episode
-	# the makes the note keeps, copied out of the library into the probe's own, then read only from there
+	# the document's `parts` as the reading hands them now ([method PartRows.shown]), never as the take kept them: the note's
+	# block, then what the episode keeps of its own - its rows, its things' places laid in by name ([Things])
+	if not (doc.get("format") is Dictionary):
+		doc["format"] = {}
+	var fmt: Dictionary = doc["format"]
+	var parts: Dictionary = (fmt.get("parts", {}) as Dictionary).duplicate(true) if fmt.get("parts") is Dictionary else {}
+	var own := EpisodeOwn.read(episode)
+	var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
+	for k: String in rows:
+		var mine: Dictionary = parts.get(k.get_slice(".", 0), {}) if parts.get(k.get_slice(".", 0)) is Dictionary else {}
+		mine[k.get_slice(".", 1)] = rows[k]
+		parts[k.get_slice(".", 0)] = mine
+	var store := Things.new()
+	store.apply(EpisodeOwn.things_of(own))
+	doc["parts"] = (store.laid({"parts": parts}).get("parts", {}) as Dictionary).duplicate(true)
+	# the makes it plays, copied out of the library into the probe's own, then read only from there
 	var from := ThingLibrary.dir()
 	Library.root = library
 	DirAccess.make_dir_recursive_absolute(ThingLibrary.dir())
-	var makes: Dictionary = (doc.get("format", {}) as Dictionary).get("makes", {}) \
-		if (doc.get("format", {}) as Dictionary).get("makes") is Dictionary else {}
+	var set_part: Dictionary = (doc["parts"] as Dictionary).get("set", {}) if (doc["parts"] as Dictionary).get("set") is Dictionary \
+		else {}
+	var makes: Dictionary = set_part.get("makes", {}) if set_part.get("makes") is Dictionary \
+		else fmt.get("makes", {}) if fmt.get("makes") is Dictionary else {}
 	for role: Variant in makes:
 		var name := String((makes[role] as Dictionary).get("kept", "")) if makes[role] is Dictionary else ""
 		var file := Manuscript.slug(name).path_join(KeptVersions.FILE)

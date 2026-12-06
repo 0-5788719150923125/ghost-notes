@@ -1,8 +1,7 @@
 extends "res://tests/check_case.gd"
 
 ## table_pick_check - a click on the table names a thing and its part ([method TablePart.ray_pick], [method
-## SourceWindow.find_text]; next/editing.md step 7: "a click on the stage names a thing and its part - a ray against what is
-## built").
+## SourceWindow.find_text]).
 ##
 ##   godot --headless --path . --script tests/world/table_pick_check.gd
 ##

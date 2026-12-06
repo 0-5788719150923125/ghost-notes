@@ -1,7 +1,7 @@
 extends RefCounted
 class_name DispatchDesk
 
-## DispatchDesk - the Dispatch desk's own desk, as a prop on its Props card ([DispatchProps]; next/dispatch.md): the desk every
+## DispatchDesk - the Dispatch desk's own desk, as a prop on its Props card ([DispatchProps]): the desk every
 ## scene at a desk shares ([DeskMake]: its top, its surfaces and the pad laid on it), and what holds it up here - two pedestals of
 ## drawers, one pedestal and a pair of legs, or four legs on an apron - each a property a person sets or Roll draws ([constant
 ## DeskMake.FIELDS]). Kept unrolled, it is the desk the hollow has always had. Its size and where its pad lies are the scene's

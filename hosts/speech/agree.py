@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""agree.py - each of their sentences cut to the words its own sound says (next/voice_engines.md, "Training Kokoro").
+"""agree.py - each of their sentences cut to the words its own sound says.
 
     <speech_venv python> agree.py --spec <spec.json> [--progress <file>]
 

@@ -1,4 +1,4 @@
-"""listen.py - a song read for what it is made of, by classic signal processing (next/music.md, "Importing a song"):
+"""listen.py - a song read for what it is made of, by classic signal processing:
 its beat grid, key, chords, sections, drum pattern, bass line and sung melody. No model and nothing kept of its sound
 but numbers.
 

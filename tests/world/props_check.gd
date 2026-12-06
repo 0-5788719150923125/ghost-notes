@@ -40,8 +40,8 @@ extends SceneTree
 ##   table (two-sided: with no ground it lies flat).
 ## - Bones and skulls rest on the cloth, are the length asked, and a draped thing keeps only its strand.
 ## - A strand hung from point to point sags across a span and runs straight down a side (control: taut, the span is straight); its
-##   bulbs glow in the materials they take in turn and throw light from along it in their colors, listed as a thing that lights
-##   (control: `light` false throws none, and is not listed).
+##   bulbs glow in the materials they take in turn and each throws its own light, with its shadows, in its color, listed as a
+##   thing that lights (control: `light` false throws none, and is not listed).
 ## - A sculpt is one closed surface; a carve goes right through; a mirrored stroke is on both sides; its hollows are shut in; a
 ##   stroke finer than the sculpt is cut is found before it is built; the skulls are sculpts (a bird's orbits are open right
 ##   through).
@@ -496,8 +496,15 @@ func _lights_on_a_string() -> void:
 				"bulbs": {"every": 10, "shape": "drop", "material": ["red bulb", "green bulb"], "light": {"strength": 0.5}}}]}]}
 	var b := Props.build(Props.sanitize(spec, PAL)["things"][0], Props.sanitize(spec, PAL)["materials"], 3)
 	var colors := {}
+	var shaded := 0
 	for l: Variant in b["lights"]:
 		colors[((l as Dictionary)["node"] as Light3D).light_color.to_html(false)] = true
+		shaded += int(((l as Dictionary)["node"] as Light3D).shadow_enabled)
+	# (one bulb every 10 cm along the strand, hung as `hung` is: its length over that)
+	var length := 0.0
+	for i in range(1, line.size()):
+		length += line[i].distance_to(line[i - 1])
+	var bulbs := int(floor((length - 0.05) / 0.1)) + 1
 	var glowing := 0
 	for mi: Variant in b["meshes"]:
 		var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
@@ -507,12 +514,13 @@ func _lights_on_a_string() -> void:
 	var dark := spec.duplicate(true)
 	(((dark["things"][0] as Dictionary)["parts"] as Array)[1] as Dictionary)["bulbs"]["light"] = false
 	var db := Props.build(Props.sanitize(dark, PAL)["things"][0], Props.sanitize(dark, PAL)["materials"], 3)
-	_ok((b["lights"] as Array).size() == Props.BULB_LIGHTS and colors.size() == 2 and glowing == 2
+	_ok(absi((b["lights"] as Array).size() - bulbs) <= 1 and shaded == (b["lights"] as Array).size() and colors.size() == 2
+		and glowing == 2
 		and (db["lights"] as Array).is_empty()
 		and Props.has_light((spec["things"][0] as Dictionary)["parts"])
 			and not Props.has_light((dark["things"][0] as Dictionary)["parts"]),
-		"a string of lights glows in its two bulbs' materials (%d glowing) and throws %d lights in %d colors; with light false, none"
-			% [glowing, (b["lights"] as Array).size(), colors.size()])
+		"a string of lights glows in its two bulbs' materials (%d glowing) and every bulb of %d throws its own light (%d, %d with shadows) in %d colors; with light false, none"
+			% [glowing, bulbs, (b["lights"] as Array).size(), shaded, colors.size()])
 	(db["node"] as Node).free()
 
 

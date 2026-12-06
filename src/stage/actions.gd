@@ -1569,7 +1569,7 @@ class Flash extends Action:
 			stage.flash(a, col)
 
 
-# --- a puppet's verbs (next/cartoon.md): each steers its [PuppetBody] -------------------------------------------------------
+# --- a puppet's verbs: each steers its [PuppetBody] -------------------------------------------------------
 
 ## The puppet's body of [param a], or null for an actor that is no puppet (or whose rig is not read yet).
 static func puppet(a: Cast.Actor) -> PuppetBody:

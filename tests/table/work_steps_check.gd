@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The test of the work at the table in an episode's steps (next/table_work.md): what the puppeteer and the
+## The test of the work at the table in an episode's steps: what the puppeteer and the
 ## readers of the work are made from, and what they are told. No renderer, no writer.
 ##
 ##   godot --headless --path . --script res://tests/table/work_steps_check.gd

@@ -163,7 +163,7 @@ def const(text: str, name: str, default: Any = None) -> Any:
     """`const NAME := <value>` at the top level of [text], read as Python data: dictionaries in their
     order, arrays, strings (`&"name"` and `"a" + "b"` among them), numbers, true / false / null, and
     anything else as an `Expr`. [default] when [text] declares no such constant. The one shape ghost's
-    registries share is ROWS (next/structure.md, step 6): `{"key": {"label": ..., "blurb": ...}}`."""
+    registries share is ROWS: `{"key": {"label": ..., "blurb": ...}}`."""
     found = _const_at(text, name)
     return default if found is None else found[0]
 

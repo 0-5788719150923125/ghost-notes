@@ -90,8 +90,10 @@ func refine_fold(_name: String) -> void:
 ## [param pick] chooses (`{agent, model, effort}`, [AgentPick]): a new version added after the rest, not yet used. [param told]
 ## hears what the designer is doing as it works (`(line: String) -> void`). Waits for it: `{index, name}`, the new version's and
 ## what it is called, `{moved}` where it placed the prop or its scene's things in [param scene] (no version; both where it did
-## both), or `{error}`.
-func refine(_name: String, _from: int, _direction: String, _pick: Dictionary, _told: Callable, _scene := {}) -> Dictionary:
+## both), or `{error}`. A turn the app asks for of its own says what a person reads of it in its conversation, [param shown]
+## ([method WriterChat.send]).
+func refine(_name: String, _from: int, _direction: String, _pick: Dictionary, _told: Callable, _scene := {}, _shown := "") \
+	-> Dictionary:
 	return {"error": "nothing here can be refined"}
 
 

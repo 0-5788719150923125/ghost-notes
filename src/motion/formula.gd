@@ -4,7 +4,7 @@ class_name Formula
 ## Formula - a number an agent writes as arithmetic: anywhere a motion law takes a number ([Motions]), it may take a formula of
 ## the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here.
 ##
-## Nothing an agent writes is run as code (next/table_work.md): this is a small language of its own, the GDScript twin of
+## Nothing an agent writes is run as code: this is a small language of its own, the GDScript twin of
 ## hosts/math/figure.py's - numbers, the names it is handed, + - * / % and ^ (or **), parentheses, and calls of the functions in
 ## [constant FUNCS] by name, and nothing else. Godot's own `Expression` is not used: with no object behind it, it still reaches
 ## any live object through `instance_from_id(...)` and runs its methods.

@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## ornaments_check - an ornament written by an agent ([Ornaments], [OrnamentLibrary], [OrnamentDesign], [OrnamentShelf], [Props]
-## `ornament` of its own; next/library.md), with no renderer and a library of its own.
+## `ornament` of its own), with no renderer and a library of its own.
 ##
 ##   godot --headless --path . --script res://tests/world/ornaments_check.gd
 ##

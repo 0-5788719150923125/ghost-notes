@@ -1,5 +1,5 @@
 """singing.py - a sung phrase laid on its notes: the syllables of each word, which note each sings, how many frames
-each symbol holds, and the pitch curve the voice is told (next/music.md, "Kokoro sings"). Pure: the model is the
+each symbol holds, and the pitch curve the voice is told. Pure: the model is the
 backend's (KokoroBackend.sing); this is arithmetic on its symbols and its plan.
 
 A phrase is words, each with its notes `{t, len, midi}` in seconds from the phrase's start. A word's symbols are split

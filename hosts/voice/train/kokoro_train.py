@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""kokoro_train.py - Kokoro taught someone's voice, by a training loop of our own (next/voice_engines.md, "Training
-Kokoro").
+"""kokoro_train.py - Kokoro taught someone's voice, by a training loop of our own.
 
     <voice_train_venv python> kokoro_train.py --spec <spec.json> [--progress <file>]
 

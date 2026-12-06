@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## assembly_bake_check: the bricks are real bodies ([AssemblyBake], [AssemblyWorld], next/assembly.md). A real record from a real
+## assembly_bake_check: the bricks are real bodies ([AssemblyBake], [AssemblyWorld]). A real record from a real
 ## second process over a real hollow tub: what falls falls at gravity, nothing is flung, nothing is left in the air through a
 ## stop, no piece lies in another or goes through a wall, every hit is at something moving there and its loudness follows how hard
 ## it was, a press goes exactly home, the same record comes out twice, and one goes on from what was written. What is pulled turns

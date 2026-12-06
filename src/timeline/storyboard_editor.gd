@@ -684,7 +684,7 @@ func _process(_delta: float) -> void:
 		_place()
 
 
-## A click on the stage picks what is there (next/editing.md step 7): an actor of the entry showing,
+## A click on the stage picks what is there: an actor of the entry showing,
 ## picked in the inspector ([method pick_actor]). A click that names nothing goes on to whatever else wants it.
 func _unhandled_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton

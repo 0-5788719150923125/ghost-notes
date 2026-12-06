@@ -22,7 +22,9 @@ A character's turnaround is painted over its stand-in (`TurnaroundPainter`, `Sta
 through, built to the proportions its words give (`FigureFit.written`: how many heads tall, the share of its height its legs are,
 how broad for its height, read by the same writer as what it carries), carrying what its words carry (`CarriedKit`, data/figures/carried.json - a writer reads the words against a list of
 plain shapes, each on its own side, kept in the library by those words), so a weapon on the back stays over the same shoulder
-from the front round to the back. Every pose sheet and head guide carries the same shapes, its painter told what each is. The
+from the front round to the back. The stand-in is a construction figure (thin limbs, a small oval for the ribs and one for the
+hips): it gives the pose, the height and the head's place, never the body, and every painter over it is told its proportions are a
+guess and the drawing's body is right where they differ. Every pose sheet and head guide carries the same shapes, its painter told what each is. The
 Reference card says how a character is built and what it carries (Read again), shows its stand-in in 3D (Stand-in), and shows what each picture's
 painter was sent beside what it made (What was sent).
 
@@ -45,7 +47,7 @@ dolls.
 
 A character can be held in **key poses** (`PoseBank`, `CelPuppet`; made by `PoseMaker` with `--poses NAME`), as TV cutout
 animation holds a drawing. Each character has one bank, kept with its puppet in the library for every show, and it grows only by
-what a show asks of it: a plain stand-in (`data/figures/mannequin.json`) fitted to the character's build (`FigureFit`: its width and head measured off
+what a show asks of it: a plain stand-in, a construction figure (`data/figures/mannequin.json`), fitted to the character's build (`FigureFit`: its width and head measured off
 its drawing, its legs as its words have them) takes each
 pose wanted that the bank lacks (a row of `data/figures/poses.json`; a new kind of pose is a new row) and is drawn as guides, up to
 three to a sheet; the painter paints the character over its first sheet ever, then over every later sheet and its head four times

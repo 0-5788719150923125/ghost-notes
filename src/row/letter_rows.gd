@@ -2,7 +2,7 @@ extends VBoxContainer
 class_name LetterRows
 
 ## LetterRows - the Letter's own rows on the Format card: the note read as a letter, written by hand at a desk while the voice
-## reads it (next/letter.md, [LetterPart]). The Letter is one of the Format card's formats ([FormatCard]).
+## reads it. The Letter is one of the Format card's formats ([FormatCard]).
 ##
 ## The note is the letter, word for word: nothing writes it but its author. What these rows make is what the words only describe:
 ## each sketch, drawn as SVG by an agent and laid out by ghost's own TeX ([SketchStep], told the rules `letter/sketcher`), so the

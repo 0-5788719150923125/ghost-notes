@@ -13,7 +13,10 @@ extends "res://tests/unit_ok_case.gd"
 ##   the clearance where they are held (control: unpushed, the point comes inside it);
 ## - a thing lifted off another kept off it where the other is set down (control: without it, pressed into it);
 ## - a thing carried low across a table kept over its top and, past its edge, over the floor, by a push that only lifts (control:
-##   unkept, its way dips through the top); one carried under the table is never lifted onto it.
+##   unkept, its way dips through the top); one carried under the table is never lifted onto it;
+## - a tool working a ball, an eye passing over its handle: turned about its tip, its length kept as clear of the eye as asked
+##   wherever it can turn that far, its tip never moved, never turned to point into the ball, and eased (control: unturned, the
+##   eye comes inside the clearance).
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=keep_out_unit`)
 
@@ -25,6 +28,7 @@ func _init() -> void:
 	_check_group()
 	_check_set_down()
 	_check_ground()
+	_check_swing()
 	print("keep_out_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
@@ -192,3 +196,51 @@ static func _nearest(a: ThingTrack, b: ThingTrack, box: AABB, eyes: PackedVector
 		for tr: Variant in [a, b]:
 			out = minf(out, KeepOut.box_point((tr as ThingTrack).pose(i), box, eyes[i]).distance_to(eyes[i]))
 	return out
+
+
+## A brush 20 cm long, its tip on top of a ball 7 cm round, its handle standing straight up; an eye passing across over it 22 cm
+## above the tip, kept 18 cm from its length by a turn about the tip.
+func _check_swing() -> void:
+	var rate := 30.0
+	var n := 121
+	var about := Vector3(0.0, -0.2, 0.0)
+	var tip := Vector3(0.0, 0.07, 0.0)
+	var xf := Transform3D(Basis(), tip - about)
+	var tr := ThingTrack.sample(func(_t: float) -> Variant: return xf, 0.0, float(n - 1) / rate, rate)
+	var eyes := PackedVector3Array()
+	eyes.resize(tr.size())
+	for i in eyes.size():
+		eyes[i] = tip + Vector3(-0.5 + float(i) / float(eyes.size() - 1), 0.22, 0.05)
+	var clear := 0.18
+	var near := func(t: float, turned: bool) -> float:
+		var at: Transform3D = tr.swung(tr.at(t), t) if turned else (tr.at(t) as Transform3D)
+		var a := at * about
+		var b := at * Vector3.ZERO
+		var e: Vector3 = eyes[clampi(int(t * rate), 0, eyes.size() - 1)]
+		var u := clampf((e - a).dot((b - a).normalized()), 0.0, (b - a).length())
+		return (e - (a + (b - a).normalized() * u)).length()
+	var least0 := INF
+	for i in tr.size():
+		least0 = minf(least0, near.call(float(i) / rate, false))
+	_ok(least0 < clear, "control: unturned, the eye comes %.1f cm from the handle, inside %.0f cm" % [least0 * 100.0, clear * 100.0])
+	tr.swung_from(eyes, about, clear, 1.3, 0.75, {"at": Vector3.ZERO, "r": 0.07})
+	var least := INF
+	var tip_moved := 0.0
+	var into := 1.0
+	var jump := 0.0
+	var last := Quaternion.IDENTITY
+	for i in tr.size():
+		var t := float(i) / rate
+		least = minf(least, near.call(t, true))
+		var at := tr.swung(tr.at(t), t)
+		tip_moved = maxf(tip_moved, (at * about).distance_to(tip))
+		into = minf(into, (at.basis * -about).normalized().dot(tip.normalized()))
+		var q := tr.swing_at(t)
+		if i > 0:
+			jump = maxf(jump, q.angle_to(last))
+		last = q
+	_ok(least >= clear - 0.01, "turned about its tip, the handle keeps %.1f cm from the eye (asked %.0f)" % [least * 100.0,
+		clear * 100.0])
+	_ok(tip_moved < 1e-4, "its tip never moves (%.4f m)" % tip_moved)
+	_ok(into >= ThingTrack.SWING_OFF_BALL - 1e-3, "never turned to point into the ball (%.2f)" % into)
+	_ok(jump < 0.2, "eased: never turning more than %.2f rad a sample (%.3f)" % [0.2, jump])

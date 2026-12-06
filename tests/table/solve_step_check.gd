@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The test of work a computer checks at the table ([SolverTools], the `solve` step; next/desk.md):
+## The test of work a computer checks at the table ([SolverTools], the `solve` step):
 ## the problem a plan fixes, the step it makes, what the solver can do and hand in, and what the roles after it are told. No
 ## renderer, no writer, no Lean: what Lean or a run would answer is written as their answer would be.
 ##

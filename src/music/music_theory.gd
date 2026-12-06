@@ -1,7 +1,7 @@
 extends RefCounted
 class_name MusicTheory
 
-## MusicTheory - the theory a composed Sound is made of, as rows and pure functions (next/music.md): the
+## MusicTheory - the theory a composed Sound is made of, as rows and pure functions: the
 ## scales, the chords a scale's degrees make, voice leading, and Euclidean rhythms. Nobody choosing a sound needs these
 ## words; the patterns are built from them.
 ##

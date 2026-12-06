@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""sound.py held to what a patch says (next/music.md).
+"""sound.py held to what a patch says.
 
     <music_venv>/bin/python test_sound.py
 

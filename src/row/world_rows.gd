@@ -26,10 +26,19 @@ class_name WorldRows
 ## name ([constant Things.MAPS]); an older note's places are handed to it once as it opens ([method _hand_places]).
 ##
 ## What the acts are made on - where the microphone is, its windscreen, the camera - is the format's own set ([SetPart],
-## [HandsPart]) as its makes are, stood on a worker for this card again whenever a make changes.
+## [HandsPart]) as its makes and places are, stood on a worker for this card again whenever one changes. A thing the set slides
+## aside from what it would stand through has its place follow it there ([method _take_slid]; a prop whose place `stays` is never
+## slid). The acts and their sounds are made again on a thing moved only once the show plays or Generate is pressed: moved while
+## the show stands still, it shows where it is at once, and nothing made on where it stands is made until then
+## ([method _place_waits]).
 ##
 ## EACH EPISODE KEEPS ITS OWN THINGS (the studio's `episode_own`, [EpisodeOwn]): a new episode begins with the things of the one
 ## before, and each one unlocked on the Props card is designed anew by Generate (another kind of it), the rest kept.
+##
+## WHAT THE EPISODE'S PLAN ADDS IS BROUGHT ONTO THE SET (its `adds`, written by its producer from the direction: a thing on the
+## set only once someone describes it, [method SetPart.adds_of]): Generate designs each one the set does not play yet from the
+## plan's words ([method RoleDesign.role_row]), under the key it is to stand by ([method SetPart.free_key]: a room's things are
+## many), then looks at it where it stands and places it as asked; its make keeps those words (`asked`), so it is brought once.
 
 ## The block each thing's place is laid in by name ([constant Things.MAPS]), its `places` the row an older note kept them on.
 ## Its steps on the note's Pipeline card ([MadeSteps]): the studio's things, the head's phrases, and each act's sound, made from
@@ -45,8 +54,10 @@ const STEPS := {
 const PLACES_IN := "parts/set"
 ## How many of a thing's place changes can be undone.
 const PLACE_UNDO := 40
+## The step a slid thing's place is kept to (cm): the Props card's own, so a set stood again stands it the same.
+const SLID_STEP := 0.1
 ## The episode's files that what the acts are planned from is read from, in its folder.
-const WATCHED := ["script.md", "take.wav", "take.json"]
+const WATCHED := ["script.md", "take.wav", "take.json", "plan.json"]
 
 var _held := {}                         # what the generic rows keep of the studio, as they read, made safe ([method _hold])
 var _parts_rows: PartRows               # the Format card's generic rows the note's choices are kept on (built alone: its own)
@@ -76,7 +87,10 @@ var _ask_after_plan := false            # a take asked for: its sound asked as s
 var _show := ""                         # the show its things are designed for: the note's title and the format
 var _geo_for := "-"                     # the makes the set's geometry was stood with, as JSON
 var _restand := true                    # the makes or the places changed since the set was last stood
+var _place_due := false                 # a place changed while the show stood still: the acts made on it once it plays
 var _design_errors := {}                # a thing whose design failed -> why
+var _plan_adds: Array = []              # what the episode's plan adds to the set, as read: `{thing, words}` each
+var _adds := {}                         # ...those not on the set yet, by the key each is to stand by: `{role, words}`
 var _head_key := ""                     # the show the head's phrases are kept by ([HeadBank])
 var _props: WorldProps = null          # its things on the Props card: their library and its versions
 var _heard := Heard.new(self)          # its sounds on the Sound card ([MadeSounds])
@@ -140,6 +154,8 @@ func _stand() -> void:
 	_geo_task = WorkerThreadPool.add_task(func() -> void:
 		var built := SetPart.build_of(fmt, makes, places)
 		box["geo"] = built.get("geo", {})
+		box["slid"] = SetPart.slid_of(built)
+		box["places"] = places
 		var root: Node = built.get("root")
 		if root != null:
 			root.free())
@@ -147,9 +163,10 @@ func _stand() -> void:
 
 func _exit_tree() -> void:
 	FileWatch.unwatch("", self)
+	# (let go, never waited for as the card goes: each writes only into its own box)
 	for task: Variant in [_geo_task, _plan_task]:
 		if int(task) >= 0:
-			WorkerThreadPool.wait_for_task_completion(int(task))
+			Workers.release(int(task))
 	_geo_task = -1
 	_plan_task = -1
 	_maker.stop()
@@ -160,6 +177,7 @@ func _process(_delta: float) -> void:
 		WorkerThreadPool.wait_for_task_completion(_geo_task)
 		_geo_task = -1
 		_geo = _geo_box.get("geo", {})
+		_take_slid(_geo_box.get("slid", {}), _geo_box.get("places", {}))
 		# the acts made again on the set as it now stands
 		_plan_v += 1
 	_stand()
@@ -174,7 +192,8 @@ func _process(_delta: float) -> void:
 		_changed = false
 		_read_script()
 		_read_take()
-	if not _geo.is_empty() and _plan_task < 0 and _planned_v != _plan_v:
+		_read_adds()
+	if not _geo.is_empty() and _plan_task < 0 and _planned_v != _plan_v and not _place_waits():
 		_plan()
 
 
@@ -184,6 +203,7 @@ func _process(_delta: float) -> void:
 ## each sound made where what its act holds is drawn, pushed clear - so every window an export plays is made here.
 func _plan() -> void:
 	_planned_v = _plan_v
+	_place_due = false
 	var marks: Dictionary = (_held["marks"] as Dictionary).duplicate(true)
 	var takes: Dictionary = (_held["takes"] as Dictionary).duplicate(true)
 	_acts = HandsWork.acts_of(_marks_reader(), _script, marks, takes)["acts"]
@@ -196,9 +216,10 @@ func _plan() -> void:
 	var live := _panel != null and is_instance_valid(_panel)
 	var bank: Array = _panel.head_bank() if live else []
 	var feel: Dictionary = _panel.head_feel() if live else HeadPlan.feel_of([])
+	var reader := _marks_reader()
 	_plan_task = WorkerThreadPool.add_task(func() -> void:
 		var words: Array = take.get("words", [])
-		var plan := HandsWork.of_take(_marks_reader(), script, marks, takes, words,
+		var plan := HandsWork.of_take(reader, script, marks, takes, words,
 			float(take.get("intro", ShowFeed.INTRO_DEFAULT)),
 			float(take.get("outro", ShowFeed.OUTRO_DEFAULT)))
 		box.merge(HandsWork.made_of(plan, geo, HeadPart.head_of(script, words, bank, geo, feel)), true))
@@ -226,6 +247,50 @@ func _read_script() -> void:
 	if now != _script:
 		_script = now
 		_plan_v += 1
+
+
+## What the episode up now's plan adds to the set (its `adds`, [method SetPart.adds_of]), read again, and those not on it yet.
+func _read_adds() -> void:
+	var path := _watched.path_join("plan.json") if not _watched.is_empty() and _watched != "-" else ""
+	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) \
+		if not path.is_empty() and FileAccess.file_exists(path) else null
+	_plan_adds = Array((plan as Dictionary).get("adds", [])) if plan is Dictionary and (plan as Dictionary).get("adds") is Array \
+		else []
+	_take_adds()
+
+
+## The plan's adds not on the set yet ([member _adds]): each a thing the set takes once someone describes it, unless a make there
+## was brought for the same words, or - a role of one - the role is played already; keyed by where each would stand.
+func _take_adds() -> void:
+	var makes := make_of_all()
+	var out := {}
+	var words_on := {}
+	for c: Variant in makes.values():
+		words_on[String((c as Dictionary).get("asked", ""))] = true
+	for a: Variant in _plan_adds:
+		if not (a is Dictionary):
+			continue
+		var role := String((a as Dictionary).get("thing", ""))
+		var words := String((a as Dictionary).get("words", "")).strip_edges()
+		if words.is_empty() or words_on.has(words) or not SetPart.asked(_key, role):
+			continue
+		var taken := makes.merged(out)
+		if not SetPart.many(_key, role) and taken.has(role):
+			continue
+		out[SetPart.free_key(_key, role, taken)] = {"role": role, "words": words}
+	_adds = out
+
+
+## The words thing [param k] was asked for in (the plan's, or a make brought for them), "" for none.
+func asked_words(k: String) -> String:
+	if _adds.has(k):
+		return String((_adds[k] as Dictionary)["words"])
+	return String(make_of(k).get("asked", ""))
+
+
+## The names the set's things are placed by: each role's, each of many by its own key ([method SetPlaces.place_names]).
+func _names() -> Array:
+	return SetPlaces.place_names(Format.part_settings(_key, "set"), make_of_all())
 
 
 ## The episode's take kept, as the playing studio will hear it: its words and its bookend (its sidecar), {} for none
@@ -272,7 +337,7 @@ func _retake() -> void:
 	var was: Dictionary = _places_read
 	_hand_places()
 	_places_read = places_all()
-	for role: Variant in SetPart.roles_of(_key):
+	for role: Variant in _names():
 		if not was.is_empty() and JSON.stringify(was.get(role, {})) != JSON.stringify(_places_read.get(role, {})):
 			print("ghost: %s: " % _key + "%s placed %s, read again (it was %s)"
 				% [role, JSON.stringify(_places_read.get(role, {})),
@@ -311,25 +376,45 @@ func _keep(k: String, v: Dictionary) -> void:
 
 # --- the studio's things ---------------------------------------------------------------------------------------------
 
-## The make playing role [param role] (`{}`: none chosen, [PropMakes]).
+## The make playing thing [param role] (a role, or a key one of many stands by: `{}`, none chosen, [PropMakes]).
 func make_of(role: String) -> Dictionary:
 	return ((_held["makes"] as Dictionary).get(role, {}) as Dictionary).duplicate(true)
 
 
-## Role [param role] played by [param choice] from now: kept in the block, the playing studio stood again with it. "" done, else
-## why not.
+## Thing [param role] (a role, or a key one of many stands by) played by [param choice] from now: kept in the block, the playing
+## studio stood again with it - the words it was asked for in carried to whatever plays it after. "" done, else why not.
 func choose(role: String, choice: Dictionary) -> String:
-	if not PropMakes.valid_for(role, choice) or not SetPart.roles_of(_key).has(role):
+	var r := PropMakes.role_of_key(role)
+	if not PropMakes.valid_for(r, choice) or not SetPart.roles_of(_key).has(r) or (role != r and not SetPart.many(_key, r)):
 		return "nothing here takes that"
+	var words := asked_words(role)
 	var makes := make_of_all()
 	if choice.is_empty():
 		makes.erase(role)
 	else:
 		makes[role] = PropMakes.chosen(choice)
+		if not words.is_empty():
+			(makes[role] as Dictionary)["asked"] = words
 	_design_errors.erase(role)
 	_parts_rows.made_anew(role)
 	_keep("makes", makes)
+	_adds.erase(role)
 	return ""
+
+
+## Thing [param role] taken off this episode's set: only one on it once someone describes it (a piece, a thing in the room) -
+## while the plan asks for it, Generate brings it again. "" done, else why not.
+func take_off(role: String) -> String:
+	if not SetPart.asked(_key, PropMakes.role_of_key(role)) or make_of(role).is_empty():
+		return "%s works it: choose another to play it" % place()
+	return choose(role, {})
+
+
+## Whether a place changed while the show stands still (paused or stopped), its acts and their sounds made again on it only once
+## the show plays or Generate is pressed: a thing moved shows at once ([SetPart]), and nothing made on where it stands is made
+## while it is still being placed. A card with no panel (a test's) waits for nothing.
+func _place_waits() -> bool:
+	return _place_due and _panel != null and is_instance_valid(_panel) and not (_panel.reading_live() and not Spectrum.paused)
 
 
 ## Whether the acts are about to be made again or are being made: the script or the set changed since they were last planned.
@@ -365,9 +450,9 @@ func make_of_all() -> Dictionary:
 	return (_held["makes"] as Dictionary).duplicate(true)
 
 
-## Every thing's place, as each keeps its own: `{role: place}`.
+## Every thing's place, as each keeps its own: `{name: place}`.
 func places_all() -> Dictionary:
-	return SetPlaces.places_of({"places": _store().blocks_by_name(SetPlaces.FACET)}, SetPart.roles_of(_key))
+	return SetPlaces.places_of({"places": _store().blocks_by_name(SetPlaces.FACET)}, _names())
 
 
 ## Where role [param role]'s thing is moved from where the studio stands it ({} for nowhere, [constant SetPlaces.FACET]).
@@ -390,13 +475,13 @@ func _store() -> Things:
 func _hand_places() -> void:
 	var old: Variant = _parts_rows.value("set", "places")
 	_parts_rows.let_go("set", "places")
-	_store().take_maps(PLACES_IN, {"places": SetPlaces.places_of({"places": old}, SetPart.roles_of(_key))})
+	_store().take_maps(PLACES_IN, {"places": SetPlaces.places_of({"places": old}, _names())})
 
 
 ## Role [param role]'s thing placed at [param place] from now (no version of its prop: the place is this note's, or the episode
 ## up now's): kept as the thing's own, the playing studio stood again with it. "" done, else why not.
 func set_place(role: String, place: Dictionary, why := "by hand") -> String:
-	if not SetPart.roles_of(_key).has(role):
+	if not _names().has(role):
 		return "nothing here takes that"
 	var p := SetPlaces.place_of(place)
 	var was := place_of(role)
@@ -414,9 +499,37 @@ func set_place(role: String, place: Dictionary, why := "by hand") -> String:
 	_store().take_facet(role, SetPlaces.FACET, p)
 	_places_read = places_all()
 	_restand = true
+	_place_due = true
 	if _panel != null:
 		_panel.touch()
 	return ""
+
+
+## Each thing the set slid aside from where its place moved it ([param slid], `{role: Vector2}` cm, [method SetPart.slid_of]) kept
+## where it stands: its place across and toward the viewer moved by as far, to the field's step, so the card shows where it is and
+## the set stands it there again. Taken only while the places are those it was stood with ([param stood_with]), never for one
+## that stays put, and never a step Undo takes back.
+func _take_slid(slid: Dictionary, stood_with: Dictionary) -> void:
+	if slid.is_empty() or JSON.stringify(stood_with) != JSON.stringify(places_all()):
+		return
+	for role: Variant in slid:
+		var was := place_of(String(role))
+		if was.is_empty() or bool(was.get("stays", false)):
+			continue
+		var by: Vector2 = slid[role]
+		var p := was.duplicate()
+		p["x"] = snappedf(float(was.get("x", 0.0)) + by.x, SLID_STEP)
+		p["z"] = snappedf(float(was.get("z", 0.0)) + by.y, SLID_STEP)
+		p = SetPlaces.place_of(p)
+		if JSON.stringify(p) == JSON.stringify(was):
+			continue
+		print("ghost: %s: " % _key + "%s placed %s, slid clear of what it would stand through (it was %s)"
+			% [role, JSON.stringify(p), JSON.stringify(was)])
+		_store().take_facet(String(role), SetPlaces.FACET, p)
+		_places_read = places_all()
+		_restand = true
+		if _panel != null:
+			_panel.touch()
 
 
 ## Whether role [param role]'s last place change can be undone.
@@ -455,13 +568,13 @@ func set_locked(role: String, on: bool) -> String:
 ## Whether role [param role]'s make came from the episode before, unlocked: Generate designs another for this one (never one on
 ## the set only once someone describes it: [method _drop_unasked]).
 func to_replace(role: String) -> bool:
-	return _parts_rows.to_replace(role) and designed(role) and not SetPart.asked(_key, role)
+	return _parts_rows.to_replace(role) and designed(role) and not SetPart.asked(_key, PropMakes.role_of_key(role))
 
 
 ## Whether role [param role] is on the set only once someone describes it and its make came from the episode before, unlocked:
 ## Generate takes it off this one.
 func to_drop(role: String) -> bool:
-	return SetPart.asked(_key, role) and _parts_rows.to_replace(role) and designed(role)
+	return SetPart.asked(_key, PropMakes.role_of_key(role)) and _parts_rows.to_replace(role) and designed(role)
 
 
 ## Each thing on the set only once someone describes it (a set row's `asked`) that came from the episode before unlocked, taken
@@ -469,7 +582,7 @@ func to_drop(role: String) -> bool:
 func _drop_unasked() -> void:
 	var makes := make_of_all()
 	var dropped := false
-	for role: Variant in SetPart.roles_of(_key):
+	for role: Variant in makes.keys():
 		if to_drop(String(role)):
 			makes.erase(role)
 			_parts_rows.made_anew(String(role))
@@ -483,10 +596,10 @@ func carried_from() -> String:
 	return _parts_rows.carried_from()
 
 
-## Whether role [param role] has a make that can play it now.
+## Whether thing [param role] has a make that can play it now.
 func designed(role: String) -> bool:
 	var c := make_of(role)
-	return not PropMakes.spec(role, c, 1).is_empty()
+	return not PropMakes.spec(PropMakes.role_of_key(role), c, 1).is_empty()
 
 
 ## The key [method design] runs role [param role]'s design under ([member RoleDesign.running]).
@@ -494,14 +607,15 @@ func _design_key(role: String) -> String:
 	return "%s|%s" % [_show.get_slice(":", 0), role]
 
 
-## Role [param role] designed by an agent and played by what it makes; [param another] asks for another kind of the make playing
-## it now (which stays in the library).
+## Thing [param role] (a role, or a key one of many stands by) designed by an agent and played by what it makes - one asked for in
+## words (the plan's, [method asked_words]) designed from them; [param another] asks for another kind of the make playing it now
+## (which stays in the library).
 func design(role: String, another := false) -> void:
 	if RoleDesign.running.has(_design_key(role)):
 		return
 	_design_errors.erase(role)
 	var others: Array = []
-	for r: Variant in SetPart.roles_of(_key):
+	for r: Variant in SetPart.keys_of(_key, make_of_all()):
 		var e := ThingLibrary.read(String(make_of(String(r)).get("kept", "")))
 		if String(r) != role and not e.is_empty():
 			others.append({"name": String(e["name"]), "line": String(e.get("line", ""))})
@@ -513,13 +627,18 @@ func design(role: String, another := false) -> void:
 	var pick := AgentPick.last_for("refine_prop")
 	if String(pick.get("agent", "")).is_empty():
 		pick = {"agent": "claude"}
-	var got: Dictionary = await RoleDesign.design(_design_key(role), role, _show, pick, others, was)
+	var words := asked_words(role)
+	var r := PropMakes.role_of_key(role)
+	var got: Dictionary = await RoleDesign.design(_design_key(role), r, _show, pick, others, was,
+		RoleDesign.role_row(r, words) if not words.is_empty() else {})
 	if not is_instance_valid(self):
 		return
 	if not got.has("name"):
 		_design_errors[role] = String(got.get("error", "it could not be designed"))
 		return
 	var name := String(got["name"])
+	if not words.is_empty() and asked_words(role).is_empty():
+		_adds[role] = {"role": r, "words": words}
 	choose(role, {"kept": name})
 	await _check_design(role, name, pick)
 
@@ -535,11 +654,12 @@ func _check_design(role: String, name: String, pick: Dictionary) -> void:
 	if e.is_empty() or versions == null:
 		return
 	RoleDesign.running[_design_key(role)] = {"line": "looking at it in %s" % place()}
-	# what a make an agent designed is asked once it is looked at in the studio
-	var ask := Rules.say("table/prop_refiner.check", {"place": place()})
+	# what a make an agent designed is asked once it is looked at in the studio - placed as the words it was asked in say
+	var ask := Rules.say("table/prop_refiner.check", {"place": place(), "asked": asked_words(role),
+		"has_asked": not asked_words(role).is_empty()})
 	var got: Dictionary = await versions.refine(name, ThingLibrary.used_of(e), ask, pick,
 		func(line: String) -> void: RoleDesign.running[_design_key(role)] = {"line": "looking at it in %s: %s" % [place(), line]},
-		_props.scene_of("role:" + role))
+		_props.scene_of("role:" + role), "Look at it where it stands in %s and put right whatever is wrong." % place())
 	RoleDesign.running.erase(_design_key(role))
 	if not is_instance_valid(self):
 		return
@@ -716,10 +836,15 @@ class Heard extends ShowSounds:
 
 # --- the steps' maker: what [MadeSteps] asks -------------------------------------------------------------------------------
 
-## The set's things, by role: one on the set only once someone describes it (its set row's `asked`) only once a make plays it -
-## Generate never designs one nobody asked for.
+## The set's things, by key: one on the set only once someone describes it (its set row's `asked`) only once a make plays it or
+## the plan adds it ([member _adds]) - Generate never designs one nobody asked for.
 func set_roles() -> Array:
-	return SetPart.roles_of(_key).filter(func(r: Variant) -> bool: return not SetPart.asked(_key, String(r)) or designed(String(r)))
+	var out: Array = SetPart.keys_of(_key, make_of_all()).filter(func(r: Variant) -> bool:
+		return not SetPart.asked(_key, PropMakes.role_of_key(String(r))) or designed(String(r)))
+	for k: Variant in _adds:
+		if not out.has(k):
+			out.append(k)
+	return out
 
 
 ## The acts, by number from 1.
@@ -744,6 +869,10 @@ func step_row(step: String, r: PipelineRow) -> void:
 		r.label = act_name(i)
 		r.state = state_of_act(i)
 		r.said = why_act(i) if r.state == "failed" else "%s - %s" % [length_line(i), String((_acts[i] as Dictionary)["words"])]
+		# (an act's sound is made where its words are said: none before the episode's voice is)
+		if r.state == "queued" and _take.is_empty():
+			r.said = "waits for the episode's voice: its sound is made where its words are said - %s" \
+				% String((_acts[i] as Dictionary)["words"])
 		r.open = i < _keys.size()
 
 
@@ -778,7 +907,8 @@ func _head_row(r: PipelineRow) -> void:
 ## A thing of the set's: designed, being designed, failed, or not designed yet - or carried unlocked, to design again.
 func _thing_row(role: String, r: PipelineRow) -> void:
 	var made := designed(role)
-	r.label = PropMakes.name_of(role, make_of(role)) if made else String((PropMakes.ROLES[role] as Dictionary)["label"])
+	var row: Dictionary = PropMakes.ROLES[PropMakes.role_of_key(role)]
+	r.label = PropMakes.name_of(PropMakes.role_of_key(role), make_of(role)) if made else String(row["label"])
 	var running: Dictionary = RoleDesign.running.get(_design_key(role), {})
 	if not running.is_empty():
 		r.state = "running"
@@ -794,10 +924,12 @@ func _thing_row(role: String, r: PipelineRow) -> void:
 		r.state = "missing"
 		r.said = "from episode #%s, unlocked: Generate takes it off this episode (lock it on the Props card to keep it)" \
 			% carried_from()
+	elif _adds.has(role):
+		r.state = "missing"
+		r.said = "the plan adds it: %s - Generate designs it" % asked_words(role)
 	else:
 		r.state = "made" if made else "missing"
-		r.said = String((PropMakes.ROLES[role] as Dictionary)["blurb"]) if not made \
-			else "refine it or choose another on the Props card"
+		r.said = String(row["blurb"]) if not made else "refine it or choose another on the Props card"
 	r.vars = {"made": made, "place": place()}
 
 
@@ -818,9 +950,11 @@ func made_line() -> String:
 ## the head's phrases and the things first, each by an agent, and once no thing is wanting, the sounds not made, each from its
 ## act's motion - made on the set as it stands.
 func made_generate() -> void:
+	_place_due = false
 	_read_script()
 	_read_take()
 	_drop_unasked()
+	_read_adds()
 	if not head_designed():
 		design_head()
 	var wanting := false
@@ -843,6 +977,8 @@ func made_busy() -> bool:
 
 
 func made_blocked() -> String:
+	if _place_waits():
+		return "%s's things were moved: their sounds are made again on where they stand once the show plays - press Play or Generate" % place()
 	var waiting := 0
 	for i in _keys.size():
 		if state_of_act(i) != "made":
@@ -853,7 +989,7 @@ func made_blocked() -> String:
 
 
 func made_missing() -> bool:
-	if not head_designed():
+	if _place_waits() or not head_designed():
 		return true
 	for role: Variant in set_roles():
 		if not designed(String(role)) or to_replace(String(role)):

@@ -1,7 +1,7 @@
 extends "res://tests/unit_case.gd"
 
-## table_actions_unit - the table's verbs as one registry (next/notes.md step 9, "Actions are a
-## registry"), which changed no behavior: cards_check, table_wash_check and table_place_check run
+## table_actions_unit - the table's verbs as one registry,
+## which changed no behavior: cards_check, table_wash_check and table_place_check run
 ## unchanged through it. This holds the registry itself.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=table_actions_unit`)

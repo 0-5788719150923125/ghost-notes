@@ -1,7 +1,7 @@
 extends RefCounted
 class_name DeliveryLibrary
 
-## DeliveryLibrary - deliveries kept to say any note's words with (next/delivery.md): the library's `deliveries` shelf
+## DeliveryLibrary - deliveries kept to say any note's words with: the library's `deliveries` shelf
 ## ([Library]), one delivery a pair of files - `<slug>.json` (`{name, about, spec}`, the spec as its Lab or its designer left it,
 ## [method DeliveryBank.spec_of]) and `<slug>.wav` (its last test, to hear on the Dex). Kept by a person's Keep, never
 ## automatically. A delivery kept under a bank row's name or an act's ("excited", "drawn") is said that way in every note that

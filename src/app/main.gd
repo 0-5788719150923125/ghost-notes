@@ -171,7 +171,7 @@ func _ready() -> void:
 		_provision(_arg_value(args, "--provision"))
 		return
 	#`--episode-check <dir>`: print what is wrong with an episode as it stands, then exit; non-zero when
-	#anything is (next/editing.md).
+	#anything is.
 	if args.has("--episode-check"):
 		var said: PackedStringArray = (_script(TABLE_EPISODE).call("at_dir", _arg_value(args, "--episode-check")) as Object) \
 			.call(&"problems")
@@ -180,7 +180,7 @@ func _ready() -> void:
 		print("ghost: episode - %s" % ("nothing wrong" if said.is_empty() else "%d problem(s)" % said.size()))
 		get_tree().quit(0 if said.is_empty() else 1)
 		return
-	#`--cartoon <note>`: a cartoon's agents run on that note, each step waited for, then exit (next/cartoon.md).
+	#`--cartoon <note>`: a cartoon's agents run on that note, each step waited for, then exit.
 	if args.has("--cartoon"):
 		add_child(_script(CARTOON_TOOL).new())
 		return
@@ -191,7 +191,7 @@ func _ready() -> void:
 	if args.has("--showcase-now"):
 		add_child(_script(SHOWCASE).new())
 		return
-	#The phone shell (next/notes.md): on a phone, or with --handheld, only the notes list and editor - no
+	#The phone shell: on a phone, or with --handheld, only the notes list and editor - no
 	#stage, transport, furniture or agent.
 	if Boot.handheld():
 		add_child(preload("res://src/app/phone_shell.gd").new())
@@ -574,8 +574,8 @@ func _begin_session(audio_path := "") -> void:
 	_attach_subtitles()
 	if _export_mode:
 		#The view the show is laid out in, said once for the render's log: Movie Maker records a picture of
-		#the viewport's size, so where the window's shape differs only the middle of a wider view is kept
-		#(next/notes.md). portrait_render_check reads it.
+		#the viewport's size, so where the window's shape differs only the middle of a wider view is kept.
+		# portrait_render_check reads it.
 		var view := get_viewport().get_visible_rect().size
 		print("ghost export: view %dx%d, frame %s" % [view.x, view.y, Director.resolved_frame()])
 		return                         # render clean: no overlays (the Director fades the video ends)
@@ -836,7 +836,7 @@ func _sync_stage_size() -> void:
 		_subtitles.frame_rect = r
 
 
-## The preview is the frame (next/notes.md): the stage is the show's frame - 16:9, or 9:16 for a
+## The preview is the frame: the stage is the show's frame - 16:9, or 9:16 for a
 ## portrait show - as large as the window holds it, centered, black beside it, so what is seen is what
 ## an export renders. In an export the window is the frame, and this is the whole of it.
 ##
@@ -1096,7 +1096,7 @@ func _begin_generative_stream(fp: int, sr: int, words: Array) -> AudioStreamGene
 	return pb
 
 
-## The reading's kept take, played whole ([method ReadingStream.play]; next/editing.md): the file at
+## The reading's kept take, played whole ([method ReadingStream.play]): the file at
 ## [param path] opened as a render opens it ([method _begin_session]'s steps) - its bookend and words
 ## its sidecar's, the show the reading's - so a seek is a seek inside one file and the live show is the
 ## export's. False when it would not load (nothing is left playing).

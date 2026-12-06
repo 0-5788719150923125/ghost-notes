@@ -3,7 +3,7 @@ class_name Phonemes
 
 ## Phonemes - the phoneme inventory and the text-to-phoneme expansion.
 ##
-## The speech front end for [Voice] (see next/voice.md): a table of English phonemes with formant targets
+## The speech front end for [Voice]: a table of English phonemes with formant targets
 ## (Hz), durations and source types, plus a rule-based letter-to-sound expansion (greedy digraph matching,
 ## a magic-e rule, and a small exceptions dictionary). Deterministic, inspectable, no model; it will
 ## mispronounce rare words, and any word can be written phonetically inline as `[K AE T]` (uppercase

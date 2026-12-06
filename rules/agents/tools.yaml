@@ -1,4 +1,4 @@
-# THE TOOLS EVERY AGENT IS SERVED - what is said the same whatever the role (AgentToolset, AgentTools, TextTools; next/refine.md).
+# THE TOOLS EVERY AGENT IS SERVED - what is said the same whatever the role (AgentToolset, AgentTools, TextTools).
 # The text's own tools are this file's `tools`, `instructions` and `replies` (TextTools): every writer works on its text with them,
 # and a designer's toolset stands beside them (a sound's, an ornament's, a delivery's). The parts after them are said by every
 # toolset (`unknown_tool`, AgentToolset) and by ghost's tool server (AgentTools), before a call reaches a toolset or after it.

@@ -54,7 +54,7 @@ const TIMESTAMP_LEAD := "(?m)^([ \\t]*[\\[(]?\\d{1,2}[:.h]\\d{2}(?::\\d{2})?(?:[
 const OUTRO := "<!--\\s*outro\\s*-->"
 ## Any other comment is an authoring note.
 const COMMENT := "<!--[\\s\\S]*?-->"
-## How a stretch is said (next/delivery.md): `<!-- delivery: excited, building -->` in the terms of [DeliveryBank] -
+## How a stretch is said: `<!-- delivery: excited, building -->` in the terms of [DeliveryBank] -
 ## from here to the end of its paragraph, eased in and out, or to a [constant DELIVERY_END] after it, exactly. Group 1
 ## its terms. One that names a delivery of the note's own (`giddy = excited, speeding up`) says how that is said and
 ## moves nothing itself. A lean of the voice's own delivery, never a different voice.
@@ -75,11 +75,11 @@ const NARRATOR := "Narrator"
 const OVER := "<!--\\s*over\\s*(?::\\s*([0-9]*\\.?[0-9]+)\\s*(?:s|secs?|seconds)?)?\\s*-->"
 const TOGETHER := "<!--\\s*together\\s*-->"
 const OVER_BARE := 0.8
-## A voice heard through something (next/dispatch.md): `<!-- heard: phone -->` at the top of a speaker's turn:
+## A voice heard through something: `<!-- heard: phone -->` at the top of a speaker's turn:
 ## the whole turn is heard through that, a key of [constant VoiceFX.HEARD] - group 1. A turn with none is heard
 ## in the room. [ReadingPlan], [ReadingJoin].
 const HEARD := "<!--\\s*heard\\s*:\\s*([A-Za-z_]+)\\s*-->"
-## How a word is said (next/voice.md): `<!-- say: Io-A = AY1 OW0 EY1; Io-B = AY1 OW0 B IY1 -->` - each word its ARPAbet, a
+## How a word is said: `<!-- say: Io-A = AY1 OW0 EY1; Io-B = AY1 OW0 B IY1 -->` - each word its ARPAbet, a
 ## vowel's stress its digit - said so wherever it comes in the note, and shown as written: group 1. [ReadingPlan], [Phonemes].
 const SAY := "<!--\\s*say\\s*:\\s*([^>]*?)\\s*-->"
 ## A silence, written where the reader stops talking and the work goes on: `<!-- quiet: 4 -->`, group 1 its seconds. A rest as a

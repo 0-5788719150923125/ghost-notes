@@ -58,7 +58,7 @@
 # folder, so `--for` says so and runs everything - it never guesses smaller. The order of the
 # stack is docs.py's (`python3 docs.py --folders`), never a copy here.
 #
-# A TEST IS SKIPPED WHILE NOTHING IT READ HAS CHANGED since it passed (next/test_cache.md). Every test
+# A TEST IS SKIPPED WHILE NOTHING IT READ HAS CHANGED since it passed. Every test
 # runs under strace, and a pass keeps a record in dist/test_cache/ of what its processes read in the
 # repo and in user:// (scripts/test_cache.py: the files' hashes, the folders it listed, what it looked
 # for and did not find, the keys of ghost.cfg its Settings read), with Godot's version, the test's run

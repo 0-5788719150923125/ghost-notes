@@ -1,6 +1,6 @@
 extends Node
 
-## panel_deck_check - a side panel's cards as a deck ([PanelDeck]; next/notes.md).
+## panel_deck_check - a side panel's cards as a deck ([PanelDeck]).
 ##
 ##   tests/run_boot_probe.sh tests/ui/panel_deck_check.gd 120
 ##

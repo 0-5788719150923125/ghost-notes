@@ -1,6 +1,6 @@
 extends Node
 
-## storyboard_editor_check - a note's storyboard, written in the app (next/storyboard.md): through
+## storyboard_editor_check - a note's storyboard, written in the app: through
 ## the real main scene, with notes and note folders of the test's own (`NoteStore.root`,
 ## `NoteUpload.root`) and a song that is a fixture of silence.
 ##
@@ -348,7 +348,7 @@ func _write_and_edit(song: String) -> void:
 	await _wait(0.6)
 	_ok(int(Director.cursor()["entry"]) == 3 and Director._current.scene_name == "stage",
 		"the show is on the entry being worked on (entry %s, %s)" % [Director.cursor()["entry"], Director._current.scene_name])
-	# A click on the stage picks what is there (next/editing.md step 7): at the actor drawn, the actor in the inspector. Controls:
+	# A click on the stage picks what is there: at the actor drawn, the actor in the inspector. Controls:
 	# a click on empty frame and one off it, which pick nothing
 	var st: GhostScene = Director._current
 	var who: Cast.Actor = st.call("actors")[0] if st.has_method("actors") and not (st.call("actors") as Array).is_empty() \

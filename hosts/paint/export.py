@@ -1,4 +1,4 @@
-"""What the painter laid, as the show plays it (next/painted_surface.md): the marks cut into elements - a run of one
+"""What the painter laid, as the show plays it: the marks cut into elements - a run of one
 layer's marks with one tool in one paint, as a hand works - and each element's program and maps, on one clock, so
 the tool the show moves and the paint that appears under it cannot drift apart.
 
@@ -386,8 +386,8 @@ def recompose(els, root, shape, order=None):
 
 
 def merge_layer(kept, kept_root, fresh, fresh_root, layer, out):
-    """One layer painted again, put among the rest (next/editing.md step 4: "The painter host solves one layer and replaces only
-    that layer's elements"): `kept` the elements as they stood (their maps under `kept_root`), `fresh` the layer's new ones (under
+    """One layer painted again, put among the rest:
+    `kept` the elements as they stood (their maps under `kept_root`), `fresh` the layer's new ones (under
     `fresh_root`); the kept layer's own go, the new take their place between the layers before and after it, each new one an id
     past every kept one (and its maps renamed with it), every kept one's maps copied as they were. Writes `out/elements.json`. ->
     the list."""

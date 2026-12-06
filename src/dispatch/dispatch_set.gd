@@ -1,7 +1,7 @@
 extends RefCounted
 class_name DispatchSet
 
-## DispatchSet - the desk and everything on it, built (next/dispatch.md): one heavy dark desk with a worn green blotter in
+## DispatchSet - the desk and everything on it, built: one heavy dark desk with a worn green blotter in
 ## a hollow under the ground, seen from the chair - the terminal (a beige CRT on a flat case, a narrow keyboard on a
 ## coiled cable), a dozen flip phones in two rows with their names on masking tape, the round green radar scope, the
 ## shortwave receiver (dial at 20.1, needle meter, speaker, a small oscilloscope on it, headphones, two wires up into the
@@ -11,7 +11,7 @@ class_name DispatchSet
 ## handbook, the mug, the gooseneck lamp, the patch panel, the GPS tracker; and the empty chair. Where the script uses them,
 ## a small flip clock and a tablet lying dark beside the keyboard ([method build]'s `wants`).
 ##
-## Every thing on it is a prop played by a role ([PropMakes], next/library.md): its make - the role's own, shipped in
+## Every thing on it is a prop played by a role ([PropMakes]): its make - the role's own, shipped in
 ## `data/props/`, or one chosen and kept in the note ([member makes]) - built off the tree and placed here, its working
 ## parts played through its rig ([member rigs], [PropRig]: its faces, lights and named parts). What is the desk's own is built
 ## here: the room, the desk, the chair, the satellite monitor's arm, and what runs between things (cables, wires, the printer's

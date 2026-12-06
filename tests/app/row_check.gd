@@ -1,6 +1,6 @@
 extends Node
 
-## row_check - the bottom-right row (next/notes.md): one container, one panel at a time.
+## row_check - the bottom-right row: one container, one panel at a time.
 ##
 ##   tests/run_boot_probe.sh tests/app/row_check.gd 90
 ##

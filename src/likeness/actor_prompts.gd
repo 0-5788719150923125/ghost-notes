@@ -1,8 +1,8 @@
 extends RefCounted
 class_name ActorPrompts
 
-## ActorPrompts - what the Likeness's agents are told, and what is made of their answers
-## (next/likeness.md). The words are in `rules/likeness/` ([Rules]); this fills them in
+## ActorPrompts - what the Likeness's agents are told, and what is made of their answers.
+## The words are in `rules/likeness/` ([Rules]); this fills them in
 ## and reads the answers - each answer checked before anything is kept, a malformed one sent back
 ## ([ActorBuilder]). Pure, so a test reads every prompt whole and lands made-up answers.
 ##

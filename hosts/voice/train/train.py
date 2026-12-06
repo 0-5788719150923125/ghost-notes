@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""train.py - an actor's own voice: a clean Piper checkpoint fine-tuned on their speech (next/likeness.md,
-"Their own voice").
+"""train.py - an actor's own voice: a clean Piper checkpoint fine-tuned on their speech.
 
     <voice_train_venv python> train.py --spec <spec.json> [--progress <file>]
     <voice_train_venv python> train.py --export <checkpoint> --out <voice.onnx>

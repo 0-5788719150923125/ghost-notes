@@ -432,7 +432,7 @@ func _redo() -> bool:
 		_ok(ep.has(s), "redoing design 2 took %s with it" % s)
 	ep.invalidate("image:back")
 	_ok(not ep.has("image:back") and ep.has("image:card:3"), "redoing the back took a card's picture with it")
-	# A step is kept, never deleted (next/editing.md step 1): made, it is recorded from what it was made from; that changed, it is
+	# A step is kept, never deleted: made, it is recorded from what it was made from; that changed, it is
 	# stale and still there; kept, Generate passes it by; what is written over or thrown away is a version back, and comes back,
 	# kept
 	ep.write_text("say:2", "Two.")
@@ -1450,7 +1450,7 @@ func _stones() -> bool:
 	print("  a smooth dish: its wall %.1f cm out, %.1f cm high; %d coals in its iron when heaped blind" % [
 		float(bwalls.get("radius", 0.0)) * 100.0, float(bwalls.get("top", 0.0)) * 100.0, blind_iron])
 	# A list of materials: its copies take them in turn; every vertex knows its copy. A heap's copies are loose (each its own
-	# body, next/table_physics.md), so each is a mesh of its own; written not loose, one mesh a material holds them all
+	# body), so each is a mesh of its own; written not loose, one mesh a material holds them all
 	var heap := Props.build(things[1], mats, 3)
 	var colors := {}
 	var stray := 0

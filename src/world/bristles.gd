@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Bristles
 
-## Bristles - a brush's hairs (next/painted_surface.md): a `tuft` shape of [Props], and how its hairs move.
+## Bristles - a brush's hairs: a `tuft` shape of [Props], and how its hairs move.
 ##
 ## A tuft is hairs, not a cone: a few dozen thin tapered hairs from a root at y = 0 up to their tips, gathered as its kind gathers
 ## them (to a point, a chisel edge, a fan, a dome), round a softer core that keeps it reading as one body from the table's

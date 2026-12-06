@@ -1,8 +1,8 @@
 extends RefCounted
 class_name WriterChat
 
-## WriterChat - a conversation with a writer about one text (the Body's and the Direction's Refine…, [TextRefine];
-## next/refine.md): the author says what to change, the writer changes it with its tools ([TextTools]) where the author sees each
+## WriterChat - a conversation with a writer about one text (the Body's and the Direction's Refine…, [TextRefine]):
+## the author says what to change, the writer changes it with its tools ([TextTools]) where the author sees each
 ## change land, and says what it did; turn after turn, kept beside the note (`chat.json` in [member dir], each turn's run in
 ## `turns/<id>/`) and read again when the note opens.
 ##
@@ -146,8 +146,10 @@ func activity() -> String:
 	return AgentJobs.activity(_job) if busy() else ""
 
 
-## The author's [param message] sent to the writer [param chosen] (`{agent, model, effort}`). "" once sent, else why not.
-func send(message: String, chosen: Dictionary) -> String:
+## The author's [param message] sent to the writer [param chosen] (`{agent, model, effort}`). "" once sent, else why not. A
+## message the app sends of its own (a check it asks for once a thing is made) gives what a person reads of it, [param shown]: the
+## turn is shown as the app's in those words, never as the author's or in the words the writer is told.
+func send(message: String, chosen: Dictionary, shown := "") -> String:
 	if busy():
 		return "the writer is still at work"
 	var said := message.strip_edges()
@@ -170,6 +172,8 @@ func send(message: String, chosen: Dictionary) -> String:
 	var turn := {"you": said, "agent": agent, "model": pick["model"], "effort": pick["effort"],
 		"at": int(Time.get_unix_time_from_system()),
 		"events": [], "reply": "", "usage": {}, "error": "", "running": true}
+	if not shown.strip_edges().is_empty():
+		turn["shown"] = shown.strip_edges()
 	var run := dir.path_join("turns").path_join("%d_%d" % [int(Time.get_unix_time_from_system()), turns.size() + 1])
 	var spec := {"kind": "text", "backend": agent, "tier": "best", "dir": ProjectSettings.globalize_path(run),
 		"cwd": ProjectSettings.globalize_path(dir), "system": system_of(info, tools, rules), "prompt": prompt,
@@ -261,7 +265,8 @@ func _land(res: Dictionary) -> void:
 		turns.pop_back()
 		session = {}
 		_retried = true
-		var why := send(String(turn["you"]), {"agent": turn["agent"], "model": turn["model"], "effort": turn["effort"]})
+		var why := send(String(turn["you"]), {"agent": turn["agent"], "model": turn["model"], "effort": turn["effort"]},
+			String(turn.get("shown", "")))
 		if why.is_empty():
 			return
 		turns.append(turn)
@@ -389,7 +394,7 @@ static func replay(earlier: Array) -> String:
 	var out := PackedStringArray()
 	for t: Variant in earlier.slice(maxi(0, earlier.size() - REPLAY_TURNS)):
 		var d: Dictionary = t
-		out.append("THE AUTHOR: " + String(d.get("you", "")).left(REPLAY_CHARS))
+		out.append(("THE APP: " if d.has("shown") else "THE AUTHOR: ") + String(d.get("you", "")).left(REPLAY_CHARS))
 		var did := PackedStringArray()
 		for e: Variant in d.get("events", []):
 			if (e as Dictionary).has("tool"):

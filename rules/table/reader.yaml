@@ -146,10 +146,10 @@ prompt:
   - ""
   - include: spoken
 
-# THE WORK, AS IT WAS REALLY DONE (table/solver.worked; next/desk.md, "Proof became a table show"): where the plan fixed a
+# THE WORK, AS IT WAS REALLY DONE (table/solver.worked): where the plan fixed a
 # problem, every passage is written from the solver's notebook, and the check is said as it came out. MATH IS SAID IN WORDS
 # (Proof's speech audit, now any reader's: TableProducer.notation_in sends back words that carry notation) - and no sample phrase
-# here, which a writer copies (next/desk.md: two came back in an episode almost word for word)
+# here, which a writer copies
 worked:
   - include: table/solver.worked
   - ""
@@ -544,7 +544,7 @@ voices: >-
   the words never say who is speaking ("the familiar says", "a voice whispers"): the change of voice
   says it.
 
-# THE WORK AT THE TABLE (next/table_work.md): what is done while this passage is said, act by act, in the
+# THE WORK AT THE TABLE: what is done while this passage is said, act by act, in the
 # puppeteer's words. WHAT IS DONE IS SAID AS IT IS DONE (Proof's rule, the user 2026-10-16: "It is very
 # hard to watch text being written, while the voice is speaking about something else")
 work:

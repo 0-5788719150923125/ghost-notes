@@ -1,8 +1,8 @@
 extends PropVersions
 class_name LibraryVersions
 
-## LibraryVersions - the versions of the library's props, and refining one ([PropVersions], [ThingLibrary]; next/library.md,
-## "Refining a prop"). A prop is found by the hash of any of its versions, and one not kept yet is held as a draft on its first
+## LibraryVersions - the versions of the library's props, and refining one ([PropVersions], [ThingLibrary]).
+## A prop is found by the hash of any of its versions, and one not kept yet is held as a draft on its first
 ## refine - its versions' home, kept only when a person keeps it.
 ## Refining is a conversation with the prop's designer ([PropDesign], as every kind's is), begun on the version shown: each turn
 ## that leaves the prop changed is a new version, never used until a person chooses it - with the name and line it gives where the
@@ -137,7 +137,7 @@ func refine_fold(name: String) -> void:
 		PropDesign.of(name).window.fold()
 
 
-func refine(name: String, from: int, direction: String, pick: Dictionary, told: Callable, scene := {}) -> Dictionary:
+func refine(name: String, from: int, direction: String, pick: Dictionary, told: Callable, scene := {}, shown := "") -> Dictionary:
 	if direction.strip_edges().is_empty():
 		return {"error": "say what to change first"}
 	if not Library.writable():
@@ -146,7 +146,7 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 	if d.busy():
 		return {"error": "it is being refined already"}
 	d.open_on(from, scene)
-	var err := d.chat.send(direction, pick)
+	var err := d.chat.send(direction, pick, shown)
 	if not err.is_empty():
 		return {"error": err}
 	while d.busy():

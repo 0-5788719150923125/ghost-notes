@@ -1,7 +1,7 @@
 extends RefCounted
 class_name RoleDesign
 
-## RoleDesign - a role's make designed by an agent from words ([PropMakes] `designed`; next/studio.md). The
+## RoleDesign - a role's make designed by an agent from words ([PropMakes] `designed`). The
 ## agent is told what the role is and what the scene does with it, what the scene works on any make of it (`faces`, `needs`), how
 ## tall it stands, the show it stands in and the scene's other things already designed, as rules/table/prop_designer.yaml says; it
 ## answers a prop as the library writes one ([ThingLibrary]). An answer that lacks what the scene works is told what it lacks and

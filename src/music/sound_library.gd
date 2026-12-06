@@ -1,7 +1,7 @@
 extends RefCounted
 class_name SoundLibrary
 
-## SoundLibrary - sound effects kept to use on any note (next/music.md; [SoundEffects]): the library's `sounds` shelf
+## SoundLibrary - sound effects kept to use on any note ([SoundEffects]): the library's `sounds` shelf
 ## ([Library]), one sound a pair of files - `<slug>.json` (`{name, words, patch}`, the patch as its designer left it, a recipe
 ## of play `patch`, [method SoundEffects.migrated]) and `<slug>.wav` (it made into sound, to hear on the shelf). Kept by a
 ## person's choice, never automatically; used on a mark, its patch is copied in as a new version of that mark's sound.

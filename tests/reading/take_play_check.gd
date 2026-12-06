@@ -1,7 +1,7 @@
 extends "res://tests/probe_case.gd"
 
 ## take_play_check - the kept take plays as the session's audio ([method ReadingStream.play],
-## [method ReadingPanel.kept_take]; next/editing.md step 3), so a seek is a seek inside one file.
+## [method ReadingPanel.kept_take]), so a seek is a seek inside one file.
 ##
 ##   tests/run_boot_probe.sh tests/reading/take_play_check.gd 90
 ##

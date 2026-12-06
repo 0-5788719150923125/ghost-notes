@@ -418,7 +418,7 @@ var _stencil_vp: SubViewport
 
 
 # The editor's parts: each is a script of its own that holds its own state, reads the rest through `editor.`, and is
-# asked a few things by name (next/structure.md).
+# asked a few things by name.
 
 ## The pose track is a part of its own ([MaskPoseTrack]): bootstrapped, run a window at a time, read by time.
 var _pose := MaskPoseTrack.new()

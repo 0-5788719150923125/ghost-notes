@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""actor.py, held to what its steps promise (next/likeness.md, "Gates").
+"""actor.py, held to what its steps promise.
 
     <face_venv python> test_actor.py [--ffmpeg <ghost's ffmpeg>]
 

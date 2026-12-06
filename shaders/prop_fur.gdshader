@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode skip_vertex_transform, cull_disabled, depth_draw_opaque;
 
-// A part's fur as strands (Props `fur`, FurStrands, next/studio.md "Fur (props)"): one strip of ribbons, a ribbon a strand, whose
+// A part's fur as strands (Props `fur`, FurStrands): one strip of ribbons, a ribbon a strand, whose
 // vertices are placeholders. Each vertex finds its strand and its joint from VERTEX_ID, and the strand's root, the skin's normal
 // there and two numbers of its own in `roots` (two texels a strand), and is laid out in the mesh's own space. The strand rises off
 // the skin and leans away from the crown (the top of the part, middle of its width), so the fur parts there and falls away evenly

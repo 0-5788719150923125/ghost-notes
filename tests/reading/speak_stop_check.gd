@@ -97,7 +97,7 @@ func _check_stop_is_idempotent() -> void:
 	_ok(_ended == 0, "stopping an already-stopped reading calls end_stream %d times" % _ended)
 
 
-## Play and Stop are the transport's (next/notes.md step 3): the panel conducts, and the bar along the stage
+## Play and Stop are the transport's: the panel conducts, and the bar along the stage
 ## draws its buttons from these hooks every frame.
 func _check_the_transport_follows_the_state() -> void:
 	print("")

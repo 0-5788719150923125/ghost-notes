@@ -2,7 +2,7 @@
 # `<!-- sketch: ... -->` says in words what the writer draws on the page, and the pen draws what this
 # agent hands back, line by line, while the paragraph after it is said (LetterScript).
 #
-# THE PEN DRAWS IT, SO IT IS SVG (next/letter.md): the same drawing language the Proof teacher's pad
+# THE PEN DRAWS IT, SO IT IS SVG: the same drawing language the Proof teacher's pad
 # reads (hosts/math/figure.py) - outlines, dots, hatching for a filled shape, labels TeX sets - laid out
 # by the same ink step and drawn by the same hand. The order of the elements is the order the pen
 # draws them, so the drawing is built up as the words say it ("one person, told a secret. The next

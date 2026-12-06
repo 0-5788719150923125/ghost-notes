@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## Does a page written by the work hold ([WorkInk], [SheetWriting.page], the `write` law; next/desk.md): which writes TeX lays
+## Does a page written by the work hold ([WorkInk], [SheetWriting.page], the `write` law): which writes TeX lays
 ## out, how a record is written stroke by stroke, and how a sheet's writes become a page. No renderer, no TeX: the records are
 ## TeX's own answer, kept as the ink test's fixture (tests/world/ink_layout.json).
 ##

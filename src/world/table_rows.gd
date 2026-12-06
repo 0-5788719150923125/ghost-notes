@@ -1,7 +1,7 @@
 extends RefCounted
 class_name TableRows
 
-## TableRows - what a person may set of a table show's data, as rows (next/editing.md step 5): each
+## TableRows - what a person may set of a table show's data, as rows: each
 ## field's type, label, sentence, default and bounds, in the shape [SchemaForm] draws, so the inspector
 ## a picked act or thing opens in ([TimelineDock]) is these tables. What a row does not name is still
 ## shown, as what its value is ([method SchemaForm.infer]); the agents' own words for the same fields
@@ -51,7 +51,7 @@ const PART := {
 }
 
 
-## A law's fields as rows (next/editing.md step 5): what every track names - its law, its thing, its
+## A law's fields as rows: what every track names - its law, its thing, its
 ## part - then each of the law's own `fields` in [constant Motions.LAWS], its name and the sentence the
 ## puppeteer reads, typed and defaulted by what the law's sanitizer makes of a track that tells it
 ## nothing ([method Motions.sanitize_law]): the rows and the agents' words are one list.

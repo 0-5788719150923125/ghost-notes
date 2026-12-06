@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Does a table episode play at the desk ([EpisodeDeskPart]; next/desk.md) - its acts' writes and points the desk's actions, each
+## Does a table episode play at the desk ([EpisodeDeskPart]) - its acts' writes and points the desk's actions, each
 ## at its act's word, laid on the pad - without a voice, an agent or a renderer? The episode is made here, in a folder of the
 ## test's own: its acts, TeX's layout of them (the ink test's fixture records, given the writes' ids) and a script with the
 ## reader's act marks. Each item names its control, which must fail the assertion.

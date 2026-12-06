@@ -3,7 +3,7 @@
 
 A table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
 
-What a person may set of a table show's data, as rows (next/editing.md step 5): each field's type, label, sentence, default and bounds, in the shape `SchemaForm` draws, so the inspector a picked act or thing opens in (`TimelineDock`) is these tables. What a row does not name is still shown, as what its value is (`SchemaForm.infer`); the agents' own words for the same fields stay theirs (`Props.SHAPES`, the set dresser's and the puppeteer's rules).
+What a person may set of a table show's data, as rows: each field's type, label, sentence, default and bounds, in the shape `SchemaForm` draws, so the inspector a picked act or thing opens in (`TimelineDock`) is these tables. What a row does not name is still shown, as what its value is (`SchemaForm.infer`); the agents' own words for the same fields stay theirs (`Props.SHAPES`, the set dresser's and the puppeteer's rules).
 
 The bounds are what the table itself takes: an act's length as `Motions.sanitize_acts` keeps it, a thing's place in centimeters from the middle of the reading (`LayoutPlacer.stand_at`).
 
@@ -51,7 +51,7 @@ Source: [src/world/table_rows.gd](../src/world/table_rows.gd)
 
 ## The laws
 
-Work at the table as data (next/table_work.md): what a thing's parts can do, the laws that move them, and the acts an episode's puppeteer writes out of them. Nothing here knows a clock, a pestle or a cauldron: a part can be jointed (a hinge, a slide, or free to be picked up), can carry named points, and can change (how full it is, how big, its color, its glow, whether it is there); a law says how one of those goes over time; an act is a few laws on a few parts, cued by the reading.
+Work at the table as data: what a thing's parts can do, the laws that move them, and the acts an episode's puppeteer writes out of them. Nothing here knows a clock, a pestle or a cauldron: a part can be jointed (a hinge, a slide, or free to be picked up), can carry named points, and can change (how full it is, how big, its color, its glow, whether it is there); a law says how one of those goes over time; an act is a few laws on a few parts, cued by the reading.
 
 Three layers, all written by agents, all read here (`sanitize_work`, `sanitize_acts`): - the set dresser's: on a part, `name`, `joint`, `points`, `start` (a state it begins in), `runs` (a law it follows all the time, from the opening: a clock's hands, a pendulum, a candle burning down) and `emits` (smoke or steam rising from one of its points); - the laws (`LAWS`): each a row, its words what an agent reads (`describe_laws`); - the puppeteer's acts (`acts.json` in the episode): each a beat's work - its tracks (a law on a thing's part), its cues (a burst at a moment of it), how long it takes - played by `WorkActs`.
 

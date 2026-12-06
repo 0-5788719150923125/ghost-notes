@@ -1,6 +1,6 @@
 extends SceneTree
 
-## storyboard_check - a storyboard as data a note keeps and an editor edits (next/storyboard.md):
+## storyboard_check - a storyboard as data a note keeps and an editor edits:
 ## the pure half, with no autoload and no window.
 ##
 ##   godot --headless --path . --script tests/timeline/storyboard_check.gd

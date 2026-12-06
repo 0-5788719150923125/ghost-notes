@@ -1,6 +1,6 @@
 extends SceneTree
 
-## table_positions_check - where cards lie, as data (next/notes.md step 9, "Positions are data" and "Agents choose"), on a fixture
+## table_positions_check - where cards lie, as data, on a fixture
 ## episode of its own.
 ##
 ##   godot --headless --path . --script tests/world/table_positions_check.gd

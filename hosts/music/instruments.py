@@ -1,4 +1,4 @@
-"""instruments.py - how each kind of instrument is made, by its `method` (next/music.md, "The instruments").
+"""instruments.py - how each kind of instrument is made, by its `method`.
 
 An instrument is a row of numbers the composer resolves from the Instruments registry (src/music/instruments.gd): its
 `method` and that method's settings. A part is that instrument and its notes, each `{t, len, midi, vel}` in seconds

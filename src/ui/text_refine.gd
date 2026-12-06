@@ -311,12 +311,17 @@ static func splice(te: TextEdit, at: int, gone: int, put: String) -> void:
 
 # --- a turn as it reads ----------------------------------------------------------------------------------------------
 
-## One turn as the chat shows it: what the author said, then the writer's words and changes in the order they came, its
-## reply, what it cost, and why it stopped if it did.
+## One turn as the chat shows it: what the author said - or, for a turn the app sent of its own, what it asked in a person's
+## words (its `shown`, [method WriterChat.send]), never the words the writer was told - then the writer's words and changes in
+## the order they came, its reply, what it cost, and why it stopped if it did.
 static func turn_bbcode(turn: Dictionary) -> String:
 	var out := PackedStringArray()
-	out.append("[color=#%s][b]You[/b][/color]" % COL_YOU.to_html(false))
-	out.append(escaped(String(turn.get("you", ""))))
+	if turn.has("shown"):
+		out.append("[color=#%s][b]Ghost Notes[/b][/color]" % COL_DIM.to_html(true))
+		out.append(escaped(String(turn["shown"])))
+	else:
+		out.append("[color=#%s][b]You[/b][/color]" % COL_YOU.to_html(false))
+		out.append(escaped(String(turn.get("you", ""))))
 	out.append("")
 	var who := String(turn.get("agent", "writer")).capitalize()
 	var how := PackedStringArray()

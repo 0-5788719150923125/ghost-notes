@@ -5,10 +5,10 @@ class_name HeldPiece
 ## piece, on the set once a make plays it): brought from where it rests to where its row holds it in view (`show`, the set's
 ## space, meters), held there swaying as a hand does, and taken back - shown turning slowly in the light ([method show]), swirled
 ## in small circles ([method swirl]) or tapped by the other hand's nail ([method tap], [method tap_spot]: each tap rings it, heard
-## where it lands, and nudges it). WHAT IS IN IT SLOSHES: each liquid surface in it that sloshes (a part's `move` `slosh`,
-## [Rides]) is tipped by how its vessel is pushed about and by every tap - a damped ring at the liquid's first sloshing mode,
-## worked out with the act's motion (`slosh`, [method sloshed]) and turned each frame ([method work_tick]). The laying is a
-## worker's: pure on the act and the set's `geo`.
+## where it lands, and nudges it). WHAT IS IN IT SLOSHES: each liquid in it, level in its vessel however the hand turns it
+## ([PropLiquids]), and any other surface that sloshes (a part's `move` `slosh`, [Rides]) leans by how its vessel is pushed about
+## and by every tap - a damped ring at the liquid's first sloshing mode, worked out with the act's motion (`slosh`, [method
+## sloshed]) and told each frame ([method work_tick]). The laying is a worker's: pure on the act and the set's `geo`.
 ##
 ## Test: tests/studio/studio_script_check.gd.
 
@@ -19,16 +19,16 @@ const TURN := 0.45
 const TURN_SECS := 5.0
 const SWIRL := 0.02
 const NUDGE := 0.0015
-## The liquid's first sloshing mode in an upright cylinder (w0^2 = g xi / R tanh(xi h / R)): its root, how much of a ring each
-## period keeps (its damping ratio), the most its surface tips (radians), and how hard a tap at 1 m/s sets it going (rad/s).
-const XI := 1.841
+## How much of its slosh each period of the liquid's first mode keeps (its damping ratio, [method PropLiquids.slosh]), and how
+## hard a tap at 1 m/s sets it going (rad/s).
 const DAMP := 0.035
-const TIP_MOST := 0.35
 const TAP_KICK := 1.2
 ## How far up the vessel the liquid is taken to stand where nothing says (a share of its height), and its radius (a share of the
 ## vessel's narrower side).
 const DEPTH := 0.25
 const RADIUS := 0.4
+## How much a slosh is heard for the share of its vessel's height a liquid fills ([method _heard_slosh]: its force).
+const SLOSH_FILL := 4.0
 
 
 
@@ -88,10 +88,12 @@ static func tap_spot(act: Dictionary, thing: String, geo: Dictionary, out: Dicti
 				push += away * NUDGE * float(h["speed"]) * after * 30.0 * exp(-after * 30.0)
 		return Transform3D(Basis(), push)
 	var held := _lay(act, thing, float(out["secs"]), geo, out, pose, kicks)
-	return {"each": func(t: float) -> Vector3:
-		if held.is_empty():
-			return lis.origin
-		return (held[clampi(int(t * Gesture.RATE), 0, held.size() - 1)] as Transform3D) * spot}
+	var h: Dictionary = (geo.get("held", {}) as Dictionary).get(thing, {})
+	return {"on": String(h.get("material", row_of(geo, thing)["material"])), "body": h.get("body"),
+		"each": func(t: float) -> Vector3:
+			if held.is_empty():
+				return lis.origin
+			return (held[clampi(int(t * Gesture.RATE), 0, held.size() - 1)] as Transform3D) * spot}
 
 
 ## The box held [param thing]'s make takes as a hand holds it (meters, its own space; [method HandsPart.measure]'s `held`): a
@@ -142,12 +144,40 @@ static func _lay(act: Dictionary, thing: String, secs: float, geo: Dictionary, o
 	var at_kicks: Array = []
 	for kk: Variant in kicks:
 		at_kicks.append([float(kk[0]) + float(lead) / Gesture.RATE, kk[1]])
-	out["slosh"] = {role: sloshed(track, at_kicks, box_of(geo, thing))}
+	var tips := sloshed(track, at_kicks, box_of(geo, thing))
+	out["slosh"] = {role: tips}
+	_heard_slosh(thing, track, tips, geo, out)
 	return held
 
 
+## What is in held [param thing] heard as it sloshes ([param tips], its surface's tip a sample of [param track]), where it holds
+## a liquid (its make's, [method HandsPart.sound_of] `wet`): a contact of kind `slosh` - the liquid's edge rising and falling (m/s)
+## its speed, how much there is its force, heard where the vessel is, the vessel's body ringing under it.
+static func _heard_slosh(thing: String, track: Array, tips: PackedVector2Array, geo: Dictionary, out: Dictionary) -> void:
+	var h: Dictionary = (geo.get("held", {}) as Dictionary).get(thing, {})
+	var wet := float(h.get("wet", 0.0))
+	if wet <= 0.0 or track.size() < 2 or not out.has("sound"):
+		return
+	var box := box_of(geo, thing)
+	var lis: Transform3D = geo["listener"]
+	var r := minf(box.size.x, box.size.z) * RADIUS
+	var here := PackedVector3Array()
+	var speed := PackedFloat32Array()
+	var force := PackedFloat32Array()
+	for i in track.size():
+		here.append(lis.affine_inverse() * ((track[i] as Transform3D) * box.get_center()))
+		var j := maxi(i - 1, 0)
+		var rise := (tan(clampf(tips[i].length(), 0.0, 1.2)) - tan(clampf(tips[j].length(), 0.0, 1.2))) * r
+		speed.append(absf(rise) * Gesture.RATE)
+		force.append(wet * SLOSH_FILL)
+	var c := {"kind": "slosh", "on": String(h.get("material", "glass")), "by": "liquid", "lanes": lanes(here, speed, force)}
+	if h.get("body") != null:
+		c["body"] = h["body"]
+	(out["sound"]["contacts"] as Array).append(c)
+
+
 ## What is in a vessel moved along [param track] ([constant Gesture.RATE] a second) doing: its surface's tip, a sample each (the
-## way its top leans, radians, the set's x and z, as a ride's lean turns it: [RidePart]) - a damped ring at its first sloshing
+## way its up leans, radians toward the set's x and z, as [PropLiquids] takes it) - a damped ring at its first sloshing
 ## mode in a vessel as big as [param box], driven by how the vessel is pushed about (its surface stands square to gravity less the
 ## push: it rises at the back of the way it is pushed) and set going by each of [param kicks] (`[t, push]`, m/s the way it is
 ## pushed).
@@ -155,9 +185,7 @@ static func sloshed(track: Array, kicks: Array, box: AABB) -> PackedVector2Array
 	var n := track.size()
 	var out := PackedVector2Array()
 	out.resize(n)
-	var r := maxf(minf(box.size.x, box.size.z) * RADIUS, 0.005)
-	var h := maxf(box.size.y * DEPTH, 0.003)
-	var w0 := sqrt(9.81 * XI / r * tanh(XI * h / r))
+	var w0 := PropLiquids.mode(maxf(minf(box.size.x, box.size.z) * RADIUS, 0.005), maxf(box.size.y * DEPTH, 0.003))
 	var dt := 1.0 / Gesture.RATE
 	var d := Vector2.ZERO
 	var dd := Vector2.ZERO
@@ -169,23 +197,22 @@ static func sloshed(track: Array, kicks: Array, box: AABB) -> PackedVector2Array
 		if i > 0 and i < n - 1:
 			var acc := ((track[i + 1] as Transform3D).origin - 2.0 * (track[i] as Transform3D).origin
 				+ (track[i - 1] as Transform3D).origin) / (dt * dt)
-			a = -Vector2(acc.x, acc.z) / 9.81
+			a = Vector2(acc.x, acc.z) / PropLiquids.GRAVITY
 		while ki < order.size() and float(order[ki][0]) <= float(i) * dt:
 			var push: Vector3 = order[ki][1]
-			dd -= Vector2(push.x, push.z) * TAP_KICK
+			dd += Vector2(push.x, push.z) * TAP_KICK
 			ki += 1
-		for _sub in 2:
-			var step := dt * 0.5
-			dd += (-2.0 * DAMP * w0 * dd - w0 * w0 * (d - a)) * step
-			d += dd * step
-		d = d.limit_length(TIP_MOST)
+		var stepped := PropLiquids.slosh(d, dd, a, w0, dt, DAMP)
+		d = stepped[0]
+		dd = stepped[1]
 		out[i] = d
 	return out
 
 
 ## As the work's frame begins at show time [param t] ([param solver] false): what is in each held thing sloshing as the act
-## holding it has it ([method sloshed]), its surfaces tipped about where they are held as a ride's are ([RidePart]); level where
-## no act holds it.
+## holding it has it ([method sloshed]) - its liquids told how they lean ([PropLiquids], which levels each in its vessel once the
+## frame has posed it), any other sloshing surface tipped about where it is held as a ride's is ([RidePart]); level where no act
+## holds it.
 func work_tick(t: float, solver: bool) -> void:
 	var by := hands_work
 	if solver or by == null or by.set_of().is_empty():
@@ -198,15 +225,19 @@ func work_tick(t: float, solver: bool) -> void:
 		var m: Variant = by.act_made(i)
 		if _lane_changed(p, m):
 			_take_lane(p, m)
-		if not p.tip(p.lean_at((t - by.act_t0(i)) * Gesture.RATE)):
+		var lean := p.lean_at((t - by.act_t0(i)) * Gesture.RATE)
+		if p.liquids != null:
+			p.liquids.hold(lean, t)
+		if not p.tip(lean):
 			_pieces_for = null
 
 
-## Each held thing standing on the set, as a frame reads it: its role, its rig, its sloshing surfaces and the lane of the act
-## holding it.
+## Each held thing standing on the set, as a frame reads it: its role, its rig, its liquids, its other sloshing surfaces and the
+## lane of the act holding it.
 class Piece:
 	var role := ""
 	var rig: PropRig
+	var liquids: PropLiquids = null
 	var nodes: Array[Node3D] = []
 	var pivots := PackedVector3Array()
 	var made: Variant = null           # the motion [member lane] was taken from
@@ -249,8 +280,9 @@ func _pieces_changed(set: HandsWork.SetView) -> bool:
 	return false
 
 
-## Each held thing standing on set [param set] gathered ([Piece]): its sloshing surfaces, [method Props.build]'s `movers` whose
-## `move` is `slosh`.
+## Each held thing standing on set [param set] gathered ([Piece]): its liquids ([PropLiquids], the build's `liquids`) and its
+## other sloshing surfaces, [method Props.build]'s `movers` whose `move` is `slosh` and hold no liquid (tipped, a liquid's inside
+## would leave the vessel it is cut by).
 func _take_pieces(set: HandsWork.SetView) -> void:
 	_pieces = []
 	_rigs_for = []
@@ -264,11 +296,14 @@ func _take_pieces(set: HandsWork.SetView) -> void:
 		var p := Piece.new()
 		p.role = String(row.get("role", k))
 		p.rig = rig
+		var wet: Variant = rig.built.get("liquids")
+		p.liquids = wet as PropLiquids if wet is PropLiquids and is_instance_valid(wet) and (wet as PropLiquids).any() else null
 		for md: Variant in rig.built.get("movers", []):
-			if String(((md as Dictionary).get("move", {}) as Dictionary).get("kind", "")) == "slosh":
+			if String(((md as Dictionary).get("move", {}) as Dictionary).get("kind", "")) == "slosh" \
+				and not (p.liquids != null and p.liquids.holds((md as Dictionary)["node"])):
 				p.nodes.append((md as Dictionary)["node"])
 				p.pivots.append((md as Dictionary)["pivot"])
-		if not p.nodes.is_empty():
+		if not p.nodes.is_empty() or p.liquids != null:
 			_pieces.append(p)
 			_rigs_for.append(rig)
 

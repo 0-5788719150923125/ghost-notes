@@ -15,7 +15,7 @@ class_name TablePlan
 ## plan and decides nothing of its own ([method TablePart._build_episode]); what changes as the show
 ## plays (the deck's place now, the box, a search, the built meshes) stays with the format.
 ## tests/world/table_plan_check.gd holds both. A part that only poses can be handed a plan instead of the
-## format (next/structure.md, step 7).
+## format.
 
 var pay: Dictionary = {}           # the episode, as the panel handed it over (TableEpisode.document)
 var parse: Dictionary = {}
@@ -187,7 +187,7 @@ func estimated_times(n: int) -> PackedFloat32Array:
 	return out
 
 
-## Each spoken word's time from a kept take (next/editing.md step 3): [param words], the take's timed
+## Each spoken word's time from a kept take: [param words], the take's timed
 ## words (its sidecar's), aligned to [param spoken] as a render's follower aligns them ([ReadingFollower]);
 ## a word the take does not place keeps its [param est]'s spacing from the nearest it does. The live
 ## table plans on these where its episode keeps a take made from its script, so the plan, the live show

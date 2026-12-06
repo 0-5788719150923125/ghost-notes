@@ -2,7 +2,7 @@ extends RefCounted
 class_name TimelineView
 
 ## TimelineView - the timeline kit: the shared pixel<->time mapping, and the ruler, wheel and playhead
-## every timeline draws with (next/structure.md, step 26). Masking's marker strip and each of its track
+## every timeline draws with. Masking's marker strip and each of its track
 ## lanes read one view, so a second's position agrees across every row; the storyboard's strip and a
 ## stage entry's lanes keep one each. They tick their rulers by one ladder ([method step_for]), zoom and
 ## pan with one wheel ([method wheel]), draw one playhead ([method draw_playhead]) and tell the time one

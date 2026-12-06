@@ -54,13 +54,13 @@ var queueable := false
 var asks := ""
 ## Its ⟳.
 var redo := Callable()
-## Whether it is kept ([member lockable] rows; next/editing.md step 1): locked, Generate passes it by, stale or not;
+## Whether it is kept ([member lockable] rows): locked, Generate passes it by, stale or not;
 ## its ⟳ still makes it again, throwing nothing away (KeptSteps.kept). A part a hand changed is kept until unlocked.
 var lockable := false
 var locked := false
 ## ...and how it is locked or unlocked: (on: bool) -> void, true locked.
 var lock := Callable()
-## What its ✎ does, "" for a row with none (next/editing.md step 4): what it made opened to be changed by hand (its
+## What its ✎ does, "" for a row with none: what it made opened to be changed by hand (its
 ## words, its data, a picture of one's own) and written back as a hand's version, kept.
 var edit_tip := ""
 ## Its ✎.

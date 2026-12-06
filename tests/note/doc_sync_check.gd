@@ -521,7 +521,7 @@ func _check_the_picture_travels() -> void:
 	Director.set_hand(String(was["hand"]))
 
 
-## One block per component (next/notes.md step 5): under `ghost:` the voice, the format, the pictures' look, the Look
+## One block per component: under `ghost:` the voice, the format, the pictures' look, the Look
 ## and the bookends are siblings, none inside another, and a block this panel has no card for is carried through a
 ## save untouched.
 func _check_one_block_per_component() -> void:

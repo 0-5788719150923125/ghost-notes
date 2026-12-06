@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Headless check for the Voice synthesizer (rung 0 of next/voice.md, automated).
+## Headless check for the Voice synthesizer.
 ##
 ## Run: godot --headless --path . --script tests/voice/voice_check.gd
 ##

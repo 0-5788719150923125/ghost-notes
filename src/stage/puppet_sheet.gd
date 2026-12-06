@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PuppetSheet
 
-## PuppetSheet - the drawings a puppet is made of (next/cartoon.md), as a cartoon's model sheet is: the character facing us with
+## PuppetSheet - the drawings a puppet is made of, as a cartoon's model sheet is: the character facing us with
 ## its mouth closed, open and wide, in profile, from behind, and in a few moods - each painted by an image model from the maker's
 ## drawing (or from another drawing of the sheet), cut off its paper, set to the others' size and feet, and rigged. The puppet
 ## SWAPS between them as a hand-drawn cartoon does (its view as it turns or runs, its mouth as it talks, its mood), and bends each

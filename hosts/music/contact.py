@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""contact.py - the sound a thing makes, made by the motion that makes it (next/studio.md, "The sound").
+"""contact.py - the sound a thing makes, made by the motion that makes it.
 
     contact.py <spec.json>
 
@@ -12,7 +12,7 @@ made of (`materials`, each a row of the numbers this reads, a tool's way with fu
 
 A CONTACT is one thing sliding on another for the whole act: {"kind", "on", "by", "lanes", "body"} - `kind` rub
 (fingertips), brush (bristles), scratch (nails), scrape (a rigid thing on another) or cup (a hand closed round it);
-`on` and `by` materials (MATERIALS); `lanes` {x, y, z, speed, force}, one value each `1 / lane_rate` seconds: where the
+`on` and `by` materials (MATERIALS; a slosh `by` liquid, `on` its vessel); `lanes` {x, y, z, speed, force}, one value each `1 / lane_rate` seconds: where the
 contact is round the microphone (meters: x to the viewer's right, y up, z toward the viewer; the capsule at 0), how fast
 it slides (m/s) and how hard it presses (N); `body` what rings, {shape, size [x, y, z] m, material} (BODIES), or none.
 A HIT is one strike: {"t", "speed" m/s, "on", "by", "at" [x, y, z], "body", "handling"} - `handling` true for a strike on
@@ -32,6 +32,10 @@ Journal 2014; Farnell, "Designing Sound", 2010):
 - A SCRAPE: the same grain, with coarse bumps read from a profile along the way it has slid (going back over a place
   sounds it again), and stick-slip where it is slow and pressed hard - slips at speed / SLIP_STEP, a creak - every bit of
   it ringing both bodies' modes, damped by the hands.
+- A SLOSH (a liquid moving in its vessel): bubbles, each a sine at its Minnaert pitch (3.26 m Hz over its radius) rising as it
+  forms and dying in a few milliseconds (van den Doel, "Physically Based Models for Liquid Sounds", ACM TAP 2005), born at a
+  rate and loudness the liquid's speed sets, many small and few big; a wash under them whose band opens as it moves faster;
+  the vessel's body ringing a little under both.
 - A HIT: a contact pulse as long as the softer material makes it (a fingertip several milliseconds, a nail or wood on wood
   a fraction of one), its spectrum falling past one over that; the near-field pressure of the body stopping (a deep thud
   close to the capsule) and both bodies' modes.
@@ -420,6 +424,45 @@ def scrape(lanes: dict, on: str, by: str, rng: np.random.Generator) -> np.ndarra
     return x * touching
 
 
+# A slosh ([slosh]): the liquid's speed (m/s, its edge rising and falling) at which bubbles come at BUBBLES a second, the most a
+# second they come, a bubble's radius (m, drawn evenly in its log), how fast its pitch rises as it forms (van den Doel's xi),
+# how loud a bubble and the wash are, and the wash's band (Hz) as it opens.
+SLOSH_REF = 0.03
+BUBBLES = 28.0
+BUBBLES_MOST = 160.0
+BUBBLE_R = (0.0012, 0.0045)
+BUBBLE_RISE = 0.1
+BUBBLE_LEVEL = 0.5
+WASH_LEVEL = 0.12
+WASH_HZ = (220.0, 900.0, 4200.0)
+
+
+def slosh(lanes: dict, rng: np.random.Generator) -> np.ndarray:
+    """A liquid moving in its vessel, mono: bubbles at their own pitch, rising as they form, born as fast and as loud as it
+    moves (its speed lane against SLOSH_REF, more where there is more of it: its force lane), over a wash."""
+    v = np.clip(lanes["speed"] / SLOSH_REF, 0.0, 3.0)
+    amount = np.sqrt(np.clip(lanes["force"], 0.0, 4.0))
+    n = v.size
+    out = np.zeros(n)
+    births = np.nonzero(rng.random(n) < np.clip(np.minimum(BUBBLES * v ** 1.5 * amount, BUBBLES_MOST) / RATE, 0.0, 0.05))[0]
+    lo, hi = np.log(BUBBLE_R[0]), np.log(BUBBLE_R[1])
+    for b in births:
+        r = float(np.exp(rng.uniform(lo, hi)))
+        f0 = 3.26 / r
+        d = 0.13 * f0 + 0.0072 * f0 ** 1.5
+        k = min(int(6.0 / d * RATE), n - b)
+        if k < 8:
+            continue
+        t = np.arange(k) / RATE
+        phase = 2.0 * np.pi * f0 * (t + BUBBLE_RISE * d * t * t * 0.5)
+        a = BUBBLE_LEVEL * (r / BUBBLE_R[1]) ** 0.5 * min(float(v[b]), 2.0) * rng.uniform(0.4, 1.0)
+        out[b:b + k] += a * np.sin(phase) * np.exp(-d * t)
+    # the wash: noise in a band that opens as it moves faster, as loud as it moves
+    top = WASH_HZ[1] + (WASH_HZ[2] - WASH_HZ[1]) * np.clip(v / 2.0, 0.0, 1.0)
+    out += band(rng.standard_normal(n), np.full(n, WASH_HZ[0]), top) * WASH_LEVEL * np.clip(v, 0.0, 2.0) * amount
+    return out
+
+
 def cup(lanes: dict, rng: np.random.Generator) -> np.ndarray:
     """A hand closed round the fur: mostly the press toward the capsule, a big soft drag, little crackle."""
     l2 = dict(lanes)
@@ -566,7 +609,12 @@ def render(spec: dict) -> np.ndarray:
         rng = np.random.default_rng([seed, 1, i])
         lanes = lanes_of(c, n, lr)
         kind, on, by = c["kind"], c["on"], c["by"]
-        if kind == "cup":
+        if kind == "slosh":
+            mono = slosh(lanes, rng)
+            modes = modes_of(c.get("body"), rng)
+            if modes[0].size:
+                mono = mono + ring(mono, modes) * 0.3
+        elif kind == "cup":
             mono = cup(lanes, rng)
         elif on == "fur":
             mono = fur(lanes, by, rng)

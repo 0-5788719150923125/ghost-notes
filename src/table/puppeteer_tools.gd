@@ -1,8 +1,8 @@
 extends AgentToolset
 class_name PuppeteerTools
 
-## PuppeteerTools - what the puppeteer can do while it blocks an episode's work at the table
-## (next/table_work.md): read what on the set table can be worked, write an act and be told in numbers what
+## PuppeteerTools - what the puppeteer can do while it blocks an episode's work at the table:
+## read what on the set table can be worked, write an act and be told in numbers what
 ## it does, watch it from the camera, and hand the acts in. Served as tools ([AgentTools]) like the set
 ## dresser's ([SetDresserTools]); it keeps a draft of acts here and works on it:
 ##

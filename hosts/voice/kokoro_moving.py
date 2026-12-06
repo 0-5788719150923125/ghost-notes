@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Kokoro's graph made to take a style per token, so a voice moves within a sentence (blend.py's curves read at each
-token's place in its paragraph; next/voice_engines.md, "A Kokoro blend that moves").
+token's place in its paragraph).
 
     make(<the host's patched model.onnx>, <model_moving.onnx>) -> bool
 

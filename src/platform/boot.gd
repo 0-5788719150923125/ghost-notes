@@ -41,7 +41,7 @@ const WINDOW_SHARE := 0.75
 ## Engine arguments that say where or how big the window is - a launch that gives one keeps it.
 const WINDOW_ARGS := ["--resolution", "--position", "-f", "--fullscreen", "-m", "--maximized"]
 
-## The phone shell (next/notes.md step 11): a phone or tablet, or `--handheld` / `GHOST_HANDHELD=1` on the
+## The phone shell: a phone or tablet, or `--handheld` / `GHOST_HANDHELD=1` on the
 ## desktop. The flag decides, not the window size. [member handheld_for_test] is a test's seam.
 static var handheld_for_test := false
 

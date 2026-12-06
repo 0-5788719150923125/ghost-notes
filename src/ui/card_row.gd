@@ -1,8 +1,8 @@
 extends HFlowContainer
 class_name CardRow
 
-## CardRow - the chips under a panel's title, one per [Card] in its color (next/notes.md, "The component
-## row"). A click brings that card into view whole, as a press on its title bar does ([method Card.reveal]). A chip stands
+## CardRow - the chips under a panel's title, one per [Card] in its color.
+## A click brings that card into view whole, as a press on its title bar does ([method Card.reveal]). A chip stands
 ## while its card does, painted again as the card is shown or hidden (its `visibility_changed`): a card its panel hides (a
 ## Pipeline card with nothing to list) has no chip either.
 

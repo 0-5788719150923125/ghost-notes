@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """raster.py - splats drawn and taught: a differentiable rasterizer of 2D Gaussians in Triton, the renderer
-an actor's head of splats is trained through (next/likeness.md, "A head of splats").
+an actor's head of splats is trained through.
 
     import raster
     means2d, conics, depth, radii = raster.project(means3d, scales, rotations)

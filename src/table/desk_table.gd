@@ -1,7 +1,7 @@
 extends RefCounted
 class_name DeskTable
 
-## DeskTable - the table an episode shown at the desk is blocked on ([EpisodeDeskPart], next/desk.md): a legal pad of sheets and a
+## DeskTable - the table an episode shown at the desk is blocked on ([EpisodeDeskPart]): a legal pad of sheets and a
 ## pen, and nothing for a set dresser to build or a painter to paint. The desk the episode is seen at is the Letter's
 ## ([DeskLook]); this is only what the puppeteer writes on and with, so its acts name a pad's sheet and a pen as any table's
 ## do. Landed as a set dresser's table is ([method TableProducer._land_table]), made safe the same way.

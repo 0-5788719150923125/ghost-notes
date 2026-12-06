@@ -522,7 +522,7 @@ static func cardless(plan: Dictionary) -> bool:
 	return String(staging_of(plan)["source"]) == "none"
 
 
-## The work [param plan] has planned at the table (next/table_work.md): beat ("intro", "close", or a beat's
+## The work [param plan] has planned at the table: beat ("intro", "close", or a beat's
 ## place) -> the work, in the producer's words - empty for a plan with none, as every plan before the work was.
 static func work_of(plan: Dictionary) -> Dictionary:
 	var out := {}

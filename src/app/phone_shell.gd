@@ -1,7 +1,7 @@
 extends CanvasLayer
 class_name PhoneShell
 
-## PhoneShell - Ghost Notes on a phone (next/notes.md): a notes app and
+## PhoneShell - Ghost Notes on a phone: a notes app and
 ## nothing more. A list of the notes in `user://notes/` ([NoteStore]) and the editor, full screen in
 ## portrait, with no stage, transport, Chrome furniture or agent: on a phone a note has one component, its
 ## text. Nothing is downloaded; the Provisioner stays off.

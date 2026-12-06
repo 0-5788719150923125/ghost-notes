@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## delivery_unit - that a script's delivery (next/delivery.md, [DeliveryBank]) reaches the words it says and no others, as it
+## delivery_unit - that a script's delivery reaches the words it says and no others, as it
 ## says: every bank row read with no word left over; degrees, numbers, ramps and repeats read as the grammar says; a stretch to
 ## its paragraph's end eased in and let go after, a closed one and `[words]{terms}` exact; a word's act on the last word, or on
 ## every word for those that say so; a shape and a ramp moving the way they name; the slots reused past their count; a

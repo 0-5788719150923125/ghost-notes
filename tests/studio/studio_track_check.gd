@@ -5,7 +5,8 @@ extends "res://tests/probe_case.gd"
 ##
 ## - WHAT IS HEARD IS WHERE IT IS DRAWN, THE PUSH THAT KEEPS THE HELD THINGS CLEAR INCLUDED: at every moment an act that holds a
 ##   thing kept clear sounds (the knock, the scrape, the brush on the windscreen and the lens), each contact's place in the window
-##   the host is handed for it is where the thing is drawn then (the brush's tip; the point of the block the act's own motion
+##   the host is handed for it is where the thing is drawn then (the brush's tip, its hairs lying on the hard face they are
+##   pressed past; the point of the block the act's own motion
 ##   hears), and each knock is heard where the held block is drawn as it lands, posed at that very moment - within [constant NEAR]
 ##   everywhere, and where the push acts (control: the act's lanes as made, with no push, stand off where it is drawn by the
 ##   push's own size - the fixture's head leaning in pushes the blocks some 12 cm);
@@ -83,8 +84,8 @@ func _run() -> void:
 				if h == null or o == null or float((h as Dictionary)["force"]) < TOUCHING:
 					continue
 				var at0: Vector3 = lis * ((o as Dictionary)["at"] as Vector3)
-				var drawn := (rigs["brush"] as PropRig).node.transform * (tip_raw as Vector3) if k == "brush" \
-					and tip_raw is Vector3 \
+				var drawn := _laid(m, u, (rigs["brush"] as PropRig).node.transform * (tip_raw as Vector3), push) \
+					if k == "brush" and tip_raw is Vector3 \
 					else _drawn(rigs, m, k, u, at0)
 				_count(by, all, verb, (lis * ((h as Dictionary)["at"] as Vector3)).distance_to(drawn), at0.distance_to(drawn),
 					push.length())
@@ -130,6 +131,20 @@ func _run() -> void:
 	_check_plan(studio, show)
 	await _check_keys(studio)
 	await _end(st, was_root)
+
+
+## The brush's tip [param tip] (drawn, pushed clear by [param push]) as its hairs are seen at moment [param u] of motion [param
+## m]: pressed past the hard face under them (its `hards` and `normals` as made, moved by the push), they lie on it.
+static func _laid(m: Dictionary, u: float, tip: Vector3, push: Vector3) -> Vector3:
+	var hards: PackedVector3Array = (m.get("hards", {}) as Dictionary).get("brush", PackedVector3Array())
+	var nrms: PackedVector3Array = (m.get("normals", {}) as Dictionary).get("brush", PackedVector3Array())
+	if hards.is_empty() or nrms.size() != hards.size():
+		return tip
+	var j := clampi(int(u * Gesture.RATE), 0, hards.size() - 1)
+	var n := nrms[j].normalized()
+	if n.is_zero_approx():
+		return tip
+	return tip - n * minf((tip - push - hards[j]).dot(n), 0.0)
 
 
 ## A moment's measure counted: under kind [param kind] and in [param all] - how far what is heard is from where it is drawn
@@ -310,7 +325,8 @@ func _check_plan(studio: Format, show: Dictionary) -> void:
 	for i in mini(t0.size(), (studio.part(HandsPart) as HandsPart)._t0.size()):
 		same = same and absf(t0[i] - (studio.part(HandsPart) as HandsPart)._t0[i]) < 1e-3 \
 			and absf(t1[i] - (studio.part(HandsPart) as HandsPart)._t1[i]) < 1e-3
-	var head := HeadPart.head_of(source, words, doc.get("head", []), geo, HeadPlan.feel_of([]))
+	var head := HeadPart.head_of(source, words, doc.get("head", []), geo,
+		HeadPlan.feel_of([], {}, HeadMarks.reach_rows("studio")))
 	var made := HandsWork.made_of(plan, geo, head)
 	var missing := 0
 	var played := 0

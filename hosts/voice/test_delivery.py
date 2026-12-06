@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for a script's delivery in the voice host's pipeline (next/delivery.md): what each word's `x` and acts do to the
+"""Tests for a script's delivery in the voice host's pipeline: what each word's `x` and acts do to the
 take once the model has made it - its volume and tremor (`_emphasize`), its effort (`_effort`), its whisper (`_whisper`), a
 word cut off (`_cut_off`), the rest after it (`_pauses_of`), the curve each is laid on (`_word_curve`), and the one file of
 acts the app and the host both read (data/delivery/acts.json, `bank_contours`).

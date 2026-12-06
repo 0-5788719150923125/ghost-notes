@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Direction
 
-## Direction - where to take what is made next, beside the note's own words (next/refine.md). The brief says what a
+## Direction - where to take what is made next, beside the note's own words. The brief says what a
 ## show is, every episode; a direction says what the next one does ("explain a Turing machine") without the brief being
 ## edited.
 ##

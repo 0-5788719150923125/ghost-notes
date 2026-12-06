@@ -7,7 +7,7 @@ class_name TextNorm
 ## first (typographic quotes, dashes and the ellipsis to ASCII, so dictionary lookup does not miss),
 ## then expand numbers (a purely numeric token would otherwise yield an empty phone array in
 ## [Phonemes.word_to_phones] and vanish from the audio and the subtitles), then hand clean ASCII to the
-## tokenizer. See next/voice.md.
+## tokenizer.
 
 # --- character folding ------------------------------------------------------
 # Typographic punctuation folded to the ASCII the rest of the front end understands. The dashes become
@@ -43,7 +43,7 @@ const EMPH_BOLD := "\uE002"
 ## emphasis sentinels do: [Phonemes.parse] peels it into `hold` / `hold_before` on the word, and the
 ## panel splices the silence into the take there.
 const HOLD_MARK := "\uE003"
-## A delivery's two ends ([DeliveryBank], next/delivery.md): the character of slot k (from DELIVERY_OPEN) opens the
+## A delivery's two ends ([DeliveryBank]): the character of slot k (from DELIVERY_OPEN) opens the
 ## stretch numbered k at the word it is welded before, the one of slot k from DELIVERY_CLOSE closes it after the word it
 ## is welded to - welded by [method ReadingPlan.resolve_marks], peeled by [Phonemes.parse] into `dv` (the stretches a
 ## word is in) and `dv_new` (those it opens). A slot is free again once its stretch closes.

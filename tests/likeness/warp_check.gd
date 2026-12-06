@@ -1,6 +1,6 @@
 extends SceneTree
 
-## warp_check - the Likeness's one pass (next/likeness.md): a still read through a mesh, by
+## warp_check - the Likeness's one pass: a still read through a mesh, by
 ## `src/likeness/likeness_warp.gdshader` and the format's own drawing of it ([LikenessPart.Warp]).
 ##
 ##   tests/run_quiet.sh warp_check

@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## Does the Letter format hold together without an agent or TeX: its row, what the drawer is told, what is kept, and what its rows
-## hand the reading ([LetterRows], its sketches' step [SketchStep] and [Sketches], [LetterRows.Walk]; next/letter.md)?
+## hand the reading ([LetterRows], its sketches' step [SketchStep] and [Sketches], [LetterRows.Walk])?
 ##
 ## - the row: a Letter is one of the Format card's formats: offered on a reading and not to a song alone (control), its own rows
 ##   named by path; its pictures' look is a block of the note's (`illustrations:`) that comes with the Format.

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name SoundTimeline
 
-## SoundTimeline - a composed Sound's score as the one [Timeline] (next/music.md; next/editing.md): a group a section (its kind's
+## SoundTimeline - a composed Sound's score as the one [Timeline]: a group a section (its kind's
 ## name, on the song's clock), a lane a part - the drums a span a bar named by their pattern, a pitched part a span a chord, each
 ## voice a span each word sung - and the chord changes as flags in the group's own lane. Every item's `source` is a path into the
 ## note's `sound:` block, so what reads the timeline knows where a part is written. Pure: the score in, the Timeline out, every

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Ornaments
 
-## Ornaments - a surface written by an agent (next/library.md): the body of one shader function in
+## Ornaments - a surface written by an agent: the body of one shader function in
 ## `shaders/prop_common.gdshaderinc`, one of [constant HOOKS] - an ORNAMENT ([Props] `ornament` of its own: a surface's relief and
 ## where its paint or inlay goes at each point of a cell laid out round a part) or a TEXTURE (a material's `texture` of its own:
 ## its relief, roughness and second color all over it, in the thing's own space). Checked before it is compiled ([method check]),

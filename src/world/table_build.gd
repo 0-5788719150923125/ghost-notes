@@ -1,8 +1,8 @@
 extends RefCounted
 class_name TableBuild
 
-## TableBuild - the table stood from its set dresser's `table.json` ([TablePart]'s build, cut along its banners:
-## next/structure.md): the furniture ([Tables]), the cloth's painting, the things built ([Props]) and placed round the deck box
+## TableBuild - the table stood from its set dresser's `table.json` ([TablePart]'s build, cut along its banners):
+## the furniture ([Tables]), the cloth's painting, the things built ([Props]) and placed round the deck box
 ## ([DeckBox], [TableThings]), the light ([SetLight]), the room's reflections, the air ([method TablePart._build_air]) and the
 ## work over it all (the episode's `acts.json` built by the format's `work` part; its skin and ink [WorkActs]'s). Run inside the
 ## table's build, on a worker with the whole format out of the tree ([method TablePart._build_away]): nothing here may need the

@@ -1,4 +1,4 @@
-"""Kokoro voices (hexgrad/Kokoro-82M v1.0), run as raw ONNX beside Piper (next/voice_engines.md, "Kokoro").
+"""Kokoro voices (hexgrad/Kokoro-82M v1.0), run as raw ONNX beside Piper.
 
 What it is: StyleTTS 2 without the diffusion, 82M parameters. PL-BERT reads the phonemes, a duration
 predictor plans each token's frames (rounded, at least one), F0 and energy are predicted from the aligned
@@ -23,7 +23,7 @@ American). `kokoro_symbols` writes eSpeak's reading in it by misaki's own table 
 (misaki/espeak.py, `EspeakFallback`), each symbol keeping its word; the phones go back in eSpeak's symbols,
 so a mouth reads them as it reads Piper's.
 
-Voices trained here (next/voice_engines.md "Training Kokoro"): a checkpoint of its own under
+Voices trained here: a checkpoint of its own under
 `trained/<id>/`: the stock graph with the decoder's and prosody predictor's weights from a run
 (hosts/voice/train/kokoro_export.py), its tokenizer, one pack (`voices/voice.bin`, the taught style in every
 row) and `voice.json` ({name, license, chain, british}). Listed beside the stock checkpoints (`_family`),
@@ -1014,7 +1014,7 @@ class KokoroBackend(PiperBackend):
         return self._sung[key]
 
     def sing(self, voice: str, words: list, out_path: str, params: dict, style: dict) -> dict:
-        """A phrase sung (next/music.md, "Kokoro sings"; singing.py lays it): `words` [{text, notes: [{t, len, midi}]}],
+        """A phrase sung (singing.py lays it): `words` [{text, notes: [{t, len, midi}]}],
         times in seconds from the phrase's start. Three calls: the phrase planned as spoken (each consonant's length),
         the curves Kokoro plans for the sung durations (where it voices), then the phrase sung on the notes' pitch with
         its vowels' energy held. Returns {"wav", "sample_rate", "start" (where the take's first sample falls, in the
@@ -1834,7 +1834,7 @@ ALONE_WORDS = 1
 # or a soft hiss under SEAM_QUIET, is over it).
 AFTER_QUIET = 0.005
 # What is said before a sentence is cut away in the last rest after it at least this long (one word before is
-# followed by none in most calls, three by one in most: next/voice_engines.md)...
+# followed by none in most calls, three by one in most)...
 BEFORE_REST = 0.09
 BEFORE_REACH = 0.03  # ...looked for this far past the sentence's first sound by the plan
 BEFORE_FADE = 0.01  # the take fades in over this from the cut, in the silence SEAM_LEAD before its first sound

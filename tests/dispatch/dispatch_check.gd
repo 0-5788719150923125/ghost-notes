@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Test for the dispatch desk ([DispatchPart], next/dispatch.md), mounted headless and played on a steady voice over
+## Test for the dispatch desk ([DispatchPart]), mounted headless and played on a steady voice over
 ## tests/fixtures/dispatch_note.md ([method ScriptWalk.rehearsal]). It holds:
 ##
 ## - the Environment ([Surroundings]): with none the hollow is its own; a light chosen, its colors and its share of the lamp; the

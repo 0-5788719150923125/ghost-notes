@@ -2,7 +2,7 @@ extends FormatPart
 class_name DeskPart
 
 ## DeskPart - a desk under a lamp, its page on it ([PagePart], the format's `page`), and the camera on the line the pen writes
-## while the voice reads aloud what it writes (next/desk.md): the base a Letter is written at ([LetterPart]). No row of [constant
+## while the voice reads aloud what it writes: the base a Letter is written at ([LetterPart]). No row of [constant
 ## Format.REGISTRY] names it.
 ##
 ## Draws from the reading's document (its [member state]'s `subs`, [DeskState]): `source` (the words with the pen's marks,

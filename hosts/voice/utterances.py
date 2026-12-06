@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""utterances.py - an actor's own speech, cut into the sentences a voice of them is taught on (next/likeness.md,
-"Their own voice").
+"""utterances.py - an actor's own speech, cut into the sentences a voice of them is taught on.
 
     <voice_venv python> utterances.py --ffmpeg <ghost's ffmpeg> --spec <spec.json> [--progress <file>]
 
@@ -8,7 +7,7 @@ The spec: {"videos": [{"vid", "path", "words"}], "config", "espeak", "out", "ind
 and every word heard in it (`words`: Hear's speech.json, {"words": [{"text", "t0", "t1", "p"}]}), the base
 voice's config (its phoneme map), the eSpeak voice they are read in, the folder the utterances go to and the
 summary written last (`index`, the step's own file). FOR KOKORO (`"engine": "kokoro"`, its `family` and whether
-it reads `british`; next/voice_engines.md, "Training Kokoro"): no config - the sound is cut at Kokoro's 24 kHz and
+it reads `british`): no config - the sound is cut at Kokoro's 24 kHz and
 the ids are its graph's (`KokoroBackend.ids_of`), `phonemes.json` its vocabulary. AND AGAIN, AGREED (`"agreed"`: the
 cuts hosts/speech/agree.py found, each sentence heard again alone and cut to the words its sound says): those cuts of
 the `from` folder's sentences written as utterances, their ids made again from the words kept (`apply`).

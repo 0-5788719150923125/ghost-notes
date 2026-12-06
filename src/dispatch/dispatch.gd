@@ -1,7 +1,7 @@
 extends FormatPart
 class_name DispatchPart
 
-## DispatchPart - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md): the man who works
+## DispatchPart - one desk, late at night, in a hollow under the ground, seen from the chair: the man who works
 ## it is never seen, and everything on the desk moves on its own. Its devices, its camera, its plan, its captions and what a hand
 ## carries are its definition's parts (data/formats/dispatch.json; each part's header says what it does). What is left here: the
 ## document's read ([method load_note]: the script, read on a worker in the app, its seed and the makes chosen for the desk), the

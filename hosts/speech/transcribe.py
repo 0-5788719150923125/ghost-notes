@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""transcribe.py - the words a video's person says, and when (next/likeness.md, the third pass).
+"""transcribe.py - the words a video's person says, and when.
 
     <speech_venv python> transcribe.py --ffmpeg <ghost's ffmpeg> --model <a faster-whisper model folder>
         --spec <spec.json> [--progress <file>]

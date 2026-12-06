@@ -263,7 +263,7 @@ func _init() -> void:
 var _things_part := TableThings.new()
 
 
-## The work at the table is the definition's `work` part's, its acts the episode's written ones (next/table_work.md): what the
+## The work at the table is the definition's `work` part's, its acts the episode's written ones: what the
 ## set dresser's working parts do by themselves - a clock's hands, steam off a brew - and the puppeteer's acts, run when the
 ## reading cues them. The table builds it, has it placed and ticks it in its frame through that part.
 var _work: Work:
@@ -354,7 +354,7 @@ func work_report() -> Array:
 	return _tw.drawn_report(_now) if _work != null and _build_task < 0 else []
 
 
-## Which episode is playing, and where (a report from the feedback console; next/editing.md step 9): its folder, show and seed,
+## Which episode is playing, and where (a report from the feedback console): its folder, show and seed,
 ## and the episode's own time now.
 func episode_report() -> Dictionary:
 	if _plan == null:
@@ -1033,7 +1033,7 @@ func _tick_camera(t: float) -> void:
 	((_beside("tripod")) as Object).call(&"tick", t, _plan.cam_base, _plan.mid, _tw.game, _plan.fov)
 
 
-## A free look at the table (next/editing.md step 7, [method TripodPart.free_look]), and the set seen whole: what is hidden out of
+## A free look at the table, and the set seen whole: what is hidden out of
 ## the shot for nobody stands again while the eye is free.
 func free_look(on: bool) -> void:
 	((_beside("tripod")) as Object).call(&"free_look", on)
@@ -1048,7 +1048,7 @@ func looking_freely() -> bool:
 
 
 ## The table standing, from above ([method TableThings.blueprint], as [TableBlueprint] draws it): its top, its cards, where
-## nothing may stand and each thing as it stood - for a plan a person moves things on (next/editing.md step 7). {} before one
+## nothing may stand and each thing as it stood - for a plan a person moves things on. {} before one
 ## stands.
 func blueprint() -> Dictionary:
 	if _built_key.is_empty() or _cam == null:
@@ -1062,7 +1062,7 @@ func standing_dir() -> String:
 
 
 ## What is at [param at] (pixels of the view the table is seen in): `{thing, part}` for the nearest thing standing there, {} for
-## none (next/editing.md step 7). The reader's eye as it is now ([method ray_pick] over what stands, [member
+## none. The reader's eye as it is now ([method ray_pick] over what stands, [member
 ## TableThings.on_table]).
 func pick(at: Vector2) -> Dictionary:
 	if _cam == null or not _cam.is_inside_tree():

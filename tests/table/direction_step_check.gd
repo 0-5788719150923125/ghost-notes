@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## The test of an episode's direction ([Direction] at the table: [method TableProducer._take_direction], [method
-## TableProducer.with_direction]; next/refine.md). No writer runs: the producer's steps are called as Generate calls them.
+## TableProducer.with_direction]). No writer runs: the producer's steps are called as Generate calls them.
 ##
 ##   godot --headless --path . --script res://tests/table/direction_step_check.gd
 ##

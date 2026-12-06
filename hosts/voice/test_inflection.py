@@ -216,7 +216,7 @@ def voicing() -> None:
 
 
 def script() -> None:
-    """A script's acts (next/delivery.md): `none` on every word of its run, a contour on the run's last word, as
+    """A script's acts: `none` on every word of its run, a contour on the run's last word, as
     delivery_bank.gd lays them."""
     told = words("am I fired?")
     for t in told:

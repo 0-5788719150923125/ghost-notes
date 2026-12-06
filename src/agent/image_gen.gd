@@ -18,7 +18,7 @@ class_name ImageGen
 ## own keys (the event log, a thread id).
 
 ## Keys are what `[illustrations] backend` in `user://ghost.cfg` stores. One row a backend, the one shape
-## every registry here has (next/structure.md): `label` (its name in a picker), `backend` (the inner
+## every registry here has: `label` (its name in a picker), `backend` (the inner
 ## class that runs it), `blurb` (one line for the tooltip and docs/agents.md - one string literal, not a
 ## `+` continuation, so docs.py reads it whole).
 const REGISTRY := {

@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ThingLibrary
 
-## ThingLibrary - props kept to stand on any table (next/library.md): the library's `things` shelf ([Library]), one folder per
+## ThingLibrary - props kept to stand on any table: the library's `things` shelf ([Library]), one folder per
 ## prop, `<slug>/`, its versions kept as every kind's are ([KeptVersions], `versions.json`): `{name, line, aka, draft, versions:
 ## [{prop: {thing, materials}, note, by, at, name, line}], used}`. Read ([method read_file]), a prop is `{name, line, thing,
 ## materials, hash, aka, draft, versions, at}`. A prop is kept by a person's choice, never automatically, and is the thing alone -

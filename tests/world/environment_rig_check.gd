@@ -1,7 +1,7 @@
 extends SceneTree
 
-## environment_rig_check - what is round a scene, dressed by one part ([EnvironmentRig]) in every format that mounts one
-## (next/environment.md). Every format whose script holds an [EnvironmentRig], or whose definition names an [EnvironmentPart]
+## environment_rig_check - what is round a scene, dressed by one part ([EnvironmentRig]) in every format that mounts one.
+## Every format whose script holds an [EnvironmentRig], or whose definition names an [EnvironmentPart]
 ## (data/formats/, a format made of parts), is mounted headless, and through each one's rig, as its format set it up:
 ##
 ## - every kind of element ([constant Surroundings.KINDS]) shows once added: what it dresses differs from the block without it,

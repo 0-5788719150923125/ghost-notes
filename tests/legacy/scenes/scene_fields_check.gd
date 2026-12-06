@@ -1,7 +1,7 @@
 extends "res://tests/probe_case.gd"
 
 ## scene_fields_check - what a scene can be told ([method GhostScene.choice], [method GhostScene.number],
-## [method GhostScene.fields_of]; next/structure.md). Every scene with settings, each setting in turn, a scene written
+## [method GhostScene.fields_of]). Every scene with settings, each setting in turn, a scene written
 ## as data on its declaration's rows (`data/scenes/`) as a coded one on its `FIELDS`:
 ##
 ##   tests/run_boot_probe.sh tests/legacy/scenes/scene_fields_check.gd 600

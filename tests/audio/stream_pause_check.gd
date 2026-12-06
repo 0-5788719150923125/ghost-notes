@@ -1,7 +1,7 @@
 extends "res://tests/probe_case.gd"
 
 ## stream_pause_check - a reading sought to while paused stays paused ([method Spectrum.begin_stream], [method
-## ReadingStream.seek_now]; next/editing.md).
+## ReadingStream.seek_now]).
 ##
 ##   tests/run_boot_probe.sh tests/audio/stream_pause_check.gd 60
 ##

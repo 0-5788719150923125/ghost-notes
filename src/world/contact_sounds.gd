@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ContactSounds
 
-## ContactSounds - what hands do heard (next/studio.md): each act's sound made from its contact lanes by the music host
+## ContactSounds - what hands do heard: each act's sound made from its contact lanes by the music host
 ## (hosts/music/contact.py, on its own process), kept by the hash of what it was asked in [member root], read into frames on a
 ## worker, and played at the show time the act was placed at, over a quiet room tone (the silence between is never digital).
 ##
@@ -400,6 +400,11 @@ func heard(key: String) -> bool:
 	return _clips.has(key) or _failed.has(key)
 
 
+## Whether sound [param key] is being made on the host now (here or by the other maker).
+func making(key: String) -> bool:
+	return _making.has(key) or _inflight.has(key)
+
+
 ## Sound [param key] asked to be made, though nothing makes it on its own ([member auto] off); [param again] forgets that it
 ## failed.
 func ask(key: String, again := false) -> void:
@@ -623,13 +628,13 @@ func peak_at(t: float) -> Vector2:
 func stop() -> void:
 	_player.stop()
 	for k: Variant in _reading:
-		WorkerThreadPool.wait_for_task_completion(int((_reading[k] as Dictionary)["task"]))
+		Workers.release(int((_reading[k] as Dictionary)["task"]))
 	_reading = {}
 	# a sound still being made goes on in its own process; another may wait for it no longer
 	for k: Variant in _making:
 		_inflight.erase(k)
 	if _room_task >= 0:
-		WorkerThreadPool.wait_for_task_completion(_room_task)
+		Workers.release(_room_task)
 		_room_task = -1
 
 

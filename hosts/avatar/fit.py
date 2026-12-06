@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""fit.py - an avatar fitted to the still it is played from (next/likeness.md, "The body as the still holds it",
-"The sixth pass").
+"""fit.py - an avatar fitted to the still it is played from.
 
     <voice_train_venv python> fit.py --spec <spec.json> [--progress <file>]
 

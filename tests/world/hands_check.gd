@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The test of the hand ([Hands]; next/table_physics.md), pure.
+## The test of the hand ([Hands]), pure.
 ##
 ##   godot --headless --path . --script res://tests/world/hands_check.gd
 ##

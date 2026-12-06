@@ -1,7 +1,6 @@
 extends SceneTree
 
-## splat_head_check - a head of splats is drawn as its numbers say ([SplatHead], `splat_head.gdshader`;
-## next/likeness.md):
+## splat_head_check - a head of splats is drawn as its numbers say ([SplatHead], `splat_head.gdshader`):
 ##
 ##   tests/run_quiet.sh splat_head_check
 ##

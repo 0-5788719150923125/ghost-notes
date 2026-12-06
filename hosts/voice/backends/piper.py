@@ -759,7 +759,7 @@ def _emphasize(audio, edges: dict, group: list, sr: int):
     return np.clip(audio * gain, -1.0, 1.0).astype(np.float32)
 
 
-# A script's delivery per word (next/delivery.md): a tremor of 1 shakes the level this many dB either way; an effort of 1
+# A script's delivery per word: a tremor of 1 shakes the level this many dB either way; an effort of 1
 # tilts as much as the discourse plan's effort of 1 (`_discourse_plan`: tilt 0.45 e).
 TREMOR_DB = 3.0
 EFFORT_TILT = 0.45
@@ -2165,7 +2165,7 @@ VOICES: dict[str, dict] = {
     },
 }
 
-# Voices trained here (next/likeness.md): an actor's voice fine-tuned on this computer
+# Voices trained here: an actor's voice fine-tuned on this computer
 # from a clean base, published by the Actor card as `<id>.onnx`, `<id>.onnx.json` and `<id>.voice.json`
 # ({name, license, chain, actor}) in this folder under the voices' root. Listed beside the allowlist, never
 # fetched.
@@ -3134,7 +3134,7 @@ class PiperBackend(Backend):
                     # (mark's token end, top-up, next token start, the table's dwell): the splicer measures
                     # what the model already rests there and tops it up to the target (see `_rest_from`; the
                     # mark's share is `_tail_share`'s). The window is where the cut may go.
-                    # ...as long as the word's delivery says (its `pauses` and `commas`, next/delivery.md): the whole rest
+                    # ...as long as the word's delivery says (its `pauses` and `commas`): the whole rest
                     # heard - or exactly its seconds (`commas_s`), whatever the dial
                     share = _tail_share(group, ti) * _pauses_of(tok)
                     exact = _rest_seconds(tok, "commas")
@@ -3423,8 +3423,7 @@ class PiperBackend(Backend):
         ids: list[int] = [BOS]
         owner: list[int] = [-1]
         # Which symbol each id says, by its place in `symbols` (-1 for BOS, the pads and EOS): the phones
-        # handed back with their times (`_last_phones`), which a likeness's mouth follows (next/likeness.md,
-        # "The voice").
+        # handed back with their times (`_last_phones`), which a likeness's mouth follows.
         said_by: list[int] = [-1]
         missing: list[str] = []
         # Which ids are the rest between two words (the blanks and the word-space). `_trim_rests` needs

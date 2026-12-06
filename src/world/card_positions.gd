@@ -1,7 +1,7 @@
 extends RefCounted
 class_name CardPositions
 
-## CardPositions - where cards lie on the table, as data (next/notes.md step 9, "Positions are data").
+## CardPositions - where cards lie on the table, as data.
 ## A position is `{x, z, yaw, face}` on the cloth - meters, x to the reader's right and z toward the
 ## reader; yaw in degrees; face "up" or "down" - written by the producer's plan (a spread position may
 ## carry coordinates beside its name and question), or placed by a dealer through its tools

@@ -28,7 +28,7 @@ A Mark is what one word does:
 - `stretch`: its stressed vowel held this much longer, on top. With inflection on, the rules' stretches are all a word
   has: the backend's own emphasis stretch is not added.
 
-A SCRIPT SAYS HOW ITS WORDS ARE SAID (next/delivery.md, src/voice/delivery_bank.gd): a token's `acts` (`[name, degree]`)
+A SCRIPT SAYS HOW ITS WORDS ARE SAID: a token's `acts` (`[name, degree]`)
 are what the word does, each a row of ACTS (data/delivery/acts.json, the file DeliveryBank reads too) and its Mark built
 from the row alone (`act_mark`): an act of kind "contour" replaces what the rules gave the word (`none` with nothing of its
 own), and `rise` is the question rule's rise (its row's `rule`). Its `x` is how a stretch moves it: `pitch` (semitones, a

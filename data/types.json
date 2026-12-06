@@ -18,7 +18,7 @@
 		"max": 180.0},
 	"meters": {"label": "Meters", "blurb": "A length in the world.", "is": "number", "min": 0.0, "max": 10.0, "suffix": " m"},
 	"centimeters": {"label": "Centimeters", "blurb": "A length on a thing.", "is": "number", "min": 0.0, "max": 300.0,
-		"step": 0.5, "suffix": " cm"},
+		"step": 0.1, "suffix": " cm"},
 	"level": {"label": "Level", "blurb": "How loud, in decibels: 0 as made.", "is": "number", "min": -60.0, "max": 12.0,
 		"step": 0.5, "suffix": " dB"},
 	"times": {"label": "Times", "blurb": "How many times as much: 1 as it is.", "is": "number", "min": 0.25, "max": 4.0,

@@ -3,7 +3,7 @@ class_name DispatchRows
 
 ## DispatchRows - the Dispatch desk's rows on the Format card: the note played at a desk late at night, seen from the
 ## chair - a typing terminal, labeled phones that ring, a radar, a receiver, a printer, small screens, roots across the
-## desk ([DispatchPart], next/dispatch.md). A format of [FormatCard], not a component.
+## desk ([DispatchPart]). A format of [FormatCard], not a component.
 ##
 ## The note is the script, word for word. Its `desk:` block names the phones' labels in order; everything else is built
 ## by code. The pictures the script's image marks describe are the note's Pictures card's ([PicturesCard]; which marks

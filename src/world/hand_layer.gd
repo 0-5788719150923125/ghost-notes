@@ -1,8 +1,8 @@
 extends WorkMember
 class_name HandLayer
 
-## HandLayer - the layer of a kind of thing hands nobody sees work, or of a tool they bring (next/studio.md;
-## next/formats_as_data.md): what lays a verb's law ([VerbLaws]) on it as an act is made ([method Work.motion]: by its own way
+## HandLayer - the layer of a kind of thing hands nobody sees work, or of a tool they bring
+## (next/formats_as_data.md): what lays a verb's law ([VerbLaws]) on it as an act is made ([method Work.motion]: by its own way
 ## where the verb's row names one, `lays`, else `on` - static, pure on the act and the set's `geo`, a worker's) and, joined to the
 ## work as a member ([method HandsWork.layers]), what it draws on its thing each frame in the work's own frame ([method
 ## WorkMember.work_tick], from the hands' holds, [method HandsWork.hold_at]). Each kind its own ([constant SURFACES], [method
@@ -113,7 +113,8 @@ static func tool_of(act: Dictionary, own: String) -> String:
 
 ## Act [param act] tapped on [param thing] in rolls of its verb's taps ([constant VerbLaws.VERBS] `tap`: [method VerbLaws.taps],
 ## quicker by its pace, harder by its press), landing where the layer [param surface] of what it is done to says (its `tap_spot`:
-## `{at, body}`, or `each` where a tap at a time lands) - each heard there, by a nail or what its row says taps it (`tapped_by`),
+## `{at, body, on}`, or `each` where a tap at a time lands; `on` what it is made of, where not its row's `material`) - each heard
+## there, by a nail or what its row says taps it (`tapped_by`),
 ## a strike on the microphone itself carried through it to the capsule.
 static func taps_on(act: Dictionary, thing: String, secs: float, geo: Dictionary, out: Dictionary, surface: Script) -> void:
 	var seed := int(act.get("seed", 1))
@@ -133,7 +134,7 @@ static func taps_on(act: Dictionary, thing: String, secs: float, geo: Dictionary
 	var tp := VerbLaws.taps(seed, work, o)
 	var hits: Array = tp["hits"]
 	var spot: Dictionary = surface.call("tap_spot", act, thing, geo, out, tp, work, seed)
-	var material := String(row_of(geo, thing)["material"])
+	var material := String(spot.get("on", row_of(geo, thing)["material"]))
 	for h: Variant in hits:
 		var at_w: Vector3 = (spot["each"] as Callable).call(float(h["t"])) if spot.has("each") else spot["at"]
 		var at_l: Vector3 = lis.affine_inverse() * at_w

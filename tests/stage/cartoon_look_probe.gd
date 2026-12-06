@@ -2,7 +2,7 @@ extends Node
 
 ## Not a test (asserts nothing): plays a cartoon's storyboard silent through [NestedShow] - as a desk's screen plays a note - and
 ## writes its frames at the times asked, and a contact sheet of them, so the puppets, their verbs and the set can be judged by
-## looking (next/cartoon.md).
+## looking.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/stage/cartoon_look_probe.gd 300 \
 ##       --storyboard /path/board.yaml --out /scratch/look --times 0.5,1,2,3 [--title NAME] [--sheet 4]

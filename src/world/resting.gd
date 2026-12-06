@@ -14,12 +14,17 @@ class_name Resting
 ## THE REST ([method rest_set]): a thing moved stands at the highest surface under its foot - its foot looked under at its middle
 ## and its corners drawn in ([method rest_points]) - within [constant CLIMB_MOST] over the ground under it or what it stood on.
 ## Where that surface is a top that HOLDS its foot (its middle on it, and half its corners or the very thing it stood on) it
-## climbs onto it (a candle onto a book); where the top does not, or a thing it overlaps rises into it - any of that thing in
-## the height it would stand over its outline ([method _solid_in]) - it slides to the nearest spot where it rests (a book onto a
-## candle). A thing that rested where its set stood it follows the surface under it, its Up lift over it; one stood
-## in the air keeps its height, never below what is under it, and slides aside from what rises through it. What stood on a thing
-## moved goes where it went, turned with it, and rests on whatever is under it there.
-## Built off the tree (a worker stands the set): no node it touches is in a tree.
+## climbs onto it (a candle onto a book); where the top does not, or a thing it overlaps rises into it - any of that thing in the
+## height it would stand over its outline ([method _solid_in]) - it slides to the nearest spot where it rests (a book onto a
+## candle), and where none is near, stands where it was moved - never lifted onto what it is in. One whose
+## place says `stays` is never slid aside: it rests where it was moved, through what is there if it must. How far each was slid is
+## handed back on its entry (`slid`: meters across and toward the viewer, none where it stands where it was moved). A thing
+## still to rest is in nobody's way: it goes where its own place moves it after. A thing that rested where its set stood it
+## follows the surface under it, its Up lift over it (never below it); one stood in the air keeps its height, lowered by an Up
+## below 0 no further than onto what is under it (just over a top that cannot hold it), and slides aside from what rises through
+## it. How far over what its Up asked each stands, and how far lower it may go, is handed back on its entry (`raised`, `low`,
+## cm). What stood on a thing moved goes where it went, turned with it, and rests on whatever
+## is under it there. Built off the tree (a worker stands the set): no node it touches is in a tree.
 ##
 ## Test: tests/world/resting_unit.gd, tests/world/rest_on_check.gd.
 
@@ -238,11 +243,12 @@ static func _moved3(pts: PackedVector3Array, by: Vector3) -> PackedVector3Array:
 ## The things of a set rested where they stand: each of [param things] `{node, place, ground, settle}` - its node (under [param
 ## root], the set's own; its place in the set's space is what it is under that), the place a note gives it ([method
 ## SetPlaces.place_of]: turned, tipped, leaned and sized about its own place, moved across and toward the viewer, lifted by its
-## Up), `ground` where it is the ground itself (a room: never rested, never rested on) and `settle` where it was set down by a
-## hand wherever it was put (it rests on what is under it there). [param ground] is the set's ground (above). [param sunk]: every
-## thing that stands in the ground under it is lifted out too (a set written by hand; a set a placer stood has rested its own).
-## Each thing moved, set down or standing on one that was is rested (the header), lowest first, then in the order handed; nothing
-## else moves.
+## Up), `ground` where it is the ground itself (a room: never rested, never rested on), `settle` where it was set down by a hand
+## wherever it was put (it rests on what is under it there); a thing its place hangs
+## (`hung`: on a wall, round a window) is moved, turned and sized as its place says and never rested, nor rested on. [param
+## ground] is the set's ground (above). [param sunk]: every thing that stands in the ground under it is lifted out too (a set
+## written by hand; a set a placer stood has rested its own). Each thing moved, set down or standing on one that was is rested
+## (the header), lowest first, then in the order handed; nothing else moves.
 static func rest_set(things: Array, root: Node3D, ground: Array, sunk := false) -> void:
 	if not sunk and not things.any(func(t: Dictionary) -> bool:
 			return bool(t.get("settle", false)) or not SetPlaces.place_of(t.get("place", {})).is_empty()):
@@ -250,6 +256,10 @@ static func rest_set(things: Array, root: Node3D, ground: Array, sunk := false) 
 	var r := Resting.new()
 	r._begin(things, root, ground)
 	r._rest_all(sunk)
+	for i: Variant in r._slid:
+		(things[int(i)] as Dictionary)["slid"] = r._slid[i]
+	for i: Variant in r._drop:
+		(things[int(i)] as Dictionary).merge(r._drop[i], true)
 
 
 var _ground: Array = []
@@ -266,6 +276,9 @@ var _support := PackedInt32Array()   # what each rested on as stood: a thing's i
 var _top0 := PackedFloat32Array()    # ...and how high that was
 var _was: Array = []                 # where each thing rested stood in the set's space before it was (null: not rested)
 var _solids: Array = []              # each thing's cut to a height ([method _solid_in]), by the heights, until it moves
+var _slid := {}                      # each thing slid aside -> how far from where it was moved (m, across and toward)
+var _drop := {}                      # each thing rested -> `{raised, low}`: how far over what its Up asked it stands, and how
+                                     # far lower it may still go (cm)
 
 
 func _begin(things: Array, root: Node3D, ground: Array) -> void:
@@ -275,7 +288,7 @@ func _begin(things: Array, root: Node3D, ground: Array) -> void:
 		var d: Dictionary = t
 		_nodes.append(d["node"])
 		_places.append(SetPlaces.place_of(d.get("place", {})))
-		_skip.append(1 if bool(d.get("ground", false)) else 0)
+		_skip.append(1 if bool(d.get("ground", false)) or bool((_places[-1] as Dictionary).get("hung", false)) else 0)
 		_settle.append(1 if bool(d.get("settle", false)) else 0)
 	_shapes.resize(_nodes.size())
 	_shapes.fill({})
@@ -296,6 +309,8 @@ func _begin(things: Array, root: Node3D, ground: Array) -> void:
 func _rest_all(sunk: bool) -> void:
 	var todo := {}
 	for i in _nodes.size():
+		if bool((_places[i] as Dictionary).get("hung", false)):
+			_hang(i)
 		if _skip[i] == 1:
 			continue
 		if not (_places[i] as Dictionary).is_empty() or _settle[i] == 1:
@@ -327,6 +342,18 @@ func _rest_all(sunk: bool) -> void:
 		_rest_one(int(i), todo)
 
 
+## Thing [param i], hung: turned, tipped, leaned and sized about its own place, then moved across, up and toward the viewer as
+## its place says - resting on nothing.
+func _hang(i: int) -> void:
+	var node := _nodes[i]
+	var p: Dictionary = _places[i]
+	var k := float(p.get("scale", 1.0))
+	node.basis = Basis.from_euler(Vector3(deg_to_rad(float(p.get("tilt", 0.0))), deg_to_rad(float(p.get("turn", 0.0))),
+		deg_to_rad(float(p.get("roll", 0.0))))) * node.basis.scaled(Vector3(k, k, k))
+	_move(node, Vector3(float(p.get("x", 0.0)), float(p.get("y", 0.0)), float(p.get("z", 0.0))) * 0.01)
+	_boxes[i] = _up_to(node.get_parent()) * SetPlaces.box_of(node)
+
+
 ## Whether thing [param i] stood over thing [param j] as its set stood them: their outlines meet, its foot higher.
 func _over(i: int, j: int) -> bool:
 	if not _flat(_boxes0[i]).grow(TOUCH).intersects(_flat(_boxes0[j])):
@@ -353,7 +380,8 @@ func _rest_one(i: int, todo: Dictionary) -> void:
 	if _settle[i] == 1:
 		a0 = 0.0
 		sup0 = -1
-	var up := maxf(float(p.get("y", 0.0)) * 0.01, 0.0)
+	# (below 0 lowers a thing standing over what is under it as far as that, never one resting on it)
+	var up := float(p.get("y", 0.0)) * 0.01
 	if not p.is_empty():
 		var k := float(p.get("scale", 1.0))
 		var turn := Basis.from_euler(Vector3(deg_to_rad(float(p.get("tilt", 0.0))), deg_to_rad(float(p.get("turn", 0.0))),
@@ -361,10 +389,11 @@ func _rest_one(i: int, todo: Dictionary) -> void:
 		node.basis = turn * node.basis.scaled(Vector3(k, k, k))
 	var me := shape_of(node, _frame(node))
 	var want := Vector2(float(p.get("x", 0.0)), float(p.get("z", 0.0))) * 0.01
-	# what stood on it rests after it, wherever it went: never in its way
+	# what stood on it rests after it, wherever it went, and what is still to rest goes where it is moved to after: never in its
+	# way
 	var riders := {}
 	for j: Variant in todo:
-		if int(j) != i and _rides_on(int(j), i):
+		if int(j) != i and (_rides_on(int(j), i) or _was[int(j)] == null):
 			riders[int(j)] = true
 	var info := {"f0": f0, "a0": a0, "resting": resting, "up": up, "sup0": sup0, "tall": float(me["high"]) - float(me["low"]),
 		"top0": f0 - a0}
@@ -373,7 +402,7 @@ func _rest_one(i: int, todo: Dictionary) -> void:
 	if not bool(got["ok"]):
 		var found := false
 		var r := STEP
-		while r <= SLIDE_MOST + 1e-6 and not found:
+		while not bool(p.get("stays", false)) and r <= SLIDE_MOST + 1e-6 and not found:
 			var gap := maxf(STEP, r * SLIDE_GROW)
 			var n := maxi(8, ceili(TAU * r / gap))
 			for s in n:
@@ -385,10 +414,15 @@ func _rest_one(i: int, todo: Dictionary) -> void:
 					found = true
 					break
 			r += gap
-		if not found:
-			# nowhere near: on top of everything it is in, never through it
-			got["foot"] = maxf(float(got["foot"]), float(got.get("over", -INF)))
+		# nowhere near: where it was moved, on what holds it there, else on the ground - never lifted onto what it is in
+		if not found and not bool(got.get("held", true)):
+			got["foot"] = float(got.get("bare", got["foot"]))
 	var by := Vector3(at.x, float(got["foot"]) - float(me["low"]), at.y)
+	if got.has("asked"):
+		_drop[i] = {"raised": (float(got["foot"]) - float(got["asked"])) * 100.0,
+			"low": (float(got["foot"]) - float(got["lowest"])) * 100.0}
+	if not at.is_equal_approx(want):
+		_slid[i] = at - want
 	_move(node, by)
 	_shapes[i] = shape_moved(me, by)
 	_boxes[i] = _up_to(node.get_parent()) * SetPlaces.box_of(node)
@@ -426,8 +460,9 @@ func _rides_on(j: int, i: int) -> bool:
 
 
 ## Thing [param i] (its shape [param me] where it stands now) moved across by [param off]: where it would rest - `{ok, foot,
-## support, over}`, `ok` where it may rest there (on a top that holds it, on the ground, or over both in the air, with nothing it
-## overlaps rising into it), `foot` the height its lowest point stands at, `over` the top of the highest thing it overlaps.
+## support, over, held, bare}`, `ok` where it may rest there (on a top that holds it, on the ground, or over both in the air, with
+## nothing it overlaps rising into it), `foot` the height its lowest point stands at, `over` the top of the highest thing it
+## overlaps, `held` whether the top under it holds its foot and `bare` where it would stand on the ground alone.
 ## [param skip] the things that stood on it; [param info] what it was as stood (`f0`, `a0`, `resting`, `up`, `sup0`, `tall`,
 ## `top0`).
 func _rest_at(i: int, me: Dictionary, off: Vector2, skip: Dictionary, info: Dictionary) -> Dictionary:
@@ -444,7 +479,8 @@ func _rest_at(i: int, me: Dictionary, off: Vector2, skip: Dictionary, info: Dict
 		base = maxf(base, g)
 	var resting := bool(info["resting"])
 	var up := float(info["up"])
-	var reach := (maxf(base, float(info["top0"])) + CLIMB_MOST) if resting else float(info["f0"]) + up + float(info["tall"])
+	var reach := (maxf(base, float(info["top0"])) + CLIMB_MOST) if resting \
+		else float(info["f0"]) + maxf(up, 0.0) + float(info["tall"])
 	var touched: Array[int] = []
 	var over := -INF
 	for j in _nodes.size():
@@ -470,15 +506,21 @@ func _rest_at(i: int, me: Dictionary, off: Vector2, skip: Dictionary, info: Dict
 			at = k
 	if is_inf(y):
 		# nothing under it at all: it stays as high as it is
-		return {"ok": true, "foot": float(info["f0"]) + up, "support": -1, "over": over}
+		return {"ok": true, "foot": float(info["f0"]) + maxf(up, 0.0), "support": -1, "over": over}
 	var sup := by[0] if top[0] >= y - HOLD else by[at]
 	var bearing := 0
 	for k in pts.size():
 		if top[k] >= y - HOLD:
 			bearing += 1
 	var held := top[0] >= y - HOLD and (bearing * 2 >= pts.size() or sup == int(info["sup0"]))
-	var foot := y + float(info["a0"]) + up if resting else maxf(float(info["f0"]) + up, y)
-	var out := {"ok": true, "foot": foot, "support": sup, "over": over}
+	# (one over what is under it is lowered no further than onto it, and stops just over a top that cannot hold it)
+	var asked := y + float(info["a0"]) + up if resting else float(info["f0"]) + up
+	var lowest := y + float(info["a0"]) if resting else (y if held else y + 2.0 * HOLD)
+	var foot := maxf(asked, lowest)
+	# (where it would stand on the ground alone: what it stands on where it may rest nowhere near and no top holds it)
+	var bare := base + float(info["a0"]) + maxf(up, 0.0) if resting else maxf(float(info["f0"]) + up, base)
+	var out := {"ok": true, "foot": foot, "support": sup, "over": over, "held": held, "bare": bare, "asked": asked,
+		"lowest": lowest}
 	if foot <= y + HOLD and not held:
 		out["ok"] = false
 		return out

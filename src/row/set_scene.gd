@@ -70,6 +70,20 @@ static func describe(key: String, built: Dictionary, makes: Dictionary, places: 
 			_cm3(b.get_center()), _cm3(b.size), _cm3(Vector3(b.get_center().x, b.position.y, b.get_center().z)),
 			("; moved from where %s stands it by %s" % [place_of(key), JSON.stringify(placed)]) if not placed.is_empty() else "",
 				through])
+	# (the faces of what the set stands in - a room's windows - for a thing hung round one)
+	for g: Variant in built.get("grounds", {}):
+		var gr: PropRig = rigs.get(g)
+		if gr == null or gr.face_names().is_empty():
+			continue
+		lines.append("")
+		lines.append("THE %s'S OWN FACES (its windows), each its middle, its size across and up, and the way it faces:"
+			% String(g).replace("_", " ").to_upper())
+		for f: Variant in gr.face_names():
+			var xf := gr.node.transform * gr.face_xf(String(f))
+			var sz := gr.face_size(String(f))
+			var n := xf.basis.z.normalized()
+			lines.append("- %s: middle %s, %s across by %s up, facing [%.1f, %.1f, %.1f]" % [String(f).replace("_", " "),
+				_cm3(xf.origin), _cm(sz.x), _cm(sz.y), n.x, n.y, n.z])
 	var mine: Array = boxes.keys().filter(func(k: String) -> bool: return _role_of_rig(k) == role)
 	if mine.is_empty():
 		lines.append("")

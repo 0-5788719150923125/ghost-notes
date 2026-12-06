@@ -408,8 +408,7 @@ def surroundings_source(card: Script, sur: Script) -> List[Block]:
 
     sounds = sur.const("SOUND_FIELDS", {})
     blocks: List[Block] = [
-        "What is round the scene a note is shown in, a list of elements on its Environment card. The plan and its status are "
-        "[next/environment.md](../next/environment.md).",
+        "What is round the scene a note is shown in, a list of elements on its Environment card.",
         "## The card", f"{full_doc(card.doc)}\n\nSource: {link(card.rel)}",
         "## What can be round a scene", f"{full_doc(sur.doc)}\n\nSource: {link(sur.rel)}",
         f"### Kinds ({len(kinds)})",
@@ -890,8 +889,7 @@ def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) ->
         "without knowing anything over it.",
         "Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code "
         "to both at every `python docs.py --check`: a new reference that points up fails, "
-        "and so does a listed one that is gone. [next/structure.md](../next/structure.md) "
-        "is why the stack is in this order and what is being done about the rest.",
+        "and so does a listed one that is gone.",
         f"Between scripts today: {inside} references inside a folder, {down} down the "
         f"stack, {up} up it.",
         "## The stack, top first",

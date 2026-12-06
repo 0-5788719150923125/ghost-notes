@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""rig.py - the surface an actor's head of splats is bound to, learned from their own frames (next/likeness.md,
-"A head of splats").
+"""rig.py - the surface an actor's head of splats is bound to, learned from their own frames.
 
     <face_venv python> rig.py --frames <frames folder> [--frames <another> ...] --out <rig.npz>
                               [--poses <poses.json>] [--shared <the actor's rig.npz>] [--visemes <visemes.json>]
@@ -32,7 +31,7 @@ Writes <out>: canon [V, 3], basis [52, V, 3], tris [T, 3], derived [V - 478, 478
 rot [N, 3, 3], shift [N, 3], aligned [N, 478, 3] (its points on the neutral face's frame), blend [N, 52],
 bone_origin [N, B, 3], bone_axes [N, B, 3, 3] (columns), bone_unit [N, B], bone_seen [N, B].
 
-One face for every video (next/likeness.md, "One head"): given several folders (head_frames.py's, one a video),
+One face for every video: given several folders (head_frames.py's, one a video),
 their frames are posed and learned from together - one neutral face, one basis - and the rig says which folder
 each frame is from (`video` [N], `folders`). Given --shared (the actor's rig), nothing is learned: the folder's
 frames and stills are posed against the actor's neutral face (a set's own, played on the head learned from all),

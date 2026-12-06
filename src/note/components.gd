@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Components
 
-## Components - the parts a note is made of (next/notes.md). One registry shaped like [Format]'s: each
+## Components - the parts a note is made of. One registry shaped like [Format]'s: each
 ## entry says what the component is, what it needs and gives, the components it brings with it, the room it takes in a
 ## A note is what its components make it: one kind of new note (its words only), and "+" attaches the rest ([method
 ## attach_menu]). What a note can do, which panel runs it ([method workspace_of]) and what it may take next are read
@@ -83,9 +83,9 @@ const REGISTRY := {
 		"blurb": "The note's own words: what a voice reads, the brief agents work from, or just a note.",
 		"needs": [], "provides": ["text"], "requires": [], "slots": [], "workspace": "", "capabilities": [],
 		"marks": [], "block": "", "card": "body"},
-	# The note's sound (next/music.md): a song from a file, or one composed for the note - its parts synthesized, its
-	# words sung - made on its card and played as the file a song is; and the sound effects its script asks for
-	# (next/music.md). A note written before keeps `song: {path}`, read as a file ([constant OLD_BLOCKS]). It takes
+	# The note's sound: a song from a file, or one composed for the note - its parts synthesized, its
+	# words sung - made on its card and played as the file a song is; and the sound effects its script asks for.
+	# A note written before keeps `song: {path}`, read as a file ([constant OLD_BLOCKS]). It takes
 	# no slot: beside what else times a note (a Voice reading it) its card plays no song and holds the sound effects alone
 	# ([method SoundCard.clock_elsewhere]).
 	"sound": {"label": "Sound", "family": &"sound",
@@ -104,7 +104,7 @@ const REGISTRY := {
 			"workspace": "reading",
 		"capabilities": ["stage", "subprocess", "python:voice"], "marks": ["voices", "timing", "pronunciation"],
 		"block": "voice", "card": "voice", "script": "res://src/reading/voice_card.gd"},
-	# Someone's own voice (next/likeness.md): its card teaches a voice to speak as a person does, from
+	# Someone's own voice: its card teaches a voice to speak as a person does, from
 	# their recordings (a folder, files, or links fetched as their sound), and the note reads in it. It brings a Voice.
 	"voice_training": {"label": "Voice training", "family": &"voice",
 		"blurb": "Teaches a voice to speak like someone, from their recordings - files, a folder, or links to videos. The note reads in it, and any Voice card can pick it.",
@@ -138,7 +138,7 @@ const REGISTRY := {
 		"needs": ["places"], "provides": [], "requires": [], "comes_with": ["format", "table"], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "camera", "card": "camera",
 		"script": "res://src/show/facet_card.gd"},
-	# What is round the scene the note is shown in (next/environment.md): its light, shafts through its haze, what drifts in its
+	# What is round the scene the note is shown in: its light, shafts through its haze, what drifts in its
 	# air, what is heard round it and how strongly each lit thing in it shines - read by the scene its Format's format shows
 	"environment": {"label": "Environment", "family": &"environment",
 		"blurb": "What is round the scene: its light (lamplight, candlelight, daylight, dusk, moonlight, none) and how bright, shafts of light through the haze, what drifts in the air, what is heard, and how strongly each lamp, screen or candle shines.",
@@ -150,7 +150,7 @@ const REGISTRY := {
 		"needs": ["picture"], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "look", "card": "look",
 		"script": "res://src/show/facet_card.gd"},
-	# Where to take what is made next (next/refine.md): a direction beside the note's words and above them, read by
+	# Where to take what is made next: a direction beside the note's words and above them, read by
 	# whatever runs agents for the note - a table's episode keeps the one it was made from ([Direction])
 	"direction": {"label": "Direction", "family": &"paper",
 		"blurb": "Where to take what is made next: every agent making the next episode is told it first. The note's own words stay as you wrote them.",
@@ -183,7 +183,7 @@ const REGISTRY := {
 		"script": "res://src/table/episode_card.gd",
 		"intro_tip": "Seconds the table holds with the channel's name and the episode's title over it; then the table itself, a few seconds more, before the reader speaks. The deck starts shuffling a beat before the first word.",
 		"outro_tip": "Seconds held after the last word, the spread on the table and the channel's name over it, fading picture and sound out together."},
-	# A cartoon (next/cartoon.md): its characters puppets rigged from their makers' drawings, its sets painted in their style, its
+	# A cartoon: its characters puppets rigged from their makers' drawings, its sets painted in their style, its
 	# shots written by a director agent into the note's storyboard - played silent, timed by that storyboard, so it is the note's
 	# clock: its `audio` is a silent track as long as the storyboard (CartoonCard.playable), what the show, the transport and an
 	# export run on.
@@ -192,7 +192,7 @@ const REGISTRY := {
 		"needs": [], "provides": ["picture", "moments", "audio"], "requires": [], "slots": ["clock"], "workspace": "",
 		"capabilities": ["forward_plus", "subprocess", "python:puppet", "agent:writer", "agent:painter"], "marks": [],
 		"block": "cartoon", "card": "cartoon", "script": "res://src/cartoon/cartoon_card.gd"},
-	# An actor reads the note (next/likeness.md): its card builds them from their own videos - the footage surveyed and
+	# An actor reads the note: its card builds them from their own videos - the footage surveyed and
 	# cut into sets, a still of the set in use, a model of them and their voice - and puts them on the stage, the still
 	# moved by their own motion, the mouth and eyes drawn as the voice's phones say. It brings a Voice.
 	"actor": {"label": "Actor", "family": &"picture",

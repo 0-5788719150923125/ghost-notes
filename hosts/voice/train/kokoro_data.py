@@ -1,4 +1,4 @@
-"""kokoro_data.py - their sentences made ready to teach Kokoro (next/voice_engines.md, "Training Kokoro").
+"""kokoro_data.py - their sentences made ready to teach Kokoro.
 
     <voice_train_venv python> kokoro_data.py --data <utterances folder> --base <pack.bin> --model <kokoro-v1_0.pth>
         --config <config.json> --out <prepared folder> [--progress <file>]

@@ -28,7 +28,7 @@ class_name EpisodeProps
 ##   The land   each place on the board (`diorama.json`)
 ##   Figures    each figure modeled for the night (`minis.json`)
 ##
-## The kept ornaments and textures its things wear ([OrnamentLibrary], next/library.md) stand under Surfaces worn, each with
+## The kept ornaments and textures its things wear ([OrnamentLibrary]) stand under Surfaces worn, each with
 ## Refine… and its versions ([OrnamentDesign]): every prop wearing one follows the version used.
 ##
 ## A game told in sticker pages (next/tabletop.md) adds two more, Keep alone on each, so a night's drawings are drawn the same on

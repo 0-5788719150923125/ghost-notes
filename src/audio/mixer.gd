@@ -18,8 +18,8 @@ const TRACKS := {
 		"blurb": "Everything heard, after every effect: what the scenes' analyzer hears, held just under full scale by a limiter, and what leaves for the ears and the export."},
 	"show": {"label": "The show", "bus": &"Heard", "effects": ["capture"],
 		"blurb": "What times the show: a song, a reading with the place and a song laid under its voice, a song made as it plays - caught as it plays for what draws the sound as it is."},
-	"made": {"label": "Made as it plays", "bus": &"Made",
-		"blurb": "What the show makes beside its clock: the synthesizer's sounds, the hands', a film's on a screen, another note's song played on one."},
+	"made": {"label": "Made as it plays", "bus": &"Made", "effects": ["duck"],
+		"blurb": "What the show makes beside its clock: the synthesizer's sounds, the hands', a film's on a screen, another note's song played on one - each giving way to the voice while it speaks."},
 	"alone": {"label": "Heard alone", "bus": &"Alone", "effects": ["muffle"],
 		"blurb": "What a card plays on its own while a person tunes it: a voice's Test and its sung phrase, a sound's Test through its muffle, a place's Test, the Dex's."},
 	"input": {"label": "The microphone", "bus": &"VoiceIn", "effects": ["record"], "mute": true,
@@ -34,11 +34,18 @@ const EFFECTS := {
 	"capture": {"label": "Capture", "blurb": "What the track played a moment ago, for what draws a sound as it is."},
 	"muffle": {"label": "Muffle", "blurb": "A low-pass the track is heard through, as if through cloth: off until it is set."},
 	"record": {"label": "Recorder", "blurb": "What the track hears, recorded while it is asked to."},
+	"duck": {"label": "Duck", "blurb": "A compressor keyed by the show's track: while the voice speaks, even in a whisper, what is on this track gives way to it, so the voice is always heard over it."},
 }
 ## The most the Master bus lets out (dBFS); how long the analyzer's window is and how much a capture keeps (s).
 const CEILING_DB := -0.3
 const ANALYZER_WINDOW := 0.1
 const CAPTURE_KEPT := 0.3
+## A duck ([constant EFFECTS] `duck`): the show's level it begins to give way at (dBFS: under the quietest whisper, over the room's
+## tone), how much it gives way past that, and how quickly it gives way and comes back (ms).
+const DUCK_FROM_DB := -42.0
+const DUCK_RATIO := 6.0
+const DUCK_ATTACK_MS := 15.0
+const DUCK_RELEASE_MS := 350.0
 ## A muffle's low-pass corner, unmuffled and fully muffled (Hz).
 const MUFFLE_FROM := 9000.0
 const MUFFLE_TO := 450.0
@@ -97,6 +104,15 @@ static func _effect_of(name: String) -> AudioEffect:
 			return c
 		"muffle":
 			return AudioEffectLowPassFilter.new()
+		"duck":
+			var d := AudioEffectCompressor.new()
+			d.sidechain = StringName((TRACKS["show"] as Dictionary)["bus"])
+			d.threshold = DUCK_FROM_DB
+			d.ratio = DUCK_RATIO
+			d.attack_us = DUCK_ATTACK_MS * 1000.0
+			d.release_ms = DUCK_RELEASE_MS
+			d.gain = 0.0
+			return d
 		"record":
 			var r := AudioEffectRecord.new()
 			r.format = AudioStreamWAV.FORMAT_16_BITS

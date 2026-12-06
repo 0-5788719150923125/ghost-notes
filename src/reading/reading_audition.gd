@@ -13,7 +13,7 @@ class_name ReadingAudition
 ## again and reaches the next piece of the room ([method _said_with]). Each is joined onto the stream the moment it and everything
 ## before it has arrived, and playback starts with the first sentence. A Stop cancels what is still asked ([method stop]).
 ##
-## A part of its panel (next/structure.md, step 19): its state is its own, and it asks the [ReadingPanel] it was
+## A part of its panel: its state is its own, and it asks the [ReadingPanel] it was
 ## made by for the host, a voice's settings and the request for a chunk. The sentences are joined by a
 ## [ReadingJoin], as a reading's and an export's are, so a voice is auditioned with the seams, rests and moves
 ## nearer it reads with.

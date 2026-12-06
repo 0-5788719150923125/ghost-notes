@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## body_unit - a Likeness's body is a skeleton that holds a posture (next/likeness.md; [LikenessFace], [LikenessPlan]).
+## body_unit - a Likeness's body is a skeleton that holds a posture ([LikenessFace], [LikenessPlan]).
 ##
 ##   a unit of tests/likeness/likeness_units_check.gd (`-- --only=body_unit`)
 ##

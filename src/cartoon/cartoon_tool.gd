@@ -1,6 +1,6 @@
 extends Node
 
-## CartoonTool - a cartoon's agents run from the command line (next/cartoon.md): the same [CartoonProducer] the Cartoon card runs,
+## CartoonTool - a cartoon's agents run from the command line: the same [CartoonProducer] the Cartoon card runs,
 ## on the note at a path, each step it is asked for waited for and said as it lands, then the app quits. It writes what the card
 ## would (puppets and sets on the library's shelves, the storyboard in the note's folder), so it is a tool, never a test.
 ##

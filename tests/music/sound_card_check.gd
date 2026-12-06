@@ -1,6 +1,6 @@
 extends "res://tests/probe_case.gd"
 
-## sound_card_check - the Sound card ([SoundCard]; next/music.md), built by hand out of the app's panel, with a note and
+## sound_card_check - the Sound card ([SoundCard]), built by hand out of the app's panel, with a note and
 ## a folder of the test's own (never the author's).
 ##
 ##   tests/run_boot_probe.sh tests/music/sound_card_check.gd 120

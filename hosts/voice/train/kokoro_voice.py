@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """kokoro_voice.py - the Voice training card's Voice step on Kokoro: their sentences made ready, Kokoro taught them, and
-the voice written into the host's graph (next/voice_engines.md, "Training Kokoro").
+the voice written into the host's graph.
 
     <voice_train_venv python> kokoro_voice.py --spec <spec.json> [--progress <file>]
 

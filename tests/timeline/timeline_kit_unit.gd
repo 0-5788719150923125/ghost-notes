@@ -1,6 +1,6 @@
 extends "res://tests/unit_ok_case.gd"
 
-## timeline_kit_unit - one timeline kit ([TimelineView], [Clock]; next/structure.md, step 26): Masking's
+## timeline_kit_unit - one timeline kit ([TimelineView], [Clock]): Masking's
 ## marker strip and track lanes, the storyboard's strip and a stage entry's lanes share one ruler ladder,
 ## wheel, playhead and clock text.
 ##

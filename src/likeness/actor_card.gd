@@ -2,7 +2,7 @@ extends VBoxContainer
 class_name ActorCard
 
 ## ActorCard - the Actor component's card: makes and manages an actor of the [Actors] library
-## (next/likeness.md) and puts them on the stage: a note with an Actor is read by them, in their own room.
+## and puts them on the stage: a note with an Actor is read by them, in their own room.
 ##
 ## Top to bottom: the actor (picked from the library, or a new one) and their name; their sources (a folder read
 ## where it is, a link - a video, a playlist, a channel - listed and fetched one video at a time, or a link for

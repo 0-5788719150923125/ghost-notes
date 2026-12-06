@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""frames.py - the frames an actor's head is learned from (next/likeness.md, "A head of splats").
+"""frames.py - the frames an actor's head is learned from.
 
     <face_venv python> frames.py --ffmpeg <ffmpeg> --spec <spec.json> [--progress <file>]
 

@@ -2,7 +2,7 @@ extends Node
 
 ## Not a test. Scripts read in one of a note's voices, each made and joined as a reading makes it (the real host asked as the
 ## reading asks - the voice's blend, its inflection - one [ReadingJoin], the voice's [VoiceFX]), for hearing what a script's
-## delivery says (next/delivery.md). Each script's words and what its delivery made of each (`x`, `acts`) are printed.
+## delivery says. Each script's words and what its delivery made of each (`x`, `acts`) are printed.
 ##
 ##   tests/run_boot_probe.sh tests/reading/delivery_take_probe.gd 3600 --scripts <dir of .md> --note <the note's file> --out <dir> [--voice Name]
 ##

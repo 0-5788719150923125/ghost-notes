@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Kokoro's graph made to sing: its pitch and energy curves taken as inputs (next/music.md, "Kokoro sings").
+"""Kokoro's graph made to sing: its pitch and energy curves taken as inputs.
 
     make(<the host's patched model.onnx>, <model_sung.onnx>) -> bool
     curves(<model_sung.onnx>, <model_sung_curves.onnx>) -> bool

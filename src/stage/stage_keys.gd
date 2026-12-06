@@ -1,8 +1,8 @@
 extends RefCounted
 class_name StageKeys
 
-## StageKeys - a stage's flags: a value that changes at a moment, eased before or after it, and holds
-## (next/editing.md). Masking's marker is the model, its ramp and damp the same two eases: a ramp arrives
+## StageKeys - a stage's flags: a value that changes at a moment, eased before or after it, and holds.
+## Masking's marker is the model, its ramp and damp the same two eases: a ramp arrives
 ## at its moment, eased in over the seconds before it (anticipation); a damp begins at it, eased out over
 ## the seconds after. Between keys a field holds what the last one left.
 ##

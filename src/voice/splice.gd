@@ -6,7 +6,7 @@ class_name Splice
 ## cuts before it; and the take read from and written to a WAV.
 ##
 ## Pure: functions of the samples, the spans the aligner returned and the sample rate. The live window
-## and the export both call them, so the two cannot disagree about a splice (next/structure.md).
+## and the export both call them, so the two cannot disagree about a splice.
 
 ## Splice the hesitations into one chunk's audio, after its resample. Returns `{pcm, cuts, spread}`, where
 ## `cuts` is `[{t, add}]` in the model's time (the clock the aligner's spans are on) - [method shifted]

@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name TimelineLanes
 
-## TimelineLanes - one stage entry's spans on Masking's controls (next/editing.md). A
+## TimelineLanes - one stage entry's spans on Masking's controls. A
 ## window span (`from` to `to`) is a [TrackLane] - drag its edges to trim it, its body to move it - and
 ## every moment (`at`) a flag on one [FlagStrip] beneath them, picked by its handle and then dragged;
 ## the strip scrubs, and shows the playhead. All read one [TimelineView], so a second sits in the same

@@ -1,5 +1,5 @@
 # REFINE - a conversation with a writer about one of a note's texts: its words (the Body card) or its Direction (WriterChat,
-# TextRefine; next/refine.md). The author says what to change, turn after turn; the writer changes the text with its tools,
+# TextRefine). The author says what to change, turn after turn; the writer changes the text with its tools,
 # where the author sees each change land, and says briefly what it did.
 #
 # THE SYSTEM PROMPT IS FIXED FOR THE CONVERSATION: a CLI resuming its session sends it as first sent, so everything here is
@@ -12,7 +12,7 @@
 # An unclear ask is a question back, never a guess made in the text.
 #
 # A DIRECTION KEEPS EVERY ASK: each topic, request and emphasis kept, made precise, nothing done in advance (THE WORK SHOWN IS
-# THE WORK DONE, next/desk.md), the note left as its author keeps it.
+# THE WORK DONE), the note left as its author keeps it.
 #
 # WHO IT IS FOR IS WHAT THEY KNOW, NEVER THEIR AGE: a prompt that mentions young people stops every agent behind it at the
 # safeguard.

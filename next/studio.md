@@ -6,8 +6,11 @@ does (`EpisodeOwn`): Generate designs another of each thing unlocked on the Prop
 too, its elements padlocked on the Environment card: a new episode draws an unlocked one again. A reader is told how loud each
 act is (`VerbLaws.loudness`) and a whisper over loud hands is handed back (`HandsPart.buried`). Pressure is words (feather, soft,
 firm, hard, swelling), and the brush's hairs lie down on what is hard under them as hard as it is pressed. The head goes round
-the microphone, and stays within reach while the hands work it. A piece (a glass, a jar) is on the set once the Props card
-describes one: shown, swirled and tapped, what is in it sloshing (`HeldPiece`). Awaiting the author's ear and eye on the next
+the microphone, and stays within reach while the hands work it. What the direction asks for beyond the set's own things is
+brought onto it: the producer lists it in the plan's `adds` (`SetPart.adds_of`), and Generate designs each from those words
+and places it where they say - a piece (a glass, a jar: shown, swirled and tapped, what is in it sloshing, `HeldPiece`), or
+any number of things in the room, each its own entry with its own padlock, one hung on a wall held where it is placed (a
+place's `hung`). The Props card's "+ Add" brings one too. Awaiting the author's ear and eye on the next
 episode: the slow, gentle stretches, the brush's pressure, a piece and the head's path.
 
 ## Next
@@ -17,6 +20,7 @@ episode: the slow, gentle stretches, the brush's pressure, a piece and the head'
 - One meaning for a named point. A designed make reads it in the thing's own space (`PropRig.point_in_thing`), a shipped make
   in its part's node (`PropRig.point`).
 - A piece poured into, or set down on the table in view.
+- A thing in the room that is worked or heard (a lamp switched on, a clock ticking): today a room's things only stand.
 - Its verbs and things onto `Work` (next/formats_as_data.md, step 2).
 
 ## Open
@@ -24,3 +28,5 @@ episode: the slow, gentle stretches, the brush's pressure, a piece and the head'
 - The things its agents design, and the fur's color.
 - The bank of head phrases an agent designs, by eye and by ear.
 - A piece's slosh, by eye: how far it tips and how long it rings.
+- Where a thing the plan adds to the room is placed, by eye: the designer places it from the plan's words, shown the room's
+  windows.

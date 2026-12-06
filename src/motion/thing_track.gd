@@ -28,6 +28,11 @@ var held := PackedByteArray()
 ## How far [method kept_out] moved it, a sample each (empty where nothing has): a smooth push a scene may lay on a pose it works
 ## out more finely itself ([method push_at]).
 var push := PackedVector3Array()
+## How far [method swung_from] turned it about its own point [member swing_about] (a tool's tip, in its own space), a quaternion's
+## four floats a sample, in the world (empty where it never turned): what keeps a tool working a surface clear of an eye, its tip
+## left where it works ([method swung]).
+var swing := PackedFloat32Array()
+var swing_about := Vector3.ZERO
 
 
 ## The thing [param pose] (`func(t: float) -> Variant`: a Transform3D in the world, or null where nothing holds it) says, sampled
@@ -106,6 +111,101 @@ func push_at(t: float) -> Vector3:
 	if push.is_empty() or not covers(t):
 		return Vector3.ZERO
 	return KeepOut.at(push, rate, t - t0)
+
+
+## How far it is turned at show time [param t] ([member swing], between samples): none outside its stretch or where it never
+## turned. A lookup.
+func swing_at(t: float) -> Quaternion:
+	if swing.is_empty() or not covers(t):
+		return Quaternion.IDENTITY
+	var x := clampf((t - t0) * rate, 0.0, float(pos.size() - 1))
+	var i := int(x)
+	var j := mini(i + 1, pos.size() - 1)
+	var q0 := Quaternion(swing[i * 4], swing[i * 4 + 1], swing[i * 4 + 2], swing[i * 4 + 3])
+	var q1 := Quaternion(swing[j * 4], swing[j * 4 + 1], swing[j * 4 + 2], swing[j * 4 + 3])
+	return q0.slerp(q1, x - float(i))
+
+
+## Pose [param xf] (where the thing is at show time [param t]) turned as [member swing] has it then, about its own point
+## [member swing_about].
+func swung(xf: Transform3D, t: float) -> Transform3D:
+	var q := swing_at(t)
+	if q.is_equal_approx(Quaternion.IDENTITY):
+		return xf
+	var r := Basis(q)
+	var p := xf * swing_about
+	return Transform3D(r * xf.basis, p + r * (xf.origin - p))
+
+
+## How far a tool must turn at each sample to keep its length clear of an eye, its tip where it works ([member swing]): turned
+## about its own point [param about] (its tip, in its own space; its length runs from there to its own origin), its pose pushed
+## as [member push] has it, so that length keeps [param clear] (m) from [param eyes] (a point a sample) - turned straight away
+## from the eye, never further than [param most] (radians), and never so its length points into [param ball] (`{at, r}`, what its
+## tip works: its length kept at least [constant SWING_OFF_BALL] off the ball's surface, a cosine). What comes is looked for
+## [param window] seconds ahead and eased back as far behind.
+func swung_from(eyes: PackedVector3Array, about: Vector3, clear: float, most: float, window: float, ball := {}) -> void:
+	var n := size()
+	swing_about = about
+	var length := about.length()
+	if n == 0 or length < 1e-4 or eyes.size() != n:
+		swing = PackedFloat32Array()
+		return
+	var turns := PackedVector3Array()
+	turns.resize(n)
+	var any := false
+	for i in n:
+		if held[i] == 0:
+			continue
+		var xf := pose(i)
+		if not push.is_empty():
+			xf = xf.translated(push[i])
+		var tip := xf * about
+		var h := (xf.basis * -about).normalized()
+		var v := eyes[i] - tip
+		var dv := v.length()
+		var s := clampf(v.dot(h), 0.0, length)
+		if (v - h * s).length() >= clear or dv < 1e-4:
+			continue
+		var alpha := acos(clampf(h.dot(v / dv), -1.0, 1.0))
+		var want := PI if dv <= clear else asin(clampf(clear / dv, 0.0, 1.0))
+		var theta := minf(maxf(want - alpha, 0.0), most)
+		var axis := h.cross(v)
+		if axis.length() < 1e-5:
+			axis = h.cross(Vector3.UP if absf(h.y) < 0.9 else Vector3.RIGHT)
+		axis = axis.normalized()
+		# (never into what it works: turned back until its length stands off the ball)
+		if ball.get("at") is Vector3:
+			var out := (tip - (ball["at"] as Vector3)).normalized()
+			while theta > 0.01 and (Basis(axis, -theta) * h).dot(out) < SWING_OFF_BALL:
+				theta *= 0.8
+		if theta > 0.01:
+			turns[i] = axis * -theta
+			any = true
+	if not any:
+		swing = PackedFloat32Array()
+		return
+	# eased: each sample turned as far as the most any turn near it asks, falling off over the window either side
+	var w := maxi(int(window * rate), 1)
+	swing.resize(n * 4)
+	for i in n:
+		var best := 0.0
+		var way := Vector3.ZERO
+		for j in range(maxi(i - w, 0), mini(i + w + 1, n)):
+			var m := turns[j].length()
+			if m <= 0.0:
+				continue
+			var k := m * smoothstep(0.0, 1.0, 1.0 - float(absi(j - i)) / float(w + 1))
+			best = maxf(best, k)
+			way += turns[j] * k
+		var q := Quaternion.IDENTITY if best <= 0.0 or way.length() < 1e-6 else Quaternion(way.normalized(), best)
+		swing[i * 4] = q.x
+		swing[i * 4 + 1] = q.y
+		swing[i * 4 + 2] = q.z
+		swing[i * 4 + 3] = q.w
+
+
+## The least a turned tool's length points off the ball its tip works ([method swung_from]): a cosine.
+const SWING_OFF_BALL := 0.2
 
 
 ## The tracks [param group] (sampled alike: one stretch, one rate) kept clear of [param volumes], in order, each on top of the

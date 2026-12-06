@@ -1,8 +1,7 @@
 extends Container
 class_name Card
 
-## Card - one component's settings on a side panel: a titled box, bordered in its family's color
-## (next/notes.md).
+## Card - one component's settings on a side panel: a titled box, bordered in its family's color.
 ##
 ## The color is the family's, not the component's. Every hue is drawn at one saturation and value, so
 ## any hue fits the set; the color never stands alone - the title says what the card is.
@@ -10,7 +9,7 @@ class_name Card
 ## It never folds: a press on its bar, or on its chip, asks for it to be brought into view whole
 ## ([method reveal]), which the [PanelDeck] that holds its bar does.
 ##
-## Not a FoldableContainer (next/notes.md): that class draws its title bar itself, so a bar could
+## Not a FoldableContainer: that class draws its title bar itself, so a bar could
 ## not leave its card. Here the bar is a control of its own, [member head]: on a panel a [PanelDeck]
 ## holds it, on one layer over everything that scrolls, and takes its presses; anywhere else it stands
 ## at the card's top. [member head] is the only title bar there is, so what is on it is live wherever it lies.
@@ -42,7 +41,7 @@ var key := ""
 var family: StringName = &"paper"
 ## Everything the card shows goes in here.
 var body: VBoxContainer
-## A note's own recoloring of this card (next/notes.md: "the family's hue is a default"), or
+## A note's own recoloring of this card, or
 ## an invalid color for the family's.
 var tint := Color(0, 0, 0, 0)
 ## Its title bar: the name, and whatever [method add_title_bar_control] put on it.

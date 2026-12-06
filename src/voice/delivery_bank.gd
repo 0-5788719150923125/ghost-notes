@@ -1,7 +1,7 @@
 extends RefCounted
 class_name DeliveryBank
 
-## DeliveryBank - the vocabulary a script says HOW its words are said in (next/delivery.md), and what it makes of a
+## DeliveryBank - the vocabulary a script says HOW its words are said in, and what it makes of a
 ## stretch of them. One vocabulary, three forms that differ only in how much they cover: `[words]{terms}` the words in
 ## the brackets ([constant Manuscript.DELIVERED], read as a closed stretch round them), `<!-- delivery: terms -->` a
 ## stretch (to its paragraph's end, or to `<!-- /delivery -->`), and the terms themselves comma-separated.
@@ -115,7 +115,7 @@ const FAMILIES := {
 
 ## Every named delivery: its family, its terms (the same grammar a mark takes), its synonyms (`aka`), and for a ramp of
 ## rate how it brakes (`curve`: q of Friberg and Sundberg's v(x) = [1 + (w^q - 1) x]^(1/q); 2 constant braking force,
-## 3 constant power). Numbers are degree 1, anchored in next/delivery.md.
+## 3 constant power). Numbers are degree 1, first guesses tuned by ear.
 const BANK := {
 	# -- one axis
 	"faster": {"label": "Faster", "blurb": "Quicker than the voice's own.", "family": "axis", "terms": "rate 1.15",

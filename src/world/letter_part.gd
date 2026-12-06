@@ -1,7 +1,7 @@
 extends FormatPart
 class_name LetterPart
 
-## LetterPart - somebody writing a letter at a desk, reading it aloud as the pen puts it down (next/letter.md): the letter's own
+## LetterPart - somebody writing a letter at a desk, reading it aloud as the pen puts it down: the letter's own
 ## hand and moments ([LetterScript]) laid out on the desk's page, and the camera's arc over it. The rest is the definition's
 ## generic parts: the desk ([DeskPart]) and its page ([PagePart]), the pen's plan ([PenPart], its pace `letter`: [LetterPace]),
 ## the pen's gestures ([PenGesturesPart]), the pictures over the frame ([PicturesPart]) and the page camera ([PageCameraPart],

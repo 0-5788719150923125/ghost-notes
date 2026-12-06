@@ -22,7 +22,7 @@ func _run() -> void:
 		print("usage: ... deps_panel_probe.gd <found.png> <busy.png>")
 		get_tree().quit(2)
 		return
-	# The panel is Chrome's (next/notes.md step 4), behind the row's ⚙: a Chrome, with it open.
+	# The panel is Chrome's, behind the row's ⚙: a Chrome, with it open.
 	var chrome: Chrome = preload("res://src/app/chrome.gd").new()
 	get_tree().root.add_child(chrome)
 	var panel: DepsPanel = chrome.environment

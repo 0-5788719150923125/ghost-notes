@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name CartoonCard
 
-## CartoonCard - the Cartoon's card (next/cartoon.md): the characters a cartoon is made of, each from its maker's drawing; the
+## CartoonCard - the Cartoon's card: the characters a cartoon is made of, each from its maker's drawing; the
 ## places it is set in, each a line saying what is there; and how long it runs. What is made of them is the Pipeline card's
 ## ([PipelineSection]): each character rigged by the rigger, each set painted in the cast's own drawing style, and the storyboard
 ## the director writes from the note's words, its direction and all of those ([CartoonProducer]). The note's show plays that

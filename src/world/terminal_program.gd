@@ -2,7 +2,7 @@ extends RefCounted
 class_name TerminalProgram
 
 ## TerminalProgram - a terminal running one program on a fixed screen, worked by ```terminal blocks ([TerminalPart] shows
-## it; the Dispatch desk's, next/dispatch.md). Every line of a block is one thing that happens on the glass, in order.
+## it; the Dispatch desk's). Every line of a block is one thing that happens on the glass, in order.
 ##
 ## The glass is [constant COLUMNS] by [constant ROWS], never a scrolling shell: row 1 the program's title (inverse) and the
 ## panel's name, row 2 the panel's second line, a blank, [constant BODY_ROWS] rows of body (drawn a line at a time; when it

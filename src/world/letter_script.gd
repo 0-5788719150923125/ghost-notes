@@ -1,7 +1,7 @@
 extends RefCounted
 class_name LetterScript
 
-## LetterScript - a letter as the voice reads it and the desk writes it (next/letter.md).
+## LetterScript - a letter as the voice reads it and the desk writes it.
 ##
 ## The pen writes two words ahead of the voice: every paragraph is put on the page a line at a time, each word written
 ## while the voice says the word [constant PenPlan.AHEAD_WORDS] before it (the desk's elastic pen, [LetterPart], on the voice's

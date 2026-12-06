@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## assembly_unit: a thing built of many small parts ([Assembly], next/assembly.md), with no table under it and no bodies: a part
+## assembly_unit: a thing built of many small parts ([Assembly]), with no table under it and no bodies: a part
 ## goes where the lattice lets it, what is said of a build is the same whenever it is played, an episode opens talking, and it
 ## stretches by stopping, never by slowing. What the pieces really do is assembly_bake_check's. Controls: a part in a taken cell,
 ## a part resting on nothing, a tile holding nothing up, a removal that would leave a part on air.

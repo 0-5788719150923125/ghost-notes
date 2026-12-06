@@ -1,6 +1,6 @@
 extends "res://tests/probe_case.gd"
 
-## Work at the table on a mounted table (next/table_work.md; [WorkActs]): what `table_work_check` holds on a bare format, here on
+## Work at the table on a mounted table ([WorkActs]): what `table_work_check` holds on a bare format, here on
 ## the episode's own table as the show builds it - its things stood by [TableThings], its air, its schedule from a reading with
 ## `work K` marks - so everything the work makes with the stage under it runs: the steam off a brew, a pour's stream, a cue's
 ## burst, the hatchlings' puffs.
@@ -11,7 +11,7 @@ extends "res://tests/probe_case.gd"
 ##   begins, the close's after the spread - and the cued one at its word.
 ## - What runs, runs: the clock's minute hand 30 degrees on five minutes in; the brew's steam a trail, never tufts - its young
 ##   puffs born no further apart than half a puff's size takes to rise (control: every other one left out is caught); a jar of ink
-##   tipped over the brew pours by itself (next/table_physics.md) - its stream shows while it flows and none after, the jar holds
+##   tipped over the brew pours by itself - its stream shows while it flows and none after, the jar holds
 ##   less and the brew more, the brew is its new color when the pour is done; a cue's burst and the hatchlings' huffs have
 ##   particles.
 ## - A scrub in the same episode is a seek ([method TablePart._seek_to]): the reading started again from a word before the grind

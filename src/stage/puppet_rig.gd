@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PuppetRig
 
-## PuppetRig - a drawing made a puppet (next/cartoon.md), as the stage's puppet reads it: `rig.json` and its layers' pictures from
+## PuppetRig - a drawing made a puppet, as the stage's puppet reads it: `rig.json` and its layers' pictures from
 ## a folder `hosts/puppet/rig.py build` wrote. A rig is named as a storyboard names it: a folder on the library's `puppets` shelf
 ## ([method Library.shelf]) by its name, or a folder by its path.
 ##

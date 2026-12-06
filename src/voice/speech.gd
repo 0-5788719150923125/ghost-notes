@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Speech
 
-## Speech - who is speaking at a moment, and how far their mouth is open, for a drawn character's mouth (next/cartoon.md): read
+## Speech - who is speaking at a moment, and how far their mouth is open, for a drawn character's mouth: read
 ## off the reading's words, each of which names its speaker, and its phones, each a class of mouth ([Visemes]) whose `range`'s
 ## `jawOpen` says how open it holds the jaw. Taken as they grow ([method take]: only what is new is read), and every answer
 ## after that is a pure function of show time, so a scrub and an export see what the live show saw.

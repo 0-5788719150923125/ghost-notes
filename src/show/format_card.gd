@@ -418,7 +418,7 @@ func _pick(i: int) -> void:
 	noted.emit("Format: %s%s" % [label, " - takes effect on the next reading." if _reading else "."])
 
 
-## The frame: landscape 16:9 or portrait 9:16 (next/notes.md), a property of the show kept beside the
+## The frame: landscape 16:9 or portrait 9:16, a property of the show kept beside the
 ## format. Only what the format can be shown in is offered (its row's `frames`, [method Format.frames]);
 ## a frame it cannot is grayed, saying so, and the show plays in landscape. A table show's frame is the
 ## note's, not an episode's: an episode is shown in whichever, and its pictures painted for it go stale

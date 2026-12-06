@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PuppetCel
 
-## PuppetCel - one drawing of a puppet as nodes (next/cartoon.md): its rig's skeleton (a [Skeleton2D], a [Bone2D] per bone at
+## PuppetCel - one drawing of a puppet as nodes: its rig's skeleton (a [Skeleton2D], a [Bone2D] per bone at
 ## its rest), its layers' meshes weighted to it (a [Polygon2D] each, as [member PuppetRig.meshes] packed them) and a lid over
 ## each eye ([PuppetLid]), built when it is first shown ([method build]). What moves it is its owner's: a puppet on springs
 ## ([PuppetBody]) or on keys ([KeyPuppet]).

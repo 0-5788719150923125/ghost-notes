@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Stitch
 
-## Stitch - a stretch of an export rendered again and put back in its place (next/editing.md step 13; next/shipping.md's
+## Stitch - a stretch of an export rendered again and put back in its place (next/shipping.md's
 ## `--from` and stitch, on this machine): a late fix renders its stretch, not the whole video.
 ##
 ## An export's keyframes stand every [constant GOP_S] seconds exactly (the encoder's keyframe interval and its least are both

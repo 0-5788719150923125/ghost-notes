@@ -1,7 +1,6 @@
 extends Node
 
-## Masking's tracks and its transport ([MaskTracks], [method MaskEditor.transport_hooks]; next/structure.md,
-## steps 25 and 26), on a clip of its own.
+## Masking's tracks and its transport ([MaskTracks], [method MaskEditor.transport_hooks]), on a clip of its own.
 ##   tests/run_boot_probe.sh tests/masking/mask_tracks_check.gd 300
 ##
 ## - The lanes are the session's: the main clip's lane and one per track, built again after each edit.

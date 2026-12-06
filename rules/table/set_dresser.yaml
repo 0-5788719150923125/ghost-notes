@@ -146,7 +146,7 @@ prompt:
           lying where it is taken from; it is cut on a board, with a knife whose blade has `edge` - both
           built where the work can fetch them, the board out of the shot if the table has no room.
   # NO BODIES: built from balls and rods, a body reads as a crude toy or a monster; bones are the one
-  # exception (next/cards.md)
+  # exception
   - >-
       WHAT THE PARTS CAN MAKE: things of solid form - vessels, teapots and cups, candles and their
       holders, lamps, tools, boxes, books, bottles, bowls and dishes, stones and crystals, shells,
@@ -222,7 +222,7 @@ prompt:
   - ""
   - include: thing_language
   - ""
-  # WORK AT THE TABLE (next/table_work.md; the user, 2026-10-25: "I want to build a system that is flexible
+  # WORK AT THE TABLE (the user, 2026-10-25: "I want to build a system that is flexible
   # enough to allow agents to do this for themselves"): what the plan has done at the table, so what it is
   # done with is built to be worked - named, jointed, pointed, in the state it starts in. The work itself is
   # the puppeteer's, once this table is set. No kind of work is named here: the brief says what it is. A TOOL
@@ -365,7 +365,7 @@ prompt:
   # the wind, water, rain, fire, a stream, insects: Soundscape.describe()
   - insert: sounds
   - ""
-  # WHAT IS BUILT HERE (next/assembly.md): the pieces are drawn, never things; the set dresser says where they wait and in what colors
+  # WHAT IS BUILT HERE: the pieces are drawn, never things; the set dresser says where they wait and in what colors
   - when: assembly
     say: >-
           WHAT IS BUILT ON THIS TABLE is built of many small parts, on a plate in the middle of the picture, and you say where the
@@ -390,7 +390,7 @@ prompt:
           put a kept one with {"kept": its name} wherever it belongs in this table's world - a kept prop may stand on or hold
           another, as any thing can - and make the thing yourself where nothing kept fits. Choose this table's own from it, never
           the same few every time.
-  # A SURFACE PAINTED (next/painted_surface.md): the paints are things on the table, each taken up from where it stands
+  # A SURFACE PAINTED: the paints are things on the table, each taken up from where it stands
   - when: painted
     say: >-
           WHAT IS PAINTED HERE THIS EPISODE: {{painted}} Whatever is painted has a surface to take it - a part with `skin` true,

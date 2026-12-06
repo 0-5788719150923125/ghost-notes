@@ -2,7 +2,7 @@ extends VBoxContainer
 class_name VoiceTrainingCard
 
 ## VoiceTrainingCard - the Voice training component's card: teaches a voice to speak as someone does, from their own
-## recordings, and the note reads in it (next/likeness.md).
+## recordings, and the note reads in it.
 ##
 ## A person of the [Actors] library whose voice is all that is learned of them ([method ActorFolder.sound_only]): their
 ## recordings (a folder, files, or links to videos, playlists or a channel, fetched as their sound) and the voice's steps

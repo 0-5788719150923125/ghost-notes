@@ -1,7 +1,7 @@
 extends FormatPart
 class_name EnvironmentPart
 
-## EnvironmentPart - what is round a format's world (next/environment.md), a part any format with a 3D world names in its
+## EnvironmentPart - what is round a format's world, a part any format with a 3D world names in its
 ## definition (next/formats_as_data.md): the Environment card's elements dressed into the world the format builds ([member
 ## Format.world_env], [member Format.world_root]) by one [EnvironmentRig], told as this part's settings where its air keeps to,
 ## where its shafts come from and fall onto, how far its fog is worked out and the camera its air is laid out for. Each lit thing

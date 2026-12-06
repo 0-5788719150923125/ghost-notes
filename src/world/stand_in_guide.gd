@@ -1,7 +1,8 @@
 extends RefCounted
 class_name StandInGuide
 
-## StandInGuide - a character's stand-in (data/figures/mannequin.json) carrying what it carries ([CarriedKit]), as a guide a
+## StandInGuide - a character's stand-in (data/figures/mannequin.json: a construction figure, thin limbs and small ovals for its
+## ribs and hips, giving a pose and proportions and never a body) carrying what it carries ([CarriedKit]), as a guide a
 ## painter paints over and as a model to turn in the hand: a TURNAROUND, the stand-in standing as it stands in its first pose
 ## drawn five times in a row at one size on one level line, seen from the front round to the back ([constant TURNAROUND],
 ## degrees toward its own left as data/figures/views.json counts them, so its side is the profile view's side), each drawing

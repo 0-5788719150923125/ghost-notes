@@ -1,7 +1,7 @@
 extends "res://tests/check_case.gd"
 
 ## timeline_lanes_check - a stage entry's spans on Masking's controls ([TimelineLanes], [TrackLane],
-## [FlagStrip]; Ctrl+wheel zooms from any lane, a plain wheel left to the list of lanes; next/editing.md).
+## [FlagStrip]; Ctrl+wheel zooms from any lane, a plain wheel left to the list of lanes).
 ##
 ##   godot --headless --path . --script res://tests/timeline/timeline_lanes_check.gd
 ##

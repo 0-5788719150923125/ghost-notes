@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## composer_check - a composed Sound's score ([Composer], [Lyrics], [MusicTheory]; next/music.md).
+## composer_check - a composed Sound's score ([Composer], [Lyrics], [MusicTheory]).
 ##
 ##   godot --headless --path . --script res://tests/music/composer_check.gd
 ##

@@ -7,7 +7,7 @@ class_name ReadingStream
 ## first chunk plays while the second is made and each finished one pulls the next in, so first audio arrives in
 ## seconds and memory stays bounded.
 ##
-## A part of its panel (next/structure.md, step 20). It holds the reading on the stream - its plan, the requests in
+## A part of its panel. It holds the reading on the stream - its plan, the requests in
 ## flight and the takes come back, the one continuous stream and its ring, the take being joined ([ReadingJoin]),
 ## the live effects chain and the place under the voice - and asks the [ReadingPanel] it is part of for the words,
 ## a voice's settings, the host and the requests. The panel asks it to play, stop, re-pace and seek, and, for the
@@ -254,7 +254,7 @@ func planned() -> void:
 	seek_now()
 
 
-## The take kept at [param path], played whole (next/editing.md step 3): the file a render plays, through the
+## The take kept at [param path], played whole: the file a render plays, through the
 ## session a render opens (its bookend and words its sidecar's), so what is heard and seen is the export's, a seek
 ## lands at once, paused or not, and the voice host makes nothing. False for no take, or one the owner could not
 ## play: then the reading is said live.
@@ -655,8 +655,8 @@ func _rebar() -> void:
 	_bar_t[n] = at
 
 
-## The bar has settled: read from the sentence a seek waits on. A seek while paused stays paused (next/editing.md
-## step 3): the voice is made from there while nobody listens, and plays on Play.
+## The bar has settled: read from the sentence a seek waits on. A seek while paused stays paused:
+## the voice is made from there while nobody listens, and plays on Play.
 func seek_now() -> void:
 	var k := _seek_k
 	if k >= 0:

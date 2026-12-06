@@ -1,8 +1,8 @@
 extends RefCounted
 class_name Capabilities
 
-## Capabilities - what this platform can do, and what is ready now (next/notes.md, "Platforms: desktop and
-## Android"). One table, two questions per entry, each answered with a reason:
+## Capabilities - what this platform can do, and what is ready now.
+## One table, two questions per entry, each answered with a reason:
 ##
 ## - Possible here at all: decided by the platform (`Deps.platform()`, feature tags) and by `Provision.unsupported`
 ##   for what ghost downloads. A phone can start no program ghost fetches (Android 10 and later refuse to execute

@@ -33,7 +33,7 @@ const SHADER := "res://shaders/stage_filter.gdshader"
 ## Where the rows are kept, read once as the class loads.
 const ROWS := "res://data/filters.json"
 
-## The registry, in pipeline order: one row a filter (next/structure.md).
+## The registry, in pipeline order: one row a filter.
 ##
 ##   label    its name, in docs/filters.md and the look said in a line ([method describe])
 ##   uniform  the shader uniform its amount drives

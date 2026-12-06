@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """actor.py - the Likeness pipeline's steps that read video: an actor built from their own footage.
 
-One entry point, a subcommand per step (next/likeness.md, "The steps"), run in ghost's face
+One entry point, a subcommand per step, run in ghost's face
 environment (`face_venv`: MediaPipe, OpenCV, numpy - nothing else). The GDScript side
 ([ActorBuilder]) decides what runs and when; each step here reads files and writes files, and
 nothing else: no step knows about another except through what it wrote.
@@ -1381,7 +1381,7 @@ def still_room(still_rgb, matte, plate, trusted, judged, there, head=None):
 
 def cmd_stills(a) -> int:
     """A set's stills: its most typical calm moments facing the camera, each a candidate for the one frame
-    a Likeness is drawn on (next/likeness.md, "The second build"). Found in the survey, then looked at
+    a Likeness is drawn on. Found in the survey, then looked at
     again at full size - the face found, the eyes open, the mouth closed, sharp. Each with its matte (them,
     not the room or what stands before them) and its room (the room behind them, from the set's frames),
     so they are drawn over the room and the room never moves. All of them on one numbered sheet ([SHEET]),
@@ -2287,7 +2287,7 @@ def posture_of(R, runs, rate: float, roll_sign: float, spec):
 def cmd_motion(a) -> int:
     """Their head's own motion, from every video's survey where they face the camera: its quick part (the
     slow drift out), in runs a Likeness plays back in pieces, which looks are speech, and how often they
-    blink (next/likeness.md, "The second build"); their posture - how far and which ways their body
+    blink; their posture - how far and which ways their body
     settles, and how long it holds ([posture_of]); and their face's own motion at the same
     looks ([face_components]: `face` - its scores' names, the directions, their spreads - and each run's
     `face` rows, how far along each the face is), so a piece moves their head and face as they moved together."""
@@ -2667,8 +2667,8 @@ def class_target(blend, rest, articulation: float):
 def cmd_library(a) -> int:
     """The set's library: for each sound class a few clean real mouths, and their eyes half and fully
     closed and glancing aside - from any video, at the still's turn, found in the surveys, then looked at
-    again at full size, unwrapped into the rig's box and matched to the still's colors (next/likeness.md,
-    "The second build"). Silence and open eyes are the still's own."""
+    again at full size, unwrapped into the rig's box and matched to the still's colors.
+    Silence and open eyes are the still's own."""
     import cv2
     import numpy as np
     spec = read_json(a.spec)

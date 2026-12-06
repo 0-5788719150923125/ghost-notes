@@ -1,7 +1,7 @@
 extends RefCounted
 class_name LikenessPlan
 
-## LikenessPlan - how the actor moves at each moment, on their still (next/likeness.md): the head,
+## LikenessPlan - how the actor moves at each moment, on their still: the head,
 ## body, eyes and mouth, each a pure function of show time - the answer depends on nothing asked before it, so a seek and
 ## an export draw what the live show drew.
 ##

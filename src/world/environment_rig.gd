@@ -1,7 +1,7 @@
 extends RefCounted
 class_name EnvironmentRig
 
-## EnvironmentRig - what is round a scene, dressed into it and kept there (next/environment.md; [Surroundings]): the whole life of
+## EnvironmentRig - what is round a scene, dressed into it and kept there ([Surroundings]): the whole life of
 ## the Environment card's elements in a host. How bright the scene is, its shafts and colored beams ([method Surroundings.rays]),
 ## its volumetric fog ([method Surroundings.fog_for]), what drifts in its air ([method Surroundings.effects_of], [Effects]), each
 ## lit prop's share of its light, the room's own light ([method Surroundings.room_of]: its sky's fill, a sun or the moon, lamps

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """head.py - one head for every set: an actor's head of splats learned from moments of every video of theirs
-at once (next/likeness.md, "One head").
+at once.
 
     <voice_train_venv python> head.py --spec <spec.json> [--progress <file>]
 

@@ -1,6 +1,6 @@
 extends Node
 
-## An episode baked as its export baked it (next/table_physics.md): the episode a take's sidecar names, stood from a copy of its
+## An episode baked as its export baked it: the episode a take's sidecar names, stood from a copy of its
 ## folder, its acts scheduled on the take's own word times, and what is in things baked through the whole show on this thread -
 ## then the parts asked for followed frame by frame, and the liquids, streams and holds said. The bake is what the picture draws,
 ## so causes are found here, not by rendering.
@@ -11,7 +11,7 @@ extends Node
 ##       [--seek=T[:after],wK[:after],... [--after=20]]
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/episode_bake_probe.gd 3600 --take=... --shots=29,228.5 [--out=<dir>]
 ##
-## `--take=<the episode's folder>/take.json` (the "Voice" row's take, next/editing.md) works too: its words are the times the live
+## `--take=<the episode's folder>/take.json` (the "Voice" row's take) works too: its words are the times the live
 ## table and the export plan on (`TablePlan.take_times`). A take whose book names `start_words`, `start_index` and `start_time` is
 ## a reading started mid-way (a scrub): its words from there, timed from 0, and what was done before them baked first ([member
 ## WorkPhysics._t0]).

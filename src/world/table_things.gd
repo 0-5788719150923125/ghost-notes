@@ -2,7 +2,7 @@ extends RefCounted
 class_name TableThings
 
 ## TableThings - the things on the card table: the table's own inputs to the one layout engine, and each thing dressed as it
-## stood. A part of [TablePart] (next/structure.md, step 24).
+## stood. A part of [TablePart].
 ##
 ## Where each thing stands is [LayoutPlacer]'s, by the recipe `data/layouts/table.json` ([constant RECIPE]): the draped laid
 ## where they were written, the written where the set dresser put them on the blueprint, the rest in the zone they name with

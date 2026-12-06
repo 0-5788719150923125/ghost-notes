@@ -17,9 +17,16 @@ extends "res://tests/probe_case.gd"
 ##   TableEpisode.meant]: never a table's, whose environment would stand in for the note's).
 ## - The control: a note whose show keeps nothing from one episode to the next draws no padlock, and its block is what it shows.
 ## - The piece: with no make Generate designs none and the Props card lists none - its add button opens the Dex on its makes,
-##   where New… describes one; picked, it is on the set and listed, kept by a
+##   where New… describes one; picked, it is on the set and listed (the add button then offers a thing in the room), kept by a
 ##   new episode while locked; carried unlocked, Generate takes it off that episode and designs nothing in its place (the
 ##   control: a locked one stays).
+## - What the plan adds: the producer is told what the studio's set takes (the control: told nothing where nothing is offered);
+##   a plan's adds land as things offered with words, a thing of one at most once; each is a thing Generate designs, under a
+##   key of its own, from the plan's words, said on its Pipeline row; one played keeps its words and is brought once (the
+##   control: the other still wanted); it is listed with a × that takes it off; the reader is told of the piece from the plan
+##   before it is designed (the control: told nothing of it without the plan's adds).
+## - A room's things stand each under its own key, set down where they stand, and one hung is held where it is placed (the
+##   control: the same place unhung rests on the floor; a thing of one stands where it is written).
 
 const ROOT := "user://episode_locks_check"
 
@@ -41,6 +48,8 @@ func _run() -> void:
 	_planless()
 	await _control()
 	await _piece()
+	await _adds()
+	_stands()
 	for n: Node in _made:
 		n.free()
 	get_node("/root/Director").call("reset_show")
@@ -193,8 +202,10 @@ func _piece() -> void:
 		"with no make, Generate designs no piece and no row lists it: \"+ Add a piece\" opens its makes, New… describing one (%s)"
 			% str(adds.get("label")))
 	_ok(shelf.add("kept:" + glass).is_empty() and world.set_roles().has("piece") and world.designed("piece")
-		and (row.call() as Dictionary).get("locked") == true and props.adds().is_empty(),
-		"picked there, it is on the set and listed, locked, and nothing more is offered to add")
+		and (row.call() as Dictionary).get("locked") == true
+		and String(props.adds().get("label", "")) == "+ Add a thing in the room",
+		"picked there, it is on the set and listed, locked, and \"+ Add\" offers a thing in the room next (%s)"
+			% str(props.adds().get("label")))
 	var e2 := _episode(12, false)
 	at.up.dir = e2
 	at.up.number = 12
@@ -208,6 +219,87 @@ func _piece() -> void:
 	world.call("_drop_unasked")
 	_ok(not world.designed("piece") and not world.set_roles().has("piece") and not world.to_drop("piece"),
 		"...and on Generate it is off this episode, and nothing is designed for it")
+
+
+func _adds() -> void:
+	print("-- what the plan adds")
+	var offers := SetPart.adds_of("studio")
+	var told := TablePrompts.producer("A show", "Its brief.", 3, Fonts.FACES, TableLook.FRAMES, [], [], false, "",
+		TableProducer.SPREAD_MOST, offers)
+	var untold := TablePrompts.producer("A show", "Its brief.", 3, Fonts.FACES, TableLook.FRAMES, [], [], false, "",
+		TableProducer.SPREAD_MOST, [])
+	_ok(offers.map(func(o: Dictionary) -> String: return String(o["thing"])) == ["piece", "dressing"]
+		and String(told["prompt"]).contains("\"adds\"") and String(told["prompt"]).contains("- dressing: A thing in the room")
+		and not String(untold["prompt"]).contains("\"adds\"") and Rules.missing.is_empty(),
+		"the producer is told what the studio's set takes; the control: told nothing where nothing is offered")
+	var landed := TableProducer.land_adds([{"thing": "piece", "words": "a short whiskey glass"},
+		{"thing": "piece", "words": "a jar"}, {"thing": "dressing", "words": "gold lights round the window"},
+		{"thing": "dressing", "words": "a fern in a pot"}, {"thing": "lamp", "words": "a lamp"},
+			{"thing": "dressing", "words": " "}],
+		offers)
+	_ok(landed
+		== [{"thing": "piece", "words": "a short whiskey glass"}, {"thing": "dressing", "words": "gold lights round the window"},
+		{"thing": "dressing", "words": "a fern in a pot"}]
+		and TableProducer.land_adds(landed, []).is_empty(),
+		"adds land as things offered with words, a piece once, the room's as many as asked (the control: none where none is offered)")
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/wood_block.prop.json"))
+	ThingLibrary.keep(d["thing"], d["materials"], "a string of lights", true)
+	var lights := String((d["thing"] as Dictionary)["name"])
+	var e := _episode(21)
+	Files.write_text(e.path_join("plan.json"), JSON.stringify({"adds": landed}))
+	var at := _note("studio", e)
+	await get_tree().process_frame
+	var world: WorldRows = at.card.call("own")
+	world.call("_read_adds")
+	var r := PipelineRow.new()
+	world.step_row("thing:dressing_2", r)
+	_ok(world.set_roles().has("piece") and world.set_roles().has("dressing") and world.set_roles().has("dressing_2")
+		and world.asked_words("dressing_2") == "a fern in a pot" and world.made_missing() and r.state == "missing"
+		and r.said.contains("the plan adds it: a fern in a pot"),
+		"each add is a thing Generate designs, under a key of its own, from the plan's words (%s)" % str(world.set_roles()))
+	_ok(world.choose("dressing", {"kept": lights}).is_empty()
+		and String(world.make_of("dressing").get("asked", "")) == "gold lights round the window",
+		"played, it keeps the words it was asked in")
+	world.call("_read_adds")
+	_ok((world.get("_adds") as Dictionary).keys() == ["piece", "dressing_2"] and world.designed("dressing"),
+		"...and is brought once; the control: the others still wanted (%s)" % str((world.get("_adds") as Dictionary).keys()))
+	var props: WorldProps = world.get("_props")
+	var listed := props.rows().filter(func(x: Dictionary) -> bool: return String(x["key"]) == "role:dressing")
+	_ok(listed.size() == 1 and (listed[0] as Dictionary).has("remove_tip") and props.remove("role:dressing").is_empty()
+		and not world.designed("dressing"),
+		"it is listed on the Props card with a × that takes it off")
+	var with_adds := HandsPart.reader_rules("studio", {"episode": e, "adds": landed})
+	var without := HandsPart.reader_rules("studio", {"episode": e})
+	_ok(with_adds.contains("- swirl (") and with_adds.contains("a short whiskey glass") and not without.contains("- swirl ("),
+		"the reader is told of the piece from the plan before it is designed; the control: nothing of it without the plan's adds")
+
+
+func _stands() -> void:
+	print("-- a room's things")
+	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/studio/wood_block.prop.json"))
+	var name := String((d["thing"] as Dictionary)["name"])
+	var many := {"things": [{"key": "dressing", "salt": "s", "asked": true, "many": true, "at": [0.0, 0.8, -1.0]}]}
+	var one := {"things": [{"key": "dressing", "salt": "s", "at": [0.0, 0.8, -1.0]}]}
+	var makes := {"dressing": {"kept": name}, "dressing_2": {"kept": name}}
+	var hung := SetPart.stand(many, 1, makes, {"dressing_2": {"y": 100.0, "hung": true}})
+	var rested := SetPart.stand(many, 1, makes, {"dressing_2": {"y": 100.0}})
+	var written := SetPart.stand(one, 1, makes, {})
+	var foot := func(s: Dictionary, k: String) -> float:
+		return SetPlaces.box_of(((s["rigs"] as Dictionary)[k] as PropRig).node).position.y
+	var fh: float = foot.call(hung, "dressing_2")
+	var fr: float = foot.call(rested, "dressing_2")
+	var f0: float = foot.call(hung, "dressing")
+	var fw: float = foot.call(written, "dressing")
+	var apart := SetPlaces.box_of(((hung["rigs"] as Dictionary)["dressing_2"] as PropRig).node).get_center().x \
+		- SetPlaces.box_of(((hung["rigs"] as Dictionary)["dressing"] as PropRig).node).get_center().x
+	_ok((hung["rigs"] as Dictionary).has("dressing") and (hung["rigs"] as Dictionary).has("dressing_2") and absf(f0) < 0.01
+		and absf(fh - 1.8) < 0.01 and absf(apart - SetPart.MANY_APART) < 0.01,
+		"each stands under its own key, beside the other (%.2f m), set down where it stands (%.2f m), one hung held where it is placed (%.2f m)"
+			% [apart, f0, fh])
+	_ok(absf(fr - 1.0) < 0.01 and absf(fw - 0.8) < 0.01,
+		"the control: the same place unhung rests on the floor (%.2f m); a thing of one stands where written (%.2f m)" % [fr, fw])
+	for s: Dictionary in [hung, rested, written]:
+		(s["root"] as Node).free()
 
 
 func _els(spec: Dictionary) -> Array:

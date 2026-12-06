@@ -6,7 +6,7 @@ class_name ReadingCast
 ## pauses, the delivery dials, the room, the ink) - and the rows that edit the one on screen, with the Turn and
 ## Hesitate rows that belong to no one voice. On the Voice card the voice on screen is its model, Test, who reads
 ## and its ink; everything else of its sound is in its Lab ([ReaderBrowser]), whose rows this builds and reads.
-## Its block is the document's `voice:` ([method capture], [method apply]): the Voice card's (next/notes.md).
+## Its block is the document's `voice:` ([method capture], [method apply]): the Voice card's.
 ##
 ## A voice may be one kept for every note ([VoiceLibrary], [VoiceKeep]): its row names it (`kept:`) and holds a copy of
 ## what it last read. Read in ([method apply], [method load_stored]) and whenever the library changes ([method
@@ -14,7 +14,7 @@ class_name ReadingCast
 ## library it reads its copy. The voice picker lists the kept voices under the models. A control that edits a kept field
 ## calls [method voice_edited], so a change to a voice read by name reaches the library.
 ##
-## A part of its panel (next/structure.md, step 23): it asks the panel for the text the cast is read from, the
+## A part of its panel: it asks the panel for the text the cast is read from, the
 ## reading on the stream (a voice changed, a pace changed, a dial moved) and the status line, and is asked a
 ## voice's settings by name ([method cfg_of]) by everything that reads one - the stream, the audition and the
 ## export.
@@ -184,7 +184,7 @@ var _gpu: Button
 const GPU_TIP := ("Make the voices on the graphics card (NVIDIA, CUDA) in place of the processor: Kokoro about ten times faster, the "
 	+ "same voice. The first time, its environment is installed (about 1.5 GB) while the voice goes on reading on the processor. "
 	+ "A setting of this machine's, for every note. Switching stops what is playing.")
-## The deliveries the note says its own way (next/delivery.md; the Voice card's list, [DeliverySection]), by name: `{off,
+## The deliveries the note says its own way (the Voice card's list, [DeliverySection]), by name: `{off,
 ## strength, tuned, added, about}` - set aside, said stronger or weaker, said as its Lab's version used (kept in its folder,
 ## [method delivery_folder]), put on the list by hand (a script that never says it keeps it), and what a name of the note's own
 ## is. Kept in the voice block's `deliveries`.

@@ -90,7 +90,7 @@ var format := "full"
 var format_override := ""
 var _pinned_by := 0            # the instance that pinned [member format_override] ([method pin_format]), 0 for none
 ## The frame a show is made in - a key of [constant Format.FRAME_SIZES]: "landscape" (1920x1080), "standard"
-## (1440x1080) or "portrait" (1080x1920) - kept beside the format in the note's picture block (next/notes.md). A run
+## (1440x1080) or "portrait" (1080x1920) - kept beside the format in the note's picture block. A run
 ## uses [method resolved_frame].
 var frame := "landscape"
 ## The look: a post-process over the whole picture as `{filter key: amount}` with only the live
@@ -753,15 +753,15 @@ func can_look() -> bool:
 	return _format != null and is_instance_valid(_format) and _format.can_look()
 
 
-## The show's eye turned [param yaw] and tipped [param pitch] radians, drawn to [param reach] times as far, as a person looks the
-## paused show over ([StageLook]): handed to the format, which eases back once the show plays ([FreeLook]).
-func look_by(yaw: float, pitch: float, reach := 1.0) -> void:
+## The show's eye turned [param yaw], tipped [param pitch] (rad), drawn to [param reach] times as far and lifted [param rise] m as
+## the paused show is looked over ([StageLook]): handed to the format, which eases back once the show plays ([FreeLook]).
+func look_by(yaw: float, pitch: float, reach := 1.0, rise := 0.0) -> void:
 	if can_look():
-		_format.look_over(yaw, pitch, reach)
+		_format.look_over(yaw, pitch, reach, rise)
 
 
 ## What is at [param at] on the frame (window pixels), as what shows it says (its own `pick`: a table names its
-## thing and part, a stage its actor); {} for nothing there, a click off the frame, or nothing that picks (next/editing.md).
+## thing and part, a stage its actor); {} for nothing there, a click off the frame, or nothing that picks.
 ## The point is followed through the Look's fisheye ([method Filters.lens]), so what is picked is what is seen there.
 func pick(at: Vector2) -> Dictionary:
 	if not frame_rect.has_point(at) or frame_rect.size.x <= 0.0:

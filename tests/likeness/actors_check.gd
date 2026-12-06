@@ -1,6 +1,6 @@
 extends SceneTree
 
-## actors_check - the Actors library and the runner that builds an actor (next/likeness.md, "The steps"):
+## actors_check - the Actors library and the runner that builds an actor:
 ## what waits, what is stale, what ⟳ throws away, the order Generate makes things in - all in a library moved aside
 ## ([method Actors.use_for_test]), so nothing of the author's is touched.
 ##
@@ -295,7 +295,7 @@ func _run() -> void:
 		if (runs == "python" or runs == "train") and not ActorBuilder.MAIN.has(st):
 			unlanded.append(st)
 	_ok(unlanded.is_empty() and not ActorBuilder.MAIN.has("fetch"), "steps a program makes with no main file: %s" % str(unlanded))
-	# Kept one back (next/editing.md step 12): a step's ⟳ moves what it made one back with its stamp, never deleting it; put back,
+	# Kept one back: a step's ⟳ moves what it made one back with its stamp, never deleting it; put back,
 	# what stood and what was kept swap - THE CONTROL: a step never made again has nothing kept to put back
 	var scope := "v:" + String(_actor.ticked()[0])
 	var sdir := _actor.scope_dir(scope)

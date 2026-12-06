@@ -37,13 +37,14 @@ func _init(r: String, seed: int, lib: LibraryProps, chosen: Callable, current: C
 	_current = current
 
 
-## The makes of role [param r] for a scene's Props card, on its Choose…: [param format] keeps the one picked (its `choose(role,
-## choice) -> String`, "" done), [param current] says the one chosen now, [param seed] the scene's own number for it. Null where
-## there is no rows or no role.
+## The makes of thing [param r] (a role, or the key one of many stands by: [method PropMakes.role_of_key]) for a scene's Props
+## card, on its Choose…: [param rows] keeps the one picked (its `choose(thing, choice) -> String`, "" done), [param current]
+## says the one chosen now, [param seed] the scene's own number for it. Null where there is no rows or no role.
 static func of(r: String, seed: int, lib: LibraryProps, rows: Object, current: Callable) -> MakeShelf:
 	if rows == null or r.is_empty():
 		return null
-	return MakeShelf.new(r, seed, lib, func(choice: Dictionary) -> String: return String(rows.call("choose", r, choice)), current)
+	return MakeShelf.new(PropMakes.role_of_key(r), seed, lib,
+		func(choice: Dictionary) -> String: return String(rows.call("choose", r, choice)), current)
 
 
 func title() -> String:

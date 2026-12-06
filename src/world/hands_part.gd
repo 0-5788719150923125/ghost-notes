@@ -164,11 +164,11 @@ func _exit_tree() -> void:
 	_settle_tasks()
 
 
-## (nothing made on a worker for it is left running once it goes)
+## (what is made on a worker for it let go as it goes, never waited for: each writes only into its own box, [Workers])
 func _settle_tasks() -> void:
 	for task: Variant in [_make_task, _clear_task]:
 		if int(task) >= 0:
-			WorkerThreadPool.wait_for_task_completion(int(task))
+			Workers.release(int(task))
 	_make_task = -1
 	_clear_task = -1
 ## How many scripts it has loaded ([method load_script]): what a format performing the same words another way watches.
@@ -338,6 +338,7 @@ var _making_key := ""                   # ...and what they are made of now ([met
 var _clear := []
 var _clear_sigs := {}                   # the stretches the acts make now, by what each is of ([method HandsWork.stretches])
 var _clear_v := -1                      # ...as of which change to the acts' places, motions or the head
+var _clear_more := false                # ...worked out near the show first, the rest still to do
 var _clear_task := -1
 var _clear_box := {}
 var _place_v := 0                       # how many times the acts' places, their motions or the head have changed
@@ -348,6 +349,8 @@ var _levels := {}                       # how loud and how muffled each act's so
 var _mic_gain := 0.0
 var _sounds := ContactSounds.new()
 var _waiting := false                   # the show held for an act's sound
+var _held_since := 0                    # ...since when (ms), and for what: said in the log as it lets go
+var _held_for := ""
 
 # --- the document and the acts ----------------------------------------------------------------
 
@@ -508,15 +511,18 @@ func planned() -> void:
 ## cannot be made holds nothing.
 func hold_for_sounds() -> void:
 	var want := false
+	var why := ""
 	for i in _t0.size():
 		if _t0[i] == INF or _now < _t0[i] - WAIT_AHEAD or _now > _t1[i]:
 			continue
 		if i >= _made.size() or _made[i] == null \
 			or (_act_open[i] == 1 and _now - _t0[i] > _secs[i] - 1.0):
 			want = true
+			why = "act %d's motion" % (i + 1)
 			break
 		if i >= _keys.size() or _keys[i] == null or String(_heard.get(i, "")) != String(_heard_need.get(i, "-")):
 			want = true
+			why = "act %d's sound laid out again" % (i + 1)
 			break
 		var ks: PackedStringArray = _keys[i] if _keys[i] != null else PackedStringArray()
 		var st: PackedFloat32Array = _starts[i] if _starts[i] != null else PackedFloat32Array()
@@ -524,12 +530,21 @@ func hold_for_sounds() -> void:
 			var w0 := _t0[i] + st[j]
 			if w0 <= _now + WAIT_AHEAD and w0 + _sounds.length_of(ks[j]) >= _now and not _sounds.heard(ks[j]):
 				want = true
+				why = "act %d's sound, window %d (%s)" % [i + 1, j + 1, "being made" if _sounds.making(ks[j]) else "read"]
 				break
 		if want:
 			break
+	if want and not _waiting:
+		_held_since = Time.get_ticks_msec()
+	if want:
+		_held_for = why
 	if want != _waiting:
 		_waiting = want
 		format.feed.wait_for(WAIT_FOR, want)
+		# (how long the show stood still for the hands, and for what, said once it goes on)
+		if not want:
+			print("ghost: the hands held the show %.1f s, last for %s" % [(Time.get_ticks_msec() - _held_since) / 1000.0,
+				_held_for])
 
 
 ## Every act's windows laid where they sound: from where it begins, none past where it ends.
@@ -560,11 +575,12 @@ func moved() -> void:
 
 
 ## What keeps the held things clear, worked out ahead on a worker ([method HandsWork.cleared], [ThingTrack], [KeepOut]) wherever
-## the acts' places, motions or the head changed - each group as the acts have it over each stretch a hand holds it in, pushed
-## clear of the eye's path, the windscreen's fur and the other block, the blocks by one push - and, on the same worker from the
-## same push, each act's sound's windows made where what it holds is drawn ([method HandsWork.heard_all]). A stretch whose acts
-## and head are as they were keeps what was worked out for it, and an act whose motion, place and stretch are as they were keeps
-## its windows ([method _heard_sig]); the work lays the push on ([method HandsWork.push_of]), a lookup.
+## the acts' places, motions or the head changed - the stretches and acts near the show first ([constant ContactSounds.AHEAD]),
+## the show held only for those, the rest the round after - each group as the acts have it over each stretch a hand holds it in,
+## pushed clear of the eye's path, the windscreen's fur and the other block, the blocks by one push - and, on the same worker from
+## the same push, each act's sound's windows made where what it holds is drawn ([method HandsWork.heard_all]). A stretch whose
+## acts and head are as they were keeps what was worked out for it, and an act whose motion, place and stretch are as they were
+## keeps its windows ([method _heard_sig]); the work lays the push on ([method HandsWork.push_of]), a lookup.
 func keep_clear() -> void:
 	if _clear_task >= 0:
 		if not WorkerThreadPool.is_task_completed(_clear_task):
@@ -588,12 +604,13 @@ func keep_clear() -> void:
 ## Whether the acts' places, motions or the head changed since what keeps the held things clear was last worked out, with a set
 ## standing and no motion being made.
 func _clear_stale() -> bool:
-	return _clear_v != _place_v and not format.world_set.is_empty() and _make_task < 0
+	return (_clear_v != _place_v or _clear_more) and not format.world_set.is_empty() and _make_task < 0
 
 
 ## What keeps the held things clear worked out again for the acts as they stand ([method keep_clear]).
 func _clear_again() -> void:
 	_clear_v = _place_v
+	_clear_more = false
 	var spans := HandsWork.stretches(_made, _t0, _t1, _eye_plan(), format.world_set.get("geo", {}))
 	_clear_sigs = {}
 	var wanted: Array = []
@@ -617,6 +634,18 @@ func _clear_again() -> void:
 		_heard_need[i] = _heard_sig(i, of_act)
 		if String(_heard.get(i, "")) != String(_heard_need[i]):
 			needs[i] = _heard_need[i]
+	# (near the show first - what it is about to play, as the sounds' own windows are kept - the rest the round after)
+	var lo := _now - ContactSounds.BEHIND
+	var hi := _now + ContactSounds.AHEAD
+	var near_w := wanted.filter(func(sp: Dictionary) -> bool: return float(sp["to"]) >= lo and float(sp["from"]) <= hi)
+	var near_n := {}
+	for i: Variant in needs:
+		if _t1[int(i)] >= lo and _t0[int(i)] <= hi:
+			near_n[i] = needs[i]
+	if not (near_w.is_empty() and near_n.is_empty()) and (near_w.size() < wanted.size() or near_n.size() < needs.size()):
+		wanted = near_w
+		needs = near_n
+		_clear_more = true
 	if wanted.is_empty() and needs.is_empty():
 		return
 	var box := {}
@@ -715,7 +744,7 @@ static func reader_rules(key: String, told: Dictionary = {}) -> String:
 		return ""
 	var planned := String(told.get("work", "")).strip_edges()
 	var phrases := _phrases_told(String(told.get("show", ""))) if _has_head(key) else ""
-	var asked := asked_of(key, EpisodeOwn.read(String(told.get("episode", ""))))
+	var asked := asked_of(key, EpisodeOwn.read(String(told.get("episode", ""))), told.get("adds", []) as Array)
 	return Rules.say(rules, {"vocabulary": VerbLaws.vocabulary(present(key, asked)), "work": not planned.is_empty(),
 		"planned": planned,
 		"seconds": sound_seconds(key, told), "phrases": phrases, "has_phrases": not phrases.is_empty()})
@@ -745,9 +774,9 @@ static func present(key: String, asked: Dictionary) -> Dictionary:
 
 
 ## The things of format [param key] on the set only once a make plays them (a hands row's `asked`) that an episode's own [param
-## own] ([EpisodeOwn]: its `set.makes`) has a make for: `{thing: what it is, in a few words}` - its kept make's line, else its
-## name.
-static func asked_of(key: String, own: Dictionary) -> Dictionary:
+## own] ([EpisodeOwn]: its `set.makes`) has a make for, or its plan adds ([param adds], `{thing, words}` each, [method
+## SetPart.adds_of]): `{thing: what it is, in a few words}` - its kept make's line, else its name, else the plan's words.
+static func asked_of(key: String, own: Dictionary, adds: Array = []) -> Dictionary:
 	var makes: Dictionary = (own.get("rows", {}) as Dictionary).get("set.makes", {}) \
 		if (own.get("rows", {}) as Dictionary).get("set.makes") is Dictionary else {}
 	var out := {}
@@ -760,6 +789,16 @@ static func asked_of(key: String, own: Dictionary) -> Dictionary:
 		var e := ThingLibrary.read(String(c["kept"]))
 		if not e.is_empty():
 			out[k] = String(e.get("line", "")) if not String(e.get("line", "")).is_empty() else String(e.get("name", k))
+	# (what the plan adds is on the set before its design is: the words are said over it)
+	for a: Variant in adds:
+		if not (a is Dictionary):
+			continue
+		for k: Variant in things:
+			var row: Dictionary = things[k]
+			if bool(row.get("asked", false)) and not out.has(k) \
+				and String(row.get("role", k)) == String((a as Dictionary).get("thing", "")) \
+				and not String((a as Dictionary).get("words", "")).strip_edges().is_empty():
+				out[k] = String((a as Dictionary)["words"]).strip_edges()
 	return out
 
 
@@ -965,6 +1004,15 @@ func measure_set(rigs: Dictionary, places: Dictionary) -> Dictionary:
 	return measure(rigs, places, spec_of(format.key))
 
 
+## [method measure_set] as a function of nothing this part holds: what a worker standing the set calls while the part may go.
+func measurer() -> Callable:
+	return _measurer_of(spec_of(format.key))
+
+
+static func _measurer_of(sp: Dictionary) -> Callable:
+	return func(rigs: Dictionary, places: Dictionary) -> Dictionary: return measure(rigs, places, sp)
+
+
 ## What [method measure] is told of format [param key]: its hands ([method of]), its world's eye and what it looks at, its set's
 ## things.
 static func spec_of(key: String) -> Dictionary:
@@ -1049,7 +1097,9 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 			else AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.1, 0.08))
 		if not geo.has("held"):
 			geo["held"] = {}
-		(geo["held"] as Dictionary)[k] = {"box": hbox, "show": FormatPart.as_vec3(row.get("show", [0.0, 1.1, -0.45]))}
+		var held := {"box": hbox, "show": FormatPart.as_vec3(row.get("show", [0.0, 1.1, -0.45]))}
+		held.merge(sound_of(rigs[role] as PropRig, kh, String(row.get("material", "plastic"))))
+		(geo["held"] as Dictionary)[k] = held
 	# the pair: its box and face as its make is fitted and placed, the top one lying on the other
 	for k: Variant in things:
 		var row: Dictionary = things[k]
@@ -1213,6 +1263,49 @@ static func hard_parts(rig: PropRig, tip_v: Vector3, k: float) -> Array:
 			r = maxf(r, (p - axis * dd).length())
 		if lo < INF:
 			out.append([axis * lo, axis * hi, r])
+	return out
+
+
+## What thing [param rig] (drawn [param k] times its size) sounds as, from its make: `{material, body, wet}` - `material` the
+## hands' material ([constant Synth.SETS] `hands`, its `materials`) whose `props` names the kind of its largest part that holds no
+## liquid ([constant Props.MATERIALS]), [param fallback] where none does; `body` what rings when it is struck, as big as those
+## parts are drawn - a tube where it holds a liquid (a glass, a cup), else a bar - none where its material does not ring; and
+## `wet` how much liquid it holds, a share of its height (0 none: a swirl sloshes nothing).
+static func sound_of(rig: PropRig, k: float, fallback: String) -> Dictionary:
+	var by_code := {}
+	for kind: Variant in Props.MATERIALS:
+		by_code[int((Props.MATERIALS[kind] as Dictionary)["code"])] = String(kind)
+	var wet: Variant = rig.built.get("liquids")
+	var liquids: PropLiquids = wet as PropLiquids if wet is PropLiquids and is_instance_valid(wet) else null
+	var most := -1.0
+	var kind := ""
+	var solid := AABB()
+	var liquid := AABB()
+	for mi in rig.node.find_children("*", "MeshInstance3D", true, false):
+		var sm := (mi as MeshInstance3D).material_override as ShaderMaterial
+		var code: Variant = sm.get_shader_parameter("kind") if sm != null else null
+		var named := String(by_code.get(int(code), "")) if code != null else ""
+		var box := chain(mi, rig.node) * (mi as MeshInstance3D).get_aabb()
+		if named == "liquid" or (liquids != null and liquids.holds(mi)):
+			liquid = box if liquid.size == Vector3.ZERO else liquid.merge(box)
+			continue
+		solid = box if solid.size == Vector3.ZERO else solid.merge(box)
+		var v := box.size.x * box.size.y * box.size.z
+		if v > most and not named.is_empty():
+			most = v
+			kind = named
+	var mats: Dictionary = (Synth.SETS.get("hands", {}) as Dictionary).get("materials", {})
+	var material := fallback
+	for m: Variant in mats:
+		if ((mats[m] as Dictionary).get("props", []) as Array).has(kind):
+			material = String(m)
+	var out := {"material": material, "body": null, "wet": 0.0}
+	if solid.size.y > 0.0:
+		out["wet"] = clampf(liquid.size.y / solid.size.y, 0.0, 1.0) if liquid.size != Vector3.ZERO else 0.0
+		if mats.has(material) and not bool((mats[material] as Dictionary).get("soft", false)):
+			var s := solid.size * k
+			out["body"] = {"shape": "tube" if float(out["wet"]) > 0.0 else "bar", "material": material,
+				"size": [maxf(s.y, 0.005), maxf(s.x, 0.005), maxf(s.z, 0.005)]}
 	return out
 
 

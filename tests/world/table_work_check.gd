@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The test of work at the table ([Motions], [WorkActs], [Formula]; next/table_work.md), with no renderer.
+## The test of work at the table ([Motions], [WorkActs], [Formula]), with no renderer.
 ##
 ##   godot --headless --path . --script res://tests/world/table_work_check.gd
 ##

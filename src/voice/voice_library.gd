@@ -1,7 +1,7 @@
 extends RefCounted
 class_name VoiceLibrary
 
-## VoiceLibrary - voices kept for every note (next/library.md): the library's `voices` shelf ([Library]), one file per voice,
+## VoiceLibrary - voices kept for every note: the library's `voices` shelf ([Library]), one file per voice,
 ## `<slug>.json`: `{name, line, hash, voice}`. A kept voice is who speaks and how ([constant OWN]): the model and its reader, a
 ## Kokoro blend or the formant voice, the tone, the pace, the pauses, the delivery dials, the ink, and how it sings
 ## ([constant SINGING]: what a composed Sound casting it reads). Where it is heard - the

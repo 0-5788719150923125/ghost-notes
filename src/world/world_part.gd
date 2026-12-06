@@ -160,7 +160,8 @@ func after_advance(_delta: float) -> void:
 	box = box.grow(-_room_wall)
 	if box.size.x <= 0.0 or box.size.y <= 0.0 or box.size.z <= 0.0:
 		return
-	var outside := 1 if not box.has_point(cam.global_position) else 0
+	# (from where the eye is drawn: a look over the paused show is laid on the eye after the parts advance)
+	var outside := 1 if not box.has_point(format.eye_drawn()) else 0
 	if outside == _room_cut:
 		return
 	_room_cut = outside

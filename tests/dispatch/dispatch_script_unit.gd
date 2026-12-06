@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## Test for the dispatch desk's script ([DispatchScript], [TerminalProgram], next/dispatch.md), on a note with every mark
+## Test for the dispatch desk's script ([DispatchScript], [TerminalProgram]), on a note with every mark
 ## (tests/fixtures/dispatch_note.md). It holds:
 ##
 ## - phones are the `desk:` block's labels, the room's voice the first cued;

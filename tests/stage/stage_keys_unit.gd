@@ -1,7 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
 ## stage_keys_unit - a stage's flags: a value that changes at a moment, eased before or after it, and holds
-## ([StageKeys]; next/editing.md).
+## ([StageKeys]).
 ##
 ##   a unit of tests/stage/stage_units_check.gd (`-- --only=stage_keys_unit`)
 ##

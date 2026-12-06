@@ -1,7 +1,7 @@
 extends AgentToolset
 class_name SurveyorTools
 
-## SurveyorTools - the surveyor's tools (next/cartoon.md, rules/cartoon/surveyor.yaml): a painted set's GROUND LINE, where its
+## SurveyorTools - the surveyor's tools: a painted set's GROUND LINE, where its
 ## characters' feet go across it (a hill's ridge), traced by an agent that looks. Served over ghost's MCP server ([AgentTools]) to
 ## a writer that takes tools.
 ##

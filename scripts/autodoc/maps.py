@@ -15,7 +15,7 @@ from typing import Dict, List, Tuple
 # The stack: every folder under src/, bottom first: (folder, title, description). A script may name
 # scripts in its own folder and in the folders listed above its own here, never one below it. A script's
 # group is its folder, so a new script is in the docs by being in a folder, and a new folder is a row here.
-# The order is held against the code at every run (`check_structure`); next/structure.md is why.
+# The order is held against the code at every run (`check_structure`).
 FOLDERS: List[Tuple[str, str, str]] = [
     ("core", "The core",
      "Plain data in and out, at the bottom because it needs nothing: the YAML-subset parser, a document's frontmatter "
@@ -73,7 +73,7 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "Text to narrated audio in two paths: ghost's own formant synthesizer (no models, no weights, fully inspectable, "
      "and the only path that can sing), made in-process, and local neural voices run by a subprocess host - both "
      "answered alike to the reading. Shared between them: the text front end and its normalization, the room and the "
-     "buffer effects. Design: next/voice.md."),
+     "buffer effects."),
     ("format", "Formats",
      "What the show is carried on: the `Format` base and its registry, each format ([formats.md](formats.md)), the layouts "
      "they set (comic pages, a novel, a notebook, a tablet's pages), the films and pictures they show, and where a "
@@ -85,7 +85,7 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "What keeps a note's storyboard in its folder and the dock it opens beside Play: a strip of entries, a stage "
      "entry's lanes, and the ruler."),
     ("music", "Music",
-     "A note that makes its own sound (next/music.md): the theory and the banks a song is composed from (scales, chords, "
+     "A note that makes its own sound: the theory and the banks a song is composed from (scales, chords, "
      "parts, patterns, instruments, kinds of section, all rows), the lyrics read from a note's words, the composer (a "
      "pure function from the `sound:` block, the words and a reference to a score), the bake that sings each line "
      "through the voice host and renders the parts through the music host (hosts/music/), the score on the one "
@@ -97,7 +97,7 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "The panels a voice runs in: the reading (script, cast, voice, stream, export), the Voice card and its Lab (who "
      "reads, a blend of readers, and the fishing game that breeds the formant voice)."),
     ("cartoon", "Cartoon",
-     "A cartoon made from drawings (next/cartoon.md): the card that lists its characters and sets, the rigger's tools "
+     "A cartoon made from drawings: the card that lists its characters and sets, the rigger's tools "
      "(a drawing cut, rigged and looked at through `hosts/puppet/`), and the producer whose agents rig each character, "
      "paint each set and write the storyboard the stage plays silent."),
     ("world", "What a world is made of",
@@ -118,7 +118,7 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "computer checks (a Lean proof, a sandboxed computation). The rules are every show's; the brief says what is done "
      "there - cards read (tarot, baseball or trading cards, a card game's deck, flashcards, recipe cards, listed or "
      "left to each episode's producer), things made, a problem worked, or any of them - and an episode written at the desk, "
-     "its acts the desk's pen's (EpisodeDeskPart). Design: next/cards.md, next/table_work.md, next/desk.md."),
+     "its acts the desk's pen's (EpisodeDeskPart)."),
     ("row", "Parts' rows",
      "What a format's parts show on its cards, keyed by the format: its things to choose, design and place (the set's), its acts and "
      "their sounds (the hands'), its head's phrases, the Letter's own rows (its sketches, the letter as the voice says it), the "
@@ -130,14 +130,14 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "the printer, the static), the desk and everything on it built by code (a beige terminal, a dozen labeled flip "
      "phones, a radar, a shortwave receiver, a printer, small screens), the roots grown over and across it, every sound "
      "synthesized, the format that turns its camera to whatever is active - one of the Format card's formats - and its "
-     "own rows there. Design: next/dispatch.md."),
+     "own rows there."),
     ("likeness", "Likeness",
      "An actor played from their own footage: the library of actors, each built from their videos (a folder, or links "
      "fetched) - surveyed, grouped into sets by camera and look, the agent that audits them, a still of each set and a "
      "model of them from every video (their head's motion, their blinks, their mouths for each sound, their voice) - "
      "the card that makes one and puts them on a note's stage, and the format that plays them reading it: the still, "
      "its head turned and its mouth and eyes drawn from their own, through one mesh over the frame; and a voice alone, "
-     "taught their speech from their recordings by the Voice training card. Design: next/likeness.md."),
+     "taught their speech from their recordings by the Voice training card."),
     ("masking", "Masking",
      "The video chroma-key masking editor - a second app surface inside ghost. See [masking.md](masking.md)."),
     ("app", "The shell",
@@ -150,10 +150,10 @@ FOLDERS: List[Tuple[str, str, str]] = [
 # `folder/name`. `check_structure` holds this list to the code both ways: a script that names one above it
 # and is not listed fails the check, and so does a listed pair no longer in the code. Empty: keep it empty,
 # and hand a script what it reads instead (a helper moved down, a contract under both sides such as `Shell`,
-# `ShowFeed`, `SoundBed`, a registry row naming its script by path; next/structure.md).
+# `ShowFeed`, `SoundBed`, a registry row naming its script by path).
 UPWARD: List[Tuple[str, str, List[Tuple[str, str]]]] = []
 
-# What a mounted part is handed, and never names (next/structure.md, step 11): {script: the folders whose
+# What a mounted part is handed, and never names: {script: the folders whose
 # scripts read it only through what they are handed}. A scene, a format and the table are mounted by a show
 # and read its seed, dials and clock through their `feed` ([ShowFeed]), never the audio engine, so a preview
 # a timeline scrubs or a live show can conduct them.
@@ -314,7 +314,7 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "sanitizer says, the faults of its Timeline and every cue naming nothing, each stale step), then exit - non-zero when "
      "anything is. Reads only: for an edit made in a terminal, in seconds. Pairs with `--headless`.", False),
     ("--cartoon", "<note>",
-     "Run a cartoon's agents on the note at that path (next/cartoon.md), as its card's Generate does, each step waited for "
+     "Run a cartoon's agents on the note at that path, as its card's Generate does, each step waited for "
      "and said as it lands, then exit: with `--make` whatever is not made yet, or `--rig NAME`, `--paint NAME`, `--trace NAME`, `--direct`, `--land FILE` (a kept director reply checked, framed and written); "
      "`--writer` and `--model` pick who writes. Writes the puppets and sets on the library's shelves and the storyboard in "
      "the note's folder. Pairs with `--headless`.", False),
@@ -420,8 +420,8 @@ TOP_LEVEL: List[Tuple[str, str]] = [
      "change can reach."),
     ("docs/", "Generated documentation. Regenerate with `python docs.py`; do not edit by hand."),
     ("next/",
-     "Design notes and plans, one per subsystem: [notes.md](next/notes.md) is the notes refactor, step by step, and "
-     "[roadmap.md](next/roadmap.md) is what comes next."),
+     "Where Ghost Notes is going: [roadmap.md](next/roadmap.md), one line a part, and a note for each piece of work still "
+     "under way."),
     ("masks/", "Saved Masking sessions, one directory per source video (runtime, git-ignored)."),
     ("feedback/", "Feedback console output: `NNNN.json` + `NNNN.png` per report (runtime, git-ignored)."),
     ("dist/", "Build artifacts and the tests' logs (runtime, git-ignored)."),

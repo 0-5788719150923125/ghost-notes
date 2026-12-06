@@ -1,6 +1,6 @@
 extends SceneTree
 
-## direction_card_check - the Direction's card ([DirectionCard], [Direction]; next/refine.md): a component any
+## direction_card_check - the Direction's card ([DirectionCard], [Direction]): a component any
 ## note can have, the card that keeps it, and its Refine…. No writer runs: a writer's change is handed in as its tools would.
 ##
 ##   godot --headless --path . --script res://tests/ui/direction_card_check.gd

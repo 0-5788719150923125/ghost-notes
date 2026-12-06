@@ -1,7 +1,7 @@
 extends RefCounted
 class_name FaceForm
 
-## FaceForm - a mask: a face with no one in it (next/painted_surface.md; next/table_work.md section 11, "a mask form"). A
+## FaceForm - a mask: a face with no one in it. A
 ## life-size face form, its eyes and lips closed, no hair and no ears - what a makeup artist practises on, a milliner's block, a
 ## theater's mask before it is painted. A shape of [Props] (`mask`).
 ##

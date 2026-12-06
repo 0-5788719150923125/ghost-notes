@@ -1,6 +1,6 @@
 extends "res://tests/check_case.gd"
 
-## table_tune_check - the numbers a person has judged, as rows ([WorkTune]; next/editing.md step 11).
+## table_tune_check - the numbers a person has judged, as rows ([WorkTune]).
 ##
 ##   godot --headless --path . --script res://tests/world/table_tune_check.gd
 ##

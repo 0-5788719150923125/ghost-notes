@@ -1,7 +1,7 @@
 extends RefCounted
 class_name PenPace
 
-## PenPace - when a pen writing by itself draws what the voice says (an episode at the desk, [EpisodeDeskPart]; next/desk.md),
+## PenPace - when a pen writing by itself draws what the voice says (an episode at the desk, [EpisodeDeskPart]),
 ## pure: one write's ink against its voice's words, in three steps.
 ##
 ## 1. WHAT GOES WITH WHICH WORDS ([method align]): the write's labels - a drawing's `<text>`, a line's words, a formula's digits,

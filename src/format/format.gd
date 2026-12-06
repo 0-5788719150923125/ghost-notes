@@ -42,7 +42,7 @@ class_name Format
 ##           `illustrations` (the note's Pictures card stands), `handwriting` (the shared hand row),
 ##           `ink` (a voice's pen color, on the Voice card). `opening`: it draws an opening of its own
 ##           through the intro hold ([Openings], [ShowOpening]) and the Intro & outro card offers one.
-##   frames  the frames it can be shown in (next/notes.md): landscape 16:9 for every
+##   frames  the frames it can be shown in: landscape 16:9 for every
 ##           one, standard 4:3 where a narrower view still holds it (a set seen through a camera keeps
 ##           its height and loses its sides), portrait 9:16 only where it was measured to work (a table's camera
 ##           holds its frame's short side, [method TableLook.lens]: portrait sees the table turned on end).
@@ -861,8 +861,7 @@ func heard_gain() -> float:
 ## THE QUESTIONS A PART ASKS THROUGH THE FORMAT ([method asked]), one row each: what it asks (`blurb`), how many it is handed
 ## (`args`, unchecked where the asker calls the answer itself through [method answerer]) and whether a format may have no part
 ## answering it (`optional`: the asker's fallback is the answer then). An ask of a question with no row, or of a required one
-## nothing answers, is an error said once, never a silent fallback
-## (next/framework.md, "Data checked as code").
+## nothing answers, is an error said once, never a silent fallback.
 const QUESTIONS := {
 	"all_planned": {"label": "All planned", "args": 0, "optional": true,
 		"blurb": "The last word of a plan made again: what holds the plan works out what follows from it all."},
@@ -1210,21 +1209,29 @@ func can_look() -> bool:
 	return not _filming and world_camera != null and is_instance_valid(world_camera)
 
 
-## The eye turned [param yaw] and tipped [param pitch] radians, drawn to [param reach] times as far ([method can_look],
-## [method Director.look_by]): about what it looks at, as far ahead as the part that flies it says (`look_reach`), held while the
-## show is paused and eased back once it plays ([FreeLook]). ONE LOOK FOR EVERY FORMAT: the parts pose the show's own eye and
-## never know of it.
-func look_over(yaw: float, pitch: float, reach := 1.0) -> void:
+## The eye turned [param yaw] and tipped [param pitch] radians about what it looks at (as far ahead as the part that flies it
+## says, `look_reach`), drawn to [param reach] times as far, and lifted [param rise] meters, which breaks it free to be flown
+## ([method can_look], [method Director.look_by]): held while the show is paused and eased back once it plays ([FreeLook]). ONE
+## LOOK FOR EVERY FORMAT: the parts pose the show's own eye and never know of it.
+func look_over(yaw: float, pitch: float, reach := 1.0, rise := 0.0) -> void:
 	if not can_look():
 		return
 	if not _look.active():
 		_look_reach = maxf(float(asked("look_reach", [], FreeLook.PIVOT)), 0.05)
-	_look.look_by(yaw, pitch, reach)
+	_look.look_by(yaw, pitch, reach, rise)
 
 
 ## Whether the eye is looked over now ([method look_over]).
 func looked_over() -> bool:
 	return _look.active()
+
+
+## Where the world's eye was drawn from, the look over the show's own while looked over: a room cut away round it ([WorldPart]).
+func eye_drawn() -> Vector3:
+	if world_camera == null or not is_instance_valid(world_camera) or not world_camera.is_inside_tree():
+		return Vector3.ZERO
+	return (world_camera.global_transform * world_camera.transform.affine_inverse() * _look_shown).origin \
+		if _look.active() else world_camera.global_position
 
 
 # The show's own eye given back before the parts advance, where none has posed it since the look was laid on it: a part that

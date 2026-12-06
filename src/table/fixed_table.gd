@@ -1,7 +1,7 @@
 extends RefCounted
 class_name FixedTable
 
-## FixedTable - a show's fixed things (next/painted_surface.md; next/table_work.md section 11): what a brief says stands on every
+## FixedTable - a show's fixed things: what a brief says stands on every
 ## episode's table exactly as written (a mask on its stand, an artist's station), which every set dresser would otherwise build
 ## anew each episode.
 ##

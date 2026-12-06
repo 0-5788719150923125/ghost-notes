@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## Test for the receiver's SDR screen ([SdrWaterfall], next/dispatch.md). It holds:
+## Test for the receiver's SDR screen ([SdrWaterfall]). It holds:
 ##
 ## - the receiver's filter shows: idle, the band inside its passband is brighter than past its edges;
 ## - a storm lifts the band: Io-B's crackle over the bare hiss, its rows with a pop the desk's synth ([Synth]) plays brighter than

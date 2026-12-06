@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Skins
 
-## Skins - the painted surface (next/painted_surface.md; next/table_work.md section 11): what is painted on a part's `skin`, and
+## Skins - the painted surface: what is painted on a part's `skin`, and
 ## how a tool lays it on. Nothing here knows a face: a skin is any part painted from one side - a mask's face, a cake's top, a
 ## sign, a miniature - and a design is its elements.
 ##
@@ -2308,7 +2308,7 @@ static func _bare_front(skin: Dictionary, frame: Vector2, light := Vector3(-0.45
 
 # --- the face painted first ----------------------------------------------------------------------------
 
-## The face painted first (next/painted_surface.md): the painter is handed the bare surface seen from its front in its own
+## The face painted first: the painter is handed the bare surface seen from its front in its own
 ## millimeters, FACE_PX pixels a millimeter, lit from the front ([constant FACE_LIGHT], [constant FACE_AMBIENT]) so its features
 ## show and little else, the room round it black - in the middle of a canvas of the shape it paints in ([constant FACE_CANVAS],
 ## upright 2:3), so it paints it where it is.

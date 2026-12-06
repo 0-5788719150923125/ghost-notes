@@ -54,7 +54,7 @@ Source: [src/agent/text_tools.gd](../src/agent/text_tools.gd)
 
 ## A sound designer's
 
-What a sound designer can do to one sound's patch while it works on it with the author (`WriterChat`, next/music.md): read the patch, change a part of it, write it whole (the text's own tools, `TextTools`) and RENDER it - the patch as it stands made into sound by the music host and told back as numbers (`SoundEffects.heard_text`: its loudness, brightness and pitch over time, its onsets, how it fades). The designer hears what it made before it says it is done; a patch is checked against its words, never written once and left. Served as tools (`AgentTools`); what the designer reads of them is rules/sound/designer.yaml's.
+What a sound designer can do to one sound's patch while it works on it with the author (`WriterChat`): read the patch, change a part of it, write it whole (the text's own tools, `TextTools`) and RENDER it - the patch as it stands made into sound by the music host and told back as numbers (`SoundEffects.heard_text`: its loudness, brightness and pitch over time, its onsets, how it fades). The designer hears what it made before it says it is done; a patch is checked against its words, never written once and left. Served as tools (`AgentTools`); what the designer reads of them is rules/sound/designer.yaml's.
 
 Source: [src/music/sound_tools.gd](../src/music/sound_tools.gd)
 
@@ -131,7 +131,7 @@ Source: [src/table/set_dresser_tools.gd](../src/table/set_dresser_tools.gd)
 
 ## The puppeteer's
 
-What the puppeteer can do while it blocks an episode's work at the table (next/table_work.md): read what on the set table can be worked, write an act and be told in numbers what it does, watch it from the camera, and hand the acts in. Served as tools (`AgentTools`) like the set dresser's (`SetDresserTools`); it keeps a draft of acts here and works on it:
+What the puppeteer can do while it blocks an episode's work at the table: read what on the set table can be worked, write an act and be told in numbers what it does, watch it from the camera, and hand the acts in. Served as tools (`AgentTools`) like the set dresser's (`SetDresserTools`); it keeps a draft of acts here and works on it:
 
 parts    the table as it is set, and what on it can be worked: each thing, whether it may be moved whole, its named parts - joints, points (where each is on the table now), states, what each runs and emits (`Work.parts_report`) act      acts put into the draft - one of the same name is replaced - each answered with what it does: how long, how far and how fast each moving thing goes, anything passing through anything (`Work.check`), and what of it could not be kept, and why. Every act of a call is checked on one table (`TablePreview.work_checks`): the table stands for the first call, its acts are bound again for each after (`TablePart.rework`), and what is in things is baked again only from where the draft changes (`WorkPhysics.replan`) (tests/world/act_calls_probe.gd) remove   acts taken out, by name watch    one act photographed from the camera's place, six times start to end (`TablePreview.work_watch`) model    what is built (`Assembly`) as an act leaves it, from four sides close to (`TablePreview.model_views`): only on a table with an assembly submit   hand the acts in: written beside the job (`SUBMITTED`) for the producer to land as an answer in words would land (`TableProducer._land_acts`) - refused while an act passes through something, until it is fixed or handed in so twice
 
@@ -171,7 +171,7 @@ Source: [src/table/model_tools.gd](../src/table/model_tools.gd)
 
 ## The decorator's
 
-The decorator's tools (next/painted_surface.md): what is painted at the table this episode, designed as elements on the surface it goes on - written, seen there, and handed in. Served over ghost's MCP server (`AgentTools`) to a writer that takes tools; one that cannot hands the design in in one reply (`TableProducer`).
+The decorator's tools: what is painted at the table this episode, designed as elements on the surface it goes on - written, seen there, and handed in. Served over ghost's MCP server (`AgentTools`) to a writer that takes tools; one that cannot hands the design in in one reply (`TableProducer`).
 
 A design is seen before it is handed in: `look` draws it on the processor (`Skins.look`: the bare surface shaded, every element in its paint, a millimeter grid, the outline and the landmarks). What the decorator reads of its tools and their answers is rules/table/decorator.yaml's.
 
@@ -187,7 +187,7 @@ Source: [src/table/decorator_tools.gd](../src/table/decorator_tools.gd)
 
 ## The painter's
 
-The painter's tools (next/painted_surface.md): where a face was painted first (`face_ref.png`), it is painted again at the table, an operation at a time, by a writer that sees each land. Served over ghost's MCP server (`AgentTools`) in the `skin` step (`TableProducer`).
+The painter's tools: where a face was painted first (`face_ref.png`), it is painted again at the table, an operation at a time, by a writer that sees each land. Served over ghost's MCP server (`AgentTools`) in the `skin` step (`TableProducer`).
 
 An operation is a tool of the table's, a paint of its pots, how it is laid (a sponge's dabs, a brush's dots, sweeps or fine lines) and where (a closed path, or the whole surface), as strong as asked and no longer than asked, in one of the episode's beats - its intro, a stage, its close. `PaintLayers` lays it as the show will (`PaintLayers.lay`: toward the painting itself, each mark by what it really lays) on a canvas that is the show's own, and the writer looks: the painting, the canvas and where it is still wrong side by side. What it hands in is the design (`designs`: `skin.json`, an element per operation, its `plan` saying with what and when) from which the acts are made, a beat's operations in order, a tool's run an act (`TableProducer._acts_from_painting`). What the painter reads of its tools and their answers is rules/table/painting.yaml's.
 
@@ -204,7 +204,7 @@ Source: [src/table/painter_tools.gd](../src/table/painter_tools.gd)
 
 ## The dealer's
 
-What a dealer can do while it lays an episode's cards out (next/notes.md step 9): place a card, flip it, look at the whole layout as the table will check it, and submit it. Served as tools (`AgentTools`) like `SetDresserTools`; every answer says what the table would object to (a card off the cloth, partly out of frame, over the deck - `CardPositions.troubles`).
+What a dealer can do while it lays an episode's cards out: place a card, flip it, look at the whole layout as the table will check it, and submit it. Served as tools (`AgentTools`) like `SetDresserTools`; every answer says what the table would object to (a card off the cloth, partly out of frame, over the deck - `CardPositions.troubles`).
 
 It chooses where, never what: which card is which is the shuffle's. The dealer places "card 1", "card 2" in drawing order and is told no names. The plan's spread names each position.
 
@@ -223,7 +223,7 @@ Source: [src/table/dealer_tools.gd](../src/table/dealer_tools.gd)
 
 ## The solver's
 
-Work a computer checks, for any show whose plan has a problem in it (`TableEpisode.wants_solve`): the solver keeps a lab notebook, checks a Lean file with Lean, runs code, and submits what it finished. Served as tools (`AgentTools`) like the set dresser's, so any writer that takes tools works with them; every call is kept in the job's `tools.jsonl` (next/desk.md). Nothing here names a kind of show: a lesson's theorem, a puzzle's answer, an alchemist's yield are each a problem the plan fixes, and the brief says whether its episodes have one.
+Work a computer checks, for any show whose plan has a problem in it (`TableEpisode.wants_solve`): the solver keeps a lab notebook, checks a Lean file with Lean, runs code, and submits what it finished. Served as tools (`AgentTools`) like the set dresser's, so any writer that takes tools works with them; every call is kept in the job's `tools.jsonl`. Nothing here names a kind of show: a lesson's theorem, a puzzle's answer, an alchemist's yield are each a problem the plan fixes, and the brief says whether its episodes have one.
 
 The work shown is the work done: what the solver writes, checks and runs here is the trace the puppeteer writes on a page and the reader teaches from, so nothing on screen claims a check that did not happen.
 
@@ -344,7 +344,7 @@ Source: [src/row/popup_tools.gd](../src/row/popup_tools.gd)
 
 ## The rigger's
 
-The rigger's tools (next/cartoon.md, rules/cartoon/rigger.yaml): a drawing cut off its paper, its skeleton, jaw, eyes and parts built into a puppet, each answered with the picture the puppet host draws of it, and the puppet handed in. Served over ghost's MCP server (`AgentTools`) to a writer that takes tools.
+The rigger's tools: a drawing cut off its paper, its skeleton, jaw, eyes and parts built into a puppet, each answered with the picture the puppet host draws of it, and the puppet handed in. Served over ghost's MCP server (`AgentTools`) to a writer that takes tools.
 
 The host is `hosts/puppet/rig.py` on its own environment (`VENV`): `cut` and `build`, a spec in JSON each, the rig written straight into the puppet's folder on the library's `puppets` shelf (`PuppetRig.folder_of`), so what is handed in is what a show plays. A tool waits for its run, frame by frame; nothing heavy is on the app's thread. What the rigger reads of its tools and their answers, and why the host gave none, is rules/cartoon/rigger.yaml's.
 
@@ -360,7 +360,7 @@ Source: [src/cartoon/rigger_tools.gd](../src/cartoon/rigger_tools.gd)
 
 ## The surveyor's
 
-The surveyor's tools (next/cartoon.md, rules/cartoon/surveyor.yaml): a painted set's GROUND LINE, where its characters' feet go across it (a hill's ridge), traced by an agent that looks. Served over ghost's MCP server (`AgentTools`) to a writer that takes tools.
+The surveyor's tools: a painted set's GROUND LINE, where its characters' feet go across it (a hill's ridge), traced by an agent that looks. Served over ghost's MCP server (`AgentTools`) to a writer that takes tools.
 
 `trace` takes the agent's points (shares of the picture in percent, left to right) and answers with the picture on a numbered grid, the line drawn over it in red: the points are joined along the edge the painting has there (the darkest, sharpest row in a narrow band round the agent's line, a path kept smooth), so a rough line lands on the ink; `snap: false` keeps the points as written. `submit` keeps the last line traced beside the set's picture (`PuppetRig.ground_file`), where the stage reads it. The picture is read and drawn on a worker; a tool waits for it frame by frame. What the surveyor reads of its tools and their answers is rules/cartoon/surveyor.yaml's.
 

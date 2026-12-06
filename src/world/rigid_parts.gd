@@ -1,10 +1,10 @@
 extends RefCounted
 class_name RigidParts
 
-## RigidParts - what the work picks up, as rigid bodies (next/table_physics.md). Every free part that is not loose - a pestle, a
+## RigidParts - what the work picks up, as rigid bodies. Every free part that is not loose - a pestle, a
 ## ladle, a jar and its cork, a lid - and every thing that may be moved whole is a body with a mass, a middle and an inertia
-## ([method WorkPhysics._mass_of]), stepped by the bake ([WorkPhysics]) on its own thread. It is a body whatever the acts are
-## (next/table_work.md): being a body must not depend on whether some act moves it, or the world would change with every act and
+## ([method WorkPhysics._mass_of]), stepped by the bake ([WorkPhysics]) on its own thread. It is a body whatever the acts are:
+## being a body must not depend on whether some act moves it, or the world would change with every act and
 ## nothing baked before could be kept. And it is dormant as built: untouched, a body is the solid it was before it was one -
 ## reckoned no further, met as a solid, woken by nothing but a hand taking it up or what holds it moving ([method _stirred]);
 ## woken by whatever came near, a table of bodies set as the set dresser left them would wake one another and never settle.
@@ -361,7 +361,7 @@ func step(dt: float, world: Dictionary) -> void:
 	for bi: Variant in order:
 		var b: Dictionary = bodies[bi]
 		# Dormant: as built, untouched - a solid that does not move, reckoned no further than whether it is taken along now
-		# ([method _stirred]). Every free part and every thing that may be moved is a body (next/table_work.md), and a frame finds
+		# ([method _stirred]). Every free part and every thing that may be moved is a body, and a frame finds
 		# the few a hand has taken up awake.
 		if bool(b.get("dormant", false)):
 			if b["held"] == null and not _stirred(b, stirring):
@@ -501,7 +501,7 @@ func _asleep_frame(b: Dictionary, stirring: Array) -> void:
 ## Whether dormant body [param b] is taken along this frame ([method step]): what holds it up moves - a pestle in its mortar as
 ## the mortar is carried, a cork in its jar. Nothing else wakes it, nothing passing near it ([param _stirring] is not looked at):
 ## until a hand takes it up or what it stands on goes, it is exactly the solid it was before it was a body, met as one and moved
-## by nothing (next/table_work.md).
+## by nothing.
 func _stirred(b: Dictionary, _stirring: Array) -> bool:
 	var hs := int(b["host"])
 	return hs >= 0 and hs < _solids.size() and bool((_solids[hs] as Dictionary).get("moving", false))

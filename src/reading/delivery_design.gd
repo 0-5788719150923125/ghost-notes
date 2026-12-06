@@ -1,7 +1,7 @@
 extends DesignChat
 class_name DeliveryDesign
 
-## DeliveryDesign - one delivery a note says tuned with a designer (next/delivery.md): its spec as a text ([method
+## DeliveryDesign - one delivery a note says tuned with a designer: its spec as a text ([method
 ## DeliveryBank.spec_of], JSON) the designer changes through its tools and HEARS ([DeliveryTools], [DeliveryHearing]), in a
 ## conversation ([WriterChat], rules/voice/delivery.yaml) kept in the delivery's folder beside the note, with its versions
 ## ([KeptVersions]). Refine… in the delivery's Lab opens it ([DeliveryLab], [TextRefine]).

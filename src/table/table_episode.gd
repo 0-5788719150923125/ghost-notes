@@ -178,7 +178,7 @@ func file_of(step: String) -> String:
 				return dir.path_join("%s_%s.png" % [parts[1], parts[2]])     # card_K
 			return dir.path_join("%s.png" % parts[1])
 		"say":
-			# a card's work passage is `say:work:K` (next/table_work.md)
+			# a card's work passage is `say:work:K`
 			return dir.path_join("say_%s.txt" % ("_".join(parts.slice(1)) if parts.size() > 2 else parts[1]))
 		"acts":
 			return dir.path_join("acts.json")
@@ -567,7 +567,7 @@ func events_before(say: String) -> Array:
 	return out
 
 
-## What the plan has done at the table (next/table_work.md): beat ("intro", "close", or a card's place) -> the work, in the
+## What the plan has done at the table: beat ("intro", "close", or a card's place) -> the work, in the
 ## producer's words; empty for a plan with none, and where its reader writes the work itself ([method own_work]).
 func work_plan() -> Dictionary:
 	var p: Variant = read_json("plan")
@@ -735,7 +735,7 @@ func written_designs() -> Array:
 
 
 ## The face painted first, looked at, and every layer it was painted again in, where it is ([method wants_face]): what is painted
-## is designed from them (next/painted_surface.md).
+## is designed from them.
 func face_layers() -> Array:
 	if not wants_face():
 		return []
@@ -899,7 +899,7 @@ func pages_own_pictures() -> String:
 	return _write_records(all) if changed else ""
 
 
-## An episode begun by hand, no agent asked (next/editing.md step 8): a plan of [param beats] beats that draws no cards, the table
+## An episode begun by hand, no agent asked: a plan of [param beats] beats that draws no cards, the table
 ## ([param fixed]: the brief's fixed things ([FixedTable]), where it has any), its passages empty and its script put together from
 ## them; every step by hand ([method by_hand]) and kept, the pictures it has not got too, so Generate makes nothing and each row
 ## waits for its edit. "" done, else why not.
@@ -937,7 +937,7 @@ func begin_by_hand(beats := 1, fixed := {}) -> String:
 	return ""
 
 
-## The voice's take, kept (next/editing.md step 3): `take.wav` and its sidecar `take.json` (every word's time), with the digest of
+## The voice's take, kept: `take.wav` and its sidecar `take.json` (every word's time), with the digest of
 ## the script it was said from - not a step: a function of the words and the voices, made again cheaply ([TakeCache]) and never by
 ## Generate.
 func take_file() -> String:
@@ -1052,7 +1052,7 @@ static func _shown(page: Variant) -> PackedStringArray:
 	return out
 
 
-## Whether this episode designs what is painted ([Skins]; next/painted_surface.md): a plan that says what is painted, unless its
+## Whether this episode designs what is painted ([Skins]): a plan that says what is painted, unless its
 ## work was blocked before there were designs.
 func wants_skin() -> bool:
 	if has("skin"):
@@ -1063,7 +1063,7 @@ func wants_skin() -> bool:
 	return p is Dictionary and not String((p as Dictionary).get("painted", "")).strip_edges().is_empty()
 
 
-## Whether what is painted is painted first as a picture, and copied (next/painted_surface.md): an episode that designs what is
+## Whether what is painted is painted first as a picture, and copied: an episode that designs what is
 ## painted, with no design yet - one designed earlier goes on as it was made, and designing it again starts from one.
 func wants_face() -> bool:
 	if has("image:face"):
@@ -1419,7 +1419,7 @@ func uploads() -> Array:
 
 # --- as a timeline -----------------------------------------------------------------------
 
-## The episode as a [Timeline] on the voice's clock (next/editing.md): the intro, each beat and the close a group,
+## The episode as a [Timeline] on the voice's clock: the intro, each beat and the close a group,
 ## as long as its words take at the plan's pace ([constant TablePrompts.SAID_WORD] a word) or its acts one after another,
 ## whichever is longer; each act a span on the `time` engine in the lane of the first thing it works ("work" for none), its
 ## `source` its place in `acts.json`; each `<!-- act: -->` cue a flag in lane "words" at the word it stands before, its `source`
@@ -1480,7 +1480,7 @@ func timeline() -> Dictionary:
 		groups.append(g)
 		start += float(g["length"])
 	var tl := Timeline.make("voice", groups)
-		# a cue naming nothing is a problem shown, never a mark dropped (next/editing.md step 2): neither an act's name nor a
+		# a cue naming nothing is a problem shown, never a mark dropped: neither an act's name nor a
 		# layer an act lays ([method Work.resolve_cues])
 	var known := {}
 	for a: Variant in acts:
@@ -1523,7 +1523,7 @@ func _told_lengths(raw: Variant) -> Dictionary:
 	return out
 
 
-## An act's length set by hand (the Timeline's block stretched; next/editing.md step 4): act [param i] of `acts.json` made
+## An act's length set by hand (the Timeline's block stretched): act [param i] of `acts.json` made
 ## [param seconds] long, what stood a version back, and the step kept - Generate never makes a hand's edit over. "" done.
 func set_act_length(i: int, seconds: float) -> String:
 	var raw: Variant = read_json("acts")
@@ -1564,7 +1564,7 @@ func move_cue(step: String, n: int, at: float) -> String:
 	return err if not err.is_empty() else set_kept(step, true)
 
 
-## What is wrong with the episode as it stands, in words - [] for nothing (next/editing.md, design point 9): a step's data that
+## What is wrong with the episode as it stands, in words - [] for nothing: a step's data that
 ## does not parse, what the acts' sanitizer says of them, the faults of its Timeline and every cue naming nothing, and each step
 ## made from something changed since. Reads only: what `--episode-check` prints, in seconds.
 func problems() -> PackedStringArray:

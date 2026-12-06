@@ -8,7 +8,7 @@ class_name Registry
 ##
 ## One row a thing, never parallel tables keyed alike: adding a thing is one row, and a key cannot be in one
 ## table and missing from the next. docs.py reads the same rows (`const`, or a data file's as `path.json#key`,
-## [method rows_at]), so a field added to a row is in the docs without a regex of its own (next/structure.md).
+## [method rows_at]), so a field added to a row is in the docs without a regex of its own.
 
 ## The label of [param key] in [param registry] - the key itself when there is none.
 static func label(registry: Dictionary, key: String) -> String:

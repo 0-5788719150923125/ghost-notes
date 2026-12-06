@@ -1,7 +1,7 @@
 extends RefCounted
 class_name EnvironmentLibrary
 
-## EnvironmentLibrary - elements of an environment kept to use on any note (next/environment.md; [Surroundings]): the library's
+## EnvironmentLibrary - elements of an environment kept to use on any note ([Surroundings]): the library's
 ## `environment` shelf ([Library]), one file per element, `<slug>.json`: `{name, element}` - the element as a note keeps it, its
 ## kind, its number and what it sets, so it is the same variant wherever it is used. Kept by a person's choice, never
 ## automatically; used, it is copied into the note. A file read from the shelf is made safe as a note's is ([method

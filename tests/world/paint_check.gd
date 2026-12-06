@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The test of the painted surface ([FaceForm], [Bristles], [Skins], [WorkPaint]; next/painted_surface.md), with no renderer.
+## The test of the painted surface ([FaceForm], [Bristles], [Skins], [WorkPaint]), with no renderer.
 ##
 ##   timeout 2400 godot --headless --path . --script res://tests/world/paint_check.gd   (over 300 s - about 12 minutes: a puff, a sponge and a fill each held and looked at through a whole act, the sponge's every drawn point, and the solver's bakes of a liner's ways)
 ## Tier: scenario - every tool laid, held and looked at; run by `scripts/check.sh --scenario`, or by `--for` when its own folder
@@ -2390,7 +2390,7 @@ func _put_back() -> bool:
 	return true
 
 
-## The painting is the design (next/painted_surface.md; [PaintLayers], WorkPaint._from_picture): where the surface was painted
+## The painting is the design ([PaintLayers], WorkPaint._from_picture): where the surface was painted
 ## first as a picture, an element a brush fills is laid from it - its program the strokes the picture still wanted, its paint
 ## their coverage, nothing looked for after - and lays its black where the picture is black, not on the white beside it inside its
 ## own shape; the foundation too, whole, by the corner's own dabs. Control: with no picture, the same design is laid as its shapes
@@ -3019,7 +3019,7 @@ func _details() -> bool:
 	var brew := ShaderMaterial.new()
 	brew.shader = load("res://shaders/prop.gdshader")
 	brew.set_shader_parameter("clarity", 0.25)
-	WorkPhysics._liquid_shader(brew)
+	PropLiquids.shader(brew)
 	_ok(brew.shader.resource_path.ends_with("prop_liquid.gdshader") and brew.render_priority == 0,
 		"THE CONTROL: a brew is seen through: %s" % brew.shader.resource_path)
 	if water_mat != null:

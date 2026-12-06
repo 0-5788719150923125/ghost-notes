@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Library
 
-## Library - what a person keeps to use on every note (next/library.md): one root, `user://library/`, a shelf (a folder) per
+## Library - what a person keeps to use on every note: one root, `user://library/`, a shelf (a folder) per
 ## kind - `things/` (props, [ThingLibrary]), `pictures/` (a prop's picture by the hash of what it is, [PropStudio]), `voices/`
 ## ([VoiceLibrary]), `deliveries/`, `environment/`, `sounds/`, `ornaments/`, and the kinds a note names by version: `uploads/`
 ## and `styles/`. Moved aside under test ([member root]), so a test never writes the author's library; what is removed goes to

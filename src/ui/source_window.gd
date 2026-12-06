@@ -1,8 +1,8 @@
 extends Window
 class_name SourceWindow
 
-## SourceWindow - the edit button on a row: one thing an agent made, as text, in a window of its own
-## (next/editing.md step 4). Its words, or its data as JSON; Apply hands the text to whoever opened it
+## SourceWindow - the edit button on a row: one thing an agent made, as text, in a window of its own.
+## Its words, or its data as JSON; Apply hands the text to whoever opened it
 ## ([member take]), who writes it where it lives - as a hand's version, kept - or says why not, and then
 ## the window stays open on what was typed with the reason above it. Every note a taker's checks find
 ## ([member notes]) is shown.
@@ -18,7 +18,7 @@ var versions: Callable = Callable()
 var restore: Callable = Callable()
 ## () -> String: the text as it stands now, read again after a version is put back.
 var reread: Callable = Callable()
-## (note: String) -> String: ask its maker for it again with a note (next/editing.md step 9) - "" asked; invalid, not offered.
+## (note: String) -> String: ask its maker for it again with a note - "" asked; invalid, not offered.
 var ask: Callable = Callable()
 ## Who is asked ("the reader"), for the button's words.
 var ask_who := ""

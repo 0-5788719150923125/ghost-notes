@@ -1,7 +1,7 @@
 extends RefCounted
 class_name Assembly
 
-## Assembly - a thing built of many small parts on a lattice (next/assembly.md): bricks on studs, from what the agents write.
+## Assembly - a thing built of many small parts on a lattice: bricks on studs, from what the agents write.
 ##
 ## This is the plan and the clock, never the motion. [method perform] walks the steps once for what can be said without touching a
 ## brick: what fits where, what could not be done, what each act comes to in words, how many of each part a stock must hold. What

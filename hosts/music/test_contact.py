@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""contact.py held to what the motion says (next/studio.md, "The sound").
+"""contact.py held to what the motion says.
 
     <music_venv>/bin/python test_contact.py [--demo DIR]
 

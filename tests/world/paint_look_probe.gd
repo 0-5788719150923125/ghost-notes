@@ -1,6 +1,6 @@
 extends Node
 
-## NOT a test. The painted surface photographed ([WorkPaint], next/painted_surface.md): a mask on its cradle and an artist's
+## NOT a test. The painted surface photographed ([WorkPaint]): a mask on its cradle and an artist's
 ## station ([code]paint_check[/code]'s, or the fixed table of a brief), a design that uses every finish and manner, and acts that
 ## lay it all on with the station's own tools, read with a synthetic voice; a frame written part way through every act, or at the
 ## times asked for.

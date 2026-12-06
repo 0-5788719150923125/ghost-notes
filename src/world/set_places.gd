@@ -28,9 +28,14 @@ static func place_of(d: Variant) -> Dictionary:
 	var rows := fields()
 	for k: Variant in rows:
 		var v: Variant = (d as Dictionary).get(k)
+		var row := Types.resolve(rows[k] as Dictionary)
+		# (a toggle kept only while on)
+		if String(row.get("control", "")) == "toggle":
+			if v == true:
+				out[k] = true
+			continue
 		if not (v is float or v is int):
 			continue
-		var row := Types.resolve(rows[k] as Dictionary)
 		var x := clampf(float(v), float(row["min"]), float(row["max"]))
 		if not is_equal_approx(x, float(row["default"])):
 			out[k] = x
@@ -50,13 +55,18 @@ static func places_of(block: Dictionary, names: Array) -> Dictionary:
 	return out
 
 
-## The names a note places the things of [param spec] by (each thing's `placed_as`, else its role), in order.
-static func place_names(spec: Dictionary) -> Array:
+## The names a note places the things of [param spec] by (each thing's `placed_as`, else its role), in order - a thing of many
+## (`many`) by each key [param makes] plays it under ([method PropMakes.role_of_key]).
+static func place_names(spec: Dictionary, makes := {}) -> Array:
 	var out: Array = []
 	for t: Variant in spec.get("things", []):
 		var th: Dictionary = t
 		var n := String(th.get("placed_as", th.get("role", th.get("key", ""))))
-		if not out.has(n):
+		if bool(th.get("many", false)):
+			for k: Variant in makes:
+				if PropMakes.role_of_key(String(k)) == n and not out.has(String(k)):
+					out.append(String(k))
+		elif not out.has(n):
 			out.append(n)
 	return out
 

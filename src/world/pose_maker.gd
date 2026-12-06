@@ -2,16 +2,16 @@ extends RefCounted
 class_name PoseMaker
 
 ## PoseMaker - a character's key poses painted as they are wanted and kept in its bank ([PoseBank]) for every later show
-## (next/animation_study.md), as a TV cartoon holds a drawing until the next: a plain stand-in (data/figures/mannequin.json)
-## fitted to its build ([FigureFit]) takes each pose wanted ([member wanted], rows of data/figures/poses.json, [FigureBody]) that
-## its guides do not hold yet, and is drawn as guides, up to [constant PER_SHEET] to a sheet, each from its view (a pose's key
-## names it after an `@`, [method FigureBody.key_of]; data/figures/views.json), standing on the lowest of its knees and feet
-## ([method FigureBody.grounded]), with a plain block under one that sits. The painter paints the character over them
-## (rules/cartoon/poses.yaml): its first sheet ever alone, then every later sheet and its head four times over a guide of the
-## stand-in's head - its mouth shut, open, wide, its eyes shut - each with the first sheet in hand, so all are in one sheet's
-## colors; the puppet host cuts every sheet (rig.py `poses`) into the bank. The guides (`sheets/guides.json`) grow a sheet at a
-## time, so the bank grows only by what a show asks of it; a sheet painted is kept unless it is made [member again], which paints
-## the poses wanted anew.
+## (next/animation_study.md), as a TV cartoon holds a drawing until the next: a plain stand-in, a construction figure
+## (data/figures/mannequin.json), fitted to its build ([FigureFit]) takes each pose wanted ([member wanted], rows of
+## data/figures/poses.json, [FigureBody]) that its guides do not hold yet, and is drawn as guides, up to [constant PER_SHEET] to a
+## sheet, each from its view (a pose's key names it after an `@`, [method FigureBody.key_of]; data/figures/views.json), standing
+## on the lowest of its knees and feet ([method FigureBody.grounded]), with a plain block under one that sits. The painter paints
+## the character over them (rules/cartoon/poses.yaml): its first sheet ever alone, then every later sheet and its head four times
+## over a guide of the stand-in's head - its mouth shut, open, wide, its eyes shut - each with the first sheet in hand, so all are
+## in one sheet's colors; the puppet host cuts every sheet (rig.py `poses`) into the bank. The guides (`sheets/guides.json`) grow
+## a sheet at a time, so the bank grows only by what a show asks of it; a sheet painted is kept unless it is made [member again],
+## which paints the poses wanted anew.
 ##
 ## A bank is painted from one drawing of its character ([member front], its sha kept with the guides): poses asked for from
 ## another drawing begin another bank, the last one kept beside it as a version (`poses_versions/` and the first letters of its
@@ -67,6 +67,8 @@ const VERSION_NAME := 10
 const MAGENTA := Color(1, 0, 1)
 ## The most times one sheet is sent back and painted again; after that it stands with what was found.
 const REPAINTS := 2
+## How much longer than [constant RiggerTools.RUN_MOST] cutting the bank may take for each sheet it is cut from (s).
+const CUT_PER_SHEET := 20.0
 ## A mouth sheet: what each copy across a row is painted with, in order (a mouth of [constant PoseBank.MOUTHS], or the eyes
 ## shut); the most views down one sheet and its size (px); how much round a head a copy holds (shares of its size: beside it,
 ## above it for what crowns it, below it to the shoulders) and how much of its place it fills; the views whose face is not seen.
@@ -714,8 +716,9 @@ func _cut() -> void:
 		return
 	state = "cutting"
 	var dir := _bank()
+	var sheets := (_layout.get("sheets", []) as Array).size() + (_layout.get("mouths", []) as Array).size() + 1
 	var got := await RiggerTools.host("poses", {"dir": dir, "layout": dir.path_join(SHEETS).path_join(LAYOUT)},
-		dir.path_join("job"))
+		dir.path_join("job"), RiggerTools.RUN_MOST + CUT_PER_SHEET * sheets)
 	if not bool(got.get("ok", false)):
 		_stop("its poses were not cut: %s" % String(got.get("error", "")))
 		return

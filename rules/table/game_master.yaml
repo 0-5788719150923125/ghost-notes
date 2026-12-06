@@ -210,7 +210,7 @@ pictures:
   - when: paced
     say: >-
       TONIGHT'S PACE: a picture may be held about {{picture_seconds}} seconds at most; past that, put the same scene up again or move on.
-  # A portrait show (TikTok, next/cards.md): shown on a phone, where a wide view of many is small and lost.
+  # A portrait show (TikTok): shown on a phone, where a wide view of many is small and lost.
   - when: tall
     say: >-
       TONIGHT'S PICTURES ARE TALL, shown on a phone held upright: the camera goes close on whoever talks by itself, so stand

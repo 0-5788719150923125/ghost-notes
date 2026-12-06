@@ -334,6 +334,7 @@ func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> EntryCard:
 	var fields: Dictionary = r.get("fields", {}) if r.get("fields") is Dictionary else {}
 	if not fields.is_empty():
 		var form := SchemaForm.new()
+		form.family = &"format"
 		form.show_fields(fields, r.get("values", {}) if r.get("values") is Dictionary else {})
 		form.edited.connect(func(field: String, value: Variant) -> void: _said(_set_field(sec, r, field, value)))
 		en.opens.append(form)

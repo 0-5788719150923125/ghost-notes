@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## components_check - the registry, the capability table, and what a note is made of
-## (next/notes.md step 7; "Composition, not templates").
+## ("Composition, not templates").
 ##
 ##   godot --headless --path . --script tests/note/components_check.gd
 ##

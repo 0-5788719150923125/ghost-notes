@@ -18,7 +18,7 @@ class_name DeskProps
 ##
 ## Each thing is a role ([PropMakes]), and so is the desk: Choose… opens the Dex on every prop that may play it ([MakeShelf]) - a
 ## kept desk needs a `top` to work on ([DeskMake]). A thing opened in 3D is
-## refined into versions (next/library.md): kept in the library on its first refine, and played on the desk by the version
+## refined into versions: kept in the library on its first refine, and played on the desk by the version
 ## used ([method refined], [method DeskRows.set_make]) - Desk's own puts the role's own prop back. The books are pictured as they
 ## lie on this desk, closed in their stack ([method DeskLook.stacked]); opened in 3D, kept or refined, they are their book's make,
 ## the one an open book plays too ([BookMake]).

@@ -37,7 +37,7 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Forces](docs/forces.md) (8 forces) - the physics primitives particles compose.
 - [Stage](docs/stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
 - [Table](docs/table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
-- [Props and the library](docs/props.md) (22 shapes, 18 materials, 46 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
+- [Props and the library](docs/props.md) (22 shapes, 18 materials, 47 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [The Environment](docs/surroundings.md) (23 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Masking](docs/masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
 - [Writing a script](docs/script.md) (95 marks) - every mark a script may carry - the script editor's palette.
@@ -87,7 +87,7 @@ Top-level layout; every script is in [docs/index.md](docs/index.md).
 - **[`scripts/`](scripts/)** - Build and check scripts: `scripts/check.sh` runs every test (`--gpu` adds the ones that need a real renderer), `scripts/build.sh` exports a target into `dist/`.
 - **[`tests/`](tests/)** - The tests (`*_check.gd`) and probes (`*_probe.gd`), in folders that mirror `src/` (a test lives with what it holds), and their runners and fixtures at the top; `scripts/check.sh` runs them all, and `--for` the ones a change can reach.
 - **[`docs/`](docs/)** - Generated documentation. Regenerate with `python docs.py`; do not edit by hand.
-- **[`next/`](next/)** - Design notes and plans, one per subsystem: [notes.md](next/notes.md) is the notes refactor, step by step, and [roadmap.md](next/roadmap.md) is what comes next.
+- **[`next/`](next/)** - Where Ghost Notes is going: [roadmap.md](next/roadmap.md), one line a part, and a note for each piece of work still under way.
 - **`masks/`** - Saved Masking sessions, one directory per source video (runtime, git-ignored).
 - **`feedback/`** - Feedback console output: `NNNN.json` + `NNNN.png` per report (runtime, git-ignored).
 - **`dist/`** - Build artifacts and the tests' logs (runtime, git-ignored).

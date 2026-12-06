@@ -1,4 +1,4 @@
-// The likeness's one pass (next/likeness.md, "The second build"): their still, bent by the mesh, with the mouth and eyes
+// The likeness's one pass: their still, bent by the mesh, with the mouth and eyes
 // drawn from their own, cut out by their matte over the room.
 //
 // The mesh is drawn over the whole frame. Each vertex sits where the moved and bent face puts it (VERTEX), reads the still

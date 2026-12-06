@@ -1,7 +1,7 @@
 extends Node
 class_name DispatchScreens
 
-## DispatchScreens - what the desk's things have printed on them, drawn once in 2D (next/dispatch.md): the chart of the council's
+## DispatchScreens - what the desk's things have printed on them, drawn once in 2D: the chart of the council's
 ## hours, the receiver's dial at 20.1, the radar's gain scale and a phone's keypad, handed to the desk's build as pictures
 ## ([method textures]). Every screen draws its own (the terminal's, the radar's, the receiver's, the clock's, the tablet's, the
 ## phones' are their parts', [TerminalPart], [RadarPart], [ReceiverPart], [ClockPart], [TabletPart], [PhonesPart]). Words printed
