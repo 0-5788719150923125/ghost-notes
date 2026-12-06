@@ -22,7 +22,8 @@ extends Node
 ##   gone shorter too, and a panel that fits follows its last card past the window's foot (controls: a view at the top, or
 ##   short of the end, stays where it is; the wheel lets go of the end; a panel that fits does not follow a card above its
 ##   last, or a new card; a card a press brings is never dragged back to the end, and one pressed where it stands whole
-##   keeps its bar under the pointer).
+##   keeps its bar under the pointer). A card in view above the last one growing is what is being read: at the end, the view
+##   stays on it, the row read where it was (control: one out of sight above it growing keeps the view at the end).
 ## - A small window closes the piles up, and a large one holds them at their peek. A card freed takes its bar along.
 
 var _fails: Array = []
@@ -41,6 +42,7 @@ func _run() -> void:
 	await _entry_opens()
 	await _fan()
 	await _keeps_the_end()
+	await _read_card_holds()
 	_sizes()
 	await _freed()
 	if _fails.is_empty():
@@ -405,6 +407,41 @@ func _fan() -> void:
 	_point_at(Vector2(1000, 600))
 	await _settle(30)
 	_ok(absf(_bar_y(panel, at) - from) < 1.0, "the pointer gone, the pile closes")
+	panel.free()
+	await _settle(1)
+
+
+## A card in view growing holds the view: at the end, under it only a short last card (the Pipeline's), the card being read grows
+## (its pictures begun) and the view is not carried to the end away from it.
+func _read_card_holds() -> void:
+	var panel := await _panel(7, 40)
+	var short := panel.add_card("c7", "Card 7", &"paper")
+	for r in 3:
+		var l := Label.new()
+		l.text = "row %d" % r
+		l.custom_minimum_size.y = 24.0
+		short.add_child(l)
+	await _settle()
+	var all := _cards(panel)
+	var read: Card = all[6]
+	var bar := panel._scroll.get_v_scroll_bar()
+	bar.value = bar.max_value
+	await _settle(2)
+	var row: Control = read.body.get_child(read.body.get_child_count() - 5)
+	var was := bar.value
+	var row_y := row.global_position.y
+	_ok(_at_end(panel) and row_y > panel._scroll.global_position.y, "the control: at the end, the card above the last in view")
+	_grow(read, 6)
+	await _settle(2)
+	_ok(is_equal_approx(bar.value, was) and absf(row.global_position.y - row_y) < 1.0,
+		"at the end, the card in view above the last grows: the view stays, the row read where it was (%d to %d)"
+			% [int(was), int(bar.value)])
+	bar.value = bar.max_value
+	await _settle(2)
+	was = bar.value
+	_grow(all[1], 6)
+	await _settle(2)
+	_ok(bar.value > was + 100.0 and _at_end(panel), "the control: one out of sight above it grows, and the view keeps the end")
 	panel.free()
 	await _settle(1)
 

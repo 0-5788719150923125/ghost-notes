@@ -38,7 +38,10 @@ extends "res://tests/check_case.gd"
 ## What a show's agents painted is shown ([MadePictures], [method EpisodeFeed.made_pictures]): under the
 ## full frame, which shows no pictures of the note's, the card stands while the episode has a picture its
 ## agents made, a thumbnail of it listed, as its panel says the episode moved (`episode_changed`); with none made it is put
-## away again (control); and told nothing, it shows what it showed (the control: no look of its own).
+## away again (control); and told nothing, it shows what it showed (the control: no look of its own). Its thumbnail is made
+## on a worker and set once read; a picture made again elsewhere (a reference's sheet) says where. With none made, it stands
+## while the episode has pictures to paint ([method EpisodeFeed.paints]: its references), so their style images can be given
+## first.
 ##
 ## Generate all is on the card, saying how many have none (a page captured is never counted) and grayed
 ## with none to paint; read-only, it is grayed and, pressed, says why. It is the Pipeline card's Generate:
@@ -230,7 +233,20 @@ func _one_card() -> void:
 	_ok(card.visible and _made(pictures).visible and _made(pictures).shown().size() == 1
 		and _made(pictures)._flow.get_child_count() == 1,
 		"under the full frame the card stands for a picture the episode's agents made, its thumbnail listed, as it moves")
+	_made(pictures)._small.settle()
+	_made(pictures)._fill()
+	var thumb: TextureButton = (_made(pictures)._flow.get_child(0) as EntryCard).get_child(0).get_child(0).get_child(0)
+	_ok(thumb.texture_normal != null, "...its thumbnail made on a worker and set once read")
+	feed.list = [{"path": ProjectSettings.globalize_path(painted), "label": "Wren: Turnaround", "row": "", "group": "References",
+		"again": "Paint it again on the Reference card."}]
+	ws.episode_changed.emit()
+	_ok((_made(pictures)._flow.get_child(0) as EntryCard)._x.tooltip_text == "Paint it again on the Reference card.",
+		"a picture made again elsewhere says where: %s" % (_made(pictures)._flow.get_child(0) as EntryCard)._x.tooltip_text)
 	feed.list = []
+	feed.painting = true
+	ws.episode_changed.emit()
+	_ok(card.visible, "with none made, it stands while the episode has pictures to paint")
+	feed.painting = false
 	ws.episode_changed.emit()
 	_ok(not card.visible and not _made(pictures).visible, "the control: with none made, it is put away again")
 	section.episode = Callable()
@@ -484,6 +500,10 @@ class Workspace extends RefCounted:
 
 class MadeFeed extends EpisodeFeed:
 	var list: Array = []
+	var painting := false
+
+	func paints() -> bool:
+		return painting
 
 	func made_pictures() -> Array:
 		return list

@@ -169,8 +169,9 @@ func _versions() -> void:
 	_ok(EnvironmentLibrary.versions.label_of(dir, 0).begins_with("1  ·  as it was")
 		and EnvironmentLibrary.versions.label_of(dir, 1).contains("a bigger fire")
 		and EnvironmentLibrary.versions.label_of(dir, 1).contains("claude opus"), "labeled by what asked for it and who made it")
-	KeptVersions._held.clear()
-	_ok(KeptVersions.versions(dir).size() == 2 and KeptVersions.used(dir) == 1, "read again from its file, the same")
+	var fresh := KeptVersions.read_file(ProjectSettings.globalize_path(dir).path_join(KeptVersions.FILE))
+	_ok((fresh.get("versions", []) as Array).size() == 2 and int(fresh.get("used", -1)) == 1,
+		"read again from its file, the same")
 	_ok(EnvironmentLibrary.versions.add("user://environment_refine_elsewhere", a, "", "") == -1
 		and not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("user://environment_refine_elsewhere")),
 		"the control: outside a test's own folder a read-only session keeps none")

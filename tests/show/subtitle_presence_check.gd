@@ -23,8 +23,13 @@ extends Node
 var _fails: Array = []
 
 
+## The reveal whose line's presence is held, set on each instance: the show's own (the author's settings) may be another.
+const LINE := "karaoke"
+
+
 func _ready() -> void:
 	var subs := Subtitles.new()
+	subs.reveal = LINE
 	# Two sentences: one at 5.0-6.1s (after a 5s intro), the next at 6.5-9.0s, then a long tail of
 	# nothing, the shape of a bookended take.
 	subs.words = [
@@ -68,6 +73,7 @@ func _ready() -> void:
 	# One sentence, spoken either side of a 1.8s pause where the colon is. Both paths are asked every 50ms
 	# right through it: the drawn line must stay the same five words the whole way.
 	var colon := Subtitles.new()
+	colon.reveal = LINE
 	add_child(colon)
 	colon.words = [
 		{"text": "men", "t0": 1.00, "t1": 1.30, "sentence": 0},
@@ -114,6 +120,7 @@ func _ready() -> void:
 
 	# --- the format's say: a line it does not caption is dark, the next it does is on ---
 	var asked := Subtitles.new()
+	asked.reveal = LINE
 	add_child(asked)
 	asked.words = [
 		{"text": "Written", "t0": 1.00, "t1": 1.40, "sentence": 0},

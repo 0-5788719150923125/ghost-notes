@@ -10,9 +10,20 @@ extends SceneTree
 ##   beat before; one removed is gone and the rest kept. Each change tells the workspace.
 ## - A PICTURE PER VIEW: an opened character shows a row for its turnaround, faces and mouths, each Not painted yet with
 ##   Paint grayed in a read-only session; the missing are counted on Paint the missing.
+## - BUILT ONLY WHERE IT CHANGED: a list drawn again with nothing changed keeps every entry's card; a picture begun builds its own
+##   entry again and no other; what its painter is doing is no change to build, said in place on the entry and its row; Paint the
+##   missing counts only what is not being painted, and says so with every missing one painting (CONTROL: none painting, it counts
+##   them all); a closed entry builds nothing of what it can do until it is opened.
 ## - A CHARACTER SAYS WHAT IT CARRIES: words never read say so, with Read again grayed in a read-only session and Stand-in to see
 ##   its stand-in in 3D; a place says nothing of it.
 ## - A PAINTED PICTURE OPENS ON A LEFT CLICK: the wheel over it opens nothing (CONTROL: a left click opens it whole).
+## - AN ENTRY'S PICTURE SPANS ITS WIDTH under its name, its line under the picture, as tall as the picture's shape; every entry's
+##   line is held to its lines whatever it says, so a list painting keeps its height (CONTROL: one with nothing painted has no
+##   picture, its line beside its name). A held line is as tall saying a paragraph as saying two words (CONTROL: a line not held
+##   is not).
+## - REFINE…, ON A PICTURE AND IN ITS WINDOW ([PictureRefine]): each picture's row has it, the painted one's to change it, grayed
+##   in a read-only session (CONTROL: one not painted is grayed with nothing to refine), and the window it is shown whole in has
+##   it.
 ## - WHAT WAS SENT IS SHOWN WITH IT: a version kept with what its painter was sent reads back its words and pictures in order,
 ##   each with what it was for, and its window gets What was sent - on, the words sent and a picture each beside Made; off, its
 ##   own words again (CONTROL: a version kept without it has none, and no toggle).
@@ -113,6 +124,47 @@ func _init() -> void:
 	_check(paint.disabled, "Paint is grayed in a read-only session")
 	_check(c._missing.text == "Paint the missing (6)", "the missing are counted: %s" % c._missing.text)
 
+	# BUILT ONLY WHERE IT CHANGED
+	var kept_cards: Dictionary = c._cards.duplicate()
+	c._draw()
+	_check(c._cards.keys().all(func(id: String) -> bool: return c._cards[id] == kept_cards.get(id)),
+		"a list drawn again with nothing changed keeps every entry's card")
+	var turn := References.key_of("character_a", "turnaround")
+	TurnaroundPainter._doing[turn] = "reading what it carries"
+	_check(c._changed(), "a picture begun is a change to build")
+	c._draw()
+	var begun: EntryCard = c._cards["character_a"]
+	_check(begun != kept_cards["character_a"] and c._cards["beat_a"] == kept_cards["beat_a"],
+		"a picture begun builds its own entry again, and no other")
+	TurnaroundPainter._doing[turn] = "painting the turnaround"
+	_check(not c._changed(), "what its painter is doing is no change to build")
+	c._live()
+	var row0: Node = begun.options.get_children().filter(func(n: Node) -> bool:
+		return n is HBoxContainer and n.get_child_count() == 2)[0]
+	_check(begun.line_label.text.ends_with("painting the turnaround")
+		and ((row0.get_child(1) as VBoxContainer).get_child(1) as Label).text == "painting the turnaround",
+		"...it is said in place, on the entry and its picture's row: %s" % begun.line_label.text)
+	_check(c._missing.text == "Paint the missing (5)", "Paint the missing counts only what is not being painted: %s"
+		% c._missing.text)
+	for pics: Variant in c._all_pictures().values():
+		for pic: Variant in pics:
+			TurnaroundPainter._doing[String((pic as Dictionary)["key"])] = "painting"
+	c._header()
+	_check(c._missing.text == "Paint the missing"
+		and c._missing.tooltip_text.begins_with("Every missing picture is being painted"),
+		"with every missing one painting it counts none, and says why: %s" % c._missing.tooltip_text)
+	TurnaroundPainter._doing.clear()
+	c._draw()
+	_check(c._missing.text == "Paint the missing (6)", "CONTROL: none painting, it counts them all: %s" % c._missing.text)
+	var closed: EntryCard = c._cards["beat_a"]
+	var built_before := closed.options.get_child_count()
+	closed.open = true
+	_check(built_before == 0 and closed.opens() and closed.options.get_child_count() > 0,
+		"a closed entry builds nothing of what it can do until it is opened (%d, then %d)"
+			% [built_before, closed.options.get_child_count()])
+	closed.open = false
+	card = c._cards["character_a"]
+
 	# A CHARACTER SAYS WHAT IT CARRIES
 	var carries: Array = card.options.get_children().filter(func(n: Node) -> bool:
 		return n is VBoxContainer and n.get_child_count() == 2 and n.get_child(0) is Label \
@@ -141,6 +193,38 @@ func _init() -> void:
 	probe.apply(c.capture())
 	probe._open["character_a"] = true
 	probe._draw()
+	probe._small.settle()
+	probe._fill_thumbs()
+	var entry_a: EntryCard = probe._cards["character_a"]
+	var col_a: Node = entry_a.get_child(0)
+	var banner: Node = col_a.get_child(1)
+	_check(banner is TextureRect and (banner as TextureRect).expand_mode == TextureRect.EXPAND_FIT_HEIGHT_PROPORTIONAL
+		and (banner as TextureRect).texture != null and col_a.get_child(2) == entry_a.line_label,
+		"a painted entry's picture spans its width under its name, its line under the picture, as tall as its shape")
+	var bare_entry: EntryCard = probe._cards["beat_a"]
+	_check(bare_entry.line_label.get_parent() != bare_entry.get_child(0)
+		and not (bare_entry.get_child(0).get_child(1) is TextureRect),
+		"CONTROL: one with nothing painted has no picture, its line beside its name")
+	_check(entry_a.line_label.max_lines_visible == ReferenceCard.LINE_LINES
+		and bare_entry.line_label.max_lines_visible == ReferenceCard.LINE_LINES,
+		"every entry's line is held to its lines, whatever it says")
+	# in the tree, as the panel's are; the height a container gives it (the combined size is held until a frame)
+	var tall := func(l: Label, words: String) -> float:
+		l.size.x = 300.0
+		l.text = words
+		return maxf(l.get_minimum_size().y, l.custom_minimum_size.y)
+	var long_words := "A huge, blocky silhouette, heavy-browed, with stone skin drawn as cracks and fissures. ".repeat(4)
+	var held := Controls.words("", 12)
+	ReferenceCard._hold(held)
+	var free_words := Controls.words("", 12)
+	root.add_child(held)
+	root.add_child(free_words)
+	_check(is_equal_approx(tall.call(held, long_words), tall.call(held, "Waiting its turn")),
+		"a held line is as tall saying a paragraph as saying two words")
+	_check(tall.call(free_words, long_words) > tall.call(free_words, "Waiting its turn") + 1.0,
+		"CONTROL: a line not held is not")
+	held.free()
+	free_words.free()
 	var row: Node = (probe._cards["character_a"] as EntryCard).options.get_children().filter(func(n: Node) -> bool:
 		return n is HBoxContainer and n.get_child_count() == 2)[0]
 	var thumb: TextureRect = row.get_child(0)
@@ -155,6 +239,28 @@ func _init() -> void:
 	thumb.gui_input.emit(click)
 	_check(probe.opened == 1, "CONTROL: a left click opens it whole")
 	probe.free()
+
+	# REFINE…, ON A PICTURE AND IN ITS WINDOW
+	var ref_card := ReferenceCard.new()
+	ref_card.apply(c.capture())
+	ref_card._open["character_a"] = true
+	ref_card._draw()
+	var refines: Array = (ref_card._cards["character_a"] as EntryCard).options.find_children("*", "Button", true, false) \
+		.filter(func(b: Button) -> bool: return b.text == "Refine…")
+	_check(refines.size() == 3 and (refines[0] as Button).tooltip_text.begins_with("Have the painter")
+		and refines.all(func(b: Button) -> bool: return b.disabled),
+		"each picture's row has Refine…, the painted one's to change it, grayed in a read-only session")
+	_check(refines.size() == 3 and (refines[1] as Button).tooltip_text.begins_with("Nothing painted"),
+		"CONTROL: one not painted is grayed with nothing to refine")
+	# (its window standing open already: filled again, never opened over a viewport, which a test out of the tree has not)
+	ref_card._preview = PictureWindow.new()
+	ref_card.add_child(ref_card._preview)
+	ref_card._preview.visible = true
+	ref_card._show_whole(ref_card._pictures(References.entry(ref_card._shown(), "character_a"))[0])
+	var in_window: Array = ref_card._preview.find_children("*", "Button", true, false).filter(func(b: Button) -> bool:
+		return b.text == "Refine…")
+	_check(in_window.size() == 1, "...and the window it is shown whole in has Refine…")
+	ref_card.free()
 
 	# WHAT WAS SENT IS SHOWN WITH IT
 	var key := References.key_of("character_a", "turnaround")

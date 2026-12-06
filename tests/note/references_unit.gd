@@ -8,9 +8,15 @@ extends "res://tests/unit_case.gd"
 ##   kind stays first; one removed is gone. Each change hands back a new block (CONTROL: the one
 ##   it was made from is as it was).
 ## - AN ID IS THE ENTRY'S FOR GOOD: two made with the same words differ; its words edited keep its id and its pictures' keys.
-## - A BEAT'S PANEL DRAWS ITS PEOPLE AS THEIR SHEETS DO: its picture carries the turnaround of the character it names and the
-##   picture of the place it names, as whole words in any case. CONTROL: a name inside another word ("Wrenfield" for
-##   "Wren") and a beat named by another beat bring nothing; a named entry with no picture yet brings nothing.
+## - A BEAT'S PANEL DRAWS ITS PEOPLE AS THEIR SHEETS DO: its picture is painted after the turnaround of the character it names
+##   and the picture of the place it names, as whole words in any case. CONTROL: a name inside another word ("Wrenfield" for
+##   "Wren") and a beat named by another beat bring nothing.
+## - A CHARACTER IS THE SAME IN EVERY SHEET: its faces and mouths are painted after its turnaround, which waits on nothing of
+##   its own (CONTROL: a place naming no one waits on nothing).
+## - A BEAT'S TITLE CARRIES NO NUMBER OF ITS OWN, shown or told: its place numbers it (CONTROL: a number that is part of a name,
+##   and any other kind's title, kept).
+## - A LOOK IS PAINTED ALONE: its sample carries no sheet of whoever its words name (CONTROL: a thing naming the same carries
+##   it).
 ## - A CHARACTER ASKS FOR A TURNAROUND, FACES AND MOUTHS, each a model sheet; a beat for a panel.
 ## - WHAT AN AGENT IS TOLD: every entry's kind, title and words, the beats numbered in order, and the pictures found.
 ##
@@ -60,19 +66,39 @@ func _init() -> void:
 		== References.key_of("character_1", "turnaround"), "words edited keep the id and the pictures' keys")
 
 	# NAMES
-	var painted := {References.key_of("character_1", "turnaround"): "/pics/wren.png",
-		References.key_of("place_1", "wide"): "/pics/mill.png"}
-	var pic := func(k: String) -> String: return String(painted.get(k, ""))
-	var panel: Dictionary = References.pictures_of(block, References.entry(block, "beat_1"), pic)[0]
-	_check(panel["with"] == ["/pics/wren.png", "/pics/mill.png"] and String(panel["placement"]) == "panel",
-		"a beat's panel carries the sheets of who and where it names: %s" % [panel["with"]])
-	var split: Dictionary = References.pictures_of(block, References.entry(block, "beat_2"), pic)[0]
-	_check(split["with"] == ["/pics/wren.png"],
-		"a name in any case is found, one inside another word is not: %s" % [split["with"]])
+	var wren_sheet := References.key_of("character_1", "turnaround")
+	var mill_sheet := References.key_of("place_1", "wide")
+	var panel: Dictionary = References.pictures_of(block, References.entry(block, "beat_1"))[0]
+	_check(panel["after"] == [wren_sheet, mill_sheet] and String(panel["placement"]) == "panel",
+		"a beat's panel is painted after the sheets of who and where it names: %s" % [panel["after"]])
+	var split: Dictionary = References.pictures_of(block, References.entry(block, "beat_2"))[0]
+	_check(split["after"] == [wren_sheet],
+		"a name in any case is found, one inside another word is not: %s" % [split["after"]])
 	var named := References.named_in(block, {"id": "x", "title": "", "text": "after Arrival"})
 	_check(named.is_empty(), "CONTROL: a beat named by another brings nothing")
-	var bare: Dictionary = References.pictures_of(block, References.entry(block, "beat_1"))[0]
-	_check((bare["with"] as Array).is_empty(), "CONTROL: with no pictures found, a panel carries none")
+
+	# ONE CHARACTER IN EVERY SHEET
+	var sheets := References.pictures_of(block, References.entry(block, "character_1"))
+	_check((sheets[0]["after"] as Array).is_empty() and sheets.slice(1).all(func(p: Dictionary) -> bool:
+		return p["after"] == [wren_sheet]), "a character's faces and mouths are painted after its turnaround, which waits on "
+		+ "nothing: %s" % [sheets.map(func(p: Dictionary) -> Array: return p["after"])])
+	var place: Dictionary = References.pictures_of(block, References.entry(block, "place_1"))[0]
+	_check((place["after"] as Array).is_empty(), "CONTROL: a place naming no one waits on nothing: %s" % [place["after"]])
+	_check(References.title_of({"kind": "beat", "title": "2. Two Barrels"}) == "Two Barrels"
+		and References.title_of({"kind": "beat", "title": "3) Karma's Roll"}) == "Karma's Roll",
+		"a beat's title carries no number of its own")
+	_check(References.title_of({"kind": "beat", "title": "1984 Arrives"}) == "1984 Arrives"
+		and References.title_of({"kind": "place", "title": "7. Dials"}) == "7. Dials",
+		"CONTROL: a number that is part of a name, and any other kind's title, are kept")
+	var said_beat := References.text_of({"entries": [{"id": "beat_n", "kind": "beat", "title": "1. Down the Lane", "text": "x"}]})
+	_check(said_beat.contains("Beat 1: Down the Lane"), "...and none is told: %s" % said_beat.get_slice("\n", 0))
+	var look: Dictionary = References.pictures_of(block, {"id": "look_1", "kind": "look", "title": "Ink",
+		"text": "Hard black ink, the way Wren is lit."})[0]
+	var thing: Dictionary = References.pictures_of(block, {"id": "thing_1", "kind": "thing", "title": "Sack",
+		"text": "The sack Wren carries."})[0]
+	_check((look["after"] as Array).is_empty() and String(look["view"]) == "sample" and thing["after"] == [wren_sheet],
+		"a look's sample waits on no sheet of whoever it names; CONTROL: a thing naming the same waits on it: %s, %s"
+			% [look["after"], thing["after"]])
 
 	# VIEWS
 	var views := References.pictures_of(block, References.entry(block, "character_1"))
@@ -81,7 +107,8 @@ func _init() -> void:
 		"a character asks for a turnaround, faces and mouths, each a model sheet with its words")
 
 	# WHAT AN AGENT IS TOLD
-	var told := References.text_of(block, pic)
+	var painted := {wren_sheet: "/pics/wren.png", mill_sheet: "/pics/mill.png"}
+	var told := References.text_of(block, func(k: String) -> String: return String(painted.get(k, "")))
 	_check(told.contains("Character: Wren") and told.contains("Beat 1: Arrival") and told.contains("Beat 2: The sack splits")
 		and told.contains("Turnaround: /pics/wren.png") and not told.contains("Unknown"),
 		"an agent is told each entry, the beats numbered, and the pictures found")

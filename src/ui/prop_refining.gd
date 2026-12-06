@@ -45,6 +45,12 @@ static func finish(name: String, got: Dictionary) -> void:
 			"error": String(got.get("error", "nothing came of it"))}
 
 
+## The refining of [param name] ended with nothing to show (a turn that only talked: its conversation says what came of it):
+## forgotten.
+static func done(name: String) -> void:
+	_on.erase(_now(name))
+
+
 ## How the refining of [param name] stands, {} for none.
 static func of(name: String) -> Dictionary:
 	return (_on.get(_now(name), {}) as Dictionary).duplicate()

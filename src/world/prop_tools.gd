@@ -1,0 +1,130 @@
+extends AgentToolset
+class_name PropTools
+
+## PropTools - what a designer can do to one prop while it works on it with the author ([WriterChat], [PropDesign]): read its
+## text, change a part of it, write it whole (the text's own tools, [TextTools]) and RENDER it - the text as it stands built,
+## photographed from three sides (as its scene dresses it, where it stands in one: [method PropStudio.views]) and measured
+## ([method PropStudio.adrift]), told what its scene works on it that the text lacks. Standing in a scene that places things, it
+## also LOOKS AT THE SCENE, measured and pictured, and PLACES the prop and the scene's other things there ([method
+## LibraryVersions.apply_places]), which makes no version. The designer sees what it built before it says it is done.
+## Served as tools ([AgentTools]); what the designer reads of them is rules/table/prop_refiner.yaml's.
+
+const RULES := "table/prop_refiner"
+const TOOLS := {
+	"render": {"writes": "draft", "by": "_render"},
+	"scene": {"writes": "nothing", "by": "_scene", "when": "_in_scene"},
+	"place": {"args": {"place": {"type": "object"}, "places": {"type": "object"}}, "writes": "scene", "by": "_place",
+		"when": "_in_scene"},
+}
+
+## The text's own tools: read, edit, write.
+var text: TextTools
+## The prop's name, and the folder its renders are kept in.
+var name := ""
+var dir := ""
+## The scene it stands in now ([method PropSection.scene_of]): `func() -> Dictionary`, {} for none.
+var scene: Callable
+## The thing its text began from (its scale kept where the text leaves it out): `func() -> Dictionary`.
+var was: Callable
+## Things placed: `func(moved: Dictionary)`, each by its name.
+var placed: Callable
+
+
+func instructions() -> String:
+	return text.instructions() + " " + say("instructions", {"in_scene": _in_scene()})
+
+
+func _beside_tools() -> Object:
+	return text
+
+
+func _scene_now() -> Dictionary:
+	var got: Variant = scene.call() if scene.is_valid() else {}
+	return got if got is Dictionary else {}
+
+
+## Whether it stands in a scene that places things: `scene` and `place` are offered.
+func _in_scene() -> bool:
+	return _live(_scene_now(), "place")
+
+
+## Whether [param sc]'s [param key] is a Callable that can still be called.
+static func _live(sc: Dictionary, key: String) -> bool:
+	return sc.get(key) is Callable and (sc[key] as Callable).is_valid()
+
+
+func _render() -> Dictionary:
+	var raw: Variant = text.read_text.call() if text.read_text.is_valid() else null
+	if raw == null:
+		return {"error": reply("closed")}
+	var a := LibraryVersions.answered(String(raw), was.call() if was.is_valid() else {})
+	if a.has("error"):
+		return {"error": reply("unbuilt", {"why": String(a["error"])})}
+	var t: Dictionary = (a["thing"] as Dictionary).duplicate(true)
+	t["name"] = name
+	var made := ThingLibrary.sanitized({"name": name, "thing": t, "materials": a["materials"]})
+	if made.is_empty():
+		return {"error": reply("empty")}
+	var sc := _scene_now()
+	var lacks: PackedStringArray = (sc["lacks"] as Callable).call(made["thing"]) if _live(sc, "lacks") else PackedStringArray()
+	var wears := String(sc.get("wears", ""))
+	var needs := String(sc.get("needs", ""))
+	var words := {"has_wears": not wears.is_empty(), "wears": wears, "has_needs": not needs.is_empty(), "needs": needs,
+		"has_lacks": not lacks.is_empty(), "lacks": ", ".join(lacks), "has_adrift": false, "adrift": ""}
+	if not PropStudio.can_see():
+		return {"text": reply("unseen", words)}
+	var h := String(made["hash"])
+	var pics: Array = await (sc["views"] as Callable).call(made["thing"], made["materials"], h, dir.path_join("draft")) \
+		if _live(sc, "views") else await PropStudio.views(made["thing"], made["materials"], h, dir.path_join("draft"))
+	var adrift := await PropStudio.adrift(made["thing"], made["materials"], h)
+	words["has_adrift"] = not adrift.is_empty()
+	words["adrift"] = "\n".join(PackedStringArray(Array(adrift).map(func(l: String) -> String: return "- " + l)))
+	return {"text": reply("pictured", words), "images": _images(pics)}
+
+
+func _scene() -> Dictionary:
+	var sc := _scene_now()
+	if not _live(sc, "look"):
+		return {"error": reply("no_scene")}
+	var seen: Dictionary = await (sc["look"] as Callable).call(dir.path_join("scene"))
+	var fields := PackedStringArray()
+	for k: Variant in (sc.get("fields", {}) as Dictionary):
+		var f := Types.resolve(sc["fields"][k] as Dictionary)
+		fields.append("- \"%s\": %s (from %s to %s)" % [k, String(f["blurb"]), str(f["min"]), str(f["max"])])
+	var roles := say("roles", {"roles": (sc.get("roles", []) as Array).map(func(r: Dictionary) -> Dictionary:
+		return {"role": String(r["role"]), "label": String(r["label"]), "this": String(r["role"]) == String(sc.get("role", "")),
+			"now": JSON.stringify(r.get("now", {}))})})
+	var views: Array = seen.get("views", []) if seen.get("views") is Array else []
+	var needs := String(sc.get("needs", ""))
+	return {"text": reply("seen", {"pictured": not views.is_empty(), "report": String(seen.get("report", "")),
+		"now": JSON.stringify(sc.get("now", {})), "roles": roles, "fields": "\n".join(fields), "has_needs": not needs.is_empty(),
+		"needs": needs}), "images": _images(views)}
+
+
+func _place(args: Dictionary) -> Dictionary:
+	var sc := _scene_now()
+	if not _live(sc, "place"):
+		return {"error": reply("no_scene")}
+	var asked := {}
+	for k: String in ["place", "places"]:
+		if args.get(k) is Dictionary:
+			asked[k] = args[k]
+	var got := LibraryVersions.apply_places(JSON.stringify(asked), sc)
+	if got.has("error"):
+		return {"error": reply("unplaced", {"why": String(got["error"])})}
+	var moved: Dictionary = got.get("moved", {})
+	if moved.is_empty():
+		return {"error": reply("nowhere")}
+	if placed.is_valid():
+		placed.call(moved)
+	return {"text": reply("placed", {"placed": ", ".join(PackedStringArray(moved.keys()))})}
+
+
+## The pictures at [param paths] as the designer is shown them.
+static func _images(paths: Array) -> Array:
+	var out: Array = []
+	for p: Variant in paths:
+		var img := Image.load_from_file(String(p))
+		if img != null:
+			out.append(img)
+	return out

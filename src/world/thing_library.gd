@@ -1,18 +1,20 @@
 extends RefCounted
 class_name ThingLibrary
 
-## ThingLibrary - props kept to stand on any table (next/library.md): the library's `things` shelf ([Library]), one file per
-## prop, `<slug>.json`: `{name, line, thing, materials, hash}`. A prop is kept by a person's choice, never automatically, and is
-## the thing alone - its parts, its scale and the materials they use - never where it stood on the table it came from, its
-## group or why it was there ([constant OWN]).
+## ThingLibrary - props kept to stand on any table (next/library.md): the library's `things` shelf ([Library]), one folder per
+## prop, `<slug>/`, its versions kept as every kind's are ([KeptVersions], `versions.json`): `{name, line, aka, draft, versions:
+## [{prop: {thing, materials}, note, by, at, name, line}], used}`. Read ([method read_file]), a prop is `{name, line, thing,
+## materials, hash, aka, draft, versions, at}`. A prop is kept by a person's choice, never automatically, and is the thing alone -
+## its parts, its scale and the materials they use - never where it stood on the table it came from, its group or why it was
+## there ([constant OWN]).
 ##
-## A prop refined is still one prop: its file keeps every version (`versions`, oldest first, [method versions]) and which of them
-## is used (`at`), and its own `thing`, `materials` and `hash` are that one's ([method use_version]). A new version is added
+## A prop refined is still one prop: its folder keeps every version (oldest first, [method versions]) and which of them is used
+## (`at` as it is read), and its `thing`, `materials` and `hash` are that one's ([method use_version]). A new version is added
 ## beside the rest and used only when a person says so ([method add_version]); none is ever taken away. It is found as kept by
 ## the hash of any of its versions ([method kept_as], [method hashes_of]), so the prop it was kept from is never kept again.
 ##
-## A DRAFT IS NOT KEPT: a prop refined, or chosen to play a part, before a person keeps it holds its versions in a file of its own
-## here (`draft`), found by its hash and its name as a kept one is, but never listed as kept, searched or offered to an agent
+## A DRAFT IS NOT KEPT: a prop refined, or chosen to play a part, before a person keeps it holds its versions in a folder of its
+## own here (`draft`), found by its hash and its name as a kept one is, but never listed as kept, searched or offered to an agent
 ## ([method names], [method search]) until a person keeps it ([method mark_kept]).
 ##
 ## A VERSION MAY CARRY A NAME AND A LINE of its own (an agent's refinement that made it something else, or a person's naming it),
@@ -36,10 +38,12 @@ const LINE_MOST := 200
 const NOTE_MOST := 2000
 ## The ending of a prop handed on as a file ([method export_to]).
 const EXPORT := ".prop.json"
+## The field a version keeps the prop under in its folder's [KeptVersions]: `{thing, materials}`, the thing without its name.
+const PROP := "prop"
 
-## The shelf: a prop a file, answering to every name it had (`aka`) too ([Library]). Each entry is read once for each time its
-## file changes ([method _copy_held]); the listing is held and shared.
-static var shelf := Library.new(SHELF, _copy_held).known_by("aka", 0)
+## The shelf: a prop a folder of its versions, answering to every name it had (`aka`) too ([Library]). Each entry is read once
+## for each time its file changes ([method _copy_held]); the listing is held and shared.
+static var shelf := Library.new(SHELF, _copy_held, PackedStringArray(), KeptVersions.FILE).known_by("aka", 0)
 
 
 ## The shelf's folder, absolute.
@@ -113,13 +117,33 @@ static func keep(thing: Dictionary, materials: Dictionary, line := "", draft := 
 
 
 static func _write(e: Dictionary) -> String:
-	return shelf.write(String(e["name"]), e)
+	return shelf.write(String(e["name"]), _kept(e))
 
 
-## The entry at [param path] as [method read_file] reads it, read once for each time the file changes ([method Files.held]): a
-## copy, the caller's own.
+## Entry [param e] (one [method read_file] reads, or [method entry_of] makes) as its folder keeps it ([KeptVersions]): every
+## version's thing without its name, its own name and line only where it has them.
+static func _kept(e: Dictionary) -> Dictionary:
+	var out := {"name": String(e["name"]), "line": String(e.get("line", "")),
+		"aka": (e["aka"] as Array).duplicate() if e.get("aka") is Array else [], "versions": [], "used": maxi(used_of(e), 0)}
+	if e.get("draft") == true:
+		out["draft"] = true
+	for v: Variant in versions_of(e):
+		var vd: Dictionary = v
+		var thing: Dictionary = (vd["thing"] as Dictionary).duplicate(true)
+		thing.erase("name")
+		var kept := {PROP: {"thing": thing, "materials": (vd["materials"] as Dictionary).duplicate(true)}, "note": vd["note"],
+			"by": vd["by"], "at": vd["made"]}
+		for k: String in ["name", "line"]:
+			if not String(vd[k]).is_empty():
+				kept[k] = vd[k]
+		(out["versions"] as Array).append(kept)
+	return out
+
+
+## The prop kept in the folder at [param path] as [method read_file] reads it, read once for each time its file changes ([method
+## Files.held]): a copy, the caller's own.
 static func _copy_held(path: String) -> Dictionary:
-	var e: Variant = Files.held(path, read_file)
+	var e: Variant = Files.held(path.path_join(KeptVersions.FILE), read_file)
 	return (e as Dictionary).duplicate(true) if e is Dictionary else {}
 
 
@@ -136,7 +160,6 @@ static func mark_kept(name: String, line := "") -> String:
 		return "%s is not in the library" % name
 	if not bool(e["draft"]):
 		return ""
-	e.erase("file")
 	e.erase("draft")
 	if String(e["line"]).is_empty():
 		e["line"] = line.strip_edges().left(LINE_MOST)
@@ -153,7 +176,7 @@ static func read(name: String) -> Dictionary:
 ## [method Files.held]) and SHARED: for a question that only reads it ([method PropMakes.spec]), never changed. {} where its name
 ## is no file's (a former name is [method read]'s).
 static func held(name: String) -> Dictionary:
-	var e: Variant = Files.held(dir().path_join(Manuscript.slug(name) + ".json"), read_file)
+	var e: Variant = Files.held(shelf.path_of(name).path_join(KeptVersions.FILE), read_file)
 	return e if e is Dictionary else {}
 
 
@@ -172,33 +195,44 @@ static func stamp(name: String) -> String:
 	return "%d of %d %s" % [i, n, String((vs[i] as Dictionary).get("hash", "")) if vs[i] is Dictionary else ""]
 
 
-## The entry in the file at [param path], its fields filled; {} where it is no prop.
+## The prop kept in the folder at [param path] (or its versions' file, [KeptVersions]) as it is read: `{name, line, thing,
+## materials, hash, aka, draft, versions, at}`, each version as [method versions_of] gives it and the prop's thing, materials and
+## hash the one used's; {} where it is no prop.
 static func read_file(path: String) -> Dictionary:
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-	if not (d is Dictionary) or not ((d as Dictionary).get("thing") is Dictionary):
+	var d := KeptVersions.entry(path.get_base_dir() if path.get_file() == KeptVersions.FILE else path)
+	var name := String(d["name"]).strip_edges() if d.get("name") is String else ""
+	if name.is_empty():
 		return {}
-	var e: Dictionary = d
-	var thing: Dictionary = e["thing"]
-	if String(e.get("name", "")).strip_edges().is_empty():
-		e["name"] = String(thing.get("name", "")).strip_edges()
-	if String(e["name"]).is_empty():
+	var vs: Array = []
+	for v: Variant in d.get("versions", []):
+		var p: Variant = (v as Dictionary).get(PROP) if v is Dictionary else null
+		if not (p is Dictionary) or not ((p as Dictionary).get("thing") is Dictionary):
+			continue
+		var vd: Dictionary = v
+		var thing: Dictionary = ((p as Dictionary)["thing"] as Dictionary).duplicate(true)
+		thing["name"] = name
+		var mats: Dictionary = ((p as Dictionary)["materials"] as Dictionary).duplicate(true) \
+			if (p as Dictionary).get("materials") is Dictionary else {}
+		# its hash worked out as it is read, never kept: a version kept under another way of hashing still matches what stands
+		# on a table
+		vs.append({"thing": thing, "materials": mats, "hash": hash_of(thing, mats), "note": _said(vd, "note"),
+			"by": _said(vd, "by"), "made": int(vd["at"]) if (vd.get("at") is float or vd.get("at") is int) else 0,
+			"name": _said(vd, "name").strip_edges(), "line": _said(vd, "line").strip_edges()})
+	if vs.is_empty():
 		return {}
-	thing["name"] = String(e["name"])
-	if not (e.get("materials") is Dictionary):
-		e["materials"] = {}
-	e["line"] = String(e.get("line", "")) if e.get("line") is String else ""
-	e["draft"] = e.get("draft") == true
-	e["aka"] = (e["aka"] as Array).filter(func(a: Variant) -> bool: return a is String and not String(a).strip_edges().is_empty()) \
-		if e.get("aka") is Array else []
-	# worked out again, never trusted: a file kept under another way of hashing still matches what stands on a table - its
-	# versions' too, once as it is read, so [method versions_of] can trust what is held
-	e["hash"] = hash_of(thing, e["materials"])
-	if e.get("versions") is Array:
-		for v: Variant in (e["versions"] as Array):
-			if v is Dictionary and (v as Dictionary).get("thing") is Dictionary:
-				var vm: Dictionary = (v as Dictionary)["materials"] if (v as Dictionary).get("materials") is Dictionary else {}
-				(v as Dictionary)["hash"] = hash_of((v as Dictionary)["thing"], vm)
-	return e
+	var u: Variant = d.get("used")
+	var at := clampi(int(u), 0, vs.size() - 1) if (u is float or u is int) else vs.size() - 1
+	var used: Dictionary = vs[at]
+	var aka: Array = (d["aka"] as Array).filter(func(a: Variant) -> bool: return a is String and not String(a).strip_edges().is_empty()) \
+		if d.get("aka") is Array else []
+	return {"name": name, "line": _said(d, "line"), "thing": (used["thing"] as Dictionary).duplicate(true),
+		"materials": (used["materials"] as Dictionary).duplicate(true), "hash": String(used["hash"]), "aka": aka,
+		"draft": d.get("draft") == true, "versions": vs, "at": at}
+
+
+## Field [param k] of [param d] where it is words, else "".
+static func _said(d: Dictionary, k: String) -> String:
+	return String(d[k]) if d.get(k) is String else ""
 
 
 ## The name of the prop kept or held as a draft whose hash, or one of whose versions' hashes, is [param h] ([method hash_of]), ""
@@ -309,7 +343,6 @@ static func add_version(name: String, thing: Dictionary, materials: Dictionary, 
 	vs.append({"thing": made["thing"], "materials": made["materials"], "hash": String(made["hash"]),
 		"note": note.strip_edges().left(NOTE_MOST),
 		"by": by.left(100), "made": int(Time.get_unix_time_from_system()), "name": to_name, "line": to_line})
-	e.erase("file")
 	e["versions"] = vs
 	e["at"] = at
 	var err := _write(e)
@@ -331,7 +364,6 @@ static func use_version(name: String, i: int) -> String:
 		return "%s has no version %d" % [name, i + 1]
 	var v: Dictionary = vs[i]
 	var was := String(e["name"])
-	e.erase("file")
 	if not String(v["name"]).is_empty() and String(v["name"]) != was and free_for(String(v["name"]), was):
 		_called(e, String(v["name"]))
 	if not String(v["line"]).is_empty():
@@ -342,7 +374,7 @@ static func use_version(name: String, i: int) -> String:
 	e["hash"] = String(v["hash"])
 	e["versions"] = vs
 	e["at"] = i
-	return shelf.rename(was, String(e["name"]), e)
+	return shelf.rename(was, String(e["name"]), _kept(e))
 
 
 ## Entry [param e] called [param to]: its name and the thing's (the shelf keeps the name it had among its former ones, [method
@@ -372,7 +404,6 @@ static func name_version(name: String, i: int, to: String) -> String:
 		if String((v as Dictionary)["name"]).is_empty():
 			(v as Dictionary)["name"] = String(e["name"])
 	(vs[i] as Dictionary)["name"] = named
-	e.erase("file")
 	e["versions"] = vs
 	return _write(e)
 
@@ -394,7 +425,6 @@ static func rename(name: String, new_name: String, line: String) -> String:
 	var was := String(e["name"])
 	if not free_for(to, was):
 		return "another prop is called %s" % to
-	e.erase("file")
 	var vs := versions_of(e)
 	var at := used_of(e)
 	if e.get("versions") is Array and at >= 0:
@@ -404,7 +434,7 @@ static func rename(name: String, new_name: String, line: String) -> String:
 	if to != was:
 		_called(e, to)
 	e["line"] = line.strip_edges().left(LINE_MOST)
-	return shelf.rename(was, to, e)
+	return shelf.rename(was, to, _kept(e))
 
 
 ## [param table] with [param entry] ([method read]) put on it: the thing appended, named so no other thing there has its name, and
@@ -640,10 +670,9 @@ static func export_to(name: String, path: String) -> String:
 	var e := read(name)
 	if e.is_empty():
 		return "%s is not in the library" % name
-	e.erase("file")
 	# handed on as the version used, alone
-	e.erase("versions")
-	e.erase("at")
+	for k: String in ["folder", "versions", "at", "draft"]:
+		e.erase(k)
 	if not Files.write_text(path, JSON.stringify(e, "\t")).is_empty():
 		return "could not write " + path
 	return ""

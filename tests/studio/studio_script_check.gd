@@ -33,8 +33,8 @@ extends SceneTree
 ## - a thing placed: its place made safe (its fields held to their ranges, defaults dropped); the camera moved up moves alone
 ##   with its lens, the tripod staying; brought down, it stays on the tripod's head, never into it (control: 3 cm up, 3 cm off
 ##   it); the microphone moved carries where the sound is heard (control: unplaced, each where the studio stands it); the
-##   scene's report measures the camera on the tripod's head and names what the viewer sees; a refine's answer read as a place,
-##   a prop or both, and its refiner told the scene and the place's fields, asked again only of the place;
+##   scene's report measures the camera on the tripod's head and names what the viewer sees; a refine's answer read as a prop
+##   only where it gives one, and its designer shown the scene and the place's fields, placing things with its tools;
 ## - a thing at rest lies on the side table out of shot: below the viewer's frame by a margin for the chair's sway, and out of the
 ##   flip screen's view (control: the windscreen's top is in shot).
 ##
@@ -191,7 +191,7 @@ func _init() -> void:
 	_check_open(geo)
 	_check_rests()
 	_check_head()
-	_check_places()
+	await _check_places()
 
 	# every act's sound names materials of the hands' sound set (data/sounds/hands.json; an act whose mark names no tool takes its
 	# verb's)
@@ -580,10 +580,9 @@ func _check_places() -> void:
 		((r as Dictionary)["root"] as Node).free()
 	Files.remove_tree(ThingLibrary.dir())
 	Library.root = Library.ROOT
-	_ok(LibraryVersions.place_in("{\"place\": {\"y\": 2}}") == {"y": 2.0}
-		and LibraryVersions.thing_in("{\"place\": {\"y\": 2}}").is_empty()
+	_ok(LibraryVersions.thing_in("{\"place\": {\"y\": 2}}").is_empty()
 		and not LibraryVersions.thing_in("{\"thing\": {\"parts\": [{}]}, \"place\": {}}").is_empty(),
-			"a refine's answer is read as a place, a prop or both")
+			"an answer is read as a prop only where it gives one")
 	# one answer placing the camera and its tripod together, by name
 	var put := {}
 	var fake := {"role": "camera",
@@ -602,22 +601,33 @@ func _check_places() -> void:
 	var stranger := LibraryVersions.apply_places("{\"places\": {\"lamp\": {\"y\": 1}}}", fake)
 	_ok(put.keys() == ["camera"] and (alone["moved"] as Dictionary).size() == 1 and stranger.has("error"),
 		"control: its own place alone moves it alone; a thing the scene has not is refused (%s)" % str(stranger))
+	# the designer looks at the scene and places the camera and its tripod together through its tools
 	Rules.missing.clear()
+	put.clear()
 	var scene := {"now": {"y": 2.0}, "fields": SetPlaces.fields(), "role": "camera", "roles": fake["roles"],
-		"needs": RoleDesign.needs_text("camera"), "place": fake["place"]}
-	var first := LibraryVersions.prompt("a camera", "", {"parts": []}, {}, "set it on the tripod", false, scene,
-		{"report": "THE STUDIO, measured.", "views": []})
-	var again := LibraryVersions.prompt("a camera", "", {"parts": []}, {}, "set it on the tripod", false, scene,
-		{"report": "NOW measured.", "views": []}, {"camera": {"y": 3.0}})
-	_ok(Rules.missing.is_empty() and String(first["prompt"]).contains("PLACE it")
-		and String(first["prompt"]).contains("THE STUDIO, measured.")
-		and String(first["prompt"]).contains("\"scale\"") and String(first["prompt"]).contains("\"tripod\": the tripod")
-			and String(first["prompt"]).contains("{\"places\":")
-		and String(again["prompt"]).contains("You placed, by name") and not String(again["prompt"]).contains("<prop>")
-		and String(first["prompt"]).contains("WHAT THE SCENE WORKS ON IT") and String(first["prompt"]).contains("\"lens\""),
-		"the refiner is told the scene and the place's fields, and asked again only of the place: %s" % ", ".join(Rules.missing))
-	var plain := LibraryVersions.prompt("a camera", "", {"parts": []}, {}, "make it red", false)
-	_ok(not String(plain["prompt"]).contains("PLACE it"), "control: a prop in no scene is told of no place")
+		"needs": RoleDesign.needs_text("camera"), "place": fake["place"], "place_role": fake["place_role"],
+		"look": func(_dir: String) -> Dictionary: return {"report": "THE STUDIO, measured.", "views": []}}
+	var tools := PropTools.new()
+	tools.text = TextTools.new()
+	tools.name = "a camera"
+	tools.scene = func() -> Dictionary: return scene
+	var seen: Dictionary = await tools.call_tool("scene", {})
+	var placed: Dictionary = await tools.call_tool("place", {"place": {"y": 3.0}, "places": {"tripod": {"y": 3.0}}})
+	var info := {"what": "a prop", "name": "a camera", "language": "THE LANGUAGE", "working": false, "in_scene": true}
+	var names := func(t: PropTools) -> Array: return t.list_tools().map(func(d: Dictionary) -> String: return String(d["name"]))
+	var told := String(seen.get("text", ""))
+	_ok(Rules.missing.is_empty() and WriterChat.system_of(info, true, "table/prop_refiner").contains("PLACE it with `place`")
+		and told.contains("THE STUDIO, measured.") and told.contains("\"tripod\": the tripod") and told.contains("\"scale\"")
+		and told.contains("WHAT THE SCENE WORKS ON IT") and told.contains("\"lens\"") and put.has("camera") and put.has("tripod")
+		and String(placed.get("text", "")).contains("tripod") and (names.call(tools) as Array).has("place"),
+		"the designer sees the scene and the place's fields, and places the camera and its tripod together: %s %s"
+			% [", ".join(Rules.missing), str(placed)])
+	var bare := PropTools.new()
+	bare.text = TextTools.new()
+	bare.scene = func() -> Dictionary: return {}
+	_ok(not WriterChat.system_of(info.merged({"in_scene": false}, true), true, "table/prop_refiner").contains("PLACE it")
+		and not (names.call(bare) as Array).has("place") and not (names.call(bare) as Array).has("scene"),
+		"control: a prop in no scene is told of no place, and offered no scene or place")
 
 
 ## How far below the bottom edge of a view from [param eye] toward [param look] (a lens [param vfov] degrees tall) point [param p]

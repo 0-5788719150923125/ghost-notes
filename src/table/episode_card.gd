@@ -514,10 +514,20 @@ class Feed extends EpisodeFeed:
 				out.append(ProjectSettings.globalize_path(episode.file_of("image:card:%d" % k)))
 		return out
 
-	# Every picture its painter made, in the order the episode makes them, each by its row's own name: the picture painted first
-	# that a surface copies, its layers, the cloth, the room, the depth, the backs, the cards' paintings, a game's pictures
+	# Every picture its painter made, in the order the episode makes them, each by its row's own name: its references' sheets
+	# and panels (painted again on the Reference card), the picture painted first that a surface copies, its layers, the cloth,
+	# the room, the depth, the backs, the cards' paintings, a game's pictures
 	func made_pictures() -> Array:
 		var out: Array = []
+		var refs: Dictionary = References.of_episode(episode.dir)["block"]
+		for e: Variant in References.entries(refs):
+			for p: Variant in References.pictures_of(refs, e):
+				var made := Illustrations.path_for(String((p as Dictionary)["key"]))
+				if made.is_empty():
+					continue
+				out.append({"path": ProjectSettings.globalize_path(made), "row": "", "group": "References",
+					"label": "%s: %s" % [References.title_of(e), String((p as Dictionary)["label"])],
+					"again": "Painted for the episode's references. Paint it again, refine it or delete it on the Reference card."})
 		for st: Variant in episode.steps():
 			var step := String(st)
 			if not step.begins_with("image:") or not episode.has(step):
@@ -540,6 +550,9 @@ class Feed extends EpisodeFeed:
 					else String(EpisodeCard.PICTURE_GROUPS.get(String(parts[1]), ""))
 			out.append({"path": ProjectSettings.globalize_path(path), "label": label, "row": step, "group": group})
 		return out
+
+	func paints() -> bool:
+		return not References.entries(References.of_episode(episode.dir)["block"]).is_empty()
 
 	func writer() -> Dictionary:
 		return {"agent": String(card._knobs["writer"]), "model": String(card._knobs["writer_model"]),
@@ -808,6 +821,11 @@ func _note_format() -> String:
 
 
 ## The show's own block: the knobs, and its YouTube title and description.
+## What the block holds where it says nothing ([Defaults]): the knobs, which [method capture] always writes.
+static func note_defaults() -> Dictionary:
+	return KNOBS
+
+
 func capture() -> Dictionary:
 	var t := {}
 	for k: Variant in KNOBS:

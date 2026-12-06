@@ -9,7 +9,8 @@ class_name TurnaroundPainter
 ## The Reference card's character sheets and the Animation format's are painted through it.
 ##
 ## [method paint] starts it and returns at once; it goes on by itself, a frame at a time, while [method working] says so and
-## [method doing] what; [method error_of] says why one stopped. Nothing here runs in a read-only session.
+## [method doing] what, and what the library paints after the turnaround waits for it meanwhile ([method
+## Illustrations.making_ready]); [method error_of] says why one stopped. Nothing here runs in a read-only session.
 
 ## Where each character's guide is kept, by its picture's key.
 const GUIDES := "user://library/carried/guides"
@@ -31,7 +32,8 @@ static func paint(image: Dictionary, name: String, words: String, writer := {}) 
 		return ""
 	_errors.erase(key)
 	_doing[key] = "reading what it carries"
-	_run(image.duplicate(true), name, words, writer)
+	Illustrations.making_ready(key, true)
+	_ready_then_paint(image.duplicate(true), name, words, writer)
 	return ""
 
 
@@ -69,6 +71,12 @@ static func guide_text(kit: Array) -> String:
 	if not kit.is_empty():
 		said += "\n" + Rules.say("cartoon/carried.guide", {"carried": CarriedKit.told(kit)})
 	return said
+
+
+# [method _run], what is painted after the turnaround waiting until it is asked for or has stopped.
+static func _ready_then_paint(image: Dictionary, name: String, words: String, writer: Dictionary) -> void:
+	await _run(image, name, words, writer)
+	Illustrations.making_ready(String(image["key"]), false)
 
 
 static func _run(image: Dictionary, name: String, words: String, writer: Dictionary) -> void:

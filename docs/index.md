@@ -62,6 +62,7 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 - [`citations.gd`](../src/core/citations.gd) **Citations** - a note's sources as a page prints them, found by their shape and never by a list of words
 - [`clock.gd`](../src/core/clock.gd) **Clock** - how the app tells the time
 - [`data_path.gd`](../src/core/data_path.gd) **DataPath** - edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path
+- [`defaults.gd`](../src/core/defaults.gd) **Defaults** - what a note's blocks hold where they say nothing, pinned by version
 - [`facets.gd`](../src/core/facets.gd) **Facets** - what a thing carries beside what it is
 - [`files.gd`](../src/core/files.gd) **Files** - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all
 - [`front_matter.gd`](../src/core/front_matter.gd) **FrontMatter** - YAML frontmatter on a Markdown document, read and (carefully) written
@@ -139,6 +140,7 @@ How things get drawn and how a heavy scene stays interactive: thousands of shape
 - [`shadow_casters.gd`](../src/render/shadow_casters.gd) **ShadowCasters** - what casts a candle's shadow, cut fine enough to be drawn in a paraboloid
 - [`shadow_filter.gd`](../src/render/shadow_filter.gd) **ShadowFilter** - a positional light's shadow, softened by a filter of a set width and never by the light's size
 - [`stage_governor.gd`](../src/render/stage_governor.gd) **StageGovernor** - how often the stage is drawn while a scene is heavy on the app's own thread
+- [`sticker_thumbs.gd`](../src/render/sticker_thumbs.gd) **StickerThumbs** - small pictures of picture files for a card's rows and tiles (a sticker book's drawings and sets on the Dex's shelf, `StickerShelf`, and a game episode's Props card
 - [`studio_look.gd`](../src/render/studio_look.gd) **StudioLook** - how a thing is lit when it is looked at alone
 - [`tonemaps.gd`](../src/render/tonemaps.gd) **Tonemaps** - how a 3D set's light is brought down to what a screen can show
 - [`tri_batch.gd`](../src/render/tri_batch.gd) **TriBatch** - one canvas draw call for thousands of shapes
@@ -323,7 +325,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`panel_deck.gd`](../src/ui/panel_deck.gd) **PanelDeck** - a side panel's cards as a deck
 - [`picture_window.gd`](../src/ui/picture_window.gd) **PictureWindow** - one picture at full size, in a window of its own
 - [`pipeline_card.gd`](../src/ui/pipeline_card.gd) **PipelineCard** - everything agents and tools make for a note, one list in one place
-- [`prop_refine.gd`](../src/ui/prop_refine.gd) **PropRefine** - the 3D view's Refine (`PropViewer`, `PropVersions`), docked into the window it is opened from (`RefineDock`
+- [`prop_refine.gd`](../src/ui/prop_refine.gd) **PropRefine** - a Refine handed to one agent at once, docked into the window it is opened from (`RefineDock`
 - [`prop_refining.gd`](../src/ui/prop_refining.gd) **PropRefining** - every prop an agent is refining now, at once
 - [`prop_section.gd`](../src/ui/prop_section.gd) **PropSection** - the props a presentation sets down, handed to the panel's Props card (`PropsCard`) by whatever shows them
 - [`prop_versions.gd`](../src/ui/prop_versions.gd) **PropVersions** - where a section's props keep their versions and are refined (`PropSection.versions_of`, `PropViewer`)
@@ -392,6 +394,7 @@ What the show is carried on: the `Format` base and its registry, each format ([f
 - [`line_break.gd`](../src/format/line_break.gd) **LineBreak** - where a run of measured words breaks into lines
 - [`page_capture.gd`](../src/format/page_capture.gd) **PageCapture** - a real web page captured as one tall picture, for any format that shows a page from the web
 - [`page_hands.gd`](../src/format/page_hands.gd) **PageHands** - the hands a page is written in, all OFL, bundled under fonts/hands/ (licenses beside them)
+- [`picture_refine.gd`](../src/format/picture_refine.gd) **PictureRefine** - Refine… on a painted picture, for every card that shows pictures (the Pictures card's `IllustrationPanel`, the Reference card)
 - [`reading_follower.gd`](../src/format/reading_follower.gd) **ReadingFollower** - where the voice is in a document, and when each of its words was said
 - [`script_grammar.gd`](../src/format/script_grammar.gd) **ScriptGrammar** - a note's script read on its definition's grammar
 - [`sketches.gd`](../src/format/sketches.gd) **Sketches** - a note's sketches, made
@@ -669,10 +672,12 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`pose_tool.gd`](../src/world/pose_tool.gd) **pose_tool** - a character's key poses made from the command line (`PoseMaker`)
 - [`power_part.gd`](../src/world/power_part.gd) **PowerPart** - the grid a world runs on, over show time
 - [`printer_part.gd`](../src/world/printer_part.gd) **PrinterPart** - a dot-matrix printer over show time
+- [`prop_design.gd`](../src/world/prop_design.gd) **PropDesign** - one kept prop refined with its designer
 - [`prop_makes.gd`](../src/world/prop_makes.gd) **PropMakes** - the parts a scene gives a prop to play (a role
 - [`prop_pictures.gd`](../src/world/prop_pictures.gd) **PropPictures** - the pictures a card shows of props, by the hash of what each is (`ThingLibrary.hash_of`)
 - [`prop_rig.gd`](../src/world/prop_rig.gd) **PropRig** - a built prop's working parts, played by what its scene feeds it
 - [`prop_studio.gd`](../src/world/prop_studio.gd) **PropStudio** - a thing photographed alone, as it is built
+- [`prop_tools.gd`](../src/world/prop_tools.gd) **PropTools** - what a designer can do to one prop while it works on it with the author (`WriterChat`, `PropDesign`)
 - [`props.gd`](../src/world/props.gd) **Props** - things built from a description
 - [`radar_part.gd`](../src/world/radar_part.gd) **RadarPart** - a radar's scope over show time
 - [`read_pace.gd`](../src/world/read_pace.gd) **ReadPace** - a book's pen as it is read (the pen part's `read`, the notebook's)
@@ -714,7 +719,6 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`sticker_library.gd`](../src/world/sticker_library.gd) **StickerLibrary** - what a sticker book draws, kept in the library (`Library`) to be drawn the same on any later night
 - [`sticker_poses.gd`](../src/world/sticker_poses.gd) **StickerPoses** - what a page of a sticker book can ask of the drawings laid on it
 - [`sticker_shelf.gd`](../src/world/sticker_shelf.gd) **StickerShelf** - what a sticker book keeps in the library on the Dex's shelves
-- [`sticker_thumbs.gd`](../src/world/sticker_thumbs.gd) **StickerThumbs** - small pictures of a sticker book's drawings and sets for a card's rows and the Dex's tiles (`StickerShelf`, a game episode's Props card)
 - [`surface_waves.gd`](../src/world/surface_waves.gd) **SurfaceWaves** - a liquid's surface, moved
 - [`surroundings.gd`](../src/world/surroundings.gd) **Surroundings** - what is round a scene
 - [`switch_part.gd`](../src/world/switch_part.gd) **SwitchPart** - a toggle thrown from side to side over show time
@@ -882,9 +886,12 @@ The lifecycle around everything, and the one folder that names every other: main
 - [`deps_panel.gd`](../src/app/deps_panel.gd) **DepsPanel** - the Setup panel above the bottom-right row, behind its ⚙ (Chrome)
 - [`feedback.gd`](../src/app/feedback.gd) **FeedbackConsole** - the authoring feedback channel
 - [`main.gd`](../src/app/main.gd) **main** - the entry point
+- [`note_defaults.gd`](../src/app/note_defaults.gd) **NoteDefaults** - the values the code falls back on where a note says nothing, as a defaults snapshot holds them (`Defaults`)
 - [`note_panel.gd`](../src/app/note_panel.gd) **NotePanel** - a note's own panel
+- [`note_rewrite.gd`](../src/app/note_rewrite.gd) **NoteRewrite** - a note written once as a note keeps it now
 - [`notes_list.gd`](../src/app/notes_list.gd) **NotesList** - where Ghost Notes opens
 - [`phone_shell.gd`](../src/app/phone_shell.gd) **PhoneShell** - Ghost Notes on a phone
+- [`prop_rewrite.gd`](../src/app/prop_rewrite.gd) **PropRewrite** - the prop library written once as it keeps props now
 - [`provision_badge.gd`](../src/app/provision_badge.gd) **provision_badge** - a small notice at the top of the frame while ghost installs or updates its own dependencies, in every mode
 - [`showcase.gd`](../src/app/showcase.gd) **Showcase** - the README's animation, recorded from the real app
 - [`showcase_recorder.gd`](../src/app/showcase_recorder.gd) **ShowcaseRecorder** - the README's recording, inside the second ghost that `Showcase` starts under Movie Maker with `--showcase <work>`

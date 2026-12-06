@@ -2,9 +2,13 @@
 # given beside it) before the episode is planned (TableProducer._make_references, References): kept in the episode, shown on the
 # note's Reference card, and told to every agent after it (show.yaml `references`).
 #
-# The code gives {{kinds}} (each kind's key, then what it is) and {{kept}} (the entries the author locked, kept as they are; empty
-# for none). Only what the brief or the direction names is written: nothing invented, so no character, place or scene is made
-# that was never asked for.
+# The code gives {{kinds}} (each kind's key, then what it is), {{kept}} (the entries the author locked, kept as they are; empty
+# for none) and {{shown}} (how many pictures of the look the author attached on the Pictures card, each labeled `style_picture`;
+# 0 for none). Only what the brief or the direction names is written: nothing invented, so no character, place or scene is made
+# that was never asked for. The pictures go to this writer alone: every agent after works from the words written here.
+
+# What each attached picture of the look is labeled ({{n}} its number).
+style_picture: "The look the author wants, picture {{n}}"
 prompt:
   - >-
       Write this episode's REFERENCES: the characters, places and things it is made with, each as the painters will draw it and
@@ -14,8 +18,18 @@ prompt:
   - "THE KINDS (the key, then what it is):\n{{kinds}}"
   - >-
       A character is written as it looks - its build, face, hair, clothes, colors, what it carries and its manner - in the brief's
-      own words where it gives them. A place is what is there, its light and where people stand. A beat is a moment of this
-      episode's story, in the order it is told, and is written only where the direction sets out what happens.
+      own words where it gives them. A place is what is there, its light and where people stand. The show's look, where the brief
+      sets one, is one entry of the look kind: how every picture is drawn - its line, light and color, what is left out - and it
+      names no character, place or thing. A beat is a moment of this episode's story, in the order it is told, and is written only
+      where the direction sets out what happens; its title is its name alone, unnumbered, since its place in the order numbers
+      it.
+  - when: shown
+    say: >-
+      THE LOOK, SHOWN: the author attached {{shown}} pictures of the look they want every picture of the show drawn in, which say
+      it better than words can. Write the look entry from them: how they are drawn - the line, the light and shadow, the color,
+      the texture, what is left out - in words a painter can follow without seeing them, and never what they show. Where the
+      brief's words on the look and these pictures disagree, the pictures win. Nothing they show is a character, place or thing
+      of this show.
   - when: kept
     say: "KEPT AS THEY ARE (the author locked these: they stay as written, and are not written again):\n{{kept}}"
   - >-

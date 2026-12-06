@@ -20,7 +20,8 @@ class_name PanelDeck
 ##
 ## A view at the end stays there: what grows while the view is at the end of the scroll keeps it at the
 ## end ([method _on_length]), and a turn of the wheel lets go. A panel that fits is at its end only
-## trivially, so it follows its last card alone.
+## trivially, so it follows its last card alone. A card in view above the last one growing is what is
+## being read: the view stays on it, never carried to the end away from it.
 
 ## How much of each bar in a pile shows, at most: a title's whole line, the foot of the bar under the next one's.
 const PEEK := 21.0
@@ -50,6 +51,7 @@ var _at_end := true                 # whether the view stands at the end of what
 var _end := 0.0                     # the furthest it could scroll, at the last look
 var _last_id := 0                   # the last card, by id, at the last look: it may have been freed since
 var _last_tall := 0.0               # ...and its height then
+var _talls := {}                    # each card standing, by id, -> its height at the last look
 
 
 ## Over [param scroll], whose content holds [param body]; [param room] says the most the scroll view can be, however much is
@@ -283,7 +285,8 @@ func _on_length() -> void:
 	var had := _end
 	_end = end
 	var grew := _last_grew()
-	if _at_end and end > had and not _moving() and (had > 0.0 or grew):
+	var read := _read_grew()
+	if _at_end and end > had and not _moving() and not read and (had > 0.0 or grew):
 		# not here: this is the middle of the scroll's own layout, which takes no further request to lay out
 		_go_to_end.call_deferred()
 	else:
@@ -306,6 +309,25 @@ func _last_grew() -> bool:
 	var grew := last.get_instance_id() == _last_id and tall > _last_tall
 	_last_id = last.get_instance_id()
 	_last_tall = tall
+	return grew
+
+
+## Whether a card above the last one, some of it in view between the piles at its height before, is taller than at the last
+## look: what is being read grew, so the view stays on it rather than following the end away from it.
+func _read_grew() -> bool:
+	var shown := cards()
+	var talls := {}
+	var grew := false
+	for i in shown.size():
+		var card: Card = shown[i]
+		var id := card.get_instance_id()
+		var tall := card.get_combined_minimum_size().y
+		talls[id] = tall
+		if i == shown.size() - 1 or not _talls.has(id) or tall <= float(_talls[id]):
+			continue
+		var top := _natural(card)
+		grew = grew or (top + float(_talls[id]) > _above and top < _below)
+	_talls = talls
 	return grew
 
 

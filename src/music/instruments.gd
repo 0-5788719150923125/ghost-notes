@@ -7,23 +7,30 @@ class_name Instruments
 ## never strangers. No samples: every sound is oscillators, noise and filters.
 ##
 ## `parts` says which parts of a song a row suits ([constant SongParts.PARTS]); a part is offered those rows. `styles`
-## are the kinds of song it belongs to: a roll favors the rows sharing one with the drums' pattern ([SongParts]).
+## are the kinds of song it belongs to: a roll favors the rows sharing one with the drums' pattern ([SongParts]). A kit's
+## `hits` are what it strikes: it plays a drum pattern only where it has every hit the pattern does ([method plays]).
+
+## What each kind of kit strikes (the music host's hits): a drummer's kit, a hand drum, a washboard.
+const DRUM_HITS := ["kick", "snare", "ghost", "hat", "open_hat", "clap", "tom_hi", "tom_mid", "tom_lo", "crash", "ride", "rim",
+	"shaker"]
+const HAND_HITS := ["frame", "frame_rim", "rattle"]
+const BOARD_HITS := ["scrape", "scrape_up", "tap", "knock"]
 
 const ROWS := {
 	# drums
-	"kit_808": {"label": "808 kit", "method": "kit", "parts": ["drums"], "styles": ["hiphop", "pop", "funk"],
+	"kit_808": {"label": "808 kit", "method": "kit", "parts": ["drums"], "hits": DRUM_HITS, "styles": ["hiphop", "pop", "funk"],
 		"blurb": "The drum machine hip hop grew up on: a long booming kick, a soft snare, ticking hats.",
 		"params": {"kick": {"pitch": 46.0, "sweep": 2.4, "decay": 0.55, "click": 0.15, "drive": 0.3},
 			"snare": {"tone": 180.0, "body": 0.06, "decay": 0.16, "snap": 0.9, "tone_mix": 0.6},
 			"hat": {"decay": 0.035, "open": 0.25, "metal": 0.7}, "clap": {"tone": 1000.0, "decay": 0.18}, "tom": {"tune": 0.9}},
 		"vary": {"kick.pitch": [42.0, 52.0], "kick.decay": [0.4, 0.7], "snare.tone": [165.0, 205.0], "hat.decay": [0.025, 0.05]}},
-	"kit_909": {"label": "909 kit", "method": "kit", "parts": ["drums"], "styles": ["edm", "funk"],
+	"kit_909": {"label": "909 kit", "method": "kit", "parts": ["drums"], "hits": DRUM_HITS, "styles": ["edm", "funk"],
 		"blurb": "House and techno's machine: a punchy kick with a click, a bright snare, crisp hats.",
 		"params": {"kick": {"pitch": 52.0, "sweep": 2.0, "decay": 0.35, "click": 0.45, "drive": 0.35},
 			"snare": {"tone": 200.0, "body": 0.05, "decay": 0.2, "snap": 1.1, "tone_mix": 0.4},
 			"hat": {"decay": 0.045, "open": 0.3, "metal": 0.5}, "clap": {"tone": 1200.0, "decay": 0.15}, "tom": {"tune": 1.0}},
 		"vary": {"kick.pitch": [48.0, 56.0], "kick.click": [0.3, 0.6], "snare.decay": [0.15, 0.25], "hat.metal": [0.3, 0.7]}},
-	"kit_band": {"label": "Band kit", "method": "kit", "parts": ["drums"],
+	"kit_band": {"label": "Band kit", "method": "kit", "parts": ["drums"], "hits": DRUM_HITS,
 		"styles": ["rock", "pop", "funk", "blues", "folk", "ballad", "jazz", "latin", "reggae"],
 		"blurb": "A drummer's kit, played close: a tight kick, a cracking snare with its wires, toms and cymbals.",
 		"params": {"kick": {"pitch": 58.0, "sweep": 1.3, "decay": 0.28, "click": 0.6, "drive": 0.2},
@@ -31,7 +38,7 @@ const ROWS := {
 			"hat": {"decay": 0.055, "open": 0.35, "metal": 0.4}, "crash": {"decay": 1.6}, "ride": {"decay": 1.0},
 				"tom": {"tune": 1.05}},
 		"vary": {"kick.pitch": [54.0, 64.0], "snare.tone": [190.0, 230.0], "snare.decay": [0.18, 0.28], "tom.tune": [0.9, 1.15]}},
-	"kit_rock": {"label": "Rock kit", "method": "kit", "parts": ["drums"], "styles": ["rock", "blues"],
+	"kit_rock": {"label": "Rock kit", "method": "kit", "parts": ["drums"], "hits": DRUM_HITS, "styles": ["rock", "blues"],
 		"blurb": "A big kit in a big room: a deep kick, a fat snare ringing out, long crashes.",
 		"params": {"kick": {"pitch": 50.0, "sweep": 1.5, "decay": 0.4, "click": 0.5, "drive": 0.3},
 			"snare": {"tone": 175.0, "body": 0.07, "decay": 0.3, "snap": 1.2, "tone_mix": 0.65, "low": 1200.0, "high": 8000.0,
@@ -39,14 +46,14 @@ const ROWS := {
 			"hat": {"decay": 0.06, "open": 0.4, "metal": 0.45}, "crash": {"decay": 2.0}, "ride": {"decay": 1.3},
 				"tom": {"tune": 0.9}},
 		"vary": {"kick.pitch": [46.0, 56.0], "snare.tone": [160.0, 190.0], "snare.decay": [0.25, 0.36]}},
-	"kit_edm": {"label": "Festival kit", "method": "kit", "parts": ["drums"], "styles": ["edm", "pop"],
+	"kit_edm": {"label": "Festival kit", "method": "kit", "parts": ["drums"], "hits": DRUM_HITS, "styles": ["edm", "pop"],
 		"blurb": "A kick driven hard enough to fill a field, a wide clap, bright hats: big-room dance music.",
 		"params": {"kick": {"pitch": 48.0, "sweep": 2.6, "decay": 0.45, "click": 0.5, "drive": 0.75},
 			"snare": {"tone": 200.0, "body": 0.04, "decay": 0.18, "snap": 1.2, "tone_mix": 0.35},
 			"hat": {"decay": 0.04, "open": 0.32, "metal": 0.55}, "clap": {"tone": 1100.0, "decay": 0.26, "spread": 0.014},
 			"crash": {"decay": 1.8}, "tom": {"tune": 1.0}},
 		"vary": {"kick.pitch": [44.0, 54.0], "kick.drive": [0.6, 0.9], "clap.decay": [0.2, 0.32]}},
-	"kit_trap": {"label": "Trap kit", "method": "kit", "parts": ["drums"], "styles": ["hiphop"],
+	"kit_trap": {"label": "Trap kit", "method": "kit", "parts": ["drums"], "hits": DRUM_HITS, "styles": ["hiphop"],
 		"blurb": "A kick that booms like an 808 bass, a short snappy clap, tight sizzling hats.",
 		"params": {"kick": {"pitch": 44.0, "sweep": 2.2, "decay": 0.85, "click": 0.2, "drive": 0.5},
 			"snare": {"tone": 230.0, "body": 0.04, "decay": 0.12, "snap": 1.4, "tone_mix": 0.3},
@@ -54,10 +61,17 @@ const ROWS := {
 				"clap": {"tone": 1400.0, "decay": 0.12, "spread": 0.009},
 			"tom": {"tune": 1.1}},
 		"vary": {"kick.pitch": [40.0, 50.0], "kick.decay": [0.7, 1.0], "hat.decay": [0.015, 0.03]}},
-	"frame_drum": {"label": "Hand drum", "method": "kit", "parts": ["drums"], "styles": ["ambient", "folk"],
+	"frame_drum": {"label": "Hand drum", "method": "kit", "parts": ["drums"], "hits": HAND_HITS,
+		"styles": ["ambient", "folk"],
 		"blurb": "A frame drum's skin struck with a soft beater, a lighter stroke near its rim, and a gourd rattle of seeds.",
 		"params": {"frame": {"pitch": 72.0, "decay": 0.55, "soft": 0.7}, "rattle": {"decay": 0.09}},
 		"vary": {"frame.pitch": [62.0, 84.0], "frame.decay": [0.42, 0.7], "frame.soft": [0.55, 0.85]}},
+	"washboard": {"label": "Washboard", "method": "kit", "parts": ["drums"], "hits": BOARD_HITS, "styles": ["folk", "blues"],
+		"blurb": "A corrugated metal board played with thimbles: scraped down and up across its ridges, tapped, knocked on its wooden frame. Jug band, skiffle, zydeco.",
+		"params": {"board": {"tune": 900.0, "metal": 0.6, "spacing": 0.006, "speed": 1.2, "stroke": 0.07, "ring": 0.08,
+			"thimbles": 3, "grit": 0.25}},
+		"vary": {"board.tune": [760.0, 1100.0], "board.metal": [0.45, 0.8], "board.spacing": [0.005, 0.008],
+			"board.speed": [1.0, 1.5], "board.stroke": [0.055, 0.085], "board.ring": [0.06, 0.11], "board.thimbles": [2.0, 4.0]}},
 	# bass
 	"synth_bass": {"label": "Synth bass", "method": "subtractive", "parts": ["bass"], "styles": ["pop", "edm", "funk"],
 		"blurb": "A saw and a square an octave down through a low-pass that opens on each note: a classic synth bass.",
@@ -232,6 +246,13 @@ const ROWS := {
 			"length": 1.0, "hardness": 0.45},
 		"vary": {"length": [0.8, 1.2]}},
 }
+
+
+## Whether instrument [param key] has every hit of [param hits] (a drum pattern's, [method Composer.hits_of]). A row
+## that names no `hits` plays notes, and any pattern of its part.
+static func plays(key: String, hits: Array) -> bool:
+	var own: Array = Registry.field(ROWS, key, "hits", [])
+	return own.is_empty() or hits.all(func(h: Variant) -> bool: return own.has(h))
 
 
 ## The rows a part [param part] may play, in order.

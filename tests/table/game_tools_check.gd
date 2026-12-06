@@ -10,7 +10,8 @@ extends SceneTree
 ## board measured in inches, and a percentile game with no map. No game is named in the code: this test is where the three stand.
 ## The controls are the refused calls. It holds an episode's references ([References]): no step where nobody asked for any; its
 ## own, or those of the episode it was begun from, written before the plan and told to every agent after; each locked one kept as
-## it is and the rest written anew, or, every one locked, kept with nothing asked.
+## it is and the rest written anew, or, every one locked, kept with nothing asked; the pictures of the look the author attached
+## shown to its writer, told to write the look from them (control: none attached, none shown and nothing said of them).
 ##
 ##     timeout 300 godot --headless --path . --script tests/table/game_tools_check.gd
 
@@ -626,6 +627,27 @@ func _references() -> void:
 	p4._make_references()
 	_check(all_locked.has("references") and References.entries(all_locked.references()).size() == 2
 		and p4.error_of("references").is_empty(), "carried with every one locked, they are the episode's as they stand, unasked")
+	var look := ProjectSettings.globalize_path(ROOT.path_join("look.png"))
+	Image.create(8, 8, false, Image.FORMAT_RGBA8).save_png(look)
+	var sent: Array = []
+	for attached: Array in [[], [look]]:
+		Illustrations.use_for_test({"refs_by_kind": {"image": attached}}, true)
+		var writer := TableProducer.new(next, {"title": "S", "brief": "B"})
+		writer.again = [References.STEP]
+		writer._submit_job = func(job: Dictionary) -> String:
+			sent.append(job)
+			return "job"
+		writer._make_references()
+	var unshown: Dictionary = sent[0] if sent.size() == 2 else {}
+	var shown: Dictionary = sent[1] if sent.size() == 2 else {}
+	var images: Array = shown.get("images", [])
+	_check(images.size() == 1 and String((images[0] as Dictionary)["path"]) == look
+		and String(shown.get("prompt", "")).contains("THE LOOK, SHOWN"),
+		"the pictures of the look the author attached are shown to the references' writer, told to write the look from them")
+	_check(not unshown.is_empty() and (unshown.get("images", []) as Array).is_empty()
+		and not String(unshown.get("prompt", "")).contains("THE LOOK, SHOWN"),
+		"CONTROL: none attached, none are shown and nothing is said of them")
+	Illustrations.use_for_test({}, true)
 	EpisodeOwn.allow_writes_for_test("")
 
 

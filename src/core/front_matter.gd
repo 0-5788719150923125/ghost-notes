@@ -26,6 +26,7 @@ class_name FrontMatter
 ## Nothing here touches the scene tree, so [code]tests/note/doc_source_unit.gd[/code] holds all of it headless.
 
 const MiniYaml_ := preload("res://src/core/yaml.gd")
+const Defaults_ := preload("res://src/core/defaults.gd")
 
 ## The one top-level frontmatter key ghost owns. Nothing outside it is ever touched.
 const KEY := "ghost"
@@ -77,8 +78,22 @@ static func split(raw: String) -> Dictionary:
 ## are cut out and parsed, so nothing elsewhere in the frontmatter can reach this. A malformed block of our own
 ## is reported rather than raised, so the panel can say why no voice was restored.
 ##
+## Our own key is read whole: the note's defaults laid under what it writes ([method Defaults.fill]); one naming defaults this
+## build lacks is reported, never read with today's.
+##
 ## Returns [code]{ok, data, error}[/code].
 static func read_block(raw: String, key := KEY) -> Dictionary:
+	var res := _block_as_written(raw, key)
+	if key != KEY or not bool(res.ok):
+		return res
+	var why := Defaults_.fill(res.data as Dictionary)
+	if not why.is_empty():
+		return {"ok": false, "data": {}, "error": why}
+	return res
+
+
+## [param key]'s block as the file writes it, nothing laid under it ([method read_block]).
+static func _block_as_written(raw: String, key: String) -> Dictionary:
 	var parts := split(raw)
 	if not parts.has or String(parts.head).strip_edges().is_empty():
 		return {"ok": true, "data": {}, "error": ""}
@@ -106,7 +121,11 @@ static func read_block(raw: String, key := KEY) -> Dictionary:
 ## Three cases in order: our key is there and its block is replaced in place; the document has frontmatter
 ## without our key and the block is appended; the document has no frontmatter and a fresh one is opened above
 ## the body. A null [param value] removes the key (and changes nothing if it is absent).
+##
+## Our own key is written as a note keeps it ([method kept_value]): only what differs from its defaults.
 static func put_block(raw: String, value: Variant, key := KEY) -> String:
+	if key == KEY:
+		value = kept_value(raw, value)
 	var parts := split(raw)
 	var nl := String(parts.nl)
 	if value == null:
@@ -152,6 +171,25 @@ static func put_block(raw: String, value: Variant, key := KEY) -> String:
 	return prefix + nl.join(out)
 
 
+## [param value], our own key's block for document [param raw], as a note keeps it ([method Defaults.trimmed]): its defaults
+## named by the value, else by the block the document has, else the current ones where the document has no block yet; a note
+## that names none is written as it is. A block with nothing but its defaults line is none (null).
+static func kept_value(raw: String, value: Variant) -> Variant:
+	if not (value is Dictionary):
+		return value
+	var v := value as Dictionary
+	var hash := String(v.get(Defaults_.KEY, ""))
+	if hash.is_empty():
+		var had := _block_as_written(raw, KEY)
+		if bool(had.ok):
+			var was := had.data as Dictionary
+			hash = String(was.get(Defaults_.KEY, "")) if not was.is_empty() else Defaults_.CURRENT
+	if hash.is_empty():
+		return value
+	var out := Defaults_.trimmed(v, hash)
+	return out if out.size() > 1 else null
+
+
 ## Store [param value] in the frontmatter of the file at [param path], on disk, by the four rules at the top.
 ## Returns "" on success and a human-readable reason on failure, in which case the file is untouched.
 static func write_block(path: String, value: Variant, key := KEY) -> String:
@@ -165,6 +203,14 @@ static func write_block(path: String, value: Variant, key := KEY) -> String:
 		return "could not read %s (error %d)" % [path, FileAccess.get_open_error()]
 	var before := fh.get_as_text()
 	fh.close()
+	# A note naming defaults this build lacks is never written: what it leaves out could not be read back.
+	if key == KEY:
+		var had := _block_as_written(before, KEY)
+		var why := Defaults_.missing(had.data as Dictionary) if bool(had.ok) else ""
+		if why.is_empty() and value is Dictionary:
+			why = Defaults_.missing(value as Dictionary)
+		if not why.is_empty():
+			return why
 	# Rules 2 and 3: line surgery on one key, then prove nothing else moved.
 	var after := put_block(before, value, key)
 	if after == before:

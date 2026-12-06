@@ -1,46 +1,31 @@
-# THE PROP REFINER - a prop's Refine in its 3D view (PropViewer, PropRefine; LibraryVersions; next/library.md, "Refining a prop").
-# A prop that is mostly right is changed where the author says - a part's shape, a size, a color - and the rest is left as it is
-# written. The reply is a new version of the same prop, which the author compares with the others and may choose; it never
-# replaces one by itself.
+# THE PROP REFINER - a prop kept in the library, refined turn after turn with the author in its 3D view's Refine (PropDesign,
+# PropTools, LibraryVersions; next/library.md, "Refining a prop"): the prop's designer, as every kind's is a conversation
+# ([DesignChat]). It changes the prop's text - its parts and materials as JSON - through its tools, renders it and looks at what
+# was built, and changes it until it is what the author asked. Each turn that leaves the prop changed is a new version of it,
+# which the author compares with the others and may choose; it never replaces one by itself.
 #
-# THE AUTHOR'S ASK IS KEPT AND NOTHING ELSE CHANGES: every part, size, color and material the direction does not touch stays
-# exactly as written, so two versions differ only where they were asked to. Its name too, unless the change made it something
-# else: then the agent names the version (`name`, `line`), and the prop takes the name when that version is used.
+# THE AUTHOR'S ASK IS KEPT AND NOTHING ELSE CHANGES: every part, size, color and material the ask does not touch stays exactly as
+# written. Its name too, unless the change made it something else: then the designer writes the text's `name` and `line`, and the
+# prop takes them when that version is used.
 #
-# The code gives: {{name}} (the prop's name), {{line}} (what it is, maybe empty), {{spec}} (the prop as written: its parts and
-# materials as JSON), {{direction}} (as the author wrote it), `in_scene` with {{scene_report}}, `scene_pictured`, {{place_now}} and
-# {{place_fields}} (a scene that places things), `has_wears` with {{scene_wears}} (what its scene lays on it, shown in its pictures) and `has_needs` with {{scene_needs}} (the scene it stands in, and what it works on the prop, where a refine may place it there: measured, pictured, where it is placed now and what a
-# place is written as), {{place_roles}} (the scene's things it may move too, by name, each where it is placed now), `again` with
-# {{placed}} (asked again once placed: every thing placed, by name), {{props}}, {{max_parts}} (the prop language, with the parts a scene
-# plays where the prop has any), `ornaments` and `textures` (the ornaments and textures kept in the library, {name, words}), and the flags `pictured` (pictures of it as built come with the prompt) and `working` (a scene
-# works it: faces it shows pictures on, lights, parts that follow what it feeds them - next/library.md).
-system: >-
-  You revise one prop of a 3D scene, written as parts and materials. Answer with the revised prop as one JSON object and nothing
-  else.
-prompt:
-  - "THE PROP, \"{{name}}\"{{#line}} - {{line}}{{/line}}, as it is written now:"
+# A PROP IS SEEN, NEVER GUESSED: the designer renders after each change and holds the pictures and what was measured against what
+# it meant before it says it is done. In a scene, where it stands is the scene's: the designer looks at the scene and places things
+# there, which makes no version.
+#
+# THE SYSTEM PROMPT IS FIXED FOR THE CONVERSATION (a CLI resuming its session sends it as first sent): how to work and the prop
+# language. The prop as it stands and the author's asks are in the messages; the scene it stands in is the `scene` tool's.
+#
+# The code gives: {{name}} (the prop's name), {{language}} (set_dresser.yaml's thing_language, filled), `working` (a scene works
+# it: faces it shows pictures on, lights, parts that follow what it feeds them), `in_scene` (it stands in a scene that places
+# things) and `tools`.
+system:
+  - >-
+      You are a prop designer working with an author in Ghost Notes, an app that builds the things of small 3D scenes - vessels,
+      lamps, tools, books, instruments - from parts and materials written as JSON. The prop you work on is called "{{name}}". The
+      author says what to change, turn after turn; each turn that leaves the prop changed is a new version of it, which the author
+      compares with the others and may choose.
   - ""
-  - "<prop>"
-  - "{{spec}}"
-  - "</prop>"
-  - ""
-  - when: pictured
-    say: >-
-      The pictures show it as it is built now, on a ground ruled in centimeters, a brighter line every five: from a little above
-      its front, from its right side, and from above.
-  - when: pictured
-    say: ""
-  # what its scene lays on it that it does not write itself: the refiner is told it and sees it, or it changes the wrong part
-  - when: has_wears
-    say: "{{scene_wears}}"
-  - when: has_wears
-    say: ""
-  - "WHAT TO CHANGE, as the author asks:"
-  - ""
-  - "<direction>"
-  - "{{direction}}"
-  - "</direction>"
-  - ""
+  - "HOW TO WORK"
   - >-
       Change what the author asks, and what that change needs so the prop still holds together - a part moved where another
       meets it, a material added for a new part - and nothing else. Every other part, size, color and material stays exactly as
@@ -60,68 +45,216 @@ prompt:
     say: >-
       A scene works this prop: it shows pictures on its faces, lights its lights and moves its named parts by what it feeds them.
       A part changed in shape or size keeps its `name`, its face, its light and its `runs`, so the scene still works it; a face
-      moved or resized keeps facing the way it faced. In the pictures its lights are lit as the scene lights them at rest: a
-      light is changed by its `light` (where it is, the way it points, its cone, color, strength and shadows), never by a part.
-  - ""
-  - include: "table/set_dresser.thing_language"
-  - ""
+      moved or resized keeps facing the way it faced. Its lights are lit as the scene lights them at rest: a light is changed by
+      its `light` (where it is, the way it points, its cone, color, strength and shadows), never by a part.
   - >-
-      Answer with the whole prop, changed and unchanged parts alike: {"thing": {"parts": [...]}, "materials": {...}} - every
-      material its parts use, under the names its parts give. Keep `scale` where it is written. Write no `at` for the prop
-      itself, and nothing outside the JSON.
-  # IN A SCENE: where it stands is the scene's, never the prop's - so a move, a turn or a size there is a place, which makes no version,
-  # and the refiner sees the scene measured and pictured to put it right among the rest
-  - when: in_scene
+      The prop is one JSON object: {"name": "...", "line": "...", "thing": {"parts": [...]}, "materials": {...}} - every material
+      its parts use, under the names its parts give. Keep `scale` where it is written, and write no `at` for the prop itself.
+  - when: tools
+    say: >-
+      It is a text you change with your tools: read it, edit a part of it (copied exactly) or write it whole. After every change,
+      render it: it is built, photographed and measured, and you are told where it builds nothing. Hold what was built against what
+      you meant - a part standing apart from what it belongs to, a ring or a row of copies lying off the form it should follow, a
+      part hanging in the air or sunk out of sight, one passing through another, a proportion that came out other than meant: each
+      is the builder reading a part's writing another way than you meant it. Find in the language how that part is read - where
+      its `at` puts it, what its copies go round, which way it faces - and write it so it is built where it belongs. Render at
+      least once before you finish, and finish only when what was built is what the author asked for.
+  - when: [tools, in_scene]
+    say: >-
+      THIS PROP STANDS IN A SCENE, and where it stands there is the scene's, not the prop's. `scene` shows the scene as it stands -
+      measured and pictured - and what the scene works on the prop, which every version keeps. Where the author asks to move it,
+      turn it, tip it, make it bigger or smaller there, or set it on, against or beside something else, PLACE it with `place`, which
+      changes nothing of the prop and makes no new version; the scene's other things are placed with it where the ask moves them
+      too. Change the prop itself only where the ask is about what it is. After placing, look at the scene again and put right
+      what does not stand as asked: resting on what it should rest on, nothing passing into it, where the viewer should see it.
+  - when: "!tools"
+    say: >-
+      Give the whole prop between <text> and </text>, as one JSON object and nothing else inside them.
+  - >-
+      Where the change makes it something else, or "{{name}}" no longer says what it is, write a new `name` - a few plain words for
+      what it is, written as its name is (never a person's, a character's or a place's: it may stand in any scene) - and a `line`,
+      a sentence saying what it is now; otherwise leave both as they are. Then say in a sentence or two what you changed, in plain
+      words the author can check against the prop.
+  - ""
+  - "{{language}}"
+# The first turn: the prop as it stands and the author's ask. The code gives refine.yaml's names: `has_note` {{note}},
+# `has_replay` {{replay}}, `has_text` {{text}}, {{message}}.
+first:
+  - when: has_replay
+    say: "WHAT YOU AND THE AUTHOR SAID BEFORE (your earlier session cannot be resumed, so here it is):"
+  - when: has_replay
     say: ""
-  - when: in_scene
-    say: >-
-      THIS PROP STANDS IN A SCENE, and where it stands there is the scene's, not the prop's. Where the author asks to move it, turn it,
-      tip it, make it bigger or smaller there, or set it on, against or beside something else, PLACE it - answer {"place": {...}} with
-      the fields below, each measured from where the scene stands it by itself - which changes nothing of the prop and makes no new
-      version. Change the prop itself (its parts, materials, points) only where the ask is about what it is. Where the ask is both,
-      answer both: {"place": {...}, "thing": ..., "materials": ...}. It is placed now at {{place_now}} ({} is where the scene stands it).
-  # what goes together is moved together: the refiner may place the scene's other things too, each by its name
-  - when: in_scene
-    say: >-
-      The scene's other things can be placed too, where the ask moves them with this one or because of it - the tripod with the
-      camera, a thing set on another - answer `places` beside it: {"places": {"NAME": {...}, ...}}, each a place as above, measured
-      from where the scene stands that thing, under the names below. A thing the ask does not touch is left out.
-  - when: in_scene
-    say: "The scene's things, by the names a place is written under:"
-  - when: in_scene
-    say: "{{place_roles}}"
-  # what the scene works on this prop, whatever make or version plays it: a version that loses one is a prop the scene cannot work
-  - when: has_needs
-    say: "WHAT THE SCENE WORKS ON IT - every version keeps each, named exactly so, or the scene cannot work it:"
-  - when: has_needs
-    say: "{{scene_needs}}"
-  - when: in_scene
-    say: "The place's fields:"
-  - when: in_scene
-    say: "{{place_fields}}"
-  - when: [in_scene, scene_pictured]
-    say: >-
-      The pictures after the prop's own show the scene as it stands: from the viewer's eye, from the prop's right, from above it, and
-      through the camera's lens.
-  - when: in_scene
-    say: "THE SCENE AS IT STANDS, measured:"
-  - when: in_scene
-    say: "{{scene_report}}"
-  - when: in_scene
-    say: >-
-      Place it from these numbers, FOR THE CAMERAS THAT RECORD IT: the report says where the show is seen from and where each thing
-      falls in each frame. Line a thing up for the viewer's eye - centered or set to a side as the ask says, as big in the frame as
-      it should read - and keep what must be seen in frame; to set one thing on another, put its foot on the other's top (the gap 0,
-      nothing passing into it).
-  - >-
-      Where the change makes it something else, or "{{name}}" no longer says what it is, give it a new name beside the thing -
-      {"name": "...", "line": "...", "thing": ..., "materials": ...}: a few plain words for what it is, written as its name is
-      (never a person's, a character's or a place's - it may stand in any scene), and `line` a sentence saying what it is now.
-      Otherwise leave both out, and it keeps its own.
-# LOOKED AT AS BUILT, before it is kept (LibraryVersions.shown: a refine's version, and a prop first designed, RoleDesign): the
-# designer sees what its words built - pictures of
-# it and what was measured of it, {{adrift}} with `has_adrift` (each part that touches nothing, Props.adrift) - and writes again
-# what the builder read another way than it meant. {{spec}} is the prop as it answered it.
+  - when: has_replay
+    say: "{{replay}}"
+  - when: has_replay
+    say: ""
+  - when: has_text
+    say: "THE PROP AS IT STANDS NOW:"
+  - when: has_text
+    say: ""
+  - when: has_text
+    say: "<text>"
+  - when: has_text
+    say: "{{text}}"
+  - when: has_text
+    say: "</text>"
+  - when: "!has_text"
+    say: "THE PROP IS EMPTY: nothing is written yet."
+  - ""
+  - "THE AUTHOR:"
+  - ""
+  - "{{message}}"
+# A resumed turn: how the prop changed since (another of its versions shown, or a hand's change), then the author's words
+# (refine.yaml's names).
+turn:
+  - when: has_change
+    say: "The prop changed since your last turn (the author shows another of its versions, or changed it by hand). Where it read:"
+  - when: has_change
+    say: ""
+  - when: has_change
+    say: "<was>"
+  - when: has_change
+    say: "{{was}}"
+  - when: has_change
+    say: "</was>"
+  - when: has_change
+    say: ""
+  - when: has_change
+    say: "it now reads:"
+  - when: has_change
+    say: ""
+  - when: has_change
+    say: "<now>"
+  - when: has_change
+    say: "{{now}}"
+  - when: has_change
+    say: "</now>"
+  - when: has_change
+    say: ""
+  - when: rewritten
+    say: "The prop changed since your last turn (the author shows another of its versions, or changed it by hand). It now reads:"
+  - when: rewritten
+    say: ""
+  - when: rewritten
+    say: "<text>"
+  - when: rewritten
+    say: "{{text}}"
+  - when: rewritten
+    say: "</text>"
+  - when: rewritten
+    say: ""
+  - "THE AUTHOR:"
+  - ""
+  - "{{message}}"
+
+# THE DESIGNER'S TOOLS (PropTools), each by its row; the text's own tools beside them (TextTools) say their own.
+tools:
+  render:
+    label: Render
+    blurb: >-
+      Build the prop as its text stands and photograph it on a ground ruled in centimeters - from a little above its front, from its
+      right side and from above, as its scene dresses it where it stands in one - and measure it: each part that touches nothing.
+      A text that builds nothing says why.
+  scene:
+    label: Look at the scene
+    blurb: >-
+      The scene the prop stands in, as it stands: measured (where the show is seen from, where each thing falls in each frame) and
+      pictured (from the viewer's eye, from the prop's right, from above it and through the camera's lens), with where the prop is
+      placed now, the scene's other things by the names a place is written under, the place's fields, and what the scene works on
+      the prop.
+  place:
+    label: Place
+    blurb: >-
+      Place the prop in its scene - and the scene's other things with it, where the ask moves them too - each place measured from
+      where the scene stands that thing by itself, written with the fields `scene` lists. It changes nothing of the prop and makes
+      no version.
+    args:
+      place: "Where this prop stands, as a place ({} is where the scene stands it by itself). Leave it out to place only others."
+      places: "The scene's other things placed with it: {\"NAME\": {...}}, a place each, under the names `scene` lists."
+
+# What rendering adds to the text's own tools' instructions (`in_scene`: it stands in a scene that places things).
+instructions: >-
+  render builds the prop as its text stands and shows it to you; render after each change and hold what was built against what you
+  meant.{{#in_scene}} scene shows the scene it stands in and what the scene works on it; place puts it, and the scene's other
+  things, where the ask says.{{/in_scene}}
+
+# What the designer's tools answer.
+replies:
+  closed: "The prop is closed: the author has left it. Stop here."
+  unbuilt: "It builds nothing: {{why}}"
+  # As built: `has_wears` {{wears}} (what its scene lays on it, in the pictures), `has_adrift` {{adrift}} (each part that touches
+  # nothing, Props.adrift), `has_needs` {{needs}} (what its scene works on it) and `has_lacks` {{lacks}} (what of that this text
+  # lacks, with commas).
+  unseen:
+    - "It builds; this session can take no pictures of it."
+    - when: has_needs
+      say: "WHAT THE SCENE WORKS ON IT - every version keeps each, named exactly so, or the scene cannot work it:"
+    - when: has_needs
+      say: "{{needs}}"
+    - when: has_lacks
+      say: >-
+          The scene works on it what this text lacks: {{lacks}}. Every version keeps each, named exactly so, or the scene cannot
+          work it: put exactly that right.
+  pictured:
+    - >-
+        It builds. The pictures show it as built from its text, on a ground ruled in centimeters, a brighter line every five: from
+        a little above its front, from its right side and from above.
+    - when: has_wears
+      say: "{{wears}}"
+    - when: has_adrift
+      say: "Measured as built, by each part's whole extent:"
+    - when: has_adrift
+      say: "{{adrift}}"
+    - when: has_needs
+      say: "WHAT THE SCENE WORKS ON IT - every version keeps each, named exactly so, or the scene cannot work it:"
+    - when: has_needs
+      say: "{{needs}}"
+    - when: has_lacks
+      say: >-
+          The scene works on it what this text lacks: {{lacks}}. Every version keeps each, named exactly so, or the scene cannot
+          work it: put exactly that right.
+  empty: "It builds nothing: no part of it can be built."
+  no_scene: "The prop stands in no scene here: there is nothing to look at or place it in."
+  # The scene as it stands: {{report}} (measured), `pictured` (pictures of it come with this), {{now}} (where the prop is placed
+  # now, as JSON), {{fields}} (the place's fields), {{roles}} (the scene's things by name) and `has_needs` {{needs}}.
+  seen:
+    - when: pictured
+      say: >-
+          The pictures show the scene as it stands: from the viewer's eye, from the prop's right, from above it, and through the
+          camera's lens.
+    - "THE SCENE AS IT STANDS, measured:"
+    - "{{report}}"
+    - ""
+    - >-
+        Place from these numbers, FOR THE CAMERAS THAT RECORD IT: the report says where the show is seen from and where each thing
+        falls in each frame. Line a thing up for the viewer's eye - centered or set to a side as the ask says, as big in the frame
+        as it should read - and keep what must be seen in frame; to set one thing on another, put its foot on the other's top (the
+        gap 0, nothing passing into it).
+    - "The prop is placed now at {{now}} ({} is where the scene stands it)."
+    - "The scene's things, by the names a place is written under:"
+    - "{{roles}}"
+    - "The place's fields:"
+    - "{{fields}}"
+    - when: has_needs
+      say: "WHAT THE SCENE WORKS ON IT - every version keeps each, named exactly so, or the scene cannot work it:"
+    - when: has_needs
+      say: "{{needs}}"
+  placed: "Placed, by name: {{placed}}. Look at the scene again to see that each stands as asked."
+  unplaced: "Not placed: {{why}}"
+  nowhere: "Nothing was placed: it names no place."
+
+# The scene's things a place is written under ({{roles}}): the list `roles` ({role, label, now: its place as JSON; `this`: the
+# prop refined}).
+roles:
+  - each: roles
+    say: "- \"{{role}}\": {{label}}{{#this}} (this prop){{/this}}, placed now at {{now}}"
+
+# LOOKED AT AS BUILT, before it is kept: a prop first designed (LibraryVersions.shown, RoleDesign) - its designer sees what its
+# words built, pictures of it and what was measured of it, {{adrift}} with `has_adrift` (each part that touches nothing,
+# Props.adrift) - and writes again what the builder read another way than it meant. {{spec}} is the prop as it answered it.
+made_system: >-
+  You revise one prop of a 3D scene, written as parts and materials. Answer with the revised prop as one JSON object and nothing
+  else.
 made:
   - "THE PROP, \"{{name}}\", as you wrote it for what was asked:"
   - ""
@@ -155,45 +288,15 @@ made:
       If it is built as you meant, answer {} and nothing else. If not, answer the whole prop put right, changed and unchanged
       parts alike - {"thing": {"parts": [...]}, "materials": {...}} - changing only what was not built as meant, and nothing
       outside the JSON.
-# ASKED AGAIN, ONCE IT WAS PLACED: the scene looked at again, the place put right if it is not - never the prop changed here
-again:
-  - "THE PROP, \"{{name}}\", was placed as the author asked:"
-  - ""
-  - "<direction>"
-  - "{{direction}}"
-  - "</direction>"
-  - ""
-  - "You placed, by name: {{placed}}. THE SCENE NOW, measured:"
-  - ""
-  - "{{scene_report}}"
-  - when: scene_pictured
-    say: ""
-  - when: scene_pictured
-    say: "The pictures show the scene now: from the viewer's eye, from the prop's right and from above it."
-  - ""
-  - "The place's fields:"
-  - "{{place_fields}}"
-  - ""
-  - "The scene's things, by name:"
-  - "{{place_roles}}"
-  - ""
-  - >-
-      If everything now stands as the author asked - resting on what it should rest on, nothing passing into it, where the viewer
-      should see it - answer {}. If not, answer the places put right: {"place": {...}} for this prop, {"places": {"NAME": {...}}} for
-      the others, each the whole place again. Nothing else, and nothing outside the JSON.
 
-# WHAT A REFINE IS ASKED BY THE SCENE, its {{direction}} where no author wrote one: a make an agent designed, once it is looked at
-# where it stands ({{place}} the scene: WorldRows), and a version that lacks what the scene works on it ({{lacks}}, with commas:
-# LibraryVersions), asked once.
+# WHAT A REFINE IS ASKED BY THE SCENE, said as the author's words where no author wrote them: a make an agent designed, once it is
+# looked at where it stands ({{place}} the scene: WorldRows).
 check: >-
-  You designed this for {{place}}. Look at it where it stands it: are its named points where they belong (the scene puts it by
+  You designed this for {{place}}. Look at it where it stands: are its named points where they belong (the scene puts it by
   them), is its size right beside the others, does it rest on what it should and pass into nothing? Put right whatever is wrong -
   its points and parts as a new version, where it stands as a place - and change nothing that is right.
-lacks: >-
-  The version you made lacks what the scene works on it: {{lacks}}. Put exactly that right (see WHAT THE SCENE WORKS ON IT) and
-  change nothing else.
 
-# WHAT EACH PICTURE A REFINE IS SHOWN IS (LibraryVersions): the prop's own and the scene's, each by its view's flag
+# WHAT EACH PICTURE A LOOK AS BUILT IS SHOWN IS (LibraryVersions): the prop's own and the scene's, each by its view's flag
 # (`prop_front` ...), and `picture` for one of no view.
 pictured:
   - when: prop_front
@@ -213,9 +316,3 @@ pictured:
   - when: scene_lens
     say: "The scene through the camera's lens (its flip screen's picture):"
 picture: "A picture:"
-
-# The scene's things a refine may move too ({{place_roles}}): the list `roles` ({role, label, now: its place as JSON; `this`: the
-# prop refined}).
-place_roles:
-  - each: roles
-    say: "- \"{{role}}\": {{label}}{{#this}} (this prop){{/this}}, placed now at {{now}}"

@@ -172,13 +172,13 @@ static func show_context(title: String, brief: String) -> String:
 
 
 ## What the writer of an episode's references is told (rules/table/references.yaml, [References]): the show's context and brief,
-## the kinds there are, and [param kept], the entries locked as they are.
-static func references(title: String, brief: String, kept: Array) -> Dictionary:
+## the kinds there are, [param kept], the entries locked as they are, and that [param shown] pictures of the look are attached.
+static func references(title: String, brief: String, kept: Array, shown := 0) -> Dictionary:
 	var kinds := PackedStringArray()
 	for k: String in References.KINDS:
 		kinds.append("- %s: %s" % [k, String((References.KINDS[k] as Dictionary)["blurb"])])
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/references.prompt",
-		{"kinds": "\n".join(kinds), "kept": References.text_of({"entries": kept})})}
+		{"kinds": "\n".join(kinds), "kept": References.text_of({"entries": kept}), "shown": shown})}
 
 
 ## The dice: numbers drawn from the seed that push an episode somewhere the show has not been.

@@ -47,5 +47,8 @@ Ghost's own flags follow the Godot separator: `godot --path . -- <ghost flags>`.
 | `--bake-file` | `<path>` | Explicit spectrum-bake cache for a render (implies `--use-bake`). | _internal_ |
 | `--showcase-now` |  | Record the README's animation (`docs/showcase.webp`) now, stale or not, and quit; pairs with `--headless`. A development launch records it by itself when what it shows has changed (`src/app/showcase.gd`). |  |
 | `--showcase` | `<work dir>` | Marks the README animation's Movie Maker recording (set by `Showcase`): plays the showcase note read-only and quits. | _internal_ |
+| `--defaults-snapshot` |  | Write the defaults the code falls back on as a new snapshot (`data/defaults/<hash>.yaml`) where none holds them, say its name for `Defaults.CURRENT` and quit (`src/app/note_defaults.gd`). |  |
+| `--rewrite-notes` | `[path ...]` | Write the notes named, else every note listed, once as a note keeps them now - each thing one entry, stamped with the first defaults, only what differs - what each was kept in its history first, and quit (`src/app/note_rewrite.gd`). |  |
+| `--rewrite-props` |  | Write every prop file in the library once as a prop is kept now - a folder of its versions - each read back before its file is moved aside to the library's `rewritten/things/`, and quit (`src/app/prop_rewrite.gd`). |  |
 | `--bake-song` | `<path>` | Export subprocess: the song to analyze. | _internal_ |
 | `--bake-out` | `<path>` | Export subprocess: where to write the bake cache. | _internal_ |

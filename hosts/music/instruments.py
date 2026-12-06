@@ -9,7 +9,8 @@ The methods:
 - `kit` - drums from first principles, the 808's and 909's recipes: a kick is a sine falling fast in pitch with a click,
   a snare two tones and a band of noise, a clap noise bursts a few milliseconds apart, a hat six square waves at
   unrelated pitches through a high band-pass, a tom a pitched fall, a cymbal noise and metal held longer; a hand drum
-  (`frame`, `frame_rim`) a round skin's modes struck soft, a rattle a cloud of seeds.
+  (`frame`, `frame_rim`) a round skin's modes struck soft, a rattle a cloud of seeds; a washboard (`scrape`, `scrape_up`,
+  `tap`, `knock`) thimbles drawn across a corrugated metal board, each ridge crossed a click ringing it.
 - `subtractive` - detuned oscillators through a resonant low-pass with its own envelope: pads, leads, basses, strings.
 - `fm` - a sine moving another sine's phase (Chowning's FM): electric pianos, bells, basses.
 - `pluck` - Karplus-Strong strings: guitar, harp, a picked bass; with drive and a speaker's tone, an electric guitar.
@@ -32,6 +33,7 @@ A note's sound runs past its length by its release, and each part's notes are su
 from __future__ import annotations
 
 import numpy as np
+from scipy import signal
 
 import dsp
 from dsp import RATE
@@ -186,6 +188,74 @@ def _rattle(p: dict, vel: float, rng) -> np.ndarray:
     return seeds * vel * 0.8
 
 
+# A corrugated metal board's modes over its lowest (a plate's, dense and inharmonic) and how long each rings beside the
+# longest: the low ones die first, damped by the frame and the player's body, so no one pitch is left ringing; a metal
+# thimble's own ring (Hz, seconds to -60 dB); a wooden frame's knock (Hz, seconds).
+BOARD_MODES = (1.0, 1.43, 1.97, 2.61, 3.12, 3.88, 4.65, 5.71, 6.43, 7.32, 8.61, 9.84)
+BOARD_RINGS = (0.3, 0.4, 0.55, 0.75, 0.9, 1.0, 1.0, 0.9, 0.8, 0.7, 0.6, 0.5)
+THIMBLE_MODES = ((4100.0, 0.012), (6300.0, 0.008), (8900.0, 0.006))
+FRAME_MODES = ((620.0, 0.05), (1180.0, 0.035), (2050.0, 0.022))
+
+
+def _board_click(p: dict, n: int, ring: float) -> np.ndarray:
+    """One thimble's knock on the board, as heard: the board's modes, rung for `ring` seconds (to -60 dB) and damped by
+    the frame and the player, and the thimble's own short high ring - more of it the brighter the metal."""
+    f0 = _p(p, "tune", 900.0)
+    metal = _p(p, "metal", 0.6)
+    board = dsp.modal(n, [f0 * r for r in BOARD_MODES], [ring * d for d in BOARD_RINGS],
+                      [1.0 / (1.0 + abs(i - 4) * (0.9 - 0.5 * metal)) for i in range(len(BOARD_MODES))])
+    thimble = dsp.modal(n, [f for f, _ in THIMBLE_MODES], [d for _, d in THIMBLE_MODES], (0.7, 0.45, 0.3))
+    return board + metal * thimble
+
+
+def _scrape(p: dict, vel: float, rng, up: bool) -> np.ndarray:
+    """Thimbles drawn across the ridges once: each ridge crossed a click ringing the board, as many a second as the
+    hand's speed over the ridges' spacing - so the buzz rises and falls as the stroke speeds and slows - one thimble a
+    finger, each a little behind the last and at its own speed, and the grit of metal dragged between ridges. Harder is
+    faster as well as louder; an upstroke is lighter, shorter and a little slower."""
+    stroke = _p(p, "stroke", 0.07) * (0.8 if up else 1.0)
+    ring = _p(p, "ring", 0.08)
+    n = int((stroke + 0.012 + ring) * RATE)
+    t = dsp.seconds(n)
+    spacing = max(_p(p, "spacing", 0.006), 1e-3)
+    speed = _p(p, "speed", 1.2) * (0.65 + 0.35 * vel) * (0.85 if up else 1.0)
+    clicks = np.zeros(n)
+    drag = np.zeros(n)
+    fingers = max(1, int(round(_p(p, "thimbles", 3))))
+    for _ in range(fingers):
+        lag = rng.uniform(0.0, 0.008)
+        u = np.clip((t - lag) / stroke, 0.0, 1.0)
+        v = speed * rng.uniform(0.93, 1.07) * np.sin(np.pi * u) ** 0.6
+        ridges = np.floor(np.cumsum(v / spacing) / RATE + rng.uniform(0.0, 1.0))
+        at = np.nonzero(np.diff(ridges) > 0)[0] + 1
+        # the hand is never quite steady: each crossing a fraction of a millisecond early or late, and its own strength
+        at = np.clip(at + rng.integers(-5, 6, at.size), 0, n - 1)
+        np.add.at(clicks, at, rng.uniform(0.55, 1.0, at.size) * v[at] / speed)
+        drag += v / speed
+    sound = signal.fftconvolve(clicks, _board_click(p, int(ring * RATE), ring))[:n] / np.sqrt(fingers)
+    grit = dsp.butter(dsp.noise(n, rng), "bandpass", (2500.0, 9500.0)) * drag / fingers
+    out = sound * 0.35 + _p(p, "grit", 0.25) * grit
+    return out * vel * (0.75 if up else 1.0)
+
+
+def _tap(p: dict, vel: float, rng) -> np.ndarray:
+    """A thimble struck square on the ridges: one click, the board left to ring a little longer than a scrape lets it."""
+    ring = _p(p, "ring", 0.08) * 1.6
+    n = int((ring + 0.01) * RATE)
+    out = _board_click(p, n, ring)
+    out += 0.3 * dsp.butter(dsp.noise(n, rng), "highpass", 3000.0) * dsp.decay(n, 0.002)
+    return out * vel * 0.3
+
+
+def _knock(p: dict, vel: float, rng) -> np.ndarray:
+    """A thimble knocked on the board's wooden frame: a dry knock and the thimble's ring, the metal barely heard."""
+    n = int(0.15 * RATE)
+    wood = dsp.modal(n, [f for f, _ in FRAME_MODES], [d for _, d in FRAME_MODES], (1.0, 0.6, 0.35))
+    thimble = dsp.modal(n, [f for f, _ in THIMBLE_MODES], [d for _, d in THIMBLE_MODES], (0.5, 0.3, 0.2))
+    out = wood + 0.4 * thimble + 0.3 * dsp.butter(dsp.noise(n, rng), "bandpass", (1500.0, 6000.0)) * dsp.decay(n, 0.003)
+    return out * vel * 0.5
+
+
 # Each hit: (its sound, where it stands left to right, its level).
 def _hit(name: str, params: dict, vel: float, rng) -> tuple[np.ndarray, float]:
     p = params.get(name, {}) if isinstance(params.get(name), dict) else {}
@@ -217,6 +287,12 @@ def _hit(name: str, params: dict, vel: float, rng) -> tuple[np.ndarray, float]:
         return _frame(params.get("frame", {}), vel, rng, name == "frame_rim"), 0.0
     if name == "rattle":
         return _rattle(p, vel, rng), 0.35
+    if name in ("scrape", "scrape_up"):
+        return _scrape(params.get("board", {}), vel, rng, name == "scrape_up"), -0.05
+    if name == "tap":
+        return _tap(params.get("board", {}), vel, rng), 0.05
+    if name == "knock":
+        return _knock(params.get("board", {}), vel, rng), 0.1
     return np.zeros(1), 0.0
 
 

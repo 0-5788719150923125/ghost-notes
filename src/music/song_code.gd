@@ -63,6 +63,8 @@ const WORDS := [
 	"sings", "sections", "vocal_2", "vocal_3", "vocal_4", "intro", "outro",
 	# a wooden flute's song
 	"heartbeat", "open_drone", "flute_song", "frame_drum", "wooden_flute", "drone_flute", "flute_echo", "flute_lament",
+	# a washboard
+	"washboard", "washboard_shuffle", "rubboard", "skiffle",
 ]
 
 

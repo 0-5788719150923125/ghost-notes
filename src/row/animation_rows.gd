@@ -148,7 +148,7 @@ func entries() -> Array:
 ## The picture of [param e] the cartoon needs ([constant NEEDS]), as [method References.pictures_of] gives it; {} for none.
 func picture_of(e: Dictionary) -> Dictionary:
 	var want := String(NEEDS[String(e["kind"])])
-	for p: Dictionary in References.pictures_of(references(), e, Illustrations.path_for):
+	for p: Dictionary in References.pictures_of(references(), e):
 		if String(p["view"]) == want:
 			return p
 	return {}

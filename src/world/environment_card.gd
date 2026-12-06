@@ -92,6 +92,11 @@ func sections() -> Array:
 
 # --- the block ---------------------------------------------------------------------------------------------------------
 
+## What the block holds where it says nothing ([Defaults]): no elements, as [method Surroundings.sanitize] writes it.
+static func note_defaults() -> Dictionary:
+	return {"elements": []}
+
+
 func capture() -> Dictionary:
 	var out := _spec.duplicate(true)
 	for k: String in Things.MAPS[KEY]:

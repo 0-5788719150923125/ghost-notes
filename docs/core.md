@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-17 scripts, 4,168 lines; the aim is under 5,000.
+18 scripts, 4,416 lines; the aim is under 5,000.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -13,12 +13,13 @@
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
 | [`DataPath`](#datapath) | 154 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
+| [`Defaults`](#defaults) | 175 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
 | [`Facets`](#facets) | 214 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`Files`](#files) | 444 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
-| [`FrontMatter`](#frontmatter) | 378 | YAML frontmatter on a Markdown document, read and (carefully) written. |
+| [`FrontMatter`](#frontmatter) | 424 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
-| [`KeptVersions`](#keptversions) | 201 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
+| [`KeptVersions`](#keptversions) | 228 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
 | [`macros`](#macros) | 263 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: ... |
 | [`Manuscript`](#manuscript) | 579 | what a chapter file says about itself, beyond the words to be read. |
 | [`Registry`](#registry) | 61 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
@@ -73,6 +74,18 @@ A path that leads nowhere is a no-op, never an error and never a repair: `put` m
 
 Offers `at`, `has`, `put`, `cut`, `insert`, `move`, `strings`, `same`, `copy`.
 
+## Defaults
+
+[`src/core/defaults.gd`](../src/core/defaults.gd), 175 lines.
+
+Defaults - what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what it writes (`fill`), and as it is written each value equal to them is dropped (`trimmed`), so a note keeps only what differs and plays as it did whatever the code's defaults become. `FrontMatter` does both, so every reader sees a block whole.
+
+A snapshot is `data/defaults/<hash>.yaml`, written by `--defaults-snapshot` from the values the code falls back on (`NoteDefaults`), only ever added, never edited. Its `blocks` name each field a card always writes and reads back onto the same value, by block (`"*"` for every entry of a map, as each voice of a cast); its `facets` hold each facet's properties as made. A new note takes `CURRENT`. A snapshot this build lacks is an error that names it, never the current defaults: the note is neither read whole nor written (`missing`).
+
+Test: tests/core/defaults_unit.gd; the snapshot against the code, tests/app/note_defaults_check.gd.
+
+Offers `snapshot`, `missing`, `fill`, `filled`, `trimmed`, `made`, `hash_of`, `text_of`, `same`.
+
 ## Facets
 
 [`src/core/facets.gd`](../src/core/facets.gd), 214 lines.
@@ -99,7 +112,7 @@ Offers `held`, `settings`, `authors_writable`, `write_text`, `write_private`, `w
 
 ## FrontMatter
 
-[`src/core/front_matter.gd`](../src/core/front_matter.gd), 378 lines.
+[`src/core/front_matter.gd`](../src/core/front_matter.gd), 424 lines.
 
 FrontMatter - YAML frontmatter on a Markdown document, read and (carefully) written.
 
@@ -115,7 +128,7 @@ The write is the dangerous half, because the file is the author's work and often
 
 Nothing here touches the scene tree, so `tests/note/doc_source_unit.gd` holds all of it headless.
 
-Offers `split`, `read_block`, `put_block`, `write_block`, `write_body`, `create`, `field_of`, `put_body`, `lf`.
+Offers `split`, `read_block`, `put_block`, `kept_value`, `write_block`, `write_body`, `create`, `field_of`, `put_body`, `lf`.
 
 ## HttpWire
 
@@ -139,15 +152,15 @@ Offers `size_of`.
 
 ## KeptVersions
 
-[`src/core/kept_versions.gd`](../src/core/kept_versions.gd), 201 lines.
+[`src/core/kept_versions.gd`](../src/core/kept_versions.gd), 228 lines.
 
 KeptVersions - the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, who made it ("" a hand) and when. A version is kept, never deleted; which one the thing is now is `of` (a thing changed by hand since is none of them), and the one last made or chosen is `used`.
 
 A kind is one keeper, made once where its library is: the key its value is kept under, what a version made by hand is called on a picker, and what is kept of a value (`clean`: two values are the same version where what is kept of them reads the same, `what`).
 
-Read once and held (`entry`); written whole by rename. The author's folders are written only from a session that may write the author's things (`Files.authors_writable`); a test's own folder (`root_aside`) from any.
+Read once and held until its file changes (`entry`, `Files.held`: written by any part, or by another program), so a worker may read it too; written whole by rename. The author's folders are written only from a session that may write the author's things (`Files.authors_writable`); a test's own folder (`root_aside`) from any.
 
-Offers `writable`, `what`, `hash_of`, `entry`, `versions`, `used`, `label_of`, `now`, `by_hash`, `of`, `add`, `set_hand`, `use`, `put`.
+Offers `writable`, `what`, `hash_of`, `entry`, `let_go`, `read_file`, `versions`, `used`, `label_of`, `now`, `by_hash`, `of`, `add`, `set_hand`, `use`, `put`.
 
 ## macros
 

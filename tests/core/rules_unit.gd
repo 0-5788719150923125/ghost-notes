@@ -282,7 +282,9 @@ func _prompts() -> bool:
 		"max_parts": Props.MAX_PARTS, "cardless": true, "tools": false, "pictured": true,
 		"ornaments": [{"name": "fine scrolls", "words": "a running border of thin scrolls"}],
 		"textures": [{"name": "knapped flint", "words": "the scallops of a struck flint"}]}
-	texts.append(Rules.say("table/prop_refiner.system", refine_vars) + "\n" + Rules.say("table/prop_refiner.prompt", refine_vars))
+	var language := Rules.say("table/set_dresser.thing_language", refine_vars)
+	texts.append(Rules.say("table/prop_refiner.system", {"name": "a cup", "language": language, "working": false,
+		"in_scene": false, "tools": true}))
 	_ok(String(texts.back()).contains("\"fine scrolls\": a running border of thin scrolls"),
 		"the prop refiner is told the ornaments kept in the library")
 	_ok(String(texts.back()).contains("\"knapped flint\": the scallops of a struck flint")

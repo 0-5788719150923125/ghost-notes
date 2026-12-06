@@ -88,6 +88,9 @@ static func _read_only_why() -> String:
 	# so a test that pokes a setter, or reads a default and hands it back, would persist it.
 	elif is_probe_launch(OS.get_cmdline_args()):
 		why = "a test"
+	# ...and the tools that write the defaults' snapshot or rewrite notes (main.gd), a second ghost beside the author's
+	elif args.has("--defaults-snapshot") or args.has("--rewrite-notes") or args.has("--rewrite-props"):
+		why = "a tool"
 	# ...and the bricks' record ([AssemblyBake]), a second ghost with nothing to say to anyone's settings
 	elif OS.get_cmdline_args().has("res://src/world/assembly_bake.gd"):
 		why = "the bricks' record"

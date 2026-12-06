@@ -516,7 +516,7 @@ func _check_design(role: String, name: String, pick: Dictionary) -> void:
 	RoleDesign.running[_design_key(role)] = {"line": "looking at it in %s" % place()}
 	# what a make an agent designed is asked once it is looked at in the studio
 	var ask := Rules.say("table/prop_refiner.check", {"place": place()})
-	var got: Dictionary = await versions.refine(name, int(e.get("used", 0)), ask, pick,
+	var got: Dictionary = await versions.refine(name, ThingLibrary.used_of(e), ask, pick,
 		func(line: String) -> void: RoleDesign.running[_design_key(role)] = {"line": "looking at it in %s: %s" % [place(), line]},
 		_props.scene_of("role:" + role))
 	RoleDesign.running.erase(_design_key(role))

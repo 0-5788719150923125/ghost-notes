@@ -53,7 +53,7 @@ func _ready() -> void:
 	SoundEffects.root = SoundEffects.ROOT
 	SoundEffects._looked.clear()
 	KeptVersions.root_aside = ""
-	KeptVersions._held.clear()
+	KeptVersions.let_go()
 	WriterChat._live.clear()
 	if _fails == 0:
 		print("sound_effects_check: ALL OK")

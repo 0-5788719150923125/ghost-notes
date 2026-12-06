@@ -11,12 +11,13 @@ class_name PropViewer
 ## A prop kept with versions ([PropVersions]) is stepped through here, ‹ and ›, and THE VERSION SHOWN WHEN IT IS LEFT IS THE PROP:
 ## the one on screen when the view closes, or opens another prop, is made the one used ([method keep_shown]) and the section it
 ## was opened from follows ([method PropSection.refined]) - never on each step, which would write the table again for every
-## version passed. Refine… asks an agent to change the version shown as a person says ([PropRefine]): a prop not kept yet is held
-## as a draft first (its versions' home, never in the library), the words' window closes, and the agent works on in the background
-## ([PropRefining]) - the view says what it is doing while it is on that prop, with Stop, and may close or turn to another prop to
-## refine it too; what the agent makes is shown as a new version when the view is on the prop, the prop if it is still shown when
-## the view is left. KEEP IS HERE, never on a card's row: it puts the prop in the library with every version it has, through the
-## section it was opened from ([method PropSection.keep_prop]), and says Kept once it is.
+## version passed. Refine… is a conversation with the prop's designer, docked into this view and begun on the version shown
+## ([method PropVersions.refine_toggle]): a prop not kept yet is held as a draft first (its versions' home, never in the library),
+## and each turn runs on whether or not the view stays open ([PropRefining]) - the view says what the designer is doing while it
+## is on that prop, with Stop, and may close or turn to another prop to refine it too; a version a turn makes is shown when the
+## view is on the prop, the prop if it is still shown when the view is left. KEEP IS HERE, never on a card's row: it puts the
+## prop in the library with every version it has, through the section it was opened from ([method PropSection.keep_prop]), and
+## says Kept once it is.
 ##
 ## THE NAME AT ITS TOP IS THE VERSION SHOWN'S: what an agent called it where its refinement made it something else, or the prop's.
 ## A kept prop's name is typed over to rename the version shown ([method name_shown]); the prop takes a version's name when that
@@ -60,7 +61,6 @@ var _keep_btn: Button
 var _stop_btn: Button
 var _status: Label
 var _status_box: PanelContainer  # the status's ground, laid over the foot of the 3D view: it takes no room from it
-var _refine: PropRefine = null
 
 
 func _init() -> void:
@@ -143,7 +143,7 @@ func _init() -> void:
 	_ver.mouse_filter = Control.MOUSE_FILTER_STOP
 	bar.add_child(_ver)
 	_next = _bar_button(bar, "›", "The version after. The one shown when you close this is the prop.", func() -> void: step(1))
-	_refine_btn = _bar_button(bar, "Refine…", "Have an agent change what you say about the version shown - a part's shape, a size, a color - and keep the rest. It makes a new version beside the others.", toggle_refine)
+	_refine_btn = _bar_button(bar, "Refine…", "Talk with its designer about the version shown - a part's shape, a size, a color: each change it makes is a new version beside the others.", toggle_refine)
 	_refine_btn.toggle_mode = true
 	_stop_btn = _bar_button(bar, "Stop", "Give up the refining under way: nothing is added.", stop_refining)
 	_stop_btn.visible = false
@@ -327,9 +327,9 @@ func _close() -> void:
 	keep_shown()
 	_asked += 1
 	_drop()
-	if _refine != null and is_instance_valid(_refine):
-		_refine.fold()
-		RefineDock.show_on(_refine_btn, _refine)
+	if _pv != null and not _kept.is_empty():
+		_pv.refine_fold(_kept)
+	_refine_btn.set_pressed_no_signal(false)
 	hide()
 
 
@@ -352,6 +352,8 @@ func show_version(i: int) -> void:
 	var mine := _asked
 	_shown = i
 	_moved = true
+	if _pv != null and not _kept.is_empty() and _pv.refine_open(_kept) and _sec is PropSection:
+		_pv.refine_from(_kept, i, (_sec as PropSection).scene_of(_key))
 	_named.text = _shown_name()
 	_show_versions()
 	_waiting.text = "Building it…"
@@ -441,57 +443,42 @@ func keep_prop() -> void:
 	_show_versions()
 
 
-## The Refine window opened on the version shown - or, for a row its section refines itself ([method PropSection.refines]), that
-## row's own.
-func open_refine() -> void:
+## The Refine button's toggle: the conversation with the prop's designer docked into this view, begun on the version shown and
+## standing in the scene it stands in, where its designer may place it there ([method PropSection.scene_of]: a place makes no
+## version) - or folded away; for a row its section refines itself ([method PropSection.refines]), that row's own.
+func toggle_refine() -> void:
 	if _sec is PropSection and (_sec as PropSection).refines(_key):
+		_refine_btn.set_pressed_no_signal(false)
 		_say((_sec as PropSection).act(_key, "refine"))
 		return
-	if _refine == null or not is_instance_valid(_refine):
-		_refine = PropRefine.new()
-		add_child(_refine)
-		_refine.asked.connect(_refine_asked)
-	_refine.open_for(_name, self)
-	RefineDock.show_on(_refine_btn, _refine)
-
-
-## The Refine button's toggle: the words docked into this view ([method open_refine]), or folded away.
-func toggle_refine() -> void:
-	if _refine != null and is_instance_valid(_refine) and RefineDock.is_open(_refine):
-		_refine.fold()
-		RefineDock.show_on(_refine_btn, _refine)
+	if not _held():
+		_refine_btn.set_pressed_no_signal(false)
 		return
-	open_refine()
-	RefineDock.show_on(_refine_btn, _refine)
+	_pv.refine_toggle(_kept, _shown if _shown >= 0 else _pv.used(_kept), (_sec as PropSection).scene_of(_key), self, _refine_btn)
 
 
-## Refining asked for: the prop held as a draft where it is not kept, the version shown handed to an agent, and the words' window
-## closed - the agent works on whether or not this stays open ([PropRefining]); what it says shows here while the view is on the
-## prop, and the version it makes is shown when it lands ([method _watch]).
-func _refine_asked(direction: String, pick: Dictionary) -> void:
+## The Refine… opened where it stands folded ([method toggle_refine]).
+func open_refine() -> void:
+	if _pv == null or _kept.is_empty() or not _pv.refine_open(_kept):
+		toggle_refine()
+
+
+## The prop shown held where its versions are kept - as a draft where it is not kept yet, never in the library: whether it is.
+func _held() -> bool:
 	if _pv == null or not (_sec is PropSection):
-		_refine.say("This cannot be refined.")
-		return
-	if _kept.is_empty():
-		var k := _pv.keep((_sec as PropSection).prop_of(_key))
-		if k.has("error"):
-			_refine.say("Not refined: %s." % String(k["error"]))
-			return
-		_kept = String(k["name"])
-		(_sec as PropSection).refined(_key, _kept)
-		_shown = _pv.used(_kept)
-		_show_versions()
-	var from := _shown if _shown >= 0 else _pv.used(_kept)
-	# ...and the scene it stands in, where a refine may place it there ([method PropSection.scene_of]): a place makes no version
-	var err := _pv.start_refine(_kept, from, direction, pick, (_sec as PropSection).scene_of(_key))
-	if not err.is_empty():
-		_refine.say("Not refined: %s." % err)
-		return
-	_refine.set_direction("")
-	_refine.say("")
-	_refine.fold()
-	RefineDock.show_on(_refine_btn, _refine)
-	_watch()
+		_say("This cannot be refined.")
+		return false
+	if not _kept.is_empty():
+		return true
+	var k := _pv.keep((_sec as PropSection).prop_of(_key))
+	if k.has("error"):
+		_say("Not refined: %s." % String(k["error"]))
+		return false
+	_kept = String(k["name"])
+	(_sec as PropSection).refined(_key, _kept)
+	_shown = _pv.used(_kept)
+	_show_versions()
+	return true
 
 
 ## The refining of the prop shown, as it stands ([PropRefining]): what the agent is doing said here, with Stop; the version it
@@ -507,7 +494,7 @@ func _watch() -> void:
 		_show_versions()
 	match String(w.get("state", "")):
 		"working":
-			_say("An agent is refining it: %s. You can close this and work on another prop meanwhile." % String(w["line"]))
+			_say("Its designer is at work on it: %s. You can close this and work on another prop meanwhile." % String(w["line"]))
 		"ready":
 			PropRefining.seen(_kept)
 			var i := int(w["index"])
@@ -584,9 +571,10 @@ func _show_versions() -> void:
 		(c as Control).visible = many
 	var can := _pv != null and _sec is PropSection and _pv.refinable((_sec as PropSection).prop_of(_key))
 	var own := _sec is PropSection and (_sec as PropSection).refines(_key)
-	_refine_btn.disabled = not (can or own) or (not _kept.is_empty() and PropRefining.busy(_kept))
-	_refine_btn.tooltip_text = ("Have an agent change what you say about the version shown - a part's shape, a size, a color - and keep "
-		+ "the rest. It makes a new version beside the others.") if can else ("Have an agent change it as you say." if own
+	_refine_btn.disabled = not (can or own)
+	_refine_btn.set_pressed_no_signal(_pv != null and not _kept.is_empty() and _pv.refine_open(_kept))
+	_refine_btn.tooltip_text = ("Talk with its designer about the version shown - a part's shape, a size, a color: each "
+		+ "change it makes is a new version beside the others.") if can else ("Have an agent change it as you say." if own
 		else "This is built by code, not written as parts, so it cannot be refined.")
 	var kept := _pv != null and not _kept.is_empty() and _pv.kept(_kept)
 	_keep_btn.visible = can

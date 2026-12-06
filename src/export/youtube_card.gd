@@ -554,6 +554,15 @@ func _process(dt: float) -> void:
 
 ## The block for a document: its profile named by version where the library keeps it ([method referred]) - or as the note
 ## named it, where that profile is not in this library and the card has not changed it.
+## What the block holds where it says nothing ([Defaults]): the note's own fields ([constant OWN]), which [method capture]
+## always writes. The rest is a profile's, laid under them.
+static func note_defaults() -> Dictionary:
+	var out := {}
+	for k: String in OWN:
+		out[k] = DEFAULTS[k]
+	return out
+
+
 func capture() -> Dictionary:
 	var out := _block()
 	if not _unfound.is_empty() and KeptVersions.what(_profile_of(out)) == String(_unfound["shown"]):

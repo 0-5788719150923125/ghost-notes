@@ -386,15 +386,23 @@ func _make_direction() -> void:
 
 ## The references the episode is made with, written from the brief ([References], rules/table/references.yaml): of those it stands
 ## on ([method References.of_episode]: its own, or the episode's it was begun from) each locked one is kept as it is and the
-## writer writes the rest anew; carried with every one locked, they are this episode's as they stand, nothing asked.
+## writer writes the rest anew; carried with every one locked, they are this episode's as they stand, nothing asked. The pictures
+## of the look the author attached on the Pictures card ([method Illustrations.references]) are shown to this writer alone, who
+## writes the look from them: every agent after works from the words.
 func _make_references() -> void:
 	var stands: Dictionary = References.of_episode(episode.dir)["block"]
 	var kept := References.locked_of(stands, EpisodeOwn.read(episode.dir))
 	if not again.has(References.STEP) and not kept.is_empty() and kept.size() == References.entries(stands).size():
 		_finish(References.STEP, episode.write_json(References.STEP, {"entries": kept}))
 		return
-	_submit_text(References.STEP, TablePrompts.references(String(spec.get("title", "")), String(spec.get("brief", "")), kept),
-		"best")
+	var shown := Illustrations.references("image")
+	var p := TablePrompts.references(String(spec.get("title", "")), String(spec.get("brief", "")), kept, shown.size())
+	var images: Array = []
+	for i in shown.size():
+		images.append({"path": ProjectSettings.globalize_path(String(shown[i])), "flip": false, "edge": TextGen.LOOK_EDGE,
+			"label": Rules.say("table/references.style_picture", {"n": i + 1})})
+	p["images"] = images
+	_submit_text(References.STEP, p, "best")
 
 
 ## The references written ([method _make_references]): the locked ones as they stood, then each the writer wrote, made a new entry

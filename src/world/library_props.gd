@@ -73,7 +73,11 @@ func act(key: String, verb: String) -> String:
 				return "only a prop in your library can be removed"
 			if not Library.writable():
 				return "this session is read-only"
+			if PropDesign.busy_on(key.substr(5)):
+				return "its designer is at work on it"
 			var err := ThingLibrary.remove(key.substr(5))
+			if err.is_empty():
+				PropDesign.forget(key.substr(5))
 			refresh()
 			return err
 	return "nothing here does that"
@@ -93,7 +97,11 @@ func rename(key: String, name: String) -> String:
 	if not Library.writable():
 		return "this session is read-only"
 	var was := key.substr(5)
+	if PropDesign.busy_on(was):
+		return "its designer is at work on it"
 	var err := ThingLibrary.rename(was, name, String(entry(was).get("line", "")))
+	if err.is_empty() and name != was:
+		PropDesign.forget(was)
 	refresh()
 	return err
 

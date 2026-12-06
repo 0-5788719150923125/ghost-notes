@@ -38,6 +38,10 @@ extends "res://tests/check_case.gd"
 ##     set, stays set.
 ##   - THE BANK: every pattern of every part plays notes; every sound is made by a method the music host has; every
 ##     mode a key is drawn in has progressions written for it.
+##   - A KIT PLAYS ONLY WHAT IT HAS THE HITS FOR: every hit a kit names is one the music host makes (the control, a hit it
+##     lacks, is not found) and every drum pattern has a kit; drawn, the drums' kit has every hit of its pattern, a washboard
+##     set draws a washboard's pattern and leads the groove with one, a heartbeat set draws the hand drum - the control, the
+##     same draws among every kit, pairs some kits with a pattern they lack hits for.
 ##   - THE GROOVE LEADS: the drums' pattern set is the song's groove - drum and bass drawn at its fast tempo, a shuffle
 ##     swinging, the control a song left to roll ranging far wider; the band follows it (under trap drums far more of
 ##     the basses are hip hop's than under a shuffle); a twelve-bar blues, its chords dominant sevenths, comes up
@@ -438,6 +442,7 @@ func _bank() -> void:
 			unmade.append(key)
 	_ok(not methods.is_empty() and unmade.is_empty(), "every sound is made by a method the music host has (not: %s)"
 		% str(unmade))
+	_kits(py)
 	var bare: Array = Composer.MODES.filter(func(m: String) -> bool: return SongParts.progressions_for(m).is_empty())
 	_ok(bare.is_empty(), "every mode a key is drawn in has progressions (none for %s)" % str(bare))
 	var fast := true
@@ -476,6 +481,45 @@ func _bank() -> void:
 				blues += 1
 				break
 	_ok(blues > 0, "a twelve-bar blues, its home chord a dominant seventh, comes up under a shuffle (%d of 40 songs)" % blues)
+
+
+func _kits(py: String) -> void:
+	var at := py.find("def _hit(")
+	var made := py.substr(at, py.find("def kit(") - at) if at >= 0 else ""
+	var unmade: Array = []
+	for key: String in Instruments.ROWS:
+		for h: Variant in Registry.field(Instruments.ROWS, key, "hits", []):
+			if not made.contains("\"%s\"" % h):
+				unmade.append(h)
+	_ok(not made.is_empty() and unmade.is_empty() and not made.contains("\"cowbell\""),
+		"every hit a kit names is made by the music host (not: %s); the control, a hit it lacks, is not found" % str(unmade))
+	var kits := Instruments.for_part("drums")
+	var unplayed: Array = SongParts.patterns_for("drums").filter(func(p: String) -> bool:
+		return not kits.any(func(r: String) -> bool: return Instruments.plays(r, Composer.hits_of(p))))
+	_ok(unplayed.is_empty(), "every drum pattern has a kit with every hit it strikes (none for: %s)" % str(unplayed))
+	var paired := 0
+	var boards := 0
+	var grooves := 0
+	var hands := 0
+	var loose := 0
+	for seed in range(1, 41):
+		var c := Composer.choice_of("drums", {}, seed, {})
+		var hits := Composer.hits_of(String(c["pattern"]))
+		paired += 1 if Instruments.plays(String(c["instrument"]), hits) else 0
+		boards += 1 if Instruments.plays("washboard",
+			Composer.hits_of(String(Composer.choice_of("drums", {"instrument": "washboard"}, seed, {})["pattern"]))) else 0
+		grooves += 1 if Instruments.plays("washboard", Composer.hits_of(String(Composer.drawn({"seed": seed}, {},
+			{"drums": {"instrument": "washboard"}})["beat"]))) else 0
+		hands += 1 if String(Composer.choice_of("drums", {"pattern": "heartbeat"}, seed, {})["instrument"]) == "frame_drum" else 0
+		# the control: the kit drawn among every kit, as the composer would without the hits
+		var any := String(Roll.pick_weighted(kits, Composer.style_weights(kits, Instruments.ROWS,
+			Registry.field(SongParts.PATTERNS, String(c["pattern"]), "styles", [])), Composer.part_seed(seed, "drums", {}),
+			"instrument"))
+		loose += 0 if Instruments.plays(any, hits) else 1
+	_ok(paired == 40 and boards == 40 and grooves == 40 and hands == 40,
+		"drawn, the drums' kit has every hit of its pattern (%d of 40), a washboard set plays a washboard's pattern (%d) and leads the groove with one (%d), a heartbeat set the hand drum (%d)"
+			% [paired, boards, grooves, hands])
+	_ok(loose > 0, "...the control, the kit drawn among every kit, lacks hits of its pattern in %d of 40" % loose)
 
 
 const CHORUS_SONG := """<!-- verse -->

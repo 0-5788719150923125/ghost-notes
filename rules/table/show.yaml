@@ -45,6 +45,11 @@ direction: >-
 
   </direction>
 
+
+  Where the direction and the brief - or anything else you are told about what this episode is about, or what happens in
+  it - disagree, follow the direction. Keep the brief's voice and its standing rules unless the direction changes them in
+  so many words. Any numbers or chances you are given to vary the episode only flavor what the direction leaves open.
+
 # The episode's references (TableProducer.with_direction, References.text_of): who and what it is made with, as the author keeps
 # them; told to every agent behind the episode after the direction.
 references: >-
@@ -57,11 +62,6 @@ references: >-
   {{references}}
 
   </references>
-
-
-  Where the direction and the brief - or anything else you are told about what this episode is about, or what happens in
-  it - disagree, follow the direction. Keep the brief's voice and its standing rules unless the direction changes them in
-  so many words. Any numbers or chances you are given to vary the episode only flavor what the direction leaves open.
 
 # ASKED AGAIN WITH A NOTE (next/editing.md step 9: "a person can hand a detail to an agent with a note"): the author looked at
 # what this role made for one step and asks for it again, saying what to change - appended to that step's own prompt alone,

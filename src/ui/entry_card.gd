@@ -10,7 +10,7 @@ class_name EntryCard
 ## brought into view whole ([method Card.reveal_part]).
 ##
 ## A list draws each entry from its data, an [Entry], by [method of], and keeps which are open ([signal toggled]): a list drawn
-## again opens them again.
+## again opens them again. A list of many fills what an entry can do only as it is first opened ([method fill_on_open]).
 
 ## The entry was opened ([param open] true) or closed by a click.
 signal toggled(open: bool)
@@ -34,6 +34,8 @@ var open := false:
 		open = v
 		_show()
 
+var _fill := Callable()      # fills [member options] the first time it is open
+
 var _head: HBoxContainer
 var _words: VBoxContainer
 var _x: Button
@@ -41,6 +43,7 @@ var _act := Callable()
 var _word := "Remove?"
 var _hover := false
 var _color := Color(0.72, 0.74, 0.78)
+var _lines := 0          # how many lines its line is held to, 0 for none
 
 
 ## An entry called [param name], said by [param line] under it, [param tip] on hover.
@@ -148,6 +151,22 @@ func _ready() -> void:
 	_show()
 
 
+## [param c] the whole width of the entry under its name, and its line under that: a picture that is most of what the entry is.
+## A click on either opens it as a click on its head does.
+func set_banner(c: Control) -> void:
+	var col := _head.get_parent()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	c.gui_input.connect(_pressed)
+	col.add_child(c)
+	col.move_child(c, _head.get_index() + 1)
+	_words.remove_child(line_label)
+	col.add_child(line_label)
+	col.move_child(line_label, c.get_index() + 1)
+	line_label.mouse_filter = Control.MOUSE_FILTER_STOP
+	line_label.gui_input.connect(_pressed)
+
+
 ## [param c] at the start of its head, before its name: its picture.
 func set_picture(c: Control) -> void:
 	_head.add_child(c)
@@ -170,9 +189,16 @@ func armed() -> bool:
 	return bool(_x.get_meta("armed", false))
 
 
+## [param fill] puts what it can do in [member options] the first time it is open, now if it is: a list of many builds only
+## what is looked at.
+func fill_on_open(fill: Callable) -> void:
+	_fill = fill
+	_show()
+
+
 ## Whether a click opens it: it has something to show and is not always open.
 func opens() -> bool:
-	return not fixed and options.get_child_count() > 0
+	return not fixed and (options.get_child_count() > 0 or _fill.is_valid())
 
 
 func _pressed(e: InputEvent) -> void:
@@ -212,6 +238,10 @@ func _disarm() -> void:
 func _show() -> void:
 	if options == null:
 		return
+	if (fixed or open) and _fill.is_valid():
+		var f := _fill
+		_fill = Callable()
+		f.call()
 	options.visible = fixed or open
 	_head.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if opens() else Control.CURSOR_ARROW
 	_style()
@@ -236,11 +266,21 @@ func hold_lines(n: int) -> void:
 	line_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	line_label.clip_text = true
 	line_label.visible = true
-	var font := line_label.get_theme_font("font") if line_label.is_inside_tree() else ThemeDB.fallback_font
-	line_label.custom_minimum_size.y = float(n) * (font.get_height(11) + float(line_label.get_theme_constant("line_spacing")))
+	_lines = n
+	_floor_lines()
+	if not line_label.theme_changed.is_connected(_floor_lines):
+		line_label.theme_changed.connect(_floor_lines)
 	line_label.tooltip_text = line_label.text
 	if not line_label.is_connected("draw", _tip_line):
 		line_label.draw.connect(_tip_line)
+
+
+## Its held line's least height, measured by its own lines (again whenever its look changes, as it enters a panel): that many and
+## the spacing between them.
+func _floor_lines() -> void:
+	line_label.custom_minimum_size.y = (float(_lines) * float(line_label.get_line_height())
+		+ float(_lines - 1) * float(line_label.get_theme_constant("line_spacing"))
+		+ line_label.get_theme_stylebox("normal").get_minimum_size().y)
 
 
 ## The held line's whole words on hover, as it says now.

@@ -94,6 +94,18 @@ func _ready() -> void:
 		await get_tree().create_timer(3.0).timeout
 		get_tree().quit()
 		return
+	#`--defaults-snapshot`: the defaults the code falls back on written as a new snapshot where none holds them (NoteDefaults);
+	#`--rewrite-notes [path ...]`: notes written once as a note keeps them now (NoteRewrite). Both read-only to the settings.
+	#(named by path: what they name, every card, would compile into every launch)
+	if args.has("--defaults-snapshot"):
+		get_tree().quit(int((load("res://src/app/note_defaults.gd") as Script).call(&"write_snapshot")))
+		return
+	if args.has("--rewrite-notes"):
+		get_tree().quit(int((load("res://src/app/note_rewrite.gd") as Script).call(&"run", args)))
+		return
+	if args.has("--rewrite-props"):
+		get_tree().quit(int((load("res://src/app/prop_rewrite.gd") as Script).call(&"run", args)))
+		return
 	if args.has("--app-version"):
 		print(JSON.stringify(AppUpdate.build_info()))
 		get_tree().quit()

@@ -87,6 +87,8 @@ const VOCODER_CHANCE := 0.3
 const VOCODER := [0.3, 1.0]
 ## How far the kick ducks the pad, bass and keys where the drums' pattern says nothing.
 const DUCK := 0.3
+## A fill into the next section, a hit each sixteenth of a bar's second half: down the toms, a snare to finish.
+const FILL := ["snare", "tom_hi", "tom_hi", "tom_mid", "tom_mid", "tom_lo", "tom_lo", "snare"]
 ## A tempo drawn free of a reference (beats a minute) where the drums' pattern names no range, and one drawn over a
 ## reference's form, as a share of its tempo: near enough that the lines laid on its bars are still sung at a pace a
 ## voice can carry.
@@ -239,7 +241,7 @@ static func drawn(block: Dictionary, ref: Dictionary, parts_cfg: Dictionary) -> 
 	var dcfg: Dictionary = parts_cfg["drums"] if parts_cfg.get("drums") is Dictionary else {}
 	var beat := String(dcfg.get("pattern", ""))
 	if not SongParts.PATTERNS.has(beat) or beat == "reference":
-		beat = String(Roll.pick(SongParts.patterns_for("drums"), seed, "groove"))
+		beat = String(Roll.pick(playable(SongParts.patterns_for("drums"), String(dcfg.get("instrument", ""))), seed, "groove"))
 	var styles: Array = (Registry.field(SongParts.PATTERNS, beat, "styles", []) as Array).duplicate()
 	var kept: Array = []
 	var tempo := float(block.get("tempo", 0.0))
@@ -308,6 +310,31 @@ static func part_rolled(cfg: Dictionary, seed := -1) -> Dictionary:
 	return out
 
 
+## The hits drum pattern [param pattern] strikes ([method _drums]): its steps', and unless it is `plain` the fill's,
+## the crash and the ghost note; the reference's drums are a kit's kick, snare and hat. [] for another part's pattern.
+static func hits_of(pattern: String) -> Array:
+	var out: Array = []
+	if pattern == "reference":
+		out = ["kick", "snare", "hat"]
+	elif String(Registry.field(SongParts.PATTERNS, pattern, "part", "")) == "drums":
+		out = (Registry.field(SongParts.PATTERNS, pattern, "steps", {}) as Dictionary).keys()
+	else:
+		return []
+	if not bool(Registry.field(SongParts.PATTERNS, pattern, "plain", false)):
+		for h: String in FILL + ["crash", "ghost"]:
+			if not out.has(h):
+				out.append(h)
+	return out
+
+
+## Drum patterns [param patterns] that kit [param inst] has every hit of; all of them where it is unset or plays none.
+static func playable(patterns: Array, inst: String) -> Array:
+	if inst.is_empty():
+		return patterns
+	var out := patterns.filter(func(p: String) -> bool: return Instruments.plays(inst, hits_of(p)))
+	return out if not out.is_empty() else patterns
+
+
 ## Whether drum pattern [param pattern] suits a song at [param tempo] with eighths swung to [param swing]: its tempo
 ## range (a tenth either way) holds it, a pattern that swings is in a swung song and a straight one in a straight song.
 static func fits(pattern: String, tempo: float, swing: float) -> bool:
@@ -363,8 +390,10 @@ static func part_seed(seed: int, part: String, cfg: Dictionary) -> int:
 ## ([param follow]) and the reference has the part (its drum pattern, its bass line, its sung tune); otherwise picked by
 ## the part's number ([method part_seed]) among the rows the part can play ([method Roll.pick_weighted]), those sharing
 ## one of the styles of the song's roll ([param song], [method drawn]) favored, a sound by its own pattern's styles too,
-## and the drums among the patterns that fit the song's tempo and feel ([method fits]). So rolling the song or the part
-## draws another, a row added takes only the rolls it wins, and a part the author set stays set.
+## and the drums among the patterns that fit the song's tempo and feel ([method fits]). A kit plays only a drum pattern
+## it has every hit of ([method hits_of], [method Instruments.plays]): the patterns a kit set can play, the kits that can
+## play the pattern. So rolling the song or the part draws another, a row added takes only the rolls it wins, and a part
+## the author set stays set.
 static func choice_of(key: String, cfg: Dictionary, seed: int, ref: Dictionary, follow := true,
 	song: Dictionary = {}) -> Dictionary:
 	var styles: Array = song.get("styles", [])
@@ -373,9 +402,11 @@ static func choice_of(key: String, cfg: Dictionary, seed: int, ref: Dictionary, 
 	var row: Dictionary = SongParts.PARTS.get(part, {})
 	var pseed := part_seed(seed, key, cfg)
 	var pattern := String(cfg.get("pattern", ""))
+	var inst := String(cfg.get("instrument", ""))
 	if pattern.is_empty():
 		var has := (ref.get("parts", []) as Array).has(part)
-		if follow and part == "drums" and not (ref.get("drums", {}) as Dictionary).is_empty():
+		if follow and part == "drums" and not (ref.get("drums", {}) as Dictionary).is_empty() \
+			and (inst.is_empty() or Instruments.plays(inst, hits_of("reference"))):
 			pattern = "reference"
 		elif follow and part == "bass" and not (ref.get("bass", {}) as Dictionary).is_empty():
 			pattern = "reference"
@@ -385,6 +416,8 @@ static func choice_of(key: String, cfg: Dictionary, seed: int, ref: Dictionary, 
 				else ("recite" if Roll.unit(pseed, "recite") < 0.15 else "composed")
 		else:
 			var offered := SongParts.patterns_for(part, false)
+			if part == "drums":
+				offered = playable(offered, inst)
 			if part == "drums" and song.has("tempo"):
 				var fit := offered.filter(func(p: String) -> bool: return fits(p, float(song["tempo"]), float(song.get("swing", 0.5))))
 				if not fit.is_empty():
@@ -393,9 +426,13 @@ static func choice_of(key: String, cfg: Dictionary, seed: int, ref: Dictionary, 
 				if not offered.is_empty() else String(row.get("pattern", ""))
 		if pattern == "reference" and not has and part != "vocal" and ref.get("parts") is Array:
 			pattern = String(row.get("pattern", ""))
-	var inst := String(cfg.get("instrument", ""))
 	if inst.is_empty() and part != "vocal":
 		var rows := Instruments.for_part(part)
+		if part == "drums":
+			# a kit that has every hit the pattern strikes, where one has
+			var hits := hits_of(pattern)
+			var kits := rows.filter(func(r: String) -> bool: return Instruments.plays(r, hits))
+			rows = kits if not kits.is_empty() else rows
 		var own: Array = styles + (Registry.field(SongParts.PATTERNS, pattern, "styles", []) as Array)
 		inst = String(Roll.pick_weighted(rows, style_weights(rows, Instruments.ROWS, own), pseed, "instrument")) \
 			if not rows.is_empty() else String(row.get("instrument", ""))
@@ -827,11 +864,9 @@ static func _drums(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary)
 			if energy >= 0.6 and rng.randf() < ghost:
 				out.append(_hit("ghost", b, [6, 10, 14, 15][rng.randi_range(0, 3)], 0.8, swing, rng))
 			if last and energy >= 0.6:
-				# a fill into the next section: sixteenths down the toms, a snare to finish
-				var toms := ["snare", "tom_hi", "tom_hi", "tom_mid", "tom_mid", "tom_lo", "tom_lo", "snare"]
 				for k in range(8, 16):
 					if k % 2 == 0 or rng.randf() < 0.5:
-						out.append(_hit(toms[k - 8], b, k, 0.7 + 0.3 * (k - 8) / 8.0, swing, rng))
+						out.append(_hit(FILL[k - 8], b, k, 0.7 + 0.3 * (k - 8) / 8.0, swing, rng))
 		# a crash where a section with energy begins
 		if not plain and (energy >= 0.8 or (si > 0 and energy >= 0.6)):
 			out.append({"t": float(s["bar"]) * METER, "hit": "crash", "vel": 0.8})

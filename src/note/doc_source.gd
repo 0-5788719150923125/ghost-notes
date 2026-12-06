@@ -125,8 +125,9 @@ var _field_memo := {}
 # `_settled_ms` when `_seen` stopped changing. A quiet period is "unchanged since", which a dirty bit cannot express.
 var _seen := ""
 var _saved := ""
-# ...and our blocks as the file itself had them when last read or written: what tells a key the file lost (taken out by a
-# hand, a voice renamed) from one it never had (a default, a newer key), which [method merge3] keeps.
+# ...and our blocks as the file itself had them when last read or written, read whole as the file is ([method Defaults.fill]):
+# what tells a key the file lost (taken out by a hand, a voice renamed) from one it never had (a default, a newer key), which
+# [method merge3] keeps.
 var _filed := ""
 var _settled_ms := 0
 var _polled_ms := 0
@@ -467,7 +468,7 @@ func save() -> bool:
 	# The autosave must not now write the same thing again a moment later.
 	_seen = _snapshot()
 	_saved = _seen
-	_filed = JSON.stringify(_own(merged))
+	_filed = JSON.stringify(_own(Defaults.filled(merged)))
 	_autosave_note = ""
 	_wrote()
 	_note("✓  Voice saved into %s" % _path.get_file())
@@ -573,7 +574,7 @@ func _write_reconciled() -> String:
 	_lay_over(ghost, mine)
 	var err := FrontMatter_.write_block(_path, ghost)
 	if err.is_empty():
-		_filed = JSON.stringify(_own(ghost))
+		_filed = JSON.stringify(_own(Defaults.filled(ghost)))
 		_wrote()
 	return err
 

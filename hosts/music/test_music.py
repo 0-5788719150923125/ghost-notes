@@ -31,6 +31,8 @@ Held:
   the control, windows that hold only the notes begun before their end and say nothing of where they start, differ.
 - one flute plays one note: a breath begun while the last one's tail still rings ends it - the control, each breath made
   alone, rings under the next; a breath swells in from soft - the control, one started at full pressure, does not.
+- a washboard's scrape buzzes at the hand's speed over the ridges' spacing, higher for a quicker hand - the control, a
+  board with its ridges twice as far apart, buzzes an octave down.
 """
 
 import json
@@ -191,9 +193,36 @@ def run(script: str, spec: dict, folder: Path) -> dict:
     return json.loads(done.read_text()) if done.exists() else {"ok": False, "error": "no done.json"}
 
 
+def buzz(board: dict) -> float:
+    """The rate (Hz) one thimble's scrape on `board` crosses ridges in the middle of its stroke, the board's ring all but
+    stopped and the thimble's left out so each crossing is a sharp click: the peak of its envelope's spectrum."""
+    import dsp
+    import instruments
+    s = instruments._scrape(dict(board, thimbles=1, grit=0.0, ring=0.003, metal=0.0), 1.0, np.random.default_rng(5), False)
+    env = dsp.butter(np.abs(s), "lowpass", 900.0)[int(0.015 * dsp.RATE):int(0.055 * dsp.RATE)]
+    env = (env - env.mean()) * np.hanning(env.size)
+    spec = np.abs(np.fft.rfft(env, 1 << 16))
+    f = np.fft.rfftfreq(1 << 16, 1.0 / dsp.RATE)
+    band = (f > 50.0) & (f < 600.0)
+    return float(f[band][np.argmax(spec[band])])
+
+
+def washboard() -> None:
+    print("-- the washboard")
+    board = {"spacing": 0.006, "speed": 1.2, "stroke": 0.07}
+    at = buzz(board)
+    ok(abs(at - 200.0) < 20.0, "a scrape at 1.2 m/s over ridges 6 mm apart buzzes at %.0f Hz (200 at the stroke's top)" % at)
+    quick = buzz(dict(board, speed=1.6))
+    ok(quick > at * 1.2, "...a quicker hand higher: %.0f Hz at 1.6 m/s" % quick)
+    wide = buzz(dict(board, spacing=0.012))
+    ok(abs(wide - at / 2.0) < 12.0, "the control, ridges twice as far apart, buzzes an octave down: %.0f Hz" % wide)
+
+
 def main() -> int:
     from scipy.io import wavfile
     import listen
+
+    washboard()
 
     ffmpeg = shutil.which("ffmpeg")
     work = Path(tempfile.mkdtemp(prefix="ghost_music_"))

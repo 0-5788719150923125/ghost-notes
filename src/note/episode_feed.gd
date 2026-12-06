@@ -99,11 +99,17 @@ func pictures() -> PackedStringArray:
 	return PackedStringArray()
 
 
-## The pictures the episode's agents made, as a card shows them: `[{path (absolute), label, row (the Pipeline row that
-## makes it again, "" none), group}]`, in the order they are made; none for an episode that painted nothing. Every
-## maker says its own here - the Pictures card names none.
+## The pictures the episode's agents made, as a card shows them: `[{path (absolute), label, row (the Pipeline row that makes it
+## again, "" none), group}]`, and `again` where it is made again elsewhere (the words that say where), in the order they are made;
+## none for an episode that painted nothing. Every maker says its own here - the Pictures card names none.
 func made_pictures() -> Array:
 	return []
+
+
+## Whether the episode has pictures its painter is to paint, painted or not (a table episode's references): the Pictures card
+## stands for them, its style images ready before the first is painted.
+func paints() -> bool:
+	return false
 
 
 ## Who writes for the episode, `{agent, model, effort}`: the maker's own writer, so a step's words are written by

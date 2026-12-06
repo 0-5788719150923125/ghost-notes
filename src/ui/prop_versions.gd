@@ -64,17 +64,33 @@ func use(_name: String, _i: int) -> String:
 	return "nothing here keeps versions"
 
 
-## Version [param from] of [param name] refined by an agent as [param direction] says, by who [param pick] chooses, begun and left
-## to run whoever is looking: what it says and what comes of it are [PropRefining]'s. [param scene] the scene it stands in where a
-## refine may place it there too ([method PropSection.scene_of]). "" begun, else why not (one at work on it already).
-func start_refine(_name: String, _from: int, _direction: String, _pick: Dictionary, _scene := {}) -> String:
-	return "nothing here can be refined"
+## The Refine… of [param name] as a toggle, begun on version [param from] and standing in [param scene] ([method
+## PropSection.scene_of]): a conversation with its designer docked where [param host] is, or folded away where it stands open,
+## [param button] shown pressed while it is open; what it says and what comes of it are [PropRefining]'s. Whether it is open now.
+func refine_toggle(_name: String, _from: int, _scene: Dictionary, _host: Node, _button: BaseButton = null) -> bool:
+	return false
 
 
-## Version [param from] of [param name] refined by an agent as [param direction] says, by who [param pick] chooses (`{agent,
-## model, effort}`, [AgentPick]): a new version added after the rest, not yet used. [param told] hears what the agent is doing as
-## it works (`(line: String) -> void`). Waits for it: `{index, name}`, the new version's and what it is called, `{placed}` where
-## it placed the prop in [param scene] (no version; both where it did both), or `{error}`.
+## Whether the Refine… of [param name] stands open.
+func refine_open(_name: String) -> bool:
+	return false
+
+
+## The next turn of [param name]'s Refine… begun on version [param from], standing in [param scene]: the version shown changed.
+func refine_from(_name: String, _from: int, _scene: Dictionary) -> void:
+	pass
+
+
+## The Refine… of [param name] folded away where it stands open: the view it is docked into closed.
+func refine_fold(_name: String) -> void:
+	pass
+
+
+## Version [param from] of [param name] refined by its designer as [param direction] says - one turn of its conversation - by who
+## [param pick] chooses (`{agent, model, effort}`, [AgentPick]): a new version added after the rest, not yet used. [param told]
+## hears what the designer is doing as it works (`(line: String) -> void`). Waits for it: `{index, name}`, the new version's and
+## what it is called, `{moved}` where it placed the prop or its scene's things in [param scene] (no version; both where it did
+## both), or `{error}`.
 func refine(_name: String, _from: int, _direction: String, _pick: Dictionary, _told: Callable, _scene := {}) -> Dictionary:
 	return {"error": "nothing here can be refined"}
 

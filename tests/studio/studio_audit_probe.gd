@@ -171,11 +171,9 @@ static func episode_show(note: String, episode: String, library: String) -> Dict
 		if (doc.get("format", {}) as Dictionary).get("makes") is Dictionary else {}
 	for role: Variant in makes:
 		var name := String((makes[role] as Dictionary).get("kept", "")) if makes[role] is Dictionary else ""
-		var file := Manuscript.slug(name) + ".json"
+		var file := Manuscript.slug(name).path_join(KeptVersions.FILE)
 		if not name.is_empty() and FileAccess.file_exists(from.path_join(file)):
-			var f := FileAccess.open(ThingLibrary.dir().path_join(file), FileAccess.WRITE)
-			f.store_string(FileAccess.get_file_as_string(from.path_join(file)))
-			f.close()
+			Files.write_text(ThingLibrary.dir().path_join(file), FileAccess.get_file_as_string(from.path_join(file)))
 		elif not name.is_empty():
 			print("studio_audit_probe: the library keeps no %s (%s): its role stands with its own make" % [name, role])
 	var cams: Array = (ghost.get("camera", {}) as Dictionary).get("cameras", []) if ghost.get("camera") is Dictionary else []

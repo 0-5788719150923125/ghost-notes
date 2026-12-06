@@ -7,7 +7,7 @@ class_name IllustrationPanel
 ## Top to bottom: which painter, its model and effort ([AgentPick]); the style every picture shares; the reference images that
 ## show that style; Generate all (every picture with none yet); and the note's pictures, an entry each ([EntryCard]): what exists,
 ## and a × deleting the picture shown; opened, its versions, buttons to make or remake it or import a file instead (Import…),
-## Refine…, which has the painter change only what the author says in the picture shown ([PropRefine], [method
+## Refine…, which has the painter change only what the author says in the picture shown ([PictureRefine], [method
 ## Illustrations.refine]), Flip, which shows it mirrored ([method Illustrations.set_flipped]), and what the note sets on it - its
 ## words, style and painter ([method form], the `picture` facet). The same pictures are steps of the note's Pipeline card
 ## ([constant STEPS], [MadeSteps]). A picture that stands for a clip (its row has `clip`, the video the script names) is painted
@@ -65,16 +65,19 @@ var _thumbs := {}                  # path|mtime|px -> ImageTexture, so a rebuild
 var _seen := ""                    # what the list last drew, so it rebuilds only on change
 var _live := {}                    # key -> [its status label, the line under the status] while it paints
 var _open := {}                    # key -> whether its picture's entry is open
-var _refine: PropRefine = null     # the Refine window, beside the picture it refines
-var _refine_im := {}               # the picture it is open on
-var _refining := ""                # the picture being refined, while its painter works
-var _refine_at := 0                # which version it is refined from
-var _refine_n := 0                 # how many versions it had when asked
+var _refiner: PictureRefine = null  # Refine… on the picture shown
 
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
 	Illustrations.follow(_moved)
+	_refiner = PictureRefine.new(func(im: Dictionary) -> PictureWindow:
+		_open_preview(im)
+		return _preview, func() -> PictureWindow: return _preview)
+	add_child(_refiner)
+	_refiner.changed.connect(func() -> void:
+		_seen = ""
+		_wake())
 	# The painter is every card's row ([AgentPick]: agent, model, effort), kept in the look.
 	_pick = Illustrations.painter_row("Who paints the pictures. Takes effect at the next picture painted.")
 	add_child(_pick)
@@ -222,7 +225,6 @@ func _moved() -> void:
 	if not is_inside_tree():
 		return
 	_refresh()
-	_follow_refine()
 	_wake()
 
 
@@ -230,12 +232,11 @@ func _moved() -> void:
 func _process(_delta: float) -> void:
 	Illustrations.pump()
 	_show_live()
-	_follow_refine()
 	_wake()
 
 
 func _wake() -> void:
-	set_process(not _live.is_empty() or not _refining.is_empty())
+	set_process(not _live.is_empty() or (_refiner != null and not _refiner.refining().is_empty()))
 
 
 ## A picture being painted says what its painter is doing, updated in place: the list is rebuilt only when something else
@@ -418,7 +419,7 @@ func _row(im: Dictionary) -> Control:
 	go.pressed.connect(func() -> void: _ask(im))
 	acts.add_child(go)
 	if _refinable(im):
-		acts.add_child(_refine_button(im, not path.is_empty()))
+		acts.add_child(_refiner.button(im, not path.is_empty()))
 	acts.add_child(_import_button(im))
 	if _paintable(im):
 		acts.add_child(_flip_check(im, not path.is_empty()))
@@ -510,8 +511,8 @@ func _open_preview(im: Dictionary) -> void:
 	if _preview == null or not is_instance_valid(_preview):
 		_preview = PictureWindow.new()
 		add_child(_preview)
-	_preview_key = key
-	_preview.say(_refine_said if key == _refine_said_of else "")
+	_preview.set_meta("key", key)
+	_preview.say(_refiner.said_for(key))
 	var at := Illustrations.current_index(key)
 	var extras: Array = []
 	if at >= 0:
@@ -530,7 +531,7 @@ func _open_preview(im: Dictionary) -> void:
 			_preview.hide())
 		extras.append(again)
 	if _refinable(im) and at >= 0:
-		extras.append(_refine_button(im, true))
+		extras.append(_refiner.button(im, true))
 	var imp := _import_button(im)
 	imp.pressed.connect(func() -> void: _preview.hide())
 	extras.append(imp)
@@ -548,133 +549,6 @@ func _open_preview(im: Dictionary) -> void:
 ## Whether [param im] can be refined: a painted still (a page is captured, a clip is a loop of frames).
 static func _refinable(im: Dictionary) -> bool:
 	return _paintable(im) and not im.has("clip")
-
-
-## Refine…, on [param im]'s entry and in its preview: the Refine window opened on it, beside the picture. Grayed with no picture
-## ([param has_one]) to refine.
-func _refine_button(im: Dictionary, has_one: bool) -> Button:
-	var b := Button.new()
-	b.text = "Refine…"
-	b.focus_mode = Control.FOCUS_NONE
-	b.tooltip_text = ("Have the painter change only what you say in the picture shown - a hand, a face, a thing held - and keep "
-		+ "the rest. It makes a new version, shown at once; the one it was made from stays a version before it.")
-	if not has_one:
-		b.tooltip_text = "Nothing painted yet, so nothing to refine."
-	b.disabled = not has_one or Illustrations.read_only()
-	b.toggle_mode = true
-	b.set_pressed_no_signal(_refine != null and is_instance_valid(_refine) and RefineDock.is_open(_refine)
-		and String(_refine_im.get("key", "")) == String(im["key"]))
-	b.pressed.connect(func() -> void: _toggle_refine(im, b))
-	return b
-
-
-## The Refine button's toggle: the words docked into the picture's window for [param im] ([method _open_refine]), or folded away
-## where they stand open on it; [param b] pressed while open.
-func _toggle_refine(im: Dictionary, b: BaseButton) -> void:
-	if _refine != null and is_instance_valid(_refine) and RefineDock.is_open(_refine) and String(_refine_im.get("key", "")) \
-		== String(im["key"]):
-		_refine.fold()
-	else:
-		_open_refine(im)
-	RefineDock.show_on(b, _refine)
-
-
-## The Refine ([PropRefine]) opened on [param im], docked into the window its picture is shown whole in; its painter starts as the
-## note's.
-func _open_refine(im: Dictionary) -> void:
-	if _refine == null or not is_instance_valid(_refine):
-		_refine = PropRefine.new("picture", {"agent": Illustrations.backend(), "model": Illustrations.painter_model(),
-			"effort": Illustrations.painter_effort()})
-		add_child(_refine)
-		_refine.asked.connect(_refine_asked)
-		_refine.stopped.connect(func() -> void:
-			if _refining.is_empty():
-				return
-			var stopped := _refining
-			Illustrations.stop([_refining])
-			_refining = ""
-			_refine.working(false)
-			_say_refine(stopped, "Stopped: nothing was added.")
-			_seen = "")
-	var key := String(im["key"])
-	if String(_refine_im.get("key", "")) != key and _refining.is_empty():
-		_refine.say("")
-	_refine_im = im
-	_open_preview(im)
-	_refine.open_for(_short(String(im.get("prompt", ""))), _preview)
-	_refine.working(_refining == key)
-
-
-## Refining asked for: the picture shown handed to the painter picked, with the author's words.
-func _refine_asked(direction: String, pick: Dictionary) -> void:
-	if not _refining.is_empty():
-		return
-	var key := String(_refine_im.get("key", ""))
-	var at := Illustrations.current_index(key)
-	var err := Illustrations.refine(_refine_im, direction, pick)
-	if not err.is_empty():
-		_refine.say("Not refined: %s." % err)
-		return
-	_refining = key
-	_wake()
-	_refine_at = at
-	_refine_n = Illustrations.versions(key).size()
-	_refine.working(true)
-	_say_refine(key, "Starting…")
-	# asked, the words fold away as a prop's do: the painter is followed under the picture, and Refine… opens them again, Stop
-	# and all
-	_refine.set_direction("")
-	_refine.fold()
-	if _preview != null and is_instance_valid(_preview) and _preview.visible and _preview_key == key:
-		_open_preview(_refine_im)
-	_seen = ""
-
-
-## While a picture is refined, its painter's line under the picture shown whole and in its Refine, open or folded; once it
-## ends, what came of it, and the new version shown in the preview where that picture is open.
-func _follow_refine() -> void:
-	if _refining.is_empty():
-		return
-	var key := _refining
-	if Illustrations.status(key) in ["queued", "running"]:
-		var doing := Illustrations.activity(key)
-		_say_refine(key, (doing.capitalize() if doing == "waiting its turn" else "A painter is refining it: " + doing) + "…"
-			if not doing.is_empty() else "Working…")
-		return
-	_refining = ""
-	if _refine != null and is_instance_valid(_refine):
-		_refine.working(false)
-	var n := Illustrations.versions(key).size()
-	if n > _refine_n:
-		_say_refine(key, "Made version %d from version %d. It is shown now; ‹ previous steps back to the one before."
-			% [n, _refine_at + 1])
-		if _preview != null and is_instance_valid(_preview) and _preview.visible and _preview_key == key:
-			_open_preview(_refine_im)
-	else:
-		var why := Illustrations.error_of(key)
-		_say_refine(key, "Not refined: %s." % (why if not why.is_empty() else "the painter made nothing"))
-
-
-## [param line] said of picture [param key]'s refining: in its Refine, and under the picture where it is the one shown whole
-## ([method PictureWindow.say]) - kept, so the window opened on it again says it still.
-func _say_refine(key: String, line: String) -> void:
-	_refine_said = line
-	_refine_said_of = key
-	if _refine != null and is_instance_valid(_refine):
-		_refine.say(line)
-	if _preview != null and is_instance_valid(_preview) and _preview_key == key:
-		_preview.say(line)
-
-
-var _preview_key := ""           # the picture the preview shows
-var _refine_said := ""           # the last line said of a refining, and the picture it was said of
-var _refine_said_of := ""
-
-
-## [param words] cut to a title's length.
-static func _short(words: String) -> String:
-	var w := words.strip_edges()
-	return w if w.length() <= 48 else w.left(47).strip_edges() + "…"
 
 
 ## Delete takes two clicks ([ArmedDelete]): version [param version] of [param key]'s picture, its file

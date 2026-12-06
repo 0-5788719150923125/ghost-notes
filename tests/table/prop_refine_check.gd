@@ -1,18 +1,21 @@
 extends Node
 
-## prop_refine_check - a prop refined and its versions ([ThingLibrary], [LibraryVersions], [PropViewer], [PropRefine]), on a
-## library and an episode of its own; the agent is a stand-in that answers at once, never a real one:
+## prop_refine_check - a prop refined and its versions ([ThingLibrary], [LibraryVersions], [PropDesign], [PropViewer]), on a
+## library and an episode of its own; each turn of its designer is a stand-in that ends at once, never a real agent:
 ##
 ##   tests/run_boot_probe.sh tests/table/prop_refine_check.gd 300
 ##
-## - A kept prop's versions are kept in its own file: a new version is added beside it and not used until it is chosen; chosen,
-##   its parts and hash are the prop's; it is found kept by the hash of any version; it is handed on as the version used alone. An
+## - A kept prop's versions are kept in its folder: a new version is added beside it and not used until it is chosen; chosen, its
+##   parts and hash are the prop's; it is found kept by the hash of any version; it is handed on as the version used alone. An
 ##   entry never refined is one version, itself. The control: a revision that builds nothing adds none.
-## - The agent's answer becomes a version: the prop as `{thing, materials}` or bare parts, the refined version's scale kept where
-##   it leaves it out; the controls: an answer that is no prop, or has no parts, adds nothing. Looked at as built
-##   ([method LibraryVersions.put_right]), what the agent puts right is the answer kept under the name it first gave (the
-##   controls: built as meant, or no answer, the first is kept), told what touches nothing. Refining waits for words, and a
-##   session that may not write refines nothing.
+## - A turn that leaves the prop changed is a version: the prop as `{thing, materials}` or bare parts, the refined version's scale
+##   kept where it leaves it out; the controls: a draft that is no prop, or has no parts, adds nothing, nor does a turn that
+##   changed nothing, nor one stopped whatever it had changed. A prop first designed and looked at as built
+##   ([method LibraryVersions.put_right]) keeps what its designer puts right under the name it first gave (the controls: built as
+##   meant, or no answer, the first is kept), told what touches nothing. Refining waits for words.
+## - The designer is told the prop as the version it begins from reads, this ask alone (never the one that made that version) and
+##   the prop language; rendering, a scene that dresses the prop tells it what it works on it, and what the draft lacks of that,
+##   and offers no place (the control: a prop in no scene is told of none).
 ## - In the 3D view: a seen prop refined is held as a draft, never kept - the library lists nothing new, the seen one says nothing
 ##   kept, an agent's search finds nothing, and the view offers Keep - and the version made is shown, 2 of 2, not yet used; Keep
 ##   there keeps it with both versions (the Dex then has one jug, the seen one says so, the view says Kept), and its rows have no
@@ -20,15 +23,16 @@ extends Node
 ##   shown when the view is left (closed, or opened on another prop) is the prop - only opened and closed, nothing changes (the
 ##   control). There is no button for it. The Dispatch desk's terminal offers Refine (next/library.md); the control, a prop with
 ##   no parts, offers none.
-## - Named: an answer that gives a name and a line puts them on its version, the prop keeping its own until that version is used;
-##   used, the prop takes them, its file moves, and its former name still finds it (a desk choosing it by that name); the first
+## - Named: a draft that gives a name and a line puts them on its version, the prop keeping its own until that version is used;
+##   used, the prop takes them, its folder moves, and its former name still finds it (a desk choosing it by that name); the first
 ##   version used again takes its own name back; a name another prop has is passed over (the control); a new prop is never kept
 ##   under a former name. A person renames the version shown in the 3D view: one not used is only named, the one used renames the
-##   prop. The agent is told it may rename.
-## - Together: Refine closes its words' window and the agent works on with the view closed; a second prop refined meanwhile runs
-##   beside it (the control: the same prop again is refused while one is at it); the view on a prop says what its agent is doing,
-##   with Stop, and Refine… waits; a Props card row says it too, then that a new version is ready while nobody has looked, and the
-##   view opened on it shows the version made (seen, so said once); Stop gives one up and the view says so, adding nothing.
+##   prop. The designer is told it may rename.
+## - Together: Refine… opens a conversation docked into the view, open while its designer works and folded when the view closes;
+##   a second prop refined meanwhile runs beside it (the control: the same prop again is refused while one is at it); the view on
+##   a prop says what its designer is doing, with Stop; a Props card row says it too, then that a new version is ready while
+##   nobody has looked, and the view opened on it shows the version made (seen, so said once); Stop gives one up and the view
+##   says so, adding nothing.
 ## - What uses it follows: a table's thing takes the version used, where it stands and why kept (the control: the same version
 ##   again writes nothing); a Dispatch desk's part refined is played by the prop kept from it, its terminal too, and a version
 ##   used that has lost its screen is said to (the desk's own plays it); a Letter desk's thing refined is played by the version
@@ -42,38 +46,6 @@ const CLAY := {"clay": {"kind": "ceramic", "color": "#b5651d"}}
 const TALLER := "{\"thing\": {\"parts\": [{\"shape\": \"lathe\", \"profile\": [[0, 0], [3, 0], [3, 12], [0, 12]], \"material\": \"clay\"}]}, \"materials\": {\"clay\": {\"kind\": \"ceramic\", \"color\": \"#3355aa\"}}}"
 
 
-## The library's versions with a stand-in agent: what it answers is [member answer], at once.
-class Stand extends LibraryVersions:
-	var answer := TALLER
-	var asked := 0
-
-	func refine(name: String, from: int, direction: String, pick: Dictionary, told: Callable, _scene := {}) -> Dictionary:
-		asked += 1
-		told.call("thinking")
-		return land(name, answer, direction, by_of(pick), ThingLibrary.versions(name)[from]["thing"])
-
-
-## A stand-in agent that works until the test lets it finish ([member release]), or is stopped.
-class Slow extends LibraryVersions:
-	static var release := {}
-
-	func refine(name: String, from: int, direction: String, pick: Dictionary, told: Callable, _scene := {}) -> Dictionary:
-		_jobs[name] = ""
-		told.call("drawing it")
-		while not release.has(name):
-			if not _jobs.has(name):
-				return {"error": "stopped"}
-			await PropStudio.tree().process_frame
-		_jobs.erase(name)
-		return land(name, TALLER, direction, by_of(pick), ThingLibrary.versions(name)[from]["thing"], from)
-
-
-## A library whose versions are the slow stand-in's.
-class SlowLibrary extends LibraryProps:
-	func versions_of() -> PropVersions:
-		return Slow.new(self)
-
-
 ## A section whose one prop has no parts: nothing to refine.
 class Bare extends PropSection:
 	func prop_of(_key: String) -> Dictionary:
@@ -81,16 +53,6 @@ class Bare extends PropSection:
 
 	func versions_of() -> PropVersions:
 		return LibraryVersions.new(LibraryProps.new())
-
-
-## A library whose versions are the stand-in's.
-class StandLibrary extends LibraryProps:
-	var stand: Stand
-
-	func versions_of() -> PropVersions:
-		if stand == null:
-			stand = Stand.new(self)
-		return stand
 
 
 var _fails := 0
@@ -112,6 +74,38 @@ func _ok(cond: bool, what: String) -> void:
 	if not cond:
 		_fails += 1
 		print("  FAIL: " + what)
+
+
+## A turn of [param name]'s designer begun, from version [param from] where one is given: what it begins from read, and it at
+## work ([PropRefining] told, as a real turn tells it).
+func _begin(name: String, from := -1) -> PropDesign:
+	var d := PropDesign.of(name)
+	if from >= 0:
+		d.open_on(from, {})
+	d.call("_read")
+	d.set("_working", true)
+	d.doing = "drawing it"
+	d.changed.emit()
+	return d
+
+
+## The turn of [param name]'s designer ended, asked as [param you], its draft left as [param text] (null: as it began), with
+## [param error] ("stopped" where it was given up): what came of it.
+func _end(name: String, you: String, text: Variant, error := "") -> Dictionary:
+	var d := PropDesign.of(name)
+	if text is String:
+		d.draft = String(text)
+	d.chat.turns.append({"you": you, "agent": "codex", "model": "", "effort": "", "at": 0, "events": [], "reply": "done",
+		"usage": {}, "error": error, "running": false})
+	d.set("_working", true)
+	d.call("_on_chat")
+	return d.came
+
+
+## One whole turn of [param name]'s designer from version [param from] ([method _begin], [method _end]).
+func _turn(name: String, you: String, text: Variant, from := -1, error := "") -> Dictionary:
+	_begin(name, from)
+	return _end(name, you, text, error)
 
 
 func _run() -> void:
@@ -165,17 +159,23 @@ func _versions() -> void:
 
 
 func _land() -> void:
-	var got := LibraryVersions.land("cup", "```json\n" + TALLER + "\n```", "taller and blue", "codex")
-	_ok(int(got.get("index", -1)) == 2, "the agent's answer is a version (%s)" % str(got))
-	var bare := LibraryVersions.land("cup", "{\"parts\": [{\"shape\": \"lathe\", \"profile\": [[0, 0], [4, 0], [4, 8], [0, 8]], \"material\": \"clay\"}], \"materials\": {\"clay\": {\"kind\": \"ceramic\", \"color\": \"#aa3333\"}}}",
-		"wider", "codex", {"scale": 1.5})
-	var vs := ThingLibrary.versions("cup")
-	_ok(int(bare.get("index", -1)) == 3 and is_equal_approx(float((vs[3]["thing"] as Dictionary).get("scale", 1.0)), 1.5),
-		"bare parts are a version too, the scale of the one refined kept")
-	_ok(LibraryVersions.land("cup", "I could not do that.", "x", "codex").has("error")
-		and LibraryVersions.land("cup", "{\"materials\": {}}", "x", "codex").has("error")
-		and ThingLibrary.versions("cup").size() == 4, "the controls: an answer that is no prop, or has no parts, adds nothing")
-	# looked at as built: what the agent puts right is the answer kept, with the name the first gave
+	var got := _turn("cup", "taller and blue", "```json\n" + TALLER + "\n```", 0)
+	_ok(int(got.get("index", -1)) == 2 and String(ThingLibrary.versions("cup")[2]["note"]) == "taller and blue"
+		and String(ThingLibrary.versions("cup")[2]["by"]) == "codex" and ThingLibrary.used_of(ThingLibrary.read("cup")) == 0,
+		"a turn that leaves the prop changed is a version, not used, saying what asked for it and who (%s)" % str(got))
+	var bare := _turn("cup", "wider", "{\"parts\": [{\"shape\": \"lathe\", \"profile\": [[0, 0], [4, 0], [4, 8], [0, 8]], \"material\": \"clay\"}], \"materials\": {\"clay\": {\"kind\": \"ceramic\", \"color\": \"#aa3333\"}}}", 0)
+	_ok(int(bare.get("index", -1)) == 3, "bare parts are a version too (%s)" % str(bare))
+	_ok(is_equal_approx(float((LibraryVersions.answered("{\"parts\": []}", {"scale": 1.5})["thing"] as Dictionary).get("scale",
+		1.0)), 1.5), "...the scale of the one refined kept where it leaves it out")
+	var no_prop := _turn("cup", "x", "I could not do that.", 0)
+	var no_parts := _turn("cup", "x", "{\"materials\": {}}", 0)
+	var same := _turn("cup", "x", null, 0)
+	var stopped := _turn("cup", "x", TALLER.replace("#3355aa", "#112233"), 0, "stopped")
+	_ok(no_prop.has("error") and no_parts.has("error") and same.is_empty() and String(stopped.get("error", "")) == "stopped"
+		and ThingLibrary.versions("cup").size() == 4,
+		"the controls: a draft that is no prop, or has no parts, adds nothing, nor a turn that changed nothing, nor one stopped (%s)"
+			% str([no_prop, no_parts, same, stopped]))
+	# a prop first designed, looked at as built: what its designer puts right is the answer kept, with the name the first gave
 	var named := "{\"name\": \"a tall cup\", \"line\": \"A cup, taller.\", \"thing\": {\"parts\": []}, \"materials\": {}}"
 	var right: Variant = JSON.parse_string(LibraryVersions.put_right(named, TALLER))
 	_ok(right is Dictionary and String((right as Dictionary).get("name", "")) == "a tall cup"
@@ -194,27 +194,34 @@ func _land() -> void:
 	var pv := lib.versions_of()
 	var empty: Dictionary = await pv.refine("cup", 0, "  ", {}, Callable())
 	_ok(empty.has("error"), "refining waits for words")
+	# what the designer is told
+	Rules.missing.clear()
 	ThingLibrary.add_version("cup", CUP, CLAY, "paint it in zebra stripes", "codex")
-	var striped: Dictionary = ThingLibrary.versions("cup").back()
-	var next := LibraryVersions.prompt("cup", "a clay cup", striped["thing"], striped["materials"], "make the rim thicker", true)
-	_ok(String(next["prompt"]).contains("make the rim thicker") and not String(next["prompt"]).contains("zebra"),
-		"refined again, the agent is told this ask alone, never the one that made the version it starts from")
-	var p := LibraryVersions.prompt("cup", "a clay cup", CUP, CLAY, "taller", true)
-	_ok(String(p["prompt"]).contains("taller") and String(p["prompt"]).contains("\"lathe\"")
-		and String(p["prompt"]).contains("PARTS")
-		and not String(p["prompt"]).contains("{{"), "the agent is told the prop, the change asked and the prop language")
-	# a scene that dresses the prop and places nothing: told what it lays on it and works on it, never how to place it
-	var worn := LibraryVersions.prompt("cup", "a clay cup", CUP, CLAY, "taller", true,
-		{"wears": "THE SHOW LAYS A SAUCER UNDER IT.", "needs": "- a part named \"rim\""})
-	_ok(String(worn["prompt"]).contains("THE SHOW LAYS A SAUCER UNDER IT.")
-		and String(worn["prompt"]).contains("a part named \"rim\"")
-		and not String(worn["prompt"]).contains("PLACE it") and not String(worn["prompt"]).contains("{{"),
-		"a scene that dresses a prop tells its refine what it lays on it and works on it, and nothing of placing")
-	_ok(not String(p["prompt"]).contains("SAUCER") and not String(p["prompt"]).contains("WHAT THE SCENE WORKS ON IT"),
-		"control: a prop in no scene is told of none")
-	var placed := LibraryVersions.prompt("cup", "a clay cup", CUP, CLAY, "taller", true,
-		{"place": func(_pl: Dictionary) -> String: return "", "role": "cup", "roles": [], "fields": {}, "now": {}})
-	_ok(String(placed["prompt"]).contains("PLACE it"), "control: a scene that places things still says how")
+	var d := PropDesign.of("cup")
+	d.open_on(ThingLibrary.versions("cup").size() - 1, {})
+	var text: String = d.call("_read")
+	var first := WriterChat.first_message(d.about(), text, "make the rim thicker", "", "", PropDesign.RULES)
+	var sys := WriterChat.system_of(d.about(), true, PropDesign.RULES)
+	_ok(first.contains("make the rim thicker") and first.contains("\"lathe\"") and not first.contains("zebra")
+		and sys.contains("PARTS") and not sys.contains("{{") and not first.contains("{{") and Rules.missing.is_empty(),
+		"the designer is told the prop as its version reads, this ask alone and the prop language (%s)"
+			% ", ".join(Rules.missing))
+	# rendered, a scene that dresses the prop and places nothing: told what it works on it and what the draft lacks, never a place
+	var tools := PropTools.new()
+	tools.text = TextTools.new()
+	tools.text.read_text = func() -> Variant: return TALLER
+	tools.name = "cup"
+	var worn := {"wears": "THE SHOW LAYS A SAUCER UNDER IT.", "needs": "- a part named \"rim\"",
+		"lacks": func(_t: Dictionary) -> PackedStringArray: return PackedStringArray(["a part named \"rim\""])}
+	tools.scene = func() -> Dictionary: return worn
+	var rendered: Dictionary = await tools.call_tool("render", {})
+	var offered: Array = tools.list_tools().map(func(t: Dictionary) -> String: return String(t["name"]))
+	_ok(String(rendered.get("text", "")).contains("WHAT THE SCENE WORKS ON IT") and String(rendered["text"]).contains("lacks")
+		and not offered.has("place") and offered.has("render"),
+		"rendered, a scene that dresses a prop tells its designer what it works on it and what the draft lacks, and offers no place")
+	tools.scene = func() -> Dictionary: return {}
+	var plain: Dictionary = await tools.call_tool("render", {})
+	_ok(not String(plain.get("text", "")).contains("WHAT THE SCENE WORKS ON IT"), "control: a prop in no scene is told of none")
 
 
 ## A refinement that makes it something else names its version, and the prop takes the name when that version is used.
@@ -223,7 +230,7 @@ func _named() -> void:
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [4, 0], [5, 3], [0, 3]], "material": "clay"}]}, CLAY, "a bowl")
 	var renaming := "{\"name\": \"vase\", \"line\": \"a tall clay vase\", \"thing\": {\"parts\": [{\"shape\": \"lathe\", \"profile\": [[0, 0], [3, 0], [4, 14], [0, 14]], \"material\": \"clay\"}]}, \"materials\": {\"clay\": {\"kind\": \"ceramic\", \"color\": \"#b5651d\"}}}"
 	var had := ThingLibrary.versions("cup").size()
-	var got := LibraryVersions.land("cup", renaming, "make it a vase", "claude", {}, 0)
+	var got := _turn("cup", "make it a vase", renaming, 0)
 	var i := int(got.get("index", -1))
 	var vs := ThingLibrary.versions("cup")
 	_ok(i == had and String(got.get("name", "")) == "vase" and String(vs[i]["name"]) == "vase" and String(vs[i]["line"])
@@ -239,7 +246,7 @@ func _named() -> void:
 	_ok(ThingLibrary.use_version("vase", 0).is_empty() and ThingLibrary.names().has("cup")
 		and not ThingLibrary.names().has("vase"),
 		"the first version used again takes its own name back")
-	var bowl := LibraryVersions.land("cup", renaming.replace("\"vase\"", "\"bowl\""), "a bowl", "claude", {}, 0)
+	var bowl := _turn("cup", "a bowl", renaming.replace("\"vase\"", "\"bowl\""), 0)
 	_ok(ThingLibrary.use_version("cup", int(bowl["index"])).is_empty() and ThingLibrary.names().has("cup")
 		and ThingLibrary.names().has("bowl")
 		and ThingLibrary.kept_as(String(ThingLibrary.versions("cup")[int(bowl["index"])]["hash"])) == "cup",
@@ -252,9 +259,8 @@ func _named() -> void:
 		"a new prop is never kept under a former name: %s" % str(ThingLibrary.names()))
 	ThingLibrary.remove("vase 2")
 	ThingLibrary.remove("bowl")
-	var p := LibraryVersions.prompt("cup", "a clay cup", CUP, CLAY, "make it a vase", false)
-	_ok(String(p["prompt"]).contains("give it a new name") and String(p["prompt"]).contains("\"line\""),
-		"the agent is told it may rename the prop")
+	var sys := WriterChat.system_of(PropDesign.of("cup").about(), true, PropDesign.RULES)
+	_ok(sys.contains("write a new `name`") and sys.contains("a `line`"), "the designer is told it may rename the prop")
 
 
 ## The 3D view: a seen prop refined.
@@ -264,8 +270,7 @@ func _viewer() -> void:
 		{"things": [{"name": "jug",
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [4, 0], [3, 14], [0, 14]], "material": "tin"}]}],
 		"materials": {"tin": {"kind": "metal", "color": "#bbbbbb"}}})
-	var lib := StandLibrary.new()
-	lib.seen_root = TableEpisode.root
+	var lib := LibraryProps.seeing(TableEpisode.root)
 	var seen_key := String((await _seen_now(lib))[0]["key"])
 	var before := ThingLibrary.names().size()
 	var viewer := PropViewer.new()
@@ -274,13 +279,14 @@ func _viewer() -> void:
 	_ok(not viewer._refine_btn.disabled and not viewer._ver.visible and not "_use" in viewer,
 		"a seen prop offers Refine, no versions yet, and no button to use one")
 	viewer.open_refine()
-	viewer._refine.set_direction("make it taller")
-	viewer._refine._ask()
+	var made := _turn(viewer._kept, "make it taller", TALLER)
 	for i in 30:
 		await get_tree().process_frame
 	_ok(ThingLibrary.names().size() == before and ThingLibrary.versions("jug").size() == 2
 		and bool(ThingLibrary.read("jug")["draft"])
-		and lib.stand.asked == 1, "refined, it is held as a draft with its versions, never kept (%s)" % str(ThingLibrary.names()))
+		and int(made.get("index", -1)) == 1 and PropDesign.open_now("jug"),
+		"refined in a conversation docked into the view, it is held as a draft with its versions, never kept (%s)"
+			% str(ThingLibrary.names()))
 	_ok(viewer._ver.visible and viewer._ver.text == "2 / 2" and ThingLibrary.used_of(ThingLibrary.read("jug")) == 0,
 		"the version made is shown, 2 of 2, not yet used (%s)" % viewer._ver.text)
 	lib.refresh()
@@ -339,12 +345,11 @@ func _viewer() -> void:
 	viewer.open(dp, "role:terminal", "terminal")
 	_ok(ThingLibrary.used_of(ThingLibrary.read("jug")) == 1, "the control: only opened and left, nothing changes")
 	# named: a refinement that makes it something else, and a person typing over the name
-	lib.stand.answer = "{\"name\": \"pitcher\", \"line\": \"a tin pitcher\", \"thing\": {\"parts\": [{\"shape\": \"lathe\", \"profile\": [[0, 0], [4, 0], [4, 16], [0, 16]], \"material\": \"tin\"}]}, \"materials\": {\"tin\": {\"kind\": \"metal\", \"color\": \"#bbbbbb\"}}}"
+	var pitcher := "{\"name\": \"pitcher\", \"line\": \"a tin pitcher\", \"thing\": {\"parts\": [{\"shape\": \"lathe\", \"profile\": [[0, 0], [4, 0], [4, 16], [0, 16]], \"material\": \"tin\"}]}, \"materials\": {\"tin\": {\"kind\": \"metal\", \"color\": \"#bbbbbb\"}}}"
 	lib.refresh()
 	viewer.open(lib, kept_key, "jug")
 	viewer.open_refine()
-	viewer._refine.set_direction("make it a pitcher")
-	viewer._refine._ask()
+	_turn("jug", "make it a pitcher", pitcher)
 	for i in 30:
 		await get_tree().process_frame
 	_ok(viewer._named.text == "pitcher" and viewer._named.editable and ThingLibrary.names().has("jug"),
@@ -380,45 +385,44 @@ func _together() -> void:
 		var tall := 6 if n == "lamp" else 9
 		ThingLibrary.keep({"name": n,
 			"parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, tall], [0, tall]], "material": "clay"}]}, CLAY, "")
-	var lib := SlowLibrary.new()
-	lib.seen_root = TableEpisode.root
+	var lib := LibraryProps.seeing(TableEpisode.root)
 	var viewer := PropViewer.new()
 	add_child(viewer)
-	var ask := func(key: String, name: String, words: String) -> void:
+	var ask := func(key: String, name: String) -> void:
 		viewer.open(lib, key, name)
 		viewer.open_refine()
-		viewer._refine.set_direction(words)
-		viewer._refine._ask()
+		_begin(name)
 	viewer.open(lib, "kept:lamp", "lamp")
 	for i in 5:
 		await get_tree().process_frame
 	var quiet_size := viewer._view.size
-	ask.call("kept:lamp", "lamp", "give it a shade")
+	ask.call("kept:lamp", "lamp")
 	for i in 5:
 		await get_tree().process_frame
 	_ok(viewer._status_box.visible and viewer._view.size == quiet_size and viewer._status_box.get_parent()
 		== viewer._view.get_parent(),
 		"what the view says lies over the foot of the 3D view: the view keeps its size (%s, was %s)"
 			% [viewer._view.size, quiet_size])
-	_ok(not viewer._refine.visible and PropRefining.busy("lamp") and viewer._status.text.contains("drawing it")
-		and viewer._stop_btn.visible
-		and viewer._refine_btn.disabled,
-			"Refine closes its words' window, and the view says what the agent is doing, with Stop (%s)" % viewer._status.text)
+	_ok(PropDesign.open_now("lamp") and PropRefining.busy("lamp") and viewer._status.text.contains("drawing it")
+		and viewer._stop_btn.visible and not viewer._refine_btn.disabled,
+			"its conversation stays open as its designer works, and the view says what it is doing, with Stop (%s)"
+				% viewer._status.text)
 	viewer._close()
-	ask.call("kept:kettle", "kettle", "give it a spout")
+	_ok(not PropDesign.open_now("lamp") and PropRefining.busy("lamp"), "the view closed, its conversation folds and works on")
+	ask.call("kept:kettle", "kettle")
 	for i in 5:
 		await get_tree().process_frame
 	_ok(PropRefining.busy("lamp") and PropRefining.busy("kettle"), "closed and turned to another prop, both are refined at once")
-	_ok(not lib.versions_of().start_refine("kettle", 0, "again", {}).is_empty(),
-		"the control: the same prop again is refused while one is at it")
+	var again: Dictionary = await lib.versions_of().refine("kettle", 0, "again", {}, Callable())
+	_ok(String(again.get("error", "")).contains("already"), "the control: the same prop again is refused while one is at it")
 	var card := PropsCard.new(func() -> Array: return [lib])
 	var row := card._with_refining(lib, {"key": "kept:lamp", "line": "6 cm"})
 	var said: Array = card._refining.get("%d:kept:lamp" % lib.get_instance_id(), [])
 	_ok(String(row.get("refining", "")) == "working" and not said.is_empty() and String(said[1]).contains("drawing it"),
-		"a Props card row says what its agent is doing (%s)" % str(said))
+		"a Props card row says what its designer is doing (%s)" % str(said))
 	_ok(not card._with_refining(lib, {"key": "kept:cup", "line": ""}).has("refining"),
 		"the control: a row nothing refines is as it was")
-	Slow.release["lamp"] = true
+	_end("lamp", "give it a shade", TALLER)
 	for i in 5:
 		await get_tree().process_frame
 	card._refining.clear()
@@ -434,25 +438,16 @@ func _together() -> void:
 		"the view opened on it shows the version made, said once (%s)" % viewer._ver.text)
 	viewer.open(lib, "kept:kettle", "kettle")
 	viewer.stop_refining()
+	_end("kettle", "give it a spout", TALLER, "stopped")
 	for i in 5:
 		await get_tree().process_frame
 	_ok(not PropRefining.busy("kettle") and ThingLibrary.versions("kettle").size() == 1
 		and viewer._status.text.contains("stopped"),
 		"Stop gives it up, adding nothing, and the view says so (%s)" % viewer._status.text)
 	card.free()
-	# the writer picked is kept for the next window, in another session too (ghost.cfg, written in memory by this read-only run)
-	viewer._refine._pick.set_choice("codex", "a-model", "high")
-	viewer._refine._remember()
-	var kept := AgentPick.last_for("refine_prop")
-	var fresh := PropRefine.new()
-	_ok(String(kept.get("agent", "")) == String(fresh.pick().get("agent", "x")) and String(kept.get("agent", ""))
-		== String(viewer._refine.pick()["agent"]),
-		"the writer picked is kept between sessions, and a new Refine window starts with it (%s)" % str(kept))
-	fresh.free()
 	viewer._close()
 	viewer.queue_free()
 	lib.settle()
-	Slow.release.clear()
 	PropRefining.clear()
 
 

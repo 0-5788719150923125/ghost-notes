@@ -58,7 +58,14 @@ What is done and what is left, step by step ([The order](#the-order) has the why
   are one entry per thing, laid as the set's `places` by a map of whole blocks (`Things.MAPS` `[facet]`); the fields a hand
   and a refine place by are the facet's (`SetPlaces.fields`); an old note's map handed over once as it opens, an old
   episode's `set.places` taken into its entries; each episode keeps its own (`episode_own` naming `things.moved`)
-- [ ] Each note rewritten once to one entry per thing, stamped with the first defaults snapshot (`data/defaults/`)
+- [x] Each note rewritten once to one entry per thing, stamped with the first defaults snapshot (`data/defaults/`): a note
+  names its snapshot (`defaults: <hash>`, `Defaults`); `FrontMatter` lays it under each block as the note is read and drops
+  each value it holds as the note is written, a block written where there was none taking the current one, a snapshot this
+  build lacks an error, never read with today's. A snapshot holds what each card always writes and falls back on (each card's
+  `note_defaults`, gathered by `NoteDefaults`, written by `--defaults-snapshot`) and each facet's properties as made;
+  `--rewrite-notes` moved every note's maps onto its things, cleaned its own facets and stamped it (`NoteRewrite`, what it was
+  kept in its history). Left: the store reading a facet's as-made values from the note's snapshot, and "update to current
+  defaults" on a note, both wanted once a pinned default first changes (`note_defaults_check` fails until it is snapshotted)
 
 **3. Cards as views**
 - [x] Copy code and Paste code on every component card (`NoteCards`: the card's block as a `BlockCode` keyed by the card,
@@ -115,10 +122,10 @@ What is done and what is left, step by step ([The order](#the-order) has the why
   find by name or a former one, write, rename, remove); stickers stay the sticker book's
 - [ ] One Shelf and one designer over every kind: `KeptShelf` serves the Sounds, Deliveries, Voices, Singers, Ornaments and
   Environment shelves (the Environment card's kept elements, `EnvironmentSection.Kept`), and `DesignChat` the delivery,
-  environment sound, sound effect and ornament designers. The Dex lists every prop on one shelf, kept, seen or a scene's own
-  (`PropSection.SHELF`; the app's Dex joins the library's, a desk's and Dispatch's with a `ShelfUnion`). Left: the props'
-  library on `KeptShelf`, its versions and designer, whose versions live in each prop's file (moving them is a one-time
-  rewrite of the author's prop library)
+  environment sound, sound effect, ornament and prop designers (`PropDesign`, its tools `PropTools`). The Dex lists every prop
+  on one shelf, kept, seen or a scene's own (`PropSection.SHELF`; the app's Dex joins the library's, a desk's and Dispatch's
+  with a `ShelfUnion`). A prop is a folder of its versions as every kind keeps them (`KeptVersions`; `--rewrite-props` moved
+  the old prop files). Left: the props' section served by `KeptShelf` (`LibraryProps` is a `PropSection` of its own)
 - [x] An upload profile and a picture style kept once and named by version in a note (`profile: {kept, v}`,
   `style: {kept, v}`, in `user://library/uploads/` and `styles/pictures/`, `Library.refer`): kept once a value holds still a
   second; a version this library lacks still named until the person changes it

@@ -372,6 +372,16 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
     ("--showcase", "<work dir>",
      "Marks the README animation's Movie Maker recording (set by `Showcase`): plays the showcase note read-only and "
      "quits.", True),
+    ("--defaults-snapshot", "",
+     "Write the defaults the code falls back on as a new snapshot (`data/defaults/<hash>.yaml`) where none holds them, say "
+     "its name for `Defaults.CURRENT` and quit (`src/app/note_defaults.gd`).", False),
+    ("--rewrite-notes", "[path ...]",
+     "Write the notes named, else every note listed, once as a note keeps them now - each thing one entry, stamped with the "
+     "first defaults, only what differs - what each was kept in its history first, and quit (`src/app/note_rewrite.gd`).",
+     False),
+    ("--rewrite-props", "",
+     "Write every prop file in the library once as a prop is kept now - a folder of its versions - each read back before its "
+     "file is moved aside to the library's `rewritten/things/`, and quit (`src/app/prop_rewrite.gd`).", False),
     ("--bake-song", "<path>", "Export subprocess: the song to analyze.", True),
     ("--bake-out", "<path>", "Export subprocess: where to write the bake cache.", True),
 ]

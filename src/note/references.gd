@@ -11,8 +11,9 @@ class_name References
 ## edited keep their pictures' versions.
 ##
 ## What an entry asks to be painted is its kind's `views`, each a picture ([method pictures_of]): the row the picture library
-## paints ([Illustrations]: `key`, `prompt`, `placement`, and `with` - the pictures of the characters and places the entry
-## names, so a beat's panel draws its people as their sheets do). Names are found in the words as whole words, any case.
+## paints ([Illustrations]: `key`, `prompt`, `placement`, and `after` - the pictures it waits for and is painted from: its own
+## first sheet, and the sheets of the characters and places it names, so a character is the same in every sheet and a beat's
+## panel draws its people as their sheets do). Names are found in the words as whole words, any case.
 ##
 ## A SHOW THAT MAKES EPISODES KEEPS THEM IN EACH EPISODE, never the note: its folder's [constant EPISODE_FILE], the block's shape,
 ## the step [constant STEP] (written from the guide by the show's writer, or by hand). An episode with none of its own shows those
@@ -26,11 +27,20 @@ const KEY := "references"
 ## Where an episode keeps its own, in its folder, and the step that makes them.
 const EPISODE_FILE := "references.json"
 const STEP := "references"
+## A number a title opens with ("2. ", "3) "), which a beat's place in the story gives it already.
+static var _numbered := RegEx.create_from_string("^\\d+\\s*[.):]\\s*")
 
 ## The kinds of reference, listed under their `heading`. `views` are its pictures, each painted from the entry's words by `ask`
 ## (the title and the words follow it) on a `placement` of [Illustrations]; `names` whether other entries may draw on its
-## pictures by naming it.
+## pictures by naming it; `alone` that its pictures draw on no other entry's, whatever its words name (a look is painted as the
+## style alone, never the story's people).
 const KINDS := {
+	"look": {"label": "Look", "heading": "The look", "names": false, "alone": true,
+		"blurb": "How every picture of the show is drawn - its line, light and color - painted as a sample of the style alone.",
+		"views": [{"view": "sample", "label": "Sample", "placement": "inline",
+			"ask": ("A sample of a look and nothing else, for every painter after to match: a plain figure who is no one in any "
+				+ "story, a table with a cup on it and a doorway, drawn as these words say pictures are drawn. No character, "
+				+ "place or thing of the story is in it. The look:")}]},
 	"beat": {"label": "Beat", "heading": "Beats", "names": false,
 		"blurb": "A moment of the story, as a storyboard panel: what happens and who is in it, in the order the story tells it.",
 		"views": [{"view": "panel", "label": "Panel", "placement": "panel",
@@ -54,7 +64,7 @@ const KINDS := {
 		"views": [{"view": "wide", "label": "Wide", "placement": "screen",
 			"ask": "This place as a wide establishing shot, with no people in it, room left where they stand:"}]},
 	"thing": {"label": "Other", "heading": "Other", "names": true,
-		"blurb": "Anything else to plan from or keep on model: a prop, a creature, a building, a look.",
+		"blurb": "Anything else to plan from or keep on model: a prop, a creature, a building.",
 		"views": [{"view": "picture", "label": "Picture", "placement": "inline", "ask": "A picture of this:"}]},
 }
 
@@ -174,26 +184,39 @@ static func named_in(block: Variant, e: Dictionary) -> Array:
 
 
 ## What entry [param e] of [param block] asks to be painted: one row per view of its kind, `{key, id, view, label, prompt,
-## placement, with}` (`id` the entry's). `with` holds the first view's picture of each entry it names that has one, as [param
-## picture_of] (a Callable from a key to a path, "" for none) gives it.
-static func pictures_of(block: Variant, e: Dictionary, picture_of := Callable()) -> Array:
+## placement, after}` (`id` the entry's). `after` holds the pictures it is painted after ([method Illustrations.request_of]):
+## a view after the first, its entry's first view, so a character is the same in every sheet; and the first view of each
+## entry it names, so a panel shows who and where it names as their sheets do. What names nobody is painted side by side.
+static func pictures_of(block: Variant, e: Dictionary) -> Array:
 	var out: Array = []
 	var kind: Dictionary = KINDS.get(String(e.get("kind", "")), {})
-	var with: Array = []
-	if picture_of.is_valid():
+	var named: Array = []
+	if not bool(kind.get("alone", false)):
 		for o: Variant in named_in(block, e):
-			var other: Dictionary = o
-			var views: Array = (KINDS[String(other["kind"])] as Dictionary)["views"]
-			var p := String(picture_of.call(key_of(String(other["id"]), String((views[0] as Dictionary)["view"]))))
-			if not p.is_empty():
-				with.append(p)
-	for v: Variant in kind.get("views", []):
-		var view: Dictionary = v
+			var k := first_key(o)
+			if not k.is_empty():
+				named.append(k)
+	var views: Array = kind.get("views", [])
+	for i in views.size():
+		var view: Dictionary = views[i]
 		var words := "%s\n%s: %s" % [String(view["ask"]), String(e.get("title", "")), String(e.get("text", ""))]
+		var after: Array = ([key_of(String(e["id"]), String((views[0] as Dictionary)["view"]))] if i > 0 else []) + named
 		out.append({"key": key_of(String(e["id"]), String(view["view"])), "id": String(e["id"]), "view": String(view["view"]),
 			"label": String(view["label"]), "prompt": words.strip_edges(), "placement": String(view["placement"]),
-			"with": with.duplicate()})
+			"after": after})
 	return out
+
+
+## The key of entry [param e]'s first view, its model sheet: "" for a kind with none.
+static func first_key(e: Dictionary) -> String:
+	var views: Array = (KINDS.get(String(e.get("kind", "")), {}) as Dictionary).get("views", [])
+	return key_of(String(e["id"]), String((views[0] as Dictionary)["view"])) if not views.is_empty() else ""
+
+
+## Entry [param e]'s title as it is shown: a beat's without a number of its own (its place in the story numbers it).
+static func title_of(e: Dictionary) -> String:
+	var t := String(e.get("title", "")).strip_edges()
+	return _numbered.sub(t, "") if String(e.get("kind", "")) == "beat" else t
 
 
 ## What [param block] carries to an agent: each entry's kind, title and words, a beat numbered in the story's order, and
@@ -207,7 +230,7 @@ static func text_of(block: Variant, picture_of := Callable()) -> String:
 		var head := "%s: %s" % [String((KINDS[kind] as Dictionary)["label"]), String(d.get("title", ""))]
 		if kind == "beat":
 			beat += 1
-			head = "Beat %d: %s" % [beat, String(d.get("title", ""))]
+			head = "Beat %d: %s" % [beat, title_of(d)]
 		lines.append("- " + head.strip_edges())
 		var words := String(d.get("text", "")).strip_edges()
 		if not words.is_empty():

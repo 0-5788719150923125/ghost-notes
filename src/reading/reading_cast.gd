@@ -130,8 +130,10 @@ const INK_ROWS := {
 }
 var voice_pick: OptionButton
 var _test: Button
-## The rows above the tabs ([constant CAST_ROWS]), as the voice block keeps them.
-var _cast := {"turn": 1.0, "level": 0.0, "hesitate": HESITATE_DEFAULT, "hesitate_on": true}
+## The rows above the tabs ([constant CAST_ROWS]) of a new cast.
+const CAST_DEFAULTS := {"turn": 1.0, "level": 0.0, "hesitate": HESITATE_DEFAULT, "hesitate_on": true}
+## The rows above the tabs, as the voice block keeps them.
+var _cast := CAST_DEFAULTS.duplicate()
 var _cast_form: SchemaForm
 ## The tab on screen's rows, by section of the Lab ([constant SLOT_ROWS]), and its ink on the card ([constant INK_ROWS]).
 var _slot_forms: Array = []
@@ -584,6 +586,15 @@ func capture() -> Dictionary:
 		out["level"] = float(_cast["level"])
 	if not deliveries.is_empty():
 		out["deliveries"] = deliveries.duplicate(true)
+	return out
+
+
+## What the voice block holds where it says nothing ([Defaults]): the rows above the tabs [method capture] always writes, as a
+## new cast holds them, and every voice's [constant ReadingPanel.SLOT_DEFAULTS].
+static func note_defaults() -> Dictionary:
+	var out := CAST_DEFAULTS.duplicate()
+	out.erase("level")
+	out["voices"] = {Defaults.EACH: ReadingPanel.SLOT_DEFAULTS}
 	return out
 
 

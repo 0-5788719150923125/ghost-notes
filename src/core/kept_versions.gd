@@ -11,14 +11,16 @@ class_name KeptVersions
 ## on a picker, and what is kept of a value ([member clean]: two values are the same version where what is kept of them reads
 ## the same, [method what]).
 ##
-## Read once and held ([method entry]); written whole by rename. The author's folders are written only from a session that may
-## write the author's things ([method Files.authors_writable]); a test's own folder ([member root_aside]) from any.
+## Read once and held until its file changes ([method entry], [method Files.held]: written by any part, or by another program),
+## so a worker may read it too; written whole by rename. The author's folders are written only from a session that may write the
+## author's things ([method Files.authors_writable]); a test's own folder ([member root_aside]) from any.
 
 const FILE := "versions.json"
 ## A test's own folder: what is kept under it is written whatever the session.
 static var root_aside := ""
-static var _held := {}            # folder -> its entry, read once
+static var _aside := {}           # folder -> fields put where the session could not write them, held instead
 static var _hashes := {}          # folder -> [its entry, {hash: index}]
+static var _lock := Mutex.new()
 
 ## The field a version keeps its value under.
 var key: String
@@ -64,14 +66,29 @@ static func _rounded(v: Variant) -> Variant:
 	return v
 
 
-## The versions kept in [param dir]: `{versions, used}` ({} for none). Read once and held.
+## The versions kept in [param dir]: `{versions, used}` ({} for none). Read once and held until its file changes: SHARED, a
+## caller that would change it duplicates it first.
 static func entry(dir: String) -> Dictionary:
 	var at := ProjectSettings.globalize_path(dir)
-	if not _held.has(at):
-		var p := at.path_join(FILE)
-		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(p)) if FileAccess.file_exists(p) else null
-		_held[at] = j if j is Dictionary and (j as Dictionary).get("versions") is Array else {}
-	return _held[at]
+	_lock.lock()
+	var aside: Variant = _aside.get(at)
+	_lock.unlock()
+	return aside if aside is Dictionary else Files.held(at.path_join(FILE), read_file)
+
+
+## What is held aside let go: fields put where the session could not write them, and each folder's hashes. A test's own, at its
+## end.
+static func let_go() -> void:
+	_lock.lock()
+	_aside.clear()
+	_hashes.clear()
+	_lock.unlock()
+
+
+## The entry in the file at [param path], {} where it keeps no versions.
+static func read_file(path: String) -> Dictionary:
+	var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	return j if j is Dictionary and (j as Dictionary).get("versions") is Array else {}
 
 
 ## The versions kept in [param dir], the first first: each `{<key>, note, by, at}`.
@@ -108,16 +125,20 @@ func now(dir: String) -> Dictionary:
 func by_hash(dir: String, h: String) -> Dictionary:
 	var at := ProjectSettings.globalize_path(dir)
 	var e := entry(dir)
+	_lock.lock()
 	var held: Array = _hashes.get(at, [])
+	_lock.unlock()
+	var vs: Array = e.get("versions", [])
 	if held.is_empty() or not is_same(held[0], e):
 		var by := {}
-		var vs := versions(dir)
 		for i in vs.size():
 			by[hash_of(clean.call((vs[i] as Dictionary).get(key, {})))] = i
 		held = [e, by]
+		_lock.lock()
 		_hashes[at] = held
+		_lock.unlock()
 	var i := int((held[1] as Dictionary).get(h, -1))
-	return clean.call((versions(dir)[i] as Dictionary).get(key, {})) if i >= 0 else {}
+	return clean.call((vs[i] as Dictionary).get(key, {})) if i >= 0 else {}
 
 
 ## Which version [param value] is (the one last made or chosen first), -1 where it is none of them.
@@ -189,13 +210,19 @@ static func put(dir: String, fields: Dictionary) -> bool:
 	e.merge(fields, true)
 	if not (e.get("versions") is Array):
 		return false
-	_held[ProjectSettings.globalize_path(dir)] = e
-	return writable(dir) and _write(dir, e)
+	if writable(dir) and _write(dir, e):
+		return true
+	_lock.lock()
+	_aside[ProjectSettings.globalize_path(dir)] = e
+	_lock.unlock()
+	return false
 
 
 static func _write(dir: String, e: Dictionary) -> bool:
 	var at := ProjectSettings.globalize_path(dir)
 	if not Files.write_json(at.path_join(FILE), e).is_empty():
 		return false
-	_held[at] = e
+	_lock.lock()
+	_aside.erase(at)
+	_lock.unlock()
 	return true

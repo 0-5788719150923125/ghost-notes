@@ -23,7 +23,12 @@ is read from its looks before its model is painted (`kit:K`, `CarriedKit`): its 
 its hands empty, and every guide its poses are painted over carries the same plain shapes. An episode's references (its
 characters, places, things and beats) are its own (`references.json`, the `references` step before the plan, told to every agent
 after): none until the author adds one or has the writer write them from the guide (the Reference card's Write from the guide,
-that step alone), each padlocked as a prop is, a new episode keeping the locked ones and having the rest written anew. A game whose look says `ink` is held
+that step alone), each padlocked as a prop is, a new episode keeping the locked ones and having the rest written anew. The show's look is a
+reference of its own kind, its sample the style alone (no one from the story, no other entry's pictures with it); every reference
+picture is refined as any picture is (`PictureRefine`). What is painted after another waits for it and is painted from it
+(`References.pictures_of`'s `after`, `Illustrations._waits`): a character's faces and mouths after its turnaround, a panel or a
+thing after the sheets of who and where it names; what names nobody is painted side by side. The Pictures card lists them and
+stands while an episode has references (`EpisodeFeed.paints`). A game whose look says `ink` is held
 to black, white and flat color. Someone a page puts in `shadow` is drawn overtaken by something dark: a black aura boiling round
 their outline, a band of shadow across their eyes, their eyes white slits (`CelPuppet.shadowed`). Awaited: the walking test
 episode of Mistakes Were Made made again (`rift/animations/mistakes-were-made.md`, its Direction card 60 to 75 seconds).

@@ -1058,13 +1058,17 @@ func _part_entry(k: String, cfg: Dictionary) -> EntryCard:
 	pat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pat.fit_to_longest_item = false
 	_auto_item(pat, Registry.label(SongParts.PATTERNS, String(chose["pattern"])) if not cfg.has("pattern") else "", "")
+	var set_inst := String(cfg.get("instrument", ""))
 	for p: Variant in SongParts.patterns_for(SongParts.kind_of(k), has_ref):
 		pat.add_item(Registry.label(SongParts.PATTERNS, p))
 		pat.set_item_metadata(pat.item_count - 1, p)
-		pat.set_item_tooltip(pat.item_count - 1, Registry.blurb(SongParts.PATTERNS, p))
+		var tip := Registry.blurb(SongParts.PATTERNS, p)
+		if not set_inst.is_empty() and not Instruments.plays(set_inst, Composer.hits_of(String(p))):
+			tip += " The %s lacks its hits: picking it puts the sound back on Auto." % Registry.label(Instruments.ROWS, set_inst)
+		pat.set_item_tooltip(pat.item_count - 1, tip)
 		if p == String(cfg.get("pattern", "")):
 			pat.select(pat.item_count - 1)
-	pat.item_selected.connect(func(i: int) -> void: _set_part(k, "pattern", String(pat.get_item_metadata(i))))
+	pat.item_selected.connect(func(i: int) -> void: _set_played(k, "pattern", String(pat.get_item_metadata(i))))
 	pr.add_child(pat)
 	if voice:
 		_voice_rows(o, k, cfg)
@@ -1074,13 +1078,18 @@ func _part_entry(k: String, cfg: Dictionary) -> EntryCard:
 		inst.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		inst.fit_to_longest_item = false
 		_auto_item(inst, Registry.label(Instruments.ROWS, String(chose["instrument"])) if not cfg.has("instrument") else "", "")
+		var set_pat := String(cfg.get("pattern", ""))
 		for key: Variant in Instruments.for_part(SongParts.kind_of(k)):
 			inst.add_item(Registry.label(Instruments.ROWS, key))
 			inst.set_item_metadata(inst.item_count - 1, key)
-			inst.set_item_tooltip(inst.item_count - 1, Registry.blurb(Instruments.ROWS, key))
+			var tip := Registry.blurb(Instruments.ROWS, key)
+			if not set_pat.is_empty() and not Instruments.plays(String(key), Composer.hits_of(set_pat)):
+				tip += " It lacks the hits of the %s pattern: picking it puts the pattern back on Auto." \
+					% Registry.label(SongParts.PATTERNS, set_pat)
+			inst.set_item_tooltip(inst.item_count - 1, tip)
 			if key == String(cfg.get("instrument", "")):
 				inst.select(inst.item_count - 1)
-		inst.item_selected.connect(func(i: int) -> void: _set_part(k, "instrument", String(inst.get_item_metadata(i))))
+		inst.item_selected.connect(func(i: int) -> void: _set_played(k, "instrument", String(inst.get_item_metadata(i))))
 		ir.add_child(inst)
 		var playing: Array = []
 		var named: Array = []
@@ -1324,6 +1333,20 @@ func _set_part(k: String, field: String, value: Variant, rebuild := true) -> voi
 	parts[k] = cfg
 	_block["parts"] = parts
 	_changed(rebuild)
+
+
+## Part [param k]'s pattern or sound ([param field]) set to [param value]; the other put back on Auto where it is set and the
+## kit lacks the pattern's hits ([method Instruments.plays]), so the roll draws one that has them.
+func _set_played(k: String, field: String, value: String) -> void:
+	var parts := _parts()
+	var cfg: Dictionary = parts.get(k, {}) if parts.get(k, {}) is Dictionary else {}
+	var pattern := value if field == "pattern" else String(cfg.get("pattern", ""))
+	var inst := value if field == "instrument" else String(cfg.get("instrument", ""))
+	if not pattern.is_empty() and not inst.is_empty() and not Instruments.plays(inst, Composer.hits_of(pattern)):
+		cfg.erase("instrument" if field == "pattern" else "pattern")
+		parts[k] = cfg
+		_block["parts"] = parts
+	_set_part(k, field, value)
 
 
 func _parts() -> Dictionary:

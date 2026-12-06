@@ -15,6 +15,11 @@ class_name Illustrations
 ## Generation is explicit: nothing starts a job on its own; the panel's buttons are the only callers of
 ## [method generate].
 ##
+## A picture painted after others waits for them ([method request_of]'s `after`, picture keys): while any is queued, painting,
+## landing or made ready elsewhere ([method making_ready]) it holds its place in the line, and it starts with whichever of
+## them is painted then attached as its model sheets - a character's other sheets after its turnaround, a panel after who and
+## where it shows. Pictures that wait on nothing are painted side by side.
+##
 ## A reroll is a new version, never a replacement; earlier ones stay and the panel can step back. So is a refine
 ## ([method refine]): the picture shown painted again with only the author's words changed.
 ##
@@ -67,6 +72,8 @@ static var revision := 0
 static var _jobs := {}
 ## Pictures waiting for a free slot: [{key, prompt, placement}], in request order.
 static var _queue: Array = []
+## key -> true, for each picture made ready elsewhere before it is asked for ([method making_ready]): a turnaround's guide.
+static var _readying := {}
 ## key -> the last failure, for the panel. Session-only: a failure is news, not state.
 static var _errors := {}
 ## key -> a pop-up's painting being cut out of its ground: `{pid, dir, painted, rec, description, placement}` (pid 0
@@ -89,11 +96,15 @@ static func use_for_test(store := {}, read_only := false) -> void:
 	_root = "user://illustrations_test"
 	_jobs = {}
 	_queue = []
+	_readying = {}
 	_errors = {}
 	_decoding = {}
 	_cutting = {}
 	for file: Variant in _flipping.keys():
 		_stop_flip(String(file))
+	for key: Variant in _landing.keys():
+		WorkerThreadPool.wait_for_task_completion(int((_landing[key] as Dictionary)["task"]))
+	_landing = {}
 	_chapter = []
 	_memo = {}
 	_held = {}
@@ -453,6 +464,15 @@ static func _all_prompts(which: String) -> Dictionary:
 ## (each kind's style text and the instructions for its attachments) is kept once in the library and named by version
 ## (`style: {kept, v}`, [method Library.refer]); where the library cannot keep it, the block carries it whole, as a block from
 ## before does.
+## What the look holds where it says nothing ([Defaults]): the painter, its model and effort, and each kind's self-reference
+## as [method set_look] reads a look that names none - each of them [method look] always writes.
+static func note_defaults() -> Dictionary:
+	var sr := {}
+	for k: Variant in STYLE_KINDS:
+		sr[k] = true
+	return {"painter": String(ImageGen.REGISTRY.keys()[0]), "painter_model": "", "painter_effort": "", "self_reference": sr}
+
+
 static func look() -> Dictionary:
 	var refs := {}
 	for k: Variant in STYLE_KINDS:
@@ -820,7 +840,7 @@ static func is_stale(key: String) -> bool:
 
 ## "missing", "queued", "running", "ready" or "error".
 static func status(key: String) -> String:
-	if _jobs.has(key) or _decoding.has(key) or _cutting.has(key) or PageCapture.busy(key):
+	if _jobs.has(key) or _landing.has(key) or _decoding.has(key) or _cutting.has(key) or PageCapture.busy(key):
 		return "running"
 	for q: Variant in _queue:
 		if String((q as Dictionary)["key"]) == key:
@@ -835,6 +855,8 @@ static func status(key: String) -> String:
 static func activity(key: String) -> String:
 	if _jobs.has(key):
 		return TextGen.status_of(_jobs[key])
+	if _landing.has(key):
+		return "keeping the painting"
 	if _decoding.has(key):
 		return "decoding %s" % String((_decoding[key] as Dictionary)["name"])
 	if _cutting.has(key):
@@ -842,7 +864,7 @@ static func activity(key: String) -> String:
 			else "waiting for the puppet environment to be installed, to cut it out"
 	for q: Variant in _queue:
 		if String((q as Dictionary)["key"]) == key:
-			return "waiting its turn"
+			return "waiting for the pictures it is painted after" if _waits(q) else "waiting its turn"
 	return ""
 
 
@@ -852,7 +874,7 @@ static func error_of(key: String) -> String:
 
 
 static func busy() -> int:
-	return _jobs.size() + _queue.size() + _cutting.size() + PageCapture.pending()
+	return _jobs.size() + _landing.size() + _queue.size() + _cutting.size() + PageCapture.pending()
 
 
 ## [param image]'s row of the Pipeline card ([PipelineRow], [MadeSteps]), whichever card lists it: its words its name, where it
@@ -1027,13 +1049,16 @@ static func _laid(from: String, to: String) -> String:
 ## cells cut into its frames as it lands ([method _keep_loop]).
 ##
 ## A row's `with` (paths) are its own attachments - the model sheets of who and what it shows - sent after the author's
-## references; its `guide` (a path) is what it is painted over, sent last and told as its `guide_text` says.
+## references; its `after` (picture keys) are the pictures it is painted after, waited for and attached as `with` is, each as it
+## is painted when the row starts ([method _waits]); its `guide` (a path) is what it is painted over, sent last and told as its
+## `guide_text` says.
 static func request_of(image: Dictionary) -> Dictionary:
 	var im := as_set(image)
 	var req := {"key": String(im.get("key", "")), "prompt": String(im.get("prompt", "")),
 		"placement": LOOP if im.has("clip") else String(im.get("placement", "inline"))}
-	if im.get("with") is Array and not (im["with"] as Array).is_empty():
-		req["with"] = (im["with"] as Array).duplicate()
+	for k: String in ["with", "after"]:
+		if im.get(k) is Array and not (im[k] as Array).is_empty():
+			req[k] = (im[k] as Array).duplicate()
 	for k: String in ["style", "painter", "guide", "guide_text"]:
 		if im.has(k):
 			req[k] = im[k]
@@ -1080,6 +1105,7 @@ static func pump() -> void:
 	_advance_clips()
 	_advance_flips()
 	_advance_jobs()
+	_advance_landings()
 	_advance_cuts()
 	while _jobs.size() < MAX_JOBS:
 		var i := _next_startable()
@@ -1137,6 +1163,8 @@ static func _advance_jobs() -> void:
 ## each other, but once the look is set every later picture can paint beside the others, each seeing what is made.
 static func _next_startable() -> int:
 	for i in _queue.size():
+		if _waits(_queue[i]):
+			continue
 		var kind := _kind_of_request(_queue[i])
 		if not self_reference(kind) or chain_refs(String((_queue[i] as Dictionary)["key"])).size() >= CHAIN_SEED:
 			return i
@@ -1145,11 +1173,26 @@ static func _next_startable() -> int:
 			if _kind_of_request(_jobs[k] as Dictionary, String(k)) == kind:
 				busy_kind = true
 		for q in range(i):
-			if _kind_of_request(_queue[q]) == kind:
+			if _kind_of_request(_queue[q]) == kind and not _waits(_queue[q]):
 				busy_kind = true
 		if not busy_kind:
 			return i
 	return -1
+
+
+## Whether queued [param req] waits for a picture it is painted after: one queued, painting, landing or made ready elsewhere.
+static func _waits(req: Dictionary) -> bool:
+	for k: Variant in req.get("after", []):
+		if String(k) != String(req["key"]) and (_readying.has(k) or status(String(k)) in ["queued", "running"]):
+			return true
+	return false
+
+
+## Picture [param key] made ready elsewhere ([param on]), or no longer: what is painted after it waits while it is. Its maker
+## lets go however it ends, asked for or not.
+static func making_ready(key: String, on: bool) -> void:
+	if on: _readying[key] = true
+	else: _readying.erase(key)
 
 
 ## The style a queued request or a job [param req] is painted in ([param key]: its picture's, where it does not say it).
@@ -1230,8 +1273,9 @@ static func job_of(req: Dictionary) -> Dictionary:
 	var chain: Array = chain_refs(key) if self_reference(kind) else []
 	var n_static := refs.size()
 	var own: Array = []
-	for w: Variant in req.get("with", []):
-		if FileAccess.file_exists(String(w)):
+	for w: Variant in (req.get("with", []) as Array) + (req.get("after", []) as Array).map(path_for):
+		if not String(w).is_empty() and FileAccess.file_exists(String(w)) \
+			and not own.has(ProjectSettings.globalize_path(String(w))):
 			own.append(ProjectSettings.globalize_path(String(w)))
 	refs.append_array(own)
 	refs.append_array(chain)
@@ -1267,13 +1311,66 @@ static func _sent(job: Dictionary, roles: Array) -> Dictionary:
 static func _land(key: String, job: Dictionary) -> void:
 	var gen: ImageGen.Backend = job["gen"]
 	var made := gen.resolve(job)
-	var img := Image.new()
-	if made.is_empty() or img.load(made) != OK:
+	if made.is_empty():
 		_errors[key] = gen.failure(job)
 		push_warning("ghost: illustration %s failed - %s" % [key, _errors[key]])
 		return
+	var placement := String(job["placement"])
+	var plain := placement != LOOP and not (placement == POPUP and (not job.has("imported") or job.has("refine")))
+	var file := _root.path_join(key).path_join("v%03d.png" % _free_number(key)) if plain else ""
+	var box := {}
+	_landing[key] = {"job": job, "file": file, "box": box,
+		"task": WorkerThreadPool.add_task(func() -> void: _read_painting(made, file, box), false, "a painting kept")}
+
+
+# On a worker: the painting at [param made] read and, where [param file] says where it is kept, kept there as a real PNG
+# (re-encoded rather than copied, whatever the painter wrote); into [param box] only: `img` read, `kept` once kept, `error`.
+static func _read_painting(made: String, file: String, box: Dictionary) -> void:
+	var img := Image.new()
+	if img.load(made) != OK or img.is_empty():
+		box["error"] = ""
+		return
+	if file.is_empty():
+		box["img"] = img
+		return
+	var why := Files.save_image(img, file)
+	if not why.is_empty():
+		box["error"] = why
+		return
+	box["kept"] = true
+
+
+## Every painting being read and kept waited for, and landed now: a test's, which has no frames to wait through.
+static func settle_landings() -> void:
+	for key: Variant in _landing.keys():
+		var l: Dictionary = _landing[key]
+		WorkerThreadPool.wait_for_task_completion(int(l["task"]))
+		_landing.erase(key)
+		_landed(String(key), l["job"], l["box"], String(l["file"]))
+
+
+## Notice which paintings are read and kept ([method _read_painting]): each landed as its placement asks.
+static func _advance_landings() -> void:
+	for key: Variant in _landing.keys():
+		var l: Dictionary = _landing[key]
+		if not WorkerThreadPool.is_task_completed(int(l["task"])):
+			continue
+		WorkerThreadPool.wait_for_task_completion(int(l["task"]))
+		_landing.erase(key)
+		_landed(String(key), l["job"], l["box"], String(l["file"]))
+
+
+# Painting [param key] read on a worker ([param box]): a painted loop cut, a pop-up cut off its ground, any other kept at
+# [param file] as its newest version.
+static func _landed(key: String, job: Dictionary, box: Dictionary, file: String) -> void:
+	var gen: ImageGen.Backend = job["gen"]
+	if box.has("error"):
+		var why := String(box["error"])
+		_errors[key] = gen.failure(job) if why.is_empty() else why
+		push_warning("ghost: illustration %s failed - %s" % [key, _errors[key]])
+		return
 	if String(job["placement"]) == LOOP:
-		var cut := _keep_loop(key, img, job)
+		var cut := _keep_loop(key, box["img"] as Image, job)
 		if not cut.is_empty():
 			_errors[key] = cut
 			return
@@ -1289,15 +1386,12 @@ static func _land(key: String, job: Dictionary) -> void:
 	if job.has("imported"):
 		rec["imported"] = job["imported"]
 	# (an imported pop-up is kept as it came; refined, it was painted on the ground as any other is)
-	if String(job["placement"]) == POPUP and (not job.has("imported") or job.has("refine")):
-		var why := _start_cut(key, img, rec, job)
+	if file.is_empty():
+		var why := _start_cut(key, box["img"] as Image, rec, job)
 		if not why.is_empty():
 			_errors[key] = why
 		return
-	var err := _add_version(key, img, rec, String(job["description"]), String(job["placement"]))
-	if not err.is_empty():
-		_errors[key] = err
-		return
+	_kept_version(key, file, rec, String(job["description"]), String(job["placement"]))
 	print("ghost: illustration %s ready (v%d)" % [key, versions(key).size()])
 	# The job's scratch is done with once the picture is in the library; a failed job keeps its
 	# directory (its event log is the only record of why).
@@ -1399,13 +1493,18 @@ static func _add_version(key: String, img: Image, rec: Dictionary, prompt: Strin
 	# Re-encoded rather than copied, so the library holds a real PNG whatever the painter wrote.
 	if not Files.save_image(img, file).is_empty():
 		return "could not write %s" % file
+	_kept_version(key, file, rec, prompt, placement)
+	return ""
+
+
+## [param rec], its picture kept at [param file], as [param key]'s newest version; what was sent to paint it kept beside it.
+static func _kept_version(key: String, file: String, rec: Dictionary, prompt: String, placement: String) -> void:
 	var sent: Variant = rec.get("sent")
 	rec.erase("sent")
 	if sent is Dictionary:
 		_keep_sent(file, sent)
 	rec["file"] = file
 	_keep_version(key, rec, prompt, placement)
-	return ""
 
 
 ## What was sent to paint version [param i] of [param key] (the one shown where -1): `{prompt, backend, model, effort, refs}`,
@@ -1710,6 +1809,8 @@ const FLIP_JPG := 0.95
 ## A version's `file` -> {key, on, box, task, of}, for the mirrored copies being written now: `on` whether it is still
 ## wanted, `box` the worker's [done, stop], `of` the version's record as it was asked.
 static var _flipping := {}
+## The paintings being read and kept on a worker, by key ([method _land]): `{job, file, box, task}`.
+static var _landing := {}
 
 
 ## Show [param key]'s current picture mirrored left to right ([param on]), or as it was made: what was painted or

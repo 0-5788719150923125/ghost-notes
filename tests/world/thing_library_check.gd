@@ -127,7 +127,7 @@ func _shelf(trashed: Array) -> void:
 	stale["hash"] = "0000000000000000"
 	ThingLibrary._write(stale)
 	_ok(String(ThingLibrary.read("tin cup")["hash"]) == ThingLibrary.hash_of(_cup(), _mats()),
-		"a hash kept in its file is worked out again, never trusted")
+		"a hash is worked out as it is read, never kept")
 	_ok(ThingLibrary.keep({"name": "jug", "parts": [{"shape": "box", "size": [5, 5, 5], "material": "walnut"}]},
 		_mats()).is_empty(), "another is kept")
 	_ok(not ThingLibrary.rename("tin cup", "jug", "").is_empty(), "a prop is never renamed over another's name")
@@ -136,13 +136,14 @@ func _shelf(trashed: Array) -> void:
 		"a prop is renamed (%s)" % str(ThingLibrary.names()))
 	var r := ThingLibrary.read("Pewter Cup")
 	_ok(String((r["thing"] as Dictionary)["name"]) == "Pewter Cup" and String(r["line"]) == "the host's cup"
-		and not FileAccess.file_exists(ThingLibrary.dir().path_join(Manuscript.slug("tin cup") + ".json")),
-		"renamed, its thing and line follow and the old file goes")
+		and not DirAccess.dir_exists_absolute(ThingLibrary.shelf.path_of("tin cup"))
+		and KeptVersions.versions(ThingLibrary.shelf.path_of("Pewter Cup")).size() == 1,
+		"renamed, its thing and line follow, its folder of versions moves and the old one goes")
 	_ok(String(ThingLibrary.read("tin cup").get("name", "")) == "Pewter Cup" and (r["aka"] as Array) == ["tin cup"],
 		"its former name still finds it, kept among those it was known as")
 	_ok(ThingLibrary.read("no such cup").is_empty(), "the control: a name nobody ever had finds nothing")
 	_ok(ThingLibrary.remove("jug").is_empty() and ThingLibrary.names() == ["Pewter Cup"] and trashed.size() == 1
-		and String(trashed[0]).ends_with("jug.json"),
+		and String(trashed[0]).ends_with("jug"),
 		"a prop removed goes to the trash seam (%s)" % str(trashed))
 	_ok(not ThingLibrary.remove("jug").is_empty(), "removing one not kept says so")
 

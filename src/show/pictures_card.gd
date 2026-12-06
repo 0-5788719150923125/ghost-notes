@@ -14,7 +14,10 @@ class_name PicturesCard
 ## from the web, a dispatch desk shows each on a screen), so no card names another. Under a format that
 ## shows none (Auto, the comic) the card is not on the panel. It also comes with a show whose agents
 ## painted pictures: every picture its episode's maker says it made ([method EpisodeFeed.made_pictures],
-## [MadePictures]) is shown under the list, whatever the format, and the card stands while there is any.
+## [MadePictures]; a table episode's references' sheets and panels among them) is shown under the list, whatever the format,
+## and the card stands while there is any, or while the episode has pictures to paint ([method EpisodeFeed.paints]: its
+## references, so their style images can be given first), looked at again as the picture library moves ([method
+## Illustrations.follow]).
 ##
 ## It follows the format as the Director resolves it ([signal Director.resolved_format_changed]: a pick, a pin, a pin let go)
 ## and the episode as its panel says it moves ([signal ReadingPanel.episode_changed]), never by looking each frame.
@@ -53,6 +56,7 @@ func _init() -> void:
 		return cb.call() if cb.is_valid() else null)
 	add_child(_made)
 	Director.resolved_format_changed.connect(_follow)
+	Illustrations.follow(_stand)
 
 
 func _ready() -> void:
@@ -113,13 +117,20 @@ func _follow(again := false) -> void:
 	_stand()
 
 
-## The card stood or put away: standing while the format shows pictures (none before it has followed one) or the episode's
-## agents painted any.
+## The card stood or put away: standing while the format shows pictures (none before it has followed one), the episode's
+## agents painted any, or it has pictures to paint.
 func _stand() -> void:
-	var shows := _made.refresh() or (not _format.is_empty() and Format.uses(_format, "illustrations"))
+	var shows := _made.refresh() or _episode_paints() or (not _format.is_empty() and Format.uses(_format, "illustrations"))
 	var card := _own_card()
 	if card != null:
 		card.visible = shows
+
+
+## Whether the episode the panel shows has pictures to paint ([method EpisodeFeed.paints]).
+func _episode_paints() -> bool:
+	var cb: Callable = _list.pipeline().episode
+	var feed: Variant = cb.call() if cb.is_valid() else null
+	return feed is EpisodeFeed and (feed as EpisodeFeed).paints()
 
 
 ## The card it stands on (a [Card] holds it in its body), found once it has one.

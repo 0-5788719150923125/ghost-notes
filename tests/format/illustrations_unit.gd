@@ -17,6 +17,10 @@ extends "res://tests/unit_case.gd"
 ## the ground (control: a page's picture is told of none); with no painting kept, the cut laid on the ground with a margin,
 ## nothing of it clear (control: the cut's own middle is the drawing).
 ##
+## A picture painted after others (`after`) holds its place in the line while one of them is queued, painting or made ready
+## elsewhere, and starts with whichever is painted attached as a model sheet; the one it waits for starts first (CONTROL: a
+## picture waiting on nothing is taken in its turn, and said to wait its turn).
+##
 ## A flip is a post-process ([method Illustrations.set_flipped]): the picture served is a mirrored copy written away
 ## from the app's thread, served only once it is whole; what was made is byte for byte as it was (control: its left is
 ## still its left); a version is flipped by itself; unflipped, the copy is gone; a clip's every frame is mirrored; a
@@ -245,6 +249,7 @@ func _init() -> void:
 		"backend": "codex", "description": desc, "placement": "full"}
 	var rev: int = I.revision
 	I._land(k1, fake)
+	I.settle_landings()
 	_check(I.versions(k1).size() == 3, "a reroll ADDS a version")
 	_check(I.current_index(k1) == 2, "...and selects it")
 	_check(I.revision > rev, "...and bumps the revision")
@@ -267,6 +272,7 @@ func _init() -> void:
 	gj["target"] = files[1]
 	var had: int = I.versions(k1).size()
 	I._land(k1, gj)
+	I.settle_landings()
 	var kept_sent: Dictionary = I.sent_of(k1)
 	var copied := String(((kept_sent.get("refs", [{}]) as Array).back() as Dictionary).get("path", ""))
 	var landed := String((I.versions(k1)[I.current_index(k1)] as Dictionary)["file"])
@@ -278,6 +284,31 @@ func _init() -> void:
 	I.delete_version(k1, I.current_index(k1))
 	_check(not FileAccess.file_exists(copied) and not FileAccess.file_exists(
 		ProjectSettings.globalize_path(landed).get_basename() + ".sent.json"), "a deleted version takes what was sent with it")
+
+	print("-- painted after")
+	I.set_self_reference(false, "image")
+	var after_req := I.request_of({"key": "faces_1", "prompt": "x", "placement": "sheet", "after": [k1]})
+	_check(after_req.get("after", []) == [k1], "a request carries what it is painted after")
+	I._queue = [after_req, {"key": k1, "prompt": "x", "placement": "sheet"}]
+	_check(I._next_startable() == 1, "a picture waits for one it is painted after, which starts first")
+	_check(I.activity("faces_1") == "waiting for the pictures it is painted after" and I.activity(k1) == "waiting its turn",
+		"...and says what it waits for: %s; CONTROL: the other waits its turn" % I.activity("faces_1"))
+	I._queue = [{"key": "free_1", "prompt": "x", "placement": "sheet"}, {"key": k1, "prompt": "x", "placement": "sheet"}]
+	_check(I._next_startable() == 0, "CONTROL: a picture waiting on nothing is taken in its turn")
+	I._queue = [after_req]
+	I._jobs = {k1: {"placement": "sheet"}}
+	_check(I._next_startable() == -1, "...while the one it is painted after is painting")
+	I._jobs = {}
+	I.making_ready(k1, true)
+	_check(I._next_startable() == -1, "...while it is made ready elsewhere")
+	I.making_ready(k1, false)
+	_check(I._next_startable() == 0, "...and starts once it is not")
+	var aj: Dictionary = I.job_of(after_req)
+	var a_roles: Array = ((aj["sent"] as Dictionary)["refs"] as Array).map(func(r: Dictionary) -> String: return String(r["as"]))
+	_check((aj["refs"] as Array).has(ProjectSettings.globalize_path(I.path_for(k1))) and a_roles.has("model"),
+		"it starts with the one it is painted after attached as a model sheet: %s" % [a_roles])
+	I._queue = []
+	I.set_self_reference(true, "image")
 
 	print("-- refining")
 	var ask := "the left hand is a left hand"
@@ -305,6 +336,7 @@ func _init() -> void:
 	var rn: int = I.versions(k1).size()
 	rj["target"] = files[0]
 	I._land(k1, rj)
+	I.settle_landings()
 	var rv2: Dictionary = I.versions(k1)[I.current_index(k1)]
 	_check(I.versions(k1).size() == rn + 1 and String(rv2.get("refined", "")) == ask,
 		"a refine lands as a new version, its words kept")
@@ -412,6 +444,7 @@ func _init() -> void:
 	I.delete_version(dk, 0)
 	var before := FileAccess.get_file_as_bytes(dfiles[1])
 	I._land(dk, land)
+	I.settle_landings()
 	_check(FileAccess.get_file_as_bytes(dfiles[1]) == before and I.versions(dk).size() == 2,
 		"a picture landing after a delete overwrote a version that still exists")
 	I.delete_version(dk, 0)
@@ -434,6 +467,7 @@ func _init() -> void:
 	_check(I.revision > ir and I.status(ik) == "ready", "an import tells the pages to redraw")
 	I._land(ik, {"key": ik, "gen": G.make("codex"), "target": files[0], "sig": "s", "backend": "codex",
 		"description": "a picture from the book", "placement": "inline"})
+	I.settle_landings()
 	_check(I.versions(ik).size() == 2 and not I.is_imported(ik), "a painted version after an import is just another version")
 	I.select_version(ik, 0)
 	_check(I.is_imported(ik), "...and stepping back reaches the import")

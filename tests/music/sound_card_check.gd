@@ -12,7 +12,8 @@ extends "res://tests/probe_case.gd"
 ##   kind on an empty list and none beside the song that times the note, which plays one; a song added is an entry, and a
 ##   composed song taken off takes its settings with it.
 ## - What it keeps is what it shows: `capture` hands back the block it was given, a part's pattern set is written into
-##   `parts`, and `apply` of another block shows it (its songs, Key).
+##   `parts`, and `apply` of another block shows it (its songs, Key). A drum pattern picked that the kit set lacks the hits of
+##   puts the sound back on Auto, and a kit picked that lacks the pattern's the pattern (the control: a pair that fits stays).
 ## - Its parts are entries: one a part, the voice's among them; a part taken off is gone from the block.
 ## - ITS CODE IS EVERY SETTING ([SongCode]): the Code row shows it and it changes as a dial moves; ROLL DRAWS EVERY SETTING (the
 ##   key and tempo set drawn again, the parts and what is muted kept) and the dials it drew show dimmed, their value the score's -
@@ -244,6 +245,17 @@ func _keeps(note: String, folder: String) -> void:
 	_ok(JSON.stringify(c.capture()) == JSON.stringify(SoundCard.listed(block)), "capture hands back the block it was given")
 	c._set_part("drums", "pattern", "four_floor")
 	_ok(String(c.capture()["parts"]["drums"]["pattern"]) == "four_floor", "a part's pattern set is written into its block")
+	c._set_played("drums", "instrument", "kit_band")
+	c._set_played("drums", "pattern", "train")
+	var kept: Dictionary = c.capture()["parts"]["drums"]
+	c._set_played("drums", "pattern", "rubboard")
+	var board: Dictionary = c.capture()["parts"]["drums"]
+	c._set_played("drums", "instrument", "washboard")
+	c._set_played("drums", "instrument", "kit_808")
+	var kit: Dictionary = c.capture()["parts"]["drums"]
+	_ok(String(kept.get("instrument", "")) == "kit_band" and String(board.get("pattern", "")) == "rubboard"
+		and not board.has("instrument") and String(kit.get("instrument", "")) == "kit_808" and not kit.has("pattern"),
+		"a pattern a kit set lacks the hits of puts the sound back on Auto, and a kit that lacks the pattern's hits the pattern - the control, one it has them for, keeps it")
 	var entries := c._parts_box.get_children().filter(func(n: Node) -> bool: return n is EntryCard and not n.is_queued_for_deletion())
 	_ok(entries.size() == 3, "an entry a part, the voice's among them (%d)" % entries.size())
 	c.apply({"source": "file", "path": ""})
