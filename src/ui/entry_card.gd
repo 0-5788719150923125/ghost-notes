@@ -6,7 +6,8 @@ class_name EntryCard
 ## picture, its name and a line, and a × in its top-right corner as the card's own has. The × takes the entry away, pressed twice
 ## (the first arms it, [constant ARMED] seconds), or stands grayed saying why it cannot. One kept from episode to episode has a
 ## padlock beside it ([member Entry.locked]). A click on the entry opens it to show what can be done with it ([member options]),
-## and again closes it; one with nothing to show never opens, and a [member fixed] one is always open. Opened by a click, it is
+## and again closes it; one with nothing to show never opens, and a [member fixed] one is always open; one with [member on_click]
+## calls it instead (an entry edited in a window of its own). Opened by a click, it is
 ## brought into view whole ([method Card.reveal_part]).
 ##
 ## A list draws each entry from its data, an [Entry], by [method of], and keeps which are open ([signal toggled]): a list drawn
@@ -44,6 +45,8 @@ var _word := "Remove?"
 var _hover := false
 var _color := Color(0.72, 0.74, 0.78)
 var _lines := 0          # how many lines its line is held to, 0 for none
+## Called by a click on it in place of its opening, where set: an entry edited elsewhere (a window of its own).
+var on_click := Callable()
 
 
 ## An entry called [param name], said by [param line] under it, [param tip] on hover.
@@ -203,6 +206,10 @@ func opens() -> bool:
 
 func _pressed(e: InputEvent) -> void:
 	var b := e as InputEventMouseButton
+	if b != null and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and on_click.is_valid():
+		_head.accept_event()
+		on_click.call()
+		return
 	if b == null or not b.pressed or b.button_index != MOUSE_BUTTON_LEFT or not opens():
 		return
 	_head.accept_event()

@@ -41,7 +41,8 @@ extends "res://tests/check_case.gd"
 ##   - A KIT PLAYS ONLY WHAT IT HAS THE HITS FOR: every hit a kit names is one the music host makes (the control, a hit it
 ##     lacks, is not found) and every drum pattern has a kit; drawn, the drums' kit has every hit of its pattern, a washboard
 ##     set draws a washboard's pattern and leads the groove with one, a heartbeat set draws the hand drum - the control, the
-##     same draws among every kit, pairs some kits with a pattern they lack hits for.
+##     same draws among every kit, pairs some kits with a pattern they lack hits for. A sound's own `level` moves its part's
+##     drawn level (a washboard six under the kit's), and a level set stays set.
 ##   - THE GROOVE LEADS: the drums' pattern set is the song's groove - drum and bass drawn at its fast tempo, a shuffle
 ##     swinging, the control a song left to roll ranging far wider; the band follows it (under trap drums far more of
 ##     the basses are hip hop's than under a shuffle); a twelve-bar blues, its chords dominant sevenths, comes up
@@ -520,6 +521,14 @@ func _kits(py: String) -> void:
 		"drawn, the drums' kit has every hit of its pattern (%d of 40), a washboard set plays a washboard's pattern (%d) and leads the groove with one (%d), a heartbeat set the hand drum (%d)"
 			% [paired, boards, grooves, hands])
 	_ok(loose > 0, "...the control, the kit drawn among every kit, lacks hits of its pattern in %d of 40" % loose)
+	var level_of := func(drums: Dictionary) -> float:
+		return float(_part(Composer.score({"seed": 3, "parts": {"drums": drums}}, {"lyrics": []}), "drums")["level"])
+	var board: float = level_of.call({"instrument": "washboard", "pattern": "rubboard"})
+	var kit: float = level_of.call({"instrument": "kit_band", "pattern": "train"})
+	_ok(is_equal_approx(board, kit - 6.0) and is_equal_approx(level_of.call({"instrument": "washboard", "pattern": "rubboard",
+		"level": -4.0}), -4.0),
+		"a sound's own level moves its part's drawn one: a washboard %.1f dB where the kit is drawn at %.1f - the control, a level set, stays set"
+			% [board, kit])
 
 
 const CHORUS_SONG := """<!-- verse -->

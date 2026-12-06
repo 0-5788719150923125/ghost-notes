@@ -39,7 +39,8 @@ extends "res://tests/check_case.gd"
 ## full frame, which shows no pictures of the note's, the card stands while the episode has a picture its
 ## agents made, a thumbnail of it listed, as its panel says the episode moved (`episode_changed`); with none made it is put
 ## away again (control); and told nothing, it shows what it showed (the control: no look of its own). Its thumbnail is made
-## on a worker and set once read; a picture made again elsewhere (a reference's sheet) says where. With none made, it stands
+## on a worker and set once read; a picture made again elsewhere (a reference's sheet) says where, its name shown whole and what
+## it is of under it (control: one with no words has no line). With none made, it stands
 ## while the episode has pictures to paint ([method EpisodeFeed.paints]: its references), so their style images can be given
 ## first.
 ##
@@ -237,9 +238,22 @@ func _one_card() -> void:
 	_made(pictures)._fill()
 	var thumb: TextureButton = (_made(pictures)._flow.get_child(0) as EntryCard).get_child(0).get_child(0).get_child(0)
 	_ok(thumb.texture_normal != null, "...its thumbnail made on a worker and set once read")
+	var bare_line := (_made(pictures)._flow.get_child(0) as EntryCard).line_label.visible
 	feed.list = [{"path": ProjectSettings.globalize_path(painted), "label": "Wren: Turnaround", "row": "", "group": "References",
-		"again": "Paint it again on the Reference card."}]
+		"about": "A tall miller, flour on her sleeves.", "again": "Paint it again on the Reference card."}]
 	ws.episode_changed.emit()
+	var told: EntryCard = _made(pictures)._flow.get_child(0)
+	_ok(told.name_label.text == "Wren: Turnaround" and told.name_label.get_minimum_size().y > 1.0 and told.line_label.visible
+		and told.line_label.text == "A tall miller, flour on her sleeves."
+		and told.line_label.max_lines_visible == MadePictures.ABOUT_LINES,
+		"a picture shows its name, as tall as its words, and what it is of under it, held to its lines")
+	var trimmed := Label.new()
+	trimmed.text = "Wren: Turnaround"
+	trimmed.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	trimmed.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_ok(not bare_line and trimmed.get_minimum_size().y <= 1.0,
+		"the control: one with no words has no line, and a name that wraps and trims asks for no height")
+	trimmed.free()
 	_ok((_made(pictures)._flow.get_child(0) as EntryCard)._x.tooltip_text == "Paint it again on the Reference card.",
 		"a picture made again elsewhere says where: %s" % (_made(pictures)._flow.get_child(0) as EntryCard)._x.tooltip_text)
 	feed.list = []

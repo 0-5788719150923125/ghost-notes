@@ -52,8 +52,8 @@ designer agent. The first song, ERROR ME FOUND, and the first sound effects wait
 - The bet: a song made by choosing among seeded parts feels like the author's own.
 - Rolls by ear: whether a roll varies enough and still hangs together (`STYLE_WEIGHT` 5); each new sound and pattern kept or
   cut.
-- The washboard by ear: its scrape (thimbles, ring, grit) alone and under a band, and its patterns (Washboard shuffle,
-  Rubboard, Skiffle) kept or cut.
+- The washboard by ear: its scrape (thimbles, ring, grit, how muffled) alone and under a band, its level under a kit's
+  place, and its patterns (Washboard shuffle, Rubboard, Skiffle) kept or cut; the pan flute's breath and puff (Tavern Tune).
 - Voices by ear: harmonies in a chorus and the last verse, a gang on the tune, a duet; whether Kokoro holds a low register; a
   voice made on a Voice card, kept and cast.
 - A kept formant voice singing: its consonants against the beat, its held vowels, the Tune dial.

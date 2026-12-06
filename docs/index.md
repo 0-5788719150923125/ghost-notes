@@ -685,6 +685,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`receiver_sound.gd`](../src/world/receiver_sound.gd) **ReceiverSound** - a shortwave receiver's own sound, as numbers
 - [`redaction.gd`](../src/world/redaction.gd) **Redaction** - words hidden over the picture, as an editor hides a name in a video after it was shot (`CensorPart`)
 - [`reference_card.gd`](../src/world/reference_card.gd) **ReferenceCard** - the Reference card
+- [`reference_editor.gd`](../src/world/reference_editor.gd) **ReferenceEditor** - one reference's words, written in the window its picture is shown whole in (`ReferenceCard`, `PictureWindow`)
 - [`resting.gd`](../src/world/resting.gd) **Resting** - where a thing rests
 - [`rests_part.gd`](../src/world/rests_part.gd) **RestsPart** - acts placed in the rests a voice leaves
 - [`ride_part.gd`](../src/world/ride_part.gd) **RidePart** - what a set is aboard and the wind over it

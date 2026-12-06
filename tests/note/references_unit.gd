@@ -15,8 +15,11 @@ extends "res://tests/unit_case.gd"
 ##   its own (CONTROL: a place naming no one waits on nothing).
 ## - A BEAT'S TITLE CARRIES NO NUMBER OF ITS OWN, shown or told: its place numbers it (CONTROL: a number that is part of a name,
 ##   and any other kind's title, kept).
-## - A LOOK IS PAINTED ALONE: its sample carries no sheet of whoever its words name (CONTROL: a thing naming the same carries
-##   it).
+## - A LOOK, A THING AND A CHARACTER ARE PAINTED ALONE: none waits on the sheet of whoever its words name, so nobody they
+##   mention is guessed at; a thing is asked for by itself (CONTROL: a beat naming the same waits on it). A place waits on the
+##   things it names and never on a character (CONTROL: the thing's sheet it waits on).
+## - A NAME IS FOUND BY WHAT IT IS CALLED: a character named by its first name (`called`) is found, and an agent is told it
+##   (CONTROL: with nothing called, the first name alone finds nothing); a name the card types with commas is split.
 ## - A CHARACTER ASKS FOR A TURNAROUND, FACES AND MOUTHS, each a model sheet; a beat for a panel.
 ## - WHAT AN AGENT IS TOLD: every entry's kind, title and words, the beats numbered in order, and the pictures found.
 ##
@@ -96,9 +99,34 @@ func _init() -> void:
 		"text": "Hard black ink, the way Wren is lit."})[0]
 	var thing: Dictionary = References.pictures_of(block, {"id": "thing_1", "kind": "thing", "title": "Sack",
 		"text": "The sack Wren carries."})[0]
-	_check((look["after"] as Array).is_empty() and String(look["view"]) == "sample" and thing["after"] == [wren_sheet],
-		"a look's sample waits on no sheet of whoever it names; CONTROL: a thing naming the same waits on it: %s, %s"
-			% [look["after"], thing["after"]])
+	var friend: Dictionary = References.pictures_of(block, {"id": "character_2", "kind": "character", "title": "Moss",
+		"text": "Wren's friend, by the mill."})[0]
+	_check((look["after"] as Array).is_empty() and String(look["view"]) == "sample" and (thing["after"] as Array).is_empty()
+		and (friend["after"] as Array).is_empty() and String(thing["prompt"]).contains("Whoever its words mention is not in"),
+		"a look, a thing and a character wait on no sheet of whoever their words name, a thing asked for alone: %s, %s, %s"
+			% [look["after"], thing["after"], friend["after"]])
+	var beat_names: Dictionary = References.pictures_of(block, {"id": "beat_9", "kind": "beat", "title": "Lift",
+		"text": "Wren lifts the sack."})[0]
+	_check(beat_names["after"] == [wren_sheet], "CONTROL: a beat naming the same waits on it: %s" % [beat_names["after"]])
+	var with_sack := {"entries": (block["entries"] as Array) + [{"id": "thing_2", "kind": "thing", "title": "The sack"}]}
+	var mill: Dictionary = References.pictures_of(with_sack, {"id": "place_9", "kind": "place", "title": "Yard",
+		"text": "Wren's yard, the sack by the door."})[0]
+	_check(mill["after"] == [References.key_of("thing_2", "picture")],
+		"a place waits on the things it names and never on a character: %s" % [mill["after"]])
+
+	# CALLED
+	var long_name := {"entries": [{"id": "character_k", "kind": "character", "title": "Karma Sutra", "called": ["Karma"]},
+		{"id": "beat_k", "kind": "beat", "title": "Roll", "text": "Karma's roll goes badly."}]}
+	var karma_sheet := References.key_of("character_k", "turnaround")
+	_check((References.pictures_of(long_name, References.entry(long_name, "beat_k"))[0] as Dictionary)["after"] == [karma_sheet],
+		"a character named by the name it is called is found")
+	_check(References.text_of(long_name).contains("Character: Karma Sutra (called Karma)"), "...and an agent is told it")
+	var uncalled := References.edited(long_name, "character_k", "called", "")
+	_check(((References.pictures_of(uncalled,
+		References.entry(uncalled, "beat_k"))[0] as Dictionary)["after"] as Array).is_empty(),
+		"CONTROL: with nothing called, the first name alone finds nothing")
+	_check(References.called_of(References.entry(References.edited(long_name, "character_k", "called", " Karma, KS ,"),
+		"character_k")) == PackedStringArray(["Karma", "KS"]), "a name the card types with commas is split")
 
 	# VIEWS
 	var views := References.pictures_of(block, References.entry(block, "character_1"))

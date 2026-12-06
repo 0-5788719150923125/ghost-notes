@@ -76,7 +76,8 @@ func _init() -> void:
 		and kind.refer("Mine", {"a": 1}, kept) == one and kind.names() == ["Mine"],
 		"a value named once it holds still (the control: not yet, nothing), a version each, the same value the same one")
 	var why: Array = []
-	_ok(kind.referred(one, kept) == {"a": 1} and kind.referred(two, kept) == {"a": 2}
+	# read back from its file, where a number is a float
+	_ok(kind.referred(one, kept) == {"a": 1.0} and kind.referred(two, kept) == {"a": 2.0}
 		and kind.referred({"kept": "Mine", "v": "0000000000000000"}, kept, why).is_empty() and why.size() == 1,
 		"a reference reads back what was kept (the control: a version not kept is said: %s)" % str(why))
 	Library.root = Library.ROOT

@@ -5,15 +5,18 @@ class_name ReferenceCard
 ## agents come back to - the story's beats as storyboard panels, its characters as model sheets, its places, and anything else
 ## added - each an entry ([EntryCard]) with words and painted pictures, listed under its kind's heading.
 ##
-## + Add reference… makes one of a kind, opened. Opened, an entry's name and words are written there, a beat moves up or down
-## the story, and each of its pictures is painted, painted again, refined (Refine…, [PictureRefine]: the painter changes only
-## what the author says) or stepped between its versions by the picture library ([Illustrations]: the note's painter and look),
-## a beat's panel drawing whoever and wherever it names as their sheets do; the look's sample is the style alone. A click on a
-## picture shows it whole ([PictureWindow]) with What was sent: the words and every picture its painter was given ([method
-## Illustrations.sent_of]). Paint the missing paints every picture with none yet and none being painted. × takes an entry away;
-## its pictures
-## stay in the library. Delete, on a picture and in its window, deletes the version shown and what was sent to paint it; Delete
-## all pictures, every version of every reference's pictures, so they are painted afresh (each pressed twice, [ArmedDelete]).
+## EVERY ENTRY IS THE SAME SIZE: its name, its first picture in a frame of one height (what its painter is doing said over it,
+## "Not painted yet" in an empty one), and the first lines of its words - so nothing it says or paints moves the list. A click on
+## it opens its editor: the picture whole ([PictureWindow]) with its versions, Paint, Refine… ([PictureRefine]: the painter
+## changes only what the author says), Delete and What was sent (the words and every picture its painter was given, [method
+## Illustrations.sent_of]), and under them a button for each of its pictures, its name, the shorter names it is called by, its
+## words and what else it has ([ReferenceEditor]) - kept as its pictures and versions are stepped through. + Add reference… makes
+## one of a kind and opens its editor. Pictures are painted by the picture library ([Illustrations]: the note's painter and look),
+## a beat's panel drawing whoever and wherever it names as their sheets do ([method References.named_in]); the look's sample is
+## the style alone, and a thing is painted by itself. Paint the missing paints every picture with none yet and none being painted.
+## × takes an entry away; its pictures stay in the library. Delete, on a picture and in its window, deletes the version shown and
+## what was sent to paint it; Delete all pictures, every version of every reference's pictures, so they are painted afresh (each
+## pressed twice, [ArmedDelete]).
 ##
 ## A CHARACTER'S TURNAROUND IS PAINTED OVER ITS STAND-IN ([TurnaroundPainter]): what its words carry is read first where they
 ## never were, and shown on it (Carries, with Read again); Stand-in shows the stand-in carrying it whole in 3D ([PropViewer],
@@ -31,10 +34,12 @@ class_name ReferenceCard
 const KEY := References.KEY
 ## How often it looks at what is being painted, while a picture is (seconds).
 const LOOK_EVERY := 0.5
-## How big a picture is shown on its own row.
-const ROW_THUMB := 120
-## How many lines an entry's line, a picture's line and the line under the buttons hold, whatever they say: their words change
-## as pictures are painted (a paragraph to "Being painted"), and a list whose height changes under the view throws it.
+## How tall an entry's picture is framed, whatever its shape (px): every entry is the same size.
+const BANNER_TALL := 170
+## What a click on an entry does, said on hover.
+const OPENS := "Click to see its pictures and write its words."
+## How many lines an entry's words and the line under the buttons hold, whatever they say: a list whose height changes under
+## the view throws it.
 const LINE_LINES := 2
 ## The longest side of a picture made small (pixels): an entry's picture spans the panel's width.
 const BANNER_SIDE := 512
@@ -59,12 +64,13 @@ var _episode := {}           # its references as [method References.of_episode] 
 var _write_due := Timer.new()  # a hand's change kept in the episode once the hand rests
 var _asked_ms := 0           # when Write from the guide was pressed...
 var _asked_in := ""          # ...for the episode in this folder
-var _open := {}              # ids of the entries opened
+var _editing_id := ""        # the entry its editor is open on, "" for none
+var _shown_sign := 0         # what the picture its window shows was shown at ([method _picture_sign])
 var _cards := {}             # id -> its EntryCard, as drawn
 var _built := {}             # id -> what its EntryCard was built from ([method _sign_of])
 var _order: Array = []       # the ids in the order drawn
 var _heads := {}             # each kind's heading, by kind
-var _said := {}              # each picture row's line of what its painter is doing, by key, set in place ([method _live])
+var _status := {}            # id -> the line over its entry's picture of what its painter is doing, set in place ([method _live])
 var _pics := {}              # id -> the pictures of its entry ([method _all_pictures])...
 var _pics_at: Array = []     # ...for the block they were listed at
 var _thumbs := {}            # "path|modified" -> its small picture's texture
@@ -169,6 +175,7 @@ func _look_episode() -> void:
 			_write_due.stop()
 			_write_now()
 		_folder = folder
+		_close_editor()
 	elif not _write_due.is_stopped():
 		return
 	_episode = References.of_episode(_folder) if not _folder.is_empty() else {}
@@ -179,8 +186,7 @@ func _episode_moved() -> void:
 	if not is_instance_valid(self):
 		return
 	_look_episode()
-	if not _editing():
-		_draw()
+	_draw()
 
 
 ## [param block] the references from now on: the episode's (kept in it once the hand rests), else the note's block.
@@ -269,14 +275,12 @@ func _process(delta: float) -> void:
 		return
 	_look = 0.0
 	_look_episode()
-	var changed := _changed()
-	if changed and not _editing():
+	if _changed():
 		_draw()
-		changed = false
 	else:
 		_header()
 		_live()
-	set_process(Illustrations.busy() > 0 or changed or _readying() or _just_asked() or _writing() or not _unfilled.is_empty())
+	set_process(Illustrations.busy() > 0 or _readying() or _just_asked() or _writing() or not _unfilled.is_empty())
 
 
 # Whether the episode's references are being written from the guide.
@@ -321,11 +325,10 @@ func _draw() -> void:
 			var id := String(e["id"])
 			var beat := i + 1 if kind == "beat" else 0
 			var sign := _sign_of(e, beat, pics.get(id, []), own)
-			var card: EntryCard = _cards.get(id)
-			if card == null or not is_instance_valid(card) or not _built.has(id) or int(_built[id]) != sign:
+			var was: Variant = _cards.get(id)
+			var card: EntryCard = was if is_instance_valid(was) else null
+			if card == null or not _built.has(id) or int(_built[id]) != sign:
 				card = _entry(e, beat)
-			elif card.open != _open.has(id):
-				card.open = _open.has(id)
 			cards[id] = card
 			built[id] = sign
 			want.append(card)
@@ -422,32 +425,42 @@ func _header() -> void:
 		+ "twice: it cannot be undone."))
 
 
-## What is said of each entry and each picture row opened, set in place: what its painter is doing changes by the second, and
-## a label's words set again cost nothing where they are the same.
+## What is said over each entry's picture and under the picture its editor shows, set in place: what its painter is doing
+## changes by the second, and a label's words set again cost nothing where they are the same.
 func _live() -> void:
 	var pics := _all_pictures()
 	var block := _shown()
-	for id: Variant in _cards:
-		var card: EntryCard = _cards[id]
-		if is_instance_valid(card):
-			card.line_label.text = _line_of(References.entry(block, String(id)), pics.get(id, []))
-	for key: Variant in _said.keys():
-		var l: Label = _said[key]
-		if not is_instance_valid(l) or l.is_queued_for_deletion():
-			_said.erase(key)
+	for id: Variant in _status.keys():
+		var was: Variant = _status[id]
+		if not is_instance_valid(was) or (was as Label).is_queued_for_deletion():
+			_status.erase(id)
 			continue
-		l.text = _said_of(String(key))
+		var l: Label = was
+		l.text = _status_of(References.entry(block, String(id)), pics.get(id, []))
 		l.tooltip_text = l.text
+		l.visible = not l.text.is_empty()
+	var key := String(_preview.get_meta("key", "")) if _preview != null and is_instance_valid(_preview) else ""
+	if key.is_empty() or not _preview.visible:
+		return
+	if _picture_sign(key) != _shown_sign and not _picture_by_key(key).is_empty():
+		_show_whole(_picture_by_key(key))
+	elif _refiner.refining() != key and _refiner.said_for(key).is_empty():
+		_preview.say(_said_of(key))
+
+
+# What picture [param key] is shown from: its file, its versions and the one shown, and whether it is being painted or failed.
+func _picture_sign(key: String) -> int:
+	return hash([Illustrations.path_for(key), Illustrations.versions(key).size(), Illustrations.current_index(key),
+		Illustrations.is_stale(key), _busy(key), Illustrations.error_of(key)])
 
 
 func _entry(e: Dictionary, beat: int) -> EntryCard:
 	var id := String(e["id"])
 	var pics := _pictures(e)
-	var card := EntryCard.new(_title_of(e, beat), _line_of(e, pics), String(e.get("text", "")))
+	var card := EntryCard.new(_title_of(e, beat), _words_of(e), OPENS)
 	card.hold_lines(LINE_LINES)
-	var first := Illustrations.path_for(String((pics[0] as Dictionary)["key"])) if not pics.is_empty() else ""
-	if not first.is_empty():
-		card.set_banner(_banner(first))
+	card.set_banner(_banner(e, pics))
+	card.on_click = _open_editor.bind(id)
 	card.set_remove(_remove.bind(id), "Take this reference away (its pictures stay in the picture library).")
 	if not _folder.is_empty():
 		var on := EpisodeOwn.locked(EpisodeOwn.read(_folder), id)
@@ -457,50 +470,7 @@ func _entry(e: Dictionary, beat: int) -> EntryCard:
 				if not why.is_empty():
 					StatusLog.say("reference", why)
 				_draw())
-	card.open = _open.has(id)
-	card.toggled.connect(func(on: bool) -> void:
-		if on:
-			_open[id] = true
-		else:
-			_open.erase(id))
-	card.fill_on_open(_options.bind(card, id, beat))
 	return card
-
-
-# What entry [param id]'s card [param card] can do, put on it as it is first opened: its name and words, what it carries, a
-# beat's place, and a row for each of its pictures.
-func _options(card: EntryCard, id: String, beat: int) -> void:
-	var e := References.entry(_shown(), id)
-	if e.is_empty():
-		return
-	var pics := _pictures(e)
-	var name := LineEdit.new()
-	name.text = String(e.get("title", ""))
-	name.placeholder_text = "Its name"
-	name.tooltip_text = "What it is called. A beat's panel draws whoever and wherever its words name as their sheets do."
-	name.text_changed.connect(func(t: String) -> void:
-		_edit(id, "title", t)
-		card.name_label.text = _title_of(References.entry(_shown(), id), beat))
-	card.options.add_child(name)
-	var words := TextField.new("Words", "Say what it is - click to write", String((References.KINDS[String(e["kind"])] as
-		Dictionary)["blurb"]))
-	words.window_title = String(e.get("title", "Words"))
-	words.text = String(e.get("text", ""))
-	words.text_changed.connect(func() -> void: _edit(id, "text", words.text))
-	card.options.add_child(words)
-	if String(e["kind"]) == "character":
-		card.options.add_child(_carries_row(e, pics))
-	if String(e["kind"]) == "beat":
-		var move := HBoxContainer.new()
-		for step: int in [-1, 1]:
-			var b := Button.new()
-			b.text = "Earlier" if step < 0 else "Later"
-			b.tooltip_text = "Move this beat %s in the story." % ("one earlier" if step < 0 else "one later")
-			b.pressed.connect(_move.bind(id, step))
-			move.add_child(b)
-		card.options.add_child(move)
-	for p: Variant in pics:
-		card.options.add_child(_picture_row(p))
 
 
 # What character [param e] carries ([CarriedKit]), as read from its words, with Read again and Stand-in.
@@ -552,7 +522,11 @@ func _title_of(e: Dictionary, beat: int) -> String:
 	return "%d. %s" % [beat, t] if beat > 0 else t
 
 
-func _line_of(e: Dictionary, pics: Array) -> String:
+# What is said over entry [param e]'s picture: what a painter of one of its pictures [param pics] is doing, why one stopped, or
+# that its first is not painted yet; "" for nothing to say.
+func _status_of(e: Dictionary, pics: Array) -> String:
+	if e.is_empty():
+		return ""
 	for p: Variant in pics:
 		var key := String((p as Dictionary)["key"])
 		if TurnaroundPainter.working(key):
@@ -563,67 +537,14 @@ func _line_of(e: Dictionary, pics: Array) -> String:
 			return "Being painted: %s" % String((p as Dictionary)["label"]).to_lower()
 		if not Illustrations.error_of(key).is_empty() and Illustrations.current_index(key) < 0:
 			return Illustrations.error_of(key)
+	return "Not painted yet" if not pics.is_empty() and Illustrations.current_index(String((pics[0] as Dictionary)["key"])) < 0 \
+		else ""
+
+
+# The first lines of entry [param e]'s words, as its entry shows them.
+func _words_of(e: Dictionary) -> String:
 	var words := String(e.get("text", "")).strip_edges()
-	return words.get_slice("\n", 0) if not words.is_empty() else "No words yet"
-
-
-func _picture_row(p: Dictionary) -> Control:
-	var key := String(p["key"])
-	var row := Controls.row(8)
-	var path := Illustrations.path_for(key)
-	var shown := TextureRect.new()
-	shown.custom_minimum_size = Vector2(ROW_THUMB, ROW_THUMB * 2 / 3)
-	shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_thumb_into(shown, path)
-	shown.tooltip_text = "Click to see it whole." if not path.is_empty() else ""
-	# a left click opens it; the wheel over it scrolls the panel as it does anywhere else
-	shown.gui_input.connect(func(ev: InputEvent) -> void:
-		var b := ev as InputEventMouseButton
-		if b != null and b.pressed and b.button_index == MOUSE_BUTTON_LEFT and not path.is_empty():
-			_show_whole(p))
-	row.add_child(shown)
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var head := Label.new()
-	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var count := Illustrations.versions(key).size()
-	var at := Illustrations.current_index(key)
-	head.text = String(p["label"]) + ("  ·  %d of %d" % [at + 1, count] if count > 1 else "") \
-		+ ("  ·  stale" if Illustrations.is_stale(key) else "")
-	col.add_child(head)
-	var said := Label.new()
-	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	said.add_theme_font_size_override("font_size", 12)
-	said.modulate = Color(1, 1, 1, 0.7)
-	said.text = _said_of(key)
-	said.tooltip_text = said.text
-	_hold(said)
-	_said[key] = said
-	col.add_child(said)
-	var state := Illustrations.status(key)
-	var buttons := _flow(4)
-	var paint := Button.new()
-	paint.text = "Paint again" if not path.is_empty() else "Paint"
-	paint.tooltip_text = "Paint it from the words, with the note's painter and look; a new version, the last one kept."
-	paint.disabled = state in ["queued", "running"] or TurnaroundPainter.working(key) or Illustrations.read_only()
-	paint.pressed.connect(func() -> void: _paint(_picture(p)))
-	buttons.add_child(paint)
-	buttons.add_child(_refiner.button(_picture(p), not path.is_empty()))
-	if count > 1:
-		for step: int in [-1, 1]:
-			var b := Button.new()
-			b.text = "‹" if step < 0 else "›"
-			b.tooltip_text = "The version before." if step < 0 else "The version after."
-			b.disabled = at + step < 0 or at + step >= count
-			b.pressed.connect(func() -> void:
-				Illustrations.select_version(key, at + step)
-				_draw())
-			buttons.add_child(b)
-	buttons.add_child(_delete_button(p))
-	col.add_child(buttons)
-	row.add_child(col)
-	return row
+	return words if not words.is_empty() else "No words yet"
 
 
 # [param l] held to [constant LINE_LINES] lines tall whatever it says (its whole words on hover): measured by its own lines, again
@@ -666,38 +587,110 @@ func _delete_button(p: Dictionary) -> Button:
 	return b
 
 
-func _show_whole(p: Dictionary) -> void:
-	var key := String(p["key"])
+# Entry [param id]'s editor opened: the picture of its view [param view] (its first where it has none such) shown whole, its words
+# written under it ([ReferenceEditor]) - made again only for another entry, so what is being written stays.
+func _open_editor(id: String, view := "") -> void:
+	var e := References.entry(_shown(), id)
+	var pics := _pictures(e)
+	if pics.is_empty():
+		return
+	var p: Dictionary = pics[0]
+	for q: Variant in pics:
+		if String((q as Dictionary)["view"]) == view:
+			p = q
+	if _editing_id != id or _preview == null or not is_instance_valid(_preview) or not _preview.visible \
+			or _preview.kept() == null:
+		_editing_id = id
+		var extras: Array = []
+		if String(e["kind"]) == "character":
+			extras.append(_carries_row(e, pics))
+		if String(e["kind"]) == "beat":
+			var move := _flow(6)
+			for step: int in [-1, 1]:
+				move.add_child(Controls.button("Earlier" if step < 0 else "Later", "Move this beat %s in the story."
+					% ("one earlier" if step < 0 else "one later"), _move.bind(id, step)))
+			extras.append(move)
+		var editor := ReferenceEditor.new(e, pics, extras)
+		editor.edited.connect(func(field: String, value: String) -> void: _edit(id, field, value))
+		editor.view_picked.connect(func(v: String) -> void: _open_editor(id, v))
+		_ensure_preview()
+		_preview.keep(editor)
+	_show_whole(p)
+
+
+func _ensure_preview() -> void:
 	if _preview == null or not is_instance_valid(_preview):
 		_preview = PictureWindow.new()
 		add_child(_preview)
+
+
+# Picture [param p] shown whole: its versions, Paint, Refine… and Delete, and its entry's editor under them where it is open on
+# that entry.
+func _show_whole(p: Dictionary) -> void:
+	var key := String(p["key"])
+	_ensure_preview()
 	var at := Illustrations.current_index(key)
-	_preview.fill("Reference  ·  %s" % String(p["label"]), Illustrations.path_for(key), String(p["prompt"]), at,
+	var title := References.title_of(References.entry(_shown(), String(p.get("id", ""))))
+	_preview.fill("%s  ·  %s" % [title, String(p["label"])], Illustrations.path_for(key), "", at,
 		Illustrations.versions(key).size(), "(stale)" if Illustrations.is_stale(key) else "",
 		func(dir: int) -> void:
 			Illustrations.select_version(key, at + dir)
 			_show_whole(p),
-		[_refiner.button(_picture(p), at >= 0), _delete_button(p)])
+		[_paint_button(p), _refiner.button(_picture(p), at >= 0), _delete_button(p)])
+	var editor := _preview.kept() as ReferenceEditor
+	if editor != null:
+		editor.visible = _editing_id == String(p.get("id", ""))
+		editor.shown(String(p.get("view", "")))
 	_preview.set_meta("key", key)
-	_preview.say(_refiner.said_for(key))
+	_shown_sign = _picture_sign(key)
+	_preview.say(_refiner.said_for(key) if not _refiner.said_for(key).is_empty() else _said_of(key))
 	_preview.sent(Illustrations.sent_of(key))
-	if not _preview.visible:
+	if not _preview.visible and is_inside_tree():
 		_preview.open_over(self)
 
 
-# The picture of the file at [param path] the whole width of its entry, as tall as its shape makes it: the shape read from the
-# file's header at once, so the entry is the height it will be before a worker has read the picture.
-func _banner(path: String) -> TextureRect:
-	var t := TextureRect.new()
-	t.expand_mode = TextureRect.EXPAND_FIT_HEIGHT_PROPORTIONAL
-	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var px := ImageHeader.size_of(path)
-	if px.x > 0 and px.y > 0:
-		var shape := PlaceholderTexture2D.new()
-		shape.size = Vector2(px)
-		t.texture = shape
-	_thumb_into(t, path)
-	return t
+# Paint, or Paint again, for picture [param p]: from its entry's words as they stand, after any picture it is painted after
+# that is missing ([method _paint]).
+func _paint_button(p: Dictionary) -> Button:
+	var key := String(p["key"])
+	var b := Controls.button("Paint again" if Illustrations.current_index(key) >= 0 else "Paint",
+		"Paint it from the words, with the note's painter and look; a new version, the last one kept.", func() -> void:
+			_paint(_picture(p))
+			if _preview != null and is_instance_valid(_preview) and _preview.visible:
+				_show_whole(p))
+	b.disabled = _busy(key) or Illustrations.read_only()
+	return b
+
+
+# Entry [param e]'s first picture in a frame of [constant BANNER_TALL] px whatever its shape, what its painter is doing said over
+# it (an empty frame saying "Not painted yet").
+func _banner(e: Dictionary, pics: Array) -> Control:
+	var frame := Panel.new()
+	frame.custom_minimum_size.y = BANNER_TALL
+	frame.add_theme_stylebox_override("panel", Controls.box(Color(0, 0, 0, 0.25), 3))
+	frame.tooltip_text = OPENS
+	var path := Illustrations.path_for(String((pics[0] as Dictionary)["key"])) if not pics.is_empty() else ""
+	var pic := TextureRect.new()
+	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_thumb_into(pic, path)
+	frame.add_child(pic)
+	var said := Label.new()
+	said.set_anchors_preset(Control.PRESET_FULL_RECT if path.is_empty() else Control.PRESET_BOTTOM_WIDE)
+	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	said.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if path.is_empty() else VERTICAL_ALIGNMENT_BOTTOM
+	said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	said.add_theme_font_size_override("font_size", 12)
+	said.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not path.is_empty():
+		said.add_theme_stylebox_override("normal", Controls.box(Color(0, 0, 0, 0.6), 0))
+	said.text = _status_of(e, pics)
+	said.visible = not said.text.is_empty()
+	frame.add_child(said)
+	_status[String(e["id"])] = said
+	return frame
 
 
 # [param rect] showing the small picture of the file at [param path]: at once where it has been read, else once a worker has
@@ -748,11 +741,12 @@ func _notification(what: int) -> void:
 func _add(kind: String) -> void:
 	var made := References.added(_shown(), kind, "New %s" % String((References.KINDS[kind] as Dictionary)["label"]).to_lower())
 	_put(made["block"])
-	_open[String(made["made"])] = true
 	_draw()
+	_open_editor(String(made["made"]))
 
 
-# (the card being written in is not built again under the hand: what it is built from now is what it was built from)
+# (its entry is not built again under the hand: what it is built from now is what it was built from, its name and words set in
+# place)
 func _edit(id: String, field: String, value: String) -> void:
 	_put(References.edited(_shown(), id, field, value))
 	var e := References.entry(_shown(), id)
@@ -762,6 +756,11 @@ func _edit(id: String, field: String, value: String) -> void:
 			beat = References.entries(_shown()).filter(func(o: Dictionary) -> bool: return String(o["kind"]) == "beat") \
 				.map(func(o: Dictionary) -> String: return String(o["id"])).find(id) + 1
 		_built[id] = _sign_of(e, beat, _pictures(e), EpisodeOwn.read(_folder) if not _folder.is_empty() else {})
+		var was: Variant = _cards.get(id)
+		if is_instance_valid(was):
+			var card: EntryCard = was
+			card.name_label.text = _title_of(e, beat)
+			card.line_label.text = _words_of(e)
 
 
 func _move(id: String, by: int) -> void:
@@ -771,8 +770,17 @@ func _move(id: String, by: int) -> void:
 
 func _remove(id: String) -> void:
 	_put(References.removed(_shown(), id))
-	_open.erase(id)
+	if _editing_id == id:
+		_close_editor()
 	_draw()
+
+
+# Its editor closed, what was written in it kept.
+func _close_editor() -> void:
+	_editing_id = ""
+	if _preview != null and is_instance_valid(_preview):
+		_preview.keep(null)
+		_preview.hide()
 
 
 # Picture [param p] painted, after each picture it is painted after that is missing, painted first ([method
@@ -784,9 +792,10 @@ func _paint(p: Dictionary) -> void:
 			_start(first)
 	var why := _start(p)
 	if not why.is_empty():
-		var card: EntryCard = _cards.get(String(p["key"]).trim_prefix("ref_").rsplit("_", true, 1)[0])
-		if card != null:
-			card.line_label.text = why
+		var said: Variant = _status.get(String(p.get("id", "")))
+		if is_instance_valid(said):
+			(said as Label).text = why
+			(said as Label).visible = true
 		push_warning("ghost: reference %s not painted - %s" % [String(p["key"]), why])
 	_draw()
 
@@ -799,7 +808,7 @@ func _delete_shown(p: Dictionary) -> void:
 		return
 	StatusLog.say("reference", "Deleted %s's version %d." % [String(p["label"]).to_lower(), at + 1])
 	if _preview != null and is_instance_valid(_preview) and _preview.visible and String(_preview.get_meta("key", "")) == key:
-		if Illustrations.current_index(key) >= 0:
+		if Illustrations.current_index(key) >= 0 or _editing_id == String(p.get("id", "")):
 			_show_whole(p)
 		else:
 			_preview.hide()
@@ -817,7 +826,8 @@ func _delete_all_pictures() -> void:
 			while not Illustrations.versions(key).is_empty() and Illustrations.delete_version(key, 0):
 				gone += 1
 	_thumbs.clear()
-	if _preview != null and is_instance_valid(_preview):
+	# (an editor stays, its picture shown again as the list is drawn: [method _live])
+	if _preview != null and is_instance_valid(_preview) and _editing_id.is_empty():
 		_preview.hide()
 	StatusLog.say("reference", "Deleted %d picture%s." % [gone, "" if gone == 1 else "s"])
 	_draw()
@@ -882,25 +892,10 @@ func _all_pictures() -> Dictionary:
 	return _pics
 
 
-# Picture [param p] as its entry's words ask for it now (what was written since its row was built included).
+# Picture [param p] as its entry's words ask for it now (what was written since it was shown included).
 func _picture(p: Dictionary) -> Dictionary:
-	for pics: Variant in _all_pictures().values():
-		for q: Variant in pics:
-			if String((q as Dictionary)["key"]) == String(p["key"]):
-				return q
-	return p
-
-
-# Whether a hand is writing in the list now: drawing it again would take the words from under it.
-func _editing() -> bool:
-	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
-	if f != null and _list.is_ancestor_of(f):
-		return true
-	for c: EntryCard in _cards.values():
-		for o in c.options.get_children():
-			if o is TextField and (o as TextField).editing():
-				return true
-	return false
+	var now := _picture_by_key(String(p["key"]))
+	return now if not now.is_empty() else p
 
 
 func _touch() -> void:

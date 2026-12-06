@@ -195,7 +195,8 @@ static func score(block: Dictionary, ctx: Dictionary) -> Dictionary:
 				if String(n.get("hit", "")) == "kick":
 					kick.append(float(n["t"]))
 		parts.append({"key": k, "instrument": _played(Instruments.resolve(inst, pseed), pattern),
-			"notes": _to_seconds(notes, beat, start, swing), "level": _level(cfg, row, pseed, LEVEL_DRAWN),
+			"notes": _to_seconds(notes, beat, start, swing),
+				"level": _level(cfg, row, pseed, LEVEL_DRAWN, float(Registry.field(Instruments.ROWS, inst, "level", 0.0))),
 				"pan": float(cfg.get("pan", row["pan"])),
 			"fx": (row["fx"] as Dictionary).duplicate(true), "mute": bool(cfg.get("mute", false)),
 			"pattern": pattern, "instrument_key": inst, "seed": pseed})
@@ -358,11 +359,12 @@ static func style_weights(names: Array, rows: Dictionary, styles: Array) -> Dict
 	return out
 
 
-## Part [param cfg]'s level: the one set, else drawn [param spread] dB either side of its [param row]'s by its number.
-static func _level(cfg: Dictionary, row: Dictionary, pseed: int, spread: float) -> float:
+## Part [param cfg]'s level: the one set, else drawn [param spread] dB either side of its [param row]'s moved by [param own]
+## (its sound's `level`: a washboard sits under where a kit would) by its number.
+static func _level(cfg: Dictionary, row: Dictionary, pseed: int, spread: float, own := 0.0) -> float:
 	if typeof(cfg.get("level")) in [TYPE_INT, TYPE_FLOAT]:
 		return float(cfg["level"])
-	return snappedf(float(row["level"]) + (Roll.unit(pseed, "level") * 2.0 - 1.0) * spread, 0.5)
+	return snappedf(float(row["level"]) + own + (Roll.unit(pseed, "level") * 2.0 - 1.0) * spread, 0.5)
 
 
 ## Instrument [param inst] as [param pattern] plays it: a `snappy` pattern's notes struck and let go at once, unglided.

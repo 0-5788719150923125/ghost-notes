@@ -527,6 +527,7 @@ class Feed extends EpisodeFeed:
 					continue
 				out.append({"path": ProjectSettings.globalize_path(made), "row": "", "group": "References",
 					"label": "%s: %s" % [References.title_of(e), String((p as Dictionary)["label"])],
+					"about": String((e as Dictionary).get("text", "")).strip_edges(),
 					"again": "Painted for the episode's references. Paint it again, refine it or delete it on the Reference card."})
 		for st: Variant in episode.steps():
 			var step := String(st)

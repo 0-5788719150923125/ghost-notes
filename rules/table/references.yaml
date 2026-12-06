@@ -14,7 +14,8 @@ prompt:
       Write this episode's REFERENCES: the characters, places and things it is made with, each as the painters will draw it and
       every writer after you will keep to it. Write only what the brief or the author's direction names or plainly means: the
       show's regular characters, and the places, things and other characters this episode uses. Invent nothing, and leave out
-      what this episode does not use.
+      what this episode does not use. A reference is only for what its pictures show: whoever the brief says is never seen in
+      them - one who only narrates, or the people outside the story who play or tell it - is no character here.
   - "THE KINDS (the key, then what it is):\n{{kinds}}"
   - >-
       A character is written as it looks - its build, face, hair, clothes, colors, what it carries and its manner - in the brief's
@@ -28,10 +29,15 @@ prompt:
       THE LOOK, SHOWN: the author attached {{shown}} pictures of the look they want every picture of the show drawn in, which say
       it better than words can. Write the look entry from them: how they are drawn - the line, the light and shadow, the color,
       the texture, what is left out - in words a painter can follow without seeing them, and never what they show. Where the
-      brief's words on the look and these pictures disagree, the pictures win. Nothing they show is a character, place or thing
-      of this show.
+      brief sets this show's look apart from them, its words win on that point and the pictures on the rest. Frames, borders and
+      lettering round them are no part of the look unless the brief asks for them. Nothing they show is a character, place or
+      thing of this show.
   - when: kept
     say: "KEPT AS THEY ARE (the author locked these: they stay as written, and are not written again):\n{{kept}}"
   - >-
+      Each entry's "called" lists the shorter names it goes by in the words - a character's first name, a place or thing as
+      it is mostly said - so a painter given those words is given its pictures too; an empty list where its title is all it is
+      called by.
+  - >-
       Reply with JSON only, nothing before or after it: {"references": [{"kind": "<a key from the kinds>", "title": "<its name>",
-      "text": "<its words>"}]}.
+      "called": ["<a shorter name>"], "text": "<its words>"}]}.

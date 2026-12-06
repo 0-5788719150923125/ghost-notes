@@ -8,6 +8,9 @@ class_name PictureWindow
 ## made pictures ([MadePictures]) and on the Upload card's thumbnail ([YouTubeCard]). Escape or the
 ## window's close hides it.
 ##
+## What its owner keeps under its bar ([method keep]) stays as it is filled again: a reference's words being written are not
+## lost as its pictures and versions are stepped through.
+##
 ## A Refine docks into it ([RefineDock]) and is not its own: filled again, it replaces only what it shows, clear of a refine
 ## standing open. What a painter refining the picture is doing is said under its words ([method say]), the refine open or not.
 ##
@@ -27,6 +30,8 @@ var _bar: HBoxContainer = null
 var _col: VBoxContainer = null
 var _path := ""                  # the picture's own file
 var _sent_box: VBoxContainer = null  # what was sent, shown while its toggle is on
+var _kept: Control = null        # its owner's controls under the bar, kept as it is filled again
+var _kept_focus: Control = null  # what had the focus in them as it was filled again, given it back
 
 
 func _init() -> void:
@@ -93,6 +98,43 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 		var shown := Controls.button("Show in folder",
 			"Open your file manager at this picture's file:\n" + ProjectSettings.globalize_path(path), show_in_folder.bind(path))
 		bar.add_child(shown)
+	_place_kept()
+
+
+## [param c], its owner's controls, under its bar from now on, kept as it is filled again; null for none. One kept before is let
+## go.
+func keep(c: Control) -> void:
+	if c == _kept:
+		_place_kept()
+		return
+	if _kept != null and is_instance_valid(_kept):
+		if _kept.get_parent() != null:
+			_kept.get_parent().remove_child(_kept)
+		_kept.queue_free()
+	_kept = c
+	_place_kept()
+
+
+## What its owner keeps under its bar, or null.
+func kept() -> Control:
+	return _kept if _kept != null and is_instance_valid(_kept) else null
+
+
+func _place_kept() -> void:
+	if kept() == null or _col == null or _kept.get_parent() == _col:
+		return
+	if _kept.get_parent() != null:
+		_kept.get_parent().remove_child(_kept)
+	_col.add_child(_kept)
+	if _kept_focus != null and is_instance_valid(_kept_focus) and _kept_focus.is_inside_tree():
+		_kept_focus.grab_focus()
+	_kept_focus = null
+
+
+func _notification(what: int) -> void:
+	# (kept out of the tree between two fills: let go with it)
+	if what == NOTIFICATION_PREDELETE and kept() != null and _kept.get_parent() == null:
+		_kept.free()
 
 
 ## What was sent to make the picture shown: [param what] as [method Illustrations.sent_of] gives it (`{prompt, backend, model,
@@ -196,6 +238,11 @@ func say(text: String) -> void:
 
 ## Holds nothing of its own - at once, so what looks in it next finds only what is there. A refine docked into it stays.
 func clear() -> void:
+	if kept() != null and _kept.get_parent() != null:
+		# (words being written in them keep their caret and the focus as the picture is shown again)
+		var f := gui_get_focus_owner() if is_inside_tree() else null
+		_kept_focus = f if f != null and _kept.is_ancestor_of(f) else null
+		_kept.get_parent().remove_child(_kept)
 	if _held != null and is_instance_valid(_held):
 		remove_child(_held)
 		_held.queue_free()

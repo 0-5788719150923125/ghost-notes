@@ -10,9 +10,11 @@ class_name MadePictures
 
 ## A thumbnail's longest side (pixels).
 const THUMB := 96
+## How many lines of what a picture is of are shown under its name (its whole words on hover).
+const ABOUT_LINES := 3
 
 var _feed_of := Callable()       # () -> EpisodeFeed or null
-var _shown: Array = []           # the records shown, `{path, label, row, group}` and where one says so `again`
+var _shown: Array = []           # the records shown, `{path, label, row, group}`, and where one says so `about` and `again`
 var _stamp := ""                 # what was shown, by path, change time and words: rebuilt only when that changes
 var _flow: VBoxContainer
 var _heading: Label
@@ -46,8 +48,8 @@ func refresh() -> bool:
 	var parts := PackedStringArray()
 	for r: Variant in list:
 		var p := String((r as Dictionary)["path"])
-		parts.append("%s@%d %s %s" % [p, FileAccess.get_modified_time(p), String((r as Dictionary)["label"]),
-			String((r as Dictionary).get("again", ""))])
+		parts.append("%s@%d %s %s %s" % [p, FileAccess.get_modified_time(p), String((r as Dictionary)["label"]),
+			String((r as Dictionary).get("about", "")), String((r as Dictionary).get("again", ""))])
 	var stamp := "|".join(parts)
 	if stamp != _stamp:
 		_stamp = stamp
@@ -69,8 +71,8 @@ func _build() -> void:
 	_unfilled.clear()
 	for i in _shown.size():
 		var r: Dictionary = _shown[i]
-		var en := Entry.new(String(r["path"]), String(r["label"]), "", "%s - click its picture to see it full size"
-			% String(r["label"]))
+		var en := Entry.new(String(r["path"]), String(r["label"]), String(r.get("about", "")),
+			"%s - click its picture to see it full size" % String(r["label"]))
 		en.remove_off = String(r["again"]) if r.has("again") \
 			else "Made by the episode's agents, and kept: a step is never deleted. To make it again, use its row on the Pipeline card."
 		var b := TextureButton.new()
@@ -83,8 +85,12 @@ func _build() -> void:
 		en.picture = b
 		var e := EntryCard.of(en)
 		e.name_label.add_theme_font_size_override("font_size", 11)
+		# (wrapped, never trimmed: a label that wraps and trims asks for no height at all)
 		e.name_label.clip_text = false
+		e.name_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		e.name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if not en.line.is_empty():
+			e.hold_lines(ABOUT_LINES)
 		_flow.add_child(e)
 	_fill()
 

@@ -32,20 +32,21 @@ static var _numbered := RegEx.create_from_string("^\\d+\\s*[.):]\\s*")
 
 ## The kinds of reference, listed under their `heading`. `views` are its pictures, each painted from the entry's words by `ask`
 ## (the title and the words follow it) on a `placement` of [Illustrations]; `names` whether other entries may draw on its
-## pictures by naming it; `alone` that its pictures draw on no other entry's, whatever its words name (a look is painted as the
-## style alone, never the story's people).
+## pictures by naming it; `takes` the kinds whose sheets its pictures are painted from where its words name one ([method
+## pictures_of]) - none for a look, a character or a thing, each painted alone whatever its words name, so nobody they mention
+## is guessed at.
 const KINDS := {
-	"look": {"label": "Look", "heading": "The look", "names": false, "alone": true,
+	"look": {"label": "Look", "heading": "The look", "names": false, "takes": [],
 		"blurb": "How every picture of the show is drawn - its line, light and color - painted as a sample of the style alone.",
 		"views": [{"view": "sample", "label": "Sample", "placement": "inline",
 			"ask": ("A sample of a look and nothing else, for every painter after to match: a plain figure who is no one in any "
 				+ "story, a table with a cup on it and a doorway, drawn as these words say pictures are drawn. No character, "
 				+ "place or thing of the story is in it. The look:")}]},
-	"beat": {"label": "Beat", "heading": "Beats", "names": false,
+	"beat": {"label": "Beat", "heading": "Beats", "names": false, "takes": ["character", "place", "thing"],
 		"blurb": "A moment of the story, as a storyboard panel: what happens and who is in it, in the order the story tells it.",
 		"views": [{"view": "panel", "label": "Panel", "placement": "panel",
 			"ask": "A storyboard panel of this moment of the story, staged so it reads at a glance:"}]},
-	"character": {"label": "Character", "heading": "Characters", "names": true,
+	"character": {"label": "Character", "heading": "Characters", "names": true, "takes": [],
 		"blurb": "Someone in the story: their looks, build, clothes and manner, painted as model sheets.",
 		"views": [
 			{"view": "turnaround", "label": "Turnaround", "placement": "sheet",
@@ -59,13 +60,15 @@ const KINDS := {
 					+ "four, alike in everything but the mouth - closed (m, b, p), slightly open (most sounds), open wide (ah), "
 					+ "wide with teeth (ee), round (oh), small round (oo), lower lip under the top teeth (f, v), tongue behind "
 					+ "the teeth (l, th). The character:")}]},
-	"place": {"label": "Place", "heading": "Places", "names": true,
+	"place": {"label": "Place", "heading": "Places", "names": true, "takes": ["thing"],
 		"blurb": "Where the story happens: what is there, its light, where people stand.",
 		"views": [{"view": "wide", "label": "Wide", "placement": "screen",
 			"ask": "This place as a wide establishing shot, with no people in it, room left where they stand:"}]},
-	"thing": {"label": "Other", "heading": "Other", "names": true,
+	"thing": {"label": "Other", "heading": "Other", "names": true, "takes": [],
 		"blurb": "Anything else to plan from or keep on model: a prop, a creature, a building.",
-		"views": [{"view": "picture", "label": "Picture", "placement": "inline", "ask": "A picture of this:"}]},
+		"views": [{"view": "picture", "label": "Picture", "placement": "inline",
+			"ask": ("This alone, on a plain ground, to keep it on model: nobody holding, wearing or carrying it and nothing "
+				+ "else of the story with it. Whoever its words mention is not in the picture. It:")}]},
 }
 
 
@@ -114,14 +117,14 @@ static func added(block: Variant, kind: String, title: String, text := "", after
 	return {"block": b, "made": id}
 
 
-## [param block] with entry [param id]'s [param field] (`title` or `text`) set to [param value].
+## [param block] with entry [param id]'s [param field] (`title`, `text`, or `called`: names split at commas) set to [param value].
 static func edited(block: Variant, id: String, field: String, value: String) -> Dictionary:
 	var b: Dictionary = (block as Dictionary).duplicate(true) if block is Dictionary else {}
-	if not field in ["title", "text"]:
+	if not field in ["title", "text", "called"]:
 		return b
 	for e: Variant in b.get("entries", []):
 		if e is Dictionary and String((e as Dictionary).get("id", "")) == id:
-			(e as Dictionary)[field] = value.strip_edges()
+			(e as Dictionary)[field] = Array(called_of({"called": value})) if field == "called" else value.strip_edges()
 	return b
 
 
@@ -165,37 +168,48 @@ static func key_of(id: String, view: String) -> String:
 	return "ref_%s_%s" % [id, view]
 
 
-## The entries of [param block] that [param e] names in its words (a character, a place or a thing, by its title as a whole
-## word, any case), in the block's order; never itself.
+## The entries of [param block] that [param e] names in its words (a character, a place or a thing, by its title or a name it
+## is [method called_of], as whole words in any case), in the block's order; never itself.
 static func named_in(block: Variant, e: Dictionary) -> Array:
 	var out: Array = []
-	var words := " %s %s " % [String(e.get("title", "")), String(e.get("text", ""))]
-	words = _plain(words)
+	var words := _plain(" %s %s " % [String(e.get("title", "")), String(e.get("text", ""))])
 	for o: Variant in entries(block):
 		var other: Dictionary = o
-		var title := _plain(String(other.get("title", ""))).strip_edges()
-		if String(other["id"]) == String(e.get("id", "")) or title.is_empty():
+		if String(other["id"]) == String(e.get("id", "")) \
+				or not bool((KINDS[String(other["kind"])] as Dictionary).get("names", false)):
 			continue
-		if not bool((KINDS[String(other["kind"])] as Dictionary).get("names", false)):
-			continue
-		if words.contains(" %s " % title):
-			out.append(other)
+		for name: String in [String(other.get("title", ""))] + Array(called_of(other)):
+			var plain := _plain(name).strip_edges()
+			if not plain.is_empty() and words.contains(" %s " % plain):
+				out.append(other)
+				break
+	return out
+
+
+## The shorter names entry [param e] is called by in the words of the others (`called`; a character by its first name), beside
+## its title.
+static func called_of(e: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var given: Variant = e.get("called", [])
+	for n: Variant in (given if given is Array else String(given).split(",")):
+		if not String(n).strip_edges().is_empty():
+			out.append(String(n).strip_edges())
 	return out
 
 
 ## What entry [param e] of [param block] asks to be painted: one row per view of its kind, `{key, id, view, label, prompt,
 ## placement, after}` (`id` the entry's). `after` holds the pictures it is painted after ([method Illustrations.request_of]):
 ## a view after the first, its entry's first view, so a character is the same in every sheet; and the first view of each
-## entry it names, so a panel shows who and where it names as their sheets do. What names nobody is painted side by side.
+## entry it names of a kind it `takes`, so a panel shows who and where it names as their sheets do. What names nobody is painted
+## side by side.
 static func pictures_of(block: Variant, e: Dictionary) -> Array:
 	var out: Array = []
 	var kind: Dictionary = KINDS.get(String(e.get("kind", "")), {})
 	var named: Array = []
-	if not bool(kind.get("alone", false)):
-		for o: Variant in named_in(block, e):
-			var k := first_key(o)
-			if not k.is_empty():
-				named.append(k)
+	for o: Variant in named_in(block, e):
+		var k := first_key(o)
+		if (kind.get("takes", []) as Array).has(String((o as Dictionary)["kind"])) and not k.is_empty():
+			named.append(k)
 	var views: Array = kind.get("views", [])
 	for i in views.size():
 		var view: Dictionary = views[i]
@@ -231,6 +245,8 @@ static func text_of(block: Variant, picture_of := Callable()) -> String:
 		if kind == "beat":
 			beat += 1
 			head = "Beat %d: %s" % [beat, title_of(d)]
+		if not called_of(d).is_empty():
+			head += " (called %s)" % ", ".join(called_of(d))
 		lines.append("- " + head.strip_edges())
 		var words := String(d.get("text", "")).strip_edges()
 		if not words.is_empty():

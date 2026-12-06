@@ -65,6 +65,8 @@ const WORDS := [
 	"heartbeat", "open_drone", "flute_song", "frame_drum", "wooden_flute", "drone_flute", "flute_echo", "flute_lament",
 	# a washboard
 	"washboard", "washboard_shuffle", "rubboard", "skiffle",
+	# a pan flute
+	"pan_flute",
 ]
 
 

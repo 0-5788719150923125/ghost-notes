@@ -201,11 +201,17 @@ def _board_click(p: dict, n: int, ring: float) -> np.ndarray:
     """One thimble's knock on the board, as heard: the board's modes, rung for `ring` seconds (to -60 dB) and damped by
     the frame and the player, and the thimble's own short high ring - more of it the brighter the metal."""
     f0 = _p(p, "tune", 900.0)
-    metal = _p(p, "metal", 0.6)
+    metal = _p(p, "metal", 0.4)
     board = dsp.modal(n, [f0 * r for r in BOARD_MODES], [ring * d for d in BOARD_RINGS],
                       [1.0 / (1.0 + abs(i - 4) * (0.9 - 0.5 * metal)) for i in range(len(BOARD_MODES))])
     thimble = dsp.modal(n, [f for f, _ in THIMBLE_MODES], [d for _, d in THIMBLE_MODES], (0.7, 0.45, 0.3))
-    return board + metal * thimble
+    return board + 0.5 * metal * thimble
+
+
+def _muffled(x: np.ndarray, p: dict) -> np.ndarray:
+    """The board's sound as the room hears it: its top rolled off above `tone` Hz (the player's body and the frame
+    soaking up the metal's shine), never a hard cut."""
+    return dsp.butter(x, "lowpass", _p(p, "tone", 4200.0), 2)
 
 
 def _scrape(p: dict, vel: float, rng, up: bool) -> np.ndarray:
@@ -233,9 +239,9 @@ def _scrape(p: dict, vel: float, rng, up: bool) -> np.ndarray:
         np.add.at(clicks, at, rng.uniform(0.55, 1.0, at.size) * v[at] / speed)
         drag += v / speed
     sound = signal.fftconvolve(clicks, _board_click(p, int(ring * RATE), ring))[:n] / np.sqrt(fingers)
-    grit = dsp.butter(dsp.noise(n, rng), "bandpass", (2500.0, 9500.0)) * drag / fingers
-    out = sound * 0.35 + _p(p, "grit", 0.25) * grit
-    return out * vel * (0.75 if up else 1.0)
+    grit = dsp.butter(dsp.noise(n, rng), "bandpass", (1500.0, 6000.0)) * drag / fingers
+    out = sound * 0.35 + _p(p, "grit", 0.2) * grit
+    return _muffled(out, p) * vel * (0.75 if up else 1.0)
 
 
 def _tap(p: dict, vel: float, rng) -> np.ndarray:
@@ -244,7 +250,7 @@ def _tap(p: dict, vel: float, rng) -> np.ndarray:
     n = int((ring + 0.01) * RATE)
     out = _board_click(p, n, ring)
     out += 0.3 * dsp.butter(dsp.noise(n, rng), "highpass", 3000.0) * dsp.decay(n, 0.002)
-    return out * vel * 0.3
+    return _muffled(out, p) * vel * 0.3
 
 
 def _knock(p: dict, vel: float, rng) -> np.ndarray:

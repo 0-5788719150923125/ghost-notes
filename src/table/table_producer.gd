@@ -425,7 +425,8 @@ func _land_references(text: String) -> String:
 		if not References.KINDS.has(kind) or title.is_empty() or named.has(at):
 			continue
 		named[at] = true
-		block = References.added(block, kind, title, String(r.get("text", "")))["block"]
+		var made := References.added(block, kind, title, String(r.get("text", "")))
+		block = References.edited(made["block"], String(made["made"]), "called", ", ".join(Array(References.called_of(r))))
 	return episode.write_json(References.STEP, block)
 
 

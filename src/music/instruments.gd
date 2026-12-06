@@ -8,7 +8,9 @@ class_name Instruments
 ##
 ## `parts` says which parts of a song a row suits ([constant SongParts.PARTS]); a part is offered those rows. `styles`
 ## are the kinds of song it belongs to: a roll favors the rows sharing one with the drums' pattern ([SongParts]). A kit's
-## `hits` are what it strikes: it plays a drum pattern only where it has every hit the pattern does ([method plays]).
+## `hits` are what it strikes: it plays a drum pattern only where it has every hit the pattern does ([method plays]). A
+## row's `level` (dB, 0 where it names none) moves its part's drawn level: a sound heard louder than its part's usual
+## one at the same measure sits under it.
 
 ## What each kind of kit strikes (the music host's hits): a drummer's kit, a hand drum, a washboard.
 const DRUM_HITS := ["kick", "snare", "ghost", "hat", "open_hat", "clap", "tom_hi", "tom_mid", "tom_lo", "crash", "ride", "rim",
@@ -67,11 +69,13 @@ const ROWS := {
 		"params": {"frame": {"pitch": 72.0, "decay": 0.55, "soft": 0.7}, "rattle": {"decay": 0.09}},
 		"vary": {"frame.pitch": [62.0, 84.0], "frame.decay": [0.42, 0.7], "frame.soft": [0.55, 0.85]}},
 	"washboard": {"label": "Washboard", "method": "kit", "parts": ["drums"], "hits": BOARD_HITS, "styles": ["folk", "blues"],
-		"blurb": "A corrugated metal board played with thimbles: scraped down and up across its ridges, tapped, knocked on its wooden frame. Jug band, skiffle, zydeco.",
-		"params": {"board": {"tune": 900.0, "metal": 0.6, "spacing": 0.006, "speed": 1.2, "stroke": 0.07, "ring": 0.08,
-			"thimbles": 3, "grit": 0.25}},
-		"vary": {"board.tune": [760.0, 1100.0], "board.metal": [0.45, 0.8], "board.spacing": [0.005, 0.008],
-			"board.speed": [1.0, 1.5], "board.stroke": [0.055, 0.085], "board.ring": [0.06, 0.11], "board.thimbles": [2.0, 4.0]}},
+		"level": -6.0,
+		"blurb": "A corrugated metal board played with thimbles, held close so its shine is softened: scraped down and up across its ridges, tapped, knocked on its wooden frame. Jug band, skiffle, zydeco, a tavern.",
+		"params": {"board": {"tune": 900.0, "metal": 0.4, "tone": 4200.0, "spacing": 0.006, "speed": 1.2, "stroke": 0.07,
+			"ring": 0.08, "thimbles": 3, "grit": 0.2}},
+		"vary": {"board.tune": [760.0, 1100.0], "board.metal": [0.3, 0.5], "board.tone": [3400.0, 5000.0],
+			"board.spacing": [0.005, 0.008], "board.speed": [1.0, 1.5], "board.stroke": [0.055, 0.085],
+			"board.ring": [0.06, 0.11], "board.thimbles": [2.0, 4.0]}},
 	# bass
 	"synth_bass": {"label": "Synth bass", "method": "subtractive", "parts": ["bass"], "styles": ["pop", "edm", "funk"],
 		"blurb": "A saw and a square an octave down through a low-pass that opens on each note: a classic synth bass.",
@@ -205,6 +209,12 @@ const ROWS := {
 			"vibrato_rate": 4.6, "pulse": 0.1, "fingers": 0.012, "fall": 0.0, "attack": 0.7, "release": 1.2, "swell": 1.0,
 			"soft": 0.4},
 		"vary": {"breath": [0.1, 0.22]}},
+	"pan_flute": {"label": "Pan flute", "method": "wind", "parts": ["lead"], "styles": ["folk", "ambient", "latin"],
+		"blurb": "A row of pipes stopped at the bottom, blown across the top: a hollow tone of odd harmonics, a lot of breath, a puff starting each note, a pipe a note so each is tongued, a sag at a phrase's end.",
+		"params": {"harmonics": [1.0, 0.03, 0.32, 0.02, 0.1, 0.01, 0.04], "breath": 0.36, "chiff": 0.6, "vibrato": 0.1,
+			"vibrato_rate": 5.4, "pulse": 0.25, "fingers": 0.03, "fall": 0.7, "falls": 0.3, "attack": 0.03, "release": 0.22,
+			"swell": 0.12, "soft": 0.7},
+		"vary": {"breath": [0.28, 0.44], "chiff": [0.45, 0.75], "vibrato_rate": [4.8, 5.8], "fall": [0.4, 1.0]}},
 	# strings
 	"clean_guitar": {"label": "Clean guitar", "method": "pluck", "parts": ["guitar"],
 		"styles": ["funk", "pop", "reggae", "ballad", "jazz"],

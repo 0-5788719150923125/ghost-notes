@@ -612,7 +612,7 @@ func _references() -> void:
 	_check(asked.contains("pale as ash") and not asked.contains("muddy lane"),
 		"its writer is told the locked one as it is, and not the unlocked")
 	var p2 := TableProducer.new(next, {"title": "S", "brief": "B"})
-	var reply := ('{"references": [{"kind": "place", "title": "The river shed", "text": "planks"}, '
+	var reply := ('{"references": [{"kind": "place", "title": "The river shed", "called": ["the shed"], "text": "planks"}, '
 		+ '{"kind": "character", "title": "juno", "text": "another"}, {"kind": "spell", "title": "Sparks", "text": "y"}]}')
 	_check(p2._land_references(reply).is_empty(), "the writer's references landed")
 	var got: Array = References.entries(References.of_episode(next.dir)["block"])
@@ -620,6 +620,8 @@ func _references() -> void:
 	_check(titles == ["Juno", "The river shed"] and String((got[0] as Dictionary)["id"]) == "character_a1"
 		and String((got[0] as Dictionary)["text"]) == "pale as ash",
 		"the locked one kept as it was, the rest anew; one named as a kept one and an unknown kind left out: %s" % [titles])
+	_check(References.called_of(got[1]) == PackedStringArray(["the shed"]) and References.called_of(got[0]).is_empty(),
+		"what the writer says one is called is kept with it (control: the kept one, called nothing)")
 	_check(not p2._land_references("nothing to say").is_empty(), "control: a reply with no references is an error")
 	var all_locked := TableEpisode.open("refs", 4)
 	EpisodeOwn.write(all_locked.dir, {"from": "2"})

@@ -25,6 +25,7 @@ extends "res://tests/unit_case.gd"
 
 const MiniYaml_ := preload("res://src/core/yaml.gd")
 const FrontMatter_ := preload("res://src/core/front_matter.gd")
+const Defaults_ := preload("res://src/core/defaults.gd")
 
 const DIR := "user://doc_source_unit"
 
@@ -353,15 +354,15 @@ func _disk() -> void:
 	# No temp file left behind: an interrupted write is the reason it exists.
 	_ok(not _part_left(path), "the temporary file was left beside the document")
 
-	# A CLEAN DOCUMENT, round-tripped through the disk with the voice read back out.
+	# A CLEAN DOCUMENT, round-tripped through the disk with the voice read back out, its new block naming the current defaults.
 	var clean := DIR + "/clean.md"
 	_write(clean, "---\ntitle: x\n---\n\nBody.\n")
 	var voice := {"generative": {"turn": 2.0, "voices": [{"voice": "a", "pace": 0.9}]}}
 	err = FrontMatter_.write_block(clean, voice)
 	_ok(err.is_empty(), "writing a clean document failed: %s" % err)
 	read = FrontMatter_.read_block(_read(clean))
-	_ok(read.ok and _same(read.data, voice),
-		"a voice did not survive the disk: %s" % str(read.data))
+	_ok(read.ok and _same(read.data, voice.merged({Defaults_.KEY: Defaults_.CURRENT})),
+		"a voice did not survive the disk, its block naming the current defaults: %s" % str(read.data))
 
 	# A missing file is refused, not created (sync mode remembers a path across sessions).
 	err = FrontMatter_.write_block(DIR + "/gone.md", {"generative": {}})
