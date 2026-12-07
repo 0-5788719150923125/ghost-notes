@@ -18,8 +18,8 @@ extends "res://tests/unit_case.gd"
 ##   colors; a rectangle of wood has every row (control).
 ## - Built alone, the table stands on the floor at y 0, its top [constant Tables.HIGH] over it.
 ## - An agent's refining lands as a hand's version of the table: its top and cloths replaced, every thing on the table kept, the
-##   table before it a version back, kept from Generate; an answer that is no table, or changes nothing, writes nothing
-##   (controls). Its prompt renders whole.
+##   table before it a version back, never locked (the lock is the author's); an answer that is no table, or changes nothing,
+##   writes nothing (controls). Its prompt renders whole.
 
 const ROOT := "user://table_prop_unit"
 
@@ -208,8 +208,8 @@ func _refine() -> void:
 		"an answer lands: the top and cloths replaced (%s)" % str(got))
 	_ok(now is Dictionary and ((now as Dictionary)["things"] as Array).size() == 1 and (now as Dictionary).has("materials"),
 		"every thing on the table is kept")
-	_ok(ep.versions("table").size() == 1 and String(ep.record("table").get("by", "")) == "hand" and ep.kept("table"),
-		"the table before is a version back, and the new one is a hand's, kept from Generate")
+	_ok(ep.versions("table").size() == 1 and String(ep.record("table").get("by", "")) == "hand" and not ep.kept("table"),
+		"the table before is a version back, and the new one is a hand's, never locked (the lock is the author's)")
 	var before := ep.digest("table")
 	_ok(TableRefine.land(ep, "I would rather not.").has("error") and ep.digest("table") == before,
 		"control: an answer that is no table writes nothing")
