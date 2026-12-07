@@ -1012,8 +1012,8 @@ func stood(on: Dictionary) -> void:
 	_glass_m = Glass.bind(on, String(setting("role")), String(setting("face")), texture())
 	var rig: Variant = (on.get("rigs", {}) as Dictionary).get(String(setting("role")))
 	_scope_mesh = (rig as Object).call("face", String(setting("face"))) if rig is Object else null
-	_curve = float(Glass.of_face((rig as Object).call("face_part", String(setting("face"))) if rig is Object else {}).get("curve",
-		0.0))
+	var face: Variant = (rig as Object).call("face_part", String(setting("face"))) if rig is Object else null
+	_curve = float(Glass.of_face(face).get("curve", 0.0))
 
 
 ## Its glass lit by the grid this frame ([method Format.grid], steady: a tube's glass takes the collapse without strobing).

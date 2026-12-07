@@ -428,9 +428,9 @@ func _painter() -> void:
 	_ok(list.size() == 2 and str((list[0] as Dictionary)["beat"]) == "intro" and str((list[1] as Dictionary)["beat"]) == "1"
 		and String((((list[1] as Dictionary)["tracks"] as Array)[0] as Dictionary)["manner"]) == "line", "its acts: a tool's run each, beat by beat: %s" % [list.map(func(a: Dictionary) -> String: return String(a["name"]))])
 	var safe := Motions.sanitize_acts(acts, 2)
-	var told := Skins.act_natural((safe["acts"] as Array)[1], doc, table, true)
+	var told := Skins.act_natural(safe[1], doc, table, true)
 	var took := float((((els[1] as Dictionary)["plan"]) as Dictionary)["seconds"])
-	_ok((safe["acts"] as Array).size() == 2
+	_ok(safe.size() == 2
 		and absf(told - took - WorkPaint.FETCH - WorkPaint.RETURN - WorkPaint.MOVE - WorkPaint.LOAD) < 1.0,
 		"told what its operations took: %.0f s for %.0f s laid" % [told, took])
 	var designed := {"designs": [{"thing": "mask", "part": "face",
@@ -443,21 +443,20 @@ func _painter() -> void:
 	var lels: Array = ((layered["designs"] as Array)[0] as Dictionary)["elements"]
 	(lels[0] as Dictionary)["stage"] = "White base"
 	(lels[1] as Dictionary)["stage"] = "The bar"
-	var lacts: Array = Motions.sanitize_acts(TableProducer.acts_from_painting(layered, table, 2), 2)["acts"]
-	_ok((lacts[0] as Dictionary).get("layers", []) == ["white-base"] and (lacts[1] as Dictionary).get("layers", [])
-		== ["the-bar"],
-		"a painted act carries the layers it lays, kept through its sanitizer: %s" % [lacts.map(func(x: Dictionary) -> Variant: return x.get("layers"))])
+	var lacts := Motions.sanitize_acts(TableProducer.acts_from_painting(layered, table, 2), 2)
+	_ok(Array(lacts[0].layers) == ["white-base"] and Array(lacts[1].layers) == ["the-bar"],
+		"a painted act carries the layers it lays, kept through its sanitizer: %s" % [lacts.map(func(x: Act) -> Variant: return x.layers)])
 	var words := [{"name": "the-bar", "si": 4}, {"name": "nothing-here", "si": 9}]
 	var bound := Work.resolve_cues(words, lacts)
-	_ok(String((bound[0] as Dictionary)["name"]) == String((lacts[1] as Dictionary)["name"]),
+	_ok(String((bound[0] as Dictionary)["name"]) == lacts[1].name,
 		"a cue naming a layer starts the act laying it: %s" % str(bound[0]))
-	for x: Variant in lacts:
-		(x as Dictionary)["name"] = String((x as Dictionary)["name"]) + "-again"
+	for x in lacts:
+		x.name += "-again"
 	var rebound := Work.resolve_cues(words, lacts)
-	_ok(String((rebound[0] as Dictionary)["name"]) == String((lacts[1] as Dictionary)["name"]) and String(words[0]["name"])
+	_ok(String((rebound[0] as Dictionary)["name"]) == lacts[1].name and String(words[0]["name"])
 		== "the-bar",
 		"acts renamed by a repaint start from the same words, not a byte of them changed: %s" % str(rebound[0]))
-	_ok(String((rebound[1] as Dictionary)["name"]) == "nothing-here" and not lacts.any(func(x: Dictionary) -> bool: return String(x["name"]) == "nothing-here"),
+	_ok(String((rebound[1] as Dictionary)["name"]) == "nothing-here" and not lacts.any(func(x: Act) -> bool: return x.name == "nothing-here"),
 		"the control: a cue naming nothing starts nothing")
 
 

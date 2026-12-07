@@ -113,10 +113,9 @@ func _clock() -> bool:
 	var m := _format()
 	_stand(m, _clock_spec(true), "the clock", Vector3.ZERO)
 	m._work.build(null, 0)
-	var works: Array = m._work.works
 	var by := {}
-	for w: Variant in works:
-		by[String((w as Dictionary)["name"])] = (w as Dictionary)["node"]
+	for w in m._work.works:
+		by[w.name] = w.node
 	_ok(by.has("minute hand") and by.has("hour hand") and by.has("second hand"), "the clock's hands are not working parts: %s"
 		% str(by.keys()))
 	if by.size() < 3:
@@ -143,8 +142,8 @@ func _clock() -> bool:
 	still._work.build(null, 0)
 	still._work.tick(600.0)
 	var moved := 0
-	for w: Variant in still._work.works:
-		if absf(_turned((w as Dictionary)["node"])) > 0.01:
+	for w in still._work.works:
+		if absf(_turned(w.node)) > 0.01:
 			moved += 1
 	_ok(moved == 0, "the control: %d hand(s) with no joint turned" % moved)
 	return true
@@ -201,7 +200,7 @@ func _press_part() -> bool:
 		{"name": "no-lid", "beat": 1, "length": 3, "tracks": [stir.call("kettle/pot.floor", "kettle/lid")]},
 		{"name": "no-rim", "beat": 1, "length": 3, "tracks": [stir.call("kettle/pot.rim", "kettle/pot")]},
 		{"name": "half", "beat": 1, "length": 3, "tracks": [stir.call("kettle/nothing.floor", "kettle/pot")]}]}, 1)
-	var kept: Array = (m._work.acts as Array).map(func(a: Dictionary) -> String: return String(a["name"]))
+	var kept: Array = m._work.acts.map(func(a: Act) -> String: return a.name)
 	var said := "; ".join(m._work.notes)
 	_ok(kept == ["stir"], "only the act whose every name is found is kept, not %s (%s)" % [str(kept), said])
 	_ok(said.contains("no-lid") and said.contains("has no part called \"lid\""),
@@ -236,7 +235,7 @@ func _press_part() -> bool:
 	for i in 10:
 		var t := float(g[0]) + Work.BLEND_IN + 0.2 + float(i) * 0.45
 		w.tick(t)
-		var tip: Vector3 = w._world_of((w.works[sw] as Dictionary)["node"]) * Vector3.ZERO
+		var tip: Vector3 = w._world_of(w.works[sw].node) * Vector3.ZERO
 		worst = maxf(worst, absf(tip.y - 0.015))
 	w._planned = false
 	_ok(worst < 0.001, "the spoon's tip pressed onto the pot is %.1f mm off its floor and gap while it stirs" % (worst * 1000.0))
@@ -258,8 +257,8 @@ func _grind() -> bool:
 			"tip": {"point": "tip", "around": "mortar.floor", "lift": -4.0, "radius": 5.0, "period": 3.0},
 			"grip": {"point": "grip", "around": "mortar.floor", "lift": 9, "radius": 6, "period": 3.0}}]}]}
 	m._work.build(acts, 2)
-	_ok((m._work.acts as Array).size() == 2, "the grinding acts were not kept: %s" % "; ".join(m._work.notes))
-	if (m._work.acts as Array).size() < 2:
+	_ok(m._work.acts.size() == 2, "the grinding acts were not kept: %s" % "; ".join(m._work.notes))
+	if m._work.acts.size() < 2:
 		return true
 	var times: Dictionary = m._work.rehearse(10.0)
 	var g: Array = times["grind"]
@@ -272,7 +271,7 @@ func _grind() -> bool:
 	for i in 12:
 		var t := float(g[0]) + Work.BLEND_IN + 0.1 + float(i) * 0.4
 		m._work.tick(t)
-		var tip: Vector3 = m._work._world_of((m._work.works[pw] as Dictionary)["node"]) * Vector3.ZERO
+		var tip: Vector3 = m._work._world_of(m._work.works[pw].node) * Vector3.ZERO
 		var hit: Dictionary = Work._ray(tm, tip + Vector3(0, 0.06, 0), Vector3.DOWN)
 		if hit.is_empty():
 			worst = INF
@@ -287,7 +286,7 @@ func _grind() -> bool:
 	m._work.rehearse(10.0)
 	m._work.tick(float(g[1]) + 1.0)
 	var hw: int = m._work._work_of(m._work._thing_named("mortar"), "herbs")
-	var herbs: Node3D = (m._work.works[hw] as Dictionary)["node"]
+	var herbs: Node3D = m._work.works[hw].node
 	_ok(absf(herbs.transform.basis.get_scale().x - 0.2) < 0.01, "the herbs ground away are %s of their size, not 0.2"
 		% herbs.transform.basis.get_scale().x)
 	# The control: the pestle driven down through the bowl's wall is caught
@@ -309,8 +308,8 @@ func _rub() -> bool:
 		m._work.build({"acts": [{"name": "rub", "beat": 1, "length": 6, "tracks": [{"thing": "pestle", "part": "pestle",
 			"law": "rub", "at": "mortar.floor", "rub": {"law": "strokes", "pace": 1.5, "reach": reach}, "press": "mortar",
 			"gap": 0.3}]}]}, 1)
-		_ok((m._work.acts as Array).size() == 1, "the rub was not kept: %s" % "; ".join(m._work.notes))
-		if (m._work.acts as Array).is_empty():
+		_ok(m._work.acts.size() == 1, "the rub was not kept: %s" % "; ".join(m._work.notes))
+		if m._work.acts.is_empty():
 			m._root3.free()
 			return true
 		var t0 := float((m._work.rehearse(8.0)["rub"] as Array)[0])
@@ -321,7 +320,7 @@ func _rub() -> bool:
 		m._work._planned = true
 		for i in 40:
 			m._work.tick(t0 + Work.BLEND_IN + 0.1 + float(i) * 0.12)
-			var at: Vector3 = m._work._world_of((m._work.works[pw] as Dictionary)["node"]) * Vector3.ZERO
+			var at: Vector3 = m._work._world_of(m._work.works[pw].node) * Vector3.ZERO
 			lo = lo.min(at)
 			hi = hi.max(at)
 		m._work._planned = false
@@ -339,8 +338,8 @@ func _rub() -> bool:
 			"press": "mortar", "gap": 0.3},
 		"grip": {"point": "grip", "around": "mortar.floor", "lift": 13, "radius": 3.5, "period": 1.5}},
 		{"thing": "mortar", "part": "herbs", "state": "grow", "law": "to", "value": 0.2}]}]}, 1)
-	_ok((g._work.acts as Array).size() == 1, "the rubbing aim was not kept: %s" % "; ".join(g._work.notes))
-	if not (g._work.acts as Array).is_empty():
+	_ok(g._work.acts.size() == 1, "the rubbing aim was not kept: %s" % "; ".join(g._work.notes))
+	if not g._work.acts.is_empty():
 		g._work.rehearse(8.0)
 		var c: Dictionary = g._work.check("work")
 		_ok(int(c["through"]) == 0, "a pestle's tip rubbed over the mortar's floor is said to pass through something:\n%s"
@@ -364,9 +363,9 @@ func _clock_law() -> bool:
 		{"name": "turn-it", "beat": "intro", "length": 4,
 			"tracks": [{"thing": "the clock", "part": "second hand", "law": "turn", "rate": -6}]}]}, 0)
 	var by := {}
-	for w: Variant in m._work.works:
-		by[String((w as Dictionary)["name"])] = (w as Dictionary)["node"]
-	var kept: Array = (m._work.acts as Array).map(func(a: Dictionary) -> String: return String(a["name"]))
+	for w in m._work.works:
+		by[String(w.name)] = w.node
+	var kept: Array = m._work.acts.map(func(a: Act) -> String: return a.name)
 	_ok(kept == ["set-it"], "a turn on a hand that runs was not left out: %s" % str(kept))
 	_ok("; ".join(m._work.notes).contains("already runs all the time"), "a turn left out on a running hand was not said: %s"
 		% "; ".join(m._work.notes))
@@ -408,9 +407,9 @@ func _clock_law() -> bool:
 	still._work.rehearse(100.0)
 	still._work.tick(600.0)
 	var mh: Node3D = null
-	for w: Variant in still._work.works:
-		if String((w as Dictionary)["name"]) == "minute hand":
-			mh = (w as Dictionary)["node"]
+	for w in still._work.works:
+		if String(w.name) == "minute hand":
+			mh = w.node
 	_ok(mh != null and absf(_turned(mh) - 30.0) < 0.05, "the control: a hand that runs nothing moved on after its act: %s"
 		% (_turned(mh) if mh != null else "none"))
 	m._root3.free()
@@ -454,8 +453,8 @@ func _bench(laid: bool) -> TablePart:
 ## The work is done where it is seen: the work's spot is near the picture's middle and clear of what stands.
 func _at_the_spot() -> bool:
 	var m := _bench(false)
-	_ok((m._work.acts as Array).size() == 3, "the work at the spot was not kept: %s" % "; ".join(m._work.notes))
-	if (m._work.acts as Array).size() != 3:
+	_ok(m._work.acts.size() == 3, "the work at the spot was not kept: %s" % "; ".join(m._work.notes))
+	if m._work.acts.size() != 3:
 		m._root3.free()
 		return true
 	var spot: Vector3 = m._tw.work_spot()
@@ -463,20 +462,20 @@ func _at_the_spot() -> bool:
 	var middle: Vector3 = m._plan.cam_base.origin + fwd * (-m._plan.cam_base.origin.y / fwd.y)
 	_ok(Vector2(spot.x - middle.x, spot.z - middle.z).length() < 0.15, "the work's spot is %.0f cm from the picture's middle"
 		% (Vector2(spot.x - middle.x, spot.z - middle.z).length() * 100.0))
-	var rest_box: AABB = m._work._world_rest_thing(0) * ((m._work.things[0] as Dictionary)["box"] as AABB)
+	var rest_box: AABB = m._work._world_rest_thing(0) * (m._work.things[0].box as AABB)
 	_ok(not Rect2(rest_box.position.x, rest_box.position.z, rest_box.size.x,
 		rest_box.size.z).grow(0.05).has_point(Vector2(spot.x, spot.z)),
 		"the work's spot is where the mortar stands")
 	_ok(m._work.parts_report().contains("THE WORK'S SPOT"), "the parts report does not say where the work is done")
 	var times: Dictionary = m._work.rehearse(10.0)
-	var mortar: Node3D = (m._work.things[0] as Dictionary)["node"]
+	var mortar: Node3D = m._work.things[0].node
 	m._work.tick(float((times["bring-mortar"] as Array)[1]) + 0.1)
 	_ok(Vector2(mortar.position.x - spot.x, mortar.position.z - spot.z).length() < 0.005,
 		"the mortar carried to \"work\" stands %.1f cm from the spot"
 		% (Vector2(mortar.position.x - spot.x, mortar.position.z - spot.z).length() * 100.0))
 	# Ground where it now stands: the pestle's tip on the moved bowl's floor, pressed onto its surface there
 	var pw: int = m._work._work_of(0, "pestle")
-	var tip_at: Vector3 = ((m._work.works[pw] as Dictionary)["w"]["points"] as Dictionary)["tip"]
+	var tip_at: Vector3 = (m._work.works[pw].w.points as Dictionary)["tip"]
 	var g: Array = times["grind"]
 	var worst := 0.0
 	# ...the mortar holding still while it is ground in, never shoved about by its pestle or what it grinds
@@ -485,7 +484,7 @@ func _at_the_spot() -> bool:
 	for i in 10:
 		var t := float(g[0]) + Work.BLEND_IN + 0.1 + float(i) * 0.45
 		m._work.tick(t)
-		var tip: Vector3 = m._work._world_of((m._work.works[pw] as Dictionary)["node"]) * tip_at
+		var tip: Vector3 = m._work._world_of(m._work.works[pw].node) * tip_at
 		worst = maxf(worst, Vector2(tip.x - mortar.position.x, tip.z - mortar.position.z).length())
 		# ...and on the bowl's floor, 1.2 cm up, its gap of 3 mm over it
 		worst = maxf(worst, absf(tip.y - 0.012 - 0.003) * 10.0)
@@ -498,7 +497,7 @@ func _at_the_spot() -> bool:
 	_ok(int(c["through"]) == 0, "grinding in the moved mortar passes through something:\n%s" % String(c["text"]))
 	# Brought to where it grinds without a jump: the hand's lift never switches on whole as the law's place moves; frame by frame
 	# through the blend
-	var pnode: Node3D = (m._work.works[pw] as Dictionary)["node"]
+	var pnode: Node3D = m._work.works[pw].node
 	var leap := 0.0
 	var was := Vector3.INF
 	for i in int((Work.BLEND_IN + 0.6) * 30.0):
@@ -524,7 +523,7 @@ func _at_the_spot() -> bool:
 		"the control: the floor where the mortar stood is near the spot")
 	# A pestle left in its mortar goes home with it
 	m._work.tick(float((times["mortar-home"] as Array)[1]) + 0.1)
-	var tip_home: Vector3 = m._work._world_of((m._work.works[pw] as Dictionary)["node"]) * tip_at
+	var tip_home: Vector3 = m._work._world_of(m._work.works[pw].node) * tip_at
 	# (in its bowl, 5 cm across at its floor: let go after the grind, it leans in it, its tip 3 cm from the middle)
 	_ok(Vector2(tip_home.x - mortar.position.x, tip_home.z - mortar.position.z).length() < 0.05,
 		"a pestle left in its mortar stayed behind when the mortar was carried home: %.0f cm off"
@@ -535,9 +534,9 @@ func _at_the_spot() -> bool:
 	var lt: Dictionary = l._work.rehearse(10.0)
 	var lw: int = l._work._work_of(0, "pestle")
 	l._work.tick(float((lt["lay-pestle"] as Array)[1]) + 0.1)
-	var laid_at: Vector3 = l._work._world_of((l._work.works[lw] as Dictionary)["node"]).origin
+	var laid_at: Vector3 = l._work._world_of(l._work.works[lw].node).origin
 	l._work.tick(float((lt["mortar-home"] as Array)[1]) + 0.1)
-	var after: Vector3 = l._work._world_of((l._work.works[lw] as Dictionary)["node"]).origin
+	var after: Vector3 = l._work._world_of(l._work.works[lw].node).origin
 	# (a few millimeters: let go, it settles where it was laid - [RigidParts]; carried home with the mortar it would go 29 cm)
 	_ok(after.distance_to(laid_at) < 0.005, "the control: a pestle laid on the table went with the mortar: %.1f cm"
 		% (after.distance_to(laid_at) * 100.0))
@@ -565,8 +564,8 @@ func _seated() -> bool:
 		{"name": "into-crate", "beat": 1, "length": 3,
 			"tracks": [{"thing": "rack", "part": "vial", "law": "path",
 			"keys": [{"at": 0}, {"at": 0.3, "by": [0, 4, 0]}, {"at": 1, "by": [20, 4, 0]}]}]}]}, 1)
-	_ok((m._work.acts as Array).size() == 3, "the rack's acts were not kept: %s" % "; ".join(m._work.notes))
-	if (m._work.acts as Array).size() != 3:
+	_ok(m._work.acts.size() == 3, "the rack's acts were not kept: %s" % "; ".join(m._work.notes))
+	if m._work.acts.size() != 3:
 		m._root3.free()
 		return true
 	var out: Dictionary = m._work.check("lift-out")
@@ -601,8 +600,8 @@ func _set_down() -> bool:
 			"tracks": [{"thing": "jar", "law": "carry", "to": [0, 3, 12], "lift": 4, "down": true}]},
 		{"name": "jar-on-book", "beat": 1, "length": 2,
 			"tracks": [{"thing": "jar", "law": "carry", "to": "book.top", "lift": 8, "down": true}]}]}, 1)
-	_ok((m._work.acts as Array).size() == 4, "the setting-down acts were not kept: %s" % "; ".join(m._work.notes))
-	if (m._work.acts as Array).size() != 4:
+	_ok(m._work.acts.size() == 4, "the setting-down acts were not kept: %s" % "; ".join(m._work.notes))
+	if m._work.acts.size() != 4:
 		m._root3.free()
 		return true
 	var times: Dictionary = m._work.rehearse(10.0)
@@ -614,8 +613,8 @@ func _set_down() -> bool:
 			y = minf(y, (xf * box.get_endpoint(i)).y)
 		return y
 	m._work.tick(float((times["lid-off"] as Array)[1]))
-	var lid: Node3D = (m._work.works[lw] as Dictionary)["node"]
-	var lid_box: AABB = ((m._work.works[lw] as Dictionary)["w"] as Dictionary)["box"]
+	var lid: Node3D = m._work.works[lw].node
+	var lid_box: AABB = m._work.works[lw].w.box
 	_ok(absf(float(lowest.call(lid, lid_box)) - Work.SET_GAP) < 0.001,
 		"a lid laid on its side, set down, rests %.1f mm off the table" % (float(lowest.call(lid, lid_box)) * 1000.0))
 	_ok(int(m._work.check("lid-off")["through"]) == 0, "a lid set down passes through something:\n%s"
@@ -624,8 +623,8 @@ func _set_down() -> bool:
 	_ok(int(m._work.check("lid-guessed")["through"]) > 0,
 		"the control: a lid laid by a guessed height was not caught in the table")
 	m._work.rehearse(10.0)
-	var jar: Node3D = (m._work.things[0] as Dictionary)["node"]
-	var jar_box: AABB = (m._work.things[0] as Dictionary)["box"]
+	var jar: Node3D = m._work.things[0].node
+	var jar_box: AABB = m._work.things[0].box
 	m._work.tick(float((times["jar-high"] as Array)[1]))
 	_ok(absf(float(lowest.call(jar, jar_box)) - Work.SET_GAP) < 0.001,
 		"a jar set down from too high rests %.1f mm off the table" % (float(lowest.call(jar, jar_box)) * 1000.0))
@@ -686,8 +685,8 @@ func _through_keys() -> bool:
 		{"name": "carried-apart", "beat": 1, "length": 6,
 			"tracks": [carry.call([-8, 4, 0], [0.0, 0.3]), carry.call([-14, 4, 0], [0.4, 0.66]),
 			carry.call([-20, 4, 0], [0.66, 1.0])]}]}, 1)
-	_ok((m._work.acts as Array).size() == 4, "the moves were not all kept: %s" % "; ".join(m._work.notes))
-	if (m._work.acts as Array).size() != 4:
+	_ok(m._work.acts.size() == 4, "the moves were not all kept: %s" % "; ".join(m._work.notes))
+	if m._work.acts.size() != 4:
 		m._root3.free()
 		return true
 	m._work.runs = [{"i": 0, "t0": 10.0, "t1": 16.0}, {"i": 1, "t0": 30.0, "t1": 36.0}, {"i": 2, "t0": 50.0, "t1": 56.0},
@@ -857,8 +856,8 @@ func _live_words() -> bool:
 					f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse,
 					s0, s1, est, t)
 			m._work.tick(t)
-			var nodes: Array = (m._work.things as Array).map(func(th: Dictionary) -> Node3D: return th["node"])
-			nodes.append_array((m._work.works as Array).map(func(wk: Dictionary) -> Node3D: return wk["node"]))
+			var nodes: Array = m._work.things.map(func(th: WorkThing) -> Node3D: return th.node)
+			nodes.append_array(m._work.works.map(func(wk: WorkPiece) -> Node3D: return wk.node))
 			for n: Variant in nodes:
 				var at: Vector3 = m._work._world_of(n).origin
 				if last.has(n):
@@ -869,7 +868,7 @@ func _live_words() -> bool:
 				last[n] = at
 		var runs := {}
 		for r: Variant in m._work.runs:
-			runs[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = Vector2(float(r["t0"]),
+			runs[m._work.acts[int((r as Dictionary)["i"])].name] = Vector2(float(r["t0"]),
 				float(r["t1"]))
 		played[mode] = {"runs": runs, "most": most, "at": most_at}
 		m._root3.free()
@@ -951,7 +950,7 @@ func _after_quiet() -> bool:
 		(m.format.part_by("beats") as BeatsPart).place(m._work, sched, parse, said0, said1, PackedFloat32Array(), 0.0)
 		var by := {}
 		for r: Variant in m._work.runs:
-			by[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r
+			by[m._work.acts[int((r as Dictionary)["i"])].name] = r
 		return by
 	var placed_in := func() -> Dictionary:
 		var parse := {"actions": [action], "spoken": PackedStringArray(["one", "two", "three", "four"]),
@@ -962,7 +961,7 @@ func _after_quiet() -> bool:
 		(m.format.part_by("beats") as BeatsPart).place(m._work, sched, parse, said0, said1, PackedFloat32Array(), 0.0)
 		var by := {}
 		for r: Variant in m._work.runs:
-			by[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r
+			by[m._work.acts[int((r as Dictionary)["i"])].name] = r
 		return by
 	var quiet: Dictionary = placed.call([{"si": 2, "s": 10.0}])
 	_ok(quiet.has("pinch") and absf(float(quiet["pinch"]["t0"]) - 5.0) < 0.01,
@@ -1007,7 +1006,7 @@ func _until_its_word() -> bool:
 			said0, said1, est, 0.0)
 		var by := {}
 		for r: Variant in m._work.runs:
-			by[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r
+			by[m._work.acts[int((r as Dictionary)["i"])].name] = r
 		return by
 	var cued: Dictionary = placed.call([{"name": "grind", "si": 0}, {"name": "settle", "si": 5}])
 	_ok(cued.has("grind") and absf(float(cued["grind"]["t1"]) - 4.5) < 0.6,
@@ -1044,13 +1043,11 @@ func _spare_to_work() -> bool:
 	var said1 := PackedFloat32Array([0.5, none, none, none, none, none, none, none])
 	var est := PackedFloat32Array([0.5, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0])
 	var placed := func(fixed: bool) -> Dictionary:
-		for a: Variant in m._work.acts:
-			var ad: Dictionary = a
-			ad["_natural"] = 4.0
-			ad["_min_length"] = 0.0
-			ad.erase("_fixed")
+		for a in m._work.acts:
+			a.keep_natural(4.0, 0.0)
+			a.fixed = 0.0
 			if fixed:
-				ad["_fixed"] = 3.0 if String(ad["name"]) == "trips" else 0.0
+				a.fixed = 3.0 if a.name == "trips" else 0.0
 		m._work.begun = {}
 		m._work.last_now = -INF
 		m._work._plan_key = ""
@@ -1059,7 +1056,7 @@ func _spare_to_work() -> bool:
 			"quiets": []}, said0, said1, est, 0.0)
 		var by := {}
 		for r: Variant in m._work.runs:
-			by[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r
+			by[m._work.acts[int((r as Dictionary)["i"])].name] = r
 		return by
 	var slowed := func(by: Dictionary, nm: String, fixed: float, work: float) -> float:
 		return (float(by[nm]["t1"]) - float(by[nm]["t0"]) - fixed) / work if by.has(nm) else -1.0
@@ -1091,14 +1088,14 @@ func _copies() -> bool:
 	m._work.build({"acts": [lift.call("slips"), lift.call("slips 4"), lift.call("slips 1"),
 		{"name": "glow", "beat": 1, "length": 2,
 			"tracks": [{"thing": "inkpot and slips", "part": "slips", "state": "glow", "law": "to", "value": 1.0}]}]}, 1)
-	var g: Array = m._work.groups
-	_ok(g.size() == 1 and ((g[0] as Dictionary)["members"] as Array).size() == 4, "the slips are not one part of four copies: %s"
-		% str(g))
-	_ok((m._work.acts as Array).size() == 4, "not every act was kept: %s" % "; ".join(m._work.notes))
-	if g.size() != 1 or (m._work.acts as Array).size() != 4:
+	var g := m._work.groups
+	_ok(g.size() == 1 and g[0].members.size() == 4, "the slips are not one part of four copies: %s"
+		% str(g.map(func(x: WorkGroup) -> String: return "%s %s" % [x.name, x.members])))
+	_ok(m._work.acts.size() == 4, "not every act was kept: %s" % "; ".join(m._work.notes))
+	if g.size() != 1 or m._work.acts.size() != 4:
 		m._root3.free()
 		return true
-	var members: Array = (g[0] as Dictionary)["members"]
+	var members := Array(g[0].members)
 	var report: String = m._work.parts_report()
 	_ok(report.contains("4 copies") and report.contains("\"slips 1\" to \"slips 4\""),
 		"the parts report does not say how the copies are named:\n%s" % report)
@@ -1118,12 +1115,12 @@ func _copies() -> bool:
 	m._work.tick(15.0)
 	var risen := true
 	for k in members.size():
-		var y: float = m._work._world_of((m._work.works[members[k]] as Dictionary)["node"]).origin.y - (rest[k] as Vector3).y
+		var y: float = m._work._world_of(m._work.works[members[k]].node).origin.y - (rest[k] as Vector3).y
 		risen = risen and absf(y - 0.04) < 0.001
 	_ok(risen, "the stack lifted as one did not lift every copy 4 cm")
 	m._work.tick(25.0)
-	var y_top: float = m._work._world_of((m._work.works[members[3]] as Dictionary)["node"]).origin.y - (rest[3] as Vector3).y
-	var y_low: float = m._work._world_of((m._work.works[members[0]] as Dictionary)["node"]).origin.y - (rest[0] as Vector3).y
+	var y_top: float = m._work._world_of(m._work.works[members[3]].node).origin.y - (rest[3] as Vector3).y
+	var y_low: float = m._work._world_of(m._work.works[members[0]].node).origin.y - (rest[0] as Vector3).y
 	_ok(absf(y_top - 0.08) < 0.001 and absf(y_low - 0.04) < 0.001,
 		"the top copy alone did not rise from where the stack left it: top %.3f, bottom %.3f" % [y_top, y_low])
 	m._work._planned = false
@@ -1172,7 +1169,7 @@ func _cued() -> bool:
 	(m.format.part_by("beats") as BeatsPart).place(m._work, sched, parse, f.said0, f.said1, PackedFloat32Array(), 0.0)
 	var runs := {}
 	for r: Variant in m._work.runs:
-		runs[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r
+		runs[m._work.acts[int((r as Dictionary)["i"])].name] = r
 	_ok(runs.size() == 3, "the work's three acts were not all scheduled: %s" % str(runs.keys()))
 	if runs.size() < 3:
 		return true
@@ -1197,16 +1194,17 @@ func _cued() -> bool:
 
 
 func _safe() -> bool:
+	var notes := PackedStringArray()
 	var made := Motions.sanitize_acts({"acts": [
 		{"name": "no-beat", "length": 2, "tracks": [{"thing": "x", "law": "to", "state": "glow", "value": 1}]},
 		{"name": "bad-law", "beat": 1, "tracks": [{"thing": "x", "law": "teleport"}]},
 		{"name": "kept", "beat": "close",
-			"tracks": [{"thing": "x", "part": "y", "law": "swing", "amount": "10 * sin(t)", "period": 2}]}]}, 3)
-	var names: Array = (made["acts"] as Array).map(func(a: Dictionary) -> String: return String(a["name"]))
+			"tracks": [{"thing": "x", "part": "y", "law": "swing", "amount": "10 * sin(t)", "period": 2}]}]}, 3, notes)
+	var names: Array = made.map(func(a: Act) -> String: return a.name)
 	_ok(names == ["kept"], "made safe, the acts kept are %s, not [kept]" % str(names))
-	_ok((made["notes"] as PackedStringArray).size() >= 2, "what was left out was not said: %s" % str(made["notes"]))
+	_ok(notes.size() >= 2, "what was left out was not said: %s" % str(notes))
 	# a formula in a law is kept compiled, and held to the law's range
-	var amount: Variant = (((made["acts"] as Array)[0] as Dictionary)["tracks"][0] as Dictionary)["amount"]
+	var amount: Variant = made[0].tracks[0].amount
 	_ok(amount is Dictionary and absf(WorkLaws.num(amount, {"t": PI / 2.0}) - 10.0) < 1e-4, "a law's formula is not worked: %s"
 		% str(amount))
 	# A thing holding a flame is never moved whole
@@ -1222,7 +1220,7 @@ func _safe() -> bool:
 	m._work.take(safe["things"][0], b, node)
 	m._work.build({"acts": [{"name": "move-candle", "beat": 1, "length": 2,
 		"tracks": [{"thing": "candle", "law": "carry", "to": [10, 0, 0]}]}]}, 1)
-	_ok((m._work.acts as Array).is_empty() and "\n".join(m._work.notes).contains("flame"), "a lit candle was carried: %s"
+	_ok(m._work.acts.is_empty() and "\n".join(m._work.notes).contains("flame"), "a lit candle was carried: %s"
 		% str(m._work.notes))
 	m._root3.free()
 	return true
@@ -1250,9 +1248,9 @@ func _write() -> bool:
 		% "; ".join(m._work.notes))
 	var wi := -1
 	for i in m._work.works.size():
-		if String((m._work.works[i] as Dictionary)["name"]) == "slip":
+		if String(m._work.works[i].name) == "slip":
 			wi = i
-	var slip: Node3D = (m._work.works[wi] as Dictionary)["node"]
+	var slip: Node3D = m._work.works[wi].node
 	m._work.tick(10.5)
 	_ok(slip.get_node_or_null("written") == null, "the control: before the pen begins, the slip carries words")
 	m._work.tick(12.0)
@@ -1281,7 +1279,7 @@ func _write() -> bool:
 	_ok(ink > 200 and left < 0.4 and right > 0.6,
 		"the words' picture: %d points of ink, put down by %.2f at the left and %.2f at the right" % [ink, left, right])
 	# on the slip's top, within it
-	var box: AABB = ((m._work.works[wi] as Dictionary)["w"] as Dictionary)["box"]
+	var box: AABB = m._work.works[wi].w.box
 	var lay := words.mesh.get_aabb()
 	_ok(lay.position.x >= box.position.x and lay.end.x <= box.end.x and lay.position.z >= box.position.z and lay.end.z
 		<= box.end.z
@@ -1358,7 +1356,7 @@ func _hinged_not_still() -> bool:
 		_stand(m, spec, "chest", Vector3(0.0, 0.0, -0.2))
 		m._work.build(raw, 1)
 		var ti: int = m._work._thing_named("chest")
-		var out := {"kept": (m._work.acts as Array).size(), "notes": "; ".join(m._work.notes)}
+		var out := {"kept": m._work.acts.size(), "notes": "; ".join(m._work.notes)}
 		for nm: Variant in ["lid", "flap", "drawer", "coin"]:
 			var wi: int = m._work._work_of(ti, nm)
 			out[nm] = m._work._still("w", wi) if wi >= 0 else null
@@ -1393,7 +1391,7 @@ func _loose_size() -> bool:
 			"tracks": [{"thing": "dish", "part": "bloom", "law": "to", "state": "grow", "value": 1.0}]}]}, 1)
 	var said := "; ".join(m._work.notes)
 	_ok(said.contains("is loose: its size is its own"), "a loose lump shrunk by `grow` was not refused: %s" % said)
-	var kept := (m._work.acts as Array).map(func(a: Dictionary) -> String: return String(a["name"]))
+	var kept := m._work.acts.map(func(a: Act) -> String: return a.name)
 	_ok(kept.has("bloom"), "the control: a `grow` on a part that is not loose was not kept: %s" % said)
 	m._root3.free()
 	return true

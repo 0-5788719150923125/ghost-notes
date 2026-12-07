@@ -208,11 +208,10 @@ func _drink() -> void:
 		if how == "drink":
 			acts.append({"name": "sip-again", "beat": 1, "length": 7.0, "tracks": [{"thing": "mug", "law": "drink", "sip": 0.5}]})
 		m._work.build({"acts": acts}, 1)
-		var first: Dictionary = m._work.acts[0]
+		var first: Act = m._work.acts[0]
 		if how == "drink":
-			_ok(float(first["length"]) >= Work.DRINK_LEAST, "an act too short for a drink is made long enough: %.1f s"
-				% float(first["length"]))
-		var d1 := float(first["length"])
+			_ok(first.length >= Work.DRINK_LEAST, "an act too short for a drink is made long enough: %.1f s" % first.length)
+		var d1 := first.length
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 2.0 + d1}]
 		if how == "drink":
 			m._work.runs.append({"i": 1, "t0": 12.0, "t1": 19.0})
@@ -220,10 +219,10 @@ func _drink() -> void:
 		var ph: WorkPhysics = m._tw.physics
 		var li := -1
 		for k in ph.liquids.size():
-			if bool((ph.liquids[k] as Dictionary)["made"]):
+			if bool(ph.liquids[k].made):
 				li = k
 		_ok(li >= 0, "%s: the coffee is a liquid in its cup: %s" % [how, "; ".join(m._work.notes)])
-		var box: AABB = (m._work.things[0] as Dictionary)["box"]
+		var box: AABB = m._work.things[0].box
 		m._work.tick(21.0)
 		var v0 := _volume(m, li, 1.0)
 		var v1 := _volume(m, li, 11.0)

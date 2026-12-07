@@ -181,7 +181,7 @@ func _posed(t: float) -> void:
 
 func _run_of(name: String) -> Dictionary:
 	for r: Variant in format._work.runs:
-		if String((format._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]) == name:
+		if format._work.acts[int((r as Dictionary)["i"])].name == name:
 			return r
 	return {}
 
@@ -197,8 +197,8 @@ func _action_t0(kind: String, card := 0) -> float:
 func _worked() -> void:
 	_build(_acts())
 	var w: Work = format._work
-	_ok((w.acts as Array).size() == 4 and (w.notes as PackedStringArray).is_empty(),
-		"the work is found on the table: %d acts kept, said against it: %s" % [(w.acts as Array).size(), "; ".join(w.notes)])
+	_ok(w.acts.size() == 4 and (w.notes as PackedStringArray).is_empty(),
+		"the work is found on the table: %d acts kept, said against it: %s" % [w.acts.size(), "; ".join(w.notes)])
 	_ok((w.runs as Array).size() == 4, "every act is scheduled: %d" % (w.runs as Array).size())
 	var fetch := _run_of("fetch-jar")
 	var grind := _run_of("grind")
@@ -217,9 +217,9 @@ func _worked() -> void:
 	# the clock runs
 	_posed(300.0)
 	var hand: Node3D = null
-	for wk: Variant in w.works:
-		if String((wk as Dictionary)["name"]) == "minute hand":
-			hand = (wk as Dictionary)["node"]
+	for wk in w.works:
+		if String(wk.name) == "minute hand":
+			hand = wk.node
 	_ok(hand != null and absf(-rad_to_deg(hand.transform.basis.get_euler().z) - 30.0) < 0.1,
 		"the clock's minute hand is 30 degrees on five minutes in: %s"
 		% (str(-rad_to_deg(hand.transform.basis.get_euler().z)) if hand != null else "no hand"))
@@ -269,8 +269,8 @@ func _worked() -> void:
 	var ink := -1
 	var brew := -1
 	for li in ph.liquids.size():
-		var nm := String((w.things[int((ph.liquids[li] as Dictionary)["thing"])] as Dictionary)["name"])
-		if bool((ph.liquids[li] as Dictionary)["made"]):
+		var nm := String(w.things[int(ph.liquids[li].thing)].name)
+		if bool(ph.liquids[li].made):
 			if nm == "jar":
 				ink = li
 			elif nm == "cauldron":
@@ -298,14 +298,14 @@ func _worked() -> void:
 			"tipped over the brew, the jar went from %.0f to %.0f ml and the brew from %.0f to %.0f" % [
 			ink0 * 1e6, ink1 * 1e6, brew0 * 1e6, brew1 * 1e6])
 		var bi: int = w._work_of(w._thing_named("cauldron"), "brew")
-		var c: Color = ((w.works[bi] as Dictionary)["mats"][0] as ShaderMaterial).get_shader_parameter("color")
+		var c: Color = (w.works[bi].mats[0] as ShaderMaterial).get_shader_parameter("color")
 		_ok(c.is_equal_approx(Color.html("#5a2a6a")), "the brew is not its new color once poured: %s" % c.to_html(false))
 	else:
 		_ok(false, "the pour, the jar's ink or the cauldron's brew was not found (%d, %d)" % [ink, brew])
 	# The pestle's shade goes with it: gone while it grinds in the bowl, back where it stood before
 	var pi: int = w._thing_named("pestle")
-	var shade: Node3D = ((w.things[pi] as Dictionary)["shades"][0] as Dictionary)["node"] \
-		if not ((w.things[pi] as Dictionary)["shades"] as Array).is_empty() else null
+	var shade: Node3D = (w.things[pi].shades[0] as Dictionary)["node"] \
+		if not (w.things[pi].shades as Array).is_empty() else null
 	if shade != null:
 		_posed(float(grind["t0"]) - 1.0)
 		var before := shade.visible
@@ -572,13 +572,13 @@ func _control() -> void:
 	var w: Work = format._work
 	# ...and no stream shown (a stream's node is made with the table, hidden, so the GPU has what it needs before a first drip -
 	# WorkPhysics._drawn_nodes)
-	_ok((w.acts as Array).is_empty() and (w.runs as Array).is_empty() and (WorkActs.of(w).physics == null
+	_ok(w.acts.is_empty() and (w.runs as Array).is_empty() and (WorkActs.of(w).physics == null
 			or (WorkActs.of(w).physics._streams as Array).all(func(n: Node) -> bool: return not (n as MeshInstance3D).visible)),
 		"the control: a table with no acts schedules work - %d acts, %d runs"
-			% [(w.acts as Array).size(), (w.runs as Array).size()])
+			% [w.acts.size(), (w.runs as Array).size()])
 	_posed(300.0)
 	var turned := false
-	for wk: Variant in w.works:
-		if String((wk as Dictionary)["name"]) == "minute hand":
-			turned = absf(-rad_to_deg(((wk as Dictionary)["node"] as Node3D).transform.basis.get_euler().z) - 30.0) < 0.1
+	for wk in w.works:
+		if String(wk.name) == "minute hand":
+			turned = absf(-rad_to_deg((wk.node as Node3D).transform.basis.get_euler().z) - 30.0) < 0.1
 	_ok(turned, "the control: the clock does not run on a table with no acts")

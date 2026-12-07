@@ -43,6 +43,13 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
+## An act named [param name] in beat [param beat], its one track [param tr].
+func _act(name: String, beat: String, tr: ActTrack) -> Act:
+	var a := Act.found(name, [tr] as Array[ActTrack])
+	a.beat = beat
+	return a
+
+
 func _rec(id: String) -> Dictionary:
 	for r: Variant in _doc["items"]:
 		if String((r as Dictionary).get("id", "")) == id:
@@ -54,19 +61,23 @@ func _order() -> bool:
 	var work := Work.new()
 	WorkActs.new(work)
 	var sheet := {"w": 0.21, "l": 0.297, "outline": "rect"}
-	work.works = [{"w": {"sheet": sheet}, "name": "page"}, {"w": {"sheet": sheet}, "name": "slip"}]
-	var later := {"law": "write", "_wi": 0, "text": "", "tex": "a^2 + b^2 = c^2", "hand": "neat", "ink": "#2b2b2b", "value": 1.0}
-	var sooner := {"law": "write", "_wi": 0, "text": "The question", "hand": "neat", "ink": "#2b2b2b", "value": 1.0}
-	var alone := {"law": "write", "_wi": 1, "text": "Salt", "hand": "neat", "ink": "#2b2b2b", "value": 1.0}
-	work.acts = [{"name": "later", "beat": 2, "tracks": [later]}, {"name": "slip", "beat": 1, "tracks": [alone]},
-		{"name": "sooner", "beat": "intro", "tracks": [sooner]}]
+	for nm in ["page", "slip"]:
+		var piece := WorkPiece.new()
+		piece.name = nm
+		piece.w = PartWork.of({"name": nm, "sheet": sheet})
+		work.works.append(piece)
+	var later := ActTrack.of({"law": "write", "_wi": 0, "text": "", "tex": "a^2 + b^2 = c^2", "hand": "neat", "ink": "#2b2b2b",
+		"value": 1.0})
+	var sooner := ActTrack.of({"law": "write", "_wi": 0, "text": "The question", "hand": "neat", "ink": "#2b2b2b", "value": 1.0})
+	var alone := ActTrack.of({"law": "write", "_wi": 1, "text": "Salt", "hand": "neat", "ink": "#2b2b2b", "value": 1.0})
+	work.acts = [_act("later", "2", later), _act("slip", "1", alone), _act("sooner", "intro", sooner)]
 	WorkActs.of(work).ink_doc = {"items": [_rec_as(WorkInk.item("tex", "a^2 + b^2 = c^2"), "pyth")],
 		"fonts": _doc.get("fonts", {})}
 	WorkActs.of(work).writer._order_writing()
-	_ok(is_equal_approx(float(sooner["value"]), 0.5) and is_equal_approx(float(later["value"]), 1.0),
-		"writes on one sheet are written in the reading's order, the intro's first (%s, %s)" % [sooner["value"], later["value"]])
+	_ok(is_equal_approx(float(sooner.value), 0.5) and is_equal_approx(float(later.value), 1.0),
+		"writes on one sheet are written in the reading's order, the intro's first (%s, %s)" % [sooner.value, later.value])
 	_ok((WorkActs.of(work).writer._writing[0] as Dictionary).has("page"), "two writes on a sheet are a page")
-	_ok(not (WorkActs.of(work).writer._writing[1] as Dictionary).has("page") and is_equal_approx(float(alone["value"]), 1.0),
+	_ok(not (WorkActs.of(work).writer._writing[1] as Dictionary).has("page") and is_equal_approx(float(alone.value), 1.0),
 		"CONTROL: one write of plain words is the sheet's alone, fitted to it")
 	_ok(Work._beat_rank("intro") < Work._beat_rank(1) and Work._beat_rank(1) < Work._beat_rank("2") \
 		and Work._beat_rank("2") < Work._beat_rank("close"),
@@ -134,24 +145,24 @@ func _pen() -> bool:
 		"CONTROL: a write with a pen nobody put on the table is refused, said (%s)" % said)
 	_ok(said.contains("\"nothing\"") and said.contains("write-it"),
 		"CONTROL: a point at a name nothing carries is refused, naming what can be pointed at (%s)" % said)
-	var pen_tr: Dictionary = {}
-	var point_tr: Dictionary = {}
-	for a: Variant in m._work.acts:
-		for t: Variant in (a as Dictionary)["tracks"]:
-			if String((t as Dictionary)["law"]) == "pen":
+	var pen_tr: ActTrack = null
+	var point_tr: ActTrack = null
+	for a: Act in m._work.acts:
+		for t in a.tracks:
+			if t.law == "pen":
 				pen_tr = t
-			elif String((t as Dictionary)["law"]) == "point" and (t as Dictionary).has("_pointed"):
+			elif t.law == "point" and t.pointed_sheet >= 0:
 				point_tr = t
-	_ok(not pen_tr.is_empty() and not point_tr.is_empty(), "a write with the pen brings the pen, and the point finds its line")
-	if pen_tr.is_empty() or point_tr.is_empty():
+	_ok(pen_tr != null and point_tr != null, "a write with the pen brings the pen, and the point finds its line")
+	if pen_tr == null or point_tr == null:
 		m._root3.free()
 		return true
-	var tool := {"tip": pen_tr["_tip"]}
+	var tool := {"tip": pen_tr.pen_tip}
 	var tip_at := func(T: float) -> Vector3:
 		m._work.tick(T)
 		return m._work._world_of(pen_node) * (tool["tip"] as Vector3)
 	# the line's box on the page, in the table's space, and the paper's height under it
-	var wi := int((pen_tr["_write"] as Dictionary)["_sheet"])
+	var wi := pen_tr.for_track.sheet_wi
 	var item: Dictionary = (((m._tw.writer._writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"][0]
 	var on_paper := 0
 	var inside := 0
@@ -169,7 +180,7 @@ func _pen() -> bool:
 		var tip: Vector3 = tip_at.call(T)
 		# (...lifted, it drifts as a held thing does, stiller as the hand settles: [method Pen.drift])
 		var want: Vector3 = m._tw.writer._page_world(wi, nib.p, nib.lift, T) \
-			+ Pen.drift(T, int(pen_tr.get("_hand", 0)), nib.lift, nib.still)
+			+ Pen.drift(T, pen_tr.hand_seed, nib.lift, nib.still)
 		if tip.distance_to(want) > 0.003:
 			continue
 		samples += 1
@@ -189,7 +200,7 @@ func _pen() -> bool:
 	var end := m._tw.writer._pen_nib(pen_tr, 15.98)
 	_ok(start.lift > SheetWriting.PEN_LEAD * 0.0 + Pen.LIFT and end.lift > Pen.LIFT,
 		"it comes down to the line, and lifts clear of it when the line is done (%.3f, %.3f m)" % [start.lift, end.lift])
-	var box: Rect2 = (point_tr["_pointed"] as Dictionary)["box"]
+	var box: Rect2 = point_tr.pointed_box
 	var held := m._tw.writer._point_nib(point_tr, 3.5, 4.0)
 	var p2 := held.p
 	_ok(p2.x >= box.end.x and p2.x <= box.end.x + Pen.POINT_GAP and p2.y >= box.position.y and p2.y <= box.end.y
@@ -197,7 +208,7 @@ func _pen() -> bool:
 		"a point holds the nib just over the paper beside the line's end (%s, the line %s)" % [str(p2), str(box)])
 	var tip_pt: Vector3 = tip_at.call(19.5)
 	var pointed_at := m._tw.writer._page_world(wi, p2, Pen.POINT_LIFT, 19.5) \
-		+ Pen.drift(19.5, int(point_tr.get("_hand", 0)), Pen.POINT_LIFT)
+		+ Pen.drift(19.5, point_tr.hand_seed, Pen.POINT_LIFT)
 	_ok(tip_pt.distance_to(pointed_at) < 0.003, "and the pen's tip is there")
 	m._root3.free()
 	return true
@@ -235,21 +246,21 @@ func _pen_way() -> bool:
 	m._work.runs = [{"i": 0, "t0": 10.0, "t1": 14.0}, {"i": 1, "t0": 22.0, "t1": 26.0}, {"i": 2, "t0": 27.0, "t1": 29.0},
 		{"i": 3, "t0": 32.0, "t1": 36.0}, {"i": 4, "t0": 38.0, "t1": 40.0}, {"i": 5, "t0": 42.0, "t1": 46.0}]
 	m._work._timelines()
-	var pens: Array = []
-	for a: Variant in m._work.acts:
-		for t: Variant in (a as Dictionary)["tracks"]:
-			if String((t as Dictionary)["law"]) == "pen":
+	var pens: Array[ActTrack] = []
+	for a: Act in m._work.acts:
+		for t in a.tracks:
+			if t.law == "pen":
 				pens.append(t)
 	_ok(pens.size() == 4, "each write with the pen brings it (%d)" % pens.size())
 	if pens.size() != 4:
 		m._root3.free()
 		return true
 	var w := m._tw.writer
-	var tip := {"tip": (pens[0] as Dictionary)["_tip"]}
+	var tip := {"tip": pens[0].pen_tip}
 	var tip_at := func(T: float) -> Vector3:
 		m._work.tick(T)
 		return m._work._world_of(pen_node) * (tip["tip"] as Vector3)
-	var way_of := func(tr: Dictionary) -> Array:
+	var way_of := func(tr: ActTrack) -> Array:
 		return w._way_of(w._entry_of(tr, INF))
 	var one: Array = way_of.call(pens[0])
 	var four: Array = way_of.call(pens[3])
@@ -271,7 +282,7 @@ func _pen_way() -> bool:
 	for T: Variant in [15.0, 18.0, 21.0, 26.5, 31.0]:
 		var nib := w._pen_nib(pens[0] if T < 22.0 else pens[1], T)
 		var want: Vector3 = w._page_world(way.wi, nib.p, nib.lift, T) \
-			+ Pen.drift(T, int((pens[0] as Dictionary).get("_hand", 0)), nib.lift, nib.still)
+			+ Pen.drift(T, pens[0].hand_seed, nib.lift, nib.still)
 		off_by = maxf(off_by, (tip_at.call(T) as Vector3).distance_to(want))
 	_ok(off_by < 0.003, "the pen is drawn where its way has it between the writes (%.4f m off at most)" % off_by)
 	# ...it reaches the second write's first stroke as the ink begins, from where it waited - never brought again by the hand

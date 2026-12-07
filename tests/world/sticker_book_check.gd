@@ -203,18 +203,18 @@ func _talk() -> void:
 	# ...the six pages of the night, then these two
 	var at := 6
 	var l := book.layout(at)
-	var bea := {}
-	var milo := {}
-	for d in l.get("members", []):
-		if String(d["key"]) == "who:bea":
+	var bea: StickerMember = null
+	var milo: StickerMember = null
+	for d in l.members:
+		if d.key == "who:bea":
 			bea = d
-		if String(d["key"]) == "who:milo":
+		if d.key == "who:milo":
 			milo = d
-	_check(not bea.is_empty() and bool(bea["own"]) and String(bea["voice"]) == "bea" and not String(bea["speak"]).is_empty(),
+	_check(bea != null and bool(bea.own) and String(bea.voice) == "bea" and not String(bea.speak).is_empty(),
 		"a player standing at ease talks, in their own voice")
-	_check(not milo.is_empty() and not bool(milo["own"]) and String(milo["voice"]) == "dell",
+	_check(milo != null and not bool(milo.own) and String(milo.voice) == "dell",
 		"someone the game master plays is the game master's to voice")
-	if bea.is_empty() or milo.is_empty():
+	if bea == null or milo == null:
 		return
 	var words: Array = []
 	var phones: Array = []
@@ -230,24 +230,24 @@ func _talk() -> void:
 	deaf.build()
 	deaf.pose_at(21.0, at, 17.0, -1, 0.0, 30.0)
 	var laid_frame := deaf._new.transform
-	_check(deaf._on == "" and (deaf._new._members["who:bea"] as Sprite2D).texture == deaf.sticker(String(bea["sticker"]))["tex"],
+	_check(deaf._on == "" and (deaf._new._members["who:bea"] as Sprite2D).texture == deaf.sticker(String(bea.sticker))["tex"],
 		"control: a book that hears nothing lays the page as laid out, every mouth shut")
 	book.speech = speech
 	book.pose_at(18.0, at, 17.0, -1, 0.0, 30.0)
 	_check(book._on == "", "the scene opens on the whole page")
 	var bea_s: Sprite2D = book._new._members["who:bea"]
-	_check(bea_s.texture == book.sticker(String(bea["sticker"]))["tex"], "before her line, Bea is her model, mouth shut")
+	_check(bea_s.texture == book.sticker(String(bea.sticker))["tex"], "before her line, Bea is her model, mouth shut")
 	book.pose_at(21.0, at, 17.0, -1, 0.0, 30.0)
 	_check(book._on == "who:bea", "as Bea says a line, the camera is close on her (%s)" % book._on)
 	_check(not book._new.transform.is_equal_approx(laid_frame), "close is another framing than the page's")
-	_check(bea_s.texture == book.sticker(String(bea["speak"]))["tex"], "and she is drawn talking while her mouth is open")
+	_check(bea_s.texture == book.sticker(String(bea.speak))["tex"], "and she is drawn talking while her mouth is open")
 	book.pose_at(25.0, at, 17.0, -1, 0.0, 30.0)
 	var milo_s: Sprite2D = book._new._members["who:milo"]
 	_check(book._on == "", "the game master's line goes back to the whole page")
-	_check(milo_s.texture == book.sticker(String(milo["sticker"]))["tex"],
+	_check(milo_s.texture == book.sticker(String(milo.sticker))["tex"],
 		"there, Milo's mouth stays shut as the game master talks")
 	book.pose_at(25.0, at + 1, 23.5, -1, 0.0, 30.0)
-	_check(book._on == "who:milo" and milo_s.texture == book.sticker(String(milo["speak"]))["tex"],
+	_check(book._on == "who:milo" and milo_s.texture == book.sticker(String(milo.speak))["tex"],
 		"on a page close on Milo, his mouth moves with the game master's words")
 	_check(not StickerPoses.told().contains(StickerPoses.SPEAK + ":"), "the game master is never offered the speaking drawing")
 	# ...in a portrait frame, too narrow for the group, even a short line of Bea's is on her (control: the landscape page stays
@@ -276,28 +276,28 @@ func _inside(f: Rect2, wide: float) -> bool:
 func _layout() -> void:
 	var book := _book(16.0 / 9.0, [], true)
 	var l0 := book.layout(0)
-	var ms: Array = l0["members"]
+	var ms: Array = l0.members
 	_check(ms.size() == 2, "two on the first page")
-	_check(not bool((ms[0] as Dictionary)["flip"]) and bool((ms[1] as Dictionary)["flip"]),
+	_check(not bool((ms[0] as StickerMember).flip) and bool((ms[1] as StickerMember).flip),
 		"two face each other: the left one right, the right one left")
-	_check(((ms[0] as Dictionary)["rect"] as Rect2).get_center().x < ((ms[1] as Dictionary)["rect"] as Rect2).get_center().x,
+	_check(((ms[0] as StickerMember).rect as Rect2).get_center().x < ((ms[1] as StickerMember).rect as Rect2).get_center().x,
 		"left to right as the page lists them")
-	var f0: Rect2 = l0["frame"]
+	var f0: Rect2 = l0.frame
 	_check(_inside(f0, 1.5), "a frame never leaves its set: %s" % str(f0))
 	_check(absf(f0.size.x / f0.size.y - 16.0 / 9.0) < 0.001, "a frame is the show's frame's shape")
 	for m in ms:
-		_check(f0.encloses((m as Dictionary)["rect"]) or ((m as Dictionary)["rect"] as Rect2).end.y > f0.end.y,
+		_check(f0.encloses((m as StickerMember).rect) or ((m as StickerMember).rect as Rect2).end.y > f0.end.y,
 			"everyone on a wide page is in its frame")
 	var l1 := book.layout(1)
-	_check(is_equal_approx(float(l1["center"]), float(l0["center"])), "the next page on a set stands where the last stood")
+	_check(is_equal_approx(float(l1.center), float(l0.center)), "the next page on a set stands where the last stood")
 	var l2 := book.layout(2)
-	_check(String(l2["face"]) == "who:milo", "a close pose is a face over the frame")
-	_check((l2["frame"] as Rect2).size.y < f0.size.y, "a close page frames tighter than a wide one")
+	_check(String(l2.face) == "who:milo", "a close pose is a face over the frame")
+	_check((l2.frame as Rect2).size.y < f0.size.y, "a close page frames tighter than a wide one")
 	var l4 := book.layout(4)
-	_check(float(l4["center"]) > float(l0["center"]), "control: a page told where: right stands to the right: %.2f, %.2f"
-		% [float(l4["center"]), float(l0["center"])])
+	_check(float(l4.center) > float(l0.center), "control: a page told where: right stands to the right: %.2f, %.2f"
+		% [float(l4.center), float(l0.center)])
 	var l3 := book.layout(3)
-	_check(int(l3["set"]) == 1, "a page on another set is laid on it")
+	_check(int(l3.set) == 1, "a page on another set is laid on it")
 	# ...the nodes posed from show time alone: a page cuts to the next, its cast standing still, a face up, nobody behind it
 	book.pose_at(3.02, 1, 3.0, 0, 0.0)
 	var cut_frame := book._new.transform
@@ -324,12 +324,12 @@ func _layout() -> void:
 		"cast": [{"who": "Milo", "pose": "stand"}, {"who": "Bea", "pose": "stand"},
 		{"thing": "A Cake"}], "fx": []}])
 	var lt := tall.layout(6)
-	var ft: Rect2 = lt["frame"]
+	var ft: Rect2 = lt.frame
 	_check(absf(ft.size.x / ft.size.y - 9.0 / 16.0) < 0.001 and _inside(ft, 1.5), "a portrait frame is tall and on its set: %s"
 		% str(ft))
 	var row := Rect2()
-	for i in (lt["members"] as Array).size():
-		var r: Rect2 = (lt["members"][i] as Dictionary)["rect"]
+	for i in lt.members.size():
+		var r: Rect2 = (lt.members[i] as StickerMember).rect
 		row = r if i == 0 else row.merge(r)
 	_check(row.size.x <= ft.size.x * 1.001, "a row too wide for a portrait frame steps back to fit: %.3f, %.3f"
 		% [row.size.x, ft.size.x])
@@ -347,16 +347,16 @@ func _layout() -> void:
 		return cast
 	var ranked := _book(16.0 / 9.0, [{"id": 903, "kind": "picture", "name": "", "set": "The Yard", "cast": three.call(""),
 		"fx": []}, {"id": 904, "kind": "picture", "name": "", "set": "The Yard", "cast": three.call("far"), "fx": []}])
-	var r3: Array = ranked.layout(6)["members"]
-	var c3: Array = ranked.layout(7)["members"]
+	var r3: Array = ranked.layout(6).members
+	var c3: Array = ranked.layout(7).members
 	if r3.size() == 3 and c3.size() == 3:
-		var a: Rect2 = r3[0]["rect"]
-		var b: Rect2 = r3[1]["rect"]
-		var c: Rect2 = r3[2]["rect"]
+		var a: Rect2 = (r3[0] as StickerMember).rect
+		var b: Rect2 = (r3[1] as StickerMember).rect
+		var c: Rect2 = (r3[2] as StickerMember).rect
 		_check(b.end.y < a.end.y and b.end.y < c.end.y and b.get_center().x > a.get_center().x
 			and b.get_center().x < c.get_center().x,
 				"three with no depth said stand in two ranks, the middle one behind and between")
-		_check(is_equal_approx((c3[0]["rect"] as Rect2).end.y, (c3[1]["rect"] as Rect2).end.y),
+		_check(is_equal_approx((c3[0] as StickerMember).rect.end.y, (c3[1] as StickerMember).rect.end.y),
 			"control: three told their depth stand in one line")
 	else:
 		_check(false, "three on the ranked pages: %d, %d" % [r3.size(), c3.size()])
@@ -365,12 +365,12 @@ func _layout() -> void:
 	var shorts := _book(16.0 / 9.0, [{"id": 905, "kind": "picture", "name": "", "set": "The Yard", "cast": [
 		{"who": "Milo", "pose": "stand"}, {"who": "Tiny", "looks": "a small goblin", "height": 100, "pose": "stand"},
 		{"who": "Bea", "pose": "stand"}], "fx": []}])
-	var sm: Array = shorts.layout(6)["members"]
+	var sm: Array = shorts.layout(6).members
 	var feet := {}
 	var mid := {}
 	for d: Variant in sm:
-		feet[String((d as Dictionary)["key"])] = ((d as Dictionary)["rect"] as Rect2).end.y
-		mid[String((d as Dictionary)["key"])] = ((d as Dictionary)["rect"] as Rect2).get_center().x
+		feet[String((d as StickerMember).key)] = ((d as StickerMember).rect as Rect2).end.y
+		mid[String((d as StickerMember).key)] = ((d as StickerMember).rect as Rect2).get_center().x
 	_check(feet.size() == 3 and float(feet["who:bea"]) < float(feet["who:tiny"]) and float(feet["who:bea"])
 		< float(feet["who:milo"])
 		and float(mid["who:bea"]) > minf(float(mid["who:milo"]), float(mid["who:tiny"]))
@@ -407,11 +407,11 @@ func _angles() -> void:
 	_sticker("model_1.png", 800, 600, 700, 420)
 	var book := StickerBook.new(game, dir, 9.0 / 16.0)
 	book.build()
-	_check(String(book.layout(0)["backdrop"]) == "0" and String(book.layout(1)["backdrop"]) == "0:reverse",
+	_check(String(book.layout(0).backdrop) == "0" and String(book.layout(1).backdrop) == "0:reverse",
 		"a page stands on its angle of the set")
-	_check(String(book.layout(3)["backdrop"]) == "0", "control: an angle never painted stands on the set's wide")
-	var cow: Rect2 = (book.layout(2)["members"][0] as Dictionary)["rect"]
-	_check((book.layout(2)["frame"] as Rect2).encloses(cow.grow(-0.001)) or (book.layout(2)["frame"] as Rect2).size.x
+	_check(String(book.layout(3).backdrop) == "0", "control: an angle never painted stands on the set's wide")
+	var cow: Rect2 = (book.layout(2).members[0] as StickerMember).rect
+	_check((book.layout(2).frame as Rect2).encloses(cow.grow(-0.001)) or (book.layout(2).frame as Rect2).size.x
 		>= cow.size.x * 0.99,
 		"a close shot of a creature wider than tall frames all of it, its head with it")
 	book.pose_at(9.1, 2, 9.0, 1, 6.0)
@@ -484,20 +484,20 @@ func _bank() -> void:
 	speech.take(words, phones)
 	var book := _book(16.0 / 9.0)
 	book.speech = speech
-	var milo := {}
-	var bea := {}
-	for d: Variant in book.layout(0)["members"]:
-		if String((d as Dictionary)["key"]) == "who:milo":
+	var milo: StickerMember = null
+	var bea: StickerMember = null
+	for d in book.layout(0).members:
+		if d.key == "who:milo":
 			milo = d
-		if String((d as Dictionary)["key"]) == "who:bea":
+		if d.key == "who:bea":
 			bea = d
-	_check(String(milo.get("cel", "")) == "stand" and int(milo.get("bank", -1)) == 0,
-		"a character with a bank stands in its painting of the pose: %s" % str(milo.get("cel", "")))
-	_check(String(bea.get("cel", "")) == "" and String(bea.get("sticker", "")) == "model:2",
+	_check(String(milo.cel) == "stand" and int(milo.bank) == 0,
+		"a character with a bank stands in its painting of the pose: %s" % str(milo.cel))
+	_check(String(bea.cel) == "" and String(bea.sticker) == "model:2",
 		"control: a character with no bank is drawn as its model")
-	var recoiling: Dictionary = (book.layout(1)["members"] as Array)[0]
-	_check(String(recoiling.get("cel", "")) == "stand", "a pose its bank lacks shows the nearest it has (%s)"
-		% String(recoiling.get("cel", "")))
+	var recoiling: StickerMember = book.layout(1).members[0]
+	_check(String(recoiling.cel) == "stand", "a pose its bank lacks shows the nearest it has (%s)"
+		% String(recoiling.cel))
 	book.pose_at(1.0, 0, 0.5, -1, 0.0, 30.0)
 	var pup: CelPuppet = book._new._puppets.get("who:milo")
 	_check(pup != null and pup.node.visible and not (book._new._members["who:milo"] as Sprite2D).visible,
@@ -506,7 +506,7 @@ func _bank() -> void:
 		return
 	var cel: Sprite2D = pup.node.get_node("Turn/Cel")
 	_check(cel.texture == pup.bank.texture("cels/stand.png"), "its painting of standing")
-	var r: Rect2 = milo["rect"]
+	var r: Rect2 = milo.rect
 	var feet := pup.node.position
 	_check(is_equal_approx(feet.y, r.end.y) and feet.x > r.position.x and feet.x < r.end.x,
 		"its feet on the page's ground, inside its place (%s in %s)" % [feet, r])
@@ -576,36 +576,36 @@ func _moving() -> void:
 				"fx": []}]}
 	var book := StickerBook.new(game, dir, 16.0 / 9.0)
 	book.build()
-	var by := func(l: Dictionary, key: String) -> Dictionary:
+	var by := func(l: StickerPage, key: String) -> StickerMember:
 		return StickerBook._member_of(l, key)
 	# ...everyone turns to whoever spoke last
 	var speech := Speech.new()
 	speech.take([{"text": "hey", "t0": 5.0, "t1": 6.0, "speaker": "Milo"}], [])
 	book.speech = speech
 	var l0 := book.layout(0)
-	var bea: Dictionary = by.call(l0, "who:bea")
-	_check(not bool(bea["flip"]) and book.flip_of(l0, bea, 5.5) and book.flip_of(l0, bea, 9.0),
+	var bea: StickerMember = by.call(l0, "who:bea")
+	_check(not bool(bea.flip) and book.flip_of(l0, bea, 5.5) and book.flip_of(l0, bea, 9.0),
 		"Bea, laid out facing right, turns left to Milo once he speaks, and stays turned to him")
 	_check(not book.flip_of(l0, bea, 2.0), "control: before anyone speaks, as laid out")
-	var milo: Dictionary = by.call(l0, "who:milo")
+	var milo: StickerMember = by.call(l0, "who:milo")
 	_check(not book.flip_of(l0, milo, 5.5), "Milo, speaking, turns to the rest")
 	# ...held in the pose its keys name
 	book._keys = CartoonKeys.from({Speech.key_of("Bea") + ".pose": [{"t": 0.0, "v": "point"}],
 		Speech.key_of("Milo") + ".pose": [{"t": 0.0, "v": "point"}]})
 	_check(book.cel_at(bea, 1.0) == "point", "one standing as itself is held in the pose its keys name")
-	var sitting: Dictionary = by.call(book.layout(5), "who:milo")
-	_check(book.cel_at(sitting, 1.0) == String(sitting["cel"]) and not bool(sitting["moves"]),
+	var sitting: StickerMember = by.call(book.layout(5), "who:milo")
+	_check(book.cel_at(sitting, 1.0) == String(sitting.cel) and not bool(sitting.moves),
 		"control: one sitting keeps its own (%s)" % book.cel_at(sitting, 1.0))
 	# ...a travelling page walks its people
 	var l1 := book.layout(1)
-	var walker: Dictionary = by.call(l1, "who:milo")
-	var next: Dictionary = by.call(l1, "who:bea")
+	var walker: StickerMember = by.call(l1, "who:milo")
+	var next: StickerMember = by.call(l1, "who:bea")
 	var steps := [book.cel_at(walker, 0.0), book.cel_at(walker, StickerBook.WALK_HOLD + 0.01),
 		book.cel_at(walker, StickerBook.WALK_HOLD * 2.0 + 0.01)]
 	_check(steps == ["walk_1", "walk_2", "walk_3"], "a travelling page walks its people through a walk's drawings: %s"
 		% str(steps))
 	_check(book.cel_at(next, 0.0) == "walk_2", "the next a step apart (%s)" % book.cel_at(next, 0.0))
-	_check((l1["members"] as Array).all(func(d: Dictionary) -> bool: return not bool(d["flip"]) and not book.flip_of(l1, d, 5.5)),
+	_check(l1.members.all(func(d: StickerMember) -> bool: return not d.flip and not book.flip_of(l1, d, 5.5)),
 		"all one way, never turning to whoever speaks")
 	var o0 := float(book.wrap_at(l1, 0.0).get_shader_parameter("step"))
 	var w1 := book.wrap_at(l1, 1.0)
@@ -613,15 +613,15 @@ func _moving() -> void:
 	var f1 := float(w1.get_shader_parameter("far"))
 	_check(o1 > o0, "its backdrop moves behind them (%.3f, %.3f)" % [o0, o1])
 	_check(f1 > 0.0 and f1 < o1 * 0.5, "what stands behind the ground passes slower than the ground (%.3f of %.3f)" % [f1, o1])
-	var stride := StickerBook.WALK_STRIDE * float(walker["stand"]) / float(l1["wide"])
+	var stride := StickerBook.WALK_STRIDE * float(walker.stand) / float(l1.wide)
 	_check(is_equal_approx(o1, stride / (2.0 * StickerBook.WALK_HOLD)),
 		"the ground passes a stride for every two drawings (%.3f a second)" % o1)
 	book._keys = null
-	_check(book.cel_at(milo, 0.0) == "stand" and not bool(milo["walks"]), "control: a page that stays put walks nobody")
+	_check(book.cel_at(milo, 0.0) == "stand" and not bool(milo.walks), "control: a page that stays put walks nobody")
 	# ...a page from far off
-	var near := ((by.call(l0, "who:milo") as Dictionary)["rect"] as Rect2).size.y
-	var far := ((by.call(book.layout(2), "who:milo") as Dictionary)["rect"] as Rect2).size.y
-	var tilted := ((by.call(book.layout(4), "who:milo") as Dictionary)["rect"] as Rect2).size.y
+	var near := (by.call(l0, "who:milo") as StickerMember).rect.size.y
+	var far := (by.call(book.layout(2), "who:milo") as StickerMember).rect.size.y
+	var tilted := (by.call(book.layout(4), "who:milo") as StickerMember).rect.size.y
 	_check(far < near * 0.5, "a page from far off stands its people smaller (%.3f of %.3f)" % [far, near])
 	_check(is_equal_approx(tilted, near), "control: the wide's as they were")
 	# ...turned off level

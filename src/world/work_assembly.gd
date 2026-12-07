@@ -93,7 +93,7 @@ var _landing_path := ""          # the stretch of the record the worker reads ([
 var _landed: Variant = null
 var _mutex := Mutex.new()
 var _runs: Array = []
-var _acts: Array = []
+var _acts := PackedStringArray()   # the acts' names, by their place ([method lay])
 var _in_hand := -1                # the piece [Fingers] drew last frame, or -1
 
 
@@ -116,19 +116,19 @@ func work_report() -> PackedStringArray:
 
 
 ## What act [param act] builds, where it moves nothing ([method Work.check]).
-func work_said_still(act: Dictionary) -> PackedStringArray:
-	return log.report_of(String(act["name"])) if WorkAssembly._has_ops(act) else PackedStringArray()
+func work_said_still(act: Act) -> PackedStringArray:
+	return log.report_of(act.name) if WorkAssembly._has_ops(act) else PackedStringArray()
 
 
 ## What is built is worked one hand at a time: its acts go one after another ([method Work._channels_of]).
-func work_track_taken(_act: Dictionary, tr: Dictionary) -> void:
-	if String(tr["law"]) == "assemble":
-		tr["_busy"] = "assembly"
+func work_track_taken(_act: Act, tr: ActTrack) -> void:
+	if tr.law == "assemble":
+		tr.busy = "assembly"
 
 
 ## Its steps are its own, on no channel of the work's.
-func work_resolve(track: Dictionary) -> Variant:
-	return "" if String(track["law"]) == "assemble" else null
+func work_resolve(track: ActTrack) -> Variant:
+	return "" if track.law == "assemble" else null
 
 
 ## A thing holding its pieces stays where it stands.
@@ -155,7 +155,7 @@ func work_clear() -> void:
 
 ## A thing brought to the mouth goes over what is built (the bricks are in another world from what an act moves: a cup taken up
 ## late in the show would go through the model).
-func work_over_built(tr: Dictionary, p_from: Vector3, mouth: Vector3, seed: int, q0: Vector3, x0: Transform3D) -> float:
+func work_over_built(tr: ActTrack, p_from: Vector3, mouth: Vector3, seed: int, q0: Vector3, x0: Transform3D) -> float:
 	if log == null:
 		return 0.0
 	return Work.lift_over(p_from, mouth, seed, built_reach(), q0.y - work._lowest_under(tr, x0))
@@ -226,9 +226,9 @@ func stand() -> void:
 			holders[heap.thing] = true
 	spec["stock"] = kept
 	for ti in work.things.size():
-		var th: Dictionary = work.things[ti]
-		var box: AABB = work._world_rest_thing(ti) * (th["box"] as AABB)
-		obstacles.append({"box": box, "name": String(th["name"])})
+		var th := work.things[ti]
+		var box: AABB = work._world_rest_thing(ti) * (th.box as AABB)
+		obstacles.append({"box": box, "name": String(th.name)})
 	heaps["aside"] = _aside_heap(at, size, yaw, obstacles, heaps)
 	var w := {"base_at": Vector3(at.x, 0.0, at.y), "yaw": yaw, "heaps": heaps, "obstacles": obstacles, "lens": work.eye,
 		"fov": work.eye_fov}
@@ -270,8 +270,8 @@ func _heap_of(sd: Dictionary) -> AssemblyHeap:
 	if ti < 0:
 		work.notes.append(Rules.say(WORDS + "fault_no_thing", {"name": name}))
 		return null
-	var th: Dictionary = work.things[ti]
-	var box: AABB = work._world_rest_thing(ti) * (th["box"] as AABB)
+	var th := work.things[ti]
+	var box: AABB = work._world_rest_thing(ti) * (th.box as AABB)
 	var rim_y := box.end.y
 	var cell := AssemblyHeap.CELL
 	var cols := mini(int(ceil(box.size.x / cell)) + 1, INSIDE_MOST)
@@ -279,7 +279,7 @@ func _heap_of(sd: Dictionary) -> AssemblyHeap:
 	var from := Vector2(box.position.x, box.position.z)
 	var heights := PackedFloat32Array()
 	heights.resize(cols * rows)
-	var thing_name := String(th["name"])
+	var thing_name := String(th.name)
 	var low := INF
 	var low_at := -1
 	for j in rows:
@@ -432,23 +432,20 @@ func _mean_color() -> Color:
 
 ## The build: acts [param acts] walked ([method Assembly.perform]) and every piece they come to drawn where it begins. Each act
 ## gets what it was found to come to, so the schedule knows what it asks.
-func perform(acts: Array) -> void:
+func perform(acts: Array[Act]) -> void:
 	if log == null:
 		return
 	var order := _in_reading_order(acts)
 	var script: Array = []
-	for a: Variant in order:
-		script.append({"name": String((a as Dictionary)["name"]), "ops": _ops_of(a as Dictionary)})
+	for a in order:
+		script.append({"name": a.name, "ops": _ops_of(a)})
 	_stop_bake()
 	log.perform(script)
-	for a: Variant in acts:
-		var ad: Dictionary = a
-		if not _has_ops(ad):
+	for a in acts:
+		if not _has_ops(a):
 			continue
-		var nm := String(ad["name"])
-		ad["_natural"] = maxf(log.natural_of(nm), 0.5)
-		ad["_min_length"] = maxf(log.floor_of(nm), 0.5)
-		ad["length"] = ad["_natural"]
+		a.keep_natural(maxf(log.natural_of(a.name), 0.5), maxf(log.floor_of(a.name), 0.5))
+		a.length = a.natural
 	_draw_pieces()
 	_last_k = -2
 	_last_t = NAN
@@ -464,32 +461,28 @@ func perform(acts: Array) -> void:
 		_start_bake()
 
 
-static func _has_ops(a: Dictionary) -> bool:
-	for t: Variant in a["tracks"]:
-		if String((t as Dictionary).get("law", "")) == "assemble":
-			return true
-	return false
+static func _has_ops(a: Act) -> bool:
+	return a.tracks.any(func(t: ActTrack) -> bool: return t.law == "assemble")
 
 
-static func _ops_of(a: Dictionary) -> Array:
+static func _ops_of(a: Act) -> Array:
 	var out: Array = []
-	for t: Variant in a["tracks"]:
-		if String((t as Dictionary).get("law", "")) == "assemble":
-			out.append_array((t as Dictionary).get("ops", []))
+	for t in a.tracks:
+		if t.law == "assemble":
+			out.append_array(t.ops)
 	return out
 
 
 ## The acts that build, as the reading comes to them: the intro's, each beat's, the close's - in the order written within each.
-static func _in_reading_order(acts: Array) -> Array:
-	var out: Array = []
+static func _in_reading_order(acts: Array[Act]) -> Array[Act]:
+	var out: Array[Act] = []
 	var most := 0
-	for a: Variant in acts:
-		var b := String((a as Dictionary)["beat"])
-		if b.is_valid_int():
-			most = maxi(most, int(b))
+	for a in acts:
+		if a.beat.is_valid_int():
+			most = maxi(most, int(a.beat))
 	for beat: Variant in ["intro"] + range(1, most + 1).map(func(k: int) -> String: return str(k)) + ["close"]:
-		for a: Variant in acts:
-			if String((a as Dictionary)["beat"]) == String(beat) and _has_ops(a as Dictionary):
+		for a in acts:
+			if a.beat == String(beat) and _has_ops(a):
 				out.append(a)
 	return out
 
@@ -543,12 +536,12 @@ func _draw_pieces() -> void:
 
 
 ## The acts placed in time ([method Assembly.lay]), what is under way left alone.
-func lay(runs: Array, acts: Array, now: float) -> void:
+func lay(runs: Array, acts: Array[Act], now: float) -> void:
 	if log == null:
 		return
 	_runs = runs
-	_acts = acts
-	log.lay(runs, acts, now)
+	_acts = PackedStringArray(acts.map(func(a: Act) -> String: return a.name))
+	log.lay(runs, _acts, now)
 	_last_k = -2
 
 
@@ -724,7 +717,7 @@ func _request() -> Dictionary:
 			var faces := tm.get_faces()
 			for i in faces.size():
 				faces[i] = faces[i] / Work.RAY_SCALE
-			solids.append({"faces": faces, "sound": _sound_of(ti), "thing": String((work.things[ti] as Dictionary)["name"])})
+			solids.append({"faces": faces, "sound": _sound_of(ti), "thing": String(work.things[ti].name)})
 	var out := request_of(log, spec, solids, _dir, _names)
 	# The ground as it is drawn: what goes past its edge falls off it
 	var ground := work.ground_outline()
@@ -751,7 +744,7 @@ func built_reach() -> Dictionary:
 
 ## What thing [param ti] sounds like when something hits it: what it is made of ([constant Props.MATERIALS]).
 func _sound_of(ti: int) -> String:
-	for m: Variant in (work.things[ti] as Dictionary)["meshes"]:
+	for m: Variant in work.things[ti].meshes:
 		var mat := (m as MeshInstance3D).material_override as ShaderMaterial if m is MeshInstance3D else null
 		if mat != null and mat.get_shader_parameter("kind") != null:
 			var code := int(mat.get_shader_parameter("kind"))

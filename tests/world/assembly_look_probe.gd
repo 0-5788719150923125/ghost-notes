@@ -286,18 +286,17 @@ func _run() -> void:
 		print(WorkActs.of(w).assembly.report())
 		print("assembly_look_probe: %d pieces, %d steps"
 			% [WorkActs.of(w).assembly.log.pieces.size(), WorkActs.of(w).assembly.log.steps.size()])
-		for a: Variant in w.acts:
-			print("assembly_look_probe: %s"
-				% "\n".join(WorkActs.of(w).assembly.log.report_of(String((a as Dictionary)["name"]))))
+		for a in w.acts:
+			print("assembly_look_probe: %s" % "\n".join(WorkActs.of(w).assembly.log.report_of(a.name)))
 	var words: Array = subs.words
 	var last_t: float = float((words[words.size() - 1] as Dictionary)["t1"]) if not words.is_empty() else 0.0
 	print("assembly_look_probe: the words end at %.1f s" % last_t)
 	if times.is_empty() and clip.y <= clip.x:
 		for r: Variant in w.runs:
-			var a: Dictionary = w.acts[int((r as Dictionary)["i"])]
+			var a: Act = w.acts[int((r as Dictionary)["i"])]
 			for u: Variant in [0.2, 0.55, 0.9]:
 				times.append(lerpf(float(r["t0"]), float(r["t1"]), u))
-			print("assembly_look_probe: %-14s %7.1f s to %7.1f s" % [String(a["name"]), float(r["t0"]), float(r["t1"])])
+			print("assembly_look_probe: %-14s %7.1f s to %7.1f s" % [a.name, float(r["t0"]), float(r["t1"])])
 	if clip.y > clip.x:
 		var tc := clip.x
 		while tc <= clip.y:
@@ -355,7 +354,7 @@ func _run() -> void:
 		var lg: Assembly = WorkActs.of(w).assembly.log
 		for r: Variant in w.runs:
 			print("assembly_look_probe: run %s %.1f - %.1f"
-				% [String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]), float(r["t0"]), float(r["t1"])])
+				% [w.acts[int((r as Dictionary)["i"])].name, float(r["t0"]), float(r["t1"])])
 		for k in mini(lg.steps.size(), 40):
 			print("assembly_look_probe: step %d %s %.1f - %.1f"
 				% [k, String((lg.steps[k] as Dictionary)["do"]), lg._t0[k], lg._t1[k]])

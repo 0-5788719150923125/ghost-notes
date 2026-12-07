@@ -67,12 +67,12 @@ func _missing() -> void:
 	var res := FrontMatter.read_block(raw)
 	_ok(not bool(res.ok) and String(res.error).contains("no-such-defaults"), "...read, it is said, never read with today's (%s)"
 		% String(res.error))
-	_ok(not Defaults.snapshot(Defaults.CURRENT).is_empty(), "this build has the current defaults (%s)" % Defaults.CURRENT)
+	_ok(not Defaults.snapshot(Defaults.current()).is_empty(), "this build has the current defaults (%s)" % Defaults.current())
 
 
 func _written() -> void:
 	var fresh := FrontMatter.put_block("Words.\n", {"voice": {"turn": 1.0, "hesitate": 2.0}})
-	_ok(fresh.contains("defaults: " + Defaults.CURRENT) and not fresh.contains("turn:") and fresh.contains("hesitate: 2.0"),
+	_ok(fresh.contains("defaults: " + Defaults.current()) and not fresh.contains("turn:") and fresh.contains("hesitate: 2.0"),
 		"a block written where the document had none takes the current defaults and keeps what differs")
 	var old := "---\nghost:\n  voice:\n    turn: 1.0\n---\nWords.\n"
 	var kept := FrontMatter.put_block(old, {"voice": {"turn": 1.0, "hesitate": 2.0}})

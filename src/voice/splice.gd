@@ -178,6 +178,13 @@ const HUM_MARKS := 2
 const HUM_FALL := 4.0
 const HUM_FALL_FROM := 0.3
 const HUM_FADE_FROM := 0.55
+## A held hum wavers as a voice does, never a motor's steady tone: each period this much longer or shorter (a share, drawn
+## afresh), its loudness wandering this much (a share), and it settles from its onset's loudness to this share of it by this
+## far along (0..1).
+const HUM_JITTER := 0.02
+const HUM_SHIMMER := 0.15
+const HUM_SETTLE := 0.6
+const HUM_SETTLE_BY := 0.35
 
 ## The cut that lengthens one hum to [param target] seconds: `{t, at, add, fill}`, or empty when it is
 ## already long enough or has no steady voiced stretch to hold.
@@ -190,7 +197,10 @@ const HUM_FADE_FROM := 0.55
 ##
 ## It replaces the hum's tail rather than being inserted into it: the fill falls in pitch and fades,
 ## so returning to the natural hum would jump the pitch back up. The take resumes (`resume`) where the
-## natural hum has gone quiet, and `add` is what the reading gained overall.
+## natural hum has gone quiet, and `add` is what the reading gained overall. Held, it wavers - each
+## period a little longer or shorter ([constant HUM_JITTER]), its loudness wandering ([constant
+## HUM_SHIMMER]) - and settles softer than its onset ([constant HUM_SETTLE]): a period laid again and
+## again at one loudness is a steady buzz, a phone vibrating on a table.
 static func hum_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: float, ratio: float, sample_rate: int) -> Dictionary:
 	var sr := float(sample_rate)
 	var a := int(t0 / ratio * sr)
@@ -288,10 +298,16 @@ static func hum_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: float
 	var at := home
 	var o := 0.0
 	var g := 0
+	var wander := 0.0
 	while o < float(length + half):
 		var u := o / float(length)
 		var drop := smoothstep(HUM_FALL_FROM, 1.0, u)
-		var env := 0.5 + 0.5 * cos(PI * smoothstep(HUM_FADE_FROM, 1.0, u))
+		var env := (0.5 + 0.5 * cos(PI * smoothstep(HUM_FADE_FROM, 1.0, u))) \
+			* lerpf(1.0, HUM_SETTLE, smoothstep(0.0, HUM_SETTLE_BY, u))
+		# (its loudness a slow seeded walk, each period its own length)
+		wander = clampf(wander * 0.85 + (float(posmod(hash([g, c, "shimmer"]), 1000)) / 500.0 - 1.0) * 0.5, -1.0, 1.0)
+		env *= 1.0 + HUM_SHIMMER * wander
+		var jitter := 1.0 + HUM_JITTER * (float(posmod(hash([g, c, "jitter"]), 1000)) / 500.0 - 1.0)
 		if g > 0:
 			var step := posmod(hash(g * 7919 + c), 3) - 1
 			at = clampi(at + step, 0, marks.size() - 1)
@@ -305,7 +321,7 @@ static func hum_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: float
 			var w := 0.5 + 0.5 * cos(PI * float(d) / float(half))
 			acc[q] += w * gain * pcm[m + d]
 			wsum[q] += w
-		o += period / lerpf(1.0, fall, drop)
+		o += period / lerpf(1.0, fall, drop) * jitter
 		g += 1
 	for q in length:
 		acc[q] = acc[q] / maxf(wsum[q], 1.0)

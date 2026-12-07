@@ -51,14 +51,14 @@ const DRINK_OVER := 0.04
 ## A pour's or a dip's way there: the share of it the thing is lifted before it turns ([method _turn_share]).
 const BRING_TURN_FROM := 0.2
 
-var things: Array = []        # [{name, node, rest, works: [i], lit, box (the thing's own), mesh (world, lazily)}]
-var works: Array = []         # [{thing, name, node, w (Props._worker's work), kind, mats, color, glow}]
+var things: Array[WorkThing] = []
+var works: Array[WorkPiece] = []
 ## A part with copies is one part to the acts (a stack of slips, a bed of coals): by its name alone
 ## every copy is worked - a state on each, a move as one body - and by "name K" its K-th copy alone, in
 ## the order they were built ([method _part_of]).
-var groups: Array = []        # [{thing, name, members: [work index], middle (the copies', in the first's space)}]
+var groups: Array[WorkGroup] = []
 var _group_of := {}           # work index -> its group, for a copy
-var acts: Array = []          # the episode's acts, made safe (Motions.sanitize_acts)
+var acts: Array[Act] = []     # the episode's acts, made safe (Motions.sanitize_acts)
 var notes := PackedStringArray()
 var _chan := {}               # channel -> [{t0, t1, track, from, end, i}] in order of t0
 var _rest := {}               # channel -> its value before anything acts on it
@@ -132,16 +132,15 @@ const PLAN_FIELDS := {
 }
 
 
-## An act's track as a frame reads it ([method _pose]): its law and what the law says, typed - made once from the track
-## ([method of]), which is never written once the acts are bound - and where its thing or part stood as built.
+## An act's track as a frame reads it ([method _pose]): its record ([ActTrack]) and what is worked out of it once - its channel's
+## kind, where its thing or part stood as built and where it goes home, its window, its turn and keys in the forms a frame reads,
+## an aim's ends in the part's own space - made once from the track ([method of]), which is never written once the acts are bound.
 class Law:
-	var tr: Dictionary = {}
+	var tr: ActTrack = null
 	var name := ""
 	var is_pose := false
 	var wi := -1
-	var has_ti := false
 	var gi := -1
-	var has_gi := false
 	var home_wi := -1
 	var home_ti := -1
 	var hand := 0
@@ -149,48 +148,13 @@ class Law:
 	var q0 := Vector3.ZERO
 	var window := Vector2(0.0, 1.0)
 	var blends := false
-	var has_from_place := false
-	var from_place := ""
-	var has_place := false
-	var place := ""
-	var rests := false
-	var has_to := false
-	var to: Variant = null
-	var by := Vector3.ZERO
-	var has_turn := false
 	var turn := Basis.IDENTITY
-	var trip := -1
-	var has_trip := false
-	var down := false
-	var lift := 0.0
-	var between := Vector2.ZERO
-	var path := ""
-	var on := 1.0
-	var off := 0.0
-	var rate := 37.0
-	var shake := 0.1
-	var twist := 0.0
-	var keys: Array = []
 	var key_at := PackedFloat64Array()
 	var key_turn: Array[Basis] = []
-	var around: Variant = null
-	var has_press := false
-	var press := ""
-	var gap := 0.15
-	var tip: Dictionary = {}
-	var grip: Dictionary = {}
-	var tip_point := ""
-	var grip_point := ""
-	var roll: Variant = 0.0
 	var key_at32 := PackedFloat32Array()
 	var key_by := PackedVector3Array()
-	var tip_end: AimEnd = null
-	var grip_end: AimEnd = null
 	var tip_l := Vector3.ZERO
 	var grip_l := Vector3.UP * 0.1
-	var track_pos := PackedVector3Array()
-	var track_rot := PackedFloat32Array()
-	var track_rate := Gesture.RATE
 	var has_box := false              # what it moves as it stood, found as a drink first needs it
 	var box := AABB()
 
@@ -198,74 +162,34 @@ class Law:
 		box = b
 		has_box = true
 
-	## Track [param track] of work [param w]'s acts, typed.
-	static func of(w: Work, track: Dictionary) -> Law:
+	## Track [param track] of work [param w]'s acts, as a frame reads it.
+	static func of(w: Work, track: ActTrack) -> Law:
 		var out := Law.new()
 		var tr := track
 		out.tr = tr
-		out.name = String(tr["law"])
-		var ch := String(tr["_ch"])
-		out.is_pose = ch.ends_with(":pose")
-		out.wi = int(tr.get("_wi", -1))
-		out.has_ti = tr.has("_ti")
-		out.has_gi = tr.has("_gi")
-		out.gi = int(tr["_gi"]) if out.has_gi else -1
-		out.hand = int(tr.get("_hand", 0))
-		out.window = Work._window(tr)
+		out.name = tr.law
+		out.is_pose = tr.poses()
+		out.wi = tr.wi
+		out.gi = tr.gi
+		out.hand = tr.hand_seed
+		out.window = tr.window()
 		out.blends = out.name in ["aim", "circle", "rub", "pen", "point"]
-		out.has_from_place = tr.has("from_place")
-		out.from_place = String(tr["from_place"]) if out.has_from_place else ""
-		out.has_place = tr.has("place")
-		out.place = String(tr["place"]) if out.has_place else ""
-		out.rests = true if tr.get("rests", false) else false
-		out.has_to = tr.has("to")
-		out.to = tr.get("to")
-		out.by = tr.get("by", Vector3.ZERO)
-		out.has_turn = tr.has("turn")
-		out.turn = Basis.from_euler((tr["turn"] as Vector3) * (PI / 180.0)) if out.has_turn else Basis.IDENTITY
-		out.has_trip = tr.has("_trip")
-		out.trip = int(tr["_trip"]) if out.has_trip else -1
-		out.down = true if tr.get("down", false) else false
-		out.lift = float(tr.get("lift", 0.0))
-		out.between = tr["between"] if tr.get("between") is Vector2 else Vector2.ZERO
-		out.path = String(tr.get("path", ""))
-		out.on = float(tr.get("on", 1.0))
-		out.off = float(tr.get("off", 0.0))
-		out.rate = float(tr.get("rate", 37.0))
-		out.shake = float(tr.get("shake", 0.1))
-		out.twist = float(tr.get("twist", 0.0))
-		if out.name == "path" and tr.get("keys") is Array:
-			out.keys = tr["keys"]
-			for k: Variant in out.keys:
-				out.key_at.append(float((k as Dictionary)["at"]))
-				out.key_turn.append(Basis.from_euler(((k as Dictionary).get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)))
-				out.key_at32.append(float((k as Dictionary)["at"]))
-				out.key_by.append(((k as Dictionary).get("by", Vector3.ZERO) as Vector3) * 0.01)
-		out.around = tr.get("around", tr.get("at"))
-		out.has_press = tr.has("press")
-		out.press = String(tr["press"]) if out.has_press else ""
-		out.gap = float(tr.get("gap", 0.15))
-		if out.name == "aim":
-			out.tip = tr["tip"]
-			out.grip = tr["grip"]
-			out.tip_point = String(out.tip["point"])
-			out.grip_point = String(out.grip["point"])
-			out.tip_end = AimEnd.of(out.tip)
-			out.grip_end = AimEnd.of(out.grip)
-			if out.wi >= 0:
-				out.tip_l = w._point_local(out.wi, out.tip_point)
-				out.grip_l = w._point_local(out.wi, out.grip_point)
-		if out.name == "track":
-			out.track_pos = tr["pos"]
-			out.track_rot = tr["rot"]
-			out.track_rate = float(tr.get("rate", Gesture.RATE))
-		out.roll = tr.get("roll", 0.0)
+		out.turn = Basis.from_euler(tr.turn * (PI / 180.0)) if tr.has_turn else Basis.IDENTITY
+		if out.name == "path":
+			for k in tr.keys:
+				out.key_at.append(k.at)
+				out.key_turn.append(Basis.from_euler(k.turn * (PI / 180.0)))
+				out.key_at32.append(k.at)
+				out.key_by.append(k.by * 0.01)
+		if out.name == "aim" and out.wi >= 0:
+			out.tip_l = w._point_local(out.wi, tr.tip.point)
+			out.grip_l = w._point_local(out.wi, tr.grip.point)
 		if out.is_pose:
-			out.x0 = w._rest.get(ch, Transform3D.IDENTITY)
+			out.x0 = w._rest.get(tr.ch, Transform3D.IDENTITY)
 			out.q0 = w._pivot(tr)
 			# (where it goes home: a group's first copy's thing, or its own part's - [method Work._home_of])
-			out.home_wi = int(((w.groups[out.gi] as Dictionary)["members"] as Array)[0]) if out.has_gi else out.wi
-			out.home_ti = int((w.works[out.home_wi] as Dictionary)["thing"]) if out.home_wi >= 0 and not out.has_ti else -1
+			out.home_wi = w.groups[out.gi].members[0] if out.gi >= 0 else out.wi
+			out.home_ti = w.works[out.home_wi].thing if out.home_wi >= 0 and tr.ti < 0 else -1
 		return out
 
 
@@ -282,31 +206,6 @@ class PlaceRef:
 	var point := Vector3.ZERO
 	var box := AABB()
 	var side := 0
-
-
-## One end of an aim ([member Law.tip], [member Law.grip]) as a frame reads it ([method Work._end_at]): round what, at what,
-## pressed onto what.
-class AimEnd:
-	var src: Dictionary = {}
-	var has_around := false
-	var around: Variant = null
-	var has_at := false
-	var at: Variant = null
-	var has_press := false
-	var press := ""
-	var gap := 0.15
-
-	static func of(end: Dictionary) -> AimEnd:
-		var out := AimEnd.new()
-		out.src = end
-		out.has_around = end.has("around")
-		out.around = end.get("around")
-		out.has_at = end.has("at")
-		out.at = end.get("at")
-		out.has_press = end.has("press")
-		out.press = String(end["press"]) if out.has_press else ""
-		out.gap = float(end.get("gap", 0.15))
-		return out
 
 
 ## A channel's entry as a frame reads it ([method value]): the entry itself (what members are handed), when it runs and holds its
@@ -484,18 +383,18 @@ static func _beat_rank(b: Variant) -> int:
 ## duration; the act grows to make room, and the reading's scheduler cannot quicken it below that
 ## duration. A part of one of them moved with it in the same stretch (a cork fetched with its jar) goes
 ## in its jar's trip.
-func _trips(act: Dictionary, tracks: Array) -> Array:
-	var act_name := String(act["name"])
+func _trips(act: Act, tracks: Array[ActTrack]) -> Array[ActTrack]:
+	var act_name := act.name
 	var by_thing := {}
 	for k in tracks.size():
-		var tr: Dictionary = tracks[k]
-		if tr.has("_ti") and String(tr["law"]) in ["carry", "path"] and not _grippable(int(tr["_ti"])):
-			if not by_thing.has(int(tr["_ti"])):
-				by_thing[int(tr["_ti"])] = []
-			(by_thing[int(tr["_ti"])] as Array).append(k)
+		var tr := tracks[k]
+		if tr.ti >= 0 and tr.law in ["carry", "path"] and not _grippable(tr.ti):
+			if not by_thing.has(tr.ti):
+				by_thing[tr.ti] = []
+			(by_thing[tr.ti] as Array).append(k)
 	if by_thing.is_empty():
 		return tracks
-	var out: Array = []
+	var out: Array[ActTrack] = []
 	var gone := {}
 	var trips := 1
 	for ti: Variant in by_thing:
@@ -503,20 +402,20 @@ func _trips(act: Dictionary, tracks: Array) -> Array:
 		var parts := _trip_parts(int(ti))
 		var names := PackedStringArray()
 		for wi: Variant in parts:
-			names.append(String((works[wi] as Dictionary)["name"]))
+			names.append(works[wi].name)
 		if parts.is_empty():
 			notes.append(Rules.say(WORDS + "fault_no_grip", {"act": act_name,
-				"thing": String((things[ti] as Dictionary)["name"])}))
+				"thing": things[ti].name}))
 			for k: Variant in ks:
 				gone[k] = true
 			continue
-		notes.append(Rules.say(WORDS + "fault_trips", {"act": act_name, "thing": String((things[ti] as Dictionary)["name"]),
+		notes.append(Rules.say(WORDS + "fault_trips", {"act": act_name, "thing": things[ti].name,
 			"n": parts.size(), "parts": ", ".join(names)}))
 		trips = maxi(trips, parts.size())
 		var lo := INF
 		var hi := -INF
 		for k: Variant in ks:
-			var w := _window(tracks[k])
+			var w := tracks[int(k)].window()
 			lo = minf(lo, w.x)
 			hi = maxf(hi, w.y)
 		var span := maxf(hi - lo, 1e-3)
@@ -524,14 +423,14 @@ func _trips(act: Dictionary, tracks: Array) -> Array:
 		# ...and its parts' own moves in that stretch, made in their trip
 		var riders := {}
 		for k in tracks.size():
-			var tr: Dictionary = tracks[k]
-			if ks.has(k) or not tr.has("_wi") or not String(tr.get("_ch", "")).ends_with(":pose"):
+			var tr := tracks[k]
+			if ks.has(k) or tr.wi < 0 or not tr.poses():
 				continue
-			var w := _window(tr)
+			var w := tr.window()
 			if w.y <= lo or w.x >= hi:
 				continue
 			for pi in parts.size():
-				if _node_within((works[int(tr["_wi"])] as Dictionary)["node"], (works[parts[pi]] as Dictionary)["node"]):
+				if _node_within(works[tr.wi].node, works[int(parts[pi])].node):
 					riders[k] = pi
 					gone[k] = true
 		for pi in parts.size():
@@ -539,51 +438,48 @@ func _trips(act: Dictionary, tracks: Array) -> Array:
 			var a := lo + share * float(pi)
 			var remap := func(u: float) -> float: return a + (u - lo) * (share / span)
 			for k: Variant in ks:
-				var tr: Dictionary = (tracks[k] as Dictionary).duplicate(true)
-				tr.erase("_ti")
-				tr["part"] = String((works[wi] as Dictionary)["name"])
-				tr["_wi"] = wi
-				tr["_ch"] = "w%d:pose" % wi
-				tr["_trip"] = int(ti)
-				if String(tr["law"]) == "carry":
-					var w: Vector2 = tr["between"]
-					tr["between"] = Vector2(remap.call(w.x), remap.call(w.y))
+				var tr := tracks[int(k)].copy()
+				tr.ti = -1
+				tr.part = works[wi].name
+				tr.wi = wi
+				tr.ch = "w%d:pose" % wi
+				tr.trip = int(ti)
+				if tr.law == "carry":
+					tr.between = Vector2(remap.call(tr.between.x), remap.call(tr.between.y))
 				else:
-					for key: Variant in tr["keys"]:
-						(key as Dictionary)["at"] = remap.call(float((key as Dictionary)["at"]))
+					tr.keys = tr.keys_remapped(func(u: float) -> float: return float(remap.call(u)))
 				out.append(tr)
 			for k: Variant in riders:
 				if int(riders[k]) != pi:
 					continue
-				var tr: Dictionary = (tracks[k] as Dictionary).duplicate(true)
-				if tr.get("between") is Vector2:
-					var w: Vector2 = tr["between"]
-					tr["between"] = Vector2(remap.call(clampf(w.x, lo, hi)), remap.call(clampf(w.y, lo, hi)))
-				elif tr.get("keys") is Array:
-					for key: Variant in tr["keys"]:
-						(key as Dictionary)["at"] = remap.call(clampf(float((key as Dictionary)["at"]), lo, hi))
+				var tr := tracks[int(k)].copy()
+				if tr.has_between:
+					tr.between = Vector2(remap.call(clampf(tr.between.x, lo, hi)), remap.call(clampf(tr.between.y, lo, hi)))
+				elif not tr.keys.is_empty():
+					tr.keys = tr.keys_remapped(func(u: float) -> float: return float(remap.call(clampf(u, lo, hi))))
 				out.append(tr)
 		for k: Variant in ks:
 			gone[k] = true
-	var kept: Array = []
+	var kept: Array[ActTrack] = []
 	for k in tracks.size():
 		if not gone.has(k):
 			kept.append(tracks[k])
 	if trips > 1:
-		act["length"] = float(act["length"]) * float(trips)
-		act["_min_length"] = act["length"]
-	return kept + out
+		act.length *= float(trips)
+		act.min_length = act.length
+	kept.append_array(out)
+	return kept
 
 
 ## Whether a hand moving thing [param ti] whole grips anything of it: any of it drawn that is in none of its free or loose parts.
 func _grippable(ti: int) -> bool:
-	var th: Dictionary = things[ti]
+	var th := things[ti]
 	var free: Array = []
-	for wi: Variant in th["works"]:
-		var wk: Dictionary = works[wi]
-		if String(wk["kind"]) == "free" or bool((wk["w"] as Dictionary).get("loose", false)):
-			free.append(wk["node"])
-	for m: Variant in th["meshes"]:
+	for wi: Variant in th.works:
+		var wk := works[wi]
+		if String(wk.kind) == "free" or wk.w.loose:
+			free.append(wk.node)
+	for m: Variant in th.meshes:
 		var mi := m as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue
@@ -595,17 +491,17 @@ func _grippable(ti: int) -> bool:
 
 ## THING [param ti]'s parts a hand carries one by one: each free part of it in no other free part of it, not loose.
 func _trip_parts(ti: int) -> Array:
-	var th: Dictionary = things[ti]
+	var th := things[ti]
 	var free: Array = []
-	for wi: Variant in th["works"]:
-		var wk: Dictionary = works[wi]
-		if String(wk["kind"]) == "free" and not bool((wk["w"] as Dictionary).get("loose", false)) and not _group_of.has(wi):
+	for wi: Variant in th.works:
+		var wk := works[wi]
+		if String(wk.kind) == "free" and not wk.w.loose and not _group_of.has(wi):
 			free.append(wi)
 	var out: Array = []
 	for wi: Variant in free:
 		var inner := false
 		for o: Variant in free:
-			if o != wi and _node_within((works[wi] as Dictionary)["node"], (works[o] as Dictionary)["node"]):
+			if o != wi and _node_within(works[wi].node, works[o].node):
 				inner = true
 				break
 		if not inner:
@@ -619,18 +515,18 @@ static func _node_within(n: Node, of: Node) -> bool:
 
 
 ## Whether a path's keys move a free part (`by`, `turn`) rather than a number.
-static func _path_moves(track: Dictionary) -> bool:
-	for k: Variant in track.get("keys", []):
-		if (k as Dictionary).has("by") or (k as Dictionary).has("turn"):
+static func _path_moves(track: ActTrack) -> bool:
+	for k in track.keys:
+		if k.has_by or k.has_turn:
 			return true
 	return false
 
 
 ## The channel a part's running law [param law] drives, or "".
-func _run_channel(wi: int, law: Dictionary) -> String:
-	if law.has("state"):
-		return "w%d:%s" % [wi, String(law["state"])]
-	match String((works[wi] as Dictionary)["kind"]):
+func _run_channel(wi: int, law: ActTrack) -> String:
+	if not law.state.is_empty():
+		return "w%d:%s" % [wi, law.state]
+	match works[wi].kind:
 		"hinge":
 			return "w%d:angle" % wi
 		"slide":
@@ -641,10 +537,10 @@ func _run_channel(wi: int, law: Dictionary) -> String:
 func _thing_named(name: String) -> int:
 	var low := name.strip_edges().to_lower()
 	for i in things.size():
-		if String((things[i] as Dictionary)["name"]).to_lower() == low:
+		if things[i].name.to_lower() == low:
 			return i
 	for i in things.size():
-		if String((things[i] as Dictionary)["name"]).to_lower().contains(low) and not low.is_empty():
+		if things[i].name.to_lower().contains(low) and not low.is_empty():
 			return i
 	return -1
 
@@ -654,8 +550,8 @@ func _thing_named(name: String) -> int:
 ## `gi` -1; `wi` -1 when it names none.
 func _part_of(ti: int, part: String) -> Dictionary:
 	var low := part.strip_edges().to_lower()
-	for wi: Variant in (things[ti] as Dictionary)["works"]:
-		if String((works[wi] as Dictionary)["name"]).to_lower() == low:
+	for wi: Variant in things[ti].works:
+		if works[wi].name.to_lower() == low:
 			return {"wi": wi, "gi": int(_group_of.get(wi, -1))}
 	var j := low.length()
 	while j > 0 and low.unicode_at(j - 1) >= 48 and low.unicode_at(j - 1) <= 57:
@@ -663,9 +559,9 @@ func _part_of(ti: int, part: String) -> Dictionary:
 	if j > 0 and j < low.length():
 		var k := int(low.substr(j))
 		var base := low.substr(0, j).strip_edges().trim_suffix("#").strip_edges()
-		for g: Variant in groups:
-			var members: Array = (g as Dictionary)["members"]
-			if int(g["thing"]) == ti and String(g["name"]).to_lower() == base and k >= 1 and k <= members.size():
+		for g in groups:
+			var members: Array = g.members
+			if int(g.thing) == ti and String(g.name).to_lower() == base and k >= 1 and k <= members.size():
 				return {"wi": int(members[k - 1]), "gi": -1}
 	return {"wi": -1, "gi": -1}
 
@@ -676,9 +572,9 @@ func _work_of(ti: int, part: String) -> int:
 
 ## Work [param wi]'s name as the acts name it: a copy's with its number.
 func _part_label(wi: int) -> String:
-	var nm := String((works[wi] as Dictionary)["name"])
+	var nm := works[wi].name
 	var gi := int(_group_of.get(wi, -1))
-	return nm if gi < 0 else "%s %d" % [nm, ((groups[gi] as Dictionary)["members"] as Array).find(wi) + 1]
+	return nm if gi < 0 else "%s %d" % [nm, (groups[gi].members as Array).find(wi) + 1]
 
 
 ## Whether work [param wi] is moved in any act: on its own, or with its copies.
@@ -697,8 +593,8 @@ func _work_named(s: String) -> int:
 
 func _part_names(ti: int) -> String:
 	var out := PackedStringArray()
-	for wi: Variant in (things[ti] as Dictionary)["works"]:
-		var n := String((works[wi] as Dictionary)["name"])
+	for wi: Variant in things[ti].works:
+		var n := works[wi].name
 		if not n.is_empty():
 			out.append(n)
 	return ", ".join(out) if not out.is_empty() else Rules.say(WORDS + "no_parts")
@@ -715,7 +611,7 @@ func _named(name: String) -> Dictionary:
 			var part := s.substr(cut + 1).strip_edges()
 			var wi := _work_of(ti, part)
 			if wi < 0:
-				return {"why": Rules.say(WORDS + "fault_no_part", {"thing": String((things[ti] as Dictionary)["name"]),
+				return {"why": Rules.say(WORDS + "fault_no_part", {"thing": things[ti].name,
 					"part": part, "parts": _part_names(ti)})}
 			return {"ti": ti, "wi": wi}
 	# ...a thing whose own name holds a "/"
@@ -727,12 +623,11 @@ func _named(name: String) -> Dictionary:
 
 ## A work's own point by name, in its node's space - or its middle.
 func _point_local(wi: int, name: String) -> Vector3:
-	var w: Dictionary = (works[wi] as Dictionary)["w"]
-	var pts: Dictionary = w.get("points", {})
-	for k: Variant in pts:
+	var w := works[wi].w
+	for k: Variant in w.points:
 		if String(k).to_lower() == name.to_lower():
-			return pts[k]
-	return w.get("middle", Vector3.ZERO)
+			return w.points[k]
+	return w.middle
 
 
 ## Whether work [param wi] (a face's, [member things]' `face_work`; -1 the thing's own) is part [param part] or hangs in it.
@@ -748,7 +643,7 @@ func _of_part(wi: int, part: int) -> bool:
 ## Whether [param mi] is part of something a tool goes into ([member _soft]): a heap being ground, a liquid.
 func _is_soft(mi: Node) -> bool:
 	for wi: Variant in _soft:
-		var n: Node3D = (works[int(wi)] as Dictionary)["node"]
+		var n: Node3D = works[int(wi)].node
 		if n == mi or n.is_ancestor_of(mi):
 			return true
 	return false
@@ -792,10 +687,10 @@ static func _ray(tm: TriangleMesh, from: Vector3, dir: Vector3) -> Dictionary:
 ## from a painting is named by its place in line, which a repaint changes; its layers keep their names).
 ## A cue naming neither is left as it is, and starts nothing: the problem a Timeline says ([method
 ## TableEpisode.timeline]). -> the cues, each a copy, `name` the act's.
-static func resolve_cues(cues: Array, acts: Array) -> Array:
+static func resolve_cues(cues: Array, acts: Array[Act]) -> Array:
 	var named := {}
-	for a: Variant in acts:
-		named[String((a as Dictionary).get("name", ""))] = true
+	for a in acts:
+		named[a.name] = true
 	var out: Array = []
 	var after := -1          # the act the last layer cue started: a later one starts an act after it
 	var claimed := {}
@@ -804,9 +699,9 @@ static func resolve_cues(cues: Array, acts: Array) -> Array:
 		var nm := String(cd.get("name", ""))
 		if not named.has(nm):
 			for i in range(maxi(after, 0), acts.size()):
-				var a: Dictionary = acts[i]
-				if not claimed.has(i) and (a.get("layers", []) as Array).has(nm):
-					cd["name"] = String(a["name"])
+				var a := acts[i]
+				if not claimed.has(i) and a.layers.has(nm):
+					cd["name"] = a.name
 					cd["layer"] = nm
 					claimed[i] = true
 					after = i
@@ -823,40 +718,38 @@ func _laid_by(i: int) -> Array:
 	if _laid_of.size() != acts.size():
 		_laid_of = []
 		var low := {}
-		for a: Variant in acts:
+		for a in acts:
 			var last := {}        # channel -> [where in its act it ends, its last track]
-			for t: Variant in (a as Dictionary)["tracks"]:
-				var tr: Dictionary = t
-				var ch := String(tr.get("_ch", ""))
-				if not ch.ends_with(":pose"):
+			for tr in a.tracks:
+				var ch := tr.ch
+				if not tr.poses():
 					continue
-				var w := _window(tr)
+				var w := tr.window()
 				if not last.has(ch) or w.y >= float((last[ch] as Array)[0]):
 					last[ch] = [w.y, tr]
 				if not low.has(ch):
 					low[ch] = _lowest_built(ch, tr)
-				if String(tr["law"]) == "path" and not (tr["keys"] as Array).is_empty():
-					low[ch] = float(low[ch]) \
-						+ (((tr["keys"] as Array).back() as Dictionary).get("by", Vector3.ZERO) as Vector3).y * 0.01
+				if tr.law == "path" and not tr.keys.is_empty():
+					low[ch] = float(low[ch]) + tr.keys.back().by.y * 0.01
 				else:
 					low[ch] = NAN
 			var laid: Array = []
 			for ch: Variant in last:
-				var tr: Dictionary = (last[ch] as Array)[1]
-				if bool(tr.get("down", false)) or (String(tr["law"]) == "path" and float(low[ch]) <= LAID_NEAR):
+				var tr: ActTrack = (last[ch] as Array)[1]
+				if tr.down or (tr.law == "path" and float(low[ch]) <= LAID_NEAR):
 					laid.append(ch)
 			_laid_of.append(laid)
 	return _laid_of[i] if i < _laid_of.size() else []
 
 
 ## How high what track [param tr] moves stands at its lowest as built (meters, the set's ground 0), or NAN for a set of copies.
-func _lowest_built(ch: String, tr: Dictionary) -> float:
+func _lowest_built(ch: String, tr: ActTrack) -> float:
 	var rest: Transform3D = _rest.get(ch, Transform3D.IDENTITY)
-	if tr.has("_ti"):
-		return (rest * ((things[int(tr["_ti"])] as Dictionary)["box"] as AABB)).position.y
-	if tr.has("_gi") or not tr.has("_wi"):
+	if tr.ti >= 0:
+		return (rest * things[tr.ti].box).position.y
+	if tr.gi >= 0 or tr.wi < 0:
 		return NAN
-	return (rest * (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)).position.y
+	return (rest * works[tr.wi].w.box).position.y
 
 
 ## The first moment (show seconds) at which plan [param now] is not plan [param was]: the soonest start of a run either has that
@@ -890,17 +783,6 @@ static func _found_key(e: Dictionary) -> String:
 	return "%s|%s|%d" % [e["ch"], e["act"], int(e["order"])]
 
 
-## The stretch of its act track [param tr] holds its channel over, 0..1: its `between`, a path's keys, or all.
-static func _window(tr: Dictionary) -> Vector2:
-	if tr.get("between") is Vector2:
-		return tr["between"]
-	if String(tr["law"]) == "path" and tr.get("keys") is Array and not (tr["keys"] as Array).is_empty():
-		var keys: Array = tr["keys"]
-		return Vector2(float((keys[0] as Dictionary)["at"]),
-			maxf(float((keys[keys.size() - 1] as Dictionary)["at"]), float((keys[0] as Dictionary)["at"]) + 0.01))
-	return Vector2(0.0, 1.0)
-
-
 func _add(ch: String, entry: Dictionary) -> void:
 	if not _chan.has(ch):
 		_chan[ch] = []
@@ -912,7 +794,7 @@ func _add(ch: String, entry: Dictionary) -> void:
 func _run_value(ch: String, T: float) -> Variant:
 	var v: Variant = _rest.get(ch, 0.0)
 	var rt := T + since
-	for law: Variant in _runs_of.get(ch, []):
+	for law: ActTrack in _runs_of.get(ch, []):
 		if v is Color:
 			v = WorkLaws.tint(law, v, rt, 1.0, rt)
 		elif v is float:
@@ -946,12 +828,12 @@ static func blend_lift(s: float, far: float) -> float:
 ## p_from] - on through them with slopes [param mk] (meters a second, [method _chains]) or eased from each
 ## to the next - and bowed between each two a little to one side, as a hand goes ([method Hands.bow],
 ## [param seed]).
-static func _path_at(keys: Array, mk: PackedVector3Array, p_from: Vector3, d: float, u: float, seed: int) -> Vector3:
+static func _path_at(keys: Array[PathKey], mk: PackedVector3Array, p_from: Vector3, d: float, u: float, seed: int) -> Vector3:
 	var ats := PackedFloat32Array()
 	var bys := PackedVector3Array()
-	for k: Variant in keys:
-		ats.append(float((k as Dictionary)["at"]))
-		bys.append(((k as Dictionary).get("by", Vector3.ZERO) as Vector3) * 0.01)
+	for k in keys:
+		ats.append(k.at)
+		bys.append(k.by * 0.01)
 	return _path_along(ats, bys, mk, p_from, d, u, seed)
 
 
@@ -981,16 +863,15 @@ static func _path_along(ats: PackedFloat32Array, bys: PackedVector3Array, mk: Pa
 
 ## The point a pose track [param tr] moves its thing or part by, where it stood as built (the set's space, meters):
 ## a group's middle, a part's pivot or middle - a thing's own origin.
-func _pivot(tr: Dictionary) -> Vector3:
-	var x0: Transform3D = _rest.get(String(tr["_ch"]), Transform3D.IDENTITY)
-	var wi := int(tr.get("_wi", -1))
+func _pivot(tr: ActTrack) -> Vector3:
+	var x0: Transform3D = _rest.get(tr.ch, Transform3D.IDENTITY)
+	var wi := tr.wi
 	var pivot_local := Vector3.ZERO
-	if tr.has("_gi"):
-		pivot_local = (groups[int(tr["_gi"])] as Dictionary)["middle"]
+	if tr.gi >= 0:
+		pivot_local = groups[tr.gi].middle
 	elif wi >= 0:
-		var w: Dictionary = (works[wi] as Dictionary)["w"]
-		pivot_local = (w["joint"] as Dictionary).get("pivot", w.get("middle", Vector3.ZERO)) if w.get("joint") is Dictionary \
-			else w.get("middle", Vector3.ZERO)
+		var w := works[wi].w
+		pivot_local = w.pivot if not w.joint.is_empty() else w.middle
 	return x0 * pivot_local
 
 
@@ -1084,7 +965,7 @@ func _still(owner: String, oi: int) -> bool:
 			if _moved.has("g%d:pose" % int(_group_of.get(c, -1))) or swings.has(c) or hung.has(c):
 				out = false
 			c = int(_parent_work.get(c, -1))
-		ti = int((works[oi] as Dictionary)["thing"])
+		ti = works[oi].thing
 	if _moved.has("t%d:pose" % ti) or _runs_of.has("t%d:pose" % ti):
 		out = false
 	_still_of[key] = out
@@ -1143,14 +1024,14 @@ static func _spread(pts: PackedVector3Array) -> float:
 ## Thing [param ti]'s BODY in its own space: the box of its meshes but its free parts' ([method _ridden]) - its whole box
 ## when it is nothing else.
 func _body_of(ti: int) -> AABB:
-	var th: Dictionary = things[ti]
+	var th := things[ti]
 	var loose: Array = []
-	for wi: Variant in th["works"]:
-		if String((works[wi] as Dictionary)["kind"]) == "free":
-			loose.append((works[wi] as Dictionary)["node"])
+	for wi: Variant in th.works:
+		if works[wi].kind == "free":
+			loose.append(works[wi].node)
 	var body := AABB()
 	var any := false
-	for m: Variant in th["meshes"]:
+	for m: Variant in th.meshes:
 		var mi := m as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue
@@ -1161,13 +1042,13 @@ func _body_of(ti: int) -> AABB:
 			continue
 		var xf := Transform3D.IDENTITY
 		var q: Node = mi
-		while q != null and q != th["node"] and q is Node3D:
+		while q != null and q != th.node and q is Node3D:
 			xf = (q as Node3D).transform * xf
 			q = q.get_parent()
 		var bb := xf * mi.get_aabb()
 		body = bb if not any else body.merge(bb)
 		any = true
-	return body if any else th["box"]
+	return body if any else th.box
 
 
 ## The world transform of a part turned [param r] and moved so that its rest point [param q0] is at [param p].
@@ -1206,9 +1087,9 @@ static func spent(profile: Dictionary, on: bool, section: String, since: int) ->
 
 ## The works of the thing that work [param wi] is part of.
 func _works_of_thing_with(wi: int) -> Array:
-	for th: Variant in things:
-		if ((th as Dictionary)["works"] as Array).has(wi):
-			return (th as Dictionary)["works"]
+	for th in things:
+		if (th.works as Array).has(wi):
+			return th.works
 	return [wi]
 
 
@@ -1219,14 +1100,13 @@ static func _hash01(k: int, salt: int, plume: int) -> float:
 
 
 ## What track [param tr] moves, as the acts know it.
-func _track_label(tr: Dictionary) -> String:
-	if int(tr.get("_wi", -1)) >= 0:
+func _track_label(tr: ActTrack) -> String:
+	if tr.wi >= 0:
 		return "%s's %s" \
-			% [String((things[int((works[int(tr["_wi"])] as Dictionary)["thing"])] as Dictionary)["name"]),
-			_part_label(int(tr["_wi"]))]
-	if int(tr.get("_ti", -1)) >= 0:
-		return String((things[int(tr["_ti"])] as Dictionary)["name"])
-	return String(tr.get("thing", "it"))
+			% [things[works[tr.wi].thing].name, _part_label(tr.wi)]
+	if tr.ti >= 0:
+		return things[tr.ti].name
+	return tr.thing if not tr.thing.is_empty() else "it"
 
 
 ## Whether [param p] is inside [param tm]: an odd count of its surfaces straight above it.
@@ -1352,7 +1232,7 @@ func _pose_own(_e: Dictionary, _tau: float, _d: float, _T: float, from: Transfor
 
 
 ## How high a thing brought to the mouth goes over what the format built that no act moves (meters): the most any member says.
-func _over_built(tr: Dictionary, p_from: Vector3, mouth: Vector3, seed: int, q0: Vector3, x0: Transform3D) -> float:
+func _over_built(tr: ActTrack, p_from: Vector3, mouth: Vector3, seed: int, q0: Vector3, x0: Transform3D) -> float:
 	var most := 0.0
 	for m in members:
 		most = maxf(most, m.work_over_built(tr, p_from, mouth, seed, q0, x0))
@@ -1491,8 +1371,8 @@ var _found_before := {}
 var _middle_of := {}
 var _runs_before: Array = []
 # the physics' solids, their fields ([method _foot]) - the twin's the bake's own, this work's copies of them
-var _solids_ref: Array = []
-var _liquids_ref: Array = []  # ...and its vessels, each `{solid, vessel, full_v}` ([method _pour_plan])
+var _solids_ref: Array[Solid] = []
+var _liquids_ref: Array[Liquid] = []  # ...and its vessels ([method _pour_plan])
 ## ...and, on a twin posing for the format's solver, where it has them as it solves: each swinging hinge's angle (degrees), each
 ## part it moves as a rigid body ([RigidParts]) and each whole thing - the work itself asks the solver's frames.
 var swung := {}
@@ -1512,7 +1392,7 @@ var _insides_of: Array = [null, null]  # ...and the liquids and solids they were
 ## box and body, its pose's channel - made again when the thing is another, or once where it stood is kept ([method
 ## _forget_views]).
 class ThingView:
-	var th: Dictionary = {}
+	var th: WorkThing = null
 	var node: Node3D = null
 	var rest := Transform3D.IDENTITY
 	var has_rest_world := false
@@ -1520,14 +1400,14 @@ class ThingView:
 	var body := AABB()
 	var ch_pose := ""
 
-	static func of(entry: Dictionary, ti: int) -> ThingView:
+	static func of(entry: WorkThing, ti: int) -> ThingView:
 		var out := ThingView.new()
 		out.th = entry
-		out.node = entry["node"]
-		out.rest = entry["rest"]
-		out.has_rest_world = entry.has("rest_world")
-		out.rest_world = entry["rest_world"] if out.has_rest_world else Transform3D.IDENTITY
-		out.body = entry.get("body", entry["box"])
+		out.node = entry.node
+		out.rest = entry.rest
+		out.has_rest_world = entry.has_rest_world
+		out.rest_world = entry.rest_world
+		out.body = entry.body if entry.has_body else entry.box
 		out.ch_pose = "t%d:pose" % ti
 		return out
 
@@ -1589,7 +1469,7 @@ func _press_target(target: String) -> PressTarget:
 		pt.named = true
 		pt.ti = int(found["ti"])
 		pt.pw = int(found["wi"])
-		pt.free = pt.pw >= 0 and String((works[pt.pw] as Dictionary)["kind"]) == "free"
+		pt.free = pt.pw >= 0 and works[pt.pw].kind == "free"
 		if pt.pw >= 0:
 			pt.rest = _rest["w%d:pose" % pt.pw]
 	_press_targets[target] = pt
@@ -1599,7 +1479,7 @@ func _press_target(target: String) -> PressTarget:
 ## A work ([member works]) as a frame reads it ([method _pose_work], [method _joint]): its node, thing and kind, its joint, its
 ## materials and its channels' names - typed, made once from the entry, which is never written once the work is built.
 class WorkView:
-	var wk: Dictionary = {}
+	var wk: WorkPiece = null
 	var node: Node3D = null
 	var ti := -1
 	var free := false
@@ -1626,22 +1506,22 @@ class WorkView:
 	var hung_from := -1
 	var hung_at := Vector3.ZERO
 
-	static func of(entry: Dictionary, wi: int) -> WorkView:
+	static func of(entry: WorkPiece, wi: int) -> WorkView:
 		var out := WorkView.new()
 		out.wk = entry
-		out.node = entry["node"]
-		out.ti = int(entry["thing"])
-		out.kind = String(entry["kind"])
+		out.node = entry.node
+		out.ti = entry.thing
+		out.kind = entry.kind
 		out.free = out.kind == "free"
-		var w: Dictionary = entry["w"]
-		out.base = w.get("base", Vector3.ZERO)
-		out.box = w.get("box", AABB())
-		out.mats = entry["mats"]
-		var jt: Dictionary = w.get("joint", {}) if w.get("joint") is Dictionary else {}
-		out.axis = jt.get("axis", Vector3.ZERO)
-		out.pivot = jt.get("pivot", Vector3.ZERO)
-		out.has_range = jt.get("range") is Vector2
-		out.range = jt["range"] if out.has_range else Vector2.ZERO
+		var w := entry.w
+		out.base = w.base
+		out.box = w.box
+		out.mats = entry.mats
+		# (...no joint: no axis and no pivot)
+		out.axis = w.axis if not w.joint.is_empty() else Vector3.ZERO
+		out.pivot = w.pivot if not w.joint.is_empty() else Vector3.ZERO
+		out.has_range = w.has_range
+		out.range = w.range
 		for k: Variant in ["pose", "fill", "grow", "shown", "tint", "glow", "boil", "angle", "offset"]:
 			out.set("ch_" + k, "w%d:%s" % [wi, k])
 		return out
@@ -1734,8 +1614,8 @@ func _place_ref(s: String) -> PlaceRef:
 		var ti := int(found["ti"])
 		var pw := int(found["wi"])
 		var pt := s.substr(at + 1).strip_edges().to_lower()
-		for wi: Variant in ([pw] if pw >= 0 else (things[ti] as Dictionary)["works"]):
-			var pts: Dictionary = ((works[wi] as Dictionary)["w"] as Dictionary).get("points", {})
+		for wi: Variant in ([pw] if pw >= 0 else things[ti].works):
+			var pts := works[wi].w.points
 			for k: Variant in pts:
 				if ref.kind == PlaceRef.NONE and String(k).to_lower() == pt:
 					ref.kind = PlaceRef.POINT
@@ -1745,8 +1625,8 @@ func _place_ref(s: String) -> PlaceRef:
 			ref.kind = PlaceRef.WORK_BOX if pw >= 0 else PlaceRef.THING_BOX
 			ref.wi = pw
 			ref.ti = ti
-			ref.box = (((works[pw] as Dictionary)["w"] as Dictionary).get("box", AABB())) as AABB if pw >= 0 \
-				else (things[ti] as Dictionary)["box"] as AABB
+			ref.box = (works[pw].w.box) as AABB if pw >= 0 \
+				else things[ti].box as AABB
 			ref.side = 1 if pt == "top" else (-1 if pt == "base" else 0)
 	_place_refs[s] = ref
 	return ref
@@ -1926,28 +1806,28 @@ func _surface_under(target: String, p: Vector3, T := NAN) -> float:
 
 ## Which part each face of thing [param ti]'s surface is ([method _mesh_of]), once it is made.
 func _face_works(ti: int) -> PackedInt32Array:
-	return (things[ti] as Dictionary).get("face_work", PackedInt32Array())
+	return things[ti].face_work
 
 
 ## Thing [param ti]'s surface as it stood, for a ray to meet: made once, whatever the work has posed it at since.
 func _mesh_of(ti: int) -> TriangleMesh:
-	var th: Dictionary = things[ti]
-	var got: TriangleMesh = th["mesh"]
+	var th := things[ti]
+	var got := th.mesh
 	if got != null:
 		return got
-	if bool(th.get("meshless", false)):
+	if th.meshless:
 		return null
 	var faces := PackedVector3Array()
-	var to_rest := _world_rest_thing(ti) * _world_of(th["node"]).affine_inverse()
+	var to_rest := _world_rest_thing(ti) * _world_of(th.node).affine_inverse()
 	# ...without its loose parts, which are what is pressed onto it (a mortar's own pestle)
 	var loose: Array = []
 	var of_node := {}
-	for wi: Variant in th["works"]:
-		of_node[(works[wi] as Dictionary)["node"]] = int(wi)
-		if String((works[wi] as Dictionary)["kind"]) == "free":
-			loose.append((works[wi] as Dictionary)["node"])
+	for wi: Variant in th.works:
+		of_node[works[wi].node] = int(wi)
+		if works[wi].kind == "free":
+			loose.append(works[wi].node)
 	var face_work := PackedInt32Array()
-	for m: Variant in th["meshes"]:
+	for m: Variant in th.meshes:
 		var mi := m as MeshInstance3D
 		if mi == null or mi.mesh == null or _is_soft(mi):
 			continue
@@ -1960,7 +1840,7 @@ func _mesh_of(ti: int) -> TriangleMesh:
 		# ...and whose each face is: the part it hangs in nearest, or the thing's own (-1) - what a press on one part meets
 		var fw := -1
 		var up: Node = mi
-		while up != null and up != th["node"]:
+		while up != null and up != th.node:
 			if of_node.has(up):
 				fw = int(of_node[up])
 				break
@@ -1969,12 +1849,12 @@ func _mesh_of(ti: int) -> TriangleMesh:
 			face_work.append(fw)
 	if faces.is_empty():
 		# known to have none: never measured again (the solver's thread asks, and may touch no node)
-		th["meshless"] = true
+		th.meshless = true
 		return null
 	var tm := _ray_mesh(faces)
-	th["mesh"] = tm
-	th["mesh_box"] = _faces_box(faces)
-	th["face_work"] = face_work
+	th.mesh = tm
+	th.mesh_box = _faces_box(faces)
+	th.face_work = face_work
 	return tm
 
 
@@ -1983,18 +1863,19 @@ func _mesh_of(ti: int) -> TriangleMesh:
 ## on its own, or a ladle on its rest, would stand in nothing a hand carried over or set down onto. Its
 ## own free parts left out; null for a loose part or one that is not free.
 func _part_mesh_of(wi: int) -> TriangleMesh:
-	var wk: Dictionary = works[wi]
-	if wk.has("mesh"):
-		return wk["mesh"]
-	wk["mesh"] = null
-	if String(wk["kind"]) != "free" or bool((wk["w"] as Dictionary).get("loose", false)):
+	var wk := works[wi]
+	if wk.has_mesh:
+		return wk.mesh
+	wk.has_mesh = true
+	wk.mesh = null
+	if wk.kind != "free" or wk.w.loose:
 		return null
-	var node: Node3D = wk["node"]
+	var node := wk.node
 	var inner: Array = []
 	for o in works.size():
-		if o != wi and String((works[o] as Dictionary)["kind"]) == "free" \
-			and _node_within((works[o] as Dictionary)["node"], node):
-			inner.append((works[o] as Dictionary)["node"])
+		if o != wi and works[o].kind == "free" \
+			and _node_within(works[o].node, node):
+			inner.append(works[o].node)
 	var to_rest := (_rest["w%d:pose" % wi] as Transform3D) * _world_of(node).affine_inverse()
 	var faces := PackedVector3Array()
 	var stack: Array = [node]
@@ -2010,9 +1891,9 @@ func _part_mesh_of(wi: int) -> TriangleMesh:
 		for q in MeshFaces.of(mi.mesh):
 			faces.append(xf * q)
 	if not faces.is_empty():
-		wk["mesh"] = _ray_mesh(faces)
-		wk["mesh_box"] = _faces_box(faces)
-	return wk["mesh"]
+		wk.mesh = _ray_mesh(faces)
+		wk.mesh_box = _faces_box(faces)
+	return wk.mesh
 
 
 ## Each channel's timeline, from [member runs]: every act's tracks, each with where its channel was as it
@@ -2025,15 +1906,14 @@ func _timelines() -> void:
 	_full = true
 	var items: Array = []
 	for r: Variant in runs:
-		var a: Dictionary = acts[int(r["i"])]
+		var a: Act = acts[int(r["i"])]
 		var t0 := float(r["t0"])
 		var t1 := float(r["t1"])
 		var order := 0
-		for t: Variant in a["tracks"]:
-			var tr: Dictionary = t
-			var w := _window(tr)
-			if not String(tr.get("_ch", "")).is_empty():
-				var it := {"ch": String(tr["_ch"]), "track": tr, "t0": t0, "t1": t1, "i": int(r["i"]), "act": String(a["name"]),
+		for tr in a.tracks:
+			var w := tr.window()
+			if not tr.ch.is_empty():
+				var it := {"ch": tr.ch, "track": tr, "t0": t0, "t1": t1, "i": int(r["i"]), "act": a.name,
 					"order": order,
 					"s0": t0 + w.x * (t1 - t0), "s1": t0 + w.y * (t1 - t0)}
 				items.append(it)
@@ -2123,9 +2003,9 @@ func _chains() -> void:
 			continue
 		var run: Array = []
 		for e: Variant in _chan[ch]:
-			var law := String(((e as Dictionary)["track"] as Dictionary)["law"])
-			var moving := ((e as Dictionary)["track"] as Dictionary).has("place") \
-				or ((e as Dictionary)["track"] as Dictionary).has("from_place")
+			var etr: ActTrack = (e as Dictionary)["track"]
+			var law := etr.law
+			var moving := not etr.place.is_empty() or not etr.from_place.is_empty()
 			if not law in ["carry", "path"] or moving \
 				or (not run.is_empty() and absf(float(e["s0"]) - float((run.back() as Dictionary)["s1"])) > CHAIN_GAP):
 				_through(run)
@@ -2143,17 +2023,16 @@ func _through(run: Array) -> void:
 	var v := PackedVector3Array()
 	var idx: Array = []           # per entry, the index of each of its places in the run's
 	for e: Variant in run:
-		var tr: Dictionary = (e as Dictionary)["track"]
-		var x0: Transform3D = _rest.get(String(tr["_ch"]), Transform3D.IDENTITY)
+		var tr: ActTrack = (e as Dictionary)["track"]
+		var x0: Transform3D = _rest.get(tr.ch, Transform3D.IDENTITY)
 		var q0 := _pivot(tr)
 		var p_from := ((e["from"] as Transform3D) * x0.affine_inverse()) * q0
 		var places: Array = []
-		if String(tr["law"]) == "carry":
+		if tr.law == "carry":
 			places = [[float(e["s0"]), p_from], [float(e["s1"]), _carried_to(Law.of(self, tr), q0, float(e["s1"]))]]
 		else:
-			for k: Variant in tr["keys"]:
-				places.append([float(e["t0"]) + float((k as Dictionary)["at"]) * (float(e["t1"]) - float(e["t0"])),
-					p_from + ((k as Dictionary).get("by", Vector3.ZERO) as Vector3) * 0.01])
+			for k in tr.keys:
+				places.append([float(e["t0"]) + k.at * (float(e["t1"]) - float(e["t0"])), p_from + k.by * 0.01])
 		var mine: Array = []
 		for j in places.size():
 			# where one ends and the next begins is one place
@@ -2195,7 +2074,7 @@ func value(ch: String, t: float) -> Variant:
 		return _run_value(ch, t)
 	if t >= last.s1:
 		# Held at a place that moves, as it moves ([member places])
-		if last.law.has_place and last.law.name == "carry":
+		if not last.law.tr.place.is_empty() and last.law.name == "carry":
 			var held: Variant = _held_at_place(last, next, t)
 			if held != null:
 				return held
@@ -2262,8 +2141,8 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 	var t0 := p.t0
 	var from: Transform3D = p.from
 	# ...from a place that moves: wherever it is as the move goes ([member places])
-	if law.has_from_place:
-		var was: Variant = _place_at(law.from_place, T)
+	if not law.tr.from_place.is_empty():
+		var was: Variant = _place_at(law.tr.from_place, T)
 		if was is Transform3D:
 			from = was
 	var x0 := law.x0
@@ -2277,16 +2156,16 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 	var out := from
 	match law.name:
 		"carry":
-			var w := law.between
+			var w := law.tr.between
 			var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
 			var s := Hands.timing(lin)
 			var to := _carried_to(law, q0, T)
 			# ...back where it was built, as it was built, unless turned: a stopper laid on its side goes back in upright
-			var r_to := law.turn if law.has_turn else (r_from if law.has_to else Basis.IDENTITY)
-			if not law.has_to:
+			var r_to := law.turn if law.tr.has_turn else (r_from if law.tr.has_to else Basis.IDENTITY)
+			if not law.tr.has_to:
 				r_to = _home_of(law, t0 + w.y * d).basis.orthonormalized() * r_to
 			# ...or to a place that moves, turned as it is there, in the air: no room looked for, nothing set down
-			var dest: Variant = _place_at(law.place, T) if law.has_place else null
+			var dest: Variant = _place_at(law.tr.place, T) if not law.tr.place.is_empty() else null
 			if dest is Transform3D:
 				var at_place: Transform3D = dest
 				r_to = (at_place.basis * x0.basis.inverse()).orthonormalized()
@@ -2296,13 +2175,13 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 			var pc := Time.get_ticks_usec() if profiling else 0
 			if not p.has_room:
 				var end0 := _rebuilt(r_to.orthonormalized(), to, q0, x0)
-				if law.down:
+				if law.tr.down:
 					end0.origin.y += _settle(tr, end0, t0 + w.y * d)
 				p.keep_room(_room(tr, end0, t0 + w.y * d))
 				Work.spent(profile, profiling, "carry: room and set-down", pc)
 			to += p.room
 			# ...and laid as it rests where it is set down, never where it would tip or roll once let go ([method _lay])
-			if law.down and law.has_to:
+			if law.tr.down and law.tr.has_to:
 				if not p.has_lay:
 					pc = Time.get_ticks_usec() if profiling else 0
 					var end1 := _rebuilt(r_to.orthonormalized(), to, q0, x0)
@@ -2322,7 +2201,7 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 			# As a hand carries it ([Hands]): minimum jerk, bowed a little to one side, lifted early and lowered late,
 			# leaning with the hand's pull, and never quite still while it is off what it rests on
 			var seed := law.hand
-			var lift := law.lift * 0.01
+			var lift := float(law.tr.lift) * 0.01
 			# ...and over what stands in its way, however low its lift was written ([method _clearance]) - looked for only once it
 			# is on its way: at either end it is where it is set ([method Hands.carried] - no lift, no bow, no lean, no drift),
 			# and every plan made works out where each carry ends, on the app's thread, a sentence at a time
@@ -2352,7 +2231,7 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 			var dr: Array = Hands.drift(T, seed, Hands.held(lin))
 			out = _rebuilt((dr[1] as Basis) * r, pt + (dr[0] as Vector3), q0, x0)
 			# Set down on what is under it: how far is found once, where it ends, and taken over the way there
-			if law.down:
+			if law.tr.down:
 				if not p.has_down:
 					pc = Time.get_ticks_usec() if profiling else 0
 					p.keep_down(_settle(tr, _rebuilt(r_to.orthonormalized(), to, q0, x0), t0 + w.y * d))
@@ -2360,19 +2239,19 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 				out.origin.y += p.down * s
 		"follow":
 			# Along a way its format draws ([member paths]), from its start to its end
-			var way: Variant = paths.get(law.path)
+			var way: Variant = paths.get(law.tr.path)
 			if way is Callable:
 				out = (way as Callable).call(u, T)
 		"buzz":
 			# Shaken where it stands while it is on (a phone ringing in its row, rattling against its neighbors), still while it
 			# is off; back where it was at the end
-			if tau < d and fposmod(tau, maxf(law.on + law.off, 1e-3)) < law.on:
-				var j := T * law.rate
-				var m := law.shake * 0.01
+			if tau < d and fposmod(tau, maxf(law.tr.buzz_on + law.tr.buzz_off, 1e-3)) < law.tr.buzz_on:
+				var j := T * float(law.tr.rate)
+				var m := law.tr.shake * 0.01
 				out = from.translated(Vector3(sin(j * 1.7) * m, 0.0, cos(j * 2.3) * m))
-				out.basis = out.basis * Basis(Vector3.UP, deg_to_rad(sin(j * 3.1) * law.twist))
+				out.basis = out.basis * Basis(Vector3.UP, deg_to_rad(sin(j * 3.1) * law.tr.twist))
 		"path":
-			var keys := law.keys
+			var keys := law.tr.keys
 			var at := law.key_at
 			var turns := law.key_turn
 			var last := keys.size() - 1
@@ -2422,26 +2301,26 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 		"drink":
 			out = _drink_at(p, u, d, T, from, x0, q0)
 		"circle", "rub":
-			var c := place_of(law.around, q0, T)
+			var c := place_of(law.tr.around, q0, T)
 			var pt := WorkLaws.point_at(tr, c, c if law.name == "rub" else null, q0, tau, d, T)
-			if law.has_press:
-				pt = _press(law.press, pt, law.gap, T)
+			if law.tr.has_press:
+				pt = _press(law.tr.press, pt, law.tr.gap, T)
 			out = _rebuilt(r_from, pt, q0, x0)
 		"aim":
 			var a0 := x0 * law.tip_l
 			var g0 := x0 * law.grip_l
-			var A := _end_at(law.tip_end, a0, tau, d, T)
-			var G := _end_at(law.grip_end, g0, tau, d, T)
+			var A := _end_at(law.tr.tip, a0, tau, d, T)
+			var G := _end_at(law.tr.grip, g0, tau, d, T)
 			var v0 := (g0 - a0).normalized()
 			var v := (G - A).normalized()
 			var r := Basis(Quaternion(v0, v)) if v0.length() > 0.5 and v.length() > 0.5 and v0.dot(v) > -0.999 else Basis.IDENTITY
-			var roll := deg_to_rad(WorkLaws.num(law.roll, vars))
+			var roll := deg_to_rad(WorkLaws.num(law.tr.roll, vars))
 			if absf(roll) > 1e-6 and v.length() > 0.5:
 				r = Basis(v, roll) * r
 			out = Transform3D(r, A - r * a0) * x0
 		# A recorded motion: where it has its thing at this moment of it ([method track_at]), in the set's space
 		"track":
-			out = track_along(law.track_pos, law.track_rot, law.track_rate, tau)
+			out = track_along(law.tr.pos, law.tr.rot, float(law.tr.rate), tau)
 		_:
 			var by := member_of(law.name)
 			out = by.work_pose(e, tau, d, T, from, x0, q0) if by != null else _pose_own(e, tau, d, T, from, x0, q0)
@@ -2523,14 +2402,14 @@ func _insides_changed() -> bool:
 ## [member _insides] made from the solver's vessels and solids.
 func _make_insides() -> void:
 	_insides = []
-	for L: Variant in _liquids_ref:
-		var sd: Dictionary = _solids_ref[int((L as Dictionary)["solid"])]
+	for L in _liquids_ref:
+		var sd := _solids_ref[int(L.solid)]
 		var iv := InsideView.new()
-		iv.wi = int(sd["wi"])
-		iv.thing = String(sd["owner"]) == "t"
-		iv.oi = int(sd["oi"])
-		iv.local = sd["local"]
-		iv.vessel = (L as Dictionary)["vessel"]
+		iv.wi = int(sd.wi)
+		iv.thing = String(sd.owner) == "t"
+		iv.oi = int(sd.oi)
+		iv.local = sd.local
+		iv.vessel = L.vessel
 		_insides.append(iv)
 	_insides_of = [_liquids_ref, _solids_ref]
 
@@ -2553,7 +2432,7 @@ static func _against_inside(vessel: Vessel, p: Vector3) -> bool:
 ## where the mouth is ([method _mouth_for]): nothing written says, so a drink is the same one word in any set under any lens.
 func _drink_at(pe: Posed, u: float, d: float, T: float, from: Transform3D, x0: Transform3D, q0: Vector3) -> Transform3D:
 	var tr := pe.law.tr
-	var w := pe.law.between
+	var w := pe.law.tr.between
 	var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
 	var rel := from * x0.affine_inverse()
 	var p_from := rel * q0
@@ -2588,20 +2467,20 @@ func _drink_at(pe: Posed, u: float, d: float, T: float, from: Transform3D, x0: T
 
 
 ## How high the foot of what track [param tr] moves stands, where [param x0] builds it (meters).
-func _lowest_under(tr: Dictionary, x0: Transform3D) -> float:
+func _lowest_under(tr: ActTrack, x0: Transform3D) -> float:
 	var box: AABB
-	if tr.has("_ti"):
-		box = _world_rest_thing(int(tr["_ti"])) * ((things[int(tr["_ti"])] as Dictionary)["box"] as AABB)
+	if tr.ti >= 0:
+		box = _world_rest_thing(tr.ti) * things[tr.ti].box
 	else:
-		box = x0 * (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary)["box"] as AABB)
+		box = x0 * works[tr.wi].w.box
 	return box.position.y
 
 
 ## What track [param tr] moves, where [param x0] builds it: its box in the set's space as it stood.
-func _box_of_track(tr: Dictionary, x0: Transform3D) -> AABB:
-	if tr.has("_ti"):
-		return _world_rest_thing(int(tr["_ti"])) * ((things[int(tr["_ti"])] as Dictionary)["box"] as AABB)
-	return x0 * (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary)["box"] as AABB)
+func _box_of_track(tr: ActTrack, x0: Transform3D) -> AABB:
+	if tr.ti >= 0:
+		return _world_rest_thing(tr.ti) * things[tr.ti].box
+	return x0 * works[tr.wi].w.box
 
 
 ## Where what is drunk from is held, filling [param box] (the set's space), its pivot at [param q0]: close under the lens, all
@@ -2621,10 +2500,10 @@ func _carried_to(law: Law, q0: Vector3, T: float) -> Vector3:
 	# ...one of a thing's parts carried in turn ([method _trips]) goes to its own place in the arrangement, as it stood in its
 	# thing, turned as the thing is turned
 	var off := Vector3.ZERO
-	if law.has_trip and law.has_to:
-		var r := law.turn if law.has_turn else Basis.IDENTITY
-		off = r * (q0 - _world_rest_thing(law.trip).origin)
-	return place_of(law.to, q0, T) + law.by * 0.01 + off if law.has_to else _home_of(law, T) * q0 + law.by * 0.01
+	if law.tr.trip >= 0 and law.tr.has_to:
+		var r := law.turn if law.tr.has_turn else Basis.IDENTITY
+		off = r * (q0 - _world_rest_thing(law.tr.trip).origin)
+	return place_of(law.tr.to, q0, T) + law.tr.by * 0.01 + off if law.tr.has_to else _home_of(law, T) * q0 + law.tr.by * 0.01
 
 
 ## Home, for carry [param law] with no `to` (show time [param T]): for a thing, where it was built; for a
@@ -2632,7 +2511,7 @@ func _carried_to(law: Law, q0: Vector3, T: float) -> Vector3:
 ## mortar where the mortar is, never into the air or the wall where the mortar had stood. As a move from
 ## where it was built.
 func _home_of(law: Law, T: float) -> Transform3D:
-	if law.has_ti:
+	if law.tr.ti >= 0:
 		return Transform3D.IDENTITY
 	var wi := law.home_wi
 	if wi < 0:
@@ -2657,15 +2536,15 @@ func _home_of(law: Law, T: float) -> Transform3D:
 ## at through the middle of its move where the hand has lifted it - its lowest point kept [constant
 ## CLEAR_GAP] over the highest thing under it there, at show time [param T]. A hand lifts a thing over
 ## what is in its way: the written lift is the least it rises, never what it must.
-func _clearance(tr: Dictionary, p_from: Vector3, to: Vector3, ma: Vector3, mb: Vector3, r_from: Basis, r_to: Basis, q0: Vector3,
+func _clearance(tr: ActTrack, p_from: Vector3, to: Vector3, ma: Vector3, mb: Vector3, r_from: Basis, r_to: Basis, q0: Vector3,
 		x0: Transform3D, seed: int, T: float) -> float:
-	var skip := int(tr.get("_ti", -1))
-	var box: AABB = (things[skip] as Dictionary)["box"] if skip >= 0 \
-		else (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)
+	var skip := tr.ti
+	var box: AABB = things[skip].box if skip >= 0 \
+		else works[tr.wi].w.box
 	if box.size == Vector3.ZERO or p_from.distance_to(to) < CLEAR_FROM:
 		return 0.0
 	var need := 0.0
-	var meshes := _meshes_at(skip, T, int(tr.get("_wi", -1)))
+	var meshes := _meshes_at(skip, T, tr.wi)
 	for k in CLEAR_SAMPLES:
 		var u := lerpf(CLEAR_SPAN.x, CLEAR_SPAN.y, float(k) / float(CLEAR_SAMPLES - 1))
 		var shape := Hands.lift_at(u)
@@ -2676,7 +2555,7 @@ func _clearance(tr: Dictionary, p_from: Vector3, to: Vector3, ma: Vector3, mb: V
 		var pl := _probes_of(x, box)
 		var probes: Array = pl[0]
 		var low := float(pl[1])
-		var top := _top_under(probes, skip, T, int(tr.get("_wi", -1)), meshes)
+		var top := _top_under(probes, skip, T, tr.wi, meshes)
 		if top > -INF:
 			need = maxf(need, (top + CLEAR_GAP - low) / shape)
 	return minf(need, CLEAR_MOST)
@@ -2685,14 +2564,14 @@ func _clearance(tr: Dictionary, p_from: Vector3, to: Vector3, ma: Vector3, mb: V
 ## How high track [param tr]'s thing or part, posed [param x] at show time [param T], must rise straight before it goes across -
 ## or come down straight after - to clear what stands close round it (meters, its lowest point over the highest thing within
 ## [constant AMONG] of what it covers, and [constant CLEAR_GAP] more): a jar in a row, a vial in its rack. Nothing close, none.
-func _rise_among(tr: Dictionary, x: Transform3D, T: float) -> float:
-	var skip := int(tr.get("_ti", -1))
-	var box: AABB = (things[skip] as Dictionary)["box"] if skip >= 0 \
-		else (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)
+func _rise_among(tr: ActTrack, x: Transform3D, T: float) -> float:
+	var skip := tr.ti
+	var box: AABB = things[skip].box if skip >= 0 \
+		else works[tr.wi].w.box
 	if box.size == Vector3.ZERO:
 		return 0.0
 	var pl := _probes_of(x, box.grow(AMONG))
-	var top := _top_under(pl[0], skip, T, int(tr.get("_wi", -1)))
+	var top := _top_under(pl[0], skip, T, tr.wi)
 	var low := float(_probes_of(x, box)[1])
 	return maxf(top + CLEAR_GAP - low, 0.0) if top > -INF and top > low + 0.002 else 0.0
 
@@ -2703,20 +2582,20 @@ func _rise_among(tr: Dictionary, x: Transform3D, T: float) -> float:
 ## sends it, and a hand going from one to the next goes over what is in between, as a carry's does
 ## ([method _clearance]) - a stretch shorter across than [constant CLEAR_FROM] (a lift, a lowering) is
 ## its own.
-func _path_clearance(e: Dictionary, tr: Dictionary, keys: Array, mk: PackedVector3Array, p_from: Vector3, r_from: Basis, d: float,
-		q0: Vector3, x0: Transform3D, seed: int) -> PackedFloat32Array:
+func _path_clearance(e: Dictionary, tr: ActTrack, keys: Array[PathKey], mk: PackedVector3Array, p_from: Vector3, r_from: Basis,
+		d: float, q0: Vector3, x0: Transform3D, seed: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(maxi(keys.size() - 1, 0))
-	var skip := int(tr.get("_ti", -1))
-	var box: AABB = (things[skip] as Dictionary)["box"] if skip >= 0 \
-		else (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)
+	var skip := tr.ti
+	var box: AABB = things[skip].box if skip >= 0 \
+		else works[tr.wi].w.box
 	if box.size == Vector3.ZERO:
 		return out
 	for i in range(keys.size() - 1):
-		var k0: Dictionary = keys[i]
-		var k1: Dictionary = keys[i + 1]
-		var a := (k0.get("by", Vector3.ZERO) as Vector3) * 0.01
-		var b := (k1.get("by", Vector3.ZERO) as Vector3) * 0.01
+		var k0 := keys[i]
+		var k1 := keys[i + 1]
+		var a := k0.by * 0.01
+		var b := k1.by * 0.01
 		if Vector2(b.x - a.x, b.z - a.z).length() < CLEAR_FROM:
 			continue
 		var need := 0.0
@@ -2725,15 +2604,15 @@ func _path_clearance(e: Dictionary, tr: Dictionary, keys: Array, mk: PackedVecto
 			var shape := Hands.lift_at(s)
 			if shape < CLEAR_SHAPE:
 				continue
-			var u := lerpf(float(k0["at"]), float(k1["at"]), s)
-			var ra := Basis.from_euler((k0.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
-			var rb := Basis.from_euler((k1.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
+			var u := lerpf(k0.at, k1.at, s)
+			var ra := Basis.from_euler(k0.turn * (PI / 180.0)) * r_from
+			var rb := Basis.from_euler(k1.turn * (PI / 180.0)) * r_from
 			var r := Basis(Quaternion(ra.orthonormalized()).slerp(Quaternion(rb.orthonormalized()), Hands.timing(s)))
 			var x := _rebuilt(r, _path_at(keys, mk, p_from, d, u, seed), q0, x0)
 			var pl := _probes_of(x, box)
 			var probes: Array = pl[0]
 			var low := float(pl[1])
-			var top := _top_under(probes, skip, float(e["t0"]) + u * d, int(tr.get("_wi", -1)))
+			var top := _top_under(probes, skip, float(e["t0"]) + u * d, tr.wi)
 			if top > -INF:
 				need = maxf(need, (top + CLEAR_GAP - low) / shape)
 		out[i] = minf(need, CLEAR_MOST)
@@ -2769,14 +2648,14 @@ func _meshes_at(skip: int, T: float, skip_wi := -1) -> Array:
 		var tm := _mesh_of(tj)
 		if tm != null:
 			var back := Transform3D.IDENTITY if _still("t", tj) else _world_rest_thing(tj) * _thing_world(tj, T).affine_inverse()
-			out.append([tm, back, back.affine_inverse() * ((things[tj] as Dictionary)["mesh_box"] as AABB)])
+			out.append([tm, back, back.affine_inverse() * things[tj].mesh_box])
 	for wi in works.size():
-		var tm: Variant = (works[wi] as Dictionary).get("mesh")
-		if tm == null or int((works[wi] as Dictionary)["thing"]) == skip or (skip_wi >= 0 and _within(wi, skip_wi) != 0):
+		var tm: Variant = works[wi].mesh
+		if tm == null or works[wi].thing == skip or (skip_wi >= 0 and _within(wi, skip_wi) != 0):
 			continue
 		var back := Transform3D.IDENTITY if _still("w", wi) else (_rest["w%d:pose" % wi] as Transform3D) \
 			* _work_world(wi, T).affine_inverse()
-		out.append([tm, back, back.affine_inverse() * ((works[wi] as Dictionary)["mesh_box"] as AABB)])
+		out.append([tm, back, back.affine_inverse() * works[wi].mesh_box])
 	return out
 
 
@@ -2789,45 +2668,45 @@ func _meshes_at(skip: int, T: float, skip_wi := -1) -> Array:
 ## _solids_ref]), so a cup dipped into a bowl's hollow is clear of the bowl, where any box round the bowl
 ## is not. The acts say where, the hand finds room: two acts
 ## that send things to the same spot do not hold each other back.
-func _room(tr: Dictionary, end: Transform3D, T: float) -> Vector3:
+func _room(tr: ActTrack, end: Transform3D, T: float) -> Vector3:
 	if _solids_ref.is_empty():
 		return Vector3.ZERO
 	# ...counted while profiling (a test's: a plan made again keeps what it found, [constant FOUND])
 	if profiling:
 		profile["rooms found"] = int(profile.get("rooms found", 0)) + 1
-	var ch := String(tr["_ch"])
+	var ch := tr.ch
 	var moved := end * (_rest.get(ch, Transform3D.IDENTITY) as Transform3D).affine_inverse()
-	var own_t := int(tr.get("_ti", -1))
-	var own_w := int(tr.get("_wi", -1))
-	if tr.has("_gi"):
-		own_w = int(((groups[int(tr["_gi"])] as Dictionary)["members"] as Array)[0])
+	var own_t := tr.ti
+	var own_w := tr.wi
+	if tr.gi >= 0:
+		own_w = int((groups[tr.gi].members as Array)[0])
 	var home_t := own_t
 	if home_t < 0 and own_w >= 0:
-		home_t = int((works[own_w] as Dictionary)["thing"])
+		home_t = works[own_w].thing
 	var mine := PackedVector3Array()
 	var others: Array = []
-	for sd: Variant in _solids_ref:
-		var d: Dictionary = sd
-		if not d.has("field"):
+	for sd in _solids_ref:
+		var d := sd
+		if not (d.field != null):
 			continue
-		var wi := int(d["wi"])
-		var is_mine := (own_t >= 0 and int(d["thing"]) == own_t and (wi < 0 or not _moved.has("w%d:pose" % wi))) \
+		var wi := int(d.wi)
+		var is_mine := (own_t >= 0 and int(d.thing) == own_t and (wi < 0 or not _moved.has("w%d:pose" % wi))) \
 			or (own_w >= 0 and _within(wi, own_w) == 1)
 		if is_mine:
 			var pose: Transform3D = moved \
-				* (_world_rest_thing(int(d["oi"])) if String(d["owner"]) == "t"
-				else (_rest["w%d:pose" % int(d["oi"])] as Transform3D)) * (d["local"] as Transform3D)
-			var sp := (d["field"] as ShapeField).surface_points()
+				* (_world_rest_thing(int(d.oi)) if String(d.owner) == "t"
+				else (_rest["w%d:pose" % int(d.oi)] as Transform3D)) * (d.local as Transform3D)
+			var sp := (d.field as ShapeField).surface_points()
 			for k in range(0, sp.size(), maxi(1, sp.size() / ROOM_POINTS)):
 				mine.append(pose * sp[k])
 			continue
 		# ...never what it is a part of, or was built in: its thing's own body, the parts it hangs from
-		if int(d["thing"]) == home_t and (String(d["owner"]) == "t" or (own_w >= 0 and _within(own_w, wi) != 0)):
+		if int(d.thing) == home_t and (String(d.owner) == "t" or (own_w >= 0 and _within(own_w, wi) != 0)):
 			continue
-		var at: Transform3D = (d["rest"] as Transform3D) if _still(String(d["owner"]), int(d["oi"])) \
-			else (_thing_world(int(d["oi"]), T) if String(d["owner"]) == "t" else _work_world(int(d["oi"]), T)) \
-				* (d["local"] as Transform3D)
-		others.append([d["field"], at.affine_inverse(), at * (d["box"] as AABB)])
+		var at: Transform3D = (d.rest as Transform3D) if _still(String(d.owner), int(d.oi)) \
+			else (_thing_world(int(d.oi), T) if String(d.owner) == "t" else _work_world(int(d.oi), T)) \
+				* (d.local as Transform3D)
+		others.append([d.field, at.affine_inverse(), at * (d.box as AABB)])
 	if mine.is_empty() or others.is_empty():
 		return Vector3.ZERO
 	var reach := AABB(mine[0], Vector3.ZERO)
@@ -2865,10 +2744,10 @@ func _room(tr: Dictionary, end: Transform3D, T: float) -> Vector3:
 ## How far a thing set down rises or falls to rest on what is under it (carry's `down`, [constant
 ## Motions.LAWS]): [param tr]'s thing or part, posed [param x], its lowest point brought onto the set's
 ## ground or onto the highest thing under it where that thing is at show time [param T] (meters).
-func _settle(tr: Dictionary, x: Transform3D, T: float) -> float:
-	var skip := int(tr.get("_ti", -1))
-	var box: AABB = (things[skip] as Dictionary)["box"] if skip >= 0 \
-		else (((works[int(tr["_wi"])] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)
+func _settle(tr: ActTrack, x: Transform3D, T: float) -> float:
+	var skip := tr.ti
+	var box: AABB = things[skip].box if skip >= 0 \
+		else works[tr.wi].w.box
 	var low := INF
 	var top := -INF
 	var probes: Array = [x * box.get_center()]
@@ -2886,7 +2765,7 @@ func _settle(tr: Dictionary, x: Transform3D, T: float) -> float:
 		for c: Variant in foot:
 			low = minf(low, (c as Vector3).y)
 	var under := 0.0
-	var own_wi := int(tr.get("_wi", -1))
+	var own_wi := tr.wi
 	# ...each thing, and each free part where it is then ([method _part_mesh_of]: a jar set down beside another fetched on its
 	# own), posed once, then met by every point of the foot
 	var meshes := _meshes_at(skip, T, own_wi)
@@ -2909,11 +2788,11 @@ func _settle(tr: Dictionary, x: Transform3D, T: float) -> float:
 ## laid on its side comes down on its head and the end of its handle, as a careful hand lays it. Only on the set's ground with
 ## nothing under any of it (what is set on another thing settles as the format's solver has it); the identity where it stands as
 ## it is.
-func _lay(tr: Dictionary, x: Transform3D, T: float) -> Transform3D:
+func _lay(tr: ActTrack, x: Transform3D, T: float) -> Transform3D:
 	var pts := _own_points(tr, x)
 	if pts.size() < 3:
 		return Transform3D.IDENTITY
-	var ch := String(tr["_ch"])
+	var ch := tr.ch
 	if not _middle_of.has(ch):
 		_middle_of[ch] = _middle_built(tr)
 	var mid: Variant = _middle_of[ch]
@@ -2927,8 +2806,8 @@ func _lay(tr: Dictionary, x: Transform3D, T: float) -> Transform3D:
 	# ...on the set's ground, nothing under any of it: what it would come down on is that one level surface
 	if absf(ground - SET_GAP) > LAY_TOUCH:
 		return Transform3D.IDENTITY
-	var skip := int(tr.get("_ti", -1))
-	var meshes := _meshes_at(skip, T, int(tr.get("_wi", -1)))
+	var skip := tr.ti
+	var meshes := _meshes_at(skip, T, tr.wi)
 	var box := AABB(pts[0], Vector3.ZERO)
 	for p in pts:
 		box = box.expand(p)
@@ -2991,29 +2870,29 @@ func _lay(tr: Dictionary, x: Transform3D, T: float) -> Transform3D:
 
 
 ## Points of track [param tr]'s thing's or part's own surfaces ([method _foot]'s), posed [param x]: at most [constant LAY_POINTS].
-func _own_points(tr: Dictionary, x: Transform3D) -> PackedVector3Array:
+func _own_points(tr: ActTrack, x: Transform3D) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	if _solids_ref.is_empty():
 		return out
-	var ch := String(tr["_ch"])
+	var ch := tr.ch
 	var moved := x * (_rest.get(ch, Transform3D.IDENTITY) as Transform3D).affine_inverse()
-	var own_t := int(tr.get("_ti", -1))
-	var own_w := int(tr.get("_wi", -1))
-	if tr.has("_gi"):
-		own_w = int(((groups[int(tr["_gi"])] as Dictionary)["members"] as Array)[0])
-	for sd: Variant in _solids_ref:
-		var d: Dictionary = sd
-		if not d.has("field"):
+	var own_t := tr.ti
+	var own_w := tr.wi
+	if tr.gi >= 0:
+		own_w = int((groups[tr.gi].members as Array)[0])
+	for sd in _solids_ref:
+		var d := sd
+		if not (d.field != null):
 			continue
-		var mine := (own_t >= 0 and int(d["thing"]) == own_t
-			and (int(d["wi"]) < 0 or not _moved.has("w%d:pose" % int(d["wi"])))) \
-			or (own_w >= 0 and _within(int(d["wi"]), own_w) == 1)
+		var mine := (own_t >= 0 and int(d.thing) == own_t
+			and (int(d.wi) < 0 or not _moved.has("w%d:pose" % int(d.wi)))) \
+			or (own_w >= 0 and _within(int(d.wi), own_w) == 1)
 		if not mine:
 			continue
 		var pose: Transform3D = moved \
-			* (_world_rest_thing(int(d["oi"])) if String(d["owner"]) == "t"
-			else (_rest["w%d:pose" % int(d["oi"])] as Transform3D)) * (d["local"] as Transform3D)
-		var sp: PackedVector3Array = (d["field"] as ShapeField).surface_points()
+			* (_world_rest_thing(int(d.oi)) if String(d.owner) == "t"
+			else (_rest["w%d:pose" % int(d.oi)] as Transform3D)) * (d.local as Transform3D)
+		var sp: PackedVector3Array = (d.field as ShapeField).surface_points()
 		for k in range(0, sp.size(), maxi(1, sp.size() / 160)):
 			out.append(pose * sp[k])
 	# ...a few hundred in all, however many parts it has
@@ -3028,26 +2907,26 @@ func _own_points(tr: Dictionary, x: Transform3D) -> PackedVector3Array:
 
 ## Track [param tr]'s thing's or part's middle of mass as built (the set's space): its solids' insides, sampled - null where none
 ## is.
-func _middle_built(tr: Dictionary) -> Variant:
-	var own_t := int(tr.get("_ti", -1))
-	var own_w := int(tr.get("_wi", -1))
-	if tr.has("_gi"):
-		own_w = int(((groups[int(tr["_gi"])] as Dictionary)["members"] as Array)[0])
+func _middle_built(tr: ActTrack) -> Variant:
+	var own_t := tr.ti
+	var own_w := tr.wi
+	if tr.gi >= 0:
+		own_w = int((groups[tr.gi].members as Array)[0])
 	var sum := Vector3.ZERO
 	var weight := 0.0
-	for sd: Variant in _solids_ref:
-		var d: Dictionary = sd
-		if not d.has("field"):
+	for sd in _solids_ref:
+		var d := sd
+		if not (d.field != null):
 			continue
-		var mine := (own_t >= 0 and int(d["thing"]) == own_t
-			and (int(d["wi"]) < 0 or not _moved.has("w%d:pose" % int(d["wi"])))) \
-			or (own_w >= 0 and _within(int(d["wi"]), own_w) == 1)
+		var mine := (own_t >= 0 and int(d.thing) == own_t
+			and (int(d.wi) < 0 or not _moved.has("w%d:pose" % int(d.wi)))) \
+			or (own_w >= 0 and _within(int(d.wi), own_w) == 1)
 		if not mine:
 			continue
-		var pose: Transform3D = (_world_rest_thing(int(d["oi"])) if String(d["owner"]) == "t"
-			else (_rest["w%d:pose" % int(d["oi"])] as Transform3D)) * (d["local"] as Transform3D)
-		var box: AABB = d["box"]
-		var f: ShapeField = d["field"]
+		var pose: Transform3D = (_world_rest_thing(int(d.oi)) if String(d.owner) == "t"
+			else (_rest["w%d:pose" % int(d.oi)] as Transform3D)) * (d.local as Transform3D)
+		var box: AABB = d.box
+		var f: ShapeField = d.field
 		var cell := box.size * pose.basis.get_scale() / 8.0
 		var each := absf(cell.x * cell.y * cell.z)
 		for i in 8:
@@ -3065,30 +2944,30 @@ func _middle_built(tr: Dictionary) -> Variant:
 
 ## Where track [param tr]'s thing or part stands, posed [param x]: the points of its own surfaces within [constant FOOT]
 ## of its lowest ([method ShapeField.surface_points]) - none where the solver's solids are not to hand.
-func _foot(tr: Dictionary, x: Transform3D) -> Array:
+func _foot(tr: ActTrack, x: Transform3D) -> Array:
 	if _solids_ref.is_empty():
 		return []
-	var ch := String(tr["_ch"])
+	var ch := tr.ch
 	var moved := x * (_rest.get(ch, Transform3D.IDENTITY) as Transform3D).affine_inverse()
-	var own_t := int(tr.get("_ti", -1))
-	var own_w := int(tr.get("_wi", -1))
-	if tr.has("_gi"):
-		own_w = int(((groups[int(tr["_gi"])] as Dictionary)["members"] as Array)[0])
+	var own_t := tr.ti
+	var own_w := tr.wi
+	if tr.gi >= 0:
+		own_w = int((groups[tr.gi].members as Array)[0])
 	var pts: Array = []
 	var low := INF
-	for sd: Variant in _solids_ref:
-		var d: Dictionary = sd
-		if not d.has("field"):
+	for sd in _solids_ref:
+		var d := sd
+		if not (d.field != null):
 			continue
-		var mine := (own_t >= 0 and int(d["thing"]) == own_t
-			and (int(d["wi"]) < 0 or not _moved.has("w%d:pose" % int(d["wi"])))) \
-			or (own_w >= 0 and _within(int(d["wi"]), own_w) == 1)
+		var mine := (own_t >= 0 and int(d.thing) == own_t
+			and (int(d.wi) < 0 or not _moved.has("w%d:pose" % int(d.wi)))) \
+			or (own_w >= 0 and _within(int(d.wi), own_w) == 1)
 		if not mine:
 			continue
 		var pose: Transform3D = moved \
-			* (_world_rest_thing(int(d["oi"])) if String(d["owner"]) == "t"
-			else (_rest["w%d:pose" % int(d["oi"])] as Transform3D)) * (d["local"] as Transform3D)
-		for q in (d["field"] as ShapeField).surface_points():
+			* (_world_rest_thing(int(d.oi)) if String(d.owner) == "t"
+			else (_rest["w%d:pose" % int(d.oi)] as Transform3D)) * (d.local as Transform3D)
+		for q in (d.field as ShapeField).surface_points():
 			var p := pose * (q as Vector3)
 			pts.append(p)
 			low = minf(low, p.y)
@@ -3101,10 +2980,10 @@ func _foot(tr: Dictionary, x: Transform3D) -> Array:
 
 ## A point of an aim ([param end]) where its law has it: round its middle, at its place, or along its keys
 ## from [param rest] - pressed onto what it names.
-func _end_at(end: AimEnd, rest: Vector3, tau: float, d: float, T: float) -> Vector3:
+func _end_at(end: PointWay, rest: Vector3, tau: float, d: float, T: float) -> Vector3:
 	var c := place_of(end.around, rest, T) if end.has_around else rest
 	var fixed: Variant = place_of(end.at, rest, T) if end.has_at else null
-	var p := WorkLaws.point_at(end.src, c, fixed, rest, tau, d, T)
+	var p := WorkLaws.point_at(end, c, fixed, rest, tau, d, T)
 	if end.has_press:
 		p = _press(end.press, p, end.gap, T)
 	return p
@@ -3138,7 +3017,7 @@ func event_of(a: Dictionary) -> Variant:
 
 ## Whether act [param a]'s hand works alone - one thing at a time, its acts one after another ([constant HAND_ALONE]), and once
 ## begun never hurried: none.
-func _hand_alone(a: Dictionary) -> bool:
+func _hand_alone(a: Act) -> bool:
 	return members.any(func(m: WorkMember) -> bool: return m.work_hand_alone(a))
 
 
@@ -3351,10 +3230,10 @@ func _place_at(name: String, T: float) -> Variant:
 ## Held at the place a carry [param e] took its thing to, at [param t] (until [param next] takes it): the place as it is now,
 ## the hand holding it drifting as it settles there and easing still before the next act - null where the place is gone.
 func _held_at_place(e: Posed, next: Posed, t: float) -> Variant:
-	var at: Variant = _place_at(e.law.place, t)
+	var at: Variant = _place_at(e.law.tr.place, t)
 	if not (at is Transform3D):
 		return null
-	if e.law.rests:
+	if e.law.tr.rests:
 		return at
 	var up := smoothstep(0.0, PLACE_HOLD_IN, t - e.s1)
 	if next != null:
@@ -3365,15 +3244,13 @@ func _held_at_place(e: Posed, next: Posed, t: float) -> Variant:
 
 
 ## The channels act [param a] works: each track's.
-static func _channels_of(a: Dictionary) -> PackedStringArray:
+static func _channels_of(a: Act) -> PackedStringArray:
 	var out := PackedStringArray()
-	for t: Variant in a["tracks"]:
-		var tr: Dictionary = t
+	for tr in a.tracks:
 		# ...one hand on what is being built: its acts go one after another
-		var chs: Array = [String(tr.get("_busy", tr.get("_ch", "")))]
-		for ch: Variant in chs:
-			if not String(ch).is_empty() and not out.has(ch):
-				out.append(ch)
+		var ch := tr.busy if not tr.busy.is_empty() else tr.ch
+		if not ch.is_empty() and not out.has(ch):
+			out.append(ch)
 	return out
 
 
@@ -3383,9 +3260,9 @@ static func _channels_of(a: Dictionary) -> PackedStringArray:
 func rehearse(from: float) -> Dictionary:
 	var order: Array = ["intro"]
 	var n := 0
-	for a: Variant in acts:
-		if String((a as Dictionary)["beat"]).is_valid_int():
-			n = maxi(n, int((a as Dictionary)["beat"]))
+	for a: Act in acts:
+		if a.beat.is_valid_int():
+			n = maxi(n, int(a.beat))
 	for k in range(1, n + 1):
 		order.append(str(k))
 	order.append("close")
@@ -3395,14 +3272,14 @@ func rehearse(from: float) -> Dictionary:
 	var rests := {}           # channel -> when what lies there may be taken up again ([constant LAID_REST])
 	for beat: Variant in order:
 		for i in acts.size():
-			var a: Dictionary = acts[i]
-			if String(a["beat"]) != String(beat):
+			var a: Act = acts[i]
+			if a.beat != String(beat):
 				continue
-			var len := float(a["_natural"]) if a.has("_natural") else (UNDER_GUESS if bool(a["under"]) else float(a["length"]))
+			var len := a.natural if a.has_natural else (UNDER_GUESS if a.under else a.length)
 			for ch in _channels_of(a):
 				t = maxf(t, float(rests.get(ch, -INF)))
 			out.append({"i": i, "t0": t, "t1": t + len})
-			times[String(a["name"])] = [t, t + len]
+			times[a.name] = [t, t + len]
 			t += len
 			for ch: Variant in _laid_by(i):
 				rests[ch] = t + _laid_rest()
@@ -3510,7 +3387,7 @@ func _settled(wi: int, t: float) -> bool:
 func _spans_for(wi: int) -> Variant:
 	if swings.has(wi) or hung.has(wi) or _restless_own(wi):
 		return null
-	var wk: Dictionary = works[wi]
+	var wk := works[wi]
 	var chans: Array = []
 	for k: Variant in ["pose", "fill", "grow", "shown", "tint", "glow", "boil", "written", "angle", "offset"]:
 		chans.append("w%d:%s" % [wi, k])
@@ -3522,8 +3399,8 @@ func _spans_for(wi: int) -> Variant:
 		if swings.has(c):
 			return null
 		c = int(_parent_work.get(c, -1))
-	if String(wk["kind"]) == "free":
-		chans.append("t%d:pose" % int(wk["thing"]))
+	if String(wk.kind) == "free":
+		chans.append("t%d:pose" % int(wk.thing))
 	var out := PackedVector2Array()
 	for ch: Variant in chans:
 		if _runs_of.has(ch):
@@ -3589,9 +3466,9 @@ func set_down(t0: float, t1: float) -> Array:
 		if not String(ch).ends_with(":pose"):
 			continue
 		for e: Variant in _chan[ch]:
-			var tr: Dictionary = (e as Dictionary)["track"]
+			var tr: ActTrack = (e as Dictionary)["track"]
 			var land := float((e as Dictionary)["s1"])
-			if land < t0 or land >= t1 or String(tr["law"]) != "carry" or not bool(tr.get("down", false)):
+			if land < t0 or land >= t1 or tr.law != "carry" or not tr.down:
 				continue
 			out.append(_heft(tr, land))
 	return out
@@ -3599,33 +3476,33 @@ func set_down(t0: float, t1: float) -> Array:
 
 ## How heavy what track [param tr] moves is, what it is made of and how big, where it is at [param T] ([method set_down]).
 ## A whole thing is reckoned mostly hollow (a jar, a pot), a part mostly solid (a stopper, a pestle).
-func _heft(tr: Dictionary, T: float) -> Dictionary:
+func _heft(tr: ActTrack, T: float) -> Dictionary:
 	var box: AABB
 	var at: Vector3
 	var code := 0
 	var solid := HOLLOW
 	var n := 1
-	if tr.has("_ti"):
-		var ti := int(tr["_ti"])
-		var th: Dictionary = things[ti]
-		box = _world_rest_thing(ti) * (th["box"] as AABB)
-		at = _thing_world(ti, T) * (th["box"] as AABB).get_center()
-		for m: Variant in th["meshes"]:
+	if tr.ti >= 0:
+		var ti := tr.ti
+		var th := things[ti]
+		box = _world_rest_thing(ti) * (th.box as AABB)
+		at = _thing_world(ti, T) * (th.box as AABB).get_center()
+		for m: Variant in th.meshes:
 			var mat := (m as MeshInstance3D).material_override as ShaderMaterial if m is MeshInstance3D else null
 			if mat != null and mat.get_shader_parameter("kind") != null:
 				code = int(mat.get_shader_parameter("kind"))
 				break
 	else:
-		var wi := int(tr.get("_wi", -1))
-		if tr.has("_gi"):
-			var members: Array = (groups[int(tr["_gi"])] as Dictionary)["members"]
+		var wi := tr.wi
+		if tr.gi >= 0:
+			var members: Array = groups[tr.gi].members
 			wi = int(members[0])
 			n = members.size()
-		var wk: Dictionary = works[wi]
-		box = _work_world(wi, NAN) * ((wk["w"] as Dictionary).get("box", AABB()) as AABB)
-		at = _work_world(wi, T) * ((wk["w"] as Dictionary).get("middle", Vector3.ZERO) as Vector3)
+		var wk := works[wi]
+		box = _work_world(wi, NAN) * (wk.w.box as AABB)
+		at = _work_world(wi, T) * (wk.w.middle as Vector3)
 		solid = SOLID
-		var mats: Array = wk["mats"]
+		var mats: Array = wk.mats
 		if not mats.is_empty() and (mats[0] as ShaderMaterial).get_shader_parameter("kind") != null:
 			code = int((mats[0] as ShaderMaterial).get_shader_parameter("kind"))
 	var kind := "painted"
@@ -3646,34 +3523,31 @@ func pressed(t: float) -> Array:
 		if not String(ch).begins_with("w") or not String(ch).ends_with(":pose"):
 			continue
 		for e: Variant in _chan[ch]:
-			var tr: Dictionary = (e as Dictionary)["track"]
+			var tr: ActTrack = (e as Dictionary)["track"]
 			if t < float((e as Dictionary)["s0"]) or t >= float((e as Dictionary)["s1"]):
 				continue
-			var ends: Array = []
-			if String(tr["law"]) == "aim":
-				ends = [tr["tip"], tr["grip"]]
-			elif String(tr["law"]) in ["circle", "rub"]:
+			var ends: Array[PointWay] = []
+			if tr.law == "aim":
+				ends = [tr.tip, tr.grip]
+			elif tr.law in ["circle", "rub"]:
 				ends = [tr]
-			var wi := int(tr["_wi"])
-			var w: Dictionary = (works[wi] as Dictionary)["w"]
-			var pts: Dictionary = w.get("points", {})
-			for end: Variant in ends:
-				var ed: Dictionary = end
+			var wi := tr.wi
+			var w := works[wi].w
+			for ed in ends:
 				# an aim presses its named point; a circle, the foot of what it carries round
-				var local: Variant = pts.get(String(ed.get("point", ""))) if String(tr["law"]) == "aim" \
-					else w.get("base", Vector3.ZERO)
-				if not ed.has("press") or not (local is Vector3):
+				var local: Variant = w.points.get(ed.point) if tr.law == "aim" else w.base
+				if not ed.has_press or not (local is Vector3):
 					continue
-				var found := _named(String(ed["press"]))
+				var found := _named(ed.press)
 				if found.has("why"):
 					continue
 				var p := _work_world(wi, t) * (local as Vector3)
-				var y := _surface_under(String(ed["press"]), p, t)
+				var y := _surface_under(ed.press, p, t)
 				var ti := int(found["ti"])
 				var pw := int(found["wi"])
 				# ...what it is pressed onto: the part named, or the thing
 				var code := 0
-				for m: Variant in ((works[pw] as Dictionary)["mats"] if pw >= 0 else (things[ti] as Dictionary)["meshes"]):
+				for m: Variant in (works[pw].mats if pw >= 0 else things[ti].meshes):
 					var mat: ShaderMaterial = m as ShaderMaterial if m is ShaderMaterial \
 						else ((m as MeshInstance3D).material_override as ShaderMaterial if m is MeshInstance3D else null)
 					if mat != null and mat.get_shader_parameter("kind") != null:
@@ -3684,10 +3558,10 @@ func pressed(t: float) -> Array:
 					if int((Props.MATERIALS[k] as Dictionary)["code"]) == code:
 						kind = String(k)
 				var tb: AABB = (_rest["w%d:pose" % pw] as Transform3D) \
-					* ((((works[pw] as Dictionary)["w"] as Dictionary).get("box", AABB())) as AABB) if pw >= 0 \
-					else _world_rest_thing(ti) * ((things[ti] as Dictionary)["box"] as AABB)
+					* ((works[pw].w.box) as AABB) if pw >= 0 \
+					else _world_rest_thing(ti) * things[ti].box
 				out.append({"wi": wi, "at": p, "touch": INF if is_nan(y)
-					else maxf(p.y - y - float(ed.get("gap", 0.15)) * 0.01, 0.0), "kind": kind,
+					else maxf(p.y - y - ed.gap * 0.01, 0.0), "kind": kind,
 					"size": maxf(tb.size.x, tb.size.z)})
 	return out
 
@@ -3716,50 +3590,50 @@ func _build_first(sound: Dictionary) -> void:
 func _take_acts(raw: Variant, beats: int) -> void:
 	# acts a part made already found on the set's channels (`found`: a format's own, [WorkPart]) are taken as they are
 	if raw is Dictionary and bool((raw as Dictionary).get("found", false)):
-		acts = ((raw as Dictionary).get("acts", []) as Array).duplicate(true)
+		acts = []
+		for a: Act in (raw as Dictionary).get("acts", []):
+			acts.append(a.copy())
 		notes = PackedStringArray((raw as Dictionary).get("notes", []))
 		return
-	var made := Motions.sanitize_acts(raw if raw != null else {}, beats)
-	notes = made["notes"]
+	notes = PackedStringArray()
+	var made := Motions.sanitize_acts(raw if raw != null else {}, beats, notes)
 	for m in members:
 		notes.append_array(m.work_notes())
 	_aloft_of = {}
 	_drunk = {}
 	acts = []
-	for a: Variant in made["acts"]:
-		var act: Dictionary = (a as Dictionary).duplicate(true)
-		var kept: Array = []
-		var tracks_of: Array = act["tracks"]
-		for t: Variant in (act["tracks"] as Array).duplicate():
-			if String((t as Dictionary)["law"]) == "drink":
-				_drunk_from(act, t as Dictionary, tracks_of)
-		for t: Variant in tracks_of:
-			var tr: Dictionary = t
+	for act in made:
+		var kept: Array[ActTrack] = []
+		var tracks_of := act.tracks
+		for t: ActTrack in act.tracks.duplicate():
+			if t.law == "drink":
+				_drunk_from(act, t, tracks_of)
+		for tr in tracks_of:
 			# (what a member keeps of a track as it is taken - the painter its act, what is built one hand at a time: the law's
 			# own member made first where it is made when asked)
-			member_of(String(tr["law"]))
+			member_of(tr.law)
 			for m in members:
 				m.work_track_taken(act, tr)
 			var why := _resolve(tr)
 			if not why.is_empty():
-				notes.append("%s: %s" % [String(act["name"]), why])
+				notes.append("%s: %s" % [act.name, why])
 				continue
 			# ...a part's copies each worked alike - a move moves them as one, on their group's own channel
-			for cw: Variant in tr.get("_copies", []):
-				var c := tr.duplicate(true)
-				c.erase("_copies")
-				c["_wi"] = int(cw)
-				c["_ch"] = "w%d:%s" % [int(cw), String(tr["_ch"]).get_slice(":", 1)]
+			for cw in tr.copies:
+				var c := tr.copy()
+				c.copies = PackedInt32Array()
+				c.wi = cw
+				c.ch = "w%d:%s" % [cw, tr.ch.get_slice(":", 1)]
 				kept.append(c)
-			tr.erase("_copies")
+			tr.copies = PackedInt32Array()
 			kept.append(tr)
 		if kept.is_empty():
-			notes.append(Rules.say(WORDS + "fault_untracked", {"act": String(act["name"])}))
+			notes.append(Rules.say(WORDS + "fault_untracked", {"act": act.name}))
 			continue
 		# ...and what its members bring with it (a pen seen writing, the water a brush is rinsed in)
 		for m in members:
 			kept.append_array(m.work_more_tracks(act, kept.duplicate()))
-		act["tracks"] = _trips(act, kept)
+		act.tracks = _trips(act, kept)
 		acts.append(act)
 	for m in members:
 		m.work_acts_read()
@@ -3767,8 +3641,8 @@ func _take_acts(raw: Variant, beats: int) -> void:
 
 ## Where [param track]'s law acts, found on the table: its `_ch` (a channel - `w3:angle`, `t1:pose`...) - "" when
 ## found, else why not. A sprinkle has none: the physics lets its grains fall.
-func _resolve(track: Dictionary) -> String:
-	var law := String(track["law"])
+func _resolve(track: ActTrack) -> String:
+	var law := track.law
 	# (a law a member resolves itself: what is built's steps, on no channel of the work's)
 	for m in members:
 		var own: Variant = m.work_resolve(track)
@@ -3782,118 +3656,116 @@ func _resolve(track: Dictionary) -> String:
 		return unnamed
 	if law == "sprinkle":
 		# grains let fall from a point: the physics' ([WorkPhysics]), on no channel of the work's
-		if not String(track.get("thing", "")).is_empty() and _thing_named(String(track["thing"])) < 0:
-			return Rules.say(WORDS + "fault_no_thing", {"name": String(track["thing"])})
-		if not track.has("at") and String(track.get("thing", "")).is_empty():
+		if not track.thing.is_empty() and _thing_named(track.thing) < 0:
+			return Rules.say(WORDS + "fault_no_thing", {"name": track.thing})
+		if not track.has_at and track.thing.is_empty():
 			return Rules.say(WORDS + "fault_sprinkle")
 		return ""
-	var ti := _thing_named(String(track["thing"]))
+	var ti := _thing_named(track.thing)
 	if ti < 0:
-		return Rules.say(WORDS + "fault_no_thing", {"name": String(track["thing"])})
-	var part := String(track.get("part", ""))
+		return Rules.say(WORDS + "fault_no_thing", {"name": track.thing})
+	var part := track.part
 	var pose := law in ["circle", "rub", "aim", "carry", "pour", "dip", "drink", "paint", "pen", "point"] \
 		or (law == "path" and _path_moves(track))
 	if pose and part.is_empty():
 		for m in members:
-			var still := m.work_keeps_still(String((things[ti] as Dictionary)["name"]))
+			var still := m.work_keeps_still(things[ti].name)
 			if not still.is_empty():
-				return "\"%s\" %s" % [String(track["thing"]), still]
-	var state := String(track.get("state", ""))
+				return "\"%s\" %s" % [track.thing, still]
+	var state := track.state
 	if part.is_empty():
 		if not pose:
 			# a state with no part: every part of the thing that can take it
-			return Rules.say(WORDS + "fault_unnamed_part", {"law": law, "thing": String(track["thing"]),
+			return Rules.say(WORDS + "fault_unnamed_part", {"law": law, "thing": track.thing,
 				"parts": _part_names(ti)})
-		if bool((things[ti] as Dictionary)["lit"]):
-			return Rules.say(WORDS + "fault_lit", {"thing": String(track["thing"])})
-		track["_ch"] = "t%d:pose" % ti
-		track["_ti"] = ti
+		if things[ti].lit:
+			return Rules.say(WORDS + "fault_lit", {"thing": track.thing})
+		track.ch = "t%d:pose" % ti
+		track.ti = ti
 		return _resolved_by_member(track)
 	var found := _part_of(ti, part)
 	var wi := int(found["wi"])
 	var gi := int(found["gi"])
 	if wi < 0:
-		return Rules.say(WORDS + "fault_no_working_part", {"thing": String(track["thing"]), "part": part,
+		return Rules.say(WORDS + "fault_no_working_part", {"thing": track.thing, "part": part,
 			"parts": _part_names(ti)})
-	var kind := String((works[wi] as Dictionary)["kind"])
-	track["_wi"] = wi
+	var kind := works[wi].kind
+	track.wi = wi
 	if gi >= 0:
-		track["_copies"] = ((groups[gi] as Dictionary)["members"] as Array).slice(1)
-	if law == "write" and not ((works[wi] as Dictionary)["w"] as Dictionary).has("sheet"):
-		track.erase("_copies")
-		return Rules.say(WORDS + "fault_no_sheet", {"part": part, "thing": String(track["thing"])})
+		track.copies = PackedInt32Array((groups[gi].members as Array).slice(1))
+	if law == "write" and not works[wi].w.sheet.size() > 0:
+		track.copies = PackedInt32Array()
+		return Rules.say(WORDS + "fault_no_sheet", {"part": part, "thing": track.thing})
 	# A loose thing's size is its own: ground, it breaks, never shrinks with `grow` while the pestle goes round over it
-	if state == "grow" and bool(((works[wi] as Dictionary)["w"] as Dictionary).get("loose", false)):
-		track.erase("_copies")
-		return Rules.say(WORDS + "fault_loose_grow", {"part": part, "thing": String(track["thing"])})
+	if state == "grow" and works[wi].w.loose:
+		track.copies = PackedInt32Array()
+		return Rules.say(WORDS + "fault_loose_grow", {"part": part, "thing": track.thing})
 	if not state.is_empty():
-		track["_ch"] = "w%d:%s" % [wi, state]
+		track.ch = "w%d:%s" % [wi, state]
 		return ""
 	if pose:
 		if kind != "free":
-			track.erase("_copies")
-			return Rules.say(WORDS + "fault_not_free", {"part": part, "thing": String(track["thing"]), "kind": kind})
+			track.copies = PackedInt32Array()
+			return Rules.say(WORDS + "fault_not_free", {"part": part, "thing": track.thing, "kind": kind})
 		if gi >= 0:
-			track.erase("_copies")
-			track["_ch"] = "g%d:pose" % gi
-			track["_gi"] = gi
+			track.copies = PackedInt32Array()
+			track.ch = "g%d:pose" % gi
+			track.gi = gi
 		else:
-			track["_ch"] = "w%d:pose" % wi
+			track.ch = "w%d:pose" % wi
 		return _resolved_by_member(track)
 	match kind:
 		"hinge":
-			track["_ch"] = "w%d:angle" % wi
+			track.ch = "w%d:angle" % wi
 		"slide":
-			track["_ch"] = "w%d:offset" % wi
+			track.ch = "w%d:offset" % wi
 		_:
-			return Rules.say(WORDS + "fault_no_turn", {"part": part, "thing": String(track["thing"]), "law": law})
+			return Rules.say(WORDS + "fault_no_turn", {"part": part, "thing": track.thing, "law": law})
 	return ""
 
 
 ## Pose track [param track] found on what its law's member works ([method WorkMember.work_resolved]: what a paint track
 ## paints) - "" for a law no member answers.
-func _resolved_by_member(track: Dictionary) -> String:
-	var by := member_of(String(track["law"]))
+func _resolved_by_member(track: ActTrack) -> String:
+	var by := member_of(track.law)
 	return by.work_resolved(track) if by != null else ""
 
 
 ## Why what a law's names on the table ([param track]'s `around`, `at`, `to` and `press`, its `tip`'s and `grip`'s) name nothing
 ## there - "" where every one is found. A name not found is never left out by itself: the track is refused and `act` says why, so
 ## a `press` is never found while the `around` it goes round falls back to where the tool stood.
-func _names_why(track: Dictionary) -> String:
-	var law := String(track.get("law", ""))
-	var ends: Array = []
-	var keys: Array = []
+func _names_why(track: ActTrack) -> String:
+	var law := track.law
+	var named: Array = []         # [whose end, which key, the name] for each place it names by a word
+	var pressed: Array = []       # [whose end, what it presses]
 	match law:
 		"circle":
-			ends = [track]
-			keys = ["around"]
-		"rub":
-			ends = [track]
-			keys = ["at"]
+			named.append(["", "around", track.around])
+		"rub", "sprinkle":
+			named.append(["", "at", track.at])
 		"aim":
-			ends = [track.get("tip"), track.get("grip")]
-			keys = ["around", "at"]
+			for k in 2:
+				var end: PointWay = [track.tip, track.grip][k]
+				if end == null:
+					continue
+				var whose: String = ["tip", "grip"][k]
+				named.append([whose, "around", end.around])
+				named.append([whose, "at", end.at])
+				if end.has_press:
+					pressed.append([whose, end.press])
 		"carry":
-			ends = [track]
-			keys = ["to"]
-		"sprinkle":
-			ends = [track]
-			keys = ["at"]
-	for k in ends.size():
-		if not (ends[k] is Dictionary):
-			continue
-		var end: Dictionary = ends[k]
-		var whose: String = ["tip", "grip"][k] if law == "aim" else ""
-		for key: Variant in keys:
-			if end.get(key) is String:
-				var why := _place_why(String(end[key]))
-				if not why.is_empty():
-					return Rules.say(WORDS + "fault_named", {"end": whose, "key": key, "why": why})
-		if end.get("press") is String:
-			var found := _named(String(end["press"]))
-			if found.has("why"):
-				return Rules.say(WORDS + "fault_named", {"end": whose, "key": "press", "why": String(found["why"])})
+			named.append(["", "to", track.to])
+	if law in ["circle", "rub", "carry", "sprinkle"] and track.has_press:
+		pressed.append(["", track.press])
+	for n: Array in named:
+		if n[2] is String:
+			var why := _place_why(String(n[2]))
+			if not why.is_empty():
+				return Rules.say(WORDS + "fault_named", {"end": n[0], "key": n[1], "why": why})
+	for pr: Array in pressed:
+		var found := _named(String(pr[1]))
+		if found.has("why"):
+			return Rules.say(WORDS + "fault_named", {"end": pr[0], "key": "press", "why": String(found["why"])})
 	return ""
 
 
@@ -3911,8 +3783,8 @@ func _place_why(s: String) -> String:
 	var pt := s.substr(at + 1).strip_edges().to_lower()
 	var pw := int(found["wi"])
 	var names := PackedStringArray()
-	for wi: Variant in ([pw] if pw >= 0 else (things[int(found["ti"])] as Dictionary)["works"]):
-		for k: Variant in (((works[wi] as Dictionary)["w"] as Dictionary).get("points", {}) as Dictionary):
+	for wi: Variant in ([pw] if pw >= 0 else Array(things[int(found["ti"])].works)):
+		for k: Variant in (works[wi].w.points as Dictionary):
 			if String(k).to_lower() == pt:
 				return ""
 			if not names.has(String(k)):
@@ -3926,33 +3798,33 @@ func _place_why(s: String) -> String:
 ## What drink [param tr] of act [param act] takes: as much of what is in it as it says goes while it is out
 ## of sight, by a `to` on each liquid's fill, added to [param tracks], one drink after another. A stretch
 ## too short for a hand to get there and back is made long enough, if the act has a length of its own.
-func _drunk_from(act: Dictionary, tr: Dictionary, tracks: Array) -> void:
-	var w: Vector2 = tr["between"]
-	if act.get("length") is float and float(act["length"]) * (w.y - w.x) < DRINK_LEAST:
-		act["length"] = DRINK_LEAST / (w.y - w.x)
-	var ti := _thing_named(String(tr.get("thing", "")))
+func _drunk_from(act: Act, tr: ActTrack, tracks: Array[ActTrack]) -> void:
+	var w: Vector2 = tr.between
+	if act.length * (w.y - w.x) < DRINK_LEAST:
+		act.length = DRINK_LEAST / (w.y - w.x)
+	var ti := _thing_named(tr.thing)
 	if ti < 0:
 		return
 	var liquid := int(Props.MATERIALS["liquid"]["code"])
 	var found := false
-	for wv: Variant in (things[ti] as Dictionary)["works"]:
+	for wv: Variant in things[ti].works:
 		var wi := int(wv)
-		var w_d: Dictionary = (works[wi] as Dictionary)["w"]
+		var w_d := works[wi].w
 		var is_liquid := false
-		for m: Variant in (works[wi] as Dictionary)["mats"]:
+		for m: Variant in works[wi].mats:
 			var kd: Variant = (m as ShaderMaterial).get_shader_parameter("kind")
 			if kd != null and int(kd) == liquid:
 				is_liquid = true
-		if not is_liquid or String(w_d.get("name", "")).is_empty():
+		if not is_liquid or w_d.name.is_empty():
 			continue
 		found = true
-		var now: float = float(_drunk.get(wi, float((w_d.get("start", {}) as Dictionary).get("fill", 1.0))))
-		_drunk[wi] = now * (1.0 - float(tr["sip"]))
-		tracks.append({"thing": tr["thing"], "part": String(w_d["name"]), "law": "to", "state": "fill",
+		var now: float = float(_drunk.get(wi, float(w_d.start.get("fill", 1.0))))
+		_drunk[wi] = now * (1.0 - tr.sip)
+		tracks.append(ActTrack.of({"thing": tr.thing, "part": w_d.name, "law": "to", "state": "fill",
 			"value": float(_drunk[wi]), "ease": "both",
-			"between": Vector2(lerpf(w.x, w.y, DRINK_UP + 0.03), lerpf(w.x, w.y, 1.0 - DRINK_UP - 0.03))})
+			"between": Vector2(lerpf(w.x, w.y, DRINK_UP + 0.03), lerpf(w.x, w.y, 1.0 - DRINK_UP - 0.03))}))
 	if not found:
-		notes.append(Rules.say(WORDS + "fault_no_liquid", {"act": String(act["name"]), "thing": String(tr.get("thing", ""))}))
+		notes.append(Rules.say(WORDS + "fault_no_liquid", {"act": act.name, "thing": tr.thing}))
 
 
 ## The acts taken: what the format's own answers for them.
@@ -4035,9 +3907,14 @@ func take(t: Dictionary, b: Dictionary, node: Node3D, shades: Array = []) -> voi
 	for sh: Variant in shades:
 		if sh is Node3D:
 			held.append({"node": sh, "at": (sh as Node3D).position, "xf": (sh as Node3D).transform})
-	var entry := {"name": String(t.get("name", "")), "node": node, "rest": node.transform, "works": [],
-		"lit": not (b.get("wicks", []) as Array).is_empty(), "box": b.get("size", AABB()), "mesh": null,
-		"meshes": b.get("meshes", []), "shades": held}
+	var entry := WorkThing.new()
+	entry.name = String(t.get("name", ""))
+	entry.node = node
+	entry.rest = node.transform
+	entry.lit = not (b.get("wicks", []) as Array).is_empty()
+	entry.box = b.get("size", AABB())
+	entry.meshes = b.get("meshes", [])
+	entry.shades = held
 	for m: Variant in b.get("meshes", []):
 		var mat := (m as MeshInstance3D).material_override as ShaderMaterial if m is MeshInstance3D else null
 		var kd: Variant = mat.get_shader_parameter("kind") if mat != null else null
@@ -4057,12 +3934,19 @@ func take(t: Dictionary, b: Dictionary, node: Node3D, shades: Array = []) -> voi
 		if not mats.is_empty() and (mats[0] as ShaderMaterial).get_shader_parameter("color") is Color:
 			color = (mats[0] as ShaderMaterial).get_shader_parameter("color")
 		var wi := works.size()
-		works.append({"thing": ti, "name": String(w.get("name", "")), "node": node_w, "w": w,
-			"kind": String((w.get("joint", {}) as Dictionary).get("kind", "")), "mats": mats, "color": color})
-		(entry["works"] as Array).append(wi)
+		var piece := WorkPiece.new()
+		piece.thing = ti
+		piece.w = PartWork.of(w)
+		piece.name = piece.w.name
+		piece.node = node_w
+		piece.kind = piece.w.joint
+		piece.mats = mats
+		piece.color = color
+		works.append(piece)
+		entry.works.append(wi)
 	var by_name := {}
-	for wi: Variant in entry["works"]:
-		var nm := String((works[wi] as Dictionary)["name"]).to_lower()
+	for wi in entry.works:
+		var nm := works[wi].name.to_lower()
 		if not nm.is_empty():
 			if not by_name.has(nm):
 				by_name[nm] = []
@@ -4072,8 +3956,11 @@ func take(t: Dictionary, b: Dictionary, node: Node3D, shades: Array = []) -> voi
 		if same.size() > 1:
 			for wi: Variant in same:
 				_group_of[wi] = groups.size()
-			groups.append({"thing": ti, "name": String((works[same[0]] as Dictionary)["name"]), "members": same,
-				"middle": Vector3.ZERO})
+			var g := WorkGroup.new()
+			g.thing = ti
+			g.name = works[int(same[0])].name
+			g.members = PackedInt32Array(same)
+			groups.append(g)
 	things.append(entry)
 	_forget_views()
 	_took_own(ti, t, b, node, first)
@@ -4095,9 +3982,9 @@ func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 		m.work_acts_taken()
 	# What each part is before anything acts on it, and what it follows all the time
 	for wi in works.size():
-		var wk: Dictionary = works[wi]
-		var w: Dictionary = wk["w"]
-		var start: Dictionary = w.get("start", {})
+		var wk := works[wi]
+		var w := wk.w
+		var start := w.start
 		_rest["w%d:fill" % wi] = float(start.get("fill", 1.0))
 		_rest["w%d:grow" % wi] = float(start.get("grow", 1.0))
 		_rest["w%d:shown" % wi] = float(start.get("shown", 1.0))
@@ -4107,9 +3994,10 @@ func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 		_rest["w%d:written" % wi] = 0.0
 		_rest["w%d:angle" % wi] = 0.0
 		_rest["w%d:offset" % wi] = 0.0
-		_rest["w%d:tint" % wi] = Color.html(String(start["tint"])) if start.has("tint") else wk["color"]
-		for law: Variant in w.get("runs", []):
-			var ch := _run_channel(wi, law as Dictionary)
+		_rest["w%d:tint" % wi] = Color.html(String(start["tint"])) if start.has("tint") else wk.color
+		for run in w.runs:
+			var law := run.copy()
+			var ch := _run_channel(wi, law)
 			if ch.is_empty():
 				continue
 			if not _runs_of.has(ch):
@@ -4122,17 +4010,17 @@ func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 	# Each thing's body, what a loose part of it is in when it is in it: the thing without its loose parts
 	# - a mortar's bowl, not the corner its pestle lies in
 	for ti in things.size():
-		(things[ti] as Dictionary)["body"] = _body_of(ti)
+		things[ti].body = _body_of(ti)
 	# What a tool goes into: a part that changes from its start, or a liquid, or what is loose - the set's own, kept apart from
 	# what the acts add ([method _fit_acts]), so the acts can be bound again ([method rebind])
 	_soft_table = {}
 	for wi in works.size():
-		var start: Dictionary = ((works[wi] as Dictionary)["w"] as Dictionary).get("start", {})
+		var start := works[wi].w.start
 		# ...and what is loose: a tool pushes it about, never passes through it 
 		if start.has("fill") or start.has("grow") or start.has("shown") \
-			or bool(((works[wi] as Dictionary)["w"] as Dictionary).get("loose", false)):
+			or works[wi].w.loose:
 			_soft_table[wi] = true
-		for m: Variant in (works[wi] as Dictionary)["mats"]:
+		for m: Variant in works[wi].mats:
 			var kd: Variant = (m as ShaderMaterial).get_shader_parameter("kind")
 			if kd != null and int(kd) == 13:
 				_soft_table[wi] = true
@@ -4144,18 +4032,18 @@ func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 	for ti in things.size():
 		_rest["t%d:pose" % ti] = _world_rest_thing(ti)
 	for wi in works.size():
-		_rest["w%d:pose" % wi] = _world_of((works[wi] as Dictionary)["node"])
+		_rest["w%d:pose" % wi] = _world_of(works[wi].node)
 	# A part's copies moved as one, from where the first stands, about the middle of them all
 	for gi in groups.size():
-		var g: Dictionary = groups[gi]
-		var x0 := _world_of((works[int((g["members"] as Array)[0])] as Dictionary)["node"])
+		var g := groups[gi]
+		var x0 := _world_of(works[g.members[0]].node)
 		_rest["g%d:pose" % gi] = x0
 		var box := AABB()
-		for k in (g["members"] as Array).size():
-			var wk: Dictionary = works[int((g["members"] as Array)[k])]
-			var b: AABB = (x0.affine_inverse() * _world_of(wk["node"])) * ((wk["w"] as Dictionary).get("box", AABB()) as AABB)
+		for k in g.members.size():
+			var wk := works[g.members[k]]
+			var b: AABB = (x0.affine_inverse() * _world_of(wk.node)) * (wk.w.box as AABB)
 			box = b if k == 0 else box.merge(b)
-		g["middle"] = box.get_center()
+		g.middle = box.get_center()
 	_cues_own()
 	for m in members:
 		m.work_cues()
@@ -4163,13 +4051,13 @@ func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 	# Ready for the solver's own thread: each thing's place as it stood, its surface, which part is in which - nothing it reads
 	# may need a node
 	for ti in things.size():
-		(things[ti] as Dictionary)["rest_world"] = _world_rest_thing(ti)
+		things[ti].rest_world = _world_rest_thing(ti)
 	_forget_views()
 	var of_node := {}
 	for wi in works.size():
-		of_node[(works[wi] as Dictionary)["node"]] = wi
+		of_node[works[wi].node] = wi
 	for wi in works.size():
-		var n: Node = ((works[wi] as Dictionary)["node"] as Node).get_parent()
+		var n: Node = (works[wi].node as Node).get_parent()
 		while n != null and not of_node.has(n):
 			n = n.get_parent()
 		_parent_work[wi] = int(of_node[n]) if n != null else -1
@@ -4219,44 +4107,42 @@ func rebind(raw: Variant, beats: int) -> void:
 func _fit_acts() -> void:
 	_clear_plan_caches()
 	# A part that runs is not turned again by an act: a turn on it would run it twice as fast
-	for a: Variant in acts:
-		var kept: Array = []
-		for t: Variant in a["tracks"]:
-			var tr: Dictionary = t
-			if String(tr["law"]) in ["turn", "clock"] and _runs_of.has(String(tr.get("_ch", ""))):
-				notes.append(Rules.say(WORDS + "fault_runs", {"act": String(a["name"]), "part": _part_label(int(tr["_wi"])),
-					"law": String(tr["law"])}))
+	var left: Array[Act] = []
+	for a: Act in acts:
+		var kept: Array[ActTrack] = []
+		for tr in a.tracks:
+			if tr.law in ["turn", "clock"] and _runs_of.has(tr.ch):
+				notes.append(Rules.say(WORDS + "fault_runs", {"act": a.name, "part": _part_label(tr.wi), "law": tr.law}))
 				continue
 			kept.append(tr)
-		a["tracks"] = kept
-	acts = acts.filter(func(a: Dictionary) -> bool: return not (a["tracks"] as Array).is_empty())
+		a.tracks = kept
+		if not kept.is_empty():
+			left.append(a)
+	acts = left
 	# Each move its own hand ([Hands]). Equal animation data is not a physical attachment: two jars can take the same path
 	# independently. A seated cork rides its jar through the solver's seat constraint, not a second kinematic weld.
-	for a: Variant in acts:
-		var tracks: Array = a["tracks"]
-		for k in tracks.size():
-			var tr: Dictionary = tracks[k]
-			var hs := hash([seed, String(a["name"]), k])
-			tr["_hand"] = hs
-			for end: Variant in ["tip", "grip"]:
-				if tr.get(end) is Dictionary:
-					(tr[end] as Dictionary)["_hand"] = hs
+	for a: Act in acts:
+		for k in a.tracks.size():
+			var tr := a.tracks[k]
+			var hs := hash([seed, a.name, k])
+			tr.keep_hand(hs)
+			for end: PointWay in [tr.tip, tr.grip]:
+				if end != null:
+					end.keep_hand(hs)
 	# What the work moves, from every act, scheduled or not: a loose part an act will pick up lies where it
 	# was put until then - a live reading places an act only as its words are heard, so a part riding its
 	# thing until then would jump back to its corner; a hinge turned or a slide slid moves its part too ([method _still])
-	for a: Variant in acts:
-		for t: Variant in a["tracks"]:
-			var ch := String((t as Dictionary).get("_ch", ""))
-			if ch.get_slice(":", 1) in ["pose", "angle", "offset"]:
-				_moved[ch] = true
+	for a: Act in acts:
+		for t in a.tracks:
+			if t.ch.get_slice(":", 1) in ["pose", "angle", "offset"]:
+				_moved[t.ch] = true
 	# What a tool goes into: the set's own ([member _soft_table]) and a part an act makes change - fills, grows, comes and goes (a
 	# heap of herbs ground down): a pestle pressed into it goes into it, never through it
 	_soft = _soft_table.duplicate()
-	for a: Variant in acts:
-		for t: Variant in a["tracks"]:
-			var tr: Dictionary = t
-			if String(tr.get("_ch", "")).get_slice(":", 1) in ["fill", "grow", "shown"]:
-				_soft[int(tr["_wi"])] = true
+	for a: Act in acts:
+		for tr in a.tracks:
+			if tr.ch.get_slice(":", 1) in ["fill", "grow", "shown"]:
+				_soft[tr.wi] = true
 
 
 # --- recorded motion ------------------------------------------------------------------------------------------------------------
@@ -4518,39 +4404,35 @@ func parts_report() -> String:
 		lines.append(Rules.say(WORDS + "spot", {"x": "%.0f" % ((spot_at.x - set_origin.x) * 100.0),
 			"z": "%.0f" % ((spot_at.z - set_origin.z) * 100.0), "spot": String(Motions.SPOTS["work"])}))
 	for ti in things.size():
-		var th: Dictionary = things[ti]
-		var box: AABB = _world_rest_thing(ti) * (th["box"] as AABB)
+		var th := things[ti]
+		var box: AABB = _world_rest_thing(ti) * (th.box as AABB)
 		var mid := box.get_center()
-		lines.append(Rules.say(WORDS + "thing", {"thing": String(th["name"]), "x": "%.0f" % ((mid.x - set_origin.x) * 100.0),
+		lines.append(Rules.say(WORDS + "thing", {"thing": String(th.name), "x": "%.0f" % ((mid.x - set_origin.x) * 100.0),
 			"z": "%.0f" % ((mid.z - set_origin.z) * 100.0), "w": "%.0f" % (box.size.x * 100.0),
-			"h": "%.0f" % (box.size.y * 100.0), "d": "%.0f" % (box.size.z * 100.0), "lit": bool(th["lit"])}))
+			"h": "%.0f" % (box.size.y * 100.0), "d": "%.0f" % (box.size.z * 100.0), "lit": th.lit}))
 		if not _grippable(ti):
 			lines.append(Rules.say(WORDS + "collection"))
-		for wi: Variant in th["works"]:
+		for wi: Variant in th.works:
 			var gi := int(_group_of.get(wi, -1))
-			var members: Array = (groups[gi] as Dictionary)["members"] if gi >= 0 else []
+			var members := groups[gi].members if gi >= 0 else PackedInt32Array()
 			if gi >= 0 and int(members[0]) != int(wi):
 				continue
-			var wk: Dictionary = works[wi]
-			var w: Dictionary = wk["w"]
+			var wk := works[wi]
+			var w := wk.w
 			var bits := PackedStringArray()
 			# A part with copies: worked as one by its name, a copy alone by its number - each where it is now
 			if gi >= 0:
-				var nm0 := String(wk["name"])
+				var nm0 := wk.name
 				var at := PackedStringArray()
 				for k in mini(members.size(), 8):
-					var mk: Dictionary = works[int(members[k])]
-					var c := _work_world(int(members[k]), NAN) \
-						* (((mk["w"] as Dictionary).get("box", AABB()) as AABB).get_center())
+					var c := _work_world(members[k], NAN) * works[members[k]].w.box.get_center()
 					at.append("%d [%.1f, %.1f, %.1f]"
 						% [k + 1, (c.x - set_origin.x) * 100.0, c.y * 100.0, (c.z - set_origin.z) * 100.0])
 				bits.append(Rules.say(WORDS + "part_copies", {"n": members.size(), "name": nm0, "at": ", ".join(at),
 					"more": members.size() > 8}))
-			if not String(wk["kind"]).is_empty():
-				var jt: Dictionary = w["joint"]
-				bits.append(Rules.say(WORDS + "part_joint", {"kind": String(wk["kind"]),
-					"range": str(jt["range"]) if jt.has("range") else ""}))
-			var pts: Dictionary = w.get("points", {})
+			if not wk.kind.is_empty():
+				bits.append(Rules.say(WORDS + "part_joint", {"kind": wk.kind, "range": str(w.range) if w.has_range else ""}))
+			var pts := w.points
 			if not pts.is_empty():
 				var names := PackedStringArray()
 				for k: Variant in pts:
@@ -4558,34 +4440,34 @@ func parts_report() -> String:
 					names.append("%s [%.1f, %.1f, %.1f]"
 						% [String(k), (pw.x - set_origin.x) * 100.0, pw.y * 100.0, (pw.z - set_origin.z) * 100.0])
 				bits.append(Rules.say(WORDS + "part_points", {"copies": gi >= 0, "points": ", ".join(names)}))
-			if w.has("start"):
-				bits.append(Rules.say(WORDS + "part_starts", {"start": JSON.stringify(w["start"])}))
-			if w.has("runs"):
-				bits.append(Rules.say(WORDS + "part_runs", {"laws": ", ".join(PackedStringArray((w["runs"] as Array).map(
-					func(l: Dictionary) -> String: return String(l["law"]))))}))
-			if w.has("emits"):
-				bits.append(Rules.say(WORDS + "part_emits", {"kind": String((w["emits"] as Dictionary)["kind"])}))
-				var cold := Motions.steam_stops_at(w["emits"], maxf((w["box"] as AABB).size.x, (w["box"] as AABB).size.z))
+			if not w.start.is_empty():
+				bits.append(Rules.say(WORDS + "part_starts", {"start": JSON.stringify(w.start)}))
+			if not w.runs.is_empty():
+				bits.append(Rules.say(WORDS + "part_runs", {"laws": ", ".join(PackedStringArray(w.runs.map(
+					func(l: ActTrack) -> String: return l.law)))}))
+			if not w.emits.is_empty():
+				bits.append(Rules.say(WORDS + "part_emits", {"kind": String(w.emits["kind"])}))
+				var cold := Motions.steam_stops_at(w.emits, maxf(w.box.size.x, w.box.size.z))
 				if not is_inf(cold):
 					bits.append(Rules.say(WORDS + "part_cold", {"minutes": roundi(cold / 60.0)}))
-			if w.has("sheet"):
+			if not w.sheet.is_empty():
 				bits.append(Rules.say(WORDS + "part_sheet"))
-			if bool(w.get("edge", false)):
+			if w.edge:
 				bits.append(Rules.say(WORDS + "part_blade"))
 			# ...what its members make of it (a blade cuts it, a pressing tool breaks it)
 			# (the work's own members: `members` here is the part's copies)
 			for m in self.members:
 				bits.append_array(m.work_part_said(int(wi)))
 			# On its side as built: a stopper laid down in its tray would otherwise go into its vial's mouth sideways
-			if String(wk["kind"]) == "free" and _rest.has("w%d:pose" % wi) \
+			if String(wk.kind) == "free" and _rest.has("w%d:pose" % wi) \
 					and (_rest["w%d:pose" % wi] as Transform3D).basis.y.normalized().angle_to(Vector3.UP) > deg_to_rad(45.0):
 				# a carry's `turn` is from as it was built: the one that brings its own up to the world's
 				var up := Basis(Quaternion((_rest["w%d:pose" % wi] as Transform3D).basis.y.normalized(),
 					Vector3.UP)).get_euler() * (180.0 / PI)
 				bits.append(Rules.say(WORDS + "part_side", {"x": "%.0f" % up.x, "y": "%.0f" % up.y, "z": "%.0f" % up.z}))
-			if bool(w.get("loose", false)):
+			if w.loose:
 				bits.insert(0, Rules.say(WORDS + "part_loose"))
-			lines.append(Rules.say(WORDS + "part", {"name": String(wk["name"]), "bits": "; ".join(bits)}))
+			lines.append(Rules.say(WORDS + "part", {"name": String(wk.name), "bits": "; ".join(bits)}))
 		# ...and what is in it, as its members have it (the physics: what is in it)
 		for m in self.members:
 			for c in m.work_thing_said(ti):
@@ -4608,44 +4490,44 @@ func check(name: String) -> Dictionary:
 	var span: Array = times[name]
 	var t0 := float(span[0])
 	var t1 := float(span[1])
-	var act: Dictionary = {}
-	for a: Variant in acts:
-		if String((a as Dictionary)["name"]) == name:
+	var act: Act = null
+	for a: Act in acts:
+		if a.name == name:
 			act = a
 	# What moves in it, and the meshes that do not - a part's copies moved as one together
 	var movers: Array = []          # [{nodes, label}]
-	for tr: Variant in act["tracks"]:
-		var ch := String((tr as Dictionary).get("_ch", ""))
+	for tr in act.tracks:
+		var ch := tr.ch
 		if not ch.ends_with(":pose"):
 			continue
 		if ch.begins_with("t"):
-			var ti := int((tr as Dictionary)["_ti"])
-			movers.append({"nodes": [(things[ti] as Dictionary)["node"]], "label": String((things[ti] as Dictionary)["name"]),
+			var ti := tr.ti
+			movers.append({"nodes": [things[ti].node], "label": things[ti].name,
 				"rest": _world_rest_thing(ti),
-				"slot": _world_rest_thing(ti) * ((things[ti] as Dictionary)["box"] as AABB)})
+				"slot": _world_rest_thing(ti) * things[ti].box})
 			continue
-		var wi := int((tr as Dictionary)["_wi"])
-		var of := String((things[(works[wi] as Dictionary)["thing"]] as Dictionary)["name"])
+		var wi := tr.wi
+		var of := things[works[wi].thing].name
 		if ch.begins_with("g"):
-			var g: Dictionary = groups[int((tr as Dictionary)["_gi"])]
-			var nodes: Array = (g["members"] as Array).map(func(m: int) -> Node3D: return (works[m] as Dictionary)["node"])
+			var g := groups[tr.gi]
+			var nodes: Array = Array(g.members).map(func(m: int) -> Node3D: return works[m].node)
 			var slot := AABB()
-			for k in (g["members"] as Array).size():
-				var mk := int((g["members"] as Array)[k])
+			for k in g.members.size():
+				var mk := g.members[k]
 				var b: AABB = (_rest["w%d:pose" % mk] as Transform3D) \
-					* (((works[mk] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)
+					* works[mk].w.box
 				slot = b if k == 0 else slot.merge(b)
 			movers.append({"nodes": nodes, "label": Rules.say(WORDS + "mover_copies",
-				{"label": "%s's %s" % [of, String(g["name"])], "n": nodes.size()}),
-				"rest": _rest["w%d:pose" % int((g["members"] as Array)[0])], "slot": slot})
+				{"label": "%s's %s" % [of, g.name], "n": nodes.size()}),
+				"rest": _rest["w%d:pose" % g.members[0]], "slot": slot})
 		else:
-			movers.append({"nodes": [(works[wi] as Dictionary)["node"]], "label": "%s's %s" % [of, _part_label(wi)],
+			movers.append({"nodes": [works[wi].node], "label": "%s's %s" % [of, _part_label(wi)],
 				"rest": _rest["w%d:pose" % wi],
 				"slot": (_rest["w%d:pose" % wi] as Transform3D)
-					* (((works[wi] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)})
+					* works[wi].w.box})
 	var lines := PackedStringArray()
-	lines.append(Rules.say(WORDS + "runs", {"name": name, "beat": String(act["beat"]), "secs": "%.1f" % (t1 - t0),
-		"under": bool(act["under"])}))
+	lines.append(Rules.say(WORDS + "runs", {"name": name, "beat": act.beat, "secs": "%.1f" % (t1 - t0),
+		"under": act.under}))
 	# ...what its members say of it first (what it paints, and what no act paints yet), and after (what was done with it: what
 	# its pours did)
 	for m in members:
@@ -4670,9 +4552,9 @@ func check(name: String) -> Dictionary:
 	var faces := PackedVector3Array()
 	var by_thing: Array = []     # each thing's faces, as they stand: a painting tool's own `still` leaves out what it goes into
 	tick(t0)
-	for th: Variant in things:
+	for th in things:
 		var tf := PackedVector3Array()
-		for m: Variant in (th as Dictionary)["meshes"]:
+		for m: Variant in th.meshes:
 			var mi := m as MeshInstance3D
 			if mi == null or mi.mesh == null:
 				continue
@@ -4701,9 +4583,9 @@ func check(name: String) -> Dictionary:
 		var apart: Array = []
 		for n: Variant in mv["nodes"]:
 			for wj in works.size():
-				var wn: Node = (works[wj] as Dictionary)["node"]
-				if wn != n and (n as Node).is_ancestor_of(wn) and (String((works[wj] as Dictionary)["kind"]) == "free" \
-						or bool(((works[wj] as Dictionary)["w"] as Dictionary).get("loose", false))):
+				var wn: Node = works[wj].node
+				if wn != n and (n as Node).is_ancestor_of(wn) and (works[wj].kind == "free" \
+						or works[wj].w.loose):
 					apart.append(wn)
 		for n: Variant in mv["nodes"]:
 			if n is MeshInstance3D:
@@ -4815,22 +4697,21 @@ func _through_ground(p: Vector3) -> bool:
 ## The things a mover [param mv] of [param act] is pressed onto (a law's `press`, its tip's or its grip's): `{tis: their
 ## numbers, own: the mover's own works, free: those it meets at any depth, parts: thing -> the parts of it named ("thing/part"),
 ## where only those are met}` - none pressed, empty.
-func _pressed_by(act: Dictionary, mv: Dictionary) -> Dictionary:
+func _pressed_by(act: Act, mv: Dictionary) -> Dictionary:
 	var tis: Array = []
 	var own: Array = []
 	var free: Array = []
 	var parts := {}
 	var whole := {}
-	for t: Variant in act["tracks"]:
-		var tr: Dictionary = t
-		if not String(tr.get("_ch", "")).ends_with(":pose") or not tr.has("_wi"):
+	for tr in act.tracks:
+		if not tr.poses() or tr.wi < 0:
 			continue
-		if not (mv["nodes"] as Array).has((works[int(tr["_wi"])] as Dictionary)["node"]):
+		if not (mv["nodes"] as Array).has(works[tr.wi].node):
 			continue
-		own.append(int(tr["_wi"]))
-		for end: Variant in [tr, tr.get("tip", {}), tr.get("grip", {})]:
-			if end is Dictionary and (end as Dictionary).has("press"):
-				var found := _named(String((end as Dictionary)["press"]))
+		own.append(tr.wi)
+		for end: PointWay in [tr, tr.tip, tr.grip]:
+			if end != null and end.has_press:
+				var found := _named(end.press)
 				if found.has("why"):
 					continue
 				var ti := int(found["ti"])
@@ -4863,21 +4744,21 @@ func _pressed_into(pressed: Dictionary, p: Vector3, t: float) -> bool:
 	if _solids_ref.is_empty():
 		return false
 	var parts: Dictionary = pressed.get("parts", {})
-	for sd: Variant in _solids_ref:
-		var d: Dictionary = sd
-		if not (pressed["tis"] as Array).has(int(d["thing"])) or (pressed["own"] as Array).has(int(d["wi"])) \
-			or not d.has("field"):
+	for sd in _solids_ref:
+		var d := sd
+		if not (pressed["tis"] as Array).has(int(d.thing)) or (pressed["own"] as Array).has(int(d.wi)) \
+			or not (d.field != null):
 			continue
 		# ...of a thing pressed by a part of it, that part alone
-		if parts.has(int(d["thing"])) and not (pressed.get("free", []) as Array).has(int(d["thing"])) \
-				and not (parts[int(d["thing"])] as Array).any(func(pw: int) -> bool: return _of_part(int(d["wi"]), pw)):
+		if parts.has(int(d.thing)) and not (pressed.get("free", []) as Array).has(int(d.thing)) \
+				and not (parts[int(d.thing)] as Array).any(func(pw: int) -> bool: return _of_part(int(d.wi), pw)):
 			continue
-		var pose: Transform3D = (_thing_world(int(d["oi"]), t) if String(d["owner"]) == "t" else _work_world(int(d["oi"]), t)) \
-			* (d["local"] as Transform3D)
-		if not (pose * (d["box"] as AABB)).grow(PRESS_INTO).has_point(p):
+		var pose: Transform3D = (_thing_world(int(d.oi), t) if String(d.owner) == "t" else _work_world(int(d.oi), t)) \
+			* (d.local as Transform3D)
+		if not (pose * (d.box as AABB)).grow(PRESS_INTO).has_point(p):
 			continue
-		var f := (d["field"] as ShapeField).sample(pose.affine_inverse() * p).x
-		if f < 0.0 and (f > -PRESS_INTO or (pressed.get("free", []) as Array).has(int(d["thing"]))):
+		var f := (d.field as ShapeField).sample(pose.affine_inverse() * p).x
+		if f < 0.0 and (f > -PRESS_INTO or (pressed.get("free", []) as Array).has(int(d.thing))):
 			return true
 	return false
 
@@ -4896,7 +4777,7 @@ func _aloft(ch: String, x: Transform3D, T: float) -> bool:
 		own_t = idx
 	elif ch.begins_with("w"):
 		own_w = idx
-		if bool(((works[idx] as Dictionary)["w"] as Dictionary).get("loose", false)):
+		if works[idx].w.loose:
 			return false
 	else:
 		return false
@@ -4905,14 +4786,14 @@ func _aloft(ch: String, x: Transform3D, T: float) -> bool:
 	var moved := x * rest.affine_inverse()
 	var pts: Array = []
 	var span := AABB()
-	for sd: Variant in _solids_ref:
-		var d: Dictionary = sd
-		if not d.has("field") or not (int(d["thing"]) == own_t or (own_w >= 0 and _within(int(d["wi"]), own_w) == 1)):
+	for sd in _solids_ref:
+		var d := sd
+		if not (d.field != null) or not (int(d.thing) == own_t or (own_w >= 0 and _within(int(d.wi), own_w) == 1)):
 			continue
 		var pose: Transform3D = moved \
-			* (_thing_world(int(d["oi"]), NAN) if String(d["owner"]) == "t" else _work_world(int(d["oi"]), NAN)) \
-			* (d["local"] as Transform3D)
-		for q in (d["field"] as ShapeField).surface_points():
+			* (_thing_world(int(d.oi), NAN) if String(d.owner) == "t" else _work_world(int(d.oi), NAN)) \
+			* (d.local as Transform3D)
+		for q in (d.field as ShapeField).surface_points():
 			var p := pose * (q as Vector3)
 			if p.y < TOUCHING:
 				return false
@@ -4920,17 +4801,17 @@ func _aloft(ch: String, x: Transform3D, T: float) -> bool:
 			pts.append(p)
 	if pts.is_empty():
 		return false
-	for sd: Variant in _solids_ref:
-		var d: Dictionary = sd
-		if int(d["thing"]) == own_t or (own_w >= 0 and _within(int(d["wi"]), own_w) != 0) or not d.has("field"):
+	for sd in _solids_ref:
+		var d := sd
+		if int(d.thing) == own_t or (own_w >= 0 and _within(int(d.wi), own_w) != 0) or not (d.field != null):
 			continue
-		var pose: Transform3D = (_thing_world(int(d["oi"]), T) if String(d["owner"]) == "t" else _work_world(int(d["oi"]), T)) \
-			* (d["local"] as Transform3D)
-		if not (pose * (d["box"] as AABB)).grow(TOUCHING).intersects(span):
+		var pose: Transform3D = (_thing_world(int(d.oi), T) if String(d.owner) == "t" else _work_world(int(d.oi), T)) \
+			* (d.local as Transform3D)
+		if not (pose * (d.box as AABB)).grow(TOUCHING).intersects(span):
 			continue
 		var inv := pose.affine_inverse()
 		for p: Variant in pts:
-			if (d["field"] as ShapeField).sample(inv * (p as Vector3)).x < TOUCHING:
+			if (d.field as ShapeField).sample(inv * (p as Vector3)).x < TOUCHING:
 				return false
 	return true
 
@@ -4962,7 +4843,7 @@ func _mouth_at(into: String, T: float) -> Mouth:
 	if wi < 0:
 		var low := name.to_lower()
 		for k in works.size():
-			if _part_label(k).to_lower() == low or String((works[k] as Dictionary)["name"]).to_lower() == low:
+			if _part_label(k).to_lower() == low or works[k].name.to_lower() == low:
 				wi = k
 				break
 	if wi < 0:
@@ -4975,15 +4856,15 @@ func _mouth_at(into: String, T: float) -> Mouth:
 	# ...its inside's rim where it is now: of the part, or of the thing's biggest inside
 	var best := -1.0
 	var out: Mouth = null
-	for L: Variant in _liquids_ref:
-		var sd: Dictionary = _solids_ref[int((L as Dictionary)["solid"])]
-		var mine := _within(int(sd["wi"]), wi) == 1 if wi >= 0 else int(sd["thing"]) == ti
-		if not mine or float((L as Dictionary)["full_v"]) <= best:
+	for L in _liquids_ref:
+		var sd := _solids_ref[int(L.solid)]
+		var mine := _within(int(sd.wi), wi) == 1 if wi >= 0 else int(sd.thing) == ti
+		if not mine or float(L.full_v) <= best:
 			continue
-		best = float((L as Dictionary)["full_v"])
-		var vs: Vessel = (L as Dictionary)["vessel"]
-		var xf: Transform3D = (_thing_world(int(sd["oi"]), T) if String(sd["owner"]) == "t" else _work_world(int(sd["oi"]), T)) \
-			* (sd["local"] as Transform3D)
+		best = float(L.full_v)
+		var vs: Vessel = L.vessel
+		var xf: Transform3D = (_thing_world(int(sd.oi), T) if String(sd.owner) == "t" else _work_world(int(sd.oi), T)) \
+			* (sd.local as Transform3D)
 		var mid := Vector3.ZERO
 		var top := -INF
 		for q in vs.rim:
@@ -4996,8 +4877,8 @@ func _mouth_at(into: String, T: float) -> Mouth:
 			rad = maxf(rad, Vector2((xf * q).x - mid.x, (xf * q).z - mid.z).length())
 		out = Mouth.new(Vector3(mid.x, top, mid.z), rad)
 	if out == null:
-		var p := place_of((String((things[ti] as Dictionary)["name"]) if ti >= 0
-			else String((things[int((works[wi] as Dictionary)["thing"])] as Dictionary)["name"])) + ".top", Vector3.INF, T)
+		var p := place_of((things[ti].name if ti >= 0
+			else things[works[wi].thing].name) + ".top", Vector3.INF, T)
 		return Mouth.new(p, 0.01) if p != Vector3.INF else null
 	return out
 
@@ -5010,24 +4891,24 @@ func _mouth_at(into: String, T: float) -> Mouth:
 ## it posed: the shade follows the pose, never the other way. Test: tests/world/sheet_shade_check.gd.
 func _tick_shades() -> void:
 	for ti in things.size():
-		var th: Dictionary = things[ti]
-		var shades: Array = th["shades"]
+		var th := things[ti]
+		var shades: Array = th.shades
 		if shades.is_empty():
 			continue
 		var rest := _world_rest_thing(ti)
-		var now := _world_of(th["node"])
-		var box: AABB = th["box"]
+		var now := _world_of(th.node)
+		var box: AABB = th.box
 		var area := maxf(box.size.x * box.size.z, 1e-8)
 		var probe := box.get_center()
 		# A free part that is most of the thing carries the shade as the thing would
-		for wi: Variant in th["works"]:
-			var wk: Dictionary = works[wi]
-			if String(wk["kind"]) != "free" or not _part_moves(int(wi)):
+		for wi: Variant in th.works:
+			var wk := works[wi]
+			if String(wk.kind) != "free" or not _part_moves(int(wi)):
 				continue
-			var wb: AABB = (wk["w"] as Dictionary)["box"]
+			var wb: AABB = wk.w.box
 			if wb.size.x * wb.size.z >= area * SHADE_SHARE and wb.size.y >= box.size.y * SHADE_SHARE:
-				now = _world_of(wk["node"])
-				rest = _parent_world(wk["node"])
+				now = _world_of(wk.node)
+				rest = _parent_world(wk.node)
 				probe = wb.get_center()
 		var p0 := rest * Vector3(probe.x, box.position.y, probe.z)
 		var p1 := now * Vector3(probe.x, box.position.y, probe.z)
@@ -5055,7 +4936,7 @@ func boiling(t: float) -> Array:
 		var b := float(value(ch, t))
 		if b <= BOIL_HEARD:
 			continue
-		var box: AABB = ((works[wi] as Dictionary)["w"] as Dictionary).get("box", AABB())
+		var box: AABB = works[wi].w.box
 		var top := _work_world(wi, t) * Vector3(box.get_center().x, box.end.y, box.get_center().z)
 		out.append({"wi": wi, "boil": b, "at": top, "size": maxf(box.size.x, box.size.z)})
 	return out

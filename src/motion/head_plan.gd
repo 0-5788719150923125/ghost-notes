@@ -55,8 +55,8 @@ const PHRASE_FIELDS := {
 ## How gently it is performed, each 1 as the show's own ([method feel_of]): `reach` (how far a move goes from home), `turns` (how
 ## far the head turns, tips and leans), `pace` (how often it moves: each phrase lasts 1 / pace as long) and `sway` (how much a
 ## held head drifts, breathes and wavers between moves: 0 still). A feel may also carry `home` (where it rests, [method feel_of]),
-## `reach` rows' source `hands` ([method feel_of]), `near` (`[[t0, t1, most], ...]`: from t0 to t1 s the mouth within `most` m
-## of the capsule, [method reach_at]) and `shows` (`[[t0, t1, name], ...]`: from t0 to t1 s the hands hold up the thing whose place
+## `reach` rows' source `hands` ([method feel_of]), `near` (`[[t0, t1, most], ...]`: from t0 to t1 s the mouth within `most` m of
+## the capsule, [method reach_at]) and `shows` (`[[t0, t1, name], ...]`: from t0 to t1 s the hands hold up the thing whose place
 ## is `targets[name]` to show it, and the eyes go to it, [method _shown_look]).
 const FEEL := {"reach": 1.0, "turns": 1.0, "pace": 1.0, "sway": 1.0}
 

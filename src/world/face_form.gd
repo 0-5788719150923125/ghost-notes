@@ -150,10 +150,10 @@ static func normal(x: float, y: float, size: Vector3, relief := 1.0) -> Vector3:
 ## The mask as [Props] builds it, from its made-safe part [param p] (`size`, `relief`, `thick`): the face, its flat back, and
 ## the rim between. UV is (s, t); UV2's y how shut in it is (prop.gdshader). Built once a size and kept: every episode's mask
 ## is the same one, and a face is some hundred thousand evaluations of [method height].
-static func build(p: Dictionary) -> Props.Tris:
-	var size: Vector3 = p.get("size", SIZE)
-	var relief := float(p.get("relief", 1.0))
-	var thick := float(p.get("thick", THICK))
+static func build(p: PropPart) -> Props.Tris:
+	var size: Vector3 = p.size if p.size is Vector3 else SIZE
+	var relief := p.relief if p.relief > 0.0 else 1.0
+	var thick := p.thick if p.thick > 0.0 else THICK
 	var key := "%s|%.3f|%.3f" % [size, relief, thick]
 	_lock.lock()
 	var kept: Props.Tris = _kept.get(key)

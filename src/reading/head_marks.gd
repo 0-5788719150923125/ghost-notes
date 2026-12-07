@@ -158,10 +158,10 @@ static func near(body: String, words: Array, hands: Dictionary) -> Array:
 	return out
 
 
-## Where the hands of [param hands] bring a thing out to hold up in view (its row's kind `held`: a piece), as [param body]'s acts go
-## on and [param words] time them: `[[t0, t1, thing], ...]` - from the act's first word to the word it ends at (its seconds, or on
-## to the end), the thing's key the name of its place among the plan's targets ([method HeadPlan._shown_look]). An act whose first
-## word is not heard yet is left out.
+## Where the hands of [param hands] bring a thing out to hold up in view (its row's kind `held`: a piece), as [param body]'s acts
+## go on and [param words] time them: `[[t0, t1, thing], ...]` - from the act's first word to the word it ends at (its seconds, or
+## on to the end), the thing's key the name of its place among the plan's targets ([method HeadPlan._shown_look]). An act whose
+## first word is not heard yet is left out.
 static func shows(body: String, words: Array, hands: Dictionary) -> Array:
 	var acts := _acts_of(body, hands)
 	if acts.is_empty():

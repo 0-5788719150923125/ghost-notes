@@ -47,11 +47,16 @@ static func item(kind: String, tex: String) -> Dictionary:
 
 ## The item [param track] (a `write`, as [method Motions.law] made it) lays out by TeX, or `{}` for words in the sheet's own hand.
 static func item_of_track(track: Dictionary) -> Dictionary:
-	if not String(track.get("draw", "")).is_empty():
-		return item("draw", String(track["draw"]))
-	if not String(track.get("tex", "")).is_empty():
-		return item("tex", String(track["tex"]))
-	var text := String(track.get("text", ""))
+	return item_of(String(track.get("draw", "")), String(track.get("tex", "")), String(track.get("text", "")))
+
+
+## The item a write of drawing [param draw], formula [param tex] or words [param text] lays out by TeX (an [ActTrack]'s), or `{}`
+## for words in the sheet's own hand.
+static func item_of(draw: String, tex: String, text: String) -> Dictionary:
+	if not draw.is_empty():
+		return item("draw", draw)
+	if not tex.is_empty():
+		return item("tex", tex)
 	if text.count("$") >= 2:
 		return item("text", text)
 	return {}

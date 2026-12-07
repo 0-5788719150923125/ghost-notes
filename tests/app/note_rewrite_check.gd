@@ -57,7 +57,7 @@ func _ready() -> void:
 		"the look keeps only what differs, read as it is now (%s)" % str(now["look"]))
 	_ok(Defaults.same(now["bookends"], {"outro": 3.0}), "the bookends keep only what differs (%s)" % str(now["bookends"]))
 	_ok(Defaults.same(now["camera"], {"cameras": [{"kind": "dice"}]}), "the camera's list as it was (%s)" % str(now["camera"]))
-	_ok(String(now.get(Defaults.KEY, "")) == NoteRewrite.FIRST, "stamped with the first defaults")
+	_ok(String(now.get(Defaults.KEY, "")) == Defaults.current(), "stamped with the current defaults")
 	var text := FrontMatter.put_block("Words.\n", now)
 	var back := FrontMatter.read_block(text)
 	_ok(bool(back.ok) and Defaults.same(back.data, Defaults.filled(now)), "written, it reads back whole as it was")

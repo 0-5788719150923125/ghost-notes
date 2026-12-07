@@ -91,8 +91,8 @@ const SUPPORT_GROW := 0.006
 ## space), c0 (its middle as built), pts (its surface as built), rad (from its middle to its furthest point), mu, c, q,
 ## v, w, held (where the hand has it: a motion from as built, or null), held_from, asleep, still, host, hrel, hup, touch,
 ## moved}` - a pose is the rigid motion from where it was built ([method motion]).
-var bodies: Array = []
-var _solids: Array = []
+var bodies: Array[PartBody] = []
+var _solids: Array[Solid] = []
 var _top := 0.0
 var _spheres := {}            # the loose things' spheres this frame: {x, r, alive, n} ([Particles]'s own arrays, read only)
 
@@ -138,52 +138,62 @@ func add(wi: int, solids: PackedInt32Array, rests: Array, m: float, inertia: Bas
 			gap = sqrt(maxf(most, 0.0))
 			at = next
 		pts = even
-	bodies.append({"bi": bodies.size(), "wi": wi, "solids": solids, "rests": rests, "m": maxf(m, 1e-6), "ii": ii, "c0": c0,
-		"pts": pts, "rad": rad, "mu": mu,
-		"gap": gap, "clear": 0.0, "clear_from": Transform3D.IDENTITY, "stir": 0.0, "was_moved": true, "faces": {}, "hits": [],
-		"c": c0, "q": Quaternion.IDENTITY, "v": Vector3.ZERO, "w": Vector3.ZERO, "held": null, "held_from": null, "asleep": true,
-		"still": 0.0, "anchor": Transform3D.IDENTITY, "host": host, "hrel": host_xf.affine_inverse() if host >= 0
-			else Transform3D.IDENTITY,
-		"hup": host_xf.basis.y.normalized() if host >= 0 else Vector3.UP, "touch": host, "moved": false,
-		"weld": -1, "weld_rel": Transform3D.IDENTITY, "weld_in": 1.0, "guide": 0.0, "dormant": true})
+	var b := PartBody.new()
+	b.bi = bodies.size()
+	b.wi = wi
+	b.solids = solids
+	b.rests = rests
+	b.m = maxf(m, 1e-6)
+	b.ii = ii
+	b.c0 = c0
+	b.pts = pts
+	b.rad = rad
+	b.mu = mu
+	b.gap = gap
+	b.c = c0
+	b.host = host
+	b.hrel = host_xf.affine_inverse() if host >= 0 else Transform3D.IDENTITY
+	b.hup = host_xf.basis.y.normalized() if host >= 0 else Vector3.UP
+	b.touch = host
+	bodies.append(b)
 	return bodies.size() - 1
 
 
 ## Body [param bi] welded to solid [param si], at [param rel] from it (the body's motion in that solid's space): eased there over
 ## [constant WELD_EASE] from where it is, asleep on it, woken by nothing but a hand ([method WorkPhysics._weld]).
 func weld(bi: int, si: int, rel: Transform3D, xf: Transform3D) -> void:
-	var b: Dictionary = bodies[bi]
+	var b := bodies[bi]
 	var now := xf.affine_inverse() * _motion(b)
-	b["held"] = null
-	b["held_from"] = null
-	b["asleep"] = true
-	b["v"] = Vector3.ZERO
-	b["w"] = Vector3.ZERO
-	b["still"] = 0.0
-	b["guide"] = 0.0
-	b["touch"] = si
-	b["host"] = si
-	b["hup"] = xf.basis.y.normalized()
-	b["weld_rel"] = rel
+	b.held = null
+	b.held_from = null
+	b.asleep = true
+	b.v = Vector3.ZERO
+	b.w = Vector3.ZERO
+	b.still = 0.0
+	b.guide = 0.0
+	b.touch = si
+	b.host = si
+	b.hup = xf.basis.y.normalized()
+	b.weld_rel = rel
 	# ...eased in from where it is, unless it is there already (as built, or riding its seat)
-	b["weld_in"] = 1.0 if int(b["weld"]) == si or _span(b, now, rel) < 0.0005 else 0.0
-	b["hrel"] = now if float(b["weld_in"]) < 1.0 else rel
-	b["weld"] = si
+	b.weld_in = 1.0 if int(b.weld) == si or _span(b, now, rel) < 0.0005 else 0.0
+	b.hrel = now if float(b.weld_in) < 1.0 else rel
+	b.weld = si
 
 
 ## Whether body [param bi] is welded to a seat.
 func welded(bi: int) -> bool:
-	return int((bodies[bi] as Dictionary)["weld"]) >= 0
+	return int(bodies[bi].weld) >= 0
 
 
 ## Body [param bi] taken from its seat by a hand.
 func unweld(bi: int) -> void:
-	(bodies[bi] as Dictionary)["weld"] = -1
+	bodies[bi].weld = -1
 
 
 ## A hand lets go of body [param bi]: it is lowered onto what takes it at a hand's pace for [constant GUIDE] seconds.
 func guide(bi: int) -> void:
-	(bodies[bi] as Dictionary)["guide"] = GUIDE
+	bodies[bi].guide = GUIDE
 
 
 ## Whether body [param bi] is held up where it is: points of its surface within [constant SUPPORT_NEAR] of the table's top or of a
@@ -191,26 +201,26 @@ func guide(bi: int) -> void:
 ## stays. Touching is not enough: a ladle whose bowl grazes a vial's rim, or whose handle leans on a pot's rim with its weight
 ## past it, falls.
 func supported(bi: int) -> bool:
-	var b: Dictionary = bodies[bi]
+	var b := bodies[bi]
 	var d := _motion(b)
 	var near := _near(b, d)
 	var feet := PackedVector2Array()
-	for q in (b["pts"] as PackedVector3Array):
+	for q in (b.pts as PackedVector3Array):
 		var p := d * q
 		if p.y < _top + SUPPORT_NEAR:
 			feet.append(Vector2(p.x, p.z))
 			continue
 		for si in (near["solids"] as PackedInt32Array):
-			var sd: Dictionary = _solids[si]
-			if not (sd["wbox"] as AABB).grow(SUPPORT_NEAR).has_point(p):
+			var sd := _solids[si]
+			if not (sd.wbox as AABB).grow(SUPPORT_NEAR).has_point(p):
 				continue
-			var f: Vector4 = (sd["field"] as ShapeField).sample((sd["inv"] as Transform3D) * p)
-			if f.x < SUPPORT_NEAR and ((sd["xf"] as Transform3D).basis * Vector3(f.y, f.z, f.w)).normalized().y >= HELD_UP:
+			var f: Vector4 = (sd.field as ShapeField).sample((sd.inv as Transform3D) * p)
+			if f.x < SUPPORT_NEAR and ((sd.xf as Transform3D).basis * Vector3(f.y, f.z, f.w)).normalized().y >= HELD_UP:
 				feet.append(Vector2(p.x, p.z))
 				break
 	if feet.is_empty():
 		return false
-	var c: Vector3 = b["c"]
+	var c: Vector3 = b.c
 	var mid := Vector2(c.x, c.z)
 	var hull := Geometry2D.convex_hull(feet)
 	if hull.size() >= 4:
@@ -232,19 +242,19 @@ func supported(bi: int) -> bool:
 ## WorkPhysics._would_fall]) - one test for every shape, never a rule for one: a ladle on its rest and its block, a ladle
 ## standing in its pot (it leans on the rim), a cork on its jar's lip; and never a feather held up in the air.
 func trial(bi: int, seconds: float, dt: float) -> Dictionary:
-	var b: Dictionary = (bodies[bi] as Dictionary).duplicate(true)
-	b["held"] = null
-	b["held_from"] = null
-	b["asleep"] = false
-	b["still"] = 0.0
-	b["v"] = Vector3.ZERO
-	b["w"] = Vector3.ZERO
-	b["guide"] = GUIDE
-	b["anchor"] = _motion(b)
+	var b := bodies[bi].copy()
+	b.held = null
+	b.held_from = null
+	b.asleep = false
+	b.still = 0.0
+	b.v = Vector3.ZERO
+	b.w = Vector3.ZERO
+	b.guide = GUIDE
+	b.anchor = _motion(b)
 	var low0 := _lowest(b)
 	var low := low0
 	var t := 0.0
-	while t < seconds and not bool(b["asleep"]):
+	while t < seconds and not b.asleep:
 		low = _lowest(b)
 		_loose_frame(b, dt)
 		t += dt
@@ -253,7 +263,7 @@ func trial(bi: int, seconds: float, dt: float) -> Dictionary:
 	# it, [method WorkPhysics._lands_ill])
 	var up0 := motion(bi).basis * Vector3.UP
 	var end := _motion(b)
-	return {"drop": low0 - low1, "falling": not bool(b["asleep"]) and low - low1 > FALLING * dt,
+	return {"drop": low0 - low1, "falling": not b.asleep and low - low1 > FALLING * dt,
 		"turned": up0.angle_to(end.basis * Vector3.UP), "pose": end}
 
 
@@ -262,10 +272,10 @@ const FALLING := 0.02
 
 
 ## The height of body [param b]'s lowest point now (meters).
-static func _lowest(b: Dictionary) -> float:
+static func _lowest(b: PartBody) -> float:
 	var d := _motion(b)
 	var low := INF
-	for q in (b["pts"] as PackedVector3Array):
+	for q in (b.pts as PackedVector3Array):
 		low = minf(low, (d * q).y)
 	return low
 
@@ -275,14 +285,14 @@ func motion(bi: int) -> Transform3D:
 	return _motion(bodies[bi])
 
 
-static func _motion(b: Dictionary) -> Transform3D:
-	var r := Basis(b["q"] as Quaternion)
-	return Transform3D(r, (b["c"] as Vector3) - r * (b["c0"] as Vector3))
+static func _motion(b: PartBody) -> Transform3D:
+	var r := Basis(b.q as Quaternion)
+	return Transform3D(r, (b.c as Vector3) - r * (b.c0 as Vector3))
 
 
-static func _set_motion(b: Dictionary, d: Transform3D) -> void:
-	b["q"] = d.basis.get_rotation_quaternion()
-	b["c"] = d * (b["c0"] as Vector3)
+static func _set_motion(b: PartBody, d: Transform3D) -> void:
+	b.q = d.basis.get_rotation_quaternion()
+	b.c = d * (b.c0 as Vector3)
 
 
 ## How far a body must go in a frame (meters, at any point) to stir what lies loose near it ([method
@@ -293,16 +303,16 @@ const STIRS := 0.0002
 ## Whether body [param b] (its solids [param own]) never meets body [param ob] nor is woken by it: [param ob] rests in it or
 ## on it - asleep on one of its solids, or awake and last touching one - or is a lighter thing in a hand (held or not, [param b]:
 ## a jar carried with its cork goes where its hand has it, and the cork meets the jar).
-static func _yields_to(ob: Dictionary, b: Dictionary, own: PackedInt32Array) -> bool:
-	if ob["held"] != null and float(ob["m"]) < float(b["m"]):
+static func _yields_to(ob: PartBody, b: PartBody, own: PackedInt32Array) -> bool:
+	if ob.held != null and ob.m < b.m:
 		return true
-	return own.has(int(ob["host"])) if bool(ob["asleep"]) else own.has(int(ob["touch"]))
+	return own.has(ob.host) if ob.asleep else own.has(ob.touch)
 
 
 ## Whether any body is awake or held.
 func busy() -> bool:
-	for b: Variant in bodies:
-		if not bool((b as Dictionary)["asleep"]) or (b as Dictionary)["held"] != null:
+	for b in bodies:
+		if not bool(b.asleep) or b.held != null:
 			return true
 	return false
 
@@ -310,7 +320,7 @@ func busy() -> bool:
 ## Whether body [param bi] rests on or against anything where it is: a point of its surface within [param within] (meters)
 ## of the table's top, of another solid as the last frame left them, or of a loose thing's sphere.
 func touching(bi: int, within: float) -> bool:
-	var b: Dictionary = bodies[bi]
+	var b := bodies[bi]
 	var d := _motion(b)
 	var near := _near(b, d)
 	# ...the loose things' spheres in its reach, held or not
@@ -321,14 +331,14 @@ func touching(bi: int, within: float) -> bool:
 			if (_spheres["alive"] as PackedByteArray)[i] == 1 \
 				and reach.grow((_spheres["r"] as PackedFloat32Array)[i]).has_point((_spheres["x"] as PackedVector3Array)[i]):
 				spheres.append(i)
-	for q in (b["pts"] as PackedVector3Array):
+	for q in (b.pts as PackedVector3Array):
 		var p := d * q
 		if p.y < _top + within:
 			return true
 		for si in (near["solids"] as PackedInt32Array):
-			var sd: Dictionary = _solids[si]
-			if (sd["wbox"] as AABB).grow(within).has_point(p) \
-					and (sd["field"] as ShapeField).sample((sd["inv"] as Transform3D) * p).x < within:
+			var sd := _solids[si]
+			if (sd.wbox as AABB).grow(within).has_point(p) \
+					and (sd.field as ShapeField).sample((sd.inv as Transform3D) * p).x < within:
 				return true
 		for i in spheres:
 			if p.distance_to((_spheres["x"] as PackedVector3Array)[i]) < (_spheres["r"] as PackedFloat32Array)[i] + within:
@@ -341,156 +351,156 @@ func touching(bi: int, within: float) -> bool:
 ## One frame of [param dt] seconds among [param world]'s `solids` (each with its `xf`, `xf0`, `inv`, `field`, `wbox`, `moving`,
 ## `mu`, `on`) over the table's `top`: each body held, falling or asleep on its holder - and its own solids put where it went.
 func step(dt: float, world: Dictionary) -> void:
-	_solids = world.get("solids", [])
+	_solids.assign(world.get("solids", []))
 	_top = float(world.get("top", 0.0))
 	_spheres = world.get("spheres", {})
 	# the held first, then the loose, then those asleep - each carried by its holder as it now stands
 	var order: Array = []
 	for pass_i in 3:
 		for bi in bodies.size():
-			var b: Dictionary = bodies[bi]
-			var k := 0 if b["held"] != null else (2 if bool(b["asleep"]) else 1)
+			var b := bodies[bi]
+			var k := 0 if b.held != null else (2 if bool(b.asleep) else 1)
 			if k == pass_i:
 				order.append(bi)
 	# ...what stirs, found once a frame: what a sleeper is woken by (most frames, nothing)
 	var stirring: Array = []
 	for si in _solids.size():
-		var sd: Dictionary = _solids[si]
-		if bool(sd.get("stirs", sd.get("moving", false))) and bool(sd.get("on", true)):
-			stirring.append([si, sd["wbox"]])
+		var sd := _solids[si]
+		if (sd.stirs if sd.has_stirs else sd.moving) and bool(sd.on):
+			stirring.append([si, sd.wbox])
 	for bi: Variant in order:
-		var b: Dictionary = bodies[bi]
+		var b := bodies[bi]
 		# Dormant: as built, untouched - a solid that does not move, reckoned no further than whether it is taken along now
 		# ([method _stirred]). Every free part and every thing that may be moved is a body, and a frame finds
 		# the few a hand has taken up awake.
-		if bool(b.get("dormant", false)):
-			if b["held"] == null and not _stirred(b, stirring):
-				b["moved"] = false
+		if bool(b.dormant):
+			if b.held == null and not _stirred(b, stirring):
+				b.moved = false
 				continue
-			b["dormant"] = false
+			b.dormant = false
 		var was := _motion(b)
-		if b["held"] != null:
-			b["asleep"] = false
+		if b.held != null:
+			b.asleep = false
 			_held_frame(b, dt)
-		elif bool(b["asleep"]):
+		elif bool(b.asleep):
 			_asleep_frame(b, stirring)
-		if not bool(b["asleep"]) and b["held"] == null:
+		if not bool(b.asleep) and b.held == null:
 			_loose_frame(b, dt)
 		var now := _motion(b)
-		b["moved"] = not now.is_equal_approx(was)
-		b["stir"] = _way_from(b, was)
+		b.moved = not now.is_equal_approx(was)
+		b.stir = _way_from(b, was)
 		_place_solids(b, was, now, dt)
 
 
 ## A held body: the frame's way to where the hand has it, in its pieces ([method _go]), meeting what it is moved into - its speed
 ## the hand's as it goes, so let go it goes on as the hand had it going.
-func _held_frame(b: Dictionary, dt: float) -> void:
-	var near := _near(b, (b["held"] as Transform3D))
-	b["touch"] = -1
-	b["by"] = -1
+func _held_frame(b: PartBody, dt: float) -> void:
+	var near := _near(b, (b.held as Transform3D))
+	b.touch = -1
+	b.by = -1
 	var from := _motion(b)
-	var hand: Transform3D = b["held_from"] if b["held_from"] != null else from
+	var hand: Transform3D = b.held_from if b.held_from != null else from
 	# ...as fast as its hand, and back into it gently where it meets something - but where it was clear of everything by more than
 	# it lags, at a hand's own pace
-	var lag := _way_from(b, b["held"])
-	var catch_up := CATCH_UP_CLEAR if float(b["clear"]) > minf(lag, CATCH_CLEAR) else CATCH_UP
-	_go(b, from, b["held"], near, true, dt, _span(b, hand, b["held"]) + catch_up * dt)
+	var lag := _way_from(b, b.held)
+	var catch_up := CATCH_UP_CLEAR if float(b.clear) > minf(lag, CATCH_CLEAR) else CATCH_UP
+	_go(b, from, b.held, near, true, dt, _span(b, hand, b.held) + catch_up * dt)
 	_speeds(b, from, dt)
-	b["still"] = 0.0
-	b["anchor"] = _motion(b)
-	b["host"] = -1
+	b.still = 0.0
+	b.anchor = _motion(b)
+	b.host = -1
 
 
 ## A loose body: gravity, then its contacts, a substep at a time; still long enough, it sleeps on what holds it up.
-func _loose_frame(b: Dictionary, dt: float) -> void:
+func _loose_frame(b: PartBody, dt: float) -> void:
 	var h := dt / float(SUBSTEPS)
 	# What holds it up carries it: one settling on or in what is being moved goes with it, and only how it moves there is reckoned
-	var hs := int(b["touch"])
-	if _may_hold(hs, b) and bool((_solids[hs] as Dictionary).get("moving", false)):
-		var sd: Dictionary = _solids[hs]
-		_set_motion(b, ((sd["xf"] as Transform3D) * (sd["xf0"] as Transform3D).affine_inverse()) * _motion(b))
+	var hs := int(b.touch)
+	if _may_hold(hs, b) and bool(_solids[hs].moving):
+		var sd := _solids[hs]
+		_set_motion(b, ((sd.xf as Transform3D) * (sd.xf0 as Transform3D).affine_inverse()) * _motion(b))
 	var ahead := _motion(b)
-	ahead.origin += (b["v"] as Vector3) * dt + GRAVITY * dt * dt
+	ahead.origin += (b.v as Vector3) * dt + GRAVITY * dt * dt
 	var near := _near(b, ahead)
 	var touched := false
 	var begun := _motion(b)
 	for s in SUBSTEPS:
 		var from := _motion(b)
-		var v: Vector3 = (b["v"] as Vector3) + GRAVITY * h
-		var w: Vector3 = (b["w"] as Vector3) * exp(-SPIN_DAMP * h)
+		var v: Vector3 = (b.v as Vector3) + GRAVITY * h
+		var w: Vector3 = (b.w as Vector3) * exp(-SPIN_DAMP * h)
 		var want := from
 		want.origin += v.limit_length(V_MOST) * h
 		var wl := w.length()
 		if wl > 1e-9:
 			var turn := Basis(w / wl, wl * h)
-			var c: Vector3 = b["c"]
+			var c: Vector3 = b.c
 			want = Transform3D(turn, c - turn * c) * want
-		b["touch"] = -1
-		b["hits"] = []
-		var v0: Vector3 = b["v"]
-		var w0: Vector3 = b["w"]
+		b.touch = -1
+		b.hits = []
+		var v0: Vector3 = b.v
+		var w0: Vector3 = b.w
 		_go(b, from, want, near, false, h)
-		touched = touched or int(b["touch"]) != -1
+		touched = touched or int(b.touch) != -1
 		_speeds(b, from, h)
 		_bounce(b, v0, w0, h)
 		# ...a body resting on something stops trembling
-		if int(b["touch"]) != -1 and (b["v"] as Vector3).length() + (b["w"] as Vector3).length() * float(b["rad"]) < SETTLE:
-			b["v"] = (b["v"] as Vector3) * (1.0 - SETTLE_LOSS)
-			b["w"] = (b["w"] as Vector3) * (1.0 - SETTLE_LOSS)
+		if int(b.touch) != -1 and (b.v as Vector3).length() + (b.w as Vector3).length() * float(b.rad) < SETTLE:
+			b.v = (b.v as Vector3) * (1.0 - SETTLE_LOSS)
+			b.w = (b.w as Vector3) * (1.0 - SETTLE_LOSS)
 		# ...and just let go, a hand lowers it: no point of it faster than GUIDE_V
-		if float(b["guide"]) > 0.0:
-			var lin := (b["v"] as Vector3).length()
-			var spin := (b["w"] as Vector3).length() * float(b["rad"])
+		if float(b.guide) > 0.0:
+			var lin := (b.v as Vector3).length()
+			var spin := (b.w as Vector3).length() * float(b.rad)
 			if lin + spin > GUIDE_V:
 				var k := GUIDE_V / (lin + spin)
-				b["v"] = (b["v"] as Vector3) * k
-				b["w"] = (b["w"] as Vector3) * k
-	b["guide"] = maxf(float(b["guide"]) - dt, 0.0)
+				b.v = (b.v as Vector3) * k
+				b.w = (b.w as Vector3) * k
+	b.guide = maxf(float(b.guide) - dt, 0.0)
 	var fastest := _way_from(b, begun) / dt
-	if touched and (fastest < SLEEP_SPEED or _way_from(b, b["anchor"]) < SLEEP_DRIFT):
-		b["still"] = float(b["still"]) + dt
-		if float(b["still"]) >= SLEEP_AFTER:
+	if touched and (fastest < SLEEP_SPEED or _way_from(b, b.anchor) < SLEEP_DRIFT):
+		b.still = float(b.still) + dt
+		if float(b.still) >= SLEEP_AFTER:
 			_sleep(b)
 	else:
-		b["still"] = 0.0
-		b["anchor"] = _motion(b)
+		b.still = 0.0
+		b.anchor = _motion(b)
 
 
 ## An asleep body goes where its holder goes - and wakes as its holder tips past [constant WAKE_TILT] or jolts past [constant
 ## WAKE_JOLT], or as a moving solid comes to it.
-func _asleep_frame(b: Dictionary, stirring: Array) -> void:
-	var hs := int(b["host"])
+func _asleep_frame(b: PartBody, stirring: Array) -> void:
+	var hs := int(b.host)
 	# Welded to its seat: exactly where its seat is, eased onto it as it was welded - and nothing wakes it but a hand
-	if int(b["weld"]) >= 0 and hs >= 0 and hs < _solids.size():
-		var dt := float((_solids[hs] as Dictionary).get("dt", 1.0 / 60.0))
-		if float(b["weld_in"]) < 1.0:
-			var was: Transform3D = b["hrel"]
-			var s := minf(float(b["weld_in"]) + dt / WELD_EASE, 1.0)
-			b["hrel"] = _between(b, was, b["weld_rel"], (s - float(b["weld_in"])) / maxf(1.0 - float(b["weld_in"]), 1e-6))
-			b["weld_in"] = s
-		_set_motion(b, ((_solids[hs] as Dictionary)["xf"] as Transform3D) * (b["hrel"] as Transform3D))
+	if int(b.weld) >= 0 and hs >= 0 and hs < _solids.size():
+		var dt := float(_solids[hs].dt)
+		if float(b.weld_in) < 1.0:
+			var was: Transform3D = b.hrel
+			var s := minf(float(b.weld_in) + dt / WELD_EASE, 1.0)
+			b.hrel = _between(b, was, b.weld_rel, (s - float(b.weld_in)) / maxf(1.0 - float(b.weld_in), 1e-6))
+			b.weld_in = s
+		_set_motion(b, (_solids[hs].xf as Transform3D) * (b.hrel as Transform3D))
 		return
 	if hs >= 0 and hs < _solids.size():
-		var sd: Dictionary = _solids[hs]
-		if bool(sd.get("moving", false)):
-			_set_motion(b, (sd["xf"] as Transform3D) * (b["hrel"] as Transform3D))
-			var up := (sd["xf"] as Transform3D).basis.y.normalized()
-			if up.angle_to(b["hup"] as Vector3) > WAKE_TILT or float(sd.get("jolt", 0.0)) > WAKE_JOLT:
+		var sd := _solids[hs]
+		if bool(sd.moving):
+			_set_motion(b, (sd.xf as Transform3D) * (b.hrel as Transform3D))
+			var up := (sd.xf as Transform3D).basis.y.normalized()
+			if up.angle_to(b.hup as Vector3) > WAKE_TILT or float(sd.jolt) > WAKE_JOLT:
 				_wake(b, sd)
 				return
 	if stirring.is_empty():
 		return
 	var box := _box(b, _motion(b)).grow(WAKE_NEAR)
-	var own: PackedInt32Array = b["solids"]
+	var own: PackedInt32Array = b.solids
 	# ...nor by what carries it: its holder's own body moving it, every solid of it
-	var hb := int((_solids[hs] as Dictionary).get("body", -1)) if hs >= 0 and hs < _solids.size() else -1
+	var hb := int(_solids[hs].body) if hs >= 0 and hs < _solids.size() else -1
 	# ...stirring, not settling: two bodies trembling at rest side by side (a jar and its stopper) would wake each other forever
 	for e: Variant in stirring:
 		var si := int((e as Array)[0])
-		if si == hs or own.has(si) or (hb >= 0 and int((_solids[si] as Dictionary).get("body", -1)) == hb):
+		if si == hs or own.has(si) or (hb >= 0 and int(_solids[si].body) == hb):
 			continue
 		# ...nor by what rests in it or on it, which it never meets ([method _near])
-		var ob := int((_solids[si] as Dictionary).get("body", -1))
+		var ob := int(_solids[si].body)
 		if ob >= 0 and _yields_to(bodies[ob], b, own):
 			continue
 		if ((e as Array)[1] as AABB).intersects(box):
@@ -502,69 +512,70 @@ func _asleep_frame(b: Dictionary, stirring: Array) -> void:
 ## the mortar is carried, a cork in its jar. Nothing else wakes it, nothing passing near it ([param _stirring] is not looked at):
 ## until a hand takes it up or what it stands on goes, it is exactly the solid it was before it was a body, met as one and moved
 ## by nothing.
-func _stirred(b: Dictionary, _stirring: Array) -> bool:
-	var hs := int(b["host"])
-	return hs >= 0 and hs < _solids.size() and bool((_solids[hs] as Dictionary).get("moving", false))
+func _stirred(b: PartBody, _stirring: Array) -> bool:
+	var hs := int(b.host)
+	return hs >= 0 and hs < _solids.size() and bool(_solids[hs].moving)
 
 
 ## Body [param b] woken: moving as its holder [param sd] moved it, if any.
-func _wake(b: Dictionary, sd: Variant) -> void:
-	b["asleep"] = false
-	b["still"] = 0.0
-	b["anchor"] = _motion(b)
-	b["v"] = Vector3.ZERO
-	b["w"] = Vector3.ZERO
-	if sd is Dictionary:
-		var c: Vector3 = b["c"]
-		var dt := float((sd as Dictionary).get("dt", 1.0 / 60.0))
-		b["v"] = (((sd as Dictionary)["xf"] as Transform3D) * (((sd as Dictionary)["xf"] as Transform3D).affine_inverse() * c) \
-			- ((sd as Dictionary)["xf0"] as Transform3D) * (((sd as Dictionary)["xf"] as Transform3D).affine_inverse() * c)) \
+func _wake(b: PartBody, sd: Variant) -> void:
+	b.asleep = false
+	b.still = 0.0
+	b.anchor = _motion(b)
+	b.v = Vector3.ZERO
+	b.w = Vector3.ZERO
+	if sd is Solid:
+		var c: Vector3 = b.c
+		var hd := sd as Solid
+		var dt := hd.dt
+		b.v = (hd.xf * (hd.xf.affine_inverse() * c) \
+			- hd.xf0 * (hd.xf.affine_inverse() * c)) \
 				/ maxf(dt, 1e-4)
-	b["host"] = -1
+	b.host = -1
 
 
 ## Whether solid [param si] may hold body [param b] up - be what it sleeps on and is carried by: never a lighter thing in a hand
 ## (a jar set down as its cork is taken up must not sleep on the cork).
-func _may_hold(si: int, b: Dictionary) -> bool:
+func _may_hold(si: int, b: PartBody) -> bool:
 	if si < 0 or si >= _solids.size():
 		return false
-	var ob := int((_solids[si] as Dictionary).get("body", -1))
-	return ob < 0 or (bodies[ob] as Dictionary)["held"] == null or float((bodies[ob] as Dictionary)["m"]) >= float(b["m"])
+	var ob := int(_solids[si].body)
+	return ob < 0 or bodies[ob].held == null or float(bodies[ob].m) >= float(b.m)
 
 
 ## Body [param b] asleep on what it touched last - a solid, or the table's top.
-func _sleep(b: Dictionary) -> void:
-	b["asleep"] = true
-	b["v"] = Vector3.ZERO
-	b["w"] = Vector3.ZERO
-	var hs := int(b["touch"])
+func _sleep(b: PartBody) -> void:
+	b.asleep = true
+	b.v = Vector3.ZERO
+	b.w = Vector3.ZERO
+	var hs := int(b.touch)
 	if _may_hold(hs, b):
-		var xf: Transform3D = (_solids[hs] as Dictionary)["xf"]
-		b["host"] = hs
-		b["hrel"] = xf.affine_inverse() * _motion(b)
-		b["hup"] = xf.basis.y.normalized()
+		var xf: Transform3D = _solids[hs].xf
+		b.host = hs
+		b.hrel = xf.affine_inverse() * _motion(b)
+		b.hup = xf.basis.y.normalized()
 	else:
-		b["host"] = -1
+		b.host = -1
 
 
 ## The speed a push gave it, put right (Muller et al. 2020's velocity pass): at each point it met something this substep, one
 ## after another, its speed along the way out is set to [constant BOUNCE] of how fast it came in there ([param v0], [param w0],
 ## its speeds before) - none, coming in slower than a substep of gravity gives it, so what rests does not tremble - and its slide
 ## there slowed by kinetic friction as much as that changed.
-func _bounce(b: Dictionary, v0: Vector3, w0: Vector3, h: float) -> void:
-	var hits: Array = b.get("hits", [])
+func _bounce(b: PartBody, v0: Vector3, w0: Vector3, h: float) -> void:
+	var hits: Array = b.hits
 	if hits.is_empty():
 		return
-	var r := Basis(b["q"] as Quaternion)
-	var ii: Basis = r * (b["ii"] as Basis) * r.transposed()
-	var c: Vector3 = b["c"]
-	var wm := 1.0 / float(b["m"])
+	var r := Basis(b.q as Quaternion)
+	var ii: Basis = r * (b.ii as Basis) * r.transposed()
+	var c: Vector3 = b.c
+	var wm := 1.0 / float(b.m)
 	var calm := 2.0 * GRAVITY.length() * h
 	for hit: Variant in hits:
 		var nn: Vector3 = (hit as Array)[1]
 		var arm: Vector3 = ((hit as Array)[0] as Vector3) - c
-		var v: Vector3 = b["v"]
-		var w: Vector3 = b["w"]
+		var v: Vector3 = b.v
+		var w: Vector3 = b.w
 		var at := v + w.cross(arm)
 		var vn := at.dot(nn)
 		var came := (v0 + w0.cross(arm)).dot(nn)
@@ -584,29 +595,29 @@ func _bounce(b: Dictionary, v0: Vector3, w0: Vector3, h: float) -> void:
 			var jt := by / (wm + rt.dot(ii * rt))
 			v += tn * (jt * wm)
 			w += ii * rt * jt
-		b["v"] = v
-		b["w"] = w
+		b.v = v
+		b.w = w
 
 
 ## Its speeds from where it went over [param h] seconds from [param from].
-func _speeds(b: Dictionary, from: Transform3D, h: float) -> void:
-	var c0: Vector3 = b["c0"]
-	b["v"] = ((b["c"] as Vector3) - from * c0) / h
-	var dq: Quaternion = (b["q"] as Quaternion) * from.basis.get_rotation_quaternion().inverse()
+func _speeds(b: PartBody, from: Transform3D, h: float) -> void:
+	var c0: Vector3 = b.c0
+	b.v = ((b.c as Vector3) - from * c0) / h
+	var dq: Quaternion = (b.q as Quaternion) * from.basis.get_rotation_quaternion().inverse()
 	if dq.w < 0.0:
 		dq = -dq
-	b["w"] = (Vector3(dq.x, dq.y, dq.z) * (2.0 / h)).limit_length(V_MOST / maxf(float(b["rad"]), 0.01))
+	b.w = (Vector3(dq.x, dq.y, dq.z) * (2.0 / h)).limit_length(V_MOST / maxf(float(b.rad), 0.01))
 
 
 ## Body [param b] from [param from] toward [param want], in pieces short enough never to step over a thin wall, each kept out of
 ## every solid near it ([param near], [method _near]) - [param held]: firm in a hand.
-func _go(b: Dictionary, from: Transform3D, want: Transform3D, near: Dictionary, held: bool, h: float, pace := INF) -> void:
+func _go(b: PartBody, from: Transform3D, want: Transform3D, near: Dictionary, held: bool, h: float, pace := INF) -> void:
 	var way := _span(b, from, want)
 	# ...no further a frame than its pieces at their longest: a hand that has gone on past what stopped it is followed a step at a
 	# time, never in one stride deep into what is in the way - and, held, no further than [param pace] ...but clear of everything
 	# by more than that, there is nothing to step past, so it goes as its hand does
 	var most := minf(STEP_MOST * float(PIECES_MOST), pace)
-	var free := float(b["clear"]) - _way_from(b, b["clear_from"]) if float(b["clear"]) > 0.0 else 0.0
+	var free := float(b.clear) - _way_from(b, b.clear_from) if float(b.clear) > 0.0 else 0.0
 	if free > most:
 		most = minf(free, pace)
 	if way > most:
@@ -619,27 +630,27 @@ func _go(b: Dictionary, from: Transform3D, want: Transform3D, near: Dictionary, 
 		var prev := _motion(b)
 		_set_motion(b, _between(b, prev, want, 1.0 / float(pieces - k)))
 		# Clear of everything by more than it has gone since it was last looked at: nothing to meet
-		if float(b["clear"]) > 0.0 and _way_from(b, b["clear_from"]) < float(b["clear"]):
+		if float(b.clear) > 0.0 and _way_from(b, b.clear_from) < float(b.clear):
 			continue
 		_contacts(b, prev, near, held, h)
 
 
 ## How far any point of body [param b] has gone since it was posed [param from] (meters, at most).
-static func _way_from(b: Dictionary, from: Transform3D) -> float:
+static func _way_from(b: PartBody, from: Transform3D) -> float:
 	return _span(b, from, _motion(b))
 
 
 ## How far any point of body [param b] goes from pose [param a] to pose [param x2] (meters, at most).
-static func _span(b: Dictionary, a: Transform3D, x2: Transform3D) -> float:
-	var c0: Vector3 = b["c0"]
+static func _span(b: PartBody, a: Transform3D, x2: Transform3D) -> float:
+	var c0: Vector3 = b.c0
 	return (x2 * c0).distance_to(a * c0) + a.basis.get_rotation_quaternion().angle_to(x2.basis.get_rotation_quaternion()) \
-		* float(b["rad"])
+		* float(b.rad)
 
 
 ## Body [param b]'s pose [param s] of the way from [param a] to [param x2]: its middle straight from one to the other, turned
 ## about it.
-static func _between(b: Dictionary, a: Transform3D, x2: Transform3D, s: float) -> Transform3D:
-	var c0: Vector3 = b["c0"]
+static func _between(b: PartBody, a: Transform3D, x2: Transform3D, s: float) -> Transform3D:
+	var c0: Vector3 = b.c0
 	var r := Basis(a.basis.get_rotation_quaternion().slerp(x2.basis.get_rotation_quaternion(), s))
 	return Transform3D(r, (a * c0).lerp(x2 * c0, s) - r * c0)
 
@@ -648,37 +659,37 @@ static func _between(b: Dictionary, a: Transform3D, x2: Transform3D, s: float) -
 ## (`solids`), and of each the points of its surface that do (`points`, the table's space) - found once a frame - and how
 ## near the nearest it is not looked at may come this frame (`far`, meters: the gap between their boxes, less the most any
 ## point of it goes in a frame).
-func _near(b: Dictionary, ahead: Transform3D) -> Dictionary:
+func _near(b: PartBody, ahead: Transform3D) -> Dictionary:
 	# ...the box its own points fill, now and at the frame's end: a ball about its middle took in a ladle's whole hearth
 	var here := _fill(b, _motion(b))
 	var reach := here.merge(_fill(b, ahead)).grow(0.005)
-	var own: PackedInt32Array = b["solids"]
+	var own: PackedInt32Array = b.solids
 	var out := PackedInt32Array()
-	var held := b["held"] != null
+	var held := b.held != null
 	var gap_least := INF
 	# ...nor its seat while a hand eases it in or out ([method WorkPhysics._seat])
-	var seated: PackedInt32Array = b.get("seat_skip", PackedInt32Array())
+	var seated: PackedInt32Array = b.seat_skip
 	for si in _solids.size():
 		if seated.has(si):
 			continue
-		var sd: Dictionary = _solids[si]
+		var sd := _solids[si]
 		# ...never what hangs from it and goes where it goes: a balance's beam on its hinge, carried with its base
-		if own.has(si) or (sd.get("bodies", []) as Array).has(int(b["bi"])):
+		if own.has(si) or sd.bodies.has(int(b.bi)):
 			continue
-		if not bool(sd.get("on", true)) or not (sd["wbox"] as AABB).intersects(reach):
-			gap_least = minf(gap_least, _gap(here, sd["wbox"]))
+		if not bool(sd.on) or not (sd.wbox as AABB).intersects(reach):
+			gap_least = minf(gap_least, _gap(here, sd.wbox))
 			continue
 		# ...never what rests in it or on it, held or not: what a thing holds goes with it and never shoves it (a mortar carried
 		# with its pestle lying in it), nor a lighter thing in a hand: a pestle ground round its bowl never shoves the mortar.
 		# Anything else it meets - and what another hand holds at once: two held bodies would pass through each other
-		if sd.has("body"):
-			var ob: Dictionary = bodies[int(sd["body"])]
+		if (sd.body >= 0):
+			var ob := bodies[int(sd.body)]
 			if _yields_to(ob, b, own):
 				continue
 		out.append(si)
 		# ...one moving: how clear it was is no longer known
-		if bool(sd.get("moving", false)):
-			b["clear"] = 0.0
+		if bool(sd.moving):
+			b.clear = 0.0
 	# ...and, let go, the loose things' spheres in its reach, which may hold it up - never what lies in it or on it: what a vessel
 	# holds cannot lift it
 	var near_spheres := PackedInt32Array()
@@ -697,7 +708,7 @@ func _near(b: Dictionary, ahead: Transform3D) -> Dictionary:
 				continue
 			near_spheres.append(i)
 		if not near_spheres.is_empty():
-			b["clear"] = 0.0
+			b.clear = 0.0
 	return {"solids": out, "points": null, "reach": reach, "spheres": near_spheres,
 		"far": maxf(gap_least - STEP_MOST * float(PIECES_MOST * SUBSTEPS), 0.0)}
 
@@ -715,18 +726,18 @@ func _near_points(near: Dictionary) -> Array:
 	var reach: AABB = near["reach"]
 	var pts: Array = []
 	for si in (near["solids"] as PackedInt32Array):
-		var sd: Dictionary = _solids[si]
-		var xf: Transform3D = sd["xf"]
+		var sd := _solids[si]
+		var xf: Transform3D = sd.xf
 		# ...each solid's points where it stands, kept until it moves
-		if sd.get("wpts") == null or not (sd["wpts_xf"] as Transform3D).is_equal_approx(xf):
-			var spts := (sd["field"] as ShapeField).surface_points()
+		if sd.wpts == null or not (sd.wpts_xf as Transform3D).is_equal_approx(xf):
+			var spts := (sd.field as ShapeField).surface_points()
 			var w := PackedVector3Array()
 			for j in range(0, spts.size(), maxi(1, spts.size() / OTHER_POINTS)):
 				w.append(xf * spts[j])
-			sd["wpts"] = w
-			sd["wpts_xf"] = xf
+			sd.wpts = w
+			sd.wpts_xf = xf
 		var mine := PackedVector3Array()
-		for p in (sd["wpts"] as PackedVector3Array):
+		for p in (sd.wpts as PackedVector3Array):
 			if reach.has_point(p):
 				mine.append(p)
 		pts.append(mine)
@@ -735,8 +746,8 @@ func _near_points(near: Dictionary) -> Array:
 
 
 ## The box body [param b]'s points fill posed [param d].
-static func _fill(b: Dictionary, d: Transform3D) -> AABB:
-	var pts: PackedVector3Array = b["pts"]
+static func _fill(b: PartBody, d: Transform3D) -> AABB:
+	var pts: PackedVector3Array = b.pts
 	var box := AABB(d * pts[0], Vector3.ZERO)
 	for q in pts:
 		box = box.expand(d * q)
@@ -744,25 +755,25 @@ static func _fill(b: Dictionary, d: Transform3D) -> AABB:
 
 
 ## The box body [param b] fills posed [param d] (a ball about its middle).
-static func _box(b: Dictionary, d: Transform3D) -> AABB:
-	var r := float(b["rad"])
-	return AABB(d * (b["c0"] as Vector3) - Vector3.ONE * r, Vector3.ONE * r * 2.0)
+static func _box(b: PartBody, d: Transform3D) -> AABB:
+	var r := float(b.rad)
+	return AABB(d * (b.c0 as Vector3) - Vector3.ONE * r, Vector3.ONE * r * 2.0)
 
 
 ## Kept out of the solids [param near] and the table's top, in [constant PASSES] passes: each of its points in a solid, and each
 ## of a solid's points in it, pushed out along the way out, its slide along it since [param prev] held by friction - every contact
 ## of a pass reckoned against the same pose and their corrections averaged (one after another, each would turn the body against
 ## the last).
-func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool, _h: float) -> void:
+func _contacts(b: PartBody, prev: Transform3D, near_d: Dictionary, held: bool, _h: float) -> void:
 	var near: PackedInt32Array = near_d["solids"]
-	var pts: PackedVector3Array = b["pts"]
-	var mu: Vector2 = b["mu"]
-	var own: PackedInt32Array = b["solids"]
-	var rests: Array = b["rests"]
+	var pts: PackedVector3Array = b.pts
+	var mu: Vector2 = b.mu
+	var own: PackedInt32Array = b.solids
+	var rests: Array = b.rests
 	var near_pts := _near_points(near_d)
 	var boxes: Array = []
 	for k in own.size():
-		boxes.append(((_solids[own[k]] as Dictionary)["box"] as AABB).grow(SLACK))
+		boxes.append((_solids[own[k]].box as AABB).grow(SLACK))
 	var table_mu := Vector2(sqrt(mu.x * TABLE_MU.x), sqrt(mu.y * TABLE_MU.y))
 	var nearest := INF
 	var met := false
@@ -772,7 +783,7 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 		var d := _motion(b)
 		var hits: Array = []
 		# Its points in the solids, and in the table's top
-		var faces: Dictionary = b["faces"]
+		var faces: Dictionary = b.faces
 		var closest := {}   # solid -> [its own point nearest it (as built), how near]: where [method _refined] starts from
 		for j in pts.size():
 			var q := pts[j]
@@ -782,23 +793,23 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 			if p.y < _top + SLACK:
 				hits.append([p, Vector3.UP, _top + SLACK - p.y, Vector3.ZERO, table_mu, TABLE, q, -1])
 			for si in near:
-				var sd: Dictionary = _solids[si]
-				var wb: AABB = sd["wbox"]
-				if not wb.grow(maxf(SLACK, float(b["gap"]))).has_point(p):
+				var sd := _solids[si]
+				var wb: AABB = sd.wbox
+				if not wb.grow(maxf(SLACK, float(b.gap))).has_point(p):
 					if pass_i == 0:
 						nearest = minf(nearest, _outside(wb, p))
 					continue
-				var local := (sd["inv"] as Transform3D) * p
-				var f: Vector4 = (sd["field"] as ShapeField).sample(local)
+				var local := (sd.inv as Transform3D) * p
+				var f: Vector4 = (sd.field as ShapeField).sample(local)
 				if pass_i == 0:
 					nearest = minf(nearest, f.x)
-				if f.x < float(b["gap"]) + SLACK:
+				if f.x < float(b.gap) + SLACK:
 					if not closest.has(si):
 						closest[si] = []
 					(closest[si] as Array).append([q, f.x])
 				var key := j * 4096 + si
-				var xf: Transform3D = sd["xf"]
-				var sv := (xf * local - (sd["xf0"] as Transform3D) * local) / float(SUBSTEPS)
+				var xf: Transform3D = sd.xf
+				var sv := (xf * local - (sd.xf0 as Transform3D) * local) / float(SUBSTEPS)
 				# ...still in by the face it came in by: kept until it is back in front of that face or clear of the wall - a
 				# let-go body's contacts are put right only in their mean, and a point left a little in a thin wall, asked again
 				# from inside, would be put out through the far side
@@ -807,7 +818,7 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 					var past := float(face[1]) - p.dot(face[0] as Vector3)
 					# ...out of the wall, only near where it came in - out its far side; a face is a plane, and a cup's foot that
 					# grazed a bowl's rim on its way in would be held up by the rim's plane
-					if past < 0.0 or bool(sd.get("moving", false)) \
+					if past < 0.0 or bool(sd.moving) \
 							or (f.x >= -SLACK and (f.x > FACE_FAR or p.distance_to(face[2] as Vector3) > FACE_REACH)):
 						faces.erase(key)
 					else:
@@ -820,9 +831,9 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 				var deep := -SLACK - f.x
 				# A still wall is met on the side it was come to from: a point outside it at the piece's start is pushed back out
 				# where it came in - past a thin wall's middle, the wall's own way out is through its far side
-				if not bool(sd.get("moving", false)):
-					var field: ShapeField = sd["field"]
-					var inv: Transform3D = sd["inv"]
+				if not bool(sd.moving):
+					var field: ShapeField = sd.field
+					var inv: Transform3D = sd.inv
 					var pp := prev * q
 					# (out of it as far as a contact goes - within the slack it stands in what it rests on, and a point resting
 					# there would keep losing its face and never be given one again)
@@ -880,7 +891,7 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 						if pass_i == 0:
 							nearest = minf(nearest, _outside(boxes[k], lp))
 						continue
-					var f: Vector4 = ((_solids[own[k]] as Dictionary)["field"] as ShapeField).sample(lp)
+					var f: Vector4 = (_solids[own[k]].field as ShapeField).sample(lp)
 					if pass_i == 0:
 						nearest = minf(nearest, f.x)
 					if f.x >= -SLACK:
@@ -888,9 +899,9 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 					# its way out of the body, the other way: the body goes from the point
 					var nn := -((d * (rests[k] as Transform3D)).basis * Vector3(f.y, f.z, f.w)).normalized()
 					# ...a thin wall of its own came onto a still point from one side: out that side (a ladle's bowl over a floor)
-					var own_field: ShapeField = (_solids[own[k]] as Dictionary)["field"]
+					var own_field: ShapeField = _solids[own[k]].field
 					var lpp := (prev * (rests[k] as Transform3D)).affine_inverse() * p
-					if not bool((_solids[si] as Dictionary).get("moving", false)) and own_field.sample(lpp).x >= -SLACK:
+					if not bool(_solids[si].moving) and own_field.sample(lpp).x >= -SLACK:
 						var lo := 0.0
 						var hi := 1.0
 						for _k in 10:
@@ -920,7 +931,7 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 					var lp: Vector3 = (invs[k] as Transform3D) * sx[i]
 					if not (boxes[k] as AABB).grow(sr[i]).has_point(lp):
 						continue
-					var f: Vector4 = ((_solids[own[k]] as Dictionary)["field"] as ShapeField).sample(lp)
+					var f: Vector4 = (_solids[own[k]].field as ShapeField).sample(lp)
 					var deep := sr[i] - SLACK - f.x
 					if deep <= 0.0:
 						continue
@@ -939,10 +950,10 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 			var ny := ((hit as Array)[1] as Vector3).y
 			if ny > met_up:
 				met_up = ny
-				b["by"] = int((hit as Array)[5])
+				b.by = int((hit as Array)[5])
 			if ny > up_most and ny > HELD_UP:
 				up_most = ny
-				b["touch"] = int((hit as Array)[5])
+				b.touch = int((hit as Array)[5])
 	# The table's top holds, whatever else pushes: the mean of a let-go body's contacts puts right only their mean depth, and a
 	# body wedged in another would be pushed through the other's floor and into the table
 	if not held:
@@ -951,10 +962,10 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 		for q in pts:
 			under = maxf(under, _top - (d * q).y)
 		if under > 0.0:
-			b["c"] = (b["c"] as Vector3) + Vector3.UP * under
+			b.c = (b.c as Vector3) + Vector3.UP * under
 		# ...and so does a still wall it came into: what the mean left past the face a point came in by is put out along it, the
 		# deepest first
-		var faces: Dictionary = b["faces"]
+		var faces: Dictionary = b.faces
 		for _k in 3:
 			d = _motion(b)
 			var most := SLACK
@@ -969,10 +980,10 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 				# ...only while it is in that wall still: a face is a plane, and one kept past its point's going out would push
 				# the body anywhere
 				var p := d * pts[j]
-				var sd: Dictionary = _solids[si]
+				var sd := _solids[si]
 				var deep := float(face[1]) - p.dot(face[0] as Vector3)
-				var fx := (sd["field"] as ShapeField).sample((sd["inv"] as Transform3D) * p).x \
-					if (sd["wbox"] as AABB).grow(FACE_FAR).has_point(p) else INF
+				var fx := (sd.field as ShapeField).sample((sd.inv as Transform3D) * p).x \
+					if (sd.wbox as AABB).grow(FACE_FAR).has_point(p) else INF
 				if deep < 0.0 or (fx >= -SLACK and (fx > FACE_FAR or p.distance_to(face[2] as Vector3) > FACE_REACH)):
 					faces.erase(key)
 					continue
@@ -981,12 +992,12 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 					way = face[0]
 			if way == Vector3.ZERO:
 				break
-			b["c"] = (b["c"] as Vector3) + way * (most - SLACK)
+			b.c = (b.c as Vector3) + way * (most - SLACK)
 	# How clear it was of everything, less the gaps between its points - meeting nothing, it need not be looked at again until it
 	# has gone that far ([method _go]). Everything: what it was not looked at against is as near as their boxes (`far`).
 	nearest = minf(nearest, float(near_d.get("far", INF)))
-	b["clear"] = 0.0 if met else maxf(nearest - float(b["gap"]) - SLACK, 0.0)
-	b["clear_from"] = _motion(b)
+	b.clear = 0.0 if met else maxf(nearest - float(b.gap) - SLACK, 0.0)
+	b.clear_from = _motion(b)
 
 
 ## The deepest body [param b] (posed [param d]) is in solid [param si], found from its own point [param q0] (as built): down the
@@ -996,11 +1007,11 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 ## found by searching the surface, never one of a fixed set of samples). `[where on its surface (the table's space), how deep less
 ## the slack, the solid's way out there]`
 ## - or empty, past [constant REFINE_DEEP] (a deep contact is the points', which know which face of a thin wall it came in by).
-func _refined(b: Dictionary, d: Transform3D, si: int, q0: Vector3) -> Array:
-	var sd: Dictionary = _solids[si]
-	var inv: Transform3D = sd["inv"]
-	var xf: Transform3D = sd["xf"]
-	var field: ShapeField = sd["field"]
+func _refined(b: PartBody, d: Transform3D, si: int, q0: Vector3) -> Array:
+	var sd := _solids[si]
+	var inv: Transform3D = sd.inv
+	var xf: Transform3D = sd.xf
+	var field: ShapeField = sd.field
 	var p := d * q0
 	var fb := field.sample(inv * p)
 	var step := REFINE_STEP
@@ -1027,14 +1038,14 @@ func _refined(b: Dictionary, d: Transform3D, si: int, q0: Vector3) -> Array:
 
 
 ## Body [param b]'s own way out at [param p] (posed [param d]): its nearest solid's.
-func _own_normal(b: Dictionary, d: Transform3D, p: Vector3) -> Vector3:
-	var own: PackedInt32Array = b["solids"]
-	var rests: Array = b["rests"]
+func _own_normal(b: PartBody, d: Transform3D, p: Vector3) -> Vector3:
+	var own: PackedInt32Array = b.solids
+	var rests: Array = b.rests
 	var best := INF
 	var n := Vector3.UP
 	for k in own.size():
 		var bx := d * (rests[k] as Transform3D)
-		var fa: Vector4 = ((_solids[own[k]] as Dictionary)["field"] as ShapeField).sample(bx.affine_inverse() * p)
+		var fa: Vector4 = (_solids[own[k]].field as ShapeField).sample(bx.affine_inverse() * p)
 		if absf(fa.x) < best:
 			best = absf(fa.x)
 			n = (bx.basis * Vector3(fa.y, fa.z, fa.w)).normalized()
@@ -1042,14 +1053,14 @@ func _own_normal(b: Dictionary, d: Transform3D, p: Vector3) -> Vector3:
 
 
 ## [param p] put onto body [param b]'s own surface (posed [param d]), by its nearest solid's field.
-func _onto_own(b: Dictionary, d: Transform3D, p: Vector3) -> Vector3:
-	var own: PackedInt32Array = b["solids"]
-	var rests: Array = b["rests"]
+func _onto_own(b: PartBody, d: Transform3D, p: Vector3) -> Vector3:
+	var own: PackedInt32Array = b.solids
+	var rests: Array = b.rests
 	var best := INF
 	var out := p
 	for k in own.size():
 		var bx := d * (rests[k] as Transform3D)
-		var fa: Vector4 = ((_solids[own[k]] as Dictionary)["field"] as ShapeField).sample(bx.affine_inverse() * p)
+		var fa: Vector4 = (_solids[own[k]].field as ShapeField).sample(bx.affine_inverse() * p)
 		if absf(fa.x) < best:
 			best = absf(fa.x)
 			out = p - (bx.basis * Vector3(fa.y, fa.z, fa.w)).normalized() * fa.x
@@ -1069,19 +1080,19 @@ const REFINE_APART := 0.02
 ## ([method _refined]): a contact added to [param hits] where it is in it - but never one whose way out has turned since a piece
 ## before, in a still wall: past a thin wall's middle its way out is through its far side, which the points' faces know and this
 ## does not.
-func _refine_hit(b: Dictionary, d: Transform3D, prev: Transform3D, si: int, q0: Vector3, hits: Array, mu: Vector2) -> void:
+func _refine_hit(b: PartBody, d: Transform3D, prev: Transform3D, si: int, q0: Vector3, hits: Array, mu: Vector2) -> void:
 	var got := _refined(b, d, si, q0)
 	if got.is_empty() or float(got[1]) <= 0.0:
 		return
-	var sd: Dictionary = _solids[si]
+	var sd := _solids[si]
 	var p: Vector3 = got[0]
-	if not bool(sd.get("moving", false)):
-		var was: Vector4 = (sd["field"] as ShapeField).sample((sd["inv"] as Transform3D) * (prev * (d.affine_inverse() * p)))
+	if not bool(sd.moving):
+		var was: Vector4 = (sd.field as ShapeField).sample((sd.inv as Transform3D) * (prev * (d.affine_inverse() * p)))
 		if was.x < -SLACK * 2.0 \
-			and ((sd["xf"] as Transform3D).basis * Vector3(was.y, was.z, was.w)).normalized().dot(got[2] as Vector3) < 0.0:
+			and ((sd.xf as Transform3D).basis * Vector3(was.y, was.z, was.w)).normalized().dot(got[2] as Vector3) < 0.0:
 			return
-	var local := (sd["inv"] as Transform3D) * p
-	var sv := ((sd["xf"] as Transform3D) * local - (sd["xf0"] as Transform3D) * local) / float(SUBSTEPS)
+	var local := (sd.inv as Transform3D) * p
+	var sv := ((sd.xf as Transform3D) * local - (sd.xf0 as Transform3D) * local) / float(SUBSTEPS)
 	hits.append([p, got[2], float(got[1]), sv, _mu_with(mu, sd), si, d.affine_inverse() * p, -1])
 
 
@@ -1099,8 +1110,8 @@ static func _outside(box: AABB, p: Vector3) -> float:
 ## is applied, each reckoned against the same pose (one after another, each would turn the body against the last, and a body at
 ## rest would tremble awake); held, each alone, deepest first, measured again where the body is now - a hand drives what it holds
 ## into what is in the way, and the mean puts right only the mean depth.
-func _resolve(b: Dictionary, hits: Array, prev: Transform3D, held: bool) -> void:
-	b["hits"] = hits
+func _resolve(b: PartBody, hits: Array, prev: Transform3D, held: bool) -> void:
+	b.hits = hits
 	if held:
 		hits.sort_custom(func(x: Array, y: Array) -> bool: return float(x[2]) > float(y[2]))
 		for hit: Variant in hits:
@@ -1108,12 +1119,12 @@ func _resolve(b: Dictionary, hits: Array, prev: Transform3D, held: bool) -> void
 			if float(now[0]) > 0.0:
 				_correct(b, now[2], now[1], float(now[0]), true)
 		return
-	var r := Basis(b["q"] as Quaternion)
-	var ii: Basis = r * (b["ii"] as Basis) * r.transposed()
+	var r := Basis(b.q as Quaternion)
+	var ii: Basis = r * (b.ii as Basis) * r.transposed()
 	if held:
 		ii = ii * GRIP
-	var c: Vector3 = b["c"]
-	var wm := 1.0 / float(b["m"])
+	var c: Vector3 = b.c
+	var wm := 1.0 / float(b.m)
 	var back := _motion(b).affine_inverse()
 	var dc := Vector3.ZERO
 	var dw := Vector3.ZERO
@@ -1140,11 +1151,11 @@ func _resolve(b: Dictionary, hits: Array, prev: Transform3D, held: bool) -> void
 		dc += tn * (lf * wm)
 		dw += ii * rt * lf
 	var k := float(hits.size())
-	b["c"] = c + dc / k
+	b.c = c + dc / k
 	var spin := dw / k
-	var q: Quaternion = b["q"]
+	var q: Quaternion = b.q
 	var dq := Quaternion(spin.x, spin.y, spin.z, 0.0) * q
-	b["q"] = Quaternion(q.x + 0.5 * dq.x, q.y + 0.5 * dq.y, q.z + 0.5 * dq.z, q.w + 0.5 * dq.w).normalized()
+	b.q = Quaternion(q.x + 0.5 * dq.x, q.y + 0.5 * dq.y, q.z + 0.5 * dq.z, q.w + 0.5 * dq.w).normalized()
 	# ...and the deepest left in a solid, put out: the mean puts right only the mean depth, so the deepest contact is measured
 	# again where the body is now and, still past twice the slack, the body is moved straight out along it, never turned (turned
 	# about one contact at a time, a jar at rest would tremble); the table's top is held by its own pass ([method _contacts])
@@ -1159,12 +1170,12 @@ func _resolve(b: Dictionary, hits: Array, prev: Transform3D, held: bool) -> void
 				most = float(now[0])
 				worst = now
 		if not worst.is_empty():
-			b["c"] = (b["c"] as Vector3) + (worst[1] as Vector3) * (float(worst[0]) - SLACK)
+			b.c = (b.c as Vector3) + (worst[1] as Vector3) * (float(worst[0]) - SLACK)
 
 
 ## Contact [param h] measured again where body [param b] is now: `[how deep, way out, where]` - its own point against what
 ## it met (or the table's top), or the solid's point against the body's own solid it was in.
-func _depth_now(b: Dictionary, h: Array) -> Array:
+func _depth_now(b: PartBody, h: Array) -> Array:
 	var si := int(h[5])
 	var k := int(h[7])
 	var d := _motion(b)
@@ -1175,78 +1186,79 @@ func _depth_now(b: Dictionary, h: Array) -> Array:
 		var n: Vector3 = face[0]
 		if k >= 0:
 			var p: Vector3 = h[6]
-			var bx := d * ((b["rests"] as Array)[k] as Transform3D)
+			var bx := d * ((b.rests as Array)[k] as Transform3D)
 			return [float(face[1]) - (bx.affine_inverse() * p).dot(n) - SLACK, -(bx.basis * n).normalized(), p]
 		var q := d * (h[6] as Vector3)
 		return [float(face[1]) - q.dot(n) - SLACK, n, q]
 	if k >= 0:
 		var p: Vector3 = h[6]
-		var bx := d * ((b["rests"] as Array)[k] as Transform3D)
-		var f: Vector4 = ((_solids[(b["solids"] as PackedInt32Array)[k]] as Dictionary)["field"] as ShapeField).sample(bx.affine_inverse() * p)
+		var bx := d * ((b.rests as Array)[k] as Transform3D)
+		var f: Vector4 = (_solids[(b.solids as PackedInt32Array)[k]].field as ShapeField).sample(bx.affine_inverse() * p)
 		return [-SLACK - f.x, -(bx.basis * Vector3(f.y, f.z, f.w)).normalized(), p]
 	var p := d * (h[6] as Vector3)
 	if si == TABLE:
 		return [_top + SLACK - p.y, Vector3.UP, p]
-	var sd: Dictionary = _solids[si]
-	var local := (sd["inv"] as Transform3D) * p
-	var f: Vector4 = (sd["field"] as ShapeField).sample(local)
-	return [-SLACK - f.x, ((sd["xf"] as Transform3D).basis * Vector3(f.y, f.z, f.w)).normalized(), p]
+	var sd := _solids[si]
+	var local := (sd.inv as Transform3D) * p
+	var f: Vector4 = (sd.field as ShapeField).sample(local)
+	return [-SLACK - f.x, ((sd.xf as Transform3D).basis * Vector3(f.y, f.z, f.w)).normalized(), p]
 
 
 ## Body [param b] moved [param by] meters along [param nn] at [param p]: its generalized inverse mass there, its middle and
 ## its turn - firm in a hand when [param held].
-func _correct(b: Dictionary, p: Vector3, nn: Vector3, by: float, held: bool) -> void:
-	var r := Basis(b["q"] as Quaternion)
-	var ii: Basis = r * (b["ii"] as Basis) * r.transposed()
+func _correct(b: PartBody, p: Vector3, nn: Vector3, by: float, held: bool) -> void:
+	var r := Basis(b.q as Quaternion)
+	var ii: Basis = r * (b.ii as Basis) * r.transposed()
 	if held:
 		ii = ii * GRIP
-	var c: Vector3 = b["c"]
+	var c: Vector3 = b.c
 	var rn := (p - c).cross(nn)
-	var wm := 1.0 / float(b["m"])
+	var wm := 1.0 / float(b.m)
 	var lam := by / (wm + rn.dot(ii * rn))
-	b["c"] = c + nn * (lam * wm)
+	b.c = c + nn * (lam * wm)
 	var spin := ii * rn * lam
-	var q: Quaternion = b["q"]
+	var q: Quaternion = b.q
 	var dq := Quaternion(spin.x, spin.y, spin.z, 0.0) * q
-	b["q"] = Quaternion(q.x + 0.5 * dq.x, q.y + 0.5 * dq.y, q.z + 0.5 * dq.z, q.w + 0.5 * dq.w).normalized()
+	b.q = Quaternion(q.x + 0.5 * dq.x, q.y + 0.5 * dq.y, q.z + 0.5 * dq.z, q.w + 0.5 * dq.w).normalized()
 
 
-static func _mu_with(mu: Vector2, sd: Dictionary) -> Vector2:
-	var smu: Vector2 = sd.get("mu", TABLE_MU)
+static func _mu_with(mu: Vector2, sd: Solid) -> Vector2:
+	var smu: Vector2 = sd.mu
 	return Vector2(sqrt(mu.x * smu.x), sqrt(mu.y * smu.y))
 
 
 ## Body [param b]'s own solids where it went, from [param was] to [param now] over [param dt] seconds: their poses, what
 ## they meet by, whether they move and how hard they jolt.
-func _place_solids(b: Dictionary, was: Transform3D, now: Transform3D, dt: float) -> void:
-	var own: PackedInt32Array = b["solids"]
-	var rests: Array = b["rests"]
+func _place_solids(b: PartBody, was: Transform3D, now: Transform3D, dt: float) -> void:
+	var own: PackedInt32Array = b.solids
+	var rests: Array = b.rests
 	# Still, and still a frame ago: nothing of it to put anywhere
-	if not bool(b["moved"]) and not bool(b.get("was_moved", true)):
+	if not bool(b.moved) and not bool(b.was_moved):
 		return
-	b["was_moved"] = b["moved"]
+	b.was_moved = b.moved
 	for k in own.size():
-		var sd: Dictionary = _solids[own[k]]
+		var sd := _solids[own[k]]
 		var xf := now * (rests[k] as Transform3D)
-		sd["xf00"] = sd["xf0"]
-		sd["xf0"] = sd["xf"]
-		sd["xf"] = xf
-		sd["moving"] = not xf.is_equal_approx(sd["xf0"])
+		sd.xf00 = sd.xf0
+		sd.xf0 = sd.xf
+		sd.xf = xf
+		sd.moving = not xf.is_equal_approx(sd.xf0)
 		# ...and whether it moves enough to wake what sleeps by it: held, or going somewhere ([constant STIRS]) - and whether it
 		# presses what it meets hard enough to break it: only as a hand drives it ([member Particles._np])
-		sd["stirs"] = bool(sd["moving"]) and (b["held"] != null or float(b.get("stir", 0.0)) >= STIRS)
-		sd["presses"] = b["held"] != null
-		sd["dt"] = dt
-		if bool(sd["moving"]) or not (sd["xf0"] as Transform3D).is_equal_approx(sd["xf00"]):
-			sd["inv"] = xf.affine_inverse()
-			sd["wbox"] = (xf * (sd["box"] as AABB)).grow(0.001)
+		sd.has_stirs = true
+		sd.stirs = bool(sd.moving) and (b.held != null or float(b.stir) >= STIRS)
+		sd.presses = b.held != null
+		sd.dt = dt
+		if bool(sd.moving) or not (sd.xf0 as Transform3D).is_equal_approx(sd.xf00):
+			sd.inv = xf.affine_inverse()
+			sd.wbox = (xf * (sd.box as AABB)).grow(0.001)
 			# ...held, it jolts nothing: a hand carries smoothly, and the pushes of what it met as it was taken up are no jolt to
 			# what is in it
-			sd["jolt"] = 0.0 if b["held"] != null \
-				else Particles.jolt_of((xf.origin - 2.0 * (sd["xf0"] as Transform3D).origin + (sd["xf00"] as Transform3D).origin)
+			sd.jolt = 0.0 if b.held != null \
+				else Particles.jolt_of((xf.origin - 2.0 * (sd.xf0 as Transform3D).origin + (sd.xf00 as Transform3D).origin)
 				/ (dt * dt))
 		else:
-			sd["jolt"] = 0.0
+			sd.jolt = 0.0
 
 
 # --- kept -------------------------------------------------------------------------------------------------
@@ -1255,21 +1267,21 @@ func _place_solids(b: Dictionary, was: Transform3D, now: Transform3D, dt: float)
 ## last frame (`stir`) wakes what lies loose round it, and a bake begun again with it gone would wake none.
 func snapshot() -> Array:
 	var out: Array = []
-	for b: Variant in bodies:
+	for b in bodies:
 		var d: Dictionary = {}
 		for k: Variant in ["c", "q", "v", "w", "held", "held_from", "asleep", "still", "anchor", "host", "hrel", "hup", "touch",
 			"moved",
 			"clear", "clear_from",
 				"stir", "was_moved", "weld", "weld_rel", "weld_in", "guide", "dormant"]:
-			d[k] = (b as Dictionary)[k]
-		d["faces"] = ((b as Dictionary)["faces"] as Dictionary).duplicate(true)
+			d[k] = b.get(String(k))
+		d["faces"] = b.faces.duplicate(true)
 		out.append(d)
 	return out
 
 
 func restore(s: Array) -> void:
 	for bi in mini(s.size(), bodies.size()):
-		var b: Dictionary = bodies[bi]
+		var b := bodies[bi]
 		for k: Variant in (s[bi] as Dictionary):
-			b[k] = (s[bi] as Dictionary)[k]
-		b["faces"] = ((s[bi] as Dictionary).get("faces", {}) as Dictionary).duplicate(true)
+			b.set(String(k), (s[bi] as Dictionary)[k])
+		b.faces = ((s[bi] as Dictionary).get("faces", {}) as Dictionary).duplicate(true)

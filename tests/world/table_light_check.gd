@@ -83,13 +83,13 @@ func _run() -> void:
 	var cast_screens := 0
 	for l: Variant in format._lights:
 		cast_screens += 1 if (((l as Dictionary)["light"] as OmniLight3D).shadow_caster_mask & Lights.SCREEN_MASK) != 0 else 0
-	for l: Variant in rig.lamps:
-		cast_screens += 1 if (((l as Dictionary)["light"] as Light3D).shadow_caster_mask & Lights.SCREEN_MASK) != 0 else 0
+	for l in rig.lamps:
+		cast_screens += 1 if ((l.light as Light3D).shadow_caster_mask & Lights.SCREEN_MASK) != 0 else 0
 	cast_screens += 1 if (format._lamp.shadow_caster_mask & Lights.SCREEN_MASK) != 0 else 0
 	_ok(cast_screens == 0 and not format._lights.is_empty(), "no light but the sun casts with its screens (%d do)" % cast_screens)
 	var shadow_casters := 0
-	for l: Variant in rig.lamps:
-		shadow_casters += 1 if (((l as Dictionary)["light"] as Light3D).shadow_caster_mask & Lights.CASTER_LAYER) != 0 else 0
+	for l in rig.lamps:
+		shadow_casters += 1 if ((l.light as Light3D).shadow_caster_mask & Lights.CASTER_LAYER) != 0 else 0
 	_ok(rig.casters.size() == 2 and shadow_casters == rig.lamps.size() and (format._lamp.shadow_caster_mask & Lights.CASTER_LAYER)
 		!= 0,
 		"the shadows out of the shot are built and every lamp casts with them (%d built, %d of %d lamps)"
@@ -120,10 +120,10 @@ func _run() -> void:
 	format._light_part.tick(77.7)
 	var a := _energies()
 	format._light_part.tick(12.0)
-	var swung := ((rig.casters[1] as Dictionary)["pivot"] as Node3D).basis
+	var swung := (rig.casters[1].pivot as Node3D).basis
 	format._light_part.tick(77.7)
 	_ok(a == _energies(), "the same moment twice is the same light")
-	_ok(not swung.is_equal_approx(((rig.casters[1] as Dictionary)["pivot"] as Node3D).basis),
+	_ok(not swung.is_equal_approx((rig.casters[1].pivot as Node3D).basis),
 		"the rope hangs the same at 12 s and at 77.7 s - it does not swing")
 
 	print("its exposure follows the cloth")
@@ -209,13 +209,13 @@ func _energies() -> Array:
 	var out: Array = []
 	if format._light_part._rig != null:
 		out.append(format._light_part._rig.sun.light_energy if format._light_part._rig.sun != null else 0.0)
-		for l: Variant in format._light_part._rig.lamps:
-			out.append(((l as Dictionary)["light"] as Light3D).light_energy)
-			out.append(((l as Dictionary)["light"] as Light3D).position)
+		for l in format._light_part._rig.lamps:
+			out.append((l.light as Light3D).light_energy)
+			out.append((l.light as Light3D).position)
 		for b: Variant in format._light_part._rig.bird_nodes:
 			out.append((b as MeshInstance3D).visible)
-		for c: Variant in format._light_part._rig.casters:
-			out.append(((c as Dictionary)["pivot"] as Node3D).transform)
+		for c in format._light_part._rig.casters:
+			out.append((c.pivot as Node3D).transform)
 	return out
 
 

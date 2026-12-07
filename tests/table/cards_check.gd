@@ -1323,8 +1323,8 @@ func _stones() -> bool:
 		var part: Dictionary = (t as Dictionary)["parts"][0]
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 4
-		var geos := Props._geometry(part, rng)
-		var xforms := Props._placements(part, rng, geos)
+		var geos := Props._geometry(PropPart.of(part), rng)
+		var xforms := Props._placements(PropPart.of(part), rng, geos)
 		var bounds := Props._bounds(geos, Transform3D.IDENTITY)
 		var reach := float(bounds["reach"])
 		var tall := float(bounds["high"])
@@ -1372,10 +1372,10 @@ func _stones() -> bool:
 		for sd in 5:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = sd
-			var geos := Props._geometry(hp, rng)
+			var geos := Props._geometry(PropPart.of(hp), rng)
 			var bounds := Props._bounds(geos, Transform3D.IDENTITY)
 			var t0 := Time.get_ticks_msec()
-			var xforms := Props._placements(hp, rng, geos)
+			var xforms := Props._placements(PropPart.of(hp), rng, geos)
 			slowest = maxi(slowest, Time.get_ticks_msec() - t0)
 			var lumps := _lumps(xforms, bounds)
 			perched += _perched(lumps)
@@ -1403,7 +1403,7 @@ func _stones() -> bool:
 	var blind_through := 0
 	var laid_in := 0
 	for sd in 4:
-		var leaves := Props._assemble(dparts, sd, [])
+		var leaves := Props._assemble(PropPart.list(dparts), sd, [])
 		var walls := Props._walls(leaves, 1, Vector3(0.0, 0.0035, 0.0))
 		_ok(absf(float(walls.get("radius", 0.0)) - 0.0415) < 0.001 and absf(float(walls.get("top", 0.0)) - 0.0115) < 0.001,
 			"the dish's wall was not found 4.15 cm out and 1.15 cm high: %s" % str(walls))
@@ -1412,12 +1412,12 @@ func _stones() -> bool:
 		through_wall += _through_wall(_lumps((leaves[1] as Dictionary)["xforms"], bounds), 0.0035, walls)
 		var blind := RandomNumberGenerator.new()
 		blind.seed = sd
-		var bgeos := Props._geometry(dparts[1], blind)
-		blind_through += _through_wall(_lumps(Props._placements(dparts[1], blind, bgeos), bounds), 0.0035, walls)
+		var bgeos := Props._geometry(PropPart.of(dparts[1]), blind)
+		blind_through += _through_wall(_lumps(Props._placements(PropPart.of(dparts[1]), blind, bgeos), bounds), 0.0035, walls)
 	_ok(through_wall == 0, "%d heaped stones pass through the wall of the dish they lie in" % through_wall)
 	_ok(laid_in > 60, "a dish of 20 kept only %d of 80 stones over four handfuls" % laid_in)
 	_ok(blind_through > 0, "control: a heap laid with no wall to know of stayed inside the dish anyway")
-	var open := Props._walls(Props._assemble([dparts[1]], 1, []), 0, Vector3(0.0, 0.0035, 0.0))
+	var open := Props._walls(Props._assemble(PropPart.list([dparts[1]]), 1, []), 0, Vector3(0.0, 0.0035, 0.0))
 	_ok(open.is_empty(), "a heap on the open cloth found a wall: %s" % str(open))
 		# a heap in a smooth dish stays in it (a lathe's sloped wall is many short faces, none reaching from the floor past the
 		# cut): no coal's side or foot lies in the dish's iron. Two-sided: heaped with no wall to know of, some do.
@@ -1431,7 +1431,7 @@ func _stones() -> bool:
 	var blind_iron := 0
 	var bwalls := {}
 	for sd in 4:
-		var leaves := Props._assemble(bparts, sd, [])
+		var leaves := Props._assemble(PropPart.list(bparts), sd, [])
 		bwalls = Props._walls(leaves, 1, Vector3(0.0, 0.007, 0.0))
 		var faces := PackedVector3Array()
 		for e: Variant in (leaves[0] as Dictionary)["geos"]:
@@ -1443,7 +1443,8 @@ func _stones() -> bool:
 		in_iron += _in_solid(_lumps((leaves[1] as Dictionary)["xforms"], bounds), iron)
 		var blind := RandomNumberGenerator.new()
 		blind.seed = sd
-		blind_iron += _in_solid(_lumps(Props._placements(bparts[1], blind, Props._geometry(bparts[1], blind)), bounds), iron)
+		var blind_part := PropPart.of(bparts[1])
+		blind_iron += _in_solid(_lumps(Props._placements(blind_part, blind, Props._geometry(blind_part, blind)), bounds), iron)
 	_ok(not bwalls.is_empty() and in_iron == 0, "%d heaped coals lie in the iron of the smooth dish they lie in (its wall %s)"
 		% [in_iron, str(bwalls)])
 	_ok(blind_iron > 0, "control: coals heaped with no wall to know of stayed out of the dish's iron anyway")

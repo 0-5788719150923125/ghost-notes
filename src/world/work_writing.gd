@@ -75,8 +75,8 @@ func work_laws() -> PackedStringArray:
 ## Where a pen is seen on the ink as it goes down, or one pointing by what it points at, leaning as a hand holds it - on a sheet
 ## that is written on; elsewhere where it was.
 func work_pose(e: Dictionary, tau: float, d: float, T: float, from: Transform3D, x0: Transform3D, _q0: Vector3) -> Transform3D:
-	var tr: Dictionary = e["track"]
-	if String(tr["law"]) == "pen":
+	var tr: ActTrack = e["track"]
+	if tr.law == "pen":
 		var pose: Variant = _pen_pose(e, T, x0)
 		return pose if pose != null else from
 	var nib := _point_nib(tr, tau, d)
@@ -87,7 +87,7 @@ func work_pose(e: Dictionary, tau: float, d: float, T: float, from: Transform3D,
 
 ## A pen a hand keeps holding from write [param e] to [param next], the next on its channel: on its way between them ([SheetWay]).
 func work_between(ch: String, e: Dictionary, next: Dictionary, t: float) -> Variant:
-	if String((e["track"] as Dictionary)["law"]) != "pen" or String((next["track"] as Dictionary)["law"]) != "pen":
+	if (e["track"] as ActTrack).law != "pen" or (next["track"] as ActTrack).law != "pen":
 		return null
 	var at := _way_of(e)
 	if at.is_empty():
@@ -101,7 +101,7 @@ func work_between(ch: String, e: Dictionary, next: Dictionary, t: float) -> Vari
 
 ## A write after another on its sheet's way: the pen is there already, walked from the last.
 func work_held_on(e: Dictionary) -> bool:
-	if String((e["track"] as Dictionary)["law"]) != "pen":
+	if (e["track"] as ActTrack).law != "pen":
 		return false
 	var at := _way_of(e)
 	return not at.is_empty() and int(at[1]) > 0
@@ -144,12 +144,12 @@ func _physics() -> WorkPhysics:
 
 
 ## A write by a pen seen brings the pen with it: its nib on the ink as it goes down ([method _pen_nib]).
-func work_more_tracks(act: Dictionary, kept: Array) -> Array:
-	var out: Array = []
-	for tr: Variant in kept:
-		if String((tr as Dictionary)["law"]) == "write" and (tr as Dictionary).has("with"):
-			var pen: Dictionary = _pen_track(act, tr as Dictionary)
-			if not pen.is_empty():
+func work_more_tracks(act: Act, kept: Array[ActTrack]) -> Array[ActTrack]:
+	var out: Array[ActTrack] = []
+	for tr in kept:
+		if tr.law == "write" and not tr.with_pen.is_empty():
+			var pen := _pen_track(act, tr)
+			if pen != null:
 				out.append(pen)
 	return out
 
@@ -159,10 +159,10 @@ func work_acts_read() -> void:
 	_order_writing()
 	_ways = {}
 	_pens = {}
-	for a: Variant in work.acts:
-		for t: Variant in (a as Dictionary)["tracks"]:
-			if String((t as Dictionary).get("law", "")) == "pen" and (t as Dictionary).has("_wi"):
-				_pens[int((t as Dictionary)["_wi"])] = true
+	for a in work.acts:
+		for t in a.tracks:
+			if t.law == "pen" and t.wi >= 0:
+				_pens[t.wi] = true
 
 
 ## A sheet written on changes as its words are written, and a pen as it goes its way.
@@ -206,23 +206,23 @@ func _written_view(wi: int) -> Written:
 ## The words of sheet [param wi] ([param wr], its writing) drawn, the first time any of them is: its node made, on its sheet,
 ## bent as the sheet is.
 func _draw_writing(wi: int, wr: Dictionary) -> void:
-	var wk: Dictionary = work.works[wi]
+	var wk := work.works[wi]
 	if wr.has("page"):
-		wr["node"] = SheetWriting.page_node((wk["w"] as Dictionary)["sheet"], wr["page"], Color.html(String(wr["ink"])))
+		wr["node"] = SheetWriting.page_node(wk.w.sheet, wr["page"], Color.html(String(wr["ink"])))
 	else:
-		wr["node"] = SheetWriting.node((wk["w"] as Dictionary)["sheet"], String(wr["text"]), String(wr["hand"]),
+		wr["node"] = SheetWriting.node(wk.w.sheet, String(wr["text"]), String(wr["hand"]),
 			Color.html(String(wr["ink"])),
 			int(work.ink().get("seed", 0)) + wi)
-	(wk["node"] as Node3D).add_child(wr["node"])
+	(wk.node as Node3D).add_child(wr["node"])
 	var physics := _physics()
 	if physics != null and physics.bends(wi):
-		var skin: Dictionary = physics.loose[int(physics._loose_of[wi])]["surface"]
-		SheetWriting.conform(wr["node"], (wk["w"] as Dictionary)["sheet"], skin["vertices"], skin["triangles"],
+		var skin: Dictionary = physics.loose[int(physics._loose_of[wi])].surface
+		SheetWriting.conform(wr["node"], wk.w.sheet, skin["vertices"], skin["triangles"],
 			physics.loose_built(wi).affine_inverse())
 	# Ink made after the sheet first appeared follows the same baked bend as its paper ([member WorkPhysics.sheet_bends]).
 	if physics != null and physics.bends(wi) and physics.sheet_bends.has(wi):
-		var built := physics.loose_built(wi) * work._world_of(wk["node"]).affine_inverse()
-		var skin: Dictionary = physics.loose[int(physics._loose_of[wi])]["surface"]
+		var built := physics.loose_built(wi) * work._world_of(wk.node).affine_inverse()
+		var skin: Dictionary = physics.loose[int(physics._loose_of[wi])].surface
 		var bend := SheetBend.of(wr["node"], built * work._world_of(wr["node"]), physics.sheet_points(wi), skin)
 		if bend != null:
 			(physics.sheet_bends[wi] as Array).append(bend)
@@ -245,62 +245,64 @@ func _order_writing() -> void:
 	var ink_seed := int(ink.get("seed", 0))
 	var order: Array = range(work.acts.size())
 	order.sort_custom(func(a: int, b: int) -> bool:
-		var ra := Work._beat_rank((work.acts[a] as Dictionary).get("beat"))
-		var rb := Work._beat_rank((work.acts[b] as Dictionary).get("beat"))
+		var ra := Work._beat_rank(work.acts[a].beat)
+		var rb := Work._beat_rank(work.acts[b].beat)
 		return ra < rb or (ra == rb and a < b))
 	var on := {}
 	var named := {}       # work -> the act that wrote each of its writes, in order
 	var points: Array = []
 	for i: Variant in order:
-		for t: Variant in ((work.acts[i] as Dictionary)["tracks"] as Array):
-			var tr: Dictionary = t
-			if String(tr.get("law", "")) == "point":
-				points.append([String((work.acts[i] as Dictionary)["name"]), tr])
-			if String(tr.get("law", "")) == "write" and tr.has("_wi"):
-				if not on.has(int(tr["_wi"])):
-					on[int(tr["_wi"])] = []
-					named[int(tr["_wi"])] = []
-				(on[int(tr["_wi"])] as Array).append(tr)
-				(named[int(tr["_wi"])] as Array).append(String((work.acts[i] as Dictionary)["name"]))
+		var act: Act = work.acts[int(i)]
+		for tr in act.tracks:
+			if tr.law == "point":
+				points.append([act.name, tr])
+			if tr.law == "write" and tr.wi >= 0:
+				if not on.has(tr.wi):
+					on[tr.wi] = []
+					named[tr.wi] = []
+				(on[tr.wi] as Array).append(tr)
+				(named[tr.wi] as Array).append(act.name)
 	for wi: Variant in on:
 		var list: Array = on[wi]
 		var n := list.size()
 		for k in n:
-			(list[k] as Dictionary)["value"] = float(k + 1) / float(n)
+			var wt: ActTrack = list[k]
+			wt.value = float(k + 1) / float(n)
 			# ...and which of the sheet's writes it is, for the pen that writes it ([method _pen_nib])
-			(list[k] as Dictionary)["_sheet"] = int(wi)
-			(list[k] as Dictionary)["_k"] = k
-			(list[k] as Dictionary)["_n"] = n
-		var first: Dictionary = list[0]
-		var wr := {"text": first["text"], "hand": first["hand"], "ink": first["ink"]}
+			wt.sheet_wi = int(wi)
+			wt.write_k = k
+			wt.write_n = n
+		var first: ActTrack = list[0]
+		var wr := {"text": first.text, "hand": first.hand, "ink": first.ink}
 		# (...a page also wherever a pen seen writes, which follows the page's layout)
-		if n > 1 or not WorkInk.item_of_track(first).is_empty() or list.any(func(t: Dictionary) -> bool: return t.has("with")):
+		if n > 1 or not WorkInk.item_of(first.draw, first.tex, first.text).is_empty() \
+				or list.any(func(t: ActTrack) -> bool: return not t.with_pen.is_empty()):
 			var items: Array = []
 			var unset := 0
-			for tr: Variant in list:
+			for tr: ActTrack in list:
 				# ...a line crossed out: the earlier write it names on this sheet, by its act
-				if (tr as Dictionary).has("strike"):
-					var target := (named[wi] as Array).find(String((tr as Dictionary)["strike"]))
+				if not tr.strike.is_empty():
+					var target := (named[wi] as Array).find(tr.strike)
 					if target < 0 or target >= items.size():
 						var writes := ", ".join(PackedStringArray(named[wi]))
-						work.notes.append(Rules.say(WORDS + "fault_strike", {"strike": String((tr as Dictionary)["strike"]),
-							"sheet": String((work.works[wi] as Dictionary)["name"]), "writes": writes}))
+						work.notes.append(Rules.say(WORDS + "fault_strike", {"strike": tr.strike,
+							"sheet": String(work.works[wi].name), "writes": writes}))
 					items.append({"strike": target if target >= 0 and target < items.size() else -1})
 					continue
-				var it := WorkInk.item_of_track(tr as Dictionary)
+				var it := WorkInk.item_of(tr.draw, tr.tex, tr.text)
 				if it.is_empty():
-					items.append({"text": String((tr as Dictionary)["text"]), "hand": String((tr as Dictionary)["hand"])})
+					items.append({"text": tr.text, "hand": tr.hand})
 					continue
 				var rec := WorkInk.record_in(ink_doc, it)
 				if rec.is_empty():
 					unset += 1
-					items.append({"text": " ", "hand": String((tr as Dictionary)["hand"])})
+					items.append({"text": " ", "hand": tr.hand})
 				else:
 					items.append({"rec": rec})
-			var sheet: Dictionary = ((work.works[wi] as Dictionary)["w"] as Dictionary)["sheet"]
+			var sheet: Dictionary = work.works[wi].w.sheet
 			wr["page"] = SheetWriting.page(items, SheetWriting.room_of(sheet), ink_seed, ink_doc.get("fonts", {})
 				if ink_doc.get("fonts") is Dictionary else {})
-			var name := String((work.works[wi] as Dictionary)["name"])
+			var name := String(work.works[wi].name)
 			# (...none laid out at all is the ink step still to come, which is no fault: only what TeX refused is said)
 			if unset > 0 and not ink_doc.is_empty():
 				work.notes.append(Rules.say(WORDS + "fault_unset", {"sheet": name, "unset": unset, "n": n}))
@@ -313,9 +315,10 @@ func _order_writing() -> void:
 	# What each point points at, found on its page now the pages are laid ([method _point_nib]) - or said, while it can be put
 	# right
 	for pair: Variant in points:
-		if (pair[1] as Dictionary).has("_ch") and not (pair[1] as Dictionary).has("_tip"):
-			_tool_ends(pair[1] as Dictionary)
-		var why := _find_pointed(pair[1] as Dictionary)
+		var pt: ActTrack = pair[1]
+		if not pt.ch.is_empty() and not pt.has_pen_ends:
+			_tool_ends(pt)
+		var why := _find_pointed(pt)
 		if not why.is_empty():
 			work.notes.append("%s: %s" % [String(pair[0]), why])
 
@@ -323,9 +326,10 @@ func _order_writing() -> void:
 ## What point [param tr] points at, found on its page: its sheet (`on`) and the box there of what it names
 ## (`at`: a formula's part written as `\pin{name}{...}`, a drawing's element by its id, or the act that
 ## wrote the line), kept as `_pointed` - "" found, else why not, naming what can be pointed at.
-func _find_pointed(tr: Dictionary) -> String:
-	tr.erase("_pointed")
-	var on := String(tr["on"])
+func _find_pointed(tr: ActTrack) -> String:
+	tr.pointed_sheet = -1
+	tr.pointed_box = null
+	var on := tr.on
 	var cut := on.find("/")
 	var ti := work._thing_named(on.substr(0, cut) if cut >= 0 else on)
 	if ti < 0:
@@ -334,25 +338,27 @@ func _find_pointed(tr: Dictionary) -> String:
 	if cut >= 0:
 		wi = int(work._part_of(ti, on.substr(cut + 1))["wi"])
 	else:
-		for w: Variant in (work.things[ti] as Dictionary)["works"]:
-			if ((work.works[w] as Dictionary)["w"] as Dictionary).has("sheet"):
+		for w: Variant in work.things[ti].works:
+			if not work.works[w].w.sheet.is_empty():
 				wi = int(w)
 				break
 	if wi < 0 or not _writing.has(wi) or not (_writing[wi] as Dictionary).has("page"):
 		return Rules.say(WORDS + "fault_point_unwritten", {"on": on})
-	var at := String(tr["at"]).strip_edges()
+	var at := String(tr.at).strip_edges()
 	var names := PackedStringArray()
 	for it: Variant in (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"]:
 		var d: Dictionary = it
 		for nm: Variant in (d["anchors"] as Dictionary):
 			names.append(String(nm))
 			if String(nm).to_lower() == at.to_lower():
-				tr["_pointed"] = {"sheet": wi, "box": (d["anchors"] as Dictionary)[nm]}
+				tr.pointed_sheet = wi
+				tr.pointed_box = (d["anchors"] as Dictionary)[nm]
 				return ""
 		if d.has("act"):
 			names.append(String(d["act"]))
 			if String(d["act"]).to_lower() == at.to_lower():
-				tr["_pointed"] = {"sheet": wi, "box": Rect2(float(d["x"]), float(d["y"]), float(d["w"]), float(d["h"]))}
+				tr.pointed_sheet = wi
+				tr.pointed_box = Rect2(float(d["x"]), float(d["y"]), float(d["w"]), float(d["h"]))
 				return ""
 	return Rules.say(WORDS + "fault_point_name", {"on": on, "at": at, "names": ", ".join(names)})
 
@@ -360,7 +366,7 @@ func _find_pointed(tr: Dictionary) -> String:
 ## Where a pen's nib is at show time [param T] as it writes ([param tr], a write's pen, [method
 ## _pen_track]): on its sheet, at the page's TeX points - or null. On its sheet's way
 ## ([method _pen_nib_of]); a pen the plan has no entry for writes it alone ([method _pen_nib_alone]).
-func _pen_nib(tr: Dictionary, T: float) -> PenWay.Nib:
+func _pen_nib(tr: ActTrack, T: float) -> PenWay.Nib:
 	var e := _entry_of(tr, T)
 	return _pen_nib_of(e, T) if not e.is_empty() else _pen_nib_alone(tr, T)
 
@@ -384,9 +390,9 @@ func _pen_nib_of(e: Dictionary, T: float) -> PenWay.Nib:
 
 
 ## The plan's entry for pen track [param tr]: the latest begun by [param T] ({} where the plan has none).
-func _entry_of(tr: Dictionary, T: float) -> Dictionary:
+func _entry_of(tr: ActTrack, T: float) -> Dictionary:
 	var out := {}
-	for e: Variant in work._chan.get(String(tr.get("_ch", "")), []):
+	for e: Variant in work._chan.get(tr.ch, []):
 		if is_same((e as Dictionary)["track"], tr) and (out.is_empty() or float((e as Dictionary)["s0"]) <= T):
 			out = e
 	return out
@@ -435,20 +441,20 @@ func _ways_over(list: Array) -> Dictionary:
 
 ## The sheet entry [param e]'s pen writes on, its page laid out (-1: no write's pen, or nothing laid out for it).
 func _pen_sheet(e: Dictionary) -> int:
-	if e.is_empty() or String((e["track"] as Dictionary)["law"]) != "pen":
+	if e.is_empty() or (e["track"] as ActTrack).law != "pen":
 		return -1
-	var w: Dictionary = (e["track"] as Dictionary)["_write"]
-	var wi := int(w.get("_sheet", -1))
+	var w := (e["track"] as ActTrack).for_track
+	var wi := w.sheet_wi
 	if wi < 0 or not _writing.has(wi) or not (_writing[wi] as Dictionary).has("page"):
 		return -1
 	var laid: Array = (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"]
-	return wi if int(w["_k"]) < laid.size() else -1
+	return wi if w.write_k < laid.size() else -1
 
 
 ## How much of its write entry [param e]'s pen has done at [param T], lead and tail with it (0 to 1): the sheet's `written`.
 func _write_share(e: Dictionary, T: float) -> float:
-	var w: Dictionary = (e["track"] as Dictionary)["_write"]
-	return clampf(float(work.value("w%d:written" % int(w["_sheet"]), T)) * float(w["_n"]) - float(w["_k"]), 0.0, 1.0)
+	var w := (e["track"] as ActTrack).for_track
+	return clampf(float(work.value("w%d:written" % w.sheet_wi, T)) * float(w.write_n) - float(w.write_k), 0.0, 1.0)
 
 
 ## When entry [param e]'s write has done [param share] of itself ([method _write_share]): found within its act's stretch.
@@ -469,7 +475,7 @@ func _written_by(e: Dictionary, share: float) -> float:
 ## When sheet [param wi] moves between show times [param a] and [param b] - an act moving it, its group, the parts it hangs from
 ## or its thing: `Vector2(first, last)` within them, or INF for not at all.
 func _sheet_moved(wi: int, a: float, b: float) -> Vector2:
-	var chans: Array = ["w%d:pose" % wi, "t%d:pose" % int((work.works[wi] as Dictionary)["thing"])]
+	var chans: Array = ["w%d:pose" % wi, "t%d:pose" % int(work.works[wi].thing)]
 	if work._group_of.has(wi):
 		chans.append("g%d:pose" % int(work._group_of[wi]))
 	var c := int(work._parent_work.get(wi, -1))
@@ -489,17 +495,17 @@ func _sheet_moved(wi: int, a: float, b: float) -> Vector2:
 ## own `written`, so it is always where the ink is going down: coming down to the first stroke in the
 ## write's lead, on each stroke as far along it as the ink is, lifted between strokes, and lifted clear
 ## to the right of what it wrote in the tail ([constant SheetWriting.PEN_LEAD]).
-func _pen_nib_alone(tr: Dictionary, T: float) -> PenWay.Nib:
-	var w: Dictionary = tr["_write"]
-	var wi := int(w.get("_sheet", -1))
+func _pen_nib_alone(tr: ActTrack, T: float) -> PenWay.Nib:
+	var w := tr.for_track
+	var wi := w.sheet_wi
 	if wi < 0 or not _writing.has(wi) or not (_writing[wi] as Dictionary).has("page"):
 		return null
 	var laid: Array = (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"]
-	var k := int(w["_k"])
+	var k := w.write_k
 	if k >= laid.size():
 		return null
 	var it: Dictionary = laid[k]
-	var g := clampf(float(work.value("w%d:written" % wi, T)) * float(w["_n"]) - float(k), 0.0, 1.0)
+	var g := clampf(float(work.value("w%d:written" % wi, T)) * float(w.write_n) - float(k), 0.0, 1.0)
 	var lead := float(it["lead"])
 	var ink := float(it["ink"])
 	# (the pen's way, [PenWay]: brought over the first point by its hand, it comes down; it writes; it settles beside the end)
@@ -536,19 +542,18 @@ static func _stroke_point(it: Dictionary, t: float) -> PenWay.Nib:
 ## Where a point holds the nib [param tau] of [param d] seconds into its act: along [method Pen.point_path] of what it
 ## points at, swept once the hand has brought it there ([constant BLEND_IN]); null for a point that found nothing ([method
 ## _find_pointed]).
-func _point_nib(tr: Dictionary, tau: float, d: float) -> PenWay.Nib:
-	if not (tr.get("_pointed") is Dictionary):
+func _point_nib(tr: ActTrack, tau: float, d: float) -> PenWay.Nib:
+	if tr.pointed_sheet < 0:
 		return null
-	var pointed: Dictionary = tr["_pointed"]
-	return PenWay.Nib.new(Pen.pointing(Pen.point_path(pointed["box"]), tau - Work.BLEND_IN, d - Work.BLEND_IN),
-		Pen.POINT_LIFT, 0.0, int(pointed["sheet"]))
+	return PenWay.Nib.new(Pen.pointing(Pen.point_path(tr.pointed_box), tau - Work.BLEND_IN, d - Work.BLEND_IN),
+		Pen.POINT_LIFT, 0.0, tr.pointed_sheet)
 
 
 ## A point of sheet [param wi]'s page ([param at], TeX points from the head of its room) in the set's
 ## space at show time [param T], [param lift] meters off the paper - on the sheet as it lies, bent and
 ## folded, wherever it has been moved to.
 func _page_world(wi: int, at: Vector2, lift: float, T: float) -> Vector3:
-	var sheet: Dictionary = ((work.works[wi] as Dictionary)["w"] as Dictionary)["sheet"]
+	var sheet: Dictionary = work.works[wi].w.sheet
 	var scale := float((((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["scale"])
 	var room := SheetWriting.room_of(sheet)
 	var w := float(sheet["w"])
@@ -566,16 +571,16 @@ func _page_world(wi: int, at: Vector2, lift: float, T: float) -> Vector3:
 ## Pen.MOTION_DT] earlier (null: nowhere): its tip and grip as a tool's are found ([method _tool_ends]), its body leaning from
 ## the nib as a writer's hand holds it ([method Pen.lean]) and drifting while it is lifted ([method Pen.drift]), both stiller as
 ## the hand settles - [param x0] its rest.
-func _held_by_tip(tr: Dictionary, nib: PenWay.Nib, before: PenWay.Nib, T: float, x0: Transform3D) -> Transform3D:
+func _held_by_tip(tr: ActTrack, nib: PenWay.Nib, before: PenWay.Nib, T: float, x0: Transform3D) -> Transform3D:
 	var wi := nib.sheet
-	var seed := int(tr.get("_hand", 0))
+	var seed := tr.hand_seed
 	var A := _page_world(wi, nib.p, nib.lift, T)
 	var motion := Vector3.ZERO
 	if before != null and before.sheet == wi:
 		motion = (A - _page_world(wi, before.p, before.lift, T - Pen.MOTION_DT)) / Pen.MOTION_DT
 	var pt: Vector2 = (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["pt"]
 	var up := Pen.lean(Pen.UP, T, seed, clampf(nib.p.x / maxf(pt.x, 1e-6), 0.0, 1.0), motion, nib.still)
-	return Pen.held(x0, tr.get("_tip", Vector3.ZERO), tr.get("_grip", Vector3.UP * 0.1),
+	return Pen.held(x0, tr.pen_tip, tr.pen_grip,
 		A + Pen.drift(T, seed, nib.lift, nib.still), up)
 
 
@@ -594,40 +599,48 @@ func pages_for_twin() -> Dictionary:
 ## The pen that writes [param tr] (its `with`, "thing" or "thing/part"), as a track of act [param act] on
 ## the pen's own pose - its nib where the ink goes down ([method _pen_nib]) - or `{}`, said, where there
 ## is no such pen.
-func _pen_track(act: Dictionary, tr: Dictionary) -> Dictionary:
-	var said := String(tr["with"])
+func _pen_track(act: Act, tr: ActTrack) -> ActTrack:
+	var said := tr.with_pen
 	var cut := said.find("/")
-	var pen := {"law": "pen", "thing": said.substr(0, cut) if cut >= 0 else said, "between": tr.get("between", Vector2(0.0, 1.0)),
-		"_write": tr}
+	var pen := ActTrack.new()
+	pen.law = "pen"
+	pen.thing = said.substr(0, cut) if cut >= 0 else said
+	pen.has_between = true
+	pen.between = tr.between
+	pen.for_track = tr
 	if cut >= 0:
-		pen["part"] = said.substr(cut + 1)
+		pen.part = said.substr(cut + 1)
 	var why: String = work._resolve(pen)
 	if not why.is_empty():
-		work.notes.append(Rules.say(WORDS + "fault_pen", {"act": String(act["name"]), "why": why}))
-		return {}
-	pen.erase("_copies")
+		work.notes.append(Rules.say(WORDS + "fault_pen", {"act": act.name, "why": why}))
+		return null
+	pen.copies = PackedInt32Array()
 	_tool_ends(pen)
 	return pen
 
 
-## A held tool's ends, found once as the set is built and kept on its track [param tr] (`_tip`, `_grip`:
-## its node's space) - by a painter of its own ([method WorkPaint.tool_of]: its points `tip` and `grip`,
-## else the ends of its length), so the bake's twin, which poses it on another thread, never reads the
-## tool's nodes while the app's thread moves them.
-func _tool_ends(tr: Dictionary) -> void:
-	var tool := WorkPaint.new(work).tool_of(String(tr["_ch"]), tr)
-	tr["_tip"] = tool.get("tip", Vector3.ZERO)
-	tr["_grip"] = tool.get("grip", Vector3.UP * 0.1)
+## A held tool's ends, found once as the set is built and kept on its track [param tr] ([member ActTrack.pen_tip], [member
+## ActTrack.pen_grip]: its node's space) - by a painter of its own ([method WorkPaint.tool_of]: its points `tip` and `grip`,
+## else the ends of its length), so the bake's twin, which poses it on another thread, never reads the tool's nodes while the
+## app's thread moves them.
+func _tool_ends(tr: ActTrack) -> void:
+	var tool := WorkPaint.new(work).tool_of(tr.ch, tr)
+	tr.pen_tip = tool.tip
+	tr.pen_grip = tool.grip
+	tr.has_pen_ends = true
 	# ...a whole thing held by a point one of its parts names (a pen's nib on its body): that point, in the thing's own space
-	if tr.has("_ti") and not tr.has("_wi"):
-		var ti := int(tr["_ti"])
-		var inv := work._world_of((work.things[ti] as Dictionary)["node"]).affine_inverse()
-		for wi: Variant in (work.things[ti] as Dictionary)["works"]:
-			var pts: Dictionary = ((work.works[wi] as Dictionary)["w"] as Dictionary).get("points", {})
+	if tr.ti >= 0 and tr.wi < 0:
+		var inv := work._world_of(work.things[tr.ti].node).affine_inverse()
+		for wi: Variant in work.things[tr.ti].works:
+			var pts: Dictionary = work.works[wi].w.points
 			for k: Variant in pts:
-				if String(k).to_lower() in ["tip", "grip"]:
-					tr["_" + String(k).to_lower()] = inv \
-						* (work._world_of((work.works[wi] as Dictionary)["node"]) * (pts[k] as Vector3))
+				var end := String(k).to_lower()
+				if end in ["tip", "grip"]:
+					var at: Vector3 = inv * (work._world_of(work.works[wi].node) * (pts[k] as Vector3))
+					if end == "tip":
+						tr.pen_tip = at
+					else:
+						tr.pen_grip = at
 
 
 ## A pen a hand keeps holding through writes on one sheet, one after another: its nib's way through them ([PenWay]), the times and
@@ -660,15 +673,15 @@ class SheetWay extends RefCounted:
 		_scale = float(layout["scale"])
 		var laid: Array = layout["items"]
 		for e: Variant in entries:
-			var w: Dictionary = ((e as Dictionary)["track"] as Dictionary)["_write"]
-			var it: Dictionary = laid[int(w["_k"])]
+			var w := ((e as Dictionary)["track"] as ActTrack).for_track
+			var it: Dictionary = laid[w.write_k]
 			items.append(it)
 			var lead := float(it["lead"])
 			starts.append(writer._written_by(e, lead))
 			ends.append(writer._written_by(e, lead + float(it["ink"])))
 		for i in entries.size():
 			moves.append(writer._sheet_moved(wi, ends[i - 1], starts[i]) if i > 0 else Vector2(INF, INF))
-		var sheet_d: Dictionary = ((writer.work.works[wi] as Dictionary)["w"] as Dictionary)["sheet"]
+		var sheet_d: Dictionary = writer.work.works[wi].w.sheet
 		var room := SheetWriting.room_of(sheet_d)
 		var pt: Vector2 = layout["pt"]
 		park = Vector2((room.x * 0.5 + float(sheet_d["w"]) * 0.5 + WorkWriting.PARK_OFF) / maxf(_scale, 1e-9),

@@ -1509,17 +1509,17 @@ func _told_lengths(raw: Variant) -> Dictionary:
 	var out := {}
 	if not (raw is Dictionary):
 		return out
-	var safe: Array = Motions.sanitize_acts(raw, beat_count())["acts"]
+	var safe := Motions.sanitize_acts(raw, beat_count())
 	var doc: Variant = read_json("skin") if has("skin") else null
 	var folded := Skins.folded_coats((raw as Dictionary).get("acts", []), doc) if doc is Dictionary else {}
-	for a: Variant in safe:
-		var length := float((a as Dictionary).get("length", 6.0))
+	for a in safe:
+		var length := a.length
 		if doc is Dictionary:
-			var natural := Skins.act_natural(a as Dictionary, doc, read_json("table"),
+			var natural := Skins.act_natural(a, doc, read_json("table"),
 				FileAccess.file_exists(dir.path_join("face_ref.png")), folded)
 			if natural > 0.0:
 				length = natural
-		out[String((a as Dictionary)["name"])] = length
+		out[a.name] = length
 	return out
 
 
@@ -1576,8 +1576,10 @@ func problems() -> PackedStringArray:
 		if has(st) and read_json(st) == null:
 			out.append("%s does not parse as JSON" % file_of(st).get_file())
 	if has("acts") and read_json("acts") != null:
-		for n: Variant in Motions.sanitize_acts(read_json("acts"), beat_count())["notes"]:
-			out.append("acts: " + String(n))
+		var notes := PackedStringArray()
+		Motions.sanitize_acts(read_json("acts"), beat_count(), notes)
+		for n in notes:
+			out.append("acts: " + n)
 	var tl := timeline()
 	out.append_array(Timeline.check(tl))
 	out.append_array(PackedStringArray(tl.get("problems", [])))

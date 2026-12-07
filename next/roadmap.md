@@ -8,8 +8,9 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **A small core** (small_core.md) - mostly built; left: Environment, Props and Pictures as views of things; the autosave and
   the Props card on `Things.changed`; the props on `KeptShelf`; the toolset's `kinds`, `add`, `remove`, `keep` and `version`;
   `world/`'s devices as kinds; a cartoon as channels.
-- **Typed data** (typed_data.md) - the shapes passed around most as typed records, checked once where they enter: acts in
-  `Work` first, then props if the pilot's measures hold.
+- **Typed data** (typed_data.md) - the shapes passed around most as typed records, checked once where they enter: acts, the
+  work's and the solver's entries, a rigid body, a prop's parts, the sim's bodies, the painter's skins and tools, the sticker
+  book's pages, a light's rig and a liquid and its streams are records; next by measure (what agents write, where it enters).
 - **Formats as data** (formats_as_data.md) - done; left: the hot path's last 33 functions, Dispatch's camera spots and device
   builders as data, Studio's keep-out volumes and tracks on `Work`'s channels, one drawing of ink for the table and the desk.
 - **The docs** (docs.md) - the remaining pages as data, the line width check and formatter, guides, every header to its full

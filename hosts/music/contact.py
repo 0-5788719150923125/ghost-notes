@@ -11,10 +11,11 @@ data/sounds/hands.json (sound_sets.py), which the app reads too: its rate, the k
 made of (`materials`, each a row of the numbers this reads, a tool's way with fur its `on_fur`) and what rings (`bodies`).
 
 A CONTACT is one thing sliding on another for the whole act: {"kind", "on", "by", "lanes", "body"} - `kind` rub
-(fingertips), brush (bristles), scratch (nails), scrape (a rigid thing on another) or cup (a hand closed round it);
-`on` and `by` materials (MATERIALS; a slosh `by` liquid, `on` its vessel); `lanes` {x, y, z, speed, force}, one value each `1 / lane_rate` seconds: where the
-contact is round the microphone (meters: x to the viewer's right, y up, z toward the viewer; the capsule at 0), how fast
-it slides (m/s) and how hard it presses (N); `body` what rings, {shape, size [x, y, z] m, material} (BODIES), or none.
+(fingertips), brush (bristles), scratch (nails), scrape (a rigid thing on another), cup (a hand closed round it) or
+slosh (a liquid moving in its vessel); `on` and `by` materials (MATERIALS; a slosh `by` liquid, `on` its vessel);
+`lanes` {x, y, z, speed, force}, one value each `1 / lane_rate` seconds: where the contact is round the microphone
+(meters: x to the viewer's right, y up, z toward the viewer; the capsule at 0), how fast it slides (m/s) and how hard it
+presses (N); `body` what rings, {shape, size [x, y, z] m, material} (BODIES), or none.
 A HIT is one strike: {"t", "speed" m/s, "on", "by", "at" [x, y, z], "body", "handling"} - `handling` true for a strike on
 the microphone itself, heard through its body as well as the air. A contact's or a hit's `body2` is the other
 body where both ring (a block on a block).
@@ -427,9 +428,9 @@ def scrape(lanes: dict, on: str, by: str, rng: np.random.Generator) -> np.ndarra
 # A slosh ([slosh]): the liquid's speed (m/s, its edge rising and falling) at which bubbles come at BUBBLES a second, the most a
 # second they come, a bubble's radius (m, drawn evenly in its log), how fast its pitch rises as it forms (van den Doel's xi),
 # how loud a bubble and the wash are, and the wash's band (Hz) as it opens.
-SLOSH_REF = 0.03
+SLOSH_REF = 0.006
 BUBBLES = 28.0
-BUBBLES_MOST = 160.0
+BUBBLES_MOST = 60.0
 BUBBLE_R = (0.0012, 0.0045)
 BUBBLE_RISE = 0.1
 BUBBLE_LEVEL = 0.5

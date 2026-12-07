@@ -84,10 +84,10 @@ func _run() -> void:
 		print("table_work_look_probe: note - %s" % n)
 	if times.is_empty() and clip.y <= clip.x:
 		for r: Variant in tm._work.runs:
-			var a: Dictionary = tm._work.acts[int((r as Dictionary)["i"])]
+			var a: Act = tm._work.acts[int((r as Dictionary)["i"])]
 			for u: Variant in [0.15, 0.5, 0.85]:
 				times.append(lerpf(float(r["t0"]), float(r["t1"]), u))
-			print("table_work_look_probe: %-10s %6.1f s to %6.1f s" % [String(a["name"]), float(r["t0"]), float(r["t1"])])
+			print("table_work_look_probe: %-10s %6.1f s to %6.1f s" % [a.name, float(r["t0"]), float(r["t1"])])
 	if clip.y > clip.x:
 		var tc := clip.x
 		while tc <= clip.y:

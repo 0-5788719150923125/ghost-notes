@@ -86,8 +86,8 @@ func _run() -> void:
 		print("paint_preview_probe: nothing on this table is painted")
 		get_tree().quit(1)
 		return
-	var sd: Dictionary = tp.skins[0]
-	var canvas: Array = sd.get("canvas", [])
+	var sd: PaintSkin = tp.skins[0]
+	var canvas: Array = sd.canvas
 	if canvas.is_empty():
 		print("paint_preview_probe: the surface has no canvas")
 		get_tree().quit(1)

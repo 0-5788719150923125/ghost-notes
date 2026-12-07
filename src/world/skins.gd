@@ -2188,7 +2188,7 @@ static func _skins_in(parts: Array, thing: String, mats: Dictionary, out: Array)
 		rng.seed = 1
 		var box := AABB()
 		var first := true
-		for g: Variant in Props._geometry(pd, rng):
+		for g: Variant in Props._geometry(PropPart.of(pd), rng):
 			var b := Props._bounds_of((g as Dictionary)["geo"])
 			box = b if first else box.merge(b)
 			first = false
@@ -2283,7 +2283,7 @@ static func _bare_front(skin: Dictionary, frame: Vector2, light := Vector3(-0.45
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	var faces := PackedVector3Array()
-	for g: Variant in Props._geometry(skin["part_spec"], rng):
+	for g: Variant in Props._geometry(PropPart.of(skin["part_spec"]), rng):
 		var geo: Props.Tris = (g as Dictionary)["geo"]
 		faces.append_array(geo.v)
 	if faces.is_empty():
@@ -2531,13 +2531,12 @@ static func told(skin: Dictionary) -> String:
 ## How long paint act [param act] takes at a hand's pace (seconds), from the files alone - the designs ([param doc], `skin.json`)
 ## and the table ([param table], `table.json`) - as [WorkPaint] works it out on a table that stands; what a reader is told before
 ## one does.
-static func act_natural(act: Dictionary, doc: Dictionary, table: Variant, pictured := false, folded := {}) -> float:
+static func act_natural(act: Act, doc: Dictionary, table: Variant, pictured := false, folded := {}) -> float:
 	var most := 0.0
-	for tr: Variant in act.get("tracks", []):
-		var t: Dictionary = tr
-		if String(t.get("law", "")) != "paint":
+	for t in act.tracks:
+		if t.law != "paint":
 			continue
-		var on := String(t.get("on", ""))
+		var on := t.on
 		var design: Dictionary = {}
 		for g: Variant in doc.get("designs", []):
 			if g is Dictionary and String((g as Dictionary).get("thing", "")).to_lower() == on.get_slice("/", 0).to_lower():
@@ -2547,10 +2546,10 @@ static func act_natural(act: Dictionary, doc: Dictionary, table: Variant, pictur
 		var fr: Array = design.get("frame", [150.0, 210.0])
 		var frame := Vector2(float(fr[0]), float(fr[1]))
 		var made := sanitize(design, frame)
-		var tool := _tool_in(table, String(t.get("thing", "")), String(t.get("part", "")))
+		var tool := _tool_in(table, t.thing, t.part)
 		var total := WorkPaint.FETCH + WorkPaint.RETURN
 		var loaded := ""
-		for id: Variant in t.get("paint", []):
+		for id: Variant in t.elements:
 			# (...a coat the table folds into one before it lays nothing: [method folded_coats], WorkPaint._one_coat)
 			if folded.has(String(id).to_lower()):
 				continue
@@ -2558,8 +2557,8 @@ static func act_natural(act: Dictionary, doc: Dictionary, table: Variant, pictur
 				var ed: Dictionary = e
 				if String(ed["id"]).to_lower() != String(id).to_lower():
 					continue
-				var manner := manner_of(ed, String(tool[0]), String(t.get("manner", "")))
-				var mm := float(t["size"]) if t.has("size") else width_for(String(tool[0]), float(tool[1]), manner)
+				var manner := manner_of(ed, String(tool[0]), t.manner)
+				var mm := t.size if t.has_size else width_for(String(tool[0]), float(tool[1]), manner)
 				var rect := rect_of(ed, frame, 0.0)
 				var prog := program(ed, manner, mm, cover(ed, rect, WHEN_PX, String(design.get("outline", "")), frame), rect)
 				# ...laid from the picture, as long as the table lets it take ([method WorkPaint._from_picture]): its shape's
@@ -2658,7 +2657,7 @@ static func _tool_of_parts(parts: Array, mats: Dictionary) -> Array:
 		sponge = sponge or String(m.get("kind", "")) == "sponge"
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1
-		for g: Variant in Props._geometry(pd, rng):
+		for g: Variant in Props._geometry(PropPart.of(pd), rng):
 			var b: AABB = (lf[1] as Transform3D) * Props._bounds_of((g as Dictionary)["geo"])
 			box = b if first else box.merge(b)
 			first = false

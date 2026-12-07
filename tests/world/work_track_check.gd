@@ -42,7 +42,10 @@ func _run() -> void:
 	work.take({"name": "block"}, {"size": AABB(Vector3(-0.02, 0.0, -0.02), Vector3(0.04, 0.04, 0.04))}, node)
 	var track := rec.duplicate()
 	track.merge({"law": "track", "_ch": "t0:pose", "_ti": 0, "between": Vector2(0.0, 1.0)})
-	work.build({"acts": [{"name": "lift", "beat": "intro", "under": false, "length": 2.0, "tracks": [track]}], "found": true}, 0)
+	var lift := Act.found("lift", [ActTrack.of(track)] as Array[ActTrack])
+	lift.beat = "intro"
+	lift.length = 2.0
+	work.build({"acts": [lift], "found": true}, 0)
 	var times := work.rehearse(1.0)
 	var t0 := float((times["lift"] as Array)[0])
 	var during: Transform3D = work.value("t0:pose", t0 + 0.5)

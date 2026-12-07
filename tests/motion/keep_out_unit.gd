@@ -222,7 +222,8 @@ func _check_swing() -> void:
 	var least0 := INF
 	for i in tr.size():
 		least0 = minf(least0, near.call(float(i) / rate, false))
-	_ok(least0 < clear, "control: unturned, the eye comes %.1f cm from the handle, inside %.0f cm" % [least0 * 100.0, clear * 100.0])
+	_ok(least0 < clear, "control: unturned, the eye comes %.1f cm from the handle, inside %.0f cm"
+		% [least0 * 100.0, clear * 100.0])
 	tr.swung_from(eyes, about, clear, 1.3, 0.75, {"at": Vector3.ZERO, "r": 0.07})
 	var least := INF
 	var tip_moved := 0.0

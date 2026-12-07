@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-18 scripts, 4,416 lines; the aim is under 5,000.
+18 scripts, 4,429 lines; the aim is under 5,000.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -13,10 +13,10 @@
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
 | [`DataPath`](#datapath) | 154 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
-| [`Defaults`](#defaults) | 175 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
+| [`Defaults`](#defaults) | 186 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
 | [`Facets`](#facets) | 214 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`Files`](#files) | 444 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
-| [`FrontMatter`](#frontmatter) | 424 | YAML frontmatter on a Markdown document, read and (carefully) written. |
+| [`FrontMatter`](#frontmatter) | 426 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
 | [`KeptVersions`](#keptversions) | 228 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
@@ -76,15 +76,15 @@ Offers `at`, `has`, `put`, `cut`, `insert`, `move`, `strings`, `same`, `copy`.
 
 ## Defaults
 
-[`src/core/defaults.gd`](../src/core/defaults.gd), 175 lines.
+[`src/core/defaults.gd`](../src/core/defaults.gd), 186 lines.
 
 Defaults - what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what it writes (`fill`), and as it is written each value equal to them is dropped (`trimmed`), so a note keeps only what differs and plays as it did whatever the code's defaults become. `FrontMatter` does both, so every reader sees a block whole.
 
-A snapshot is `data/defaults/<hash>.yaml`, written by `--defaults-snapshot` from the values the code falls back on (`NoteDefaults`), only ever added, never edited. Its `blocks` name each field a card always writes and reads back onto the same value, by block (`"*"` for every entry of a map, as each voice of a cast); its `facets` hold each facet's properties as made. A new note takes `CURRENT`. A snapshot this build lacks is an error that names it, never the current defaults: the note is neither read whole nor written (`missing`).
+A snapshot is `data/defaults/<hash>.yaml`, written by `--defaults-snapshot` from the values the code falls back on (`NoteDefaults`), only ever added, never edited. Its `blocks` name each field a card always writes and reads back onto the same value, by block (`"*"` for every entry of a map, as each voice of a cast); its `facets` hold each facet's properties as made. A note is written onto `current`, the one snapshot kept: every development launch adds it once the code's defaults change and moves every note onto it (`NoteDefaults`). A snapshot this build lacks is an error that names it, never the current defaults: the note is neither read whole nor written (`missing`).
 
 Test: tests/core/defaults_unit.gd; the snapshot against the code, tests/app/note_defaults_check.gd.
 
-Offers `snapshot`, `missing`, `fill`, `filled`, `trimmed`, `made`, `hash_of`, `text_of`, `same`.
+Offers `current`, `snapshot`, `missing`, `fill`, `filled`, `trimmed`, `made`, `hash_of`, `text_of`, `same`.
 
 ## Facets
 
@@ -112,7 +112,7 @@ Offers `held`, `settings`, `authors_writable`, `write_text`, `write_private`, `w
 
 ## FrontMatter
 
-[`src/core/front_matter.gd`](../src/core/front_matter.gd), 424 lines.
+[`src/core/front_matter.gd`](../src/core/front_matter.gd), 426 lines.
 
 FrontMatter - YAML frontmatter on a Markdown document, read and (carefully) written.
 

@@ -2350,7 +2350,8 @@ func say_prompt(who: String) -> Dictionary:
 			misses = Array(DataPath.strings((check as Dictionary).get("faults", [])))
 	var p := TablePrompts.reader(String(spec.get("title", "")), String(spec.get("brief", "")),
 		_plan(), who, said, drawn, beats, not images.is_empty(), TableEpisode.archive(episode.show, episode.seed), names,
-		_voices(), remark, link, misses, _acts_of(_beat_of("say:" + who, episode.cardless())), _said_word())
+		_voices(), remark, link, misses, _acts_of(_beat_of("say:" + who, episode.cardless())).map(
+			func(a: Act) -> Dictionary: return a.to_dict()), _said_word())
 	p["images"] = images
 	# ...and what the format the episode is shown in lets its reader write in a passage (the studio's acts), where it says - with
 	# the passage's planned work, where the reader writes the work itself
@@ -2416,22 +2417,23 @@ static func _beat_of(step: String, bare := false) -> String:
 
 ## The acts of [param beat], as the puppeteer blocked them (`acts.json`, made safe) - none for a beat with no
 ## work, or before they are blocked. A reader is handed its own beat's alone: no cheating holds for the work.
-func _acts_of(beat: String) -> Array:
+func _acts_of(beat: String) -> Array[Act]:
 	if beat.is_empty() or not episode.has("acts") or episode.own_work():
 		return []
-	var acts: Array = Motions.of_beat(Motions.sanitize_acts(episode.read_json("acts"), episode.beat_count())["acts"], beat)
+	var acts := Motions.of_beat(Motions.sanitize_acts(episode.read_json("acts"), episode.beat_count()), beat)
 	# ...what is painted takes what its strokes take ([Skins]): a reader is told it, and its words leave room for it
 	if episode.has("skin"):
 		var doc: Variant = episode.read_json("skin")
 		var all_acts: Variant = episode.read_json("acts")
 		var folded := Skins.folded_coats((all_acts as Dictionary).get("acts", []) if all_acts is Dictionary else [], doc
 			if doc is Dictionary else {})
-		for a: Variant in acts:
-			var natural := Skins.act_natural(a as Dictionary, doc if doc is Dictionary else {}, episode.read_json("table"),
+		for a in acts:
+			var natural := Skins.act_natural(a, doc if doc is Dictionary else {}, episode.read_json("table"),
 				FileAccess.file_exists(episode.dir.path_join("face_ref.png")), folded)
 			if natural > 0.0:
-				(a as Dictionary)["_natural"] = natural
-				(a as Dictionary)["length"] = natural
+				a.natural = natural
+				a.has_natural = true
+				a.length = natural
 	return acts
 
 
@@ -2789,7 +2791,7 @@ func _land(step: String, res: Dictionary) -> bool:
 			"say":
 				# ...keeping the act cues its own beat's acts may be started by ([CardReading], `<!-- act: name -->`)
 				var beat_acts := _acts_of(_beat_of(step, episode.cardless()))
-				var cues: Array = beat_acts.map(func(a: Dictionary) -> String: return String(a["name"]))
+				var cues: Array = beat_acts.map(func(a: Act) -> String: return a.name)
 				var t := own_voices(clean_spoken(String(res.get("text", "")), cues, _format_marks()), _voices(), _reader_name())
 				t = fit_silence(t, beat_acts, _said_word())
 								# no notation in what is said: a voice handed TeX reads its marks
@@ -3425,11 +3427,11 @@ func _land_acts(text: String) -> String:
 		d = {"acts": d}
 	if not (d is Dictionary):
 		return "the acts were not JSON"
-	var made := Motions.sanitize_acts(d, episode.beat_count())
-	if (made["acts"] as Array).is_empty():
-		return "no act could be kept: %s" % "; ".join(made["notes"])
-	for n: Variant in made["notes"]:
-		print("ghost: table acts - %s" % String(n))
+	var notes := PackedStringArray()
+	if Motions.sanitize_acts(d, episode.beat_count(), notes).is_empty():
+		return "no act could be kept: %s" % "; ".join(notes)
+	for n in notes:
+		print("ghost: table acts - %s" % n)
 	# ...AND the model stands by the end, whatever was written ([method Assembly.with_finish])
 	if episode.wants_model():
 		d = Assembly.with_finish(d as Dictionary, episode.model())
@@ -3615,10 +3617,10 @@ static func voice_marks_only(text: String, acts: Array = [], marks := "") -> Str
 ## about that long): a passage whose words and silences come to less than the least its acts can be hurried to has the difference
 ## added as a silence before its last sentence - so the work never runs on past the talk, and the talk is never quickened. It adds
 ## nothing to a passage whose acts have no such floor, or that gives them room.
-static func fit_silence(text: String, acts: Array, said_word := TablePrompts.SAID_WORD) -> String:
+static func fit_silence(text: String, acts: Array[Act], said_word := TablePrompts.SAID_WORD) -> String:
 	var least := 0.0
-	for a: Variant in acts:
-		least += float((a as Dictionary).get("_natural", 0.0)) * SILENCE_FITS
+	for a in acts:
+		least += (a.natural if a.has_natural else 0.0) * SILENCE_FITS
 	if least <= 0.0:
 		return text
 	var words := Manuscript._rx(Manuscript.COMMENT).sub(text, "", true).split(" ", false).size()

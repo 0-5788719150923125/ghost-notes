@@ -241,7 +241,7 @@ func _time() -> bool:
 		{"do": "put", "part": "brick 2x4 tan", "at": [4, 0]},
 	]
 	a.perform([{"name": "n", "ops": ops}])
-	var acts := [{"name": "n"}]
+	var acts := PackedStringArray(["n"])
 	var nat := a.natural_of("n")
 	var flo := a.floor_of("n")
 	_ok(flo < nat, "hurried is quicker than easy: %.1f, %.1f" % [flo, nat])
@@ -346,7 +346,7 @@ func _scrub() -> bool:
 		{"do": "put", "part": "brick 2x4 tan", "at": [0, 4]},
 		{"do": "take", "at": [0, 0], "to": "left"},
 	]}])
-	a.lay([{"i": 0, "t0": 10.0, "t1": 200.0}], [{"name": "n"}], -INF)
+	a.lay([{"i": 0, "t0": 10.0, "t1": 200.0}], PackedStringArray(["n"]), -INF)
 	# a piece seated on the plate goes where the plate goes when it turns
 	var seated := -1
 	for id in a.pieces.size():
@@ -562,12 +562,12 @@ func _whole_episode() -> bool:
 	_ok(said == 0, "with nothing it could not do: %s" % str(a.problems.get("act-0", [])))
 	# ...every piece on the model is where its cells say, at the end, and a last frame is the same however it is reached
 	var runs: Array = []
-	var named: Array = []
+	var named := PackedStringArray()
 	var t := 10.0
 	for i in 40:
 		var d := a.natural_of("act-%d" % i)
 		runs.append({"i": i, "t0": t, "t1": t + d})
-		named.append({"name": "act-%d" % i})
+		named.append("act-%d" % i)
 		t += d
 	a.lay(runs, named, -INF)
 	var c1 := Time.get_ticks_usec()
@@ -629,7 +629,7 @@ func _steps_in_order() -> bool:
 	# what is looked up by time has to stay in order, whatever order the acts are handed over in
 	var a := _make()
 	a.perform([{"name": "x", "ops": [{"do": "pause", "seconds": 5.0}]}, {"name": "y", "ops": [{"do": "pause", "seconds": 5.0}]}])
-	a.lay([{"i": 1, "t0": 10.0, "t1": 15.0}, {"i": 0, "t0": 20.0, "t1": 25.0}], [{"name": "x"}, {"name": "y"}], -INF)
+	a.lay([{"i": 1, "t0": 10.0, "t1": 15.0}, {"i": 0, "t0": 20.0, "t1": 25.0}], PackedStringArray(["x", "y"]), -INF)
 	var sorted := true
 	for k in range(1, a.steps.size()):
 		if a._t0[k] < a._t1[k - 1] - 1e-4:

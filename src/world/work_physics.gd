@@ -276,8 +276,8 @@ func work_solved_thing(ti: int, t: float) -> Variant:
 
 ## Where the bake has free part [param wi], held or let go (a loose thing, or a part the work picks up).
 func work_solved_part(wi: int, t: float) -> Variant:
-	var w: Dictionary = (work.works[wi] as Dictionary)["w"]
-	return pose_of(wi, t) if not _outran(wi, t) and not (work._planned and not bool(w.get("loose", false))) else null
+	var w := work.works[wi].w
+	return pose_of(wi, t) if not _outran(wi, t) and not (work._planned and not bool(w.loose)) else null
 
 
 func work_fill(wi: int, t: float) -> float:
@@ -297,12 +297,12 @@ func work_swing(wi: int, t: float) -> Variant:
 ## A part posed: a sheet bent as it lies, a loose thing ground to pieces drawn as its pieces, and what it had it as kept for the
 ## next frame to ask whether anything of it changed ([method Work._settled]).
 func work_pose_part(wi: int, t: float, kept: float) -> void:
-	var wk: Dictionary = work.works[wi]
-	var w: Dictionary = wk["w"]
-	var node: Node3D = wk["node"]
-	if bool(w.get("loose", false)) and bends(wi):
+	var wk := work.works[wi]
+	var w := wk.w
+	var node: Node3D = wk.node
+	if bool(w.loose) and bends(wi):
 		_bend_sheet(wi, bend_of(wi, t) if not _outran(wi, t) and not work._planned else null)
-	if node.visible and bool(w.get("loose", false)) and not whole(wi, t):
+	if node.visible and bool(w.loose) and not whole(wi, t):
 		node.visible = false
 	_drawn_of[wi] = [pose_of(wi, t) if (_rigid_of.has(wi) or _loose_of.has(wi)) else null, kept > 1e-9,
 		whole(wi, t) if _loose_of.has(wi) else true]
@@ -334,7 +334,7 @@ func work_settled(wi: int, t: float) -> bool:
 ## A thing a move left touching nothing, held up there as a hand holds it ([method Work._aloft]): its touching found once, where
 ## nothing drifts.
 func work_held_up(ch: String, e: Dictionary, next: Dictionary, t: float) -> Variant:
-	if _steady or bool((e["track"] as Dictionary).get("down", false)):
+	if _steady or (e["track"] as ActTrack).down:
 		return 0.0
 	var key := ch + str(((e["end"] as Transform3D).origin * 1000.0).round())
 	if not work._aloft_of.has(key):
@@ -355,9 +355,9 @@ func work_held_up(ch: String, e: Dictionary, next: Dictionary, t: float) -> Vari
 func _bend_sheet(wi: int, off: Variant) -> void:
 	if not sheet_bends.has(wi):
 		var list: Array = []
-		var node: Node3D = (work.works[wi] as Dictionary)["node"]
+		var node: Node3D = work.works[wi].node
 		var built: Transform3D = loose_built(wi) * work._world_of(node).affine_inverse()
-		var skin: Dictionary = loose[int(_loose_of[wi])]["surface"]
+		var skin: Dictionary = loose[int(_loose_of[wi])].surface
 		var stack: Array = [node]
 		while not stack.is_empty():
 			var n: Node = stack.pop_back()
@@ -396,10 +396,10 @@ var _rigid_of := {}
 
 # [{field, owner ("t"/"w"), oi, local (the owner's node -> the part's space), box, thing, wi, shown (a work whose `shown` says it
 # is there)}]
-var solids: Array = []
-var liquids: Array = []       # [{solid, vessel, wi, node, mat, name, thing, color, built_v, full_v, plugs, made}]
+var solids: Array[Solid] = []
+var liquids: Array[Liquid] = []
 var grains: Array = []        # [{name, thing, wi, ids, mm, solid}]
-var loose: Array = []         # [{wi, thing, body, n0, name, mm}]
+var loose: Array[LoosePart] = []
 var _matter := {}             # a table material's name -> its matter row in [member sim]
 var _vessel_of := {}          # solid -> its liquid
 var _loose_of := {}           # work -> its loose entry
@@ -410,14 +410,14 @@ var _with_seat_of := {}       # a part's move and its seat -> whether the move c
 var _wet_ids: Variant = null  # this frame's spheres in each liquid ([method _wet_now]); null as built
 
 var frames: Array = []        # {x, r, alive, bp, bi, liq, hit} a frame
-var parcels: Array = []       # [{t0, p, v, vol, from, t1, into}]
+var parcels: Array[Parcel] = []
 var ripples: Array = []       # [{t, liquid, at, size}]
 var pieces: Array = []        # [{li, body, D, planes, key}]: each piece a blade cut, as it was cut ([method _cut])
 var _piece_at := {}           # body -> its latest piece
 var _piece_nodes := {}        # a piece's key -> its node, made the first time it is drawn
 var splashes: Array = []      # [{t, at, color, size, k}]
 var breaks: Array = []        # [{t, at, size}]: each piece broken off, as it breaks (the work heard hears it)
-var _liq: Array = []          # the liquids' own state as it is baked
+var _liq: Array[LiquidState] = []   # the liquids' own state as it is baked
 # a held move (a loose thing's, a rigid part's) -> it re-based on where the physics had it as it began
 var _held := {}
 # [{wi, pivot, axis, c, m, i0, hung: [{wi, at, m}], own: {solid: true}, under: {solid: hung k}, a, w, ...}]
@@ -522,7 +522,7 @@ class Surfaces:
 ## A liquid as a frame draws it: its nodes (the inside it is drawn as, made as it is first poured), whether it was made with its
 ## thing, its ripples and the work it is in, and how hard that boils it ([Boil]).
 class LiquidView:
-	var L: Dictionary = {}
+	var L: Liquid = null
 	var nodes: Array = []
 	var made := false
 	var waves: SurfaceWaves = null
@@ -554,17 +554,24 @@ func take(ti: int, t: Dictionary, b: Dictionary, node: Node3D, first: int) -> vo
 	var mats: Dictionary = work.materials
 	for s: Variant in b.get("solids", []):
 		var sd: Dictionary = s
-		var part: Dictionary = sd["part"]
+		var part: PropPart = sd["part"]
 		var own := _owner_of(sd["holder"], node, wnode)
 		var local: Transform3D = (own["local"] as Transform3D) * (sd["xform"] as Transform3D)
-		var entry := {"part": part, "owner": own["owner"], "oi": own["oi"], "local": local, "box": sd["box"], "thing": ti,
-			"wi": own.get("wi", -1), "meshes": sd.get("meshes", []), "holder": sd["holder"], "xform": sd["xform"],
-				"loose": own.get("loose", -1)}
-		if _is_liquid(part, mats):
-			entry["liquid_part"] = true
+		var entry := Solid.new()
+		entry.part = part
+		entry.owner = String(own["owner"])
+		entry.oi = int(own["oi"])
+		entry.local = local
+		entry.box = sd["box"]
+		entry.thing = ti
+		entry.wi = int(own.get("wi", -1))
+		entry.meshes = sd.get("meshes", [])
+		entry.holder = sd["holder"]
+		entry.xform = sd["xform"]
+		entry.loose = int(own.get("loose", -1))
+		entry.liquid_part = _is_liquid(part, mats)
 		# A BLADE ([method Particles._cut_through]): what it comes down through, it cuts
-		if bool(part.get("edge", false)):
-			entry["edge"] = true
+		entry.edge = part.edge
 		solids.append(entry)
 	for g: Variant in b.get("grains", []):
 		var gd: Dictionary = g
@@ -573,7 +580,7 @@ func take(ti: int, t: Dictionary, b: Dictionary, node: Node3D, first: int) -> vo
 		grains.append({"part": gd["part"], "owner": own["owner"], "oi": own["oi"], "local": (own["local"] as Transform3D)
 			* (gd["xform"] as Transform3D),
 			"thing": ti, "wi": gwi,
-				"name": String(((gd["part"] as Dictionary).get("work", {}) as Dictionary).get("name", "grains")),
+				"name": String((gd["part"] as PropPart).work.get("name", "grains")),
 			"holder": gd["holder"]})
 
 
@@ -587,41 +594,41 @@ func take(ti: int, t: Dictionary, b: Dictionary, node: Node3D, first: int) -> vo
 func lay_loose() -> void:
 	# ...each solid's field, and where it stands as built (from the nodes: nothing has been measured from them yet)
 	var at: Array = []
-	for sd: Variant in solids:
-		var d: Dictionary = sd
-		if bool(d.get("liquid_part", false)):
+	for sd in solids:
+		var d := sd
+		if bool(d.liquid_part):
 			at.append(null)
 			continue
-		if not d.has("field"):
-			d["field"] = ShapeField.of(d["part"], d["box"])
-		var owner: Node3D = (work.things[int(d["thing"])] as Dictionary)["node"] if String(d["owner"]) == "t" \
-			else (work.works[int(d["oi"])] as Dictionary)["node"]
-		at.append(work._world_of(owner) * (d["local"] as Transform3D))
+		if not (d.field != null):
+			d.field = ShapeField.of(d.part, d.box)
+		var owner: Node3D = work.things[int(d.thing)].node if String(d.owner) == "t" \
+			else work.works[int(d.oi)].node
+		at.append(work._world_of(owner) * (d.local as Transform3D))
 	# ...a thing's parts in the order they hang: one laid carries what is in it before that is looked at
 	for wi in work.works.size():
-		var wk: Dictionary = work.works[wi]
-		if String(wk["kind"]) != "free":
+		var wk := work.works[wi]
+		if String(wk.kind) != "free":
 			continue
-		var wn: Node3D = wk["node"]
+		var wn: Node3D = wk.node
 		# ...what moves with it (all that hangs in it), what of that is its own (not a free part in it, which is looked at
 		# itself), and what is round it: every other solid near it as built - never a liquid, a loose thing (which gives) or one
 		# not yet shown
 		var inner: Array = []
 		for o in work.works.size():
-			if o != wi and String((work.works[o] as Dictionary)["kind"]) == "free" \
-				and wn.is_ancestor_of((work.works[o] as Dictionary)["node"]):
-				inner.append((work.works[o] as Dictionary)["node"])
+			if o != wi and String(work.works[o].kind) == "free" \
+				and wn.is_ancestor_of(work.works[o].node):
+				inner.append(work.works[o].node)
 		var moved := PackedInt32Array()
 		var own := PackedInt32Array()
 		var mine := AABB()
 		for si in solids.size():
 			if at[si] == null:
 				continue
-			var holder: Node = (solids[si] as Dictionary)["holder"]
+			var holder: Node = solids[si].holder
 			if holder == wn or wn.is_ancestor_of(holder):
 				moved.append(si)
 				if not inner.any(func(n: Node3D) -> bool: return n == holder or n.is_ancestor_of(holder)):
-					var b: AABB = (at[si] as Transform3D) * ((solids[si] as Dictionary)["box"] as AABB)
+					var b: AABB = (at[si] as Transform3D) * (solids[si].box as AABB)
 					mine = b if own.is_empty() else mine.merge(b)
 					own.append(si)
 		if own.is_empty():
@@ -631,10 +638,10 @@ func lay_loose() -> void:
 		reach.size.y += LAY_MOST
 		var round := PackedInt32Array()
 		for si in solids.size():
-			var d: Dictionary = solids[si]
-			if at[si] == null or moved.has(si) or int(d["loose"]) >= 0 or not _shown_as_built(d):
+			var d := solids[si]
+			if at[si] == null or moved.has(si) or int(d.loose) >= 0 or not _shown_as_built(d):
 				continue
-			if ((at[si] as Transform3D) * (d["box"] as AABB)).intersects(reach):
+			if ((at[si] as Transform3D) * (d.box as AABB)).intersects(reach):
 				round.append(si)
 		var deep := _lay_depth(own, round, at, Transform3D.IDENTITY)
 		if float(deep["deep"]) <= LAY_DEEP:
@@ -660,7 +667,7 @@ func lay_loose() -> void:
 		var lay := Transform3D(Basis.IDENTITY, Vector3.UP * hi)
 		# ...and let go there, a part the work picks up: it comes to rest as it would (a loose thing's spheres settle it once
 		# woken)
-		if not bool((wk["w"] as Dictionary).get("loose", false)):
+		if not wk.w.loose:
 			var rest: Variant = _lay_trial(wi, own, round, at, lay)
 			if rest != null:
 				lay = (rest as Transform3D) * lay
@@ -676,11 +683,11 @@ func lay_loose() -> void:
 
 
 ## Whether solid [param d] is there as built: what is not yet shown (a part hidden until an act brings it) meets nothing.
-func _shown_as_built(d: Dictionary) -> bool:
-	var wi := int(d.get("wi", -1))
+func _shown_as_built(d: Solid) -> bool:
+	var wi := int(d.wi)
 	if wi < 0:
 		return true
-	return float((((work.works[wi] as Dictionary)["w"] as Dictionary).get("start", {}) as Dictionary).get("shown", 1.0)) > 0.5
+	return float((work.works[wi].w.start as Dictionary).get("shown", 1.0)) > 0.5
 
 
 ## How deep solids [param own], moved [param m] from where [param at] has them, stand in solids [param round] or the table's top -
@@ -696,15 +703,15 @@ func _lay_depth(own: PackedInt32Array, round: PackedInt32Array, at: Array, m: Tr
 		var xf: Transform3D = m * (at[own[k]] as Transform3D)
 		own_x.append(xf)
 		own_inv.append(xf.affine_inverse())
-		var b := xf * ((solids[own[k]] as Dictionary)["box"] as AABB)
+		var b := xf * (solids[own[k]].box as AABB)
 		mine = b if k == 0 else mine.merge(b)
 	var round_inv: Array = []
 	var round_box: Array = []
 	for si in round:
 		round_inv.append((at[si] as Transform3D).affine_inverse())
-		round_box.append(((at[si] as Transform3D) * ((solids[si] as Dictionary)["box"] as AABB)).grow(0.002))
+		round_box.append(((at[si] as Transform3D) * (solids[si].box as AABB)).grow(0.002))
 	for k in own.size():
-		var spts := ((solids[own[k]] as Dictionary)["field"] as ShapeField).surface_points()
+		var spts := (solids[own[k]].field as ShapeField).surface_points()
 		var every := maxi(1, spts.size() / LAY_POINTS)
 		for j in range(0, spts.size(), every):
 			var p: Vector3 = (own_x[k] as Transform3D) * spts[j]
@@ -714,18 +721,18 @@ func _lay_depth(own: PackedInt32Array, round: PackedInt32Array, at: Array, m: Tr
 			for r in round.size():
 				if not (round_box[r] as AABB).has_point(p):
 					continue
-				var dd := -float(((solids[round[r]] as Dictionary)["field"] as ShapeField).sample((round_inv[r] as Transform3D)
+				var dd := -float((solids[round[r]].field as ShapeField).sample((round_inv[r] as Transform3D)
 					* p).x)
 				if dd > deep:
 					deep = dd
 					deep_in = round[r]
 	for r in round.size():
 		var si := round[r]
-		var sd: Dictionary = solids[si]
+		var sd := solids[si]
 		var xf: Transform3D = at[si]
 		if not (round_box[r] as AABB).intersects(mine.grow(0.002)):
 			continue
-		var spts := (sd["field"] as ShapeField).surface_points()
+		var spts := (sd.field as ShapeField).surface_points()
 		var every := maxi(1, spts.size() / LAY_POINTS)
 		for j in range(0, spts.size(), every):
 			var p: Vector3 = xf * spts[j]
@@ -733,9 +740,9 @@ func _lay_depth(own: PackedInt32Array, round: PackedInt32Array, at: Array, m: Tr
 				continue
 			for k in own.size():
 				var lp: Vector3 = (own_inv[k] as Transform3D) * p
-				if not ((solids[own[k]] as Dictionary)["box"] as AABB).grow(0.002).has_point(lp):
+				if not (solids[own[k]].box as AABB).grow(0.002).has_point(lp):
 					continue
-				var dd := -float(((solids[own[k]] as Dictionary)["field"] as ShapeField).sample(lp).x)
+				var dd := -float((solids[own[k]].field as ShapeField).sample(lp).x)
 				if dd > deep:
 					deep = dd
 					deep_in = si
@@ -746,27 +753,35 @@ func _lay_depth(own: PackedInt32Array, round: PackedInt32Array, at: Array, m: Tr
 ## they stand, for [constant LAND_TRIAL] seconds ([method RigidParts.trial] on a body of its own, nothing else moving): the motion
 ## it comes to rest by, from there - or null where it would end in something.
 func _lay_trial(wi: int, own: PackedInt32Array, round: PackedInt32Array, at: Array, lay: Transform3D) -> Variant:
-	var world: Array = []
+	var world: Array[Solid] = []
 	for si in solids.size():
-		var sd: Dictionary = solids[si]
+		var sd := solids[si]
 		var xf: Transform3D = Transform3D.IDENTITY if at[si] == null \
 			else ((lay * (at[si] as Transform3D)) if own.has(si) else (at[si] as Transform3D))
-		world.append({"field": sd.get("field"), "box": sd["box"], "xf": xf, "xf0": xf, "xf00": xf, "inv": xf.affine_inverse(),
-			"wbox": (xf * (sd["box"] as AABB)).grow(0.001), "moving": false, "jolt": 0.0, "dt": 1.0 / float(FPS), "wpts": null,
-				"wpts_xf": Transform3D(),
-			"on": own.has(si) or round.has(si), "mu": _surface_friction(String((sd["part"] as Dictionary).get("material", "")))})
+		var ws := Solid.new()
+		ws.field = sd.field
+		ws.box = sd.box
+		ws.xf = xf
+		ws.xf0 = xf
+		ws.xf00 = xf
+		ws.inv = xf.affine_inverse()
+		ws.wbox = (xf * sd.box).grow(0.001)
+		ws.dt = 1.0 / float(FPS)
+		ws.on = own.has(si) or round.has(si)
+		ws.mu = _surface_friction(sd.part.material)
+		world.append(ws)
 	var xfs: Array = []
 	var masses: Array = []
 	for si in own:
-		xfs.append((world[si] as Dictionary)["xf"])
-		masses.append(_mass_at(solids[si], (world[si] as Dictionary)["xf"]))
+		xfs.append(world[si].xf)
+		masses.append(_mass_at(solids[si], world[si].xf))
 	var made := _made_body(own, xfs, masses)
 	if made.is_empty():
 		return null
 	var scratch := RigidParts.new()
 	scratch._solids = world
 	scratch._top = 0.0
-	var bi := scratch.add(wi, own, xfs, float(made["m"]), made["i"], made["c"], made["pts"], (world[own[0]] as Dictionary)["mu"],
+	var bi := scratch.add(wi, own, xfs, float(made["m"]), made["i"], made["c"], made["pts"], world[own[0]].mu,
 		-1, Transform3D.IDENTITY)
 	var tr := scratch.trial(bi, LAND_TRIAL, 1.0 / float(FPS))
 	var end: Transform3D = tr["pose"]
@@ -782,7 +797,7 @@ func _lay_span(own: PackedInt32Array, at: Array, m: Transform3D) -> float:
 	var most := 0.0
 	for si in own:
 		var xf: Transform3D = at[si]
-		var b: AABB = (solids[si] as Dictionary)["box"]
+		var b: AABB = solids[si].box
 		for k in 8:
 			var p := xf * b.get_endpoint(k)
 			most = maxf(most, (m * p).distance_to(p))
@@ -795,8 +810,8 @@ func _lay_label(si: int) -> String:
 
 
 ## Whether [param part] is of the liquid material.
-static func _is_liquid(part: Dictionary, mats: Dictionary) -> bool:
-	var m: Variant = mats.get(String(part.get("material", "")))
+static func _is_liquid(part: PropPart, mats: Dictionary) -> bool:
+	var m: Variant = mats.get(part.material)
 	return m is Dictionary and String((m as Dictionary).get("kind", "")) == "liquid"
 
 
@@ -811,7 +826,7 @@ func _owner_of(holder: Node3D, node: Node3D, wnode: Dictionary) -> Dictionary:
 		if wnode.has(n) and owner.is_empty():
 			var wi := int(wnode[n])
 			owner = {"owner": "w", "oi": wi, "wi": wi, "local": xf}
-		if wnode.has(n) and bool(((work.works[int(wnode[n])] as Dictionary)["w"] as Dictionary).get("loose", false)):
+		if wnode.has(n) and bool(work.works[int(wnode[n])].w.loose):
 			loose_wi = int(wnode[n])
 		if owner.is_empty():
 			xf = (n as Node3D).transform * xf
@@ -827,72 +842,69 @@ func _owner_of(holder: Node3D, node: Node3D, wnode: Dictionary) -> Dictionary:
 ## in the app, the bake's thread.
 func build() -> void:
 	_root = work.node
-	for i in solids.size():
-		(solids[i] as Dictionary)["oi"] = int((solids[i] as Dictionary)["thing"]) if String((solids[i] as Dictionary)["owner"]) \
-			== "t" else int((solids[i] as Dictionary)["oi"])
+	for sd in solids:
+		if sd.owner == "t":
+			sd.oi = sd.thing
 	for g: Variant in grains:
 		(g as Dictionary)["oi"] = int((g as Dictionary)["thing"]) if String((g as Dictionary)["owner"]) == "t" \
 			else int((g as Dictionary)["oi"])
 	_make_twin()
 	# The solids: every part but a liquid, a loose thing's own, or a part of nothing (an empty mesh)
-	var kept: Array = []
-	var liquid_parts: Array = []
+	var kept: Array[Solid] = []
+	var liquid_parts: Array[Solid] = []
 	var loose_parts := {}
-	for s: Variant in solids:
-		var sd: Dictionary = s
-		if bool(sd.get("liquid_part", false)):
+	for sd in solids:
+		if sd.liquid_part:
 			liquid_parts.append(sd)
 			continue
-		if int(sd["loose"]) >= 0:
-			if not loose_parts.has(int(sd["loose"])):
-				loose_parts[int(sd["loose"])] = []
-			(loose_parts[int(sd["loose"])] as Array).append(sd)
+		if int(sd.loose) >= 0:
+			if not loose_parts.has(int(sd.loose)):
+				loose_parts[int(sd.loose)] = []
+			(loose_parts[int(sd.loose)] as Array).append(sd)
 			continue
 		# (made already where a loose part was laid out of what it was built in, [method lay_loose])
-		if not sd.has("field"):
-			sd["field"] = ShapeField.of(sd["part"], sd["box"])
+		if sd.field == null:
+			sd.field = ShapeField.of(sd.part, sd.box)
 		# ...its surface's points made now, before any bake runs beside the picture: both ask them
 		# ([RigidParts] as a body meets it, the work as a plan sets a thing down by it), so they are not
 		# first made on two threads at once ([method ShapeField.surface_points])
-		(sd["field"] as ShapeField).surface_points()
-		sd["mu"] = _surface_friction(String((sd["part"] as Dictionary).get("material", "")))
-		sd["rest"] = _pose_owner(sd, 0.0) * (sd["local"] as Transform3D)
+		(sd.field as ShapeField).surface_points()
+		sd.mu = _surface_friction(sd.part.material)
+		sd.rest = _pose_owner(sd, 0.0) * (sd.local as Transform3D)
 		# A tube is thin by its diameter, however far its path bends. Other shapes must be thin in two dimensions.
-		var sz: Vector3 = (sd["box"] as AABB).size * (sd["rest"] as Transform3D).basis.get_scale()
+		var sz: Vector3 = (sd.box as AABB).size * (sd.rest as Transform3D).basis.get_scale()
 		var sides := [sz.x, sz.y, sz.z]
 		sides.sort()
-		sd["thin"] = float(sides[1]) < Particles.THIN_TOOL
-		var field: ShapeField = sd["field"]
+		sd.thin = float(sides[1]) < Particles.THIN_TOOL
+		var field := sd.field
 		if field.kind == "capsules":
 			var widest := 0.0
 			for rad in field.caps_r:
 				widest = maxf(widest, rad)
-			var scale := (sd["rest"] as Transform3D).basis.get_scale() * field.scale
-			sd["thin"] = widest * 2.0 * maxf(scale.x, maxf(scale.y, scale.z)) < Particles.THIN_TOOL
-		sd["shown_ch"] = "w%d:shown" % int(sd["wi"]) if int(sd["wi"]) >= 0 else ""
+			var scale := (sd.rest as Transform3D).basis.get_scale() * field.scale
+			sd.thin = widest * 2.0 * maxf(scale.x, maxf(scale.y, scale.z)) < Particles.THIN_TOOL
+		sd.shown_ch = "w%d:shown" % int(sd.wi) if int(sd.wi) >= 0 else ""
 		kept.append(sd)
 	solids = kept
 	# ...whose fields the work and its twin set things down by ([method Work._foot])
 	work._solids_ref = solids
 	twin.adopt_plan({"_solids_ref": solids})
 	for si in solids.size():
-		var sd: Dictionary = solids[si]
-		sd["xf"] = sd["rest"]
-		sd["xf0"] = sd["rest"]
-		sd["xf00"] = sd["rest"]
-		sd["inv"] = (sd["rest"] as Transform3D).affine_inverse()
-		sd["wbox"] = ((sd["rest"] as Transform3D) * (sd["box"] as AABB)).grow(0.001)
-		sd["moving"] = false
-		sd["jolt"] = 0.0
-		sd["dt"] = 1.0 / float(FPS)
-		sd["on"] = true
-		# ...and every key the bake finds later, empty: its points where it stands ([RigidParts]), its
-		# matter and its mass - a key first given on the bake's thread moves the Dictionary under any read
-		# on the app's, so none is given after now
-		sd["wpts"] = null
-		sd["wpts_xf"] = Transform3D()
-		sd["matter_pts"] = null
-		sd["mass"] = null
+		var sd := solids[si]
+		sd.xf = sd.rest
+		sd.xf0 = sd.rest
+		sd.xf00 = sd.rest
+		sd.inv = (sd.rest as Transform3D).affine_inverse()
+		sd.wbox = ((sd.rest as Transform3D) * (sd.box as AABB)).grow(0.001)
+		sd.moving = false
+		sd.jolt = 0.0
+		sd.dt = 1.0 / float(FPS)
+		sd.on = true
+		# ...and what the bake finds later, empty: its points where it stands ([RigidParts]), its matter and its mass
+		sd.wpts = null
+		sd.wpts_xf = Transform3D()
+		sd.matter_pts = null
+		sd.mass = null
 	_make_liquids(liquid_parts)
 	# ...and the vessels a pour finds its lip and its mouth by ([method Work._pour_plan])
 	work._liquids_ref = liquids
@@ -910,9 +922,9 @@ func build() -> void:
 	# ...and the work's own solids, each a copy: what it sets things down by and lifts them over is how
 	# each was built (its field, where it stood), while the bake writes into its own as it goes - the
 	# points it meets a body by, its mass - keys a solid never had
-	var own: Array = []
-	for sd: Variant in solids:
-		own.append((sd as Dictionary).duplicate())
+	var own: Array[Solid] = []
+	for sd in solids:
+		own.append(sd.copy())
 	work._solids_ref = own
 	# (where its members say: a set built aside to be played bakes on its own thread as one built where it stands does)
 	_sync = work.solves_here() or (ShowFeed.render_waits() and not threaded)
@@ -945,8 +957,8 @@ func _drawn_tables() -> void:
 		_drawn_mm[gi] = ((grains[gi] as Dictionary)["mm"] as MultiMeshInstance3D).multimesh
 	_loose_wi = PackedInt32Array()
 	for li in loose.size():
-		_drawn_mm[1000 + li] = ((loose[li] as Dictionary)["mm"] as MultiMeshInstance3D).multimesh
-		_loose_wi.append(int((loose[li] as Dictionary)["wi"]))
+		_drawn_mm[1000 + li] = (loose[li].mm as MultiMeshInstance3D).multimesh
+		_loose_wi.append(int(loose[li].wi))
 	_sprinkles_drawn = []
 	for sp: Variant in _sprinkles:
 		_sprinkles_drawn.append({"key": (sp as Dictionary)["key"], "act": (sp as Dictionary)["act"],
@@ -960,45 +972,50 @@ func _make_twin() -> void:
 
 
 ## The pose of the node solid [param sd] hangs from at show time [param t], by the twin.
-func _pose_owner(sd: Dictionary, t: float) -> Transform3D:
-	if String(sd["owner"]) == "t":
-		return twin._thing_world(int(sd["oi"]), t)
-	return twin._work_world(int(sd["oi"]), t)
+func _pose_owner(sd: Solid, t: float) -> Transform3D:
+	return _pose_of(sd.owner, sd.oi, t)
+
+
+## The pose of what [param owner] ("t" a thing, "w" a work) [param oi] names at show time [param t], by the twin.
+func _pose_of(owner: String, oi: int, t: float) -> Transform3D:
+	if owner == "t":
+		return twin._thing_world(oi, t)
+	return twin._work_world(oi, t)
 
 
 ## The liquids: each liquid part in the inside of the hollow part of its thing that holds it - drawn
 ## from now on as that inside, cut at its surface - and every other hollow part a liquid can be poured
 ## or dipped into, empty.
-func _make_liquids(parts: Array) -> void:
+func _make_liquids(parts: Array[Solid]) -> void:
 	var mats: Dictionary = work.materials
 	var vessels := {}         # solid -> Vessel
 	var order: Array = []
 	for si in solids.size():
-		var f: ShapeField = (solids[si] as Dictionary)["field"]
-		if f.hollow() and not bool((work.things[int((solids[si] as Dictionary)["thing"])] as Dictionary)["lit"]):
+		var f: ShapeField = solids[si].field
+		if f.hollow() and not bool(work.things[int(solids[si].thing)].lit):
 			order.append(si)
 	# those holding a liquid or grains first, then those that move, then the rest - as many as are reckoned
 	var rank := func(si: int) -> int:
-		var sd: Dictionary = solids[si]
+		var sd := solids[si]
 		var holds := 0
-		for lp: Variant in parts:
-			if int((lp as Dictionary)["thing"]) == int(sd["thing"]):
+		for lp in parts:
+			if lp.thing == sd.thing:
 				holds = 2
 		for g: Variant in grains:
-			if int((g as Dictionary)["thing"]) == int(sd["thing"]):
+			if int((g as Dictionary)["thing"]) == int(sd.thing):
 				holds = maxi(holds, 2)
 		# ...or loose things: a jar's lumps ride it only as its inside (one left out of the vessels
 		# reckoned would have its lumps left behind as it was carried)
-		if int(sd["wi"]) >= 0:
+		if int(sd.wi) >= 0:
 			for c in work.works.size():
-				if int(work._parent_work.get(c, -1)) == int(sd["wi"]) \
-					and bool(((work.works[c] as Dictionary)["w"] as Dictionary).get("loose", false)):
+				if int(work._parent_work.get(c, -1)) == int(sd.wi) \
+					and work.works[c].w.loose:
 					holds = 2
 					break
 		# ...then a thing's parts (a mortar, a vial, a jar), then the hollows of whole things - the
 		# table's alone, never what an act moves: ranked with the parts, a whole thing's hollow could take
 		# a part's inside
-		if String(sd["owner"]) == "w":
+		if String(sd.owner) == "w":
 			holds = maxi(holds, 1)
 		return holds
 	# ...ties by where each stands in the list: the same table reckons the same insides
@@ -1007,68 +1024,71 @@ func _make_liquids(parts: Array) -> void:
 		key[si] = int(rank.call(si)) * 100000 - int(si)
 	order.sort_custom(func(a: int, b: int) -> bool: return int(key[a]) > int(key[b]))
 	for si: Variant in order.slice(0, LIQUID_MOST):
-		var v := Vessel.of((solids[si] as Dictionary)["field"])
+		var v := Vessel.of(solids[si].field)
 		if v != null:
 			vessels[si] = v
 	# each liquid part in its vessel: the smallest inside that holds its middle
 	var taken := {}
-	for lp: Variant in parts:
-		var ld: Dictionary = lp
+	for ld in parts:
 		var best := -1
 		var best_v := INF
 		for si: Variant in vessels:
-			var sd: Dictionary = solids[si]
-			if int(sd["thing"]) != int(ld["thing"]) or taken.has(si):
+			var sd := solids[si]
+			if int(sd.thing) != int(ld.thing) or taken.has(si):
 				continue
 			var vs: Vessel = vessels[si]
-			var into_part := _in_part(ld, sd, (ld["box"] as AABB).get_center())
+			var into_part := _in_part(ld, sd, (ld.box as AABB).get_center())
 			if vs.contains(into_part) and vs.volume < best_v:
 				best = si
 				best_v = vs.volume
 		if best < 0:
-			var held := String((work.things[int(ld["thing"])] as Dictionary)["name"])
+			var held := String(work.things[int(ld.thing)].name)
 			notes.append(Rules.say(WORDS + "fault_no_vessel", {"thing": held}))
 			continue
 		taken[best] = true
 		_add_liquid(best, vessels[best], ld, mats)
 	for si: Variant in vessels:
 		if not taken.has(si) and liquids.size() < LIQUID_MOST:
-			_add_liquid(si, vessels[si], {}, mats)
+			_add_liquid(si, vessels[si], null, mats)
 
 
 ## Point [param p] of part [param from] (its own space) in part [param to]'s own space - both of one thing, as they stand.
-func _in_part(from: Dictionary, to: Dictionary, p: Vector3) -> Vector3:
-	var a := _pose_owner(from, 0.0) * (from["local"] as Transform3D)
-	var b := _pose_owner(to, 0.0) * (to["local"] as Transform3D)
+func _in_part(from: Solid, to: Solid, p: Vector3) -> Vector3:
+	var a := _pose_owner(from, 0.0) * (from.local as Transform3D)
+	var b := _pose_owner(to, 0.0) * (to.local as Transform3D)
 	return b.affine_inverse() * (a * p)
 
 
 ## A liquid in vessel [param si] ([param vs]): the liquid part [param ld] drawn in it (its meshes rebuilt
 ## as the inside, its material turned to [code]prop_liquid[/code] - the same material, so the work's
 ## tint, glow and boil still reach it), or none yet - an inside a pour or a dip may fill.
-func _add_liquid(si: int, vs: Vessel, ld: Dictionary, mats: Dictionary) -> void:
-	var sd: Dictionary = solids[si]
-	var scale := absf((sd["rest"] as Transform3D).basis.determinant())
+func _add_liquid(si: int, vs: Vessel, ld: Solid, mats: Dictionary) -> void:
+	var sd := solids[si]
+	var scale := absf((sd.rest as Transform3D).basis.determinant())
 	var full := vs.volume * scale
-	var entry := {"flow": _flow_of(si, vs, scale), "solid": si, "vessel": vs, "wi": -1, "nodes": [], "mats": [],
-		"thing": int(sd["thing"]), "name": "", "full_v": full,
-		"built_v": 0.0, "color": Color(0.5, 0.5, 0.6), "plugs": [], "made": not ld.is_empty()}
+	var entry := Liquid.new()
+	entry.flow = _flow_of(si, vs, scale)
+	entry.solid = si
+	entry.vessel = vs
+	entry.thing = sd.thing
+	entry.full_v = full
+	entry.made = ld != null
 	var v0 := 0.0
-	if not ld.is_empty():
-		entry["wi"] = int(ld["wi"])
-		entry["name"] = String(((ld["part"] as Dictionary).get("work", {}) as Dictionary).get("name", "liquid"))
-		var m: Variant = mats.get(String((ld["part"] as Dictionary).get("material", "")))
+	if ld != null:
+		entry.wi = ld.wi
+		entry.name = String(ld.part.work.get("name", "liquid"))
+		var m: Variant = mats.get(ld.part.material)
 		if m is Dictionary:
-			entry["color"] = Color.html(String((m as Dictionary).get("color", "#5060a0")))
+			entry.color = Color.html(String((m as Dictionary).get("color", "#5060a0")))
 		# As full as it was drawn: the share of the inside under its top, upright
 		var top := _in_part(ld, sd,
-			Vector3((ld["box"] as AABB).get_center().x, (ld["box"] as AABB).end.y, (ld["box"] as AABB).get_center().z))
-		var up := ((sd["rest"] as Transform3D).basis.inverse() * Vector3.UP).normalized()
+			Vector3(ld.box.get_center().x, ld.box.end.y, ld.box.get_center().z))
+		var up := ((sd.rest as Transform3D).basis.inverse() * Vector3.UP).normalized()
 		var share := vs.share_under(up, top.dot(up))
-		entry["built_v"] = share * full
-		var start: Dictionary = ((ld["part"] as Dictionary).get("work", {}) as Dictionary).get("start", {})
+		entry.built_v = share * full
+		var start: Dictionary = ld.part.work.get("start", {})
 		v0 = share * full * float(start.get("fill", 1.0))
-		for mi: Variant in ld["meshes"]:
+		for mi: Variant in ld.meshes:
 			var mesh := mi as MeshInstance3D
 			if mesh == null:
 				continue
@@ -1077,55 +1097,56 @@ func _add_liquid(si: int, vs: Vessel, ld: Dictionary, mats: Dictionary) -> void:
 			if mat != null:
 				PropLiquids.shader(mat)
 				_cavity_uniforms(mat, vs, mesh, sd)
-				(entry["mats"] as Array).append(mat)
+				(entry.mats as Array).append(mat)
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			(entry["nodes"] as Array).append(mesh)
+			(entry.nodes as Array).append(mesh)
 			# As it stands before a frame is baked (a set dresser's picture, the first moment): its surface where it was drawn
 			if mat != null:
-				var c_w := (sd["rest"] as Transform3D) * vs.surface_middle(up, vs.level(up, share))
+				var c_w := (sd.rest as Transform3D) * vs.surface_middle(up, vs.level(up, share))
 				var mw := work._world_of(mesh)
 				mat.set_shader_parameter("surface_at", mw.affine_inverse() * c_w)
 				mat.set_shader_parameter("surface_up", (mw.basis.transposed() * Vector3.UP).normalized())
 			mesh.visible = v0 > 1e-9 or share * full * float(start.get("fill", 1.0)) > 1e-9
 	# Stoppered: a part of its thing across its mouth, that a work can take away (or that never goes)
 	for pj in solids.size():
-		if pj == si or int((solids[pj] as Dictionary)["thing"]) != int(sd["thing"]):
+		if pj == si or int(solids[pj].thing) != int(sd.thing):
 			continue
-		var pd: Dictionary = solids[pj]
-		var c := _in_part(pd, sd, (pd["box"] as AABB).get_center())
+		var pd := solids[pj]
+		var c := _in_part(pd, sd, (pd.box as AABB).get_center())
 		var r_top := vs.radius_at(vs.top_y - 0.001) if vs.field.kind == "lathe" else 0.0
-		if absf(c.y - vs.top_y) < 0.012 and Vector2(c.x, c.z).length() < maxf(r_top, 0.003) and (pd["box"] as AABB).size.y < 0.04:
-			(entry["plugs"] as Array).append(pj)
-	entry["v0"] = v0
+		if absf(c.y - vs.top_y) < 0.012 and Vector2(c.x, c.z).length() < maxf(r_top, 0.003) and (pd.box as AABB).size.y < 0.04:
+			(entry.plugs as Array).append(pj)
+	entry.v0 = v0
 	# where an empty inside's liquid is drawn, kept apart: the bake's thread writes the solids, never these
-	entry["holder"] = sd["holder"]
-	entry["xform"] = sd["xform"]
-	entry["rest"] = sd["rest"]
-	entry["waves"] = SurfaceWaves.of(vs)
+	entry.holder = sd.holder
+	entry.xform = sd.xform
+	entry.rest = sd.rest
+	entry.waves = SurfaceWaves.of(vs)
 	_vessel_of[si] = liquids.size()
 	liquids.append(entry)
-	_liq.append({"v": v0, "d": Vector2.ZERO, "dd": Vector2.ZERO, "swirl": 0.0, "angle": 0.0, "c1": Vector3.INF, "c2": Vector3.INF,
-		"color": entry["color"], "f": -1.0, "hit": Vector4.ZERO, "w": (entry["waves"] as SurfaceWaves).fresh(), "dipped": -1,
-			"core": 0.0, "was": Vector2(-1.0, 0.0)})
+	var state := LiquidState.new()
+	state.v = v0
+	state.color = entry.color
+	state.w = (entry.waves as SurfaceWaves).fresh()
+	_liq.append(state)
 
 
 ## The inside handed to a liquid's shader ([method Vessel.shader_tables]): [param mesh]'s space carried
 ## into vessel [param vs]'s own (solid [param sd]'s part space, [method _mesh_in_vessel]), its tables.
-func _cavity_uniforms(mat: ShaderMaterial, vs: Vessel, mesh: MeshInstance3D, sd: Dictionary) -> void:
+func _cavity_uniforms(mat: ShaderMaterial, vs: Vessel, mesh: MeshInstance3D, sd: Solid) -> void:
 	PropLiquids.cavity(mat, vs, _mesh_in_vessel(mesh, sd))
 
 
 ## [param mesh]'s space in vessel solid [param sd]'s part space - the two move together, so it is taken
 ## through the node the solid hangs from as it stands now, never against the solid as built: an inside
 ## made as a vessel is first filled, away from where it was built, would be drawn that far off.
-func _mesh_in_vessel(mesh: MeshInstance3D, sd: Dictionary) -> Transform3D:
-	var on: Node3D = (work.things[int(sd["oi"])] as Dictionary)["node"] if String(sd["owner"]) == "t" \
-		else (work.works[int(sd["oi"])] as Dictionary)["node"]
-	return (sd["local"] as Transform3D).affine_inverse() * work._world_of(on).affine_inverse() * work._world_of(mesh)
+func _mesh_in_vessel(mesh: MeshInstance3D, sd: Solid) -> Transform3D:
+	var on: Node3D = work.things[sd.oi].node if sd.owner == "t" else work.works[sd.oi].node
+	return sd.local.affine_inverse() * work._world_of(on).affine_inverse() * work._world_of(mesh)
 
 
 ## The inside of [param vs] as a mesh in [param mesh]'s own space (the vessel [param sd]'s part space carried there).
-func _inside_mesh(vs: Vessel, mesh: MeshInstance3D, sd: Dictionary) -> ArrayMesh:
+func _inside_mesh(vs: Vessel, mesh: MeshInstance3D, sd: Solid) -> ArrayMesh:
 	var got := PropLiquids.inside_mesh(vs, _mesh_in_vessel(mesh, sd).affine_inverse())
 	return got if got != null else mesh.mesh as ArrayMesh
 
@@ -1141,37 +1162,37 @@ func _make_grains() -> void:
 	var reserved := _loose_room()
 	for gi in grains.size():
 		var g: Dictionary = grains[gi]
-		var part: Dictionary = g["part"]
-		var mi := _matter_of(String(part.get("material", "")), mats)
-		var at_w := _pose_owner(g, 0.0) * (g["local"] as Transform3D)
+		var part: PropPart = g["part"]
+		var mi := _matter_of(part.material, mats)
+		var at_w := _pose_of(String(g["owner"]), int(g["oi"]), 0.0) * (g["local"] as Transform3D)
 		var host := -1
 		var vs: Vessel = null
 		for li in liquids.size():
-			var sd: Dictionary = solids[int((liquids[li] as Dictionary)["solid"])]
-			if int(sd["thing"]) != int(g["thing"]):
+			var sd := solids[int(liquids[li].solid)]
+			if int(sd.thing) != int(g["thing"]):
 				continue
-			var p := (sd["rest"] as Transform3D).affine_inverse() * at_w.origin
-			var cand: Vessel = (liquids[li] as Dictionary)["vessel"]
+			var p := (sd.rest as Transform3D).affine_inverse() * at_w.origin
+			var cand: Vessel = liquids[li].vessel
 			if cand.contains(p) and (vs == null or cand.volume < vs.volume):
 				vs = cand
-				host = int((liquids[li] as Dictionary)["solid"])
-		var rad := clampf(float(part.get("grain", 0.3)) * 0.005, Particles.POWDER, Particles.SPHERE.y)
+				host = int(liquids[li].solid)
+		var rad := clampf((part.grain if part.grain > 0.0 else 0.3) * 0.005, Particles.POWDER, Particles.SPHERE.y)
 		g["radius"] = rad
 		var budget := mini(GRAINS_MOST, maxi(0, (sim.room() - reserved) / (grains.size() - gi)))
 		var spots := PackedVector3Array()
 		if vs != null:
-			var xf: Transform3D = (solids[host] as Dictionary)["rest"]
+			var xf: Transform3D = solids[host].rest
 			var up := (xf.basis.inverse() * Vector3.UP).normalized()
-			spots = _pack(vs, rad, vs.level(up, float(part.get("fill", 0.4))), up, xf, gi, budget)
+			spots = _pack(vs, rad, vs.level(up, float(part.fill) if part.fill != null else 0.4), up, xf, gi, budget)
 		else:
-			var n := clampi(int(part.get("amount", 0)) if int(part.get("amount", 0)) > 0 else 60, 1, budget)
+			var n := clampi(part.amount if part.amount > 0 else 60, 1, budget)
 			spots = _heap(at_w.origin, rad, n, gi) if budget > 0 else PackedVector3Array()
-		var host_xf: Transform3D = (solids[host] as Dictionary)["rest"] if host >= 0 else Transform3D.IDENTITY
-		var m: Variant = mats.get(String(part.get("material", "")))
+		var host_xf: Transform3D = solids[host].rest if host >= 0 else Transform3D.IDENTITY
+		var m: Variant = mats.get(part.material)
 		g["solid"] = host
 		g["ids"] = PackedInt32Array()
 		g["mm"] = _lumps(spots.size(), m if m is Dictionary else {}, gi)
-		var start: Dictionary = (part.get("work", {}) as Dictionary).get("start", {})
+		var start: Dictionary = part.work.get("start", {})
 		if float(start.get("grow", 1.0)) <= 0.001 or float(start.get("fill", 1.0)) <= 0.001 or float(start.get("shown", 1.0)) \
 			<= 0.5:
 			# ...brought later, by its work: laid then where it would lie now, in what holds it as that stands then
@@ -1195,9 +1216,9 @@ func _make_grains() -> void:
 ## sprinkles never take their room.
 func _loose_room() -> int:
 	var count := 0
-	for L: Variant in loose:
-		if int((L as Dictionary)["body"]) < 0 and bool((L as Dictionary).get("wakes", true)):
-			count += ((L as Dictionary)["spheres"] as PackedVector3Array).size()
+	for L in loose:
+		if int(L.body) < 0 and bool(L.wakes):
+			count += (L.spheres as PackedVector3Array).size()
 	return count
 
 
@@ -1207,29 +1228,28 @@ func _loose_room() -> int:
 func _wakes_of() -> void:
 	var named := {}
 	var moved := {}
-	for a: Variant in work.acts:
-		for tr: Variant in (a as Dictionary)["tracks"]:
-			var d: Dictionary = tr
-			if d.has("_wi"):
-				moved[int(d["_wi"])] = true
-				named[int((work.works[int(d["_wi"])] as Dictionary)["thing"])] = true
-			if d.has("_ti"):
-				named[int(d["_ti"])] = true
-			_names_in(d, named, 0)
+	for a in work.acts:
+		for tr in a.tracks:
+			if tr.wi >= 0:
+				moved[tr.wi] = true
+				named[int(work.works[tr.wi].thing)] = true
+			if tr.ti >= 0:
+				named[tr.ti] = true
+			_names_in(tr.to_dict(), named, 0)
 	var rest: Array = []
 	for li in loose.size():
-		var L: Dictionary = loose[li]
-		var on := _host_at((L["box"] as AABB).get_center(), int(L["thing"]))
-		var wakes: bool = work.acts.is_empty() or moved.has(int(L["wi"])) or named.has(int(L["thing"])) \
-			or (on >= 0 and named.has(int((solids[on] as Dictionary)["thing"])))
-		L["wakes"] = wakes
+		var L := loose[li]
+		var on := _host_at((L.box as AABB).get_center(), int(L.thing))
+		var wakes: bool = work.acts.is_empty() or moved.has(int(L.wi)) or named.has(int(L.thing)) \
+			or (on >= 0 and named.has(int(solids[on].thing)))
+		L.wakes = wakes
 		if not wakes:
 			rest.append(li)
 	rest.sort_custom(func(a: int, b: int) -> bool:
-		return ((loose[a] as Dictionary)["spheres"] as PackedVector3Array).size() \
-			> ((loose[b] as Dictionary)["spheres"] as PackedVector3Array).size())
+		return (loose[a].spheres as PackedVector3Array).size() \
+			> (loose[b].spheres as PackedVector3Array).size())
 	for k in mini(LOOSE_SPARE, rest.size()):
-		(loose[int(rest[k])] as Dictionary)["wakes"] = true
+		loose[int(rest[k])].wakes = true
 
 
 ## Every thing a track names in its words ([param v], `thing`, `to`, `into`, `press`, a key's `at`...): "name" or "name/part" or
@@ -1410,14 +1430,14 @@ func _make_loose(parts: Dictionary) -> void:
 		var mat_name := ""
 		var rad := Particles.SPHERE.y
 		var longest := 0.0
-		for sd: Variant in list:
-			var box: AABB = (sd as Dictionary)["box"]
-			var xf := n0 * ((sd as Dictionary)["local"] as Transform3D)
+		for sd: Solid in list:
+			var box: AABB = sd.box
+			var xf := n0 * sd.local
 			var size: Vector3 = box.size * xf.basis.get_scale()
 			rad = minf(rad, Particles.sphere_for(size))
 			longest = maxf(longest, maxf(size.x, maxf(size.y, size.z)))
 			if mat_name.is_empty():
-				mat_name = String(((sd as Dictionary)["part"] as Dictionary).get("material", ""))
+				mat_name = sd.part.material
 		# spaced wider in what no blade will cut ([constant Particles.BODY_SPREAD]): not soft, or too small to slice
 		var m0: Variant = mats.get(mat_name)
 		var soft := String((m0 as Dictionary).get("kind", "") if m0 is Dictionary else "") in CUTS
@@ -1426,19 +1446,19 @@ func _make_loose(parts: Dictionary) -> void:
 		# what it lies across meets it
 		var contact := 0.0
 		var bends := false
-		for sd: Variant in list:
-			var box: AABB = (sd as Dictionary)["box"]
-			var xf := n0 * ((sd as Dictionary)["local"] as Transform3D)
-			var f := ShapeField.of((sd as Dictionary)["part"], box)
+		for sd: Solid in list:
+			var box: AABB = sd.box
+			var xf := n0 * sd.local
+			var f := ShapeField.of(sd.part, box)
 			if f.kind == "sheet":
 				contact = maxf(contact, maxf(f.thick * 0.5 * xf.basis.get_scale().y, CONTACT_LEAST))
 				spread = 1.0
 				# ...and one of what gives bends ([method Particles.make_soft]): a body of one part, as a heap's copies are not
 				bends = list.size() == 1 and String((m0 as Dictionary).get("kind", "") if m0 is Dictionary else "") in BENDS
-		for sd: Variant in list:
-			var box: AABB = (sd as Dictionary)["box"]
-			var xf := n0 * ((sd as Dictionary)["local"] as Transform3D)
-			var f := ShapeField.of((sd as Dictionary)["part"], box)
+		for sd: Solid in list:
+			var box: AABB = sd.box
+			var xf := n0 * sd.local
+			var f := ShapeField.of(sd.part, box)
 			var local_rad := rad / maxf(xf.basis.get_scale().x, 1e-4)
 			spheres.append_array(Particles.fill_shape(f, box, local_rad, xf, Particles.SOFT_MOST if bends
 				else Particles.BODY_MOST, spread))
@@ -1446,8 +1466,8 @@ func _make_loose(parts: Dictionary) -> void:
 			continue
 		# A sheet casts its changing shape itself, before the table cuts static shadow twins.
 		if bends:
-			for sd: Variant in list:
-				for mesh: Variant in (sd as Dictionary)["meshes"]:
+			for sd: Solid in list:
+				for mesh: Variant in sd.meshes:
 					(mesh as MeshInstance3D).set_meta("shadow_own", true)
 		var mi := _matter_of(mat_name, mats)
 		var li := loose.size()
@@ -1460,8 +1480,8 @@ func _make_loose(parts: Dictionary) -> void:
 			var verts := PackedVector3Array()
 			var triangles := PackedInt32Array()
 			var indices := {}
-			for sd: Variant in list:
-				for mesh: Variant in (sd as Dictionary)["meshes"]:
+			for sd: Solid in list:
+				for mesh: Variant in sd.meshes:
 					var node := mesh as MeshInstance3D
 					var xf := work._world_of(node)
 					for q in MeshFaces.of(node.mesh):
@@ -1474,15 +1494,22 @@ func _make_loose(parts: Dictionary) -> void:
 			surface = SheetBend.binding(verts, spheres)
 			surface["triangles"] = triangles
 			surface["vertices"] = verts
-		loose.append({"wi": int(wi), "thing": int((work.works[int(wi)] as Dictionary)["thing"]), "body": -1, "n0": n0,
-			"built": n0,
-			"spheres": spheres, "box": box.grow(rad), "mi": mi, "full": false,
-			"name": work._part_label(int(wi)),
-				"mm": _lumps(Particles.BODY_MOST * 6, m if m is Dictionary else {}, 500 + li, true),
-			"rad": rad, "contact": contact,
-			# ...every key the bake gives it as it wakes and comes to rest, as it is before then: none given after now
-			"calm": 0.0, "rest": null, "rest_host": -1, "rest_hxf": null, "rest_hrel": null, "rest_up": null, "mass": 0.0,
-			"soft": bends, "surface": surface, "rest_off": null, "bo_at": _bo_n})
+		var lp := LoosePart.new()
+		lp.wi = int(wi)
+		lp.thing = work.works[int(wi)].thing
+		lp.n0 = n0
+		lp.built = n0
+		lp.spheres = spheres
+		lp.box = box.grow(rad)
+		lp.mi = mi
+		lp.name = work._part_label(int(wi))
+		lp.mm = _lumps(Particles.BODY_MOST * 6, m if m is Dictionary else {}, 500 + li, true)
+		lp.rad = rad
+		lp.contact = contact
+		lp.soft = bends
+		lp.surface = surface
+		lp.bo_at = _bo_n
+		loose.append(lp)
 		if bends:
 			_bo_n += spheres.size()
 		_loose_of[int(wi)] = li
@@ -1493,8 +1520,8 @@ func _make_loose(parts: Dictionary) -> void:
 func _lying_cells() -> void:
 	_lying_at = {}
 	for li in loose.size():
-		var L: Dictionary = loose[li]
-		var near := (L["box"] as AABB).grow(float(L["rad"]) + Particles.AWAKE_CELL)
+		var L := loose[li]
+		var near := (L.box as AABB).grow(float(L.rad) + Particles.AWAKE_CELL)
 		var lo := Particles._cell(near.position, Particles.AWAKE_CELL)
 		var hi := Particles._cell(near.end, Particles.AWAKE_CELL)
 		for cx in range(lo.x, hi.x + 1):
@@ -1511,60 +1538,61 @@ func _lying_cells() -> void:
 ## costs nothing; only the loose things that matter at a time are made bodies, as the solver holds a
 ## limited number. Whether it became one.
 func _wake_loose(li: int, t: float) -> bool:
-	var L: Dictionary = loose[li]
-	if int(L["body"]) >= 0:
+	var L := loose[li]
+	if int(L.body) >= 0:
 		return true
-	var spheres: PackedVector3Array = L["spheres"]
+	var spheres: PackedVector3Array = L.spheres
 	# ...room for it, now: what has come to rest gives its spheres back ([method _rest_loose]), so one turned away is asked again
 	if sim.room() < spheres.size():
-		if not bool(L["full"]):
-			print("ghost: %s lies as it was built: the physics holds no more" % String(L["name"]))
-		L["full"] = true
+		if not bool(L.full):
+			print("ghost: %s lies as it was built: the physics holds no more" % String(L.name))
+		L.full = true
 		return false
-	L["full"] = false
+	L.full = false
 	# ...from where it came to rest, as what holds it stands now - or where the work has it
-	var now := twin._work_world(int(L["wi"]), t)
-	if L.get("rest") != null:
-		var hs := int(L["rest_host"])
-		now = ((solids[hs] as Dictionary)["xf"] as Transform3D) * (L["rest_hrel"] as Transform3D) if hs >= 0 and hs \
-			< solids.size() else L["rest"]
-	var moved := now * (L["built"] as Transform3D).affine_inverse()
+	var now := twin._work_world(int(L.wi), t)
+	if L.rest != null:
+		var hs := int(L.rest_host)
+		now = (solids[hs].xf as Transform3D) * (L.rest_hrel as Transform3D) if hs >= 0 and hs \
+			< solids.size() else L.rest
+	var moved := now * (L.built as Transform3D).affine_inverse()
 	var at := PackedVector3Array()
 	var mid := Vector3.ZERO
 	for p in spheres:
 		at.append(moved * p)
 		mid += moved * p
 	mid /= float(spheres.size())
-	var host := _host_under(at, float(L["rad"]))
-	var host_xf: Transform3D = (solids[host] as Dictionary)["xf"] if host >= 0 else Transform3D.IDENTITY
-	var bi := sim.add_body(at, float(L["rad"]), int(L["mi"]), 1000 + li, host, host_xf, float(L.get("contact", 0.0)))
+	var host := _host_under(at, float(L.rad))
+	var host_xf: Transform3D = solids[host].xf if host >= 0 else Transform3D.IDENTITY
+	var bi := sim.add_body(at, float(L.rad), int(L.mi), 1000 + li, host, host_xf, float(L.contact))
 	if bi < 0:
-		L["full"] = true
+		L.full = true
 		return false
-	(sim.bodies[bi] as Dictionary)["through"] = _lies_through(at, host)
-	L["body"] = bi
-	L["n0"] = now
-	L["rest"] = null
-	L["calm"] = 0.0
+	sim.bodies[bi].through = _lies_through(at, host)
+	L.body = bi
+	L.n0 = now
+	L.rest = null
+	L.calm = 0.0
 	# ...a sheet that bends, bent as it lay
-	if bool(L["soft"]):
+	if bool(L.soft):
 		sim.make_soft(bi)
 		# The body's rest is where it wakes, while the mesh binding is measured where it was built.
-		var skin: Dictionary = (L["surface"] as Dictionary).duplicate()
+		var skin: Dictionary = (L.surface as Dictionary).duplicate()
 		var bias := PackedVector3Array()
 		for p in (skin["bias"] as PackedVector3Array):
 			bias.append(moved.basis * p)
 		skin["bias"] = bias
-		(sim.bodies[bi] as Dictionary)["surface"] = skin
-		if L["rest_off"] != null:
-			var bd: Dictionary = sim.bodies[bi]
-			var ids: PackedInt32Array = bd["ids"]
-			var off: PackedVector3Array = bd["off"]
-			var lay: PackedVector3Array = L["rest_off"]
+		sim.bodies[bi].surface = skin
+		sim.bodies[bi].has_surface = true
+		if L.rest_off != null:
+			var bd := sim.bodies[bi]
+			var ids: PackedInt32Array = bd.ids
+			var off: PackedVector3Array = bd.off
+			var lay: PackedVector3Array = L.rest_off
 			for k in mini(ids.size(), lay.size()):
 				off[k] = moved.basis * lay[k]
 				sim.x[ids[k]] = moved * (spheres[k] + lay[k])
-			bd["off"] = off
+			bd.off = off
 	return true
 
 
@@ -1575,16 +1603,16 @@ func _wake_near_loose(t: float) -> void:
 	var moving: Array = []
 	var any_moving := false
 	for si in solids.size():
-		var sd: Dictionary = solids[si]
-		if not bool(sd["moving"]):
+		var sd := solids[si]
+		if not bool(sd.moving):
 			continue
 		any_moving = true
 		# ...a part the work picks up only held, or going somewhere: settling, it stirs nothing ([constant RigidParts.STIRS])
-		if sd.has("body"):
-			var b: Dictionary = rigid.bodies[int(sd["body"])]
-			if b["held"] == null and float(b.get("stir", 0.0)) < RigidParts.STIRS:
+		if (sd.body >= 0):
+			var b := rigid.bodies[int(sd.body)]
+			if b.held == null and float(b.stir) < RigidParts.STIRS:
 				continue
-		moving.append([si, (sd["wbox"] as AABB).grow(0.01)])
+		moving.append([si, (sd.wbox as AABB).grow(0.01)])
 	var near_awake := {}
 	for cell: Variant in sim.awake_cells:
 		for li: Variant in _lying_at.get(cell, []):
@@ -1592,18 +1620,18 @@ func _wake_near_loose(t: float) -> void:
 	if not any_moving and near_awake.is_empty():
 		return
 	for li in loose.size():
-		var L: Dictionary = loose[li]
-		if int(L["body"]) >= 0:
+		var L := loose[li]
+		if int(L.body) >= 0:
 			continue
-		var box: AABB = L["box"]
+		var box: AABB = L.box
 		# One lying again goes where what holds it goes, unwoken - unless it tips or jolts under it ([method _rest_loose])
-		var hs := int(L.get("rest_host", -1)) if L.get("rest") != null else -1
+		var hs := int(L.rest_host) if L.rest != null else -1
 		if hs >= 0 and hs < solids.size():
-			var hd: Dictionary = solids[hs]
-			box = ((hd["xf"] as Transform3D) * (L["rest_hxf"] as Transform3D).affine_inverse()) * box
-			if bool(hd["moving"]) \
-				and ((hd["xf"] as Transform3D).basis.y.normalized().angle_to(L["rest_up"] as Vector3) > Particles.WAKE_TILT \
-					or float(hd.get("jolt", 0.0)) > Particles.WAKE_JOLT):
+			var hd := solids[hs]
+			box = ((hd.xf as Transform3D) * (L.rest_hxf as Transform3D).affine_inverse()) * box
+			if bool(hd.moving) \
+				and ((hd.xf as Transform3D).basis.y.normalized().angle_to(L.rest_up as Vector3) > Particles.WAKE_TILT \
+					or float(hd.jolt) > Particles.WAKE_JOLT):
 				_wake_loose(li, t)
 				continue
 		var near := near_awake.has(li) and sim.awake_in(box)
@@ -1623,43 +1651,43 @@ func _wake_near_loose(t: float) -> void:
 func _rest_loose(dt: float) -> void:
 	var moved := false
 	for li in loose.size():
-		var L: Dictionary = loose[li]
-		var bi := int(L["body"])
+		var L := loose[li]
+		var bi := int(L.body)
 		if bi < 0:
 			continue
-		var b: Dictionary = sim.bodies[bi]
-		var ids: PackedInt32Array = b["ids"]
-		if not bool(b["intact"]) or b["held"] != null or _piece_at.has(bi) or ids.is_empty() or not sim.body_asleep(bi) \
-				or sim.wet[ids[0]] >= 0 or b.has("share"):
-			L["calm"] = 0.0
+		var b := sim.bodies[bi]
+		var ids: PackedInt32Array = b.ids
+		if not bool(b.intact) or b.held != null or _piece_at.has(bi) or ids.is_empty() or not sim.body_asleep(bi) \
+				or sim.wet[ids[0]] >= 0 or b.has_share:
+			L.calm = 0.0
 			continue
-		L["calm"] = float(L.get("calm", 0.0)) + dt
-		if float(L["calm"]) < RELEASE_AFTER:
+		L.calm = float(L.calm) + dt
+		if float(L.calm) < RELEASE_AFTER:
 			continue
-		var pose := sim.body_pose(bi) * (L["n0"] as Transform3D)
+		var pose := sim.body_pose(bi) * (L.n0 as Transform3D)
 		var hs := sim.host[ids[0]]
 		# ...held by what it is AT: a sleeper's host found through its neighbors can be a jar carried off without it
 		if hs >= 0 and hs < solids.size():
-			var hd: Dictionary = solids[hs]
-			if (hd["field"] as ShapeField).sample((hd["inv"] as Transform3D) * (sim.bodies[bi] as Dictionary)["c"]).x \
-				> float(L["rad"]) * 2.0 + 0.01:
+			var hd := solids[hs]
+			if (hd.field as ShapeField).sample((hd.inv as Transform3D) * sim.bodies[bi].c).x \
+				> float(L.rad) * 2.0 + 0.01:
 				hs = -1
-		var hxf: Transform3D = (solids[hs] as Dictionary)["xf"] if hs >= 0 and hs < solids.size() else Transform3D.IDENTITY
-		if bool(L["soft"]):
-			L["rest_off"] = _bent_built(L, b)
-		L["rest"] = pose
-		L["rest_host"] = hs if hs < solids.size() else -1
-		L["rest_hxf"] = hxf
-		L["rest_hrel"] = hxf.affine_inverse() * pose
-		L["rest_up"] = hxf.basis.y.normalized()
-		L["mass"] = _body_mass(bi)
+		var hxf: Transform3D = solids[hs].xf if hs >= 0 and hs < solids.size() else Transform3D.IDENTITY
+		if bool(L.soft):
+			L.rest_off = _bent_built(L, b)
+		L.rest = pose
+		L.rest_host = hs if hs < solids.size() else -1
+		L.rest_hxf = hxf
+		L.rest_hrel = hxf.affine_inverse() * pose
+		L.rest_up = hxf.basis.y.normalized()
+		L.mass = _body_mass(bi)
 		var box := AABB()
 		var first := true
-		var moved_by := pose * (L["built"] as Transform3D).affine_inverse()
-		for p in (L["spheres"] as PackedVector3Array):
+		var moved_by := pose * (L.built as Transform3D).affine_inverse()
+		for p in (L.spheres as PackedVector3Array):
 			box = AABB(moved_by * p, Vector3.ZERO) if first else box.expand(moved_by * p)
 			first = false
-		L["box"] = box.grow(float(L["rad"]))
+		L.box = box.grow(float(L.rad))
 		for i in ids:
 			if sim.alive[i] == 1:
 				sim.alive[i] = 0
@@ -1667,21 +1695,22 @@ func _rest_loose(dt: float) -> void:
 		# ...and its body lets go of them: the solver gives a dead sphere's place to the next made, and a
 		# body still naming the spheres it gave back would shape-match the next thing made in them toward
 		# its own old shape
-		b["ids"] = PackedInt32Array()
-		b["rest"] = PackedVector3Array()
-		b.erase("links")
-		L["body"] = -1
-		L["calm"] = 0.0
+		b.ids = PackedInt32Array()
+		b.rest = PackedVector3Array()
+		b.has_links = false
+		b.links = PackedInt32Array()
+		L.body = -1
+		L.calm = 0.0
 		moved = true
 	if moved:
 		_lying_cells()
 
 
 ## How sheet [param L], body [param b], is bent, from as it was built: what a frame keeps ([method bend_of]).
-func _bent_built(L: Dictionary, b: Dictionary) -> PackedVector3Array:
-	var back := ((L["n0"] as Transform3D) * (L["built"] as Transform3D).affine_inverse()).basis.inverse()
+func _bent_built(L: LoosePart, b: SphereBody) -> PackedVector3Array:
+	var back := (L.n0 * L.built.affine_inverse()).basis.inverse()
 	var out := PackedVector3Array()
-	for q in (b["off"] as PackedVector3Array):
+	for q in b.off:
 		out.append(back * q)
 	return out
 
@@ -1690,16 +1719,16 @@ func _bent_built(L: Dictionary, b: Dictionary) -> PackedVector3Array:
 ## holds it, else the nearest solid within a few centimeters - of [param ti] first - else -1 (the table).
 func _host_at(p: Vector3, ti: int) -> int:
 	for li in liquids.size():
-		var sd: Dictionary = solids[int((liquids[li] as Dictionary)["solid"])]
-		if ((liquids[li] as Dictionary)["vessel"] as Vessel).contains((sd["xf"] as Transform3D).affine_inverse() * p):
-			return int((liquids[li] as Dictionary)["solid"])
+		var sd := solids[int(liquids[li].solid)]
+		if (liquids[li].vessel as Vessel).contains((sd.xf as Transform3D).affine_inverse() * p):
+			return int(liquids[li].solid)
 	var best := -1
 	var bd := 0.03
 	for si in solids.size():
-		var sd: Dictionary = solids[si]
-		if not (sd["wbox"] as AABB).grow(0.03).has_point(p):
+		var sd := solids[si]
+		if not (sd.wbox as AABB).grow(0.03).has_point(p):
 			continue
-		var d := (sd["field"] as ShapeField).sample((sd["inv"] as Transform3D) * p).x - (0.01 if int(sd["thing"]) == ti else 0.0)
+		var d := (sd.field as ShapeField).sample((sd.inv as Transform3D) * p).x - (0.01 if int(sd.thing) == ti else 0.0)
 		if d < bd:
 			bd = d
 			best = si
@@ -1716,8 +1745,8 @@ func _host_under(at: PackedVector3Array, rad: float) -> int:
 	var count := {}
 	for p in at:
 		for li in liquids.size():
-			var si := int((liquids[li] as Dictionary)["solid"])
-			if ((liquids[li] as Dictionary)["vessel"] as Vessel).contains(((solids[si] as Dictionary)["xf"] as Transform3D).affine_inverse() * p):
+			var si := int(liquids[li].solid)
+			if (liquids[li].vessel as Vessel).contains((solids[si].xf as Transform3D).affine_inverse() * p):
 				count[si] = int(count.get(si, 0)) + 1
 				break
 	var best := -1
@@ -1732,11 +1761,11 @@ func _host_under(at: PackedVector3Array, rad: float) -> int:
 		if p.y < reach:
 			return -1
 		for si in solids.size():
-			var sd: Dictionary = solids[si]
-			if not (sd["wbox"] as AABB).grow(reach).has_point(p):
+			var sd := solids[si]
+			if not (sd.wbox as AABB).grow(reach).has_point(p):
 				continue
-			var f: Vector4 = (sd["field"] as ShapeField).sample((sd["inv"] as Transform3D) * p)
-			if f.x < reach and ((sd["xf"] as Transform3D).basis * Vector3(f.y, f.z, f.w)).normalized().y > Particles.CARRIED:
+			var f: Vector4 = (sd.field as ShapeField).sample((sd.inv as Transform3D) * p)
+			if f.x < reach and ((sd.xf as Transform3D).basis * Vector3(f.y, f.z, f.w)).normalized().y > Particles.CARRIED:
 				under[si] = int(under.get(si, 0)) + 1
 	for si: Variant in under:
 		if best < 0 or int(under[si]) > int(under[best]):
@@ -1750,11 +1779,11 @@ func _host_under(at: PackedVector3Array, rad: float) -> int:
 func _lies_through(at: PackedVector3Array, host: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for li in liquids.size():
-		var si := int((liquids[li] as Dictionary)["solid"])
+		var si := int(liquids[li].solid)
 		if si == host or out.has(si):
 			continue
-		var vs: Vessel = (liquids[li] as Dictionary)["vessel"]
-		var inv := ((solids[si] as Dictionary)["xf"] as Transform3D).affine_inverse()
+		var vs: Vessel = liquids[li].vessel
+		var inv := (solids[si].xf as Transform3D).affine_inverse()
 		for p in at:
 			if vs.contains(inv * p):
 				out.append(si)
@@ -1819,24 +1848,23 @@ func _find_sprinkles() -> void:
 		by_key[String((_sprinkles[si] as Dictionary)["key"])] = si
 		(_sprinkles[si] as Dictionary)["act"] = -1
 	for ai in work.acts.size():
-		var tracks: Array = (work.acts[ai] as Dictionary)["tracks"]
+		var tracks := work.acts[ai].tracks
 		for k in tracks.size():
-			var tr: Dictionary = tracks[k]
-			if String(tr["law"]) != "sprinkle":
+			var tr := tracks[k]
+			if tr.law != "sprinkle":
 				continue
-			var key := "%s#%d" % [String((work.acts[ai] as Dictionary)["name"]), k]
-			if by_key.has(key) \
-				and _same_value(JSON.stringify((_sprinkles[int(by_key[key])] as Dictionary)["track"]), JSON.stringify(tr)):
+			var key := "%s#%d" % [work.acts[ai].name, k]
+			if by_key.has(key) and _same_track((_sprinkles[int(by_key[key])] as Dictionary)["track"], tr):
 				(_sprinkles[int(by_key[key])] as Dictionary)["act"] = ai
 				continue
 			if by_key.has(key):
 				key += "@%d" % _sprinkles.size()
-			var mname := String(tr.get("material", ""))
+			var mname := tr.material
 			var m: Variant = mats.get(mname)
 			var gi := grains.size()
 			grains.append({"name": Rules.say(WORDS + "let_fall", {"material": mname}), "thing": -1, "wi": -1,
 				"ids": PackedInt32Array(),
-				"solid": -1, "mm": _lumps(int(tr.get("amount", 24)), m if m is Dictionary else {}, 900 + gi)})
+				"solid": -1, "mm": _lumps(tr.count, m if m is Dictionary else {}, 900 + gi)})
 			_sprinkles.append({"act": ai, "track": tr, "grains": gi, "owner": gi, "key": key, "done": 0})
 			# its matter made now, never as its first grain falls: a checkpoint restored on another table names it
 			_matter_of(mname, mats)
@@ -1868,7 +1896,7 @@ func _changed_from(a: Array, b: Array) -> float:
 			!= int(eb.get("order", -1)) \
 				or not is_equal_approx(float(ea["s0"]), float(eb["s0"])) \
 					or not is_equal_approx(float(ea["t0"]), float(eb["t0"])) \
-				or not _same_value(ea.get("from"), eb.get("from")) or ea.get("track") != eb.get("track"):
+				or not _same_value(ea.get("from"), eb.get("from")) or not _same_track(ea.get("track"), eb.get("track")):
 			return s0
 		var slopes_same: bool = ea.get("_m", PackedVector3Array()) == eb.get("_m", PackedVector3Array())
 		if is_equal_approx(float(ea["s1"]), float(eb["s1"])) and is_equal_approx(float(ea["t1"]), float(eb["t1"])) \
@@ -1892,20 +1920,26 @@ static func _same_value(x: Variant, y: Variant) -> bool:
 ## Whether a move's place goes by its time alone, never by how long its act is: a round or an aim gone
 ## round by its period, a swing, a turn, a clock - over its whole act, with no formula that might read
 ## its length.
-static func _length_free(tr: Dictionary) -> bool:
-	if not String(tr.get("law", "")) in ["circle", "aim", "swing", "turn", "clock"]:
+static func _length_free(tr: ActTrack) -> bool:
+	if not tr.law in ["circle", "aim", "swing", "turn", "clock"]:
 		return false
-	var w: Variant = tr.get("between")
-	if w is Vector2 and not (w as Vector2).is_equal_approx(Vector2(0.0, 1.0)):
+	if tr.has_between and not tr.between.is_equal_approx(Vector2(0.0, 1.0)):
 		return false
-	for part: Variant in [tr, tr.get("tip", {}), tr.get("grip", {})]:
-		var d: Dictionary = part
-		if d.has("keys") or d.has("rub"):
+	if tr.roll is String or tr.amount is String or tr.rate is String:
+		return false
+	for way: PointWay in [tr, tr.tip, tr.grip]:
+		if way != null and (not way.keys.is_empty() or way.has_rub or way.period is String or way.lift is String):
 			return false
-		for key: Variant in ["period", "lift", "radius", "amount", "rate", "start", "roll"]:
-			if d.get(key) is String:
-				return false
 	return true
+
+
+## Whether two tracks say the same: one track, or two written alike (a plan taken again makes its tracks anew).
+static func _same_track(a: Variant, b: Variant) -> bool:
+	if a == b:
+		return true
+	if not (a is ActTrack and b is ActTrack):
+		return false
+	return (a as ActTrack).to_dict() == (b as ActTrack).to_dict()
 
 ## A new plan ([method Work._timelines]): handed to the twin, and baked again from the first moment
 ## it changes what is baked - never from where an act it moved began. A live reading hands one over with
@@ -1979,8 +2013,8 @@ func _hold_changed(ch: String, a: Array, b: Array, f: float) -> float:
 ## what it was handed.
 func _to_come_in(ch: String, last: Dictionary) -> bool:
 	for ai in range(int(last.get("i", -1)) + 1, work.acts.size()):
-		for tr: Variant in (work.acts[ai] as Dictionary)["tracks"]:
-			if String((tr as Dictionary).get("_ch", "")) == ch:
+		for tr in work.acts[ai].tracks:
+			if tr.ch == ch:
 				return true
 	return false
 
@@ -2070,17 +2104,16 @@ func _frames_reset() -> void:
 
 func _checkpoint() -> void:
 	var liq: Array = []
-	for s: Variant in _liq:
-		liq.append((s as Dictionary).duplicate(true))
+	for s in _liq:
+		liq.append(s.copy())
 	_ck.append({"k": _k, "sim": sim.snapshot(), "liq": liq, "np": parcels.size(), "nr": ripples.size(), "ns": splashes.size(),
 		"npc": pieces.size(),
 		"sprinkled": _sprinkles.map(func(s: Dictionary) -> int: return int(s.get("done", 0))),
 		"sprinkled_ids": _sprinkles.map(func(s: Dictionary) -> PackedInt32Array: return (grains[int(s["grains"])] as Dictionary)["ids"]),
 		"revealed": _reveals.map(func(r: Dictionary) -> int: return int(r["done"])),
 		"revealed_ids": _reveals.map(func(r: Dictionary) -> PackedInt32Array: return (grains[int(r["grains"])] as Dictionary)["ids"]),
-		"held": _held.duplicate(true), "loose": loose.map(func(L: Dictionary) -> Array: return [L["body"], L["n0"], L["full"], L.get("rest"),
-			L.get("rest_host", -1), L.get("rest_hrel"), L["box"], L.get("calm", 0.0), L.get("rest_hxf"), L.get("rest_up"),
-				L.get("mass", 0.0), L.get("rest_off")]),
+		"held": _held.duplicate(true), "loose": loose.map(func(L: LoosePart) -> Array: return [L.body, L.n0, L.full, L.rest,
+			L.rest_host, L.rest_hrel, L.box, L.calm, L.rest_hxf, L.rest_up, L.mass, L.rest_off]),
 		"swing": _swing.map(func(s: Dictionary) -> Array: return [s["a"], s["w"], s["rest"], s["still"], s["sig"], s.get("b1"), s.get("b2")]),
 		"rigid": rigid.snapshot(), "body_solids": _body_solids(), "woke": _woke.size()})
 	if _ck.size() > CHECKS_KEPT + 1:
@@ -2099,9 +2132,9 @@ func _checkpoint() -> void:
 func _body_solids() -> Dictionary:
 	var out := {}
 	for si in solids.size():
-		var d: Dictionary = solids[si]
-		if d.has("body"):
-			out[si] = [d["xf"], d["xf0"], d["xf00"], d["moving"], d["jolt"], d.get("stirs", false), d.get("presses", false)]
+		var d := solids[si]
+		if (d.body >= 0):
+			out[si] = [d.xf, d.xf0, d.xf00, d.moving, d.jolt, d.stirs, d.presses]
 	return out
 
 
@@ -2130,14 +2163,16 @@ func _restore(ck: Dictionary) -> void:
 	_woke.resize(nw)
 	_posed_now()
 	_liq = []
-	for s: Variant in ck["liq"]:
-		_liq.append((s as Dictionary).duplicate(true))
+	for s: LiquidState in ck["liq"]:
+		_liq.append(s.copy())
 	var t := _t_of(_k)
-	parcels = parcels.filter(func(p: Dictionary) -> bool: return float(p["t0"]) < t)
-	for p: Variant in parcels:
-		if float((p as Dictionary)["t1"]) >= t:
-			(p as Dictionary)["t1"] = INF
-			(p as Dictionary)["into"] = -2
+	var kept_parcels: Array[Parcel] = []
+	kept_parcels.assign(parcels.filter(func(p: Parcel) -> bool: return p.t0 < t))
+	parcels = kept_parcels
+	for p: Parcel in parcels:
+		if p.t1 >= t:
+			p.t1 = INF
+			p.into = -2
 	ripples = ripples.filter(func(r: Dictionary) -> bool: return float(r["t"]) < t)
 	splashes = splashes.filter(func(s: Dictionary) -> bool: return float(s["t"]) < t)
 	_lock.lock()
@@ -2166,21 +2201,21 @@ func _restore(ck: Dictionary) -> void:
 	# ...and which loose things were bodies by then, each from where it became one
 	var lb: Array = ck.get("loose", [])
 	for li in loose.size():
-		var L: Dictionary = loose[li]
-		var was: Array = lb[li] if li < lb.size() else [-1, L["built"], false]
-		L["body"] = int(was[0])
-		L["n0"] = was[1]
-		L["full"] = bool(was[2])
+		var L := loose[li]
+		var was: Array = lb[li] if li < lb.size() else [-1, L.built, false]
+		L.body = int(was[0])
+		L.n0 = was[1]
+		L.full = bool(was[2])
 		if was.size() > 10:
-			L["rest"] = was[3]
-			L["rest_host"] = was[4]
-			L["rest_hrel"] = was[5]
-			L["box"] = was[6]
-			L["calm"] = was[7]
-			L["rest_hxf"] = was[8]
-			L["rest_up"] = was[9]
-			L["mass"] = was[10]
-		L["rest_off"] = was[11] if was.size() > 11 else null
+			L.rest = was[3]
+			L.rest_host = was[4]
+			L.rest_hrel = was[5]
+			L.box = was[6]
+			L.calm = was[7]
+			L.rest_hxf = was[8]
+			L.rest_up = was[9]
+			L.mass = was[10]
+		L.rest_off = was[11] if was.size() > 11 else null
 	_lying_cells()
 	_ck = _ck.filter(func(c: Dictionary) -> bool: return int(c["k"]) <= _k)
 	# The solids where they were two frames and one before - the next frame moves them on to this one, as
@@ -2190,29 +2225,30 @@ func _restore(ck: Dictionary) -> void:
 	# rode a carried jar would be carried otherwise than a bake from the start carries it
 	var kept: Dictionary = ck.get("body_solids", {})
 	for si in solids.size():
-		var d: Dictionary = solids[si]
-		if d.has("body"):
-			var bx := rigid.motion(int(d["body"])) * (d["rest"] as Transform3D)
+		var d := solids[si]
+		if (d.body >= 0):
+			var bx := rigid.motion(int(d.body)) * (d.rest as Transform3D)
 			var was: Array = kept.get(si, [bx, bx, bx, false, 0.0, false, false])
-			d["xf"] = was[0]
-			d["xf0"] = was[1]
-			d["xf00"] = was[2]
-			d["inv"] = (d["xf"] as Transform3D).affine_inverse()
-			d["wbox"] = ((d["xf"] as Transform3D) * (d["box"] as AABB)).grow(0.001)
-			d["moving"] = was[3]
-			d["jolt"] = was[4]
-			d["stirs"] = was[5]
-			d["presses"] = was[6]
-			d["on"] = _shown(d, t)
+			d.xf = was[0]
+			d.xf0 = was[1]
+			d.xf00 = was[2]
+			d.inv = (d.xf as Transform3D).affine_inverse()
+			d.wbox = ((d.xf as Transform3D) * (d.box as AABB)).grow(0.001)
+			d.moving = was[3]
+			d.jolt = was[4]
+			d.has_stirs = true
+			d.stirs = was[5]
+			d.presses = was[6]
+			d.on = _shown(d, t)
 			continue
-		d["xf0"] = _pose_owner(d, maxf(t - 2.0 / float(FPS), _t0)) * (d["local"] as Transform3D)
-		d["xf"] = _pose_owner(d, maxf(t - 1.0 / float(FPS), _t0)) * (d["local"] as Transform3D)
-		d["xf00"] = d["xf0"]
-		d["inv"] = (d["xf"] as Transform3D).affine_inverse()
-		d["wbox"] = ((d["xf"] as Transform3D) * (d["box"] as AABB)).grow(0.001)
-		d["moving"] = false
-		d["jolt"] = 0.0
-		d["on"] = _shown(d, t)
+		d.xf0 = _pose_owner(d, maxf(t - 2.0 / float(FPS), _t0)) * (d.local as Transform3D)
+		d.xf = _pose_owner(d, maxf(t - 1.0 / float(FPS), _t0)) * (d.local as Transform3D)
+		d.xf00 = d.xf0
+		d.inv = (d.xf as Transform3D).affine_inverse()
+		d.wbox = ((d.xf as Transform3D) * (d.box as AABB)).grow(0.001)
+		d.moving = false
+		d.jolt = 0.0
+		d.on = _shown(d, t)
 	_clear_at = t
 
 
@@ -2285,12 +2321,14 @@ func _plan_of() -> Dictionary:
 		for e: Variant in twin._chan[ch]:
 			var d: Dictionary = (e as Dictionary).duplicate()
 			d.erase("i")
+			if d.get("track") is ActTrack:
+				d["track"] = (d["track"] as ActTrack).to_dict()
 			list.append([float(d["s0"]), hash(d)])
 		chan[ch] = list
 	var sprinkled: Array = []
 	for s: Variant in _sprinkles:
 		var sp := _sprinkle_span(s)
-		sprinkled.append([sp.x, hash([(s as Dictionary)["track"], sp])])
+		sprinkled.append([sp.x, hash([((s as Dictionary)["track"] as ActTrack).to_dict(), sp])])
 	# ...and nothing the acts decide for the whole show: what they move is in their channels, and the
 	# world is the table's, never the acts' ([method _goes]) - what is soft the work's clearance reads
 	# (a heap a pestle goes into), never the bake
@@ -2332,25 +2370,29 @@ static func _first_unlike(x: Array, y: Array) -> float:
 ## its own.
 func _layout_of() -> int:
 	var sol: Array = []
-	for sd: Variant in solids:
-		var d: Dictionary = sd
-		sol.append([d["part"], d["box"], d["rest"], d["local"], d["thing"], d["wi"], d["owner"], d["oi"]])
+	for sd in solids:
+		var d := sd
+		sol.append([d.part.to_dict(), d.box, d.rest, d.local, d.thing, d.wi, d.owner, d.oi])
 	var liq: Array = []
-	for L: Variant in liquids:
-		var d: Dictionary = L
-		liq.append([d["solid"], d["wi"], d["name"], d["thing"], d["full_v"], d["built_v"], d["made"], d["plugs"], d["v0"]])
+	for L in liquids:
+		var d := L
+		liq.append([d.solid, d.wi, d.name, d.thing, d.full_v, d.built_v, d.made, d.plugs, d.v0])
 	var gr: Array = []
 	for g: Variant in grains:
 		var d: Dictionary = g
 		gr.append([d["name"], d["thing"], d["wi"], d["ids"], d.get("radius", 0.0), d["solid"]])
 	var lo: Array = []
-	for L: Variant in loose:
-		var d: Dictionary = L
-		lo.append([d["wi"], d["thing"], d["body"], d["n0"], d["rad"]])
+	for L in loose:
+		var d := L
+		lo.append([d.wi, d.thing, d.body, d.n0, d.rad])
 	var spr: Array = []
 	for s: Variant in _sprinkles:
-		spr.append((s as Dictionary)["track"])
-	return hash([sol, liq, gr, lo, spr, sim.snapshot(), sim.matter, _liq, twin._rest, twin._runs_of, twin.spot("work"),
+		spr.append(((s as Dictionary)["track"] as ActTrack).to_dict())
+	var runs := {}
+	for ch: Variant in twin._runs_of:
+		runs[ch] = (twin._runs_of[ch] as Array).map(func(law: ActTrack) -> Dictionary: return law.to_dict())
+	var own_liq := _liq.map(func(st: LiquidState) -> Dictionary: return st.to_dict())
+	return hash([sol, liq, gr, lo, spr, sim.snapshot(), sim.matter, own_liq, twin._rest, runs, twin.spot("work"),
 		twin.since,
 		FPS,
 		_rigid_of.keys(), _swing_at.keys()])
@@ -2409,14 +2451,14 @@ func _frame(k: int) -> Dictionary:
 		if sim.alive[i] == 1 and sim.asleep[i] == 0:
 			busy = true
 			break
-	for s: Variant in _liq:
-		if (s as Dictionary)["d"] != Vector2.ZERO or absf(float((s as Dictionary)["swirl"])) > 0.005:
+	for s in _liq:
+		if s.d != Vector2.ZERO or absf(s.swirl) > 0.005:
 			busy = true
 		# ...and a stream's landing dying away: kept by a quiet frame, its last bubbles went on to the end of the show
-		if ((s as Dictionary)["hit"] as Vector4).w > 0.0:
+		if s.hit.w > 0.0:
 			busy = true
 		# ...and its surface still moving
-		if bool(((s as Dictionary)["w"] as Dictionary)["on"]):
+		if bool(s.w["on"]):
 			busy = true
 	busy = busy or _sprinkling(t) or _revealing(t) or _liquid_fills(t) or _swinging() or rigid.busy() or _rings_boiling(t)
 	if profiling:
@@ -2431,13 +2473,13 @@ func _frame(k: int) -> Dictionary:
 	Work.spent(profile, profiling, "solids", c0)
 	# ...or what the work holds of the loose things and of the parts it picks up: carried, it moves though nothing else does
 	if not busy:
-		for L: Variant in loose:
-			if _held_at(int((L as Dictionary)["wi"]), t):
+		for L in loose:
+			if _held_at(int(L.wi), t):
 				busy = true
 				break
 	if not busy:
-		for b: Variant in rigid.bodies:
-			if _held_at(int((b as Dictionary)["wi"]), t):
+		for b in rigid.bodies:
+			if _held_at(int(b.wi), t):
 				busy = true
 				break
 	if not busy and k > 0 and k - 1 < frames.size():
@@ -2473,12 +2515,12 @@ func _why(t: float) -> void:
 		if sim.alive[i] == 1 and sim.asleep[i] == 0:
 			why.append("grain or loose awake")
 			break
-	for s: Variant in _liq:
-		if (s as Dictionary)["d"] != Vector2.ZERO or absf(float((s as Dictionary)["swirl"])) > 0.005:
+	for s in _liq:
+		if s.d != Vector2.ZERO or absf(s.swirl) > 0.005:
 			why.append("liquid sloshing")
-		if ((s as Dictionary)["hit"] as Vector4).w > 0.0:
+		if s.hit.w > 0.0:
 			why.append("stream landing")
-		if bool(((s as Dictionary)["w"] as Dictionary)["on"]):
+		if bool(s.w["on"]):
 			why.append("surface waves")
 	if _flowing():
 		why.append("stream falling")
@@ -2502,7 +2544,7 @@ func _why(t: float) -> void:
 ## Whether a stream is still falling.
 func _flowing() -> bool:
 	for i in range(_recent(_t_of(_k)), parcels.size()):
-		if float((parcels[i] as Dictionary)["t1"]) == INF:
+		if parcels[i].t1 == INF:
 			return true
 	return false
 
@@ -2512,7 +2554,7 @@ func _flowing() -> bool:
 ## looked at.
 func _recent(t: float) -> int:
 	var i := parcels.size()
-	while i > 0 and float((parcels[i - 1] as Dictionary)["t0"]) >= t - PARCEL_LIFE - 0.1:
+	while i > 0 and parcels[i - 1].t0 >= t - PARCEL_LIFE - 0.1:
 		i -= 1
 	return i
 
@@ -2551,33 +2593,33 @@ func _may_move(t: float) -> bool:
 func _solids_at(t: float) -> bool:
 	var any := false
 	var dt := 1.0 / float(FPS)
-	for sd: Variant in solids:
-		var d: Dictionary = sd
+	for sd in solids:
+		var d := sd
 		# A rigid body's own are where it is ([method _rigid_step])
-		if d.has("body"):
-			d["on"] = _shown(d, t)
+		if (d.body >= 0):
+			d.on = _shown(d, t)
 			continue
-		var key := ("t%d" if String(d["owner"]) == "t" else "w%d") % int(d["oi"])
+		var key := ("t%d" if String(d.owner) == "t" else "w%d") % int(d.oi)
 		var pose: Transform3D
 		if _moves_at(key, d, t):
 			pose = _cached_pose(key, d, t)
 		else:
 			pose = _cached_pose(key, d, NAN)
-		var xf := pose * (d["local"] as Transform3D)
-		d["xf00"] = d["xf0"]
-		d["xf0"] = d["xf"]
-		d["xf"] = xf
-		var moved := not (xf as Transform3D).is_equal_approx(d["xf0"])
-		d["moving"] = moved
-		d["dt"] = dt
-		if moved or not (d["xf0"] as Transform3D).is_equal_approx(d["xf00"]):
-			d["inv"] = xf.affine_inverse()
-			d["wbox"] = (xf * (d["box"] as AABB)).grow(0.001)
-			var a := (xf.origin - 2.0 * (d["xf0"] as Transform3D).origin + (d["xf00"] as Transform3D).origin) / (dt * dt)
-			d["jolt"] = Particles.jolt_of(a)
+		var xf := pose * (d.local as Transform3D)
+		d.xf00 = d.xf0
+		d.xf0 = d.xf
+		d.xf = xf
+		var moved := not (xf as Transform3D).is_equal_approx(d.xf0)
+		d.moving = moved
+		d.dt = dt
+		if moved or not (d.xf0 as Transform3D).is_equal_approx(d.xf00):
+			d.inv = xf.affine_inverse()
+			d.wbox = (xf * (d.box as AABB)).grow(0.001)
+			var a := (xf.origin - 2.0 * (d.xf0 as Transform3D).origin + (d.xf00 as Transform3D).origin) / (dt * dt)
+			d.jolt = Particles.jolt_of(a)
 		else:
-			d["jolt"] = 0.0
-		d["on"] = _shown(d, t)
+			d.jolt = 0.0
+		d.on = _shown(d, t)
 		any = any or moved
 	return any
 
@@ -2586,30 +2628,30 @@ func _solids_at(t: float) -> bool:
 ## is not, and neither is one not yet brought, whatever has been heard of the act that brings it - no act
 ## on it yet is what it started as, never "there" (a live plan not yet holding the act that brings a
 ## cork would otherwise stand it unseen in a vial's neck).
-func _shown(d: Dictionary, t: float) -> bool:
-	var ch := String(d["shown_ch"])
+func _shown(d: Solid, t: float) -> bool:
+	var ch := String(d.shown_ch)
 	return ch.is_empty() or float(twin.value(ch, t)) > 0.5
 
 
 ## Whether the node [param key] may move at [param t]: within a stretch of its own channels' - its pose,
 ## its joint's - or those of each part it is a part of, or its thing's; or as a hinge it hangs from swings.
-func _moves_at(key: String, d: Dictionary, t: float) -> bool:
-	for k: Variant in d.get("swings", []):
+func _moves_at(key: String, d: Solid, t: float) -> bool:
+	for k: Variant in d.swings:
 		if bool((_swing[int(k)] as Dictionary)["moved"]):
 			return true
-	for k: Variant in d.get("bodies", []):
-		if bool((rigid.bodies[int(k)] as Dictionary)["moved"]):
+	for k: Variant in d.bodies:
+		if bool(rigid.bodies[int(k)].moved):
 			return true
 	if not _intervals.has(key):
 		var chs: Array = []
-		if String(d["owner"]) == "t":
-			chs = ["t%d:pose" % int(d["oi"])]
+		if d.owner == "t":
+			chs = ["t%d:pose" % d.oi]
 		else:
-			var c := int(d["oi"])
+			var c := d.oi
 			while c >= 0:
 				chs.append_array(["w%d:pose" % c, "w%d:angle" % c, "w%d:offset" % c, "g%d:pose" % int(twin._group_of.get(c, -1))])
 				c = int(twin._parent_work.get(c, -1))
-			chs.append("t%d:pose" % int((twin.works[int(d["oi"])] as Dictionary)["thing"]))
+			chs.append("t%d:pose" % twin.works[d.oi].thing)
 		var spans: Array = []
 		for ch: Variant in chs:
 			for e: Variant in twin._chan.get(ch, []):
@@ -2621,7 +2663,7 @@ func _moves_at(key: String, d: Dictionary, t: float) -> bool:
 	return false
 
 
-func _cached_pose(key: String, d: Dictionary, t: float) -> Transform3D:
+func _cached_pose(key: String, d: Solid, t: float) -> Transform3D:
 	if is_nan(t):
 		if _owner_pose.has(key):
 			return (_owner_pose[key] as Array)[1]
@@ -2638,45 +2680,46 @@ func _liquids_step(t: float, dt: float) -> Dictionary:
 	_wet_ids = _wet_now()
 	Work.spent(profile, profiling, "liquid: wet", cw)
 	for li in liquids.size():
-		var L: Dictionary = liquids[li]
-		var S: Dictionary = _liq[li]
-		var sd: Dictionary = solids[int(L["solid"])]
-		var vs: Vessel = L["vessel"]
-		var xf: Transform3D = sd["xf"]
+		var L := liquids[li]
+		var S := _liq[li]
+		var sd := solids[int(L.solid)]
+		var vs: Vessel = L.vessel
+		var xf: Transform3D = sd.xf
 		var binv := xf.basis.inverse()
 		var scale := absf(xf.basis.determinant())
 		# What the work fills or empties it by, as if by magic (a `to` on its fill)
-		var wi := int(L["wi"])
+		var wi := int(L.wi)
 		if wi >= 0 and twin._chan.has("w%d:fill" % wi):
 			var f := float(twin.value("w%d:fill" % wi, t))
-			if float(S["f"]) >= 0.0:
-				S["v"] = float(S["v"]) + (f - float(S["f"])) * float(L["built_v"])
-			S["f"] = f
-		S["v"] = clampf(float(S["v"]), 0.0, float(L["full_v"]))
+			if S.f >= 0.0:
+				S.v = S.v + (f - S.f) * float(L.built_v)
+			S.f = f
+		S.v = clampf(S.v, 0.0, float(L.full_v))
 		# ...and its color as the work tints it: what is poured or dipped out of it carries the color it is now
 		if wi >= 0 and twin._chan.has("w%d:tint" % wi):
 			var tint: Variant = twin.value("w%d:tint" % wi, t)
 			if tint is Color:
-				S["color"] = tint
+				S.color = tint
 		# An empty one, at rest: nothing in it to level, slosh, turn or pour - only where it is (most of a
 		# table's insides are empty)
-		if float(S["v"]) <= 1e-10 and (S["d"] as Vector2) == Vector2.ZERO and (S["dd"] as Vector2) == Vector2.ZERO:
-			S["c1"] = Vector3.INF
-			S["c2"] = Vector3.INF
-			S["q"] = 0.0
-			S["swirl"] = 0.0
-			S["n"] = Vector3.UP
-			S["c"] = xf.origin
-			if bool((S["w"] as Dictionary)["on"]):
-				S["w"] = (L["waves"] as SurfaceWaves).fresh()
-			lw.append({"vessel": vs, "xf": xf, "inv": sd["inv"], "n": Vector3.UP, "c": xf.origin, "axis": xf.origin, "swirl": 0.0,
-				"volume": 0.0, "solid": int(L["solid"])})
+		if S.v <= 1e-10 and S.d == Vector2.ZERO and S.dd == Vector2.ZERO:
+			S.c1 = Vector3.INF
+			S.c2 = Vector3.INF
+			S.q = 0.0
+			S.swirl = 0.0
+			S.n = Vector3.UP
+			S.c = xf.origin
+			S.has_c = true
+			if bool(S.w["on"]):
+				S.w = (L.waves as SurfaceWaves).fresh()
+			lw.append({"vessel": vs, "xf": xf, "inv": sd.inv, "n": Vector3.UP, "c": xf.origin, "axis": xf.origin, "swirl": 0.0,
+				"volume": 0.0, "solid": int(L.solid)})
 			continue
 		# A liquid at rest stays at rest: its vessel still, its surface level, calm and unwaved, nothing
 		# pouring from it, filling it or ringing it, nothing moving or awake in it - its last frame's
 		# answer, nothing reckoned (most of a table's liquids stand in bottles nobody touches).
 		if _calm(li, t):
-			lw.append(S["lw"])
+			lw.append(S.lw)
 			continue
 		var cl := Time.get_ticks_usec() if profiling else 0
 		var up := (binv * Vector3.UP).normalized()
@@ -2685,37 +2728,37 @@ func _liquids_step(t: float, dt: float) -> Dictionary:
 		var c_l := vs.surface_middle(up, s)
 		var c_w := xf * c_l
 		# SLOSH: the surface's tilt, a damped oscillator at its first mode driven by how its middle is pushed about
-		var c1: Vector3 = S["c1"]
-		var c2: Vector3 = S["c2"]
+		var c1: Vector3 = S.c1
+		var c2: Vector3 = S.c2
 		var a := Vector3.ZERO
 		if c1 != Vector3.INF and c2 != Vector3.INF:
 			a = (c_w - 2.0 * c1 + c2) / (dt * dt)
-		S["c2"] = c1
-		S["c1"] = c_w
+		S.c2 = c1
+		S.c1 = c_w
 		var R := maxf(vs.surface_radius(up, s) * pow(scale, 1.0 / 3.0), 0.003)
 		var hd := maxf(vs.depth(up, s) * pow(scale, 1.0 / 3.0), 0.001)
-		var stepped := PropLiquids.slosh(S["d"], S["dd"], Vector2(a.x, a.z) / GRAVITY, PropLiquids.mode(R, hd), dt, SLOSH_DAMP)
+		var stepped := PropLiquids.slosh(S.d, S.dd, Vector2(a.x, a.z) / GRAVITY, PropLiquids.mode(R, hd), dt, SLOSH_DAMP)
 		var d: Vector2 = stepped[0]
 		var dd: Vector2 = stepped[1]
 		# ...and a vessel with part of its rim under a liquid has that liquid's surface ([method _dips]): nothing of its own to
 		# slosh
-		if (d.length() < 1e-5 and dd.length() < 1e-4) or int(S["dipped"]) >= 0:
+		if (d.length() < 1e-5 and dd.length() < 1e-4) or S.dipped >= 0:
 			d = Vector2.ZERO
 			dd = Vector2.ZERO
-		S["d"] = d
-		S["dd"] = dd
+		S.d = d
+		S.dd = dd
 		var n_w := (Vector3.UP + Vector3(d.x, 0.0, d.y)).normalized()
 		cl = Work.spent(profile, profiling, "liquid: slosh", cl)
 		# A tool in it turns it
 		for sj in solids.size():
-			var o: Dictionary = solids[sj]
-			if not bool(o["moving"]) or sj == int(L["solid"]) or float(S["v"]) <= 1e-9:
+			var o := solids[sj]
+			if not bool(o.moving) or sj == int(L.solid) or S.v <= 1e-9:
 				continue
-			var ob: AABB = o["wbox"]
+			var ob: AABB = o.wbox
 			var q := Vector3(ob.get_center().x, ob.position.y + minf(ob.size.y * 0.15, 0.01), ob.get_center().z)
-			if (q - c_w).dot(n_w) > 0.0 or not vs.contains(sd["inv"] * q):
+			if (q - c_w).dot(n_w) > 0.0 or not vs.contains(sd.inv * q):
 				continue
-			var q0 := ((o["xf0"] as Transform3D) * (o["inv"] as Transform3D)) * q
+			var q0 := ((o.xf0 as Transform3D) * (o.inv as Transform3D)) * q
 			var vq := (q - q0) / dt
 			var rel := Vector3(q.x - c_w.x, 0.0, q.z - c_w.z)
 			if rel.length() > 0.002:
@@ -2724,63 +2767,70 @@ func _liquids_step(t: float, dt: float) -> Dictionary:
 				# at the tool's speed over a small radius
 				var core := maxf(rel.length(), R * SWIRL_CORE)
 				var target := rel.cross(vq).y / (core * core)
-				S["swirl"] = lerpf(float(S["swirl"]), target, minf(1.0, SWIRL_PULL * dt))
-				S["core"] = lerpf(float(S["core"]), core, minf(1.0, SWIRL_PULL * dt))
-		S["swirl"] = float(S["swirl"]) * exp(-dt / SWIRL_LIFE)
-		S["angle"] = float(S["angle"]) + float(S["swirl"]) * dt
+				S.swirl = lerpf(S.swirl, target, minf(1.0, SWIRL_PULL * dt))
+				S.core = lerpf(S.core, core, minf(1.0, SWIRL_PULL * dt))
+		S.swirl = S.swirl * exp(-dt / SWIRL_LIFE)
+		S.angle = S.angle + S.swirl * dt
 		cl = Work.spent(profile, profiling, "liquid: swirl", cl)
 		# Over the rim where it stands above it - unless something stoppers it
 		var sealed := false
-		for pj: Variant in L["plugs"]:
-			sealed = sealed or bool((solids[int(pj)] as Dictionary)["on"])
-		S["q"] = 0.0
-		if not sealed and float(S["v"]) > 1e-10 and int(S["dipped"]) < 0:
+		for pj: Variant in L.plugs:
+			sealed = sealed or bool(solids[int(pj)].on)
+		S.q = 0.0
+		if not sealed and S.v > 1e-10 and S.dipped < 0:
 			var n_l := (binv * n_w).normalized()
 			var of := vs.overflow(n_l, c_l.dot(n_l))
 			var q := float(of["q"]) * scale
-			var out := minf(q * dt, float(S["v"]))
+			var out := minf(q * dt, S.v)
 			var k := int(of["at"])
 			var lip := xf * vs.lip[k] if k >= 0 else xf.origin
 			# ...unless its lip is under another liquid: sunk in it, it is that liquid, full, and nothing pours
 			if out > 1e-12 and _under_liquid(lip, li) < 0:
-				S["v"] = float(S["v"]) - out
-				S["q"] = out / dt
+				S.v = S.v - out
+				S.q = out / dt
 				var way := (xf.basis * (vs.lip[k] - vs.rim[k])).normalized()
 				way = Vector3(way.x, minf(way.y, 0.0), way.z).normalized()
 				var head := maxf(float(of["head"]), 0.0) * pow(scale, 1.0 / 3.0)
-				var carried := (lip - ((sd["xf0"] as Transform3D) * vs.lip[k])) / dt
-				parcels.append({"t0": t, "p": lip, "v": way * sqrt(GRAVITY * head * 0.667) + carried, "vol": out, "from": li,
-					"t1": INF,
-					"into": -2, "color": S["color"]})
+				var carried := (lip - ((sd.xf0 as Transform3D) * vs.lip[k])) / dt
+				var parcel := Parcel.new()
+				parcel.t0 = t
+				parcel.p = lip
+				parcel.v = way * sqrt(GRAVITY * head * 0.667) + carried
+				parcel.vol = out
+				parcel.from = li
+				parcel.color = S.color
+				parcels.append(parcel)
 		cl = Work.spent(profile, profiling, "liquid: rim", cl)
 		# Its surface moved by what crosses it ([SurfaceWaves])
 		_waves_step(li, binv * Vector3.UP, s, dt, t)
 		cl = Work.spent(profile, profiling, "liquid: waves", cl)
-		S["lw"] = {"agit": _agitation(li, t, float(S["swirl"])), "flow": L["flow"], "t": t, "core": float(S["core"]),
-			"vessel": vs, "xf": xf, "inv": sd["inv"], "n": n_w, "c": c_w, "axis": c_w, "swirl": S["swirl"], "volume": S["v"],
-			"solid": int(L["solid"]), "waves": L["waves"], "w": S["w"], "dip": _dip(li), "r2": R * R * 0.5}
-		lw.append(S["lw"])
-		S["r2"] = R * R * 0.5
-		S["n"] = n_w
-		S["c"] = c_w
+		S.has_lw = true
+		S.lw = {"agit": _agitation(li, t, S.swirl), "flow": L.flow, "t": t, "core": S.core,
+			"vessel": vs, "xf": xf, "inv": sd.inv, "n": n_w, "c": c_w, "axis": c_w, "swirl": S.swirl, "volume": S.v,
+			"solid": int(L.solid), "waves": L.waves, "w": S.w, "dip": _dip(li), "r2": R * R * 0.5}
+		lw.append(S.lw)
+		S.r2 = R * R * 0.5
+		S.n = n_w
+		S.c = c_w
+		S.has_c = true
 		# A surface under another liquid's is none: a ladle's bowl under the brew is the brew there, and its
 		# own surface, drawn under the brew's, would show through it as a second, broken one
 		var over := _under_liquid(c_w + Vector3.UP * 0.001, li)
-		S["sunk"] = over >= 0 and float((liquids[over] as Dictionary)["full_v"]) > float(L["full_v"])
+		S.sunk = over >= 0 and float(liquids[over].full_v) > float(L.full_v)
 		Work.spent(profile, profiling, "liquid: sunk", cl)
 	var cd := Time.get_ticks_usec() if profiling else 0
 	_dips(dt)
 	Work.spent(profile, profiling, "liquid: dips", cd)
 	var vessels: Array = []
-	for L: Variant in liquids:
-		vessels.append({"solid": int((L as Dictionary)["solid"]), "vessel": (L as Dictionary)["vessel"]})
+	for L in liquids:
+		vessels.append({"solid": int(L.solid), "vessel": L.vessel})
 	return {"solids": solids, "liquids": lw, "top": 0.0, "vessels": vessels}
 
 
 ## How liquid [param li] stirs at [param t], its boil and its swirl, 0 to 1 ([method Particles.current]) - never still: the least
 ## [constant AGITATION_LEAST], what the air and a table do.
 func _agitation(li: int, t: float, swirl: float) -> float:
-	var wi := int((liquids[li] as Dictionary)["wi"])
+	var wi := int(liquids[li].wi)
 	var boil := 0.0
 	if wi >= 0:
 		var ch := "w%d:boil" % wi
@@ -2811,20 +2861,20 @@ func _flow_of(si: int, vs: Vessel, scale: float) -> PackedFloat32Array:
 ## no wave) and nothing pours from it, lands in it or rings it boiling; the work fills it by no `to` now;
 ## and nothing moving stands in its vessel's room, nor anything awake in it.
 func _calm(li: int, t: float) -> bool:
-	var S: Dictionary = _liq[li]
-	var L: Dictionary = liquids[li]
+	var S := _liq[li]
+	var L := liquids[li]
 	# ...and holds what it held when it was last reckoned: a ladle held still under its surface fills from it, and its level falls
-	if not S.has("lw") or float(S["v"]) <= 1e-10 or not is_equal_approx(float(S["v"]), float((S["lw"] as Dictionary)["volume"])):
+	if not S.has_lw or S.v <= 1e-10 or not is_equal_approx(S.v, float(S.lw["volume"])):
 		return false
-	var si := int(L["solid"])
-	var sd: Dictionary = solids[si]
-	if bool(sd["moving"]) or not (sd["xf"] as Transform3D).is_equal_approx(sd["xf0"]) \
-		or not (sd["xf0"] as Transform3D).is_equal_approx(sd["xf00"]):
+	var si := int(L.solid)
+	var sd := solids[si]
+	if bool(sd.moving) or not (sd.xf as Transform3D).is_equal_approx(sd.xf0) \
+		or not (sd.xf0 as Transform3D).is_equal_approx(sd.xf00):
 		return false
-	if (S["d"] as Vector2) != Vector2.ZERO or (S["dd"] as Vector2) != Vector2.ZERO or absf(float(S["swirl"])) > 1e-4 \
-			or float(S["q"]) > 0.0 or bool((S["w"] as Dictionary)["on"]) or ((S["hit"] as Vector4).w > 0.0):
+	if S.d != Vector2.ZERO or S.dd != Vector2.ZERO or absf(S.swirl) > 1e-4 \
+			or S.q > 0.0 or bool(S.w["on"]) or (S.hit.w > 0.0):
 		return false
-	var wi := int(L["wi"])
+	var wi := int(L.wi)
 	if wi >= 0:
 		for e: Variant in twin._chan.get("w%d:fill" % wi, []):
 			if t >= float((e as Dictionary)["s0"]) - 0.05 and t <= float((e as Dictionary)["s1"]) + 0.05:
@@ -2834,9 +2884,9 @@ func _calm(li: int, t: float) -> bool:
 			>= BUBBLE_RINGS:
 			return false
 	# ...nothing comes to it: no moving solid in its vessel's room, nothing awake in it
-	var room: AABB = (sd["wbox"] as AABB).grow(0.01)
-	for o: Variant in solids:
-		if bool((o as Dictionary)["moving"]) and ((o as Dictionary)["wbox"] as AABB).intersects(room) and o != sd:
+	var room: AABB = (sd.wbox as AABB).grow(0.01)
+	for o in solids:
+		if bool(o.moving) and (o.wbox as AABB).intersects(room) and o != sd:
 			return false
 	var wet: Variant = (_wet_ids as Dictionary).get(li) if _wet_ids is Dictionary else null
 	if wet is PackedInt32Array:
@@ -2844,8 +2894,8 @@ func _calm(li: int, t: float) -> bool:
 			if i < sim.n and sim.asleep[i] == 0:
 				return false
 	for i in range(_recent(t), parcels.size()):
-		if float((parcels[i] as Dictionary)["t1"]) == INF:
-			var pp: Vector3 = _parcel_at(parcels[i], t - float((parcels[i] as Dictionary)["t0"]))
+		if parcels[i].t1 == INF:
+			var pp: Vector3 = _parcel_at(parcels[i], t - parcels[i].t0)
 			if room.grow(0.05).has_point(pp):
 				return false
 	return true
@@ -2859,17 +2909,17 @@ func _calm(li: int, t: float) -> bool:
 ## stone dropped in raises it, and what is lifted out takes its share with it. Over its rim, it stands
 ## above it, and pours.
 func _level_of(li: int, up: Vector3, xf: Transform3D, scale: float) -> float:
-	var L: Dictionary = liquids[li]
-	var vs: Vessel = L["vessel"]
-	var full := maxf(float(L["full_v"]), 1e-12)
-	var v := float((_liq[li] as Dictionary)["v"])
+	var L := liquids[li]
+	var vs: Vessel = L.vessel
+	var full := maxf(float(L.full_v), 1e-12)
+	var v := _liq[li].v
 	var s := vs.level(up, v / full)
 	var under := _displacers(li)
-	if (under[0] as PackedFloat32Array).is_empty() and float(L.get("d0", 0.0)) == 0.0:
+	if (under[0] as PackedFloat32Array).is_empty() and float(L.d0) == 0.0:
 		return s
 	for k in 2:
 		var y := (xf * vs.surface_middle(up, s)).y
-		var want := v + _under(under, y) - float(L.get("d0", 0.0))
+		var want := v + _under(under, y) - float(L.d0)
 		s = vs.level(up, clampf(want / full, 0.0, 1.0))
 		if want > full:
 			var r := maxf(vs.surface_radius(up, s), 0.002)
@@ -2882,15 +2932,15 @@ func _level_of(li: int, up: Vector3, xf: Transform3D, scale: float) -> float:
 func _built_displaced() -> void:
 	_wet_ids = null
 	for li in liquids.size():
-		var L: Dictionary = liquids[li]
-		if float(L["v0"]) <= 1e-10:
+		var L := liquids[li]
+		if float(L.v0) <= 1e-10:
 			continue
-		var sd: Dictionary = solids[int(L["solid"])]
-		var vs: Vessel = L["vessel"]
-		var xf: Transform3D = sd["rest"]
+		var sd := solids[int(L.solid)]
+		var vs: Vessel = L.vessel
+		var xf: Transform3D = sd.rest
 		var up := (xf.basis.inverse() * Vector3.UP).normalized()
-		var y := (xf * vs.surface_middle(up, vs.level(up, float(L["v0"]) / maxf(float(L["full_v"]), 1e-12)))).y
-		L["d0"] = _under(_displacers(li), y)
+		var y := (xf * vs.surface_middle(up, vs.level(up, float(L.v0) / maxf(float(L.full_v), 1e-12)))).y
+		L.d0 = _under(_displacers(li), y)
 
 
 ## What stands in liquid [param li]'s inside, wherever its surface is: `[heights, volumes]` (the table's
@@ -2898,27 +2948,27 @@ func _built_displaced() -> void:
 ## moving vessel's inside ([member Vessel.points], every [constant INSIDE_STEP]-th) and of the loose
 ## things' and grains' spheres, that lie within it.
 func _displacers(li: int) -> Array:
-	var L: Dictionary = liquids[li]
-	var own := int(L["solid"])
-	var sa: Dictionary = solids[own]
-	var box: AABB = sa["wbox"]
-	var inv: Transform3D = sa["inv"]
-	var vs: Vessel = L["vessel"]
+	var L := liquids[li]
+	var own := int(L.solid)
+	var sa := solids[own]
+	var box: AABB = sa.wbox
+	var inv: Transform3D = sa.inv
+	var vs: Vessel = L.vessel
 	var hs := PackedFloat32Array()
 	var ws := PackedFloat32Array()
 	# ...a body that has not stirred is the solid it was before it was one, and stood as the liquid was
 	# built (a DORMANT body's, [RigidParts]), so only the bodies stirred are asked, not every solid on the table
 	var stirred := PackedInt32Array()
-	for rb: Variant in rigid.bodies:
-		if not bool((rb as Dictionary).get("dormant", false)):
-			stirred.append_array((rb as Dictionary)["solids"])
+	for rb in rigid.bodies:
+		if not bool(rb.dormant):
+			stirred.append_array(rb.solids)
 	for si in stirred:
 		if si == own:
 			continue
-		var sd: Dictionary = solids[si]
-		if not bool(sd.get("on", true)) or not (sd["wbox"] as AABB).intersects(box):
+		var sd := solids[si]
+		if not bool(sd.on) or not (sd.wbox as AABB).intersects(box):
 			continue
-		var xf: Transform3D = sd["xf"]
+		var xf: Transform3D = sd.xf
 		var det := absf(xf.basis.determinant())
 		var mp: Array = _matter_points(si)
 		var w := float(mp[1]) * det
@@ -2929,7 +2979,7 @@ func _displacers(li: int) -> Array:
 				ws.append(w)
 		var vi := int(_vessel_of.get(si, -1))
 		if vi >= 0 and vi != li:
-			var vb: Vessel = (liquids[vi] as Dictionary)["vessel"]
+			var vb: Vessel = liquids[vi].vessel
 			var n := vb.points.size()
 			var wv := vb.volume * det * float(INSIDE_STEP) / float(maxi(n, 1))
 			for k in range(0, n, INSIDE_STEP):
@@ -2974,11 +3024,11 @@ static func _under(under: Array, y: float) -> float:
 ## Solid [param si]'s matter as points (its own space) and the volume each stands for (its own space's
 ## cubic meters): its field sampled as [method _mass_of] samples it, at most [constant MATTER_POINTS] of them.
 func _matter_points(si: int) -> Array:
-	var sd: Dictionary = solids[si]
-	if sd.get("matter_pts") != null:
-		return sd["matter_pts"]
-	var f: ShapeField = sd["field"]
-	var box: AABB = sd["box"]
+	var sd := solids[si]
+	if sd.matter_pts != null:
+		return sd.matter_pts
+	var f: ShapeField = sd.field
+	var box: AABB = sd.box
 	var cell := maxf(minf(box.size.x, minf(box.size.y, box.size.z)) / 3.0, 0.0008)
 	var n := Vector3i(clampi(int(ceil(box.size.x / cell)), 2, MASS_CELLS), clampi(int(ceil(box.size.y / cell)), 2, MASS_CELLS),
 		clampi(int(ceil(box.size.z / cell)), 2, MASS_CELLS))
@@ -2995,7 +3045,7 @@ func _matter_points(si: int) -> Array:
 	for k in range(0, pts.size(), every):
 		kept.append(pts[k])
 	var out := [kept, step.x * step.y * step.z * float(pts.size()) / float(maxi(kept.size(), 1))]
-	sd["matter_pts"] = out
+	sd.matter_pts = out
 	return out
 
 
@@ -3004,19 +3054,19 @@ func _matter_points(si: int) -> Array:
 ## down those it leaves - a share of a cell at a time, by its field where the surface is - and the
 ## ripples run, come back off the walls and die. Tipped far (a pour), it is let be.
 func _waves_step(li: int, up: Vector3, s: float, dt: float, t := 0.0) -> void:
-	var L: Dictionary = liquids[li]
-	var S: Dictionary = _liq[li]
-	var W: SurfaceWaves = L["waves"]
-	var st: Dictionary = S["w"]
+	var L := liquids[li]
+	var S := _liq[li]
+	var W: SurfaceWaves = L.waves
+	var st: Dictionary = S.w
 	if up.normalized().y < 0.7:
 		if bool(st["on"]):
-			S["w"] = W.fresh()
+			S.w = W.fresh()
 		return
 	var u := up.normalized()
-	W.remask(L["vessel"], u, s)
-	var vsi := int(L["solid"])
-	var xf: Transform3D = (solids[vsi] as Dictionary)["xf"]
-	var inv: Transform3D = (solids[vsi] as Dictionary)["inv"]
+	W.remask(L.vessel, u, s)
+	var vsi := int(L.solid)
+	var xf: Transform3D = solids[vsi].xf
+	var inv: Transform3D = solids[vsi].inv
 	# the surface's own box in the table's space, a sphere's width above and below
 	var span := AABB(xf * W.point(0, u, s), Vector3.ZERO)
 	for c: Variant in [W.n - 1, W.n * (W.n - 1), W.n * W.n - 1]:
@@ -3026,27 +3076,27 @@ func _waves_step(li: int, up: Vector3, s: float, dt: float, t := 0.0) -> void:
 	for sj in solids.size():
 		if sj == vsi:
 			continue
-		var o: Dictionary = solids[sj]
+		var o := solids[sj]
 		# What has not moved has not changed what it holds of the surface - unless it is taken away; and
 		# what a solid holds as it is first found moving there is where the surface began, never a push
 		var seen := occ.has(sj)
-		var quiet := not bool(o["moving"])
+		var quiet := not bool(o.moving)
 		if quiet and not seen:
 			continue
 		var was: Dictionary = occ.get(sj, {})
-		var near := bool(o["on"]) and (o["wbox"] as AABB).intersects(span)
+		var near := bool(o.on) and (o.wbox as AABB).intersects(span)
 		if quiet and near:
 			continue
 		var now := {}
 		if near:
 			# the cells under its box, by its field at the surface
-			var b: AABB = inv * (o["wbox"] as AABB)
+			var b: AABB = inv * (o.wbox as AABB)
 			var i0 := clampi(int(floor((b.position.x - W.o.x) / W.cell)), 0, W.n - 1)
 			var i1 := clampi(int(floor((b.end.x - W.o.x) / W.cell)), 0, W.n - 1)
 			var j0 := clampi(int(floor((b.position.z - W.o.y) / W.cell)), 0, W.n - 1)
 			var j1 := clampi(int(floor((b.end.z - W.o.y) / W.cell)), 0, W.n - 1)
-			var oi: Transform3D = o["inv"]
-			var f: ShapeField = o["field"]
+			var oi: Transform3D = o.inv
+			var f: ShapeField = o.field
 			for j in range(j0, j1 + 1):
 				for i in range(i0, i1 + 1):
 					var c := j * W.n + i
@@ -3086,13 +3136,13 @@ func _waves_step(li: int, up: Vector3, s: float, dt: float, t := 0.0) -> void:
 
 ## Liquid [param li]'s bubbles breaking from [param t0] to [param t1] ([Boil]), as its work boils it - none where it does not.
 func _bubbles_in(li: int, t0: float, t1: float) -> Array:
-	var wi := int((liquids[li] as Dictionary)["wi"])
+	var wi := int(liquids[li].wi)
 	if wi < 0:
 		return []
 	var ch := "w%d:boil" % wi
 	if not twin._chan.has(ch) and float(twin._rest.get(ch, 0.0)) <= 0.0:
 		return []
-	var W: SurfaceWaves = (liquids[li] as Dictionary)["waves"]
+	var W: SurfaceWaves = liquids[li].waves
 	return Boil.bubbles(wi, t0, t1, func(T: float) -> float: return float(twin.value(ch, T)), float(W.n) * W.cell)
 
 
@@ -3100,13 +3150,13 @@ func _bubbles_in(li: int, t0: float, t1: float) -> Array:
 ## quiet then.
 func _rings_boiling(t: float) -> bool:
 	for li in liquids.size():
-		var wi := int((liquids[li] as Dictionary)["wi"])
+		var wi := int(liquids[li].wi)
 		if wi < 0:
 			continue
 		var ch := "w%d:boil" % wi
 		if not twin._chan.has(ch) and float(twin._rest.get(ch, 0.0)) <= 0.0:
 			continue
-		if Boil.radii(float(twin.value(ch, t))).y >= BUBBLE_RINGS and float((_liq[li] as Dictionary)["v"]) > 1e-9:
+		if Boil.radii(float(twin.value(ch, t))).y >= BUBBLE_RINGS and _liq[li].v > 1e-9:
 			return true
 	return false
 
@@ -3114,17 +3164,17 @@ func _rings_boiling(t: float) -> bool:
 ## How a turning liquid's surface curves (meters a square meter out from its middle, ω² / 2g): a stirred pot's stands low in
 ## the middle and up its wall, its level kept - ω² / 2g (r² - R² / 2), R its surface's radius ([Particles], the shader).
 func _dip(li: int) -> float:
-	var w := float((_liq[li] as Dictionary)["swirl"])
+	var w := _liq[li].swirl
 	return w * w / (2.0 * GRAVITY)
 
 
 ## A DENT in liquid [param li]'s surface at [param at] (the table's space) as big as ring [param size] (meters): where
 ## something has fallen in.
 func _dent(li: int, at: Vector3, size: float) -> void:
-	var L: Dictionary = liquids[li]
-	var W: SurfaceWaves = L["waves"]
-	var inv: Transform3D = (solids[int(L["solid"])] as Dictionary)["inv"]
-	W.dent((_liq[li] as Dictionary)["w"], inv * at, size * DENT, maxf(W.cell, size * 6.0))
+	var L := liquids[li]
+	var W: SurfaceWaves = L.waves
+	var inv: Transform3D = solids[int(L.solid)].inv
+	W.dent(_liq[li].w, inv * at, size * DENT, maxf(W.cell, size * 6.0))
 
 
 ## A vessel under a liquid has its level - a ladle in its pot, a cup pushed under, a jar sunk: where the
@@ -3137,55 +3187,55 @@ func _dent(li: int, at: Vector3, size: float) -> void:
 func _dips(dt: float) -> void:
 	var dipped := {}
 	for bi in liquids.size():
-		var LB: Dictionary = liquids[bi]
-		var SB: Dictionary = _liq[bi]
-		var sb: Dictionary = solids[int(LB["solid"])]
-		if not bool(sb["on"]):
+		var LB := liquids[bi]
+		var SB := _liq[bi]
+		var sb := solids[int(LB.solid)]
+		if not bool(sb.on):
 			continue
-		var xb: Transform3D = sb["xf"]
+		var xb: Transform3D = sb.xf
 		var ib := xb.affine_inverse()
-		var vb: Vessel = LB["vessel"]
+		var vb: Vessel = LB.vessel
 		var up := (xb.basis.inverse() * Vector3.UP).normalized()
 		for ai in liquids.size():
-			var LA: Dictionary = liquids[ai]
-			var SA: Dictionary = _liq[ai]
-			if ai == bi or int(LA["solid"]) == int(LB["solid"]) or float(SA["v"]) <= 1e-9:
+			var LA := liquids[ai]
+			var SA := _liq[ai]
+			if ai == bi or int(LA.solid) == int(LB.solid) or SA.v <= 1e-9:
 				continue
-			var sa: Dictionary = solids[int(LA["solid"])]
+			var sa := solids[int(LA.solid)]
 			# ...and what cannot have changed, asked again only if it was dipped: all but one pair of a table's insides stand
 			# still
-			if int(SB["dipped"]) != ai and not bool(sb["moving"]) and not bool(sa["moving"]) and (SA["was"] as Vector2) \
-				== Vector2(float(SA["v"]), (SA["c"] as Vector3).y if SA.has("c") else 0.0):
+			if SB.dipped != ai and not bool(sb.moving) and not bool(sa.moving) and SA.was \
+				== Vector2(SA.v, SA.c.y if SA.has_c else 0.0):
 				continue
-			if not bool(sa["on"]) or not (sa["wbox"] as AABB).intersects(sb["wbox"]):
+			if not bool(sa.on) or not (sa.wbox as AABB).intersects(sb.wbox):
 				continue
 			# its surface along the up the dipped vessel sees, in that vessel's own space
-			var s := (ib * (SA["c"] as Vector3)).dot(up)
+			var s := (ib * SA.c).dot(up)
 			var of := vb.overflow(up, s)
 			if float(of["q"]) <= 0.0 \
-				or not (LA["vessel"] as Vessel).contains((sa["inv"] as Transform3D) * (xb * vb.rim[int(of["at"])])):
+				or not (LA.vessel as Vessel).contains((sa.inv as Transform3D) * (xb * vb.rim[int(of["at"])])):
 				continue
 			dipped[bi] = ai
-			var want := vb.share_under(up, s) * float(LB["full_v"]) - float(SB["v"])
+			var want := vb.share_under(up, s) * float(LB.full_v) - SB.v
 			var most := float(of["q"]) * absf(xb.basis.determinant()) * dt
 			# ...in as it stands lower inside, out as it stands higher, neither past the other's level or past what there is
-			var dv := minf(minf(most, want), float(SA["v"])) if want > 0.0 else maxf(maxf(-most, want), -float(SB["v"]))
+			var dv := minf(minf(most, want), SA.v) if want > 0.0 else maxf(maxf(-most, want), -SB.v)
 			if absf(dv) <= 1e-12:
 				continue
-			SA["v"] = float(SA["v"]) - dv
-			SB["v"] = float(SB["v"]) + dv
-			if dv > 0.0 and (not bool(LB["made"]) or float(SB["v"]) <= dv * 1.01):
-				SB["color"] = (SB["color"] as Color).lerp(SA["color"], clampf(dv / float(SB["v"]), 0.0, 1.0))
+			SA.v = SA.v - dv
+			SB.v = SB.v + dv
+			if dv > 0.0 and (not bool(LB.made) or SB.v <= dv * 1.01):
+				SB.color = (SB.color as Color).lerp(SA.color, clampf(dv / SB.v, 0.0, 1.0))
 	for bi in liquids.size():
-		var SB: Dictionary = _liq[bi]
-		SB["dipped"] = int(dipped.get(bi, -1))
-		SB["was"] = Vector2(float(SB["v"]), (SB["c"] as Vector3).y if SB.has("c") else 0.0)
+		var SB := _liq[bi]
+		SB.dipped = int(dipped.get(bi, -1))
+		SB.was = Vector2(SB.v, SB.c.y if SB.has_c else 0.0)
 
 
 ## Whether a liquid's fill is being changed by the work at [param t].
 func _liquid_fills(t: float) -> bool:
-	for L: Variant in liquids:
-		var wi := int((L as Dictionary)["wi"])
+	for L in liquids:
+		var wi := int(L.wi)
 		if wi < 0:
 			continue
 		for e: Variant in twin._chan.get("w%d:fill" % wi, []):
@@ -3198,40 +3248,40 @@ func _liquid_fills(t: float) -> bool:
 ## fills it, and rings it), something solid (spilled), or nothing.
 func _parcels_step(t: float, dt: float) -> void:
 	for pi in range(_recent(t), parcels.size()):
-		var pd: Dictionary = parcels[pi]
-		if float(pd["t1"]) != INF:
+		var pd: Parcel = parcels[pi]
+		if pd.t1 != INF:
 			continue
-		var tau := t - float(pd["t0"])
+		var tau := t - pd.t0
 		var at := _parcel_at(pd, tau)
 		var was := _parcel_at(pd, maxf(tau - dt, 0.0))
 		if tau > PARCEL_LIFE or at.y < -0.6:
-			pd["t1"] = t
-			pd["into"] = -1
+			pd.t1 = t
+			pd.into = -1
 			continue
 		# Into a liquid - or an empty inside: crossing its surface (its floor) within it
 		var landed := false
 		for li in liquids.size():
-			if li == int(pd["from"]) and tau < 0.05:
+			if li == int(pd.from) and tau < 0.05:
 				continue
-			var L: Dictionary = liquids[li]
-			var S: Dictionary = _liq[li]
-			var sd: Dictionary = solids[int(L["solid"])]
-			var vs: Vessel = L["vessel"]
-			var inv: Transform3D = sd["inv"]
+			var L := liquids[li]
+			var S := _liq[li]
+			var sd := solids[int(L.solid)]
+			var vs: Vessel = L.vessel
+			var inv: Transform3D = sd.inv
 			if not vs.contains(inv * at) and not vs.contains(inv * was):
 				continue
-			var xf: Transform3D = sd["xf"]
+			var xf: Transform3D = sd.xf
 			var up := (xf.basis.inverse() * Vector3.UP).normalized()
-			var share := float(S["v"]) / maxf(float(L["full_v"]), 1e-12)
+			var share := S.v / maxf(float(L.full_v), 1e-12)
 			var s := vs.level(up, share)
 			if (inv * at).dot(up) <= s + 0.0005:
-				S["v"] = minf(float(S["v"]) + float(pd["vol"]), float(L["full_v"]))
-				var mix := float(pd["vol"]) / maxf(float(S["v"]), 1e-12)
-				S["color"] = (S["color"] as Color).lerp(pd["color"], clampf(mix, 0.0, 1.0)) if not bool(L["made"]) \
-					or float(S["v"]) <= float(pd["vol"]) * 1.01 else S["color"]
-				S["hit"] = Vector4(at.x, at.y, at.z, clampf(float(pd["vol"]) / dt * 2000.0, 0.0, 0.0012))
-				pd["t1"] = t
-				pd["into"] = li
+				S.v = minf(S.v + pd.vol, float(L.full_v))
+				var mix := pd.vol / maxf(S.v, 1e-12)
+				S.color = (S.color as Color).lerp(pd.color, clampf(mix, 0.0, 1.0)) if not bool(L.made) \
+					or S.v <= pd.vol * 1.01 else S.color
+				S.hit = Vector4(at.x, at.y, at.z, clampf(pd.vol / dt * 2000.0, 0.0, 0.0012))
+				pd.t1 = t
+				pd.into = li
 				landed = true
 				break
 		if landed:
@@ -3239,13 +3289,13 @@ func _parcels_step(t: float, dt: float) -> void:
 		# ...or something solid - but its own vessel's rim, which it leaves from, only once it has fallen
 		# clear of it - looked for all along its way, never only where the frame leaves it: at a stream's
 		# pace a parcel can step over a thin wall between two frames
-		var before := _solid_on_way(was, at, int((liquids[int(pd["from"])] as Dictionary)["solid"]) if tau < 0.15 else -1)
+		var before := _solid_on_way(was, at, int(liquids[int(pd.from)].solid) if tau < 0.15 else -1)
 		if before != Vector3.INF:
-			pd["t1"] = t
-			pd["into"] = -1
+			pd.t1 = t
+			pd.into = -1
 			# ...and what strikes a vessel's inside runs down into it, never lost: a ladle drawn up out of its pot spills over the
 			# pot's inner wall, and its spill is not counted gone
-			var skip_l := int(pd["from"]) if tau < 0.15 else -1
+			var skip_l := int(pd.from) if tau < 0.15 else -1
 			# ...asked a little back along its way too: right at a wall, a point lies in the inside's inset, outside it
 			var into := _inside_of(before, skip_l)
 			if into < 0:
@@ -3253,30 +3303,30 @@ func _parcels_step(t: float, dt: float) -> void:
 			if into < 0:
 				into = _inside_of(was, skip_l)
 			if into >= 0:
-				var S: Dictionary = _liq[into]
-				S["v"] = minf(float(S["v"]) + float(pd["vol"]), float((liquids[into] as Dictionary)["full_v"]))
-				pd["into"] = into
+				var S := _liq[into]
+				S.v = minf(S.v + pd.vol, float(liquids[into].full_v))
+				pd.into = into
 	# a stream that has stopped landing rings no more
-	for S: Variant in _liq:
-		var h: Vector4 = (S as Dictionary)["hit"]
-		(S as Dictionary)["hit"] = Vector4(h.x, h.y, h.z, h.w * 0.85) if h.w > 1e-5 else Vector4.ZERO
+	for S in _liq:
+		var h := S.hit
+		S.hit = Vector4(h.x, h.y, h.z, h.w * 0.85) if h.w > 1e-5 else Vector4.ZERO
 
 
-static func _parcel_at(p: Dictionary, tau: float) -> Vector3:
-	return (p["p"] as Vector3) + (p["v"] as Vector3) * tau + Vector3.DOWN * (0.5 * GRAVITY * tau * tau)
+static func _parcel_at(p: Parcel, tau: float) -> Vector3:
+	return p.p + p.v * tau + Vector3.DOWN * (0.5 * GRAVITY * tau * tau)
 
 
 ## The liquid whose surface stands over [param p] (the table's space) in its own inside, other than [param skip]; or -1.
 func _under_liquid(p: Vector3, skip: int) -> int:
 	for li in liquids.size():
-		var S: Dictionary = _liq[li]
-		if li == skip or float(S["v"]) <= 1e-9 or not S.has("c"):
+		var S := _liq[li]
+		if li == skip or S.v <= 1e-9 or not S.has_c:
 			continue
-		var sd: Dictionary = solids[int((liquids[li] as Dictionary)["solid"])]
-		if not (sd["wbox"] as AABB).has_point(p) \
-			or not ((liquids[li] as Dictionary)["vessel"] as Vessel).contains((sd["inv"] as Transform3D) * p):
+		var sd := solids[int(liquids[li].solid)]
+		if not (sd.wbox as AABB).has_point(p) \
+			or not (liquids[li].vessel as Vessel).contains((sd.inv as Transform3D) * p):
 			continue
-		if (p - (S["c"] as Vector3)).dot(S["n"] as Vector3) < 0.0:
+		if (p - S.c).dot(S.n) < 0.0:
 			return li
 	return -1
 
@@ -3288,8 +3338,8 @@ func _solid_on_way(a: Vector3, b: Vector3, skip: int) -> Vector3:
 	var way := AABB(a, Vector3.ZERO).expand(b)
 	var near := PackedInt32Array()
 	for si in solids.size():
-		var d: Dictionary = solids[si]
-		if si != skip and bool(d["on"]) and (d["wbox"] as AABB).intersects(way):
+		var d := solids[si]
+		if si != skip and bool(d.on) and (d.wbox as AABB).intersects(way):
 			near.append(si)
 	var steps := clampi(int(ceil(a.distance_to(b) / PARCEL_STEP)), 1, 24)
 	var last := a
@@ -3298,8 +3348,8 @@ func _solid_on_way(a: Vector3, b: Vector3, skip: int) -> Vector3:
 		if q.y <= 0.0005:
 			return last
 		for si in near:
-			var d: Dictionary = solids[si]
-			if (d["wbox"] as AABB).has_point(q) and (d["field"] as ShapeField).sample((d["inv"] as Transform3D) * q).x < 0.0:
+			var d := solids[si]
+			if (d.wbox as AABB).has_point(q) and (d.field as ShapeField).sample((d.inv as Transform3D) * q).x < 0.0:
 				return last
 		last = q
 	return Vector3.INF
@@ -3310,9 +3360,9 @@ func _inside_of(p: Vector3, skip: int) -> int:
 	for li in liquids.size():
 		if li == skip:
 			continue
-		var sd: Dictionary = solids[int((liquids[li] as Dictionary)["solid"])]
-		if bool(sd.get("on", true)) and (sd["wbox"] as AABB).has_point(p) \
-			and ((liquids[li] as Dictionary)["vessel"] as Vessel).contains((sd["inv"] as Transform3D) * p):
+		var sd := solids[int(liquids[li].solid)]
+		if bool(sd.on) and (sd.wbox as AABB).has_point(p) \
+			and (liquids[li].vessel as Vessel).contains((sd.inv as Transform3D) * p):
 			return li
 	return -1
 
@@ -3321,10 +3371,10 @@ func _in_solid(p: Vector3, skip := -1) -> bool:
 	for si in solids.size():
 		if si == skip:
 			continue
-		var d: Dictionary = solids[si]
-		if not bool(d["on"]) or not (d["wbox"] as AABB).has_point(p):
+		var d := solids[si]
+		if not bool(d.on) or not (d.wbox as AABB).has_point(p):
 			continue
-		if (d["field"] as ShapeField).sample((d["inv"] as Transform3D) * p).x < 0.0:
+		if (d.field as ShapeField).sample((d.inv as Transform3D) * p).x < 0.0:
 			return true
 	return false
 
@@ -3333,23 +3383,23 @@ func _in_solid(p: Vector3, skip := -1) -> bool:
 ## its first moment re-based on where the physics left it.
 func _held_step(t: float, dt: float) -> void:
 	for li in loose.size():
-		var L: Dictionary = loose[li]
-		var wi := int(L["wi"])
+		var L := loose[li]
+		var wi := int(L.wi)
 		# one taken up is a body from then on
-		if int(L["body"]) < 0 and (not _held_at(wi, t) or not _wake_loose(li, t)):
+		if int(L.body) < 0 and (not _held_at(wi, t) or not _wake_loose(li, t)):
 			continue
-		var b: Dictionary = sim.bodies[int(L["body"])]
-		var n0: Transform3D = L["n0"]
-		var now := sim.body_pose(int(L["body"])) * n0
+		var b := sim.bodies[int(L.body)]
+		var n0: Transform3D = L.n0
+		var now := sim.body_pose(int(L.body)) * n0
 		# ...held up between its moves as a rigid part is ([method _held_aloft]), when a later move takes it up again and let go
 		# it would fall
 		var held: Variant = _held_pose(wi, t, now) if _held_at(wi, t) else _held_aloft(-1, wi, t, li)
 		if held == null:
-			b["held"] = null
+			b.held = null
 			continue
 		var was: Variant = _held_pose(wi, t - dt, now) if _held_at(wi, t - dt) else _held_aloft(-1, wi, t - dt, li)
-		b["held"] = (held as Transform3D) * n0.affine_inverse()
-		b["held_from"] = (was as Transform3D) * n0.affine_inverse() if was != null else sim.body_pose(int(L["body"]))
+		b.held = (held as Transform3D) * n0.affine_inverse()
+		b.held_from = (was as Transform3D) * n0.affine_inverse() if was != null else sim.body_pose(int(L.body))
 
 
 ## The channel a hand moves [param wi] by: a part's pose - or, less than 0, a whole thing's, -1 less its
@@ -3371,16 +3421,15 @@ func _painted_by(wi: int, t: float) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for e: Variant in twin._chan.get(_ch_of(wi), []):
 		var ed: Dictionary = e
-		var tr: Dictionary = ed["track"]
-		if String(tr["law"]) != "paint" or t < float(ed.get("s0", ed["t0"])) or t > float(ed.get("s1", ed["t1"])):
+		var tr: ActTrack = ed["track"]
+		if tr.law != "paint" or t < float(ed.get("s0", ed["t0"])) or t > float(ed.get("s1", ed["t1"])):
 			continue
 		# ...what it paints, and the pots, the water and the towel it goes to: what the member posing its law says its tool meets
 		# ([method WorkMember.work_meets]), joined to the twin already, never made for the asking
-		var by: WorkMember = twin._by_law.get(String(tr["law"]))
-		var tis := PackedInt32Array(by.work_meets(tr)) if by != null \
-			else PackedInt32Array([twin._thing_named(String(tr.get("press", "")))])
+		var by: WorkMember = twin._by_law.get(tr.law)
+		var tis := PackedInt32Array(by.work_meets(tr)) if by != null else PackedInt32Array([twin._thing_named(tr.press)])
 		for si in solids.size():
-			var ti := int((solids[si] as Dictionary).get("thing", -1))
+			var ti := int(solids[si].thing)
 			if ti >= 0 and tis.has(ti) and not out.has(si):
 				out.append(si)
 	return out
@@ -3490,34 +3539,34 @@ func _held_pose(wi: int, t: float, now: Transform3D) -> Variant:
 ## carried is a body too, so it respects physical boundaries.
 func _make_rigid() -> void:
 	for wi in work.works.size():
-		var wk: Dictionary = work.works[wi]
-		if String(wk["kind"]) != "free" or bool((wk["w"] as Dictionary).get("loose", false)) or not _goes(wi) \
+		var wk := work.works[wi]
+		if String(wk.kind) != "free" or wk.w.loose or not _goes(wi) \
 				or not work._rest.has("w%d:pose" % wi):
 			continue
 		_add_body(wi, _solids_of(_unjointed([wi])))
 	# ...and every thing that may be moved whole - all but what holds a flame - whether or not an act moves it (as [method _goes])
 	for ti in work.things.size():
-		if bool((work.things[ti] as Dictionary).get("lit", false)) or not work._rest.has("t%d:pose" % ti):
+		if work.things[ti].lit or not work._rest.has("t%d:pose" % ti):
 			continue
 		var own := PackedInt32Array()
 		for si in solids.size():
-			var sd: Dictionary = solids[si]
-			if int(sd["thing"]) == ti and not sd.has("body") and (String(sd["owner"]) == "t" or _rides_thing(int(sd["wi"]))):
+			var sd := solids[si]
+			if int(sd.thing) == ti and not (sd.body >= 0) and (String(sd.owner) == "t" or _rides_thing(int(sd.wi))):
 				own.append(si)
 		_add_body(-1 - ti, own)
 	_posed_now()
 	# ...and which of them moves each solid: the body of a part it is a part of, or of the thing it is a part of
-	for sd: Variant in solids:
-		var d: Dictionary = sd
+	for sd in solids:
+		var d := sd
 		var on: Array = []
-		var c := int(work._parent_work.get(int(d["wi"]), -1)) if int(d["wi"]) >= 0 else -1
+		var c := int(work._parent_work.get(int(d.wi), -1)) if int(d.wi) >= 0 else -1
 		while c >= 0:
 			if _rigid_of.has(c):
 				on.append(int(_rigid_of[c]))
 			c = int(work._parent_work.get(c, -1))
-		if not d.has("body") and _rigid_of.has(-1 - int(d["thing"])):
-			on.append(int(_rigid_of[-1 - int(d["thing"])]))
-		d["bodies"] = on
+		if not (d.body >= 0) and _rigid_of.has(-1 - int(d.thing)):
+			on.append(int(_rigid_of[-1 - int(d.thing)]))
+		d.bodies = on
 
 
 ## Whether part [param wi] moves only as its thing does: neither it nor any part it hangs from has a
@@ -3526,7 +3575,7 @@ func _make_rigid() -> void:
 func _rides_thing(wi: int) -> bool:
 	var c := wi
 	while c >= 0:
-		var k := String((work.works[c] as Dictionary)["kind"])
+		var k := String(work.works[c].kind)
 		if _rigid_of.has(c) or k != "":
 			return false
 		c = int(work._parent_work.get(c, -1))
@@ -3567,7 +3616,7 @@ func _made_body(own: PackedInt32Array, xfs: Array, masses: Array) -> Dictionary:
 		iz += ib.z + Vector3(-r.z * r.x, -r.z * r.y, r2 - r.z * r.z) * mk
 	var pts := PackedVector3Array()
 	for k in own.size():
-		for q in ((solids[own[k]] as Dictionary)["field"] as ShapeField).surface_points():
+		for q in (solids[own[k]].field as ShapeField).surface_points():
 			pts.append((xfs[k] as Transform3D) * q)
 	return {"m": m, "c": c, "i": Basis(ix, iy, iz), "pts": pts}
 
@@ -3581,7 +3630,7 @@ func _add_body(key: int, own: PackedInt32Array) -> int:
 	var rests: Array = []
 	var masses: Array = []
 	for si in own:
-		rests.append((solids[si] as Dictionary)["rest"])
+		rests.append(solids[si].rest)
 		masses.append(_mass_of(si))
 	var made := _made_body(own, rests, masses)
 	if made.is_empty():
@@ -3589,52 +3638,52 @@ func _add_body(key: int, own: PackedInt32Array) -> int:
 	var c: Vector3 = made["c"]
 	var pts: PackedVector3Array = made["pts"]
 	var host := _rigid_host(own, c, pts)
-	var mu := _surface_friction(String(((solids[own[0]] as Dictionary)["part"] as Dictionary).get("material", "")))
+	var mu := _surface_friction(solids[own[0]].part.material)
 	var bi := rigid.add(key, own, rests, float(made["m"]), made["i"], c, pts, mu, host,
-		(solids[host] as Dictionary)["rest"] if host >= 0 else Transform3D.IDENTITY)
+		solids[host].rest if host >= 0 else Transform3D.IDENTITY)
 	_rigid_of[key] = bi
 	for si in own:
-		(solids[si] as Dictionary)["body"] = bi
+		solids[si].body = bi
 		# ...and what its steps say of it, as it is read before its first ([RigidParts] sets them each step): never a key first
 		# given on the bake's thread
-		(solids[si] as Dictionary)["stirs"] = false
-		(solids[si] as Dictionary)["presses"] = true
+		solids[si].stirs = false
+		solids[si].presses = true
 	# ...its seat: what of its own thing a part was built touching (a cork, its jar's neck), [constant
 	# SEAT_TOUCH] near - never a part of its own: a jar is not seated in the cork in its neck (seated on
 	# each other, they would be welded together where they stand)
 	var seat := PackedInt32Array()
 	if key >= 0:
-		var ti := int((solids[own[0]] as Dictionary)["thing"])
+		var ti := int(solids[own[0]].thing)
 		for si in solids.size():
-			var sd: Dictionary = solids[si]
-			if int(sd["thing"]) != ti or own.has(si) or work._within(int(sd["wi"]), key) != 0:
+			var sd := solids[si]
+			if int(sd.thing) != ti or own.has(si) or work._within(int(sd.wi), key) != 0:
 				continue
 			# ...and what holds it up: touching it where its surface faces up - a jar is not seated in the stopper pressing on its
 			# lip, whatever part of whom each is
-			var inv := (sd["rest"] as Transform3D).affine_inverse()
+			var inv := (sd.rest as Transform3D).affine_inverse()
 			for q in pts:
-				var f: Vector4 = (sd["field"] as ShapeField).sample(inv * q)
-				if f.x < SEAT_TOUCH and ((sd["rest"] as Transform3D).basis * Vector3(f.y, f.z, f.w)).normalized().y \
+				var f: Vector4 = (sd.field as ShapeField).sample(inv * q)
+				if f.x < SEAT_TOUCH and ((sd.rest as Transform3D).basis * Vector3(f.y, f.z, f.w)).normalized().y \
 					> RigidParts.HELD_UP:
 					seat.append(si)
 					break
-	(rigid.bodies[bi] as Dictionary)["seat"] = seat
+	rigid.bodies[bi].seat = seat
 	# ...and what of its own thing it stands through as built, deeper than any fit and never laid out of it ([method lay_loose]: a
 	# vial through a rack's bar drawn with no holes in it): the set dresser's hole, never met ([method _rigid_step])
 	var through := PackedInt32Array()
 	if key >= 0:
-		var ti := int((solids[own[0]] as Dictionary)["thing"])
+		var ti := int(solids[own[0]].thing)
 		for si in solids.size():
-			var sd: Dictionary = solids[si]
-			if int(sd["thing"]) != ti or own.has(si) or work._within(int(sd["wi"]), key) != 0:
+			var sd := solids[si]
+			if int(sd.thing) != ti or own.has(si) or work._within(int(sd.wi), key) != 0:
 				continue
-			var inv := (sd["rest"] as Transform3D).affine_inverse()
-			var near := ((sd["rest"] as Transform3D) * (sd["box"] as AABB)).grow(0.001)
+			var inv := (sd.rest as Transform3D).affine_inverse()
+			var near := ((sd.rest as Transform3D) * (sd.box as AABB)).grow(0.001)
 			for q in pts:
-				if near.has_point(q) and float((sd["field"] as ShapeField).sample(inv * q).x) < -LAY_DEEP:
+				if near.has_point(q) and float((sd.field as ShapeField).sample(inv * q).x) < -LAY_DEEP:
 					through.append(si)
 					break
-	(rigid.bodies[bi] as Dictionary)["through"] = through
+	rigid.bodies[bi].through = through
 	return bi
 
 
@@ -3647,11 +3696,11 @@ func _rigid_host(own: PackedInt32Array, c: Vector3, pts: PackedVector3Array) -> 
 		if p.y < low.y:
 			low = p
 	for li in liquids.size():
-		var ls := int((liquids[li] as Dictionary)["solid"])
+		var ls := int(liquids[li].solid)
 		if own.has(ls):
 			continue
-		var inv := ((solids[ls] as Dictionary)["rest"] as Transform3D).affine_inverse()
-		var vs: Vessel = (liquids[li] as Dictionary)["vessel"]
+		var inv := (solids[ls].rest as Transform3D).affine_inverse()
+		var vs: Vessel = liquids[li].vessel
 		if vs.contains(inv * c) and vs.contains(inv * low):
 			return ls
 	var best := -1
@@ -3659,12 +3708,12 @@ func _rigid_host(own: PackedInt32Array, c: Vector3, pts: PackedVector3Array) -> 
 	for si in solids.size():
 		if own.has(si):
 			continue
-		var sd: Dictionary = solids[si]
+		var sd := solids[si]
 		# (never grown by less than nothing: the best so far is below 0 once the point is found inside a
 		# solid, and a thin solid's box shrunk by it would have a negative size)
-		if not (sd["wbox"] as AABB).grow(maxf(bd, 0.0)).has_point(low):
+		if not (sd.wbox as AABB).grow(maxf(bd, 0.0)).has_point(low):
 			continue
-		var d := (sd["field"] as ShapeField).sample((sd["inv"] as Transform3D) * low).x
+		var d := (sd.field as ShapeField).sample((sd.inv as Transform3D) * low).x
 		if d < bd:
 			bd = d
 			best = si
@@ -3676,20 +3725,20 @@ func _rigid_host(own: PackedInt32Array, c: Vector3, pts: PackedVector3Array) -> 
 ## the solids - and the twin told where they went.
 func _rigid_step(t: float, dt: float) -> void:
 	for bi in rigid.bodies.size():
-		var b: Dictionary = rigid.bodies[bi]
-		var wi := int(b["wi"])
+		var b := rigid.bodies[bi]
+		var wi := int(b.wi)
 		# ...a dormant one ([RigidParts]), untouched as built and taken up by no act now: nothing of it to
 		# reckon - the solver says whether something comes to it
 		# (what it was built through it never meets, held or not - [method _add_body])
-		var through: PackedInt32Array = b.get("through", PackedInt32Array())
-		if bool(b.get("dormant", false)) and not _held_at(wi, t):
-			b["seat_skip"] = through
+		var through: PackedInt32Array = b.through
+		if bool(b.dormant) and not _held_at(wi, t):
+			b.seat_skip = through
 			continue
 		var n0 := _rest_of(wi)
 		var now := rigid.motion(bi) * n0
 		var moving := _held_at(wi, t)
 		var held: Variant = _held_pose(wi, t, now) if moving else _held_aloft(bi, wi, t)
-		b["seat_skip"] = through
+		b.seat_skip = through
 		# A part in its seat goes with its seat, unless its own move takes it out ([method _with_seat]): a
 		# cork carried with its jar, however its keys were written, or let go seated in its neck - welded
 		# there, eased onto it, and woken by nothing but a hand taking it out
@@ -3701,36 +3750,36 @@ func _rigid_step(t: float, dt: float) -> void:
 			else:
 				# ...welded already, let go there by a hand this moment, or come to rest snug in it by itself - never pulled in
 				# from where it fell
-				weld = (rigid.welded(bi) and int(b["weld"]) == seat) or b["held"] != null \
+				weld = (rigid.welded(bi) and int(b.weld) == seat) or b.held != null \
 					or not _off_seat(seat, wi, now, SEAT_SNUG, SEAT_SNUG_TILT)
 		if weld:
-			if not rigid.welded(bi) or int(b["weld"]) != seat:
+			if not rigid.welded(bi) or int(b.weld) != seat:
 				_weld(bi, seat)
 			continue
 		if rigid.welded(bi):
 			rigid.unweld(bi)
 		if held == null:
-			if b["held"] != null:
-				b["held"] = null
+			if b.held != null:
+				b.held = null
 				# ...a hand lets go gently: lowered onto what takes it, never dropped
 				rigid.guide(bi)
 			continue
 		# ...eased into its seat or out of it by a hand, it never meets its seat: the hand knows a fit the set dresser made to
 		# the millimeter, which the solver's points are coarser than ([method _seat])
 		var skip := through.duplicate()
-		for si: Variant in b.get("seat", PackedInt32Array()):
+		for si: Variant in b.seat:
 			if not _off_seat(si, wi, now, SEAT_REACH, SEAT_TURN):
 				skip.append(si)
 		# ...and a tool painting a surface is laid on it, never pushed off it: a brush's hairs and a sponge's face
 		# meet what they paint as the hand means them to, and the bake leaves the tool where its law puts it
 		if moving:
 			skip.append_array(_painted_by(wi, t))
-		b["seat_skip"] = skip
+		b.seat_skip = skip
 		var was: Variant = null
-		if b["held"] != null:
+		if b.held != null:
 			was = _held_pose(wi, t - dt, now) if _held_at(wi, t - dt) else _held_aloft(bi, wi, t - dt)
-		b["held"] = (held as Transform3D) * n0.affine_inverse()
-		b["held_from"] = (was as Transform3D) * n0.affine_inverse() if was != null else rigid.motion(bi)
+		b.held = (held as Transform3D) * n0.affine_inverse()
+		b.held_from = (was as Transform3D) * n0.affine_inverse() if was != null else rigid.motion(bi)
 	rigid.step(dt,
 		{"solids": solids, "top": 0.0, "spheres": {"x": sim.x, "r": sim.r, "alive": sim.alive, "n": sim.n, "touch": sim.touch,
 		"host": sim.host, "asleep": sim.asleep}})
@@ -3741,19 +3790,19 @@ func _rigid_step(t: float, dt: float) -> void:
 ## rest: the seat (what of its own thing rigid part body [param b] was built touching) it sits on now
 ## within [constant SEAT_NEAR] and [constant SEAT_TILT] of how it sat there as built (its node at
 ## [param now]), the nearest - or -1.
-func _seated(b: Dictionary, wi: int, now: Transform3D) -> int:
-	var seats: PackedInt32Array = b.get("seat", PackedInt32Array())
+func _seated(b: PartBody, wi: int, now: Transform3D) -> int:
+	var seats: PackedInt32Array = b.seat
 	if seats.is_empty():
 		return -1
 	var built := _rest_of(wi)
 	var best := -1
 	var least := INF
 	for si in seats:
-		var sd: Dictionary = solids[si]
-		if not bool(sd.get("on", true)) or _off_seat(si, wi, now, SEAT_NEAR, SEAT_TILT):
+		var sd := solids[si]
+		if not bool(sd.on) or _off_seat(si, wi, now, SEAT_NEAR, SEAT_TILT):
 			continue
-		var d := ((sd["xf"] as Transform3D).affine_inverse()
-			* now).origin.distance_to(((sd["rest"] as Transform3D).affine_inverse() * built).origin)
+		var d := ((sd.xf as Transform3D).affine_inverse()
+			* now).origin.distance_to(((sd.rest as Transform3D).affine_inverse() * built).origin)
 		if d < least:
 			least = d
 			best = si
@@ -3765,11 +3814,11 @@ func _seated(b: Dictionary, wi: int, now: Transform3D) -> int:
 ## the set dresser made is a rest, and the solver's points are coarser than a cork's cap on a lip 5 mm
 ## wide.
 func _weld(bi: int, si: int) -> void:
-	var sd: Dictionary = solids[si]
-	var wi := int((rigid.bodies[bi] as Dictionary)["wi"])
+	var sd := solids[si]
+	var wi := int(rigid.bodies[bi].wi)
 	# ...its motion from as built, in its seat's space, as it was built: the seat's own motion
-	var rel := (sd["rest"] as Transform3D).affine_inverse()
-	rigid.weld(bi, si, rel, sd["xf"])
+	var rel := (sd.rest as Transform3D).affine_inverse()
+	rigid.weld(bi, si, rel, sd.xf)
 
 
 ## Whether rigid part [param wi]'s move at [param t] carries it with seat [param si], never out of it:
@@ -3788,24 +3837,24 @@ func _with_seat(wi: int, si: int, t: float) -> bool:
 	var key := "%s|%s|%s|%d" % [own, str(e.get("t0")), str(e.get("s0")), si]
 	if _with_seat_of.has(key):
 		return bool(_with_seat_of[key])
-	var sd: Dictionary = solids[si]
+	var sd := solids[si]
 	# Compare the commands before automatic clearance: a jar's foot must clear obstacles its cork already stands above.
 	# Those two corrected paths can be centimeters apart. Only an actual seat permits this shared motion; equal paths
 	# on separate jars never create a connection. The seat constraint, rather than a second kinematic weld, carries it.
-	if sd.has("body"):
-		var carrier := int((rigid.bodies[int(sd["body"])] as Dictionary)["wi"])
+	if (sd.body >= 0):
+		var carrier := int(rigid.bodies[int(sd.body)].wi)
 		for move: Variant in twin._chan.get(_ch_of(carrier), []):
 			if not is_equal_approx(float(move["s0"]), float(e["s0"])) or not is_equal_approx(float(move["s1"]), float(e["s1"])):
 				continue
-			var a: Dictionary = (e["track"] as Dictionary).duplicate()
-			var b: Dictionary = (move["track"] as Dictionary).duplicate()
-			for field: Variant in ["thing", "part", "_wi", "_ti", "_ch", "_hand", "_trip", "about"]:
+			var a := (e["track"] as ActTrack).to_dict()
+			var b := ((move as Dictionary)["track"] as ActTrack).to_dict()
+			for field: String in ["thing", "part", "_wi", "_ti", "_ch", "_hand"]:
 				a.erase(field)
 				b.erase(field)
 			if a == b:
 				_with_seat_of[key] = true
 				return true
-	var built := (sd["rest"] as Transform3D).affine_inverse() * _rest_of(wi)
+	var built := (sd.rest as Transform3D).affine_inverse() * _rest_of(wi)
 	var with := true
 	for k in 9:
 		var T := lerpf(float(e["s0"]), float(e["s1"]) - 1e-4, float(k) / 8.0)
@@ -3826,21 +3875,21 @@ func _with_seat(wi: int, si: int, t: float) -> bool:
 ## Solid [param si] where the plan has it at show time [param T] (the table's space): moved with the body it is a part of by
 ## that body's own moves, else where it was built.
 func _planned_solid(si: int, T: float) -> Transform3D:
-	var sd: Dictionary = solids[si]
-	if sd.has("body"):
-		var key := int((rigid.bodies[int(sd["body"])] as Dictionary)["wi"])
+	var sd := solids[si]
+	if (sd.body >= 0):
+		var key := int(rigid.bodies[int(sd.body)].wi)
 		var ch := _ch_of(key)
 		if twin._chan.has(ch):
-			return (twin.value(ch, T) as Transform3D) * _rest_of(key).affine_inverse() * (sd["rest"] as Transform3D)
-	return sd["rest"]
+			return (twin.value(ch, T) as Transform3D) * _rest_of(key).affine_inverse() * (sd.rest as Transform3D)
+	return sd.rest
 
 
 ## Whether rigid part [param wi], its node at [param now], is further than [param near] meters or [param turn] radians from how it
 ## sat on solid [param si] as built.
 func _off_seat(si: int, wi: int, now: Transform3D, near: float, turn: float) -> bool:
-	var sd: Dictionary = solids[si]
-	var was := (sd["rest"] as Transform3D).affine_inverse() * _rest_of(wi)
-	var is_now := (sd["xf"] as Transform3D).affine_inverse() * now
+	var sd := solids[si]
+	var was := (sd.rest as Transform3D).affine_inverse() * _rest_of(wi)
+	var is_now := (sd.xf as Transform3D).affine_inverse() * now
 	return is_now.origin.distance_to(was.origin) > near \
 		or Quaternion(is_now.basis.orthonormalized()).angle_to(Quaternion(was.basis.orthonormalized())) > turn
 
@@ -3874,7 +3923,7 @@ func _held_aloft(bi: int, wi: int, t: float, li := -1) -> Variant:
 	# held under the water between its dip and its drawing up)
 	# ...and while its next act is still to come, a pause at most (a live reading places an act only
 	# then, where an export, its words all known, would hold it)
-	if last.is_empty() or bool((last["track"] as Dictionary).get("down", false)):
+	if last.is_empty() or (last["track"] as ActTrack).down:
 		return null
 	var key := str(last.get("t0")) + "|" + own + "|" + str(last.get("s0"))
 	# ...only what would fall: what rests where it is - held up from below, its middle over what holds it
@@ -3912,7 +3961,7 @@ func _held_aloft(bi: int, wi: int, t: float, li := -1) -> Variant:
 		return _put_back(own, last, key, end, (t - back_at) / BACK_TIME)
 	var up := smoothstep(0.0, HOLD_IN, t - float(last["s1"])) \
 		* (smoothstep(0.0, HOLD_IN, float(next["s0"]) - t) if not next.is_empty() else 1.0)
-	var dr: Array = Hands.drift(t, int((last["track"] as Dictionary).get("_hand", 0)), up * Hands.HOLD_SWAY)
+	var dr: Array = Hands.drift(t, (last["track"] as ActTrack).hand_seed, up * Hands.HOLD_SWAY)
 	return Transform3D((dr[1] as Basis) * end.basis, end.origin + (dr[0] as Vector3))
 
 
@@ -3936,13 +3985,13 @@ func _put_back(own: String, last: Dictionary, key: String, end: Transform3D, u: 
 			if float(e["s0"]) > float(last["s0"]):
 				continue
 			took = e
-			if k == 0 or bool(((list[k - 1] as Dictionary)["track"] as Dictionary).get("down", false)):
+			if k == 0 or ((list[k - 1] as Dictionary)["track"] as ActTrack).down:
 				break
 		var key0 := str(took.get("t0")) + "|" + own + "|" + str(took.get("s0"))
 		_held["back|" + key] = ((_held[key0] as Dictionary)["from"] if _held.get(key0) is Dictionary
 			else took["from"]) as Transform3D
 	var rest: Transform3D = _held["back|" + key]
-	var seed := int((last["track"] as Dictionary).get("_hand", 0))
+	var seed := (last["track"] as ActTrack).hand_seed
 	var lin := clampf(u, 0.0, 1.0)
 	var r := Basis(Quaternion(end.basis.orthonormalized()).slerp(Quaternion(rest.basis.orthonormalized()), Hands.timing(lin)))
 	return Transform3D(r, Hands.carried(end.origin, rest.origin, Vector3.ZERO, Vector3.ZERO, BACK_LIFT, lin, seed))
@@ -3954,7 +4003,7 @@ func _put_back(own: String, last: Dictionary, key: String, end: Transform3D, u: 
 ## for a pause ([method _held_aloft]). What a plan's change turns here is baked again from the end of
 ## [param last] ([method replan]).
 static func _holds_across(last: Dictionary, next: Dictionary, to_come: bool) -> bool:
-	if bool((last["track"] as Dictionary).get("down", false)):
+	if (last["track"] as ActTrack).down:
 		return false
 	if next.is_empty():
 		return to_come
@@ -3971,8 +4020,8 @@ func _to_come(own: String, last: Dictionary) -> bool:
 	for ai in range(int(last.get("i", -1)) + 1, twin.acts.size()):
 		if placed.has(ai):
 			continue
-		for tr: Variant in (twin.acts[ai] as Dictionary)["tracks"]:
-			if String((tr as Dictionary).get("_ch", "")) == own:
+		for tr in twin.acts[ai].tracks:
+			if tr.ch == own:
 				return true
 	return false
 
@@ -3981,11 +4030,11 @@ func _to_come(own: String, last: Dictionary) -> bool:
 ## under it than [constant FALL_LEAST] (the table's top, or a solid found going down from it), its lowest
 ## the least - the rigid trial's own measure ([method _would_fall]), found by looking down.
 func _loose_would_fall(li: int) -> bool:
-	var L: Dictionary = loose[li]
-	if int(L["body"]) < 0:
+	var L := loose[li]
+	if int(L.body) < 0:
 		return false
 	var least := INF
-	for i in ((sim.bodies[int(L["body"])] as Dictionary)["ids"] as PackedInt32Array):
+	for i in (sim.bodies[int(L.body)].ids as PackedInt32Array):
 		if sim.alive[i] != 1:
 			continue
 		least = minf(least, _drop_under(sim.x[i], sim.r[i]))
@@ -4000,10 +4049,10 @@ func _drop_under(p: Vector3, r: float) -> float:
 	var d := 0.0
 	while d < minf(to_top, FALL_LEAST + step):
 		var q := p - Vector3(0.0, d, 0.0)
-		for sd: Variant in solids:
-			if not bool((sd as Dictionary).get("on", true)) or not ((sd as Dictionary)["wbox"] as AABB).grow(r).has_point(q):
+		for sd in solids:
+			if not bool(sd.on) or not (sd.wbox as AABB).grow(r).has_point(q):
 				continue
-			if ((sd as Dictionary)["field"] as ShapeField).sample(((sd as Dictionary)["inv"] as Transform3D) * q).x < r:
+			if (sd.field as ShapeField).sample((sd.inv as Transform3D) * q).x < r:
 				return d
 		d += step
 	return to_top
@@ -4039,26 +4088,26 @@ func _stands_in(bi: int) -> bool:
 
 ## ...posed [param d] (the rigid motion from where it was built).
 func _stands_in_at(bi: int, d: Transform3D) -> bool:
-	var b: Dictionary = rigid.bodies[bi]
+	var b := rigid.bodies[bi]
 	var low := Vector3.INF
-	for q in (b["pts"] as PackedVector3Array):
+	for q in (b.pts as PackedVector3Array):
 		var p := d * q
 		if p.y < low.y:
 			low = p
 	if low == Vector3.INF:
 		return false
-	var own: PackedInt32Array = b["solids"]
-	for L: Variant in liquids:
-		var si := int((L as Dictionary)["solid"])
-		var sd: Dictionary = solids[si]
-		if own.has(si) or not bool(sd.get("on", true)) or not (sd["wbox"] as AABB).has_point(low):
+	var own: PackedInt32Array = b.solids
+	for L in liquids:
+		var si := int(L.solid)
+		var sd := solids[si]
+		if own.has(si) or not bool(sd.on) or not (sd.wbox as AABB).has_point(low):
 			continue
-		var vs: Vessel = (L as Dictionary)["vessel"]
-		if not vs.contains((sd["inv"] as Transform3D) * low):
+		var vs: Vessel = L.vessel
+		if not vs.contains((sd.inv as Transform3D) * low):
 			continue
 		var rim := INF
 		for r in vs.rim:
-			rim = minf(rim, ((sd["xf"] as Transform3D) * r).y)
+			rim = minf(rim, ((sd.xf as Transform3D) * r).y)
 		if rim - low.y >= STANDS_IN:
 			return true
 	return false
@@ -4068,7 +4117,7 @@ func _stands_in_at(bi: int, d: Transform3D) -> bool:
 ## a whole thing's [member Work.posed_things]).
 func _posed_now() -> void:
 	for bi in rigid.bodies.size():
-		var wi := int((rigid.bodies[bi] as Dictionary)["wi"])
+		var wi := int(rigid.bodies[bi].wi)
 		if wi >= 0:
 			twin.posed[wi] = rigid.motion(bi) * _rest_of(wi)
 		else:
@@ -4084,20 +4133,20 @@ func _posed_now() -> void:
 ## lies in it pull at where it hangs, wherever in it they lie. Empty, each rests as it was built.
 func _find_swings() -> void:
 	for wi in work.works.size():
-		var wk: Dictionary = work.works[wi]
-		if String(wk["kind"]) != "hinge" or work._runs_of.has("w%d:angle" % wi) or not work._rest.has("w%d:pose" % wi):
+		var wk := work.works[wi]
+		if String(wk.kind) != "hinge" or work._runs_of.has("w%d:angle" % wi) or not work._rest.has("w%d:pose" % wi):
 			continue
-		var jt: Dictionary = (wk["w"] as Dictionary)["joint"]
+		var jt := wk.w
 		var rest: Transform3D = work._rest["w%d:pose" % wi]
-		var axis := (rest.basis * (jt["axis"] as Vector3)).normalized()
+		var axis := (rest.basis * jt.axis).normalized()
 		if absf(axis.y) > 0.5:
 			continue
-		var pivot := rest * (jt["pivot"] as Vector3)
+		var pivot := rest * jt.pivot
 		# its own: itself and every part of it with no joint, but those that hang
 		var mine: Array = [wi]
 		var hangs: Array = []
 		for c in work.works.size():
-			if int(work._parent_work.get(c, -1)) != wi or String((work.works[c] as Dictionary)["kind"]) != "":
+			if int(work._parent_work.get(c, -1)) != wi or String(work.works[c].kind) != "":
 				continue
 			var cb := _box_of(_unjointed([c]))
 			if cb.size == Vector3.ZERO:
@@ -4140,8 +4189,8 @@ func _find_swings() -> void:
 			hung.append({"wi": c, "at": inv * top, "m": mk})
 			var crest: Transform3D = work._rest["w%d:pose" % c]
 			work.hung[c] = {"from": wi, "at": crest.affine_inverse() * top, "axis": (crest.basis.inverse() * axis).normalized()}
-		var rg: Variant = jt.get("range")
-		var s := {"wi": wi, "pivot": jt["pivot"], "axis": (jt["axis"] as Vector3).normalized(), "c": inv * (c_sum / m), "m": m,
+		var rg: Variant = jt.range if jt.has_range else null
+		var s := {"wi": wi, "pivot": jt.pivot, "axis": jt.axis.normalized(), "c": inv * (c_sum / m), "m": m,
 			"i0": i0,
 			"hung": hung, "own": own, "under": under, "a": 0.0, "w": 0.0, "rest": false, "still": 0.0, "sig": 0, "moved": false,
 			"range": Vector2(deg_to_rad((rg as Vector2).x), deg_to_rad((rg as Vector2).y)) if rg is Vector2 else Vector2(-PI, PI)
@@ -4156,23 +4205,23 @@ func _find_swings() -> void:
 		_swing.append(s)
 		work.swings[wi] = rad_to_deg(float(s["a"]))
 		twin.swung[wi] = rad_to_deg(float(s["a"]))
-		for a: Variant in work.acts:
-			for tr: Variant in (a as Dictionary)["tracks"]:
-				if String((tr as Dictionary).get("_ch", "")) == "w%d:angle" % wi:
-					notes.append(Rules.say(WORDS + "fault_swings", {"act": String((a as Dictionary)["name"]),
+		for a in work.acts:
+			for tr in a.tracks:
+				if tr.ch == "w%d:angle" % wi:
+					notes.append(Rules.say(WORDS + "fault_swings", {"act": a.name,
 						"part": work._part_label(wi)}))
 	# ...and which of them moves each solid
-	for sd: Variant in solids:
-		var d: Dictionary = sd
+	for sd in solids:
+		var d := sd
 		var on: Array = []
-		var c := int(d["wi"])
+		var c := int(d.wi)
 		while c >= 0:
 			if _swing_at.has(c):
 				on.append(int(_swing_at[c]))
 			if work.hung.has(c):
 				on.append(int(_swing_at[int((work.hung[c] as Dictionary)["from"])]))
 			c = int(work._parent_work.get(c, -1))
-		d["swings"] = on
+		d.swings = on
 
 
 ## [param list]'s works and every part of them with no joint of its own, all the way down - but [param away]'s.
@@ -4181,7 +4230,7 @@ func _unjointed(list: Array, away: Array = []) -> Array:
 	var k := 0
 	while k < out.size():
 		for c in work.works.size():
-			if int(work._parent_work.get(c, -1)) == int(out[k]) and String((work.works[c] as Dictionary)["kind"]) == "" \
+			if int(work._parent_work.get(c, -1)) == int(out[k]) and String(work.works[c].kind) == "" \
 				and not out.has(c) \
 					and not away.has(c):
 				out.append(c)
@@ -4193,7 +4242,7 @@ func _unjointed(list: Array, away: Array = []) -> Array:
 func _solids_of(list: Array) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for si in solids.size():
-		if list.has(int((solids[si] as Dictionary)["wi"])):
+		if list.has(int(solids[si].wi)):
 			out.append(si)
 	return out
 
@@ -4203,7 +4252,7 @@ func _box_of(list: Array) -> AABB:
 	var box := AABB()
 	var first := true
 	for si in _solids_of(list):
-		var b: AABB = ((solids[si] as Dictionary)["rest"] as Transform3D) * ((solids[si] as Dictionary)["box"] as AABB)
+		var b: AABB = (solids[si].rest as Transform3D) * (solids[si].box as AABB)
 		box = b if first else box.merge(b)
 		first = false
 	return box
@@ -4213,19 +4262,19 @@ func _box_of(list: Array) -> AABB:
 ## about that middle (a Basis, the table's space, kilogram square meters) - its field sampled over its
 ## box, each cell inside a share of its material's density. Too thin for the cells, it is its box a third full.
 func _mass_of(si: int) -> Dictionary:
-	var sd: Dictionary = solids[si]
-	if sd.get("mass") != null:
-		return sd["mass"]
-	var out := _mass_at(sd, sd["rest"])
-	sd["mass"] = out
+	var sd := solids[si]
+	if sd.mass != null:
+		return sd.mass
+	var out := _mass_at(sd, sd.rest)
+	sd.mass = out
 	return out
 
 
 ## Solid [param sd]'s mass ([method _mass_of]) posed [param xf] (the table's space), reckoned afresh.
-func _mass_at(sd: Dictionary, xf: Transform3D) -> Dictionary:
-	var f: ShapeField = sd["field"]
-	var box: AABB = sd["box"]
-	var mat: Variant = work.materials.get(String((sd["part"] as Dictionary).get("material", "")))
+func _mass_at(sd: Solid, xf: Transform3D) -> Dictionary:
+	var f: ShapeField = sd.field
+	var box: AABB = sd.box
+	var mat: Variant = work.materials.get(sd.part.material)
 	var md: Dictionary = mat if mat is Dictionary else {}
 	var rho := float(md.get("density",
 		(Props.MATERIALS.get(String(md.get("kind", "painted")), Props.MATERIALS["painted"]) as Dictionary)["density"])) * 1000.0
@@ -4382,42 +4431,42 @@ func _loads_on(s: Dictionary) -> Array:
 		if on_hung.has(si):
 			hung[int(on_hung[si])] += _body_mass(int(bi))
 		else:
-			own.append([(sim.bodies[int(bi)] as Dictionary)["c"], _body_mass(int(bi))])
+			own.append([sim.bodies[int(bi)].c, _body_mass(int(bi))])
 	# ...a loose thing lying again on it ([method _rest_loose])
-	for L: Variant in loose:
-		var ld: Dictionary = L
-		if int(ld["body"]) >= 0 or ld.get("rest") == null:
+	for L in loose:
+		var ld := L
+		if int(ld.body) >= 0 or ld.rest == null:
 			continue
-		var rh := int(ld.get("rest_host", -1))
+		var rh := int(ld.rest_host)
 		if not on_own.has(rh) and not on_hung.has(rh):
 			continue
 		if on_hung.has(rh):
-			hung[int(on_hung[rh])] += float(ld.get("mass", 0.0))
+			hung[int(on_hung[rh])] += float(ld.mass)
 		else:
-			own.append([(((solids[rh] as Dictionary)["xf"] as Transform3D) * (ld["rest_hrel"] as Transform3D)).origin,
-				float(ld.get("mass", 0.0))])
+			own.append([((solids[rh].xf as Transform3D) * (ld.rest_hrel as Transform3D)).origin,
+				float(ld.mass)])
 	# ...a part the work picks up, let go on it
-	for b: Variant in rigid.bodies:
-		var bd: Dictionary = b
-		var si := int(bd["host"]) if bool(bd["asleep"]) else int(bd["touch"])
-		if bd["held"] != null or si < 0 or (not on_own.has(si) and not on_hung.has(si)):
+	for b in rigid.bodies:
+		var bd := b
+		var si := int(bd.host) if bool(bd.asleep) else int(bd.touch)
+		if bd.held != null or si < 0 or (not on_own.has(si) and not on_hung.has(si)):
 			continue
 		if on_hung.has(si):
-			hung[int(on_hung[si])] += float(bd["m"])
+			hung[int(on_hung[si])] += float(bd.m)
 		else:
-			own.append([bd["c"], float(bd["m"])])
+			own.append([bd.c, float(bd.m)])
 	for li in liquids.size():
-		var ls := int((liquids[li] as Dictionary)["solid"])
+		var ls := int(liquids[li].solid)
 		if li >= _liq.size() or (not on_own.has(ls) and not on_hung.has(ls)):
 			continue
-		var m := float((_liq[li] as Dictionary)["v"]) * 1000.0
+		var m := _liq[li].v * 1000.0
 		if m <= 0.0:
 			continue
 		if on_hung.has(ls):
 			hung[int(on_hung[ls])] += m
 		else:
-			own.append([((solids[ls] as Dictionary)["xf"] as Transform3D)
-				* ((solids[ls] as Dictionary)["box"] as AABB).get_center(), m])
+			own.append([(solids[ls].xf as Transform3D)
+				* (solids[ls].box as AABB).get_center(), m])
 	return [own, hung]
 
 
@@ -4468,7 +4517,7 @@ func _sprinkle_span_in(s: Dictionary, list: Array) -> Vector2:
 		return Vector2(INF, INF)
 	for r: Variant in list:
 		if int((r as Dictionary)["i"]) == ai:
-			var w := Work._window(s["track"])
+			var w := (s["track"] as ActTrack).window()
 			var t0 := float(r["t0"])
 			var t1 := float(r["t1"])
 			return Vector2(t0 + w.x * (t1 - t0), t0 + w.y * (t1 - t0))
@@ -4483,16 +4532,16 @@ func _sprinkle_step(t: float, _dt: float) -> void:
 		var sp := _sprinkle_span(sd)
 		if t < sp.x or sp.x == INF:
 			continue
-		var tr: Dictionary = sd["track"]
-		var n := int(tr.get("amount", 24))
+		var tr: ActTrack = sd["track"]
+		var n := tr.count
 		var due := mini(n, int(ceil(clampf((t - sp.x) / maxf(sp.y - sp.x, 1e-3), 0.0, 1.0) * float(n))))
 		var done := int(sd.get("done", 0))
 		if due <= done:
 			continue
-		var at := twin.place_of(tr.get("at", ""), twin.place_of(String(tr.get("thing", "")) + ".top", Vector3.ZERO, t), t)
-		var rad := clampf(float(tr.get("grain", 0.3)) * 0.005, Particles.POWDER, Particles.SPHERE.y)
-		var spread := float(tr.get("spread", 1.0)) * 0.01
-		var mi := _matter_of(String(tr.get("material", "")), mats)
+		var at := twin.place_of(tr.at if tr.has_at else "", twin.place_of(tr.thing + ".top", Vector3.ZERO, t), t)
+		var rad := clampf(tr.grain * 0.005, Particles.POWDER, Particles.SPHERE.y)
+		var spread := tr.spread * 0.01
+		var mi := _matter_of(tr.material, mats)
 		var room := maxi(0, sim.room() - _loose_room())
 		for k in range(done, due):
 			if k - done >= room:
@@ -4519,7 +4568,7 @@ func _reveal_step(t: float) -> void:
 		if due <= done:
 			continue
 		var host := int(d["host"])
-		var hxf: Transform3D = (solids[host] as Dictionary)["xf"] if host >= 0 else Transform3D.IDENTITY
+		var hxf: Transform3D = solids[host].xf if host >= 0 else Transform3D.IDENTITY
 		var g: Dictionary = grains[int(d["grains"])]
 		var ids: PackedInt32Array = g["ids"]
 		var room := maxi(0, sim.room() - _loose_room())
@@ -4594,7 +4643,7 @@ func _events(t: float) -> void:
 	for key: Variant in each.keys():
 		if int(key) >= 0:
 			var wet := 0
-			for i: Variant in (sim.bodies[int(key)] as Dictionary)["ids"]:
+			for i: Variant in sim.bodies[int(key)].ids:
 				wet += 1 if sim.alive[i] == 1 and sim.wet[i] == int(each[key]["li"]) else 0
 			if wet > int(each[key]["n"]):
 				each.erase(key)
@@ -4609,7 +4658,7 @@ func _events(t: float) -> void:
 		var count := mini(int(float(d["m"]) / SPLASH_MASS), DROPS_EACH) if float(d["v"]) >= SPLASH_SPEED else 0
 		if count >= 1:
 			splashes.append({"t": t, "at": d["at"], "count": count, "up": float(d["v"]) * SPLASH_UP,
-				"color": (_liq[int(d["li"])] as Dictionary)["color"], "k": ripples.size()})
+				"color": _liq[int(d["li"])].color, "k": ripples.size()})
 
 
 ## A blade's cut ([method Particles._cut_through]): its two sides, each a piece of the loose thing it was
@@ -4628,11 +4677,11 @@ func _cut(e: Dictionary) -> void:
 		planes = (old["planes"] as Array).duplicate()
 	else:
 		for k in loose.size():
-			if int((loose[k] as Dictionary)["body"]) == bi:
+			if int(loose[k].body) == bi:
 				li = k
 		if li < 0:
 			return
-		d = was * ((loose[li] as Dictionary)["n0"] as Transform3D)
+		d = was * (loose[li].n0 as Transform3D)
 	var local: Plane = d.affine_inverse() * (e["plane"] as Plane)
 	for side: Variant in [[bi, local], [int(e["new"]), -local]]:
 		var ps := planes.duplicate()
@@ -4645,7 +4694,7 @@ func _cut(e: Dictionary) -> void:
 ## Loose thing [param bi]'s mass (kilograms): its spheres' still whole.
 func _body_mass(bi: int) -> float:
 	var m := 0.0
-	for i: Variant in (sim.bodies[bi] as Dictionary)["ids"]:
+	for i: Variant in sim.bodies[bi].ids:
 		if sim.alive[i] == 1:
 			m += 1.0 / maxf(sim.w[i], 1e-12)
 	return m
@@ -4655,8 +4704,9 @@ func _body_mass(bi: int) -> float:
 func _grain_mass(i: int) -> float:
 	var r := sim.r[i]
 	var o := sim.owner[i]
-	if o >= 0 and o < grains.size() and (grains[o] as Dictionary).get("part") is Dictionary:
-		r = minf(r, float(((grains[o] as Dictionary)["part"] as Dictionary).get("grain", 0.3)) * 0.005)
+	if o >= 0 and o < grains.size() and (grains[o] as Dictionary).get("part") is PropPart:
+		var grain := ((grains[o] as Dictionary)["part"] as PropPart).grain
+		r = minf(r, (grain if grain > 0.0 else 0.3) * 0.005)
 	return sim.rho[i] * 1000.0 * 4.0 / 3.0 * PI * r * r * r
 
 
@@ -4666,30 +4716,30 @@ func _record(_t: float) -> Dictionary:
 	var bi := PackedByteArray()
 	var bo := PackedVector3Array()
 	bo.resize(_bo_n)
-	for L: Variant in loose:
-		var lb := int((L as Dictionary)["body"])
+	for L in loose:
+		var lb := int(L.body)
 		# one yet to be a body lies as it was built ([method pose_of]: none)
-		var rested: Variant = (L as Dictionary).get("rest")
-		var rh := int((L as Dictionary).get("rest_host", -1))
+		var rested: Variant = L.rest
+		var rh := int(L.rest_host)
 		if rested != null and rh >= 0 and rh < solids.size():
-			rested = ((solids[rh] as Dictionary)["xf"] as Transform3D) * ((L as Dictionary)["rest_hrel"] as Transform3D)
-		var pose: Transform3D = sim.body_pose(lb) * ((L as Dictionary)["n0"] as Transform3D) if lb >= 0 \
-			else (rested if rested != null else (L as Dictionary)["built"])
+			rested = (solids[rh].xf as Transform3D) * (L.rest_hrel as Transform3D)
+		var pose: Transform3D = sim.body_pose(lb) * (L.n0 as Transform3D) if lb >= 0 \
+			else (rested if rested != null else L.built)
 		# ...one dissolving, whole, drawn shrunk about its middle to what is left of it ([method Particles._melted])
-		if lb >= 0 and (sim.bodies[lb] as Dictionary).has("share") and bool((sim.bodies[lb] as Dictionary)["intact"]):
-			var mid: Vector3 = (sim.bodies[lb] as Dictionary)["c"]
-			var k := pow(float((sim.bodies[lb] as Dictionary)["share"]), 1.0 / 3.0)
+		if lb >= 0 and sim.bodies[lb].has_share and bool(sim.bodies[lb].intact):
+			var mid: Vector3 = sim.bodies[lb].c
+			var k := pow(float(sim.bodies[lb].share), 1.0 / 3.0)
 			pose = Transform3D(Basis.from_scale(Vector3(k, k, k)), mid - mid * k) * pose
 		bp.append_array([pose.basis.x, pose.basis.y, pose.basis.z, pose.origin])
 		bi.append((RESTED if rested != null else LYING) if lb < 0
-			else (1 if bool((sim.bodies[lb] as Dictionary)["intact"]) else 0))
+			else (1 if bool(sim.bodies[lb].intact) else 0))
 		# ...and a sheet's bend
-		if bool((L as Dictionary)["soft"]):
-			var at := int((L as Dictionary)["bo_at"])
-			var off: Variant = _bent_built(L, sim.bodies[lb]) if lb >= 0 and (sim.bodies[lb] as Dictionary).has("links") \
-				else (L as Dictionary)["rest_off"]
+		if bool(L.soft):
+			var at := int(L.bo_at)
+			var off: Variant = _bent_built(L, sim.bodies[lb]) if lb >= 0 and sim.bodies[lb].has_links \
+				else L.rest_off
 			if off != null:
-				for k in mini((off as PackedVector3Array).size(), ((L as Dictionary)["spheres"] as PackedVector3Array).size()):
+				for k in mini((off as PackedVector3Array).size(), (L.spheres as PackedVector3Array).size()):
 					bo[at + k] = (off as PackedVector3Array)[k]
 	var liq := PackedFloat32Array()
 	var sunk := PackedByteArray()
@@ -4698,22 +4748,22 @@ func _record(_t: float) -> Dictionary:
 	var last_surf: Variant = (frames[_k - 1] as Dictionary).get("surf") if _k > 0 and _k - 1 < frames.size() else null
 	var last_waves: Array = (last_surf as Surfaces).waves if last_surf is Surfaces else []
 	for li in _liq.size():
-		var S: Dictionary = _liq[li]
-		var st: Dictionary = S["w"]
+		var S := _liq[li]
+		var st: Dictionary = S.w
 		# its surface as bytes - none at rest, and the last frame's own where it has not moved since
-		var wb: Variant = (liquids[li]["waves"] as SurfaceWaves).bytes(st) if bool(st["on"]) else null
+		var wb: Variant = (liquids[li].waves as SurfaceWaves).bytes(st) if bool(st["on"]) else null
 		if wb != null and li < last_waves.size() and last_waves[li] != null and last_waves[li] == wb:
 			wb = last_waves[li]
 		waves.append(wb)
-		dips.append(Vector2(_dip(li), float(S.get("r2", 0.0))))
-		var n: Vector3 = S.get("n", Vector3.UP)
-		var c: Vector3 = S.get("c", Vector3.ZERO)
-		var col: Color = S["color"]
-		var h: Vector4 = S["hit"]
-		liq.append_array([float(S["v"]), n.x, n.y, n.z, c.x, c.y, c.z, float(S["angle"]), float(S.get("q", 0.0)), col.r, col.g,
+		dips.append(Vector2(_dip(li), S.r2))
+		var n: Vector3 = S.n
+		var c: Vector3 = S.c
+		var col: Color = S.color
+		var h: Vector4 = S.hit
+		liq.append_array([S.v, n.x, n.y, n.z, c.x, c.y, c.z, S.angle, S.q, col.r, col.g,
 			col.b,
 			h.x, h.y, h.z, h.w])
-		sunk.append(1 if bool(S.get("sunk", false)) and float(S["v"]) > 1e-10 else 0)
+		sunk.append(1 if S.sunk and S.v > 1e-10 else 0)
 	# Everything the picture draws is in the frame, made here, never read from the bake as it goes on: the
 	# streams in the air, the rings on each surface, the drops of each splash
 	# ...each array a copy of its own: one held in a Dictionary is the solver's own array, so a shared one
@@ -4728,7 +4778,7 @@ func _record(_t: float) -> Dictionary:
 	# ...only the bodies woken so far, in the order they woke ([member _woke]): a dormant one is where it
 	# was built, and of a table's hundred and fifty bodies a frame of a stir moves a few
 	for rb in rigid.bodies.size():
-		if _rank_of[rb] < 0 and not bool((rigid.bodies[rb] as Dictionary).get("dormant", false)):
+		if _rank_of[rb] < 0 and not bool(rigid.bodies[rb].dormant):
 			_rank_of[rb] = _woke.size()
 			_woke.append(rb)
 	var rp := PackedVector3Array()
@@ -4736,11 +4786,11 @@ func _record(_t: float) -> Dictionary:
 	var rd := PackedFloat32Array()
 	var rt := PackedInt32Array()
 	for rb in _woke:
-		var b: Dictionary = rigid.bodies[rb]
-		var pose := rigid.motion(rb) * _rest_of(int(b["wi"]))
+		var b := rigid.bodies[rb]
+		var pose := rigid.motion(rb) * _rest_of(int(b.wi))
 		rp.append_array([pose.basis.x, pose.basis.y, pose.basis.z, pose.origin])
-		rd.append(RigidParts._span(b, rigid.motion(rb), b["held"]) if b["held"] != null else 0.0)
-		rt.append(int(b.get("by", -1)))
+		rd.append(RigidParts._span(b, rigid.motion(rb), b.held) if b.held != null else 0.0)
+		rt.append(int(b.by))
 	# ...and which they are, the frame's own copy (the frame before's while no body woke): read from the
 	# app's thread, a body's place is never looked up in what the bake keeps on changing - a plan taken up
 	# puts back the bodies woken since its checkpoint. A copy: a packed array held in a Dictionary is the
@@ -4770,7 +4820,7 @@ func _cuts_now() -> Array:
 	var cut := PackedByteArray()
 	cut.resize(sim.bodies.size())
 	for bi in sim.bodies.size():
-		if bool((sim.bodies[bi] as Dictionary).get("cut", false)) and _piece_at.has(bi):
+		if bool(sim.bodies[bi].cut) and _piece_at.has(bi):
 			var pc: Dictionary = pieces[int(_piece_at[bi])]
 			out.append([int(pc["key"]), int(pc["li"]), pc["planes"], sim.body_pose(bi) * (pc["D"] as Transform3D)])
 			cut[bi] = 1
@@ -4791,15 +4841,15 @@ func _streams_at(t: float) -> Array:
 	var last_t := -INF
 	var last_from := -1
 	for pi in range(_recent(t), parcels.size()):
-		var pd: Dictionary = parcels[pi]
-		if float(pd["t0"]) > t or float(pd["t1"]) <= t:
+		var pd: Parcel = parcels[pi]
+		if pd.t0 > t or pd.t1 <= t:
 			continue
-		if not cur.is_empty() and (int(pd["from"]) != last_from or float(pd["t0"]) - last_t > 1.6 / float(FPS)):
+		if not cur.is_empty() and (int(pd.from) != last_from or pd.t0 - last_t > 1.6 / float(FPS)):
 			runs.append(cur)
 			cur = []
 		cur.append(pd)
-		last_t = float(pd["t0"])
-		last_from = int(pd["from"])
+		last_t = pd.t0
+		last_from = int(pd.from)
 	if not cur.is_empty():
 		runs.append(cur)
 	var out: Array = []
@@ -4807,13 +4857,13 @@ func _streams_at(t: float) -> Array:
 		var pts := PackedVector3Array()
 		var rad := PackedFloat32Array()
 		for k in range((run as Array).size() - 1, -1, -1):
-			var pd: Dictionary = run[k]
-			var tau := t - float(pd["t0"])
+			var pd: Parcel = run[k]
+			var tau := t - pd.t0
 			pts.append(_parcel_at(pd, tau))
-			var sp := ((pd["v"] as Vector3) + Vector3.DOWN * GRAVITY * tau).length()
-			rad.append(clampf(sqrt(float(pd["vol"]) * float(FPS) / (PI * maxf(sp, 0.05))), STREAM_R.x, STREAM_R.y))
+			var sp := ((pd.v as Vector3) + Vector3.DOWN * GRAVITY * tau).length()
+			rad.append(clampf(sqrt(pd.vol * float(FPS) / (PI * maxf(sp, 0.05))), STREAM_R.x, STREAM_R.y))
 		if pts.size() >= 2:
-			out.append({"pts": pts, "rad": rad, "color": (run[0] as Dictionary)["color"]})
+			out.append({"pts": pts, "rad": rad, "color": (run[0] as Parcel).color})
 	return out
 
 
@@ -4973,18 +5023,18 @@ func pose_of(wi: int, t: float) -> Variant:
 
 ## Loose work [param wi]'s pose as it was built (the table's space).
 func loose_built(wi: int) -> Transform3D:
-	return (loose[int(_loose_of[wi])] as Dictionary)["built"]
+	return loose[int(_loose_of[wi])].built
 
 
 ## Whether loose work [param wi] is a sheet that bends ([method Particles.make_soft]).
 func bends(wi: int) -> bool:
-	return _loose_of.has(wi) and bool((loose[int(_loose_of[wi])] as Dictionary)["soft"])
+	return _loose_of.has(wi) and bool(loose[int(_loose_of[wi])].soft)
 
 
 ## Sheet [param wi]'s points as it was built (the table's space), what its bend is told by ([SheetBend]). Made once, as the bake
 ## is begun.
 func sheet_points(wi: int) -> PackedVector3Array:
-	return (loose[int(_loose_of[wi])] as Dictionary)["spheres"]
+	return loose[int(_loose_of[wi])].spheres
 
 
 ## How sheet [param wi] is bent at [param t]: each of its points off where it would be in its own shape (from as it was built,
@@ -4993,9 +5043,9 @@ func bend_of(wi: int, t: float) -> Variant:
 	var f: Variant = frame_at(t)
 	if f == null:
 		return null
-	var L: Dictionary = loose[int(_loose_of[wi])]
-	var at := int(L["bo_at"])
-	return ((f as Dictionary)["bo"] as PackedVector3Array).slice(at, at + (L["spheres"] as PackedVector3Array).size())
+	var L := loose[int(_loose_of[wi])]
+	var at := int(L.bo_at)
+	return ((f as Dictionary)["bo"] as PackedVector3Array).slice(at, at + (L.spheres as PackedVector3Array).size())
 
 
 ## Body [param bi]'s place among frame [param fr]'s bodies (its `wk`, the bodies woken by then), or -1: dormant then, where it
@@ -5068,16 +5118,16 @@ func liquid_volume(wi: int, t: float) -> float:
 	# ...the liquid each work is, found once (asked of every part every frame a live show draws)
 	if _liquid_of_work.is_empty() and not liquids.is_empty():
 		for li in liquids.size():
-			var w := int((liquids[li] as Dictionary)["wi"])
+			var w := int(liquids[li].wi)
 			if w >= 0 and not _liquid_of_work.has(w):
 				_liquid_of_work[w] = li
 		_liquid_of_work[-2] = -1
 	var li := int(_liquid_of_work.get(wi, -1))
-	if li < 0 or ((liquids[li] as Dictionary)["nodes"] as Array).is_empty():
+	if li < 0 or (liquids[li].nodes as Array).is_empty():
 		return -1.0
 	var f: Variant = frame_at(t)
 	if f == null:
-		return float((liquids[li] as Dictionary)["v0"])
+		return float(liquids[li].v0)
 	return float(((f as Dictionary)["liq"] as PackedFloat32Array)[li * 16])
 
 
@@ -5222,15 +5272,15 @@ func _draw_liquids(f: Dictionary, t: float) -> void:
 
 ## Liquid [param li] as a frame draws it, made again when the liquid is another.
 func _liquid_view(li: int) -> LiquidView:
-	var L: Dictionary = liquids[li]
+	var L := liquids[li]
 	var lv: LiquidView = _liq_views[li] if li < _liq_views.size() else null
 	if lv == null or not is_same(lv.L, L):
 		lv = LiquidView.new()
 		lv.L = L
-		lv.nodes = L["nodes"]
-		lv.made = bool(L["made"])
-		lv.waves = L["waves"]
-		lv.wi = int(L["wi"])
+		lv.nodes = L.nodes
+		lv.made = bool(L.made)
+		lv.waves = L.waves
+		lv.wi = int(L.wi)
 		var ch := "w%d:boil" % lv.wi
 		lv.boil_ch = ch
 		# (...holding the work weakly: a view kept here never holds the work, which holds this)
@@ -5250,7 +5300,7 @@ func _wave_texture(li: int, bytes: Variant) -> Variant:
 	var was: Array = _wave_tex.get(li, [])
 	if not was.is_empty() and is_same(was[1], bytes):
 		return was[0]
-	var W: SurfaceWaves = (liquids[li] as Dictionary)["waves"]
+	var W: SurfaceWaves = liquids[li].waves
 	var img := Image.create_from_data(W.n, W.n, false, Image.FORMAT_R8, bytes)
 	var tex: ImageTexture = was[0] if not was.is_empty() else null
 	if tex != null:
@@ -5263,24 +5313,24 @@ func _wave_texture(li: int, bytes: Variant) -> Variant:
 
 ## The inside of empty vessel [param li], made as a liquid is first poured or dipped into it.
 func _make_inside_node(li: int) -> void:
-	var L: Dictionary = liquids[li]
-	var holder: Node3D = L["holder"]
+	var L := liquids[li]
+	var holder: Node3D = L.holder
 	var mesh := MeshInstance3D.new()
 	holder.add_child(mesh)
-	mesh.transform = L["xform"]
+	mesh.transform = L.xform
 	# ...placed by the work's copy of its solid ([member Work._solids_ref]): this is the app's thread,
 	# and the bake's own solid takes keys as what it meets is found
-	var sd: Dictionary = work._solids_ref[int(L["solid"])] if int(L["solid"]) < work._solids_ref.size() \
-		else solids[int(L["solid"])]
-	mesh.mesh = _inside_mesh(L["vessel"], mesh, sd)
-	var mat := Props.material(Props.sanitize_material({"kind": "liquid", "color": "#" + (L["color"] as Color).to_html(false)},
+	var sd: Solid = work._solids_ref[int(L.solid)] if int(L.solid) < work._solids_ref.size() \
+		else solids[int(L.solid)]
+	mesh.mesh = _inside_mesh(L.vessel, mesh, sd)
+	var mat := Props.material(Props.sanitize_material({"kind": "liquid", "color": "#" + (L.color as Color).to_html(false)},
 		"#5060a0"), {}, 10.0, 5.0, li)
 	PropLiquids.shader(mat)
-	_cavity_uniforms(mat, L["vessel"], mesh, sd)
+	_cavity_uniforms(mat, L.vessel, mesh, sd)
 	mesh.material_override = mat
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	(L["nodes"] as Array).append(mesh)
-	(L["mats"] as Array).append(mat)
+	(L.nodes as Array).append(mesh)
+	(L.mats as Array).append(mat)
 
 
 ## The streams of frame [param f], each a tube through its parcels.
@@ -5405,7 +5455,7 @@ func _draw_pieces(f: Dictionary) -> void:
 ## A PIECE of loose thing [param li], kept behind [param planes] (its own space): its meshes cut, each cut faced
 ## ([MeshCut]) - its words too, if it was written on.
 func _piece_node(li: int, planes: Array) -> Node3D:
-	var wn: Node3D = (work.works[_loose_wi[li]] as Dictionary)["node"]
+	var wn: Node3D = work.works[_loose_wi[li]].node
 	var holder := Node3D.new()
 	holder.name = "piece"
 	_root.add_child(holder)
@@ -5478,20 +5528,20 @@ func _make_drops() -> void:
 func contents_of(ti: int) -> PackedStringArray:
 	var out := PackedStringArray()
 	for li in liquids.size():
-		var L: Dictionary = liquids[li]
-		if int(L["thing"]) != ti:
+		var L := liquids[li]
+		if int(L.thing) != ti:
 			continue
-		if bool(L["made"]):
-			out.append(Rules.say(WORDS + "liquid", {"name": String(L["name"]), "ml": "%.0f" % (float(L["v0"]) * 1e6),
-				"full": "%.0f" % (float(L["full_v"]) * 1e6)}))
+		if bool(L.made):
+			out.append(Rules.say(WORDS + "liquid", {"name": String(L.name), "ml": "%.0f" % (float(L.v0) * 1e6),
+				"full": "%.0f" % (float(L.full_v) * 1e6)}))
 	for g: Variant in grains:
 		if int((g as Dictionary)["thing"]) == ti:
 			out.append(Rules.say(WORDS + "grains", {"name": String((g as Dictionary)["name"]),
 				"n": ((g as Dictionary)["ids"] as PackedInt32Array).size(), "inside": int((g as Dictionary)["solid"]) >= 0}))
 	var names := PackedStringArray()
-	for l: Variant in loose:
-		if int((l as Dictionary)["thing"]) == ti:
-			names.append(String((l as Dictionary)["name"]))
+	for l in loose:
+		if int(l.thing) == ti:
+			names.append(String(l.name))
 	if not names.is_empty():
 		out.append(Rules.say(WORDS + "loose", {"names": ", ".join(names)}))
 	return out
@@ -5515,15 +5565,15 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 			out.append(said)
 	# Liquids: what left, and where it went
 	for li in liquids.size():
-		var L: Dictionary = liquids[li]
+		var L := liquids[li]
 		var left := 0.0
 		var went := {}
-		for p: Variant in parcels:
-			var pd: Dictionary = p
-			if int(pd["from"]) != li or float(pd["t0"]) < t0 or float(pd["t0"]) > t1:
+		for p: Parcel in parcels:
+			var pd: Parcel = p
+			if int(pd.from) != li or pd.t0 < t0 or pd.t0 > t1:
 				continue
-			left += float(pd["vol"])
-			went[int(pd["into"])] = float(went.get(int(pd["into"]), 0.0)) + float(pd["vol"])
+			left += pd.vol
+			went[int(pd.into)] = float(went.get(int(pd.into), 0.0)) + pd.vol
 		var name := _liquid_label(li)
 		if left > 1e-8:
 			var bits := PackedStringArray()
@@ -5539,7 +5589,7 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 			if tip > deg_to_rad(25.0) and float(((f0 as Dictionary)["liq"] as PackedFloat32Array)[li * 16]) > 1e-8:
 				var need := _tip_needed(li, float(((f0 as Dictionary)["liq"] as PackedFloat32Array)[li * 16]))
 				var sealed := false
-				for pj: Variant in L["plugs"]:
+				for pj: Variant in L.plugs:
 					sealed = true
 				out.append(Rules.say(WORDS + "not_poured", {"name": name, "degrees": "%.0f" % rad_to_deg(tip),
 					"stoppered": sealed and need < 180.0, "past": "%.0f" % rad_to_deg(need) if need < PI else ""}))
@@ -5579,12 +5629,12 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 				"moved": moved + gone, "went": ", ".join(bits)}))
 	# Loose things: where each is now, and whether it broke
 	for li in loose.size():
-		var L: Dictionary = loose[li]
+		var L := loose[li]
 		var bp0: PackedVector3Array = (f0 as Dictionary)["bp"]
 		var bp1: PackedVector3Array = (f1 as Dictionary)["bp"]
 		# ...where its middle is, never its node's origin: a heap's copy has it where the heap was built,
 		# centimeters off and swung wherever the thing turns
-		var mid: Vector3 = (((work.works[int(L["wi"])] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB).get_center()
+		var mid: Vector3 = (work.works[int(L.wi)].w.box as AABB).get_center()
 		var p0 := Transform3D(Basis(bp0[li * 4], bp0[li * 4 + 1], bp0[li * 4 + 2]), bp0[li * 4 + 3]) * mid
 		var p1 := Transform3D(Basis(bp1[li * 4], bp1[li * 4 + 1], bp1[li * 4 + 2]), bp1[li * 4 + 3]) * mid
 		var broke := ((f1 as Dictionary)["bi"] as PackedByteArray)[li] == 0 \
@@ -5615,7 +5665,7 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 			var bits := PackedStringArray()
 			for w: Variant in lie:
 				bits.append("%d %s" % [int(lie[w]), w])
-			out.append(Rules.say(WORDS + "cut", {"name": String(L["name"]), "n": cut1, "lie": ", ".join(bits)}))
+			out.append(Rules.say(WORDS + "cut", {"name": String(L.name), "n": cut1, "lie": ", ".join(bits)}))
 			continue
 		# ...broken, where its pieces are: the body it was is left where it broke
 		if ((f1 as Dictionary)["bi"] as PackedByteArray)[li] == 0:
@@ -5635,15 +5685,15 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 				var bits := PackedStringArray()
 				for w: Variant in lie_p:
 					bits.append("%d %s" % [int(lie_p[w]), w])
-				out.append(Rules.say(WORDS + "broken", {"name": String(L["name"]), "now": broke, "n": pieces, "fine": fine,
+				out.append(Rules.say(WORDS + "broken", {"name": String(L.name), "now": broke, "n": pieces, "fine": fine,
 					"lie": ", ".join(bits)}))
 			continue
 		if p0.distance_to(p1) > 0.01:
-			out.append(Rules.say(WORDS + "now", {"name": String(L["name"]), "where": _where(p1)}))
+			out.append(Rules.say(WORDS + "now", {"name": String(L.name), "where": _where(p1)}))
 	# Parts a hand let go: where each came to rest, against where its act left it
 	for bi in rigid.bodies.size():
-		var b: Dictionary = rigid.bodies[bi]
-		var wi := int(b["wi"])
+		var b := rigid.bodies[bi]
+		var wi := int(b.wi)
 		var ch := _ch_of(wi)
 		var end := -INF
 		for e: Variant in twin._chan.get(ch, []):
@@ -5656,12 +5706,12 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 		var now: Variant = pose_of(wi, t1 + REPORT_AFTER)
 		if now == null:
 			continue
-		var mid: Vector3 = (work._rest[ch] as Transform3D).affine_inverse() * (b["c0"] as Vector3)
+		var mid: Vector3 = (work._rest[ch] as Transform3D).affine_inverse() * (b.c0 as Vector3)
 		var meant: Transform3D = twin.value(ch, end - 1e-4)
 		var off := (meant * mid).distance_to((now as Transform3D) * mid)
 		# ...against what holds it: one that rides what it rests in went where that went (a cork put back in its jar's neck, the
 		# jar then carried home with it)
-		var hs := int(b["host"])
+		var hs := int(b.host)
 		if hs >= 0 and hs < solids.size():
 			var h_end := _solid_at(solids[hs], end)
 			var h_now := _solid_at(solids[hs], t1 + REPORT_AFTER)
@@ -5670,8 +5720,8 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 		if off > LET_GO_OFF:
 			# ...left standing in a vessel, it leans there: the hand let it go on purpose ([method _held_aloft]), and nothing is
 			# to fix
-			var in_vessel := _inside_of((now as Transform3D) * mid, _vessel_of.get(int((b["solids"] as PackedInt32Array)[0]), -1)
-				if not (b["solids"] as PackedInt32Array).is_empty() else -1)
+			var in_vessel := _inside_of((now as Transform3D) * mid, _vessel_of.get(int((b.solids as PackedInt32Array)[0]), -1)
+				if not (b.solids as PackedInt32Array).is_empty() else -1)
 			if in_vessel >= 0:
 				out.append(Rules.say(WORDS + "leans", {"name": _body_label(bi), "in": _liquid_label(in_vessel),
 					"cm": "%.1f" % (off * 100.0)}))
@@ -5733,18 +5783,18 @@ func _pour_said(pr: Dictionary, t0: float, t1: float, f0: Variant, f1: Variant) 
 	# ...Its liquid: each parcel that left it, by where it went
 	var ml_hit := 0.0
 	var ml_missed := {}
-	for p: Variant in parcels:
-		var pd: Dictionary = p
-		if float(pd["t0"]) < t0 or float(pd["t0"]) > t1 or int(pd["from"]) < 0 \
-			or not from.has(int((liquids[int(pd["from"])] as Dictionary)["solid"])):
+	for p: Parcel in parcels:
+		var pd: Parcel = p
+		if pd.t0 < t0 or pd.t0 > t1 or int(pd.from) < 0 \
+			or not from.has(int(liquids[int(pd.from)].solid)):
 			continue
-		var into := int(pd["into"])
+		var into := int(pd.into)
 		if targets.has(into):
-			ml_hit += float(pd["vol"])
+			ml_hit += pd.vol
 		else:
 			var w := Rules.say(WORDS + "missed_into", {"into": _liquid_label(into)}) if into >= 0 \
 				else Rules.say(WORDS + ("missed_spilled" if into == -1 else "missed_falling"))
-			ml_missed[w] = float(ml_missed.get(w, 0.0)) + float(pd["vol"])
+			ml_missed[w] = float(ml_missed.get(w, 0.0)) + pd.vol
 	# ...what is loose in it or on it (grains, pieces, loose things): each that lay in its inside or on it
 	# as the act began - within its box and a few centimeters over it (a stone taller than a shallow dish
 	# stands out of its inside) - and is out of it now, by where it is
@@ -5760,13 +5810,13 @@ func _pour_said(pr: Dictionary, t0: float, t1: float, f0: Variant, f1: Variant) 
 		if i >= a0.size() or i >= a1.size() or a0[i] != 1:
 			continue
 		var was := _inside_liquid(x0[i])
-		if not ((was >= 0 and from.has(int((liquids[was] as Dictionary)["solid"]))) or on0.has_point(x0[i])):
+		if not ((was >= 0 and from.has(int(liquids[was].solid))) or on0.has_point(x0[i])):
 			continue
 		if a1[i] != 1:
 			n_hit += 1 if targets.has(was) else 0
 			continue
 		var now := _inside_liquid(x1[i])
-		if (now >= 0 and from.has(int((liquids[now] as Dictionary)["solid"]))) or on1.has_point(x1[i]):
+		if (now >= 0 and from.has(int(liquids[now].solid))) or on1.has_point(x1[i]):
 			continue
 		if targets.has(now):
 			n_hit += 1
@@ -5801,8 +5851,8 @@ func _mover_box(from: PackedInt32Array, t: float) -> AABB:
 	var box := AABB()
 	var any := false
 	for si in from:
-		var sd: Dictionary = solids[si]
-		var b := _solid_at(sd, t) * (sd["box"] as AABB)
+		var sd := solids[si]
+		var b := _solid_at(sd, t) * (sd.box as AABB)
 		box = b if not any else box.merge(b)
 		any = true
 	if not any:
@@ -5824,8 +5874,8 @@ static func _sum(d: Dictionary) -> float:
 func solids_of_mover(ti: int, wi: int) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	for si in solids.size():
-		var sd: Dictionary = solids[si]
-		if (ti >= 0 and int(sd["thing"]) == ti) or (wi >= 0 and work._within(int(sd["wi"]), wi) == 1):
+		var sd := solids[si]
+		if (ti >= 0 and int(sd.thing) == ti) or (wi >= 0 and work._within(int(sd.wi), wi) == 1):
 			out.append(si)
 	return out
 
@@ -5839,19 +5889,19 @@ func _targets_of(into: String) -> Array:
 	var out: Array = []
 	var of_thing: Array = []
 	for li in liquids.size():
-		var L: Dictionary = liquids[li]
-		var sd: Dictionary = solids[int(L["solid"])]
-		var thing := String((work.things[int(L["thing"])] as Dictionary)["name"]).to_lower()
-		var holder := work._part_label(int(sd["wi"])).to_lower() if int(sd["wi"]) >= 0 else ""
-		var holder_name := String((work.works[int(sd["wi"])] as Dictionary)["name"]).to_lower() if int(sd["wi"]) >= 0 else ""
-		if String(L["name"]).to_lower() == part or (not holder.is_empty() and (holder == part or holder_name == part)):
+		var L := liquids[li]
+		var sd := solids[int(L.solid)]
+		var thing := String(work.things[int(L.thing)].name).to_lower()
+		var holder := work._part_label(int(sd.wi)).to_lower() if int(sd.wi) >= 0 else ""
+		var holder_name := String(work.works[int(sd.wi)].name).to_lower() if int(sd.wi) >= 0 else ""
+		if String(L.name).to_lower() == part or (not holder.is_empty() and (holder == part or holder_name == part)):
 			out.append(li)
 		elif thing == name or (name.contains("/") and thing == name.get_slice("/", 0)):
 			of_thing.append(li)
 	if out.is_empty() and not of_thing.is_empty():
 		# ...a thing named whole: the insides that hold a liquid as built (a pot, never its brazier's pan), else all of them
 		for li: Variant in of_thing:
-			if float((liquids[int(li)] as Dictionary).get("v0", 0.0)) > 1e-9:
+			if float(liquids[int(li)].v0) > 1e-9:
 				out.append(li)
 		if out.is_empty():
 			out = of_thing
@@ -5860,11 +5910,11 @@ func _targets_of(into: String) -> Array:
 
 ## Rigid body [param bi] as the puppeteer knows it: a whole thing, or a thing's part.
 func _body_label(bi: int) -> String:
-	var wi := int((rigid.bodies[bi] as Dictionary)["wi"])
+	var wi := int(rigid.bodies[bi].wi)
 	if wi < 0:
-		return String((work.things[-1 - wi] as Dictionary)["name"])
+		return String(work.things[-1 - wi].name)
 	return "%s's %s" \
-		% [String((work.things[int((work.works[wi] as Dictionary)["thing"])] as Dictionary)["name"]), work._part_label(wi)]
+		% [String(work.things[int(work.works[wi].thing)].name), work._part_label(wi)]
 
 
 ## Solid [param si] as the puppeteer knows it - or the table's top, or the loose things under a body.
@@ -5874,20 +5924,20 @@ func _solid_label(si: int) -> String:
 	if si < 0 or si >= solids.size():
 		return Rules.say(WORDS + "table_top")
 	# ...named from the work's copy, which any thread may read ([member Work._solids_ref])
-	var sd: Dictionary = work._solids_ref[si] if si < work._solids_ref.size() else solids[si]
-	var thing := String((work.things[int(sd["thing"])] as Dictionary)["name"])
-	return thing if int(sd["wi"]) < 0 else "%s's %s" % [thing, work._part_label(int(sd["wi"]))]
+	var sd: Solid = work._solids_ref[si] if si < work._solids_ref.size() else solids[si]
+	var thing := String(work.things[int(sd.thing)].name)
+	return thing if int(sd.wi) < 0 else "%s's %s" % [thing, work._part_label(int(sd.wi))]
 
 
 ## Liquid [param li] as the puppeteer knows it: its own name and the part that holds it ("the copper
 ## cauldron's brew"), or, an inside with no liquid of its name, the part whose inside it is - a thing may
 ## hold two (a cauldron and its brazier's pan), and named by the thing alone they read alike.
 func _liquid_label(li: int) -> String:
-	var L: Dictionary = liquids[li]
-	var thing := String((work.things[int(L["thing"])] as Dictionary)["name"])
-	var nm := String(L["name"])
+	var L := liquids[li]
+	var thing := String(work.things[int(L.thing)].name)
+	var nm := String(L.name)
 	if nm.is_empty():
-		return Rules.say(WORDS + "inside_of", {"solid": _solid_label(int(L["solid"]))})
+		return Rules.say(WORDS + "inside_of", {"solid": _solid_label(int(L.solid))})
 	return "%s's %s" % [thing, nm]
 
 
@@ -5897,10 +5947,10 @@ func _liquid_label(li: int) -> String:
 func _where(p: Vector3, skip := PackedInt32Array()) -> String:
 	var li := _inside_liquid(p, skip)
 	if li >= 0:
-		var S: Dictionary = _liq[li]
-		var under := float(S["v"]) > 1e-9 and (p - (S.get("c", p) as Vector3)).dot(S.get("n", Vector3.UP) as Vector3) < 0.0
+		var S := _liq[li]
+		var under := S.v > 1e-9 and (p - S.c).dot(S.n) < 0.0
 		return Rules.say(WORDS + "in_liquid", {"liquid": _liquid_label(li)}) if under \
-			else Rules.say(WORDS + "in_inside", {"solid": _solid_label(int((liquids[li] as Dictionary)["solid"]))})
+			else Rules.say(WORDS + "in_inside", {"solid": _solid_label(int(liquids[li].solid))})
 	var si := _solid_under(p, skip)
 	if si >= 0:
 		return Rules.say(WORDS + "on_solid", {"solid": _solid_label(si)})
@@ -5910,14 +5960,14 @@ func _where(p: Vector3, skip := PackedInt32Array()) -> String:
 ## Where rigid body [param bi] lies, posed [param now] (its node's pose): in the inside its middle is in,
 ## else on what is under its lowest point - never in or on itself (a mortar's middle is in its own inside).
 func _body_where(bi: int, now: Transform3D) -> String:
-	var b: Dictionary = rigid.bodies[bi]
-	var motion := now * _rest_of(int(b["wi"])).affine_inverse()
-	var own: PackedInt32Array = b["solids"]
-	var mid := motion * (b["c0"] as Vector3)
+	var b := rigid.bodies[bi]
+	var motion := now * _rest_of(int(b.wi)).affine_inverse()
+	var own: PackedInt32Array = b.solids
+	var mid := motion * (b.c0 as Vector3)
 	if _inside_liquid(mid, own) >= 0:
 		return _where(mid, own)
 	var low := Vector3(0.0, INF, 0.0)
-	for q in (b["pts"] as PackedVector3Array):
+	for q in (b.pts as PackedVector3Array):
 		var w := motion * q
 		if w.y < low.y:
 			low = w
@@ -5929,12 +5979,12 @@ func _inside_liquid(p: Vector3, skip := PackedInt32Array()) -> int:
 	var best := -1
 	var least := INF
 	for li in liquids.size():
-		var L: Dictionary = liquids[li]
-		if skip.has(int(L["solid"])):
+		var L := liquids[li]
+		if skip.has(int(L.solid)):
 			continue
-		var sd: Dictionary = solids[int(L["solid"])]
-		if (L["vessel"] as Vessel).contains((sd["inv"] as Transform3D) * p) and float(L["full_v"]) < least:
-			least = float(L["full_v"])
+		var sd := solids[int(L.solid)]
+		if (L.vessel as Vessel).contains((sd.inv as Transform3D) * p) and float(L.full_v) < least:
+			least = float(L.full_v)
 			best = li
 	return best
 
@@ -5947,10 +5997,10 @@ func _solid_under(p: Vector3, skip := PackedInt32Array()) -> int:
 	while d <= minf(LOOK_DOWN, maxf(p.y, 0.0)):
 		var q := p - Vector3(0.0, d, 0.0)
 		for si in solids.size():
-			var sd: Dictionary = solids[si]
-			if skip.has(si) or not bool(sd.get("on", true)) or not (sd["wbox"] as AABB).grow(0.003).has_point(q):
+			var sd := solids[si]
+			if skip.has(si) or not bool(sd.on) or not (sd.wbox as AABB).grow(0.003).has_point(q):
 				continue
-			if (sd["field"] as ShapeField).sample((sd["inv"] as Transform3D) * q).x < 0.003:
+			if (sd.field as ShapeField).sample((sd.inv as Transform3D) * q).x < 0.003:
 				return si
 		d += step
 	return -1
@@ -5958,7 +6008,7 @@ func _solid_under(p: Vector3, skip := PackedInt32Array()) -> int:
 
 ## The most liquid [param li]'s vessel is tipped between [param t0] and [param t1] (radians from upright).
 func _most_tip(li: int, t0: float, t1: float) -> float:
-	var sd: Dictionary = solids[int((liquids[li] as Dictionary)["solid"])]
+	var sd := solids[int(liquids[li].solid)]
 	var most := 0.0
 	for k in 25:
 		var t := lerpf(t0, t1, float(k) / 24.0)
@@ -5968,21 +6018,21 @@ func _most_tip(li: int, t0: float, t1: float) -> float:
 
 ## Solid [param sd] at show time [param t] as baked: a rigid body's from the frame then - the twin has a
 ## body only where the bake is now - anything else where the twin has it then.
-func _solid_at(sd: Dictionary, t: float) -> Transform3D:
-	if sd.has("body"):
-		var key := int((rigid.bodies[int(sd["body"])] as Dictionary)["wi"])
+func _solid_at(sd: Solid, t: float) -> Transform3D:
+	if (sd.body >= 0):
+		var key := int(rigid.bodies[int(sd.body)].wi)
 		var pose: Variant = pose_of(key, t)
 		if pose != null:
-			return (pose as Transform3D) * _rest_of(key).affine_inverse() * (sd["rest"] as Transform3D)
-	return _pose_owner(sd, t) * (sd["local"] as Transform3D)
+			return (pose as Transform3D) * _rest_of(key).affine_inverse() * (sd.rest as Transform3D)
+	return _pose_owner(sd, t) * (sd.local as Transform3D)
 
 
 ## How far liquid [param li]'s vessel must be tipped before [param v] cubic meters of it reach its rim (radians; PI or more:
 ## never).
 func _tip_needed(li: int, v: float) -> float:
-	var L: Dictionary = liquids[li]
-	var vs: Vessel = L["vessel"]
-	var share := v / maxf(float(L["full_v"]), 1e-12)
+	var L := liquids[li]
+	var vs: Vessel = L.vessel
+	var share := v / maxf(float(L.full_v), 1e-12)
 	for k in 91:
 		var th := PI * float(k) / 90.0
 		var up := Vector3(sin(th), cos(th), 0.0)
@@ -6006,24 +6056,21 @@ func clear() -> void:
 
 ## What goes wrong in act [param act]'s moves, as the physics has it ([method Work.check]): a sprinkle falling far from what holds
 ## it, and a thing left in the air.
-func work_said_moves(act: Dictionary, t0: float, t1: float) -> PackedStringArray:
+func work_said_moves(act: Act, t0: float, t1: float) -> PackedStringArray:
 	var out := _sprinkles_said(act, t0, t1)
 	out.append_array(_aloft_said(act))
 	return out
 
 
 ## What came of act [param act]: what the physics did over its stretch, each pour judged by where what it poured went.
-func work_said_after(act: Dictionary, t0: float, t1: float) -> PackedStringArray:
+func work_said_after(act: Act, t0: float, t1: float) -> PackedStringArray:
 	var w := work
 	var pours: Array = []
-	for tr: Variant in act["tracks"]:
-		var td: Dictionary = tr
-		if String(td.get("law", "")) != "pour" or not (td.has("_ti") or td.has("_wi")):
+	for tr in act.tracks:
+		if tr.law != "pour" or not (tr.ti >= 0 or tr.wi >= 0):
 			continue
-		pours.append({"label": String((w.things[int(td["_ti"])] as Dictionary)["name"]) if td.has("_ti")
-			else w._part_label(int(td["_wi"])),
-			"from": solids_of_mover(int(td.get("_ti", -1)), int(td.get("_wi", -1))),
-				"into": String(td.get("into", ""))})
+		pours.append({"label": String(w.things[tr.ti].name) if tr.ti >= 0 else w._part_label(tr.wi),
+			"from": solids_of_mover(tr.ti, tr.wi), "into": tr.into})
 	return report(t0, t1, pours)
 
 
@@ -6033,29 +6080,28 @@ func work_said_after(act: Dictionary, t0: float, t1: float) -> PackedStringArray
 ## follows at once ([constant HOLD_MOST]), and a live reading places a move only when its
 ## words come, so it is set down where it is first. A rehearsal plays the acts back to back and never
 ## shows it.
-func _aloft_said(act: Dictionary) -> PackedStringArray:
+func _aloft_said(act: Act) -> PackedStringArray:
 	var out := PackedStringArray()
 	var last := {}
-	for tr: Variant in act["tracks"]:
-		var ch := String((tr as Dictionary).get("_ch", ""))
-		if ch.ends_with(":pose"):
-			last[ch] = tr
+	for tr in act.tracks:
+		if tr.poses():
+			last[tr.ch] = tr
 	for ch: Variant in last:
-		var tr: Dictionary = last[ch]
-		if bool(tr.get("down", false)):
+		var tr: ActTrack = last[ch]
+		if tr.down:
 			continue
 		var e: Dictionary = {}
 		for x: Variant in work._chan.get(ch, []):
-			if String((x as Dictionary).get("act", "")) == String(act["name"]) and (x as Dictionary)["track"] == tr:
+			if String((x as Dictionary).get("act", "")) == act.name and _same_track((x as Dictionary)["track"], tr):
 				e = x
 		if e.is_empty() or not (e.get("end") is Transform3D):
 			continue
 		var end: Transform3D = e["end"]
 		var T := float(e["s1"])
-		var ti := int(tr.get("_ti", -1))
-		var wi := int(tr.get("_wi", -1))
-		var box: AABB = (work.things[ti] as Dictionary)["box"] if ti >= 0 \
-			else (((work.works[wi] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB) if wi >= 0 else AABB()
+		var ti := tr.ti
+		var wi := tr.wi
+		var box: AABB = work.things[ti].box if ti >= 0 \
+			else (work.works[wi].w.box as AABB) if wi >= 0 else AABB()
 		if box.size == Vector3.ZERO:
 			continue
 		var pl := work._probes_of(end, box)
@@ -6075,42 +6121,41 @@ func _aloft_said(act: Dictionary) -> PackedStringArray:
 ## Each sprinkle of [param act] (run [param t0] to [param t1]) naming a thing the act moves, falling
 ## further than [constant PINCH_NEAR] from it at the middle of its stretch: where it falls from, and how
 ## far off.
-func _sprinkles_said(act: Dictionary, t0: float, t1: float) -> PackedStringArray:
+func _sprinkles_said(act: Act, t0: float, t1: float) -> PackedStringArray:
 	var out := PackedStringArray()
-	for tr: Variant in act["tracks"]:
-		var d: Dictionary = tr
-		if String(d["law"]) != "sprinkle" or String(d.get("thing", "")).is_empty():
+	for d in act.tracks:
+		if d.law != "sprinkle" or d.thing.is_empty():
 			continue
-		var ti := work._thing_named(String(d["thing"]))
+		var ti := work._thing_named(d.thing)
 		if ti < 0:
 			continue
-		var w := work._window(d)
+		var w := d.window()
 		var t := lerpf(t0, t1, (w.x + w.y) * 0.5)
 		# ...how far it falls from what the act moves of that thing, as it is then: the thing whole, or each moved part of it -
 		# each of its solids' own boxes, in its own space (the thing's box takes in what lay across it as built: a pestle over a
 		# mortar's mouth; and a field reads no further than its band)
-		var at := work.place_of(d.get("at", ""), work.place_of(String(d["thing"]) + ".top", Vector3.ZERO, t), t)
+		var at := work.place_of(d.at if d.has_at else "", work.place_of(d.thing + ".top", Vector3.ZERO, t), t)
 		var off := INF
 		var moved_any := false
-		for other: Variant in act["tracks"]:
-			var ch := String((other as Dictionary).get("_ch", ""))
-			if not ch.ends_with(":pose"):
+		for other in act.tracks:
+			var ch := other.ch
+			if not other.poses():
 				continue
-			var wi := int((other as Dictionary).get("_wi", -1))
+			var wi := other.wi
 			var moved: Transform3D
 			if ch == "t%d:pose" % ti:
 				moved = work._thing_world(ti, t) * work._world_rest_thing(ti).affine_inverse()
-			elif wi >= 0 and int((work.works[wi] as Dictionary)["thing"]) == ti:
+			elif wi >= 0 and int(work.works[wi].thing) == ti:
 				moved = work._work_world(wi, t) * (work._rest["w%d:pose" % wi] as Transform3D).affine_inverse()
 			else:
 				continue
 			moved_any = true
-			for sd: Variant in work._solids_ref:
-				var sdd: Dictionary = sd
-				if int(sdd["thing"]) != ti or (wi >= 0 and int(sdd["wi"]) != wi) or (wi < 0 and sdd.has("body")):
+			for sd in work._solids_ref:
+				var sdd := sd
+				if int(sdd.thing) != ti or (wi >= 0 and int(sdd.wi) != wi) or (wi < 0 and (sdd.body >= 0)):
 					continue
-				var q: Vector3 = (moved * (sdd["rest"] as Transform3D)).affine_inverse() * at
-				var b: AABB = sdd["box"]
+				var q: Vector3 = (moved * (sdd.rest as Transform3D)).affine_inverse() * at
+				var b: AABB = sdd.box
 				off = minf(off,
 					Vector3(maxf(maxf(b.position.x - q.x, q.x - b.end.x), 0.0),
 					maxf(maxf(b.position.y - q.y, q.y - b.end.y), 0.0),
@@ -6118,16 +6163,16 @@ func _sprinkles_said(act: Dictionary, t0: float, t1: float) -> PackedStringArray
 		if not moved_any or off == INF:
 			continue
 		if off > PINCH_NEAR:
-			out.append(Rules.say(WORDS + "sprinkle", {"material": String(d.get("material", "")),
+			out.append(Rules.say(WORDS + "sprinkle", {"material": d.material,
 				"x": "%.1f" % ((at.x - work.set_origin.x) * 100.0), "y": "%.1f" % (at.y * 100.0),
-				"z": "%.1f" % ((at.z - work.set_origin.z) * 100.0), "cm": "%.0f" % (off * 100.0), "thing": String(d["thing"])}))
+				"z": "%.1f" % ((at.z - work.set_origin.z) * 100.0), "cm": "%.0f" % (off * 100.0), "thing": d.thing}))
 	return out
 
 
 ## What the physics does to loose work [param wi], to the agents: a blade cuts it, a pressing tool breaks it.
 func work_part_said(wi: int) -> PackedStringArray:
 	var out := PackedStringArray()
-	if not bool(((work.works[wi] as Dictionary)["w"] as Dictionary).get("loose", false)):
+	if not work.works[wi].w.loose:
 		return out
 	if _cuttable(wi):
 		out.append(Rules.say(WORDS + "part_cut"))
@@ -6143,7 +6188,7 @@ func work_thing_said(ti: int) -> PackedStringArray:
 
 ## Whether work [param wi] is of a material a blade cuts ([constant CUTS]).
 func _cuttable(wi: int) -> bool:
-	var mats: Array = (work.works[wi] as Dictionary)["mats"]
+	var mats: Array = work.works[wi].mats
 	if mats.is_empty() or (mats[0] as ShaderMaterial).get_shader_parameter("kind") == null:
 		return false
 	var code := int((mats[0] as ShaderMaterial).get_shader_parameter("kind"))
@@ -6155,7 +6200,7 @@ func _cuttable(wi: int) -> bool:
 
 ## Whether loose work [param wi] is of matter that breaks under a pressing tool ([constant Props.MATERIALS]' `strength`).
 func _brittle(wi: int) -> bool:
-	var mats: Array = (work.works[wi] as Dictionary)["mats"]
+	var mats: Array = work.works[wi].mats
 	if mats.is_empty() or (mats[0] as ShaderMaterial).get_shader_parameter("kind") == null:
 		return false
 	var code := int((mats[0] as ShaderMaterial).get_shader_parameter("kind"))

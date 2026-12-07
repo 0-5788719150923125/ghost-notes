@@ -3,17 +3,15 @@ class_name NoteRewrite
 
 ## NoteRewrite - a note written once as a note keeps it now (next/small_core.md, "What a note stores"): each thing's values in
 ## the store, out of the maps a show reads them by ([constant Things.MAPS]), handed over as the cards hand them as a note opens;
-## its own facets only what differs, as their cards write them ([FacetCard]); stamped with the first defaults ([constant
-## FIRST]) and written by [FrontMatter], which drops each value they hold ([Defaults]). What it was is kept in its history first
-## ([NoteHistory]), to be put back from there.
+## its own facets only what differs, as their cards write them ([FacetCard]); stamped with the current defaults ([method
+## Defaults.current]) and written by [FrontMatter], which drops each value they hold ([Defaults]). What it was is kept in its
+## history first ([NoteHistory]), to be put back from there.
 ##
 ## `--rewrite-notes [path ...]` (main.gd): the notes named, else every note the notes list shows. A note already stamped, or with
 ## no `ghost:` block, is left as it is.
 ##
 ## Test: tests/app/note_rewrite_check.gd.
 
-## The snapshot every note made before defaults were pinned is stamped with: the code's defaults then.
-const FIRST := "205021c791110dc5"
 ## The blocks the store hands its maps from, in order.
 const ENVIRONMENT := "environment"
 const DESK := "parts/desk_look"
@@ -76,7 +74,7 @@ static func rewrite(path: String) -> String:
 
 
 ## [param ghost] (a note's `ghost:` block, read as written) as a note keeps it now: the store's maps handed to its things, its own
-## facets cleaned, stamped with [constant FIRST]. A copy.
+## facets cleaned, stamped with the current defaults ([method Defaults.current]). A copy.
 static func rewritten(ghost: Dictionary) -> Dictionary:
 	var out := ghost.duplicate(true)
 	var store := Things.new()
@@ -98,7 +96,7 @@ static func rewritten(ghost: Dictionary) -> Dictionary:
 	for key: String in ["bookends", "camera", "look"]:
 		if out.get(key) is Dictionary:
 			out[key] = _facet_block(key, out[key])
-	out[Defaults.KEY] = FIRST
+	out[Defaults.KEY] = Defaults.current()
 	return out
 
 
@@ -159,7 +157,7 @@ static func _facet_block(key: String, block: Dictionary) -> Dictionary:
 ## not reshape, read whole, is as it was read whole.
 static func _plays_unlike(was: Dictionary, now: Dictionary) -> String:
 	var a := was.duplicate(true)
-	a[Defaults.KEY] = FIRST
+	a[Defaults.KEY] = Defaults.current()
 	a = Defaults.filled(a)
 	var b := Defaults.filled(_as_kept(now))
 	for k: Variant in a:

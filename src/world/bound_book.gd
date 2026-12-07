@@ -741,7 +741,8 @@ static func place(b: Dictionary) -> Dictionary:
 		if nm.is_empty() or mi == null or faces.has(nm):
 			continue
 		var xf := frame * _chain(mi, root) * (fd.get("xform", Transform3D.IDENTITY) as Transform3D)
-		var size: Vector2 = (fd.get("part", {}) as Dictionary).get("size", Vector2.ZERO)
+		var part: PropPart = fd.get("part")
+		var size: Vector2 = part.size if part != null and part.size is Vector2 else Vector2.ZERO
 		faces[nm] = {"xf": xf, "size": Vector2(size.x * xf.basis.x.length(), size.y * xf.basis.y.length()) * 0.01, "node": mi}
 	return {"frame": frame, "fold": fold, "blocks": blocks, "boards": boards, "front": front, "back": frame * back,
 		"spine": named.get("spine"),

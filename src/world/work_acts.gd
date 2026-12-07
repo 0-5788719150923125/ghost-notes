@@ -159,8 +159,8 @@ func work_spot() -> Vector3:
 		return _spot
 	var feet: Array = []
 	for ti in work.things.size():
-		var th: Dictionary = work.things[ti]
-		var b: AABB = work._world_rest_thing(ti) * (th["box"] as AABB)
+		var th := work.things[ti]
+		var b: AABB = work._world_rest_thing(ti) * (th.box as AABB)
 		feet.append(Rect2(b.position.x, b.position.z, b.size.x, b.size.z))
 	_spot = format._plan.work_spot(format._top_o, feet)
 	return _spot
@@ -173,8 +173,8 @@ func work_spot() -> Vector3:
 func drawn_report(t: float) -> Array:
 	var out: Array = []
 	for wi: Variant in _first_drawn:
-		var wk: Dictionary = work.works[wi]
-		var x := work._world_of(wk["node"])
+		var wk := work.works[wi]
+		var x := work._world_of(wk.node)
 		var x0: Transform3D = _first_drawn[wi]
 		var d := x.origin.distance_to(x0.origin)
 		var turn := rad_to_deg(Quaternion(x0.basis.orthonormalized()).angle_to(Quaternion(x.basis.orthonormalized())))
@@ -184,8 +184,8 @@ func drawn_report(t: float) -> Array:
 		var acting := false
 		for e: Variant in work._chan.get(ch, []):
 			acting = acting or (float((e as Dictionary)["s0"]) <= t and float((e as Dictionary)["s1"]) >= t)
-		var r := {"part": String(wk["name"]), "thing": String((work.things[int(wk["thing"])] as Dictionary)["name"]),
-			"kind": String(wk["kind"]),
+		var r := {"part": String(wk.name), "thing": String(work.things[int(wk.thing)].name),
+			"kind": String(wk.kind),
 			"moved_cm": snappedf(d * 100.0, 0.1), "turned_deg": snappedf(turn, 0.1), "act_now": acting,
 				"outran": physics._outran(wi, t) if physics != null else false,
 			"planned": work._planned, "now": snappedf(t, 0.01)}
@@ -196,10 +196,10 @@ func drawn_report(t: float) -> Array:
 				# ...the body itself only where the bake runs on this thread: a live bake's own is being written as this reads it,
 				# and its frame says what a picture can - how far it was off its hand, and what held it back
 				if physics._sync:
-					var b: Dictionary = physics.rigid.bodies[bi]
-					var hs := int(b["host"])
-					var tc := int(b["touch"])
-					r["body"] = {"held": b["held"] != null, "asleep": bool(b["asleep"]), "host": physics._solid_label(hs) if hs
+					var b := physics.rigid.bodies[bi]
+					var hs := int(b.host)
+					var tc := int(b.touch)
+					r["body"] = {"held": b.held != null, "asleep": bool(b.asleep), "host": physics._solid_label(hs) if hs
 						>= 0 else str(hs),
 						"touch": physics._solid_label(tc) if tc >= 0 else str(tc)}
 				else:
@@ -324,7 +324,7 @@ func work_event_of(a: Dictionary) -> Variant:
 
 
 ## An act that paints: one hand paints one thing at a time, and a paint act is never hurried far ([constant WorkPaint.LEAST]).
-func work_hand_alone(a: Dictionary) -> bool:
+func work_hand_alone(a: Act) -> bool:
 	return WorkPaint._paints(a)
 
 
@@ -377,7 +377,7 @@ func work_tick_after(t: float) -> void:
 	work._tick_shades()
 	if _first_drawn.is_empty():
 		for wi in work.works.size():
-			_first_drawn[wi] = work._world_of((work.works[wi] as Dictionary)["node"])
+			_first_drawn[wi] = work._world_of(work.works[wi].node)
 
 
 ## The work heard as the show plays ([WorkSounds]).

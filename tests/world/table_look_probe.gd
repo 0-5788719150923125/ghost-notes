@@ -256,7 +256,7 @@ func _run() -> void:
 					(sn as Light3D).set(key, _sun[key])
 			for k: Variant in _dark_lamps:
 				if rig != null and int(k) >= 0 and int(k) < (rig.lamps as Array).size():
-					(((rig.lamps as Array)[int(k)] as Dictionary)["light"] as Light3D).light_energy = 0.0
+					(rig.lamps[int(k)].light as Light3D).light_energy = 0.0
 				elif rig != null and int(k) == -1:
 					for sn: Variant in rig.suns:
 						(sn as Light3D).light_energy = 0.0
@@ -287,12 +287,12 @@ func _run() -> void:
 			var rig: Variant = tm._light_part._rig
 			if rig != null:
 				for li in (rig.lamps as Array).size():
-					var lm: Dictionary = (rig.lamps as Array)[li]
-					var ll: Light3D = lm["light"]
+					var lm: Lights.RigLamp = rig.lamps[li]
+					var ll: Light3D = lm.light
 					print("table_look_probe: set dresser's lamp %d \"%s\" at (%.3f, %.3f, %.3f) energy %.3f%s" % [li,
-						String((lm["spec"] as Dictionary).get("name", "")), ll.global_position.x, ll.global_position.y,
+						String(lm.spec.get("name", "")), ll.global_position.x, ll.global_position.y,
 							ll.global_position.z,
-						ll.light_energy, " (moved out of the shot)" if bool(lm.get("moved", false)) else ""])
+						ll.light_energy, " (moved out of the shot)" if lm.moved else ""])
 		if want == _times[0] and _looks:
 			_print_looks(cp)
 		if want == _times[0] and _events:
@@ -302,7 +302,7 @@ func _run() -> void:
 				print("table_look_probe: slots ", cp.get("_slots"))
 			for r: Variant in tp._work.runs:
 				print("table_look_probe: act %s %.1f - %.1f"
-					% [String((tp._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]), float(r["t0"]),
+					% [tp._work.acts[int((r as Dictionary)["i"])].name, float(r["t0"]),
 					float(r["t1"])])
 		if want == _times[0]:
 			var tmed := tp

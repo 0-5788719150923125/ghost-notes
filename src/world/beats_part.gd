@@ -40,7 +40,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 		return
 	# What is playing is begun: the plan in force had it under way, and seen
 	for r: Variant in work.runs:
-		var nm := String((acts[int((r as Dictionary)["i"])] as Dictionary)["name"])
+		var nm := acts[int((r as Dictionary)["i"])].name
 		if float(r["t0"]) <= now and not work.begun.has(nm):
 			work.begun[nm] = [float(r["t0"]), float(r["t1"])]
 	var actions: Array = parse.get("actions", [])
@@ -125,7 +125,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 		var span: Vector2 = spans[beat]
 		var mine: Array = []
 		for i in acts.size():
-			if String((acts[i] as Dictionary)["beat"]) == String(beat):
+			if acts[i].beat == String(beat):
 				mine.append(i)
 		if mine.is_empty() or span.x == INF:
 			continue
@@ -133,18 +133,18 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 		var fixed := 0.0
 		var unders := 0
 		for i: Variant in mine:
-			if bool((acts[i] as Dictionary)["under"]):
+			if acts[i].under:
 				unders += 1
 			else:
-				fixed += float((acts[i] as Dictionary)["length"])
+				fixed += acts[i].length
 		var room := span.y - span.x
 		var quick := 1.0 if fixed <= 0.0 or fixed + 1.5 * float(unders) <= room \
 			else maxf(0.5, (room - 1.5 * float(unders)) / fixed)
 		var t := span.x
 		for j in mine.size():
 			var i: int = mine[j]
-			var a: Dictionary = acts[i]
-			var nm := String(a["name"])
+			var a := acts[i]
+			var nm := a.name
 			# from where the last ended, or at its word - and not before that word is heard
 			var t0 := t
 			if cued.has(nm):
@@ -169,56 +169,54 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 			if t0 == INF:
 				t = INF
 				continue
-			var t1 := t0 + maxf(float(a["length"]) * quick, float(a.get("_min_length", 0.0)))
-			if bool(a["under"]):
+			var t1 := t0 + maxf(a.length * quick, a.min_length)
+			if a.under:
 				# the time the beat leaves it: up to the next act the reader cued, or the beat's end less what
 				# the acts after it take
 				var until := span.y
 				var after := 0.0
 				# what builds, and what builds after it before anything cued: each its share
-				var shared := float(a.get("_natural", 0.0))
-				var fixed_all := float(a.get("_fixed", 0.0))
+				var shared := a.natural if a.has_natural else 0.0
+				var fixed_all := a.fixed
 				for k in range(j + 1, mine.size()):
-					var b: Dictionary = acts[mine[k]]
-					if cued.has(String(b["name"])) and float(cued[String(b["name"])]) < INF:
-						until = minf(until, float(cued[String(b["name"])]))
+					var b := acts[int(mine[k])]
+					if cued.has(b.name) and float(cued[b.name]) < INF:
+						until = minf(until, float(cued[b.name]))
 						break
 					# ...or as far as its word is guessed to come, where it is not heard yet: an act cued at a later
 					# word cannot begin before that word, so the acts after it take no share of this one's time -
 					# shared with them, a painting act would be sized to a fraction of its passage and put down long
 					# before the next word. The guess only ends this act; nothing is begun by it.
-					if cue_si.has(String(b["name"])) and int(cue_si[String(b["name"])]) > 0:
-						until = minf(until, float(guess.call(int(cue_si[String(b["name"])]) - 1))
-							+ float(cue_into.get(String(b["name"]), 0.0)))
+					if cue_si.has(b.name) and int(cue_si[b.name]) > 0:
+						until = minf(until, float(guess.call(int(cue_si[b.name]) - 1)) + float(cue_into.get(b.name, 0.0)))
 						break
-					shared += float(b.get("_natural", 0.0))
-					fixed_all += float(b.get("_fixed", 0.0))
-					after += maxf(1.5, float(b.get("_min_length", 0.0))) if bool(b["under"]) \
-						else maxf(float(b["length"]) * quick, float(b.get("_min_length", 0.0)))
+					shared += b.natural if b.has_natural else 0.0
+					fixed_all += b.fixed
+					after += maxf(1.5, b.min_length) if b.under else maxf(b.length * quick, b.min_length)
 					# ...its rest too, where the one before laid down what it takes up
 					for ch: Variant in work._laid_by(mine[k - 1]):
 						if Work._channels_of(b).has(ch):
 							after += work._laid_rest()
 							break
 				t1 = maxf(t0 + 1.0, until - after)
-				if a.has("_natural") and shared > 0.0 and until < INF:
-					t1 = t0 + (until - t0) * float(a["_natural"]) / shared
+				if a.has_natural and shared > 0.0 and until < INF:
+					t1 = t0 + (until - t0) * a.natural / shared
 					# ...and the time to spare given to the work, never to its trips: what an act's trips and moves
 					# take (`_fixed`, [method WorkPaint.plan_of]) is never slowed, so a share of the spare by the
 					# whole length would give an act of few strokes and many trips more than its strokes could be
 					# slowed to fill. Each act's work slowed alike.
 					var work_all := shared - fixed_all
 					if work_all > 0.0 and until - t0 > shared:
-						var own := float(a.get("_fixed", 0.0))
-						t1 = t0 + own + (until - t0 - fixed_all) * (float(a["_natural"]) - own) / work_all
-				t1 = maxf(t1, t0 + float(a.get("_min_length", 0.0)))
+						var own := a.fixed
+						t1 = t0 + own + (until - t0 - fixed_all) * (a.natural - own) / work_all
+				t1 = maxf(t1, t0 + a.min_length)
 				if t1 == INF:
 					t1 = t0 + Work.UNDER_GUESS
 			# ...and once begun, how long it runs: an act of fixed length, and an act that paints - a paint
 			# act's every stroke is laid out over its whole length, so each sentence's new guess at the word
 			# that ends it would move every stroke from its first, and the solver would go back to the act's
 			# start every sentence while the show waited for it
-			if work.begun.has(nm) and (not bool(a["under"]) or work._hand_alone(a)):
+			if work.begun.has(nm) and (not a.under or work._hand_alone(a)):
 				t1 = float((work.begun[nm] as Array)[1])
 			if t0 <= now:
 				work.begun[nm] = [t0, t1]

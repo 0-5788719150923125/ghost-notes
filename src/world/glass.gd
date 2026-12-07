@@ -12,9 +12,9 @@ const SHADER := "res://shaders/dispatch_screen.gdshader"
 
 
 ## The screen shader's settings for a make's face [param part] ([PropRig.face_part]): its glass's, and a round face masked round.
-static func of_face(part: Dictionary) -> Dictionary:
-	var out: Dictionary = (part.get("glass", {}) as Dictionary).duplicate() if part.get("glass") is Dictionary else {}
-	out["round_mask"] = 1.0 if String(part.get("outline", "")) == "round" else 0.0
+static func of_face(part: PropPart) -> Dictionary:
+	var out: Dictionary = part.glass.duplicate() if part != null else {}
+	out["round_mask"] = 1.0 if part != null and part.outline == "round" else 0.0
 	return out
 
 

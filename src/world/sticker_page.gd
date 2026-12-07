@@ -1,0 +1,24 @@
+extends RefCounted
+class_name StickerPage
+
+## StickerPage - a sticker book's page as it is laid ([StickerBook]): the set and the backdrop it stands on, its cast and things
+## ([StickerMember]), its effects, who or what it is close on (`close`, the face it shows), the shot it asks for, the stage's eye
+## level and floor, whether it travels or frames the set whole, how wide the set is, where on it the row stands, the frame and
+## the subject it holds, and a close on each of its people by size (`closes`: key -> size -> [frame, subject]).
+
+var set := -1
+var backdrop := ""
+var members: Array[StickerMember] = []
+var fx: Array = []
+var close := ""
+var face := ""
+var shot := ""
+var horizon := 0.0
+var feet := 0.0
+var travel := false
+var wide := 1.5
+var whole := false
+var center := 0.0
+var frame := Rect2()
+var subject := Vector2.ZERO
+var closes: Dictionary = {}

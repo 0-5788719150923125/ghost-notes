@@ -956,9 +956,9 @@ static func adrift(built: Dictionary) -> PackedStringArray:
 		((groups[-1] as Dictionary)["boxes"] as Array).append(box)
 	var out := PackedStringArray()
 	for gi in groups.size():
-		var part: Dictionary = (groups[gi] as Dictionary)["part"]
-		if (part.get("work", {}) as Dictionary).has("loose") \
-			or String((part.get("copies", {}) as Dictionary).get("kind", "")) in ["scatter", "heap"]:
+		var part: PropPart = (groups[gi] as Dictionary)["part"]
+		if (part.work as Dictionary).has("loose") \
+			or String((part.copies as Dictionary).get("kind", "")) in ["scatter", "heap"]:
 			continue
 		var boxes: Array = (groups[gi] as Dictionary)["boxes"]
 		var apart := 0
@@ -977,8 +977,9 @@ static func adrift(built: Dictionary) -> PackedStringArray:
 				apart += 1
 		if apart == 0:
 			continue
-		var nm := String((part.get("work", {}) as Dictionary).get("name", ""))
-		var what := "\"%s\"" % nm if not nm.is_empty() else "a %s with no name" % String(part.get("shape", "part"))
+		var nm := String((part.work as Dictionary).get("name", ""))
+		var shape := part.shape if not part.shape.is_empty() else "part"
+		var what := "\"%s\"" % nm if not nm.is_empty() else "a %s with no name" % shape
 		out.append("%s touches no other part and stands on nothing" % what if boxes.size() == 1
 			else "%s: %d of its %d copies touch no other part and stand on nothing" % [what, apart, boxes.size()])
 	return out
@@ -1396,7 +1397,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	for nm: Variant in materials:
 		if String((materials[nm] as Dictionary).get("kind", "")) == "sponge":
 			gives[String(nm)] = true
-	var leaves := _assemble(thing.get("parts", []), seed, [], gives)
+	var leaves := _assemble(PropPart.list(thing.get("parts", [])), seed, [], gives)
 	var budget := MAX_INSTANCES
 	var tris_left := MAX_TRIANGLES
 	var over := 0
@@ -1433,7 +1434,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	var rank := -1           # each part with geometry in turn, for how far its faces are pushed out ([constant NUDGE])
 	var surfaces := _surfaces(leaves)
 	for leaf: Dictionary in leaves:
-		var part: Dictionary = leaf["part"]
+		var part: PropPart = leaf["part"]
 		var geos: Array = leaf["geos"]
 		var xforms: Array = leaf["xforms"]
 		var salt: Variant = leaf["salt"]
@@ -1454,13 +1455,13 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 		# A flame for every wick on the top of a candle that is not turned (a turned one's are set where its pool is, in [method
 		# _lathe])
 		var g0: Tris = (geos[0] as Dictionary)["geo"]
-		if part.get("wick") == true and g0.wicks.is_empty():
+		if part.wick and g0.wicks.is_empty():
 			for sp: Variant in _wick_spots(part, _top_radius(g0)):
 				g0.wicks.append(Vector3(g0.top.x + (sp as Vector2).x, g0.top.y, g0.top.z + (sp as Vector2).y))
 		# A list of materials is taken by the copies in turn: a mesh for each material's copies
-		var names: Array = part.get("materials", [])
+		var names: Array = part.materials
 		if names.is_empty():
-			names = [String(part.get("material", "painted"))]
+			names = [part.material if not part.material.is_empty() else "painted"]
 		for gi in geos.size():
 			var g: Tris = (geos[gi] as Dictionary)["geo"]
 			if g.v.is_empty():
@@ -1484,38 +1485,38 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 				# (a part's faces pushed out a hair more than the parts before it: two parts' faces in one plane - trim meeting at
 				# a corner - never fight for the depth buffer; hairs stay as they are, and a face that shows a picture is pushed
 				# out past them all, below)
-				var push := 0.0 if String(part.get("shape", "")) == "tuft" else NUDGE * float(rank * Tris.NUDGE_COPIES + 1)
+				var push := 0.0 if String(part.shape) == "tuft" else NUDGE * float(rank * Tris.NUDGE_COPIES + 1)
 				var merged := g.placed(mine, ids, push, NUDGE)
 				var m: Dictionary = materials.get(nm, sanitize_material({}, "#808080"))
 				var mi := MeshInstance3D.new()
 				mi.mesh = merged.mesh()
 				# what it is: its part's shape and the material it is of, for a scene to ask (a rod is thin; a phone's body is
 				# tinted)
-				mi.set_meta("shape", String(part.get("shape", "")))
+				mi.set_meta("shape", String(part.shape))
 				mi.set_meta("material", nm)
 				# ...and, one alone, where its part stands in it - the part's own frame, which a tight box round it is square to
 				if mine.size() == 1:
 					mi.set_meta("xform", mine[0])
 				# a face is one panel whose node stands where it is - its frame a scene shows a picture in ([PropRig]): its first
 				# copy alone
-				if String(part.get("shape", "")) == "face":
+				if String(part.shape) == "face":
 					# (pushed out past every other part, so it is never covered by what it is set on)
 					mi.mesh = g.placed([Transform3D.IDENTITY], [0], NUDGE * float(MAX_PARTS * Tris.NUDGE_COPIES + 2)).mesh()
 					mi.transform = mine[0]
-					mi.set_meta("size", (part["size"] as Vector2) * 0.01)
+					mi.set_meta("size", (part.size as Vector2) * 0.01)
 				var hid := ((takers[tk] as Dictionary)["holder"] as Node3D).get_instance_id()
 				if not held_meshes.has(hid):
 					held_meshes[hid] = []
 				(held_meshes[hid] as Array).append(mi)
-				var mat := material(face_glass(m) if String(part.get("shape", "")) == "face" else m, part.get("ornament", {}),
+				var mat := material(face_glass(m) if String(part.shape) == "face" else m, part.ornament,
 					g.girth, g.height,
-					hash([seed, salt, gi, nm]), _solid(part), not String(part.get("shape", "")) in ["lathe", "extrude"],
+					hash([seed, salt, gi, nm]), _solid(part), not String(part.shape) in ["lathe", "extrude"],
 						see_through(m) and _pane(g))
 				# built as it starts: its own light (a face's, or a glow it starts with), which the work or a rig moves on from
-				var starts: Dictionary = (part.get("work", {}) as Dictionary).get("start", {}) \
-					if (part.get("work", {}) as Dictionary).get("start") is Dictionary else {}
-				if starts.has("glow") or part.has("lit"):
-					mat.set_shader_parameter("glow", float(starts.get("glow", part.get("lit", 0.0))))
+				var starts: Dictionary = (part.work as Dictionary).get("start", {}) \
+					if (part.work as Dictionary).get("start") is Dictionary else {}
+				if starts.has("glow") or part.shape == "face":
+					mat.set_shader_parameter("glow", float(starts.get("glow", part.lit)))
 				# (a piece that glows of its own: a string of lights' bulbs, [method _bulbs] - each with its light inside it, so
 				# casting no shadow)
 				if (geos[gi] as Dictionary).has("lit"):
@@ -1525,11 +1526,11 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 				if xforms.size() > 1:
 					mat.set_shader_parameter("apart", 1.0)
 				# A brush's hairs bend about their root, along their length ([Bristles]): where it is in the mesh's own space
-				if String(part.get("shape", "")) == "tuft":
+				if String(part.shape) == "tuft":
 					var txf: Transform3D = mine[0]
 					var up_v := txf.basis * Vector3.UP
-					var tuft := {"kind": String(part.get("kind", "round")), "mm": float(part.get("width", 0.7)) * 10.0,
-						"len": float(part.get("length", 2.0)) * 0.01 * up_v.length(), "root": txf * Vector3.ZERO,
+					var tuft := {"kind": part.kind, "mm": part.width * 10.0,
+						"len": float(part.length) * 0.01 * up_v.length(), "root": txf * Vector3.ZERO,
 							"axis": up_v.normalized(),
 						# (the way a flat one is wide: its hairs are laid across its own x)
 						"across": (txf.basis * Vector3.RIGHT).normalized()}
@@ -1538,8 +1539,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 					mat.set_shader_parameter("bristle_len", tuft["len"])
 					mat.set_meta("tuft", tuft)
 				mi.material_override = mat
-				if part.get("fur") is Dictionary:
-					_fur(mi, merged, part["fur"])
+				if not part.fur.is_empty():
+					_fur(mi, merged, part.fur)
 				if see_through(m):
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				# plain: a fixed part with no work, skin, face, light, glow, flame or ornament, of a material that holds still
@@ -1549,46 +1550,47 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 				((takers[tk] as Dictionary)["holder"] as Node3D).add_child(mi)
 				meshes.append(mi)
 				all.append_array(merged.v)
-				if gi == 0 and part.get("wick") == true:
+				if gi == 0 and part.wick:
 					for xf: Variant in mine:
 						for w in g.wicks:
 							wicks.append((xf as Transform3D) * w)
-							flames.append(float(part.get("flame", FLAME_CM)) / FLAME_CM * (xf as Transform3D).basis.get_scale().y)
+							var tall := float(part.flame) if part.flame != null else FLAME_CM
+							flames.append(tall / FLAME_CM * (xf as Transform3D).basis.get_scale().y)
 							glows.append(mat)
 		# A surface to paint ([WorkPaint]): its first copy, where it stands in the node it hangs in, and its own extent
-		if part.get("skin") == true and not held_meshes.is_empty():
+		if part.skin and not held_meshes.is_empty():
 			var sch0: Array = leaf["chains"]
 			var sh := _holder(sch0[0] if not sch0.is_empty() else [], inner, movers, mover_at, seed, works)
-			skins.append({"part": String((part.get("work", {}) as Dictionary).get("name", "")), "holder": sh,
+			skins.append({"part": String((part.work as Dictionary).get("name", "")), "holder": sh,
 				"meshes": held_meshes.get(sh.get_instance_id(), []), "xform": xforms[0], "box": own_box,
-					"shape": String(part.get("shape", "")),
-				"outline": FaceForm.outline_path(part["size"]) if String(part.get("shape", "")) == "mask" else ""})
+					"shape": String(part.shape),
+				"outline": FaceForm.outline_path(part.size) if String(part.shape) == "mask" else ""})
 		# A face ([method _face]): its first copy's mesh, found by its part's name, where the face stands in it, and its words
-		var work_name := String((part.get("work", {}) as Dictionary).get("name", ""))
+		var work_name := String((part.work as Dictionary).get("name", ""))
 		var ch0: Array = leaf["chains"]
 		var first := _holder(ch0[0] if not ch0.is_empty() else [], inner, movers, mover_at, seed, works)
-		if String(part.get("shape", "")) == "face" and not (held_meshes.get(first.get_instance_id(), []) as Array).is_empty():
+		if String(part.shape) == "face" and not (held_meshes.get(first.get_instance_id(), []) as Array).is_empty():
 			var fmi: MeshInstance3D = (held_meshes[first.get_instance_id()] as Array)[0]
 			var rec := {"name": work_name, "node": fmi, "xform": Transform3D.IDENTITY, "part": part,
 				"lettering": _lettering(part, names, surfaces)}
-			if part.has("text") or part.has("foil"):
+			if not part.text.is_empty() or not part.foil.is_empty():
 				var label := face_words(part, Transform3D.IDENTITY, materials, hash([seed, work_name, "foil"]))
 				fmi.add_child(label)
 				rec["words"] = label
 				bare_lettering(rec)
 			faces.append(rec)
 		# ...and its light, at its first copy: dark until a rig lights it
-		if part.get("light") is Dictionary:
-			var ln := _light_node(part["light"], xforms[0])
+		if not part.light.is_empty():
+			var ln := _light_node(part.light, xforms[0])
 			# a screen lights as the broad pane it is: never a point's sharp glint on what is glossy
-			if String(part.get("shape", "")) == "face":
+			if String(part.shape) == "face":
 				ln.light_specular = FACE_GLINT
 			first.add_child(ln)
-			lights.append({"name": work_name, "node": ln, "energy": float((part["light"] as Dictionary)["strength"])})
+			lights.append({"name": work_name, "node": ln, "energy": float((part.light as Dictionary)["strength"])})
 		# ...and a string of lights' lights along it ([method _bulbs]), each in the color of the bulbs round it
 		for e: Variant in geos:
 			for at: Variant in (e as Dictionary).get("lights", []):
-				var bl: Dictionary = ((part["bulbs"] as Dictionary)["light"] as Dictionary).duplicate()
+				var bl: Dictionary = ((part.bulbs as Dictionary)["light"] as Dictionary).duplicate()
 				if String(bl["color"]).is_empty():
 					var bm: Dictionary = materials.get(String((at as Array)[1]), {})
 					bl["color"] = String(bm.get("color", "#fff2dc"))
@@ -1637,12 +1639,11 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 ## of its material ([method _merge_plain]): fixed, with no work, skin, face, tuft, light, glow, flame or ornament, of a material
 ## that is not seen through and holds still (no liquid that fills, no foam that gives). Its copies come with it: what tells them
 ## apart is a glow's, and it has none.
-static func _plain(part: Dictionary, m: Dictionary, fixed: bool) -> bool:
-	if not fixed or part.has("work") or part.get("skin") == true or part.has("light") or part.has("lit") or part.get("wick") \
-		== true \
-			or part.has("fur") or part.has("bulbs"):
+static func _plain(part: PropPart, m: Dictionary, fixed: bool) -> bool:
+	if not fixed or not part.work.is_empty() or part.skin or not part.light.is_empty() or part.shape == "face" or part.wick \
+			or not part.fur.is_empty() or not part.bulbs.is_empty():
 		return false
-	if String(part.get("shape", "")) in ["face", "tuft", "grains"] or not (part.get("ornament", {}) as Dictionary).is_empty():
+	if String(part.shape) in ["face", "tuft", "grains"] or not (part.ornament as Dictionary).is_empty():
 		return false
 	return not see_through(m) and not String(m.get("kind", "")) in ["liquid", "sponge"]
 
@@ -1825,30 +1826,30 @@ static func _holder(chain: Array, inner: Node3D, movers: Array, at: Dictionary, 
 ## in the thing (its own repeats inside its groups', a group's copies sized - for a scatter or a heap - and jittered about their
 ## middles by everything in it). A heap is laid last, into whatever the other parts make of a vessel round it. [param path] is
 ## where these parts sit among the groups; `salt` is a part's place (the same for a part in no group).
-static func _assemble(parts: Array, seed: int, path: Array, gives := {}) -> Array:
+static func _assemble(parts: Array[PropPart], seed: int, path: Array, gives := {}) -> Array:
 	var out: Array = []
 	var heaps: Array = []    # [place in out, rng]: laid last, into whatever they lie in ([method _walls])
 	var own: Array = []      # this list's own shaped parts, whose moves are reckoned once all are laid
 	for pi in parts.size():
-		var part: Dictionary = parts[pi]
+		var part: PropPart = parts[pi]
 		var here: Variant = pi if path.is_empty() else path + [pi]
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([seed, here, "part"])
-		if part.get("parts") is Array:
-			var inner := _assemble(part["parts"], seed, path + [pi], gives)
+		if part.is_group():
+			var inner := _assemble(part.parts, seed, path + [pi], gives)
 			if inner.is_empty():
 				continue
 			var sized: Array = []
-			var copies: Dictionary = part.get("copies", {})
+			var copies: Dictionary = part.copies
 			if String(copies.get("kind", "")) in ["scatter", "heap"] or float(copies.get("jitter", 0.0)) > 0.0:
 				for leaf: Variant in inner:
 					for e: Variant in leaf["geos"]:
 						sized.append({"geo": ((e as Dictionary)["geo"] as Tris).placed(leaf["xforms"])})
 			var outer := _placements(part, rng, sized)
 			# A moving group: each of its copies moves as one, held where its move says in the group's space
-			var held := _held(part["move"] if part.get("move") is Dictionary else {}, inner)
+			var held := _held(part.move, inner)
 			# A working group ([Motions]): each copy one node the work moves, its points where the group's `at` is
-			var gwork: Dictionary = part.get("work", {}) if part.get("work") is Dictionary else {}
+			var gwork: Dictionary = part.work
 			var gbox := _leaves_box(inner) if not gwork.is_empty() else AABB()
 			for leaf: Variant in inner:
 				var xs: Array = []
@@ -1880,19 +1881,19 @@ static func _assemble(parts: Array, seed: int, path: Array, gives := {}) -> Arra
 				out.append(leaf)
 			continue
 		# Grains are laid by the physics into whatever holds them ([WorkPhysics]): no geometry of their own, only where they are
-		if String(part.get("shape", "")) == "grains":
+		if String(part.shape) == "grains":
 			own.append(out.size())
 			out.append({"part": part, "geos": [], "xforms": _placements(part, rng, []), "salt": here, "grains": true})
 			continue
 		var shaped := part
-		if part.get("material") is String and gives.has(String(part["material"])):
-			shaped = part.duplicate()
-			shaped["_gives"] = true
+		if gives.has(part.material):
+			shaped = part.copy()
+			shaped.gives = true
 		var geos := _geometry(shaped, rng)
 		if geos.is_empty():
 			continue
 		own.append(out.size())
-		if String((part.get("copies", {}) as Dictionary).get("kind", "")) in ["heap", "scatter"]:
+		if String((part.copies as Dictionary).get("kind", "")) in ["heap", "scatter"]:
 			heaps.append([out.size(), rng])
 			out.append({"part": part, "geos": geos, "xforms": [], "salt": here})
 			continue
@@ -1901,8 +1902,8 @@ static func _assemble(parts: Array, seed: int, path: Array, gives := {}) -> Arra
 	var settled := {"mids": PackedVector3Array(), "wide": PackedFloat32Array(), "high": PackedFloat32Array()}
 	for h: Variant in heaps:
 		var leaf: Dictionary = out[h[0]]
-		var at: Vector3 = (leaf["part"] as Dictionary).get("at", Vector3.ZERO)
-		if String(((leaf["part"] as Dictionary)["copies"] as Dictionary)["kind"]) == "scatter":
+		var at: Vector3 = (leaf["part"] as PropPart).at
+		if String(((leaf["part"] as PropPart).copies as Dictionary)["kind"]) == "scatter":
 			leaf["xforms"] = _placements(leaf["part"], h[1], leaf["geos"], _walls(out, h[0], at * 0.01),
 				_blocks(out, at.y * 0.01))
 		else:
@@ -1911,10 +1912,8 @@ static func _assemble(parts: Array, seed: int, path: Array, gives := {}) -> Arra
 	# ([Motions]) is a node of its own outside that, its points where its `at` is, each copy's moved as the copy is from the first
 	for li: Variant in own:
 		var leaf: Dictionary = out[li]
-		var mv: Variant = (leaf["part"] as Dictionary).get("move")
-		var held := _held(mv if mv is Dictionary else {}, [{"geos": leaf["geos"], "xforms": [Transform3D.IDENTITY]}])
-		var wk: Dictionary = (leaf["part"] as Dictionary).get("work", {}) \
-			if (leaf["part"] as Dictionary).get("work") is Dictionary else {}
+		var held := _held((leaf["part"] as PropPart).move, [{"geos": leaf["geos"], "xforms": [Transform3D.IDENTITY]}])
+		var wk: Dictionary = (leaf["part"] as PropPart).work
 		var xs: Array = leaf["xforms"]
 		var cs: Array = []
 		for xi in xs.size():
@@ -1926,7 +1925,7 @@ static func _assemble(parts: Array, seed: int, path: Array, gives := {}) -> Arra
 			elif not wk.is_empty():
 				var link := _worker(wk, _leaves_box([{"geos": leaf["geos"], "xforms": [xs[xi]]}]),
 					(xs[xi] as Transform3D) * (xs[0] as Transform3D).affine_inverse(), "w%s#%d" % [str(leaf["salt"]), xi])
-				if String((leaf["part"] as Dictionary).get("shape", "")) == "sheet":
+				if String((leaf["part"] as PropPart).shape) == "sheet":
 					(link["work"] as Dictionary)["sheet"] = sheet_top(leaf["part"], xs[xi])
 				chain.append(link)
 			if not held.is_empty():
@@ -2161,7 +2160,7 @@ static func _leaves_box(leaves: Array) -> AABB:
 static func _blocks(leaves: Array, floor_y: float) -> Array:
 	var out: Array = []
 	for leaf: Variant in leaves:
-		if String(((leaf["part"] as Dictionary).get("copies", {}) as Dictionary).get("kind", "")) in ["scatter", "heap"]:
+		if String(((leaf["part"] as PropPart).copies as Dictionary).get("kind", "")) in ["scatter", "heap"]:
 			continue
 		for x: Variant in leaf["xforms"]:
 			var pts := PackedVector2Array()
@@ -2192,9 +2191,9 @@ static func _blocked(p: Vector2, r: float, blocks: Array) -> bool:
 ## Where a candle's wicks stand on a top of radius [param R] (meters), from its middle: each where
 ## it was placed (kept on the top), or so many set round it - one in the middle, two to six on a
 ## ring half way out (more a little further).
-static func _wick_spots(p: Dictionary, R: float) -> Array:
+static func _wick_spots(p: PropPart, R: float) -> Array:
 	var out: Array = []
-	var spots: Array = p.get("wick_spots", [])
+	var spots: Array = p.wick_spots
 	if not spots.is_empty():
 		for sp: Variant in spots:
 			var v := (sp as Vector2) * 0.01
@@ -2202,7 +2201,7 @@ static func _wick_spots(p: Dictionary, R: float) -> Array:
 				v = v.normalized() * R * 0.85
 			out.append(v)
 		return out
-	var n := maxi(int(p.get("wicks", 1)), 1)
+	var n := maxi(p.wicks, 1)
 	if n == 1:
 		return [Vector2.ZERO]
 	var r := R * (0.5 if n <= 3 else 0.62)
@@ -2249,12 +2248,12 @@ static func see_through(m: Dictionary) -> bool:
 
 ## Whether a part is SOLID rather than a vessel: a ball, a crystal, a rod - or a turned part whose
 ## profile never goes back down (a hollow one climbs its outside and comes down its inside).
-static func _solid(part: Dictionary) -> bool:
-	if String(part.get("shape", "")) in ["extrude", "tube", "loft"]:
-		return float(part.get("wall", 0.0)) <= 0.0
-	if String(part.get("shape", "")) != "lathe":
-		return String(part.get("shape", "")) in ["ball", "point", "cluster", "geode", "ring", "coil", "scroll"]
-	var prof: Array = part.get("profile", [])
+static func _solid(part: PropPart) -> bool:
+	if String(part.shape) in ["extrude", "tube", "loft"]:
+		return float(part.wall) <= 0.0
+	if String(part.shape) != "lathe":
+		return String(part.shape) in ["ball", "point", "cluster", "geode", "ring", "coil", "scroll"]
+	var prof: Array = part.profile
 	var top := -INF
 	for q: Variant in prof:
 		top = maxf(top, (q as Vector2).y)
@@ -2365,14 +2364,14 @@ static func material(m: Dictionary, orn: Variant, girth: float, height: float, s
 ## Where each copy of a part goes, in the thing's space: the part turned about its own origin,
 ## then laid out as its copies ask, then moved to its `at`. [param geos] are the part's geometry
 ## ([method _geometry]), which strewn copies need the size of.
-static func _placements(part: Dictionary, rng: RandomNumberGenerator, geos: Array, walls := {}, blocks := [],
+static func _placements(part: PropPart, rng: RandomNumberGenerator, geos: Array, walls := {}, blocks := [],
 	settled := {}) -> Array:
-	var turn: Vector3 = part.get("turn", Vector3.ZERO)
+	var turn: Vector3 = part.turn
 	var own := Transform3D(Basis.from_euler(Vector3(deg_to_rad(turn.x), deg_to_rad(turn.y), deg_to_rad(turn.z))), Vector3.ZERO)
-	if part.get("scale") is float:
-		own.basis = own.basis.scaled(Vector3.ONE * float(part["scale"]))
-	var at: Vector3 = (part.get("at", Vector3.ZERO) as Vector3) * 0.01
-	var c: Dictionary = part.get("copies", {})
+	if not is_equal_approx(part.scale, 1.0):
+		own.basis = own.basis.scaled(Vector3.ONE * float(part.scale))
+	var at: Vector3 = (part.at as Vector3) * 0.01
+	var c: Dictionary = part.copies
 	var out: Array = []
 	if c.is_empty():
 		return [Transform3D(Basis(), at) * own]
@@ -2611,7 +2610,7 @@ static func _walls(leaves: Array, skip: int, at: Vector3) -> Dictionary:
 	for li in leaves.size():
 		var leaf: Dictionary = leaves[li]
 		if li == skip \
-			or String(((leaf["part"] as Dictionary).get("copies", {}) as Dictionary).get("kind", "")) in ["scatter", "heap"]:
+			or String(((leaf["part"] as PropPart).copies as Dictionary).get("kind", "")) in ["scatter", "heap"]:
 			continue
 		for e: Variant in leaf["geos"]:
 			var g: Tris = (e as Dictionary)["geo"]
@@ -2883,26 +2882,26 @@ static func _bounds(geos: Array, own: Transform3D) -> Dictionary:
 
 ## The part's geometry, in its own space (meters): `[{geo, material?}]` - a cluster's rock is a second entry when it has a
 ## material of its own - reshaped by its warp, all of it as one.
-static func _geometry(p: Dictionary, rng: RandomNumberGenerator) -> Array:
+static func _geometry(p: PropPart, rng: RandomNumberGenerator) -> Array:
 	var geos := _shaped(p, rng)
-	var w: Dictionary = p.get("warp", {})
+	var w: Dictionary = p.warp
 	if not w.is_empty() and not geos.is_empty():
 		_warp(geos, w, rng.randi())
 	return geos
 
 
-static func _shaped(p: Dictionary, rng: RandomNumberGenerator) -> Array:
-	match String(p["shape"]):
+static func _shaped(p: PropPart, rng: RandomNumberGenerator) -> Array:
+	match String(p.shape):
 		"lathe":
 			return [{"geo": _lathe(p, rng)}]
 		"box":
 			return [{"geo": _box(p)}]
 		"ball":
-			return [{"geo": _ball(p["size"] as Vector3, float(p["lumpy"]), bool(p["facets"]), rng)}]
+			return [{"geo": _ball(p.size as Vector3, float(p.lumpy), bool(p.facets), rng)}]
 		"point":
 			var g := Tris.new()
-			_crystal(g, float(p["radius"]) * 0.01, float(p["length"]) * 0.01, float(p["tip"]) * 0.01,
-				int(p["sides"]), Transform3D.IDENTITY, rng)
+			_crystal(g, float(p.radius) * 0.01, float(p.length) * 0.01, float(p.tip) * 0.01,
+				int(p.sides), Transform3D.IDENTITY, rng)
 			g.measure()
 			return [{"geo": g}]
 		"cluster":
@@ -2910,17 +2909,17 @@ static func _shaped(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 		"geode":
 			return _geode(p, rng)
 		"ring":
-			if float(p.get("width", 0.0)) > 0.0:
-				return [{"geo": _flat_ring(float(p["radius"]) * 0.01, float(p["width"]) * 0.01, float(p["thickness"]) * 0.01,
-					float(p["arc"]))}]
-			return [{"geo": _ring(float(p["radius"]) * 0.01, float(p["thickness"]) * 0.01, float(p["arc"]))}]
+			if float(p.width) > 0.0:
+				return [{"geo": _flat_ring(float(p.radius) * 0.01, float(p.width) * 0.01, float(p.thickness) * 0.01,
+					float(p.arc))}]
+			return [{"geo": _ring(float(p.radius) * 0.01, float(p.thickness) * 0.01, float(p.arc))}]
 		"tube":
 			return [{"geo": _tube(p)}]
 		"sheet":
 			# placed by its middle, as a leaf laid down is
 			var g := Tris.new()
-			var mid := Vector3.ZERO if not (p.get("points", []) as Array).is_empty() \
-				else Vector3(0.0, 0.0, -float((p["size"] as Vector2).y) * 0.005)
+			var mid := Vector3.ZERO if not (p.points as Array).is_empty() \
+				else Vector3(0.0, 0.0, -float((p.size as Vector2).y) * 0.005)
 			_sheet(g, p, Transform3D(Basis(), mid))
 			g.measure()
 			return [{"geo": g}]
@@ -3059,18 +3058,18 @@ static func _warped(q: Vector3, w: Dictionary, frame: Dictionary) -> Vector3:
 ## belly stays smooth. Each ring of it can then be displaced as it goes round: lobes bulge it,
 ## twist turns it with height, and wax drips run down from the top - which is melted into a pool
 ## when the part carries a wick.
-static func _lathe(p: Dictionary, rng: RandomNumberGenerator) -> Tris:
+static func _lathe(p: PropPart, rng: RandomNumberGenerator) -> Tris:
 	var pts := lathe_profile(p)
 	# The pool a burning candle melts round its wicks, and where its rim is
 	var rim := Vector2.ZERO
-	if bool(p.get("wick", false)):
+	if bool(p.wick):
 		if pts.size() >= 3 and (pts[-2] as Vector2).x >= 0.002 and absf((pts[-2] as Vector2).y - (pts[-1] as Vector2).y) <= 0.002:
 			rim = pts[-2]
 		pts = _pool(pts)
-	var twist := deg_to_rad(float(p.get("twist", 0.0)))
-	var drips := float(p.get("drips", 0.0))
+	var twist := deg_to_rad(float(p.twist))
+	var drips := float(p.drips)
 	# a spout pulls the top round: finer there, up and round, so the lip is a smooth curve
-	var spouted := (p.get("warp", {}) as Dictionary).has("spout") if p.get("warp") is Dictionary else false
+	var spouted := p.warp.has("spout")
 	if absf(twist) > 0.01 or drips > 0.0 or _fine(p) or spouted:
 		pts = _subdivide(pts, 0.002 if spouted else 0.004)
 	var y0 := INF
@@ -3081,9 +3080,9 @@ static func _lathe(p: Dictionary, rng: RandomNumberGenerator) -> Tris:
 		y1 = maxf(y1, (q as Vector2).y)
 		rmax = maxf(rmax, (q as Vector2).x)
 	var height := maxf(y1 - y0, 0.0005)
-	var sides := int(p.get("sides", 0))
-	var lobes := int(p.get("lobes", 0))
-	var depth := float(p.get("lobe_depth", 0.15))
+	var sides := int(p.sides)
+	var lobes := int(p.lobes)
+	var depth := float(p.lobe_depth)
 	var around := sides if sides >= 3 else clampi(roundi(rmax * 100.0 * 6.0 + 16.0), 24, 72)
 	if spouted and sides < 3:
 		around = mini(around * 2, 144)
@@ -3205,7 +3204,7 @@ static func _lathe(p: Dictionary, rng: RandomNumberGenerator) -> Tris:
 	g.top = Vector3(0.0, (pts[-1] as Vector2).y, 0.0)
 	# The wicks stand on the pool, as deep in it as it is where each stands (one in the middle is at
 	# its bottom); a top with no pool has them on its top
-	if bool(p.get("wick", false)):
+	if bool(p.wick):
 		var R := rim.x if rim.x > 0.0 else maxf(rtop, 0.004)
 		var sink := minf(0.005, rim.x * 0.3) if rim.x > 0.0 else 0.0
 		var top_y := rim.y if rim.x > 0.0 else (pts[-1] as Vector2).y
@@ -3218,12 +3217,12 @@ static func _lathe(p: Dictionary, rng: RandomNumberGenerator) -> Tris:
 ## A lathe's profile as it is turned (meters, [radius, height] from the bottom's middle round to its end): curved
 ## through its points as the part says, a flat base and top kept flat, and closed onto the axis at both ends - what
 ## [method _lathe] spins, and what a solid's field ([ShapeField]) and a vessel's inside ([Vessel]) are measured on.
-static func lathe_profile(p: Dictionary) -> Array:
+static func lathe_profile(p: PropPart) -> Array:
 	var pts: Array = []
-	for q: Variant in (p["profile"] as Array):
+	for q: Variant in (p.profile as Array):
 		pts.append((q as Vector2) * 0.01)
 	var rounds := _rounds_m(p, pts.size())
-	var smooth := bool(p.get("smooth", false))
+	var smooth := bool(p.smooth)
 	# A flat base and a flat top stay flat in a smooth profile (curved through, a base sags below the cloth and a top domes up)
 	if smooth and pts.size() >= 3:
 		var m := pts.size()
@@ -3293,8 +3292,8 @@ static func _subdivide(pts: Array, step: float) -> Array:
 
 ## A part's corner roundings in meters, one per point of its profile or path (-1 where none was
 ## written).
-static func _rounds_m(p: Dictionary, n: int) -> PackedFloat32Array:
-	var src: PackedFloat32Array = p.get("rounds", PackedFloat32Array())
+static func _rounds_m(p: PropPart, n: int) -> PackedFloat32Array:
+	var src: PackedFloat32Array = p.rounds
 	var out := PackedFloat32Array()
 	for i in n:
 		var r := src[i] if i < src.size() else -1.0
@@ -3413,14 +3412,14 @@ static func _ccr(p0: Variant, p1: Variant, p2: Variant, p3: Variant, t: float) -
 ## A block with rounded edges, its base at y = 0: a cube's six faces, each a grid that crowds toward
 ## its edges, pushed onto the rounded shape (a point's nearest point on the inner box, plus the
 ## radius toward it), then narrowed toward the top by the taper.
-static func _box(p: Dictionary) -> Tris:
-	var s: Vector3 = (p["size"] as Vector3) * 0.01
+static func _box(p: PropPart) -> Tris:
+	var s: Vector3 = (p.size as Vector3) * 0.01
 	var h := s * 0.5
-	var r := minf(float(p["round"]) * 0.01, minf(h.x, minf(h.y, h.z)))
-	var taper := float(p["taper"])
+	var r := minf(float(p.round) * 0.01, minf(h.x, minf(h.y, h.z)))
+	var taper := float(p.taper)
 	var g := Tris.new()
 	var fine := _fine(p)
-	var step := GIVE_STEP if bool(p.get("_gives", false)) and (p.get("warp", {}) as Dictionary).is_empty() else WARP_STEP
+	var step := GIVE_STEP if bool(p.gives) and (p.warp as Dictionary).is_empty() else WARP_STEP
 	var axis_samples := func(half: float) -> PackedFloat32Array:
 		var out := PackedFloat32Array([-half])
 		if r > 0.0001:
@@ -3625,13 +3624,13 @@ static func _face_n(a: Vector3, b: Vector3, c: Vector3, inside: Vector3) -> Vect
 
 ## A CLUSTER: points growing out of a rough rock, the middle ones longest and most upright, the
 ## outer ones shorter and leaning out.
-static func _cluster(p: Dictionary, rng: RandomNumberGenerator) -> Array:
-	var R := float(p["radius"]) * 0.01
+static func _cluster(p: PropPart, rng: RandomNumberGenerator) -> Array:
+	var R := float(p.radius) * 0.01
 	var rock := _ball(Vector3(R * 200.0, R * 55.0, R * 170.0), 0.45, false, rng)
 	var pts := Tris.new()
-	var n := int(p["count"])
-	var lens: Vector2 = p["length"]
-	var spread := deg_to_rad(float(p["spread"]))
+	var n := int(p.count)
+	var lens: Vector2 = p.length
+	var spread := deg_to_rad(float(p.spread))
 	for i in n:
 		var rad := R * 0.62 * sqrt(rng.randf()) * (0.2 if i == 0 else 1.0)
 		var ang := rng.randf() * TAU
@@ -3643,10 +3642,10 @@ static func _cluster(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 		var base := Vector3(cos(ang) * rad, R * 0.275 * (1.0 + e) - R * 0.06, sin(ang) * rad)
 		var axis := Vector3(-sin(ang), 0.0, cos(ang))
 		var xf := Transform3D(Basis(axis, -lean) if axis.length() > 0.0 else Basis(), base)
-		var thick := length * float(p["thickness"]) * rng.randf_range(0.8, 1.2)
+		var thick := length * float(p.thickness) * rng.randf_range(0.8, 1.2)
 		_crystal(pts, thick, length * 0.72, length * 0.28, 6, xf, rng)
 	pts.measure()
-	var base_mat := String(p.get("base", ""))
+	var base_mat := String(p.base)
 	if base_mat.is_empty():
 		pts.append(rock)
 		pts.measure()
@@ -3658,10 +3657,10 @@ static func _cluster(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 ## of rind round a hollow lined with crystal points growing in toward the middle - `[{geo}]` the
 ## lining, then the rock in its own material. The hollow follows the rock's lumps, so the rind is
 ## as thick all round as it was asked to be.
-static func _geode(p: Dictionary, rng: RandomNumberGenerator) -> Array:
-	var R := float(p["radius"]) * 0.01
-	var hollow := R - float(p["rind"]) * 0.01
-	var L := float(p["length"]) * 0.01
+static func _geode(p: PropPart, rng: RandomNumberGenerator) -> Array:
+	var R := float(p.radius) * 0.01
+	var hollow := R - float(p.rind) * 0.01
+	var L := float(p.length) * 0.01
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.seed = rng.randi()
@@ -3710,7 +3709,7 @@ static func _geode(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 			Vector2(float(i) / segs, 1.0), 1.0, 1.0, 1.0, 1.0)
 	# The crystals, spread evenly over the hollow (a spiral) from its bottom to a little under the
 	# cut, each rooted in the wall and pointing in, toward a point under the middle of the cut
-	var n := int(p["count"])
+	var n := int(p.count)
 	var golden := PI * (3.0 - sqrt(5.0))
 	for k in n:
 		var yk := -1.0 + (float(k) + 0.5) / float(n) * 0.75
@@ -3733,7 +3732,7 @@ static func _geode(p: Dictionary, rng: RandomNumberGenerator) -> Array:
 	lining.lift(-low)
 	rock.measure()
 	lining.measure()
-	return [{"geo": lining}, {"geo": rock, "material": String(p["base"])}]
+	return [{"geo": lining}, {"geo": rock, "material": String(p.base)}]
 
 
 ## A RING lying flat round the vertical axis, resting on y = 0: a torus, or part of one - [param fine] of its full
@@ -3796,19 +3795,19 @@ static func _flat_ring(radius: float, width: float, depth: float, arc_deg: float
 
 ## A ROD along a path: a circle swept along it ([method _sweep]), its radius following `radii` if
 ## given, closed at both ends - or, with a `wall`, hollow and open, a pipe.
-static func _tube(p: Dictionary) -> Tris:
+static func _tube(p: PropPart) -> Tris:
 	var raw: Array = []
-	for q: Variant in (p["path"] as Array):
+	for q: Variant in (p.path as Array):
 		raw.append((q as Vector3) * 0.01)
-	var c := _curve(raw, _rounds_m(p, raw.size()), bool(p.get("smooth", true)), 8)
+	var c := _curve(raw, _rounds_m(p, raw.size()), p.smooth, 8)
 	if _fine(p):
 		c = _densify_by(c, WARP_STEP)
-	var radii: PackedFloat32Array = p.get("radii", PackedFloat32Array())
-	var base_r := float(p["radius"]) * 0.01
+	var radii: PackedFloat32Array = p.radii
+	var base_r := float(p.radius) * 0.01
 	var src: PackedFloat32Array = c["src"]
 	var rings: Array = []
 	var hollow := PackedFloat32Array()
-	var wall := float(p.get("wall", 0.0)) * 0.01
+	var wall := float(p.wall) * 0.01
 	for i in src.size():
 		var f := src[i]
 		var k := floori(f)
@@ -3834,11 +3833,11 @@ static func _radius_at(radii: PackedFloat32Array, i: int, fallback: float) -> fl
 ## and swept ([method _sweep]). Sections drawn from the same outline keep its points one for one (a
 ## square stays crisp); different outlines are each walked round from the same side and cut into as
 ## many points, so a circle becomes a star without twisting.
-static func _loft(p: Dictionary) -> Tris:
+static func _loft(p: PropPart) -> Tris:
 	var path: Array = []
-	for q: Variant in (p.get("path", []) as Array):
+	for q: Variant in (p.path as Array):
 		path.append((q as Vector3) * 0.01)
-	var smooth := bool(p.get("smooth", true))
+	var smooth := p.smooth
 	var spine: Array
 	var corner: PackedByteArray
 	if path.size() >= 2:
@@ -3846,9 +3845,9 @@ static func _loft(p: Dictionary) -> Tris:
 		spine = c["pts"]
 		corner = c["corner"]
 	else:
-		spine = [Vector3.ZERO, Vector3(0.0, float(p.get("height", 10.0)) * 0.01, 0.0)]
+		spine = [Vector3.ZERO, Vector3(0.0, p.height * 0.01, 0.0)]
 		corner = PackedByteArray([0, 0])
-	var secs: Array = p.get("sections", [])
+	var secs: Array = p.sections
 	if secs.is_empty():
 		secs = [{"outline": "circle", "points": [], "size": Vector2(2, 2), "sides": 6, "scale": 1.0, "turn": 0.0,
 			"shift": Vector2.ZERO, "at": 0.0}]
@@ -3888,7 +3887,7 @@ static func _loft(p: Dictionary) -> Tris:
 	var ats := PackedFloat32Array()
 	for sd: Variant in secs:
 		ats.append(float(sd["at"]))
-	var wall := float(p.get("wall", 0.0)) * 0.01
+	var wall := float(p.wall) * 0.01
 	var rings: Array = []
 	var hollow := PackedFloat32Array()
 	for i in spine.size():
@@ -3916,10 +3915,10 @@ static func _section_outline(sd: Dictionary) -> Array:
 	var own: Array = sd.get("points", [])
 	var out: Array
 	if own.size() >= 3:
-		out = _outline2({"points": own})
+		out = _outline2(PropPart.of({"points": own}))
 	else:
 		var unit := (size / big).max(Vector2(0.02, 0.02)) if big > 1e-4 else Vector2(1.0, 1.0)
-		out = _outline2({"outline": sd["outline"], "size": unit, "sides": sd["sides"]})
+		out = _outline2(PropPart.of({"outline": sd["outline"], "size": unit, "sides": sd["sides"]}))
 		k *= big
 	for i in out.size():
 		out[i] = (out[i] as Vector2) * k
@@ -3970,10 +3969,10 @@ static func _resample(poly: Array, m: int) -> Array:
 ## Whether part [param p]'s warp bends its shape rather than only scaling it - or it is of a material that gives, bent where it is
 ## pressed (a sponge laid over a pot's mouth: its broad faces must be more than one flat quad each) - then its shape is built with
 ## points no further apart than [constant WARP_STEP].
-static func _fine(p: Dictionary) -> bool:
-	if bool(p.get("_gives", false)):
+static func _fine(p: PropPart) -> bool:
+	if bool(p.gives):
 		return true
-	var w: Dictionary = p.get("warp", {})
+	var w: Dictionary = p.warp
 	for k: Variant in ["taper", "twist", "lean", "bend", "wobble"]:
 		if w.has(k):
 			return true
@@ -4059,12 +4058,12 @@ static func _blend(ats: PackedFloat32Array, vals: Array, s: float, smooth: bool)
 
 ## A COIL: a band wound round the vertical axis from `radius` to `radius2`, climbing `height` over
 ## its turns, its underside on y = 0.
-static func _coil(p: Dictionary) -> Tris:
-	var turns := float(p["turns"])
-	var r0 := float(p["radius"]) * 0.01
-	var r1 := float(p["radius2"]) * 0.01
-	var h := float(p["height"]) * 0.01
-	var th := float(p["thickness"]) * 0.01
+static func _coil(p: PropPart) -> Tris:
+	var turns := float(p.turns)
+	var r0 := float(p.radius) * 0.01
+	var r1 := float(p.radius2) * 0.01
+	var h := float(p.height) * 0.01
+	var th := float(p.thickness) * 0.01
 	var n := clampi(ceili(turns * 32.0), 12, 640)
 	var spine: Array = []
 	var rings: Array = []
@@ -4094,10 +4093,10 @@ static func _coil(p: Dictionary) -> Tris:
 ## way whatever its numbers (a c or an s eye to eye along x, a volute standing with its tail below its curl), scaled to its `size`
 ## along its longest side, centered on its middle in the x-y plane, `flip` mirroring it; its outline round or square, `width`
 ## across the front and `depth` through it, thinning by `taper` into each curl; a ball at each eye where it has a `bud`.
-static func _scroll(p: Dictionary) -> Tris:
-	var kind := String(p["kind"])
-	var close := lerpf(SCROLL_CLOSE.x, SCROLL_CLOSE.y, float(p["tightness"]))
-	var bend := deg_to_rad(float(p["bend"]))
+static func _scroll(p: PropPart) -> Tris:
+	var kind := String(p.kind)
+	var close := lerpf(SCROLL_CLOSE.x, SCROLL_CLOSE.y, float(p.tightness))
+	var bend := deg_to_rad(float(p.bend))
 	# the pieces, each [length (a share of the whole), "curl" winding in / "out" winding out of an eye / "run", its sign]
 	var pieces: Array = []
 	match kind:
@@ -4112,7 +4111,7 @@ static func _scroll(p: Dictionary) -> Tris:
 	for pc: Variant in pieces:
 		if String(pc[1]) != "run":
 			curl_len = float(pc[0])
-	var k0 := TAU * float(p["curl"]) * log(close) / (curl_len * (close - 1.0))
+	var k0 := TAU * float(p.curl) * log(close) / (curl_len * (close - 1.0))
 	var fine := 4000
 	var du := 1.0 / float(fine)
 	var heading := PI * 0.5 if kind == "volute" else 0.0
@@ -4163,23 +4162,23 @@ static func _scroll(p: Dictionary) -> Tris:
 	for q in pts:
 		lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.y))
 		hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.y))
-	var k_size := float(p["size"]) * 0.01 / maxf(maxf(hi.x - lo.x, hi.y - lo.y), 1e-6)
+	var k_size := float(p.size) * 0.01 / maxf(maxf(hi.x - lo.x, hi.y - lo.y), 1e-6)
 	var mid := (lo + hi) * 0.5
 	var spine: Array = []
 	for q in pts:
 		var w := (q - mid) * k_size
-		spine.append(Vector3(-w.x if bool(p["flip"]) else w.x, w.y, 0.0))
+		spine.append(Vector3(-w.x if bool(p.flip) else w.x, w.y, 0.0))
 	# its outline at each point: across the front and through it, thinning into a curl; which of the sweep's two axes lies in the
 	# picture's plane is the one its frame starts with ([method _sweep]: the thing's x, or its z for a path that starts along x)
 	var t0 := ((spine[1] as Vector3) - (spine[0] as Vector3)).normalized()
 	var flat_first := absf(t0.dot(Vector3.RIGHT)) < 0.9
-	var square := String(p["section"]) == "square"
+	var square := String(p.section) == "square"
 	var m := 4 if square else 12
 	var rings: Array = []
 	for i in spine.size():
-		var thin := 1.0 - float(p["taper"]) * smoothstep(0.0, 1.0, into[i])
-		var across := float(p["width"]) * 0.005 * thin
-		var through := float(p["depth"]) * 0.005 * thin
+		var thin := 1.0 - float(p.taper) * smoothstep(0.0, 1.0, into[i])
+		var across := float(p.width) * 0.005 * thin
+		var through := float(p.depth) * 0.005 * thin
 		var ring: Array = []
 		for j in m:
 			var a := TAU * (float(j) + (0.5 if square else 0.0)) / float(m)
@@ -4198,7 +4197,7 @@ static func _scroll(p: Dictionary) -> Tris:
 	hollow.resize(spine.size())
 	var g := _sweep(spine, none, rings, sharp, hollow)
 	# a bud at each eye
-	var r := float(p["bud"]) * 0.005
+	var r := float(p.bud) * 0.005
 	if r > 0.0:
 		var eyes: Array = [spine[spine.size() - 1]]
 		if kind != "volute":
@@ -4232,9 +4231,9 @@ static func _bud(g: Tris, at: Vector3, r: float) -> void:
 ## A bone lying on its side along x, resting on its knobs: a shaft swept along a slight bow, flaring at its
 ## ends, and the knobs of its joints - built of the rods and balls every other thing is, in its own
 ## proportions, so a set dresser writes a kind and a length and never draws one.
-static func _bone(p: Dictionary, rng: RandomNumberGenerator) -> Tris:
-	var L := float(p["length"])
-	var r := float(p["thickness"]) * 0.5
+static func _bone(p: PropPart, rng: RandomNumberGenerator) -> Tris:
+	var L := float(p.length)
+	var r := float(p.thickness) * 0.5
 	var g := Tris.new()
 	var shaft := func(from: Vector3, to: Vector3, bow: Vector3, flare: float, r0 := -1.0, r1 := -1.0) -> void:
 		var path: Array = []
@@ -4245,8 +4244,9 @@ static func _bone(p: Dictionary, rng: RandomNumberGenerator) -> Tris:
 			var end := pow(absf(u - 0.5) * 2.0, 4.0)
 			var base := lerpf(r0 if r0 > 0.0 else r, r1 if r1 > 0.0 else r, u)
 			radii.append(base * (1.0 + flare * end))
-		g.append(_tube({"path": path, "rounds": PackedFloat32Array(), "radius": r, "radii": radii, "smooth": true, "wall": 0.0}))
-	match String(p["kind"]):
+		g.append(_tube(PropPart.of({"path": path, "rounds": PackedFloat32Array(), "radius": r, "radii": radii, "smooth": true,
+			"wall": 0.0})))
+	match String(p.kind):
 		"femur":
 			shaft.call(Vector3(-0.40 * L, r, 0.0), Vector3(0.40 * L, r, 0.0), Vector3(0.0, 0.0, 0.035 * L), 0.9)
 			# the knee's two knuckles, the hip's ball on its neck and the knob beside it
@@ -4270,8 +4270,8 @@ static func _bone(p: Dictionary, rng: RandomNumberGenerator) -> Tris:
 				var a := lerpf(-0.95, 0.95, u)
 				path.append(Vector3(sin(a) * R, r * 0.5, R - cos(a) * R * 0.9))
 				radii.append(r * lerpf(1.1, 0.55, u))
-			var bar := _tube({"path": path, "rounds": PackedFloat32Array(), "radius": r, "radii": radii, "smooth": true,
-				"wall": 0.0})
+			var bar := _tube(PropPart.of({"path": path, "rounds": PackedFloat32Array(), "radius": r, "radii": radii,
+				"smooth": true, "wall": 0.0}))
 			_xf_append(g, bar, Transform3D(Basis().scaled(Vector3(1.0, 0.5, 1.0)), Vector3.ZERO))
 			_knob(g, path[0] as Vector3, Vector3(1.6, 1.0, 1.6) * r, rng)
 		"wishbone":
@@ -4312,11 +4312,11 @@ static func _rest(g: Tris) -> void:
 ## A skull ([constant SKULLS]), facing +z and resting on its jaw: a sculpt ([constant SKULL_FORMS]) built as an
 ## agent's is ([method _sculpt]) - its openings holes right through, its sockets shut in and so darkened - and
 ## scaled to its length; a horned one's horns swept on.
-static func _skull(p: Dictionary, _rng: RandomNumberGenerator) -> Array:
-	var kind := String(p["kind"])
-	var bone := _sculpt({"strokes": _strokes(SKULL_FORMS[kind]), "mirror": true})
-	var k := float(p["length"]) / maxf(_bounds_of(bone).size.z * 100.0, 1e-3)
-	if kind == "horned" and String(p.get("horns", "curved")) != "none":
+static func _skull(p: PropPart, _rng: RandomNumberGenerator) -> Array:
+	var kind := String(p.kind)
+	var bone := _sculpt(PropPart.of({"strokes": _strokes(SKULL_FORMS[kind]), "mirror": true}))
+	var k := float(p.length) / maxf(_bounds_of(bone).size.z * 100.0, 1e-3)
+	if kind == "horned" and p.horns != "none":
 		for side: Variant in [-1.0, 1.0]:
 			bone.append(_horn(String(p["horns"]), side))
 	var out := Tris.new()
@@ -4357,7 +4357,8 @@ static func _horn(how: String, side: float) -> Tris:
 	for i in path.size():
 		var u := float(i) / float(path.size() - 1)
 		radii.append(lerpf(2.6, 0.25, pow(u, 0.9)))
-	return _tube({"path": path, "rounds": PackedFloat32Array(), "radius": 2.0, "radii": radii, "smooth": true, "wall": 0.0})
+	return _tube(PropPart.of({"path": path, "rounds": PackedFloat32Array(), "radius": 2.0, "radii": radii, "smooth": true,
+		"wall": 0.0}))
 
 
 static func _bounds_of(g: Tris) -> AABB:
@@ -4414,14 +4415,14 @@ static func _strokes(v: Variant) -> Array:
 ## each point carrying how shut in it is (uv2.y, [method _cavity]). The same sculpt is built once in a
 ## process ([constant SCULPT_KEPT]): a skull is a second or two of arithmetic, and a table builds its things
 ## more than once.
-static func _sculpt(p: Dictionary) -> Tris:
-	var mirror := bool(p.get("mirror", false))
-	var key := hash([p["strokes"], mirror])
+static func _sculpt(p: PropPart) -> Tris:
+	var mirror := bool(p.mirror)
+	var key := hash([p.strokes, mirror])
 	_sculpted_lock.lock()
 	var made: Variant = _sculpted.get(key)
 	_sculpted_lock.unlock()
 	if made == null:
-		made = _carved(_field_of(p["strokes"], mirror))
+		made = _carved(_field_of(p.strokes, mirror))
 		_sculpted_lock.lock()
 		if _sculpted.size() >= SCULPT_KEPT:
 			_sculpted.erase(_sculpted.keys()[0])
@@ -4540,8 +4541,8 @@ static func _cut_of(f: Dictionary) -> Array:
 
 ## The finest a sculpt part ([method _sanitize_part]) is cut, centimeters (0 for none), and each of its
 ## strokes' thinnest - what [SetDresserTools] warns of before it is built.
-static func sculpt_cut(p: Dictionary) -> Dictionary:
-	var f := _field_of(p.get("strokes", []), bool(p.get("mirror", false)))
+static func sculpt_cut(p: PropPart) -> Dictionary:
+	var f := _field_of(p.strokes, bool(p.mirror))
 	var thin: Array = []
 	for e: Variant in f["strokes"]:
 		thin.append(INF if bool(e["carve"]) else float(e["thin"]))
@@ -4904,21 +4905,21 @@ static func _smin(a: float, b: float, k: float) -> float:
 
 ## A strand: its centerline as it lies ([method strand_line]), and what is built along it - a rope's twisted strands, a cord, a
 ## wire, a vine and its leaves, beads on a thread, a chain's links.
-static func _strand(p: Dictionary, rng: RandomNumberGenerator) -> Array:
+static func _strand(p: PropPart, rng: RandomNumberGenerator) -> Array:
 	var line := strand_line(p, rng)
 	var out := _strand_body(p, rng, line)
-	if not out.is_empty() and p.get("bulbs") is Dictionary:
+	if not out.is_empty() and not p.bulbs.is_empty():
 		out.append_array(_bulbs(p, line, rng))
 	return out
 
 
 ## What is built along a strand's centerline [param line] ([method _strand]), its bulbs apart.
-static func _strand_body(p: Dictionary, rng: RandomNumberGenerator, line: PackedVector3Array) -> Array:
-	var t := float(p["thickness"]) * 0.01
+static func _strand_body(p: PropPart, rng: RandomNumberGenerator, line: PackedVector3Array) -> Array:
+	var t := float(p.thickness) * 0.01
 	var n := line.size()
 	if n < 2:
 		return []
-	var kind := String(p["kind"])
+	var kind := String(p.kind)
 	var none := PackedByteArray()
 	none.resize(n)
 	var hollow := PackedFloat32Array()
@@ -4993,7 +4994,7 @@ static func _strand_body(p: Dictionary, rng: RandomNumberGenerator, line: Packed
 			stem.measure()
 			var leaves := Tris.new()
 			var along := _lengths(spine)
-			var lf := float(p["leaf"]) * 0.01
+			var lf := float(p.leaf) * 0.01
 			var each := lf * 0.85
 			var s := each * 0.6
 			var k := 0
@@ -5009,14 +5010,14 @@ static func _strand_body(p: Dictionary, rng: RandomNumberGenerator, line: Packed
 				var yb := dir.cross(xb).normalized() * -1.0
 				var size := Vector2(lf * 55.0, lf * 100.0) * rng.randf_range(0.8, 1.15)
 				var leaf := Tris.new()
-				_sheet(leaf, {"outline": "leaf", "points": [], "size": size, "bend": rng.randf_range(0.05, 0.3),
-					"fold": rng.randf_range(0.1, 0.4), "thickness": 0.06}, Transform3D.IDENTITY)
+				_sheet(leaf, PropPart.of({"outline": "leaf", "points": [], "size": size, "bend": rng.randf_range(0.05, 0.3),
+					"fold": rng.randf_range(0.1, 0.4), "thickness": 0.06}), Transform3D.IDENTITY)
 				_xf_append(leaves, leaf, Transform3D(Basis(xb, yb, dir), (at[0] as Vector3) + side * sgn * float(radii[0]) * 0.6
 					- Vector3(0.0, float(radii[0]) * 0.6, 0.0)))
 				s += each * rng.randf_range(0.75, 1.25)
 				k += 1
 			leaves.measure()
-			var own := String(p.get("leaves", ""))
+			var own := String(p.leaves)
 			if own.is_empty():
 				stem.append(leaves)
 				stem.measure()
@@ -5032,14 +5033,14 @@ static func _strand_body(p: Dictionary, rng: RandomNumberGenerator, line: Packed
 ## lying on it facing the thing's front - a piece for each material they take in turn, glowing `lit`; the first carries where the
 ## strand's lights stand (`lights`: `[at, material]`): one in the middle of each bulb, in its color, [constant BULB_LIGHTS] at
 ## most (past that, evenly among them).
-static func _bulbs(p: Dictionary, line: PackedVector3Array, rng: RandomNumberGenerator) -> Array:
-	var b: Dictionary = p["bulbs"]
+static func _bulbs(p: PropPart, line: PackedVector3Array, rng: RandomNumberGenerator) -> Array:
+	var b: Dictionary = p.bulbs
 	var spine: Array = Array(line)
 	var along := _lengths(spine)
 	var total := along[along.size() - 1] if along.size() > 0 else 0.0
 	var each := float(b["every"]) * 0.01
 	var size := float(b["size"]) * 0.01
-	var t := float(p["thickness"]) * 0.01
+	var t := float(p.thickness) * 0.01
 	var shape := String(b["shape"])
 	var names: Array = b["materials"]
 	if names.is_empty():
@@ -5084,17 +5085,17 @@ static func _bulbs(p: Dictionary, line: PackedVector3Array, rng: RandomNumberGen
 ## A strand's centerline (meters): laid out flat as `lay` says ([method _strand_flat]), raised to rest on the
 ## cloth and on itself wherever it crosses ([method _strand_rest]) - and, draped over the table's edge, falling
 ## down past it ([method _draped]), when the table has given it its `ground`.
-static func strand_line(p: Dictionary, rng: RandomNumberGenerator) -> PackedVector3Array:
-	var t := float(p["thickness"]) * 0.01
-	if String(p["lay"]) == "hang":
-		return _hung(p["path"], float(p.get("sag", 0.0)) * 0.01, maxf(t * 0.5, 0.002))
+static func strand_line(p: PropPart, rng: RandomNumberGenerator) -> PackedVector3Array:
+	var t := float(p.thickness) * 0.01
+	if String(p.lay) == "hang":
+		return _hung(p.path, float(p.sag) * 0.01, maxf(t * 0.5, 0.002))
 	var flat := _strand_flat(p, rng)
 	var ys := _strand_rest(flat, t)
 	var out := PackedVector3Array()
 	for i in flat.size():
 		out.append(Vector3(flat[i].x, ys[i], flat[i].y))
-	if String(p["lay"]) == "drape" and p.get("ground") is Dictionary:
-		out = _draped(out, p["ground"], t)
+	if String(p.lay) == "drape" and not p.ground.is_empty():
+		out = _draped(out, p.ground, t)
 	return out
 
 
@@ -5124,11 +5125,11 @@ static func _hung(path: Array, sag: float, ds: float) -> PackedVector3Array:
 
 
 ## The strand laid flat, as `lay` says - points evenly spaced along it (meters, x z).
-static func _strand_flat(p: Dictionary, rng: RandomNumberGenerator) -> PackedVector2Array:
-	var t := float(p["thickness"]) * 0.01
-	var L := float(p["length"]) * 0.01
-	var loose := float(p["loose"])
-	var lay := String(p["lay"])
+static func _strand_flat(p: PropPart, rng: RandomNumberGenerator) -> PackedVector2Array:
+	var t := float(p.thickness) * 0.01
+	var L := float(p.length) * 0.01
+	var loose := float(p.loose)
+	var lay := String(p.lay)
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	noise.seed = rng.randi()
@@ -5136,9 +5137,9 @@ static func _strand_flat(p: Dictionary, rng: RandomNumberGenerator) -> PackedVec
 	var ds := maxf(t * 0.5, 0.002)
 	if lay in ["path", "drape"]:
 		var raw: Array = []
-		var origin: Vector2 = ((p.get("ground", {}) as Dictionary).get("origin", Vector2.ZERO)) if lay == "drape" \
+		var origin: Vector2 = (p.ground.get("origin", Vector2.ZERO)) if lay == "drape" \
 			else Vector2.ZERO
-		for q: Variant in p["path"]:
+		for q: Variant in p.path:
 			raw.append(origin + (q as Vector2) * 0.01)
 		var c := _curve(raw, PackedFloat32Array(), true, 12)
 		var line := PackedVector2Array()
@@ -5158,7 +5159,7 @@ static func _strand_flat(p: Dictionary, rng: RandomNumberGenerator) -> PackedVec
 		return pts
 	var n := clampi(ceili(L / ds), 8, STRAND_SAMPLES)
 	ds = L / float(n)
-	var R := float(p["radius"]) * 0.01
+	var R := float(p.radius) * 0.01
 	match lay:
 		"coil":
 			if R <= 0.0:
@@ -5541,12 +5542,10 @@ static func sheet_lift(x: float, z: float, w: float, l: float, bend: float, fold
 ## A sheet part's top as [method _sheet] builds it, placed in its thing by [param place]: `{place (its flat's space in
 ## the thing's), x0 and z0 (the middle of its width and the start of its length there), w, l (meters), bend, fold, thick
 ## (meters), outline}` - for words written on it ([SheetWriting]).
-static func sheet_top(p: Dictionary, place: Transform3D) -> Dictionary:
-	var sz: Vector2 = (p["size"] as Vector2) * 0.01
-	var out := {"bend": float(p.get("bend", 0.0)), "fold": float(p.get("fold", 0.0)), "thick": float(p.get("thickness", 0.08))
-		* 0.01,
-		"outline": String(p.get("outline", "leaf"))}
-	var pts: Array = p.get("points", [])
+static func sheet_top(p: PropPart, place: Transform3D) -> Dictionary:
+	var sz: Vector2 = (p.size as Vector2) * 0.01
+	var out := {"bend": p.bend, "fold": p.fold, "thick": p.thickness * 0.01, "outline": p.outline}
+	var pts: Array = p.points
 	if pts.size() >= 3:
 		var lo := Vector2(INF, INF)
 		var hi := Vector2(-INF, -INF)
@@ -5562,14 +5561,14 @@ static func sheet_top(p: Dictionary, place: Transform3D) -> Dictionary:
 	return out
 
 
-static func _sheet(g: Tris, p: Dictionary, xf: Transform3D) -> void:
-	var sz: Vector2 = (p["size"] as Vector2) * 0.01
-	var bend := float(p.get("bend", 0.0))
-	var fold := float(p.get("fold", 0.0))
-	var thick := float(p.get("thickness", 0.08)) * 0.01
+static func _sheet(g: Tris, p: PropPart, xf: Transform3D) -> void:
+	var sz: Vector2 = (p.size as Vector2) * 0.01
+	var bend := float(p.bend)
+	var fold := float(p.fold)
+	var thick := p.thickness * 0.01
 	var lift := func(x: float, z: float, w: float, l: float) -> float:
 		return sheet_lift(x, z, w, l, bend, fold)
-	var pts: Array = p.get("points", [])
+	var pts: Array = p.points
 	if pts.size() >= 3:
 		var poly := PackedVector2Array()
 		var lo := Vector2(INF, INF)
@@ -5612,7 +5611,7 @@ static func _sheet(g: Tris, p: Dictionary, xf: Transform3D) -> void:
 			g.quad(xf * (ta - Vector3(0, thick, 0)), xf * (tb - Vector3(0, thick, 0)), xf * tb, xf * ta, nn, nn, nn, nn,
 				Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), 0.0, 0.0, 1.0, 1.0)
 		return
-	var outline := String(p.get("outline", "leaf"))
+	var outline := p.outline
 	var nl := 14
 	var nw := 6
 	var grid: Array = []
@@ -5684,19 +5683,19 @@ static func _outline_w(kind: String, t: float) -> float:
 
 
 ## A flower head: rings of petals round a small middle, the inner rings shorter and more upright.
-static func _bloom(p: Dictionary, rng: RandomNumberGenerator) -> Tris:
+static func _bloom(p: PropPart, rng: RandomNumberGenerator) -> Tris:
 	var g := Tris.new()
-	var R := float(p["radius"])
-	var cup := float(p["cup"])
-	var layers := int(p["layers"])
-	var n := int(p["petals"])
+	var R := float(p.radius)
+	var cup := float(p.cup)
+	var layers := int(p.layers)
+	var n := int(p.petals)
 	for k in layers:
 		var length := R * (1.0 - 0.22 * float(k))
 		var tilt := deg_to_rad(lerpf(8.0, 70.0, cup) + float(k) * lerpf(10.0, 22.0, cup))
 		for i in n:
 			var yaw := TAU * (float(i) + 0.5 * float(k)) / float(n) + rng.randf_range(-0.08, 0.08)
-			var petal := {"size": Vector2(length * float(p["width"]), length), "bend": 0.25 - cup * 0.6, "fold": 0.35,
-				"thickness": 0.05, "outline": "petal", "points": []}
+			var petal := PropPart.of({"size": Vector2(length * float(p.width), length), "bend": 0.25 - cup * 0.6, "fold": 0.35,
+				"thickness": 0.05, "outline": "petal", "points": []})
 			var xf := Transform3D(Basis(Vector3.UP, -yaw + PI * 0.5) * Basis(Vector3.RIGHT, -tilt),
 				Vector3(0.0, 0.002 * float(k) + R * 0.04, 0.0))
 			_sheet(g, petal, xf)
@@ -5712,14 +5711,14 @@ static func _bloom(p: Dictionary, rng: RandomNumberGenerator) -> Tris:
 ## the bevel, its top and its bottom. With a wall it is hollow, as a tray is: a rim round an inner
 ## floor as thick as the wall, the inside's walls facing in. The inside is the outline drawn smaller
 ## about its middle, so a star tray's wall is thinner at its points than in its notches.
-static func _extrude(p: Dictionary) -> Tris:
+static func _extrude(p: PropPart) -> Tris:
 	var g := Tris.new()
 	var pts := _outline2(p)
 	if pts.size() < 3:
 		return g
-	var h := float(p["height"]) * 0.01
-	var taper := float(p.get("taper", 0.0))
-	var wall := float(p.get("wall", 0.0)) * 0.01
+	var h := float(p.height) * 0.01
+	var taper := float(p.taper)
+	var wall := float(p.wall) * 0.01
 	var mid := Vector2.ZERO
 	for q: Variant in pts:
 		mid += q
@@ -5728,7 +5727,7 @@ static func _extrude(p: Dictionary) -> Tris:
 	for q: Variant in pts:
 		reach += (q as Vector2).distance_to(mid)
 	reach = maxf(reach / float(pts.size()), 0.001)
-	var bevel := 0.0 if wall > 0.0 else minf(float(p.get("bevel", 0.0)) * 0.01, minf(h * 0.5, reach * 0.4))
+	var bevel := 0.0 if wall > 0.0 else minf(float(p.bevel) * 0.01, minf(h * 0.5, reach * 0.4))
 	# a point of the outline at height y, drawn smaller about the middle by k and by the taper there
 	var ring := func(k: float, y: float) -> Array:
 		var s := k * (1.0 - taper * y / maxf(h, 1e-6))
@@ -5771,16 +5770,16 @@ static func _extrude(p: Dictionary) -> Tris:
 
 ## An extrude's outline in meters about its own middle, wound one way (its area positive, so an
 ## edge's outside is to its right): a named one at its `size`, or its own `points`.
-static func _outline2(p: Dictionary) -> Array:
+static func _outline2(p: PropPart) -> Array:
 	var out: Array = []
-	var own: Array = p.get("points", [])
-	var half: Vector2 = (p.get("size", Vector2(6.0, 6.0)) as Vector2) * 0.005
-	var n := int(p.get("sides", 6))
+	var own: Array = p.points
+	var half: Vector2 = (p.size as Vector2 if p.size is Vector2 else Vector2(6.0, 6.0)) * 0.005
+	var n := p.sides if p.sides >= 3 else 6
 	if own.size() >= 3:
 		for q: Variant in own:
 			out.append((q as Vector2) * 0.01)
 	else:
-		match String(p.get("outline", "polygon")):
+		match p.outline if not p.outline.is_empty() else "polygon":
 			"rect":
 				out = [Vector2(-half.x, -half.y), Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2(-half.x, half.y)]
 			"circle":
@@ -5925,8 +5924,8 @@ static func _extrude_rim(g: Tris, outer: Array, inner: Array, h: float) -> void:
 
 ## A FACE: one flat panel facing +z, its middle at its origin, its outline [method face_outline]'s - a fan from the middle, its UV
 ## the picture's (u across from its left, v down from its top) so whatever a scene hands it stands upright on it.
-static func _face(p: Dictionary) -> Tris:
-	var s: Vector2 = (p["size"] as Vector2) * 0.01
+static func _face(p: PropPart) -> Tris:
+	var s: Vector2 = (p.size as Vector2) * 0.01
 	var g := Tris.new()
 	var ring := face_outline(p)
 	var nrm := Vector3.BACK
@@ -5946,16 +5945,16 @@ static func _face(p: Dictionary) -> Tris:
 
 ## A face's outline (meters, x across and y up from its middle, counterclockwise as its front sees it): a rectangle, an ellipse,
 ## or a rectangle with its corners rounded `round` centimeters.
-static func face_outline(p: Dictionary) -> PackedVector2Array:
-	var h: Vector2 = (p["size"] as Vector2) * 0.005
+static func face_outline(p: PropPart) -> PackedVector2Array:
+	var h: Vector2 = (p.size as Vector2) * 0.005
 	var out := PackedVector2Array()
-	match String(p.get("outline", "rect")):
+	match p.outline if not p.outline.is_empty() else "rect":
 		"round":
 			for i in 48:
 				var a := TAU * float(i) / 48.0
 				out.append(Vector2(cos(a) * h.x, sin(a) * h.y))
 		"rounded":
-			var r := minf(float(p.get("round", 0.0)) * 0.01, minf(h.x, h.y))
+			var r := minf(float(p.round) * 0.01, minf(h.x, h.y))
 			for c: Variant in [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)]:
 				var mid := Vector2(c.x * (h.x - r), c.y * (h.y - r))
 				var a0 := atan2(c.y, c.x) - PI * 0.25
@@ -5970,21 +5969,20 @@ static func face_outline(p: Dictionary) -> PackedVector2Array:
 ## Words on a face: a [FaceWords] lying on face [param part] as it stands at [param xf] (meters, in the node it hangs in), its
 ## letters cut from the one of [param materials] the face names as its `foil` - its nodes made as it enters the tree, since a
 ## thing is built off the tree on a worker.
-static func face_words(part: Dictionary, xf: Transform3D, materials := {}, salt := 0) -> FaceWords:
+static func face_words(part: PropPart, xf: Transform3D, materials := {}, salt := 0) -> FaceWords:
 	var foil: Material = null
-	if materials.get(part.get("foil", "")) is Dictionary:
-		var size: Vector2 = part["size"]
-		foil = material(materials[part["foil"]], {}, size.x, size.y, salt)
-	return FaceWords.of(part, xf, foil)
+	if materials.get(part.foil) is Dictionary:
+		var size: Vector2 = part.size
+		foil = material(materials[part.foil], {}, size.x, size.y, salt)
+	return FaceWords.of(part.to_dict(), xf, foil)
 
 
 ## A face of the material a part beside it is of, neither lit nor glass, is LETTERING ON THAT SURFACE (a title on a book's
 ## cloth): once it has words its panel is drawn by no camera and the words stand on the surface itself ([method
 ## bare_lettering]). Its panel, the same material with its mottle and texture laid in a frame and seed of its own, would show
 ## as a pale box round the words.
-static func _lettering(part: Dictionary, names: Array, surfaces: Dictionary) -> bool:
-	if float(part.get("lit", 0.0)) > 0.0 or (part.get("glass") is Dictionary and not (part["glass"] as Dictionary).is_empty()) \
-			or part.get("light") is Dictionary:
+static func _lettering(part: PropPart, names: Array, surfaces: Dictionary) -> bool:
+	if float(part.lit) > 0.0 or not part.glass.is_empty() or not part.light.is_empty():
 		return false
 	return not names.is_empty() and surfaces.has(String(names[0]))
 
@@ -5993,12 +5991,12 @@ static func _lettering(part: Dictionary, names: Array, surfaces: Dictionary) -> 
 static func _surfaces(leaves: Array) -> Dictionary:
 	var out := {}
 	for leaf: Dictionary in leaves:
-		var part: Dictionary = leaf["part"]
-		if String(part.get("shape", "")) == "face" or (leaf.get("xforms", []) as Array).is_empty() or leaf.has("grains"):
+		var part: PropPart = leaf["part"]
+		if String(part.shape) == "face" or (leaf.get("xforms", []) as Array).is_empty() or leaf.has("grains"):
 			continue
-		var names: Array = part.get("materials", []) if part.get("materials") is Array else []
+		var names: Array = part.materials
 		if names.is_empty():
-			names = [String(part.get("material", "painted"))]
+			names = [part.material if not part.material.is_empty() else "painted"]
 		for nm: Variant in names:
 			out[String(nm)] = true
 		for e: Variant in leaf.get("geos", []):

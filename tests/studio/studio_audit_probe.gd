@@ -182,7 +182,8 @@ static func episode_show(note: String, episode: String, library: String) -> Dict
 	var from := ThingLibrary.dir()
 	Library.root = library
 	DirAccess.make_dir_recursive_absolute(ThingLibrary.dir())
-	var set_part: Dictionary = (doc["parts"] as Dictionary).get("set", {}) if (doc["parts"] as Dictionary).get("set") is Dictionary \
+	var set_part: Dictionary = (doc["parts"] as Dictionary).get("set", {}) \
+		if (doc["parts"] as Dictionary).get("set") is Dictionary \
 		else {}
 	var makes: Dictionary = set_part.get("makes", {}) if set_part.get("makes") is Dictionary \
 		else fmt.get("makes", {}) if fmt.get("makes") is Dictionary else {}

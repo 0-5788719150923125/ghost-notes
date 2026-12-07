@@ -17,6 +17,7 @@ const CHROME := "res://src/app/chrome.gd"
 const NOTES_LIST := "res://src/app/notes_list.gd"
 const FEEDBACK := "res://src/app/feedback.gd"
 const SHOWCASE := "res://src/app/showcase.gd"
+const AUTO_DOCS := "res://src/app/auto_docs.gd"
 const SHOWCASE_RECORDER := "res://src/app/showcase_recorder.gd"
 const NOTE_PANEL := "res://src/app/note_panel.gd"
 const READING_PANEL := "res://src/reading/reading_panel.gd"
@@ -253,7 +254,7 @@ func _ready() -> void:
 		add_child(_made(SHOWCASE_RECORDER, {"main": self, "work": _arg_value(args, "--showcase")}))
 		return
 	add_child(_script(SHOWCASE).new())
-	add_child(AutoDocs.new())
+	add_child(_script(AUTO_DOCS).new())
 	Spectrum.song_finished.connect(_on_song_finished)
 	_adopt_old_episodes()
 	#each note's format, moved once into its `format:` block

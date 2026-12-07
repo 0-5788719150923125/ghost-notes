@@ -1844,7 +1844,7 @@ func take_record(k: int, st: Dictionary) -> void:
 ## The acts placed in time: [param runs] `[{i, t0, t1}]` as [member Work.runs] has them, [param names] each act's name by its
 ## `i`, and what has begun by [param now] kept where it is (a live reading places acts again every sentence; a piece in the air
 ## must not jump). A stretch given less than its moves take overruns ([method BeatsPart.place] keeps the next act behind it).
-func lay(runs: Array, acts: Array, now: float) -> void:
+func lay(runs: Array, names: PackedStringArray, now: float) -> void:
 	if steps.is_empty():
 		return
 	for k in steps.size():
@@ -1855,7 +1855,7 @@ func lay(runs: Array, acts: Array, now: float) -> void:
 	# it, and [method step_at] looks steps up by time
 	var ordered: Array = []
 	for r: Variant in runs:
-		var name := String((acts[int((r as Dictionary)["i"])] as Dictionary)["name"])
+		var name := names[int((r as Dictionary)["i"])]
 		if spans.has(name):
 			ordered.append([int((spans[name] as Array)[0]), int((spans[name] as Array)[1]), float((r as Dictionary)["t0"]),
 				float((r as Dictionary)["t1"])])

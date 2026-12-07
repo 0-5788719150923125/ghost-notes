@@ -236,12 +236,9 @@ HOT_PATH: List[Tuple[str, int, str]] = [
     ('world/work_physics._draw_streams', 4, 'work_tick > tick > "streams", "color", "pts", ...'),
     ('world/work_physics._frame_rank', 2, 'work_pose_part > pose_of > "wk", "rpn"'),
     ('world/work_physics._outran_ch', 2, 'work_pose_part > _outran > "s1", "s0"'),
-    ('world/work_physics._wave_texture', 1, 'work_tick_after > draw_liquids > _draw_liquids > "waves"'),
-    ('world/work_physics.bend_of', 3, 'work_pose_part > "bo_at", "bo", "spheres"'),
-    ('world/work_physics.bends', 1, 'work_pose_part > "soft"'),
+    ('world/work_physics.bend_of', 1, 'work_pose_part > "bo"'),
     ('world/work_physics.pose_of', 3, 'work_pose_part > "rp", "bp", "bi"'),
     ('world/work_physics.whole', 1, 'work_pose_part > "bi"'),
-    ('world/work_physics.work_pose_part', 4, ' > "w", "node", "loose", ...'),
 ]
 
 # What compiles before anything shows: Godot compiles a script with every script it names by class or preload, so a
@@ -373,8 +370,9 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "Marks the README animation's Movie Maker recording (set by `Showcase`): plays the showcase note read-only and "
      "quits.", True),
     ("--defaults-snapshot", "",
-     "Write the defaults the code falls back on as a new snapshot (`data/defaults/<hash>.yaml`) where none holds them, say "
-     "its name for `Defaults.CURRENT` and quit (`src/app/note_defaults.gd`).", False),
+     "Write the defaults the code falls back on as a new snapshot (`data/defaults/<hash>.yaml`) where none holds them, name "
+     "it the current one (`data/defaults/current.txt`) and quit (`src/app/note_defaults.gd`). A development launch runs it "
+     "by itself (`src/app/auto_docs.gd`).", False),
     ("--rewrite-notes", "[path ...]",
      "Write the notes named, else every note listed, once as a note keeps them now - each thing one entry, stamped with the "
      "first defaults, only what differs - what each was kept in its history first, and quit (`src/app/note_rewrite.gd`).",

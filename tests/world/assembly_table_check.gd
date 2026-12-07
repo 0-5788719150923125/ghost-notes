@@ -106,7 +106,7 @@ func _stands() -> void:
 	_ok(tub.thing == "toy tub", "the tub's stock knows its thing")
 	# the tub's inside is its inside: the walls left out
 	var ti := w._thing_named("toy tub")
-	var box: AABB = w._world_rest_thing(ti) * ((w.things[ti] as Dictionary)["box"] as AABB)
+	var box: AABB = w._world_rest_thing(ti) * (w.things[ti].box as AABB)
 	var inner_x := box.size.x - 0.024
 	var cells := float(tub.area_cells()) * AssemblyHeap.CELL * AssemblyHeap.CELL
 	_ok(cells > 0.7 * inner_x * (box.size.z - 0.024) and cells < 1.05 * box.size.x * box.size.z,
@@ -144,7 +144,7 @@ func _scheduled() -> void:
 	var lg: Assembly = WorkActs.of(w).assembly.log
 	var times := {}
 	for r: Variant in w.runs:
-		times[String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = [float(r["t0"]), float(r["t1"])]
+		times[w.acts[int((r as Dictionary)["i"])].name] = [float(r["t0"]), float(r["t1"])]
 	_ok(times.size() == 4, "every act placed: %s" % str(times.keys()))
 	var words: Array = subs.words
 	# the video opens talking, whatever the reader wrote, and the hands are at work under it - once the table has been seen a
@@ -346,7 +346,7 @@ func _prompts() -> void:
 		"spread": {"positions": [{"name": "one", "asks": "x", "work": "a wall"}]}, "staging": {"source": "none"},
 			"assembly": true, "quiet": 0.5,
 		"episode_title": "T", "premise": "p", "audience": "a", "topic": "t", "reader_mood": "m"}
-	var acts: Array = Motions.sanitize_acts(Look._acts(), 3)["acts"]
+	var acts := Motions.sanitize_acts(Look._acts(), 3)
 	var pup := TablePrompts.puppeteer("Show", "a brief", plan, 3, [], w.parts_report() if w != null else "", 12)
 	_ok(String(pup["prompt"]).contains("assemble") and String(pup["prompt"]).contains("brick 2x4 red"),
 		"the puppeteer is told what can be built, in the registry's words")
@@ -357,18 +357,18 @@ func _prompts() -> void:
 	# an episode opens talking: its reader is told, and given the words to do it with, however quiet the show and however little
 	# work is under it
 	var opening := TablePrompts.reader("Show", "a brief", plan, "intro", [], [], 1, false, [], [], [], true, false, [],
-		Motions.of_beat(acts, "intro"))
+		_told(acts, "intro"))
 	_ok(String(opening["prompt"]).contains("OPENS THE VIDEO"), "the opening passage's reader is told it opens talking")
 	var minute := "%d to %d" % [roundi(TablePrompts.QUIET_OPENING_WORDS * 0.8), roundi(TablePrompts.QUIET_OPENING_WORDS * 1.2)]
 	_ok(String(opening["prompt"]).contains(minute), "and is asked for a minute's words, %s: %s"
 		% [minute, String(opening["prompt"]).right(400)])
 	var said := TablePrompts.reader("Show", "a brief", plan, "1", [], [], 1, false, [], [], [], true, false, [],
-		Motions.of_beat(acts, "1"))
+		_told(acts, "1"))
 	var prompt := String(said["prompt"])
 	_ok(not prompt.contains("OPENS THE VIDEO"), "control: no other passage's is")
 	_ok(prompt.contains("<!-- quiet:") and prompt.contains("NOBODY TALKS THROUGH ALL OF IT"),
 		"a quiet show's reader is told to write its silences")
-	var natural := float((Motions.of_beat(acts, "1")[0] as Dictionary)["length"])
+	var natural := Motions.of_beat(acts, "1")[0].length
 	var budget := Manuscript._rx("Write (\\d+) to (\\d+) words").search(prompt)
 	_ok(budget != null and int(budget.get_string(2)) < natural / TablePrompts.SAID_WORD,
 		"its words are fewer than its work's time would take: %s, for %.0f s"
@@ -376,7 +376,7 @@ func _prompts() -> void:
 	var talky := plan.duplicate(true)
 	talky["quiet"] = 0.0
 	var loud := TablePrompts.reader("Show", "a brief", talky, "1", [], [], 1, false, [], [], [], true, false, [],
-		Motions.of_beat(acts, "1"))
+		_told(acts, "1"))
 	_ok(not String(loud["prompt"]).contains("NOBODY TALKS"), "control: a show with no quiet is told nothing of it")
 	var set_p := TablePrompts.set_dresser("Show", "a brief", plan, 3, {}, [], false, 12)
 	_ok(String(set_p["prompt"]).contains("`assembly`"), "the set dresser is told how to say where the pieces wait")
@@ -384,9 +384,17 @@ func _prompts() -> void:
 	Rules.clear()
 
 
+## The acts of [param beat] as a reader's prompt reads them ([method TablePrompts.reader]).
+static func _told(acts: Array[Act], beat: String) -> Array:
+	return Motions.of_beat(acts, beat).map(func(a: Act) -> Dictionary: return a.to_dict())
+
+
 func _silence_fits() -> void:
 	# ...of what it stands over: its words alone would run out long before the work does
-	var acts := [{"name": "a", "_natural": 120.0}]
+	var floored := Act.new()
+	floored.name = "a"
+	floored.keep_natural(120.0, 0.0)
+	var acts: Array[Act] = [floored]
 	var words := "One thing happened. Another thing did after that. And then it stopped."
 	var fit := TableProducer.fit_silence(words, acts)
 	_ok(fit.contains("<!-- quiet:"), "a passage far too short for its work takes a silence: %s" % fit)
@@ -395,7 +403,9 @@ func _silence_fits() -> void:
 	var enough := TableProducer.fit_silence("One word. <!-- quiet: 200 --> Another.", acts)
 	_ok(not enough.contains("quiet: 20 ") and enough.count("quiet:") == 1,
 		"control: one that already leaves room is left alone: %s" % enough)
-	_ok(TableProducer.fit_silence(words, [{"name": "b"}]) == words, "control: work with no floor is no reason for silence")
+	var bare := Act.new()
+	bare.name = "b"
+	_ok(TableProducer.fit_silence(words, [bare]) == words, "control: work with no floor is no reason for silence")
 
 
 func _no_hollow() -> void:

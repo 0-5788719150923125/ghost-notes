@@ -107,7 +107,7 @@ func work_settled(_wi: int, _t: float) -> bool:
 
 ## How high a thing brought to the mouth must go over what the member built that no act moves (meters; 0: nothing): track
 ## [param tr] from [param p_from] to [param mouth], [param seed] its draw, [param q0] where it stands, [param x0] its rest.
-func work_over_built(_tr: Dictionary, _p_from: Vector3, _mouth: Vector3, _seed: int, _q0: Vector3, _x0: Transform3D) -> float:
+func work_over_built(_tr: ActTrack, _p_from: Vector3, _mouth: Vector3, _seed: int, _q0: Vector3, _x0: Transform3D) -> float:
 	return 0.0
 
 
@@ -127,13 +127,13 @@ func work_notes() -> PackedStringArray:
 
 
 ## Track [param tr] of act [param act] as it is taken, before it is found on the set: what the member keeps on it.
-func work_track_taken(_act: Dictionary, _tr: Dictionary) -> void:
+func work_track_taken(_act: Act, _tr: ActTrack) -> void:
 	pass
 
 
 ## Track [param track] resolved by the member itself (its own law, on no channel of the work's): "" found, else why not; null
 ## where it is not the member's.
-func work_resolve(_track: Dictionary) -> Variant:
+func work_resolve(_track: ActTrack) -> Variant:
 	return null
 
 
@@ -143,12 +143,12 @@ func work_keeps_still(_thing: String) -> String:
 
 
 ## Pose track [param track] of one of [method work_laws] found on what the member works: "" found, else why not.
-func work_resolved(_track: Dictionary) -> String:
+func work_resolved(_track: ActTrack) -> String:
 	return ""
 
 
 ## The tracks act [param act] brings with it beside [param kept] (a pen seen writing, the water a brush is rinsed in).
-func work_more_tracks(_act: Dictionary, _kept: Array) -> Array:
+func work_more_tracks(_act: Act, _kept: Array[ActTrack]) -> Array[ActTrack]:
 	return []
 
 
@@ -196,7 +196,7 @@ func work_event_of(_a: Dictionary) -> Variant:
 
 
 ## Whether act [param a] is one hand's alone: one thing at a time, never hurried far.
-func work_hand_alone(_a: Dictionary) -> bool:
+func work_hand_alone(_a: Act) -> bool:
 	return false
 
 
@@ -258,22 +258,22 @@ func work_took_first(_ti: int, _t: Dictionary, _b: Dictionary, _node: Node3D, _f
 
 ## What the member says of act [param act] (run [param t0] to [param t1]) to the agents as it is checked ([method Work.check]),
 ## first: what it does to the set.
-func work_said_of(_act: Dictionary, _t0: float, _t1: float) -> PackedStringArray:
+func work_said_of(_act: Act, _t0: float, _t1: float) -> PackedStringArray:
 	return PackedStringArray()
 
 
 ## ...last: what came of what the act did (where what it poured went).
-func work_said_after(_act: Dictionary, _t0: float, _t1: float) -> PackedStringArray:
+func work_said_after(_act: Act, _t0: float, _t1: float) -> PackedStringArray:
 	return PackedStringArray()
 
 
 ## ...where the act moves things, before that: what of its moves goes wrong in the member's world (what is left in the air).
-func work_said_moves(_act: Dictionary, _t0: float, _t1: float) -> PackedStringArray:
+func work_said_moves(_act: Act, _t0: float, _t1: float) -> PackedStringArray:
 	return PackedStringArray()
 
 
 ## ...where the act moves nothing: what the member did with it (what it built), none where it did nothing.
-func work_said_still(_act: Dictionary) -> PackedStringArray:
+func work_said_still(_act: Act) -> PackedStringArray:
 	return PackedStringArray()
 
 
@@ -293,7 +293,7 @@ func work_report() -> PackedStringArray:
 
 
 ## The things track [param tr]'s tool meets at any depth (its law's own way, which no act moves clear), by their numbers.
-func work_meets(_tr: Dictionary) -> Array:
+func work_meets(_tr: ActTrack) -> Array:
 	return []
 
 

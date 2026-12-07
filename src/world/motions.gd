@@ -488,6 +488,7 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 		else:
 			notes.append("\"%s\" is not a law (the laws: %s)" % [law, ", ".join(PackedStringArray(act_laws()))])
 		return {}
+	_unknown(d, _fields_of(law, running), law, notes)
 	var out := {"law": law}
 	var st := String(d.get("state", "")).strip_edges().to_lower()
 	if STATES.has(st) or (law == "follow" and SCENE_STATES.has(st)):
@@ -638,6 +639,7 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 					notes.append("aim needs a `%s`: {point, and its way}" % end)
 					return {}
 				var e: Dictionary = d[end]
+				_unknown(e, ["point"] + WAY_FIELDS, "aim's %s" % end, notes)
 				var o := {"point": Props._text(e.get("point", end), 40)}
 				_point_law(e, o, notes)
 				out[end] = o
@@ -707,13 +709,46 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 				out["at"] = at
 			out["material"] = Props._text(d.get("material", ""), 60)
 			out["grain"] = Props._num(d.get("grain"), 0.3, 0.05, 1.5)
-			out["amount"] = int(Props._num(d.get("amount"), 24.0, 1.0, 120.0))
+			out["count"] = int(Props._num(d.get("amount"), 24.0, 1.0, 120.0))
 			out["spread"] = Props._num(d.get("spread"), 1.0, 0.0, 10.0)
 			out["between"] = _between(d.get("between"))
 	if d.has("jitter"):
+		# (a jitter's own rate, apart from a turn's `rate`, which it never takes)
 		out["jitter"] = Props._num(d.get("jitter"), 0.0, 0.0, 5.0)
-		out["rate"] = Props._num(d.get("rate"), 0.7, 0.05, 8.0)
+		out["jitter_rate"] = Props._num(d.get("jitter_rate", d.get("rate") if law != "turn" else null), 0.7, 0.05, 8.0)
 	return out
+
+
+## The fields a way a point goes may have ([method _point_law]): a circle's, a rub's, an aim's end's.
+const WAY_FIELDS := ["around", "lift", "radius", "period", "dir", "start", "at", "rub", "keys", "press", "gap"]
+## The fields every track may have beside its law's own ([constant LAWS] `fields`).
+const TRACK_FIELDS := ["law", "thing", "part", "state", "between", "jitter", "jitter_rate", "rate"]
+
+
+## The fields law [param law] may be written with: every track's, its row's, a point's way for a circle or a rub, and a
+## running law's span ([param running]).
+static func _fields_of(law: String, running: bool) -> Array:
+	var out: Array = TRACK_FIELDS.duplicate()
+	var more: Array = ((LAWS[law] as Dictionary).get("fields", []) as Array).map(func(f: Array) -> String: return String(f[0]))
+	if law in ["circle", "rub"]:
+		more.append_array(WAY_FIELDS)
+	if law == "clock":
+		more.append("clock")
+	if running:
+		more.append_array(["over", "between"])
+	for f: Variant in more:
+		if not out.has(f):
+			out.append(f)
+	return out
+
+
+## A note for each key of [param d] that is none of [param fields] (a misspelling is said where it enters, never read as
+## nothing): [param what] names whose.
+static func _unknown(d: Dictionary, fields: Array, what: String, notes: PackedStringArray) -> void:
+	for k: Variant in d:
+		if not String(k) in fields:
+			notes.append("`%s` is no field of %s (its fields: %s) - left out"
+				% [str(k), what, ", ".join(PackedStringArray(fields))])
 
 
 ## A time of day as a clock's face is read, "H:MM" or "H:MM:SS", in hours - NAN for none.
@@ -823,13 +858,12 @@ static func _point_law(d: Dictionary, out: Dictionary, notes: PackedStringArray)
 		out["gap"] = Props._num(d.get("gap"), 0.15, 0.0, 5.0)
 
 
-## The acts an episode's puppeteer wrote (`acts.json`), made safe: `{acts: [{name, about, beat, length,
-## under, tracks, cues}], notes}` - each act's `beat` "intro", "close" or a beat's place (1..[param beats]:
-## a card's, or in a show that draws none its own - [method TableLook.beats]); a track `{thing, part, state,
-## ...its law}`; a cue `{at, every, where, burst}`. What cannot be kept is said in `notes`.
-static func sanitize_acts(raw: Variant, beats: int) -> Dictionary:
-	var notes := PackedStringArray()
-	var acts: Array = []
+## The acts an episode's puppeteer wrote (`acts.json`), made safe as records ([Act], each track an [ActTrack], each cue an
+## [ActCue]): each act's `beat` "intro", "close" or a beat's place (1..[param beats]: a card's, or in a show that draws none its
+## own - [method TableLook.beats]). What cannot be kept, and every field written that is none of a record's, is said in [param
+## notes].
+static func sanitize_acts(raw: Variant, beats: int, notes := PackedStringArray()) -> Array[Act]:
+	var acts: Array[Act] = []
 	var names := {}
 	var list: Variant = (raw as Dictionary).get("acts", []) if raw is Dictionary else raw
 	for a: Variant in (list if list is Array else []):
@@ -840,6 +874,7 @@ static func sanitize_acts(raw: Variant, beats: int) -> Dictionary:
 		if nm.is_empty() or names.has(nm):
 			notes.append("an act needs a name of its own (\"%s\")" % str(d.get("name", "")))
 			continue
+		_unknown(d, ACT_FIELDS, "act %s" % nm, notes)
 		var beat: Variant = d.get("beat", "")
 		var b := ""
 		if beat is String and String(beat).strip_edges().to_lower() in ["intro", "close"]:
@@ -851,26 +886,24 @@ static func sanitize_acts(raw: Variant, beats: int) -> Dictionary:
 		if b.is_empty():
 			notes.append("%s: its `beat` is \"intro\", \"close\" or a beat's place 1-%d - left out" % [nm, beats])
 			continue
-		var act := {"name": nm, "about": Props._text(d.get("about", ""), 300), "beat": b}
+		var act := Act.new()
+		act.name = nm
+		act.about = Props._text(d.get("about", ""), 300)
+		act.beat = b
 		# The layers it paints, where it was made from a painting (TableProducer.acts_from_painting): a reader's cue names one,
 		# and it survives the painting made again where the act's own name, its place in line, does not
-		var layers: Array = []
 		for l: Variant in (d.get("layers", []) if d.get("layers") is Array else []):
 			var ls := Manuscript.slug(str(l))
-			if not ls.is_empty() and not layers.has(ls) and layers.size() < 8:
-				layers.append(ls)
-		if not layers.is_empty():
-			act["layers"] = layers
+			if not ls.is_empty() and not act.layers.has(ls) and act.layers.size() < 8:
+				act.layers.append(ls)
 		var ln: Variant = d.get("length", 6.0)
 		if ln is String and String(ln).strip_edges().to_lower() == "under":
-			act["under"] = true
-			act["length"] = Work.UNDER_GUESS
+			act.under = true
+			act.length = Work.UNDER_GUESS
 		else:
-			act["under"] = false
-			act["length"] = Props._num(ln, 6.0, 0.3, MAX_LENGTH)
-		var tracks: Array = []
+			act.length = float(Props._num(ln, 6.0, 0.3, MAX_LENGTH))
 		for t: Variant in (d.get("tracks", []) if d.get("tracks") is Array else []):
-			if tracks.size() >= MAX_TRACKS or not (t is Dictionary):
+			if act.tracks.size() >= MAX_TRACKS or not (t is Dictionary):
 				continue
 			var law := sanitize_law(t, notes)
 			if law.is_empty():
@@ -881,43 +914,50 @@ static func sanitize_acts(raw: Variant, beats: int) -> Dictionary:
 				continue
 			law["thing"] = thing
 			law["part"] = Props._text((t as Dictionary).get("part", ""), 60)
-			tracks.append(law)
-		if tracks.is_empty():
+			act.tracks.append(ActTrack.of(law))
+		if act.tracks.is_empty():
 			notes.append("%s: nothing in it moves - left out" % nm)
 			continue
-		act["tracks"] = tracks
-		var cues: Array = []
 		for c: Variant in (d.get("cues", []) if d.get("cues") is Array else []):
-			if cues.size() >= MAX_CUES or not (c is Dictionary):
+			if act.cues.size() >= MAX_CUES or not (c is Dictionary):
 				continue
 			var cd: Dictionary = c
 			var where: Variant = _place(cd.get("where"))
 			if where == null or not (cd.get("burst") is Dictionary):
 				notes.append("%s: a cue is {at or every, where (a point), burst: {look, ...}} - left out" % nm)
 				continue
-			var cue := {"where": where, "burst": (cd["burst"] as Dictionary).duplicate(true)}
+			var cue := ActCue.new()
+			cue.where = where
+			cue.burst = (cd["burst"] as Dictionary).duplicate(true)
 			if cd.has("every"):
-				cue["every"] = Props._num(cd.get("every"), 1.0, 0.2, 60.0)
+				cue.has_every = true
+				cue.every = float(Props._num(cd.get("every"), 1.0, 0.2, 60.0))
 			else:
-				cue["at"] = clampf(float(Props._num(cd.get("at"), 0.0, 0.0, 1.0)), 0.0, 1.0)
-			cues.append(cue)
-		act["cues"] = cues
+				cue.at = clampf(float(Props._num(cd.get("at"), 0.0, 0.0, 1.0)), 0.0, 1.0)
+			act.cues.append(cue)
 		# What is built takes what its steps take, whatever was written: under its words, never quickened past them ([Assembly])
 		var ops: Array = []
-		for tr: Variant in tracks:
-			if String((tr as Dictionary)["law"]) == "assemble":
-				ops.append_array((tr as Dictionary).get("ops", []))
+		for tr in act.tracks:
+			if tr.law == "assemble":
+				ops.append_array(tr.ops)
 		if not ops.is_empty():
 			var took: Vector2 = _by("assemble").call("timing", ops)
-			act["under"] = true
-			act["length"] = took.x
-			act["_natural"] = took.x
-			act["_min_length"] = took.y
+			act.under = true
+			act.length = took.x
+			act.keep_natural(took.x, took.y)
 		names[nm] = true
 		acts.append(act)
-	return {"acts": acts, "notes": notes}
+	return acts
+
+
+## The fields an act may be written with.
+const ACT_FIELDS := ["name", "about", "beat", "layers", "length", "tracks", "cues"]
 
 
 ## The acts of [param beat] ("intro", "close", or a card's place), in the order written.
-static func of_beat(acts: Array, beat: String) -> Array:
-	return acts.filter(func(a: Dictionary) -> bool: return String(a["beat"]) == beat)
+static func of_beat(acts: Array[Act], beat: String) -> Array[Act]:
+	var out: Array[Act] = []
+	for a in acts:
+		if a.beat == beat:
+			out.append(a)
+	return out

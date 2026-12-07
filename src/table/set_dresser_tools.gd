@@ -1560,7 +1560,7 @@ func _part_troubles(list: Array, depth: int, budget: Array, path: String, out: P
 				out.append(reply("sculpt_bare", {"part": where}))
 				continue
 			# a rod thinner than the sculpt is cut comes out broken: said before it is built, with how thick to make it
-			var cut := Props.sculpt_cut({"strokes": strokes, "mirror": Props._flag(d.get("mirror"))})
+			var cut := Props.sculpt_cut(PropPart.of({"strokes": strokes, "mirror": Props._flag(d.get("mirror"))}))
 			var thin: Array = cut["thin"]
 			for si in thin.size():
 				if float(thin[si]) < float(cut["cell"]) * 0.6:

@@ -222,9 +222,9 @@ func _prompts() -> bool:
 func _work() -> bool:
 	var acts := {"acts": [{"name": "a", "beat": 3, "about": "x", "length": 2,
 		"tracks": [{"thing": "t", "law": "to", "state": "glow", "value": 1}]}]}
-	_ok((Motions.sanitize_acts(acts, 3)["acts"] as Array).size() == 1,
+	_ok(Motions.sanitize_acts(acts, 3).size() == 1,
 		"an act on the last beat is kept at the episode's beat count")
-	_ok((Motions.sanitize_acts(acts, 0)["acts"] as Array).is_empty(), "the control: counted by cards (none), it is left out")
+	_ok(Motions.sanitize_acts(acts, 0).is_empty(), "the control: counted by cards (none), it is left out")
 	return true
 
 

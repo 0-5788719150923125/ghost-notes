@@ -102,12 +102,12 @@ static func sanitize(p: Dictionary, out: Dictionary) -> void:
 
 
 ## The tuft's geometry from its made-safe part [param p]: hairs from y = 0 up, and a core.
-static func build(p: Dictionary, rng: RandomNumberGenerator) -> Props.Tris:
-	var row: Dictionary = KINDS.get(String(p.get("kind", "round")), KINDS["round"])
-	var L := float(p.get("length", 2.2)) * 0.01
-	var hw := float(p.get("width", 0.7)) * 0.005
-	var hd := float(p.get("thick", 0.7)) * 0.005
-	var n := int(p.get("hairs", row["hairs"]))
+static func build(p: PropPart, rng: RandomNumberGenerator) -> Props.Tris:
+	var row: Dictionary = KINDS.get(p.kind if not p.kind.is_empty() else "round", KINDS["round"])
+	var L := (float(p.length) if p.length != null else 2.2) * 0.01
+	var hw := (p.width if p.width > 0.0 else 0.7) * 0.005
+	var hd := (p.thick if p.thick > 0.0 else 0.7) * 0.005
+	var n := p.hairs if p.hairs > 0 else int(row["hairs"])
 	var g := Props.Tris.new()
 	var hair_r := maxf(minf(hw, hd) * 1.7 / sqrt(float(n)), 0.00006)
 	for h in n:

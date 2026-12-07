@@ -1180,8 +1180,8 @@ func _no_moments() -> Dictionary:
 func holds(key: String) -> bool:
 	for r: Variant in _work.runs:
 		if float(r["t0"]) <= _now and _now < float(r["t1"]):
-			for tr: Variant in (_work.acts[int(r["i"])] as Dictionary).get("tracks", []):
-				if String((tr as Dictionary).get("thing", "")) == key:
+			for tr in _work.acts[int(r["i"])].tracks:
+				if tr.thing == key:
 					return true
 	return false
 

@@ -137,8 +137,8 @@ func _built(thing: Dictionary, mats: Dictionary) -> Dictionary:
 func _face(b: Dictionary, size: AABB) -> Dictionary:
 	var root: Node3D = b["node"]
 	for f: Variant in b.get("faces", []):
-		var part: Dictionary = (f as Dictionary).get("part", {})
-		var sz: Vector2 = part.get("size", Vector2.ZERO)
+		var part: PropPart = (f as Dictionary)["part"]
+		var sz: Vector2 = part.size if part.size is Vector2 else Vector2.ZERO
 		if sz.x > 15.5 and sz.y > 5.0:
 			return {"xf": BoundBookPart._chain((f as Dictionary)["node"], root)}
 	return {}

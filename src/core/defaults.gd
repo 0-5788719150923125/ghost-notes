@@ -10,8 +10,9 @@ class_name Defaults
 ## A snapshot is `data/defaults/<hash>.yaml`, written by `--defaults-snapshot` from the values the code falls back on
 ## ([NoteDefaults]), only ever added, never edited. Its `blocks` name each field a card always writes and reads back onto the
 ## same value, by block (`"*"` for every entry of a map, as each voice of a cast); its `facets` hold each facet's properties as
-## made. A new note takes [constant CURRENT]. A snapshot this build lacks is an error that names it, never the current
-## defaults: the note is neither read whole nor written ([method missing]).
+## made. A note is written onto [method current], the one snapshot kept: every development launch adds it once the code's
+## defaults change and moves every note onto it ([NoteDefaults]). A snapshot this build lacks is an error that names it, never
+## the current defaults: the note is neither read whole nor written ([method missing]).
 ##
 ## Test: tests/core/defaults_unit.gd; the snapshot against the code, tests/app/note_defaults_check.gd.
 
@@ -20,12 +21,22 @@ const MiniYaml_ := preload("res://src/core/yaml.gd")
 ## The line of a note's `ghost:` block naming its snapshot.
 const KEY := "defaults"
 const FOLDER := "res://data/defaults/"
-## The snapshot a new note takes: the code's defaults now.
-const CURRENT := "205021c791110dc5"
+## The file naming the snapshot a new note takes ([method current]).
+const CURRENT_FILE := "res://data/defaults/current.txt"
 ## Every entry of a map, in a snapshot's block.
 const EACH := "*"
 
 static var _held := {}
+static var pinned := ""          # a test's own current snapshot
+
+
+## The snapshot a note is written onto, as the last development launch named it ([constant CURRENT_FILE]).
+static func current() -> String:
+	return pinned if not pinned.is_empty() else String(Files.held(CURRENT_FILE, _current_in))
+
+
+static func _current_in(path: String) -> String:
+	return FileAccess.get_file_as_string(path).strip_edges()
 
 
 ## The snapshot named [param hash] (`{blocks, facets}`), {} where this build has none. Read once: a snapshot never changes.

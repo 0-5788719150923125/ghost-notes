@@ -127,8 +127,8 @@ func _sanitize() -> bool:
 	var lamps: Array = l["lamps"]
 	_ok(lamps.size() == Lights.MAX_LAMPS, "%d lamps kept, the cap is %d" % [lamps.size(), Lights.MAX_LAMPS])
 	var casting := 0
-	for lamp: Variant in lamps:
-		casting += 1 if bool((lamp as Dictionary)["shadows"]) else 0
+	for lamp in lamps:
+		casting += 1 if bool(lamp["shadows"]) else 0
 	_ok(casting == Lights.MAX_SHADOWED, "%d lamps cast, at most %d may" % [casting, Lights.MAX_SHADOWED])
 	for what: Variant in ["a laser", "north by northwest", "a chandelier", "dragon", "spotlight", "past %d screens"
 		% Lights.MAX_SCREENS,
@@ -407,12 +407,11 @@ func _lamps() -> bool:
 		"height": 5},
 		{"name": "behind", "look": "torch", "from": "front left", "distance": 150, "height": 90}]}),
 		{"middle": middle, "bounds": _bounds(), "seen": _seen(), "env": Environment.new(), "room": null, "in_shot": in_shot}, 7)
-	var lit: Array = both.lamps
-	_ok(bool((lit[0] as Dictionary)["moved"]) and ((lit[0] as Dictionary)["light"] as Light3D).light_specular == 0.0,
-		"a lamp moved out of the shot mirrors nothing (%.3f)" % ((lit[0] as Dictionary)["light"] as Light3D).light_specular)
-	_ok(not bool((lit[1] as Dictionary)["moved"]) and ((lit[1] as Dictionary)["light"] as Light3D).light_specular > 0.0,
-		"control: a lamp where it was written keeps its glint (%.3f)"
-			% ((lit[1] as Dictionary)["light"] as Light3D).light_specular)
+	var lit := both.lamps
+	_ok(lit[0].moved and lit[0].light.light_specular == 0.0,
+		"a lamp moved out of the shot mirrors nothing (%.3f)" % lit[0].light.light_specular)
+	_ok(not lit[1].moved and lit[1].light.light_specular > 0.0,
+		"control: a lamp where it was written keeps its glint (%.3f)" % lit[1].light.light_specular)
 	both.root.free()
 	# a lamp out beside the table: every strength a different light, none past what the table takes
 	var hot := 0.8
@@ -425,10 +424,10 @@ func _lamps() -> bool:
 		var fire := Lights.build(Lights.sanitize({"lamps": [{"name": "fire", "look": "fire", "from": "right",
 			"strength": st}]}), stage, 7)
 		fire.fit(hot)
-		var d: Dictionary = fire.lamps[0]
-		near = Lights.lamp_near(d["base"], stage)
-		fitted.append(float(d["energy"]))
-		under.append(minf(float(d["asked"]), Lights.LAMP_HEAT * absf((d["base"] as Vector3).y - middle.y) / hot))
+		var d := fire.lamps[0]
+		near = Lights.lamp_near(d.base, stage)
+		fitted.append(d.energy)
+		under.append(minf(d.asked, Lights.LAMP_HEAT * absf(d.base.y - middle.y) / hot))
 		fire.release()
 	_ok(fitted[0] < fitted[1] * 0.3 and fitted[1] < fitted[2] * 0.6, "a fire's strength 0.1, 0.5, 1 gives %.2f, %.2f, %.2f"
 		% fitted)
@@ -443,15 +442,15 @@ func _lamps() -> bool:
 	# a low lamp's flicker stirs its shadows: never up or down by more than its share of how high it stands
 	var low := Lights.build(Lights.sanitize({"lamps": [{"name": "fire", "look": "fire", "from": "right", "height": 15}]}), stage,
 		7)
-	var ld: Dictionary = low.lamps[0]
-	var rise := float(ld["rise"])
+	var ld := low.lamps[0]
+	var rise := ld.rise
 	var most := 0.0
 	var own := 0.0
 	for i in 600:
 		var t := float(i) * 0.37
 		low.tick(t)
-		most = maxf(most, absf((ld["light"] as Light3D).position.y - (ld["base"] as Vector3).y))
-		own = maxf(own, absf((Lights.flicker("fire", ld["fk"], t)["jitter"] as Vector3).y))
+		most = maxf(most, absf(ld.light.position.y - ld.base.y))
+		own = maxf(own, absf((Lights.flicker("fire", ld.fk, t)["jitter"] as Vector3).y))
 	_ok(most <= rise + 1e-5 and most > 0.0, "a fire 0.15 m over the table rises and falls %.4f m, past %.4f" % [most, rise])
 	_ok(own > rise * 2.0, "control: its flicker asks no more than that (%.4f of %.4f)" % [own, rise])
 	low.release()
@@ -800,8 +799,8 @@ func _built() -> bool:
 	for k in rig.suns.size():
 		# each sun: the window, its own copy of the leaves, every bird
 		_ok(int(per_sun[k]) == 2 + Lights.MAX_BIRDS, "sun %d casts %d screens and birds" % [k, int(per_sun[k])])
-	for l: Variant in rig.lamps:
-		var node: Light3D = (l as Dictionary)["light"]
+	for l in rig.lamps:
+		var node: Light3D = l.light
 		_ok((node.shadow_caster_mask & Lights.SCREEN_MASK) == 0, "a lamp casts with the sun's screens")
 	# the control: crisp screens alone - one sun, one caster each
 	var crisp := Lights.build(_light({"through": [{"name": "w", "kind": "window"},
@@ -1008,15 +1007,15 @@ func _shadows() -> bool:
 	root.add_child(rig.root)
 	var cast_meshes := 0
 	var wrong := 0
-	for c: Variant in rig.casters:
-		for n in ((c as Dictionary)["pivot"] as Node).find_children("*", "MeshInstance3D", true, false):
+	for c in rig.casters:
+		for n in (c.pivot as Node).find_children("*", "MeshInstance3D", true, false):
 			cast_meshes += 1
 			var mi := n as MeshInstance3D
 			wrong += 0 if mi.layers == Lights.CASTER_LAYER and mi.cast_shadow \
 				== GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY else 1
 	_ok(cast_meshes > 0 and wrong == 0, "%d of %d shadow parts are drawn or off their layer" % [wrong, cast_meshes])
-	for lp: Variant in rig.lamps:
-		_ok((((lp as Dictionary)["light"] as Light3D).shadow_caster_mask & Lights.CASTER_LAYER) != 0,
+	for lp in rig.lamps:
+		_ok(((lp.light as Light3D).shadow_caster_mask & Lights.CASTER_LAYER) != 0,
 			"a lamp does not cast with the shadows out of the shot")
 	rig.release()
 	root.queue_free()

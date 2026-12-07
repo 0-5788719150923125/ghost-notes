@@ -128,23 +128,30 @@ func _take(name: String, rig: PropRig, node: Node3D) -> void:
 func looked() -> void:
 	if work == null or bool(setting("written")):
 		return
-	var acts: Array = []
+	var written: Array = []
 	var out: Array = []
 	for x: Variant in format.part_work(func(name: String) -> int: return int(things.get(name, -1))):
 		var t0 := float(x["t0"])
 		var t1 := float(x["t1"])
 		if t0 == INF or not (t1 > t0):
 			continue
-		out.append({"i": acts.size(), "t0": t0, "t1": t1})
-		acts.append({"name": String(x["name"]), "tracks": x["tracks"]})
+		out.append({"i": written.size(), "t0": t0, "t1": t1})
+		written.append([String(x["name"]), x["tracks"]])
 	var paths := {}
 	for p in format.parts:
 		if p.has_method("work_paths"):
 			paths.merge(p.call("work_paths"))
 	work.paths = paths
-	var key := str(acts)
+	# (...the parts' tracks as they wrote them say whether anything changed; only a change makes them records again)
+	var key := str(written)
 	if key != _acts_key:
 		_acts_key = key
+		var acts: Array[Act] = []
+		for nt: Variant in written:
+			var list: Array[ActTrack] = []
+			for t: Variant in (nt as Array)[1]:
+				list.append(ActTrack.of(t as Dictionary))
+			acts.append(Act.found(String((nt as Array)[0]), list))
 		work.rebind({"acts": acts, "notes": [], "found": true}, 0)
 	work.place_runs(out, format.now())
 

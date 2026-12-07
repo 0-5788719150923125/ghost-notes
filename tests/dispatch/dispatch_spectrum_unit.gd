@@ -144,8 +144,8 @@ func _init() -> void:
 	# the SDR's make
 	var b := PropMakes.made("sdr", {}, 1)
 	var rig := PropRig.new(b) if b.get("node") is Node3D else null
-	var face: Dictionary = rig.face_part("screen") if rig != null else {}
-	var size: Vector2 = face.get("size", Vector2.ZERO)
+	var face: PropPart = rig.face_part("screen") if rig != null else null
+	var size: Vector2 = face.size if face != null else Vector2.ZERO
 	var shape := float(ReceiverPart.SPECTRUM_SIZE.x) / float(ReceiverPart.SPECTRUM_SIZE.y)
 	_ok(rig != null and rig.face("screen") != null and size.y > 0.0 and absf(size.x / size.y - shape) < 0.02,
 		"the SDR's make has its screen at the picture's proportions (%s)" % str(size))

@@ -171,9 +171,9 @@ static func put_block(raw: String, value: Variant, key := KEY) -> String:
 	return prefix + nl.join(out)
 
 
-## [param value], our own key's block for document [param raw], as a note keeps it ([method Defaults.trimmed]): its defaults
-## named by the value, else by the block the document has, else the current ones where the document has no block yet; a note
-## that names none is written as it is. A block with nothing but its defaults line is none (null).
+## [param value], our own key's block for document [param raw], as a note keeps it ([method Defaults.trimmed]): onto the current
+## defaults, read whole first by those it names (the value's, else the block the document has); a note that names none is
+## written as it is. A block with nothing but its defaults line is none (null).
 static func kept_value(raw: String, value: Variant) -> Variant:
 	if not (value is Dictionary):
 		return value
@@ -183,10 +183,12 @@ static func kept_value(raw: String, value: Variant) -> Variant:
 		var had := _block_as_written(raw, KEY)
 		if bool(had.ok):
 			var was := had.data as Dictionary
-			hash = String(was.get(Defaults_.KEY, "")) if not was.is_empty() else Defaults_.CURRENT
+			hash = String(was.get(Defaults_.KEY, "")) if not was.is_empty() else Defaults_.current()
 	if hash.is_empty():
 		return value
-	var out := Defaults_.trimmed(v, hash)
+	var whole := v.duplicate(true)
+	whole[Defaults_.KEY] = hash
+	var out := Defaults_.trimmed(Defaults_.filled(whole), Defaults_.current())
 	return out if out.size() > 1 else null
 
 

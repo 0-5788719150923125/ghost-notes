@@ -13,6 +13,8 @@ Held, each against a control that must differ:
   window in one process, saying each one's result; a window that runs too long before itself is refused;
 - near is louder: a tap on the camera across the room is quieter than one on the microphone's body;
 - a hit's softness: a fingertip's tap is darker than a nail's on the same body;
+- a slosh is heard as its liquid moves, its vessel ringing under it, more as it moves faster (control: a still liquid is near
+  silent);
 - stick-slip: a slow, hard scrape has the creak's regular slips (its envelope periodic at speed / SLIP_STEP), a quick one
   does not;
 - nothing clips (the limiter's ceiling), the edges never click (the first and last samples near silence);
@@ -264,6 +266,20 @@ def main(argv: list[str]) -> int:
         res = json.loads(Path(batch["done"]).read_text()) if Path(batch["done"]).exists() else {}
         ok(bool(res.get("ok")) and all(Path(one["out"]).exists() for one in batch["batch"]) and len(res.get("made", {})) == 2,
            "a batch makes every window in one process, saying each one's result")
+
+    # a liquid moving in a glass: heard as it moves, more as it moves faster; still, near silent
+    glass = {"shape": "tube", "size": [0.09, 0.08, 0.08], "material": "glass"}
+    side = [-0.15, 0.0, 0.2]
+    def sloshing(speed: float) -> dict:
+        return rub(secs, side, speed, 1.0, kind="slosh", on="glass", by="liquid", body=glass, wobble=0.6)
+    still = contact.render(sloshing(0.0))
+    slow = contact.render(sloshing(0.004))
+    quick = contact.render(sloshing(0.012))
+    made["slosh"] = slow
+    ok(db(mid(slow, secs)) > db(mid(still, secs)) + 20.0,
+       "a liquid sloshing is heard (%.1f dB; control: still, %.1f dB)" % (db(mid(slow, secs)), db(mid(still, secs))))
+    ok(db(mid(quick, secs)) > db(mid(slow, secs)) + 3.0,
+       "a quicker slosh is louder (%.1f dB against %.1f dB)" % (db(mid(quick, secs)), db(mid(slow, secs))))
 
     # the levels, for the ear and the voice beside them (it speaks at about -24 dB)
     for name, x in made.items():

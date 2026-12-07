@@ -31,9 +31,9 @@ func work_laws() -> PackedStringArray:
 
 
 func work_pose(e: Dictionary, tau: float, d: float, T: float, from: Transform3D, x0: Transform3D, q0: Vector3) -> Transform3D:
-	var tr: Dictionary = e["track"]
+	var tr: ActTrack = e["track"]
 	var u := clampf(tau / maxf(d, 1e-6), 0.0, 1.0)
-	match String(tr["law"]):
+	match tr.law:
 		"pour":
 			return _pour_at(e, tr, u, d, T, from, x0, q0)
 		"dip":
@@ -98,9 +98,9 @@ const POUR_HANDLE := 0.02
 ## rising as it comes back (the last [constant POUR_BACK]). Turned about its lip, the lip stays where it
 ## was put, and what flows leaves there, over the mouth: a hand pours so. The physics says what flows,
 ## and how much.
-func _pour_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: Transform3D, x0: Transform3D,
+func _pour_at(e: Dictionary, tr: ActTrack, u: float, d: float, T: float, from: Transform3D, x0: Transform3D,
 	q0: Vector3) -> Transform3D:
-	var w: Vector2 = tr["between"]
+	var w: Vector2 = tr.between
 	var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
 	var rel := from * x0.affine_inverse()
 	var p_from := rel * q0
@@ -115,7 +115,7 @@ func _pour_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from:
 	var at: Vector3 = plan["at"]
 	var axis: Vector3 = plan["axis"]
 	var pre := float(plan["pre"])
-	var seed := int(tr.get("_hand", 0))
+	var seed := tr.hand_seed
 	var above := at + Vector3.UP * float(plan["rise"])
 	if lin < POUR_BRING * POUR_OVER:
 		# ...brought over it level, as a hand carries what is full, over what is between ([method _clearance]) - its lip over the
@@ -173,22 +173,22 @@ func _pour_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from:
 ## T] - `{level: its turn brought level with its handle away from the mouth, lip: its lip from the pivot
 ## as built, at: where the lip is held, axis: what it turns about}`, or empty: it holds no vessel, or
 ## names nothing to pour into.
-func _pour_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: float) -> Dictionary:
-	var vs_sd: Dictionary = {}
+func _pour_plan(tr: ActTrack, p_from: Vector3, r_from: Basis, q0: Vector3, T: float) -> Dictionary:
+	var vs_sd: Solid = null
 	var vs: Vessel = null
 	var best := -1.0
-	for L: Variant in work._liquids_ref:
-		var sd: Dictionary = work._solids_ref[int((L as Dictionary)["solid"])]
-		var mine := (tr.has("_ti") and int(sd["thing"]) == int(tr["_ti"])) \
-			or (tr.has("_wi") and work._within(int(sd["wi"]), int(tr["_wi"])) == 1)
-		if mine and float((L as Dictionary)["full_v"]) > best:
-			best = float((L as Dictionary)["full_v"])
+	for L in work._liquids_ref:
+		var sd := work._solids_ref[int(L.solid)]
+		var mine := (tr.ti >= 0 and int(sd.thing) == tr.ti) \
+			or (tr.wi >= 0 and work._within(int(sd.wi), tr.wi) == 1)
+		if mine and float(L.full_v) > best:
+			best = float(L.full_v)
 			vs_sd = sd
-			vs = (L as Dictionary)["vessel"]
-	var mouth := work._mouth_of(String(tr.get("into", "")), T)
+			vs = L.vessel
+	var mouth := work._mouth_of(tr.into, T)
 	if vs == null or mouth.is_empty():
 		return {}
-	var rest: Transform3D = vs_sd["rest"]
+	var rest := vs_sd.rest
 	# Brought level: its opening turned straight up, the least turn from how it is held
 	var axis0 := (rest.basis * Vector3.UP).normalized()
 	var r_level := Basis(Quaternion(r_from * axis0, Vector3.UP)) * r_from
@@ -215,7 +215,7 @@ func _pour_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: 
 			k_best = k
 	var lip := rest * vs.lip[k_best] - q0
 	var axis := Vector3.UP.cross(dir).normalized()
-	var tip := deg_to_rad(float(tr.get("tip", 120.0)))
+	var tip := deg_to_rad(tr.tip_angle)
 	# Its brink, share by share: the least tip at which what fills that share of its inside reaches the
 	# lip's crest - tipped along it, a full vessel's flow is steady, never a gush (a gush throws its
 	# stream past a small mouth)
@@ -235,16 +235,15 @@ func _pour_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: 
 	# sideways as it falls, sqrt(4/3 head fall) - then high enough that the vessel's body clears the rim
 	# beside it as it tips from where it comes in to its most ([method _pour_clear])
 	var mr := float(mouth["r"])
-	var over := float(tr.get("over", -1.0)) * 0.01 if float(tr.get("over", -1.0)) >= 0.0 \
-		else clampf(mr * POUR_OVER_R, POUR_OVER_LEAST, POUR_OVER_MOST)
+	var over := tr.over * 0.01 if tr.has_over else clampf(mr * POUR_OVER_R, POUR_OVER_LEAST, POUR_OVER_MOST)
 	var throw := sqrt(4.0 / 3.0 * POUR_HEAD * over)
 	var at := m + Vector3.UP * over - dir * minf(throw, mr * 0.8)
 	# ...its body clear of the mouth's rim beside it, all of it ([method _pour_clear]): tipped from where it comes in to its most,
 	# held there - and on the way down onto it, tipping as it comes, from as high as it was brought level
-	var own: Array = []
-	for sd: Variant in work._solids_ref:
-		if (tr.has("_ti") and int((sd as Dictionary)["thing"]) == int(tr["_ti"])) \
-			or (tr.has("_wi") and work._within(int((sd as Dictionary)["wi"]), int(tr["_wi"])) == 1):
+	var own: Array[Solid] = []
+	for sd in work._solids_ref:
+		if (tr.ti >= 0 and int(sd.thing) == tr.ti) \
+			or (tr.wi >= 0 and work._within(int(sd.wi), tr.wi) == 1):
 			own.append(sd)
 	# ...tipped as it comes in only as far as its body needs to swing clear of the mouth: a tall jug well,
 	# a shallow ladle hardly - and held a little higher rather than tipped early: past its brink as it
@@ -275,13 +274,13 @@ func _pour_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: 
 ## How much higher a vessel (the solids [param own] of what moves it) turned [param r] with its pivot at [param p] must be for
 ## its body to clear the mouth at [param m] of radius [param mr] (meters) by [constant POUR_GAP]: its surface's points within
 ## the mouth's reach beside it.
-func _pour_clear(own: Array, r: Basis, p: Vector3, q0: Vector3, m: Vector3, mr: float) -> float:
+func _pour_clear(own: Array[Solid], r: Basis, p: Vector3, q0: Vector3, m: Vector3, mr: float) -> float:
 	var low := INF
-	for sd: Variant in own:
-		var f: ShapeField = (sd as Dictionary).get("field")
+	for sd in own:
+		var f := sd.field
 		if f == null:
 			continue
-		var rest: Transform3D = (sd as Dictionary)["rest"]
+		var rest := sd.rest
 		for q in f.surface_points():
 			var w := p + r * (rest * q - q0)
 			if Vector2(w.x - m.x, w.z - m.z).length() < mr + POUR_GAP * 2.0:
@@ -295,9 +294,9 @@ func _pour_clear(own: Array, r: Basis, p: Vector3, q0: Vector3, m: Vector3, mr: 
 ## handle needs to clear the rim ([method _dip_plan]); lowered straight in until it is near the floor,
 ## held while it fills, drawn up slowly at that tip - so what it cannot hold falls back in - and brought
 ## level once it is out.
-func _dip_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: Transform3D, x0: Transform3D,
+func _dip_at(e: Dictionary, tr: ActTrack, u: float, d: float, T: float, from: Transform3D, x0: Transform3D,
 	q0: Vector3) -> Transform3D:
-	var w: Vector2 = tr["between"]
+	var w: Vector2 = tr.between
 	var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
 	var rel := from * x0.affine_inverse()
 	var p_from := rel * q0
@@ -311,7 +310,7 @@ func _dip_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: 
 	var r_level: Basis = plan["level"]
 	var top: Vector3 = plan["top"]
 	var low: Vector3 = plan["low"]
-	var seed := int(tr.get("_hand", 0))
+	var seed := tr.hand_seed
 	var r_down := Basis(plan["axis"] as Vector3, deg_to_rad(Work._dip_tip(plan, top.y))) * r_level
 	var c := top
 	if lin < DIP_PHASES.x:
@@ -349,25 +348,25 @@ func _dip_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: 
 ## [constant POUR_GAP], at depths from over the rim down to [constant DIP_FLOOR] over its floor - as deep
 ## as any tip goes - with its bowl as far across from the rim its handle goes over as goes deepest and
 ## least tipped.
-func _dip_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: float) -> Dictionary:
-	var vs_sd: Dictionary = {}
+func _dip_plan(tr: ActTrack, p_from: Vector3, r_from: Basis, q0: Vector3, T: float) -> Dictionary:
+	var vs_sd: Solid = null
 	var vs: Vessel = null
 	var best := -1.0
-	var own: Array = []
-	for sd: Variant in work._solids_ref:
-		if (tr.has("_ti") and int((sd as Dictionary)["thing"]) == int(tr["_ti"])) \
-			or (tr.has("_wi") and work._within(int((sd as Dictionary)["wi"]), int(tr["_wi"])) == 1):
+	var own: Array[Solid] = []
+	for sd in work._solids_ref:
+		if (tr.ti >= 0 and int(sd.thing) == tr.ti) \
+			or (tr.wi >= 0 and work._within(int(sd.wi), tr.wi) == 1):
 			own.append(sd)
-	for L: Variant in work._liquids_ref:
-		var sd: Dictionary = work._solids_ref[int((L as Dictionary)["solid"])]
-		if own.has(sd) and float((L as Dictionary)["full_v"]) > best:
-			best = float((L as Dictionary)["full_v"])
+	for L in work._liquids_ref:
+		var sd := work._solids_ref[int(L.solid)]
+		if own.has(sd) and float(L.full_v) > best:
+			best = float(L.full_v)
 			vs_sd = sd
-			vs = (L as Dictionary)["vessel"]
-	var into := _vessel_into(String(tr.get("into", "")), T)
+			vs = L.vessel
+	var into := _vessel_into(tr.into, T)
 	if vs == null or into.is_empty():
 		return {}
-	var rest: Transform3D = vs_sd["rest"]
+	var rest := vs_sd.rest
 	var axis0 := (rest.basis * Vector3.UP).normalized()
 	var r_level := Basis(Quaternion(r_from * axis0, Vector3.UP)) * r_from
 	var rim_mid := Vector3.ZERO
@@ -387,18 +386,18 @@ func _dip_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: f
 		else (out.normalized() if out.length() > 0.005 else Vector3.RIGHT)
 	var tip_axis := hdir.cross(Vector3.UP).normalized()
 	var pts := PackedVector3Array()
-	for sd: Variant in own:
-		var f: ShapeField = (sd as Dictionary).get("field")
+	for sd in own:
+		var f := sd.field
 		if f == null:
 			continue
 		for q in f.surface_points():
-			pts.append(((sd as Dictionary)["rest"] as Transform3D) * q - rim_mid)
+			pts.append(sd.rest * q - rim_mid)
 	var lowest := func(r: Basis) -> float:
 		var lo := INF
 		for q in pts:
 			lo = minf(lo, (r * q).y)
 		return lo
-	var tf: ShapeField = (into["sd"] as Dictionary)["field"]
+	var tf := (into["sd"] as Solid).field
 	var tinv: Transform3D = (into["xf"] as Transform3D).affine_inverse()
 	# (its surface met by every few of its points: the plan is made once, on the app's thread too)
 	var few := PackedVector3Array()
@@ -464,7 +463,7 @@ func _vessel_into(into: String, T: float) -> Dictionary:
 	if wi < 0:
 		var low := name.to_lower()
 		for k in work.works.size():
-			if work._part_label(k).to_lower() == low or String((work.works[k] as Dictionary)["name"]).to_lower() == low:
+			if work._part_label(k).to_lower() == low or String(work.works[k].name).to_lower() == low:
 				wi = k
 				break
 	if wi < 0:
@@ -473,18 +472,18 @@ func _vessel_into(into: String, T: float) -> Dictionary:
 		return {}
 	var best := -1.0
 	var out := {}
-	for L: Variant in work._liquids_ref:
-		var sd: Dictionary = work._solids_ref[int((L as Dictionary)["solid"])]
-		var mine := work._within(int(sd["wi"]), wi) == 1 if wi >= 0 else int(sd["thing"]) == ti
+	for L in work._liquids_ref:
+		var sd := work._solids_ref[int(L.solid)]
+		var mine := work._within(int(sd.wi), wi) == 1 if wi >= 0 else int(sd.thing) == ti
 		# ...the inside that holds a liquid before one that is empty (a pot on a brazier: the pot, never the brazier's pan)
-		var rank := float((L as Dictionary)["full_v"]) + (1.0 if float((L as Dictionary).get("v0", 0.0)) > 1e-9 else 0.0)
+		var rank := float(L.full_v) + (1.0 if float(L.v0) > 1e-9 else 0.0)
 		if not mine or rank <= best:
 			continue
 		best = rank
-		var vs: Vessel = (L as Dictionary)["vessel"]
-		var xf: Transform3D = (work._thing_world(int(sd["oi"]), T) if String(sd["owner"]) == "t"
-			else work._work_world(int(sd["oi"]), T)) \
-			* (sd["local"] as Transform3D)
+		var vs: Vessel = L.vessel
+		var xf: Transform3D = (work._thing_world(int(sd.oi), T) if String(sd.owner) == "t"
+			else work._work_world(int(sd.oi), T)) \
+			* (sd.local as Transform3D)
 		var mid := Vector3.ZERO
 		var rim := INF
 		for q in vs.rim:

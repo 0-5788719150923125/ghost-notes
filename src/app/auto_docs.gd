@@ -6,12 +6,17 @@ class_name AutoDocs
 ## files whose text changed (the same output `python docs.py --check` holds); what it says lands in the app's
 ## log as `[docs.py] ...`, its warnings (drift a person must resolve) as errors.
 ##
+## ...and the defaults' snapshot the same way ([NoteDefaults]): a second ghost, headless, with `--defaults-snapshot`, which adds a
+## snapshot and names it the current one once the code's defaults change (a second process, as what it reads names every card).
+##
 ## Only in development: where Godot's `editor` feature is (an exported build has no docs.py), in a window (a
 ## headless run is automation), and never in a read-only process (a render, an export, a probe), so a test
 ## never rewrites the tree. The interpreter is Ghost Notes' own ([method Provision.python_exe]); until uv has
 ## installed it, a `python3` on the machine stands in. docs.py is stdlib only.
 
 const SCRIPT := "res://docs.py"
+## The flag that writes the defaults' snapshot (main.gd).
+const SNAPSHOT := "--defaults-snapshot"
 
 
 func _ready() -> void:
@@ -22,6 +27,11 @@ func _ready() -> void:
 			print("ghost docs: not regenerated - no Python yet")
 		elif Subprocess.start(py, PackedStringArray(["-I", ProjectSettings.globalize_path(SCRIPT)]), "docs.py") <= 0:
 			print("ghost docs: could not start docs.py")
+		var args := PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://")])
+		args.append_array(Subprocess.own_log("defaults"))
+		args.append_array(PackedStringArray(["--", SNAPSHOT]))
+		if Subprocess.start(OS.get_executable_path(), args, "defaults") <= 0:
+			print("ghost defaults: could not start the snapshot")
 	queue_free()
 
 

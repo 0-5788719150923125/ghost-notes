@@ -3,8 +3,9 @@ class_name NoteDefaults
 
 ## NoteDefaults - the values the code falls back on where a note says nothing, as a defaults snapshot holds them ([Defaults]):
 ## each block's from the card that writes it (its `note_defaults`), each facet's properties as made ([method Facets.made]).
-## `--defaults-snapshot` writes them as a new snapshot once they change ([method write_snapshot]);
-## tests/app/note_defaults_check.gd fails while [constant Defaults.CURRENT] is not theirs.
+## `--defaults-snapshot`, run by every development launch ([AutoDocs]), writes them as a new snapshot once they change, names it
+## the current one, moves every note onto it and takes away every other snapshot no note names ([method write_snapshot]), so one
+## is kept; tests/app/note_defaults_check.gd fails while [method Defaults.current] is not theirs.
 
 ## What heads a snapshot's file.
 const HEAD := "# A defaults snapshot (src/core/defaults.gd): what a note naming it holds where it says nothing. Never edited.\n"
@@ -26,19 +27,72 @@ static func current() -> Dictionary:
 	return {"blocks": blocks, "facets": facets}
 
 
-## `--defaults-snapshot` (main.gd): the defaults now written as a new snapshot where none holds them (`data/defaults/<hash>.yaml`,
-## never written again once there), its name said for [constant Defaults.CURRENT]. 0 done.
+## `--defaults-snapshot` (main.gd; every development launch, [AutoDocs]): the defaults now written as a new snapshot where none
+## holds them (`data/defaults/<hash>.yaml`, never written again once there) and named the current one
+## ([constant Defaults.CURRENT_FILE]); then every note listed moved onto it ([method onto]) and every other snapshot that no note
+## still names taken away. Quiet when nothing changed. 0 done.
 static func write_snapshot() -> int:
 	var data := current()
 	var hash := Defaults.hash_of(data)
 	var path := Defaults.FOLDER.path_join(hash + ".yaml")
-	var tail := "" if hash == Defaults.CURRENT else " - set Defaults.CURRENT to it"
-	if FileAccess.file_exists(path):
-		print("ghost/defaults: %s is kept already%s" % [hash, tail])
-		return 0
-	var err := Files.write_text(path, HEAD + Defaults.text_of(data), true)
-	if not err.is_empty():
-		printerr("ghost/defaults: ", err)
-		return 1
-	print("ghost/defaults: %s written to %s%s" % [hash, path, tail])
-	return 0
+	if not FileAccess.file_exists(path):
+		var err := Files.write_text(path, HEAD + Defaults.text_of(data), true)
+		if not err.is_empty():
+			printerr("ghost/defaults: ", err)
+			return 1
+		print("ghost/defaults: %s written to %s" % [hash, path])
+	var was := Defaults.current()
+	if was != hash:
+		var err := Files.write_text(Defaults.CURRENT_FILE, hash + "\n", true)
+		if not err.is_empty():
+			printerr("ghost/defaults: ", err)
+			return 1
+		print("ghost/defaults: %s is the current defaults (was %s)" % [hash, was])
+	var named := {}
+	var failed := 0
+	for n: Variant in NoteStore.list():
+		var note := String((n as Dictionary)["path"])
+		var left := onto(note)
+		if not left.is_empty():
+			named[left.get_slice(" ", 0)] = true
+			failed += 1
+			printerr("ghost/defaults: %s left on %s" % [note, left])
+	for f in DirAccess.get_files_at(Defaults.FOLDER):
+		if f.get_extension() == "yaml" and f.get_basename() != hash and not named.has(f.get_basename()):
+			var err := Files.remove(Defaults.FOLDER.path_join(f))
+			print("ghost/defaults: %s %s" % [f, "taken away, no note names it" if err.is_empty() else "kept: " + err])
+	return 1 if failed > 0 else 0
+
+
+## The note at [param path] moved onto the current defaults where it names others: read whole by those it names and written by
+## [FrontMatter], which keeps what differs from the current ones, so it plays as it did. Kept in its history first, and put back
+## where it would not read back the same. "" moved or nothing to move, else the snapshot it is left on and why.
+static func onto(path: String) -> String:
+	var before := FileAccess.get_file_as_string(path)
+	var res := FrontMatter.read_block(before)
+	if not bool(res.ok):
+		# ...a block that cannot be read keeps the snapshot it names, to be read once it can
+		var m := RegEx.create_from_string("(?m)^\\s+" + Defaults.KEY + ": (\\w+)").search(before)
+		var named := m.get_string(1) if m != null else ""
+		return "" if named.is_empty() or named == Defaults.current() else "%s (%s)" % [named, String(res.error)]
+	if not (res.data as Dictionary).has(Defaults.KEY):
+		return ""
+	var ghost: Dictionary = res.data
+	var was := String(ghost[Defaults.KEY])
+	if was == Defaults.current():
+		return ""
+	var dir := NoteUpload.folder_of(path).path_join("history")
+	var kept := NoteHistory.record(dir, before)
+	if not kept.is_empty():
+		return "%s (its history could not keep it: %s)" % [was, kept]
+	var err := FrontMatter.write_block(path, ghost)
+	var back := FrontMatter.read_block(FileAccess.get_file_as_string(path))
+	var now: Dictionary = back.data if bool(back.ok) and back.data is Dictionary else {}
+	var a := ghost.duplicate()
+	a.erase(Defaults.KEY)
+	var b := now.duplicate()
+	b.erase(Defaults.KEY)
+	if err.is_empty() and Defaults.same(a, b) and String(now.get(Defaults.KEY, "")) == Defaults.current():
+		return ""
+	Files.write_text(path, before, true)
+	return "%s (it would not read back as it was%s)" % [was, "" if err.is_empty() else ": " + err]

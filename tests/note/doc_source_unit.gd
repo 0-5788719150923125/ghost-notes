@@ -361,7 +361,7 @@ func _disk() -> void:
 	err = FrontMatter_.write_block(clean, voice)
 	_ok(err.is_empty(), "writing a clean document failed: %s" % err)
 	read = FrontMatter_.read_block(_read(clean))
-	_ok(read.ok and _same(read.data, voice.merged({Defaults_.KEY: Defaults_.CURRENT})),
+	_ok(read.ok and _same(read.data, voice.merged({Defaults_.KEY: Defaults_.current()})),
 		"a voice did not survive the disk, its block naming the current defaults: %s" % str(read.data))
 
 	# A missing file is refused, not created (sync mode remembers a path across sessions).

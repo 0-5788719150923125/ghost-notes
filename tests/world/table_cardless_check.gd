@@ -109,7 +109,7 @@ func _posed(t: float) -> void:
 
 func _run_of(name: String) -> Dictionary:
 	for r: Variant in format._work.runs:
-		if String((format._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]) == name:
+		if format._work.acts[int((r as Dictionary)["i"])].name == name:
 			return r
 	return {}
 
@@ -147,8 +147,8 @@ func _bare() -> void:
 	_ok(mask is Vector2 and (mask as Vector2).distance_to(written) < 0.005,
 		"the thing written in the middle stands there: %s (written %s)" % [str(mask), str(written)])
 	var w: Variant = format._work
-	_ok((w.acts as Array).size() == 4 and (w.notes as PackedStringArray).is_empty(),
-		"every act is kept by its beat: %d, said against them: %s" % [(w.acts as Array).size(), "; ".join(w.notes)])
+	_ok(w.acts.size() == 4 and (w.notes as PackedStringArray).is_empty(),
+		"every act is kept by its beat: %d, said against them: %s" % [w.acts.size(), "; ".join(w.notes)])
 	_ok((w.runs as Array).size() == 4, "every act is scheduled: %d" % (w.runs as Array).size())
 	var fetch := _run_of("fetch-jar")
 	var grind := _run_of("grind")

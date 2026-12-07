@@ -185,31 +185,30 @@ static func lesson_of(raw: Variant, ink: Variant, parsed: Dictionary, beats: int
 		cue[String((c as Dictionary)["name"]).to_lower()] = int(c["si"])
 		cue_si.append(int(c["si"]))
 	cue_si.sort()
-	var acts: Array = Motions.sanitize_acts(raw if raw != null else {}, beats)["acts"]
+	var acts := Motions.sanitize_acts(raw if raw != null else {}, beats)
 	var order: Array = []
 	for i in acts.size():
-		order.append([_beat_rank(String((acts[i] as Dictionary).get("beat", ""))), i])
+		order.append([_beat_rank(acts[i].beat), i])
 	order.sort()
 	var out: Array = []
 	var line_of := {}           # an act's name -> the first line it wrote (what a strike and a point name it by)
 	var follows := 0            # the word an act with none of its own follows from
 	for o: Variant in order:
-		var act: Dictionary = acts[int(o[1])]
-		var name := String(act.get("name", "")).to_lower()
-		var beat := String(act.get("beat", ""))
+		var act: Act = acts[int(o[1])]
+		var name := act.name.to_lower()
+		var beat := act.beat
 		var after := int(cue.get(name, -1))
 		if after < 0:
 			after = maxi(follows, int(beat_at.get(beat, 0)))
 		var next := _next_cue(cue_si, after, spoken.size())
 		var span := mini(next - after, DICTATION_MOST)
-		for t: Variant in act.get("tracks", []):
-			var tr: Dictionary = t
-			match String(tr.get("law", "")):
+		for tr in act.tracks:
+			match tr.law:
 				"write":
-					if tr.has("strike"):
-						var of := int(line_of.get(String(tr["strike"]).to_lower(), -1))
+					if not tr.strike.is_empty():
+						var of := int(line_of.get(tr.strike.to_lower(), -1))
 						if of < 0:
-							notes.append("%s strikes \"%s\", which wrote no line" % [name, String(tr["strike"])])
+							notes.append("%s strikes \"%s\", which wrote no line" % [name, tr.strike])
 							continue
 						out.append({"kind": "strike", "of": of, "id": "", "after": after, "span": 0, "write": DeskScript.STRIKE})
 						continue
@@ -235,7 +234,8 @@ static func lesson_of(raw: Variant, ink: Variant, parsed: Dictionary, beats: int
 						a["name"] = name
 					out.append(a)
 				"point":
-					out.append({"kind": "point", "target": String(tr.get("at", "")).to_lower(), "id": "", "after": after,
+					out.append({"kind": "point", "target": (String(tr.at) if tr.has_at else "").to_lower(), "id": "",
+						"after": after,
 						"span": maxi(1, mini(next - after, POINT_MOST)), "write": 0.0})
 		follows = after + maxi(span, 0)
 	return {"actions": out, "records": records, "strokes": strokes, "notes": notes}
@@ -244,9 +244,9 @@ static func lesson_of(raw: Variant, ink: Variant, parsed: Dictionary, beats: int
 ## Write [param tr] as a desk action - its kind, id, what it writes and how long the hand takes - its size kept in [param
 ## records] and its strokes in [param strokes]: TeX's record of it in [param doc] (`{}` while it has none), or words in its
 ## hand on the pad's rules.
-static func _write_of(tr: Dictionary, records: Dictionary, strokes: Dictionary, doc: Dictionary, fonts: Dictionary,
+static func _write_of(tr: ActTrack, records: Dictionary, strokes: Dictionary, doc: Dictionary, fonts: Dictionary,
 		seed: int) -> Dictionary:
-	var it := WorkInk.item_of_track(tr)
+	var it := WorkInk.item_of(tr.draw, tr.tex, tr.text)
 	if not it.is_empty():
 		var rec := WorkInk.record_in(doc, it)
 		if rec.is_empty():
@@ -257,10 +257,10 @@ static func _write_of(tr: Dictionary, records: Dictionary, strokes: Dictionary, 
 			strokes[id] = Ink.schedule(Ink.strokes_of(rec, seed, fonts)["strokes"], seed)
 		var kind := "draw" if String(it["mode"]) == "figure" else ("pad-text" if String(it["mode"]) == "text" else "pad")
 		return {"kind": kind, "id": id, "tex": String(it["tex"]), "write": float((strokes[id] as Dictionary)["length"])}
-	var text := String(tr.get("text", "")).strip_edges()
+	var text := tr.text.strip_edges()
 	if text.is_empty():
 		return {}
-	var hand := String(tr.get("hand", "neat"))
+	var hand := tr.hand if not tr.hand.is_empty() else "neat"
 	var id := "w" + (hand + "|" + text).sha256_text().substr(0, 12)
 	if not strokes.has(id):
 		var room := (LegalPad.PW - LegalPad.RIGHT - LegalPad.TEXT_X) / LegalPad.PX_PER_PT

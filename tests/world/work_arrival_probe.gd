@@ -150,32 +150,32 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 		format.format.advance(Spectrum.current, _dt, 1.0)
 		var w := format._work
 		for ti in w.things.size():
-			var th: Dictionary = w.things[ti]
+			var th := w.things[ti]
 			if not w._moved.has("t%d:pose" % ti):
 				continue
-			_jump(last, jumps, "thing " + String(th["name"]), (th["node"] as Node3D).global_transform, t)
+			_jump(last, jumps, "thing " + String(th.name), (th.node as Node3D).global_transform, t)
 		for wi in w.works.size():
-			var wk: Dictionary = w.works[wi]
-			if wk.get("node") is Node3D:
-				_jump(last, jumps, "part " + String(wk["name"]) + " of "
-					+ String((w.things[int(wk["thing"])] as Dictionary)["name"]), (wk["node"] as Node3D).global_transform, t)
+			var wk := w.works[wi]
+			if wk.node is Node3D:
+				_jump(last, jumps, "part " + String(wk.name) + " of "
+					+ String(w.things[int(wk.thing)].name), (wk.node as Node3D).global_transform, t)
 		if not _trace.is_empty() and t >= _trace_at.x and t <= _trace_at.y and not arriving:
 			for wi in w.works.size():
-				var wk: Dictionary = w.works[wi]
-				if String(wk["name"]) == _trace and wk.get("node") is Node3D:
-					var x: Transform3D = (wk["node"] as Node3D).global_transform
+				var wk := w.works[wi]
+				if String(wk.name) == _trace and wk.node is Node3D:
+					var x: Transform3D = (wk.node as Node3D).global_transform
 					print("work_arrival_probe: %s at %.3f s: (%.4f, %.4f, %.4f) up (%.2f, %.2f, %.2f)"
 						% [_trace, t, x.origin.x, x.origin.y, x.origin.z,
 						x.basis.y.normalized().x, x.basis.y.normalized().y, x.basis.y.normalized().z])
 		if not _watch.is_empty() and t >= next_watch and not arriving:
 			next_watch += 60.0
 			for wi in w.works.size():
-				var wk: Dictionary = w.works[wi]
-				if String(wk["name"]).contains(_watch) and wk.get("node") is Node3D:
-					var b := (wk["node"] as Node3D).global_transform.basis.orthonormalized()
+				var wk := w.works[wi]
+				if String(wk.name).contains(_watch) and wk.node is Node3D:
+					var b := (wk.node as Node3D).global_transform.basis.orthonormalized()
 					if not watched.has(wi):
 						watched[wi] = b
-					print("work_arrival_probe: %s at %5.0f s: %.1f deg from where it was at 1 s" % [String(wk["name"]), t,
+					print("work_arrival_probe: %s at %5.0f s: %.1f deg from where it was at 1 s" % [String(wk.name), t,
 						rad_to_deg(Quaternion(watched[wi] as Basis).angle_to(Quaternion(b)))])
 		step += 1
 		if step % 200 == 0:
@@ -183,7 +183,7 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 	jumps.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))
 	var runs := {}
 	for r: Variant in format._work.runs:
-		runs[String((format._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = Vector2(float(r["t0"]),
+		runs[format._work.acts[int((r as Dictionary)["i"])].name] = Vector2(float(r["t0"]),
 			float(r["t1"]))
 	var overlaps: Array = []
 	for ch: Variant in format._work._chan:
@@ -192,8 +192,8 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 			var p: Dictionary = list[k - 1]
 			var e: Dictionary = list[k]
 			if int(p["i"]) != int(e["i"]) and float(e["s0"]) < float(p["s1"]) - 0.01:
-				overlaps.append("%s: %s over %s by %.1f s" % [ch, String((format._work.acts[int(e["i"])] as Dictionary)["name"]),
-					String((format._work.acts[int(p["i"])] as Dictionary)["name"]), float(p["s1"]) - float(e["s0"])])
+				overlaps.append("%s: %s over %s by %.1f s" % [ch, format._work.acts[int(e["i"])].name,
+					format._work.acts[int(p["i"])].name, float(p["s1"]) - float(e["s0"])])
 	var out := {"label": "as the words arrived" if arriving else "known up front", "runs": runs, "jumps": jumps.slice(0, 12),
 		"overlaps": overlaps,
 		"est_last": format._est[format._est.size() - 1] if not format._est.is_empty() else 0.0}

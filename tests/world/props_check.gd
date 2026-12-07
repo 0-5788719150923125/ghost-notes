@@ -119,7 +119,7 @@ func _part(p: Dictionary) -> Dictionary:
 func _geo(p: Dictionary, seed := 1) -> Props.Tris:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
-	var geos := Props._geometry(_part(p), rng)
+	var geos := Props._geometry(PropPart.of(_part(p)), rng)
 	return (geos[0] as Dictionary)["geo"]
 
 
@@ -214,7 +214,8 @@ func _corners() -> void:
 
 func _elbow() -> void:
 	var near := func(p: Dictionary) -> float:
-		var c := Props._curve([Vector3(0, 0, 0), Vector3(0.05, 0, 0), Vector3(0.05, 0.05, 0)], Props._rounds_m(p, 3), false)
+		var c := Props._curve([Vector3(0, 0, 0), Vector3(0.05, 0, 0), Vector3(0.05, 0.05, 0)], Props._rounds_m(PropPart.of(p), 3),
+			false)
 		var d := INF
 		for q: Variant in c["pts"]:
 			d = minf(d, (q as Vector3).distance_to(Vector3(0.05, 0, 0)))
@@ -320,7 +321,7 @@ func _bend() -> void:
 	# the control: built coarse and then warped, it has nothing halfway up to bend
 	var coarse := _part({"shape": "box", "size": [2, 20, 2], "round": 0.2})
 	var rng := RandomNumberGenerator.new()
-	var geos := Props._geometry(coarse, rng)
+	var geos := Props._geometry(PropPart.of(coarse), rng)
 	Props._warp(geos, {"bend": 90.0}, 1)
 	var cmid: Variant = _slice_mid((geos[0] as Dictionary)["geo"], R * 0.5, 0.002)
 	_ok(cmid == null or absf((cmid as Vector3).x - want) > 0.004,
@@ -435,7 +436,7 @@ func _strands() -> void:
 			var p := _part({"shape": "strand", "kind": kind, "lay": lay, "length": 160, "thickness": 1.0, "loose": 0.6})
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 11
-			var line := Props.strand_line(p, rng)
+			var line := Props.strand_line(PropPart.of(p), rng)
 			var t := float(p["thickness"]) * 0.01
 			var low := INF
 			var step := 0.0
@@ -451,7 +452,7 @@ func _strands() -> void:
 	var p := _part({"shape": "strand", "kind": "cord", "lay": "heap", "length": 160, "thickness": 1.0, "loose": 0.6})
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	var flat := Props._strand_flat(p, rng)
+	var flat := Props._strand_flat(PropPart.of(p), rng)
 	var flat3 := PackedVector3Array()
 	for q in flat:
 		flat3.append(Vector3(q.x, 0.005, q.y))
@@ -478,13 +479,13 @@ func _lights_on_a_string() -> void:
 				best = absf(q.x)
 				y = q.y
 		return y
-	var line := Props.strand_line(hung, RandomNumberGenerator.new())
+	var line := Props.strand_line(PropPart.of(hung), RandomNumberGenerator.new())
 	var side := 0.0
 	for q in line:
 		if q.y < 1.15:
 			side = maxf(side, absf(absf(q.x) - 0.5))
 	_ok(absf(float(mid_y.call(line)) - 1.16) < 0.004 and side < 1e-4
-		and absf(float(mid_y.call(Props.strand_line(taut, RandomNumberGenerator.new()))) - 1.2) < 0.001,
+		and absf(float(mid_y.call(Props.strand_line(PropPart.of(taut), RandomNumberGenerator.new()))) - 1.2) < 0.001,
 		"a hung strand sags 4 cm across a meter's span (%.3f m at its middle) and runs straight down the sides (%.4f m off); taut, straight"
 			% [float(mid_y.call(line)), side])
 	var spec := {"materials": {"red bulb": {"kind": "glass", "color": "#e02020"},
@@ -534,7 +535,7 @@ func _draped() -> void:
 	var p := _part({"shape": "strand", "kind": "rope", "lay": "drape", "path": [[from.x - 20.0, from.y], [from.x + 80.0, from.y]],
 		"thickness": 1.0, "loose": 0.0})
 	p["ground"] = ground
-	var line := Props.strand_line(p, RandomNumberGenerator.new())
+	var line := Props.strand_line(PropPart.of(p), RandomNumberGenerator.new())
 	var lowest := INF
 	var inside_low := INF
 	for q in line:
@@ -548,13 +549,13 @@ func _draped() -> void:
 		"thickness": 1.0, "loose": 0.0})
 	long["ground"] = ground
 	var floor_low := INF
-	for q in Props.strand_line(long, RandomNumberGenerator.new()):
+	for q in Props.strand_line(PropPart.of(long), RandomNumberGenerator.new()):
 		floor_low = minf(floor_low, q.y)
 	_ok(floor_low >= -Tables.DROP_MOST, "a long draped strand hangs through the floor")
 	# control: with no ground it lies on the cloth
 	p.erase("ground")
 	var flat_low := INF
-	for q in Props.strand_line(p, RandomNumberGenerator.new()):
+	for q in Props.strand_line(PropPart.of(p), RandomNumberGenerator.new()):
 		flat_low = minf(flat_low, q.y)
 	_ok(flat_low > 0.0, "control: a drape with no table under it does not lie flat")
 	var thing: Dictionary = Props.sanitize({"things": [{"name": "d",
@@ -573,7 +574,7 @@ func _bones() -> void:
 			% [kind, maxf(box.size.x, box.size.z) * 100.0])
 	for kind: Variant in Props.SKULLS:
 		var rng := RandomNumberGenerator.new()
-		var geos := Props._geometry(_part({"shape": "skull", "kind": kind, "length": 18}), rng)
+		var geos := Props._geometry(PropPart.of(_part({"shape": "skull", "kind": kind, "length": 18})), rng)
 		var g: Props.Tris = (geos[0] as Dictionary)["geo"]
 		var box := AABB(g.v[0], Vector3.ZERO)
 		for q in g.v:
@@ -640,8 +641,8 @@ func _sculpts() -> void:
 		open.append(s.y)
 	_ok(_mean(open) < 0.05, "a ball's outside reads as a hollow: %.2f" % _mean(open))
 	# a stroke too fine for its sculpt is found
-	var fine := Props.sculpt_cut({"strokes": Props._strokes([{"points": [[0, 0, 0]], "size": [40, 10, 10]},
-		{"points": [[0, 6, 0, 0.04], [5, 6, 0, 0.04]]}])})
+	var fine := Props.sculpt_cut(PropPart.of({"strokes": Props._strokes([{"points": [[0, 0, 0]], "size": [40, 10, 10]},
+		{"points": [[0, 6, 0, 0.04], [5, 6, 0, 0.04]]}])}))
 	_ok(float(fine["thin"][1]) < float(fine["cell"]) * 0.6,
 		"a hair-thin rod on a 40 cm sculpt is not found too fine (cell %.2f cm)" % float(fine["cell"]))
 	_ok(float(fine["thin"][0]) > float(fine["cell"]) * 0.6, "control: the 10 cm body itself is found too fine")
@@ -909,8 +910,8 @@ func _mirror() -> void:
 		"copies": {"mirror": {"axis": "x"}}})
 	_ok(String((part.get("copies", {}) as Dictionary).get("kind", "")) == "mirror", "a mirror is kept on a fixed part")
 	var rng := RandomNumberGenerator.new()
-	var geos := Props._geometry(part, rng)
-	var xforms := Props._placements(part, rng, geos)
+	var geos := Props._geometry(PropPart.of(part), rng)
+	var xforms := Props._placements(PropPart.of(part), rng, geos)
 	var g: Props.Tris = ((geos[0] as Dictionary)["geo"] as Props.Tris).placed(xforms)
 	var b := _box(g)
 	_ok(xforms.size() == 2 and absf(b.position.x + 0.05) < 1e-4 and absf(b.end.x - 0.05) < 1e-4,

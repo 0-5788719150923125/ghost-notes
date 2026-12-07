@@ -2163,7 +2163,12 @@ static func build(light: Dictionary, stage: Dictionary, seed: int) -> Rig:
 				mi.material_override = mat
 				mi.transform = Transform3D(Basis(g["bx"], g["by"], (g["bx"] as Vector3).cross(g["by"])), g["origin"])
 				rig.root.add_child(mi)
-				rig.screens.append({"node": mi, "mat": mat, "moves": moves, "g": g})
+				var made := RigScreen.new()
+				made.node = mi
+				made.mat = mat
+				made.moves = moves
+				made.g = g
+				rig.screens.append(made)
 			# A canvas's color tints the light under it
 			var sc: Dictionary = g["screen"]
 			if sc.has("color") and String(sc["kind"]) in ["awning", "parasol"]:
@@ -2237,13 +2242,26 @@ static func build(light: Dictionary, stage: Dictionary, seed: int) -> Rig:
 				# comes from, so it lights from about there and mirrors nothing (else it hangs a hot spot in the middle of the
 				# scene that dances with the flicker).
 		node.light_specular = 0.0 if bool(place["moved"]) else clampf(LAMP_GLINT / maxf(energy, 0.01), 0.02, 0.5)
-		rig.lamps.append({"spec": l, "light": node, "base": at, "energy": energy, "asked": energy, "moved": place["moved"],
-			"fk": flicker_of(l, hash([seed, i, String(l["name"]), "lamp"])), "dist": dist, "slant": slant,
-				"rise": absf(at.y - middle.y) * JITTER_RISE})
+		var lamp := RigLamp.new()
+		lamp.spec = l
+		lamp.light = node
+		lamp.base = at
+		lamp.energy = energy
+		lamp.asked = energy
+		lamp.moved = bool(place["moved"])
+		lamp.fk = flicker_of(l, hash([seed, i, String(l["name"]), "lamp"]))
+		lamp.dist = dist
+		lamp.slant = slant
+		lamp.rise = absf(at.y - middle.y) * JITTER_RISE
+		lamp.look = String(l["look"])
+		lamp.color = Color.html(String(l["color"]))
+		lamp.strength = float(l["strength"])
+		lamp.flicker = String((LAMPS[lamp.look] as Dictionary)["flicker"])
+		rig.lamps.append(lamp)
 	# The shadows out of the shot, set up their lights' rays
 	var lamps_at := {}
-	for l: Variant in rig.lamps:
-		lamps_at[String(((l as Dictionary)["spec"] as Dictionary)["name"])] = (l as Dictionary)["base"]
+	for l in rig.lamps:
+		lamps_at[String(l.spec["name"])] = l.base
 	var casters: Array = light.get("shadows", [])
 	for i in casters.size():
 		var c: Dictionary = casters[i]
@@ -2283,13 +2301,71 @@ static func build(light: Dictionary, stage: Dictionary, seed: int) -> Rig:
 		rig.root.add_child(pivot)
 		var mid_local := meshes_box(meshes).get_center()
 		var top_y := meshes_box(meshes).end.y
-		rig.casters.append({"spec": c, "pivot": pivot, "kind": kind, "mats": mats, "moved": place["moved"], "wave": wave,
-			"swing": swing_of(maxf(top_y - mid_local.y, 0.05) * 2.0 * 0.667, float((c["move"] as Dictionary)["amount"]),
-				hash([seed, i, String(c["name"]), "swing"]) & 0x7FFFFFFF, rig.wind) if kind == "swing" else {},
-			"spin": 0.3 * pow(40.0, float((c["move"] as Dictionary)["speed"])), "turn": deg_to_rad(float(c["turn"])),
-			"meshes": meshes, "xform": xf})
+		var caster := RigCaster.new()
+		caster.spec = c
+		caster.pivot = pivot
+		caster.kind = kind
+		caster.mats = mats
+		caster.moved = bool(place["moved"])
+		caster.wave = wave
+		caster.swing = swing_of(maxf(top_y - mid_local.y, 0.05) * 2.0 * 0.667, float((c["move"] as Dictionary)["amount"]),
+			hash([seed, i, String(c["name"]), "swing"]) & 0x7FFFFFFF, rig.wind) if kind == "swing" else {}
+		caster.spin = 0.3 * pow(40.0, float((c["move"] as Dictionary)["speed"]))
+		caster.turn = deg_to_rad(float(c["turn"]))
+		caster.meshes = meshes
+		caster.xform = xf
+		rig.casters.append(caster)
 	rig.apply_sky()
 	return rig
+
+
+## A lamp as built ([member Rig.lamps]): what the light says of it (`spec`), its light, where it stands, its energy as asked and
+## as fitted to the table, whether it was moved out of the shot, its flicker, how far and how slant it lights the table, how far
+## its flame may rise, and its look, color, strength and kind of flicker, read once.
+class RigLamp:
+	extends RefCounted
+	var spec: Dictionary = {}
+	var light: Light3D = null
+	var base := Vector3.ZERO
+	var energy := 0.0
+	var asked := 0.0
+	var moved := false
+	var fk: Dictionary = {}
+	var dist := 1.0
+	var slant := 1.0
+	var rise := 0.0
+	var look := ""
+	var color := Color.WHITE
+	var strength := 0.0
+	var flicker := ""
+
+
+## A shadow out of the shot as built ([member Rig.casters]): what the light says of it, what it moves about, how it moves (a
+## swing's pendulum, a spin's turn, a sheet's flutter), the sheets' materials, whether it was moved out of the shot, its
+## meshes and where they stand.
+class RigCaster:
+	extends RefCounted
+	var spec: Dictionary = {}
+	var pivot: Node3D = null
+	var kind := ""
+	var mats: Array = []
+	var moved := false
+	var wave := 0.0
+	var swing: Dictionary = {}
+	var spin := 0.0
+	var turn := 0.0
+	var meshes: Array = []
+	var xform := Transform3D.IDENTITY
+
+
+## A screen's caster as built ([member Rig.screens]): its node and material, whether it stirs, and its place ([method
+## Lights.screens_of]).
+class RigScreen:
+	extends RefCounted
+	var node: MeshInstance3D = null
+	var mat: ShaderMaterial = null
+	var moves := false
+	var g: Dictionary = {}
 
 
 ## A light as built: its sky, sun, screens, birds and lamps, posed from show time ([method tick]).
@@ -2314,16 +2390,15 @@ class Rig:
 	var sun_height := 40.0
 	var sun_blur := 1.0
 	var geom: Array = []                # the screens' places ([method Lights.screens_of])
-	var screens: Array = []             # [{node, mat, moves, g}]
+	var screens: Array[RigScreen] = []
 	var tint := Color(1, 1, 1)          # a canvas over the table: its color, and how much of the light under it it tints
 	var tint_share := 0.0
 	var field := {}                     # the clouds ([method Lights.cloud_field])
 	var bird_look := ""
 	var flights: Array = []             # the birds' crossings ([method Lights.crossings])
 	var bird_nodes: Array = []
-	var lamps: Array = []               # [{spec, light, base, energy, asked, moved, fk, dist, slant}]
-	# the shadows out of the shot: [{spec, pivot, kind, mats, moved, swing, spin, turn, meshes, xform}]
-	var casters: Array = []
+	var lamps: Array[RigLamp] = []
+	var casters: Array[RigCaster] = []  # the shadows out of the shot
 	var flash := 0.0                    # lightning, this frame
 
 	## The sky in the environment: its ambient, and the light from above - and, now, a flash of lightning
@@ -2353,12 +2428,10 @@ class Rig:
 		var k := minf(1.0, Lights.SUN_HEAT / maxf((direct + sky_asked) * h, 1e-4))
 		sun_energy = sun_asked * k
 		sky_energy = sky_asked * k
-		for l: Variant in lamps:
-			var d: Dictionary = l
-			if String((Lights.LAMPS[String((d["spec"] as Dictionary)["look"])] as Dictionary)["flicker"]) == "lightning":
+		for d in lamps:
+			if d.flicker == "lightning":
 				continue
-			d["energy"] = Lights.lamp_fitted(float(d["asked"]), float((d["spec"] as Dictionary)["strength"]),
-				Lights.LAMP_HEAT * Lights.lamp_near(d["base"], stage) / h)
+			d.energy = Lights.lamp_fitted(d.asked, d.strength, Lights.LAMP_HEAT * Lights.lamp_near(d.base, stage) / h)
 		apply_sky()
 
 	## Whether the sun or a lamp leads the light here - lighting the cards at least [constant
@@ -2370,12 +2443,10 @@ class Rig:
 		var best := 0.0
 		if sun != null:
 			best = sun_energy * sin(deg_to_rad(sun_height))
-		for l: Variant in lamps:
-			var d: Dictionary = l
-			if String((Lights.LAMPS[String((d["spec"] as Dictionary)["look"])] as Dictionary)["flicker"]) in ["pass", "beam",
-				"lightning"]:
+		for d in lamps:
+			if d.flicker in ["pass", "beam", "lightning"]:
 				continue
-			best = maxf(best, float(d["energy"]) * float(d["slant"]) / float(d["dist"]))
+			best = maxf(best, d.energy * d.slant / d.dist)
 		return best
 
 	## What leads, in words - the strongest light on the table, whether or not it leads.
@@ -2385,22 +2456,19 @@ class Rig:
 		if sun != null:
 			best = sun_energy * sin(deg_to_rad(sun_height))
 			name = "the %s" % String((light["sun"] as Dictionary)["look"])
-		for l: Variant in lamps:
-			var d: Dictionary = l
-			var v := float(d["energy"]) * float(d["slant"]) / float(d["dist"])
-			if v > best \
-				and not String((Lights.LAMPS[String((d["spec"] as Dictionary)["look"])] as Dictionary)["flicker"]) in ["pass",
-				"beam", "lightning"]:
+		for d in lamps:
+			var v := d.energy * d.slant / d.dist
+			if v > best and not d.flicker in ["pass", "beam", "lightning"]:
 				best = v
-				name = String((d["spec"] as Dictionary)["name"])
+				name = String(d.spec["name"])
 		return name
 
 	## In fog, the sun is seen: shafts through what it falls through.
 	func set_fog(foggy: bool) -> void:
 		for sn: Variant in suns:
 			(sn as DirectionalLight3D).light_volumetric_fog_energy = 1.4 if foggy else 1.0
-		for l: Variant in lamps:
-			((l as Dictionary)["light"] as Light3D).light_volumetric_fog_energy = 1.6 if foggy else 1.0
+		for l in lamps:
+			l.light.light_volumetric_fog_energy = 1.6 if foggy else 1.0
 
 	## The share of the sun the clouds let through at [param t].
 	func transmission(t: float) -> float:
@@ -2430,36 +2498,34 @@ class Rig:
 				(sn as DirectionalLight3D).shadow_blur = sun_blur * (1.0 + 3.0 * cloud * float(field.get("thin", 0.0)))
 			# what stirs, stirs harder in a gust
 			var gust := Winds.gust_at(wind, t) if not wind.is_empty() else 0.0
-			for s: Variant in screens:
-				if bool((s as Dictionary)["moves"]):
-					((s as Dictionary)["mat"] as ShaderMaterial).set_shader_parameter("show_time", t)
-					((s as Dictionary)["mat"] as ShaderMaterial).set_shader_parameter("gust", gust)
+			for s in screens:
+				if s.moves:
+					s.mat.set_shader_parameter("show_time", t)
+					s.mat.set_shader_parameter("gust", gust)
 			_tick_birds(t)
 		flash = 0.0
-		for l: Variant in lamps:
-			var d: Dictionary = l
-			var spec: Dictionary = d["spec"]
-			var f := Lights.flicker(String(spec["look"]), d["fk"], t)
-			var node: Light3D = d["light"]
-			var base: Vector3 = d["base"]
-			node.light_energy = float(d["energy"]) * float(f["bright"])
+		for d in lamps:
+			var f := Lights.flicker(d.look, d.fk, t)
+			var node := d.light
+			var base := d.base
+			node.light_energy = d.energy * float(f["bright"])
 			var jitter: Vector3 = f["jitter"]
-			jitter.y = clampf(jitter.y, -float(d["rise"]), float(d["rise"]))
+			jitter.y = clampf(jitter.y, -d.rise, d.rise)
 			node.position = base + jitter
 			# An open flame in the wind leans, and its light with it
-			var fw := Lights.flame_in_wind(String(spec["look"]), wind, t, base)
+			var fw := Lights.flame_in_wind(d.look, wind, t, base)
 			if not fw.is_empty():
 				node.light_energy *= float(fw["bright"])
 				node.position += fw["mid"] as Vector3
-			node.light_color = Color.html(String(spec["color"])) * (f["tint"] as Color)
-			var kind := String((Lights.LAMPS[String(spec["look"])] as Dictionary)["flicker"])
+			node.light_color = d.color * (f["tint"] as Color)
+			var kind := d.flicker
 			if kind == "pass" or kind == "beam":
 				# its beam sweeps across the table, from one side of it to the other
 				var middle: Vector3 = stage.get("middle", Vector3.ZERO)
 				var across := (middle - base).cross(Vector3.UP).normalized()
 				node.basis = Basis.looking_at(middle + across * float(f["sweep"]) * 1.2 - node.position, Vector3.UP)
 			elif kind == "lightning":
-				flash = maxf(flash, float(f["bright"]) * float(spec["strength"]))
+				flash = maxf(flash, float(f["bright"]) * d.strength)
 		apply_sky(flash, glow)
 		_tick_casters(t)
 		var room: ShaderMaterial = stage.get("room")
@@ -2479,22 +2545,21 @@ class Rig:
 
 	## The shadows out of the shot at [param t]: a swing's pendulum, a spin's turn, a sheet's ripple.
 	func _tick_casters(t: float) -> void:
-		for c: Variant in casters:
-			var d: Dictionary = c
-			var pivot: Node3D = d["pivot"]
-			match String(d["kind"]):
+		for d in casters:
+			var pivot := d.pivot
+			match d.kind:
 				"swing":
-					var th := Lights.swing_at(d["swing"], t)
+					var th := Lights.swing_at(d.swing, t)
 					pivot.basis = Basis(Vector3(0.0, 0.0, 1.0), -th.x) * Basis(Vector3(1.0, 0.0, 0.0), th.y)
 				"spin":
-					var w := float(d["spin"])
+					var w := d.spin
 					pivot.basis = Basis(Vector3.UP, w * t + 0.08 * sin(t * 0.7))
 				"flutter":
 					# a gust snaps it harder
 					var k := 0.6 + 1.2 * Winds.strength_at(wind, t) if not wind.is_empty() else 1.0
-					for m: Variant in d["mats"]:
+					for m: Variant in d.mats:
 						(m as ShaderMaterial).set_shader_parameter("show_time", t)
-						(m as ShaderMaterial).set_shader_parameter("wave", float(d["wave"]) * k)
+						(m as ShaderMaterial).set_shader_parameter("wave", d.wave * k)
 
 	func _tick_birds(t: float) -> void:
 		if bird_nodes.is_empty():

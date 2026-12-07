@@ -94,9 +94,9 @@ func _case(what: String, sun: Dictionary, screen: Dictionary, t: float, force: D
 	rig.fit(0.3)
 	rig.tick(t)
 	# forced on the shader and on the reckoning alike
-	for sc: Variant in rig.screens:
+	for sc in rig.screens:
 		for k: Variant in force:
-			((sc as Dictionary)["mat"] as ShaderMaterial).set_shader_parameter(String(k), force[k])
+			(sc.mat as ShaderMaterial).set_shader_parameter(String(k), force[k])
 	for g: Variant in rig.geom:
 		((g as Dictionary)["u"] as Dictionary).merge(force, true)
 	rig.sun.shadow_blur = 0.5

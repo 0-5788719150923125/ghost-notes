@@ -81,9 +81,9 @@ func work_build_first(sound: Dictionary) -> void:
 
 
 func work_part(wi: int) -> void:
-	var made: Dictionary = (w.works[wi] as Dictionary)["w"]
-	if made.get("emits") is Dictionary:
-		_plumes.append(_plume(wi, made["emits"]))
+	var made := w.works[wi].w
+	if not made.emits.is_empty():
+		_plumes.append(_plume(wi, made.emits))
 
 
 func work_cues() -> void:
@@ -141,17 +141,16 @@ func _build_cues() -> void:
 	# The bursts an act's cues throw
 	var fxs: Array = []
 	var moments: Array = []
-	for a: Variant in w.acts:
-		for ci in (a["cues"] as Array).size():
-			var c: Dictionary = (a["cues"] as Array)[ci]
+	for a in w.acts:
+		for c in a.cues:
 			var nm := "cue %d" % _cues.size()
-			var fx: Dictionary = (c["burst"] as Dictionary).duplicate(true)
+			var fx: Dictionary = c.burst.duplicate(true)
 			fx["kind"] = "burst"
 			fx["name"] = nm
 			fx["on"] = nm
 			fxs.append(fx)
 			moments.append(nm)
-			_cues.append({"act": String(a["name"]), "cue": c, "name": nm})
+			_cues.append({"act": a.name, "cue": c, "name": nm})
 	# The creatures, seen as they are heard: their huffs' times from the sound's own plan
 	_huffs = Soundscape.seen_calls(_sound, w.seed, 0.0, HUFFS_UNTIL) if _sound.get("creatures") is Array \
 		else []
@@ -217,11 +216,11 @@ func _plume(wi: int, e: Dictionary) -> Plume:
 		lives[i] = Vector2(-1.0e6, 0.01)
 		mm.set_instance_custom_data(i, Color(-1.0e6, 0.01, 0.0, 0.0))
 	var at := String(e.get("at", ""))
-	var box_w: AABB = (w.works[wi] as Dictionary)["w"]["box"]
-	var salt := hash(["plume", wi, String((w.works[wi] as Dictionary).get("name", ""))])
+	var box_w: AABB = w.works[wi].w.box
+	var salt := hash(["plume", wi, String(w.works[wi].name)])
 	var out := Plume.new()
 	out.wi = wi
-	out.node = (w.works[wi] as Dictionary)["node"]
+	out.node = w.works[wi].node
 	out.e = e
 	out.look = look
 	out.rise = float(look["rise"])
@@ -338,24 +337,24 @@ func plan_cues() -> void:
 				"path": [[float(hd["t"]), Transform3D(Basis.IDENTITY, p)]]})
 		moments["huffs"] = huffs
 	for r: Variant in w.runs:
-		var a: Dictionary = w.acts[int(r["i"])]
+		var a: Act = w.acts[int(r["i"])]
 		for c: Variant in _cues:
-			if String(c["act"]) != String(a["name"]):
+			if String(c["act"]) != a.name:
 				continue
-			var cue: Dictionary = c["cue"]
+			var cue: ActCue = c["cue"]
 			var t0 := float(r["t0"])
 			var t1 := float(r["t1"])
 			var at: Array = []
-			if cue.has("every"):
-				var step := float(cue["every"])
+			if cue.has_every:
+				var step := cue.every
 				var tt := t0 + step * 0.5
 				while tt < t1 and at.size() < 60:
 					at.append(tt)
 					tt += step
 			else:
-				at.append(lerpf(t0, t1, float(cue["at"])))
+				at.append(lerpf(t0, t1, cue.at))
 			for tt: Variant in at:
-				var p := w.place_of(cue["where"], Vector3.ZERO, tt)
+				var p := w.place_of(cue.where, Vector3.ZERO, tt)
 				(moments[String(c["name"])] as Array).append({"t": tt, "dur": 0.15, "from": "point", "card": -1,
 					"path": [[tt, Transform3D(Basis.IDENTITY, p)]]})
 	_air.plan(moments)

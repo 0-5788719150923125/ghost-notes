@@ -2021,13 +2021,15 @@ func set_act_field(i: int, key: String, value: Variant) -> String:
 	else:
 		(acts[i] as Dictionary)[key] = value
 	# ...refused where it would be read otherwise than written: a note the acts' sanitizer did not have before it, said
-	var was := PackedStringArray(Motions.sanitize_acts({"acts": _acts_list()}, _episode.beat_count())["notes"])
-	var safe := Motions.sanitize_acts({"acts": acts}, _episode.beat_count())
+	var was := PackedStringArray()
+	Motions.sanitize_acts({"acts": _acts_list()}, _episode.beat_count(), was)
+	var notes := PackedStringArray()
+	var safe := Motions.sanitize_acts({"acts": acts}, _episode.beat_count(), notes)
 	var fresh := PackedStringArray()
-	for n: Variant in safe["notes"]:
-		if not was.has(String(n)):
-			fresh.append(String(n))
-	if (safe["acts"] as Array).size() != acts.size() or not fresh.is_empty():
+	for n in notes:
+		if not was.has(n):
+			fresh.append(n)
+	if safe.size() != acts.size() or not fresh.is_empty():
 		return "; ".join(fresh) if not fresh.is_empty() else "the acts would lose one"
 	if wrapped:
 		var out: Dictionary = (raw as Dictionary).duplicate(true)
@@ -2426,7 +2428,9 @@ func _edit_step(step: String) -> void:
 			return err
 		if step == "acts":
 			w.notes = func() -> PackedStringArray:
-				return PackedStringArray(Motions.sanitize_acts(_episode.read_json("acts"), _episode.beat_count())["notes"])
+				var notes := PackedStringArray()
+				Motions.sanitize_acts(_episode.read_json("acts"), _episode.beat_count(), notes)
+				return notes
 		w.open_on(_step_name(step, _facts()), JSON.stringify(_episode.read_json(step), "\t"), self)
 
 

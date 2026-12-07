@@ -1788,7 +1788,7 @@ func _dog_tag() -> void:
 			on_bar.append(v.x)
 	on_bar.sort()
 	var opening := float(on_bar[0]) * (waist - apex.y) if on_bar.size() == 2 and apex.y < INF else 0.0
-	var line := Props.strand_line(chain, RandomNumberGenerator.new())
+	var line := Props.strand_line(PropPart.of(chain), RandomNumberGenerator.new())
 	var ends := line[0].distance_to(line[line.size() - 1])
 	var hole := ((chain["path"][0] as Vector2) + (chain["path"][-1] as Vector2)) * 0.5
 	var right := PackedVector2Array()
@@ -1808,7 +1808,7 @@ func _dog_tag() -> void:
 	longest = maxf(longest, along)
 	shortest = minf(shortest, along)
 	# The chain whole: a link where its last run comes back to the ring, past where whole rings a link had stopped it
-	var geo: Props.Tris = Props._strand(chain, RandomNumberGenerator.new())[0]["geo"]
+	var geo: Props.Tris = Props._strand(PropPart.of(chain), RandomNumberGenerator.new())[0]["geo"]
 	var t := float(chain["thickness"]) * 0.01
 	var late: Vector3 = line[int(line.size() * 0.97)]
 	var found := false
@@ -1893,7 +1893,7 @@ func _dog_tag() -> void:
 			var safe := Props.sanitize({"things": [{"name": "n",
 				"parts": [{"shape": "extrude", "material": "m", "points": cm, "height": 0.1}]}],
 				"materials": {"m": {"kind": "metal", "color": "#888888"}}}, ["#888888"])
-			var g: Variant = Props._extrude(safe["things"][0]["parts"][0])
+			var g: Variant = Props._extrude(PropPart.of(safe["things"][0]["parts"][0]))
 			var flat := PackedVector2Array()
 			for v: Variant in g.v:
 				flat.append(Vector2((v as Vector3).x, (v as Vector3).z))

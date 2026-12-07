@@ -174,12 +174,13 @@ func _put_acts(args: Dictionary) -> Array:
 
 func _check_acts(put: Array) -> Dictionary:
 	var lines := PackedStringArray()
-	var made := Motions.sanitize_acts(draft(), episode.beat_count())
+	var made_notes := PackedStringArray()
+	var made := Motions.sanitize_acts(draft(), episode.beat_count(), made_notes)
 	var kept := {}
-	for k: Variant in made["acts"]:
-		kept[String((k as Dictionary)["name"])] = true
+	for k in made:
+		kept[k.name] = true
 	if not TablePreview.can_set():
-		return {"text": reply("unchecked", {"notes": Array(made["notes"]).map(func(n: Variant) -> String: return String(n))})}
+		return {"text": reply("unchecked", {"notes": Array(made_notes)})}
 	# one table for the call: every act put is checked on it and what could not be kept read off it, never a table stood per act
 	var checking: Array = put.filter(func(nm: String) -> bool: return kept.has(nm))
 	var refused := await _lay_ink()
@@ -192,8 +193,7 @@ func _check_acts(put: Array) -> Dictionary:
 		else:
 			lines.append(String((got["texts"] as Dictionary).get(nm, "")))
 	var notes: Array = []
-	for n: Variant in made["notes"]:
-		notes.append(String(n))
+	notes.append_array(Array(made_notes))
 	notes.append_array(refused)
 	for n: Variant in got.get("notes", []):
 		if not notes.has(String(n)):
@@ -282,14 +282,15 @@ func _model(args: Dictionary) -> Dictionary:
 
 
 func _submit() -> Dictionary:
-	var made := Motions.sanitize_acts(draft(), episode.beat_count())
-	if (made["acts"] as Array).is_empty():
-		return {"text": reply("no_act_kept", {"notes": Array(made["notes"])}), "error": true}
+	var made_notes := PackedStringArray()
+	var made := Motions.sanitize_acts(draft(), episode.beat_count(), made_notes)
+	if made.is_empty():
+		return {"text": reply("no_act_kept", {"notes": Array(made_notes)}), "error": true}
 	var unseen: Array = []
-	for a: Variant in made["acts"]:
+	for a in made:
 		# (what builds is known exactly from what `act` says of it: a look at it is the agent's to spend, never owed)
-		if not _watched.has(String((a as Dictionary)["name"])) and not (a as Dictionary).has("_natural"):
-			unseen.append(String((a as Dictionary)["name"]))
+		if not _watched.has(a.name) and not a.has_natural:
+			unseen.append(a.name)
 	if not unseen.is_empty() and not _warned_unseen and TablePreview.can_see() and _looks < LOOKS:
 		_warned_unseen = true
 		return {"text": reply("unseen", {"names": ", ".join(unseen)}), "error": true}
@@ -298,7 +299,7 @@ func _submit() -> Dictionary:
 	if not err.is_empty():
 		return {"text": reply("unwritten", {"error": err}), "error": true}
 	submitted = true
-	var n := (made["acts"] as Array).size()
+	var n := made.size()
 	return {"text": reply("handed_in", {"acts": n, "one": n == 1})}
 
 

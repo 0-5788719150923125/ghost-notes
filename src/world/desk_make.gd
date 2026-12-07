@@ -175,10 +175,9 @@ static func surface_of(b: Dictionary) -> Dictionary:
 	var found := false
 	for s: Variant in (b.get("solids", []) as Array):
 		var solid: Dictionary = s
-		# (a part's name as written, or where making it safe keeps it: its `work`)
-		var part: Dictionary = solid["part"]
-		var work: Dictionary = part.get("work", {}) if part.get("work") is Dictionary else {}
-		if String(part.get("name", work.get("name", ""))) != "top":
+		# (a part's name is where making it safe keeps it: its `work`)
+		var part: PropPart = solid["part"]
+		if String(part.work.get("name", "")) != "top":
 			continue
 		var xf: Transform3D = solid["xform"]
 		var n: Node = solid["holder"]

@@ -881,7 +881,7 @@ func stood(on: Dictionary) -> void:
 	_glass = Glass.bind(on, String(setting("screen")), "screen", texture())
 	var rig: Variant = (on.get("rigs", {}) as Dictionary).get(String(setting("screen")))
 	_screen_mesh = (rig as Object).call("face", "screen") if rig is Object else null
-	_curve = float(Glass.of_face((rig as Object).call("face_part", "screen") if rig is Object else {}).get("curve", 0.0))
+	_curve = float(Glass.of_face((rig as Object).call("face_part", "screen") if rig is Object else null).get("curve", 0.0))
 
 
 var _screen: Variant = null                       # the `screen` setting, held until the settings change

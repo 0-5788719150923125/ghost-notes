@@ -320,6 +320,6 @@ func _shards(b: Dictionary) -> Dictionary:
 ## The terminal's own make's glass as written ([PropMakes] `terminal`, its `screen` face): its size and how it shows a picture.
 static func _terminal_face() -> Dictionary:
 	var b := PropMakes.made("terminal", {}, 1)
-	var part := PropRig.new(b).face_part("screen").duplicate(true)
+	var part := PropRig.new(b).face_part("screen").to_dict()
 	(b["node"] as Node).free()
 	return part

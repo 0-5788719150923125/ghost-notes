@@ -39,7 +39,7 @@ enum Joint { NONE, HINGE, SLIDE }
 class _Work:
 	var name := ""
 	var node: Node3D
-	var w: Dictionary
+	var w: PartWork
 	var kind := ""
 	var joint := Joint.NONE
 	var axis := Vector3.ZERO
@@ -50,7 +50,7 @@ class _Work:
 	var mats: Array = []
 	var lights: Array = []        # each its [_Light]
 	var rest := Transform3D.IDENTITY
-	var runs: Array = []
+	var runs: Array[ActTrack] = []
 	var law_ch := PackedInt32Array()
 	var at_rest := PackedFloat64Array()
 	var now := PackedFloat64Array()
@@ -73,9 +73,9 @@ func _init(b: Dictionary) -> void:
 		var wd: Dictionary = wv
 		var wk := _Work.new()
 		wk.node = wd["node"]
-		wk.w = wd["work"]
-		wk.name = String(wk.w.get("name", ""))
-		wk.kind = String((wk.w.get("joint", {}) as Dictionary).get("kind", ""))
+		wk.w = PartWork.of(wd["work"])
+		wk.name = wk.w.name
+		wk.kind = wk.w.joint
 		for mi in wk.node.find_children("*", "MeshInstance3D", true, false):
 			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 			if mat != null:
@@ -88,27 +88,27 @@ func _init(b: Dictionary) -> void:
 				wk.lights.append(lt)
 				lit_by[l] = true
 		wk.rest = _in_holder(wk.node)
-		var jt: Dictionary = wk.w.get("joint", {}) if wk.w.get("joint") is Dictionary else {}
 		match wk.kind:
 			"hinge":
 				wk.joint = Joint.HINGE
-				wk.axis = jt["axis"]
-				wk.pivot = jt["pivot"]
+				wk.axis = wk.w.axis
+				wk.pivot = wk.w.pivot
 			"slide":
 				wk.joint = Joint.SLIDE
-				wk.axis = jt["axis"]
-		wk.ranged = jt.get("range") is Vector2
-		wk.span = jt["range"] if wk.ranged else Vector2.ZERO
-		wk.base = wk.w.get("base", Vector3.ZERO)
-		wk.runs = wk.w.get("runs", [])
-		for law: Variant in wk.runs:
-			var ch := _channel(wk, law as Dictionary)
+				wk.axis = wk.w.axis
+		wk.ranged = wk.w.has_range
+		wk.span = wk.w.range
+		wk.base = wk.w.base
+		for law in wk.w.runs:
+			wk.runs.append(law.copy())
+		for law in wk.runs:
+			var ch := _channel(wk, law)
 			if not ch.is_empty() and not _channels.has(ch):
 				_channels.append(ch)
 		_works.append(wk)
 	for wk: _Work in _works:
-		for law: Variant in wk.runs:
-			var ch := _channel(wk, law as Dictionary)
+		for law in wk.runs:
+			var ch := _channel(wk, law)
 			wk.law_ch.append(_channels.find(ch) if not ch.is_empty() else -1)
 		wk.at_rest.resize(_channels.size())
 		wk.now.resize(_channels.size())
@@ -122,7 +122,7 @@ func _init(b: Dictionary) -> void:
 	# as it starts: each part's own state, and every light that answers to no part lit as written
 	for wi in _works.size():
 		var wk: _Work = _works[wi]
-		var start: Dictionary = wk.w.get("start", {}) if wk.w.get("start") is Dictionary else {}
+		var start := wk.w.start
 		for ci: Variant in [GLOW, SHOWN, LIGHT]:
 			var ch: String = CHANNELS[ci]
 			if start.has(ch) or (ci == LIGHT and not wk.lights.is_empty()):
@@ -261,10 +261,10 @@ func face(name: String) -> MeshInstance3D:
 	return (_faces[name] as Dictionary)["node"] if _faces.has(name) else null
 
 
-## Face [param name] as written ([constant Props.SHAPES] `face`: its size, outline, `lit`, `glass`, words...); {} where it has
+## Face [param name] as written ([constant Props.SHAPES] `face`: its size, outline, `lit`, `glass`, words...); null where it has
 ## none.
-func face_part(name: String) -> Dictionary:
-	return (_faces[name] as Dictionary)["part"] if _faces.has(name) else {}
+func face_part(name: String) -> PropPart:
+	return (_faces[name] as Dictionary)["part"] if _faces.has(name) else null
 
 
 ## Face [param name]'s size as it stands (meters, the thing's own scale counted), Vector2.ZERO where it has none.
@@ -272,7 +272,7 @@ func face_size(name: String) -> Vector2:
 	if not _faces.has(name):
 		return Vector2.ZERO
 	var xf := face_xf(name)
-	var s: Vector2 = ((_faces[name] as Dictionary)["part"] as Dictionary)["size"]
+	var s: Vector2 = ((_faces[name] as Dictionary)["part"] as PropPart).size
 	return Vector2(s.x * xf.basis.x.length(), s.y * xf.basis.y.length()) * 0.01
 
 
@@ -334,7 +334,7 @@ func value(name: String, ch: String) -> float:
 ## off the origin carries its points with it); a make written in the thing's own space is read by [method point_in_thing].
 func point(name: String) -> Variant:
 	for wk: _Work in _works:
-		var pts: Dictionary = wk.w.get("points", {})
+		var pts := wk.w.points
 		if pts.has(name):
 			return _in_node(wk.node) * (pts[name] as Vector3)
 	return null
@@ -346,7 +346,7 @@ func point(name: String) -> Variant:
 ## designs for a role is read so ([RoleDesign]).
 func point_in_thing(name: String) -> Variant:
 	for wk: _Work in _works:
-		var pts: Dictionary = wk.w.get("points", {})
+		var pts := wk.w.points
 		if pts.has(name):
 			return _in_node(wk.node) * (wk.rest.affine_inverse() * (pts[name] as Vector3))
 	return null
@@ -415,9 +415,9 @@ func _named(name: String) -> int:
 
 
 ## What law [param law] drives on part [param wk]: a state it names, else its joint's angle or offset.
-func _channel(wk: _Work, law: Dictionary) -> String:
-	if law.has("state"):
-		return String(law["state"])
+func _channel(wk: _Work, law: ActTrack) -> String:
+	if not law.state.is_empty():
+		return law.state
 	match wk.kind:
 		"hinge":
 			return "angle"
@@ -428,7 +428,7 @@ func _channel(wk: _Work, law: Dictionary) -> String:
 
 ## Channel [param ch] of part [param wk] with nothing acting on it: as its `start` says, else as built.
 func _rest_of(wk: _Work, ch: String) -> float:
-	var start: Dictionary = wk.w.get("start", {}) if wk.w.get("start") is Dictionary else {}
+	var start := wk.w.start
 	if start.has(ch) and (start[ch] is float or start[ch] is int):
 		return float(start[ch])
 	return 0.0 if ch in ["angle", "offset", "glow"] else 1.0

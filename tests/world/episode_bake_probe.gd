@@ -237,11 +237,11 @@ func _run() -> void:
 	if _arg(args, "phases", "") != "" and WorkActs.of(w).paint != null:
 		var want := _arg(args, "phases", "")
 		for r: Variant in w.runs:
-			var a: Dictionary = w.acts[int((r as Dictionary)["i"])]
-			if String(a["name"]) != want:
+			var a: Act = w.acts[int((r as Dictionary)["i"])]
+			if a.name != want:
 				continue
-			for tr: Variant in a["tracks"]:
-				if String((tr as Dictionary).get("law", "")) != "paint":
+			for tr in a.tracks:
+				if tr.law != "paint":
 					continue
 				var pl: Dictionary = WorkActs.of(w).paint.plan_of(tr, float(r["t1"]) - float(r["t0"]))
 				print("  phases of %s (%.2f - %.2f):" % [want, float(r["t0"]), float(r["t1"])])
@@ -275,9 +275,9 @@ func _run() -> void:
 	# under it
 	if _arg(args, "held", "") != "" and WorkActs.of(w).paint != null:
 		for si in WorkActs.of(w).paint.skins.size():
-			var sd: Dictionary = WorkActs.of(w).paint.skins[si]
-			for key: Variant in (sd.get("held", {}) as Dictionary):
-				var kept: Dictionary = sd["held"][key]
+			var sd := WorkActs.of(w).paint.skins[si]
+			for key: Variant in sd.held:
+				var kept: Dictionary = sd.held[key]
 				var hs: PackedVector4Array = kept.get("held", PackedVector4Array())
 				var most := 0.0
 				var over := 0
@@ -319,19 +319,19 @@ func _run() -> void:
 	var t_to := _arg(args, "to", str(end)).to_float()
 	if _arg(args, "acts", "") != "":
 		for r: Variant in w.runs:
-			var a: Dictionary = w.acts[int((r as Dictionary)["i"])]
+			var a: Act = w.acts[int((r as Dictionary)["i"])]
 			print("  act %-22s %7.2f - %7.2f  %s"
-				% [a["name"], float(r["t0"]), float(r["t1"]), String(a.get("about", "")).left(80)])
+				% [a.name, float(r["t0"]), float(r["t1"]), a.about.left(80)])
 	# ...the watched: each work or thing whose name holds a word asked for
 	var picks: Array = []   # [{label, wi (a work), ti (a thing)}]
 	for wi in w.works.size():
-		var nm := String((w.works[wi] as Dictionary)["name"]).to_lower()
+		var nm := String(w.works[wi].name).to_lower()
 		for word in watch:
 			if nm.contains(String(word).to_lower()):
 				picks.append({"label": w._part_label(wi), "wi": wi, "ti": -1})
 				break
 	for ti in w.things.size():
-		var nm := String((w.things[ti] as Dictionary)["name"]).to_lower()
+		var nm := String(w.things[ti].name).to_lower()
 		for word in watch:
 			if nm.contains(String(word).to_lower()) and ph._rigid_of.has(-1 - ti):
 				picks.append({"label": "thing: " + nm, "wi": -1, "ti": ti})
@@ -383,22 +383,22 @@ func _run() -> void:
 			var hand_end := -INF
 			var gaps := 0
 			for r: Variant in rs:
-				var a: Dictionary = w.acts[int((r as Dictionary)["i"])]
+				var a: Act = w.acts[int((r as Dictionary)["i"])]
 				if hand_end > -INF and float(r["t0"]) - hand_end > 8.0:
 					print("    IDLE %.1f s (%.1f - %.1f)" % [float(r["t0"]) - hand_end, hand_end, float(r["t0"])])
 					gaps += 1
 				# ...and the hand put down inside its act: an act longer than its work puts its tool back and stands still to its
 				# end ([method WorkPaint.plan_of]'s `still`)
 				var done := float(r["t1"])
-				for tr: Variant in a["tracks"]:
-					if String((tr as Dictionary)["law"]) != "paint":
+				for tr in a.tracks:
+					if tr.law != "paint":
 						continue
 					for phz: Variant in (WorkActs.of(w).paint.plan_of(tr, float(r["t1"])
 						- float(r["t0"])) as Dictionary).get("phases",
 						[]):
 						if String((phz as Dictionary)["kind"]) == "still":
 							done = minf(done, float(r["t0"]) + float((phz as Dictionary)["a"]))
-				print("  act %-26s %7.2f - %7.2f%s" % [a["name"], float(r["t0"]), float(r["t1"]),
+				print("  act %-26s %7.2f - %7.2f%s" % [a.name, float(r["t0"]), float(r["t1"]),
 					"  (put down at %.2f)" % done if done < float(r["t1"]) - 0.01 else ""])
 				hand_end = maxf(hand_end, done)
 			print("episode_bake_probe: plan only, %d acts, %d idle stretches over 8 s" % [rs.size(), gaps])
@@ -469,7 +469,7 @@ func _run() -> void:
 			var acting := PackedStringArray()
 			for r: Variant in w.runs:
 				if ts >= float((r as Dictionary)["t0"]) and ts < float((r as Dictionary)["t1"]):
-					acting.append(String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]))
+					acting.append(w.acts[int((r as Dictionary)["i"])].name)
 			for p: Variant in picks:
 				var pd: Dictionary = p
 				var key := int(pd["wi"]) if int(pd["wi"]) >= 0 else -1 - int(pd["ti"])
@@ -478,17 +478,17 @@ func _run() -> void:
 						% [ts, ",".join(acting), String(pd["label"]).left(34), _loose_state(w, ph, key, ts)])
 					# ...and with `--spheres`, each of its spheres: where, how far into the solid nearest it, what it rests on and
 					# rides in
-					if args.has("--spheres") and int((ph.loose[int(ph._loose_of[key])] as Dictionary)["body"]) >= 0:
-						for i in ((ph.sim.bodies[int((ph.loose[int(ph._loose_of[key])] as Dictionary)["body"])] as Dictionary)["ids"] as PackedInt32Array):
+					if args.has("--spheres") and int(ph.loose[int(ph._loose_of[key])].body) >= 0:
+						for i in (ph.sim.bodies[int(ph.loose[int(ph._loose_of[key])].body)].ids as PackedInt32Array):
 							if ph.sim.alive[i] != 1:
 								continue
 							var near := -1
 							var nd := INF
 							for si in ph.solids.size():
-								var sd: Dictionary = ph.solids[si]
-								if not (sd["wbox"] as AABB).grow(0.02).has_point(ph.sim.x[i]):
+								var sd := ph.solids[si]
+								if not (sd.wbox as AABB).grow(0.02).has_point(ph.sim.x[i]):
 									continue
-								var dd := float((sd["field"] as ShapeField).sample((sd["inv"] as Transform3D) * ph.sim.x[i]).x)
+								var dd := float((sd.field as ShapeField).sample((sd.inv as Transform3D) * ph.sim.x[i]).x)
 								if dd < nd:
 									nd = dd
 									near = si
@@ -500,19 +500,19 @@ func _run() -> void:
 					continue
 				if not ph._rigid_of.has(key):
 					continue
-				var b: Dictionary = ph.rigid.bodies[int(ph._rigid_of[key])]
+				var b := ph.rigid.bodies[int(ph._rigid_of[key])]
 				var pose: Variant = ph.pose_of(key, ts)
 				var at: Vector3 = (pose as Transform3D).origin if pose != null else Vector3.INF
 				var tilt := rad_to_deg((pose as Transform3D).basis.y.normalized().angle_to(Vector3.UP)) if pose != null else 0.0
-				var hs := int(b["host"])
-				var tc := int(b["touch"])
-				var bm: Vector3 = b["c"]
+				var hs := int(b.host)
+				var tc := int(b.touch)
+				var bm: Vector3 = b.c
 				print("%7.2f [%s] %-34s at (%.1f, %.1f, %.1f) cm, its middle (%.1f, %.1f, %.1f), tilt %3.0f, %s%s, host %s, touch %s%s" % [ts, ",".join(acting), String(pd["label"]).left(34), at.x * 100.0, at.y * 100.0, at.z * 100.0,
 					bm.x * 100.0, bm.y * 100.0, bm.z * 100.0, tilt,
-					"DORMANT " if bool(b.get("dormant", false)) else "", "held" if b["held"] != null
-						else ("asleep" if bool(b["asleep"]) else "awake"),
+					"DORMANT " if bool(b.dormant) else "", "held" if b.held != null
+						else ("asleep" if bool(b.asleep) else "awake"),
 					ph._solid_label(hs) if hs >= 0 else str(hs), ph._solid_label(tc) if tc >= 0 else str(tc),
-					(", held back by " + ph._solid_label(int(b.get("by", -1)))) if int(b.get("by", -1)) != -1 else ""])
+					(", held back by " + ph._solid_label(int(b.by))) if int(b.by) != -1 else ""])
 			# ...what is awake, by what it belongs to: what the solver is spending its substeps on
 			var awake_by := {}
 			var awake_n := 0
@@ -525,17 +525,17 @@ func _run() -> void:
 			print("%7.2f awake %d of %d: %s" % [ts, awake_n, ph.sim.n, str(awake_by).left(200)])
 			# ...and each liquid holding anything that has changed: how much, its surface, and what it says stands in it
 			for li in ph.liquids.size():
-				var S: Dictionary = ph._liq[li]
-				var v := float(S["v"]) * 1e6
-				if v < 0.01 or not S.has("c") or (absf(v - float(tr_v.get(li, v))) < 0.01 and float(S["q"]) == 0.0):
+				var S: LiquidState = ph._liq[li]
+				var v := S.v * 1e6
+				if v < 0.01 or not S.has_c or (absf(v - float(tr_v.get(li, v))) < 0.01 and S.q == 0.0):
 					tr_v[li] = v
 					continue
 				tr_v[li] = v
 				var under := ph._displacers(li)
 				print("%7.2f %-40s %.1f ml, surface %.2f cm, tilt (%.2f, %.2f), pouring %.0f ml/s, %.1f ml stands in it (%.1f as built)" % [ts, ph._liquid_label(li).left(40), v,
-					(S["c"] as Vector3).y * 100.0, (S["d"] as Vector2).x, (S["d"] as Vector2).y, float(S["q"]) * 1e6,
-						WorkPhysics._under(under, (S["c"] as Vector3).y) * 1e6,
-					float((ph.liquids[li] as Dictionary).get("d0", 0.0)) * 1e6])
+					S.c.y * 100.0, S.d.x, S.d.y, S.q * 1e6,
+						WorkPhysics._under(under, S.c.y) * 1e6,
+					float(ph.liquids[li].d0) * 1e6])
 			ts += step
 		get_tree().quit(0)
 		return
@@ -559,7 +559,7 @@ func _run() -> void:
 					for key: Variant in w.profile:
 						parts.append("%s %.0f ms" % [key, int(w.profile[key]) / 1000.0])
 					print("  %s %s (%s) at its %s: %.0f ms  [%s]"
-						% [act_name, ch, String((ed["track"] as Dictionary).get("law", "")), at[0],
+						% [act_name, ch, (ed["track"] as ActTrack).law, at[0],
 						(Time.get_ticks_usec() - c0) / 1000.0, ", ".join(parts)])
 		get_tree().quit(0)
 		return
@@ -620,8 +620,8 @@ func _run() -> void:
 					- started, str(second["against"])])
 			if _arg(args, "acts", "") != "":
 				for r: Variant in format._work.runs:
-					var a: Dictionary = format._work.acts[int((r as Dictionary)["i"])]
-					print("  act %-22s %7.2f - %7.2f" % [a["name"], float(r["t0"]), float(r["t1"])])
+					var a: Act = format._work.acts[int((r as Dictionary)["i"])]
+					print("  act %-22s %7.2f - %7.2f" % [a.name, float(r["t0"]), float(r["t1"])])
 		Spectrum.virtual_clock = -1.0
 		get_tree().quit(0)
 		return
@@ -660,7 +660,7 @@ func _run() -> void:
 				var acting := PackedStringArray()
 				for r: Variant in w.runs:
 					if s >= float((r as Dictionary)["t0"]) - 0.5 and s < float((r as Dictionary)["t1"]) + 0.5:
-						acting.append(String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]))
+						acting.append(w.acts[int((r as Dictionary)["i"])].name)
 				print("  STALL at %7.2f s: %6.0f ms  [%s]  (%s)" % [s, ms, ", ".join(parts), ", ".join(acting)])
 			await get_tree().process_frame
 			s += 1.0 / 60.0
@@ -771,7 +771,7 @@ func _run() -> void:
 		var acts_now := PackedStringArray()
 		for r: Variant in w.runs:
 			if s >= float((r as Dictionary)["t0"]) and s < float((r as Dictionary)["t1"]):
-				acts_now.append(String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]))
+				acts_now.append(w.acts[int((r as Dictionary)["i"])].name)
 		for p: Variant in picks:
 			line.append(_pose_line(w, ph, p, s))
 		var f: Variant = ph.frame_at(s)
@@ -799,30 +799,27 @@ func _run() -> void:
 		if h is Dictionary and (h as Dictionary).get("_pour") is Dictionary \
 			and not ((h as Dictionary)["_pour"] as Dictionary).is_empty():
 			var pl: Dictionary = (h as Dictionary)["_pour"]
-			var tr: Dictionary = (h as Dictionary)["track"]
-			print("  pour %s into %s: lip held at %s cm over the mouth found at %s cm, pre-tilt %.0f, rise %.1f cm; the mouth now %s" % [k, tr.get("into"),
+			var tr: ActTrack = (h as Dictionary)["track"]
+			print("  pour %s into %s: lip held at %s cm over the mouth found at %s cm, pre-tilt %.0f, rise %.1f cm; the mouth now %s" % [k, tr.into,
 				(pl["at"] as Vector3) * 100.0, (pl["mouth"] as Vector3) * 100.0, rad_to_deg(float(pl["pre"])), float(pl["rise"])
 					* 100.0,
-				ph.twin._mouth_of(String(tr.get("into")), float((h as Dictionary)["t0"]))])
+				ph.twin._mouth_of(tr.into, float((h as Dictionary)["t0"]))])
 	# each act's report, as the puppeteer would be told it
 	for r: Variant in w.runs:
 		if float(r["t1"]) > t_to or float(r["t1"]) < t_from:
 			continue
-		var a: Dictionary = w.acts[int((r as Dictionary)["i"])]
+		var a: Act = w.acts[int((r as Dictionary)["i"])]
 		# ...each pour judged against what it was meant for, as `act` judges it ([method Work.check])
 		var pours: Array = []
-		for tr: Variant in a["tracks"]:
-			var td: Dictionary = tr
-			if String(td.get("law", "")) == "pour" and (td.has("_ti") or td.has("_wi")):
-				pours.append({"label": String(td.get("thing", "")),
-					"from": ph.solids_of_mover(int(td.get("_ti", -1)), int(td.get("_wi", -1))),
-					"into": String(td.get("into", ""))})
+		for tr in a.tracks:
+			if tr.law == "pour" and (tr.ti >= 0 or tr.wi >= 0):
+				pours.append({"label": tr.thing, "from": ph.solids_of_mover(tr.ti, tr.wi), "into": tr.into})
 		var rep := ph.report(float(r["t0"]), float(r["t1"]), pours)
 		for l in rep:
 			if l.contains("HELD BACK") or l.contains("let go") or l.contains("came to rest") or l.contains("poured") \
 				or l.contains("POUR") \
 					or l.contains("roken into") or l.contains("ENDS IN THE AIR") or l.contains(" now "):
-				print("  report %s: %s" % [a["name"], l])
+				print("  report %s: %s" % [a.name, l])
 	print("episode_bake_probe: done")
 	get_tree().quit(0)
 
@@ -852,7 +849,7 @@ func _pose_line(w: Work, ph: WorkPhysics, p: Dictionary, s: float) -> String:
 				extra += " by " + ph._solid_label(by)
 		# ...and where its hand has it, by the plan (its middle, cm)
 		if wi >= 0:
-			var mid: Vector3 = ((w.works[wi] as Dictionary)["w"] as Dictionary).get("middle", Vector3.ZERO)
+			var mid: Vector3 = w.works[wi].w.middle
 			var hx := w._work_world(wi, s) * mid
 			var bx := xf * mid
 			extra += " | middle (%.1f, %.1f, %.1f) hand (%.1f, %.1f, %.1f)" \
@@ -865,12 +862,12 @@ func _pose_line(w: Work, ph: WorkPhysics, p: Dictionary, s: float) -> String:
 ## drop from any vertex to what is under it (mm; a vertex as much as [constant SINK] into it reads under 0), where, and onto what.
 func _drawn_gap(w: Work, p: Dictionary) -> String:
 	var wi := int(p["wi"])
-	var own_root: Node3D = (w.works[wi] as Dictionary)["node"] if wi >= 0 else (w.things[int(p["ti"])] as Dictionary)["node"]
+	var own_root: Node3D = w.works[wi].node if wi >= 0 else w.things[int(p["ti"])].node
 	var own: Array = []
 	var others := PackedVector3Array()
 	var names: Array = []   # [first face, label]
-	for th: Variant in w.things:
-		for m: Variant in (th as Dictionary)["meshes"]:
+	for th in w.things:
+		for m: Variant in th.meshes:
 			var mi := m as MeshInstance3D
 			if mi == null or mi.mesh == null or not mi.is_visible_in_tree():
 				continue
@@ -880,7 +877,7 @@ func _drawn_gap(w: Work, p: Dictionary) -> String:
 			if w._is_soft(mi):
 				continue
 			var xf := w._world_of(mi)
-			names.append([others.size() / 3, String((th as Dictionary)["name"]) + "/" + String(mi.get_parent().name) + "/"
+			names.append([others.size() / 3, String(th.name) + "/" + String(mi.get_parent().name) + "/"
 				+ String(mi.name)])
 			for q in mi.mesh.get_faces():
 				others.append(xf * q)
@@ -965,7 +962,7 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 			var acting := PackedStringArray()
 			for r: Variant in w.runs:
 				if format._now >= float((r as Dictionary)["t0"]) - 0.5 and format._now < float((r as Dictionary)["t1"]) + 0.5:
-					acting.append(String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]))
+					acting.append(w.acts[int((r as Dictionary)["i"])].name)
 			print("  STALL at %7.2f s: %6.0f ms, baked to %7.2f s%s  [%s]  (%s)"
 				% [format._now, ms, ph.baked_to(), "  (waiting)" if Spectrum.waiting() else "",
 				", ".join(parts), ", ".join(acting)])
@@ -986,8 +983,8 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 					print("  LIQ %7.2f s (baked to %.2f): %s" % [format._now, ph.baked_to(), line])
 		for p: Variant in picks:
 			var pd: Dictionary = p
-			var node: Node3D = (w.works[int(pd["wi"])] as Dictionary)["node"] if int(pd["wi"]) >= 0 \
-				else (w.things[int(pd["ti"])] as Dictionary)["node"]
+			var node: Node3D = w.works[int(pd["wi"])].node if int(pd["wi"]) >= 0 \
+				else w.things[int(pd["ti"])].node
 			var xf := node.global_transform
 			var vis := node.is_visible_in_tree()
 			var was: Variant = drawn_was.get(pd["label"])
@@ -1085,7 +1082,7 @@ func _series(w: Work, ph: WorkPhysics, t_to: float) -> Dictionary:
 func _series_label(w: Work, _ph: WorkPhysics, key: int) -> String:
 	if key >= 0:
 		return w._part_label(key)
-	return "thing: " + String((w.things[-1 - key] as Dictionary)["name"])
+	return "thing: " + String(w.things[-1 - key].name)
 
 
 func _series_read(path: String) -> Dictionary:
@@ -1151,17 +1148,17 @@ func _series_against(mine: Dictionary, other: Dictionary) -> void:
 ## it fell from and to.
 func _streams_said(ph: WorkPhysics) -> void:
 	var by := {}
-	for p: Variant in ph.parcels:
-		var pd: Dictionary = p
+	for p: Parcel in ph.parcels:
+		var pd: Parcel = p
 		var key := "%s -> %s" \
-			% [ph._liquid_label(int(pd["from"])).get_slice("'s ", 1), ph._liquid_label(int(pd["into"])).get_slice("'s ", 1)
-			if int(pd["into"]) >= 0 else str(pd["into"])]
+			% [ph._liquid_label(int(pd.from)).get_slice("'s ", 1), ph._liquid_label(int(pd.into)).get_slice("'s ", 1)
+			if int(pd.into) >= 0 else str(pd.into)]
 		if not by.has(key):
-			by[key] = {"vol": 0.0, "t0": float(pd["t0"]), "t1": float(pd["t0"]), "p0": pd["p"], "p1": pd["p"]}
+			by[key] = {"vol": 0.0, "t0": pd.t0, "t1": pd.t0, "p0": pd.p, "p1": pd.p}
 		var b: Dictionary = by[key]
-		b["vol"] = float(b["vol"]) + float(pd["vol"])
-		b["t1"] = float(pd["t0"])
-		b["p1"] = pd["p"]
+		b["vol"] = float(b["vol"]) + pd.vol
+		b["t1"] = pd.t0
+		b["p1"] = pd.p
 	for key: Variant in by:
 		var b: Dictionary = by[key]
 		print("  STREAM %s: %.1f ml from %.2f to %.2f s, left from %s to %s"
@@ -1170,21 +1167,21 @@ func _streams_said(ph: WorkPhysics) -> void:
 			str(((b["p1"] as Vector3) * 100.0).snapped(Vector3.ONE * 0.1))])
 	# ...and where what nothing caught stopped: on what, how far down
 	var lost := 0
-	for p: Variant in ph.parcels:
-		var pd: Dictionary = p
-		if int(pd["into"]) < 0:
+	for p: Parcel in ph.parcels:
+		var pd: Parcel = p
+		if int(pd.into) < 0:
 			lost += 1
 			if lost % 12 == 1:
-				var end_at := WorkPhysics._parcel_at(pd, float(pd["t1"]) - float(pd["t0"]))
+				var end_at := WorkPhysics._parcel_at(pd, pd.t1 - pd.t0)
 				print("  LOST left %.2f s from %s, stopped %.2f s at %s, on %s"
-					% [float(pd["t0"]), str(((pd["p"] as Vector3) * 100.0).snapped(Vector3.ONE * 0.1)), float(pd["t1"]),
-					str((end_at * 100.0).snapped(Vector3.ONE * 0.1)), str(pd["into"])])
+					% [pd.t0, str(((pd.p as Vector3) * 100.0).snapped(Vector3.ONE * 0.1)), pd.t1,
+					str((end_at * 100.0).snapped(Vector3.ONE * 0.1)), str(pd.into)])
 	for li in ph.liquids.size():
 		if ph._liquid_label(li).contains("vial 1"):
-			var sd: Dictionary = ph.solids[int((ph.liquids[li] as Dictionary)["solid"])]
+			var sd := ph.solids[int(ph.liquids[li].solid)]
 			print("  VESSEL %s stands at %s cm by its solid, moved %s, owner %s"
-				% [ph._liquid_label(li), str(((sd["xf"] as Transform3D).origin * 100.0).snapped(Vector3.ONE * 0.1)),
-				str(sd.get("moving", false)), str(sd.get("owner", ""))])
+				% [ph._liquid_label(li), str(((sd.xf as Transform3D).origin * 100.0).snapped(Vector3.ONE * 0.1)),
+				str(sd.moving), str(sd.owner)])
 
 
 func _said_played(r: Dictionary) -> void:
@@ -1257,7 +1254,7 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 	# surface moves smoothly
 	var filled := false
 	for li in ph.liquids.size():
-		filled = filled or w._chan.has("w%d:fill" % int((ph.liquids[li] as Dictionary)["wi"]))
+		filled = filled or w._chan.has("w%d:fill" % int(ph.liquids[li].wi))
 	var first: PackedFloat32Array = (ph.frame_at(0.0) as Dictionary)["liq"]
 	var start := 0.0
 	for li in ph.liquids.size():
@@ -1271,32 +1268,32 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 		var whole := 0.0
 		for li in ph.liquids.size():
 			whole += lq[li * 16]
-			var liq_sd: Dictionary = ph.solids[int((ph.liquids[li] as Dictionary)["solid"])]
-			if lq[li * 16] > 1e-6 and not liq_sd.has("body"):
+			var liq_sd := ph.solids[int(ph.liquids[li].solid)]
+			if lq[li * 16] > 1e-6 and not (liq_sd.body >= 0):
 				var y := lq[li * 16 + 5]
 				if last_level.has(li) and absf(y - float(last_level[li])) > 0.004:
 					note.call("the surface of %s jumps a frame" % ph._liquid_label(li), t, absf(y - float(last_level[li]))
 						* 100.0)
 				last_level[li] = y
-		for pd: Variant in ph.parcels:
-			var pp: Dictionary = pd
-			if float(pp["t0"]) <= t and (float(pp["t1"]) > t or int(pp["into"]) == -1):
-				whole += float(pp["vol"])
+		for pd: Parcel in ph.parcels:
+			var pp: Parcel = pd
+			if pp.t0 <= t and (pp.t1 > t or int(pp.into) == -1):
+				whole += pp.vol
 		if not filled and absf(whole - start) > 5e-6:
 			note.call("liquid is not kept (ml)", t, absf(whole - start) * 1e6)
 		t += dt * 3.0
 	var by_where := {}
-	for pd: Variant in ph.parcels:
-		var pp: Dictionary = pd
-		if int(pp["into"]) == -1:
-			var src := ph._liquid_label(int(pp["from"]))
-			by_where[src] = float(by_where.get(src, 0.0)) + float(pp["vol"])
+	for pd: Parcel in ph.parcels:
+		var pp: Parcel = pd
+		if int(pp.into) == -1:
+			var src := ph._liquid_label(int(pp.from))
+			by_where[src] = float(by_where.get(src, 0.0)) + pp.vol
 	for src: Variant in by_where:
 		print("  AUDIT %.1f ml spilled from %s" % [float(by_where[src]) * 1e6, src])
 	# ...bodies: each frame's move, each step what it stands in
 	var keys: Array = ph._rigid_of.keys()
 	var label := func(key: int) -> String:
-		return w._part_label(key) if key >= 0 else String((w.things[-1 - key] as Dictionary)["name"])
+		return w._part_label(key) if key >= 0 else String(w.things[-1 - key].name)
 	var was := {}
 	var off_for := {}
 	t = 0.0
@@ -1335,21 +1332,21 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 	# ...a solid with no body of its own (a stopper, a lid) goes where the body it hangs from goes, and is there only while shown
 	var rides := {}
 	for si in ph.solids.size():
-		if not (ph.solids[si] as Dictionary).has("body"):
+		if not (ph.solids[si].body >= 0):
 			var by := _ridden_body(w, ph, si)
 			if by >= 0:
 				rides[si] = by
 	# ...each body's surface in the solids other than its own, posed [param m], the solids where [param worlds] has them
 	var meets := func(key: int, m: Transform3D, worlds: Dictionary, hidden: Dictionary, at: float, what: String) -> void:
-		var b: Dictionary = ph.rigid.bodies[int(ph._rigid_of[key])]
-		var own: PackedInt32Array = b["solids"]
-		var pts: PackedVector3Array = b["pts"]
+		var b := ph.rigid.bodies[int(ph._rigid_of[key])]
+		var own: PackedInt32Array = b.solids
+		var pts: PackedVector3Array = b.pts
 		# ...never what stands to it as it was built (carried together, or put back where it was): said once, as built
 		var as_built := {}
 		if what.is_empty():
 			for si: Variant in worlds:
 				var with: Transform3D = (worlds[si] as Transform3D) \
-					* ((ph.solids[int(si)] as Dictionary)["rest"] as Transform3D).affine_inverse()
+					* (ph.solids[int(si)].rest as Transform3D).affine_inverse()
 				if with.origin.distance_to(m.origin) < 0.001 \
 					and Quaternion(with.basis.orthonormalized()).angle_to(Quaternion(m.basis.orthonormalized())) < 0.02:
 					as_built[int(si)] = true
@@ -1360,18 +1357,18 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 			for si in ph.solids.size():
 				if own.has(si) or hidden.has(si) or as_built.has(si):
 					continue
-				var sd: Dictionary = ph.solids[si]
+				var sd := ph.solids[si]
 				var xf: Transform3D = worlds[si]
-				if not (xf * (sd["box"] as AABB)).grow(0.002).has_point(p):
+				if not (xf * (sd.box as AABB)).grow(0.002).has_point(p):
 					continue
-				var depth := -float((sd["field"] as ShapeField).sample(xf.affine_inverse() * p).x)
+				var depth := -float((sd.field as ShapeField).sample(xf.affine_inverse() * p).x)
 				if depth > AUDIT_DEEP:
 					note.call("%s in %s%s (mm)" % [label.call(key), ph._solid_label(si), what], at, depth * 1000.0)
 	# ...as built, before anything moves: what the table was made with, said apart from what the acts do
 	var built := {}
 	var hidden := {}
 	for si in ph.solids.size():
-		built[si] = (ph.solids[si] as Dictionary)["rest"]
+		built[si] = ph.solids[si].rest
 		if not ph._shown(ph.solids[si], 0.0):
 			hidden[si] = true
 	for key: Variant in keys:
@@ -1386,12 +1383,12 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 		var worlds := {}
 		hidden = {}
 		for si in ph.solids.size():
-			var sd: Dictionary = ph.solids[si]
+			var sd := ph.solids[si]
 			if not ph._shown(sd, t):
 				hidden[si] = true
-			var xf: Transform3D = sd["rest"]
-			if sd.has("body") and motion.has(int(sd["body"])):
-				xf = (motion[int(sd["body"])] as Transform3D) * xf
+			var xf: Transform3D = sd.rest
+			if (sd.body >= 0) and motion.has(int(sd.body)):
+				xf = (motion[int(sd.body)] as Transform3D) * xf
 			elif rides.has(si) and motion.has(int(rides[si])):
 				xf = (motion[int(rides[si])] as Transform3D) * xf
 			worlds[si] = xf
@@ -1407,25 +1404,25 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 			meets.call(int(key), m, worlds, hidden, t, "")
 		# ...a loose thing's surface, past the walls of the inside its middle is in
 		for li: Variant in drawn:
-			var L: Dictionary = ph.loose[int(li)]
-			var pv: Variant = ph.pose_of(int(L["wi"]), t)
+			var L := ph.loose[int(li)]
+			var pv: Variant = ph.pose_of(int(L.wi), t)
 			# ...one ground to pieces is drawn as its pieces, its pose no longer anywhere
-			if pv == null or not ph.whole(int(L["wi"]), t):
+			if pv == null or not ph.whole(int(L.wi), t):
 				continue
 			# ...what a loose thing's points are doing, its own surface aside
-			if bool(L["soft"]) and args_soft_trace:
+			if bool(L.soft) and args_soft_trace:
 				_audit_soft_line(ph, L, t, worlds)
 			# ...a sheet that bends, stretched past what it is: pulled apart
-			if bool(L["soft"]) and ph.bend_of(int(L["wi"]), t) != null:
+			if bool(L.soft) and ph.bend_of(int(L.wi), t) != null:
 				var most_off := 0.0
-				for o in (ph.bend_of(int(L["wi"]), t) as PackedVector3Array):
+				for o in (ph.bend_of(int(L.wi), t) as PackedVector3Array):
 					most_off = maxf(most_off, o.length())
 				if most_off > AUDIT_STRETCHED:
-					note.call("%s pulled out of shape (cm)" % String(L["name"]), t, most_off * 100.0)
+					note.call("%s pulled out of shape (cm)" % String(L.name), t, most_off * 100.0)
 			# ...a sheet that bends, with a thin tool through it as it is drawn
-			if bool(L["soft"]):
+			if bool(L.soft):
 				_audit_through(w, ph, L, t, worlds, note)
-			var lm := (pv as Transform3D) * (L["built"] as Transform3D).affine_inverse()
+			var lm := (pv as Transform3D) * (L.built as Transform3D).affine_inverse()
 			var vs_i := -1
 			# ...its middle from its own surface: its `box` is where it last came to rest, the bake being done
 			var mid := Vector3.ZERO
@@ -1433,27 +1430,27 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 				mid += q
 			mid = lm * (mid / float((drawn[li] as PackedVector3Array).size()))
 			for vi in ph.liquids.size():
-				var sv: Dictionary = ph.solids[int((ph.liquids[vi] as Dictionary)["solid"])]
-				var vx: Transform3D = worlds[int((ph.liquids[vi] as Dictionary)["solid"])]
-				if ((ph.liquids[vi] as Dictionary)["vessel"] as Vessel).contains(vx.affine_inverse() * mid) \
-					and not (sv.has("body") and int(sv["body"]) == int(L["body"])):
+				var sv := ph.solids[int(ph.liquids[vi].solid)]
+				var vx: Transform3D = worlds[int(ph.liquids[vi].solid)]
+				if (ph.liquids[vi].vessel as Vessel).contains(vx.affine_inverse() * mid) \
+					and not ((sv.body >= 0) and int(sv.body) == int(L.body)):
 					vs_i = vi
 					break
 			# ...a sheet that bends as it is drawn, its bend and all
-			for q in (_audit_drawn_now(w, L, t) if bool(L["soft"]) else (drawn[li] as PackedVector3Array)):
-				var w_p: Vector3 = q if bool(L["soft"]) else lm * q
+			for q in (_audit_drawn_now(w, L, t) if bool(L.soft) else (drawn[li] as PackedVector3Array)):
+				var w_p: Vector3 = q if bool(L.soft) else lm * q
 				if w_p.y < -AUDIT_DEEP:
-					note.call("%s through the table (mm)" % String(L["name"]), t, -w_p.y * 1000.0)
+					note.call("%s through the table (mm)" % String(L.name), t, -w_p.y * 1000.0)
 				if vs_i < 0:
 					continue
-				var vs: Vessel = (ph.liquids[vs_i] as Dictionary)["vessel"]
-				var local: Vector3 = (worlds[int((ph.liquids[vs_i] as Dictionary)["solid"])] as Transform3D).affine_inverse() \
+				var vs: Vessel = ph.liquids[vs_i].vessel
+				var local: Vector3 = (worlds[int(ph.liquids[vs_i].solid)] as Transform3D).affine_inverse() \
 					* w_p
 				# ...out of the far side of the wall, what is seen from outside: in the wall itself it is hidden
 				if local.y < vs.top_y and not vs.contains(local):
-					var past := float(((ph.solids[int((ph.liquids[vs_i] as Dictionary)["solid"])] as Dictionary)["field"] as ShapeField).sample(local).x)
+					var past := float((ph.solids[int(ph.liquids[vs_i].solid)].field as ShapeField).sample(local).x)
 					if past > AUDIT_THROUGH:
-						note.call("%s out through the wall of %s (mm)" % [String(L["name"]), ph._liquid_label(vs_i)], t, past
+						note.call("%s out through the wall of %s (mm)" % [String(L.name), ph._liquid_label(vs_i)], t, past
 							* 1000.0)
 		t += AUDIT_STEP
 	# ...what came of what each move left: how far it went on after its hand was done, by itself - fell, slid, tipped
@@ -1484,8 +1481,7 @@ func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 			# ...and where it came to, over nothing: its lowest points with nothing solid within AUDIT_FLOAT under them
 			# ...(a stopper in its neck is held by its sides)
 			var gap := _audit_float(w, ph, keys, int(key), after) \
-				if ((ph.rigid.bodies[int(ph._rigid_of[key])] as Dictionary).get("seat",
-				PackedInt32Array()) as PackedInt32Array).is_empty() else 0.0
+				if (ph.rigid.bodies[int(ph._rigid_of[key])].seat as PackedInt32Array).is_empty() else 0.0
 			if gap > AUDIT_FLOAT:
 				note.call("%s after %s hangs in the air (cm)" % [label.call(key), String(e.get("act", "?"))], after, gap * 100.0)
 	# ...and what has come to rest: over what is under it, by how much, and how it lies
@@ -1533,11 +1529,11 @@ func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void
 		var cs := String(ch)
 		if not cs.begins_with("w") or not cs.ends_with(":pose"):
 			continue
-		var entries: Array = (w._chan[ch] as Array).filter(func(e: Dictionary) -> bool: return String((e["track"] as Dictionary).get("law", "")) == "paint")
+		var entries: Array = (w._chan[ch] as Array).filter(func(e: Dictionary) -> bool: return (e["track"] as ActTrack).law == "paint")
 		if entries.is_empty():
 			continue
 		var wi := cs.substr(1).get_slice(":", 0).to_int()
-		var pts := _audit_mesh_points((w.works[wi] as Dictionary)["node"], w, 500)
+		var pts := _audit_mesh_points(w.works[wi].node, w, 500)
 		if pts.is_empty():
 			continue
 		var own := AABB(pts[0], Vector3.ZERO)
@@ -1547,9 +1543,9 @@ func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void
 		# no further off the surface than AUDIT_PAINT_OFF (measured on the skin's own meshes along the tool, as the picture draws
 		# it; its field is coarse at a rim)
 		var skin_tm: TriangleMesh = null
-		for sd: Variant in WorkActs.of(w).paint.skins:
+		for sd in WorkActs.of(w).paint.skins:
 			var faces := PackedVector3Array()
-			for m: Variant in (sd as Dictionary)["meshes"]:
+			for m: Variant in sd.meshes:
 				var mi := m as MeshInstance3D
 				if mi.mesh != null:
 					var to := w._world_of(mi)
@@ -1557,13 +1553,13 @@ func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void
 						faces.append(to * v)
 			if not faces.is_empty():
 				skin_tm = Work._ray_mesh(faces)
-		var tool: Dictionary = WorkActs.of(w).paint.tools.get(cs, {})
+		var tool: PaintTool = WorkActs.of(w).paint.tools.get(cs)
 		for e: Variant in entries:
 			var t := float((e as Dictionary)["t0"])
 			var t1 := minf(float((e as Dictionary)["t1"]), t_to)
-			var tr: Dictionary = (e as Dictionary)["track"]
+			var tr: ActTrack = (e as Dictionary)["track"]
 			var span := maxf(float(e["t1"]) - float(e["t0"]), 1e-3)
-			var plan: Dictionary = WorkActs.of(w).paint._plan_entry(e, tr, span) if not tool.is_empty() else {}
+			var plan: Dictionary = WorkActs.of(w).paint._plan_entry(e, tr, span) if tool != null else {}
 			while t < t1:
 				var pv: Variant = ph.pose_of(wi, t)
 				t += AUDIT_PAINT_STEP
@@ -1582,7 +1578,7 @@ func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void
 						# along the tool, a brush meeting a steep rim at a graze reads a small gap as a long one)
 						var skin_w := WorkActs.of(w).paint.holder_world(0, tt)
 						var along: Vector3 = (skin_w.basis
-							* (((WorkActs.of(w).paint.skins[0] as Dictionary)["surface"] as Dictionary)["front"] as Vector3)) \
+							* ((WorkActs.of(w).paint.skins[0].surface as Dictionary)["front"] as Vector3)) \
 							.normalized()
 						var hit := Work._ray(skin_tm, tip_w + along * 0.05, -along)
 						var hn: Vector3 = (hit["normal"] as Vector3).normalized() if not hit.is_empty() else along
@@ -1594,7 +1590,7 @@ func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void
 						elif off > AUDIT_PAINT_OFF:
 							note.call("%s off what it paints, pressing on it (mm)" % w._part_label(wi), tt, off * 1000.0)
 							if OS.get_environment("GHOST_AUDIT_WHY") != "" and off > 0.004 and _why_said < 16 \
-								and String(tool.get("kind", "")) == "brush":
+								and tool.kind == "brush":
 								_why_said += 1
 								var want: Vector3 = h[0]
 								var hit2 := Work._ray(skin_tm, want + along * 0.05, -along)
@@ -1604,25 +1600,23 @@ func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void
 										WorkPaint._contact_of(h), h[1], float(h[2])])
 				var reach := x * own
 				for si in ph.solids.size():
-					var sd: Dictionary = ph.solids[si]
-					if int(sd["wi"]) == wi or not sd.has("field"):
+					var sd := ph.solids[si]
+					if int(sd.wi) == wi or not (sd.field != null):
 						continue
-					var part: Dictionary = sd["part"]
-					if AUDIT_GIVES.has(String((w.materials.get(String(part.get("material", "")),
-						{}) as Dictionary).get("kind",
-						""))):
+					var part := sd.part
+					if AUDIT_GIVES.has(String((w.materials.get(part.material, {}) as Dictionary).get("kind", ""))):
 						continue
-					var xf: Transform3D = sd["rest"]
-					var wb: AABB = xf * (sd["box"] as AABB)
+					var xf: Transform3D = sd.rest
+					var wb: AABB = xf * (sd.box as AABB)
 					if not wb.intersects(reach):
 						continue
-					var allow := AUDIT_PAINT_PRESS if bool(part.get("skin", false)) else AUDIT_PAINT_DEEP
+					var allow := AUDIT_PAINT_PRESS if part.skin else AUDIT_PAINT_DEEP
 					var inv := xf.affine_inverse()
 					var worst := 0.0
 					for p in pts:
 						var q := x * p
 						if wb.grow(0.001).has_point(q):
-							worst = maxf(worst, -float((sd["field"] as ShapeField).sample(inv * q).x))
+							worst = maxf(worst, -float((sd.field as ShapeField).sample(inv * q).x))
 					if worst > allow:
 						note.call("%s in %s, painting (mm)" % [w._part_label(wi), ph._solid_label(si)], t - AUDIT_PAINT_STEP,
 							worst * 1000.0)
@@ -1656,27 +1650,27 @@ static func _audit_mesh_points(node: Node3D, w: Work, most: int) -> PackedVector
 ## now, and what holds it - a body (how many of its spheres sleep, the solids they sleep on and rest on), lying again where it
 ## came to rest (on what, which carries it), or lying as built.
 func _loose_state(w: Work, ph: WorkPhysics, wi: int, t: float) -> String:
-	var L: Dictionary = ph.loose[int(ph._loose_of[wi])]
-	var spheres: PackedVector3Array = L["spheres"]
+	var L := ph.loose[int(ph._loose_of[wi])]
+	var spheres: PackedVector3Array = L.spheres
 	var mid0 := Vector3.ZERO
 	for p in spheres:
 		mid0 += p
 	mid0 /= float(maxi(spheres.size(), 1))
 	var pv: Variant = ph.pose_of(wi, t)
-	var drawn: Vector3 = ((pv as Transform3D) * (L["built"] as Transform3D).affine_inverse()) * mid0 if pv != null else mid0
+	var drawn: Vector3 = ((pv as Transform3D) * (L.built as Transform3D).affine_inverse()) * mid0 if pv != null else mid0
 	var out := "drawn at (%.1f, %.1f, %.1f) cm, %s" \
 		% [drawn.x * 100.0, drawn.y * 100.0, drawn.z * 100.0, "held" if ph._held_at(wi, t) else "let go"]
 	var name_of := func(si: int) -> String:
 		return "the table" if si == -1 or si == Particles.TABLE else (ph._solid_label(si) if si >= 0 else str(si))
-	var lb := int(L["body"])
+	var lb := int(L.body)
 	if lb >= 0:
-		var b: Dictionary = ph.sim.bodies[lb]
+		var b := ph.sim.bodies[lb]
 		var n := 0
 		var asleep := 0
 		var on := {}
 		var touching := {}
 		var riding := {}
-		for i in (b["ids"] as PackedInt32Array):
+		for i in (b.ids as PackedInt32Array):
 			if ph.sim.alive[i] != 1:
 				continue
 			n += 1
@@ -1687,7 +1681,7 @@ func _loose_state(w: Work, ph: WorkPhysics, wi: int, t: float) -> String:
 				touching[name_of.call(ph.sim.touch[i])] = true
 			if i < ph.sim._ride.size() and ph.sim._ride[i] >= 0:
 				riding[name_of.call(ph.sim._ride[i])] = true
-		var c: Vector3 = b["c"]
+		var c: Vector3 = b.c
 		var in_at := ph.sim._inside_at(c)
 		return "%s; a body, its middle at (%.1f, %.1f, %.1f) cm%s, %d of %d spheres asleep%s%s%s" \
 			% [out, c.x * 100.0, c.y * 100.0, c.z * 100.0,
@@ -1695,21 +1689,21 @@ func _loose_state(w: Work, ph: WorkPhysics, wi: int, t: float) -> String:
 			(" on " + ", ".join(PackedStringArray(on.keys()))) if not on.is_empty() else "",
 			(", resting on " + ", ".join(PackedStringArray(touching.keys()))) if not touching.is_empty() else "",
 			(", carried in " + ", ".join(PackedStringArray(riding.keys()))) if not riding.is_empty() else ""]
-	if L.get("rest") != null:
-		return "%s; lying again where it came to rest, carried by %s" % [out, name_of.call(int(L["rest_host"]))]
+	if L.rest != null:
+		return "%s; lying again where it came to rest, carried by %s" % [out, name_of.call(int(L.rest_host))]
 	return "%s; lying as built" % out
 
 
 ## The rigid body solid [param si] goes with, having none of its own: the nearest work up its tree that is one, or its thing's; -1
 ## none.
 func _ridden_body(w: Work, ph: WorkPhysics, si: int) -> int:
-	var sd: Dictionary = ph.solids[si]
-	var c := int(sd["wi"])
+	var sd := ph.solids[si]
+	var c := int(sd.wi)
 	while c >= 0:
 		if ph._rigid_of.has(c):
 			return int(ph._rigid_of[c])
 		c = int(w._parent_work.get(c, -1))
-	var key := -1 - int(sd["thing"])
+	var key := -1 - int(sd.thing)
 	return int(ph._rigid_of[key]) if ph._rigid_of.has(key) else -1
 
 
@@ -1718,11 +1712,11 @@ func _ridden_body(w: Work, ph: WorkPhysics, si: int) -> int:
 func _audit_loose_points(w: Work, ph: WorkPhysics) -> Dictionary:
 	var out := {}
 	for li in ph.loose.size():
-		var wi := int((ph.loose[li] as Dictionary)["wi"])
-		var node: Node3D = (w.works[wi] as Dictionary)["node"]
+		var wi := int(ph.loose[li].wi)
+		var node: Node3D = w.works[wi].node
 		var stack: Array = [node]
 		var pts := PackedVector3Array()
-		var back := ((ph.loose[li] as Dictionary)["built"] as Transform3D) * w._world_of(node).affine_inverse()
+		var back := (ph.loose[li].built as Transform3D) * w._world_of(node).affine_inverse()
 		while not stack.is_empty():
 			var n: Node = stack.pop_back()
 			stack.append_array(n.get_children())
@@ -1752,10 +1746,10 @@ func _audit_float(w: Work, ph: WorkPhysics, keys: Array, key: int, t: float) -> 
 		var obi := int(ph._rigid_of[other])
 		if ph._frame_rank(f as Dictionary, obi) >= 0:
 			worlds[obi] = (ph.pose_of(int(other), t) as Transform3D) * ph._rest_of(int(other)).affine_inverse()
-	var b: Dictionary = ph.rigid.bodies[bi]
-	var own: PackedInt32Array = b["solids"]
+	var b := ph.rigid.bodies[bi]
+	var own: PackedInt32Array = b.solids
 	var ys: Array = []
-	for q in (b["pts"] as PackedVector3Array):
+	for q in (b.pts as PackedVector3Array):
 		ys.append(m * q)
 	ys.sort_custom(func(a: Vector3, c: Vector3) -> bool: return a.y < c.y)
 	var least := INF
@@ -1769,12 +1763,12 @@ func _audit_float(w: Work, ph: WorkPhysics, keys: Array, key: int, t: float) -> 
 				for si in ph.solids.size():
 					if own.has(si):
 						continue
-					var sd: Dictionary = ph.solids[si]
-					var xf: Transform3D = sd["rest"]
-					if sd.has("body") and worlds.has(int(sd["body"])):
-						xf = (worlds[int(sd["body"])] as Transform3D) * xf
-					if (xf * (sd["box"] as AABB)).grow(0.001).has_point(q) \
-						and float((sd["field"] as ShapeField).sample(xf.affine_inverse() * q).x) < 0.0:
+					var sd := ph.solids[si]
+					var xf: Transform3D = sd.rest
+					if (sd.body >= 0) and worlds.has(int(sd.body)):
+						xf = (worlds[int(sd.body)] as Transform3D) * xf
+					if (xf * (sd.box as AABB)).grow(0.001).has_point(q) \
+						and float((sd.field as ShapeField).sample(xf.affine_inverse() * q).x) < 0.0:
 						hit = true
 						break
 			if hit:
@@ -1801,13 +1795,13 @@ func _contact_audit(w: Work, ph: WorkPhysics, t_from: float, t_to: float) -> voi
 				motion[int(ph._rigid_of[key])] = (pose as Transform3D) * ph._rest_of(int(key)).affine_inverse()
 		var worlds := {}
 		for si in ph.solids.size():
-			var sd: Dictionary = ph.solids[si]
-			var xf: Transform3D = sd["rest"]
-			if sd.has("body") and motion.has(int(sd["body"])):
-				xf = (motion[int(sd["body"])] as Transform3D) * xf
+			var sd := ph.solids[si]
+			var xf: Transform3D = sd.rest
+			if (sd.body >= 0) and motion.has(int(sd.body)):
+				xf = (motion[int(sd.body)] as Transform3D) * xf
 			worlds[si] = xf
-		for L: Variant in ph.loose:
-			if bool(L["soft"]) and ph.pose_of(int(L["wi"]), t) != null and ph.whole(int(L["wi"]), t):
+		for L in ph.loose:
+			if bool(L.soft) and ph.pose_of(int(L.wi), t) != null and ph.whole(int(L.wi), t):
 				_audit_through(w, ph, L, t, worlds, note)
 		frames += 1
 	print("  CONTACT AUDIT: %d penetrations across %d frames (%.2f - %.2f s)" % [int(tally["hits"]), frames, t_from, t_to])
@@ -1815,20 +1809,19 @@ func _contact_audit(w: Work, ph: WorkPhysics, t_from: float, t_to: float) -> voi
 
 ## SHEET [param L] at [param t], each thin tool's finite capsules against what is drawn of it, allowing 0.2 mm - said through
 ## [param note].
-func _audit_through(w: Work, ph: WorkPhysics, L: Dictionary, t: float, worlds: Dictionary, note: Callable) -> void:
-	var wi := int(L["wi"])
-	var motion := (ph.pose_of(wi, t) as Transform3D) * (L["built"] as Transform3D).affine_inverse()
-	var box: AABB = motion * (L["box_built"] as AABB) if L.has("box_built") \
-		else AABB(motion * ph.sheet_points(wi)[0], Vector3.ZERO).grow(0.2)
+func _audit_through(w: Work, ph: WorkPhysics, L: LoosePart, t: float, worlds: Dictionary, note: Callable) -> void:
+	var wi := L.wi
+	var motion := (ph.pose_of(wi, t) as Transform3D) * L.built.affine_inverse()
+	var box := AABB(motion * ph.sheet_points(wi)[0], Vector3.ZERO).grow(0.2)
 	var segs: Array = []
 	for si in ph.solids.size():
-		var sd: Dictionary = ph.solids[si]
-		if not bool(sd.get("thin", false)) or int(sd["thing"]) == int(L["thing"]):
+		var sd := ph.solids[si]
+		if not bool(sd.thin) or int(sd.thing) == int(L["thing"]):
 			continue
 		var xf: Transform3D = worlds[si]
-		if not (xf * (sd["box"] as AABB)).grow(0.01).intersects(box):
+		if not (xf * (sd.box as AABB)).grow(0.01).intersects(box):
 			continue
-		var f: ShapeField = sd["field"]
+		var f: ShapeField = sd.field
 		var scale := xf.basis.get_scale() * f.scale
 		for k in f.caps_a.size():
 			segs.append([xf * (f.pivot + (f.caps_a[k] - f.pivot) * f.scale), xf * (f.pivot + (f.caps_b[k] - f.pivot) * f.scale),
@@ -1836,7 +1829,7 @@ func _audit_through(w: Work, ph: WorkPhysics, L: Dictionary, t: float, worlds: D
 	if segs.is_empty():
 		return
 	w.tick(t)
-	var stack: Array = [(w.works[wi] as Dictionary)["node"]]
+	var stack: Array = [w.works[wi].node]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
 		stack.append_array(n.get_children())
@@ -1865,7 +1858,7 @@ func _audit_through(w: Work, ph: WorkPhysics, L: Dictionary, t: float, worlds: D
 
 ## `--soft-trace`, with `--audit`: sheet [param L] at [param t] - where its middle is, how far its points spread, what the deepest
 ## of them is doing against the vessel holding it.
-func _audit_soft_line(ph: WorkPhysics, L: Dictionary, t: float, worlds: Dictionary) -> void:
+func _audit_soft_line(ph: WorkPhysics, L: LoosePart, t: float, worlds: Dictionary) -> void:
 	var wi := int(L["wi"])
 	var motion := (ph.pose_of(wi, t) as Transform3D) * (L["built"] as Transform3D).affine_inverse()
 	var off: Variant = ph.bend_of(wi, t)
@@ -1881,9 +1874,9 @@ func _audit_soft_line(ph: WorkPhysics, L: Dictionary, t: float, worlds: Dictiona
 	mid /= float(pts.size())
 	var bits := PackedStringArray()
 	for vi in ph.liquids.size():
-		var LQ: Dictionary = ph.liquids[vi]
-		var vs: Vessel = LQ["vessel"]
-		var inv: Transform3D = (worlds[int(LQ["solid"])] as Transform3D).affine_inverse()
+		var LQ := ph.liquids[vi]
+		var vs: Vessel = LQ.vessel
+		var inv: Transform3D = (worlds[int(LQ.solid)] as Transform3D).affine_inverse()
 		var inn := 0
 		var inwall := 0
 		var out := 0
@@ -1894,7 +1887,7 @@ func _audit_soft_line(ph: WorkPhysics, L: Dictionary, t: float, worlds: Dictiona
 			if vs.contains(q):
 				inn += 1
 			elif q.y < vs.top_y:
-				if float(((ph.solids[int(LQ["solid"])] as Dictionary)["field"] as ShapeField).sample(q).x) < 0.0:
+				if float((ph.solids[int(LQ.solid)].field as ShapeField).sample(q).x) < 0.0:
 					inwall += 1
 				else:
 					out += 1
@@ -1905,10 +1898,10 @@ func _audit_soft_line(ph: WorkPhysics, L: Dictionary, t: float, worlds: Dictiona
 
 
 ## What sheet [param L] draws at [param t] (the table's space): a couple of hundred of its mesh's points, as the work poses it.
-func _audit_drawn_now(w: Work, L: Dictionary, t: float) -> PackedVector3Array:
+func _audit_drawn_now(w: Work, L: LoosePart, t: float) -> PackedVector3Array:
 	w.tick(t)
 	var out := PackedVector3Array()
-	var stack: Array = [(w.works[int(L["wi"])] as Dictionary)["node"]]
+	var stack: Array = [w.works[int(L["wi"])].node]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
 		stack.append_array(n.get_children())

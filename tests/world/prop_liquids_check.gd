@@ -150,7 +150,7 @@ func _built(clarity: float, parts: Array) -> Dictionary:
 ## The first mesh of the part of material [param material] in built thing [param b].
 func _mesh(b: Dictionary, material: String) -> MeshInstance3D:
 	for sd: Variant in b.get("solids", []):
-		if String(((sd as Dictionary)["part"] as Dictionary).get("material", "")) == material \
+		if ((sd as Dictionary)["part"] as PropPart).material == material \
 			and not ((sd as Dictionary)["meshes"] as Array).is_empty():
 			return ((sd as Dictionary)["meshes"] as Array)[0]
 	return null
@@ -174,7 +174,7 @@ func _up(mesh: MeshInstance3D, mat: ShaderMaterial) -> Vector3:
 func _share(b: Dictionary, mesh: MeshInstance3D, mat: ShaderMaterial) -> float:
 	for sd: Variant in b.get("solids", []):
 		var d: Dictionary = sd
-		if String((d["part"] as Dictionary).get("material", "")) != "clear_glass":
+		if (d["part"] as PropPart).material != "clear_glass":
 			continue
 		var vs := Vessel.of(ShapeField.of(d["part"], d["box"]))
 		var xf := (d["holder"] as Node3D).global_transform * (d["xform"] as Transform3D)

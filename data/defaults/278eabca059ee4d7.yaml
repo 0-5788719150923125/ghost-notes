@@ -89,8 +89,10 @@ facets:
     tonemap: filmic
     vignette: 0.0
   moved:
+    hung: false
     roll: 0.0
     scale: 1.0
+    stays: false
     tilt: 0.0
     turn: 0.0
     x: 0.0

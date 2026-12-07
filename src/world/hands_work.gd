@@ -146,7 +146,7 @@ func took(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Array, acts: Arr
 ## none.
 func work_pose(e: Dictionary, _tau: float, _d: float, T: float, from: Transform3D, _x0: Transform3D,
 	_q0: Vector3) -> Transform3D:
-	return (hold_at(T)["posed"] as Dictionary).get(String((e["track"] as Dictionary).get("thing", "")), from)
+	return (hold_at(T)["posed"] as Dictionary).get((e["track"] as ActTrack).thing, from)
 
 
 ## The hands' world as the acts' motions and places stand, as [method Work.thing_in] reads it.

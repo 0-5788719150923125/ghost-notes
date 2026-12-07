@@ -404,18 +404,18 @@ func _light_moment(rig: Lights.Rig, name: String) -> Dictionary:
 				return {"times": [a, lerpf(a, z, 0.33), lerpf(a, z, 0.66), z],
 					"what": Rules.say(WORDS + "bird", {"at": "%.1f" % a, "secs": "%.2f" % (z - a)})}
 		return {"error": Rules.say(WORDS + "fault_no_bird")}
-	for g: Variant in rig.screens:
-		var sc: Dictionary = ((g as Dictionary)["g"] as Dictionary)["screen"]
+	for g in rig.screens:
+		var sc: Dictionary = (g.g as Dictionary)["screen"]
 		if String(sc["name"]) == name:
-			if not bool((g as Dictionary)["moves"]):
+			if not bool(g.moves):
 				return {"error": Rules.say(WORDS + "fault_still", {"name": name})}
 			return {"times": [AIR_AT, AIR_AT + 1.5, AIR_AT + 3.0, AIR_AT + 4.5],
 				"what": Rules.say(WORDS + "stirring", {"name": name})}
-	for c: Variant in rig.casters:
-		var cs: Dictionary = (c as Dictionary)["spec"]
+	for c in rig.casters:
+		var cs: Dictionary = c.spec
 		if String(cs["name"]) != name:
 			continue
-		match String((c as Dictionary)["kind"]):
+		match String(c.kind):
 			"swing":
 				return {"times": [AIR_AT, AIR_AT + 0.6, AIR_AT + 1.2, AIR_AT + 1.8],
 					"what": Rules.say(WORDS + "swinging", {"name": name})}
@@ -426,11 +426,11 @@ func _light_moment(rig: Lights.Rig, name: String) -> Dictionary:
 				return {"times": [AIR_AT, AIR_AT + 0.25, AIR_AT + 0.5, AIR_AT + 0.75],
 					"what": Rules.say(WORDS + "rippling", {"name": name})}
 		return {"error": Rules.say(WORDS + "fault_still_shadow", {"name": name})}
-	for l: Variant in rig.lamps:
-		var spec: Dictionary = (l as Dictionary)["spec"]
+	for l in rig.lamps:
+		var spec: Dictionary = l.spec
 		if String(spec["name"]) != name:
 			continue
-		var fk: Dictionary = (l as Dictionary)["fk"]
+		var fk: Dictionary = l.fk
 		var style := String((Lights.LAMPS[String(spec["look"])] as Dictionary)["flicker"])
 		if fk.has("spells"):
 			# A failing light through its first bad spell: before it, at its deepest sag, later in it, and after
@@ -839,7 +839,7 @@ func work(raw: Dictionary, acts: Variant) -> Dictionary:
 	if not err.is_empty():
 		return {"error": err}
 	var w := _format._work
-	return {"parts": w.parts_report(), "notes": Array(w.notes), "acts": (w.acts as Array).map(func(a: Dictionary) -> String: return String(a["name"]))}
+	return {"parts": w.parts_report(), "notes": Array(w.notes), "acts": w.acts.map(func(a: Act) -> String: return a.name)}
 
 
 ## ACTS [param names] of [param acts] played on the table [param raw], in numbers ([method Work.check]) - one
@@ -1079,8 +1079,8 @@ func _placed(spec: Dictionary) -> Dictionary:
 			var wi := int((l as Dictionary).get("wi", -1))
 			if wi < 0 or wi >= (w.works as Array).size():
 				continue
-			var ti := int((w.works[wi] as Dictionary)["thing"])
-			laid.append({"what": "%s's %s" % [String((w.things[ti] as Dictionary)["name"]), w._part_label(wi)],
+			var ti := int(w.works[wi].thing)
+			laid.append({"what": "%s's %s" % [String(w.things[ti].name), w._part_label(wi)],
 				"in": String((l as Dictionary)["in"]),
 				"deep": float((l as Dictionary)["deep"]) * 1000.0, "laid": bool((l as Dictionary)["laid"])})
 	# (no deck at all in a show that draws no cards)

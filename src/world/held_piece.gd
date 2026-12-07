@@ -150,8 +150,8 @@ static func _lay(act: Dictionary, thing: String, secs: float, geo: Dictionary, o
 	return held
 
 
-## What is in held [param thing] heard as it sloshes ([param tips], its surface's tip a sample of [param track]), where it holds
-## a liquid (its make's, [method HandsPart.sound_of] `wet`): a contact of kind `slosh` - the liquid's edge rising and falling (m/s)
+## What is in held [param thing] heard as it sloshes ([param tips], its surface's tip a sample of [param track]), where it holds a
+## liquid (its make's, [method HandsPart.sound_of] `wet`): a contact of kind `slosh` - the liquid's edge rising and falling (m/s)
 ## its speed, how much there is its force, heard where the vessel is, the vessel's body ringing under it.
 static func _heard_slosh(thing: String, track: Array, tips: PackedVector2Array, geo: Dictionary, out: Dictionary) -> void:
 	var h: Dictionary = (geo.get("held", {}) as Dictionary).get(thing, {})

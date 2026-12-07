@@ -56,7 +56,7 @@ func _init() -> void:
 	# close under the flame
 	var under := {}
 	for sd: Variant in torch["solids"]:
-		var nm := String(((sd["part"] as Dictionary).get("work", {}) as Dictionary).get("name", "head"))
+		var nm := String((sd["part"] as PropPart).work.get("name", "head"))
 		var mesh: MeshInstance3D = (sd["meshes"] as Array)[0]
 		under[nm] = Flame.under(mesh, torch["wicks"], torch["flames"])
 	_ok(under.get("cord") == true, "a cord round a torch's burning head stands close under its flame (%s)" % str(under))

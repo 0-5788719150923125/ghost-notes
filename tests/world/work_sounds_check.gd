@@ -148,7 +148,7 @@ func _bench() -> bool:
 		{"name": "grind-again", "beat": 1, "length": 3, "tracks": [GRIND]},
 		{"name": "boil", "beat": 1, "length": 4,
 			"tracks": [{"thing": "pot", "part": "brew", "law": "to", "state": "boil", "value": 1.0, "between": [0.0, 0.2]}]}]}, 1)
-	_ok((m._work.acts as Array).size() == 8, "the bench's acts were not all kept: %s" % "; ".join(m._work.notes))
+	_ok(m._work.acts.size() == 8, "the bench's acts were not all kept: %s" % "; ".join(m._work.notes))
 	m._work.runs = [{"i": 0, "t0": 2.0, "t1": 4.0}, {"i": 1, "t0": 6.0, "t1": 8.0}, {"i": 2, "t0": 10.0, "t1": 12.0},
 		{"i": 3, "t0": 14.0, "t1": 16.0}, {"i": 4, "t0": 18.0, "t1": 22.0}, {"i": 5, "t0": 22.0, "t1": 24.0},
 		{"i": 6, "t0": 24.0, "t1": 27.0}, {"i": 7, "t0": 29.0, "t1": 33.0}]

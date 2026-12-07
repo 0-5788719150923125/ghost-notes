@@ -201,13 +201,12 @@ func glass_on(rig: Object, face: String) -> MeshInstance3D:
 	var node: MeshInstance3D = rig.call("face", face) if rig != null else null
 	if node == null:
 		return null
-	var part: Dictionary = rig.call("face_part", face)
+	var part: PropPart = rig.call("face_part", face)
 	_glass = ShaderMaterial.new()
 	_glass.shader = BrowserChrome.glass()
 	_glass.set_shader_parameter("screen_tex", texture())
-	_glass.set_shader_parameter("size", (part.get("size", Vector2(15.0, 20.0)) as Vector2) * 0.01)
-	_glass.set_shader_parameter("radius", float(part.get("round", 0.6)) * 0.01 if String(part.get("outline", "")) == "rounded"
-		else 0.0)
+	_glass.set_shader_parameter("size", (part.size as Vector2 if part.size is Vector2 else Vector2(15.0, 20.0)) * 0.01)
+	_glass.set_shader_parameter("radius", part.round * 0.01 if part.outline == "rounded" else 0.0)
 	_glass.set_shader_parameter("glow", 0.0)
 	node.material_override = _glass
 	return node

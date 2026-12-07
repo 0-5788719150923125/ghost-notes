@@ -129,7 +129,7 @@ func _laid(thing: String, part: String) -> Dictionary:
 	m._work.tick(AFTER)
 	m._work._tick_shades()
 	var wi := m._work._work_named(thing + "/" + part)
-	var part_node: Node3D = (m._work.works[wi] as Dictionary)["node"]
+	var part_node: Node3D = m._work.works[wi].node
 	var sheet: MeshInstance3D = null
 	for n in part_node.find_children("*", "MeshInstance3D", true, false):
 		sheet = n
@@ -227,9 +227,9 @@ func _ink_edge(clip: bool) -> Dictionary:
 	var laid := _laid("a slip", "slip")
 	var m: TablePart = laid["m"]
 	var wi := m._work._work_named("a slip/slip")
-	var wk: Dictionary = m._work.works[wi]
-	var sheet: Dictionary = (wk["w"] as Dictionary)["sheet"]
-	var node: Node3D = wk["node"]
+	var wk := m._work.works[wi]
+	var sheet: Dictionary = wk.w.sheet
+	var node: Node3D = wk.node
 	var paper: MeshInstance3D = laid["sheet"]
 	var ink := SheetWriting.node(sheet, "x", "typed", Color.BLACK)
 	node.add_child(ink)

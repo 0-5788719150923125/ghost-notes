@@ -34,7 +34,7 @@ var box := AABB()
 var scale := Vector3.ONE      # a warp's scale, undone before a point is measured
 var pivot := Vector3.ZERO     # ...about this
 var _least := 1.0             # the least of the scale: a distance scaled back by it
-var spec: Dictionary = {}     # the part as written, made safe
+var spec: PropPart = null     # the part as written, made safe
 var ready := false
 # a 2D field (lathe: x radius, y height; extrude: x and z), over [g0, g0 + cell * (gw - 1, gh - 1)]
 var grid := PackedFloat32Array()
@@ -75,16 +75,16 @@ static var _making := Mutex.new()
 
 ## The solid part [param part] (made safe, [method Props.sanitize]) whose geometry as built lies in [param built] (its own space,
 ## meters): the field of its shape. Its 2D field is made when first asked ([method prepare]).
-static func of(part: Dictionary, built: AABB) -> ShapeField:
+static func of(part: PropPart, built: AABB) -> ShapeField:
 	var f := ShapeField.new()
 	f.spec = part
 	f.box = built
-	var w: Dictionary = part.get("warp", {}) if part.get("warp") is Dictionary else {}
+	var w: Dictionary = part.warp
 	var sc: Vector3 = w.get("scale", Vector3.ONE)
 	f.scale = Vector3(maxf(sc.x, 0.05), maxf(sc.y, 0.05), maxf(sc.z, 0.05))
 	f._least = minf(f.scale.x, minf(f.scale.y, f.scale.z))
 	f.pivot = Vector3(built.get_center().x, built.position.y, built.get_center().z)
-	var shape := String(part.get("shape", ""))
+	var shape := String(part.shape)
 	var c := built.get_center()
 	match shape:
 		"lathe":
@@ -96,8 +96,8 @@ static func of(part: Dictionary, built: AABB) -> ShapeField:
 			if f.prof.size() < 3:
 				f.kind = "box"
 			else:
-				f.height = float(part.get("height", 2.0)) * 0.01
-				var wall := float(part.get("wall", 0.0)) * 0.01
+				f.height = (part.height if part.height > 0.0 else 2.0) * 0.01
+				var wall := float(part.wall) * 0.01
 				var mid := Vector2.ZERO
 				for q: Variant in f.prof:
 					mid += q
@@ -120,8 +120,8 @@ static func of(part: Dictionary, built: AABB) -> ShapeField:
 			f.radii = built.size * 0.5
 		"ring":
 			f.kind = "ring"
-			f.ring_r = float(part.get("radius", 3.0)) * 0.01
-			f.ring_t = float(part.get("thickness", 0.4)) * 0.01
+			f.ring_r = (part.radius if part.radius > 0.0 else 3.0) * 0.01
+			f.ring_t = (part.thickness if part.thickness > 0.0 else 0.4) * 0.01
 		"point":
 			f.kind = "capsules"
 			var r := minf(built.size.x, built.size.z) * 0.5
@@ -131,13 +131,13 @@ static func of(part: Dictionary, built: AABB) -> ShapeField:
 		"tube":
 			f.kind = "capsules"
 			var raw: Array = []
-			for q: Variant in (part["path"] as Array):
+			for q: Variant in (part.path as Array):
 				raw.append((q as Vector3) * 0.01)
-			var cv := Props._curve(raw, Props._rounds_m(part, raw.size()), bool(part.get("smooth", true)), 4)
+			var cv := Props._curve(raw, Props._rounds_m(part, raw.size()), part.smooth, 4)
 			var pts: Array = cv["pts"]
 			var src: PackedFloat32Array = cv["src"]
-			var rs: PackedFloat32Array = part.get("radii", PackedFloat32Array())
-			var base_r := float(part.get("radius", 0.3)) * 0.01
+			var rs: PackedFloat32Array = part.radii
+			var base_r := (part.radius if part.radius > 0.0 else 0.3) * 0.01
 			for i in pts.size() - 1:
 				var k := floori(src[i])
 				var r := lerpf(Props._radius_at(rs, k, base_r), Props._radius_at(rs, k + 1, base_r), src[i] - float(k))
@@ -148,14 +148,14 @@ static func of(part: Dictionary, built: AABB) -> ShapeField:
 				f.kind = "box"
 		"mask":
 			f.kind = "mask"
-			f.face_size = part["size"] if part.get("size") is Vector3 else FaceForm.size_of(part.get("size"))
-			f.face_relief = float(part.get("relief", 1.0))
-			f.face_back = float(part.get("thick", FaceForm.THICK)) * 0.01
+			f.face_size = part.size if part.size is Vector3 else FaceForm.size_of(part.size)
+			f.face_relief = part.relief if part.relief > 0.0 else 1.0
+			f.face_back = (part.thick if part.thick > 0.0 else FaceForm.THICK) * 0.01
 		_:
 			f.kind = "box"
 	if f.kind == "box":
 		f.half = built.size * 0.5
-		f.round_r = minf(float(part.get("round", 0.0)) * 0.01, minf(f.half.x, minf(f.half.y, f.half.z))) \
+		f.round_r = minf(float(part.round) * 0.01, minf(f.half.x, minf(f.half.y, f.half.z))) \
 			if shape == "box" else minf(f.half.x, minf(f.half.y, f.half.z)) * 0.3
 	f.ready = not (f.kind in ["lathe", "extrude", "sheet"])
 	return f
@@ -164,13 +164,13 @@ static func of(part: Dictionary, built: AABB) -> ShapeField:
 ## A sheet's outline and slab, as [method Props._sheet] builds it from [param part] (made safe): its outline across its own space
 ## (x, z, meters) - a named one's sides down its length as a feather's narrower vane and sweep are drawn, or its points - and what
 ## bends it.
-func _sheet_of(part: Dictionary) -> void:
-	var sz: Vector2 = (part.get("size", Vector2(4.0, 6.0)) as Vector2) * 0.01
-	thick = float(part.get("thickness", 0.08)) * 0.01
-	bend = float(part.get("bend", 0.0))
-	fold = float(part.get("fold", 0.0))
+func _sheet_of(part: PropPart) -> void:
+	var sz: Vector2 = (part.size as Vector2 if part.size is Vector2 else Vector2(4.0, 6.0)) * 0.01
+	thick = (part.thickness if part.thickness > 0.0 else 0.08) * 0.01
+	bend = float(part.bend)
+	fold = float(part.fold)
 	prof = []
-	var pts: Array = part.get("points", [])
+	var pts: Array = part.points
 	if pts.size() >= 3:
 		var lo := Vector2(INF, INF)
 		var hi := Vector2(-INF, -INF)
@@ -184,7 +184,7 @@ func _sheet_of(part: Dictionary) -> void:
 		sheet_o = Vector2((lo.x + hi.x) * 0.5, lo.y)
 		return
 	# ...placed by its middle ([method Props._shape]): its length from -l/2 to l/2
-	var outline := String(part.get("outline", "leaf"))
+	var outline := part.outline if not part.outline.is_empty() else "leaf"
 	var narrow := 0.5 if outline == "feather" else 1.0
 	var sweep := 0.06 if outline == "feather" else 0.0
 	sheet_w = sz.x

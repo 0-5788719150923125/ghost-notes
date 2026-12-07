@@ -81,7 +81,7 @@ static func of(b: Dictionary, materials: Dictionary) -> PropLiquids:
 	var solids: Array = b.get("solids", [])
 	var wet: Array = []
 	for si in solids.size():
-		var m: Variant = materials.get(String(((solids[si] as Dictionary)["part"] as Dictionary).get("material", "")))
+		var m: Variant = materials.get(((solids[si] as Dictionary)["part"] as PropPart).material)
 		if m is Dictionary and String((m as Dictionary).get("kind", "")) == "liquid":
 			wet.append(si)
 	if wet.is_empty():
@@ -263,7 +263,7 @@ static func shader(mat: ShaderMaterial) -> void:
 static func inside_mesh(vs: Vessel, to: Transform3D) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var geos := Props._shaped(vs.part_spec(), rng)
+	var geos := Props._shaped(PropPart.of(vs.part_spec()), rng)
 	if geos.is_empty():
 		return null
 	var g: Props.Tris = (geos[0] as Dictionary)["geo"]
