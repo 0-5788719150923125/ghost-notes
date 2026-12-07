@@ -10,6 +10,9 @@ class_name SaveMark
 ## DocSource.save_state] saying "pending", the flash is [signal DocSource.written] (raised only after a verified
 ## write), and the tooltip is the file's whole path and when it was last written. A mark that ticked without a write
 ## would be worse than no mark.
+##
+## Words kept anywhere else autosave through a [QuietSave], and the mark reads it the same way ([method of]): what it is handed
+## is the source's save state, its tooltip and its two signals, so naming the mark compiles neither source.
 
 ## The mark's box, in pixels.
 const SIZE := 16.0
@@ -23,7 +26,8 @@ const SAVED := Color(0.45, 0.95, 0.65)
 const WAITING := Color(0.98, 0.86, 0.45)
 const FAILED := Color(1.0, 0.62, 0.3)
 
-var _doc: DocSource
+var _state_of := Callable()       # () -> String: the save state of what it is given
+var _tip_of := Callable()         # () -> String: ...and the tooltip
 var _state := ""
 var _flash := 0.0
 var _turn := 0.0
@@ -31,18 +35,29 @@ var _turn := 0.0
 var writes := 0
 
 
-func _init(doc: DocSource) -> void:
-	_doc = doc
+## The mark of a source whose save state is [param state_of] (() -> String) and tooltip [param tip_of], which raises
+## [param written] after a verified write and [param changed] as its state moves ([method DocSource.mark], [method of]).
+func _init(state_of: Callable, tip_of: Callable, written: Signal, changed: Signal) -> void:
 	custom_minimum_size = Vector2(SIZE, SIZE)
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_STOP      # a tooltip needs the pointer
-	_doc.written.connect(_on_written)
-	_doc.save_changed.connect(_read)
-	_doc.mode_changed.connect(func(_sync: bool) -> void: _read())
-	_doc.opened.connect(func(_path: String) -> void: _read())
+	_state_of = state_of
+	_tip_of = tip_of
+	written.connect(_on_written)
+	changed.connect(refresh)
+
+
+## The mark of [param quiet].
+static func of(quiet: QuietSave) -> SaveMark:
+	return SaveMark.new(quiet.save_state, quiet.save_tip, quiet.written, quiet.save_changed)
 
 
 func _ready() -> void:
+	_read()
+
+
+## The source's state read again: a change its own signals do not say.
+func refresh() -> void:
 	_read()
 
 
@@ -50,7 +65,7 @@ func _on_written() -> void:
 	writes += 1
 	_flash = FLASH_S
 	_read()
-	tooltip_text = _doc.save_tip()
+	tooltip_text = String(_tip_of.call())
 	queue_redraw()
 
 
@@ -65,12 +80,14 @@ func flashing() -> bool:
 
 
 func _read() -> void:
-	var s := _doc.save_state()
+	if not _state_of.is_valid():
+		return
+	var s := String(_state_of.call())
 	set_process(s == "pending" or _flash > 0.0)
 	if s == _state:
 		return
 	_state = s
-	tooltip_text = _doc.save_tip()
+	tooltip_text = String(_tip_of.call())
 	queue_redraw()
 
 

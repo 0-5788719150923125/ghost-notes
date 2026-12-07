@@ -20,7 +20,9 @@ class_name HandsWork
 ## stretches], [method cleared]: one push a group as a [ThingTrack]); the pose looks it up ([method push_of]) and every contact
 ## lane and hit of an act holding that group is moved by the same lookup at the show time it sounds ([method heard]) - so a knock
 ## pushed clear of the eye is heard where it is drawn. A window's key is the hash of what it is made from, so a window the push
-## moves otherwise is made again and one it leaves as it was is not.
+## moves otherwise is made again and one it leaves as it was is not. ONE THING TOUCHING IS ONE SOUND, whichever act or hand has
+## it: an act is silent once another takes what it holds, and heard along the carry where it takes it still touching ([method
+## handed_over]).
 ##
 ## THE TAKE IS PLANNED ONE WAY for the card and the scene ([method of_take], [method made_of]): the acts a script and its Format
 ## block give ([method acts_of]), where each begins and ends on the voice's words ([method WordsPart.placed]), how long one that
@@ -41,6 +43,9 @@ const TAIL := 1.2
 ## How long a thing waiting for the next act to take it comes into its hand's sway (s); and a pair handed from act to act by two
 ## hands: how long after the first the second comes (s), and how high each lifts on the way (m: the one on top, the one under it).
 const WAIT_EASE := 0.6
+## A thing handed on still touching: how long into the next act's own stroke its press is carried at most (s), while that stroke
+## lands light and presses in ([method handed_over]).
+const PRESS_CARRY := 1.5
 const HANDOFF_LAG := 0.4
 const HANDOFF_LIFT := Vector2(0.07, 0.02)
 ## What keeps the held things clear ([ThingTrack], [KeepOut]), worked out this many times a second: the blocks' nearest surface
@@ -447,7 +452,7 @@ static func made_of(plan: Dictionary, geo: Dictionary, head: Dictionary, classes
 	for j in acts.size():
 		var i := int((acts[j] as Dictionary)["i"])
 		var m: Dictionary = made[j]
-		var w := SoundClasses.keyed(heard(m, t0[i] if i < t0.size() else INF, clear, geo), bool(m.get("open", false)),
+		var w := SoundClasses.keyed(heard(m, t0[i] if i < t0.size() else INF, clear, geo, s, i), bool(m.get("open", false)),
 			String(m["verb"]), String(m["thing"]), classes)
 		keys.append(w["keys"])
 		starts.append(w["starts"])
@@ -648,16 +653,16 @@ static func held_of(m: Variant, geo: Dictionary) -> String:
 	return ""
 
 
-## Act motion [param m] placed at [param t0] (show time) as it is heard: its sound ([method made]'s `sound`) with every
-## contact lane's place and every hit's moved by the push on what it holds at the show time it sounds ([method push_of] on [param
-## clear], the very lookup the pose lays on it), turned into the listener's frame of set [param geo] - so it is heard where it is
-## drawn. The sound as made where nothing pushes it (unplaced, holding nothing kept clear, or never pushed): the same lanes, the
-## same keys.
-static func heard(m: Dictionary, t0: float, clear: Array, geo: Dictionary) -> Dictionary:
-	var sound: Dictionary = m["sound"]
+## Act motion [param m] placed at [param t0] (show time) as it is heard: its sound ([method made]'s `sound`) as what it holds is
+## handed on in studio [param s] (act [param i], [method handed_over]), with every contact lane's place and every hit's moved by
+## the push on what it holds at the show time it sounds ([method push_of] on [param clear], the very lookup the pose lays on it),
+## turned into the listener's frame of set [param geo] - so it is heard where it is drawn. The sound as made where nothing hands
+## it on or pushes it: the same lanes, the same keys.
+static func heard(m: Dictionary, t0: float, clear: Array, geo: Dictionary, s := {}, i := -1) -> Dictionary:
 	var k := held_of(m, geo)
 	if k.is_empty() or t0 == INF or not (geo.get("listener") is Transform3D):
-		return sound
+		return m["sound"]
+	var sound := handed_over(m, t0, s, i, k)
 	# (only the stretches of what it holds that reach its time and push at all)
 	var group := ""
 	var kept := kept_of(geo)
@@ -718,6 +723,102 @@ static func heard(m: Dictionary, t0: float, clear: Array, geo: Dictionary) -> Di
 	return out
 
 
+## Act [param i]'s sound (motion [param m] placed at [param t0] in studio [param s], holding thing [param k]) as the thing is
+## handed on: silent from where a later act takes the thing (the latest act holding a thing poses it, [method Work.held_by]),
+## and, while the thing is carried over from where the act before left it still touching the same surface ([method
+## Work.thing_in]'s `come`), heard along that carry - its place, its press and its speed eased from the last act's to its own on
+## the same curve the pose takes - so one thing touching is one continuous sound whichever hand or act has it. The sound as made
+## where neither holds.
+static func handed_over(m: Dictionary, t0: float, s: Dictionary, i: int, k: String) -> Dictionary:
+	var sound: Dictionary = m["sound"]
+	if s.is_empty() or i < 0:
+		return sound
+	var made: Array = s["made"]
+	var t0s: PackedFloat32Array = s["t0"]
+	var cut := INF
+	for n in range(i + 1, mini(made.size(), t0s.size())):
+		if made[n] != null and t0s[n] != INF and ((made[n] as Dictionary)["tracks"] as Dictionary).has(k):
+			cut = minf(cut, maxf(t0s[n], t0))
+	var from_j := -1
+	for j in mini(i, mini(made.size(), t0s.size())):
+		if Work.thing_in(s, j, k, t0) != null:
+			from_j = j
+	if cut == INF and from_j < 0:
+		return sound
+	var r: Dictionary = s["rules"]
+	var come := float(m.get("come", r["come"]))
+	var lag := minf(float((m.get("come_late", {}) as Dictionary).get(k, 0.0)), float(r["lag"]))
+	var span := maxf(come - Work.latest(m, "come_late"), 0.1)
+	var lr := float(sound.get("lane_rate", Gesture.RATE))
+	var prev: Array = ((made[from_j] as Dictionary)["sound"] as Dictionary).get("contacts", []) if from_j >= 0 else []
+	var prev_lr := float(((made[from_j] as Dictionary)["sound"] as Dictionary).get("lane_rate", Gesture.RATE)) \
+		if from_j >= 0 else lr
+	var contacts: Array = []
+	for c: Variant in sound.get("contacts", []):
+		var lanes: Dictionary = (c as Dictionary)["lanes"]
+		var x: PackedFloat32Array = (lanes["x"] as PackedFloat32Array).duplicate()
+		var y: PackedFloat32Array = (lanes["y"] as PackedFloat32Array).duplicate()
+		var z: PackedFloat32Array = (lanes["z"] as PackedFloat32Array).duplicate()
+		var speed: PackedFloat32Array = (lanes["speed"] as PackedFloat32Array).duplicate()
+		var force: PackedFloat32Array = (lanes["force"] as PackedFloat32Array).duplicate()
+		var n := force.size()
+		var stop := n if cut == INF else clampi(int(ceil((cut - t0) * lr)), 0, n)
+		# (carried over still touching: the last act's contact on the same surface, as it was where this act takes the thing)
+		var pc := {}
+		var ip := -1
+		for q: Variant in prev:
+			if String((q as Dictionary).get("on", "")) != String((c as Dictionary).get("on", "")):
+				continue
+			var qf: PackedFloat32Array = ((q as Dictionary)["lanes"] as Dictionary)["force"]
+			var at := clampi(int((t0 - t0s[from_j]) * prev_lr), 0, qf.size() - 1)
+			if not qf.is_empty() and qf[at] > 0.001 and (pc.is_empty() or qf[at] > float(pc["f"])):
+				pc = {"lanes": (q as Dictionary)["lanes"], "f": qf[at]}
+				ip = at
+		if not pc.is_empty() and n > 0:
+			var pl: Dictionary = pc["lanes"]
+			var ic := clampi(int(come * lr), 0, n - 1)
+			var a := Vector3((pl["x"] as PackedFloat32Array)[ip], (pl["y"] as PackedFloat32Array)[ip],
+				(pl["z"] as PackedFloat32Array)[ip])
+			var b := Vector3(x[ic], y[ic], z[ic])
+			# (its own stroke lands light and presses in: the press carried on until it is as pressed as the last act's)
+			var fa := float(pc["f"])
+			var iw := ic
+			while iw < mini(ic + int(PRESS_CARRY * lr), n - 1) and force[iw] < fa:
+				iw += 1
+			var fb := force[iw]
+			var va := (pl["speed"] as PackedFloat32Array)[ip]
+			var vb := speed[ic]
+			var last := a
+			for j in mini(iw, stop):
+				var f := lerpf(fa, fb, Hands.smooth(float(j) / float(maxi(iw, 1))))
+				if j >= ic:
+					force[j] = maxf(force[j], f)
+					continue
+				var e := Hands.smooth(clampf((float(j) / lr - lag) / span, 0.0, 1.0))
+				var p := a.lerp(b, e)
+				x[j] = p.x
+				y[j] = p.y
+				z[j] = p.z
+				force[j] = f
+				speed[j] = maxf(lerpf(va, vb, e), (p - last).length() * lr if j > 0 else 0.0)
+				last = p
+		for j in range(stop, n):
+			force[j] = 0.0
+		var cc := (c as Dictionary).duplicate()
+		var ll := lanes.duplicate()
+		ll["x"] = x
+		ll["y"] = y
+		ll["z"] = z
+		ll["speed"] = speed
+		ll["force"] = force
+		cc["lanes"] = ll
+		contacts.append(cc)
+	var out := sound.duplicate()
+	out["contacts"] = contacts
+	out["hits"] = (sound.get("hits", []) as Array).filter(func(h: Dictionary) -> bool: return t0 + float(h["t"]) < cut)
+	return out
+
+
 ## Each of acts [param which] (their own numbers) of studio [param s] as it is heard ([method heard] with [param clear]), class by
 ## class ([param classes], [method SoundClasses.resolve]): `{i: {keys, starts, specs, classes}}` ([method SoundClasses.keyed]).
 ## A worker's.
@@ -727,7 +828,8 @@ static func heard_all(s: Dictionary, which: Array, clear: Array, classes := {}) 
 	var t0: PackedFloat32Array = s["t0"]
 	for i: Variant in which:
 		var m: Dictionary = made[int(i)]
-		out[int(i)] = SoundClasses.keyed(heard(m, t0[int(i)], clear, s["geo"]), bool(m.get("open", false)), String(m["verb"]),
+		out[int(i)] = SoundClasses.keyed(heard(m, t0[int(i)], clear, s["geo"], s, int(i)), bool(m.get("open", false)),
+			String(m["verb"]),
 			String(m["thing"]), classes)
 	return out
 

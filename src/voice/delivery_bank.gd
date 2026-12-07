@@ -32,7 +32,7 @@ const AXES := {
 	"paragraphs": {"label": "Paragraph rests",
 		"blurb": "How long the rest after a paragraph's end is, as a multiplier on the voice's own Pause at paragraph ends.",
 		"kind": "mult", "lo": 0.02, "hi": 8.0, "unit": "x"},
-	"hesitations": {"label": "Hesitations", "blurb": "How long a marked hesitation (<!-- hesitation -->) in the stretch is, as a multiplier on the voice's own Hesitate: near 0 takes it out.", "kind": "mult", "lo": 0.0, "hi": 8.0, "unit": "x"},
+	"hesitations": {"label": "Hesitations", "blurb": "How long a marked hesitation (<!-- hesitation -->) in the stretch is, as a multiplier on the voice's own Hesitations: near 0 takes it out.", "kind": "mult", "lo": 0.0, "hi": 8.0, "unit": "x"},
 	"pitch": {"label": "Pitch",
 		"blurb": "The register, in semitones up or down, moved inside the model so the speaker keeps their size.", "kind": "add",
 		"lo": -24.0, "hi": 24.0, "unit": "st"},

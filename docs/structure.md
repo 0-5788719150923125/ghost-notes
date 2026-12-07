@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 1535 references inside a folder, 2635 down the stack, 0 up it.
+Between scripts today: 1537 references inside a folder, 2643 down the stack, 0 up it.
 
 ## The stack, top first
 
@@ -29,7 +29,7 @@ Between scripts today: 1535 references inside a folder, 2635 down the stack, 0 u
 | `format/` | Formats | 17 | `voice`, `ui`, `note`, `agent`, `scene`, `motion`, `platform`, `core` |
 | `voice/` | Synthesis (voice) | 25 | `ui`, `audio`, `platform`, `core` |
 | `ui/` | The panel kit | 50 | `note`, `agent`, `render`, `audio`, `platform`, `core` |
-| `note/` | Notes | 22 | `agent`, `platform`, `core` |
+| `note/` | Notes | 23 | `agent`, `platform`, `core` |
 | `agent/` | Agents | 13 | `platform`, `core` |
 | `legacy/scenes/` | Scenes (legacy) | 43 | `stage`, `scene`, `legacy/geometry`, `geometry`, `motion`, `render`, `audio` |
 | `stage/` | Storyboards & stage | 23 | `scene`, `legacy/geometry`, `motion`, `render`, `audio`, `platform`, `core` |
@@ -112,7 +112,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 
 The note as a file: where notes live, a document kept in step with its file, the registry of what a note can carry (`Components`), the registry of the marks a script may carry (`ScriptMarks`), and where a note's cards meet without naming each other: what each hands the note's one list of what is made for it (`PipelineSection`, `PipelineRow`), the episode one card makes (`EpisodeFeed`) and the steps the others make from it (`EpisodeStep`, `EpisodeSteps`).
 
-[`components`](../src/note/components.gd), [`direction`](../src/note/direction.gd), [`doc_source`](../src/note/doc_source.gd), [`episode`](../src/note/episode.gd), [`episode_feed`](../src/note/episode_feed.gd), [`episode_own`](../src/note/episode_own.gd), [`episode_step`](../src/note/episode_step.gd), [`episode_steps`](../src/note/episode_steps.gd), [`kept_steps`](../src/note/kept_steps.gd), [`made_steps`](../src/note/made_steps.gd), [`note_history`](../src/note/note_history.gd), [`note_store`](../src/note/note_store.gd), [`pipeline_row`](../src/note/pipeline_row.gd), [`pipeline_section`](../src/note/pipeline_section.gd), [`references`](../src/note/references.gd), [`save_mark`](../src/note/save_mark.gd), [`script_marks`](../src/note/script_marks.gd), [`show_producer`](../src/note/show_producer.gd), [`step_rows`](../src/note/step_rows.gd), [`things`](../src/note/things.gd), [`things_tools`](../src/note/things_tools.gd), [`undo_cursor`](../src/note/undo_cursor.gd)
+[`components`](../src/note/components.gd), [`direction`](../src/note/direction.gd), [`doc_source`](../src/note/doc_source.gd), [`episode`](../src/note/episode.gd), [`episode_feed`](../src/note/episode_feed.gd), [`episode_own`](../src/note/episode_own.gd), [`episode_step`](../src/note/episode_step.gd), [`episode_steps`](../src/note/episode_steps.gd), [`kept_steps`](../src/note/kept_steps.gd), [`made_steps`](../src/note/made_steps.gd), [`note_history`](../src/note/note_history.gd), [`note_store`](../src/note/note_store.gd), [`pipeline_row`](../src/note/pipeline_row.gd), [`pipeline_section`](../src/note/pipeline_section.gd), [`quiet_save`](../src/note/quiet_save.gd), [`references`](../src/note/references.gd), [`save_mark`](../src/note/save_mark.gd), [`script_marks`](../src/note/script_marks.gd), [`show_producer`](../src/note/show_producer.gd), [`step_rows`](../src/note/step_rows.gd), [`things`](../src/note/things.gd), [`things_tools`](../src/note/things_tools.gd), [`undo_cursor`](../src/note/undo_cursor.gd)
 
 ### `ui/` - The panel kit
 
@@ -220,5 +220,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines | budget |
 | --- | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 111 | 39,869 | 40,000 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 170 | 64,618 | 65,000 |
+| the phone shell | `app/main`, `app/phone_shell` | 111 | 39,872 | 40,000 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 170 | 64,742 | 65,000 |

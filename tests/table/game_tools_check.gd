@@ -127,7 +127,7 @@ func _d20() -> void:
 	_check(int(parsed["cards"]) == 0, "none of them draws a card")
 	_check((parsed["chapters"] as Array).size() == 1, "a chapter named as it was played")
 	var chunks: Array = ReadingPlan.make(String(parsed["speakable"]), "",
-		{"reader": "Dell", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"]
+		{"reader": "Dell", "bare": 1.0, "outro": 0.0})["chunks"]
 	var overlapping := 0
 	var names := {}
 	for c: Variant in chunks:

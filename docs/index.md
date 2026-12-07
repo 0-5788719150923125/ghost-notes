@@ -291,6 +291,7 @@ The note as a file: where notes live, a document kept in step with its file, the
 - [`note_store.gd`](../src/note/note_store.gd) **NoteStore** - where notes live
 - [`pipeline_row.gd`](../src/note/pipeline_row.gd) **PipelineRow** - one thing made for a note, as one line of its Pipeline card (`PipelineSection`, `PipelineCard`)
 - [`pipeline_section.gd`](../src/note/pipeline_section.gd) **PipelineSection** - what one card hands a note's Pipeline card (`PipelineCard`)
+- [`quiet_save.gd`](../src/note/quiet_save.gd) **QuietSave** - the autosave for words kept anywhere but a note's own file
 - [`references.gd`](../src/note/references.gd) **References** - what a note's agents and author plan from and come back to
 - [`save_mark.gd`](../src/note/save_mark.gd) **SaveMark** - the small mark beside a script's file name that says where its words stand with the file
 - [`script_marks.gd`](../src/note/script_marks.gd) **ScriptMarks** - every authoring mark a script may carry, registered with what it does

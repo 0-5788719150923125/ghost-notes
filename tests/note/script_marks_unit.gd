@@ -151,7 +151,7 @@ func _parsers_agree() -> void:
 						and String(ps[1]["text"]).strip_edges() == "After.",
 					"a speaker cue did not hand the text after it over")
 			"over", "together":
-				var seen := ReadingPlan.make("<!-- speaker: Narrator -->\nOne thing said.\n\n<!-- speaker: Bea -->\n%s\nAnother thing said." % ex, "", {"reader": "Dell", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
+				var seen := ReadingPlan.make("<!-- speaker: Narrator -->\nOne thing said.\n\n<!-- speaker: Bea -->\n%s\nAnother thing said." % ex, "", {"reader": "Dell", "bare": 1.0, "outro": 0.0})["chunks"] as Array
 				_ok(seen.size() == 2 and ReadingJoin.overlaps(seen[1]), "%s does not bring its turn in over the last" % k)
 				if k == "over" and seen.size() == 2:
 					_ok(is_equal_approx(float((seen[1] as Dictionary)["over"]), float(fill)),
@@ -175,7 +175,7 @@ func _parsers_agree() -> void:
 					"the control: words with no head mark place the head")
 				var said := _words(Manuscript.unspoken(text))
 				var made := ReadingPlan.make(text + "\n", "",
-					{"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
+					{"reader": "Narrator", "bare": 1.0, "outro": 0.0})["chunks"] as Array
 				var shown := ""
 				for c: Variant in made:
 					for w: Variant in (c as Dictionary)["words"]:
@@ -187,7 +187,7 @@ func _parsers_agree() -> void:
 						and not page.contains("lean") and page.contains("closer"),
 					"a head mark is spoken, captioned or printed (%s | %s | %s)" % [str(said), shown, page])
 			"heard":
-				var heard := ReadingPlan.make("<!-- speaker: Narrator -->\nIn the room.\n\n<!-- speaker: Bea -->\n%s\nOver the air." % ex, "", {"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
+				var heard := ReadingPlan.make("<!-- speaker: Narrator -->\nIn the room.\n\n<!-- speaker: Bea -->\n%s\nOver the air." % ex, "", {"reader": "Narrator", "bare": 1.0, "outro": 0.0})["chunks"] as Array
 				_ok(heard.size() == 2 and String((heard[0] as Dictionary).get("heard", "")).is_empty()
 						and String((heard[1] as Dictionary).get("heard", "")) == fill and VoiceFX.HEARD.has(fill),
 					"a turn marked %s is not heard through it" % ex)
@@ -197,7 +197,7 @@ func _parsers_agree() -> void:
 				for form: String in [ex, ex.replace("-->A", "--> A").replace("?<!", "? <!"), ex.replace(": none", ": rise")]:
 					var kind := "rise" if form.contains("rise") else "none"
 					var made := ReadingPlan.make("They left. %s Then what?\n" % form, "",
-						{"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
+						{"reader": "Narrator", "bare": 1.0, "outro": 0.0})["chunks"] as Array
 					var got := _acts_of(made)
 					var shown := ""
 					for c: Variant in made:
@@ -216,7 +216,7 @@ func _parsers_agree() -> void:
 				var own := "<!-- speaker: Van -->\n\n%s\n\n<!-- speaker: Control -->\n\nGo home.\n" % ex
 				var desk := DispatchScript.speakable("<!-- call: VAN -->\n\n" + own)
 				var desk_made := ReadingPlan.make(desk, "",
-					{"reader": "Control", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
+					{"reader": "Control", "bare": 1.0, "outro": 0.0})["chunks"] as Array
 				var desk_said := _acts_of(desk_made)
 				_ok(desk_said.get("fired", "") == "none" and desk_said.get("go", "x") == "",
 					"a dispatch desk drops the words an inflection mark wraps on a line of its own (%s)" % str(desk_said))
@@ -234,7 +234,7 @@ func _parsers_agree() -> void:
 				# and braces are never spoken, captioned or printed - on a page, in a letter, at the dispatch desk or in a table
 				# reader's passage
 				var made := ReadingPlan.make("A frog, %s five arrows.\n" % ex, "",
-					{"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array
+					{"reader": "Narrator", "bare": 1.0, "outro": 0.0})["chunks"] as Array
 				var got := _acts_of(made)
 				_ok(String(got.get("and", "")).contains("drawn") and String(got.get("and", "")).contains("held")
 						and got.get("five", "x") == "" and got.get("frog", "x") == "",
@@ -260,7 +260,7 @@ func _parsers_agree() -> void:
 				var desk := DispatchScript.speakable("<!-- call: VAN -->\n\n<!-- speaker: Van -->\n\n"
 					+ Manuscript.delivered_as_marks("A frog, %s five arrows.\n" % ex))
 				var desk_acts := _acts_of(ReadingPlan.make(desk, "",
-					{"reader": "Control", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array)
+					{"reader": "Control", "bare": 1.0, "outro": 0.0})["chunks"] as Array)
 				_ok(String(desk_acts.get("and", "")).contains("drawn"), "a dispatch desk drops %s (%s)" % [ex, str(desk_acts)])
 				var passage := TableProducer.clean_spoken("A frog, %s five arrows." % ex)
 				_ok(passage.contains("delivery") and passage.contains("and") and not passage.contains("{"),
@@ -500,7 +500,7 @@ func _parsers_agree() -> void:
 				for blk: Variant in b:
 					shown += String((blk as Dictionary).get("text", ""))
 				_ok(not shown.contains("excited"), "a delivery mark reached the page")
-				var told := _xs_of(ReadingPlan.make("Calm here.\n\n%s\nThis goes up and up and up.\n\nCalm again, and on and on, and later still at home." % ex, "", {"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})["chunks"] as Array)
+				var told := _xs_of(ReadingPlan.make("Calm here.\n\n%s\nThis goes up and up and up.\n\nCalm again, and on and on, and later still at home." % ex, "", {"reader": "Narrator", "bare": 1.0, "outro": 0.0})["chunks"] as Array)
 				_ok(not told.has("here") and told.has("up") and not told.has("home"),
 					"a delivery mark does not reach its paragraph alone, letting go after it (%s)" % str(told.keys()))
 			"thought", "strike", "struck", "color", "unspoken", "sketch_timed", "point", "tap", "image_end", "still", "new_page":

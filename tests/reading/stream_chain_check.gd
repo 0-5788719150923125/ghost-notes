@@ -22,6 +22,8 @@ extends Node
 ##   queue, and kept under its key ([TakeCache], moved aside); the last sentence joined, the show is told how long it is
 ##   ([member Spectrum.stream_length]; control: none before it lands); said again, it lands from where it is kept, its
 ##   reply read with it on the worker (control: a key never kept lands nothing);
+## - a sentence the host could not make is passed over, so the one after it is joined and nothing is left asked for
+##   (control: until then the one after it waits); a reply with no audio is passed over the same way;
 ## - a long script's plan is a worker's ([method ReadingPanel.plan_ahead]): Play plans nothing in the call and asks
 ##   the host for nothing, Play again changes nothing, and when the plan lands Play carries on - the plan is the one
 ##   [method ReadingPlan.make] makes here, and the host is asked for the window's first sentences;
@@ -103,6 +105,7 @@ func _ready() -> void:
 func _run() -> void:
 	await _check_the_room_is_a_workers()
 	await _check_a_take_lands_on_a_worker()
+	await _check_a_refused_take_is_passed_over()
 	await _check_a_long_plan_is_a_workers()
 	print("")
 	if _fails.is_empty():
@@ -311,6 +314,46 @@ func _check_a_take_lands_on_a_worker() -> void:
 			_ok(joined and s._pending.slice(from, from + decoded.size()) == decoded,
 				"said again, it lands from where it is kept, the file's samples in the queue")
 	TakeCache.root = cache_was
+	s._reset_playback()
+	Files.remove_tree(dir)
+
+
+func _check_a_refused_take_is_passed_over() -> void:
+	print("a_refused_take_is_passed_over")
+	var dir := ProjectSettings.globalize_path(SCRATCH)
+	DirAccess.make_dir_recursive_absolute(dir)
+	var said := _voice().slice(0, RATE / 2)
+	var frames := PackedVector2Array()
+	frames.resize(said.size())
+	for i in said.size():
+		frames[i] = Vector2(said[i], said[i])
+	var wav := Splice.write_wav(SCRATCH + "/second.wav", frames, 1, RATE)
+	var s := _ed._stream
+	_ed._sr = RATE
+	for how: String in ["refused", "no audio"]:
+		s._reset_playback()
+		s.plan("The machines are running. The lights are on.")
+		_ok(s.chunks.size() == 2, "two sentences planned (%d)" % s.chunks.size())
+		var asked := ReadingStream.Asked.new()
+		asked.idx = 0
+		asked.epoch = s._epoch
+		s._req_chunk[900] = asked
+		s._in_flight = 1
+		s._land(wav, 1, [], [])
+		var waited := 0
+		while not s._landing.is_empty() and waited < 3000:
+			await get_tree().process_frame
+			s.tick(0.016)
+			waited += 1
+		_ok(not s._join.chunk_at.has(1) and s._ready_takes.size() == 1,
+			"CONTROL (%s): the second sentence waits for the first while it is being made" % how)
+		if how == "refused":
+			s.failed()
+			s.refused(900)
+		else:
+			s.arrived(900, {"ok": true})
+		_ok(s._join.chunk_at.has(1) and not s._join.chunk_at.has(0) and s._req_chunk.is_empty() and s._in_flight == 0,
+			"the first %s, it is passed over and the second joined (%s)" % [how, str(s._join.chunk_at)])
 	s._reset_playback()
 	Files.remove_tree(dir)
 

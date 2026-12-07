@@ -161,7 +161,7 @@ func _plan_and_join() -> void:
 	var script := ("<!-- speaker: Control -->\n\nHe is at the store.\n\n<!-- speaker: Aisle -->\n<!-- heard: phone -->\n\n"
 		+ "Which store? The big one.\n\n<!-- speaker: Van -->\n<!-- heard: desk -->\n\nThe door will not open.\n\n"
 		+ "<!-- speaker: Cough -->\n<!-- heard: tincan -->\n\nI am sick.\n")
-	var plan := ReadingPlan.make(script, "", {"reader": "Control", "hesitate": true, "bare": 1.5, "outro": 0.0})
+	var plan := ReadingPlan.make(script, "", {"reader": "Control", "bare": 1.5, "outro": 0.0})
 	var by := {}
 	var said := PackedStringArray()
 	for c: Variant in plan["chunks"]:
@@ -181,12 +181,12 @@ func _plan_and_join() -> void:
 	# the room's voice heard again through a television, in the middle of its own words: that turn alone
 	var replayed := ReadingPlan.make("<!-- speaker: Control -->\n\nThat's my desk.\n\n<!-- speaker: Control -->\n<!-- heard: tv -->\n\n"
 		+ "Twenty to eleven.\n\n<!-- speaker: Control -->\n\nThat's me.\n", "",
-			{"reader": "Control", "hesitate": true, "bare": 1.5, "outro": 0.0})
+			{"reader": "Control", "bare": 1.5, "outro": 0.0})
 	var bands: Array = (replayed["chunks"] as Array).map(func(c: Dictionary) -> String: return String(c.get("heard", "")))
 	_ok(bands == ["", "tv", ""], "a voice's own turn heard through a television is the only one heard through it (%s)"
 		% str(bands))
 	var again := ReadingPlan.make("<!-- speaker: Control -->\n\nThat's my desk.\n\n<!-- speaker: Control -->\n\nThat's me.\n", "",
-		{"reader": "Control", "hesitate": true, "bare": 1.5, "outro": 0.0})
+		{"reader": "Control", "bare": 1.5, "outro": 0.0})
 	_ok(Manuscript.passages("<!-- speaker: Control -->\n\nThat's my desk.\n\n<!-- speaker: Control -->\n\nThat's me.\n").size()
 		== 2
 		and (again["chunks"] as Array).all(func(c: Dictionary) -> bool: return String(c.get("heard", "")).is_empty()),

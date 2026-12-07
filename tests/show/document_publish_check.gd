@@ -8,7 +8,8 @@ extends Node
 ##   kept; a block published where there is none is made, unless only a present one is asked for (then nothing changes, nothing
 ##   counts); a block replaced whole drops the keys it had;
 ## - the panel's [method ReadingPanel.publish_live] and [method ReadingPanel.publish_live_block] reach the same document;
-## - a published part is the document's own copy: changing what was handed after changes nothing.
+## - a published part is the document's own copy: changing what was handed after changes nothing;
+## - another holder at the same count (new subtitles, as a reading restarted hands them) reads as another document.
 ## Control: a key written straight into the document is not counted - why a card publishes and never writes.
 ##
 ##   tests/run_boot_probe.sh tests/show/document_publish_check.gd 60
@@ -66,8 +67,16 @@ func _run() -> void:
 	(subs.document["format"] as Dictionary)["places"] = {"camera": {"x": 1.0}}
 	_ok(subs.doc_version == v4, "control: a key written straight into the document was counted")
 	var plain := Node.new()
-	_ok(LiveDocument.version(subs) == subs.doc_version and LiveDocument.version(plain) == -1,
-		"a holder's count read wrong, or one that does not count said it does")
+	var stamp := LiveDocument.version(subs)
+	LiveDocument.publish(subs, "letter", {"seed": 4})
+	_ok(stamp >= 0 and LiveDocument.version(subs) != stamp and LiveDocument.version(plain) == -1,
+		"a holder's change not read as one, or one that does not count said it does")
+	# another holder counting from where this one was (a reading restarted hands the show new subtitles) is another document
+	var again := Subtitles.new()
+	again.doc_version = subs.doc_version
+	_ok(again.doc_version == subs.doc_version and LiveDocument.version(again) != LiveDocument.version(subs),
+		"new subtitles with the same count read as the document already taken")
+	again.free()
 	plain.free()
 
 	subs.queue_free()

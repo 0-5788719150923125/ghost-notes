@@ -137,7 +137,7 @@ func _row(fields: Dictionary, kept := "") -> Dictionary:
 
 
 func _apply(rows: Dictionary) -> void:
-	_c.apply({"turn": 1.0, "voices": rows, "hesitate": 1.5, "hesitate_on": true})
+	_c.apply({"turn": 1.0, "voices": rows})
 
 
 func _sig() -> String:

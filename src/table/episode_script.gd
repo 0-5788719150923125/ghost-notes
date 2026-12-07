@@ -6,10 +6,15 @@ class_name EpisodeScript
 ## highlighted as a note's words are ([ScriptHighlighter]), found and replaced in ([FindBar]), and talked over with a writer
 ## (Refine…, [TextRefine], [WriterChat]) who changes it here as the author watches.
 ##
-## Save writes it back ([method TableProducer.write_script]): the words to their passages, each kept as the author's; a picture's
-## new words painted again, and that page alone (its own picture, [method TableEpisode.page_key]); a picture added or moved. Every
-## other mark stands as it stood - what was thrown was thrown - and one changed is refused, said above the text. The mark under
-## the caret is said in full below it. The conversation is kept in the episode's folder.
+## IT SAVES ITSELF, as every text in the app does: a moment after a change stops - a hand's or the writer's - it is written back
+## ([QuietSave], [method TableProducer.write_script], its [SaveMark] in the foot): the words to their passages, each kept as the
+## author's; a picture's new words painted again, and that page alone (its own picture, [method TableEpisode.page_key]); a picture
+## added or moved. Every other mark stands as it stood - what was thrown was thrown - and one changed is refused, said above the
+## text and on the mark, until the next change. The mark under the caret is said in full below it. The conversation is kept in
+## the episode's folder.
+##
+## Done, the window's close and the window going away write what waits at once ([method _leave]); a write refused keeps the
+## window open, and Done again leaves without it.
 
 var episode: TableEpisode
 var producer: TableProducer
@@ -22,6 +27,8 @@ var _under: Label
 var _find: FindBar
 var _chat: WriterChat = null
 var _refine: TextRefine = null
+var _quiet: QuietSave = null
+var _refused := ""              # the text as it was when leaving found its write refused: Done again leaves it unsaved
 
 
 func _init() -> void:
@@ -29,7 +36,7 @@ func _init() -> void:
 	visible = false
 	transient = true
 	min_size = Vector2i(760, 440)
-	close_requested.connect(hide)
+	close_requested.connect(_leave)
 	var bg := PanelContainer.new()
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
@@ -79,19 +86,22 @@ func _init() -> void:
 	var refine := Button.new()
 	refine.text = "Refine…"
 	refine.tooltip_text = ("Talk the script over with a writer: say what to change, and it changes it here as you watch - the words, "
-		+ "and what each picture shows, and where pictures fall - never what was thrown. Each change is a step Ctrl+Z takes back; Save "
-		+ "keeps them.")
+		+ "and what each picture shows, and where pictures fall - never what was thrown. Each change is a step Ctrl+Z takes back, and "
+		+ "each is saved a moment after it lands.")
 	refine.toggle_mode = true
 	refine.pressed.connect(func() -> void: _open_refine(refine))
 	foot.add_child(refine)
-	var save := Button.new()
-	save.text = "Save"
-	save.tooltip_text = "Write it back: the words to their passages, kept as yours, and each picture changed painted again by Generate."
-	save.pressed.connect(_save)
-	foot.add_child(save)
+	_quiet = QuietSave.new()
+	_quiet.where = "the episode's script"
+	_quiet.read = func() -> String: return _text.text
+	_quiet.write = _write
+	_quiet.written.connect(_on_written)
+	_quiet.save_changed.connect(_say_refused)
+	add_child(_quiet)
+	foot.add_child(SaveMark.of(_quiet))
 	var done := Button.new()
 	done.text = "Done"
-	done.pressed.connect(hide)
+	done.pressed.connect(_leave)
 	foot.add_child(done)
 
 
@@ -102,6 +112,8 @@ func open_on(ep: TableEpisode, p: TableProducer, over: Node) -> void:
 	title = "Script - %s" % String((ep.read_json("plan") as Dictionary).get("episode_title", "")) \
 		if ep.read_json("plan") is Dictionary else "Script"
 	_text.text = p.readable_script()
+	_quiet.took(_text.text)
+	_refused = ""
 	_text.clear_undo_history()
 	_said.visible = false
 	_say_under()
@@ -109,18 +121,40 @@ func open_on(ep: TableEpisode, p: TableProducer, over: Node) -> void:
 	_text.grab_focus()
 
 
-func _save() -> void:
-	if producer == null:
+## Done or the window's close: what changed saved, then closed - or, where the save is refused, left open saying why, and closed
+## unsaved on the next.
+func _leave() -> void:
+	if _text.text == _refused or producer == null or _quiet.flush():
+		hide()
 		return
-	var err := producer.write_script(_text.text)
-	_said.visible = not err.is_empty()
-	_said.text = err
-	if err.is_empty():
-		var at := _text.get_caret_line()
-		_text.text = producer.readable_script()
-		_text.set_caret_line(mini(at, _text.get_line_count() - 1))
-		if saved.is_valid():
-			saved.call()
+	_refused = _text.text
+	_said.text = _quiet.refused + "\nDone again closes it without saving; Ctrl+Z takes back each change."
+
+
+## [param text] written back ([QuietSave]'s writer): "" where it was, else why not.
+func _write(text: String) -> String:
+	return producer.write_script(text) if producer != null else "no episode is open"
+
+
+## A write in: the text as the episode now reads it, where that differs (a picture added takes its number), the caret where it
+## was; and the card told.
+func _on_written() -> void:
+	var now := producer.readable_script()
+	if now != _text.text:
+		var line := _text.get_caret_line()
+		var col := _text.get_caret_column()
+		_text.text = now
+		_text.set_caret_line(mini(line, _text.get_line_count() - 1))
+		_text.set_caret_column(col)
+		_quiet.took(now)
+	if saved.is_valid():
+		saved.call()
+
+
+## A write refused is said above the text, until the next change is written.
+func _say_refused() -> void:
+	_said.visible = not _quiet.refused.is_empty()
+	_said.text = _quiet.refused
 
 
 ## The table mark on the caret's line, said in full: what it is, and whether it may be changed.
@@ -163,5 +197,8 @@ func _open_refine(button: BaseButton = null) -> void:
 
 
 func _exit_tree() -> void:
+	# (the window going away with the note or its card: what changed is kept, as Done keeps it)
+	if _quiet != null and _text.text != _refused and producer != null:
+		_quiet.flush()
 	if _chat != null:
 		_chat.let_go()

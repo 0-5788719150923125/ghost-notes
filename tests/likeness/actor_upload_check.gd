@@ -88,7 +88,7 @@ func _check() -> void:
 	ed.note_path = ROOT + "/notes/A Reading.md"
 	ed._text.text = WORDS
 	var before: Dictionary = ed._reading_of(WORDS)
-	var opens := String(ReadingPlan.passages(String(before["body"]), String(before["title"]), {"hesitate": false})[0]["text"])
+	var opens := String(ReadingPlan.passages(String(before["body"]), String(before["title"]), {})[0]["text"])
 	_ok(String(before["title"]) == "A Reading" and opens.contains("A Reading"),
 		"control: a reading with no Actor announces the note's title first (%s)" % opens.strip_edges().get_slice("\n", 0))
 
@@ -119,7 +119,7 @@ func _check() -> void:
 	_actor = card._actor
 	card._builder.make_with = _make
 	var said: Dictionary = ed._reading_of(WORDS)
-	opens = String(ReadingPlan.passages(String(said["body"]), String(said["title"]), {"hesitate": false})[0]["text"])
+	opens = String(ReadingPlan.passages(String(said["body"]), String(said["title"]), {})[0]["text"])
 	_ok(String(said["title"]).is_empty() and not opens.contains("A Reading") and opens.contains("quick brown fox"),
 		"the actor announces no title: their first words are the note's (%s)" % opens.strip_edges())
 

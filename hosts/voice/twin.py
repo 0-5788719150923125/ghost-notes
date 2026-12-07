@@ -5,7 +5,7 @@ performance would.
 
     curve(amount)                    -> the dial as everything below takes it: exponential, a hair at the bottom
     nudge(amount)                    -> the style offset [256] the second reading is read in
-    feeds_key(session, feeds)        -> what a graph call is, its style aside: the key a reading's plan is kept under
+    feeds_key(session, feeds)        -> what a graph call is, every feed of it: the key a reading's plan is kept under
     lay(a, b, rows_a, rows_b, sr)    -> `b` on `a`'s clock (each word where `a` has it), None where they drifted apart
     held(a, b)                       -> `b` with its phase kept within PHASE_MOST of `a`'s, each frequency, its level its own
     kept_to(a, b, amount, sr)        -> `b` no further from `a`, moment by moment, than the dial allows (WIDTH_MOST)
@@ -117,14 +117,13 @@ def nudge(amount: float, seed: int = SEED, table: dict | None = None):
 
 
 def feeds_key(session, feeds: dict) -> str:
-    """One graph call as a key: the session and every feed but the style."""
+    """One graph call as a key: the session and every feed, the style too - a call planned in two styles (a lane's bare
+    plan beside its own) is two plans. The second ear is keyed by the feeds it is handed, before its nudge (`_ran`)."""
     import numpy as np
 
     h = hashlib.blake2b(digest_size=20)
     h.update(str(id(session)).encode())
     for name in sorted(feeds):
-        if name == "style":
-            continue
         arr = np.ascontiguousarray(feeds[name])
         h.update(name.encode())
         h.update(str(arr.dtype).encode())

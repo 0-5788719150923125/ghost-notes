@@ -14,6 +14,10 @@ class_name Delivery
 # between sentences inside a chunk, and with one sentence per chunk the boundary is made here. The host
 # is sent the same pair so the two sides of a seam agree (see _seam_gap).
 const MAX_PAUSE_SCALE := 10.0
+## How long a voice rests at a hesitation that names no length (s): its Hesitation as a new voice has it, and the most it may be.
+## At 0 it reads straight through them.
+const HESITATE_DEFAULT := 0.4
+const MAX_HESITATE := 6.0
 const SENTENCE_GAP := 0.32
 # What the model rests at a sentence end on its own: the trailing silence of one rendered sentence plus
 # the leading silence of the next (measured 0.138-0.145 + 0.044). Mirrors piper.DWELL - see [method

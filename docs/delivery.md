@@ -24,7 +24,7 @@ Source: [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd)
 | `commas` | x | 0.02 | 8 | How long the rests at commas, semicolons and colons inside a sentence are, as a multiplier on the voice's own Pause at them. |
 | `ends` | x | 0.02 | 8 | How long the rest after a sentence's end is, as a multiplier on the voice's own Pause at sentence ends. |
 | `paragraphs` | x | 0.02 | 8 | How long the rest after a paragraph's end is, as a multiplier on the voice's own Pause at paragraph ends. |
-| `hesitations` | x | 0 | 8 | How long a marked hesitation (<!-- hesitation -->) in the stretch is, as a multiplier on the voice's own Hesitate: near 0 takes it out. |
+| `hesitations` | x | 0 | 8 | How long a marked hesitation (<!-- hesitation -->) in the stretch is, as a multiplier on the voice's own Hesitations: near 0 takes it out. |
 | `pitch` | st | -24 | 24 | The register, in semitones up or down, moved inside the model so the speaker keeps their size. |
 | `range` | x | 0.02 | 5 | How far the pitch swings about its running mean, as a multiplier: 0 is a monotone, 2 twice as lively. Scales the inflections too. |
 | `volume` | dB | -48 | 24 | The level in the mix, in dB, eased in and out and never into the clip. |

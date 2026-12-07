@@ -9,7 +9,10 @@ extends SceneTree
 ## - words changed go back to their passage, kept as the author's, and nothing made from them goes stale (the stretch after it,
 ##   the figures made from the script): only a page whose picture changed does;
 ## - a picture added ("picture new") is the session's last, so no page painted already changes its number;
-## - every other mark stands: a throw's mark taken out is refused (the control), and its words after the bar are only read.
+## - every other mark stands: a throw's mark taken out is refused (the control), and its words after the bar are only read;
+## - the window saves itself ([QuietSave]): a change waits ("pending") and its write is in; leaving writes what waits at once; a
+##   write refused is said (on the mark, "failed", and above the text) and nothing is written, and Done again leaves without it
+##   (the control: the passage as it was).
 ##
 ##   godot --headless --path . --script tests/table/episode_script_check.gd
 
@@ -87,6 +90,28 @@ func _init() -> void:
 		and String(pages[1]["name"]) == "The wheel",
 		"it is the session's last picture: no page painted already changes its number")
 	_ok(ep.read_text("say:1").contains("<!-- table: picture 4 -->"), "its mark takes its number in its passage")
+	# ...leaving the window keeps what changed
+	var w := EpisodeScript.new()
+	w.episode = ep
+	w.producer = p
+	w._text.text = p.readable_script()
+	w._quiet.took(w._text.text)
+	w._text.text = w._text.text.replace("Something swims in the race.", "Something sings in the race.")
+	_ok(w._quiet.save_state() == "pending", "a change waits to be written")
+	_ok(w._quiet.flush() and w._quiet.save_state() == "saved" and ep.read_text("say:1").contains("Something sings"),
+		"...and its write is in")
+	w._text.text = w._text.text.replace("Something sings", "Something rings")
+	w._leave()
+	_ok(ep.read_text("say:1").contains("Something rings"), "leaving writes what waits at once")
+	var thrown := RegEx.create_from_string("<!-- table: roll 2[^>]*-->")
+	w._text.text = thrown.sub(w._text.text, "").replace("Something sings", "Something hums")
+	w._leave()
+	_ok(w._quiet.save_state() == "failed" and w._said.visible and not w._refused.is_empty()
+		and ep.read_text("say:1").contains("Something rings"), "a write refused is said and nothing is written: %s" % w._said.text)
+	w._leave()
+	_ok(not w.visible and not ep.read_text("say:1").contains("Something hums"),
+		"control: Done again leaves without it, the passage as it was")
+	w.free()
 	# ...the control: what happened stands
 	var cut := p.readable_script()
 	var rx := RegEx.create_from_string("<!-- table: roll 2[^>]*-->")

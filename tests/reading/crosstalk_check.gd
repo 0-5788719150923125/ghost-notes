@@ -30,7 +30,7 @@ func _init() -> void:
 	quit(1 if fails > 0 else 0)
 
 
-const ASK := {"reader": "Dell", "hesitate": true, "bare": 1.0, "outro": 0.0}
+const ASK := {"reader": "Dell", "bare": 1.0, "outro": 0.0}
 const SCRIPT := "<!-- speaker: Narrator -->\nThe door opens slowly.\n\n<!-- speaker: Bea -->\n<!-- over: 0.6 -->\nIs it a bear?\n\n<!-- speaker: Milo -->\n<!-- together -->\nOh no.\n\n<!-- speaker: Rosa -->\n<!-- over -->\nPlease not a bear. Anything else.\n\n<!-- speaker: Narrator -->\nIt is a bear."
 
 

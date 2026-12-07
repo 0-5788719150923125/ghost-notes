@@ -37,7 +37,7 @@ func _run() -> void:
 	print("game_take_probe: voices %s" % str(cast.keys()))
 	var reader := String(cast.keys()[0])
 	var speak := String(CardReading.parse("<!-- table: begin -->\n\n" + "\n\n".join(body))["speakable"])
-	var plan := ReadingPlan.make(speak, "", {"reader": reader, "hesitate": true, "bare": 1.2, "outro": 0.0})
+	var plan := ReadingPlan.make(speak, "", {"reader": reader, "bare": 1.2, "outro": 0.0})
 	var chunks: Array = plan["chunks"]
 	print("game_take_probe: %d chunks" % chunks.size())
 	host = VoiceHost.new()

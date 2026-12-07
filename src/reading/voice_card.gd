@@ -4,7 +4,7 @@ class_name VoiceCard
 ## VoiceCard - the Voice: the note's cast and the speaker picked in it, a card [NoteCards] builds from
 ## the `voice` row like every other component's.
 ##
-## Its insides are the reading's ([ReadingCast]): the cast rows (Turn, Hesitate, the list of speakers) are global, and every row
+## Its insides are the reading's ([ReadingCast]): the cast rows (Turn, Level, the list of speakers) are global, and every row
 ## below the list belongs to the speaker selected in it - the Voice row (the model, Test, Lab…), Keep… under it, who reads, the
 ## ink - with the rest of that voice's sound in its Lab ([ReaderBrowser]). The reading plays what the cast holds, so the cast
 ## stays the panel's and the card is where it is shown and kept - the panel hands it over in `ctx` (`cast`), as a producer is

@@ -20,11 +20,14 @@ No voice model is loaded: a stand-in graph makes a buzz from its plan and its st
   THE WANDER - nothing moved at Double 0; at 1 a buzz is read DELAY_MOST late on the mean, never more than
   DELAY_MOST + DELAY_SWAY, its delay moving smoothly enough that its pitch bends a few cents and no more (CONTROL: the
   delay at 1 does sway, by more than half of DELAY_SWAY).
-  THE KEY - a call's key is its feeds without the style: two calls in different styles are one key (CONTROL: a feed
-  other than the style moved is another).
+  THE KEY - a call's key is every feed of it: two calls in different styles are two keys, as are two speeds (CONTROL: the
+  same feeds again are one key).
   THE SECOND READING KEEPS THE FIRST'S PLAN - a stand-in graph whose plan follows its style: read through `_ran` while a
   second ear is read, it is told the first's frames and comes back as long (CONTROL: read free in the nudged style, its
-  plan moves and its length with it); a planner is answered with the first's plan without being run.
+  plan moves and its length with it); a planner is answered with the first's plan without being run; one planned in two
+  styles (a lane's bare plan beside its own) is answered each style's own plan (CONTROL: the two plans differ).
+  A SECOND EAR THAT CANNOT BE READ - the take is the first reading, single, and the next reading is not nudged (CONTROL:
+  a second ear that reads is laid in both ears).
 """
 
 from __future__ import annotations
@@ -197,9 +200,10 @@ def the_key():
     s = object()
     f = {"input_ids": np.arange(5), "style": np.zeros((1, 256), np.float32), "speed": np.ones(1, np.float32)}
     g = {**f, "style": np.ones((1, 256), np.float32)}
-    ok(twin.feeds_key(s, f) == twin.feeds_key(s, g), "two styles, one key")
+    ok(twin.feeds_key(s, f) != twin.feeds_key(s, g), "two styles, two keys")
     h = {**f, "speed": np.full(1, 1.1, np.float32)}
-    ok(twin.feeds_key(s, f) != twin.feeds_key(s, h), "CONTROL: another speed is another key")
+    ok(twin.feeds_key(s, f) != twin.feeds_key(s, h), "another speed is another key")
+    ok(twin.feeds_key(s, f) == twin.feeds_key(s, {k: np.copy(v) for k, v in f.items()}), "CONTROL: the same feeds, one key")
 
 
 class _Arg:
@@ -254,6 +258,52 @@ def the_second_reading_keeps_the_first_plan():
     k._twin = None
     free = g.run(None, twin.nudged(feeds, np.full(256, 1.0)))
     ok(free[0].size != first[0].size, f"CONTROL: read free in the nudged style its plan moves ({free[0].size} samples)")
+    # one call planned in two styles in the first ear, its own style's plan then a bare one: each kept apart
+    bare = {**feeds, "style": np.full((1, 256), 0.75, np.float32)}
+    own_plan = k._ran(g, feeds)[-1]
+    bare_plan = k._ran(g, bare)[-1]
+    k._twin = np.full(256, 1.0)
+    own_again, bare_again = k._ran(g, feeds)[-1], k._ran(g, bare)[-1]
+    k._twin = None
+    ok(np.array_equal(own_again, own_plan) and np.array_equal(bare_again, bare_plan),
+       f"planned in two styles, each is answered its own ({own_again.sum():.0f} and {bare_again.sum():.0f} frames)")
+    ok(not np.array_equal(own_plan, bare_plan), "CONTROL: the two styles' plans differ")
+
+
+@check
+def a_second_ear_that_cannot_be_read():
+    import tempfile
+    from collections import OrderedDict
+
+    from backends.kokoro import KokoroBackend
+
+    def reading(fails: bool):
+        k = KokoroBackend.__new__(KokoroBackend)
+        k._seen = OrderedDict()
+        k._twin = None
+        audio, rows = _words([0.1, 0.5])
+
+        def synth(_tokens, _voice, out_path, _params, _cfg, _run):
+            if k._twin is not None and fails:
+                raise RuntimeError("the second reading's graph refused")
+            import wave
+
+            with wave.open(out_path, "wb") as w:
+                w.setnchannels(1)
+                w.setsampwidth(2)
+                w.setframerate(SR)
+                w.writeframes((np.clip(audio, -1.0, 1.0) * 32767).astype("<i2").tobytes())
+            return {"sample_rate": SR, "tokens": rows}
+
+        k._synth_tokens = synth
+        with tempfile.TemporaryDirectory() as d:
+            got = k._twice([], "v", str(Path(d) / "take.wav"), {}, {}, None, 0.3)
+        return k, got
+
+    k, got = reading(True)
+    ok(got.get("channels") is None and k._twin is None, "the second ear refused: the first reading is the take, single")
+    _k, laid = reading(False)
+    ok(laid.get("channels") == 2, "CONTROL: a second ear that reads is laid in both ears")
 
 
 def main() -> int:

@@ -106,6 +106,13 @@ func _slots(n: int) -> void:
 	_cast(names)
 
 
+## Voice [param who]'s Hesitations set to [param secs], as its Lab's row sets it.
+func _hesitate(who: String, secs: float) -> void:
+	var i := _ed._cast._names.find(who)
+	if i >= 0:
+		(_ed._cast._slots[i] as Dictionary)["hesitate"] = secs
+
+
 func _cast(names: Array) -> void:
 	_ed._cast._names = PackedStringArray(names)
 	_ed._cast._slots = []
@@ -930,11 +937,12 @@ func _check_subtitles_show_the_source() -> void:
 
 
 ## Hesitations: a `<!-- hesitation -->` is a rest at that point and never a word: not spoken, on the right
-## word boundary (mid-sentence included), keeping a named length, and removed when the feature is off.
+## word boundary (mid-sentence included), keeping a named length, a bare one as long as its speaker's Hesitations says, and
+## removed for a voice that rests at none.
 func _check_hesitations() -> void:
 	_slots(2)
-	_ed._cast._cast_form.edit("hesitate_on", true)
-	_ed._cast._cast_form.edit("hesitate", 1.5)
+	_hesitate(Manuscript.NARRATOR, 1.5)
+	_hesitate("Voice 2", 1.5)
 	var chunks: Array = _ed._build_chunks(
 		"She comes all the way around, <!-- hesitation --> and stops on me.\n\n"
 		+ "<!-- speaker: Voice 2 -->\n\n<!-- hesitation: 2.5 -->\n\nHis.")
@@ -967,8 +975,16 @@ func _check_hesitations() -> void:
 			_ok(not String((w as Dictionary)["text"]).contains(TextNorm.HOLD_MARK),
 				"the sentinel reached a subtitle card")
 
-	# OFF means no rests at all, and still nothing spoken
-	_ed._cast._cast_form.edit("hesitate_on", false)
+	# each voice its own: the second at 0.4 rests 0.4 where the first rests 1.5
+	_hesitate("Voice 2", 0.4)
+	var each: Array = _ed._build_chunks("Around, <!-- hesitation --> and stops.\n\n<!-- speaker: Voice 2 -->\n\nAnd, <!-- hesitation --> on.")
+	var secs: Array = []
+	for c: Variant in each:
+		for h: Variant in (c as Dictionary).get("holds", []):
+			secs.append(snappedf(float((h as Dictionary)["sec"]), 0.01))
+	_ok(secs == [1.5, 0.4], "each voice does not rest its own Hesitations: %s" % str(secs))
+	# a voice at 0 rests at none, and still nothing spoken
+	_hesitate(Manuscript.NARRATOR, 0.0)
 	var off: Array = _ed._build_chunks("Around, <!-- hesitation --> and stops.")
 	var any := 0
 	var off_said := ""
@@ -976,9 +992,9 @@ func _check_hesitations() -> void:
 		any += ((c as Dictionary).get("holds", []) as Array).size()
 		for t: Variant in (c as Dictionary)["tokens"]:
 			off_said += String((t as Dictionary)["text"]) + " "
-	_ok(any == 0, "Hesitate off still rested")
-	_ok(not off_said.to_lower().contains("hesitation"), "Hesitate off spoke the marker: %s" % off_said)
-	_ed._cast._cast_form.edit("hesitate_on", true)
+	_ok(any == 0, "a voice at 0 Hesitations still rested")
+	_ok(not off_said.to_lower().contains("hesitation"), "a voice at 0 Hesitations spoke the marker: %s" % off_said)
+	_hesitate(Manuscript.NARRATOR, 1.5)
 
 	# a hesitation between two paragraphs rests after the first one's last word
 	var para: Array = _ed._build_chunks("I will show up.\n\n<!-- hesitation -->\n\nI am here.")
@@ -1176,11 +1192,11 @@ func _check_hum_is_smooth() -> void:
 
 ## A time that opens a paragraph is followed by a rest as if the author had marked one: paragraph-opening
 ## times get the bare hesitation welded after the time; a mid-sentence time gets none; an author's own
-## hesitation is not doubled; Hesitate off removes the automatic ones.
+## hesitation is not doubled; a reader at 0 Hesitations rests at none of the automatic ones.
 func _check_timestamp_pauses() -> void:
 	var body := "21:40 The subject has moved.\n\nWe met at 12:30 today.\n\n09:40 <!-- hesitation: 2 --> Arrived early.\n\n7:15 pm Dinner, alone."
-	var was: bool = bool(_ed._cast.hesitation()["hesitate"])
-	_ed._cast._cast_form.edit("hesitate_on", true)
+	var was: float = float(_ed._cast.hesitation()["bare"])
+	_hesitate(Manuscript.NARRATOR, 1.5)
 	var bare: float = float(_ed._cast.hesitation()["bare"])
 	var kept: Array = _ed._split_speakers(body)
 	var holds: Array = _rests(kept)
@@ -1202,9 +1218,11 @@ func _check_timestamp_pauses() -> void:
 		for w: Variant in (c as Dictionary)["words"]:
 			said += String((w as Dictionary)["text"]) + " "
 	_ok(not said.contains("#"), "a heading marker was spoken: %s" % said)
-	_ed._cast._cast_form.edit("hesitate_on", false)
-	_ok(_rests(_ed._split_speakers(body)).is_empty(), "Hesitate off kept the automatic rests")
-	_ed._cast._cast_form.edit("hesitate_on", was)
+	_hesitate(Manuscript.NARRATOR, 0.0)
+	var none := _rests(_ed._split_speakers(body))
+	_ok(none.size() == 1 and is_equal_approx(float(none[0]), 2.0),
+		"a reader at 0 Hesitations kept the automatic rests, or lost the author's own: %s" % [none])
+	_hesitate(Manuscript.NARRATOR, was)
 
 
 ## A voice's ink survives the panel capturing the slot (a key the controls do not carry is erased on

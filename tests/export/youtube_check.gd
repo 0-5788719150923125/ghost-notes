@@ -1393,11 +1393,15 @@ func _panel_fields() -> bool:
 	var edits: Array = (card.get("_field_edits") as Dictionary).keys()
 	_ok(edits.find("byline") == edits.find("title") + 1, "the byline is the card's field right under Title (%s)" % str(edits))
 	var marks: GDScript = load("res://src/note/script_marks.gd")
+	var hesitations := false
+	for f: Variant in ((ed.get("_cast") as RefCounted).get("_slot_forms") as Array):
+		if ((f as VBoxContainer).get("_row_of") as Dictionary).has("hesitate"):
+			hesitations = ((f as VBoxContainer).get("_row_of")["hesitate"] as Control).visible
 	_ok(card.call("shows_field", "byline") and card.get("_mode") == "table"
 		and (marks.call("for_mode", card.get("_mode")) as PackedStringArray).has("speaker")
 		and card.call("_wording", "window", "") == "Brief"
-			and ((ed.get("_cast") as RefCounted).get("_cast_form") as VBoxContainer).get("_row_of")["hesitate"].visible,
-		"it is shown on a table's Script card, which offers a brief's marks and calls it a Brief - and the Voice card its Hesitate row")
+			and hesitations,
+		"it is shown on a table's Script card, which offers a brief's marks and calls it a Brief - and each voice its Hesitations row")
 	_ok(ed.call("section") == "cards" and (marks.call("for_mode", ed.call("section")) as PackedStringArray).is_empty()
 		and String(((card.get("WORDING") as Dictionary).get(ed.call("section"), {}) as Dictionary).get("window", "")).is_empty()
 		and not (card.get("FIELDS")["byline"]["modes"] as Array).has(ed.call("section")),

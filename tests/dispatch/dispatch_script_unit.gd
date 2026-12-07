@@ -139,7 +139,7 @@ func _init() -> void:
 	_ok(not sp.contains("```") and not sp.contains("<!-- call") and not sp.contains("<!-- ping")
 		and sp.contains("<!-- action-hold:"),
 		"a fence or a desk mark reaches the voice, or no rest does")
-	var plan := ReadingPlan.make(sp, "", {"reader": "Control", "hesitate": true, "bare": 1.5, "outro": 0.0})
+	var plan := ReadingPlan.make(sp, "", {"reader": "Control", "bare": 1.5, "outro": 0.0})
 	var said := PackedStringArray()
 	for c: Variant in plan["chunks"]:
 		for w: Variant in (c as Dictionary).get("words", []):

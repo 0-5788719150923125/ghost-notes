@@ -5,12 +5,13 @@ class_name ScreenPart
 ## among its things names: what the thing of role `role` sees from the point `point` of its make (a [FlipScreen]: mirrored, REC,
 ## the take's running timecode, the two audio meters), shown on its make's face `face` - built with each set and wherever a stop
 ## let it go, held until drawn ([ViewReady]: a render never records it blank), placed where the thing's sway has taken the point
-## each frame as the parts are posed ([method pose]: so it goes after the parts that sway it, the work's layers among them). Its
-## meters show what the microphone receives at the recorder's input gain: the voice as the take measured it at the capsule (the
-## document's `mic_voice`, [member VoiceFX.meter]: its direct voice alone) and the hands' sounds ([method HandsPart.peak_at]) -
-## two peaks added as they could meet at worst, so a peak is never missed. Silence reads as silence: the voice's meter at its
-## floor adds nothing, whatever the gain ([method VoiceFX.meter_at]), so what is shown is only what is heard - the hands' quiet
-## room tone among it.
+## each frame as the parts are posed ([method pose]: so it goes after the parts that sway it, the work's layers among them). ITS
+## METERS SHOW WHAT IS HEARD: live, the Master as the panel's [LevelMeter] reads it - the voice, the hands, the room, a song. An
+## export's render plays nothing as it records, so there they show what the take says was heard: the voice as the take measured it
+## at the capsule (the document's `mic_voice`, [member VoiceFX.meter]) at the recorder's input gain and the hands' sounds ([method
+## HandsPart.peak_at]) - two peaks added as they could meet at worst, so a peak is never missed. Silence reads as silence: the
+## voice's meter at its floor adds nothing, whatever the gain ([method VoiceFX.meter_at]), so what is shown is only what is heard
+## - the hands' quiet room tone among it.
 ##
 ## Test: tests/studio/studio_screen_check.gd (its pixels), studio_live_check (bound to the stage's world, drawing every frame).
 
@@ -110,8 +111,12 @@ var _lens_rig: PropRig = null   # the thing it sees from and the point of it ([m
 var _lens_point := ""
 
 
-## What its meters show at [param t] (each ear, dBFS): the take's voice at the capsule and the hands' sounds, together.
+## What its meters show at [param t] (each ear, dBFS): live, everything heard as the panel's meter reads it (the Master,
+## [method Mixer.peak]); in an export's render, whose sound is not played as it records, the take's voice at the capsule and the
+## hands' sounds, together.
 func _levels(t: float) -> Vector2:
+	if not Graphics.exporting():
+		return Mixer.peak(&"master")
 	_read_document()
 	var heard := format.heard_peak(t)
 	if _voice.is_empty():

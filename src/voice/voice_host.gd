@@ -26,6 +26,8 @@ signal host_ready(backends: PackedStringArray)  # not `ready`: Node already has 
 signal failed(stage: String, message: String)
 signal progress(stage: String, message: String)
 signal synthesized(request_id: int, result: Dictionary)
+## A request the host could not make, said after `failed` with its id: what waits on that one take lets it go.
+signal refused(request_id: int, message: String)
 
 const ENV := "voice_venv"
 const VENV_DIR := "user://voice_venv"
@@ -391,6 +393,7 @@ func _pump_here() -> void:
 		var err := String(result.get("error", "the formant voice made nothing"))
 		print("ghost/voice: request %d failed: %s" % [id, err])
 		failed.emit(op, err)
+		refused.emit(id, err)
 		return
 	synthesized.emit(id, result)
 
@@ -471,6 +474,7 @@ func _handle(line: String) -> void:
 		print("ghost/voice: request %d failed: %s" % [id, err])
 		# a failed `ensure` or listing is not a chunk the reading is waiting on
 		failed.emit(String(meta.get("op", "synthesize")), err)
+		refused.emit(id, err)
 		return
 	synthesized.emit(id, msg)
 

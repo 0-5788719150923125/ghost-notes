@@ -172,7 +172,8 @@ static func look_of(words: String, sights: Dictionary) -> Dictionary:
 	var secs := LOOK_SECS
 	if not parts.is_empty() and String(parts.back()).is_valid_float():
 		secs = clampf(float(parts.pop_back()), 1.0, LOOK_MOST)
-	var ways := ", ".join(parts).split(" to ", false, 1)
+	var joined := _swept(", ".join(parts))
+	var ways := joined.split(" to ", false, 1)
 	if ways.is_empty():
 		return {"why": words}
 	var a := _sight_of(String(ways[0]), "", sights)
@@ -182,6 +183,14 @@ static func look_of(words: String, sights: Dictionary) -> Dictionary:
 	if b.has("why"):
 		return b
 	return {"from": a["at"], "to": b["at"], "secs": secs}
+
+
+## Two opposite sides of [constant PARTS] joined in [param words] ("left-right", "top bottom"): the sweep from one to the other,
+## "left to right".
+static func _swept(words: String) -> String:
+	for pair: Array in [["left", "right"], ["right", "left"], ["top", "bottom"], ["bottom", "top"]]:
+		words = _rx("\\b%s[- ]%s\\b" % pair).sub(words, "%s to %s" % pair, true)
+	return words
 
 
 ## One way of a look mark, [param spec] (a thing and a part of it, or degrees; [param name] the thing the way before it named, for
@@ -230,18 +239,35 @@ static func _sight_of(spec: String, name: String, sights: Dictionary) -> Diction
 		side += p as Vector2
 	var at := Vector2(lerpf(lo.x, hi.x, (clampf(side.x, -1.0, 1.0) + 1.0) * 0.5),
 		lerpf(lo.y, hi.y, (clampf(side.y, -1.0, 1.0) + 1.0) * 0.5))
+	# (on the thing itself: the point of it nearest that side of its box, never the box's hollow - a string of lights round a
+	# window is looked at where its lights are)
+	var on: PackedVector3Array = seen.get("pts", PackedVector3Array())
+	var best := -1
+	for i in on.size():
+		if best < 0 or Vector2(on[i].x, on[i].y).distance_squared_to(at) \
+			< Vector2(on[best].x, on[best].y).distance_squared_to(at):
+			best = i
+	if best >= 0:
+		return {"at": eyes + _way(on[best].x, on[best].y) * on[best].z, "name": thing}
 	return {"at": eyes + _way(at.x, at.y) * float(seen.get("far", 1.0)), "name": thing}
 
 
 ## The side of a thing a part's words [param words] name ([constant PARTS]: one, or two joined, "top-left", "top left"), null
-## where they name none.
+## where they name none or two opposite.
 static func _part(words: String) -> Variant:
 	var side := Vector2.ZERO
 	var any := false
+	var sides := Vector2.ZERO
 	for w: String in words.replace("-", " ").split(" ", false):
 		if not PARTS.has(w):
 			return null
-		side += PARTS[w] as Vector2
+		var p: Vector2 = PARTS[w]
+		# (left and right together, or top and bottom, is no side: a sweep is written "left to right")
+		if (p.x != 0.0 and sides.x != 0.0 and signf(p.x) != signf(sides.x)) or (p.y != 0.0 and sides.y != 0.0
+				and signf(p.y) != signf(sides.y)):
+			return null
+		sides += p
+		side += p
 		any = true
 	return side if any else null
 

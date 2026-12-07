@@ -879,6 +879,8 @@ func arrived(id: int, result: Dictionary) -> void:
 	var wav := String(result.get("wav", ""))
 	if wav.is_empty():
 		panel._set_status("The host returned no audio.")
+		_pass_over(idx)
+		_pump()
 		return
 	panel._sr = int(result.get("sample_rate", panel._sr))
 	# ...kept, so it is never asked for again ([TakeCache]): the worker's own copy of the reply, written as it reads the take
@@ -891,6 +893,28 @@ func arrived(id: int, result: Dictionary) -> void:
 ## A request the host could not make: its slot in the window is free again.
 func failed() -> void:
 	_in_flight = maxi(0, _in_flight - 1)
+
+
+## The host could not make reply [param id]'s chunk ([signal VoiceHost.refused]; its slot freed by [method failed]): passed
+## over, unheard, so the reading goes on past it.
+func refused(id: int) -> void:
+	var meta: Asked = _req_chunk.get(id)
+	if meta == null:
+		return
+	_req_chunk.erase(id)
+	if meta.epoch == _epoch:
+		_pass_over(meta.idx)
+	_pump()
+
+
+## Chunk [param idx] in the queue with nothing to hear: the takes after it are joined in order ([method _drain_ready])
+## and none waits for a take that will never come.
+func _pass_over(idx: int) -> void:
+	var take := Take.new()
+	take.index = idx
+	take.epoch = _epoch
+	_ready_takes.append(take)
+	_drain_ready()
 
 
 ## Chunk [param idx]'s take at [param wav], read on a worker: decoded ([method Splice.decode_wav], a loop over every

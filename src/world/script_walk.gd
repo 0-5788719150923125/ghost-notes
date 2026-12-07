@@ -12,9 +12,9 @@ class_name ScriptWalk
 
 ## A margin the voice's rest has past the action's own time: a breath before the next word.
 const REST_PAD := 0.3
-## A hesitation that names no length, as the voice's Hesitate dial has it by default ([constant
-## ReadingCast.HESITATE_DEFAULT]): what the desk counts it as between two of its own actions.
-const HESITATE := 1.5
+## A hesitation that names no length, as a voice's Hesitations has it by default: what the desk counts it as between two of its
+## own actions.
+const HESITATE := Delivery.HESITATE_DEFAULT
 const HESITATION := Manuscript.HESITATION
 ## What a picture pinned to a screen is told, after the screen and a comma (`image (feed, unwatched)`): it lands with the
 ## camera left on what it was on.

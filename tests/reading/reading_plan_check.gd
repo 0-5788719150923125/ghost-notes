@@ -7,7 +7,7 @@ extends SceneTree
 ## Holds ([ReadingPlan] planned with no panel, no voice and no host: text in, plan out):
 ##
 ## - same words, same plan: planned twice, the two are equal and the `ask` handed in comes back unchanged;
-##   told something else (Hesitate off), the plan differs;
+##   told something else (no hesitations), the plan differs;
 ## - the reader's cue is the reader's: a cue naming the narrator goes to the `reader` asked, whoever that is,
 ##   and so does the text before the first cue;
 ## - a passage's rests are its own: each passage carries the lengths of its own hesitations and its chunks
@@ -31,10 +31,10 @@ extends SceneTree
 ##   sentence's seam rests at the Pause at sentence ends); the host is told the Pause at sentence ends only where it is not the
 ##   Pause at commas (control: equal, the request is as it was);
 ##
-## Controls: a word no mark tells goes to the host to say as it would; a mark with phonemes alone sends no IPA; Hesitate off rests
-## nowhere and tells the voice of nothing; a reader asked by another name gets the cue; a second piece planned from sentence 0
-## collides with the first; the first chunk of a paragraph or a turn carries no words before; the word leaned on carries its lean
-## in its own sentence.
+## Controls: a word no mark tells goes to the host to say as it would; a mark with phonemes alone sends no IPA; a voice at no
+## hesitations rests at no bare one and tells the voice of none (a named one kept); a reader asked by another name gets the cue; a
+## second piece planned from sentence 0 collides with the first; the first chunk of a paragraph or a turn carries no words before;
+## the word leaned on carries its lean in its own sentence.
 ##
 ## Loaded by path after the tree is up: named here, the plan would compile with this test before the autoloads
 ## its libraries read exist.
@@ -48,7 +48,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
-	var ask := {"reader": "Ryan", "hesitate": true, "bare": 1.5, "outro": 3.0}
+	var ask := {"reader": "Ryan", "bare": 1.5, "outro": 3.0}
 	var text := "First line here. <!-- hesitation: 2 --> Then a pause.\n\n<!-- speaker: Judge -->\n" \
 		+ "Order in the court. <!-- hesitation --> Sit.\n\n<!-- speaker: Narrator -->\nBack to Ryan."
 	_check_pure(text, ask)
@@ -74,8 +74,8 @@ func _check_pure(text: String, ask: Dictionary) -> void:
 	_ok(ask == asked, "planning changed what it was asked: %s" % str(ask))
 	_ok((a["chunks"] as Array).size() == 5, "five sentences, five chunks (got %d)" % (a["chunks"] as Array).size())
 	var off := ask.duplicate()
-	off["hesitate"] = false
-	_ok(var_to_str(ReadingPlan.make(text, "", off)) != var_to_str(a), "control: Hesitate off planned the same reading")
+	off["bare"] = 0.0
+	_ok(var_to_str(ReadingPlan.make(text, "", off)) != var_to_str(a), "control: no hesitations planned the same reading")
 
 
 func _check_reader(text: String, ask: Dictionary) -> void:
@@ -104,12 +104,19 @@ func _check_rests(text: String, ask: Dictionary) -> void:
 			if float((h as Dictionary)["sec"]) > 0.0:
 				rested.append([String((c as Dictionary)["speaker"]), float((h as Dictionary)["sec"])])
 	_ok(rested == [["Ryan", 2.0], ["Judge", 1.5]], "the chunks rest %s" % str(rested))
+	# each voice its own: the Judge's at 0.4 (the control: Ryan's, unnamed, the bare); at 0 a bare one is read straight through
+	var each := ask.duplicate()
+	each["bare_of"] = {"Judge": 0.4}
+	var mine: Array = []
+	for p: Variant in ReadingPlan.passages(text, "", each):
+		mine.append((p as Dictionary)["holds"])
+	_ok(mine == [[2.0], [0.4], []], "a voice's own rest is not its bare hesitations: %s" % str(mine))
 	var off := ask.duplicate()
-	off["hesitate"] = false
+	off["bare_of"] = {"Judge": 0.0}
 	var none: Array = []
 	for p: Variant in ReadingPlan.passages(text, "", off):
-		none.append_array((p as Dictionary)["holds"])
-	_ok(none.is_empty(), "control: Hesitate off still rests %s" % str(none))
+		none.append((p as Dictionary)["holds"])
+	_ok(none == [[2.0], [], []], "control: a voice at 0 still rests at a bare hesitation, or the named one goes: %s" % str(none))
 
 
 func _check_told(ask: Dictionary) -> void:
@@ -117,8 +124,9 @@ func _check_told(ask: Dictionary) -> void:
 	var told := _told(text, ask)
 	_ok(told == [["to", 1.5], ["stopped", 2.0]], "the voice is told of the rests after %s" % str(told))
 	var off := ask.duplicate()
-	off["hesitate"] = false
-	_ok(_told(text, off).is_empty(), "control: Hesitate off still tells the voice of %s" % str(_told(text, off)))
+	off["bare"] = 0.0
+	_ok(_told(text, off) == [["stopped", 2.0]], "control: a voice at 0 still tells the voice of a bare rest: %s"
+		% str(_told(text, off)))
 
 
 ## Every token of [param text]'s plan the voice is told a rest follows, as [text, seconds].

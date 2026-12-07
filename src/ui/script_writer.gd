@@ -181,7 +181,7 @@ func setup(section: String, blocks: PackedStringArray, mode: String) -> void:
 	open.tooltip_text = DocSource.OPEN_TIP
 	clear.tooltip_text = DocSource.CLEAR_TIP
 	save.tooltip_text = DocSource.SAVE_TIP
-	save_mark = preload("res://src/note/save_mark.gd").new(doc)
+	save_mark = doc.mark()
 	_mark_slot.add_child(save_mark)
 	doc.dialog_host = self
 	doc.noted.connect(func(msg: String) -> void:

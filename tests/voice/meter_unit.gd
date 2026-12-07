@@ -26,5 +26,11 @@ func _init() -> void:
 	_ok(absf(shown - room) < 0.1 and absf(spoken - (-30.0 + gain)) < 0.1,
 		"a silent voice at +%.1f dB of gain shows %.1f over a room at %.1f (the control: one at -30 shows %.1f)"
 			% [gain, shown, room, spoken])
+	# live, the camera's meters read what the panel's meter reads: the Master as heard
+	var screen := ScreenPart.new()
+	_ok(not Graphics.exporting() and screen._levels(3.0) == Mixer.peak(&"master"),
+		"live, the camera's meters read %s where the Master reads %s" % [screen._levels(3.0), Mixer.peak(&"master")])
+	if screen is Node:
+		(screen as Object).free()
 	print("meter_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)

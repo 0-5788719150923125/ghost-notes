@@ -13,8 +13,8 @@ class_name ReadingPlan
 ##
 ## What is asked (`ask` in [method make] and [method passages]):
 ## - `reader` - the voice a cue naming [constant Manuscript.NARRATOR] goes to (the cast's first);
-## - `hesitate` - whether the script's hesitation marks rest at all (the Hesitate box);
-## - `bare` - how long, in seconds, a hesitation that names no length rests;
+## - `bare_of` - how long, in seconds, a hesitation that names no length rests in each voice, by the name the script cues it
+##   with (0 reads straight through it), and `bare` where a voice is not among them;
 ## - `outro` - the Outro's length, in seconds: what an outro mark's fade can carry.
 ##
 ## A reading that grows plans each new piece of its text as a continuation: [method make]'s [param from_sentence]
@@ -158,14 +158,14 @@ static func said_in(source: String) -> Dictionary:
 ## Also where the hesitations are resolved, as the last place that still sees the markers in their text: each
 ## becomes a [constant TextNorm.HOLD_MARK] welded to the word it follows (or leads, when nothing comes before it in
 ## the passage), and its length goes on the passage's own `holds`, in the same order, for [method cut] to hand back
-## out. With [param ask] `hesitate` off they are removed. Every other comment is an authoring note and goes too. A
+## out, a bare one as long as its speaker's rest ([param ask] `bare_of`). Every other comment is an authoring note and goes too. A
 ## passage's rests are its own: a sentinel the phonemizer loses costs that passage its lengths, never every
 ## passage after it.
 static func passages(body: String, title: String, ask: Dictionary) -> Array:
 	var kept: Array = []
 	body = Manuscript.delivered_as_marks(body)
-	var on := bool(ask.get("hesitate", true))
 	var bare := float(ask.get("bare", 0.0))
+	var bare_of: Dictionary = ask.get("bare_of", {}) if ask.get("bare_of") is Dictionary else {}
 	var reader := String(ask.get("reader", Manuscript.NARRATOR))
 		# The title is read first, as a heading of its own, by the voice that opens the chapter. The frontmatter as
 		# metadata is never spoken, only the title's value. Not twice: a chapter that already opens on its title keeps
@@ -221,7 +221,8 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 				if om2 != null:
 					over = float(om2.get_string(1)) if not om2.get_string(1).is_empty() else Manuscript.OVER_BARE
 				together = Manuscript._rx(Manuscript.TOGETHER).search(String(parts[k])) != null
-			var res := resolve_marks(String(parts[k]), on, bare, defs)
+			var who := reader if name == Manuscript.NARRATOR else name
+			var res := resolve_marks(String(parts[k]), float(bare_of.get(who, bare)), defs)
 			var out := String(res["text"])
 			# A passage of nothing but hesitations: its rests would have no word to sit on.
 			if not out.replace(TextNorm.HOLD_MARK, "").strip_edges().is_empty():
@@ -241,7 +242,7 @@ static func _rested(c: Dictionary) -> void:
 	var ts: Array = c.get("tokens", [])
 	for h: Variant in c.get("holds", []):
 		var hd: Dictionary = h
-		if hd.has("hum") or float(hd.get("sec", 0.0)) <= 0.0:
+		if hd.has("hum") or hd.has("shush") or float(hd.get("sec", 0.0)) <= 0.0:
 			continue
 		var at := int(hd.get("tok", -1))
 		var before := bool(hd.get("before", false))
@@ -266,13 +267,14 @@ static func _rested(c: Dictionary) -> void:
 
 
 ## A passage's marks resolved: `{text, holds, spans, unknown}`. Every hesitation (and the tablet's action rests) becomes a
-## [constant TextNorm.HOLD_MARK] welded to the word before it (or leading the next, when nothing precedes it), with
-## its length in `holds`. Every delivery (`<!-- delivery: -->`, `<!-- inflect: -->`, and `[words]{terms}` already made
-## one by [method Manuscript.delivered_as_marks]) is a stretch in `spans` (`{id, d, closed}`, [DeliveryBank]) with
-## its slot's sentinels welded to its first word and its last ([constant TextNorm.DELIVERY_OPEN]): a closed one ends at
-## its `<!-- /delivery -->`, one with none at its paragraph's end or the next such mark. A mark naming a delivery of
-## the note's own goes into [param defs]. A term no delivery knows is in `unknown`. Every other comment goes.
-static func resolve_marks(t: String, on: bool, bare: float, defs: Dictionary = {}) -> Dictionary:
+## [constant TextNorm.HOLD_MARK] welded to the word before it (or leading the next, when nothing precedes it), with its length in
+## `holds` (a bare one [param bare] seconds; one of none is read straight through, the mark gone). Every delivery (`<!-- delivery:
+## -->`, `<!-- inflect: -->`, and `[words]{terms}` already made one by [method Manuscript.delivered_as_marks]) is a stretch in
+## `spans` (`{id, d, closed}`, [DeliveryBank]) with its slot's sentinels welded to its first word and its last ([constant
+## TextNorm.DELIVERY_OPEN]): a closed one ends at its `<!-- /delivery -->`, one with none at its paragraph's end or the next such
+## mark. A mark naming a delivery of the note's own goes into [param defs]. A term no delivery knows is in `unknown`. Every other
+## comment goes.
+static func resolve_marks(t: String, bare: float, defs: Dictionary = {}) -> Dictionary:
 	var holds: Array = []
 	var re := Manuscript._rx(Manuscript.COMMENT)
 	var hes := Manuscript._rx(Manuscript.HESITATION)
@@ -344,17 +346,18 @@ static func resolve_marks(t: String, on: bool, bare: float, defs: Dictionary = {
 			if slot >= 0 and closed.has(i):
 				(st["closing"] as Array).append(slot)
 			continue
-				# The tablet's hand is not a hesitation: its rest is the time a tap or typed address takes, so it stays when the
-				# Hesitate box is off
+				# The tablet's hand is not a hesitation: its rest is the time a tap or typed address takes, whatever a voice's
+				# hesitations are
 		var secs := Manuscript.hold_of(c)
 		if secs < 0.0:
-			if not on:
-				continue
 			var hm := hes.search(c)
 			if hm == null:
 				continue             # an authoring note
 			var v := hm.get_string(1) if not hm.get_string(1).is_empty() else hm.get_string(2)
 			secs = clampf(float(v), 0.0, 30.0) if not v.is_empty() else bare
+			# (no rest: read straight through, the mark gone as an authoring note goes)
+			if secs <= 0.0:
+				continue
 				# Welded, never left standing: a sentinel alone between two spaces is a token of its own, and a non-word token
 				# confuses the sentence splitter. Trailing whitespace is stepped over so it lands after the previous word.
 		var o := String(st["out"])
@@ -521,6 +524,10 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 			if Splice.HUM_SECONDS.has(hum_key):
 				rests.append({"tok": start, "sec": 0.0, "before": false,
 					"hum": float(Splice.HUM_SECONDS[hum_key])})
+			# ...and so is a shush - see Splice.SHUSH_SECONDS
+			elif Splice.SHUSH_SECONDS.has(hum_key):
+				rests.append({"tok": start, "sec": 0.0, "before": false,
+					"shush": float(Splice.SHUSH_SECONDS[hum_key])})
 						# ghost's dictionary returns stress 0 for every phone of most monosyllables, so no stress mark was
 						# emitted and the model heard a flat reading. Promote the nucleus, but only for content words: eSpeak
 						# leaves function words unstressed. Phrasing already made that distinction; w.stressed carries it.

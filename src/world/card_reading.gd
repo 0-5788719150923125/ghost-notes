@@ -48,9 +48,9 @@ const ACT_MARK := "<!--\\s*act\\s*:\\s*([\\w-]+)\\s*-->"
 ## A chapter of the video, named by the reader where its words begin one: group 1 its name.
 const CHAPTER_MARK := "<!--\\s*chapter\\s*:\\s*([\\s\\S]*?)\\s*-->"
 ## A silence, written where the reader stops talking and the work goes on: group 1 its seconds. It is a rest as a table's move is,
-## never a hesitation, so it stays with the Hesitate box off and is as long as it says up to QUIET_MOST; a passage's words may end
-## on one, and it is still its beat's ([method BeatsPart.place], an action's `tail`). An act cued inside one begins as much
-## into it as is written before its mark.
+## never a hesitation, so it stays whatever a voice's Hesitations and is as long as it says up to QUIET_MOST; a passage's words
+## may end on one, and it is still its beat's ([method BeatsPart.place], an action's `tail`). An act cued inside one begins as
+## much into it as is written before its mark.
 const QUIET_MARK := Manuscript.QUIET
 const QUIET_MOST := Manuscript.QUIET_MOST
 ## An episode opens talking ([method opens_talking]): how many words come before any silence, what is only a breath (seconds), and

@@ -156,6 +156,7 @@ var _made_on: Dictionary = {}
 ## The session's end: the show no longer held for a sound, every sound stopped, nothing left making on a worker.
 func release() -> void:
 	VoiceLift.let_go()
+	_seen_now = false
 	if _waiting:
 		_waiting = false
 		format.feed.wait_for(WAIT_FOR, false)
@@ -171,6 +172,11 @@ func _exit_tree() -> void:
 
 ## (what is made on a worker for it let go as it goes, never waited for: each writes only into its own box, [Workers])
 func _settle_tasks() -> void:
+	# (what they would have brought is wanted again: a dropped clearing worked out anew, an act that goes on made out again)
+	if _clear_task >= 0:
+		_clear_v = -1
+	if _make_task >= 0:
+		_horizon = {}
 	for task: Variant in [_make_task, _clear_task]:
 		if int(task) >= 0:
 			Workers.release(int(task))
@@ -319,7 +325,12 @@ func eye_moved() -> void:
 	moved()
 
 
+## How far ahead of the show (s) an act's sound holds it as it plays, and as it begins: where playback begins (a play, a jump)
+## every sound within START_AHEAD is waited for there, so a show waits to start rather than stop a few seconds in. A start
+## held past START_MOST (s) lets go and waits as it plays.
 const WAIT_AHEAD := 0.3
+const START_AHEAD := ContactSounds.AHEAD
+const START_MOST := 60.0
 ## Who the show's clock is held for ([method ShowFeed.wait_for]).
 const WAIT_FOR := "the studio's sounds"
 var _source := ""
@@ -363,6 +374,11 @@ var _sounds := ContactSounds.new()
 var _waiting := false                   # the show held for an act's sound
 var _held_since := 0                    # ...since when (ms), and for what: said in the log as it lets go
 var _held_for := ""
+var _held_first := ""
+var _starting := true                   # playback has just begun here: held for START_AHEAD ([method hold_for_sounds])
+var _start_since := 0                   # ...since when (ms)
+var _seen_now := false                  # ...a show time seen at all
+var _last_now := 0.0
 
 # --- the document and the acts ----------------------------------------------------------------
 
@@ -525,10 +541,25 @@ func planned() -> void:
 ## few at a time, and quickly): it waits rather than play what an export would hear and the live show would not. A sound that
 ## cannot be made holds nothing.
 func hold_for_sounds() -> void:
+	# (playback begun here - the first frame, or the show time gone back or jumped: held for what it is about to play)
+	if not _seen_now or _now < _last_now - 0.001 or _now > _last_now + ContactSounds.RESET:
+		_starting = true
+		_start_since = Time.get_ticks_msec()
+	_seen_now = true
+	_last_now = _now
+	if _starting and Time.get_ticks_msec() - _start_since > START_MOST * 1000.0:
+		_starting = false
+	var ahead := START_AHEAD if _starting else WAIT_AHEAD
 	var want := false
 	var why := ""
+	# (as it begins: the acts read but not placed yet are waited for too)
+	if _starting and _t0.size() < _act_i.size():
+		want = true
+		why = "the acts placed"
 	for i in _t0.size():
-		if _t0[i] == INF or _now < _t0[i] - WAIT_AHEAD or _now > _t1[i]:
+		if want:
+			break
+		if _t0[i] == INF or _now < _t0[i] - ahead or _now > _t1[i]:
 			continue
 		if i >= _made.size() or _made[i] == null \
 			or (_act_open[i] == 1 and _now - _t0[i] > _secs[i] - 1.0):
@@ -543,23 +574,28 @@ func hold_for_sounds() -> void:
 		var st: PackedFloat32Array = _starts[i] if _starts[i] != null else PackedFloat32Array()
 		for j in ks.size():
 			var w0 := _t0[i] + st[j]
-			if w0 <= _now + WAIT_AHEAD and w0 + _sounds.length_of(ks[j]) >= _now and not _sounds.heard(ks[j]):
+			if w0 <= _now + ahead and w0 + _sounds.length_of(ks[j]) >= _now and not _sounds.heard(ks[j]):
 				want = true
-				why = "act %d's sound, window %d (%s)" % [i + 1, j + 1, "being made" if _sounds.making(ks[j]) else "read"]
+				var state := "being made" if _sounds.making(ks[j]) \
+					else ("being read" if _sounds.ready_for(ks[j]) else "waiting to be made")
+				why = "act %d's sound, window %d (%s)" % [i + 1, j + 1, state]
 				break
 		if want:
 			break
+	if not want:
+		_starting = false
 	if want and not _waiting:
 		_held_since = Time.get_ticks_msec()
+		_held_first = why
 	if want:
 		_held_for = why
 	if want != _waiting:
 		_waiting = want
 		format.feed.wait_for(WAIT_FOR, want)
-		# (how long the show stood still for the hands, and for what, said once it goes on)
+		# (how long the show stood still for the hands, where, and for what, said once it goes on)
 		if not want:
-			print("ghost: the hands held the show %.1f s, last for %s" % [(Time.get_ticks_msec() - _held_since) / 1000.0,
-				_held_for])
+			print("ghost: the hands held the show %.1f s at %s, first for %s, last for %s" % [
+				(Time.get_ticks_msec() - _held_since) / 1000.0, Clock.text(_now), _held_first, _held_for])
 
 
 ## Every act's windows laid where they sound: from where it begins, none past where it ends.
@@ -637,8 +673,12 @@ func _clear_again() -> void:
 	var of_act := {}
 	for sp: Variant in spans:
 		_clear_sigs[String(sp["sig"])] = true
+		# (an act's sound follows what it holds as it is handed on within its stretch: made again where any act there is)
+		var ids := PackedStringArray()
 		for i: Variant in sp["is"]:
-			of_act[int(i)] = String(sp["sig"])
+			ids.append(str(int(_made_id.get(int(i), 0))))
+		for i: Variant in sp["is"]:
+			of_act[int(i)] = String(sp["sig"]) + "|" + ",".join(ids)
 		if not have.has(String(sp["sig"])):
 			wanted.append(sp)
 	_clear = _clear.filter(func(c: Dictionary) -> bool: return _clear_sigs.has(String(c["sig"])))
@@ -1210,11 +1250,13 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 
 
 ## What the head sees of the set from the chair, each of [param rows] (the head part's `sights`: a role's make, `{of}`, or a place
-## [param geo] measured, `{at}`) as [method HeadMarks.look_of] takes it: `{eyes, things: {name: {lo, hi, far}}}` - where the eyes
-## rest (the listener frame, [constant HeadPlan.HOME]) and each thing's leftmost and lowest way and its rightmost and highest
-## (degrees round from facing the camera, positive right, and up) and how far off it is (m), counting only what is ahead (within
-## [constant HeadPlan.LOOK_ROUND]: what is behind is never looked at). A thing with nothing ahead is left out. A make is seen by
-## its drawn parts' boxes, never its triangles (what a worker may read of a mesh).
+## [param geo] measured, `{at}`) as [method HeadMarks.look_of] takes it: `{eyes, things: {name: {lo, hi, far, pts}}}` - where the
+## eyes rest (the listener frame, [constant HeadPlan.HOME]) and each thing's leftmost and lowest way and its rightmost and highest
+## (degrees round from facing the camera, positive right, and up), how far off it is (m), and WHERE IT IS: `pts`, ways to points
+## on it (`(aside, up, far)`) - its parts' middles, a strand's points along its line (a string of lights hung round a window is
+## where its line runs, never the window's middle) and every light it throws - counting only what is ahead (within [constant
+## HeadPlan.LOOK_ROUND]: what is behind is never looked at). A thing with nothing ahead is left out. A make is seen by its parts
+## as written and its drawn boxes, never its triangles (what a worker may read of a mesh).
 static func sights_of(rigs: Dictionary, geo: Dictionary, rows: Dictionary) -> Dictionary:
 	var lis: Transform3D = geo.get("listener", Transform3D())
 	var inv := lis.affine_inverse()
@@ -1223,8 +1265,10 @@ static func sights_of(rigs: Dictionary, geo: Dictionary, rows: Dictionary) -> Di
 	for name: Variant in rows:
 		var row: Dictionary = rows[name] if rows[name] is Dictionary else {}
 		var pts := PackedVector3Array()
+		var on := PackedVector3Array()   # points on the thing itself
 		if row.has("at") and geo.get(String(row["at"])) is Vector3:
 			pts.append(geo[String(row["at"])] as Vector3)
+			on.append(geo[String(row["at"])] as Vector3)
 		elif rigs.get(String(row.get("of", ""))) is PropRig:
 			var rig: PropRig = rigs[String(row["of"])]
 			if rig.node != null:
@@ -1235,23 +1279,66 @@ static func sights_of(rigs: Dictionary, geo: Dictionary, rows: Dictionary) -> Di
 					var b := (vi as VisualInstance3D).get_aabb()
 					for c in 8:
 						pts.append(xf * b.get_endpoint(c))
+				on = points_on(rig)
 		var lo := Vector2(INF, INF)
 		var hi := Vector2(-INF, -INF)
 		var far := 0.0
 		var n := 0
 		for pt in pts:
-			var q := inv * pt - eyes
-			var aside := rad_to_deg(atan2(q.x, -q.z))
-			if absf(aside) > HeadPlan.LOOK_ROUND:
+			var w := _way_to(inv * pt - eyes)
+			if absf(w.x) > HeadPlan.LOOK_ROUND:
 				continue
-			var up := rad_to_deg(atan2(q.y, Vector2(q.x, q.z).length()))
-			lo = Vector2(minf(lo.x, aside), minf(lo.y, up))
-			hi = Vector2(maxf(hi.x, aside), maxf(hi.y, up))
-			far += q.length()
+			lo = Vector2(minf(lo.x, w.x), minf(lo.y, w.y))
+			hi = Vector2(maxf(hi.x, w.x), maxf(hi.y, w.y))
+			far += w.z
 			n += 1
+		var ways := PackedVector3Array()
+		for pt in on:
+			var w := _way_to(inv * pt - eyes)
+			if absf(w.x) <= HeadPlan.LOOK_ROUND:
+				ways.append(w)
 		if n > 0:
-			things[String(name)] = {"lo": lo, "hi": hi, "far": far / float(n)}
+			things[String(name)] = {"lo": lo, "hi": hi, "far": far / float(n), "pts": ways}
 	return {"eyes": eyes, "things": things}
+
+
+## The way to [param q] (listener frame, from the eyes): `(aside, up, far)` - degrees round from facing the camera (positive
+## right), degrees up, and meters.
+static func _way_to(q: Vector3) -> Vector3:
+	return Vector3(rad_to_deg(atan2(q.x, -q.z)), rad_to_deg(atan2(q.y, Vector2(q.x, q.z).length())), q.length())
+
+
+## How many points along a strand's line [method points_on] takes at most.
+const ON_STRAND := 24
+
+
+## Points on [param rig]'s thing itself, in the frame its node stands in: each part's middle as it is placed, a strand's points
+## along its line in its place of that ([method Props.strand_line]: a hung one's exactly, one laid down near enough), and every
+## light it throws. What the eyes are turned to, so a look lands on the thing, never in a hollow its box closes round.
+static func points_on(rig: PropRig) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var root := rig.node
+	for s: Variant in (rig.built.get("solids", []) as Array):
+		var solid: Dictionary = s
+		var holder: Node = solid.get("holder")
+		var xf := root.transform * (chain(holder, root) if holder != null else Transform3D.IDENTITY) \
+			* (solid.get("xform", Transform3D.IDENTITY) as Transform3D)
+		var part: PropPart = solid.get("part")
+		if part != null and String(part.shape) == "strand":
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 1
+			var line := Props.strand_line(part, rng)
+			var step := maxi(1, ceili(float(line.size()) / float(ON_STRAND)))
+			for i in range(0, line.size(), step):
+				out.append(xf * line[i])
+			if not line.is_empty():
+				out.append(xf * line[line.size() - 1])
+			continue
+		out.append(xf * (solid.get("box", AABB()) as AABB).get_center())
+	for l: Light3D in rig.lights():
+		if l != null:
+			out.append(root.transform * chain(l, root).origin)
+	return out
 
 
 ## A ball's measures ([param row]'s rig `rig`, its part `part`): its radius, middle, how long its fur is and how far out it

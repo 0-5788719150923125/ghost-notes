@@ -1,26 +1,36 @@
 # A defaults snapshot (src/core/defaults.gd): what a note naming it holds where it says nothing. Never edited.
 blocks:
+  agents:
+    designer:
+      agent: claude
+      effort: ""
+      model: ""
+    painter:
+      agent: codex
+      effort: ""
+      model: ""
+    rigger:
+      agent: claude
+      effort: ""
+      model: ""
+    sound_designer:
+      agent: claude
+      effort: ""
+      model: ""
+    writer:
+      agent: claude
+      effort: ""
+      model: ""
   environment:
     elements: []
   illustrations:
-    painter: codex
-    painter_effort: ""
-    painter_model: ""
     self_reference:
       image: true
       sketch: true
   table:
-    painter: codex
-    painter_effort: ""
-    painter_model: ""
     seed: 1
     show: ""
-    writer: claude
-    writer_effort: ""
-    writer_model: ""
   voice:
-    hesitate: 1.5
-    hesitate_on: true
     turn: 1.0
     voices:
       *:
@@ -33,6 +43,7 @@ blocks:
         echo: 0.0
         effort: 0.35
         formant: {}
+        hesitate: 0.4
         ink: ""
         lean: 0.0
         near: 0.0

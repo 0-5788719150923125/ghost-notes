@@ -32,11 +32,14 @@ static func publish_block(holder: Object, key: String, block: Dictionary) -> voi
 	_count(holder)
 
 
-## How many times [param holder]'s document has changed; -1 for a holder that does not count (a format then works it out each
-## time).
+## [param holder]'s document as it stands, as a stamp: its holder and how many times its document has changed, so another holder
+## (a reading restarted hands the show new subtitles, counting from 0 again) never reads as the same; -1 for a holder that does
+## not count (a format then works it out each time).
 static func version(holder: Object) -> int:
 	var v: Variant = holder.get("doc_version") if holder != null and is_instance_valid(holder) else null
-	return int(v) if v is int else -1
+	if not (v is int):
+		return -1
+	return ((hash(holder.get_instance_id()) & 0xFFFFFFFF) << 31) | (int(v) & 0x7FFFFFFF)
 
 
 static func _count(holder: Object) -> void:

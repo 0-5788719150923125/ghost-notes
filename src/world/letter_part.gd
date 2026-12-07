@@ -133,9 +133,8 @@ const CATCH_SPRING := 0.5
 const LET_GO := 30.0
 const LET_GO_EASE := 2.0
 const LET_GO_LEAD := 3.0
-## A bare hesitation's length (seconds), for that guess: the Voice card's Hesitate row as it comes ([ReadingCast]'s
-## default; named there, the format would pull the reading's autoloads into every test that builds it).
-const HESITATE := 1.5
+## A bare hesitation's length (seconds), for that guess: a voice's Hesitations as it comes.
+const HESITATE := Delivery.HESITATE_DEFAULT
 
 var _spans: Array = []         # the letter's thoughts, stills, points at the lens and pictures, as it parses them
 ## Each still's first word, and the first word of the line written next ([method _still_window]).

@@ -48,9 +48,11 @@ static func chunk(pcm: PackedFloat32Array, holds: Array, spans: Array, ratio: fl
 	for h: Variant in holds:
 		var k := int((h as Dictionary)["tok"])
 		var cur: Variant = by_index.get(k)
-		if (h as Dictionary).has("hum"):
+		if (h as Dictionary).has("hum") or (h as Dictionary).has("shush"):
 			if cur != null:
-				var hc := hum_cut(pcm, float(cur["t0"]), float(cur["t1"]), float(h["hum"]), ratio, sr)
+				var hc := hum_cut(pcm, float(cur["t0"]), float(cur["t1"]), float(h["hum"]), ratio, sr) \
+					if (h as Dictionary).has("hum") else \
+					shush_cut(pcm, float(cur["t0"]), float(cur["t1"]), float(h["shush"]), ratio, sr)
 				if not hc.is_empty():
 					cuts.append(hc)
 			continue
@@ -185,6 +187,119 @@ const HUM_JITTER := 0.02
 const HUM_SHIMMER := 0.15
 const HUM_SETTLE := 0.6
 const HUM_SETTLE_BY := 0.35
+
+## Shushes are held too: "Shh." is a hiss of half a second or more, but the voice makes about 0.1 s of /ʃ/ and lays a low
+## voiced murmur after it, longer the more /ʃ/s it is asked for. So the hiss it made is lengthened after the fact from grains
+## of its own noise, and the murmur cut ([method shush_cut]). Target length in seconds, per spelling.
+const SHUSH_SECONDS := {"sh": 0.4, "shh": 0.6, "shhh": 0.8, "shhhh": 0.95}
+## What is hiss: a 20 ms frame crossing zero this many times a second or more (/ʃ/ crosses 3000-6000; a murmur a few hundred).
+const SHUSH_CROSSINGS := 2500.0
+## The hiss's grains (s): each this long, laid this far apart, drawn from anywhere in the hiss the voice made.
+const SHUSH_GRAIN := 0.03
+const SHUSH_HOP := 0.01
+## Where along the held hiss (0..1) it begins to fade, and how much its loudness wanders (a share): a breath, never a hiss of
+## steady noise.
+const SHUSH_FADE_FROM := 0.6
+const SHUSH_WANDER := 0.08
+## The least hiss the voice must have made to hold (s).
+const SHUSH_LEAST := 0.03
+
+
+## The cut that holds one shush for [param target] seconds - `{t, at, add, fill, resume}`, or empty where the word holds no
+## hiss to draw from: the take kept to the middle of the hiss the voice made, then a fill of grains of that hiss (each a Hann
+## window [constant SHUSH_GRAIN] long, from a seeded place in it, laid [constant SHUSH_HOP] apart and summed by power, as noise
+## adds) fading over its last part, and the take resumed where the murmur after it has gone quiet. The fill fades in from the
+## take's own samples at the cut, so the splice makes no step.
+static func shush_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: float, ratio: float, sample_rate: int) -> Dictionary:
+	var sr := float(sample_rate)
+	var a := int(t0 / ratio * sr)
+	var b := mini(int(t1 / ratio * sr), pcm.size())
+	var win := int(0.02 * sr)
+	var hop := int(0.01 * sr)
+	if b - a < win:
+		return {}
+	# the hiss: the longest run of frames that cross zero often enough and are heard
+	var peak := 0.0
+	for i in range(a, b):
+		peak = maxf(peak, absf(pcm[i]))
+	var run0 := -1
+	var best0 := -1
+	var best1 := -1
+	var f := a
+	while f + win <= b:
+		var cross := 0
+		var e := 0.0
+		for k in range(1, win):
+			if (pcm[f + k] >= 0.0) != (pcm[f + k - 1] >= 0.0):
+				cross += 1
+			e += pcm[f + k] * pcm[f + k]
+		var hiss := float(cross) / (float(win) / sr) >= SHUSH_CROSSINGS and sqrt(e / float(win)) > 0.02 * peak
+		if hiss and run0 < 0:
+			run0 = f
+		if run0 >= 0 and (not hiss or f + hop + win > b):
+			var run1 := f + win if hiss else f - hop + win
+			if run1 - run0 > best1 - best0:
+				best0 = run0
+				best1 = run1
+			run0 = -1
+		f += hop
+	var grain := int(SHUSH_GRAIN * sr)
+	if best0 < 0 or float(best1 - best0) / sr < SHUSH_LEAST or best1 - best0 <= grain:
+		return {}
+	var c := (best0 + best1) / 2
+	var level := 0.0
+	for i in range(best0, best1):
+		level += pcm[i] * pcm[i]
+	level = sqrt(level / float(best1 - best0))
+	# where the take resumes: past the murmur, the first 5 ms quieter than a tenth of the hiss
+	var hop5 := int(0.005 * sr)
+	var limit := mini(b + int(0.3 * sr), pcm.size())
+	var e_at := limit
+	var s := best1
+	while s + hop5 <= limit:
+		var en := 0.0
+		for k in hop5:
+			en += pcm[s + k] * pcm[s + k]
+		if sqrt(en / float(hop5)) < 0.1 * level:
+			e_at = s
+			break
+		s += hop5
+	var length := int(target * sr) - (c - a)
+	if length <= grain:
+		return {}
+	var half := grain / 2
+	var acc := PackedFloat32Array()
+	acc.resize(length)
+	var wsq := PackedFloat32Array()
+	wsq.resize(length)
+	var step := int(SHUSH_HOP * sr)
+	var g := 0
+	var wander := 0.0
+	var o := 0
+	while o < length + half:
+		var u := float(o) / float(length)
+		if g > 0:
+			wander = clampf(wander * 0.8 + (float(posmod(hash([g, c, "shush"]), 1000)) / 500.0 - 1.0) * 0.4, -1.0, 1.0)
+		var env := (0.5 + 0.5 * cos(PI * smoothstep(SHUSH_FADE_FROM, 1.0, u))) * (1.0 + SHUSH_WANDER * wander)
+		# (each grain from anywhere in the hiss, a grain clear of its ends)
+		var m := best0 + half + posmod(hash([g, c, "at"]), maxi(1, best1 - best0 - grain))
+		for d in range(-half + 1, half):
+			var q := o + d
+			if q < 0 or q >= length:
+				continue
+			var w := 0.5 + 0.5 * cos(PI * float(d) / float(half))
+			acc[q] += w * env * pcm[m + d]
+			wsq[q] += w * w
+		o += step
+		g += 1
+	for q in length:
+		acc[q] = acc[q] / sqrt(maxf(wsq[q], 1.0))
+	# (the take's own hiss faded into the fill over its first half grain: the splice makes no step)
+	for q in mini(half, length):
+		var k := smoothstep(0.0, float(half), float(q))
+		acc[q] = lerpf(pcm[c + q] if c + q < pcm.size() else 0.0, acc[q], k)
+	return {"t": float(c) / sr * ratio, "at": c, "add": float(length - (e_at - c)) / sr, "fill": acc, "resume": e_at}
+
 
 ## The cut that lengthens one hum to [param target] seconds: `{t, at, add, fill}`, or empty when it is
 ## already long enough or has no steady voiced stretch to hold.

@@ -3,8 +3,8 @@ class_name ReadingCast
 
 ## ReadingCast - the voices a reading is read in, a part of [ReadingPanel]: one per speaker the script cues
 ## ([method refresh]), each a whole settings page (the voice, the reader within it, the tone, the pace and
-## pauses, the delivery dials, the room, the ink) - and the rows that edit the one on screen, with the Turn and
-## Hesitate rows that belong to no one voice. On the Voice card the voice on screen is its model, Test, who reads
+## pauses and hesitations, the delivery dials, the room, the ink) - and the rows that edit the one on screen, with the Turn
+## and Level rows that belong to no one voice. On the Voice card the voice on screen is its model, Test, who reads
 ## and its ink; everything else of its sound is in its Lab ([ReaderBrowser]), whose rows this builds and reads.
 ## Its block is the document's `voice:` ([method capture], [method apply]): the Voice card's.
 ##
@@ -51,27 +51,20 @@ var panel: ReadingPanel
 # chapter in the wrong voice.
 #
 # Hesitations. `<!-- hesitation -->` anywhere in the text, mid-sentence included, is a longer rest at that point;
-# `<!-- hesitation: 2.5 -->` names its own length in seconds. The Hesitate row sets the length of a bare one and
-# switches them all. The rest is spliced into the take where the host reports the gap after a word, so it lands
-# between two words and never inside one (see [method Splice.chunk]).
-const HESITATE_DEFAULT := 1.5
-const HESITATE_MAX := 6.0
+# `<!-- hesitation: 2.5 -->` names its own length in seconds. Each voice's Hesitation (in its Lab, under Pause) is how
+# long a bare one rests when it speaks: 0 reads straight through them. The rest is spliced into the take where the host
+# reports the gap after a word, so it lands between two words and never inside one (see [method Splice.chunk]).
 ## The reading's Level, least and most (dB).
 const LEVEL_LEAST := -18.0
 const LEVEL_MOST := 18.0
 ## The rows above the tabs, which belong to no one voice: the extra rest at a handover (the silence between two voices, spliced in
-## as the chunks are joined, so it takes effect at the next one), the reading's level (one take carries every voice, played louder
-## or softer as it is heard) and the hesitations (a `<!-- hesitation -->` belongs to a moment in the text: the toggle switches
-## every marker, the length is a bare one's).
+## as the chunks are joined, so it takes effect at the next one) and the reading's level (one take carries every voice, played
+## louder or softer as it is heard).
 const CAST_ROWS := {
 	"turn": {"type": "times", "label": "Turn", "min": 0.0, "max": Delivery.MAX_TURN_SCALE,
 		"blurb": "EXTRA rest when the script CHANGES SPEAKER, on top of the ordinary rest between sentences. 1 is a little over half a second - enough to hear one reader stop and another begin; 0 hands over on the same beat as any other sentence, which reads as one person changing their mind rather than as two people. The whole rest is capped at four seconds however far this is pushed. It applies to every tab, because the pause belongs to the boundary and not to either voice, and it takes effect at the next handover - nothing has to be generated again."},
 	"level": {"type": "level", "label": "Level", "min": LEVEL_LEAST, "max": LEVEL_MOST,
 		"blurb": "How loud the reading is, in decibels, against everything that plays beside it - the show's own sounds, a room, a song. 0 is as it was made; +6 about twice as loud, -6 about half. It is heard at once and in the export, and nothing is made again. Presence is distance, not loudness: this is the loudness."},
-	"hesitate_on": {"type": "toggle", "label": "Hesitate", "default": true,
-		"blurb": "Honor the script's <!-- hesitation --> markers: a longer rest at exactly that point, mid-sentence or between paragraphs, for dramatic effect. Off reads straight through them as if they were not there."},
-	"hesitate": {"type": "seconds", "label": "Hesitation", "min": 0.2, "max": HESITATE_MAX, "default": HESITATE_DEFAULT,
-		"blurb": "How long a bare <!-- hesitation --> rests, in seconds, on top of whatever pause the text already has there. A marker that names its own length - <!-- hesitation: 2.5 --> - keeps it whatever this says. Takes effect from the next chunk; nothing already made is regenerated, because the rest's length is spliced in rather than asked of the voice."},
 }
 ## The voice's own rows, in the Lab, each a key of a tab's settings (its default [constant ReadingPanel.SLOT_DEFAULTS]'s): the
 ## tone, the pace and the delivery dials, the pauses, the room, and how it sings. `heard` says how a change reaches the reading:
@@ -99,6 +92,9 @@ const SLOT_ROWS := {
 	"pause_paragraph": {"type": "times", "label": "Paragraphs", "min": 0.0, "max": Delivery.MAX_PAUSE_SCALE, "heard": "again",
 		"voice": true,
 		"blurb": "How long to rest at the end of a paragraph, where the text leaves a blank line. It scales the WHOLE rest, the model's own included, so the rest keeps its share of the reading at every setting. 1 is the natural rest; 0 runs straight through; 10 is five times natural. Takes effect from the next chunk; already-generated audio keeps its pauses."},
+	"hesitate": {"type": "seconds", "label": "Hesitations", "max": Delivery.MAX_HESITATE, "heard": "again",
+		"voice": true,
+		"blurb": "How long this voice rests at a bare <!-- hesitation --> in the script, in seconds, on top of whatever pause the text already has there: 0 reads straight through them. A marker that names its own length - <!-- hesitation: 2.5 --> - keeps it whatever this says, and a delivery may draw it longer or shorter. Takes effect from the next chunk; nothing already made is regenerated, because the rest is spliced in rather than asked of the voice."},
 	"echo": {"type": "fraction", "label": "Echo", "heard": "live", "section": "Space",
 		"blurb": "The room the voice is in. Low settings are a small close room - the repeat is short enough to fuse with the voice rather than be heard as a separate sound. It opens out into a distinct slapback with a long tail as you raise it, so this changes the SIZE of the space, not just how loud it is."},
 	"room": {"type": "fraction", "label": "Room", "heard": "live",
@@ -131,7 +127,10 @@ const INK_ROWS := {
 var voice_pick: OptionButton
 var _test: Button
 ## The rows above the tabs ([constant CAST_ROWS]) of a new cast.
-const CAST_DEFAULTS := {"turn": 1.0, "level": 0.0, "hesitate": HESITATE_DEFAULT, "hesitate_on": true}
+const CAST_DEFAULTS := {"turn": 1.0, "level": 0.0}
+## The Hesitate rows a voice block kept for every voice before each voice had its own, as a new cast held them: a block that
+## says otherwise gives its voices that rest ([method apply]).
+const WAS_HESITATE := {"hesitate": 1.5, "hesitate_on": true}
 ## The rows above the tabs, as the voice block keeps them.
 var _cast := CAST_DEFAULTS.duplicate()
 var _cast_form: SchemaForm
@@ -203,11 +202,6 @@ func build_cast(box: VBoxContainer) -> void:
 		_cast[k] = v
 		panel.touch())
 	box.add_child(_cast_form)
-		# Shown where the script can carry the mark, by its Script card's mode (never its settings section: a table's is
-		# "cards", which offers nothing): a panel whose palette has no hesitation mark keeps the values in the voice
-		# block and shows no row.
-	for k: Variant in ["hesitate_on", "hesitate"]:
-		_cast_form.show_row(k, ScriptMarks.for_mode(panel.script_mode()).has("hesitation"))
 
 		# The tabs: one per name the script cues, derived rather than managed (see the note on the speaker cues above).
 		# Everything below this row belongs to the selected tab; the Play button beside the voice picker does not, it
@@ -337,6 +331,10 @@ func _build_sound(box: VBoxContainer) -> void:
 	_slot_form(box, rows)
 	for k: Variant in ["pace", "double"]:
 		_show_slot_row(k, false)
+		# Shown where the script can carry the mark, by its Script card's mode (never its settings section: a table's is
+		# "cards", which offers nothing): a panel whose palette has no hesitation mark keeps the value on the voice and
+		# shows no row.
+	_show_slot_row("hesitate", ScriptMarks.for_mode(panel.script_mode()).has("hesitation"))
 		# Debounced: each change throws away work in flight.
 	_repace_timer = Timer.new()
 	_repace_timer.wait_time = 0.3
@@ -580,8 +578,7 @@ func deliveries_changed() -> void:
 ## is on screen is not the document's.
 func capture() -> Dictionary:
 	capture_slot()
-	var out := {"turn": float(_cast["turn"]), "voices": cast_dict(),
-		"hesitate": float(_cast["hesitate"]), "hesitate_on": bool(_cast["hesitate_on"])}
+	var out := {"turn": float(_cast["turn"]), "voices": cast_dict()}
 	if absf(float(_cast["level"])) > 0.001:
 		out["level"] = float(_cast["level"])
 	if not deliveries.is_empty():
@@ -611,6 +608,7 @@ func apply(cfg: Dictionary) -> void:
 		else _cast_from_rows(rows if rows is Array else [], panel._cast_text())
 	if cast.is_empty():
 		return
+	_hesitate_each(cast, rows if rows is Dictionary else {}, cfg)
 	for k: Variant in cast:
 		cast[k] = _resolved(cast[k] as Dictionary)
 		# The reader is the first voice listed, whatever its name. A voice named for the reader's cue
@@ -623,8 +621,7 @@ func apply(cfg: Dictionary) -> void:
 	_borrowed = {}
 	_names = PackedStringArray()
 	_slots = []
-	_take_cast(cfg.get("turn", _cast["turn"]), cfg.get("level", 0.0), cfg.get("hesitate", _cast["hesitate"]),
-		cfg.get("hesitate_on", _cast["hesitate_on"]))
+	_take_cast(cfg.get("turn", _cast["turn"]), cfg.get("level", 0.0))
 	refresh(panel._cast_text())
 		# The room, once, exactly as [method _load_persisted] does it: the chain is stateful and a tab switch alone does
 		# not re-dial it.
@@ -634,8 +631,8 @@ func apply(cfg: Dictionary) -> void:
 	panel.touch()
 
 
-## The cast's own state, written to [Settings] beside the draft: every voice, the Turn and Hesitate
-## rows, and which voice is on screen.
+## The cast's own state, written to [Settings] beside the draft: every voice, the Turn and Level rows, and which voice is on
+## screen.
 func persist() -> void:
 		# The controls are the truth for the tab on screen; capture before writing, or the tab being edited saves
 		# what it held when last switched away from.
@@ -646,8 +643,6 @@ func persist() -> void:
 		# A new key, not "tab" (an int index): Settings' no-op guard compares the stored value with the new one, and
 		# an int against a String is a script error.
 	Settings.write(panel.section(), "tab_name", tab_name())
-	Settings.write(panel.section(), "hesitate", float(_cast["hesitate"]))
-	Settings.write(panel.section(), "hesitate_on", bool(_cast["hesitate_on"]))
 
 
 ## ...and read back: the rows, the cast (from an older build's numbered tabs, or its single voice,
@@ -659,7 +654,7 @@ func persist() -> void:
 ## from the Dex. What is stored here is the memory of a panel opened on no note (the command line, a test).
 func load_stored() -> void:
 	if not panel.note_path.is_empty():
-		_take_cast(1.0, _cast["level"], HESITATE_DEFAULT, true)
+		_take_cast(1.0, _cast["level"])
 		_stash = {Manuscript.NARRATOR: _merge({})}
 		_order = PackedStringArray(_stash.keys())
 		_borrowed = {}
@@ -667,8 +662,7 @@ func load_stored() -> void:
 		_slots = []
 		refresh("", "")
 		return
-	_take_cast(Settings.read(panel.section(), "turn", 1.0), Settings.read(panel.section(), "level", 0.0),
-		Settings.read(panel.section(), "hesitate", HESITATE_DEFAULT), Settings.read(panel.section(), "hesitate_on", true))
+	_take_cast(Settings.read(panel.section(), "turn", 1.0), Settings.read(panel.section(), "level", 0.0))
 	var cast: Variant = Settings.read(panel.section(), "cast", {})
 	if cast is Dictionary and not (cast as Dictionary).is_empty():
 		_stash = _merge_cast(cast as Dictionary)
@@ -699,11 +693,24 @@ func load_stored() -> void:
 
 
 ## The rows above the tabs ([constant CAST_ROWS]) as a block or the stored panel has them, each held to its range, and shown.
-func _take_cast(turn: Variant, level: Variant, hesitate: Variant, hesitate_on: Variant) -> void:
-	_cast = {"turn": clampf(float(turn), 0.0, Delivery.MAX_TURN_SCALE), "level": clampf(float(level), LEVEL_LEAST, LEVEL_MOST),
-		"hesitate": clampf(float(hesitate), 0.2, HESITATE_MAX), "hesitate_on": bool(hesitate_on)}
+func _take_cast(turn: Variant, level: Variant) -> void:
+	_cast = {"turn": clampf(float(turn), 0.0, Delivery.MAX_TURN_SCALE), "level": clampf(float(level), LEVEL_LEAST, LEVEL_MOST)}
 	if _cast_form != null:
 		_cast_form.refresh()
+
+
+## The voices of [param cast] that keep no Hesitation of their own in the block's [param rows] given the rest its old rows said
+## for every voice ([param cfg]'s `hesitate` and `hesitate_on`), where they said other than a new cast held ([constant
+## WAS_HESITATE]): off, none; else its length. Written on each voice from then on, the old rows gone.
+static func _hesitate_each(cast: Dictionary, rows: Dictionary, cfg: Dictionary) -> void:
+	var on := bool(cfg.get("hesitate_on", WAS_HESITATE["hesitate_on"]))
+	var secs := float(cfg.get("hesitate", WAS_HESITATE["hesitate"])) if cfg.get("hesitate") is float \
+		or cfg.get("hesitate") is int else float(WAS_HESITATE["hesitate"])
+	if on and is_equal_approx(secs, float(WAS_HESITATE["hesitate"])):
+		return
+	for k: Variant in cast:
+		if not (rows.get(k) is Dictionary and (rows[k] as Dictionary).has("hesitate")):
+			(cast[k] as Dictionary)["hesitate"] = clampf(secs, 0.0, Delivery.MAX_HESITATE) if on else 0.0
 
 
 # --- the cast: voices, plural and named -----------------------------------------------------------
@@ -1606,10 +1613,14 @@ func turn_scale() -> float:
 	return float(_cast["turn"])
 
 
-## The Hesitate row as it stands, for the plan ([method ReadingPlan.make]): whether a hesitation
-## rests at all, and how long a bare one rests.
+## How long each voice rests at a bare hesitation, for the plan ([method ReadingPlan.make]): `bare_of` by the name the script
+## cues it with, and `bare` the reader's (a name no voice has reads in it).
 func hesitation() -> Dictionary:
-	return {"hesitate": bool(_cast["hesitate_on"]), "bare": float(_cast["hesitate"])}
+	var each := {}
+	var all := cast_dict()
+	for k: Variant in all:
+		each[k] = float((all[k] as Dictionary).get("hesitate", Delivery.HESITATE_DEFAULT))
+	return {"bare_of": each, "bare": float(cfg_of(reader()).get("hesitate", Delivery.HESITATE_DEFAULT))}
 
 
 ## How loud the reading is heard (dB): its Level, 0 as it was made.

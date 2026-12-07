@@ -9,9 +9,11 @@ extends "res://tests/unit_case.gd"
 ## - an act on a thing only a near head reaches keeps the head near from just before its first word to its end (control: an act
 ##   on a thing with no reach keeps nothing), and the plan is handed it;
 ## - a look mark is read apart from the head's, its words unspoken; it names a thing's part as seen (its top-left the thing's
-##   leftmost way and its highest), a way in degrees, or a sweep from one to the other, the name said once and its seconds last
-##   (4 where none); a name the head does not see is said back (control: a part alone with no thing before it); it is timed at
-##   the word after it for its seconds;
+##   leftmost way and its highest), a way in degrees, or a sweep from one to the other, the name said once and its seconds last (4
+##   where none); a name the head does not see is said back (control: a part alone with no thing before it); two opposite sides
+##   joined ("left-right") are a sweep from one to the other (control: "top-left" is one side); it is timed at the word after it
+##   for its seconds; a look lands on the thing itself, the point of it nearest the side asked (a string of lights round a window:
+##   its lights, control: a thing with no points, its box);
 ## - a reading started part way is matched from where it begins: a mark before it left out, one after it timed at its word, and
 ##   the plan made on the whole reading's clock (control: matched from the top, the mark after it is never found);
 ## - the lane steps evenly from its first frame to its last, as the chain eases between its points;
@@ -91,6 +93,24 @@ func _init() -> void:
 	_ok(HeadMarks.look_of("lights, left", sights).get("why") == "lights" and HeadMarks.look_of("top-left", sights).has("why")
 		and HeadMarks.unseen(looked + "<!-- look: window -->", sights) == PackedStringArray(["window"]),
 		"a name it does not see is said back (control: a part alone, with no thing before it)")
+	# a thing that closes round a hollow (a string of lights hung over a window and down its sides): its middle is the point of
+	# it nearest its box's middle, the lights along its top; the control - a thing with no points on it - its box's middle
+	var lights := PackedVector3Array()
+	for i in 9:
+		lights.append(Vector3(-40.0 + 10.0 * i, 25.0, 2.0))
+	for i in 4:
+		lights.append(Vector3(-40.0, 20.0 - 8.0 * i, 2.0))
+		lights.append(Vector3(40.0, 20.0 - 8.0 * i, 2.0))
+	var hung := {"eyes": eyes, "things": {"dressing": (sights["things"]["dressing"] as Dictionary).merged({"pts": lights})}}
+	var mid_on := HeadMarks.look_of("dressing, middle", hung)
+	var mid_box := HeadMarks.look_of("dressing, middle", sights)
+	_ok(way_to.call(mid_on.get("from")) == Vector2(0.0, 25.0) and way_to.call(mid_box.get("from")) == Vector2(0.0, 10.0),
+		"the middle of a string of lights round a window is its lights' (%s), not the window's (the control: no points, %s)"
+			% [way_to.call(mid_on.get("from")), way_to.call(mid_box.get("from"))])
+	var lr := HeadMarks.look_of("dressing, left-right, 4", hung)
+	var tl_on := HeadMarks.look_of("dressing, top-left, 4", hung)
+	_ok(lr == HeadMarks.look_of("dressing, left to right, 4", hung) and lr["from"] != lr["to"] and tl_on["from"] == tl_on["to"],
+		"two opposite sides joined are not the sweep from one to the other (%s; control: top-left is one side, %s)" % [lr, tl_on])
 	var lk := HeadMarks.looks(looked, words, sights)
 	_ok(lk.size() == 1 and is_equal_approx(float(lk[0][0]), 1.8) and is_equal_approx(float(lk[0][1]), 7.8),
 		"it is timed at the word after it for its seconds: %s" % str(lk))

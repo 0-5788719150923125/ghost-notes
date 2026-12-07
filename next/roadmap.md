@@ -57,6 +57,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   episode and its kits judged by eye; one scene of the pilot; the head apart; two sets of mouths; the kit in the Animation
   format and on the Pipeline card; guests' and a crow's small kits; later shots as data, scenes without the cast, an animatic;
   dolls and the 3D figure kept as they are; things held in a hand as stand-in shapes, beside what is worn.
+- **3D characters** (figures_3d.md) - a test outside the app: a character's cards (a sculpted head, a groom, clothes), one rig,
+  a bank of actions in the Dex varied by seed, what follows the body, shots as marks, places from props under a painted filter.
 - **Upload** - TikTok on a real account; a playlist made from the card.
 - **Streaming and V-tubing** (streaming.md) - ideas: the stage out to OBS, a camera keyed over a scene, scenes as loopable
   backgrounds, a tracked avatar, an AI avatar talking with a chat.

@@ -52,7 +52,7 @@ func _ok(cond: bool, msg: String) -> void:
 
 
 func _plan(text: String) -> Dictionary:
-	return ReadingPlan.make(text, "", {"reader": "Narrator", "hesitate": true, "bare": 1.0, "outro": 0.0})
+	return ReadingPlan.make(text, "", {"reader": "Narrator", "bare": 1.0, "outro": 0.0})
 
 
 ## Every token of a plan, in order: [text, token].
@@ -357,12 +357,12 @@ func _specs() -> void:
 			and near.call(DeliveryBank.ramp_at("pitch", d["ramps"]["pitch"], 0.75), 2.5),
 		"a curve of several points does not run through them: %s" % str(d))
 	var toks := _tokens(ReadingPlan.make("One two three four five six seven eight nine ten.", "",
-		{"reader": "Narrator", "hesitate": true,
-		"bare": 1.0, "outro": 0.0, "deliveries": {"tuned": {"hill": {"axes": {"pitch": [[0.0, 0.0], [0.5, 4.0], [1.0, 0.0]]}}}}}))
+		{"reader": "Narrator", "bare": 1.0, "outro": 0.0,
+			"deliveries": {"tuned": {"hill": {"axes": {"pitch": [[0.0, 0.0], [0.5, 4.0], [1.0, 0.0]]}}}}}))
 	var plain := _tokens(ReadingPlan.make("[One two three four five six seven eight nine ten.]{hill}", "", {"reader": "Narrator",
-		"hesitate": true, "bare": 1.0, "outro": 0.0}))
+		"bare": 1.0, "outro": 0.0}))
 	var hill := _tokens(ReadingPlan.make("[One two three four five six seven eight nine ten.]{hill}", "", {"reader": "Narrator",
-		"hesitate": true, "bare": 1.0, "outro": 0.0,
+		"bare": 1.0, "outro": 0.0,
 			"deliveries": {"tuned": {"hill": {"axes": {"pitch": [[0.0, 0.0], [0.5, 4.0], [1.0, 0.0]]}}}}}))
 	var mid := _x(hill[5][1], "pitch", 0.0)
 	_ok(mid > 2.5 and _x(hill[0][1], "pitch", 0.0) < 1.0 and _x(hill[9][1], "pitch", 0.0) < 1.0,
@@ -374,7 +374,7 @@ func _specs() -> void:
 	# an act's own contour rides on its act to the words
 	var own := [["stress<", 0.0], [0.5, 2.5], [1.0, 0.0]]
 	var drawn := _tokens(ReadingPlan.make("A frog, [and]{drawn} five arrows.", "",
-		{"reader": "Narrator", "hesitate": true, "bare": 1.0,
+		{"reader": "Narrator", "bare": 1.0,
 		"outro": 0.0, "deliveries": {"tuned": {"drawn": {"acts": {"drawn": 1.0}, "contours": {"drawn": own}}}}}))
 	var acts: Array = (drawn[2][1] as Dictionary).get("acts", [])
 	_ok(acts.size() == 1 and (acts[0] as Array).size() == 3 and str(acts[0][2]) == str(own),

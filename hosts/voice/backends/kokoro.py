@@ -919,7 +919,7 @@ class KokoroBackend(PiperBackend):
         first as the request would be read alone (its sentences kept as the plain take's are), the second on the first's
         plan in a style nudged by `amount`, its phase held to the first's, its difference to the dial's width and then let
         wander a few milliseconds behind. Where the
-        two cannot be laid on one clock the first is the take, alone."""
+        two cannot be laid on one clock, or the second cannot be read at all, the first is the take, alone."""
         import numpy as np
 
         import twin
@@ -932,6 +932,10 @@ class KokoroBackend(PiperBackend):
             # a key of its own, so the second reading's sentences are never the first's kept ones (`_rendered_key`)
             marked = {**plain, "twin": [round(amount, 4), twin.SEED, twin.MAKE]}
             got_b = self._synth_tokens(tokens, voice, other, marked, cfg, run)
+        except Exception as exc:  # noqa: BLE001 - the first reading is whole: the take is single, never lost
+            print(f"ghost/voice: the second ear could not be read ({exc}) - this take is single", file=sys.stderr)
+            Path(other).unlink(missing_ok=True)
+            return got
         finally:
             self._twin = None
         try:

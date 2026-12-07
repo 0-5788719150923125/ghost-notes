@@ -23,7 +23,8 @@ const SHELF := "voices"
 ## The ending of a voice handed on as a file ([method export_to]).
 const EXPORT := ".voice.json"
 ## What a voice keeps when it is kept: who speaks and how. Every other field of a cast row is the room ([constant ROOM]).
-const OWN := ["voice", "speaker", "blend", "formant", "tone", "pace", "pause", "pause_sentence", "pause_paragraph", "dynamics",
+const OWN := ["voice", "speaker", "blend", "formant", "tone", "pace", "pause", "pause_sentence", "pause_paragraph", "hesitate",
+	"dynamics",
 	"arc", "effort", "double", "ink",
 	"vibrato", "vibrato_rate", "drift"]
 ## How a voice sings, and each dial's range. A voice's hash leaves one out while it is at its default (a voice kept
@@ -34,7 +35,7 @@ const ROOM := ["echo", "room", "resonance", "presence", "ambience", "lean", "nea
 ## A kept field's value where a file gives none (a voice names its model, or it is no voice).
 const DEFAULTS := {"voice": "", "speaker": 0, "blend": "", "formant": {}, "tone": 0, "pace": 1.0, "pause": 1.0,
 	"pause_sentence": 1.0,
-	"pause_paragraph": 1.0,
+	"pause_paragraph": 1.0, "hesitate": Delivery.HESITATE_DEFAULT,
 	"dynamics": 0.5, "arc": 0.4, "effort": 0.35, "double": 0.0, "ink": "", "vibrato": 0.15, "vibrato_rate": 5.4,
 	"drift": 0.03}
 ## The Pace row's range.
@@ -80,6 +81,7 @@ static func own_of(row: Dictionary) -> Dictionary:
 	out["pace"] = _num(row.get("pace"), float(DEFAULTS["pace"]), PACE_LEAST, PACE_MOST)
 	for k: Variant in ["pause", "pause_sentence", "pause_paragraph"]:
 		out[k] = _num(row.get(k), float(DEFAULTS[k]), 0.0, Delivery.MAX_PAUSE_SCALE)
+	out["hesitate"] = _num(row.get("hesitate"), float(DEFAULTS["hesitate"]), 0.0, Delivery.MAX_HESITATE)
 	for k: Variant in ["dynamics", "arc", "effort", "double"]:
 		out[k] = _num(row.get(k), float(DEFAULTS[k]), 0.0, 1.0)
 	out["ink"] = _ink(row.get("ink", ""))
@@ -89,8 +91,8 @@ static func own_of(row: Dictionary) -> Dictionary:
 
 
 ## What [param voice] is, as a short hash: only its kept fields count, never its name, its line or its room; numbers equal
-## to a millionth hash the same; the singing at its defaults, Double at 0 and the pauses at sentence and paragraph ends equal to
-## the Pause at commas are left out.
+## to a millionth hash the same; the singing at its defaults, Double at 0, the Hesitation at its default and the pauses at
+## sentence and paragraph ends equal to the Pause at commas are left out.
 static func hash_of(voice: Dictionary) -> String:
 	var own := own_of(voice)
 	for k: Variant in SINGING:
@@ -99,6 +101,9 @@ static func hash_of(voice: Dictionary) -> String:
 	# one take in both ears says nothing: a voice kept before Double was is the same voice
 	if is_zero_approx(float(own["double"])):
 		own.erase("double")
+	# ...nor a hesitation as a new voice rests it: a voice kept before it was the voice's is the same voice
+	if is_equal_approx(float(own["hesitate"]), float(DEFAULTS["hesitate"])):
+		own.erase("hesitate")
 	# the pauses at sentence and paragraph ends say nothing while they are the Pause at commas: a voice kept before they were
 	# apart is the same voice
 	for k: Variant in ["pause_sentence", "pause_paragraph"]:
@@ -107,11 +112,13 @@ static func hash_of(voice: Dictionary) -> String:
 	return JSON.stringify(_canon(own), "", true).sha256_text().left(16)
 
 
-## What [param voice] sounds like spoken, as a short hash: [method hash_of] without the ink or how it sings. Its sample
-## is named by it.
+## What [param voice] sounds like spoken, as a short hash: [method hash_of] without the ink, its hesitations or how it sings. Its
+## sample is named by it.
 static func sound_of(voice: Dictionary) -> String:
 	var own := own_of(voice)
 	own["ink"] = ""
+	# (its sample has no hesitation in it)
+	own["hesitate"] = DEFAULTS["hesitate"]
 	for k: Variant in SINGING:
 		own[k] = DEFAULTS[k]
 	return hash_of(own)

@@ -3,9 +3,10 @@ class_name AgentsCard
 
 ## AgentsCard - the Agents component's card: who does each job agents do for the note, a row a role ([NoteAgents], [AgentPick]):
 ## the agent, the model it runs and how hard it thinks. It lists the roles the note's components hand work to ([method
-## Components.roles_of]; the Format's narrowed to the format shown, [method Format.roles_of]), the Writer (every note's words are
-## refined by it), and under them the assistant every note shares. A role nothing uses now is kept and not shown; with no
-## component handing a role work and no block of the note's own, the card stands away.
+## Components.roles_of]; the Format's narrowed to the format shown, [method Format.roles_of], a part that comes with others
+## counted through them), the Writer (every note's words are refined by it), and under them the assistant every note shares. A
+## role nothing uses now is kept and not shown; with no component handing a role work and no block of the note's own, the card
+## stands away.
 ##
 ## It stands beside every component that names roles and is attached by itself with "+" ([method Components.stands_with]). It
 ## keeps the note's `agents:` block through [NoteAgents], which every maker asks as it hands work, and writes none until a role is
@@ -91,10 +92,13 @@ func in_use() -> Array:
 	return NoteAgents.ROLES.keys().filter(func(r: String) -> bool: return named.has(r) or ALWAYS.has(r))
 
 
-## The roles the note's components hand work to now, the Format's those of the format shown.
+## The roles the note's components hand work to now, the Format's those of the format shown. A part that only comes with
+## others (`comes_with`: the Pictures) hands work through them, never by itself: a format shown with no pictures paints none.
 func named() -> Array:
 	var out: Array = []
 	for k: String in _attached:
+		if not (Registry.field(Components.REGISTRY, k, "comes_with", []) as Array).is_empty():
+			continue
 		out.append_array(Format.roles_of(_format) if String(Registry.field(Components.REGISTRY, k, "roles_by", "")) == "format"
 			else Components.roles_of(k))
 	return out

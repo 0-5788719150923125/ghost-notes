@@ -19,7 +19,7 @@ extends "res://tests/probe_case.gd"
 
 func _ready() -> void:
 	var ghost := {
-		"voice": {"turn": 1.0, "hesitate": 1.5, "hesitate_on": true,
+		"voice": {"turn": 1.0,
 			"voices": {"Ann": (ReadingPanel.SLOT_DEFAULTS as Dictionary).merged({"speaker": 4}, true)}},
 		"environment": {"elements": [], "lights": {"lamp": 0.6}, "flicker": {"lamp": 0.5}, "heard": {"radio": 0.25}},
 		"format": {"use": "letter", "parts": {"desk_look": {"things": ["mug"], "turns": {"mug": 10.0, "gone": 20.0},
@@ -61,7 +61,7 @@ func _ready() -> void:
 	var text := FrontMatter.put_block("Words.\n", now)
 	var back := FrontMatter.read_block(text)
 	_ok(bool(back.ok) and Defaults.same(back.data, Defaults.filled(now)), "written, it reads back whole as it was")
-	_ok(not text.contains("hesitate_on") and not text.contains("vibrato") and text.contains("speaker: 4"),
+	_ok(not text.contains("dynamics") and not text.contains("vibrato") and text.contains("speaker: 4"),
 		"...its defaults dropped from the text, what differs kept")
 	_ok(NoteRewrite._plays_unlike(ghost, now).is_empty(), "CONTROL: the note as rewritten plays as it did")
 	var off := now.duplicate(true)

@@ -8,7 +8,9 @@ extends Node
 ##   only where it stands beside nothing (control: not on a Table show, where it stands already);
 ## - its rows are the roles the note's components hand work to, the Writer (every note's words' Refine…) and the assistant: a
 ##   Table show's writer, painter and designer, its Sound's sound designer, and no rigger (shown in a format that names none); the
-##   Format's narrowed to the format shown, followed as it changes (control: the Studio's are not the Letter's);
+##   Format's narrowed to the format shown, followed as it changes (control: the Studio's are not the Letter's); the Pictures
+##   that come with a format shown with no pictures hand no work, so beside a voice the card stands away (control: a format
+##   that shows pictures, the Painter);
 ## - it writes no block while the note carries none and nothing is chosen (a note it only stands beside keeps none); a row chosen
 ##   is the note's role at once and its block then names every role whole; a block applied is shown on the rows and given back;
 ## - with no component handing a role work it stands away, and a block of the note's own stands it (control: a Table show stands
@@ -84,6 +86,23 @@ func _run() -> void:
 	_ok(letter.has("writer") and letter.has("painter") and not letter.has("sound_designer") and letter != studio,
 		"control: the Letter's are its own, followed as the format changes (%s)" % str(letter))
 	fmt.free()
+
+	# the parts that come with the Format (the Pictures, the Camera), counted through it
+	var holder := Card.new("agents", "Agents", &"agents")
+	add_child(holder)
+	var full := NoteCards.make("agents", {"attached": ["text", "voice", "format", "scenes", "illustrations", "camera"],
+		"blocks": {}}) as AgentsCard
+	holder.body.add_child(full)
+	Director.pin_format("full", self)
+	await get_tree().process_frame
+	var plain_frame := full.in_use()
+	var stood_full := holder.visible
+	Director.pin_format("letter", self)
+	await get_tree().process_frame
+	_ok(plain_frame == ["writer", "assistant"] and not stood_full and full.in_use().has("painter") and holder.visible,
+		"the Pictures that come with a full-frame format hand no work, and beside a voice the card stands away (%s; control: "
+			% str(plain_frame) + "the Letter's pictures, the Painter: %s)" % str(full.in_use()))
+	holder.queue_free()
 
 	# standing away
 	var box := Card.new("agents", "Agents", &"agents")

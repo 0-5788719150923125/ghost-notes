@@ -59,6 +59,8 @@ const DEFAULT_VOICE := "en_US-libritts-high"
 ## a slot saved by an older build is missing keys rather than broken.
 const SLOT_DEFAULTS := {
 	"voice": DEFAULT_VOICE, "speaker": 0, "tone": 0, "pace": 1.0, "pause": 1.0, "pause_sentence": 1.0, "pause_paragraph": 1.0,
+	# how long a bare hesitation rests (s): 0 reads straight through them
+	"hesitate": Delivery.HESITATE_DEFAULT,
 	# a new voice made of the voice's readers (VoiceBlend: "mix: af_heart 2, bf_emma 1"); "" is the Speaker alone
 	"blend": "",
 	# Ghost Notes' own voice as the Lab's fishing game bred it (FormantVoice.kept), read where `voice` is formant
@@ -289,6 +291,9 @@ func _ready() -> void:
 	_host.failed.connect(_on_failed)
 	_host.progress.connect(func(_s: String, m: String) -> void: _set_status(m))
 	_host.synthesized.connect(_on_synthesized)
+	_host.refused.connect(func(id: int, _why: String) -> void:
+		if _stream.live() and _stream.owns(id):
+			_stream.refused(id))
 	_load_persisted()
 	# ...deferred: the cards open what they show on this panel's `ready`, which ends any walk on the episode shown
 	if not _walk_carried.is_empty():
@@ -1207,8 +1212,8 @@ func _doc_field(src: String, key: String) -> String:
 # --- what a reading asks of the host: its plan and its requests -----------------------------------
 
 
-## What the plan is asked ([method ReadingPlan.make]): whose voice the reader's cue is (the cast's first), the
-## Hesitate row as it stands, and the Outro's length.
+## What the plan is asked ([method ReadingPlan.make]): whose voice the reader's cue is (the cast's first), how long each voice
+## rests at a bare hesitation, and the Outro's length.
 func _plan_ask(body := "") -> Dictionary:
 	var ask := _cast.hesitation()
 	ask["reader"] = _cast.reader()

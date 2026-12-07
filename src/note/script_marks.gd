@@ -117,10 +117,10 @@ const REGISTRY := {
 	"hesitation": {
 		"label": "Hesitation",
 		"group": "timing",
-		"blurb": "A longer rest at exactly this point, mid-sentence included. Its length is the panel's Hesitate dial.",
+		"blurb": "A longer rest at exactly this point, mid-sentence included. Its length is the speaking voice's Hesitations (in its Lab): 0 reads straight through it.",
 		"before": "<!-- hesitation -->", "fill": "", "after": "", "line": "",
 		"modes": ["generative", "table"],
-		"blurbs": {"table": "In a line the brief gives the host to say word for word, a rest at exactly this point; its length is the Voice card's Hesitate dial. Everywhere else the reader places its own."},
+		"blurbs": {"table": "In a line the brief gives the host to say word for word, a rest at exactly this point; its length is the speaking voice's Hesitations. Everywhere else the reader places its own."},
 		"pattern": Manuscript.HESITATION,
 	},
 	"delivery": {
@@ -152,7 +152,7 @@ const REGISTRY := {
 	"hesitation_timed": {
 		"label": "Timed hesitation",
 		"group": "timing",
-		"blurb": "A rest of exactly this many seconds, whatever the Hesitate dial says.",
+		"blurb": "A rest of exactly this many seconds, whatever the voice's Hesitations says.",
 		"before": "<!-- hesitation: ", "fill": "2.5", "after": " -->", "line": "",
 		"modes": ["generative", "table"],
 		"blurbs": {"table": "In a line the brief gives the host to say word for word, a rest of exactly this many seconds."},

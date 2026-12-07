@@ -432,7 +432,8 @@ func _start_over() -> bool:
 	return true
 
 
-## A SILENCE ([CardReading]): it is a rest in what the voice reads, kept with Hesitate off, and it does not stop a cue inside it.
+## A SILENCE ([CardReading]): it is a rest in what the voice reads, kept whatever a voice's hesitations, and it does not stop a
+## cue inside it.
 func _reading() -> bool:
 	var talk := _talk()
 	var n := CardReading.OPEN_WORDS
@@ -441,9 +442,9 @@ func _reading() -> bool:
 	var speak := String(p["speakable"])
 	_ok(speak.contains("action-hold: 40"), "a silence is a rest the voice takes: %s" % speak)
 	_ok(not speak.contains("quiet"), "the mark itself is not read")
-	var res := ReadingPlan.resolve_marks(speak, false, 1.0)
+	var res := ReadingPlan.resolve_marks(speak, 0.0)
 	var holds: Array = res["holds"]
-	_ok(holds.has(40.0) and holds.has(20.0), "it stays with the Hesitate box off: %s" % str(holds))
+	_ok(holds.has(40.0) and holds.has(20.0), "it stays with a voice that rests at no hesitation: %s" % str(holds))
 	var cues: Array = p["cues"]
 	_ok(cues.size() == 2, "two cues: %s" % str(cues))
 	_ok(float((cues[0] as Dictionary).get("quiet", -1.0)) == 0.0, "a cue at a silence's start is timed from the word before: %s"

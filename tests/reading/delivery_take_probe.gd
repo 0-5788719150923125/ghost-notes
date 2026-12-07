@@ -57,7 +57,7 @@ func _run() -> void:
 
 ## One script made and written to [param path].
 func _take(text: String, cast: Dictionary, voice: String, dir: String, path: String) -> void:
-	var plan := ReadingPlan.make(text, "", {"reader": voice, "hesitate": true, "bare": 1.2, "outro": 0.0})
+	var plan := ReadingPlan.make(text, "", {"reader": voice, "bare": 1.2, "outro": 0.0})
 	var chunks: Array = plan["chunks"]
 	print("\n== %s: %d chunks%s"
 		% [path.get_file(), chunks.size(), ("  (" + String(plan["note"]) + ")") if not String(plan["note"]).is_empty() else ""])

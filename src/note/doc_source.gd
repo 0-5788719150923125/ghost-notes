@@ -36,7 +36,7 @@ const FrontMatter_ := preload("res://src/core/front_matter.gd")
 
 ## How long the settings must stop moving before the document is written, in ms. Longer than [constant
 ## Settings.DEBOUNCE_MS]: the author's manuscript may be open in their editor.
-const AUTOSAVE_MS := 1200
+const AUTOSAVE_MS := QuietSave.QUIET_MS
 ## How long after a file was written its time alone is taken to say it has not changed (seconds, [method _field_source]).
 const FIELD_SETTLED := 2
 ## How often the snapshot is taken (comparing it is cheap, but not per-frame cheap).
@@ -177,9 +177,9 @@ func setup(section: String, blocks: PackedStringArray) -> void:
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	row.add_child(_name)
 	# the mark first, beside the name it speaks for (the label takes the rest of the row)
-	var mark: Control = preload("res://src/note/save_mark.gd").new(self)
-	row.add_child(mark)
-	row.move_child(mark, 0)
+	var sm := mark()
+	row.add_child(sm)
+	row.move_child(sm, 0)
 
 	_conflict_row = HBoxContainer.new()
 	_conflict_row.add_theme_constant_override("separation", 4)
@@ -583,6 +583,14 @@ func _write_reconciled() -> String:
 func _wrote() -> void:
 	_written_clock = Time.get_time_string_from_system()
 	written.emit()
+
+
+## A [SaveMark] for this source, following its writes, its state, its mode and the file it opens.
+func mark() -> SaveMark:
+	var m: SaveMark = preload("res://src/note/save_mark.gd").new(save_state, save_tip, written, save_changed)
+	mode_changed.connect(func(_sync: bool) -> void: m.refresh())
+	opened.connect(func(_path: String) -> void: m.refresh())
+	return m
 
 
 ## Where the script stands with its file, for the [SaveMark]: "none" (saved nowhere), "pending" (a change is waiting
