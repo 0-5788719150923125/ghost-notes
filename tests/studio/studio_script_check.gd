@@ -11,20 +11,23 @@ extends SceneTree
 ##   act takes its hand, or at the end; a closing mark that ends nothing named; an act on the fur with no side works its hand's;
 ## - an act that goes on is made as long as asked, the same where two lengths overlap, nothing carried back; its sound windows
 ##   laid over each other, those made already the same when it goes on longer; every tap in a window; where it ends it dies away;
+## - a second thing in one mark is named (control: two names of one thing are not);
 ## - the spoken words leave the marks and headings out, and each act knows how many came before it;
 ## - each act its own number: the same words twice are two numbers, the same note the same numbers;
 ## - a rub on the left of the windscreen is heard left (every lane x under 0; control: one on the right, over 0); one `around`
-##   crosses from ear to ear; its contact never slides at one speed nor along a line; `faster` ends quicker than it began;
-##   a feathered brush barely bends its hairs in the fur and a hard one lays them over on the core, on a body too (control: soft
-##   lays them less than hard); the brush comes, sweeps and goes without a jump (control: a 2 cm step put into it);
-##   a piece is brought out, shown, swirled and tapped and put back smoothly, what is in it sloshing as it is swirled (a slow
-##   swirl a wider circle, what is in it leaning as far: control, a quick one keeps its small circle) and ringing
-##   at each tap (control: shown); the reader is told of it only where one stands (control: none);
-##   a whisper over loud hands is handed back to the reader (controls: spoken up, over gentle hands, once the hands stop);
-##   two hands, one act each: a tap on the glass held up keeps the other hand busy, so an act the other hand starts ends it
-##   (control: swirled, it is the holding hand's alone, and the other act goes on beside it); the writer is told so;
-##   feather presses under soft, soft under firm, firm under hard; `swelling` rises and falls in slow waves (control: steady),
-##   `harder` ends pressing more than it began and `lighter` less;
+##   crosses from ear to ear; its contact never slides at one speed nor along a line; `faster` ends quicker than it began; a
+##   feathered brush barely bends its hairs in the fur and a hard one lays them over on the core, on a body too (control: soft
+##   lays them less than hard); the brush comes, sweeps and goes without a jump (control: a 2 cm step put into it); as a stroke
+##   turns back its hairs swing over, some later than others (control: followed stiffly their tips move much faster); it is heard
+##   only where its hairs are in the fur (control: its press, which knows nothing of the fur, is not nothing out of it); a piece
+##   is brought out, shown, swirled and tapped and put back smoothly, what is in it sloshing as it is swirled (a slow swirl a
+##   wider circle, what is in it leaning as far: control, a quick one keeps its small circle) and ringing at each tap (control:
+##   shown), each tap tipping it as the hand holding it gives (control: shown, it only turns slowly); the reader is told of it
+##   only where one stands (control: none); a whisper over loud hands is handed back to the reader (controls: spoken up, over
+##   gentle hands, once the hands stop); two hands, one act each: a tap on the glass held up keeps the other hand busy, so an act
+##   the other hand starts ends it (control: swirled, it is the holding hand's alone, and the other act goes on beside it); the
+##   writer is told so; feather presses under soft, soft under firm, firm under hard; `swelling` rises and falls in slow waves
+##   (control: steady), `harder` ends pressing more than it began and `lighter` less;
 ## - taps hit inside the act, each with a speed, a material and a place; a scrape brings both blocks from their rests and puts
 ##   them back, its contact a scrape of wood on wood; the brush is brought and taken back; only an act on the windscreen
 ##   presses it.
@@ -86,6 +89,11 @@ func _init() -> void:
 	_ok(unknown.filter(func(u: Array) -> bool: return int(u[0]) < 6).is_empty(), "control: marks of known words name nothing")
 	_ok(String(acts[7]["thing"]) == "blocks" and named.any(func(w: String) -> bool: return w.begins_with("fur (")),
 		"a thing an act cannot be done to is named, and the verb's own taken")
+	var two: Array = ActMarks.new(HandsPart.of("studio")).parse("<!-- rub: blocks, mic, 8 -->\n\nWords.")["unknown"]
+	_ok(two.any(func(u: Array) -> bool: return String(u[1]).contains("one thing")), "a second thing in one mark is named (%s)"
+		% str(two))
+	var same: Array = ActMarks.new(HandsPart.of("studio")).parse("<!-- rub: blocks, wood, 8 -->\n\nWords.")["unknown"]
+	_ok(same.is_empty(), "control: two names of one thing name nothing (%s)" % str(same))
 
 	# the voice's rests
 	var speak := String(d["speakable"])
@@ -215,6 +223,18 @@ func _init() -> void:
 		and hits_on.size() > 4,
 		"what is in it sloshes as it is swirled (%.3f rad) and rings at each of %d taps on its glass (%.3f; control shown %.3f)"
 			% [float(tip_of.call(swirled)), hits_on.size(), float(tip_of.call(tapped)), float(tip_of.call(shown))])
+	# each tap moves it as the hand holding it gives: its top tipped and ringing out (control: shown, it stands upright)
+	var tilt_of := func(m: Dictionary) -> float:
+		var tr: Dictionary = (m["tracks"] as Dictionary).get("piece", {})
+		var most := 0.0
+		for i in range(int(3.0 * Gesture.RATE), int(7.0 * Gesture.RATE)):
+			var a := Work.track_at(tr, float(i) / Gesture.RATE).basis * Vector3.UP
+			var b := Work.track_at(tr, float(i) / Gesture.RATE + 1.0 / 30.0).basis * Vector3.UP
+			most = maxf(most, rad_to_deg(a.angle_to(b)) * 30.0)
+		return most
+	_ok(float(tilt_of.call(tapped)) > float(tilt_of.call(shown)) * 3.0 and float(tilt_of.call(tapped)) < 200.0,
+		"each tap tips the glass as the hand holding it gives (its top tipping %.0f deg/s at most; control shown, %.0f)"
+			% [float(tilt_of.call(tapped)), float(tilt_of.call(shown))])
 	# a slow swirl is a wider, lazier circle, so what is in it still goes round (control: a quick one keeps its small circle)
 	var width_of := func(m: Dictionary) -> float:
 		var tr: Dictionary = (m["tracks"] as Dictionary).get("piece", {})
@@ -260,6 +280,39 @@ func _init() -> void:
 	var jerk := _worst_jerk(whole, 0.0)
 	_ok(jerk < 0.004 and _worst_jerk(whole, 0.02) > 0.01,
 		"the brush comes, sweeps and goes without a jump (its way bends %.4f m at most a sample)" % jerk)
+	# as a stroke turns back its hairs swing over, never flipped at once, some before others (control: followed as stiffly as a
+	# painter's brush, they turn over much faster)
+	var turning := HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of("brush", "fur, left, 12, slow, hard", []), geo)
+	var swing := _brush_swing(turning, BrushTool.LEAD_HZ)
+	var swing_late := _brush_swing(turning, BrushTool.LATE_HZ)
+	var swing_stiff := _brush_swing(turning, Bristles.SPRING_HZ)
+	_ok(swing < swing_stiff * 0.6 and swing_late < swing,
+		"its hairs swing over as a stroke turns back: their tips %.2f m/s at most, the last of them %.2f (control: stiff, %.2f)"
+			% [swing, swing_late, swing_stiff])
+	# heard as far as its hairs are in the fur: silent where they are out of it, eased in as they sink (control: the stroke's own
+	# press, which knows nothing of the fur, is not)
+	var out_heard := 0.0
+	var out_pressed := 0.0
+	var in_heard := 0.0
+	var lane: PackedFloat32Array = ((turning["sound"]["contacts"] as Array)[0]["lanes"] as Dictionary)["force"]
+	var brush_way: Dictionary = turning["tracks"]["brush"]
+	var tip_v: Vector3 = geo.get("brush_tip_v", Vector3(0.0, float(geo["brush_tip"]), 0.0))
+	var reach := float(geo["fur_r"]) + float(geo["fur_len"])
+	var ks: PackedFloat32Array = (turning["press"] as Dictionary)["brush"]
+	# (taken out once: a packed array read out of a Dictionary is a copy)
+	var way_pos: PackedVector3Array = brush_way["pos"]
+	var way_rot: PackedFloat32Array = brush_way["rot"]
+	var way_rate := float(brush_way.get("rate", Gesture.RATE))
+	for j in mini(lane.size(), ks.size()):
+		var tip := Work.track_along(way_pos, way_rot, way_rate, float(j) / Gesture.RATE) * tip_v
+		if tip.distance_to(FurSurface.at(geo, Vector3.ZERO)) > reach + 0.002:
+			out_heard = maxf(out_heard, lane[j])
+			out_pressed = maxf(out_pressed, ks[j])
+		else:
+			in_heard = maxf(in_heard, lane[j])
+	_ok(out_heard < 0.01 and in_heard > 0.3 and out_pressed > 0.05,
+		"heard only where its hairs are in the fur (%.3f out of it, %.2f in; control: its press out of it %.2f)"
+			% [out_heard, in_heard, out_pressed])
 
 	# for the agents who make an episode for it
 	var voiced := String(Format.answer("studio", "voiced",
@@ -863,6 +916,38 @@ func _brush_lay(m: Dictionary, geo: Dictionary) -> Vector2:
 		count += 1
 		t += 0.25
 	return Vector2(0.0, sum / maxf(float(count), 1.0))
+
+
+## The fastest brush motion [param m]'s hairs' tips move as they bend in the middle of its work (m/s), followed as a spring of
+## [param hz] follows ([method BrushTool.responded]).
+func _brush_swing(m: Dictionary, hz: float) -> float:
+	var bt := BrushTool.BendTarget.new()
+	var track: Dictionary = (m["tracks"] as Dictionary)["brush"]
+	bt.m = m
+	bt.pos = track["pos"]
+	bt.rot = track["rot"]
+	bt.rate = float(track.get("rate", Gesture.RATE))
+	bt.press = (m["press"] as Dictionary)["brush"]
+	bt.normals = (m["normals"] as Dictionary)["brush"]
+	bt.hards = (m["hards"] as Dictionary)["brush"]
+	bt.fur = float((m["fur"] as Dictionary)["brush"])
+	bt.secs = float(m["secs"])
+	bt.tip_v = Vector3(0.0, 0.186, 0.0)
+	bt.root = Vector3(0.0, 0.136, 0.0)
+	bt.axis = Vector3.UP
+	bt.len = 0.05
+	bt.t0 = 0.0
+	bt.end = INF
+	var most := 0.0
+	var was := Vector3.ZERO
+	var t := HandsWork.COME + 1.0
+	while t < bt.secs - HandsWork.GO - 1.0:
+		var b: Vector3 = (BrushTool.responded(bt.at, t, bt.len, hz) as Array)[0]
+		if t > HandsWork.COME + 1.01:
+			most = maxf(most, (b - was).length() * 60.0)
+		was = b
+		t += 1.0 / 60.0
+	return most
 
 
 ## The most a track [param track]'s way bends from one sample to the next (m: its second difference), sampled [constant

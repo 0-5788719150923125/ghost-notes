@@ -221,4 +221,4 @@ Godot compiles a script with every script it names by class or preload, wherever
 | launch | builds | scripts | lines | budget |
 | --- | --- | --- | --- | --- |
 | the phone shell | `app/main`, `app/phone_shell` | 111 | 39,872 | 40,000 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 170 | 64,742 | 65,000 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 170 | 64,768 | 65,000 |

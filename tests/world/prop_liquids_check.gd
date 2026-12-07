@@ -10,7 +10,8 @@ extends "res://tests/check_case.gd"
 ##   - pushed sideways, the surface tips toward the push, rising behind it, and rings back level once the glass stands still
 ##     (control: a glass standing still never tips);
 ##   - told how it leans by a scene that works it out at show time, it leans exactly so, and steps nothing of its own as the glass
-##     moves;
+##     moves; a tap it is told of rings it from the wall struck while the ring runs (control: one run out rings nothing), and its
+##     shader is told which way is level (its surface bent as a liquid's, climbing the wall);
 ##   - a copy of the glass (a rig's copy) brings its own liquid, drawn in the copy's meshes;
 ##   - a held piece's slosh lane ([method HeldPiece.sloshed]) tips the same way: toward a push, away from it as the glass stops
 ##     (the control).
@@ -99,6 +100,22 @@ func _run() -> void:
 	_ok(rad_to_deg(_up(mesh, mat).angle_to(told)) < 0.05 and is_equal_approx(float(mat.get_shader_parameter("show_time")), 3.0),
 		"told how it leans at show time 3, it leans so (%.3f degrees off) as the glass moves, its time the show's"
 			% rad_to_deg(_up(mesh, mat).angle_to(told)))
+
+	# a tap rings it from the wall struck, while its ring runs; and its shader is told which way is level
+	pl.hold(Vector2.ZERO, 3.0, [[2.8, Vector3(1.0, 0.0, 0.0), 0.4]], 0.5)
+	pl._process(STEP)
+	var rung := int(mat.get_shader_parameter("ring_count"))
+	var ring: Vector4 = (mat.get_shader_parameter("ring_at") as PackedVector4Array)[0]
+	var ring_w := mesh.global_transform * Vector3(ring.x, ring.y, ring.z)
+	var centre := mesh.global_transform * (mat.get_shader_parameter("surface_at") as Vector3)
+	var level_w := (mesh.global_basis * (mat.get_shader_parameter("level_up") as Vector3)).normalized()
+	pl.hold(Vector2.ZERO, 3.0 + PropLiquids.RING_LIFE + 0.5, [[2.8, Vector3(1.0, 0.0, 0.0), 0.4]], 0.0)
+	pl._process(STEP)
+	var gone := int(mat.get_shader_parameter("ring_count"))
+	_ok(rung == 1 and ring_w.x - centre.x > 0.025 and is_equal_approx(ring.w, 2.8) and gone == 0
+		and level_w.angle_to(Vector3.UP) < 0.01 and float(mat.get_shader_parameter("chop")) == 0.0,
+		"a tap rings it from the wall struck (%.1f cm toward it, at the tap's time), and the ring is gone once run (the control, %d left); its shader knows which way is level"
+			% [(ring_w.x - centre.x) * 100.0, gone])
 
 	# a rig's copy brings its own
 	var rig := PropRig.new(b)

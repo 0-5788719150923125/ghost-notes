@@ -15,7 +15,8 @@ class_name BrushTool
 ## painter's brush is laid on its paint), trailing the way the stroke goes and swept over as it turns back; in the fur they drag
 ## behind the stroke as far as they are in it. Soft, they barely bend; hard, they splay and lie over wildly; a swell of pressure
 ## lays them down and lets them up as it comes and goes. The brush comes to its first stroke and leaves its last exactly where
-## the strokes are, lifted off the surface as the law lifts it ([constant LIFT]): never a jump.
+## the strokes are, lifted off the surface as the law lifts it ([constant LIFT]): never a jump. ON THE WINDSCREEN IT IS HEARD AS
+## FAR AS ITS HAIRS ARE IN THE FUR ([constant FUR_HEARD]): eased away as it lifts out, back as it sinks in, never in the air.
 ##
 ## Test: tests/studio/studio_script_check.gd.
 
@@ -31,14 +32,29 @@ const CORE_AT := 0.3
 const FUR_TIP := 0.85
 const PUSH_MOST := 0.72
 const LIFT := 0.025
+## How far into the windscreen's fur its tips are when the brush is heard at its full press (share of the fur's length): less
+## in, it is heard less, eased to nothing as they leave the fur's top.
+const FUR_HEARD := 0.3
 ## The hairs in the fur drag behind the stroke this many times as hard as on a bare surface ([method BendTarget.at]); and they
-## trail the way the stroke goes, laid, as far as it goes at this speed (m/s), as far as the handle stands upright (leaning
-## further off the face than [constant TRAIL_LEAN_MOST] degrees they lie the way the handle leans)...
+## trail the way the stroke has come over the last TRAIL_BACK (s), laid, as far as it has come TRAIL_CAME (m), as far as the
+## handle stands upright (leaning further off the face than [constant TRAIL_LEAN_MOST] degrees they lie the way the handle
+## leans)...
 const FUR_DRAG := 1.6
-const TRAIL_SPEED := 0.03
+const TRAIL_BACK := 0.6
+const TRAIL_CAME := 0.025
 const TRAIL_LEAN_MOST := 70.0
 ## ...and as far as their root is pushed past where the tips touch, up to this share of their length: a touch slides them.
 const TRAIL_PUSHED := 0.25
+## The way the stroke goes, as the hairs feel it, over this long either side (s): as it turns back they are swung over through
+## it, never flipped at once. They follow as a spring this soft follows, the first of them (Hz), and the last.
+const TURN_SECS := 0.2
+const LEAD_HZ := 2.0
+const LATE_HZ := 1.1
+## How far over the hairs lie (radians) before their drag is given over to lying, a quarter of it left; and how far the way the
+## handle leans and the way the stroke trails must agree for them to lie fully over (1 / the share of a whole pull left once
+## the two are blended): pulling against each other, they stand up between.
+const LAY_TAKES := 0.4
+const AGREE_FULL := 1.6
 ## How far over the hard face the hairs are laid ([method Bristles.laid_leaning]): their thickness, so they lie on it, never in it
 ## (m); and how far a hair is splayed out as the root is pushed straight down past where its tips touch.
 const LAY_CLEAR := 0.0006
@@ -179,6 +195,11 @@ static func sweep(act: Dictionary, _verb: String, thing: String, secs: float, ge
 			depth[i] = maxf(depth[i] - maxf(lifted, 0.0), 0.0)
 		here[i] = lis.affine_inverse() * (p - nrm * minf((p - hards[i]).dot(nrm), 0.0))
 	var sp := Gesture.speeds3(here)
+	# (heard as far as the hairs are in the windscreen's fur: eased away as their tips rise out of it, and back as they sink in)
+	var heard := press.duplicate()
+	if ball:
+		for i in n:
+			heard[i] *= smoothstep(0.0, FUR_HEARD * fl, depth[i])
 	out["tracks"][held] = Work.sampled(track)
 	out["press"] = {held: bpress}
 	out["normals"] = {held: bnorm}
@@ -188,7 +209,7 @@ static func sweep(act: Dictionary, _verb: String, thing: String, secs: float, ge
 		(out["touches"] as Array).append({"at": shift(tat, lead), "depth": shift_f(depth, lead),
 			"push": sweeps(shift(tat, lead), shift_f(on, lead), fl * 0.8)})
 	var c := {"kind": "brush", "on": surface, "by": "bristle",
-		"lanes": lanes(shift(here, lead), shift_f(sp, lead), shift_f(press, lead))}
+		"lanes": lanes(shift(here, lead), shift_f(sp, lead), shift_f(heard, lead))}
 	if row_of(geo, thing).has("body"):
 		c["body"] = row_of(geo, thing)["body"]
 	(out["sound"]["contacts"] as Array).append(c)
@@ -263,29 +284,38 @@ func work_tick(t: float, solver: bool) -> void:
 
 
 ## The brush [param rig]'s hairs at show time [param t] ([Bristles], as a brush laying paint bends them): trailing as it is
-## dragged across what it sweeps and bent over as it is pressed leaning, a moment behind as a stiff spring follows; straight in
-## the air. [param m] the motion of the act holding it now (null none), placed at [param t0] - [param end], on set [param geo].
+## dragged across what it sweeps and bent over as it is pressed leaning, a moment behind as a soft spring follows - not all at
+## once: each hair between the first to follow ([constant LEAD_HZ]) and the last ([constant LATE_HZ]), so as a stroke turns back
+## they swing over a few at a time (prop_common's `bristle_stagger`); straight in the air. [param m] the motion of the act holding
+## it now (null none), placed at [param t0] - [param end], on set [param geo].
 func bend(rig: PropRig, t: float, m: Variant, t0: float, end: float, geo: Dictionary) -> void:
 	var tufts := _tufts_of(rig)
 	if tufts.is_empty():
 		return
 	var bent := [Vector3.ZERO, 0.0, Vector2.ZERO]
+	var late := bent
 	if m != null:
 		if _bend_changed(m, geo):
 			_bend_for(m, geo)
 		_target.t0 = t0
 		_target.end = end
-		bent = responded(_target_at, t, _target.len)
+		bent = responded(_target_at, t, _target.len, LEAD_HZ)
+		late = responded(_target_at, t, _target.len, LATE_HZ)
 	for tf in tufts:
 		if not is_instance_valid(tf.mesh):
 			_tufts_for = null
 			return
 		var mi := tf.mesh
 		var mat := tf.mat
-		mat.set_shader_parameter("bristle_bend", mi.global_basis.inverse() * (bent[0] as Vector3) if mi.is_inside_tree()
-			else Vector3.ZERO)
+		var inv := mi.global_basis.inverse() if mi.is_inside_tree() else Basis()
+		var held := 1.0 if mi.is_inside_tree() else 0.0
+		mat.set_shader_parameter("bristle_bend", inv * (bent[0] as Vector3) * held)
 		mat.set_shader_parameter("bristle_splay", float(bent[1]))
 		mat.set_shader_parameter("bristle_lay", bent[2] as Vector2)
+		mat.set_shader_parameter("bristle_stagger", 1.0)
+		mat.set_shader_parameter("bristle_bend_late", inv * (late[0] as Vector3) * held)
+		mat.set_shader_parameter("bristle_splay_late", float(late[1]))
+		mat.set_shader_parameter("bristle_lay_late", late[2] as Vector2)
 
 
 ## Whether what the hairs bend by is other than it was: another motion, set or tufts.
@@ -379,11 +409,11 @@ static func tip_over(k: float, fur: float, hair: float) -> float:
 
 
 ## The hairs at show time [param t]: [param at] (a function of a time, giving [bend, splay, lay] as [method BendTarget.at] does)
-## followed as a stiff spring follows it ([method Bristles.weights]) - and, where the way they lie swung over as a stroke turned
-## back (their bend shorter than they lie), laid only as far as they still lean one way and splayed the rest: pushed straight down
-## onto a face, hairs mushroom. `[bend, splay, lay]` for hairs [param hair] m long.
-static func responded(at: Callable, t: float, hair: float) -> Array:
-	var w := Bristles.weights()
+## followed as a spring of [param hz] follows it ([method Bristles.weights]) - and, where the way they lie swung over as a stroke
+## turned back (their bend shorter than they lie), laid only as far as they still lean one way and splayed the rest: pushed
+## straight down onto a face, hairs mushroom. `[bend, splay, lay]` for hairs [param hair] m long.
+static func responded(at: Callable, t: float, hair: float, hz := Bristles.SPRING_HZ) -> Array:
+	var w := Bristles.weights(hz)
 	var bend := Vector3.ZERO
 	var splay := 0.0
 	var lay := Vector2.ZERO
@@ -431,10 +461,11 @@ class BendTarget:
 		if u < 0.0 or tt > end or press.is_empty():
 			return [Vector3.ZERO, 0.0, Vector2.ZERO]
 		var x := clampi(int(minf(u, secs) * Gesture.RATE), 0, press.size() - 1)
-		var p0 := Work.track_along(pos, rot, rate, minf(maxf(u - 0.03, 0.0), secs))
-		var p1 := Work.track_along(pos, rot, rate, minf(u + 0.03, secs))
-		var v := ((p1 * tip_v) - (p0 * tip_v)) / 0.06
-		var a := (p1.basis * axis).normalized()
+		var p0 := Work.track_along(pos, rot, rate, minf(maxf(u - TURN_SECS, 0.0), secs))
+		var p1 := Work.track_along(pos, rot, rate, minf(u + TURN_SECS, secs))
+		var p := Work.track_along(pos, rot, rate, minf(u, secs))
+		var v := ((p1 * tip_v) - (p0 * tip_v)) / (2.0 * TURN_SECS)
+		var a := (p.basis * axis).normalized()
 		var n: Vector3 = normals[x] if x < normals.size() else Vector3.ZERO
 		var k := press[x]
 		if n.length_squared() < 0.5 or x >= hards.size() or len <= 0.0:
@@ -442,7 +473,7 @@ class BendTarget:
 			return Bristles.target(v, k, len, a, ahead0, bends) + [Vector2.ZERO]
 		n = n.normalized()
 		var hl := len
-		var rooted := p1 * (root if not root.is_zero_approx() else tip_v - axis * hl)
+		var rooted := p * (root if not root.is_zero_approx() else tip_v - axis * hl)
 		var over := (rooted - hards[x]).dot(n)
 		var into := -a.dot(n)
 		# (how much of the hairs is in the fur: they drag behind the stroke as far as that)
@@ -452,17 +483,30 @@ class BendTarget:
 		# laid over against the hard face: the way the hairs lean along it, swung behind the way the stroke goes as far as it goes
 		# and the handle stands upright
 		var lean := a - n * a.dot(n)
-		var along := v - n * v.dot(n)
+		# (the way it has come over the last TRAIL_BACK, along the face: turned back, its hairs swing over only as the handle goes
+		# back over where it came, never at once as it slows)
+		var back := Work.track_along(pos, rot, rate, minf(maxf(u - TRAIL_BACK, 0.0), secs))
+		var came := (p * tip_v) - (back * tip_v)
+		var along := came - n * came.dot(n)
 		var lean_most := cos(deg_to_rad(TRAIL_LEAN_MOST))
 		var upright := clampf((into - lean_most) / (1.0 - lean_most), 0.0, 1.0)
 		# (...as far as it is pressed in: barely touching, the tips slide and the hairs lie the way the handle leans)
 		var pushed := clampf((hl * maxf(into, 0.0) - over) / (TRAIL_PUSHED * hl), 0.0, 1.0)
-		var trail := clampf(along.length() / TRAIL_SPEED, 0.0, 1.0) * upright * pushed if along.length_squared() > 1e-10 \
+		var trail := clampf(along.length() / TRAIL_CAME, 0.0, 1.0) * upright * pushed if along.length_squared() > 1e-10 \
 			else 0.0
-		var way := lean.normalized() if lean.length() > 0.05 else (p1.basis.x - n * p1.basis.x.dot(n)).normalized()
-		if trail > 0.0:
-			var blend := way * (1.0 - trail) - along.normalized() * trail
-			way = blend.normalized() if blend.length() > 0.05 else -along.normalized()
+		# (every way eased into the next, never switched: the handle's side where it barely leans, the way it leans as it does,
+		# the stroke's trail as far as it goes)
+		var side := p.basis.x - n * p.basis.x.dot(n)
+		var leaning := smoothstep(0.02, 0.1, lean.length())
+		var way := (lean.normalized() * leaning if lean.length() > 1e-6 else Vector3.ZERO) \
+			+ (side.normalized() if side.length() > 1e-6 else Vector3.ZERO) * (1.0 - leaning)
+		# (where the way the handle leans and the way the stroke trails pull against each other the hairs stand up between them,
+		# as they pass over as a stroke turns back, never flipped across: laid only as far as the two agree)
+		var agree := 1.0
+		if trail > 0.0 and along.length_squared() > 1e-12:
+			way = way.normalized() * (1.0 - trail) - along.normalized() * trail
+			agree = clampf(way.length() * AGREE_FULL, 0.0, 1.0)
+		way = way.normalized() if way.length() > 1e-4 else (-along.normalized() if along.length() > 1e-6 else side.normalized())
 		var aside := way - a * way.dot(a)
 		aside = aside.normalized() if aside.length() > 1e-6 else way
 		var across := -aside.dot(n)
@@ -470,6 +514,9 @@ class BendTarget:
 		var lay := Bristles.laid_leaning((over - LAY_CLEAR) / reach, atan2(-across, into), hl)
 		if bends < 1.0:
 			lay = Vector2(0.0, minf(lay.y, Bristles.arc_angle(0.6 * bends)))
-		if lay.y <= 0.0:
+		lay = Vector2(lay.x * agree, lay.y * agree * agree * (3.0 - 2.0 * agree))
+		if lay.y <= 1e-4:
 			return drag + [Vector2.ZERO]
-		return [way * Bristles.laid_at(1.0, lay, hl).x + (drag[0] as Vector3) * 0.25, float(drag[1]), lay]
+		# (the drag given over to lying as far as they lie, never at once as they touch down)
+		var dragged := lerpf(1.0, 0.25, smoothstep(0.0, LAY_TAKES, lay.y))
+		return [way * Bristles.laid_at(1.0, lay, hl).x + (drag[0] as Vector3) * dragged, float(drag[1]), lay]

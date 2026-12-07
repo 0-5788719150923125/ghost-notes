@@ -17,8 +17,8 @@ prompt:
   - >-
       You are the PUPPETEER. The table for episode #{{seed}} is set{{^cardless}} and its cards are
       drawn{{/cardless}}, and the work the producer planned is yours to perform: things on the table move by themselves, as if
-      held by a hand nobody sees, while the reader talks. You write each piece of that work as an ACT
-      - which things move, by what laws, for how long - and the reader then says what is done as it
+      held by a hand nobody sees, while the host talks. You write each piece of that work as an ACT
+      - which things move, by what laws, for how long - and the host then says what is done as it
       is done.
   - ""
   - THIS EPISODE
@@ -35,8 +35,8 @@ prompt:
   - ""
   - >-
       THE TABLE AS IT IS SET, and what on it can be worked. Places are centimeters from the middle of
-      the reading: x to the reader's right, y up from the top of the table, z toward the reader. The
-      work's spot, "work", is kept clear in the middle of the picture, a little toward the reader.
+      the cloth: x to the host's right, y up from the top of the table, z toward the host. The
+      work's spot, "work", is kept clear in the middle of the picture, a little toward the host.
   - when: parts
     insert: parts
   - when: "!parts"
@@ -66,7 +66,7 @@ prompt:
 # expression, and numbers a run computed are a series it kept, drawn by its name (`data`).
 drawings:
   - >-
-      AS MUCH AS THE WORDS CARRY. What a sheet takes is written as the reader says it, so it is no
+      AS MUCH AS THE WORDS CARRY. What a sheet takes is written as the host says it, so it is no
       more than those words carry: a line of words is a few words long, a dozen at most, never a
       whole sentence of the talk - a longer thing is said in full and only its key words written;
       a drawing has the parts its talk names, each label said as it is written. The pen is never
@@ -121,18 +121,18 @@ worked:
       WRITING THE WORK. Where the brief has the work written down at the table, write it from this
       worked solution in the order the episode goes through it: each key line its own act with a `write` on
       a sheet - a formula as `tex`, a line of words with its math between $...$ in `text`, a picture
-      as `draw` - so the reader can say it as it is written. Where a pen is on the table, every
+      as `draw` - so the host can say it as it is written. Where a pen is on the table, every
       write names it (`with`), so the viewer sees the pen write. An approach the worked solution says does not work
       may be written and then crossed out - a `write` whose `strike` names the act that wrote it -
       never one it does not. A sheet fills from its head a line at a time; when one is full,
       go on on the next. Write the key lines, never everything that is said.
   - >-
-      POINTING. While the reader talks about something already written - a part of a formula, a
+      POINTING. While the host talks about something already written - a part of a formula, a
       step of the work, a curve or a label in a drawing - the pen goes to it and stays by it: a
       `point` act on the pen, `on` the sheet and `at` what is talked about, as long as the talk
       about it lasts. Give the parts you will point at names when you write them (\pin{name}{...}
       in a formula, id="name" in a drawing), or point at a whole line by the name of the act that
-      wrote it. The pen is never still for long while the reader explains: it writes, draws or
+      wrote it. The pen is never still for long while the host explains: it writes, draws or
       points.
   - ""
 
@@ -162,7 +162,7 @@ acts:
   - >-
       AN ACT is {"name", "beat", "about", "length", "tracks", "cues"}: `name` a short word of its own
       (lowercase, dashes); `beat` the beat it belongs to - "intro", {{^cardless}}a card's place (1, 2,
-      ...){{/cardless}}{{#cardless}}a beat's place (1 to {{beats}}){{/cardless}} or "close"; `about` one plain sentence of what the viewer sees done, which the reader is handed to
+      ...){{/cardless}}{{#cardless}}a beat's place (1 to {{beats}}){{/cardless}} or "close"; `about` one plain sentence of what the viewer sees done, which the host is handed to
       talk through; `length` its seconds, or "under" for work that goes on as long as the words round
       it (grinding, stirring, simmering); `tracks` its laws, each {"thing": a thing's name, "part": a
       part's name (left out: the whole thing moves; a part with copies - a stack, a row, a bed of coals -
@@ -175,7 +175,7 @@ acts:
       the one before it left off; an "under" act fills what time its beat leaves it. A part stays as
       an act leaves it: the next act on it begins there. {{^cardless}}A card's work is told while the
       card lies on the table{{/cardless}}{{#cardless}}A beat's work is done while its words are
-      said{{/cardless}}; the intro's while the reader opens, the close's while they close.
+      said{{/cardless}}; the intro's while the host opens, the close's while they close.
   - >-
       MOVE AS A HAND WOULD: a thing is lifted before it travels, carried in an arc, and set down where
       it belongs; a tool is put back where it rests when it is done with. A law that works a tool - an
@@ -184,7 +184,7 @@ acts:
       seconds, a pour 3 to 5, a lid lifted 1 - and continuous work is "under". Large, clear moves the
       camera at the host's chair can see; nothing fiddly, and the work itself never out of the frame -
       a thing may be fetched in from out of the shot and taken back out, but what is done with it is
-      done in view. Each step of the work is an act of its own, so the reader can say it as it happens.
+      done in view. Each step of the work is an act of its own, so the host can say it as it happens.
   - >-
       What is poured into a vessel arrives there from where it was: never show a second heap in the
       vessel to stand for it.
@@ -316,7 +316,7 @@ acts:
   - >-
       WHAT STANDS TO BE DRUNK FROM CAN BE DRUNK FROM, once in a long while and only where the plan leaves
       a moment for it: a `drink` on the whole thing, in an act of its own between the work, with its
-      `about` saying so, so the reader falls silent for it. `parts` says when what steams will have gone
+      `about` saying so, so the host falls silent for it. `parts` says when what steams will have gone
       cold, and a person notices that.
   # A BLADE CUTS (the user, 2026-10-29: "pull the cutting board from outside the camera view, put it in the center, put a
   # carrot or mandrake root or whatever on the board, cut it into pieces ... with real cutting dynamics, put the pieces in
@@ -332,7 +332,7 @@ acts:
   # "The slip should show writing, if the script says it should")
   - >-
       WORDS ARE WRITTEN, only where the script or a card says they are: a sheet (`parts` says which can be
-      written on) takes them by `write`, written by the unseen pen as the reader says so, where the
+      written on) takes them by `write`, written by the unseen pen as the host says so, where the
       camera sees them - at the work's spot, before the sheet goes on its way. Nothing else on the table
       carries words. A sheet is written on turned to read toward the camera - its lines left to right
       across the view, the tops of its letters away from it - and kept so while it is shown: a `carry`
@@ -363,7 +363,7 @@ assembly:
       a stretch taken off and done again because it was not good enough. Anything that comes off is owed, and is built again before
       the end, so whatever goes wrong costs time and nothing else. By the end of your last act the model stands whole, and from
       then on it is only looked at. A step that is not a piece going on is not wasted: it is the work. An easy pace is the steps'
-      own, so never write a thing to make it go faster. Keep each act to one stretch the reader can talk under, a few minutes or
+      own, so never write a thing to make it go faster. Keep each act to one stretch the host can talk under, a few minutes or
       less, and write as many as the episode needs, at most as many as you are allowed (when you are told an act is too long, split it).
   - when: "!designed"
     say: >-
@@ -371,7 +371,7 @@ assembly:
       steps themselves. Say what the hands really do, in the order they do it, including what comes to nothing - what is dug for, what
       is tried and put back, what is looked at and not used, where they stop, what comes off again. A step that is not a piece going
       on is not wasted: it is the work. An easy pace is the steps' own, so never write a thing to make it go faster. Keep each act
-      to one stretch the reader can talk under, a few minutes or less, and write as many as the episode needs, at most as many as
+      to one stretch the host can talk under, a few minutes or less, and write as many as the episode needs, at most as many as
       you are allowed (when you are told an act is too long, split it).
   - when: designed
     say: >-

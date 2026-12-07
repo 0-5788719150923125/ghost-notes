@@ -31,6 +31,9 @@ var read_note: Callable
 var calling: Callable
 ## A change landed: `func(entry: Dictionary)` - `{tool, old, new, count}` for an edit, `{tool, words}` for a text written whole.
 var changed: Callable
+## What is wrong with the text's marks as it now stands: `func(text: String) -> String`, "" for nothing. Unset, nothing is
+## checked; set, every change's answer says it, so a mark nothing plays is put right before the author hears it.
+var check: Callable
 
 
 func instructions() -> String:
@@ -92,7 +95,7 @@ func edit(old: String, new: String, every := false) -> Dictionary:
 		at = t.rfind(old, at - old.length()) if every and at - old.length() >= 0 else -1
 	if changed.is_valid():
 		changed.call({"tool": "edit", "old": old, "new": new, "count": n})
-	return {"text": reply("changed", {"one": n == 1, "count": n})}
+	return {"text": reply("changed", {"one": n == 1, "count": n}) + _faults()}
 
 
 ## The whole text replaced by [param text].
@@ -103,7 +106,15 @@ func write(text: String) -> Dictionary:
 	_put(0, t.length(), text)
 	if changed.is_valid():
 		changed.call({"tool": "write", "words": text.split(" ", false).size()})
-	return {"text": reply("written")}
+	return {"text": reply("written") + _faults()}
+
+
+## What [member check] finds in the text as it now stands, said after a change's answer; "" for nothing.
+func _faults() -> String:
+	if not check.is_valid():
+		return ""
+	var f := String(check.call(_text())).strip_edges()
+	return "" if f.is_empty() else "\n\n" + reply("faults", {"faults": f})
 
 
 func _text() -> String:

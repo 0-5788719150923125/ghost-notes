@@ -44,6 +44,12 @@ uniform float bristle_splay = 0.0;
 // ...LAID ON A LEVEL SURFACE they are pressed down onto (Bristles.laid): the share of each lying along it and the angle its arc turns
 // through to meet it - bowed the way bristle_bend points; none (y 0), bent as bristle_bend says. (Bristles.LAID_MOST)
 uniform vec2 bristle_lay = vec2(0.0);
+// ...NOT ALL AT ONCE (BrushTool.bend): each hair as far toward the bend the slowest of them has (the _late ones) as its share of
+// bristle_stagger, by the hair's own number - so some move before others as a stroke turns back. 0: all as one.
+uniform float bristle_stagger = 0.0;
+uniform vec3 bristle_bend_late = vec3(0.0);
+uniform float bristle_splay_late = 0.0;
+uniform vec2 bristle_lay_late = vec2(0.0);
 const float BRISTLE_LAID_MOST = 0.6;
 // (Bristles.CORE_IN, CORE_DOWN, CORE_WET)
 const float BRISTLE_CORE_IN = 1.0;
@@ -146,24 +152,29 @@ void vertex() {
 		float s = clamp(UV2.x, 0.0, 1.0);
 		vec3 off = VERTEX - bristle_root;
 		vec3 radial = off - bristle_axis * dot(off, bristle_axis);
+		// (how late this hair is: its own number (UV's x), the same all the way up it; the core inside, between them)
+		float late = bristle_stagger * (UV.x > 1.5 ? 0.5 : 0.15 + 0.7 * UV.x);
+		vec3 b_bend = mix(bristle_bend, bristle_bend_late, late);
+		float b_splay = mix(bristle_splay, bristle_splay_late, late);
+		vec2 b_lay = mix(bristle_lay, bristle_lay_late, late);
 		// ...THE CORE (Bristles.core_at, UV's x past 1) stands for the hairs inside: pressed, they are pushed back into the bundle as
 		// the outer ones splay, so it draws in and down under them - never a lump of their paint left over the splayed tips
-		float out_by = bristle_splay * s * 1.2;
+		float out_by = b_splay * s * 1.2;
 		if (UV.x > 1.5) {
-			float down = BRISTLE_CORE_DOWN * bristle_splay;
+			float down = BRISTLE_CORE_DOWN * b_splay;
 			VERTEX -= bristle_axis * dot(off, bristle_axis) * down;
 			s *= 1.0 - down;
-			out_by = -BRISTLE_CORE_IN * bristle_splay * s;
+			out_by = -BRISTLE_CORE_IN * b_splay * s;
 		}
 		// BENT ASIDE AS AN ARC OF A CIRCLE, AS LONG AS IT WAS (Bristles.bent_at, the same arithmetic): never along itself, its tip
 		// at most ASIDE_MOST of its length aside - and splayed out from the middle
-		vec3 aside = bristle_bend - bristle_axis * dot(bristle_bend, bristle_axis);
+		vec3 aside = b_bend - bristle_axis * dot(b_bend, bristle_axis);
 		float side = length(aside);
 		float hl = max(bristle_len, 1e-4);
-		if (bristle_lay.y > 1e-4 && side > 1e-7) {
+		if (b_lay.y > 1e-4 && side > 1e-7) {
 			// ...OR LAID ON A SURFACE (Bristles.laid_at, the same arithmetic): an arc over what does not lie on it, then straight on
-			float th = bristle_lay.y;
-			float arc = 1.0 - clamp(bristle_lay.x, 0.0, BRISTLE_LAID_MOST);
+			float th = b_lay.y;
+			float arc = 1.0 - clamp(b_lay.x, 0.0, BRISTLE_LAID_MOST);
 			float rr = hl * arc / th;
 			float u = min(s, arc) / arc;
 			float past = max(s - arc, 0.0) * hl;

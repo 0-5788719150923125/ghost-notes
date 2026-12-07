@@ -1,11 +1,13 @@
 extends "res://tests/unit_ok_case.gd"
 
 ## shush_unit - a shush held ([method Splice.shush_cut], [method Splice.chunk]) on a made word shaped as the neural voice says
-## "Shh": 0.1 s of hiss, then a louder low murmur. It holds:
+## "Shh": 0.1 s of hiss that swells and dies, then a louder low murmur. It holds:
 ##
 ## - the word comes out a hiss as long as asked, and the murmur after it is gone (control: as made, most of the word's energy is
 ##   the murmur);
 ## - the splice makes no step: the fill begins on the take's own sample at the cut;
+## - the held hiss is steady: its loudness wobbles little, as noise does (control: the made hiss, swelling and dying, wobbles
+##   far more);
 ## - the held hiss fades out at its end, and the same word held twice is the same samples;
 ## - a word with no hiss to draw from (a murmur alone) is not held: no cut.
 ##
@@ -26,7 +28,7 @@ func _init() -> void:
 		if t >= 0.05 and t < 0.15:
 			# hiss: white noise, its lows taken off
 			var w := rng.randf_range(-1.0, 1.0)
-			v = 0.06 * (w - prev)
+			v = 0.06 * (w - prev) * (0.2 + 0.8 * sin(PI * (t - 0.05) / 0.1))
 			prev = w
 		elif t >= 0.15 and t < 0.4:
 			v = 0.25 * sin(TAU * 120.0 * t) * smoothstep(0.15, 0.17, t) * (1.0 - smoothstep(0.36, 0.4, t))
@@ -50,6 +52,10 @@ func _init() -> void:
 	var hiss_s := _hiss_seconds(out)
 	_ok(hiss_s >= target * 0.8 and hiss_s <= target + 0.05, "it is a hiss %.2f s long, as asked (%.2f)" % [hiss_s, target])
 	_ok(_murmur_share(out, 0, out.size()) < 0.05, "the murmur is gone (%.3f of the word)" % _murmur_share(out, 0, out.size()))
+	var made_wobble := _wobble(pcm, int(0.05 * SR), int(0.15 * SR))
+	var held_wobble := _wobble(fill, int(0.03 * SR), int(0.3 * SR))
+	_ok(made_wobble > 0.25, "CONTROL: the made hiss, swelling and dying, wobbles (%.2f)" % made_wobble)
+	_ok(held_wobble < 0.15, "the held hiss is steady, as noise is (%.2f)" % held_wobble)
 	var n := fill.size()
 	_ok(_rms(fill, n - int(0.03 * SR), n) < 0.2 * _rms(fill, 0, int(0.1 * SR)), "it fades out at its end")
 	var again := Splice.shush_cut(pcm, 0.05, 0.4, target, 1.0, SR)
@@ -103,6 +109,24 @@ func _hiss_seconds(x: PackedFloat32Array) -> float:
 			n += 1
 		f += win
 	return float(n) * 0.01
+
+
+## How much [param x]'s loudness wobbles over [a, b): the spread of its 5 ms loudness over its mean.
+func _wobble(x: PackedFloat32Array, a: int, b: int) -> float:
+	var win := int(0.005 * SR)
+	var v: Array = []
+	var f := a
+	while f + win <= b:
+		v.append(_rms(x, f, f + win))
+		f += win
+	var mean := 0.0
+	for e: Variant in v:
+		mean += float(e)
+	mean /= float(maxi(1, v.size()))
+	var sq := 0.0
+	for e: Variant in v:
+		sq += (float(e) - mean) * (float(e) - mean)
+	return sqrt(sq / float(maxi(1, v.size()))) / maxf(mean, 1e-9)
 
 
 func _rms(x: PackedFloat32Array, a: int, b: int) -> float:

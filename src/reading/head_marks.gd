@@ -36,6 +36,9 @@ const LOOK_SECS := 4.0
 const LOOK_MOST := 60.0
 ## How far a way given in degrees is looked (m from the eyes): far enough that where the head is makes no difference.
 const LOOK_FAR := 3.0
+## How far from the point of a thing nearest the side a look asks another point of it may be and still be looked at, the one
+## the head turns least to being taken (degrees).
+const NEAR_SIDE := 15.0
 ## The words naming a part of a thing as seen, each the side of it they take: `x` -1 its left, 1 its right; `y` -1 its bottom, 1
 ## its top; 0 its middle.
 const PARTS := {"left": Vector2(-1.0, 0.0), "right": Vector2(1.0, 0.0), "top": Vector2(0.0, 1.0), "bottom": Vector2(0.0, -1.0),
@@ -239,13 +242,16 @@ static func _sight_of(spec: String, name: String, sights: Dictionary) -> Diction
 		side += p as Vector2
 	var at := Vector2(lerpf(lo.x, hi.x, (clampf(side.x, -1.0, 1.0) + 1.0) * 0.5),
 		lerpf(lo.y, hi.y, (clampf(side.y, -1.0, 1.0) + 1.0) * 0.5))
-	# (on the thing itself: the point of it nearest that side of its box, never the box's hollow - a string of lights round a
-	# window is looked at where its lights are)
+	# (on the thing itself, never the box's hollow - a string of lights round a window is looked at where its lights are: of the
+	# points of it near that side of its box, the one the head turns least to, as a calm head looks)
 	var on: PackedVector3Array = seen.get("pts", PackedVector3Array())
+	var nearest := INF
+	for w in on:
+		nearest = minf(nearest, Vector2(w.x, w.y).distance_to(at))
 	var best := -1
 	for i in on.size():
-		if best < 0 or Vector2(on[i].x, on[i].y).distance_squared_to(at) \
-			< Vector2(on[best].x, on[best].y).distance_squared_to(at):
+		if Vector2(on[i].x, on[i].y).distance_to(at) <= nearest + NEAR_SIDE and (best < 0
+				or Vector2(on[i].x, on[i].y).length() < Vector2(on[best].x, on[best].y).length()):
 			best = i
 	if best >= 0:
 		return {"at": eyes + _way(on[best].x, on[best].y) * on[best].z, "name": thing}

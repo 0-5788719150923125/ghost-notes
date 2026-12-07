@@ -45,6 +45,13 @@ replies:
   changed: "Changed {{#one}}1 place{{/one}}{{^one}}{{count}} places{{/one}}."
   unchanged: "The text already reads so: nothing changed."
   written: Written whole.
+  # After a change, what the text's own check finds in its marks as it now stands (TextTools.check): {{faults}}, a line each.
+  faults: >-
+    As the text now stands, its marks do not all play as written:
+
+    {{faults}}
+
+    Put right what you wrote. Where what the author asked is beyond the marks, say so to the author plainly.
 
 # What any toolset answers a call to a tool it does not offer now (AgentToolset): {{name}} the tool called, {{tools}} the ones it
 # offers, said as a list ("" for none).

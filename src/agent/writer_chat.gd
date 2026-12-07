@@ -9,9 +9,9 @@ class_name WriterChat
 ## THE CLI'S OWN SESSION CARRIES THE CONVERSATION: a writer that keeps sessions ([method TextGen.Backend.sessions]) is resumed
 ## turn after turn, so what it was told before is read from the provider's prompt cache and only the new turn is sent; its
 ## system prompt is fixed at the first turn (rules/agents/refine.yaml). The runs share [member dir] as their `cwd`, where a CLI
-## finds its session. A turn that cannot resume one (another agent picked, a writer that keeps none) starts a new session told
-## the conversation so far ([method replay]), and so does a resumed turn that failed before it did anything (the CLI no longer
-## finds the session).
+## finds its session. A turn that cannot resume one (another agent picked, a writer that keeps none, a system prompt that is no
+## longer the one the session began with) starts a new session told the conversation so far ([method replay]), and so does a
+## resumed turn that failed before it did anything (the CLI no longer finds the session).
 ##
 ## The writer is told when the author changed the text by hand since it last saw it: the lines that changed ([method
 ## changed_part]), the whole text only when most of it did.
@@ -65,13 +65,17 @@ var role := "writer"
 ## The tools served beside the text's own: `func(text: TextTools) -> Object`, a toolset ([AgentTools]) that answers the
 ## text's tools through [param text] and adds its own; unset, the text's tools alone.
 var toolset: Callable
+## What is wrong with the text's marks as it stands: `func(text: String) -> String` ([member TextTools.check]), told the writer
+## after each change it makes; unset, nothing is checked.
+var check: Callable
 ## Whether it is the app's quiet conversation beside a person's ([method aside]): its turns are the app's, never shown.
 var app := false
 
 var turns: Array = []
 ## The writer picked last for this conversation: `{agent, model, effort}`, {} for none yet.
 var pick := {}
-## The CLI session the conversation is in: `{agent, id}`, {} for none.
+## The CLI session the conversation is in: `{agent, id, told}` (`told` a digest of the system prompt it was begun with), {} for
+## none.
 var session := {}
 ## The text as the writer last saw it, to tell it what a hand changed since.
 var seen := ""
@@ -82,6 +86,7 @@ var _tools: TextTools = null
 var _said_n := 0
 var _resumed := false
 var _retried := false
+var _told := ""                 # the digest of this turn's system prompt
 
 ## folder -> the conversation live there.
 static var _live := {}
@@ -152,6 +157,7 @@ func aside() -> WriterChat:
 	a.rules = rules
 	a.role = role
 	a.toolset = toolset
+	a.check = check
 	return a
 
 
@@ -225,7 +231,11 @@ func send(message: String, chosen: Dictionary, noted := "") -> String:
 	var text := String(read_text.call()) if read_text.is_valid() else ""
 	var tools := gen.takes_tools(String(pick["model"]))
 	var info: Dictionary = about.call() if about.is_valid() else {}
-	_resumed = gen.sessions() and String(session.get("agent", "")) == agent and not String(session.get("id", "")).is_empty()
+	var system := system_of(info, tools, rules)
+	# ...a session begun under other rules is not resumed: it would go on by the ones it was begun with
+	_told = system.sha256_text().left(16)
+	_resumed = gen.sessions() and String(session.get("agent", "")) == agent and not String(session.get("id", "")).is_empty() \
+		and String(session.get("told", "")) == _told
 	var prompt := turn_message(seen, text, said, rules) if _resumed else \
 		first_message(info, text, said, replay(earlier, app), String(read_note.call()) if read_note.is_valid() else "", rules)
 	var turn := {"you": said, "agent": agent, "model": pick["model"], "effort": pick["effort"],
@@ -235,7 +245,7 @@ func send(message: String, chosen: Dictionary, noted := "") -> String:
 		turn["noted"] = noted.strip_edges()
 	var run := dir.path_join("turns").path_join("%d_%d" % [int(Time.get_unix_time_from_system()), turns.size() + 1])
 	var spec := {"kind": "text", "backend": agent, "tier": "best", "dir": ProjectSettings.globalize_path(run),
-		"cwd": ProjectSettings.globalize_path(dir), "system": system_of(info, tools, rules), "prompt": prompt,
+		"cwd": ProjectSettings.globalize_path(dir), "system": system, "prompt": prompt,
 		"label": "refine %s" % String(info.get("what", "text")), "model": pick["model"], "effort": pick["effort"]}
 	if gen.sessions():
 		spec["session"] = {"id": String(session["id"]) if _resumed else AssistantBackends.new_session_id(), "resume": _resumed}
@@ -250,6 +260,8 @@ func send(message: String, chosen: Dictionary, noted := "") -> String:
 		if read_note.is_valid():
 			_tools.read_note = func() -> String: return String(read_note.call()) if read_note.is_valid() else ""
 		_tools.calling = func() -> void: _take_said(AgentJobs.said(_job, true))
+		if check.is_valid():
+			_tools.check = func(t: String) -> String: return String(check.call(t)) if check.is_valid() else ""
 		_tools.changed = _changed_by_writer
 		_url = AgentTools.open(String(spec["dir"]), toolset.call(_tools) if toolset.is_valid() else _tools)
 		if _url.is_empty():
@@ -347,7 +359,7 @@ func _land(res: Dictionary) -> void:
 		turn["reply"] = reply
 		turn["usage"] = res.get("usage", {}) if res.get("usage") is Dictionary else {}
 		var sid := String(res.get("session", ""))
-		session = {"agent": turn["agent"], "id": sid} if not sid.is_empty() else {}
+		session = {"agent": turn["agent"], "id": sid, "told": _told} if not sid.is_empty() else {}
 	else:
 		var err := String(res.get("error", ""))
 		turn["error"] = "stopped" if err == "cancelled" else (err if not err.is_empty() else "the writer gave no answer")
@@ -397,8 +409,9 @@ func _close_tools() -> void:
 static func system_of(info: Dictionary, tools: bool, from := "agents/refine") -> String:
 	var vars := {"what": "the note's words", "title": "", "direction": false, "brief": false, "script": false, "episode": false,
 		"parts": [],
-		"marks": [], "tools": tools}
+		"marks": [], "tools": tools, "format_rules": ""}
 	vars.merge(info, true)
+	vars["has_format_rules"] = not String(vars["format_rules"]).strip_edges().is_empty()
 	vars["has_parts"] = not (vars["parts"] as Array).is_empty()
 	vars["has_marks"] = not (vars["marks"] as Array).is_empty()
 	vars["tools"] = tools

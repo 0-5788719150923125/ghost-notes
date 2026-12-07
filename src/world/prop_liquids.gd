@@ -10,7 +10,9 @@ class_name PropLiquids
 ## Made off the tree from what [method Props.build] handed back ([method of]): a child of the thing's node, kept as the build's
 ## `liquids`. Once a frame, after the show has posed what moves, it levels each liquid where its vessel stands. A scene that works
 ## out at show time how a surface leans says so ([method hold]), and the liquid follows it, so a scrub and a render agree. Told
-## nothing, it steps its own slosh from how the vessel moves, a frame at a time (a prop turned in the hand).
+## nothing, it steps its own slosh from how the vessel moves, a frame at a time (a prop turned in the hand). Its surface is a
+## liquid's (the shader's: climbing the wall, its lean bent as a sloshing mode, roughened as it moves), and a scene that taps the
+## vessel rings it from the wall struck.
 ##
 ## The drawing is the work's own, one body for both: the inside as the liquid's mesh ([method inside_mesh]), its shader by how
 ## clear it is ([method shader]), the inside's tables handed to it ([method cavity]), and the slosh ([method mode], [method
@@ -33,13 +35,21 @@ const STEP_MOST := 0.1
 const JUMP_MOST := 0.25
 ## Runs after the show has posed what moves (the default is 0).
 const AFTER_POSES := 100
+## The rings a surface carries at once and how long one runs (seconds: the shader's `RING_LIFE`); how high a tap's ring rises at
+## the wall for each m/s the tap lands at (meters); and how roughened a surface is for each radian a second it tips, up to the
+## most.
+const RINGS := 12
+const RING_LIFE := 1.6
+const RING_RISE := 0.0012
+const CHOP := 0.05
+const CHOP_MOST := 0.08
 
 const _SHADER := preload("res://shaders/prop_liquid.gdshader")
 const _SHADER_CLEAR := preload("res://shaders/prop_liquid_clear.gdshader")
 
 
 ## One liquid in its vessel: the vessel's inside, its holder and its part's place there, the liquid's meshes, the share of the
-## inside it fills, and its slosh as last stepped.
+## inside it fills, its slosh as last stepped, and whether its meshes were last told of any ring.
 class _Liquid:
 	var vessel: Vessel
 	var holder: Node3D
@@ -50,11 +60,14 @@ class _Liquid:
 	var dd := Vector2.ZERO
 	var c1 := Vector3.INF
 	var c2 := Vector3.INF
+	var rang := false
 
 
 var _liquids: Array[_Liquid] = []
 var _held := false
 var _lean := Vector2.ZERO
+var _rate := 0.0
+var _rings: Array = []
 var _time := 0.0
 
 
@@ -142,6 +155,7 @@ static func of(b: Dictionary, materials: Dictionary) -> PropLiquids:
 			var mw := _in(mesh, root)
 			mat.set_shader_parameter("surface_at", mw.affine_inverse() * c)
 			mat.set_shader_parameter("surface_up", (mw.basis.transposed() * Vector3.UP).normalized())
+			mat.set_shader_parameter("level_up", (mw.basis.transposed() * Vector3.UP).normalized())
 			L.meshes.append(mesh)
 		if not L.meshes.is_empty():
 			out._liquids.append(L)
@@ -177,10 +191,14 @@ func holds(n: Node) -> bool:
 
 ## How its surfaces lean now ([param lean], radians toward the set's x and z: each surface's up tips that way, as a work's do)
 ## and show time [param t], from a scene that works them out at show time: it follows these from now on, never its own steps.
-func hold(lean: Vector2, t: float) -> void:
+## [param rings] are the taps ringing it now (`[t, toward, speed]`: the show time each landed, the way from its middle to the wall
+## struck in the set's space, m/s) and [param rate] how fast it tips (radians a second).
+func hold(lean: Vector2, t: float, rings: Array = [], rate := 0.0) -> void:
 	_held = true
 	_lean = lean
 	_time = t
+	_rings = rings
+	_rate = rate
 
 
 ## Its liquids given to [param other], a copy of its node's ([PropRig]'s copy), each found there by [param found] (`(node) ->
@@ -209,7 +227,9 @@ func _level(L: _Liquid, delta: float) -> void:
 	var up := (xf.basis.inverse() * Vector3.UP).normalized()
 	var s := vs.level(up, L.share)
 	var c_w := xf * vs.surface_middle(up, s)
+	var k := pow(absf(xf.basis.determinant()), 1.0 / 3.0)
 	var lean := _lean
+	var rate := _rate
 	if not _held:
 		var jumped := L.c1 != Vector3.INF and c_w.distance_to(L.c1) > JUMP_MOST
 		if delta <= 0.0 or delta > STEP_MOST or jumped:
@@ -223,7 +243,6 @@ func _level(L: _Liquid, delta: float) -> void:
 		L.c2 = L.c1
 		L.c1 = c_w
 		if delta > 0.0 and delta <= STEP_MOST:
-			var k := pow(absf(xf.basis.determinant()), 1.0 / 3.0)
 			var w0 := mode(maxf(vs.surface_radius(up, s) * k, 0.003), maxf(vs.depth(up, s) * k, 0.001))
 			var got := slosh(L.d, L.dd, Vector2(a.x, a.z) / GRAVITY, w0, delta, DAMP)
 			L.d = got[0]
@@ -232,7 +251,21 @@ func _level(L: _Liquid, delta: float) -> void:
 				L.d = Vector2.ZERO
 				L.dd = Vector2.ZERO
 		lean = L.d
+		rate = L.dd.length()
 	var n_w := (Vector3.UP + Vector3(lean.x, 0.0, lean.y)).normalized()
+	# each tap's ring from the wall it struck, newest first
+	var r_w := vs.surface_radius(up, s) * k
+	var ring_w: Array[Vector4] = []
+	var ring_size := PackedFloat32Array()
+	for i in range(_rings.size() - 1, -1, -1):
+		var rg: Array = _rings[i]
+		var age := _time - float(rg[0])
+		var toward := Vector3((rg[1] as Vector3).x, 0.0, (rg[1] as Vector3).z).normalized()
+		if age < 0.0 or age > RING_LIFE or toward == Vector3.ZERO or ring_w.size() >= RINGS:
+			continue
+		var at := c_w + toward * r_w
+		ring_w.append(Vector4(at.x, at.y, at.z, float(rg[0])))
+		ring_size.append(RING_RISE * float(rg[2]))
 	for mesh in L.meshes:
 		if not is_instance_valid(mesh):
 			continue
@@ -242,7 +275,24 @@ func _level(L: _Liquid, delta: float) -> void:
 		var mw := mesh.global_transform
 		mat.set_shader_parameter("surface_at", mw.affine_inverse() * c_w)
 		mat.set_shader_parameter("surface_up", (mw.basis.transposed() * n_w).normalized())
+		mat.set_shader_parameter("level_up", (mw.basis.transposed() * Vector3.UP).normalized())
 		mat.set_shader_parameter("show_time", _time)
+		mat.set_shader_parameter("chop", minf(rate * CHOP, CHOP_MOST))
+		if ring_w.is_empty() and not L.rang:
+			continue
+		var inv := mw.affine_inverse()
+		var ra := PackedVector4Array()
+		var rs := ring_size.duplicate()
+		for rw in ring_w:
+			var p := inv * Vector3(rw.x, rw.y, rw.z)
+			ra.append(Vector4(p.x, p.y, p.z, rw.w))
+		while ra.size() < RINGS:
+			ra.append(Vector4(0.0, 0.0, 0.0, -100.0))
+			rs.append(0.0)
+		mat.set_shader_parameter("ring_at", ra)
+		mat.set_shader_parameter("ring_size", rs)
+		mat.set_shader_parameter("ring_count", ring_w.size())
+	L.rang = not ring_w.is_empty()
 
 
 ## [param n]'s place in [param root]'s own space, through its parents (off the tree as well as on it).
@@ -296,6 +346,10 @@ static func cavity(mat: ShaderMaterial, vs: Vessel, to_vessel: Transform3D) -> v
 	mat.set_shader_parameter("cavity_r", tb["r"])
 	mat.set_shader_parameter("cavity_a", tb["a"])
 	mat.set_shader_parameter("cavity_known", true)
+	var round := true
+	for a: float in tb["a"] as PackedFloat32Array:
+		round = round and absf(a - (tb["a"] as PackedFloat32Array)[0]) < 1e-4
+	mat.set_shader_parameter("cavity_round", round)
 
 
 ## The first sloshing mode's angular frequency of a surface [param r] round over liquid [param depth] deep (meters).

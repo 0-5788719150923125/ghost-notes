@@ -5,7 +5,9 @@ class_name DeliveryLab
 ## in one of the note's voices on words the script says it on (or words of the Lab's own), as said and plain (its buttons pinned
 ## over the scroll, in reach wherever it is scrolled to), one against the other ([method ReadingPanel.audition_chunks]) and as
 ## numbers ([DeliveryHearing]); SHAPED by hand - every axis a curve across the stretch it covers ([CurveEdit], start to end) in a
-## tile of a grid, its value written beside its name and dimmed where it is the voice's own ([method _show_axes]), its shape, the
+## tile of a grid, its value written beside its name and dimmed where it is the voice's own ([method _show_axes]), and behind it,
+## faint, what is heard on the words picked as a script's mark to its paragraph's end says it - eased in, shaped, let go after
+## ([method _show_heard], [method DeliveryBank.share]) - its shape, the
 ## acts on its last word each with its degree and the pitch it draws across its word, its stress; REFINED by a designer who hears
 ## it ([DeliveryDesign], [TextRefine]); and KEPT for every note ([DeliveryLibrary]).
 ##
@@ -137,7 +139,9 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	_pick_words.clip_text = true
 	_pick_words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pick_words.tooltip_text = "Lines to hear it on: first those of the script that say it, then lines made to show it - one suited to it, then others. Picked, a line fills the words below, which can be changed as they stand."
-	_pick_words.item_selected.connect(func(i: int) -> void: _words.text = String(_pick_words.get_item_metadata(i)))
+	_pick_words.item_selected.connect(func(i: int) -> void:
+		_words.text = String(_pick_words.get_item_metadata(i))
+		_show_heard())
 	wrow.add_child(_pick_words)
 	col.add_child(wrow)
 	_words = TextEdit.new()
@@ -145,6 +149,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	_words.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_words.placeholder_text = "Words to hear it on - plain words are said with it round all of them; [words]{%s} says it on those alone." % delivery
 	_words.tooltip_text = "The words it is heard on, picked above or written here. Plain words are said with the delivery round all of them, words with marks as written."
+	_words.text_changed.connect(_show_heard)
 	col.add_child(_words)
 	_heard = _label("", 11)
 	_heard.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -162,7 +167,9 @@ func _init(owner: DeliverySection, name_: String) -> void:
 		_shape.add_item(String(DeliveryBank.SHAPES[k]["label"]))
 		_shape.set_item_metadata(_shape.item_count - 1, String(k))
 	_shape.tooltip_text = "How much of it holds along the stretch: eased in over its first syllables and let go after (a stretch to its paragraph's end; a closed one is exact), building, fading, swelling, or all at once."
-	_shape.item_selected.connect(func(_i: int) -> void: _edited())
+	_shape.item_selected.connect(func(_i: int) -> void:
+		_edited()
+		_show_heard())
 	srow.add_child(_shape)
 	col.add_child(srow)
 	var hint := _label("Each axis across the stretch, its first word to its last: double-click to add a point or take one off, drag to move it. One point holds all the way; two or more move through them.", 11)
@@ -210,8 +217,10 @@ func _init(owner: DeliverySection, name_: String) -> void:
 		# one)
 		ce.knee = KNEE_LOG if ce.log_scale else (ce.hi - ce.lo) / KNEE_SHARE
 		ce.unit = String(a["unit"])
-		ce.tooltip_text = String(a["blurb"])
-		ce.marks = [[0.0, "start"], [0.82, "end"]]
+		ce.tooltip_text = String(a["blurb"]) + ("\n\nThe faint line is what is heard on the words above, as a mark to its "
+			+ "paragraph's end says it: eased in over its first syllables, shaped, and let go after its end (the shaded strip). "
+			+ "One closed - [words]{...}, or ended with <!-- /delivery --> - is the curve itself.")
+		ce.marks = [[0.0, "start"], [1.0, "end"]]
 		ce.edited.connect(_edited)
 		ce.edited.connect(_show_axes)
 		tile.add_child(ce)
@@ -390,6 +399,7 @@ func load_spec() -> void:
 	_fill_acts()
 	_fill_versions(from)
 	_syncing = false
+	_show_heard()
 
 
 ## Each axis's value written beside its name ([method CurveEdit.said]), and its tile dimmed where it is the voice's own (no
@@ -401,6 +411,45 @@ func _show_axes() -> void:
 		(_values[k] as Label).text = said if not said.is_empty() else "voice's own"
 		(_values[k] as Label).modulate = Color(0.55, 0.85, 1.0) if not said.is_empty() else Color(1, 1, 1, 0.45)
 		(_tiles[k] as Control).modulate = Color(1, 1, 1, 1.0 if not said.is_empty() else 0.55)
+
+
+## Every axis's curve told what is heard of it on the words picked ([member CurveEdit.heard]), as [method DeliveryBank.resolve]
+## lays a stretch to its paragraph's end over them: the share its shape gives at each place, eased in over its first syllables
+## where it has none ([method DeliveryBank.share]; a ramp is scaled only then), and past its end, held as it ended, let go over
+## [constant DeliveryBank.RELEASE_SYLLABLES] (none after "fading"), the tail as long as that is beside the words.
+func _show_heard() -> void:
+	var total := _syllables_in(DeliveryHearing.plain_of(passage()))
+	var shape := String(_shape.get_item_metadata(_shape.selected)) if _shape.selected >= 0 else ""
+	var lets_go := shape != "sudden" and shape != "fading"
+	var tail := minf(DeliveryBank.RELEASE_SYLLABLES / total, 0.6) if lets_go else 0.0
+	var share := func(x: float, ramp: bool) -> float:
+		if x > 1.0:
+			var after := (x - 1.0) * total
+			return 1.0 - smoothstep(0.0, 1.0, after / DeliveryBank.RELEASE_SYLLABLES) if lets_go else 0.0
+		var w := DeliveryBank.share(shape, x, x * total, true, total)
+		return w if not ramp or shape.is_empty() else 1.0
+	for k: Variant in _axes:
+		var ce: CurveEdit = _axes[k]
+		ce.heard = share
+		ce.tail = tail
+		ce.queue_redraw()
+
+
+## About how many syllables [param text] says: its runs of vowels, at least one a word.
+static func _syllables_in(text: String) -> float:
+	var n := 0
+	for w in text.to_lower().split(" ", false):
+		var runs := 0
+		var in_vowel := false
+		for ch in w:
+			var v := "aeiouy".contains(ch)
+			if v and not in_vowel:
+				runs += 1
+			in_vowel = v
+		if w.length() > 2 and w.ends_with("e") and runs > 1:
+			runs -= 1
+		n += maxi(1, runs) if w.to_lower() != w.to_upper() else 0
+	return float(maxi(1, n))
 
 
 ## As many tiles across as fit the grid's width, each at least [constant TILE_W] wide.

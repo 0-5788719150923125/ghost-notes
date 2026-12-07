@@ -251,19 +251,25 @@ func pump() -> void:
 	for d: Variant in done_jobs:
 		Files.remove(String(d))
 		Files.remove(String(d).trim_suffix(".done.json") + ".spec.json")
+	# (how many are made, said again as a batch comes back)
+	if not done_jobs.is_empty():
+		want(_specs)
 	if reads:
 		_keep_near()
+		_jumped_to_unmade()
 	# what must be made, soonest first, a batch at a time
 	var batch: Array = []
 	var pids := {}
 	for k: Variant in _making:
 		pids[int((_making[k] as Dictionary)["pid"])] = true
 	var procs := pids.size()
+	var found := false
 	for k: Variant in _order():
 		if _on_disk.has(k) or _made_files.has(k) or _making.has(k) or _failed.has(k) or _inflight.has(k):
 			continue
 		if FileAccess.file_exists(wav_of(k)):
 			_on_disk[k] = true
+			found = true
 			if not reads:
 				_made_files[k] = true
 			continue
@@ -276,6 +282,46 @@ func pump() -> void:
 			batch = []
 	if not batch.is_empty() and procs < AT_ONCE:
 		_make(batch)
+	# (a sound found made - by the other maker, or before - counted at once)
+	if found:
+		want(_specs)
+
+
+## Where the show jumps (a seek, a scrub, a reading begun again), the batches being made that hold no window near where it lands
+## are stopped, so what it is about to play is made next rather than after them: a batch's windows made so far are kept (each is
+## written whole, never in part), the rest made again as the show comes to them.
+func _jumped_to_unmade() -> void:
+	var jumped := now < _pumped_at - 0.001 or now > _pumped_at + RESET
+	_pumped_at = now
+	if not jumped or _making.is_empty():
+		return
+	var near := {}
+	for p: Variant in _placed:
+		var t0 := float((p as Dictionary)["t0"])
+		var t1 := minf(t0 + float(p["len"]), float(p["end"]) + RELEASE)
+		if t1 >= now - BEHIND and t0 <= now + AHEAD:
+			near[String(p["key"])] = true
+	var batches := {}
+	for k: Variant in _making:
+		var pid := int((_making[k] as Dictionary)["pid"])
+		if not batches.has(pid):
+			batches[pid] = []
+		(batches[pid] as Array).append(k)
+	for pid: Variant in batches:
+		var keys: Array = batches[pid]
+		if keys.any(func(k: String) -> bool: return near.has(k)):
+			continue
+		var m: Dictionary = _making[keys[0]]
+		Subprocess.stop(int(pid))
+		Files.remove(String(m["done"]))
+		Files.remove(String(m["done"]).trim_suffix(".done.json") + ".spec.json")
+		for k: Variant in keys:
+			_making.erase(k)
+			_inflight.erase(k)
+			Files.remove(ProjectSettings.globalize_path(wav_of(String(k))) + ".part")
+
+
+var _pumped_at := 0.0
 
 
 ## Every sound handed, those placed first by when they begin from just before the show on, then the rest as handed: what is made

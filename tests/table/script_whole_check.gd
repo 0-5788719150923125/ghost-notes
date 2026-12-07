@@ -7,8 +7,13 @@ extends "res://tests/check_case.gd"
 ##
 ## On a cardless episode of its own (never the author's):
 ##   - what compose joined, split gives back: the marks and each passage's words;
-##   - one passage's words edited inside the whole script are written to that passage alone - a hand's version, kept, what
-##     stood a version back - and the script put together again is the text as edited;
+##   - one passage's words edited inside the whole script are written to that passage alone, what stood a version back, and the
+##     script put together again is the text as edited;
+##   - AN EDIT LOCKS NOTHING: the passage is taken as it stands (no 🔒, not changed by hand) and the passage made from it stays
+##     fresh (the control: the same words written straight to the file read as changed by hand);
+##   - a passage the same as in the text the window read is left as the episode has it: one made again under the window is never
+##     written back (the control: with nothing read, it is);
+##   - a mark among the words that nothing plays is refused (the control: a voice's mark is taken);
 ##   - the controls: a script with a mark taken out, and one with words before its first mark, are refused, and no passage
 ##     is written.
 
@@ -27,8 +32,11 @@ func _initialize() -> void:
 	ep.write_text("say:1", "The first beat's words.")
 	ep.write_text("say:2", "The second beat's words.")
 	ep.write_text("say:close", "Goodbye.")
+	for st: Variant in ["say:intro", "say:1", "say:2", "say:close"]:
+		ep.note_made(String(st), "reader")
 	var prod := TableProducer.new(ep, {})
 	_ok(prod._make_script().is_empty() and ep.has("script"), "the script is put together")
+	ep.note_made("script", "code")
 	var script := ep.read_text("script")
 	var parts := CardReading.split(script)
 	_ok(CardReading.compose(parts.slice(1)) == script and String((parts[0] as Dictionary)["text"]).is_empty(),
@@ -36,12 +44,33 @@ func _initialize() -> void:
 	var edited := script.replace("The first beat's words.", "The first beat, said again by hand.")
 	var before := ep.versions("say:1").size()
 	_ok(prod.write_script(edited).is_empty(), "the script edited whole is taken")
-	_ok(ep.read_text("say:1") == "The first beat, said again by hand." and ep.kept("say:1") and ep.versions("say:1").size()
-		== before + 1,
-		"one passage's words are written to it alone, kept, what stood a version back: %s" % ep.read_text("say:1"))
+	_ok(ep.read_text("say:1") == "The first beat, said again by hand." and ep.versions("say:1").size() == before + 1,
+		"one passage's words are written to it alone, what stood a version back: %s" % ep.read_text("say:1"))
+	_ok(not ep.kept("say:1") and not ep.changed_by_hand("say:1") and not ep.stale("say:2") and not ep.kept("script"),
+		"an edit locks nothing: the passage taken as it stands, the one made from it still fresh, the script as made")
 	_ok(ep.read_text("say:2") == "The second beat's words." and not ep.kept("say:2"),
 		"the passages not edited are left as they were")
 	_ok(ep.read_text("script") == edited, "the script put together again is the text as edited")
+	# ...a passage made again while the window stood open on the text before it
+	ep.write_text("say:close", "Goodbye, made again.")
+	ep.note_made("say:close", "reader")
+	var again := edited.replace("said again by hand.", "said a third time.")
+	_ok(prod.write_script(again, edited).is_empty() and ep.read_text("say:close") == "Goodbye, made again."
+		and ep.read_text("say:1") == "The first beat, said a third time.",
+		"a passage not changed in the window stands as the episode made it: %s" % ep.read_text("say:close"))
+	_ok(prod.write_script(again).is_empty() and ep.read_text("say:close") == "Goodbye.",
+		"CONTROL: with nothing read to tell it apart, the window's words go back over it")
+	# ...a mark nothing plays
+	var odd := prod.write_script(edited.replace("The first beat, said again by hand.", "<!-- click: blocks --> The first beat."))
+	_ok(not odd.is_empty() and ep.read_text("say:1") == "The first beat, said a third time.",
+		"a mark nothing plays is refused, and nothing is written: %s" % odd)
+	_ok(prod.write_script(edited.replace("The first beat, said again by hand.", "<!-- delivery: soft --> The first beat."))
+		.is_empty() and ep.read_text("say:1").begins_with("<!-- delivery: soft -->"), "CONTROL: a voice's mark is taken")
+	edited = ep.read_text("script")
+	# ...and the control for the lock: the same words written straight to the file are a change by hand
+	ep.write_text("say:1", ep.read_text("say:1") + " Again.")
+	_ok(ep.changed_by_hand("say:1") and ep.kept("say:1"), "CONTROL: words written straight to the file read as changed by hand")
+	ep.write_text("say:1", ep.read_text("say:1").trim_suffix(" Again."))
 	# The controls
 	var marks := RegEx.create_from_string("(?m)^<!-- table: work 2 -->\\n")
 	var cut := marks.sub(edited, "")

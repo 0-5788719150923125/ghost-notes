@@ -194,22 +194,23 @@ const HUM_SETTLE_BY := 0.35
 const SHUSH_SECONDS := {"sh": 0.4, "shh": 0.6, "shhh": 0.8, "shhhh": 0.95}
 ## What is hiss: a 20 ms frame crossing zero this many times a second or more (/ʃ/ crosses 3000-6000; a murmur a few hundred).
 const SHUSH_CROSSINGS := 2500.0
-## The hiss's grains (s): each this long, laid this far apart, drawn from anywhere in the hiss the voice made.
+## The hiss's grains (s): each this long, laid this far apart, drawn from the steady part of the hiss the voice made - where it
+## is at least [constant SHUSH_STEADY] of its loudest - and each brought to that part's loudness: the voice's hiss swells and
+## dies within its tenth of a second, and grains of its edges laid among grains of its middle are heard as a wobble.
 const SHUSH_GRAIN := 0.03
 const SHUSH_HOP := 0.01
-## Where along the held hiss (0..1) it begins to fade, and how much its loudness wanders (a share): a breath, never a hiss of
-## steady noise.
+const SHUSH_STEADY := 0.5
+## Where along the held hiss (0..1) it begins to fade.
 const SHUSH_FADE_FROM := 0.6
-const SHUSH_WANDER := 0.08
 ## The least hiss the voice must have made to hold (s).
 const SHUSH_LEAST := 0.03
 
 
 ## The cut that holds one shush for [param target] seconds - `{t, at, add, fill, resume}`, or empty where the word holds no
 ## hiss to draw from: the take kept to the middle of the hiss the voice made, then a fill of grains of that hiss (each a Hann
-## window [constant SHUSH_GRAIN] long, from a seeded place in it, laid [constant SHUSH_HOP] apart and summed by power, as noise
-## adds) fading over its last part, and the take resumed where the murmur after it has gone quiet. The fill fades in from the
-## take's own samples at the cut, so the splice makes no step.
+## window [constant SHUSH_GRAIN] long, from a seeded place in its steady part and brought to its loudness, laid [constant
+## SHUSH_HOP] apart and summed by power, as noise adds) fading over its last part, and the take resumed where the murmur after
+## it has gone quiet. The fill fades in from the take's own samples at the cut, so the splice makes no step.
 static func shush_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: float, ratio: float, sample_rate: int) -> Dictionary:
 	var sr := float(sample_rate)
 	var a := int(t0 / ratio * sr)
@@ -273,22 +274,47 @@ static func shush_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: flo
 	var wsq := PackedFloat32Array()
 	wsq.resize(length)
 	var step := int(SHUSH_HOP * sr)
+	# the places a grain may come from: every sample of the hiss a grain clear of its ends, as loud as its windowed grain there
+	# (measured every millisecond), kept where it is steady
+	var places := PackedInt32Array()
+	var louds := PackedFloat32Array()
+	var loudest := 0.0
+	var every := maxi(1, int(0.001 * sr))
+	for m in range(best0 + half, best1 - half, every):
+		var e := 0.0
+		var ws := 0.0
+		for d in range(-half + 1, half):
+			var w := 0.5 + 0.5 * cos(PI * float(d) / float(half))
+			e += w * w * pcm[m + d] * pcm[m + d]
+			ws += w * w
+		places.append(m)
+		louds.append(sqrt(e / ws))
+		loudest = maxf(loudest, sqrt(e / ws))
+	var steady := PackedInt32Array()
+	var steady_l := PackedFloat32Array()
+	var mean := 0.0
+	for i in places.size():
+		if louds[i] >= SHUSH_STEADY * loudest:
+			steady.append(places[i])
+			steady_l.append(louds[i])
+			mean += louds[i]
+	if steady.is_empty():
+		return {}
+	mean /= float(steady.size())
 	var g := 0
-	var wander := 0.0
 	var o := 0
 	while o < length + half:
 		var u := float(o) / float(length)
-		if g > 0:
-			wander = clampf(wander * 0.8 + (float(posmod(hash([g, c, "shush"]), 1000)) / 500.0 - 1.0) * 0.4, -1.0, 1.0)
-		var env := (0.5 + 0.5 * cos(PI * smoothstep(SHUSH_FADE_FROM, 1.0, u))) * (1.0 + SHUSH_WANDER * wander)
-		# (each grain from anywhere in the hiss, a grain clear of its ends)
-		var m := best0 + half + posmod(hash([g, c, "at"]), maxi(1, best1 - best0 - grain))
+		var env := 0.5 + 0.5 * cos(PI * smoothstep(SHUSH_FADE_FROM, 1.0, u))
+		var pick := posmod(hash([g, c, "at"]), steady.size())
+		var m := steady[pick]
+		var gain := env * mean / maxf(steady_l[pick], 1e-9)
 		for d in range(-half + 1, half):
 			var q := o + d
 			if q < 0 or q >= length:
 				continue
 			var w := 0.5 + 0.5 * cos(PI * float(d) / float(half))
-			acc[q] += w * env * pcm[m + d]
+			acc[q] += w * gain * pcm[m + d]
 			wsq[q] += w * w
 		o += step
 		g += 1

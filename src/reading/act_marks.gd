@@ -11,7 +11,8 @@ class_name ActMarks
 ## a pressure and how it goes over the act ([constant VerbLaws.PRESS_WAYS]), a pattern, a tool (nails, fingertips) and `alone` -
 ## and how it is heard: a level (`-6 dB`) and a muffle ([constant MUFFLES], `muffled 0.3`), which change its sound as it plays and
 ## never what the hands do, and its sound's knobs, a layer's at a time (`slosh level -18 dB`, [method ActTune.take]: the act's
-## `tune`, made into its sound). A word it does not know is named ([method parse]'s `unknown`), never guessed at.
+## `tune`, made into its sound). A word it does not know, or a second thing, is named ([method parse]'s `unknown`), never guessed
+## at.
 ##
 ## AN ACT GOES ON UNDER THE WORDS until it ends: at its closing mark (`<!-- /VERB -->`, or `<!-- /VERB: left hand -->` where both
 ## hands do it), after its seconds where it names a number, when another act takes its hand, or at the end of the script. The
@@ -250,7 +251,9 @@ func act_of(verb: String, words: String, unknown: Array, index := 0) -> Dictiona
 		var p := String(piece).strip_edges().to_lower()
 		if p.is_empty():
 			continue
+		var had := String(act["thing"])
 		if _take(act, p, verb):
+			_named_twice(act, had, unknown, index)
 			continue
 		# a knob of its sound: a layer, a knob of it and a number
 		var knob := ActTune.take(p)
@@ -264,14 +267,24 @@ func act_of(verb: String, words: String, unknown: Array, index := 0) -> Dictiona
 		else:
 			# a piece not known whole is read a word at a time ("slow firm")
 			for word in p.split(" ", false):
+				had = String(act["thing"])
 				if not _take(act, String(word), verb):
 					unknown.append([index, String(word)])
+				else:
+					_named_twice(act, had, unknown, index)
 	if String(act["thing"]).is_empty():
 		act["thing"] = String(takes[0]) if not takes.is_empty() else ""
 	elif not takes.has(act["thing"]):
 		unknown.append([index, "%s (a %s cannot be done to it)" % [act["thing"], verb]])
 		act["thing"] = String(takes[0]) if not takes.is_empty() else ""
 	return act
+
+
+## An act works one thing: one named after [param had] (another thing [param act] already named) goes on [param unknown], the
+## last named still the one it works.
+static func _named_twice(act: Dictionary, had: String, unknown: Array, index: int) -> void:
+	if not had.is_empty() and String(act["thing"]) != had:
+		unknown.append([index, "%s (an act works one thing, and %s is named too)" % [String(act["thing"]), had]])
 
 
 ## Word or words [param p] taken into [param act], if they name something it can be told.

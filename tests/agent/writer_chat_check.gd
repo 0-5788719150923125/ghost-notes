@@ -7,9 +7,12 @@ extends SceneTree
 ##   godot --headless --path . --script res://tests/agent/writer_chat_check.gd
 ##
 ## - The tools: an edit changes the one place it names, and every place when told (control: a part that is not there, or is
-##   there twice, changes nothing and says why); a text written whole; a text nobody holds any more refuses every call.
+##   there twice, changes nothing and says why); a text written whole; a text nobody holds any more refuses every call; where the
+##   text has a check, every change's answer says what it finds (control: nothing said with nothing found).
 ## - What the writer is told: the system prompt names every mark it is given with its sample, and the note's parts; a
-##   Direction's says the note is not its to change (control: a Body's does not); a writer without tools is asked for the
+##   Direction's says the note is not its to change (control: a Body's does not); an episode's script says its passages, marks
+##   and all, are the author's, with the format's rules for their marks (control: none named where none are given); a session
+##   keeps the digest of the system prompt it began with; a writer without tools is asked for the
 ##   text between tags (control: one with tools is not). A first turn carries the text, the author's words, the note and the
 ##   conversation so far where given (control: none of either when not); a resumed turn tells only the lines a hand changed
 ##   (control: nothing when the text is as the writer saw it), and the whole text where most of it changed.
@@ -92,6 +95,12 @@ func _tools() -> bool:
 	gone.apply = held.put
 	_ok(gone.call_tool("write", {"text": "lost"}).has("error") and held.text == "New words.",
 		"a text nobody holds refuses every call")
+	t.check = func(text: String) -> String: return "- a fault in it" if text.contains("click") else ""
+	r = t.call_tool("write", {"text": "A click."})
+	_ok(String(r["text"]).contains("a fault in it") and Rules.missing.is_empty(),
+		"a change's answer says what the check finds (%s)" % str(r))
+	r = t.call_tool("edit", {"old": "click", "new": "knock"})
+	_ok(not String(r["text"]).contains("fault"), "CONTROL: nothing said where the check finds nothing (%s)" % str(r))
 	return true
 
 
@@ -109,6 +118,13 @@ func _told() -> bool:
 	var bare := WriterChat.system_of({"what": "the note's words", "script": true}, false)
 	_ok(bare.contains("<text>") and not bare.contains("THE MARKS"),
 		"a writer without tools is asked for the text between tags, and no marks are named when none are given")
+	var ep := WriterChat.system_of({"what": "one episode's script", "episode": true,
+		"format_rules": "THE HANDS. Tap the blocks."}, true)
+	_ok(ep.contains("the author's to change") and ep.contains("THE HANDS. Tap the blocks.") and Rules.missing.is_empty(),
+		"an episode's script: its passages, marks and all, are the author's, and the format's rules for them are told")
+	var ep_bare := WriterChat.system_of({"what": "one episode's script", "episode": true}, true)
+	_ok(ep_bare.contains("the author's to change") and not ep_bare.contains("WHAT A PASSAGE'S MARKS"),
+		"CONTROL: no format's rules named where none are given")
 	var dirn := WriterChat.system_of({"what": "the note's Direction", "direction": true}, true)
 	_ok(dirn.contains("The note is not yours") and not body.contains("The note is not yours"),
 		"a Direction's says the note is not its to change (control: a Body's does not)")
@@ -157,7 +173,8 @@ func _landing() -> bool:
 		and String((events[1] as Dictionary).get("tool", "")) == "edit", "what was said and changed, in order (%s)" % str(events))
 	_ok(String(turn["reply"]) == "Changed sat to slept." and not bool(turn["running"]), "the reply once, not shown twice (%s)"
 		% str(turn))
-	_ok(chat.session == {"agent": "claude", "id": "abc-123"} and chat.seen == "The cat slept.",
+	_ok(chat.session.get("agent") == "claude" and chat.session.get("id") == "abc-123" and chat.session.has("told")
+		and chat.seen == "The cat slept.",
 		"the session kept, and the text as the writer saw it")
 	WriterChat._live.clear()
 	var back := WriterChat.at(dir)

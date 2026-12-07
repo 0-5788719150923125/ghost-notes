@@ -2513,11 +2513,14 @@ func _acts_of(beat: String) -> Array[Act]:
 
 
 ## The script edited whole, written back to its passages (next/editing.md, design point 3): [param text] split where its marks are
-## ([method CardReading.split]) and each passage's words written to its step - a hand's version, kept ([method
-## TableEpisode.set_kept]) - then the script put together from them again, so neither is ever made over the other. Its marks are
-## the show's: the same moves in the same order ([method choreography]); only the words between them are the hand's. A game's
-## script is its play, as it was played. "" written, else why not (and nothing written).
-func write_script(text: String) -> String:
+## ([method CardReading.split]) and each passage's words written to its step, then the script put together from them again, so
+## neither is ever made over the other. Its table marks are the show's: the same moves in the same order ([method choreography]);
+## the words between them, and every mark among the words (the studio's acts), are the hand's. A passage the same as in [param
+## base] (the text as it was read) is left as the episode has it, so a passage made again under a window still open is never
+## written back as it was. AN EDIT LOCKS NOTHING: it is taken as the passages stand ([method KeptSteps.carry_over]), so no passage
+## after it goes stale, and the 🔒 stays the author's. A mark among the words that nothing plays ([method script_faults]) refuses
+## it. A game's script is its play, as it was played. "" written, else why not (and nothing written).
+func write_script(text: String, base := "") -> String:
 	if episode.wants_game():
 		return write_game_script(text)
 	var moves := choreography(_plan(), _drawn(episode.card_count()))
@@ -2527,6 +2530,8 @@ func write_script(text: String) -> String:
 	var marked: Array = parts.slice(1)
 	if marked.size() != moves.size():
 		return "the script has %d marks where the show has %d moves: edit the words between them, and leave the marks as they are" % [marked.size(), moves.size()]
+	var before: Array = CardReading.split(base).slice(1) if not base.is_empty() else []
+	var marks := _format_marks()
 	var writes := {}
 	for i in moves.size():
 		var mv: Dictionary = moves[i]
@@ -2539,15 +2544,71 @@ func write_script(text: String) -> String:
 			if not String(p["text"]).is_empty():
 				return "the words after mark %d (%s) have no passage to go in: that move has none" % [i + 1, String(mv["kind"])]
 			continue
+		# ...a passage not changed here stands as the episode has it
+		if before.size() == marked.size() and String((before[i] as Dictionary)["text"]) == String(p["text"]):
+			continue
 		if episode.read_text(say).strip_edges() != String(p["text"]):
+			var odd := odd_marks(String(p["text"]), marks)
+			if not odd.is_empty():
+				return "%s after mark %d (%s) is no mark the show plays: write it as one it knows, or take it out" \
+					% [odd[0], i + 1, String(mv["kind"])]
 			writes[say] = String(p["text"])
-	for say: Variant in writes:
-		var err := episode.write_text(String(say), String(writes[say]))
-		if err.is_empty():
-			err = episode.set_kept(String(say), true)
-		if not err.is_empty():
-			return err
-	return _make_script() if not writes.is_empty() else ""
+	if writes.is_empty():
+		return ""
+	# ...and the script put together again inside the same edit, so it too stands as made, never as a hand's change
+	return episode.carry_over(func() -> String:
+		for say: Variant in writes:
+			var wrote := episode.write_text(String(say), String(writes[say]))
+			if not wrote.is_empty():
+				return wrote
+		return _make_script())
+
+
+## Every comment in passage [param text] that is no mark a passage may carry (what [method voice_marks_only] would drop: not the
+## voice's, not a chapter, not one of [param marks], the format's own): nothing plays it, so it is said, never passed silently.
+static func odd_marks(text: String, marks := "") -> PackedStringArray:
+	var out := PackedStringArray()
+	for m in Manuscript._rx(Manuscript.COMMENT).search_all(text):
+		if voice_marks_only(m.get_string(), [], marks).strip_edges().is_empty():
+			out.append(m.get_string())
+	return out
+
+
+## What the episode's script writer is told of the marks a passage may carry, where the format lets its reader write marks of its
+## own (the studio's acts, its head and its eyes): the format's `reader_rules`, told what stands on this episode's set and nothing
+## planned. "" where it lets none.
+func writer_rules() -> String:
+	var plan := _plan()
+	var told: Variant = _format_answer("reader_rules", [{"show": episode.show, "episode": episode.dir,
+		"adds": plan.get("adds", []) if plan.get("adds") is Array else []}])
+	return String(told) if told is String else ""
+
+
+## What is wrong with the marks of script [param text], passage by passage, as the format reads them - a mark nothing plays
+## ([method odd_marks]) and what its `reader_check` finds (a word an act does not know, a quiet voice over loud hands): a line a
+## passage, "" for nothing. What the script writer is told after each change it makes.
+func script_faults(text: String) -> String:
+	if episode.wants_game():
+		return ""
+	var marks := _format_marks()
+	var out := PackedStringArray()
+	for p: Variant in CardReading.split(text).slice(1):
+		var d: Dictionary = p
+		var t := String(d.get("text", ""))
+		if t.is_empty():
+			continue
+		var said := PackedStringArray()
+		var odd := odd_marks(t, marks)
+		if not odd.is_empty():
+			said.append(Rules.say("table/show.no_mark", {"marks": ", ".join(odd)}))
+		var check: Variant = _format_answer("reader_check", [t, {"show": episode.show, "episode": episode.dir}])
+		if check is String and not String(check).is_empty():
+			said.append(String(check))
+		if not said.is_empty():
+			var card := int(d.get("card", 0))
+			out.append(Rules.say("table/show.passage_faults", {"mark": "table: %s%s" % [String(d.get("kind", "")),
+				(" %d" % card) if card > 0 else ""], "faults": "; ".join(said)}))
+	return "\n".join(out)
 
 
 # --- a game's script, read and edited (EpisodeScript) ------------------------------------------------------------------------
@@ -2600,9 +2661,9 @@ static func _mark_said(kind: String, e: Dictionary) -> String:
 
 
 ## A game's script written back ([method readable_script]'s, or as it is): the words between its stretches' marks go back to their
-## passages, each kept as the author's; a picture's mark may be moved, taken out, given new words ("NAME: what it shows", painted
-## again from them) or added (`picture new`); every other table mark must stand as it stood, in order - what was thrown was
-## thrown. "" written, else why not.
+## passages, taken as they stand (no lock, [method KeptSteps.carry_over]); a picture's mark may be moved, taken out, given new
+## words ("NAME: what it shows", painted again from them) or added (`picture new`); every other table mark must stand as it stood,
+## in order - what was thrown was thrown. "" written, else why not.
 func write_game_script(text: String) -> String:
 	var rx := RegEx.create_from_string(MARK_RX)
 	var events := episode.events_before("")
@@ -2709,8 +2770,6 @@ func _write_game_words(bare: String, renamed: Dictionary, made: Array, rx: RegEx
 		var say := String(starts[i]["say"])
 		if words != episode.read_text(say).strip_edges():
 			var err := episode.write_text(say, words)
-			if err.is_empty():
-				err = episode.set_kept(say, true)
 			if not err.is_empty():
 				return err
 	return _make_script()

@@ -21,8 +21,8 @@ class_name HandsWork
 ## lane and hit of an act holding that group is moved by the same lookup at the show time it sounds ([method heard]) - so a knock
 ## pushed clear of the eye is heard where it is drawn. A window's key is the hash of what it is made from, so a window the push
 ## moves otherwise is made again and one it leaves as it was is not. ONE THING TOUCHING IS ONE SOUND, whichever act or hand has
-## it: an act is silent once another takes what it holds, and heard along the carry where it takes it still touching ([method
-## handed_over]).
+## it: an act is silent once another takes what it holds, and heard along the carry where it takes it still touching, as far as
+## the carry lifts it ([method handed_over]).
 ##
 ## THE TAKE IS PLANNED ONE WAY for the card and the scene ([method of_take], [method made_of]): the acts a script and its Format
 ## block give ([method acts_of]), where each begins and ends on the voice's words ([method WordsPart.placed]), how long one that
@@ -43,9 +43,9 @@ const TAIL := 1.2
 ## How long a thing waiting for the next act to take it comes into its hand's sway (s); and a pair handed from act to act by two
 ## hands: how long after the first the second comes (s), and how high each lifts on the way (m: the one on top, the one under it).
 const WAIT_EASE := 0.6
-## A thing handed on still touching: how long into the next act's own stroke its press is carried at most (s), while that stroke
-## lands light and presses in ([method handed_over]).
-const PRESS_CARRY := 1.5
+## A thing handed on still touching: how high the carry lifts it before it is heard touching no more (m: its sound eased away as
+## it rises, [method handed_over]).
+const HANDOFF_TOUCH := 0.02
 const HANDOFF_LAG := 0.4
 const HANDOFF_LIFT := Vector2(0.07, 0.02)
 ## What keeps the held things clear ([ThingTrack], [KeepOut]), worked out this many times a second: the blocks' nearest surface
@@ -727,8 +727,9 @@ static func heard(m: Dictionary, t0: float, clear: Array, geo: Dictionary, s := 
 ## handed on: silent from where a later act takes the thing (the latest act holding a thing poses it, [method Work.held_by]),
 ## and, while the thing is carried over from where the act before left it still touching the same surface ([method
 ## Work.thing_in]'s `come`), heard along that carry - its place, its press and its speed eased from the last act's to its own on
-## the same curve the pose takes - so one thing touching is one continuous sound whichever hand or act has it. The sound as made
-## where neither holds.
+## the same curve the pose takes, as far as it still touches as the carry lifts it ([constant HANDOFF_TOUCH]) - so one thing
+## touching is one continuous sound whichever hand or act has it, eased away as it is lifted off and back as it lands, never
+## heard in the air. The sound as made where neither holds.
 static func handed_over(m: Dictionary, t0: float, s: Dictionary, i: int, k: String) -> Dictionary:
 	var sound: Dictionary = m["sound"]
 	if s.is_empty() or i < 0:
@@ -780,26 +781,21 @@ static func handed_over(m: Dictionary, t0: float, s: Dictionary, i: int, k: Stri
 			var a := Vector3((pl["x"] as PackedFloat32Array)[ip], (pl["y"] as PackedFloat32Array)[ip],
 				(pl["z"] as PackedFloat32Array)[ip])
 			var b := Vector3(x[ic], y[ic], z[ic])
-			# (its own stroke lands light and presses in: the press carried on until it is as pressed as the last act's)
+			# (pressed as the last act left it, eased to its own stroke's press where it lands - and only as far as it still
+			# touches: the carry lifts it as the pose does, and the sound eases away as it rises and back as it comes down)
 			var fa := float(pc["f"])
-			var iw := ic
-			while iw < mini(ic + int(PRESS_CARRY * lr), n - 1) and force[iw] < fa:
-				iw += 1
-			var fb := force[iw]
+			var fb := force[ic]
 			var va := (pl["speed"] as PackedFloat32Array)[ip]
 			var vb := speed[ic]
+			var lift := float(r["lift"])
 			var last := a
-			for j in mini(iw, stop):
-				var f := lerpf(fa, fb, Hands.smooth(float(j) / float(maxi(iw, 1))))
-				if j >= ic:
-					force[j] = maxf(force[j], f)
-					continue
+			for j in mini(ic, stop):
 				var e := Hands.smooth(clampf((float(j) / lr - lag) / span, 0.0, 1.0))
 				var p := a.lerp(b, e)
 				x[j] = p.x
 				y[j] = p.y
 				z[j] = p.z
-				force[j] = f
+				force[j] = lerpf(fa, fb, e) * (1.0 - smoothstep(0.0, HANDOFF_TOUCH, lift * sin(PI * e)))
 				speed[j] = maxf(lerpf(va, vb, e), (p - last).length() * lr if j > 0 else 0.0)
 				last = p
 		for j in range(stop, n):

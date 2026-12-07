@@ -8,6 +8,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - Once its sound is heard the show goes on, and as it plays on, nothing holds it.
 ## - A jump back is a beginning again: the act's sound let go, the show is held where it lands.
 ## - A start held past [constant HandsPart.START_MOST] lets go, and waits as it plays.
+## - A window begun past where its act ends (and its hand lifts) is never laid, so it is never waited for (CONTROL: the same
+##   window begun before the end is).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=hands_hold_unit`)
 
@@ -81,6 +83,47 @@ func _init() -> void:
 	hp._now = 1.0
 	hp.hold_for_sounds()
 	_ok(not held.call() and not hp._starting, "past %d s the start lets go and waits as it plays" % int(HandsPart.START_MOST))
+
+	print("-- a window past where its act ends is never waited for")
+	# (the act, 12 s to 20 s, has a second window begun past its end and its hand's lift: never laid, so never read)
+	hp._sounds._clips["w"] = PackedVector2Array([Vector2.ZERO])
+	hp._keys = [PackedStringArray(["w", "w2"])]
+	hp._starts = [PackedFloat32Array([0.0, 8.0 + ContactSounds.RELEASE + 0.1])]
+	hp._sounds._specs = {"w": {"secs": 8.0}, "w2": {"secs": 8.0}}
+	hp._sounds._on_disk = {"w": true, "w2": true}
+	hp._seen_now = false
+	hp._starting = false
+	hp._waiting = false
+	feed.waits = {}
+	hp._now = 5.0
+	hp.hold_for_sounds()
+	_ok(not held.call(), "begun at 5 s, the window past the act's end holds nothing (%s)" % hp._held_for)
+	hp._starts = [PackedFloat32Array([0.0, 7.5])]
+	hp._seen_now = false
+	hp._now = 5.0
+	hp.hold_for_sounds()
+	_ok(held.call(), "CONTROL: the same window begun before the act ends is waited for")
+
+	print("-- an act laid out again plays on over the windows it has")
+	# (the act, 12 s to 20 s, one window over all of it, heard; what it is made from changed: being laid out again)
+	hp._keys = [PackedStringArray(["w"])]
+	hp._starts = [PackedFloat32Array([0.0])]
+	hp._sounds._specs = {"w": {"secs": 8.0}}
+	hp._heard_need = {0: "s again"}
+	hp._seen_now = true
+	hp._starting = false
+	hp._waiting = false
+	feed.waits = {}
+	hp._now = 15.0
+	hp._last_now = 15.0
+	hp.hold_for_sounds()
+	_ok(not held.call(), "mid-act, laid out again, its window sounding past now holds nothing (%s)" % hp._held_for)
+	hp._sounds._specs = {"w": {"secs": 2.0}}
+	hp._now = 15.01
+	hp._last_now = 15.01
+	hp.hold_for_sounds()
+	_ok(held.call() and hp._held_for.contains("laid out again"),
+		"CONTROL: its windows running out before the show (at 14 s), it is held until laid (%s)" % hp._held_for)
 
 	hp._sounds.stop()
 	hp.free()

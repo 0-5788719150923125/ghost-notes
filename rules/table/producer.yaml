@@ -46,16 +46,16 @@ prompt:
       {{minutes_hi}} minutes in all, and keep that range as two numbers in `minutes`. Where the brief
       specifies a duration, use its range instead (repeat the number for a single duration). Choose
       within it what this episode's substance holds - stories, explanations and work worth watching -
-      and no more: a short episode that is all substance beats a long one that repeats itself. A small
-      number of cards still makes a full episode. Animation time is a floor, not the whole story's length.
+      and no more: a short episode that is all substance beats a long one that repeats itself. A few
+      beats still make a full episode. Animation time is a floor, not the whole story's length.
   - ""
   - >-
-      HOW MANY CARDS. The brief says what this show's episodes draw. Where it gives a number or a
-      range, choose the number in it that this episode's angle needs; where it gives none, as many as
+      BEATS OR CARDS. The brief says what this show's episodes are made of. Where it gives the show no
+      cards, this episode draws none: it is the host's words and the work done at the table, in beats.
+      Where the show handles cards, the brief says what its episodes draw: where it gives a number or
+      a range, choose the number in it that this episode's angle needs; where it gives none, as many as
       this episode needs - at most {{spread_most}} either way. Nobody knows which cards will come up -
-      the deck has not been shuffled - so plan nothing that depends on a card. Where the brief's show
-      draws no cards at all, this episode draws none: it is the host's words and the work done at the
-      table, in beats.
+      the deck has not been shuffled - so plan nothing that depends on a card.
   - ""
   # THE CLOTH IS BARE: a painting of a moment (beads of seawater, things strewn) has no depth under the
   # table's own lights (feedback 0006); the table and what stands on it are the set dresser's
@@ -194,10 +194,10 @@ prompt:
       and look together){{#habits}}, none of them in one of the show's habits{{/habits}}, then
       commit to direction number {{direction}}.
   - ""
-  - "Reply with ONLY a JSON object, no other text. For an episode that draws cards:"
-  - include: reply
-  - "For an episode that draws no cards:"
+  - "Reply with ONLY a JSON object, no other text. For an episode that draws no cards:"
   - include: reply_beats
+  - "For an episode that draws cards:"
+  - include: reply
 
 # THE REPLY: a JSON object - the brainstorm first, so the plan is chosen from twelve directions and not
 # the first that comes; `habits` first of all when there are earlier episodes
@@ -209,13 +209,13 @@ reply: |-
     "brainstorm": ["twelve one-line directions"],
     "minutes": [{{minutes_lo}}, {{minutes_hi}}],
     "episode_title": "this episode's title, in title case{{#uploads_as}} - its own part of the line the video goes up as{{/uploads_as}}",
-    "description": "the video's YouTube description, in the genre's own shape (a greeting, what this reading covers, the usual disclaimers and calls to action) and told the show's way; three short paragraphs, no emoji, no links; then, word for word with its links, whatever the brief says every description must carry",
+    "description": "the video's YouTube description, in the genre's own shape (a greeting, what this episode covers, the usual disclaimers and calls to action) and told the show's way; three short paragraphs, no emoji, no links; then, word for word with its links, whatever the brief says every description must carry",
     "tags": ["eight to twelve search tags, the genre's own"],
     "audience": "who this episode says it is for, by what they already know and care about - never by their age",
-    "topic": "what the reading is about, in a few words",
+    "topic": "what the episode is about, in a few words",
     "premise": "the episode's angle, in one or two sentences",
-    "reader_mood": "how the reader is today",
-    "running_bit": "any running bit for this episode - a bit the reader SAYS, never a thing done or an object shown (the viewer sees the table and the cards, never the reader), and never a way of speaking (the show's voice is fixed: no whispering, accents or singing)",
+    "reader_mood": "how the host is today",
+    "running_bit": "any running bit for this episode - a bit the host SAYS, never a thing done or an object shown (the viewer sees the table and the cards, never the host), and never a way of speaking (the show's voice is fixed: no whispering, accents or singing)",
     "staging": {"source": "deck or box", "text": "booklet, back or front", "box_style": "open or shoebox, when source is box", "contents": "file, piles or loose, when source is box", "keepsakes": ["optional coin, button, marble or ticket inside the box, at most three"], "pace": "reflective, mixed or quick", "reversals": "none, read or righted", "jumpers": false},
     "beat_word": "what one card's turn of the episode is called, one word, as the show's own crew would say it (Card, Ingredient, Clue)",
     "spread": {"name": "the spread's name", "positions": [{"name": "position name", "asks": "what it asks", "comes": "drawn, dealt, swept or searched - optional", "destination": "row, stack or box - optional", "comment": "none, brief, story or aside - optional", "linger": false, "lies": "sideways - optional", "on": false, "then": [], "work": "what is done at the table after this card is shown - optional"}]},
@@ -335,8 +335,8 @@ staging:
   - >-
       THE STAGING: how this episode's cards come to the table and are shown, in `staging`. Choose
       what this show's kind of cards calls for, and what the brief says. THE DEFAULT IS `source`
-      "deck": a reading deck (oracle, any deck made to be shuffled and drawn from) is shuffled on
-      the table, and a reading never starts from a box. Choose "box" only when the brief says the
+      "deck": a deck made to be shuffled and drawn from is shuffled on the table, and an episode
+      that draws from one never starts from a box. Choose "box" only when the brief says the
       cards are kept in one, or the show is of a collection that is filed away and pulled from
       (baseball or trading cards, a recipe tin, an archive) - never merely because a box would look
       nice. A deck that is shuffled holds tall cards: a `look.card_size` read sideways comes only
@@ -415,7 +415,7 @@ staging:
       EACH POSITION can say how its card comes and lies. Leave these out: a card pulled, held up
       while it is read and laid down is how cards are handled, and an episode where every card comes
       that way is the usual one. A move below is for a position whose own question is about it, in a
-      kind of card really handled that way, and its reader will say what it is for. Never choose one
+      kind of card really handled that way, and the host will say what it is for. Never choose one
       to vary the episode, because earlier episodes did not use it, or for a card the story does not
       need it for: the viewer watches every move and has to see why it happened.
   - >-
@@ -487,8 +487,8 @@ own_deck: "THE DECK is this show's own, {{deck_size}} cards: {{deck_names}}."
 # knows yet
 work:
   - >-
-      THE WORK. Some shows do more at the table than show cards, and a show that draws none is its
-      work: things on the table are used while the host talks - something made, mixed, built, tended,
+      THE WORK. A show that draws no cards is its work, and a show of cards may do work at the table
+      too: things on the table are used while the host talks - something made, mixed, built, tended,
       painted or taken apart, by no visible hand (the things move by themselves, as held things would).
       When the brief has such work, plan it: in a position's `work`, what is done at the table after
       its card has been shown, and in a beat's, what is done during that beat - one or two sentences of
@@ -532,7 +532,7 @@ past:
   - '- "{{episode_title}}"'
   - "  For: {{audience}}"
   - "  Topic: {{topic}} | Angle: {{premise}}"
-  - "  The reader: {{reader_mood}}"
+  - "  The host: {{reader_mood}}"
   - when: running_bit
     say: "  Running bit: {{running_bit}}"
   - when: contents
@@ -601,7 +601,7 @@ job:
   "say:intro": "Rewrite the intro"
   "design:K": "Redesign this card"
   "image:card:K": "Paint this card again"
-  "say:K": "Rewrite this card's reading"
+  "say:K": "Rewrite this passage"
   "say:work:K": "Rewrite what is said while its work is done"
   "beat:K": "Rewrite this beat"
   "say:close": "Rewrite the close"

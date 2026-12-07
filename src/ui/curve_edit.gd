@@ -9,7 +9,11 @@ class_name CurveEdit
 ## Drag a point to move it; double-click the box to add one there, a point to take it off (right-click takes one off too). A point
 ## pinned to a name ([member pins]: `[name, value]` in place of `[x, value]`) is drawn where its name stands and moves up and down
 ## only. [signal edited] when a drag lets go or a point comes or goes: [member points] is then the curve. Under the pointer, the
-## value there in its unit ([member unit]).
+## value there in its unit ([member unit]). A lone point moves up and down only: one point is a value held all along, wherever
+## it is drawn.
+##
+## WHAT IS HEARD, drawn behind: where [member heard] is given, a faint line of the curve as it is heard - the share of it heard at
+## each place (eased in, a shape) - and past the end a strip [member tail] wide where it lets go.
 
 signal edited
 
@@ -33,8 +37,13 @@ var pins := {}
 var between := "line"
 ## Said after a value under the pointer ("x", "st", "dB").
 var unit := ""
-## The names along the bottom, `[[x, text]]` ("start", "end").
+## The names along the bottom, `[[x, text]]` ("start", "end"): one at 1 or past it is set to end there.
 var marks: Array = []
+## (x: float, ramp: bool) -> float: the share of the curve heard at x, 0 to 1 along it and past 1 in the [member tail] - a ramp
+## (two points or more) asked apart, since a shape does not scale one. Invalid: nothing drawn behind.
+var heard := Callable()
+## How far past the end the box runs, in the curve's own lengths: where what is heard lets go. 0 for none.
+var tail := 0.0
 
 var _drag := -1
 var _hover := Vector2(-1, -1)
@@ -77,15 +86,25 @@ func _value_at_unit(u: float) -> float:
 
 
 func _to_px(x: float, v: float) -> Vector2:
-	var w := size.x - 2.0 * PAD
+	var w := (size.x - 2.0 * PAD) / (1.0 + maxf(tail, 0.0))
 	var h := size.y - 2.0 * PAD
 	return Vector2(PAD + x * w, PAD + (1.0 - clampf(_y_unit(v), 0.0, 1.0)) * h)
 
 
 func _from_px(at: Vector2) -> Vector2:
-	var w := maxf(size.x - 2.0 * PAD, 1.0)
+	var w := maxf((size.x - 2.0 * PAD) / (1.0 + maxf(tail, 0.0)), 1.0)
 	var h := maxf(size.y - 2.0 * PAD, 1.0)
 	return Vector2(clampf((at.x - PAD) / w, 0.0, 1.0), _value_at_unit(1.0 - (at.y - PAD) / h))
+
+
+## The curve as heard at [param x] (0 to 1, past 1 in the tail): its value at that place, or its end's past it, [member heard]'s
+## share of the way from neutral - on a log scale a share of its log.
+func heard_at(x: float) -> float:
+	var v := value_at(minf(x, 1.0))
+	var k := float(heard.call(x, points.size() > 1)) if heard.is_valid() else 1.0
+	if log_scale:
+		return exp(log(maxf(neutral, 1e-4)) + k * (log(maxf(v, 1e-4)) - log(maxf(neutral, 1e-4))))
+	return neutral + k * (v - neutral)
 
 
 ## The points in order of where they are drawn.
@@ -120,7 +139,19 @@ func _draw() -> void:
 	draw_rect(r, Color(0, 0, 0, 0.25))
 	draw_rect(r, Color(1, 1, 1, 0.12), false, 1.0)
 	var ny := _to_px(0.0, neutral).y
+	var end_x := _to_px(1.0, neutral).x
+	if tail > 0.0:
+		draw_rect(Rect2(Vector2(end_x, 1.0), Vector2(size.x - end_x - 1.0, size.y - 2.0)), Color(1, 1, 1, 0.04))
+		draw_line(Vector2(end_x, PAD), Vector2(end_x, size.y - PAD), Color(1, 1, 1, 0.14), 1.0)
 	draw_dashed_line(Vector2(PAD, ny), Vector2(size.x - PAD, ny), Color(1, 1, 1, 0.25), 1.0, 4.0)
+	# (what is heard, behind the curve: eased in, shaped, let go past the end)
+	if heard.is_valid() and not points.is_empty():
+		var faint := PackedVector2Array()
+		var n := int(SAMPLES * (1.0 + tail))
+		for k in n + 1:
+			var x := float(k) / float(SAMPLES)
+			faint.append(_to_px(x, heard_at(x)))
+		draw_polyline(faint, Color(1.0, 0.8, 0.45, 0.55), 1.5, true)
 	for name: Variant in pins:
 		var px := _to_px(float(pins[name]), neutral).x
 		draw_line(Vector2(px, PAD), Vector2(px, size.y - PAD), Color(1, 0.85, 0.4, 0.18), 1.0)
@@ -137,9 +168,11 @@ func _draw() -> void:
 		draw_arc(at, 4.5, 0.0, TAU, 16, Color(0, 0, 0, 0.6), 1.0)
 	if _font != null:
 		for m: Variant in marks:
-			draw_string(_font, Vector2(_to_px(float(m[0]), lo).x + 2.0, size.y - 2.0), String(m[1]), HORIZONTAL_ALIGNMENT_LEFT,
-				-1, 9,
-				Color(1, 1, 1, 0.4))
+			var mx := _to_px(float(m[0]), lo).x
+			var ends := float(m[0]) >= 1.0 - 1e-6
+			var tw := _font.get_string_size(String(m[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+			draw_string(_font, Vector2(mx - tw - 2.0 if ends else mx + 2.0, size.y - 2.0), String(m[1]),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(1, 1, 1, 0.4))
 		var said := ""
 		if _drag >= 0 and _drag < points.size():
 			said = _say(float(points[_drag][1]))
@@ -218,7 +251,9 @@ func _gui_input(event: InputEvent) -> void:
 		if _drag >= 0 and _drag < points.size():
 			var v := _from_px(mm.position)
 			var p: Array = points[_drag]
-			points[_drag] = [p[0] if p[0] is String else snappedf(v.x, 0.01), snappedf(v.y, 0.01)]
+			# (a pinned point, or a lone one - a value held all along - moves up and down only)
+			var fixed: bool = p[0] is String or points.size() == 1
+			points[_drag] = [p[0] if fixed else snappedf(v.x, 0.01), snappedf(v.y, 0.01)]
 		queue_redraw()
 
 

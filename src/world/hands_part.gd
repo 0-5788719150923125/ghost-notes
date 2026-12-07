@@ -537,9 +537,9 @@ func planned() -> void:
 
 
 ## The show held while an act about to begin, or going on, has no sound for now yet - its motion not made this far, its windows
-## not made from where what it holds is drawn now ([method keep_clear]), or the window sounding now not read (made on the host a
-## few at a time, and quickly): it waits rather than play what an export would hear and the live show would not. A sound that
-## cannot be made holds nothing.
+## not laid, or being laid out again ([method keep_clear]) and those it has running out before the show, or the window sounding
+## now not read (made on the host a few at a time, and quickly): it waits rather than play what an export would hear and the live
+## show would not. An act laid out again plays on over the windows it has. A sound that cannot be made holds nothing.
 func hold_for_sounds() -> void:
 	# (playback begun here - the first frame, or the show time gone back or jumped: held for what it is about to play)
 	if not _seen_now or _now < _last_now - 0.001 or _now > _last_now + ContactSounds.RESET:
@@ -566,7 +566,8 @@ func hold_for_sounds() -> void:
 			want = true
 			why = "act %d's motion" % (i + 1)
 			break
-		if i >= _keys.size() or _keys[i] == null or String(_heard.get(i, "")) != String(_heard_need.get(i, "-")):
+		if i >= _keys.size() or _keys[i] == null \
+			or (String(_heard.get(i, "")) != String(_heard_need.get(i, "-")) and not _laid_to(i, _now + ahead)):
 			want = true
 			why = "act %d's sound laid out again" % (i + 1)
 			break
@@ -574,6 +575,8 @@ func hold_for_sounds() -> void:
 		var st: PackedFloat32Array = _starts[i] if _starts[i] != null else PackedFloat32Array()
 		for j in ks.size():
 			var w0 := _t0[i] + st[j]
+			if not _laid(i, w0):
+				continue
 			if w0 <= _now + ahead and w0 + _sounds.length_of(ks[j]) >= _now and not _sounds.heard(ks[j]):
 				want = true
 				var state := "being made" if _sounds.making(ks[j]) \
@@ -598,6 +601,23 @@ func hold_for_sounds() -> void:
 				(Time.get_ticks_msec() - _held_since) / 1000.0, Clock.text(_now), _held_first, _held_for])
 
 
+## Whether act [param i]'s windows as laid now sound as far as show time [param t] (or to where it ends, if sooner): while they
+## are laid out again ([method keep_clear]) the show plays on over those it has, and is held only where they run out.
+func _laid_to(i: int, t: float) -> bool:
+	var ks: PackedStringArray = _keys[i]
+	var st: PackedFloat32Array = _starts[i] if i < _starts.size() and _starts[i] != null else PackedFloat32Array()
+	var to := -INF
+	for j in mini(ks.size(), st.size()):
+		to = maxf(to, _t0[i] + st[j] + _sounds.length_of(ks[j]))
+	return to >= minf(t, _t1[i])
+
+
+## Whether act [param i]'s window beginning at show time [param w0] is laid at all: none begins past where the act ends and its
+## hand lifts. What is not laid is never read, so it is never waited for either ([method hold_for_sounds]).
+func _laid(i: int, w0: float) -> bool:
+	return w0 <= _t1[i] + ContactSounds.RELEASE
+
+
 ## Every act's windows laid where they sound: from where it begins, none past where it ends.
 func place_sounds() -> void:
 	var placed: Array = []
@@ -609,7 +629,7 @@ func place_sounds() -> void:
 		var of: PackedStringArray = _of[i] if i < _of.size() and _of[i] != null else PackedStringArray()
 		for j in ks.size():
 			var w0 := _t0[i] + st[j]
-			if w0 > _t1[i] + ContactSounds.RELEASE:
+			if not _laid(i, w0):
 				continue
 			var tone := tone_of(_levels, _acts[i], of[j] if j < of.size() else "") if i < _acts.size() \
 				else {"gain": 1.0, "muffle": 0.0}

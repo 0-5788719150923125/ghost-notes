@@ -19,7 +19,7 @@
 # and no jumper, every card drawn by hand).
 prompt:
   - >-
-      You are the SET DRESSER. Before the camera rolls on episode #{{seed}} you set the reader's
+      You are the SET DRESSER. Before the camera rolls on episode #{{seed}} you set the host's
       table: you build the table itself and lay its cloths, choose every thing that stands on it,
       describe each exactly enough for a model maker to build it, and say where it stands. {{^cardless}}The deck
       and the cards are not yours - only the table and what stands round them.{{/cardless}}{{#cardless}}This
@@ -44,15 +44,15 @@ prompt:
   - ""
   - THE TABLE ITSELF
   - >-
-      The table is yours too: its top, and what is laid over it. Most readers read at a plain
+      The table is yours too: its top, and what is laid over it. Most hosts sit at a plain
       rectangular table; some at a round or an oval one, a few at an octagonal one; some tables are
       bare boards, some ornate - a molded edge, an inlaid band, a marble slab, a scalloped rim. Over
       the top go its LAYERS, from the bottom up: a tablecloth hanging over the edge, a runner across
-      it, a square laid as a diamond, a mat or a tapestry under the cards - none, one, or several at
+      it, a square laid as a diamond, a mat or a tapestry in the middle - none, one, or several at
       different turns. A dressed table is most often more than one layer: a cloth or a runner, and
       something laid over it that lets it show round the edges - each in its own fabric and pattern;
       a single mat lying where the old cloth lay is the least a table can be. Build the table this
-      reader of this world would own.
+      host of this world would own.
   - >-
       THE PAINTING is this episode's surface, painted for it{{#cloth}} (attached){{/cloth}}: give it
       its place - as the top itself (boards or a slab, as it is painted), as the tablecloth, or as a
@@ -65,13 +65,13 @@ prompt:
       between boards. Give the surfaces that would really have it their relief; a smooth silk or a
       polished slab has little.
   - >-
-      The camera looks down across the top from the reader's chair: it sees the top's far edge and
+      The camera looks down across the top from the host's chair: it sees the top's far edge and
       the room past it, and a little of the sides; what hangs over the near edge is under the lens.
   - ""
   # the table itself, its cloths and their patterns: Tables.describe()
   - insert: tables
   - ""
-  - THE TABLE A READER SETS
+  - THE TABLE THE HOST SETS
   # WHAT A KIND OF SHOW KEEPS ON ITS TABLE (a tarot reader's stones, a collector's top-loaders) is the
   # brief's to say: the rules are every show's (show.yaml)
   - >-
@@ -82,7 +82,7 @@ prompt:
       few words.
   - >-
       This table belongs to this episode: its place, its era, its materials and its palette - the
-      things a reader of that world would own and set out. Invent them; never reach for the same few
+      things a host of that world would own and set out. Invent them; never reach for the same few
       things every time.
   - >-
       Small things of a kind - stones, shells, beads, coins - can stand as one large piece or as a
@@ -94,16 +94,16 @@ prompt:
       Exactly {{candles}} lit thing{{^one_candle}}s{{/one_candle}} - a candle in its holder, a
       candelabra, a dish of tea lights: each burns as one light, however many flames it has (a flame
       is a wax part's `wick` or `wicks`) - and {{lo}} to {{hi}} other things. That is how full this
-      reader keeps a table; a place crowded by nature - a shop counter, an altar, a cluttered study, a
+      host keeps a table; a place crowded by nature - a shop counter, an altar, a cluttered study, a
       market stall - can hold more, up to {{most}}.{{#work}} What the work uses - what it is done in and
       with, and what goes into it - stands beside these and is not counted among them.{{/work}}
   - >-
-      Candles take every form a reader of this world would light: a taper in a tall stick, a squat
+      Candles take every form a host of this world would light: a taper in a tall stick, a squat
       pillar with two or three wicks, tea lights in their tins, a votive in glass, a church candle
       on a pricket, an oil lamp, a candelabra with a taper in each cup. Make this table's its own,
       not always a pillar.
   - >-
-      Compose it as a reader does: groups and a few things alone, never a row of things evenly
+      Compose it as a host does: groups and a few things alone, never a row of things evenly
       spaced. Heights vary within a group, and odd numbers sit well. {{^cardless}}The middle of the cloth stays
       bare: the deck is shuffled there, and the cards drawn and laid.{{/cardless}}{{#cardless}}The middle
       of the cloth is the work's: what is worked stands there, in the camera's full view.{{/cardless}} A full table is PACKED the
@@ -112,7 +112,7 @@ prompt:
       short thing in front of a taller one so the groups overlap in depth, the table rising in tiers from
       the front to the back, {{^work}}some cut by the frame's sides{{/work}}{{#work}}what only dresses the table cut by the frame's sides
       where it must, what the work uses whole in the picture{{/work}} - never one hidden whole behind another.
-      Bare cloth is {{^cardless}}the cards' room{{/cardless}}{{#cardless}}the work's room{{/cardless}} and the reader's hands;
+      Bare cloth is {{^cardless}}the cards' room{{/cardless}}{{#cardless}}the work's room{{/cardless}} and the host's hands;
       anywhere else a wide bare stretch is a gap still to fill.
       Nothing stands wholly out of the shot unless the work fetches it or it gives the picture something: a
       flame's light, a shadow thrown across the table, steam or smoke rising into view.
@@ -128,7 +128,7 @@ prompt:
       A thing whose `at` sets its foot wholly over a top that holds it rests on that top as though its `on`
       named it; written over anything else it is moved aside. Each thing's line says whether its top holds
       what is set on it, how wide, deep and high, and the plan says what rests on what.{{/tools}}
-      Layers of height make a table deep: think where this reader would pile things - flat things of a kind
+      Layers of height make a table deep: think where this host would pile things - flat things of a kind
       stacked, a small thing on a flat top, small things heaped together - and build those piles.{{#work}}
       What the work picks up or moves stands on the table or on top of a pile, never under another thing.{{/work}}
   - >-
@@ -161,7 +161,7 @@ prompt:
       with a head or limbs, flesh, eyes or skin - no animal, fish, bird, insect or person, living or
       dead, no figurine, statue, doll or carving of one, and no fish or meat laid out as food. Built
       from balls and rods, a body reads as a crude toy or a monster. Bones are the one exception -
-      bare bone only, built with the bone and skull shapes or sculpted. Where the reading's subject
+      bare bone only, built with the bone and skull shapes or sculpted. Where the episode's subject
       is a creature, a thing from its world stands for it - the tool that catches it, the vessel it
       is kept or served in, the stone named after it, its bones.
   - when: box
@@ -181,15 +181,15 @@ prompt:
   - when: tools
     say: >-
           WHERE THINGS STAND is yours to write, on the table's BLUEPRINT: a plan of the table from
-          straight above, ruled in centimeters from the middle of the reading. Each thing's `at` is
-          [x, z] there - x to the reader's right, z toward the reader, so the far side of the table is
+          straight above, ruled in centimeters from the middle of the cloth. Each thing's `at` is
+          [x, z] there - x to the host's right, z toward the host, so the far side of the table is
           negative z - and its `turn` turns it about its middle. (A part's `at`, inside a thing, is
           [x, y, z] in the thing's own space; a thing's is two numbers, on the table.) The drawing shows the top and its
-          cloths, {{^cardless}}where the cards go (nothing stands there), {{/cardless}}the reader's hands, the camera's frame, and
+          cloths, {{^cardless}}where the cards go (nothing stands there), {{/cardless}}the host's hands, the camera's frame, and
           lines saying how tall a thing can stand at each spot and still be seen whole. Plan the whole
           table on it before you look through the camera.
   - >-
-      The camera is the reader's eye, about half a meter from the middle of the cloth and looking
+      The camera is the host's eye, about half a meter from the middle of the cloth and looking
       down across it; the top of the frame passes low over the back of the cloth, which is why the
       back holds only short things. Candles stand at the back or the sides, never {{^cardless}}by the
       deck{{/cardless}}{{#cardless}}in the work's way{{/cardless}}{{#tools}},
@@ -197,7 +197,7 @@ prompt:
   # the user, 2026-10-10: a low thing stood at the bottom middle, "just in front of the speaker",
   # with open cloth to either side (src/world/table_things.gd WORKSPACE_HALF scores such a spot worse)
   - >-
-      THE NEAR MIDDLE OF THE CLOTH{{^cardless}}, in front of the cards,{{/cardless}} is the reader's own
+      THE NEAR MIDDLE OF THE CLOTH{{^cardless}}, in front of the cards,{{/cardless}} is the host's own
       workspace - their hands work there. Nothing of yours stands in it, however low: use the sides and
       the back, and push things out toward the edges.{{^cardless}} A thing that must be by the deck
       stands beside it, never in front of it.{{/cardless}}
@@ -212,10 +212,10 @@ prompt:
     say: >-
           Things that share a `group` (any word) stand together, the tallest behind; a thing with no
           group stands on its own. `turn` (degrees) turns a thing about its middle; at 0 its front faces
-          the reader. `on` sets a thing on or in another, over its middle.
+          the host. `on` sets a thing on or in another, over its middle.
   - when: tools
     say: >-
-          `turn` (degrees) turns a thing about its middle; at 0 its front faces the reader. `scale`
+          `turn` (degrees) turns a thing about its middle; at 0 its front faces the host. `scale`
           stands it larger or smaller than you built it (1 as built). `on` names the thing it rests on
           or in, and its `at` is then where it sits over that thing. A `group` (any word) only names
           things that belong together, for you; where each stands is its own `at`.
@@ -234,7 +234,7 @@ prompt:
   # board outside of the camera's view, until a time that we need to bring it into view")
   - when: work
     say: >-
-          THE WORK. In this episode work is done at the table while the reader talks - by no visible
+          THE WORK. In this episode work is done at the table while the host talks - by no visible
           hand: the things move by themselves, as a held thing would. The producer planned it so:
   - each: work
     say: '- {{when}}: {{what}}'
@@ -251,11 +251,11 @@ prompt:
           tipped out or taken out - a crystal, a stone, a sprig, a coin - is `loose` where it lies. They
           pour, spill, tumble and break for real, so put each in the vessel it will come out of, and give
           what has to stay shut a stopper. The work is done in the middle of the
-          picture, a little toward the reader: each thing is brought there while it is worked and taken
+          picture, a little toward the host: each thing is brought there while it is worked and taken
           back after, so leave that room clear - unless all the work is done on one thing, which then
           stands there from the start. WHAT CANNOT BE BROUGHT THERE IS WORKED WHERE IT STANDS - a pot over
           its fire, anything too heavy or too hot to carry - and everything else is brought to it: stand it
-          right beside the work's spot (the blueprint's cross) from the start, near the reader, large and
+          right beside the work's spot (the blueprint's cross) from the start, near the host, large and
           whole in the camera's full view, never at the frame's edge, at the back, or behind other things -
           it is the heart of the picture. Stand the rest of what is worked in
           the camera's sight, within an easy reach of
@@ -280,7 +280,7 @@ prompt:
     say: ""
   - >-
       THE AIR: beside its things, a table can have air that moves - fog rolling in behind it, a few
-      points of light drifting through, a burst of sparks or glitter at a moment of the reading,
+      points of light drifting through, a burst of sparks or glitter at a moment of the episode,
       petals or leaves the wind brings down onto the cloth and carries off again. It goes in
       `effects`, a list beside `things` and `materials`. The air is part of the table's world as its
       things are, and the brief says what this show wants of it; a table may have none.
@@ -288,10 +288,10 @@ prompt:
   - insert: air
   - when: jumps
     say: >-
-          In this reading the first card leaps out of the deck on its own while it is shuffled - a
+          In this episode the first card leaps out of the deck on its own while it is shuffled - a
           jumper.
   - when: by_hand
-    say: "In this reading no card leaps out of the deck: every one is drawn by hand."
+    say: "In this episode no card leaps out of the deck: every one is drawn by hand."
   - when: cardless
     say: >-
           A show with no cards has no moment of a card's for a burst to mark: give the air no bursts -
@@ -349,7 +349,7 @@ prompt:
   # silence feels inappropriate"; "the sound of wind might come from the right-hand side, where the
   # window is ... wind in a tunnel is different from wind in the open" - the choices are the agent's
   - >-
-      THE SOUND: what the place sounds like behind the reader's voice - the wind, the sea, rain, a
+      THE SOUND: what the place sounds like behind the host's voice - the wind, the sea, rain, a
       fire, a stream, insects. It goes in `sound`, beside `light`. Hear the place the plan and the
       room describe: a boat at sea has the sea against its hull and the wind in its rigging; a dock
       the water lapping at its pilings and the wind off the water; a table under a tree the leaves
@@ -358,10 +358,10 @@ prompt:
       one, is heard only when the sound has a `wind` - give it one whenever that wind should be
       heard, and it is heard as it moves the light and the air. Say what it blows through (leaves,
       rigging, canvas, a tunnel's hollow), and where it is heard from when walls stand between it
-      and the reader: through an open window on the right, it is heard on the right. Out in the open it
+      and the host: through an open window on the right, it is heard on the right. Out in the open it
       is heard on the side it blows from, and moves as the gusts veer, with nothing to write. Give
       each sound where it is (`from`) and how far off. A quiet room has no sound, and most places
-      only one or two; the reader's voice always leads.
+      only one or two; the host's voice always leads.
   # the wind, water, rain, fire, a stream, insects: Soundscape.describe()
   - insert: sounds
   - ""
@@ -418,7 +418,7 @@ prompt:
   # no clear indication that the train was moving"; the camera is mounted, so the ride shows in what moves
   # on the table (Rides). No example: one would be copied onto tables that stand still
   - >-
-      THE RIDE: when the reading is somewhere that moves - a train, a car or a bus, a cart on a rough
+      THE RIDE: when the episode is somewhere that moves - a train, a car or a bus, a cart on a rough
       road, a boat, a plane - say so in `ride`, beside `sound`: what it is aboard, how rough and how
       fast. The plan and the room tell you whether the table moves; most tables stand still, and a
       table that stands still has no ride. The camera rides with the table, so the viewer sees the
@@ -499,7 +499,7 @@ with_tools:
       Make a thing, look at it, and fix whatever does not read as the thing you meant - a part
       floating or sunk, a proportion off, a material that reads as another, anything that reads as a
       body. Place things on the blueprint and fix the plan there: a thing the table had to move, one
-      standing in the reader's hands, one taller than its spot shows (its number red), a table that
+      standing in the host's hands, one taller than its spot shows (its number red), a table that
       reads as scattered or sparse rather than set and full. When the plan is right, set the table and look at the frame:
       fix what the camera shows - a thing too small to read, a group hidden behind another, a light
       that should lead and does not - by placing again on the blueprint, and set it again after a
@@ -559,7 +559,7 @@ thing_language:
       goes in its `why`.
   - >-
       In centimeters. Each thing has its own origin, the middle of its base on the cloth: y is up, x
-      is the reader's right, and +z is toward the reader - the thing's front.
+      is the host's right, and +z is toward the host - the thing's front.
   - >-
       A thing is one or more PARTS. A part is one SHAPE of one MATERIAL, placed by `at` [x, y, z]
       (where the shape's own origin goes - the middle of its base) and turned by `turn` ([x, y, z]
@@ -591,11 +591,11 @@ thing_language:
 
 thing_example: |-
   {
-    "idea": "two or three sentences: this table, and the reader who set it",
+    "idea": "two or three sentences: this table, and the host who set it",
     "things": [
       {
         "name": "a boxwood chess pawn",
-        "why": "the reader's reason for it, in a few words",
+        "why": "the host's reason for it, in a few words",
         {{#tools}}"at": [-31, -24],{{/tools}}{{^tools}}"place": "back left",{{/tools}}
         "group": "a",
         "turn": 0,
@@ -688,7 +688,7 @@ tools:
         in); or {kept, name, at, turn, on} to put a prop from the library by its name, as it was kept
       materials: "materials by name, each {kind, color, ...}"
       effects: "the air: fog, motes, bursts and drifts, each {name, kind, ...}"
-      idea: "two or three sentences: this table, and the reader who set it"
+      idea: "two or three sentences: this table, and the host who set it"
       top: >-
         the table's top: {shape, size, corner, sides, scallops, thickness, edge, material, boards, tiles, pattern, inlay, relief,
         why} - replaces the top before
@@ -700,7 +700,7 @@ tools:
         takes it away); in `through`, `lamps` and `shadows` an entry replaces the one of the same name (an empty list takes them
         all away)
       sound: >-
-        what the place sounds like behind the reader, {why, wind, water, rain, fire, stream, insects, ride}: each part given
+        what the place sounds like behind the host, {why, wind, water, rain, fire, stream, insects, ride}: each part given
         replaces that part (null takes it away)
       ride: >-
         what the table is aboard, when it moves: {on, rough, speed, why} - replaces the ride before ({} takes it away: the table
@@ -718,8 +718,8 @@ tools:
     label: Blueprint
     blurb: >-
       Lay the things out on the table's BLUEPRINT and draw it: the table from straight above as a plan, black on white, ruled in
-      centimeters from the middle of the reading (x to the reader's right, z toward the reader; the far side negative) - the top
-      and its cloths, where the cards go (hatched: nothing stands there), the reader's hands, the camera's frame (gray past it),
+      centimeters from the middle of the cloth (x to the host's right, z toward the host; the far side negative) - the top
+      and its cloths, where any cards go (hatched: nothing stands there), the host's hands, the camera's frame (gray past it),
       lines saying how tall a thing there can be and still be seen whole, the line flames stand behind, and every thing placed:
       its foot as it stands, numbered as put numbers it, a tick toward its front. Give `things` to place them first, each {name,
       at: [x, z], turn, scale, on}: only what changes need be given. A thing given `on` rests on or in that other thing - on its
@@ -727,8 +727,8 @@ tools:
       the drawing and, for each thing, where it stands, its foot and height against the height its spot shows, and what moved it
       or kept it off.
     args:
-      things.at: "[x, z]: centimeters from the middle of the reading - x to the reader's right, z toward the reader"
-      things.turn: "degrees about its middle; 0 faces its front to the reader"
+      things.at: "[x, z]: centimeters from the middle of the cloth - x to the host's right, z toward the host"
+      things.turn: "degrees about its middle; 0 faces its front to the host"
       things.scale: "larger or smaller than built, 0.25 to 2 (1 as built)"
       things.on: "the name of the thing it rests on or in; \"\" to stand it on the table again"
   library:
@@ -742,26 +742,26 @@ tools:
   look:
     label: Look
     blurb: >-
-      Look at one thing close up, from four sides - its front, its right side, from above, and as the camera at the reader's chair
+      Look at one thing close up, from four sides - its front, its right side, from above, and as the camera at the host's chair
       sees it - on a centimeter grid (a brighter line every 5 cm).
   set:
     label: Set
     blurb: >-
-      Stand everything on this episode's own table as the show will - its cloth, its room, its lights, the deck at its side and the
-      cards laid face down where the reading lays them - and photograph it from the camera's place: what the viewer will see.
+      Stand everything on this episode's own table as the show will - its cloth, its room, its lights and, where the show has
+      cards, the deck at its side and the cards laid face down where they will lie - and photograph it from the camera's place: what the viewer will see.
       Answers with the picture, where each thing stood, what was moved, made smaller or left off, and which light leads. `numbers:
       true` tags each thing with its blueprint number in the picture (the viewer never sees them).
   overhead:
     label: Overhead
     blurb: >-
       Photograph the table from straight above, lit as the show lights it: the top, its edge and its layers as laid, the things on
-      it and the cards face down in their spread, the reader's side at the bottom, and a yellow line round the stretch the camera
+      it and any cards face down in their spread, the host's side at the bottom, and a yellow line round the stretch the camera
       sees. A plan, for laying cloths square or as a diamond and seeing what hangs over the edge.
   watch:
     label: Watch
     blurb: >-
       Watch something on this episode's own table in motion - one effect of its air, or a moving part of its light: a burst
-      photographed four times in the second after the moment it marks (a card leaping from the deck, one held up and twirled...),
+      photographed four times in the second after the moment it marks,
       fog or motes four times a few seconds apart, a drift through a gust; "clouds" as one passes over the sun, "wind" through its
       strongest gust, "birds" as a shadow crosses, what the sun falls through as it stirs, a lamp as it flickers, flashes or
       passes, a shadow as it swings, turns or ripples (by name). A sheet of four pictures.
@@ -782,7 +782,7 @@ tools:
 
 # What the tools are, told beside them.
 instructions: >-
-  Tools for setting the reader's table: build the table itself and lay its cloths, make things, lay them out on the table's
+  Tools for setting the host's table: build the table itself and lay its cloths, make things, lay them out on the table's
   blueprint, light it, look at them, see the table as the camera will film it, watch what moves, and submit it.
 
 # What the tools answer, each by the name SetDresserTools asks for it.
@@ -809,7 +809,7 @@ replies:
   # What is built is in the picture whole, by the end.
   model_cut: >-
     THE MODEL WOULD BE CUT OFF: where its plate stands, its top rises {{cm}} cm past the top of the picture. Bring the plate toward
-    the reader until all of it is seen (`base` `at`: the larger its z, the nearer).
+    the host until all of it is seen (`base` `at`: the larger its z, the nearer).
   model_whole: "All of the model is in the picture where its plate stands, with {{cm}} cm to spare at its tallest."
   junk: "{{junk}} of the things given {{#one}}was{{/one}}{{^one}}were{{/one}} not an object {name, parts, ...} - left out."
   noted:
@@ -856,12 +856,12 @@ replies:
     - {{number}}{{name}}: {{#rests}}on {{on}} ({{up}} cm up) {{/rests}}at {{at}}; {{tall}}% of the picture's height{{#notes}} -
     {{notes}}{{/notes}}
   left_off_why: "- {{number}}{{name}}: LEFT OFF - nowhere within {{most}} cm of where it was written may it stand ({{why}})"
-  left_off: "- {{name}}: LEFT OFF - no room for it in its place, clear of the cards, in the shot and not in front of another group"
+  left_off: "- {{name}}: LEFT OFF - no room for it in its place, clear of {{#carded}}the cards{{/carded}}{{^carded}}the work's room{{/carded}}, in the shot and not in front of another group"
   # What is wrong with a thing written where it stands. Out of the shot for the work or for what it gives, or partly cut off by the
   # frame's side, is no fault: a full table runs off the sides.
   moved: "MOVED {{cm}} cm from where it was written, {{written}}: {{why}}"
   cut_top: >-
-    {{height}} cm tall where the frame shows {{room}} cm: its top is cut off - stand it nearer the reader, or make it shorter
+    {{height}} cm tall where the frame shows {{room}} cm: its top is cut off - stand it nearer the host, or make it shorter
   out_giving: "out of the shot, giving the picture {{gives}}"
   out_worked: out of the shot, waiting there for the work to bring it in
   out_idle: >-
@@ -890,10 +890,10 @@ replies:
   no_drawing: "(No drawing: {{#spent}}no looks left{{/spent}}{{^spent}}{{why}}{{/spent}}.)"
   undrawn: "The blueprint could not be drawn: {{error}}"
   blueprint: >-
-    The blueprint - the table from above, in centimeters from the middle of the reading; each thing numbered as put numbers it:
+    The blueprint - the table from above, in centimeters from the middle of the cloth; each thing numbered as put numbers it:
   work_spot: >-
     The work's spot (the cross): at [{{x}}, {{z}}] - each thing is brought here while it is worked; what is worked where it stands
-    (a pot over its fire) stands right beside it, near the reader and large in the shot.
+    (a pot over its fire) stands right beside it, near the host and large in the shot.
   # Every thing on the blueprint, in words, numbered as put numbers it.
   plan_unplaced: "{{head}}: NOT YET PLACED - give it `at`{{#on}} (\"{{on}}\", which it is `on`, is not on the table){{/on}}"
   plan_unbuilt: "{{head}}: nothing the builder can make"
@@ -902,8 +902,8 @@ replies:
     ({{#known}}{{why}}{{/known}}{{^known}}no room{{/known}})
   plan: >-
     {{head}}: {{where}}{{#scaled}}, at {{scale}}% of its size{{/scaled}}{{#rests}}; resting on {{on}}, {{up}} cm up{{/rests}}{{#seen}}; foot {{x}}
-    x {{z}} cm, {{height}} cm tall - its spot shows {{room}} cm{{notes}}{{#hands}}; it stands in the reader's hands, in front of the
-    cards{{/hands}}{{/seen}}{{^seen}}; its spot shows {{room}} cm{{/seen}}
+    x {{z}} cm, {{height}} cm tall - its spot shows {{room}} cm{{notes}}{{#hands}}; it stands in the host's hands{{#carded}}, in front of the
+    cards{{/carded}}{{/hands}}{{/seen}}{{^seen}}; its spot shows {{room}} cm{{/seen}}
   # A height a spot shows where the frame's top never comes down over it.
   any_height: any height
   # Where a thing is written to stand, and on what it rests.
@@ -916,7 +916,7 @@ replies:
 
   # --- overhead, watch and title
   unseen_above: "The table could not be seen from above: {{error}}"
-  overhead: "The table from straight above, the reader's side at the bottom; the yellow line is the edge of what the camera sees."
+  overhead: "The table from straight above, the host's side at the bottom; the yellow line is the edge of what the camera sees."
   nothing_moves: "Nothing called \"{{name}}\" moves on this table. In its air: {{air}}. In its light: {{light}}."
   unbuilt: "\"{{name}}\" cannot be built: {{troubles}}"
   air_unstood: "The table cannot be stood in this run ({{why}}), so its air cannot be watched: judge it by what put told you."
@@ -945,7 +945,7 @@ replies:
     You have not seen the table as it now stands: call set, look at the frame, fix what it shows, then submit. (Submit again
     unchanged to hand it in as it is.)
   model_cut_off: >-
-    The model's top is cut off by the frame by {{cm}} cm where its plate stands. Bring the plate toward the reader (`assembly` `base`
+    The model's top is cut off by the frame by {{cm}} cm where its plate stands. Bring the plate toward the host (`assembly` `base`
     `at`: the larger its z, the nearer). (Submit again to hand the table in as it is.)
   # A thing nobody sees, that the work never fetches and that gives the picture nothing, is built for nobody.
   idle: >-
@@ -960,7 +960,7 @@ replies:
   handed_in: "Handed in: {{things}} thing{{^one}}s{{/one}}. The table is set - your work is done; end with one short line."
 
   # --- the sound and the ride, as they will be heard and felt
-  no_sound: "The sound: none - the reader alone, in a quiet room."
+  no_sound: "The sound: none - the host alone, in a quiet room."
   sound: "The sound: {{sound}}."
   wind_silent: "  - the light's wind blows silently: give the sound a `wind` if it should be heard"
   ride_unheard: "  - the ride is felt and never heard: give the sound a `ride` if it should be heard"
@@ -982,8 +982,8 @@ replies:
   no_light: "The light: none of its own - the table is lit as every table was, by a lamp over it and candles in the room."
   light: "The light: {{light}}."
   sun_reach: >-
-    The sun reaches {{seen}}% of the table the camera sees, and {{cards}}% of where the cards lie (the deck, the shuffle, the
-    spread).
+    The sun reaches {{seen}}% of the table the camera sees{{#carded}}, and {{cards}}% of where the cards lie (the deck, the
+    shuffle, the spread){{/carded}}.
   clouds_over: "Clouds: the sun is behind them all the while - the sky is covered, the sun a glow through it."
   clouds_none: >-
     Clouds: none crosses the sun in the first ten minutes ({{cloud}}% of the time in cloud) - give them more cover, or bigger ones.
@@ -999,7 +999,7 @@ replies:
   shadow: >-
     - "{{name}}" ({{kind}}, {{#around}}round {{by}}{{/around}}{{^around}}{{#sun}}the sun's{{/sun}}{{^sun}}{{by}}'s{{/sun}}{{/around}}):
     {{#misses}}its shadow misses the table the camera sees - aim it nearer the middle, or let it hang lower{{/misses}}{{^misses}}its
-    shadow covers {{seen}}% of the table the camera sees, {{where}}, and {{cards}}% of where the cards lie{{/misses}}{{#raised}};
+    shadow covers {{seen}}% of the table the camera sees, {{where}}{{#carded}}, and {{cards}}% of where the cards lie{{/carded}}{{/misses}}{{#raised}};
     raised along its light to {{cm}} cm, out of the shot and clear of the table{{/raised}}.
   # Where on the table a point is.
   over: >-
@@ -1036,22 +1036,22 @@ replies:
     the title's color and look at the opening, then submit{{/titled}}. Set it again only to fix what is plainly wrong.
   judge_air: >-
     Say what the pictures show of it: is it where you meant, as thick or as bright as you meant, in colors that belong to this table -
-    and can every card still be seen through it? Put it again to change it.
+    and can {{#carded}}every card{{/carded}}{{^carded}}the work{{/carded}} still be seen through it? Put it again to change it.
   judge_overhead: >-
     Say what the plan shows: the top's shape and edge, each layer where you meant it and turned as you meant, what hangs over the
-    edge, and whether the cloths, the things and the cards sit together as one table. Put again what does not.
+    edge, and whether the cloths{{#carded}}, the things and the cards{{/carded}}{{^carded}} and the things{{/carded}} sit together as one table. Put again what does not.
   judge_blueprint: >-
-    Say what the drawing shows: does it read as a reader's table set on purpose and full - groups packed close, small things in the
-    gaps, some things resting on or in others (dashed), heights stepping up toward the back, the cards' room bare, things out toward
+    Say what the drawing shows: does it read as a host's table set on purpose and full - groups packed close, small things in the
+    gaps, some things resting on or in others (dashed), heights stepping up toward the back, {{#carded}}the cards' room{{/carded}}{{^carded}}the work's room{{/carded}} bare, things out toward
     the sides and the back, some cut by the frame's sides - or as things scattered evenly over bare cloth? Is any thing moved or kept
-    off from where you wrote it, standing in the reader's hands, or taller than its spot shows (a red number)? Place again what is
+    off from where you wrote it, standing in the host's hands, or taller than its spot shows (a red number)? Place again what is
     wrong; when the plan is right, set the table and look at it as the camera will.
   judge_title: >-
     Say what the picture shows: can the name be read at a glance - and would it still be, shrunk to a thumbnail the size of a stamp?
     Does its color stand clear of every part of the table behind it, and belong to this table's world? Choose again if not.
   judge_light: >-
     Say what the pictures show of the light: where it comes from, what it falls through and where its shade lies, whether it moves as
-    you meant - and whether it is the light of this episode's world and hour, with every card still readable in it. Put it again to
+    you meant - and whether it is the light of this episode's world and hour, with {{#carded}}every card still readable{{/carded}}{{^carded}}the work still plain{{/carded}} in it. Put it again to
     change it.
 
   # --- each thing as built: its place, its size, its flames, and what the builder could not make as written
@@ -1092,12 +1092,12 @@ replies:
   flame_still: "part {{part}}: a part with a flame never moves - its move is left out"
   warp_bad: "part {{part}}: its warp is not {\"bend\": ..., ...} - not warped"
   warp_unknown: "part {{part}}: \"{{warp}}\" is not a warp - ignored"
-  no_material: "part {{part}} names no material - painted in the deck's colors"
-  unknown_material: "part {{part}}: \"{{material}}\" is not one of the table's materials - painted in the deck's colors"
+  no_material: "part {{part}} names no material - painted in the episode's colors"
+  unknown_material: "part {{part}}: \"{{material}}\" is not one of the table's materials - painted in the episode's colors"
   # What the builder cannot make of a material as written.
   material_not: "\"{{name}}\" is not a material {kind, color, ...} - painted"
   material_kind: "\"{{name}}\": \"{{kind}}\" is not a kind of material - painted"
-  material_color: "\"{{name}}\": its color is not #rrggbb - one of the deck's colors"
+  material_color: "\"{{name}}\": its color is not #rrggbb - one of the episode's colors"
   material_play: "\"{{name}}\": \"{{play}}\" is not a play of light - none"
   # The table as a whole against what the look asked for: lit things, and the others.
   tally: >-
@@ -1123,7 +1123,7 @@ replies:
   drift_size: "{{look}} are {{least}} to {{most}} mm: their size was kept within that"
   drift_from: "\"{{from}}\" is not where a drift comes from ({{froms}}): above"
   air_moment: "\"{{on}}\" is not a moment: {{moments}}"
-  air_jumper: "no card leaps out of the deck in this reading: a burst on \"jumper\" would never be seen"
+  air_jumper: "no card leaps out of the deck in this episode: a burst on \"jumper\" would never be seen"
   # The air in a line, for the table's own picture: what is in it, and that a burst is watched.
   air_fog: "{{name}} (fog, {{where}})"
   air_drift: "{{name}} ({{look}}, one every {{every}} s or so{{#lies}}, {{lying}} lying{{/lies}})"
@@ -1141,5 +1141,5 @@ replies:
 # with it.
 picture_surface: "The painting of this episode's surface, seen from above:"
 picture_room: >-
-  The painting of the room past the table, as the reader sees it (only a band of it shows past the table's far edge, out of
+  The painting of the room past the table, as the host sees it (only a band of it shows past the table's far edge, out of
   focus):

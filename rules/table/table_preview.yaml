@@ -33,11 +33,11 @@ fault_no_light: "the table has no light of its own"
 fault_no_wind: "the light has no wind, or it never gusts"
 fault_no_clouds: "the sky has no clouds"
 fault_no_cloud: "no cloud crosses the sun in the first twenty minutes - give the clouds more cover"
-fault_no_bird: "no bird's shadow crosses the table in the reading"
+fault_no_bird: "no bird's shadow crosses the table in the episode"
 fault_still: '"{{name}}" does not move: set shows it'
 fault_still_shadow: '"{{name}}" does not move: set shows its shadow'
 fault_steady: '"{{name}}" is steady: set shows it'
-fault_never: '"{{name}}" never comes in the reading'
+fault_never: '"{{name}}" never comes in the episode'
 fault_not_light: 'nothing called "{{name}}" moves in the light'
 
 # Why the table, an effect, an act or a picture could not be had: an effect by its {{name}} (TablePreview.watch); an act by its

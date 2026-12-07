@@ -165,6 +165,11 @@ func _init(ep: TableEpisode, episode_plan: Dictionary, job_dir: String, name := 
 		AgentToolset.clear_run(dir, true)
 
 
+## Whether this episode's table has cards on it: a show that draws none has no cards' room to speak of.
+func _carded() -> bool:
+	return not TableLook.cardless(plan)
+
+
 ## Give back the pictures' stages - once the call in hand, if any, has finished with them ([method call_tool]).
 func release() -> void:
 	_released = true
@@ -586,7 +591,7 @@ func stood_lines(got: Dictionary, numbers: Dictionary = {}) -> Dictionary:
 			lines.append(reply("left_off_why", {"number": _numbered(numbers, String(n)), "name": String(n),
 				"most": roundi(TableLook.NUDGE_MOST * 100.0), "why": String(why[n])}))
 		else:
-			lines.append(reply("left_off", {"name": String(n)}))
+			lines.append(reply("left_off", {"name": String(n), "carded": _carded()}))
 	return {"lines": lines, "faults": faults + (got["left_off"] as Array).size()}
 
 
@@ -763,7 +768,7 @@ func _blueprint(args: Dictionary) -> Dictionary:
 		var ws: Vector2 = got["work"]
 		lines.append(reply("work_spot", {"x": "%.0f" % ((ws.x - Tables.ORIGIN.x) * 100.0),
 			"z": "%.0f" % ((ws.y - Tables.ORIGIN.y) * 100.0)}))
-	lines.append(reply("judge_blueprint"))
+	lines.append(reply("judge_blueprint", {"carded": _carded()}))
 	lines.append(_looks_line(true))
 	return {"text": "\n".join(lines), "images": [got["image"]]}
 
@@ -809,7 +814,7 @@ func _plan_lines(got: Dictionary) -> PackedStringArray:
 		var said := {"head": head, "where": _where_written(built), "scaled": absf(k - 1.0) > 0.005, "scale": roundi(k * 100.0),
 			"rests": d.has("on"), "on": String(d.get("on", "")),
 			"up": PropStudio.cm(float(d.get("base", 0.0)) * 0.01) if d.has("on") else "",
-			"seen": d.has("foot")}
+			"seen": d.has("foot"), "carded": _carded()}
 		if d.has("foot"):
 			var notes := ""
 			for n: Variant in written_notes(d)["lines"]:
@@ -951,7 +956,7 @@ func _overhead() -> Dictionary:
 	_looks += 1
 	var lines := PackedStringArray([reply("overhead")])
 	lines.append_array(_describe_table())
-	lines.append(reply("judge_overhead"))
+	lines.append(reply("judge_overhead", {"carded": _carded()}))
 	lines.append(_looks_line(true))
 	return {"text": "\n".join(lines), "images": [got["image"]]}
 
@@ -1005,7 +1010,7 @@ func _watch(args: Dictionary) -> Dictionary:
 		frames.append(reply("frame_after", {"s": "%.2f" % float(f)}) if burst else reply("frame_on", {"s": roundi(float(f))}))
 	var lines := PackedStringArray(_describe_air([nm]))
 	lines.append(reply("pictures", {"frames": ", ".join(frames), "burst": burst}))
-	lines.append(reply("judge_air"))
+	lines.append(reply("judge_air", {"carded": _carded()}))
 	lines.append(_looks_line(true))
 	return {"text": "\n".join(lines), "images": [got["image"]]}
 
@@ -1221,7 +1226,7 @@ func _describe_light() -> PackedStringArray:
 		var seen := TableLook.seen_points(cam, fov, _safe()["top"])
 		var geom := Lights.screens_of(light, middle, AABB(Vector3(-1.2, -0.1, -0.9), Vector3(2.4, 0.8, 1.8)), seen, seed)
 		var s := Lights.sun_dir(sun)
-		out.append(reply("sun_reach", {"seen": roundi(Lights.coverage(geom, s, seen, 0.0) * 100.0),
+		out.append(reply("sun_reach", {"seen": roundi(Lights.coverage(geom, s, seen, 0.0) * 100.0), "carded": _carded(),
 			"cards": roundi(Lights.coverage(geom, s, TableLook.card_points(), 0.0) * 100.0)}))
 	var w := Lights.weather(light, seed)
 	if not (light["clouds"] as Dictionary).is_empty():
@@ -1282,6 +1287,7 @@ func _describe_shadows(light: Dictionary, lamps_at: Dictionary, in_shot: Callabl
 				on_cards += 1
 		var kind := String((d["move"] as Dictionary)["kind"])
 		var said := {"name": String(d["name"]), "kind": kind, "around": not String(d["around"]).is_empty(), "by": by,
+			"carded": _carded(),
 			"sun": by == "sun", "misses": on == 0, "raised": bool(place["moved"]),
 			"cm": roundi((place["middle"] as Vector3).y * 100.0) if bool(place["moved"]) else 0}
 		if on > 0:
@@ -1412,7 +1418,7 @@ func _watch_light(nm: String) -> Dictionary:
 		frames.append(reply("frame_in", {"s": "%.2f" % float(f)}))
 	var lines := PackedStringArray([String(got.get("what", ""))])
 	lines.append(reply("pictures", {"frames": ", ".join(frames), "burst": false}))
-	lines.append(reply("judge_light"))
+	lines.append(reply("judge_light", {"carded": _carded()}))
 	lines.append(_looks_line(true))
 	return {"text": "\n".join(lines), "images": [got["image"]]}
 

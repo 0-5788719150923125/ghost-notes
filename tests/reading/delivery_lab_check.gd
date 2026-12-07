@@ -16,7 +16,8 @@ extends Node
 ##   reaches the words the script says it on (and no others); a run of hand moves is one version; an act's pitch drawn there rides
 ##   to its word; As said asks the host with the delivery on the words, Plain without; each a toggle as Test is, pressed again to
 ##   stop; its axes are tiles of a grid, three or more across at its width, each saying its value, one the voice's own dimmed
-##   (the control);
+##   (the control); behind each curve, what is heard on its words: eased in from nothing, whole by the end, let go to nothing in
+##   a strip past it - and "sudden" whole from its first word with no strip (the control);
 ## - a designer's version is a version of its own, and picking the first again says it so; Keep puts it in the library (moved
 ##   aside) and the note follows the library; As it comes says it as kept; removed from the Dex, as the bank says it;
 ## - a new delivery from the Dex is the note's own, renamed and said what it is in its Lab, and an agent is told it;
@@ -209,6 +210,20 @@ func _run() -> void:
 	_ok(absf(float((and_.get("x", {}) as Dictionary).get("rate", 1.0)) - 1.3) < 0.01, "the curve does not reach the word: %s"
 		% str(and_))
 	_ok(not _token("bird").has("x"), "the curve moves a word the script does not say it on (control)")
+	# what is heard, drawn behind the curve
+	var eased := [float(rate.heard.call(0.0, false)), float(rate.heard.call(1.0, false)),
+		float(rate.heard.call(1.0 + rate.tail, false))] if rate.heard.is_valid() else []
+	_ok(eased.size() == 3 and eased[0] < 0.1 and eased[1] > 0.95 and rate.tail > 0.0 and eased[2] < 0.05,
+		"what is heard is not eased in, whole by the end and let go past it: %s, tail %.2f" % [str(eased), rate.tail])
+	for i in lab._shape.item_count:
+		if String(lab._shape.get_item_metadata(i)) == "sudden":
+			lab._shape.select(i)
+	lab._show_heard()
+	_ok(float(rate.heard.call(0.0, false)) > 0.99 and is_zero_approx(rate.tail),
+		"\"sudden\" is not whole from its first word with no strip (the control): %.2f, tail %.2f"
+			% [float(rate.heard.call(0.0, false)), rate.tail])
+	lab._shape.select(0)
+	lab._show_heard()
 	rate.points = [[0.0, 1.2]]
 	lab._edited()
 	_ok(KeptVersions.versions(dir).size() == 1, "a run of hand moves is not one version")

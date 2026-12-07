@@ -15,7 +15,8 @@ extends "res://tests/check_case.gd"
 ## Generate includes stale unlocked outputs even when every file exists; Script's lock remains available without a ⟳. An unused
 ## optional Voice recording leaves a completed 15-step tally at 15/15; requested and saved recordings count normally. A take being
 ## said is its episode's alone: left, the episode stops it (the control: opened again, it goes on), a take still stopping for
-## another is not this one's, and a take is never kept into an episode thrown away while it was said. What it takes with it is
+## another is not this one's, Stop stops this episode's take and holds it back (the control: another's take is not busy), and a
+## take is never kept into an episode thrown away while it was said. What it takes with it is
 ## worked out once, the same as [method TableEpisode.dependents] says for every step (the control: a card's painting takes its
 ## reading), and read again only when the episode's files change (the control: a new file).
 
@@ -339,6 +340,15 @@ func _optional_voice() -> void:
 	_show.set("_taking_dir", _ep.dir + "_another")
 	_show.call("_open_episode")
 	_ok(bool((_show.get("_take_stop") as Dictionary).get("stop", false)), "an episode left while its take is said stops it")
+	# ...and Stop stops it, and holds it back from being said again on its own (the control: another episode's take is not busy)
+	_ok(not bool(_show.call("made_busy")), "the control: a take still stopping for another episode leaves this one not busy")
+	_show.set("_take_stop", {})
+	_show.set("_taking_dir", _ep.dir)
+	_ok(bool(_show.call("made_busy")), "this episode's take being said is work Stop can stop")
+	_show.call("made_stop")
+	_ok(bool((_show.get("_take_stop") as Dictionary).get("stop", false)) and not String(_show.get("_take_stopped")).is_empty(),
+		"Stop stops the take being said, and it is not said again on its own until what it is said from changes")
+	_show.set("_take_stopped", "")
 	_show.set("_taking", false)
 	_show.set("_taking_dir", "")
 	# ...and a take is never kept into an episode thrown away while it was said: its folder does not come back

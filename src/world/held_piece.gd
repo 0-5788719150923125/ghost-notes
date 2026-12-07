@@ -5,21 +5,27 @@ class_name HeldPiece
 ## piece, on the set once a make plays it): brought from where it rests to where its row holds it in view (`show`, meters from the
 ## microphone's capsule in the listener's axes: [HandsPart]), held there swaying as a hand does, and taken back - shown turning
 ## slowly in the light ([method show]), swirled in small circles ([method swirl]) or tapped by the other hand's nail ([method
-## tap], [method tap_spot]: each tap rings it, heard where it lands, and nudges it). WHAT IS IN IT SLOSHES: each liquid in it,
-## level in its vessel however the hand turns it ([PropLiquids]), and any other surface that sloshes (a part's `move` `slosh`,
-## [Rides]) leans by how its vessel is pushed about and by every tap - a damped ring at the liquid's first sloshing mode, worked
-## out with the act's motion (`slosh`, [method sloshed]) and told each frame ([method work_tick]). The laying is a worker's: pure
-## on the act and the set's `geo`.
+## tap], [method tap_spot]: each tap rings it, heard where it lands, and moves it as the hand gives). WHAT IS IN IT SLOSHES: each
+## liquid in it, level in its vessel however the hand turns it ([PropLiquids]), and any other surface that sloshes (a part's
+## `move` `slosh`, [Rides]) leans by how its vessel is pushed about and by every tap - a damped ring at the liquid's first
+## sloshing mode, worked out with the act's motion (`slosh`, [method sloshed]) and told each frame ([method work_tick]); each
+## tap rings a liquid's surface too, from the wall struck (`ripple`). The laying is a worker's: pure on the act and the set's
+## `geo`.
 ##
 ## Test: tests/studio/studio_script_check.gd.
 
 ## How far the holding hand sways (m); how far it turns a thing it shows either way (radians), and how long a turn takes (s); a
-## swirl's circle (m) and how often it goes round at its verb's own pace (a second); and how far a tap nudges it (m at 1 m/s).
+## swirl's circle (m) and how often it goes round at its verb's own pace (a second).
 const SWAY := 0.004
 const TURN := 0.45
 const TURN_SECS := 5.0
 const SWIRL := 0.02
-const NUDGE := 0.0015
+## How a tap moves it, as the hand holding it gives ([method tap_spot]): how far it is pushed away (m) and its top tipped away
+## (radians), each for a tap landing at 1 m/s, ringing at TAP_HZ and settling over TAP_SETTLE (s).
+const TAP_GIVE := 0.006
+const TAP_TIP := 0.08
+const TAP_HZ := 3.5
+const TAP_SETTLE := 0.22
 ## A swirl's circle is wide enough that its push leans what is in it this far (radians: running up the wall, as a swirl does,
 ## and as fully heard as a slosh is, [constant SLOSH_STEEP]) - a slow swirl a wider, lazier circle - up to the widest a hand
 ## swirls a glass in (m).
@@ -78,7 +84,8 @@ static func tap(act: Dictionary, _verb: String, thing: String, secs: float, geo:
 
 
 ## Where a roll of taps [param tp] lands on held [param thing]: `{each}` - on its side toward the tapping hand, two thirds up it,
-## as the hand holds it then - its track laid here, each tap nudging it away and setting what is in it going.
+## as the hand holds it then - its track laid here, each tap pushing it and tipping it away as the hand gives, and setting what
+## is in it going.
 static func tap_spot(act: Dictionary, thing: String, geo: Dictionary, out: Dictionary, tp: Dictionary, _work: float,
 	_seed: int) -> Dictionary:
 	var hits: Array = tp["hits"]
@@ -92,13 +99,15 @@ static func tap_spot(act: Dictionary, thing: String, geo: Dictionary, out: Dicti
 	for h: Variant in hits:
 		kicks.append([float(h["t"]), -Vector3(side.x, 0.0, side.z).normalized() * float(h["speed"])])
 	var away := -Vector3(side.x, 0.0, side.z).normalized()
+	# (each tap gives the hand holding it: pushed away and its top tipped away, ringing out as a held hand settles)
+	var tips_over := Vector3.UP.cross(away).normalized()
 	var pose := func(tt: float, _w: float) -> Transform3D:
-		var push := Vector3.ZERO
+		var give := 0.0
 		for h: Variant in hits:
 			var after := tt - float(h["t"])
-			if after >= 0.0 and after < 0.4:
-				push += away * NUDGE * float(h["speed"]) * after * 30.0 * exp(-after * 30.0)
-		return Transform3D(Basis(), push)
+			if after >= 0.0 and after < TAP_SETTLE * 6.0:
+				give += float(h["speed"]) * exp(-after / TAP_SETTLE) * sin(TAU * TAP_HZ * after)
+		return Transform3D(Basis(tips_over, give * TAP_TIP), away * give * TAP_GIVE)
 	var held := _lay(act, thing, float(out["secs"]), geo, out, pose, kicks)
 	var h: Dictionary = (geo.get("held", {}) as Dictionary).get(thing, {})
 	return {"on": String(h.get("material", row_of(geo, thing)["material"])), "body": h.get("body"),
@@ -158,6 +167,7 @@ static func _lay(act: Dictionary, thing: String, secs: float, geo: Dictionary, o
 		at_kicks.append([float(kk[0]) + float(lead) / Gesture.RATE, kk[1]])
 	var tips := sloshed(track, at_kicks, box_of(geo, thing))
 	out["slosh"] = {role: tips}
+	out["ripple"] = {role: at_kicks}
 	_heard_slosh(thing, track, tips, geo, out)
 	return held
 
@@ -238,9 +248,10 @@ func work_tick(t: float, solver: bool) -> void:
 		var m: Variant = by.act_made(i)
 		if _lane_changed(p, m):
 			_take_lane(p, m)
-		var lean := p.lean_at((t - by.act_t0(i)) * Gesture.RATE)
+		var x := (t - by.act_t0(i)) * Gesture.RATE
+		var lean := p.lean_at(x)
 		if p.liquids != null:
-			p.liquids.hold(lean, t)
+			p.liquids.hold(lean, t, p.rings_at(x, t), (p.lean_at(x + 1.0) - lean).length() * Gesture.RATE)
 		if not p.tip(lean):
 			_pieces_for = null
 
@@ -255,6 +266,19 @@ class Piece:
 	var pivots := PackedVector3Array()
 	var made: Variant = null           # the motion [member lane] was taken from
 	var lane := PackedVector2Array()
+	var kicks: Array = []              # its act's taps: `[t, push]`, seconds into the lane and m/s
+
+	## The taps ringing its liquids [param x] samples into its lane, at show time [param t] ([method PropLiquids.hold]'s rings).
+	func rings_at(x: float, t: float) -> Array:
+		var out: Array = []
+		if is_nan(x) or is_inf(x):
+			return out
+		for kk: Variant in kicks:
+			var age := x / Gesture.RATE - float(kk[0])
+			var push: Vector3 = kk[1]
+			if age >= 0.0 and age <= PropLiquids.RING_LIFE:
+				out.append([t - age, -push, push.length()])
+		return out
 
 	## The lean its lane has [param x] samples in (none: level).
 	func lean_at(x: float) -> Vector2:
@@ -331,3 +355,5 @@ func _take_lane(p: Piece, m: Variant) -> void:
 	p.made = m
 	var lanes: Variant = (m as Dictionary).get("slosh", {}) if m is Dictionary else {}
 	p.lane = (lanes as Dictionary).get(p.role, PackedVector2Array()) if lanes is Dictionary else PackedVector2Array()
+	var taps: Variant = (m as Dictionary).get("ripple", {}) if m is Dictionary else {}
+	p.kicks = (taps as Dictionary).get(p.role, []) if taps is Dictionary else []

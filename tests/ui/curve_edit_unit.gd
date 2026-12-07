@@ -7,6 +7,11 @@ extends "res://tests/unit_ok_case.gd"
 ## - A KNEE GIVES THE MIDDLE ROOM: on a wide range (-48 to +24 dB) the first 3 dB from neutral take more of the height with a knee
 ##   than without (the control), and the ends are still the range's ends.
 ## - IT IS ITS OWN INVERSE: every value read back from where it is drawn is itself, with a knee and without, on a log scale too.
+## - A LONE POINT MOVES UP AND DOWN ONLY: dragged sideways, it keeps its place along and takes the new value (control: one of two
+##   points dragged so moves along too).
+## - WHAT IS HEARD: the curve heard at a place is its value the heard share of the way from neutral - all of it at 1, half the
+##   dB at a half, a multiplier's log halved, nothing past the end where the share is 0; and a tail puts the end that far in
+##   from the box's right.
 
 
 func _init() -> void:
@@ -33,7 +38,58 @@ func _init() -> void:
 		for u: float in [0.0, 0.1, 0.37, 0.5, 0.81, 1.0]:
 			back = back and is_equal_approx(c._y_unit(c._value_at_unit(u)), u)
 	_ok(back, "every value drawn reads back as itself, with a knee, without and on a log scale")
-	for c: CurveEdit in [even, kneed, log_kneed]:
+	# a lone point moves up and down only
+	var one := CurveEdit.new()
+	one.size = Vector2(200, 60)
+	one.lo = -12.0
+	one.hi = 12.0
+	one.points = [[0.3, 0.0]]
+	_drag(one, one._to_px(0.3, 0.0), one._to_px(0.8, 6.0))
+	_ok(is_equal_approx(float(one.points[0][0]), 0.3) and float(one.points[0][1]) > 4.0,
+		"a lone point dragged sideways keeps its place along (%.2f) and takes the new value (%.2f)" % [float(one.points[0][0]),
+			float(one.points[0][1])])
+	one.points = [[0.3, 0.0], [0.9, 0.0]]
+	_drag(one, one._to_px(0.3, 0.0), one._to_px(0.6, 6.0))
+	_ok(absf(float(one.points[0][0]) - 0.6) < 0.02, "control: one of two points dragged so moves along too (%.2f)"
+		% float(one.points[0][0]))
+	# what is heard
+	one.points = [[0.5, -6.0]]
+	one.heard = func(x: float, _ramp: bool) -> float: return 1.0 if x <= 1.0 else 0.0
+	_ok(is_equal_approx(one.heard_at(0.5), -6.0) and is_equal_approx(one.heard_at(1.2), 0.0),
+		"heard whole, the curve is its value (%.2f); past the end, where nothing is heard, neutral (%.2f)" % [one.heard_at(0.5),
+			one.heard_at(1.2)])
+	one.heard = func(_x: float, _ramp: bool) -> float: return 0.5
+	_ok(is_equal_approx(one.heard_at(0.5), -3.0), "heard half, half the dB (%.2f)" % one.heard_at(0.5))
+	var mult := CurveEdit.new()
+	mult.log_scale = true
+	mult.neutral = 1.0
+	mult.lo = 0.25
+	mult.hi = 4.0
+	mult.points = [[0.5, 4.0]]
+	mult.heard = func(_x: float, _ramp: bool) -> float: return 0.5
+	_ok(is_equal_approx(mult.heard_at(0.5), 2.0),
+		"a multiplier heard half is its log halved: 4x heard as %.2fx" % mult.heard_at(0.5))
+	one.tail = 0.5
+	var at_end := (one._to_px(1.0, 0.0).x - CurveEdit.PAD) / (one.size.x - 2.0 * CurveEdit.PAD)
+	_ok(is_equal_approx(at_end, 1.0 / 1.5), "a tail of half puts the end two thirds of the way across (%.3f)" % at_end)
+	for c: CurveEdit in [even, kneed, log_kneed, one, mult]:
 		c.free()
 	print("curve_edit_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
+
+
+## A press at [param from], a move to [param to] and a let-go there, on [param c].
+func _drag(c: CurveEdit, from: Vector2, to: Vector2) -> void:
+	var down := InputEventMouseButton.new()
+	down.button_index = MOUSE_BUTTON_LEFT
+	down.pressed = true
+	down.position = from
+	c._gui_input(down)
+	var mv := InputEventMouseMotion.new()
+	mv.position = to
+	c._gui_input(mv)
+	var up := InputEventMouseButton.new()
+	up.button_index = MOUSE_BUTTON_LEFT
+	up.pressed = false
+	up.position = to
+	c._gui_input(up)

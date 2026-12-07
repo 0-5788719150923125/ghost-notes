@@ -113,6 +113,7 @@ var _script_btn: Button = null
 var _script_window: EpisodeScript = null
 var _take_cache := {}                  # the take's state as last worked out ([method _take_now])
 var _take_failed := ""                 # what the last take that failed was said from: not tried again on its own until it changes
+var _take_stopped := ""                # what the take Stop ended was said from: not said again on its own until it, or Generate
 # a group on the Pipeline card -> the steps in it that can be made again, as its rows were last built
 var _group_steps := {}
 var _listing := {}                # each step listed on the Pipeline card -> {kind, group, named} ([method made_steps])
@@ -1148,6 +1149,7 @@ func new_by_hand() -> void:
 
 
 func _generate() -> void:
+	_take_stopped = ""
 	_run([])
 
 
@@ -1470,13 +1472,20 @@ func made_generate() -> void:
 	_generate()
 
 
+## Stop: what is being made, and the take being said - which is not begun again on its own, the run stopped, until what it is
+## said from changes or Generate is pressed.
 func made_stop() -> void:
 	if _producer != null:
 		_producer.stop()
+	if _episode != null and reading != null:
+		_take_stopped = String(_take_now()["sig"])
+	if _taking:
+		_take_stop["stop"] = true
 
 
+## Making anything: a step, or this episode's take being said.
 func made_busy() -> bool:
-	return _making()
+	return _making() or (_taking and _episode != null and _taking_dir == _episode.dir)
 
 
 # (...a row made again runs alone, what was made from it waiting for Generate: pressed meanwhile, the rest is made after it)
@@ -1567,13 +1576,13 @@ func _keep_take() -> void:
 		_take_held = true            # looked at again until it can be said
 		return
 	var now := _take_now()
-	if bool(now["matches"]) or String(now["sig"]) == _take_failed:
+	if bool(now["matches"]) or String(now["sig"]) in [_take_failed, _take_stopped]:
 		return
 	# ...worked out again before it is said: the state held may be from before the voices' records came, a take kept judged stale
 	# then that matches now
 	_take_cache = {}
 	now = _take_now()
-	if bool(now["matches"]) or String(now["sig"]) == _take_failed:
+	if bool(now["matches"]) or String(now["sig"]) in [_take_failed, _take_stopped]:
 		return
 	var what: PackedStringArray = reading.sig_changes("", _episode.take_file().get_basename() + ".json") \
 		if _episode.take_matches() else PackedStringArray(["the script"])

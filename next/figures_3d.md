@@ -19,8 +19,12 @@ scene leave out what a film set would need.
   round the eye's outer side and the eye shows in profile. The lids blink, narrow with effort and follow the gaze up and down.
 - **Hair and brows are tufts:** about 2600 tapered strands combed from the crown in clumps whose tips meet. They are long and
   lifted on top, close at the sides and nape, and the fringe is broken. Their tips lag the head.
-- **The body** is pieces on one skeleton, weighted by nearness. The robe is a cloth simulation, pinned at the hips and slit at
-  the sides; it is the least reliable part.
+- **The body** is pieces on one skeleton, weighted by nearness. The gown is a cloth simulation pinned at the hips and held
+  softly all the way down to its skinned shape, each side of its hem weighted to the leg on that side, so it hangs in an
+  A-line, tents over a stride and never wraps each leg. Blender takes a pin weight to the fourth power, so a soft hold is a
+  weight near 0.65.
+- **Cameras** follow the body on springs. The close keeps to the face's three-quarter side away from the striking hand and
+  slides round wherever an arm would cross the line to the face.
 - **An act** is key poses on a timeline. Each control runs through its keys on a monotone cubic, so it eases only where it
   turns. Each part takes its keys a few frames after the part that drives it: the hips first, the hand and fingers last, the
   eyes and head ahead. The chest, head, hands and fingers follow through on springs. A breath and the drift of a body holding

@@ -6,8 +6,8 @@ extends SceneTree
 ## - read, every table mark says what it is: a picture its name and what it shows, a throw what came of it;
 ## - a picture's words changed are the session's (every stretch's events, and the picture list) and stale that page alone; the
 ##   control, a page whose picture is the same, stays fresh;
-## - words changed go back to their passage, kept as the author's, and nothing made from them goes stale (the stretch after it,
-##   the figures made from the script): only a page whose picture changed does;
+## - words changed go back to their passage, taken as they stand and never locked, and nothing made from them goes stale (the
+##   stretch after it, the figures made from the script): only a page whose picture changed does;
 ## - a picture added ("picture new") is the session's last, so no page painted already changes its number;
 ## - every other mark stands: a throw's mark taken out is refused (the control), and its words after the bar are only read;
 ## - the window saves itself ([QuietSave]): a change waits ("pending") and its write is in; leaving writes what waits at once; a
@@ -72,8 +72,8 @@ func _init() -> void:
 	_ok(both, "...in every stretch's events")
 	_ok(ep.stale("image:page:1") and not ep.stale("image:page:2"),
 		"that page alone is stale; the control, a page whose picture is the same, is not")
-	_ok(ep.read_text("say:1").contains("Something swims") and ep.kept("say:1"),
-		"words changed go back to their passage, kept as the author's")
+	_ok(ep.read_text("say:1").contains("Something swims") and not ep.kept("say:1"),
+		"words changed go back to their passage, taken as they stand and never locked")
 	_ok(not ep.stale("say:close") and not ep.stale("minis") and not ep.stale("script"),
 		"an edit is no step's making: the stretch after a passage changed, and what is made from the script, stay fresh")
 	var roll_said := false
@@ -107,7 +107,8 @@ func _init() -> void:
 	w._text.text = thrown.sub(w._text.text, "").replace("Something sings", "Something hums")
 	w._leave()
 	_ok(w._quiet.save_state() == "failed" and w._said.visible and not w._refused.is_empty()
-		and ep.read_text("say:1").contains("Something rings"), "a write refused is said and nothing is written: %s" % w._said.text)
+		and ep.read_text("say:1").contains("Something rings"), "a write refused is said and nothing is written: %s"
+			% w._said.text)
 	w._leave()
 	_ok(not w.visible and not ep.read_text("say:1").contains("Something hums"),
 		"control: Done again leaves without it, the passage as it was")

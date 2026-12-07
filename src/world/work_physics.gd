@@ -1106,6 +1106,7 @@ func _add_liquid(si: int, vs: Vessel, ld: Solid, mats: Dictionary) -> void:
 				var mw := work._world_of(mesh)
 				mat.set_shader_parameter("surface_at", mw.affine_inverse() * c_w)
 				mat.set_shader_parameter("surface_up", (mw.basis.transposed() * Vector3.UP).normalized())
+				mat.set_shader_parameter("level_up", (mw.basis.transposed() * Vector3.UP).normalized())
 			mesh.visible = v0 > 1e-9 or share * full * float(start.get("fill", 1.0)) > 1e-9
 	# Stoppered: a part of its thing across its mouth, that a work can take away (or that never goes)
 	for pj in solids.size():
@@ -5217,6 +5218,7 @@ func _draw_liquids(f: Dictionary, t: float) -> void:
 				continue
 			mat.set_shader_parameter("surface_at", inv * c_w)
 			mat.set_shader_parameter("surface_up", (mw.basis.transposed() * n_w).normalized())
+			mat.set_shader_parameter("level_up", (mw.basis.transposed() * Vector3.UP).normalized())
 			mat.set_shader_parameter("swirl", liq[li * 16 + 7])
 			mat.set_shader_parameter("show_time", t)
 			var ra := PackedVector4Array()

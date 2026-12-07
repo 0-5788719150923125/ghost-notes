@@ -94,6 +94,16 @@ const REACH_OPEN := 1.0
 const LOOK_EASE := 1.2
 ## The furthest round from facing the camera's side the eyes ever look (degrees, either way): past it they see behind the chair.
 const LOOK_ROUND := 90.0
+## A look the script marks, as a calm head takes it ([method _marked_look]): how fast the eyes turn to it and back (degrees a
+## second; a longer turn takes longer, never less than [constant LOOK_EASE] and never more than LOOK_EASE_MOST seconds), how fast
+## a sweep across a thing goes at most (degrees a second: a wider one goes part of the way), and the neck's comfort - no further
+## round than LOOK_NECK from facing the camera's side, no higher than LOOK_UP over level and no lower than LOOK_DOWN under it.
+const LOOK_SPEED := 30.0
+const LOOK_EASE_MOST := 4.0
+const SWEEP_SPEED := 8.0
+const LOOK_NECK := 45.0
+const LOOK_UP := 15.0
+const LOOK_DOWN := -40.0
 ## While a thing is held up to show it ([method _shown_place]): the furthest round the microphone from the chair's side the mouth
 ## goes (degrees), and the least it sits back from the capsule (m).
 const SHOW_SIDE := 30.0
@@ -616,44 +626,82 @@ static func _posed(mouth_in: Vector3, turn_in: float, tilt_in: float, roll_in: f
 
 
 ## The way the eyes look ([param look], from [param eyes]) at time [param t] of [param plan], turned to a thing the hands hold up
-## to show while they show it (the feel's `shows`): coming to it over [constant LOOK_EASE] as it is brought up, and back after,
-## wavering as a held head does ([param waver]).
+## to show while they show it (the feel's `shows`): coming to it over [constant LOOK_EASE] as it is brought up, and back after
+## - kept on it where the next is shown straight after ([method _taken]) - wavering as a held head does ([param waver]).
 static func _shown_look(plan: Dictionary, t: float, eyes: Vector3, look: Vector3, waver: Basis) -> Vector3:
 	var shows: Variant = (plan.get("feel", {}) as Dictionary).get("shows")
 	if not (shows is Array):
 		return look
 	var targets: Dictionary = plan.get("targets", {})
-	for sp: Variant in shows:
-		var t0 := float((sp as Array)[0])
-		var t1 := float((sp as Array)[1])
-		var at: Variant = targets.get(String((sp as Array)[2]))
-		if t < t0 or t > t1 + LOOK_EASE or not (at is Vector3):
+	# (each in turn, as far as it has the eyes: one shown as another is put back is the eyes' at once, never left and come back
+	# to)
+	for i in (shows as Array).size():
+		var sp: Array = shows[i]
+		var at: Variant = targets.get(String(sp[2]))
+		var k := _taken(shows, i, t, LOOK_EASE, LOOK_EASE)
+		if k <= 0.0 or not (at is Vector3):
 			continue
-		var k := smoothstep(t0, t0 + LOOK_EASE, t) * (1.0 - smoothstep(t1, t1 + LOOK_EASE, t))
 		var to := _wavered(((at as Vector3) - eyes).normalized(), waver)
-		return look.slerp(to, k) if look.dot(to) > -0.999 else to
+		look = look.slerp(to, k) if look.dot(to) > -0.999 else to
 	return look
 
 
 ## The way the eyes look ([param look]) at time [param t] of [param plan], taken by a look the script marks (the feel's `looks`,
-## [HeadMarks]): coming to its first point over [constant LOOK_EASE] from its word, going over to its second by its end (eased:
-## a sweep across a thing), and back over [constant LOOK_EASE] after, wavering as a held head does ([param waver]).
+## [HeadMarks]) AS A CALM HEAD TAKES IT: turned to its first point from its word, over as long as the turn needs at [constant
+## LOOK_SPEED], going over to its second by its end (a sweep across a thing, its way turned evenly, no faster than [constant
+## SWEEP_SPEED]: a wide one goes part of the way), and back as slowly after - never further than the neck goes in comfort
+## ([method _within_neck]: what lies past it is looked toward, its edge in view), wavering as a held head does ([param waver]).
 static func _marked_look(plan: Dictionary, t: float, eyes: Vector3, look: Vector3, waver: Basis) -> Vector3:
 	var looks: Variant = (plan.get("feel", {}) as Dictionary).get("looks")
 	if not (looks is Array):
 		return look
-	for sp: Variant in looks:
-		var a: Array = sp
+	for i in (looks as Array).size():
+		var a: Array = looks[i]
 		var t0 := float(a[0])
 		var t1 := float(a[1])
-		if t < t0 or t > t1 + LOOK_EASE or not (a[2] is Vector3) or not (a[3] is Vector3):
+		if t < t0 or not (a[2] is Vector3) or not (a[3] is Vector3):
 			continue
-		var k := smoothstep(t0, t0 + LOOK_EASE, t) * (1.0 - smoothstep(t1, t1 + LOOK_EASE, t))
-		var on := Hands.smooth(clampf((t - t0 - LOOK_EASE) / maxf(t1 - t0 - LOOK_EASE, 0.01), 0.0, 1.0))
-		var at := (a[2] as Vector3).lerp(a[3] as Vector3, on)
-		var to := _wavered((at - eyes).normalized(), waver)
-		return look.slerp(to, k) if look.dot(to) > -0.999 else to
+		var first := _within_neck(((a[2] as Vector3) - eyes).normalized())
+		var last := _within_neck(((a[3] as Vector3) - eyes).normalized())
+		var ease := clampf(rad_to_deg(Vector3.FORWARD.angle_to(first)) / LOOK_SPEED, LOOK_EASE, LOOK_EASE_MOST)
+		var k := _taken(looks, i, t, ease, LOOK_EASE_MOST)
+		if k <= 0.0:
+			continue
+		# (a sweep no faster than SWEEP_SPEED over what is left of the look once the eyes are on it)
+		var span := rad_to_deg(first.angle_to(last))
+		var most := SWEEP_SPEED * maxf(t1 - t0 - ease, 0.0)
+		if span > most and span > 0.01:
+			last = first.slerp(last, most / span)
+		var on := Hands.smooth(clampf((t - t0 - ease) / maxf(t1 - t0 - ease, 0.01), 0.0, 1.0))
+		var to := _within_neck(_wavered(first.slerp(last, on) if first.dot(last) > -0.999 else last, waver))
+		# (each in turn, as far as it has the eyes: one begun as another ends takes them from where they are)
+		look = look.slerp(to, k) if look.dot(to) > -0.999 else to
 	return look
+
+
+## How far span [param i] of [param spans] (`[t0, t1, ...]`, in order) has the eyes at time [param t]: coming to it over [param
+## ease] from its start and leaving over as long after its end - unless the next begins before it has left, when it keeps them
+## until the next has them (over [param next_ease]), so one handed straight to the next never lets the eyes go between.
+static func _taken(spans: Array, i: int, t: float, ease: float, next_ease: float) -> float:
+	var t0 := float((spans[i] as Array)[0])
+	var t1 := float((spans[i] as Array)[1])
+	if t < t0:
+		return 0.0
+	var on := smoothstep(t0, t0 + ease, t)
+	if i + 1 < spans.size():
+		var next := float((spans[i + 1] as Array)[0])
+		if next <= t1 + ease:
+			return on if t < next + next_ease else 0.0
+	return on * (1.0 - smoothstep(t1, t1 + ease, t))
+
+
+## Way [param dir] as far as the neck goes in comfort from facing the camera's side (-z), whichever way the head was turned: no
+## further round than [constant LOOK_NECK], and between [constant LOOK_DOWN] and [constant LOOK_UP] of level - held there while
+## the eyes are on a thing, the head's own turns left aside.
+static func _within_neck(dir: Vector3) -> Vector3:
+	var round := clampf(atan2(dir.x, -dir.z), -deg_to_rad(LOOK_NECK), deg_to_rad(LOOK_NECK))
+	var up := clampf(asin(clampf(dir.y, -1.0, 1.0)), deg_to_rad(LOOK_DOWN), deg_to_rad(LOOK_UP))
+	return Vector3(sin(round) * cos(up), sin(up), -cos(round) * cos(up))
 
 
 ## [param look] (listener frame) never further round than [constant LOOK_ROUND] from facing the camera's side (-z): turned past

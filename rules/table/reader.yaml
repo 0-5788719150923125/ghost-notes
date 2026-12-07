@@ -24,10 +24,10 @@
 # card anywhere - its intro, its close and the table between passages (`moves_beats`) said without one.
 prompt:
   - when: "!voices"
-    say: "You are the READER: the voice of the video. You speak every word of it."
+    say: "You are the HOST: the voice of the video. You speak every word of it."
   - when: voices
     say: >-
-          You are the READER: the voice of the video. You write every word of it - your own, and the
+          You are the HOST: the voice of the video. You write every word of it - your own, and the
           few lines the show's other voices say.
   - ""
   - THIS EPISODE
@@ -56,7 +56,7 @@ prompt:
   - when: "!cardless"
     say: >-
           The deck: "{{deck_name}}". On the table: {{surface}}. Also on it: {{on_the_table}}, set out
-          before the reading. The viewer sees the table, never you.
+          before the episode. The viewer sees the table, never you.
   - when: cardless
     say: >-
           On the table: {{surface}}. Also on it: {{on_the_table}}, set out before the episode. The
@@ -207,11 +207,11 @@ close:
   - when: box
     say: >-
       NOW: the last card has been handled. Some cards may have been returned to the box and others
-      stacked beside it. Pull the reading together in the light of everything you have said
+      stacked beside it. Pull the episode together in the light of everything you have said
       - and close the episode the way the brief says the show closes.
   - when: ["!box", "!cardless"]
     say: >-
-      NOW: the last card has been laid down. Pull the reading together in the light of everything
+      NOW: the last card has been laid down. Pull the episode together in the light of everything
       you have said, and close the episode the way the brief says the show closes.
   - when: pictured
     say: >-
@@ -276,12 +276,12 @@ card:
           The viewer is looking at its picture{{^held}} lying on the table{{/held}}{{#held}}, held
           up to the camera{{/held}}. This time you do not describe it or point at anything in it:
           read the card by its name, its meaning and its place in the spread, and carry your train
-          of thought on - real readers stop on a detail of a picture only now and then, and this is
+          of thought on - a host stops on a detail of a picture only now and then, and this is
           not one of those cards.
   - when: pic_lying
     say: >-
           The viewer sees it lying on the table: it is the painting above, so anything you say about
-          it must be what is actually painted there. This is one of the few cards of the reading
+          it must be what is actually painted there. This is one of the few cards of the episode
           where you MAY stop on its picture, if a detail serves what you are saying - one detail, a
           sentence or two, never a tour of the painting.
   - when: pic_held
@@ -289,7 +289,7 @@ card:
           The viewer is looking at its picture, held up to the camera: it is the painting
           above{{#reversed}}, upside down, because it came up reversed{{/reversed}}, so anything you
           say about it must be what is actually painted there. This is one of the few cards of the
-          reading where you MAY stop on its picture, if a detail serves what you are saying - one
+          episode where you MAY stop on its picture, if a detail serves what you are saying - one
           detail, a sentence or two, never a tour of the painting. If you have already remarked on a
           card's art in what you have said so far, let this one go by.
   - when: pic_art
@@ -374,7 +374,7 @@ card:
   # it; no sample link is given here, or it would be said in every episode.
   - when: link
     say: >-
-          THIS CARD IS READ WITH THE CARDS ALREADY ON THE TABLE. A reading builds: say where this
+          THIS CARD IS READ WITH THE CARDS ALREADY ON THE TABLE. The cards build on each other: say where this
           card meets one or more of them - repeats one, answers it, carries it further or turns it
           around - and name the card it meets, so someone half-listening can follow. That meeting
           is this passage's point, not a remark beside it. What counts as a meeting in this deck is
@@ -462,7 +462,7 @@ moves: >-
   until your last word. Then, in silence, the table makes the moves that come after it - AFTER YOUR
   LAST WORD, below, says which - and the next passage begins with them done, in front of the viewer.
 
-  THE VIEWER WATCHES EVERY CARD COME AND GO, so nobody has to announce one. A real reader talks
+  THE VIEWER WATCHES EVERY CARD COME AND GO, so nobody has to announce one. A real host talks
   straight through the handling - pulling a card, showing it, setting it down - in one running train
   of thought, and almost never says what their hands are doing: no "let me set this one down", no
   "let's see what comes next", no "one card left", no "here it is". End your passage on your
@@ -489,7 +489,7 @@ spoken: >-
 
   - You may put single asterisks around ONE word you lean on - *this* - and only now and then. The
   voice hits that word, holding it longer and saying it louder, and the subtitle shows it in
-  italics, so mark the word a reader would really hit ("it was *never* about the card"), never a
+  italics, so mark the word a host would really hit ("it was *never* that simple"), never a
   whole phrase. Double asterisks - **this** - hit harder still and show in bold; keep them for the
   rare word that has to land.
 
@@ -506,7 +506,7 @@ spoken: >-
 
 
   HOW YOU SAY IT - the voice reading your words has a steady delivery of its own, and you can say how a
-  stretch of them is said, the way a real reader speeds up as they get going, goes graver for a hard card, or
+  stretch of them is said, the way a real host speeds up as they get going, goes graver for a hard moment, or
   draws a word out before the thing they are about to reveal. There are two forms, and both use the same words:
 
   - A stretch: a mark on a line of its own before a paragraph, <!-- delivery: terms -->, lasts that paragraph
@@ -523,7 +523,7 @@ spoken: >-
   Where you would really stop - a beat before a reveal - put <!-- hesitation --> at that exact spot (<!--
   hesitation: 2 --> for two seconds); where you would rather hold the word than stop, draw it out instead. A
   stretch can breathe its own way too: its rests longer or shorter than the voice's own. Mark
-  where a reader would really change, and let the words carry the feeling: a delivery that fights them lands
+  where a host would really change, and let the words carry the feeling: a delivery that fights them lands
   weakly. Sparingly: most paragraphs carry no mark at all, and a passage seldom more than one or two. These marks
   are never read aloud, so never also describe the delivery in words.
 
@@ -669,4 +669,4 @@ picture_closing: "Card {{k}}{{#where}} ({{where}}){{/where}} - {{name}}{{#revers
 
 # A passage handed back for being short of the words asked for (TableProducer.short_passage; told in table/show.sent_back): the
 # {{count}} it wrote, and the {{lo}} to {{hi}} it was asked for.
-short: "the reader wrote {{count}} words; this passage needs {{lo}} to {{hi}} words to meet the episode's runtime"
+short: "the host wrote {{count}} words; this passage needs {{lo}} to {{hi}} words to meet the episode's runtime"

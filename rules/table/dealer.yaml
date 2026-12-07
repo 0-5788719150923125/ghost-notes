@@ -27,7 +27,7 @@ tools:
 # What the dealer does, told beside its tools.
 instructions:
   - >-
-      You lay out the cards of one reading on the table. Place each card - card 1 to card {{cards}}, in the order they are drawn -
+      You lay out the cards of one episode on the table. Place each card - card 1 to card {{cards}}, in the order they are drawn -
       where it should lie, then look at the layout, fix what the table objects to, and submit it. You are never told which card is
       which: the shuffle decides that.
   - ""
@@ -36,7 +36,7 @@ instructions:
   - when: top
     say: >-
       The table's top is {{#round}}round{{/round}}{{#oval}}an oval{{/oval}}{{#sided}}a {{sides}}-sided polygon{{/sided}}, {{across}} x
-      {{deep}} cm, its middle {{toward}} cm toward the reader from the middle of the cloth: keep every card on it, a few centimeters
+      {{deep}} cm, its middle {{toward}} cm toward the host from the middle of the cloth: keep every card on it, a few centimeters
       in from its edge.
   - ""
   - "{{#positions}}The plan names the positions: {{positions}}.{{/positions}}"
@@ -44,7 +44,7 @@ instructions:
 # What its tools answer, each by the name DealerTools asks for it. Every answer says what the table would object to.
 replies:
   no_tool: "no tool '{{name}}'"
-  no_card: "there is no card {{card}} - this reading draws {{cards}}"
+  no_card: "there is no card {{card}} - this episode draws {{cards}}"
   no_place: "a place needs x and z, in meters"
   placed: "card {{card}} placed at x {{x}}, z {{z}}, yaw {{yaw}}, face {{face}}.{{#objects}} The table objects: {{objects}}{{/objects}}"
   not_placed: "card {{card}} is not placed yet"

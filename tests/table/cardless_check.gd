@@ -167,7 +167,7 @@ func _prompts() -> bool:
 	_ok(producer.contains("AN EPISODE THAT DRAWS NO CARDS runs in BEATS") and producer.contains("\"beats\": [{")
 		and producer.contains("AN EPISODE THAT DRAWS CARDS has a SPREAD") and producer.contains("\"spread\": {"),
 		"the producer is not offered beats beside a spread")
-	_ok(producer.contains("HOW MANY CARDS. The brief says")
+	_ok(producer.contains("BEATS OR CARDS. The brief says")
 		and producer.contains("at most %d either way" % TableProducer.SPREAD_MOST)
 		and not producer.contains("has exactly"), "...how many cards, and whether any, are not the brief's to say")
 	_ok(producer.contains("what follows of cards is for an episode that draws them"),

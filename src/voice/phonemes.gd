@@ -1175,8 +1175,8 @@ const SPEAK_AS := {
 	"hmmm": {"base": "M M M"},
 	"mm": {"base": "M M"},
 	"mmm": {"base": "M M M"},
-	# shushes: eSpeak spells these out too ("shh" -> ɛs eɪtʃ eɪtʃ, a second of letters). The voice makes about 0.1 s of /ʃ/ however
-	# many it is asked for (the rest a low murmur), so two, and the hiss is held after the fact (Splice.SHUSH_SECONDS).
+	# shushes: eSpeak spells these out too ("shh" -> ɛs eɪtʃ eɪtʃ, a second of letters). The voice makes about 0.1 s of /ʃ/
+	# however many it is asked for (the rest a low murmur), so two, and the hiss is held after the fact (Splice.SHUSH_SECONDS).
 	"sh": {"base": "SH SH"},
 	"shh": {"base": "SH SH"},
 	"shhh": {"base": "SH SH"},

@@ -33,7 +33,7 @@ prompt:
       Change what the author asks, and what that change needs so the table still holds together - a cloth sized to a new top, its
       border recolored with it - and nothing else: every other key, size, color and cloth stays exactly as it is written. Where the
       author's words leave a choice open, make the smallest change that does what they ask. A cloth is added or taken off only when
-      asked; whatever the cards are read on keeps covering the middle.
+      asked; what covers the middle of the table keeps covering it.
   - >-
       The top's `material` is the name of one of the table's own materials ({{materials}}), "painting", or a material written out
       in the top itself: {"kind": wood, stone, metal, ceramic, leather, fabric or painted, "color": "#rrggbb", "color2", "polish"

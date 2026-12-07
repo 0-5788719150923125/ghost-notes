@@ -5,10 +5,11 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## - WHAT ANOTHER ACT HOLDS, THIS ONE NO LONGER SOUNDS: the first act is silent from where the second takes the brush (CONTROL: as
 ##   made, it sounds on to its end).
-## - ONE THING TOUCHING IS ONE SOUND: carried over still touching, the second act is heard all the way from where the first left
-##   the brush to where its own work begins, pressed throughout, never a step across the ears (CONTROL: as made, it is silent
-##   while it is brought and then sounds at once on the other side); its own stroke landing light, the press is carried on until
-##   it is pressed in.
+## - ONE THING TOUCHING IS ONE SOUND, AS FAR AS IT TOUCHES: carried over still touching, the second act is heard from where the
+##   first left the brush to where its own work begins, never a step across the ears, eased away as the carry lifts it and back
+##   as it lands, never a jump in loudness (CONTROL: as made, it is silent while it is brought and then sounds at once on the
+##   other side; and carried with no lift it is pressed all the way over); its own stroke landing light, it is heard as made
+##   from there, as it presses in.
 ## - Taken up where the last act was not touching, or from another surface, the act is heard as made.
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=hands_handoff_unit`)
@@ -36,13 +37,23 @@ func _init() -> void:
 	var fb: PackedFloat32Array = lb["force"]
 	var xb: PackedFloat32Array = lb["x"]
 	var come := int(HandsWork.COME * RATE)
-	var least := INF
 	var step := 0.0
 	for j in come + 1:
-		least = minf(least, fb[j])
 		if j > 0:
 			step = maxf(step, absf(xb[j] - xb[j - 1]))
-	_ok(least > 0.5, "pressed all the way over (least %.2f)" % least)
+	var jump := 0.0
+	for j in range(1, come + 1):
+		jump = maxf(jump, absf(fb[j] - fb[j - 1]))
+	var mid := fb[int(come * 0.5)]
+	_ok(fb[0] > 0.9 and mid < 0.05 and jump < 0.5,
+		"heard where it was left (%.2f), eased away as the carry lifts it (%.2f at the middle), never half of it in a tenth of a second (%.2f)"
+			% [fb[0], mid, jump])
+	var slid := HandsWork.handed_over(second, 5.0, _scene([first, second], 0.0), 1, "brush")
+	var fs: PackedFloat32Array = _lanes(slid)["force"]
+	var slid_least := INF
+	for j in come:
+		slid_least = minf(slid_least, fs[j])
+	_ok(slid_least > 0.5, "CONTROL: carried with no lift, pressed all the way over (least %.2f)" % slid_least)
 	_ok(absf(xb[0] + 0.1) < 0.005 and absf(xb[come] - 0.1) < 0.005,
 		"heard from where the first left it (%.3f) to where its own work begins (%.3f)" % [xb[0], xb[come]])
 	_ok(step < 0.05, "no step across the ears (the most a sample moves: %.3f m)" % step)
@@ -53,12 +64,11 @@ func _init() -> void:
 	var light := _made(0.1, HandsWork.COME, 1.0, "fur", 1.0)
 	var e := HandsWork.handed_over(light, 5.0, _scene([first, light]), 1, "brush")
 	var fe: PackedFloat32Array = _lanes(e)["force"]
-	var dip := INF
-	for j in int((HandsWork.COME + 1.0) * RATE) + 1:
-		dip = minf(dip, fe[j])
-	_ok(dip > 0.5, "its own stroke landing light, the press carried on until it is pressed (least %.2f)" % dip)
-	_ok((_lanes(light["sound"])["force"] as PackedFloat32Array)[come] == 0.0,
-		"CONTROL: as made, the stroke lands with no press")
+	var raw_e: PackedFloat32Array = _lanes(light["sound"])["force"]
+	var same := true
+	for j in range(come, int((HandsWork.COME + 1.0) * RATE) + 1):
+		same = same and is_equal_approx(fe[j], raw_e[j])
+	_ok(same and fe[come] < 0.05, "its own stroke landing light, heard as made as it presses in (%.2f where it lands)" % fe[come])
 
 	print("-- taken where nothing touched, or from another surface: as made")
 	var lifted := _scene([_made(-0.1, 0.0, 0.0, "fur"), second])
@@ -94,9 +104,9 @@ static func _made(x: float, from: float, force: float, on: String, lands := 0.0)
 			"contacts": [{"kind": "brush", "on": on, "lanes": {"x": lx, "y": ly, "z": lz, "speed": sp, "force": f}}]}}
 
 
-## The two acts placed at 0 s and 5 s, each ending where its seconds do.
-static func _scene(made: Array) -> Dictionary:
-	var rules := {"come": HandsWork.COME, "go": HandsWork.GO, "lift": HandsWork.CARRY_LIFT, "wait_ease": HandsWork.WAIT_EASE,
+## The two acts placed at 0 s and 5 s, each ending where its seconds do, a thing handed on lifted [param lift] m.
+static func _scene(made: Array, lift := HandsWork.CARRY_LIFT) -> Dictionary:
+	var rules := {"come": HandsWork.COME, "go": HandsWork.GO, "lift": lift, "wait_ease": HandsWork.WAIT_EASE,
 		"lag": HandsWork.HANDOFF_LAG, "pair_lift": HandsWork.HANDOFF_LIFT, "pair": [], "pair_box": AABB(), "drift": 0.0,
 		"held_drift": 0.0, "held_turn": 0.0}
 	return Work.handed(made, PackedFloat32Array([0.0, 5.0]), PackedFloat32Array([SECS, 5.0 + SECS]),

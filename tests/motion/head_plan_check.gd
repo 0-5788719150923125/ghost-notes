@@ -26,7 +26,10 @@ extends SceneTree
 ##   past it);
 ## - while a thing is shown the head keeps to the chair's side and sat back (control: the same plan without it goes round to an
 ##   ear and leans in);
+## - two things shown one after the other hold the eyes all the while (control: with a gap between, they leave and come back);
 ## - a look the script marks takes the eyes to its first point and over to its second (control: with no look they are elsewhere);
+##   as a calm head takes it: no higher than LOOK_UP, never turning fast, a sweep too wide for its time going part of the way
+##   (control: the sweep within its time reaches its end);
 ## - a bank is kept for its show and read back, the one before a version back.
 ##
 ##   godot --headless --path . --script tests/motion/head_plan_check.gd
@@ -370,12 +373,39 @@ func _init() -> void:
 			"while it is shown the head keeps to the chair's side and sat back (%.0f deg, %.2f m out; control: %.0f deg, %.2f m)"
 			% [side_most, out_least, side_free, out_free])
 
+	# two things shown one after the other hold the eyes all the while: never left and come back to (control: shown with a gap
+	# between, they leave and come back)
+	var ahead_piece := {"piece": Vector3(-0.4, 0.2, -1.2)}
+	var again := HeadPlan.make(calls, words, bank, 7, ahead_piece, -1.0,
+		{"shows": [[40.0, 46.0, "piece"], [46.0, 52.0, "piece"]]})
+	var apart := HeadPlan.make(calls, words, bank, 7, ahead_piece, -1.0,
+		{"shows": [[40.0, 44.0, "piece"], [48.0, 52.0, "piece"]]})
+	var whole := HeadPlan.make(calls, words, bank, 7, ahead_piece, -1.0, {"shows": [[40.0, 52.0, "piece"]]})
+	var off_most := 0.0
+	var off_apart := 0.0
+	var off_whole := 0.0
+	for i in 120:
+		var ts := 42.0 + float(i) / 20.0
+		var p := HeadPlan.posed(again, ts)
+		var q := HeadPlan.posed(apart, ts)
+		var w := HeadPlan.posed(whole, ts)
+		off_most = maxf(off_most, rad_to_deg(p.look.angle_to((ahead_piece["piece"] as Vector3) - p.eyes)))
+		off_apart = maxf(off_apart, rad_to_deg(q.look.angle_to((ahead_piece["piece"] as Vector3) - q.eyes)))
+		off_whole = maxf(off_whole, rad_to_deg(w.look.angle_to((ahead_piece["piece"] as Vector3) - w.eyes)))
+	_ok(off_most < off_whole + 2.0 and off_apart > off_whole + 15.0,
+		"two things shown one after the other hold the eyes as one shown all the while does (%.1f deg off at most, %.1f; control with a gap, %.0f)"
+			% [off_most, off_whole, off_apart])
+
 	# a look the script marks
 	var from_pt := Vector3(-1.0, 0.6, -1.6)
 	var to_pt := Vector3(1.0, 0.6, -1.6)
 	var looked := HeadPlan.make([], words, bank, 7, {}, -1.0, {"looks": [[20.0, 30.0, from_pt, to_pt]]})
 	var unlooked := HeadPlan.make([], words, bank, 7, {}, -1.0, {})
-	var at_first := HeadPlan.posed(looked, 20.0 + HeadPlan.LOOK_EASE + 0.05)
+	# (the eyes reach the first point once the turn is made, as long as it takes at LOOK_SPEED)
+	var before := HeadPlan.posed(unlooked, 20.0)
+	var ease := clampf(rad_to_deg(Vector3.FORWARD.angle_to((from_pt - before.eyes).normalized())) / HeadPlan.LOOK_SPEED,
+		HeadPlan.LOOK_EASE, HeadPlan.LOOK_EASE_MOST)
+	var at_first := HeadPlan.posed(looked, 20.0 + ease + 0.05)
 	var at_last := HeadPlan.posed(looked, 30.0)
 	var no_look := HeadPlan.posed(unlooked, 30.0)
 	var on_first := at_first.look.dot((from_pt - at_first.eyes).normalized())
@@ -384,6 +414,27 @@ func _init() -> void:
 	_ok(on_first > 0.99 and on_last > 0.99 and off < 0.95,
 		"a marked look goes to its first point and over to its second (%.3f, %.3f; control with none, %.3f)"
 			% [on_first, on_last, off])
+	# a calm head: a look at something high up and far round turns no further than the neck goes in comfort, and never quickly;
+	# a sweep wider than its time allows goes part of the way (the control: the sweep above, within its time, reaches its end)
+	var high := Vector3(-2.5, 3.0, 0.2)
+	var wide := HeadPlan.make([], words, bank, 7, {}, -1.0, {"looks": [[20.0, 30.0, high, Vector3(2.5, 0.6, -0.4)]]})
+	var up_most := -90.0
+	var look_fastest := 0.0
+	var look_was: Vector3 = HeadPlan.posed(wide, 19.0).look
+	# (held on it, from when the eyes are on it to its end: the head's own turns left aside)
+	var held_from := 20.0 + HeadPlan.LOOK_EASE_MOST
+	for li in range(1, 420):
+		var look_t := 19.0 + float(li) / 30.0
+		var look_now: Vector3 = HeadPlan.posed(wide, look_t).look
+		up_most = maxf(up_most, rad_to_deg(asin(clampf(look_now.y, -1.0, 1.0))))
+		if look_t > held_from and look_t <= 30.0:
+			look_fastest = maxf(look_fastest, rad_to_deg(look_was.angle_to(look_now)) * 30.0)
+		look_was = look_now
+	var swept_to: Vector3 = HeadPlan.posed(wide, 30.0).look
+	var reached := swept_to.dot((Vector3(2.5, 0.6, -0.4) - HeadPlan.posed(wide, 30.0).eyes).normalized())
+	_ok(up_most <= HeadPlan.LOOK_UP + 0.5 and look_fastest <= HeadPlan.SWEEP_SPEED * 2.0 and reached < 0.95,
+		"a calm head looks up %.0f deg at most (no more than %.0f), held on a thing turns %.0f deg/s at most (no more than %.0f), and a sweep too wide for its time goes part of the way (%.3f)"
+			% [up_most, HeadPlan.LOOK_UP, look_fastest, HeadPlan.SWEEP_SPEED * 2.0, reached])
 
 	# kept for its show
 	Library.root = ROOT
