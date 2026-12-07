@@ -4,14 +4,21 @@ class_name WorldRows
 ## WorldRows - the Studio's rows on the Format card (the studio (data/formats/studio.json), next/studio.md): a table show's
 ## episode played as raw footage from a creator's chair. A format of [FormatCard], shown where Table brings the Format card.
 ##
-## THE STUDIO'S SOUNDS ARE THE PIPELINE'S ([method pipeline]): one row for each act of the episode up now (its script, written by
-## Table's reader with the hands' act marks in it, [ActMarks]), made on the music host from the act's motion ([ContactSounds],
-## hosts/music/contact.py) - planned from the episode's take as the playing studio plans them ([HandsWork]: the same acts, placed
-## on the same words, made as long), so what an export plays is what was made here. Each is made on its own as soon as it is
-## missing (after a restart, a refine, a take); a row's ⟳ makes ANOTHER TAKE of its act - the hands do it again, another
-## performance, and its sound is made from that (the hands' `act_takes`, [method ActMarks.with_takes]); the take before is kept.
-## The playing studio takes a new take at once. The episode's script and take are read when they change on the disk
-## ([FileWatch]), never looked at on a clock: watched again as another episode comes up ([signal PartRows.episode_taken]).
+## THE STUDIO'S SOUNDS ARE THE PIPELINE'S ([method pipeline]), AS CLASSES ([SoundClasses]): one row for each of the show's sounds
+## - a verb on a thing (`tap piece`), or what a thing makes of its own (`slosh piece`) - each a generator every act of the episode
+## up now that calls it is heard through (its script written by Table's reader with the hands' act marks in it, [ActMarks]), each
+## call made on the music host from its act's motion ([ContactSounds], hosts/music/contact.py) - planned from the episode's take
+## as the playing studio plans them ([HandsWork]: the same acts, placed on the same words, made as long), so what an export plays
+## is what was made here. A call is made as soon as it is missing (after a restart, a refine, a take); a row's ⟳ is ANOTHER
+## PERFORMANCE of its sound - another seed, heard in every act that calls it - and its Refine on the Sound card changes its knobs
+## for all of them ([method chat_for]). The episode's script and take are read when they change on the disk ([FileWatch]), never
+## looked at on a clock: watched again as another episode comes up ([signal PartRows.episode_taken]).
+##
+## THE SOUNDS ARE THE SHOW'S, EACH EPISODE KEEPING ITS OWN LIST (the hands' `sounds`, each a version in the library): a sound an
+## act calls is put on it as it is first planned, a new episode begins with the last's, each locked unless its padlock on the
+## Sound card is opened - Generate makes another of an unlocked one an act still calls and takes off one none does
+## ([method _sounds_anew]). Its × takes it off this episode alone (its acts silent here); the library keeps it, and so does
+## every episode that has it, and the Dex brings it back ([method attach_sound]).
 ##
 ## WHAT THE NOTE KEEPS OF THE STUDIO IS ITS PARTS' ROWS on the Format card's generic rows ([PartRows]; rows built alone, a test's,
 ## keep their own): the set's makes, the hands' takes, words and levels ([constant KEPT_ON]). A change is set there, which hands
@@ -25,9 +32,13 @@ class_name WorldRows
 ## ([constant SetPlaces.FACET]) in the store the Format card's rows keep it in ([method _store]), laid as the set's `places` by
 ## name ([constant Things.MAPS]); an older note's places are handed to it once as it opens ([method _hand_places]).
 ##
-## EACH EPISODE'S LAST PLAN IS KEPT ([method _keep_plan]): its acts' windows' keys, by what it was planned from (the script, its
-## take, the acts' words and takes, the makes and places, the head's phrases, the host). An episode opened again takes them at
-## once ([method _take_kept_plan]), so what is made shows made before the set stands, and the plan made again replaces them.
+## ITS ACTS ARE LISTED AS SOON AS THE SCRIPT IS READ ([method _read_acts]): an act is its script's mark, so its row is on the
+## Pipeline card at once, saying it is being planned, and its sound's state fills in once the plan made on the set does.
+##
+## EACH EPISODE'S LAST PLAN IS KEPT ([method _keep_plan]): its acts' windows' keys and sounds, by what it was planned from (the
+## script, its take, the acts' words and takes, the makes and places, the head's phrases and feel, its sounds, the host). An
+## episode opened again takes them at once ([method _take_kept_plan]), so what is made shows made before the set stands, and the
+## plan made again replaces them; one not taken says in the log which of those changed since.
 ##
 ## What the acts are made on - where the microphone is, its windscreen, the camera - is the format's own set ([SetPart],
 ## [HandsPart]) as its makes and places are, stood on a worker for this card again whenever one changes. A thing the set slides
@@ -45,15 +56,15 @@ class_name WorldRows
 ## many), then looks at it where it stands and places it as asked; its make keeps those words (`asked`), so it is brought once.
 
 ## The block each thing's place is laid in by name ([constant Things.MAPS]), its `places` the row an older note kept them on.
-## Its steps on the note's Pipeline card ([MadeSteps]): the studio's things, the head's phrases, and each act's sound, made from
-## its motion once the things it is done on are designed.
+## Its steps on the note's Pipeline card ([MadeSteps]): the studio's things, the head's phrases, and each of the show's sounds,
+## its calls made from their acts' motion once the things they are done on are designed.
 const STEPS := {
 	"thing:K": {"label": "Thing", "blurb": "A thing of the set, designed by an agent for the show.", "group": "Things",
 		"each": "set_roles", "rules": "table/prop_designer", "again": true, "by": "prop designer"},
 	"head": {"label": "The head's phrases", "blurb": "How the creator's head moves: designed by an agent for the show.",
 		"group": "Things", "rules": "table/head_designer", "again": true, "asks": "asks", "by": "head designer"},
-	"act:K": {"label": "Act", "blurb": "An act's sound, heard from the hands' motion as they do it.", "group": "Sounds",
-		"each": "act_numbers", "needs": ["thing:*"], "rules": "table/hands", "again": true, "local": true},
+	"sound:K": {"label": "Sound", "blurb": "One of the show's sounds: a generator every act that calls it is heard through, each call made from its act's motion.",
+		"group": "Sounds", "each": "sound_names", "needs": ["thing:*"], "rules": "table/hands", "again": true, "local": true},
 }
 const PLACES_IN := "parts/set"
 ## How many of a thing's place changes can be undone.
@@ -87,9 +98,12 @@ var _changed := true                    # the script or the take changed on the 
 var _acts: Array = []                   # its acts, with their takes
 var _folder := ""                       # the note's folder, where each act's Refine conversation is kept
 var _keys: Array = []                   # each act's sound's windows' keys ([method ContactSounds.make_all])
+var _of: Array = []                     # ...and each window's sound ([SoundClasses])
 var _plan_for := ""                     # what the plan being made is made from ([method _plan_inputs])
+var _plan_parts_for := {}               # ...each part of it ([method _plan_parts])
 var _kept_tried := ""                   # what a kept plan was last looked for by
-var _ask_after_plan := false            # a take asked for: its sound asked as soon as its motion is made
+var _acts_for := -1                     # the plan version the acts were last read at ([method _read_acts])
+var _ask_after_plan := false            # a change asked for: its sounds asked as soon as their motion is made
 var _show := ""                         # the show its things are designed for: the note's title and the format
 var _geo_for := "-"                     # the makes the set's geometry was stood with, as JSON
 var _restand := true                    # the makes or the places changed since the set was last stood
@@ -191,8 +205,10 @@ func _process(_delta: float) -> void:
 		WorkerThreadPool.wait_for_task_completion(_plan_task)
 		_plan_task = -1
 		_keys = _plan_box.get("keys", [])
+		_of = _plan_box.get("classes", [])
 		_maker.want(_plan_box.get("specs", {}))
 		_keep_plan()
+		_attach_called()
 		_heard.changed.emit()
 	_maker.pump()
 	if _changed:
@@ -201,6 +217,8 @@ func _process(_delta: float) -> void:
 		_read_take()
 		_read_adds()
 		_take_kept_plan()
+	if _acts_for != _plan_v and _plan_task < 0:
+		_read_acts()
 	if not _geo.is_empty() and _plan_task < 0 and _planned_v != _plan_v and not _place_waits():
 		_plan()
 
@@ -212,10 +230,12 @@ func _process(_delta: float) -> void:
 func _plan() -> void:
 	_planned_v = _plan_v
 	_place_due = false
-	_plan_for = _plan_inputs()
+	_plan_parts_for = _plan_parts()
+	_plan_for = "%08x" % (hash(JSON.stringify(_plan_parts_for)) & 0xffffffff)
 	var marks: Dictionary = (_held["marks"] as Dictionary).duplicate(true)
 	var takes: Dictionary = (_held["takes"] as Dictionary).duplicate(true)
 	_acts = HandsWork.acts_of(_marks_reader(), _script, marks, takes)["acts"]
+	_acts_for = _plan_v
 	_heard.changed.emit()
 	_plan_box = {}
 	var box := _plan_box
@@ -226,12 +246,13 @@ func _plan() -> void:
 	var bank: Array = _panel.head_bank() if live else []
 	var feel: Dictionary = _panel.head_feel() if live else HeadPlan.feel_of([])
 	var reader := _marks_reader()
+	var classes := SoundClasses.resolve(_held["sounds"] as Dictionary)
 	_plan_task = WorkerThreadPool.add_task(func() -> void:
 		var words: Array = take.get("words", [])
 		var plan := HandsWork.of_take(reader, script, marks, takes, words,
 			float(take.get("intro", ShowFeed.INTRO_DEFAULT)),
 			float(take.get("outro", ShowFeed.OUTRO_DEFAULT)))
-		box.merge(HandsWork.made_of(plan, geo, HeadPart.head_of(script, words, bank, geo, feel)), true))
+		box.merge(HandsWork.made_of(plan, geo, HeadPart.head_of(script, words, bank, geo, feel), classes), true))
 
 
 ## The episode up now's folder watched for its script and its take changing ([FileWatch]), another episode's once it is up.
@@ -324,7 +345,7 @@ func _read_take() -> void:
 
 ## Each of the block's keys, the generic row it is kept on: `[part, field]`.
 const KEPT_ON := {"takes": ["hands", "act_takes"], "makes": ["set", "makes"], "marks": ["hands", "marks"],
-	"levels": ["hands", "levels"]}
+	"levels": ["hands", "levels"], "sounds": ["hands", "sounds"]}
 
 
 ## What it keeps in the Format card's block: nothing - the generic rows keep it (built alone, its own rows').
@@ -358,7 +379,7 @@ func _retake() -> void:
 
 
 ## What the generic rows keep of the studio ([constant KEPT_ON]) taken as they read, made safe: the studio stood again where its
-## makes changed, the acts planned again where their takes or words did (their levels are heard as they are).
+## makes changed, the acts planned again where their takes, words or sounds did (their levels are heard as they are).
 func _hold() -> void:
 	var cfg := {}
 	for k: Variant in KEPT_ON:
@@ -369,21 +390,35 @@ func _hold() -> void:
 		if int(told[k]) > 0:
 			takes[String(k)] = int(told[k])
 	var now := {"takes": takes, "makes": SetPart.makes_of(cfg), "marks": HandsPart.marks_of(cfg),
-		"levels": HandsPart.levels_of(cfg)}
+		"levels": HandsPart.levels_of(cfg), "sounds": (cfg["sounds"] as Dictionary).duplicate(true) if cfg["sounds"] is Dictionary
+			else {}}
 	_restand = _restand or now["makes"] != _held.get("makes")
-	if now["takes"] != _held.get("takes") or now["marks"] != _held.get("marks"):
+	# (the acts planned again where a sound they call is heard otherwise: one only put on the list as made is heard as it was)
+	if now["takes"] != _held.get("takes") or now["marks"] != _held.get("marks") \
+			or SoundClasses.heard_of(now["sounds"]) != SoundClasses.heard_of(_held.get("sounds", {})):
 		_plan_v += 1
 	_held = now
 	_take_kept_plan()
 
 
 ## What a plan of the episode up now is made from, as a word that changes where any of it does: its script and take, the acts'
-## words and takes, the makes and where things are placed, the head's phrases and feel, and the host that makes the sounds.
+## words and takes, the makes and where things are placed, the head's phrases and feel, its sounds, and the host that makes them.
 func _plan_inputs() -> String:
+	return "%08x" % (hash(JSON.stringify(_plan_parts())) & 0xffffffff)
+
+
+## What a plan is made from, each part as a word that changes where it does ([method _plan_inputs]): by name, so a kept plan not
+## taken can say which changed.
+func _plan_parts() -> Dictionary:
 	var live := _panel != null and is_instance_valid(_panel)
-	return "%08x" % (hash(JSON.stringify([_script, _take, _held.get("marks", {}), _held.get("takes", {}), _held.get("makes", {}),
-		places_all(), _panel.head_bank() if live else [], _panel.head_feel() if live else {},
-		ContactSounds.key_of({})])) & 0xffffffff)
+	var out := {}
+	var parts := {"script": _script, "take": _take, "words": _held.get("marks", {}), "takes": _held.get("takes", {}),
+		"makes": _held.get("makes", {}), "places": places_all(), "head phrases": _panel.head_bank() if live else [],
+		"head feel": _panel.head_feel() if live else {}, "sounds": SoundClasses.heard_of(_held.get("sounds", {})),
+		"sound host": ContactSounds.key_of({})}
+	for k: Variant in parts:
+		out[k] = "%08x" % (hash(JSON.stringify(parts[k])) & 0xffffffff)
+	return out
 
 
 ## Where the episode up now's last plan is kept: beside the sounds, by its folder.
@@ -396,9 +431,11 @@ func _keep_plan() -> void:
 	if _watched.is_empty() or _watched == "-" or _plan_for.is_empty() or not ContactSounds.writable():
 		return
 	var keys: Array = []
-	for ks: Variant in _keys:
-		keys.append(Array(ks) if ks is PackedStringArray else [])
-	Files.write_json(_plan_path(), {"for": _plan_for, "keys": keys})
+	var of: Array = []
+	for i in _keys.size():
+		keys.append(Array(_keys[i]) if _keys[i] is PackedStringArray else [])
+		of.append(Array(_of[i]) if i < _of.size() and _of[i] is PackedStringArray else [])
+	Files.write_json(_plan_path(), {"for": _plan_for, "parts": _plan_parts_for, "keys": keys, "classes": of})
 
 
 ## The episode up now's kept plan taken while nothing is planned yet, where it was made from what the episode is now: its acts
@@ -406,24 +443,74 @@ func _keep_plan() -> void:
 func _take_kept_plan() -> void:
 	if not _keys.is_empty() or _watched.is_empty() or _watched == "-" or _script.is_empty() or _held.is_empty():
 		return
-	var now := _plan_inputs()
+	var parts := _plan_parts()
+	var now := "%08x" % (hash(JSON.stringify(parts)) & 0xffffffff)
 	if now == _kept_tried:
 		return
 	_kept_tried = now
 	var kept: Variant = Files.held(_plan_path(), func(p: String) -> Variant:
 		return JSON.parse_string(FileAccess.get_file_as_string(p)) if FileAccess.file_exists(p) else null)
-	if not (kept is Dictionary) or String((kept as Dictionary).get("for", "")) != now:
+	if not (kept is Dictionary):
+		return
+	if String((kept as Dictionary).get("for", "")) != now:
+		print("ghost: %s: the episode's kept plan is not taken - changed since it was made: %s"
+			% [_key, ", ".join(kept_changes(kept as Dictionary, parts))])
 		return
 	var acts: Array = HandsWork.acts_of(_marks_reader(), _script, (_held["marks"] as Dictionary).duplicate(true),
 		(_held["takes"] as Dictionary).duplicate(true))["acts"]
 	var keys: Array = (kept as Dictionary).get("keys", [])
-	if keys.size() != acts.size():
+	var of: Array = (kept as Dictionary).get("classes", []) if (kept as Dictionary).get("classes") is Array else []
+	if keys.size() != acts.size() or of.size() != acts.size():
+		return
+	_acts = acts
+	_acts_for = _plan_v
+	_keys = []
+	_of = []
+	for i in keys.size():
+		_keys.append(PackedStringArray(keys[i] as Array) if keys[i] is Array else PackedStringArray())
+		_of.append(PackedStringArray(of[i] as Array) if of[i] is Array else PackedStringArray())
+	_heard.changed.emit()
+
+
+## What of [param parts] ([method _plan_parts]) changed since kept plan [param kept] was made, by name: all of them for one that
+## kept none.
+static func kept_changes(kept: Dictionary, parts: Dictionary) -> PackedStringArray:
+	var was: Dictionary = kept.get("parts", {}) if kept.get("parts") is Dictionary else {}
+	var out := PackedStringArray()
+	for k: Variant in parts:
+		if String(was.get(k, "")) != String(parts[k]):
+			out.append(String(k))
+	return out
+
+
+## The acts read from the script as it stands, its words and takes as the block has them, while no plan is being made: each one's
+## row on the Pipeline card at once. The keys of a plan of other acts are let go (their rows would say another act's sound); the
+## plan made on the set gives them again.
+func _read_acts() -> void:
+	_acts_for = _plan_v
+	if _script.is_empty() or _held.is_empty():
+		return
+	var acts: Array = HandsWork.acts_of(_marks_reader(), _script, (_held["marks"] as Dictionary).duplicate(true),
+		(_held["takes"] as Dictionary).duplicate(true))["acts"]
+	if _same_acts(acts, _acts):
 		return
 	_acts = acts
 	_keys = []
-	for ks: Variant in keys:
-		_keys.append(PackedStringArray(ks as Array) if ks is Array else PackedStringArray())
+	_of = []
 	_heard.changed.emit()
+
+
+## Whether [param a] and [param b] are the same acts: each one's own number, verb, words and take.
+static func _same_acts(a: Array, b: Array) -> bool:
+	if a.size() != b.size():
+		return false
+	for i in a.size():
+		var x: Dictionary = a[i]
+		var y: Dictionary = b[i]
+		for k: Variant in ["own", "seed", "verb", "words", "take"]:
+			if x.get(k) != y.get(k):
+				return false
+	return true
 
 
 ## [param v] kept as the block's [param k] ([constant KEPT_ON]) on the generic rows where it changes, which hand it the playing
@@ -492,10 +579,7 @@ func design_head() -> void:
 	if HeadDesign.running.has(_head_key) or _head_key.is_empty():
 		return
 	_head_error = ""
-	var pick := AgentPick.last_for("refine_prop")
-	if String(pick.get("agent", "")).is_empty():
-		pick = {"agent": "claude"}
-	var got: Dictionary = await HeadDesign.design(_head_key, _show, pick)
+	var got: Dictionary = await HeadDesign.design(_head_key, _show, NoteAgents.pick("designer"))
 	if not is_instance_valid(self):
 		return
 	if got.has("error"):
@@ -683,9 +767,7 @@ func design(role: String, another := false) -> void:
 		var e := ThingLibrary.read(String(make_of(role).get("kept", "")))
 		if not e.is_empty():
 			was = {"name": String(e["name"]), "line": String(e.get("line", ""))}
-	var pick := AgentPick.last_for("refine_prop")
-	if String(pick.get("agent", "")).is_empty():
-		pick = {"agent": "claude"}
+	var pick := NoteAgents.pick("designer")
 	var words := asked_words(role)
 	var r := PropMakes.role_of_key(role)
 	var got: Dictionary = await RoleDesign.design(_design_key(role), r, _show, pick, others, was,
@@ -728,12 +810,74 @@ func _check_design(role: String, name: String, pick: Dictionary) -> void:
 		choose(role, {"kept": String(ThingLibrary.read(name).get("name", name))})
 
 
-## Where act [param i]'s sound stands, all its windows together ([constant PipelineRow.STATES]): made once every one is, failed
-## where one could not be, running while one is being made.
-func state_of_act(i: int) -> String:
-	var ks: PackedStringArray = _keys[i] if i < _keys.size() and _keys[i] != null else PackedStringArray()
+# --- the show's sounds ([SoundClasses]) -----------------------------------------------------------------------------------
+
+## The sounds the acts call, in the order first called, none taken off the episode: as planned, else - before the plan - each
+## act's verb on its thing.
+func _called() -> Array:
+	var out: Array = []
+	var row: Dictionary = _held.get("sounds", {})
+	if _of.size() == _acts.size() and not _of.is_empty():
+		for of: Variant in _of:
+			for c in (of as PackedStringArray if of is PackedStringArray else PackedStringArray()):
+				if not out.has(c):
+					out.append(c)
+	else:
+		for a: Variant in _acts:
+			var c := "%s %s" % [String((a as Dictionary)["verb"]), String((a as Dictionary)["thing"])]
+			if not out.has(c):
+				out.append(c)
+	return out.filter(func(c: Variant) -> bool: return not SoundClasses.is_off(row, String(c)))
+
+
+## The show's sounds as this episode lists them: each an act calls, then each on its list no act calls, none taken off it.
+func sound_names() -> Array:
+	var row: Dictionary = _held.get("sounds", {})
+	var out: Array = _called()
+	for k: Variant in row:
+		if not out.has(k) and not SoundClasses.is_off(row, String(k)):
+			out.append(String(k))
+	return out
+
+
+## Sound [param cls] as the episode has it: `{words, seed, tune, off}` ([method SoundClasses.resolve]).
+func sound_of(cls: String) -> Dictionary:
+	return SoundClasses.value_of(SoundClasses.resolve({cls: (_held.get("sounds", {}) as Dictionary).get(cls)}
+		if (_held.get("sounds", {}) as Dictionary).has(cls) else {}), cls)
+
+
+## The windows of every call of sound [param cls], in order.
+func keys_of_sound(cls: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for i in mini(_keys.size(), _of.size()):
+		var ks: PackedStringArray = _keys[i] if _keys[i] is PackedStringArray else PackedStringArray()
+		var of: PackedStringArray = _of[i] if _of[i] is PackedStringArray else PackedStringArray()
+		for j in mini(ks.size(), of.size()):
+			if of[j] == cls:
+				out.append(ks[j])
+	return out
+
+
+## How many acts call sound [param cls]: as planned, else - before the plan - those whose verb on their thing it is.
+func calls_of(cls: String) -> int:
+	var n := 0
+	if _of.size() == _acts.size() and not _of.is_empty():
+		for of: Variant in _of:
+			if of is PackedStringArray and (of as PackedStringArray).has(cls):
+				n += 1
+		return n
+	for a: Variant in _acts:
+		if "%s %s" % [String((a as Dictionary)["verb"]), String((a as Dictionary)["thing"])] == cls:
+			n += 1
+	return n
+
+
+## Where sound [param cls] stands, every window of every call together ([constant PipelineRow.STATES]): made once every one is,
+## failed where one could not be, running while one is being made, queued while its calls are planned; made where no act calls it.
+func state_of_sound(cls: String) -> String:
+	var ks := keys_of_sound(cls)
 	if ks.is_empty():
-		return "queued"
+		return "queued" if _called().has(cls) else "made"
 	var states := {}
 	for k in ks:
 		states[_maker.state_of(k)] = true
@@ -743,87 +887,146 @@ func state_of_act(i: int) -> String:
 	return "made"
 
 
-## Why act [param i]'s sound could not be made: its first window's reason.
-func why_act(i: int) -> String:
-	for k: Variant in (_keys[i] if i < _keys.size() and _keys[i] != null else PackedStringArray()):
+## Why sound [param cls] could not be made: its first window's reason.
+func why_sound(cls: String) -> String:
+	for k in keys_of_sound(cls):
 		if not _maker.why(k).is_empty():
 			return _maker.why(k)
 	return ""
 
 
-## Act [param i] named as a row says it: its number, what the hand does, which hand, and its take.
-func act_name(i: int) -> String:
-	var a: Dictionary = _acts[i]
-	return "%d. %s %s, %s, %s hand%s%s" \
-		% [i + 1, String(a["verb"]), String(a["thing"]), String(a["side"]), String(a.get("hand", "right")),
-		"s" if String(a.get("hand", "")) == "both" else "", (" (take %d)" % (int(a.get("take", 0)) + 1)) if int(a.get("take", 0))
-			> 0 else ""]
+## What sound [param cls] is now, in words: how many acts call it in how many windows, and its knobs.
+func sound_line(cls: String) -> String:
+	var n := calls_of(cls)
+	var w := keys_of_sound(cls).size()
+	var words := String(sound_of(cls)["words"])
+	var calls := "no act calls it in this episode" if n == 0 else "%d act%s%s" % [n, "" if n == 1 else "s",
+		(", %d window%s" % [w, "" if w == 1 else "s"]) if w > 0 else ""]
+	return "%s - %s" % [calls, words if not words.is_empty() else "as made"]
 
 
-## How long act [param i] runs, in words: its seconds, or until what ends it.
-func length_line(i: int) -> String:
-	var a: Dictionary = _acts[i]
-	var n := (_keys[i] as PackedStringArray).size() if i < _keys.size() and _keys[i] != null else 0
-	var windows := " in %d windows" % n if n > 1 else ""
-	match String(a.get("ends", "")):
-		"mark":
-			return "goes on under the words to its closing mark" + windows
-		"hand":
-			return "goes on under the words until the hand turns to the next act" + windows
-		"end":
-			return "goes on under the words to the end" + windows
-	return "%d s%s%s" % [roundi(float(a["secs"])), ", alone" if bool(a.get("alone", false)) else "", windows]
+## The sounds the acts call put on the episode's list where they are not on it yet, as made (each a version in the library):
+## what the next episode begins with.
+func _attach_called() -> void:
+	var row: Dictionary = (_held.get("sounds", {}) as Dictionary).duplicate(true)
+	var put := false
+	for c: Variant in _called():
+		if not row.has(c):
+			var ref := SoundClasses.refer(String(c), SoundClasses.made(String(c)), "as made")
+			if not ref.is_empty():
+				row[c] = ref
+				put = true
+	if put:
+		_keep("sounds", row)
 
 
-## The conversation about act [param i]'s sound ([TextRefine], [WriterChat]): a writer who changes the act's words - what the
-## hands do, from which its sound is made - kept in the block by the act's own number, and played at once; the script stays as
-## written.
-func chat_for(i: int) -> WriterChat:
-	if i < 0 or i >= _acts.size():
+## Sound [param cls] kept as [param value] (`{words, seed}`): a version in the library, on the episode's list, made anew for this
+## episode where it came unlocked from the one before; its calls made again and asked for at once.
+func _put_sound(cls: String, value: Dictionary, note: String) -> void:
+	var ref := SoundClasses.refer(cls, value, note)
+	if ref.is_empty():
+		return
+	var row: Dictionary = (_held.get("sounds", {}) as Dictionary).duplicate(true)
+	row[cls] = ref
+	_keep("sounds", row)
+	_parts_rows.made_anew(SoundClasses.LOCK + cls)
+	_ask_after_plan = true
+
+
+## Another performance of sound [param cls]: another seed, its knobs as they are - heard in every act that calls it. The one
+## before stays in the library.
+func another_sound(cls: String) -> void:
+	var v := sound_of(cls)
+	_put_sound(cls, {"words": v["words"], "seed": (int(v["seed"]) + 1 + randi() % 999998) % 1000000}, "another performance")
+	_section.tell("Another performance of \"%s\": heard in every act that calls it." % cls)
+
+
+## Sound [param cls] taken off this episode: its acts here are silent; it stays in the library and in every episode that keeps
+## it, and the Dex brings it back. "" done.
+func take_off_sound(cls: String) -> String:
+	SoundClasses.keep_made(cls)
+	var row: Dictionary = (_held.get("sounds", {}) as Dictionary).duplicate(true)
+	row[cls] = {"off": true}
+	_keep("sounds", row)
+	return ""
+
+
+## The sound kept in the library as [param name] put on this episode's list (its version used now): heard in every act that
+## calls it, and the episode's writer told of it.
+func attach_sound(name: String) -> void:
+	var v := SoundClasses.kept.now(SoundClasses.shelf.path_of(name))
+	_put_sound(name, v if not v.is_empty() else SoundClasses.made(name), "from the Dex")
+
+
+## Whether the next episode keeps sound [param cls] ([EpisodeOwn]).
+func sound_locked(cls: String) -> bool:
+	return _parts_rows.locked(SoundClasses.LOCK + cls)
+
+
+## Each sound carried unlocked from the episode before, on Generate: another of it where an act still calls it (a new seed, as
+## made), taken off the list where none does - what the episode's writer left.
+func _sounds_anew() -> void:
+	if not keeps_own():
+		return
+	var row: Dictionary = (_held.get("sounds", {}) as Dictionary).duplicate(true)
+	var called := _called()
+	var put := false
+	for k: Variant in row.keys():
+		var lock := SoundClasses.LOCK + String(k)
+		if not _parts_rows.to_replace(lock) or SoundClasses.is_off(row, String(k)):
+			continue
+		if called.has(k):
+			var ref := SoundClasses.refer(String(k), {"words": "", "seed": randi() % 1000000}, "made anew")
+			if ref.is_empty():
+				continue
+			row[k] = ref
+		else:
+			row.erase(k)
+		_parts_rows.made_anew(lock)
+		put = true
+	if put:
+		_keep("sounds", row)
+
+
+## The conversation about sound [param cls] ([TextRefine], [WriterChat]): a writer who changes its knobs - heard in every act
+## that calls it - each change a version in the library, heard at once.
+func chat_for(cls: String) -> WriterChat:
+	if cls.is_empty():
 		return null
-	var own := str(int((_acts[i] as Dictionary).get("own", (_acts[i] as Dictionary)["seed"])))
-	var chat := WriterChat.at(TextRefine.folder_for(_folder, "act-" + own))
-	var verb := String((_acts[i] as Dictionary)["verb"])
-	chat.read_text = func() -> String: return _words_of(own)
+	var chat := WriterChat.at(TextRefine.folder_for(_folder, "sound-" + Manuscript.slug(cls)))
+	chat.role = "sound_designer"
+	chat.read_text = func() -> String: return String(sound_of(cls)["words"])
 	chat.apply = func(at: int, gone: int, put: String) -> void:
-		var was := _words_of(own)
-		set_words(own, was.substr(0, at) + put + was.substr(at + gone))
+		var v := sound_of(cls)
+		var was := String(v["words"])
+		_put_sound(cls, {"words": was.substr(0, at) + put + was.substr(at + gone), "seed": v["seed"]}, "refined")
 	chat.about = func() -> Dictionary:
-		return {"what": "the sound of act %d (%s)" % [i + 1, verb], "title": "", "act": true, "verb": verb,
-			"vocabulary": VerbLaws.vocabulary(_things_here(String((_acts[i] as Dictionary).get("thing", "")))),
+		return {"what": "the sound \"%s\"" % cls, "title": "", "sound": true, "calls": calls_of(cls),
 			"knobs": ActTune.told(), "layers": ActTune.layers_told(), "parts": [], "marks": [], "has_parts": false,
-				"has_marks": false}
-	# (its sound heard as it stands, knobs and all, before and after each change)
+			"has_marks": false}
+	# (heard as it stands, knobs and all, before and after each change)
 	chat.toolset = func(t: TextTools) -> Object:
 		var tools := ActSoundTools.new()
 		tools.text = t
-		tools.heard_now = func(windows: int) -> Dictionary: return act_heard(own, windows)
+		tools.heard_now = func(windows: int) -> Dictionary: return sound_heard(cls, windows)
 		return tools
 	return chat
 
 
-## Act [param own]'s sound as it stands, for its Refine's listen ([ActSoundTools]): `{state}` - "planning" while the acts are
-## planned again from their words as they stand, "making" while its first [param windows] windows are made (asked for, where
-## nothing makes them yet), "made" once they are (`heard`: each one's heard numbers, [method ContactSounds.heard_of]; `windows`:
-## how long the act's sound is in all, s), "failed" (`why`), or "gone" where the episode has no such act.
-func act_heard(own: String, windows: int) -> Dictionary:
+## Sound [param cls] as it stands, for its Refine's listen ([ActSoundTools]): `{state}` - "planning" while the acts are planned
+## again from it as it stands, "making" while the first [param windows] windows of its calls are made (asked for, where nothing
+## makes them yet), "made" once they are (`heard`: each one's heard numbers, [method ContactSounds.heard_of]; `windows`: how long
+## its calls are in all, s), "failed" (`why`), or "gone" where no act calls it.
+func sound_heard(cls: String, windows: int) -> Dictionary:
 	if _plan_task >= 0 or _planned_v != _plan_v or _changed or _geo.is_empty():
 		return {"state": "planning"}
-	var i := -1
-	for j in _acts.size():
-		if str(int((_acts[j] as Dictionary).get("own", (_acts[j] as Dictionary)["seed"]))) == own:
-			i = j
-	if i < 0:
-		return {"state": "gone"}
-	if String((_acts[i] as Dictionary).get("words", "")).strip_edges() != _words_of(own).strip_edges():
-		return {"state": "planning"}
-	var ks: PackedStringArray = _keys[i] if i < _keys.size() and _keys[i] != null else PackedStringArray()
+	var ks := keys_of_sound(cls)
 	if ks.is_empty():
-		return {"state": "planning"}
+		return {"state": "gone"}
 	var heard: Array = []
 	var total := 0.0
 	for k in ks:
-		total += _maker.length_of(k) - (ContactSounds.OVERLAP if total > 0.0 else 0.0)
+		total += _maker.length_of(k)
 	for k in ks.slice(0, windows):
 		match _maker.state_of(k):
 			"made":
@@ -837,72 +1040,18 @@ func act_heard(own: String, windows: int) -> Dictionary:
 	return {"state": "made", "heard": heard, "windows": total}
 
 
-## The hands as an act's Refine is told them ([method HandsPart.present]): the things on this episode's set, each made of what its
-## make is as the set measures it, and [param thing] (the act's own) among them.
-func _things_here(thing: String) -> Dictionary:
-	var dir := _watched if _watched != "-" else ""
-	var asked := HandsPart.asked_of(_key, EpisodeOwn.read(dir), _plan_adds)
-	if not thing.is_empty() and not asked.has(thing):
-		asked[thing] = ""
-	return HandsPart.present(_key, asked, _geo.get("held", {}) as Dictionary)
-
-
-## Act (by its own number [param own]) words as they stand: as a Refine changed them, else as the script has them.
-func _words_of(own: String) -> String:
-	if (_held["marks"] as Dictionary).has(own):
-		return String(_held["marks"][own])
-	for a: Variant in _acts:
-		if str(int((a as Dictionary).get("own", (a as Dictionary)["seed"]))) == own:
-			return String((a as Dictionary)["words"])
-	return ""
-
-
-## Act [param own]'s words set to [param words] (its verb kept): kept in the block, the act made again from them and played at
-## once.
-func set_words(own: String, words: String) -> void:
-	var marks: Dictionary = (_held["marks"] as Dictionary).duplicate(true)
-	marks[own] = words.strip_edges()
-	_keep("marks", marks)
-	_ask_after_plan = true
-
-
-## How loud and how muffled act [param i]'s sound is heard (-1: every act's): `{db, muffle}` ([method HandsPart.levels_of]).
-func level_of(i: int) -> Dictionary:
-	var d: Dictionary = (_held["levels"] as Dictionary).get(_level_key(i), {})
+## How loud and how muffled sound [param cls] is heard ("": every sound's): `{db, muffle}` ([method HandsPart.levels_of]).
+func level_of(cls: String) -> Dictionary:
+	var d: Dictionary = (_held["levels"] as Dictionary).get(cls if not cls.is_empty() else "all", {})
 	return {"db": float(d.get("db", 0.0)), "muffle": float(d.get("muffle", 0.0))}
 
 
-## Act [param i]'s sound (-1: every act's) heard [param db] louder and [param muffle] muffled from now: kept in the block, heard
-## at once, nothing made again.
-func set_level(i: int, db: float, muffle: float) -> void:
-	var k := _level_key(i)
-	if k.is_empty():
-		return
+## Sound [param cls] ("": every sound's) heard [param db] louder and [param muffle] muffled from now: kept in the block, heard at
+## once, nothing made again.
+func set_level(cls: String, db: float, muffle: float) -> void:
 	var levels: Dictionary = (_held["levels"] as Dictionary).duplicate(true)
-	levels[k] = {"db": db, "muffle": muffle}
+	levels[cls if not cls.is_empty() else "all"] = {"db": db, "muffle": muffle}
 	_keep("levels", HandsPart.levels_of({"levels": levels}))
-
-
-## The key act [param i]'s level is kept under: its own number, "all" for -1, "" for none.
-func _level_key(i: int) -> String:
-	if i < 0:
-		return "all"
-	if i >= _acts.size():
-		return ""
-	return str(int((_acts[i] as Dictionary).get("own", (_acts[i] as Dictionary)["seed"])))
-
-
-## Act [param i] made again: its next take, kept in the block and played at once.
-func _another_take(i: int) -> void:
-	if i < 0 or i >= _acts.size():
-		return
-	var own := str(int((_acts[i] as Dictionary).get("own", (_acts[i] as Dictionary)["seed"])))
-	var takes: Dictionary = (_held["takes"] as Dictionary).duplicate(true)
-	takes[own] = int(takes.get(own, 0)) + 1
-	_keep("takes", takes)
-	# its sound asked for as soon as its new motion is made
-	_section.tell("Another take of act %d: the hands do it again, and its sound is made from that." % (i + 1))
-	_ask_after_plan = true
 
 
 # --- the Pipeline's ----------------------------------------------------------------------------------------------------
@@ -912,34 +1061,61 @@ func pipeline() -> PipelineSection:
 	return _section
 
 
-## The studio's sounds as the Sound card lists them: each act's, in the order they are heard, made from its motion ([ShowSounds]).
+## The studio's sounds as the Sound card lists them: the show's, each a generator the acts call ([SoundClasses], [ShowSounds]).
 class Heard extends ShowSounds:
+	const PREFIX := "sound:"
 	var card: WorldRows
 
 	func _init(c: WorldRows) -> void:
 		card = c
 
 	func heading() -> String:
-		return "Made from the hands' acts"
+		return "The show's sounds, made from the hands' acts"
+
+	static func _cls(key: String) -> String:
+		return key.trim_prefix(PREFIX) if key.begins_with(PREFIX) else ""
 
 	func chat_of(key: String) -> WriterChat:
-		return card.chat_for(int(key.trim_prefix("act:")) - 1) if key.begins_with("act:") else null
+		return card.chat_for(_cls(key))
 
 	func level_of(key: String) -> Dictionary:
-		return card.level_of(int(key.trim_prefix("act:")) - 1 if key.begins_with("act:") else -1)
+		return card.level_of(_cls(key))
 
 	func set_level(key: String, db: float, muffle: float) -> void:
-		card.set_level(int(key.trim_prefix("act:")) - 1 if key.begins_with("act:") else -1, db, muffle)
+		card.set_level(_cls(key), db, muffle)
+
+	func locked_of(key: String) -> Variant:
+		return card.sound_locked(_cls(key)) if card.keeps_own() and not _cls(key).is_empty() else null
+
+	func set_locked(key: String, on: bool) -> String:
+		var why := card.set_locked(SoundClasses.LOCK + _cls(key), on)
+		changed.emit()
+		return why
+
+	func lock_tip(key: String) -> String:
+		return Rules.say("table/hands.sound_lock", {"locked": card.sound_locked(_cls(key))})
+
+	func remove_off(_key: String) -> String:
+		return ""
+
+	func remove(key: String) -> String:
+		return card.take_off_sound(_cls(key))
+
+	func remove_tip(_key: String) -> String:
+		return Rules.say("table/hands.sound_remove")
+
+	func dex() -> Array:
+		return [SoundClassShelf.new(func(name: String) -> void: card.attach_sound(name))]
 
 	func sounds() -> Array:
 		var out: Array = []
-		for i in card._acts.size():
-			var a: Dictionary = card._acts[i]
-			var ks: PackedStringArray = card._keys[i] if i < card._keys.size() else PackedStringArray()
-			var state := card.state_of_act(i)
-			var line: String = {"made": card.length_line(i), "running": "being made", "failed": card.why_act(i)}.get(state,
+		for c: Variant in card.sound_names():
+			var cls := String(c)
+			var ks := card.keys_of_sound(cls)
+			var state := card.state_of_sound(cls)
+			var line: String = {"made": card.sound_line(cls), "running": "being made", "failed": card.why_sound(cls)}.get(state,
 				"not made yet")
-			out.append({"key": "act:%d" % (i + 1), "name": card.act_name(i), "line": line, "tip": String(a["words"]),
+			out.append({"key": PREFIX + cls, "name": cls, "line": line, "tip": card.sound_line(cls),
 				"path": ProjectSettings.globalize_path(ContactSounds.wav_of(ks[0])) if state == "made" and not ks.is_empty()
 					else ""})
 		return out
@@ -958,11 +1134,6 @@ func set_roles() -> Array:
 	return out
 
 
-## The acts, by number from 1.
-func act_numbers() -> Array:
-	return range(1, _acts.size() + 1)
-
-
 func made_tick() -> void:
 	# a take asked for: made once its new motion is
 	if _ask_after_plan and _plan_task < 0 and _planned_v == _plan_v:
@@ -976,15 +1147,7 @@ func step_row(step: String, r: PipelineRow) -> void:
 	elif step.begins_with("thing:"):
 		_thing_row(step.trim_prefix("thing:"), r)
 	else:
-		var i := int(step.trim_prefix("act:")) - 1
-		r.label = act_name(i)
-		r.state = state_of_act(i)
-		r.said = why_act(i) if r.state == "failed" else "%s - %s" % [length_line(i), String((_acts[i] as Dictionary)["words"])]
-		# (an act's sound is made where its words are said: none before the episode's voice is)
-		if r.state == "queued" and _take.is_empty():
-			r.said = "waits for the episode's voice: its sound is made where its words are said - %s" \
-				% String((_acts[i] as Dictionary)["words"])
-		r.open = i < _keys.size()
+		_sound_row(step.trim_prefix("sound:"), r)
 
 
 func step_redo(step: String) -> void:
@@ -994,7 +1157,27 @@ func step_redo(step: String) -> void:
 		var role := step.trim_prefix("thing:")
 		design(role, designed(role))
 	else:
-		_another_take(int(step.trim_prefix("act:")) - 1)
+		another_sound(step.trim_prefix("sound:"))
+
+
+## One of the show's sounds: made, being made, failed, waiting for its plan or the episode's voice - or carried unlocked, to make
+## again.
+func _sound_row(cls: String, r: PipelineRow) -> void:
+	r.label = cls
+	r.state = state_of_sound(cls)
+	var planned := not keys_of_sound(cls).is_empty()
+	if r.state == "failed":
+		r.said = why_sound(cls)
+	elif _parts_rows.to_replace(SoundClasses.LOCK + cls):
+		r.said = "from episode #%s, unlocked: Generate makes another of it for this episode where an act calls it, else takes it off (lock it on the Sound card to keep it)" \
+			% carried_from()
+	elif r.state == "queued" and _take.is_empty():
+		r.said = "waits for the episode's voice: its calls are made where their words are said - %s" % sound_line(cls)
+	elif r.state == "queued" and not planned:
+		r.said = "being planned on the set as it stands - %s" % sound_line(cls)
+	else:
+		r.said = sound_line(cls)
+	r.open = planned
 
 
 ## The head's phrases: designed, being designed, failed, or not designed yet.
@@ -1050,22 +1233,24 @@ func made_line() -> String:
 		if designed(String(role)) and not to_replace(String(role)):
 			things += 1
 	var made := 0
-	for i in _keys.size():
-		if state_of_act(i) == "made":
+	var called := _called()
+	for c: Variant in called:
+		if state_of_sound(String(c)) == "made":
 			made += 1
 	var out := "%d of %d things designed" % [things, set_roles().size()]
-	return out if _keys.is_empty() else "%s, %d of %d sounds made" % [out, made, _keys.size()]
+	return out if _keys.is_empty() else "%s, %d of %d sounds made" % [out, made, called.size()]
 
 
 ## Generate: the script as it is now, its acts planned at once (a script written since is made into sounds in this same press);
-## the head's phrases and the things first, each by an agent, and once no thing is wanting, the sounds not made, each from its
-## act's motion - made on the set as it stands.
+## the head's phrases and the things first, each by an agent, and once no thing is wanting, the sounds not made, each call from
+## its act's motion - made on the set as it stands; each sound carried unlocked made anew or taken off ([method _sounds_anew]).
 func made_generate() -> void:
 	_place_due = false
 	_read_script()
 	_read_take()
 	_drop_unasked()
 	_read_adds()
+	_sounds_anew()
 	if not head_designed():
 		design_head()
 	var wanting := false
@@ -1091,11 +1276,11 @@ func made_blocked() -> String:
 	if _place_waits():
 		return "%s's things were moved: their sounds are made again on where they stand once the show plays - press Play or Generate" % place()
 	var waiting := 0
-	for i in _keys.size():
-		if state_of_act(i) != "made":
+	for c: Variant in _called():
+		if state_of_sound(String(c)) != "made":
 			waiting += 1
 	if waiting > 0 or _maker.busy() or planning():
-		return "%s's sounds are still being made (%d act%s waiting): an export plays only what is made - wait for the Pipeline's rows for them, or press Generate" % [place(), waiting, "" if waiting == 1 else "s"]
+		return "%s's sounds are still being made (%d waiting): an export plays only what is made - wait for the Pipeline's rows for them, or press Generate" % [place(), waiting]
 	return ""
 
 
@@ -1105,8 +1290,8 @@ func made_missing() -> bool:
 	for role: Variant in set_roles():
 		if not designed(String(role)) or to_replace(String(role)):
 			return true
-	for i in _keys.size():
-		if state_of_act(i) != "made":
+	for c: Variant in _called():
+		if state_of_sound(String(c)) != "made":
 			return true
 	return _keys.is_empty() and not _script.is_empty()
 

@@ -12,6 +12,9 @@ extends "res://tests/probe_case.gd"
 ##   cost with what came from the cache.
 ## - The window draws each turn, the last again as it grows, and starts again on a new conversation pressed twice (control:
 ##   pressed once it is kept). Enter sends, and a refused send keeps the words and says why (control: Shift+Enter sends nothing).
+## - The box written in grows with what is written, its lines counted as they wrap, never scrolling until its most lines and then
+##   no taller (control: empty, it is its fewest lines), and shrinks back as the words are cleared; every Refine's box is one
+##   ([GrowingText]: the conversation's and the one-shot refine's alike).
 ## - Docked into the window it is opened from ([RefineDock]), never a window of its own: that window widens by the refine, its
 ##   own content keeping its width at the left and the refine standing at its right, as tall as it; the Refine button is a toggle,
 ##   pressed while it is open, and pressed again it folds away and the window narrows back to what it was (control: folded, the
@@ -33,7 +36,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	TextRefine.root = ROOT
 	Files.remove_tree(ROOT)
-	for check: Variant in [_splice, _reads, _window, _beside, _refilled, _body]:
+	for check: Variant in [_splice, _reads, _window, _grows, _beside, _refilled, _body]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	for i in 3:
@@ -117,6 +120,43 @@ func _window() -> bool:
 	w._forget_pressed()
 	_ok(chat.turns.is_empty() and w._labels.is_empty() and w._empty.visible, "pressed twice it starts again")
 	w.queue_free()
+	return true
+
+
+func _grows() -> bool:
+	var box := GrowingText.new()
+	box.size = Vector2(320, 10)
+	box.custom_minimum_size.x = 320
+	get_tree().root.add_child(box)
+	await get_tree().process_frame
+	var line := float(box.get_line_height())
+	var empty := box.custom_minimum_size.y
+	box.text = " ".join(PackedStringArray(range(30).map(func(_i: int) -> String: return "word")))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var some := box.custom_minimum_size.y
+	var some_lines := box.get_total_visible_line_count()
+	var scrolls_some := box.get_v_scroll_bar().visible
+	box.text = " ".join(PackedStringArray(range(400).map(func(_i: int) -> String: return "word")))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var full := box.custom_minimum_size.y
+	var scrolls_full := box.get_v_scroll_bar().visible
+	box.text = ""
+	await get_tree().process_frame
+	var cleared := box.custom_minimum_size.y
+	_ok(some_lines > box.least and some_lines < box.most and some - empty >= line * float(some_lines - box.least) - 1.0
+		and not scrolls_some, "the box grows with its wrapped lines and does not scroll (%d lines, %.0f px from %.0f)"
+			% [some_lines, some, empty])
+	_ok(is_equal_approx(full - empty, line * float(box.most - box.least)) and scrolls_full and is_equal_approx(cleared, empty),
+		"at its most lines it grows no taller and scrolls (%.0f px), and cleared it is its fewest again (control: empty, %.0f px)"
+			% [full, empty])
+	box.queue_free()
+	var chat := TextRefine.new(WriterChat.at(TextRefine.folder_for("", "grows")), "Body")
+	var one := PropRefine.new("picture")
+	_ok(chat._box is GrowingText and one._text is GrowingText, "every Refine's box is one that grows")
+	chat.free()
+	one.free()
 	return true
 
 

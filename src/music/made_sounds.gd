@@ -4,8 +4,10 @@ class_name MadeSounds
 ## MadeSounds - the sounds a show made for the note on its own, on the Sound card under its sound effects: each a show says it
 ## makes ([ShowSounds]) an entry ([EntryCard]) - what it is, what it is now, and opened, Test (heard alone) and, where the show
 ## can change it, Refine… (a conversation with a writer, [TextRefine], [method ShowSounds.chat_of]); where the show sets one, its
-## Level and Muffle, and the same for all of them at once, heard at once ([method ShowSounds.level_of]). Its × stands grayed: a
-## show's sound is there because the show makes it, and making it again is its row's on the Pipeline card. Read again when a show
+## Level and Muffle, and the same for all of them at once, heard at once ([method ShowSounds.level_of]). Its × stands grayed
+## where the show makes it whatever is asked (making it again is its row's on the Pipeline card); where the show keeps a list of
+## its own per episode, its × takes it off, its padlock says whether the next episode keeps it, and "+ Add from the Dex…" brings
+## one back ([method ShowSounds.dex]). Read again when a show
 ## says its sounds changed ([signal ShowSounds.changed]) or work began or ended ([WorkWatch]), and rebuilt only when what it lists
 ## changed.
 
@@ -31,10 +33,16 @@ var _paths := {}                 # key -> its sound file, as listed
 var _chats := {}                 # key -> the show's conversation that changes it ([method ShowSounds.chat_of]), where it has one
 var _refines := {}               # key -> its Refine… ([TextRefine]), once opened
 var _sources_of := {}            # key -> the show that makes it, where it sets its level ([method ShowSounds.level_of])
+var _dex: DexWindow = null
+var _note: Label                 # what a press could not do
 
 
 func _init() -> void:
 	add_theme_constant_override("separation", 6)
+	_note = Controls.label("", 12)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.visible = false
+	add_child(_note)
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
 	add_child(_list)
@@ -66,7 +74,8 @@ func _owed_now() -> void:
 	refresh()
 
 
-## What the shows make now, read again: rebuilt only when it changed. Whether there is any.
+## What the shows make now, read again: rebuilt only when it changed (a sound's words, its file or its padlock). Whether there is
+## any.
 func refresh() -> bool:
 	var groups: Array = []
 	var parts := PackedStringArray([_playing])
@@ -79,10 +88,11 @@ func refresh() -> bool:
 		if list.is_empty():
 			continue
 		groups.append({"heading": (s as ShowSounds).heading(), "sounds": list, "source": s})
+		parts.append(str((s as ShowSounds).get_instance_id()))
 		for r: Variant in list:
-			parts.append("%s=%s=%s"
+			parts.append("%s=%s=%s=%s"
 				% [String((r as Dictionary)["key"]), String((r as Dictionary).get("line", "")),
-				String((r as Dictionary).get("path", ""))])
+				String((r as Dictionary).get("path", "")), str((s as ShowSounds).locked_of(String((r as Dictionary)["key"])))])
 	var stamp := "|".join(parts)
 	if stamp != _stamp:
 		_stamp = stamp
@@ -106,6 +116,11 @@ func _build(groups: Array) -> void:
 		head.modulate = Color(1, 1, 1, 0.7)
 		_list.add_child(head)
 		var src: ShowSounds = (g as Dictionary)["source"] if (g as Dictionary).get("source") is ShowSounds else null
+		# a sound taken off brought back from the Dex, over the list
+		if src != null and not src.dex().is_empty():
+			_list.add_child(Controls.button("+ Add from the Dex…",
+				"Bring back one of the show's sounds kept in your library: it is heard in every act that calls it from now on.",
+				_from_dex.bind(src)))
 		# every sound of the show at once: its Level and Muffle under each one's own
 		if src != null and not src.level_of("").is_empty():
 			_list.add_child(_levels_row(src, "", "All of them", "every sound the show makes here"))
@@ -116,7 +131,15 @@ func _build(groups: Array) -> void:
 			var chat: WriterChat = src.chat_of(key) if src != null else null
 			var en := Entry.new(key, String((r as Dictionary)["name"]), String((r as Dictionary).get("line", "")),
 				String((r as Dictionary).get("tip", "")))
-			en.remove_off = "Made by the show, and kept. To make it again, use its row on the Pipeline card."
+			en.remove_off = src.remove_off(key) if src != null else ShowSounds.new().remove_off(key)
+			if en.remove_off.is_empty():
+				en.remove = func() -> void: _said(src.remove(key))
+				en.remove_tip = src.remove_tip(key)
+			var lock: Variant = src.locked_of(key) if src != null else null
+			if lock is bool:
+				en.locked = lock
+				en.lock_tip = src.lock_tip(key)
+				en.lock = func() -> void: _said(src.set_locked(key, not bool(src.locked_of(key))))
 			var test := Button.new()
 			test.text = "■ Stop" if _playing == key else "▶ Test"
 			test.tooltip_text = "Hear it alone, as it is made now." if not path.is_empty() \
@@ -140,6 +163,31 @@ func _build(groups: Array) -> void:
 				_sources_of[key] = src
 				en.opens.append(_levels_row(src, key, "", "this sound"))
 			_list.add_child(EntryCard.of(en, _open))
+
+
+## The Dex opened on [param src]'s shelves ([method ShowSounds.dex]): the one picked handed to the show, and the Dex closed.
+func _from_dex(src: ShowSounds) -> void:
+	if _dex == null or not is_instance_valid(_dex):
+		_dex = DexWindow.new()
+		add_child(_dex)
+	var shelves: Array = []
+	for sh: Variant in src.dex():
+		var shelf := sh as KeptShelf
+		var picked := shelf.picked
+		shelf.picked = func(name: String) -> void:
+			picked.call(name)
+			_dex.hide()
+		shelves.append(shelf)
+	_dex.open(shelves, _said)
+
+
+## What a press on the card could not do, said over the list and logged ([StatusLog]); nothing where it was done.
+func _said(why: String) -> void:
+	_note.text = ("⚠  " + why) if not why.is_empty() else ""
+	_note.visible = not why.is_empty()
+	StatusLog.say("Sound card", _note.text)
+	_stamp = "-"
+	_owe()
 
 
 ## The Level and Muffle of sound [param key] of [param src] (`""`: all of them), titled [param title] ("" for none), each heard at

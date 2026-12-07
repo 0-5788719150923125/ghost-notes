@@ -12,6 +12,11 @@ class_name DeliverySection
 ## A delivery is said, in order: the note's own version where it is tuned, the library's where one is kept under its name, the
 ## bank's. A name the script defines itself (`<!-- delivery: name = terms -->`) is the script's: it is listed, and changed where
 ## it is written.
+##
+## IN A SHOW THAT MAKES EPISODES EACH HAS A PADLOCK, locked unless opened (its entry's `unlocked`): its tuning is the show's
+## either way - one list for every episode - and what it changes is what each episode's writer is told ([method speaker_of]): a
+## locked one is the speaker's own way of speaking, said wherever it fits; an unlocked one the writer's to say or leave, and taken
+## off the list once an episode's script is written without it ([method _swept]). The Dex puts any back ("+ Add a delivery").
 
 const GROUPS := [
 	{"key": "script", "label": "Said in the script",
@@ -26,11 +31,75 @@ var cast: ReadingCast
 var _shelf: DeliveryShelf
 var _labs := {}                  # name -> its DeliveryLab, while one is open
 var _said_cache := ["", {}]      # [the script text, what it says] so a look reads the script once a change
+var _episode := ["-", ""]        # [the episode up now's folder, its words' hash], as last swept by ([method _swept])
 
 
 func _init(owner: ReadingCast = null) -> void:
 	cast = owner
 	_shelf = DeliveryShelf.new(func(n: String) -> void: _picked(n))
+	if cast != null and cast.panel != null:
+		cast.panel.episode_changed.connect(func() -> void: _swept.call_deferred())
+
+
+## Whether the note makes episodes: only then has a delivery a padlock.
+func episodic() -> bool:
+	return cast != null and cast.panel != null and cast.panel.episode_feed() != null
+
+
+## Whether delivery [param name] is the speaker's own, told to every episode's writer as such: locked unless opened.
+func locked(name: String) -> bool:
+	return locked_in(cast.deliveries if cast != null else {}, name)
+
+
+## Whether delivery [param name] of list [param deliveries] is locked: unless its entry says `unlocked`.
+static func locked_in(deliveries: Dictionary, name: String) -> bool:
+	return not (deliveries.get(name) is Dictionary and bool((deliveries[name] as Dictionary).get("unlocked", false)))
+
+
+## The deliveries on cast [param c]'s list as each episode's writer is told them: `{locked: [the speaker's own], free: [the
+## writer's to say or leave]}` - every one its script says or its list holds, none set aside or defined in the script.
+static func speaker_of(c: ReadingCast) -> Dictionary:
+	var own: Array = []
+	var free: Array = []
+	if c == null:
+		return {"locked": own, "free": free}
+	var in_script := said_in(c.panel._cast_text() if c.panel != null else "", own_names_of(c.deliveries))
+	var names: Array = in_script.keys()
+	for n: Variant in c.deliveries:
+		if not names.has(n):
+			names.append(n)
+	for n: Variant in names:
+		var e: Dictionary = c.deliveries.get(n, {}) if c.deliveries.get(n) is Dictionary else {}
+		if bool(e.get("off", false)) or (in_script.get(n, {}) as Dictionary).has("defined"):
+			continue
+		(own if locked_in(c.deliveries, String(n)) else free).append(String(n))
+	return {"locked": own, "free": free}
+
+
+## An episode's script written (the episode up now the same as when last looked at, its words changed): each unlocked delivery
+## it never says taken off the list. Another episode shown takes nothing off.
+func _swept() -> void:
+	if cast == null or cast.panel == null:
+		return
+	var feed: EpisodeFeed = cast.panel.episode_feed()
+	if feed == null:
+		return
+	var words := feed.words()
+	var now := [feed.folder(), "%08x" % (hash(words) & 0xffffffff) if not words.strip_edges().is_empty() else ""]
+	var written := String(now[0]) == String(_episode[0]) and String(now[1]) != String(_episode[1]) \
+		and not String(now[1]).is_empty()
+	_episode = now
+	if not written:
+		return
+	# (what it says read from its script, marks and all: its words are said with them taken out)
+	var in_script := said_in(cast.panel._cast_text(), _own_names())
+	var gone := false
+	for n: Variant in cast.deliveries.keys():
+		if not locked(String(n)) and not in_script.has(n):
+			cast.deliveries.erase(n)
+			gone = true
+	if gone:
+		cast.deliveries_changed()
 
 
 func title() -> String:
@@ -58,6 +127,13 @@ func said() -> Dictionary:
 	var text := cast.panel._cast_text() if cast != null and cast.panel != null else ""
 	if text == _said_cache[0]:
 		return _said_cache[1]
+	var out := said_in(text, _own_names())
+	_said_cache = [text, out]
+	return out
+
+
+## What script [param text] says ([method said]), the names of [param own] its own ([method own_names_of]).
+static func said_in(text: String, own: Dictionary) -> Dictionary:
 	var out := {}
 	var defined := {}
 	var marks: Array = []
@@ -73,7 +149,7 @@ func said() -> Dictionary:
 		else:
 			marks.append(terms)
 	for terms: Variant in marks:
-		for n in DeliveryBank.names_in(String(terms), _own_names().merged(defined)):
+		for n in DeliveryBank.names_in(String(terms), own.merged(defined)):
 			if not out.has(n):
 				out[n] = {"terms": []}
 			(out[n]["terms"] as Array).append(String(terms))
@@ -81,17 +157,19 @@ func said() -> Dictionary:
 		if not out.has(n):
 			out[n] = {"terms": []}
 		out[n]["defined"] = defined[n]
-	_said_cache = [text, out]
 	return out
 
 
 ## The names of the note's own deliveries on the list (none of the bank's or an act's), as [method DeliveryBank.names_in] takes
 ## them.
 func _own_names() -> Dictionary:
+	return own_names_of(cast.deliveries) if cast != null else {}
+
+
+## The names of the deliveries of [param deliveries] (a note's list) and the library that are none of the bank's or an act's.
+static func own_names_of(deliveries: Dictionary) -> Dictionary:
 	var out := {}
-	if cast == null:
-		return out
-	for n: Variant in cast.deliveries:
+	for n: Variant in deliveries:
 		if not DeliveryBank.is_named(String(n)):
 			out[String(n)] = true
 	for e: Variant in DeliveryLibrary.shelf.entries():
@@ -147,6 +225,10 @@ func rows() -> Array:
 		row["tip"] = about if not about.is_empty() else name
 		row["on"] = not bool(e.get("off", false))
 		row["on_tip"] = "Ticked, it is said as shaped here; unticked, it is set aside: the words read plain, and the agents writing the script are told never to say it."
+		if episodic():
+			row["locked"] = locked(name)
+			row["lock_tip"] = ("Locked: the speaker's own way of speaking - every episode's writer is told to say it wherever it fits, so the voice stays itself." if locked(name)
+				else "Unlocked: each episode's writer may say it or leave it, and once an episode's script is written without it, it comes off this list (the Dex puts it back).")
 		if in_script.has(name):
 			row["remove_off"] = "The script says it: take it out of the script to take it off."
 		else:
@@ -181,6 +263,18 @@ func set_on(key: String, on: bool) -> String:
 	_entry(key)["off"] = not on
 	if on:
 		(cast.deliveries[key] as Dictionary).erase("off")
+	_settle(key)
+	return ""
+
+
+func set_locked(key: String, on: bool) -> String:
+	if not episodic():
+		return "only a show that makes episodes keeps its deliveries from one to the next"
+	if on:
+		if cast.deliveries.get(key) is Dictionary:
+			(cast.deliveries[key] as Dictionary).erase("unlocked")
+	else:
+		_entry(key)["unlocked"] = true
 	_settle(key)
 	return ""
 

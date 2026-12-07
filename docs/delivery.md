@@ -19,21 +19,21 @@ Source: [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd)
 
 | Axis | Unit | Least | Most | What it moves |
 | --- | --- | --- | --- | --- |
-| `rate` | x | 0.5 | 2 | How fast the words go, as a multiplier on the voice's own pace. |
-| `pauses` | x | 0.05 | 3 | How long every rest in the stretch is, as a multiplier over the four kinds below: its commas, its sentence and paragraph ends, its hesitations. |
-| `commas` | x | 0.05 | 4 | How long the rests at commas, semicolons and colons inside a sentence are, as a multiplier on the voice's own Pause at them. |
-| `ends` | x | 0.05 | 4 | How long the rest after a sentence's end is, as a multiplier on the voice's own Pause at sentence ends. |
-| `paragraphs` | x | 0.05 | 4 | How long the rest after a paragraph's end is, as a multiplier on the voice's own Pause at paragraph ends. |
-| `hesitations` | x | 0 | 4 | How long a marked hesitation (<!-- hesitation -->) in the stretch is, as a multiplier on the voice's own Hesitate: near 0 takes it out. |
-| `pitch` | st | -8 | 14 | The register, in semitones up or down, moved inside the model so the speaker keeps their size. |
-| `range` | x | 0.02 | 3 | How far the pitch swings about its running mean, as a multiplier: 0 is a monotone, 2 twice as lively. Scales the inflections too. |
-| `volume` | dB | -20 | 8 | The level in the mix, in dB, eased in and out and never into the clip. |
-| `effort` |  | -1 | 1 | The spectral tilt of a tense (up to 1) or lax (down to -1) voice, the level kept. |
-| `push` |  | -1 | 1 | The pressed voice of the model's own style space: 1 is two of its readers' standard deviations along it. |
-| `breath` |  | -1 | 1 | The breathy voice of the model's own style space: 1 is three of its readers' standard deviations along it. |
+| `rate` | x | 0.25 | 4 | How fast the words go, as a multiplier on the voice's own pace. |
+| `pauses` | x | 0.02 | 8 | How long every rest in the stretch is, as a multiplier over the four kinds below: its commas, its sentence and paragraph ends, its hesitations. |
+| `commas` | x | 0.02 | 8 | How long the rests at commas, semicolons and colons inside a sentence are, as a multiplier on the voice's own Pause at them. |
+| `ends` | x | 0.02 | 8 | How long the rest after a sentence's end is, as a multiplier on the voice's own Pause at sentence ends. |
+| `paragraphs` | x | 0.02 | 8 | How long the rest after a paragraph's end is, as a multiplier on the voice's own Pause at paragraph ends. |
+| `hesitations` | x | 0 | 8 | How long a marked hesitation (<!-- hesitation -->) in the stretch is, as a multiplier on the voice's own Hesitate: near 0 takes it out. |
+| `pitch` | st | -24 | 24 | The register, in semitones up or down, moved inside the model so the speaker keeps their size. |
+| `range` | x | 0.02 | 5 | How far the pitch swings about its running mean, as a multiplier: 0 is a monotone, 2 twice as lively. Scales the inflections too. |
+| `volume` | dB | -48 | 24 | The level in the mix, in dB, eased in and out and never into the clip. |
+| `effort` |  | -2 | 2 | The spectral tilt of a tense (1, past it more) or lax (-1, past it more) voice, the level kept. |
+| `push` |  | -2 | 2 | The pressed voice of the model's own style space: 1 is two of its readers' standard deviations along it, past 1 beyond any of them. |
+| `breath` |  | -2 | 2 | The breathy voice of the model's own style space: 1 is three of its readers' standard deviations along it, past 1 beyond any of them. |
 | `whisper` |  | 0 | 1 | How much of the voice is breath in place of its voicing: 1 a whisper. |
-| `tremor` |  | 0 | 1 | A shaking voice: 1 is +-0.8 semitones and +-3 dB at about six a second, its rate wandering. |
-| `precision` |  | -1 | 1 | Consonants held longer (crisp, up to 1) or shorter (slurred, down to -1). |
+| `tremor` |  | 0 | 3 | A shaking voice: 1 is +-0.8 semitones and +-3 dB at about six a second, its rate wandering; 3 three times that. |
+| `precision` |  | -2 | 2 | Consonants held longer (crisp, 1, past it more) or shorter (slurred, -1, past it more). |
 
 ## Degrees
 

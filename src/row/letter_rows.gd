@@ -169,11 +169,5 @@ func _build(note: String) -> void:
 	_step = SketchStep.make(note, SKETCHER, Registry.label(Format.REGISTRY, KEY),
 		func(body: String) -> Array: return LetterScript.sketches(body),
 		func(body: String, svgs: Dictionary) -> Array: return LetterScript.items(body, svgs), _body)
-	_step.changed.connect(_touch)
 	_step.noted.connect(_say)
 	add_child(_step)
-
-
-func _touch() -> void:
-	if _panel != null:
-		_panel.touch()

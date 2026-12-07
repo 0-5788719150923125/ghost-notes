@@ -1,6 +1,6 @@
 {
 	"label": "A figure's poses",
-	"blurb": "Whole-body poses every 3D figure takes (FigureBody.pose), each written with its gesture on the figure's own left and mirrored for its right: `turn` each joint's turn from rest (degrees about its x, y and z: more x bends it forward, more y turns it to its own left, more z tips it to its own right); `reach` a hand brought to a place - `at` where its wrist goes, centimeters in the frame of `from` (its chest where it says none) as the pose has turned it so far, written for a figure 165 cm tall and scaled to its own; `pole` the way its elbow points; `palm` the way its palm faces and `along` the way its fingers point, in that frame (left out, it follows its forearm) - and `hands` which shape each hand takes (relaxed where it says none); `seat` true for one sitting on something, drawn under it as a plain block. A posed figure stands on the lowest of its knees and feet (FigureBody.grounded).",
+	"blurb": "Whole-body poses every 3D figure takes (FigureBody.pose), each written with its gesture on the figure's own left and mirrored for its right: `turn` each joint's turn from rest (degrees about its x, y and z: more x bends it forward, more y turns it to its own left, more z tips it to its own right); `reach` a hand brought to a place - `at` where its wrist goes, centimeters in the frame of `from` (its chest where it says none) as the pose has turned it so far, written for a figure 165 cm tall and scaled to its own; `pole` the way its elbow points; `palm` the way its palm faces and `along` the way its fingers point, in that frame (left out, it follows its forearm) - and `hands` which shape each hand takes (relaxed where it says none); `seat` true for one sitting on something, drawn under it as a plain block; `like` another row whose turns, reaches and hands it takes (its own written over them); `frame` how much of it a key pose shows (`waist`: its head to its hips, close, PoseMaker), the whole figure where it says none. A posed figure stands on the lowest of its knees and feet (FigureBody.grounded).",
 	"poses": {
 		"stand": {"label": "Standing", "blurb": "As built: weight on both feet, arms down.", "turn": {}},
 		"crossed": {"label": "Arms crossed", "blurb": "Both forearms across the body below the chest, its left in front, each hand at the other arm: unconvinced, or waiting it out.",
@@ -96,6 +96,10 @@
 		"look_away": {"label": "Looking away", "blurb": "Standing, its head turned away from who it talks to and its shoulders following a little: not listening, or looking at something else.",
 			"turn": {"chest": [0, -14, 0], "head": [0, -46, 0]}},
 		"lean_in": {"label": "Leaning in", "blurb": "Standing, leaning toward who it talks to from the hips, its head forward: interested, or making a point quietly.",
-			"turn": {"chest": [26, 8, 0], "neck": [6, 0, 0], "head": [-16, 0, 0]}}
+			"turn": {"chest": [26, 8, 0], "neck": [6, 0, 0], "head": [-16, 0, 0]}},
+		"bust": {"label": "Close, at rest", "blurb": "Its head to its hips, painted at the size a close shows it, standing at rest: what a close shows while it talks or listens.",
+			"like": "stand", "frame": "waist"},
+		"bust_talk": {"label": "Close, explaining", "blurb": "Its head to its hips, painted at the size a close shows it, a hand up and open as it explains: what a close shows while it gestures.",
+			"like": "explain", "frame": "waist"}
 	}
 }

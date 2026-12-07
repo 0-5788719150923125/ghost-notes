@@ -2,14 +2,13 @@ extends VBoxContainer
 class_name SoundEffectsPart
 
 ## SoundEffectsPart - the Sound card's sound effects: every sound the note's `<!-- sound: words -->` marks ask
-## for, an entry each ([EntryCard]) under the designer picked to make them ([AgentPick]). An entry says what its sound is now (not
+## for, an entry each ([EntryCard]), made by the note's Sound designer ([NoteAgents]). An entry says what its sound is now (not
 ## made, its length and how it fades, the designer at work) and, opened, Test (heard alone), its versions (the one picked plays),
 ## Refine… (a conversation with the designer, [TextRefine]), Make again, Keep (to the library's Sounds shelf) and From the Dex… (a
 ## kept sound used as a new version). Each sound not yet made is a row of the Pipeline card's ([method rows]); Generate makes them
 ## ([method make_missing]). Its × stands grayed: a sound is there because its mark is, and goes with it.
 ##
-## A part of the Sound card: the card hands it the note's words ([method refresh]) and keeps the designer picked in its block
-## ([member chosen], `designer`).
+## A part of the Sound card: the card hands it the note's words ([method refresh]).
 
 ## Something to say on the card's line.
 signal noted(msg: String)
@@ -21,8 +20,6 @@ const LEVEL_ROWS := {
 		"blurb": "How loud the sound is played, in dB over as it was made: 0 as made, down to quieten it, up to bring it forward. Nothing is made again."},
 }
 
-## The designer picked changed: `func(choice: Dictionary)`, kept in the card's block.
-var chosen: Callable
 ## The note's title, for what the designer is told.
 var title := ""
 
@@ -31,7 +28,6 @@ var _designs := {}               # key -> SoundDesign
 var _open := {}                  # key -> whether its entry is open
 var _entries := {}               # key -> EntryCard
 var _list: VBoxContainer
-var _pick: AgentPick
 var _empty: Label
 var _player: AudioStreamPlayer
 var _playing := ""               # the key heard now
@@ -43,14 +39,9 @@ var _shown := {}                 # key -> the line last shown
 func _init() -> void:
 	add_theme_constant_override("separation", 6)
 	var head := Controls.label("Sound effects", 12)
-	head.tooltip_text = "The sounds the note's script asks for with a sound mark, each made from its words by the designer below."
+	head.tooltip_text = "The sounds the note's script asks for with a sound mark, each made from its words by the note's Sound designer (its Agents card)."
 	head.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(head)
-	_pick = AgentPick.writer("Who designs the sounds: a writer who writes each sound as a patch the app synthesizes, hears it, and changes it until it fits its words.")
-	_pick.changed.connect(func() -> void:
-		if chosen.is_valid():
-			chosen.call(_pick.choice()))
-	add_child(_pick)
 	_empty = Label.new()
 	_empty.text = "No sound marks yet: a sound mark in the script (Dispatch desk: Sound) asks for one, made here from its words."
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -64,12 +55,6 @@ func _init() -> void:
 	_player.finished.connect(func() -> void:
 		_playing = ""
 		_draw_list())
-
-
-## The designer picked, from the card's block.
-func set_pick(choice: Dictionary) -> void:
-	if not choice.is_empty():
-		_pick.set_choice(String(choice.get("agent", "")), String(choice.get("model", "")), String(choice.get("effort", "")))
 
 
 ## The note's words as they stand: the sounds they ask for listed again.
@@ -304,10 +289,10 @@ func make_missing() -> void:
 ## Every sound being made stopped.
 func stop() -> void:
 	for k: Variant in _designs:
-		(_designs[k] as SoundDesign).chat.stop()
+		(_designs[k] as SoundDesign).stop()
 
 
 func _generate(key: String, words: String) -> void:
-	var why := _design(key, words).generate(_pick.choice())
+	var why := _design(key, words).generate(NoteAgents.pick("sound_designer"))
 	if not why.is_empty():
 		noted.emit("⚠  " + why)

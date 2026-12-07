@@ -99,7 +99,7 @@ func _studio() -> void:
 	var own: WorldRows = card.call("own")
 	var block: Dictionary = card.call("capture")
 	var parts: Dictionary = block.get("parts", {})
-	_ok(own.make_of("camera") == {"kept": "box camera"} and own.level_of(-1) == {"db": -3.0, "muffle": 0.2}
+	_ok(own.make_of("camera") == {"kept": "box camera"} and own.level_of("") == {"db": -3.0, "muffle": 0.2}
 		and (parts.get("hands", {}) as Dictionary).get("act_takes") == {"3": 2}
 		and ["makes", "takes", "marks", "levels"].all(func(k: String) -> bool: return not block.has(k)),
 		"the older block reads the same through the studio's rows, kept under the parts and never the old keys (%s)" % str(block))

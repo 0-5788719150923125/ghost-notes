@@ -9,6 +9,9 @@ class_name NoteStore
 ## under `ghost:` ([method Components.attached_of]). A new note has none. Attaching a component writes only the block
 ## that says it is there ([method Components.attach_blocks]) and leaves every setting to its card, which writes one the
 ## first time it is changed (an empty `illustrations:` block would wipe the pictures' look).
+##
+## THE LIST IS IN THE ORDER THE AUTHOR WORKED ON THEM, newest first ([method list]): a note a tool rewrites on its own (moved onto
+## new defaults, [NoteDefaults]) keeps the place its time before put it ([method rewritten]) until its file changes again.
 
 ## The default folder.
 const DEFAULT := "user://notes"
@@ -17,6 +20,8 @@ static var root := DEFAULT
 ## [Settings] section: `sources`, the folders and files the user added.
 const SECTION := "notes"
 const EXTS := ["md", "markdown"]
+## Where the notes a tool rewrote keep their places, in the default folder: `{path: [its time before, its time after]}`.
+const PLACES := ".places.json"
 ## How a deleted note is thrown away, when set: a test's seam, so a check never fills the author's trash (`(path) -> String`, ""
 ## done, else why not: [method Files.remove]). Unset, a note goes to the system's trash ([method trash]).
 static var discard: Callable = Callable()
@@ -82,9 +87,40 @@ static func list() -> Array:
 		if seen.has(p):
 			continue
 		seen[p] = true
-		out.append({"path": p, "title": title_of(p), "mtime": FileAccess.get_modified_time(p)})
+		out.append({"path": p, "title": title_of(p), "mtime": placed_at(p)})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["mtime"]) > int(b["mtime"]))
 	return out
+
+
+## When the author last changed the note at [param path], as its place in the list says: its file's time, else - where a tool
+## rewrote it since ([method rewritten]) - the time it had before.
+static func placed_at(path: String) -> int:
+	var t := FileAccess.get_modified_time(path)
+	var kept: Variant = (Files.held(folder().path_join(PLACES), _places_in) as Dictionary).get(path.simplify_path())
+	return int((kept as Array)[0]) if kept is Array and (kept as Array).size() == 2 and int((kept as Array)[1]) == t else t
+
+
+## A tool, not its author, rewrote the note at [param path], its file's time [param was] before: the list keeps it where that time
+## put it until the file changes again - through every rewrite in between. Each place whose file has changed since is the
+## author's again, and forgotten. "" kept, else why not.
+static func rewritten(path: String, was: int) -> String:
+	var at := folder().path_join(PLACES)
+	var places := (Files.held(at, _places_in) as Dictionary).duplicate(true)
+	var p := path.simplify_path()
+	var old: Variant = places.get(p)
+	var keep := int((old as Array)[0]) if old is Array and (old as Array).size() == 2 and int((old as Array)[1]) == was else was
+	for k: Variant in places.keys():
+		var v: Variant = places[k]
+		if not (v is Array) or (v as Array).size() != 2 or FileAccess.get_modified_time(String(k)) != int((v as Array)[1]):
+			places.erase(k)
+	places[p] = [keep, FileAccess.get_modified_time(p)]
+	return Files.write_text(at, JSON.stringify(places, "\t"))
+
+
+## The places kept at [param path] ([constant PLACES]), {} where there are none.
+static func _places_in(path: String) -> Dictionary:
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	return v if v is Dictionary else {}
 
 
 ## A note's title: its `title:` line, else its file name without the extension.

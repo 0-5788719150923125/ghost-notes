@@ -4,12 +4,12 @@ class_name IllustrationPanel
 ## IllustrationPanel - the note's pictures, listed and made: what the Pictures card ([PicturesCard]) holds,
 ## whatever the note is shown in ([Illustrations] is the library that paints and keeps them).
 ##
-## Top to bottom: which painter, its model and effort ([AgentPick]); the style every picture shares; the reference images that
-## show that style; Generate all (every picture with none yet); and the note's pictures, an entry each ([EntryCard]): what exists,
-## and a × deleting the picture shown; opened, its versions, buttons to make or remake it or import a file instead (Import…),
-## Refine…, which has the painter change only what the author says in the picture shown ([PictureRefine], [method
-## Illustrations.refine]), Flip, which shows it mirrored ([method Illustrations.set_flipped]), and what the note sets on it - its
-## words, style and painter ([method form], the `picture` facet). The same pictures are steps of the note's Pipeline card
+## Top to bottom (who paints is the note's Painter, on its Agents card: [NoteAgents]): the style every picture shares; the
+## reference images that show that style; Generate all (every picture with none yet); and the note's pictures, an entry each
+## ([EntryCard]): what exists, and a × deleting the picture shown; opened, its versions, buttons to make or remake it or import a
+## file instead (Import…), Refine…, which has the painter change only what the author says in the picture shown ([PictureRefine],
+## [method Illustrations.refine]), Flip, which shows it mirrored ([method Illustrations.set_flipped]), and what the note sets on
+## it - its words, style and painter ([method form], the `picture` facet). The same pictures are steps of the note's Pipeline card
 ## ([constant STEPS], [MadeSteps]). A picture that stands for a clip (its row has `clip`, the video the script names) is painted
 ## as a short loop (Generate) or imported from a video (Import…), owed like any picture until it has one.
 ##
@@ -55,7 +55,6 @@ var _style_kind := "image"        # which of Illustrations.STYLE_KINDS the box i
 var _kind_pick: OptionButton
 var _kind_label: Label          # names the row only while its picker shows ([method _show_kinds])
 var _self_ref: CheckBox
-var _pick: AgentPick
 ## What it hands the note's pipeline card ([method pipeline]).
 var _section := MadeSteps.of("Pictures", STEPS, self)
 var _preview: PictureWindow = null
@@ -78,10 +77,6 @@ func _ready() -> void:
 	_refiner.changed.connect(func() -> void:
 		_seen = ""
 		_wake())
-	# The painter is every card's row ([AgentPick]: agent, model, effort), kept in the look.
-	_pick = Illustrations.painter_row("Who paints the pictures. Takes effect at the next picture painted.")
-	add_child(_pick)
-
 	# One box with a picker for which style it edits: pictures and sketches are briefed separately.
 	var srow := Controls.row(8)
 	add_child(srow)
@@ -193,8 +188,6 @@ func apply(block: Dictionary) -> void:
 
 ## The library changed underneath the controls - a document brought its own look. Show it.
 func sync_from_library() -> void:
-	if _pick != null:
-		_pick.set_choice(Illustrations.backend(), Illustrations.painter_model(), Illustrations.painter_effort())
 	if _style != null and _style.text != Illustrations.style(_style_kind):
 		_style.text = Illustrations.style(_style_kind)
 	if _self_ref != null:

@@ -136,6 +136,7 @@ replies:
   crowd: "At most {{most}} in one page: the rest are off it. Nothing changed."
   never_drawn: "{{name}} is no {{#thing}}thing{{/thing}}{{^thing}}one{{/thing}} drawn tonight: {{drawn}}. Nothing changed."
   twice: "{{name}} is in the page twice. Nothing changed."
+  no_pose: "\"{{pose}}\" is no pose of {{name}}'s: its drawings are {{poses}}. Nothing changed."
   restaged:
     - "Restaged:"
     - "{{page}}"

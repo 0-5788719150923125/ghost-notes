@@ -250,12 +250,16 @@ func _board() -> Dictionary:
 
 
 func _picture(args: Dictionary) -> Dictionary:
-	# ...a character in a pose the stand-in has, or nothing is shown: a pose nobody can paint is no pose
+	# ...a character in a pose of its kit, or nothing is shown: its kit is every drawing of it there is ([method
+	# PoseMaker.kit_of])
 	for c: Variant in args.get("cast", []) if args.get("cast") is Array else []:
-		if c is Dictionary and not (c as Dictionary).has("thing") and (c as Dictionary).has("pose") \
-			and StickerPoses.key_of(String((c as Dictionary)["pose"])).is_empty():
-			return {"text": reply("no_pose", {"pose": String((c as Dictionary)["pose"]),
-				"poses": ", ".join(PackedStringArray(FigureBody.POSES.keys()))}), "error": true}
+		if not (c is Dictionary) or (c as Dictionary).has("thing") or not (c as Dictionary).has("pose"):
+			continue
+		var kit := PoseMaker.kit_poses(String((c as Dictionary).get("who", "")))
+		var key := StickerPoses.key_of(String((c as Dictionary)["pose"]))
+		if key.is_empty() or not kit.has(key):
+			return {"text": reply("no_pose", {"pose": String((c as Dictionary)["pose"]), "poses": ", ".join(kit)}),
+				"error": true}
 	return _did(ledger.page(args), "picture")
 
 

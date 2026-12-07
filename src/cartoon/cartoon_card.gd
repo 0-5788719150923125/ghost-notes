@@ -7,13 +7,12 @@ class_name CartoonCard
 ## the director writes from the note's words, its direction and all of those ([CartoonProducer]). The note's show plays that
 ## storyboard in its Format, silent.
 ##
-## It keeps the note's `cartoon:` block: `cast` [{name, picture, about, height}], `sets` [{name, place}], `seconds`, `silent`, and
-## who writes ([constant KNOBS]). A character's puppet and a set's picture are named on the library's shelves (`puppets`, `sets`),
-## so any note can use them.
+## It keeps the note's `cartoon:` block: `cast` [{name, picture, about, height}], `sets` [{name, place}], `seconds` and `silent`.
+## A character's puppet and a set's picture are named on the library's shelves (`puppets`, `sets`), so any note can use them.
 ##
-## WHO DOES IT is on the card ([AgentPick]): the Painter paints each set and each character's model sheet, and is the note's
-## painter, the Pictures card's too ([method Illustrations.painter_row]); the Writer rigs, traces where they walk and writes the
-## storyboard. A press of Generate stops at the first job that fails and says why, rather than starting it again.
+## WHO DOES IT is the note's Agents card's ([NoteAgents]): its Painter paints each set and each character's model sheet, its
+## Rigger rigs, and its Writer traces where they walk and writes the storyboard. A press of Generate stops at the first job that
+## fails and says why, rather than starting it again.
 
 ## Its storyboard was written anew: the panel opens the note again around it, its silent track as long as it now is.
 signal made(what: String)
@@ -26,8 +25,6 @@ const ROWS := {
 	"seconds": {"type": "whole", "label": "Seconds", "min": 10, "max": 300, "step": 5, "default": CartoonProducer.SECONDS,
 		"blurb": "About how long the director makes it."},
 }
-## Who writes - rigs, traces and writes the storyboard - as the block keeps it.
-const KNOBS := {"writer": "claude", "writer_model": "", "writer_effort": ""}
 
 var _workspace: Object = null
 var _note_path := ""
@@ -41,8 +38,6 @@ var _sets_box: VBoxContainer
 var _place: LineEdit
 var _seconds: SchemaForm
 var _status: Label
-var _writer: AgentPick
-var _syncing := false
 var _dialog: FileDialog = null
 var _section := Section.new()
 
@@ -90,19 +85,6 @@ func _init() -> void:
 		_block[k] = int(v)
 		_touch())
 	add_child(_seconds)
-	add_child(Illustrations.painter_row(("Who paints each set, in the cast's own drawing style, and each character's drawings "
-		+ "for its model sheet. The note's painter, the same as the Pictures card's. Takes effect at the next picture painted.")))
-	_writer = AgentPick.writer(("Who rigs each character, traces where they walk on each set and writes the storyboard. Takes "
-		+ "effect at the next Generate or ⟳."))
-	_writer.changed.connect(func() -> void:
-		if _syncing:
-			return
-		var c := _writer.choice()
-		_block["writer"] = String(c["agent"])
-		_block["writer_model"] = String(c["model"])
-		_block["writer_effort"] = String(c["effort"])
-		_touch())
-	add_child(_writer)
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_font_size_override("font_size", 12)
@@ -126,13 +108,7 @@ func apply(block: Dictionary) -> void:
 	_block = block.duplicate(true)
 	if not _block.has("silent"):
 		_block["silent"] = true
-	if not TextGen.has(String(_block.get("writer", ""))):
-		_block.erase("writer")
 	_seconds.refresh()
-	var w := _writer_choice()
-	_syncing = true
-	_writer.set_choice(String(w["agent"]), String(w["model"]), String(w["effort"]))
-	_syncing = false
 	producer().block = _block
 	# a cartoon starts on its first frame and ends on its last (it may loop, or play on a screen): no holds unless a Bookends card
 	# asks
@@ -157,19 +133,14 @@ func playable() -> String:
 	return producer().silence()
 
 
-## The producer of this note's cartoon, kept while the card is, painting with the note's painter and writing with the card's.
+## The producer of this note's cartoon, kept while the card is, with the note's Painter, Rigger and Writer ([NoteAgents]).
 func producer() -> CartoonProducer:
 	if _producer == null:
 		_producer = CartoonProducer.new(_note_path, _folder, _block)
-	_producer.painter = Illustrations.painter_choice()
-	_producer.writer = _writer_choice()
+	_producer.painter = NoteAgents.pick("painter")
+	_producer.rigger = NoteAgents.pick("rigger")
+	_producer.writer = NoteAgents.pick("writer")
 	return _producer
-
-
-# Who writes, as the block says (`{agent, model, effort}`), [constant KNOBS] where it says nothing.
-func _writer_choice() -> Dictionary:
-	return {"agent": String(_block.get("writer", KNOBS["writer"])), "model": String(_block.get("writer_model", "")),
-		"effort": String(_block.get("writer_effort", ""))}
 
 
 # The first of the cartoon's jobs whose last run failed, as a line; "" for none.

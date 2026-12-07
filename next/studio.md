@@ -10,7 +10,10 @@ the microphone, and stays within reach while the hands work it. What the directi
 brought onto it: the producer lists it in the plan's `adds` (`SetPart.adds_of`), and Generate designs each from those words
 and places it where they say - a piece (a glass, a jar: shown, swirled and tapped, what is in it sloshing, `HeldPiece`), or
 any number of things in the room, each its own entry with its own padlock, one hung on a wall held where it is placed (a
-place's `hung`). The Props card's "+ Add" brings one too. Awaiting the author's ear and eye on the next
+place's `hung`). The Props card's "+ Add" brings one too. Its sounds are classes (`SoundClasses`): a verb on a thing, or what a
+thing makes of its own (a liquid's slosh, in bloops), each one seeded generator every act calls with its own motion, laid over
+one another, on the Sound card and the Pipeline as one row each - a padlock for the next episode, a × for this one, "+ Add from
+the Dex…" to bring one back - and its writer is told the show's sounds. Awaiting the author's ear and eye on the next
 episode: the slow, gentle stretches, the brush's pressure, a piece and the head's path.
 
 ## Next
@@ -27,6 +30,7 @@ episode: the slow, gentle stretches, the brush's pressure, a piece and the head'
 - The next episode Table makes, by ear (the fur, the slow brush, the loudness against the voice) and by eye (the head's path).
 - The things its agents design, and the fur's color.
 - The bank of head phrases an agent designs, by eye and by ear.
-- A piece's slosh, by eye: how far it tips and how long it rings.
+- A piece's slosh, by eye: how far it tips and how long it rings; by ear, its bloops (rate, size, rise) against a real glass.
+- The sound classes by ear: whether a class should split further by hand or by tool (today the hand and side modulate one call).
 - Where a thing the plan adds to the room is placed, by eye: the designer places it from the plan's words, shown the room's
   windows.

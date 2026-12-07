@@ -6,16 +6,20 @@ Run it directly with the voice venv's python - no pytest needed:
 
 No voice model is loaded: a stand-in graph makes a buzz from its plan and its style.
 
-  THE EARS - each take SHARE in its own ear, the rest in the other, and mono (left plus right) both takes equally
-  (CONTROL: a take swapped into the wrong ear is heard louder on the other side).
+  THE CURVE - 0 at 0, 1 at 1, rising, a hair at the bottom (0.1 under 3% of the top).
+  THE EARS - each take SHARE in its own ear at the bottom and SHARE_MOST at the top, the rest in the other, and mono (left
+  plus right) both takes equally (CONTROL: a take swapped into the wrong ear is heard louder on the other side).
   LAID ON ONE CLOCK - a second take whose words land a few milliseconds late is moved back onto the first's (CONTROL:
   as it came, its words miss the first's); one past DRIFT_MOST is refused; a word missing from one is refused.
   THE PHASE HELD - a second take upside down against the first is turned to within PHASE_MOST of it, every stretch (CONTROL:
   as it came it is the first negated), its level kept; one a little apart comes back nearly as it was.
-  THE DIAL IS THE WIDTH - a second take far from the first is brought to WIDTH_MOST x the dial of it, every stretch (CONTROL:
-  as it came it is many times that); one already within it comes back as it was; a flare in one stretch is held there only.
-  THE NUDGE - nothing at Double 0, the same draw every time, larger as the dial goes up and squared (a half is a quarter
-  of the whole).
+  THE DIAL IS THE WIDTH - a second take far from the first is brought to WIDTH_MOST x the curved dial of it, every stretch
+  (CONTROL: as it came it is many times that); one already within it comes back as it was; a flare in one stretch is
+  held there only.
+  THE NUDGE - nothing at Double 0, the same draw every time, larger as the dial goes up along the curve.
+  THE WANDER - nothing moved at Double 0; at 1 a buzz is read DELAY_MOST late on the mean, never more than
+  DELAY_MOST + DELAY_SWAY, its delay moving smoothly enough that its pitch bends a few cents and no more (CONTROL: the
+  delay at 1 does sway, by more than half of DELAY_SWAY).
   THE KEY - a call's key is its feeds without the style: two calls in different styles are one key (CONTROL: a feed
   other than the style moved is another).
   THE SECOND READING KEEPS THE FIRST'S PLAN - a stand-in graph whose plan follows its style: read through `_ran` while a
@@ -61,6 +65,34 @@ def _words(starts: list, length: float = 0.2) -> tuple:
         audio[a:b] = 0.3 * np.sin(2 * np.pi * (140 + 20 * k) * np.arange(b - a) / SR)
         rows.append({"index": k, "t0": t0, "t1": t0 + length})
     return audio, rows
+
+
+@check
+def the_curve():
+    ok(twin.curve(0.0) == 0.0 and abs(twin.curve(1.0) - 1.0) < 1e-12, "0 at 0, 1 at 1")
+    xs = np.linspace(0, 1, 21)
+    ys = [twin.curve(x) for x in xs]
+    ok(all(b > a for a, b in zip(ys, ys[1:])), "rising all the way")
+    ok(twin.curve(0.1) < 0.03, f"a hair at the bottom ({twin.curve(0.1):.3f} of the top at 0.1)")
+    ok(abs(twin.share(0.0) - twin.SHARE) < 1e-12 and abs(twin.share(1.0) - twin.SHARE_MOST) < 1e-12,
+       "each ear's share runs from SHARE to SHARE_MOST")
+
+
+@check
+def the_wander():
+    n = 4 * SR
+    tone = np.sin(2 * np.pi * 200 * np.arange(n) / SR).astype(np.float32)
+    ok(np.allclose(twin.wander(tone, 0.0, SR), tone), "nothing moved at Double 0")
+    d = twin.delay_of(1.0, n, SR)
+    ok(abs(float(d.mean()) - twin.DELAY_MOST) < 0.4 * twin.DELAY_SWAY,
+       f"late by DELAY_MOST on the mean ({d.mean() * 1e3:.1f} ms)")
+    ok(float(d.max()) <= twin.DELAY_MOST + twin.DELAY_SWAY + 1e-9 and float(d.min()) >= 0.0, "never early, never past the sway")
+    ok(float(d.max() - d.min()) > 0.5 * twin.DELAY_SWAY, f"CONTROL: it sways ({(d.max() - d.min()) * 1e3:.1f} ms)")
+    bend = np.abs(np.diff(d) * SR)  # the rate the delay moves at is the pitch's bend, as a share
+    cents = 1200 * np.log2(1 + float(bend.max()))
+    ok(1.0 < cents < 40.0, f"its pitch bends a few cents at most ({cents:.1f})")
+    got = twin.wander(tone, 1.0, SR)
+    ok(got.size == tone.size, "as long as it was")
 
 
 @check
@@ -131,10 +163,11 @@ def the_dial_is_the_width():
         return float(np.sqrt(np.mean((y[i:j] - x[i:j]) ** 2)) / np.sqrt(np.mean(x[i:j] ** 2)))
 
     ok(min(apart(a, far, r) for r in rows) > 0.6, "CONTROL: the second take as it came is far from the first")
-    for amount in (0.05, 0.5):
+    for amount in (0.3, 0.8):
         got = twin.kept_to(a, far, amount, SR)
         worst = max(apart(a, got, r) for r in rows)
-        ok(worst <= twin.WIDTH_MOST * amount * 1.1, f"at Double {amount} every word is within the dial's width ({worst:.3f})")
+        width = twin.WIDTH_MOST * twin.curve(amount)
+        ok(worst <= width * 1.1, f"at Double {amount} every word is within the dial's width ({worst:.3f} of {width:.3f})")
     near = (a * 1.002).astype(np.float32)
     ok(np.allclose(twin.kept_to(a, near, 0.5, SR), near, atol=1e-6), "one already within it comes back as it was")
     flare = a.copy()
@@ -155,7 +188,8 @@ def the_nudge():
     ok(not np.any(twin.nudge(0.0, table=table)), "nothing at Double 0")
     ok(np.array_equal(twin.nudge(0.5, table=table), twin.nudge(0.5, table=table)), "the same draw every time")
     half, whole = np.linalg.norm(twin.nudge(0.5, table=table)), np.linalg.norm(twin.nudge(1.0, table=table))
-    ok(abs(half / whole - 0.25) < 1e-6, f"the dial squared: a half is a quarter of the whole ({half / whole:.3f})")
+    ok(abs(half / whole - twin.curve(0.5)) < 1e-6,
+       f"along the curve: a half is {twin.curve(0.5):.3f} of the whole ({half / whole:.3f})")
 
 
 @check

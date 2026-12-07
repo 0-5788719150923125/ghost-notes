@@ -657,8 +657,7 @@ func _card() -> bool:
 		"playlist": "",
 		"playlist_title": "", "channel": "", "channel_name": "", "client": "", "write_tags": false, "description": "",
 		"management_policy": "none",
-		"thumbnail": "youtube", "thumbnail_writer": "claude", "thumbnail_writer_model": "", "thumbnail_writer_effort": "",
-		"thumbnail_painter": "codex", "thumbnail_painter_model": "", "thumbnail_painter_effort": "", "thumbnail_match": true,
+		"thumbnail": "youtube", "thumbnail_match": true,
 		"tiktok_mode": "draft", "tiktok_privacy": "", "tiktok_comments": false, "tiktok_duet": false, "tiktok_stitch": false,
 		"tiktok_aigc": true, "tiktok_brand_own": false, "tiktok_brand_paid": false},
 		"a new card uploads nothing, privately, as People & Blogs, titled by the template, to no channel yet, with YouTube's thumbnail - matched to the video's pictures once painted (%s)" % str(cap))
@@ -680,9 +679,7 @@ func _card() -> bool:
 		"management_policy": "unlist_others",
 		"playlist": "PL1", "playlist_title": "Readings", "channel": "UC-x", "channel_name": "@x", "client": "a1b2c3d4e5f6",
 			"write_tags": true,
-		"description": "Line one.\n\nLine two.", "thumbnail": "painted", "thumbnail_writer": "claude",
-		"thumbnail_writer_model": "m1", "thumbnail_writer_effort": "high", "thumbnail_painter": "grok",
-		"thumbnail_painter_model": "", "thumbnail_painter_effort": "", "thumbnail_match": false,
+		"description": "Line one.\n\nLine two.", "thumbnail": "painted", "thumbnail_match": false,
 		"tiktok_mode": "post", "tiktok_privacy": "SELF_ONLY", "tiktok_comments": true, "tiktok_duet": false,
 			"tiktok_stitch": true,
 		"tiktok_aigc": false, "tiktok_brand_own": true, "tiktok_brand_paid": false}
@@ -970,9 +967,8 @@ func _profile() -> bool:
 	card.set("exporter", ex)
 	var block := {"upload": true, "targets": ["youtube", "tiktok"], "title": "%title%", "privacy": "unlisted", "category": "27",
 		"management_policy": "none", "playlist": "PL1", "playlist_title": "Readings", "channel": "UC-x", "channel_name": "@x",
-		"client": "", "write_tags": false, "description": "Words.", "thumbnail": "youtube", "thumbnail_writer": "claude",
-		"thumbnail_writer_model": "", "thumbnail_writer_effort": "", "thumbnail_painter": "codex",
-		"thumbnail_painter_model": "", "thumbnail_painter_effort": "", "thumbnail_match": true, "tiktok_mode": "draft",
+		"client": "", "write_tags": false, "description": "Words.", "thumbnail": "youtube", "thumbnail_match": true,
+		"tiktok_mode": "draft",
 		"tiktok_privacy": "", "tiktok_comments": false, "tiktok_duet": false, "tiktok_stitch": false, "tiktok_aigc": true,
 		"tiktok_brand_own": false, "tiktok_brand_paid": false}
 	card.call("apply", block)
@@ -1680,20 +1676,15 @@ func _thumbnails() -> bool:
 	var m: Dictionary = card.call("meta", {"tags": [], "folder": dir})
 	_ok(card.call("thumbnail") == "youtube" and card.call("capture")["thumbnail"] == "youtube" and not m.has("thumbnail")
 		and not m.has("thumbnail_at") and not m.has("thumbnail_why") and not m.has("folder")
-			and not (card.get("_thumb_writer") as HBoxContainer).visible,
+			and not (card.get("_thumb_match") as Control).visible,
 		"a new card's thumbnail is YouTube's choice: its upload names none, and the episode's folder stays off the wire")
 	# the block
-	card.call("apply", {"upload": true, "thumbnail": "painted", "thumbnail_writer": "claude", "thumbnail_writer_model": "m1",
-		"thumbnail_writer_effort": "high", "thumbnail_painter": "grok"})
+	card.call("apply", {"upload": true, "thumbnail": "painted", "thumbnail_writer": "claude", "thumbnail_writer_model": "m1"})
 	var c: Dictionary = card.call("capture")
-	_ok(c["thumbnail"] == "painted" and c["thumbnail_writer"] == "claude" and c["thumbnail_writer_model"] == "m1"
-		and c["thumbnail_writer_effort"] == "high" and c["thumbnail_painter"] == "grok"
-			and (card.get("_thumb_writer") as HBoxContainer).visible
-		and (card.get("_thumb_painter") as HBoxContainer).visible,
-			"its block keeps the choice and a painted one's writer and painter, shown only then")
+	_ok(c["thumbnail"] == "painted" and not c.has("thumbnail_writer") and (card.get("_thumb_match") as Control).visible,
+		"its block keeps the choice, a painted one's Match shown only then, and no writer or painter: the note's Agents card's")
 	card.call("apply", {"upload": true, "thumbnail": "sparkles"})
-	_ok(card.call("thumbnail") == "youtube" and card.call("capture")["thumbnail_painter"] == "codex",
-		"a thumbnail it does not know is YouTube's, and a block naming no painter has the card's own")
+	_ok(card.call("thumbnail") == "youtube", "a thumbnail it does not know is YouTube's")
 	# the title screen, asked of the take
 	card.call("_select", card.get("_thumbnail"), "title")
 	var titled := _file("takes/titled.json",
@@ -1795,13 +1786,13 @@ func _thumbnails() -> bool:
 	feed.dir = dir
 	feed.said = "The first card is the tower."
 	feed.pics = pics
-	_ok(step.call("_writer", feed) == (card.get("_thumb_writer") as HBoxContainer).call("choice"), "its writer is the card's")
+	_ok(step.call("_writer", feed) == NoteAgents.pick("writer"), "its writer is the note's Writer")
 	var job: Dictionary = step.call("_after", {"picture": "A lantern.", "words": "", "after": ["/p/one.png"]}, feed)
-	_ok(job.get("kind") == "image" and job.get("backend") == (card.get("_thumb_painter") as HBoxContainer).call("choice")["agent"]
+	_ok(job.get("kind") == "image" and job.get("backend") == NoteAgents.pick("painter")["agent"]
 		and job.get("refs")
 		== ["/p/one.png"]
 		and job.get("target") == dir.path_join("youtube_thumbnail_1.png") and String(job.get("prompt")).contains("A lantern."),
-		"the writer's answer is the card's painter's job, into the episode's folder")
+		"the writer's answer is the note's Painter's job, into the episode's folder")
 	# matched to the video's pictures
 	var eight := PackedStringArray(["/p/0", "/p/1", "/p/2", "/p/3", "/p/4", "/p/5", "/p/6", "/p/7"])
 	_ok(Thumb.call("spread", eight, 4) == ["/p/0", "/p/2", "/p/5", "/p/7"] and Thumb.call("spread", pics, 4) == Array(pics),
@@ -2092,7 +2083,7 @@ func _refine_docked(card: VBoxContainer) -> void:
 
 func _refined(step: EpisodeStep, card: VBoxContainer, feed: FakeFeed, dir: String, img: Image) -> void:
 	var Thumb: GDScript = load("res://src/export/youtube_thumbnail.gd")
-	var pick: Dictionary = (card.get("_thumb_painter") as HBoxContainer).call("choice")
+	var pick := NoteAgents.pick("painter")
 	var job: Dictionary = step.call("refine_job", feed, 1, "Make the tower red.", pick)
 	_ok(job.get("kind") == "image" and job.get("refs") == [dir.path_join("youtube_thumbnail_2.png")]
 		and job.get("target") == dir.path_join("youtube_thumbnail_3.png") and job.get("backend") == pick["agent"]

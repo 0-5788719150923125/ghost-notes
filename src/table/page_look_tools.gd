@@ -388,7 +388,11 @@ func _cast(raw: Variant) -> Dictionary:
 		said.append(nm.to_lower())
 		var m := {"thing" if thing else "who": nm}
 		if not thing:
+			# ...in a pose of its kit: every drawing of it there is ([method PoseMaker.kit_poses])
 			m["pose"] = StickerPoses.key_of(String(d.get("pose", "")))
+			var kit := PoseMaker.kit_poses(nm)
+			if not kit.has(String(m["pose"])):
+				return {"error": reply("no_pose", {"name": nm, "pose": String(d.get("pose", "")), "poses": ", ".join(kit)})}
 		var facing := String(d.get("facing", "")).strip_edges().to_lower()
 		if facing in ["left", "right"]:
 			m["facing"] = facing

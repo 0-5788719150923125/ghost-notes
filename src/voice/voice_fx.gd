@@ -231,6 +231,8 @@ const LEAN_SHARE := 0.7
 ## floor (dBFS).
 const METER_RATE := 50
 const METER_FLOOR := -60.0
+## What a meter reads at its floor (dBFS): silence, far under any scale.
+const METER_SILENT := -120.0
 ## The near ear's share of the voice with the head's mouth fully to one side of the microphone ([member place]): a binaural head
 ## hears a mouth at one ear far more in it than a reader leaning on a stage (about 19 dB apart at the limit).
 const PLACE_SHARE := 0.9
@@ -981,12 +983,14 @@ static func meter_byte(db: float) -> int:
 	return clampi(roundi((maxf(db, METER_FLOOR) - METER_FLOOR) * 4.0), 0, 255)
 
 
-## Each ear's level (dBFS) at [param t] seconds of a meter ([member meter], as bytes) - [constant METER_FLOOR] past its end.
+## Each ear's level (dBFS) at [param t] seconds of a meter ([member meter], as bytes): [constant METER_SILENT] where it is at
+## its floor or past its end - nothing heard, so a gain laid on it later never lifts the floor into a reading.
 static func meter_at(m: PackedByteArray, t: float) -> Vector2:
 	var k := int(t * float(METER_RATE)) * 2
 	if t < 0.0 or k + 1 >= m.size():
-		return Vector2(METER_FLOOR, METER_FLOOR)
-	return Vector2(float(m[k]) / 4.0 + METER_FLOOR, float(m[k + 1]) / 4.0 + METER_FLOOR)
+		return Vector2(METER_SILENT, METER_SILENT)
+	return Vector2(METER_SILENT if m[k] == 0 else float(m[k]) / 4.0 + METER_FLOOR,
+		METER_SILENT if m[k + 1] == 0 else float(m[k + 1]) / 4.0 + METER_FLOOR)
 
 
 ## [member heard]'s filters for this buffer: resolved when it changed (its states cleared, so a voice

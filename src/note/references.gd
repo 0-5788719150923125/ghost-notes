@@ -186,6 +186,19 @@ static func named_in(block: Variant, e: Dictionary) -> Array:
 	return out
 
 
+## The character of [param block] named [param name]: by its title or a name it is [method called_of], any case; {} for none.
+static func character_named(block: Variant, name: String) -> Dictionary:
+	var want := _plain(name).strip_edges()
+	for o: Variant in entries(block):
+		var e: Dictionary = o
+		if String(e["kind"]) != "character" or want.is_empty():
+			continue
+		for n: String in [String(e.get("title", ""))] + Array(called_of(e)):
+			if _plain(n).strip_edges() == want:
+				return e
+	return {}
+
+
 ## The shorter names entry [param e] is called by in the words of the others (`called`; a character by its first name), beside
 ## its title.
 static func called_of(e: Dictionary) -> PackedStringArray:
@@ -198,19 +211,22 @@ static func called_of(e: Dictionary) -> PackedStringArray:
 
 
 ## What entry [param e] of [param block] asks to be painted: one row per view of its kind, `{key, id, view, label, prompt,
-## placement, after}` (`id` the entry's). `after` holds the pictures it is painted after ([method Illustrations.request_of]):
-## a view after the first, its entry's first view, so a character is the same in every sheet; and the first view of each
-## entry it names of a kind it `takes`, so a panel shows who and where it names as their sheets do. What names nobody is painted
-## side by side.
+## placement, after, names}` (`id` the entry's; `names` what each picture of `after` is, by its key, as its painter is told).
+## `after` holds the pictures it is painted after ([method Illustrations.request_of]): a view after the first, its entry's first
+## view, so a character is the same in every sheet; and the first view of each entry it names of a kind it `takes`, so a panel
+## shows who and where it names as their sheets do. What names nobody is painted side by side.
 static func pictures_of(block: Variant, e: Dictionary) -> Array:
 	var out: Array = []
 	var kind: Dictionary = KINDS.get(String(e.get("kind", "")), {})
 	var named: Array = []
 	var shown := PackedStringArray()
+	# ...each picture it is painted from named, so its painter knows whose sheet each is
+	var names := {}
 	for o: Variant in named_in(block, e):
 		var k := first_key(o)
 		if (kind.get("takes", []) as Array).has(String((o as Dictionary)["kind"])) and not k.is_empty():
 			named.append(k)
+			names[k] = _sheet_name(o)
 			shown.append("- %s: %s" % [title_of(o), String((o as Dictionary).get("text", "")).strip_edges()])
 	# (whoever it shows told as their words have them - their heights and builds set against each other - beside their sheets)
 	var whom := "\n\n" + Rules.say("table/references.shows", {"shown": shown}) if not shown.is_empty() else ""
@@ -219,10 +235,20 @@ static func pictures_of(block: Variant, e: Dictionary) -> Array:
 		var view: Dictionary = views[i]
 		var words := "%s\n%s: %s%s" % [String(view["ask"]), String(e.get("title", "")), String(e.get("text", "")), whom]
 		var after: Array = ([key_of(String(e["id"]), String((views[0] as Dictionary)["view"]))] if i > 0 else []) + named
+		var own := names.duplicate()
+		if i > 0:
+			own[after[0]] = _sheet_name(e)
 		out.append({"key": key_of(String(e["id"]), String(view["view"])), "id": String(e["id"]), "view": String(view["view"]),
 			"label": String(view["label"]), "prompt": words.strip_edges(), "placement": String(view["placement"]),
-			"after": after})
+			"after": after, "names": own})
 	return out
+
+
+# Entry [param e]'s first picture as a painter is told it: its title and which picture it is ("Wren: turnaround").
+static func _sheet_name(e: Dictionary) -> String:
+	var views: Array = (KINDS.get(String(e.get("kind", "")), {}) as Dictionary).get("views", [])
+	var what := String((views[0] as Dictionary)["label"]).to_lower() if not views.is_empty() else "picture"
+	return "%s: %s" % [title_of(e), what]
 
 
 ## The key of entry [param e]'s first view, its model sheet: "" for a kind with none.

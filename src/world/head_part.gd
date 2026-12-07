@@ -8,7 +8,10 @@ class_name HeadPart
 ## plan has the eyes, aimed where the Camera card's row `camera` rests them (its Tilt and Pan). How gently it is performed is that
 ## row's (Reach, Turns, Pace, [method HeadPlan.feel_of]), its home the chair wherever the note places the role it performs
 ## `around`. With no phrases the eye sits where the world part stands it. The plan is the format's [method Format.eye_plan] (the
-## hands keep what they hold clear of it), and each part answering `eye_moved()` is told when it changes.
+## hands keep what they hold clear of it), and each part answering `eye_moved()` is told when it changes. What the script's look
+## marks may name are its `sights`, measured with the set from the chair ([method HandsPart.sights_of]). A reading started part
+## way (the document's `start_words`, `start_index`, `start_time`) is performed where the whole performance is by then
+## ([method HeadMarks.plan]).
 ##
 ## Test: tests/studio/studio_script_check.gd (the head performed on the studio's words).
 
@@ -17,6 +20,8 @@ const FIELDS := {
 		"blurb": "The Camera card's row whose Reach, Turns, Pace, Tilt and Pan it performs ([Cameras])."},
 	"around": {"label": "Around", "type": "text", "default": "microphone",
 		"blurb": "The role the head performs round: where the note places it, the head's home stays the chair."},
+	"sights": {"label": "Sights", "type": "map", "default": {},
+		"blurb": "What the script's look marks may name, by name: a role's make (`{of}`) or a place the set measures (`{at}`), each with a few words for the reader (`blurb`)."},
 }
 
 # the head's performance ([HeadPlan]), {} where the show has no phrases: the eye sits in the chair
@@ -32,6 +37,7 @@ var _doc_version := -2
 var _source := ""
 var _bank: Array = []
 var _block: Dictionary = {}            # what the note and its episode set, as the document last had it: `{format, parts}`
+var _start := {}                       # where a reading started part way begins: `{words, index, time}`, {} from the top
 var _stood: Dictionary = {}
 var _lis := Transform3D()               # the set's listener, what the head is performed round
 var _world_seen: Variant = null                  # the world part's settings the eye's own place was taken from, and that place
@@ -140,12 +146,16 @@ func _take_document(v: int) -> void:
 	var src := String(d.get("source", ""))
 	var bank: Array = d["head"] if d.get("head") is Array else []
 	var block := {"format": d.get("format", {}), "parts": d.get("parts", {})}
+	var sw: Variant = d.get("start_words")
+	var start := {"words": sw, "index": int(d.get("start_index", -1)), "time": float(d.get("start_time", 0.0))} \
+		if sw is PackedStringArray and not (sw as PackedStringArray).is_empty() else {}
 	_feel_now = {}
-	if src == _source and bank == _bank and block == _block:
+	if src == _source and bank == _bank and block == _block and start == _start:
 		return
 	_source = src
 	_bank = bank
 	_block = block
+	_start = start
 	_place(_words)
 
 
@@ -153,7 +163,7 @@ func _take_document(v: int) -> void:
 ## flip screen aimed where they are on this set - every part that keeps clear of the eye told where it changed.
 func _place(words: Array) -> void:
 	_head_feel = _feel()
-	var head := head_of(_source, words, _bank, format.world_set.get("geo", {}), _head_feel)
+	var head := head_of(_source, words, _bank, format.world_set.get("geo", {}), _head_feel, _start)
 	if head != _head:
 		_head = head
 		for p in format.parts:
@@ -193,8 +203,9 @@ func _take_feel(cams: Array) -> void:
 
 ## The head performed for script [param source] as [param words] say it, from the show's phrases [param bank] ([HeadMarks],
 ## [HeadPlan]), as gently as [param feel] says, a move's look aimed at the lens or the flip screen where they are on set [param
-## geo]; {} where the show has no phrases (the eye sits in the chair). The card's plan and the scene's alike.
-static func head_of(source: String, words: Array, bank: Array, geo: Dictionary, feel: Dictionary) -> Dictionary:
+## geo] and a look the script marks at what the set's sights are; {} where the show has no phrases (the eye sits in the chair).
+## [param start]: where a reading started part way begins ([method HeadMarks.plan]). The card's plan and the scene's alike.
+static func head_of(source: String, words: Array, bank: Array, geo: Dictionary, feel: Dictionary, start := {}) -> Dictionary:
 	if bank.is_empty():
 		return {}
 	var targets := {}
@@ -206,4 +217,8 @@ static func head_of(source: String, words: Array, bank: Array, geo: Dictionary, 
 		# (each thing the hands hold up to show, where they show it: what the eyes go to while it is shown)
 		for k: Variant in (geo.get("held", {}) as Dictionary):
 			targets[String(k)] = lis.affine_inverse() * ((geo["held"][k] as Dictionary)["show"] as Vector3)
-	return HeadMarks.plan(source, words, bank, targets, feel)
+	var how := feel
+	if geo.get("sights") is Dictionary:
+		how = feel.duplicate()
+		how["sights"] = geo["sights"]
+	return HeadMarks.plan(source, words, bank, targets, how, start)

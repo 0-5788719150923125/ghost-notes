@@ -690,11 +690,12 @@ def agents_source(text_gen: Script, image_gen: Script, assistant: Script, deps: 
         return out
 
     return [
-        "Ghost Notes hands three kinds of work to AI agents. A **writer** writes the words: a card "
-        "show's plan, its deck's booklet, the set dresser's table and every reading. A **painter** "
-        "paints the pictures: a deck's cards, the table's cloth and room, and the book's and the "
-        "notebook's illustrations. The **assistant** takes a note left in the feedback console "
-        "(the backtick key) and makes the fix in the copy of Ghost Notes it runs from.",
+        "Ghost Notes hands work to AI agents by role (`NoteAgents.ROLES`): a **writer** writes the "
+        "words a show is made of, a **painter** paints its pictures, a **designer** designs the things "
+        "it sets down, a **sound designer** designs what is heard and a **rigger** rigs a puppet - the "
+        "writer also talks a note's words over in their Refine… - and the **assistant** takes a note "
+        "left in the feedback console (the backtick key) and makes the fix in the copy of Ghost Notes "
+        "it runs from.",
         "Every agent is a command-line tool you install yourself, and each keeps its own sign-in, "
         "which Ghost Notes never handles: it finds the tool, runs it only when you ask, and keeps "
         "what each run was sent and what it said beside the result. Install one or several. Until "
@@ -710,10 +711,11 @@ def agents_source(text_gen: Script, image_gen: Script, assistant: Script, deps: 
         "Notes serves while the app runs (build a thing, stand it on the table, photograph it), "
         "looks at what comes back and goes on (`AgentTools`). The card table's set dresser works "
         "that way when its writer can; any other writer is asked once and answers once.",
-        "Where each is chosen: a card show's **Writer** and **Painter** rows, each with its own "
-        "model and reasoning effort; the illustration panel's painter, for the book and the "
-        "notebook; and the assistant picker in the 💬 panel. What every agent is told is in "
-        "[rules/](../rules), one YAML file per role.",
+        "Where each is chosen: a note's **Agents** card, a row a role with its agent, model and "
+        "reasoning effort, kept in the note's `agents:` block. It stands beside every component that "
+        "hands a role work, or is added with **+**; a role a note never sets is its default. The "
+        "assistant's row is every note's, kept for the app. What every agent is told is in "
+        "[rules/](../rules), one YAML file per job.",
         *backends("Writers", writers, text_gen),
         *backends("Painters", painters, image_gen),
         f"## The assistant ({len(helpers)})",

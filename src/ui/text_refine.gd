@@ -1,20 +1,19 @@
 extends PanelContainer
 class_name TextRefine
 
-## TextRefine - Refine… for a note's text, opened from the window the text is written in (the Body's editor, the Direction's
-## box): a conversation with a writer ([WriterChat]) as a chat - what the author said, what the writer said and every change it
-## made to the text (the lines it took out and put in), what each turn cost and how much of it came from the cache - scrolled
-## back through, kept with the note. Below it the writer picked ([AgentPick]: the agent, its model and how hard it thinks), a
-## bar and the line the writer reports while it works, and the box the author writes in.
+## TextRefine - Refine… for a note's text, opened from the window the text is written in (the Body's editor, the Direction's box):
+## a conversation with a writer ([WriterChat]) as a chat - what the author said, what the writer said and every change it made to
+## the text (the lines it took out and put in), what each turn cost and how much of it came from the cache - scrolled back
+## through, kept with the note. Below it a bar and the line the writer reports while it works, and the box the author writes in,
+## as tall as what is written in it ([GrowingText]). Who answers is the note's role the conversation names ([member
+## WriterChat.role]: its Writer, or a designer), chosen on its Agents card and said on hover: another agent chosen mid-way is told
+## what was said and goes on from there.
 ##
 ## It is docked INTO the window it was opened from ([RefineDock]: that window widens to hold it at its right, or the side panel
 ## holding the card does), so each change is seen landing in the text as the writer makes it; its Refine button opens and folds
 ## it. Folded, the conversation goes on: its owner polls it ([method WriterChat.poll]) and this shows what it missed when opened
 ## again.
 
-## The kind of job the writer picked last is kept for between sessions ([method AgentPick.last_for]), so a new conversation starts
-## where the last one left off.
-const PICKED := "refine_text"
 ## Where the conversations of a text kept in no note are: a test's own folder, never the author's.
 static var root := "user://refine"
 
@@ -34,10 +33,9 @@ var _scroll: ScrollContainer
 var _list: VBoxContainer
 var _empty: Label
 var _labels: Array = []          # a RichTextLabel a turn
-var _pick: AgentPick
 var _bar: ProgressBar
 var _line: Label
-var _box: TextEdit
+var _box: GrowingText
 var _go: Button
 var _stop: Button
 var _forget: Button
@@ -89,16 +87,7 @@ func _init(conversation: WriterChat, what: String) -> void:
 	_line.visible = false
 	col.add_child(_line)
 
-	_pick = AgentPick.writer("Who you talk it over with. A conversation is the agent's own: another agent picked mid-way is told what was said and goes on from there.")
-	var start: Dictionary = chat.pick if not chat.pick.is_empty() else AgentPick.last_for(PICKED)
-	if not start.is_empty():
-		_pick.set_choice(String(start.get("agent", "")), String(start.get("model", "")), String(start.get("effort", "")))
-	_pick.changed.connect(func() -> void: AgentPick.keep_for(PICKED, _pick.choice()))
-	col.add_child(_pick)
-
-	_box = TextEdit.new()
-	_box.custom_minimum_size = Vector2(0, 84)
-	_box.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_box = GrowingText.new()
 	_box.placeholder_text = "What should change? Which part is wrong, and how should it read instead - or ask about it."
 	_box.tooltip_text = "Enter sends; Shift+Enter starts a new line. The writer sees the text as it stands, your edits included."
 	_box.gui_input.connect(_box_key)
@@ -153,18 +142,18 @@ func fold() -> void:
 
 
 func _opened() -> void:
-	_pick.mark_available()
+	_go.tooltip_text = ("Send what you wrote to the writer. It changes the text as you ask, where you see it, and says what it did."
+		+ "\n\n" + NoteAgents.said(chat.role))
 	_scroll_down()
 	_box.grab_focus()
 
 
 ## What is written in the box sent, and the box emptied.
 func send() -> void:
-	var why := chat.send(_box.text, _pick.choice())
+	var why := chat.send(_box.text, NoteAgents.pick(chat.role))
 	if not why.is_empty():
 		_say(why.substr(0, 1).to_upper() + why.substr(1) + ".")
 		return
-	AgentPick.keep_for(PICKED, _pick.choice())
 	_box.text = ""
 	_scroll_down()
 
@@ -311,17 +300,13 @@ static func splice(te: TextEdit, at: int, gone: int, put: String) -> void:
 
 # --- a turn as it reads ----------------------------------------------------------------------------------------------
 
-## One turn as the chat shows it: what the author said - or, for a turn the app sent of its own, what it asked in a person's
-## words (its `shown`, [method WriterChat.send]), never the words the writer was told - then the writer's words and changes in
-## the order they came, its reply, what it cost, and why it stopped if it did.
+## One turn as the chat shows it: what the author said (the app's own turns are never in a person's conversation, [method
+## WriterChat.aside]), then the writer's words and changes in the order they came, its reply, what it cost, and why it stopped
+## if it did.
 static func turn_bbcode(turn: Dictionary) -> String:
 	var out := PackedStringArray()
-	if turn.has("shown"):
-		out.append("[color=#%s][b]Ghost Notes[/b][/color]" % COL_DIM.to_html(true))
-		out.append(escaped(String(turn["shown"])))
-	else:
-		out.append("[color=#%s][b]You[/b][/color]" % COL_YOU.to_html(false))
-		out.append(escaped(String(turn.get("you", ""))))
+	out.append("[color=#%s][b]You[/b][/color]" % COL_YOU.to_html(false))
+	out.append(escaped(String(turn.get("you", ""))))
 	out.append("")
 	var who := String(turn.get("agent", "writer")).capitalize()
 	var how := PackedStringArray()

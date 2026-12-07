@@ -22,10 +22,15 @@ class_name HeadPlan
 ## its face turns ([constant MOVE_SPEED], [constant TURN_SPEED]); the turn leads it and the lean lags it, each on its own clock,
 ## with a swing of its own on the way; a held head drifts and breathes ([method Gesture.idle]), its eyes wavering with it even
 ## while they are held on the lens or the screen. WHILE THE HANDS WORK SOMETHING ONLY A NEAR HEAD REACHES, the head stays that
-## near ([method reach_at], the feel's `near`, eased in before and out after). Space is the microphone's listener frame, in
-## meters: the capsule at the origin, x toward the viewer's right, y up, +z toward the chair; the mouth stays where a seated head
-## can be ([method bounded]). A pure function of its calls, words, bank and number: no tree, no clock. Gate:
-## tests/motion/head_plan_check.gd.
+## near ([method reach_at], the feel's `near`, eased in before and out after); WHILE THEY HOLD A THING UP TO SHOW IT, the head
+## stays on the chair's side and sat back enough to see it whole ([method _shown_place]). THE EYES NEVER LOOK BEHIND: never
+## further round than [constant LOOK_ROUND] from facing the camera's side, where what waits out of shot beside the chair would be
+## seen ([method _ahead]). A look the script marks takes the eyes to a thing or a way, or sweeps them across one ([method
+## _marked_look], the feel's `looks`, [HeadMarks]). Space is the microphone's listener frame, in meters: the capsule at the
+## origin, x toward the viewer's right, y up, +z toward the chair; the mouth stays where a seated head can be ([method bounded]).
+## A pure function of its calls, words, bank and number: no tree, no clock. A READING STARTED PART WAY (a scrub) is performed on
+## the whole reading's clock ([method make]'s `since`): what is posed at its first word is the performance under way there, never
+## an opening. Gate: tests/motion/head_plan_check.gd.
 ##
 ## HOW GENTLY IT IS PERFORMED is the head camera's on the Camera card ([method feel_of], [constant FEEL]): how far each move goes
 ## round the microphone, how far the head turns, tips and leans, and how often it moves (each phrase played longer) - shaping the
@@ -56,8 +61,9 @@ const PHRASE_FIELDS := {
 ## far the head turns, tips and leans), `pace` (how often it moves: each phrase lasts 1 / pace as long) and `sway` (how much a
 ## held head drifts, breathes and wavers between moves: 0 still). A feel may also carry `home` (where it rests, [method feel_of]),
 ## `reach` rows' source `hands` ([method feel_of]), `near` (`[[t0, t1, most], ...]`: from t0 to t1 s the mouth within `most` m of
-## the capsule, [method reach_at]) and `shows` (`[[t0, t1, name], ...]`: from t0 to t1 s the hands hold up the thing whose place
-## is `targets[name]` to show it, and the eyes go to it, [method _shown_look]).
+## the capsule, [method reach_at]), `shows` (`[[t0, t1, name], ...]`: from t0 to t1 s the hands hold up the thing whose place is
+## `targets[name]` to show it, and the eyes go to it, [method _shown_look]) and `looks` (`[[t0, t1, from, to], ...]`: from t0 to
+## t1 s the eyes on listener-frame point `from`, going over to `to`, [method _marked_look]).
 const FEEL := {"reach": 1.0, "turns": 1.0, "pace": 1.0, "sway": 1.0}
 
 ## The nearest the mouth comes to the capsule (m); the highest over it a seated head reaches; the furthest out past it toward the
@@ -81,12 +87,19 @@ const TURN_SPEED := 90.0
 const MOTION := "round the microphone, within reach"
 ## A head kept near while the hands work ([method reach_at]): how long it eases in before a span and out after (s), how far out
 ## nothing holds it (m: past every head), and how soft the hold is as the mouth nears its most (m: it slows into it, never stops
-## dead).
+## dead) - never softer than leaves a head resting at home where it is, while home is within reach ([method within]): least that.
 const REACH_EASE := 1.6
 const REACH_OPEN := 1.0
 ## How long the eyes take to come to a thing the hands bring up to show, and to leave it once it is taken back (s).
 const LOOK_EASE := 1.2
+## The furthest round from facing the camera's side the eyes ever look (degrees, either way): past it they see behind the chair.
+const LOOK_ROUND := 90.0
+## While a thing is held up to show it ([method _shown_place]): the furthest round the microphone from the chair's side the mouth
+## goes (degrees), and the least it sits back from the capsule (m).
+const SHOW_SIDE := 30.0
+const SHOW_BACK := 0.5
 const REACH_KNEE := 0.08
+const REACH_KNEE_LEAST := 0.005
 ## How long the opening and the close keep the head near home (s, from the first word and to the last), and how near.
 const OPENING := 30.0
 const CLOSING := 35.0
@@ -161,33 +174,47 @@ static func fields_told() -> String:
 ## The head performed: the phrases [param calls] (each `{at, name}`: the time of the word it was called at) from [param bank]
 ## (sanitized phrases), the rest of the time phrases the performer picks, on [param words] (a take's: `{t0, t1, emph, sentence}`)
 ## with [param seed]; [param targets] where `look` looks (`screen`, `lens`: listener-frame points); [param until] where it stops
-## (s; past the close where it is less than 0). A plan: `{keys, targets, first, last, seed}`, each key `{t, mouth, turn, tilt,
-## roll, look, swing}` - the pose it reaches at `t`.
+## (s; past the close where it is less than 0). A plan: `{keys, targets, first, last, seed, since}`, each key `{t, mouth, turn,
+## tilt, roll, look, swing}` - the pose it reaches at `t`. [param since]: how far into the whole reading these words begin (s, a
+## reading started part way: [method ReadingStream.start_time]) - the plan is made on the whole reading's clock, so its opening
+## is long past, and posed on the words' own ([method posed] adds it back).
 static func make(calls: Array, words: Array, bank: Array, seed: int, targets := {}, until := -1.0, feel := {},
-	whole := true) -> Dictionary:
+	whole := true, since := 0.0) -> Dictionary:
+	since = maxf(since, 0.0)
 	var how := FEEL.merged(feel, true)
+	if since > 0.0:
+		calls = calls.map(func(c: Variant) -> Variant:
+			if not (c is Dictionary):
+				return c
+			var d := (c as Dictionary).duplicate()
+			d["at"] = float(d.get("at", 0.0)) + since
+			return d)
+		how = _later(how, since)
+		if until >= 0.0:
+			until += since
 	var home: Vector3 = how["home"] if how.get("home") is Vector3 else HOME
 	var by_name := {}
 	for p: Variant in bank:
 		if p is Dictionary and not String((p as Dictionary).get("name", "")).is_empty():
 			by_name[String(p["name"])] = p
-	var first := float((words[0] as Dictionary)["t0"]) if not words.is_empty() else 0.0
-	var last := float((words[words.size() - 1] as Dictionary)["t1"]) if not words.is_empty() else 0.0
+	# (a reading started part way: its first word is not the whole reading's, whose opening is at its top)
+	var first := 0.0 if since > 0.0 else float((words[0] as Dictionary)["t0"]) if not words.is_empty() else 0.0
+	var last := float((words[words.size() - 1] as Dictionary)["t1"]) + since if not words.is_empty() else 0.0
 	var stresses := PackedFloat32Array()
 	var ends := PackedFloat32Array()
 	for i in words.size():
 		var w: Dictionary = words[i]
 		if int(w.get("emph", 0)) > 0:
-			stresses.append(float(w["t0"]))
+			stresses.append(float(w["t0"]) + since)
 		var next_sentence := i + 1 >= words.size() or int((words[i + 1] as Dictionary).get("sentence", 0)) \
 			!= int(w.get("sentence", 0))
 		if next_sentence or String(w.get("text", "")).strip_edges().right(1) in [".", "?", "!"]:
-			ends.append(float(w["t1"]))
+			ends.append(float(w["t1"]) + since)
 	var sorted := calls.filter(func(c: Variant) -> bool: return c is Dictionary and by_name.has(String((c as Dictionary).get("name", ""))))
 	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
 	# (the close is calmed only once the last word is known: words still arriving would calm wherever the reading has reached)
 	var plan := {"keys": [], "targets": targets, "first": first, "last": last if whole else INF, "seed": seed, "feel": how,
-		"home": home}
+		"home": home, "since": since}
 	var keys: Array = plan["keys"]
 	keys.append(_key(0.0, home, 0.0, 0.0, 0.0, "", 0.0))
 	var end_t := until if until >= 0.0 \
@@ -213,7 +240,8 @@ static func make(calls: Array, words: Array, bank: Array, seed: int, targets := 
 		if phrase.is_empty():
 			# nothing to perform: rest at home until the next call, or the end
 			var rest_to := float((sorted[ci] as Dictionary)["at"]) if ci < sorted.size() else end_t
-			keys.append(_key(rest_to, within(_home_of(plan, rng), reach_at(plan, rest_to)), 0.0, 0.0, 0.0, "", 0.0))
+			keys.append(_key(rest_to, within(_home_of(plan, rng), reach_at(plan, rest_to), _rest_of(plan)), 0.0, 0.0, 0.0, "",
+				0.0))
 			t = rest_to
 			slot += 1
 			continue
@@ -239,6 +267,21 @@ static func make(calls: Array, words: Array, bank: Array, seed: int, targets := 
 		t = maxf(start + dur, float((keys[keys.size() - 1] as Dictionary)["t"]))
 		slot += 1
 	return plan
+
+
+## [param feel]'s spans (`near`, `shows`, `looks`: each `[t0, t1, ...]`) [param by] seconds later: a reading started part way
+## timed on the whole reading's clock ([method make]).
+static func _later(feel: Dictionary, by: float) -> Dictionary:
+	var out := feel.duplicate()
+	for k: String in ["near", "shows", "looks"]:
+		if not (feel.get(k) is Array):
+			continue
+		out[k] = (feel[k] as Array).map(func(sp: Variant) -> Variant:
+			var a := (sp as Array).duplicate()
+			a[0] = float(a[0]) + by
+			a[1] = float(a[1]) + by
+			return a)
+	return out
 
 
 ## How gently the head is performed, from a show's camera list [param cameras] (its studio head camera's Reach, Turns and Pace,
@@ -335,7 +378,7 @@ static func _perform(plan: Dictionary, phrase: Dictionary, start: float, dur: fl
 		var flat := sqrt(maxf(dist * dist - rise * rise, 0.0))
 		var home: Vector3 = plan.get("home", HOME)
 		var mouth := within(bounded(home + (Vector3(sin(side) * flat, rise, cos(side) * flat) - home) * keep),
-			reach_at(plan, reach))
+			reach_at(plan, reach), _rest_of(plan))
 		var swing := rng.randf_range(-12.0, 12.0) * spin
 		var turn := _draw(m["turn"], rng) * spin
 		var tilt := _draw(m["tilt"], rng) * spin
@@ -408,13 +451,25 @@ static func bounded(p: Vector3) -> Vector3:
 
 
 ## [param p] held within [param most] m of the capsule, slowing into it softly ([constant REACH_KNEE]); as it is where [param
-## most] is INF.
-static func within(p: Vector3, most: float) -> Vector3:
+## most] is INF. A head resting [param rest] m out (its home's, [method _rest_of]) is left where it is while that is within
+## reach: the soft edge narrows to begin there, down to [constant REACH_KNEE_LEAST] as the reach closes on it, and widens again
+## as it closes past it - so a reach easing in never moves a head it does not need to, and never jumps.
+static func within(p: Vector3, most: float, rest := 0.0) -> Vector3:
 	var d := p.length()
-	var start := most - REACH_KNEE
-	if is_inf(most) or d <= start or d < 1e-5:
+	if is_inf(most) or d < 1e-5:
 		return p
-	return p * ((start + REACH_KNEE * (1.0 - exp(-(d - start) / REACH_KNEE))) / d)
+	var gap := most - rest
+	var knee := clampf(gap, REACH_KNEE_LEAST, REACH_KNEE) if gap >= 0.0 \
+		else lerpf(REACH_KNEE_LEAST, REACH_KNEE, clampf(-gap / REACH_KNEE, 0.0, 1.0))
+	var start := most - knee
+	if d <= start:
+		return p
+	return p * ((start + knee * (1.0 - exp(-(d - start) / knee))) / d)
+
+
+## How far out [param plan]'s head rests at home (m): what [method within] leaves where it is.
+static func _rest_of(plan: Dictionary) -> float:
+	return (plan.get("home", HOME) as Vector3).length()
 
 
 ## How far from the capsule the mouth may be at time [param t] of [param plan] (m): the least of the feel's `near` spans holding
@@ -485,6 +540,8 @@ class Pose:
 
 ## [method pose_at] typed ([Pose]).
 static func posed(plan: Dictionary, t: float) -> Pose:
+	# (on the whole reading's clock: a reading started part way is posed where the performance is by then)
+	t += float(plan.get("since", 0.0))
 	var keys: Array = plan.get("keys", [])
 	var seed := int(plan.get("seed", 1))
 	if keys.is_empty():
@@ -492,11 +549,11 @@ static func posed(plan: Dictionary, t: float) -> Pose:
 	var j := keys.bsearch_custom(t, func(k: Variant, x: Variant) -> bool: return float((k as Dictionary)["t"]) < float(x))
 	if j <= 0:
 		var k0: Dictionary = keys[0]
-		return _posed(within(k0["mouth"], reach_at(plan, t)), float(k0["turn"]), float(k0["tilt"]), float(k0["roll"]),
+		return _posed(_placed(plan, t, k0["mouth"]), float(k0["turn"]), float(k0["tilt"]), float(k0["roll"]),
 			String(k0["look"]), String(k0["look"]), 0.0, seed, t, plan)
 	if j >= keys.size():
 		var kl: Dictionary = keys[keys.size() - 1]
-		return _posed(within(kl["mouth"], reach_at(plan, t)), float(kl["turn"]), float(kl["tilt"]), float(kl["roll"]),
+		return _posed(_placed(plan, t, kl["mouth"]), float(kl["turn"]), float(kl["tilt"]), float(kl["roll"]),
 			String(kl["look"]), String(kl["look"]), 0.0, seed, t, plan)
 	var a: Dictionary = keys[j - 1]
 	var b: Dictionary = keys[j]
@@ -504,7 +561,7 @@ static func posed(plan: Dictionary, t: float) -> Pose:
 	var u := clampf((t - float(a["t"])) / span, 0.0, 1.0)
 	var s := Hands.smooth(u)
 	# round the microphone, never across it, and as near as the hands at work need it
-	var mouth := within(_round(a["mouth"], b["mouth"], s, u), reach_at(plan, t))
+	var mouth := _placed(plan, t, _round(a["mouth"], b["mouth"], s, u))
 	# the turn leads, the lean lags, each with its own swing on the way
 	var s_turn := Hands.smooth(clampf(u * 1.3, 0.0, 1.0))
 	var s_roll := Hands.smooth(clampf((u - 0.15) / 0.85, 0.0, 1.0))
@@ -545,7 +602,7 @@ static func _posed(mouth_in: Vector3, turn_in: float, tilt_in: float, roll_in: f
 		else ahead
 	var to := _wavered(((targets[look_to] as Vector3) - eyes).normalized(), waver) if targets.get(look_to) is Vector3 else ahead
 	look = from.slerp(to, clampf(k, 0.0, 1.0)) if from.dot(to) > -0.999 else to
-	look = _shown_look(plan, t, eyes, look, waver)
+	look = _ahead(_marked_look(plan, t, eyes, _shown_look(plan, t, eyes, look, waver), waver))
 	var p := Pose.new()
 	p.mouth = mouth
 	p.eyes = eyes
@@ -576,6 +633,70 @@ static func _shown_look(plan: Dictionary, t: float, eyes: Vector3, look: Vector3
 		var to := _wavered(((at as Vector3) - eyes).normalized(), waver)
 		return look.slerp(to, k) if look.dot(to) > -0.999 else to
 	return look
+
+
+## The way the eyes look ([param look]) at time [param t] of [param plan], taken by a look the script marks (the feel's `looks`,
+## [HeadMarks]): coming to its first point over [constant LOOK_EASE] from its word, going over to its second by its end (eased:
+## a sweep across a thing), and back over [constant LOOK_EASE] after, wavering as a held head does ([param waver]).
+static func _marked_look(plan: Dictionary, t: float, eyes: Vector3, look: Vector3, waver: Basis) -> Vector3:
+	var looks: Variant = (plan.get("feel", {}) as Dictionary).get("looks")
+	if not (looks is Array):
+		return look
+	for sp: Variant in looks:
+		var a: Array = sp
+		var t0 := float(a[0])
+		var t1 := float(a[1])
+		if t < t0 or t > t1 + LOOK_EASE or not (a[2] is Vector3) or not (a[3] is Vector3):
+			continue
+		var k := smoothstep(t0, t0 + LOOK_EASE, t) * (1.0 - smoothstep(t1, t1 + LOOK_EASE, t))
+		var on := Hands.smooth(clampf((t - t0 - LOOK_EASE) / maxf(t1 - t0 - LOOK_EASE, 0.01), 0.0, 1.0))
+		var at := (a[2] as Vector3).lerp(a[3] as Vector3, on)
+		var to := _wavered((at - eyes).normalized(), waver)
+		return look.slerp(to, k) if look.dot(to) > -0.999 else to
+	return look
+
+
+## [param look] (listener frame) never further round than [constant LOOK_ROUND] from facing the camera's side (-z): turned past
+## it, it is brought back to it, as high as it was.
+static func _ahead(look: Vector3) -> Vector3:
+	var aside := atan2(look.x, -look.z)
+	var most := deg_to_rad(LOOK_ROUND)
+	if absf(aside) <= most:
+		return look
+	var flat := Vector2(look.x, look.z).length()
+	var r := signf(aside) * most
+	return Vector3(sin(r) * flat, look.y, -cos(r) * flat).normalized()
+
+
+## The mouth [param raw] at time [param t] of [param plan] where it may be: on the chair's side and sat back while a thing is
+## shown ([method _shown_place]), then as near as the hands at work need it ([method within], [method reach_at]).
+static func _placed(plan: Dictionary, t: float, raw: Vector3) -> Vector3:
+	return within(_shown_place(plan, t, raw), reach_at(plan, t), _rest_of(plan))
+
+
+## [param mouth] while the hands hold a thing up to show it (the feel's `shows`, eased in and out over [constant LOOK_EASE]): no
+## further round the microphone than [constant SHOW_SIDE] from the chair's side and at least [constant SHOW_BACK] out from the
+## capsule, so the eyes see it whole, ahead.
+static func _shown_place(plan: Dictionary, t: float, mouth: Vector3) -> Vector3:
+	var shows: Variant = (plan.get("feel", {}) as Dictionary).get("shows")
+	if not (shows is Array):
+		return mouth
+	var k := 0.0
+	for sp: Variant in shows:
+		var t0 := float((sp as Array)[0])
+		var t1 := float((sp as Array)[1])
+		if t < t0 - LOOK_EASE or t > t1 + LOOK_EASE:
+			continue
+		k = maxf(k, smoothstep(t0 - LOOK_EASE, t0, t) * (1.0 - smoothstep(t1, t1 + LOOK_EASE, t)))
+	if k <= 0.0:
+		return mouth
+	# (round the capsule, as every move goes: its angle and its distance out each eased, never a line across)
+	var flat := Vector2(mouth.x, mouth.z)
+	var side := atan2(flat.x, flat.y)
+	var side_held := clampf(side, -deg_to_rad(SHOW_SIDE), deg_to_rad(SHOW_SIDE))
+	var a := lerpf(side, side_held, k)
+	var r := lerpf(flat.length(), maxf(flat.length(), SHOW_BACK), k)
+	return Vector3(sin(a) * r, mouth.y, cos(a) * r)
 
 
 ## The way [param dir] (a unit vector) turned by [param waver] in its own frame.

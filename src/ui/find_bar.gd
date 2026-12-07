@@ -11,6 +11,10 @@ class_name FindBar
 ## Shift+Enter to the one before; F3 and Shift+F3 do the same from anywhere. Enter in Replace replaces the current match and goes
 ## on to the next; Ctrl+Enter replaces every match. Aa matches case. A replacement is one step Ctrl+Z takes back, Replace All too.
 ##
+## FIND ONLY ([member find_only]: a text that is read, never written - a log): no Replace box, and Ctrl+H does nothing. SCOPED
+## ([member scope]: a text that shares its window with others, the console over the app): Ctrl+F opens it only while the keys are
+## in the scope or the pointer is over it.
+##
 ## A window that closes on Escape asks [member visible] first: its `window_input` comes before this bar's `_input`.
 ## Matches never span lines (the boxes take one line), so a replacement leaves every match before it where it was.
 
@@ -25,6 +29,11 @@ const INSET := Vector2(20, 6)
 
 ## The text searched.
 var target: TextEdit
+## Whether it only finds (a text that is read, never written): no Replace box.
+var find_only := false
+## Where it answers Ctrl+F, where its window holds other texts: the keys in it or the pointer over it (null: anywhere in its
+## window).
+var scope: Control = null
 
 var _find: LineEdit
 var _replace: LineEdit
@@ -37,8 +46,9 @@ var _at := {}
 var _said := ""
 
 
-func _init(edit: TextEdit) -> void:
+func _init(edit: TextEdit, only_find := false) -> void:
 	target = edit
+	find_only = only_find
 	visible = false
 	# the current match stays selected while the boxes have the keys
 	target.deselect_on_focus_loss_enabled = false
@@ -81,6 +91,8 @@ func _init(edit: TextEdit) -> void:
 	top.add_child(_button("‹", "The match before (Shift+Enter, Shift+F3).", step.bind(-1)))
 	top.add_child(_button("›", "The next match (Enter, F3).", step.bind(1)))
 	top.add_child(_button("×", "Close (Escape, Ctrl+F).", close))
+	if find_only:
+		return
 
 	var low := Controls.row(4)
 	rows.add_child(low)
@@ -110,7 +122,7 @@ func stack() -> Control:
 
 ## A button that opens the bar and closes it again, for a window's foot.
 func button() -> Button:
-	var b := Icons.button("search", 16, "Find and replace (Ctrl+F).")
+	var b := Icons.button("search", 16, "Find (Ctrl+F)." if find_only else "Find and replace (Ctrl+F).")
 	b.pressed.connect(toggle)
 	return b
 
@@ -133,7 +145,7 @@ func open(on_replace := false) -> void:
 		_find.set_block_signals(false)
 	visible = true
 	_search(true)
-	var box := _replace if on_replace and not _find.text.is_empty() else _find
+	var box := _replace if on_replace and not find_only and not _find.text.is_empty() else _find
 	box.grab_focus()
 	box.select_all()
 
@@ -163,6 +175,8 @@ func step(dir: int) -> void:
 
 ## The current match replaced and the next one selected; with none selected, the next one is selected first.
 func replace_one() -> void:
+	if find_only:
+		return
 	_said = ""
 	var i := _current()
 	if i < 0:
@@ -187,7 +201,7 @@ func replace_one() -> void:
 
 ## Every match replaced, as one step.
 func replace_all() -> void:
-	if _hits.is_empty():
+	if find_only or _hits.is_empty():
 		return
 	var n := _hits.size()
 	var gone := _find.text.length()
@@ -215,6 +229,8 @@ func _input(e: InputEvent) -> void:
 			pass
 		elif k.keycode == KEY_F:
 			toggle()
+		elif find_only:
+			return
 		elif visible and _replace.has_focus():
 			close()
 		else:
@@ -225,7 +241,7 @@ func _input(e: InputEvent) -> void:
 		step(-1 if k.shift_pressed else 1)
 	elif (k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER) and _find.has_focus():
 		step(-1 if k.shift_pressed else 1)
-	elif (k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER) and _replace.has_focus():
+	elif (k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER) and _replace != null and _replace.has_focus():
 		if k.ctrl_pressed:
 			replace_all()
 		else:
@@ -237,7 +253,17 @@ func _input(e: InputEvent) -> void:
 
 func _opens(k: InputEventKey) -> bool:
 	return (k.ctrl_pressed or k.meta_pressed) and not k.alt_pressed and (k.keycode == KEY_F or k.keycode == KEY_H) \
-		and get_parent() != null and target.is_visible_in_tree()
+		and get_parent() != null and target.is_visible_in_tree() and _in_scope()
+
+
+## Whether the keys or the pointer are in [member scope] (always, with none).
+func _in_scope() -> bool:
+	if scope == null:
+		return true
+	var held := get_viewport().gui_get_focus_owner()
+	if held != null and (held == scope or scope.is_ancestor_of(held)):
+		return true
+	return scope.get_global_rect().has_point(scope.get_global_mouse_position())
 
 
 func _flags() -> int:

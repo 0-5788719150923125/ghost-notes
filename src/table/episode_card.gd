@@ -30,9 +30,7 @@ const TagField := preload("res://src/ui/tag_field.gd")
 const KEY := "table"
 ## The knobs a show keeps beside its voice. Also the schema: a stored value of the wrong shape falls back to these. There is no
 ## draw knob: the brief says what its episodes draw and the producer plans that many, or none ([method TableProducer._land_plan]).
-const KNOBS := {"show": "", "seed": 1,
-	"writer": "claude", "writer_model": "", "writer_effort": "", "painter": "codex", "painter_model": "",
-	"painter_effort": ""}
+const KNOBS := {"show": "", "seed": 1}
 ## Who makes each kind of step (a step's name up to its first ":"), as a row's status names them ([method StepGraph.makers]).
 static var MAKERS: Dictionary = StepGraph.makers()
 ## Every step as its row says it, "K" each card or beat: what it is called, and whether it has a redo of its own - its words are
@@ -78,6 +76,7 @@ const STEPS := {
 	"image:thing:K": {"label": "Thing", "again": true},
 	"check:thing:K": {"label": "Art check", "again": false},
 	"page_look": {"label": "Page look", "again": true},
+	"acting": {"label": "Acting", "again": true},
 	"diorama": {"label": "The land", "again": true},
 	"minis": {"label": "Figures", "again": true},
 	"image:height": {"label": "Depth", "again": false},
@@ -136,8 +135,6 @@ var _episode_pick: OptionButton
 var _episode_seeds: Array = []
 var _new_btn: Button
 var _del_btn: Button
-var _writer: AgentPick
-var _painter: AgentPick
 var _row_t := 0.0
 var _take_held := false     # the take could not be looked at (a show playing, a run making): looked at again at the next tick
 ## What it hands the note's pipeline card ([method pipeline]).
@@ -241,7 +238,6 @@ func serve(panel: ReadingPanel) -> void:
 func _on_reading_ready() -> void:
 	if _doc.is_sync() and not _doc_has_block():
 		_knobs = KNOBS.duplicate(true)
-		_show_knobs()
 	_open_episode()
 
 
@@ -556,9 +552,6 @@ class Feed extends EpisodeFeed:
 	func paints() -> bool:
 		return not References.entries(References.of_episode(episode.dir)["block"]).is_empty()
 
-	func writer() -> Dictionary:
-		return {"agent": String(card._knobs["writer"]), "model": String(card._knobs["writer_model"]),
-			"effort": String(card._knobs["writer_effort"])}
 
 
 func bed_of(export := false) -> ReadingBed.Place:
@@ -804,8 +797,11 @@ func _spec() -> Dictionary:
 			"said_word": reading.reader_said_word(),
 		# ...and the deliveries its script may say, as the Voice card has them now: its own, those kept, those set aside
 		"deliveries": reading.delivery_told() if reading != null else DeliveryBank.listed(),
-		"writer": _knobs["writer"], "writer_model": _knobs["writer_model"], "writer_effort": _knobs["writer_effort"],
-		"painter": _knobs["painter"], "painter_model": _knobs["painter_model"], "painter_effort": _knobs["painter_effort"],
+		# ...and who writes and who paints, as the note's Agents card says now ([NoteAgents])
+		"writer": NoteAgents.pick("writer")["agent"], "writer_model": NoteAgents.pick("writer")["model"],
+			"writer_effort": NoteAgents.pick("writer")["effort"],
+		"painter": NoteAgents.pick("painter")["agent"], "painter_model": NoteAgents.pick("painter")["model"],
+			"painter_effort": NoteAgents.pick("painter")["effort"],
 		# ...and where to take the next episode, as the Direction card says it now ([Direction]): an episode takes it up as its
 		# plan is made
 		"direction": Direction.text_of(reading.block_now(Direction.KEY)) if reading != null else "",
@@ -879,7 +875,6 @@ func _on_doc_mode(sync: bool) -> void:
 func _fresh_show() -> void:
 	_knobs = KNOBS.duplicate(true)
 	_cur_desc = ""
-	_show_knobs()
 	_open_episode()
 	_refresh_show_fields()
 
@@ -917,17 +912,12 @@ func _take_knobs(src: Dictionary) -> void:
 				_knobs[k] = maxi(1, int(v))
 			"environment":
 				_knobs[k] = clampf(float(v), 0.0, 1.0) if (v is float or v is int) else float(KNOBS[k])
-			"writer":
-				_knobs[k] = String(v) if TextGen.has(String(v)) else "claude"
-			"painter":
-				_knobs[k] = String(v) if ImageGen.REGISTRY.has(String(v)) else "codex"
 			_:
 				_knobs[k] = String(v)
-	_show_knobs()
 
 # --- the episode section -----------------------------------------------------------------------
 
-## The card: the episode picker, the agents, Generate, the rows and the title.
+## The card: the episode picker, Generate, the rows and the title (who writes and paints is the Agents card's, [NoteAgents]).
 func _build() -> void:
 	var box: VBoxContainer = self
 
@@ -988,24 +978,6 @@ func _build() -> void:
 	box.add_child(_pacing)
 
 
-	# Who writes and who paints: an agent CLI each, from the registries - the plan, the booklet and
-	# the reading are words, the deck and the table are pictures. One row each, built the way every
-	# card that runs agents builds them ([AgentPick])
-	_writer = AgentPick.writer("Who writes the plan, the booklet and the reading. Takes effect at the next Generate.",
-		"The model that writes. Default is the CLI's own choice per job (for Claude: Opus for the plan and the reading, Sonnet for the card designs); a model chosen here writes all of it.",
-		("How hard the writer thinks before it writes - the CLI's own reasoning effort. Default is what "
-		+ "each CLI does unasked (Claude: your Claude Code setting for the model; Codex: format, low for "
-		+ "the card designs; Amazon Nova: off - only Nova 2 Lite thinks, billed as output). A level "
-		+ "chosen here is used for every job. Higher is slower and spends more quota."))
-	_writer.changed.connect(_agents_chosen.bind(_writer, "writer"))
-	box.add_child(_writer)
-	_painter = AgentPick.painter("Who paints the card back, the cloth, the room and every card. Takes effect at the next Generate.",
-		"The model of the agent that asks for each picture. The picture itself is made by the CLI's own image tool whichever model asks.",
-		("How hard the agent that asks for each picture thinks - not the picture itself. Default is "
-		+ "low for Codex (its job is to call one tool); Bedrock's painter takes no setting."))
-	_painter.changed.connect(_agents_chosen.bind(_painter, "painter"))
-	box.add_child(_painter)
-
 	# ...and its timeline: its beats, acts and cues docked under the show, read from its files
 	var tl := Button.new()
 	tl.text = "Timeline…"
@@ -1042,28 +1014,6 @@ func _build() -> void:
 	_deck_note.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.add_child(_deck_note)
 	_section = MadeSteps.of(String(Registry.field(Components.REGISTRY, KEY, "heading", "Episode")), view_rows(), self)
-	_show_knobs()
-
-
-## A person chose another agent, model or level on [param pick]: its choice is the show's [param knob]
-## and its `_model` and `_effort`.
-func _agents_chosen(pick: AgentPick, knob: String) -> void:
-	if _syncing:
-		return
-	var c := pick.choice()
-	_knobs[knob] = String(c["agent"])
-	_knobs[knob + "_model"] = String(c["model"])
-	_knobs[knob + "_effort"] = String(c["effort"])
-	_touch()
-
-
-func _show_knobs() -> void:
-	if _writer == null:
-		return
-	_syncing = true
-	_writer.set_choice(String(_knobs["writer"]), String(_knobs["writer_model"]), String(_knobs["writer_effort"]))
-	_painter.set_choice(String(_knobs["painter"]), String(_knobs["painter_model"]), String(_knobs["painter_effort"]))
-	_syncing = false
 
 
 ## The show's key: the title's, until the first episode is made - then fixed in the document

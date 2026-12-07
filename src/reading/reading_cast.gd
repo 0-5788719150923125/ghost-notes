@@ -89,7 +89,7 @@ const SLOT_ROWS := {
 	"arc": {"type": "fraction", "label": "Arc", "heard": "live", "voice": true,
 		"blurb": "Pitch shape ACROSS a paragraph, in semitones. A speaker opens a new paragraph in a higher register and settles as it goes, then resets on the next - it is what makes a paragraph land rather than just stop. 0 is off, 0.15 is half a semitone top to bottom, 0.4 is one and a half, and 1 is four. The whole travel is usable now: the shift holds the reader's own formants, so the register moves without the speaker changing SIZE, and the ceiling is set by what a speaker would actually do rather than by the DSP."},
 	"double": {"type": "fraction", "label": "Double", "heard": "live", "voice": true,
-		"blurb": "The voice read twice, once for each ear: the second reading keeps the first's timing exactly and is nudged a hair in pitch and color, each heard mostly in its own ear (70/30). Low is one voice made wider; at the top it is two takes of the same reader, double-tracked. A phone's single speaker hears the two averaged. 0 is one take in both ears; anything above makes each sentence twice. On the voices that can (Kokoro's)."},
+		"blurb": "The voice read twice, once for each ear, from one voice to two: 0 is one take in both ears, a little is that voice made a hair wider, and the top is two different performances of the same reader, double-tracked - each a little apart in color, pitch and time, heard mostly in its own ear. The dial is exponential: fine at the bottom, wide at the top. A phone's single speaker hears the two averaged. Anything above 0 makes each sentence twice. On the voices that can (Kokoro's)."},
 	"pause": {"type": "times", "label": "Commas", "min": 0.0, "max": Delivery.MAX_PAUSE_SCALE, "heard": "again", "voice": true,
 		"section": "Pause",
 		"blurb": "How long to rest at a comma, a semicolon or a colon. It scales the WHOLE rest, the model's own included, so the rest keeps its share of the reading at every setting. 1 is the natural rest; 0 runs straight through; 10 is five times natural. A quicker Tone rests proportionally less at the same setting, so a fast reading wants a higher number here than a slow one. Takes effect from the next chunk; already-generated audio keeps its pauses."},
@@ -154,7 +154,7 @@ var _blend := ""
 var _blending := {}              # the backends whose readers blend, as the host said ([method offer_blends])
 var _leading := {}               # the backends that read a sentence's words before ([method offer_before])
 var _inflecting := {}            # the backends that inflect words from the text ([method offer_inflect])
-var _doubling := {}              # the backends that read a take for both ears ([method offer_double])
+var _doubling := {}              # backend -> the make it reads a take for both ears in ([method offer_double])
 ## Ghost Notes' own voice as the tab on screen has it ([FormantVoice], the row's `formant:`): bred in the Lab's
 ## fishing game, read where the tab's voice is the formant one.
 var _formant := {}
@@ -1478,19 +1478,24 @@ func offer_inflect(backend: String) -> void:
 	_inflecting[backend] = true
 
 
-## The host says backend [param backend] reads a take for both ears (a request's `double`, hosts/voice/twin.py): its voices
-## show Double, and only they are asked it.
-func offer_double(backend: String) -> void:
-	_doubling[backend] = true
+## The host says backend [param backend] reads a take for both ears (a request's `double`, hosts/voice/twin.py) in make
+## [param make]: its voices show Double, and only they are asked it.
+func offer_double(backend: String, make: int) -> void:
+	_doubling[backend] = make
 	_show_double()
 
 
 ## Whether voice [param id] can be read for both ears ([method offer_double]).
 func doubles(id: String) -> bool:
+	return double_make(id) > 0
+
+
+## The make voice [param id]'s backend reads both ears in ([method offer_double]), 0 for one that cannot.
+func double_make(id: String) -> int:
 	for v: Variant in voice_meta:
 		if String((v as Dictionary).get("id", "")) == id:
-			return _doubling.has(String((v as Dictionary).get("backend", "")))
-	return false
+			return int(_doubling.get(String((v as Dictionary).get("backend", "")), 0))
+	return 0
 
 
 ## Double shown on a voice that can be read for both ears, hidden elsewhere.

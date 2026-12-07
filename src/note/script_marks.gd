@@ -665,7 +665,8 @@ const REGISTRY := {
 		"group": "dispatch",
 		"blurb": "Dispatch desk: the camera turns to that thing on the desk - phones, terminal, radar, receiver, printer, chart, handbook, switch, mug, feed, satellite, tv, clock, tablet, or home - and stays until something else is active.",
 		"before": "<!-- look: ", "fill": "radar", "after": " -->", "line": "own",
-		"modes": ["generative"],
+		"modes": ["generative", "table"],
+		"blurbs": {"table": "Where the head's eyes go from the word after it, in a show whose camera is the head (the Studio): a thing on the set by name and a part of it as seen from the chair (dressing, top-left), a way in degrees from facing the camera (30 left, 20 up), or one to another, the eyes sweeping across (dressing, top-left to top-right) - for a number of seconds (4 if none), never behind the chair. The reader writes these where its words turn to a thing; in a line the brief gives word for word it stands as written."},
 		"pattern": "<!--\\s*look\\s*:[^>]*-->",
 	},
 	"gain": {

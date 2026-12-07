@@ -602,7 +602,7 @@ func _check_the_voice_is_the_documents() -> void:
 	_doc._autosave_for_test = false
 
 
-## The pictures' look travels with the document: painter, style and reference images, into the frontmatter and back at
+## The pictures' look travels with the document: style and reference images, into the frontmatter and back at
 ## the next Play. The style is the awkward case on purpose: a colon, quotes and a line break, which YAML would take
 ## apart if written carelessly.
 func _check_the_look_travels() -> void:
@@ -617,7 +617,7 @@ func _check_the_look_travels() -> void:
 	Illustrations.add_references([ProjectSettings.globalize_path(ref)])
 	_ok(_doc.save(), "saving the look into the document failed")
 	var raw := FileAccess.get_file_as_string(_path)
-	_ok(raw.contains("illustrations:") and raw.contains("painter:"),
+	_ok(raw.contains("illustrations:") and raw.contains("Ink and wash"),
 		"the look was not written into the frontmatter")
 	_ok(raw.ends_with(BODY_A), "writing the look changed the chapter")
 	# Change everything in the library, then Play: the document's look must come back.
@@ -638,8 +638,9 @@ func _check_the_look_travels() -> void:
 	Files.remove(ref)
 
 
-## A letter's pictures' look is its note's too: written into the letter's frontmatter with the painter's model and
-## effort, and an edit made outside (an agent's) is the library's, and the card's, at the next Play.
+## A letter's pictures' look is its note's too, and so is who paints them: the style written into the letter's frontmatter
+## and the Painter chosen on its Agents card into its `agents:` block, and an edit made outside (an agent's) is the library's,
+## the note's Painter and both cards' at the next Play.
 func _check_a_letters_look_travels() -> void:
 	var path := DIR + "/letter.md"
 	var fh := FileAccess.open(path, FileAccess.WRITE)
@@ -658,32 +659,44 @@ func _check_a_letters_look_travels() -> void:
 	await get_tree().process_frame
 	_ok(letter._block_cards.get("illustrations") is PicturesCard and letter._doc_blocks().has("illustrations"),
 		"a Letter's panel does not keep its pictures' look: %s" % str(letter._doc_blocks()))
+	var agents := letter._block_cards.get("agents") as AgentsCard
+	_ok(agents != null and agents.in_use().has("painter"), "a Letter's panel has no Agents card with its Painter")
+	if agents == null:
+		letter._panel.queue_free()
+		letter.free()
+		return
 	Illustrations.set_style("Pen and wash: \"loose\".")
-	Illustrations.set_painter("codex", "gpt-image-1", "high")
+	agents.row("painter").set_choice("codex", "gpt-image-1", "high")
+	agents._chosen("painter")
 	_ok(letter._doc.save(), "saving a letter's look into its note failed")
 	var data: Dictionary = FrontMatter.read_block(FileAccess.get_file_as_string(path)).data
 	var look: Dictionary = data.get("illustrations", {}) if data.get("illustrations") is Dictionary else {}
+	var who: Dictionary = data.get("agents", {}) if data.get("agents") is Dictionary else {}
+	var painter: Dictionary = who.get("painter", {}) if who.get("painter") is Dictionary else {}
 	_ok(str((look.get("style", {}) as Dictionary).get("image", "")) == "Pen and wash: \"loose\"."
-		and str(look.get("painter_model", "")) == "gpt-image-1" and str(look.get("painter_effort", "")) == "high",
-		"the letter's look was not written into its note: %s" % str(data.keys()))
+		and str(painter.get("model", "")) == "gpt-image-1" and str(painter.get("effort", "")) == "high",
+		"the letter's look and Painter were not written into its note: %s" % str(data.keys()))
 	_ok(String((data.get("format", {}) as Dictionary).get("use", "")) == "letter",
 		"keeping a letter's look changed what it is shown in: %s" % str(data.get("format")))
 	# An agent edits the note: the style and the effort, in the file, with the app's look unchanged
 	var raw := FileAccess.get_file_as_string(path)
 	look["style"] = {"image": "Charcoal on gray paper."}
-	look["painter_effort"] = "low"
+	painter["effort"] = "low"
+	who["painter"] = painter
 	data["illustrations"] = look
+	data["agents"] = who
 	_ok(FrontMatter.write_block(path, data).is_empty(), "the outside edit could not be written")
 	_ok(FileAccess.get_file_as_string(path) != raw, "the control is wrong - the outside edit changed nothing")
 	letter._doc._saved = letter._doc._snapshot()      # no flush: the file must win
 	letter._doc.pull()
 	var card: IllustrationPanel = (letter._block_cards["illustrations"] as PicturesCard).list()
 	_ok(Illustrations.style() == "Charcoal on gray paper." and Illustrations.painter_effort() == "low"
-		and card._style.text == "Charcoal on gray paper." and String(card._pick.choice()["effort"]) == "low",
+		and card._style.text == "Charcoal on gray paper." and String(agents.row("painter").choice()["effort"]) == "low",
 		"an outside edit of the letter's look did not reach the library and the card: %s, %s"
 		% [JSON.stringify(Illustrations.style()), Illustrations.painter_effort()])
 	letter._panel.queue_free()
 	letter.free()
+	NoteAgents.take(null)
 	Illustrations.use_for_test({}, false)
 	Files.remove(path)
 

@@ -65,8 +65,12 @@ func _keeps() -> bool:
 	var got := card.capture()
 	_ok(String(got["text"]) == said and not got.has("writer"),
 		"what is applied is what is captured, and no writer is kept on the card (%s)" % str(got))
-	_ok(card.chat().pick == {"agent": "codex", "model": "", "effort": "high"},
-		"who refined it becomes the conversation's first pick (%s)" % str(card.chat().pick))
+	var moved: Dictionary = NoteAgents.adopted({Direction.KEY: {"text": said, "writer": "codex", "writer_effort": "high"}})
+	var own: Dictionary = moved.get(NoteAgents.KEY, {})
+	_ok(own.get("writer", {}) == {"agent": "codex", "model": "", "effort": "high"}
+		and not (moved[Direction.KEY] as Dictionary).has("writer"),
+		"who refined it, kept on the card before, moves into the note's Writer (%s)" % str(moved))
+	_ok(card.chat().role == "writer", "the card's conversation is answered by the note's Writer")
 	var doc := MiniYaml.emit({"ghost": {Direction.KEY: got}})
 	var back: Variant = MiniYaml.parse(doc).get("data")
 	var block: Variant = ((back as Dictionary).get("ghost", {}) as Dictionary).get(Direction.KEY) if back is Dictionary else null

@@ -348,10 +348,12 @@ static func made(act_in: Dictionary, geo: Dictionary, horizon := -1.0) -> Dictio
 		lays = "on"
 	var m := Work.motion(act, verb, thing, secs, open, PairSurface.COME if blocks else COME, PairSurface.GO if blocks else GO,
 		TAIL, HandLayer.surface_of(kind), lays, geo)
-	# (its sound made with the knobs its words set, [ActTune])
+	# (its sound made with the knobs its words set, [ActTune], over its classes', [SoundClasses]: heard by its verb and thing)
 	var tune: Dictionary = act.get("tune", {})
 	if not tune.is_empty() and m.get("sound") is Dictionary:
 		(m["sound"] as Dictionary)["tune"] = tune.duplicate(true)
+	m["verb"] = verb
+	m["thing"] = thing
 	return m
 
 
@@ -421,10 +423,11 @@ static func of_take(reader: ActMarks, script: String, marks: Dictionary, takes: 
 
 
 ## The take's plan [param plan] ([method of_take]) made into motion and sound on set [param geo], the head performed as [param
-## head] ([method HeadPart.head_of]), as the card makes it and the scene plays it: `{made, keys, starts, specs}` - each act's
-## motion ([method motions]) and its sound's windows ([method ContactSounds.keyed]) made from it as it is heard
-## ([method heard]), where the push that keeps what it holds clear ([method cleared]) moves it. A worker's.
-static func made_of(plan: Dictionary, geo: Dictionary, head: Dictionary) -> Dictionary:
+## head] ([method HeadPart.head_of]), as the card makes it and the scene plays it: `{made, keys, starts, specs, classes}` - each
+## act's motion ([method motions]) and its sound's windows, class by class ([method SoundClasses.keyed], [param classes] as
+## [method SoundClasses.resolve] gives them), made from it as it is heard ([method heard]), where the push that keeps what it
+## holds clear ([method cleared]) moves it. A worker's.
+static func made_of(plan: Dictionary, geo: Dictionary, head: Dictionary, classes := {}) -> Dictionary:
 	var acts: Array = plan["acts"]
 	var t0: PackedFloat32Array = plan["t0"]
 	var made := motions(acts, geo, plan.get("horizons", {}))
@@ -439,15 +442,18 @@ static func made_of(plan: Dictionary, geo: Dictionary, head: Dictionary) -> Dict
 	var clear := cleared(s, stretches(by_i, t0, plan["t1"], head, geo), head)
 	var keys: Array = []
 	var starts: Array = []
+	var of: Array = []
 	var specs := {}
 	for j in acts.size():
 		var i := int((acts[j] as Dictionary)["i"])
-		var w := ContactSounds.keyed(heard(made[j], t0[i] if i < t0.size() else INF, clear, geo),
-			bool((made[j] as Dictionary).get("open", false)))
+		var m: Dictionary = made[j]
+		var w := SoundClasses.keyed(heard(m, t0[i] if i < t0.size() else INF, clear, geo), bool(m.get("open", false)),
+			String(m["verb"]), String(m["thing"]), classes)
 		keys.append(w["keys"])
 		starts.append(w["starts"])
+		of.append(w["classes"])
 		specs.merge(w["specs"], true)
-	return {"made": made, "keys": keys, "starts": starts, "specs": specs}
+	return {"made": made, "keys": keys, "starts": starts, "specs": specs, "classes": of}
 
 
 # --- where each thing is -----------------------------------------------------------------------------------------------
@@ -712,15 +718,17 @@ static func heard(m: Dictionary, t0: float, clear: Array, geo: Dictionary) -> Di
 	return out
 
 
-## Each of acts [param which] (their own numbers) of studio [param s] as it is heard ([method heard] with [param clear]): `{i:
-## {keys, starts, specs}}` ([method ContactSounds.keyed]). A worker's.
-static func heard_all(s: Dictionary, which: Array, clear: Array) -> Dictionary:
+## Each of acts [param which] (their own numbers) of studio [param s] as it is heard ([method heard] with [param clear]), class by
+## class ([param classes], [method SoundClasses.resolve]): `{i: {keys, starts, specs, classes}}` ([method SoundClasses.keyed]).
+## A worker's.
+static func heard_all(s: Dictionary, which: Array, clear: Array, classes := {}) -> Dictionary:
 	var out := {}
 	var made: Array = s["made"]
 	var t0: PackedFloat32Array = s["t0"]
 	for i: Variant in which:
 		var m: Dictionary = made[int(i)]
-		out[int(i)] = ContactSounds.keyed(heard(m, t0[int(i)], clear, s["geo"]), bool(m.get("open", false)))
+		out[int(i)] = SoundClasses.keyed(heard(m, t0[int(i)], clear, s["geo"]), bool(m.get("open", false)), String(m["verb"]),
+			String(m["thing"]), classes)
 	return out
 
 

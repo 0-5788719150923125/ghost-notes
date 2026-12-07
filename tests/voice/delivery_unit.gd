@@ -142,7 +142,8 @@ func _grammar() -> void:
 		"nothing, or the voice's own, moves something")
 	# clamped where it is sent, and only what moves is sent
 	var x := DeliveryBank.outer({"rate": log(9.0), "pitch": 40.0, "volume": 0.0001})
-	_ok(is_equal_approx(float(x["rate"]), 2.0) and is_equal_approx(float(x["pitch"]), 14.0) and not x.has("volume"),
+	_ok(is_equal_approx(float(x["rate"]), float(DeliveryBank.AXES["rate"]["hi"]))
+		and is_equal_approx(float(x["pitch"]), float(DeliveryBank.AXES["pitch"]["hi"])) and not x.has("volume"),
 		"axis values are not clamped, or a value that does not move is sent: %s" % str(x))
 
 

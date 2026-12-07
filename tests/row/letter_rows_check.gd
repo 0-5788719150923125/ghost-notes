@@ -161,9 +161,9 @@ func _card() -> void:
 	card.call("apply", {"seed": 42, "hand": "patrick", "writer": "claude", "writer_model": "m", "writer_effort": ""})
 	var block: Dictionary = card.call("capture")
 	director.call("set_hand", "caveat")
-	_check(int(_desk_of(block)["seed"]) == 42 and String(block["writer_model"]) == "m" and not block.has("hand")
+	_check(int(_desk_of(block)["seed"]) == 42 and not block.has("writer_model") and not block.has("hand")
 		and String((card.call("document") as Dictionary)["hand"]) == "caveat",
-		"its block round trips without a hand: the document carries the Format card's Handwriting")
+		"its block round trips without a hand or a writer: the document carries the Format card's Handwriting, the note its Writer")
 	director.call("set_hand", "random")
 	var drawn := String((card.call("document") as Dictionary)["hand"])
 	_check(Handwriting.HANDS.has(drawn) and String((card.call("document") as Dictionary)["hand"]) == drawn,

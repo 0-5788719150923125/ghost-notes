@@ -207,3 +207,14 @@ change:
     say: "level {{level}} dB"
   - when: voiced
     say: "voiced x{{voiced}}"
+# THE SPEAKER'S OWN - what a script's writer is told of the deliveries on a show's Voice card (DeliveryBank.listed, after the
+# bank's lists): each on it locked is the speaker's own way of speaking, said wherever it fits so the voice stays itself from
+# episode to episode; each unlocked is the writer's to say or leave. The code gives {{own}} and {{free}} (names, comma-joined) and
+# the flags `has_own` and `has_free`.
+speaker:
+  - when: has_own
+    say: >-
+      The speaker's own ways of speaking, this show's voice: say them wherever they fit, so the speaker sounds like themselves
+      from episode to episode: {{own}}
+  - when: has_free
+    say: "Yours to say or leave: {{free}}"

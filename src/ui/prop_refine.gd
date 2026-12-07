@@ -1,18 +1,17 @@
 extends PanelContainer
 class_name PropRefine
 
-## PropRefine - a Refine handed to one agent at once, docked into the window it is opened from ([RefineDock]: the window widens
-## to hold it, or the side panel holding the card does; its Refine button opens and folds it): what to change, in words, and who
-## changes it - the agent, its model and how hard it thinks ([AgentPick]) - then the agent at work: a bar that keeps moving and
-## the line it reports (what it is doing, for how long, and how long since it last said anything) until what it makes lands or
-## it is stopped. It stays open, its words kept, for the next change. The agent picked is every refine's of its kind from then
-## on, kept between sessions ([method AgentPick.keep_for]). A prop is refined in a conversation with its designer instead
-## ([PropVersions]).
+## PropRefine - a Refine handed to one agent at once, docked into the window it is opened from ([RefineDock]: the window widens to
+## hold it, or the side panel holding the card does; its Refine button opens and folds it): what to change, in words (in a box as
+## tall as they are, [GrowingText]) - then the agent at work: a bar that keeps moving and the line it reports (what it is doing,
+## for how long, and how long since it last said anything) until what it makes lands or it is stopped. It stays open, its words
+## kept, for the next change. Who changes it is the note's role for the kind of thing ([constant ROLES], [NoteAgents]), chosen on
+## its Agents card and said on hover. A prop is refined in a conversation with its designer instead ([PropVersions]).
 ##
-## It refines a picture ([IllustrationPanel]'s Refine…), built with `PropRefine.new("picture", painter)`: its agent a painter, its
+## It refines a picture ([IllustrationPanel]'s Refine…), built with `PropRefine.new("picture")`: its agent the Painter, its
 ## words a picture's ([constant WORDS]), and what is made a new version of the picture; a table show's table
-## (`PropRefine.new("table")`, [TableRefine]), whose agent rewrites its top and cloths; and the Dex's "New prop…" asks for a
-## prop that is not yet (`PropRefine.new("new")`, [DexWindow]): what to make, and who designs it.
+## (`PropRefine.new("table")`, [TableRefine]), whose Designer rewrites its top and cloths; and the Dex's "New prop…" asks for a
+## prop that is not yet (`PropRefine.new("new")`, [DexWindow]): what to make, for the Designer to design.
 
 ## What to change, and who changes it (`{agent, model, effort}`).
 signal asked(direction: String, pick: Dictionary)
@@ -25,25 +24,23 @@ signal stopped
 const WORDS := {
 	"new": {"title": "New prop", "verb": "Design",
 		"say": "What to make. The agent designs it as a prop of parts and materials; it is kept in your library and set out here.",
-		"hint": "What it is, what it is made of, how large.", "who": "Who designs the prop.",
+		"hint": "What it is, what it is made of, how large.",
 		"go": "Have the agent design it. It is kept in your library and set out where this was opened from."},
 	"table": {"say": "What to change in the table: its top, what holds it up, the cloths on it. The agent changes only what you ask; the things on it stay where they are.",
-		"hint": "What is wrong with the table or its cloths, and how it should be instead.", "who": "Who refines the table.",
+		"hint": "What is wrong with the table or its cloths, and how it should be instead.",
 		"go": "Have the agent rewrite the table as you say. The table on the stage follows; the one before is kept a version back."},
 	"picture": {"say": "What to change. The painter changes only what you ask; the rest of the picture stays as it is.",
-		"hint": "What is wrong in the picture, and how it should be instead.", "who": "Who repaints the picture.",
+		"hint": "What is wrong in the picture, and how it should be instead.",
 		"go": "Have the painter make a new version from the one shown, changed as you say. It is shown at once; the one it was made from stays a version before it."},
 }
 
-## The kind of job the agent picked last is kept for between sessions ([method AgentPick.last_for]): a prop's or a table's
-## designer, a picture's painter.
-const PICKED := {"picture": "refine_picture", "table": "refine_prop", "new": "refine_prop"}
+## The note's role that does each kind ([constant NoteAgents.ROLES]): a picture's painter, a prop's or a table's designer.
+const ROLES := {"picture": "painter", "table": "designer", "new": "designer"}
 
 var _what := ""
 var _head: Label                  # what it refines, over the words
 
-var _text: TextEdit
-var _pick: AgentPick
+var _text: GrowingText
 var _bar: ProgressBar
 var _line: Label
 var _go: Button
@@ -51,9 +48,8 @@ var _stop: Button
 var _working := false
 
 
-## A window refining a [param what] (a key of [constant WORDS]: an unknown one is an error); a picture's agent starts as [param
-## start] (`{agent, model, effort}`, the painter the note uses) until one is picked here.
-func _init(what: String, start := {}) -> void:
+## A window refining a [param what] (a key of [constant WORDS]: an unknown one is an error).
+func _init(what: String) -> void:
 	_what = what
 	var words: Dictionary = WORDS[_what]
 	visible = false
@@ -71,21 +67,13 @@ func _init(what: String, start := {}) -> void:
 	col.add_child(_head)
 	var say := Controls.words(String(words["say"]))
 	col.add_child(say)
-	_text = TextEdit.new()
-	_text.custom_minimum_size = Vector2(0, 110)
-	_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	# (the box over the buttons at its foot, as tall as what is written in it: where every Refine is written in)
+	var above := Control.new()
+	above.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(above)
+	_text = GrowingText.new()
 	_text.placeholder_text = String(words["hint"])
 	col.add_child(_text)
-	var picture := _what == "picture"
-	_pick = AgentPick.painter(String(words["who"])) if picture else AgentPick.writer(String(words["who"]))
-	var was := AgentPick.last_for(String(PICKED[_what]))
-	if was.is_empty() and picture:
-		was = start
-	if not was.is_empty():
-		_pick.set_choice(String(was.get("agent", "")), String(was.get("model", "")), String(was.get("effort", "")))
-	_pick.changed.connect(_remember)
-	col.add_child(_pick)
 	_bar = ProgressBar.new()
 	_bar.indeterminate = true
 	_bar.show_percentage = false
@@ -121,7 +109,7 @@ func open_for(name: String, from: Node) -> void:
 	var called := String((WORDS[_what] as Dictionary).get("title", "Refine"))
 	_head.text = called if name.is_empty() else "%s - %s" % [called, name]
 	RefineDock.open(RefineDock.host_of(from), self)
-	_pick.mark_available()
+	_go.tooltip_text = "%s\n\n%s" % [String((WORDS[_what] as Dictionary)["go"]), NoteAgents.said(String(ROLES[_what]))]
 	_text.grab_focus()
 
 
@@ -156,13 +144,13 @@ func say(line: String) -> void:
 	_line.text = line
 
 
-## The words written, and the writer picked.
+## The words written, and who does it ([constant ROLES]).
 func direction() -> String:
 	return _text.text
 
 
 func pick() -> Dictionary:
-	return _pick.choice()
+	return NoteAgents.pick(String(ROLES[_what]))
 
 
 ## The words set (a test's, or a direction to start from).
@@ -176,9 +164,4 @@ func _ask() -> void:
 	if _text.text.strip_edges().is_empty():
 		say("Say what to %s first." % ("make" if _what == "new" else "change"))
 		return
-	_remember()
-	asked.emit(_text.text.strip_edges(), _pick.choice())
-
-
-func _remember() -> void:
-	AgentPick.keep_for(String(PICKED[_what]), _pick.choice())
+	asked.emit(_text.text.strip_edges(), pick())

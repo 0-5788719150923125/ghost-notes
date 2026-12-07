@@ -1,43 +1,36 @@
 extends VBoxContainer
 class_name SketchStep
 
-## SketchStep - the step that makes a note's sketches, for any format whose script describes drawings a pen makes: who draws them
-## ([AgentPick]) and the note's folder on its rows, and on the note's Pipeline card ([method steps], [MadeSteps]) a step a sketch
+## SketchStep - the step that makes a note's sketches, for any format whose script describes drawings a pen makes: the note's
+## folder on its rows (who draws them is the note's Writer, [NoteAgents]), and on the note's Pipeline card ([method steps],
+## [MadeSteps]) a step a sketch
 ## and one for their ink. Generate draws each sketch not drawn yet (or drawn from words since changed, or one the ink step could
 ## not read, told why) and lays them out once they are in; a sketch's ⟳ draws it again and lays them out after. Nothing runs on
 ## open. What is made is kept by [Sketches]; the Pipeline card's refresh is when what ended lands ([method made_tick]).
 ##
 ## Its format's rows make one ([method make]) with what only they know: the rules the drawer is told, which marks of the script
 ## are sketches (`sketches_of(body) -> [{key, prompt, said, parts}]`), what the ink step lays out for them (`items_of(body, svgs)
-## -> [{id, tex, mode}]`, `tex` a drawing's SVG) and the script as it stands (`body() -> String`). What they keep of it is in
-## their block ([method capture], [method apply]).
+## -> [{id, tex, mode}]`, `tex` a drawing's SVG) and the script as it stands (`body() -> String`). It keeps nothing in their
+## block ([method capture]).
 ##
 ## Test: tests/row/letter_rows_check.gd.
 
-## Its keys in the block of the rows it is on: who draws.
-const KNOBS := {"writer": "claude", "writer_model": "", "writer_effort": ""}
-
 ## What it says as it goes, for the rows to show.
 signal noted(text: String)
-## Who draws changed: the rows keep it in their block.
-signal changed
 
 ## What is drawn and laid out, kept beside the note.
 var sketches: Sketches = null
 ## The sketches the script describes now, as [member _sketches_of] lists them.
 var listed: Array = []
-var _knobs := KNOBS.duplicate(true)
 var _sketches_of: Callable
 var _items_of: Callable
 var _body: Callable
 var _title := ""
-var _syncing := false
 var _seen := ""                  # the script the list was made for
 var _asked := false              # Generate or a ⟳ asked: the ink is laid out once the drawings are in
 var _ink_tried := ""             # the drawings the ink step last failed on, not tried again unasked
 var _installing := ""            # what the ink step waits to be installed, "" for nothing
 var _section: MadeSteps = null
-var _writer: AgentPick
 
 
 ## A step for the note at [param note] ("" for a draft with no file): its drawer told by the rules [param told], its Pipeline
@@ -78,17 +71,11 @@ func _exit_tree() -> void:
 # --- the block ---------------------------------------------------------------------------------
 
 func capture() -> Dictionary:
-	return _knobs.duplicate(true)
+	return {}
 
 
-func apply(cfg: Dictionary) -> void:
-	_knobs = KNOBS.duplicate(true)
-	for k: Variant in KNOBS:
-		if cfg.has(k):
-			_knobs[k] = String(cfg[k])
-	if not TextGen.has(String(_knobs["writer"])):
-		_knobs["writer"] = "claude"
-	_show_knobs()
+func apply(_cfg: Dictionary) -> void:
+	pass
 
 
 ## Each drawing made for the sketches the script describes now, by its key: its SVG, where the ink step laid it out.
@@ -113,7 +100,7 @@ func _ids(body: String, all: Dictionary) -> Dictionary:
 # --- the sketches --------------------------------------------------------------------------------
 
 func _redo(sketch: Dictionary) -> void:
-	sketches.writer = _writer.choice()
+	sketches.writer = NoteAgents.pick("writer")
 	sketches.redo(sketch)
 	_asked = true
 	_ink_tried = ""
@@ -195,7 +182,7 @@ func step_redo(step: String) -> void:
 
 ## Generate's: a sketch drawn - again, told why, where the ink step could not read it - and the ink laid out once they are in.
 func step_make(step: String) -> void:
-	sketches.writer = _writer.choice()
+	sketches.writer = NoteAgents.pick("writer")
 	_asked = true
 	_ink_tried = ""
 	if step == "ink":
@@ -261,19 +248,6 @@ func _say(text: String) -> void:
 
 func _build() -> void:
 	add_theme_constant_override("separation", 8)
-	_writer = AgentPick.writer(("Who draws the sketches: each one's words, turned into a drawing the pen makes. Takes effect "
-		+ "at the next Generate or ⟳."),
-		"The model that draws. Default is the CLI's own choice per job.",
-		"How hard the drawer thinks before it draws - the CLI's own reasoning effort.")
-	_writer.changed.connect(func() -> void:
-		if _syncing:
-			return
-		var c := _writer.choice()
-		_knobs["writer"] = String(c["agent"])
-		_knobs["writer_model"] = String(c["model"])
-		_knobs["writer_effort"] = String(c["effort"])
-		changed.emit())
-	add_child(_writer)
 	var brow := HBoxContainer.new()
 	brow.add_theme_constant_override("separation", 6)
 	add_child(brow)
@@ -284,15 +258,6 @@ func _build() -> void:
 		DirAccess.make_dir_recursive_absolute(sketches.dir)
 		OS.shell_open(sketches.dir))
 	brow.add_child(folder)
-	_show_knobs()
-
-
-func _show_knobs() -> void:
-	if _writer == null:
-		return
-	_syncing = true
-	_writer.set_choice(String(_knobs["writer"]), String(_knobs["writer_model"]), String(_knobs["writer_effort"]))
-	_syncing = false
 
 
 ## The ink's row: laid out, being laid out, failed, laid out for other drawings, or waiting for them - or for what TeX runs on to

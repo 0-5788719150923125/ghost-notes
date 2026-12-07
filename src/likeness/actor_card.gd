@@ -30,7 +30,7 @@ const KEY := "actor"
 
 ## The block: the actor this note builds, who labels their footage, and the renderer that plays them
 ## ([constant ActorSteps.RENDERERS]).
-const KNOBS := {"id": "", "writer": "claude", "writer_model": "", "writer_effort": "", "renderer": "2d"}
+const KNOBS := {"id": "", "renderer": "2d"}
 signal noted(text: String)
 
 var _knobs := KNOBS.duplicate(true)
@@ -57,7 +57,6 @@ var _pics_wanted: Array = []
 var _pics_task := -1
 var _pics_loading: Array = []
 var _pics_found := {}
-var _writer: AgentPick
 var _advanced: VBoxContainer
 var _settings: SchemaForm      # the steps' settings ([constant ActorSteps.SETTINGS]), each shown where its renderer is in use
 var _renderer: OptionButton
@@ -132,11 +131,8 @@ func apply(cfg: Dictionary) -> void:
 	for k: Variant in KNOBS:
 		if cfg.has(k):
 			_knobs[k] = String(cfg[k])
-	if not TextGen.has(String(_knobs["writer"])):
-		_knobs["writer"] = "claude"
 	if not ActorSteps.RENDERERS.has(String(_knobs["renderer"])):
 		_knobs["renderer"] = "2d"
-	_show_writer()
 	if String(_knobs["id"]) != was or _actor == null:
 		_open(String(_knobs["id"]))
 	_show_renderer()
@@ -193,10 +189,9 @@ class Publish extends ReadingPublish:
 			return {"tags": []}
 		return {"tags": [], "description": ActorCard.disclosure(a.name(), card.renderer())}
 
-	# the note's tags are written by whoever labels their footage
+	# the note's tags are written by whoever labels their footage: the note's Writer
 	func writer() -> Dictionary:
-		return {"agent": String(card._knobs["writer"]), "model": String(card._knobs["writer_model"]),
-			"effort": String(card._knobs["writer_effort"])}
+		return NoteAgents.pick("writer")
 
 
 ## What they read: the note's own words and no title announced first (a reader announces a chapter; a person talking
@@ -591,17 +586,9 @@ func _fill_library() -> void:
 
 # --- who labels -----------------------------------------------------------------------------------
 
+## Who labels their footage: the note's Writer ([NoteAgents]), it must be one that sees pictures.
 func _writer_choice() -> Dictionary:
-	return {"agent": String(_knobs["writer"]), "model": String(_knobs["writer_model"]),
-		"effort": String(_knobs["writer_effort"])}
-
-
-func _show_writer() -> void:
-	if _writer == null:
-		return
-	_syncing = true
-	_writer.set_choice(String(_knobs["writer"]), String(_knobs["writer_model"]), String(_knobs["writer_effort"]))
-	_syncing = false
+	return NoteAgents.pick("writer")
 
 
 # --- the card itself -----------------------------------------------------------------------------
@@ -693,21 +680,6 @@ func _build() -> void:
 	_library.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_library.add_theme_font_size_override("font_size", 11)
 	_body.add_child(_library)
-
-	_writer = AgentPick.writer(("Who labels their footage: the audit of each set's look, and what in it cannot be used. "
-		+ "It is shown pictures, so it must be one that sees them. Takes effect at the next step it makes."),
-		"The model that labels. Default is the CLI's own choice per job.",
-		"How hard the labeler thinks - the CLI's own reasoning effort. Higher is slower and spends more quota.")
-	_writer.changed.connect(func() -> void:
-		if _syncing:
-			return
-		var c := _writer.choice()
-		_knobs["writer"] = String(c["agent"])
-		_knobs["writer_model"] = String(c["model"])
-		_knobs["writer_effort"] = String(c["effort"])
-		if _builder != null:
-			_builder.writer = _writer_choice())
-	_body.add_child(_writer)
 
 	var fold := Button.new()
 	fold.text = "Advanced ▸"

@@ -413,6 +413,11 @@ game_model:
       silhouette nobody else in the show has, shapes and proportions pushed to say who it is (its build, its posture, its one or two
       features a person would draw first), and only the detail that reads at a glance. Every picture of this character is drawn from
       this one, so it is clear and complete: its face, build, clothes and colors.
+  - when: has_model
+    say: >-
+      THE ATTACHED IMAGE is this character's sheet as its maker drew it: draw EXACTLY this character from it - the same face, build,
+      proportions, hair, clothes, colors and things it carries, in the same hand - as the one drawing above. Where the words and the
+      sheet differ, the sheet is right.
   - when: carried
     say: "WHAT IT CARRIES, worn on its body exactly where and on the side each says (its own left and right), never in a hand, so every picture of it keeps each thing there:\n{{carried}}"
   - >-

@@ -2,13 +2,14 @@ extends HandLayer
 class_name HeldPiece
 
 ## HeldPiece - the layer of a thing a hand brings out from beside the chair to show and work ([HandsPart]'s kind `held`: a set's
-## piece, on the set once a make plays it): brought from where it rests to where its row holds it in view (`show`, the set's
-## space, meters), held there swaying as a hand does, and taken back - shown turning slowly in the light ([method show]), swirled
-## in small circles ([method swirl]) or tapped by the other hand's nail ([method tap], [method tap_spot]: each tap rings it, heard
-## where it lands, and nudges it). WHAT IS IN IT SLOSHES: each liquid in it, level in its vessel however the hand turns it
-## ([PropLiquids]), and any other surface that sloshes (a part's `move` `slosh`, [Rides]) leans by how its vessel is pushed about
-## and by every tap - a damped ring at the liquid's first sloshing mode, worked out with the act's motion (`slosh`, [method
-## sloshed]) and told each frame ([method work_tick]). The laying is a worker's: pure on the act and the set's `geo`.
+## piece, on the set once a make plays it): brought from where it rests to where its row holds it in view (`show`, meters from the
+## microphone's capsule in the listener's axes: [HandsPart]), held there swaying as a hand does, and taken back - shown turning
+## slowly in the light ([method show]), swirled in small circles ([method swirl]) or tapped by the other hand's nail ([method
+## tap], [method tap_spot]: each tap rings it, heard where it lands, and nudges it). WHAT IS IN IT SLOSHES: each liquid in it,
+## level in its vessel however the hand turns it ([PropLiquids]), and any other surface that sloshes (a part's `move` `slosh`,
+## [Rides]) leans by how its vessel is pushed about and by every tap - a damped ring at the liquid's first sloshing mode, worked
+## out with the act's motion (`slosh`, [method sloshed]) and told each frame ([method work_tick]). The laying is a worker's: pure
+## on the act and the set's `geo`.
 ##
 ## Test: tests/studio/studio_script_check.gd.
 
@@ -19,6 +20,11 @@ const TURN := 0.45
 const TURN_SECS := 5.0
 const SWIRL := 0.02
 const NUDGE := 0.0015
+## A swirl's circle is wide enough that its push leans what is in it this far (radians: running up the wall, as a swirl does,
+## and as fully heard as a slosh is, [constant SLOSH_STEEP]) - a slow swirl a wider, lazier circle - up to the widest a hand
+## swirls a glass in (m).
+const SWIRL_TIP := 0.12
+const SWIRL_MOST := 0.045
 ## How much of its slosh each period of the liquid's first mode keeps (its damping ratio, [method PropLiquids.slosh]), and how
 ## hard a tap at 1 m/s sets it going (rad/s).
 const DAMP := 0.035
@@ -47,7 +53,7 @@ static func show(act: Dictionary, _verb: String, thing: String, secs: float, geo
 
 
 ## A thing brought out and swirled in small circles in the hand, at its pace ([method VerbLaws.stroke_opts]), so what is in it
-## swirls and sloshes.
+## swirls and sloshes: the slower the pace, the wider the circle, so what is in it still goes round ([constant SWIRL_TIP]).
 static func swirl(act: Dictionary, verb: String, thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var o := VerbLaws.stroke_opts(act, verb)
 	var hz0 := float(o["pace"])
@@ -55,6 +61,9 @@ static func swirl(act: Dictionary, verb: String, thing: String, secs: float, geo
 	var work := _work_of(act, secs)
 	var r := SWIRL * clampf(float(o["reach"]) / maxf(float((VerbLaws.VERBS[verb]["strokes"] as Dictionary)["reach"]), 1e-4),
 		0.4, 2.0)
+	# (the push a circle r wide gives at w rad/s is r w^2: wide enough at the pace's middle to lean the surface SWIRL_TIP)
+	var w := TAU * maxf((hz0 + hz1) * 0.5, 0.05)
+	r = clampf(maxf(r, PropLiquids.GRAVITY * SWIRL_TIP / (w * w)), r, maxf(r, SWIRL_MOST))
 	var pose := func(tt: float, w: float) -> Transform3D:
 		# (the turn's phase the sum of its pace so far: a pace that eases from one to the other never jumps round)
 		var k := clampf(tt / maxf(work, 0.01), 0.0, 1.0)

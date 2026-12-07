@@ -6,8 +6,6 @@ class_name PopupEngineer
 ## looks at the cover and every spread as the show sees them, and refines them in rounds. One at a time a note; it runs to its end
 ## whoever lets go of it, and what it made is kept at each change ([PopupDesign]).
 
-## Who designs: the text agent and its tier.
-const AGENT := "claude"
 ## What each note's engineer is doing, by the note's path: `{job, url, line, error}`.
 static var running := {}
 
@@ -30,7 +28,10 @@ static func start(note: String, tools: PopupTools) -> String:
 	var url := AgentTools.open(dir, tools)
 	if url.is_empty():
 		return "this session cannot serve an agent its tools"
-	var job := AgentJobs.submit({"kind": "text", "backend": AGENT, "tier": "best", "dir": dir, "label": "pop-up engineer",
+	# (the note's Designer, [NoteAgents])
+	var who := NoteAgents.pick("designer")
+	var job := AgentJobs.submit({"kind": "text", "backend": String(who["agent"]), "tier": "best", "dir": dir,
+		"label": "pop-up engineer", "model": String(who["model"]), "effort": String(who["effort"]),
 		"system": Rules.say("popup/engineer.system", vars), "prompt": Rules.say("popup/engineer.prompt", vars), "tools_url": url})
 	if job.is_empty():
 		AgentTools.close(url)

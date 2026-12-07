@@ -60,6 +60,7 @@ static func rewrite(path: String) -> String:
 	var kept := NoteHistory.record(dir, before)
 	if not kept.is_empty():
 		return "!what it was could not be kept in its history (%s)" % kept
+	var time := NoteStore.placed_at(path)
 	var err := FrontMatter.write_block(path, now)
 	if not err.is_empty():
 		return "!" + err
@@ -70,6 +71,7 @@ static func rewrite(path: String) -> String:
 		return "!it did not read back as written (%s); %s" % [String(back.error),
 			"it is as it was" if put.is_empty() else "put it back from its history (%s)" % put]
 	NoteHistory.record(dir, after)
+	NoteStore.rewritten(path, time)        # (rewritten by the tool, never worked on: it keeps its place in the notes list)
 	return "kept: %d lines of ghost: to %d" % [_lines(before), _lines(after)]
 
 

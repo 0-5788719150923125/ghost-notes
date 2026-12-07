@@ -3,8 +3,8 @@
 **Status.** A study under way: an original scene timed to a stretch of a TV cartoon over a tabletop game (HarmonQuest,
 season 1 episode 1, 8:06 to 8:53), to find what a cartoon at the table needs before Mistakes Were Made goes on. Our scene has
 its own characters, words and look; only the reference's timing, staging and cutting are studied. The measurements below are
-from its frames and subtitles. The direction proposed for Mistakes Were Made, not yet taken, is limited animation from a kit
-("Proposed", below).
+from its frames and subtitles. Mistakes Were Made is made in limited animation from a kit (below): its machinery is built, and
+the first test episode waits on the author's character sheets.
 
 Built: the **Reference** card (beats, characters, places, each with painted pictures); the **Animation** format, a voiced
 cartoon in the reading workspace (`AnimationPart`): the Reference card's characters as puppets (`KeyPuppet`, made on the
@@ -125,12 +125,11 @@ From the reference and editing practice:
 9. **Emotion, then story, then rhythm** decide a cut (Murch's order); a cut true to the moment hides a rough match.
 10. **Calm voices set a calm pace:** longer holds, fewer cuts, the dryness in the held look.
 
-## Proposed: limited animation from a kit
+## Limited animation from a kit
 
 The reference's own kind of animation, done with care: drawings held, faces that act on the beat, a camera that moves. What is
 drawn is painted once for each character before its first episode, seen whole by the author and kept; an episode paints
-nothing of its cast. Agents choose beats on the words, never frames; the code turns beats into time. Not yet taken: the
-author judges it.
+nothing of its cast. Agents choose beats on the words, never frames; the code turns beats into time.
 
 **Why this kind.** Motion made between two drawings reads as strings (a rigged drawing, a paper doll), and a figure in 3D reads
 as a model until each one is modeled with care; a held drawing does neither. In a talking close of the reference half the
@@ -152,32 +151,36 @@ asks for it, faces with nothing on them but a mouth and a blink, and closes enla
 Nothing else moves. An arm never swings through the air and a body never turns in view: a gesture is the next drawing, a turn
 a cut to another view.
 
-**The kit.** Every drawing of a character, painted from its turnaround, and nothing outside it shown:
+**The kit** (`data/figures/kit.json`, `PoseMaker.kit_of`). Every drawing of a character, painted from its model, and nothing
+outside it shown:
 
 | Part | What | Drawings |
 |---|---|---|
-| Bodies, three-quarter | standing as itself, its two resting habits, explaining, pointing, a shrug, a fist, a hand to the chin, startled, leaning in | 10 |
-| Bodies, other views | standing from the front, the back and the side; a walk's four drawings in profile; sitting | 8 |
-| Busts | head and shoulders painted at the size a close shows them: three-quarter and front, each upright and leaning in | 4 |
-| Faces | for each view a face is seen in: its mouths, its expressions (eyes and brows: at rest, pleased, grinning, annoyed, worried, surprised, smug, unimpressed) and its eyes (shut, aside, down) | stickers |
+| Bodies, three-quarter | standing as itself, at ease, hands on hips, clasped, a hand to the chin, explaining (one hand, both), pointing, a fist, a shrug, startled, leaning in, sitting, and its own resting habits (`CartoonMotion.doll_poses`) | 13 and its own |
+| Bodies, other views | standing from the front, the side and the back; a walk's four drawings in profile | 7 |
+| Closes | head to hips, painted as large as the painter's sheet: three-quarter at rest and explaining, the front at rest (`bust`, `bust_talk`, poses.json's `frame`) | 3 |
+| Faces | for each view a face is seen in, its mouths and its eyes shut; for each view a close is painted in, its expressions (`PoseBank.FACES`: pleased, grinning, annoyed, worried, surprised, smug, unimpressed, sad) and its looks (`PoseBank.LOOKS`: aside, down, up) | stickers |
 
-About fourteen sheets a character: the bodies three to a sheet, the busts two, the faces a row for each view (as the mouth
-sheets are painted). A body facing left is its right-facing drawing mirrored. A guest, someone an episode meets, has a small
-kit: a bust, three bodies, its mouths and three expressions. A body that is no person (Penny, a crow) has a short list of its
-own (perched, flying, a peck, its head cocked).
+About eighteen sheets a character: the bodies three to a sheet, each close alone, the heads, and the faces on each view's
+largest head (a close's where it has one), eight copies to a sheet (`PoseMaker.FACE_GRID`). A body facing left is its
+right-facing drawing mirrored. A pose wanted in a view the kit lacks shows the kit's standing drawing in that view. The game
+master and the art director's look stage a page only in the kit's poses; the bank is painted from the character's model, and
+the model from the turnaround its author painted on the Reference card where one names it (`TableEpisode.sheet_of`): a sheet
+drawn again makes its model stale, and a model drawn again begins a new bank.
 
-**The author sees every kit whole.** All of a character's drawings on one sheet beside its turnaround: the art director looks
-at each painting against its brief, and then the author, once. A drawing sent back is painted again, told what is wrong; a kit
+**The author sees every kit whole.** All of a character's drawings on one sheet (`kit.png` in its bank, written by rig.py
+`poses`: every cel, then each view's head with each sticker laid on it): the art director looks at each painting against its
+brief, and then the author, once. A drawing sent back is painted again, told what is wrong; a kit
 taken is kept and frozen, and a character drawn again begins a new kit, the last kept as a version. That one look per character
 is the only step a person takes, and it is where the show's quality is set.
 
-**Acting is written in beats on the words.** The writer, who knows what each line is for, writes an acting track with the talk:
-at a word, who takes which drawing, which face, and where they look; the held reaction after a punch line; a listener's business
-off to the side. Anchored to words, never to seconds, so a voice made again keeps its acting; the code times it as this study
-measured (the lips ahead of the sound, the eyes before the head, a cut off the voice, a settle after a turn). Only the kit can
-be named: an unknown name is an error, and a drawing wanted that is not in the kit is a wish set before the author.
-`CartoonMotion` keeps the mechanics (blinks, lips, attention, the springs), and its own choices stand only where nothing is
-written (`CartoonKeys.merged`). An author changes the acting by writing the same track.
+**Acting is written in beats on the words** (`Acting`, the table's `acting` step, rules/table/acting.yaml). The writer, who
+knows what each line is for, writes beats from the script: at a few words someone says, who takes which drawing of its kit,
+which face and where it looks, held a while or until its next beat. Anchored to words, never to seconds, so a voice made again
+keeps its acting; the code times each (the eyes first, then the pose, the face on the word). Only the kit can be named: an
+unknown name is sent back to the writer once, then left out and said. `CartoonMotion` keeps the mechanics (blinks, lips,
+attention, looking up before a slow answer) and stands wherever no beat is held (`Acting.over`). A close cut to one character
+shows its close drawing for the pose it holds (`PoseBank.close_of`).
 
 **The head apart.** Each body's head cut onto a layer of its own at the collar, as TV cutout animation does: the head tilts,
 nods and settles while the body holds, and turns toward someone by a swap to its head from another view. A character whose neck
@@ -186,27 +189,27 @@ shows where the cut would be keeps its head painted on. Tried on one character b
 **Two sets of mouths, where one clashes:** the mouths painted on the face at rest and again on a smiling face, each expression
 naming its set.
 
-**What it costs.** About sixty paintings for the four players and the crow, once, and the repaints the looks ask for; after
-that an episode paints its places, its guests and its inserts, never its cast. The banks already hold 8 to 19 drawings a
-character, each painted when a page first asked for it.
+**What it costs.** About eighteen sheets a character, once, and the repaints the looks ask for; after that an episode paints its
+places, its guests and its inserts, never its cast.
 
 **What it keeps.** The pose bank, its painter and cutter (`PoseMaker`, rig.py `poses`), `CelPuppet`, `Speech`, `Coverage` and the
-sticker book are its engine, for a table show's pages and the Animation format alike. It adds the busts, the face sheets, the
-acting track, the kit's sheet and the head apart. Paper dolls, the rigged drawing and the 3D figure stay as they are, with no new
+sticker book are its engine, for a table show's pages and the Animation format alike. Paper dolls, the rigged drawing and the 3D figure stay as they are, with no new
 work while the kit is tried; of them the 3D figure is the one whose motion costs nothing once a character is modeled, so it is
 the one to come back to.
 
 ## Next
 
-If the kit is taken, in this order, each judged before the next:
+In this order, each judged before the next:
 
-1. **One character's kit**, whoever is most on screen: its busts and face sheets painted, every drawing on the kit's sheet, the
-   author's look.
-2. **The head apart** on that character.
-3. **The acting track:** its shape, the writer's rules for it, the check that it names only the kit, merged over the
-   generators.
-4. **One scene of the pilot**, about thirty seconds, played with that kit and judged before any other kit is painted.
-5. **The other kits**, then the pilot.
+1. **The author's character sheets** on the Reference card, then a new test episode Generated: each model painted from its
+   sheet, each kit painted whole, the writer's acting. The author looks at each kit's sheet (`kit.png`) before the episode.
+2. **One scene of the pilot**, about thirty seconds, judged before the rest is made.
+3. **The head apart:** each body's head on a layer of its own at the collar, tilting and settling while the body holds; tried
+   on one character first.
+4. **Two sets of mouths**, where one clashes with an expression.
+5. **The kit in the Animation format:** its closes, faces and acting there as at the table.
+6. **The kit's sheet on the Pipeline card**, and a drawing sent back from it.
+7. **A small kit** for a guest, and one for a body that is no person (Penny, the crow).
 
 Later, and for the techniques kept as they are:
 
@@ -227,10 +230,11 @@ Later, and for the techniques kept as they are:
 
 ## Open
 
-- Whether to take the kit, and whether limited animation reads as finished on a phone, cut against the table's 3D.
+- Whether limited animation reads as finished on a phone, cut against the table's 3D.
 - The look is fixed by the kits: it is settled before the first is painted. A later change repaints every kit, or comes through
   a portal with a world of its own (the pilot already ends in one, into the alien world).
-- Whether the eight expressions are the right ones for a dry show, and whether the head apart shows its seam.
+- Whether the eight expressions and three looks are the right ones for a dry show, and whether the head apart shows its seam.
+- Whether the writer's beats are too few or too many, and whether a listener's reaction lands on the right word.
 - What a character holds: the guides carry only what is worn or stowed, and every hand is painted empty. A thing held (a
   staff, a lantern, a book open in a hand) wants a shape on the hand's bone and poses that hold it; which poses, and whether a
   held thing swaps for its stowed one between shots.

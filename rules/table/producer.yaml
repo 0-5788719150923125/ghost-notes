@@ -594,6 +594,7 @@ job:
   "image:pose:K": "Draw this pose again"
   "image:thing:K": "Draw this thing again"
   "page_look": "Look at the laid pages again, beginning from the pages restaged before"
+  "acting": "Write how the cast acts the night again"
   "diorama": "Model the land again"
   "minis": "Model the figures again"
   "acts": "Block the work again"

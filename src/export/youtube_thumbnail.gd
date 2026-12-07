@@ -54,9 +54,9 @@ var _painter_of: Callable
 var _match_by: Callable
 
 
-## [param wanted_by]: () -> bool, the card's Thumbnail being Painted; [param writer_by] and [param painter_by]: () ->
-## Dictionary, the card's picks, `{agent, model, effort}`; [param match_by]: () -> bool, its "Match the video's pictures"
-## (ticked when not handed).
+## [param wanted_by]: () -> bool, the card's Thumbnail being Painted; [param writer_by] and [param painter_by]: () -> Dictionary,
+## the note's Writer and Painter, `{agent, model, effort}`; [param match_by]: () -> bool, its "Match the video's pictures" (ticked
+## when not handed).
 func _init(wanted_by := Callable(), writer_by := Callable(), painter_by := Callable(), match_by := Callable()) -> void:
 	key = "youtube_thumbnail"
 	label = "Thumbnail"

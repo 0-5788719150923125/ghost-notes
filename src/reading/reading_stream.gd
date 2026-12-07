@@ -115,6 +115,7 @@ const PRIOR_SECONDS := 60.0
 ## fresh reading synthesized from there on. The media start in the state they would be in at that point
 ## (book_document()["start_words"]). This never seeks a stream; it ends one and starts another.
 var _start_chunk := 0
+var _start_t := 0.0                      # where on the bar it started, held ([method start_time])
 var _seek_k := -1                        # a seek waiting for the bar to settle
 
 # The window: what is asked of the host and what has come back
@@ -461,6 +462,7 @@ func speak_from(k: int) -> void:
 func _start_at(k: int) -> int:
 	k = clampi(k, 0, maxi(0, chunks.size() - 1))
 	_start_chunk = k
+	_start_t = _bar_t[k] if k > 0 and k < _bar_t.size() else 0.0
 	Director.part_way = k > 0
 	if k > 0:
 		_pending = PackedFloat32Array()
@@ -477,10 +479,16 @@ func start_index() -> int:
 	return ReadingPlan.start_index(chunks, _start_chunk)
 
 
-## How far into the reading it starts (seconds, the scrub bar's estimated scale) - 0 from the top: what a format
-## keeping the reading's own time (a clock on the table) is set to.
+## How far into the reading it starts (seconds, the scrub bar's estimated scale, as it stood when the reading started there) - 0
+## from the top: what a format keeping the reading's own time (a clock on the table, a head performed on the whole reading's
+## clock) is set to. Held for the reading: the bar's estimates move as its sentences join.
 func start_time() -> float:
-	return _bar_t[_start_chunk] if _start_chunk > 0 and _start_chunk < _bar_t.size() else 0.0
+	return _start_t if _start_chunk > 0 else 0.0
+
+
+## Where a reading started part way begins, as [method HeadMarks.plan] takes it: `{words, index, time}`; {} from the top.
+func _start_of() -> Dictionary:
+	return {"words": start_words(), "index": start_index(), "time": start_time()} if _start_chunk > 0 else {}
 
 
 ## The first words of the chunk a reading starts at, normalized ([method ReadingPlan.start_words]) -
@@ -1182,7 +1190,7 @@ func _pump_fx() -> void:
 	if not _head_body.is_empty():
 		if _join.words.size() != _head_words:
 			_head_words = _join.words.size()
-			_head_plan = HeadMarks.plan(_head_body, _join.words, _head_bank, {}, _head_feel)
+			_head_plan = HeadMarks.plan(_head_body, _join.words, _head_bank, {}, _head_feel, _start_of())
 		chain.place = HeadMarks.lane(_head_plan, _through, _through + n, panel._sr)
 		chain.ears_at = HeadMarks.mouths(_head_plan, _through, _through + n, panel._sr)
 	var piece := _pending.slice(_read, _read + n)

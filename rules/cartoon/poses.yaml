@@ -2,8 +2,9 @@
 # (next/animation_study.md): each pose the character drawn whole, apart on a flat magenta ground for the code to cut off. The
 # figure gives the pose, the place and the height; the body, its build and proportions, is the character's drawing's.
 #
-# The code gives: {{file}}, {{count}} the figures on the guide (one to three, side by side), {{many}} whether more than one, and
-# {{one}}, {{two}} or {{three}} which, for the sheet's shape. A sheet's first reference is the guide, the second the character's
+# The code gives: {{file}}, {{count}} the figures on the guide (one to three, side by side), {{many}} whether more than one,
+# {{one}}, {{two}} or {{three}} which, for the sheet's shape, and {{close}} whether its one figure is a close: its head to its
+# hips, cut off by the sheet's bottom edge (PoseMaker.BUST_CELL). A sheet's first reference is the guide, the second the character's
 # own drawing; every sheet after the first (`sheet_more`) and the heads have a third, the first sheet as painted.
 sheet:
   - include: cartoon/doll.start
@@ -15,6 +16,12 @@ sheet:
       hand, outlines and colors as its drawing, standing where the figure stands, its feet on the figure's feet and its head where
       the figure's head is, turned the same way, and SEEN FROM WHERE THE FIGURE IS SEEN: from the front, the side, behind, below
       or above, the character turned and foreshortened exactly as the figure is, its face hidden where the figure's is.
+  - when: close
+    say: >-
+      THIS IS A CLOSE: the figure fills the picture from the top of its head to its hips, and the picture's bottom edge cuts it off
+      there. Paint the character exactly as large, cut off by the bottom edge at the same place, its head at the top where the
+      figure's is: this drawing is shown filling the screen, so its face, hair and clothes are drawn with all the care and detail a
+      close-up of this character deserves, in the same hand and colors as its drawing.
   - >-
       THE POSE IS THE FIGURE'S, LIMB BY LIMB: the head turned and tilted as the figure's; each arm where the figure's is - in front
       of the body where it is in front, behind it where it goes behind, crossed where it crosses; each hand shaped as the figure's
@@ -145,6 +152,42 @@ sent_back:
   - each: sent_back
     say: "  - {{it}}"
   - "Paint it again with every one of these put right, and everything else as asked."
+
+# A CLOSE'S FACES (PoseMaker._lay_view, PoseBank.FACES, PoseBank.LOOKS): one view's head as painted on its close, repeated
+# {{across}} across and {{down}} down, the first copy as it is and each other changed in one way. {{count}} copies, {{view}} the
+# view, {{columns}} what each is painted with, in order across each row and then down, each said by its column's own rule below
+# (`mouth_<key>`, `face_<key>`, `look_<key>`).
+faces:
+  - include: cartoon/doll.start
+  - >-
+      The first attached picture is a sheet of ONE CHARACTER'S HEAD, {{view}}: the same head repeated {{count}} times, {{across}} to
+      a row, all the copies the same drawing. The second is the character as its maker drew it; the third is the character painted
+      over plain figures, its colors and hand. PAINT THE SHEET AGAIN, EVERY COPY EXACTLY WHERE AND AS BIG AS IT IS - the same head,
+      hair, everything above or round the head, outline, tilt, size, place and colors, line for line - changing in each ONLY WHAT
+      ITS NUMBER SAYS, counting across each row from the top left, then down:
+  - each: columns
+    say: "{{n}}. {{says}}"
+  - >-
+      Each change is this character's own face doing it, seen from the way the head is turned, in the same hand and line as the
+      rest of the face, clear at a glance in a cartoon - an animator's model sheet for this character, played straight, never
+      pulled into a grimace. NOTHING ELSE CHANGES from copy to copy: the head does not turn, tilt, move or grow, so one laid over
+      another differs only in what its number says.
+  - include: cartoon/doll.ground
+  - "FORMAT: LANDSCAPE 3:2 (1536x1024). No text, no numbers, no lettering, no border, no watermark, no signature."
+
+# What each expression and look of a close's face sheet is painted with (PoseBank.FACES, PoseBank.LOOKS): the eyes open and looking
+# where the pose painted them unless it says, the mouth at rest unless it says.
+face_pleased: "PLEASED: a small closed-mouth smile, the eyes a little softened - content, agreeing, a little proud."
+face_grin: "GRINNING: a wide grin showing the teeth, the cheeks pushed up and the eyes narrowed by it - delighted, mischievous."
+face_annoyed: "ANNOYED: the brows pulled down and together, the mouth pressed into a flat line - irritated, impatient."
+face_worried: "WORRIED: the brows raised in the middle, the mouth tight and turned down a little - anxious, unsure."
+face_surprised: "SURPRISED: the brows high, the eyes wide open, the mouth dropped a little open - startled, caught out."
+face_smug: "SMUG: one corner of the mouth raised, the eyelids half lowered - pleased with itself, knowing better."
+face_unimpressed: "UNIMPRESSED: the eyelids lowered flat across the eyes, the brows level, the mouth flat - deadpan, unmoved."
+face_sad: "SAD: the brows raised in the middle, the eyelids heavy, the corners of the mouth turned down - let down, sorry."
+look_aside: "LOOKING ASIDE: the face at rest, only the eyes turned away from where they looked, toward the viewer's side."
+look_down: "LOOKING DOWN: the face at rest, only the eyes lowered, looking down at something low in front of it."
+look_up: "LOOKING UP: the face at rest, only the eyes raised, looking up and away as if thinking."
 
 # What each column of the mouths sheet is painted with (PoseBank.MOUTHS, and the eyes).
 mouth_rest: "exactly as it is: the mouth at rest, the eyes open."

@@ -15,7 +15,8 @@ extends Node
 ##   never says opens on its family's line, said with it (plain, without); a curve drawn there is the note's version at once and
 ##   reaches the words the script says it on (and no others); a run of hand moves is one version; an act's pitch drawn there rides
 ##   to its word; As said asks the host with the delivery on the words, Plain without; each a toggle as Test is, pressed again to
-##   stop;
+##   stop; its axes are tiles of a grid, three or more across at its width, each saying its value, one the voice's own dimmed
+##   (the control);
 ## - a designer's version is a version of its own, and picking the first again says it so; Keep puts it in the library (moved
 ##   aside) and the note follows the library; As it comes says it as kept; removed from the Dex, as the bank says it;
 ## - a new delivery from the Dex is the note's own, renamed and said what it is in its Lab, and an agent is told it;
@@ -25,6 +26,26 @@ extends Node
 ##
 ## Read-only: the library, the versions and the conversations are moved to the test's own folder. The panel is built by hand (its
 ## `_ready` starts the python voice host) and its column moved into the tree.
+
+## An episode up now, as a table show hands one: its folder and its words.
+class Feed extends EpisodeFeed:
+	var at := "ep1"
+	var said := ""
+
+	func folder() -> String:
+		return at
+
+	func words() -> String:
+		return said
+
+
+## What a table show's panel says goes out: the episode up now.
+class Shown extends ReadingPublish:
+	var episode: Feed
+
+	func feed() -> EpisodeFeed:
+		return episode
+
 
 class Host extends VoiceHost:
 	var asked: Array = []
@@ -191,6 +212,17 @@ func _run() -> void:
 	rate.points = [[0.0, 1.2]]
 	lab._edited()
 	_ok(KeptVersions.versions(dir).size() == 1, "a run of hand moves is not one version")
+	# the axes tiled: more than one across at the Lab's width, a set one saying its value and bright, one the voice's own dimmed
+	lab._show_axes()
+	lab._grid.size = Vector2(DeliveryLab.WIDE - 40, lab._grid.size.y)
+	lab._fit_grid()
+	var unset: String = DeliveryBank.AXES.keys().filter(func(k: Variant) -> bool:
+		return (lab._axes[k] as CurveEdit).points.is_empty())[0]
+	_ok(lab._grid.columns >= 3 and (lab._values["rate"] as Label).text == "1.20x"
+		and (lab._tiles["rate"] as Control).modulate.a > 0.9 and (lab._values[unset] as Label).text == "voice's own"
+		and (lab._tiles[unset] as Control).modulate.a < 0.9,
+		"the axes are not tiled with their values (%d across, rate %s, %s %s)" % [lab._grid.columns,
+			(lab._values["rate"] as Label).text, unset, (lab._values[unset] as Label).text])
 	# an act's pitch, drawn in the Lab
 	for c in lab._acts_box.get_children():
 		if String(c.get_meta("act")) == "drawn":
@@ -278,6 +310,8 @@ func _run() -> void:
 	_ok(cast._gpu.tooltip_text.ends_with("on the graphics card.") and not cast._gpu.tooltip_text.contains("no CUDA here"),
 		"GPU does not say the voices are made on the card")
 
+	await _padlocks(sec, cast)
+
 	Files.remove_tree(HOME)
 	# the Labs are windows: closed and freed before the tree goes
 	for l: Variant in sec._labs.values():
@@ -289,3 +323,39 @@ func _run() -> void:
 	Library.root = Library.ROOT
 	print("delivery_lab_check: ", "ALL OK" if _fails.is_empty() else "%d FAILED" % _fails.size())
 	get_tree().quit(1 if not _fails.is_empty() else 0)
+
+
+## In a show that makes episodes: each delivery a padlock, locked as made; the writer told the locked ones as the speaker's own
+## and the unlocked as its to say or leave; an episode's script written without an unlocked one takes it off the list, a locked
+## one stays (the control), and another episode shown takes nothing off.
+func _padlocks(sec: DeliverySection, cast: ReadingCast) -> void:
+	_ok(not (_rows()["drawn"] as Dictionary).has("locked"), "a note that makes no episodes has padlocks (control)")
+	var was_publish := _ed.publish
+	var shown := Shown.new()
+	shown.episode = Feed.new()
+	_ed.publish = shown
+	var rows := _rows()
+	var drawn: Dictionary = rows["drawn"]
+	var held: Dictionary = rows["held"]
+	var giddy: Dictionary = rows["giddy2"]
+	_ok(drawn.get("locked") == true and held.get("locked") == true and not giddy.has("locked"),
+		"in a show of episodes a delivery is not locked as made, or the script's own has a padlock")
+	sec.set_locked("held", false)
+	var told := _ed.delivery_told()
+	var held_now: Dictionary = _rows()["held"]
+	_ok(held_now.get("locked") == false and told.contains("own ways of speaking") and told.contains("drawn")
+		and told.contains("Yours to say or leave: held"),
+		"the writer is not told the speaker's own and its own to say or leave: %s" % told.get_slice("\n", told.count("\n")))
+	# another episode shown: nothing taken off; then its script written without them: the unlocked one comes off
+	shown.episode.at = "ep2"
+	shown.episode.said = "Some words."
+	sec._swept()
+	_ok(cast.deliveries.has("held"), "another episode shown takes an unlocked delivery off the list")
+	_ed._text.text = "Nothing said their way here."
+	shown.episode.said = "Nothing said their way here."
+	sec._swept()
+	_ok(not cast.deliveries.has("held") and cast.deliveries.has("drawn"),
+		"a script written without an unlocked delivery leaves it on the list, or takes a locked one off (control): %s"
+			% str(cast.deliveries.keys()))
+	_ed._text.text = SCRIPT
+	_ed.publish = was_publish

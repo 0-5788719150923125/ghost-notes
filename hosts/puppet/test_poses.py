@@ -25,6 +25,12 @@ eyes shut):
   8. A BIG HEAD IS LOOKED FOR SMALL FIRST AND FOUND WHERE LOOKING EVERYWHERE FINDS IT: a head 240 px across moved (13, -9) from
      where it is looked for is found there by the search over shrunk copies, as by the search over every place at full size
      (CONTROL: moved past the reach, it is not found there).
+  9. A VIEW'S FACE OVER TWO SHEETS IS ONE ROW: a second face sheet, its heads smaller and elsewhere on it, gives that view's
+     expression (`face_<key>`) and look (`look_<key>`) stickers, and the look's eyes lie on the cel's own eyes, raised
+     (CONTROL: its guide saying its heads are 20 px from where they were painted, the look lands elsewhere or nowhere). The
+     view's head is its largest sheet's: the second's, painted half again as big (CONTROL: the first's, the second smaller).
+ 10. THE KIT IS SEEN WHOLE: kit.png beside bank.json holds a row of the cels and, below it, each view's head with each sticker
+     laid on it (CONTROL: with no face sheet, the row of cels alone).
 """
 import json
 import math
@@ -61,6 +67,8 @@ def head(d, cx, cy, r, mouth, eyes="open", painted=True):
     for ex in (cx - r * 0.38, cx + r * 0.38):
         if eyes == "open":
             d.ellipse((ex - r * 0.1, cy - r * 0.05, ex + r * 0.1, cy + r * 0.15), fill=INK)
+        elif eyes == "up":
+            d.ellipse((ex - r * 0.1, cy - r * 0.22, ex + r * 0.1, cy - r * 0.02), fill=INK)
         else:
             d.line((ex - r * 0.14, cy + r * 0.05, ex + r * 0.14, cy + r * 0.05), fill=INK, width=max(2, r // 15))
     if mouth is None:
@@ -250,6 +258,77 @@ def main():
             hx, hy = bank3["cels"]["p0"]["head"]["at"]
             off3 = math.dist(at3, (hx, hy + CEL_MOUTH * r))
             check(off3 < 2.0, "the wide mouth lies on the cel's own mouth (%.2f px off)" % off3)
+
+        # 9. A VIEW'S FACE OVER TWO SHEETS IS ONE ROW
+        def two_sheets(t9, misplace, big=0.75, cut=True):
+            layout9 = json.loads((t3 / "guides.json").read_text())
+            r9 = int(r * big)
+            cols9 = [("rest", "open"), ("face_unimpressed", "shut"), ("look_up", "up")]
+            g9 = Image.new("RGB", (220 * len(cols9), 300), MAGENTA)
+            p9 = Image.new("RGB", g9.size, MAGENTA)
+            a9, b9 = ImageDraw.Draw(g9), ImageDraw.Draw(p9)
+            cells9 = []
+            for i, (shape, eyes) in enumerate(cols9):
+                cx, cy = 220 * i + 120, 160
+                head(a9, cx, cy, r9, (CEL_MOUTH, "closed"))
+                head(b9, cx, cy, r9, (CEL_MOUTH, "closed"), eyes=eyes)
+                cells9.append({"view": "three_quarter", "shape": shape, "rect": [220 * i, 0, 220, 300],
+                               "head": {"at": [cx + misplace, cy], "up": [0, -1], "size": 2.0 * r9}})
+            g9.save(t9 / "guide_mouths_1.png")
+            p9.save(t9 / "sheet_mouths_1.png")
+            layout9["mouths"].append({"key": "mouths_1", "guide": str(t9 / "guide_mouths_1.png"),
+                                      "painted": str(t9 / "sheet_mouths_1.png"), "first_view": "three_quarter", "cells": cells9})
+            (t9 / "guides.json").write_text(json.dumps(layout9))
+            if not cut:
+                return rig._mouth_rows(layout9, t9 / "poses")
+            rig.poses({"dir": str(t9 / "poses"), "layout": str(t9 / "guides.json")})
+            return json.loads((t9 / "poses" / "bank.json").read_text())
+
+        def look_off(bank9, folder):
+            laid9 = bank9["cels"]["p0"]["face"].get("stickers", {})
+            if "three_quarter/look_up" not in laid9:
+                return None
+            sp9 = np.asarray(Image.open(folder / bank9["face"]["stickers"]["three_quarter/look_up"]["image"]).convert("RGBA"))
+            mx, my = mouth_middle(sp9)
+            ox, oy, xx, xy, yx, yy = laid9["three_quarter/look_up"]
+            hx, hy = bank9["cels"]["p0"]["head"]["at"]
+            return math.dist((ox + xx * mx + yx * my, oy + xy * mx + yy * my), (hx, hy - 0.12 * r))
+
+        t9 = t / "faces"
+        t9.mkdir()
+        bank9 = two_sheets(t9, 0)
+        st9 = bank9["face"]["stickers"]
+        check({"three_quarter/face_unimpressed", "three_quarter/look_up", "three_quarter/mouth_wide"} <= set(st9),
+              "the second sheet's expression and look are the view's stickers beside its mouths: %s"
+              % sorted(n for n in st9 if n.startswith("three_quarter/")))
+        off9 = look_off(bank9, t9 / "poses")
+        check(off9 is not None and off9 < 2.5, "the look's eyes lie on the cel's own eyes, raised (%s px off)"
+              % (None if off9 is None else round(off9, 2)))
+        t9b = t / "faces_misplaced"
+        t9b.mkdir()
+        off9b = look_off(two_sheets(t9b, 20), t9b / "poses")
+        check(off9b is None or off9b > 5.0, "CONTROL: its guide 20 px off, the look lands %s"
+              % ("nowhere" if off9b is None else "%.2f px off" % off9b))
+        sizes9 = {}
+        for big in (1.5, 0.75):
+            t9c = t / ("faces_%s" % big)
+            t9c.mkdir()
+            (t9c / "poses").mkdir()
+            sizes9[big] = two_sheets(t9c, 0, big, False)["three_quarter"]["size"]
+        first9 = float(json.loads((t3 / "guides.json").read_text())["mouths"][0]["cells"][0]["head"]["size"])
+        check(sizes9[1.5] == 2.0 * int(r * 1.5), "the view's head is its largest sheet's (%s)" % sizes9[1.5])
+        check(sizes9[0.75] == first9, "CONTROL: the first's, the second smaller (%s, the first's %s)" % (sizes9[0.75], first9))
+
+        # 10. THE KIT IS SEEN WHOLE
+        kit9 = t9 / "poses" / rig.KIT_SHEET
+        kit1 = out / rig.KIT_SHEET
+        faces9 = sum(1 for n in st9 if n.startswith("three_quarter/")) + 1
+        rows9 = -(-faces9 // rig.KIT_ACROSS)
+        check(kit9.exists() and Image.open(kit9).height == rig.KIT_CEL[1] + rig.KIT_LABEL + rows9 * (rig.KIT_HEAD + rig.KIT_LABEL),
+              "its kit sheet is the row of cels and %d rows of its view's %d faces (%s)"
+              % (rows9, faces9, Image.open(kit9).size if kit9.exists() else "none"))
+        check(kit1.exists() and Image.open(kit1).height == rig.KIT_CEL[1] + rig.KIT_LABEL,
+              "CONTROL: with no face sheet, the row of cels alone (%s)" % str(Image.open(kit1).size if kit1.exists() else "none"))
 
         # 8. A BIG HEAD IS LOOKED FOR SMALL FIRST AND FOUND WHERE LOOKING EVERYWHERE FINDS IT
         r8, pad = 120, 4

@@ -18,6 +18,12 @@ extends SceneTree
 ##   first two's mouths, never the back's (control: none once a mouth sheet has those views); its mouth sheet is a row each,
 ##   that view's head as cut repeated across [constant PoseMaker.MOUTH_COLUMNS], each copy's head inside its own place on a
 ##   sheet the painter's size.
+## - A CLOSE HAS ITS FACES: once a close is cut three-quarter, that view lacks every expression and look, never the mouths it has,
+##   and no other view lacks them (control: before, it lacked nothing); they are laid on the close's own head, larger than a
+##   body's, [constant PoseMaker.FACE_GRID] to a sheet, the head as it is first on each, every copy inside its place on a sheet
+##   the painter's size.
+## - A CLOSE IS PAINTED ALONE: a kit's closes each on a sheet of their own, after its bodies three to a sheet (control: its
+##   bodies alone, no sheet of one).
 ## - EVERY SHEET IS LOOKED AT BEFORE IT IS USED ([member PoseMaker.looker]): one sent back is kept beside it, never used, and
 ##   painted again told every fault; one sent back [constant PoseMaker.REPAINTS] times stands (control: one kept is used as it is;
 ##   a look with no verdict stops the making).
@@ -131,6 +137,61 @@ func _initialize() -> void:
 	lw.store_string(JSON.stringify({"mouths": [entry]}))
 	lw.close()
 	_check(PoseMaker.mouths_lack(faces).is_empty(), "control: none lacked once a mouth sheet has those views")
+
+	# A CLOSE HAS ITS FACES
+	var bust := Image.create_empty(120, 180, false, Image.FORMAT_RGBA8)
+	bust.fill_rect(Rect2i(30, 10, 60, 60), Color(0.9, 0.8, 0.7))
+	bust.fill_rect(Rect2i(20, 70, 80, 110), Color(0.3, 0.3, 0.6))
+	bust.save_png(faces.path_join("cels/bust.png"))
+	cels["bust"] = {"image": "cels/bust.png", "ground": [60, 180], "head": {"at": [60, 40], "up": [0, -1], "size": 66},
+		"frame": "waist"}
+	fw = FileAccess.open(faces.path_join(PoseBank.FILE), FileAccess.WRITE)
+	fw.store_string(JSON.stringify({"tall": 180, "cels": cels}))
+	fw.close()
+	var face_lack := PoseMaker.faces_lack(faces)
+	var wants := PackedStringArray()
+	for k: String in PoseBank.FACES:
+		if k != "rest":
+			wants.append("face_" + k)
+	for k: String in PoseBank.LOOKS:
+		wants.append("look_" + k)
+	_check(face_lack.keys() == ["three_quarter"] and face_lack["three_quarter"] == wants,
+		"a close cut three-quarter lacks its expressions and looks there, never its mouths or another view's: %s"
+			% str(face_lack))
+	var fbox := {}
+	PoseMaker._lay_faces(fbox, faces, face_lack, 1)
+	var sheets: Array = fbox.get("entries", [])
+	var per := PoseMaker.FACE_GRID.x * PoseMaker.FACE_GRID.y
+	var grid_ok := sheets.size() == ceili(float(wants.size()) / (per - 1))
+	var shapes := PackedStringArray()
+	for e: Variant in sheets:
+		var cs: Array = (e as Dictionary).get("cells", [])
+		var g := Image.load_from_file(String((e as Dictionary)["guide"]))
+		grid_ok = grid_ok and g != null and g.get_size() == PoseMaker.FACE_SHEET and cs.size() <= per \
+			and String((cs[0] as Dictionary)["shape"]) == "rest"
+		for c: Variant in cs:
+			var r: Array = (c as Dictionary)["rect"]
+			var hd: Dictionary = (c as Dictionary)["head"]
+			grid_ok = grid_ok and Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])).has_point(
+				Vector2(float((hd["at"] as Array)[0]), float((hd["at"] as Array)[1])))
+			if String((c as Dictionary)["shape"]) != "rest":
+				shapes.append(String((c as Dictionary)["shape"]))
+	_check(grid_ok and shapes == wants, "laid %d to a sheet, the head at rest first on each, every copy inside its place: %s %s"
+		% [per, str(shapes), String(fbox.get("error", ""))])
+	var body_head := float(((entry["cells"] as Array)[0] as Dictionary)["head"]["size"])
+	var close_head := float((((sheets[0] as Dictionary)["cells"] as Array)[0] as Dictionary)["head"]["size"]) \
+		if not sheets.is_empty() \
+		else 0.0
+	_check(close_head > body_head, "on the close's own head, larger than a body's (%.0f against %.0f)" % [close_head, body_head])
+
+	# A CLOSE IS PAINTED ALONE
+	var kit := _maker(dir.path_join("Ed").path_join(PoseMaker.DIR), front, ["point", "shrug", "bust", "hips", "bust_talk"])
+	kit.start()
+	_check(kit._new == [["stand", "point", "shrug"], ["hips"], ["bust"], ["bust_talk"]],
+		"its closes each on a sheet of their own, after its bodies three to a sheet: %s" % str(kit._new))
+	var bodies := _maker(dir.path_join("Fy").path_join(PoseMaker.DIR), front, ["point", "shrug", "hips"])
+	bodies.start()
+	_check(bodies._new == [["stand", "point", "shrug"], ["hips"]], "control: its bodies alone: %s" % str(bodies._new))
 
 	# EVERY SHEET IS LOOKED AT BEFORE IT IS USED
 	var looked := dir.path_join("looked")

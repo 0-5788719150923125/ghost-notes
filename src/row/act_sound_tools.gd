@@ -1,17 +1,17 @@
 extends AgentToolset
 class_name ActSoundTools
 
-## ActSoundTools - what an act's Refine hears its sound by, beside the text's own tools ([TextTools]: the act's words, knobs and
-## all, [ActTune]): LISTEN - the act made again from its words as they stand, its first [constant WINDOWS] windows made by the
-## music host ([ContactSounds]) and told back as numbers, the whole act's and each layer's (contact.py's `heard`, written beside
-## each window). A sound is heard, never guessed: the writer listens before and after a change. What it reads of the tool is
-## rules/sound/act_listen.yaml's.
+## ActSoundTools - what the Refine of one of a show's sounds hears it by, beside the text's own tools ([TextTools]: its knobs,
+## [SoundClasses], [ActTune]): LISTEN - the acts that call it made again with its knobs as they stand, the first [constant
+## WINDOWS] windows of its calls made by the music host ([ContactSounds]) and told back as numbers, the whole sound's and each
+## layer's (contact.py's `heard`, written beside each window). A sound is heard, never guessed: the writer listens before and
+## after a change. What it reads of the tool is rules/sound/act_listen.yaml's.
 
 const RULES := "sound/act_listen"
 const TOOLS := {
 	"listen": {"writes": "nothing", "by": "_listen"},
 }
-## How many of the act's windows are heard (each [constant ContactSounds.WINDOW] s), how long a listen waits for them (s), and
+## How many of its calls' windows are heard (each [constant ContactSounds.WINDOW] s), how long a listen waits for them (s), and
 ## how often it looks (s).
 const WINDOWS := 2
 const WAIT := 240.0
@@ -19,7 +19,7 @@ const STEP := 0.25
 
 ## The text's own tools: read, edit, write.
 var text: TextTools
-## The act's sound as it stands: `func(windows: int) -> Dictionary` ([method WorldRows.act_heard]).
+## The sound as it stands: `func(windows: int) -> Dictionary` ([method WorldRows.sound_heard]).
 var heard_now: Callable
 
 
@@ -48,8 +48,8 @@ func _listen() -> Dictionary:
 	return {"error": reply("slow")}
 
 
-## What act heard [param st] (`{heard: [each window's heard], windows: seconds in all}`) sounds like, in the rules' words: the
-## whole act's loudness and each layer's, its windows taken together (their power averaged, the loudest the loudest).
+## What sound heard [param st] (`{heard: [each window's heard], windows: seconds in all}`) sounds like, in the rules' words: the
+## whole sound's loudness and each layer's, its windows taken together (their power averaged, the loudest the loudest).
 func heard_text(st: Dictionary) -> String:
 	var secs := 0.0
 	var power := 0.0

@@ -47,6 +47,42 @@ func set_level(_key: String, _db: float, _muffle: float) -> void:
 	pass
 
 
+## Whether the next episode keeps sound [param key]: null where the show keeps no list of its own per episode, else whether it is
+## locked ([member Entry.locked]).
+func locked_of(_key: String) -> Variant:
+	return null
+
+
+## Sound [param key] locked ([param on]) or unlocked for the next episode. "" done, else why not.
+func set_locked(_key: String, _on: bool) -> String:
+	return "the show keeps no sounds of its own per episode"
+
+
+## What sound [param key]'s padlock says on hover.
+func lock_tip(_key: String) -> String:
+	return ""
+
+
+## Why sound [param key] cannot be taken off, said on its grayed × ("" where it can: [method remove]).
+func remove_off(_key: String) -> String:
+	return "Made by the show, and kept. To make it again, use its row on the Pipeline card."
+
+
+## Sound [param key] taken off. "" done, else why not.
+func remove(_key: String) -> String:
+	return "the show makes it"
+
+
+## What sound [param key]'s × says on hover, where it can be taken off.
+func remove_tip(_key: String) -> String:
+	return ""
+
+
+## The Dex's shelves a sound is brought back from ([KeptShelf], each handing the one picked to the show): [] where none is.
+func dex() -> Array:
+	return []
+
+
 ## What its sounds are called on the card.
 func heading() -> String:
 	return "Made by the show"

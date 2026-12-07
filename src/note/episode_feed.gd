@@ -113,10 +113,16 @@ func paints() -> bool:
 	return false
 
 
-## Who writes for the episode, `{agent, model, effort}`: the maker's own writer, so a step's words are written by
+## Who writes for the episode, `{agent, model, effort}`: the note's Writer ([NoteAgents]), so a step's words are written by
 ## whoever the show's are.
 func writer() -> Dictionary:
-	return {"agent": "claude", "model": "", "effort": ""}
+	return NoteAgents.pick("writer")
+
+
+## Who paints for the episode, `{agent, model, effort}`: the note's Painter ([NoteAgents]), so the episode's pictures (its
+## references') are painted by whoever paints the show's.
+func painter() -> Dictionary:
+	return NoteAgents.pick("painter")
 
 
 ## The words' fingerprint, "" while there are none. A step keeps the fingerprint of the words it was

@@ -23,6 +23,10 @@ func _init() -> void:
 	var raw := FileAccess.get_file_as_string(spec_path)
 	var block: Dictionary = FrontMatter.read_block(raw)["data"]
 	var knobs: Dictionary = block.get("table", {}) if block.get("table") is Dictionary else {}
+	# who writes and paints: the note's Agents ([NoteAgents]), from what it keeps or kept before
+	NoteAgents.take(NoteAgents.adopted(block).get(NoteAgents.KEY))
+	var writer := NoteAgents.pick("writer")
+	var painter := NoteAgents.pick("painter")
 	var title := FrontMatter.field_of(raw, "title")
 	var show := String(knobs.get("show", ""))
 	if show.is_empty():
@@ -44,9 +48,9 @@ func _init() -> void:
 	var body := Manuscript.strip_frontmatter(raw)
 	var prod := TableProducer.new(ep,
 		{"title": title, "brief": CardDeck.strip(body), "deck": CardDeck.of(body), "chooses": CardDeck.chooses(body),
-		"draw": knobs.get("draw", [3, 6]), "writer": String(knobs.get("writer", "claude")),
-		"writer_model": String(knobs.get("writer_model", "")), "painter": String(knobs.get("painter", "codex")),
-		"painter_model": String(knobs.get("painter_model", ""))})
+		"draw": knobs.get("draw", [3, 6]), "writer": String(writer["agent"]), "writer_model": String(writer["model"]),
+		"writer_effort": String(writer["effort"]), "painter": String(painter["agent"]), "painter_model": String(painter["model"]),
+		"painter_effort": String(painter["effort"])})
 	print("episode_probe: %s #%d -> %s" % [show, seed, ep.dir])
 	var seen := {}
 	var t0 := Time.get_ticks_msec()

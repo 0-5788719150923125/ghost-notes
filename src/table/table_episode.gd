@@ -206,6 +206,9 @@ func file_of(step: String) -> String:
 				# a character's poses as its bank holds them for this episode ([PoseMaker]): where, and which
 		"poses":
 			return dir.path_join("poses_%s.json" % parts[1])
+		"acting":
+			# how the cast acts the night, in beats on its words ([Acting])
+			return dir.path_join("acting.json")
 		"upload":
 			return dir.path_join("upload.md")
 		"youtube":
@@ -513,6 +516,28 @@ func set_of_angle(step: String) -> int:
 
 
 ## Which character of the cast (1 up) pose step [param step] is of, 0 for none.
+## The turnaround its author painted of character [param k] (1 up, of the session's `cast`) on the episode's references
+## ([method References.character_named], [method References.first_key]), absolute; "" for none. Its model is painted from it.
+func sheet_of(k: int) -> String:
+	var cast: Array = game().get("cast", [])
+	if k < 1 or k > cast.size() or not (cast[k - 1] is Dictionary):
+		return ""
+	var e := References.character_named(references(), String((cast[k - 1] as Dictionary).get("name", "")))
+	var p := Illustrations.path_for(References.first_key(e)) if not e.is_empty() else ""
+	return p if not p.is_empty() and FileAccess.file_exists(p) else ""
+
+
+## The digest of the sheet character [param k]'s model is painted from ([method sheet_of]), read once and held until it changes;
+## "" for none.
+func sheet_digest(k: int) -> String:
+	var sheet := sheet_of(k)
+	return String(Files.held(sheet, _sha_at)) if not sheet.is_empty() else ""
+
+
+static func _sha_at(path: String) -> String:
+	return StickerLibrary.sha(path)
+
+
 func model_of_pose(step: String) -> int:
 	var who := String(picture_entry(step).get("who", "")).to_lower()
 	var cast: Array = game().get("cast", [])
@@ -818,6 +843,11 @@ func sticker_key(step: String) -> String:
 	if step.begins_with("image:angle:"):
 		var w := set_of_angle(step)
 		from += "|" + (digest("image:set:%d" % w) if w > 0 and has("image:set:%d" % w) else "")
+	# ...a character's model, the sheet its author painted of it where there is one ([method sheet_of])
+	if step.begins_with("image:model:"):
+		var sheet := sheet_digest(int(step.get_slice(":", 2)))
+		if not sheet.is_empty():
+			from += "|sheet " + sheet
 	return from.sha256_text().left(16)
 
 

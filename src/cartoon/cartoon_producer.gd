@@ -49,8 +49,9 @@ const VERBS := ["move", "talk", "pose", "face", "feel", "strike", "hit", "hop", 
 var note_path := ""
 var folder := ""
 var block := {}
-## Who writes and who paints: {agent, model, effort} each.
+## Who writes (where they walk, the storyboard), who rigs each puppet and who paints: {agent, model, effort} each.
 var writer := {"agent": "claude", "model": "", "effort": ""}
+var rigger := {"agent": "claude", "model": "", "effort": ""}
 var painter := {"agent": "codex", "model": "", "effort": ""}
 
 var _work := {}                      # key ("rig:NAME", "set:NAME", "board", "paint:NAME:KEY", ...) -> {job, kind, ...}
@@ -205,9 +206,9 @@ func rig(c: Dictionary) -> String:
 	var prompt := Rules.say("cartoon/rigger.prompt", {"name": name, "source": picture.get_file(), "looks": tools.looks,
 		"has_note": not about.is_empty(), "note": about})
 	return _submit("rig:" + name,
-		{"kind": "text", "backend": String(writer["agent"]), "tier": "best", "dir": dir, "prompt": prompt,
-		"tools_url": url, "label": "cartoon rig " + name, "timeout": RIG_MOST, "model": String(writer["model"]),
-		"effort": String(writer["effort"])}, {"tools": tools, "url": url, "name": name})
+		{"kind": "text", "backend": String(rigger["agent"]), "tier": "best", "dir": dir, "prompt": prompt,
+		"tools_url": url, "label": "cartoon rig " + name, "timeout": RIG_MOST, "model": String(rigger["model"]),
+		"effort": String(rigger["effort"])}, {"tools": tools, "url": url, "name": name})
 
 
 ## The character [param c] made a puppet: a model sheet ([method sheet]) unless its row or the block says `sheet: false`, then its
@@ -378,10 +379,10 @@ func _rig_drawing(name: String, key: String) -> void:
 			% [String((PuppetSheet.REGISTRY[key] as Dictionary)["label"]).to_lower(),
 			String((PuppetSheet.REGISTRY[key] as Dictionary)["blurb"])],
 		"talks": (s["made"] as Dictionary).has(key + "_open")})
-	var err := _submit("rigdraw:%s:%s" % [name, key], {"kind": "text", "backend": String(writer["agent"]), "tier": "best",
+	var err := _submit("rigdraw:%s:%s" % [name, key], {"kind": "text", "backend": String(rigger["agent"]), "tier": "best",
 		"dir": dir.path_join("job"), "prompt": prompt, "tools_url": url, "label": "cartoon rig %s %s" % [name, key],
 			"timeout": RIG_MOST,
-		"model": String(writer["model"]), "effort": String(writer["effort"])},
+		"model": String(rigger["model"]), "effort": String(rigger["effort"])},
 			{"tools": tools, "url": url, "name": name, "key": key})
 	if not err.is_empty():
 		_drawing_done(name, key, "failed", err)

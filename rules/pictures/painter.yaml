@@ -155,10 +155,15 @@ self_reference:
     say: >-
       Earlier sketches from this same notebook. Match their line exactly - pen, weight, hatching and how much is drawn - so every
       one reads as drawn by the same hand. Do NOT reuse their compositions - the content comes only from the description above.
-on_model: >-
-  The model sheets of who and what this picture shows. Draw each one that appears exactly as it is on its sheet - face, build,
-  hair, clothes, colors and proportions - in whichever view the moment needs. Do NOT copy a sheet's layout, its row of drawings
-  or its plain ground.
+on_model:
+  - >-
+      The model sheets of who and what this picture shows. Draw each one that appears exactly as it is on its sheet - face,
+      build, hair, clothes, colors and proportions - in whichever view the moment needs: where the words and a sheet differ, the
+      sheet is right. Do NOT copy a sheet's layout, its row of drawings or its plain ground.
+  - when: named
+    say: "In the order they are attached:"
+  - each: named
+    say: "  {{n}}. {{name}}"
 
 # What a guide attached last is (a request's `guide`), where the request says nothing of its own.
 on_guide: >-

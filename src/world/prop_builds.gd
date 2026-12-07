@@ -12,7 +12,8 @@ class_name PropBuilds
 ## a tree, and at most [constant MOST] are held, the least recently used freed first. A copy is made on a worker, where
 ## anything asking an instance for its property list - `Node.duplicate()` on a geometry, `duplicate()` on a [ShaderMaterial] -
 ## waits on the rendering server until the app's thread next draws (a test's, forever): a node is made again from its class's
-## stored properties ([method _clone]) and a shader material from the uniforms its code names ([method _material_copy]).
+## stored properties ([method _clone]) and a shader material from the uniforms its code names ([method _material_copy]), its
+## `#include`d files' among them (a liquid's are all in its include).
 ## Test: tests/world/prop_builds_unit.gd
 
 ## How many built props are held at most: a set's things, and the makes it had before a few changes.
@@ -23,6 +24,7 @@ static var _held := {}                        # key -> the record held (its node
 static var _order := PackedStringArray()      # the keys held, the least recently handed out first
 static var _uniforms := {}                    # a shader's code -> the uniforms it names
 static var _uniform_re: RegEx = null
+static var _include_re: RegEx = null
 static var _stored := {}                      # a class -> the properties it stores, as ClassDB lists them
 ## How many props were built here, as opposed to copied.
 static var builds := 0
@@ -192,19 +194,36 @@ static func _material_copy(m: Material) -> Material:
 	return out
 
 
-## The uniforms shader code [param code] names (none of its global ones), read from the code once.
+## The uniforms shader code [param code] names (none of its global ones), its includes' with them, read from the code once.
 static func _uniforms_of(code: String) -> PackedStringArray:
 	_lock.lock()
 	if _uniform_re == null:
 		_uniform_re = RegEx.create_from_string("(?m)(?:^|[;{}\\s])(global\\s+|instance\\s+)?uniform\\s+(?:\\w+\\s+)*?(\\w+)\\s*(?:\\[[^\\]]*\\])?\\s*[:=;]")
 	if not _uniforms.has(code):
 		var names := PackedStringArray()
-		for r: RegExMatch in _uniform_re.search_all(code):
+		for r: RegExMatch in _uniform_re.search_all(_included(code, 0)):
 			if not r.get_string(1).begins_with("global") and not names.has(r.get_string(2)):
 				names.append(r.get_string(2))
 		_uniforms[code] = names
 	var out: PackedStringArray = _uniforms[code]
 	_lock.unlock()
+	return out
+
+
+## Shader code [param code] with each `#include` it names in its place, theirs too, [param depth] files down (a few at most).
+## Called under the lock.
+static func _included(code: String, depth: int) -> String:
+	if _include_re == null:
+		_include_re = RegEx.create_from_string("(?m)^\\s*#include\\s+\"([^\"]+)\"")
+	if depth > 4 or not code.contains("#include"):
+		return code
+	var out := code
+	for r: RegExMatch in _include_re.search_all(code):
+		var path := r.get_string(1)
+		var inc := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+		if inc.is_empty():
+			push_error("PropBuilds: shader include %s could not be read" % path)
+		out = out.replace(r.get_string(0), _included(inc, depth + 1))
 	return out
 
 

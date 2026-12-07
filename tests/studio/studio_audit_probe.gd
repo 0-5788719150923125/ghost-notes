@@ -17,7 +17,8 @@ extends Node
 ## Read-only: the note and the copy are only read. The makes the note keeps are copied out of the library into the probe's own
 ## (`--out`, by default the project's dist/show_audit/, which carries a .gdignore) and read from there, as the fixture props are
 ## kept there: nothing is written but under it. `--acts` says where each act runs; `--at` each thing at those moments - its
-## middle, its box in the world, whether it is held and in view - and how deep each two are in each other.
+## middle, its box in the world, whether it is held and in view - how deep each two are in each other, where the eye is and which
+## way it faces, and the head's mouth and the spans of its plan holding then ([method spans_at]).
 
 ## The fixture show's words: the blocks brought up, knocked and scraped, the brush over the windscreen and the lens, the fur
 ## rubbed and a tap on the camera on its own.
@@ -113,7 +114,8 @@ func _run() -> void:
 		audit.add(f)
 		if not looks.is_empty() and t + 0.5 / rate >= float(looks[0]):
 			looks.pop_front()
-			print(said(f)))
+			print(said(f))
+			print(spans_at(studio.eye_plan(), t)))
 	print("studio_audit_probe: %.1f s to %.1f s at %d a second, in %.0f s%s"
 		% [t_from, t_to, int(rate), (Time.get_ticks_msec() - began) / 1000.0,
 		"" if ok else " (gave up waiting for a motion)"])
@@ -291,11 +293,30 @@ static func motion_ready(studio: Format) -> bool:
 	return true
 
 
+## What of head plan [param plan] holds at [param t] (s), in words: the mouth (listener frame), the spans of its feel holding then
+## (`near`, `shows`, `looks`) and the reach they allow.
+static func spans_at(plan: Dictionary, t: float) -> String:
+	if plan.is_empty():
+		return "  (no head plan)"
+	var feel: Dictionary = plan.get("feel", {})
+	var held := PackedStringArray()
+	for k: String in ["near", "shows", "looks"]:
+		for sp: Variant in feel.get(k, []):
+			if sp is Array and t >= float((sp as Array)[0]) - 2.0 and t <= float((sp as Array)[1]) + 2.0:
+				held.append("%s %s" % [k, str((sp as Array).slice(0, 3))])
+	return "  head: the mouth at %s, reach %.2f; %s" % [str(HeadPlan.posed(plan, t).mouth.snappedf(0.001)),
+		HeadPlan.reach_at(plan, t), ", ".join(held) if not held.is_empty() else "no span"]
+
+
 ## Frame [param f] ([RigSamples]) in words: each thing's middle, its box in the world, whether it is held and in view, and how
 ## deep each two are in each other where they are (cm).
 static func said(f: Dictionary) -> String:
-	var lines := PackedStringArray(["studio_audit_probe: at %.2f s, the eye at %s" % [float(f["t"]),
-		str(((f.get("eye", {}) as Dictionary).get("xf", Transform3D()) as Transform3D).origin)]])
+	var eye: Transform3D = (f.get("eye", {}) as Dictionary).get("xf", Transform3D())
+	var ahead := -eye.basis.z
+	# (which way it faces: degrees round from facing the camera's side of the set, -z, positive to the set's +x, and over level)
+	var lines := PackedStringArray(["studio_audit_probe: at %.2f s, the eye at %s facing %.0f deg round, %.0f deg up"
+		% [float(f["t"]), str(eye.origin.snappedf(0.001)), rad_to_deg(atan2(ahead.x, -ahead.z)),
+		rad_to_deg(asin(clampf(ahead.y, -1.0, 1.0)))]])
 	var one := ShowAudit.new()
 	one.add(f)
 	var things: Dictionary = f["things"]

@@ -8,6 +8,12 @@ extends "res://tests/unit_case.gd"
 ## - a show with a bank is performed whether or not its script calls a phrase (control: with no bank nothing is placed);
 ## - an act on a thing only a near head reaches keeps the head near from just before its first word to its end (control: an act
 ##   on a thing with no reach keeps nothing), and the plan is handed it;
+## - a look mark is read apart from the head's, its words unspoken; it names a thing's part as seen (its top-left the thing's
+##   leftmost way and its highest), a way in degrees, or a sweep from one to the other, the name said once and its seconds last
+##   (4 where none); a name the head does not see is said back (control: a part alone with no thing before it); it is timed at
+##   the word after it for its seconds;
+## - a reading started part way is matched from where it begins: a mark before it left out, one after it timed at its word, and
+##   the plan made on the whole reading's clock (control: matched from the top, the mark after it is never found);
 ## - the lane steps evenly from its first frame to its last, as the chain eases between its points;
 ## - the chain hands a placed voice to the ear the head leans to: leaning in at the left, the left ear louder (control: with no
 ##   lane both ears alike); a mouth turned away is duller (less above the muffle's corner, control: facing); a lane is used for
@@ -59,6 +65,56 @@ func _init() -> void:
 			% [str(near), str(none)])
 	var kept := HeadMarks.plan(acted, words, bank, {}, HeadPlan.feel_of([], {}, hands))
 	_ok((kept.get("feel", {}) as Dictionary).get("near") == near, "the plan is handed the span to keep")
+
+	# where the eyes go
+	var sights := {"eyes": Vector3(0.0, 0.16, 0.59),
+		"things": {"dressing": {"lo": Vector2(-40.0, -5.0), "hi": Vector2(40.0, 25.0), "far": 2.0}}}
+	var looked := "Hello there, <!-- look: dressing, top-left to right, 6 --> my friend. <!-- head: lean in left -->" \
+		+ "Now I am close.\n"
+	var ld := HeadMarks.read(looked)
+	_ok((ld["looks"] as Array).size() == 1 and int((ld["looks"] as Array)[0]["after"]) == 2 and (ld["marks"] as Array).size() == 1
+		and not (ld["spoken"] as PackedStringArray).has("dressing"),
+			"a look mark is read apart, its words unspoken: %s" % str(ld))
+	var tl := HeadMarks.look_of("dressing, top-left to right, 6", sights)
+	var eyes: Vector3 = sights["eyes"]
+	# (the way from the eyes to a point: degrees round from facing the camera, and up)
+	var way_to := func(at: Variant) -> Vector2:
+		var to: Vector3 = at if at is Vector3 else eyes
+		var way := (to - eyes).normalized()
+		return Vector2(rad_to_deg(atan2(way.x, -way.z)), rad_to_deg(asin(way.y))).snappedf(0.01)
+	_ok(way_to.call(tl.get("from")) == Vector2(-40.0, 25.0) and way_to.call(tl.get("to")) == Vector2(40.0, 10.0)
+		and is_equal_approx(float(tl.get("secs", 0.0)), 6.0),
+		"its top-left is the leftmost way and the highest, swept over to its right: %s" % str(tl))
+	var deg := HeadMarks.look_of("30 left, 20 up", sights)
+	_ok(way_to.call(deg.get("from")) == Vector2(-30.0, 20.0) and deg.get("to") == deg.get("from")
+		and is_equal_approx(float(deg["secs"]), HeadMarks.LOOK_SECS), "a way in degrees, held its own seconds: %s" % str(deg))
+	_ok(HeadMarks.look_of("lights, left", sights).get("why") == "lights" and HeadMarks.look_of("top-left", sights).has("why")
+		and HeadMarks.unseen(looked + "<!-- look: window -->", sights) == PackedStringArray(["window"]),
+		"a name it does not see is said back (control: a part alone, with no thing before it)")
+	var lk := HeadMarks.looks(looked, words, sights)
+	_ok(lk.size() == 1 and is_equal_approx(float(lk[0][0]), 1.8) and is_equal_approx(float(lk[0][1]), 7.8),
+		"it is timed at the word after it for its seconds: %s" % str(lk))
+
+	# a reading started part way: its words from there, timed from 0
+	# (sixty words before it, as a script has many: the follower looks only a few words ahead)
+	var long_body := "One two three four five six. <!-- head: lean in left -->Seven eight nine ten.\n" \
+		+ " ".join(PackedStringArray(range(60).map(func(_i: int) -> String: return "la"))) + ".\n" \
+		+ "Eleven twelve thirteen. <!-- head: lean in left -->Fourteen fifteen sixteen.\n"
+	var later: Array = []
+	var lt := 0.2
+	for w: Variant in ["Eleven", "twelve", "thirteen.", "Fourteen", "fifteen", "sixteen."]:
+		later.append({"text": w, "t0": lt, "t1": lt + 0.3})
+		lt += 0.4
+	var start := {"words": PackedStringArray(["eleven", "twelve", "thirteen"]), "index": 70, "time": 30.0}
+	var mid_way := HeadMarks.timed(long_body, later, start)
+	var from_top := HeadMarks.timed(long_body, later)
+	_ok(mid_way.size() == 1 and is_equal_approx(float(mid_way[0]["at"]), 1.4)
+		and not from_top.any(func(c: Dictionary) -> bool: return is_equal_approx(float(c["at"]), 1.4)),
+		"a reading started part way: the mark before it left out, the one after timed at its word (%s; control from the top: %s)"
+			% [str(mid_way), str(from_top)])
+	var pw := HeadMarks.plan(long_body, later, bank, {}, {}, start)
+	_ok(is_equal_approx(float(pw.get("since", -1.0)), 30.0), "its plan is made on the whole reading's clock (%s)"
+		% str(pw.get("since")))
 
 	# leaning in at the left, held: the lane of a plan that calls it at the start
 	var plan := HeadPlan.make([{"at": 0.0, "name": "lean in left"}], [], [bank[1]], 1, {}, 0.01)

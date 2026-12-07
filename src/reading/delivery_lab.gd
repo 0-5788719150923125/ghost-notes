@@ -1,18 +1,25 @@
 extends Window
 class_name DeliveryLab
 
-## DeliveryLab - one delivery a note says, worked on in one place (Lab… on its entry on the Voice card,
-## [DeliverySection]): HEARD in one of the note's voices on words the script says it on (or words of the Lab's own), as said and
-## plain, one against the other ([method ReadingPanel.audition_chunks]) and as numbers ([DeliveryHearing]); SHAPED by hand - every
-## axis a curve across the stretch it covers ([CurveEdit], start to end), its shape, the acts on its last word each with its
-## degree and the pitch it draws across its word, its stress; REFINED by a designer who hears it ([DeliveryDesign], [TextRefine]);
-## and KEPT for every note ([DeliveryLibrary]).
+## DeliveryLab - one delivery a note says, worked on in one place (Lab… on its entry on the Voice card, [DeliverySection]): HEARD
+## in one of the note's voices on words the script says it on (or words of the Lab's own), as said and plain (its buttons pinned
+## over the scroll, in reach wherever it is scrolled to), one against the other ([method ReadingPanel.audition_chunks]) and as
+## numbers ([DeliveryHearing]); SHAPED by hand - every axis a curve across the stretch it covers ([CurveEdit], start to end) in a
+## tile of a grid, its value written beside its name and dimmed where it is the voice's own ([method _show_axes]), its shape, the
+## acts on its last word each with its degree and the pitch it draws across its word, its stress; REFINED by a designer who hears
+## it ([DeliveryDesign], [TextRefine]); and KEPT for every note ([DeliveryLibrary]).
 ##
 ## A hand's change is the note's version at once ([method KeptVersions.set_hand]: a run of moves is one version, a designer's
 ## turn another), heard from the next Test; the versions are picked at the bottom, and "As it comes" says it as the library or the
 ## bank does again. A name of the note's own is named and said what it is here (the agents writing the script are told).
 
-const AXIS_H := 54.0
+const AXIS_H := 64.0
+## How far from the voice's own an axis's curve stays even before it gathers toward its ends ([member CurveEdit.knee]): a share of
+## its range, or on a multiplier's log scale a quarter of an octave.
+const KNEE_SHARE := 16.0
+const KNEE_LOG := 0.17
+## How wide an axis's tile is at least: the grid holds as many across as fit ([method _fit_grid]).
+const TILE_W := 180.0
 const CONTOUR_H := 84.0
 const WIDE := 640
 const TALL := 760
@@ -35,6 +42,9 @@ var _hear_b: Button
 var _heard: Label
 var _shape: OptionButton
 var _axes := {}                   # axis -> its CurveEdit
+var _tiles := {}                  # axis -> its tile, dimmed while it is the voice's own
+var _values := {}                 # axis -> the label saying its value
+var _grid: GridContainer
 var _acts_box: VBoxContainer
 var _add_act: OptionButton
 var _emph: OptionButton
@@ -101,7 +111,11 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	_name_row.add_child(_what_edit)
 	col.add_child(_name_row)
 
-	col.add_child(_heading("Hear it"))
+	# hearing it pinned over the scroll: in reach wherever the axes below are scrolled to
+	var top := Controls.column(4)
+	outer.add_child(top)
+	outer.move_child(top, 0)
+	top.add_child(_heading("Hear it"))
 	var trow := Controls.row(6)
 	_voice = OptionButton.new()
 	_voice.fit_to_longest_item = false
@@ -115,7 +129,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	trow.add_child(_plain_b)
 	_hear_b = _button("Measure", "Say both and measure them: how much longer or shorter, higher or lower, wider or flatter, louder or softer it is than plain, and pitch and level across it. Its designer hears these numbers.", _measure)
 	trow.add_child(_hear_b)
-	col.add_child(trow)
+	top.add_child(trow)
 	var wrow := Controls.row(6)
 	wrow.add_child(_label("Words", 12))
 	_pick_words = OptionButton.new()
@@ -155,33 +169,56 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.modulate = Color(1, 1, 1, 0.6)
 	col.add_child(hint)
+	_grid = GridContainer.new()
+	_grid.columns = 3
+	_grid.add_theme_constant_override("h_separation", 10)
+	_grid.add_theme_constant_override("v_separation", 8)
+	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_grid.resized.connect(_fit_grid)
+	col.add_child(_grid)
 	for k: Variant in DeliveryBank.AXES:
 		var a: Dictionary = DeliveryBank.AXES[k]
-		var row := Controls.row(6)
+		var tile := Controls.column(2)
+		tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tile.custom_minimum_size = Vector2(TILE_W, 0)
+		var head := Controls.row(4)
 		var l := _label(String(a["label"]), 12)
-		l.custom_minimum_size = Vector2(72, 0)
 		l.tooltip_text = String(a["blurb"])
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
-		row.add_child(l)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.clip_text = true
+		head.add_child(l)
+		var value := _label("", 11)
+		value.modulate = Color(0.55, 0.85, 1.0)
+		head.add_child(value)
 		var ce := CurveEdit.new()
+		var clear := _button("↺", "Back to the voice's own: no points.", func() -> void:
+			ce.points = []
+			ce.queue_redraw()
+			_edited()
+			_show_axes())
+		clear.flat = true
+		head.add_child(clear)
+		tile.add_child(head)
 		ce.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ce.custom_minimum_size = Vector2(240, AXIS_H)
+		ce.custom_minimum_size = Vector2(TILE_W - 10.0, AXIS_H)
 		ce.log_scale = String(a["kind"]) == "mult"
 		ce.lo = float(a["lo"])
 		ce.hi = float(a["hi"])
 		ce.neutral = 1.0 if ce.log_scale else 0.0
+		# (fine near the voice's own, gathering toward the ends: a sixteenth of the range even, a quarter of an octave on a log
+		# one)
+		ce.knee = KNEE_LOG if ce.log_scale else (ce.hi - ce.lo) / KNEE_SHARE
 		ce.unit = String(a["unit"])
 		ce.tooltip_text = String(a["blurb"])
-		ce.marks = [[0.0, "start"], [0.92, "end"]]
+		ce.marks = [[0.0, "start"], [0.82, "end"]]
 		ce.edited.connect(_edited)
-		row.add_child(ce)
-		var clear := _button("×", "Back to the voice's own: no points.", func() -> void:
-			ce.points = []
-			ce.queue_redraw()
-			_edited())
-		row.add_child(clear)
-		col.add_child(row)
+		ce.edited.connect(_show_axes)
+		tile.add_child(ce)
+		_grid.add_child(tile)
 		_axes[k] = ce
+		_tiles[k] = tile
+		_values[k] = value
 
 	col.add_child(_heading("On the last word"))
 	_acts_box = VBoxContainer.new()
@@ -344,6 +381,7 @@ func load_spec() -> void:
 		var ce: CurveEdit = _axes[k]
 		ce.points = (axes.get(k, []) as Array).duplicate(true) if axes.get(k) is Array else []
 		ce.queue_redraw()
+	_show_axes()
 	var sh := String(_spec.get("shape", ""))
 	for i in _shape.item_count:
 		if String(_shape.get_item_metadata(i)) == sh:
@@ -352,6 +390,24 @@ func load_spec() -> void:
 	_fill_acts()
 	_fill_versions(from)
 	_syncing = false
+
+
+## Each axis's value written beside its name ([method CurveEdit.said]), and its tile dimmed where it is the voice's own (no
+## points): what the delivery moves is what stands out.
+func _show_axes() -> void:
+	for k: Variant in _axes:
+		var ce: CurveEdit = _axes[k]
+		var said := ce.said()
+		(_values[k] as Label).text = said if not said.is_empty() else "voice's own"
+		(_values[k] as Label).modulate = Color(0.55, 0.85, 1.0) if not said.is_empty() else Color(1, 1, 1, 0.45)
+		(_tiles[k] as Control).modulate = Color(1, 1, 1, 1.0 if not said.is_empty() else 0.55)
+
+
+## As many tiles across as fit the grid's width, each at least [constant TILE_W] wide.
+func _fit_grid() -> void:
+	var n := clampi(int((_grid.size.x + 10.0) / (TILE_W + 10.0)), 1, 4)
+	if n != _grid.columns:
+		_grid.columns = n
 
 
 func _fill_acts() -> void:

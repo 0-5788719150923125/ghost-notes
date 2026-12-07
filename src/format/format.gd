@@ -50,6 +50,7 @@ class_name Format
 ##           reading (its words, timed by the voice) are not offered for a note with only a song. An
 ##           `episode` (a table show's, which Table makes): offered to a note with one, and such a note
 ##           is offered nothing else ([method offered]).
+##   roles   optional: the agent roles its own rows hand work to ([constant SCRIPTED], by key; [method roles_of]).
 ##   card    optional: the format's own rows ([constant SCRIPTED], by key) - a script answering `for_note(ctx)`,
 ##           `capture()` and `apply(block)`, built into the Format card under the shared rows. What it
 ##           keeps is part of the Format card's one block; what it hands the reading (its `walk`,
@@ -93,7 +94,7 @@ const SCRIPTED := {
 	"comic": {},
 	"desk": {"card": "res://src/row/episode_desk_rows.gd"},
 	"dispatch": {"card": "res://src/dispatch/dispatch_rows.gd"},
-	"letter": {"card": "res://src/row/letter_rows.gd"},
+	"letter": {"card": "res://src/row/letter_rows.gd", "roles": ["writer"]},
 	"likeness": {},
 	"notebook": {},
 	"popup": {"card": "res://src/row/popup_rows.gd"},
@@ -447,6 +448,26 @@ static func part_settings(key: String, part_key: String) -> Dictionary:
 		if p is Dictionary and String((p as Dictionary).get("part", "")) == part_key:
 			return (p as Dictionary).get("settings", {})
 	return {}
+
+
+## The agent roles format [param key] hands work to (the Agents card's, which lists them in its own order), each once: its own
+## row's (`roles`), each of its parts' ([constant FormatPart.PARTS] `roles`) and the painter where it shows pictures
+## (`illustrations`). None for an unknown format.
+static func roles_of(key: String) -> Array:
+	if not REGISTRY.has(key):
+		return []
+	var row: Dictionary = REGISTRY[key]
+	var named: Array = (row.get("roles", []) as Array).duplicate()
+	for p: Variant in row.get("parts", []):
+		if p is Dictionary:
+			named.append_array(Registry.field(FormatPart.PARTS, String((p as Dictionary).get("part", "")), "roles", []) as Array)
+	if uses(key, "illustrations"):
+		named.append("painter")
+	var out: Array = []
+	for r: Variant in named:
+		if not out.has(r):
+			out.append(r)
+	return out
 
 
 ## Whether format [param key] shows a table show's episodes (it `needs` one): each keeps its own things ([EpisodeOwn]).

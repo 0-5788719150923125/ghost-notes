@@ -48,7 +48,7 @@ func _init(folder: String) -> void:
 		var tools := EnvironmentSoundTools.new()
 		tools.text = t
 		tools.hear = hear
-		return tools)
+		return tools, "sound_designer")
 
 
 ## The element as it stands, {} where nobody holds it.
@@ -58,7 +58,7 @@ func _element() -> Dictionary:
 
 ## The text the designer sees: the draft while a turn is under way, else the element as it stands (where the next turn starts).
 func _read() -> String:
-	if _working or chat.busy():
+	if _working or chat.busy() or aside.busy():
 		return draft
 	var now := _element()
 	_from = now.duplicate(true)

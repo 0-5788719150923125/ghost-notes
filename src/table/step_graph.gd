@@ -185,6 +185,10 @@ const STEPS := {
 		"needs": ["script", "image:set:*", "image:angle:*", "image:model:*", "image:pose:*", "image:thing:*", "@book_checks",
 			"poses:* if banked"],
 		"maker": "_make_page_look", "by": "art director", "rules": "table/page_look"},
+	"acting": {"label": "Acting",
+		"blurb": "The writer acts the night in beats on its words: at words someone says, who takes which drawing of their kit, which face, and where their eyes look.",
+		"shapes": ["game"], "when": ["banked"], "needs": ["script"], "maker": "_make_acting", "by": "writer",
+		"rules": "table/acting"},
 }
 
 ## The one walk over [constant STEPS], made the first time an episode asks for its steps. What other classes' static fields read

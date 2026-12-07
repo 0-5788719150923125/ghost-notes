@@ -42,7 +42,8 @@ extends SceneTree
 ##   a note of no episodes has no Write from the guide and no padlocks); a new episode shows those of the one it was begun from,
 ##   each with its padlock, locked, said as carried, and one pressed is unlocked in the episode; a reference added is kept in the
 ##   episode, never the note's block; Write from the guide asks the episode's maker for the references step alone, made again,
-##   an episode with none anywhere given an empty list first.
+##   an episode with none anywhere given an empty list first; its pictures are painted by the episode's maker's painter
+##   (CONTROL: a note's by the picture library's own).
 ##
 ##     godot --headless --path . --script tests/world/reference_card_check.gd
 
@@ -74,6 +75,9 @@ class Feed extends EpisodeFeed:
 	func make(steps: Array, again := false) -> String:
 		asked.append([steps, again])
 		return ""
+
+	func painter() -> Dictionary:
+		return {"agent": "codex", "model": "m", "effort": "low"}
 
 
 # The card, its editor opened only counted.
@@ -431,6 +435,10 @@ func _init() -> void:
 	ws.episode_changed.emit()
 	ep_card._episode_moved()
 	var carried: Array = _entries(ep_card)
+	var juno: Dictionary = ep_card._pictures(References.entry(ep_card._shown(), "character_j"))[0]
+	_check(ep_card._job(juno).get("painter") == {"agent": "codex", "model": "m", "effort": "low"},
+		"an episode's picture is painted by its maker's painter: %s" % [ep_card._job(juno).get("painter")])
+	_check(not c._job(juno).has("painter"), "CONTROL: a note's, by the picture library's own")
 	var lock: Button = (carried[0] as EntryCard).find_child("Lock", true, false) if not carried.is_empty() else null
 	_check(carried.size() == 1 and (carried[0] as EntryCard).name_label.text == "Juno" and lock != null
 		and ep_card._about.text.begins_with("Carried from episode #1"),

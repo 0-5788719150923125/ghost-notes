@@ -1,21 +1,22 @@
 extends Node
 
-## assistant_pick_check - which assistant runs, gated on what is installed. The picker is in the 💬
-## Assistant's own panel; its rules are [AssistantBackends]'.
+## assistant_pick_check - which assistant runs, gated on what is installed. It is chosen on a note's Agents card ([AgentsCard],
+## its row the app's: `[assistant]`, [NoteAgents]) and the 💬 Assistant's panel says who runs it; the rules are
+## [AssistantBackends]'.
 ##
 ##   tests/run_boot_probe.sh tests/app/assistant_pick_check.gd 90
 ##
 ## Through the real main scene, in two states worked out from the registry: this machine as it is, and no
 ## assistant CLI at all (every CLI's program hidden in `Deps._resolved`, the cache a launch reads, and the
-## Setup panel's `probed` signal re-asked). In each: Off and every assistant listed, Off always
-## choosable, a CLI choosable exactly when installed and "(not installed)" when not, the whole picker grayed
-## with none, its tooltip paragraphs intact through Boot's re-flow; and for every possible choice the choice
-## kept, the assistant that would actually run, and the reason it would not. With none installed the tooltip
-## lists every supported assistant and suggests installing one, shows on hover although grayed, and a click
-## opens no list. The choice is set in memory only.
+## Setup panel's `probed` signal re-asked). In each: Off and every assistant listed on the card's row, Off always
+## choosable, a CLI choosable exactly when installed and "(not installed)" when not; the panel's line naming who
+## runs a note or why none can, its tooltip paragraphs intact through Boot's re-flow; and for every possible
+## choice the choice kept, the assistant that would actually run, and the reason it would not. With none
+## installed the line says so, its tooltip lists every supported assistant and suggests installing one, and it
+## shows on hover. The choice is set in memory only.
 ##
-## The writers' own row (AgentPick.assistant): for each installed assistant the model and level pickers list
-## exactly its writer's models and levels; a choice is stored in `[assistant] backend`, `model` and `effort`;
+## The row: for each installed assistant the model and level pickers list exactly its writer's models and
+## levels; a choice is stored in `[assistant] backend`, `model` and `effort`, and the panel's line follows it;
 ## Off has neither list; a Claude chosen before there was a model to choose still runs Sonnet; and a run takes
 ## what the row says, while a follow-up on a conversation pinned to another CLI keeps what that one last ran
 ## on (control: the same entry on the CLI the row names takes the row's).
@@ -23,7 +24,9 @@ extends Node
 const App := preload("res://tests/app_reach.gd")
 
 var _fails: Array = []
-var _pick: OptionButton
+var _line: Label
+var _card: AgentsCard
+var _pick: AgentPick
 
 
 func _ready() -> void:
@@ -40,12 +43,16 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	while env._rows.is_empty() and Time.get_ticks_msec() - t0 < 30000:
 		await get_tree().process_frame
-	_pick = (chrome.assistant as Assistant)._backend_pick
+	_line = (chrome.assistant as Assistant)._backend_row
 	(chrome.assistant as Assistant)._set_expanded(true)
+	_card = AgentsCard.for_note({"attached": [], "blocks": {}})
+	add_child(_card)
+	_pick = _card.row("assistant")
 	for _i in 4:
 		await get_tree().process_frame
-	_ok(_pick != null and _pick.is_visible_in_tree(), "the Assistant's panel holds the picker")
-	if _pick == null:
+	_ok(_line != null and _line.is_visible_in_tree(), "the Assistant's panel says who runs a note")
+	_ok(_pick != null and _pick.is_visible_in_tree(), "the Agents card has the assistant's row")
+	if _line == null or _pick == null:
 		return _report()
 	_state("as installed")
 	await _row(chrome.assistant)
@@ -56,40 +63,36 @@ func _run() -> void:
 	env.probed.emit()
 	await get_tree().process_frame
 	_state("no assistant")
-	var tip := _pick.tooltip_text
-	_ok(tip.contains("No AI assistant is installed"), "the tooltip says no AI assistant is installed")
+	var tip := _line.tooltip_text
+	_ok(_line.text.contains("No AI assistant is installed"), "the line says no AI assistant is installed")
 	for k: Variant in AssistantBackends.REGISTRY:
-		_ok(tip.contains(AssistantBackends.label(k).replace(" ", " ")), "the tooltip lists the supported %s"
+		_ok(tip.contains(AssistantBackends.label(k).replace(" ", "\u00a0")), "the tooltip lists the supported %s"
 			% AssistantBackends.label(k))
 	_ok(tip.contains("Install one or several of them"), "the tooltip suggests installing one or several")
-	_ok(await _hover(_pick) == Boot.wrap_tip(_pick.tooltip_text), "the grayed picker shows its tooltip on hover")
-	_press(_pick)
-	await get_tree().process_frame
-	_ok(not _pick.get_popup().visible, "a click on the grayed picker opens nothing")
+	_ok(await _hover(_line) == Boot.wrap_tip(_line.tooltip_text), "the line shows its tooltip on hover")
 	await _hover(null)
 	Deps._resolved = keep
 	env.probed.emit()
 	await get_tree().process_frame
 	_state("back as installed")
+	_card.queue_free()
 	_report()
 
 
-## The picker against the CLIs worked out here: each listed, choosable only when installed, the whole picker
-## grayed with none; and for every possible choice, the assistant that would actually run.
+## The row against the CLIs worked out here: each listed, choosable only when installed; and for every possible choice, the
+## assistant that would actually run and the panel's line saying so.
 func _state(label: String) -> void:
 	var have := AssistantBackends.REGISTRY.keys().filter(func(k: String) -> bool: return Deps.has(AssistantBackends.dep(k)))
 	var keys: Array = AssistantBackends.picker_keys()
-	_ok(_pick.item_count == keys.size(), "%s: the picker lists Off and every assistant" % label)
-	_ok(not _pick.is_item_disabled(0), "%s: Off can always be chosen" % label)
-	for i in range(1, mini(keys.size(), _pick.item_count)):
+	_pick.mark_available()
+	_ok(_pick.agents.item_count == keys.size(), "%s: the row lists Off and every assistant" % label)
+	_ok(not _pick.agents.is_item_disabled(0), "%s: Off can always be chosen" % label)
+	for i in range(1, mini(keys.size(), _pick.agents.item_count)):
 		var k := String(keys[i])
 		var here := have.has(k)
-		_ok(_pick.is_item_disabled(i) == not here, "%s: %s is %s" % [label, k, "choosable" if here else "not choosable"])
-		_ok(_pick.get_item_text(i).contains("(not installed)") == not here, "%s: %s says whether it is installed" % [label, k])
-	_ok(_pick.disabled == have.is_empty(), "%s: the picker is %s" % [label, "grayed out" if have.is_empty() else "live"])
-	var paras := _pick.tooltip_text.split("\n\n")
-	_ok(Boot.wrap_tip(_pick.tooltip_text).split("\n\n").size() == paras.size(),
-		"%s: the tooltip keeps its paragraphs through Boot's re-flow" % label)
+		_ok(_pick.agents.is_item_disabled(i) == not here, "%s: %s is %s" % [label, k, "choosable" if here else "not choosable"])
+		_ok(_pick.agents.get_item_text(i).contains("(not installed)") == not here,
+			"%s: %s says whether it is installed" % [label, k])
 	var was: Variant = Settings.read("assistant", "backend", "")
 	for k: Variant in keys:
 		Settings.write("assistant", "backend", k)
@@ -99,18 +102,24 @@ func _state(label: String) -> void:
 			"%s: chosen '%s', the assistant that runs is '%s'" % [label, k, AssistantBackends.runnable()])
 		_ok(AssistantBackends.gap().is_empty() == usable, "%s: chosen '%s', the reason is '%s'"
 			% [label, k, AssistantBackends.gap()])
+		_ok(_line.text.contains(AssistantBackends.label(k)) == usable, "%s: chosen '%s', the line says '%s'"
+			% [label, k, _line.text])
+		var paras := _line.tooltip_text.split("\n\n")
+		_ok(Boot.wrap_tip(_line.tooltip_text).split("\n\n").size() == paras.size(),
+			"%s: the tooltip keeps its paragraphs through Boot's re-flow" % label)
 	Settings.write("assistant", "backend", was)
 
 
 ## The agent, model and level row, for every assistant this machine has (each forced present, so every one is checked).
 func _row(a: Assistant) -> void:
-	var pick: AgentPick = a._pick
+	var pick := _pick
 	var kept := {}
 	for k: Variant in ["backend", "model", "effort"]:
 		kept[k] = Settings._cfg.get_value("assistant", k) if Settings._cfg.has_section_key("assistant", k) else null
 	var resolved := Deps._resolved.duplicate()
 	for k: Variant in AssistantBackends.REGISTRY:
 		Deps._resolved[AssistantBackends.dep(k)] = OS.get_executable_path()
+	pick.mark_available()
 	a._refresh_backend_pick()
 	for k: Variant in AssistantBackends.REGISTRY:
 		var i := pick._keys.find(k)
@@ -124,6 +133,7 @@ func _row(a: Assistant) -> void:
 		_ok(got_m == want_m and got_e == want_e, "%s: the model and level lists are its writer's (%s / %s)" % [k, got_m, got_e])
 		_ok(Settings.read("assistant", "backend", "") == k and Settings.read("assistant", "model", "x") == ""
 			and Settings.read("assistant", "effort", "x") == "", "%s: chosen, it is stored with its Defaults" % k)
+		_ok(_line.text.contains(AssistantBackends.label(k)), "%s: the panel's line follows the choice (%s)" % [k, _line.text])
 		if pick.models.item_count > 1:
 			pick.models.select(1)
 			pick.models.item_selected.emit(1)
@@ -137,31 +147,27 @@ func _row(a: Assistant) -> void:
 		_ok((k == "grok_cli") == run.has("fresh"), "%s: %s handed a fresh session id"
 			% [k, "is" if k == "grok_cli" else "is not"])
 	var other := {"backend": "codex_cli", "session_id": "th-1", "model": "gpt-old", "effort": "low"}
-	pick.set_choice("claude_cli", "sonnet", "high")
+	NoteAgents.choose("assistant", {"agent": "claude_cli", "model": "sonnet", "effort": "high"})
 	var run2: Dictionary = a._run_for(other, "/f/p.txt")
 	_ok(String(run2["model"]) == "gpt-old" and String(run2["effort"]) == "low",
 		"a follow-up pinned to another CLI keeps what it last ran on")
-	pick.set_choice("codex_cli", "gpt-new", "medium")
+	NoteAgents.choose("assistant", {"agent": "codex_cli", "model": "gpt-new", "effort": "medium"})
 	run2 = a._run_for(other, "/f/p.txt")
 	_ok(String(run2["model"]) == "gpt-new", "the control: on the CLI the row names, it takes the row's")
+	_ok(pick.agent == "codex_cli" and pick.model == "gpt-new", "the row follows a choice written under it")
 	# OFF: no model, no level
 	pick.agents.select(0)
 	pick.agents.item_selected.emit(0)
 	_ok(pick.models.item_count == 0 and pick.models.disabled and pick.efforts.disabled
 		and Settings.read("assistant", "backend", "x") == "", "Off has no model and no level, and is stored as Off")
-	# A Claude chosen before there was a model to choose: a fresh Assistant reads Sonnet
+	# A Claude chosen before there was a model to choose: it reads Sonnet
 	Settings.write("assistant", "backend", "claude_cli")
 	for k: Variant in ["model", "effort"]:
 		if Settings._cfg.has_section_key("assistant", k):
 			Settings._cfg.erase_section_key("assistant", k)
-	Assistant.root = "user://assistant_pick_check"
-	var fresh: Assistant = preload("res://src/app/assistant.gd").new()
-	add_child(fresh)
-	_ok(fresh._pick.agent == "claude_cli" and fresh._pick.model == "sonnet" and fresh._pick.effort == "",
-		"a Claude chosen before the model could be still runs Sonnet (%s)" % str(fresh._pick.choice()))
-	fresh.queue_free()
-	Assistant.root = ""
-	Files.remove_tree("user://assistant_pick_check")
+	var legacy := NoteAgents.pick("assistant")
+	_ok(legacy["agent"] == "claude_cli" and legacy["model"] == "sonnet" and legacy["effort"] == "",
+		"a Claude chosen before the model could be still runs Sonnet (%s)" % str(legacy))
 	await get_tree().process_frame
 	Deps._resolved = resolved
 	for k: Variant in kept:
@@ -170,8 +176,7 @@ func _row(a: Assistant) -> void:
 				Settings._cfg.erase_section_key("assistant", k)
 		else:
 			Settings._cfg.set_value("assistant", k, kept[k])
-	pick.set_choice(String(Settings.read("assistant", "backend", "")), String(Settings.read("assistant", "model", "")),
-		String(Settings.read("assistant", "effort", "")))
+	_card._show()
 	a._refresh_backend_pick()
 
 
@@ -186,21 +191,11 @@ func _hover(c: Control) -> String:
 		await get_tree().process_frame
 	if c == null:
 		return ""
-	_ok(get_viewport().gui_get_hovered_control() == c, "the pointer is over the %s" % c.get_class())
+	var over := get_viewport().gui_get_hovered_control()
+	_ok(over == c, "the pointer is over the %s at %s (it is over %s)" % [c.get_class(), c.get_global_rect(),
+		over.get_path() if over != null else "nothing"])
 	await get_tree().create_timer(float(ProjectSettings.get_setting("gui/timers/tooltip_delay_sec", 0.5)) + 0.7).timeout
 	return _tooltip_text(get_tree().root)
-
-
-## A left click on [param c], as the pointer makes one.
-func _press(c: Control) -> void:
-	var at := c.get_global_rect().get_center()
-	for pressed: Variant in [true, false]:
-		var mb := InputEventMouseButton.new()
-		mb.button_index = MOUSE_BUTTON_LEFT
-		mb.pressed = pressed
-		mb.position = at
-		mb.global_position = at
-		get_viewport().push_input(mb, true)
 
 
 ## The text of a tooltip on screen, "" when none is.

@@ -16,7 +16,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A COPY IS MADE ON A WORKER: copying the record there finishes (a shader material copied by the uniforms its code names,
 ##   never `duplicate()`, which waits on the rendering server), each shader material keeping its metadata (a brush's `tuft`)
 ##   and every uniform's value, a global one left out of the names (the control: a uniform set on the source after the copy is
-##   not the copy's).
+##   not the copy's); a shader whose uniforms are all in its `#include` (a liquid's) copied with every one (its color - the
+##   control: its own code names none).
 ## - AT MOST [constant PropBuilds.MOST] ARE HELD: one more frees the least recently used, and clearing frees all.
 
 const THING := {"name": "a gauge", "parts": [
@@ -168,6 +169,15 @@ func _run() -> void:
 		sm.set_shader_parameter("tint", Color.RED)
 		_ok(c.get_shader_parameter("tint") != Color.RED, "the control: a uniform set on the source after is not the copy's")
 		(away["node"] as Node).free()
+	var wet := Props.material({"kind": "liquid", "color": "#a85a14", "clarity": 0.85}, {}, 5.0, 5.0, 1)
+	PropLiquids.shader(wet)
+	var wet_copy := PropBuilds._material_copy(wet) as ShaderMaterial
+	_ok(wet.shader.code.find("uniform ") < 0 and wet.shader.code.contains("#include"),
+		"the control: a liquid's own shader code names no uniform, only its include")
+	_ok(wet_copy.get_shader_parameter("color") == wet.get_shader_parameter("color")
+		and wet_copy.get_shader_parameter("clarity") == wet.get_shader_parameter("clarity"),
+		"a liquid copied keeps the uniforms its include names: its color %s, as made %s"
+			% [wet_copy.get_shader_parameter("color"), wet.get_shader_parameter("color")])
 
 	# a copy works
 	var rig_a := PropRig.new(a)

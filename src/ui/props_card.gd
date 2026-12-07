@@ -3,11 +3,11 @@ class_name PropsCard
 
 ## PropsCard - the panel's Props card: what the note's presentation sets down, one entry a prop ([EntryCard]) - its picture, its
 ## name and size, and a × that takes it off - under the groups its sections give ([PropSection], handed by whatever shows props),
-## and "+ Add a prop", which opens the Dex on the section's shelves ([DexWindow]). A click on an entry opens it: its Used tick,
-## its verbs and its properties ([PropSection]'s `fields`, [SchemaForm]), each change handed to its section. A click on a picture
-## opens the prop whole, in 3D, to be turned ([PropViewer]). Shown only while some section has a row or something to add. Looked
-## at again every second (what a section has follows what is shown and made), a section a frame, and drawn again only when that
-## changed. The Environment card's list is one of these.
+## each section's "+ Add a prop" over its entries, where it opens, which opens the Dex on the section's shelves ([DexWindow]). A
+## click on an entry opens it: its Used tick, its verbs and its properties ([PropSection]'s `fields`, [SchemaForm]), each change
+## handed to its section. A click on a picture opens the prop whole, in 3D, to be turned ([PropViewer]). Shown only while some
+## section has a row or something to add. Looked at again every second (what a section has follows what is shown and made), a
+## section a frame, and drawn again only when that changed. The Environment card's list is one of these.
 ##
 ## A PROP AN AGENT IS REFINING SAYS SO ON ITS ROW ([PropRefining]): what the agent is doing, said again in place each look, then
 ## that a new version is ready, or why not, until its 3D view has shown it - so the progress of every prop refined at once is read
@@ -229,6 +229,12 @@ func _lay_out(drawn: Array, anew := false) -> void:
 	for d: Variant in drawn:
 		var sec: PropSection = d[0]
 		var rows: Array = d[2]
+		# ...what it adds first, over its entries: a section opens at its top, and its list grows down
+		var adds: Dictionary = d[3]
+		if not adds.is_empty():
+			var add := Controls.button(String(adds.get("label", "+ Add a prop")), String(adds.get("tip", "")),
+				open_shelf.bind(adds["shelf"] if adds.get("shelf") is PropSection else sec))
+			want.append(add)
 		for g: Variant in (d[1] as Array):
 			var key := String((g as Dictionary)["key"])
 			var mine := rows.filter(func(r: Dictionary) -> bool: return String(r.get("group", "")) == key)
@@ -251,11 +257,6 @@ func _lay_out(drawn: Array, anew := false) -> void:
 				entries[id] = e
 				built[id] = sign
 				want.append(e)
-		var adds: Dictionary = d[3]
-		if not adds.is_empty():
-			var add := Controls.button(String(adds.get("label", "+ Add a prop")), String(adds.get("tip", "")),
-				open_shelf.bind(adds["shelf"] if adds.get("shelf") is PropSection else sec))
-			want.append(add)
 	var stays := {}
 	for n: Variant in want:
 		stays[(n as Node).get_instance_id()] = true

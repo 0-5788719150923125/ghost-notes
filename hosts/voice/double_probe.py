@@ -4,7 +4,7 @@ compared - how alike the two waveforms are (their correlation: 1 the same take, 
 spectra are (dB) and their pitch (cents, over the frames both voice).
 
     ~/.local/share/godot/app_userdata/ghost/voice_venv/bin/python hosts/voice/double_probe.py \
-        [--out dist/double] [--line "That is how Sparta told it, anyway."] [--amounts 0.25,0.5,1] [--blend "<line>"]
+        [--out dist/double] [--line "That is how Sparta told it, anyway."] [--amounts 0.1,0.25,0.5,1] [--blend "<line>"]
 
 Written: `<out>/<amount>.wav`, each the stereo take as a reading hears it.
 """
@@ -45,7 +45,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="dist/double")
     ap.add_argument("--line", default=LINE)
-    ap.add_argument("--amounts", default="0.25,0.5,1")
+    ap.add_argument("--amounts", default="0.1,0.25,0.5,1")
     ap.add_argument("--blend", default=BLEND)
     ap.add_argument("--pace", type=float, default=1.1)
     args = ap.parse_args()
@@ -67,7 +67,7 @@ def main() -> int:
             print(f"{amount:4g}: single (the ears drifted apart)")
             continue
         left, right = pcm[0::2], pcm[1::2]
-        s = twin.SHARE
+        s = twin.share(amount)
         a = (s * left - (1 - s) * right) / (2 * s - 1)
         b = (s * right - (1 - s) * left) / (2 * s - 1)
         fa, fb = np.asarray(pitch_track(a, sr)), np.asarray(pitch_track(b, sr))

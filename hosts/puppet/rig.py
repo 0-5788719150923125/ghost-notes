@@ -69,6 +69,7 @@ POSES  {"dir": the poses' folder, "layout": its guides.json (PoseMaker: each she
   stretched across as a face turned more or less is (STICK_*), and kept as where its corner lands and its axes (`stickers`
   {name: [ox, oy, xx, xy, yx, yy]}, and each group's `NAME_match`); a group that matches less than STICK_LEAST (a hand over the
   mouth, a face painted otherwise) is left off, and a cel with none laid does not `fit`.
+  kit.png: the kit whole as its author judges it - every cel, then each view's head with each sticker laid on it, named.
   bank.json: {tall, cels: {pose: {image, scale, ground, head, face: {at, scale, turn, error, fits, stickers}}}, face: {anchor,
   stickers: {name: {image, at}}}} - a sticker's `at` its corner on the first head, `anchor` that head's middle, a cel's face
   `at` where the anchor lands on it.
@@ -76,7 +77,9 @@ POSES  {"dir": the poses' folder, "layout": its guides.json (PoseMaker: each she
   a row for each view, its head as cut repeated across it and painted with one mouth (`shape`) or its eyes shut (`eyes_shut`) in
   each, its `rest` as it was. A row's rest is that view's head and what changed on each other copy its stickers
   (`<view>/mouth_<shape>`, `<view>/eyes_shut`; a copy painted no different gives none); every cel seen from that view (its key
-  after an `@`, else `first_view`) has its head found and its stickers laid from that head, never from the heads sheet's.
+  after an `@`, else `first_view`) has its head found and its stickers laid from that head, never from the heads sheet's. A
+  face sheet is the same with an expression (`face_<key>`, PoseBank.FACES) or a look (`look_<key>`, PoseBank.LOOKS) in a copy,
+  each its own group as it is laid; a view over several sheets, each with its own rest, is one row on the first's head.
 
 BUILD  {"dir", "bones": [{name, parent, head: [x, y], tail: [x, y], role?, side?}], "jaw"?: {outline: [[x, y], ...], hinge: [x, y],
         parent?, cavity?: "#rrggbb", open?: degrees, drop?: px}, "eyes"?: [{name?, center, radius: r | [rx, ry], lid?: "#rrggbb"}],
@@ -168,6 +171,13 @@ HEAD_SHARE = 0.5
 MEET_REACH = 0.02
 MEET_SIDE = 400
 MEET_SCALES = (0.97, 0.985, 1.0, 1.015, 1.03)
+## A head laid on its base from its crown (`laid_on`'s `crown`): how far it is looked for (a share of its height), and the room
+## left under its base for a jaw dropped lower than the base's.
+CROWN_REACH = 0.04
+CROWN_ROOM = 0.25
+## ...and the share of it from the top its fit is judged over: the crown, the hair, the ears and the brow, which a mouth opened
+## never moves.
+CROWN_FIT = 0.5
 TONE_BLUR = 0.003
 TONE = 20.0
 TONE_SURE = 60.0
@@ -449,35 +459,42 @@ def _keyed(rgb, speck):
     return a, col, ground
 
 
-def laid_on(base, new, zone_share=HEAD_SHARE, most=CHANGE_MOST, alone=False):
+def laid_on(base, new, zone_share=HEAD_SHARE, most=CHANGE_MOST, alone=False, crown=False):
     """What changed between [new] and the [base] it was painted from, laid on the base: (rgba the base's size, what was found).
     The change is looked for in the top [zone_share] of the figure and may cover [most] of it; [alone] keeps only the change, a
-    sticker to lay over the base, clear elsewhere."""
-    bh, bw = base.shape[:2]
+    sticker to lay over the base, clear elsewhere. A figure is brought to its base's height, its feet on the base's; a head alone
+    painted on its base's sheet ([crown], with [alone]) is laid at its own size from its crown, with room under the base, so a
+    jaw dropped lower than the base's is a change and kept whole - never a smaller head (the rgba is then that much taller)."""
     bb = _bbox(base[..., 3] > 128)
     vb = _bbox(new[..., 3] > 128)
     tall = float(bb[3] - bb[1])
-    k = tall / max(1.0, float(vb[3] - vb[1]))
+    if crown:
+        base = np.pad(base, ((0, int(round(CROWN_ROOM * tall))), (0, 0), (0, 0)))
+    bh, bw = base.shape[:2]
+    k = 1.0 if crown else tall / max(1.0, float(vb[3] - vb[1]))
     top = bb[1]
-    head = (slice(max(0, top - 4), min(bh, int(top + zone_share * tall) + 5)), slice(max(0, bb[0] - 4), min(bw, bb[2] + 5)))
-    reach = max(2, int(round(MEET_REACH * tall)))
+    head = (slice(max(0, top - 4), bh if crown else min(bh, int(top + zone_share * tall) + 5)),
+            slice(max(0, bb[0] - 4), min(bw, bb[2] + 5)))
+    # ...judged where nothing changes: a head alone by its top, a figure by its head
+    fit = (slice(head[0].start, int(top + CROWN_FIT * tall)), head[1]) if crown else head
+    reach = max(2, int(round((CROWN_REACH if crown else MEET_REACH) * tall)))
     bf = base.astype(np.float32)
     # ...the shift and scale that bring its head nearest the base's: found on copies about MEET_SIDE tall, then at full size
     f = max(1, int(tall // MEET_SIDE))
     small = _small(base, f)
-    small_head = (slice(head[0].start // f, head[0].stop // f), slice(head[1].start // f, head[1].stop // f))
+    small_head = (slice(fit[0].start // f, fit[0].stop // f), slice(fit[1].start // f, fit[1].stop // f))
     best = None
     for s in MEET_SCALES:
-        laid = _small(_placed(new, k * s, vb, bb, (bw, bh)).astype(np.uint8), f)
+        laid = _small(_placed(new, k * s, vb, bb, (bw, bh), crown).astype(np.uint8), f)
         for dx, dy in _offsets(max(1, reach // f), 1):
             e = _head_error(small, laid, small_head, dx, dy)
             if best is None or e < best[0]:
                 best = (e, s, dx * f, dy * f)
     _, s, dx0, dy0 = best
-    laid = _placed(new, k * s, vb, bb, (bw, bh))
+    laid = _placed(new, k * s, vb, bb, (bw, bh), crown)
     best = None
     for dx, dy in _offsets(f, 1):
-        e = _head_error(bf, laid, head, dx0 + dx, dy0 + dy)
+        e = _head_error(bf, laid, fit, dx0 + dx, dy0 + dy)
         if best is None or e < best[0]:
             best = (e, s, dx0 + dx, dy0 + dy)
     _, s, dx, dy = best
@@ -510,12 +527,13 @@ def laid_on(base, new, zone_share=HEAD_SHARE, most=CHANGE_MOST, alone=False):
                  "patch": [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())], "changed": round(share, 5)}}
 
 
-def _placed(new, k, vb, bb, size):
-    """[new] scaled by [k] onto a canvas of [size], its feet's middle on the base box [bb]'s: a float array."""
+def _placed(new, k, vb, bb, size, crown=False):
+    """[new] scaled by [k] onto a canvas of [size], its feet's middle on the base box [bb]'s (its crown's on the box's top, for
+    [crown]): a float array."""
     nh, nw = new.shape[:2]
     img = Image.fromarray(new).resize((max(1, round(nw * k)), max(1, round(nh * k))), Image.LANCZOS)
     ox = round((bb[0] + bb[2]) / 2.0 - (vb[0] + vb[2]) / 2.0 * k)
-    oy = round(bb[3] - vb[3] * k)
+    oy = round(bb[1] - vb[1] * k) if crown else round(bb[3] - vb[3] * k)
     canvas = Image.new("RGBA", size, (0, 0, 0, 0))
     canvas.paste(img, (ox, oy), img)
     return np.asarray(canvas).astype(np.float32)
@@ -656,7 +674,7 @@ def doll(spec):
     over = {}
     for n in ("open", "wide", "shut"):
         try:
-            laid, _ = laid_on(head, heads[n], zone_share=1.0, most=HEAD_CHANGE_MOST, alone=True)
+            laid, _ = laid_on(head, heads[n], zone_share=1.0, most=HEAD_CHANGE_MOST, alone=True, crown=True)
         except SpecError as e:
             raise SpecError("the heads sheet's %s head: %s" % ("shut-eyed" if n == "shut" else n + "-mouthed", e))
         over[n] = _cropped(laid, n)
@@ -952,7 +970,7 @@ def poses(spec):
     stickers = {}
     for (rgba, _), name in zip(found[1:4], ("mouth_open", "mouth_wide", "eyes_shut")):
         try:
-            laid, _ = laid_on(base, rgba, zone_share=1.0, most=HEAD_CHANGE_MOST, alone=True)
+            laid, _ = laid_on(base, rgba, zone_share=1.0, most=HEAD_CHANGE_MOST, alone=True, crown=True)
         except SpecError as e:
             raise SpecError("the heads sheet's %s head: %s" % (name.replace("_", " "), e))
         piece, at = _cropped(laid, name)
@@ -998,7 +1016,59 @@ def poses(spec):
             "face": {"image": "head.png", "anchor": [round(anchor[0], 1), round(anchor[1], 1)], "size": head_size,
                      "stickers": stickers}}
     (out / "bank.json").write_text(json.dumps(bank, indent=1))
-    return {"bank": str(out / "bank.json"), "cels": len(cels), "faces": sum(1 for c in cels.values() if c["face"]["fits"])}
+    _kit_sheet(out, cels, rows)
+    return {"bank": str(out / "bank.json"), "cels": len(cels), "faces": sum(1 for c in cels.values() if c["face"]["fits"]),
+            "kit": str(out / KIT_SHEET)}
+
+
+KIT_SHEET = "kit.png"
+KIT_CEL = (240, 360)      # each cel's place on the kit sheet, a close as large as a body
+KIT_HEAD = 200            # each face's place
+KIT_ACROSS = 8            # places to a row
+KIT_LABEL = 18            # the height of a place's name under it
+
+
+def _kit_sheet(out, cels, rows):
+    """The kit whole, as its author judges it (KIT_SHEET beside bank.json): every cel, KIT_ACROSS to a row, then each view's
+    head at rest and with each of its stickers laid on it - mouths, eyes shut, expressions and looks - each named under it."""
+    tiles = []
+    for pose, c in cels.items():
+        tiles.append((pose, Image.open(out / c["image"]).convert("RGBA"), KIT_CEL))
+    for view, row in rows.items():
+        base = Image.fromarray(row["base"]).convert("RGBA")
+        tiles.append(("%s rest" % view, base, (KIT_HEAD, KIT_HEAD)))
+        for name in sorted(row["stickers"]):
+            st = row["stickers"][name]
+            piece = Image.open(out / st["image"]).convert("RGBA")
+            # ...as tall as a jaw dropped under the head reaches
+            laid = Image.new("RGBA", (base.width, max(base.height, int(st["at"][1]) + piece.height)), (0, 0, 0, 0))
+            laid.paste(base, (0, 0))
+            laid.paste(piece, (int(st["at"][0]), int(st["at"][1])), piece)
+            tiles.append((name, laid, (KIT_HEAD, KIT_HEAD)))
+    lines, line, wide = [], [], 0
+    for t in tiles:
+        # ...a new row where the kind of place changes or the row is full
+        if line and (len(line) == KIT_ACROSS or line[-1][2] != t[2]):
+            lines.append(line)
+            line = []
+        line.append(t)
+    if line:
+        lines.append(line)
+    wide = max((sum(t[2][0] for t in ln) for ln in lines), default=KIT_CEL[0])
+    tall = sum(ln[0][2][1] + KIT_LABEL for ln in lines) or KIT_CEL[1]
+    sheet = Image.new("RGBA", (wide, tall), (236, 234, 228, 255))
+    draw = ImageDraw.Draw(sheet)
+    y = 0
+    for ln in lines:
+        x = 0
+        for name, img, (w, h) in ln:
+            k = min((w - 8) / max(img.width, 1), (h - 8) / max(img.height, 1))
+            shown = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
+            sheet.alpha_composite(shown, (x + (w - shown.width) // 2, y + h - shown.height - 4))
+            draw.text((x + 4, y + h + 2), name, fill=(40, 40, 40, 255))
+            x += w
+        y += ln[0][2][1] + KIT_LABEL
+    sheet.convert("RGB").save(out / KIT_SHEET)
 
 
 def _figures(sheet, what):
@@ -1049,11 +1119,21 @@ def _figures(sheet, what):
     return found
 
 
+def _sticker_name(shape):
+    """The sticker a face sheet's column [shape] gives: the eyes shut, an expression (`face_<key>`) or a look (`look_<key>`) as
+    named, else a mouth (`mouth_<shape>`)."""
+    return shape if shape == "eyes_shut" or shape.startswith(("face_", "look_")) else "mouth_" + shape
+
+
 def _mouth_rows(layout, out):
-    """The mouth sheets of [layout] cut, a row each view: {view: {base (its head at rest, rgba), anchor (that head's middle on
-    it), size, up, stickers {name: {image, at}}}}."""
+    """The face sheets of [layout] (its `mouths`) cut, a row each view: {view: {base (its head at rest, rgba), anchor (that
+    head's middle on it), size, up, stickers {name: {image, at}}}}. Each sheet's copies are its own rest's changes; a view painted
+    over several sheets is one row, the rest of the sheet with its largest head its base and every other sheet's stickers carried
+    onto it by where the two rests' heads are (their anchors, and their sizes), cut to its head's sides and top."""
     rows = {}
-    for sheet in layout.get("mouths") or []:
+    # ...the sheet with the largest head first, so a view's base is the largest it was painted at
+    for sheet in sorted(layout.get("mouths") or [], key=lambda sh: -max(
+            (float(c["head"]["size"]) for c in sh.get("cells") or []), default=0.0)):
         got = {}
         for (rgba, at), cell in zip(_figures(sheet, "mouth sheet %s" % sheet.get("key")), sheet["cells"]):
             got.setdefault(cell["view"], {})[cell["shape"]] = (rgba, at, cell)
@@ -1061,22 +1141,40 @@ def _mouth_rows(layout, out):
             if "rest" not in shapes:
                 raise SpecError("the mouth sheet's %s row has no head at rest" % view)
             base, b_at, bc = shapes["rest"]
-            row = {"base": base, "anchor": [float(bc["head"]["at"][0]) - b_at[0], float(bc["head"]["at"][1]) - b_at[1]],
-                   "size": float(bc["head"]["size"]), "up": bc["head"]["up"], "stickers": {}}
+            anchor = [float(bc["head"]["at"][0]) - b_at[0], float(bc["head"]["at"][1]) - b_at[1]]
+            size = float(bc["head"]["size"])
+            row = rows.get(view)
+            if row is None:
+                row = {"base": base, "anchor": anchor, "size": size, "up": bc["head"]["up"], "stickers": {}}
+            # ...a later sheet's stickers carried onto the first sheet's head: from its anchor to the row's, scaled between them
+            k = row["size"] / max(size, 1.0)
             (out / "mouths" / view).mkdir(parents=True, exist_ok=True)
             for shape, (rgba, _, _) in shapes.items():
                 if shape == "rest":
                     continue
-                name = shape if shape == "eyes_shut" else "mouth_" + shape
+                name = _sticker_name(shape)
                 try:
-                    laid, _ = laid_on(base, rgba, zone_share=1.0, most=HEAD_CHANGE_MOST, alone=True)
+                    laid, _ = laid_on(base, rgba, zone_share=1.0, most=HEAD_CHANGE_MOST, alone=True, crown=True)
                     piece, corner = _cropped(laid, name)
                 except SpecError:
-                    # ...a copy painted no different from the rest is no mouth of its own: the rest is said for it
+                    # ...a copy painted no different from the rest is none of its own: the rest is said for it
                     continue
+                if abs(k - 1.0) > 1e-3:
+                    piece = np.asarray(Image.fromarray(piece).resize(
+                        (max(1, round(piece.shape[1] * k)), max(1, round(piece.shape[0] * k))), Image.LANCZOS))
+                at = [int(round(row["anchor"][0] + (corner[0] - anchor[0]) * k)),
+                      int(round(row["anchor"][1] + (corner[1] - anchor[1]) * k))]
+                # ...cut to the row's head where it reaches past its sides or top: a sticker lies on its head, and only a jaw
+                # dropped lower than the head's hangs under it
+                x0, y0 = max(0, -at[0]), max(0, -at[1])
+                x1 = min(piece.shape[1], row["base"].shape[1] - at[0])
+                y1 = piece.shape[0]
+                if x1 <= x0 or y1 <= y0:
+                    continue
+                piece = np.ascontiguousarray(piece[y0:y1, x0:x1])
+                at = [at[0] + x0, at[1] + y0]
                 Image.fromarray(piece).save(out / "mouths" / view / ("%s.png" % name))
-                row["stickers"]["%s/%s" % (view, name)] = {"image": "mouths/%s/%s.png" % (view, name),
-                                                           "at": [corner[0], corner[1]]}
+                row["stickers"]["%s/%s" % (view, name)] = {"image": "mouths/%s/%s.png" % (view, name), "at": at}
             rows[view] = row
     return rows
 
@@ -1126,9 +1224,13 @@ def _stickers_fit(cel, head, anchor, face, stickers, folder, size):
         # what counts: its own place, a little grown; round it, far less
         own = np.zeros((hy1 - hy0, hx1 - hx0), bool)
         for n, st in members:
-            a = shapes[n]
+            a = shapes[n] > 0.1
             ax, ay = st["at"]
-            own[ay - hy0:ay - hy0 + a.shape[0], ax - hx0:ax - hx0 + a.shape[1]] |= a > 0.1
+            # ...the part of it on the head: a jaw dropped lower than the head's hangs under it
+            cy0, cx0 = max(ay, hy0), max(ax, hx0)
+            cy1, cx1 = min(ay + a.shape[0], hy1), min(ax + a.shape[1], hx1)
+            if cy1 > cy0 and cx1 > cx0:
+                own[cy0 - hy0:cy1 - hy0, cx0 - hx0:cx1 - hx0] |= a[cy0 - ay:cy1 - ay, cx0 - ax:cx1 - ax]
         own = ndi.binary_dilation(own, iterations=grow)
         weight = np.where(own, 1.0, STICK_ROUND).astype(np.float32) * inner[hy0:hy1, hx0:hx1]
         return _dark(hf[hy0:hy1, hx0:hx1]), weight, (hx0, hy0), ((x0 + x1) / 2.0, (y0 + y1) / 2.0)

@@ -6,7 +6,9 @@ extends "res://tests/probe_case.gd"
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/app/feedback_ask_check.gd 60
 ##
 ## The console's key works from any window the app opens (a prop's 3D view, the Dex, a Refine window): pressed there it opens the
-## console (control: another key pressed there does not).
+## console (control: another key pressed there does not). In a text box its tilde is typed and opens nothing, there and in the
+## app's own window (control: its backtick still opens the console, and a tilde with no text box in hand does). The app's keys
+## are heard in every window, one open before they are watched and one opened after ([WindowKeys]: F11 taken, another key not).
 ##
 ## A boot probe: the box is remembered through [Settings] and the backend read through [AssistantBackends].
 ## The console writes into a scratch folder, the backend is chosen in memory only, and the Assistant is held
@@ -177,9 +179,11 @@ func _run() -> void:
 	other.size = Vector2i(200, 120)
 	add_child(other)
 	await get_tree().process_frame
-	var key := func(code: Key) -> InputEventKey:
+	var key := func(code: Key, typed := 0) -> InputEventKey:
 		var k := InputEventKey.new()
 		k.keycode = code
+		k.unicode = typed
+		k.shift_pressed = typed == 126
 		k.pressed = true
 		return k
 	other.window_input.emit(key.call(KEY_A))
@@ -188,6 +192,45 @@ func _run() -> void:
 	_ok(fc.is_open(), "the console's key pressed in another window opens it")
 	if fc.is_open():
 		fc._close()
+	# a tilde typed in a text box
+	var box := LineEdit.new()
+	other.add_child(box)
+	await get_tree().process_frame
+	box.grab_focus()
+	_ok(other.gui_get_focus_owner() == box, "the window's text box has the keyboard")
+	other.window_input.emit(key.call(FeedbackConsole.TOGGLE_KEY, 126))
+	_ok(not fc.is_open(), "a tilde typed in a window's text box opens nothing")
+	other.window_input.emit(key.call(FeedbackConsole.TOGGLE_KEY, FeedbackConsole.TOGGLE_CHAR))
+	_ok(fc.is_open(), "the control: its backtick there still opens the console")
+	if fc.is_open():
+		fc._close()
+	box.release_focus()
+	other.window_input.emit(key.call(FeedbackConsole.TOGGLE_KEY, 126))
+	_ok(fc.is_open(), "the control: a tilde with no text box in hand opens it")
+	if fc.is_open():
+		fc._close()
+	var own := LineEdit.new()
+	add_child(own)
+	own.grab_focus()
+	_ok(not FeedbackConsole.toggles(get_viewport(), key.call(FeedbackConsole.TOGGLE_KEY, 126))
+		and FeedbackConsole.toggles(get_viewport(), key.call(FeedbackConsole.TOGGLE_KEY, FeedbackConsole.TOGGLE_CHAR)),
+		"in the app's own window too, a text box types the tilde and its backtick opens the console")
+	own.queue_free()
+	# the app's keys, in every window
+	var heard: Array = []
+	WindowKeys.watch(get_tree(), &"feedback_ask_check", func(_w: Window, k: InputEventKey) -> bool:
+		heard.append(k.keycode)
+		return k.keycode == KEY_F11)
+	var later := Window.new()
+	later.size = Vector2i(200, 120)
+	add_child(later)
+	await get_tree().process_frame
+	other.window_input.emit(key.call(KEY_F11))
+	later.window_input.emit(key.call(KEY_F11))
+	later.window_input.emit(key.call(KEY_B))
+	_ok(heard == [KEY_F11, KEY_F11, KEY_B], "the app's keys are heard in a window open before and one opened after (%s)"
+		% [heard])
+	later.queue_free()
 	other.queue_free()
 
 	Settings.write("assistant", "backend", backend_was)

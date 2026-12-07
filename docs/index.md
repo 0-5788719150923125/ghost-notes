@@ -5,7 +5,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 
 ## Feature registries
 
-- [Components](components.md) (19 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
+- [Components](components.md) (20 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Scene catalog](scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Formats](formats.md) () - what a note is shown in.
 - [Format parts](parts.md) (59 parts) - what a format's definition is made of, by key, and each part's settings.
@@ -268,6 +268,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 - [`bedrock_catalog.gd`](../src/agent/bedrock_catalog.gd) **BedrockCatalog** - which Amazon Bedrock models this AWS account can call, and how to reach each
 - [`design_chat.gd`](../src/agent/design_chat.gd) **DesignChat** - a thing tuned with a designer in a conversation kept in a folder (`WriterChat`)
 - [`image_gen.gd`](../src/agent/image_gen.gd) **ImageGen** - who paints the pictures
+- [`note_agents.gd`](../src/agent/note_agents.gd) **NoteAgents** - who does each job agents do for a note, by role (`ROLES`), and the choice the note open makes for each
 - [`text_gen.gd`](../src/agent/text_gen.gd) **TextGen** - who writes the words
 - [`text_tools.gd`](../src/agent/text_tools.gd) **TextTools** - what a writer can do to one text while it talks it over with its author (`WriterChat`)
 - [`writer_chat.gd`](../src/agent/writer_chat.gd) **WriterChat** - a conversation with a writer about one text (the Body's and the Direction's Refine…, `TextRefine`)
@@ -303,7 +304,7 @@ The note as a file: where notes live, a document kept in step with its file, the
 
 What every note's panel is built from, and what it asks of the window it is in: a side panel that cannot outgrow the window and its "+", a component's card in its family's color and the chips over the cards, the cards a note's components bring (built from the registry's rows, attached and detached), the one list of what is made for a note (`PipelineCard`), the Script card every note has (its editor window and highlighter), rows drawn from a table of fields, two small controls, and `Shell` - the bottom-right row, room along the bottom edge, the way back to the notes. Above `note/` because it is a kit for a note's components.
 
-- [`agent_pick.gd`](../src/ui/agent_pick.gd) **AgentPick** - who does one job, as one row
+- [`agent_pick.gd`](../src/ui/agent_pick.gd) **AgentPick** - who does one role, as one row
 - [`armed_delete.gd`](../src/ui/armed_delete.gd) **ArmedDelete** - a delete pressed twice, because it cannot be undone
 - [`card.gd`](../src/ui/card.gd) **Card** - one component's settings on a side panel
 - [`card_row.gd`](../src/ui/card_row.gd) **CardRow** - the chips under a panel's title, one per `Card` in its color
@@ -315,10 +316,12 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`entry_card.gd`](../src/ui/entry_card.gd) **EntryCard** - one entry in a card's list (a prop on the Props card, an element on the Environment card, a picture on the Pictures card), one look for every such list
 - [`find_bar.gd`](../src/ui/find_bar.gd) **FindBar** - find and replace in a `TextEdit`, as a code editor has it
 - [`graphics_panel.gd`](../src/ui/graphics_panel.gd) **GraphicsPanel** - how finely the picture is drawn, live and in an export, above the bottom-right row (Chrome's framed-picture button, beside the Environment's)
+- [`growing_text.gd`](../src/ui/growing_text.gd) **GrowingText** - a box written in that is as tall as what is written in it, its lines counted as they wrap at its width
 - [`icons.gd`](../src/ui/icons.gd) **Icons** - the few pictures a button wears in place of words
 - [`kept_shelf.gd`](../src/ui/kept_shelf.gd) **KeptShelf** - what one kind kept in the library (`Library`) puts on the Dex's shelves (`DexWindow`), one way for every kind
 - [`keys_window.gd`](../src/ui/keys_window.gd) **KeysWindow** - every keyboard shortcut, in a small window
 - [`level_meter.gd`](../src/ui/level_meter.gd) **LevelMeter** - a meter of what is heard, as a recorder's or a mixer's reads
+- [`log_highlighter.gd`](../src/ui/log_highlighter.gd) **LogHighlighter** - a log's lines colored by what they say (`kind_of`)
 - [`note_cards.gd`](../src/ui/note_cards.gd) **NoteCards** - a note's component cards, built one way on whichever panel shows the note, and the two edits that change what a note is made of
 - [`note_editor.gd`](../src/ui/note_editor.gd) **NoteEditor** - a note opened as a notes app opens one
 - [`note_grid.gd`](../src/ui/note_grid.gd) **NoteGrid** - the notes, as a notes app shows them
@@ -350,6 +353,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`touch_text.gd`](../src/ui/touch_text.gd) **TouchText** - a TextEdit a finger can use
 - [`undo_walk.gd`](../src/ui/undo_walk.gd) **undo_walk** - the `Shell`'s undo and redo
 - [`volume_knob.gd`](../src/ui/volume_knob.gd) **VolumeKnob** - a pull-rope volume control
+- [`window_keys.gd`](../src/ui/window_keys.gd) **WindowKeys** - the keys the whole app answers, heard in every window it opens
 
 ### `voice/` - Synthesis (voice)
 
@@ -407,6 +411,7 @@ What the show is carried on: the `Format` base and its registry, each format ([f
 
 The player: the Director's schedule and transitions, the one transport, karaoke subtitles, the Look over the whole picture, and the cards of the show's own settings.
 
+- [`agents_card.gd`](../src/show/agents_card.gd) **AgentsCard** - the Agents component's card
 - [`camera_list.gd`](../src/show/camera_list.gd) **CameraList** - THE CAMERAS (`Cameras`), the panel the Camera card holds below its rows (`data/cards/camera.json`'s `panel`)
 - [`director.gd`](../src/show/director.gd) **director** - the scene registry, scheduler and transition engine (autoload)
 - [`facet_card.gd`](../src/show/facet_card.gd) **FacetCard** - a card that is a view
@@ -515,6 +520,7 @@ The panels a voice runs in: the reading (script, cast, voice, stream, export), t
 
 A cartoon made from drawings: the card that lists its characters and sets, the rigger's tools (a drawing cut, rigged and looked at through `hosts/puppet/`), and the producer whose agents rig each character, paint each set and write the storyboard the stage plays silent.
 
+- [`acting.gd`](../src/cartoon/acting.gd) **Acting** - how the cast acts a scene, written in beats on its words
 - [`cartoon_card.gd`](../src/cartoon/cartoon_card.gd) **CartoonCard** - the Cartoon's card
 - [`cartoon_motion.gd`](../src/cartoon/cartoon_motion.gd) **CartoonMotion** - a voiced cartoon's keys (`CartoonKeys`) written from its cast and what its voices say
 - [`cartoon_producer.gd`](../src/cartoon/cartoon_producer.gd) **CartoonProducer** - what agents make for a cartoon, one note's
@@ -732,6 +738,8 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`sketch_step.gd`](../src/world/sketch_step.gd) **SketchStep** - the step that makes a note's sketches, for any format whose script describes drawings a pen makes
 - [`skins.gd`](../src/world/skins.gd) **Skins** - the painted surface
 - [`solid.gd`](../src/world/solid.gd) **Solid** - a part of a thing that liquids, grains and bodies meet (`WorkPhysics`, handed to `Particles` and `RigidParts` as the world's `solids`)
+- [`sound_class_shelf.gd`](../src/world/sound_class_shelf.gd) **SoundClassShelf** - the Studio's sounds kept for every show on the Dex's shelves (`KeptShelf`, `SoundClasses`)
+- [`sound_classes.gd`](../src/world/sound_classes.gd) **SoundClasses** - the Studio's sounds as CLASSES, each a generator of one kind of sound that every act calls with its own motion
 - [`soundscape.gd`](../src/world/soundscape.gd) **Soundscape** - what a place sounds like behind the reader - the wind, the sea, rain, a fire, a stream, the insects of a summer night
 - [`sphere_body.gd`](../src/world/sphere_body.gd) **SphereBody** - a loose thing as the sim holds it (`Particles`)
 - [`spine_part.gd`](../src/world/spine_part.gd) **SpinePart** - what every scripted format repeats
@@ -835,7 +843,7 @@ A show at a table nobody writes: a show's brief, its episodes - each planned, de
 
 What a format's parts show on its cards, keyed by the format: its things to choose, design and place (the set's), its acts and their sounds (the hands'), its head's phrases, the Letter's own rows (its sketches, the letter as the voice says it), the desk's and the pop-up book's - and the agents that design for them (the pop-up book's paper engineer, its tools and the studio that photographs a spread for it). Above the table's show, whose episodes the desk's rows look at.
 
-- [`act_sound_tools.gd`](../src/row/act_sound_tools.gd) **ActSoundTools** - what an act's Refine hears its sound by, beside the text's own tools (`TextTools`
+- [`act_sound_tools.gd`](../src/row/act_sound_tools.gd) **ActSoundTools** - what the Refine of one of a show's sounds hears it by, beside the text's own tools (`TextTools`
 - [`animation_rows.gd`](../src/row/animation_rows.gd) **AnimationRows** - what a voiced cartoon brings the Format card (the `animation` part's `card`
 - [`book_hand_rows.gd`](../src/row/book_hand_rows.gd) **BookHandRows** - what a book written in a hand by a pen brings the Format card (the `book_hand` part's `card`
 - [`episode_desk_rows.gd`](../src/row/episode_desk_rows.gd) **EpisodeDeskRows** - the Desk's own rows on the Format card

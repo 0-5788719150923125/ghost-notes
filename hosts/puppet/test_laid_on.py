@@ -16,6 +16,10 @@ base, and the same figure painted again as a painter redraws it: a little bigger
      changed, each said in words.
   4. A SMALL MOUTH ON A FULL FIGURE IS LAID: an open mouth a sixtieth of the figure's height, as a full figure's is - its
      middle the open mouth's color. CONTROL: in the base it is not.
+  5. A HEAD WHOSE JAW DROPS IS ITS BASE WITH ITS MOUTH OPENED (`laid_on`'s `crown`, as a face sheet's heads are laid): a head
+     alone whose wide mouth drops its chin an eighth of its height lower is laid at its own size from its crown - the open
+     mouth's middle its color, the dropped chin under the base's, and nothing laid above its mouth. CONTROL: brought to its
+     base's height on its base's chin, it is a smaller head - its chin the base's, laid again from its crown down.
 """
 import json
 import sys
@@ -71,6 +75,24 @@ def painting(scale=1.0, shift=(0, 0), mouth_open=False, coat=COAT, mouth=MOUTH, 
     else:
         d.line([p(470, 450), p(554, 450)], fill=INK, width=w)
     return img
+
+
+def head(jaw=0, wide=False):
+    """A head alone (RGBA, clear round it) as a face sheet paints one: its chin [jaw] px lower and its mouth open wide for
+    [wide]."""
+    img = Image.new("RGBA", (440, 560), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for color, g in ((INK, 6), (SKIN, 0)):
+        d.ellipse((100 - g, 60 - g, 340 + g, 380 + g), fill=color)
+        d.ellipse((100 - g, 60 + jaw - g, 340 + g, 380 + jaw + g), fill=color)
+        d.rectangle((100 - g, 220, 340 + g, 220 + jaw), fill=color)
+    d.ellipse((170, 180, 196, 206), fill=INK)
+    d.ellipse((244, 180, 270, 206), fill=INK)
+    if wide:
+        d.ellipse((175, 280, 265, 320 + jaw), fill=CAVITY, outline=INK, width=6)
+    else:
+        d.line([(180, 300), (260, 300)], fill=INK, width=6)
+    return np.asarray(img)
 
 
 def cut(img, folder, name, base=None):
@@ -146,6 +168,26 @@ def run():
                   % base[sy, sx, :3].tolist())
         except rig.SpecError as e:
             check(False, "4. a small mouth on a full figure is laid: %s" % e)
+    rest, dropped = head(), head(jaw=40, wide=True)
+    base_chin = int(np.nonzero((rest[..., 3] > 128).any(axis=1))[0].max())
+    eyes = 206
+    try:
+        laid, info = rig.laid_on(rest, dropped, zone_share=1.0, most=rig.HEAD_CHANGE_MOST, alone=True, crown=True)
+        chin = int(np.nonzero((laid[..., 3] > 128).any(axis=1))[0].max())
+        mid = laid[320, 220, :3].astype(int)
+        check(np.abs(mid - np.array(CAVITY)).max() < 25 and chin >= base_chin + 30 and info["laid"]["patch"][1] > eyes,
+              "5. a head whose jaw drops is laid from its crown: the open mouth's middle %s, its chin at %d under the base's %d, "
+              "what is laid from row %d, under its eyes" % (mid.tolist(), chin, base_chin, info["laid"]["patch"][1]))
+    except rig.SpecError as e:
+        check(False, "5. a head whose jaw drops is laid from its crown: %s" % e)
+    try:
+        laid, info = rig.laid_on(rest, dropped, zone_share=1.0, most=rig.HEAD_CHANGE_MOST, alone=True)
+        chin = int(np.nonzero((laid[..., 3] > 128).any(axis=1))[0].max())
+        check(chin < base_chin + 10 and info["laid"]["patch"][1] < eyes,
+              "5. CONTROL: brought to its base's height, a smaller head: its chin at %d (the base's %d), laid from row %d"
+              % (chin, base_chin, info["laid"]["patch"][1]))
+    except rig.SpecError as e:
+        check(True, "5. CONTROL: brought to its base's height, it is refused: %s" % e)
 
 
 if __name__ == "__main__":

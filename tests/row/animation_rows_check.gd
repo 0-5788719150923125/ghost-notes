@@ -3,12 +3,9 @@ extends SceneTree
 ## Test for who makes a voiced cartoon ([AnimationRows], the Animation format's rows on the Format card), out of the tree and
 ## with no agent run.
 ##
-## - THE CARD SAYS WHO: a Painter row and a Writer row, each an [AgentPick].
-## - THE WRITER RIGS: a note that names none rigs with the default writer; one naming another in its `format` block rigs with
-##   that one, its model and level too, and the block round trips; a block naming an agent that writes nothing falls back to
-##   the default (CONTROL).
-## - THE PAINTER IS THE NOTE'S: the producer paints with the painter the Pictures card chooses ([Illustrations]), and the row
-##   shows it.
+## - WHO IS THE NOTE'S: the rows hold no agent of their own ([AgentPick]) and keep none in their block; the producer rigs with
+##   the note's Rigger and paints with its Painter ([NoteAgents]) - the defaults while the note sets none, and what is chosen once
+##   it is, its model and level too; an agent that writes nothing chosen as the Rigger is its default (CONTROL).
 ## - KEY POSES ARE A STEP, after the puppet: in a scratch library where Ann is rigged, her rows are her model sheet, her puppet,
 ##   then her key poses, missing and ready to make; once her poses are cut that row is made; her model sheet, not painted, is
 ##   still missing.
@@ -26,30 +23,26 @@ func _init() -> void:
 func _run() -> void:
 	Illustrations.use_for_test({}, true)
 	var rows: GDScript = load("res://src/row/animation_rows.gd")
-	var knobs: Dictionary = rows.get("KNOBS")
+	NoteAgents.take(null)
 	var c: Node = rows.call("for_note", {})
-	var picks: Array = c.get_children().filter(func(n: Node) -> bool: return n is AgentPick)
-	_check(picks.size() == 2 and (picks[0] as AgentPick).role == "painter" and (picks[1] as AgentPick).role == "writer",
-		"the card says who: a painter row and a writer row (%d picks)" % picks.size())
-
-	_check(String(_producer(c)["writer"]["agent"]) == String(knobs["rigger"]),
-		"a note that names none rigs with %s" % String(_producer(c)["writer"]["agent"]))
-	c.call("apply", {"rigger": "codex", "rigger_model": "some-model", "rigger_effort": "high"})
-	var w: Dictionary = _producer(c)["writer"]
+	var picks: Array = c.find_children("*", "AgentPick", true, false)
+	_check(picks.is_empty() and (c.call("capture") as Dictionary).is_empty(),
+		"the rows hold no agent and keep none (%d picks, %s)" % [picks.size(), c.call("capture")])
+	_check(_producer(c)["rigger"] == NoteAgents.default_of("rigger") and _producer(c)["painter"]
+		== NoteAgents.default_of("painter"),
+		"a note that names none rigs and paints with the defaults (%s)" % _producer(c))
+	NoteAgents.choose("rigger", {"agent": "codex", "model": "some-model", "effort": "high"})
+	NoteAgents.choose("painter", {"agent": "grok", "model": "", "effort": "low"})
+	var w: Dictionary = _producer(c)["rigger"]
 	_check(String(w["agent"]) == "codex" and String(w["model"]) == "some-model" and String(w["effort"]) == "high",
-		"one naming another rigs with it, its model and level too (%s)" % w)
-	var block: Dictionary = c.call("capture")
-	var again: Node = rows.call("for_note", {})
-	again.call("apply", block)
-	_check(again.call("capture") == block, "the block round trips (%s)" % block)
-	again.call("apply", {"rigger": "a painter of nothing"})
-	_check(String(_producer(again)["writer"]["agent"]) == String(knobs["rigger"]),
-		"CONTROL: an agent that writes nothing falls back to the default")
-
+		"the note's Rigger rigs, its model and level too (%s)" % w)
 	var p: Dictionary = _producer(c)["painter"]
-	_check(String(p["agent"]) == Illustrations.backend() and String(p["model"]) == Illustrations.painter_model(),
-		"the producer paints with the note's painter (%s)" % p)
-	_check((picks[0] as AgentPick).agent == Illustrations.backend(), "and the painter row shows it")
+	_check(String(p["agent"]) == "grok" and String(p["effort"]) == "low" and String(p["agent"]) == Illustrations.backend(),
+		"the note's Painter paints, the Pictures card's too (%s)" % p)
+	NoteAgents.choose("rigger", {"agent": "a painter of nothing"})
+	_check(_producer(c)["rigger"] == NoteAgents.default_of("rigger"),
+		"CONTROL: an agent that writes nothing is the Rigger's default")
+	NoteAgents.take(null)
 
 	# KEY POSES ARE A STEP
 	var scratch := DirAccess.create_temp("ghost-animation-rows-check")
@@ -70,7 +63,7 @@ func _run() -> void:
 	_check(poses != null and poses.state == "made" and not poses.asks.is_empty(), "once cut, her key poses are made")
 	_check(bool(cast.call("missing")), "her model sheet, not painted, is still missing")
 
-	for n: Node in [c, again, cast]:
+	for n: Node in [c, cast]:
 		n.free()
 	if _fails.is_empty():
 		print("animation_rows_check: ALL OK")
@@ -92,7 +85,7 @@ func _row(section: PipelineSection, key: String) -> PipelineRow:
 # Its producer, as the card hands it the agents (named by path, as the rows are).
 func _producer(card: Node) -> Dictionary:
 	var made: Object = card.call("producer")
-	return {"writer": made.get("writer"), "painter": made.get("painter")}
+	return {"rigger": made.get("rigger"), "painter": made.get("painter")}
 
 
 func _check(ok: bool, what: String) -> void:

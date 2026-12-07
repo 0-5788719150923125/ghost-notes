@@ -13,22 +13,23 @@ class_name ConsoleView
 ## mask_editor._yt_echo_log). Release builds flush the log on every line
 ## (application/run/flush_stdout_on_print) because ghost quits by SIGKILL.
 ##
-## IT FOLLOWS THE NEWEST LINES ONLY FROM THE BOTTOM: what is new since it last looked is appended, whole lines only, and the
-## view moves with it only where it was already at the bottom - scrolled up to read or copy, it stays put. Opened from
-## closed, it is at the bottom. A selection holds the view entirely until it is cleared.
+## THE WHOLE LOG, NEVER A TAIL: the session's log is read whole (on a worker) and every line kept. IT FOLLOWS THE NEWEST LINES
+## ONLY FROM THE BOTTOM: what is new since it last looked is appended, whole lines only, and the view moves with it only where it
+## was already at the bottom - scrolled up to read or copy, it stays put, a selection kept. Opened from closed, it is at the
+## bottom. Errors are red and warnings amber ([LogHighlighter]); Ctrl+F, or the magnifier, finds in it ([FindBar], find only),
+## while the keys or the pointer are in the console.
 
-const _TAIL_BYTES := 16384
 const _REFRESH_EVERY := 0.5
-## The most lines kept: the oldest go once it holds more, while the newest are being followed.
-const _KEEP_LINES := 3000
 
 var _toggle: Button
 var _panel: PanelContainer
-var _text: RichTextLabel
+var _text: TextEdit
+var _find: FindBar
 var _log_path := ""
 var _accum := 0.0
 var _offset := -1          # bytes of the log shown so far; -1 for nothing yet, -2 for a note that there is no log
 var _to_bottom := false    # opened from closed: the next refresh lands at the bottom
+var _reading := {}         # the log being read whole on a worker: {task, box}
 
 
 func _ready() -> void:
@@ -57,14 +58,18 @@ func _ready() -> void:
 	_panel.visible = false
 	add_child(_panel)
 
-	_text = RichTextLabel.new()
-	_text.selection_enabled = true
-	_text.scroll_following = true   # ...while at the bottom ([method _process])
-	#Ctrl+C on a selection.
-	_text.shortcut_keys_enabled = true
-	_text.add_theme_font_size_override("normal_font_size", 12)
+	# read, never written: Ctrl+C and Ctrl+A on it, every line kept
+	_text = TextEdit.new()
+	_text.editable = false
+	_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_text.context_menu_enabled = true
+	_text.add_theme_font_size_override("font_size", 12)
+	_text.add_theme_color_override("font_readonly_color", Color(0.88, 0.89, 0.91))
 	_text.custom_minimum_size = Vector2(620, 360)
-	_panel.add_child(_text)
+	_text.syntax_highlighter = LogHighlighter.new()
+	_find = FindBar.new(_text, true)
+	_find.scope = _panel
+	_panel.add_child(_find.stack())
 
 
 func _on_toggle() -> void:
@@ -84,27 +89,44 @@ func _on_toggle() -> void:
 func _process(dt: float) -> void:
 	if not _panel.visible:
 		return
+	if not _reading.is_empty():
+		_take_whole()
+		return
 	_accum += dt
 	if _accum < _REFRESH_EVERY:
 		return
 	_accum = 0.0
-	#A selection holds the view: rewriting the label's text drops it, and this refreshes twice a second.
-	#The backlog lands the moment the selection is cleared.
-	if not _text.get_selected_text().is_empty():
-		return
 	var at_end := _to_bottom or _at_bottom()
 	var got := _read_new()
-	_text.scroll_following = at_end
+	if bool(got.get("away", false)):
+		return
+	var said := String(got["text"])
 	if bool(got["whole"]):
-		_text.text = String(got["text"])
-	elif not String(got["text"]).is_empty():
-		_text.add_text(String(got["text"]))
+		_text.text = said
+	elif not said.is_empty():
+		var last := _text.get_line_count() - 1
+		_text.insert_text(said, last, _text.get_line(last).length(), false, false)
+	elif not _to_bottom:
+		return
+	# (nothing here is undone: the log is read, never edited)
+	_text.clear_undo_history()
 	if at_end:
-		while _text.get_paragraph_count() > _KEEP_LINES:
-			_text.remove_paragraph(0)
-	if _to_bottom:
 		_to_bottom = false
 		_scroll_end.call_deferred()
+
+
+## The log read whole on its worker taken, once it is: the view drawn from it, at the bottom.
+func _take_whole() -> void:
+	if not WorkerThreadPool.is_task_completed(int(_reading["task"])):
+		return
+	WorkerThreadPool.wait_for_task_completion(int(_reading["task"]))
+	var box: Dictionary = _reading["box"]
+	_reading = {}
+	_offset = int(box.get("offset", 0))
+	_text.text = String(box.get("text", ""))
+	_text.clear_undo_history()
+	_to_bottom = false
+	_scroll_end.call_deferred()
 
 
 ## Whether the view is at the newest line (or everything fits): only then does what is new move it.
@@ -114,8 +136,8 @@ func _at_bottom() -> bool:
 
 
 func _scroll_end() -> void:
-	var bar := _text.get_v_scroll_bar()
-	bar.value = bar.max_value
+	var last := _text.get_line_count() - 1
+	_text.set_line_as_last_visible(last, _text.get_line_wrap_count(last))
 
 
 ## The current session's log. The engine writes to the configured path (user://logs/godot.log by default)
@@ -144,8 +166,8 @@ func _resolve_log() -> String:
 
 
 ## What the log has said since it was last read: `{text, whole}` - whole lines only (the rest of a line waits for its end), and
-## `whole` where the view is to be drawn again from the log's last [constant _TAIL_BYTES] (the first read, a log rotated or cut
-## short, or one grown too far past what was shown).
+## `whole` where the view is to be drawn again from the whole log (the first read, or a log rotated or cut short): that one read
+## on a worker ([method _read_whole], `away` until it lands).
 func _read_new() -> Dictionary:
 	if _log_path.is_empty():
 		_log_path = _resolve_log()
@@ -160,25 +182,34 @@ func _read_new() -> Dictionary:
 		_offset = -2
 		return {"text": said if first else "", "whole": first}
 	var sz := int(f.get_length())
-	var whole := _offset < 0 or sz < _offset or sz - _offset > _TAIL_BYTES
-	var from := maxi(0, sz - _TAIL_BYTES) if whole else _offset
-	if from >= sz:
-		if whole:
-			_offset = sz
-		return {"text": "", "whole": whole}
-	f.seek(from)
-	var buf := f.get_buffer(sz - from)
+	if _offset < 0 or sz < _offset:
+		var box := {}
+		var path := _log_path
+		_reading = {"box": box, "task": WorkerThreadPool.add_task(func() -> void: _read_whole(path, box), false,
+			"the console's log read whole")}
+		return {"text": "", "whole": false, "away": true}
+	if _offset >= sz:
+		return {"text": "", "whole": false}
+	f.seek(_offset)
+	var buf := f.get_buffer(sz - _offset)
 	var last := buf.rfind(10)
 	if last < 0:
-		_offset = from
-		return {"text": "", "whole": whole}
-	_offset = from + last + 1
-	var s := buf.slice(0, last + 1).get_string_from_utf8()
-	# A window that starts mid-line reads as a torn first line - drop it.
-	if whole and from > 0:
-		var nl := s.find("\n")
-		s = s.substr(nl + 1) if nl >= 0 else ""
-	return {"text": s, "whole": whole}
+		return {"text": "", "whole": false}
+	_offset += last + 1
+	return {"text": buf.slice(0, last + 1).get_string_from_utf8(), "whole": false}
+
+
+## The log at [param path] read whole into [param box]: `text` (its whole lines) and `offset` (the bytes they take). A worker's.
+static func _read_whole(path: String, box: Dictionary) -> void:
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		box["text"] = "(could not open %s)" % path
+		box["offset"] = 0
+		return
+	var buf := f.get_buffer(f.get_length())
+	var last := buf.rfind(10)
+	box["offset"] = last + 1
+	box["text"] = buf.slice(0, last + 1).get_string_from_utf8() if last >= 0 else ""
 
 
 ## Lift the toggle - and the panel above it - clear of whatever the mode has put along the bottom of the

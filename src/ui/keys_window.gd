@@ -19,7 +19,7 @@ const SECTIONS := [
 		["F11", "Full screen"],
 		["Ctrl + =  /  −", "Interface larger / smaller"],
 		["Ctrl + 0", "Interface at this screen's size"],
-		["`", "Feedback console (the key under Esc)"],
+		["`", "Feedback console (the key under Esc; in a text box its tilde is typed)"],
 		["Ctrl + Z", "Undo the typing in the box being typed in, else the last change: a setting, or the open note's"],
 		["Ctrl + Y", "Redo (Ctrl + Shift + Z too)"],
 		["Esc", "Quit, when nothing open takes it"],

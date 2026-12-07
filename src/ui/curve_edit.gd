@@ -3,7 +3,8 @@ class_name CurveEdit
 
 ## CurveEdit - a curve of points dragged in a box: left to right is what the curve runs along (a stretch of words, a word), 0 to
 ## 1, bottom to top its value from [member lo] to [member hi] (a multiplier on a log scale, [member log_scale]), a faint line at
-## [member neutral] where it moves nothing. With no points it lies on that line.
+## [member neutral] where it moves nothing. With no points it lies on that line. With a [member knee] the scale is fine near
+## neutral and gathers toward the ends (an inverse hyperbolic sine past the knee), so a wide range keeps its small moves.
 ##
 ## Drag a point to move it; double-click the box to add one there, a point to take it off (right-click takes one off too). A point
 ## pinned to a name ([member pins]: `[name, value]` in place of `[x, value]`) is drawn where its name stands and moves up and down
@@ -23,6 +24,9 @@ var hi := 1.0
 var neutral := 0.0
 ## Drawn on a log scale: a multiplier, whose lo and hi are above 0.
 var log_scale := false
+## How far from neutral the scale stays even (in the value's units, or its log on a log scale) before it gathers toward the ends;
+## 0 even all the way.
+var knee := 0.0
 ## Where each pinned name is drawn, 0 to 1.
 var pins := {}
 ## How the curve runs between points: "line" straight (a stretch's axis), "ease" eased (a word's pitch, as the host draws it).
@@ -53,17 +57,23 @@ func x_of(p: Array) -> float:
 	return float(pins.get(String(p[0]), 0.5)) if p[0] is String else float(p[0])
 
 
+## Value [param v] as the scale lays it out evenly: its log on a log scale, from neutral, through the knee.
+func _warp(v: float) -> float:
+	var t := log(maxf(v, 1e-4)) - log(maxf(neutral, 1e-4)) if log_scale else v - neutral
+	return asinh(t / knee) if knee > 0.0 else t
+
+
+func _unwarp(t: float) -> float:
+	var d := sinh(t) * knee if knee > 0.0 else t
+	return exp(d + log(maxf(neutral, 1e-4))) if log_scale else d + neutral
+
+
 func _y_unit(v: float) -> float:
-	if log_scale:
-		return inverse_lerp(log(maxf(lo, 1e-4)), log(maxf(hi, 1e-4)), log(maxf(v, 1e-4)))
-	return inverse_lerp(lo, hi, v)
+	return inverse_lerp(_warp(lo), _warp(hi), _warp(v))
 
 
 func _value_at_unit(u: float) -> float:
-	u = clampf(u, 0.0, 1.0)
-	if log_scale:
-		return exp(lerpf(log(maxf(lo, 1e-4)), log(maxf(hi, 1e-4)), u))
-	return lerpf(lo, hi, u)
+	return _unwarp(lerpf(_warp(lo), _warp(hi), clampf(u, 0.0, 1.0)))
 
 
 func _to_px(x: float, v: float) -> Vector2:
@@ -138,6 +148,17 @@ func _draw() -> void:
 		if not said.is_empty():
 			draw_string(_font, Vector2(size.x - PAD - 64.0, PAD + 9.0), said, HORIZONTAL_ALIGNMENT_RIGHT, 64.0, 10,
 				Color(1, 1, 1, 0.75))
+
+
+## What the curve says in a few words, in its unit: "" with no points, its value with one, its first to its last with more
+## ("0.90x", "-2.00 st → +1.00 st").
+func said() -> String:
+	var pts := _sorted()
+	if pts.is_empty():
+		return ""
+	var a := _say(float(pts[0][1]))
+	var b := _say(float(pts[pts.size() - 1][1]))
+	return a if pts.size() == 1 or a == b else "%s → %s" % [a, b]
 
 
 func _say(v: float) -> String:

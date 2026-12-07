@@ -739,6 +739,31 @@ static func miniatures(title: String, brief: String, plan: Dictionary, figures: 
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/diorama.figures", vars)}
 
 
+## What the writer of the night's acting is told ([Acting], rules/table/acting.yaml): the show's context, its script, each of
+## [param kits] (`{name: [pose]}`) with its poses, every pose, face and look it may name, and [param sent_back], what was wrong
+## with its last beats ("" for none).
+static func acting(title: String, brief: String, script: String, kits: Dictionary, sent_back: String) -> Dictionary:
+	var cast := PackedStringArray()
+	var named := {}
+	for n: Variant in kits:
+		cast.append("%s: %s" % [String(n), ", ".join(PackedStringArray(kits[n]))])
+		for q: Variant in kits[n]:
+			named[String(q)] = true
+	return {"system": show_context(title, brief), "prompt": Rules.say("table/acting.prompt", {"script": script.strip_edges(),
+		"cast": "\n".join(cast), "poses": _rows_told(named.keys(), FigureBody.POSES),
+		"faces": _rows_told(PoseBank.FACES.keys(), PoseBank.FACES), "looks": _rows_told(PoseBank.LOOKS.keys(), PoseBank.LOOKS),
+		"ahead": Acting.AHEAD, "sent_back": sent_back.strip_edges()})}
+
+
+# Rows [param keys] of [param rows] as an agent is told them: "key: label - blurb", a line each.
+static func _rows_told(keys: Array, rows: Dictionary) -> String:
+	var out := PackedStringArray()
+	for k: Variant in keys:
+		var row: Dictionary = rows.get(k, {})
+		out.append("%s: %s - %s" % [String(k), String(row.get("label", k)), String(row.get("blurb", ""))])
+	return "\n".join(out)
+
+
 ## The art director's look at the laid pages of book [param book] ([PageLookTools], rules/table/page_look.yaml): who and what is
 ## drawn tonight, the sets, and the vocabulary the game master staged them in; [param tall] where they are shown upright.
 static func page_look(title: String, brief: String, book: Dictionary, tall: bool) -> Dictionary:

@@ -23,37 +23,39 @@ class_name DeliveryBank
 ## "add" adds as it is; `lo`/`hi` clamp the sum.
 const AXES := {
 	"rate": {"label": "Rate", "blurb": "How fast the words go, as a multiplier on the voice's own pace.", "kind": "mult",
-		"lo": 0.5, "hi": 2.0, "unit": "x"},
-	"pauses": {"label": "Pauses", "blurb": "How long every rest in the stretch is, as a multiplier over the four kinds below: its commas, its sentence and paragraph ends, its hesitations.", "kind": "mult", "lo": 0.05, "hi": 3.0, "unit": "x"},
-	"commas": {"label": "Comma rests", "blurb": "How long the rests at commas, semicolons and colons inside a sentence are, as a multiplier on the voice's own Pause at them.", "kind": "mult", "lo": 0.05, "hi": 4.0, "unit": "x"},
+		"lo": 0.25, "hi": 4.0, "unit": "x"},
+	"pauses": {"label": "Pauses", "blurb": "How long every rest in the stretch is, as a multiplier over the four kinds below: its commas, its sentence and paragraph ends, its hesitations.", "kind": "mult", "lo": 0.02, "hi": 8.0, "unit": "x"},
+	"commas": {"label": "Comma rests", "blurb": "How long the rests at commas, semicolons and colons inside a sentence are, as a multiplier on the voice's own Pause at them.", "kind": "mult", "lo": 0.02, "hi": 8.0, "unit": "x"},
 	"ends": {"label": "Sentence rests",
 		"blurb": "How long the rest after a sentence's end is, as a multiplier on the voice's own Pause at sentence ends.",
-		"kind": "mult", "lo": 0.05, "hi": 4.0, "unit": "x"},
+		"kind": "mult", "lo": 0.02, "hi": 8.0, "unit": "x"},
 	"paragraphs": {"label": "Paragraph rests",
 		"blurb": "How long the rest after a paragraph's end is, as a multiplier on the voice's own Pause at paragraph ends.",
-		"kind": "mult", "lo": 0.05, "hi": 4.0, "unit": "x"},
-	"hesitations": {"label": "Hesitations", "blurb": "How long a marked hesitation (<!-- hesitation -->) in the stretch is, as a multiplier on the voice's own Hesitate: near 0 takes it out.", "kind": "mult", "lo": 0.0, "hi": 4.0, "unit": "x"},
+		"kind": "mult", "lo": 0.02, "hi": 8.0, "unit": "x"},
+	"hesitations": {"label": "Hesitations", "blurb": "How long a marked hesitation (<!-- hesitation -->) in the stretch is, as a multiplier on the voice's own Hesitate: near 0 takes it out.", "kind": "mult", "lo": 0.0, "hi": 8.0, "unit": "x"},
 	"pitch": {"label": "Pitch",
 		"blurb": "The register, in semitones up or down, moved inside the model so the speaker keeps their size.", "kind": "add",
-		"lo": -8.0, "hi": 14.0, "unit": "st"},
-	"range": {"label": "Range", "blurb": "How far the pitch swings about its running mean, as a multiplier: 0 is a monotone, 2 twice as lively. Scales the inflections too.", "kind": "mult", "lo": 0.02, "hi": 3.0, "unit": "x"},
+		"lo": -24.0, "hi": 24.0, "unit": "st"},
+	"range": {"label": "Range", "blurb": "How far the pitch swings about its running mean, as a multiplier: 0 is a monotone, 2 twice as lively. Scales the inflections too.", "kind": "mult", "lo": 0.02, "hi": 5.0, "unit": "x"},
 	"volume": {"label": "Volume", "blurb": "The level in the mix, in dB, eased in and out and never into the clip.",
-		"kind": "add", "lo": -20.0, "hi": 8.0, "unit": "dB"},
-	"effort": {"label": "Effort", "blurb": "The spectral tilt of a tense (up to 1) or lax (down to -1) voice, the level kept.",
-		"kind": "add", "lo": -1.0, "hi": 1.0, "unit": ""},
+		"kind": "add", "lo": -48.0, "hi": 24.0, "unit": "dB"},
+	"effort": {"label": "Effort",
+		"blurb": "The spectral tilt of a tense (1, past it more) or lax (-1, past it more) voice, the level kept.",
+		"kind": "add", "lo": -2.0, "hi": 2.0, "unit": ""},
 	"push": {"label": "Push",
-		"blurb": "The pressed voice of the model's own style space: 1 is two of its readers' standard deviations along it.",
-		"kind": "add", "lo": -1.0, "hi": 1.0, "unit": ""},
+		"blurb": "The pressed voice of the model's own style space: 1 is two of its readers' standard deviations along it, past 1 beyond any of them.",
+		"kind": "add", "lo": -2.0, "hi": 2.0, "unit": ""},
 	"breath": {"label": "Breath",
-		"blurb": "The breathy voice of the model's own style space: 1 is three of its readers' standard deviations along it.",
-		"kind": "add", "lo": -1.0, "hi": 1.0, "unit": ""},
+		"blurb": "The breathy voice of the model's own style space: 1 is three of its readers' standard deviations along it, past 1 beyond any of them.",
+		"kind": "add", "lo": -2.0, "hi": 2.0, "unit": ""},
 	"whisper": {"label": "Whisper", "blurb": "How much of the voice is breath in place of its voicing: 1 a whisper.",
 		"kind": "add", "lo": 0.0, "hi": 1.0, "unit": ""},
 	"tremor": {"label": "Tremor",
-		"blurb": "A shaking voice: 1 is +-0.8 semitones and +-3 dB at about six a second, its rate wandering.", "kind": "add",
-		"lo": 0.0, "hi": 1.0, "unit": ""},
-	"precision": {"label": "Precision", "blurb": "Consonants held longer (crisp, up to 1) or shorter (slurred, down to -1).",
-		"kind": "add", "lo": -1.0, "hi": 1.0, "unit": ""},
+		"blurb": "A shaking voice: 1 is +-0.8 semitones and +-3 dB at about six a second, its rate wandering; 3 three times that.",
+		"kind": "add", "lo": 0.0, "hi": 3.0, "unit": ""},
+	"precision": {"label": "Precision",
+		"blurb": "Consonants held longer (crisp, 1, past it more) or shorter (slurred, -1, past it more).",
+		"kind": "add", "lo": -2.0, "hi": 2.0, "unit": ""},
 }
 
 ## Words of degree, before or after a term (`very sad`, `drawn a little`).
@@ -1081,7 +1083,8 @@ static func explained(terms: String, off: Array = []) -> String:
 
 ## The bank's names by family, for what tells an agent which words it may use: one line a family - and, from what a note says of
 ## its deliveries ([param tuning], [method defs_for]; `about` each own name's words), those it set aside left out, its own names
-## and those kept in the library listed with what each is.
+## and those kept in the library listed with what each is, and the speaker's own (`locked`, said wherever they fit) and those
+## the writer may say or leave (`free`), rules/voice/delivery.yaml's `speaker`.
 static func listed(tuning: Dictionary = {}) -> String:
 	var off: Array = tuning.get("off", []) if tuning.get("off") is Array else []
 	var lines := PackedStringArray()
@@ -1113,6 +1116,13 @@ static func listed(tuning: Dictionary = {}) -> String:
 			own.append("%s (%s)" % [name, String(about[name])] if not String(about[name]).is_empty() else String(name))
 	if not own.is_empty():
 		lines.append("Made for this show or kept in its library: %s" % ", ".join(own))
+	# (the speaker's own: those on the Voice card locked, said wherever they fit; those unlocked, the writer's to say or leave)
+	var own_said := PackedStringArray(tuning.get("locked", []) as Array if tuning.get("locked") is Array else [])
+	var free := PackedStringArray(tuning.get("free", []) as Array if tuning.get("free") is Array else [])
+	var speaker := Rules.say("voice/delivery.speaker", {"own": ", ".join(own_said), "free": ", ".join(free),
+		"has_own": not own_said.is_empty(), "has_free": not free.is_empty()})
+	if not speaker.strip_edges().is_empty():
+		lines.append(speaker.strip_edges())
 	if not off.is_empty():
 		var names_ := PackedStringArray()
 		for n: Variant in off:

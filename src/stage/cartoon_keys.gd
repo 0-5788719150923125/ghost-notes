@@ -41,6 +41,10 @@ const PROPERTIES := {
 	"pose": {"type": "choice", "default": "rest",
 		"blurb": "The pose it moves toward ([constant PuppetBody.POSES], or its rig's own), changed while Pose mix is 0."},
 	"pose_mix": {"type": "fraction", "default": 0.0, "blurb": "How far into its pose it is: 0 as drawn, 1 the pose."},
+	"face": {"type": "choice", "default": "rest",
+		"blurb": "The expression its face is drawn in ([constant PoseBank.FACES]): rest as its pose was painted."},
+	"look": {"type": "choice", "default": "",
+		"blurb": "Where its eyes look ([constant PoseBank.LOOKS]): nothing at whoever it faces, as its pose was painted."},
 }
 ## What the camera and the scene can be keyed in, and their values where no channel says.
 const SCENE := {
@@ -74,6 +78,8 @@ class Pose extends RefCounted:
 	var shape := ""
 	var pose := "rest"
 	var pose_mix := 0.0
+	var face := "rest"
+	var look := ""
 	var bones := {}
 	var nears := {}
 	var draws := {}
@@ -143,6 +149,8 @@ func up(t: float) -> Up:
 		p.mouth = float(_value(props.get("mouth", {}), drawn, p.mouth))
 		p.pose = String(_value(props.get("pose", {}), drawn, p.pose))
 		p.pose_mix = float(_value(props.get("pose_mix", {}), drawn, p.pose_mix))
+		p.face = String(_value(props.get("face", {}), drawn, p.face))
+		p.look = String(_value(props.get("look", {}), drawn, p.look))
 		for k: String in props:
 			if k.begins_with("bone."):
 				p.bones[k.trim_prefix("bone.")] = float(_value(props[k], drawn, 0.0))
@@ -159,12 +167,19 @@ func up(t: float) -> Up:
 ## The pose [param name] is held in at show time [param t], on the frames drawn as [method up] reads it: "rest" where it has none.
 ## Only that channel is read: a stage that shows key poses asks no more of it.
 func pose_of(name: String, t: float) -> String:
+	return choice_of(name, "pose", t)
+
+
+## The value of [param name]'s choice [param prop] (a [constant PROPERTIES] row: `pose`, `face`, `look`, `facing`, `drawing`) at
+## show time [param t], on the frames drawn as [method up] reads it: the row's default where it has no channel.
+func choice_of(name: String, prop: String, t: float) -> String:
 	var props: Dictionary = _cast.get(name, {})
-	return String(_value(props.get("pose", {}), floorf(t * DRAWN + 1e-4) / DRAWN, "rest"))
+	return String(_value(props.get(prop, {}), floorf(t * DRAWN + 1e-4) / DRAWN,
+		(PROPERTIES.get(prop, {}) as Dictionary).get("default", "")))
 
 
 ## What is up at show time [param t] as data, as an agent or a test reads it: `{set, camera: {x, y, zoom}, cast: {NAME: {x,
-## ground, depth, height, facing, drawing, lean, bob, eyes, mouth, pose, pose_mix, bones: {BONE: degrees}, nears:
+## ground, depth, height, facing, drawing, lean, bob, eyes, mouth, pose, pose_mix, face, look, bones: {BONE: degrees}, nears:
 ## {JOINT: share}, draws: {PIECE: drawing}, ats: {HAND: intent}}}}`.
 func at(t: float) -> Dictionary:
 	var u := up(t)

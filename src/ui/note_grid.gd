@@ -174,9 +174,11 @@ func refresh(force := false) -> void:
 	for n: Variant in notes:
 		var p := String(n["path"])
 		var m := int(n["mtime"])
+		# (read again when its file changed, though its place in the list stays where a tool's rewrite left it)
+		var stamp := NoteStore.stamp(p)
 		var was: Dictionary = _known.get(p, {})
-		var summary: Dictionary = was["summary"] if int(was.get("mtime", -1)) == m else NoteStore.summary_of(p)
-		known[p] = {"mtime": m, "summary": summary}
+		var summary: Dictionary = was["summary"] if int(was.get("mtime", -1)) == stamp else NoteStore.summary_of(p)
+		known[p] = {"mtime": stamp, "summary": summary}
 		var tile := NoteTile.new(p, summary, m, s, deletable)
 		tile.set_meta("words", String(summary.get("words", "")))
 		tile.opened.connect(func(q: String) -> void: opened.emit(q))

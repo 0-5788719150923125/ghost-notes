@@ -15,11 +15,13 @@ The stage is a capability: anything shown on it asks for `forward_plus`, the des
 
 A row's `comes_with` marks a part never attached by itself that brings nothing: its block is kept by whichever of those components the note has (`blocks_of`), and a note carrying its block with none has the first (`attached_of`).
 
+A row's `roles` are the agent roles its work hands to (`NoteAgents`: its writer, painter, designer ...), chosen on the Agents card; `roles_by: "format"` says which of them it uses is the format's to say (its parts' rows, `Format.roles_of`). The Writer refines every note's words (their Refine…), which no row names: a row's roles are for work of its own. The Agents card stands beside every component that names roles (its row's `stands_with: "roles"`, `with_parts`), "+" offering it only on a note it stands beside nothing on.
+
 A row's `script` is the path of the script that builds the component's card, loaded when a panel builds it (`NoteCards.make`); by path because this registry is under every card. The script answers `KEY` (its block), `for_note(ctx)`, `capture()` and `apply(block)`; `tests/note/components_check.gd` holds each to that.
 
 Static and free of autoload names, like `Capabilities`, so a test can read it under `--script`.
 
-Registry: `Components.REGISTRY` in [src/note/components.gd](../src/note/components.gd) (19 components, 2 slots, 4 workspaces).
+Registry: `Components.REGISTRY` in [src/note/components.gd](../src/note/components.gd) (20 components, 2 slots, 4 workspaces).
 
 ## Slots
 
@@ -60,6 +62,11 @@ By family - the color a component's card, chip and marks are drawn in.
   - needs text; gives text, picture, moments, episode; brings Voice, Format, Environment, Camera, Sound; asks for `forward_plus`, `subprocess`, `agent:writer`, `agent:painter`; kept in `table:`
 - **Cartoon** (`cartoon`) - A cartoon made from drawings: each character a puppet rigged from its maker's drawing, each set painted in their style, and the shots written by a director agent - played silent, mouths moving as they talk.
   - gives picture, moments, audio; takes the clock; asks for `forward_plus`, `subprocess`, `python:puppet`, `agent:writer`, `agent:painter`; kept in `cartoon:`
+
+### Agents
+
+- **Agents** (`agents`) - Who does each job agents do for the note - its writer, painter, designer, sound designer and rigger - each the agent, the model it runs and how hard it thinks; and the assistant every note shares.
+  - asks for `subprocess`; kept in `agents:`
 
 ### Voice
 

@@ -18,6 +18,15 @@ extends SceneTree
 ## - from one side of the microphone to the other the head goes round the chair's side, its face turning no faster than a head
 ##   turns, never over the capsule (control: a straight line between the same places passes over it, the face flipping);
 ## - while the hands work something only a near head reaches, the head stays that near, eased in and out (control: no span);
+##   a head resting at home within that reach is never moved as it eases in (control: the soft edge begun inside home moves it),
+##   and as the reach closes past home the head is drawn in without a jump;
+## - a reading started part way is performed on the whole reading's clock: its first seconds go out to the sides (control: the
+##   same words read from the top keep near home through the opening);
+## - the eyes never look behind: a thing shown behind the head turns them no further than LOOK_ROUND (control: the way to it is
+##   past it);
+## - while a thing is shown the head keeps to the chair's side and sat back (control: the same plan without it goes round to an
+##   ear and leans in);
+## - a look the script marks takes the eyes to its first point and over to its second (control: with no look they are elsewhere);
 ## - a bank is kept for its show and read back, the one before a version back.
 ##
 ##   godot --headless --path . --script tests/motion/head_plan_check.gd
@@ -295,6 +304,86 @@ func _init() -> void:
 	_ok(most_in <= float(span[2]) + 0.02 and most_free > 0.7 and step_most < 0.02,
 		"while the hands work the microphone the head stays within reach (%.2f m at most; control %.2f m), eased (%.3f m a step at most)"
 			% [most_in, most_free, step_most])
+
+	# a head resting at home within the reach stays there as the reach eases in, and is drawn in smoothly as it closes past home
+	var home_at := HeadPlan.HOME
+	var rest_d := home_at.length()
+	var moved_d := 0.0
+	var moved_old := 0.0
+	var jump_d := 0.0
+	var was_at := home_at
+	var most_d := 1.0
+	while most_d > 0.3:
+		var now := HeadPlan.within(home_at, most_d, rest_d)
+		if most_d >= rest_d + 0.02:
+			moved_d = maxf(moved_d, now.distance_to(home_at))
+			moved_old = maxf(moved_old, HeadPlan.within(home_at, most_d).distance_to(home_at))
+		jump_d = maxf(jump_d, now.distance_to(was_at))
+		was_at = now
+		most_d -= 0.001
+	_ok(moved_d < 0.001 and moved_old > 0.01 and jump_d < 0.003 and was_at.length() <= 0.3 + 0.001,
+		"a head at home is left there by a reach just past it (moved %.4f m; control: the edge begun inside home, %.4f m), drawn in without a jump (%.4f m a step at most) to %.3f m"
+			% [moved_d, moved_old, jump_d, was_at.length()])
+
+	# a reading started part way: not an opening
+	var tail := _words(60, 0.42, 0.0)
+	var part_way := HeadPlan.make([], tail, bank, 5, {}, -1.0, {}, true, 60.0)
+	var from_top := HeadPlan.make([], tail, bank, 5)
+	var pw_pan := 0.0
+	var top_pan := 0.0
+	for i in 80:
+		pw_pan = maxf(pw_pan, absf(HeadPlan.lane_at(part_way, float(i) * 0.25).x))
+		top_pan = maxf(top_pan, absf(HeadPlan.lane_at(from_top, float(i) * 0.25).x))
+	_ok(pw_pan > 0.5 and top_pan < 0.35,
+		"a reading started part way goes out to the sides at once (pan up to %.2f; control from the top, %.2f)"
+			% [pw_pan, top_pan])
+
+	# never behind; kept in front while a thing is shown
+	var behind := {"piece": Vector3(0.0, 0.0, 1.6)}
+	var weave_at := float((words[60] as Dictionary)["t0"])
+	var show_span := [weave_at, weave_at + 15.0, "piece"]
+	var shown := HeadPlan.make(calls, words, bank, 7, behind, -1.0, {"shows": [show_span]})
+	var unshown := HeadPlan.make(calls, words, bank, 7, behind, -1.0, {})
+	var most_aside := 0.0
+	var way_aside := 0.0
+	var side_most := 0.0
+	var side_free := 0.0
+	var out_least := INF
+	var out_free := INF
+	for i in 60:
+		var ts := weave_at + float(i) * 0.25
+		var p := HeadPlan.posed(shown, ts)
+		var q := HeadPlan.posed(unshown, ts)
+		most_aside = maxf(most_aside, absf(rad_to_deg(atan2(p.look.x, -p.look.z))))
+		var to := (behind["piece"] as Vector3) - p.eyes
+		way_aside = maxf(way_aside, absf(rad_to_deg(atan2(to.x, -to.z))))
+		if ts > weave_at + 0.2:
+			side_most = maxf(side_most, absf(rad_to_deg(atan2(p.mouth.x, p.mouth.z))))
+			out_least = minf(out_least, Vector2(p.mouth.x, p.mouth.z).length())
+		side_free = maxf(side_free, absf(rad_to_deg(atan2(q.mouth.x, q.mouth.z))))
+		out_free = minf(out_free, Vector2(q.mouth.x, q.mouth.z).length())
+	_ok(most_aside <= HeadPlan.LOOK_ROUND + 0.5 and way_aside > 150.0,
+		"a thing shown behind turns the eyes no further than %.0f degrees (%.1f; control: the way to it, %.0f)"
+			% [HeadPlan.LOOK_ROUND, most_aside, way_aside])
+	_ok(side_most <= HeadPlan.SHOW_SIDE + 1.0 and out_least >= HeadPlan.SHOW_BACK - 0.01 and side_free > 45.0
+		and out_free < 0.3,
+			"while it is shown the head keeps to the chair's side and sat back (%.0f deg, %.2f m out; control: %.0f deg, %.2f m)"
+			% [side_most, out_least, side_free, out_free])
+
+	# a look the script marks
+	var from_pt := Vector3(-1.0, 0.6, -1.6)
+	var to_pt := Vector3(1.0, 0.6, -1.6)
+	var looked := HeadPlan.make([], words, bank, 7, {}, -1.0, {"looks": [[20.0, 30.0, from_pt, to_pt]]})
+	var unlooked := HeadPlan.make([], words, bank, 7, {}, -1.0, {})
+	var at_first := HeadPlan.posed(looked, 20.0 + HeadPlan.LOOK_EASE + 0.05)
+	var at_last := HeadPlan.posed(looked, 30.0)
+	var no_look := HeadPlan.posed(unlooked, 30.0)
+	var on_first := at_first.look.dot((from_pt - at_first.eyes).normalized())
+	var on_last := at_last.look.dot((to_pt - at_last.eyes).normalized())
+	var off := no_look.look.dot((to_pt - no_look.eyes).normalized())
+	_ok(on_first > 0.99 and on_last > 0.99 and off < 0.95,
+		"a marked look goes to its first point and over to its second (%.3f, %.3f; control with none, %.3f)"
+			% [on_first, on_last, off])
 
 	# kept for its show
 	Library.root = ROOT

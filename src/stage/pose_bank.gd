@@ -15,7 +15,12 @@ class_name PoseBank
 ## THE MOUTHS ARE PAINTED ON EACH VIEW'S OWN HEAD ([constant MOUTHS], [PoseMaker]): a sheet with a row for each view the bank's
 ## cels are seen from, its head as cut repeated across the row, each copy painted with one mouth or with its eyes shut. Their
 ## stickers are named `<view>/mouth_<shape>` and `<view>/eyes_shut`, laid on every cel of that view; a cel's `mouths` names the
-## sticker of each shape it has, its `eyes` the one that shuts its eyes ([method _read]).
+## sticker of each shape it has, its `eyes` the one that shuts its eyes ([method _read]). A view a close is painted in has its
+## face's expressions ([constant FACES], `<view>/face_<key>`) and where its eyes look ([constant LOOKS], `<view>/look_<key>`)
+## painted on its head too, as large as the close's: a cel's `faces` and `looks` name them.
+##
+## A CLOSE ([method FigureBody.frame_of] `waist`) is painted larger than its body ([member cels] `scale` past 1), so laid where
+## the body stands it puts its head where the body's head is.
 ##
 ## Read once and held ([method held], [method read_now]) as [Doll] is: the pictures read and mipmapped on a worker, the app's
 ## thread making only their textures ([method texture]).
@@ -37,8 +42,37 @@ const MOUTHS := {
 }
 ## What a mouth sheet's eyes column is, beside its mouths: the eyes shut, the mouth at rest.
 const EYES_SHUT := "eyes_shut"
+## The expressions a close's face is painted in, beside the face as its pose was painted (`rest`): what moves is its eyes and
+## brows, and its mouth where the expression shapes it at rest. What the painter is told of each is rules/cartoon/poses.yaml's
+## `face_<key>`.
+const FACES := {
+	"rest": {"label": "At rest", "blurb": "the face as the pose was painted: calm, attentive"},
+	"pleased": {"label": "Pleased", "blurb": "a small closed smile, the eyes softened: content, agreeing, a little proud"},
+	"grin": {"label": "Grinning",
+		"blurb": "a wide grin, the cheeks up and the eyes narrowed by it: delighted, laughing, mischief"},
+	"annoyed": {"label": "Annoyed", "blurb": "the brows down and drawn together, the mouth a flat line: irritated, impatient"},
+	"worried": {"label": "Worried",
+		"blurb": "the brows up in the middle, the mouth tight and turned down a little: anxious, unsure"},
+	"surprised": {"label": "Surprised",
+		"blurb": "the brows high, the eyes wide open, the mouth a little open: startled, caught out"},
+	"smug": {"label": "Smug", "blurb": "one corner of the mouth up, the lids half down: pleased with itself, knowing better"},
+	"unimpressed": {"label": "Unimpressed", "blurb": "the lids lowered flat, the brows level, the mouth flat: deadpan, unmoved"},
+	"sad": {"label": "Sad", "blurb": "the brows up in the middle, the lids heavy, the mouth's corners down: let down, sorry"},
+}
+## Where a close's eyes look, beside where its pose painted them (toward whoever it faces): what the painter is told of each is
+## rules/cartoon/poses.yaml's `look_<key>`.
+const LOOKS := {
+	"aside": {"label": "Aside",
+		"blurb": "the eyes turned away from who it faces, toward the viewer's side: avoiding, glancing off"},
+	"down": {"label": "Down", "blurb": "the eyes lowered: at something in its hands or on the ground, shy, ashamed, reading"},
+	"up": {"label": "Up", "blurb": "the eyes raised: thinking, remembering, or rolled at what was said"},
+}
 ## The poses shown, in turn, where one asked for has no painting.
 const INSTEAD := ["stand", "easy"]
+## The most larger than its body a close is painted.
+const SCALE_MOST := 8.0
+## The body poses that gesture as they talk, whose close is the one that gestures where the bank has it ([method close_of]).
+const TALKING := ["explain", "explain_both", "point", "shrug", "fist"]
 ## How many rows of a painting its outline is read along ([method outline]).
 const OUTLINE_ROWS := 40
 
@@ -48,9 +82,10 @@ var error := ""
 ## Its height standing, in a cel's pixels.
 var tall := 1.0
 ## Each pose painted: name -> {image (a key of [member images]), scale (how much smaller than [member tall] says it is drawn:
-## seen from farther back to fit its cell), ground: Vector2, face: {at: Vector2, scale, turn, fits, laid:
-## {sticker: Transform2D from its pixels to the cel's}, or no `laid` where the bank says only where the head is; mouths: {shape:
-## sticker} its view's painted mouths laid on it, eyes: the sticker that shuts its eyes}}.
+## seen from farther back to fit its cell; past 1 for a close, seen from nearer), ground: Vector2, face: {at: Vector2, scale,
+## turn, fits, laid: {sticker: Transform2D from its pixels to the cel's}, or no `laid` where the bank says only where the head is;
+## mouths: {shape: sticker} its view's painted mouths laid on it, eyes: the sticker that shuts its eyes, faces: {expression:
+## sticker}, looks: {look: sticker}}}.
 var cels := {}
 ## Each sticker: name -> {image, at: Vector2 (its corner on the head)}; and the head's middle, which a cel's face `at` is.
 var stickers := {}
@@ -128,11 +163,14 @@ func ok() -> bool:
 	return error.is_empty() and not cels.is_empty()
 
 
-## The pose painted that is shown for [param pose]: itself, else that pose in the first view, else the first of [constant INSTEAD]
-## it has, else any.
+## The pose painted that is shown for [param pose]: itself, else standing in its view (a kit paints its other views standing),
+## else that pose in the first view, else the first of [constant INSTEAD] it has, else any.
 func shown(pose: String) -> String:
 	if cels.has(pose):
 		return pose
+	var standing := FigureBody.key_of(INSTEAD[0], FigureBody.view_of(pose))
+	if FigureBody.view_of(pose) != FigureBody.FIRST_VIEW and cels.has(standing):
+		return standing
 	if cels.has(FigureBody.pose_of(pose)):
 		return FigureBody.pose_of(pose)
 	for p: String in INSTEAD:
@@ -207,12 +245,14 @@ func _read() -> void:
 						Vector2(float(a[0]), float(a[1])))
 			face["laid"] = laid
 			face["mouths"] = mouths_of(laid)
+			face["faces"] = named_of(laid, "face_", FACES)
+			face["looks"] = named_of(laid, "look_", LOOKS)
 			face["eyes"] = EYES_SHUT
 			for name: String in laid:
 				if name.get_slice("/", 1) == EYES_SHUT:
 					face["eyes"] = name
 		cels[String(n)] = {"image": key, "ground": _v2(c.get("ground")), "face": face, "head": c.get("head", {}),
-			"scale": clampf(float(c.get("scale", 1.0)), 0.1, 1.0)}
+			"scale": clampf(float(c.get("scale", 1.0)), 0.1, SCALE_MOST)}
 	var face: Dictionary = data.get("face", {})
 	anchor = _v2(face.get("anchor"))
 	for n: Variant in (face.get("stickers", {}) as Dictionary):
@@ -237,6 +277,29 @@ static func mouths_of(laid: Dictionary) -> Dictionary:
 		if name.contains("/") and own.begins_with("mouth_") and MOUTHS.has(own.trim_prefix("mouth_")):
 			out[own.trim_prefix("mouth_")] = name
 	return out
+
+
+## The stickers among those laid on a cel ([param laid]'s keys, `<view>/<prefix><key>`) whose key is a row of [param rows]:
+## {key: sticker}.
+static func named_of(laid: Dictionary, prefix: String, rows: Dictionary) -> Dictionary:
+	var out := {}
+	for name: String in laid:
+		var own := name.get_slice("/", 1)
+		if name.contains("/") and own.begins_with(prefix) and rows.has(own.trim_prefix(prefix)):
+			out[own.trim_prefix(prefix)] = name
+	return out
+
+
+## The close painted for body pose [param pose] (a key, its view after an `@`) where the bank has one: the close of a pose that
+## gestures as it talks where it has that, else its close at rest, in the pose's own view; "" where it has none.
+func close_of(pose: String) -> String:
+	var view := FigureBody.view_of(pose)
+	var talks := FigureBody.pose_of(pose) in TALKING
+	for q: String in (["bust_talk", "bust"] if talks else ["bust"]):
+		var key := FigureBody.key_of(q, view)
+		if cels.has(key):
+			return key
+	return ""
 
 
 # Picture [param file] of its folder read and mipmapped: its key, or "" (and [member error]) where it is missing.

@@ -11,9 +11,8 @@ class_name AnimationRows
 ## shelf under the character's name; then paints and cuts each character's key poses from its puppet's front ([PoseMaker]), which
 ## the cartoon holds it in wherever they are cut.
 ##
-## WHO DOES IT is on this card ([AgentPick]): the Painter paints every picture the cartoon needs - the model sheets, the place
-## and each puppet's drawings - and is the note's painter, the Pictures card's too ([method Illustrations.painter_row]); the
-## Writer rigs each puppet, kept in the note's `format` block ([constant KNOBS]).
+## WHO DOES IT is the note's Agents card's ([NoteAgents]): its Painter paints every picture the cartoon needs - the model sheets,
+## the place and each puppet's drawings - and its Rigger rigs each puppet.
 
 ## The drawings a talking puppet is made of: facing us and in profile, each with its mouth open, and wide facing us.
 const DRAWINGS := ["front", "front_open", "front_wide", "side", "side_open"]
@@ -25,8 +24,6 @@ const INTRO := 1.5
 const OUTRO := 2.0
 ## The views of the Reference entries a cartoon needs painted, by kind.
 const NEEDS := {"character": "turnaround", "place": "wide"}
-## Who rigs the puppets, as the note's `format` block keeps it.
-const KNOBS := {"rigger": "claude", "rigger_model": "", "rigger_effort": ""}
 
 var _panel: Object = null
 var _path := ""
@@ -39,10 +36,6 @@ var _line: Label
 var _walking := false
 var _tried := {}                 # what this press of Generate has started: never started twice in one press
 var _look := 0.0
-var _knobs := KNOBS.duplicate()
-var _painter: AgentPick
-var _rigger: AgentPick
-var _syncing := false
 
 
 ## The card for a note's Format card. From [param ctx]: `workspace` (whose document hands the Reference card's block), `path`,
@@ -68,39 +61,14 @@ func _init() -> void:
 	_line.tooltip_text = "The cast and places are the Reference card's: each character there stands in the cartoon, on the " \
 		+ "first place."
 	add_child(_line)
-	_painter = Illustrations.painter_row(("Who paints what the cartoon needs: each character's model sheet and the place, then "
-		+ "each puppet's drawings from its model sheet. The note's painter, the same as the Pictures card's. Takes effect at the "
-		+ "next picture painted."))
-	add_child(_painter)
-	_rigger = AgentPick.writer(("Who rigs each puppet: cuts its drawings off the paper, places its bones, joints, eyes and mouth, "
-		+ "and checks that it moves as it should. Takes effect at the next Generate."),
-		"The model that rigs. Default is the CLI's own choice.",
-		"How hard the rigger thinks. Higher is slower and spends more quota.")
-	_rigger.changed.connect(func() -> void:
-		if _syncing:
-			return
-		var c := _rigger.choice()
-		_knobs["rigger"] = String(c["agent"])
-		_knobs["rigger_model"] = String(c["model"])
-		_knobs["rigger_effort"] = String(c["effort"])
-		if _panel != null and is_instance_valid(_panel) and _panel.has_method(&"touch"):
-			_panel.call(&"touch"))
-	add_child(_rigger)
-	_show_knobs()
 
 
+## Nothing of its own to keep: its cast and places are the Reference card's, who does it the Agents card's.
 func capture() -> Dictionary:
-	return _knobs.duplicate()
+	return {}
 
 
-func apply(cfg: Dictionary) -> void:
-	_knobs = KNOBS.duplicate()
-	for k: String in KNOBS:
-		if cfg.has(k):
-			_knobs[k] = String(cfg[k])
-	if not TextGen.has(String(_knobs["rigger"])):
-		_knobs["rigger"] = String(KNOBS["rigger"])
-	_show_knobs()
+func apply(_cfg: Dictionary) -> void:
 	if not _blocks.has("bookends"):
 		Director.set_intro_hold(INTRO)
 		Director.set_outro_hold(OUTRO)
@@ -160,22 +128,13 @@ func cast_of(e: Dictionary) -> Dictionary:
 		"about": String(e.get("text", "")), "drawings": DRAWINGS.duplicate()}
 
 
-## The producer of its puppets, kept while the card is, painting with the note's painter and rigging with the card's writer.
+## The producer of its puppets, kept while the card is, painting with the note's Painter and rigging with its Rigger.
 func producer() -> CartoonProducer:
 	if _producer == null:
 		_producer = CartoonProducer.new(_path, _folder, {"cast": []})
-	_producer.painter = Illustrations.painter_choice()
-	_producer.writer = {"agent": String(_knobs["rigger"]), "model": String(_knobs["rigger_model"]),
-		"effort": String(_knobs["rigger_effort"])}
+	_producer.painter = NoteAgents.pick("painter")
+	_producer.rigger = NoteAgents.pick("rigger")
 	return _producer
-
-
-func _show_knobs() -> void:
-	if _rigger == null:
-		return
-	_syncing = true
-	_rigger.set_choice(String(_knobs["rigger"]), String(_knobs["rigger_model"]), String(_knobs["rigger_effort"]))
-	_syncing = false
 
 
 ## Whether a picture, a puppet or key poses are being made.
@@ -210,7 +169,7 @@ func poser(name: String) -> PoseMaker:
 
 ## Character [param name]'s key poses made ([param anew]: every sheet painted again): "" once started, else why not.
 func pose(name: String, anew: bool) -> String:
-	var m := PoseMaker.new(name, Illustrations.painter_choice(), anew)
+	var m := PoseMaker.new(name, NoteAgents.pick("painter"), anew)
 	# ...carrying on every guide what its words carry and built as they build it, as they were read when its turnaround was
 	# painted
 	for e: Dictionary in entries():
@@ -224,12 +183,11 @@ func pose(name: String, anew: bool) -> String:
 
 
 ## Picture [param p] of entry [param e] painted: a character's turnaround over its stand-in, carrying what its words carry (read
-## by the card's writer, [TurnaroundPainter]), anything else from its words. "" once started, else why not.
+## by the note's Writer, [TurnaroundPainter]), anything else from its words. "" once started, else why not.
 func paint(e: Dictionary, p: Dictionary) -> String:
 	if String(p.get("view", "")) != "turnaround":
 		return Illustrations.generate(p)
-	return TurnaroundPainter.paint(p, String(e["title"]).strip_edges(), String(e.get("text", "")), {"agent":
-		String(_knobs["rigger"]), "model": String(_knobs["rigger_model"]), "effort": String(_knobs["rigger_effort"])})
+	return TurnaroundPainter.paint(p, String(e["title"]).strip_edges(), String(e.get("text", "")), NoteAgents.pick("writer"))
 
 
 ## Generate: what is missing made, a step at a time ([method _step]) until nothing is; each picture and puppet started at most

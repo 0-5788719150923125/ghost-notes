@@ -1,8 +1,12 @@
 extends Node
 
-## console_check - the in-app console ([ConsoleView]) follows the newest lines only from the bottom. Holds, each against a
-## control:
+## console_check - the in-app console ([ConsoleView]) shows the whole log and follows the newest lines only from the bottom.
+## Holds, each against a control:
 ##
+## - The whole log is shown, its first line too, however long (control: a log far past what a tail of it would hold).
+## - An error is red and a warning amber, a line indented under an error red too (control: a plain line is as the text is).
+## - Ctrl+F opens a find-only bar while the keys are in the console, and it finds in the log (control: with the keys elsewhere
+##   it does not open).
 ## - At the bottom, what the log says next moves the view to it (the control for what follows).
 ## - Scrolled up to read or copy, what the log says next is appended and the view stays where it was.
 ## - Opened from closed, it is at the bottom, wherever it was left.
@@ -12,6 +16,8 @@ extends Node
 ##     tests/run_boot_probe.sh tests/app/console_check.gd 120
 
 const DIR := "user://_console_check"
+## How many lines the log begins with: far past a tail of it.
+const TALL := 4000
 var _fails := 0
 var _log := ""
 var _con: ConsoleView
@@ -32,6 +38,8 @@ func _say(lines: int, from: int, ending := "\n") -> void:
 		else FileAccess.open(_log, FileAccess.WRITE)
 	f.seek_end()
 	for i in lines:
+		if from + i == 3:
+			f.store_string("ERROR: something broke\n   at: somewhere (file.gd:1)\nWARNING: something odd\n")
 		f.store_string("line %d of the log, long enough to wrap now and then in a narrow console%s"
 			% [from + i, ending if i == lines - 1 else "\n"])
 	f.close()
@@ -52,7 +60,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
 	_log = ProjectSettings.globalize_path(DIR).path_join("godot.log")
 	Files.remove(_log)
-	_say(200, 0)
+	_say(TALL, 0)
 	_con = ConsoleView.new()
 	add_child(_con)
 	await get_tree().process_frame
@@ -60,21 +68,59 @@ func _run() -> void:
 	_con._on_toggle()
 	await _refresh()
 	await get_tree().process_frame
+	for i in 30:
+		if _con._reading.is_empty():
+			break
+		await get_tree().process_frame
+	await get_tree().process_frame
 	_ok(_con._at_bottom() and _bar().max_value > _bar().page,
 		"opened, the console is at the bottom of a log longer than it shows")
-	_say(20, 200)
+	_ok(_con._text.text.begins_with("line 0 of") and _con._text.get_line_count() > TALL,
+		"the whole log is shown, its first line too (%d lines, %d KB)" % [_con._text.get_line_count(),
+			_con._text.text.length() / 1024])
+	var hl := _con._text.syntax_highlighter
+	var line_of := func(start: String) -> int:
+		for i in _con._text.get_line_count():
+			if _con._text.get_line(i).begins_with(start):
+				return i
+		return -1
+	var color_at := func(i: int) -> Variant: return (hl.get_line_syntax_highlighting(i).get(0, {}) as Dictionary).get("color")
+	_ok(color_at.call(line_of.call("ERROR:")) == LogHighlighter.ERROR
+		and color_at.call(line_of.call("   at:")) == LogHighlighter.ERROR
+		and color_at.call(line_of.call("WARNING:")) == LogHighlighter.WARNING and color_at.call(0) == null,
+		"an error is red, the line under it too, a warning amber (control: a plain line is as the text is)")
+	var key := InputEventKey.new()
+	key.keycode = KEY_F
+	key.ctrl_pressed = true
+	key.pressed = true
+	var away := Control.new()
+	away.focus_mode = Control.FOCUS_ALL
+	add_child(away)
+	away.grab_focus()
+	get_viewport().warp_mouse(Vector2(-50, -50))
+	get_viewport().push_input(key)
+	_ok(not _con._find.visible, "control: with the keys elsewhere, Ctrl+F does not open the console's find")
+	_con._text.grab_focus()
+	get_viewport().push_input(key.duplicate())
+	_ok(_con._find.visible and _con._find._replace == null, "Ctrl+F in the console opens its find, find only")
+	_con._find._find.text = "line 3999 of"
+	_con._find._find.text_changed.emit("line 3999 of")
+	_ok(_con._find._hits.size() == 1, "it finds in the log (%d)" % _con._find._hits.size())
+	_con._find.close()
+	away.queue_free()
+	_say(20, TALL)
 	await _refresh()
 	_ok(_con._at_bottom(), "control: at the bottom, what is said next moves the view to it")
 	_bar().value = 0.0
 	await get_tree().process_frame
-	_say(20, 220)
+	_say(20, TALL + 20)
 	await _refresh()
 	_ok(_bar().value < 1.0, "scrolled up, what is said next leaves the view where it was: %.1f" % _bar().value)
-	_ok(_con._text.get_parsed_text().contains("line 239 of") and _con._text.get_parsed_text().count("line 205 of ") == 1,
+	_ok(_con._text.text.contains("line %d of" % (TALL + 39)) and _con._text.text.count("line %d of " % (TALL + 5)) == 1,
 		"only what is new is added, once")
-	_say(1, 240, "")
+	_say(1, TALL + 40, "")
 	await _refresh()
-	_ok(not _con._text.get_parsed_text().contains("line 240 of"), "a line still being written waits for its end")
+	_ok(not _con._text.text.contains("line %d of" % (TALL + 40)), "a line still being written waits for its end")
 	_con._on_toggle()
 	_con._on_toggle()
 	await _refresh()

@@ -19,7 +19,8 @@ class_name FormatPart
 ## EVERY PART IS A ROW HERE, by the key a definition names it by (`{"part": KEY, "settings": {...}}`) - never a script's path in a
 ## definition, so a part moves or is renamed without touching one, and what a definition can be made of is listed in one place
 ## (docs/parts.md: each part's settings as its `FIELDS` rows say them). `script` is the part's, by path; `card` the rows it brings
-## to the Format card ([FormatCard]) and `props` the section it hands the note's Props card ([PropSection]), each by path.
+## to the Format card ([FormatCard]) and `props` the section it hands the note's Props card ([PropSection]), each by path; `roles`
+## the agent roles its work hands to ([NoteAgents], chosen on the Agents card: [method Format.roles_of]).
 ## docs.py holds both ways: every script extending FormatPart has a row, and every row's script is a FormatPart.
 const PARTS := {
 	"episode": {"label": "Episode", "script": "res://src/table/episode_part.gd",
@@ -99,6 +100,7 @@ const PARTS := {
 	"book_pages": {"label": "Pages", "script": "res://src/world/book_pages.gd",
 		"blurb": "A reading's pages typeset from its document by the layout its row names, and the voice followed across them."},
 	"bound_book": {"label": "Bound book", "script": "res://src/world/bound_book.gd", "props": "res://src/world/book_props.gd",
+		"roles": ["designer"],
 		"blurb": "The book bound: its desk, case and cover, its page blocks and leaves, the leaf turned as the reading reaches the next spread."},
 	"book_page": {"label": "Page drawn", "script": "res://src/world/book_page.gd",
 		"blurb": "A book's page drawn: its paper and ink, the words set and lit as they are said, its pictures and sketches."},
@@ -131,15 +133,16 @@ const PARTS := {
 		"blurb": "The world's eye turned to what the show attends to: looks the format hands it, settled so each is seen, the eye resting on the whole view between."},
 	"head": {"label": "Head", "script": "res://src/world/head_part.gd",
 		"blurb": "The world's eye as a person's head, performed over the words from the show's phrases and the ones its script calls."},
-	"hands": {"label": "Hands", "script": "res://src/world/hands_part.gd",
+	"hands": {"label": "Hands", "script": "res://src/world/hands_part.gd", "roles": ["sound_designer"],
 		"blurb": "What hands nobody sees work in the world: its things by the kind of surface each is, and which things each verb takes."},
 	"world": {"label": "World", "script": "res://src/world/world_part.gd",
 		"blurb": "The 3D world it is seen in: the node it is built under, its background and ambient light, its exposure and the eye that sees it."},
 	"environment": {"label": "Environment", "script": "res://src/world/environment_part.gd",
 		"blurb": "What is round the world: the Environment card's light, shafts, fog, what drifts and what is heard, dressed by one rig."},
 	"animation": {"label": "Animation", "script": "res://src/world/animation_part.gd", "card": "res://src/row/animation_rows.gd",
+		"roles": ["painter", "rigger"],
 		"blurb": "A voiced cartoon: the Reference card's characters as puppets on its place, posed from keys made from what the voices say, covered by a camera that cuts as television does."},
-	"set": {"label": "Set", "script": "res://src/world/set_part.gd", "card": "res://src/row/world_rows.gd",
+	"set": {"label": "Set", "script": "res://src/world/set_part.gd", "card": "res://src/row/world_rows.gd", "roles": ["designer"],
 		"blurb": "The things standing in the world, by role: each placed at a point or another's anchor, the note's makes and places kept."},
 }
 

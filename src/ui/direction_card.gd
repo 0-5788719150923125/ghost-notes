@@ -143,11 +143,6 @@ func apply(block: Dictionary) -> void:
 	if block.has("text") and not _field.editing() and _field.text != String(block["text"]):
 		_field.text = String(block["text"])
 	_judge()
-	# who refined it, where a note kept that on the card: the conversation's first pick
-	var c := chat()
-	if c.pick.is_empty() and not String(block.get("writer", "")).is_empty():
-		c.pick = {"agent": String(block["writer"]), "model": String(block.get("writer_model", "")),
-			"effort": String(block.get("writer_effort", ""))}
 
 
 ## The panel told of a change, so the note keeps it.

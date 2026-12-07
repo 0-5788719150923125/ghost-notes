@@ -6,7 +6,8 @@
 #
 # The code gives: {{vocabulary}} (every word an act's mark may use, from VerbLaws' rows); `work` (whether the plan has work in this
 # passage), {{planned}} (it, in the producer's words), {{seconds}} (about how many seconds of sound the passage's marks take) and
-# {{phrases}} (the show's head phrases, a line each, from its bank; `has_phrases` whether it has any).
+# {{phrases}} (the show's head phrases, a line each, from its bank; `has_phrases` whether it has any) and `sights` (what a look
+# mark may name, `has_sights`).
 reader:
   - >-
     THE HANDS. This episode is shown at a studio: a camera looks back at the creator's chair, a giant fluffy microphone stands
@@ -38,6 +39,21 @@ reader:
     quicker, then slow again; soft, then firm; one hand, then both - and say what they are doing only now and then, never every
     time. Long, slow, gentle stretches are the heart of it: very slow and soft or feather, going on for a minute or more, the
     pressure swelling and easing like the sea.
+  # THE SHOW'S SOUNDS (SoundClasses, HandsPart.sounds_told): each act is heard through one of the show's sounds, its verb on its
+  # thing; the code gives `sounds` ({name, locked}) - a locked one the show's own, used where it fits; an unlocked one the
+  # writer's to use or leave
+  - when: has_sounds
+    say: >-
+      THE SHOW'S SOUNDS. Every act is heard through one of the show's sounds - its verb on its thing - and what a thing makes of
+      its own as it is moved, a liquid's slosh, is a sound beside it. These are this show's sounds so far:
+  - when: has_sounds
+    each: sounds
+    say: "- {{name}}{{#locked}}: the show's own{{/locked}}{{^locked}}: yours to use or leave{{/locked}}"
+  - when: has_sounds
+    say: >-
+      Where the hands do what one of the show's own sounds is, write that verb on that thing, so the show sounds like itself
+      from episode to episode. One that is yours to use or leave may be used or left, and an act of another verb or on another
+      thing is a new sound of the show.
   # LOUDNESS: the voice and the hands are heard together, and HandsPart.reader_check hands back a quiet voice over loud hands
   - >-
     LOUDNESS. Your voice and the hands are heard together, and loud hands bury a quiet voice. Quick strokes, firm or hard
@@ -70,3 +86,16 @@ reader:
     say: ""
   - when: has_phrases
     insert: phrases
+  # WHERE THE EYES GO: a look mark takes the head's eyes to a thing on the set, a part of it or a way (HeadMarks.look_of); the code
+  # gives `sights` ({name, blurb}: the head part's `sights`, an episode's own thing told as it asked for it)
+  - when: has_sights
+    say: >-
+      THE EYES. Where the words turn to something in the room, the eyes can go to it: <!-- look: NAME --> just before the word
+      they go on. After the name, a part of it as you see it from the chair - left, right, top, bottom or middle, or two
+      together joined by a dash - and last how many seconds they stay (four if you give none). NAME, PART to PART sweeps the eyes
+      across it over those seconds, the name said once. A way works as well, in degrees from facing the camera: a number left
+      or right, then a number up or down. Look only where the words are about the thing, a few times an episode at most; the
+      eyes never turn behind you. What the eyes can go to:
+  - when: has_sights
+    each: sights
+    say: "- {{name}}: {{blurb}}"

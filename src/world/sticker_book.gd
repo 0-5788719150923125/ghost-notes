@@ -143,6 +143,7 @@ var _gm := ""                    # the voice of the one running the game ([metho
 var _players := {}               # the voices of the others at the table, each their own character's
 var _cover := {}                 # page (0 up) -> its coverage ([method _shot_of]), made again as its times or the lines change
 var _on := ""                    # the member the frame is close on now, whose mouth a voice not their own moves
+var _on_size := ""               # how close: medium, close or extreme, "" for a shot of the whole
 var _words: Array = []           # the words and phones heard, as [method heard] was last handed them
 var _phones: Array = []
 var _moving := {}                # each character drawn from a bank: its keys' name -> true ([CartoonMotion])
@@ -772,6 +773,7 @@ func pose_at(t: float, i: int, at: float, p: int, p_at: float, going := INF) -> 
 	# ...a cut, unless the page glides to its framing across the backdrop the page before stood on
 	elif fx.has("glide") and prev != null and String(prev.backdrop) == l.backdrop and since < GLIDE:
 		frame = _lerp_rect(pushed(prev, at - p_at), frame, Hands.smooth(since / GLIDE))
+	_on_size = size if not _on.is_empty() else ""
 	# ...turned off level: a page that says so, or an extreme close, toward where its one looks
 	_roll = 0.0
 	if fx.has("tilt"):
@@ -912,6 +914,27 @@ func cel_at(d: StickerMember, t: float) -> String:
 	return d.cel
 
 
+## The expression member [param d]'s face is in at show time [param t] ([constant PoseBank.FACES]), and where its eyes look ("" at
+## whoever it faces): its keys' ([CartoonMotion], an acting track over it) in any pose but a walk, else as its drawing was
+## painted.
+func face_at(d: StickerMember, t: float) -> String:
+	return _keys.choice_of(d.mkey, "face", t - heard_offset) if _keys != null and not d.walks else "rest"
+
+
+func look_at(d: StickerMember, t: float) -> String:
+	return _keys.choice_of(d.mkey, "look", t - heard_offset) if _keys != null and not d.walks else ""
+
+
+## The painting member [param d] shows at show time [param t] with the frame close on it, alone and from its waist up or nearer:
+## its close for the pose it holds ([method PoseBank.close_of]) where its bank has one, else [param body] (its body's painting).
+func close_cel(d: StickerMember, body: String) -> String:
+	var bank := bank_of(d.bank)
+	if bank == null or _on != d.key or not (_on_size in ["medium", "close", "extreme"]):
+		return body
+	var c := bank.close_of(body)
+	return c if not c.is_empty() else body
+
+
 ## Whether member [param d] of page layout [param l] faces left at show time [param t]: toward whoever of the page spoke last,
 ## or, where it was them, toward the rest - as the page laid them out on a page that travels, before anyone speaks, or for a
 ## drawing that never turns.
@@ -972,8 +995,17 @@ func _refresh_keys() -> void:
 		bodies[n] = {"doll": true}
 	var words := _words.duplicate()
 	var phones := _phones.duplicate()
+	# ...and how the night's acting has them act, where it is written ([Acting]): a beat whose words are not heard yet waits
+	var acting: Array = book.get("acting", []) if book.get("acting") is Array else []
+	var kits := {}
+	if not acting.is_empty():
+		for n: String in cast:
+			kits[n] = PoseMaker.kit_poses(n)
 	_keys_task = WorkerThreadPool.add_task(func() -> void:
-		box["keys"] = CartoonKeys.from(CartoonMotion.made(cast, words, phones, "", 0, bodies)), false, "sticker motion")
+		var made := CartoonMotion.made(cast, words, phones, "", 0, bodies)
+		if not acting.is_empty():
+			made = Acting.over(made, Acting.resolved(acting, words, kits)["beats"])
+		box["keys"] = CartoonKeys.from(made), false, "sticker motion")
 
 
 ## The member page layout [param l] is close on as it was laid out, "" for none.
@@ -1203,7 +1235,9 @@ class _Layer extends Node2D:
 		var flip := b.flip_of(l, d, t)
 		var gx := d.gx
 		var p := CartoonKeys.Pose.new()
-		p.pose = b.cel_at(d, t)
+		p.pose = b.close_cel(d, b.cel_at(d, t))
+		p.face = b.face_at(d, t)
+		p.look = b.look_at(d, t)
 		p.facing = "left" if flip else "right"
 		p.mouth = b.mouth_of(d, t)
 		p.shape = b.shape_of(d, t)

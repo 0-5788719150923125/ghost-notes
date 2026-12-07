@@ -28,15 +28,16 @@ func _init() -> void:
 	_head.tooltip_text = "The cameras this format sees through, the highest in the list winning a moment two of them want. Unset, it has every one of its own."
 	_head.mouse_filter = Control.MOUSE_FILTER_PASS
 	add_child(_head)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 4)
-	add_child(_list)
+	# ...+ Add under its heading, over the list: the list grows down
 	_add = MenuButton.new()
 	_add.text = "+ Add"
 	_add.flat = false
 	_add.tooltip_text = "Add a camera to the list."
 	_add.get_popup().id_pressed.connect(_added)
 	add_child(_add)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 4)
+	add_child(_list)
 	Director.cameras_seen_changed.connect(_seen)
 	refresh()
 

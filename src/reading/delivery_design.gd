@@ -49,7 +49,7 @@ func _init(folder: String, delivery: String) -> void:
 		var tools := DeliveryTools.new()
 		tools.text = t
 		tools.hear = hear
-		return tools)
+		return tools, "sound_designer")
 
 
 func _spec() -> Dictionary:
@@ -58,7 +58,7 @@ func _spec() -> Dictionary:
 
 ## The text the designer sees: the draft while a turn is under way, else the delivery as the note says it now.
 func _read() -> String:
-	if _working or chat.busy():
+	if _working or chat.busy() or aside.busy():
 		return draft
 	_from = _spec()
 	draft = text_of(_from)

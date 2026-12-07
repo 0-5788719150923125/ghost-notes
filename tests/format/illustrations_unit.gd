@@ -281,6 +281,15 @@ func _init() -> void:
 			and FileAccess.file_exists(copied),
 		"what was sent is kept with the version it made, a picture from outside the library copied beside it: %s" % copied)
 	_check(not (I.versions(k1)[I.current_index(k1)] as Dictionary).has("sent"), "...beside it, never in the index")
+	# a model sheet named: its painter is told whose each is, and that the sheet is right where the words differ
+	var named: Dictionary = I.job_of(I.request_of({"key": "named_panel", "prompt": desc, "placement": I.PANEL, "after": [k1],
+		"names": {k1: "Wren: turnaround"}}))
+	var unnamed: Dictionary = I.job_of(I.request_of({"key": "named_panel", "prompt": desc, "placement": I.PANEL,
+		"after": [k1]}))
+	_check(String(named["prompt"]).contains("1. Wren: turnaround") and String(named["prompt"]).contains("the sheet is right"),
+		"each model sheet attached is named in order, the sheet right over the words")
+	_check(not String(unnamed["prompt"]).contains("In the order they are attached")
+		and String(unnamed["prompt"]).contains("ON MODEL"), "CONTROL: sheets with no names are told as sheets alone")
 	I.delete_version(k1, I.current_index(k1))
 	_check(not FileAccess.file_exists(copied) and not FileAccess.file_exists(
 		ProjectSettings.globalize_path(landed).get_basename() + ".sent.json"), "a deleted version takes what was sent with it")

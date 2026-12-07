@@ -17,10 +17,18 @@ class_name PoseMaker
 ## another drawing begin another bank, the last one kept beside it as a version (`poses_versions/` and the first letters of its
 ## drawing's sha) and brought back whenever that drawing is painted from again.
 ##
+## ITS KIT IS WHAT IT PAINTS ([method kit_of], data/figures/kit.json): every drawing a show may stand it in, painted the first
+## time it is asked for and kept for every show after, so a show never paints its cast again. A CLOSE ([method
+## FigureBody.frame_of] `waist`) is drawn alone on a tall sheet ([constant BUST_CELL]) from its head to its hips, as near as fills
+## it, and painted that size: drawn where its body stands, its head lands where the body's is.
+##
 ## ITS MOUTHS ARE PAINTED ON ITS OWN HEAD ([constant PoseBank.MOUTHS]): once its poses are cut, every view its cels are seen from
-## that no mouth sheet has yet ([method mouths_lack]) gets a row of one sheet - that view's head as cut, repeated across
-## [constant MOUTH_COLUMNS], each copy painted with one mouth or its eyes shut (rules/cartoon/poses.yaml `mouths`) - and the bank
-## is cut again with them (rig.py `poses`), each view's stickers laid on its cels.
+## lacks what no face sheet has yet ([method faces_lack]): its mouths, and where a close is painted in that view its expressions
+## and looks too ([constant PoseBank.FACES], [constant PoseBank.LOOKS]). A view with no close gets a row of a mouth sheet - its
+## head as cut, repeated across [constant MOUTH_COLUMNS], each copy painted with one mouth or its eyes shut
+## (rules/cartoon/poses.yaml `mouths`); a view with one gets sheets of its own ([constant FACE_GRID]), its close's head large and
+## repeated, the first copy as it is and each other painted with one mouth, expression or look (rules/cartoon/poses.yaml `faces`).
+## Then the bank is cut again with them (rig.py `poses`), each view's stickers laid on its cels.
 ##
 ## EVERY SHEET IS LOOKED AT BEFORE IT IS USED: where it has a [member looker], each sheet painted goes to that writer beside its
 ## painter's brief word for word and what the painter was given (rules/cartoon/poses.yaml `look`), at
@@ -34,14 +42,15 @@ class_name PoseMaker
 const DIR := "poses"
 const SHEETS := "sheets"
 const LAYOUT := "guides.json"
-## The poses wanted where none are named: a paper doll's stances, rests, habits and gestures ([CartoonMotion]).
-const POSES := ["stand", "easy", "crossed", "behind", "hip", "belt", "clasp", "hips", "chin", "explain", "explain_both", "fist",
-	"point", "shrug", "recoil"]
+## What a character's kit is: every drawing a show may stand it in ([method kit_of]).
+const KIT_FILE := "res://data/figures/kit.json"
+static var KIT: Dictionary = _read_kit()
 ## The pose every character's bank holds, whatever is wanted: how it stands.
 const FIRST := "stand"
 const PER_SHEET := 3
-## A figure's picture on a sheet, and a head's (px).
+## A figure's picture on a sheet, a close's (alone on its sheet, the painter's tall size), and a head's (px).
 const CELL := Vector2i(512, 1024)
+const BUST_CELL := Vector2i(1024, 1536)
 const HEAD_CELL := Vector2i(384, 1024)
 ## A sheet of one figure: as wide as 2:3 is at a cell's height, the figure in its middle.
 const ONE_WIDE := 683
@@ -78,17 +87,23 @@ const MOUTH_SHEET := Vector2i(1536, 1024)
 const MOUTH_HOLD := Vector3(1.25, 1.15, 0.85)
 const MOUTH_FILL := 0.92
 const FACELESS := ["back"]
-## The poses whose painting a view's mouths are painted on, the first the bank has (else any of that view).
-const MOUTH_ON := ["stand", "easy", "clasp", "hip", "crossed", "belt", "behind"]
+## The poses whose painting a view's mouths are painted on, the first the bank has (else any of that view): its close at rest
+## first, the largest head it has.
+const MOUTH_ON := ["bust", "stand", "easy", "clasp", "hip", "crossed", "belt", "behind"]
+## A face sheet of one view with a close: copies across and down (the first its head as it is), and its size (px).
+const FACE_GRID := Vector2i(4, 2)
+const FACE_SHEET := Vector2i(1536, 1024)
+## How far below its hip joints a close reaches, a share of the figure's height.
+const BUST_BELOW := 0.05
 
 var name := ""
 var painter := {}
 ## Who looks at each sheet as it is painted (`{agent, model, effort}`, a writer); none, and a sheet is cut as it is painted.
 var looker := {}
 var again := false
-## The poses to have (rows of [member FigureBody.POSES]); [constant POSES] where none are named. [constant FIRST] is always among
-## them.
-var wanted: PackedStringArray = PackedStringArray(POSES)
+## The poses to have (rows of [member FigureBody.POSES], each in a view after an `@`): its kit ([method kit_of]) where none are
+## named. [constant FIRST] is always among them.
+var wanted: PackedStringArray = PackedStringArray()
 ## The drawing of it the painter paints from, and that drawing cut off its paper (measured for its build) with how far down its
 ## eyes are in it (-1 unknown): its puppet's where none is given.
 var front := ""
@@ -117,8 +132,8 @@ var _jobs := {}                  # sheet -> job id
 var _layout := {}
 var _new: Array = []              # the poses to draw, a sheet's each: [[pose...]]
 var _heads := false               # whether the heads are drawn this time
-var _mouthed := false             # its mouths have been seen to once this time
-var _mouth_box := {}              # what the worker that lays out a mouth sheet said: {entry, error}
+var _mouthed := false             # its faces have been seen to once this time
+var _mouth_box := {}              # what the worker that lays out its face sheets said: {entries, error}
 var _briefs := {}                 # sheet -> what its painter was told and given this time: {prompt, refs}
 var _looks := {}                  # sheet -> the job id of the look at it
 var _sent := {}                   # sheet -> every fault it was sent back for, each once
@@ -129,6 +144,45 @@ func _init(who: String, paints: Dictionary, anew := false) -> void:
 	name = who
 	painter = paints
 	again = anew
+	wanted = kit_of(who)
+
+
+## Every drawing character [param who]'s kit holds (data/figures/kit.json): its bodies, with the resting habits of its own its
+## motion holds it in ([method CartoonMotion.doll_poses]), then its closes - [constant FIRST] first. Nobody's ("") is what every
+## kit holds.
+static func kit_of(who: String) -> PackedStringArray:
+	var out := PackedStringArray([FIRST])
+	var own := Array(CartoonMotion.doll_poses(Speech.key_of(who))) if not who.is_empty() else []
+	for q: Variant in (KIT.get("bodies", []) as Array) + own + (KIT.get("busts", []) as Array):
+		if not String(q).is_empty() and not out.has(String(q)):
+			out.append(String(q))
+	return out
+
+
+## The poses of character [param who]'s kit as a show may name them: its bodies' poses, each once, its closes left out (the
+## camera's, never a page's).
+static func kit_poses(who: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for q: String in kit_of(who):
+		var pose := FigureBody.pose_of(q)
+		if FigureBody.frame_of(q).is_empty() and not out.has(pose):
+			out.append(pose)
+	return out
+
+
+## The digest of the drawing the bank at [param bank] was painted from ([method StickerLibrary.sha]); "" for a bank with none.
+static func drawn_from(bank: String) -> String:
+	var at := bank.path_join(SHEETS).path_join(LAYOUT)
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(at)) if FileAccess.file_exists(at) else null
+	return String((got as Dictionary).get("front", "")) if got is Dictionary else ""
+
+
+static func _read_kit() -> Dictionary:
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(KIT_FILE))
+	if not (got is Dictionary):
+		push_error("PoseMaker: %s does not read" % KIT_FILE)
+		return {}
+	return got
 
 
 func _notification(what: int) -> void:
@@ -163,9 +217,15 @@ static func lacks(bank: String, poses: Array) -> PackedStringArray:
 	return out
 
 
-## The views the bank at [param bank] has cels seen from, its face seen, that no mouth sheet paints yet: what mouths it would
-## paint. Reads its `bank.json` and its guides.
+## The views the bank at [param bank] has cels seen from, its face seen, that lack some of their faces: what face sheets it would
+## paint ([method faces_lack]'s views). Reads its `bank.json` and its guides.
 static func mouths_lack(bank: String) -> PackedStringArray:
+	return PackedStringArray(faces_lack(bank).keys())
+
+
+## What each view the bank at [param bank] has cels seen from, its face seen, lacks of its faces: {view: [column]} - the columns
+## of [method face_columns] no face sheet has painted in that view yet. Reads its `bank.json` and its guides.
+static func faces_lack(bank: String) -> Dictionary:
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(bank.path_join(PoseBank.FILE))) \
 		if FileAccess.file_exists(bank.path_join(PoseBank.FILE)) else null
 	var cels: Dictionary = (got as Dictionary).get("cels", {}) if got is Dictionary else {}
@@ -174,12 +234,31 @@ static func mouths_lack(bank: String) -> PackedStringArray:
 	var have := {}
 	for sh: Variant in ((layout as Dictionary).get("mouths", []) if layout is Dictionary else []):
 		for c: Variant in ((sh as Dictionary).get("cells", []) as Array):
-			have[String((c as Dictionary).get("view", ""))] = true
-	var out := PackedStringArray()
+			have["%s|%s" % [String((c as Dictionary).get("view", "")), String((c as Dictionary).get("shape", ""))]] = true
+	var out := {}
 	for q: Variant in cels:
 		var v := FigureBody.view_of(String(q))
-		if not FACELESS.has(v) and not have.has(v) and not out.has(v):
-			out.append(v)
+		if FACELESS.has(v) or out.has(v):
+			continue
+		var lack := PackedStringArray()
+		for col: String in face_columns(cels.has(FigureBody.key_of("bust", v))):
+			if col != "rest" and not have.has("%s|%s" % [v, col]):
+				lack.append(col)
+		if not lack.is_empty():
+			out[v] = lack
+	return out
+
+
+## The columns a view's faces are painted in, `rest` first: its mouths and its eyes shut ([constant MOUTH_COLUMNS]), and where a
+## close is painted in it ([param close]) its expressions and looks (`face_<key>`, `look_<key>`).
+static func face_columns(close: bool) -> PackedStringArray:
+	var out := PackedStringArray(MOUTH_COLUMNS)
+	if close:
+		for k: String in PoseBank.FACES:
+			if k != "rest":
+				out.append("face_" + k)
+		for k: String in PoseBank.LOOKS:
+			out.append("look_" + k)
 	return out
 
 
@@ -259,8 +338,16 @@ func start() -> String:
 		if not drawn.has(q):
 			todo.append(q)
 	_new = []
-	for i in range(0, todo.size(), PER_SHEET):
-		_new.append(Array(todo.slice(i, i + PER_SHEET)))
+	var bodies := PackedStringArray()
+	for q: String in todo:
+		if FigureBody.frame_of(q).is_empty():
+			bodies.append(q)
+	for i in range(0, bodies.size(), PER_SHEET):
+		_new.append(Array(bodies.slice(i, i + PER_SHEET)))
+	# ...each close alone on its sheet, the painter's tall one
+	for q: String in todo:
+		if not FigureBody.frame_of(q).is_empty():
+			_new.append([q])
 	_heads = not (_layout.get("heads") is Dictionary) or ((_layout["heads"] as Dictionary).get("cells", []) as Array).is_empty()
 	for k: String in _keys():
 		sheets[k] = "painted" if not again and FileAccess.file_exists(painted_file(bank, k)) else ""
@@ -302,7 +389,7 @@ func activity() -> String:
 		"cutting":
 			return "cutting its poses"
 		"mouthing":
-			return "laying out its mouths"
+			return "laying out its faces"
 	var painting := PackedStringArray()
 	var looking := PackedStringArray()
 	for k: Variant in sheets:
@@ -323,11 +410,14 @@ func pump() -> void:
 	if state == "mouthing" and _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
-		if not _mouth_box.has("entry"):
-			_stop(String(_mouth_box.get("error", "its mouth sheet was not laid out")))
+		if not (_mouth_box.get("entries") is Array) or (_mouth_box["entries"] as Array).is_empty():
+			_stop(String(_mouth_box.get("error", "its face sheets were not laid out")))
 			return
 		state = "painting"
-		_paint(String((_mouth_box["entry"] as Dictionary)["key"]))
+		for e: Variant in (_mouth_box["entries"] as Array):
+			_paint(String((e as Dictionary)["key"]))
+			if state != "painting":
+				return
 		return
 	if state == "building" and _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task)
@@ -432,7 +522,6 @@ func _draw() -> void:
 	var first: Array = FigureBody.view_camera(FigureBody.FIRST_VIEW, tall, dist)
 	var eye: Vector3 = first[0]
 	cam.look_at_from_position(eye, first[1], Vector3.UP)
-	var m_per_px := 2.0 * dist * tan(deg_to_rad(FOV * 0.5)) / float(CELL.y)
 	var tall_px := cam.unproject_position(Vector3(0, 0, 0)).y - cam.unproject_position(Vector3(0, tall, 0)).y
 	var bank := _bank()
 	var layout := _layout.duplicate()
@@ -443,10 +532,15 @@ func _draw() -> void:
 	var writes := {}
 	for poses: Array in _new:
 		var key := str(all_sheets.size())
-		# ...one figure on a sheet as tall as the painter paints one (2:3), the rest a cell each side by side
-		var wide := CELL.x * poses.size() if poses.size() > 1 else ONE_WIDE
-		var pad := (wide - CELL.x * poses.size()) / 2
-		var sheet := Image.create_empty(wide, CELL.y, false, Image.FORMAT_RGBA8)
+		# ...a close alone on a sheet of its own size; one figure on a sheet as tall as the painter paints one (2:3), the rest a
+		# cell each side by side
+		var frame := FigureBody.frame_of(String(poses[0]))
+		var cell := BUST_CELL if not frame.is_empty() else CELL
+		vp.size = cell
+		var px_m := 2.0 * dist * tan(deg_to_rad(FOV * 0.5)) / float(cell.y)
+		var wide := cell.x * poses.size() if poses.size() > 1 or not frame.is_empty() else ONE_WIDE
+		var pad := (wide - cell.x * poses.size()) / 2
+		var sheet := Image.create_empty(wide, cell.y, false, Image.FORMAT_RGBA8)
 		sheet.fill(MAGENTA)
 		var cells: Array = []
 		for j in poses.size():
@@ -460,37 +554,47 @@ func _draw() -> void:
 			var f := FigureBody.frames(rest, turns)
 			var things := CarriedKit.posed_points(_box["spec"], rest, f)
 			# ...a figure that would not fit its cell, what it carries counted, seen from farther back, and how much smaller it is
-			# drawn kept with it
+			# drawn kept with it; a close seen from as near as its head to its hips fills its cell
 			var back := 1.0
 			var box := Rect2()
-			for _i in 3:
+			for _i in 4:
 				cam.look_at_from_position(seen[1] + ((seen[0] as Vector3) - (seen[1] as Vector3)) * back, seen[1], Vector3.UP)
 				holder.position = Vector3(0, lift, 0)
 				box = StandInGuide.projected(cam, f, holder.position, tall * GIRTH_PAD, things)
-				var need := maxf(box.size.x / (float(CELL.x) * FILL), box.size.y / (float(CELL.y) * FILL))
-				if need <= 1.0:
+				if not frame.is_empty():
+					box = _to_hips(cam, box, f, holder.position, tall)
+				var need := maxf(box.size.x / (float(cell.x) * FILL), box.size.y / (float(cell.y) * FILL))
+				if (frame.is_empty() and need <= 1.0) or (not frame.is_empty() and absf(need - 1.0) < 0.02):
 					break
-				back *= need * 1.02
-			var shift := Vector2(float(CELL.x) * 0.5 - box.get_center().x, 0.0)
-			var room := float(CELL.y) * (1.0 - FILL) * 0.5
-			if box.position.y < room or box.end.y > float(CELL.y) - room:
-				shift.y = float(CELL.y) * 0.5 - box.get_center().y
+				back *= need * (1.02 if frame.is_empty() else 1.0)
+			var shift := Vector2(float(cell.x) * 0.5 - box.get_center().x, 0.0)
+			var room := float(cell.y) * (1.0 - FILL) * 0.5
+			if not frame.is_empty():
+				# ...its head at the top of its cell, its hips at the bottom edge
+				shift.y = room - box.position.y
+			elif box.position.y < room or box.end.y > float(cell.y) - room:
+				shift.y = float(cell.y) * 0.5 - box.get_center().y
 			var basis := cam.global_transform.basis
-			holder.position = (basis.x * shift.x - basis.y * shift.y) * m_per_px * back + Vector3(0, lift, 0)
+			holder.position = (basis.x * shift.x - basis.y * shift.y) * px_m * back + Vector3(0, lift, 0)
 			var seat := _seat(vp, FigureBody.row(pose), f, holder.position, tall)
 			var img := await StandInGuide.shot(vp)
 			if seat != null:
 				seat.queue_free()
-			var at := Vector2i(CELL.x * j + pad, 0)
-			sheet.blend_rect(img, Rect2i(Vector2i.ZERO, CELL), at)
+			var at := Vector2i(cell.x * j + pad, 0)
+			sheet.blend_rect(img, Rect2i(Vector2i.ZERO, cell), at)
 			var g := cam.unproject_position(Vector3(holder.position.x, 0.0, holder.position.z))
-			cells.append({"pose": cel, "scale": snappedf(1.0 / back, 0.0001),
-				"rect": [at.x - pad, at.y, CELL.x + 2 * pad, CELL.y],
+			# ...how much smaller than a standing figure in a body's cell at the first distance it is drawn: a close, larger
+			cells.append({"pose": cel, "scale": snappedf(float(cell.y) / float(CELL.y) / back, 0.0001),
+				"rect": [at.x - pad, at.y, cell.x + 2 * pad, cell.y],
 				"ground": [snappedf(g.x + at.x, 0.1),
 				snappedf(g.y, 0.1)], "head": _head(cam, f, holder.position, Vector2(at)),
 				"width": snappedf(box.size.x, 0.1)})
+		vp.size = CELL
 		writes[guide_file(bank, key)] = sheet
-		all_sheets.append({"key": key, "guide": guide_file(bank, key), "painted": painted_file(bank, key), "cells": cells})
+		var entry := {"key": key, "guide": guide_file(bank, key), "painted": painted_file(bank, key), "cells": cells}
+		if not frame.is_empty():
+			entry["frame"] = frame
+		all_sheets.append(entry)
 	layout["sheets"] = all_sheets
 	if not _heads:
 		vp.queue_free()
@@ -521,6 +625,16 @@ func _draw() -> void:
 	layout["heads"] = {"key": "heads", "guide": guide_file(bank, "heads"), "painted": painted_file(bank, "heads"),
 		"cells": head_cells}
 	_written(layout, writes)
+
+
+# Box [param box] (a figure's, projected by [param cam]) cut off below its hips: from its top to [constant BUST_BELOW] of its
+# height [param tall] below its hip joints in frames [param f] (centimeters), moved by [param moved] (meters).
+func _to_hips(cam: Camera3D, box: Rect2, f: Dictionary, moved: Vector3, tall: float) -> Rect2:
+	if not (f.has("thigh_l") and f.has("thigh_r")):
+		return box
+	var hips := ((f["thigh_l"] as Transform3D).origin + (f["thigh_r"] as Transform3D).origin) * 0.005 + moved
+	var low := cam.unproject_position(hips - Vector3(0.0, BUST_BELOW * tall, 0.0)).y
+	return Rect2(box.position, Vector2(box.size.x, clampf(low - box.position.y, 1.0, box.size.y)))
 
 
 # The plain block a figure sitting in pose row [param row] sits on, in viewport [param vp] (null where it does not sit): under its
@@ -602,23 +716,33 @@ func _paint(key: String) -> void:
 		prompt = Rules.say("cartoon/poses.heads", {"file": "image.png"})
 		kit = CarriedKit.on_head_of(kit)
 	elif key.begins_with("mouths"):
+		var entry := _face_entry(key)
 		var rows := PackedStringArray()
 		var cols: Array = []
-		for c: Variant in ((_mouth_box["entry"] as Dictionary)["cells"] as Array):
+		for c: Variant in (entry.get("cells", []) as Array):
 			var view := String((c as Dictionary)["view"])
 			if not rows.has(view):
 				rows.append(view)
-		for i in MOUTH_COLUMNS.size():
-			cols.append({"n": i + 1, "says": Rules.say("cartoon/poses.mouth_%s" % MOUTH_COLUMNS[i], {})})
 		var named := PackedStringArray()
 		for v: String in rows:
 			named.append(String((FigureBody.VIEWS.get(v, {}) as Dictionary).get("label", v)).to_lower())
-		prompt = Rules.say("cartoon/poses.mouths", {"file": "image.png", "rows": rows.size(),
-			"views": ", ".join(named), "columns": cols})
+		if entry.has("grid"):
+			# ...a view's own sheet: every copy told what it is painted with, across and down
+			for c: Variant in (entry["cells"] as Array):
+				cols.append({"n": cols.size() + 1,
+					"says": Rules.say("cartoon/poses." + column_rule(String((c as Dictionary)["shape"])), {})})
+			var grid: Array = entry["grid"]
+			prompt = Rules.say("cartoon/poses.faces", {"file": "image.png", "across": int(grid[0]), "down": int(grid[1]),
+				"count": cols.size(), "view": ", ".join(named), "columns": cols})
+		else:
+			for i in MOUTH_COLUMNS.size():
+				cols.append({"n": i + 1, "says": Rules.say("cartoon/poses." + column_rule(MOUTH_COLUMNS[i]), {})})
+			prompt = Rules.say("cartoon/poses.mouths", {"file": "image.png", "rows": rows.size(),
+				"views": ", ".join(named), "columns": cols})
 	else:
 		var n := _cells_of(key)
 		prompt = Rules.say("cartoon/poses.sheet" if key == "0" else "cartoon/poses.sheet_more", {"file": "image.png",
-			"count": n, "many": n > 1, "one": n == 1, "two": n == 2, "three": n >= 3})
+			"count": n, "many": n > 1, "one": n == 1, "two": n == 2, "three": n >= 3, "close": _closes(key)})
 	# ...told what the darker shapes on its guide are, but on a mouth sheet (its guide is its own head as painted)
 	if not kit.is_empty() and not key.begins_with("mouths"):
 		prompt += "\n\n" + Rules.say("cartoon/carried.guide", {"carried": CarriedKit.told(kit)})
@@ -637,18 +761,41 @@ func _paint(key: String) -> void:
 	sheets[key] = "painting"
 
 
-# Sheet [param key] passed: what is painted with it in hand painted next, and a mouth sheet set in the guides the bank is cut
+# Sheet [param key] passed: what is painted with it in hand painted next, and a face sheet set in the guides the bank is cut
 # from. "" or why not.
 func _painted(key: String) -> String:
 	sheets[key] = "painted"
 	if key == "0":
 		_paint_due()
-	if _mouth_box.get("entry") is Dictionary and String((_mouth_box["entry"] as Dictionary)["key"]) == key:
+	var entry := _face_entry(key)
+	if not entry.is_empty():
 		var mouths: Array = _layout.get("mouths", [])
-		mouths.append(_mouth_box["entry"])
+		mouths.append(entry)
 		_layout["mouths"] = mouths
 		return Files.write_json(_bank().path_join(SHEETS).path_join(LAYOUT), _layout)
 	return ""
+
+
+# The face sheet keyed [param key] as it was laid out this time, {} for none.
+func _face_entry(key: String) -> Dictionary:
+	for e: Variant in (_mouth_box.get("entries", []) as Array):
+		if String((e as Dictionary).get("key", "")) == key:
+			return e
+	return {}
+
+
+## The rule of rules/cartoon/poses.yaml that tells a face sheet's painter what column [param col] is painted with: an expression's
+## or a look's by its own name, a mouth's (or the eyes shut) as `mouth_<col>`.
+static func column_rule(col: String) -> String:
+	return col if col.begins_with("face_") or col.begins_with("look_") else "mouth_" + col
+
+
+# Whether sheet [param key] is a close's, drawn from its head to its hips.
+func _closes(key: String) -> bool:
+	for sh: Variant in (_layout.get("sheets", []) as Array):
+		if String((sh as Dictionary).get("key", "")) == key:
+			return not String((sh as Dictionary).get("frame", "")).is_empty()
+	return false
 
 
 # Sheet [param key], just painted, shown to [member looker] beside its painter's brief and what the painter was given. "" or why
@@ -722,21 +869,128 @@ func _cut() -> void:
 	if not bool(got.get("ok", false)):
 		_stop("its poses were not cut: %s" % String(got.get("error", "")))
 		return
-	var lack := mouths_lack(dir) if not _mouthed and not guides_only else PackedStringArray()
+	var lack := faces_lack(dir) if not _mouthed and not guides_only else {}
 	if lack.is_empty():
 		state = "done"
 		return
-	# ...its mouths painted on each view's own head, then cut again
+	# ...its faces painted on each view's own head, then cut again
 	_mouthed = true
-	var key := "mouths_%d" % (_layout.get("mouths", []) as Array).size()
 	var box := {}
 	_mouth_box = box
-	var views := lack.slice(0, MOUTH_ROWS)
-	var at := painted_file(dir, key)
-	var guide := guide_file(dir, key)
+	var first := (_layout.get("mouths", []) as Array).size()
 	state = "mouthing"
-	_task = WorkerThreadPool.add_task(func() -> void: PoseMaker._lay_mouths(box, dir, views, key, at, guide), false,
-		"mouth sheet")
+	_task = WorkerThreadPool.add_task(func() -> void: PoseMaker._lay_faces(box, dir, lack, first), false, "face sheets")
+
+
+# The face sheets the bank at [param bank] lacks ([param lack], [method faces_lack]) laid out and kept (a worker's), keyed on from
+# `mouths_<first>`: for each view with a close sheets of its own ([method _lay_view]), and a mouth sheet of a row for each view
+# with none, up to [constant MOUTH_ROWS] to a sheet ([method _lay_mouths]). Says in [param box] their guides' `entries`, or its
+# `error`.
+static func _lay_faces(box: Dictionary, bank: String, lack: Dictionary, first: int) -> void:
+	var entries: Array = []
+	var small := PackedStringArray()
+	for v: Variant in lack:
+		var cols: PackedStringArray = lack[v]
+		if not Array(cols).any(func(c: String) -> bool: return not MOUTH_COLUMNS.has(c)):
+			small.append(String(v))
+			continue
+		var per := FACE_GRID.x * FACE_GRID.y - 1
+		for i in range(0, cols.size(), per):
+			var key := "mouths_%d" % (first + entries.size())
+			var one := {}
+			_lay_view(one, bank, String(v), PackedStringArray(["rest"]) + cols.slice(i, i + per), key,
+				painted_file(bank, key), guide_file(bank, key))
+			if not one.has("entry"):
+				box["error"] = String(one.get("error", "its %s face sheet was not laid out" % v))
+				return
+			entries.append(one["entry"])
+	for i in range(0, small.size(), MOUTH_ROWS):
+		var key := "mouths_%d" % (first + entries.size())
+		var one := {}
+		_lay_mouths(one, bank, small.slice(i, i + MOUTH_ROWS), key, painted_file(bank, key), guide_file(bank, key))
+		if not one.has("entry"):
+			box["error"] = String(one.get("error", "its mouth sheet was not laid out"))
+			return
+		entries.append(one["entry"])
+	box["entries"] = entries
+
+
+# The painting of the bank whose head view [param view]'s faces are painted on: `[image, head at, head size, head up]` - its first
+# of [constant MOUTH_ON] in that view (else any of it), [] where it has none with a head.
+static func _face_source(bank: String, cels: Dictionary, view: String) -> Array:
+	var pick := ""
+	for q: String in MOUTH_ON:
+		if pick.is_empty() and cels.has(FigureBody.key_of(q, view)):
+			pick = FigureBody.key_of(q, view)
+	for q: Variant in cels:
+		if pick.is_empty() and FigureBody.view_of(String(q)) == view:
+			pick = String(q)
+	var c: Dictionary = cels.get(pick, {})
+	var head: Dictionary = c.get("head", {})
+	var cel := Image.load_from_file(bank.path_join(String(c.get("image", "")))) \
+		if FileAccess.file_exists(bank.path_join(String(c.get("image", "")))) else null
+	if cel == null or not (head.get("at") is Array):
+		return []
+	cel.convert(Image.FORMAT_RGBA8)
+	return [cel, Vector2(float((head["at"] as Array)[0]), float((head["at"] as Array)[1])), float(head.get("size", 1.0)),
+		head.get("up", [0.0, -1.0])]
+
+
+# Its head and what is round it on [param cel] (its head's middle at [param at], [param size] across): what is drawn there, never
+# more than [constant MOUTH_HOLD] of its size from it - `[crop, its corner on the painting]`, or [] where nothing is drawn there.
+static func _head_crop(cel: Image, at: Vector2, size: float) -> Array:
+	var near := Rect2i(Vector2i(at - Vector2(size * MOUTH_HOLD.x, size * MOUTH_HOLD.y)),
+		Vector2i(Vector2(size * MOUTH_HOLD.x * 2.0, size * (MOUTH_HOLD.y + MOUTH_HOLD.z)))) \
+		.intersection(Rect2i(Vector2i.ZERO, cel.get_size()))
+	var used := cel.get_region(near).get_used_rect()
+	if used.size.x < 2 or used.size.y < 2:
+		return []
+	var from := near.position + used.position
+	return [cel.get_region(Rect2i(from, used.size)), from]
+
+
+# A face sheet of view [param view] alone for the bank at [param bank] laid out and kept at [param guide] (a worker's): its head
+# as cut from its first painting of [constant MOUTH_ON] (its close, the largest) repeated [constant FACE_GRID] across and down,
+# one copy for each of [param cols] in turn (`rest` first), on magenta, as large as its place holds. Says in [param box] its
+# guides' `entry` (sheet [param key], painted at [param painted]), or its `error`.
+static func _lay_view(box: Dictionary, bank: String, view: String, cols: PackedStringArray, key: String, painted: String,
+		guide: String) -> void:
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(bank.path_join(PoseBank.FILE)))
+	var cels: Dictionary = (got as Dictionary).get("cels", {}) if got is Dictionary else {}
+	var src := _face_source(bank, cels, view)
+	if src.is_empty():
+		box["error"] = "its %s painting has no head to paint faces on" % view
+		return
+	var at: Vector2 = src[1]
+	var size := float(src[2])
+	var cropped := _head_crop(src[0] as Image, at, size)
+	if cropped.is_empty():
+		box["error"] = "its %s painting has nothing drawn round its head" % view
+		return
+	var img := Image.create(FACE_SHEET.x, FACE_SHEET.y, false, Image.FORMAT_RGBA8)
+	img.fill(MAGENTA)
+	var cw := FACE_SHEET.x / FACE_GRID.x
+	var ch := FACE_SHEET.y / FACE_GRID.y
+	var crop: Image = cropped[0]
+	var from: Vector2i = cropped[1]
+	var m := minf(cw * MOUTH_FILL / crop.get_width(), ch * MOUTH_FILL / crop.get_height())
+	crop.resize(maxi(1, roundi(crop.get_width() * m)), maxi(1, roundi(crop.get_height() * m)), Image.INTERPOLATE_LANCZOS)
+	var cells: Array = []
+	for i in cols.size():
+		var col := i % FACE_GRID.x
+		var row := i / FACE_GRID.x
+		var o := Vector2i(col * cw + (cw - crop.get_width()) / 2, row * ch + (ch - crop.get_height()) / 2)
+		img.blend_rect(crop, Rect2i(Vector2i.ZERO, crop.get_size()), o)
+		var hat := Vector2(o) + (at - Vector2(from)) * m
+		cells.append({"view": view, "shape": cols[i], "rect": [col * cw, row * ch, cw, ch],
+			"head": {"at": [hat.x, hat.y], "size": size * m, "up": src[3]}})
+	img.convert(Image.FORMAT_RGB8)
+	var why := Files.save_image(img, guide)
+	if not why.is_empty():
+		box["error"] = why
+		return
+	box["entry"] = {"key": key, "painted": painted, "guide": guide, "first_view": FigureBody.FIRST_VIEW, "cells": cells,
+		"grid": [FACE_GRID.x, FACE_GRID.y]}
 
 
 # A mouth sheet for the bank at [param bank] laid out and kept at [param guide] (a worker's): a row for each of [param views], its
@@ -753,33 +1007,18 @@ static func _lay_mouths(box: Dictionary, bank: String, views: PackedStringArray,
 	var cells: Array = []
 	for r in views.size():
 		var view := views[r]
-		var pick := ""
-		for q: String in MOUTH_ON:
-			if pick.is_empty() and cels.has(FigureBody.key_of(q, view)):
-				pick = FigureBody.key_of(q, view)
-		for q: Variant in cels:
-			if pick.is_empty() and FigureBody.view_of(String(q)) == view:
-				pick = String(q)
-		var c: Dictionary = cels.get(pick, {})
-		var head: Dictionary = c.get("head", {})
-		var cel := Image.load_from_file(bank.path_join(String(c.get("image", "")))) \
-			if FileAccess.file_exists(bank.path_join(String(c.get("image", "")))) else null
-		if cel == null or not (head.get("at") is Array):
+		var src := _face_source(bank, cels, view)
+		if src.is_empty():
 			box["error"] = "its %s painting has no head to paint mouths on" % view
 			return
-		cel.convert(Image.FORMAT_RGBA8)
-		var at := Vector2(float((head["at"] as Array)[0]), float((head["at"] as Array)[1]))
-		var size := float(head.get("size", 1.0))
-		# ...its head and what is round it: what is drawn there, never more than MOUTH_HOLD of its size from it
-		var near := Rect2i(Vector2i(at - Vector2(size * MOUTH_HOLD.x, size * MOUTH_HOLD.y)),
-			Vector2i(Vector2(size * MOUTH_HOLD.x * 2.0, size * (MOUTH_HOLD.y + MOUTH_HOLD.z)))) \
-			.intersection(Rect2i(Vector2i.ZERO, cel.get_size()))
-		var used := cel.get_region(near).get_used_rect()
-		if used.size.x < 2 or used.size.y < 2:
+		var at: Vector2 = src[1]
+		var size := float(src[2])
+		var cropped := _head_crop(src[0] as Image, at, size)
+		if cropped.is_empty():
 			box["error"] = "its %s painting has nothing drawn round its head" % view
 			return
-		var from := near.position + used.position
-		var crop := cel.get_region(Rect2i(from, used.size))
+		var crop: Image = cropped[0]
+		var from: Vector2i = cropped[1]
 		var m := minf(cw * MOUTH_FILL / crop.get_width(), ch * MOUTH_FILL / crop.get_height())
 		crop.resize(maxi(1, roundi(crop.get_width() * m)), maxi(1, roundi(crop.get_height() * m)), Image.INTERPOLATE_LANCZOS)
 		for col in MOUTH_COLUMNS.size():
@@ -787,7 +1026,7 @@ static func _lay_mouths(box: Dictionary, bank: String, views: PackedStringArray,
 			img.blend_rect(crop, Rect2i(Vector2i.ZERO, crop.get_size()), o)
 			var hat := Vector2(o) + (at - Vector2(from)) * m
 			cells.append({"view": view, "shape": MOUTH_COLUMNS[col], "rect": [col * cw, r * ch, cw, ch],
-				"head": {"at": [hat.x, hat.y], "size": size * m, "up": head.get("up", [0.0, -1.0])}})
+				"head": {"at": [hat.x, hat.y], "size": size * m, "up": src[3]}})
 	img.convert(Image.FORMAT_RGB8)
 	var why := Files.save_image(img, guide)
 	if not why.is_empty():

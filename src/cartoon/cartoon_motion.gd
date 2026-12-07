@@ -35,6 +35,7 @@ class_name CartoonMotion
 ##   back, the chest drawing back before it throws forward; its hands' drawings (`NAME.draw.hand_l`), where each hand is put
 ##   by intent (`NAME.at.hand_l`: front, behind, its side - the stage layers its arm for it), a beat on its long words and
 ##   what keeps moving in a pose held (a shaken fist) are keyed with it.
+## - LOOKS: the eyes up while thinking before an answer after a long pause, else at whoever it faces.
 ## - BLINKS: a blink every few seconds ([constant BLINK_EVERY]).
 ## - THE CAMERA covers the talk as [Coverage] says: the group, or close on whoever says a line, each shot a cut (two keys at one
 ##   time) drifting slowly while it is up - the opening pushed in, the group pulled back, a close pushed in. A close puts its
@@ -180,6 +181,7 @@ static func made(cast: PackedStringArray, words: Array, phones: Array, set_name:
 	_lips(out, cast, speech, length)
 	_accents(out, placed, lines, words, seed)
 	_hands(out, placed, flips, lines, words, bodies, seed)
+	_looks(out, placed, lines)
 	_blinks(out, cast, length, seed)
 	_camera(out, placed, lines, length, bodies, shape)
 	return out
@@ -746,6 +748,23 @@ static func _doll_keys(out: Dictionary, n: String, list: Array, body: Dictionary
 
 
 # A blink every few seconds for each (`NAME.eyes`), on its own beat.
+# Where each one's eyes look ([member CartoonKeys.Pose.look]): up while it thinks before an answer after a long pause, else at
+# whoever it faces. An acting track says the rest ([Acting]).
+static func _looks(out: Dictionary, placed: Dictionary, lines: Array) -> void:
+	var looks := {}
+	for i in range(1, lines.size()):
+		var d: Dictionary = lines[i]
+		var who := String(d["who"])
+		var from := float((lines[i - 1] as Dictionary)["t1"]) + 0.3
+		if not placed.has(who) or float(d["t0"]) - float((lines[i - 1] as Dictionary)["t1"]) < CONSIDER:
+			continue
+		if not looks.has(who):
+			looks[who] = [{"t": 0.0, "v": ""}]
+		(looks[who] as Array).append_array([{"t": from, "v": "up"}, {"t": float(d["t0"]) - 0.1, "v": ""}])
+	for who: String in looks:
+		out[who + ".look"] = looks[who]
+
+
 static func _blinks(out: Dictionary, cast: PackedStringArray, length: float, seed: int) -> void:
 	for n in cast:
 		var r := _rng(seed, n, "blink")

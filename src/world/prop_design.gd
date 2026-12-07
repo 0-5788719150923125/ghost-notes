@@ -58,7 +58,7 @@ static func forget(prop: String) -> void:
 		return
 	if d.window != null and is_instance_valid(d.window):
 		d.window.queue_free()
-	d.chat.let_go()
+	d.let_go()
 	_open.erase(prop)
 
 
@@ -105,7 +105,7 @@ func open_on(i: int, in_scene: Dictionary) -> void:
 
 ## The text the designer sees: the draft while a turn is under way, else the version it begins from.
 func _read() -> String:
-	if _working or chat.busy():
+	if busy():
 		return draft
 	var e := ThingLibrary.read(name)
 	if from < 0 or from >= ThingLibrary.versions_of(e).size():
@@ -144,8 +144,8 @@ func _land() -> void:
 	var last := last_turn()
 	error = String(last.get("error", ""))
 	# a turn given up adds nothing, whatever it had changed
-	# (what asked for it as a person reads it: a turn the app sent says so in a person's words, [method WriterChat.send])
-	came = _made(String(last.get("shown", last.get("you", ""))), DesignChat.by_of(last)) if error != "stopped" else {}
+	# (what asked for it as a person reads it: a turn the app sent says so in a person's words, [method DesignChat.ask])
+	came = _made(String(last.get("noted", last.get("you", ""))), DesignChat.by_of(last)) if error != "stopped" else {}
 	if not _moved.is_empty():
 		came["moved"] = _moved.duplicate()
 		came.erase("error")
@@ -156,8 +156,9 @@ func _land() -> void:
 		PropRefining.done(name)
 	else:
 		PropRefining.finish(name, came)
-	chat.seen = _read() if int(came.get("index", -1)) >= 0 else draft
-	chat.save()
+	var c := talking()
+	c.seen = _read() if int(came.get("index", -1)) >= 0 else draft
+	c.save()
 
 
 ## The draft as a new version, where it changed and builds: `{index, name}` - the version and what it is called - `{error}`

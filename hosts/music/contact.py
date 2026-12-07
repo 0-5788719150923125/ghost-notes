@@ -13,7 +13,7 @@ tool's way with fur its `on_fur`) and what rings (`bodies`).
 
 A LAYER is every contact of one kind, or every hit (`hit`), and each is TUNED by its knobs: the set's `tune` knobs every layer
 takes (its level, a low cut, a high cut, a tilt) and its kind's own (`kinds.K.knobs`, `hit.knobs`: the numbers its model is
-made from - a slosh's wash, lap and beads, a hit's thud and ring), each a row `{label, blurb, value, lo, hi, unit}`. The
+made from - a slosh's bloops and plips, a hit's thud and ring), each a row `{label, blurb, value, lo, hi, unit}`. The
 spec's `tune` sets any of them for one layer, `{layer: {knob: number}}`; one it does not say is its row's `value`.
 
 A CONTACT is one thing sliding on another for the whole act: {"kind", "on", "by", "lanes", "body"} - `kind` rub
@@ -39,13 +39,14 @@ Journal 2014; Farnell, "Designing Sound", 2010):
 - A SCRAPE: the same grain, with coarse bumps read from a profile along the way it has slid (going back over a place
   sounds it again), and stick-slip where it is slow and pressed hard - slips at speed / SLIP_STEP, a creak - every bit of
   it ringing both bodies' modes, damped by the hands.
-- A SLOSH (a liquid moving in its vessel), as loud as it moves at the wall and as much as its surface throws: a wash as it
-  runs along the wall, a hollow ring in it that rises as it moves faster, a soft lap each time it surges up the wall, fine
-  beads, and, only where it is thrown hard, a big low bubble now and then - a bead or a glug a sine at its Minnaert pitch
-  (3.26 m Hz over its radius) dying in a few milliseconds (van den Doel, "Physically Based Models for Liquid Sounds", ACM TAP
-  2005) - the vessel ringing a little under it. Its knobs are written for a vessel `size_ref` wide: a narrower one is higher
-  (every frequency over its radius, `size_pitch`) and quieter (`size_level`), so a splash in a tumbler is a faint, high trace
-  and a full pail a deep wash.
+- A SLOSH (a liquid moving in its vessel), a sound of its own whatever moves it: each time it surges up the wall it folds over
+  a little air that rings as it closes - a bloop, a bubble's note at its Minnaert pitch (3.26 m Hz over its radius) rising as
+  it rings (van den Doel, "Physically Based Models for Liquid Sounds", ACM TAP 2005) - the drops it threw plip a moment later
+  as they fall back, a soft touch at each surge under them, a few bloops as it only moves, and, only where it is thrown hard,
+  a big low glug now and then; the vessel rings a little under it. A wash of noise along the wall and a hollow ring over it
+  are knobs, off as made. Its knobs are written for a vessel `size_ref` wide: a narrower one is higher (every frequency over
+  its radius, `size_pitch`) and quieter (`size_level`), so a slosh in a tumbler is a few small, high bloops and a full pail
+  deep ones.
 - A HIT: a contact pulse as long as the softer material makes it (a fingertip several milliseconds, a nail or wood on wood
   a fraction of one), its spectrum falling past one over that; the near-field pressure of the body stopping (a deep thud
   close to the capsule) and both bodies' modes.
@@ -509,15 +510,17 @@ def scrape(lanes: dict, on: str, by: str, kn: dict, rng: np.random.Generator) ->
 
 
 # A slosh ([slosh]; its knobs the set's `kinds.slosh.knobs`): the speed at the wall (m/s, past its knob `quiet`) it is written
-# against; how quickly its loudness follows it (Hz); how sharp the hollow is; the rise in a second that laps fully; the beads'
-# radius (m, drawn evenly in its log) and how fast a bead's pitch rises as it forms (van den Doel's xi); past what pace the glugs
-# come, how many a second at full, and their radius in the reference vessel (m); and how much of the vessel's width is its inside.
+# against; how quickly its loudness follows it (Hz); how sharp the hollow is; the rise in a second that counts as a full surge;
+# the plips' radius (m, drawn evenly in its log, in the reference vessel), how fast a plip's pitch rises as it forms (van den
+# Doel's xi) and how long after a surge its drops fall back (s); past what pace the glugs come, how many a second at full, and
+# their radius in the reference vessel (m); and how much of the vessel's width is its inside.
 SLOSH_REF = 0.006
 SLOSH_FOLLOW = 25.0
 HOLLOW_Q = 4.0
 LAP_RISE = 20.0
-BEAD_R = (0.0006, 0.002)
+BEAD_R = (0.0015, 0.004)
 BEAD_RISE = 0.1
+PLIP_LAG = 0.07
 GLUG_FROM = 1.8
 GLUG_RATE = 2.0
 GLUG_R = (0.003, 0.007)
@@ -533,9 +536,10 @@ def vessel_radius(body: dict | None, kn: dict) -> float:
     return max(INSIDE * 0.5 * min(size[1], size[2]), 0.005)
 
 
-def _bubbles(out: np.ndarray, rate_: np.ndarray, radii: tuple, level: float, rise: float, rng: np.random.Generator) -> None:
+def _bubbles(out: np.ndarray, rate_: np.ndarray, radii: tuple, level: float, rise: float, rng: np.random.Generator,
+             ring_: float = 1.0) -> None:
     """Bubbles laid into `out` at a rate a sample each (a second): each a sine at its Minnaert pitch, rising as it forms by
-    `rise`, dying in a few milliseconds, a bigger one a little louder."""
+    `rise`, dying in a few milliseconds times `ring_`, a bigger one a little louder."""
     if level <= 0.0:
         return
     n = out.size
@@ -545,20 +549,24 @@ def _bubbles(out: np.ndarray, rate_: np.ndarray, radii: tuple, level: float, ris
         f0 = 3.26 / r
         if f0 > RATE * 0.45:
             continue
-        d = 0.13 * f0 + 0.0072 * f0 ** 1.5
+        d = (0.13 * f0 + 0.0072 * f0 ** 1.5) / ring_
         k = min(int(6.0 / d * RATE), n - b)
         if k < 8:
             continue
         t = np.arange(k) / RATE
         ph = 2.0 * np.pi * f0 * (t + rise * d * t * t * 0.5)
-        out[b:b + k] += level * (r / radii[1]) ** 0.5 * rng.uniform(0.4, 1.0) * np.sin(ph) * np.exp(-d * t)
+        # (a bubble's note starts as it closes: eased in over its first cycle, never a click)
+        on = np.clip(t * f0, 0.0, 1.0)
+        out[b:b + k] += level * (r / radii[1]) ** 0.5 * rng.uniform(0.4, 1.0) * np.sin(ph) * np.exp(-d * t) * on
 
 
 def slosh(lanes: dict, body: dict | None, kn: dict, rng: np.random.Generator) -> np.ndarray:
-    """A liquid moving in its vessel, mono, as loud as it moves at the wall (its speed lane past the knob `quiet`, against
-    SLOSH_REF) and as much of it as is thrown (its force lane): a wash as it runs along the wall, a hollow ring in it that rises
-    as it moves faster, a soft lap each time it surges up the wall, fine beads, and, only where it is thrown hard, now and then a
-    big low bubble - every frequency and the loudness as wide as its vessel is ([vessel_radius]), the vessel ringing under it."""
+    """A liquid moving in its vessel, mono, as much as it moves at the wall (its speed lane past the knob `quiet`, against
+    SLOSH_REF) and as much of it as is thrown (its force lane): each time it surges up the wall, bloops - the air it folds over
+    ringing as it closes, a bubble's short rising note - the drops it threw plipping a moment later as they fall back, and a
+    soft touch at the surge under them; a few bloops as it only moves, between surges; only where it is thrown hard, now and
+    then a big low glug. Every note as high and the whole as quiet as its vessel is narrow ([vessel_radius]), the vessel
+    ringing under it. The wash along the wall and the hollow over it (noise) are knobs, off as made."""
     r = vessel_radius(body, kn)
     up = (kn["size_ref"] / r) ** kn["size_pitch"]
     loud = (r / kn["size_ref"]) ** kn["size_level"]
@@ -569,19 +577,27 @@ def slosh(lanes: dict, body: dict | None, kn: dict, rng: np.random.Generator) ->
     n = v.size
     env = np.maximum(dsp.butter(v * amount, "lowpass", SLOSH_FOLLOW, 2, RATE), 0.0)
     pace = np.clip(dsp.butter(v, "lowpass", SLOSH_FOLLOW, 2, RATE) / 3.0, 0.0, 1.0)
-    noise = rng.standard_normal(n)
-    # the wash: the liquid running along the wall, its band opening as it moves faster
-    lo = np.full(n, float(hz(kn["wash_low"])))
-    top = np.maximum(hz(kn["wash_top"] + (kn["wash_open"] - kn["wash_top"]) * pace), lo * 1.5)
-    out = band(noise, lo, top) * env * kn["wash"]
-    # the hollow: the same water rung through the air over it, an octave up from slowest to fastest
-    h = hz(kn["hollow_hz"] * (1.0 + pace))
-    out += (dsp.lowpass(noise, h, q=HOLLOW_Q, rate=RATE) - dsp.lowpass(noise, h * 0.5, rate=RATE)) * env * kn["hollow"]
-    # the lap: each surge up the wall, soft
-    rise = np.clip(np.gradient(env) * RATE / LAP_RISE, 0.0, 2.0)
-    out += dsp.butter(rng.standard_normal(n), "lowpass", float(hz(kn["lap_hz"])), 2, RATE) * rise * kn["lap"]
-    # the beads: fine bubbles and droplets as it moves, tiny and high
-    _bubbles(out, kn["bead_rate"] * np.clip(env, 0.0, 2.0), BEAD_R, kn["beads"], BEAD_RISE, rng)
+    surge = np.clip(np.gradient(env) * RATE / LAP_RISE, 0.0, 2.0)
+    out = np.zeros(n)
+    # the bloops: at each surge, the air the liquid folds over against the wall ringing as it closes - fewer as it only moves
+    _bubbles(out, kn["bloop_rate"] * (surge + kn["bloop_steady"] * np.clip(env, 0.0, 2.0)),
+             (kn["bloop_small"] / up, max(kn["bloop_big"], kn["bloop_small"] * 1.01) / up), kn["bloops"], kn["bloop_rise"], rng,
+             kn["bloop_ring"])
+    # the plips: the drops a surge threw up the wall falling back a moment after it, tiny and high
+    lag = min(int(PLIP_LAG * RATE), n)
+    late = np.concatenate([np.zeros(lag), surge[:n - lag]])
+    _bubbles(out, kn["bead_rate"] * late, (BEAD_R[0] / up, BEAD_R[1] / up), kn["beads"], BEAD_RISE, rng)
+    # the lap: the soft touch of each surge under its bloops
+    if kn["lap"] > 0.0:
+        out += dsp.butter(rng.standard_normal(n), "lowpass", float(hz(kn["lap_hz"])), 2, RATE) * surge * kn["lap"]
+    # the wash and the hollow, the liquid running along the wall as noise and the air over it rung by it (off as made)
+    if kn["wash"] > 0.0 or kn["hollow"] > 0.0:
+        noise = rng.standard_normal(n)
+        lo = np.full(n, float(hz(kn["wash_low"])))
+        top = np.maximum(hz(kn["wash_top"] + (kn["wash_open"] - kn["wash_top"]) * pace), lo * 1.5)
+        out += band(noise, lo, top) * env * kn["wash"]
+        h = hz(kn["hollow_hz"] * (1.0 + pace))
+        out += (dsp.lowpass(noise, h, q=HOLLOW_Q, rate=RATE) - dsp.lowpass(noise, h * 0.5, rate=RATE)) * env * kn["hollow"]
     # the glugs: a big bubble now and then, only where it is thrown hard, no bigger than its vessel lets it be
     _bubbles(out, GLUG_RATE * np.clip(v - GLUG_FROM, 0.0, None) * amount, (GLUG_R[0] / up, GLUG_R[1] / up), kn["glugs"], 0.0,
              rng)

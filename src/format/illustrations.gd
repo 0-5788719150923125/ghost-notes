@@ -459,18 +459,17 @@ static func _all_prompts(which: String) -> Dictionary:
 	return (raw as Dictionary).duplicate() if raw is Dictionary else {}
 
 
-## The look as a document carries it - the painter, the style and the reference images - so a chapter
-## keeps the look its pictures were made under. References are absolute paths to the library's own copies. The PICTURE STYLE
-## (each kind's style text and the instructions for its attachments) is kept once in the library and named by version
-## (`style: {kept, v}`, [method Library.refer]); where the library cannot keep it, the block carries it whole, as a block from
-## before does.
-## What the look holds where it says nothing ([Defaults]): the painter, its model and effort, and each kind's self-reference
-## as [method set_look] reads a look that names none - each of them [method look] always writes.
+## The look as a document carries it - the style and the reference images - so a chapter keeps the look its pictures were made
+## under (who paints them is the note's Painter, [NoteAgents]). References are absolute paths to the library's own copies. The
+## PICTURE STYLE (each kind's style text and the instructions for its attachments) is kept once in the library and named by
+## version (`style: {kept, v}`, [method Library.refer]); where the library cannot keep it, the block carries it whole, as a block
+## from before does. What the look holds where it says nothing ([Defaults]): each kind's self-reference as [method set_look] reads
+## a look that names none - each of them [method look] always writes.
 static func note_defaults() -> Dictionary:
 	var sr := {}
 	for k: Variant in STYLE_KINDS:
 		sr[k] = true
-	return {"painter": String(ImageGen.REGISTRY.keys()[0]), "painter_model": "", "painter_effort": "", "self_reference": sr}
+	return {"self_reference": sr}
 
 
 static func look() -> Dictionary:
@@ -492,8 +491,7 @@ static func look() -> Dictionary:
 	else:
 		_style_unfound = {}
 		ref = styles_kept.refer(STYLE_NAME, kept, style_kept)
-	var out := {"painter": backend(), "painter_model": painter_model(), "painter_effort": painter_effort(),
-		"self_reference": sr}
+	var out := {"self_reference": sr}
 	if not ref.is_empty():
 		out["style"] = ref
 	else:
@@ -546,9 +544,8 @@ static func style_in(look: Dictionary, kind := "image") -> String:
 ## file is imported).
 ##
 ## The block is the whole look: a style or reference list it does not name is none, not what the last
-## chapter left. Only the painter carries over (it is the machine's, not the book's); a block naming
-## one names its model and effort too. `style` and `references` may each be a map by kind or, as older
-## documents wrote them, a bare string / list (the pictures'). Returns one line per file not taken.
+## chapter left. `style` and `references` may each be a map by kind or, as older documents wrote them, a
+## bare string / list (the pictures'). Returns one line per file not taken.
 static func set_look(named: Dictionary) -> PackedStringArray:
 	var errs := PackedStringArray()
 	if read_only():
@@ -556,8 +553,6 @@ static func set_look(named: Dictionary) -> PackedStringArray:
 	_style_unfound = {}
 	var d := _whole_look(named, errs)
 	var unfound := not errs.is_empty()
-	if d.has("painter"):
-		set_painter(String(d["painter"]), String(d.get("painter_model", "")), String(d.get("painter_effort", "")))
 	var st: Variant = d.get("style", {})
 	var rf: Variant = d.get("references", {})
 	if not (st is Dictionary):
@@ -601,62 +596,22 @@ static func set_look(named: Dictionary) -> PackedStringArray:
 	return errs
 
 
+## Who paints the note's pictures: its Painter ([NoteAgents], named by path: every launch compiles this), `{agent, model,
+## effort}`, and each of them alone.
+static func painter_choice() -> Dictionary:
+	return (load("res://src/agent/note_agents.gd") as GDScript).call("pick", "painter")
+
+
 static func backend() -> String:
-	var k := String(_read("backend", ImageGen.REGISTRY.keys()[0]))
-	return k if ImageGen.REGISTRY.has(k) else String(ImageGen.REGISTRY.keys()[0])
+	return String(painter_choice()["agent"])
 
 
-static func set_backend(key: String) -> void:
-	if ImageGen.REGISTRY.has(key):
-		_write("backend", key)
-
-
-## How soon a painter row shows a choice made on another card's (seconds).
-const PAINTER_SYNC := 0.5
-
-
-## The model the painter runs and how hard it reasons ([AgentPick]'s choice, "" for the cli's own),
-## handed to every job.
 static func painter_model() -> String:
-	return String(_read("painter_model", ""))
+	return String(painter_choice()["model"])
 
 
 static func painter_effort() -> String:
-	return String(_read("painter_effort", ""))
-
-
-## The painter, its model and its effort, as [AgentPick] chooses them.
-static func set_painter(key: String, model: String, effort: String) -> void:
-	if not ImageGen.REGISTRY.has(key):
-		return
-	set_backend(key)
-	_write("painter_model", model)
-	_write("painter_effort", effort)
-
-
-## The note's painter as `{agent, model, effort}` ([method set_painter]).
-static func painter_choice() -> Dictionary:
-	return {"agent": backend(), "model": painter_model(), "effort": painter_effort()}
-
-
-## A row choosing the note's painter ([AgentPick]) on whichever card shows it: a choice made on it is the note's, and one made
-## on another card shows on it within [constant PAINTER_SYNC] seconds. [param what] says what it paints there.
-static func painter_row(what: String) -> AgentPick:
-	var pick := AgentPick.painter(what)
-	var shown := func() -> void:
-		var c := painter_choice()
-		if pick.choice() != c:
-			pick.set_choice(String(c["agent"]), String(c["model"]), String(c["effort"]))
-	shown.call()
-	pick.changed.connect(func() -> void:
-		var c := pick.choice()
-		set_painter(String(c["agent"]), String(c["model"]), String(c["effort"])))
-	var timer := Timer.new()
-	timer.wait_time = PAINTER_SYNC
-	timer.autostart = true
-	timer.timeout.connect(shown)
-	pick.add_child(timer)
-	return pick
+	return String(painter_choice()["effort"])
 
 
 # --- the prompt --------------------------------------------------------------
@@ -1059,7 +1014,7 @@ static func request_of(image: Dictionary) -> Dictionary:
 	for k: String in ["with", "after"]:
 		if im.get(k) is Array and not (im[k] as Array).is_empty():
 			req[k] = (im[k] as Array).duplicate()
-	for k: String in ["style", "painter", "guide", "guide_text"]:
+	for k: String in ["style", "painter", "guide", "guide_text", "names"]:
 		if im.has(k):
 			req[k] = im[k]
 	return req
@@ -1273,11 +1228,24 @@ static func job_of(req: Dictionary) -> Dictionary:
 	var chain: Array = chain_refs(key) if self_reference(kind) else []
 	var n_static := refs.size()
 	var own: Array = []
-	for w: Variant in (req.get("with", []) as Array) + (req.get("after", []) as Array).map(path_for):
-		if not String(w).is_empty() and FileAccess.file_exists(String(w)) \
-			and not own.has(ProjectSettings.globalize_path(String(w))):
-			own.append(ProjectSettings.globalize_path(String(w)))
+	# ...each named, where the request says what it is (`names`, by the picture's key): its painter knows whose sheet each is
+	var own_names: Array = []
+	var withs: Array = req.get("with", [])
+	var afters: Array = req.get("after", [])
+	var names: Dictionary = req.get("names", {}) if req.get("names") is Dictionary else {}
+	for i in withs.size() + afters.size():
+		var k := String(afters[i - withs.size()]) if i >= withs.size() else ""
+		var w := path_for(k) if i >= withs.size() else String(withs[i])
+		if not w.is_empty() and FileAccess.file_exists(w) and not own.has(ProjectSettings.globalize_path(w)):
+			own.append(ProjectSettings.globalize_path(w))
+			own_names.append(String(names.get(k, "")))
 	refs.append_array(own)
+	var model_text := ""
+	if own_names.any(func(n: String) -> bool: return not n.is_empty()):
+		var listed: Array = []
+		for i in own_names.size():
+			listed.append({"n": i + 1, "name": String(own_names[i]) if not String(own_names[i]).is_empty() else "another"})
+		model_text = Rules.say("pictures/painter.on_model", {"named": listed})
 	refs.append_array(chain)
 	# ...and what it is painted over, last
 	var guide := String(req.get("guide", ""))
@@ -1287,7 +1255,7 @@ static func job_of(req: Dictionary) -> Dictionary:
 	job["refs"] = refs
 	job["sig"] = current_signature(kind)
 	job["prompt"] = build_prompt(String(req["prompt"]), String(req["placement"]), style(kind), n_static, target, chain.size(),
-		ref_prompt("references", kind), ref_prompt("self_reference", kind), own.size(), "", 1 if guided else 0,
+		ref_prompt("references", kind), ref_prompt("self_reference", kind), own.size(), model_text, 1 if guided else 0,
 		String(req.get("guide_text", "")))
 	var roles: Array = []
 	for g: Array in [[n_static, "references"], [own.size(), "model"], [chain.size(), "earlier"], [1 if guided else 0, "guide"]]:

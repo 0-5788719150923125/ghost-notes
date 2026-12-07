@@ -419,6 +419,8 @@ class KokoroBackend(PiperBackend):
 
     @classmethod
     def describe(cls) -> dict:
+        import twin
+
         d = PiperBackend.describe()
         d.update(
             {
@@ -438,8 +440,9 @@ class KokoroBackend(PiperBackend):
                 # A request's `inflect` (inflection.py: a question rises, a leaned-on word is accented): said of the
                 # backend, so a reading sends it to these voices alone and keys no other voice's takes by it.
                 "inflect": True,
-                # A request's `double` (twin.py): the take read for both ears, said of the backend for the reason above.
-                "double": True,
+                # A request's `double` (twin.py): the take read for both ears, said of the backend for the reason above,
+                # as the make it is read in (a request's `double_make`, so a take kept under another is made again).
+                "double": twin.MAKE,
             }
         )
         return d
@@ -912,21 +915,23 @@ class KokoroBackend(PiperBackend):
         return self._twice(list(tokens), voice, out_path, leveled, cfg, run, amount)
 
     def _twice(self, tokens: list, voice: str, out_path: str, params: dict, cfg: dict, run, amount: float) -> dict:
-        """The take read twice and written as one stereo file, each reading SHARE in its own ear (twin.py): the first
-        as the request would be read alone (its sentences kept as the plain take's are), the second on the first's plan
-        in a style nudged by `amount`, its phase held to the first's and its difference to the dial's width. Where the
+        """The take read twice and written as one stereo file, each reading `twin.share` in its own ear (twin.py): the
+        first as the request would be read alone (its sentences kept as the plain take's are), the second on the first's
+        plan in a style nudged by `amount`, its phase held to the first's, its difference to the dial's width and then let
+        wander a few milliseconds behind. Where the
         two cannot be laid on one clock the first is the take, alone."""
         import numpy as np
 
         import twin
 
-        plain = {k: v for k, v in params.items() if k != "double"}
+        plain = {k: v for k, v in params.items() if k not in ("double", "double_make")}
         got = self._synth_tokens(tokens, voice, out_path, plain, cfg, run)
         other = out_path + ".twin.wav"
         self._twin = twin.nudge(amount)
         try:
             # a key of its own, so the second reading's sentences are never the first's kept ones (`_rendered_key`)
-            got_b = self._synth_tokens(tokens, voice, other, {**plain, "twin": [round(amount, 4), twin.SEED]}, cfg, run)
+            marked = {**plain, "twin": [round(amount, 4), twin.SEED, twin.MAKE]}
+            got_b = self._synth_tokens(tokens, voice, other, marked, cfg, run)
         finally:
             self._twin = None
         try:
@@ -937,8 +942,8 @@ class KokoroBackend(PiperBackend):
             if laid is None:
                 print("ghost/voice: the second ear drifted from the first - this take is single", file=sys.stderr)
                 return got
-            laid = twin.kept_to(a, twin.held(a, laid), amount, sr)
-            left, right = twin.ears(a.astype(np.float64), laid.astype(np.float64))
+            laid = twin.wander(twin.kept_to(a, twin.held(a, laid), amount, sr), amount, sr)
+            left, right = twin.ears(a.astype(np.float64), laid.astype(np.float64), amount)
             twin.write_stereo(out_path, left, right, sr)
         finally:
             Path(other).unlink(missing_ok=True)

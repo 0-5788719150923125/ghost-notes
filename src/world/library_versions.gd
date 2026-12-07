@@ -137,7 +137,7 @@ func refine_fold(name: String) -> void:
 		PropDesign.of(name).window.fold()
 
 
-func refine(name: String, from: int, direction: String, pick: Dictionary, told: Callable, scene := {}, shown := "") -> Dictionary:
+func refine(name: String, from: int, direction: String, pick: Dictionary, told: Callable, scene := {}, noted := "") -> Dictionary:
 	if direction.strip_edges().is_empty():
 		return {"error": "say what to change first"}
 	if not Library.writable():
@@ -146,7 +146,7 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 	if d.busy():
 		return {"error": "it is being refined already"}
 	d.open_on(from, scene)
-	var err := d.chat.send(direction, pick, shown)
+	var err := d.ask(direction, pick, noted)
 	if not err.is_empty():
 		return {"error": err}
 	while d.busy():
@@ -287,7 +287,7 @@ static func thing_in(text: String) -> Dictionary:
 
 func stop(name: String) -> void:
 	if PropDesign.busy_on(name):
-		PropDesign.of(name).chat.stop()
+		PropDesign.of(name).stop()
 
 
 func busy(name: String) -> bool:

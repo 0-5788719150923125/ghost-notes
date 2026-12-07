@@ -664,7 +664,7 @@ func _take_off(i: int) -> void:
 	_open_songs = {}
 	if String(gone.get("kind", "")) == "composed":
 		for k: Variant in _block.keys():
-			if not String(k) in ["songs", "designer"]:
+			if not String(k) in ["songs"]:
 				_block.erase(k)
 		_load_ref()
 	_changed()
@@ -800,16 +800,17 @@ static func _time_text(t: float) -> String:
 
 
 func _build() -> void:
-	_songs_box = Controls.column(4)
-	add_child(_songs_box)
-	_none = _small("")
-	add_child(_none)
+	# ...+ Add a song over the songs: the card opens at its top, and its list grows down
 	_add_song = MenuButton.new()
 	_add_song.text = "+ Add a song"
 	_add_song.flat = false
 	_add_song.tooltip_text = "Another song for the note: a file, one composed for the note, or another note's."
 	_add_song.get_popup().id_pressed.connect(func(id: int) -> void: _add_kind(String(KINDS.keys()[id])))
 	add_child(_add_song)
+	_none = _small("")
+	add_child(_none)
+	_songs_box = Controls.column(4)
+	add_child(_songs_box)
 	_parked = Control.new()
 	_parked.visible = false
 	add_child(_parked)
@@ -928,10 +929,6 @@ func _build() -> void:
 	_effects = SoundEffectsPart.new()
 	_effects.title = String(FrontMatter.field_of(FileAccess.get_file_as_string(_note), "title")) if not _note.is_empty() \
 		and FileAccess.file_exists(_note) else ""
-	_effects.set_pick(_block.get("designer", {}) if _block.get("designer") is Dictionary else {})
-	_effects.chosen = func(choice: Dictionary) -> void:
-		_block["designer"] = choice
-		_changed(false)
 	_effects.noted.connect(_say)
 	add_child(_effects)
 	_show_made = MadeSounds.new()

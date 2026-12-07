@@ -46,7 +46,8 @@ const DEX := "res://src/ui/dex_window.gd"
 const DEX_SHELVES := [["res://src/world/library_props.gd", "res://src/world/desk_things.gd",
 	"res://src/dispatch/dispatch_props.gd"],
 	"res://src/voice/library_voices.gd", "res://src/voice/delivery_shelf.gd", "res://src/world/environment_section.gd",
-	"res://src/music/sound_shelf.gd", "res://src/world/sticker_shelf.gd", "res://src/world/ornament_shelf.gd"]
+	"res://src/music/sound_shelf.gd", "res://src/world/sound_class_shelf.gd", "res://src/world/sticker_shelf.gd",
+	"res://src/world/ornament_shelf.gd"]
 const UNION := "res://src/ui/shelf_union.gd"
 ## Where the shows stand whose sets' things a shelf offers as seen ([member LibraryProps.seen_root]): the table show's
 ## episodes, by path.

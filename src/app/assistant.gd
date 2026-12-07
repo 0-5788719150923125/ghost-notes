@@ -6,11 +6,12 @@ class_name Assistant
 ## This node exists unconditionally (main.gd / mask_editor.gd): it is also the only UI for reviewing
 ## and deleting feedback console submissions (feedback.gd).
 ##
-## Dispatch is gated on the Assistant's own picker and on that CLI being installed ([method
+## Dispatch is gated on the Assistant chosen and on that CLI being installed ([method
 ## AssistantBackends.runnable] reads as Off without it; a follow-up or resume needs its own pinned
 ## CLI). With a backend chosen, each submission is handed to a fresh permission-bypassed run
 ## (`claude -p --dangerously-skip-permissions`, or Codex or Grok Build); the agent, model and level
-## come from the writers' own row ([method AgentPick.assistant]). What differs between CLIs (command
+## are chosen on any note's Agents card, kept for the app in `[assistant]` ([NoteAgents]), and this
+## panel says who runs it. What differs between CLIs (command
 ## line, resume, event stream, cost) lives in [AssistantBackends]; each entry remembers which CLI
 ## started it so a follow-up never lands on another CLI's session. With it Off, submissions are
 ## listed (status "orphaned") and never sent on their own.
@@ -277,7 +278,7 @@ func _dispatch(entry: Dictionary, prompt: String) -> void:
 ## is handed the id a fresh run takes: its opening event has none.
 func _run_for(entry: Dictionary, prompt_path: String) -> Dictionary:
 	var backend := String(entry.backend)
-	var c: Dictionary = _pick.choice() if _pick != null else {}
+	var c := NoteAgents.pick("assistant")
 	if String(c.get("agent", "")) == backend:
 		entry.model = String(c["model"])
 		entry.effort = String(c["effort"])
@@ -1019,73 +1020,56 @@ func _set_expanded(on: bool) -> void:
 	_refresh_list()
 
 
-# --- which assistant runs (it was the home screen's dropdown) ---------------------------------
+# --- which assistant runs ----------------------------------------------------------------------
 
-const ASSIST_TIP := "Feedback left with ` gets handed to this, one-shot, the moment you submit it."
+const ASSIST_TIP := "Feedback left with ` gets handed to the assistant, one-shot, the moment you submit it."
 const INSTALL_HINT := ("Install one or several of them, then press rescan in the Setup panel "
 	+ "(⚙). Click an agent's row there for the command that installs it.")
 
-## The writers' own row ([method AgentPick.assistant]): Off or an agent, its model and its level - the
-## agent stored as its name in `[assistant] backend`, never a row number.
-var _pick: AgentPick
-var _backend_row: Control           # the row, measured by _resize_panel
-## The agent picker of the row: what a test drives, and what says why nothing can run.
-var _backend_pick: OptionButton
+## Who runs a note, as a line under the head: chosen on any note's Agents card ([NoteAgents], `[assistant]` in ghost.cfg), so a
+## Masking session, which has no note's cards, runs the one chosen there.
+var _backend_row: Label            # the line, measured by _resize_panel
 
 
-## The picker lives in this panel, its only user: a --mask-edit Masking session has no
-## home screen to reach it from.
 func _build_backend_pick(parent: Control) -> void:
-	_pick = AgentPick.assistant(ASSIST_TIP)
-	_backend_row = _pick
-	_backend_pick = _pick.agents
-	parent.add_child(_pick)
-	var backend := String(Settings.read("assistant", "backend", ""))
-	#A Claude chosen before there was a model to choose ran Sonnet, and still does until another is picked
-	_pick.set_choice(backend, String(Settings.read("assistant", "model", "sonnet" if backend == "claude_cli" else "")),
-		String(Settings.read("assistant", "effort", "")))
-	_pick.changed.connect(func() -> void:
-		var c := _pick.choice()
-		for k: Variant in ["model", "effort"]:
-			Settings.write_by_hand("assistant", k, String(c[k]))
-		Settings.write_by_hand("assistant", "backend", String(c["agent"])))
-	# ...and the row follows a choice written under it (Ctrl+Z), what it lists with it
+	# one line, cut where the panel ends and said whole on hover: a wrapped one is measured too tall before the panel is sized
+	_backend_row = Controls.label("", 11)
+	_backend_row.clip_text = true
+	_backend_row.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_backend_row.mouse_filter = Control.MOUSE_FILTER_STOP
+	parent.add_child(_backend_row)
+	# ...and the line follows a choice written under it (another note's card, Ctrl+Z)
 	for k: String in ["backend", "model", "effort"]:
-		Settings.watch(_pick, "assistant", k, _follow_pick)
+		Settings.watch(_backend_row, "assistant", k, _follow_pick)
 	_refresh_backend_pick()
-	# A rescan after installing a CLI lights its row up without a restart.
+	# A rescan after installing a CLI says so without a restart.
 	var ch := Chrome.of(self)
 	if ch != null and ch.environment != null:
 		ch.environment.probed.connect(_refresh_backend_pick)
 
 
-## The row as `[assistant]` keeps it now, where that is not what it shows (a choice put back), and the list with it.
+## The line as `[assistant]` keeps it now, and the list with it.
 func _follow_pick() -> void:
-	var c := {"agent": String(Settings.read("assistant", "backend", "")),
-		"model": String(Settings.read("assistant", "model", "")), "effort": String(Settings.read("assistant", "effort", ""))}
-	if _pick.choice() != c:
-		_pick.set_choice(c["agent"], c["model"], c["effort"])
+	_refresh_backend_pick()
 	_refresh_list()
 
 
-## Gray out the assistants that cannot run: a CLI that is not installed is listed but not choosable, and
-## with none installed the whole picker is ([method AssistantBackends.runnable] reads as Off everywhere).
-## The stored choice is never rewritten, so it comes back when its CLI is found.
+## Who runs a note, or why none can: a CLI that is not installed or none chosen sends nothing, and says so. The stored choice is
+## never rewritten, so it comes back when its CLI is found.
 func _refresh_backend_pick() -> void:
-	_pick.mark_available()
 	var have := AssistantBackends.installed()
-	_backend_pick.disabled = have.is_empty()
 	var gap := AssistantBackends.gap()
 	if have.is_empty():
 		var names: Array = Backends.REGISTRY.keys().map(
 			func(k: String) -> String: return Backends.label(k).replace(" ", "\u00a0"))
-		_backend_pick.tooltip_text = "\n\n".join(PackedStringArray([
-			"No AI assistant is installed, so a note left with ` is only logged.",
+		_backend_row.text = "No AI assistant is installed: a note left with ` is only logged."
+		_backend_row.tooltip_text = "\n\n".join(PackedStringArray([_backend_row.text,
 			"Supported assistants: %s." % Capabilities.join_words(names, "and"), INSTALL_HINT]))
-	elif not gap.is_empty() and not AssistantBackends.choice().is_empty():
-		_backend_pick.tooltip_text = "%s\n\n%s, so a note is only logged. Pick another, or install it." \
-			% [ASSIST_TIP, gap.left(1).to_upper() + gap.substr(1)]
+	elif not gap.is_empty():
+		_backend_row.text = "%s: a note is only logged." % (gap.left(1).to_upper() + gap.substr(1))
+		_backend_row.tooltip_text = "%s\n\n%s\n\nChoose one on a note's Agents card (+ Agents on any note)." \
+			% [_backend_row.text, ASSIST_TIP]
 	else:
-		_backend_pick.tooltip_text = ASSIST_TIP
-	(_pick.get_child(0) as Label).add_theme_color_override("font_color",
-		COL_USES if have.is_empty() else Color(0.55, 0.62, 0.75))
+		_backend_row.text = NoteAgents.said("assistant")
+		_backend_row.tooltip_text = "%s\n\n%s" % [_backend_row.text, ASSIST_TIP]
+	_backend_row.add_theme_color_override("font_color", COL_USES if not gap.is_empty() else Color(0.55, 0.62, 0.75))

@@ -16,7 +16,7 @@ class_name AssistantBackends
 
 ## Key -> display label, the short `name` the agent picker shows, the [Deps] row that resolves its binary,
 ## and the `writer`: the [TextGen] row whose models and reasoning levels it offers, so the Assistant is
-## chosen with the same agent, model and level a writer is ([AgentPick]). Keys are what `[assistant]
+## chosen with the same agent, model and level a writer is ([AgentPick], on a note's Agents card). Keys are what `[assistant]
 ## backend` in ghost.cfg stores; "claude_cli" must not change, or every saved choice and entry stops resolving.
 ##
 ## A writer is an assistant only where its CLI is an agent that edits the working tree with tools of its
@@ -350,7 +350,7 @@ static func gap() -> String:
 		return "no AI assistant is installed"
 	var chosen := choice()
 	if not has(chosen):
-		return "no assistant is chosen in the 💬 panel"
+		return "no assistant is chosen on the Agents card"
 	if not have.has(chosen):
 		return "%s is not installed" % label(chosen)
 	return ""

@@ -17,7 +17,9 @@ class_name ActMarks
 ## hands do it), after its seconds where it names a number, when another act takes its hand, or at the end of the script. The
 ## voice talks over it; an act said `alone` (with its seconds) is heard on its own, the voice waiting it out. TWO HANDS: an act
 ## takes the hand it names, else the one on the side it works (left of the microphone, the left), else a free one; cupping,
-## scraping and knocking take both, as does anything done to a thing held in both (the blocks, [HandsPart] `things` `both`).
+## scraping and knocking take both, as does anything done to a thing held in both (the blocks, [HandsPart] `things` `both`), and a
+## verb on a thing held up in one hand that is not the holding hand's (a tap on the glass: [method VerbLaws.busy]) keeps the other
+## busy too. Each hand does one act at a time, so no more than two go on at once.
 ## An act that names no side works its hand's side.
 ##
 ## Pure: a function of the note's words. Gate: tests/studio/studio_script_check.gd.
@@ -160,7 +162,8 @@ func hands_and_ends(acts: Array, closes: Array) -> PackedStringArray:
 		if not bool(a.get("side_named", false)) and hand != "both" and String(row_of(String(a["thing"])).get("kind", "body")) \
 			== "ball":
 			a["side"] = "back-left" if hand == "left" else "back-right"
-		for h: Variant in (["left", "right"] if hand == "both" else [hand]):
+		# (two hands, one act each: what it keeps busy ends what held them - a tap on a glass held up is the other hand's too)
+		for h: Variant in VerbLaws.busy(String(a["verb"]), String(row_of(String(a["thing"])).get("kind", "body")), hand):
 			var k := int(holding[h])
 			if k >= 0:
 				_end(acts[k], int(a["after"]), "hand")

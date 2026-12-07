@@ -121,11 +121,11 @@ const VERBS := {
 	"show": {"label": "Show",
 		"blurb": "A thing brought out from beside you and held up in view, turned slowly in the light, then put back: silent, for the eye.",
 		"tool": "skin", "secs": 8.0, "law": "strokes", "strokes": {"pace": 0.5, "reach": 0.01, "press": 0.0}, "lays": "show",
-		"loud": -20.0},
+		"loud": -20.0, "holds": true},
 	"swirl": {"label": "Swirl",
 		"blurb": "A thing brought out and swirled in small circles in the hand, so what is in it swirls and sloshes: slow, a lazy turn; quick, a brisk one.",
 		"tool": "skin", "secs": 8.0, "law": "strokes", "strokes": {"pace": 1.5, "reach": 0.02, "press": 0.0}, "lays": "swirl",
-		"loud": -14.0},
+		"loud": -14.0, "holds": true},
 }
 ## Where round the microphone, as the listener hears it: `at` a direction (x right, y up, z toward the viewer), or `sweep`
 ## for one that moves over the act.
@@ -147,6 +147,9 @@ const SIDES := {
 }
 ## Which hand does it, as a mark names it: each word and the hand it means.
 const HANDS := {"left hand": "left", "right hand": "right", "both hands": "both", "two hands": "both"}
+## The kind of thing held up in one hand ([HandsPart] `things`): a verb done to it is the holding hand's where its row says
+## `holds` (shown, swirled), and takes the other hand too where it does not (tapped by the other hand's nail).
+const HELD := "held"
 ## What takes both hands whatever the mark says.
 const BOTH_HANDS := ["cup", "scrape", "knock"]
 ## How much louder an act is with both hands than with one (dB, [method loudness]).
@@ -365,6 +368,24 @@ static func taps(seed: int, secs: float, o := {}) -> Dictionary:
 
 # --- the words of a mark, and where on a surface a stroke goes ----------------------------------------------------------
 
+## The verbs done by the hand that holds their thing alone ([constant VERBS] `holds`).
+static func holding() -> PackedStringArray:
+	var out := PackedStringArray()
+	for v: Variant in VERBS:
+		if bool((VERBS[v] as Dictionary).get("holds", false)):
+			out.append(String(v))
+	return out
+
+
+## The hands act [param verb] on a thing of kind [param kind] keeps busy, its mark's hand being [param hand] (left, right or
+## both): a person has two, each doing one act at a time - a verb on a thing held up in one hand that is not the holding hand's
+## takes the other one too.
+static func busy(verb: String, kind: String, hand: String) -> Array:
+	if hand == "both" or (kind == HELD and not bool((VERBS.get(verb, {}) as Dictionary).get("holds", false))):
+		return ["left", "right"]
+	return [hand]
+
+
 ## Every word an act's mark may use, as a reader is told them (rules/table/studio.yaml): each verb with what it sounds like and
 ## the things it takes, then the things ([param hands]: a set's `things` and `takes`), sides, paces, pressures, patterns and tools
 ## - from these rows, so what a reader is told is what the format reads.
@@ -394,6 +415,13 @@ static func vocabulary(hands: Dictionary) -> String:
 	out.append("Tools: %s (the verb's own when none is named)." % ", ".join(PackedStringArray(TOOLS.keys())))
 	out.append("Hands: %s - which hand does it (else the one on the side it works, else a free one; %s take both)."
 		% [", ".join(PackedStringArray(HANDS.keys())), ", ".join(PackedStringArray(BOTH_HANDS))])
+	var held := PackedStringArray()
+	for k: Variant in things:
+		if String((things[k] as Dictionary).get("kind", "")) == HELD:
+			held.append(String(k))
+	if not held.is_empty():
+		out.append("Two hands, one act each: %s is held up in the hand named; %s are that hand's alone, and any other verb on it takes the other hand too, so both are busy and nothing else is done until it ends."
+			% [", ".join(held), ", ".join(holding())])
 	out.append("Seconds: a number, how long the act lasts (%d to %d) - else it goes on until its closing mark, until another act takes its hand, or to the end." % [1, int(LONGEST)])
 	out.append("alone: with its seconds, heard on its own - the voice waits it out.")
 	return "\n".join(out)

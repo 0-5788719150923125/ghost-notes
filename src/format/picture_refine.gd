@@ -75,11 +75,10 @@ func _toggle(im: Dictionary, b: BaseButton) -> void:
 	RefineDock.show_on(b, _window)
 
 
-# The words opened on [param im], docked into the window its picture is shown whole in; its painter starts as the note's.
+# The words opened on [param im], docked into the window its picture is shown whole in; repainted by the note's Painter.
 func _open(im: Dictionary) -> void:
 	if _window == null or not is_instance_valid(_window):
-		_window = PropRefine.new("picture", {"agent": Illustrations.backend(), "model": Illustrations.painter_model(),
-			"effort": Illustrations.painter_effort()})
+		_window = PropRefine.new("picture")
 		add_child(_window)
 		_window.asked.connect(_refine_asked)
 		_window.stopped.connect(_stopped)
@@ -91,7 +90,7 @@ func _open(im: Dictionary) -> void:
 	_window.working(_refining == key)
 
 
-# Refining asked for: the picture shown handed to the painter picked, with the author's words.
+# Refining asked for: the picture shown handed to the note's Painter, with the author's words.
 func _refine_asked(direction: String, pick: Dictionary) -> void:
 	if not _refining.is_empty():
 		return

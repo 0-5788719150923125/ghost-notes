@@ -8,9 +8,10 @@ extends "res://tests/unit_case.gd"
 ##   kind stays first; one removed is gone. Each change hands back a new block (CONTROL: the one
 ##   it was made from is as it was).
 ## - AN ID IS THE ENTRY'S FOR GOOD: two made with the same words differ; its words edited keep its id and its pictures' keys.
-## - A BEAT'S PANEL DRAWS ITS PEOPLE AS THEIR SHEETS DO: its picture is painted after the turnaround of the character it names
-##   and the picture of the place it names, as whole words in any case. CONTROL: a name inside another word ("Wrenfield" for
-##   "Wren") and a beat named by another beat bring nothing.
+## - A BEAT'S PANEL DRAWS ITS PEOPLE AS THEIR SHEETS DO: its picture is painted after the turnaround of the character it names and
+##   the picture of the place it names, as whole words in any case, each named for its painter ("Wren: turnaround"; a character's
+##   next sheets name its turnaround; CONTROL: its turnaround, painted after nothing, names nothing). CONTROL: a name inside
+##   another word ("Wrenfield" for "Wren") and a beat named by another beat bring nothing.
 ## - A CHARACTER IS THE SAME IN EVERY SHEET: its faces and mouths are painted after its turnaround, which waits on nothing of
 ##   its own (CONTROL: a place naming no one waits on nothing).
 ## - A BEAT'S TITLE CARRIES NO NUMBER OF ITS OWN, shown or told: its place numbers it (CONTROL: a number that is part of a name,
@@ -21,7 +22,8 @@ extends "res://tests/unit_case.gd"
 ## - A PANEL'S PAINTER IS TOLD WHO IT SHOWS: the words of each entry it names follow its own, so their heights and builds are
 ##   kept against each other (CONTROL: what is painted alone - a look, a thing - is told nobody else's words).
 ## - A NAME IS FOUND BY WHAT IT IS CALLED: a character named by its first name (`called`) is found, and an agent is told it
-##   (CONTROL: with nothing called, the first name alone finds nothing); a name the card types with commas is split.
+##   (CONTROL: with nothing called, the first name alone finds nothing); a name the card types with commas is split. A show's
+##   character is found by either ([method References.character_named]), and its sheet is its model's.
 ## - A CHARACTER ASKS FOR A TURNAROUND, FACES AND MOUTHS, each a model sheet; a beat for a panel.
 ## - WHAT AN AGENT IS TOLD: every entry's kind, title and words, the beats numbered in order, and the pictures found.
 ##
@@ -76,6 +78,14 @@ func _init() -> void:
 	var panel: Dictionary = References.pictures_of(block, References.entry(block, "beat_1"))[0]
 	_check(panel["after"] == [wren_sheet, mill_sheet] and String(panel["placement"]) == "panel",
 		"a beat's panel is painted after the sheets of who and where it names: %s" % [panel["after"]])
+	var wren_name := "%s: turnaround" % References.title_of(References.entry(block, "character_1"))
+	_check(panel.get("names") == {wren_sheet: wren_name, mill_sheet: "%s: wide" % References.title_of(
+		References.entry(block, "place_1"))}, "...each sheet named for its painter: %s" % [panel.get("names")])
+	var face: Dictionary = References.pictures_of(block, References.entry(block, "character_1"))[1]
+	_check(face.get("names") == {wren_sheet: wren_name}, "a character's next sheets name its turnaround: %s"
+		% [face.get("names")])
+	_check((References.pictures_of(block, References.entry(block, "character_1"))[0] as Dictionary).get("names") == {},
+		"CONTROL: its turnaround, painted after nothing, names nothing")
 	var split: Dictionary = References.pictures_of(block, References.entry(block, "beat_2"))[0]
 	_check(split["after"] == [wren_sheet],
 		"a name in any case is found, one inside another word is not: %s" % [split["after"]])
@@ -133,6 +143,10 @@ func _init() -> void:
 	_check(((References.pictures_of(uncalled,
 		References.entry(uncalled, "beat_k"))[0] as Dictionary)["after"] as Array).is_empty(),
 		"CONTROL: with nothing called, the first name alone finds nothing")
+	_check(String(References.character_named(long_name, "karma").get("id", "")) == "character_k"
+		and String(References.character_named(long_name, "Karma Sutra").get("id", "")) == "character_k",
+		"a show's character is found by the name it is called or its title, any case: its sheet is its model's")
+	_check(References.character_named(uncalled, "Karma").is_empty(), "CONTROL: with nothing called, not by its first name")
 	_check(References.called_of(References.entry(References.edited(long_name, "character_k", "called", " Karma, KS ,"),
 		"character_k")) == PackedStringArray(["Karma", "KS"]), "a name the card types with commas is split")
 

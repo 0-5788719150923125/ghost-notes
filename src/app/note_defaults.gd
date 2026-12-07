@@ -23,7 +23,7 @@ static func current() -> Dictionary:
 		facets[f] = props
 	var blocks := {VoiceCard.KEY: ReadingCast.note_defaults(), EpisodeCard.KEY: EpisodeCard.note_defaults(),
 		YouTubeCard.KEY: YouTubeCard.note_defaults(), IllustrationPanel.KEY: Illustrations.note_defaults(),
-		EnvironmentCard.KEY: EnvironmentCard.note_defaults()}
+		EnvironmentCard.KEY: EnvironmentCard.note_defaults(), NoteAgents.KEY: NoteAgents.note_defaults()}
 	return {"blocks": blocks, "facets": facets}
 
 
@@ -65,8 +65,11 @@ static func write_snapshot() -> int:
 
 
 ## The note at [param path] moved onto the current defaults where it names others: read whole by those it names and written by
-## [FrontMatter], which keeps what differs from the current ones, so it plays as it did. Kept in its history first, and put back
-## where it would not read back the same. "" moved or nothing to move, else the snapshot it is left on and why.
+## [FrontMatter], which keeps what differs from the current ones, so it plays as it did - what the current ones hold that its own
+## never did (a block's new rows) read as the current ones say, the fallback the code had for them anyway. The move is worked out
+## first and the file written only where it reads back the same, kept in its history before; a note moved keeps its place in the
+## notes list ([method NoteStore.rewritten]), and one left where it is stays untouched. "" moved or nothing to move, else the
+## snapshot it is left on and why.
 static func onto(path: String) -> String:
 	var before := FileAccess.get_file_as_string(path)
 	var res := FrontMatter.read_block(before)
@@ -81,18 +84,37 @@ static func onto(path: String) -> String:
 	var was := String(ghost[Defaults.KEY])
 	if was == Defaults.current():
 		return ""
+	if not reads_back(before, ghost):
+		return "%s (it would not read back as it was)" % was
 	var dir := NoteUpload.folder_of(path).path_join("history")
 	var kept := NoteHistory.record(dir, before)
 	if not kept.is_empty():
 		return "%s (its history could not keep it: %s)" % [was, kept]
+	var time := NoteStore.placed_at(path)
 	var err := FrontMatter.write_block(path, ghost)
-	var back := FrontMatter.read_block(FileAccess.get_file_as_string(path))
+	if not err.is_empty():
+		return "%s (%s)" % [was, err]             # (refused, it left the file as it was)
+	if reads_back(before, ghost, FileAccess.get_file_as_string(path)):
+		# (moved by the app, never worked on: the notes list keeps it where it was)
+		var placed := NoteStore.rewritten(path, time)
+		if not placed.is_empty():
+			printerr("ghost/defaults: %s keeps no place in the list: %s" % [path, placed])
+		return ""
+	Files.write_text(path, before, true)
+	return "%s (it would not read back as it was)" % was
+
+
+## Whether note text [param before], its block [param ghost] read whole by the defaults it names, reads back the same moved onto
+## the current ones - as [param after] has it, else as [FrontMatter] would write it: every value it read before, and the current
+## defaults' where those it named held none.
+static func reads_back(before: String, ghost: Dictionary, after := "") -> bool:
+	var text := after if not after.is_empty() else FrontMatter.put_block(before, ghost)
+	var back := FrontMatter.read_block(text)
 	var now: Dictionary = back.data if bool(back.ok) and back.data is Dictionary else {}
-	var a := ghost.duplicate()
+	var was := ghost.duplicate(true)
+	was[Defaults.KEY] = Defaults.current()
+	var a := Defaults.filled(was)
 	a.erase(Defaults.KEY)
 	var b := now.duplicate()
 	b.erase(Defaults.KEY)
-	if err.is_empty() and Defaults.same(a, b) and String(now.get(Defaults.KEY, "")) == Defaults.current():
-		return ""
-	Files.write_text(path, before, true)
-	return "%s (it would not read back as it was%s)" % [was, "" if err.is_empty() else ": " + err]
+	return Defaults.same(a, b) and String(now.get(Defaults.KEY, "")) == Defaults.current()

@@ -17,9 +17,12 @@ extends SceneTree
 ##   crosses from ear to ear; its contact never slides at one speed nor along a line; `faster` ends quicker than it began;
 ##   a feathered brush barely bends its hairs in the fur and a hard one lays them over on the core, on a body too (control: soft
 ##   lays them less than hard); the brush comes, sweeps and goes without a jump (control: a 2 cm step put into it);
-##   a piece is brought out, shown, swirled and tapped and put back smoothly, what is in it sloshing as it is swirled and ringing
+##   a piece is brought out, shown, swirled and tapped and put back smoothly, what is in it sloshing as it is swirled (a slow
+##   swirl a wider circle, what is in it leaning as far: control, a quick one keeps its small circle) and ringing
 ##   at each tap (control: shown); the reader is told of it only where one stands (control: none);
 ##   a whisper over loud hands is handed back to the reader (controls: spoken up, over gentle hands, once the hands stop);
+##   two hands, one act each: a tap on the glass held up keeps the other hand busy, so an act the other hand starts ends it
+##   (control: swirled, it is the holding hand's alone, and the other act goes on beside it); the writer is told so;
 ##   feather presses under soft, soft under firm, firm under hard; `swelling` rises and falls in slow waves (control: steady),
 ##   `harder` ends pressing more than it began and `lighter` less;
 ## - taps hit inside the act, each with a speed, a material and a place; a scrape brings both blocks from their rests and puts
@@ -32,10 +35,11 @@ extends SceneTree
 ## - every studio thing is a role an agent designs ([RoleDesign]): a make lacking what the studio works on it (a point, a named
 ##   part, fur on the windscreen) cannot play it and is named (control: one with all of it fits); the designer is told every need,
 ##   its prompt whole; its answer read, one lacking a need answered with what it lacks; a note's makes kept only where valid;
-## - a passage's marks checked: a word in no list, a phrase the show's head has not, far less sound than asked, each said
+## - a passage's marks checked: a word in no list, a phrase the show's head has not, a look at nothing it sees, far less sound
+##   than asked, each said
 ##   (control: a passage of known words, phrases and enough sound passes); the reader is told the show's phrases by name and keeps
-##   its calls; the head's designer told what a phrase is written as and, asked again, each phrase measured; its answer read as a
-##   bank;
+##   its calls, and what its eyes can go to, an episode's own thing as it was asked for; the head's designer told what a phrase
+##   is written as and, asked again, each phrase measured; its answer read as a bank;
 ## - over minutes of the head's performance nothing lying on the side table comes into its view;
 ## - a thing placed: its place made safe (its fields held to their ranges, defaults dropped); the camera moved up moves alone
 ##   with its lens, the tripod staying; brought down, it stays on the tripod's head, never into it (control: 3 cm up, 3 cm off
@@ -211,6 +215,23 @@ func _init() -> void:
 		and hits_on.size() > 4,
 		"what is in it sloshes as it is swirled (%.3f rad) and rings at each of %d taps on its glass (%.3f; control shown %.3f)"
 			% [float(tip_of.call(swirled)), hits_on.size(), float(tip_of.call(tapped)), float(tip_of.call(shown))])
+	# a slow swirl is a wider, lazier circle, so what is in it still goes round (control: a quick one keeps its small circle)
+	var width_of := func(m: Dictionary) -> float:
+		var tr: Dictionary = (m["tracks"] as Dictionary).get("piece", {})
+		var lo := INF
+		var hi := -INF
+		for i in 40:
+			var x := Work.track_at(tr, 3.0 + float(i) * 0.1).origin.x
+			lo = minf(lo, x)
+			hi = maxf(hi, x)
+		return hi - lo
+	var slow: Dictionary = piece_act.call("piece, slow, 10", "swirl")
+	var quick: Dictionary = piece_act.call("piece, quick, 10", "swirl")
+	# (its lean grows with its circle: kept to the quick one's, the slow one would lean about 0.1 rad)
+	_ok(float(width_of.call(slow)) > float(width_of.call(quick)) * 1.6 and float(width_of.call(quick)) < 2.0 * (HeldPiece.SWIRL
+		+ HeldPiece.SWAY) + 0.002 and float(tip_of.call(slow)) > 0.15,
+		"a slow swirl is a wider circle (%.3f m across) leaning what is in it %.3f rad (control: a quick one %.3f m, %.3f rad)"
+			% [float(width_of.call(slow)), float(tip_of.call(slow)), float(width_of.call(quick)), float(tip_of.call(quick))])
 	var none := VerbLaws.vocabulary(HandsPart.present("studio", {}))
 	var some := VerbLaws.vocabulary(HandsPart.present("studio", {"piece": "a short glass with a little whiskey"}))
 	_ok(not none.contains("- piece:") and not none.contains("- swirl") and some.contains("a short glass with a little whiskey")
@@ -403,12 +424,25 @@ func _check_hands() -> void:
 		and String((changed["acts"] as Array)[1]["words"]) == String(acts[1]["words"]),
 		"an act's words as a Refine changed them make it, its own number kept (control: the others as written)")
 	Rules.missing.clear()
-	var sys := Rules.say("agents/refine.system", {"what": "the sound of act 1 (rub)", "title": "", "act": true, "verb": "rub",
-		"vocabulary": VerbLaws.vocabulary(HandsPart.of("studio")), "knobs": ActTune.told(), "layers": ActTune.layers_told(),
-		"parts": [], "marks": [], "has_parts": false, "has_marks": false, "tools": true})
-	_ok(Rules.missing.is_empty() and sys.contains("Its verb (rub) stays") and sys.contains("both hands")
+	var sys := Rules.say("agents/refine.system", {"what": "the sound \"rub fur\"", "title": "", "sound": true, "calls": 2,
+		"knobs": ActTune.told(), "layers": ActTune.layers_told(), "parts": [], "marks": [], "has_parts": false,
+		"has_marks": false, "tools": true})
+	_ok(Rules.missing.is_empty() and sys.contains("(2 in this episode)") and sys.contains("knobs alone")
 		and sys.contains("slosh wash (") and sys.contains("Listen before you change"),
-		"its writer is told every word an act may use, its sound's knobs, and to listen")
+		"the writer of one of the show's sounds is told it is every calling act's, its knobs, and to listen")
+	# two hands, one act each: a tap on the glass held up keeps the other hand busy (its nail taps), so a scratch on the left ends
+	# it; swirled, the glass is the holding hand's alone and the scratch goes on beside it (control)
+	var studio := ActMarks.new(HandsPart.of("studio"))
+	var tapped: Array = studio.parse("<!-- tap: piece, right, right hand, 6 --> Just a little. "
+		+ "<!-- scratch: fur, left, nails, left hand, 20 --> In the bottom.")["acts"]
+	var swirled: Array = studio.parse("<!-- swirl: piece, right, right hand, 6 --> Just a little. "
+		+ "<!-- scratch: fur, left, nails, left hand, 20 --> In the bottom.")["acts"]
+	_ok(String(tapped[0]["ends"]) == "hand" and int(tapped[0]["end"]) == 3 and String(swirled[0]["ends"]) == "secs",
+		"a tap on the held glass (%s) does not end where the other hand starts a scratch, or a swirl (%s) does - three hands at once"
+			% [tapped[0]["ends"], swirled[0]["ends"]])
+	var told := VerbLaws.vocabulary(HandsPart.of("studio"))
+	_ok(told.contains("Two hands, one act each: piece is held up") and told.contains("show, swirl are that hand's alone"),
+		"the writer is not told a person has two hands and what a held piece keeps busy")
 	var lengths := ActMarks.lengths(d)
 	_ok(lengths.has(0) and float(lengths[0]) > 1.0 and not lengths.has(99),
 		"an act that goes on is given a length a steady voice would take")
@@ -578,11 +612,12 @@ func _check_head() -> void:
 	HeadBank.write("a test show", bank)
 	var told := {"work": "the fur is rubbed", "beat": "2", "words": Vector2i(30, 40), "said_word": 0.52, "quiet": 0.65,
 		"show": "a test show"}
-	var good := "Hello.\n<!-- head: weave -->\n<!-- rub: fur, left, 30 -->\nThere."
-	var bad := "Hello.\n<!-- head: cartwheel -->\n<!-- rub: fur, left, 4, sideways -->\nThere."
+	var good := "Hello.\n<!-- head: weave -->\n<!-- look: dressing, top-left to top-right, 5 -->\n" \
+		+ "<!-- rub: fur, left, 30 -->\nThere."
+	var bad := "Hello.\n<!-- head: cartwheel -->\n<!-- look: window -->\n<!-- rub: fur, left, 4, sideways -->\nThere."
 	var fault := String(Format.answer("studio", "reader_check", [bad, told]))
 	_ok(String(Format.answer("studio", "reader_check", [good, told])).is_empty() and fault.contains("\"cartwheel\" (no phrase")
-		and fault.contains("\"sideways\"")
+		and fault.contains("\"window\" (nothing a look") and fault.contains("\"sideways\"")
 		and fault.contains("4 seconds of sound"),
 			"a passage's odd words, phrases the head has not and too little sound are named (control: a good one passes): %s"
 			% fault)
@@ -590,6 +625,16 @@ func _check_head() -> void:
 	_ok(rules.contains("- weave: ") and rules.contains("<!-- head: NAME -->")
 		and not String(Format.answer("studio", "reader_rules", [{}])).contains("<!-- head: NAME -->"),
 		"the reader is told the show's phrases by name (control: a show with none is told of none)")
+	var asked := {"rows": {"set.makes": {"dressing": {"asked": "a string of gold lights over the window"}}}}
+	var sights := HandsPart.sights_told("studio", asked)
+	var at_work := told.duplicate()
+	at_work["episode"] = "user://studio_script_check/no_episode"
+	var eyes := String(Format.answer("studio", "reader_rules", [at_work]))
+	_ok(eyes.contains("<!-- look: NAME -->") and eyes.contains("- ring light: ") and sights.has(
+		{"name": "dressing", "blurb": "a string of gold lights over the window"}) and not eyes.contains("gold lights")
+		and not String(Format.answer("studio", "reader_rules", [{}])).contains("<!-- look:"),
+		"a reader at work on an episode is told what the eyes can go to, its own thing as it asked for it (controls: none asked, "
+		+ "its blurb; the rules every episode is fingerprinted by, told no episode, tell none)")
 	Files.remove(HeadBank.path_of("a test show"))
 	Library.root = Library.ROOT
 	Rules.missing.clear()

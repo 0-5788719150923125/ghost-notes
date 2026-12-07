@@ -19,6 +19,12 @@ class_name Components
 ## those components the note has ([method blocks_of]), and a note carrying its block with none has the first ([method
 ## attached_of]).
 ##
+## A row's `roles` are the agent roles its work hands to ([NoteAgents]: its writer, painter, designer ...), chosen on the Agents
+## card; `roles_by: "format"` says which of them it uses is the format's to say (its parts' rows, [method Format.roles_of]). The
+## Writer refines every note's words (their Refine…), which no row names: a row's roles are for work of its own. The Agents card
+## stands beside every component that names roles (its row's `stands_with: "roles"`, [method with_parts]), "+" offering it only on
+## a note it stands beside nothing on.
+##
 ## A row's `script` is the path of the script that builds the component's card, loaded when a panel builds it ([method
 ## NoteCards.make]); by path because this registry is under every card. The script answers `KEY` (its block),
 ## `for_note(ctx)`, `capture()` and `apply(block)`; `tests/note/components_check.gd` holds each to that.
@@ -32,6 +38,7 @@ class_name Components
 const FAMILIES := {
 	&"paper": {"label": "Text", "hue": -1.0},
 	&"producer": {"label": "Producer", "hue": 275.0},
+	&"agents": {"label": "Agents", "hue": 92.0},
 	&"voice": {"label": "Voice", "hue": 172.0},
 	&"sound": {"label": "Sound", "hue": 212.0},
 	&"picture": {"label": "Picture", "hue": 32.0},
@@ -63,7 +70,7 @@ const WORKSPACES := {
 		"blurb": "The note's own panel: its words, and a card for each thing attached."},
 	"reading": {"label": "Reading", "section": "generative",
 		"blurb": "A voice reads the note: the cast, each speaker's delivery and room, the stream.",
-		"hosts": ["direction", "reference", "voice", "voice_training", "sound", "format", "camera", "environment",
+		"hosts": ["agents", "direction", "reference", "voice", "voice_training", "sound", "format", "camera", "environment",
 			"illustrations",
 			"actor", "look", "bookends"],
 		"classic": ["text", "voice", "format", "illustrations", "look", "bookends"]},
@@ -71,8 +78,8 @@ const WORKSPACES := {
 	"table": {"label": "Table", "section": "cards", "mode": "table",
 		"blurb": "A show at a table: the episodes agents make from the note's brief, and the voice that reads them.",
 		# (the Pictures card comes with a show at a table, so it is left out here)
-		"hosts": ["table", "direction", "reference", "voice", "voice_training", "sound", "format", "camera", "environment",
-			"illustrations", "look", "bookends"],
+		"hosts": ["table", "agents", "direction", "reference", "voice", "voice_training", "sound", "format", "camera",
+			"environment", "illustrations", "look", "bookends"],
 		"classic": ["text", "table", "voice", "look", "bookends"]},
 	"clip": {"label": "Masking", "section": "",
 		"blurb": "A clip's editor: its markers, tracks, effects and timeline."},
@@ -91,7 +98,7 @@ const REGISTRY := {
 	"sound": {"label": "Sound", "family": &"sound",
 		"blurb": "What the show is heard with: a song from a file or composed for the note - its parts synthesized from first principles, its words sung, a song file's patterns taken as its own - and the sound effects its script asks for, each made from its words. Beside a voice reading the note, the sound effects alone.",
 		"needs": [], "provides": ["audio"], "requires": [], "slots": [], "workspace": "",
-		"capabilities": ["stage", "subprocess", "ffmpeg", "python:music", "python:voice"],
+		"capabilities": ["stage", "subprocess", "ffmpeg", "python:music", "python:voice"], "roles": ["sound_designer"],
 		"marks": [], "block": "sound", "card": "sound", "script": "res://src/music/sound_card.gd",
 		"brought_by": "<!--\\s*sound\\s*:"},
 	"scenes": {"label": "Scenes", "family": &"picture",
@@ -119,7 +126,7 @@ const REGISTRY := {
 		"blurb": "What the note is shown in - Auto (the seeded show), full frame, a comic, a novel, a notebook, a tablet, a letter or a dispatch desk; a table show at its table or a desk - and that format's settings.",
 		"needs": ["picture"], "provides": ["places"], "requires": ["scenes"], "slots": ["presentation"], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": ["typography", "tablet", "letter", "dispatch"], "block": "format",
-			"card": "format",
+			"card": "format", "roles": ["writer", "painter", "designer", "sound_designer", "rigger"], "roles_by": "format",
 		"script": "res://src/show/format_card.gd"},
 	# The note's pictures, one card: whatever presents the note, its pictures are painted, stepped between or imported
 	# here; which marks are pictures is the format's to say (Format.pictures_of). It comes with the Format, standing
@@ -129,7 +136,8 @@ const REGISTRY := {
 		"blurb": "The note's pictures: painted by an agent from the image marks in its words, imported from a file, or made by a show's agents for its episode.",
 		"needs": ["text"], "provides": ["picture"], "requires": [], "comes_with": ["format", "table"],
 		"slots": [], "workspace": "",
-		"capabilities": ["forward_plus"], "marks": ["pictures"], "block": "illustrations", "card": "pictures",
+		"capabilities": ["forward_plus"], "roles": ["painter"], "marks": ["pictures"], "block": "illustrations",
+			"card": "pictures",
 		"script": "res://src/show/pictures_card.gd"},
 	# How the camera of the format the note is shown in follows what it turns to ([CameraFollow]): one card over every format
 	# that flies one, each row at the format's own until set; where and when it looks stays the format's
@@ -160,7 +168,8 @@ const REGISTRY := {
 	"reference": {"label": "Reference", "family": &"picture",
 		"blurb": "What an episode is planned from and its agents come back to: the story's beats as storyboard panels, its characters as model sheets, its places, and anything else you add - each with words and painted pictures.",
 		"needs": [], "provides": [], "requires": [], "slots": [], "workspace": "",
-		"capabilities": ["agent:painter"], "marks": [], "block": "references", "card": "reference",
+		"capabilities": ["agent:painter"], "roles": ["writer", "painter"], "marks": [], "block": "references",
+			"card": "reference",
 		"script": "res://src/world/reference_card.gd"},
 	"bookends": {"label": "Intro & outro", "family": &"paper",
 		"blurb": "Seconds held before the first word and after the last, and how the show opens.",
@@ -178,7 +187,8 @@ const REGISTRY := {
 		"needs": ["text"], "provides": ["text", "picture", "moments", "episode"],
 			"requires": ["voice", "format", "environment", "camera", "sound"],
 		"slots": [], "workspace": "table", "starter": "res://rules/table/starter.md",
-		"capabilities": ["forward_plus", "subprocess", "agent:writer", "agent:painter"], "marks": [],
+		"capabilities": ["forward_plus", "subprocess", "agent:writer", "agent:painter"],
+		"roles": ["writer", "painter", "designer"], "marks": [],
 		"block": "table", "card": "episode", "heading": "Episode",
 		"script": "res://src/table/episode_card.gd",
 		"intro_tip": "Seconds the table holds with the channel's name and the episode's title over it; then the table itself, a few seconds more, before the reader speaks. The deck starts shuffling a beat before the first word.",
@@ -190,7 +200,8 @@ const REGISTRY := {
 	"cartoon": {"label": "Cartoon", "family": &"producer",
 		"blurb": "A cartoon made from drawings: each character a puppet rigged from its maker's drawing, each set painted in their style, and the shots written by a director agent - played silent, mouths moving as they talk.",
 		"needs": [], "provides": ["picture", "moments", "audio"], "requires": [], "slots": ["clock"], "workspace": "",
-		"capabilities": ["forward_plus", "subprocess", "python:puppet", "agent:writer", "agent:painter"], "marks": [],
+		"capabilities": ["forward_plus", "subprocess", "python:puppet", "agent:writer", "agent:painter"],
+		"roles": ["writer", "painter", "rigger"], "marks": [],
 		"block": "cartoon", "card": "cartoon", "script": "res://src/cartoon/cartoon_card.gd"},
 	# An actor reads the note: its card builds them from their own videos - the footage surveyed and
 	# cut into sets, a still of the set in use, a model of them and their voice - and puts them on the stage, the still
@@ -200,7 +211,7 @@ const REGISTRY := {
 		"needs": ["reading"], "provides": ["picture"], "requires": ["voice"],
 		"slots": ["presentation"], "workspace": "",
 		"capabilities": ["forward_plus", "subprocess", "ffmpeg", "python:face", "python:speech", "python:download",
-			"agent:writer"], "marks": [],
+			"agent:writer"], "roles": ["writer"], "marks": [],
 		"block": "actor", "card": "actor", "script": "res://src/likeness/actor_card.gd",
 		"intro_tip": "Seconds the actor fades up from black, sitting, before starting to read.",
 		"outro_tip": "Seconds held after the last word, fading picture and sound out together."},
@@ -217,8 +228,15 @@ const REGISTRY := {
 	"youtube": {"label": "Upload", "family": &"publish",
 		"blurb": "Uploads the exported video to YouTube, TikTok or both: one title, description and tags, and each site's own settings.",
 		"needs": ["picture", "audio"], "provides": [], "requires": [], "slots": [], "workspace": "",
-		"capabilities": ["movie_export", "subprocess", "ffmpeg"], "marks": [], "block": "youtube", "card": "youtube",
-		"script": "res://src/export/youtube_card.gd"},
+		"capabilities": ["movie_export", "subprocess", "ffmpeg"], "roles": ["writer", "painter"], "marks": [],
+		"block": "youtube", "card": "youtube", "script": "res://src/export/youtube_card.gd"},
+	# Who does each job the note's agents do, a row a role ([NoteAgents]): standing beside whatever names roles, attached by
+	# itself with "+" where nothing does. Its roles are its hosts'; the note's own words' Refine is the Writer on every note.
+	"agents": {"label": "Agents", "family": &"agents",
+		"blurb": "Who does each job agents do for the note - its writer, painter, designer, sound designer and rigger - each the agent, the model it runs and how hard it thinks; and the assistant every note shares.",
+		"needs": [], "provides": [], "requires": [], "stands_with": "roles", "slots": [], "workspace": "",
+		"capabilities": ["subprocess"], "marks": [], "block": "agents", "card": "agents",
+		"script": "res://src/show/agents_card.gd"},
 }
 
 
@@ -287,6 +305,8 @@ static func attach_blocks(key: String) -> Dictionary:
 			return {"format": {"use": "auto"}, "illustrations": {}}
 		"look":
 			return {"look": {}}
+		"agents":
+			return {"agents": {}}
 		"bookends":
 			return {"bookends": {}}
 		"environment":
@@ -434,14 +454,38 @@ static func with_required(keys: Array) -> Array:
 
 
 ## [param keys] and what comes with them ([member REGISTRY]'s `comes_with`): a part never attached by itself, stood
-## beside whichever of its hosts a note has.
+## beside whichever of its hosts a note has; and what stands beside them ([method standing]).
 static func with_parts(keys: Array) -> Array:
-	var out := keys.duplicate()
+	var out := standing(keys)
 	for k: Variant in REGISTRY:
 		var hosts: Array = (REGISTRY[k] as Dictionary).get("comes_with", [])
 		if not out.has(k) and hosts.any(func(h: String) -> bool: return keys.has(h)):
 			out.append(k)
 	return out
+
+
+## [param keys] and each component that stands beside one of them ([method stands_with]): the Agents card beside whatever runs
+## agents.
+static func standing(keys: Array) -> Array:
+	var out := keys.duplicate()
+	for k: Variant in REGISTRY:
+		if not out.has(k) and stands_with(k, keys):
+			out.append(k)
+	return out
+
+
+## Whether component [param key] stands beside one of [param keys] without its block: its row's `stands_with: "roles"` beside any
+## that names agent roles ([method roles_of]) - the Agents card beside whatever runs agents.
+static func stands_with(key: String, keys: Array) -> bool:
+	if String((REGISTRY.get(key, {}) as Dictionary).get("stands_with", "")) != "roles":
+		return false
+	return keys.any(func(k: String) -> bool: return k != key and not roles_of(k).is_empty())
+
+
+## The agent roles component [param key] may hand work to (its row's `roles`, [NoteAgents]); which of them a `roles_by: "format"`
+## row uses is the format's to say.
+static func roles_of(key: String) -> Array:
+	return (REGISTRY.get(key, {}) as Dictionary).get("roles", [])
 
 
 ## Why the component [param key] cannot be attached here at all, "" when it can.
@@ -499,9 +543,9 @@ static func slot_note(key: String, attached: Array) -> String:
 
 
 ## What "+" offers a note with [param attached], in the families' order: every component that is attached by itself,
-## is not there already and is possible on this platform.
+## is not there already (nor standing beside what is, [method standing]) and is possible on this platform.
 static func offered(attached: Array) -> Array:
-	var have := with_required(attached)
+	var have := standing(with_required(attached))
 	var order: Array = FAMILIES.keys()
 	var keys: Array = REGISTRY.keys()
 	keys.sort_custom(func(a: String, b: String) -> bool:

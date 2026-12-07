@@ -16,7 +16,9 @@ Held, each against a control that must differ:
 - glass rings when struck: a nail's tap on a glass tumbler is high and bright, most of it over 1.5 kHz (control: the same tap
   on a plastic tumbler is darker), and a liquid in it lowers its ring;
 - a slosh is heard as its liquid moves, more as it moves faster (control: a liquid barely stirred, as a tap stirs it, is
-  silent), and it is as wide as its vessel: in a tumbler higher and much quieter than in a pail (the control);
+  silent), and it is as wide as its vessel: in a tumbler higher and much quieter than in a pail (the control); it comes in
+  bloops, most of it in a few short moments at its surges (control: its wash turned up and its bloops off spreads it evenly,
+  as a sea's noise is);
 - a layer is tuned alone: a slosh's level knob turned down lowers the slosh and leaves the act's hits as they were (control:
   the same act untuned), its tilt brightens it, and a tune naming no layer, no knob, or a number outside its row is refused,
   saying why; each layer's heard numbers are written beside the WAV;
@@ -323,6 +325,19 @@ def main(argv: list[str]) -> int:
        "a slosh in a tumbler is high and faint: %.0f Hz, %.1f dB (control: in a pail, %.0f Hz, %.1f dB)"
        % (centroid(quick), db(mid(quick, secs)), centroid(in_pail), db(mid(in_pail, secs))))
 
+    # bloops, never a wash: most of a slosh in a few short moments (its surges), where a wash of noise is spread evenly
+    def gathered(x: np.ndarray) -> float:
+        m = mid(x, secs).mean(axis=0)
+        k = int(0.01 * contact.RATE)
+        frames = np.sort((m[: m.size // k * k].reshape(-1, k) ** 2).sum(axis=1))[::-1]
+        return float(frames[: max(frames.size // 10, 1)].sum() / (frames.sum() + 1e-30))
+    washed = sloshing(quiet + 0.012)
+    washed["tune"] = {"slosh": {"wash": 1.0, "bloops": 0.0, "beads": 0.0, "lap": 0.0}}
+    sea = contact.render(washed)
+    ok(gathered(quick) > 0.5 and gathered(sea) < 0.3,
+       "a slosh comes in bloops: %.0f%% of it in its loudest tenth (control: a wash, %.0f%%)"
+       % (100 * gathered(quick), 100 * gathered(sea)))
+
     # a layer tuned alone: the slosh turned down and brightened, the hits as they were
     def tapped(tune=None) -> dict:
         sp = sloshing(quiet + 0.012)
@@ -330,10 +345,12 @@ def main(argv: list[str]) -> int:
         if tune:
             sp["tune"] = tune
         return sp
-    plain, down, lit = {}, {}, {}
+    plain, down, lit, sea_plain = {}, {}, {}, {}
     contact.render(tapped(), plain)
     contact.render(tapped({"slosh": {"level": -12.0}}), down)
-    contact.render(tapped({"slosh": {"tilt": 9.0}}), lit)
+    # (tilt measured on a broadband slosh, its wash up: its bloops are notes, which a tilt lifts nearly alike)
+    contact.render(tapped({"slosh": {"wash": 1.0}}), sea_plain)
+    contact.render(tapped({"slosh": {"wash": 1.0, "tilt": 9.0}}), lit)
     ok(abs(down["slosh"]["db"] - (plain["slosh"]["db"] - 12.0)) < 0.6 and down["hit"] == plain["hit"],
        "a slosh's level knob lowers the slosh alone: %.1f dB from %.1f dB, its hits %.1f dB (control: untuned, %.1f dB)"
        % (down["slosh"]["db"], plain["slosh"]["db"], down["hit"]["db"], plain["hit"]["db"]))
@@ -341,8 +358,8 @@ def main(argv: list[str]) -> int:
     contact.render(rub(1.0, side, 0.12, 0.0, body=glass), hush)
     ok(hush.get("rub", {}).get("db") == contact.SILENT_DB and hush["rub"]["band_hz"] == [0, 0],
        "a layer silent all through is heard as silent, never a failure (%s)" % hush.get("rub"))
-    ok(lit["slosh"]["brightness_hz"] > plain["slosh"]["brightness_hz"] * 1.2,
-       "its tilt brightens it: %d Hz (control: %d Hz)" % (lit["slosh"]["brightness_hz"], plain["slosh"]["brightness_hz"]))
+    ok(lit["slosh"]["brightness_hz"] > sea_plain["slosh"]["brightness_hz"] * 1.15,
+       "its tilt brightens it: %d Hz (control: %d Hz)" % (lit["slosh"]["brightness_hz"], sea_plain["slosh"]["brightness_hz"]))
     ok(contact.check(tapped({"slosh": {"level": -6.0}, "hit": {"ring": 2.0}})) == ""
        and "slush" in contact.check(tapped({"slush": {"level": -6.0}}))
        and "fizz" in contact.check(tapped({"slosh": {"fizz": 1.0}}))

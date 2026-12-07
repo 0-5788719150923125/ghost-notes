@@ -470,7 +470,7 @@ func _row(field: String) -> String:
 ## what the show is presented on (its row's `intro_tip` / `outro_tip`, or its Format format's).
 func _note_cards(producers: bool) -> void:
 	var have := _voiced()
-	var with := {"reading": true, "workspace": self, "cast": _cast, "blocks": _blocks, "reshape": _reshape,
+	var with := {"reading": true, "workspace": self, "cast": _cast, "blocks": _blocks, "reshape": _reshape, "attached": have,
 		"provides": Components.provided(have), "path": note_path, "folder": NoteUpload.folder_of(note_path),
 		"brought": Components.brought_by(_note_words()), "show_sounds": func() -> Array: return sound_sections,
 		"song_of": NoteSong.of_title, "things": things}
@@ -955,9 +955,9 @@ func stop_speaking() -> void:
 
 
 ## The deliveries a script of this note may say, as an agent writing it is told them ([method DeliveryBank.listed]): the bank's
-## and the library's, the note's own, and what the Voice card sets aside.
+## and the library's, the note's own, what the Voice card sets aside, and the speaker's own ([method DeliverySection.speaker_of]).
 func delivery_told() -> String:
-	return DeliveryBank.listed(_cast.delivery_tuning())
+	return DeliveryBank.listed(_cast.delivery_tuning().merged(DeliverySection.speaker_of(_cast), true))
 
 
 ## Every voice the cast has, by the name the script cues it with - the reader's first.
@@ -1339,9 +1339,11 @@ func _request_args(s: Dictionary, ch: Dictionary) -> Dictionary:
 	# a question rises, a leaned-on word is accented (hosts/voice/inflection.py), to a voice that inflects
 	if _cast.inflects(_cast.voice_id_of(s)):
 		a["inflect"] = true
-	# read for both ears (hosts/voice/twin.py), asked only above 0 so every take kept in one ear keeps its key
+	# read for both ears (hosts/voice/twin.py), asked only above 0 so every take kept in one ear keeps its key, with the
+	# make it is read in, so a take kept under another is made again
 	if float(s.get("double", 0.0)) > 0.0 and _cast.doubles(_cast.voice_id_of(s)):
 		a["double"] = snappedf(float(s["double"]), 0.01)
+		a["double_make"] = _cast.double_make(_cast.voice_id_of(s))
 	if _cast.voice_id_of(s) == FormantVoice.ID:
 		a["formant"] = (s["formant"] as Dictionary).duplicate(true)
 	return a
@@ -1503,8 +1505,8 @@ func _on_synthesized(id: int, result: Dictionary) -> void:
 				_cast.offer_before(String(name))
 			if bool((caps[name] as Dictionary).get("inflect", false)):
 				_cast.offer_inflect(String(name))
-			if bool((caps[name] as Dictionary).get("double", false)):
-				_cast.offer_double(String(name))
+			if int((caps[name] as Dictionary).get("double", 0)) > 0:
+				_cast.offer_double(String(name), int((caps[name] as Dictionary)["double"]))
 		return
 	if result.has("voices"):
 		_cast.fill_voices(result["voices"])

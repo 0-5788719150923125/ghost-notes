@@ -10,8 +10,9 @@ extends Node
 ##
 ## `--poses-again` paints every sheet anew; `--guides-only` draws the guides and stops; `--python` runs the puppet host on that
 ## interpreter. `--front` paints from that drawing (a show's model as painted, the drawing its bank was painted from) in place of
-## the puppet's own; `--painter` and its model and effort choose who paints, else the painter the settings name. `--mouths` wants
-## only the poses its bank has, so all it paints is the mouths its views lack ([method PoseMaker.mouths_lack]). `--writer` and its
+## the puppet's own; `--painter` and its model and effort choose who paints, else the painter the settings name. It paints the
+## character's kit ([method PoseMaker.kit_of]); `--mouths` wants only the poses its bank has, so all it paints is the faces its
+## views lack ([method PoseMaker.faces_lack]). `--writer` and its
 ## model and effort choose who looks at each sheet before it is cut ([member PoseMaker.looker]), else Claude.
 
 var _makers: Array[PoseMaker] = []

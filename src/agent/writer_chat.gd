@@ -24,12 +24,20 @@ class_name WriterChat
 ## One conversation a folder is live at a time ([method at]): a panel built again (a card attached, a format picked) is handed
 ## the one already talking, turn under way and all, and binds its own text to it. An owner leaving lets go ([method let_go]):
 ## a turn whose text nobody holds a moment later is stopped.
-## A turn: `{you, agent, model, effort, at, events: [{said} | {tool, old, new, count, words}], reply, usage, error, running}`.
+## A PERSON'S CONVERSATION HOLDS ONLY WHAT THEY SAID: what the app sends of its own (a check once a thing is designed, a sound
+## made from its words) goes to the quiet conversation beside it ([method aside]: its own folder, turns and session, never shown
+## and never told what the person said), so a Refine… opens on the person's turns alone and its writer never heard the app's. A
+## conversation from before they were apart has the app's turns moved aside as it is read ([method set_aside]).
+##
+## A turn: `{you, agent, model, effort, at, events: [{said} | {tool, old, new, count, words}], reply, usage, error, running}`,
+## and an aside's `noted`: what a person reads of what asked for it where its work is kept (a version's note).
 
 ## Something to show: a turn begun, a word said, a change made, a turn ended or the conversation started again.
 signal changed
 
 const FILE := "chat.json"
+## The folder of the quiet conversation beside one, under its own ([method aside]).
+const ASIDE := "aside"
 const VERSION := 1
 ## The most of the conversation so far a new session is told ([method replay]), newest kept: turns, and characters a turn.
 const REPLAY_TURNS := 16
@@ -52,9 +60,13 @@ var about: Callable
 ## The rules the writer is told by: a file with `system`, `first` and `turn` taking refine.yaml's names (a sound's designer
 ## has its own, rules/sound/designer.yaml).
 var rules := "agents/refine"
+## The note's role that answers it ([constant NoteAgents.ROLES]): the Writer for a note's words, a designer for a thing.
+var role := "writer"
 ## The tools served beside the text's own: `func(text: TextTools) -> Object`, a toolset ([AgentTools]) that answers the
 ## text's tools through [param text] and adds its own; unset, the text's tools alone.
 var toolset: Callable
+## Whether it is the app's quiet conversation beside a person's ([method aside]): its turns are the app's, never shown.
+var app := false
 
 var turns: Array = []
 ## The writer picked last for this conversation: `{agent, model, effort}`, {} for none yet.
@@ -123,6 +135,50 @@ func load() -> void:
 		if t is Dictionary and bool((t as Dictionary).get("running", false)):
 			(t as Dictionary)["running"] = false
 			(t as Dictionary)["error"] = "stopped when Ghost Notes closed"
+	# a turn the app sent, kept here before the app's had a conversation of their own
+	if not app and dir.get_file() != ASIDE:
+		set_aside(func(t: Dictionary) -> bool: return t.has("shown"))
+
+
+## The app's quiet conversation beside this one (in [constant ASIDE] under its folder), told by the same rules and working on the
+## same text through the same tools, answered by the same role; its own turns and session.
+func aside() -> WriterChat:
+	var a := WriterChat.at(dir.path_join(ASIDE))
+	a.app = true
+	a.read_text = read_text
+	a.apply = apply
+	a.read_note = read_note
+	a.about = about
+	a.rules = rules
+	a.role = role
+	a.toolset = toolset
+	return a
+
+
+## The turns [param of] picks (`func(turn: Dictionary) -> bool`) moved into [method aside]: the app's, in a conversation from
+## before they were apart. The session that heard them is let go, so the next turn starts one told only what is left. Whether
+## any moved.
+func set_aside(of: Callable) -> bool:
+	var kept: Array = []
+	var moved: Array = []
+	for t: Variant in turns:
+		if t is Dictionary and bool(of.call(t)):
+			var d := (t as Dictionary).duplicate(true)
+			if d.has("shown"):
+				d["noted"] = d["shown"]
+				d.erase("shown")
+			moved.append(d)
+		else:
+			kept.append(t)
+	if moved.is_empty():
+		return false
+	turns = kept
+	session = {}
+	var a := aside()
+	a.turns = moved + a.turns
+	a.save()
+	save()
+	return true
 
 
 ## Written whole, by rename, so a crash leaves the last one. "" once written, else why not.
@@ -146,12 +202,15 @@ func activity() -> String:
 	return AgentJobs.activity(_job) if busy() else ""
 
 
-## The author's [param message] sent to the writer [param chosen] (`{agent, model, effort}`). "" once sent, else why not. A
-## message the app sends of its own (a check it asks for once a thing is made) gives what a person reads of it, [param shown]: the
-## turn is shown as the app's in those words, never as the author's or in the words the writer is told.
-func send(message: String, chosen: Dictionary, shown := "") -> String:
+## The author's [param message] sent to the writer [param chosen] (`{agent, model, effort}`) - or, in an [method aside], the
+## app's, with [param noted] what a person reads of it where its work is kept. "" once sent, else why not. Never while the
+## conversation beside it is at work on the same text.
+func send(message: String, chosen: Dictionary, noted := "") -> String:
 	if busy():
 		return "the writer is still at work"
+	var beside := WriterChat.live(dir.get_base_dir()) if app else WriterChat.live(dir.path_join(ASIDE))
+	if beside != null and beside.busy():
+		return "the writer is at work on it already"
 	var said := message.strip_edges()
 	if said.is_empty():
 		return "say what to change first"
@@ -168,12 +227,12 @@ func send(message: String, chosen: Dictionary, shown := "") -> String:
 	var info: Dictionary = about.call() if about.is_valid() else {}
 	_resumed = gen.sessions() and String(session.get("agent", "")) == agent and not String(session.get("id", "")).is_empty()
 	var prompt := turn_message(seen, text, said, rules) if _resumed else \
-		first_message(info, text, said, replay(earlier), String(read_note.call()) if read_note.is_valid() else "", rules)
+		first_message(info, text, said, replay(earlier, app), String(read_note.call()) if read_note.is_valid() else "", rules)
 	var turn := {"you": said, "agent": agent, "model": pick["model"], "effort": pick["effort"],
 		"at": int(Time.get_unix_time_from_system()),
 		"events": [], "reply": "", "usage": {}, "error": "", "running": true}
-	if not shown.strip_edges().is_empty():
-		turn["shown"] = shown.strip_edges()
+	if app and not noted.strip_edges().is_empty():
+		turn["noted"] = noted.strip_edges()
 	var run := dir.path_join("turns").path_join("%d_%d" % [int(Time.get_unix_time_from_system()), turns.size() + 1])
 	var spec := {"kind": "text", "backend": agent, "tier": "best", "dir": ProjectSettings.globalize_path(run),
 		"cwd": ProjectSettings.globalize_path(dir), "system": system_of(info, tools, rules), "prompt": prompt,
@@ -266,7 +325,7 @@ func _land(res: Dictionary) -> void:
 		session = {}
 		_retried = true
 		var why := send(String(turn["you"]), {"agent": turn["agent"], "model": turn["model"], "effort": turn["effort"]},
-			String(turn.get("shown", "")))
+			String(turn.get("noted", "")))
 		if why.is_empty():
 			return
 		turns.append(turn)
@@ -389,12 +448,12 @@ static func changed_part(was: String, now: String) -> Dictionary:
 
 
 ## The conversation so far, for a session that cannot be resumed: each turn's words and reply, newest [constant REPLAY_TURNS],
-## each cut to [constant REPLAY_CHARS]; "" for none.
-static func replay(earlier: Array) -> String:
+## each cut to [constant REPLAY_CHARS], the words the author's - or the app's, in an [method aside] ([param app]); "" for none.
+static func replay(earlier: Array, app := false) -> String:
 	var out := PackedStringArray()
 	for t: Variant in earlier.slice(maxi(0, earlier.size() - REPLAY_TURNS)):
 		var d: Dictionary = t
-		out.append(("THE APP: " if d.has("shown") else "THE AUTHOR: ") + String(d.get("you", "")).left(REPLAY_CHARS))
+		out.append(("THE APP: " if app else "THE AUTHOR: ") + String(d.get("you", "")).left(REPLAY_CHARS))
 		var did := PackedStringArray()
 		for e: Variant in d.get("events", []):
 			if (e as Dictionary).has("tool"):

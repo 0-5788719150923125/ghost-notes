@@ -3,11 +3,12 @@ class_name CelPuppet
 
 ## CelPuppet - a character held in key poses ([PoseBank]), as a TV cartoon holds a drawing: the painting of the pose its keys name
 ## (`NAME.pose`, [member CartoonKeys.Pose.pose]: a paper doll's motion names the pose each hold shows) shown whole and cut to the
-## next where the pose changes, its mouth and eyes stickers laid on that painting's own head as it talks and blinks: the mouth
-## its view was painted with for the sound said ([member CartoonKeys.Pose.shape], [constant PoseBank.MOUTHS]) where the bank has
-## them, else one drawn open or wide by how far the jaw is. Painted
-## facing right, it is mirrored to face left. It keeps nothing of its own: what it shows at a moment is the same however that
-## moment was reached.
+## next where the pose changes, its mouth and eyes stickers laid on that painting's own head as it talks and blinks: the mouth its
+## view was painted with for the sound said ([member CartoonKeys.Pose.shape], [constant PoseBank.MOUTHS]) where the bank has them,
+## else one drawn open or wide by how far the jaw is; under it the expression its face is in ([member CartoonKeys.Pose.face],
+## [constant PoseBank.FACES]) and where its eyes look ([member CartoonKeys.Pose.look]), where its view was painted with them.
+## Painted facing right, it is mirrored to face left. It keeps nothing of its own: what it shows at a moment is the same however
+## that moment was reached.
 ##
 ## Drawn as a node: `node` (its feet where the stage puts them) -> its turn about its feet (facing, lean, bob, size) -> the
 ## painting (its feet at the turn's origin) and its face -> the stickers. Each sticker lies where the bank laid it on that
@@ -45,6 +46,8 @@ var _veil: Polygon2D = null
 var _turn: Node2D = null
 var _cel: Sprite2D = null
 var _face: Node2D = null
+var _expr: Sprite2D = null
+var _look: Sprite2D = null
 var _mouth: Sprite2D = null
 var _eyes: Sprite2D = null
 
@@ -81,6 +84,14 @@ func build() -> Node2D:
 	_face = Node2D.new()
 	_face.name = "Face"
 	_turn.add_child(_face)
+	_expr = Sprite2D.new()
+	_expr.name = "Expression"
+	_expr.centered = false
+	_face.add_child(_expr)
+	_look = Sprite2D.new()
+	_look.name = "Look"
+	_look.centered = false
+	_face.add_child(_look)
 	_mouth = Sprite2D.new()
 	_mouth.name = "Mouth"
 	_mouth.centered = false
@@ -112,6 +123,8 @@ func pose(p: CartoonKeys.Pose, feet: Vector2, tall: float) -> void:
 	_cel.position = -ground
 	_cel.self_modulate = SHADED if shadowed else Color.WHITE
 	_mouth.self_modulate = MOUTH_DARK if shadowed else Color.WHITE
+	_expr.self_modulate = SHADED if shadowed else Color.WHITE
+	_look.self_modulate = SHADED if shadowed else Color.WHITE
 	_eyes.self_modulate = EYES_LIT if shadowed else Color.WHITE
 	if shadowed:
 		_shade(c, ground)
@@ -132,6 +145,9 @@ func pose(p: CartoonKeys.Pose, feet: Vector2, tall: float) -> void:
 		said = String(mouths.get(p.shape, ""))
 	else:
 		said = "mouth_wide" if p.mouth >= WIDE and _has(laid, "mouth_wide") else ("mouth_open" if p.mouth >= OPEN else "")
+	# ...its expression and where its eyes look, under the mouth it says the sound with: what its view's head was painted with
+	_sticker(_expr, String((face.get("faces", {}) as Dictionary).get(p.face, "")) if p.face != "rest" else "", laid)
+	_sticker(_look, String((face.get("looks", {}) as Dictionary).get(p.look, "")) if not p.look.is_empty() else "", laid)
 	_sticker(_mouth, said, laid)
 	_sticker(_eyes, String(face.get("eyes", PoseBank.EYES_SHUT)) if p.eyes >= SHUT or shadowed else "", laid)
 

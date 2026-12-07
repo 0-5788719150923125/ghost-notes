@@ -22,7 +22,10 @@ signal closed
 signal submitted(index: int, query: String, stem: String, ask: bool)
 
 const DIR := "res://feedback"
-const TOGGLE_KEY := KEY_QUOTELEFT   # the backtick / tilde key
+## The backtick key. In a text box only its backtick opens the console: what else it types there (a tilde) is typed.
+const TOGGLE_KEY := KEY_QUOTELEFT
+## The character the console's key opens it with in a text box.
+const TOGGLE_CHAR := 96
 ## Where the Ask box is remembered: one choice for every mode, kept between sessions.
 const ASK_SECTION := "feedback"
 const ASK_KEY := "ask_assistant"
@@ -61,9 +64,7 @@ func _ready() -> void:
 	_build_ui()
 	# every window the app opens passes the toggle key on: a capture is taken while a prop's 3D view, the Dex or a Refine window
 	# has the keyboard, and shows it (the windows are drawn into the app's own)
-	get_tree().node_added.connect(_watch_window)
-	for w in get_tree().root.find_children("*", "Window", true, false):
-		_watch_window(w)
+	WindowKeys.watch(get_tree(), &"feedback_key", _key_in)
 
 
 # --- UI construction (in code; no .tscn to hand-edit) -----------------------
@@ -128,7 +129,7 @@ func _input(event: InputEvent) -> void:
 	if ke == null or not ke.pressed or ke.echo:
 		return
 	var key: int = ke.keycode
-	if key == TOGGLE_KEY:
+	if toggles(get_viewport(), ke):
 		_toggle()
 		get_viewport().set_input_as_handled()
 	elif _open and key == KEY_ESCAPE:
@@ -137,24 +138,22 @@ func _input(event: InputEvent) -> void:
 	# All other keys fall through to the LineEdit (typing) and the rest of the app.
 
 
-## Window [param n] watched for the toggle key, once.
-func _watch_window(n: Node) -> void:
-	if not (n is Window) or n == get_tree().root or n.has_meta(&"feedback_key"):
-		return
-	n.set_meta(&"feedback_key", true)
-	(n as Window).window_input.connect(func(e: InputEvent) -> void: _key_in(n as Window, e))
+## Whether [param ke], pressed in [param where], opens or closes the console: the toggle key, and in a text box only as a
+## backtick ([constant TOGGLE_CHAR]) - a tilde is typed there ([method WindowKeys.typing]).
+static func toggles(where: Viewport, ke: InputEventKey) -> bool:
+	if ke.keycode != TOGGLE_KEY:
+		return false
+	return not WindowKeys.typing(where, ke) or ke.unicode == TOGGLE_CHAR
 
 
-## The toggle key pressed in window [param w]: taken from it, the app's own window given the keyboard (the console types there),
-## and the console opened or closed.
-func _key_in(w: Window, e: InputEvent) -> void:
-	if not (e is InputEventKey and (e as InputEventKey).pressed and not (e as InputEventKey).echo):
-		return
-	if (e as InputEventKey).keycode != TOGGLE_KEY:
-		return
-	w.set_input_as_handled()
+## A key pressed in window [param w] ([WindowKeys]): the toggle key taken from it, the app's own window given the keyboard (the
+## console types there), and the console opened or closed. Whether it took the key.
+func _key_in(w: Window, ke: InputEventKey) -> bool:
+	if not toggles(w, ke):
+		return false
 	get_tree().root.grab_focus()
 	_toggle()
+	return true
 
 
 func _toggle() -> void:
@@ -211,7 +210,7 @@ func _close() -> void:
 	closed.emit()
 
 
-## The Ask box as it stands now: with no assistant to send to (none chosen in the 💬 panel, the chosen one's
+## The Ask box as it stands now: with no assistant to send to (none chosen on the Agents card, the chosen one's
 ## CLI not installed, or no AI installed - [method AssistantBackends.gap]) it is shown off and unclickable.
 ## The remembered choice is untouched.
 func _show_ask() -> void:

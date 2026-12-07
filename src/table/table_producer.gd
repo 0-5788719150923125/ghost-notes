@@ -59,6 +59,8 @@ class_name TableProducer
 
 ## A step whose job fails is tried this many more times before the episode stops on it.
 const RETRIES := 1
+## How much of a refused reply its warning quotes (characters).
+const REPLY_QUOTED := 200
 ## A show's names, filled in its byline ([method _byline]).
 const Macros := preload("res://src/core/macros.gd")
 ## The most beats a show that draws no cards is planned in, between its intro and its close.
@@ -102,6 +104,8 @@ const STORY_BEFORE := 90
 const STORY_OVER := 120
 ## Beside a sticker's painting, what it was painted for ([method _painted_fits]).
 const KEY_SIDE := ".key"
+## Beside a character's model as painted: the digest of the sheet its author painted of it, where it was painted from one.
+const SHEET_SIDE := ".sheet"
 
 ## The episode it makes ([member ShowProducer.made], typed). Its [member ShowProducer.spec]: {title, byline, names, brief, deck,
 ## chooses, writer, painter} - how many cards are drawn, whether they come up reversed and whether one jumps are the plan's
@@ -822,6 +826,9 @@ func _make_sticker(step: String, look: Dictionary) -> void:
 		Files.remove(target)
 		# ...what it is painted for, beside it: a painting never cut is cut later only for the entry it was made for
 		Files.write_text(target + KEY_SIDE, episode.sticker_key(step))
+		Files.remove(target + SHEET_SIDE)
+		if kind == "model" and not refs.is_empty():
+			Files.write_text(target + SHEET_SIDE, episode.sheet_digest(int(step.get_slice(":", 2))))
 	# ...told what the art director sent back of its earlier paintings, every fault once ([method _land_check])
 	var faults := PackedStringArray()
 	for round: Variant in episode.sent_back(TableEpisode.sent_key(step)):
@@ -852,6 +859,11 @@ func _sticker_refs(step: String) -> Array:
 			refs.append(painted)
 		elif m > 0 and episode.has("image:model:%d" % m):
 			refs.append(episode.file_of("image:model:%d" % m))
+	# ...a character's model, the sheet its author painted of it, where there is one
+	if kind == "model":
+		var sheet := episode.sheet_of(int(step.get_slice(":", 2)))
+		if not sheet.is_empty():
+			refs.append(sheet)
 	var guide := episode.job_dir(step).path_join(STAGE_GUIDE)
 	if kind in ["set", "angle"] and FileAccess.file_exists(guide):
 		refs.append(guide)
@@ -893,7 +905,8 @@ func _cast_of(step: String) -> Dictionary:
 func _land_kit(step: String, text: String) -> String:
 	var kit: Variant = CarriedKit.from_reply(text)
 	if kit == null:
-		return "the reply named nothing on the list of what a character carries"
+		return "the reply was not the JSON asked for" if TextGen.extract_json(text) == null \
+			else "the reply's JSON has no list of what the character carries"
 	var build := CarriedKit.build_from_reply(text)
 	var looks := String(_cast_of(step).get("looks", ""))
 	if not looks.strip_edges().is_empty():
@@ -923,10 +936,11 @@ func _make_sticker_check(step: String) -> void:
 	_submit_text(step, p, "best")
 
 
-## A character's poses (`poses:K`, [method TableEpisode.poses_for]): those its pages stand it in that its bank ([PoseMaker],
-## kept with its puppet in the library for every later night) lacks, painted over the stand-in from its model as painted, and
-## cut into the bank, with its mouths on each view's head ([method PoseMaker.mouths_lack]); where the bank has them all already,
-## only written down. The step's file says which bank and which poses.
+## A character's poses (`poses:K`): its whole kit ([method PoseMaker.kit_of]) where its bank ([PoseMaker], kept with its puppet in
+## the library for every later night) lacks any of it, painted over the stand-in from its model as painted, and cut into the
+## bank, with its faces on each view's head ([method PoseMaker.faces_lack]); where the bank has it all already, only written down.
+## Its pages stand it only in its kit ([method TableEpisode.poses_for]), so a night after the first paints nothing of its cast.
+## The step's file says which bank and which poses.
 func _make_poses(step: String) -> void:
 	var k := int(step.get_slice(":", 1))
 	var cast: Array = episode.game().get("cast", [])
@@ -934,21 +948,23 @@ func _make_poses(step: String) -> void:
 		_errors[step] = "the session names no such character"
 		return
 	var name := String((cast[k - 1] as Dictionary).get("name", ""))
-	var wanted := episode.poses_for(k)
+	var wanted := PoseMaker.kit_of(name)
 	var bank := PoseBank.folder_of(name)
 	var bad := PoseMaker.unknown(Array(wanted))
 	if not bad.is_empty():
 		_errors[step] = "%s's poses: %s" % [name, bad]
 		return
-	# ...kept as it is where it has every pose, and its mouths on every view's head
-	if PoseMaker.lacks(bank, Array(wanted)).is_empty() and PoseMaker.mouths_lack(bank).is_empty():
+	var model := "image:model:%d" % k
+	var front := episode.painted_of(model) if FileAccess.file_exists(episode.painted_of(model)) else episode.file_of(model)
+	# ...kept as it is where it has its whole kit, painted from this model, and its faces on every view's head
+	if PoseMaker.drawn_from(bank) == StickerLibrary.sha(front) and PoseMaker.lacks(bank, Array(wanted)).is_empty() \
+			and PoseMaker.faces_lack(bank).is_empty():
 		var why := _keep_poses(step, bank, Array(wanted))
 		if why.is_empty():
 			_made(step, "library")
 		else:
 			_errors[step] = why
 		return
-	var model := "image:model:%d" % k
 	# ...never painted anew from here: the bank is every episode's, and a pose another one stands in is kept
 	var m := PoseMaker.new(name, {"agent": String(spec.get("painter", "codex")), "model": String(spec.get("painter_model", "")),
 		"effort": String(spec.get("painter_effort", ""))}, false)
@@ -957,7 +973,7 @@ func _make_poses(step: String) -> void:
 	# ...each sheet looked at by the show's writer before it is cut ([member PoseMaker.looker])
 	m.looker = {"agent": String(spec.get("writer", "claude")), "model": String(spec.get("writer_model", "")),
 		"effort": String(spec.get("writer_effort", ""))}
-	m.front = episode.painted_of(model) if FileAccess.file_exists(episode.painted_of(model)) else episode.file_of(model)
+	m.front = front
 	m.cut = episode.file_of(model)
 	# ...carrying what it carries on every guide, its stand-in's legs as long as its looks have them
 	m.carries = episode.kit_of(k)
@@ -1057,6 +1073,10 @@ func _reused(step: String, kind: String, entry: Dictionary) -> String:
 		found = StickerLibrary.find(kind, name, String(entry.get("looks", "")))
 		if found.is_empty():
 			found = _earlier(kind, name, String(entry.get("looks", "")))
+	# ...a model, only one painted from the sheet its author painted of it now, where there is one ([constant SHEET_SIDE])
+	var sheet := episode.sheet_digest(int(step.get_slice(":", 2))) if kind == "model" else ""
+	if not found.is_empty() and kind == "model" and _sheet_beside(String(found.get("painted", ""))) != sheet:
+		found = {}
 	if found.is_empty():
 		return ""
 	episode.keep_version(step)
@@ -1065,8 +1085,17 @@ func _reused(step: String, kind: String, entry: Dictionary) -> String:
 	if not String(found.get("painted", "")).is_empty() and FileAccess.file_exists(String(found["painted"])):
 		DirAccess.make_dir_recursive_absolute(episode.painted_of(step).get_base_dir())
 		Files.copy(String(found["painted"]), episode.painted_of(step))
+		Files.remove(episode.painted_of(step) + SHEET_SIDE)
+		if not sheet.is_empty():
+			Files.write_text(episode.painted_of(step) + SHEET_SIDE, sheet)
 	print("ghost: table %s - %s kept from %s" % [step, name, String(found["by"])])
 	return String(found["by"])
+
+
+# The digest of the sheet beside model painting [param painted] ([constant SHEET_SIDE]), "" for none.
+static func _sheet_beside(painted: String) -> String:
+	var side := painted + SHEET_SIDE
+	return FileAccess.get_file_as_string(side).strip_edges() if not painted.is_empty() and FileAccess.file_exists(side) else ""
 
 
 ## The set, character or thing [param name] of [param kind] as this show's latest earlier night drew it: {file, painted, by}, {}
@@ -1406,7 +1435,12 @@ func _land_scene(step: String, handed: String) -> String:
 ## the art director's look restaged laid over it ([method PageLookTools.staged]).
 func _write_game() -> String:
 	var staging: Variant = episode.read_json("page_look") if episode.has("page_look") else null
-	return episode.write_json("game", PageLookTools.staged(_gathered(), staging if staging is Dictionary else {}))
+	var game := PageLookTools.staged(_gathered(), staging if staging is Dictionary else {})
+	# ...with how its cast acts it, where that is written ([Acting])
+	var acting: Variant = episode.read_json("acting") if episode.has("acting") else null
+	if acting is Dictionary:
+		game["acting"] = (acting as Dictionary).get("beats", [])
+	return episode.write_json("game", game)
 
 
 ## The session gathered as it was played ([method _write_game]), with no look's restaging.
@@ -1441,6 +1475,47 @@ func _make_page_look() -> void:
 	_tools["page_look"] = {"url": url, "set": toolset}
 	_submit_text("page_look", TablePrompts.page_look(String(spec.get("title", "")), String(spec.get("brief", "")), played,
 		episode.tall()), "best", {"tools_url": url})
+
+
+## How the cast acts the night ([Acting], rules/table/acting.yaml): the writer shown the script and each one's kit - its poses
+## ([method PoseMaker.kit_poses]), the faces and looks - writes beats on the words.
+func _make_acting() -> void:
+	_submit_text("acting", TablePrompts.acting(String(spec.get("title", "")), String(spec.get("brief", "")),
+		episode.read_text("script"), _acting_kits(), String(_sent_back.get("acting", ""))), "best")
+
+
+# Each character of the night's cast and the poses of its kit: `{name: [pose]}`.
+func _acting_kits() -> Dictionary:
+	var out := {}
+	for c: Variant in episode.game().get("cast", []):
+		var name := String((c as Dictionary).get("name", "")) if c is Dictionary else ""
+		if not name.is_empty():
+			out[name] = PoseMaker.kit_poses(name)
+	return out
+
+
+## The writer's beats, each found on the script's words and in its one's kit ([method Acting.resolved]), kept as the step's file
+## and laid in the night's book. What is wrong with any is sent back once; after that the beats that act are kept and the rest
+## said. "" or why not.
+func _land_acting(text: String) -> String:
+	var got: Variant = TextGen.extract_json(text)
+	if not (got is Dictionary) or not ((got as Dictionary).get("beats") is Array):
+		return "the reply held no object with its beats"
+	var beats: Array = (got as Dictionary)["beats"]
+	var found := Acting.resolved(beats, Acting.script_words(episode.read_text("script")), _acting_kits())
+	var wrong: PackedStringArray = found["errors"]
+	if not wrong.is_empty() and int(_tries.get("acting", 0)) <= RETRIES:
+		_sent_back["acting"] = "\n".join(wrong)
+		return "%d of its beats cannot be acted: %s" % [wrong.size(), "; ".join(wrong)]
+	for why: String in wrong:
+		push_warning("ghost: table acting - left out: %s" % why)
+	_sent_back.erase("acting")
+	var kept: Array = []
+	for i in beats.size():
+		if not Array(wrong).any(func(w: String) -> bool: return w.begins_with("beat %d:" % (i + 1))):
+			kept.append(beats[i])
+	var err := episode.write_json("acting", {"beats": kept})
+	return err if not err.is_empty() else _write_game()
 
 
 ## The pages the look restaged, kept as the step's file and laid over the night's book; a character they stand in a pose its bank
@@ -2786,6 +2861,8 @@ func _land(step: String, res: Dictionary) -> bool:
 				err = _land_check(step, String(res.get("text", "")))
 			"kit":
 				err = _land_kit(step, String(res.get("text", "")))
+			"acting":
+				err = _land_acting(String(res.get("text", "")))
 			"references":
 				err = _land_references(String(res.get("text", "")))
 			"say":
@@ -2854,10 +2931,19 @@ func _land(step: String, res: Dictionary) -> bool:
 	if err.is_empty():
 		_errors.erase(step)
 		return true
-	push_warning("ghost: table %s - %s" % [step, err])
+	# ...with what came back, so a reply refused can be read once the step is asked again (which writes over it)
+	push_warning("ghost: table %s - %s%s" % [step, err, _replied(res)])
 	if int(_tries.get(step, 0)) > RETRIES or not _resume_info(step).is_empty():
 		_errors[step] = err
 	return false
+
+
+# The start of what job result [param res] said, on one line, as a warning quotes it: "" for nothing said.
+static func _replied(res: Dictionary) -> String:
+	var said := " ".join(String(res.get("text", "")).strip_edges().split("\n", false))
+	if said.is_empty():
+		return ""
+	return " (it replied: \"%s\")" % (said if said.length() <= REPLY_QUOTED else said.left(REPLY_QUOTED) + "…")
 
 
 ## The height map, kept only if it lies under the painting ([method Tables.height_fit]) - or is flat

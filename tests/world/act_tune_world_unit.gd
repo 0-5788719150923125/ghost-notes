@@ -1,12 +1,12 @@
 extends "res://tests/unit_ok_case.gd"
 
 ## Test for an act's knobs reaching its sound: read from its words ([ActMarks], [ActTune]) into its `tune`, carried into every
-## window the host makes ([method ContactSounds.windows_of]), and told to its Refine (rules/agents/refine.yaml). It holds:
+## window the host makes ([method ContactSounds.windows_of]), and told to a sound's Refine (rules/agents/refine.yaml). It holds:
 ##
 ## - a knob piece in an act's words is its `tune`; a knob there is not is unknown, said why; the act's level (`-6 dB`) and a thing
 ##   whose name is also a layer's are read as before (the control);
 ## - every window of a long act carries its tune, and an act without one carries none (the control);
-## - an act's Refine is told every knob, with nothing missing from its rules.
+## - one of the show's sounds' Refine ([SoundClasses]) is told every knob, with nothing missing from its rules.
 ##
 ## Run: a unit of tests/world/world_units_check.gd (`-- --only=act_tune_world_unit`)
 
@@ -40,10 +40,11 @@ func _init() -> void:
 	_ok(ContactSounds.windows_of(sound, false).all(func(w: Dictionary) -> bool: return not (w["sound"] as Dictionary).has("tune")),
 		"an act without one carries none (the control)")
 
-	# its Refine is told every knob
+	# a sound's Refine is told every knob
 	Rules.missing.clear()
-	var said := WriterChat.system_of({"what": "the sound of act 1 (tap)", "act": true, "verb": "tap", "vocabulary": "",
+	var said := WriterChat.system_of({"what": "the sound \"tap glass\"", "sound": true, "calls": 3,
 		"knobs": ActTune.told(), "layers": ActTune.layers_told()}, true)
 	_ok(said.contains("slosh wash (0 to 2 x") and said.contains("every level (-40 to 12 dB") and said.contains("- hit:")
-		and Rules.missing.is_empty(), "an act's Refine is told every knob and layer, nothing missing (%s)" % str(Rules.missing))
+		and said.contains("(3 in this episode)") and Rules.missing.is_empty(),
+		"a sound's Refine is told every knob and layer, nothing missing (%s)" % str(Rules.missing))
 	quit(1 if _fails > 0 else 0)

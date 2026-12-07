@@ -17,7 +17,8 @@
 	"own_work": true,
 	"episode_own": [
 		"set.makes",
-		"things.moved"
+		"things.moved",
+		"hands.sounds"
 	],
 	"capabilities": [
 		"subprocess",
@@ -320,7 +321,33 @@
 			"part": "head",
 			"settings": {
 				"camera": "creator",
-				"around": "microphone"
+				"around": "microphone",
+				"sights": {
+					"camera": {
+						"of": "camera",
+						"blurb": "the camera looking back at you from inside its ring light"
+					},
+					"lens": {
+						"at": "lens",
+						"blurb": "the camera's lens"
+					},
+					"flip screen": {
+						"at": "screen_at",
+						"blurb": "the camera's flip screen, showing what it sees"
+					},
+					"ring light": {
+						"of": "ring_light",
+						"blurb": "the ring light round the camera"
+					},
+					"microphone": {
+						"of": "microphone",
+						"blurb": "the microphone and its fur windscreen"
+					},
+					"dressing": {
+						"of": "dressing",
+						"blurb": "what the episode dresses the room with, if anything"
+					}
+				}
 			}
 		},
 		{
@@ -503,12 +530,12 @@
 						"label": "The piece",
 						"kind": "held",
 						"asked": true,
-						"blurb": "the piece: a thing brought out from beside you, held up in view between you and the microphone, and put back",
+						"blurb": "the piece: a thing brought out from beside you, held up in view beside the microphone, and put back",
 						"material": "glass",
 						"show": [
-							-0.15,
-							1.08,
-							-0.42
+							-0.2,
+							-0.06,
+							0.08
 						],
 						"reach": 0.6,
 						"also": []

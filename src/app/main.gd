@@ -24,6 +24,7 @@ const READING_PANEL := "res://src/reading/reading_panel.gd"
 const NOTE_UPLOAD := "res://src/reading/note_upload.gd"
 const MASK_EDITOR := "res://src/masking/mask_editor.gd"
 const TABLE_EPISODE := "res://src/table/table_episode.gd"
+const NOTE_AGENTS := "res://src/agent/note_agents.gd"
 const CARTOON_TOOL := "res://src/cartoon/cartoon_tool.gd"
 const POSE_TOOL := "res://src/world/pose_tool.gd"
 const NOTE_SKETCHES := "res://src/format/sketches.gd"
@@ -87,6 +88,8 @@ var _render_audit: RenderAudit = null     # an export render audits what it reco
 func _ready() -> void:
 	#window-close runs _shutdown (see _notification): the WM close button must run our teardown
 	get_tree().set_auto_accept_quit(false)
+	#F11 from whichever window has the keyboard: an in-app window's keys never reach _unhandled_input
+	WindowKeys.watch(get_tree(), &"app_keys", _window_key)
 	var args := OS.get_cmdline_user_args()
 	if args.has("--apply-update"):
 		get_tree().quit(AppUpdate.run_helper(args))
@@ -259,6 +262,8 @@ func _ready() -> void:
 	_adopt_old_episodes()
 	#each note's format, moved once into its `format:` block
 	_adopt_old_media()
+	#...and the agents its cards chose, once into its `agents:` block
+	_adopt_old_agents()
 	#the demo note, made once on a machine (the phone shell returned above, so never on a phone)
 	_seed_demo_note()
 	if args.has("--mask-edit"):
@@ -358,6 +363,33 @@ func _adopt_old_media() -> void:
 		print("ghost: %d note(s) keep their format in a `format:` block now" % moved)
 
 
+## Writes the agents each note's cards chose (a table's writer and painter, a cartoon's, the pictures' painter ...) into its
+## `agents:` block ([method NoteAgents.adopted]). Never in a process that may not write the author's things; once per machine
+## (`[notes] agents_moved`; a note that would not write is tried again next launch). Remove once it has run.
+func _adopt_old_agents() -> void:
+	if Settings.is_read_only() or NoteStore.root != NoteStore.DEFAULT \
+			or bool(Settings.read(NoteStore.SECTION, "agents_moved", false)):
+		return
+	var moved := 0
+	var agents: GDScript = load(NOTE_AGENTS)
+	var key := String(agents.get("KEY"))
+	for row: Variant in NoteStore.list():
+		var path := String((row as Dictionary)["path"])
+		var blocks := NoteStore.blocks_of(path)
+		var now: Dictionary = agents.call("adopted", blocks)
+		# (a note whose cards chose only the defaults gets no block: what they kept goes as each card next writes its own)
+		if Defaults.same(now.get(key), blocks.get(key)):
+			continue
+		var err := FrontMatter.write_block(path, now)
+		if not err.is_empty():
+			push_warning("ghost: could not move the agents of %s into its `agents:` block - %s" % [path.get_file(), err])
+			return
+		moved += 1
+	Settings.write(NoteStore.SECTION, "agents_moved", true)
+	if moved > 0:
+		print("ghost: %d note(s) keep their agents in an `agents:` block now" % moved)
+
+
 ## Makes the demo note once ([method Showcase.make_demo_note]: the README's prism, its storyboard the
 ## note's own to edit): once per machine (`[notes] demo_made`), so a deleted demo stays deleted; never
 ## in a process that may not write the author's things, nor under a notes folder moved aside.
@@ -391,6 +423,9 @@ func open_note(path: String) -> void:
 	var ws := Components.workspace_of(Components.attached_of(blocks))
 	_note = path
 	Director.reset_show()
+	#who does each role is the note's own, never the last note's (named by path: the notes list compiles none of it)
+	var agents: GDScript = load(NOTE_AGENTS)
+	agents.call("take", blocks.get(String(agents.get("KEY"))))
 	Settings.write("films", "frequency", null)     # the films' frequency as made
 	match ws:
 		"reading", "table":
@@ -660,6 +695,7 @@ func _end_session(home := true) -> void:
 	Director.detach()
 	Spectrum.stop()
 	_clear_stage()
+	(load(NOTE_AGENTS) as GDScript).call("take", null)
 	if home:
 		_show_list()
 
@@ -1221,6 +1257,15 @@ func _say_for_a_moment(text: String) -> void:
 	_moment_tween = create_tween()
 	_moment_tween.tween_interval(1.4)
 	_moment_tween.tween_property(_moment, "modulate:a", 0.0, 0.4)
+
+
+## A key pressed in a window the app opened ([WindowKeys]): F11 is full screen there as in the app's own window. Whether it took
+## the key.
+func _window_key(_w: Window, ke: InputEventKey) -> bool:
+	if ke.keycode != KEY_F11:
+		return false
+	_toggle_fullscreen()
+	return true
 
 
 func _toggle_fullscreen() -> void:

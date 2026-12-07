@@ -11,7 +11,8 @@ class_name HandsPart
 ## measured direction or an axis of the listener, `x`, `y` or `z` - its strokes along `along`, swaying the thing `shakes` names as
 ## a tap sways it, `shake`: how fast it sways (Hz), how soon it settles (s) and how far a tap at 1 m/s turns it (radians)), `pair`
 ## (two things brought up in both hands, `holds` their roles, worked against each other), `held` (a piece brought from where it
-## lies to where its row `show`s it - the set's space, meters - and put back, [HeldPiece]) - each with its `material`
+## lies to where its row `show`s it - meters from the listener, its axes the eye's (x right, -z toward the camera), so it stays
+## beside the microphone whatever make plays it - and put back, [HeldPiece]) - each with its `material`
 ## (contact.py's), its ringing `body` where it rings, the other words a mark may call it by (`also`) and `both` where it is held
 ## in both hands. A body may say how much of a stroke fits on it (`fit`), how the brush comes at it (`brush_aside` from the hand's
 ## side, `brush_up`), how its rig rolls as it sways (`roll`, of its tip), that it sits in the ball's reach (`in_ball`: the brush's
@@ -61,7 +62,9 @@ const FIELDS := {
 	"marks": {"was": "marks", "label": "Acts' words", "type": "map", "default": {}, "note": true,
 		"blurb": "The words each act was refined to, `{its own number: words}`."},
 	"levels": {"was": "levels", "label": "Levels", "type": "map", "default": {}, "note": true,
-		"blurb": "How loud and how muffled each act's sound is heard, `{its own number or \"all\": {db, muffle}}` - set on the Sound card."},
+		"blurb": "How loud and how muffled each sound is heard, `{its class or \"all\": {db, muffle}}` - set on the Sound card."},
+	"sounds": {"label": "Sounds", "type": "map", "default": {}, "note": true,
+		"blurb": "The sound classes the episode keeps, `{class: {kept, v}}` (a version in the library), `{off: true}` for one taken off ([SoundClasses])."},
 }
 
 
@@ -212,6 +215,11 @@ func _take_document() -> void:
 	var block := {"marks": setting("marks"), "levels": setting("levels")}
 	var takes: Dictionary = setting("act_takes") if setting("act_takes") is Dictionary else {}
 	var marks := marks_of(block)
+	# (every act's windows made again where a class it calls changed: its words, its seed, taken off)
+	var classes := SoundClasses.resolve(setting("sounds") if setting("sounds") is Dictionary else {})
+	if classes != _classes:
+		_classes = classes
+		moved()
 	var mg := float(d.get("mic_gain", 0.0)) if (d.get("mic_gain") is float or d.get("mic_gain") is int) else 0.0
 	if not is_equal_approx(mg, _mic_gain):
 		_mic_gain = mg
@@ -323,6 +331,8 @@ var _act_i := PackedInt32Array()        # each act's own number, and whether it 
 var _act_open := PackedByteArray()
 var _keys: Array = []                   # each act's sound's windows' keys, as it is heard ([method HandsWork.heard_all])
 var _starts: Array = []                 # ...and where each window begins in the act (s)
+var _of: Array = []                     # ...and the class each window is heard in ([SoundClasses])
+var _classes := {}                      # the sound classes the episode keeps, as read ([method SoundClasses.resolve])
 var _specs := {}                        # every window handed to the sounds
 var _made_n := 0                        # how many motions have been taken: each numbered as it is ([member _made_id])
 var _made_id := {}                      # an act -> the number of the motion it has now
@@ -366,14 +376,13 @@ static func marks_of(block: Dictionary) -> Dictionary:
 	return out
 
 
-## How loud and how muffled a Format block [param block] has the acts' sounds heard: `{own number or "all": {db, muffle}}` - `db`
-## a level (0 as made), `muffle` 0 (as made) to 1 (through thick cloth, [method ContactSounds.muffled]); "all" every act's, under
-## its own.
+## How loud and how muffled a Format block [param block] has the sounds heard: `{class or "all": {db, muffle}}` - `db` a level (0
+## as made), `muffle` 0 (as made) to 1 (through thick cloth, [method ContactSounds.muffled]); "all" every class's, under its own.
 static func levels_of(block: Dictionary) -> Dictionary:
 	var out := {}
 	var m: Dictionary = block.get("levels", {}) if block.get("levels") is Dictionary else {}
 	for k: Variant in m:
-		if not (m[k] is Dictionary) or not (String(k).is_valid_int() or String(k) == "all"):
+		if not (m[k] is Dictionary) or String(k).strip_edges().is_empty() or String(k).is_valid_int():
 			continue
 		var d: Dictionary = m[k]
 		var db := clampf(float(d.get("db", 0.0)) if (d.get("db") is float or d.get("db") is int) else 0.0, MadeSounds.LEVEL_LEAST,
@@ -384,10 +393,11 @@ static func levels_of(block: Dictionary) -> Dictionary:
 	return out
 
 
-## What act [param act] is heard as, from [param levels] ([method levels_of]): `{gain, muffle}` - its own level over every act's
-## and its mark's (`-6 dB`, [ActMarks]), and its own muffle with every act's and its mark's.
-static func tone_of(levels: Dictionary, act: Dictionary) -> Dictionary:
-	var own: Dictionary = levels.get(str(int(act.get("own", act.get("seed", 0)))), {})
+## What act [param act]'s sound in class [param cls] is heard as, from [param levels] ([method levels_of]): `{gain, muffle}` - its
+## class's level over every class's and its mark's (`-6 dB`, [ActMarks]), and its class's muffle with every class's and its
+## mark's.
+static func tone_of(levels: Dictionary, act: Dictionary, cls := "") -> Dictionary:
+	var own: Dictionary = levels.get(cls, {}) if not cls.is_empty() else {}
 	var all: Dictionary = levels.get("all", {})
 	return {"gain": db_to_linear(float(own.get("db", 0.0)) + float(all.get("db", 0.0)) + float(act.get("db", 0.0))),
 		"muffle": clampf(float(own.get("muffle", 0.0)) + float(all.get("muffle", 0.0)) + float(act.get("muffle", 0.0)), 0.0, 1.0)}
@@ -425,6 +435,7 @@ func load_script(source: String, start := PackedStringArray(), near := -1) -> vo
 		_secs = PackedFloat64Array()
 		_keys = []
 		_starts = []
+		_of = []
 		_made_id = {}
 		_heard = {}
 		_heard_need = {}
@@ -462,6 +473,8 @@ func take_made() -> void:
 		_keys.resize(_acts.size())
 		_starts = []
 		_starts.resize(_acts.size())
+		_of = []
+		_of.resize(_acts.size())
 		_specs = {}
 		_horizon = {}
 		_made_id = {}
@@ -557,11 +570,13 @@ func place_sounds() -> void:
 			continue
 		var ks: PackedStringArray = _keys[i]
 		var st: PackedFloat32Array = _starts[i]
-		var tone := tone_of(_levels, _acts[i]) if i < _acts.size() else {"gain": 1.0, "muffle": 0.0}
+		var of: PackedStringArray = _of[i] if i < _of.size() and _of[i] != null else PackedStringArray()
 		for j in ks.size():
 			var w0 := _t0[i] + st[j]
 			if w0 > _t1[i] + ContactSounds.RELEASE:
-				break
+				continue
+			var tone := tone_of(_levels, _acts[i], of[j] if j < of.size() else "") if i < _acts.size() \
+				else {"gain": 1.0, "muffle": 0.0}
 			placed.append({"key": ks[j], "t0": w0, "end": _t1[i], "gain": float(tone["gain"]) * db_to_linear(_mic_gain),
 				"muffle": tone["muffle"]})
 	_sounds.place(placed)
@@ -656,19 +671,20 @@ func _clear_again() -> void:
 	var head := _eye_plan()
 	var kept_now := _clear.duplicate()
 	var of := _make_for
+	var classes := _classes.duplicate(true)
 	_clear_task = WorkerThreadPool.add_task(func() -> void:
 		var done := HandsWork.cleared(s, wanted, head)
 		box["done"] = done
-		box["heard"] = HandsWork.heard_all(s, needs.keys(), kept_now + done)
+		box["heard"] = HandsWork.heard_all(s, needs.keys(), kept_now + done, classes)
 		box["needs"] = needs
 		box["for"] = of)
 
 
-## What act [param i]'s sound windows are made from as it stands: its motion, and - where it holds a thing kept clear and is
-## placed - where it begins and the stretch whose push moves what it holds ([param of_act]: an act -> its stretch's `sig`, [method
-## HandsWork.stretches]). Its windows are made again only where this changes.
+## What act [param i]'s sound windows are made from as it stands: its motion and its classes, and - where it holds a thing kept
+## clear and is placed - where it begins and the stretch whose push moves what it holds ([param of_act]: an act -> its stretch's
+## `sig`, [method HandsWork.stretches]). Its windows are made again only where this changes.
 func _heard_sig(i: int, of_act: Dictionary) -> String:
-	var id := str(int(_made_id.get(i, 0)))
+	var id := "%d|%08x" % [int(_made_id.get(i, 0)), hash(_classes) & 0xffffffff]
 	if HandsWork.held_of(_made[i], format.world_set.get("geo", {})).is_empty() or _t0[i] == INF or not of_act.has(i):
 		return id
 	return "%s|%.4f|%s" % [id, _t0[i], String(of_act[i])]
@@ -688,6 +704,8 @@ func _take_heard(got: Dictionary) -> void:
 		var w: Dictionary = heard[i]
 		_keys[int(i)] = w["keys"]
 		_starts[int(i)] = w["starts"]
+		if int(i) < _of.size():
+			_of[int(i)] = w["classes"]
 		_heard[int(i)] = needs[i]
 		fresh.merge(w["specs"], true)
 	# (the sounds wanted are every act's windows as they stand: a window made again under another key is no longer wanted)
@@ -732,9 +750,10 @@ static func voiced(key: String, text: String, _doc: Dictionary = {}) -> String:
 
 
 ## The marks a reader may write in its passages in format [param key]: the hands' acts and where they end ([constant
-## ActMarks.EITHER]), and, where it performs a head ([HeadPart]), the head's phrases it calls ([constant HeadMarks.MARK]).
+## ActMarks.EITHER]), and, where it performs a head ([HeadPart]), the head's phrases it calls and where its eyes look ([constant
+## HeadMarks.EITHER]).
 static func reader_marks(key: String) -> String:
-	return "(?:%s)|(?:%s)" % [ActMarks.EITHER, HeadMarks.MARK] if _has_head(key) else ActMarks.EITHER
+	return "(?:%s)|(?:%s)" % [ActMarks.EITHER, HeadMarks.EITHER] if _has_head(key) else ActMarks.EITHER
 
 
 ## What format [param key]'s reader is told of its marks: its `rules` ([Rules]), with every word an act's mark may use ([method
@@ -746,10 +765,44 @@ static func reader_rules(key: String, told: Dictionary = {}) -> String:
 		return ""
 	var planned := String(told.get("work", "")).strip_edges()
 	var phrases := _phrases_told(String(told.get("show", ""))) if _has_head(key) else ""
-	var asked := asked_of(key, EpisodeOwn.read(String(told.get("episode", ""))), told.get("adds", []) as Array)
+	var own := EpisodeOwn.read(String(told.get("episode", "")))
+	var asked := asked_of(key, own, told.get("adds", []) as Array)
+	var sounds := sounds_told(own)
+	# (told only a writer at work on an episode: the rules told with none are every episode's fingerprint, [method
+	# TableEpisode.marks_rules], and a line more there would mark every episode's words stale)
+	var sights := sights_told(key, own) if _has_head(key) and not String(told.get("episode", "")).is_empty() else []
 	return Rules.say(rules, {"vocabulary": VerbLaws.vocabulary(present(key, asked)), "work": not planned.is_empty(),
 		"planned": planned,
-		"seconds": sound_seconds(key, told), "phrases": phrases, "has_phrases": not phrases.is_empty()})
+		"seconds": sound_seconds(key, told), "phrases": phrases, "has_phrases": not phrases.is_empty(), "sounds": sounds,
+		"has_sounds": not sounds.is_empty(), "sights": sights, "has_sights": not sights.is_empty()})
+
+
+## What format [param key]'s head can be told to look at ([method HeadMarks.look_of]: its head part's `sights`), as its reader is
+## told them: `{name, blurb}` each - a thing an episode asked for ([param own]'s set makes, [EpisodeOwn]) told as it was asked.
+static func sights_told(key: String, own: Dictionary) -> Array:
+	var rows: Dictionary = Format.part_settings(key, "head").get("sights", {})
+	var oth: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
+	var makes: Dictionary = oth.get("set.makes", {}) if oth.get("set.makes") is Dictionary else {}
+	var out: Array = []
+	for name: Variant in rows:
+		var row: Dictionary = rows[name]
+		var made: Dictionary = makes.get(String(row.get("of", "")), {}) if makes.get(String(row.get("of", ""))) is Dictionary \
+			else {}
+		var asked := String(made.get("asked", "")).strip_edges()
+		out.append({"name": String(name), "blurb": asked if not asked.is_empty() else String(row.get("blurb", ""))})
+	return out
+
+
+## The show's sounds an episode's own [param own] keeps ([EpisodeOwn], the hands' `sounds`, [SoundClasses]), as its reader is told
+## them: `{name, locked}` each, none taken off it.
+static func sounds_told(own: Dictionary) -> Array:
+	var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
+	var row: Dictionary = rows.get("hands.sounds", {}) if rows.get("hands.sounds") is Dictionary else {}
+	var out: Array = []
+	for k: Variant in row:
+		if not SoundClasses.is_off(row, String(k)):
+			out.append({"name": String(k), "locked": EpisodeOwn.locked(own, SoundClasses.LOCK + String(k))})
+	return out
 
 
 ## Format [param key]'s hands as its reader is told them: each thing on the set only once a make plays it (its row's `asked`)
@@ -831,6 +884,12 @@ static func reader_check(key: String, text: String, told: Dictionary = {}) -> St
 	if _has_head(key):
 		for n in HeadMarks.unknown(text, HeadBank.read(String(told.get("show", "")))):
 			odd.append(Rules.say(FAULTS + "no_phrase", {"name": n}))
+		# (looked for as named: any sight stands for every one of them, the eyes and how far being the set's)
+		var named := {}
+		for r: Variant in Format.part_settings(key, "head").get("sights", {}):
+			named[String(r)] = {"lo": Vector2.ZERO, "hi": Vector2.ZERO, "far": 1.0}
+		for n in HeadMarks.unseen(text, {"things": named}):
+			odd.append(Rules.say(FAULTS + "no_sight", {"name": n}))
 	if not odd.is_empty():
 		faults.append(Rules.say(FAULTS + "unknown", {"words": ", ".join(odd)}))
 	var stray: PackedStringArray = d.get("stray", PackedStringArray())
@@ -1031,7 +1090,8 @@ static func spec_of(key: String) -> Dictionary:
 	var world := Format.part_settings(key, "world")
 	return {"hands": of(key), "eye": FormatPart.as_vec3(world.get("eye", FormatPart.default_of("world", "eye"))),
 		"look": FormatPart.as_vec3(world.get("look", FormatPart.default_of("world", "look"))),
-			"things": Format.part_settings(key, "set").get("things", [])}
+			"things": Format.part_settings(key, "set").get("things", []),
+		"sights": Format.part_settings(key, "head").get("sights", {})}
 
 
 ## The set's geometry worked out from where its things really stand ([method SetPart.stand] stood them by their relations and
@@ -1109,7 +1169,8 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 			else AABB(Vector3(-0.04, 0.0, -0.04), Vector3(0.08, 0.1, 0.08))
 		if not geo.has("held"):
 			geo["held"] = {}
-		var held := {"box": hbox, "show": FormatPart.as_vec3(row.get("show", [0.0, 1.1, -0.45]))}
+		var held := {"box": hbox, "show": (geo["listener"] as Transform3D)
+			* FormatPart.as_vec3(row.get("show", [0.0, -0.05, 0.1]))}
 		held.merge(sound_of(rigs[role] as PropRig, kh, String(row.get("material", "plastic"))))
 		(geo["held"] as Dictionary)[k] = held
 	# the pair: its box and face as its make is fitted and placed, the top one lying on the other
@@ -1141,9 +1202,56 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 			if rigs.has(over):
 				(rigs[over] as PropRig).node.transform = rests[over]
 	geo["rests"] = rests
+	if spec.get("sights") is Dictionary and not (spec["sights"] as Dictionary).is_empty():
+		geo["sights"] = sights_of(rigs, geo, spec["sights"])
 	if geo.has("fur_r") and float(geo.get("fur_out", 0.0)) <= float(geo["fur_r"]):
 		geo["fur_out"] = float(geo["fur_r"]) + float(geo["fur_len"]) * FurStrands.REACH
 	return geo
+
+
+## What the head sees of the set from the chair, each of [param rows] (the head part's `sights`: a role's make, `{of}`, or a place
+## [param geo] measured, `{at}`) as [method HeadMarks.look_of] takes it: `{eyes, things: {name: {lo, hi, far}}}` - where the eyes
+## rest (the listener frame, [constant HeadPlan.HOME]) and each thing's leftmost and lowest way and its rightmost and highest
+## (degrees round from facing the camera, positive right, and up) and how far off it is (m), counting only what is ahead (within
+## [constant HeadPlan.LOOK_ROUND]: what is behind is never looked at). A thing with nothing ahead is left out. A make is seen by
+## its drawn parts' boxes, never its triangles (what a worker may read of a mesh).
+static func sights_of(rigs: Dictionary, geo: Dictionary, rows: Dictionary) -> Dictionary:
+	var lis: Transform3D = geo.get("listener", Transform3D())
+	var inv := lis.affine_inverse()
+	var eyes := HeadPlan.HOME + HeadPlan.EYES
+	var things := {}
+	for name: Variant in rows:
+		var row: Dictionary = rows[name] if rows[name] is Dictionary else {}
+		var pts := PackedVector3Array()
+		if row.has("at") and geo.get(String(row["at"])) is Vector3:
+			pts.append(geo[String(row["at"])] as Vector3)
+		elif rigs.get(String(row.get("of", ""))) is PropRig:
+			var rig: PropRig = rigs[String(row["of"])]
+			if rig.node != null:
+				for vi: Node in rig.node.find_children("*", "VisualInstance3D", true, false):
+					if not (vi as VisualInstance3D).visible:
+						continue
+					var xf := rig.node.transform * chain(vi, rig.node)
+					var b := (vi as VisualInstance3D).get_aabb()
+					for c in 8:
+						pts.append(xf * b.get_endpoint(c))
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		var far := 0.0
+		var n := 0
+		for pt in pts:
+			var q := inv * pt - eyes
+			var aside := rad_to_deg(atan2(q.x, -q.z))
+			if absf(aside) > HeadPlan.LOOK_ROUND:
+				continue
+			var up := rad_to_deg(atan2(q.y, Vector2(q.x, q.z).length()))
+			lo = Vector2(minf(lo.x, aside), minf(lo.y, up))
+			hi = Vector2(maxf(hi.x, aside), maxf(hi.y, up))
+			far += q.length()
+			n += 1
+		if n > 0:
+			things[String(name)] = {"lo": lo, "hi": hi, "far": far / float(n)}
+	return {"eyes": eyes, "things": things}
 
 
 ## A ball's measures ([param row]'s rig `rig`, its part `part`): its radius, middle, how long its fur is and how far out it

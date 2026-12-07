@@ -109,8 +109,9 @@ func _ready() -> void:
 	kept.say = _note
 	kept.things = _things
 	script_card.add_child(kept)
-	_cards = NoteCards.build(_panel, _attached,
+	_cards = NoteCards.build(_panel, Components.standing(_attached),
 		{"blocks": _blocks, "reshape": _reshape, "path": path, "brought": Components.brought_by(words),
+		"attached": Components.standing(_attached),
 		"folder": NoteUpload.folder_of(path) if not path.is_empty() else "", "video": _attached.has("format"),
 		"begin_stream": begin_stream, "end_stream": end_stream, "live": live, "song_of": NoteSong.of_title, "things": _things,
 		"intro_tip": "Seconds held before the song starts, the picture fading up through them and up a few seconds before it.",
@@ -225,8 +226,9 @@ func show_plan() -> Dictionary:
 ## The blocks this panel keeps in the note: one per card with settings, in the panel's order.
 func _doc_blocks() -> Array:
 	var out: Array = []
+	var shown := Components.standing(_attached)
 	for key: Variant in NoteCards.KEYS:
-		if _attached.has(key):
+		if shown.has(key):
 			out.append(String((Components.REGISTRY[key] as Dictionary)["block"]))
 	return out
 

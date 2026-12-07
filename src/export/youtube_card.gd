@@ -6,9 +6,10 @@ class_name YouTubeCard
 ## YouTube was its only target, so every note's settings stay where they are.
 ##
 ## The title, description and tags are shared: YouTube takes them as they are, TikTok as one caption with the tags as hashtags
-## ([method TikTok.caption]). Under them, a group per target shows while it is picked: YouTube's (the rest of this header) and
-## TikTok's (tiktok_rows.gd). A target that cannot take an upload yet (TikTok not signed in, a post's privacy not picked) is said
-## under the title and refused before the export renders ([method why_not_targets]). An old block names no targets: YouTube.
+## ([method TikTok.caption]). WHAT IS SET MOST IS HIGHEST, where the card opens, and what grows is last: under the title, a group
+## per target while it is picked - YouTube's (the rest of this header) and TikTok's (tiktok_rows.gd), each with its sign-in - then
+## the description and the tags. A target that cannot take an upload yet (TikTok not signed in, a post's privacy not picked) is
+## said under the title and refused before the export renders ([method why_not_targets]). An old block names no targets: YouTube.
 ##
 ## The title is a template ([method Macros.line]) of the macros in [constant Macros.ROWS], so one note makes many
 ## videos; the description takes them too, as prose ([method Macros.fill]). Its names are the Script card's: every panel
@@ -81,8 +82,7 @@ const TARGETS := {"youtube": "YouTube", "tiktok": "TikTok"}
 const DEFAULTS := {"upload": false, "targets": ["youtube"], "title": YouTube.TITLE_TEMPLATE, "privacy": YouTube.PRIVACY,
 	"category": YouTube.CATEGORY, "playlist": "", "playlist_title": "", "channel": "", "channel_name": "", "client": "",
 	"management_policy": "none", "write_tags": false, "description": "", "thumbnail": YouTube.THUMBNAIL,
-	"thumbnail_writer": "claude", "thumbnail_writer_model": "", "thumbnail_writer_effort": "",
-	"thumbnail_painter": "codex", "thumbnail_painter_model": "", "thumbnail_painter_effort": "", "thumbnail_match": true}
+	"thumbnail_match": true}
 ## The Script card's rows the title's macros are read from ([method name_from]): [constant Macros.ROWS]' keys of the same names.
 const NAMES := ["title", "episode", "author", "book"]
 ## The block's fields that are the note's own: whether it goes up, what it is called and says, and whether its episodes write
@@ -112,6 +112,8 @@ var _to_yt: Button
 var _to_tt: Button
 ## YouTube's rows, shown while it is a target; TikTok's are [member _tt].
 var _yt_box: VBoxContainer
+## The description and the tags, last: shown while there is either.
+var _words: VBoxContainer
 var _tt: TikTokRows
 ## Where [method _row] puts a row as the card is built.
 var _into: Container
@@ -143,8 +145,6 @@ var _tags: YouTubeTags
 ## What this card hands the note's Pipeline card: its tags and its thumbnail, under its own name ([method pipeline]).
 var _section: EpisodeSteps
 var _thumbnail: OptionButton
-var _thumb_writer: AgentPick
-var _thumb_painter: AgentPick
 var _thumb_match: CheckBox
 var _thumb_note: Label
 var _thumb_view: TextureRect
@@ -241,16 +241,6 @@ func _init() -> void:
 	_row("Title", _title)
 	_preview = _small("")
 	add_child(_preview)
-	_desc = TextField.new("Description", "No description yet - click to write one",
-		"The video's description, as it goes up. The playlist it joins is named and linked "
-		+ "under it, and what the note's cards add (an actor's likeness, said) between the two. "
-		+ "It takes the title's macros (%title%, %episode%, %date%...), filled as the title's are.")
-	_desc.visible = false
-	add_child(_desc)
-	extra = VBoxContainer.new()
-	extra.add_theme_constant_override("separation", 8)
-	add_child(extra)
-	_build_tags()
 	_yt_box = VBoxContainer.new()
 	_yt_box.add_theme_constant_override("separation", 8)
 	add_child(_yt_box)
@@ -383,6 +373,23 @@ func _init() -> void:
 	_tt.add_child(tsep)
 	_tt.move_child(tsep, 0)
 	add_child(_tt)
+	# ...and what it says last, under where it goes: the description and the tags, which grow ([member extra])
+	_words = VBoxContainer.new()
+	_words.add_theme_constant_override("separation", 8)
+	add_child(_words)
+	_words.add_child(HSeparator.new())
+	_words.add_child(Controls.label("Description and tags", 12))
+	_desc = TextField.new("Description", "No description yet - click to write one",
+		"The video's description, as it goes up. The playlist it joins is named and linked "
+		+ "under it, and what the note's cards add (an actor's likeness, said) between the two. "
+		+ "It takes the title's macros (%title%, %episode%, %date%...), filled as the title's are.")
+	_desc.visible = false
+	_words.add_child(_desc)
+	extra = VBoxContainer.new()
+	extra.add_theme_constant_override("separation", 8)
+	_words.add_child(extra)
+	extra.child_entered_tree.connect(func(_n: Node) -> void: _owe())
+	_build_tags()
 
 
 ## How often it looks while it works - an upload, a sign-in, a playlist loading, a thumbnail painted or refined (seconds). At
@@ -449,15 +456,10 @@ func _build_thumbnail() -> void:
 		_title_screen.forget()
 		refresh())
 	_row("Thumbnail", _thumbnail)
-	_thumb_writer = AgentPick.writer("Reads the episode and writes what its thumbnail shows - the subject, the "
-		+ "light, the colors, a few words on it or none - and which of the episode's own pictures the painter follows.")
-	_thumb_writer.changed.connect(refresh)
-	_into.add_child(_thumb_writer)
-	_thumb_painter = AgentPick.painter("Paints the thumbnail the writer describes, cut to YouTube's 16:9.")
-	_thumb_painter.changed.connect(refresh)
-	_into.add_child(_thumb_painter)
-	_thumb = YouTubeThumbnail.new(func() -> bool: return thumbnail() == "painted", _thumb_writer.choice,
-		_thumb_painter.choice, func() -> bool: return _thumb_match.button_pressed)
+	# (its writer reads the episode and writes what the thumbnail shows, its painter paints that: the note's, [NoteAgents])
+	_thumb = YouTubeThumbnail.new(func() -> bool: return thumbnail() == "painted",
+		func() -> Dictionary: return NoteAgents.pick("writer"), func() -> Dictionary: return NoteAgents.pick("painter"),
+		func() -> bool: return _thumb_match.button_pressed)
 	_title_screen = TitleScreen.new(_episode_folder, _title_moment)
 	add_child(_title_screen)
 	_thumb_note = _small("")
@@ -501,7 +503,7 @@ func _build_tags() -> void:
 	_tags = YouTubeTags.new(func() -> bool: return _write_tags.button_pressed)
 	_section = EpisodeSteps.new("Upload", episode_steps, self)
 	_tags_note = _small("")
-	add_child(_tags_note)
+	_words.add_child(_tags_note)
 
 
 ## A target's toggle on the Goes to row, told on and off at a glance ([method Card.toggle_look]).
@@ -576,16 +578,11 @@ func capture() -> Dictionary:
 
 ## The block whole, every field as the card shows it.
 func _block() -> Dictionary:
-	var w := _thumb_writer.choice()
-	var p := _thumb_painter.choice()
 	var out := {"upload": _upload.button_pressed, "targets": targets(), "title": _title.text, "privacy": _privacy_key(),
 		"category": _category_key(), "playlist": String(_list["id"]), "playlist_title": String(_list["title"]),
 		"management_policy": management_policy(),
 		"channel": String(_chan["id"]), "channel_name": _channel_name(), "client": _client_pick, "write_tags": writes_tags(),
-		"description": _desc.text, "thumbnail": thumbnail(),
-		"thumbnail_writer": w["agent"], "thumbnail_writer_model": w["model"], "thumbnail_writer_effort": w["effort"],
-		"thumbnail_painter": p["agent"], "thumbnail_painter_model": p["model"], "thumbnail_painter_effort": p["effort"],
-		"thumbnail_match": _thumb_match.button_pressed}
+		"description": _desc.text, "thumbnail": thumbnail(), "thumbnail_match": _thumb_match.button_pressed}
 	out.merge(_tt.capture(), true)
 	return out
 
@@ -659,8 +656,6 @@ func apply(named: Dictionary) -> void:
 	_select(_management, policy if YouTube.MANAGEMENT_POLICIES.has(policy) else "none")
 	var th := str(b["thumbnail"])
 	_select(_thumbnail, th if YouTube.THUMBNAILS.has(th) else YouTube.THUMBNAIL)
-	_thumb_writer.set_choice(str(b["thumbnail_writer"]), str(b["thumbnail_writer_model"]), str(b["thumbnail_writer_effort"]))
-	_thumb_painter.set_choice(str(b["thumbnail_painter"]), str(b["thumbnail_painter_model"]), str(b["thumbnail_painter_effort"]))
 	_thumb_match.set_pressed_no_signal(bool(b["thumbnail_match"]))
 	_thumb_seen = []
 	_chan = {"id": str(b["channel"]), "name": str(b["channel_name"])}
@@ -717,6 +712,7 @@ func writes_tags() -> bool:
 ## written are the note's.
 func describe() -> void:
 	_desc.visible = true
+	_words.visible = true
 	_write_tags.text = "Write the note's tags"
 
 
@@ -885,6 +881,7 @@ func thumbnail_of(take: String, folder: String) -> Dictionary:
 func refresh() -> void:
 	if _preview == null:
 		return
+	_words.visible = _desc.visible or extra.get_child_count() > 0
 	var v := values_now()
 	# only when it changes
 	var tip := _title_tip(v)
@@ -1119,8 +1116,6 @@ func _refresh_thumbnail() -> void:
 	_thumb_on.disabled = at >= n - 1
 	if _thumb_window != null and _thumb_window.visible:
 		_fill_thumb_window()
-	_thumb_writer.visible = th == "painted"
-	_thumb_painter.visible = th == "painted"
 	_thumb_match.visible = th == "painted"
 	var row := "⟳ on its Thumbnail row in the Pipeline"
 	var t := ""
@@ -1277,14 +1272,13 @@ func toggle_refine(button: BaseButton = null) -> void:
 	RefineDock.show_on(_thumb_refine, _refine)
 
 
-## Refine…: the thumbnail shown at full size, its Refine ([PropRefine]) docked into its window, its painter starting as the
-## card's.
+## Refine…: the thumbnail shown at full size, its Refine ([PropRefine]) docked into its window, repainted by the note's Painter.
 func open_refine() -> void:
 	var feed := _thumb_feed()
 	if feed == null or _thumb.versions(feed).is_empty() or not is_inside_tree():
 		return
 	if _refine == null or not is_instance_valid(_refine):
-		_refine = PropRefine.new("picture", _thumb_painter.choice())
+		_refine = PropRefine.new("picture")
 		add_child(_refine)
 		_refine.asked.connect(_refine_asked)
 		_refine.stopped.connect(func() -> void:

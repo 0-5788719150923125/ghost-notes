@@ -8,7 +8,9 @@ class_name ScreenPart
 ## each frame as the parts are posed ([method pose]: so it goes after the parts that sway it, the work's layers among them). Its
 ## meters show what the microphone receives at the recorder's input gain: the voice as the take measured it at the capsule (the
 ## document's `mic_voice`, [member VoiceFX.meter]: its direct voice alone) and the hands' sounds ([method HandsPart.peak_at]) -
-## two peaks added as they could meet at worst, so a peak is never missed.
+## two peaks added as they could meet at worst, so a peak is never missed. Silence reads as silence: the voice's meter at its
+## floor adds nothing, whatever the gain ([method VoiceFX.meter_at]), so what is shown is only what is heard - the hands' quiet
+## room tone among it.
 ##
 ## Test: tests/studio/studio_screen_check.gd (its pixels), studio_live_check (bound to the stage's world, drawing every frame).
 
@@ -111,7 +113,7 @@ var _lens_point := ""
 ## What its meters show at [param t] (each ear, dBFS): the take's voice at the capsule and the hands' sounds, together.
 func _levels(t: float) -> Vector2:
 	_read_document()
-	var heard := format.heard_peak(t).max(Vector2(LevelMeter.FLOOR, LevelMeter.FLOOR))
+	var heard := format.heard_peak(t)
 	if _voice.is_empty():
 		return heard
 	var gain := format.heard_gain()

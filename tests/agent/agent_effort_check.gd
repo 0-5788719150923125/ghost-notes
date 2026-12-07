@@ -14,7 +14,7 @@ extends "res://tests/probe_case.gd"
 ##   holds (hidden too) is asked for as chosen, and with no catalog nothing changes.
 ## - Amazon Nova: Nova 2's `reasoningConfig` when a level is chosen, nothing otherwise or for a model that
 ##   does not think; at "high" no output cap.
-## - The panel: an Effort picker beside each model picker, its choice in the show's knobs and the
+## - The Agents card: an Effort picker beside each model picker, its choice the note's role and the
 ##   producer's spec, reset when the agent changes, kept (marked) when a model does not offer it.
 
 const CODEX_FIXTURE := {"models": [
@@ -163,16 +163,16 @@ func _panel() -> bool:
 	#DocSource.set_field writes a synced document at once.
 	panel._doc._sync = false
 	panel._doc._fields = {}
-	ed._knobs["writer"] = "claude"
-	ed._show_knobs()
-	var row: AgentPick = ed._writer
+	NoteAgents.take(null)
+	var card := AgentsCard.for_note({"attached": ["table"], "blocks": {}})
+	var row := card.row("writer")
 	var pick: OptionButton = row.efforts
 	_ok(pick != null and pick.item_count == 6 and pick.get_item_text(0).begins_with("Default") and not pick.disabled,
 		"the writer row has an Effort picker with the agent's levels")
 	pick.select(4)
 	pick.item_selected.emit(4)
-	_ok(ed._knobs["writer_effort"] == "xhigh" and ed._spec()["writer_effort"] == "xhigh",
-		"a level chosen is the show's knob and the producer's")
+	_ok(NoteAgents.pick("writer")["effort"] == "xhigh" and ed._spec()["writer_effort"] == "xhigh",
+		"a level chosen is the note's Writer and the producer's")
 	row.model = "sonnet"
 	row.fill_efforts()
 	_ok(String(pick.get_item_metadata(pick.selected)) == "xhigh", "another model keeps the chosen level")
@@ -180,11 +180,14 @@ func _panel() -> bool:
 	var codex_at: int = TextGen.REGISTRY.keys().find("codex")
 	agents.select(codex_at)
 	agents.item_selected.emit(codex_at)
-	_ok(ed._knobs["writer_effort"] == "" and pick.get_item_text(0) == "Default (medium, low for designs)",
+	_ok(NoteAgents.pick("writer")["effort"] == "" and pick.get_item_text(0) == "Default (medium, low for designs)",
 		"another agent: back to its own default, with its own levels")
-	ed._painter.set_choice("bedrock", "", "")
-	_ok(ed._painter.efforts.disabled, "a painter with no effort setting grays the picker out")
+	var painter := card.row("painter")
+	painter.set_choice("bedrock", "", "")
+	_ok(painter.efforts.disabled, "a painter with no effort setting grays the picker out")
 	row.set_choice("codex", "m-small", "ultra")
 	_ok(pick.get_item_text(pick.selected) == "Ultra  (not offered)", "a level this model does not offer stays, marked")
+	card.free()
+	NoteAgents.take(null)
 	panel.free()
 	return true

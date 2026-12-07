@@ -4,8 +4,8 @@ class_name SoundDesign
 ## SoundDesign - one sound being made and refined: the draft patch a designer works on through its tools
 ## ([SoundTools]), in a conversation ([DesignChat], kept in the sound's folder with rules/sound/designer.yaml), and what a turn
 ## leaves: a patch that changed and can be made is a new version of the sound ([method SoundEffects.add_version]), made into
-## sound at once and played from then on. Generate is the conversation's first turn ([method generate]); Refine… is every turn
-## after ([method refine], [TextRefine]).
+## sound at once and played from then on. Generate asks for it in the app's quiet conversation ([method generate], [method
+## DesignChat.ask]); Refine… is a person's own conversation with the designer ([TextRefine]), which opens on their turns alone.
 ##
 ## The draft is the patch as JSON text, starting from the version used. A turn that leaves no valid patch keeps no version, and
 ## says why ([member error]).
@@ -31,7 +31,14 @@ func _init(sound_key: String, sound_words: String, note_title := "") -> void:
 		t.rendered = func(h: Dictionary) -> void:
 			heard = h
 			changed.emit()
-		return t)
+		return t, "sound_designer")
+	# what the app asked for, kept in the person's conversation before the app's had one of their own
+	chat.set_aside(func(t: Dictionary) -> bool: return String(t.get("you", "")) == _make())
+
+
+## What the app asks the designer for: the sound made from its words.
+func _make() -> String:
+	return Rules.say("sound/designer.make", {"words": words})
 
 
 ## What the designer is told it works on: the system prompt's names (rules/sound/designer.yaml).
@@ -53,16 +60,11 @@ func busy() -> bool:
 	return super() or _making
 
 
-## The sound made from its words by the designer [param pick] (`{agent, model, effort}`): the conversation's first turn, or a
-## turn asking for it again where versions exist. "" once begun, else why not.
+## The sound made from its words by the designer [param pick] (`{agent, model, effort}`), asked by the app in its quiet
+## conversation: its first turn, or a turn asking for it again where versions exist. "" once begun, else why not.
 func generate(pick: Dictionary) -> String:
-	return refine(Rules.say("sound/designer.make", {"words": words}), pick)
-
-
-## The author's [param message] to the designer [param pick]. "" once sent, else why not.
-func refine(message: String, pick: Dictionary) -> String:
 	error = ""
-	var why := chat.send(message, pick)
+	var why := ask(_make(), pick, "made from its words")
 	if not why.is_empty():
 		error = why
 		changed.emit()

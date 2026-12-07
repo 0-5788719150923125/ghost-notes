@@ -244,12 +244,12 @@ static func same(key: String) -> bool:
 	return bool(Registry.field(POSES, key, "same", false)) if POSES.has(key) else false
 
 
-## Every pose as the game master is told it: "key: what it is", one a line - the stand-in's poses ([member FigureBody.POSES]),
-## each painted into a character's bank the first time a page asks for it.
+## Every pose as the game master is told it: "key: what it is", one a line - the poses of a character's kit ([method
+## PoseMaker.kit_poses], data/figures/kit.json), every one painted once into each character's bank and none other.
 static func told() -> String:
 	var out := PackedStringArray()
-	for k: Variant in FigureBody.POSES:
-		var row: Dictionary = FigureBody.POSES[k]
+	for k: String in PoseMaker.kit_poses(""):
+		var row: Dictionary = FigureBody.POSES.get(k, {})
 		out.append("%s: %s - %s" % [k, String(row.get("label", k)), String(row.get("blurb", ""))])
 	return "\n".join(out)
 

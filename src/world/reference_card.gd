@@ -10,8 +10,9 @@ class_name ReferenceCard
 ## it opens its editor: the picture whole ([PictureWindow]) with its versions, Paint, Refine… ([PictureRefine]: the painter
 ## changes only what the author says), Delete and What was sent (the words and every picture its painter was given, [method
 ## Illustrations.sent_of]), and under them a button for each of its pictures, its name, the shorter names it is called by, its
-## words and what else it has ([ReferenceEditor]) - kept as its pictures and versions are stepped through. + Add reference… makes
-## one of a kind and opens its editor. Pictures are painted by the picture library ([Illustrations]: the note's painter and look),
+## words and what else it has ([ReferenceEditor]) - kept as its pictures and versions are stepped through. ITS BUTTONS ARE AT ITS
+## TOP, over the list, where the card opens: + Add reference… makes one of a kind and opens its editor. Pictures are painted by
+## the picture library ([Illustrations]: the note's look, and its painter, or an episode's maker's, [method EpisodeFeed.painter]),
 ## a beat's panel drawing whoever and wherever it names as their sheets do ([method References.named_in]); the look's sample is
 ## the style alone, and a thing is painted by itself. Paint the missing paints every picture with none yet and none being painted.
 ## × takes an entry away; its pictures stay in the library. Delete, on a picture and in its window, deletes the version shown and
@@ -104,9 +105,7 @@ func _init() -> void:
 		return _preview, func() -> PictureWindow: return _preview)
 	add_child(_refiner)
 	_refiner.changed.connect(_moved)
-	_list = VBoxContainer.new()
-	_list.add_theme_constant_override("separation", 6)
-	add_child(_list)
+	# ...its buttons and the line under them first, over the list: the card opens at its top
 	var row := _flow(6)
 	var add := MenuButton.new()
 	add.text = "+ Add reference…"
@@ -136,6 +135,9 @@ func _init() -> void:
 	_hold(_about)
 	_about.visible = false
 	add_child(_about)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 6)
+	add_child(_list)
 	_write_due.one_shot = true
 	_write_due.wait_time = WRITE_SETTLE
 	_write_due.timeout.connect(_write_now)
@@ -907,11 +909,25 @@ func _paint_missing() -> void:
 
 # Picture [param p] painted: a character's turnaround over its stand-in, anything else from its words. "" or why not.
 func _start(p: Dictionary) -> String:
+	var job := _job(p)
 	if String(p.get("view", "")) == "turnaround":
 		var e := References.entry(_shown(), String(p.get("id", "")))
+		var f := _feed() if not _folder.is_empty() else null
 		set_process(true)
-		return TurnaroundPainter.paint(p, String(e.get("title", "")), String(e.get("text", "")))
-	return Illustrations.generate(p)
+		return TurnaroundPainter.paint(job, String(e.get("title", "")), String(e.get("text", "")),
+			f.writer() if f != null else {})
+	return Illustrations.generate(job)
+
+
+# Picture [param p] as it is sent to be painted: an episode's by its maker's painter, and a turnaround's build read by its
+# writer ([method EpisodeFeed.painter]); else by the picture library's own.
+func _job(p: Dictionary) -> Dictionary:
+	var f := _feed() if not _folder.is_empty() else null
+	var job := p.duplicate()
+	var who: Dictionary = f.painter() if f != null else {}
+	if not String(who.get("agent", "")).is_empty():
+		job["painter"] = who
+	return job
 
 
 # --- what it reads ---------------------------------------------------------------------------------------------------------

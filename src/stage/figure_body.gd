@@ -119,14 +119,26 @@ static func grounded(rest: Dictionary, turns: Dictionary) -> float:
 	return 0.0 if is_inf(posed) else at_rest - posed
 
 
-## Pose [param name]'s row as written, or with its gesture on the figure's right ([param side] "r"). An unknown pose is an
-## error, and standing.
+## Pose [param name]'s row as written, or with its gesture on the figure's right ([param side] "r"); a row `like` another takes
+## that one's turns, reaches and hands, its own written over them. An unknown pose is an error, and standing.
 static func row(name: String, side := "l") -> Dictionary:
 	if not POSES.has(name):
 		push_error("FigureBody: no pose '%s'" % name)
 		return {}
 	var r: Dictionary = POSES[name]
+	var like := String(r.get("like", ""))
+	if not like.is_empty() and like != name and POSES.has(like) and not (POSES[like] as Dictionary).has("like"):
+		var base: Dictionary = (POSES[like] as Dictionary).duplicate(true)
+		base.merge(r, true)
+		base.erase("like")
+		r = base
 	return flipped(r) if side == "r" else r
+
+
+## How much of a figure key pose [param pose] shows: `waist` (its head to its hips, close) where its row says, else "" (the whole
+## figure).
+static func frame_of(pose: String) -> String:
+	return String((POSES.get(pose_of(pose), {}) as Dictionary).get("frame", ""))
 
 
 ## Pose row [param r] mirrored onto the other side: every side swapped, every place and way across x, every turn about y and z

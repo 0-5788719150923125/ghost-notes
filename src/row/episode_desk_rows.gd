@@ -81,9 +81,7 @@ func design(kind: String) -> void:
 	var e := ThingLibrary.read(String(make.get("kept", "")))
 	var was := {"name": PropMakes.name_of(kind, make),
 		"line": String(e.get("line", "")) if not e.is_empty() else String((PropMakes.ROLES[kind] as Dictionary)["blurb"])}
-	var pick := AgentPick.last_for("refine_prop")
-	if String(pick.get("agent", "")).is_empty():
-		pick = {"agent": "claude"}
+	var pick := NoteAgents.pick("designer")
 	var show := "%s%s" % [(_title + ": ") if not _title.is_empty() else "", Registry.blurb(Format.REGISTRY, FORMAT_KEY)]
 	var got: Dictionary = await RoleDesign.design(_design_key(kind), kind, show, pick, [], was)
 	if not is_instance_valid(self):

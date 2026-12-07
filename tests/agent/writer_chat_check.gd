@@ -19,6 +19,11 @@ extends SceneTree
 ## - A turn ends whoever holds it: a turn whose job ended lands on the next frame with no owner polling (control: not before
 ##   that frame), and is polled no more; Stop ends a turn at once - one whose writer had already finished lands with its reply,
 ##   one still waiting lands stopped.
+## - A person's conversation holds only what they said: one from before, carrying a turn the app sent (`shown`), reads with that
+##   turn moved into its aside (its `noted` the words a person read) and its session let go, the person's turns kept (control: a
+##   conversation of the person's alone keeps its session); the aside works on the same text by the same rules, its own folder,
+##   and its words are the app's in a replay; neither sends while the other is at work on the text (control: each sends past
+##   the same check once the other is idle - refused here only for the installed writer, never for the other being busy).
 ## - Sessions: Claude starts one under its id and resumes it by id (control: a stateless run keeps none); Codex resumes with
 ##   `exec resume` and is told only the new message (control: a fresh run is ephemeral and told its rules first); Grok starts
 ##   one under its id and resumes it.
@@ -40,7 +45,7 @@ func _ok(cond: bool, what: String) -> void:
 
 func _run() -> void:
 	Files.remove_tree(ROOT)
-	for check: Variant in [_tools, _told, _landing, _alone, _sessions]:
+	for check: Variant in [_tools, _told, _landing, _apart, _alone, _sessions]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	Files.remove_tree(ROOT)
@@ -176,6 +181,61 @@ func _landing() -> bool:
 	var r := WriterChat.replay([{"you": "Shorter.", "reply": "Cut a line.", "events": [{"tool": "edit"}], "error": ""}])
 	_ok(r.contains("THE AUTHOR: Shorter.") and r.contains("1 change to the text") and r.contains("Cut a line."),
 		"the conversation so far, for a new session (%s)" % r)
+	return true
+
+
+func _apart() -> bool:
+	var dir := ROOT.path_join("apart")
+	var you := {"you": "Make it red.", "agent": "claude", "model": "", "effort": "", "at": 1, "events": [], "reply": "Done.",
+		"usage": {}, "error": "", "running": false}
+	var app := {"you": "Look at it in the studio and fix it.", "shown": "Look at it where it stands.", "agent": "claude",
+		"model": "", "effort": "", "at": 0, "events": [], "reply": "Moved a leg.", "usage": {}, "error": "", "running": false}
+	DirAccess.make_dir_recursive_absolute(dir)
+	Files.write_text(dir.path_join(WriterChat.FILE), JSON.stringify({"version": WriterChat.VERSION, "pick": {},
+		"session": {"agent": "claude", "id": "both-heard"}, "seen": "", "turns": [app, you]}))
+	WriterChat._live.clear()
+	var chat := WriterChat.at(dir)
+	var aside := chat.aside()
+	_ok(chat.turns.size() == 1 and String((chat.turns[0] as Dictionary)["you"]) == "Make it red." and chat.session.is_empty(),
+		"a conversation from before reads as the person's alone, its session let go (%s, %s)" % [chat.turns, chat.session])
+	_ok(aside.app and aside.dir == dir.path_join(WriterChat.ASIDE) and aside.turns.size() == 1
+		and String((aside.turns[0] as Dictionary).get("noted", "")) == "Look at it where it stands."
+		and not (aside.turns[0] as Dictionary).has("shown"), "the app's turn is in the aside, noted as a person read it (%s)"
+			% str(aside.turns))
+	WriterChat._live.clear()
+	var again := WriterChat.at(dir)
+	_ok(again.turns.size() == 1 and again.aside().turns.size() == 1, "kept apart in their files")
+	var own := ROOT.path_join("own")
+	DirAccess.make_dir_recursive_absolute(own)
+	Files.write_text(own.path_join(WriterChat.FILE), JSON.stringify({"version": WriterChat.VERSION, "pick": {},
+		"session": {"agent": "claude", "id": "mine"}, "seen": "", "turns": [you]}))
+	_ok(WriterChat.at(own).session.get("id") == "mine" and WriterChat.at(own).turns.size() == 1,
+		"control: a conversation of the person's alone keeps its session")
+	var held := Held.new()
+	held.text = "The cat sat."
+	again.read_text = held.read
+	again.rules = "sound/designer"
+	again.role = "sound_designer"
+	var side := again.aside()
+	_ok(String(side.read_text.call()) == "The cat sat." and side.rules == "sound/designer" and side.role == "sound_designer",
+		"the aside works on the same text, by the same rules and role")
+	_ok(WriterChat.replay([app], true).contains("THE APP: ") and not WriterChat.replay([you]).contains("THE APP"),
+		"an aside's words are the app's in a replay (control: a person's are the author's)")
+	again.rules = "agents/refine"
+	again.role = "refiner"
+	side = again.aside()
+	var pick := {"agent": "claude", "model": "", "effort": ""}
+	side._job = "gate-aside"
+	_ok(again.send("Shorter.", pick) == "the writer is at work on it already", "the person waits while the app's turn works")
+	side._job = ""
+	again._job = "gate-person"
+	_ok(side.send("Check it.", pick) == "the writer is at work on it already", "the app waits while the person's turn works")
+	again._job = ""
+	_ok(again.send("Shorter.", pick) != "the writer is at work on it already"
+		and side.send("Check it.", pick) != "the writer is at work on it already",
+		"control: each sends past that check once the other is idle")
+	again.stop()
+	side.stop()
 	return true
 
 

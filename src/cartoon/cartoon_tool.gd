@@ -54,9 +54,12 @@ func _ready() -> void:
 		return
 	var block: Dictionary = NoteStore.blocks_of(note).get(CartoonCard.KEY, {})
 	_producer = CartoonProducer.new(note, NoteUpload.folder_of(note), block)
+	# (one agent for the tool's every job: the writer's, and the rigger's)
 	if not writer.is_empty():
 		_producer.writer["agent"] = writer
+		_producer.rigger["agent"] = writer
 	_producer.writer["model"] = model
+	_producer.rigger["model"] = model
 	for a: Variant in asked:
 		var why := ""
 		match String(a[0]):
