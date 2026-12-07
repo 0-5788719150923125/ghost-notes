@@ -6,9 +6,15 @@
 The spec, never argv, is a RECIPE of the app's one sound schema (`Synth`: a sound `{play, ...}`, its play a row of
 `Synth.PLAYS`), of play `contact`: {"play": "contact", "secs", "tail", "seed", "lane_rate", "contacts", "hits", "out",
 "done"} - writes a stereo WAV at the set's rate at `out` and, when finished, `done`: {"ok", "wav", "seconds", "heard"} or
-{"ok": false, "error"}. A pure function of the spec and its set: the same lanes and seed are the same samples. Its set is
-data/sounds/hands.json (sound_sets.py), which the app reads too: its rate, the kinds of contact (`kinds`), what things are
-made of (`materials`, each a row of the numbers this reads, a tool's way with fur its `on_fur`) and what rings (`bodies`).
+{"ok": false, "error"}, and beside the WAV `NAME.heard.json`, what it sounds like (`heard`). A pure function of the spec and
+its set: the same lanes and seed are the same samples. Its set is data/sounds/hands.json (sound_sets.py), which the app reads
+too: its rate, the kinds of contact (`kinds`), what things are made of (`materials`, each a row of the numbers this reads, a
+tool's way with fur its `on_fur`) and what rings (`bodies`).
+
+A LAYER is every contact of one kind, or every hit (`hit`), and each is TUNED by its knobs: the set's `tune` knobs every layer
+takes (its level, a low cut, a high cut, a tilt) and its kind's own (`kinds.K.knobs`, `hit.knobs`: the numbers its model is
+made from - a slosh's wash, lap and beads, a hit's thud and ring), each a row `{label, blurb, value, lo, hi, unit}`. The
+spec's `tune` sets any of them for one layer, `{layer: {knob: number}}`; one it does not say is its row's `value`.
 
 A CONTACT is one thing sliding on another for the whole act: {"kind", "on", "by", "lanes", "body"} - `kind` rub
 (fingertips), brush (bristles), scratch (nails), scrape (a rigid thing on another), cup (a hand closed round it) or
@@ -33,10 +39,13 @@ Journal 2014; Farnell, "Designing Sound", 2010):
 - A SCRAPE: the same grain, with coarse bumps read from a profile along the way it has slid (going back over a place
   sounds it again), and stick-slip where it is slow and pressed hard - slips at speed / SLIP_STEP, a creak - every bit of
   it ringing both bodies' modes, damped by the hands.
-- A SLOSH (a liquid moving in its vessel): bubbles, each a sine at its Minnaert pitch (3.26 m Hz over its radius) rising as it
-  forms and dying in a few milliseconds (van den Doel, "Physically Based Models for Liquid Sounds", ACM TAP 2005), born at a
-  rate and loudness the liquid's speed sets, many small and few big; a wash under them whose band opens as it moves faster;
-  the vessel's body ringing a little under both.
+- A SLOSH (a liquid moving in its vessel), as loud as it moves at the wall and as much as its surface throws: a wash as it
+  runs along the wall, a hollow ring in it that rises as it moves faster, a soft lap each time it surges up the wall, fine
+  beads, and, only where it is thrown hard, a big low bubble now and then - a bead or a glug a sine at its Minnaert pitch
+  (3.26 m Hz over its radius) dying in a few milliseconds (van den Doel, "Physically Based Models for Liquid Sounds", ACM TAP
+  2005) - the vessel ringing a little under it. Its knobs are written for a vessel `size_ref` wide: a narrower one is higher
+  (every frequency over its radius, `size_pitch`) and quieter (`size_level`), so a splash in a tumbler is a faint, high trace
+  and a full pail a deep wash.
 - A HIT: a contact pulse as long as the softer material makes it (a fingertip several milliseconds, a nail or wood on wood
   a fraction of one), its spectrum falling past one over that; the near-field pressure of the body stopping (a deep thud
   close to the capsule) and both bodies' modes.
@@ -53,7 +62,9 @@ A WINDOW of a long act is a spec of its own (`skip`, `fade`: render), and a spec
 the done file saying each one's result by where it was written (`made`).
 
 THE HEARD NUMBERS (`heard`): `frames` every FRAME seconds - loudness each ear (dBFS), the balance (left minus right, dB) and
-brightness (spectral centroid, Hz); `peak_db`; `seconds`.
+brightness (spectral centroid, Hz); `peak_db`; `seconds`; and `layers`, each layer as made before the act's squeeze and room
+- its loudness (dBFS over the act), its loudest FRAME, its brightness and the band most of it lies in (Hz, a tenth of its
+energy under and over).
 """
 
 from __future__ import annotations
@@ -121,10 +132,19 @@ RASP_STEP = 0.0001
 RASP_HZ = (900.0, 6500.0)
 # The heard numbers' frame (s).
 FRAME = 0.1
+# Where a layer's tilt turns (Hz), and the quietest a layer is said to be (dBFS: silent).
+TILT_HZ = 1000.0
+SILENT_DB = -120.0
 # A hit's parts, for a pulse of unit area: the near-field thud of the body stopping, a hard edge's click, and its modes.
 THUD = 60.0
 CLICK = 26.0
 RING = 7.0
+# The longest a struck body is heard ringing (s).
+RING_LONGEST = 6.0
+# A body with a liquid in it ([modes_of], its `wet`): how much lower it rings full (its modes over the root of one more this
+# times the cube of how full it is) and how much more its wall loses.
+WET_DROP = 1.2
+WET_LOSS = 2.0
 # A strike on the microphone itself (`handling`): carried through its body into the capsule, a deep thump in both ears.
 HANDLING = 14.0
 # A contact's reference speed (m/s) and force (N): what its levels are written against.
@@ -143,6 +163,34 @@ SLIP_STEP = 0.00035
 MATERIALS = HANDS["materials"]
 # What a body rings as, the set's `bodies`: its modes from its shape, size and material.
 BODIES = HANDS["bodies"]
+# The knobs every layer takes, and each layer's own (a kind of contact's, or `hit`): what a spec's `tune` may set.
+TUNE = HANDS["tune"]["knobs"]
+LAYERS = KINDS + ("hit",)
+
+
+def knob_rows(layer: str) -> dict:
+    """Every knob `layer` takes: the set's `tune` knobs, then its own."""
+    own = HANDS["hit"] if layer == "hit" else HANDS["kinds"][layer]
+    return {**TUNE, **own.get("knobs", {})}
+
+
+def knobs_of(layer: str, tune: dict | None) -> dict:
+    """`layer`'s knobs as `tune` sets them: each its row's value where it says none."""
+    told = (tune or {}).get(layer, {})
+    return {k: float(told.get(k, r["value"])) for k, r in knob_rows(layer).items()}
+
+
+def tuned(x: np.ndarray, kn: dict) -> np.ndarray:
+    """A layer's sound through its `tune` knobs: its low cut and high cut, its tilt about TILT_HZ and its level."""
+    if kn["lowcut"] > TUNE["lowcut"]["value"] + 0.5:
+        x = dsp.butter(x, "highpass", kn["lowcut"], 2, RATE)
+    if kn["highcut"] < TUNE["highcut"]["value"] - 0.5:
+        x = dsp.butter(x, "lowpass", min(kn["highcut"], RATE * 0.45), 2, RATE)
+    if kn["tilt"] != 0.0:
+        hi = dsp.butter(x, "highpass", TILT_HZ, 1, RATE)
+        g = 10.0 ** (kn["tilt"] / 40.0)
+        x = (x - hi) / g + hi * g
+    return x * 10.0 ** (kn["level"] / 20.0)
 
 
 # --- the spec ---------------------------------------------------------------------------------------------------------
@@ -165,6 +213,9 @@ def check(spec: dict) -> str:
     lr = float(spec.get("lane_rate", 300.0))
     if not (LANE_RATES[0] <= lr <= LANE_RATES[1]):
         return "lane_rate %g is outside %g-%g" % (lr, *LANE_RATES)
+    why = _check_tune(spec.get("tune"))
+    if why:
+        return why
     contacts = spec.get("contacts", [])
     hits = spec.get("hits", [])
     if len(contacts) > CONTACTS_MOST:
@@ -204,6 +255,29 @@ def _check_body(b) -> str:
     size = b.get("size", [])
     if len(size) != 3 or min(float(s) for s in size) <= 0.0 or max(float(s) for s in size) > 2.0:
         return "a body's size is three lengths in meters"
+    if not 0.0 <= float(b.get("wet", 0.0)) <= 1.0:
+        return "a body's wet is the share of its inside a liquid fills, 0 to 1"
+    return ""
+
+
+def _check_tune(t) -> str:
+    """Why a spec's `tune` cannot be heard, "" where it can: every layer one there is, every knob one it takes, every number
+    within its row."""
+    if t is None:
+        return ""
+    if not isinstance(t, dict):
+        return "tune is {layer: {knob: number}}"
+    for layer, told in t.items():
+        if layer not in LAYERS:
+            return "tune: no layer %r (%s)" % (layer, ", ".join(LAYERS))
+        if not isinstance(told, dict):
+            return "tune: %s is {knob: number}" % layer
+        rows = knob_rows(layer)
+        for k, v in told.items():
+            if k not in rows:
+                return "tune: %s has no knob %r (%s)" % (layer, k, ", ".join(rows))
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not rows[k]["lo"] <= float(v) <= rows[k]["hi"]:
+                return "tune: %s %s is %r, outside %g-%g" % (layer, k, v, rows[k]["lo"], rows[k]["hi"])
     return ""
 
 
@@ -252,16 +326,20 @@ def modes_of(body: dict | None, rng: np.random.Generator, held: bool = True) -> 
             for mm in (1, 2, 3):
                 for nn in (1, 2):
                     f.append((c * ((mm / a) ** 2 + (nn / b) ** 2), k / (mm * nn) ** 0.7))
-    else:  # tube: ring modes of a thin cylinder of radius half its girth
+    else:  # tube: ring modes of a thin cylinder of radius half its girth, its wall its material's share of that
         r = max(sy, sz) * 0.5
-        wall = max(0.001, r * 0.06)
+        wall = max(0.001, r * float(m.get("wall", 0.06)))
         cl = np.sqrt(E / (12.0 * rho * (1.0 - 0.33 ** 2)))
         for nn in range(2, 7):
             f.append((wall / (r * r) * cl * nn * (nn * nn - 1) / np.sqrt(nn * nn + 1) / (2.0 * np.pi), 1.0 / (nn - 1)))
         L = sx
         for i, bl in enumerate([4.730, 7.853]):
             f.append((bl * bl / (2.0 * np.pi) * np.sqrt(E * (r * r / 2.0) / (rho * L ** 4)), 0.5 / (1 + i)))
-    f = [(hz * (1.0 + 0.03 * rng.standard_normal()), g) for hz, g in f if 40.0 < hz < RATE * 0.42]
+    # a liquid in it weighs its wall down and damps it: lower, and dying sooner, the fuller it is
+    wet = float(np.clip(body.get("wet", 0.0), 0.0, 1.0))
+    loss *= 1.0 + WET_LOSS * wet
+    f = [(hz * (1.0 + WET_DROP * wet ** 3) ** -0.5 * (1.0 + 0.03 * rng.standard_normal()), g) for hz, g in f]
+    f = [(hz, g) for hz, g in f if 40.0 < hz < RATE * 0.42]
     f.sort(key=lambda p: -p[1])
     f = f[:10]
     if not f:
@@ -332,8 +410,10 @@ def coarse_bumps(travel: np.ndarray, m: dict, rng: np.random.Generator) -> np.nd
     return 1.0 + 0.45 * np.interp(pos, np.arange(k), prof)
 
 
-def fur(lanes: dict, by: str, rng: np.random.Generator) -> np.ndarray:
-    """A tool on the fur windscreen: rumble, drag, swish, crackle and air, as the header says."""
+def fur(lanes: dict, by: str, rng: np.random.Generator, kn: dict | None = None) -> np.ndarray:
+    """A tool on the fur windscreen: rumble, drag, swish, crackle and air, as the header says, each as much as its knob of the
+    same name says (as made where none does)."""
+    kn = kn or {}
     tool = MATERIALS.get(by, {}).get("on_fur") or MATERIALS["skin"]["on_fur"]
     v, F = lanes["speed"], lanes["force"]
     n = v.size
@@ -359,14 +439,15 @@ def fur(lanes: dict, by: str, rng: np.random.Generator) -> np.ndarray:
     crackle = ((1.0 - bright) * lo_band + bright * hi_band) * (0.6 + 0.4 * vr ** 0.3) * 0.11
     # a brush's tips in the air: high, airy, with the square of the speed
     air = dsp.butter(dsp.noise(n, rng), "bandpass", (2500.0, 11000.0), 2, RATE) * np.minimum(vr * vr, 6.0) * 0.08
-    out = (tool["rumble"] * rumble * 1.4 + 0.5 * drag * tool["rumble"] + tool["swish"] * swish * 0.55
-           + crackle + tool["air"] * air * touching)
+    out = (tool["rumble"] * rumble * 1.4 * kn.get("rumble", 1.0) + 0.5 * drag * tool["rumble"] * kn.get("drag", 1.0)
+           + tool["swish"] * swish * 0.55 * kn.get("swish", 1.0) + crackle * kn.get("crackle", 1.0)
+           + tool["air"] * air * touching * kn.get("air", 1.0))
     # the fur itself takes the very top off: what reaches the capsule through it is soft
     return dsp.butter(out * touching, "lowpass", 10500.0, 2, RATE)
 
 
-def hard(lanes: dict, kind: str, on: str, by: str, rng: np.random.Generator) -> np.ndarray:
-    """A tool on a hard surface (rub, brush, scratch), before the body under it rings."""
+def hard(lanes: dict, kind: str, on: str, by: str, kn: dict, rng: np.random.Generator) -> np.ndarray:
+    """A tool on a hard surface (rub, brush, scratch), before the body under it rings, each part as much as its knob says."""
     m = MATERIALS[on]
     v, F = lanes["speed"], lanes["force"]
     n = v.size
@@ -374,41 +455,43 @@ def hard(lanes: dict, kind: str, on: str, by: str, rng: np.random.Generator) -> 
     vr = v / V0
     if kind == "rub":
         # a fingertip's pulp smooths the grain; its ridges pass every half millimeter, a low buzz under it
-        x = grain_noise(v, F, m, MATERIALS["skin"]["grain"], rng) * 0.6
+        x = grain_noise(v, F, m, MATERIALS["skin"]["grain"], rng) * 0.6 * kn["grain"]
         ridge_hz = v / MATERIALS["skin"]["grain"]
         ph = np.cumsum(ridge_hz) / RATE
         buzz = dsp.lowpass(dsp.noise(n, rng, "pink"), np.clip(ridge_hz * 4.0 + 300.0, 300.0, 6000.0), rate=RATE)
-        x += buzz * (0.55 + 0.45 * np.sin(2.0 * np.pi * ph)) * 0.35 * vr ** 0.8 * (F / F0) ** 0.5 * (1.2 - m["rough"])
+        x += buzz * (0.55 + 0.45 * np.sin(2.0 * np.pi * ph)) * 0.35 * vr ** 0.8 * (F / F0) ** 0.5 * (1.2 - m["rough"]) * kn["buzz"]
         # a smooth surface squeaks under a slow, firm fingertip
         if m["rough"] < 0.35:
             sq = np.clip((F - 0.8) / 1.5, 0.0, 1.0) * np.clip(1.0 - v / 0.08, 0.0, 1.0)
-            x += np.sin(2.0 * np.pi * np.cumsum(500.0 + 9000.0 * v) / RATE) * sq * 0.05
+            x += np.sin(2.0 * np.pi * np.cumsum(500.0 + 9000.0 * v) / RATE) * sq * 0.05 * kn["squeak"]
     elif kind == "brush":
         lam = 3200.0 * vr * np.sqrt(F / F0 + 0.05)
         imp = clicks(lam, rng, 2.8)
-        x = dsp.butter(imp, "bandpass", (5000.0, 15000.0), 2, RATE) * 0.07 * (0.5 + 0.5 * vr ** 0.4)
-        x += dsp.butter(dsp.noise(n, rng), "bandpass", (3000.0, 12000.0), 2, RATE) * np.minimum(vr * vr, 6.0) * 0.05
-        x += grain_noise(v, F, m, 0.0, rng) * 0.08
+        x = dsp.butter(imp, "bandpass", (5000.0, 15000.0), 2, RATE) * 0.07 * (0.5 + 0.5 * vr ** 0.4) * kn["bristles"]
+        x += dsp.butter(dsp.noise(n, rng), "bandpass", (3000.0, 12000.0), 2, RATE) * np.minimum(vr * vr, 6.0) * 0.05 * kn["air"]
+        x += grain_noise(v, F, m, 0.0, rng) * 0.08 * kn["grain"]
     else:  # scratch: a nail's hard edge reads every bit of the grain, and catches on it
-        x = grain_noise(v, F, m, 0.0, rng) * 0.8
+        x = grain_noise(v, F, m, 0.0, rng) * 0.8 * kn["grain"]
         lam = v / max(m["grain"] * 6.0, 1e-5) * 0.25
         imp = clicks(np.minimum(lam, 6000.0), rng)
-        x += dsp.butter(imp, "highpass", 2500.0, 2, RATE) * 0.05 * (F / F0) ** 0.5
+        x += dsp.butter(imp, "highpass", 2500.0, 2, RATE) * 0.05 * (F / F0) ** 0.5 * kn["catches"]
     return x * touching
 
 
-def scrape(lanes: dict, on: str, by: str, rng: np.random.Generator) -> np.ndarray:
-    """One rigid thing slid on another: grain, coarse bumps along the way slid, stick-slip where it is slow and pressed."""
+def scrape(lanes: dict, on: str, by: str, kn: dict, rng: np.random.Generator) -> np.ndarray:
+    """One rigid thing slid on another: grain, coarse bumps along the way slid, stick-slip where it is slow and pressed, each as
+    much as its knob says (`grain`, `rasp`, `creak`)."""
     m_on, m_by = MATERIALS[on], MATERIALS[by]
     v, F = lanes["speed"], lanes["force"]
     touching = np.clip(F / 0.05, 0.0, 1.0)
     travel = np.cumsum(v) / RATE
     rough = dict(m_on)
     rough["rough"] = 0.5 * (m_on["rough"] + m_by.get("rough", 0.0))
-    x = grain_noise(v, F, rough, 0.0, rng) * coarse_bumps(travel, m_on, rng)
+    x = grain_noise(v, F, rough, 0.0, rng) * coarse_bumps(travel, m_on, rng) * kn["grain"]
     # the rasp: fibers caught one by one, as many a second as are slid over (Conan et al.'s impact series)
     lam = v / RASP_STEP * 0.5 * touching
-    x += dsp.butter(clicks(np.minimum(lam, 8000.0), rng), "bandpass", RASP_HZ, 2, RATE) * 0.05 * (F / F0) ** 0.5 * rough["rough"]
+    x += dsp.butter(clicks(np.minimum(lam, 8000.0), rng), "bandpass", RASP_HZ, 2,
+        RATE) * 0.05 * (F / F0) ** 0.5 * rough["rough"] * kn["rasp"]
     # stick-slip: while slow and pressed it sticks (no sliding, so no grain heard) and slips each SLIP_STEP slid (a step
     # jittered as it goes) - a creak, each slip a quick release through the hand, low and woody, ringing the block
     catch = np.clip((F - SLIP_FORCE) / 2.0, 0.0, 1.0) * np.clip(1.0 - v / SLIP_SPEED, 0.0, 1.0) * touching
@@ -421,63 +504,109 @@ def scrape(lanes: dict, on: str, by: str, rng: np.random.Generator) -> np.ndarra
         kick = slip * catch * F * (0.8 + 0.4 * rng.random(v.size))
         groan = dsp.lowpass(kick, 650.0, q=3.0, rate=RATE) * 4.5
         snap = dsp.butter(kick, "bandpass", (1500.0, 5000.0), 2, RATE) * 0.6
-        x += groan + snap
+        x += (groan + snap) * kn["creak"]
     return x * touching
 
 
-# A slosh ([slosh]): the liquid's speed (m/s, its edge rising and falling) at which bubbles come at BUBBLES a second, the most a
-# second they come, a bubble's radius (m, drawn evenly in its log), how fast its pitch rises as it forms (van den Doel's xi),
-# how loud a bubble and the wash are, and the wash's band (Hz) as it opens.
+# A slosh ([slosh]; its knobs the set's `kinds.slosh.knobs`): the speed at the wall (m/s, past its knob `quiet`) it is written
+# against; how quickly its loudness follows it (Hz); how sharp the hollow is; the rise in a second that laps fully; the beads'
+# radius (m, drawn evenly in its log) and how fast a bead's pitch rises as it forms (van den Doel's xi); past what pace the glugs
+# come, how many a second at full, and their radius in the reference vessel (m); and how much of the vessel's width is its inside.
 SLOSH_REF = 0.006
-BUBBLES = 28.0
-BUBBLES_MOST = 60.0
-BUBBLE_R = (0.0012, 0.0045)
-BUBBLE_RISE = 0.1
-BUBBLE_LEVEL = 0.5
-WASH_LEVEL = 0.12
-WASH_HZ = (220.0, 900.0, 4200.0)
+SLOSH_FOLLOW = 25.0
+HOLLOW_Q = 4.0
+LAP_RISE = 20.0
+BEAD_R = (0.0006, 0.002)
+BEAD_RISE = 0.1
+GLUG_FROM = 1.8
+GLUG_RATE = 2.0
+GLUG_R = (0.003, 0.007)
+INSIDE = 0.9
 
 
-def slosh(lanes: dict, rng: np.random.Generator) -> np.ndarray:
-    """A liquid moving in its vessel, mono: bubbles at their own pitch, rising as they form, born as fast and as loud as it
-    moves (its speed lane against SLOSH_REF, more where there is more of it: its force lane), over a wash."""
-    v = np.clip(lanes["speed"] / SLOSH_REF, 0.0, 3.0)
-    amount = np.sqrt(np.clip(lanes["force"], 0.0, 4.0))
-    n = v.size
-    out = np.zeros(n)
-    births = np.nonzero(rng.random(n) < np.clip(np.minimum(BUBBLES * v ** 1.5 * amount, BUBBLES_MOST) / RATE, 0.0, 0.05))[0]
-    lo, hi = np.log(BUBBLE_R[0]), np.log(BUBBLE_R[1])
-    for b in births:
+def vessel_radius(body: dict | None, kn: dict) -> float:
+    """The inside radius of a slosh's vessel (m): half the narrower of its body's girths (its size [height, width, depth]),
+    the reference vessel's where it has no body."""
+    if not body:
+        return kn["size_ref"]
+    size = [float(v) for v in body["size"]]
+    return max(INSIDE * 0.5 * min(size[1], size[2]), 0.005)
+
+
+def _bubbles(out: np.ndarray, rate_: np.ndarray, radii: tuple, level: float, rise: float, rng: np.random.Generator) -> None:
+    """Bubbles laid into `out` at a rate a sample each (a second): each a sine at its Minnaert pitch, rising as it forms by
+    `rise`, dying in a few milliseconds, a bigger one a little louder."""
+    if level <= 0.0:
+        return
+    n = out.size
+    lo, hi = np.log(radii[0]), np.log(radii[1])
+    for b in np.nonzero(rng.random(n) < np.clip(rate_ / RATE, 0.0, 0.05))[0]:
         r = float(np.exp(rng.uniform(lo, hi)))
         f0 = 3.26 / r
+        if f0 > RATE * 0.45:
+            continue
         d = 0.13 * f0 + 0.0072 * f0 ** 1.5
         k = min(int(6.0 / d * RATE), n - b)
         if k < 8:
             continue
         t = np.arange(k) / RATE
-        phase = 2.0 * np.pi * f0 * (t + BUBBLE_RISE * d * t * t * 0.5)
-        a = BUBBLE_LEVEL * (r / BUBBLE_R[1]) ** 0.5 * min(float(v[b]), 2.0) * rng.uniform(0.4, 1.0)
-        out[b:b + k] += a * np.sin(phase) * np.exp(-d * t)
-    # the wash: noise in a band that opens as it moves faster, as loud as it moves
-    top = WASH_HZ[1] + (WASH_HZ[2] - WASH_HZ[1]) * np.clip(v / 2.0, 0.0, 1.0)
-    out += band(rng.standard_normal(n), np.full(n, WASH_HZ[0]), top) * WASH_LEVEL * np.clip(v, 0.0, 2.0) * amount
+        ph = 2.0 * np.pi * f0 * (t + rise * d * t * t * 0.5)
+        out[b:b + k] += level * (r / radii[1]) ** 0.5 * rng.uniform(0.4, 1.0) * np.sin(ph) * np.exp(-d * t)
+
+
+def slosh(lanes: dict, body: dict | None, kn: dict, rng: np.random.Generator) -> np.ndarray:
+    """A liquid moving in its vessel, mono, as loud as it moves at the wall (its speed lane past the knob `quiet`, against
+    SLOSH_REF) and as much of it as is thrown (its force lane): a wash as it runs along the wall, a hollow ring in it that rises
+    as it moves faster, a soft lap each time it surges up the wall, fine beads, and, only where it is thrown hard, now and then a
+    big low bubble - every frequency and the loudness as wide as its vessel is ([vessel_radius]), the vessel ringing under it."""
+    r = vessel_radius(body, kn)
+    up = (kn["size_ref"] / r) ** kn["size_pitch"]
+    loud = (r / kn["size_ref"]) ** kn["size_level"]
+    def hz(f):
+        return np.clip(np.asarray(f, dtype=float) * up, 20.0, RATE * 0.45)
+    v = np.clip((lanes["speed"] - kn["quiet"]) / SLOSH_REF, 0.0, 3.0)
+    amount = np.sqrt(np.clip(lanes["force"], 0.0, 4.0))
+    n = v.size
+    env = np.maximum(dsp.butter(v * amount, "lowpass", SLOSH_FOLLOW, 2, RATE), 0.0)
+    pace = np.clip(dsp.butter(v, "lowpass", SLOSH_FOLLOW, 2, RATE) / 3.0, 0.0, 1.0)
+    noise = rng.standard_normal(n)
+    # the wash: the liquid running along the wall, its band opening as it moves faster
+    lo = np.full(n, float(hz(kn["wash_low"])))
+    top = np.maximum(hz(kn["wash_top"] + (kn["wash_open"] - kn["wash_top"]) * pace), lo * 1.5)
+    out = band(noise, lo, top) * env * kn["wash"]
+    # the hollow: the same water rung through the air over it, an octave up from slowest to fastest
+    h = hz(kn["hollow_hz"] * (1.0 + pace))
+    out += (dsp.lowpass(noise, h, q=HOLLOW_Q, rate=RATE) - dsp.lowpass(noise, h * 0.5, rate=RATE)) * env * kn["hollow"]
+    # the lap: each surge up the wall, soft
+    rise = np.clip(np.gradient(env) * RATE / LAP_RISE, 0.0, 2.0)
+    out += dsp.butter(rng.standard_normal(n), "lowpass", float(hz(kn["lap_hz"])), 2, RATE) * rise * kn["lap"]
+    # the beads: fine bubbles and droplets as it moves, tiny and high
+    _bubbles(out, kn["bead_rate"] * np.clip(env, 0.0, 2.0), BEAD_R, kn["beads"], BEAD_RISE, rng)
+    # the glugs: a big bubble now and then, only where it is thrown hard, no bigger than its vessel lets it be
+    _bubbles(out, GLUG_RATE * np.clip(v - GLUG_FROM, 0.0, None) * amount, (GLUG_R[0] / up, GLUG_R[1] / up), kn["glugs"], 0.0,
+             rng)
+    out *= loud
+    modes = modes_of(body, rng)
+    if modes[0].size and kn["ring"] > 0.0:
+        out = out + ring(out, modes) * kn["ring"]
     return out
 
 
-def cup(lanes: dict, rng: np.random.Generator) -> np.ndarray:
-    """A hand closed round the fur: mostly the press toward the capsule, a big soft drag, little crackle."""
-    l2 = dict(lanes)
-    out = fur(l2, "skin", rng)
+def cup(lanes: dict, kn: dict, rng: np.random.Generator) -> np.ndarray:
+    """A hand closed round the fur: mostly the press toward the capsule (its knob `press`), a big soft drag (`drag`), little
+    crackle."""
+    out = fur(lanes, "skin", rng)
     dF = np.gradient(lanes["force"]) * RATE
     whump = dsp.butter(dsp.butter(0.03 * dF, "lowpass", 110.0, 2, RATE), "highpass", 20.0, 2, RATE)
-    return out * 0.8 + whump
+    return out * 0.8 * kn["drag"] + whump * kn["press"]
 
 
-def hit_sound(h: dict, rng: np.random.Generator) -> tuple[np.ndarray, int]:
-    """One strike, mono, and the sample it begins at: the contact pulse, the near-field thud of the body stopping, and
-    what it rings."""
+def hit_sound(h: dict, rng: np.random.Generator, kn: dict | None = None) -> tuple[np.ndarray, int]:
+    """One strike, mono, and the sample it begins at: the contact pulse (shorter the harder its knob `hardness`), the near-field
+    thud of the body stopping (`thud`), a hard edge's click (`click`) and what it rings (`ring`, as long as `ring_time` says)."""
+    kn = kn or knobs_of("hit", None)
     on, by = MATERIALS[h["on"]], MATERIALS[h["by"]]
-    tau = float(np.sqrt(on["pulse"] ** 2 + by["pulse"] ** 2))
+    tau = float(np.sqrt(on["pulse"] ** 2 + by["pulse"] ** 2)) / kn["hardness"]
     speed = float(np.clip(h.get("speed", 0.2), 0.0, 4.0))
     amp = (speed / 0.3) ** 1.2   # Hertzian: a quicker strike gives a little more than its speed
     t0 = float(h["t"])
@@ -489,21 +618,24 @@ def hit_sound(h: dict, rng: np.random.Generator) -> tuple[np.ndarray, int]:
     pulse = np.where((tt >= 0.0) & (tt <= tau), np.sin(np.pi * np.clip(tt / tau, 0.0, 1.0)), 0.0)
     pulse *= np.pi / (2.0 * tau * RATE)
     modes = modes_of(h.get("body"), rng)
+    modes = (modes[0], modes[1] * kn["ring_time"], modes[2])
     ring_s = float(max(modes[1].max() if modes[1].size else 0.0, 0.0))
-    n = n_pulse + int((min(ring_s, 2.5) + 0.06) * RATE)
+    n = n_pulse + int((min(ring_s, RING_LONGEST) + 0.06) * RATE)
     x = np.zeros(n)
     x[:n_pulse] = pulse
     out = np.zeros(n)
-    # the body stopping, heard close: the pulse itself, its lowest lows taken off
-    out += dsp.butter(x, "highpass", 45.0, 2, RATE) * THUD
+    # the body stopping, heard close: the pulse itself, its lowest lows taken off (a body that mostly rings, its material's
+    # share of it)
+    out += dsp.butter(x, "highpass", 45.0, 2, RATE) * THUD * float(on.get("thud", 1.0)) * kn["thud"]
     # a hard edge clicks
     if tau < 0.0012:
-        out += dsp.butter(x, "highpass", 3000.0, 2, RATE) * CLICK
+        out += dsp.butter(x, "highpass", 3000.0, 2, RATE) * CLICK * kn["click"]
     if modes[0].size:
-        out += ring(x, modes, struck=True) * RING
+        out += ring(x, modes, struck=True) * RING * kn["ring"]
     # the striker rings too where it is a body of its own (one block knocked on another)
     if h.get("body2"):
-        out += ring(x, modes_of(h["body2"], rng), struck=True) * RING * 0.8
+        m2 = modes_of(h["body2"], rng)
+        out += ring(x, (m2[0], m2[1] * kn["ring_time"], m2[2]), struck=True) * RING * 0.8 * kn["ring"]
     if h["on"] == "fur":
         # a tap on the fur: a soft thump of air pushed at the capsule, and a few fibers
         thump = dsp.butter(x, "lowpass", 160.0, 2, RATE) * THUD * 2.5
@@ -594,11 +726,12 @@ def ears(mono: np.ndarray, x: np.ndarray, y: np.ndarray, z: np.ndarray) -> np.nd
 
 # --- the whole act ----------------------------------------------------------------------------------------------------
 
-def render(spec: dict) -> np.ndarray:
-    """The act's sound, [2, n] at RATE: every contact and hit made and placed, the microphone's color, the room, the
-    limiter. A WINDOW of a longer act says `skip` (the seconds its lanes and hits run before it: made, to settle the filters,
-    the compressor and the room, then dropped) and `fade` (its first and last seconds eased in and out at equal power, to be
-    laid over the windows beside it)."""
+def render(spec: dict, layers: dict | None = None) -> np.ndarray:
+    """The act's sound, [2, n] at RATE: every contact and hit made, tuned by its layer's knobs ([tuned], the spec's `tune`) and
+    placed, the microphone's color, the room, the limiter. Given `layers`, each layer's heard numbers are laid in it
+    ([layer_heard]). A WINDOW of a longer act says `skip` (the seconds its lanes and hits run before it: made, to settle the
+    filters, the compressor and the room, then dropped) and `fade` (its first and last seconds eased in and out at equal power, to
+    be laid over the windows beside it)."""
     secs = float(spec["secs"])
     tail = float(spec.get("tail", 0.6))
     skip = float(spec.get("skip", 0.0))
@@ -606,47 +739,59 @@ def render(spec: dict) -> np.ndarray:
     lr = float(spec.get("lane_rate", 300.0))
     seed = int(spec.get("seed", 0))
     mix = np.zeros((2, n))
+    tune = spec.get("tune")
+    parts = {}
     for i, c in enumerate(spec.get("contacts", [])):
         rng = np.random.default_rng([seed, 1, i])
         lanes = lanes_of(c, n, lr)
         kind, on, by = c["kind"], c["on"], c["by"]
+        kn = knobs_of(kind, tune)
         if kind == "slosh":
-            mono = slosh(lanes, rng)
-            modes = modes_of(c.get("body"), rng)
-            if modes[0].size:
-                mono = mono + ring(mono, modes) * 0.3
+            mono = slosh(lanes, c.get("body"), kn, rng)
         elif kind == "cup":
-            mono = cup(lanes, rng)
+            mono = cup(lanes, kn, rng)
         elif on == "fur":
-            mono = fur(lanes, by, rng)
+            mono = fur(lanes, by, rng, kn)
         elif kind == "scrape":
-            mono = scrape(lanes, on, by, rng)
+            mono = scrape(lanes, on, by, kn, rng)
             modes = modes_of(c.get("body"), rng)
             if modes[0].size:
-                mono = mono * 0.55 + ring(mono, modes) * 1.6
+                mono = mono * 0.55 + ring(mono, modes) * 1.6 * kn["ring"]
             other = c.get("body2")
             if other:
-                mono = mono + ring(mono, modes_of(other, rng)) * 1.2
+                mono = mono + ring(mono, modes_of(other, rng)) * 1.2 * kn["ring"]
         else:
-            mono = hard(lanes, kind, on, by, rng)
+            mono = hard(lanes, kind, on, by, kn, rng)
             modes = modes_of(c.get("body"), rng)
             if modes[0].size:
-                mono = mono + ring(mono, modes) * (0.9 if kind == "scratch" else 0.5)
-        mix += ears(mono, lanes["x"], lanes["y"], lanes["z"])
+                mono = mono + ring(mono, modes) * (0.9 if kind == "scratch" else 0.5) * kn["ring"]
+        st = ears(tuned(mono, kn), lanes["x"], lanes["y"], lanes["z"])
+        mix += st
+        if layers is not None:
+            parts[kind] = parts[kind] + st if kind in parts else st
+    kn_hit = knobs_of("hit", tune)
     for i, h in enumerate(spec.get("hits", [])):
         rng = np.random.default_rng([seed, 2, i])
-        mono, start = hit_sound(h, rng)
+        mono, start = hit_sound(h, rng, kn_hit)
         at = h.get("at", [0.0, 0.0, -0.1])
-        st = ears(mono, np.float64(at[0]), np.float64(at[1]), np.float64(at[2]))
+        st = ears(tuned(mono, kn_hit), np.float64(at[0]), np.float64(at[1]), np.float64(at[2]))
         a, b = max(start, 0), min(start + st.shape[1], n)
         if b > a:
             mix[:, a:b] += st[:, a - start:b - start]
+            if layers is not None:
+                if "hit" not in parts:
+                    parts["hit"] = np.zeros((2, n))
+                parts["hit"][:, a:b] += st[:, a - start:b - start]
         if h.get("handling"):
             th = handling(h)
             a, b = max(start, 0), min(start + th.size, n)
             if b > a:
                 mix[:, a:b] += th[a - start:b - start]
     mix *= GAIN
+    if layers is not None:
+        k0 = int(round(skip * RATE))
+        for name, x in parts.items():
+            layers[name] = layer_heard(x[:, k0:] * GAIN)
     mix = dsp.compress(mix, threshold_db=SQUEEZE_DB, ratio=SQUEEZE, window_s=0.015, rate=RATE) if n > 64 else mix
     mix = color(mix)
     mix = room(mix, np.random.default_rng([seed, 3]))
@@ -700,6 +845,27 @@ def soft_limit(x: np.ndarray) -> np.ndarray:
     return y
 
 
+def layer_heard(x: np.ndarray) -> dict:
+    """One layer as heard ([render]'s `layers`): its loudness over the act and in its loudest FRAME (dBFS, both ears' power),
+    its brightness (the centroid of its power, Hz) and the band most of it lies in (a tenth of its power under its first edge
+    and a tenth over its second, Hz). A layer silent all through (a hand off the fur for a whole window) is SILENT_DB, its
+    brightness and band 0."""
+    hop = int(FRAME * RATE)
+    p = np.mean(x * x, axis=0)
+    frames = [float(np.mean(p[s:s + hop])) for s in range(0, p.size - hop // 2, hop)] or [float(np.mean(p))]
+    spec = np.abs(np.fft.rfft(x.mean(axis=0))) ** 2
+    hz = np.fft.rfftfreq(x.shape[1], 1.0 / RATE)
+    total = float(spec.sum())
+    db = round(max(10.0 * np.log10(float(np.mean(p)) + 1e-30), SILENT_DB), 1)
+    loudest = round(max(10.0 * np.log10(max(frames) + 1e-30), SILENT_DB), 1)
+    if total <= 0.0 or not np.isfinite(total):
+        return {"db": db, "loudest_db": loudest, "brightness_hz": 0, "band_hz": [0, 0]}
+    cum = np.cumsum(spec) / total
+    edge = lambda share: round(float(hz[min(int(np.searchsorted(cum, share)), hz.size - 1)]))
+    return {"db": db, "loudest_db": loudest, "brightness_hz": round(float(np.sum(spec * hz) / total)),
+            "band_hz": [edge(0.1), edge(0.9)]}
+
+
 def heard(x: np.ndarray) -> dict:
     """What it sounds like as numbers (see the header)."""
     hop = int(FRAME * RATE)
@@ -742,9 +908,16 @@ def make_one(spec: dict) -> dict:
         why = check(spec)
         if why:
             raise ValueError(why)
-        x = render(spec)
+        layers = {}
+        x = render(spec, layers)
         write_wav(str(spec["out"]), x, int(spec.get("seed", 0)))
-        return {"ok": True, "wav": str(spec["out"]), "seconds": round(x.shape[1] / RATE, 3), "heard": heard(x)}
+        h = heard(x)
+        h["layers"] = layers
+        # what it sounds like, beside it: whoever tunes it hears it from there
+        side = Path(str(spec["out"])).with_suffix(".heard.json")
+        side.with_suffix(".part").write_text(json.dumps(h))
+        side.with_suffix(".part").replace(side)
+        return {"ok": True, "wav": str(spec["out"]), "seconds": round(x.shape[1] / RATE, 3), "heard": h}
     except Exception as exc:  # the app shows why
         traceback.print_exc()
         return {"ok": False, "error": str(exc)}

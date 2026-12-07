@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 1525 references inside a folder, 2590 down the stack, 0 up it.
+Between scripts today: 1527 references inside a folder, 2598 down the stack, 0 up it.
 
 ## The stack, top first
 
@@ -17,7 +17,7 @@ Between scripts today: 1525 references inside a folder, 2590 down the stack, 0 u
 | `masking/` | Masking | 14 | `timeline`, `voice`, `ui`, `note`, `platform`, `core` |
 | `likeness/` | Likeness | 15 | `world`, `reading`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `scene`, `platform`, `core` |
 | `dispatch/` | Dispatch desk | 9 | `table`, `world`, `reading`, `export`, `music`, `timeline`, `show`, `format`, `ui`, `note`, `stage`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
-| `row/` | Parts' rows | 14 | `table`, `world`, `cartoon`, `reading`, `music`, `show`, `format`, `ui`, `note`, `agent`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
+| `row/` | Parts' rows | 15 | `table`, `world`, `cartoon`, `reading`, `music`, `show`, `format`, `ui`, `note`, `agent`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
 | `table/` | The table's show | 33 | `world`, `cartoon`, `reading`, `export`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
 | `world/` | What a world is made of | 265 | `cartoon`, `reading`, `music`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
 | `cartoon/` | Cartoon | 7 | `reading`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `platform`, `core` |
@@ -38,7 +38,7 @@ Between scripts today: 1525 references inside a folder, 2590 down the stack, 0 u
 | `geometry/` | Generative form | 4 | `motion` |
 | `motion/` | Motion & simulation | 30 | `render`, `audio`, `platform`, `core` |
 | `render/` | Drawing | 20 | `platform`, `core` |
-| `audio/` | Audio & analysis | 16 | `platform`, `core` |
+| `audio/` | Audio & analysis | 18 | `platform`, `core` |
 | `platform/` | The machine | 17 | `core` |
 | `core/` | The core | 18 | nothing |
 
@@ -60,7 +60,7 @@ The machine under Ghost Notes: the one owner of its settings file, the earliest 
 
 From a song file to the typed per-frame `AudioFeatures` every scene consumes - live analyzer, offline bake, and the content descriptors that make sessions deterministic per song.
 
-[`audio_features`](../src/audio/audio_features.gd), [`bake`](../src/audio/bake.gd), [`bake_runner`](../src/audio/bake_runner.gd), [`block_voices`](../src/audio/block_voices.gd), [`echo`](../src/audio/echo.gd), [`harmonic_signature`](../src/audio/harmonic_signature.gd), [`heard_wave`](../src/audio/heard_wave.gd), [`mixer`](../src/audio/mixer.gd), [`song_bed`](../src/audio/song_bed.gd), [`sound_bed`](../src/audio/sound_bed.gd), [`sound_measure`](../src/audio/sound_measure.gd), [`sound_test`](../src/audio/sound_test.gd), [`spectrum`](../src/audio/spectrum.gd), [`still_clock`](../src/audio/still_clock.gd), [`synth_player`](../src/audio/synth_player.gd), [`synth_voices`](../src/audio/synth_voices.gd)
+[`act_tune`](../src/audio/act_tune.gd), [`audio_features`](../src/audio/audio_features.gd), [`bake`](../src/audio/bake.gd), [`bake_runner`](../src/audio/bake_runner.gd), [`block_voices`](../src/audio/block_voices.gd), [`echo`](../src/audio/echo.gd), [`harmonic_signature`](../src/audio/harmonic_signature.gd), [`heard_wave`](../src/audio/heard_wave.gd), [`mixer`](../src/audio/mixer.gd), [`song_bed`](../src/audio/song_bed.gd), [`sound_bed`](../src/audio/sound_bed.gd), [`sound_measure`](../src/audio/sound_measure.gd), [`sound_test`](../src/audio/sound_test.gd), [`spectrum`](../src/audio/spectrum.gd), [`still_clock`](../src/audio/still_clock.gd), [`synth_player`](../src/audio/synth_player.gd), [`synth_voices`](../src/audio/synth_voices.gd), [`voice_lift`](../src/audio/voice_lift.gd)
 
 ### `render/` - Drawing
 
@@ -184,7 +184,7 @@ A show at a table nobody writes: a show's brief, its episodes - each planned, de
 
 What a format's parts show on its cards, keyed by the format: its things to choose, design and place (the set's), its acts and their sounds (the hands'), its head's phrases, the Letter's own rows (its sketches, the letter as the voice says it), the desk's and the pop-up book's - and the agents that design for them (the pop-up book's paper engineer, its tools and the studio that photographs a spread for it). Above the table's show, whose episodes the desk's rows look at.
 
-[`animation_rows`](../src/row/animation_rows.gd), [`book_hand_rows`](../src/row/book_hand_rows.gd), [`episode_desk_rows`](../src/row/episode_desk_rows.gd), [`format_desk`](../src/row/format_desk.gd), [`head_design`](../src/row/head_design.gd), [`letter_rows`](../src/row/letter_rows.gd), [`popup_engineer`](../src/row/popup_engineer.gd), [`popup_rows`](../src/row/popup_rows.gd), [`popup_studio`](../src/row/popup_studio.gd), [`popup_tools`](../src/row/popup_tools.gd), [`popup_walk`](../src/row/popup_walk.gd), [`set_scene`](../src/row/set_scene.gd), [`world_props`](../src/row/world_props.gd), [`world_rows`](../src/row/world_rows.gd)
+[`act_sound_tools`](../src/row/act_sound_tools.gd), [`animation_rows`](../src/row/animation_rows.gd), [`book_hand_rows`](../src/row/book_hand_rows.gd), [`episode_desk_rows`](../src/row/episode_desk_rows.gd), [`format_desk`](../src/row/format_desk.gd), [`head_design`](../src/row/head_design.gd), [`letter_rows`](../src/row/letter_rows.gd), [`popup_engineer`](../src/row/popup_engineer.gd), [`popup_rows`](../src/row/popup_rows.gd), [`popup_studio`](../src/row/popup_studio.gd), [`popup_tools`](../src/row/popup_tools.gd), [`popup_walk`](../src/row/popup_walk.gd), [`set_scene`](../src/row/set_scene.gd), [`world_props`](../src/row/world_props.gd), [`world_rows`](../src/row/world_rows.gd)
 
 ### `dispatch/` - Dispatch desk
 
@@ -220,5 +220,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines | budget |
 | --- | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 111 | 39,959 | 40,000 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 167 | 64,018 | 65,000 |
+| the phone shell | `app/main`, `app/phone_shell` | 111 | 39,960 | 40,000 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 167 | 64,020 | 65,000 |

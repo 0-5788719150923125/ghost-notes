@@ -404,10 +404,11 @@ func _check_hands() -> void:
 		"an act's words as a Refine changed them make it, its own number kept (control: the others as written)")
 	Rules.missing.clear()
 	var sys := Rules.say("agents/refine.system", {"what": "the sound of act 1 (rub)", "title": "", "act": true, "verb": "rub",
-		"vocabulary": VerbLaws.vocabulary(HandsPart.of("studio")), "parts": [], "marks": [], "has_parts": false,
-			"has_marks": false, "tools": true})
-	_ok(Rules.missing.is_empty() and sys.contains("Its verb (rub) stays") and sys.contains("both hands"),
-		"its writer is told every word an act may use")
+		"vocabulary": VerbLaws.vocabulary(HandsPart.of("studio")), "knobs": ActTune.told(), "layers": ActTune.layers_told(),
+		"parts": [], "marks": [], "has_parts": false, "has_marks": false, "tools": true})
+	_ok(Rules.missing.is_empty() and sys.contains("Its verb (rub) stays") and sys.contains("both hands")
+		and sys.contains("slosh wash (") and sys.contains("Listen before you change"),
+		"its writer is told every word an act may use, its sound's knobs, and to listen")
 	var lengths := ActMarks.lengths(d)
 	_ok(lengths.has(0) and float(lengths[0]) > 1.0 and not lengths.has(99),
 		"an act that goes on is given a length a steady voice would take")

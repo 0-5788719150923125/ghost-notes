@@ -25,6 +25,10 @@ class_name WorldRows
 ## ([constant SetPlaces.FACET]) in the store the Format card's rows keep it in ([method _store]), laid as the set's `places` by
 ## name ([constant Things.MAPS]); an older note's places are handed to it once as it opens ([method _hand_places]).
 ##
+## EACH EPISODE'S LAST PLAN IS KEPT ([method _keep_plan]): its acts' windows' keys, by what it was planned from (the script, its
+## take, the acts' words and takes, the makes and places, the head's phrases, the host). An episode opened again takes them at
+## once ([method _take_kept_plan]), so what is made shows made before the set stands, and the plan made again replaces them.
+##
 ## What the acts are made on - where the microphone is, its windscreen, the camera - is the format's own set ([SetPart],
 ## [HandsPart]) as its makes and places are, stood on a worker for this card again whenever one changes. A thing the set slides
 ## aside from what it would stand through has its place follow it there ([method _take_slid]; a prop whose place `stays` is never
@@ -83,6 +87,8 @@ var _changed := true                    # the script or the take changed on the 
 var _acts: Array = []                   # its acts, with their takes
 var _folder := ""                       # the note's folder, where each act's Refine conversation is kept
 var _keys: Array = []                   # each act's sound's windows' keys ([method ContactSounds.make_all])
+var _plan_for := ""                     # what the plan being made is made from ([method _plan_inputs])
+var _kept_tried := ""                   # what a kept plan was last looked for by
 var _ask_after_plan := false            # a take asked for: its sound asked as soon as its motion is made
 var _show := ""                         # the show its things are designed for: the note's title and the format
 var _geo_for := "-"                     # the makes the set's geometry was stood with, as JSON
@@ -186,6 +192,7 @@ func _process(_delta: float) -> void:
 		_plan_task = -1
 		_keys = _plan_box.get("keys", [])
 		_maker.want(_plan_box.get("specs", {}))
+		_keep_plan()
 		_heard.changed.emit()
 	_maker.pump()
 	if _changed:
@@ -193,6 +200,7 @@ func _process(_delta: float) -> void:
 		_read_script()
 		_read_take()
 		_read_adds()
+		_take_kept_plan()
 	if not _geo.is_empty() and _plan_task < 0 and _planned_v != _plan_v and not _place_waits():
 		_plan()
 
@@ -204,6 +212,7 @@ func _process(_delta: float) -> void:
 func _plan() -> void:
 	_planned_v = _plan_v
 	_place_due = false
+	_plan_for = _plan_inputs()
 	var marks: Dictionary = (_held["marks"] as Dictionary).duplicate(true)
 	var takes: Dictionary = (_held["takes"] as Dictionary).duplicate(true)
 	_acts = HandsWork.acts_of(_marks_reader(), _script, marks, takes)["acts"]
@@ -365,6 +374,56 @@ func _hold() -> void:
 	if now["takes"] != _held.get("takes") or now["marks"] != _held.get("marks"):
 		_plan_v += 1
 	_held = now
+	_take_kept_plan()
+
+
+## What a plan of the episode up now is made from, as a word that changes where any of it does: its script and take, the acts'
+## words and takes, the makes and where things are placed, the head's phrases and feel, and the host that makes the sounds.
+func _plan_inputs() -> String:
+	var live := _panel != null and is_instance_valid(_panel)
+	return "%08x" % (hash(JSON.stringify([_script, _take, _held.get("marks", {}), _held.get("takes", {}), _held.get("makes", {}),
+		places_all(), _panel.head_bank() if live else [], _panel.head_feel() if live else {},
+		ContactSounds.key_of({})])) & 0xffffffff)
+
+
+## Where the episode up now's last plan is kept: beside the sounds, by its folder.
+func _plan_path() -> String:
+	return ContactSounds.root.path_join("plans").path_join("%08x.json" % (_watched.hash() & 0xffffffff))
+
+
+## The plan just made kept for the episode up now ([method _take_kept_plan]), where sounds may be kept.
+func _keep_plan() -> void:
+	if _watched.is_empty() or _watched == "-" or _plan_for.is_empty() or not ContactSounds.writable():
+		return
+	var keys: Array = []
+	for ks: Variant in _keys:
+		keys.append(Array(ks) if ks is PackedStringArray else [])
+	Files.write_json(_plan_path(), {"for": _plan_for, "keys": keys})
+
+
+## The episode up now's kept plan taken while nothing is planned yet, where it was made from what the episode is now: its acts
+## read and their windows' keys, so a sound already made shows made at once. The plan made on the set as it stands replaces it.
+func _take_kept_plan() -> void:
+	if not _keys.is_empty() or _watched.is_empty() or _watched == "-" or _script.is_empty() or _held.is_empty():
+		return
+	var now := _plan_inputs()
+	if now == _kept_tried:
+		return
+	_kept_tried = now
+	var kept: Variant = Files.held(_plan_path(), func(p: String) -> Variant:
+		return JSON.parse_string(FileAccess.get_file_as_string(p)) if FileAccess.file_exists(p) else null)
+	if not (kept is Dictionary) or String((kept as Dictionary).get("for", "")) != now:
+		return
+	var acts: Array = HandsWork.acts_of(_marks_reader(), _script, (_held["marks"] as Dictionary).duplicate(true),
+		(_held["takes"] as Dictionary).duplicate(true))["acts"]
+	var keys: Array = (kept as Dictionary).get("keys", [])
+	if keys.size() != acts.size():
+		return
+	_acts = acts
+	_keys = []
+	for ks: Variant in keys:
+		_keys.append(PackedStringArray(ks as Array) if ks is Array else PackedStringArray())
+	_heard.changed.emit()
 
 
 ## [param v] kept as the block's [param k] ([constant KEPT_ON]) on the generic rows where it changes, which hand it the playing
@@ -731,9 +790,61 @@ func chat_for(i: int) -> WriterChat:
 		set_words(own, was.substr(0, at) + put + was.substr(at + gone))
 	chat.about = func() -> Dictionary:
 		return {"what": "the sound of act %d (%s)" % [i + 1, verb], "title": "", "act": true, "verb": verb,
-			"vocabulary": VerbLaws.vocabulary(HandsPart.of(_key)), "parts": [], "marks": [], "has_parts": false,
+			"vocabulary": VerbLaws.vocabulary(_things_here(String((_acts[i] as Dictionary).get("thing", "")))),
+			"knobs": ActTune.told(), "layers": ActTune.layers_told(), "parts": [], "marks": [], "has_parts": false,
 				"has_marks": false}
+	# (its sound heard as it stands, knobs and all, before and after each change)
+	chat.toolset = func(t: TextTools) -> Object:
+		var tools := ActSoundTools.new()
+		tools.text = t
+		tools.heard_now = func(windows: int) -> Dictionary: return act_heard(own, windows)
+		return tools
 	return chat
+
+
+## Act [param own]'s sound as it stands, for its Refine's listen ([ActSoundTools]): `{state}` - "planning" while the acts are
+## planned again from their words as they stand, "making" while its first [param windows] windows are made (asked for, where
+## nothing makes them yet), "made" once they are (`heard`: each one's heard numbers, [method ContactSounds.heard_of]; `windows`:
+## how long the act's sound is in all, s), "failed" (`why`), or "gone" where the episode has no such act.
+func act_heard(own: String, windows: int) -> Dictionary:
+	if _plan_task >= 0 or _planned_v != _plan_v or _changed or _geo.is_empty():
+		return {"state": "planning"}
+	var i := -1
+	for j in _acts.size():
+		if str(int((_acts[j] as Dictionary).get("own", (_acts[j] as Dictionary)["seed"]))) == own:
+			i = j
+	if i < 0:
+		return {"state": "gone"}
+	if String((_acts[i] as Dictionary).get("words", "")).strip_edges() != _words_of(own).strip_edges():
+		return {"state": "planning"}
+	var ks: PackedStringArray = _keys[i] if i < _keys.size() and _keys[i] != null else PackedStringArray()
+	if ks.is_empty():
+		return {"state": "planning"}
+	var heard: Array = []
+	var total := 0.0
+	for k in ks:
+		total += _maker.length_of(k) - (ContactSounds.OVERLAP if total > 0.0 else 0.0)
+	for k in ks.slice(0, windows):
+		match _maker.state_of(k):
+			"made":
+				heard.append(ContactSounds.heard_of(k))
+			"failed":
+				return {"state": "failed", "why": _maker.why(k)}
+			"missing":
+				_maker.ask(k)
+	if heard.size() < mini(windows, ks.size()):
+		return {"state": "making"}
+	return {"state": "made", "heard": heard, "windows": total}
+
+
+## The hands as an act's Refine is told them ([method HandsPart.present]): the things on this episode's set, each made of what its
+## make is as the set measures it, and [param thing] (the act's own) among them.
+func _things_here(thing: String) -> Dictionary:
+	var dir := _watched if _watched != "-" else ""
+	var asked := HandsPart.asked_of(_key, EpisodeOwn.read(dir), _plan_adds)
+	if not thing.is_empty() and not asked.has(thing):
+		asked[thing] = ""
+	return HandsPart.present(_key, asked, _geo.get("held", {}) as Dictionary)
 
 
 ## Act (by its own number [param own]) words as they stand: as a Refine changed them, else as the script has them.

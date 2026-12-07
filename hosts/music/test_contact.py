@@ -13,8 +13,13 @@ Held, each against a control that must differ:
   window in one process, saying each one's result; a window that runs too long before itself is refused;
 - near is louder: a tap on the camera across the room is quieter than one on the microphone's body;
 - a hit's softness: a fingertip's tap is darker than a nail's on the same body;
-- a slosh is heard as its liquid moves, its vessel ringing under it, more as it moves faster (control: a still liquid is near
-  silent);
+- glass rings when struck: a nail's tap on a glass tumbler is high and bright, most of it over 1.5 kHz (control: the same tap
+  on a plastic tumbler is darker), and a liquid in it lowers its ring;
+- a slosh is heard as its liquid moves, more as it moves faster (control: a liquid barely stirred, as a tap stirs it, is
+  silent), and it is as wide as its vessel: in a tumbler higher and much quieter than in a pail (the control);
+- a layer is tuned alone: a slosh's level knob turned down lowers the slosh and leaves the act's hits as they were (control:
+  the same act untuned), its tilt brightens it, and a tune naming no layer, no knob, or a number outside its row is refused,
+  saying why; each layer's heard numbers are written beside the WAV;
 - stick-slip: a slow, hard scrape has the creak's regular slips (its envelope periodic at speed / SLIP_STEP), a quick one
   does not;
 - nothing clips (the limiter's ceiling), the edges never click (the first and last samples near silence);
@@ -223,6 +228,10 @@ def main(argv: list[str]) -> int:
     ok(all(isinstance(m.get("label"), str) and isinstance(m.get("blurb"), str)
            for rows in (hands["materials"], hands["bodies"], hands["kinds"]) for m in rows.values()),
        "every material, body and kind is a row with a label and a blurb")
+    knob_rows = [r for layer in contact.LAYERS for r in contact.knob_rows(layer).values()]
+    ok(knob_rows and all(isinstance(r.get("label"), str) and isinstance(r.get("blurb"), str) and isinstance(r.get("unit"), str)
+           and r["lo"] <= r["value"] <= r["hi"] for r in knob_rows),
+       "every knob is a row with a label, a blurb and a unit, its value within its bounds (%d)" % len(knob_rows))
 
     # refused, and written
     ok("secs" in contact.check({"play": "contact", "secs": 0.0}), "no seconds is refused, saying so")
@@ -266,20 +275,79 @@ def main(argv: list[str]) -> int:
         res = json.loads(Path(batch["done"]).read_text()) if Path(batch["done"]).exists() else {}
         ok(bool(res.get("ok")) and all(Path(one["out"]).exists() for one in batch["batch"]) and len(res.get("made", {})) == 2,
            "a batch makes every window in one process, saying each one's result")
+        side = Path(batch["batch"][0]["out"]).with_suffix(".heard.json")
+        told = json.loads(side.read_text()) if side.exists() else {}
+        ok(set(told.get("layers", {})) == {c["kind"] for c in win["contacts"]},
+           "what each window sounds like is written beside it, by layer (%s)" % ", ".join(told.get("layers", {})))
+
+    # a tap on a glass tumbler: high and bright, against the same tap on plastic; a liquid in it rings lower
+    def tumbler(material: str, wet: float = 0.0) -> dict:
+        body = {"shape": "tube", "size": [0.09, 0.08, 0.08], "material": material, "wet": wet}
+        return {"play": "contact", "secs": 1.0, "tail": 0.6, "seed": 3, "lane_rate": LR, "contacts": [],
+                "hits": [{"t": 0.2, "speed": 0.28, "on": material, "by": "nail", "at": [-0.13, 0.0, 0.2], "body": body}]}
+    def over(x: np.ndarray, hz: float) -> float:
+        m = x.mean(axis=0) if x.ndim == 2 else x
+        sp = np.abs(np.fft.rfft(m)) ** 2
+        f = np.fft.rfftfreq(m.size, 1.0 / contact.RATE)
+        return float(sp[f > hz].sum() / sp.sum())
+    def ring_hz(body: dict) -> float:
+        return float(contact.modes_of(body, np.random.default_rng(0))[0].min())
+    glass_tap = contact.render(tumbler("glass"))
+    plastic_tap = contact.render(tumbler("plastic"))
+    made["tap_glass"] = glass_tap
+    ok(over(glass_tap, 1500.0) > 0.7 and centroid(glass_tap) > centroid(plastic_tap) * 1.5,
+       "a nail's tap on glass is bright: %.0f%% over 1.5 kHz, %.0f Hz (control: on plastic, %.0f%%, %.0f Hz)"
+       % (100 * over(glass_tap, 1500.0), centroid(glass_tap), 100 * over(plastic_tap, 1500.0), centroid(plastic_tap)))
+    dry = ring_hz(tumbler("glass")["hits"][0]["body"])
+    full = ring_hz(tumbler("glass", 0.9)["hits"][0]["body"])
+    ok(dry > 1500.0 and full < dry * 0.85, "a glass rings high (%.0f Hz), lower full of a liquid (%.0f Hz)" % (dry, full))
 
     # a liquid moving in a glass: heard as it moves, more as it moves faster; still, near silent
     glass = {"shape": "tube", "size": [0.09, 0.08, 0.08], "material": "glass"}
     side = [-0.15, 0.0, 0.2]
     def sloshing(speed: float) -> dict:
         return rub(secs, side, speed, 1.0, kind="slosh", on="glass", by="liquid", body=glass, wobble=0.6)
-    still = contact.render(sloshing(0.0))
-    slow = contact.render(sloshing(0.004))
-    quick = contact.render(sloshing(0.012))
+    quiet = contact.HANDS["kinds"]["slosh"]["knobs"]["quiet"]["value"]
+    still = contact.render(sloshing(quiet * 0.8))
+    slow = contact.render(sloshing(quiet + 0.004))
+    quick = contact.render(sloshing(quiet + 0.012))
     made["slosh"] = slow
     ok(db(mid(slow, secs)) > db(mid(still, secs)) + 20.0,
-       "a liquid sloshing is heard (%.1f dB; control: still, %.1f dB)" % (db(mid(slow, secs)), db(mid(still, secs))))
+       "a liquid sloshing is heard (%.1f dB; control: barely stirred, %.1f dB)" % (db(mid(slow, secs)), db(mid(still, secs))))
     ok(db(mid(quick, secs)) > db(mid(slow, secs)) + 3.0,
        "a quicker slosh is louder (%.1f dB against %.1f dB)" % (db(mid(quick, secs)), db(mid(slow, secs))))
+    # as wide as its vessel: a tumbler's higher and quieter than a pail's
+    pail = {"shape": "tube", "size": [0.3, 0.3, 0.3], "material": "metal"}
+    in_pail = contact.render(rub(secs, side, quiet + 0.012, 1.0, kind="slosh", on="metal", by="liquid", body=pail, wobble=0.6))
+    ok(centroid(quick) > centroid(in_pail) * 2.0 and db(mid(quick, secs)) < db(mid(in_pail, secs)) - 8.0,
+       "a slosh in a tumbler is high and faint: %.0f Hz, %.1f dB (control: in a pail, %.0f Hz, %.1f dB)"
+       % (centroid(quick), db(mid(quick, secs)), centroid(in_pail), db(mid(in_pail, secs))))
+
+    # a layer tuned alone: the slosh turned down and brightened, the hits as they were
+    def tapped(tune=None) -> dict:
+        sp = sloshing(quiet + 0.012)
+        sp["hits"] = tumbler("glass", 0.3)["hits"]
+        if tune:
+            sp["tune"] = tune
+        return sp
+    plain, down, lit = {}, {}, {}
+    contact.render(tapped(), plain)
+    contact.render(tapped({"slosh": {"level": -12.0}}), down)
+    contact.render(tapped({"slosh": {"tilt": 9.0}}), lit)
+    ok(abs(down["slosh"]["db"] - (plain["slosh"]["db"] - 12.0)) < 0.6 and down["hit"] == plain["hit"],
+       "a slosh's level knob lowers the slosh alone: %.1f dB from %.1f dB, its hits %.1f dB (control: untuned, %.1f dB)"
+       % (down["slosh"]["db"], plain["slosh"]["db"], down["hit"]["db"], plain["hit"]["db"]))
+    hush = {}
+    contact.render(rub(1.0, side, 0.12, 0.0, body=glass), hush)
+    ok(hush.get("rub", {}).get("db") == contact.SILENT_DB and hush["rub"]["band_hz"] == [0, 0],
+       "a layer silent all through is heard as silent, never a failure (%s)" % hush.get("rub"))
+    ok(lit["slosh"]["brightness_hz"] > plain["slosh"]["brightness_hz"] * 1.2,
+       "its tilt brightens it: %d Hz (control: %d Hz)" % (lit["slosh"]["brightness_hz"], plain["slosh"]["brightness_hz"]))
+    ok(contact.check(tapped({"slosh": {"level": -6.0}, "hit": {"ring": 2.0}})) == ""
+       and "slush" in contact.check(tapped({"slush": {"level": -6.0}}))
+       and "fizz" in contact.check(tapped({"slosh": {"fizz": 1.0}}))
+       and "outside" in contact.check(tapped({"slosh": {"wash": 9.0}})),
+       "a tune is refused naming a layer or knob there is not, or a number outside its row (the control: a good one is made)")
 
     # the levels, for the ear and the voice beside them (it speaks at about -24 dB)
     for name, x in made.items():

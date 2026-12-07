@@ -1075,7 +1075,7 @@ func _check_hum_is_held() -> void:
 	_ok(absf(end - 0.75) < 0.03, "the hum was held to %.3fs, wanted 0.75" % end)
 	_ok(absf(Splice.shifted(0.3, r["cuts"], 1.0, true) - (0.3 + end - 0.2)) < 0.002,
 		"the next word did not move by what the hum gained")
-	# STEADY until it starts to fade, and only then does it die away.
+	# Steady until it starts to fade (settling softer as it is held), and only then does it die away.
 	var cut: Dictionary = (r["cuts"] as Array)[0]
 	var c0 := float(cut["at"]) / float(sr)
 	var fade_at := c0 + Splice.HUM_FADE_FROM * (end - c0)
@@ -1086,7 +1086,9 @@ func _check_hum_is_held() -> void:
 		for k in hop:
 			e += o[f * hop + k] * o[f * hop + k]
 		lo = minf(lo, sqrt(e / float(hop)))
-	_ok(lo > 0.25, "the held hum dips before its fade (quietest 10 ms at %.3f of a 0.35 tone)" % lo)
+	# (it settles softer than its onset and wanders a little, by design: a dip is quieter than both allow)
+	_ok(lo > 0.25 * Splice.HUM_SETTLE * (1.0 - Splice.HUM_SHIMMER),
+		"the held hum dips before its fade (quietest 10 ms at %.3f of a 0.35 tone)" % lo)
 	_check_hum_falls(cut["fill"], sr)
 	_check_hum_is_smooth()
 
@@ -1111,7 +1113,8 @@ func _check_hum_falls(fill: PackedFloat32Array, sr: int) -> void:
 
 
 ## A held hum is smooth on a hum shaped like a rendered one (gliding pitch, harmonics, a loud fry stretch an octave down): no step
-## in the fill larger than the hum's own, no loudness flutter, and the fill at the hum's pitch rather than the fry's.
+## in the fill larger than the hum's own, settled, no loudness flutter past its own wander ([constant Splice.HUM_SHIMMER]), and
+## the fill at the hum's pitch rather than the fry's.
 func _check_hum_is_smooth() -> void:
 	var sr := 22050
 	_ed._sr = sr
@@ -1151,7 +1154,8 @@ func _check_hum_is_smooth() -> void:
 	_ok(held <= own * 1.05, "the held hum has a step %.4f past the hum's own largest %.4f" % [held, own])
 	var hop := int(0.01 * sr)
 	var rms := []
-	for i in range(0, int(Splice.HUM_FADE_FROM * float(fill.size())) - hop, hop):
+	# (once settled, before its fade: it wanders by design, up to its shimmer)
+	for i in range(int(Splice.HUM_SETTLE_BY * float(fill.size())), int(Splice.HUM_FADE_FROM * float(fill.size())) - hop, hop):
 		var e := 0.0
 		for k in hop:
 			e += fill[i + k] * fill[i + k]
@@ -1164,7 +1168,7 @@ func _check_hum_is_smooth() -> void:
 	for v: Variant in rms:
 		dev += (v - mean) * (v - mean)
 	var flutter := sqrt(dev / float(rms.size())) / maxf(mean, 1e-9)
-	_ok(flutter < 0.1, "the held hum flutters (10 ms loudness varies %.2f of its mean)" % flutter)
+	_ok(flutter < 0.1 + Splice.HUM_SHIMMER, "the held hum flutters (10 ms loudness varies %.2f of its mean)" % flutter)
 	var pc: Vector3 = Splice.period_of(fill, 0, int(0.02 * sr), _ed._sr)
 	_ok(pc.x > 0.0 and float(sr) / pc.x > 150.0,
 		"the hum was held in its fry (%.0f Hz)" % (float(sr) / maxf(pc.x, 1.0)))

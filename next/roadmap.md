@@ -53,10 +53,10 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   card.
 - **Cartoon** - the author's eye; more drawings on a model sheet; puppets kept in the Dex; one drawing of a character for the
   puppets and the sticker book.
-- **Animation** (animation_study.md) - paper dolls made on Generate and the rigged drawing retired; a doll's views and depth; a
-  Pose Lab; shots as data (a shot mark); mouths by phoneme; eyes that look; more intents (at someone, at a thing, a look); a
-  sleeve the hand comes out of; heads and bodies turned; scenes without the cast, other bodies; business an agent writes;
-  stakes in the scene; things held in a hand as stand-in shapes, beside what is worn.
+- **Animation** (animation_study.md) - proposed, for the author to judge: limited animation from a kit (each character's
+  drawings, busts and faces painted once and seen whole, acting written in beats on the words, the head apart), one
+  character's kit and one scene first; later shots as data, scenes without the cast, an animatic; dolls and the 3D figure kept
+  as they are; things held in a hand as stand-in shapes, beside what is worn.
 - **Upload** - TikTok on a real account; a playlist made from the card.
 - **Streaming and V-tubing** (streaming.md) - ideas: the stage out to OBS, a camera keyed over a scene, scenes as loopable
   backgrounds, a tracked avatar, an AI avatar talking with a chat.

@@ -371,8 +371,8 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "quits.", True),
     ("--defaults-snapshot", "",
      "Write the defaults the code falls back on as a new snapshot (`data/defaults/<hash>.yaml`) where none holds them, name "
-     "it the current one (`data/defaults/current.txt`) and quit (`src/app/note_defaults.gd`). A development launch runs it "
-     "by itself (`src/app/auto_docs.gd`).", False),
+     "it the current one (`data/defaults/current.txt`), move every note onto it, take away every other snapshot no note "
+     "names and quit (`src/app/note_defaults.gd`). A development launch runs it by itself (`src/app/auto_docs.gd`).", False),
     ("--rewrite-notes", "[path ...]",
      "Write the notes named, else every note listed, once as a note keeps them now - each thing one entry, stamped with the "
      "first defaults, only what differs - what each was kept in its history first, and quit (`src/app/note_rewrite.gd`).",

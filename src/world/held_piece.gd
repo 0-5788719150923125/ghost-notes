@@ -22,13 +22,16 @@ const NUDGE := 0.0015
 ## How much of its slosh each period of the liquid's first mode keeps (its damping ratio, [method PropLiquids.slosh]), and how
 ## hard a tap at 1 m/s sets it going (rad/s).
 const DAMP := 0.035
-const TAP_KICK := 1.2
+const TAP_KICK := 0.2
 ## How far up the vessel the liquid is taken to stand where nothing says (a share of its height), and its radius (a share of the
 ## vessel's narrower side).
 const DEPTH := 0.25
 const RADIUS := 0.4
-## How much a slosh is heard for the share of its vessel's height a liquid fills ([method _heard_slosh]: its force).
+## How much a slosh is heard for the share of its vessel's inside a liquid fills ([method _heard_slosh]: its force), and the
+## slopes of its surface (radians) between which it goes from silent (a ripple) to fully heard (running up the wall).
 const SLOSH_FILL := 4.0
+const SLOSH_STILL := 0.02
+const SLOSH_STEEP := 0.12
 
 
 
@@ -150,9 +153,10 @@ static func _lay(act: Dictionary, thing: String, secs: float, geo: Dictionary, o
 	return held
 
 
-## What is in held [param thing] heard as it sloshes ([param tips], its surface's tip a sample of [param track]), where it holds a
-## liquid (its make's, [method HandsPart.sound_of] `wet`): a contact of kind `slosh` - the liquid's edge rising and falling (m/s)
-## its speed, how much there is its force, heard where the vessel is, the vessel's body ringing under it.
+## What is in held [param thing] heard as it sloshes ([param tips], its surface's tip a sample of [param track], as it is drawn),
+## where it holds a liquid (its make's, [method HandsPart.sound_of] `wet`): a contact of kind `slosh` - how fast its
+## surface moves at the wall (m/s) its speed, how much of it is thrown its force (as much as there is, as its surface steepens:
+## a ripple is silent), heard where the vessel is.
 static func _heard_slosh(thing: String, track: Array, tips: PackedVector2Array, geo: Dictionary, out: Dictionary) -> void:
 	var h: Dictionary = (geo.get("held", {}) as Dictionary).get(thing, {})
 	var wet := float(h.get("wet", 0.0))
@@ -167,9 +171,9 @@ static func _heard_slosh(thing: String, track: Array, tips: PackedVector2Array, 
 	for i in track.size():
 		here.append(lis.affine_inverse() * ((track[i] as Transform3D) * box.get_center()))
 		var j := maxi(i - 1, 0)
-		var rise := (tan(clampf(tips[i].length(), 0.0, 1.2)) - tan(clampf(tips[j].length(), 0.0, 1.2))) * r
-		speed.append(absf(rise) * Gesture.RATE)
-		force.append(wet * SLOSH_FILL)
+		# (how fast its surface moves at the wall: a swirl's tip goes round at one size, a tap's swells and dies)
+		speed.append((tips[i] - tips[j]).length() * r * Gesture.RATE)
+		force.append(wet * SLOSH_FILL * smoothstep(SLOSH_STILL, SLOSH_STEEP, tips[i].length()))
 	var c := {"kind": "slosh", "on": String(h.get("material", "glass")), "by": "liquid", "lanes": lanes(here, speed, force)}
 	if h.get("body") != null:
 		c["body"] = h["body"]

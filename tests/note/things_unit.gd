@@ -126,19 +126,19 @@ func _placed() -> void:
 func _moved() -> void:
 	var t := Things.new()
 	t.set_value("camera", "moved", "y", 4.0)
-	t.set_value("camera", "moved", "x", 500.0)
+	t.set_value("camera", "moved", "x", 25000.0)
 	t.set_value("camera", "moved", "scale", 1.0)
 	t.set_value("lamp", "light", "strength", 0.5)
-	_ok(t.facet_block("camera", "moved") == {"y": 4.0, "x": 150.0} and t.blocks_by_name("moved") == {"camera": {"y": 4.0,
-		"x": 150.0}}, "a place past its bounds is held, a size of 1 is its own (%s)" % str(t.blocks_by_name("moved")))
+	_ok(t.facet_block("camera", "moved") == {"y": 4.0, "x": 20000.0} and t.blocks_by_name("moved") == {"camera": {"y": 4.0,
+		"x": 20000.0}}, "a place past its bounds is held, a size of 1 is its own (%s)" % str(t.blocks_by_name("moved")))
 	var doc := t.laid({"parts": {"set": {"makes": {"camera": {"kept": "box"}}}}})
-	_ok(doc["parts"]["set"] == {"makes": {"camera": {"kept": "box"}}, "places": {"camera": {"y": 4.0, "x": 150.0}}}
-		and t.maps_of("parts/set") == {"places": {"camera": {"y": 4.0, "x": 150.0}}},
+	_ok(doc["parts"]["set"] == {"makes": {"camera": {"kept": "box"}}, "places": {"camera": {"y": 4.0, "x": 20000.0}}}
+		and t.maps_of("parts/set") == {"places": {"camera": {"y": 4.0, "x": 20000.0}}},
 		"each thing's whole block laid by name, beside what the set's block holds (%s)" % str(doc))
 	_ok(not (Things.new().laid({"parts": {}})["parts"] as Dictionary).has("set"),
 		"the control: a store placing nothing leaves the set's block as it is")
 	t.take_maps("parts/set", {"places": {"camera": {"y": 9.0, "z": 2.0}, "tripod": {"turn": 20.0, "nope": 1.0}, "bag": "x"}})
-	_ok(t.blocks_by_name("moved") == {"camera": {"y": 4.0, "x": 150.0, "z": 2.0}, "tripod": {"turn": 20.0}},
+	_ok(t.blocks_by_name("moved") == {"camera": {"y": 4.0, "x": 20000.0, "z": 2.0}, "tripod": {"turn": 20.0}},
 		"an older map hands each property to a thing that sets none of it - the camera's own height kept (the control) (%s)"
 			% str(t.blocks_by_name("moved")))
 

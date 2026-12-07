@@ -437,9 +437,7 @@
 							],
 							"material": "plastic"
 						},
-						"also": [
-							"glass"
-						],
+						"also": [],
 						"kind": "body",
 						"at": "lens",
 						"normal": [

@@ -18,8 +18,8 @@ const TRACKS := {
 		"blurb": "Everything heard, after every effect: what the scenes' analyzer hears, held just under full scale by a limiter, and what leaves for the ears and the export."},
 	"show": {"label": "The show", "bus": &"Heard", "effects": ["capture"],
 		"blurb": "What times the show: a song, a reading with the place and a song laid under its voice, a song made as it plays - caught as it plays for what draws the sound as it is."},
-	"made": {"label": "Made as it plays", "bus": &"Made", "effects": ["duck"],
-		"blurb": "What the show makes beside its clock: the synthesizer's sounds, the hands', a film's on a screen, another note's song played on one - each giving way to the voice while it speaks."},
+	"made": {"label": "Made as it plays", "bus": &"Made",
+		"blurb": "What the show makes beside its clock: the synthesizer's sounds, the hands', a film's on a screen, another note's song played on one."},
 	"alone": {"label": "Heard alone", "bus": &"Alone", "effects": ["muffle"],
 		"blurb": "What a card plays on its own while a person tunes it: a voice's Test and its sung phrase, a sound's Test through its muffle, a place's Test, the Dex's."},
 	"input": {"label": "The microphone", "bus": &"VoiceIn", "effects": ["record"], "mute": true,
@@ -27,8 +27,7 @@ const TRACKS := {
 }
 ## What a track's effect can be, each its class and what is set on it: what the scenes read off what is heard (a short window,
 ## quick on a transient), a limiter whose ceiling is just under full scale (it acts only on what would clip), what a track played
-## caught for a moment, a low-pass a track is muffled through (off until it is set, [method muffle]), a recorder, and a duck: a
-## compressor keyed by the show's track, giving way from under the quietest whisper, quickly, and coming back slower.
+## caught for a moment, a low-pass a track is muffled through (off until it is set, [method muffle]) and a recorder.
 const EFFECTS := {
 	"analyzer": {"label": "Analyzer", "class": &"AudioEffectSpectrumAnalyzer", "set": {"buffer_length": 0.1},
 		"blurb": "The spectrum the scenes read, a tenth of a second at a time."},
@@ -40,9 +39,6 @@ const EFFECTS := {
 		"blurb": "A low-pass the track is heard through, as if through cloth: off until it is set."},
 	"record": {"label": "Recorder", "class": &"AudioEffectRecord", "set": {"format": AudioStreamWAV.FORMAT_16_BITS},
 		"blurb": "What the track hears, recorded while it is asked to."},
-	"duck": {"label": "Duck", "class": &"AudioEffectCompressor",
-		"set": {"sidechain": &"Heard", "threshold": -42.0, "ratio": 6.0, "attack_us": 15000.0, "release_ms": 350.0, "gain": 0.0},
-		"blurb": "While the voice speaks, even in a whisper, what is on this track gives way to it, so the voice is always heard over it."},
 }
 ## A muffle's low-pass corner, unmuffled and fully muffled (Hz).
 const MUFFLE_FROM := 9000.0
@@ -187,6 +183,11 @@ static func muffle(track: StringName, m: float) -> void:
 	for i in AudioServer.get_bus_effect_count(idx):
 		if AudioServer.get_bus_effect(idx, i) == lp:
 			AudioServer.set_bus_effect_enabled(idx, i, on)
+
+
+## Track [param track] heard [param db] louder than it is made (its bus's level; 0 as made).
+static func level(track: StringName, db: float) -> void:
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus(track)), db)
 
 
 ## Each ear's peak on track [param track] now (dBFS, after its effects), as the engine measures it.

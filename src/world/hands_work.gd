@@ -346,8 +346,13 @@ static func made(act_in: Dictionary, geo: Dictionary, horizon := -1.0) -> Dictio
 	var lays := String(row.get("lays", ""))
 	if lays.is_empty() or (row.get("not_on", []) as Array).has(kind):
 		lays = "on"
-	return Work.motion(act, verb, thing, secs, open, PairSurface.COME if blocks else COME, PairSurface.GO if blocks else GO, TAIL,
-		HandLayer.surface_of(kind), lays, geo)
+	var m := Work.motion(act, verb, thing, secs, open, PairSurface.COME if blocks else COME, PairSurface.GO if blocks else GO,
+		TAIL, HandLayer.surface_of(kind), lays, geo)
+	# (its sound made with the knobs its words set, [ActTune])
+	var tune: Dictionary = act.get("tune", {})
+	if not tune.is_empty() and m.get("sound") is Dictionary:
+		(m["sound"] as Dictionary)["tune"] = tune.duplicate(true)
+	return m
 
 
 ## The acts [param acts] made into motion on the set [param geo] ([method made]): an act that goes on made [param

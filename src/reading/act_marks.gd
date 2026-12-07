@@ -10,7 +10,8 @@ class_name ActMarks
 ## ([constant VerbLaws.SIDES]), a hand ([constant VerbLaws.HANDS]), a number of seconds, paces ([constant VerbLaws.PACES]),
 ## a pressure and how it goes over the act ([constant VerbLaws.PRESS_WAYS]), a pattern, a tool (nails, fingertips) and `alone` -
 ## and how it is heard: a level (`-6 dB`) and a muffle ([constant MUFFLES], `muffled 0.3`), which change its sound as it plays and
-## never what the hands do. A word it does not know is named ([method parse]'s `unknown`), never guessed at.
+## never what the hands do, and its sound's knobs, a layer's at a time (`slosh level -18 dB`, [method ActTune.take]: the act's
+## `tune`, made into its sound). A word it does not know is named ([method parse]'s `unknown`), never guessed at.
 ##
 ## AN ACT GOES ON UNDER THE WORDS until it ends: at its closing mark (`<!-- /VERB -->`, or `<!-- /VERB: left hand -->` where both
 ## hands do it), after its seconds where it names a number, when another act takes its hand, or at the end of the script. The
@@ -241,12 +242,23 @@ func act_of(verb: String, words: String, unknown: Array, index := 0) -> Dictiona
 		"alone": false, "under": true, "paces": [], "press": "", "press_way": "", "pattern": "", "tool": "", "end": -1,
 			"ends": "",
 			"words": words.strip_edges(),
-		"db": 0.0, "muffle": 0.0}
+		"db": 0.0, "muffle": 0.0, "tune": {}}
 	for piece in words.split(",", false):
 		var p := String(piece).strip_edges().to_lower()
 		if p.is_empty():
 			continue
-		if not _take(act, p, verb):
+		if _take(act, p, verb):
+			continue
+		# a knob of its sound: a layer, a knob of it and a number
+		var knob := ActTune.take(p)
+		if knob.has("why"):
+			unknown.append([index, String(knob["why"])])
+		elif not knob.is_empty():
+			var tune: Dictionary = act["tune"]
+			if not tune.has(knob["layer"]):
+				tune[knob["layer"]] = {}
+			(tune[knob["layer"]] as Dictionary)[knob["knob"]] = float(knob["value"])
+		else:
 			# a piece not known whole is read a word at a time ("slow firm")
 			for word in p.split(" ", false):
 				if not _take(act, String(word), verb):

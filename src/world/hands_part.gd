@@ -136,6 +136,7 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	_sounds.now = _now
 	_sounds.pump()
 	hold_for_sounds()
+	VoiceLift.tick()
 	_sounds.fade_from = last_sound()
 	_sounds.outro = format.feed.tail()
 	_sounds.tick(_now, self)
@@ -151,6 +152,7 @@ var _made_on: Dictionary = {}
 
 ## The session's end: the show no longer held for a sound, every sound stopped, nothing left making on a worker.
 func release() -> void:
+	VoiceLift.let_go()
 	if _waiting:
 		_waiting = false
 		format.feed.wait_for(WAIT_FOR, false)
@@ -752,17 +754,27 @@ static func reader_rules(key: String, told: Dictionary = {}) -> String:
 
 ## Format [param key]'s hands as its reader is told them: each thing on the set only once a make plays it (its row's `asked`)
 ## there where [param asked] has it (`{thing: what it is, in a few words}`, [method asked_of]) and told what it is, else left out
-## - and so are the verbs that take nothing that is there.
-static func present(key: String, asked: Dictionary) -> Dictionary:
+## - and so are the verbs that take nothing that is there. Such a thing is made of what its make is, where the set has measured
+## it ([param heard]: `{thing: {material, wet}}`, the measure's `held`), else of nothing said.
+static func present(key: String, asked: Dictionary, heard := {}) -> Dictionary:
 	var h := of(key).duplicate(true)
 	var things: Dictionary = h.get("things", {})
 	for k: Variant in things.keys():
 		if not bool((things[k] as Dictionary).get("asked", false)):
 			continue
-		if asked.has(k):
-			(things[k] as Dictionary)["blurb"] = "%s: %s" % [String((things[k] as Dictionary).get("blurb", k)), String(asked[k])]
-		else:
+		if not asked.has(k):
 			things.erase(k)
+			continue
+		var row: Dictionary = things[k]
+		if not String(asked[k]).is_empty():
+			row["blurb"] = "%s: %s" % [String(row.get("blurb", k)), String(asked[k])]
+		# (what it is made of is its make's, as the set measures it: unmeasured, its words say)
+		var made: Dictionary = heard.get(k, {}) if heard.get(k) is Dictionary else {}
+		if made.has("material"):
+			row["material"] = made["material"]
+			row["wet"] = float(made.get("wet", 0.0))
+		else:
+			row.erase("material")
 	var takes: Dictionary = h.get("takes", {})
 	for v: Variant in takes.keys():
 		var on: Array = (takes[v] as Array).filter(func(k: Variant) -> bool: return things.has(k))
@@ -1269,8 +1281,8 @@ static func hard_parts(rig: PropRig, tip_v: Vector3, k: float) -> Array:
 ## What thing [param rig] (drawn [param k] times its size) sounds as, from its make: `{material, body, wet}` - `material` the
 ## hands' material ([constant Synth.SETS] `hands`, its `materials`) whose `props` names the kind of its largest part that holds no
 ## liquid ([constant Props.MATERIALS]), [param fallback] where none does; `body` what rings when it is struck, as big as those
-## parts are drawn - a tube where it holds a liquid (a glass, a cup), else a bar - none where its material does not ring; and
-## `wet` how much liquid it holds, a share of its height (0 none: a swirl sloshes nothing).
+## parts are drawn - a tube where it holds a liquid (a glass, a cup), else a bar, with how full it is - none where its material
+## does not ring; and `wet` how much of its inside its liquid fills (0 none: a swirl sloshes nothing).
 static func sound_of(rig: PropRig, k: float, fallback: String) -> Dictionary:
 	var by_code := {}
 	for kind: Variant in Props.MATERIALS:
@@ -1301,11 +1313,15 @@ static func sound_of(rig: PropRig, k: float, fallback: String) -> Dictionary:
 			material = String(m)
 	var out := {"material": material, "body": null, "wet": 0.0}
 	if solid.size.y > 0.0:
-		out["wet"] = clampf(liquid.size.y / solid.size.y, 0.0, 1.0) if liquid.size != Vector3.ZERO else 0.0
+		# (a liquid's mesh is its vessel's whole inside, cut at its surface as it is drawn: how full it is, its liquids')
+		if liquids != null:
+			out["wet"] = liquids.share()
+		elif liquid.size != Vector3.ZERO:
+			out["wet"] = clampf(liquid.size.y / solid.size.y, 0.0, 1.0)
 		if mats.has(material) and not bool((mats[material] as Dictionary).get("soft", false)):
 			var s := solid.size * k
-			out["body"] = {"shape": "tube" if float(out["wet"]) > 0.0 else "bar", "material": material,
-				"size": [maxf(s.y, 0.005), maxf(s.x, 0.005), maxf(s.z, 0.005)]}
+			out["body"] = {"shape": "tube" if liquid.size != Vector3.ZERO else "bar", "material": material,
+				"size": [maxf(s.y, 0.005), maxf(s.x, 0.005), maxf(s.z, 0.005)], "wet": float(out["wet"])}
 	return out
 
 

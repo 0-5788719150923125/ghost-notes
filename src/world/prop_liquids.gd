@@ -158,6 +158,14 @@ func any() -> bool:
 	return not _liquids.is_empty()
 
 
+## The most of its vessel's inside any of its liquids fills (0..1), as it was built.
+func share() -> float:
+	var most := 0.0
+	for L in _liquids:
+		most = maxf(most, L.share)
+	return most
+
+
 ## Whether [param n] holds a mesh a liquid is drawn as: what tips it would carry the inside off the vessel it is cut by.
 func holds(n: Node) -> bool:
 	for L in _liquids:

@@ -304,9 +304,10 @@ static func hum_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: float
 		var drop := smoothstep(HUM_FALL_FROM, 1.0, u)
 		var env := (0.5 + 0.5 * cos(PI * smoothstep(HUM_FADE_FROM, 1.0, u))) \
 			* lerpf(1.0, HUM_SETTLE, smoothstep(0.0, HUM_SETTLE_BY, u))
-		# (its loudness a slow seeded walk, each period its own length)
+		# (its loudness a slow seeded walk, each period its own length; the walk grows in from nothing, so the fill meets the
+		# hum at its own loudness and the splice makes no step)
 		wander = clampf(wander * 0.85 + (float(posmod(hash([g, c, "shimmer"]), 1000)) / 500.0 - 1.0) * 0.5, -1.0, 1.0)
-		env *= 1.0 + HUM_SHIMMER * wander
+		env *= 1.0 + HUM_SHIMMER * wander * smoothstep(0.0, HUM_SETTLE_BY, u)
 		var jitter := 1.0 + HUM_JITTER * (float(posmod(hash([g, c, "jitter"]), 1000)) / 500.0 - 1.0)
 		if g > 0:
 			var step := posmod(hash(g * 7919 + c), 3) - 1

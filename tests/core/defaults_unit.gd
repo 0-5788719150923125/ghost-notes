@@ -10,10 +10,12 @@ extends "res://tests/unit_ok_case.gd"
 ##   is never made (a block attaches a card).
 ## - A note naming a snapshot this build lacks is an error that names it, read or written; never today's defaults.
 ## - FrontMatter: a block written where the document had none takes the current defaults; a note that names none is written
-##   as it is (the control: its defaults stay written out); one that names some keeps them; a block of nothing but the line is
+##   as it is (the control: its defaults stay written out); one on the current defaults stays on them, and one on older ones is
+##   written onto the current, what only the older held written out so it plays as it did; a block of nothing but the line is
 ##   no block.
 
 const FIXTURE := "fixture-defaults"
+const OLDER := "fixture-defaults-older"
 
 
 func _initialize() -> void:
@@ -78,12 +80,21 @@ func _written() -> void:
 	var kept := FrontMatter.put_block(old, {"voice": {"turn": 1.0, "hesitate": 2.0}})
 	_ok(not kept.contains("defaults:") and kept.contains("turn: 1.0"),
 		"CONTROL: a note that names no defaults is written as it is, its defaults written out")
+	Defaults.pinned = FIXTURE
 	var named := "---\nghost:\n  defaults: %s\n  voice:\n    hesitate: 2.0\n---\nWords.\n" % FIXTURE
 	var again := FrontMatter.put_block(named, {"voice": {"turn": 1.0, "hesitate": 3.0}})
 	_ok(again.contains("defaults: " + FIXTURE) and not again.contains("turn:") and again.contains("hesitate: 3.0"),
-		"a note that names its defaults keeps them as it is written")
+		"a note on the current defaults stays on them as it is written")
+	Defaults._held[OLDER] = {"blocks": {"voice": {"turn": 2.0}}}
+	var older := "---\nghost:\n  defaults: %s\n  voice:\n    hesitate: 2.0\n---\nWords.\n" % OLDER
+	var moved := FrontMatter.put_block(older, {"voice": {"hesitate": 3.0}})
+	var moved_back := FrontMatter.read_block(moved)
+	_ok(moved.contains("defaults: " + FIXTURE) and moved.contains("turn: 2.0") and bool(moved_back.ok)
+		and float(((moved_back.data as Dictionary)["voice"] as Dictionary)["turn"]) == 2.0,
+		"a note on older defaults is written onto the current, what only the older held written out (%s)" % moved)
 	var gone := FrontMatter.put_block(named, {Defaults.KEY: FIXTURE})
 	_ok(not gone.contains("ghost:"), "a block of nothing but its defaults line is no block")
 	var read := FrontMatter.read_block(again)
 	_ok(bool(read.ok) and Defaults.same((read.data as Dictionary).get("voice"), {"turn": 1.0, "hesitate": 3.0, "voices": {}}),
 		"...and read back whole (%s)" % str(read.data))
+	Defaults.pinned = ""

@@ -103,6 +103,7 @@ The machine under Ghost Notes: the one owner of its settings file, the earliest 
 
 From a song file to the typed per-frame `AudioFeatures` every scene consumes - live analyzer, offline bake, and the content descriptors that make sessions deterministic per song.
 
+- [`act_tune.gd`](../src/audio/act_tune.gd) **ActTune** - the knobs of an act's sound, as its words set them
 - [`audio_features.gd`](../src/audio/audio_features.gd) **AudioFeatures** - one frame of audio, typed
 - [`bake.gd`](../src/audio/bake.gd) **SpectrumBake** - offline analysis of a song into a spectrum timeline
 - [`bake_runner.gd`](../src/audio/bake_runner.gd) **bake_runner** - a headless one-shot that analyzes a song and writes its spectrum cache, then quits
@@ -119,6 +120,7 @@ From a song file to the typed per-frame `AudioFeatures` every scene consumes - l
 - [`still_clock.gd`](../src/audio/still_clock.gd) **StillClock** - whether a show stands still, from the show time a sound's player is handed each tick (`SynthPlayer`)
 - [`synth_player.gd`](../src/audio/synth_player.gd) **SynthPlayer** - a sound made as the show plays, kept a little ahead of it in a player of its own on the mixer's track for what the show makes (`Mixer`
 - [`synth_voices.gd`](../src/audio/synth_voices.gd) **SynthVoices** - the voices a synthesized sound is rung with (the one synthesizer's, made sample by sample
+- [`voice_lift.gd`](../src/audio/voice_lift.gd) **VoiceLift** - the voice always heard over what is made as it plays, by lifting the voice, never by lowering the rest
 
 ### `render/` - Drawing
 
@@ -833,6 +835,7 @@ A show at a table nobody writes: a show's brief, its episodes - each planned, de
 
 What a format's parts show on its cards, keyed by the format: its things to choose, design and place (the set's), its acts and their sounds (the hands'), its head's phrases, the Letter's own rows (its sketches, the letter as the voice says it), the desk's and the pop-up book's - and the agents that design for them (the pop-up book's paper engineer, its tools and the studio that photographs a spread for it). Above the table's show, whose episodes the desk's rows look at.
 
+- [`act_sound_tools.gd`](../src/row/act_sound_tools.gd) **ActSoundTools** - what an act's Refine hears its sound by, beside the text's own tools (`TextTools`
 - [`animation_rows.gd`](../src/row/animation_rows.gd) **AnimationRows** - what a voiced cartoon brings the Format card (the `animation` part's `card`
 - [`book_hand_rows.gd`](../src/row/book_hand_rows.gd) **BookHandRows** - what a book written in a hand by a pen brings the Format card (the `book_hand` part's `card`
 - [`episode_desk_rows.gd`](../src/row/episode_desk_rows.gd) **EpisodeDeskRows** - the Desk's own rows on the Format card

@@ -196,6 +196,14 @@ static func wav_of(key: String) -> String:
 	return root.path_join(key + ".wav")
 
 
+## What sound [param key] sounds like, as the host wrote it beside it (contact.py's `heard`: its frames and its `layers`), {}
+## where it is not made.
+static func heard_of(key: String) -> Dictionary:
+	var p := root.path_join(key + ".heard.json")
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(p)) if FileAccess.file_exists(p) else null
+	return d if d is Dictionary else {}
+
+
 ## Each frame: what is made read, what must be made started (a few at once), what was read taken.
 func pump() -> void:
 	if _room.is_empty() and _room_task < 0:
@@ -499,6 +507,8 @@ static func windows_of(sound: Dictionary, open: bool) -> Array:
 		var i1 := int(ceil(b * lr)) + 2
 		var w := {"secs": b - a, "tail": float(sound.get("tail", 0.0)) if last else 0.0, "skip": pre,
 			"fade": [OVERLAP if k > 0 else 0.004, 0.03 if last else OVERLAP], "lane_rate": lr, "contacts": [], "hits": []}
+		if sound.has("tune"):
+			w["tune"] = sound["tune"]
 		for c: Variant in sound.get("contacts", []):
 			var cc := (c as Dictionary).duplicate()
 			var lanes := {}

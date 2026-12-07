@@ -124,7 +124,7 @@ const VERBS := {
 		"loud": -20.0},
 	"swirl": {"label": "Swirl",
 		"blurb": "A thing brought out and swirled in small circles in the hand, so what is in it swirls and sloshes: slow, a lazy turn; quick, a brisk one.",
-		"tool": "skin", "secs": 8.0, "law": "strokes", "strokes": {"pace": 0.9, "reach": 0.02, "press": 0.0}, "lays": "swirl",
+		"tool": "skin", "secs": 8.0, "law": "strokes", "strokes": {"pace": 1.5, "reach": 0.02, "press": 0.0}, "lays": "swirl",
 		"loud": -14.0},
 }
 ## Where round the microphone, as the listener hears it: `at` a direction (x right, y up, z toward the viewer), or `sweep`
@@ -378,7 +378,13 @@ static func vocabulary(hands: Dictionary) -> String:
 			out.append("- %s (%s): %s" % [v, ", ".join(PackedStringArray(takes[v])), String(VERBS[v]["blurb"])])
 	out.append("Things:")
 	for k: Variant in things:
-		out.append("- %s: %s" % [k, String(things[k]["blurb"])])
+		var row: Dictionary = things[k]
+		var made := PackedStringArray()
+		if not String(row.get("material", "")).is_empty():
+			made.append(String(row["material"]))
+		if float(row.get("wet", 0.0)) > 0.0:
+			made.append("liquid")
+		out.append("- %s%s: %s" % [k, " (%s)" % ", ".join(made) if not made.is_empty() else "", String(row["blurb"])])
 	for group: Variant in [["Sides round the microphone", SIDES], ["Paces", PACES], ["Pressures", PRESSES],
 		["The pressure over the act", PRESS_WAYS], ["Patterns", PATTERNS]]:
 		out.append("%s:" % String(group[0]))

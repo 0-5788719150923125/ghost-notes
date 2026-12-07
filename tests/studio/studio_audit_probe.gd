@@ -202,20 +202,20 @@ static func episode_show(note: String, episode: String, library: String) -> Dict
 
 # --- driving it --------------------------------------------------------------------------------------------------------
 
-## Show [param show] played by a studio on a stage of its own under [param host] (small: nothing is drawn), its clock the probe's,
-## its sounds never made or read. `{studio, subs, feed, stage}`.
-static func mount(host: Node, show: Dictionary) -> Dictionary:
+## Show [param show] played by a studio on a stage of its own under [param host] (small: nothing is drawn), its clock the probe's
+## ([param own_feed] where one is handed), its sounds never made or read unless [param heard]. `{studio, subs, feed, stage}`.
+static func mount(host: Node, show: Dictionary, own_feed: DrivenFeed = null, heard := false) -> Dictionary:
 	var stage := SubViewport.new()
 	stage.size = Vector2i(320, 180)
 	stage.own_world_3d = true
 	host.add_child(stage)
-	var feed := DrivenFeed.new()
+	var feed := own_feed if own_feed != null else DrivenFeed.new()
 	feed.intro_hold = float(show.get("intro", ShowFeed.INTRO_DEFAULT))
 	feed.outro_hold = float(show.get("outro", ShowFeed.OUTRO_DEFAULT))
 	feed.cameras = show.get("cameras", [])
 	var studio := Format.make("studio") as Format
-	(studio.part(HandsPart) as HandsPart)._sounds.auto = false
-	(studio.part(HandsPart) as HandsPart)._sounds.reads = false
+	(studio.part(HandsPart) as HandsPart)._sounds.auto = heard
+	(studio.part(HandsPart) as HandsPart)._sounds.reads = heard
 	studio.mount(stage)
 	# (after mounting, which hands it the show's own)
 	studio.feed = feed
