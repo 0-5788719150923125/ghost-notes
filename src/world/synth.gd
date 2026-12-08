@@ -31,8 +31,8 @@ class_name Synth
 ## [member _f64], [member _i64]), shared by every sound of that recipe sounding at once; what each play keeps and lets go where
 ## the show begins again is its row's.
 ##
-## Test: tests/dispatch/dispatch_sounds_unit.gd, tests/audio/synth_voices_unit.gd (the renderers sample for sample),
-## tests/world/work_sounds_check.gd.
+## Test: tests/legacy/bespoke/dispatch_sounds_unit.gd, tests/audio/synth_voices_unit.gd (the renderers sample for sample),
+## tests/legacy/bespoke/work_sounds_check.gd.
 
 ## Where the sound sets are kept.
 const DIR := "res://data/sounds"

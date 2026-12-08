@@ -1,0 +1,34 @@
+{
+	"steps": {
+		"thing:K": {
+			"label": "Thing",
+			"blurb": "A thing of the set, designed by an agent for the show.",
+			"group": "Things",
+			"each": "set_roles",
+			"rules": "table/prop_designer",
+			"again": true,
+			"by": "prop designer"
+		},
+		"head": {
+			"label": "The head's phrases",
+			"blurb": "How the creator's head moves: designed by an agent for the show.",
+			"group": "Things",
+			"rules": "table/head_designer",
+			"again": true,
+			"asks": "asks",
+			"by": "head designer"
+		},
+		"sound:K": {
+			"label": "Sound",
+			"blurb": "One of the show's sounds: a generator every act that calls it is heard through, each call made from its act's motion.",
+			"group": "Sounds",
+			"each": "sound_names",
+			"needs": [
+				"thing:*"
+			],
+			"rules": "table/hands",
+			"again": true,
+			"local": true
+		}
+	}
+}

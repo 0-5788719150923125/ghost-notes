@@ -28,8 +28,9 @@ class_name Layout
 ## - `place` ([LayoutPlacer]): things stood one by one, each clear of the ones before it - a strand draped where it is written,
 ##   a thing where its `at` says or nudged to the nearest spot it may stand, room found in its zone with its group, or set on or
 ##   in another thing.
-## - what grows or runs over a surface, each a world/ script the recipe's row sets: the roots of a hollow ([Roots]), a panel on a
-##   monitor arm ([PanelArm]), cables from a panel's sockets ([CableLay]), a printer's paper and its heap ([PaperFeed]).
+## - what grows or runs over a surface, each a script the recipe's row names (in legacy/bespoke/ until made from data): the roots
+##   of a hollow ([Roots]), a panel on a monitor arm ([PanelArm]), cables from a panel's sockets ([CableLay]), a printer's paper
+##   and its heap ([PaperFeed]).
 ##
 ## Test: tests/world/layout_unit.gd (the terms, a scatter and a pack, each with its control).
 

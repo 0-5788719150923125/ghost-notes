@@ -24,8 +24,8 @@ class_name PartRows
 ## one is put back). A card that sets the facet is handed this store ([method things_for]); the show is handed its maps laid into
 ## `parts` ([method shown]).
 ##
-## Test: tests/format/format_parts_check.gd (a note's settings of its parts); tests/row/desk_placed_check.gd and
-## tests/row/set_moved_check.gd (a facet each episode keeps).
+## Test: tests/format/format_parts_check.gd (a note's settings of its parts); tests/legacy/bespoke/desk_placed_check.gd and
+## tests/legacy/bespoke/set_moved_check.gd (a facet each episode keeps).
 
 signal noted(text: String)
 ## A setting changed by a hand, here or through [method put]: what it [param was] before.

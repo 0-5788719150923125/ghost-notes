@@ -12,7 +12,7 @@ class_name GapsPart
 ## follower's own, [method TablePlan.make], [constant ReadingFollower.GAP_LEAD]; the tablet's its script's), so the two never
 ## disagree.
 ##
-## Test: tests/world/table_work_live_check.gd, tests/world/table_place_check.gd (the table's plan).
+## Test: tests/legacy/bespoke/table_work_live_check.gd, tests/legacy/bespoke/table_place_check.gd (the table's plan).
 
 const FIELDS := {
 	"lead": {"label": "Lead", "type": "number", "default": ReadingFollower.GAP_LEAD,

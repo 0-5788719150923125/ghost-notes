@@ -815,7 +815,7 @@ func _dispatch_mark(k: String, ex: String) -> void:
 			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
 			var want := String({"sleep": "sleep", "screen_off": "off", "look": "look", "lift": "lift", "switch": "switch",
 				"live": "live"}[k])
-			var arg := String(a.get("screen", a.get("at", a.get("thing", a.get("side", "")))))
+			var arg := String(a.get("screen", a.get("at", a.get("thing", a.get("said", "")))))
 			_ok(String(a["kind"]) == want and (k == "sleep" or arg in ["tv", "radar", "mug", "BAD"]),
 				"%s: the desk does not do it (%s)" % [k, str(a)])
 		"image_screen":
@@ -906,11 +906,13 @@ func _dispatch_mark(k: String, ex: String) -> void:
 					% str(kinds))
 		"lamp":
 			var a: Dictionary = DispatchScript.parse(head + ex + tail)["actions"][0]
-			_ok(String(a["kind"]) == "lamp" and not bool(a["on"]), "a lamp mark does not switch the lamp off (%s)" % str(a))
+			_ok(String(a["kind"]) == "lamp" and String(a["said"]) == "off", "a lamp mark does not switch the lamp off (%s)"
+				% str(a))
 		"power":
 			var d := DispatchScript.parse(head + ex + tail)
 			var a: Dictionary = d["actions"][0]
-			_ok(String(a["kind"]) == "power" and not bool(a["on"]) and is_equal_approx(float(a["rest"]), PowerPart.POWER)
+			_ok(String(a["kind"]) == "power" and String(a["said"]) == "off"
+				and is_equal_approx(float(a["rest"]), float(StatesPart.row_in("dispatch", "power")["pause"]))
 				and not String(d["speakable"]).contains("power") and (d["warnings"] as PackedStringArray).is_empty(),
 				"a power mark does not take the grid down with the voice waiting, or is said (%s)" % str(a))
 		"environment_switch":

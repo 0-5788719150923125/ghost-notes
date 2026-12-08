@@ -7,7 +7,7 @@ class_name RidePart
 ## what the eye's mount gives aboard it (`ride_give`). Planned before anything stands on the set, its wind the set's light's; a
 ## function of show time ([method tick]).
 ##
-## Test: tests/world/ride_unit.gd.
+## Test: tests/legacy/bespoke/ride_unit.gd.
 
 ## What the set is aboard ([method Rides.plan]), or {} for a set standing still.
 var ride := {}

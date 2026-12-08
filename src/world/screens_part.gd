@@ -7,7 +7,7 @@ class_name ScreensPart
 ## - waking as a picture lands and going down as it goes. The format asks what a screen shows and since when ([method shown_at])
 ## and lights its glass with it; the eye turns to a picture landing and a screen going dark ([method looks_for]).
 ##
-## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's screens).
+## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens).
 
 const FIELDS := {
 	"unseen": {"label": "Not looked at", "type": "list", "default": ["tablet"],

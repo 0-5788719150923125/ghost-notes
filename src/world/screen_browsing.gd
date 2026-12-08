@@ -30,7 +30,7 @@ class_name ScreenBrowsing
 ## placeholder stories or ending where their writing does ([member placeholders]), how bold a finger's mark is for how near the
 ## screen is seen ([member touch]), how bright its glass glows ([member glow]), how often its clock moves ([member frame]).
 ##
-## Test: tests/world/screen_browsing_unit.gd, tests/format/tablet_camera_check.gd, tests/dispatch/dispatch_check.gd.
+## Test: tests/world/screen_browsing_unit.gd, tests/format/tablet_camera_check.gd, tests/legacy/bespoke/dispatch_check.gd.
 
 ## The screen, in texture pixels (portrait, 3:4); the page begins under the browser's furniture.
 const SIZE := Vector2(1200.0, 1600.0)

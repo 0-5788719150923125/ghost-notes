@@ -6,7 +6,7 @@ class_name Glass
 ## round one masked round). What any part with a screen binds its picture by ([method material], [method of_face]) and lights by
 ## the grid ([method power]).
 ##
-## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's screens).
+## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens).
 
 const SHADER := "res://shaders/dispatch_screen.gdshader"
 

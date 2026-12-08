@@ -10,7 +10,7 @@ class_name BeatsPart
 ## format's `work` part asks it to place its written acts once the placing part has placed the reading's actions (a table's
 ## `gaps`).
 ##
-## Test: tests/world/table_work_check.gd (the beats under the words), tests/world/table_place_check.gd.
+## Test: tests/legacy/bespoke/table_work_check.gd (the beats under the words), tests/legacy/bespoke/table_place_check.gd.
 
 ## The voice's pace against the plan's estimate is measured once it has said this much of the estimate (seconds)
 ## ([method guessed]); before that, the estimate's own.

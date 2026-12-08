@@ -27,8 +27,8 @@ class_name EpisodeOwn
 ## the desk), kept once the hand stops ([method settle]) or the next change begins, with what stood before it where the history
 ## does not hold it; a state put back is kept as it is written. Only where the author's things are written.
 ##
-## Test: tests/note/episode_own_unit.gd; an episode's entries at the desk, tests/row/desk_placed_check.gd, and in the studio,
-## tests/row/set_moved_check.gd.
+## Test: tests/note/episode_own_unit.gd; an episode's entries at the desk, tests/legacy/bespoke/desk_placed_check.gd, and in the
+## studio, tests/legacy/bespoke/set_moved_check.gd.
 
 ## The file in an episode's folder.
 const FILE := "own.json"

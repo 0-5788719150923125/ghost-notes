@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// A sticker book's backdrop that runs on without end (src/world/sticker_book.gd, a page seen from a `travel` angle), seen moved
+// A sticker book's backdrop that runs on without end (src/legacy/bespoke/sticker_book.gd, a page seen from a `travel` angle), seen moved
 // along as those in front of it walk. It repeats mirrored, each copy the last turned left to right, so it joins itself wherever
 // it was painted. It moves as a side view does: what stands behind the ground (above `ground`, a share of its height down) at
 // `far`, the ground under the walkers' feet (at `feet`) at `step`, and the ground between faster the nearer it is - each a share

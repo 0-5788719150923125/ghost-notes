@@ -124,6 +124,14 @@ static func share_of(near: float, near_dial: float, dial: float, sev: float) -> 
 	return clampf(near + near_dial * (lerpf(1.0, sev, dial) - 1.0), 0.0, 1.0)
 
 
+## How close a page's camera is meant to be at [param at] (0 wide, 1 close) on its arc from [param start] to [param end]: in over
+## [param rise] from its start, out over [param fall] to its end, eased both ways. On a page's share read (0 to 1) or its clock
+## (seconds); an [param end] of INF never lets go.
+static func arc(at: float, start: float, end: float, rise: float, fall: float) -> float:
+	var k := smoothstep(start, start + rise, at)
+	return k if end == INF else minf(k, 1.0 - smoothstep(end - fall, end, at))
+
+
 ## Where a desk's camera frames its page before it is a shot ([method DeskPart._framing], a letter's own beside it): how close
 ## ([member k], 0 wide, 1 on the line), the page's point it frames ([member line], 60 px over where it aims), whether a page turns
 ## ([member turn]) and how high on the pad the aim may go ([member top], a share of it).

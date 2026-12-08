@@ -195,7 +195,7 @@ prompt:
       deck{{/cardless}}{{#cardless}}in the work's way{{/cardless}}{{#tools}},
       and every flame behind the middle of the table{{/tools}}.
   # the user, 2026-10-10: a low thing stood at the bottom middle, "just in front of the speaker",
-  # with open cloth to either side (src/world/table_things.gd WORKSPACE_HALF scores such a spot worse)
+  # with open cloth to either side (src/legacy/bespoke/table_things.gd WORKSPACE_HALF scores such a spot worse)
   - >-
       THE NEAR MIDDLE OF THE CLOTH{{^cardless}}, in front of the cards,{{/cardless}} is the host's own
       workspace - their hands work there. Nothing of yours stands in it, however low: use the sides and

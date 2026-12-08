@@ -3,7 +3,7 @@ extends Node
 ## episode_own_check - what each episode keeps of its own, on the Format card's rows ([PartRows], [EpisodeOwn]): the settings a
 ## format names each episode's (the studio's `episode_own`: its things' makes; the desk's things and number), on episodes made
 ## before (tests/fixtures/episode_own/shows/1 and 4, each with a plan) and new ones (nothing made); each thing's own facets an
-## episode keeps are tests/row/desk_placed_check.gd's and set_moved_check.gd's. It holds:
+## episode keeps are tests/legacy/bespoke/desk_placed_check.gd's and set_moved_check.gd's. It holds:
 ##
 ## - the first episode up takes what the note's block held, and the note is written again without it: the playing show's
 ##   document still has it, the block saved does not. Control: the same block with no episode up keeps it in the note;

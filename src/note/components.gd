@@ -190,7 +190,7 @@ const REGISTRY := {
 		"capabilities": ["forward_plus", "subprocess", "agent:writer", "agent:painter"],
 		"roles": ["writer", "painter", "designer"], "marks": [],
 		"block": "table", "card": "episode", "heading": "Episode",
-		"script": "res://src/table/episode_card.gd",
+		"script": "res://src/legacy/bespoke/episode_card.gd",
 		"intro_tip": "Seconds the table holds with the channel's name and the episode's title over it; then the table itself, a few seconds more, before the reader speaks. The deck starts shuffling a beat before the first word.",
 		"outro_tip": "Seconds held after the last word, the spread on the table and the channel's name over it, fading picture and sound out together."},
 	# A cartoon: its characters puppets rigged from their makers' drawings, its sets painted in their style, its

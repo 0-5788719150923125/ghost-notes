@@ -112,9 +112,9 @@ Every picture counts against `LOOKS`; words cost nothing. A picture comes with t
 
 It knows no card: the table it sets is photographed with the cards face down, and nothing here reads the draw.
 
-Source: [src/table/set_dresser_tools.gd](../src/table/set_dresser_tools.gd)
+Source: [src/legacy/bespoke/set_dresser_tools.gd](../src/legacy/bespoke/set_dresser_tools.gd)
 
-`SetDresserTools.TOOLS` in [src/table/set_dresser_tools.gd](../src/table/set_dresser_tools.gd), 10 rows.
+`SetDresserTools.TOOLS` in [src/legacy/bespoke/set_dresser_tools.gd](../src/legacy/bespoke/set_dresser_tools.gd), 10 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -137,9 +137,9 @@ parts    the table as it is set, and what on it can be worked: each thing, wheth
 
 What it writes is data - the laws are `Motions`'s, a formula is `Formula`'s - and nothing it writes runs as code. Every picture counts against `LOOKS`; words cost nothing. What the puppeteer reads of its tools and their answers is rules/table/puppeteer.yaml's.
 
-Source: [src/table/puppeteer_tools.gd](../src/table/puppeteer_tools.gd)
+Source: [src/legacy/bespoke/puppeteer_tools.gd](../src/legacy/bespoke/puppeteer_tools.gd)
 
-`PuppeteerTools.TOOLS` in [src/table/puppeteer_tools.gd](../src/table/puppeteer_tools.gd), 6 rows.
+`PuppeteerTools.TOOLS` in [src/legacy/bespoke/puppeteer_tools.gd](../src/legacy/bespoke/puppeteer_tools.gd), 6 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -158,9 +158,9 @@ shape   write sections of it (one of a name already there replaces it), told wha
 
 What it writes is data, worked out on a worker: a model takes seconds, and the app goes on drawing. Every picture counts against `LOOKS`; words cost nothing. What the modeler reads of its tools and their answers is rules/table/modeler.yaml's.
 
-Source: [src/table/model_tools.gd](../src/table/model_tools.gd)
+Source: [src/legacy/bespoke/model_tools.gd](../src/legacy/bespoke/model_tools.gd)
 
-`ModelTools.TOOLS` in [src/table/model_tools.gd](../src/table/model_tools.gd), 4 rows.
+`ModelTools.TOOLS` in [src/legacy/bespoke/model_tools.gd](../src/legacy/bespoke/model_tools.gd), 4 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -175,9 +175,9 @@ The decorator's tools: what is painted at the table this episode, designed as el
 
 A design is seen before it is handed in: `look` draws it on the processor (`Skins.look`: the bare surface shaded, every element in its paint, a millimeter grid, the outline and the landmarks). What the decorator reads of its tools and their answers is rules/table/decorator.yaml's.
 
-Source: [src/table/decorator_tools.gd](../src/table/decorator_tools.gd)
+Source: [src/legacy/bespoke/decorator_tools.gd](../src/legacy/bespoke/decorator_tools.gd)
 
-`DecoratorTools.TOOLS` in [src/table/decorator_tools.gd](../src/table/decorator_tools.gd), 3 rows.
+`DecoratorTools.TOOLS` in [src/legacy/bespoke/decorator_tools.gd](../src/legacy/bespoke/decorator_tools.gd), 3 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -191,9 +191,9 @@ The painter's tools: where a face was painted first (`face_ref.png`), it is pain
 
 An operation is a tool of the table's, a paint of its pots, how it is laid (a sponge's dabs, a brush's dots, sweeps or fine lines) and where (a closed path, or the whole surface), as strong as asked and no longer than asked, in one of the episode's beats - its intro, a stage, its close. `PaintLayers` lays it as the show will (`PaintLayers.lay`: toward the painting itself, each mark by what it really lays) on a canvas that is the show's own, and the writer looks: the painting, the canvas and where it is still wrong side by side. What it hands in is the design (`designs`: `skin.json`, an element per operation, its `plan` saying with what and when) from which the acts are made, a beat's operations in order, a tool's run an act (`TableProducer._acts_from_painting`). What the painter reads of its tools and their answers is rules/table/painting.yaml's.
 
-Source: [src/table/painter_tools.gd](../src/table/painter_tools.gd)
+Source: [src/legacy/bespoke/painter_tools.gd](../src/legacy/bespoke/painter_tools.gd)
 
-`PainterTools.TOOLS` in [src/table/painter_tools.gd](../src/table/painter_tools.gd), 4 rows.
+`PainterTools.TOOLS` in [src/legacy/bespoke/painter_tools.gd](../src/legacy/bespoke/painter_tools.gd), 4 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -201,25 +201,6 @@ Source: [src/table/painter_tools.gd](../src/table/painter_tools.gd)
 | `paint` | Paint |  |  | draft |
 | `undo` | Undo |  |  | draft |
 | `submit` | Submit |  |  | job |
-
-## The dealer's
-
-What a dealer can do while it lays an episode's cards out: place a card, flip it, look at the whole layout as the table will check it, and submit it. Served as tools (`AgentTools`) like `SetDresserTools`; every answer says what the table would object to (a card off the cloth, partly out of frame, over the deck - `CardPositions.troubles`).
-
-It chooses where, never what: which card is which is the shuffle's. The dealer places "card 1", "card 2" in drawing order and is told no names. The plan's spread names each position.
-
-A handed-in layout is `layout.json` in the episode's folder (`{positions: [{card, x, z, yaw, face}]}`); the episode lays its coordinates over the plan's positions (`TableEpisode.document`) and the table lies its cards there (`CardPositions.given`). A layout with any trouble is not accepted. What the dealer reads of its tools and their answers is rules/table/dealer.yaml's.
-
-Source: [src/table/dealer_tools.gd](../src/table/dealer_tools.gd)
-
-`DealerTools.TOOLS` in [src/table/dealer_tools.gd](../src/table/dealer_tools.gd), 4 rows.
-
-| Tool | Name | Offered as | Only when | What it changes |
-| --- | --- | --- | --- | --- |
-| `place` | Place |  |  | draft |
-| `flip` | Flip |  |  | draft |
-| `look` | Look |  |  | nothing |
-| `submit` | Submit |  |  | episode |
 
 ## The solver's
 
@@ -233,9 +214,9 @@ Not every claim is a theorem: a claim about a model, a simulation or data is set
 
 What is submitted depends on the problem's `check` (`kind_of`): a "proof" is a Lean file, accepted only VERIFIED; a "computation" is the result in words with the runs that show it, each one that ran to its end. What the solver reads of its tools and their answers, and what a viewer is told of the check, is rules/table/solver.yaml's.
 
-Source: [src/table/solver_tools.gd](../src/table/solver_tools.gd)
+Source: [src/legacy/bespoke/solver_tools.gd](../src/legacy/bespoke/solver_tools.gd)
 
-`SolverTools.TOOLS` in [src/table/solver_tools.gd](../src/table/solver_tools.gd), 5 rows.
+`SolverTools.TOOLS` in [src/legacy/bespoke/solver_tools.gd](../src/legacy/bespoke/solver_tools.gd), 5 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -249,9 +230,9 @@ Source: [src/table/solver_tools.gd](../src/table/solver_tools.gd)
 
 What the game master has alone, before anyone sits down (next/tabletop.md): real dice for what the game's rules roll when a character is made, and handing the preparation in. Nothing thrown here is on any table. What the game master reads of its tools and their answers is rules/table/game_prep.yaml's.
 
-Source: [src/table/game_prep_tools.gd](../src/table/game_prep_tools.gd)
+Source: [src/legacy/bespoke/game_prep_tools.gd](../src/legacy/bespoke/game_prep_tools.gd)
 
-`GamePrepTools.TOOLS` in [src/table/game_prep_tools.gd](../src/table/game_prep_tools.gd), 2 rows.
+`GamePrepTools.TOOLS` in [src/legacy/bespoke/game_prep_tools.gd](../src/legacy/bespoke/game_prep_tools.gd), 2 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -274,9 +255,9 @@ Where the table has a model's board (`diorama`, `GameDiorama`) it is the map: a 
 
 No game is named here: dice, fields, a board, a table of people. The rules are the brief's and the game master's. What the game master reads of its tools and their answers is rules/table/game_master.yaml's.
 
-Source: [src/table/game_tools.gd](../src/table/game_tools.gd)
+Source: [src/legacy/bespoke/game_tools.gd](../src/legacy/bespoke/game_tools.gd)
 
-`GameTools.TOOLS` in [src/table/game_tools.gd](../src/table/game_tools.gd), 20 rows.
+`GameTools.TOOLS` in [src/legacy/bespoke/game_tools.gd](../src/legacy/bespoke/game_tools.gd), 20 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -309,9 +290,9 @@ land     the ground: hills, rivers, lakes, roads, woods, its colors (land only) 
 
 A thing taken from the Library is copied in whole, its materials beside the others, so the episode stands as it was made whatever the Library becomes. Figures modeled for this show's earlier nights are handed in already (`figures`) and may be changed. What the model maker reads of its tools and their answers is rules/table/diorama.yaml's.
 
-Source: [src/table/diorama_tools.gd](../src/table/diorama_tools.gd)
+Source: [src/legacy/bespoke/diorama_tools.gd](../src/legacy/bespoke/diorama_tools.gd)
 
-`DioramaTools.TOOLS` in [src/table/diorama_tools.gd](../src/table/diorama_tools.gd), 8 rows.
+`DioramaTools.TOOLS` in [src/legacy/bespoke/diorama_tools.gd](../src/legacy/bespoke/diorama_tools.gd), 8 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -328,9 +309,9 @@ Source: [src/table/diorama_tools.gd](../src/table/diorama_tools.gd)
 
 What the paper engineer (`PopupEngineer`) can do while it makes a pop-up book's spreads in layers: read each scene (its words and the script's brief for its spread), stand a scene's layers - each a picture of its own words, painted as a cut-out, as scenery or as a floor (`PopupDesign`) - wait while new paintings land, look at the spread as the show sees it and from above and the side (`PopupStudio`), and refine one layer's painting with only what it asks changed. The cover likewise: looked at closed as the show opens on it, its picture sized and placed in its room between the title and the author (`BoundBookPart.cover_plan`), refined or given a painting of its own in place of the script's. The design is kept at each change and handed to a playing book at once. The script's words are never touched. Served as tools (`AgentTools`); what the engineer reads of them and their answers, and the line its Pipeline row shows (`doing`), is rules/popup/engineer.yaml's.
 
-Source: [src/row/popup_tools.gd](../src/row/popup_tools.gd)
+Source: [src/legacy/bespoke/popup_tools.gd](../src/legacy/bespoke/popup_tools.gd)
 
-`PopupTools.TOOLS` in [src/row/popup_tools.gd](../src/row/popup_tools.gd), 7 rows.
+`PopupTools.TOOLS` in [src/legacy/bespoke/popup_tools.gd](../src/legacy/bespoke/popup_tools.gd), 7 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |

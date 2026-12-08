@@ -6,7 +6,8 @@ class_name CensorPart
 ## over the whole frame. Each frame it gathers the runs each part has on its screens (its `censored(t)`: each `{rect, key, size,
 ## line}` in a screen's px, with the glass it is on and how that glass bulges) and hides them where the format's eye sees them.
 ##
-## Test: tests/dispatch/dispatch_redact_check.gd (the overlay), tests/dispatch/dispatch_check.gd (the Dispatch desk's).
+## Test: tests/legacy/bespoke/dispatch_redact_check.gd (the overlay), tests/legacy/bespoke/dispatch_check.gd (the Dispatch
+## desk's).
 
 var _over: Redaction
 

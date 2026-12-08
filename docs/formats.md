@@ -87,7 +87,7 @@ Definition: [data/formats/letter.json](../data/formats/letter.json)
 
 _One desk late at night in a hollow under the ground, seen from the chair: an old terminal that types what is said, a dozen labeled flip phones that ring and are held to the ear (every voice but the room's heard through one), a radar, a shortwave receiver, a printer, small screens - the camera turning to whatever is active, roots growing across the desk._
 
-Made of: [`world`](parts.md), [`set`](parts.md), [`attention`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`rests`](parts.md), [`films`](parts.md), [`terminal`](parts.md), [`radar`](parts.md), [`receiver`](parts.md), [`clock`](parts.md), [`censor`](parts.md), [`printer`](parts.md), [`power`](parts.md), [`lamp`](parts.md), [`switch`](parts.md), [`screens`](parts.md), [`pictures`](parts.md), [`phones`](parts.md), [`tablet`](parts.md), [`lift`](parts.md), [`work`](parts.md), [`opening`](parts.md), [`live`](parts.md), [`dispatch`](parts.md).
+Made of: [`world`](parts.md), [`set`](parts.md), [`attention`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`rests`](parts.md), [`films`](parts.md), [`terminal`](parts.md), [`radar`](parts.md), [`receiver`](parts.md), [`clock`](parts.md), [`censor`](parts.md), [`printer`](parts.md), [`states`](parts.md), [`screens`](parts.md), [`pictures`](parts.md), [`phones`](parts.md), [`tablet`](parts.md), [`lift`](parts.md), [`work`](parts.md), [`opening`](parts.md), [`live`](parts.md), [`dispatch`](parts.md).
 
 Definition: [data/formats/dispatch.json](../data/formats/dispatch.json)
 

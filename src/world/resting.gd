@@ -26,7 +26,7 @@ class_name Resting
 ## cm). What stood on a thing moved goes where it went, turned with it, and rests on whatever
 ## is under it there. Built off the tree (a worker stands the set): no node it touches is in a tree.
 ##
-## Test: tests/world/resting_unit.gd, tests/world/rest_on_check.gd.
+## Test: tests/world/resting_unit.gd, tests/legacy/bespoke/rest_on_check.gd.
 
 ## What a thing set on another rests on ([method faces_of]): its faces that lie flatter than this (the share of their normal that
 ## is up or down - 0.5 is a 60 degree slope), and how far in toward its middle a foot is looked under ([method rest_points]), so

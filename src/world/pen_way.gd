@@ -16,7 +16,7 @@ class_name PenWay
 ## does it) and `way_before()` (where it is before the first), the last two a [Nib]. The numbers are the owner's (a pen part's
 ## tuning, [PenPart]).
 ##
-## Test: tests/world/letter_check.gd, tests/table/episode_desk_check.gd (a pen part's pen, which this is).
+## Test: tests/legacy/bespoke/letter_check.gd, tests/legacy/bespoke/episode_desk_check.gd (a pen part's pen, which this is).
 
 
 ## Where a nib is: [member p] on the page (its owner's units), [member lift] above it (m), how settled the hand is ([member

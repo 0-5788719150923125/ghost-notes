@@ -4888,7 +4888,7 @@ func _mouth_at(into: String, T: float) -> Mouth:
 ## in height (a pestle that is its own thing; a mortar's pestle leaves the mortar's shade alone, and a sheet
 ## drawn off a pad or a lid lifted off its box leaves the shade under the thing: the shade's slab, a few
 ## millimeters tall, would stand over a sheet laid flat and shade it). The one place the work reads back what
-## it posed: the shade follows the pose, never the other way. Test: tests/world/sheet_shade_check.gd.
+## it posed: the shade follows the pose, never the other way. Test: tests/legacy/bespoke/sheet_shade_check.gd.
 func _tick_shades() -> void:
 	for ti in things.size():
 		var th := things[ti]

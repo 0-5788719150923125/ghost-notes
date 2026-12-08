@@ -13,7 +13,7 @@ from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Tu
 from autodoc import types
 from autodoc.base import (CHECK, LEGACY, ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_of, script_paths,
                            stack_folders, warn)
-from autodoc.maps import BOOT, FOLDERS, FRAME_HOOKS, HANDED, HOT_PATH, UPWARD
+from autodoc.maps import BOOT, FOLDERS, FRAME_HOOKS, HANDED, HANDED_CARDS, HOT_PATH, LEGACY_MOST, UPWARD
 from autodoc.gd import autoloads, code_of, const, find, format_definitions, format_parts, pairs, script_at, text
 from autodoc import words
 
@@ -223,11 +223,24 @@ def _structure_problems(edges: Dict[str, set], order: List[str], listed: List[Tu
     return out
 
 
-def _handed_problems(edges: Dict[str, set], handed: Dict[str, List[str]]) -> List[str]:
-    """The scripts a show mounts that name what they are handed (HANDED). Pure, for the control."""
+def _handed_problems(edges: Dict[str, set], handed: Dict[str, List[str]], cards: Iterable[str] = ()) -> List[str]:
+    """The scripts a show mounts that name what they are handed (HANDED), but for [param cards]. Pure, for the control."""
     return [f"src/{a}.gd names src/{b}.gd: a part a show mounts reads the show through its `feed` ([ShowFeed]) "
             "- hand it what it needs there (docs.py HANDED)"
-            for a in sorted(edges) for b in sorted(edges[a]) if a.rsplit("/", 1)[0] in handed.get(b, [])]
+            for a in sorted(edges) if a not in cards for b in sorted(edges[a]) if a.rsplit("/", 1)[0] in handed.get(b, [])]
+
+
+def _legacy_problems(counts: Dict[str, int], most: Dict[str, int]) -> List[str]:
+    """What breaks LEGACY_MOST, for [param counts] (a folder's scripts now). Pure, for the control."""
+    out = []
+    for folder, n in sorted(most.items()):
+        have = counts.get(folder, 0)
+        if have > n:
+            out.append(f"src/{folder}/ holds {have} scripts, past its {n} (docs.py LEGACY_MOST): new work never goes in legacy "
+                       "- build it on the engine, from data")
+        elif have < n:
+            out.append(f"src/{folder}/ holds {have} scripts: lower docs.py LEGACY_MOST to {have} (it only shrinks)")
+    return out
 
 
 def check_structure() -> Dict[str, set]:
@@ -244,6 +257,10 @@ def check_structure() -> Dict[str, set]:
             == 1 == len(_structure_problems({"platform/a": set()}, order, [("platform/a", "app/b")])))
     control("check_structure's HANDED",
             len(_handed_problems({"formats/a": {"audio/b"}, "audio/c": {"audio/b"}}, {"audio/b": ["formats"]})) == 1)
+    control("check_structure's LEGACY_MOST", len(_legacy_problems({"legacy/a": 3}, {"legacy/a": 2})) == 1
+            == len(_legacy_problems({"legacy/a": 1}, {"legacy/a": 2})) and not _legacy_problems({"legacy/a": 2}, {"legacy/a": 2}))
+    for problem in _legacy_problems({f: len(list((SCRIPTS / f).glob("*.gd"))) for f in LEGACY_MOST}, LEGACY_MOST):
+        warn(problem)
     on_disk = stack_folders()
     for folder in on_disk:
         if folder not in order:
@@ -259,7 +276,7 @@ def check_structure() -> Dict[str, set]:
         warn(f"{p.relative_to(ROOT).as_posix()}: one level of folders under src/, no deeper")
     edges = _references()
     listed = [pair for _p, _f, pairs_ in UPWARD for pair in pairs_]
-    for problem in _structure_problems(edges, order, listed) + _handed_problems(edges, HANDED):
+    for problem in _structure_problems(edges, order, listed) + _handed_problems(edges, HANDED, HANDED_CARDS):
         warn(problem)
     return edges
 
@@ -1106,7 +1123,7 @@ def _hand_writes(rel: str, text: str) -> List[str]:
 
 
 # A format audited its own way, and how.
-OWN_AUDIT = {"src/world/table_part.gd": "tests/world/episode_bake_probe.gd --audit"}
+OWN_AUDIT = {"src/legacy/bespoke/table_part.gd": "tests/legacy/bespoke/episode_bake_probe.gd --audit"}
 
 
 def _unaudited(scripts: Dict[str, str]) -> List[str]:

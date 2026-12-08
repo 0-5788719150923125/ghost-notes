@@ -19,8 +19,8 @@ class_name WorkPart
 ## ([method WorkMember.work_reach], [method WorkMember.work_ready_to]); then the work is heard ([method heard]: what a member
 ## brings to play its sounds, [method WorkMember.work_heard], on the host the format hands it).
 ##
-## Test: tests/dispatch/dispatch_check.gd (what a hand carries on the desk), tests/studio/studio_track_check.gd (the studio's
-## things), tests/world/table_work_check.gd (a table's written acts).
+## Test: tests/legacy/bespoke/dispatch_check.gd (what a hand carries on the desk), tests/studio/studio_track_check.gd (the
+## studio's things), tests/legacy/bespoke/table_work_check.gd (a table's written acts).
 
 const FIELDS := {
 	"things": {"label": "Carried", "type": "list", "default": [],

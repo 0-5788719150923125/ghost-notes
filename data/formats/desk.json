@@ -153,7 +153,36 @@
 			}
 		},
 		{
-			"part": "episode_desk"
+			"part": "episode_desk",
+			"settings": {
+				"table": {
+					"idea": "A desk with a legal pad and a pen: everything is written on the pad, a sheet at a time, by the pen.",
+					"things": [
+						{
+							"name": "legal pad",
+							"role": "legal_pad",
+							"group": "work",
+							"at": [
+								0.0,
+								-2.0
+							],
+							"turn": 0.0,
+							"why": "where all the work is written, a sheet at a time"
+						},
+						{
+							"name": "pen",
+							"role": "pen",
+							"group": "work",
+							"at": [
+								15.0,
+								0.0
+							],
+							"turn": 18.0,
+							"why": "does all the writing and all the pointing"
+						}
+					]
+				}
+			}
 		},
 		{
 			"part": "page_camera",

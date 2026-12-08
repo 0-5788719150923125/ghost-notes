@@ -10,7 +10,8 @@ class_name AirPart
 ## What holds the show's plan builds it ([method build]: the set's effects, the stage it is laid out in, its places and elements)
 ## and has the light told whether the air is foggy.
 ##
-## Test: tests/world/effects_check.gd, tests/world/table_work_live_check.gd (the motes handed to the Environment).
+## Test: tests/legacy/bespoke/effects_check.gd, tests/legacy/bespoke/table_work_live_check.gd (the motes handed to the
+## Environment).
 
 ## The set dresser's staging, built (Effects.Air), or null for none.
 var effects: Effects.Air = null

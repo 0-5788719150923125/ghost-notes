@@ -92,12 +92,12 @@ const SLOW_MS := 250
 const SCRIPTED := {
 	"book": {},
 	"comic": {},
-	"desk": {"card": "res://src/row/episode_desk_rows.gd"},
-	"dispatch": {"card": "res://src/dispatch/dispatch_rows.gd"},
-	"letter": {"card": "res://src/row/letter_rows.gd", "roles": ["writer"]},
+	"desk": {"card": "res://src/legacy/bespoke/episode_desk_rows.gd"},
+	"dispatch": {"card": "res://src/legacy/bespoke/dispatch_rows.gd"},
+	"letter": {"card": "res://src/legacy/bespoke/letter_rows.gd", "roles": ["writer"]},
 	"likeness": {},
 	"notebook": {},
-	"popup": {"card": "res://src/row/popup_rows.gd"},
+	"popup": {"card": "res://src/legacy/bespoke/popup_rows.gd"},
 	"table": {},
 	"tablet": {},
 }
@@ -1157,6 +1157,28 @@ func words_followed() -> Dictionary:
 		if p.has_method("followed"):
 			return p.call("followed")
 	return {}
+
+
+## Until when a look held from [param least] runs on to the end of the sentence being said, from spoken word [param after]: that
+## sentence's end and a breath where it is heard ending by [param latest], else [param least] - what holds the eye on a thing a
+## moment longer so it is not cut away from mid-sentence.
+func sentence_end(after: int, least: float, latest: float) -> float:
+	var heard := words_followed()
+	var f: ReadingFollower = heard.get("follower")
+	var ends: PackedByteArray = heard.get("ends", PackedByteArray())
+	if f == null:
+		return least
+	for si in range(maxi(after, 0), mini(ends.size(), f.said1.size())):
+		var w := f.said1[si]
+		if w == ReadingFollower.NO_TIME or w > latest:
+			break
+		if w >= least and ends[si] == 1:
+			return w + SENTENCE_BREATH
+	return least
+
+
+## The breath a look held to a sentence's end runs on past it ([method sentence_end]).
+const SENTENCE_BREATH := 0.3
 
 
 ## The acts as placed over show time, as the format's script or a part places them (its `acts_planned()`: `{acts, t0, sp}` -

@@ -8,8 +8,8 @@ class_name PicturesPart
 ## picture is the format's (its `picture(key)`, null for one not painted, which is not shown); the words' times and the black are
 ## the spine's ([SpineState]: [method SpineState.word_t0], [method SpineState.word_t1], [method SpineState.fade_at]).
 ##
-## Test: tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the pictures over the desk),
-## tests/world/letter_check.gd (a letter's, dissolving into one another).
+## Test: tests/legacy/bespoke/dispatch_check.gd, tests/legacy/bespoke/dispatch_seek_check.gd (the pictures over the desk),
+## tests/legacy/bespoke/letter_check.gd (a letter's, dissolving into one another).
 
 const FIELDS := {
 	"word": {"label": "Word", "type": "number", "default": 0.52,

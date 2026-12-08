@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// A sticker book's page held to ink (src/world/sticker_book.gd, a game whose look says `ink`): whatever is drawn under it shown in
+// A sticker book's page held to ink (src/legacy/bespoke/sticker_book.gd, a game whose look says `ink`): whatever is drawn under it shown in
 // pure black, pure white and flat color - a gray goes black or white by how light it is, a color keeps its hue at full strength,
 // a color too dark to read goes black - so an edge softened by scaling comes back sharp, softened only across a pixel. A faint
 // tint is a gray (an edge's pixel half one color, half another, never a vivid third), and a gray goes white only once it is

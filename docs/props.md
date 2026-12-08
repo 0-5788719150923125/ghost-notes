@@ -57,6 +57,9 @@ Source: [src/ui/shelf_section.gd](../src/ui/shelf_section.gd)
 
 | Section | Shelf | What it holds |
 | --- | --- | --- |
+| [StickerShelf](../src/legacy/bespoke/sticker_shelf.gd) | Characters | The characters and things kept from a sticker book's pages: a later night that draws one of the same name draws it this way. |
+| [StickerShelf](../src/legacy/bespoke/sticker_shelf.gd) | Poses | Every pose kept with a character, drawn from its model. |
+| [StickerShelf](../src/legacy/bespoke/sticker_shelf.gd) | Sets | The places kept from a sticker book's pages (and a cartoon's painted sets): a later night set in one of the same name uses it. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | Kept deliveries | The deliveries in your library, kept from any note's Voice card: one kept under a bank name is said that way in every note, one under a name of its own is a word every script may say. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | The bank | Every delivery Ghost Notes knows, as it comes: expressions, ways of telling, ramps over a stretch. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | On a word | What one word can do: a pitch shape, drawn out, clipped, cut off, stressed. |
@@ -66,9 +69,6 @@ Source: [src/ui/shelf_section.gd](../src/ui/shelf_section.gd)
 | [FigureShelf](../src/world/figure_shelf.gd) | Actions | An action kept for every figure: played in a figure's view as takes, never the same twice. |
 | [OrnamentShelf](../src/world/ornament_shelf.gd) | Ornaments | Ornament written by a designer, worn on any prop by its name: relief, and where a color is laid in it. |
 | [OrnamentShelf](../src/world/ornament_shelf.gd) | Textures | Texture written by a designer, worn by any material by its name: relief, roughness and its second color all over it. |
-| [StickerShelf](../src/world/sticker_shelf.gd) | Characters | The characters and things kept from a sticker book's pages: a later night that draws one of the same name draws it this way. |
-| [StickerShelf](../src/world/sticker_shelf.gd) | Poses | Every pose kept with a character, drawn from its model. |
-| [StickerShelf](../src/world/sticker_shelf.gd) | Sets | The places kept from a sticker book's pages (and a cartoon's painted sets): a later night set in one of the same name uses it. |
 
 ## The Props card
 
@@ -162,13 +162,13 @@ The table itself as a prop: its top, what holds it up and the cloths laid on it,
 
 Built alone for its picture and its 3D view (`made`): the table whole on its base, the painting laid where it takes it.
 
-Source: [src/world/table_prop.gd](../src/world/table_prop.gd)
+Source: [src/legacy/bespoke/table_prop.gd](../src/legacy/bespoke/table_prop.gd)
 
 ## Refining the table
 
 An episode's table refined by an agent, as a person asks on its Props card row (`EpisodeProps`, `TableProp`): its top and the cloths laid on it as written, changed where the words say and nowhere else (`rules/table/table_refiner.yaml`), and written as a hand's version of `table.json` - made as it stands, never locked (the lock is the author's), the table before it a version back - the things on it as they stand when the answer lands. It runs in the background whether or not its card or window stays (`PropRefining`, under `name_of`): the row says what the agent is doing, and the window, while it is open.
 
-Source: [src/table/table_refine.gd](../src/table/table_refine.gd)
+Source: [src/legacy/bespoke/table_refine.gd](../src/legacy/bespoke/table_refine.gd)
 
 ## What a prop is made of
 

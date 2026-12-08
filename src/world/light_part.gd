@@ -11,7 +11,7 @@ class_name LightPart
 ## Built where the format is mounted, before the things it lights; nothing in it needs the tree once mounted (a table is lit on a
 ## worker).
 ##
-## Test: tests/world/table_light_check.gd, tests/world/held_light_unit.gd.
+## Test: tests/legacy/bespoke/table_light_check.gd, tests/legacy/bespoke/held_light_unit.gd.
 
 ## The set's light, handed what it reads ([method hand]): what flames, lights and shadows the set's things add go through it.
 var rig := SetLight.new()

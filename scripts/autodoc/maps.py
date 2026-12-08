@@ -101,36 +101,19 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "(a drawing cut, rigged and looked at through `hosts/puppet/`), and the producer whose agents rig each character, "
      "paint each set and write the storyboard the stage plays silent."),
     ("world", "What a world is made of",
-     "What any format's 3D world is made of (next/formats_as_data.md): the things in it "
-     "(Props, PropRig, roles and their makes, the library), the set that stands them by role (SetPart), a desk and the page a "
-     "pen writes on it (DeskPart, PagePart, PenPart; the grammars a pen writes by, a lesson's and a letter's), a pop-up book's "
-     "pieces (PopupPart), what is round it "
-     "(the Environment's rig, its air: Effects, Drifts; its light: Lights, shafts, beams; its wind: Winds; its sound: "
-     "Soundscape), the work done in it (Work, its laws and their vocabulary: WorkLaws, Motions; its members: physics, paint, "
-     "pours, writing, the assembly, a game), a show at a table (TablePart: its plan, the table and its things, the eye, the air) "
-     "and the cards dealt on it (CardsPart: the deck and its shuffle, the faces, the "
-     "spread's places, the box) - the parts a format's "
-     "definition names (`FormatPart.PARTS`)."),
-    ("table", "The table's show",
-     "A show at a table nobody writes: a show's brief, its episodes - each planned, dealt, painted and written by "
-     "agents a card or a beat of work at a time, kept on disk step by step - the set dresser that builds the table and "
-     "the puppeteer that works what stands on it, and the solver that works a problem the plan fixes with work a "
-     "computer checks (a Lean proof, a sandboxed computation). The rules are every show's; the brief says what is done "
-     "there - cards read (tarot, baseball or trading cards, a card game's deck, flashcards, recipe cards, listed or "
-     "left to each episode's producer), things made, a problem worked, or any of them - and an episode written at the desk, "
-     "its acts the desk's pen's (EpisodeDeskPart)."),
-    ("row", "Parts' rows",
-     "What a format's parts show on its cards, keyed by the format: its things to choose, design and place (the set's), its acts and "
-     "their sounds (the hands'), its head's phrases, the Letter's own rows (its sketches, the letter as the voice says it), the "
-     "desk's and the pop-up book's - and the agents that design for them (the pop-up book's paper engineer, its tools and the "
-     "studio that photographs a spread for it). Above the table's show, whose episodes the desk's rows look at."),
-    ("dispatch", "Dispatch desk",
-     "A note played at a desk late at night in a hollow under the ground, seen from the chair: the script's marks read "
-     "into the desk's actions and the voice's rests (calls, rings, texts, pings, the terminal's typed and shown blocks, "
-     "the printer, the static), the desk and everything on it built by code (a beige terminal, a dozen labeled flip "
-     "phones, a radar, a shortwave receiver, a printer, small screens), the roots grown over and across it, every sound "
-     "synthesized, the format that turns its camera to whatever is active - one of the Format card's formats - and its "
-     "own rows there."),
+     "What any format's 3D world is made of (next/formats_as_data.md): the things in it (Props, PropRig, roles and their "
+     "makes, the library), the set that stands them by role (SetPart, Layout), what is round it (the Environment's rig; "
+     "its air: Effects, Drifts; its light: Lights, shafts, beams; its wind: Winds; its sound: Soundscape on Synth), the "
+     "work done in it (Work, its laws and their vocabulary: WorkLaws, Motions; its members: physics, paint, pours, writing, "
+     "the assembly), the screens in it, the figures that act in it, the pen's engine (PenWay) and the spine every scripted "
+     "format repeats (SpinePart) - the parts a format's definition names (`FormatPart.PARTS`)."),
+    ("legacy/bespoke", "Bespoke (legacy)",
+     "Particular things and shows written as code, collected to be made from data on the engine below and deleted "
+     "(next/bespoke.md): the desk and what is written at it (the pen part and its paces, pages, books, letters, the pop-up "
+     "book), Studio's hands and their sounds, the table and its show (its producer and agents, plan, set, cards, deck, "
+     "dice, a game, the sticker book), Dispatch's desk and its devices (terminal, phones, radar, receiver, printer, roots), "
+     "the other devices (a tablet, a flip clock, a switch, a lamp, the power) and each format's own rows on its cards. New "
+     "work never goes here, and it only shrinks (`LEGACY_MOST`)."),
     ("likeness", "Likeness",
      "An actor played from their own footage: the library of actors, each built from their videos (a folder, or links "
      "fetched) - surveyed, grouped into sets by camera and look, the agent that audits them, a still of each set and a "
@@ -153,14 +136,23 @@ FOLDERS: List[Tuple[str, str, str]] = [
 # `ShowFeed`, `SoundBed`, a registry row naming its script by path).
 UPWARD: List[Tuple[str, str, List[Tuple[str, str]]]] = []
 
+# The most scripts each folder of code waiting to be made from data may hold (next/bespoke.md): new work never goes there, so
+# `check_structure` fails a folder past its number and asks for the number lowered when the folder holds fewer - it only
+# shrinks, to nothing.
+LEGACY_MOST: Dict[str, int] = {"legacy/bespoke": 151}
+
 # What a mounted part is handed, and never names: {script: the folders whose
 # scripts read it only through what they are handed}. A scene, a format and the table are mounted by a show
 # and read its seed, dials and clock through their `feed` ([ShowFeed]), never the audio engine, so a preview
 # a timeline scrubs or a live show can conduct them.
 HANDED: Dict[str, List[str]] = {
-    "audio/spectrum": ["scene", "legacy/scenes", "format", "world"],
-    "show/director": ["world"],
+    "audio/spectrum": ["scene", "legacy/scenes", "format", "world", "legacy/bespoke"],
+    "show/director": ["world", "legacy/bespoke"],
 }
+
+# The scripts in a HANDED folder that are cards a person works, not parts a show mounts: they read the show as the panel does.
+HANDED_CARDS: List[str] = ["legacy/bespoke/animation_rows", "legacy/bespoke/book_hand_rows", "legacy/bespoke/episode_card",
+                           "legacy/bespoke/episode_environment", "legacy/bespoke/letter_rows", "legacy/bespoke/world_rows"]
 
 # The functions a frame runs, by the class they are on (and every class extending it): (class, its frame functions, who calls
 # them every frame). `check_hot_path` follows each into the functions of its own class it calls. `Node`'s row is every class's

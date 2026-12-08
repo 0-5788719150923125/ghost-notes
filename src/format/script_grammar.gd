@@ -5,7 +5,7 @@ class_name ScriptGrammar
 ## verb and each special line answered by the part of the definition that reads it (its `MARKS`, `classify`, `FENCES` and
 ## `REGIONS`), and how the format's own reader reads its lines, each an option it sets ([method grammar]). [ScriptWalk] walks
 ## the blocks for the formats whose parts act in the voice's silences; a reader with a walk of its own hands each block to its
-## handler with its own state ([method each_block]). Pure. Gate: tests/world/script_walk_unit.gd.
+## handler with its own state ([method each_block]). Pure. Gate: tests/legacy/bespoke/script_walk_unit.gd.
 
 ## Own-line marks the voice reads: a hesitation, a delivery.
 const VOICE_LINE := "^\\s*(?:<!--\\s*(?:hesitation|delivery)\\b(?:(?!-->)[\\s\\S])*?-->\\s*)+$"
@@ -36,9 +36,11 @@ static func answers(script: Script, method: String) -> bool:
 ## `/` a closing mark.
 static func verbs(format_key: String, own_script: Script = null) -> PackedStringArray:
 	var out := PackedStringArray()
-	for sc: Variant in _scripts_of(format_key, own_script):
-		var consts := (sc as Script).get_script_constant_map()
-		for verb: Variant in consts.get("MARKS", {}):
+	var scripts := _scripts_of(format_key, own_script)
+	var told := _told_of(format_key, own_script)
+	for n in scripts.size():
+		var consts := (scripts[n] as Script).get_script_constant_map()
+		for verb: Variant in marks_of(scripts[n], told[n]):
 			out.append(String(verb))
 		for verb: Variant in consts.get("REGIONS", {}):
 			out.append(String(verb))
@@ -55,6 +57,27 @@ static func _scripts_of(format_key: String, own_script: Script) -> Array:
 	if own_script != null:
 		scripts.append(own_script)
 	return scripts
+
+
+## What each of [method _scripts_of]'s scripts is told by the definition (its entry's `settings`; {} for the format's own).
+static func _told_of(format_key: String, own_script: Script) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p: Variant in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
+		var entry: Dictionary = p if p is Dictionary else {}
+		if not FormatPart.script_of(String(entry.get("part", ""))).is_empty():
+			out.append(entry.get("settings", {}) if entry.get("settings") is Dictionary else {})
+	if own_script != null:
+		out.append({})
+	return out
+
+
+## The marks part script [param script] answers, told [param settings] by its definition: its `MARKS`, and those its settings
+## name where it says them (its static `marks_named(settings)`, `{verb: handler}`: a part whose marks are data, [StatesPart]).
+static func marks_of(script: Script, settings: Dictionary) -> Dictionary:
+	var out: Dictionary = (script.get_script_constant_map().get("MARKS", {}) as Dictionary).duplicate()
+	if answers(script, "marks_named"):
+		out.merge(script.call("marks_named", settings) as Dictionary)
+	return out
 
 
 ## The pattern of an own-line mark for [param marks] ([method verbs]): group 1 the verb as written, 2 what follows its colon -
@@ -104,18 +127,19 @@ static func grammar(format_key: String, own_script: Script = null) -> Dictionary
 	var regions := {}
 	var marks := {}
 	var kinds := {}
-	for sc: Variant in scripts:
-		var consts := (sc as Script).get_script_constant_map()
+	var told := _told_of(format_key, own_script)
+	for n in scripts.size():
+		var sc: Script = scripts[n]
+		var consts := sc.get_script_constant_map()
 		var f: Dictionary = consts.get("FENCES", {})
 		for name: Variant in f:
 			fences[String(name)] = [sc, String(f[name])]
 		var r: Dictionary = consts.get("REGIONS", {})
 		for name: Variant in r:
 			regions[String(name)] = [sc, String(r[name])]
-		var m: Variant = consts.get("MARKS", {})
-		if m is Dictionary:
-			for verb: Variant in m:
-				marks[String(verb).replace(" ", "")] = [sc, String((m as Dictionary)[verb])]
+		var m := marks_of(sc, told[n])
+		for verb: Variant in m:
+			marks[String(verb).replace(" ", "")] = [sc, String(m[verb])]
 		var bl: Dictionary = consts.get("BLOCKS", {})
 		for kind: Variant in bl:
 			kinds[String(kind)] = [sc, String(bl[kind])]

@@ -204,8 +204,6 @@
 			{"rows": "DecoratorTools.TOOLS", "columns": [["Tool", "@key"], ["Name", "label"], ["Offered as", "tool"], ["Only when", "when"], ["What it changes", "writes"]]},
 			{"title": "The painter's", "doc": "PainterTools"},
 			{"rows": "PainterTools.TOOLS", "columns": [["Tool", "@key"], ["Name", "label"], ["Offered as", "tool"], ["Only when", "when"], ["What it changes", "writes"]]},
-			{"title": "The dealer's", "doc": "DealerTools"},
-			{"rows": "DealerTools.TOOLS", "columns": [["Tool", "@key"], ["Name", "label"], ["Offered as", "tool"], ["Only when", "when"], ["What it changes", "writes"]]},
 			{"title": "The solver's", "doc": "SolverTools"},
 			{"rows": "SolverTools.TOOLS", "columns": [["Tool", "@key"], ["Name", "label"], ["Offered as", "tool"], ["Only when", "when"], ["What it changes", "writes"]]},
 			{"title": "The game master's, before the game", "doc": "GamePrepTools"},

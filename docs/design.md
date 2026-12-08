@@ -63,13 +63,13 @@ A definition in data/formats/ assembled from generic parts, with no act engine, 
 
 A FORMAT IS DATA (a JSON file in `data/formats/`, assembled from generic parts by `Format.assemble`; acts played by `Work`, ONE ACT ENGINE, PLAIN: what a format adds is its members, `WorkMember` - the table's `WorkActs`, the Studio's `HandsWork` - never a subclass; next/formats_as_data.md): no new act engine, set builder or verb list in a format's folder. A SCRIPT IS READ ON ITS DEFINITION'S GRAMMAR (`ScriptGrammar`: each part's `MARKS`, `classify` and `FENCES`) and a part asks the others only through the format, by a question no other part answers (`Format.asked`). A NOTE SETS ONLY WHAT A PART'S ROW MARKS `note` (`PartRows` on the Format card, `Format.take_note`). THE DOCUMENT IS READ BY THE FORMAT, ONCE PER CHANGE: each part is told which keys changed (`FormatPart.took_document`), never polling it. EVERY FORMAT IS A DEFINITION ON THE PLAIN `Format` (docs.py `check_no_format_scripts`): what one shows differently is a part answering another's question (`Format.answerer`, the book's `book_*`, the desk's `desk_*`), one part reached by its key (`Format.part_by`).
 
-Owned by [`Format`](../src/format/format.gd), [`FormatPart`](../src/format/format_part.gd), [`Work`](../src/world/work.gd), [`WorkMember`](../src/world/work_member.gd), [`WorkActs`](../src/world/work_acts.gd), [`HandsWork`](../src/world/hands_work.gd), [`ScriptGrammar`](../src/format/script_grammar.gd), [`PartRows`](../src/show/part_rows.gd). Held by [format_parts_check.gd](../tests/format/format_parts_check.gd).
+Owned by [`Format`](../src/format/format.gd), [`FormatPart`](../src/format/format_part.gd), [`Work`](../src/world/work.gd), [`WorkMember`](../src/world/work_member.gd), [`WorkActs`](../src/legacy/bespoke/work_acts.gd), [`HandsWork`](../src/legacy/bespoke/hands_work.gd), [`ScriptGrammar`](../src/format/script_grammar.gd), [`PartRows`](../src/show/part_rows.gd). Held by [format_parts_check.gd](../tests/format/format_parts_check.gd).
 
 ### 5. A definition names everything by key, never a path
 
 Agents will write definitions and keep them in the Dex: a key is the catalog's, a path the code's, and a part moves without touching a definition.
 
-A DEFINITION NAMES EVERYTHING BY KEY, NEVER A PATH (parts are `FormatPart.PARTS` rows, docs/parts.md); generic parts live in `world/`, never under a format's name.
+A DEFINITION NAMES EVERYTHING BY KEY, NEVER A PATH (parts are `FormatPart.PARTS` rows, docs/parts.md); generic parts live in `world/`, never under a format's name; a particular thing written as code waits in `legacy/bespoke/` to become data.
 
 Owned by [`FormatPart`](../src/format/format_part.gd). Held by docs.py's `format_definitions`.
 
@@ -107,7 +107,7 @@ Owned by [`ReadingStream`](../src/reading/reading_stream.gd), [`StageGovernor`](
 
 Things through each other, too fast, frozen or in unison are classes of wrong a person should never be the first to see.
 
-THE SHOW IS AUDITED BEFORE ANYONE WATCHES: `ShowAudit` (things through each other or the eye, too fast, whiplash, popping in view, a held thing frozen, two things in unison), sampled by `RigSamples` from a format's `audit_things` - every format whose things are props answers it (docs.py), BEFORE THE EXPORT AN EPISODE IS AUDITED ON ITS PIPELINE (`AuditSteps`: the export's own render run headless with nothing recorded, `--audit-run`, its clock counted from frames; a row for each finding, its ▶ seeking there), and EVERY EXPORT IS AUDITED AS IT RECORDS (`RenderAudit`: its findings on the progress line). A move takes at least `ShowAudit.least_secs` of its way. Studio `tests/studio/studio_audit_probe.gd`, Dispatch `tests/dispatch/dispatch_audit_check.gd` (`--note`), Table `episode_bake_probe.gd --audit`.
+THE SHOW IS AUDITED BEFORE ANYONE WATCHES: `ShowAudit` (things through each other or the eye, too fast, whiplash, popping in view, a held thing frozen, two things in unison), sampled by `RigSamples` from a format's `audit_things` - every format whose things are props answers it (docs.py), BEFORE THE EXPORT AN EPISODE IS AUDITED ON ITS PIPELINE (`AuditSteps`: the export's own render run headless with nothing recorded, `--audit-run`, its clock counted from frames; a row for each finding, its ▶ seeking there), and EVERY EXPORT IS AUDITED AS IT RECORDS (`RenderAudit`: its findings on the progress line). A move takes at least `ShowAudit.least_secs` of its way. Studio `tests/studio/studio_audit_probe.gd`, Dispatch `tests/legacy/bespoke/dispatch_audit_check.gd` (`--note`), Table `episode_bake_probe.gd --audit`.
 
 Owned by [`ShowAudit`](../src/motion/show_audit.gd), [`RigSamples`](../src/motion/rig_samples.gd), [`RenderAudit`](../src/export/render_audit.gd), [`AuditSteps`](../src/export/audit_steps.gd). Held by docs.py's `check_framework`, [show_audit_unit.gd](../tests/motion/show_audit_unit.gd), [render_audit_check.gd](../tests/export/render_audit_check.gd), [audit_steps_check.gd](../tests/export/audit_steps_check.gd).
 
@@ -163,7 +163,7 @@ Tests run beside the author's work: a test never writes the author's settings, n
 
 EVERY TEST IS READ-ONLY (`Settings.is_probe_launch`): a test never writes the author's settings, notes, episodes, sessions or trash. Use the seams - `NoteStore.root` / `discard`, `TableEpisode.root` / `discard`, `Films.use_for_test` - and never open the author's Masking sessions.
 
-Owned by [`Settings`](../src/platform/settings.gd), [`NoteStore`](../src/note/note_store.gd), [`TableEpisode`](../src/table/table_episode.gd), [`Films`](../src/format/films.gd). Held by nothing yet: review keeps it.
+Owned by [`Settings`](../src/platform/settings.gd), [`NoteStore`](../src/note/note_store.gd), [`TableEpisode`](../src/legacy/bespoke/table_episode.gd), [`Films`](../src/format/films.gd). Held by nothing yet: review keeps it.
 
 ### 18. Nothing on a card scrolls of its own
 
@@ -187,15 +187,15 @@ Held by nothing yet: review keeps it.
 
 ### Table
 
-NO CHEATING (a reader sees only what is drawn so far); a move is for the story, never for variety; staging is the producer's from the brief; A THING RESTS ON THE HIGHEST SURFACE UNDER IT, found, never through one (`Resting`, `LayoutPlacer.rest_on`); work at the table is generic primitives the agents write, never a mode per activity; the room is painted as the camera sees it (`TableLook.backdrop_view`); AN EPISODE'S REFERENCES ARE ITS OWN, padlocked like its props, none where nobody asked (`References.of_episode`, the `references` step, Write from the guide); run `tests/world/episode_bake_probe.gd --audit` before asking the user to watch.
+NO CHEATING (a reader sees only what is drawn so far); a move is for the story, never for variety; staging is the producer's from the brief; A THING RESTS ON THE HIGHEST SURFACE UNDER IT, found, never through one (`Resting`, `LayoutPlacer.rest_on`); work at the table is generic primitives the agents write, never a mode per activity; the room is painted as the camera sees it (`TableLook.backdrop_view`); AN EPISODE'S REFERENCES ARE ITS OWN, padlocked like its props, none where nobody asked (`References.of_episode`, the `references` step, Write from the guide); run `tests/legacy/bespoke/episode_bake_probe.gd --audit` before asking the user to watch.
 
-Owned by [`Resting`](../src/world/resting.gd), [`LayoutPlacer`](../src/world/layout_placer.gd), [`TableLook`](../src/world/table_look.gd), [`References`](../src/note/references.gd). Held by [episode_bake_probe.gd](../tests/world/episode_bake_probe.gd).
+Owned by [`Resting`](../src/world/resting.gd), [`LayoutPlacer`](../src/world/layout_placer.gd), [`TableLook`](../src/legacy/bespoke/table_look.gd), [`References`](../src/note/references.gd). Held by [episode_bake_probe.gd](../tests/legacy/bespoke/episode_bake_probe.gd).
 
 ### A game at the table
 
 NO CODE AND NO RULE NAMES A GAME (`rules_unit`); the game master must `ask` the players; its pictures are a sticker book (`StickerBook`) played as a TV cartoon - a page is a scene whose talk the code covers (`Coverage`), mouths on the voices (`Speech`) - and no page before the table has been seen from its head (`WorkGame.opening_end`); A CHARACTER IS ITS KIT: every drawing of it painted once into its bank for every show, from its model as painted from its author's sheet, and nothing outside it shown (`PoseMaker.kit_of`, data/figures/kit.json, `poses:K`); its acting is beats on the words (`Acting`, the `acting` step); NOBODY STANDS STILL A WHOLE EPISODE (people move as they talk, turn to the speaker, walk on a `travel` page) and a page's angle is where the camera is (`pose@view`, `data/figures/views.json`; closes sized by turn); WHAT A CHARACTER CARRIES IS ON ITS STAND-IN in every guide, on its own side, the stand-in built to its words' proportions (`CarriedKit`, data/figures/carried.json, `FigureFit.written`; a turnaround painted over it, `TurnaroundPainter`); THE LAID PAGES ARE LOOKED AT BESIDE THEIR WORDS before an episode is made, and restaged from what was drawn (`page_look`, `PageLookTools`).
 
-Owned by [`StickerBook`](../src/world/sticker_book.gd), [`Coverage`](../src/stage/coverage.gd), [`Speech`](../src/voice/speech.gd), [`WorkGame`](../src/world/work_game.gd), [`PoseMaker`](../src/world/pose_maker.gd), [`Acting`](../src/cartoon/acting.gd), [`CarriedKit`](../src/world/carried_kit.gd), [`FigureFit`](../src/stage/figure_fit.gd), [`TurnaroundPainter`](../src/world/turnaround_painter.gd), [`PageLookTools`](../src/table/page_look_tools.gd). 
+Owned by [`StickerBook`](../src/legacy/bespoke/sticker_book.gd), [`Coverage`](../src/stage/coverage.gd), [`Speech`](../src/voice/speech.gd), [`WorkGame`](../src/legacy/bespoke/work_game.gd), [`PoseMaker`](../src/world/pose_maker.gd), [`Acting`](../src/cartoon/acting.gd), [`CarriedKit`](../src/world/carried_kit.gd), [`FigureFit`](../src/stage/figure_fit.gd), [`TurnaroundPainter`](../src/world/turnaround_painter.gd), [`PageLookTools`](../src/legacy/bespoke/page_look_tools.gd). 
 
 ### What is painted
 
@@ -225,7 +225,7 @@ Owned by [`LightShafts`](../src/world/light_shafts.gd), [`StageBeams`](../src/wo
 
 one follow for every flown camera (`CameraFollow`); one look-over of a paused show for every format, the format's own (`Format.look_over`, `FreeLook`: a part poses the show's eye and never knows of it); one page camera for every page shown (`PageCameraPart`: the book, the desk, the tablet each say what to frame); a format's cameras are its own, listed only where used (`Cameras`).
 
-Owned by [`CameraFollow`](../src/motion/camera_follow.gd), [`Format`](../src/format/format.gd), [`FreeLook`](../src/motion/free_look.gd), [`PageCameraPart`](../src/world/page_camera.gd), [`Cameras`](../src/motion/cameras.gd). 
+Owned by [`CameraFollow`](../src/motion/camera_follow.gd), [`Format`](../src/format/format.gd), [`FreeLook`](../src/motion/free_look.gd), [`PageCameraPart`](../src/legacy/bespoke/page_camera.gd), [`Cameras`](../src/motion/cameras.gd). 
 
 ### Refine
 
@@ -239,27 +239,27 @@ a way of showing the words is a format, never a component; Table brings the Form
 
 ### Pop-up
 
-the script briefs a spread and the paper engineer makes it, never touching the script; the voice waits for the book (`PopupWalk`); a piece's card is opaque (`PopupPart.THROUGH`: what passed would lay its face's shadows on its back); the words a page lights are seen in any light (`BookPagePart.draw_glow`, `PaperLight`'s `own_hue`).
+the script briefs a spread and the paper engineer makes it, never touching the script; the voice waits for the book (`PopupPart.voiced`); a piece's card is opaque (`PopupPart.THROUGH`: what passed would lay its face's shadows on its back); the words a page lights are seen in any light (`BookPagePart.draw_glow`, `PaperLight`'s `own_hue`).
 
-Owned by [`PopupWalk`](../src/row/popup_walk.gd), [`PopupPart`](../src/world/popup_part.gd), [`BookPagePart`](../src/world/book_page.gd), [`PaperLight`](../src/world/paper_light.gd). 
+Owned by [`PopupPart`](../src/legacy/bespoke/popup_part.gd), [`FormatWalk`](../src/reading/format_walk.gd), [`BookPagePart`](../src/legacy/bespoke/book_page.gd), [`PaperLight`](../src/world/paper_light.gd). 
 
 ### Dispatch
 
 every thing on its desk is a role's make and every sound synthesized; the desk is where its meshes are (`DispatchSet`); a note it plays plays live, never rendered ahead (`NestedShow`).
 
-Owned by [`DispatchSet`](../src/dispatch/dispatch_set.gd), [`NestedShow`](../src/show/nested_show.gd). 
+Owned by [`DispatchSet`](../src/legacy/bespoke/dispatch_set.gd), [`NestedShow`](../src/show/nested_show.gd). 
 
 ### Studio
 
 its things are designed by agents, never shipped; a place is the scene's, never a version; the camera is the creator's head, performed (`HeadPlan`), never looking behind (`LOOK_ROUND`), looking where the script marks (`<!-- look: -->`, the head's `sights`) and on the whole reading's clock after a scrub; TWO HANDS, ONE ACT EACH: an act keeps busy every hand it uses (a tap on a held glass both, `VerbLaws.busy`), and one taking a busy hand ends what held it; an act is a generator, one motion seen and heard (`Gesture`); A SOUND IS A CLASS, never one per act: a verb on a thing or what a thing makes of its own (a slosh), one seeded generator every act calls with its own motion, its classes laid over one another (`SoundClasses`), each episode's list locked like its props, kept by version, brought back from the Dex; TUNED LAYER BY LAYER BY KNOBS, never a new word: each layer's model numbers are rows (data/sounds/hands.json), set in its words (`ActTune`) and heard by its Refine (`ActSoundTools`); no puppeteer; a piece (a glass, a jar) or a thing in the room (any number) is on the set only once the plan's `adds` (from the direction) or the Props card's "+ Add" describes one, never designed unasked (`asked`, `many`, `SetPart.adds_of`, `HeldPiece`).
 
-Owned by [`HeadPlan`](../src/motion/head_plan.gd), [`VerbLaws`](../src/motion/verb_laws.gd), [`Gesture`](../src/motion/gesture.gd), [`SoundClasses`](../src/world/sound_classes.gd), [`ActTune`](../src/audio/act_tune.gd), [`ActSoundTools`](../src/row/act_sound_tools.gd), [`SetPart`](../src/world/set_part.gd), [`HeldPiece`](../src/world/held_piece.gd). 
+Owned by [`HeadPlan`](../src/motion/head_plan.gd), [`VerbLaws`](../src/motion/verb_laws.gd), [`Gesture`](../src/motion/gesture.gd), [`SoundClasses`](../src/legacy/bespoke/sound_classes.gd), [`ActTune`](../src/audio/act_tune.gd), [`ActSoundTools`](../src/legacy/bespoke/act_sound_tools.gd), [`SetPart`](../src/world/set_part.gd), [`HeldPiece`](../src/legacy/bespoke/held_piece.gd). 
 
 ### Props
 
 one card for what a presentation sets down, Keep only in the 3D view (`PropsCard`, `PropViewer`); every prop on one Dex shelf, kept, seen or a scene's own, with no categories (`PropSection.SHELF`, `ShelfUnion`); a role is a part any make can play (`PropMakes`); every thing a scene works is a prop, never built by code; a prop refined is one prop with versions; a thing costs its triangles, never its parts; words on a thing are its face's own lettering (`FaceWords`), a book's cover its make's; A DESIGNER SEES WHAT IT WROTE AS BUILT before it is kept, pictured and measured (`LibraryVersions.shown`, `Props.adrift`); EACH EPISODE KEEPS ITS OWN THINGS in every table show, a new one beginning with the last's: locked ones kept, an unlocked one made again on Generate by whoever makes that format's things (`EpisodeOwn`, the format's `episode_own`, `FixedTable.carried`).
 
-Owned by [`PropsCard`](../src/ui/props_card.gd), [`PropViewer`](../src/ui/prop_viewer.gd), [`PropSection`](../src/ui/prop_section.gd), [`ShelfUnion`](../src/ui/shelf_union.gd), [`PropMakes`](../src/world/prop_makes.gd), [`FaceWords`](../src/world/face_words.gd), [`LibraryVersions`](../src/world/library_versions.gd), [`Props`](../src/world/props.gd), [`EpisodeOwn`](../src/note/episode_own.gd), [`FixedTable`](../src/table/fixed_table.gd). 
+Owned by [`PropsCard`](../src/ui/props_card.gd), [`PropViewer`](../src/ui/prop_viewer.gd), [`PropSection`](../src/ui/prop_section.gd), [`ShelfUnion`](../src/ui/shelf_union.gd), [`PropMakes`](../src/world/prop_makes.gd), [`FaceWords`](../src/world/face_words.gd), [`LibraryVersions`](../src/world/library_versions.gd), [`Props`](../src/world/props.gd), [`EpisodeOwn`](../src/note/episode_own.gd), [`FixedTable`](../src/legacy/bespoke/fixed_table.gd). 
 
 ### Surfaces
 
@@ -355,9 +355,9 @@ Owned by [`Phonemes`](../src/voice/phonemes.gd), [`TextNorm`](../src/voice/text_
 
 ### Table
 
-(`table/`, the cards in `world/`) an episode is one file per step, each kept, never deleted (`KeptSteps`); the draw is a seeded shuffle; a painter never writes into the episode; `TablePlan.make` decides and the format builds. A table is built on a WORKER (`TablePreview._stand`, `TablePart._build_away`, the whole format out of the tree): nothing in its build may need the tree (no `look_at`, no globals), a shared static cache takes a lock, long loops call `_breathe()`. `Lights._pattern` must stay line for line `light_screen.gdshader`. A shadow is soft by a filter, never a light's size (`ShadowFilter`); a candle's is drawn straight into two paraboloids, what casts cut fine enough for them (`ShadowCasters`; a mesh rebuilt as it plays says `shadow_own`).
+(the table's show) an episode is one file per step, each kept, never deleted (`KeptSteps`); the draw is a seeded shuffle; a painter never writes into the episode; `TablePlan.make` decides and the format builds. A table is built on a WORKER (`TablePreview._stand`, `TablePart._build_away`, the whole format out of the tree): nothing in its build may need the tree (no `look_at`, no globals), a shared static cache takes a lock, long loops call `_breathe()`. `Lights._pattern` must stay line for line `light_screen.gdshader`. A shadow is soft by a filter, never a light's size (`ShadowFilter`); a candle's is drawn straight into two paraboloids, what casts cut fine enough for them (`ShadowCasters`; a mesh rebuilt as it plays says `shadow_own`).
 
-Owned by [`KeptSteps`](../src/note/kept_steps.gd), [`TablePlan`](../src/world/table_plan.gd), [`TablePreview`](../src/table/table_preview.gd), [`TablePart`](../src/world/table_part.gd), [`Lights`](../src/world/lights.gd), [`ShadowFilter`](../src/render/shadow_filter.gd), [`ShadowCasters`](../src/render/shadow_casters.gd). 
+Owned by [`KeptSteps`](../src/note/kept_steps.gd), [`TablePlan`](../src/legacy/bespoke/table_plan.gd), [`TablePreview`](../src/legacy/bespoke/table_preview.gd), [`TablePart`](../src/legacy/bespoke/table_part.gd), [`Lights`](../src/world/lights.gd), [`ShadowFilter`](../src/render/shadow_filter.gd), [`ShadowCasters`](../src/render/shadow_casters.gd). 
 
 ### Agents
 

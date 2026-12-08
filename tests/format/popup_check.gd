@@ -1,6 +1,7 @@
 extends SceneTree
 
-## popup_check - that a pop-up book is set, stood, folded and read the way [PopupLayout], [PopupPart] and [PopupWalk] say.
+## popup_check - that a pop-up book is set, stood, folded and read the way [PopupLayout], [PopupPart] and [method
+## PopupPart.voiced] say.
 ##
 ## Held: a scene opens at a picture after words and takes a spread of its own, which says which scene it shows; its pop-ups stand
 ## on it in the order written, at most three; its picture stands behind them as its scenery, and a floor picture is printed across
@@ -452,15 +453,15 @@ func _footprints() -> void:
 
 
 func _rests() -> void:
-	var said := PopupWalk.new().spoken(DOC, "The Paper Town")
+	var said := FormatWalk.new("popup", Callable()).spoken(DOC, "The Paper Town")
 	var body := String(said["body"])
 	_ok(String(said["title"]).is_empty() and not body.begins_with("The Paper Town"), "the book's title is read aloud")
 	var rx := RegEx.create_from_string("<!--\\s*hesitation:\\s*([0-9.]+)\\s*-->\\s*(\\S+)")
 	var got: Array = []
 	for m in rx.search_all(body):
 		got.append([float(m.get_string(1)), m.get_string(2)])
-	_ok(got.size() == 3 and got[0][1] == "The" and is_equal_approx(float(got[0][0]), PopupWalk.OPEN_REST)
-		and is_equal_approx(float(got[1][0]), PopupWalk.TURN_REST) and is_equal_approx(float(got[2][0]), PopupWalk.TURN_REST),
+	_ok(got.size() == 3 and got[0][1] == "The" and is_equal_approx(float(got[0][0]), PopupPart.OPEN_REST)
+		and is_equal_approx(float(got[1][0]), PopupPart.TURN_REST) and is_equal_approx(float(got[2][0]), PopupPart.TURN_REST),
 		"the voice does not rest where each scene opens, longest before the first word: %s" % str(got))
 	_ok(not body.contains("Leavitt") and not body.contains("References"), "the sources or a citation are read aloud")
 
@@ -491,7 +492,7 @@ func _timing() -> void:
 		and ShowFeed.end_gain(1.2, 6.0) > 0.4 and ShowFeed.end_gain(1.2, 6.0) < 0.6
 			and is_equal_approx(ShowFeed.end_gain(0.0, 0.0), 1.0),
 		"the show's sound does not go out over its last seconds (control: with no outro hold it is whole)")
-	_ok(is_equal_approx(PopupWalk.OPEN_REST, PopupPart.OPENING + PopupPart.OPEN_DONE),
+	_ok(is_equal_approx(PopupPart.OPEN_REST, PopupPart.OPENING + PopupPart.OPEN_DONE),
 		"the voice does not rest past the intro exactly as long as the cover takes to open and settle")
 	_turns()
 
@@ -522,10 +523,10 @@ func _turns() -> void:
 	_ok(is_equal_approx(BoundBookPart.turn_secs_of(secs, 0.0, 7, 3), secs)
 		and is_equal_approx(BoundBookPart.turn_secs_of(secs, 0.0, 7, 4), secs), "control: told no straying, a book's turns stray")
 	_ok(secs * (1.0 + varies) + PopupPart.TURN_SETTLED <= PopupPart.TURN_EARLY + 1e-4
-		and PopupPart.TURN_EARLY + PopupPart.TURN_OUT <= PopupWalk.TURN_REST + 1e-4,
+		and PopupPart.TURN_EARLY + PopupPart.TURN_OUT <= PopupPart.TURN_REST + 1e-4,
 		"the longest leaf does not turn inside the voice's rest for it, the camera out before and the scene stood after: %.2f s"
 			% [secs * (1.0 + varies)] + " and %.2f in %.2f of %.2f" % [PopupPart.TURN_SETTLED, PopupPart.TURN_EARLY,
-				PopupWalk.TURN_REST])
+				PopupPart.TURN_REST])
 
 
 func _guide() -> void:

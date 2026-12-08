@@ -85,7 +85,8 @@
 		{
 			"part": "pen",
 			"settings": {
-				"pace": "read"
+				"pace": "episode",
+				"travel": "hand"
 			}
 		},
 		{

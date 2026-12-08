@@ -31,7 +31,7 @@ class_name WorkPhysics
 ## ([member _sprinkles_drawn], [member _sprinkles_seen]), its timings ([member drawn_profile]). The twin
 ## is the work's own ([method Work.twin]), handed the plan as the work and its members declare it ([constant
 ## Work.PLAN_FIELDS], [method WorkMember.work_plan_fields]), the entries copies of its own ([method Work.plan_state]). Probe it
-## played as the app plays it: tests/world/episode_bake_probe.gd `--live`.
+## played as the app plays it: tests/legacy/bespoke/episode_bake_probe.gd `--live`.
 ##
 ## What it reads of the work is the work's own data (its things and acts, [member Work.materials], [member Work.node], a spot
 ## [method Work.spot]) and what its members answer (where it bakes, [method Work.solves_here]; what a law's tool meets, [method
@@ -385,7 +385,7 @@ var twin: Work
 var _drawn_of := {}
 var sheet_bends := {}
 var _steady := false          # while a thing's touching is found ([method work_held_up]): nothing drifts
-## A probe that plays as the app plays (tests/world/episode_bake_probe.gd `--live`): the bake on a
+## A probe that plays as the app plays (tests/legacy/bespoke/episode_bake_probe.gd `--live`): the bake on a
 ## thread of its own, as a live show's is, though a test's process waits on the caller's ([method ShowFeed.render_waits]).
 static var threaded := false
 var _work_ref: WeakRef = null

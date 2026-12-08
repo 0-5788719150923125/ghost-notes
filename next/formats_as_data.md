@@ -20,8 +20,8 @@ things.
    `LegalPad`, the desk's set generator). `src/letter/` is gone, and the Letter keeps only its marks' layout and its camera's arc
    (`LetterPart`).
 4. **Table.** Its parts are `Work`'s members (physics, paint, sheets and ink, liquids, plumes and air, assembly, the game), all in
-   `world/`. The table and its cards are `TablePart` and `CardsPart` there too, and `src/table/` keeps the show the agents
-   make: the producer, its agents' tools and the episode's cards.
+   `world/`. The table, its cards and the show the agents make are bespoke code in `src/legacy/bespoke/`, to become data
+   (next/bespoke.md).
 5. **The reading formats** (novel, notebook, tablet, comic, full, auto, likeness). Each is a definition of the book's, page
    and follower parts. The comic's pages are a layout recipe, and the tablet is a prop on the drawn desk.
 6. **The rules** in docs.py: `check_framework` (a part never names another part's class, a question has one answer in a
@@ -35,8 +35,8 @@ things.
 ## Left
 
 - The hot path: `HOT_PATH` still holds 33 functions (63 reads by name a frame), down from 554.
-- Dispatch: the camera's spots as rows, then the device builders, until `src/dispatch/` is nearly empty; the hollow's own
-  lights as rows of `Lights`.
+- Dispatch: the camera's spots as rows, then the device builders, until Dispatch's scripts in `src/legacy/bespoke/` are gone; the
+  hollow's own lights as rows of `Lights`.
 - Studio: keep-out volumes folded into `value`; each act's recorded tracks posed through `Work`'s own channels.
 - Table and desk: one drawing of ink for both.
 - The rules: no act engine (`extends Work`) in a format's folder once `WorkActs` is members.

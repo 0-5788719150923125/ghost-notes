@@ -6,7 +6,7 @@ class_name Flame
 ## its light flickers and strays with it, the shadow its light throws, and the render layer that keeps a candle out of its own
 ## shadows. Pure and static: a host keeps the nodes and the clock.
 ##
-## Test: tests/world/table_light_check.gd, tests/world/desk_light_check.gd, tests/world/table_shadow_check.gd.
+## Test: tests/legacy/bespoke/table_light_check.gd, tests/legacy/bespoke/desk_light_check.gd, tests/world/table_shadow_check.gd.
 
 ## The render layer of the first candle's body (the next is the next bit), so each flame can leave
 ## its own candle out of its shadows - and only its own: a candle stands in the key's light.

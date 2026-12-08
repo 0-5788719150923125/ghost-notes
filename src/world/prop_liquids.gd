@@ -18,7 +18,7 @@ class_name PropLiquids
 ## clear it is ([method shader]), the inside's tables handed to it ([method cavity]), and the slosh ([method mode], [method
 ## slosh]).
 ##
-## Test: tests/world/prop_liquids_check.gd.
+## Test: tests/legacy/bespoke/prop_liquids_check.gd.
 
 ## From what clarity a liquid is seen through (the clear shader, under the glass round it): a brew, ink or wine below it keeps
 ## the opaque body.

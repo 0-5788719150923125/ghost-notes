@@ -573,7 +573,7 @@ job:
   "direction": "Take up the Direction card's words again: what was made from the old ones goes stale"
   "plan": "Make a new plan"
   "image:back": "Paint a new card back"
-  "image:back:": "Paint a new back for this printing"
+  "image:back:K": "Paint a new back for this printing"
   "image:surface": "Paint a new cloth"
   "image:backdrop": "Paint a new room"
   "model": "Design the model again"

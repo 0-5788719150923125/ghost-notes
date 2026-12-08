@@ -13,7 +13,7 @@ class_name SketchStep
 ## -> [{id, tex, mode}]`, `tex` a drawing's SVG) and the script as it stands (`body() -> String`). It keeps nothing in their
 ## block ([method capture]).
 ##
-## Test: tests/row/letter_rows_check.gd.
+## Test: tests/legacy/bespoke/letter_rows_check.gd.
 
 ## What it says as it goes, for the rows to show.
 signal noted(text: String)

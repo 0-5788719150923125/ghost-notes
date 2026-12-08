@@ -11,7 +11,8 @@ class_name SetLight
 ## counted, the key, the heat it has worked out). A function of show time: [method tick] and [method tick_props] are asked for a
 ## moment, never stepped.
 ##
-## Test: tests/world/table_light_check.gd, tests/world/table_place_check.gd, tests/world/held_light_unit.gd.
+## Test: tests/legacy/bespoke/table_light_check.gd, tests/legacy/bespoke/table_place_check.gd,
+## tests/legacy/bespoke/held_light_unit.gd.
 
 ## How hot a flame's pool may burn: its light times the hottest spot of ground round it - the ground's linear luminance there
 ## over the flame's falloff (its height over the distance squared). Measured on the key's light on a felt of luminance 0.18,

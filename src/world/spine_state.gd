@@ -8,8 +8,8 @@ class_name SpineState
 ## black, the opening's moment, where the close begins and the focus pull as the black has it. The spine sets [member format] and
 ## its settings here as its parts are made and as a note sets one.
 ##
-## Test: tests/world/spine_unit.gd, tests/world/letter_check.gd, tests/table/episode_desk_check.gd,
-## tests/dispatch/dispatch_check.gd.
+## Test: tests/world/spine_unit.gd, tests/legacy/bespoke/letter_check.gd, tests/legacy/bespoke/episode_desk_check.gd,
+## tests/legacy/bespoke/dispatch_check.gd.
 
 ## Before this many words are heard, a word not heard yet is guessed at [constant PenPlan.SAID_WORD] ([method kept_pace]).
 const PACE_FIRST := 8

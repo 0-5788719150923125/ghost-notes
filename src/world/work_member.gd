@@ -9,7 +9,7 @@ class_name WorkMember
 ## A MEMBER HOLDS ITS WORK WEAKLY (a `WeakRef` behind its `work`): the work holds its members, and a strong reference back keeps
 ## both alive once the format that owned them is freed.
 ##
-## Test: tests/world/table_work_check.gd (the table's painting, a member).
+## Test: tests/legacy/bespoke/table_work_check.gd (the table's painting, a member).
 
 
 ## The laws this member poses and colors (a track's `law`).

@@ -8,9 +8,9 @@ extends Node
 ##
 ## Needs a real boot (the book's parts reach Director and Spectrum) but not a renderer: it drives the pop-up book over
 ## popup_check's document read at 0.35 s a word after an intro hold of [constant INTRO] s, with the rests its walk gives the voice
-## ([PopupWalk]), its first two scenes stood as a design stands them ([constant DESIGN]: the first's scenery tall, a pool's worth
-## of cut-outs on each), and measures where the book's own eye puts the paper, the words read and the top edge of every panel
-## standing on it (read off the stood pieces themselves). Held, in each frame:
+## ([method PopupPart.voiced]), its first two scenes stood as a design stands them ([constant DESIGN]: the first's scenery tall, a
+## pool's worth of cut-outs on each), and measures where the book's own eye puts the paper, the words read and the top edge of
+## every panel standing on it (read off the stood pieces themselves). Held, in each frame:
 ## - `opens`: the cover is shut until the intro hold is over, open [constant PopupPart.OPENING] and a second after it;
 ## - `entrance`: through the cover's hold the camera comes in from at least [constant ENTER_LEAST] times as far as it stands at
 ##   the end of it, never moving away, and the title moment ([method Format.title_at]) shows the cover shut;
@@ -511,7 +511,7 @@ func _judge(got: Dictionary, tag: String) -> Dictionary:
 ## Every printed word said at [constant WORD] seconds a word, from the end of an intro hold [param intro] s long, with the rests
 ## the pop-up's walk gives the voice: a take's shape without a voice host.
 func _timeline(doc: String, intro: float) -> Array:
-	var said := String(PopupWalk.new().spoken(doc, FrontMatter.field_of(doc, "title"))["body"])
+	var said := String(FormatWalk.new("popup", Callable()).spoken(doc, FrontMatter.field_of(doc, "title"))["body"])
 	var text := Manuscript.strip_frontmatter(said)
 	text = RegEx.create_from_string("<!--\\s*hesitation\\s*:\\s*([0-9.]+)\\s*-->").sub(text, " @rest:$1 ", true)
 	text = Manuscript._rx(Manuscript.COMMENT).sub(text, " ", true).replace("\n", " ").replace("\t", " ")

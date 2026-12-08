@@ -20,7 +20,7 @@ class_name InkPicture
 ##
 ## Drawn on the processor into packed arrays: the same in a test, a render and the app, on any worker.
 ##
-## Test: tests/world/ink_picture_unit.gd, tests/world/page_ink_unit.gd; its pixels tests/world/sheet_shade_check.gd.
+## Test: tests/world/ink_picture_unit.gd, tests/world/page_ink_unit.gd; its pixels tests/legacy/bespoke/sheet_shade_check.gd.
 
 ## The surface's inks a picture may name (the shader's `inks`): slot 0 the surface's own.
 const INKS := 8

@@ -6,7 +6,7 @@ class_name FramePictures
 ## how each moves while it is up ([constant MOVES], [method moves_of]). When each is up is the format's to say ([PicturesPart] for
 ## one made from parts).
 ##
-## Test: tests/world/letter_check.gd (a letter's pictures), tests/dispatch/dispatch_check.gd.
+## Test: tests/legacy/bespoke/letter_check.gd (a letter's pictures), tests/legacy/bespoke/dispatch_check.gd.
 
 ## How long a picture over the frame takes to fade up or out (s).
 const FADE := 2.5

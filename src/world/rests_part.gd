@@ -8,7 +8,7 @@ class_name RestsPart
 ## begun an act is kept where it began: a live reading's words arrive a sentence at a time. The format hands it the acts ([method
 ## begin]) and the words heard, and asks where each falls ([method place], [method starts], [method speeds]).
 ##
-## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's plan).
+## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's plan).
 
 const FIELDS := {
 	"lead": {"label": "Lead", "type": "number", "default": 0.12,

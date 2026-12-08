@@ -118,7 +118,7 @@ func _built(kind: String, how: Dictionary) -> BookLayout:
 
 ## The voice's words of the note, normalized: the pop-up's walk, the same whatever the page prints.
 func _voice() -> PackedStringArray:
-	var said := String(PopupWalk.new().spoken(DOC, "A Paper")["body"])
+	var said := String(FormatWalk.new("popup", Callable()).spoken(DOC, "A Paper")["body"])
 	_ok(Citations.cited(said).is_empty() and not said.contains("1914") and not said.contains("Harvard"),
 		"the voice reads no citation and no reference")
 	var out := PackedStringArray()

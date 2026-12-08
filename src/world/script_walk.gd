@@ -7,8 +7,8 @@ class_name ScriptWalk
 ## `{kind or verb: its static handler}`), its state kept here for it ([method of], its `walk_state(walk)`); the words themselves
 ## (a speaker cue, `heard:`, a voice mark, a paragraph) are the walk's. A paragraph asks the parts what it is heard through
 ## (`heard_through`) and lets them act around it (`before_said`, `after_said`, in the definition's order); what still plays as a
-## silence ends holds the voice (`hold`). Pure: a function of the note's words. Gate: tests/world/script_walk_unit.gd,
-## tests/dispatch/dispatch_script_unit.gd.
+## silence ends holds the voice (`hold`). Pure: a function of the note's words. Gate: tests/legacy/bespoke/script_walk_unit.gd,
+## tests/legacy/bespoke/dispatch_script_unit.gd.
 
 ## A margin the voice's rest has past the action's own time: a breath before the next word.
 const REST_PAD := 0.3
@@ -47,6 +47,7 @@ var heard_as: String = ""  # ...and what it was heard through
 var said_any: bool = false
 var ringing: String = ""  # what rang last, until it is answered or words go by
 var gap: Array = []  # this silence's rests in order: [seconds, action index or -1]
+var part_settings := {}  # each part's settings as its definition tells them, by its key: what a mark its settings name reads
 var pending: PackedStringArray = PackedStringArray()  # voice marks and rests waiting for the next words
 var open_image: int = -1  # the picture over the whole screen still up (an index into spans)
 var reply_to: String = ""  # where the room's next words are typed (a phone's label, or a part's key)
@@ -72,9 +73,11 @@ func _init(body_text: String, films_found: Dictionary, sounds_made: Dictionary, 
 	sounds = sounds_made
 	_take(get_script(), "")
 	for p: Variant in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
-		var key := String((p as Dictionary).get("part", "")) if p is Dictionary else ""
+		var entry: Dictionary = p if p is Dictionary else {}
+		var key := String(entry.get("part", ""))
 		var path := FormatPart.script_of(key)
 		if not path.is_empty():
+			part_settings[key] = entry.get("settings", {}) if entry.get("settings") is Dictionary else {}
 			_take(load(path), key)
 	if own_script != null:
 		_take(own_script, "")
@@ -86,11 +89,12 @@ func _take(script: Script, key: String) -> void:
 		if _blocks.has(kind):
 			push_error("ScriptWalk: two parts answer the block %s" % kind)
 		_blocks[kind] = [script, String((consts["BLOCKS"] as Dictionary)[kind])]
-	for verb: Variant in consts.get("MARKS", {}):
+	var marks := ScriptGrammar.marks_of(script, part_settings.get(key, {}))
+	for verb: Variant in marks:
 		var said := String(verb).replace(" ", "")
 		if _marks.has(said):
 			push_error("ScriptWalk: two parts answer the mark %s" % verb)
-		_marks[said] = [script, String((consts["MARKS"] as Dictionary)[verb])]
+		_marks[said] = [script, String(marks[verb])]
 	if not key.is_empty() and ScriptGrammar.answers(script, "walk_state"):
 		own[key] = script.call("walk_state", self)
 	_scripts.append(script)

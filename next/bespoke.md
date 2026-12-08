@@ -1,82 +1,64 @@
 # Bespoke code into data
 
-**Status.** Planned. Ghost Notes is meant to be a framework that makes things, as Blender is: Blender has no desk or hands in
-its code, only the tools to make them, driven by data. Much of `src/` is the opposite: particular things written as code. This
-note is the plan for turning them into data on generic engines, one family at a time, until the code that names a particular
-thing is gone. Its first step collects that code in one place, `src/legacy/`, so what is left to rework is visible and only
-shrinks.
-
-## The problem
-
-- **Things written as code.** A desk (dressed, lit, its pen and the paces the pen keeps, its pages, books, letters and the
-  pop-up book), Studio's hands and the sounds they make, the table (its plan, set, cards, deck, dice, a game, the sticker
-  book) and Dispatch's devices are each code we maintain. Each reaches only its own show, and none can be made by a person or
-  an agent: a new desk, game or device is a new script.
-- **It hides among the generic.** `world/` is the engine (`Work`, `Props`, the physics, paint, liquids, lights, wind, the pen's
-  engine, the spine) and, beside it, about 83 bespoke scripts (44k lines): the desk's family 43, the table's 29, the hands'
-  11. Beyond `world/`: `table/` (33 scripts, 20k lines), `dispatch/` (9, 5k), the desk's and the pop-up book's rows in `row/`,
-  and book-only pieces in `format/`. Together about a fifth of `src/`.
-- **A folder per family is not the answer.** A `desk/` or `hands/` folder gives bespoke code a permanent home; the aim is that
-  it has none.
+**Status.** Under way. Ghost Notes is a framework that makes things, as Blender is: Blender has no desk or hands in its code,
+only the tools to make them, driven by data. Every script that writes a particular thing or show as code is collected in
+`src/legacy/bespoke/` (a stack folder above `world/`, its tests in `tests/legacy/bespoke/`), and each is made from data on a
+generic engine and deleted. docs.py holds the folder to shrinking (`LEGACY_MOST`: past its number fails, under it asks for the
+number lowered). Made from data so far: the lamp, the switch and the grid (`StatesPart`, Dispatch's rows); the desk's table
+(the `episode_desk` part's `table`); every Pipeline card's steps but the Actor's (`data/steps/`; the table's rows hold what its
+Episode card shows, `again` and `shown`); the pen's travel (a `travel` setting, not a pace); the pop-up book's rests (its part's
+`voiced`, read through `FormatWalk`); one camera arc (`PageShot.arc`).
 
 **What counts as bespoke.** Code that names a thing a person could make with the framework (a desk, a pen, a card, a die, a
-phone, a terminal) or one show's world, where a mechanism belongs (a solver, a layout, a synth, a pose, a camera). By that
-test the 3D figures (`FigureBuild` builds any figure from data) and the Environment card are not bespoke, and neither are
-the product's features (the reading, Likeness, Masking, the voice) - though a part of one that names a thing is.
+phone, a terminal) or one show's world, where a mechanism belongs (a solver, a layout, a synth, a pose, a camera). The 3D
+figures (`FigureBuild` builds any figure from data) and the Environment card are not bespoke; a show's agent pipeline named
+after its first show is (made generic, it is named for what it does, never for the show).
 
-## The approach
+## The framework's categories
 
-1. **Collect it in `src/legacy/`.** One stack folder for every bespoke script, its tests beside it in `tests/legacy/`, so
-   "what is bad and needs reworking" is one place, browsable and counted. In the stack it sits above `world/` (it names the
-   engine) and below `table/`, `row/`, `dispatch/` and `app/` (they name it). New work never goes there, and docs.py holds it
-   to shrinking: a ledger of its scripts, where a row added fails and a row gone is deleted (as `HOT_PATH`'s list only
-   shrinks).
-   - **The inventory is measured, not guessed.** docs.py's reference graph says, for each candidate, what names it: the generic
-     engine must name nothing in `legacy/`. Where it does, either the script is generic in truth and stays (the pen's engine:
-     `PenWay`, `PenPlan`, `PenPace`; the table as a prop, `TableProp`; the parts that read the spine), or the engine's
-     reference is cut first, as a method declared on the base (`WorkMember.sounds_in` replaced `WorkSounds` asking for the
-     game and the assembly by name).
-   - **Known knots.** The pen part and its paces are one tangle: `DeskPace` holds the `PenPart` and reads its private state,
-     `EpisodePace` extends `DeskPace`, and the engine's `ReadPace` names `EpisodePace`. They move together, or the paces become
-     data first (step 2's first family).
-   - **Tests follow what they test.** Each moved test goes to the highest folder it names, so `check.sh --for` runs it when
-     that folder changes. Tests in `tests/world/` are exempt from the typing rules (`project.godot`'s `directory_rules`);
-     one moving into a typed folder is typed first.
-   - **The move in one pass.** A list of moves, then every path (`src/…`, `tests/…`, `res://…`, in code, data, rules, shaders,
-     notes) and every docs.py key (`folder/name`) rewritten by it, each `.uid` beside its script, the editor scan for the
-     class cache (a stale one is a grey screen), `compile_check` and the moved tests. Applied while no session and no app has
-     the moved files open; the sessions sharing the tree are told first.
-2. **Each family into data, one at a time.** For a family: name the generic engine that should make it (one that exists -
-   `Props` and roles, `SetPart`, `Layout`, the Environment, `Work` and its acts, `PropRig`, `Synth`'s recipes - or a new
-   generic primitive), write its data (a definition in `data/`, its schema checked by docs.py), make the family from that
-   data, hold the result to the legacy version (the same show at the same seed), then delete the legacy scripts. Each family
-   deletes more than it adds. Proposed owners, smallest first:
+Every family in `legacy/bespoke/` is a particular use of a few mechanisms, written again each time. Those mechanisms are the
+framework; each is one engine in `world/` (or `note/`, `agent/`) driven by rows in `data/`, and a family is converted by
+moving what it hardcodes into rows of the engines it uses.
 
-   | Family | Its generic owner |
-   | --- | --- |
-   | The pen's four paces (desk, episode, read, letter) | One rule for keeping time with the voice, its numbers in data |
-   | The desk (`DeskKit`, `DeskLook`, `DeskLight`) | A set recipe: props in roles, laid out by `Layout`, lit by the Environment |
-   | Pages, books, letters, the pop-up book | A sheet prop with written layers (`WorkWriting`) and a typesetting recipe |
-   | Hands and their sounds | A figure's limbs acting through `Work`'s acts; sounds from the physics' contacts |
-   | Cards, the deck, dice, a game | Props with faces; a seeded order of props; rigid bodies and a notation; rules as data |
-   | The table's world (`TablePart`, its plan, its set) | A set like any other |
-   | Dispatch's devices (terminal, phones, radar, printer, receiver) | Props with screens and sound recipes |
+| Category | The engine | What of the legacy is a use of it |
+| --- | --- | --- |
+| **Things** - what is in a world | `Props` (shapes, parts, materials), `PropRig` (fed by role), `PropMakes` (roles, makes) | dice (needs a `poly` shape), cards, the deck's box (a container that files things), the desk's base, the chair, room boxes, the pen built from cylinders, the book, the legal pad |
+| **Sheets** - paper that bends, curls and turns | to build: one sheet shape with a bend law (`SheetBend`, `PaperLight`, `LeafLine` are its pieces) | the legal pad's turn, the bound book's leaf, a clipped photo's peel (three shaders, one curl) |
+| **Sets** - where things stand | `SetPart`, `Layout` and its recipes in `data/layouts/` | the desk's, Dispatch's and the table's generators (catalogs, palettes and light recipes in code), the card spreads, a game's seats, the fixed table |
+| **States** - a value switched by acts over show time | `StatesPart` | the lamp, the switch, the grid (done); the radar's gain |
+| **Acts** - things moved over show time | `Work`, its laws and members (`WorkLaws`, `Motions`, `ActTrack`) | card poses, the deck's shuffles, the dice's playback, the hands' carries, taps and holds, pen gestures, the phones' and tablet's carries |
+| **Writing** - marks made on a sheet in time with the voice | the pen's engine (`PenWay`, `PenPlan`, `PenPace`), `WorkWriting`, `SheetWriting` | the pen part and its four paces, the desk's and the letter's grammars, the episode at the desk |
+| **Screens** - a picture drawn on a thing's face by a program | `Glass`, `ScreensPart`, `ScreenBrowsing` | the terminal, radar, receiver scope and waterfall, clock, phone screens, printer paper, the tablet's browser |
+| **The eye** - where the camera looks | `AttentionPart`, `HeadPart`, `TripodPart`, `PageShot`, `CameraFollow` | the page camera, the book's framing, the browsing and letter arcs (one arc written three times) |
+| **The spine** - the words heard and the rests the voice takes | `SpinePart`, `SpineState`, `ScriptWalk`, `ScriptGrammar` (a part's marks may be its settings', `marks_named`) | the voice's rests for the pen (written three times), every device's mark handler |
+| **Sound** - what is heard | `Synth` and its recipes in `data/sounds/`, `WorkSounds` | the hands' contact sounds (an offline host beside `Synth`'s own hit and scrape), each part's one-shots |
+| **Pipelines** - agents making an episode a step at a time | `StepRows`, `ShowProducer`, `KeptSteps`, `AgentToolset`, `NoteAgents` | the table's producer (its steps are rows, `data/steps/table.json`), eight tool sets, the game's pose, angle, shot and effect catalogs (`StickerPoses`) |
+| **Cards** - a format's settings and lists on the panel | `PartRows`, `SchemaForm`, `PropSection`, `MadeSteps` | each format's own rows, Props sections and Pipeline steps |
 
-3. **Done when `src/legacy/` holds none of it**, and no script outside it names a desk, a pen, hands, a card, a die or a
-   device.
+## How a family is converted
+
+1. Name the engine of each mechanism it uses (the table above), or build the missing generic one (a sheet, a polyhedron, a
+   screen program) in `world/`, named for what it does.
+2. Move what the family hardcodes - catalogs, sizes, timings, colors, verbs, steps, tools - into rows: a format definition's
+   part settings, `data/layouts/`, `data/sounds/`, a thing's description. A row is checked where it enters (an unknown field is
+   said, never a silent default).
+3. Make the family from the rows. Similar behavior is the bar, not the same frames: what is done better or collapsed into one
+   idea is better, and the tests are changed to hold the generic version's behavior.
+4. Delete the legacy scripts and lower `LEGACY_MOST`. Each conversion deletes more than it adds.
+
+The code it leaves is typed and fast: rows compiled once into records (`StatesPart.State`), acts indexed once when the script is
+read, nothing looked up by name in a frame.
 
 ## Next
 
-Step 1: the inventory from docs.py's graph (a candidate list per family, what names each, the knots), the stack folder and its
-ledger, then the move.
+In order: small generic wins first, each one deleting legacy code, then the families by size.
 
-## Open
-
-- **Where the line falls** for the agents' pipelines named after their first show: the table's producer (`TableProducer`,
-  `TablePlan`, its tools), Dispatch's format, the cartoon. Generic producers under a show's name, or bespoke?
-- **`table/` and `dispatch/`**: into `legacy/` whole in step 1, or as their families are made from data? They are already
-  apart from the engine, so moving them shows them as legacy but makes nothing more generic.
-- **The folder's name** (`legacy/bespoke/`, `legacy/things/`) and whether `legacy/` itself is the folder.
-- **The order** of the families after the paces.
-- **The bar for "the same"**: the same frames at the same seed, or judged by eye where the generic version differs and is
-  better.
+1. **The pen's paces as one pace**: its numbers rows of the pen part (`ahead`, `blank`, `gate`...), `DeskPace`, `EpisodePace`
+   and `LetterPace` gone.
+2. **The voice's rests** for the pen as one rule of the spine (each part's `voiced`: the book's hand, the hands, the desk).
+3. **Sheets**: one bending sheet for the pad, the leaf and the photo.
+4. **Screens**: a screen program from data (text grid, scope, flaps), the devices' pictures made by it.
+5. **The pipeline**: the tool sets' tables as rows, the producer generic; the Actor's steps in `data/steps/` (its versions
+   read as integers).
+6. **Sets**: the desk's, Dispatch's and the table's generators as layout recipes and catalogs in `data/`.
+7. **Acts**: the cards, deck, dice and hands as `Work` laws.

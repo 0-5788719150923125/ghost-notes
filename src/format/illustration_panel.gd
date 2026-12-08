@@ -10,7 +10,7 @@ class_name IllustrationPanel
 ## file instead (Import…), Refine…, which has the painter change only what the author says in the picture shown ([PictureRefine],
 ## [method Illustrations.refine]), Flip, which shows it mirrored ([method Illustrations.set_flipped]), and what the note sets on
 ## it - its words, style and painter ([method form], the `picture` facet). The same pictures are steps of the note's Pipeline card
-## ([constant STEPS], [MadeSteps]). A picture that stands for a clip (its row has `clip`, the video the script names) is painted
+## ([member STEPS], [MadeSteps]). A picture that stands for a clip (its row has `clip`, the video the script names) is painted
 ## as a short loop (Generate) or imported from a video (Import…), owed like any picture until it has one.
 ##
 ## The list follows the text, not the library: [method set_pictures] is handed the pictures the note's words
@@ -28,13 +28,7 @@ signal noted(msg: String)
 
 ## The pictures as steps of the note's Pipeline card ([MadeSteps]): all of them again where more than one is painted, and a step a
 ## picture (a painted still, a clip's loop, a page captured) in reading order. A picture a format part makes is that part's step.
-const STEPS := {
-	"all": {"label": "All pictures", "blurb": "Every picture of the note painted again.", "when": ["paints_several"],
-		"rules": "pictures/painter", "again": "all", "asks": "all_asks", "by": "painter"},
-	"picture:K": {"label": "Picture",
-		"blurb": "A picture the note's words describe: painted from them, a page captured, a clip a loop.",
-		"each": "picture_keys", "rules": "pictures/painter", "again": true, "keeps_stale": true, "by": "painter"},
-}
+static var STEPS: Dictionary = Registry.rows_at("res://data/steps/illustrations.json#steps")
 
 ## Big enough to judge a picture without opening it. Click for the full-size preview.
 const THUMB := 112
@@ -589,7 +583,7 @@ static func _paintable(im: Dictionary) -> bool:
 
 # --- on the Pipeline card ------------------------------------------------------------------------
 
-## What it hands the note's Pipeline card: its pictures, a step each ([constant STEPS]).
+## What it hands the note's Pipeline card: its pictures, a step each ([member STEPS]).
 func pipeline() -> PipelineSection:
 	return _section
 

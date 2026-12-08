@@ -6,8 +6,8 @@ desk:
 
 <!-- A dispatch desk's tablet browsed every way it can be: an address typed, a link tapped, back, a link tapped on the page
 come back to, a new tab, a search in a search engine's own box, a search from an article (the address bar), back three
-times over, a reply typed into a page's message box, and that page loaded again. Held by tests/dispatch/dispatch_script_unit.gd
-and tests/dispatch/dispatch_check.gd. -->
+times over, a reply typed into a page's message box, and that page loaded again. Held by tests/legacy/bespoke/dispatch_script_unit.gd
+and tests/legacy/bespoke/dispatch_check.gd. -->
 
 <!-- speaker: Control -->
 

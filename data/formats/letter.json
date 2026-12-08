@@ -118,7 +118,8 @@
 		{
 			"part": "pen",
 			"settings": {
-				"pace": "letter"
+				"pace": "letter",
+				"travel": "hand"
 			}
 		},
 		{

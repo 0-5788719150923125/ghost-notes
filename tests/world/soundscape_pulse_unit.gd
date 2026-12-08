@@ -1,7 +1,7 @@
 extends "res://tests/unit_case.gd"
 
-## Nothing in a place pulses - a test of [Soundscape] beside tests/world/soundscape_check.gd (which runs close to its five minutes
-## on a busy machine, so this is its own).
+## Nothing in a place pulses - a test of [Soundscape] beside tests/legacy/bespoke/soundscape_check.gd (which runs close to its
+## five minutes on a busy machine, so this is its own).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=soundscape_pulse_unit`)
 ##

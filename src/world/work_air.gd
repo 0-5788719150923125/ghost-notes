@@ -10,7 +10,8 @@ class_name WorkAir
 ## What it reads is the work's (its node, seed and eye) and what its members answer: the stage its bursts are drawn on ([method
 ## Work.air_stage]), the wind ([method Work.wind]) and the box of what the set stands on ([method Work.ground_box]).
 ##
-## Test: tests/world/table_work_check.gd, tests/world/paint_check.gd (the powder a tool raises, as a cue's bursts are placed).
+## Test: tests/legacy/bespoke/table_work_check.gd, tests/legacy/bespoke/paint_check.gd (the powder a tool raises, as a cue's
+## bursts are placed).
 
 ## The engine it is a member of (weak: the work holds this as a member, and a set freed lets both go).
 var w: Work:

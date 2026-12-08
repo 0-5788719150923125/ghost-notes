@@ -7,7 +7,7 @@ class_name WorkPours
 ## lowered into what it is dipped in, to its floor less a wall, and brought out). Each plan is worked out once per act and kept on
 ## it; the physics says what flows, and how much. It reads only the work.
 ##
-## Test: tests/world/physics_check.gd (pours), tests/world/paint_check.gd (a brush dipped and rinsed).
+## Test: tests/legacy/bespoke/physics_check.gd (pours), tests/legacy/bespoke/paint_check.gd (a brush dipped and rinsed).
 
 ## The engine it is a member of (weak: the work holds this as a member, and a set freed lets both go).
 var work: Work:

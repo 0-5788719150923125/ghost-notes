@@ -7,11 +7,11 @@ What a person may set of a table show's data, as rows: each field's type, label,
 
 The bounds are what the table itself takes: an act's length as `Motions.sanitize_acts` keeps it, a thing's place in centimeters from the middle of the reading (`LayoutPlacer.stand_at`).
 
-Source: [src/world/table_rows.gd](../src/world/table_rows.gd)
+Source: [src/legacy/bespoke/table_rows.gd](../src/legacy/bespoke/table_rows.gd)
 
 ## An act
 
-`TableRows.ACT` in [src/world/table_rows.gd](../src/world/table_rows.gd), 6 rows.
+`TableRows.ACT` in [src/legacy/bespoke/table_rows.gd](../src/legacy/bespoke/table_rows.gd), 6 rows.
 
 | Key | In the inspector | Type | Options | What it is |
 | --- | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Source: [src/world/table_rows.gd](../src/world/table_rows.gd)
 
 ## A thing on the table
 
-`TableRows.THING` in [src/world/table_rows.gd](../src/world/table_rows.gd), 7 rows.
+`TableRows.THING` in [src/legacy/bespoke/table_rows.gd](../src/legacy/bespoke/table_rows.gd), 7 rows.
 
 | Key | In the inspector | Type | Options | What it is |
 | --- | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ Source: [src/world/table_rows.gd](../src/world/table_rows.gd)
 
 ## A part of a thing
 
-`TableRows.PART` in [src/world/table_rows.gd](../src/world/table_rows.gd), 6 rows.
+`TableRows.PART` in [src/legacy/bespoke/table_rows.gd](../src/legacy/bespoke/table_rows.gd), 6 rows.
 
 | Key | In the inspector | Type | Options | What it is |
 | --- | --- | --- | --- | --- |

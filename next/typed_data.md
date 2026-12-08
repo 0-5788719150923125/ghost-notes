@@ -110,7 +110,7 @@ enter. Inside, code reads fields.
   people; `StickerMember` - one of them made ready and laid: its sticker or its character's painted pose, its size, depth and
   rank, which way it faces, whose voice moves its mouth, whether it walks or moves as it talks, its head and its shadow.
   `StickerBook.layout` hands a page, null for none. The book is built on a worker, so a member's copy is field by field.
-- Held by `tests/world/sticker_book_check.gd` and the game's checks. Reads by key in `StickerBook`: 276 to 103.
+- Held by `tests/legacy/bespoke/sticker_book_check.gd` and the game's checks. Reads by key in `StickerBook`: 276 to 103.
 
 ## A light's rig (built)
 
@@ -151,7 +151,7 @@ plan acts, Studio's hand acts, an episode's step files, the table's producer and
 
 ## Where a frame's time goes
 
-Measured with `scripts/profile.py` (a Studio episode playing live, `tests/world/episode_bake_probe.gd --live`; an open note
+Measured with `scripts/profile.py` (a Studio episode playing live, `tests/legacy/bespoke/episode_bake_probe.gd --live`; an open note
 idle in the real app, `tests/app/app_frame_probe.gd`): an open note at rest costs the app's thread about 1 ms of script a
 frame; a Studio episode playing about 3 ms (5.4 under the profiler), of which the work's tick is about 1.5 ms (each part asked
 whether it is settled, about 47 a frame at 7 us each; the shades; the liquids) and the sound about 0.3 ms. A record changes none

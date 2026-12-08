@@ -17,7 +17,7 @@ class_name WorkWriting
 ## What it reads is the work's and what its members answer: what TeX laid out and the hand's seed ([method Work.ink]), and the
 ## physics' bend of a sheet ([WorkPhysics]).
 ##
-## Test: tests/world/page_writing_check.gd, tests/world/page_ink_unit.gd.
+## Test: tests/legacy/bespoke/page_writing_check.gd, tests/world/page_ink_unit.gd.
 
 ## The words said of it, each a part of rules/table/work_writing.yaml: WORDS + its name.
 const WORDS := "table/work_writing."

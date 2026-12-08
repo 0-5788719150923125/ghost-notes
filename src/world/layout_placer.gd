@@ -25,7 +25,8 @@ class_name LayoutPlacer
 ## What stood is kept ([member on_table], [member standing]) for the light, a wash and a blueprint to read, and handed to its
 ## owner to dress in the order it stood ([method take_placed]).
 ##
-## Test: tests/world/table_place_check.gd, tests/world/written_place_check.gd, tests/world/rest_on_check.gd.
+## Test: tests/legacy/bespoke/table_place_check.gd, tests/legacy/bespoke/written_place_check.gd,
+## tests/legacy/bespoke/rest_on_check.gd.
 
 ## How far a thing sliding across the surface keeps from a standing thing's foot (meters): each foot is kept grown by it.
 const FOOT_MARGIN := 0.004

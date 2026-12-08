@@ -9,7 +9,7 @@ class_name FilmsPart
 ## shows the screen's static. The format hands it what each `play` plays ([method take]) and asks what is up on a screen ([method
 ## film_at], [method now]); it lights a glass with it ([method show_film]).
 ##
-## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's screens), tests/show/nested_show_check.gd.
+## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens), tests/show/nested_show_check.gd.
 
 const FIELDS := {
 	"roles": {"label": "Screens' roles", "type": "map", "default": {"terminal": "keyboard"},

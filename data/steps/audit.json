@@ -1,0 +1,18 @@
+{
+	"steps": {
+		"audit": {
+			"label": "Show audit",
+			"blurb": "The episode played as its export plays it, nothing drawn, each frame checked against what must always hold.",
+			"rules": "export/audit",
+			"again": true,
+			"local": true,
+			"lasts": "a few minutes, beside the app"
+		},
+		"found:K": {
+			"label": "Found",
+			"blurb": "Something the show audit found, worst first: its ▶ takes the stage to it.",
+			"group": "Found",
+			"each": "found_keys"
+		}
+	}
+}

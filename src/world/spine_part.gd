@@ -14,8 +14,9 @@ class_name SpinePart
 ## reading comes within `plan_ahead` of what it knows, never for every sentence a paused reading makes; a render and a test make
 ## it at once.
 ##
-## Test: tests/world/spine_unit.gd (its phases), tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the
-## Dispatch desk's plan and its blacks), tests/studio/studio_live_check.gd, tests/world/letter_check.gd.
+## Test: tests/world/spine_unit.gd (its phases), tests/legacy/bespoke/dispatch_check.gd,
+## tests/legacy/bespoke/dispatch_seek_check.gd (the Dispatch desk's plan and its blacks), tests/studio/studio_live_check.gd,
+## tests/legacy/bespoke/letter_check.gd.
 
 const FIELDS := {
 	"plan_ahead": {"label": "Plan ahead", "type": "number", "default": 60.0,

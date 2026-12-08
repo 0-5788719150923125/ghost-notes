@@ -7,7 +7,7 @@ class_name CarryWays
 ## so any set can answer ([method route], [method drawn], [method arc_lift]); and how fast a way goes at its quickest ([method
 ## rate]). Pure.
 ##
-## Test: tests/world/carry_ways_unit.gd, tests/dispatch/dispatch_check.gd (the tablet's and the mug's ways).
+## Test: tests/world/carry_ways_unit.gd, tests/legacy/bespoke/dispatch_check.gd (the tablet's and the mug's ways).
 
 ## A thing carried ([method carry]): the share of its way it spends going straight up out of where it stood (and straight down
 ## into where it goes).

@@ -43,15 +43,16 @@ var _dex_shelves: Array = []    # what the Dex opened on its own shows: the libr
 ## which named here would compile before the notes list could show. A row of several is one shelf ([ShelfUnion]): every prop,
 ## kept, seen or a desk's own, in one list.
 const DEX := "res://src/ui/dex_window.gd"
-const DEX_SHELVES := [["res://src/world/library_props.gd", "res://src/world/desk_things.gd",
-	"res://src/dispatch/dispatch_props.gd"],
+const DEX_SHELVES := [["res://src/world/library_props.gd", "res://src/legacy/bespoke/desk_things.gd",
+	"res://src/legacy/bespoke/dispatch_props.gd"],
 	"res://src/voice/library_voices.gd", "res://src/voice/delivery_shelf.gd", "res://src/world/environment_section.gd",
-	"res://src/music/sound_shelf.gd", "res://src/world/sound_class_shelf.gd", "res://src/world/sticker_shelf.gd",
+	"res://src/music/sound_shelf.gd", "res://src/legacy/bespoke/sound_class_shelf.gd",
+		"res://src/legacy/bespoke/sticker_shelf.gd",
 	"res://src/world/ornament_shelf.gd", "res://src/world/figure_shelf.gd"]
 const UNION := "res://src/ui/shelf_union.gd"
 ## Where the shows stand whose sets' things a shelf offers as seen ([member LibraryProps.seen_root]): the table show's
 ## episodes, by path.
-const SHOWS := "res://src/table/table_episode.gd"
+const SHOWS := "res://src/legacy/bespoke/table_episode.gd"
 
 var _env_layer: CanvasLayer
 var _env_button: Button

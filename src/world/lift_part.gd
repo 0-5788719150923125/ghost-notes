@@ -10,7 +10,7 @@ class_name LiftPart
 ## hands it where the thing stands and how a way clears (its generator's `lift_home`, `lift_tall`, `lift_radius`, `way_clear`,
 ## `desk_root`); the eye is the format's camera, where it turns as a lift begins the attention's (`eye_spot`).
 ##
-## Test: tests/dispatch/dispatch_check.gd (the mug drunk from).
+## Test: tests/legacy/bespoke/dispatch_check.gd (the mug drunk from).
 
 const FIELDS := {
 	"role": {"label": "Role", "type": "text", "default": "mug",

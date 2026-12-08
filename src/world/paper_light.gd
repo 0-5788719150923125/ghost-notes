@@ -15,7 +15,7 @@ class_name PaperLight
 ## falls on its other side, by the angle it falls at. 0: Godot's own backlight term, `(1/PI - diffuse) * BACKLIGHT` whichever side
 ## the light is on (scene_forward_lights_inc.glsl) - a face lit exactly as Godot lights it.
 ##
-## Test: tests/world/sheet_light_check.gd (a sheet), tests/format/popup_light_check.gd (a card turned from its light).
+## Test: tests/legacy/bespoke/sheet_light_check.gd (a sheet), tests/format/popup_light_check.gd (a card turned from its light).
 
 const GLSL := """
 float schlick(float u) {
