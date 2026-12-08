@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
-from typing import List
+from typing import List, Tuple
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -37,6 +37,12 @@ def stack_folders() -> List[str]:
     if LEGACY.is_dir():
         out += [f"legacy/{p.name}" for p in LEGACY.iterdir() if p.is_dir()]
     return sorted(out)
+
+
+def folder_lines(folder: str) -> Tuple[int, int]:
+    """The scripts in src/[param folder]/ and their lines."""
+    paths = list((SCRIPTS / folder).glob("*.gd"))
+    return len(paths), sum(p.read_text().count("\n") for p in paths)
 
 
 def warn(msg: str) -> None:

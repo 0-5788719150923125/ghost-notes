@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 from autodoc import types
-from autodoc.base import (CHECK, LEGACY, ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_of, script_paths,
-                           stack_folders, warn)
+from autodoc.base import (CHECK, LEGACY, ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_lines, folder_of,
+                           script_paths, stack_folders, warn)
 from autodoc.maps import BOOT, FOLDERS, FRAME_HOOKS, HANDED, HANDED_CARDS, HOT_PATH, LEGACY_MOST, UPWARD
 from autodoc.gd import autoloads, code_of, const, find, format_definitions, format_parts, pairs, script_at, text
 from autodoc import words
@@ -230,16 +230,17 @@ def _handed_problems(edges: Dict[str, set], handed: Dict[str, List[str]], cards:
             for a in sorted(edges) if a not in cards for b in sorted(edges[a]) if a.rsplit("/", 1)[0] in handed.get(b, [])]
 
 
-def _legacy_problems(counts: Dict[str, int], most: Dict[str, int]) -> List[str]:
-    """What breaks LEGACY_MOST, for [param counts] (a folder's scripts now). Pure, for the control."""
+def _legacy_problems(counts: Dict[str, Tuple[int, int]], most: Dict[str, Tuple[int, int]]) -> List[str]:
+    """What breaks LEGACY_MOST, for [param counts] (a folder's scripts and lines now). Pure, for the control."""
     out = []
-    for folder, n in sorted(most.items()):
-        have = counts.get(folder, 0)
-        if have > n:
-            out.append(f"src/{folder}/ holds {have} scripts, past its {n} (docs.py LEGACY_MOST): new work never goes in legacy "
-                       "- build it on the engine, from data")
-        elif have < n:
-            out.append(f"src/{folder}/ holds {have} scripts: lower docs.py LEGACY_MOST to {have} (it only shrinks)")
+    for folder, limits in sorted(most.items()):
+        have = counts.get(folder, (0, 0))
+        for what, n, h in (("scripts", limits[0], have[0]), ("lines", limits[1], have[1])):
+            if h > n:
+                out.append(f"src/{folder}/ holds {h} {what}, past its {n} (docs.py LEGACY_MOST): new work never goes in "
+                           "legacy - build it on the engine, from data")
+            elif h < n:
+                out.append(f"src/{folder}/ holds {h} {what}: lower docs.py LEGACY_MOST to {h} (it only shrinks)")
     return out
 
 
@@ -257,9 +258,11 @@ def check_structure() -> Dict[str, set]:
             == 1 == len(_structure_problems({"platform/a": set()}, order, [("platform/a", "app/b")])))
     control("check_structure's HANDED",
             len(_handed_problems({"formats/a": {"audio/b"}, "audio/c": {"audio/b"}}, {"audio/b": ["formats"]})) == 1)
-    control("check_structure's LEGACY_MOST", len(_legacy_problems({"legacy/a": 3}, {"legacy/a": 2})) == 1
-            == len(_legacy_problems({"legacy/a": 1}, {"legacy/a": 2})) and not _legacy_problems({"legacy/a": 2}, {"legacy/a": 2}))
-    for problem in _legacy_problems({f: len(list((SCRIPTS / f).glob("*.gd"))) for f in LEGACY_MOST}, LEGACY_MOST):
+    most = {"legacy/a": (2, 20)}
+    control("check_structure's LEGACY_MOST", len(_legacy_problems({"legacy/a": (3, 20)}, most)) == 1
+            == len(_legacy_problems({"legacy/a": (1, 20)}, most)) == len(_legacy_problems({"legacy/a": (2, 21)}, most))
+            == len(_legacy_problems({"legacy/a": (2, 19)}, most)) and not _legacy_problems({"legacy/a": (2, 20)}, most))
+    for problem in _legacy_problems({f: folder_lines(f) for f in LEGACY_MOST}, LEGACY_MOST):
         warn(problem)
     on_disk = stack_folders()
     for folder in on_disk:

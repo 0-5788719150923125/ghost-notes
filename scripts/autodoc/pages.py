@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Tuple, Optional
 
 from autodoc import types
 from autodoc.render import summary
-from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_of, script_paths, warn
+from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_lines, folder_of, script_paths, warn
 from autodoc.maps import BOOT, CAPABILITY_WHERE, CLI_FLAGS, FOLDERS, GODOT_FLAGS, MACHINES, PLATFORMS, TOP_LEVEL, UPWARD
 from autodoc.gd import (
     Class, Expr, Script, _first, code_of, const, const_source, folder_scripts, format_definitions, format_parts, full_doc, items,
@@ -894,6 +894,9 @@ def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) ->
         "and so does a listed one that is gone.",
         f"Between scripts today: {inside} references inside a folder, {down} down the "
         f"stack, {up} up it.",
+        "Where the code is: " + ", ".join(f"`{f}/` {folder_lines(f)[1]:,} lines" for f in ("legacy/bespoke", "world"))
+        + f", `data/` {sum(p.read_text().count(chr(10)) for p in (ROOT / 'data').rglob('*.json')):,} lines of JSON. A "
+        "conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).",
         "## The stack, top first",
         table(["folder", "what it is", "scripts", "names"],
               ([f"`{folder}/`", title, len(folder_scripts(folder)),

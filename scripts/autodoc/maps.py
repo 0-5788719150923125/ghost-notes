@@ -136,10 +136,10 @@ FOLDERS: List[Tuple[str, str, str]] = [
 # `ShowFeed`, `SoundBed`, a registry row naming its script by path).
 UPWARD: List[Tuple[str, str, List[Tuple[str, str]]]] = []
 
-# The most scripts each folder of code waiting to be made from data may hold (next/bespoke.md): new work never goes there, so
-# `check_structure` fails a folder past its number and asks for the number lowered when the folder holds fewer - it only
-# shrinks, to nothing.
-LEGACY_MOST: Dict[str, int] = {"legacy/bespoke": 151}
+# The most scripts and lines each folder of code waiting to be made from data may hold (next/bespoke.md): new work never goes
+# there, so `check_structure` fails a folder past either number and asks for it lowered when the folder holds fewer - both
+# only shrink, to nothing.
+LEGACY_MOST: Dict[str, Tuple[int, int]] = {"legacy/bespoke": (151, 82045)}
 
 # What a mounted part is handed, and never names: {script: the folders whose
 # scripts read it only through what they are handed}. A scene, a format and the table are mounted by a show

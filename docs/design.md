@@ -183,6 +183,78 @@ A narrow fix makes its report go away and moves the problem: it is fixed in the 
 
 Held by nothing yet: review keeps it.
 
+### 21. Data describes things; code describes behavior
+
+A condition, loop or call written in JSON is a program with no types, no debugger and no go-to-definition: data that says when, for each or depends on grows into a second language nobody can read without its parser.
+
+DATA DESCRIBES THINGS; CODE DESCRIBES BEHAVIOR: a data file says which, how many, how big, where, what color, which named primitive and its numbers. It holds no condition, loop, definition, dependency rule or call. A row may name ONE primitive in a field; where two must be combined (and, or, not, else, nested), that is a new named primitive in code. `data/scenes/` is frozen as it is: no new operator.
+
+Owned by [`Format`](../src/format/format.gd), [`Registry`](../src/core/registry.gd). Held by nothing yet: review keeps it.
+
+### 22. One fact per field, and no grammar in a string
+
+A string a reader splits is a language documented only in that reader: two facts in two fields are each checked, typed and found.
+
+ONE FACT PER FIELD, AND NO GRAMMAR IN A STRING: a string is words for a person, one key, or a color. Never `a:K`, `x if p`, `pose@view`, `part.field`, `kept:name`, `file.key`, `-name` or `lo..hi`. A key is opaque: no reader splits it.
+
+Owned by [`Registry`](../src/core/registry.gd). Held by nothing yet: review keeps it.
+
+### 23. A fact is written once
+
+Two statements of one fact drift apart, and a check that they agree is a sign one should not exist.
+
+A FACT IS WRITTEN ONCE: no field restates what its key, its folder or another field says; a row never writes its schema's default; a block two files share is one named thing both name.
+
+Owned by [`Types`](../src/core/types.gd). Held by nothing yet: review keeps it.
+
+### 24. One schema per kind of data, checked once where it enters
+
+Each kind checking itself its own way leaves files whose meaning is in a script's header and misspellings that read as defaults: one loader says the file, the path in it and what is allowed there.
+
+ONE SCHEMA PER KIND OF DATA, CHECKED ONCE WHERE IT ENTERS, BY ONE LOADER: every file under `data/` is of a kind (its folder) with one schema, rows as a part's `FIELDS` are, kept in code beside the engine that reads it. The loader parses, checks, fills defaults and freezes; an unknown field, a wrong type, a missing required field or a key that names nothing is an error naming the file and the path inside it. Nothing else parses a file in `data/`.
+
+Owned by [`Registry`](../src/core/registry.gd), [`Types`](../src/core/types.gd). Held by nothing yet: review keeps it.
+
+### 25. Data names code only by a registry key
+
+A path or a method name in data breaks when the code moves and lets a file reach any function: a key resolves through a row that says what it is.
+
+DATA NAMES CODE ONLY BY A REGISTRY KEY: never a `res://` path, a method, a class or a constant. The registry row (its `label` and `blurb`) sits in code beside the primitive, and the schema's `ref` points at the registry.
+
+Owned by [`FormatPart`](../src/format/format_part.gd). Held by nothing yet: review keeps it.
+
+### 26. A file earns its place in data
+
+A table that mirrors one script's methods is that script's index: in JSON it loses typing, comments and go-to-definition and gains nothing, because no row can be added without code.
+
+A FILE EARNS ITS PLACE IN DATA: a table is data when a new row works with no code change, AND a person or an agent authors instances of it, or a second process reads it (the Python hosts), or it is a catalog of many instances of one schema. Otherwise it is a typed `const` in the script that reads it. Generic first, data second: the engine is made generic in code before its table moves.
+
+Owned by [`Registry`](../src/core/registry.gd). Held by nothing yet: review keeps it.
+
+### 27. One value notation
+
+Each engine growing its own notation for a worked-out value is the inner platform: one compiled notation is checked, documented and learned once.
+
+ONE VALUE NOTATION: a number that may be drawn or worked out is a number, `{"roll": [lo, hi]}` (drawn once per instance from its seed) or `{"formula": "..."}` (arithmetic over the names its schema row lists, compiled once by `Formula`), and no other way. A formula has no definitions, loops or state.
+
+Owned by [`Formula`](../src/motion/formula.gd), [`Roll`](../src/core/roll.gd). Held by nothing yet: review keeps it.
+
+### 28. Units by type; absent means none
+
+A bare number's unit lives in a blurb and a sentinel like 1e9 reads as a value: a typed unit and a field left out say what they mean.
+
+UNITS BY TYPE; ABSENT MEANS NONE: a length, a time or an angle uses its unit's type (`meters`, `centimeters`, `seconds`, `degrees`); no limit is the field left out, never `1000000000.0`; a color is `#rrggbb` everywhere.
+
+Owned by [`Types`](../src/core/types.gd). Held by nothing yet: review keeps it.
+
+### 29. A key that reaches the disk or seeds a draw is frozen
+
+Notes and episodes on disk name steps, parts and roles, and a salt picks a show: renaming one orphans what was made or re-rolls it.
+
+A KEY THAT REACHES THE DISK OR SEEDS A DRAW IS FROZEN: a salt, a scene's file name, a step's name, a part's key, a role is renamed only with a one-time migration of notes and episodes, and a salt never.
+
+Owned by [`Roll`](../src/core/roll.gd). Held by nothing yet: review keeps it.
+
 ## Rules by part
 
 ### Table

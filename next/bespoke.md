@@ -3,8 +3,8 @@
 **Status.** Under way. Ghost Notes is a framework that makes things, as Blender is: Blender has no desk or hands in its code,
 only the tools to make them, driven by data. Every script that writes a particular thing or show as code is collected in
 `src/legacy/bespoke/` (a stack folder above `world/`, its tests in `tests/legacy/bespoke/`), and each is made from data on a
-generic engine and deleted. docs.py holds the folder to shrinking (`LEGACY_MOST`: past its number fails, under it asks for the
-number lowered). Made from data so far: the lamp, the switch and the grid (`StatesPart`, Dispatch's rows); the desk's table
+generic engine and deleted. docs.py holds the folder to shrinking (`LEGACY_MOST`, its scripts and its lines: past either fails, under it asks for
+the number lowered; docs/structure.md reports the lines in `legacy/bespoke/`, `world/` and `data/`). Made from data so far: the lamp, the switch and the grid (`StatesPart`, Dispatch's rows); the desk's table
 (the `episode_desk` part's `table`); every Pipeline card's steps (`data/steps/`; the table's rows hold what its
 Episode card shows, `again` and `shown`); the pen's travel (a `travel` setting, not a pace); the pop-up book's rests (its part's
 `voiced`, read through `FormatWalk`); one camera arc (`PageShot.arc`); one sentence end (`Manuscript.SENTENCE_END`); the
@@ -38,6 +38,12 @@ moving what it hardcodes into rows of the engines it uses.
 
 ## How a family is converted
 
+GENERIC FIRST, DATA SECOND: the engine is made generic in code; when no row needs a method of its own, its table has earned
+a file. The test for a table in `data/` is one question: could a new row be added, and work, with no code change? If each
+new row needs a new method, the table is the code's index and stays beside the code as a typed `const`. The rules every
+data file follows are in docs/design.md (the contract, "Data describes things; code describes behavior" and those after
+it).
+
 1. Name the engine of each mechanism it uses (the table above), or build the missing generic one (a sheet, a polyhedron, a
    screen program) in `world/`, named for what it does.
 2. Move what the family hardcodes - catalogs, sizes, timings, colors, verbs, steps, tools - into rows: a format definition's
@@ -45,7 +51,8 @@ moving what it hardcodes into rows of the engines it uses.
    said, never a silent default).
 3. Make the family from the rows. Similar behavior is the bar, not the same frames: what is done better or collapsed into one
    idea is better, and the tests are changed to hold the generic version's behavior.
-4. Delete the legacy scripts and lower `LEGACY_MOST`. Each conversion deletes more than it adds.
+4. Delete the legacy scripts and lower `LEGACY_MOST`. Each conversion deletes more than it adds: `legacy/bespoke/` falls
+   by more than `world/` and `data/` rise.
 
 The code it leaves is typed and fast: rows compiled once into records (`StatesPart.State`), acts indexed once when the script is
 read, nothing looked up by name in a frame.
