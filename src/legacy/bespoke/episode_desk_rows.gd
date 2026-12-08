@@ -9,13 +9,16 @@ class_name EpisodeDeskRows
 ##
 ## WHAT IS ON THE DESK IS EACH EPISODE'S OWN ([EpisodeOwn], the format's `episode_own`), how each thing is turned, placed and
 ## sized with it: a new episode begins with the desk of the one before, its number with it; a thing a role plays that was carried
-## unlocked is designed anew by an agent on Generate (its steps on the Pipeline card, [member STEPS], [RoleDesign]), and the
+## unlocked is designed anew by an agent on Generate (its steps on the Pipeline card, [constant STEPS], [RoleDesign]), and the
 ## make it designs plays it in this episode, laid out by the desk again.
 
 ## Its format, by key in [constant Format.REGISTRY].
 const FORMAT_KEY := "desk"
 ## Its steps on the note's Pipeline card ([MadeSteps]): another make of each thing carried unlocked from the episode before.
-static var STEPS: Dictionary = Registry.rows_at("res://data/steps/episode_desk.json#steps")
+const STEPS := {
+	"thing:K": {"label": "Thing", "blurb": "A thing carried unlocked from the episode before, designed anew for this one.",
+		"group": "Things", "each": "to_replace", "rules": "table/prop_designer", "again": "another", "by": "prop designer"},
+}
 var _desk: DeskRows
 var _panel: ReadingPanel = null
 var _section: MadeSteps = null

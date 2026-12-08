@@ -58,7 +58,14 @@ class_name WorldRows
 ## The block each thing's place is laid in by name ([constant Things.MAPS]), its `places` the row an older note kept them on.
 ## Its steps on the note's Pipeline card ([MadeSteps]): the studio's things, the head's phrases, and each of the show's sounds,
 ## its calls made from their acts' motion once the things they are done on are designed.
-static var STEPS: Dictionary = Registry.rows_at("res://data/steps/world.json#steps")
+const STEPS := {
+	"thing:K": {"label": "Thing", "blurb": "A thing of the set, designed by an agent for the show.", "group": "Things",
+		"each": "set_roles", "rules": "table/prop_designer", "again": true, "by": "prop designer"},
+	"head": {"label": "The head's phrases", "blurb": "How the creator's head moves: designed by an agent for the show.",
+		"group": "Things", "rules": "table/head_designer", "again": true, "asks": "asks", "by": "head designer"},
+	"sound:K": {"label": "Sound", "blurb": "One of the show's sounds: a generator every act that calls it is heard through, each call made from its act's motion.",
+		"group": "Sounds", "each": "sound_names", "needs": ["thing:*"], "rules": "table/hands", "again": true, "local": true},
+}
 const PLACES_IN := "parts/set"
 ## How many of a thing's place changes can be undone.
 const PLACE_UNDO := 40

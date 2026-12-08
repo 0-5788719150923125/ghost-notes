@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## step_graph_unit - the step rows ([member StepGraph.STEPS]) read against what answers their names: every predicate, list and
+## step_graph_unit - the step rows ([constant StepGraph.STEPS]) read against what answers their names: every predicate, list and
 ## maker a row names is a method of [TableEpisode] or [TableProducer] taking what the row hands it, every `K` has what it is made
 ## once each of, and every row has its label and blurb. The control: planted rows - a maker nobody has, a predicate handed K that
 ## takes none, a K with no list, a `with` before its row - are each reported, and their clean twin is not.

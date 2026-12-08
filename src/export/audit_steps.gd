@@ -22,7 +22,13 @@ class_name AuditSteps
 ## Test: tests/export/audit_steps_check.gd.
 
 ## Its one step, and a row for each thing it found.
-static var STEPS: Dictionary = Registry.rows_at("res://data/steps/audit.json#steps")
+const STEPS := {
+	"audit": {"label": "Show audit",
+		"blurb": "The episode played as its export plays it, nothing drawn, each frame checked against what must always hold.",
+		"rules": "export/audit", "again": true, "local": true, "lasts": "a few minutes, beside the app"},
+	"found:K": {"label": "Found", "blurb": "Something the show audit found, worst first: its ▶ takes the stage to it.",
+		"group": "Found", "each": "found_keys"},
+}
 ## What it found, and what that was made from, in the episode's folder.
 const FILE := "audit.json"
 const OF := "audit_of.json"

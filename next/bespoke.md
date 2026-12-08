@@ -3,12 +3,13 @@
 **Status.** Under way. Ghost Notes is a framework that makes things, as Blender is: Blender has no desk or hands in its code,
 only the tools to make them, driven by data. Every script that writes a particular thing or show as code is collected in
 `src/legacy/bespoke/` (a stack folder above `world/`, its tests in `tests/legacy/bespoke/`), and each is made from data on a
-generic engine and deleted. docs.py holds the folder to shrinking (`LEGACY_MOST`, its scripts and its lines: past either fails, under it asks for
-the number lowered; docs/structure.md reports the lines in `legacy/bespoke/`, `world/` and `data/`). Made from data so far: the lamp, the switch and the grid (`StatesPart`, Dispatch's rows); the desk's table
-(the `episode_desk` part's `table`); every Pipeline card's steps (`data/steps/`; the table's rows hold what its
-Episode card shows, `again` and `shown`); the pen's travel (a `travel` setting, not a pace); the pop-up book's rests (its part's
+generic engine and deleted. docs.py holds the folder to shrinking (`LEGACY_MOST`, its scripts and its lines: past either
+fails, under it asks for the number lowered; docs/structure.md reports the lines in `legacy/bespoke/`, `world/` and `data/`).
+Made from data so far: the lamp, the switch and the grid (`StatesPart`, Dispatch's rows); the desk's table (the
+`episode_desk` part's `table`); the pen's travel (a `travel` setting, not a pace); the pop-up book's rests (its part's
 `voiced`, read through `FormatWalk`); one camera arc (`PageShot.arc`); one sentence end (`Manuscript.SENTENCE_END`); the
-desk's catalog of things (`data/sets/desk.json`); the game's poses, effects, angles and shots (`data/figures/sticker_book.json`).
+desk's catalog of things (`data/sets/desk.json`); the game's poses, effects, angles and shots
+(`data/figures/sticker_book.json`).
 
 **What counts as bespoke.** Code that names a thing a person could make with the framework (a desk, a pen, a card, a die, a
 phone, a terminal) or one show's world, where a mechanism belongs (a solver, a layout, a synth, a pose, a camera). The 3D
@@ -33,7 +34,7 @@ moving what it hardcodes into rows of the engines it uses.
 | **The eye** - where the camera looks | `AttentionPart`, `HeadPart`, `TripodPart`, `PageShot`, `CameraFollow` | the page camera, the book's framing (the browsing and letter arcs are one, `PageShot.arc`) |
 | **The spine** - the words heard and the rests the voice takes | `SpinePart`, `SpineState`, `ScriptWalk`, `ScriptGrammar` (a part's marks may be its settings', `marks_named`) | the voice's rests for the pen (written three times), every device's mark handler |
 | **Sound** - what is heard | `Synth` and its recipes in `data/sounds/`, `WorkSounds` | the hands' contact sounds (an offline host beside `Synth`'s own hit and scrape), each part's one-shots |
-| **Pipelines** - agents making an episode a step at a time | `StepRows`, `ShowProducer`, `KeptSteps`, `AgentToolset`, `NoteAgents` | the table's producer (its steps are rows, `data/steps/table.json`), eight tool sets |
+| **Pipelines** - agents making an episode a step at a time | `StepRows`, `ShowProducer`, `KeptSteps`, `AgentToolset`, `NoteAgents` | the table's producer (its steps are rows of a const, `StepGraph.STEPS`, each naming its maker: data only once no row needs one), eight tool sets |
 | **Cards** - a format's settings and lists on the panel | `PartRows`, `SchemaForm`, `PropSection`, `MadeSteps` | each format's own rows, Props sections and Pipeline steps |
 
 ## How a family is converted

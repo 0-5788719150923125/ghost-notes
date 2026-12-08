@@ -5,11 +5,11 @@ class_name PopupRows
 ## which desk by number and the index cards' words; what is on it ticked on the Props card, [DeskProps]), kept on the Format
 ## card's generic rows and carried to the book in the reading's document (`parts`), beside the note's pop-up design
 ## ([PopupDesign], `popup`). It hands the reading the walk that rests the voice for the book ([FormatWalk], [method
-## PopupPart.voiced]), and the note's Pipeline card the paper engineer's steps ([member STEPS], [PopupEngineer]): the spreads made
-## in layers from the script's briefs, ⟳ making them again, and a step for each layer's picture, painted on Generate where it is
-## missing once the spreads are made; and the Props card each layer as an entry under its scene ([Pieces]), where a person moves,
-## sizes and turns it by hand ([constant PopupDesign.HAND]) and sets what the note sets on its picture (the `picture` facet, as
-## the Pictures card does: its words, style, painter and the version shown).
+## PopupPart.voiced]), and the note's Pipeline card the paper engineer's steps ([constant STEPS], [PopupEngineer]): the spreads
+## made in layers from the script's briefs, ⟳ making them again, and a step for each layer's picture, painted on Generate where it
+## is missing once the spreads are made; and the Props card each layer as an entry under its scene ([Pieces]), where a person
+## moves, sizes and turns it by hand ([constant PopupDesign.HAND]) and sets what the note sets on its picture (the `picture`
+## facet, as the Pictures card does: its words, style, painter and the version shown).
 ##
 ## A number of 0 is the note's own desk ([method PopupPart.desk_seed]).
 
@@ -17,7 +17,14 @@ class_name PopupRows
 const FORMAT_KEY := "popup"
 ## The paper engineer's steps on the note's Pipeline card ([MadeSteps]): the spreads, then each layer's picture once they are
 ## made.
-static var STEPS: Dictionary = Registry.rows_at("res://data/steps/popup.json#steps")
+const STEPS := {
+	"popup:design": {"label": "The spreads made in layers",
+		"blurb": "Every spread of the book made in layers from the script's briefs, painted, looked at and refined.",
+		"rules": "popup/engineer", "again": true, "asks": "asks", "by": "paper engineer"},
+	"popup:K": {"label": "Layer", "blurb": "A layer's own picture, painted from the words its engineer wrote.", "group": "Layers",
+		"each": "layer_keys", "needs": ["popup:design"], "rules": "popup/engineer", "again": "layer", "keeps_stale": true,
+		"by": "painter"},
+}
 var _desk: DeskRows
 var _panel: ReadingPanel = null
 var _section: MadeSteps = null

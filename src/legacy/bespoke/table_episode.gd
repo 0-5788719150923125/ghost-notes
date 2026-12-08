@@ -350,7 +350,7 @@ func beat_count() -> int:
 	return TableLook.beats(p as Dictionary) if p is Dictionary and TableLook.cardless(p as Dictionary) else card_count()
 
 
-## Every step, in the order it is made: the rows of [member StepGraph.STEPS] that are steps of this episode, each made once
+## Every step, in the order it is made: the rows of [constant StepGraph.STEPS] that are steps of this episode, each made once
 ## for each of what its `K` takes. Card steps exist only once the plan says how many cards there are; the painting's height map
 ## only once the table lays the painting where it would be read ([method wants_height]); a card already read needs no check, so
 ## `check:K` is a step only where its file is, or card K has not been read yet ([method checks]). A written card ([method
@@ -619,7 +619,7 @@ func checks(k: int) -> bool:
 	return has("check:%d" % k) or not has("say:%d" % k)
 
 
-## What [param step] is made from - the steps that must exist before it can be: its row's `needs` ([member StepGraph.STEPS]).
+## What [param step] is made from - the steps that must exist before it can be: its row's `needs` ([constant StepGraph.STEPS]).
 func needs(step: String) -> Array:
 	return StepGraph.needs_of(self, step)
 

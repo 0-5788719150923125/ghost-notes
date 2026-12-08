@@ -4,7 +4,7 @@ class_name ActorFolder
 ## Actor - one actor of the [Actors] library, as it lies on disk: `actor.json`
 ## (name, sources, videos, which are ticked, the chosen set and each set's still) and a folder per thing a step covers -
 ## each video's (`videos/<vid>/`), the actor's own (the folder itself) and each set's (`sets/<set>/`). Every step is files
-## ([member ActorSteps.REGISTRY]'s `outputs`); beside them, `steps.json` records what each was made from.
+## ([constant ActorSteps.REGISTRY]'s `outputs`); beside them, `steps.json` records what each was made from.
 ##
 ## An episode of a show made in steps ([Episode], what [ShowProducer] makes): its steps are the walk's over [ActorSteps]
 ## ([method steps]) - `<step>` for the actor's own, `<step>:<video>` and `<step>:<set>` for a video's and a set's ([method

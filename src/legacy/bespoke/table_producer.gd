@@ -5,7 +5,7 @@ class_name TableProducer
 ##
 ## The loop is [ShowProducer]'s: every [method ShowProducer.tick] starts each step whose inputs exist and whose own file does
 ## not, and hands a job that ended back here to be checked and written into the episode ([method _land]). This answers it
-## from the rows: each kind of step is a row of [member StepGraph.STEPS] (what it is made from, when it is a step, the `_make_*`
+## from the rows: each kind of step is a row of [constant StepGraph.STEPS] (what it is made from, when it is a step, the `_make_*`
 ## here that makes it, who that is, whether it is made with no agent and whether a draft of it resumes):
 ##
 ##   plan       the producer plans the episode: title, angle, how many cards (the spread), the deck's whole look

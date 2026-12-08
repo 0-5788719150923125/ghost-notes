@@ -1654,7 +1654,16 @@ func _on_done(job: String, ok: bool, path: String, why: String) -> void:
 
 ## The song's steps on the Pipeline card, then each sound effect's ([MadeSteps]): the reference read, the lines sung, the mix, a
 ## sound a mark asks for.
-static var STEPS: Dictionary = Registry.rows_at("res://data/steps/sound.json#steps")
+const STEPS := {
+	"reference": {"label": "Reference read", "blurb": "The reference song read for its tempo, key and sections.",
+		"when": ["reads_reference"], "rules": "sound/song", "again": "reference", "local": true},
+	"takes": {"label": "Lines sung", "blurb": "Every line of the song sung by its voice, each kept.", "when": ["sings_lines"],
+		"rules": "sound/song", "again": "sing", "asks": "sing_asks", "local": true},
+	"mix": {"label": "Mix", "blurb": "The song rendered from its parts and the lines sung.", "when": ["composed_song"],
+		"rules": "sound/song", "again": true, "local": true},
+	"sound:K": {"label": "Sound", "blurb": "A sound the script's marks ask for, made by a designer as a synth patch.",
+		"each": "effect_keys", "rules": "sound/designer", "again": true, "by": "sound designer"},
+}
 
 
 ## The song's rows ([PipelineRow]): the reference, the sung lines, the mix.
