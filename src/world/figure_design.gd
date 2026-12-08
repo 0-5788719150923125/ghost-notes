@@ -17,8 +17,6 @@ var reference: Array = []
 var window: TextRefine = null
 ## A render landed: the turnaround's path, for the view to show beside the figure.
 var last_render := ""
-## The draft the designer last rendered, shown in the figure's view as it works ({} before its first render).
-var shown := {}
 
 static var _open := {}            # name -> FigureDesign
 
@@ -63,9 +61,7 @@ func _init(figure: String) -> void:
 		tools.folder = FigureLibrary.folder_of(name)
 		tools.reference = reference
 		tools.rendered = func(path: String) -> void: last_render = path
-		tools.drafted = func(spec: Dictionary) -> void:
-			shown = spec.duplicate(true)
-			changed.emit()
+		tools.drafted = show_draft
 		return tools)
 
 

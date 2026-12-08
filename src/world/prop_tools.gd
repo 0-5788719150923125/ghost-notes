@@ -74,6 +74,8 @@ func _render() -> Dictionary:
 	if not PropStudio.can_see():
 		return {"text": reply("unseen", words)}
 	var h := String(made["hash"])
+	if drafted.is_valid():
+		drafted.call({"thing": made["thing"], "materials": made["materials"], "hash": h})
 	var pics: Array = await (sc["views"] as Callable).call(made["thing"], made["materials"], h, dir.path_join("draft")) \
 		if _live(sc, "views") else await PropStudio.views(made["thing"], made["materials"], h, dir.path_join("draft"))
 	var adrift := await PropStudio.adrift(made["thing"], made["materials"], h)

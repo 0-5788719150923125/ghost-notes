@@ -94,6 +94,16 @@ func model(name: String, i: int, shown := Callable()) -> Dictionary:
 	return await PropStudio.model(v["thing"], v["materials"], String(v["hash"]))
 
 
+func draft_model(d: Dictionary, shown := Callable()) -> Dictionary:
+	if shown.is_valid():
+		return await shown.call(d["thing"], d["materials"], String(d["hash"]))
+	return await PropStudio.model(d["thing"], d["materials"], String(d["hash"]))
+
+
+func draft(name: String) -> Dictionary:
+	return PropDesign.of(name).shown if PropDesign.of(name).busy() else {}
+
+
 func use(name: String, i: int) -> String:
 	if not Library.writable():
 		return "this session is read-only"

@@ -5,6 +5,9 @@
 
 // Props.ORNAMENTS: 0 none, 1 bands, 2 flutes, 3 dots, 4 stars, 5 moons, 6 zigzag, 7 scales,
 // 8 spiral, 9 lattice, 10 hammered, 11 an ornament of its own (own_ornament, written by an agent)
+// A thing worn by a figure (FigureWear.riding): its surface read where each point is at rest (CUSTOM0's xyz), not where the
+// skeleton moved it, so its grain stays on it
+uniform bool rest_space = false;
 uniform int orn = 0;
 uniform float orn_count = 8.0;
 uniform float orn_depth = 0.5;
@@ -137,11 +140,11 @@ float press_lands(float fs, float zf, float back, float sag) {
 }
 
 void vertex() {
-	cpos = VERTEX * 100.0;
+	cpos = (rest_space ? CUSTOM0.xyz : VERTEX) * 100.0;
 	onrm = NORMAL;
 	opos = cpos / max(grain, 0.05) + vec3(seed * 17.31, seed * 3.7, seed * 9.13);
-	lpos = (VERTEX - CUSTOM0.xyz) * 100.0;
-	tag = CUSTOM0.w;
+	lpos = rest_space ? cpos : (VERTEX - CUSTOM0.xyz) * 100.0;
+	tag = rest_space ? 0.0 : CUSTOM0.w;
 	if (skinned) {
 		vec4 q = vec4(VERTEX, 1.0);
 		skin_at = vec3(dot(skin_u, q), dot(skin_v, q), dot(NORMAL, skin_side));

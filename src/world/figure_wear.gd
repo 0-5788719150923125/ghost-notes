@@ -318,8 +318,21 @@ static func _made(w: Dictionary) -> Dictionary:
 	return {"thing": (safe["things"] as Array)[0], "materials": safe["materials"]}
 
 
-# Wears row [param w]'s prop [param made] built onto figure [param fig]: one mesh in the figure's look, skinned to its bones.
+# Wears row [param w]'s prop [param made] built onto figure [param fig]: one mesh in the figure's look, skinned to its bones. Its
+# shape fitted to this body is made once for this prop, row and body ([method Props.held]): a figure built again with the same
+# clothes on makes none of them again.
 static func _built(fig: Dictionary, w: Dictionary, made: Dictionary, girth: Dictionary) -> MeshInstance3D:
+	var geo: Array = Props.held(hash(["wear", made, w, fig["rest"], girth]), func() -> Array:
+		return _geometry(fig, w, made, girth))
+	if geo.is_empty():
+		return null
+	return _mesh(fig, w, (geo[0] as PackedVector3Array).duplicate(), (geo[1] as PackedVector3Array).duplicate(),
+		(geo[2] as PackedInt32Array).duplicate(), (geo[3] as PackedColorArray).duplicate(), geo[4], geo[5], geo[6])
+
+
+# Wears row [param w]'s prop [param made] shaped onto figure [param fig]: `[centimeters, normals, index, colors, materials, segs,
+# skinned]` for [method _mesh], [] for nothing.
+static func _geometry(fig: Dictionary, w: Dictionary, made: Dictionary, girth: Dictionary) -> Array:
 	var slot: Dictionary = SLOTS[String(w["slot"])]
 	var right := bool(slot.get("sided", false)) and String(w.get("side", "l")) == "r"
 	var rigid := String(slot.get("fit", "rigid")) == "rigid"
@@ -331,8 +344,9 @@ static func _built(fig: Dictionary, w: Dictionary, made: Dictionary, girth: Dict
 	var normals: PackedVector3Array = got[1]
 	var index: PackedInt32Array = got[2]
 	var colors: PackedColorArray = got[3]
+	var own: Array = got[4]
 	if cm.is_empty():
-		return null
+		return []
 	var rest: Dictionary = fig["rest"]
 	var sk: Skeleton3D = fig["skeleton"]
 	var scale := clampf(float(w.get("scale", 1.0)), 0.1, 10.0)
@@ -358,7 +372,7 @@ static func _built(fig: Dictionary, w: Dictionary, made: Dictionary, girth: Dict
 		var bone := on if sk.find_bone(on) >= 0 else on.trim_suffix("_tip")
 		if sk.find_bone(bone) < 0:
 			bone = FigureBody.parent_in(bone, rest)
-		return _mesh(fig, w, cm, normals, index, colors, [[Vector3.ZERO, Vector3.ZERO, sk.find_bone(bone)]], false)
+		return [cm, normals, index, colors, own, [[Vector3.ZERO, Vector3.ZERO, sk.find_bone(bone)]], false]
 	# skinned: written round the plain body, fitted to this one
 	var plain := _plain_body()
 	var follows: Array = []
@@ -387,23 +401,25 @@ static func _built(fig: Dictionary, w: Dictionary, made: Dictionary, girth: Dict
 		var nxt := FigureBody.next_in(j, rest)
 		segs.append([rest[j], rest.get(nxt, rest.get(j + "_tip", rest[j])), bi])
 	if segs.is_empty():
-		return null
-	return _mesh(fig, w, moved, normals, index, colors, segs, true)
+		return []
+	return [moved, normals, index, colors, own, segs, true]
 
 
 # A wear's mesh: points [param cm] (centimeters, at rest) skinned to [param segs] ([method FigureBuild.weights]), colored by
-# [param colors], drawn in the figure's look and ink; one that hangs given its slot's drape.
+# [param colors], a surface for each of the prop's materials [param own] (a color's alpha names its own), drawn in the figure's
+# look and ink; one that hangs given its slot's drape. Each surface keeps its prop material as meta `own_mats`, for a look
+# that draws things as they are ([method FigureLook.apply]) - but a hanging cloth, whose drape only the figure's shader makes.
 static func _mesh(fig: Dictionary, w: Dictionary, cm: PackedVector3Array, normals: PackedVector3Array, index: PackedInt32Array,
-		colors: PackedColorArray, segs: Array, skinned: bool) -> MeshInstance3D:
+		colors: PackedColorArray, own: Array, segs: Array, skinned: bool) -> MeshInstance3D:
 	var verts := PackedVector3Array()
 	verts.resize(cm.size())
 	var at_rest := PackedFloat32Array()
-	at_rest.resize(cm.size() * 3)
+	at_rest.resize(cm.size() * 4)
 	for i in cm.size():
 		verts[i] = cm[i] / 100.0
-		at_rest[i * 3] = verts[i].x
-		at_rest[i * 3 + 1] = verts[i].y
-		at_rest[i * 3 + 2] = verts[i].z
+		at_rest[i * 4] = verts[i].x
+		at_rest[i * 4 + 1] = verts[i].y
+		at_rest[i * 4 + 2] = verts[i].z
 	var bones := PackedInt32Array()
 	var ws := PackedFloat32Array()
 	if skinned:
@@ -424,11 +440,23 @@ static func _mesh(fig: Dictionary, w: Dictionary, cm: PackedVector3Array, normal
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_BONES] = bones
 	arrays[Mesh.ARRAY_WEIGHTS] = ws
-	arrays[Mesh.ARRAY_INDEX] = index
 	arrays[Mesh.ARRAY_CUSTOM0] = at_rest
+	# (a surface for each material, its triangles by their first point's material)
+	var by := {}
+	for k in range(0, index.size() - 2, 3):
+		var m := clampi(roundi(colors[index[k]].a * 255.0) - 1, 0, maxi(own.size() - 1, 0))
+		if not by.has(m):
+			by[m] = []
+		(by[m] as Array).append_array([index[k], index[k + 1], index[k + 2]])
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
-		Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	var own_mats: Array = []
+	var ms: Array = by.keys()
+	ms.sort()
+	for m: int in ms:
+		arrays[Mesh.ARRAY_INDEX] = PackedInt32Array(by[m])
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+			Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		own_mats.append(own[m] if m < own.size() else null)
 	var mat := ShaderMaterial.new()
 	mat.shader = load(FigureBuild.CEL)
 	mat.set_shader_parameter("color", Color.WHITE)
@@ -455,9 +483,24 @@ static func _mesh(fig: Dictionary, w: Dictionary, cm: PackedVector3Array, normal
 	mi.name = PREFIX + key
 	mi.mesh = mesh
 	mi.skin = _skin_of(fig)
-	mi.set_surface_override_material(0, mat)
+	for s in mesh.get_surface_count():
+		mi.set_surface_override_material(s, mat)
+	mi.set_meta(&"cel", mat)
+	if not (slot.get("drape") is Array):
+		mi.set_meta(&"own_mats", own_mats.map(func(o: Variant) -> Variant: return FigureWear.riding(o as Material)))
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+
+## Prop material [param m] as a worn thing draws it: its own copy, its surface read where each point is at rest (CUSTOM0) so
+## its grain, weave and wear stay on the cloth as the figure moves; null stays null.
+static func riding(m: Material) -> Material:
+	if m == null:
+		return null
+	var c := m.duplicate() as Material
+	if c is ShaderMaterial:
+		(c as ShaderMaterial).set_shader_parameter("rest_space", true)
+	return c
 
 
 # The skin every piece of figure [param fig] shares.
@@ -468,8 +511,11 @@ static func _skin_of(fig: Dictionary) -> Skin:
 	return null
 
 
-## A built prop's surfaces as one: `[centimeters, normals, index, colors]`, each surface in its material's color, welded.
+## A built prop's surfaces as one: `[centimeters, normals, index, colors, materials]`, each surface in its material's color,
+## welded; a point's color's alpha names its material (`materials[roundi(a * 255) - 1]`), so surfaces of two materials stay
+## two where they meet.
 static func surfaces(b: Dictionary, root: Node) -> Array:
+	var mats: Array = []
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
@@ -490,6 +536,11 @@ static func surfaces(b: Dictionary, root: Node) -> Array:
 			if mat == null:
 				mat = mi.mesh.surface_get_material(s)
 			var c := _color_of(mat)
+			var mi_of := mats.find(mat)
+			if mi_of < 0 and mats.size() < 254:
+				mats.append(mat)
+				mi_of = mats.size() - 1
+			c.a = float(maxi(mi_of, 0) + 1) / 255.0
 			var arr := mi.mesh.surface_get_arrays(s)
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var ns: Variant = arr[Mesh.ARRAY_NORMAL]
@@ -510,7 +561,7 @@ static func surfaces(b: Dictionary, root: Node) -> Array:
 	var cm: PackedVector3Array = w[0]
 	for i in cm.size():
 		cm[i] *= 100.0
-	return [cm, w[1], w[2], w[3]]
+	return [cm, w[1], w[2], w[3], mats]
 
 
 # The flat color a prop's material draws in.

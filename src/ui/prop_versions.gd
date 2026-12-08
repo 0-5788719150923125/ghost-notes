@@ -58,6 +58,17 @@ func model(_name: String, _i: int, _shown := Callable()) -> Dictionary:
 	return {}
 
 
+## The draft [param name]'s designer last rendered as it works (`{thing, materials, hash}`, [method DesignChat.show_draft]); {}
+## for none.
+func draft(_name: String) -> Dictionary:
+	return {}
+
+
+## Draft [param _d] ([method draft]) built whole, to be turned, as [method model] builds a version.
+func draft_model(_d: Dictionary, _shown := Callable()) -> Dictionary:
+	return {}
+
+
 ## Version [param i] of [param name] made the one used, the prop taking its name where it has one of its own ([method name_of] its
 ## hash finds it after). "" done, else why not.
 func use(_name: String, _i: int) -> String:

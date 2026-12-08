@@ -50,6 +50,7 @@ var _sec: ShelfSection = null    # what it was opened from, and the row or offer
 var _key := ""
 var _name := ""
 var _pv: PropVersions = null     # where its versions are kept, null for none
+var _draft_hash := ""            # the designer's draft shown last, as it works
 var _kept := ""                  # the name it is kept by, "" while it is not
 var _shown := -1                 # which of its versions is shown, -1 where it has none
 var _moved := false              # whether another version was shown since it opened (stepped to, or made by Refine…)
@@ -378,6 +379,22 @@ func show_version(i: int) -> void:
 	_pivot.basis = turn
 
 
+# Draft [param d] (`{thing, materials, hash}`) its designer is looking at, built and held as a version is.
+func _show_draft(d: Dictionary) -> void:
+	_draft_hash = String(d["hash"])
+	_asked += 1
+	var mine := _asked
+	var as_shown: Callable = (_sec as PropSection).shown_as(_key) if _sec is PropSection else Callable()
+	var got: Dictionary = await _pv.draft_model(d, as_shown)
+	if mine != _asked or not is_instance_valid(self):
+		if got.get("node") is Node:
+			(got["node"] as Node).queue_free()
+		return
+	var turn := _pivot.basis
+	hold(got, _shown_name())
+	_pivot.basis = turn
+
+
 ## The version shown made the prop where it is not already, and the section it came from told: what the view is left on, once
 ## another version has been shown in it (only opened and closed, it changes nothing: a row may stand an older version than the one
 ## used). Said in the log ([StatusLog]), the view being gone.
@@ -504,6 +521,10 @@ func _watch() -> void:
 	match String(w.get("state", "")):
 		"working":
 			_say("Its designer is at work on it: %s. You can close this and work on another prop meanwhile." % String(w["line"]))
+			# (the draft it last looked at, shown as it works)
+			var d := _pv.draft(_kept)
+			if not d.is_empty() and String(d.get("hash", "")) != _draft_hash:
+				_show_draft(d)
 		"ready":
 			PropRefining.seen(_kept)
 			var i := int(w["index"])

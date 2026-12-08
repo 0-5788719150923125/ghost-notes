@@ -41,12 +41,6 @@ const PLAIN_SHADE := Color(0.8, 0.8, 0.82)
 ## `hands` each hand's MeshInstance3Ds by shape, `inks` the outline materials, `drapes` each hanging cloth's materials and the
 ## limbs it lies over, `wears` what it wears by slot ([FigureWear], what could not be put on in `wear_errors`). Its feet stand on
 ## the origin, meters.
-## How many pieces' surfaces, skin weights and face shapes are held ([method _held]): a few figures' worth.
-const SURFACES_MOST := 256
-static var _surfaces := {}
-static var _surfaces_lock := Mutex.new()
-
-
 static func build(spec: Dictionary, folder: String) -> Dictionary:
 	var rest := FigureBody.rest_of(spec.get("joints", {}) as Dictionary)
 	var node := Node3D.new()
@@ -443,7 +437,7 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 
 
 # Piece [param p]'s sculpted surface, welded: `[verts, normals, index]` (meters), [] for none. Made once for each way its strokes,
-# mirror and detail are written and held ([constant SURFACES_MOST]), so a figure built again makes only the pieces whose shape
+# mirror and detail are written and kept ([method Props.held]), so a figure built again makes only the pieces whose shape
 # changed: a move, a tint, a mark, a face shape or a joint changes none.
 static func _surface(p: Dictionary) -> Array:
 	return _held(_surface_key(p), func() -> Array: return _surface_made(p))
@@ -453,20 +447,9 @@ static func _surface_key(p: Dictionary) -> int:
 	return hash([p.get("strokes", []), bool(p.get("mirror", false)), float(p.get("detail", 0.0))])
 
 
-# What [param make] makes, held by [param key] ([constant SURFACES_MOST] at most, the oldest let go): never changed by a reader.
+# What [param make] makes, kept by [param key] ([method Props.held]).
 static func _held(key: int, make: Callable) -> Array:
-	_surfaces_lock.lock()
-	var got: Variant = _surfaces.get(key)
-	_surfaces_lock.unlock()
-	if got is Array:
-		return got
-	var made: Array = make.call()
-	_surfaces_lock.lock()
-	if _surfaces.size() >= SURFACES_MOST:
-		_surfaces.erase(_surfaces.keys()[0])
-	_surfaces[key] = made
-	_surfaces_lock.unlock()
-	return made
+	return Props.held(hash(["figure", key]), make)
 
 
 static func _surface_made(p: Dictionary) -> Array:
@@ -526,7 +509,7 @@ static func welded(verts: PackedVector3Array, normals: PackedVector3Array, index
 	remap.resize(verts.size())
 	for i in verts.size():
 		var p := Vector3i((verts[i] / step).round())
-		var key := Vector4i(p.x, p.y, p.z, (colors[i].to_rgba32() >> 8) if colored else 0)
+		var key := Vector4i(p.x, p.y, p.z, hash(colors[i]) if colored else 0)
 		var k: Variant = at.get(key)
 		if k == null:
 			at[key] = out_v.size()

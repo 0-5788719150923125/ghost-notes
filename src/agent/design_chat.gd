@@ -28,10 +28,18 @@ var draft := ""
 var error := ""
 ## What the designer is doing now, as a line ("" between turns).
 var doing := ""
+## The draft the designer last rendered to look at ({} before its first): its view shows it as it works ([method show_draft]).
+var shown := {}
 
 var _from := {}                   # what is designed as it stood when the turn began
 var _working := false
 var _talking: WriterChat = null   # the conversation whose turn is under way or ended last
+
+
+## Draft [param d] rendered for the designer to look at: kept as [member shown], and [signal changed] told, so its view shows it.
+func show_draft(d: Dictionary) -> void:
+	shown = d.duplicate(true)
+	changed.emit()
 
 
 ## The conversation kept in [param folder], told [param rules] (a `rules/` name), its tools made by [param tools]

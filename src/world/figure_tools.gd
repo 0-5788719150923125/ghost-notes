@@ -29,8 +29,6 @@ var folder := ""
 var reference: Array = []
 ## A render landed: `func(path: String)`, so whoever shows the figure can show its draft.
 var rendered: Callable
-## A draft about to be rendered: `func(spec: Dictionary)`, so whoever shows the figure shows it as the designer sees it.
-var drafted: Callable
 
 
 func instructions() -> String:
@@ -72,7 +70,8 @@ func _render(args: Dictionary) -> Dictionary:
 		return {"text": reply("unseen")}
 	var pose := String(args.get("pose", "stand"))
 	var face := String(args.get("face", "rest"))
-	var look := String(args.get("look", spec.get("look", FigureLook.FIRST)))
+	# (judged plain unless a look is asked: a drawn look's flat shade hides the forms)
+	var look := String(args.get("look", FigureLook.FIRST))
 	var bad := _unknown(pose, face, look)
 	if not bad.is_empty():
 		return {"error": bad}

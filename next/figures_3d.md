@@ -45,6 +45,9 @@ what a film set would need.
 
 ## Next
 
+- A hanging cloth (a skirt slot) is drawn in the figure's shader under Plain too, its prop materials unseen: only that shader drapes it. Next: the drape in the props' shader, so it takes its own materials.
+- Shaped sculpting for the designer: limbs and torso by cross-sections along their length, and surface brushes (inflate, flatten, smooth, pinch, relax).
+
 - [x] The humanoid class: body.json's joints with `profile`, `vary` and parent fallback; hands.json; slots.json.
 - [x] The plain body every figure starts from (`data/figures/plain.json`), fitted to a build.
 - [x] Faces of any number of shapes, each a whole pose of the face by soft moves, `sides` and `mirror`; eyes, lids and jaw; a

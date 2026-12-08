@@ -15,7 +15,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   follows the upper arm most.
 ## - ONE THING A SLOT: a second hat takes the first's place; taken off, nothing is on the head.
 ## - A SIDED WEAR IS MIRRORED: a glove on the right lies across x from one on the left (CONTROL: on the left it is at +x).
-## - A LOOK IS SET ON WHAT IT WEARS TOO ([FigureLook]).
+## - A LOOK IS SET ON WHAT IT WEARS TOO ([FigureLook]): a drawn one in the figure's shader; Plain in each of its prop's own
+##   materials, a surface each (CONTROL: a hanging cloth keeps the figure's shader, which alone drapes it).
 
 var plain: Dictionary
 var rest0: Dictionary
@@ -119,11 +120,35 @@ func _init() -> void:
 	var gr := _middle((fig["wears"] as Dictionary)["hand_r"])
 	_ok(gl.x > 0.1, "CONTROL: held on the left it is at +x (%.3f)" % gl.x)
 	_ok(absf(gl.x + gr.x) < 0.005 and absf(gl.y - gr.y) < 0.005, "held on the right it lies across x (%.3f, %.3f)" % [gl.x, gr.x])
+	FigureLook.apply(fig, "clean")
+	var hand := (fig["wears"] as Dictionary)["hand"] as MeshInstance3D
+	var gm := hand.get_surface_override_material(0) as ShaderMaterial
+	_ok(gm == hand.get_meta(&"cel") and is_equal_approx(float(gm.get_shader_parameter("cut")), 0.12)
+		and is_equal_approx(float((gm.next_pass as ShaderMaterial).get_shader_parameter("px")), 3.0),
+			"a drawn look is set on what it wears too, in the figure's shader")
+	# plain: each of its prop's materials its own surface, drawn in that material, read at rest
+	FigureWear.put_on(fig, spec, [{"slot": "head", "thing": {"thing": {"name": "two-tone hat", "parts": [
+		{"shape": "ball", "material": "felt", "size": [8, 4, 8]}, {"shape": "ball", "material": "pin", "at": [0, 3, 0],
+		"size": [2, 2, 2]}]}, "materials": {"felt": {"kind": "fabric", "color": "#304080"}, "pin": {"kind": "metal",
+		"color": "#c0a040"}}}}])
 	FigureLook.apply(fig, "lit")
-	var gm := ((fig["wears"] as Dictionary)["hand"] as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
-	_ok(is_equal_approx(float(gm.get_shader_parameter("soft")), 1.0)
-		and is_zero_approx(float((gm.next_pass as ShaderMaterial).get_shader_parameter("px"))),
-			"a look is set on what it wears too")
+	var two := (fig["wears"] as Dictionary)["head"] as MeshInstance3D
+	var own: Array = []
+	for i in two.get_surface_override_material_count():
+		own.append(two.get_surface_override_material(i))
+	var all_own := own.size() == 2
+	for m: Variant in own:
+		all_own = all_own and m is ShaderMaterial and m != two.get_meta(&"cel") \
+			and bool((m as ShaderMaterial).get_shader_parameter("rest_space"))
+	_ok(all_own, "under Plain, a thing of two materials is two surfaces, each drawn in its own material read at rest (%d)"
+		% own.size())
+	FigureLook.apply(fig, "clean")
+	_ok(two.get_surface_override_material(1) == two.get_meta(&"cel"), "a drawn look puts the figure's shader back")
+	FigureWear.put_on(fig, spec, [{"slot": "skirt", "thing": _hat(6.0)}])
+	FigureLook.apply(fig, "lit")
+	var skirt := (fig["wears"] as Dictionary).get("skirt") as MeshInstance3D
+	_ok(skirt != null and skirt.get_surface_override_material(0) == skirt.get_meta(&"cel"),
+		"CONTROL: a hanging cloth keeps the figure's shader under Plain: only it drapes")
 	(fig["node"] as Node).free()
 	(lfig["node"] as Node).free()
 	quit(1 if _fails > 0 else 0)

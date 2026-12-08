@@ -59,6 +59,9 @@ const WRITES := {
 ## The rules file its words are read from, for a toolset serving a role other than its script's `RULES` names ([method
 ## rules_file]).
 var rules := ""
+## What is being designed, just before it is rendered for the agent to look at: `func(draft: Dictionary)`, so the view showing
+## it shows the agent's draft as it works ([method DesignChat.show_draft]); unset, nothing is told.
+var drafted: Callable
 ## A call is in hand: a toolset served one call at a time waits for it.
 var _busy := false
 ## The tools are closed: a call after is turned away ([method _refuse]).

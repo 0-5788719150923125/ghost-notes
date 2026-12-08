@@ -224,10 +224,13 @@ static func _ensure() -> void:
 	_vp.add_child(root)
 	_cam = Camera3D.new()
 	_cam.near = 0.01
-	var env := Environment.new()
+	# (lit as the figure's view and the props' studio are: a look that draws things as they are needs it; the drawn ones light
+	# themselves)
+	var env := StudioLook.environment()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = GROUND
 	_cam.environment = env
 	root.add_child(_cam)
+	StudioLook.light(root)
 	_held = Node3D.new()
 	root.add_child(_held)

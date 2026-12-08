@@ -2,13 +2,13 @@
 	"label": "How a figure is drawn",
 	"blurb": "The looks a 3D figure can be drawn in (FigureLook), to set side by side in its view and choose one for a show: each the figure's flat-color shader's settings (shaders/figure_cel.gdshader: `cut` where its shade begins, `soft` how soft the shade's edge is, `carve` and `hatch` how much it is cut as a woodblock is) and its ink's (`px` the outline's width in pixels at 1080 tall, 0 for none). A figure keeps the one chosen as its `look`.",
 	"looks": {
+		"lit": {"label": "Plain", "blurb": "Shaded smoothly all round, with no line, what it wears in its own materials: the figure as it is, before any drawn look. The default.", "own": true,
+			"material": {"cut": -0.1, "soft": 1.0, "carve": 0.0, "hatch": 0.0}, "ink": {"px": 0.0}},
 		"clean": {"label": "Clean cel", "blurb": "Flat color and one hard-edged shade, inked: an animated cartoon's look.",
 			"material": {"cut": 0.12, "soft": 0.02, "carve": 0.0, "hatch": 0.0}, "ink": {"px": 3.0}},
 		"woodcut": {"label": "Woodcut", "blurb": "Flat color cut as a block is: paper showing through gouges in the light, hatching in the shade.",
 			"material": {"cut": 0.12, "soft": 0.02, "carve": 0.45, "hatch": 0.55}, "ink": {"px": 3.0}},
 		"soft": {"label": "Soft cel", "blurb": "Flat color with its shade's edge brushed soft, a thinner line: a painted storybook's look.",
-			"material": {"cut": 0.05, "soft": 0.35, "carve": 0.0, "hatch": 0.0}, "ink": {"px": 2.0}},
-		"lit": {"label": "Plain lit", "blurb": "Shaded smoothly all round, with no line: the form alone, to judge its shape by.",
-			"material": {"cut": -0.1, "soft": 1.0, "carve": 0.0, "hatch": 0.0}, "ink": {"px": 0.0}}
+			"material": {"cut": 0.05, "soft": 0.35, "carve": 0.0, "hatch": 0.0}, "ink": {"px": 2.0}}
 	}
 }

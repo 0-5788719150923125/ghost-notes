@@ -183,13 +183,14 @@ const SCULPT_PIECE := 2
 ## How much further than a block's (or a piece's) reach its middle may be from the surface before it is
 ## skipped: a tapered rod's field overstates its distance a little.
 const SCULPT_SLACK := 1.15
-const SCULPT_KEPT := 24
+## How many made surfaces are kept in a process ([method held]): sculpts, and a figure's pieces, skin and worn things.
+const HELD_MOST := 512
 const _CORNERS := [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(1, 1, 0), Vector3(0, 0, 1),
 	Vector3(1, 0, 1), Vector3(0, 1, 1), Vector3(1, 1, 1)]
 const _CUBE_EDGES := [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7]
-static var _sculpted := {}
+static var _kept_made := {}
 ## ...guarded: the set dresser's table is built on a worker thread while the show may build its own
-static var _sculpted_lock := Mutex.new()
+static var _kept_lock := Mutex.new()
 
 ## AN EXTRUDE's (and a loft section's) named outlines.
 const EXTRUDE_OUTLINES := ["polygon", "star", "circle", "rect", "heart", "lens", "drop"]
@@ -4413,21 +4414,31 @@ static func _strokes(v: Variant) -> Array:
 ## more than once.
 static func _sculpt(p: PropPart) -> Tris:
 	var mirror := bool(p.mirror)
-	var key := hash([p.strokes, mirror])
-	_sculpted_lock.lock()
-	var made: Variant = _sculpted.get(key)
-	_sculpted_lock.unlock()
-	if made == null:
-		made = _carved(_field_of(p.strokes, mirror))
-		_sculpted_lock.lock()
-		if _sculpted.size() >= SCULPT_KEPT:
-			_sculpted.erase(_sculpted.keys()[0])
-		_sculpted[key] = made
-		_sculpted_lock.unlock()
+	var made: Variant = held(hash(["sculpt", p.strokes, mirror]), func() -> Variant:
+		return _carved(_field_of(p.strokes, mirror)))
 	var g := Tris.new()
 	g.append(made)
 	g.measure()
 	return g
+
+
+## What [param make] makes, kept by [param key] in this process ([constant HELD_MOST] at most, the oldest let go), so what is
+## built again of the same things is made once: a sculpt's surface, and a figure's pieces, skins and worn things
+## ([FigureBuild], [FigureWear]). A key names what the made thing is made from, in full; what is kept is never changed by a
+## reader. Any thread.
+static func held(key: int, make: Callable) -> Variant:
+	_kept_lock.lock()
+	var got: Variant = _kept_made.get(key)
+	_kept_lock.unlock()
+	if got != null:
+		return got
+	var made: Variant = make.call()
+	_kept_lock.lock()
+	if _kept_made.size() >= HELD_MOST:
+		_kept_made.erase(_kept_made.keys()[0])
+	_kept_made[key] = made
+	_kept_lock.unlock()
+	return made
 
 
 ## A sculpt's field (centimeters; below 0 inside): its strokes in order, each melted into what came before it

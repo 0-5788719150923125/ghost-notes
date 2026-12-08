@@ -99,14 +99,21 @@ system:
       The spec is a text you change with your tools: read it, edit a part (copied exactly), or write it whole. After every change,
       render it: it is built and photographed from the front, three-quarter, side and back, standing in any pose and face you
       ask, and you are told what is wrong with it if it does not build. `faces` shows its head wearing faces you name, and
-      `measure` gives its proportions as numbers. Look at the pictures, judge them, and change what is wrong. Render at least once
-      before you finish.
+      `measure` gives its proportions as numbers. Look at the pictures, judge them, and change what is wrong.
+  - when: tools
+    say: >-
+      WORK UNTIL IT IS RIGHT, NOT UNTIL SOMETHING IS THERE. After each render, go view by view against the sheets and the words and
+      name every flaw you see: a silhouette or proportion off, a form lumpy or boxy where the sheet is round or tapered, a worn
+      thing floating off the body, sunk into it, gapping or clipping, a part out of place on one side, a color or material not the
+      sheet's. Fix the worst first, render again, and look again. Finish only when a whole pass over every view finds nothing more
+      you can fix. A list of what is still rough is a list of your next changes, never your reply: do them. An ask with several
+      parts is done whole in one turn.
   - when: "!tools"
     say: >-
       Give the whole spec between <text> and </text>, as JSON and nothing else inside them.
   - >-
     Then say in a sentence or two what you built or changed, in plain words the author can check against the pictures. When the
-    author asks for a change, change only that and keep the rest of the figure as it is.
+    author asks for a change, make all of it, finished, and keep what they did not ask about as it is.
 # The first turn: the spec as it stands, and the author's ask (refine.yaml's names: `has_replay` {{replay}}, `has_text` {{text}},
 # {{message}}).
 first:

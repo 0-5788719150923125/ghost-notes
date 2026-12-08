@@ -138,6 +138,15 @@ func _init() -> void:
 	_ok(FigureWear.source_of({"slot": "foot", "thing": {"name": "a short boot"}}).is_empty(),
 		"CONTROL: a thing with no parts is no thing to build")
 
+	# a draft the designer renders is kept and told, so a view shows it as it works (props' and figures' designs alike)
+	var design := FigureDesign.of("Small")
+	var told := [0]
+	design.changed.connect(func() -> void: told[0] += 1)
+	_ok(design.shown.is_empty(), "CONTROL: before any render, no draft is shown")
+	design.show_draft({"name": "Small", "pieces": []})
+	_ok(told[0] == 1 and String(design.shown.get("name", "")) == "Small", "a rendered draft is kept and told")
+	FigureDesign.forget("Small")
+
 	var asked := []
 	var wear := WearShelf.new("Head", func(prop: String) -> String:
 		asked.append(prop)

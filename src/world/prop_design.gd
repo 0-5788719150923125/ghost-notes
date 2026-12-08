@@ -73,6 +73,7 @@ func _init(prop: String) -> void:
 		tools.scene = func() -> Dictionary: return scene
 		tools.was = func() -> Dictionary: return _version(from).get("thing", {})
 		tools.placed = func(moved: Dictionary) -> void: _moved.merge(moved, true)
+		tools.drafted = show_draft
 		return tools)
 	changed.connect(_followed)
 
