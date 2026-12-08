@@ -144,7 +144,7 @@ func _hashes() -> void:
 	# were apart (its own fields without them); one apart is another voice
 	var paused := _row().merged({"pause_sentence": 2.5, "pause_paragraph": 2.5}, true)
 	var before := VoiceLibrary.own_of(paused)
-	for k: String in ["vibrato", "vibrato_rate", "drift", "pause_sentence", "pause_paragraph", "double"]:
+	for k: String in ["vibrato", "vibrato_rate", "drift", "pause_sentence", "pause_paragraph", "double", "hesitate"]:
 		before.erase(k)
 	_ok(VoiceLibrary.hash_of(paused) == JSON.stringify(VoiceLibrary._canon(before), "", true).sha256_text().left(16),
 		"pauses at sentence and paragraph ends equal to the Pause at commas leave the voice as it was")
