@@ -127,8 +127,7 @@ static func _kept(e: Dictionary) -> Dictionary:
 		"aka": (e["aka"] as Array).duplicate() if e.get("aka") is Array else [], "versions": [], "used": maxi(used_of(e), 0)}
 	if e.get("draft") == true:
 		out["draft"] = true
-	for v: Variant in versions_of(e):
-		var vd: Dictionary = v
+	for vd: Dictionary in versions_of(e):
 		var thing: Dictionary = (vd["thing"] as Dictionary).duplicate(true)
 		thing.erase("name")
 		var kept := {PROP: {"thing": thing, "materials": (vd["materials"] as Dictionary).duplicate(true)}, "note": vd["note"],

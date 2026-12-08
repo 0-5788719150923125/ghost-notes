@@ -885,20 +885,17 @@ func _draw(c: CanvasItem, st: Dictionary) -> void:
 		c.draw_line(mid + Vector2.from_angle(a) * rad * inner, mid + Vector2.from_angle(a) * rad, Color(_ink, 0.4), 1.4)
 	c.draw_line(mid, mid + Vector2.from_angle(sweep) * rad, Color(_ink, 0.95), 2.6, true)
 	c.draw_rect(Rect2(mid - Vector2(4, 4), Vector2(8, 8)), Color(_ink, 0.9))
-	for p: Variant in st.get("planes", []):
-		var pd: Dictionary = p
+	for pd: Dictionary in st.get("planes", []):
 		var at := mid + (pd["at"] as Vector2) * rad
 		var hd := Vector2.from_angle(float(pd.get("heading", 0.0)))
 		var lit := _lit(at - mid, sweep)
 		c.draw_colored_polygon(PackedVector2Array([at + hd * 7.0, at - hd * 5.0 + hd.orthogonal() * 4.5, at - hd * 2.5, at - hd
 			* 5.0 - hd.orthogonal() * 4.5]),
 			Color(_ink, 0.35 + 0.6 * lit))
-	for cl: Variant in st.get("clutter", []):
-		var cd: Dictionary = cl
+	for cd: Dictionary in st.get("clutter", []):
 		var at := mid + (cd["at"] as Vector2) * rad
 		c.draw_circle(at, 3.3, Color(_ink, float(cd["fade"]) * (0.18 + 0.5 * _lit(at - mid, sweep))))
-	for tr: Variant in st.get("trail", []):
-		var td: Dictionary = tr
+	for td: Dictionary in st.get("trail", []):
 		var at := mid + (td["at"] as Vector2) * rad
 		c.draw_circle(at, 3.6, Color(_ink, 0.55 * clampf(float(td.get("fade", 1.0 - float(td["age"]) / 4.0)), 0.0, 1.0)))
 	var blip: Dictionary = st.get("blip", {})

@@ -656,8 +656,7 @@ func _desk_grid() -> AStarGrid2D:
 ## How far [param p] (x, z) is from the nearest thing standing on the desk (m; 0 inside one).
 func room_at(p: Vector2) -> float:
 	var least := INF
-	for f: Variant in _feet:
-		var rect: Rect2 = f
+	for rect: Rect2 in _feet:
 		var d := Vector2(maxf(maxf(rect.position.x - p.x, p.x - rect.end.x), 0.0),
 			maxf(maxf(rect.position.y - p.y, p.y - rect.end.y), 0.0)).length()
 		least = minf(least, d)
@@ -900,8 +899,7 @@ func _gaps() -> Array:
 ## Whether a root coming down at [param p] (x, z) would come down through what it must not go through ([member _clear]), as thick
 ## as a root on the desk at its thickest, and far enough round for its drop's wander.
 func _drops_through(p: Vector2) -> bool:
-	for b: Variant in _clear:
-		var box: AABB = b
+	for box: AABB in _clear:
 		if Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(DESK_THICK.y * 1.8 + CLEAR_GAP + 0.06).has_point(p):
 			return true
 	return false

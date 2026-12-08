@@ -118,14 +118,12 @@ func add(chunks: Array, idx: int, pcm: PackedFloat32Array, spans: Array, s: Dict
 	_opened = true
 	# the host timed the chunk from zero; its words move by the rests spliced in before them, then into the take's time
 	var t0 := float(frames) / float(sr)
-	for w: Variant in ReadingPlan.words_for(ch, spans, "%s %d" % [label, idx]):
-		var d: Dictionary = w
+	for d: Dictionary in ReadingPlan.words_for(ch, spans, "%s %d" % [label, idx]):
 		d["t0"] = Splice.shifted(float(d["t0"]), spliced["cuts"], 1.0, true) + t0
 		d["t1"] = Splice.shifted(float(d["t1"]), spliced["cuts"], 1.0, false) + t0
 		words.append(d)
 	# The phones move as the words do: by the rests spliced in before them, then into the take's time
-	for ph: Variant in said:
-		var p: Dictionary = ph
+	for p: Dictionary in said:
 		phones.append({"p": String(p.get("p", "")),
 			"t0": Splice.shifted(float(p.get("t0", 0.0)), spliced["cuts"], 1.0, true) + t0,
 			"t1": Splice.shifted(float(p.get("t1", 0.0)), spliced["cuts"], 1.0, false) + t0})
@@ -187,13 +185,11 @@ func _add_over(ch: Dictionary, idx: int, who: String, spliced: Dictionary, spans
 	side.append({"at": at, "pcm": take, "speaker": who})
 	_keep_spread(at, spliced)
 	var t0 := float(at) / float(sr)
-	for w: Variant in ReadingPlan.words_for(ch, spans, "%s %d" % [label, idx]):
-		var d: Dictionary = w
+	for d: Dictionary in ReadingPlan.words_for(ch, spans, "%s %d" % [label, idx]):
 		d["t0"] = Splice.shifted(float(d["t0"]), spliced["cuts"], 1.0, true) + t0
 		d["t1"] = Splice.shifted(float(d["t1"]), spliced["cuts"], 1.0, false) + t0
 		words.append(d)
-	for ph: Variant in said:
-		var p: Dictionary = ph
+	for p: Dictionary in said:
 		phones.append({"p": String(p.get("p", "")),
 			"t0": Splice.shifted(float(p.get("t0", 0.0)), spliced["cuts"], 1.0, true) + t0,
 			"t1": Splice.shifted(float(p.get("t1", 0.0)), spliced["cuts"], 1.0, false) + t0})

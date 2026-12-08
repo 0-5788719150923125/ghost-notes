@@ -68,8 +68,7 @@ static func build(elements: Array, toward: Vector3, over: Array, reach: float, r
 		root.name = "Beams"
 	var beams: Array = root.get_meta("beams", [])
 	var levels: Dictionary = root.get_meta("levels", {})
-	for e: Variant in elements:
-		var v: Dictionary = e
+	for v: Dictionary in elements:
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([int(v.get("seed", 0)), "beams"])
 		var count := int(v["count"])
@@ -140,8 +139,7 @@ static func build(elements: Array, toward: Vector3, over: Array, reach: float, r
 static func tick(root: Node3D, t: float) -> void:
 	if root == null or not root.has_meta("beams"):
 		return
-	for bv: Variant in (root.get_meta("beams") as Array):
-		var b: Dictionary = bv
+	for b: Dictionary in (root.get_meta("beams") as Array):
 		_place(b, t)
 		var shaft: MeshInstance3D = b["node"]
 		shaft.set_instance_shader_parameter("tint", color_at(b, t))
@@ -231,8 +229,7 @@ static func _unit(seed: int, k: int) -> float:
 static func _truss(count: int, over: Array, way: Vector3, reach: float, r: RandomNumberGenerator) -> Array:
 	var mid := Vector3.ZERO
 	var corners: Array = []
-	for bv: Variant in over:
-		var bx: AABB = bv
+	for bx: AABB in over:
 		mid += Vector3(bx.get_center().x, bx.end.y, bx.get_center().z)
 		for k in 4:
 			corners.append(Vector3(bx.position.x if k % 2 == 0 else bx.end.x, bx.end.y, bx.position.z if k < 2 else bx.end.z))

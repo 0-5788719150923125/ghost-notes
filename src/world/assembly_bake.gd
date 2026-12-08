@@ -423,8 +423,7 @@ func _write_stretch(k: int) -> void:
 	var e_t := PackedFloat32Array()
 	var e_v := PackedFloat32Array()
 	var e_k := PackedStringArray()
-	for ev: Variant in world.events:
-		var a: Array = ev
+	for a: Array in world.events:
 		e_t.append(float(a[0]))
 		e_v.append_array(PackedFloat32Array([float(a[1]), float(a[2]), float(a[3]), float(a[4]), float(a[5]), float(a[6])]))
 		e_k.append("%s/%s" % [String(a[7]), String(a[8])])
@@ -510,15 +509,13 @@ func _share_stops(st: Dictionary) -> void:
 	var moving := float(_cur["t1"]) - float(_cur["t0"])
 	var fixed := 0.0
 	var weights := 0.0
-	for s: Variant in stops:
-		var a: Array = s
+	for a: Array in stops:
 		if float(a[1]) >= 0.0:
 			fixed += float(a[1])
 		else:
 			weights += float(a[3])
 	var left := maxf(float(st["natural"]) - moving - fixed, 0.0)
-	for s: Variant in stops:
-		var a: Array = s
+	for a: Array in stops:
 		if float(a[1]) < 0.0:
 			a[1] = left * float(a[3]) / maxf(weights, 1e-6)
 
@@ -956,8 +953,7 @@ func _top_at(x: float, z: float, half: float) -> float:
 	var heap := world.top_near(Vector2(x, z), half + 0.01)
 	if not is_nan(heap):
 		out = maxf(out, heap)
-	for ob: Variant in req["obstacles"]:
-		var box: AABB = ob
+	for box: AABB in req["obstacles"]:
 		if x >= box.position.x - half and x <= box.end.x + half and z >= box.position.z - half and z <= box.end.z + half \
 			and box.end.y < TALL:
 			out = maxf(out, box.end.y)
@@ -1087,8 +1083,7 @@ func _put(st: Dictionary, seed: int) -> void:
 	var half := world.size[id]
 	if float(st["look"]) > 0.0:
 		here = await _hold_up(id, here, seed, float(st["look"]))
-	for p: Variant in st["first"]:
-		var a: Array = p
+	for a: Array in st["first"]:
 		var other := plate * log.place_xf(int(a[0]), int(a[1]), int(a[2]), int(st["w"]), int(st["d"]), int(st["turn"]))
 		var there := Transform3D(other.basis, other.origin + Vector3(0.0, HOVER, 0.0))
 		await _carry(id, here, there, _carry_time(here.origin, there.origin, false), seed, _way(here.origin, there.origin, half),

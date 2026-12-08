@@ -567,8 +567,7 @@ static func runs_text(runs: Array, evidence: Array) -> String:
 	var full := PackedStringArray()
 	var short := PackedStringArray()
 	var used := 0
-	for r: Variant in order:
-		var d: Dictionary = r
+	for d: Dictionary in order:
 		var ran := int(d.get("exit", -1)) == 0 and not bool(d.get("timed_out", false))
 		var out := str(d.get("stdout", "")).strip_edges()
 		var block := Rules.say("table/solver.run_shown", {"n": int(d.get("n", 0)), "named": named.has(int(d.get("n", 0))),
@@ -727,8 +726,7 @@ static func diorama(title: String, brief: String, plan: Dictionary, prep: Dictio
 ## those modeled on earlier nights.
 static func miniatures(title: String, brief: String, plan: Dictionary, figures: Array, kept: Array) -> Dictionary:
 	var lines := PackedStringArray()
-	for f: Variant in figures:
-		var d: Dictionary = f
+	for d: Dictionary in figures:
 		lines.append("- %s: %s%s"
 			% [String(d["name"]), String(d.get("looks", "")), (" (played by %s)" % String(d["owner"]))
 			if not String(d.get("owner", "")).is_empty() else ""])
@@ -769,8 +767,7 @@ static func _rows_told(keys: Array, rows: Dictionary) -> String:
 static func page_look(title: String, brief: String, book: Dictionary, tall: bool) -> Dictionary:
 	var lines := {"cast": [], "things": []}
 	for list: String in lines:
-		for e: Variant in book.get(list, []):
-			var d: Dictionary = e
+		for d: Dictionary in book.get(list, []):
 			(lines[list] as Array).append(Rules.say("table/page_look.drawn_line", {"name": String(d.get("name", "")),
 				"height": roundi(float(d.get("height", 0.0))), "looks": String(d.get("looks", "")).strip_edges()}))
 	var sets := PackedStringArray((book.get("sets", []) as Array).map(func(s: Dictionary) -> String: return String(s.get("name", ""))))

@@ -148,8 +148,7 @@ static func model_cut_by(assembly_spec: Dictionary, cam: Transform3D, fov: float
 	var yaw := deg_to_rad(float((assembly_spec["base"] as Dictionary).get("turn", 0.0)))
 	var size: Array = m["size"]
 	var most := -INF
-	for p: Variant in m["parts"]:
-		var q: Dictionary = p
+	for q: Dictionary in m["parts"]:
 		var l := Vector3((float(q["x"]) - float(size[0]) * 0.5) * Assembly.STUD, 0.0, (float(q["z"]) - float(size[1]) * 0.5)
 			* Assembly.STUD)
 		var w := Basis(Vector3.UP, yaw) * l
@@ -227,8 +226,7 @@ func blueprint() -> Dictionary:
 		if l is Dictionary:
 			layers.append({"name": String((l as Dictionary).get("name", "")), "o": Tables.layer_outline(l, top)})
 	var things: Array = []
-	for th: Variant in on_table:
-		var d: Dictionary = th
+	for d: Dictionary in on_table:
 		var node: Node3D = d["node"]
 		var front := node.transform.basis * Vector3(0.0, 0.0, 1.0)
 		things.append({"name": String(d["name"]), "foot": d["outline"], "bb": d["bb"],

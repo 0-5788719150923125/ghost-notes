@@ -114,6 +114,22 @@ const REGISTRY := {
 		"modes": ["generative", "table"],
 		"pattern": "<!--\\s*head\\s*:[^>]*-->",
 	},
+	"act": {
+		"label": "Act",
+		"group": "voices",
+		"blurb": "A 3D figure plays one of its kept actions (the figure's view, the Dex's Actions) from the word after it: whoever says that word, or `NAME, ACTION` for another of the cast - in a voiced cartoon whose Format card draws its cast as figures. Each act is a new take, eased in from how the voices move it and back; its mouth stays on its voice. An action there is none of, or a name not in the cast, is said and left out.",
+		"before": "<!-- act: ", "fill": "wave", "after": " -->", "line": "",
+		"modes": ["generative"],
+		"pattern": "<!--\\s*act\\s*:[^>]*-->",
+	},
+	"shot": {
+		"label": "Shot",
+		"group": "voices",
+		"blurb": "In a voiced cartoon, the camera from the word after it: close on one of the cast by name, or `wide` for the scene's home shot - held until the next speaker's turn begins, cut to just ahead of their first word, then the camera covers the talk on its own again. A name not in the cast is said and left out.",
+		"before": "<!-- shot: ", "fill": "wide", "after": " -->", "line": "",
+		"modes": ["generative"],
+		"pattern": "<!--\\s*shot\\s*:[^>]*-->",
+	},
 	"hesitation": {
 		"label": "Hesitation",
 		"group": "timing",

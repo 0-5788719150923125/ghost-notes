@@ -186,8 +186,7 @@ func of(key: String) -> RefCounted:
 ## Every block walked in order, each handed to what answers its kind (a mark, its verb), what is made in the black hushed.
 func walk() -> void:
 	var bi := -1
-	for b: Variant in all:
-		var blk: Dictionary = b
+	for blk: Dictionary in all:
 		bi += 1
 		if hush_from >= 0:
 			hush(hush_from)

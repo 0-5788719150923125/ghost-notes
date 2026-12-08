@@ -65,8 +65,7 @@ func _draw() -> void:
 	var box: Rect2 = _lay["box"]
 	var reach := box.size.y * 0.5 + vp.y * 0.12
 	_band(Rect2(0.0, box.get_center().y - reach, vp.x, reach * 2.0), shade)
-	for l: Variant in _lay["lines"]:
-		var d: Dictionary = l
+	for d: Dictionary in _lay["lines"]:
 		var f: Font = italic if bool(d["italic"]) else face
 		var size := int(d["size"])
 		var at := Vector2(0.0, float(d["y"]))

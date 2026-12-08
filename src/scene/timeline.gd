@@ -84,14 +84,12 @@ static func seekable(g: Dictionary, it: Dictionary) -> bool:
 ## [param near] seconds of it.
 static func at_time(tl: Dictionary, t: float, near := 0.05) -> Array:
 	var out: Array = []
-	for g: Variant in tl.get("groups", []):
-		var gd: Dictionary = g
+	for gd: Dictionary in tl.get("groups", []):
 		var local := t - float(gd["start"])
 		if local < -near or local > float(gd["length"]) + near:
 			continue
 		for l: Variant in gd["lanes"]:
-			for it: Variant in (l as Dictionary)["items"]:
-				var d: Dictionary = it
+			for d: Dictionary in (l as Dictionary)["items"]:
 				var a := float(d["at"])
 				var hit := absf(local - a) <= near if String(d["kind"]) == "flag" \
 					else (local >= a and local < a + float(d["length"]))

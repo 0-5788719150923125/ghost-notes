@@ -610,8 +610,7 @@ static func box(lo: Vector2, hi: Vector2) -> PackedVector2Array:
 
 ## Whether two convex polygons overlap: no axis of either's edges parts them.
 static func overlap(a: PackedVector2Array, b: PackedVector2Array) -> bool:
-	for poly: Variant in [a, b]:
-		var p: PackedVector2Array = poly
+	for p: PackedVector2Array in [a, b]:
 		for i in p.size():
 			var axis := (p[(i + 1) % p.size()] - p[i]).orthogonal()
 			var a0 := INF
@@ -642,8 +641,7 @@ static func gap_to(foot: PackedVector2Array, near: Rect2) -> float:
 ## The area of [param polys] together (each a polygon, as [method Geometry2D.intersect_polygons] gives them).
 static func area(polys: Array) -> float:
 	var out := 0.0
-	for poly: Variant in polys:
-		var p: PackedVector2Array = poly
+	for p: PackedVector2Array in polys:
 		var s := 0.0
 		for i in p.size():
 			s += p[i].cross(p[(i + 1) % p.size()])
@@ -658,8 +656,7 @@ static func face_of(thing: Dictionary, material: String) -> Rect2:
 		return Rect2()
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
-	for p: Variant in thing["parts"]:
-		var part: Dictionary = p
+	for part: Dictionary in thing["parts"]:
 		if String(part.get("material", "")) != material or not (part.get("points") is Array):
 			continue
 		var at: Vector3 = part.get("at", Vector3.ZERO) if part.get("at") is Vector3 else Vector3.ZERO
@@ -782,8 +779,7 @@ static func part_at(s: Dictionary, xf: Transform3D) -> Dictionary:
 
 ## Whether [param outline], from [param lo] to [param hi] high, meets any of [param parts] ([method part_of]).
 static func meets(outline: PackedVector2Array, lo: float, hi: float, parts: Array) -> bool:
-	for part: Variant in parts:
-		var pd: Dictionary = part
+	for pd: Dictionary in parts:
 		if float(pd["hi"]) < lo or float(pd["lo"]) > hi:
 			continue
 		if not Geometry2D.intersect_polygons(outline, pd["outline"]).is_empty():

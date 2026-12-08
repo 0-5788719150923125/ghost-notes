@@ -766,8 +766,7 @@ static func wants_height(spec: Dictionary) -> bool:
 	if String(top.get("material", "")) == "painting" \
 		and String((top.get("relief", {}) as Dictionary).get("kind", "")) in ["natural", "painting"]:
 		return true
-	for l: Variant in spec.get("layers", []):
-		var d: Dictionary = l
+	for d: Dictionary in spec.get("layers", []):
 		if String((d.get("pattern", {}) as Dictionary).get("kind", "")) == "painting" \
 				and String((d.get("relief", {}) as Dictionary).get("kind", "")) in ["natural", "painting"]:
 			return true
@@ -1362,8 +1361,7 @@ static func summary(spec: Dictionary) -> String:
 	parts.append("%s %s top of %s, %s, %s edge%s"
 		% ["an" if shape.substr(0, 1) in ["a", "e", "i", "o", "u"] else "a", shape, made, dims, String(top.get("edge", "eased")),
 		(" - " + ", ".join(extra)) if not extra.is_empty() else ""])
-	for l: Variant in spec.get("layers", []):
-		var d: Dictionary = l
+	for d: Dictionary in spec.get("layers", []):
 		var pat := String((d.get("pattern", {}) as Dictionary).get("kind", "plain"))
 		var turn := float(d.get("turn", 0.0))
 		parts.append("%s: %s %s in %s%s" % [String(d.get("name", "")), String(d.get("fabric", "")),

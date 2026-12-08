@@ -7,8 +7,9 @@ extends Node
 ## that frame of the export drawn at the stage's size; what goes up is still the frame taken from the export itself ([method
 ## Exporter.thumbnail_args]).
 ##
-## A Play from the top is one whose clock starts within [constant TOP] of zero, with no seek away since: a reading started part
-## way opens without its title. The picture is drawn once into a viewport of the thumbnail's size, read back off the graphics
+## A Play from the top is one whose clock starts within [constant TOP] of zero, with no seek away since, and that the Director
+## does not call begun part way ([member Director.part_way]): a reading started from a sentence also starts its clock at zero,
+## and opens without its title. The picture is drawn once into a viewport of the thumbnail's size, read back off the graphics
 ## card without waiting on it ([method RenderingDevice.texture_get_data_async]) and written on a worker. A read-only run keeps
 ## nothing, and a renderer with no device of its own (the phone's) catches nothing.
 
@@ -74,22 +75,23 @@ func forget() -> void:
 
 func _process(_dt: float) -> void:
 	_landed()
-	if not due(Spectrum.current.time, Spectrum.transport_playing()) or _view != null:
+	if not due(Spectrum.current.time, Spectrum.transport_playing(), Director.part_way) or _view != null:
 		return
 	var folder := String(_folder.call()) if _folder.is_valid() else ""
 	if not folder.is_empty() and not Settings.is_read_only():
 		_catch(folder)
 
 
-## A frame of the show at [param t] on its clock, [param on] while it plays: whether the title screen is to be caught now -
-## once a Play from the top, within [constant LATE] of its moment (a frame that lands later misses it until the next Play).
-func due(t: float, on: bool) -> bool:
+## A frame of the show at [param t] on its clock, [param on] while it plays, [param part_way] where the show up began part way
+## (its clock starts at zero all the same): whether the title screen is to be caught now - once a Play from the top, within
+## [constant LATE] of its moment (a frame that lands later misses it until the next Play).
+func due(t: float, on: bool, part_way := false) -> bool:
 	if on and (not _was or t < _last - TOP):
 		_top = t < TOP
 		_done = false
 	_was = on
 	_last = t
-	if not on or not _top or _done:
+	if not on or not _top or _done or part_way:
 		return false
 	var at := float(_moment.call()) if _moment.is_valid() else -1.0
 	if at < 0.0 or t < at:

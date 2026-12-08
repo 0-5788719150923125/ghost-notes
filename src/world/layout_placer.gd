@@ -534,8 +534,7 @@ func _holding(t: Dictionary, b: Dictionary, basis: Basis) -> Dictionary:
 	var bb := Geo.bounds(placed)
 	var best := {}
 	var best_top := -INF
-	for th: Variant in on_table:
-		var d: Dictionary = th
+	for d: Dictionary in on_table:
 		if not (d["bb"] as Rect2).intersects(bb) or not Geo.within(placed, d["outline"], 0.0):
 			continue
 		var over := true

@@ -318,8 +318,7 @@ static func turn_bbcode(turn: Dictionary) -> String:
 	out.append("[color=#%s][b]%s[/b]%s[/color]"
 		% [COL_WRITER.to_html(false), who, (" [color=#%s]%s[/color]" % [COL_DIM.to_html(true), tail]) if not tail.is_empty()
 		else ""])
-	for e: Variant in turn.get("events", []):
-		var d: Dictionary = e
+	for d: Dictionary in turn.get("events", []):
 		if d.has("said"):
 			out.append(markdown(String(d["said"])))
 		elif String(d.get("tool", "")) == "edit":

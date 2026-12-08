@@ -1203,11 +1203,16 @@ AnimationPart - a voiced cartoon (next/animation_study.md): the Reference card's
 
 The keys are made from what the voices say (`CartoonMotion`) on a worker, again whenever more words are heard, the cast or set changes or a puppet or the set's picture comes (a close holds its face, `KeyPuppet.chin_of`; a hand that holds something never gestures, `KeyPuppet.holds_of`; a close is framed on the set's shape): the stage only reads them (`CartoonKeys.up`). They are a pure function of show time, so a seek, a scrub and an export see the same.
 
-THE CAST is the Reference card's characters, left to right as it lists them, each speaking the lines its name is cued with. Each is the puppet of its name on the library's `puppets` shelf, made on the Format card (`AnimationRows`): its paper doll where one has been cut (`DollPuppet`, a body posed whole), else its rigged drawing (`KeyPuppet`). THE SET is the first place's wide picture. One not made yet is left out, and said over the frame.
+THE CAST is the Reference card's characters, left to right as it lists them, each speaking the lines its name is cued with. Each is the puppet of its name on the library's `puppets` shelf, made on the Format card (`AnimationRows`): its paper doll where one has been cut (`DollPuppet`, a body posed whole), else its rigged drawing (`KeyPuppet`); with the Format card's Cast at `figures`, its 3D figure where one is kept (`FigurePuppet`). THE SET is the first place's wide picture. One not made yet is left out, and said over the frame. With the Format card's Set at `props` and a cast of figures, it is the library's props the place's words name, drawn in the figures' look (`FigurePlace`).
 
 THE SHOW WAITS FOR WHAT IT STANDS ON: held while its puppets and set are read and its first keys made (at most `HOLD_MOST`); a render reads and makes them on its own thread, at once (`ShowFeed.render_waits`), so the export draws what the live show draws.
 
 Test: tests/world/animation_part_check.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `cast` Cast | `drawn` | How each character stands in it: `drawn`, its key poses, paper doll or rigged drawing; `figures`, its 3D figure kept in the library where it has one (made on the Reference card), else drawn. |
+| `set` Set | `picture` | What its cast stands before: `picture`, the first place's wide picture; `props`, with a cast of figures, the library's props the place's words name, stood behind them and drawn in the figures' look (FigurePlace), else its picture. |
 
 Named by: `animation`.
 

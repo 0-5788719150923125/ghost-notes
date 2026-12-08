@@ -513,8 +513,7 @@ func _phase(run: Dictionary) -> String:
 			var spans: Array = []
 			var heard := 0.0
 			var most := float(actor.settings()["listen_minutes"]) * 60.0
-			for sh: Variant in shots_of(actor):
-				var d: Dictionary = sh
+			for d: Dictionary in shots_of(actor):
 				if String(d["vid"]) != vid or heard >= most:
 					continue
 				var t1 := minf(float(d["end"]), float(d["start"]) + most - heard)
@@ -1200,8 +1199,7 @@ func _audit_next(run: Dictionary) -> String:
 	var all: Array = (st as Dictionary).get("sets", []) if st is Dictionary else []
 	DirAccess.make_dir_recursive_absolute(_audit_parts())
 	var todo: Array = []
-	for s: Variant in all:
-		var d: Dictionary = s
+	for d: Dictionary in all:
 		if float(d.get("usable", 0.0)) >= AUDIT_LEAST \
 			and not FileAccess.file_exists(_audit_parts().path_join(String(d["id"]) + ".json")):
 			todo.append(d)
@@ -1394,12 +1392,10 @@ static func still_layers(a: ActorFolder, sid: String, k: int) -> Dictionary:
 ## there (one camera placement, the set's room learned whole). `{vid, shots: [[start, end], ...]}`, {} for none.
 static func set_video(a: ActorFolder, sid: String) -> Dictionary:
 	var by := {}
-	for s: Variant in a.sets():
-		var d: Dictionary = s
+	for d: Dictionary in a.sets():
 		if String(d.get("id", "")) != sid:
 			continue
-		for sh: Variant in d.get("shots", []):
-			var x: Dictionary = sh
+		for x: Dictionary in d.get("shots", []):
 			var vid := String(x.get("vid", ""))
 			if bool(x.get("unusable", false)) or not a.ticked().has(vid):
 				continue
@@ -1430,12 +1426,10 @@ func head_videos() -> Array:
 static func shots_of(a: ActorFolder, sid := "") -> Array:
 	var ticked := a.ticked()
 	var out: Array = []
-	for s: Variant in a.sets():
-		var d: Dictionary = s
+	for d: Dictionary in a.sets():
 		if (not sid.is_empty() and String(d.get("id", "")) != sid) or (sid.is_empty() and bool(d.get("handheld", false))):
 			continue
-		for sh: Variant in d.get("shots", []):
-			var x: Dictionary = sh
+		for x: Dictionary in d.get("shots", []):
 			if bool(x.get("unusable", false)) or not ticked.has(String(x.get("vid", ""))):
 				continue
 			out.append({"vid": String(x["vid"]), "start": float(x["start"]), "end": float(x["end"]), "set": String(d["id"])})
@@ -1446,8 +1440,7 @@ static func shots_of(a: ActorFolder, sid := "") -> Array:
 ## shared among them by how long each kind of sound usually lasts. `[{vid, p, t0, t1, class}]`.
 static func phones_of(a: ActorFolder, shots: Array) -> Array:
 	var spans := {}
-	for s: Variant in shots:
-		var d: Dictionary = s
+	for d: Dictionary in shots:
 		(spans.get_or_add(String(d["vid"]), []) as Array).append([float(d["start"]), float(d["end"])])
 	var out: Array = []
 	for vid: Variant in spans:

@@ -94,8 +94,7 @@ static func first_start(keys: Array, field: String, actor := "") -> float:
 ## and [param keys] (made safe).
 static func value_at(base: Variant, keys: Array, field: String, t: float, actor := "") -> Variant:
 	var v: Variant = base
-	for k: Variant in keys:
-		var kd: Dictionary = k
+	for kd: Dictionary in keys:
 		if String(kd["field"]) != field or String(kd.get("actor", "")) != actor:
 			continue
 		var t0 := start_of(kd)

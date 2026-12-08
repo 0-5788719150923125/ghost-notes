@@ -654,8 +654,7 @@ func _stamp() -> void:
 		if absf(p.x) > nl.x * 0.92 or absf(p.y) > nl.y * 0.86:
 			continue
 		var taken := false
-		for m: Variant in _marks:
-			var md: Dictionary = m
+		for md: Dictionary in _marks:
 			if int(md["i"]) == i:
 				taken = true
 		if taken:
@@ -929,8 +928,7 @@ func _paperwork() -> void:
 
 	# The stations.
 	var cr := _cross_r * u
-	for m: Variant in _marks:
-		var md: Dictionary = m
+	for md: Dictionary in _marks:
 		var p := _site_pos(int(md["i"]))
 		var fade := clampf(float(md["age"]) / 0.45, 0.0, 1.0)
 		var col := _ink_color(minf(1.0, a + 0.15) * fade)
@@ -959,8 +957,7 @@ func _labels() -> void:
 	_luvs.clear()
 	var sc := _gs.em * maxf(1.0, unit())
 	var adv := sc / maxf(0.2, _gs.aspect)
-	for e: Variant in _lab:
-		var d: Dictionary = e
+	for d: Dictionary in _lab:
 		var p: Vector2 = d["p"]
 		var col: Color = d["col"]
 		var gi: PackedInt32Array = d["g"]

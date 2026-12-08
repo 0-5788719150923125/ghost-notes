@@ -416,8 +416,7 @@ class Claude:
 	static func compose(job: Dictionary) -> Dictionary:
 		var content: Array = []
 		var record := PackedStringArray()
-		for im: Variant in job.get("images", []):
-			var d: Dictionary = im
+		for d: Dictionary in job.get("images", []):
 			var path := String(d.get("path", ""))
 			var block := TextGen.image_block(path, bool(d.get("flip", false)), int(d.get("edge", PICTURE_EDGE)))
 			if block.is_empty():
@@ -551,8 +550,7 @@ class Codex:
 		if not String(m["error"]).is_empty():
 			job["error"] = m["error"]
 			return -1
-		for pic: Variant in m["pictures"]:
-			var d: Dictionary = pic
+		for d: Dictionary in m["pictures"]:
 			var img := TextGen.picture(String(d["from"]), bool(d["flip"]), int(d.get("edge", PICTURE_EDGE)))
 			if img == null or not Files.save_image(img, String(d["to"])).is_empty():
 				job["error"] = "could not prepare the picture %s" % String(d["from"]).get_file()
@@ -584,8 +582,7 @@ class Codex:
 			head.clear()                   # the thread holds them from its first message
 		var pictures: Array = []
 		var lines := PackedStringArray()
-		for im: Variant in job.get("images", []):
-			var d: Dictionary = im
+		for d: Dictionary in job.get("images", []):
 			var from := String(d.get("path", ""))
 			if not FileAccess.file_exists(from):
 				return {"error": "could not read the picture %s" % from.get_file(), "prompt": "", "pictures": []}
@@ -884,8 +881,7 @@ class Grok:
 		if not String(m["error"]).is_empty():
 			job["error"] = m["error"]
 			return -1
-		for pic: Variant in m["pictures"]:
-			var d: Dictionary = pic
+		for d: Dictionary in m["pictures"]:
 			var img := TextGen.picture(String(d["from"]), bool(d["flip"]), int(d.get("edge", PICTURE_EDGE)))
 			if img == null or not Files.save_image(img, String(d["to"])).is_empty():
 				job["error"] = "could not prepare the picture %s" % String(d["from"]).get_file()
@@ -917,8 +913,7 @@ class Grok:
 		var fold := sys.contains("${{")
 		var pictures: Array = []
 		var listed: Array = []
-		for im: Variant in job.get("images", []):
-			var d: Dictionary = im
+		for d: Dictionary in job.get("images", []):
 			var from := String(d.get("path", ""))
 			if not FileAccess.file_exists(from):
 				return {"error": "could not read the picture %s" % from.get_file(), "message": "", "body": "", "pictures": []}
@@ -1172,8 +1167,7 @@ class Bedrock:
 
 	static func models() -> Array:
 		var out: Array = [{"key": "", "label": "Default (%s)" % Bedrock.name_of(MODELS["best"])}]
-		for m: Variant in Bedrock.listed():
-			var d: Dictionary = m
+		for d: Dictionary in Bedrock.listed():
 			out.append({"key": String(d["id"]), "label": Catalog.label(d)
 				+ ("" if bool(d.get("images", true)) else " (text only)")
 					+ ("" if bool(d.get("tools", true)) else " (no tools)")})
@@ -1327,8 +1321,7 @@ class Bedrock:
 	## MCP tool descriptors ([method AgentTools.listed]) as Converse `toolSpec`s.
 	static func tool_specs(listed: Array) -> Array:
 		var out: Array = []
-		for t: Variant in listed:
-			var d: Dictionary = t
+		for d: Dictionary in listed:
 			var schema: Dictionary = d.get("inputSchema", {}) if d.get("inputSchema") is Dictionary else {}
 			var said := String(d.get("description", "")).strip_edges()
 			out.append({"toolSpec": {"name": String(d.get("name", "")), "description": said if not said.is_empty()
@@ -1414,8 +1407,7 @@ class Bedrock:
 	static func compose(job: Dictionary) -> Dictionary:
 		var content: Array = []
 		var record := PackedStringArray()
-		for im: Variant in job.get("images", []):
-			var d: Dictionary = im
+		for d: Dictionary in job.get("images", []):
 			var block := Bedrock.picture_block(String(d.get("path", "")), bool(d.get("flip", false)),
 				int(d.get("edge", PICTURE_EDGE)))
 			if block.is_empty():

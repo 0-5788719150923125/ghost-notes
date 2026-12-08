@@ -63,8 +63,7 @@ static func _setting_entry(st: Dictionary) -> Dictionary:
 	var back := PackedStringArray()
 	var forth := PackedStringArray()
 	var changes: Array = st["changes"]
-	for c: Variant in changes.slice(0, 2):
-		var d: Dictionary = c
+	for d: Dictionary in changes.slice(0, 2):
 		var name := "%s.%s" % [d["section"], d["key"]]
 		back.append("%s %s → %s" % [name, _shown_value(d["after"]), _shown_value(d["before"])])
 		forth.append("%s %s → %s" % [name, _shown_value(d["before"]), _shown_value(d["after"])])

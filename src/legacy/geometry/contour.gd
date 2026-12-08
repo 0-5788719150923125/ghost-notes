@@ -233,8 +233,7 @@ static func smooth(lines: Array, iters: int) -> Array:
 	var cur := lines
 	for _r in maxi(0, iters):
 		var nxt: Array = []
-		for pl: Variant in cur:
-			var p: PackedVector2Array = pl
+		for p: PackedVector2Array in cur:
 			var n := p.size()
 			if n < 3:
 				nxt.append(p)
@@ -265,8 +264,7 @@ static func simplify(lines: Array, eps: float) -> Array:
 		return lines
 	var e2 := eps * eps
 	var out: Array = []
-	for pl: Variant in lines:
-		var p: PackedVector2Array = pl
+	for p: PackedVector2Array in lines:
 		var n := p.size()
 		if n < 3:
 			out.append(p)
@@ -297,8 +295,7 @@ static func simplify(lines: Array, eps: float) -> Array:
 ## [TriBatch]'s feather: on for a line that is the picture, off for bulk ruling.
 static func stroke(tb: TriBatch, lines: Array, col: Color, width: float,
 		org: Vector2, cell: Vector2, soft := true) -> void:
-	for pl: Variant in lines:
-		var p: PackedVector2Array = pl
+	for p: PackedVector2Array in lines:
 		var n := p.size()
 		if n < 2:
 			continue

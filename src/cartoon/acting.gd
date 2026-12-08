@@ -82,8 +82,7 @@ static func resolved(track: Variant, words: Array, kits: Dictionary) -> Dictiona
 static func over(made: Dictionary, beats: Array) -> Dictionary:
 	var out := made.duplicate(true)
 	var by := {}
-	for b: Variant in beats:
-		var d: Dictionary = b
+	for d: Dictionary in beats:
 		var ch := "%s.%s" % [String(d["who"]), String(d["set"])]
 		if not by.has(ch):
 			by[ch] = []

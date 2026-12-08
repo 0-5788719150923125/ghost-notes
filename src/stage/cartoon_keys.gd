@@ -45,6 +45,10 @@ const PROPERTIES := {
 		"blurb": "The expression its face is drawn in ([constant PoseBank.FACES]): rest as its pose was painted."},
 	"look": {"type": "choice", "default": "",
 		"blurb": "Where its eyes look ([constant PoseBank.LOOKS]): nothing at whoever it faces, as its pose was painted."},
+	"act": {"type": "choice", "default": "",
+		"blurb": "A kept action a 3D figure plays ([FigureActions], a script's act mark): nothing, its keys alone."},
+	"act_t": {"type": "number", "default": 0.0, "blurb": "How far into its action it is (s)."},
+	"act_seed": {"type": "number", "default": 0.0, "blurb": "Which take of its action it plays: another is another take."},
 }
 ## What the camera and the scene can be keyed in, and their values where no channel says.
 const SCENE := {
@@ -80,6 +84,9 @@ class Pose extends RefCounted:
 	var pose_mix := 0.0
 	var face := "rest"
 	var look := ""
+	var act := ""
+	var act_t := 0.0
+	var act_seed := 0
 	var bones := {}
 	var nears := {}
 	var draws := {}
@@ -151,6 +158,9 @@ func up(t: float) -> Up:
 		p.pose_mix = float(_value(props.get("pose_mix", {}), drawn, p.pose_mix))
 		p.face = String(_value(props.get("face", {}), drawn, p.face))
 		p.look = String(_value(props.get("look", {}), drawn, p.look))
+		p.act = String(_value(props.get("act", {}), drawn, p.act))
+		p.act_t = float(_value(props.get("act_t", {}), drawn, p.act_t))
+		p.act_seed = int(_value(props.get("act_seed", {}), drawn, p.act_seed))
 		for k: String in props:
 			if k.begins_with("bone."):
 				p.bones[k.trim_prefix("bone.")] = float(_value(props[k], drawn, 0.0))

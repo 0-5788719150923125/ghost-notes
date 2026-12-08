@@ -47,8 +47,7 @@ static func cut(mesh: Mesh, xf: Transform3D, planes: Array, mats: Array, inside:
 			tris.append(poly)
 		surfaces.append({"polys": tris, "custom": not cp.is_empty(), "mat": mats[s] if s < mats.size() else null})
 	var faces: Array = []          # the cut faces so far, as polygons
-	for pl: Variant in planes:
-		var plane: Plane = pl
+	for plane: Plane in planes:
 		var edges: Array = []
 		for sd: Variant in surfaces:
 			(sd as Dictionary)["polys"] = _clip_all((sd as Dictionary)["polys"], plane, edges)
@@ -86,8 +85,7 @@ static func _lerp(a: Array, b: Array, t: float) -> Array:
 ## Every polygon of [param polys] kept behind [param plane], the edges it cuts along added to [param edges].
 static func _clip_all(polys: Array, plane: Plane, edges: Array) -> Array:
 	var out: Array = []
-	for p: Variant in polys:
-		var poly: Array = p
+	for poly: Array in polys:
 		var kept: Array = []
 		var cuts: Array = []
 		for i in poly.size():
@@ -163,8 +161,7 @@ static func _face(p: Array, n: Vector3, u: Vector3, w: Vector3) -> Array:
 	if ((p[1] as Vector3) - (p[0] as Vector3)).cross((p[2] as Vector3) - (p[0] as Vector3)).dot(n) > 0.0:
 		p = [p[0], p[2], p[1]]
 	var out: Array = []
-	for q: Variant in p:
-		var v: Vector3 = q
+	for v: Vector3 in p:
 		out.append(_vert(v, n, Vector2(v.dot(u), v.dot(w)) * 20.0, Vector2.ZERO, Color(0, 0, 0, 0)))
 	return out
 
@@ -176,8 +173,7 @@ static func _add(m: ArrayMesh, polys: Array, custom: bool, mat: Material) -> voi
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var cp := PackedFloat32Array()
-	for p: Variant in polys:
-		var poly: Array = p
+	for poly: Array in polys:
 		for k in range(1, poly.size() - 1):
 			for q: Variant in [poly[0], poly[k], poly[k + 1]]:
 				v.append(q[0])

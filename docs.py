@@ -5,13 +5,14 @@
     python docs.py --check    write nothing; exit 1 if a generated file is stale or a check found anything (scripts/check.sh)
     python docs.py --folders  the stack of src/, bottom first (scripts/check.sh --for)
     python docs.py --wrap     every comment reflowed to the project's 130 columns (scripts/autodoc/wrap.py)
+    python docs.py --who X    a class, method (`Class.method`) or script as the code and the data reach it (scripts/autodoc/who.py)
 
 Every development launch of the app runs it (`AutoDocs`, src/app/auto_docs.gd). The tool is a stack, each module naming only
 those below it: `base` (the repository, warnings, a check's control, writing only what changed), `maps` (what a parser cannot
 know: the stack, the layout, the subsystems), `gd` (reading GDScript without Godot: headers, classes, any constant as data),
 `kit` (a page is a list of blocks), `render` (pages as data: scripts/autodoc/pages.json, each section a header, a registry's rows,
-its entries or a named source), `pages` (the sources and the pages not yet written as data) and `checks` (each run after its
-control). The design page's rules are scripts/autodoc/design.json.
+its entries or a named source), `pages` (the sources and the pages not yet written as data), `checks` (each run after its
+control) and `who` (one class as the code and the data reach it). The design page's rules are scripts/autodoc/design.json.
 """
 
 from __future__ import annotations
@@ -40,6 +41,12 @@ from autodoc.render import Pages, pages as page_specs
 from autodoc.wrap import check_width, files as wrap_files, wrap
 
 def main() -> int:
+    if "--who" in sys.argv[1:]:
+        # one class, method or script as the code and the data reach it (scripts/autodoc/who.py)
+        from autodoc.who import who
+        names = [a for a in sys.argv[sys.argv.index("--who") + 1:] if not a.startswith("--")]
+        print("\n\n".join(who(n) for n in names) if names else "docs.py --who Name [Class.method] [path]")
+        return 0 if names else 2
     if "--wrap" in sys.argv[1:]:
         # every comment reflowed to the project's width (scripts/autodoc/wrap.py)
         print(f"[ghost-docs] wrapped {wrap(wrap_files())} file(s)")
@@ -74,6 +81,10 @@ def main() -> int:
     check_design()
     check_headers()
     check_width()
+    if CHECK:
+        from autodoc.who import check_who
+        for problem in check_who():
+            warn(problem)
 
     classes = class_index()
     sources = {

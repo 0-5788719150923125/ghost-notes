@@ -94,8 +94,7 @@ func take(points_at_lens: Array, inks: PackedStringArray) -> void:
 	_lens_first = PackedInt32Array()
 	_lens_last = PackedInt32Array()
 	_lens_linger = PackedFloat64Array()
-	for s: Variant in points_at_lens:
-		var sp: Dictionary = s
+	for sp: Dictionary in points_at_lens:
 		_lens_first.append(int(sp["after"]))
 		_lens_last.append(int(sp["after"]) + int(sp["span"]) - 1)
 		_lens_linger.append(float(sp.get("linger", 0.0)))

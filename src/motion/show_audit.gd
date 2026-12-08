@@ -673,8 +673,7 @@ static func _box_box(x: Dictionary, y: Dictionary) -> float:
 	var hx: Vector3 = x["half"]
 	var hy: Vector3 = y["half"]
 	var least := INF
-	for l: Variant in tests:
-		var axis: Vector3 = l
+	for axis: Vector3 in tests:
 		if axis.is_zero_approx():
 			continue
 		var rx := absf((ax[0] as Vector3).dot(axis)) * hx.x + absf((ax[1] as Vector3).dot(axis)) * hx.y \

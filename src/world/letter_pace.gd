@@ -108,8 +108,7 @@ func parks(last: int, next: int) -> bool:
 	var a: Dictionary = pen._actions[last]
 	var from := int(a.get("after", 0)) + int(a.get("span", 0))
 	var to := pen.spine_st.spoken_n if next < 0 else int((pen._actions[next] as Dictionary).get("after", 0))
-	for s: Variant in letter._spans:
-		var sp: Dictionary = s
+	for sp: Dictionary in letter._spans:
 		if String(sp["kind"]) == "still" and int(sp["from"]) >= from and int(sp["from"]) <= to:
 			return true
 	return false

@@ -149,6 +149,41 @@ JSON out). A record there is worth it only where something reads it each frame o
 channel's timeline entries (`Work._chan`: a frame reads them as `Posed`, the plan hashes them to see what changed), Dispatch's
 plan acts, Studio's hand acts, an episode's step files, the table's producer and prompts (words for agents).
 
+## The rest, by kind
+
+`src/` declares about 10,300 `Dictionary` and 7,600 `Variant`. Most are not records waiting to be made:
+
+- **The compiler does not check a container's element type at the edge:** an untyped `Array` or `Dictionary` assigned to,
+  passed as or returned as a typed one compiles (no warning, `unsafe_call_argument` at error included) and fails only as it
+  runs, stopping the function; a wrong-typed append to a typed array is an engine `ERROR` that drops the value and fails no
+  test; `for x: int in` an untyped array truncates a float; `map()` returns an untyped array (`filter`, `slice`,
+  `duplicate`, a typed dictionary's `keys` and `values` keep the type). So no container is typed by a sweep: one is typed at
+  its producer, and whatever reads it is run.
+- **A `Variant` is mostly an untyped array's loop variable,** and the untyped arrays are mostly data from JSON or an agent:
+  `JSON.parse` hands back untyped containers with every number a float, and what an agent wrote cannot be trusted to have
+  its shape. Of 5,273 `for x: Variant` loops, 1,128 read each element `as` a type, 862 cast it, 227 open with an `is`
+  guard. The way out is the rule below: a sanitize step that checks what enters hands out typed arrays or records, and its
+  readers drop their casts. A loop whose first line was `var y: T = x` is `for y: T in` (the same checks, null and a wrong
+  type alike, measured): every such loop outside files other work was changing is.
+- **A dictionary used as a map gets its types where it is made and kept** (a cache, a member filled in one script): 11% of the
+  dictionary names in functions are read by variable keys or iterated, and none is `Dictionary[K, V]`. Typed, a map reads 1.8x
+  faster, and a typed array loops 1.5x faster; both only where a hot loop reads them.
+- **Shapes made and read inside one script stay dictionaries:** the 5,651 dictionary literals with three or more keys have 2,514
+  different key sets, most built in a single script (several values returned at once, a step's intermediate). An agent
+  follows those without leaving the file. An inner class only where a shape crosses many functions in one large script.
+- **Registry rows stay data:** 2,063 of those literals are rows (`label`, `blurb`, `default`, `type`, `range`), held by
+  docs.py and `Types`.
+- **Where agents and files write stays a dictionary, checked where it enters** (the rules below).
+- **Shapes passed between scripts become records, as the ones above did.** Built in three or more scripts: an agent choice
+  (`agent`, `effort`, `model`: 15 scripts across 10 folders, `NoteAgents.pick` and every maker), a kept prop's handle (`hash`,
+  `materials`, `name`, `thing`: the shelves and each format's props, 7 scripts), a device part's cue (`t`, `what`, `at`: 11
+  device parts and `TablePreview`) and its spans (`spot`, `t0`, `t1`, the same parts; with `world/`'s devices as kinds,
+  next/small_core.md).
+- **What a record costs** (Godot 4.7.2, best of three): a field reads as fast as a dictionary's key (0.144 against 0.153 µs
+  for two reads), but making a class takes 2 to 2.6 times as long (0.98 µs with fields set, 1.26 µs through `_init`, against
+  0.48 µs). A record pays in checks and in references a search can follow, never in speed. A shape made per sample or
+  per particle each frame stays a dictionary or becomes typed arrays.
+
 ## The rules
 
 - **Checked once, where it enters:** an agent's tool call, a file read, a definition. An unknown field, a wrong type or a
@@ -163,7 +198,8 @@ plan acts, Studio's hand acts, an episode's step files, the table's producer and
 
 ## Open
 
-- Records as RefCounted classes, or a typed array per field where a frame reads many of them: classes first, measured.
+- Records as RefCounted classes, or a typed array per field where a frame reads many of them: classes where a record is made
+  once and read often; a class costs twice a dictionary to make ("The rest, by kind").
 - An agent tool's argument schema generated from the record, so validation and the tool's words cannot drift apart.
 - `Props.sanitize`'s output stays a dictionary beside the record (agents, tools and a set's placing edit it); whether a made-safe
   thing becomes a record of its own, its materials with it, waits on how often it is read.

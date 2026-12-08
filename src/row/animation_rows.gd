@@ -11,9 +11,15 @@ class_name AnimationRows
 ## shelf under the character's name; then paints and cuts each character's key poses from its puppet's front ([PoseMaker]), which
 ## the cartoon holds it in wherever they are cut.
 ##
+## WITH THE FORMAT CARD'S CAST AT `figures`, a character is its 3D figure instead ([FigurePuppet]): Generate has its designer make
+## each one not kept yet from its words and whatever sheets of it are painted ([FigureDesign]), and a character's Pipeline row is
+## its figure; its sheet is not painted for it (the designer matches one where the author has painted it).
+##
 ## WHO DOES IT is the note's Agents card's ([NoteAgents]): its Painter paints every picture the cartoon needs - the model sheets,
 ## the place and each puppet's drawings - and its Rigger rigs each puppet.
 
+## The part whose settings say how the cast is drawn ([AnimationPart]).
+const PART := "animation"
 ## The drawings a talking puppet is made of: facing us and in profile, each with its mouth open, and wide facing us.
 const DRAWINGS := ["front", "front_open", "front_wide", "side", "side_open"]
 ## How often its line is drawn again (seconds).
@@ -145,6 +151,8 @@ func busy() -> bool:
 		if (_posers[k] as PoseMaker).busy():
 			return true
 	for e: Dictionary in entries():
+		if String(e["kind"]) == "character" and designing(String(e["title"]).strip_edges()):
+			return true
 		var key := String(picture_of(e).get("key", ""))
 		if Illustrations.status(key) in ["queued", "running"] or TurnaroundPainter.working(key):
 			return true
@@ -153,13 +161,59 @@ func busy() -> bool:
 
 ## Whether anything the cartoon needs is not made yet.
 func missing() -> bool:
+	var figures := figures()
 	for e: Dictionary in entries():
+		var title := String(e["title"]).strip_edges()
+		if String(e["kind"]) == "character" and figures:
+			if FigureLibrary.spec_of(title).is_empty():
+				return true
+			continue
 		if Illustrations.current_index(String(picture_of(e).get("key", ""))) < 0:
 			return true
-		var title := String(e["title"]).strip_edges()
 		if String(e["kind"]) == "character" and not (CartoonProducer.rigged(title) and PoseBank.exists(title)):
 			return true
 	return false
+
+
+## Whether the cartoon's cast is drawn as 3D figures: the Format card's Cast as it stands ([member AnimationPart.FIELDS]).
+func figures() -> bool:
+	var parts: Variant = _panel.get("document_parts") if _panel != null and is_instance_valid(_panel) else null
+	var block: Variant = null
+	if parts is Dictionary and (parts as Dictionary).get("parts") is Callable:
+		var got: Variant = ((parts as Dictionary)["parts"] as Callable).call()
+		block = (got as Dictionary).get("parts") if got is Dictionary else null
+	else:
+		var fmt: Variant = _blocks.get("format")
+		block = (fmt as Dictionary).get("parts") if fmt is Dictionary else null
+	var mine: Variant = (block as Dictionary).get(PART) if block is Dictionary else null
+	return mine is Dictionary and String((mine as Dictionary).get("cast", "")) == "figures"
+
+
+## Whether character [param name]'s figure is with its designer.
+func designing(name: String) -> bool:
+	return FigureDesign.held(name) != null and FigureDesign.held(name).busy()
+
+
+## Character [param e]'s 3D figure made by its designer ([FigureDesign]) from its words and whatever sheets of it are painted:
+## begun from the plain body where it has none ([method FigureLibrary.made_for]), kept as the designer's turn lands. "" once
+## started, else why not.
+func figure(e: Dictionary) -> String:
+	var title := String(e["title"]).strip_edges()
+	var d := FigureDesign.of(title)
+	if d.busy():
+		return ""
+	d.words = String(e.get("text", ""))
+	d.reference.clear()
+	for p: Dictionary in References.pictures_of(references(), e):
+		var path := Illustrations.path_for(String(p["key"]))
+		if Illustrations.current_index(String(p["key"])) >= 0 and FileAccess.file_exists(path):
+			d.reference.append(path)
+	var spec := FigureLibrary.spec_of(title)
+	if spec.is_empty():
+		var built: Variant = CarriedKit.build_for(d.words)
+		spec = FigureLibrary.made_for(title, built if built is Dictionary else {})
+	d.draft = JSON.stringify(spec, "\t")
+	return d.chat.send(Rules.job("cartoon/figure_designer", "make", {"name": title}), NoteAgents.pick(d.chat.role))
 
 
 ## The maker of character [param name]'s key poses, while it works or after it failed; null where none was started.
@@ -204,7 +258,15 @@ func generate() -> void:
 func _step() -> void:
 	var why := ""
 	var painting := false
+	var figures := figures()
 	for e: Dictionary in entries():
+		if figures and String(e["kind"]) == "character":
+			var title := String(e["title"]).strip_edges()
+			if FigureLibrary.spec_of(title).is_empty() and not _tried.has("figure:" + title):
+				_tried["figure:" + title] = true
+				var said := figure(e)
+				why = said if not said.is_empty() else why
+			continue
 		var p := picture_of(e)
 		var key := String(p.get("key", ""))
 		if Illustrations.current_index(key) < 0 and not _tried.has(key):
@@ -212,7 +274,7 @@ func _step() -> void:
 			# ...a character's turnaround over its stand-in, carrying what its words carry
 			why = paint(e, p)
 			painting = painting or why.is_empty()
-	if not painting:
+	if not painting and not figures:
 		var cast: Array = entries().filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "character").map(cast_of)
 		producer().block = {"cast": cast}
 		for c: Dictionary in cast:
@@ -241,6 +303,9 @@ func _outcome() -> String:
 			return "%s's picture was not painted: %s" % [title, TurnaroundPainter.error_of(key)]
 		if Illustrations.status(key) == "error":
 			return "%s's picture was not painted: %s" % [title, Illustrations.error_of(key)]
+		if String(e["kind"]) == "character" and FigureDesign.held(title) != null \
+			and not FigureDesign.held(title).error.is_empty():
+			return "%s's figure was not made: %s" % [title, FigureDesign.held(title).error]
 		if String(e["kind"]) == "character" and not producer().error_of("rig:" + title).is_empty():
 			return "%s's puppet was not made: %s" % [title, producer().error_of("rig:" + title)]
 		if poser(title) != null and not poser(title).error.is_empty():
@@ -292,6 +357,9 @@ class Section extends PipelineSection:
 			out.append(r)
 			if String(e["kind"]) != "character":
 				continue
+			if card.figures():
+				out.append(_figure_row(e, title))
+				continue
 			var pr := card.producer()
 			var rig := PipelineRow.new("rig:" + title, "%s's puppet" % title, "Animation")
 			var rigged := CartoonProducer.rigged(title)
@@ -319,6 +387,20 @@ class Section extends PipelineSection:
 			out.append(poses)
 		return out
 
+	# Character [param e]'s 3D figure as a row: made where one is kept, at work while its designer is.
+	func _figure_row(e: Dictionary, title: String) -> PipelineRow:
+		var f := PipelineRow.new("figure:" + title, "%s's 3D figure" % title, "Animation")
+		var d := FigureDesign.held(title)
+		var kept := not FigureLibrary.spec_of(title).is_empty()
+		f.state = "running" if card.designing(title) else ("failed" if d != null and not d.error.is_empty() and not kept
+			else ("made" if kept else "missing"))
+		f.said = d.doing if card.designing(title) else (d.error if d != null else "")
+		f.again = Rules.job("cartoon/figure_designer", "again", {"name": title})
+		f.asks = Rules.job("cartoon/figure_designer", "asks", {"name": title}) if kept else ""
+		f.open = not card.designing(title)
+		f.redo = func() -> void: card.figure(e)
+		return f
+
 	func line() -> String:
 		if not told.is_empty():
 			return told
@@ -328,6 +410,8 @@ class Section extends PipelineSection:
 		card.generate()
 
 	func make_tip() -> String:
+		if card.figures():
+			return "Paint each place on the Reference card, and have the designer make each character's 3D figure."
 		return ("Paint each character's model sheet and each place on the Reference card, then make each character a puppet "
 			+ "and paint its key poses.")
 

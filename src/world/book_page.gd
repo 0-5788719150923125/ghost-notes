@@ -501,8 +501,7 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 					col = ink.lerp(_lit_color(i, k, now, LIT_INK), g * alpha)
 			_draw_glyph(ci, gl, fs, i, base, int(w["page"]), col)
 		drawing.decorate_word.call(ci, i, w, ink)
-	for lb: Variant in pg["labels"]:
-		var l: Dictionary = lb
+	for l: Dictionary in pg["labels"]:
 		var lf := lay.face(int(l["emph"]))
 		var ha := int(l.get("halign", HORIZONTAL_ALIGNMENT_CENTER))
 		var lcol := Color(drawing.ink, float(l.get("tone", 1.0)))

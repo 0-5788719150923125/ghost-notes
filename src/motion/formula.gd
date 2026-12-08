@@ -143,8 +143,7 @@ static func compile(text: String, names: PackedStringArray) -> Dictionary:
 ## 0 where the arithmetic gave none.
 static func run(code: Array, vars: Dictionary) -> float:
 	var st := PackedFloat64Array()
-	for s: Variant in code:
-		var step: Array = s
+	for step: Array in code:
 		match String(step[0]):
 			"num":
 				st.append(float(step[1]))

@@ -192,8 +192,7 @@ var _mv: Array = []                     # the moves as a frame reads them ([_Mov
 
 func _take_moves() -> void:
 	_mv = []
-	for m: Variant in _moves:
-		var d: Dictionary = m
+	for d: Dictionary in _moves:
 		var mv := _Move.new()
 		mv.label = String(d["label"])
 		mv.from = String(d["from"])
@@ -324,8 +323,7 @@ func build() -> void:
 		var s := _sp[i]
 		match String(a["kind"]):
 			"call":
-				for p: Variant in a["parts"]:
-					var part: Dictionary = p
+				for part: Dictionary in a["parts"]:
 					var label := String(part["label"])
 					var at := t + float(part["at"]) / s
 					match String(part["move"]):
@@ -403,8 +401,7 @@ func build() -> void:
 	_moves.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
 	# one phone's moves one after another: a move begun before the one before it is done waits for it
 	var free := {}
-	for m: Variant in _moves:
-		var mv: Dictionary = m
+	for mv: Dictionary in _moves:
 		var late := float(free.get(String(mv["label"]), -INF)) - float(mv["t0"])
 		if late > 0.0:
 			mv["t0"] = float(mv["t0"]) + late
@@ -428,8 +425,7 @@ func _put_down(mv: Dictionary) -> void:
 ## Where the calls have phone [param label] at [param t]: "row", "ear", "desk" (or on its way).
 func _call_place(label: String, t: float) -> String:
 	var at := "row"
-	for m: Variant in _moves:
-		var d: Dictionary = m
+	for d: Dictionary in _moves:
 		if String(d["label"]) == label and float(d["t0"]) <= t:
 			at = String(d["to"])
 	return at
@@ -562,8 +558,7 @@ func sounds() -> Array:
 	var near := format.before_eye(vec3("held")) if format != null else Vector3.ZERO
 	var home_of := func(label: String) -> Vector3: return format.where("%s %s" % [String(setting("role")), label]) if format != null else Vector3.ZERO
 	var out: Array = []
-	for mv: Variant in _moves:
-		var m: Dictionary = mv
+	for m: Dictionary in _moves:
 		var at: Vector3 = home_of.call(String(m["label"]))
 		var t := float(m["t0"])
 		var dur := float(m["dur"])
@@ -854,8 +849,7 @@ func _draw_thread(c: CanvasItem, st: Dictionary, w: float, ink: Color) -> void:
 	var thread: Array = st.get("thread", [])
 	var size := 19
 	var lines: Array = []                   # [text, at the right, a mark under it]
-	for m: Variant in thread:
-		var e: Array = m
+	for e: Array in thread:
 		var out := String(e[0]) == "out"
 		var words := String(e[1])
 		var wrapped := _wrap(words + ("_" if out and not bool(e[2]) else ""), w - 50, size)
@@ -869,8 +863,7 @@ func _draw_thread(c: CanvasItem, st: Dictionary, w: float, ink: Color) -> void:
 	if lines.size() > room:
 		lines = lines.slice(lines.size() - room)
 	var y := 96.0
-	for l: Variant in lines:
-		var ln: Array = l
+	for ln: Array in lines:
 		var text := String(ln[0])
 		if not text.is_empty():
 			var px := 14 if String(ln[2]) == "sent" else size

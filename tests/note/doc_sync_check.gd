@@ -416,13 +416,9 @@ func _check_outside_removal_stays() -> void:
 	_doc.allow_autosave_for_test()
 	var raw := FileAccess.get_file_as_string(_path)
 	# ...listed last, so the reader (the first listed) stays who it is
-	var at := raw.find("    voices:\n") + "    voices:\n".length()
-	var end := raw.find("\n    ", at)
-	while end >= 0 and raw.substr(end + 5, 1) == " ":
-		end = raw.find("\n    ", end + 1)
-	end = raw.find("\n---", at) if end < 0 else end
-	_write(raw.substr(0, end + 1) + "      Old Name:\n        voice: en_US-libritts-high\n        speaker: 9\n"
-		+ raw.substr(end + 1))
+	var end := _deeper_end(raw, raw.find("    voices:\n") + "    voices:\n".length(), 4)
+	_write(raw.substr(0, end) + "      Old Name:\n        voice: en_US-libritts-high\n        speaker: 9\n"
+		+ raw.substr(end))
 	_doc.pull()                      # ghost reads it: three voices, one of them no cue uses
 	_ok(_ed._cast.cast_dict().has("Old Name"), "the fixture's extra voice was not read in")
 	var now := FileAccess.get_file_as_string(_path)
@@ -437,11 +433,7 @@ func _check_outside_removal_stays() -> void:
 	_ok(after.contains("turn: 2.2"), "the panel's own change was lost in reconciling with the file")
 	# ...and the file as it was, so what follows reads the cast it always did
 	var i := after.find("      New Name:\n")
-	var j := after.find("\n      ", i + 1)
-	while j >= 0 and after.substr(j + 7, 1) == " ":
-		j = after.find("\n      ", j + 1)
-	j = after.find("\n    ", i + 1) if j < 0 else j
-	_write(after.substr(0, i) + after.substr(j + 1))
+	_write(after.substr(0, i) + after.substr(_deeper_end(after, i + "      New Name:\n".length(), 6)))
 	_doc.pull()
 	# the merge, where the panel changed another voice (only then does it look inside the voices)
 	var base := {"voices": {"A": {"pace": 1.0}, "B": {"pace": 1.0}}}
@@ -455,6 +447,21 @@ func _check_outside_removal_stays() -> void:
 	_ok(((unknown as Dictionary)["voices"] as Dictionary).has("A"),
 		"control: with nothing saying what the file had, a key was dropped")
 	_doc._autosave_for_test = false
+
+
+## Where the lines of [param raw] from [param at] (a line's start) indented deeper than [param indent] spaces end: the start of
+## the first line after them indented no deeper (the next key of the block round them, or the frontmatter's close).
+func _deeper_end(raw: String, at: int, indent: int) -> int:
+	var i := at
+	while i < raw.length():
+		var nl := raw.find("\n", i)
+		var line := raw.substr(i, (nl if nl >= 0 else raw.length()) - i)
+		if not line.strip_edges().is_empty() and line.length() - line.lstrip(" ").length() <= indent:
+			return i
+		if nl < 0:
+			break
+		i = nl + 1
+	return raw.length()
 
 
 ## The picture travels with the document: the Format card's format, Look filters and the Director's dials. Set here, saved,

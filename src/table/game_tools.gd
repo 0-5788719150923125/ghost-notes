@@ -587,8 +587,7 @@ static func transcript(list: Array, events: Array) -> String:
 	for e: Variant in events:
 		by_id[int((e as Dictionary).get("id", 0))] = e
 	var out := PackedStringArray()
-	for it: Variant in list:
-		var d: Dictionary = it
+	for d: Dictionary in list:
 		if d.has("says"):
 			out.append("%s: %s" % [String(d["who"]), String(d["says"])])
 		elif String(d.get("mark", "")) == "roll":
@@ -649,8 +648,7 @@ static func compose(list: Array, cast: PackedStringArray) -> String:
 	var out := PackedStringArray()
 	var last := ""
 	var gm := cast[0] if not cast.is_empty() else ""
-	for it: Variant in list:
-		var d: Dictionary = it
+	for d: Dictionary in list:
 		if d.has("chapter"):
 			out.append("<!-- chapter: %s -->" % String(d["chapter"]))
 		elif d.has("mark"):

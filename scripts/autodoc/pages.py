@@ -1044,15 +1044,23 @@ def held_by(h: str) -> str:
 
 
 def design_source(classes: Dict[str, Script]) -> List[Block]:
-    """docs/design.md: the principles and the contract (scripts/autodoc/design.json), each rule with why, the parts that own it
-    and what holds it; one nothing holds yet says so."""
+    """docs/design.md: the principles and the contract (scripts/autodoc/design.json), each rule with why, its detail, the parts
+    that own it and what holds it (one nothing holds yet says so); then each part's rules and where each area of the code lives,
+    with its traps, by name."""
     d = json.loads(DESIGN.read_text())
     out: List[Block] = []
-    for title, key in (("Principles", "principles"), ("The contract", "contract")):
+    for title, key, numbered in (("Principles", "principles", True), ("The contract", "contract", True),
+                                 ("Rules by part", "parts", False), ("Where things live", "areas", False)):
         out.append(f"## {title}")
         for i, r in enumerate(d.get(key, []), start=1):
             owners = ", ".join(f"[`{o}`](../{classes[o].rel})" for o in r.get("owners", []) if o in classes)
             held = ", ".join(held_by(h) for h in r.get("held", []))
-            out += [f"### {i}. {r['rule']}", md(r["why"]),
-                    (f"Owned by {owners}. " if owners else "") + (f"Held by {held}." if held else "Held by nothing yet: review keeps it.")]
+            out += [f"### {i}. {r['rule']}" if numbered else f"### {r['rule']}", md(r["why"])]
+            if r.get("detail"):
+                out.append(md(r["detail"]))
+            if numbered:
+                out.append((f"Owned by {owners}. " if owners else "")
+                           + (f"Held by {held}." if held else "Held by nothing yet: review keeps it."))
+            elif owners or held:
+                out.append((f"Owned by {owners}. " if owners else "") + (f"Held by {held}." if held else ""))
     return out

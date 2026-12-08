@@ -439,8 +439,7 @@ func _fill() -> void:
 	var want: String = ["", "F", "M"][_which.selected]
 	var words := _find.text.strip_edges().to_lower().split(" ", false)
 	var first: TreeItem = null
-	for r: Variant in _all:
-		var d: Dictionary = r
+	for d: Dictionary in _all:
 		if not want.is_empty() and String(d["g"]) != want:
 			continue
 		var hay := String(d["d"]).to_lower()
@@ -613,8 +612,7 @@ func _noise_picked(i: int) -> void:
 ## What is ticked and its shape, as the tab's line: shares out of a hundred.
 func spec() -> String:
 	var voices: Array = []
-	for v: Variant in _on:
-		var d: Dictionary = v
+	for d: Dictionary in _on:
 		voices.append({"reader": d["reader"], "part": d["part"],
 			"weights": (d["weights"] as Array).map(func(x: float) -> float: return roundf(100.0 * x))})
 	return VoiceBlend.compose(_method_key, _accent_key, voices, {"breath": _lanes.get("breath", [0.0]),

@@ -3921,8 +3921,7 @@ func take(t: Dictionary, b: Dictionary, node: Node3D, shades: Array = []) -> voi
 		var apart: Variant = mat.get_shader_parameter("apart") if mat != null else null
 		if (kd != null and int(kd) == 13) or (apart != null and float(apart) > 0.0):
 			_timed.append(mat)
-	for wv: Variant in b.get("works", []):
-		var wd: Dictionary = wv
+	for wd: Dictionary in b.get("works", []):
 		var w: Dictionary = wd["work"]
 		var node_w: Node3D = wd["node"]
 		var mats: Array = []

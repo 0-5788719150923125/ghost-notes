@@ -159,10 +159,8 @@ static func posed_points(spec: Dictionary, rest: Dictionary, f: Dictionary) -> P
 			continue
 		var t: Transform3D = f[bone]
 		var at: Vector3 = rest[bone]
-		for s: Variant in (p as Dictionary).get("strokes", []):
-			var sd: Dictionary = s
-			for q: Variant in sd.get("points", []):
-				var a: Array = q
+		for sd: Dictionary in (p as Dictionary).get("strokes", []):
+			for a: Array in sd.get("points", []):
 				var c := Vector3(float(a[0]), float(a[1]), float(a[2]))
 				var half := Vector3.ONE * (float(a[3]) if a.size() >= 4 else 0.0)
 				if sd.get("size") is Array:

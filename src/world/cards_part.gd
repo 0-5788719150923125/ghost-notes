@@ -1148,8 +1148,7 @@ func _times_of(tm: Dictionary) -> Times:
 		out.leaves.append(_leaves_of(ev))
 	for k in _cards.size():
 		out.upside.append(1 if _upside(k) else 0)
-	for r: Variant in tm["rummages"]:
-		var e: Dictionary = r
+	for e: Dictionary in tm["rummages"]:
 		out.rummage_t0.append(float(e["t0"]))
 		out.rummage_off.append(float(e["off"]))
 		out.rummage_s.append(float(e["s"]))
@@ -1540,8 +1539,7 @@ func _leaves(k: int) -> float:
 
 ## [method _leaves] of a card whose timeline is [param ev].
 static func _leaves_of(ev: Array) -> float:
-	for e: Variant in ev:
-		var d: Dictionary = e
+	for d: Dictionary in ev:
 		if String(d["k"]) == "arrive":
 			var each := CardActions.FAN_EACH * float(d.get("i", 0)) if String(d["how"]) == "fan" else 0.0
 			return float(d["t0"]) + (float(d["off"]) + each) * maxf(float(d["s"]), 0.05)

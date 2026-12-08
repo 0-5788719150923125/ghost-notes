@@ -998,8 +998,7 @@ func _way(bd: SphereBody, now: Transform3D, want: Transform3D, still_only := fal
 	# ...on along what stopped it: the rest of the way level, or straight down or up - the way its middle has left to go, never
 	# the way a pose's origin has: that lies where the body was made, and the least turn between two poses swings it far
 	var left := want * c0 - got * c0
-	for way: Variant in [Vector3(left.x, 0.0, left.z), Vector3(0.0, left.y, 0.0)]:
-		var w3: Vector3 = way
+	for w3: Vector3 in [Vector3(left.x, 0.0, left.z), Vector3(0.0, left.y, 0.0)]:
 		if w3.length() < 1e-5:
 			continue
 		var slid := Transform3D(got.basis, got.origin + w3)
@@ -1705,8 +1704,7 @@ func _surface_push(skin: Dictionary, ids: PackedInt32Array, tri: Vector3i, bary:
 			continue
 		var delta := push * (float(grad[point]) * w[i] / denom)
 		_p[i] += delta
-		for follows: Variant in (skin["inverse"] as Array)[point]:
-			var row: Vector2 = follows
+		for row: Vector2 in (skin["inverse"] as Array)[point]:
 			verts[int(row.x)] += delta * row.y
 	return verts
 

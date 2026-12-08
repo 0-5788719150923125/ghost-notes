@@ -88,7 +88,7 @@ static func has_marks(body: String) -> bool:
 ## A follower of [param body]'s spoken words ([param d], its [method read]) that has heard [param words] - from where a reading
 ## started part way begins ([param start]: `{words, index}`, its first words and about where they are), its words before that in
 ## the far past ([method ReadingFollower.reset]). `{f, from}`, `from` -1 for a reading from the top.
-static func _heard(d: Dictionary, words: Array, start: Dictionary) -> Dictionary:
+static func heard(d: Dictionary, words: Array, start: Dictionary) -> Dictionary:
 	var spoken: PackedStringArray = d["spoken"]
 	var sw: Variant = start.get("words")
 	var from := WordMatch.find_run(spoken, sw, int(start.get("index", -1))) \
@@ -99,10 +99,10 @@ static func _heard(d: Dictionary, words: Array, start: Dictionary) -> Dictionary
 	return {"f": f, "from": from}
 
 
-## When the word after a mark [param k] words in begins on follower [param f] ([method _heard]) - the end of the last for one at
+## When the word after a mark [param k] words in begins on follower [param f] ([method heard]) - the end of the last for one at
 ## the very end - or [constant ReadingFollower.NO_TIME] where it is not heard yet, or was said before a reading started part
 ## way ([param from] past 0: the far past).
-static func _at(f: ReadingFollower, k: int, from: int) -> float:
+static func said_at(f: ReadingFollower, k: int, from: int) -> float:
 	var n := f.said0.size()
 	var at := ReadingFollower.NO_TIME
 	if k < n and f.said0[k] != ReadingFollower.NO_TIME:
@@ -127,18 +127,18 @@ static func words_of(text: String) -> PackedStringArray:
 
 
 ## [param body]'s head marks timed on [param words] (a take's: each `{text, t0, t1}`), each at the start of the word after it - or
-## a mark whose word is not heard yet, or was said before a reading started part way ([param start], [method _heard]), left out:
+## a mark whose word is not heard yet, or was said before a reading started part way ([param start], [method heard]), left out:
 ## `[{at, name}]`.
 static func timed(body: String, words: Array, start := {}) -> Array:
 	var d := read(body)
 	var marks: Array = d["marks"]
 	if marks.is_empty():
 		return []
-	var h := _heard(d, words, start)
+	var h := heard(d, words, start)
 	var out: Array = []
 	for m: Variant in marks:
 		# the word after it, or (a mark at the very end) the end of the last
-		var at := _at(h["f"], int((m as Dictionary)["after"]), int(h["from"]))
+		var at := said_at(h["f"], int((m as Dictionary)["after"]), int(h["from"]))
 		if at != ReadingFollower.NO_TIME:
 			out.append({"at": at, "name": String((m as Dictionary)["words"]).strip_edges().to_lower()})
 	return out
@@ -153,10 +153,10 @@ static func looks(body: String, words: Array, sights: Dictionary, start := {}) -
 	var marks: Array = d["looks"]
 	if marks.is_empty():
 		return []
-	var h := _heard(d, words, start)
+	var h := heard(d, words, start)
 	var out: Array = []
 	for m: Variant in marks:
-		var at := _at(h["f"], int((m as Dictionary)["after"]), int(h["from"]))
+		var at := said_at(h["f"], int((m as Dictionary)["after"]), int(h["from"]))
 		if at == ReadingFollower.NO_TIME:
 			continue
 		var l := look_of(String((m as Dictionary)["words"]), sights)
@@ -299,7 +299,7 @@ static func unseen(body: String, sights: Dictionary) -> PackedStringArray:
 ## The head performed for [param body] as [param words] say it, from the show's [param bank] ([HeadPlan]), as gently as [param
 ## feel] says ([method HeadPlan.feel_of]); {} where the show has no bank. [param targets]: where a move's `look` looks; the feel's
 ## `sights` ([method look_of]): what the script's look marks look at. [param start]: where a reading started part way begins
-## (`{words, index, time}`, [method _heard]; {} from the top) - performed on the whole reading's clock.
+## (`{words, index, time}`, [method heard]; {} from the top) - performed on the whole reading's clock.
 static func plan(body: String, words: Array, bank: Array, targets := {}, feel := {}, start := {}) -> Dictionary:
 	if bank.is_empty() or words.is_empty():
 		return {}
@@ -334,7 +334,7 @@ static func near(body: String, words: Array, hands: Dictionary, start := {}) -> 
 	var acts := _acts_of(body, hands)
 	if acts.is_empty():
 		return []
-	var f: ReadingFollower = _heard(read(body), words, start)["f"]
+	var f: ReadingFollower = heard(read(body), words, start)["f"]
 	var n := f.said0.size()
 	var things: Dictionary = hands.get("things", {})
 	var out: Array = []
@@ -367,7 +367,7 @@ static func shows(body: String, words: Array, hands: Dictionary, start := {}) ->
 	var acts := _acts_of(body, hands)
 	if acts.is_empty():
 		return []
-	var f: ReadingFollower = _heard(read(body), words, start)["f"]
+	var f: ReadingFollower = heard(read(body), words, start)["f"]
 	var n := f.said0.size()
 	var things: Dictionary = hands.get("things", {})
 	var out: Array = []
@@ -413,7 +413,7 @@ static func whole(body: String, words: Array, start := {}) -> bool:
 	var d := read(body)
 	if (d["spoken"] as PackedStringArray).is_empty():
 		return true
-	var f: ReadingFollower = _heard(d, words, start)["f"]
+	var f: ReadingFollower = heard(d, words, start)["f"]
 	var n := f.st1.size()
 	return n > 0 and f.st1[n - 1] != ReadingFollower.NO_TIME
 

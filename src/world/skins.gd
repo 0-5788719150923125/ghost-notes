@@ -264,8 +264,7 @@ static func _based(els: Array, outline: String, frame: Vector2, notes: PackedStr
 			surface += int(whole.get_pixel(x, y).a > 0.5)
 	if surface == 0:
 		return
-	for e: Variant in els:
-		var ed: Dictionary = e
+	for ed: Dictionary in els:
 		if String(ed.get("kind", "")) != "fill":
 			break
 		if String(ed["d"]) == "all":
@@ -417,8 +416,7 @@ static func _circles(v: Variant, frame: Vector2, most: int, r: Vector2) -> Array
 ## Where a design paints on its skin, as a decorator reads it back: each element by id, its stage, what it is and how big.
 static func summary(design: Dictionary, frame: Vector2) -> PackedStringArray:
 	var lines := PackedStringArray()
-	for e: Variant in design.get("elements", []):
-		var ed: Dictionary = e
+	for ed: Dictionary in design.get("elements", []):
 		var r := bounds(ed, frame)
 		lines.append(Rules.say(WORDS + "summary", {"id": ed["id"], "stage": ed["stage"], "kind": ed["kind"],
 			"line": ed["kind"] == "line", "width": "%.1f" % float(ed.get("width", 0.0)), "paint": ed["paint"],
@@ -779,8 +777,7 @@ static func _beside(d: String, width: float, tool_mm: float) -> Array:
 		return runs
 	var n := int(ceil(width / tool_mm))
 	var out: Array = []
-	for run: Variant in runs:
-		var pts: PackedVector2Array = run
+	for pts: PackedVector2Array in runs:
 		for j in n:
 			var off := lerpf(-(width - tool_mm) * 0.5, (width - tool_mm) * 0.5, float(j) / float(n - 1))
 			var moved := PackedVector2Array()
@@ -809,8 +806,7 @@ static func _pulled_ways(ways: Array, frame: Vector2) -> Array:
 	if frame == Vector2.ZERO:
 		return ways
 	var out: Array = []
-	for w: Variant in ways:
-		var wd: Dictionary = w
+	for wd: Dictionary in ways:
 		var pts: PackedVector2Array = wd["pts"]
 		var press: PackedFloat32Array = wd["press"]
 		if pts.size() < 2:
@@ -828,8 +824,7 @@ static func _pulled_ways(ways: Array, frame: Vector2) -> Array:
 			else:
 				runs.append([k, k, sg, d.length()])
 		var pieces: Array = []
-		for r: Variant in runs:
-			var ra: Array = r
+		for ra: Array in runs:
 			if not pieces.is_empty() and float(ra[3]) < PULL_PIECE_LEAST:
 				(pieces.back() as Array)[1] = ra[1]
 				(pieces.back() as Array)[3] = float((pieces.back() as Array)[3]) + float(ra[3])
@@ -1510,8 +1505,7 @@ static func touch_map(touches: Array, rect: Rect2, px := WHEN_PX, spot_mm := 0.7
 		st.cov.resize(w * h)
 		st.cov.fill(0.0)
 	var spot := spot_mm
-	for tc: Variant in touches:
-		var d: Dictionary = tc
+	for d: Dictionary in touches:
 		for p: Variant in d["pts"]:
 			st.stamp(p, spot, float(d["u"]), float(d.get("load", 1.0)))
 	if spread_mm > 0.0 and inside.size() == w * h:
@@ -1575,8 +1569,7 @@ static func band_map(prog: Dictionary, rect: Rect2, px: float, foot_out: Array) 
 	var cov := PackedFloat32Array()
 	cov.resize(w * h)
 	var natural := maxf(float(prog["natural"]), 1e-3)
-	for st: Variant in prog["strokes"]:
-		var sd: Dictionary = st
+	for sd: Dictionary in prog["strokes"]:
 		var pts: PackedVector2Array = sd["pts"]
 		var ts: PackedFloat32Array = sd["t"]
 		if pts.size() < 2 or ts.size() != pts.size():
@@ -2177,8 +2170,7 @@ static func skins_of(table: Variant) -> Array:
 
 
 static func _skins_in(parts: Array, thing: String, mats: Dictionary, out: Array) -> void:
-	for p: Variant in parts:
-		var pd: Dictionary = p
+	for pd: Dictionary in parts:
 		if pd.get("parts") is Array:
 			_skins_in(pd["parts"], thing, mats, out)
 			continue
@@ -2214,8 +2206,7 @@ static func look(skin: Dictionary, design: Dictionary, upto := "", px := 3.0, gu
 	base.resize(w, h, Image.INTERPOLATE_BILINEAR)
 	var body := ""
 	var stages_done := false
-	for e: Variant in design.get("elements", []):
-		var ed: Dictionary = e
+	for ed: Dictionary in design.get("elements", []):
 		if not upto.is_empty() and stages_done and String(ed["stage"]) != upto.to_lower():
 			break
 		if not upto.is_empty() and String(ed["stage"]) == upto.to_lower():
@@ -2553,8 +2544,7 @@ static func act_natural(act: Act, doc: Dictionary, table: Variant, pictured := f
 			# (...a coat the table folds into one before it lays nothing: [method folded_coats], WorkPaint._one_coat)
 			if folded.has(String(id).to_lower()):
 				continue
-			for e: Variant in made["elements"]:
-				var ed: Dictionary = e
+			for ed: Dictionary in made["elements"]:
 				if String(ed["id"]).to_lower() != String(id).to_lower():
 					continue
 				var manner := manner_of(ed, String(tool[0]), t.manner)
@@ -2595,8 +2585,7 @@ static func folded_coats(acts: Array, doc: Dictionary) -> Dictionary:
 	var seen := {}
 	var out := {}
 	for a: Variant in acts:
-		for tr: Variant in (a as Dictionary).get("tracks", []) if a is Dictionary else []:
-			var t: Dictionary = tr
+		for t: Dictionary in (a as Dictionary).get("tracks", []) if a is Dictionary else []:
 			if String(t.get("law", "")) != "paint":
 				continue
 			var pot := String(t.get("from", "")).to_lower()
@@ -2628,8 +2617,7 @@ static func _tool_in(table: Variant, thing: String, part: String) -> Array:
 
 
 static func _tool_parts(parts: Array, part: String, within: bool, mats: Dictionary) -> Array:
-	for p: Variant in parts:
-		var pd: Dictionary = p
+	for pd: Dictionary in parts:
 		var named := String((pd.get("work", {}) as Dictionary).get("name", "")).to_lower()
 		if (within and part.is_empty()) or (not part.is_empty() and named == part):
 			return _tool_of_parts([pd], mats)
@@ -2673,8 +2661,7 @@ static func _tool_of_parts(parts: Array, mats: Dictionary) -> Array:
 
 
 static func _leaves_of(parts: Array, xf: Transform3D, out: Array) -> void:
-	for p: Variant in parts:
-		var pd: Dictionary = p
+	for pd: Dictionary in parts:
 		var own := xf \
 			* Transform3D(Basis.from_euler((pd.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)),
 			(pd.get("at", Vector3.ZERO) as Vector3) * 0.01)

@@ -629,8 +629,7 @@ func _bar_at(t: float, after: bool) -> float:
 
 func _landed() -> void:
 	var still: Array = []
-	for l: Variant in _landing:
-		var w: Landing = l
+	for w: Landing in _landing:
 		if not WorkerThreadPool.is_task_completed(w.task):
 			still.append(w)
 			continue
@@ -686,8 +685,7 @@ func _push() -> void:
 ## Every line's kept take, read from the takes folder (a bake's and this stream's are one set).
 func _read_takes() -> void:
 	_takes.clear()
-	for line: Variant in _held:
-		var l: Line = line
+	for l: Line in _held:
 		var wav := l.take
 		var meta := wav.get_basename() + ".json"
 		if FileAccess.file_exists(wav) and FileAccess.file_exists(meta):
@@ -714,8 +712,7 @@ func _known_takes() -> Array:
 ## could not sing, or that has gone without, is waited for no more).
 func _unready(t0: float, t1: float) -> Line:
 	var first: Line = null
-	for line: Variant in _held:
-		var l: Line = line
+	for l: Line in _held:
 		if l.at >= t1 + TAKE_LEAD or l.at + l.length <= t0 or _takes.has(l.id) or _missed.has(l.id):
 			continue
 		if _failed.has(l.take):
@@ -798,8 +795,7 @@ func _on_take(wav: String, start: float) -> void:
 
 ## Every line of the score now whose take is [param wav] given it, and the host told.
 func _serve(wav: String, start: float) -> void:
-	for line: Variant in _held:
-		var l: Line = line
+	for l: Line in _held:
 		if l.take == wav:
 			_takes[l.id] = {"wav": wav, "at": l.at + start, "voice": l.key}
 	if _host == "up":

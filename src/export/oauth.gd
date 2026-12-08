@@ -80,8 +80,7 @@ static func await_code(tcp: TCPServer, state: String, still: Callable, site: Str
 			var peer := tcp.take_connection()
 			if peer != null:
 				conns.append({"peer": peer, "buf": PackedByteArray()})
-		for c: Variant in conns.duplicate():
-			var conn: Dictionary = c
+		for conn: Dictionary in conns.duplicate():
 			var peer: StreamPeerTCP = conn["peer"]
 			peer.poll()
 			if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:

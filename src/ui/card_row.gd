@@ -39,8 +39,7 @@ func _notification(what: int) -> void:
 
 ## Each chip painted again where its card has been shown or hidden since it was last painted.
 func follow() -> void:
-	for c: Variant in _cards:
-		var card: Card = c
+	for card: Card in _cards:
 		if not is_instance_valid(card):
 			continue
 		if _shown.get(card) != card.visible:

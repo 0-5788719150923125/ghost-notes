@@ -92,8 +92,7 @@ static func height(s: float, t: float, relief := 1.0) -> float:
 		return 0.0
 	var dome := DOME * pow(1.0 - pow(r, DOME_FLAT.x), DOME_FLAT.y)
 	var f := 0.0
-	for b: Variant in BUMPS:
-		var bb: Array = b
+	for bb: Array in BUMPS:
 		f += float(bb[4]) * _bump(s, t, float(bb[0]), float(bb[1]), float(bb[2]), float(bb[3]))
 		if bool(bb[5]):
 			f += float(bb[4]) * _bump(s, t, -float(bb[0]), float(bb[1]), float(bb[2]), float(bb[3]))

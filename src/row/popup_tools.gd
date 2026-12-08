@@ -197,8 +197,7 @@ func scenes_text(words: String) -> String:
 	var sizes: Variant = design.get("sizes")
 	var out := PackedStringArray([reply("sizes", {"sizes": JSON.stringify(sizes)
 		if sizes is Dictionary and not (sizes as Dictionary).is_empty() else ""}), ""])
-	for sc: Variant in _scenes(words):
-		var d: Dictionary = sc
+	for d: Dictionary in _scenes(words):
 		var n := int(d["index"])
 		var entry := PopupDesign.scene_of(design, n)
 		var layers: Array = []

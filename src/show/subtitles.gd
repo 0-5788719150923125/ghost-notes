@@ -116,8 +116,7 @@ static func glitch_front(spans: Array, t: float) -> float:
 		return 0.0
 	var first: Array = spans[0]
 	var pts: Array = [Vector2(float(first[2]) - GLITCH_EARLY, float(first[0]))]
-	for sp: Variant in spans:
-		var w: Array = sp
+	for w: Array in spans:
 		var n := int(w[1])
 		var at := maxf(settle_at(float(w[2]), float(w[3]), n, n), pts[pts.size() - 1].x + 1e-3)
 		pts.append(Vector2(at, maxf(float(int(w[0]) + n), pts[pts.size() - 1].y)))

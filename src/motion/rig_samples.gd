@@ -96,8 +96,7 @@ static func surfaces_of(format: Object) -> Array:
 			if (p as Object).has_method("audit_surfaces"):
 				asked.append_array((p as Object).call("audit_surfaces"))
 	var out: Array = []
-	for s: Variant in asked:
-		var d: Dictionary = s
+	for d: Dictionary in asked:
 		var n: Variant = d.get("node")
 		var xf := _world(n) if n is Node3D and is_instance_valid(n) else Transform3D.IDENTITY
 		var y := float(d["y"])

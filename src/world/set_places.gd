@@ -59,8 +59,7 @@ static func places_of(block: Dictionary, names: Array) -> Dictionary:
 ## (`many`) by each key [param makes] plays it under ([method PropMakes.role_of_key]).
 static func place_names(spec: Dictionary, makes := {}) -> Array:
 	var out: Array = []
-	for t: Variant in spec.get("things", []):
-		var th: Dictionary = t
+	for th: Dictionary in spec.get("things", []):
 		var n := String(th.get("placed_as", th.get("role", th.get("key", ""))))
 		if bool(th.get("many", false)):
 			for k: Variant in makes:

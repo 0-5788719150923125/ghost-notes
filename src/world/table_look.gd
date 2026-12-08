@@ -648,8 +648,7 @@ static func sanitize_table(spec: Dictionary, look: Dictionary) -> Dictionary:
 	var out := Props.sanitize(spec, look.get("palette", FALLBACK_PALETTE) if look.get("palette") is Array else FALLBACK_PALETTE)
 	var things: Array = []
 	var lit := 0
-	for t: Variant in (out["things"] as Array).slice(0, MAX_THINGS):
-		var thing: Dictionary = t
+	for thing: Dictionary in (out["things"] as Array).slice(0, MAX_THINGS):
 		var place := String(thing.get("place", "")).strip_edges().to_lower()
 		thing["place"] = place if ZONES.has(place) else "back"
 		var g: Variant = thing.get("group", "")
@@ -716,8 +715,7 @@ static func rests(things: Array) -> void:
 		if not nm.is_empty() and not names.has(nm.to_lower()):
 			names[nm.to_lower()] = nm
 	var bases := {}
-	for t: Variant in things:
-		var d: Dictionary = t
+	for d: Dictionary in things:
 		var want := String(d["on"]).strip_edges() if d.get("on") is String else ""
 		var nm := String(names.get(want.to_lower(), ""))
 		d.erase("on")
@@ -731,8 +729,7 @@ static func rests(things: Array) -> void:
 		if d.has("on"):
 			bases[String(d.get("name", ""))] = nm
 	# a circle: the first thing found in it stands on the table
-	for t: Variant in things:
-		var d: Dictionary = t
+	for d: Dictionary in things:
 		var me := String(d.get("name", ""))
 		var seen := {}
 		var cur := String(d.get("on", ""))
@@ -744,8 +741,7 @@ static func rests(things: Array) -> void:
 			seen[cur] = true
 			cur = String(bases.get(cur, ""))
 	# ...and a stack too high: what would stand past the most stands on the table
-	for t: Variant in things:
-		var d: Dictionary = t
+	for d: Dictionary in things:
 		var high := 1
 		var cur := String(d.get("on", ""))
 		while not cur.is_empty() and high <= STACK_MOST:

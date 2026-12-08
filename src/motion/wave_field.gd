@@ -174,8 +174,7 @@ static func sweep_rings(rings: Array, org: Vector2, step: float, gw: int, gh: in
 		gy: PackedFloat32Array, jz: PackedFloat32Array) -> void:
 	if gw <= 0 or gh <= 0 or step <= 0.0:
 		return
-	for entry: Variant in rings:
-		var rd: Dictionary = entry
+	for rd: Dictionary in rings:
 		var a: float = rd["a"]
 		if a <= 0.000001:
 			continue

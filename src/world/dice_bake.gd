@@ -162,8 +162,7 @@ func _home_pile(at: Vector2) -> void:
 ## What stands on the map for this throw: a figure's base, a little taller than a coin, and the card it holds; a fallen one, only
 ## flat card. Nothing here is knocked over: it is a post in the way.
 func _figures(list: Array) -> void:
-	for f: Variant in list:
-		var d: Dictionary = f
+	for d: Dictionary in list:
 		var at: Vector2 = d["at"]
 		var w := float(d["w"])
 		var s := PhysicsServer3D.box_shape_create()

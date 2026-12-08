@@ -149,8 +149,7 @@ func _on_strip_input(e: InputEvent) -> void:
 ## a damp's forward, the seconds each eases over tinted - picked, then dragged to another moment.
 func set_keys(raw: Array) -> void:
 	_keys = []
-	for k: Variant in StageKeys.sanitize(raw)["keys"]:
-		var kd: Dictionary = k
+	for kd: Dictionary in StageKeys.sanitize(raw)["keys"]:
 		var t := clampf(float(kd["at"]), 0.0, nominal)
 		var ramp := String(kd["ease"]) == "ramp"
 		_keys.append({"time": t, "kind": 0 if ramp else 1, "label": StageKeys.key_name(kd), "key": int(kd["index"]),

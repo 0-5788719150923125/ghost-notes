@@ -441,8 +441,7 @@ func _library(args: Dictionary) -> Dictionary:
 	if found.is_empty():
 		return {"text": reply("library_none", {"need": need})}
 	var said: Array = []
-	for e: Variant in found:
-		var ed: Dictionary = e
+	for ed: Dictionary in found:
 		var size := String(PropStudio.cached(String(ed["hash"])).get("size", ""))
 		if size.is_empty():
 			var safe := Props.sanitize({"things": [ed["thing"]], "materials": ed["materials"]}, [])
@@ -570,8 +569,7 @@ func _set_table(args: Dictionary = {}) -> Dictionary:
 func stood_lines(got: Dictionary, numbers: Dictionary = {}) -> Dictionary:
 	var lines := PackedStringArray()
 	var faults := 0
-	for s: Variant in got["stood"]:
-		var d: Dictionary = s
+	for d: Dictionary in got["stood"]:
 		var at: Vector2 = d["at"]
 		if d.get("written") == null:
 			var k := float(d["k"])
@@ -628,8 +626,7 @@ func written_notes(d: Dictionary) -> Dictionary:
 ## picture nothing (`gives`) and are not built to be worked (`worked`, [method built_to_work]): there for nobody.
 static func idle(got: Dictionary) -> Array:
 	var out: Array = []
-	for s: Variant in got.get("stood", []):
-		var d: Dictionary = s
+	for d: Dictionary in got.get("stood", []):
 		if d.has("shown") and float(d["shown"]) < OUT_OF_SHOT and (d.get("gives", []) as Array).is_empty() \
 			and not bool(d.get("worked", false)):
 			out.append(String(d["name"]))
@@ -1171,8 +1168,7 @@ func _describe_ride() -> PackedStringArray:
 ## The moves among [param parts] (made safe), groups and all: "sways", "a needle", ...
 func _moves_in(parts: Array) -> PackedStringArray:
 	var out := PackedStringArray()
-	for q: Variant in parts:
-		var d: Dictionary = q
+	for d: Dictionary in parts:
 		if d.get("move") is Dictionary and not (d["move"] as Dictionary).is_empty():
 			out.append(reply("move_kind", {String((d["move"] as Dictionary)["kind"]): true}))
 		if d.get("parts") is Array:
@@ -1269,8 +1265,7 @@ func _describe_shadows(light: Dictionary, lamps_at: Dictionary, in_shot: Callabl
 	var stage := {"middle": middle, "bounds": AABB(Vector3(-1.0, -0.1, -0.7), Vector3(2.0, 0.65, 1.3)), "in_shot": in_shot}
 	var s := Lights.sun_dir(light["sun"]) if not (light["sun"] as Dictionary).is_empty() else Vector3.UP
 	out.append(reply("shadows"))
-	for c: Variant in casters:
-		var d: Dictionary = c
+	for d: Dictionary in casters:
 		var meshes := Lights.caster_meshes(d["parts"])
 		var place := Lights.caster_place(d, meshes, light, stage, lamps_at)
 		var by := String(d["around"]) if not String(d["around"]).is_empty() else String(d["by"])
@@ -1340,8 +1335,7 @@ func _describe_wind(light: Dictionary) -> PackedStringArray:
 			most = maxf(most, float((p["peaks"] as PackedFloat32Array)[i]))
 	out.append(reply("wind", {"written": not wind.is_empty(), "gusts": n, "one": n == 1, "most": "%.1f" % most,
 		"breeze": "%.1f" % float(p["breeze"])}))
-	for d: Variant in drifts:
-		var e: Dictionary = d
+	for e: Dictionary in drifts:
 		if float(e["grip"]) >= 0.999:
 			out.append(reply("held_fast", {"name": String(e["name"])}))
 			continue
@@ -1496,8 +1490,7 @@ func _moves_line(b: Dictionary) -> String:
 		return ""
 	var ride := Rides.plan(Rides.sanitize(_ride), hash([episode.seed, "ride"]))
 	var kinds := {}
-	for m: Variant in movers:
-		var md: Dictionary = m
+	for md: Dictionary in movers:
 		var k := String((md["move"] as Dictionary)["kind"])
 		if not kinds.has(k):
 			var r := Rides.responder(ride, md["move"], float(md["reach"]) * float(b.get("sized", 1.0)), 1)
@@ -1734,8 +1727,7 @@ func _jumps() -> bool:
 func _air_line(safe: Dictionary) -> String:
 	var parts := PackedStringArray()
 	var bursts := 0
-	for e: Variant in safe.get("effects", []):
-		var d: Dictionary = e
+	for d: Dictionary in safe.get("effects", []):
 		match String(d["kind"]):
 			"fog":
 				parts.append(reply("air_fog", {"name": String(d["name"]), "where": String(d["where"])}))

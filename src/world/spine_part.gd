@@ -290,8 +290,7 @@ static func mark_fade(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Strin
 
 ## Does the note open in the black: its first block that shows or says anything a fade up from it?
 static func opens_dark(all: Array) -> bool:
-	for b: Variant in all:
-		var blk: Dictionary = b
+	for blk: Dictionary in all:
 		match String(blk["kind"]):
 			"speaker", "heard", "voice":
 				continue

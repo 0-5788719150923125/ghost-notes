@@ -143,8 +143,7 @@ func _staging() -> Dictionary:
 ## between them (a roll, a figure moved).
 func said_over() -> Array:
 	var of_id := {}
-	for e: Variant in played.get("events", []):
-		var d: Dictionary = e
+	for d: Dictionary in played.get("events", []):
 		if String(d.get("kind", "")) == "picture" and d.has("pic"):
 			of_id[int(d.get("id", 0))] = int(d["pic"]) - 1
 	var out: Array = []
@@ -175,15 +174,13 @@ func said_over() -> Array:
 ## Page [param p] said for the art director, number [param n] (1 up), with the lines said while it is up ([param lines]).
 func page_said(n: int, p: Dictionary, lines: Array) -> String:
 	var cast := PackedStringArray()
-	for m: Variant in p.get("cast", []):
-		var d: Dictionary = m
+	for d: Dictionary in p.get("cast", []):
 		var thing := d.has("thing")
 		cast.append(reply("member", {"name": String(d.get("thing" if thing else "who", "")), "thing": thing,
 			"pose": StickerPoses.label(String(d.get("pose", "stand"))), "facing": String(d.get("facing", "")),
 			"depth": String(d.get("depth", "")), "view": String(d.get("view", "")), "shadow": bool(d.get("shadow", false))}))
 	var heard := PackedStringArray()
-	for l: Variant in lines:
-		var d: Dictionary = l
+	for d: Dictionary in lines:
 		heard.append(reply("table_line") if d.has("table") else reply("said_line", {"who": String(d["who"]),
 			"says": String(d["says"])}))
 	var angle := String(p.get("angle", "wide"))

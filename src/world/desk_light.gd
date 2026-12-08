@@ -170,13 +170,11 @@ func tick(t: float) -> void:
 	if _candles.is_empty():
 		return
 	var blows := draft > 0.0 and Winds.blows(wind)
-	for c: Variant in _candles:
-		var cd: SetLight.Candle = c
+	for cd: SetLight.Candle in _candles:
 		var k := float(flickers.get(cd.kind, 1.0))
 		var bright := 0.0
 		var strays := Vector3.ZERO
-		for fv: Variant in cd.flames:
-			var f: SetLight.CandleFlame = fv
+		for f: SetLight.CandleFlame in cd.flames:
 			var fl := Flame.burn(_noise, f.flicker, t, not blows)
 			var fast := _noise.get_noise_2d(t * 9.0 * f.rate, f.seed + 91.0)
 			# a body upright on its wick, turned the way it leans (each its own way in still air, downwind in a wind) and bent

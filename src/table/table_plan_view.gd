@@ -101,8 +101,7 @@ static func at_cm(m: Vector2) -> Vector2:
 
 ## Thing [param name] drawn moved by [param by] meters, until the table stands again: its foot, box and middle.
 func shift(name: String, by: Vector2) -> void:
-	for t: Variant in data.get("things", []):
-		var d: Dictionary = t
+	for d: Dictionary in data.get("things", []):
 		if String(d.get("name", "")) != name:
 			continue
 		var foot := PackedVector2Array()
@@ -154,8 +153,7 @@ func _gui_input(event: InputEvent) -> void:
 func _draw_marks(c: CanvasItem) -> void:
 	if _view.is_empty():
 		return
-	for t: Variant in data.get("things", []):
-		var d: Dictionary = t
+	for d: Dictionary in data.get("things", []):
 		var name := String(d.get("name", ""))
 		if name != selected and name != _drag:
 			continue

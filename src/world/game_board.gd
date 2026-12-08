@@ -259,8 +259,7 @@ static func figures_at_rolls(game: Dictionary) -> Dictionary:
 	var map: Dictionary = game.get("board", {}) if game.get("board") is Dictionary else {}
 	var maps: Array = game.get("maps", [])
 	var standing := {}
-	for e: Variant in game.get("events", []):
-		var d: Dictionary = e
+	for d: Dictionary in game.get("events", []):
 		match String(d.get("kind", "")):
 			"map":
 				var pic := int(d.get("pic", 0)) - 1
@@ -293,8 +292,7 @@ static func bake_request(game: Dictionary, solids: Array, seed: int, out_path: S
 	var seats: Dictionary = game.get("seats", {})
 	var sets: Dictionary = game.get("dice", {})
 	var standing := figures_at_rolls(game)
-	for e: Variant in game.get("events", []):
-		var d: Dictionary = e
+	for d: Dictionary in game.get("events", []):
 		if String(d.get("kind", "")) != "roll":
 			continue
 		var who := String(d.get("who", ""))

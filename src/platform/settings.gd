@@ -268,8 +268,7 @@ func put_step(n: int, back: bool) -> String:
 	var changes: Array = (_steps[at]["changes"] as Array).duplicate(true)
 	if back:
 		changes.reverse()
-	for c: Variant in changes:
-		var d: Dictionary = c
+	for d: Dictionary in changes:
 		_put(String(d["section"]), String(d["key"]), d["before"] if back else d["after"], false)
 	return ""
 

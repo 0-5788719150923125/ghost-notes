@@ -464,8 +464,7 @@ static func changed_part(was: String, now: String) -> Dictionary:
 ## each cut to [constant REPLAY_CHARS], the words the author's - or the app's, in an [method aside] ([param app]); "" for none.
 static func replay(earlier: Array, app := false) -> String:
 	var out := PackedStringArray()
-	for t: Variant in earlier.slice(maxi(0, earlier.size() - REPLAY_TURNS)):
-		var d: Dictionary = t
+	for d: Dictionary in earlier.slice(maxi(0, earlier.size() - REPLAY_TURNS)):
 		out.append(("THE APP: " if app else "THE AUTHOR: ") + String(d.get("you", "")).left(REPLAY_CHARS))
 		var did := PackedStringArray()
 		for e: Variant in d.get("events", []):

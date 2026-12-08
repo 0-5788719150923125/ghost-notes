@@ -143,8 +143,7 @@ static func holds_of(r: PuppetRig) -> String:
 	var by_name := {}
 	for b: Variant in r.data.get("bones", []):
 		by_name[String((b as Dictionary)["name"])] = b
-	for b: Variant in r.data.get("bones", []):
-		var d: Dictionary = b
+	for d: Dictionary in r.data.get("bones", []):
 		if String(d.get("role", "")) != "prop":
 			continue
 		var up := String(d.get("parent", ""))

@@ -505,6 +505,9 @@ func _carries_row(e: Dictionary, pics: Array) -> Control:
 	row.add_child(again)
 	row.add_child(Controls.button("Stand-in", "See the stand-in its turnaround and poses are painted over, built as it is and "
 		+ "carrying what it carries, whole in 3D.", _show_stand_in.bind(e)))
+	row.add_child(Controls.button("3D figure…", "Open its 3D figure: begun from the plain body fitted to its build, posed by its "
+		+ "joints, given faces, acted, and refined with a designer who sets it beside these pictures. Kept in the library with its "
+		+ "versions.", _show_figure.bind(e, pics)))
 	col.add_child(row)
 	return col
 
@@ -514,6 +517,32 @@ func _carries_row(e: Dictionary, pics: Array) -> Control:
 func _show_stand_in(e: Dictionary) -> void:
 	var kit: Variant = CarriedKit.kept_for(String(e.get("text", "")))
 	var held: Array = kit if kit is Array else []
+	var build := _build_of(e)
+	if _viewer == null or not is_instance_valid(_viewer):
+		_viewer = PropViewer.new()
+		add_child(_viewer)
+	_viewer.view("%s's stand-in" % String(e.get("title", "")).strip_edges(), func() -> Dictionary:
+		return StandInGuide.model(held, build))
+
+
+# Character [param e]'s 3D figure opened in its view ([FigureShelf.view]), its pictures [param pics] the sheets its designer
+# matches.
+func _show_figure(e: Dictionary, pics: Array) -> void:
+	var title := String(e.get("title", "")).strip_edges()
+	if title.is_empty():
+		StatusLog.say("reference", "Give the character a name first: its figure is kept under it.")
+		return
+	var sheets: Array = []
+	for p: Variant in pics:
+		var path := Illustrations.path_for(String((p as Dictionary)["key"]))
+		if not path.is_empty() and FileAccess.file_exists(path):
+			sheets.append(path)
+	FigureShelf.view().open_character(title, _build_of(e), String(e.get("text", "")), sheets)
+
+
+# Character [param e]'s build: the one its key poses' guides were drawn at where it has them ([PoseMaker]), else the one its words
+# were read as (its turnaround's), else {} (as written).
+func _build_of(e: Dictionary) -> Dictionary:
 	var written: Variant = CarriedKit.build_for(String(e.get("text", "")))
 	var layout := PoseBank.folder_of(String(e.get("title", "")).strip_edges()).path_join(PoseMaker.SHEETS) \
 		.path_join(PoseMaker.LAYOUT)
@@ -521,11 +550,7 @@ func _show_stand_in(e: Dictionary) -> void:
 	var build := StandInGuide.build_of((drawn as Dictionary).get("fitted", {})) if drawn is Dictionary else {}
 	if build.is_empty() and written is Dictionary:
 		build = written
-	if _viewer == null or not is_instance_valid(_viewer):
-		_viewer = PropViewer.new()
-		add_child(_viewer)
-	_viewer.view("%s's stand-in" % String(e.get("title", "")).strip_edges(), func() -> Dictionary:
-		return StandInGuide.model(held, build))
+	return build
 
 
 func _title_of(e: Dictionary, beat: int) -> String:

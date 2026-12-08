@@ -234,8 +234,7 @@ static func compose(method: String, accent: String, voices: Array, shape := {}) 
 	if voices.is_empty() or (voices.size() < 2 and not shaped(b)):
 		return ""
 	var curves: Array = []
-	for v: Variant in voices:
-		var d: Dictionary = v
+	for d: Dictionary in voices:
 		var w: Array = d.get("weights", [d.get("weight", 1.0)])
 		var c: Array = []
 		for x: Variant in w:

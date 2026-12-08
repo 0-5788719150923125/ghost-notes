@@ -111,8 +111,7 @@ static func grow(sp: Dictionary, rng: RandomNumberGenerator, height: float,
 	var deepest := 0
 	while d <= depth_max and not level.is_empty():
 		var next: Array = []
-		for entry: Variant in level:
-			var ax: Dictionary = entry
+		for ax: Dictionary in level:
 			# Finer wood is drawn with fewer internodes: it curves less and costs less.
 			var n := maxi(1, internodes - int(d / 2))
 			var alen: float = float(ax["len"])
@@ -179,15 +178,13 @@ static func grow(sp: Dictionary, rng: RandomNumberGenerator, height: float,
 	# a fraction of the final height is exactly that.
 	var pmax := 0.001
 	var ymax := 0.001
-	for entry: Variant in segs:
-		var sg: Dictionary = entry
+	for sg: Dictionary in segs:
 		pmax = maxf(pmax, float(sg["path"]))
 		var av: Vector3 = sg["a"]
 		var bv: Vector3 = sg["b"]
 		ymax = maxf(ymax, maxf(av.y, bv.y))
 	var k := height / ymax
-	for entry: Variant in segs:
-		var sg: Dictionary = entry
+	for sg: Dictionary in segs:
 		sg["a"] = (sg["a"] as Vector3) * k
 		sg["b"] = (sg["b"] as Vector3) * k
 		sg["born0"] = clampf(float(sg["path0"]) / pmax, 0.0, 1.0)
@@ -207,8 +204,7 @@ static func grow(sp: Dictionary, rng: RandomNumberGenerator, height: float,
 	var leaves: Array = []
 	var outer: Array = []
 	var leaf_order := maxi(0, deepest - 1)
-	for entry: Variant in segs:
-		var sg: Dictionary = entry
+	for sg: Dictionary in segs:
 		if int(sg["depth"]) >= leaf_order:
 			outer.append(sg)
 	# The cap is the foliage's grain: at 46 sites the clusters are a third of the crown's radius across and read as colored
@@ -221,8 +217,7 @@ static func grow(sp: Dictionary, rng: RandomNumberGenerator, height: float,
 	# keyed to it would be a constant offset).
 	var blo := 1.0
 	var bhi := 0.0
-	for entry: Variant in outer:
-		var sg: Dictionary = entry
+	for sg: Dictionary in outer:
 		blo = minf(blo, float(sg["born"]))
 		bhi = maxf(bhi, float(sg["born"]))
 	var bspan := maxf(1e-3, bhi - blo)
@@ -246,13 +241,11 @@ static func grow(sp: Dictionary, rng: RandomNumberGenerator, height: float,
 	var cen := Vector3.ZERO
 	var crad := height * 0.22
 	if not leaves.is_empty():
-		for entry: Variant in leaves:
-			var lf: Dictionary = entry
+		for lf: Dictionary in leaves:
 			cen += lf["p"] as Vector3
 		cen /= float(leaves.size())
 		crad = 0.001
-		for entry: Variant in leaves:
-			var lf: Dictionary = entry
+		for lf: Dictionary in leaves:
 			crad = maxf(crad, ((lf["p"] as Vector3) - cen).length())
 	else:
 		cen = Vector3(0.0, height * 0.72, 0.0)

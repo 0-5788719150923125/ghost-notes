@@ -413,8 +413,7 @@ func book_spread_wanted(want: int) -> int:
 ## drawn again every frame), whether it has drawn yet while it is held.
 func book_page_state(page: int) -> String:
 	var out := ""
-	for vp: Variant in _held.get(page, []):
-		var v: SubViewport = vp
+	for v: SubViewport in _held.get(page, []):
 		if v.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
 			out += "%d," % _frame
 		else:

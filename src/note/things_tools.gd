@@ -57,8 +57,7 @@ func _refuse(_name: String) -> Dictionary:
 ## The things the note shows, by key: `{name, facets: {facet: has}}` - the store's own (the note's, a thing it sets) among them.
 func _listed() -> Dictionary:
 	var out := {}
-	for t: Variant in (shown.call() if shown.is_valid() else []):
-		var d: Dictionary = t
+	for d: Dictionary in (shown.call() if shown.is_valid() else []):
 		var e: Dictionary = out.get_or_add(String(d["key"]), {"name": String(d.get("name", d["key"])), "facets": {}})
 		(e["facets"] as Dictionary).merge(d.get("facets", {}) as Dictionary)
 	var kept := store.capture()

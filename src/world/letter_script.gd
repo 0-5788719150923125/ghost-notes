@@ -159,8 +159,7 @@ static func sketches(body: String) -> Array:
 	var out: Array = []
 	var cur: Dictionary = {}
 	var said_next := false
-	for b: Variant in blocks(body):
-		var blk: Dictionary = b
+	for blk: Dictionary in blocks(body):
 		var kind := String(blk["kind"])
 		if kind == "sketch":
 			cur = {"key": Manuscript.image_key(String(blk["arg"])), "prompt": String(blk["arg"]), "said": "",
@@ -513,8 +512,7 @@ static func on_sketch(st: _Letter, blk: Dictionary, _bi: int) -> void:
 static func on_unspoken(st: _Letter, blk: Dictionary, _bi: int) -> void:
 	st.held = _hold_pen(st.actions, st.voice, st.held, st.pens.find(st.ink), st.spoken.size())
 	var from := st.actions.size()
-	for la: Variant in _lay_para(String(blk["arg"]), st.spoken.size(), st.seed, st.line_n, st.new_page, st.hand):
-		var a: Dictionary = la
+	for a: Dictionary in _lay_para(String(blk["arg"]), st.spoken.size(), st.seed, st.line_n, st.new_page, st.hand):
 		a["span"] = 0
 		a["ink"] = st.pens[st.held]
 		a["dur"] = LEAD + float(a["write"])
@@ -667,8 +665,7 @@ static func on_para(st: _Letter, _blk: Dictionary, _bi: int) -> void:
 ## does, unseen.
 static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 	var turns := {}                  # spoken index -> the rest: a drawing said from there turns a page
-	for a: Variant in actions:
-		var act: Dictionary = a
+	for act: Dictionary in actions:
 		if bool(act.get("turn", false)) and int(act.get("span", 0)) > 0 and String(act["kind"]) != "pad-text":
 			turns[int(act["after"])] = PenPlan.TURN_REST + float(act.get("settle", 0.0))
 	var speak := PackedStringArray()
@@ -677,8 +674,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 	var tp := 0.0                    # when the pen is free
 	var gated := true                # the next written paragraph waits for the voice to get to it (the blank page first)
 	var said0 := {}                  # a spoken word -> when the voice begins it (the written paragraphs')
-	for v: Variant in voice:
-		var e: Dictionary = v
+	for e: Dictionary in voice:
 		if bool(e.get("sync", false)) and tp > tv + 0.05:
 			hold += tp - tv
 			tv = tp
@@ -1133,8 +1129,7 @@ static func _keep_with(actions: Array, spans: Array) -> void:
 			if String((actions[j] as Dictionary)["kind"]) == "draw":
 				next_draw = float(int((actions[j] as Dictionary)["after"]))
 				break
-		for s: Variant in spans:
-			var sp: Dictionary = s
+		for sp: Dictionary in spans:
 			if String(sp["kind"]) == "still" and int(sp["from"]) >= int(d["after"]) and float(sp["from"]) < next_draw:
 				upto = maxi(upto, int(sp["to"]))
 		var n := 0

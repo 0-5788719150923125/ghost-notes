@@ -82,8 +82,7 @@ static func shadow_in_frame(corners: Array, top: float, light: Light3D, lt: Tran
 		var d := -lt.basis.z
 		if d.y > -0.02:
 			return false
-		for c: Variant in corners:
-			var v: Vector3 = c
+		for v: Vector3 in corners:
 			var q := v + d * ((v.y - top) / -d.y)
 			pts.append(Vector2(q.x, q.z))
 	else:
@@ -100,8 +99,7 @@ static func shadow_in_frame(corners: Array, top: float, light: Light3D, lt: Tran
 			return false
 		if light is SpotLight3D and rad_to_deg((-lt.basis.z).angle_to(mid - l)) > (light as SpotLight3D).spot_angle:
 			return false
-		for c: Variant in corners:
-			var v: Vector3 = c
+		for v: Vector3 in corners:
 			if v.y >= l.y - 0.001:
 				pts.append(Vector2(v.x, v.z) + Vector2(v.x - l.x, v.z - l.z).normalized() * FAR)
 			else:

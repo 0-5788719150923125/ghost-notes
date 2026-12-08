@@ -204,8 +204,7 @@ static func lengths(parsed: Dictionary) -> Dictionary:
 	var starts := word_starts(parsed)
 	var n := starts.size()
 	var last := (starts[n - 1] + PAST_LAST) if n > 0 else OPENING
-	for a: Variant in parsed["acts"]:
-		var d: Dictionary = a
+	for d: Dictionary in parsed["acts"]:
 		if bool(d["timed"]):
 			continue
 		var t0 := starts[int(d["after"])] if int(d["after"]) < n else last

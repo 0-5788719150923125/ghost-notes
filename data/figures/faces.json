@@ -1,0 +1,17 @@
+{
+	"label": "A figure's faces",
+	"blurb": "The expressions a 3D figure's face takes (FigureFace), named as a drawn character's are (PoseBank.FACES), so an act's `face` beat sets either: each its face's shapes weighed (`shapes`, 0 to 1, as data/figures/plain.json names them - a figure lacking one leaves it), how open its lids stand (`lids`, 1 as built, 0 shut) and how far narrowed (`narrow`). A face lasts until another is set; what the voice moves of the mouth is laid over it.",
+	"faces": {
+		"rest": {"label": "At rest", "blurb": "calm, attentive", "shapes": {}, "lids": 1.0, "narrow": 0.0},
+		"pleased": {"label": "Pleased", "blurb": "a small closed smile, the eyes softened", "shapes": {"mouthSmileLeft": 0.45, "mouthSmileRight": 0.45, "cheekSquintLeft": 0.3, "cheekSquintRight": 0.3}, "lids": 0.92, "narrow": 0.25},
+		"grin": {"label": "Grinning", "blurb": "a wide grin, the cheeks up, the eyes narrowed by it", "shapes": {"mouthSmileLeft": 1.0, "mouthSmileRight": 1.0, "mouthStretchLeft": 0.3, "mouthStretchRight": 0.3, "cheekSquintLeft": 0.8, "cheekSquintRight": 0.8, "jawOpen": 0.15}, "lids": 0.85, "narrow": 0.5},
+		"annoyed": {"label": "Annoyed", "blurb": "the brows down and drawn together, the mouth a flat line", "shapes": {"browDownLeft": 0.8, "browDownRight": 0.8, "mouthPressLeft": 0.5, "mouthPressRight": 0.5, "noseSneerLeft": 0.2, "noseSneerRight": 0.2}, "lids": 0.9, "narrow": 0.35},
+		"worried": {"label": "Worried", "blurb": "the brows up in the middle, the mouth tight and turned down a little", "shapes": {"browInnerUp": 0.9, "mouthFrownLeft": 0.35, "mouthFrownRight": 0.35, "mouthPressLeft": 0.3, "mouthPressRight": 0.3}, "lids": 1.0, "narrow": 0.0},
+		"surprised": {"label": "Surprised", "blurb": "the brows high, the eyes wide open, the mouth a little open", "shapes": {"browInnerUp": 1.0, "browOuterUpLeft": 1.0, "browOuterUpRight": 1.0, "jawOpen": 0.35, "mouthFunnel": 0.3}, "lids": 1.0, "narrow": 0.0},
+		"smug": {"label": "Smug", "blurb": "one corner of the mouth up, the lids half down", "shapes": {"mouthSmileLeft": 0.7, "browOuterUpRight": 0.3}, "lids": 0.62, "narrow": 0.3},
+		"unimpressed": {"label": "Unimpressed", "blurb": "the lids lowered flat, the brows level, the mouth flat", "shapes": {"mouthPressLeft": 0.4, "mouthPressRight": 0.4}, "lids": 0.55, "narrow": 0.2},
+		"sad": {"label": "Sad", "blurb": "the brows up in the middle, the lids heavy, the mouth's corners down", "shapes": {"browInnerUp": 0.8, "mouthFrownLeft": 0.7, "mouthFrownRight": 0.7}, "lids": 0.7, "narrow": 0.0},
+		"angry": {"label": "Angry", "blurb": "the brows hard down, the lids narrowed, the lips drawn back off the teeth", "shapes": {"browDownLeft": 1.0, "browDownRight": 1.0, "noseSneerLeft": 0.6, "noseSneerRight": 0.6, "mouthUpperUpLeft": 0.5, "mouthUpperUpRight": 0.5, "mouthStretchLeft": 0.4, "mouthStretchRight": 0.4, "jawOpen": 0.1}, "lids": 0.9, "narrow": 0.7},
+		"fierce": {"label": "Fierce", "blurb": "a shout of effort: brows down, eyes narrowed, the jaw open", "shapes": {"browDownLeft": 0.9, "browDownRight": 0.9, "noseSneerLeft": 0.4, "noseSneerRight": 0.4, "mouthStretchLeft": 0.6, "mouthStretchRight": 0.6, "jawOpen": 0.55}, "lids": 0.95, "narrow": 0.6}
+	}
+}

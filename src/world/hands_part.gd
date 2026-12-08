@@ -1008,8 +1008,7 @@ static func buried(text: String, d: Dictionary) -> PackedStringArray:
 	var acts_at: Array = []
 	acts_at.resize(n)
 	var starts := ActMarks.word_starts(d)
-	for a: Variant in d["acts"]:
-		var act: Dictionary = a
+	for act: Dictionary in d["acts"]:
 		if not bool(act["under"]):
 			continue
 		var i0 := int(act["after"])
@@ -1338,8 +1337,7 @@ const ON_STRAND := 24
 static func points_on(rig: PropRig) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var root := rig.node
-	for s: Variant in (rig.built.get("solids", []) as Array):
-		var solid: Dictionary = s
+	for solid: Dictionary in (rig.built.get("solids", []) as Array):
 		var holder: Node = solid.get("holder")
 		var xf := root.transform * (chain(holder, root) if holder != null else Transform3D.IDENTITY) \
 			* (solid.get("xform", Transform3D.IDENTITY) as Transform3D)

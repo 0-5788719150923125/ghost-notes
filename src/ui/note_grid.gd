@@ -73,8 +73,7 @@ func _process(_delta: float) -> void:
 		return
 	var at := get_global_mouse_position()
 	var view := _scroll.get_global_rect()
-	for t: Variant in _tiles:
-		var tile: NoteTile = t
+	for tile: NoteTile in _tiles:
 		tile.set_hover(tile.visible and view.has_point(at) and tile.get_global_rect().has_point(at))
 
 
@@ -208,8 +207,7 @@ func _watch(notes: Array) -> void:
 func filter() -> void:
 	var terms := Array(search.text.to_lower().split(" ", false))
 	var shown := 0
-	for t: Variant in _tiles:
-		var tile: NoteTile = t
+	for tile: NoteTile in _tiles:
 		var words := String(tile.get_meta("words", ""))
 		tile.visible = terms.all(func(w: String) -> bool: return words.contains(w))
 		shown += 1 if tile.visible else 0

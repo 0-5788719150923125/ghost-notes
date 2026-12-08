@@ -872,8 +872,7 @@ static func sizes_of(shots: Array, turns: Array) -> Array:
 			continue
 		var at := float((d as Dictionary)["at"])
 		var long := INF
-		for tv: Variant in turns:
-			var tn: Dictionary = tv
+		for tn: Dictionary in turns:
 			if String(tn["who"]) == who and float(tn["t1"]) > at:
 				long = float(tn["t1"]) - float(tn["t0"])
 				break

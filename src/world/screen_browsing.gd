@@ -333,8 +333,7 @@ static func jump(moves: Array, t: float, to: float) -> Dictionary:
 ## Where [param moves] (in time order) have the page at [param t].
 static func scroll_at(moves: Array, t: float) -> float:
 	var pos := 0.0
-	for m: Variant in moves:
-		var d: Dictionary = m
+	for d: Dictionary in moves:
 		if float(d["t"]) > t:
 			break
 		var dur := float(d["dur"])
@@ -379,8 +378,7 @@ func state_at(steps: Array, t: float, o: int, scroll: Callable) -> State:
 	st.orient = o
 	st.now = snappedf(t, frame) if frame > 0.0 else t
 	var taps: Array = []
-	for s: Variant in steps:
-		var step: Dictionary = s
+	for step: Dictionary in steps:
 		if t < float(step["t0"]):
 			break
 		_step(st, step, t, taps)
@@ -404,8 +402,7 @@ func _step(st: State, step: Dictionary, t: float, taps: Array) -> void:
 		st.on = maxf(st.on, smoothstep(on.x, on.y, t))
 	if step.has("lock"):
 		st.on = locking(t - float(step["lock"]))
-	for tp: Variant in step.get("taps", []):
-		var tap: Dictionary = tp
+	for tap: Dictionary in step.get("taps", []):
 		var dt := (t - float(tap["t"])) * pace
 		# a field already typed into is not tapped again
 		if String(tap["at"]) == "bar" and st.editing and st.field == "bar":

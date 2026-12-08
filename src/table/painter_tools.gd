@@ -164,8 +164,7 @@ func _find_tools() -> void:
 	_paints = []
 	var safe := Props.sanitize(table, [])
 	var mats: Dictionary = safe.get("materials", {})
-	for t: Variant in safe.get("things", []):
-		var td: Dictionary = t
+	for td: Dictionary in safe.get("things", []):
 		_tools_in(td["parts"], String(td["name"]), mats)
 		# its pots: a thing holding a cream or a powder - the paint named as its material is
 		for pd: Variant in _leaf_parts(td["parts"]):
@@ -178,8 +177,7 @@ func _find_tools() -> void:
 
 
 func _tools_in(parts: Array, thing: String, mats: Dictionary) -> void:
-	for p: Variant in parts:
-		var pd: Dictionary = p
+	for pd: Dictionary in parts:
 		var named := String((pd.get("work", {}) as Dictionary).get("name", ""))
 		if not named.is_empty():
 			var got := Skins._tool_of_parts([pd], mats)
@@ -206,8 +204,7 @@ static func _soft(pd: Dictionary, mats: Dictionary) -> bool:
 
 static func _leaf_parts(parts: Array) -> Array:
 	var out: Array = []
-	for p: Variant in parts:
-		var pd: Dictionary = p
+	for pd: Dictionary in parts:
 		if pd.get("parts") is Array:
 			out.append_array(_leaf_parts(pd["parts"]))
 		else:
@@ -239,8 +236,7 @@ func _beat_of(v: Variant) -> Dictionary:
 
 func _tool_of(v: Variant) -> Dictionary:
 	var s := str(v).strip_edges().to_lower()
-	for t: Variant in _tools:
-		var td: Dictionary = t
+	for td: Dictionary in _tools:
 		if s == String(td["name"]).to_lower() or s == String(td["part"]).to_lower():
 			return td
 	return {}
@@ -248,8 +244,7 @@ func _tool_of(v: Variant) -> Dictionary:
 
 func _paint_of(v: Variant) -> Dictionary:
 	var s := str(v).strip_edges().to_lower()
-	for p: Variant in _paints:
-		var pd: Dictionary = p
+	for pd: Dictionary in _paints:
 		if s == String(pd["name"]).to_lower() or s == String(pd["pot"]).to_lower() or s == "#" \
 			+ (pd["color"] as Color).to_html(false):
 			return pd
@@ -452,25 +447,21 @@ func _said() -> String:
 	for o: Variant in _ops:
 		used += float((o as Dictionary)["took"])
 	var beats := PackedStringArray()
-	for b: Variant in _beats:
-		var bd: Dictionary = b
+	for bd: Dictionary in _beats:
 		beats.append(reply("look_beat", {"key": bd["key"], "name": bd["name"],
 			"work": String(bd["work"]).left(400) if not String(bd["work"]).is_empty() else "-"}))
-		for o: Variant in _ops:
-			var od: Dictionary = o
+		for od: Dictionary in _ops:
 			if String(od["beat"]) != String(bd["key"]):
 				continue
 			beats.append("    " + reply("look_op", {"id": od["id"], "how": od["how"], "paint": od["paint"],
 				"mixed": ", ".join(od.get("mix", [])), "tool": od["tool"], "whole": String(od["where"]) == "all",
 				"strength": "%.2f" % float(od["strength"]), "marks": int(od["marks"]), "took": "%.0f" % float(od["took"])}))
 	var tools := PackedStringArray()
-	for t: Variant in _tools:
-		var td: Dictionary = t
+	for td: Dictionary in _tools:
 		tools.append(reply("look_tool", {"name": td["name"], "swab": String(td.get("tip", "")) == SWAB_TIP, "kind": td["kind"],
 			"mm": "%.0f" % float(td["mm"])}))
 	var paints := PackedStringArray()
-	for p: Variant in _paints:
-		var pd: Dictionary = p
+	for pd: Dictionary in _paints:
 		paints.append(reply("look_paint", {"name": pd["name"], "color": "#" + (pd["color"] as Color).to_html(false),
 			"powder": bool(pd["powder"])}))
 	return reply("looked", {"off": "%.1f" % _pl.off(), "used": "%.0f" % used, "budget": "%.0f" % BUDGET, "beats": beats,
@@ -489,8 +480,7 @@ func laid() -> Dictionary:
 func designs() -> Dictionary:
 	var skin: Dictionary = skins[0]
 	var elements: Array = []
-	for o: Variant in _ops:
-		var od: Dictionary = o
+	for od: Dictionary in _ops:
 		var e := {"id": od["id"], "stage": String((_beat_of(od["beat"]) as Dictionary).get("name", od["beat"])),
 			"paint": od["color"],
 			"opacity": od["strength"], "finish": FINISHES.get(String(od["how"]), "matte"),

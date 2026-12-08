@@ -11,7 +11,8 @@ class_name FigureBuild
 ## (`hand: "fist"`), shown only while its hand takes that shape ([method pose]). A head carries its painted face (`face`, a
 ## picture in the figure's folder) laid on from the front over `face_box` ([x0, y0, x1, y1] centimeters), the sides its own color;
 ## a stand-in's (`turn_lines`) only lines that show which way it turns.
-## A piece's `marks` are patches of another color on it (`at` centimeters at rest, `r` round, `color`), riding it as it moves.
+## A piece's `marks` are patches of another color on it (`at` centimeters at rest, `r` round or `size` an oval, `color`, `ragged`
+## its edge), drawn crisp and riding it as it moves.
 ## A cloth that hangs (`drape`: each limb it lies over and how far out from its bone, centimeters) follows only the joints it
 ## names and is pushed out over those limbs as they move into it (shaders/figure_drape.gdshaderinc): an arm lifts it from
 ## inside, never comes through it.
@@ -23,8 +24,10 @@ const INK := "res://shaders/figure_ink.gdshader"
 ## How many joints a vertex follows at most, and how many limbs a hanging cloth lies over (figure_drape.gdshaderinc's DRAPE_MOST).
 const BONES_PER := 4
 const DRAPE_MOST := 4
+## How near two points of a piece's surface are taken to be one (meters): the sculpt's triangles each carry their own corners.
+const WELD := 0.00001
 ## How many marks a piece carries (figure_cel.gdshader's MARKS_MOST).
-const MARKS_MOST := 4
+const MARKS_MOST := 8
 ## Where a face picture gives way to its head's own color: how far its surface faces forward at rest (the z of its normal).
 const FACE_EDGE := Vector2(0.12, 0.42)
 ## The ink's width in pixels at the stage's height (1080), and how far down a shade is (its color times this).
@@ -34,9 +37,10 @@ const SHADE := Color(0.62, 0.5, 0.48)
 const PLAIN_SHADE := Color(0.8, 0.8, 0.82)
 
 
-## The figure [param spec] built, its pictures read from [param folder]: `{node, skeleton, rest, hands, inks, drapes}` - `hands`
-## each hand's MeshInstance3Ds by shape, `inks` the outline materials, `drapes` each hanging cloth's materials and the limbs it
-## lies over. Its feet stand on the origin, meters.
+## The figure [param spec] built, its pictures read from [param folder]: `{node, skeleton, rest, hands, inks, drapes, wears}` -
+## `hands` each hand's MeshInstance3Ds by shape, `inks` the outline materials, `drapes` each hanging cloth's materials and the
+## limbs it lies over, `wears` what it wears by slot ([FigureWear], what could not be put on in `wear_errors`). Its feet stand on
+## the origin, meters.
 static func build(spec: Dictionary, folder: String) -> Dictionary:
 	var rest := FigureBody.rest_of(spec.get("joints", {}) as Dictionary)
 	var node := Node3D.new()
@@ -48,7 +52,7 @@ static func build(spec: Dictionary, folder: String) -> Dictionary:
 	for j: String in FigureBody.ORDER:
 		if not rest.has(j):
 			continue
-		var up := String(FigureBody.joint(j, "parent", ""))
+		var up := FigureBody.parent_in(j, rest)
 		var i := sk.add_bone(j)
 		var at: Vector3 = rest[j]
 		if not up.is_empty() and sk.find_bone(up) >= 0:
@@ -71,8 +75,9 @@ static func build(spec: Dictionary, folder: String) -> Dictionary:
 		pieces.append(p)
 		if String((p as Dictionary).get("side", "")) == "l":
 			pieces.append(mirrored_piece(p as Dictionary))
+	var face_of: Dictionary = spec.get("face", {}) if spec.get("face") is Dictionary else {}
 	for p: Dictionary in pieces:
-		var mi := _piece(p, rest, sk, folder)
+		var mi := _piece(p, rest, sk, folder, face_of)
 		if mi == null:
 			continue
 		mi.skin = skin
@@ -89,17 +94,90 @@ static func build(spec: Dictionary, folder: String) -> Dictionary:
 			var by: Dictionary = hands[hand]
 			by[String(p["hand"])] = mi
 			mi.visible = String(p["hand"]) == "relaxed"
-	var fig := {"node": node, "skeleton": sk, "rest": rest, "hands": hands, "inks": inks, "drapes": drapes}
+	var face: Dictionary = spec.get("face", {}) if spec.get("face") is Dictionary else {}
+	var shaped: Array = []
+	for mi: Node in sk.get_children():
+		var am := (mi as MeshInstance3D).mesh as ArrayMesh if mi is MeshInstance3D else null
+		if am != null and am.get_blend_shape_count() > 0:
+			shaped.append(mi)
+	if not face.is_empty():
+		for side: String in ["_l", "_r"]:
+			if rest.has("eye" + side):
+				var e := _part("eye" + side, FigureFace.ball(face, rest["eye" + side]), "eye" + side, sk, skin, ink, true)
+				sk.add_child(e)
+				e.skeleton = NodePath("..")
+			if rest.has("lid" + side) and rest.has("eye" + side):
+				var lid := _part("lid" + side, FigureFace.lid(face, rest["eye" + side]), "lid" + side, sk, skin, ink, false)
+				var lm := lid.get_surface_override_material(0) as ShaderMaterial
+				lm.set_shader_parameter("color", Color(String((face.get("lids", {}) as Dictionary).get("color", "#d8b49a"))
+					if face.get("lids") is Dictionary else "#d8b49a"))
+				sk.add_child(lid)
+				lid.skeleton = NodePath("..")
+	var fig := {"node": node, "skeleton": sk, "rest": rest, "hands": hands, "inks": inks, "drapes": drapes,
+		"fingers": sk.find_bone("index_1_l") >= 0, "face": face, "shaped": shaped, "cut": bool(spec.get("cut", true)),
+		"wears": {}}
+	if not bool(spec.get("cut", true)):
+		uncut(fig)
+	if spec.get("wears") is Array and not (spec["wears"] as Array).is_empty():
+		fig["wear_errors"] = FigureWear.put_on(fig, spec, spec["wears"])
+	if spec.get("look") is String and FigureLook.LOOKS.has(String(spec["look"])):
+		FigureLook.apply(fig, String(spec["look"]))
 	pose(fig, {}, {})
 	return fig
 
 
+## Figure [param fig] ([method build]) drawn clean: flat color and its one shade, never gouged or hatched as a woodblock is.
+static func uncut(fig: Dictionary) -> void:
+	for n: Node in (fig["skeleton"] as Node).get_children():
+		var mi := n as MeshInstance3D
+		if mi == null:
+			continue
+		var m := mi.get_surface_override_material(0) as ShaderMaterial
+		if m != null:
+			m.set_shader_parameter("carve", 0.0)
+			m.set_shader_parameter("hatch", 0.0)
+
+
+## Figure [param fig] ([method build]) standing as one moment: each joint turned as [param turns] says (from rest; the jaw and
+## lids as its face's channels [param face] say unless [param turns] names them, [method FigureFace.face_turns]), each hand in its
+## shape in [param hands] ([method pose]), its face's shapes weighed, and its node at [param at] (meters) with its hips [param
+## root] centimeters from their place.
+static func stand(fig: Dictionary, turns: Dictionary, hands: Dictionary, face: Dictionary, root: Vector3,
+	at := Vector3.ZERO) -> void:
+	var got := FigureFace.face_turns(fig.get("face", {}) as Dictionary, face)
+	var all := turns.duplicate()
+	all.merge(got[0] as Dictionary, false)
+	pose(fig, all, hands)
+	shape(fig, got[1])
+	(fig["node"] as Node3D).position = at + root / 100.0
+
+
+## Figure [param fig]'s face set: each shape its pieces have weighed as [param weights] says (`{name: 0..1}`, [method
+## FigureFace.shapes_of]; one it leaves out at 0). A name no piece has is left alone.
+static func shape(fig: Dictionary, weights: Dictionary) -> void:
+	for n: Variant in (fig.get("shaped", []) as Array):
+		var mi := n as MeshInstance3D
+		var am := mi.mesh as ArrayMesh
+		for i in am.get_blend_shape_count():
+			mi.set_blend_shape_value(i, float(weights.get(String(am.get_blend_shape_name(i)), 0.0)))
+
+
 ## Figure [param fig] ([method build]) posed: each joint turned as [param turns] says ([method FigureBody.pose]; one it leaves out
-## as built) and each hand shown in its shape in [param hand_shapes] (`{hand_l: "fist"}`; relaxed where it has no such piece).
+## as built) and each hand in its shape in [param hand_shapes] (`{hand_l: "fist"}`, relaxed where it says none): a hand with
+## fingers curls them ([method FigureBody.hand_turns]; a finger [param turns] names is turned as it says), one without shows its
+## piece for that shape (relaxed where it has no such piece).
 static func pose(fig: Dictionary, turns: Dictionary, hand_shapes: Dictionary) -> void:
 	var sk: Skeleton3D = fig["skeleton"]
+	var all := turns
+	if bool(fig.get("fingers", false)):
+		all = turns.duplicate()
+		for hand: String in ["hand_l", "hand_r"]:
+			var shaped := FigureBody.hand_turns(String(hand_shapes.get(hand, "relaxed")), hand)
+			for j: Variant in shaped:
+				if not all.has(j):
+					all[j] = shaped[j]
 	for i in sk.get_bone_count():
-		sk.set_bone_pose_rotation(i, turns.get(sk.get_bone_name(i), Quaternion.IDENTITY))
+		sk.set_bone_pose_rotation(i, all.get(sk.get_bone_name(i), Quaternion.IDENTITY))
 	for hand: Variant in (fig["hands"] as Dictionary):
 		var by: Dictionary = (fig["hands"] as Dictionary)[hand]
 		var shape := String(hand_shapes.get(hand, "relaxed"))
@@ -117,7 +195,7 @@ static func pose(fig: Dictionary, turns: Dictionary, hand_shapes: Dictionary) ->
 		var b := PackedVector3Array()
 		var r := PackedFloat32Array()
 		for j: Variant in (d["limbs"] as Dictionary):
-			var nxt := String(FigureBody.joint(String(j), "next", ""))
+			var nxt := FigureBody.next_in(String(j), rest)
 			if not (f.has(j) and f.has(nxt)) or a.size() >= DRAPE_MOST:
 				continue
 			a.append((f[j] as Transform3D).origin / 100.0)
@@ -166,6 +244,16 @@ static func mirrored_piece(p: Dictionary) -> Dictionary:
 	for s: Variant in (out.get("strokes", []) as Array):
 		for q: Variant in ((s as Dictionary).get("points", []) as Array):
 			(q as Array)[0] = -float((q as Array)[0])
+	for k: String in ["moves", "binds", "tints", "marks"]:
+		for r: Variant in (out.get(k, []) as Array if out.get(k) is Array else []):
+			if not (r is Dictionary):
+				continue
+			var rd: Dictionary = r
+			for f: String in ["at", "move"]:
+				if rd.get(f) is Array and (rd[f] as Array).size() >= 3:
+					(rd[f] as Array)[0] = -float((rd[f] as Array)[0])
+			if rd.has("joint"):
+				rd["joint"] = FigureBody.mirrored(String(rd["joint"]))
 	return out
 
 
@@ -185,7 +273,7 @@ static func weights(verts: PackedVector3Array, segs: Array, blend: float) -> Arr
 		var least := INF
 		for si in segs.size():
 			var s: Array = segs[si]
-			d[si] = _to_segment(v, s[0], s[1])
+			d[si] = v.distance_to(Geometry3D.get_closest_point_to_segment(v, s[0], s[1]))
 			least = minf(least, d[si])
 		var taken := PackedInt32Array()
 		var total := 0.0
@@ -208,8 +296,9 @@ static func weights(verts: PackedVector3Array, segs: Array, blend: float) -> Arr
 	return [bones, ws]
 
 
-# Piece [param p] built: its sculpt meshed through Props, skinned to its bones, colored. Null where it builds nothing.
-static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: String) -> MeshInstance3D:
+# Piece [param p] built: its sculpt meshed through Props, moved by its `moves`, skinned to its bones (and its `binds`), tinted by
+# its `tints`, colored, and given its face's shapes where it is a head (`fit` "head"). Null where it builds nothing.
+static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: String, face: Dictionary = {}) -> MeshInstance3D:
 	var thing := {"name": String(p.get("name", "piece")), "parts": [{"shape": "sculpt", "material": "m",
 		"mirror": bool(p.get("mirror", false)), "strokes": p.get("strokes", [])}]}
 	var safe := Props.sanitize({"things": [thing], "materials": {"m": {"color": "#808080"}}}, [])
@@ -219,6 +308,7 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 	var root: Node = b["node"]
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
+	var index := PackedInt32Array()
 	for m: Variant in (b["meshes"] as Array):
 		var mi := m as MeshInstance3D
 		var t := mi.transform
@@ -231,39 +321,58 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 			var idx: Variant = arr[Mesh.ARRAY_INDEX]
+			var from := verts.size()
+			for i in vs.size():
+				verts.append(t * vs[i])
+				normals.append((t.basis * ns[i]).normalized())
 			if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
 				for i: int in idx:
-					verts.append(t * vs[i])
-					normals.append((t.basis * ns[i]).normalized())
+					index.append(from + i)
 			else:
 				for i in vs.size():
-					verts.append(t * vs[i])
-					normals.append((t.basis * ns[i]).normalized())
+					index.append(from + i)
 	root.free()
 	if verts.is_empty():
 		return null
+	var welded := welded(verts, normals, index, float(p.get("detail", 0.0)) / 100.0)
+	verts = welded[0]
+	normals = welded[1]
+	index = welded[2]
 	var cm := PackedVector3Array()
 	cm.resize(verts.size())
 	for i in verts.size():
 		cm[i] = verts[i] * 100.0
+	var both := bool(p.get("mirror", false))
+	if p.get("moves") is Array and not (p["moves"] as Array).is_empty():
+		var moved := FigureFace.shaped(cm, FigureFace.moves_of(p["moves"], both))
+		normals = _renormal(normals, index, cm, moved)
+		cm = moved
+		for i in verts.size():
+			verts[i] = cm[i] / 100.0
 	var segs: Array = []
 	for bone: Variant in (p.get("bones", []) as Array):
 		var j := String(bone)
 		var bi := sk.find_bone(j)
 		if bi < 0 or not rest.has(j):
 			continue
-		var nxt := String(FigureBody.joint(j, "next", ""))
+		var nxt := FigureBody.next_in(j, rest)
 		var to: Vector3 = rest.get(nxt, rest.get(j + "_tip", rest[j]))
 		segs.append([rest[j], to, bi])
 	if segs.is_empty():
 		return null
 	var w := weights(cm, segs, float(p.get("blend", 3.0)))
+	if p.get("binds") is Array:
+		FigureFace.binds(cm, w[0], w[1], _both_sides(p["binds"], both), func(j: String) -> int: return sk.find_bone(j))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_BONES] = w[0]
 	arrays[Mesh.ARRAY_WEIGHTS] = w[1]
+	arrays[Mesh.ARRAY_INDEX] = index
+	var tinted: bool = p.get("tints") is Array and not (p["tints"] as Array).is_empty()
+	if tinted:
+		arrays[Mesh.ARRAY_COLOR] = FigureFace.tinted(cm, _both_sides(p["tints"], both))
 	var at_rest := PackedFloat32Array()
 	at_rest.resize(verts.size() * 3)
 	for i in verts.size():
@@ -275,24 +384,33 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 	mat.shader = load(CEL)
 	mat.set_shader_parameter("color", Color(String(p.get("color", "#808080"))))
 	mat.set_shader_parameter("shade", SHADE)
+	mat.set_shader_parameter("tinted", tinted)
 	var marks: Array = p.get("marks", []) if p.get("marks") is Array else []
 	if not marks.is_empty():
 		var at := PackedVector3Array()
-		var r := PackedFloat32Array()
+		var size := PackedVector3Array()
+		var ragged := PackedFloat32Array()
 		var colors := PackedColorArray()
 		for m: Variant in marks.slice(0, MARKS_MOST):
 			if m is Dictionary and (m as Dictionary).get("at") is Array:
-				var a: Array = (m as Dictionary)["at"]
+				var d: Dictionary = m
+				var a: Array = d["at"]
 				at.append(Vector3(float(a[0]), float(a[1]), float(a[2])) / 100.0)
-				r.append(float((m as Dictionary).get("r", 3.0)) / 100.0)
-				colors.append(Color(String((m as Dictionary).get("color", "#808080"))))
+				var r := float(d.get("r", 3.0))
+				var s: Variant = d.get("size")
+				size.append((Vector3(float(s[0]), float(s[1]), float(s[2])) if s is Array and (s as Array).size() == 3
+					else Vector3(r, r, r)).max(Vector3.ONE * 0.05) / 100.0)
+				ragged.append(clampf(float(d.get("ragged", 1.0)), 0.0, 1.0))
+				colors.append(Color(String(d.get("color", "#808080"))))
 		var n := at.size()
 		at.resize(MARKS_MOST)
-		r.resize(MARKS_MOST)
+		size.resize(MARKS_MOST)
+		ragged.resize(MARKS_MOST)
 		colors.resize(MARKS_MOST)
 		mat.set_shader_parameter("marks_n", n)
 		mat.set_shader_parameter("mark_at", at)
-		mat.set_shader_parameter("mark_r", r)
+		mat.set_shader_parameter("mark_size", size)
+		mat.set_shader_parameter("mark_ragged", ragged)
 		mat.set_shader_parameter("mark_color", colors)
 	var shown := false
 	if p.get("face") is String and p.get("face_box") is Array:
@@ -318,7 +436,24 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 		arrays[Mesh.ARRAY_TEX_UV] = uv
 		arrays[Mesh.ARRAY_TEX_UV2] = uv2
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+	# (each shape is written whole, its points where they go: the mesh mixes them over its own by their weights)
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	var shapes: Array = []
+	if String(p.get("fit", "")) == "head" and not face.is_empty():
+		var by := FigureFace.shapes_of(face)
+		for k: Variant in by:
+			var moved := FigureFace.shaped(cm, by[k])
+			var sv := PackedVector3Array()
+			sv.resize(moved.size())
+			for i in moved.size():
+				sv[i] = moved[i] / 100.0
+			var sa := []
+			sa.resize(Mesh.ARRAY_MAX)
+			sa[Mesh.ARRAY_VERTEX] = sv
+			sa[Mesh.ARRAY_NORMAL] = _renormal(normals, index, cm, moved)
+			mesh.add_blend_shape(String(k))
+			shapes.append(sa)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, {},
 		Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	var mi := MeshInstance3D.new()
 	mi.name = String(p.get("name", "piece"))
@@ -328,9 +463,148 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 	return mi
 
 
-static func _to_segment(v: Vector3, a: Vector3, b: Vector3) -> float:
-	var ab := b - a
-	var l := ab.length_squared()
-	if l < 0.0001:
-		return v.distance_to(a)
-	return v.distance_to(a + ab * clampf((v - a).dot(ab) / l, 0.0, 1.0))
+## A surface of triangles [param index] over [param verts] (meters) with each point made once: points at one place joined, or,
+## where [param cell] (meters) is over zero, every point within one cell of a grid that size joined at their middle, so a piece
+## seen small is drawn with fewer (a triangle left with two corners in one place dropped). Points of two [param colors] (one a
+## point, where given) stay two, so where one color meets another stays sharp. `[verts, normals, index, colors]`.
+static func welded(verts: PackedVector3Array, normals: PackedVector3Array, index: PackedInt32Array, cell := 0.0,
+		colors := PackedColorArray()) -> Array:
+	var step := cell if cell > 0.0 else WELD
+	var colored := colors.size() == verts.size()
+	var at := {}
+	var out_v := PackedVector3Array()
+	var out_n := PackedVector3Array()
+	var out_c := PackedColorArray()
+	var count := PackedInt32Array()
+	var remap := PackedInt32Array()
+	remap.resize(verts.size())
+	for i in verts.size():
+		var p := Vector3i((verts[i] / step).round())
+		var key := Vector4i(p.x, p.y, p.z, (colors[i].to_rgba32() >> 8) if colored else 0)
+		var k: Variant = at.get(key)
+		if k == null:
+			at[key] = out_v.size()
+			remap[i] = out_v.size()
+			out_v.append(verts[i])
+			out_n.append(normals[i])
+			if colored:
+				out_c.append(colors[i])
+			count.append(1)
+		else:
+			var j: int = k
+			remap[i] = j
+			if cell > 0.0:
+				out_v[j] += verts[i]
+			out_n[j] += normals[i]
+			count[j] += 1
+	for j in out_v.size():
+		if cell > 0.0:
+			out_v[j] /= float(count[j])
+		out_n[j] = out_n[j].normalized() if out_n[j].length_squared() > 0.0 else Vector3.UP
+	var out_i := PackedInt32Array()
+	for k in range(0, index.size() - 2, 3):
+		var a := remap[index[k]]
+		var b := remap[index[k + 1]]
+		var c := remap[index[k + 2]]
+		if a != b and b != c and a != c:
+			out_i.append_array(PackedInt32Array([a, b, c]))
+	return [out_v, out_n, out_i, out_c]
+
+
+# [param normals] as built for [param before], turned as the surface moved to [param after] (both centimeters, [param index] its
+# triangles): each vertex's normal moved by how its triangles' own normals moved, so a surface left alone keeps its own.
+static func _renormal(normals: PackedVector3Array, index: PackedInt32Array, before: PackedVector3Array,
+		after: PackedVector3Array) -> PackedVector3Array:
+	var a := _face_normals(index, before)
+	var b := _face_normals(index, after)
+	var out := PackedVector3Array()
+	out.resize(normals.size())
+	for i in normals.size():
+		var d := b[i] - a[i]
+		out[i] = (normals[i] + d).normalized() if d.length_squared() > 0.000001 else normals[i]
+	return out
+
+
+# Each vertex's normal as the triangles round it face ([param index] over [param verts]), weighed by their size.
+static func _face_normals(index: PackedInt32Array, verts: PackedVector3Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	out.resize(verts.size())
+	for k in range(0, index.size() - 2, 3):
+		var a := verts[index[k]]
+		var n := (verts[index[k + 2]] - a).cross(verts[index[k + 1]] - a)
+		out[index[k]] += n
+		out[index[k + 1]] += n
+		out[index[k + 2]] += n
+	for i in out.size():
+		out[i] = out[i].normalized() if out[i].length_squared() > 0.0 else Vector3.UP
+	return out
+
+
+# Rows placed on a piece (`binds`, `tints`: each `{at, ...}`, a bind naming its `joint`), each written again across x on its
+# other side where [param both] says (a piece that is its own mirror), its joint the other side's.
+static func _both_sides(rows: Array, both: bool) -> Array:
+	if not both:
+		return rows
+	var out: Array = []
+	for r: Variant in rows:
+		if not (r is Dictionary) or not ((r as Dictionary).get("at") is Array):
+			continue
+		out.append(r)
+		var a: Array = (r as Dictionary)["at"]
+		if absf(float(a[0])) < 0.01:
+			continue
+		var m := (r as Dictionary).duplicate(true)
+		m["at"] = [-float(a[0]), float(a[1]), float(a[2])]
+		if m.has("joint"):
+			m["joint"] = FigureBody.mirrored(String(m["joint"]))
+		out.append(m)
+	return out
+
+
+# A part of the face made by [FigureFace] (`{verts, normals, index, colors?}`, meters) as a piece of the figure: skinned wholly to
+# joint [param joint], drawn as its pieces are, its own colors on it where it has them, and inked unless it is an eye's ball
+# (whose outline would ring it inside its lids).
+static func _part(name: String, made: Dictionary, joint: String, sk: Skeleton3D, skin: Skin, ink: ShaderMaterial,
+		tinted_by_color: bool) -> MeshInstance3D:
+	var verts: PackedVector3Array = made["verts"]
+	var bones := PackedInt32Array()
+	var ws := PackedFloat32Array()
+	bones.resize(verts.size() * BONES_PER)
+	ws.resize(verts.size() * BONES_PER)
+	var bi := sk.find_bone(joint)
+	for i in verts.size():
+		bones[i * BONES_PER] = bi
+		ws[i * BONES_PER] = 1.0
+	var at_rest := PackedFloat32Array()
+	at_rest.resize(verts.size() * 3)
+	for i in verts.size():
+		at_rest[i * 3] = verts[i].x
+		at_rest[i * 3 + 1] = verts[i].y
+		at_rest[i * 3 + 2] = verts[i].z
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = made["normals"]
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = ws
+	arrays[Mesh.ARRAY_INDEX] = made["index"]
+	arrays[Mesh.ARRAY_CUSTOM0] = at_rest
+	if made.has("colors"):
+		arrays[Mesh.ARRAY_COLOR] = made["colors"]
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+		Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	var mat := ShaderMaterial.new()
+	mat.shader = load(CEL)
+	mat.set_shader_parameter("color", Color.WHITE)
+	mat.set_shader_parameter("shade", SHADE)
+	mat.set_shader_parameter("tinted", tinted_by_color and made.has("colors"))
+	if not tinted_by_color:
+		mat.next_pass = ink
+	var mi := MeshInstance3D.new()
+	mi.name = name
+	mi.mesh = mesh
+	mi.skin = skin
+	mi.set_surface_override_material(0, mat)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi

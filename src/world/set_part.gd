@@ -337,8 +337,7 @@ func _preview(makes: Dictionary, places: Dictionary, inputs := {}) -> void:
 	if stood.is_empty() or not stood.has("rest") or _asked.size() != 3 or str(_asked[0]) != str(makes) \
 			or str(_asked[2]) != str(inputs):
 		return
-	for e: Variant in stood["rest"]:
-		var d: Dictionary = e
+	for d: Dictionary in stood["rest"]:
 		var node: Node3D = d["node"]
 		if not is_instance_valid(node):
 			continue
@@ -433,8 +432,7 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 	var anchors: Dictionary = out["anchors"]
 	var roles: Dictionary = out["roles"]
 	var grounds: Dictionary = out["grounds"]
-	for t: Variant in _each_of(spec.get("things", []), makes):
-		var th: Dictionary = t
+	for th: Dictionary in _each_of(spec.get("things", []), makes):
 		var key := String(th.get("key", th.get("role", "")))
 		var role := String(th.get("role", key))
 		var b := PropMakes.made(role, makes.get(key, {}) if makes.get(key) is Dictionary else {},
@@ -479,8 +477,7 @@ const MANY_APART := 0.45
 ## order ([method keys_of]), its key that one, its salt that key's, and where it stands [constant MANY_APART] beside the others.
 static func _each_of(things: Array, makes: Dictionary) -> Array:
 	var out: Array = []
-	for t: Variant in things:
-		var th: Dictionary = t
+	for th: Dictionary in things:
 		if not bool(th.get("many", false)):
 			out.append(th)
 			continue
@@ -534,8 +531,7 @@ static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places
 	var anchors := {}
 	var roles := {}
 	var rest: Array = []
-	for t: Variant in got.get("things", []):
-		var th: Dictionary = t
+	for th: Dictionary in got.get("things", []):
 		var name := String(th["key"])
 		var r: PropRig = th["rig"] if th.get("rig") is PropRig else PropRig.new(th["made"])
 		rigs[name] = r
@@ -696,8 +692,7 @@ static func free_key(key: String, role: String, makes: Dictionary) -> String:
 ## plan's `adds`): each thing on it only once someone describes it, `{thing, label, blurb, many}` - [] where there is none.
 static func adds_of(key: String) -> Array:
 	var out: Array = []
-	for t: Variant in Format.part_settings(key, "set").get("things", []):
-		var th: Dictionary = t
+	for th: Dictionary in Format.part_settings(key, "set").get("things", []):
 		var r := String(th.get("role", th.get("key", "")))
 		if bool(th.get("asked", false)) and PropMakes.ROLES.has(r) and not out.any(func(o: Dictionary) -> bool:
 				return String(o["thing"]) == r):

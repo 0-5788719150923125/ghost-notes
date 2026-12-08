@@ -42,8 +42,7 @@ static func seeing(root: String) -> LibraryProps:
 
 func offers() -> Array:
 	var out: Array = []
-	for e: Variant in entries():
-		var ed: Dictionary = e
+	for ed: Dictionary in entries():
 		if bool(ed["draft"]):
 			continue
 		var h := String(ed["hash"])

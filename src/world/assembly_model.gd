@@ -175,15 +175,13 @@ static func make(raw: Variant) -> Dictionary:
 		if not thicker and not bridged:
 			break
 	var top := 0
-	for p: Variant in parts:
-		var q: Dictionary = p
+	for q: Dictionary in parts:
 		top = maxi(top, int(q["l"]) + int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"]))
 		var sec: Dictionary = sections[int(q["section"])]
 		sec["parts"] = int(sec["parts"]) + 1
 	out["parts"] = parts
 	out["top"] = top
-	for f: Variant in floating:
-		var q: Dictionary = f
+	for q: Dictionary in floating:
 		(out["floating"] as Array).append(Rules.say(Assembly.WORDS + "model_floating", {"part": Assembly.part_key(q),
 			"x": int(q["x"]), "z": int(q["z"]), "level": int(q["l"]),
 			"section": String((sections[int(q["section"])] as Dictionary)["name"])}))
@@ -214,8 +212,7 @@ static func plan_text(m: Dictionary) -> String:
 	var dp := int((m["size"] as Array)[1])
 	var letter := {}
 	var high := {}
-	for p: Variant in m["parts"]:
-		var q: Dictionary = p
+	for q: Dictionary in m["parts"]:
 		var top := int(q["l"]) + int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"])
 		for c: Variant in Assembly.cells_of(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]),
 			int(q["l"])):
@@ -856,8 +853,7 @@ static func _strip(g: Grid, kept: PackedByteArray, used: PackedByteArray, x: int
 static func _sizes_largest_first() -> Array:
 	var out: Array = []
 	for family: Variant in [["plate", 1], ["brick", 3]]:
-		for s: Variant in (Assembly.KINDS[String(family[0])] as Dictionary)["sizes"]:
-			var a: Array = s
+		for a: Array in (Assembly.KINDS[String(family[0])] as Dictionary)["sizes"]:
 			var w := int(a[0])
 			var d := int(a[1])
 			out.append([String(family[0]), w, d, int(family[1]), [w, d, 0], w * d <= 2])
@@ -1040,8 +1036,7 @@ static func _solid_foot_at(q: Dictionary, x: int, z: int) -> bool:
 ## What lies over or under what hangs is to run across it: its cells marked for [method _lay]. Whether any were new.
 static func _bridged(g: Grid, floating: Array, bridge: Dictionary) -> bool:
 	var any := false
-	for f: Variant in floating:
-		var q: Dictionary = f
+	for q: Dictionary in floating:
 		var size := Assembly.turned_size(int(q["w"]), int(q["d"]), int(q["turn"]))
 		var above := int(q["l"]) + int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"])
 		for z in range(int(q["z"]), int(q["z"]) + size.y):
@@ -1058,8 +1053,7 @@ static func _bridged(g: Grid, floating: Array, bridge: Dictionary) -> bool:
 ## under it come back down to what is under them. Whether any did: what hangs over cells nobody wrote is for its designer to say.
 static func _pillars(g: Grid, floating: Array, extra: Dictionary, reach: int) -> bool:
 	var any := false
-	for f: Variant in floating:
-		var q: Dictionary = f
+	for q: Dictionary in floating:
 		var size := Assembly.turned_size(int(q["w"]), int(q["d"]), int(q["turn"]))
 		var h := int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"])
 		var l0 := int(q["l"])

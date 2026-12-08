@@ -274,8 +274,7 @@ func put_step(n: int, back: bool) -> String:
 	var changes: Array = (_steps[at]["changes"] as Array).duplicate(true)
 	if back:
 		changes.reverse()
-	for c: Variant in changes:
-		var d: Dictionary = c
+	for d: Dictionary in changes:
 		var why := _put(String(d["thing"]), String(d["facet"]), String(d["property"]), d["before"] if back else d["after"], false)
 		if not why.is_empty():
 			return why

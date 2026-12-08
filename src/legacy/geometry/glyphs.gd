@@ -365,8 +365,7 @@ func _adjacency(n: int, edges: Array) -> Array:
 	adj.resize(n)
 	for i in n:
 		adj[i] = PackedInt32Array()
-	for e: Variant in edges:
-		var v: Vector2i = e
+	for v: Vector2i in edges:
 		var a: PackedInt32Array = adj[v.x]
 		a.append(v.y)
 		adj[v.x] = a
@@ -411,8 +410,7 @@ func _free(adj: Array, node: int, used: Dictionary) -> PackedInt32Array:
 
 func _signature(strokes: Array) -> String:
 	var keys := PackedInt32Array()
-	for s: Variant in strokes:
-		var v: Vector2i = s
+	for v: Vector2i in strokes:
 		keys.append(mini(v.x, v.y) * 64 + maxi(v.x, v.y))
 	keys.sort()
 	var out := ""
@@ -432,14 +430,12 @@ func _forge(nodes: PackedVector2Array, strokes: Array, rng: RandomNumberGenerato
 	var g := Glyph.new()
 	var wr := fill / maxf(0.2, aspect)
 	var deg := {}
-	for s: Variant in strokes:
-		var v: Vector2i = s
+	for v: Vector2i in strokes:
 		deg[v.x] = int(deg.get(v.x, 0)) + 1
 		deg[v.y] = int(deg.get(v.y, 0)) + 1
 	var side := 1.0 if rng.randf() < 0.5 else -1.0
 	var lines: Array = []
-	for s: Variant in strokes:
-		var v: Vector2i = s
+	for v: Vector2i in strokes:
 		var a := _em(nodes[v.x])
 		var b := _em(nodes[v.y])
 		var pl := _polyline(a, b, rng.randf_range(-curve_max, curve_max))
@@ -534,8 +530,7 @@ func _bake(g: Glyph, lines: Array) -> void:
 	var u0 := uv_lo()
 	var u1 := uv_hi()
 	var acc := 0.0
-	for pl: Variant in lines:
-		var p: PackedVector2Array = pl
+	for p: PackedVector2Array in lines:
 		for i in range(p.size() - 1):
 			var a: Vector2 = p[i]
 			var b: Vector2 = p[i + 1]

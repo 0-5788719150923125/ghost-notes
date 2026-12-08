@@ -76,8 +76,7 @@ static func cover_of(layers: Array) -> float:
 ## Is spoken word [param si] read under a picture ([param spans]' images: `{kind, from, to}`, its words from `from` to before
 ## `to`)?
 static func over(si: int, spans: Array) -> bool:
-	for s: Variant in spans:
-		var sp: Dictionary = s
+	for sp: Dictionary in spans:
 		if String(sp["kind"]) == "image" and si >= int(sp["from"]) and si < int(sp["to"]):
 			return true
 	return false
@@ -92,8 +91,7 @@ static func moves_of(spans: Array, seed: int) -> Array:
 	var last := ""
 	var angle := INF
 	var n := 0
-	for s: Variant in spans:
-		var sp: Dictionary = s
+	for sp: Dictionary in spans:
 		if String(sp["kind"]) != "image":
 			out.append({})
 			continue

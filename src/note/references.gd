@@ -173,8 +173,7 @@ static func key_of(id: String, view: String) -> String:
 static func named_in(block: Variant, e: Dictionary) -> Array:
 	var out: Array = []
 	var words := _plain(" %s %s " % [String(e.get("title", "")), String(e.get("text", ""))])
-	for o: Variant in entries(block):
-		var other: Dictionary = o
+	for other: Dictionary in entries(block):
 		if String(other["id"]) == String(e.get("id", "")) \
 				or not bool((KINDS[String(other["kind"])] as Dictionary).get("names", false)):
 			continue
@@ -189,8 +188,7 @@ static func named_in(block: Variant, e: Dictionary) -> Array:
 ## The character of [param block] named [param name]: by its title or a name it is [method called_of], any case; {} for none.
 static func character_named(block: Variant, name: String) -> Dictionary:
 	var want := _plain(name).strip_edges()
-	for o: Variant in entries(block):
-		var e: Dictionary = o
+	for e: Dictionary in entries(block):
 		if String(e["kind"]) != "character" or want.is_empty():
 			continue
 		for n: String in [String(e.get("title", ""))] + Array(called_of(e)):
@@ -268,8 +266,7 @@ static func title_of(e: Dictionary) -> String:
 static func text_of(block: Variant, picture_of := Callable()) -> String:
 	var lines := PackedStringArray()
 	var beat := 0
-	for e: Variant in entries(block):
-		var d: Dictionary = e
+	for d: Dictionary in entries(block):
 		var kind := String(d["kind"])
 		var head := "%s: %s" % [String((KINDS[kind] as Dictionary)["label"]), String(d.get("title", ""))]
 		if kind == "beat":

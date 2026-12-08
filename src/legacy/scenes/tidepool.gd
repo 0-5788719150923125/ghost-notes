@@ -347,8 +347,7 @@ func update(f: AudioFeatures, delta: float) -> void:
 	var thr := lerpf(_glare_hi, _glare_lo, _glare_e)
 
 	var rings: Array = []
-	for entry: Variant in _rings:
-		var r: Dictionary = entry
+	for r: Dictionary in _rings:
 		rings.append({"x": r["x"], "y": r["y"], "r": r["r"], "w": r["w"],
 			"a": r["a"], "k": r["k"], "phi": r["phi"], "ph": r["ph"], "q": r["q"],
 			# `warp` multiplies the local swell height, so it follows the water actually running.
@@ -410,8 +409,7 @@ func _advance(dt: float, f: AudioFeatures) -> void:
 		_spawn_drip()
 
 	var live: Array = []
-	for entry: Variant in _rings:
-		var r: Dictionary = entry
+	for r: Dictionary in _rings:
 		var age: float = float(r["age"]) + dt
 		var rad: float = float(r["r"]) + float(r["speed"]) * dt
 		if age >= float(r["life"]) or rad > _span * 1.2:

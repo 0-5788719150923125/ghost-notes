@@ -377,8 +377,7 @@ func bone(name: String) -> Dictionary:
 ## The names of its bones of role [param role] (an arm's, a leg's...), on side [param side] where it is given.
 func bones_of(role: String, side := "") -> PackedStringArray:
 	var out := PackedStringArray()
-	for b: Variant in data.get("bones", []):
-		var d: Dictionary = b
+	for d: Dictionary in data.get("bones", []):
 		if String(d.get("role", "")) == role and (side.is_empty() or String(d.get("side", "")) == side):
 			out.append(String(d["name"]))
 	return out

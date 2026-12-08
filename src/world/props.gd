@@ -2178,8 +2178,7 @@ static func _blocks(leaves: Array, floor_y: float) -> Array:
 
 ## Whether a disc of [param r] at [param p] meets any of [param blocks] ([method _blocks]).
 static func _blocked(p: Vector2, r: float, blocks: Array) -> bool:
-	for hull: Variant in blocks:
-		var poly: PackedVector2Array = hull
+	for poly: PackedVector2Array in blocks:
 		if Geo.has_point(poly, p):
 			return true
 		for i in poly.size():
@@ -2534,8 +2533,7 @@ static func _heaped(a: float, b: float, radius: float, mids: PackedVector3Array,
 		if _free(Vector3(q.x, b, q.y), a, b, mids, wide_of, high_of):
 			return Vector3(q.x, b, q.y)
 	var rests: Array = []
-	for p: Variant in _pockets(a, b, mids, wide_of, high_of, rng):
-		var rest: Vector3 = p
+	for rest: Vector3 in _pockets(a, b, mids, wide_of, high_of, rng):
 		# below the rim, inside the wall; above it, it may lean out over the rim
 		if rest.y - b >= rim or Vector2(rest.x, rest.z).length() <= inside:
 			rests.append(rest)
@@ -2614,8 +2612,7 @@ static func _walls(leaves: Array, skip: int, at: Vector3) -> Dictionary:
 			continue
 		for e: Variant in leaf["geos"]:
 			var g: Tris = (e as Dictionary)["geo"]
-			for x: Variant in leaf["xforms"]:
-				var xf: Transform3D = x
+			for xf: Transform3D in leaf["xforms"]:
 				for t in range(0, g.v.size() - 2, 3):
 					var p0 := xf * g.v[t]
 					var p1 := xf * g.v[t + 1]
@@ -3246,8 +3243,7 @@ static func lathe_profile(p: PropPart) -> Array:
 ## each a narrow ridge from the top down to its own length, ending in a bead.
 static func _drip(drops: Array, th: float, yf: float) -> float:
 	var out := 0.0
-	for d: Variant in drops:
-		var dd: Array = d
+	for dd: Array in drops:
 		var end := 1.0 - float(dd[2])
 		if yf < end - 0.04:
 			continue

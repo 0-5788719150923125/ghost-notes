@@ -346,8 +346,7 @@ func _find_pointed(tr: ActTrack) -> String:
 		return Rules.say(WORDS + "fault_point_unwritten", {"on": on})
 	var at := String(tr.at).strip_edges()
 	var names := PackedStringArray()
-	for it: Variant in (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"]:
-		var d: Dictionary = it
+	for d: Dictionary in (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"]:
 		for nm: Variant in (d["anchors"] as Dictionary):
 			names.append(String(nm))
 			if String(nm).to_lower() == at.to_lower():

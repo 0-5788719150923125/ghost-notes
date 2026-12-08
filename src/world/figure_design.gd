@@ -1,0 +1,142 @@
+extends DesignChat
+class_name FigureDesign
+
+## FigureDesign - one 3D figure being refined with its designer (next/figures_3d.md): its spec as JSON text, the draft the
+## designer changes through its tools ([FigureTools]: it builds and photographs what it wrote, beside the character's sheets), in
+## a conversation kept in the figure's folder ([DesignChat], rules/cartoon/figure_designer.yaml). A turn that leaves a spec that
+## reads and passes [method FigureLibrary.checked] is a new version of the figure, used from then on ([method
+## FigureLibrary.keep]), and the figure's view shows it ([signal DesignChat.changed]).
+##
+## Refined in a Refine… docked into the figure's view ([TextRefine], [method toggle]); a figure not kept yet is kept as it stands
+## first, its versions' home. One design a figure, held while the process runs ([method of]).
+
+var name := ""
+## The character's words and sheets (picture paths), for what the designer is told and shown.
+var words := ""
+var reference: Array = []
+var window: TextRefine = null
+## A render landed: the turnaround's path, for the view to show beside the figure.
+var last_render := ""
+
+static var _open := {}            # name -> FigureDesign
+
+
+## The design of the figure named [param figure], made the first time it is asked for.
+static func of(figure: String) -> FigureDesign:
+	var d: FigureDesign = _open.get(figure)
+	if d == null:
+		d = FigureDesign.new(figure)
+		_open[figure] = d
+	return d
+
+
+## Whether the Refine… of the figure named [param figure] stands open: only looked at, nothing made.
+## The design of the figure named [param figure] while the process holds one ([method of] made it), else null.
+static func held(figure: String) -> FigureDesign:
+	return _open.get(figure)
+
+
+static func open_now(figure: String) -> bool:
+	var d: FigureDesign = _open.get(figure)
+	return d != null and d.is_open()
+
+
+## The design of [param figure] let go, where it was renamed or removed: its window closed.
+static func forget(figure: String) -> void:
+	var d: FigureDesign = _open.get(figure)
+	if d == null:
+		return
+	if d.window != null and is_instance_valid(d.window):
+		d.window.queue_free()
+	d.let_go()
+	_open.erase(figure)
+
+
+func _init(figure: String) -> void:
+	name = figure
+	draft = JSON.stringify(FigureLibrary.spec_of(name), "\t")
+	_bind(FigureLibrary.folder_of(name), "cartoon/figure_designer", func(t: TextTools) -> Object:
+		var tools := FigureTools.new()
+		tools.text = t
+		tools.folder = FigureLibrary.folder_of(name)
+		tools.reference = reference
+		tools.rendered = func(path: String) -> void: last_render = path
+		return tools)
+
+
+## What the designer is told it works on: the system prompt's names (rules/cartoon/figure_designer.yaml).
+func about() -> Dictionary:
+	var build := FigureFit.said(CarriedKit.build_for(words) as Dictionary) if CarriedKit.build_for(words) is Dictionary else ""
+	var joints := PackedStringArray()
+	for j: String in FigureBody.ORDER:
+		joints.append("- %s: %s" % [j, String(FigureBody.joint(j, "blurb", FigureBody.joint(j, "label", j)))])
+	var slots := PackedStringArray()
+	for k: Variant in FigureWear.SLOTS:
+		var row: Dictionary = FigureWear.SLOTS[k]
+		slots.append("- %s (%s, on %s): %s" % [k, String(row.get("fit", "rigid")), String(row.get("on", "")),
+			String(row.get("blurb", ""))])
+	var looks := PackedStringArray()
+	for k: Variant in FigureLook.LOOKS:
+		looks.append("%s (%s)" % [k, String((FigureLook.LOOKS[k] as Dictionary).get("blurb", ""))])
+	var props := ThingLibrary.names()
+	return {"name": name, "words": words, "has_words": not words.strip_edges().is_empty(), "build": build,
+		"has_build": not build.is_empty(), "joints": "\n".join(joints),
+			"poses": ", ".join(PackedStringArray(FigureBody.POSES.keys())),
+		"faces": ", ".join(PackedStringArray(FigureTake.FACES.keys())),
+			"hands": ", ".join(PackedStringArray(FigureBody.HANDS.keys())),
+		"slots": "\n".join(slots), "looks": "; ".join(looks), "sculpt": String(Props.SHAPES.get("sculpt", "")),
+		"props": ", ".join(PackedStringArray(props)), "has_props": not props.is_empty(), "reference": not reference.is_empty(),
+		"tall": str(roundi(FigureBody.tall_of(FigureBody.rest_of(FigureLibrary.plain()["joints"] as Dictionary))))}
+
+
+## Its Refine… as a toggle, docked where [param from] is (the figure's view), [param button] shown pressed while it is open.
+## Whether it is open now.
+func toggle(from: Node = null, button: BaseButton = null) -> bool:
+	if not _made():
+		return false
+	if not busy():
+		var now := JSON.stringify(FigureLibrary.spec_of(name), "\t")
+		if not now.is_empty() and now != "{}":
+			draft = now
+	return window.toggle(from, button)
+
+
+## Whether its Refine… stands open.
+func is_open() -> bool:
+	return window != null and is_instance_valid(window) and RefineDock.is_open(window)
+
+
+func _made() -> bool:
+	if window == null or not is_instance_valid(window):
+		window = TextRefine.new(chat, "the figure \"%s\"" % name)
+		var tree := Engine.get_main_loop() as SceneTree
+		if tree == null or tree.root == null:
+			return false
+		tree.root.add_child(window)
+	return true
+
+
+## The turn that ended landed: its draft kept as a version where it changed and reads.
+func _land() -> void:
+	var last := last_turn()
+	error = String(last.get("error", ""))
+	keep_draft(String(last.get("you", "")), DesignChat.by_of(last))
+
+
+## The draft as a new version of the figure, where it changed, reads and passes [method FigureLibrary.checked]: "" kept or
+## nothing to keep, else why not ([member error] says it too).
+func keep_draft(asked := "", by := "designer") -> String:
+	var j := JSON.new()
+	if draft.strip_edges().is_empty() or j.parse(draft) != OK or not (j.data is Dictionary):
+		error = "the spec the designer left does not read"
+		return error
+	var spec := FigureLibrary.clean(j.data as Dictionary)
+	if spec.is_empty():
+		error = "the spec the designer left has no joints or no pieces"
+		return error
+	if KeptVersions.hash_of(spec) == KeptVersions.hash_of(FigureLibrary.spec_of(name)):
+		return ""
+	var why := FigureLibrary.keep(name, spec, asked if not asked.is_empty() else "refined", by)
+	if not why.is_empty():
+		error = why
+	return why

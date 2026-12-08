@@ -44,7 +44,7 @@ OpenAI through the Codex CLI.
 
 Ghost's tools (`AgentTools`) are its server `ghost`, named in `-c mcp_servers.ghost.*` overrides: the bare endpoint in argv and the job's token in an environment variable set for this run alone (`bearer_token_env_var`), so no argv holds it; calls approved (`default_tools_approval_mode = "approve"`, since `codex exec` never asks); and room for a slow one (`tool_timeout_sec`).
 
-Runs the OpenAI Codex CLI. Source: [src/agent/text_gen.gd:515](../src/agent/text_gen.gd#L515)
+Runs the OpenAI Codex CLI. Source: [src/agent/text_gen.gd:514](../src/agent/text_gen.gd#L514)
 
 ### `grok` - xAI (Grok Build CLI)
 
@@ -64,7 +64,7 @@ An agent file's body is a template (`${{ ... }}` is filled in), so a system prom
 
 No session is kept: Grok keeps every run and has no switch against it, so a finished run's sessions are deleted with `sessions delete` as the job's last steps (`forget`) - unless the job keeps a `session`, started under its id (`-s`) and resumed by it (`--resume`), and left for the next turn. The painter (`ImageGen.Grok`) shares all of this.
 
-Runs the Grok Build CLI (xAI). Source: [src/agent/text_gen.gd:721](../src/agent/text_gen.gd#L721)
+Runs the Grok Build CLI (xAI). Source: [src/agent/text_gen.gd:718](../src/agent/text_gen.gd#L718)
 
 ### `bedrock` - Amazon Bedrock (AWS CLI)
 
@@ -78,7 +78,7 @@ Which models, and where to call them, is the account's own answer: `BedrockCatal
 
 Converse evens out most differences between providers; the two that remain are retried as steps: a model that takes no system prompt is sent it at the head of the message, and one whose output limit is under `MAX_TOKENS` is asked again inside it.
 
-Runs the AWS CLI. Source: [src/agent/text_gen.gd:1134](../src/agent/text_gen.gd#L1134)
+Runs the AWS CLI. Source: [src/agent/text_gen.gd:1129](../src/agent/text_gen.gd#L1129)
 
 ## Painters (3)
 

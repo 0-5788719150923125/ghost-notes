@@ -156,8 +156,7 @@ func update(f: AudioFeatures, delta: float) -> void:
 							float(StageKeys.value_at(float(_actor0[who][param]), _keys, field, nt, String(who))))
 			# ...and the Look's dials, from each one's first key on.
 			var dials := {}
-			for k: Variant in _keys:
-				var kd: Dictionary = k
+			for kd: Dictionary in _keys:
 				var fil := String(kd.get("actor", ""))
 				if String(kd["field"]) == "look" and not dials.has(fil) and nt >= StageKeys.first_start(_keys, "look", fil):
 					dials[fil] = float(StageKeys.value_at(feed.look_amount(fil), _keys, "look", nt, fil))

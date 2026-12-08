@@ -11,8 +11,10 @@ class_name AnimationPart
 ##
 ## THE CAST is the Reference card's characters, left to right as it lists them, each speaking the lines its name is cued with.
 ## Each is the puppet of its name on the library's `puppets` shelf, made on the Format card ([AnimationRows]): its paper doll
-## where one has been cut ([DollPuppet], a body posed whole), else its rigged drawing ([KeyPuppet]).
-## THE SET is the first place's wide picture. One not made yet is left out, and said over the frame.
+## where one has been cut ([DollPuppet], a body posed whole), else its rigged drawing ([KeyPuppet]); with the Format card's Cast
+## at `figures`, its 3D figure where one is kept ([FigurePuppet]).
+## THE SET is the first place's wide picture. One not made yet is left out, and said over the frame. With the Format card's Set at
+## `props` and a cast of figures, it is the library's props the place's words name, drawn in the figures' look ([FigurePlace]).
 ##
 ## THE SHOW WAITS FOR WHAT IT STANDS ON: held while its puppets and set are read and its first keys made (at most [constant
 ## HOLD_MOST]); a render reads and makes them on its own thread, at once ([method ShowFeed.render_waits]), so the export draws
@@ -28,6 +30,13 @@ const LOOK_SOON := 200
 ## picture that will not read is left out rather than holding the show.
 const WAIT_FOR := "animation"
 const HOLD_MOST := 6000
+## What the part can be told: how its cast is drawn, and its set.
+const FIELDS := {
+	"cast": {"label": "Cast", "type": "choice", "options": ["drawn", "figures"], "default": "drawn", "note": true,
+		"blurb": "How each character stands in it: `drawn`, its key poses, paper doll or rigged drawing; `figures`, its 3D figure kept in the library where it has one (made on the Reference card), else drawn."},
+	"set": {"label": "Set", "type": "choice", "options": ["picture", "props"], "default": "picture", "note": true,
+		"blurb": "What its cast stands before: `picture`, the first place's wide picture; `props`, with a cast of figures, the library's props the place's words name, stood behind them and drawn in the figures' look (FigurePlace), else its picture."},
+}
 ## The set's color where it has no picture yet.
 const BARE := Color(0.22, 0.2, 0.24)
 
@@ -50,6 +59,11 @@ var _refs := {}                          # the Reference card's block as the doc
 var _cast := PackedStringArray()         # each character's key ([method Speech.key_of]), left to right
 var _names := {}                         # key -> its character's name (its puppet's)
 var _set_file := ""
+var _place_words := ""                   # the first place's title and words: the props its set stands ([FigurePlace])
+var _place: FigurePlace = null
+var _source := ""                        # the script as written: its act marks ([CartoonMarks])
+var _start := {}                         # where a reading started part way begins: `{words, index}`, {} from the top
+var _acts_told := {}                     # an error about the script's marks already said
 var _set_tex: Texture2D = null
 var _puppets := {}                       # key -> StagePuppet
 var _told := {}                          # name -> a doll's error already said
@@ -113,6 +127,16 @@ func release() -> void:
 	for k: Variant in _puppets:
 		(_puppets[k] as StagePuppet).free_node()
 	_puppets = {}
+	_drop_place()
+
+
+func settings_changed() -> void:
+	for k: Variant in _puppets:
+		(_puppets[k] as StagePuppet).free_node()
+	_puppets = {}
+	_drop_place()
+	_seen = -1
+	_looked_ms = -LOOK_EVERY
 
 
 func _notification(what: int) -> void:
@@ -144,12 +168,20 @@ func on_stage_resized(sz: Vector2) -> void:
 
 
 func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
+	if changed.has("source") or changed.has("start_words"):
+		_source = String(doc.get("source", ""))
+		var first: Variant = doc.get("start_words", PackedStringArray())
+		var said := PackedStringArray(first) if first is PackedStringArray or first is Array else PackedStringArray()
+		_start = {"words": HeadMarks.words_of(" ".join(said)), "index": int(doc.get("start_index", -1))} \
+			if not said.is_empty() else {}
+		_seen = -1
 	if not (changed.has(References.KEY) or changed.has("pictures") or _refs.is_empty()):
 		return
 	_refs = doc.get(References.KEY, {}) if doc.get(References.KEY) is Dictionary else {}
 	_cast = PackedStringArray()
 	_names = {}
 	_set_file = ""
+	_place_words = ""
 	for e: Dictionary in References.entries(_refs):
 		var kind := String(e["kind"])
 		var title := String(e.get("title", "")).strip_edges()
@@ -158,7 +190,8 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 			_names[Speech.key_of(title)] = title
 		elif kind == "place" and _set_file.is_empty():
 			_set_file = Illustrations.path_for(References.key_of(String(e["id"]), "wide"))
-	_set_tex = null
+			_place_words = "%s %s" % [title, String(e.get("text", ""))]
+	_drop_place()
 	_seen = -1
 	_looked_ms = -LOOK_EVERY
 	FileWatch.unwatch("", self)
@@ -237,6 +270,14 @@ func _look() -> void:
 		if _puppets.has(k):
 			continue
 		var who := String(_names[k])
+		if String(setting("cast")) == "figures" and not FigureLibrary.spec_of(who).is_empty():
+			var f := FigurePuppet.made(who, _waits())
+			if f != null:
+				_add(k, f)
+				continue
+			if FigurePuppet.reading(who):
+				_reading += 1
+				continue
 		if PoseBank.exists(who) and not _told.has("poses:" + who):
 			var b := PoseBank.read_now(who) if _waits() else PoseBank.held(who)
 			if b != null and b.ok():
@@ -264,6 +305,8 @@ func _look() -> void:
 			_reading += 1
 		else:
 			_unmade.append("%s's puppet" % _names[k])
+	if _set_tex == null and _place == null and String(setting("cast")) == "figures" and String(setting("set")) == "props":
+		_stand_place()
 	if _set_tex == null and not _set_file.is_empty():
 		_set_tex = PuppetRig.backdrop(_set_file)
 		if _set_tex != null:
@@ -274,6 +317,41 @@ func _look() -> void:
 	elif _set_tex == null:
 		_reading += 1
 	_say_missing()
+
+
+# The set made of the props the place's words name, in the cast's look ([FigurePlace]): its picture once built, the place's
+# picture where its words name none.
+func _stand_place() -> void:
+	var names := FigurePlace.matched(_place_words, ThingLibrary.names())
+	if names.is_empty():
+		if not _told.has("place"):
+			_told["place"] = true
+			push_warning("ghost: animation: the place's words name no prop in the library: its picture stands in")
+		return
+	var look := FigureLook.FIRST
+	for k: String in _cast:
+		var spec := FigureLibrary.spec_of(String(_names[k]))
+		if not spec.is_empty():
+			look = String(spec.get("look", FigureLook.FIRST))
+			break
+	var seed := feed.session_seed() if feed != null else 0
+	_place = FigurePlace.made(names, look, _set_file, seed, _area.x / _area.y, _waits())
+	if _place == null:
+		_reading += 1
+		return
+	_set_tex = _place.texture(format)
+	_back.texture = _set_tex
+	_seen = -1
+
+
+# The set made of props let go, and its picture with it.
+func _drop_place() -> void:
+	if _place != null:
+		_place.free_node()
+		_place = null
+	_set_tex = null
+	if _back != null:
+		_back.texture = null
 
 
 # Puppet [param puppet] standing for cast key [param k].
@@ -320,8 +398,8 @@ func _start_keys() -> void:
 		whose.append("%s:%s" % [k, (_puppets[k] as StagePuppet).whose()])
 	var size := _set_tex.get_size() if _set_tex != null else _area
 	var shape := snappedf((_area.x / _area.y) / (size.x / size.y), 0.001)
-	var want := "%d|%d|%s|%s|%s|%s" % [(words as Array).size(), (phones as Array).size(), ",".join(_cast), _set_file,
-		",".join(whose), shape]
+	var want := "%d|%d|%s|%s|%s|%s|%d" % [(words as Array).size(), (phones as Array).size(), ",".join(_cast), _set_file,
+		",".join(whose), shape, hash(_source)]
 	if want == _made_for:
 		return
 	_making = want
@@ -332,14 +410,45 @@ func _start_keys() -> void:
 	var p: Array = (phones as Array).duplicate(true)
 	var set_file := _set_file
 	var seed := feed.session_seed() if feed != null else 0
+	var acted := _acted(w, seed)
+	var shots := _shots(w)
 	if _waits():
-		_keys = CartoonKeys.from(CartoonMotion.made(cast, w, p, set_file, seed, bodies_of(puppets), shape))
+		_keys = CartoonKeys.from(CartoonKeys.merged(CartoonMotion.made(cast, w, p, set_file, seed, bodies_of(puppets), shape,
+			shots), acted))
 		_made_for = want
 		_box = {}
 		return
 	_task = WorkerThreadPool.add_task(func() -> void:
 		var bodies := AnimationPart.bodies_of(puppets)
-		box["keys"] = CartoonKeys.from(CartoonMotion.made(cast, w, p, set_file, seed, bodies, shape)), false, "animation keys")
+		box["keys"] = CartoonKeys.from(CartoonKeys.merged(CartoonMotion.made(cast, w, p, set_file, seed, bodies, shape, shots),
+			acted)), false, "animation keys")
+
+
+# The script's act marks on words [param words] as channels laid over the keys ([CartoonMarks]), each error said once.
+func _acted(words: Array, seed: int) -> Dictionary:
+	if not CartoonMarks.has_marks(_source):
+		return {}
+	var got := CartoonMarks.timed(_source, words, _cast, _start)
+	_tell(got["errors"])
+	return CartoonMarks.channels(got["acts"], seed)
+
+
+# The script's shot marks on words [param words], laid over the camera's coverage ([method Coverage.marked]), each error said
+# once.
+func _shots(words: Array) -> Array:
+	if not CartoonMarks.has_marks(_source, "shot"):
+		return []
+	var got := CartoonMarks.shots(_source, words, _cast, _start)
+	_tell(got["errors"])
+	return got["shots"]
+
+
+# Each of [param errors] about the script's marks said, once.
+func _tell(errors: PackedStringArray) -> void:
+	for e: String in errors:
+		if not _acts_told.has(e):
+			_acts_told[e] = true
+			push_warning("ghost: animation: " + e)
 
 
 ## Each of [param puppets] (by cast key) as the keys are made from it ([method StagePuppet.body]): a worker's, as a rigged

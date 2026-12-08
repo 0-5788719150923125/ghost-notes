@@ -169,8 +169,7 @@ func _init(r: PuppetRig, seed: int, h: float) -> void:
 	keys.sort_custom(func(a: String, b: String) -> bool: return a == "front" or (b != "front" and a < b))
 	for key: Variant in keys:
 		var cel := PuppetCel.of(String(key), drawn[key])
-		for b: Variant in cel.rig.data.get("bones", []):
-			var d: Dictionary = b
+		for d: Dictionary in cel.rig.data.get("bones", []):
 			var n := String(d["name"])
 			var head := _v2(d["head"])
 			var tail := _v2(d["tail"])
@@ -274,8 +273,7 @@ func pose_angles(name: String, toward := NAN, side := "") -> Dictionary:
 ## (degrees), parent]`.
 static func limbs_of(r: PuppetRig) -> Array:
 	var out: Array = []
-	for b: Variant in r.data.get("bones", []):
-		var d: Dictionary = b
+	for d: Dictionary in r.data.get("bones", []):
 		var head := _v2(d["head"])
 		var tail := _v2(d["tail"])
 		out.append([String(d["name"]), String(d.get("role", "")), String(d.get("side", "")),
@@ -348,8 +346,7 @@ static func torn_of(r: PuppetRig, angles: Dictionary) -> float:
 		moved[i] = 1 if turn != 0.0 or (up >= 0 and up < i and moved[up] == 1) else 0
 	var torn := 0.0
 	var whole := 0.0
-	for m: Variant in r.meshes.values():
-		var mesh: Dictionary = m
+	for mesh: Dictionary in r.meshes.values():
 		var pts: PackedVector2Array = mesh["points"]
 		var shift := PackedVector2Array()
 		shift.resize(pts.size())
@@ -362,8 +359,7 @@ static func torn_of(r: PuppetRig, angles: Dictionary) -> float:
 			for v in pts.size():
 				if ws[v] > 0.0:
 					shift[v] += (move * pts[v] - pts[v]) * ws[v]
-		for poly: Variant in mesh["polygons"]:
-			var tri: PackedInt32Array = poly
+		for tri: PackedInt32Array in mesh["polygons"]:
 			var a := pts[tri[0]]
 			var b := pts[tri[1]]
 			var c := pts[tri[2]]

@@ -119,8 +119,7 @@ static func roll(text: String, seed: int) -> Dictionary:
 	var counted := false
 	var thrown: Array = []
 	var named := PackedStringArray()
-	for term: Variant in parsed["terms"]:
-		var t: Dictionary = term
+	for t: Dictionary in parsed["terms"]:
 		if t.has("flat"):
 			flat += int(t["sign"]) * int(t["flat"])
 			continue
@@ -241,8 +240,7 @@ static func _throw(thrown: Array, sides: int, v: int, labels: PackedStringArray)
 ## such.
 static func words_of(r: Dictionary) -> String:
 	var parts := PackedStringArray()
-	for g: Variant in r["groups"]:
-		var d: Dictionary = g
+	for d: Dictionary in r["groups"]:
 		var shown := PackedStringArray()
 		for k in (d["rolled"] as Array).size():
 			var v := str((d["rolled"] as Array)[k])

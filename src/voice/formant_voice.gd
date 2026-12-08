@@ -110,8 +110,7 @@ static func tuned(spec: Voice.Spec, args: Dictionary) -> Voice.Spec:
 ## [K AE T] override as its phones.
 static func text_of(tokens: Array) -> String:
 	var words := PackedStringArray()
-	for t: Variant in tokens:
-		var d: Dictionary = t
+	for d: Dictionary in tokens:
 		var said := String(d.get("cased", d.get("text", "")))
 		if d.get("arpa") is Array:
 			var phones := PackedStringArray()

@@ -44,8 +44,7 @@ func take_movers(b: Dictionary, node: Node3D) -> void:
 func tick(t: float) -> void:
 	if _plan == null or not is_same(_plan.src, ride):
 		_plan = Rides.Plan.of(ride)
-	for m: Variant in movers:
-		var md: Dictionary = m
+	for md: Dictionary in movers:
 		var node: Node3D = md["node"]
 		if not is_instance_valid(node):
 			continue

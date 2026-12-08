@@ -329,8 +329,7 @@ func plan_cues() -> void:
 		var ground: Variant = w.ground_box()
 		var bounds: AABB = ground if ground is AABB else GROUND
 		var huffs: Array = []
-		for h: Variant in _huffs:
-			var hd: Dictionary = h
+		for hd: Dictionary in _huffs:
 			var p := Vector3(bounds.get_center().x + float(hd["side"]) * bounds.size.x * 0.4, 0.03,
 				bounds.position.z - lerpf(HUFF_BEHIND.y, HUFF_BEHIND.x, float(hd["near"])))
 			huffs.append({"t": float(hd["t"]), "dur": 0.25, "from": "point", "card": -1,

@@ -35,8 +35,7 @@ func of(export := false) -> ReadingBed.Place:
 			var made: SoundBed = inner.call(rate, t0) if inner.is_valid() else null
 			if made != null and not made.active():
 				made = null
-			for song: Variant in songs:
-				var s: Dictionary = song
+			for s: Dictionary in songs:
 				var bed := SongBed.new(String(s["path"]), float(s["start"]), bool(s["loop"]), float(s["level"]), rate, t0, made)
 				if not export:
 					var i := int(s["index"])

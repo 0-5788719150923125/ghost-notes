@@ -411,8 +411,7 @@ static func _expand_macros(text: String) -> String:
 	var out := ""
 	var at := 0
 	var bad: PackedStringArray = PackedStringArray()
-	for row: Variant in _scan_macros(text):
-		var m: Dictionary = row
+	for m: Dictionary in _scan_macros(text):
 		out += text.substr(at, int(m["at"]) - at)
 		if bool(m["broken"]):
 			out += text.substr(int(m["at"]), int(m["end"]) - int(m["at"]))
@@ -435,8 +434,7 @@ static func unresolved_macros(text: String) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	if not text.contains("${"):
 		return out
-	for row: Variant in _scan_macros(text):
-		var m: Dictionary = row
+	for m: Dictionary in _scan_macros(text):
 		if bool(m["broken"]) or not bool(m["has_default"]):
 			out.append(_macro_label(m))
 	return out

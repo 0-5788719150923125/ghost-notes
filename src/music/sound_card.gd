@@ -393,8 +393,7 @@ func _path_of(song: Dictionary) -> String:
 func under_blocked() -> String:
 	if _clock_by.is_empty():
 		return ""
-	for one: Variant in songs():
-		var song: Dictionary = one
+	for song: Dictionary in songs():
 		var kind := String(song.get("kind", ""))
 		if kind == "note" and not String(song.get("note", "")).strip_edges().is_empty():
 			var other := other_song(String(song["note"]))

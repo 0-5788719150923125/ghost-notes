@@ -1,7 +1,8 @@
 // A 3D figure's flat color (src/world/figure_build.gd): its own color where the light falls and one cut shade where it does
 // not, as a print is cut, never a gradient; a head's painted face (`face`, laid on from the front at build: UV where it
-// falls, UV2.x how far forward its surface faces) over its own color. Unshaded: the light is this shader's `light_dir`
-// (world, toward the light), so every figure in a show is lit alike whatever lights its room.
+// falls, UV2.x how far forward its surface faces) over its own color, and what is painted on per vertex (`tinted`).
+// Unshaded: the light is this shader's `light_dir` (world, toward the light), so every figure in a show is lit alike whatever
+// lights its room.
 // A hanging cloth is pushed out over the limbs moving into it (figure_drape.gdshaderinc). Cut as a woodblock is
 // (figure_cut.gdshaderinc): paper shows through gouges where the light falls, hatching darkens the shade.
 shader_type spatial;
@@ -16,6 +17,8 @@ uniform vec3 light_dir = vec3(-0.45, 0.65, 0.6);
 // Where the shade begins (how far its surface faces away from the light), and how soft its cut is.
 uniform float cut = 0.12;
 uniform float soft = 0.02;
+// Painted on per vertex (a figure's `tints`: lips, cheeks, an eye's iris): its own color times the vertex's.
+uniform bool tinted = false;
 uniform sampler2D face : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool has_face = false;
 // A stand-in's face (a figure a painter paints over): no face, only lines that show which way it turns - one down its middle,
@@ -30,12 +33,14 @@ uniform float hatch = 0.55;
 uniform vec3 cut_dir = vec3(1.0, 0.3, 0.6);
 uniform float cut_every = 0.014;
 
-// Up to MARKS_MOST patches of another color on the piece (a patch sewn on, a painted band): each a ball at rest (`mark_at`,
-// meters, `mark_r` round), its edge cut ragged.
-const int MARKS_MOST = 4;
+// Up to MARKS_MOST patches of another color on the piece (a patch sewn on, a painted band, a brow, the line of the lips): each an
+// oval at rest (`mark_at`, meters, `mark_size` its reach along each axis), its edge cut as ragged as `mark_ragged` (0 clean,
+// 1 a torn patch with a darker rim). At rest, so a patch rides the skin's moves.
+const int MARKS_MOST = 8;
 uniform int marks_n = 0;
 uniform vec3 mark_at[MARKS_MOST];
-uniform float mark_r[MARKS_MOST];
+uniform vec3 mark_size[MARKS_MOST];
+uniform float mark_ragged[MARKS_MOST];
 uniform vec3 mark_color[MARKS_MOST] : source_color;
 
 varying vec3 world_n;
@@ -48,7 +53,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 base = color;
+	vec3 base = tinted ? color * COLOR.rgb : color;
 	if (has_face) {
 		vec4 f = texture(face, UV);
 		base = mix(base, f.rgb, f.a * clamp(UV2.x, 0.0, 1.0));
@@ -62,9 +67,9 @@ void fragment() {
 		base = mix(base, line_color, max(down, eye) * front);
 	}
 	for (int i = 0; i < marks_n; i++) {
-		float d = length(rest_p - mark_at[i]) / mark_r[i] + (cut_noise(rest_p * 90.0) - 0.5) * 0.25;
+		float d = length((rest_p - mark_at[i]) / mark_size[i]) + (cut_noise(rest_p * 90.0) - 0.5) * 0.25 * mark_ragged[i];
 		base = mix(base, mark_color[i], step(d, 1.0));
-		base = mix(base, base * 0.45, step(0.9, d) * step(d, 1.0));
+		base = mix(base, base * 0.45, step(0.9, d) * step(d, 1.0) * mark_ragged[i]);
 	}
 	float l = dot(normalize(world_n), normalize(light_dir));
 	float lit = smoothstep(cut - soft, cut + soft, l);

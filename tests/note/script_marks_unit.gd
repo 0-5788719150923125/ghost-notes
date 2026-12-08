@@ -503,6 +503,35 @@ func _parsers_agree() -> void:
 				var told := _xs_of(ReadingPlan.make("Calm here.\n\n%s\nThis goes up and up and up.\n\nCalm again, and on and on, and later still at home." % ex, "", {"reader": "Narrator", "bare": 1.0, "outro": 0.0})["chunks"] as Array)
 				_ok(not told.has("here") and told.has("up") and not told.has("home"),
 					"a delivery mark does not reach its paragraph alone, letting go after it (%s)" % str(told.keys()))
+			"act":
+				# the parser of record times its action at the word after it, played by whoever says that word (the control: the
+				# same words with no mark act nothing); its words are never spoken
+				var text := "<!-- speaker: Ann -->\nHello there, %s my friend." % ex
+				var take: Array = []
+				for i in 4:
+					take.append({"text": ["Hello", "there,", "my", "friend."][i], "t0": 1.0 + 0.4 * i, "t1": 1.3 + 0.4 * i,
+						"speaker": "Ann"})
+				var got: Array = CartoonMarks.timed(text, take, PackedStringArray(["ann"]))["acts"]
+				_ok(got.size() == 1 and is_equal_approx(float(got[0]["at"]), 1.8) and String(got[0]["who"]) == "ann"
+					and String(got[0]["action"]) == fill, "an act mark is not timed at the word after it, by its speaker (%s)"
+						% str(got))
+				_ok(not _words(Manuscript.unspoken(text)).has(fill), "an act mark is read aloud")
+				_ok((CartoonMarks.timed("Hello there, my friend.", take, PackedStringArray(["ann"]))["acts"] as Array).is_empty(),
+					"the control: words with no act mark act")
+			"shot":
+				# the parser of record times its shot at the word after it, `wide` the home shot (the control: no mark, no shot)
+				var text := "<!-- speaker: Ann -->\nHello there, %s my friend." % ex
+				var take: Array = []
+				for i in 4:
+					take.append({"text": ["Hello", "there,", "my", "friend."][i], "t0": 1.0 + 0.4 * i, "t1": 1.3 + 0.4 * i,
+						"speaker": "Ann"})
+				var got: Array = CartoonMarks.shots(text, take, PackedStringArray(["ann"]))["shots"]
+				_ok(got.size() == 1 and is_equal_approx(float(got[0]["at"]), 1.8) and String(got[0]["on"]).is_empty(),
+					"a shot mark is not timed at the word after it, wide the home shot (%s)" % str(got))
+				_ok(not _words(Manuscript.unspoken(text)).has(fill), "a shot mark is read aloud")
+				_ok((CartoonMarks.shots("Hello there, my friend.", take,
+					PackedStringArray(["ann"]))["shots"] as Array).is_empty(),
+					"the control: words with no shot mark cut")
 			"thought", "strike", "struck", "color", "unspoken", "sketch_timed", "point", "tap", "image_end", "still", "new_page":
 				_letter_mark(k, ex)
 			"call", "hang_up", "ring", "text_msg", "ping", "desk_sound", "static", "print", "sleep", "screen_off", "look", "lift", \

@@ -385,8 +385,7 @@ static func chapters(body: String, words: Array) -> Array:
 	var actions: Array = p["actions"]
 	var names := {}           # an action's index (-1, the intro) -> the name its passage opens with
 	var inside: Array = []
-	for c: Variant in p["chapters"]:
-		var d: Dictionary = c
+	for d: Dictionary in p["chapters"]:
 		var i := int(d["action"])
 		if not bool(d["opens"]):
 			inside.append(d)
@@ -422,8 +421,7 @@ static func chapters(body: String, words: Array) -> Array:
 static func split(script: String) -> Array:
 	var out: Array = []
 	var cur := {"kind": "", "card": 0, "last": 0}
-	for b: Variant in ScriptGrammar.blocks(script, ScriptGrammar.grammar("", CardReading), true):
-		var blk: Dictionary = b
+	for blk: Dictionary in ScriptGrammar.blocks(script, ScriptGrammar.grammar("", CardReading), true):
 		if String(blk["kind"]) == "table":
 			cur = {"kind": String(blk["verb"]), "card": int(blk["card"]), "last": int(blk["last"])}
 			continue

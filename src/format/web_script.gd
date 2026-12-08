@@ -350,8 +350,7 @@ static func snapshots(body: String) -> Array:
 		return []
 	var out: Array = []
 	var seen := {}
-	for p: Variant in parse(body)["pages"]:
-		var pg: Dictionary = p
+	for pg: Dictionary in parse(body)["pages"]:
 		if bool(pg.get("real", false)) and not seen.has(String(pg["snap"])):
 			seen[String(pg["snap"])] = true
 			out.append({"key": String(pg["snap"]), "prompt": String(pg["url"]), "url": String(pg["url"]),

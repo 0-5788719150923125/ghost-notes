@@ -1569,8 +1569,7 @@ static func _posed(L: Life, wind: Dictionary, t: float) -> Transform3D:
 			var e := smoothstep(t1 - LANDING, t1, t)
 			b = Basis(b.get_rotation_quaternion().slerp(_lying_basis(L.flip, L.rest_yaw).get_rotation_quaternion(), e))
 		return Transform3D(b * scale, at)
-	for seg: Variant in L.segs:
-		var d: Seg = seg
+	for d: Seg in L.segs:
 		if t >= d.end:
 			continue
 		var flat := _lying_basis(d.flip, d.yaw)

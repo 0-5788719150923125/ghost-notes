@@ -552,8 +552,7 @@ func take(ti: int, t: Dictionary, b: Dictionary, node: Node3D, first: int) -> vo
 	for k in (b.get("works", []) as Array).size():
 		wnode[((b["works"] as Array)[k] as Dictionary)["node"]] = first + k
 	var mats: Dictionary = work.materials
-	for s: Variant in b.get("solids", []):
-		var sd: Dictionary = s
+	for sd: Dictionary in b.get("solids", []):
 		var part: PropPart = sd["part"]
 		var own := _owner_of(sd["holder"], node, wnode)
 		var local: Transform3D = (own["local"] as Transform3D) * (sd["xform"] as Transform3D)
@@ -573,8 +572,7 @@ func take(ti: int, t: Dictionary, b: Dictionary, node: Node3D, first: int) -> vo
 		# A BLADE ([method Particles._cut_through]): what it comes down through, it cuts
 		entry.edge = part.edge
 		solids.append(entry)
-	for g: Variant in b.get("grains", []):
-		var gd: Dictionary = g
+	for gd: Dictionary in b.get("grains", []):
 		var own := _owner_of(gd["holder"], node, wnode)
 		var gwi := int(own.get("wi", -1))
 		grains.append({"part": gd["part"], "owner": own["owner"], "oi": own["oi"], "local": (own["local"] as Transform3D)
@@ -1961,8 +1959,7 @@ func replan() -> void:
 			from = minf(from, _changed_from(old[ch], []))
 	# ...and when each sprinkle falls, against when it fell in the plan before (the app's own list of
 	# them, [member _sprinkles_seen]: a sprinkle's Dictionary is the bake's, which writes into it as it falls)
-	for sp: Variant in _sprinkles_drawn:
-		var sd: Dictionary = sp
+	for sd: Dictionary in _sprinkles_drawn:
 		var was: Vector2 = _sprinkles_seen.get(String(sd["key"]), Vector2(INF, INF))
 		var now := _sprinkle_span_in(sd, work.runs)
 		if not now.is_equal_approx(was) and not (is_inf(now.x) and is_inf(was.x)):
@@ -2261,8 +2258,7 @@ func _take_carried(c: Dictionary) -> bool:
 		return false
 	var upto := minf(_changed_at(c["plan"], _plan_of()) - CARRY_MARGIN, _t_of(int(c["k"])))
 	var ck: Dictionary = {}
-	for x: Variant in c["ck"]:
-		var xd: Dictionary = x
+	for xd: Dictionary in c["ck"]:
 		if _t_of(int(xd["k"])) <= upto and (ck.is_empty() or int(xd["k"]) > int(ck["k"])):
 			ck = xd
 	if ck.is_empty() or int(ck["k"]) <= _k:
@@ -2379,8 +2375,7 @@ func _layout_of() -> int:
 		var d := L
 		liq.append([d.solid, d.wi, d.name, d.thing, d.full_v, d.built_v, d.made, d.plugs, d.v0])
 	var gr: Array = []
-	for g: Variant in grains:
-		var d: Dictionary = g
+	for d: Dictionary in grains:
 		gr.append([d["name"], d["thing"], d["wi"], d["ids"], d.get("radius", 0.0), d["solid"]])
 	var lo: Array = []
 	for L in loose:
@@ -3420,8 +3415,7 @@ func _rest_of(wi: int) -> Transform3D:
 ## The solids of what [param wi]'s paint act lays it on at show time [param t]: none while no paint act holds it.
 func _painted_by(wi: int, t: float) -> PackedInt32Array:
 	var out := PackedInt32Array()
-	for e: Variant in twin._chan.get(_ch_of(wi), []):
-		var ed: Dictionary = e
+	for ed: Dictionary in twin._chan.get(_ch_of(wi), []):
 		var tr: ActTrack = ed["track"]
 		if tr.law != "paint" or t < float(ed.get("s0", ed["t0"])) or t > float(ed.get("s1", ed["t1"])):
 			continue
@@ -3485,8 +3479,7 @@ func _walked(ch: String, t: float) -> Variant:
 ## does - each move begun from where the physics has it, [param now].
 func _held_pose(wi: int, t: float, now: Transform3D) -> Variant:
 	var own := _ch_of(wi)
-	for e: Variant in twin._chan.get(own, []):
-		var ed: Dictionary = e
+	for ed: Dictionary in twin._chan.get(own, []):
 		if t < float(ed["s0"]) or t >= float(ed["s1"]):
 			continue
 		var key := str(ed.get("t0")) + "|" + own + "|" + str(ed.get("s0"))
@@ -3517,8 +3510,7 @@ func _held_pose(wi: int, t: float, now: Transform3D) -> Variant:
 		return _held_pose(wi, last - 1e-4, now)
 	if gi >= 0:
 		var gch := "g%d:pose" % gi
-		for e: Variant in twin._chan.get(gch, []):
-			var ed: Dictionary = e
+		for ed: Dictionary in twin._chan.get(gch, []):
 			if t < float(ed["s0"]) or t >= float(ed["s1"]):
 				continue
 			var key := str(ed.get("t0")) + "|" + gch + "|" + str(ed.get("s0")) + "|" + str(wi)
@@ -3907,8 +3899,7 @@ func _held_aloft(bi: int, wi: int, t: float, li := -1) -> Variant:
 	var own := _ch_of(wi)
 	var last: Dictionary = {}
 	var next: Dictionary = {}
-	for e: Variant in twin._chan.get(own, []):
-		var ed: Dictionary = e
+	for ed: Dictionary in twin._chan.get(own, []):
 		if float(ed["s1"]) <= t:
 			last = ed
 		elif float(ed["s0"]) > t:
@@ -4367,8 +4358,7 @@ func _swing_on(s: Dictionary, pull: Vector2, h: float) -> float:
 ## Each swinging hinge a frame on, at show time [param t]: pulled by its weight, by what lies on it now
 ## and by its frame's own carrying - at rest, it stays so until what lies on it changes or it is carried.
 func _swings_step(t: float, dt: float) -> void:
-	for s: Variant in _swing:
-		var sd: Dictionary = s
+	for sd: Dictionary in _swing:
 		var wi := int(sd["wi"])
 		var b := twin._base_world(wi, t)
 		var b1: Variant = sd.get("b1")
@@ -4528,8 +4518,7 @@ func _sprinkle_span_in(s: Dictionary, list: Array) -> Vector2:
 ## Sprinkled grains let fall from their point, as many by now as the stretch has let fall.
 func _sprinkle_step(t: float, _dt: float) -> void:
 	var mats: Dictionary = twin.materials
-	for s: Variant in _sprinkles:
-		var sd: Dictionary = s
+	for sd: Dictionary in _sprinkles:
 		var sp := _sprinkle_span(sd)
 		if t < sp.x or sp.x == INF:
 			continue
@@ -4561,8 +4550,7 @@ func _sprinkle_step(t: float, _dt: float) -> void:
 ## Grains a work brings ([member _reveals]): as its `grow` and `fill` rise - and once it is `shown` - its bed laid from the floor
 ## up ([method _laid]'s order), in what holds it as that stands now, never more than there is room for beside the loose things.
 func _reveal_step(t: float) -> void:
-	for rv: Variant in _reveals:
-		var d: Dictionary = rv
+	for d: Dictionary in _reveals:
 		var spots: PackedVector3Array = d["spots"]
 		var due := _reveal_due(d, t)
 		var done := int(d["done"])
@@ -4614,8 +4602,7 @@ func _revealing(t: float) -> bool:
 func _events(t: float) -> void:
 	var by := {}
 	var each := {}
-	for e: Variant in sim.events:
-		var ed: Dictionary = e
+	for ed: Dictionary in sim.events:
 		if String(ed["kind"]) == "cut":
 			_cut(ed)
 			continue

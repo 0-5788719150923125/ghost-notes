@@ -103,8 +103,7 @@ func show(now: float) -> void:
 	var black := spine_st.fade_at(now) if spine_st != null else 0.0
 	plate.modulate = Color(1.0 - black, 1.0 - black, 1.0 - black)
 	var layers: Array = []
-	for p: Variant in pictures_at(now):
-		var l: Dictionary = p
+	for l: Dictionary in pictures_at(now):
 		l["tex"] = picture(String(l["key"]))
 		l.erase("key")
 		layers.append(l)
@@ -121,8 +120,7 @@ func show(now: float) -> void:
 func pictures_at(now: float) -> Array:
 	var out: Array = []
 	var shown: Array = []
-	for s: Variant in spans:
-		var sp: Dictionary = s
+	for sp: Dictionary in spans:
 		if picture(String(sp["key"])) != null and int(sp["to"]) > int(sp["from"]):
 			shown.append(sp)
 	for i in shown.size():

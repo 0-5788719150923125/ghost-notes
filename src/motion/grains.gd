@@ -333,8 +333,7 @@ func prefill(sources: Array, fill: float, rng: RandomNumberGenerator) -> void:
 		var best := peak * BASE_SHARE + wob_a * sin(float(x) * wob_k + wob_p)
 		var bmat := 0
 		var near := INF
-		for s: Variant in sources:
-			var d: Dictionary = s
+		for d: Dictionary in sources:
 			var m := int(d.get("mat", 0))
 			# `pile: false` for a source whose material does not accumulate (an ignition spout drops embers that burn
 			# out into ash).
@@ -397,8 +396,7 @@ func prefill(sources: Array, fill: float, rng: RandomNumberGenerator) -> void:
 			y -= 1
 
 	# ...and the streams still falling: a pouring spout has a column of material in the air between mouth and pile.
-	for s: Variant in sources:
-		var d: Dictionary = s
+	for d: Dictionary in sources:
 		if not bool(d.get("live", false)):
 			continue
 		var m := int(d.get("mat", 0))

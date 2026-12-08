@@ -311,8 +311,7 @@ func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> EntryCard:
 		tick.tooltip_text = String(r.get("on_tip", "Ticked, the scene uses it; unticked, it is set aside."))
 		tick.toggled.connect(func(on: bool) -> void: _said(sec.set_on(key, on)))
 		verbs.add_child(tick)
-	for v: Variant in (r.get("verbs", []) as Array):
-		var vd: Dictionary = v
+	for vd: Dictionary in (r.get("verbs", []) as Array):
 		if vd.get("choices") is Array:
 			verbs.add_child(_choice(sec, key, vd))
 			continue

@@ -416,8 +416,7 @@ static func sanitize_ops(raw: Variant, notes: PackedStringArray) -> Array:
 ## finds (how many pieces a `wall` comes to) is what is played; this is for what cannot stand a table.
 static func timing(ops: Array) -> Vector2:
 	var out := Vector2.ZERO
-	for o: Variant in ops:
-		var d: Dictionary = o
+	for d: Dictionary in ops:
 		var row: Dictionary = OPS[String(d["do"])]
 		var n := Vector2(float(row["natural"]), float(row["floor"]))
 		match String(d["do"]):
@@ -824,8 +823,7 @@ func _walk(acts: Array) -> void:
 			for p: Variant in _fillers[nm]:
 				_add_piece(p as Dictionary, String(nm))
 		_by_key["aside"] = {}
-	for a: Variant in acts:
-		var ad: Dictionary = a
+	for ad: Dictionary in acts:
 		_act = String(ad["name"])
 		var k0 := steps.size()
 		problems[_act] = []
@@ -863,8 +861,7 @@ static func part_key(p: Dictionary) -> String:
 ## its count is written.
 func _make_fillers() -> void:
 	_fillers = {}
-	for s: Variant in spec.get("stock", []):
-		var sd: Dictionary = s
+	for sd: Dictionary in spec.get("stock", []):
 		var nm := String(sd["name"])
 		var heap: AssemblyHeap = (world.get("heaps", {}) as Dictionary).get(nm)
 		var made: Array = []
@@ -952,8 +949,7 @@ func _stock_for(part: Dictionary, named: Variant) -> String:
 			"stocks": ", ".join(PackedStringArray((world.get("heaps", {}) as Dictionary).keys()))}))
 	var best := ""
 	var most := -1.0
-	for s: Variant in spec.get("stock", []):
-		var sd: Dictionary = s
+	for sd: Dictionary in spec.get("stock", []):
 		var share := float((sd["colors"] as Dictionary).get(String(part["color"]), 0.0))
 		if share > most:
 			most = share
@@ -1904,8 +1900,7 @@ func _lay_act(k0: int, k1: int, t0: float, t1: float, now: float) -> float:
 	for i in range(k, k1):
 		var ds := PackedFloat32Array()
 		var sum := 0.0
-		for s: Variant in _stops[i]:
-			var a: Array = s
+		for a: Array in _stops[i]:
 			var d := lerpf(float(a[2]), float(a[1]), pace) + spare * float(a[3]) / maxf(weights, 1e-6)
 			ds.append(d)
 			sum += d
@@ -2018,8 +2013,7 @@ static func room_at(knots: Array, o: float) -> float:
 	var last: Array = knots[0]
 	if o <= float(last[0]):
 		return float(last[1])
-	for kn: Variant in knots:
-		var a: Array = kn
+	for a: Array in knots:
 		if o <= float(a[0]):
 			return lerpf(float(last[1]), float(a[1]),
 				Hands.smooth((o - float(last[0])) / maxf(float(a[0]) - float(last[0]), 1e-5)))

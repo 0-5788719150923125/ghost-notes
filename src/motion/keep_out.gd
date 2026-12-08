@@ -151,8 +151,7 @@ static func box_box(xa: Transform3D, box_a: AABB, xb: Transform3D, box_b: AABB, 
 			if c.length_squared() > 1e-8:
 				axes.append(c.normalized())
 	var least := INF
-	for l: Variant in axes:
-		var axis: Vector3 = l
+	for axis: Vector3 in axes:
 		var ra := absf((ax[0] as Vector3).dot(axis)) * ha.x + absf((ax[1] as Vector3).dot(axis)) * ha.y \
 			+ absf((ax[2] as Vector3).dot(axis)) * ha.z
 		var rb := absf((bx[0] as Vector3).dot(axis)) * hb.x + absf((bx[1] as Vector3).dot(axis)) * hb.y \
@@ -184,8 +183,7 @@ static func box_ground(xf: Transform3D, box: AABB, surfaces: Array, clear := 0.0
 		low = minf(low, c.y)
 		high = maxf(high, c.y)
 	var top := -INF
-	for s: Variant in surfaces:
-		var d: Dictionary = s
+	for d: Dictionary in surfaces:
 		var y := float(d["y"])
 		if high <= y - float(d.get("thick", INF)) or y <= top:
 			continue

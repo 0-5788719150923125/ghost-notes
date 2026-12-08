@@ -63,8 +63,7 @@ func _init(data: Dictionary, rng: RandomNumberGenerator) -> void:
 ## scene's phase_span(nominal): the real-seconds window the nominal timeline is scaled into.
 func advance(t: float, span_h: float, stage: StageActs, f: AudioFeatures, dt: float) -> void:
 	var sc := span_h / nominal
-	for span: Variant in spans:
-		var sp: Span = span
+	for sp: Span in spans:
 		if sp.done:
 			continue
 		var start := sp.t0 * sc

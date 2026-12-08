@@ -460,8 +460,7 @@ static func _played(things: Array, makes: Dictionary, seed: int) -> Array:
 	if makes.is_empty():
 		return things
 	var out: Array = []
-	for t: Variant in things:
-		var entry: Dictionary = t
+	for entry: Dictionary in things:
 		var kind := String(entry.get("kind", ""))
 		var m: Variant = makes.get(kind)
 		var e := ThingLibrary.read(String((m as Dictionary).get("kept", ""))) if m is Dictionary else {}

@@ -243,8 +243,7 @@ func _solids() -> Array:
 	# (the top as a deep block: a cable pulled hard into it always comes out on top, never through)
 	var out: Array = [AABB(Vector3(-_w * 0.5, _y - 0.5, _far), Vector3(_w, 0.5, _near - _far))]
 	for k: Variant in _parts:
-		for part: Variant in _parts[k]:
-			var pd: Dictionary = part
+		for pd: Dictionary in _parts[k]:
 			# (what stands on the top reaches down into it, so a cable caught under its foot leaves by its side, never between
 			# them)
 			var lo := float(pd["lo"])
@@ -266,8 +265,7 @@ func _solids() -> Array:
 func _stood_off(pts: Array, low: float, keep: int) -> Array:
 	var near: Array = []                  # [bounds, outline] of each part standing at the cable's height, grown by its reach
 	for k: Variant in _parts:
-		for part: Variant in _parts[k]:
-			var pd: Dictionary = part
+		for pd: Dictionary in _parts[k]:
 			if float(pd["lo"]) > low + _r or (pd["outline"] as PackedVector2Array).size() < 3:
 				continue
 			for g in Geometry2D.offset_polygon(pd["outline"], _r + _gap + _corner_spare):
@@ -375,8 +373,7 @@ func _grid() -> AStarGrid2D:
 			if c.y < _far + _edge_room or absf(c.x) > _w * 0.5 - _edge_room:
 				g.set_point_solid(Vector2i(col, row), true)
 	for k: Variant in _parts:
-		for part: Variant in _parts[k]:
-			var pd: Dictionary = part
+		for pd: Dictionary in _parts[k]:
 			if float(pd["lo"]) > _y + 0.05 or (pd["outline"] as PackedVector2Array).size() < 3:
 				continue
 			for poly in Geometry2D.offset_polygon(pd["outline"], _room):
@@ -521,8 +518,7 @@ func ports_of(k: String, faces: Vector3, panel: Vector2, r: RandomNumberGenerato
 		lowest = minf(lowest, float((part as Dictionary)["lo"]))
 	var best: Dictionary = {}
 	var nearest := INF
-	for part: Variant in parts:
-		var pd: Dictionary = part
+	for pd: Dictionary in parts:
 		if float(pd["lo"]) > lowest + 0.02 or float(pd["hi"]) - float(pd["lo"]) < 0.006 \
 			or (pd["outline"] as PackedVector2Array).size() < 3:
 			continue

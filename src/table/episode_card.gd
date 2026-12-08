@@ -2333,8 +2333,7 @@ func _edit_step(step: String) -> void:
 	# ...with its versions, any of them put back (TableEpisode.versions, restore): nothing a ⟳ or a hand replaced is out of reach
 	w.versions = func() -> PackedStringArray:
 		var out := PackedStringArray()
-		for v: Variant in _episode.versions(step):
-			var vd: Dictionary = v
+		for vd: Dictionary in _episode.versions(step):
 			var by := String(vd.get("by", ""))
 			out.append("%s%s"
 				% ["made by the %s" % by if not by.is_empty() and by != "hand" else ("yours" if by == "hand" else "as it was"),

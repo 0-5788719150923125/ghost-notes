@@ -13,7 +13,7 @@ A table brief is not a script, and has marks of its own: a show's document is th
 
 Source: [src/note/script_marks.gd](../src/note/script_marks.gd)
 
-`ScriptMarks.REGISTRY` in [src/note/script_marks.gd](../src/note/script_marks.gd), 95 rows.
+`ScriptMarks.REGISTRY` in [src/note/script_marks.gd](../src/note/script_marks.gd), 97 rows.
 
 **Voices.**
 
@@ -24,6 +24,8 @@ Source: [src/note/script_marks.gd](../src/note/script_marks.gd)
 | All at once | `<!-- together -->` | `generative`, `table` | At the top of a speaker's turn: this turn comes in with the last one, just after it began, as a table reacts as one. Several in a row all come in together. | `table` In a line the brief gives word for word, on the line after a speaker's cue: this turn comes in with the last. Elsewhere a game's master writes these with its tools. |
 | Heard through | `<!-- heard: radio -->` | `generative` | On the line after a speaker's cue: this whole turn is heard through something - phone (held to the ear), desk (a phone lying on the desk), far (a voice in the caller's room, through their phone), radio (a two-way radio under crackling static, its squelch hissing as the voice keys up and off), receiver (a shortwave receiver: a voice from very far off inside the signal, sinking into its hiss and crackle as the signal fades) or tablet (a tablet's small speaker lying on the desk, brighter than a phone, no line's hiss). The band, the grit and the line's static are the voice's; a turn with none is heard in the room. A dispatch desk writes these itself; one written there wins. |  |
 | Head | `<!-- head: lean in close -->` | `generative`, `table` | One of the show's head phrases, by name, performed from the word after it - never the same way twice (its habits are the show's own, designed by an agent: the Pipeline card's head row). The head moves on its own between, so call one only where it means something. The voice is heard from where the mouth is - close at the left is warm in the left ear, turned away muffled - and a show whose camera is the head (the Studio) is seen from there. |  |
+| Act | `<!-- act: wave -->` | `generative` | A 3D figure plays one of its kept actions (the figure's view, the Dex's Actions) from the word after it: whoever says that word, or `NAME, ACTION` for another of the cast - in a voiced cartoon whose Format card draws its cast as figures. Each act is a new take, eased in from how the voices move it and back; its mouth stays on its voice. An action there is none of, or a name not in the cast, is said and left out. |  |
+| Shot | `<!-- shot: wide -->` | `generative` | In a voiced cartoon, the camera from the word after it: close on one of the cast by name, or `wide` for the scene's home shot - held until the next speaker's turn begins, cut to just ahead of their first word, then the camera covers the talk on its own again. A name not in the cast is said and left out. |  |
 
 **Timing.**
 

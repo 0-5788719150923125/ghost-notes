@@ -61,6 +61,9 @@ Source: [src/ui/shelf_section.gd](../src/ui/shelf_section.gd)
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | The bank | Every delivery Ghost Notes knows, as it comes: expressions, ways of telling, ramps over a stretch. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | On a word | What one word can do: a pitch shape, drawn out, clipped, cut off, stressed. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | New | A delivery that moves nothing yet, named by you and shaped in its Lab. |
+| [FigureShelf](../src/world/figure_shelf.gd) | Figures | A character's 3D figure, kept with its versions: open it to pose, act and refine it. |
+| [FigureShelf](../src/world/figure_shelf.gd) | Poses | A pose kept for every figure: chosen in a figure's view, named by an action's keys. |
+| [FigureShelf](../src/world/figure_shelf.gd) | Actions | An action kept for every figure: played in a figure's view as takes, never the same twice. |
 | [OrnamentShelf](../src/world/ornament_shelf.gd) | Ornaments | Ornament written by a designer, worn on any prop by its name: relief, and where a color is laid in it. |
 | [OrnamentShelf](../src/world/ornament_shelf.gd) | Textures | Texture written by a designer, worn by any material by its name: relief, roughness and its second color all over it. |
 | [StickerShelf](../src/world/sticker_shelf.gd) | Characters | The characters and things kept from a sticker book's pages: a later night that draws one of the same name draws it this way. |

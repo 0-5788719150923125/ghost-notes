@@ -286,8 +286,7 @@ func _read_json(file: String) -> Variant:
 
 func _stand_maps() -> void:
 	var list: Array = game.get("maps", [])
-	for e: Variant in game.get("events", []):
-		var d: Dictionary = e
+	for d: Dictionary in game.get("events", []):
 		if String(d.get("kind", "")) != "map":
 			continue
 		var pic := int(d.get("pic", 0))
@@ -330,8 +329,7 @@ func _stand_figures() -> void:
 	var map: Dictionary = game.get("board", {}) if game.get("board") is Dictionary else {}
 	var alive := {}
 	var map_ids: Array = []
-	for e: Variant in game.get("events", []):
-		var d: Dictionary = e
+	for d: Dictionary in game.get("events", []):
 		var what := String(d.get("kind", ""))
 		var name := String(d.get("figure", ""))
 		match what:
@@ -379,8 +377,7 @@ func _figure_view(life: Dictionary) -> FigureView:
 	fv.model = bool(map.get("model", false))
 	fv.from2 = GameBoard.at_map(map, life["from"])
 	fv.cell = GameBoard.cell_of(map)
-	for s: Variant in life["steps"]:
-		var step: Dictionary = s
+	for step: Dictionary in life["steps"]:
 		var sv := StepView.new()
 		sv.id = int(step["id"])
 		match String(step["kind"]):
@@ -495,8 +492,7 @@ func _owner_color(owner: String) -> Color:
 
 func _stand_reveals() -> void:
 	var list: Array = game.get("reveals", [])
-	for e: Variant in game.get("events", []):
-		var d: Dictionary = e
+	for d: Dictionary in game.get("events", []):
 		if String(d.get("kind", "")) != "reveal":
 			continue
 		var pic := int(d.get("pic", 0))
@@ -532,15 +528,13 @@ func _stand_reveals() -> void:
 func _stand_rolls() -> void:
 	var sets: Dictionary = game.get("dice", {})
 	var seats: Dictionary = game.get("seats", {})
-	for e: Variant in game.get("events", []):
-		var d: Dictionary = e
+	for d: Dictionary in game.get("events", []):
 		if String(d.get("kind", "")) != "roll":
 			continue
 		var who := String(d.get("who", ""))
 		var set: Dictionary = sets.get(who, {})
 		var nodes: Array = []
-		for t: Variant in d.get("thrown", []):
-			var th: Dictionary = t
+		for th: Dictionary in d.get("thrown", []):
 			var shape := int(th["shape"])
 			var labels := Dice.labels_of(shape, int(th.get("sides", shape)), th.get("labels", PackedStringArray()))
 			var n := MeshInstance3D.new()
@@ -1131,8 +1125,7 @@ func _plan_cameras() -> void:
 	var list := _camera_list()
 	var e := Cameras.entry_of(list, "dice")
 	if not e.is_empty():
-		for sh: Variant in _shots:
-			var d: Dictionary = sh
+		for d: Dictionary in _shots:
 			var stop := float(d["t1"]) - SHOT_HOLDS
 			var t0 := float(d["t0"]) - SHOT_OUT * 0.6
 			var ease := SHOT_OUT
@@ -1147,8 +1140,7 @@ func _plan_cameras() -> void:
 	e = Cameras.entry_of(list, "seat")
 	if not e.is_empty():
 		var turns: Array = []
-		for ev: Variant in game.get("events", []):
-			var d: Dictionary = ev
+		for d: Dictionary in game.get("events", []):
 			if String(d.get("kind", "")) in ["turn", "roll"] and _times.has(int(d["id"])):
 				turns.append({"t": float(_times[int(d["id"])]), "who": String(d.get("who", ""))})
 		turns.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t"]) < float(y["t"]))
@@ -1168,8 +1160,7 @@ func _plan_cameras() -> void:
 	e = Cameras.entry_of(list, "march")
 	if not e.is_empty() and bool((game.get("board", {}) as Dictionary).get("model", false)):
 		var group: Dictionary = {}
-		for ev: Variant in game.get("events", []):
-			var d: Dictionary = ev
+		for d: Dictionary in game.get("events", []):
 			if String(d.get("kind", "")) != "move" or not _times.has(int(d["id"])):
 				continue
 			var t := float(_times[int(d["id"])])
@@ -1610,8 +1601,7 @@ func _stand_pages() -> void:
 	if StickerBook.composed(game):
 		_stand_book()
 		return
-	for e: Variant in game.get("events", []):
-		var d: Dictionary = e
+	for d: Dictionary in game.get("events", []):
 		if String(d.get("kind", "")) != "picture":
 			continue
 		var pic := int(d.get("pic", 0))
@@ -1668,8 +1658,7 @@ func _stand_book() -> void:
 	_sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_sheet.visible = false
 	root.add_child(_sheet)
-	for e: Variant in game.get("events", []):
-		var d: Dictionary = e
+	for d: Dictionary in game.get("events", []):
 		if String(d.get("kind", "")) == "picture" and int(d.get("pic", 0)) >= 1:
 			_pages.append({"event": int(d["id"]), "pic": int(d["pic"]), "composed": true})
 			var pv := PageView.new()
@@ -1725,8 +1714,7 @@ func _aspect() -> float:
 func _page_end(at: float, id := -1) -> float:
 	var going := INF
 	var held := opening_end()
-	for e: Variant in game.get("events", []):
-		var d: Dictionary = e
+	for d: Dictionary in game.get("events", []):
 		var k := String(d.get("kind", ""))
 		if not _times.has(int(d["id"])):
 			continue
@@ -1826,8 +1814,7 @@ func _tick_book(t: float) -> void:
 ## record has them, and a few quick soft knocks of dice shaken in a hand.
 func sounds_in(t0: float, t1: float) -> Array:
 	var out: Array = []
-	for r: Variant in _rolls:
-		var rd: Dictionary = r
+	for rd: Dictionary in _rolls:
 		var at := _when(int(rd["id"]))
 		if at >= t1 or at == INF:
 			continue

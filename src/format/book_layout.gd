@@ -327,8 +327,7 @@ func _space(lines: float) -> void:
 ## float it runs beside.
 func _span_at(y0: float, y1: float) -> Vector2:
 	var c := column(_p)
-	for r: Variant in _floats:
-		var rr: Rect2 = r
+	for rr: Rect2 in _floats:
 		if y1 <= rr.position.y or y0 >= rr.end.y:
 			continue
 		if rr.get_center().x > (c.x + c.y) * 0.5:

@@ -570,8 +570,7 @@ static func _set_row(g: Dictionary, ops: Array, row: int, old: String, new: Stri
 ## is there whole from its first key, where the censor's box goes up.
 static func at(glass: Dictionary, ops: Array, r: float, whole := false) -> Dictionary:
 	var g := glass.duplicate()
-	for o: Variant in ops:
-		var op: Dictionary = o
+	for op: Dictionary in ops:
 		var t := float(op["t"])
 		if t > r:
 			break
@@ -914,8 +913,7 @@ static func _resolve(typed: String, g: Dictionary, cfg: Dictionary) -> String:
 		return words.substr(5).strip_edges()
 	var head := words.get_slice(" ", 0)
 	var arg := words.get_slice(" ", 1).strip_edges() if words.contains(" ") else ""
-	for k: Variant in up(g).get("keys", []):
-		var key: Dictionary = k
+	for key: Dictionary in up(g).get("keys", []):
 		if String(key["key"]).to_lower() == head and not String(key["to"]).is_empty():
 			return String(key["to"])
 	var keys: Dictionary = cfg.get("keys", {})

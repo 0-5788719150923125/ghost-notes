@@ -19,6 +19,9 @@ class_name FigureBody
 const BODY_FILE := "res://data/figures/body.json"
 const POSES_FILE := "res://data/figures/poses.json"
 const VIEWS_FILE := "res://data/figures/views.json"
+const HANDS_FILE := "res://data/figures/hands.json"
+## A hand's fingers, the thumb first, each three joints (`index_1_l` its knuckle), and how far each fans with a shape's `spread`.
+const FINGERS := {"thumb": 0.0, "index": -1.0, "middle": -0.35, "ring": 0.35, "little": 1.0}
 ## The view a pose's key names when it names none, and what parts a view from a pose in a key.
 const FIRST_VIEW := "three_quarter"
 const VIEW_MARK := "@"
@@ -27,12 +30,18 @@ const WRITTEN_TALL := 165.0
 ## The most of its length a limb reaches: never locked straight.
 const REACH_MOST := 0.995
 ## The joints a figure stands on: the lowest of its knees and feet touches the ground, whatever its pose.
-const STANDS_ON := ["shin_l", "shin_r", "foot_l", "foot_r", "foot_l_tip", "foot_r_tip"]
+const STANDS_ON := ["shin_l", "shin_r", "foot_l", "foot_r", "foot_l_tip", "foot_r_tip", "toes_l", "toes_r", "toes_l_tip",
+	"toes_r_tip"]
+## The joint a reach's `at` is written in where it names no `from`.
+const REACH_FROM := "chest"
 
 static var BODY: Dictionary = _read(BODY_FILE)
 static var POSES: Dictionary = (_read(POSES_FILE).get("poses", {}) as Dictionary)
 static var JOINTS: Dictionary = (BODY.get("joints", {}) as Dictionary)
+## The class of body these joints are (body.json `class`): what a kept pose or action is written for.
+static var CLASS: String = String(BODY.get("class", "humanoid"))
 static var VIEWS: Dictionary = (_read(VIEWS_FILE).get("views", {}) as Dictionary)
+static var HANDS: Dictionary = (_read(HANDS_FILE).get("shapes", {}) as Dictionary)
 ## Every joint, parents first.
 static var ORDER: PackedStringArray = _order()
 
@@ -40,6 +49,24 @@ static var ORDER: PackedStringArray = _order()
 ## A joint's row field [param field] ([param dflt] where the joint has none).
 static func joint(j: String, field: String, dflt: Variant = null) -> Variant:
 	return (JOINTS.get(j, {}) as Dictionary).get(field, dflt)
+
+
+## The joint [param j] hangs from on a figure at rest as [param rest]: its parent, or where the figure lacks that one the nearest
+## joint above it that it has; "" for its root.
+static func parent_in(j: String, rest: Dictionary) -> String:
+	var up := String(joint(j, "parent", ""))
+	while not up.is_empty() and not rest.has(up):
+		up = String(joint(up, "parent", ""))
+	return up
+
+
+## Where joint [param j]'s piece runs to on a figure at rest as [param rest]: its `next`, or where the figure lacks that one the
+## next along it that it has; "" where it runs to its tip.
+static func next_in(j: String, rest: Dictionary) -> String:
+	var n := String(joint(j, "next", ""))
+	while not n.is_empty() and not rest.has(n):
+		n = String(joint(n, "next", ""))
+	return n
 
 
 ## [param n] on the other side: `_l` and `_r` swapped at its end; itself where it has no side.
@@ -122,10 +149,13 @@ static func grounded(rest: Dictionary, turns: Dictionary) -> float:
 ## Pose [param name]'s row as written, or with its gesture on the figure's right ([param side] "r"); a row `like` another takes
 ## that one's turns, reaches and hands, its own written over them. An unknown pose is an error, and standing.
 static func row(name: String, side := "l") -> Dictionary:
-	if not POSES.has(name):
-		push_error("FigureBody: no pose '%s'" % name)
-		return {}
-	var r: Dictionary = POSES[name]
+	var r: Dictionary = POSES.get(name, {})
+	if r.is_empty():
+		r = FigurePoses.row_of(name)
+		if r.is_empty():
+			push_error("FigureBody: no pose '%s'" % name)
+			return {}
+		return flipped(r) if side == "r" else r
 	var like := String(r.get("like", ""))
 	if not like.is_empty() and like != name and POSES.has(like) and not (POSES[like] as Dictionary).has("like"):
 		var base: Dictionary = (POSES[like] as Dictionary).duplicate(true)
@@ -141,10 +171,26 @@ static func frame_of(pose: String) -> String:
 	return String((POSES.get(pose_of(pose), {}) as Dictionary).get("frame", ""))
 
 
+## Where pose [param name] (on side [param side]) moves a figure at rest as [param rest] from its place: its `root`, centimeters,
+## written for a body [constant WRITTEN_TALL] tall and scaled to this one's; zero where it says none (its standing is
+## [method grounded]'s).
+static func root_of(name: String, side: String, rest: Dictionary) -> Vector3:
+	var r := row(name, side)
+	return v3(r.get("root")) * (tall_of(rest) / WRITTEN_TALL)
+
+
+## Whether a pose named [param name] is shipped or kept ([FigurePoses]): only looked up, nothing said.
+static func has_pose(name: String) -> bool:
+	return POSES.has(name) or not FigurePoses.row_of(name).is_empty()
+
+
 ## Pose row [param r] mirrored onto the other side: every side swapped, every place and way across x, every turn about y and z
 ## the other way.
 static func flipped(r: Dictionary) -> Dictionary:
 	var out := r.duplicate(true)
+	if r.get("root") is Array and (r["root"] as Array).size() >= 3:
+		var a: Array = r["root"]
+		out["root"] = [-float(a[0]), float(a[1]), float(a[2])]
 	var turn := {}
 	for j: Variant in (r.get("turn", {}) as Dictionary):
 		var a: Array = (r["turn"] as Dictionary)[j]
@@ -175,11 +221,47 @@ static func hands(name: String, side: String) -> Dictionary:
 	return {"hand_l": String(h.get("l", "relaxed")), "hand_r": String(h.get("r", "relaxed"))}
 
 
+## Each finger joint's turn for hand [param hand] (`hand_l`, `hand_r`) taking shape [param shape] (a row of
+## data/figures/hands.json): its curl toward the palm, the thumb's across it, the knuckles fanned by its `spread`. Written for the
+## left hand; the right's is its mirror, every turn about y and z the other way. An unknown shape is an error, and relaxed.
+static func hand_turns(shape: String, hand: String) -> Dictionary:
+	if not HANDS.has(shape):
+		push_error("FigureBody: no hand shape '%s'" % shape)
+		shape = "relaxed"
+	var row: Dictionary = HANDS.get(shape, {})
+	var curls: Dictionary = row.get("curl", {})
+	var spread := float(row.get("spread", 0.0))
+	var side := "_r" if hand.ends_with("_r") else "_l"
+	var m := -1.0 if side == "_r" else 1.0
+	var out := {}
+	for f: String in FINGERS:
+		var c: Array = curls.get(f, [0, 0, 0])
+		for k in 3:
+			var deg := float(c[k]) if k < c.size() else 0.0
+			var e := Vector3(0, -deg * m, 0) if f == "thumb" else Vector3(0, 0, -deg * m)
+			if k == 0:
+				e.x = spread * float(FINGERS[f])
+			out["%s_%d%s" % [f, k + 1, side]] = Quaternion.from_euler(e * (PI / 180.0))
+	return out
+
+
 ## Every joint's turn pose [param name] gives a figure at rest as [param rest] ([method rest_of]), with its gesture on side
 ## [param side]: the pose's turns, then each reaching arm worked out for its lengths - its wrist where `at` says, its elbow toward
 ## `pole`, its hand facing `palm`. A joint the pose leaves alone is not in it.
 static func pose(name: String, side: String, rest: Dictionary) -> Dictionary:
-	var r := row(name, side)
+	return turns_of(row(name, side), rest)
+
+
+## A pose given as a name ([method row]) or a row written in place ([param p]: `{turn, reach, hands, root}`), on side
+## [param side]: its row, mirrored for the right.
+static func row_in(p: Variant, side := "l") -> Dictionary:
+	if p is Dictionary:
+		return flipped(p as Dictionary) if side == "r" else (p as Dictionary)
+	return row(String(p), side)
+
+
+## Pose row [param r]'s turns on a figure at rest as [param rest], as [method pose] gives a named pose's.
+static func turns_of(r: Dictionary, rest: Dictionary) -> Dictionary:
 	var turns := {}
 	for j: Variant in (r.get("turn", {}) as Dictionary):
 		var a: Array = (r["turn"] as Dictionary)[j]
@@ -191,13 +273,14 @@ static func pose(name: String, side: String, rest: Dictionary) -> Dictionary:
 		var hand := String(h)
 		var fore := String(joint(hand, "parent", ""))
 		var upper := String(joint(fore, "parent", ""))
-		var body := String(joint(upper, "parent", ""))
-		if not (rest.has(hand) and rest.has(fore) and rest.has(upper)):
+		var body := parent_in(upper, rest)
+		if not (rest.has(hand) and rest.has(fore) and rest.has(upper)) or body.is_empty():
 			continue
 		var f := frames(rest, turns)
-		var frame: Transform3D = f[String(spec.get("from", body))]
-		var target := frame.origin + frame.basis * (_v3(spec.get("at")) * k)
-		var pole := frame.basis * _v3(spec.get("pole"), Vector3(0, -1, 0))
+		var from := String(spec.get("from", REACH_FROM))
+		var frame: Transform3D = f[from if f.has(from) else body]
+		var target := frame.origin + frame.basis * (v3(spec.get("at")) * k)
+		var pole := frame.basis * v3(spec.get("pole"), Vector3(0, -1, 0))
 		var shoulder: Vector3 = (f[upper] as Transform3D).origin
 		var at_upper: Vector3 = rest[upper]
 		var at_fore: Vector3 = rest[fore]
@@ -205,15 +288,15 @@ static func pose(name: String, side: String, rest: Dictionary) -> Dictionary:
 		var got := bend(shoulder, target, at_upper.distance_to(at_fore), at_fore.distance_to(at_hand), pole)
 		var elbow: Vector3 = got[0]
 		var wrist: Vector3 = got[1]
-		var rest_bend := _v3(joint(upper, "bend"), Vector3(0, 0, -1))
+		var rest_bend := v3(joint(upper, "bend"), Vector3(0, 0, -1))
 		var g_upper := aim(at_fore - at_upper, rest_bend, elbow - shoulder, pole)
 		var g_fore := aim(at_hand - at_fore, rest_bend, wrist - elbow, pole)
 		var g_hand := g_fore
 		if spec.get("palm") is Array:
-			var along := frame.basis * _v3(spec.get("along"), (wrist - elbow).normalized())
+			var along := frame.basis * v3(spec.get("along"), (wrist - elbow).normalized())
 			var rest_tip: Vector3 = rest.get(hand + "_tip", at_hand + Vector3(0, -1, 0))
 			var rest_palm := Vector3(-1, 0, 0) if hand.ends_with("_l") else Vector3(1, 0, 0)
-			g_hand = aim(rest_tip - at_hand, rest_palm, along, frame.basis * _v3(spec.get("palm")))
+			g_hand = aim(rest_tip - at_hand, rest_palm, along, frame.basis * v3(spec.get("palm")))
 		var g_body: Basis = (f[body] as Transform3D).basis
 		turns[upper] = (g_body.inverse() * g_upper).get_rotation_quaternion()
 		turns[fore] = (g_upper.inverse() * g_fore).get_rotation_quaternion()
@@ -228,7 +311,7 @@ static func frames(rest: Dictionary, turns: Dictionary) -> Dictionary:
 	for j: String in ORDER:
 		if not rest.has(j):
 			continue
-		var up := String(joint(j, "parent", ""))
+		var up := parent_in(j, rest)
 		var q: Quaternion = turns.get(j, Quaternion.IDENTITY)
 		if up.is_empty() or not out.has(up):
 			out[j] = Transform3D(Basis(q), rest[j])
@@ -274,7 +357,8 @@ static func _frame(dir: Vector3, side: Vector3) -> Basis:
 	return Basis(x, y, x.cross(y))
 
 
-static func _v3(a: Variant, dflt := Vector3.ZERO) -> Vector3:
+## A place or way written as `[x, y, z]` ([param a]), [param dflt] where it is none.
+static func v3(a: Variant, dflt := Vector3.ZERO) -> Vector3:
 	if a is Array and (a as Array).size() >= 3:
 		return Vector3(float(a[0]), float(a[1]), float(a[2]))
 	return dflt

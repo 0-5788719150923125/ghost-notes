@@ -65,8 +65,7 @@ static func with_elements(table: Dictionary, elements: Array, seed: int, palette
 	var air := {}
 	var air_order: Array = []
 	var aside: Array = []
-	for e: Variant in elements:
-		var el: Dictionary = e
+	for el: Dictionary in elements:
 		var group := String((Surroundings.KINDS.get(String(el.get("kind", "")), {}) as Dictionary).get("group", ""))
 		if el.get("off") == true:
 			var kept := el.duplicate(true)

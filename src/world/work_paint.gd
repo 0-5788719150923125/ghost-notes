@@ -140,8 +140,7 @@ class SkinView:
 				iv.mats.append(m as ShaderMaterial)
 			iv.spans = [it.get("span", ItemView.NEVER), it.get("blend", ItemView.NEVER), it.get("sweep", ItemView.NEVER)]
 			out.items.append(iv)
-		for st: Variant in sd.stones:
-			var d: Dictionary = st
+		for d: Dictionary in sd.stones:
 			var sv := StoneView.new()
 			sv.node = d["node"]
 			sv.seat = d["seat"]
@@ -284,8 +283,7 @@ class PaintEntries:
 		var out := PaintEntries.new()
 		out.src = list
 		out.n = list.size()
-		for en: Variant in list:
-			var ed: Dictionary = en
+		for ed: Dictionary in list:
 			var tr: ActTrack = ed["track"]
 			if tr.law != "paint":
 				continue
@@ -1838,8 +1836,7 @@ func _from_picture() -> void:
 		surface = covered_in(whole_cov)
 	# (...its canvas begun only for an element it lays itself: the painter at the table's elements bring their own)
 	var pl: PaintLayers = null
-	for o: Variant in ops:
-		var od: Dictionary = o
+	for od: Dictionary in ops:
 		var ed: Dictionary = od["ed"]
 		var lay: Dictionary = od["lay"]
 		var item: Dictionary = (sd.items as Dictionary).get(String(od["id"]), {})
@@ -1998,8 +1995,7 @@ func _from_host(item: Dictionary, host_id: String, id: String, si: int) -> void:
 	# ...each press held by the side the painter pressed it with: its `side`, by its place, as a program laid from the picture
 	# says it ([method _held_keys]' `way_at`)
 	var way_at := {}
-	for st: Variant in p.get("strokes", []):
-		var sd2: Dictionary = st
+	for sd2: Dictionary in p.get("strokes", []):
 		var pts := PackedVector2Array()
 		for q: Variant in sd2["pts"]:
 			pts.append(Vector2(float((q as Array)[0]), float((q as Array)[1])))
@@ -2010,8 +2006,7 @@ func _from_host(item: Dictionary, host_id: String, id: String, si: int) -> void:
 		if pts.size() == 1 and side > 0:
 			way_at[pts[0]] = side
 	var keys: Array = []
-	for k: Variant in p.get("keys", []):
-		var ka: Array = k
+	for ka: Array in p.get("keys", []):
 		keys.append([float(ka[0]), float(ka[1]), float(ka[2]), float(ka[3]), float(ka[4]), int(ka[5])])
 	var prog := {"keys": keys, "strokes": strokes, "stones": [], "pats": [], "mists": [],
 		"natural": maxf(float(p.get("natural", 0.1)), 0.1)}
@@ -3460,8 +3455,7 @@ func _canvas(si: int) -> void:
 		vps.append(vp)
 	sd.canvas = vps
 	var outline := String(sd.outline)
-	for e: Variant in design["elements"]:
-		var ed: Dictionary = e
+	for ed: Dictionary in design["elements"]:
 		var lay: Dictionary = _layers.get("%d|%s" % [si, String(ed["id"]).to_lower()], {})
 		if lay.is_empty():
 			continue
@@ -3765,8 +3759,7 @@ func _paced(si: int, tr: ActTrack, parts: Array, clean: Array) -> void:
 			_contact_for(tool, String(prog.get("manner", ""))))
 	var here := Vector3.INF
 	var here_lean := Vector3.ZERO
-	for p: Variant in parts:
-		var pd: Dictionary = p
+	for pd: Dictionary in parts:
 		for q: Variant in pd["pre"]:
 			here = trip.call(q as Dictionary, here, here_lean)
 			here_lean = Vector3.UP
@@ -3807,8 +3800,7 @@ func _pace_keys() -> void:
 			if tool == null:
 				continue
 			var held_of: Dictionary = skins[si].held
-			for ph: Variant in plan_of(t, 0.0)["phases"]:
-				var pd: Dictionary = ph
+			for pd: Dictionary in plan_of(t, 0.0)["phases"]:
 				if String(pd["kind"]) != "el":
 					continue
 				var prog: Dictionary = pd["prog"]
@@ -4040,8 +4032,7 @@ func cloud_at(tr: ActTrack, from: Color, tau: float, d: float, water_ml := WATER
 	var plan := plan_of(tr, d)
 	var share := rinsed_ml(tools.get(tr.ch)) / maxf(water_ml, 1.0)
 	var c := from
-	for p: Variant in plan["phases"]:
-		var pd: Dictionary = p
+	for pd: Dictionary in plan["phases"]:
 		if String(pd["kind"]) != "rinse" or String(pd.get("out", "")).is_empty() or tau <= float(pd["a"]):
 			continue
 		var w := clampf((tau - float(pd["a"])) / maxf(float(pd["b"]) - float(pd["a"]), 1e-4), 0.0, 1.0)
@@ -4249,8 +4240,7 @@ func _plan_view(plan: Dictionary, tr: ActTrack) -> PlanView:
 	pv.phases = plan["phases"]
 	pv.n = pv.phases.size()
 	pv.si = int(plan.get("si", -1))
-	for ph: Variant in pv.phases:
-		var pd: Dictionary = ph
+	for pd: Dictionary in pv.phases:
 		var kind := String(pd["kind"])
 		pv.a.append(float(pd["a"]))
 		pv.b.append(float(pd["b"]))
@@ -5146,8 +5136,7 @@ static func _pulls_of(keys: Array) -> PackedVector2Array:
 	var raw := PackedVector2Array()
 	raw.resize(n)
 	var out_of := {}
-	for lg: Variant in legs:
-		var leg: PackedInt32Array = lg
+	for leg: PackedInt32Array in legs:
 		var m := leg.size()
 		var s := PackedFloat32Array()
 		s.resize(m)
@@ -5903,8 +5892,7 @@ func spans(entries: Array) -> void:
 	for s in skins:
 		for st: Variant in s.stones:
 			(st as Dictionary)["t"] = Vector2(INF, INF)
-	for en: Variant in entries:
-		var e: Dictionary = en
+	for e: Dictionary in entries:
 		var tr: ActTrack = e["track"]
 		var t0 := float(e["t0"])
 		var d := maxf(float(e["t1"]) - t0, 1e-3)
@@ -5913,8 +5901,7 @@ func spans(entries: Array) -> void:
 		var ch := tr.ch
 		if not _loads.has(ch):
 			_loads[ch] = []
-		for p: Variant in plan["phases"]:
-			var pd: Dictionary = p
+		for pd: Dictionary in plan["phases"]:
 			var a := t0 + float(pd["a"])
 			var b := t0 + float(pd["b"])
 			match String(pd["kind"]):
@@ -5982,8 +5969,7 @@ func spans(entries: Array) -> void:
 
 
 func _stone_at(si: int, el: String, j: int, st: Array, a: float, k: float, ch: String) -> void:
-	for s: Variant in skins[si].stones:
-		var sd: Dictionary = s
+	for sd: Dictionary in skins[si].stones:
 		if String(sd["el"]) == el and int(sd["k"]) == j and (sd["t"] as Vector2).x == INF:
 			sd["t"] = Vector2(a + float(st[0]) * k, a + float(st[1]) * k)
 			sd["tool"] = ch
@@ -5993,8 +5979,7 @@ func _stone_at(si: int, el: String, j: int, st: Array, a: float, k: float, ch: S
 ## The puffs of powder the work raises, as a cue's bursts are placed: `[{t, p}]`.
 func dust(look := "dust") -> Array:
 	var out: Array = []
-	for dd: Variant in _dust:
-		var d: Dictionary = dd
+	for d: Dictionary in _dust:
 		if String(d.get("look", "dust")) != look:
 			continue
 		var h := _hold_of(_surface_hold(int(d["si"]), d["prog"], float(d["tau"]), float(d["t"]), ActTrack.new()), null)
@@ -6255,8 +6240,7 @@ func _one_coat() -> void:
 		var first_of := {}
 		var clear := {}
 		var gone := {}
-		for e: Variant in els:
-			var ed: Dictionary = e
+		for ed: Dictionary in els:
 			var key := "%d|%s" % [si, String(ed["id"]).to_lower()]
 			# (...never one the painter host laid: its own coat, as it laid it)
 			if String(ed["kind"]) != "fill" or String(ed["d"]) != "all" or not _layers.has(key) or not _host_of(ed).is_empty():
@@ -6597,8 +6581,7 @@ func report() -> PackedStringArray:
 				"down": roundi((sd.frame as Vector2).y)}))
 			continue
 		out.append(Rules.say(WORDS + "surface", {"name": nm, "n": els.size()}))
-		for e: Variant in els:
-			var ed: Dictionary = e
+		for ed: Dictionary in els:
 			var r := Skins.bounds(ed, sd.frame)
 			var line := Rules.say(WORDS + "element", {"id": ed["id"], "stage": String(ed["stage"]), "kind": ed["kind"],
 				"paint": ed["paint"], "finish": ed["finish"], "w": roundi(r.size.x), "h": roundi(r.size.y)})
@@ -6641,8 +6624,7 @@ func said(act: Act, t0: float, t1: float) -> PackedStringArray:
 			continue
 		var plan := plan_of(t, t1 - t0)
 		var bits := PackedStringArray()
-		for p: Variant in plan["phases"]:
-			var pd: Dictionary = p
+		for pd: Dictionary in plan["phases"]:
 			if String(pd["kind"]) == "el":
 				var done := Rules.say(WORDS + "done_" + String(pd["role"]))
 				bits.append(Rules.say(WORDS + "said_element", {"id": pd["el"], "done": done,

@@ -27,7 +27,8 @@ extends SceneTree
 ##   turn); Paint the missing counts only what is not being painted, and says so with every missing one painting (CONTROL: none
 ##   painting, it counts them all).
 ## - A CHARACTER SAYS HOW IT IS BUILT AND WHAT IT CARRIES, in its editor: words never read say so of both, with Read again grayed
-##   in a read-only session and Stand-in to see its stand-in in 3D; a place's editor says nothing of it.
+##   in a read-only session, Stand-in to see its stand-in in 3D and 3D figure… to open its figure; a place's editor says
+##   nothing of it.
 ## - REFINE… IN ITS WINDOW ([PictureRefine]): the painted picture's to change it, grayed in a read-only session (CONTROL: one not
 ##   painted is grayed with nothing to refine).
 ## - WHAT WAS SENT IS SHOWN WITH IT: a version kept with what its painter was sent reads back its words and pictures in order,
@@ -215,8 +216,9 @@ func _init() -> void:
 		and (lines[1] as Label).text.contains("not read"),
 		"a character's editor says its words were never read for how it is built or what it carries")
 	var buttons: Array = (carries[0].get_children().back() as Node).get_children() if carries.size() == 1 else []
-	_check(buttons.size() == 2 and (buttons[0] as Button).disabled and (buttons[1] as Button).text == "Stand-in",
-		"Read again is grayed in a read-only session, and Stand-in is there")
+	_check(buttons.size() == 3 and (buttons[0] as Button).disabled and (buttons[1] as Button).text == "Stand-in"
+		and (buttons[2] as Button).text == "3D figure…",
+			"Read again is grayed in a read-only session, Stand-in and 3D figure… there")
 	c._open_editor("beat_a")
 	var moves: Array = (c._preview.kept() as ReferenceEditor).find_children("*", "Button", true, false) \
 		.map(func(b: Button) -> String: return b.text)

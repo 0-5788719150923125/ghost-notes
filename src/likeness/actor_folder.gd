@@ -274,8 +274,7 @@ func chosen_set() -> String:
 	var picked := String(data.get("set", ""))
 	var best := ""
 	var most := -INF
-	for s: Variant in all:
-		var d: Dictionary = s
+	for d: Dictionary in all:
 		if String(d.get("id", "")) == picked:
 			return picked
 		var score := float(d.get("usable", 0.0)) - (1000.0 if bool(d.get("handheld", false)) else 0.0)
@@ -450,8 +449,7 @@ func moot(step: String, scope: String) -> bool:
 func head_videos(most: int) -> Array:
 	var usable := {}
 	for s: Variant in sets():
-		for sh: Variant in (s as Dictionary).get("shots", []):
-			var x: Dictionary = sh
+		for x: Dictionary in (s as Dictionary).get("shots", []):
 			if not bool(x.get("unusable", false)):
 				var v := String(x.get("vid", ""))
 				usable[v] = float(usable.get(v, 0.0)) + float(x.get("usable", 0.0))
@@ -472,8 +470,7 @@ func head_shots(vid: String) -> Array:
 	for s: Variant in sets():
 		var mine: Array = []
 		var usable := 0.0
-		for sh: Variant in (s as Dictionary).get("shots", []):
-			var x: Dictionary = sh
+		for x: Dictionary in (s as Dictionary).get("shots", []):
 			if String(x.get("vid", "")) != vid or bool(x.get("unusable", false)):
 				continue
 			mine.append([float(x.get("start", 0.0)), float(x.get("end", 0.0))])

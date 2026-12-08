@@ -399,8 +399,7 @@ static func pick_pypi(doc: Dictionary, plat: String) -> Dictionary:
 	if pattern.is_empty():
 		return {"error": "no %s build for %s" % [project, plat]}
 	var re := RegEx.create_from_string(pattern)
-	for f: Variant in doc.get("urls", []):
-		var file: Dictionary = f
+	for file: Dictionary in doc.get("urls", []):
 		var name := String(file.get("filename", ""))
 		if not name.ends_with(".whl") or bool(file.get("yanked", false)):
 			continue
@@ -421,8 +420,7 @@ static func pick_pypi(doc: Dictionary, plat: String) -> Dictionary:
 static func pick_github(doc: Dictionary, pattern: String) -> Dictionary:
 	var re := RegEx.create_from_string(pattern)
 	var best := {}
-	for a: Variant in doc.get("assets", []):
-		var asset: Dictionary = a
+	for asset: Dictionary in doc.get("assets", []):
 		var name := String(asset.get("name", ""))
 		var m := re.search(name)
 		if m == null:

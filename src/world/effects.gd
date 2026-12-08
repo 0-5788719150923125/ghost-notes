@@ -1209,8 +1209,7 @@ static func _zigzag(m: Dictionary, t: float) -> Dictionary:
 ## round it ([constant FLOOR_SLOPE], [constant FLOOR_ROUND]) - so the floor never steps.
 static func _floor_at(pop: Dictionary, p: Vector3) -> float:
 	var fl := float(pop.get("floor", (pop["box"] as AABB).position.y)) + CLEAR
-	for o: Variant in pop.get("under", []):
-		var b: AABB = o
+	for b: AABB in pop.get("under", []):
 		var out := maxf(maxf(maxf(b.position.x - p.x, p.x - b.end.x), maxf(b.position.z - p.z, p.z - b.end.z)), 0.0)
 		fl = maxf(fl, b.end.y + float(pop["clear"]) - FLOOR_SLOPE * (sqrt(out * out + FLOOR_ROUND * FLOOR_ROUND) - FLOOR_ROUND))
 	return fl
@@ -1407,8 +1406,7 @@ class Air:
 			var v := Winds.velocity_at(wind, t)
 			run = Vector3(c.x, 0.0, c.y)
 			vel = Vector3(v.x, 0.0, v.y)
-		for fv: Variant in _fog_views:
-			var f: AirFog = fv
+		for f: AirFog in _fog_views:
 			f.mat.set_shader_parameter("show_time", t)
 			f.mat.set_shader_parameter("carried", run + Effects.fog_run(f.run, t))
 		for bm in _burst_mats:
@@ -1422,8 +1420,7 @@ class Air:
 			var went := Winds.carried_by_breeze(draft_wind, t) * Effects.DRAFT_STEADY * draft_steady \
 				+ Winds.stirred(draft_wind, t) * Effects.DRAFT_GUST
 			drafted = Vector3(went.x, 0.0, went.y) * draft_share
-		for pv: Variant in _mote_views:
-			var pop: AirMotes = pv
+		for pop: AirMotes in _mote_views:
 			if pop.drifting:
 				pop.mat.set_shader_parameter("show_time", t)
 				if pop.draft > 0.0 and _drafts:

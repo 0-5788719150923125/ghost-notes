@@ -273,8 +273,7 @@ func written() -> Array:
 	var out: Array = []
 	var marks: Array = []
 	for p in pages.size():
-		for lb: Variant in pages[p]["labels"]:
-			var l: Dictionary = lb
+		for l: Dictionary in pages[p]["labels"]:
 			var tw := measure(String(l["text"]), 0, int(l["fs"]))
 			marks.append({"kind": "mark", "page": p, "fs": int(l["fs"]), "text": String(l["text"]),
 				"at": (l["pos"] as Vector2) + Vector2((float(l["align_w"]) - tw) * 0.5, 0.0), "after": int(l.get("after", 0))})

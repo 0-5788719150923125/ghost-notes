@@ -180,8 +180,7 @@ static func keep_out(assembly_spec: Dictionary, middle: Vector2, origin: Vector2
 	var reach := Vector2(float(size[0]), float(size[1])).length() * Assembly.STUD * 0.5 + 0.02
 	var half := Vector2(reach, reach)
 	out.append(Rect2(middle - half, half * 2.0))
-	for s: Variant in assembly_spec.get("stock", []):
-		var sd: Dictionary = s
+	for sd: Dictionary in assembly_spec.get("stock", []):
 		if sd.has("at"):
 			var c := Vector2(float((sd["at"] as Array)[0]), float((sd["at"] as Array)[1])) * 0.01 + origin
 			var r := float(sd.get("radius", 12.0)) * 0.01
@@ -213,8 +212,7 @@ func stand() -> void:
 	var obstacles: Array = []
 	var holders := {}
 	var kept: Array = []
-	for s: Variant in spec.get("stock", []):
-		var sd: Dictionary = s
+	for sd: Dictionary in spec.get("stock", []):
 		var heap: AssemblyHeap = _heap_of(sd)
 		if heap == null:
 			work.notes.append(Rules.say(WORDS + "fault_no_inside", {"name": String(sd["name"]),
@@ -680,8 +678,7 @@ static func request_of(log: Assembly, assembly_spec: Dictionary, solids: Array, 
 	names: PackedInt64Array) -> Dictionary:
 	var pieces: Array = []
 	var stock_of := PackedStringArray()
-	for p: Variant in log.pieces:
-		var q: Dictionary = p
+	for q: Dictionary in log.pieces:
 		pieces.append({"kind": String(q["kind"]), "w": int(q["w"]), "d": int(q["d"]), "color": String(q["color"])})
 		stock_of.append(String(q["stock"]))
 	var stocks := {}
@@ -733,8 +730,7 @@ func built_reach() -> Dictionary:
 	var size: Array = (spec["base"] as Dictionary)["size"]
 	var at: Vector3 = log.world["base_at"]
 	var most := 0.0
-	for st: Variant in log.steps:
-		var q: Dictionary = st
+	for q: Dictionary in log.steps:
 		if String(q["do"]) == "put":
 			most = maxf(most, float(int(q["l"]) + int((Assembly.KINDS[String(q["key"]).get_slice(" ", 0)] as Dictionary)["h"]))
 				* Assembly.PLATE)

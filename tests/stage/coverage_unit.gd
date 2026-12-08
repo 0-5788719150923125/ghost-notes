@@ -21,6 +21,9 @@ extends "res://tests/unit_case.gd"
 ##   between two past [constant Coverage.CLOSE_MOST_SINGLE] stays close, and in a scene showing three it goes back to the home
 ##   shot (CONTROL: the two); no shot is held less than [constant Coverage.HOLD_SINGLE].
 ## - [method Coverage.at] finds the shot up at a moment.
+## - A SCRIPT'S SHOT ([method Coverage.marked]): up from its time through the turn it falls in, the next turn cut to ahead of its
+##   first word and covered as before; a marked home shot is the home shot (CONTROL: before it and after its turn, and with no
+##   marks, coverage is untouched).
 ##
 ## Run: a unit of tests/stage/stage_units_check.gd (`-- --only=coverage_unit`)
 
@@ -117,6 +120,21 @@ func _init() -> void:
 		held = minf(held, float(each[i]["at"]) - float(each[i - 1]["at"]))
 	_check(held >= Coverage.HOLD_SINGLE - 0.001, "no single held less than %.1f s (%.2f)" % [Coverage.HOLD_SINGLE, held])
 
+	# the script's shots: Ann close from 18 s, in Bo's turn (17 s); Ann's next turn (21 s) cut to as coverage would, and on from
+	# there
+	var talk := _talk(3.5, 4.0)
+	var plain := Coverage.shots(shown, talk, 10.0, 60.0)
+	var marked := Coverage.marked(plain, [{"at": 18.0, "on": "ann"}], talk)
+	_check(_on_at(marked, 18.5) == "ann" and _on_at(marked, 20.0) == "ann",
+		"a marked shot is up from its time through the turn it falls in: %s" % str(marked))
+	_check(is_equal_approx(_first_after(marked, 18.0), 21.0 - Coverage.BEFORE) and _on_at(marked, 21.0) == _on_at(plain, 21.0),
+		"the next turn is cut to ahead of its first word, the camera covering it as before")
+	_check(_on_at(marked, 30.0) == _on_at(plain, 30.0) and _on_at(marked, 15.0) == _on_at(plain, 15.0),
+		"CONTROL: before the mark and after its turn, coverage is untouched")
+	var wide := Coverage.marked(plain, [{"at": 22.0, "on": ""}], talk)
+	_check(_on_at(wide, 23.0) == "", "a marked home shot is the home shot (%s)" % _on_at(plain, 23.0))
+	_check(Coverage.marked(plain, [], talk) == plain, "CONTROL: no marks, coverage as it is")
+
 	if _fails.is_empty():
 		print("coverage_unit: ALL OK")
 		quit(0)
@@ -132,6 +150,13 @@ func _talk(long: float, every: float) -> Array:
 	for k in 8:
 		out.append({"who": "ann" if k % 2 == 0 else "bo", "t0": 13.0 + k * every, "t1": 13.0 + k * every + long})
 	return out
+
+
+func _first_after(shots: Array, t: float) -> float:
+	for s in shots:
+		if float(s["at"]) > t:
+			return float(s["at"])
+	return INF
 
 
 func _on_at(shots: Array, t: float) -> String:

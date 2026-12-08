@@ -1440,8 +1440,7 @@ func _fill_channels(all: Array) -> void:
 			_chips.remove_child(c)
 			c.queue_free()
 	var listed := false
-	for ch: Variant in all:
-		var d: Dictionary = ch
+	for d: Dictionary in all:
 		_chip(String(d["id"]), String(d["name"]), String(d["title"]), bool(d["signed_in"]))
 		listed = listed or String(d["id"]) == String(_chan["id"])
 	if not String(_chan["id"]).is_empty() and not listed:
@@ -1500,8 +1499,7 @@ func _client_key() -> String:
 func _fill_clients(all: Array, shown: String) -> void:
 	_clients.clear()
 	var holds := false
-	for c: Variant in all:
-		var d: Dictionary = c
+	for d: Dictionary in all:
 		var on := PackedStringArray(d["channels"])
 		_clients.add_item(String(d["name"]) + (" (%s)" % ", ".join(on) if not on.is_empty() else ""))
 		_clients.set_item_metadata(_clients.item_count - 1, String(d["key"]))
@@ -1632,8 +1630,7 @@ func _fill_playlists() -> void:
 	_playlist.set_item_metadata(0, {"id": "", "title": ""})
 	var at := 0
 	var listed := false
-	for pl: Variant in _lists:
-		var d: Dictionary = pl
+	for d: Dictionary in _lists:
 		var extra_words := " (%s)" % String(d.get("privacy", "")) if String(d.get("privacy", "")) not in ["", "public"] else ""
 		_playlist.add_item(String(d.get("title", "")) + extra_words)
 		_playlist.set_item_metadata(_playlist.item_count - 1, {"id": String(d["id"]), "title": String(d.get("title", ""))})

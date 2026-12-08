@@ -349,8 +349,7 @@ static func writes_of(lines: Array, hand: String, seed: int, inks: Dictionary) -
 	var actions: Array = []
 	var strokes := {}
 	var spread_was := 0
-	for ln: Variant in lines:
-		var l: Dictionary = ln
+	for l: Dictionary in lines:
 		var n := actions.size()
 		var a := _sketch_write(l, n) if String(l["kind"]) == "sketch" else _line_write(l, hand, seed, n)
 		if a.is_empty():
@@ -540,8 +539,7 @@ static func stops_of(lines: Array, n: int, blocks: bool) -> Array:
 	out.resize(n)
 	out.fill(false)
 	var stop := RegEx.create_from_string(STOP)
-	for ln: Variant in lines:
-		var l: Dictionary = ln
+	for l: Dictionary in lines:
 		if String(l["kind"]) != "line" or (l["words"] as Array).is_empty():
 			continue
 		for w: Variant in l["words"]:
@@ -568,8 +566,7 @@ static func rests_of(acts: Array, stops: Array, rest_at: Array, word: float, pau
 	var wait := 0.0                  # from the pen's last line to the soonest its next may begin
 	var free := 0                    # the first word after the pen's last line's words
 	var nib := BookSurface.PARK      # where the nib was last
-	for a: Variant in acts:
-		var d: Dictionary = a
+	for d: Dictionary in acts:
 		var after := int(d.get("after", 0))
 		var own: PackedInt32Array = d.get("own", PackedInt32Array())
 		var most := PenPace.PACE_MOST if String(d["kind"]) == "draw" else PenPace.PACE_MOST_WORDS

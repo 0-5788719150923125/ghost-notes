@@ -1,0 +1,167 @@
+extends "res://tests/unit_ok_case.gd"
+
+## figure_wear_unit - what a 3D figure wears, each a prop put on a slot ([FigureWear]), on a small figure of the plain body's
+## joints (data/figures/plain.json) with one piece, the props written in place.
+##
+##   a unit of tests/world/world_units_check.gd (`-- --only=figure_wear_unit`)
+##
+## - GIRTH IS READ FROM THE SCULPT: a body whose arm strokes are twice as thick is twice as thick round its upper arm.
+## - A FIT KEEPS EACH POINT'S PLACE ALONG ITS BONE: a point halfway down the plain body's forearm and 5 cm out from it is halfway
+##   down a forearm half as long again, twice as far out where the arm is twice as thick (CONTROL: fitted to the plain body
+##   itself, it stays where it was written).
+## - AN UNKNOWN NAME IS SAID: a slot there is none of, a prop not in the library, two things on one slot.
+## - A RIGID WEAR SITS ON ITS SLOT: a hat's foot is at the top of the head, riding the head alone.
+## - A SKINNED WEAR FOLLOWS ITS JOINTS: a band written round the plain body's upper arm is round this body's longer one, and
+##   follows the upper arm most.
+## - ONE THING A SLOT: a second hat takes the first's place; taken off, nothing is on the head.
+## - A SIDED WEAR IS MIRRORED: a glove on the right lies across x from one on the left (CONTROL: on the left it is at +x).
+## - A LOOK IS SET ON WHAT IT WEARS TOO ([FigureLook]).
+
+var plain: Dictionary
+var rest0: Dictionary
+
+
+func _init() -> void:
+	plain = JSON.parse_string(FileAccess.get_file_as_string(FigureWear.PLAIN_FILE))
+	rest0 = FigureBody.rest_of(plain["joints"] as Dictionary)
+
+	# girth
+	var thin := {"pieces": [{"mirror": true, "strokes": [{"points": [[17, 133, -2, 4.0], [20, 108, -3, 4.0]]}]}]}
+	var thick := {"pieces": [{"mirror": true, "strokes": [{"points": [[17, 133, -2, 8.0], [20, 108, -3, 8.0]]}]}]}
+	var g1 := FigureWear.girths(thin, rest0)
+	var g2 := FigureWear.girths(thick, rest0)
+	_ok(absf(float(g2["upper_arm_l"]) / float(g1["upper_arm_l"]) - 2.0) < 0.01 and absf(float(g2["upper_arm_r"]) - 8.0) < 0.01,
+		"a body whose arm strokes are twice as thick is twice as thick round its upper arm (%.1f, %.1f)"
+		% [float(g1["upper_arm_l"]), float(g2["upper_arm_l"])])
+
+	# the fit
+	var a0: Vector3 = rest0["forearm_l"]
+	var b0: Vector3 = rest0["hand_l"]
+	var out := (b0 - a0).cross(Vector3(0, 0, 1)).normalized()
+	var p := (a0 + b0) * 0.5 + out * 5.0
+	var rest1 := rest0.duplicate()
+	rest1["hand_l"] = a0 + (b0 - a0) * 1.5
+	var girth0 := {"forearm_l": 3.0}
+	var girth1 := {"forearm_l": 6.0}
+	var moved := FigureWear.fitted(PackedVector3Array([p]), rest0, girth0, rest1, girth1, ["forearm_l"])[0]
+	var a1: Vector3 = rest1["forearm_l"]
+	var b1: Vector3 = rest1["hand_l"]
+	var foot := Geometry3D.get_closest_point_to_segment(moved, a1, b1)
+	_ok(absf(foot.distance_to(a1) / a1.distance_to(b1) - 0.5) < 0.02 and absf(moved.distance_to(foot) - 10.0) < 0.2,
+		"a point halfway down the forearm is halfway down a longer one, twice as far out (%.2f along, %.1f cm out)"
+		% [foot.distance_to(a1) / a1.distance_to(b1), moved.distance_to(foot)])
+	var same := FigureWear.fitted(PackedVector3Array([p]), rest0, girth0, rest0, girth0, ["forearm_l", "upper_arm_l"])[0]
+	_ok(same.distance_to(p) < 0.01, "CONTROL: fitted to the plain body itself it stays where it was written")
+
+	# checks
+	var said := FigureWear.checked([{"slot": "tail", "prop": "x"}, {"slot": "head", "prop": "no such prop in any library"},
+		{"slot": "head", "thing": _hat(6.0)}])
+	_ok(said.size() == 3 and str(said).contains("tail") and str(said).contains("not in the library")
+		and str(said).contains("second"),
+		"a slot there is none of, a prop not in the library and two on one slot are each said: %s" % str(said))
+
+	# a small figure: the plain body's joints, one piece
+	var spec := {"name": "small", "joints": plain["joints"], "cut": false, "pieces": [{"name": "torso", "color": "#c0a080",
+		"bones": ["hips", "spine", "chest"], "strokes": [{"points": [[0, 100, 0, 12], [0, 130, 0, 12]]}]}]}
+	var fig := FigureBuild.build(spec, "")
+	var errs := FigureWear.put_on(fig, spec, [{"slot": "head", "thing": _hat(6.0)}])
+	var hat: MeshInstance3D = (fig["wears"] as Dictionary).get("head")
+	var hat_id := hat.get_instance_id() if hat != null else 0
+	var tip: Vector3 = rest0.get("head_tip", Vector3.ZERO)
+	var lowest := _lowest(hat)
+	_ok(errs.is_empty() and hat != null and absf(lowest - tip.y / 100.0) < 0.01 and _main_bone(fig, hat) == "head",
+		"a hat's foot is at the top of the head (%.3f m, the head's top %.3f m), riding the head %s"
+			% [lowest, tip.y / 100.0, str(errs)])
+
+	# skinned: a band round the plain body's upper arm, on a body with longer arms
+	var ua: Vector3 = rest0["upper_arm_l"]
+	var fa: Vector3 = rest0["forearm_l"]
+	var band := {"thing": {"name": "band", "parts": [{"shape": "sculpt", "material": "m", "strokes": [{"points": [
+		[ua.x + (fa.x - ua.x) * 0.4, ua.y + (fa.y - ua.y) * 0.4, ua.z + (fa.z - ua.z) * 0.4, 5.0],
+		[ua.x + (fa.x - ua.x) * 0.6, ua.y + (fa.y - ua.y) * 0.6, ua.z + (fa.z - ua.z) * 0.6, 5.0]]}]}]},
+		"materials": {"m": {"color": "#4060a0"}}}
+	var long_joints: Dictionary = (plain["joints"] as Dictionary).duplicate(true)
+	for j: String in ["forearm_l", "hand_l"]:
+		if long_joints.get(j) is Array:
+			var v := FigureBody.v3(long_joints[j])
+			var w := ua + (v - ua) * 1.4
+			long_joints[j] = [w.x, w.y, w.z]
+	var long_spec := spec.duplicate(true)
+	long_spec["joints"] = long_joints
+	var lfig := FigureBuild.build(long_spec, "")
+	FigureWear.put_on(lfig, long_spec, [{"slot": "torso", "thing": band}])
+	var worn: MeshInstance3D = (lfig["wears"] as Dictionary).get("torso")
+	var lrest: Dictionary = lfig["rest"]
+	var mid := (lrest["upper_arm_l"] as Vector3).lerp(lrest["forearm_l"], 0.5) / 100.0
+	var middle := _middle(worn)
+	_ok(worn != null and middle.distance_to(mid) < 0.02 and _main_bone(lfig, worn) == "upper_arm_l",
+		"a band written round the plain body's upper arm is round this body's longer one (%.3f m off), following it most (%s)"
+		% [middle.distance_to(mid) if worn != null else -1.0, _main_bone(lfig, worn) if worn != null else ""])
+
+	# one a slot, and taken off
+	FigureWear.put_on(fig, spec, [{"slot": "head", "thing": _hat(4.0)}])
+	var hats := 0
+	for n: Node in (fig["skeleton"] as Node).get_children():
+		hats += 1 if String(n.name).begins_with(FigureWear.PREFIX + "head") else 0
+	_ok(hats == 1 and ((fig["wears"] as Dictionary)["head"] as Node).get_instance_id() != hat_id,
+		"a second hat takes the first's place (%d on the head)" % hats)
+	FigureWear.take_off(fig, "head")
+	_ok(not (fig["wears"] as Dictionary).has("head")
+		and (fig["skeleton"] as Node).find_child(FigureWear.PREFIX + "head", false, false) == null,
+		"taken off, nothing is on the head")
+
+	# mirrored
+	var glove := {"slot": "hand", "thing": _hat(3.0)}
+	var glove_r := glove.duplicate(true)
+	glove_r["side"] = "r"
+	FigureWear.put_on(fig, spec, [glove, glove_r])
+	var gl := _middle((fig["wears"] as Dictionary)["hand"])
+	var gr := _middle((fig["wears"] as Dictionary)["hand_r"])
+	_ok(gl.x > 0.1, "CONTROL: held on the left it is at +x (%.3f)" % gl.x)
+	_ok(absf(gl.x + gr.x) < 0.005 and absf(gl.y - gr.y) < 0.005, "held on the right it lies across x (%.3f, %.3f)" % [gl.x, gr.x])
+	FigureLook.apply(fig, "lit")
+	var gm := ((fig["wears"] as Dictionary)["hand"] as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+	_ok(is_equal_approx(float(gm.get_shader_parameter("soft")), 1.0)
+		and is_zero_approx(float((gm.next_pass as ShaderMaterial).get_shader_parameter("px"))),
+			"a look is set on what it wears too")
+	(fig["node"] as Node).free()
+	(lfig["node"] as Node).free()
+	quit(1 if _fails > 0 else 0)
+
+
+func _hat(r: float) -> Dictionary:
+	return {"thing": {"name": "hat", "parts": [{"shape": "sculpt", "material": "m", "strokes": [{"points": [[0, r, 0, r]]}]}]},
+		"materials": {"m": {"color": "#803020"}}}
+
+
+func _verts(mi: MeshInstance3D) -> PackedVector3Array:
+	return mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+
+
+func _lowest(mi: MeshInstance3D) -> float:
+	var least := INF
+	for v: Vector3 in _verts(mi):
+		least = minf(least, v.y)
+	return least
+
+
+func _middle(mi: MeshInstance3D) -> Vector3:
+	var vs := _verts(mi)
+	var sum := Vector3.ZERO
+	for v: Vector3 in vs:
+		sum += v
+	return sum / maxf(float(vs.size()), 1.0)
+
+
+func _main_bone(fig: Dictionary, mi: MeshInstance3D) -> String:
+	var arr := mi.mesh.surface_get_arrays(0)
+	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var ws: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var by := {}
+	for i in bones.size():
+		by[bones[i]] = float(by.get(bones[i], 0.0)) + ws[i]
+	var best := -1
+	for b: Variant in by:
+		if best < 0 or float(by[b]) > float(by[best]):
+			best = int(b)
+	return (fig["skeleton"] as Skeleton3D).get_bone_name(best)

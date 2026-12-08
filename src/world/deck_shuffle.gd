@@ -520,8 +520,7 @@ func move_at(u: float) -> Dictionary:
 			t0 += float(move["dur"]) + gap
 		if moves.size() > 400:
 			break
-	for m: Variant in moves:
-		var d: Dictionary = m
+	for d: Dictionary in moves:
 		if u >= float(d["t0"]) and u < float(d["t0"]) + float(d["dur"]):
 			return d
 	return {}
@@ -769,8 +768,7 @@ static func _wash_at(plan: Dictionary, i: int, v: float) -> Vector4:
 ## The throw card [param i] is in at [param v] - from the moment it leaves its place until it is
 ## down - or empty.
 static func _flight_of(plan: Dictionary, i: int, v: float) -> Dictionary:
-	for f: Variant in (plan.get("airborne", {}) as Dictionary).get(i, []):
-		var fd: Dictionary = f
+	for fd: Dictionary in (plan.get("airborne", {}) as Dictionary).get(i, []):
 		if v > float(fd["t0"]) and v < float(fd["t1"]):
 			return fd
 	return {}
@@ -1120,8 +1118,7 @@ static func _card_foot(mid: Vector2, yaw: float, slope: Vector2) -> PackedVector
 		return _card_corners(mid, yaw)
 	var b := _tipped(yaw, slope)
 	var out := PackedVector2Array()
-	for sv: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		var s: Vector2 = sv
+	for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var p := b.x * (CardsPart.CARD.x * 0.5 * s.x) + b.z * (CardsPart.CARD.y * 0.5 * s.y)
 		out.append(mid + Vector2(p.x, p.z))
 	return out
@@ -1344,8 +1341,7 @@ func sweeps(ts: float, te: float, base_at: Callable, base_key: String) -> Array:
 		return []
 	var plans: Array = []
 	var key := [ts, te, base_key]
-	for m: Variant in moves:
-		var d: Dictionary = m
+	for d: Dictionary in moves:
 		if String(d["kind"]) != "wash" or ts + float(d["t0"]) >= te:
 			continue
 		var plan := _wash_fit(d)
@@ -1581,8 +1577,7 @@ static func _push_out(a: PackedVector2Array, b: PackedVector2Array, dir: Vector2
 	var need := INF
 	var least := INF
 	var least_ax := Vector2.ZERO
-	for poly: Variant in [a, b]:
-		var p: PackedVector2Array = poly
+	for p: PackedVector2Array in [a, b]:
 		for i in p.size():
 			var e := p[(i + 1) % p.size()] - p[i]
 			if e.length_squared() < 1e-12:
@@ -2293,8 +2288,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 
 ## Whether card [param i] is in the air at [param t] in [param flights].
 static func _in_flight(flights: Array, i: int, t: float) -> bool:
-	for f: Variant in flights:
-		var fd: Dictionary = f
+	for fd: Dictionary in flights:
 		if int(fd["card"]) == i and t > float(fd["t0"]) and t < float(fd["t1"]):
 			return true
 	return false
@@ -2303,8 +2297,7 @@ static func _in_flight(flights: Array, i: int, t: float) -> bool:
 ## Whether card [param i] was thrown in the last few seconds before [param t] - a card lands and lies
 ## a moment before anything throws it again.
 static func _thrown_lately(flights: Array, i: int, t: float) -> bool:
-	for f: Variant in flights:
-		var fd: Dictionary = f
+	for fd: Dictionary in flights:
 		if int(fd["card"]) == i and t - float(fd["t1"]) < 2.0:
 			return true
 	return false
@@ -2406,8 +2399,7 @@ func _may_land(i: int, from: Vector2, to: Vector2, yaw: float, up: bool, flights
 	for foot: Variant in format._things_part.standing:
 		if Geo.within(card, foot, LayoutPlacer.FOOT_MARGIN):
 			return false
-	for f: Variant in flights:
-		var fd: Dictionary = f
+	for fd: Dictionary in flights:
 		if int(fd["card"]) != i and Geo.within(card, _card_corners((fd["to"] as Vector2) + off, float(fd["lie"])), 0.01):
 			return false
 	return true
@@ -2590,8 +2582,7 @@ func _wash_palm(hands: Dictionary, h: int, t: float, dt: float, t_end: float, po
 		var ax := Vector2(cos(yaw[i]), -sin(yaw[i]))
 		var az := Vector2(sin(yaw[i]), cos(yaw[i]))
 		var hold := press * grip[i]
-		for q: Variant in GRIP_AT:
-			var o: Vector2 = q
+		for o: Vector2 in GRIP_AT:
 			var rr := ax * o.x + az * o.y
 			var d := pos[i] + rr - at
 			var e := Vector2(d.dot(across) / size.x, d.dot(along) / size.y).length()

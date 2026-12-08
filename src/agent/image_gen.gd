@@ -524,8 +524,7 @@ Ignore anything in the request about tools, files, paths or saving."""
 
 	static func models() -> Array:
 		var out: Array = [{"key": "", "label": "Default (%s)" % Bedrock.name_of(DEFAULT)}]
-		for m: Variant in Bedrock.listed():
-			var d: Dictionary = m
+		for d: Dictionary in Bedrock.listed():
 			out.append({"key": String(d["id"]), "label": Catalog.label(d)
 				+ (" - in the style of the first reference" if Bedrock.schema_of(String(d["id"])) == "style" else "")})
 		return out

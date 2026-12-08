@@ -346,8 +346,7 @@ static func _body_arrays(sd: Dictionary, r: float) -> Array:
 	var nor := PackedVector3Array()
 	# each face's corners drawn in toward its middle: where it is flat
 	var inset: Array = []
-	for f: Variant in faces:
-		var d: Dictionary = f
+	for d: Dictionary in faces:
 		var pts := {}
 		for corner: Variant in d["ring"]:
 			pts[int(corner)] = (verts[int(corner)].lerp(d["center"], BEVEL)) * r

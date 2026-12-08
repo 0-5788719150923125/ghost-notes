@@ -62,8 +62,7 @@ static func build(elements: Array, color: Color, toward: Vector3, over: Array, r
 		root.name = "Rays"
 	var mats: Array = []
 	var levels := {}
-	for e: Variant in elements:
-		var v: Dictionary = e
+	for v: Dictionary in elements:
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([int(v.get("seed", 0)), "shafts"])
 		var way := way_of(toward, float(v.get("turn", 0.0)), float(v.get("steep", 0.0)))
@@ -212,8 +211,7 @@ static func spread_of(lands: Array, over: Array, area: float, by: Vector2) -> Ar
 		whole = whole.merge(b)
 	var mid := whole.get_center()
 	var out: Array = []
-	for l: Variant in lands:
-		var p: Vector3 = l
+	for p: Vector3 in lands:
 		out.append(Vector3(mid.x + (p.x - mid.x) * area + by.x, p.y, mid.z + (p.z - mid.z) * area + by.y))
 	return out
 

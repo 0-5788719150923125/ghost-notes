@@ -284,8 +284,7 @@ var _drop := {}                      # each thing rested -> `{raised, low}`: how
 func _begin(things: Array, root: Node3D, ground: Array) -> void:
 	_ground = ground
 	_root = root
-	for t: Variant in things:
-		var d: Dictionary = t
+	for d: Dictionary in things:
 		_nodes.append(d["node"])
 		_places.append(SetPlaces.place_of(d.get("place", {})))
 		_skip.append(1 if bool(d.get("ground", false)) or bool((_places[-1] as Dictionary).get("hung", false)) else 0)

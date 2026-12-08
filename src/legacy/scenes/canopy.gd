@@ -305,8 +305,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 			var crad: float = maxf(0.001, float(model["crown_r"]))
 			var csize := crad * rng.randf_range(float(fo["size"][0]), float(fo["size"][1]))
 			var lv: Array = model["leaves"]
-			for entry: Variant in lv:
-				var lf: Dictionary = entry
+			for lf: Dictionary in lv:
 				# The cluster, re-sized off the crown, keeping Branch3D's per-leaf variation.
 				lf["size"] = csize * rng.randf_range(0.72, 1.28)
 				# Release thresholds: which leaves are ever sheddable, and in what order. Sampled at
@@ -925,8 +924,7 @@ class CanopyJob:
 				_emit_tree(faces, trees[int(it["i"])], mode, dst, ldir)
 		faces = TriBatch.painter_sort(faces)
 		var tb := TriBatch.new()
-		for entry: Variant in faces:
-			var fc: Dictionary = entry
+		for fc: Dictionary in faces:
 			if fc.has("fan"):                                # a soft leaf mass / crown puff
 				tb.mark_run(false, RID())
 				var fp: PackedVector2Array = fc["fan"]
@@ -1107,8 +1105,7 @@ class CanopyJob:
 		# Rounder and wider-faceted than a leaf cluster, since it stands in for a whole crown (a
 		# five-point fan with a leaf's raggedness reads as a star). Same color as the near trees' foliage.
 		var cen: Vector3 = model["crown"]
-		for entry: Variant in puffs:
-			var pf: Dictionary = entry
+		for pf: Dictionary in puffs:
 			var pp: Vector3 = pf["p"]
 			var wp := _pose(pp, base, s, cy, sy, bend, inv_h)
 			# The same crown shading as near trees, so lighting does not change across a LOD band.

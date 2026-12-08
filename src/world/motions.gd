@@ -298,8 +298,7 @@ static func describe_follow() -> String:
 ## ([TablePrompts.puppeteer]; its `parts` tool says where each point is once it is).
 static func table_text(things: Array) -> String:
 	var lines := PackedStringArray()
-	for t: Variant in things:
-		var th: Dictionary = t
+	for th: Dictionary in things:
 		var at: Variant = th.get("at")
 		var where := ""
 		if at is Vector2:
@@ -314,8 +313,7 @@ static func table_text(things: Array) -> String:
 
 
 static func _parts_text(parts: Array, lines: PackedStringArray, pad: String) -> void:
-	for p: Variant in parts:
-		var d: Dictionary = p
+	for d: Dictionary in parts:
 		var w: Dictionary = d.get("work", {}) if d.get("work") is Dictionary else {}
 		if not w.is_empty():
 			var bits := PackedStringArray()

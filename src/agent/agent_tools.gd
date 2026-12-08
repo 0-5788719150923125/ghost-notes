@@ -135,8 +135,7 @@ func _poll() -> void:
 		var peer := _tcp.take_connection()
 		if peer != null:
 			_conns.append({"peer": peer, "buf": PackedByteArray(), "busy": false, "t": Time.get_ticks_msec()})
-	for c: Variant in _conns.duplicate():
-		var conn: Dictionary = c
+	for conn: Dictionary in _conns.duplicate():
 		var peer: StreamPeerTCP = conn["peer"]
 		peer.poll()
 		if peer.get_status() != StreamPeerTCP.STATUS_CONNECTED:

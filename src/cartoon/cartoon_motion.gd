@@ -156,9 +156,9 @@ const TAIL := 2.0
 ## KeyPuppet.holds_of]; "" for none), and how far into each pose its skin lets it go (every pose wholly where not known); or a
 ## paper doll's, `{doll: true, chin, shape}` ([method Doll.body]).
 ## [param shape]: how much of the set's width the frame shows at a zoom of 1 (the frame's width over its height,
-## over the set's).
+## over the set's). [param shots]: the shots the script marks (`[{at, on}]`, [method Coverage.marked]), laid over its coverage.
 static func made(cast: PackedStringArray, words: Array, phones: Array, set_name: String, seed: int, bodies := {},
-		shape := 1.0) -> Dictionary:
+		shape := 1.0, shots: Array = []) -> Dictionary:
 	var speech := Speech.new()
 	speech.take(words, phones)
 	var lines: Array = speech.lines()
@@ -183,7 +183,7 @@ static func made(cast: PackedStringArray, words: Array, phones: Array, set_name:
 	_hands(out, placed, flips, lines, words, bodies, seed)
 	_looks(out, placed, lines)
 	_blinks(out, cast, length, seed)
-	_camera(out, placed, lines, length, bodies, shape)
+	_camera(out, placed, lines, length, bodies, shape, shots)
 	return out
 
 
@@ -317,8 +317,7 @@ static func _accents(out: Dictionary, placed: Dictionary, lines: Array, words: A
 			(spans.back() as Array)[1] = t1
 		else:
 			spans.append([t0, t1])
-	for w: Variant in words:
-		var wd: Dictionary = w
+	for wd: Dictionary in words:
 		var who := Speech.key_of(String(wd.get("speaker", "")))
 		var t0 := float(wd.get("t0", 0.0))
 		if not tilts.has(who) or float(wd.get("t1", t0)) - t0 < LONG_WORD:
@@ -782,11 +781,12 @@ static func _blink(t: float) -> Array:
 		{"t": t + 0.25, "v": 0.0, "ease": "linear"}]
 
 
-# The camera on the shots [Coverage] gives: each a cut (two keys at one time) and a slow drift while it is up; a close with its
-# speaker a third in from the side behind them.
-static func _camera(out: Dictionary, placed: Dictionary, lines: Array, length: float, bodies: Dictionary, shape: float) -> void:
+# The camera on the shots [Coverage] gives, with the script's [param marked] laid over them ([method Coverage.marked]): each a
+# cut (two keys at one time) and a slow drift while it is up; a close with its speaker a third in from the side behind them.
+static func _camera(out: Dictionary, placed: Dictionary, lines: Array, length: float, bodies: Dictionary, shape: float,
+		marked: Array) -> void:
 	var shown := PackedStringArray(placed.keys())
-	var shots: Array = Coverage.shots(shown, lines, 0.0, INF)
+	var shots: Array = Coverage.marked(Coverage.shots(shown, lines, 0.0, INF), marked, lines)
 	var mid := _mid(placed)
 	var cx: Array = []
 	var cy: Array = []

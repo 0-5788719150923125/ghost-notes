@@ -734,8 +734,7 @@ static func place(b: Dictionary) -> Dictionary:
 	var front := frame * _box_of(named["front board"], root) if named.has("front board") \
 		else AABB(Vector3(-CASE_W, FLOOR_Y - 0.03, -0.8), Vector3(CASE_W, 0.03, 1.6))
 	var faces := {}
-	for f: Variant in b.get("faces", []):
-		var fd: Dictionary = f
+	for fd: Dictionary in b.get("faces", []):
 		var nm := String(fd.get("name", ""))
 		var mi: Node3D = fd.get("node")
 		if nm.is_empty() or mi == null or faces.has(nm):

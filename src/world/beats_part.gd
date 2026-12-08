@@ -83,8 +83,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 	# Each cue as the act it starts ([method resolve_cues]): an act's own name, or a painted layer's
 	var cues := Work.resolve_cues(parse.get("cues", []), acts)
 	var cued := {}
-	for c: Variant in cues:
-		var cd: Dictionary = c
+	for cd: Dictionary in cues:
 		# ...a cue in a silence is timed from the word the silence follows: the next word is not said until the silence is over,
 		# and what was cued to begin in it would wait out the whole of it
 		if cd.has("quiet"):
@@ -112,8 +111,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 	var before_quiet := {}
 	for q: Variant in parse.get("quiets", []):
 		before_quiet[int((q as Dictionary)["si"])] = true
-	for c: Variant in cues:
-		var cd: Dictionary = c
+	for cd: Dictionary in cues:
 		var si := int(cd["si"])
 		# (...a cue inside the silence too - one at its end, the next passage's first act, is one)
 		if (cd.has("quiet") or before_quiet.has(si)) and si > 0 and si - 1 < said1.size() and said1[si - 1] \

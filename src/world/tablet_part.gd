@@ -874,8 +874,7 @@ func _sound_steps(i: int) -> Array:
 	var from := _t0[i]
 	var to := _page_end(i)
 	var out: Array = []
-	for run: Variant in _heard:
-		var r: Dictionary = run
+	for r: Dictionary in _heard:
 		if String(r["band"]) != "tablet":
 			continue
 		var on := _word_t0(int(r["from"])) - SOUND_LEAD
@@ -1428,8 +1427,7 @@ static func browsing(all: Array) -> Dictionary:
 				src.append("")
 				made.append(blk)
 	var doc := WebScript.parse("\n".join(src))
-	for a: Variant in doc["actions"]:
-		var act: Dictionary = a
+	for act: Dictionary in doc["actions"]:
 		var m := int(act.get("mark", -1))
 		if m >= 0 and m < made.size() and String(act["kind"]) != "open":
 			(made[m] as Dictionary)["step"] = act

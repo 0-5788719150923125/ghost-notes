@@ -283,8 +283,7 @@ func _fill() -> void:
 	var one := sec != null and sec.shelves().size() == 1
 	var words := _filter.text.strip_edges().to_lower().split(" ", false)
 	var shown := 0
-	for o: Variant in offers:
-		var od: Dictionary = o
+	for od: Dictionary in offers:
 		if not one and String(od.get("shelf", "")) != shelf:
 			continue
 		var said := ("%s %s %s" % [String(od.get("name", "")), String(od.get("line", "")), String(od.get("tip", ""))]).to_lower()
@@ -377,8 +376,7 @@ func _tile(sec: ShelfSection, o: Dictionary) -> Control:
 			% String(kind.get("ext", "")), false,
 			func() -> void: _pick_file(FileDialog.FILE_MODE_SAVE_FILE, String(o.get("name", "entry")).validate_filename() + String(kind.get("ext", "")),
 				kind, func(path: String) -> void: _answer(sec.export_to(key, path), false))))
-	for v: Variant in (o.get("verbs", []) as Array):
-		var vd: Dictionary = v
+	for vd: Dictionary in (o.get("verbs", []) as Array):
 		var vb := _button(String(vd.get("label", vd.get("key", ""))), String(vd.get("tip", "")), bool(vd.get("off", false)),
 			func() -> void: _answer(sec.act(key, String(vd["key"])), true))
 		# a verb that opens and folds something (a Refine) is drawn as the toggle it is

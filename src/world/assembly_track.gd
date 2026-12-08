@@ -52,8 +52,7 @@ func add_stretch(seg: Dictionary) -> void:
 				_buckets[b] = {}
 			(_buckets[b] as Dictionary)[int(id)] = true
 			i += 8
-	for s: Variant in seg["seat_log"]:
-		var a: Array = s
+	for a: Array in seg["seat_log"]:
 		var id := int(a[0])
 		var list: Array = seats[id]
 		if bool(a[2]):
@@ -80,8 +79,7 @@ func piece_count() -> int:
 ## The plate's turn at [param tau]: as written where the record has none yet.
 func yaw_at(tau: float, at_first: float) -> float:
 	var y := at_first
-	for t: Variant in turns:
-		var a: Array = t
+	for a: Array in turns:
 		if tau >= float(a[1]):
 			y = float(a[3])
 		elif tau > float(a[0]):

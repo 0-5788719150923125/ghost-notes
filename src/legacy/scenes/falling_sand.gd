@@ -326,8 +326,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	# keep up with its 20-30 Hz clock.
 	var fill: float = number("fill", rng)
 	var seeded: Array = []
-	for sp: Variant in _spouts:
-		var d: Dictionary = sp
+	for d: Dictionary in _spouts:
 		var live := fposmod(_job.t_sim / maxf(0.5, float(d["period"])) + float(d["phase"]),
 			1.0) < float(d["duty"])
 		var span := maxi(1, int(d["x1"]) - int(d["x0"]) + 1)

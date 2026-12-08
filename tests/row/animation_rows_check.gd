@@ -9,6 +9,8 @@ extends SceneTree
 ## - KEY POSES ARE A STEP, after the puppet: in a scratch library where Ann is rigged, her rows are her model sheet, her puppet,
 ##   then her key poses, missing and ready to make; once her poses are cut that row is made; her model sheet, not painted, is
 ##   still missing.
+## - A CAST OF FIGURES (the Format card's Cast at `figures`): Ann's rows are her model sheet and her 3D figure, missing; once a
+##   figure of hers is kept it is made and nothing is missing (CONTROL: the drawn cast's rows are her puppet's, above).
 ##
 ##     godot --headless --path . --script tests/row/animation_rows_check.gd
 
@@ -63,7 +65,26 @@ func _run() -> void:
 	_check(poses != null and poses.state == "made" and not poses.asks.is_empty(), "once cut, her key poses are made")
 	_check(bool(cast.call("missing")), "her model sheet, not painted, is still missing")
 
-	for n: Node in [c, cast]:
+	# A CAST OF FIGURES
+	var ann_entry := {"id": "character_a", "kind": "character", "title": "Ann", "text": "Tall."}
+	var figs: Node = rows.call("for_note", {"blocks": {References.KEY: {"entries": [ann_entry]},
+		"format": {"parts": {"animation": {"cast": "figures"}}}}})
+	var fs: PipelineSection = figs.call("pipeline")
+	var fig_labels := fs.rows().map(func(r: PipelineRow) -> String: return r.label)
+	var fig_row := _row(fs, "figure:Ann")
+	_check(bool(figs.call("figures")) and not bool(cast.call("figures")) and fig_labels
+		== ["Ann's model sheet", "Ann's 3D figure"]
+		and fig_row != null and fig_row.state == "missing" and fig_row.open and not fig_row.again.is_empty()
+		and bool(figs.call("missing")), "with a cast of figures, Ann's rows are her model sheet and her figure, missing: %s"
+		% [fig_labels])
+	KeptVersions.root_aside = Library.root
+	var kept_why := FigureLibrary.keep("Ann", FigureLibrary.made_for("Ann", {}), "a test's", "test")
+	fig_row = _row(fs, "figure:Ann")
+	_check(fig_row != null and fig_row.state == "made" and not fig_row.asks.is_empty() and not bool(figs.call("missing")),
+		"once kept, her figure is made, and nothing is missing (her sheet is not the figure's to paint) %s" % kept_why)
+	KeptVersions.root_aside = ""
+
+	for n: Node in [c, cast, figs]:
 		n.free()
 	if _fails.is_empty():
 		print("animation_rows_check: ALL OK")

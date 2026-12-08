@@ -106,8 +106,7 @@ static func build(home_models: Dictionary, home_profiles: Dictionary, others: Di
 		asked: String, now: int) -> Dictionary:
 	var routes := {}
 	var home := ""
-	for v: Variant in home_profiles.get("inferenceProfileSummaries", []):
-		var p: Dictionary = v
+	for p: Dictionary in home_profiles.get("inferenceProfileSummaries", []):
 		var id := String(p.get("inferenceProfileId", ""))
 		if String(p.get("status", "")) != "ACTIVE" or id.find(".") < 0:
 			continue
@@ -121,8 +120,7 @@ static func build(home_models: Dictionary, home_profiles: Dictionary, others: Di
 		home = asked
 	var list: Array = []
 	var seen := {}
-	for m: Variant in _usable(home_models):
-		var d: Dictionary = m
+	for d: Dictionary in _usable(home_models):
 		var id := String(d["id"])
 		if routes.has(id):
 			d["region"] = home
@@ -136,8 +134,7 @@ static func build(home_models: Dictionary, home_profiles: Dictionary, others: Di
 		list.append(d)
 		seen[id] = true
 	for r: Variant in others:
-		for m: Variant in _usable(others[r]):
-			var d: Dictionary = m
+		for d: Dictionary in _usable(others[r]):
 			if seen.has(String(d["id"])) or not bool(d["on_demand"]):
 				continue
 			d.erase("on_demand")
@@ -150,8 +147,7 @@ static func build(home_models: Dictionary, home_profiles: Dictionary, others: Di
 
 static func _usable(doc: Dictionary) -> Array:
 	var out: Array = []
-	for v: Variant in doc.get("modelSummaries", []):
-		var m: Dictionary = v
+	for m: Dictionary in doc.get("modelSummaries", []):
 		var ins: Array = m.get("inputModalities", [])
 		var outs: Array = m.get("outputModalities", [])
 		var infer: Array = m.get("inferenceTypesSupported", [])

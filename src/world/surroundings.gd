@@ -731,8 +731,7 @@ static func mote_count(el: Dictionary, v: Dictionary) -> int:
 ## The elements of [param spec] in use (none set aside), of group [param group] ("" every group).
 static func in_use(spec: Dictionary, group := "") -> Array:
 	var out: Array = []
-	for e: Variant in (spec.get("elements", []) as Array):
-		var el: Dictionary = e
+	for el: Dictionary in (spec.get("elements", []) as Array):
 		if el.get("off") == true:
 			continue
 		if not KINDS.has(String(el.get("kind", ""))):
@@ -944,8 +943,7 @@ static func named(spec: Dictionary, name: String) -> PackedInt32Array:
 ## slant), pale where its Color is unset ([method fog_albedo]).
 static func effects_of(spec: Dictionary, fog: Color, near := 1.0, places: Array = []) -> Array:
 	var raw: Array = []
-	for e: Variant in in_use(spec, "air"):
-		var el: Dictionary = e
+	for el: Dictionary in in_use(spec, "air"):
 		var v := values_of(el)
 		var fx: Dictionary = ((KINDS[String(el["kind"])] as Dictionary)["effect"] as Dictionary).duplicate(true)
 		# a host's own words first (a table's), then its properties over them; where it is, only where this host has that place
@@ -999,8 +997,7 @@ static func own_colors(own: Dictionary, color: String) -> Array:
 ## nothing. What had to change to make it safe is said in [param notes] ([method Soundscape.sanitize]).
 static func sound_of(spec: Dictionary, notes: PackedStringArray = PackedStringArray()) -> Dictionary:
 	var raw := {}
-	for e: Variant in in_use(spec, "sound"):
-		var el: Dictionary = e
+	for el: Dictionary in in_use(spec, "sound"):
 		var row: Dictionary = KINDS[String(el["kind"])]
 		var part: Dictionary = (row["spec"] as Dictionary).duplicate(true)
 		part.merge(el.get("own", {}), true)

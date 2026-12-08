@@ -1128,8 +1128,7 @@ func _resolve(b: PartBody, hits: Array, prev: Transform3D, held: bool) -> void:
 	var back := _motion(b).affine_inverse()
 	var dc := Vector3.ZERO
 	var dw := Vector3.ZERO
-	for hit: Variant in hits:
-		var h: Array = hit
+	for h: Array in hits:
 		var p: Vector3 = h[0]
 		var nn: Vector3 = h[1]
 		var pen := float(h[2])

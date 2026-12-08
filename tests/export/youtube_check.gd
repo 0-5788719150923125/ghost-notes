@@ -75,8 +75,8 @@ extends "res://tests/check_case.gd"
 ##   words' fingerprint and what was asked; a refine that fails is tried as itself, then said apart, leaving the step as it was.
 ## - the title screen's moment and ffmpeg's arguments for taking a frame: one frame, cut about its middle to 16:9.
 ## - the Title screen thumbnail's preview (title_screen.gd): a Play from the top catches the stage once, at the title screen's
-##   moment, and again on the next Play from the top (controls: a Play started part way, a seek away, a note with no title screen
-##   catch nothing); what comes back is written whole at the thumbnail's size (control: pixels of the wrong size write nothing);
+##   moment, and again on the next Play from the top (controls: a Play started part way, one begun from a sentence with its clock
+##   from zero, a seek away, a note with no title screen catch nothing); what comes back is written whole at the thumbnail's size (control: pixels of the wrong size write nothing);
 ##   the card shows it and says when it was caught, a click opens it full size with Show in folder and nothing to step through
 ##   (controls: an episode with none caught asks for a Play from the top; YouTube's choice shows nothing).
 
@@ -1973,6 +1973,11 @@ func _title_preview() -> bool:
 	for i in 600:
 		midway += 1 if ts.call("due", 2.0 + i / 60.0, true) else 0
 	_ok(midway == 0, "the control: a Play started part way catches nothing")
+	ts.call("due", 0.0, false)
+	var from_sentence := 0
+	for i in 600:
+		from_sentence += 1 if ts.call("due", i / 60.0, true, true) else 0
+	_ok(from_sentence == 0, "the control: a reading begun from a sentence, its clock from zero, catches nothing")
 	ts.call("due", 0.0, false)
 	var away := 0
 	for i in 600:

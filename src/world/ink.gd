@@ -141,8 +141,7 @@ static func strokes_of(item: Dictionary, seed: int, outlines: Dictionary = {}) -
 	var order := _writing_order(item)
 	var out: Array = []
 	var missing: PackedStringArray = []
-	for e: Variant in order:
-		var entry: Dictionary = e
+	for entry: Dictionary in order:
 		if entry.has("pts"):
 			var kind := String(entry.get("kind", "line"))
 			var drawn := _drawn(entry, rng)
@@ -178,8 +177,7 @@ static func schedule(strokes: Array, seed: int, pace := 1.0) -> Dictionary:
 	var last := Vector2.INF
 	var glyph := -1
 	var out: Array = []
-	for s: Variant in strokes:
-		var st: Dictionary = s
+	for st: Dictionary in strokes:
 		var pts: PackedVector2Array = st["points"]
 		if pts.is_empty():
 			continue
@@ -206,8 +204,7 @@ static func schedule(strokes: Array, seed: int, pace := 1.0) -> Dictionary:
 static func at(sched: Dictionary, t: float) -> Dictionary:
 	var ink: Array = []
 	var pen := Vector2.INF
-	for s: Variant in sched.get("strokes", []):
-		var st: Dictionary = s
+	for st: Dictionary in sched.get("strokes", []):
 		var t0 := float(st["t0"])
 		if t <= t0:
 			break
@@ -404,8 +401,7 @@ static func _recipe(r: Dictionary) -> Array:
 static func _outline(outlines: Dictionary, font: String, code: int) -> Array:
 	var slot: Dictionary = (outlines.get(font, {}) as Dictionary).get(str(code), {})
 	var out: Array = []
-	for c: Variant in slot.get("contours", []):
-		var flat: Array = c
+	for flat: Array in slot.get("contours", []):
 		var pts: Array = []
 		var i := 0
 		while i + 1 < flat.size():

@@ -105,8 +105,7 @@ func look(t0: float, t1: float) -> Array:
 	# A point pressed onto something, touching it and moving over it: its scrape
 	var pace := 0.0
 	var seen := {}
-	for p: Variant in work.pressed(t0):
-		var pd: Dictionary = p
+	for pd: Dictionary in work.pressed(t0):
 		var wi := int(pd["wi"])
 		seen[wi] = true
 		var at: Vector3 = pd["at"]
@@ -130,8 +129,7 @@ func look(t0: float, t1: float) -> Array:
 	# moment), each as big as the biggest since the last
 	var physics := _physics()
 	if physics != null:
-		for b: Variant in physics.breaks_in(t0, t1):
-			var bd: Dictionary = b
+		for bd: Dictionary in physics.breaks_in(t0, t1):
 			if float(bd["size"]) > float(_broke.get("size", 0.0)):
 				_broke = bd
 		if not _broke.is_empty() and t0 - _crunched >= 1.0 / CRUNCHES:
@@ -142,8 +140,7 @@ func look(t0: float, t1: float) -> Array:
 			_broke = {}
 	# A BOIL, and A POUR LANDING
 	var hiss := 0.0
-	for b: Variant in work.boiling(t0):
-		var bd: Dictionary = b
+	for bd: Dictionary in work.boiling(t0):
 		var wi := int(bd["wi"])
 		var ch := "w%d:boil" % wi
 		var at_t := func(T: float) -> float: return float(work.value(ch, T))
@@ -179,15 +176,13 @@ func look(t0: float, t1: float) -> Array:
 	for m in work.members:
 		if not (m is WorkAssembly):
 			continue
-		for e: Variant in (m as WorkAssembly).sounds_in(t0, t1):
-			var ed: Dictionary = e
+		for ed: Dictionary in (m as WorkAssembly).sounds_in(t0, t1):
 			spawn.append([clampi(int((float(ed["t"]) - t0) * float(RATE)), 0, STEP - 1), String(ed["kind"]), ed])
 	# ...And dice ([WorkGame]): each hit as the record has it, and the rattle in a hand
 	for m in work.members:
 		if not (m is WorkGame):
 			continue
-		for e: Variant in (m as WorkGame).sounds_in(t0, t1):
-			var ed: Dictionary = e
+		for ed: Dictionary in (m as WorkGame).sounds_in(t0, t1):
 			spawn.append([clampi(int((float(ed["t"]) - t0) * float(RATE)), 0, STEP - 1), String(ed["kind"]), ed])
 	spawn.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
 	return spawn

@@ -227,8 +227,7 @@ static func _plain(s: String) -> String:
 ## `board_told`).
 static func told(diorama: Dictionary) -> String:
 	var places: Array = []
-	for p: Variant in diorama.get("places", []):
-		var d: Dictionary = p
+	for d: Dictionary in diorama.get("places", []):
 		places.append({"name": String(d["name"]), "x": roundi(float(d["at"][0])), "z": roundi(float(d["at"][1])),
 			"line": String(d["line"]) if not Props.word(d.get("line"), "").is_empty() else ""})
 	var rivers: Array = []
@@ -349,8 +348,7 @@ func height_at(x: float, z: float) -> float:
 func build(breathe := Callable()) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Diorama"
-	for p: Variant in spec["places"]:
-		var d: Dictionary = p
+	for d: Dictionary in spec["places"]:
 		if not (d.get("thing") is Dictionary):
 			continue
 		# ...made safe here, from the thing as written (never from a sanitized one read back)
@@ -575,8 +573,7 @@ func _woods(breathe: Callable) -> Node3D:
 	rng.seed = hash([seed_value, "woods"])
 	var by_sort := {}
 	var count := 0
-	for w: Variant in spec["woods"]:
-		var d: Dictionary = w
+	for d: Dictionary in spec["woods"]:
 		var list: Array = by_sort.get(String(d["sort"]), [])
 		for k in int(d["trees"]):
 			if count >= TREES_MOST:

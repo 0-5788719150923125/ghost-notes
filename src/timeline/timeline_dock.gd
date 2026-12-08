@@ -344,8 +344,7 @@ static func as_track(g: Dictionary) -> Dictionary:
 		var who := lane if not lane.is_empty() else "all"
 		if not actors.has(who):
 			actors.append(who)
-		for it: Variant in (l as Dictionary)["items"]:
-			var d: Dictionary = it
+		for d: Dictionary in (l as Dictionary)["items"]:
 			var s := {"action": String(d.get("label", "")), "target": who}
 			if String(d["kind"]) == "flag":
 				s["at"] = float(d["at"])

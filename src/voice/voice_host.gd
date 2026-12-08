@@ -94,8 +94,7 @@ static func set_gpu(on: bool) -> void:
 ## by its pid) and started again from that one, so its owner hears `host_ready` and asks for the capabilities and
 ## the voices again. What a moved host was still making is dropped, unanswered.
 static func _move_hosts() -> void:
-	for host: Variant in _hosts.duplicate():
-		var h: VoiceHost = host
+	for h: VoiceHost in _hosts.duplicate():
 		if h._state in ["up", "starting", "provisioning"] and h._env != h._wanted_env(false):
 			h.stop()
 			h.start()

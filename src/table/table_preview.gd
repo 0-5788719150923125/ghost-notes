@@ -613,8 +613,7 @@ func opening(raw: Dictionary) -> Dictionary:
 ## each line's capitals - the lowest of them.
 static func title_contrast(frame: Image, ink: Color, lay: Dictionary, face: Font) -> float:
 	var worst := INF
-	for l: Variant in lay.get("lines", []):
-		var d: Dictionary = l
+	for d: Dictionary in lay.get("lines", []):
 		if bool(d["italic"]):
 			continue
 		var size := int(d["size"])

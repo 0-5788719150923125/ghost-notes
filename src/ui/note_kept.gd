@@ -169,8 +169,7 @@ static func _step_entry(st: Dictionary, group: String) -> Dictionary:
 	var back := PackedStringArray()
 	var forth := PackedStringArray()
 	var changes: Array = st["changes"]
-	for c: Variant in changes.slice(0, 2):
-		var d: Dictionary = c
+	for d: Dictionary in changes.slice(0, 2):
 		back.append(NoteHistory.change_said(Things.place_of(d), d["after"], d["before"]))
 		forth.append(NoteHistory.change_said(Things.place_of(d), d["before"], d["after"]))
 	var more := " and %d more" % (changes.size() - 2) if changes.size() > 2 else ""

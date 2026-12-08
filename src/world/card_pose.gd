@@ -379,8 +379,7 @@ class Posed:
 ## it stays up until then.
 func _down_at(ev: Array, t: float) -> float:
 	var down := INF
-	for item: Variant in ev:
-		var e: Dictionary = item
+	for e: Dictionary in ev:
 		var t0 := float(e["t0"])
 		if t0 == INF or t < t0:
 			break

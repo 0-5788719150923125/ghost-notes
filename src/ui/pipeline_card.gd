@@ -400,8 +400,7 @@ func _build(shown: Array, of: Dictionary) -> void:
 	_rows = {}
 	_heads = {}
 	_groups = {}
-	for s: Variant in shown:
-		var section: PipelineSection = s
+	for section: PipelineSection in shown:
 		_add_head(section)
 		var named: Array = []
 		for r: Variant in of[section]:
@@ -562,8 +561,7 @@ func _show(shown: Array, of: Dictionary) -> void:
 	var any_missing := false
 	var any_busy := walking_now
 	var any_widens := false
-	for s: Variant in shown:
-		var section: PipelineSection = s
+	for section: PipelineSection in shown:
 		var busy_here := section.busy()
 		any_busy = any_busy or busy_here
 		var widens_here := busy_here and section.widens()

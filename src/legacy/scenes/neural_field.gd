@@ -576,8 +576,7 @@ func _launch(f: AudioFeatures) -> void:
 # walks the route arrays.
 func _packet_marks() -> Array:
 	var out: Array = []
-	for pk: Variant in _packets:
-		var p: Dictionary = pk
+	for p: Dictionary in _packets:
 		var route: PackedInt32Array = p["route"]
 		var pr: float = clampf(float(p["p"]), 0.0, float(route.size() - 1))
 		var li := mini(int(pr), route.size() - 2)
@@ -712,8 +711,7 @@ class NeuralJob:
 					clampf(v, 0.0, 1.0), reveal)})
 
 		# Packets: the one thing in the frame allowed to be white.
-		for p: Variant in packets:
-			var wp: Vector3 = p
+		for wp: Vector3 in packets:
 			var pr2 := lens.project(wp)
 			if pr2.z <= near:
 				continue
@@ -728,8 +726,7 @@ class NeuralJob:
 
 		items = TriBatch.painter_sort(items)
 		var tb := TriBatch.new()
-		for it2: Variant in items:
-			var d2: Dictionary = it2
+		for d2: Dictionary in items:
 			if d2.has("poly"):
 				tb.poly(d2["poly"], d2["flat"])
 			else:

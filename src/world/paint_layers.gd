@@ -1972,8 +1972,7 @@ func _trace_lines(p: Skins._Prog, op: Dictionary, mask: PackedByteArray, pv: Vec
 	# (...each in millimeters, kept to its turns, as strong as the line is there and pressed to its width point by point - a
 	# brush's tip for a hairline, pressed down where the line widens, whatever the brush; none too short)
 	var strokes: Array = []
-	for ln: Variant in lines:
-		var l: PackedInt32Array = ln
+	for l: PackedInt32Array in lines:
 		var path := PackedVector2Array()
 		var strength := 0.0
 		var halves := PackedFloat32Array()

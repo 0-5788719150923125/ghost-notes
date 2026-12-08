@@ -67,8 +67,7 @@ const MOTION_DT := 0.1
 static func on_strokes(strokes: Array, t: float) -> Dictionary:
 	var prev := Vector2.INF
 	var prev_t1 := 0.0
-	for s: Variant in strokes:
-		var st: Dictionary = s
+	for st: Dictionary in strokes:
 		var pts: PackedVector2Array = st["points"]
 		if pts.is_empty():
 			continue

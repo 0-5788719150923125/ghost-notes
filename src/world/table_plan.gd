@@ -264,8 +264,7 @@ func work_spot(top_o: Dictionary, feet: Array = []) -> Vector3:
 				if Tables.sdf(top_o, p) > -float(clear) * 0.5:
 					continue
 				var free := true
-				for r: Variant in keep:
-					var b: Rect2 = r
+				for b: Rect2 in keep:
 					if Vector2(maxf(0.0, maxf(b.position.x - p.x, p.x - b.end.x)),
 						maxf(0.0, maxf(b.position.y - p.y, p.y - b.end.y))).length() < float(clear):
 						free = false

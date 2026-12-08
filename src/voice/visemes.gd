@@ -135,8 +135,7 @@ static func targets(data: Variant) -> Dictionary:
 ## Within a run of speech each phone runs on to the next; a gap of [constant REST_GAP] or more is a rest.
 static func timeline(phones: Array) -> Array:
 	var said: Array = []
-	for ph: Variant in phones:
-		var d: Dictionary = ph
+	for d: Dictionary in phones:
 		var c := class_of(String(d.get("p", "")))
 		if c.is_empty():
 			continue

@@ -152,8 +152,7 @@ func offers() -> Array:
 			"picture": library.pictures.image(h) if not h.is_empty() else null})
 	# ...and the whole library, a prop already on the desk saying so
 	var set_out := desk.desk_things()
-	for o: Variant in library.offers():
-		var offer: Dictionary = o
+	for offer: Dictionary in library.offers():
 		if String(offer["shelf"]) != "kept":
 			continue
 		offer = offer.duplicate()

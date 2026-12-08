@@ -107,12 +107,37 @@ static func shots(shown: PackedStringArray, said: Array, from: float, to: float,
 	return out
 
 
+## Shots [param shots] ([method shots]) with the shots a script marks laid over them ([param marks]: `[{at, on}]`, `on` as a
+## shot's): each from its time until the next turn after it begins - cut to [constant BEFORE] ahead of its first word, as a cut
+## to an answer is, and held at least [constant HOLD] - coverage's shots between left out and the one up by then taken up again.
+static func marked(shots: Array, marks: Array, said: Array) -> Array:
+	if marks.is_empty():
+		return shots
+	var out := shots.duplicate()
+	var ts := turns(said)
+	var list := marks.duplicate()
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
+	for m: Dictionary in list:
+		var t0 := float(m["at"])
+		var end := INF
+		for tr: Dictionary in ts:
+			if float(tr["t0"]) > t0 + HOLD:
+				end = maxf(float(tr["t0"]) - BEFORE, t0 + HOLD)
+				break
+		var resume := String((out[at(out, end)] as Dictionary)["on"]) if end < INF else ""
+		out = out.filter(func(s: Dictionary) -> bool: return float(s["at"]) < t0 or float(s["at"]) >= end)
+		out.append({"at": t0, "on": String(m["on"])})
+		if end < INF and not out.any(func(s: Dictionary) -> bool: return is_equal_approx(float(s["at"]), end)):
+			out.append({"at": end, "on": resume})
+		out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
+	return out
+
+
 ## [param lines] (`[{who, t0, t1}]`, in the order they began) as turns: each speaker's lines in a row, with nobody else's between
 ## them, one line from the first's start to the last's end.
 static func turns(lines: Array) -> Array:
 	var out: Array = []
-	for d: Variant in lines:
-		var l: Dictionary = d
+	for l: Dictionary in lines:
 		if not out.is_empty() and String((out.back() as Dictionary)["who"]) == String(l["who"]):
 			out.back()["t1"] = maxf(float((out.back() as Dictionary)["t1"]), float(l["t1"]))
 		else:

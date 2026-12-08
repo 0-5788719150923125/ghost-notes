@@ -773,13 +773,11 @@ static func summary(light: Dictionary) -> String:
 	var birds: Dictionary = light.get("birds", {})
 	if not birds.is_empty():
 		parts.append("%s every %d s or so" % [String(birds["look"]), roundi(float(birds["every"]))])
-	for l: Variant in light.get("lamps", []):
-		var d: Dictionary = l
+	for d: Dictionary in light.get("lamps", []):
 		parts.append("%s (%s, %s%s%s)"
 			% [String(d["name"]), String(d["look"]), from_name(float(d["from"])), ", casting" if bool(d["shadows"]) else "",
 			", failing" if bool(d.get("failing", false)) else ""])
-	for c: Variant in light.get("shadows", []):
-		var d: Dictionary = c
+	for d: Dictionary in light.get("shadows", []):
 		var kind := String((d["move"] as Dictionary)["kind"])
 		parts.append("the shadow of %s (%s%s)"
 			% [String(d["name"]), {"still": "still", "swing": "swinging", "spin": "turning", "flutter": "rippling"}[kind],
@@ -1156,8 +1154,7 @@ static func threshold(kind: String, cover: float) -> float:
 ## sheet}]`, in meters, in the thing's own space (`sheet`: a sheet's height, for its ripple; 0 otherwise),
 ## at most [constant MAX_CASTER_MESHES].
 static func caster_meshes(parts: Array, base := Transform3D.IDENTITY, out: Array = []) -> Array:
-	for p: Variant in parts:
-		var d: Dictionary = p
+	for d: Dictionary in parts:
 		var own := base * Transform3D(Basis.from_euler((d["turn"] as Vector3) * (PI / 180.0)), (d["at"] as Vector3) * 0.01)
 		for cx: Variant in _copy_xforms(d.get("copies", {})):
 			var here: Transform3D = own * (cx as Transform3D)
@@ -1588,8 +1585,7 @@ static func birds_at(crossings_: Array, look: String, t: float) -> Array:
 		var v := float(c["speed"])
 		var dir: Vector2 = c["dir"]
 		var side := Vector2(-dir.y, dir.x)
-		for m: Variant in c["members"]:
-			var mb: Dictionary = m
+		for mb: Dictionary in c["members"]:
 			var off: Vector2 = mb["off"]
 			var at := Vector2.ZERO
 			var heading := dir

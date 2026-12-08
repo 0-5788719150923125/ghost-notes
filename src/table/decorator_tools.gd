@@ -120,8 +120,7 @@ func _unseen(si: int, made: Dictionary) -> PackedStringArray:
 	var bare_s := String(skin.get("color", ""))
 	var bare := Color.html(bare_s) if Color.html_is_valid(bare_s) else Color.WHITE
 	var laid: Array = []          # [its extent, its color, its finish]: the fills laid so far
-	for e: Variant in made["elements"]:
-		var ed: Dictionary = e
+	for ed: Dictionary in made["elements"]:
 		var kind := String(ed["kind"])
 		if kind in ["mist", "stones"] or not Color.html_is_valid(String(ed["paint"])):
 			continue
@@ -149,8 +148,7 @@ func _off(si: int, made: Dictionary) -> PackedStringArray:
 	var outline := String(skin.get("outline", ""))
 	if outline.is_empty():
 		return out
-	for e: Variant in made["elements"]:
-		var ed: Dictionary = e
+	for ed: Dictionary in made["elements"]:
 		if String(ed["kind"]) == "stones" or String(ed.get("d", "")) == "all":
 			continue
 		# (its whole extent, never cut to the surface's frame: one drawn wholly past it is the most off)

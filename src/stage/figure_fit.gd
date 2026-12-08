@@ -9,7 +9,8 @@ class_name FigureFit
 ## is met exactly: the stand-in fitted to it stands that many heads tall on legs that share of its height ([method frame_of]
 ## measures it back). Legs are stretched or shortened below the hips, all above them carried up or down with them; each piece then
 ## follows as its `fit` says: `body` wider and deeper, `limb` set out with the joints and a little thicker, `head` grown about its
-## joint, `hand` carried with its wrist. Pure: a spec in, a spec out.
+## joint, `hand` carried with its wrist - and what is laid on it at a place (its moves, binds, tints and marks) with it, a face's
+## eyes and its shapes' moves grown with its head. Pure: a spec in, a spec out.
 ##
 ## Test: tests/stage/figure_fit_unit.gd.
 
@@ -166,14 +167,24 @@ static func fitted(spec: Dictionary, build: Dictionary) -> Dictionary:
 	var out := spec.duplicate(true)
 	var joints: Dictionary = out.get("joints", {})
 	var head: Vector3 = _lifted(_v(joints.get("head", [0, 0, 0])), at_legs, m)
+	var written: Dictionary = spec.get("joints", {})
+	var riding := {}
 	for j: Variant in joints:
 		var p := _lifted(_v(joints[j]), at_legs, m)
-		if String(j) == "head_tip":
+		var on := _rides(String(j))
+		if on == "head":
 			p = head + (p - head) * k
+		elif not on.is_empty():
+			riding[j] = on
 		else:
 			p.x *= g
 		joints[j] = [p.x, p.y, p.z]
-	var written: Dictionary = spec.get("joints", {})
+	# (a finger keeps its place on its hand, which is set out with the arm)
+	for j: Variant in riding:
+		var on := String(riding[j])
+		var moved := _v(joints.get(on)) - _lifted(_v(written.get(on)), at_legs, m)
+		var q := _v(joints[j]) + moved
+		joints[j] = [q.x, q.y, q.z]
 	var hand_moved := _v(joints.get("hand_l")) - _v(written.get("hand_l"))
 	for p: Dictionary in out.get("pieces", []):
 		var how := String(p.get("fit", ""))
@@ -191,15 +202,61 @@ static func fitted(spec: Dictionary, build: Dictionary) -> Dictionary:
 			if s.get("size") is Array:
 				var sz: Array = s["size"]
 				s["size"] = _fit_size(_v(sz), how, g, k)
+		# what is laid on a piece at a place moves with it: its soft moves, binds, tints and marks
+		for field: String in ["moves", "binds", "tints", "marks"]:
+			if p.get(field) is Array:
+				_fit_rows(p[field], how, g, k, head, hand_moved, at_legs, m)
 		if p.get("face_box") is Array and how == "head":
 			var b: Array = p["face_box"]
 			var lo := head + (_lifted(Vector3(float(b[0]), float(b[1]), 0), at_legs, m) - head) * k
 			var hi := head + (_lifted(Vector3(float(b[2]), float(b[3]), 0), at_legs, m) - head) * k
 			p["face_box"] = [lo.x, lo.y, hi.x, hi.y]
+	# a face's eyes and the moves its shapes make grow with its head
+	if out.get("face") is Dictionary:
+		var face: Dictionary = out["face"]
+		if face.get("eyes") is Dictionary and (face["eyes"] as Dictionary).has("r"):
+			(face["eyes"] as Dictionary)["r"] = float((face["eyes"] as Dictionary)["r"]) * k
+		for n: Variant in (face.get("shapes", {}) as Dictionary if face.get("shapes") is Dictionary else {}):
+			var sh: Variant = (face["shapes"] as Dictionary)[n]
+			if sh is Dictionary and (sh as Dictionary).get("moves") is Array:
+				_fit_rows((sh as Dictionary)["moves"], "head", g, k, head, hand_moved, at_legs, m)
 	# (unrounded: a fit kept and given back builds the very stand-in its guides were drawn over)
 	out["fitted"] = {"girth": g, "head": k, "legs": m}
 	return out
 
+
+# Rows laid on a piece fitted as [param how] (each `{at, r?, size?, move?}`, centimeters) moved with it, in place.
+static func _fit_rows(rows: Array, how: String, g: float, k: float, head: Vector3, hand_moved: Vector3, legs: float,
+		m: float) -> void:
+	for row: Variant in rows:
+		if not (row is Dictionary) or not ((row as Dictionary).get("at") is Array):
+			continue
+		var r: Dictionary = row
+		var q := _fit_point(_lifted(_v(r["at"]), legs, m), how, g, k, head, hand_moved)
+		r["at"] = [q.x, q.y, q.z]
+		if r.has("r"):
+			r["r"] = float(r["r"]) * _thick(how, g, k)
+		if r.get("size") is Array:
+			r["size"] = _fit_size(_v(r["size"]), how, g, k)
+		if r.get("move") is Array:
+			var mv := _v(r["move"]) * (k if how == "head" else 1.0)
+			r["move"] = [mv.x, mv.y, mv.z]
+
+
+# The joint [param j] rides on, kept in its place there as the figure is fitted: "head" for the head's tip and every joint below
+# the head (grown about it with it), its hand for a finger or a hand's tip, "" for one fitted with the body.
+static func _rides(j: String) -> String:
+	if j == "head_tip":
+		return "head"
+	var at := j.trim_suffix("_tip")
+	if at != j and (at == "hand_l" or at == "hand_r"):
+		return at
+	var up := String(FigureBody.joint(at, "parent", ""))
+	while not up.is_empty():
+		if up == "head" or up == "hand_l" or up == "hand_r":
+			return up
+		up = String(FigureBody.joint(up, "parent", ""))
+	return ""
 
 # Point [param p] with legs [param m] times as long: below [param legs] (its thigh's height) stretched toward the feet, above it
 # carried up or down as far as the legs grew.

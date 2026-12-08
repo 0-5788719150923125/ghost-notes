@@ -611,8 +611,7 @@ func _make_draw() -> String:
 	# (CardsPart._left_in). The table's alone - no writer is handed a card that was not drawn.
 	var left: Array = []
 	if String(TableLook.staging_of(plan)["source"]) == "box":
-		for c: Variant in deck.slice(n):
-			var card: Dictionary = c
+		for card: Dictionary in deck.slice(n):
 			left.append({"key": card.get("key", ""), "name": card.get("name", ""), "numeral": card.get("numeral", ""),
 				"group": card.get("group", ""), "series": card.get("series", ""), "meaning": card.get("meaning", "")})
 	# ...and how many cards the deck held: the table stands, shuffles and washes that many
@@ -1704,8 +1703,7 @@ func _land_skin_host(h: Dictionary) -> String:
 	var skin: Dictionary = Skins.skins_of(tbl)[0]
 	var beats := _element_beats(els)
 	var elements: Array = []
-	for e: Variant in els:
-		var ed: Dictionary = e
+	for ed: Dictionary in els:
 		var tool := _table_tool(String(ed["tool"]), scanned["tools"])
 		var r: Array = ed["rect"]
 		var x0 := float(r[0])
@@ -1825,8 +1823,7 @@ func _element_beats(els: Array) -> Dictionary:
 		total += float((e as Dictionary)["seconds"]) + RUN_TRIPS
 	var out := {}
 	var at := 0.0
-	for e: Variant in els:
-		var ed: Dictionary = e
+	for ed: Dictionary in els:
 		var took := float(ed["seconds"]) + RUN_TRIPS
 		var mid := (at + took * 0.5) / maxf(total, 1e-3)
 		var k := keys.size() - 1
@@ -1878,8 +1875,7 @@ static func _table_tool(name: String, tools: Array) -> Dictionary:
 	var best := {}
 	var bd := INF
 	for pass_: Variant in ([true, false] if swab else [false]):
-		for t: Variant in tools:
-			var td: Dictionary = t
+		for td: Dictionary in tools:
 			if String(td["kind"]) != kind or (String(td.get("tip", "")) == PainterTools.SWAB_TIP) != bool(pass_):
 				continue
 			var d := absf(log(maxf(float(td["mm"]), 0.1) / float(want.get(name, 6.0))))
@@ -2592,8 +2588,7 @@ func script_faults(text: String) -> String:
 		return ""
 	var marks := _format_marks()
 	var out := PackedStringArray()
-	for p: Variant in CardReading.split(text).slice(1):
-		var d: Dictionary = p
+	for d: Dictionary in CardReading.split(text).slice(1):
 		var t := String(d.get("text", ""))
 		if t.is_empty():
 			continue
@@ -2750,8 +2745,7 @@ func _write_game_words(bare: String, renamed: Dictionary, made: Array, rx: RegEx
 				return wrote
 	# ...the words, stretch by stretch: what lies between one stretch's mark and the next is its passage
 	var moves: Array = []
-	for m: Variant in choreography(_plan(), _drawn(episode.card_count())):
-		var mv: Dictionary = m
+	for mv: Dictionary in choreography(_plan(), _drawn(episode.card_count())):
 		if not String(mv.get("say", "")).is_empty() \
 			and not (String(mv["kind"]) == "work" and episode.read_text(String(mv["say"])).is_empty()):
 			moves.append(mv)
@@ -2782,8 +2776,7 @@ func _make_script() -> String:
 			return wrong
 	var n := episode.card_count()
 	var passages: Array = []
-	for m: Variant in choreography(_plan(), _drawn(n)):
-		var mv: Dictionary = m
+	for mv: Dictionary in choreography(_plan(), _drawn(n)):
 		var text := episode.read_text(String(mv["say"])) if not String(mv.get("say", "")).is_empty() else ""
 		# (a stretch the game ended before was never played: no mark, no chapter)
 		if episode.wants_game() and text.is_empty() and String(mv["kind"]) == "work":
@@ -3389,8 +3382,7 @@ static func back_only_passed(positions: Array, staging: Dictionary) -> void:
 	var boxed := String(staging.get("source", "deck")) == "box"
 	var kept := 0
 	var stacks := false
-	for q: Variant in positions:
-		var p: Dictionary = q
+	for p: Dictionary in positions:
 		if String(p.get("destination", "")) == "box" and (not boxed or String(p.get("comes", "")) in ["dealt", "swept"]):
 			p.erase("destination")
 		if String(p.get("destination", "")) != "box":
@@ -3398,8 +3390,7 @@ static func back_only_passed(positions: Array, staging: Dictionary) -> void:
 		stacks = stacks or String(p.get("destination", "")) == "stack"
 	if not boxed or kept == 0:
 		return
-	for q: Variant in positions:
-		var p: Dictionary = q
+	for p: Dictionary in positions:
 		if String(p.get("destination", "")) != "box":
 			continue
 		match String(p.get("comment", "")):

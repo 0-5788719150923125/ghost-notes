@@ -241,8 +241,7 @@ class Pieces extends PropSection:
 		_from = design
 		_rows = []
 		_pictures = {}
-		for l: Variant in PopupDesign.layers_of(design):
-			var d: Dictionary = l
+		for d: Dictionary in PopupDesign.layers_of(design):
 			var role := String(d["role"])
 			var fields := PopupDesign.hand_fields(role)
 			var hand: Variant = PopupDesign.layer_of(design, int(d["scene"]), String(d["layer"])).get("hand")

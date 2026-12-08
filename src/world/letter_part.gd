@@ -219,8 +219,7 @@ func load_letter(source: String, letter: Dictionary, start := PackedStringArray(
 	_stills_from = PackedInt32Array()
 	_stills_to = PackedInt32Array()
 	_first_rest = float((ps.actions[0] as Dictionary).get("gate_rest", 0.0)) if not ps.actions.is_empty() else 0.0
-	for s: Variant in _spans:
-		var sp: Dictionary = s
+	for sp: Dictionary in _spans:
 		if String(sp["kind"]) == "still":
 			_stills_from.append(int(sp["from"]))
 			_stills_to.append(int(sp["to"]))
@@ -244,8 +243,7 @@ func load_letter(source: String, letter: Dictionary, start := PackedStringArray(
 		_pauses[int(h)] = true
 	_rests = rests_of(parsed)
 	_shown = {}
-	for a: Variant in ps.actions:
-		var act: Dictionary = a
+	for act: Dictionary in ps.actions:
 		if String(act["kind"]) == "pad-text":
 			for k in range(int(act.get("after", 0)), mini(int(act.get("after", 0)) + int(act.get("span", 0)), spoken.size())):
 				_shown[k] = true

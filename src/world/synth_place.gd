@@ -469,8 +469,7 @@ func _rush(st: Dictionary, r: Dictionary, dt: float) -> void:
 	var share := float(r["eddy_level"])
 	var swing := float(r["eddy_swing"])
 	var el: Array = r["eddy_lean"]
-	for e: Variant in eddies:
-		var ed: BlockVoices.Eddy = e
+	for ed: BlockVoices.Eddy in eddies:
 		var k := 1.0 - exp(-dt / ed.tau)
 		ed.drift += (_rand() * 2.0 - 1.0 - ed.drift) * k
 		var m := clampf(ed.drift / sqrt(k / 6.0), -2.0, 2.0)
@@ -645,8 +644,7 @@ func _breakers(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	var bright := 0.0
 	var fizz := 0.0
 	var keep: Array = []
-	for wv: Variant in waves:
-		var d: Dictionary = wv
+	for d: Dictionary in waves:
 		var tau := t - float(d["t0"])
 		var a := float(d["amp"])
 		var build := float(d["build"])
@@ -1086,8 +1084,7 @@ func _make_insects(st: Dictionary, r: Dictionary, i: Dictionary) -> void:
 ## Crickets: each sings a while, then rests; a chirp is a few short tone pulses, chirp after chirp.
 func _chirps(st: Dictionary, r: Dictionary, t: float) -> void:
 	var strength := float(st["strength"])
-	for c: Variant in st["crickets"]:
-		var d: Dictionary = c
+	for d: Dictionary in st["crickets"]:
 		# each sings a while, then rests
 		if t >= float(d["sing"]):
 			d["sing"] = t + _drawn(r["sings"])
@@ -1117,8 +1114,7 @@ func _chirps(st: Dictionary, r: Dictionary, t: float) -> void:
 ## Cicadas: two groups swelling and fading in turn, each a chorus of broad pulsing bands.
 func _chorus(st: Dictionary, r: Dictionary, t: float) -> void:
 	var strength := float(st["strength"])
-	for c: Variant in st["cicadas"]:
-		var d: Dictionary = c
+	for d: Dictionary in st["cicadas"]:
 		var u := t - float(d["t"])
 		var rise := float(d["rise"])
 		var hold := float(d["hold"])
@@ -1169,8 +1165,7 @@ func _make_creatures(r: Dictionary, cs: Array) -> void:
 ## begins before the block ends started where it begins - joined part way when it began before the soundscape did - while there is
 ## room for it.
 func _creatures_block(t: float, dt: float) -> void:
-	for d: Variant in _cr:
-		var cd: Dictionary = d
+	for cd: Dictionary in _cr:
 		var c: Dictionary = cd["c"]
 		var q: Array = cd["queue"]
 		while float(int(cd["next_k"])) * Soundscape.CREATURE_WINDOW < t + dt:

@@ -377,8 +377,7 @@ func render(n: int) -> PackedVector2Array:
 ## What goes on at show time [param t] of the plan's lasting sounds: `[item, u]` each, u the seconds into it.
 func _going(t: float) -> Array:
 	var out: Array = []
-	for it: Variant in _lasting:
-		var d: Dictionary = it
+	for d: Dictionary in _lasting:
 		var t1 := float(d.get("t1", -INF))
 		if t1 > float(d["t"]) and t >= float(d["t"]) and t < t1:
 			out.append([d, t - float(d["t"])])
@@ -599,8 +598,7 @@ func _ready(k: String, item: Dictionary, u: float, m: int, going: Array, silence
 		"tones":
 			p["play"] = _TONES
 			var tones: Array = []
-			for tn: Variant in r["tones"]:
-				var td: Dictionary = tn
+			for td: Dictionary in r["tones"]:
 				var own := String(td.get("clock", "")) == "item"
 				var hz := _val(td["hz"], item)
 				tones.append([TAU * hz if own else TAU * hz / float(rate), own, td.get("partials", []), int(td.get("odd", 0))])

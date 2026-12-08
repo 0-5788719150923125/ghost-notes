@@ -434,8 +434,7 @@ static func poses_in(book: Dictionary, k: int) -> PackedStringArray:
 	for pg: Variant in book.get("pages", []):
 		var angle := StickerPoses.angle_of((pg as Dictionary).get("angle"))
 		var walks := bool((StickerPoses.ANGLES[angle] as Dictionary).get("travel", false))
-		for c: Variant in (pg as Dictionary).get("cast", []) if (pg as Dictionary).get("cast") is Array else []:
-			var d: Dictionary = c
+		for d: Dictionary in (pg as Dictionary).get("cast", []) if (pg as Dictionary).get("cast") is Array else []:
 			if d.has("thing") or String(d.get("who", "")).to_lower() != nm:
 				continue
 			var view := StickerPoses.view_on(angle, d.get("view"))
@@ -1140,8 +1139,7 @@ func model_words() -> String:
 	lines.append("THE MODEL: %s. %d parts on a plate of %d x %d studs (%.0f by %.0f cm), standing %.0f cm tall. Its sections, in the order they go on:" % [String(m.get("name", "")), (m["parts"] as Array).size(),
 		int((m["size"] as Array)[0]), int((m["size"] as Array)[1]), float((m["size"] as Array)[0]) * Assembly.STUD * 100.0,
 			float((m["size"] as Array)[1]) * Assembly.STUD * 100.0, float(m["top"]) * Assembly.PLATE * 100.0])
-	for sec: Variant in m["sections"]:
-		var sd: Dictionary = sec
+	for sd: Dictionary in m["sections"]:
 		if int(sd["parts"]) > 0:
 			lines.append("- \"%s\", %d parts%s"
 				% [String(sd["name"]), int(sd["parts"]), (": " + String(sd["about"])) if not String(sd["about"]).is_empty()
@@ -1378,8 +1376,7 @@ func upload_notes(take := "") -> Dictionary:
 	var beat_pos: Array = (((p.get("spread", {}) as Dictionary).get("positions", [])) as Array) if cardless() \
 		and p.get("spread") is Dictionary else []
 	var timed: Array = []
-	for c: Variant in CardReading.chapters(script(), words):
-		var d: Dictionary = c
+	for d: Dictionary in CardReading.chapters(script(), words):
 		var label := String(d.get("name", ""))
 		if label.is_empty():
 			match String(d["kind"]):

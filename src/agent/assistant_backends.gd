@@ -194,8 +194,7 @@ static func result(key: String, events: Array) -> Dictionary:
 			var last_msg := ""
 			var completed := false
 			var tokens := {}
-			for e: Variant in events:
-				var evt: Dictionary = e
+			for evt: Dictionary in events:
 				match String(evt.get("type", "")):
 					"thread.started":
 						out.session = str(evt.get("thread_id", ""))
@@ -228,8 +227,7 @@ static func result(key: String, events: Array) -> Dictionary:
 			#thing it said is the reply then), and says what went wrong in `errors`
 			var parsed: Dictionary = {}
 			var last_text := ""
-			for e: Variant in events:
-				var evt: Dictionary = e
+			for evt: Dictionary in events:
 				if out.session == "" and String(evt.get("session_id", "")) != "":
 					out.session = str(evt.get("session_id", ""))
 				match String(evt.get("type", "")):

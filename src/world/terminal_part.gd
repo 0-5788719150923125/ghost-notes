@@ -218,8 +218,7 @@ func sounds() -> Array:
 		var sp := sps[i]
 		match String(a["kind"]):
 			"session":
-				for o: Variant in a["ops"]:
-					var op: Dictionary = o
+				for op: Dictionary in a["ops"]:
 					match String(op["op"]):
 						"wake":
 							out.append({"t": t + float(op["t"]) / sp, "what": "crt", "at": at})
@@ -277,8 +276,7 @@ func redactions(lines: PackedStringArray) -> Array:
 		var drawn := TerminalProgram.unredacted(String(lines[k]))
 		var text := String(drawn["text"])
 		var mid := MARGIN.y + LINE * float(k) - float(FONT) * 0.32
-		for sp: Variant in drawn["spans"]:
-			var run: Vector2i = sp
+		for run: Vector2i in drawn["spans"]:
 			var x0 := MARGIN.x + _advance(text.substr(0, run.x))
 			var x1 := MARGIN.x + _advance(text.substr(0, run.y))
 			out.append({"rect": Rect2(x0, mid - LINE * 0.5, x1 - x0, LINE),
@@ -919,8 +917,7 @@ func pose(t: float) -> Dictionary:
 func took(parsed: Dictionary, seed: int, fresh: bool) -> void:
 	var term: Dictionary = parsed.get("terminal", TerminalProgram.config_of(""))
 	configure(term)
-	for a: Variant in parsed.get("actions", []) if fresh else []:
-		var act: Dictionary = a
+	for act: Dictionary in parsed.get("actions", []) if fresh else []:
 		match String(act["kind"]):
 			"session":
 				act["words"] = TerminalProgram.words_on(TerminalProgram.up(TerminalProgram.at(act["glass"], act["ops"], INF)),
@@ -965,8 +962,7 @@ const FENCES := {"terminal": "fence_terminal"}
 ## leaves as a line read as the script reads one ([param classify]).
 static func fence_terminal(lines: PackedStringArray, classify: Callable) -> Array:
 	var out: Array = []
-	for item: Variant in TerminalProgram.split("\n".join(lines)):
-		var it: Dictionary = item
+	for it: Dictionary in TerminalProgram.split("\n".join(lines)):
 		if String(it["kind"]) == "line":
 			var b: Dictionary = classify.call(String(it["text"]))
 			if not b.is_empty() and not String(b["kind"]) in ["blank", "note"]:

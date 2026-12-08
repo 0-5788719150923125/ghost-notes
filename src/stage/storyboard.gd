@@ -321,8 +321,7 @@ static func timeline(data: Dictionary, unauthored := 8.0) -> Dictionary:
 					maxf(t1 - t0, 0.0) * scale, ["sequence", i, "track", "spans", j]))
 	# ...and its flags ([StageKeys]): each key a flag in lane "camera" on the `time` engine (a pure
 	# function of the entry's time, seekable, as a verb is not), with its ease and its seconds
-			for k: Variant in StageKeys.sanitize(track.get("keys", []))["keys"]:
-				var kd: Dictionary = k
+			for kd: Dictionary in StageKeys.sanitize(track.get("keys", []))["keys"]:
 				var flag := Timeline.item("key-%d" % (int(kd["index"]) + 1), StageKeys.key_name(kd), float(kd["at"]) * scale, 0.0,
 					["sequence", i, "track", "keys", int(kd["index"])], "time")
 				flag["ease"] = String(kd["ease"])

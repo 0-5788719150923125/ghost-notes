@@ -1,6 +1,10 @@
 # A defaults snapshot (src/core/defaults.gd): what a note naming it holds where it says nothing. Never edited.
 blocks:
   agents:
+    animator:
+      agent: claude
+      effort: ""
+      model: ""
     designer:
       agent: claude
       effort: ""

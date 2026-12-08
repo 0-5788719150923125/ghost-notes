@@ -17,14 +17,14 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Props and the library](props.md) (22 shapes, 18 materials, 47 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [The Environment](surroundings.md) (23 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Masking](masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
-- [Writing a script](script.md) (95 marks) - every mark a script may carry - the script editor's palette.
+- [Writing a script](script.md) (97 marks) - every mark a script may carry - the script editor's palette.
 - [Delivery](delivery.md) (128 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Agents](agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
 - [Tools](tools.md) () - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
 
 ## Subsystems
 
-- [Design](design.md) - the rules Ghost Notes is built by, each with why, the parts that own it and what holds it - a docs.py check or a test (`scripts/check.sh`); one nothing holds yet says so.
+- [Design](design.md) - the rules Ghost Notes is built by, each with why, the parts that own it and what holds it - a docs.py check or a test (`scripts/check.sh`); one nothing holds yet says so. Then each part's rules, and where each area of the code lives with its traps.
 - [The environment](environment.md) - what Ghost Notes installs itself, and the few programs that stay the machine's.
 - [The structure](structure.md) - `src/` as a stack of folders: what each is, what it names, and what still points up.
 - [The core](core.md) - `src/core/` on one page: each script's header and what it offers, and its lines against the aim.
@@ -167,6 +167,7 @@ How things move: seeded oscillators, sparse response gating, the nonlinear kit a
 - [`head_plan.gd`](../src/motion/head_plan.gd) **HeadPlan** - a speaker's head performed over show time
 - [`keep_out.gd`](../src/motion/keep_out.gd) **KeepOut** - a sampled track kept out of what it must not pass into
 - [`mod_bank.gd`](../src/motion/mod_bank.gd) **ModBank** - the organic-motion engine
+- [`monotone.gd`](../src/motion/monotone.gd) **Monotone** - a curve through keys that never overshoots them
 - [`nonlinear.gd`](../src/motion/nonlinear.gd) **Nonlinear** - the shared library of activation / response curves
 - [`page_shot.gd`](../src/motion/page_shot.gd) **PageShot** - what a page's owner hands the page camera each frame (`PageCameraPart`, asked `page_shot`)
 - [`particle.gd`](../src/motion/particle.gd) **Particle** - one transformable element a `ParticleSystem` moves
@@ -236,8 +237,12 @@ A show written down, as data: the storyboard's spec and its field tables, and th
 - [`doll.gd`](../src/stage/doll.gd) **Doll** - a paper doll as the stage reads it
 - [`doll_body.gd`](../src/stage/doll_body.gd) **DollBody** - the body every paper doll is cut to and posed by, as data
 - [`doll_puppet.gd`](../src/stage/doll_puppet.gd) **DollPuppet** - a paper doll posed from keys
+- [`figure_actions.gd`](../src/stage/figure_actions.gd) **FigureActions** - the actions a 3D figure of a class can act
 - [`figure_body.gd`](../src/stage/figure_body.gd) **FigureBody** - the body every 3D figure is built on and posed by, as data
 - [`figure_fit.gd`](../src/stage/figure_fit.gd) **FigureFit** - a stand-in figure (data/figures/mannequin.json) fitted to a character's build, so what is painted over it stands at the character's own proportions
+- [`figure_poses.gd`](../src/stage/figure_poses.gd) **FigurePoses** - the poses kept in the library for every 3D figure of a class
+- [`figure_posing.gd`](../src/stage/figure_posing.gd) **FigurePosing** - a 3D figure posed by where its joints go, never by angles
+- [`figure_take.gd`](../src/stage/figure_take.gd) **FigureTake** - one take of an action (`FigureActions`) by one body
 - [`key_puppet.gd`](../src/stage/key_puppet.gd) **KeyPuppet** - a rigged drawing posed from keys
 - [`pose_bank.gd`](../src/stage/pose_bank.gd) **PoseBank** - a character's key poses as the stage reads them
 - [`puppet_body.gd`](../src/stage/puppet_body.gd) **PuppetBody** - a rigged drawing alive on the stage
@@ -490,6 +495,7 @@ Rendering a session to video (bake + Movie Maker, background processes) and uplo
 The panels a voice runs in: the reading (script, cast, voice, stream, export), the Voice card and its Lab (who reads, a blend of readers, and the fishing game that breeds the formant voice).
 
 - [`act_marks.gd`](../src/reading/act_marks.gd) **ActMarks** - a note whose words carry acts
+- [`cartoon_marks.gd`](../src/reading/cartoon_marks.gd) **CartoonMarks** - what a voiced cartoon's script marks beside its words, each timed at the word after it as the take says it - the script's spoken words matched to the take's own as head marks are ([method ...
 - [`delivery_design.gd`](../src/reading/delivery_design.gd) **DeliveryDesign** - one delivery a note says tuned with a designer
 - [`delivery_hearing.gd`](../src/reading/delivery_hearing.gd) **DeliveryHearing** - words said with a delivery and without it, heard as numbers
 - [`delivery_lab.gd`](../src/reading/delivery_lab.gd) **DeliveryLab** - one delivery a note says, worked on in one place (Lab… on its entry on the Voice card, `DeliverySection`)
@@ -607,7 +613,20 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`episode_pace.gd`](../src/world/episode_pace.gd) **EpisodePace** - an episode's pen at the desk (`DeskPace`), and under a book's pen as it is read (`ReadPace`)
 - [`face_form.gd`](../src/world/face_form.gd) **FaceForm** - a mask
 - [`face_words.gd`](../src/world/face_words.gd) **FaceWords** - the words on a prop's face (`Props.SHAPES` `face`)
+- [`figure_acting.gd`](../src/world/figure_acting.gd) **FigureActing** - an action worked on with an animator in a figure's view
+- [`figure_acting_tools.gd`](../src/world/figure_acting_tools.gd) **FigureActingTools** - what an animator can do to one action while it works on it with the author in a figure's view (`WriterChat`, `FigureActing`)
 - [`figure_build.gd`](../src/world/figure_build.gd) **FigureBuild** - a 3D figure built from its spec (a figure's `figure.json`)
+- [`figure_design.gd`](../src/world/figure_design.gd) **FigureDesign** - one 3D figure being refined with its designer
+- [`figure_face.gd`](../src/world/figure_face.gd) **FigureFace** - a figure's face as its spec writes it (`face`, `FigureBuild`
+- [`figure_library.gd`](../src/world/figure_library.gd) **FigureLibrary** - the 3D figures kept in the library
+- [`figure_look.gd`](../src/world/figure_look.gd) **FigureLook** - the look a 3D figure is drawn in (data/figures/looks.json
+- [`figure_place.gd`](../src/world/figure_place.gd) **FigurePlace** - a voiced cartoon's place made of props, drawn in its 3D figures' look (`FigureLook`) so the set and the cast are one picture (`AnimationPart` where its Format card's Cast says `figures` and its Set ...
+- [`figure_puppet.gd`](../src/world/figure_puppet.gd) **FigurePuppet** - a character's 3D figure kept in the library (`FigureLibrary`) standing in a voiced cartoon as its puppet (`StagePuppet`, `AnimationPart` where its Format card's Cast says `figures`)
+- [`figure_shelf.gd`](../src/world/figure_shelf.gd) **FigureShelf** - the 3D figures kept in the library on the Dex's shelves (`KeptShelf`, `FigureLibrary`), and beside them the poses and the actions kept for every figure of the class (`FigurePoses`, `FigureActions`), ...
+- [`figure_studio.gd`](../src/world/figure_studio.gd) **FigureStudio** - a 3D figure photographed off screen in this process, for the agents that design and act it to see what they wrote
+- [`figure_tools.gd`](../src/world/figure_tools.gd) **FigureTools** - what a designer can do to one 3D figure's spec while it works on it with the author (`WriterChat`, `FigureDesign`)
+- [`figure_viewer.gd`](../src/world/figure_viewer.gd) **FigureViewer** - one 3D figure in a window of its own
+- [`figure_wear.gd`](../src/world/figure_wear.gd) **FigureWear** - what a 3D figure wears and carries, each a prop put on as a doll is dressed
 - [`film_lengths.gd`](../src/world/film_lengths.gd) **FilmLengths** - how long each film a note plays runs, from what it was handed
 - [`film_panel.gd`](../src/world/film_panel.gd) **FilmPanel** - a frame of real footage on a page that frames scenes (`FramedScenesPart`), cast among the scenes
 - [`films_part.gd`](../src/world/films_part.gd) **FilmsPart** - what a world's screens play over show time

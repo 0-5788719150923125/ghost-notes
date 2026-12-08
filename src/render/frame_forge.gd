@@ -143,8 +143,7 @@ func flush() -> void:
 func submit(ci: CanvasItem) -> void:
 	flush()
 	var item := ci.get_canvas_item()
-	for chunk: Variant in _packet:
-		var c: Dictionary = chunk
+	for c: Dictionary in _packet:
 		if (c.idx as PackedInt32Array).is_empty():
 			continue
 		if c.has("tex"):

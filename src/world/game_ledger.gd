@@ -114,8 +114,7 @@ func apply(e: Dictionary) -> void:
 				var where := String(e["set"])
 				if not sets.has(where.to_lower()):
 					sets[where.to_lower()] = {"name": where, "looks": String(e.get("set_looks", ""))}
-				for c: Variant in e.get("cast", []) if e.get("cast") is Array else []:
-					var m: Dictionary = c
+				for m: Dictionary in e.get("cast", []) if e.get("cast") is Array else []:
 					var nm := String(m.get("who", m.get("thing", "")))
 					if not drawn.has(nm.to_lower()):
 						drawn[nm.to_lower()] = {"name": nm, "looks": String(m.get("looks", "")),
@@ -198,8 +197,7 @@ static func _needs_words(cmp: String, target: int) -> String:
 ## The one numbered die that counted in [param got], `(its value, its sides)`; `(0, 0)` when more than one counted, or none.
 static func _one_kept(got: Dictionary) -> Vector2i:
 	var found := Vector2i.ZERO
-	for g: Variant in got["groups"]:
-		var d: Dictionary = g
+	for d: Dictionary in got["groups"]:
 		if not (d["labels"] as PackedStringArray).is_empty():
 			return Vector2i.ZERO
 		for k in (d["rolled"] as Array).size():

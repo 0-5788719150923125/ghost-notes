@@ -491,14 +491,12 @@ func tick_props(t: float) -> void:
 	var jolt := Rides.jolting(ride, t) if riding else 0.0
 	if _candles == null:
 		_candles_made()
-	for l: Variant in _candles:
-		var cd: Candle = l
+	for cd: Candle in _candles:
 		# Each flame in its own time, and their light as bright as they are together
 		var bright := 0.0
 		var leans := Vector3.ZERO
 		var strays := Vector3.ZERO
-		for fv: Variant in cd.flames:
-			var f: CandleFlame = fv
+		for f: CandleFlame in cd.flames:
 			var fl := _flame_at(f.flicker, t, not blows)
 			var fast := noise.get_noise_2d(t * 9.0 * f.rate, f.seed + 91.0)
 			var lean := Vector3(fl.z * 0.0015 * f.size, 0, 0)
@@ -546,22 +544,19 @@ func tick_props(t: float) -> void:
 		# the light strays with its flames, so the shadows move with them ([method Flame.strayed]) - and leans with them in a
 		# draft, or aboard something that moves
 		light.position = cd.light_base + (strays + (leans if blows or riding else Vector3.ZERO)) / n
-	for g: Variant in _glow_lights:
-		var gl: Candle = g
+	for gl: Candle in _glow_lights:
 		gl.light.light_energy = gl.energy * _flame_at(gl.flicker, t).x
 
 
 ## [member _candles] and [member _glow_lights] made from [member lights] and [member _glows] as they are now.
 func _candles_made() -> void:
 	var out: Array = []
-	for l: Variant in lights:
-		var d: Dictionary = l
+	for d: Dictionary in lights:
 		var cd := Candle.new()
 		cd.light = d["light"]
 		cd.energy = float(d["energy"])
 		cd.light_base = d["light_base"]
-		for f: Variant in d["flames"]:
-			var fd: Dictionary = f
+		for fd: Dictionary in d["flames"]:
 			var fv := CandleFlame.new()
 			fv.mesh = fd["mesh"]
 			fv.base = fd["base"]
@@ -616,8 +611,7 @@ static func fill_for(face: float, lying: float) -> float:
 ## Godot draws them. No shadow is counted.
 static func light_on(p: Vector3, n: Vector3, from: Array, ambient: float) -> float:
 	var sum := ambient
-	for l: Variant in from:
-		var d: Dictionary = l
+	for d: Dictionary in from:
 		var e := float(d["energy"])
 		var xf: Transform3D = d["xf"]
 		match String(d["kind"]):

@@ -71,8 +71,7 @@ func offers() -> Array:
 			"line": String(own_made.get("line", "")) if not built.is_empty() else library.pictures.size_of(h),
 			"shelf": "drawn", "tip": tip, "picture": library.pictures.image(h), "verbs": _now(now == k)})
 	var held := library.held_by_hash()
-	for o: Variant in library.offers():
-		var od: Dictionary = o
+	for od: Dictionary in library.offers():
 		var shelf := String(od["shelf"])
 		if shelf != "kept" and shelf != "seen":
 			continue

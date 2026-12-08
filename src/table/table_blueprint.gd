@@ -146,8 +146,7 @@ func _draw() -> void:
 func _things(v: Dictionary, font: Font, room_poly: PackedVector2Array, cam: Transform3D, fov: float) -> void:
 	var numbers: Dictionary = data.get("numbers", {})
 	var s := float(v["scale"])
-	for t: Variant in data.get("things", []):
-		var d: Dictionary = t
+	for d: Dictionary in data.get("things", []):
 		var at: Vector2 = d["at"]
 		var foot := _px(v, d["foot"])
 		if foot.size() < 3:
@@ -421,8 +420,7 @@ func _line(poly: PackedVector2Array, color: Color, width: float, clip: PackedVec
 	if closed and path.size() > 2:
 		path.append(path[0])
 	var pieces: Array = [path] if clip.is_empty() else Geometry2D.intersect_polyline_with_polygon(path, clip)
-	for piece: Variant in pieces:
-		var p: PackedVector2Array = piece
+	for p: PackedVector2Array in pieces:
 		for i in p.size() - 1:
 			if dash > 0.0:
 				draw_dashed_line(p[i], p[i + 1], color, width, dash, false, true)

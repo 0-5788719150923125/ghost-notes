@@ -26,8 +26,7 @@ func shelves() -> Array:
 func offers() -> Array:
 	var out: Array = []
 	_files.clear()
-	for c: Variant in StickerLibrary.characters():
-		var d: Dictionary = c
+	for d: Dictionary in StickerLibrary.characters():
 		var name := String(d["name"])
 		var about: Dictionary = d["about"]
 		var key := "cast:" + name

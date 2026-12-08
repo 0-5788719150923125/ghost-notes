@@ -107,8 +107,7 @@ class Stretches:
 
 	static func of(open: Array) -> Stretches:
 		var st := Stretches.new()
-		for s: Variant in open:
-			var d: Dictionary = s
+		for d: Dictionary in open:
 			st.t.append(float(d["t"]))
 			st.t1.append(float(d["t1"]))
 			st.o.append(d)

@@ -62,8 +62,7 @@ func build() -> void:
 		poly.skeleton = poly.get_path_to(skel)
 		for bw: Variant in mesh["bones"]:
 			poly.add_bone(paths[order[int(bw[0])]], bw[1])
-	for e: Variant in rig.data.get("eyes", []):
-		var ed: Dictionary = e
+	for ed: Dictionary in rig.data.get("eyes", []):
 		var bone: Bone2D = bones.get(String(ed.get("bone", "")))
 		if bone == null:
 			continue
@@ -81,8 +80,7 @@ static func of(drawing: String, r: PuppetRig) -> PuppetCel:
 	cel.key = drawing
 	cel.rig = r
 	cel.view = PuppetSheet.view_of(drawing)
-	for b: Variant in r.data.get("bones", []):
-		var d: Dictionary = b
+	for d: Dictionary in r.data.get("bones", []):
 		var n := String(d["name"])
 		var parent := String(d.get("parent", ""))
 		cel.rest[n] = v2(d["head"]) - (v2(r.bone(parent)["head"]) if not parent.is_empty() else Vector2.ZERO)

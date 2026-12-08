@@ -69,8 +69,7 @@ func _init(b: Dictionary) -> void:
 	node = b.get("node") as Node3D
 	_lights = b.get("lights", []) if b.get("lights") is Array else []
 	var lit_by := {}
-	for wv: Variant in (b.get("works", []) if b.get("works") is Array else []):
-		var wd: Dictionary = wv
+	for wd: Dictionary in (b.get("works", []) if b.get("works") is Array else []):
 		var wk := _Work.new()
 		wk.node = wd["node"]
 		wk.w = PartWork.of(wd["work"])

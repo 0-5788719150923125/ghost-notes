@@ -240,8 +240,7 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 ## (`rest_after`) together. One said near nothing is no rest at all, and the voice reads straight on.
 static func _rested(c: Dictionary) -> void:
 	var ts: Array = c.get("tokens", [])
-	for h: Variant in c.get("holds", []):
-		var hd: Dictionary = h
+	for hd: Dictionary in c.get("holds", []):
 		if hd.has("hum") or hd.has("shush") or float(hd.get("sec", 0.0)) <= 0.0:
 			continue
 		var at := int(hd.get("tok", -1))
@@ -885,8 +884,7 @@ static func bridge_words(rows: Array, label: String) -> Array:
 		push_warning("ghost/voice: %s - the aligner returned no span for %d of %d words; "
 			% [label, missing, n] + "their subtitle timing is interpolated (text is intact)")
 	var out: Array = []
-	for r: Variant in rows:
-		var d: Dictionary = r
+	for d: Dictionary in rows:
 		out.append({"text": d["text"], "sentence": d["sentence"], "t0": d["t0"], "t1": d["t1"],
 			"emph": int(d.get("emph", 0)), "speaker": String(d.get("speaker", ""))})
 	return out

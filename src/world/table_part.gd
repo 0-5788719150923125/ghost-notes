@@ -962,8 +962,7 @@ func hide_idle(spec: Dictionary) -> void:
 	var holds := {}
 	for th: Variant in _things_part.on_table:
 		holds[String((th as Dictionary).get("on", ""))] = true
-	for th: Variant in _things_part.on_table:
-		var d: Dictionary = th
+	for d: Dictionary in _things_part.on_table:
 		var node := d.get("node") as Node3D
 		if node == null or not (d.get("rect") is Rect2) or not (d.get("box") is AABB) or ShotReach.shown(d["rect"]) \
 			>= ShotReach.OUT:
