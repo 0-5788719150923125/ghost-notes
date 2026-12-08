@@ -65,7 +65,14 @@ func _run() -> void:
 	rows._kept_tried = ""
 	rows._take_kept_plan()
 	_ok(rows._keys.is_empty(), "control: another episode with the same script takes nothing")
-	# no plan kept: the acts listed from the script at once, before the set stands
+	# no plan kept: the acts listed from the script at once, before the set stands (its worker let finish, then the set held
+	# back, or a set standing within the frames waited starts a plan)
+	for i in 600:
+		if rows._geo_task < 0:
+			break
+		await get_tree().process_frame
+	rows._geo = {}
+	rows._restand = false
 	rows._watched = ep + "_fresh"
 	rows._script = ""
 	rows._acts = []

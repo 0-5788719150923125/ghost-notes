@@ -167,8 +167,6 @@ func report() -> String:
 			var v := float(pk["value"])
 			var amt := amount(rule, v)
 			match rule:
-				"eye":
-					amt = "%.1f cm from the eye" % (float(Registry.field(RULES, "eye", "clear", 0.0)) * 100.0 - v)
 				"through":
 					amt = "%.1f cm into each other past as built" % v
 				"sunk":
@@ -188,8 +186,11 @@ func report() -> String:
 	return "\n".join(lines)
 
 
-## [param v] in rule [param rule]'s unit, as the report says it.
+## [param v] in rule [param rule]'s unit, as the report says it. `eye`'s worst is how far inside its clearance a thing came, so
+## it is said as how far from the eye the thing was.
 static func amount(rule: String, v: float) -> String:
+	if rule == "eye":
+		return "%.1f cm from the eye" % maxf(float(Registry.field(RULES, "eye", "clear", 0.0)) * 100.0 - v, 0.0)
 	var unit := String(Registry.field(RULES, rule, "unit", ""))
 	match unit:
 		"":

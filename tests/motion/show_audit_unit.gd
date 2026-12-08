@@ -9,7 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   said apart and not found - until they go deeper than they were built); a block in the corner of a ball's box is outside the
 ##   ball (control: inside it, found); two soft parts give to each other, and hairs that bend to anything (control: a soft part in
 ##   a hard one is found);
-## - `eye`: a thing in front of the eye nearer than the clearance is found (control: as near, behind the eye, not);
+## - `eye`: a thing in front of the eye nearer than the clearance is found (control: as near, behind the eye, not); its worst
+##   is said as how far from the eye the thing came, never how far inside the clearance (control: another rule says its own);
 ## - `speed`: a thing in view at 3 m/s is found (control: as fast out of view, not); a move eased over [method
 ##   ShowAudit.least_secs] is never found (control: the same way in 4/5 of that time is);
 ## - `accel`: a step from still to 1.4 m/s is found at both rates (control: the same speed reached over a second, not);
@@ -84,6 +85,9 @@ func _init() -> void:
 	_ok(at_eye.of("eye").size() == 1 and behind.of("eye").is_empty(),
 		"a thing in front of the eye nearer than its clearance is found (%.1f cm inside it); behind the eye, not%s"
 			% [_worst(at_eye, "eye"), _said(behind, "eye")])
+	var told := ShowAudit.amount("eye", 5.0)
+	_ok(told == "10.0 cm from the eye" and ShowAudit.amount("through", 5.0) == "5.0 cm",
+		"a thing 5 cm inside the eye's clearance is said as 10 cm from the eye (%s); another rule says its own amount" % told)
 
 	# speed: in view, and out of it
 	var fast := ShowAudit.run(_stream(6.0, 30.0, func(t: float) -> Dictionary:
