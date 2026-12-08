@@ -76,9 +76,10 @@ extends "res://tests/check_case.gd"
 ## - the title screen's moment and ffmpeg's arguments for taking a frame: one frame, cut about its middle to 16:9.
 ## - the Title screen thumbnail's preview (title_screen.gd): a Play from the top catches the stage once, at the title screen's
 ##   moment, and again on the next Play from the top (controls: a Play started part way, one begun from a sentence with its clock
-##   from zero, a seek away, a note with no title screen catch nothing); what comes back is written whole at the thumbnail's size (control: pixels of the wrong size write nothing);
-##   the card shows it and says when it was caught, a click opens it full size with Show in folder and nothing to step through
-##   (controls: an episode with none caught asks for a Play from the top; YouTube's choice shows nothing).
+##   from zero, a seek away, a note with no title screen catch nothing); what comes back is written whole at the thumbnail's size
+##   (control: pixels of the wrong size write nothing); the card shows it and says when it was caught, a click opens it full size
+##   with Show in folder and nothing to step through (controls: an episode with none caught asks for a Play from the top;
+##   YouTube's choice shows nothing).
 
 ## By path, not by class name: a new class is unknown to `--script` runs until the editor rescans.
 const YouTube := preload("res://src/export/youtube.gd")
