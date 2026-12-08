@@ -119,7 +119,7 @@ func _brings(name: String, panel: SidePanel) -> void:
 
 
 ## A note's own panel: a note with a Sound (a song file) and a format, made in a folder of the test's own. Its
-## components are cards - the Body, the Sound, the Format, and the Agents card standing beside the Sound (its sound designer) -
+## components are cards - the Body, the Agents card standing beside the Sound (its sound designer) above it, the Sound, the Format -
 ## keyed by the note's panel, a chip each.
 func _note_panel() -> void:
 	var keep := NoteStore.root
@@ -132,7 +132,7 @@ func _note_panel() -> void:
 	await _settle()
 	var cards: Array = np._panel.cards()
 	var titles: Array = cards.map(func(c: Node) -> String: return (c as Card).title)
-	_ok(titles == ["Body", "Sound", "Format", "Agents"],
+	_ok(titles == ["Body", "Agents", "Sound", "Format"],
 		"a note with a sound and a format: its components are cards, and the Agents card beside them (%s)" % str(titles))
 	_ok(cards.all(func(c: Node) -> bool: return (c as Card).key.begins_with("note.")), "...each keyed by the note's panel")
 	# (a card shown only at times - the Timeline card, while a timeline is open - keeps its chip hidden with it)
