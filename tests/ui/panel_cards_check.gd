@@ -85,7 +85,9 @@ func _panel(name: String, make: Callable, overflows: bool) -> void:
 	var cards: Array = panel.cards()
 	_ok(cards.size() >= 3, "%s: the panel's sections are cards (%d)" % [name, cards.size()])
 	# a card the panel has hidden (a Pipeline card with nothing to list) has no chip showing, as it has no place in cards()
-	_ok(panel.card_row != null and panel.card_row.get_children().filter(func(c: Control) -> bool: return c.visible).size() == cards.size(),
+	var chips_shown := 0 if panel.card_row == null else panel.card_row.get_children().filter(
+		func(c: Control) -> bool: return c.visible).size()
+	_ok(panel.card_row != null and chips_shown == cards.size(),
 		"%s: a chip for every card" % name)
 	for c: Variant in cards:
 		var card: Card = c
@@ -119,8 +121,8 @@ func _brings(name: String, panel: SidePanel) -> void:
 
 
 ## A note's own panel: a note with a Sound (a song file) and a format, made in a folder of the test's own. Its
-## components are cards - the Body, the Agents card standing beside the Sound (its sound designer) above it, the Sound, the Format -
-## keyed by the note's panel, a chip each.
+## components are cards - the Body, the Agents card standing beside the Sound (its sound designer) above it, the
+## Sound, the Format - keyed by the note's panel, a chip each.
 func _note_panel() -> void:
 	var keep := NoteStore.root
 	NoteStore.root = "user://panel_cards_check"
