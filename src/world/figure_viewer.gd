@@ -398,6 +398,22 @@ func keep_pose(name: String) -> String:
 	return why
 
 
+# The look chosen kept as the figure's at once, a hand's change (no version of its own), where the figure is kept: a draft
+# shown or a turn landing after keeps it too ([method FigureDesign.own_look]).
+func _keep_look() -> void:
+	if not _kept or _name.is_empty():
+		return
+	var now := FigureLibrary.spec_of(_name)
+	if now.is_empty() or String(now.get("look", "")) == _look:
+		return
+	now["look"] = _look
+	var why := FigureLibrary.keep(_name, now)
+	if not why.is_empty():
+		_say("The look is not kept: %s." % why)
+		return
+	_spec["look"] = _look
+
+
 ## The figure as it stands (its look chosen) kept in the library as a version of it: "" kept, else why not.
 func keep_figure() -> String:
 	_spec["look"] = _look
@@ -641,8 +657,10 @@ func _on_design() -> void:
 	if d.busy():
 		_say(d.doing)
 		# (the draft the designer is looking at, shown as it works)
-		if not d.shown.is_empty() and KeptVersions.hash_of(d.shown) != KeptVersions.hash_of(_spec):
-			open_spec(_name, d.shown, _kept)
+		var draft := d.shown.duplicate(true)
+		FigureDesign.own_look(draft, _spec)
+		if not d.shown.is_empty() and KeptVersions.hash_of(draft) != KeptVersions.hash_of(_spec):
+			open_spec(_name, draft, _kept)
 		return
 	if not d.error.is_empty():
 		_say(d.error)
@@ -690,7 +708,8 @@ func _build_side(side: VBoxContainer) -> void:
 	_look_pick = _picker(FigureLook.LOOKS, func(k: String) -> void:
 		_look = k
 		if not _fig.is_empty():
-			FigureLook.apply(_fig, k))
+			FigureLook.apply(_fig, k)
+		_keep_look())
 	_look_pick.tooltip_text = "How it is drawn: set looks side by side to choose one."
 	side.add_child(_look_pick)
 

@@ -8,7 +8,7 @@ class_name WorkSounds
 ## what it is made of ([method Work.set_down]); what is pressed onto something, whether it touches it now, and how fast it goes
 ## ([method Work.pressed]); how hard a liquid boils, its `boil` ([method Work.boiling]); and, from its members, where a pour's
 ## stream lands and each piece a pestle breaks off ([method WorkPhysics.breaks_in]), crunched as it breaks however the grinding
-## was written, and what the assembly and a game hit ([method WorkAssembly.sounds_in], [method WorkGame.sounds_in]). The member
+## was written, and what any member is heard doing - the assembly, a game ([method WorkMember.sounds_in]). The member
 ## that brings it plays it ([method WorkMember.work_heard]), as the set's picture is drawn (live, a frame at a time; in a render,
 ## the frames Movie Maker records, which records the sound too), so they keep the reading's own time as the work does.
 ##
@@ -172,17 +172,10 @@ func look(t0: float, t1: float) -> Array:
 			hiss = POUR_HISS * flow
 			synth.hold("hiss", {"ears": synth.ears(pour["at"])})
 	synth.hold("hiss", {"want": hiss})
-	# What is built: each press, knock and clatter as the assembly has it, at its own moment ([method Assembly.sounds_in])
+	# What each member is heard doing, at its own moment ([method WorkMember.sounds_in]: what is built pressed, knocked and
+	# clattering, dice hitting and rattling in a hand)
 	for m in work.members:
-		if not (m is WorkAssembly):
-			continue
-		for ed: Dictionary in (m as WorkAssembly).sounds_in(t0, t1):
-			spawn.append([clampi(int((float(ed["t"]) - t0) * float(RATE)), 0, STEP - 1), String(ed["kind"]), ed])
-	# ...And dice ([WorkGame]): each hit as the record has it, and the rattle in a hand
-	for m in work.members:
-		if not (m is WorkGame):
-			continue
-		for ed: Dictionary in (m as WorkGame).sounds_in(t0, t1):
+		for ed: Dictionary in m.sounds_in(t0, t1):
 			spawn.append([clampi(int((float(ed["t"]) - t0) * float(RATE)), 0, STEP - 1), String(ed["kind"]), ed])
 	spawn.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
 	return spawn

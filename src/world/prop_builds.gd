@@ -12,7 +12,7 @@ class_name PropBuilds
 ## a tree, and at most [constant MOST] are held, the least recently used freed first. A copy is made on a worker, where
 ## anything asking an instance for its property list - `Node.duplicate()` on a geometry, `duplicate()` on a [ShaderMaterial] -
 ## waits on the rendering server until the app's thread next draws (a test's, forever): a node is made again from its class's
-## stored properties ([method _clone]) and a shader material from the uniforms its code names ([method _material_copy]), its
+## stored properties ([method _clone]) and a shader material from the uniforms its code names ([method material_copy]), its
 ## `#include`d files' among them (a liquid's are all in its include).
 ## Test: tests/world/prop_builds_unit.gd
 
@@ -89,7 +89,7 @@ static func copied(b: Dictionary) -> Dictionary:
 		if g == null or g.material_override == null:
 			continue
 		if not mats.has(g.material_override):
-			mats[g.material_override] = _material_copy(g.material_override)
+			mats[g.material_override] = material_copy(g.material_override)
 		g.material_override = mats[g.material_override] as Material
 	var out: Dictionary = _own(b, nodes, mats)
 	var wet: Variant = b.get("liquids")
@@ -176,7 +176,7 @@ static func _stored_of(cls: StringName) -> Array:
 ## A copy of material [param m] that is its own, made without asking the rendering server: a [ShaderMaterial] by its shader,
 ## its order, its next pass, every uniform its shader's code names and its metadata (a brush's `tuft`, what the hands keep out
 ## of the fur by); any other by `duplicate()`.
-static func _material_copy(m: Material) -> Material:
+static func material_copy(m: Material) -> Material:
 	var sm := m as ShaderMaterial
 	if sm == null:
 		return m.duplicate()

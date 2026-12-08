@@ -8,6 +8,9 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **A small core** (small_core.md) - mostly built; left: Environment, Props and Pictures as views of things; the autosave and
   the Props card on `Things.changed`; the props on `KeptShelf`; the toolset's `kinds`, `add`, `remove`, `keep` and `version`;
   `world/`'s devices as kinds; a cartoon as channels.
+- **Bespoke code into data** (bespoke.md) - things written as code (the desk, hands, the table, Dispatch's devices) made from
+  data on generic engines; next: the bespoke scripts collected in `src/legacy/`, measured from docs.py's graph, then the pen's
+  paces as the first family made from data.
 - **Typed data** (typed_data.md) - the shapes passed around most as typed records, checked once where they enter: acts, the
   work's and the solver's entries, a rigid body, a prop's parts, the sim's bodies, the painter's skins and tools, the sticker
   book's pages, a light's rig and a liquid and its streams are records; next: a kept prop's handle as a record (a record

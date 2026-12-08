@@ -84,7 +84,7 @@ static func build(spec: Dictionary, folder: String) -> Dictionary:
 		var mat := mi.get_surface_override_material(0) as ShaderMaterial
 		mat.next_pass = ink
 		if p.get("drape") is Dictionary:
-			mat.next_pass = ink.duplicate()
+			mat.next_pass = PropBuilds.material_copy(ink)
 			inks.append(mat.next_pass)
 			drapes.append({"mats": [mat, mat.next_pass], "limbs": p["drape"]})
 		sk.add_child(mi)

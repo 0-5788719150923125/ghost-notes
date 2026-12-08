@@ -105,6 +105,12 @@ func work_settled(_wi: int, _t: float) -> bool:
 	return true
 
 
+## What it is heard doing between [param t0] and [param t1] ([WorkSounds]): `[{t, kind, ...the recipe's fields}]`, each rung by
+## the work's sounds as the recipe `kind` at its moment `t`.
+func sounds_in(_t0: float, _t1: float) -> Array:
+	return []
+
+
 ## How high a thing brought to the mouth must go over what the member built that no act moves (meters; 0: nothing): track
 ## [param tr] from [param p_from] to [param mouth], [param seed] its draw, [param q0] where it stands, [param x0] its rest.
 func work_over_built(_tr: ActTrack, _p_from: Vector3, _mouth: Vector3, _seed: int, _q0: Vector3, _x0: Transform3D) -> float:

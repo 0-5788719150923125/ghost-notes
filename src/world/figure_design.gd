@@ -3,7 +3,7 @@ class_name FigureDesign
 
 ## FigureDesign - one 3D figure being refined with its designer (next/figures_3d.md): its spec as JSON text, the draft the
 ## designer changes through its tools ([FigureTools]: it builds and photographs what it wrote, beside the character's sheets), in
-## a conversation kept in the figure's folder ([DesignChat], rules/cartoon/figure_designer.yaml). A turn that leaves a spec that
+## a conversation kept in the figure's folder ([DesignChat], rules/figures/designer.yaml). A turn that leaves a spec that
 ## reads and passes [method FigureLibrary.checked] is a new version of the figure, used from then on ([method
 ## FigureLibrary.keep]), and the figure's view shows it ([signal DesignChat.changed]).
 ##
@@ -19,6 +19,15 @@ var window: TextRefine = null
 var last_render := ""
 
 static var _open := {}            # name -> FigureDesign
+
+
+## Spec [param spec] given the look figure [param kept] has, or none where it has none: how a figure is drawn is chosen by the
+## author in its view, never by its designer.
+static func own_look(spec: Dictionary, kept: Dictionary) -> void:
+	if kept.has("look"):
+		spec["look"] = kept["look"]
+	else:
+		spec.erase("look")
 
 
 ## The design of the figure named [param figure], made the first time it is asked for.
@@ -55,7 +64,7 @@ static func forget(figure: String) -> void:
 func _init(figure: String) -> void:
 	name = figure
 	draft = JSON.stringify(FigureLibrary.spec_of(name), "\t")
-	_bind(FigureLibrary.folder_of(name), "cartoon/figure_designer", func(t: TextTools) -> Object:
+	_bind(FigureLibrary.folder_of(name), "figures/designer", func(t: TextTools) -> Object:
 		var tools := FigureTools.new()
 		tools.text = t
 		tools.folder = FigureLibrary.folder_of(name)
@@ -65,7 +74,7 @@ func _init(figure: String) -> void:
 		return tools)
 
 
-## What the designer is told it works on: the system prompt's names (rules/cartoon/figure_designer.yaml).
+## What the designer is told it works on: the system prompt's names (rules/figures/designer.yaml).
 func about() -> Dictionary:
 	var build := FigureFit.said(CarriedKit.build_for(words) as Dictionary) if CarriedKit.build_for(words) is Dictionary else ""
 	var joints := PackedStringArray()
@@ -139,6 +148,8 @@ func keep_draft(asked := "", by := "designer") -> String:
 	if spec.is_empty():
 		error = "the spec the designer left has no joints or no pieces"
 		return error
+	# (the look is the author's: what the designer writes keeps the one chosen)
+	FigureDesign.own_look(spec, FigureLibrary.spec_of(name))
 	if KeptVersions.hash_of(spec) == KeptVersions.hash_of(FigureLibrary.spec_of(name)):
 		return ""
 	var why := FigureLibrary.keep(name, spec, asked if not asked.is_empty() else "refined", by)

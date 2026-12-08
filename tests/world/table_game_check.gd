@@ -87,7 +87,7 @@ func _run() -> void:
 	var when := {}
 	var t := maxf(WorkGame.OPENING_SEES, WorkGame.OPENING_LEAST) + Cameras.EASE + 1.0
 	var sched: Array = [{"a": {"kind": "begin"}, "t0": 0.0, "s": 1.0}]
-	for e in ev:
+	for e: Variant in ev:
 		when[int((e as Dictionary)["id"])] = t
 		sched.append({"a": {"kind": String((e as Dictionary)["kind"]), "card": int((e as Dictionary)["id"])}, "t0": t, "s": 1.0})
 		t += 6.0
@@ -134,7 +134,7 @@ func _camera(tm: TablePart, tg: WorkGame, ev: Array, when: Dictionary) -> void:
 	_check(close.origin.distance_to(base.origin) > 0.2, "as the dice land it goes to them: %.2f"
 		% close.origin.distance_to(base.origin))
 	var ease := WorkGame.SHOT_OUT
-	for c in tg._claims:
+	for c: Variant in tg._claims:
 		if absf(float((c as Dictionary)["t0"]) - thrown) < 6.0:
 			ease = maxf(ease, float((c as Dictionary).get("ease", 0.0)))
 	var back := WorkGame.SHOT_HOLDS + ease + 0.5
@@ -157,7 +157,7 @@ func _camera(tm: TablePart, tg: WorkGame, ev: Array, when: Dictionary) -> void:
 	# the end
 	var stop := thrown + dur
 	var rest: Vector3 = (tg._shots[0] as Dictionary)["at"] if not tg._shots.is_empty() else Vector3.ZERO
-	for sh in tg._shots:
+	for sh: Variant in tg._shots:
 		if absf(float((sh as Dictionary)["t1"]) - WorkGame.SHOT_HOLDS - stop) < 0.01:
 			rest = (sh as Dictionary)["at"]
 	tm.format.feed.cameras = [{"sort": "dice", "reach": 1.0, "far": 25.0, "rise": 20.0, "top": 80.0, "lens": 24.0}]
@@ -296,7 +296,7 @@ func _board(tg: WorkGame, ev: Array, when: Dictionary) -> void:
 
 ## What shows on a die is what was rolled.
 func _dice(tg: WorkGame, ev: Array, when: Dictionary) -> void:
-	for r in tg._rolls:
+	for r: Variant in tg._rolls:
 		var rd: Dictionary = r
 		var id := int(rd["id"])
 		var e: Dictionary = rd["event"]
@@ -304,7 +304,7 @@ func _dice(tg: WorkGame, ev: Array, when: Dictionary) -> void:
 		var thrown := at + WorkGame.RISE + WorkGame.SHAKE
 		var rec: Dictionary = tg._record[id]
 		tg.tick(at - 0.05)
-		for nd in rd["nodes"]:
+		for nd: Variant in rd["nodes"]:
 			_check(not ((nd as Dictionary)["node"] as Node3D).visible, "a die is not out before it is thrown")
 		tg.tick(thrown + float(rec["dur"]) + 0.3)
 		var nodes: Array = rd["nodes"]
@@ -327,7 +327,7 @@ func _dice(tg: WorkGame, ev: Array, when: Dictionary) -> void:
 	var r0: Dictionary = tg._rolls[0]
 	var next := float(when[int((tg._rolls[1] as Dictionary)["id"])])
 	tg.tick(next + WorkGame.HOME_TAKES + 0.1)
-	for nd in r0["nodes"]:
+	for nd: Variant in r0["nodes"]:
 		_check(not ((nd as Dictionary)["node"] as Node3D).visible, "the last throw's dice have gone home")
 	# Each keeps their set at their place, and a die in the air is not lying there too
 	var bea_d6 := -1
@@ -352,7 +352,7 @@ func _sound(tg: WorkGame, ev: Array, when: Dictionary) -> void:
 	var thrown := at + WorkGame.RISE + WorkGame.SHAKE
 	var landed := tg.sounds_in(thrown, thrown + float(rec["dur"]) + 0.1)
 	_check(landed.size() >= 2, "and hit the table: %d" % landed.size())
-	for s in landed:
+	for s: Variant in landed:
 		var d: Dictionary = s
 		_check(float(d["t"]) >= thrown and float(d["t"]) <= thrown + float(rec["dur"]) + 0.1, "a hit is during the throw")
 		_check(float(d["strength"]) > 0.0, "and has a strength")

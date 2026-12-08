@@ -36,7 +36,7 @@ func _run() -> void:
 	book.build()
 	root.add_child(book.viewport)
 	book.show(true)
-	var pages: int = (game.get("pages", []) as Array).size()
+	var pages: int = ((game as Dictionary).get("pages", []) as Array).size()
 	var times: Array = []
 	if _args.has("times"):
 		for v in String(_args["times"]).split(","):
@@ -44,7 +44,7 @@ func _run() -> void:
 	else:
 		for i in pages:
 			times.append_array([i * every + 0.05, i * every + 0.25, i * every + every - 0.1])
-	for t in times:
+	for t: Variant in times:
 		var i := clampi(int(floor(float(t) / every)), 0, pages - 1)
 		book.pose_at(float(t), i, i * every, i - 1, (i - 1) * every)
 		await process_frame

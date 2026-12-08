@@ -407,7 +407,7 @@ static func _geometry(fig: Dictionary, w: Dictionary, made: Dictionary, girth: D
 
 # A wear's mesh: points [param cm] (centimeters, at rest) skinned to [param segs] ([method FigureBuild.weights]), colored by
 # [param colors], a surface for each of the prop's materials [param own] (a color's alpha names its own), drawn in the figure's
-# look and ink; one that hangs given its slot's drape. Each surface keeps its prop material as meta `own_mats`, for a look
+# look and ink; one that hangs given its slot's drape. Each surface keeps its prop material as meta `own_src`, for a look
 # that draws things as they are ([method FigureLook.apply]) - but a hanging cloth, whose drape only the figure's shader makes.
 static func _mesh(fig: Dictionary, w: Dictionary, cm: PackedVector3Array, normals: PackedVector3Array, index: PackedInt32Array,
 		colors: PackedColorArray, own: Array, segs: Array, skinned: bool) -> MeshInstance3D:
@@ -471,7 +471,7 @@ static func _mesh(fig: Dictionary, w: Dictionary, cm: PackedVector3Array, normal
 		var girth: Dictionary = fig.get("girth", {})
 		for j: Variant in (slot["drape"] as Array):
 			limbs[String(j)] = float(girth.get(String(j), 6.0)) + DRAPE_OUT
-		mat.next_pass = ink.duplicate()
+		mat.next_pass = PropBuilds.material_copy(ink)
 		inks.append(mat.next_pass)
 		(fig["drapes"] as Array).append({"mats": [mat, mat.next_pass], "limbs": limbs, "wear": key})
 	else:
@@ -486,8 +486,10 @@ static func _mesh(fig: Dictionary, w: Dictionary, cm: PackedVector3Array, normal
 	for s in mesh.get_surface_count():
 		mi.set_surface_override_material(s, mat)
 	mi.set_meta(&"cel", mat)
+	# (the prop's materials as built, shared by every figure wearing it: copied only where a look draws them, on the app's
+	# thread - never here, where a worker builds it)
 	if not (slot.get("drape") is Array):
-		mi.set_meta(&"own_mats", own_mats.map(func(o: Variant) -> Variant: return FigureWear.riding(o as Material)))
+		mi.set_meta(&"own_src", own_mats)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
@@ -497,7 +499,7 @@ static func _mesh(fig: Dictionary, w: Dictionary, cm: PackedVector3Array, normal
 static func riding(m: Material) -> Material:
 	if m == null:
 		return null
-	var c := m.duplicate() as Material
+	var c := PropBuilds.material_copy(m)
 	if c is ShaderMaterial:
 		(c as ShaderMaterial).set_shader_parameter("rest_space", true)
 	return c

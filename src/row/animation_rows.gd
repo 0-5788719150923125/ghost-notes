@@ -213,7 +213,7 @@ func figure(e: Dictionary) -> String:
 		var built: Variant = CarriedKit.build_for(d.words)
 		spec = FigureLibrary.made_for(title, built if built is Dictionary else {})
 	d.draft = JSON.stringify(spec, "\t")
-	return d.chat.send(Rules.job("cartoon/figure_designer", "make", {"name": title}), NoteAgents.pick(d.chat.role))
+	return d.chat.send(Rules.job("figures/designer", "make", {"name": title}), NoteAgents.pick(d.chat.role))
 
 
 ## The maker of character [param name]'s key poses, while it works or after it failed; null where none was started.
@@ -395,8 +395,8 @@ class Section extends PipelineSection:
 		f.state = "running" if card.designing(title) else ("failed" if d != null and not d.error.is_empty() and not kept
 			else ("made" if kept else "missing"))
 		f.said = d.doing if card.designing(title) else (d.error if d != null else "")
-		f.again = Rules.job("cartoon/figure_designer", "again", {"name": title})
-		f.asks = Rules.job("cartoon/figure_designer", "asks", {"name": title}) if kept else ""
+		f.again = Rules.job("figures/designer", "again", {"name": title})
+		f.asks = Rules.job("figures/designer", "asks", {"name": title}) if kept else ""
 		f.open = not card.designing(title)
 		f.redo = func() -> void: card.figure(e)
 		return f

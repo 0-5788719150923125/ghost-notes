@@ -105,7 +105,10 @@ system:
       WORK UNTIL IT IS RIGHT, NOT UNTIL SOMETHING IS THERE. After each render, go view by view against the sheets and the words and
       name every flaw you see: a silhouette or proportion off, a form lumpy or boxy where the sheet is round or tapered, a worn
       thing floating off the body, sunk into it, gapping or clipping, a part out of place on one side, a color or material not the
-      sheet's. Fix the worst first, render again, and look again. Finish only when a whole pass over every view finds nothing more
+      sheet's. Judge the body bare (render `without` all) before you judge it dressed: clothes hide its shape. The whole figure is small in a
+      render: look at each part close (`frame` it, and turn round it) before you call it done - a shoulder plate, a hand, a boot,
+      the face from the side. Fix the worst
+      first, render again, and look again. Finish only when a whole pass over every view finds nothing more
       you can fix. A list of what is still rough is a list of your next changes, never your reply: do them. An ask with several
       parts is done whole in one turn.
   - when: "!tools"
@@ -193,7 +196,11 @@ tools:
     args:
       pose: "a pose to stand it in: one of {{poses}}, or a kept pose's name (standing when left out)"
       face: "a face to wear: one of {{faces}} (at rest when left out)"
-      look: "how it is drawn: one of {{look_keys}} (its own when left out)"
+      look: "how it is drawn: one of {{look_keys}} (plain when left out)"
+      frame: "a part to fill the picture, seen close from the same four sides: a joint (shoulder_l, hand_r, knee_l, head, chest...) or a worn thing by its slot (shoulder_r, torso, foot, waist...) - to judge a part's shape, fit and detail"
+      turn: "degrees the camera goes round toward the figure's left from the front (90 its left side, 180 its back), for one large picture from there"
+      tilt: "degrees the camera rises over what it looks at (below zero from beneath), for one large picture from there"
+      without: "what it wears to leave out of this picture only, by slot: any of {{slot_keys}}, or \"all\" for the body bare - to judge the body's shape under its clothes. The figure keeps everything it wears"
   faces:
     label: Faces
     blurb: >-
@@ -232,6 +239,8 @@ replies:
   unbuilt: "The spec does not build: {{why}}"
   no_such: >-
     There is no {{what}} "{{name}}".
+  no_frame: >-
+    There is no joint or worn thing "{{name}}" to frame: name a joint, or a worn thing by its slot.
   worn: "{{#prop}}{{prop}}{{/prop}}{{^prop}}a thing written in place{{/prop}} on its {{slot}}"
   unseen: "It reads and builds; this session can take no pictures of it."
   pictured: >-

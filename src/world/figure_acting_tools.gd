@@ -5,9 +5,9 @@ class_name FigureActingTools
 ## ([WriterChat], [FigureActing]): read the action, change a part of it, write it whole (the text's own tools, [TextTools]), and
 ## SEE a take of it on the figure as moments across it ([method FigureStudio.action]), told first what in it names nothing there
 ## is ([method FigureActions.checked]). Served as tools ([AgentTools]); what the animator reads of them is
-## rules/cartoon/figure_animator.yaml's.
+## rules/figures/animator.yaml's.
 
-const RULES := "cartoon/figure_animator"
+const RULES := "figures/animator"
 const TOOLS := {
 	"render": {"args": {"seed": {"type": "integer"}, "side": {"type": "string"}, "words": {"type": "string"}},
 		"writes": "nothing", "by": "_render"},

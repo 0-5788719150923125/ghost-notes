@@ -146,7 +146,7 @@ func _bare() -> void:
 	var written := Tables.ORIGIN + Vector2(0.0, -0.06)
 	_ok(mask is Vector2 and (mask as Vector2).distance_to(written) < 0.005,
 		"the thing written in the middle stands there: %s (written %s)" % [str(mask), str(written)])
-	var w: Variant = format._work
+	var w: Work = format._work
 	_ok(w.acts.size() == 4 and (w.notes as PackedStringArray).is_empty(),
 		"every act is kept by its beat: %d, said against them: %s" % [w.acts.size(), "; ".join(w.notes)])
 	_ok((w.runs as Array).size() == 4, "every act is scheduled: %d" % (w.runs as Array).size())

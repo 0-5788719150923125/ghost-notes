@@ -127,7 +127,7 @@ func _sanitize() -> bool:
 	var lamps: Array = l["lamps"]
 	_ok(lamps.size() == Lights.MAX_LAMPS, "%d lamps kept, the cap is %d" % [lamps.size(), Lights.MAX_LAMPS])
 	var casting := 0
-	for lamp in lamps:
+	for lamp: Variant in lamps:
 		casting += 1 if bool(lamp["shadows"]) else 0
 	_ok(casting == Lights.MAX_SHADOWED, "%d lamps cast, at most %d may" % [casting, Lights.MAX_SHADOWED])
 	for what: Variant in ["a laser", "north by northwest", "a chandelier", "dragon", "spotlight", "past %d screens"

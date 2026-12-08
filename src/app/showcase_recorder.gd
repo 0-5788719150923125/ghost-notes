@@ -55,6 +55,12 @@ func _run() -> void:
 	# the first frames of a show build its scene: settled, then played
 	for i in 10:
 		await get_tree().process_frame
+	# the Agents card stands beside the song and the format (they name roles) but shows nothing of the show: hidden,
+	# its chip with it
+	for n in get_tree().get_nodes_in_group(SidePanel.GROUP):
+		for c: Card in (n as SidePanel).cards():
+			if c.key == "agents":
+				c.visible = false
 	Spectrum.transport_play()
 	_left = Showcase.frames()
 	set_process(true)

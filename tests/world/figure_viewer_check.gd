@@ -146,6 +146,23 @@ func _init() -> void:
 	design.show_draft({"name": "Small", "pieces": []})
 	_ok(told[0] == 1 and String(design.shown.get("name", "")) == "Small", "a rendered draft is kept and told")
 	FigureDesign.forget("Small")
+	var dressed := {"wears": [{"slot": "head", "prop": "a hat"}, {"slot": "foot", "prop": "a boot"}]}
+	var hatless := FigureTools.without(dressed, ["head"])
+	_ok((hatless["wears"] as Array).size() == 1 and (dressed["wears"] as Array).size() == 2,
+		"a render without the head leaves the hat out of its copy alone")
+	_ok((FigureTools.without(dressed, ["all"])["wears"] as Array).is_empty(), "without all, the body is bare")
+	_ok(FigureTools.without(dressed, ["hat"]).has("error"), "CONTROL: a name that is no slot is refused")
+	var framing := FigureTools.frames_of({"joints": plain["joints"],
+		"wears": [{"slot": "shoulder", "side": "r", "prop": "a plate"}]})
+	_ok(framing.has("hand_l") and framing.has("hand_r") and framing.has("shoulder_r"),
+		"a render can frame either hand, and a worn thing by its slot's key")
+	_ok(not framing.has("shoulder_plate"), "CONTROL: a name that is neither a joint nor a worn thing cannot be framed")
+	var wrote := {"look": "clean", "pieces": []}
+	FigureDesign.own_look(wrote, {"look": "lit"})
+	_ok(String(wrote["look"]) == "lit", "the look the author chose stands over the one the designer wrote")
+	var unset := {"look": "clean"}
+	FigureDesign.own_look(unset, {})
+	_ok(not unset.has("look"), "CONTROL: a figure with no look chosen takes none from its designer either")
 
 	var asked := []
 	var wear := WearShelf.new("Head", func(prop: String) -> String:

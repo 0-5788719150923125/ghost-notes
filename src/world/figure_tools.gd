@@ -6,11 +6,13 @@ class_name FigureTools
 ## photographed square-on from four sides in any pose, face and look ([method FigureStudio.turnaround]), its head close wearing
 ## faces ([method FigureStudio.faces]), the character's sheets it is built to match, and its proportions as numbers ([method
 ## FigureFit.frame_of]). The designer sees what it built before it says it is done. Served as tools ([AgentTools]); what the
-## designer reads of them is rules/cartoon/figure_designer.yaml's.
+## designer reads of them is rules/figures/designer.yaml's.
 
-const RULES := "cartoon/figure_designer"
+const RULES := "figures/designer"
 const TOOLS := {
-	"render": {"args": {"pose": {"type": "string"}, "face": {"type": "string"}, "look": {"type": "string"}}, "writes": "nothing",
+	"render": {"args": {"pose": {"type": "string"}, "face": {"type": "string"}, "look": {"type": "string"},
+		"without": {"type": "array", "items": {"type": "string"}}, "frame": {"type": "string"}, "turn": {"type": "number"},
+		"tilt": {"type": "number"}}, "writes": "nothing",
 		"by": "_render"},
 	"faces": {"args": {"faces": {"type": "array", "items": {"type": "string"}}}, "writes": "nothing", "by": "_faces"},
 	"reference": {"writes": "nothing", "by": "_reference"},
@@ -41,7 +43,8 @@ func _beside_tools() -> Object:
 
 func _words() -> Dictionary:
 	return {"poses": ", ".join(PackedStringArray(FigureBody.POSES.keys())), "faces": ", ".join(PackedStringArray(
-		FigureTake.FACES.keys())), "look_keys": ", ".join(PackedStringArray(FigureLook.keys()))}
+		FigureTake.FACES.keys())), "look_keys": ", ".join(PackedStringArray(FigureLook.keys())),
+		"slot_keys": ", ".join(PackedStringArray(FigureWear.SLOTS.keys()))}
 
 
 # The spec as it stands: a Dictionary, or the reply saying what is wrong with it.
@@ -77,11 +80,29 @@ func _render(args: Dictionary) -> Dictionary:
 		return {"error": bad}
 	if drafted.is_valid():
 		drafted.call(spec)
-	var path: String = await FigureStudio.turnaround(spec, folder, folder.path_join("draft/turnaround.png"),
-		{"pose": pose, "face": face, "look": look})
+	# (what it wears left out of this picture alone: the spec, and the view showing it, keep it all)
+	var without: Array = args.get("without", []) if args.get("without") is Array else []
+	if not without.is_empty():
+		var bare := FigureTools.without(spec, without)
+		if bare.has("error"):
+			return {"error": reply("no_such", {"what": "slot", "name": String(bare["error"])})}
+		spec = bare
+	var how := {"pose": pose, "face": face, "look": look}
+	# (a part framed close, and an angle: this picture only)
+	var frame := String(args.get("frame", "")).strip_edges()
+	if not frame.is_empty():
+		if not FigureTools.frames_of(spec).has(frame):
+			return {"error": reply("no_frame", {"name": frame})}
+		how["frame"] = frame
+	for k: String in ["turn", "tilt"]:
+		if args.get(k) is float or args.get(k) is int:
+			how[k] = float(args[k])
+	var whole := frame.is_empty() and not how.has("turn") and not how.has("tilt")
+	var path: String = await FigureStudio.turnaround(spec, folder, folder.path_join("draft/%s.png"
+		% ("turnaround" if whole else "close")), how)
 	if path.is_empty():
 		return {"text": reply("unseen")}
-	if rendered.is_valid():
+	if rendered.is_valid() and whole:
 		rendered.call(path)
 	var wears := PackedStringArray()
 	for w: Variant in (spec.get("wears", []) as Array if spec.get("wears") is Array else []):
@@ -135,6 +156,40 @@ func _measure() -> Dictionary:
 
 
 # What is unknown of a pose, a face and a look asked for, as the shared words say it: "" for nothing.
+## What a render of spec [param spec] can frame ([method FigureStudio.framed]): every joint, both sides of each paired one, and
+## each worn thing by its slot's key.
+static func frames_of(spec: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var joints: Dictionary = spec.get("joints", {}) if spec.get("joints") is Dictionary else {}
+	for j: Variant in FigureBody.rest_of(joints):
+		for n: String in [String(j), FigureBody.mirrored(String(j))]:
+			if not out.has(n):
+				out.append(n)
+	for w: Variant in (spec.get("wears", []) as Array if spec.get("wears") is Array else []):
+		if w is Dictionary:
+			out.append(FigureWear.key_of(w as Dictionary))
+	return out
+
+
+## Spec [param spec] with what it wears on the slots named in [param slots] left out ("all" for everything it wears), as a
+## copy; `{error: name}` for a name that is no slot.
+static func without(spec: Dictionary, slots: Array) -> Dictionary:
+	var names := PackedStringArray(slots.map(func(s: Variant) -> String: return String(s).strip_edges().to_lower()))
+	for n: String in names:
+		if n != "all" and not FigureWear.SLOTS.has(n):
+			return {"error": n}
+	var out := spec.duplicate(true)
+	if names.has("all"):
+		out["wears"] = []
+		return out
+	var kept: Array = []
+	for w: Variant in (out.get("wears", []) as Array):
+		if not (w is Dictionary and names.has(String((w as Dictionary).get("slot", "")))):
+			kept.append(w)
+	out["wears"] = kept
+	return out
+
+
 func _unknown(pose: String, face: String, look: String) -> String:
 	if not FigureActions.pose_known(pose):
 		return reply("no_such", {"what": "pose", "name": pose})

@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 1603 references inside a folder, 2747 down the stack, 0 up it.
+Between scripts today: 1604 references inside a folder, 2749 down the stack, 0 up it.
 
 ## The stack, top first
 

@@ -154,7 +154,7 @@ func _gather() -> void:
 	_check((b["things"] as Array).size() == 1 and float((b["things"][0] as Dictionary)["height"]) == 30.0, "each thing once")
 	var pages: Array = b["pages"]
 	_check(pages.size() == 6 and String((pages[0] as Dictionary)["set"]) == "The Yard"
-		and not (pages[0] as Dictionary)["cast"][1].has("looks"), "a page says its set and cast by name")
+		and not ((pages[0] as Dictionary)["cast"][1] as Dictionary).has("looks"), "a page says its set and cast by name")
 	_check(String((pages[5] as Dictionary).get("looks", "")) == "a painted page" and not (pages[5] as Dictionary).has("set"),
 		"control: a painted page gathers as it did")
 	var plain := GameBoard.gather([{"id": 1, "kind": "picture", "name": "P", "looks": "L"}], PackedStringArray(["Dell"]), {}, {})
@@ -218,7 +218,7 @@ func _talk() -> void:
 		return
 	var words: Array = []
 	var phones: Array = []
-	for w in [["Bea", 20.0, 22.5], ["Dell", 24.0, 26.0]]:
+	for w: Array in [["Bea", 20.0, 22.5], ["Dell", 24.0, 26.0]]:
 		words.append({"text": "aa", "t0": w[1], "t1": w[2], "speaker": w[0]})
 		var t: float = w[1]
 		while t < float(w[2]) - 0.01:
@@ -285,7 +285,7 @@ func _layout() -> void:
 	var f0: Rect2 = l0.frame
 	_check(_inside(f0, 1.5), "a frame never leaves its set: %s" % str(f0))
 	_check(absf(f0.size.x / f0.size.y - 16.0 / 9.0) < 0.001, "a frame is the show's frame's shape")
-	for m in ms:
+	for m: Variant in ms:
 		_check(f0.encloses((m as StickerMember).rect) or ((m as StickerMember).rect as Rect2).end.y > f0.end.y,
 			"everyone on a wide page is in its frame")
 	var l1 := book.layout(1)
@@ -313,7 +313,7 @@ func _layout() -> void:
 	book.pose_at(6.5, 2, 6.0, 1, 3.0)
 	_check(book._face.visible, "a face is over the frame")
 	var behind := false
-	for k in book._new._members:
+	for k: Variant in book._new._members:
 		behind = behind or (book._new._members[k] as Sprite2D).visible
 	_check(not behind, "and nobody stands on the set behind it")
 	book.pose_at(3.1, 1, 3.0, 0, 0.0)
@@ -337,7 +337,7 @@ func _layout() -> void:
 	# their depths, they stand in one line)
 	var three := func(depth: String) -> Array:
 		var cast: Array = []
-		for who in ["Milo", "Cook", "Bea"]:
+		for who: String in ["Milo", "Cook", "Bea"]:
 			var c := {"who": who, "pose": "stand"}
 			if who == "Cook":
 				c["looks"] = "a stout cook"
@@ -385,8 +385,8 @@ func _layout() -> void:
 ## A set seen from its angles, a page that glides, and a creature framed whole.
 func _angles() -> void:
 	var g := GameLedger.new()
-	_check(String(g.page({"set": "The Barn", "looks": "a barn", "angle": "Reverse", "cast": []})["event"].get("angle", ""))
-		== "reverse", "an angle is kept by its key")
+	var angled: Dictionary = g.page({"set": "The Barn", "looks": "a barn", "angle": "Reverse", "cast": []})["event"]
+	_check(String(angled.get("angle", "")) == "reverse", "an angle is kept by its key")
 	_check(not (g.page({"set": "The Barn", "angle": "upside down", "cast": []})["event"] as Dictionary).has("angle"),
 		"control: a name that is no angle is the wide")
 	var b := GameBoard.gather(g.events, PackedStringArray(["Dell"]), {}, {})
@@ -447,7 +447,7 @@ func _library() -> void:
 	# ...and on the Dex's shelves: a character, its pose, a set, each on its own shelf
 	var shelf := StickerShelf.new()
 	var on := {}
-	for o in shelf.offers():
+	for o: Variant in shelf.offers():
 		on[String((o as Dictionary)["shelf"])] = String((o as Dictionary)["name"])
 	_check(on.get("cast", "") == "Bea" and String(on.get("poses", "")).begins_with("Bea") and on.get("sets", "") == "The Yard",
 		"the Dex shows each kept thing on its shelf: %s" % str(on))

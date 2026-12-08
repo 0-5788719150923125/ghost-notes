@@ -36,8 +36,13 @@ static func apply(fig: Dictionary, key: String) -> void:
 		var mi := n as MeshInstance3D
 		if mi == null:
 			continue
-		# (a worn thing in a look that draws things as they are: its prop's own materials; else the figure's shader)
-		if mi.has_meta(&"own_mats") and mi.has_meta(&"cel"):
+		# (a worn thing in a look that draws things as they are: its prop's own materials, copied for it the first time; else
+		# the figure's shader. Only on the app's thread: a build on a worker is drawn in the figure's shader until a look is set
+		# where it is shown - the materials are shared by every build, and a worker copying them crashed beside another)
+		if mi.has_meta(&"own_src") and mi.has_meta(&"cel") and OS.get_thread_caller_id() == OS.get_main_thread_id():
+			if not mi.has_meta(&"own_mats"):
+				mi.set_meta(&"own_mats", (mi.get_meta(&"own_src") as Array).map(func(o: Variant) -> Variant:
+					return FigureWear.riding(o as Material)))
 			var own: Array = mi.get_meta(&"own_mats")
 			for s in mi.get_surface_override_material_count():
 				var o: Material = own[s] if s < own.size() else null

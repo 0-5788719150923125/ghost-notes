@@ -13,6 +13,9 @@ class_name FigureStudio
 ## A view's size on the turnaround (px), a face's close, and a moment's on an action's strip.
 const BODY := Vector2i(400, 640)
 const FACE := Vector2i(360, 360)
+## A part framed close ([method turnaround]'s `frame`): each side's picture, and the one picture seen from an angle asked.
+const CLOSE := Vector2i(560, 560)
+const ANGLED := Vector2i(960, 960)
 const MOMENT := Vector2i(260, 400)
 ## The sides a turnaround is seen from: a direction from its middle toward the camera.
 const SIDES := {"front": Vector3(0, 0, 1), "three_quarter": Vector3(0.72, 0, 0.69), "profile": Vector3(1, 0, 0),
@@ -41,7 +44,10 @@ static func can_see() -> bool:
 ## Figure [param spec] (its pictures in [param folder]) posed as [param how] says and photographed from each side in [param sides]
 ## ([constant SIDES]), side by side on one sheet written to [param path]: the path, "" where none can be taken. [param how]:
 ## `pose` (a pose's name, or a row written in place; standing where none), `side`, `hands` (`{l, r}`), `face` (a row of
-## faces.json, or shapes weighed) and `look` ([FigureLook]; the figure's own where none).
+## faces.json, or shapes weighed), `look` ([FigureLook]; the figure's own where none), `frame` (a joint, or a worn thing by its
+## slot's key, filling the picture: [method framed]) and `turn` and `tilt` (degrees: the camera turned round it toward the
+## figure's left from the front, and raised over it, below zero from beneath) - an angle asked is one large picture instead of
+## the sides.
 static func turnaround(spec: Dictionary, folder: String, path: String, how := {}, sides: Array = ["front", "three_quarter",
 		"profile", "back"]) -> String:
 	if not can_see():
@@ -53,13 +59,52 @@ static func turnaround(spec: Dictionary, folder: String, path: String, how := {}
 	var shots: Array[Image] = []
 	var tall := FigureBody.tall_of(fig["rest"] as Dictionary) / 100.0
 	var box := AABB(Vector3(-tall * 0.32, 0.0, -tall * 0.32), Vector3(tall * 0.64, tall * 1.04, tall * 0.64))
+	var size := BODY
+	var frame := String(how.get("frame", ""))
+	if not frame.is_empty():
+		box = framed(fig, frame)
+		size = CLOSE
+		if box.size == Vector3.ZERO:
+			_busy = false
+			return ""
+	if how.has("turn") or how.has("tilt"):
+		var yaw := deg_to_rad(float(how.get("turn", 0.0)))
+		var pitch := deg_to_rad(clampf(float(how.get("tilt", 0.0)), -89.0, 89.0))
+		var img := await _shot(box, Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)), ANGLED, false)
+		_busy = false
+		return _sheet([img] as Array[Image] if img != null else [] as Array[Image], path, 1)
 	for s: Variant in sides:
 		if SIDES.has(String(s)):
-			var img := await _shot(box, SIDES[String(s)] as Vector3, BODY, true)
+			var img := await _shot(box, SIDES[String(s)] as Vector3, size, true)
 			if img != null:
 				shots.append(img)
 	_busy = false
 	return _sheet(shots, path, sides.size())
+
+
+## The box (meters, in the studio) that frames [param name] on figure [param fig] standing as it is: a joint, as far round as its
+## bone is long (a hand, a knee, a shoulder), or a worn thing by its slot's key (`shoulder_r`, `torso`) with a margin round it;
+## an empty box for a name it has neither of.
+static func framed(fig: Dictionary, name: String) -> AABB:
+	var wears: Dictionary = fig.get("wears", {})
+	if wears.get(name) is MeshInstance3D:
+		var mi: MeshInstance3D = wears[name]
+		var b := mi.global_transform * mi.get_aabb()
+		return b.grow(maxf(b.size.length() * 0.08, 0.01))
+	var sk: Skeleton3D = fig["skeleton"]
+	var bi := sk.find_bone(name)
+	if bi < 0:
+		return AABB()
+	var rest: Dictionary = fig["rest"]
+	var at := sk.global_transform * sk.get_bone_global_pose(bi).origin
+	var nxt := FigureBody.next_in(name, rest)
+	var long := 0.0
+	if rest.has(name) and rest.has(nxt):
+		long = ((rest[nxt] as Vector3) - (rest[name] as Vector3)).length() / 100.0
+	elif rest.has(name) and rest.has(name + "_tip"):
+		long = ((rest[name + "_tip"] as Vector3) - (rest[name] as Vector3)).length() / 100.0
+	var r := clampf(long * 0.8, 0.06, 0.45)
+	return AABB(at - Vector3.ONE * r, Vector3.ONE * r * 2.0)
 
 
 ## Figure [param spec]'s head close, wearing each face of [param faces] (rows of faces.json, or shapes weighed) in turn, on one

@@ -144,7 +144,7 @@ func _run() -> void:
 	var box := {}
 	var task := WorkerThreadPool.add_task(func() -> void:
 		box["copy"] = PropBuilds.copied(held)
-		box["sm"] = PropBuilds._material_copy(sm))
+		box["sm"] = PropBuilds.material_copy(sm))
 	var waited := 0
 	while not WorkerThreadPool.is_task_completed(task) and waited < 1000:
 		OS.delay_msec(10)
@@ -171,7 +171,7 @@ func _run() -> void:
 		(away["node"] as Node).free()
 	var wet := Props.material({"kind": "liquid", "color": "#a85a14", "clarity": 0.85}, {}, 5.0, 5.0, 1)
 	PropLiquids.shader(wet)
-	var wet_copy := PropBuilds._material_copy(wet) as ShaderMaterial
+	var wet_copy := PropBuilds.material_copy(wet) as ShaderMaterial
 	_ok(wet.shader.code.find("uniform ") < 0 and wet.shader.code.contains("#include"),
 		"the control: a liquid's own shader code names no uniform, only its include")
 	_ok(wet_copy.get_shader_parameter("color") == wet.get_shader_parameter("color")
