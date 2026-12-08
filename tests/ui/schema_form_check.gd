@@ -31,7 +31,7 @@ func _run() -> void:
 	var schema := {"fov": {"label": "Field of view", "type": "number", "min": 10.0, "max": 120.0, "step": 1.0, "default": 48.0,
 		"blurb": "How wide."},
 		"tint": {"label": "Tint", "type": "color", "default": "#ff0000", "blurb": "Its color."},
-		"who": {"label": "Who", "type": "ref", "of": "actors", "blurb": "Whom it is aimed at."}}
+		"who": {"label": "Who", "type": "ref", "to": "actors", "blurb": "Whom it is aimed at."}}
 	form.show_fields(schema, {"tint": "#00ff00"}, {"actors": ["blue", "red"]})
 	var slide: HSlider = _first(form, "HSlider")
 	var spin: SpinBox = _first(form, "SpinBox")

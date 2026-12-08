@@ -6,6 +6,8 @@ class_name AutoDocs
 ## files whose text changed (the same output `python docs.py --check` holds); what it says lands in the app's
 ## log as `[docs.py] ...`, its warnings (drift a person must resolve) as errors.
 ##
+## ...and what is wrong with any file under data/ ([method Data.problems]), each said as an error.
+##
 ## ...and the defaults' snapshot the same way ([NoteDefaults]): a second ghost, headless, with `--defaults-snapshot`, which adds a
 ## snapshot and names it the current one once the code's defaults change (a second process, as what it reads names every card).
 ##
@@ -27,6 +29,8 @@ func _ready() -> void:
 			print("ghost docs: not regenerated - no Python yet")
 		elif Subprocess.start(py, PackedStringArray(["-I", ProjectSettings.globalize_path(SCRIPT)]), "docs.py") <= 0:
 			print("ghost docs: could not start docs.py")
+		for problem: String in Data.problems():
+			push_error("Data: " + problem)
 		var args := PackedStringArray(["--headless", "--path", ProjectSettings.globalize_path("res://")])
 		args.append_array(Subprocess.own_log("defaults"))
 		args.append_array(PackedStringArray(["--", SNAPSHOT]))

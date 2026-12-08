@@ -87,17 +87,37 @@ const SHAPES := {
 		"aka": ["suddenly", "subito", "all at once"]},
 }
 
-## What a word does: on the stretch's last word, or every word (`every`), each a row of the file at [constant ACTS_FILE], the
-## one the voice host makes it from (hosts/voice/inflection.py `act_mark`), read once as the class is first named. `kind` says
-## where the host makes it: "contour" a pitch shape on the word (in place of what its rules gave it), "timing" its sounds held
-## or cut, "emph" the stress italic (1) or bold (2) gives. `told` is what it sounds like in a few words, as an agent writing a
-## script is told it ([method listed]). `contour` is the pitch it draws over its word at degree 1: `[[at, semitones]]`, `at` 0
-## to 1 across the word or an anchor on its stressed vowel ("stress<" its start, "stress" its middle, "stress>" its end), times
-## its degree (its square root where `grows` is "sqrt"); a delivery may draw its own ([method from_spec]: an act's third
-## element). The rest is the host's alone: `rule` "question" (the question rule's rise in place of a contour), `flatten`,
-## `voice`, `slow`, `stretch` and `precision` (the share each degree adds), `drawn` (seconds a degree), `clip`, `cut`.
-const ACTS_FILE := "res://data/delivery/acts.json"
-static var ACTS: Dictionary = Registry.rows_at(ACTS_FILE + "#acts")
+## What a word does, data/delivery/acts.json ([Data]), the file the voice host makes it from too (hosts/voice/inflection.py
+## `act_mark`): on the stretch's last word, or every word (`every`). A delivery may draw its own contour ([method from_spec]: an
+## act's third element).
+const SCHEMA := {"type": "record", "fields": {
+	"label": {"type": "text", "required": true, "blurb": "What the file is."},
+	"blurb": {"type": "text", "required": true, "blurb": "What it holds."},
+	"acts": {"type": "map", "required": true, "blurb": "Each act a script may put on a word.",
+		"of": {"type": "record", "fields": {
+		"label": {"type": "text", "required": true, "blurb": "Its name in the Lab."},
+		"blurb": {"type": "text", "required": true, "blurb": "What it does."},
+		"told": {"type": "told", "required": true,
+			"blurb": "What it sounds like in a few words, as an agent writing a script is told it ([method listed])."},
+		"kind": {"type": "choice", "options": ["contour", "timing", "emph"], "required": true,
+			"blurb": "Where the host makes it: a pitch shape on the word, its sounds held or cut, or the stress italic (1) or bold (2) gives."},
+		"aka": {"type": "list", "of": {"type": "text"}, "blurb": "Other words a script may say it by."},
+		"contour": {"type": "list",
+			"blurb": "The pitch it draws over its word at degree 1: each [at, semitones], `at` 0 to 1 across the word or an anchor on its stressed vowel (`stress<` its start, `stress` its middle, `stress>` its end)."},
+		"grows": {"type": "choice", "options": ["sqrt"],
+			"blurb": "How its contour grows with its degree: `sqrt`, its square root."},
+		"every": {"type": "toggle", "blurb": "It is said on every word of its stretch, not only the last."},
+		"rule": {"type": "choice", "options": ["question"],
+			"blurb": "The host's: the question rule's rise in place of a contour."},
+		"flatten": {"type": "fraction", "blurb": "The host's: how much of the word's own pitch it flattens."},
+		"voice": {"type": "toggle", "blurb": "The host's."},
+		"slow": {"type": "number", "blurb": "The host's: the share each degree slows it."},
+		"stretch": {"type": "number", "blurb": "The host's: the share each degree stretches it."},
+		"precision": {"type": "number", "blurb": "The host's: the share each degree adds to its precision."},
+		"drawn": {"type": "seconds", "blurb": "The host's: the seconds it holds at degree 1."},
+		"clip": {"type": "toggle", "blurb": "The host's: its sounds are clipped."},
+		"cut": {"type": "toggle", "blurb": "The host's: it is cut short."}}}}}}
+static var ACTS: Dictionary = Data.read("delivery", "", SCHEMA)["acts"]
 
 
 ## The families [constant BANK] is offered in.

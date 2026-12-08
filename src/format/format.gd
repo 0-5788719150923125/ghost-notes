@@ -22,67 +22,45 @@ class_name Format
 ## A format is a Node2D mounted inside the stage SubViewport, so the stage governor stops the format
 ## and every panel viewport under it together.
 
-## The formats are DATA: one definition a format, `data/formats/KEY.json` ([member REGISTRY]; next/formats_as_data.md) - a
-## `label`, a `blurb` and the fields below. Adding a presentation is a definition there, never new control flow in the Director.
-## Keys are what `--format NAME`, `[director] format` in `user://ghost.cfg` and a note's `format: use:` take; `order` is the
-## Format picker's.
-##
-## Every row without a `mode` is a format of the Format card ([FormatCard]): its shared rows are
-## shown by `uses` and its own by `card`.
-##
-##   label   its name in the Format picker
-##   order   where it stands in the Format picker
-##   parts   what it is made of: each `{part, settings}`, `part` a key of [constant FormatPart.PARTS] ([method assemble]) - one
-##           [Format] class for every format so made, never a subclass. A definition names everything by key, never a path.
-##   script  for a format not yet made of parts: its script - kept by key in [constant SCRIPTED], never in its definition
-##   uses    which optional settings it uses, as the Format card's group names ([constant FEATURES]); a setting a format
-##           has no use for is hidden (declared here, not branched on in the panel). `scenes`: it cuts
-##           the Director's scenes, so Scene hold and Flourishes mean something. `camera` (its shots steered by
-##           the Camera card's Severity), `films`,
-##           `illustrations` (the note's Pictures card stands), `handwriting` (the shared hand row),
-##           `ink` (a voice's pen color, on the Voice card). `opening`: it draws an opening of its own
-##           through the intro hold ([Openings], [ShowOpening]) and the Intro & outro card offers one.
-##   frames  the frames it can be shown in: landscape 16:9 for every
-##           one, standard 4:3 where a narrower view still holds it (a set seen through a camera keeps
-##           its height and loses its sides), portrait 9:16 only where it was measured to work (a table's camera
-##           holds its frame's short side, [method TableLook.lens]: portrait sees the table turned on end).
-##   needs   optional: what it needs from the note beyond a sound to cut on. Formats that show a
-##           reading (its words, timed by the voice) are not offered for a note with only a song. An
-##           `episode` (a table show's, which Table makes): offered to a note with one, and such a note
-##           is offered nothing else ([method offered]).
-##   roles   optional: the agent roles its own rows hand work to ([constant SCRIPTED], by key; [method roles_of]).
-##   card    optional: the format's own rows ([constant SCRIPTED], by key) - a script answering `for_note(ctx)`,
-##           `capture()` and `apply(block)`, built into the Format card under the shared rows. What it
-##           keeps is part of the Format card's one block; what it hands the reading (its `walk`,
-##           `publish`) is why a change to or from such a format opens the note again.
-##   about   optional: what the format's own rows say first on the Format card (what an episode in it is).
-##   capabilities  optional: what the format asks of the platform ([Capabilities]); a format
-##           impossible here is grayed in the picker, saying why.
-##   intro_tip, outro_tip  optional: what the Intro & outro card's holds say under this format.
-##   follow  optional: how its camera follows what it turns to, as its own ([CameraFollow] settings; the Camera card's are
-##           laid over them, [method camera_follow]). A format without one flies no follow.
-##   mode    optional: the component it belongs to, which shows its readings in it (the table, the desk and the studio are
-##           Table's, drawn from an episode Table produced). Never remembered as the setting ([method pickable]);
-##           its component pins it for the session (see [member Director.format_override]). Its script may answer, for the
-##           agents who make an episode for it (asked by path, [TableProducer]): `voiced(text, doc)` (the voice's rests for its
-##           own work, [EpisodeWalk]), `own_table()` (the table its episodes are blocked on, where it sets its own),
-##           `reader_marks()` (a pattern of the marks a reader may write in its passages, kept there) and `reader_rules(told)`
-##           (what the reader is told of them; [param told] its passage's planned work, where the format has it written,
-##           `own_work`).
-##   own_set optional: an episode shown in it is set by the format itself - no surface or room painted, nothing for a set dresser
-##           to build; its table is the script's `own_table()` ([method TableEpisode.own_set]).
-##   own_work optional (with own_set): its reader writes the work among its words, as the format's marks - no puppeteer blocks it
-##           and no table is set for it (the format sets out its own things), and each passage's reader is told its planned work
-##           to write ([method TableEpisode.own_work]).
-##   episode_own optional: the settings of its parts (`"part.field"`, each a row its part marks `note`) and the facets of its
-##           things (`"things.facet"`, [Things]) that each episode keeps of its own rather than its note ([EpisodeOwn],
-##           [PartRows]): the studio's things - which make plays each, where it stands; the desk's things' `placed`.
-##   bare    optional: it takes no settings - the Format card shows nothing under the picker and picking
-##           it resets the Director's dials to their defaults (Auto's definition).
-##   blurb   one line, for the picker's tooltip and docs/media.md - one string literal, not a `+`
-##           continuation, so docs.py reads it whole
-## Where the formats are kept: one definition each, `KEY.json` (next/formats_as_data.md).
-const DIR := "res://data/formats"
+## The formats are DATA: one definition a format, `data/formats/KEY.json` ([member REGISTRY]; next/formats_as_data.md), read
+## through [Data] against [constant SCHEMA]. Adding a presentation is a definition there, never new control flow in the Director.
+## Keys are what `--format NAME`, `[director] format` in `user://ghost.cfg` and a note's `format: use:` take. Every row without a
+## `mode` is a format of the Format card ([FormatCard]): its shared rows are shown by `uses` and its own by `card` ([constant
+## SCRIPTED]). A definition names everything by key, never a path.
+const SCHEMA := {"type": "record", "fields": {
+	"label": {"type": "text", "required": true, "blurb": "Its name in the Format picker."},
+	"blurb": {"type": "text", "required": true, "blurb": "One line, for the picker's tooltip and docs/media.md."},
+	"order": {"type": "whole", "blurb": "Where it stands in the Format picker."},
+	"parts": {"type": "list", "blurb": "What it is made of ([method assemble]): one [Format] class for every format so made.",
+		"of": {"type": "record", "fields": {
+			"part": {"type": "key", "required": true, "blurb": "A key of [constant FormatPart.PARTS]."},
+			"settings": {"type": "map",
+				"blurb": "Its settings, each a row of its part's `FIELDS` ([method assemble] checks them)."}}}},
+	"uses": {"type": "list", "of": {"type": "choice", "options": FEATURES},
+		"blurb": "Which optional settings it uses, as the Format card's group names; a setting a format has no use for is hidden. `scenes`: it cuts the Director's scenes; `camera`: its shots steered by the Camera card's Severity; `illustrations`: the Pictures card stands; `handwriting`: the shared hand row; `ink`: a voice's pen color; `opening`: it draws an opening of its own through the intro hold ([Openings], [ShowOpening])."},
+	"frames": {"type": "list", "of": {"type": "choice", "options": ["landscape", "standard", "portrait"]},
+		"blurb": "The frames it can be shown in: landscape for every one, standard where a narrower view still holds it, portrait only where it was measured to work ([method TableLook.lens])."},
+	"needs": {"type": "list", "of": {"type": "key"},
+		"blurb": "What it needs from the note beyond a sound to cut on: a reading, or an `episode` (a table show's, which Table makes: offered to a note with one, and such a note is offered nothing else, [method offered])."},
+	"about": {"type": "text", "blurb": "What its own rows say first on the Format card (what an episode in it is)."},
+	"capabilities": {"type": "list", "of": {"type": "text"},
+		"blurb": "What it asks of the platform ([Capabilities]); a format impossible here is grayed in the picker, saying why."},
+	"intro_tip": {"type": "text", "blurb": "What the Intro & outro card's intro hold says under it."},
+	"outro_tip": {"type": "text", "blurb": "What the Intro & outro card's outro hold says under it."},
+	"follow": {"type": "map",
+		"blurb": "How its camera follows what it turns to, as its own ([CameraFollow] settings; the Camera card's are laid over them, [method camera_follow]). A format without one flies no follow."},
+	"mode": {"type": "key",
+		"blurb": "The component it belongs to, which shows its readings in it (the table, the desk and the studio are Table's). Never remembered as the setting ([method pickable]); its component pins it for the session ([member Director.format_override]). Its parts may answer, for the agents who make an episode for it ([method answer]): `voiced`, `own_table`, `reader_marks` and `reader_rules`."},
+	"own_set": {"type": "toggle",
+		"blurb": "An episode shown in it is set by the format itself: no surface or room painted, nothing for a set dresser to build; its table is its `own_table` ([method TableEpisode.own_set])."},
+	"own_work": {"type": "toggle",
+		"blurb": "With `own_set`: its reader writes the work among its words, as the format's marks - no puppeteer blocks it ([method TableEpisode.own_work])."},
+	"episode_own": {"type": "list", "of": {"type": "text"},
+		"blurb": "The settings of its parts (`part.field`, each a row its part marks `note`) and the facets of its things (`things.facet`, [Things]) that each episode keeps of its own rather than its note ([EpisodeOwn], [PartRows])."},
+	"bare": {"type": "toggle",
+		"blurb": "It takes no settings: the Format card shows nothing under the picker, and picking it resets the Director's dials."},
+	"title_at": {"type": "seconds",
+		"blurb": "Where a show in it shows its title whole without an opening that titles it, seconds past its intro hold ([method title_at])."}}}
 ## A part's step this long or longer on the app's thread (ms) is said in the log ([method _slow]).
 const SLOW_MS := 250
 
@@ -102,25 +80,21 @@ const SCRIPTED := {
 	"tablet": {},
 }
 
-## The formats by key, in their `order` (the Format picker's), each the definition kept at [constant DIR] - read once, as the
-## class is first named. A file there that is no format's definition is an error, said.
+## The formats by key, in their `order` (the Format picker's), each its definition in data/formats/ - read once, as the class is
+## first named, through [Data].
 static var REGISTRY: Dictionary = _read_all()
 
 
 static func _read_all() -> Dictionary:
 	var found: Array = []
-	for f in DirAccess.get_files_at(DIR):
-		if not f.ends_with(".json"):
-			continue
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR.path_join(f)))
-		if not (d is Dictionary) or not (d as Dictionary).has("label") or not (d as Dictionary).has("blurb"):
-			push_error("Format: %s is no format's definition (a label and a blurb at least)" % f)
-			continue
-		found.append([float((d as Dictionary).get("order", 1000.0)), f.get_basename(), d])
+	for key: String in Data.keys("formats"):
+		var d := Data.read("formats", key, SCHEMA)
+		if not d.is_empty():
+			found.append([float(d.get("order", 1000.0)), key, d])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and String(a[1]) < String(b[1])))
 	var out := {}
 	for e: Variant in found:
-		var row: Dictionary = e[2]
+		var row: Dictionary = (e[2] as Dictionary).duplicate(true)
 		row.merge(SCRIPTED.get(String(e[1]), {}), true)
 		out[String(e[1])] = row
 	return out
@@ -193,9 +167,11 @@ static func uses(key: String, feature: String) -> bool:
 	return feature in (Registry.field(REGISTRY, key, "uses", []) as Array)
 
 
-## Whether [param name] was reported as an unknown [param what]: a "format" or "feature" ([method uses]), or a "definition",
-## "part" or "setting" ([method assemble]).
+## Whether [param name] was reported as an unknown [param what]: a "format" or "feature" ([method uses]), or a "definition" or
+## "part" ([method assemble]); for a "setting", whether a problem with a part's settings was said that holds [param name].
 static func told(what: String, name: String) -> bool:
+	if what == "setting":
+		return _told.keys().any(func(k: Variant) -> bool: return String(k).begins_with("setting|") and name in String(k))
 	return _told.has("%s|%s" % [what, name])
 
 
@@ -389,9 +365,11 @@ static func assemble(definition: Dictionary, f: Format = null) -> Format:
 		var rows: Dictionary = script.get_script_constant_map().get("FIELDS", {})
 		var told: Dictionary = (entry as Dictionary).get("settings", {}) if (entry as Dictionary).get("settings") is Dictionary \
 			else {}
-		for k: Variant in told:
-			if not rows.has(k):
-				_unknown("setting", "%s.%s" % [named, k])
+		for problem: String in Schema.problems(told, {"type": "record", "fields": rows}, "%s parts[%s]" % [
+				definition.get("label", "format"), named]):
+			if not _told.has("setting|" + problem):
+				_told["setting|" + problem] = true
+				push_error("Format: " + problem)
 		for k: Variant in rows:
 			part.settings[k] = told[k] if told.has(k) else Registry.field(rows, String(k), "default")
 		part.defined = part.settings.duplicate(true)
@@ -401,6 +379,22 @@ static func assemble(definition: Dictionary, f: Format = null) -> Format:
 		f.add_child(part)
 	f._took_parts()
 	return f
+
+
+## What is wrong with the part settings of every definition, each checked against its part's `FIELDS` as [method assemble] checks
+## it, nothing built.
+static func problems() -> PackedStringArray:
+	var out := PackedStringArray()
+	for key: String in REGISTRY:
+		for entry: Variant in (REGISTRY[key] as Dictionary).get("parts", []):
+			var named := String((entry as Dictionary).get("part", ""))
+			var script := load(FormatPart.script_of(named)) as Script if not FormatPart.script_of(named).is_empty() else null
+			if script == null:
+				out.append("data/formats/%s.json names the part '%s', which is none" % [key, named])
+				continue
+			out.append_array(Schema.problems((entry as Dictionary).get("settings", {}), {"type": "record",
+				"fields": script.get_script_constant_map().get("FIELDS", {})}, "data/formats/%s.json parts[%s]" % [key, named]))
+	return out
 
 
 ## Every part told the format's parts are made ([method FormatPart.took_parts]).

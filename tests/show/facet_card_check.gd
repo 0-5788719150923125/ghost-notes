@@ -87,7 +87,7 @@ func _look() -> void:
 	var wrong := _not_registries(Facets.properties("look"))
 	_ok(wrong.is_empty() and Facets.made("look", "noir") == 0.0,
 		"the facet's properties are the registries' own: the filters, the tonemapper and each one's adjustments (%s)" % wrong)
-	var declared: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Facets.DIR.path_join("look.json")))
+	var declared: Dictionary = Data.read("facets", "look")
 	_ok(_copies(declared).is_empty(), "the facet writes none of them itself (%s)" % [_copies(declared)])
 	var swapped := declared.duplicate(true)
 	((swapped["properties_of"] as Array)[0] as Dictionary)["rows"] = "res://data/tonemaps.json#adjustments"

@@ -929,6 +929,58 @@ def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) ->
     return blocks
 
 
+def _shape_rows(shape: Dict[str, Any], path: str, out: List[List[str]]) -> None:
+    """The rows of [param shape]'s table on docs/data.md, each `[field, type, required, what it is]`, nested fields by their path
+    (`filters.*.label`: each row of the map `filters`)."""
+    t = str(shape.get("type", ""))
+    if t in ("record", "one_of"):
+        variants = shape.get("shapes", {}) if t == "one_of" else {"": shape}
+        for name, variant in variants.items():
+            for k, row in (variant.get("fields", {}) or {}).items():
+                at = f"{path}.{k}" if path else k
+                kind = str(row.get("type", "any"))
+                if row.get("to"):
+                    kind += f" of {row['to']}"
+                if isinstance(row.get("options"), list):
+                    kind += ": " + ", ".join(str(o) for o in row["options"])
+                if row.get("of"):
+                    kind += f" of {row['of'].get('type', 'any')}"
+                out.append([f"`{at}`" + (f" ({shape.get('by')} `{name}`)" if name else ""), kind,
+                            "yes" if row.get("required") else "", str(row.get("blurb", ""))])
+                _shape_rows(row, at, out)
+    elif shape.get("of"):
+        _shape_rows(shape["of"], (path + ".*") if t == "map" else (path + "[]"), out)
+
+
+def data_source() -> List[Block]:
+    """docs/data.md: every kind of data the one loader reads (`Data.KINDS`, src/core/data.gd), each from its schema: where its
+    files are, why it is data, and every field."""
+    from autodoc.gd import script_at
+    data = script_at(SCRIPTS / "core" / "data.gd")
+    kinds = data.const("KINDS", {}) or {}
+    blocks: List[Block] = [
+        "Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA` constant of the script beside the engine "
+        "that reads it. `Data.read` parses a file once, drops every `//` note, checks it, lays in its defaults and hands it back "
+        "read-only; `Data.problems()` says what is wrong with every file (tests/core/data_unit.gd). The rules every data file "
+        "follows are on [design.md](design.md) (the contract, \"Data describes things; code describes behavior\" and those after "
+        "it).",
+        table(["kind", "where", "why", "schema"],
+              ([f"[`{k}`](#{k})", f"`{(v.get('dir') or v.get('file', '')).replace('res://', '')}`", v.get("why", ""),
+                link(str(v.get("schema", "")).replace("res://", ""))] for k, v in kinds.items())),
+    ]
+    for kind, v in kinds.items():
+        rel = str(v.get("schema", "")).replace("res://", "")
+        shape = script_at(ROOT / rel).const("SCHEMA", None) if (ROOT / rel).exists() else None
+        if not isinstance(shape, dict):
+            warn(f"src/core/data.gd: kind {kind} names {rel}, which holds no SCHEMA docs.py can read")
+            continue
+        rows: List[List[str]] = []
+        _shape_rows(shape, "", rows)
+        blocks += [f"## {kind}", f"`{(v.get('dir') or v.get('file', '')).replace('res://', '')}`, {v.get('why', '')}; its "
+                   f"schema is {link(rel)}'s `SCHEMA`.", table(["field", "type", "required", "what it is"], rows)]
+    return blocks
+
+
 # The most lines the core holds: read whole in an afternoon (next/small_core.md, "Readable").
 CORE_LINES = 5000
 

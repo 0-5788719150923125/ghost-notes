@@ -419,7 +419,7 @@ func _control(key: String, field: Dictionary, value: Variant, has: bool, context
 					_emit.call_deferred(key, "#" + pick.color.to_html(false)))
 			return pick
 		"ref":
-			return _choice(key, [""] + (context.get(String(field.get("of", "")), []) as Array), String(value) if value != null
+			return _choice(key, [""] + (context.get(String(field.get("to", "")), []) as Array), String(value) if value != null
 				else "")
 	return _line(key, JSON.stringify(value) if has else "", "", func(t: String) -> Variant:
 		return JSON.parse_string(t))

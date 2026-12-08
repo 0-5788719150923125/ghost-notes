@@ -1,0 +1,151 @@
+extends RefCounted
+class_name Data
+
+## Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind ([constant KINDS]): a
+## folder of like files, keyed by their names, or one file. Each kind has one schema ([Schema]), the `SCHEMA` constant of the
+## script beside the engine that reads it, named here by path. [method read] parses a file once, drops every `//` key (a
+## maintainer's note), checks it against its schema, lays its defaults in ([method Schema.filled]) and hands it back read-only;
+## a problem is an error that names the file and the path inside it ([method problems] says them all).
+##
+## A kind's `why` is what earns it a place in data/ (the rules' "a file earns its place"): `authored` (a person or an agent
+## makes instances of it), `shared` (another process reads it too) or `catalog` (many instances of one schema).
+##
+## The files of data/ not yet read here are each read by their own engine, and come here as their kind gets its schema
+## (next/bespoke.md).
+##
+## Read under a lock: a set stood on a worker reads its rows too. Pure after that.
+##
+## Test: tests/core/data_unit.gd.
+
+## Each kind of data: `dir` (a folder of like files, keyed by name) or `file` (one file, key ""), the script whose `SCHEMA` is
+## its schema, and `why` it is data.
+const KINDS := {
+	"formats": {"dir": "res://data/formats", "schema": "res://src/format/format.gd", "why": "authored"},
+	"facets": {"dir": "res://data/facets", "schema": "res://src/core/facets.gd", "why": "catalog"},
+	"sets": {"dir": "res://data/sets", "schema": "res://src/legacy/bespoke/desk_look.gd", "why": "authored"},
+	"filters": {"file": "res://data/filters.json", "schema": "res://src/show/filters.gd", "why": "catalog"},
+	"tonemaps": {"file": "res://data/tonemaps.json", "schema": "res://src/render/tonemaps.gd", "why": "catalog"},
+	"delivery": {"file": "res://data/delivery/acts.json", "schema": "res://src/voice/delivery_bank.gd", "why": "shared"},
+	"sticker_book": {"file": "res://data/figures/sticker_book.json", "schema": "res://src/legacy/bespoke/sticker_poses.gd",
+		"why": "catalog"},
+}
+## Where the words agents read are kept: their files are the catalog `rules` (`group/role`).
+const RULES_DIR := "res://rules"
+
+static var _read := {}               # path -> the file as read
+static var _lock := Mutex.new()
+
+
+## File [param key] of kind [param kind] ("" for a kind that is one file), checked against [param shape] and filled - the kind's
+## own schema where none is handed (a script reading its own data hands its `SCHEMA`, as it may not be loaded yet). Read once;
+## {} and an error for a file that is not there or is not a map.
+static func read(kind: String, key: String = "", shape: Dictionary = {}) -> Dictionary:
+	var path := path_of(kind, key)
+	_lock.lock()
+	if not _read.has(path):
+		var got := _parse(path)
+		var schema := shape if not shape.is_empty() else schema_of(kind)
+		var said := Schema.problems(got, schema, path.trim_prefix("res://"), catalogs()) if not got.is_empty() \
+			else PackedStringArray(["%s is not there, or is not a map" % path])
+		for p: String in said:
+			push_error("Data: " + p)
+		var filled: Variant = Schema.filled(got, schema)
+		_freeze(filled)
+		_read[path] = filled
+	var out: Dictionary = _read[path]
+	_lock.unlock()
+	return out
+
+
+## The keys of kind [param kind]: its files' names, in order; [""] for a kind that is one file.
+static func keys(kind: String) -> PackedStringArray:
+	var k: Dictionary = KINDS.get(kind, {})
+	if k.has("file"):
+		return PackedStringArray([""])
+	var out := PackedStringArray()
+	for f: String in DirAccess.get_files_at(String(k.get("dir", ""))):
+		if f.ends_with(".json"):
+			out.append(f.get_basename())
+	out.sort()
+	return out
+
+
+## The file of [param kind]'s [param key].
+static func path_of(kind: String, key: String = "") -> String:
+	var k: Dictionary = KINDS.get(kind, {})
+	return String(k["file"]) if k.has("file") else String(k.get("dir", "res://data")).path_join(key + ".json")
+
+
+## The kind file [param path] is of, "" for none.
+static func kind_of(path: String) -> String:
+	for kind: String in KINDS:
+		var k: Dictionary = KINDS[kind]
+		if String(k.get("file", "")) == path or String(k.get("dir", "-")) == path.get_base_dir():
+			return kind
+	return ""
+
+
+## Kind [param kind]'s schema: its script's `SCHEMA`.
+static func schema_of(kind: String) -> Dictionary:
+	var script := load(String((KINDS.get(kind, {}) as Dictionary).get("schema", ""))) as Script
+	var got: Variant = script.get_script_constant_map().get("SCHEMA") if script != null else null
+	return got if got is Dictionary else {}
+
+
+## The catalogs a `ref` may name: each kind's keys, and `rules`, the files of rules/ (`group/role`).
+static func catalogs() -> Dictionary:
+	var out := {}
+	for kind: String in KINDS:
+		out[kind] = Array(keys(kind))
+	var rules := []
+	for group: String in DirAccess.get_directories_at(RULES_DIR):
+		for f: String in DirAccess.get_files_at(RULES_DIR.path_join(group)):
+			if f.ends_with(".yaml"):
+				rules.append("%s/%s" % [group, f.get_basename()])
+	out["rules"] = rules
+	return out
+
+
+## What is wrong with every file of every kind, each problem naming its file and the path inside it. Each file is read fresh.
+static func problems() -> PackedStringArray:
+	var out := PackedStringArray()
+	var cats := catalogs()
+	for kind: String in KINDS:
+		var shape := schema_of(kind)
+		if shape.is_empty():
+			out.append("%s names no SCHEMA in %s" % [kind, KINDS[kind]["schema"]])
+			continue
+		for key: String in keys(kind):
+			var path := path_of(kind, key)
+			var got := _parse(path)
+			out.append_array(Schema.problems(got, shape, path.trim_prefix("res://"), cats) if not got.is_empty()
+				else PackedStringArray(["%s is not there, or is not a map" % path]))
+	return out
+
+
+static func _parse(path: String) -> Dictionary:
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	return _without_notes(got) if got is Dictionary else {}
+
+
+static func _without_notes(v: Variant) -> Variant:
+	if v is Dictionary:
+		var out := {}
+		for k: Variant in v:
+			if String(k) != "//":
+				out[k] = _without_notes(v[k])
+		return out
+	if v is Array:
+		return (v as Array).map(_without_notes)
+	return v
+
+
+static func _freeze(v: Variant) -> void:
+	if v is Dictionary:
+		for k: Variant in v:
+			_freeze((v as Dictionary)[k])
+		(v as Dictionary).make_read_only()
+	elif v is Array:
+		for x: Variant in v:
+			_freeze(x)
+		(v as Array).make_read_only()

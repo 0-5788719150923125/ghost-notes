@@ -11,7 +11,7 @@ class_name Facets
 ## `facet.property`); a `list` property's `numbers` says how many numbers it holds (`[2, 4]`: two or four). A facet's `spread`
 ## names the maps a block of it once kept nested ([method migrated]). Its `properties_of` lists rows kept elsewhere that are
 ## properties of it too ([method laid]), each source laid after its own properties or before the one its `before` names: `rows`
-## a data file's (`res://data/filters.json#filters`, [method Registry.rows_at]), or `script` and `constant` a script's constant
+## a data file's (`res://data/filters.json#filters`, [Data]), or `script` and `constant` a script's constant
 ## by path; `take` the fields a row gives (all where it names none), `each` laid over every row, `blurb_after` said after each
 ## blurb; and `per` another file's rows, a property for each pair keyed `<per>_<row>` and shown while the property `chosen_by`
 ## names is that one (`agx_exposure` while `tonemap` is `agx`).
@@ -20,7 +20,38 @@ class_name Facets
 ##
 ## Test: tests/note/things_unit.gd.
 
-const DIR := "res://data/facets"
+## What a facet's file in data/facets/ holds ([Data]).
+const SCHEMA := {"type": "record", "fields": {
+	"label": {"type": "text", "required": true, "blurb": "Its name on a card."},
+	"blurb": {"type": "text", "required": true, "blurb": "What it is."},
+	"spread": {"type": "list", "of": {"type": "key"}, "blurb": "The maps a block of it once kept nested ([method migrated])."},
+	"properties": {"type": "map", "required": true, "blurb": "Each property, a typed row ([Types]).", "of": {"type": "record",
+		"fields": {
+			"type": {"type": "key", "required": true, "blurb": "Its type, data/types.json."},
+			"label": {"type": "text", "required": true, "blurb": "Its name on a card."},
+			"blurb": {"type": "text", "required": true, "blurb": "What it does."},
+			"default": {"blurb": "The thing as it is made: a value equal to it is no value ([method as_made])."},
+			"unset": {"blurb": "Where it is made where that is not its default; null: the show makes it."},
+			"min": {"type": "number", "blurb": "The least it may be."},
+			"max": {"type": "number", "blurb": "The most it may be."},
+			"step": {"type": "number", "blurb": "How its dial steps."},
+			"slide": {"type": "vec2",
+				"blurb": "The span its slider covers, where its range is far wider than a drag places finely."},
+			"when": {"type": "key", "blurb": "Only a thing that says it has it carries it."},
+			"options_of": {"type": "key", "blurb": "The registry its options are ([FacetCard])."},
+			"numbers": {"type": "list", "of": {"type": "whole"}, "blurb": "How many numbers a `list` holds."}}}},
+	"properties_of": {"type": "list", "blurb": "Rows kept elsewhere that are properties of it too ([method laid]).",
+		"of": {"type": "record", "fields": {
+			"rows": {"type": "text", "blurb": "A data file's rows, `res://data/FILE.json#KEY`."},
+			"script": {"type": "text", "blurb": "A script's path, with `constant`: the rows are that constant."},
+			"constant": {"type": "key", "blurb": "The constant of `script` the rows are."},
+			"take": {"type": "list", "of": {"type": "key"}, "blurb": "The fields a row gives; all where it names none."},
+			"each": {"type": "map", "blurb": "Fields laid over every row."},
+			"blurb_after": {"type": "text", "blurb": "Said after each row's blurb."},
+			"before": {"type": "key",
+				"blurb": "The own property they are laid before; after the facet's own where it names none."},
+			"per": {"type": "text", "blurb": "Another file's rows (`res://data/FILE.json#KEY`): a property for each pair."},
+			"chosen_by": {"type": "key", "blurb": "With `per`: the property whose value shows a pair's property."}}}}}}
 
 static var _all := {}
 static var _loaded := false
@@ -35,15 +66,10 @@ static func all() -> Dictionary:
 	_lock.lock()
 	if not _loaded and not _loading:
 		_loading = true
-		for f: String in DirAccess.get_files_at(DIR):
-			if not f.ends_with(".json"):
-				continue
-			var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR.path_join(f)))
-			if j is Dictionary and (j as Dictionary).get("properties") is Dictionary:
-				_all[f.get_basename()] = j
-				(j as Dictionary)["properties"] = laid(j)
-			else:
-				push_error("Facets: %s is no facet (a `properties` map)" % f)
+		for key: String in Data.keys("facets"):
+			var j := Data.read("facets", key, SCHEMA).duplicate()
+			j["properties"] = laid(j)
+			_all[key] = j
 		_loaded = true
 	_lock.unlock()
 	return _all
@@ -71,8 +97,8 @@ static func laid(facet: Dictionary) -> Dictionary:
 
 ## The properties a source of a facet's `properties_of` names ([param of]), by key.
 static func _rows_of(of: Dictionary) -> Dictionary:
-	var rows := Registry.rows_at(String(of["rows"])) if of.has("rows") else _constant(of)
-	var per: Dictionary = Registry.rows_at(String(of["per"])) if of.has("per") else {"": {}}
+	var rows := _rows_at(String(of["rows"])) if of.has("rows") else _constant(of)
+	var per: Dictionary = _rows_at(String(of["per"])) if of.has("per") else {"": {}}
 	var out := {}
 	for p: String in per:
 		for k: String in rows:
@@ -88,6 +114,19 @@ static func _rows_of(of: Dictionary) -> Dictionary:
 				taken["when"] = "%s=%s" % [of.get("chosen_by", ""), p]
 			out[k if p.is_empty() else "%s_%s" % [p, k]] = taken
 	return out
+
+
+## The rows a data file keeps under a key, [param ref] naming both (`res://data/filters.json#filters`, [Data]): {} and an error
+## where it keeps none.
+static func _rows_at(ref: String) -> Dictionary:
+	var file := ref.get_slice("#", 0)
+	var kind := Data.kind_of(file)
+	var rows: Variant = Data.read(kind, file.get_file().get_basename() if (Data.KINDS.get(kind, {}) as Dictionary).has("dir")
+		else "").get(ref.get_slice("#", 1)) if not kind.is_empty() else null
+	if not (rows is Dictionary):
+		push_error("Facets: %s keeps no rows" % ref)
+		return {}
+	return rows
 
 
 ## The rows of the script constant [param of] names by path (`{script, constant}`): {} and an error where there are none.

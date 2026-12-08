@@ -57,5 +57,5 @@
 		"between": "step"},
 	"targets": {"label": "Actors", "blurb": "Some of the actors the context lists; none is everyone.", "control": "targets",
 		"default": null, "between": "step"},
-	"ref": {"label": "Name", "blurb": "One of the names the context lists under the row's `of`.", "control": "ref",
+	"ref": {"label": "Name", "blurb": "One of the names the context lists under the row's `to`.", "control": "ref",
 		"default": null, "between": "step"}}

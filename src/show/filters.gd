@@ -24,25 +24,27 @@ class_name Filters
 ## through [method lens] ([method Director.pick]), and a thing drawn into the stage that must read straight
 ## (the opening's title) is laid with `shaders/fisheye_straight.gdshader`, told the amount by its format.
 ##
-## Adding a filter is a row of [constant ROWS], a `u_<key>` uniform and a block in
+## Adding a filter is a row of data/filters.json ([constant SCHEMA]), a `u_<key>` uniform and a block in
 ## [code]shaders/stage_filter.gdshader[/code]; the `look` facet takes the row as a property (`data/facets/look.json`,
 ## its `properties_of`). A key with no matching uniform is a silent no-op in `set_shader_parameter`; docs.py
 ## (`check_registries`) and tests/show/stage_filter_check.gd read the shader source and fail on it.
 
 const SHADER := "res://shaders/stage_filter.gdshader"
-## Where the rows are kept, read once as the class loads.
-const ROWS := "res://data/filters.json"
-
-## The registry, in pipeline order: one row a filter.
-##
-##   label    its name, in docs/filters.md and the look said in a line ([method describe])
-##   uniform  the shader uniform its amount drives
-##   default  where its dial lands the first time it is switched on. Not 1.0: the top of every range is
-##            deliberately too much, so an unfamiliar filter at full strength would read as broken.
-##   blurb    one line, for docs/filters.md and the Look card
-##
-## Keys are what `[director] filters` in `user://ghost.cfg` stores and what `--filter KEY=AMOUNT` takes.
-static var REGISTRY: Dictionary = Registry.rows_at(ROWS + "#filters")
+## What data/filters.json holds ([Data]): one row a filter, in pipeline order. Keys are what `[director] filters` in
+## `user://ghost.cfg` stores and what `--filter KEY=AMOUNT` takes.
+const SCHEMA := {"type": "record", "fields": {
+	"label": {"type": "text", "required": true, "blurb": "What the file is."},
+	"blurb": {"type": "text", "required": true, "blurb": "What it holds."},
+	"filters": {"type": "map", "required": true, "blurb": "One row a filter, in pipeline order.",
+		"of": {"type": "record", "fields": {
+		"label": {"type": "text", "required": true,
+			"blurb": "Its name, in docs/filters.md and the look said in a line ([method describe])."},
+		"uniform": {"type": "key", "required": true, "blurb": "The shader uniform its amount drives."},
+		"default": {"type": "fraction", "required": true,
+			"blurb": "Where its dial lands the first time it is switched on. Not 1: the top of every range is deliberately too much."},
+		"blurb": {"type": "text", "required": true, "blurb": "One line, for docs/filters.md and the Look card."}}}}}}
+## The registry, in pipeline order: one row a filter, read once as the class loads.
+static var REGISTRY: Dictionary = Data.read("filters", "", SCHEMA)["filters"]
 
 
 ## Every registry key, in pipeline order.

@@ -5,16 +5,17 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-18 scripts, 4,441 lines; the aim is under 5,000.
+20 scripts, 4,825 lines; the aim is under 5,000.
 
 | script | lines | what it is |
 | --- | --- | --- |
 | [`BlockCode`](#blockcode) | 354 | a block of settings (maps, lists, text, whole numbers, decimals, switches, null: what a note's block holds) as a code of letters and digits, and the code back to the same block. REVERSIBLE, NOT A HASH: the code holds every value, so it is as long as what is set. A word in the caller's list is one ... |
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
+| [`Data`](#data) | 151 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
 | [`DataPath`](#datapath) | 154 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 186 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
-| [`Facets`](#facets) | 214 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
+| [`Facets`](#facets) | 253 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`Files`](#files) | 454 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
 | [`FrontMatter`](#frontmatter) | 426 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
@@ -22,9 +23,10 @@
 | [`KeptVersions`](#keptversions) | 228 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
 | [`macros`](#macros) | 263 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: ... |
 | [`Manuscript`](#manuscript) | 581 | what a chapter file says about itself, beyond the words to be read. |
-| [`Registry`](#registry) | 61 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
+| [`Registry`](#registry) | 38 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
 | [`Roll`](#roll) | 163 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 206 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.yaml`. The code decides when a rule applies and fills in what it knows; the words are here. |
+| [`Schema`](#schema) | 217 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
 | [`Types`](#types) | 111 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
 | [`MiniYaml`](#miniyaml) | 580 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
 
@@ -62,6 +64,22 @@ Clock - how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. T
 
 Offers `text`, `parse`.
 
+## Data
+
+[`src/core/data.gd`](../src/core/data.gd), 151 lines.
+
+Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by path. `read` parses a file once, drops every `//` key (a maintainer's note), checks it against its schema, lays its defaults in (`Schema.filled`) and hands it back read-only; a problem is an error that names the file and the path inside it (`problems` says them all).
+
+A kind's `why` is what earns it a place in data/ (the rules' "a file earns its place"): `authored` (a person or an agent makes instances of it), `shared` (another process reads it too) or `catalog` (many instances of one schema).
+
+The files of data/ not yet read here are each read by their own engine, and come here as their kind gets its schema (next/bespoke.md).
+
+Read under a lock: a set stood on a worker reads its rows too. Pure after that.
+
+Test: tests/core/data_unit.gd.
+
+Offers `read`, `keys`, `path_of`, `kind_of`, `schema_of`, `catalogs`, `problems`.
+
 ## DataPath
 
 [`src/core/data_path.gd`](../src/core/data_path.gd), 154 lines.
@@ -88,9 +106,9 @@ Offers `current`, `snapshot`, `missing`, `fill`, `filled`, `trimmed`, `made`, `h
 
 ## Facets
 
-[`src/core/facets.gd`](../src/core/facets.gd), 214 lines.
+[`src/core/facets.gd`](../src/core/facets.gd), 253 lines.
 
-Facets - what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that says it has it carries it (a flame's flicker). A PROPERTY'S DEFAULT IS THE THING AS IT IS MADE: a value equal to it is no value (`as_made`), unless the property names `unset`: then it is made at its `unset` and its `default` is only where a form starts it (a filter off at 0, its dial landing on its default once moved); an `unset` of null is a property the show makes, its value as made differing by what plays, so any value set is kept. What a thing has set is kept by `Things`; this says what it may be, and how a form shows it (`fields`: each field `facet.property`); a `list` property's `numbers` says how many numbers it holds (`[2, 4]`: two or four). A facet's `spread` names the maps a block of it once kept nested (`migrated`). Its `properties_of` lists rows kept elsewhere that are properties of it too (`laid`), each source laid after its own properties or before the one its `before` names: `rows` a data file's (`res://data/filters.json#filters`, `Registry.rows_at`), or `script` and `constant` a script's constant by path; `take` the fields a row gives (all where it names none), `each` laid over every row, `blurb_after` said after each blurb; and `per` another file's rows, a property for each pair keyed `<per>_<row>` and shown while the property `chosen_by` names is that one (`agx_exposure` while `tonemap` is `agx`).
+Facets - what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that says it has it carries it (a flame's flicker). A PROPERTY'S DEFAULT IS THE THING AS IT IS MADE: a value equal to it is no value (`as_made`), unless the property names `unset`: then it is made at its `unset` and its `default` is only where a form starts it (a filter off at 0, its dial landing on its default once moved); an `unset` of null is a property the show makes, its value as made differing by what plays, so any value set is kept. What a thing has set is kept by `Things`; this says what it may be, and how a form shows it (`fields`: each field `facet.property`); a `list` property's `numbers` says how many numbers it holds (`[2, 4]`: two or four). A facet's `spread` names the maps a block of it once kept nested (`migrated`). Its `properties_of` lists rows kept elsewhere that are properties of it too (`laid`), each source laid after its own properties or before the one its `before` names: `rows` a data file's (`res://data/filters.json#filters`, `Data`), or `script` and `constant` a script's constant by path; `take` the fields a row gives (all where it names none), `each` laid over every row, `blurb_after` said after each blurb; and `per` another file's rows, a property for each pair keyed `<per>_<row>` and shown while the property `chosen_by` names is that one (`agx_exposure` while `tonemap` is `agx`).
 
 Read once, on first use, under a lock: a set stood on a worker reads its places' rows too. Pure after that.
 
@@ -192,13 +210,13 @@ Offers `voice_marks`, `slug`, `section`, `section_span`, `strip_frontmatter`, `u
 
 ## Registry
 
-[`src/core/registry.gd`](../src/core/registry.gd), 61 lines.
+[`src/core/registry.gd`](../src/core/registry.gd), 38 lines.
 
 Registry - reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a filter's `uniform`, a format's `frames`, a component's `needs`).
 
-One row a thing, never parallel tables keyed alike: adding a thing is one row, and a key cannot be in one table and missing from the next. docs.py reads the same rows (`const`, or a data file's as `path.json#key`, `rows_at`), so a field added to a row is in the docs without a regex of its own.
+One row a thing, never parallel tables keyed alike: adding a thing is one row, and a key cannot be in one table and missing from the next. docs.py reads the same rows (`const`, or a data file's as `path.json#key`, read through `Data`), so a field added to a row is in the docs without a regex of its own.
 
-Offers `label`, `blurb`, `field`, `row`, `rows_at`.
+Offers `label`, `blurb`, `field`, `row`.
 
 ## Roll
 
@@ -229,6 +247,20 @@ tools     each tool the role's toolset serves (`AgentToolset`), by its row's key
 Nothing is filled in silently: a name the code did not give is left as `{{name}}` and said in `missing`, which the test holds empty (tests/core/rules_unit.gd), as it holds every file to parse.
 
 Offers `say`, `job`, `at`, `load_file`, `clear`, `truthy`, `fill`.
+
+## Schema
+
+[`src/core/schema.gd`](../src/core/schema.gd), 217 lines.
+
+Schema - what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is written) with a `label` and a `blurb`, or one of the shapes made of others:
+
+record   a map of named fields, each a shape (`fields`); a field it does not name is an error, one marked `required` missing is too list     a list; `of`, where it says one, the shape of each element map      values by name; `of`, where it says one, the shape of each value one_of   a record whose field `by` says which of `shapes` (each a record shape) it is ref      one key of the catalog `to` names (handed in `catalogs`: name -> its keys); a catalog not handed is not checked choice   one of `options` (a list, or a catalog's name) key      one opaque key: a name no reader splits told     words an agent reads
+
+A value left out or null is unset and fine, unless its row is `required`. A row's `default` is its own, as `Types` says: `filled` lays a record's defaults under what it was given. Bounds (`min`, `max`, `range`) are a form's, not checked here. Pure.
+
+Test: tests/core/schema_unit.gd.
+
+Offers `problems`, `filled`, `root_of`.
 
 ## Types
 

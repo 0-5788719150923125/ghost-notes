@@ -27,6 +27,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Design](design.md) - the rules Ghost Notes is built by, each with why, the parts that own it and what holds it - a docs.py check or a test (`scripts/check.sh`); one nothing holds yet says so. Then each part's rules, and where each area of the code lives with its traps.
 - [The environment](environment.md) - what Ghost Notes installs itself, and the few programs that stay the machine's.
 - [The structure](structure.md) - `src/` as a stack of folders: what each is, what it names, and what still points up.
+- [The data](data.md) - Every kind of data the one loader reads, each from its schema: where its files are, why it is data, every field.
 - [The core](core.md) - `src/core/` on one page: each script's header and what it offers, and its lines against the aim.
 - [CLI flags](cli.md) - every command-line flag.
 
@@ -61,6 +62,7 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 - [`block_code.gd`](../src/core/block_code.gd) **BlockCode** - a block of settings (maps, lists, text, whole numbers, decimals, switches, null
 - [`citations.gd`](../src/core/citations.gd) **Citations** - a note's sources as a page prints them, found by their shape and never by a list of words
 - [`clock.gd`](../src/core/clock.gd) **Clock** - how the app tells the time
+- [`data.gd`](../src/core/data.gd) **Data** - the one loader of the files under data/. Every file is of a kind (`KINDS`)
 - [`data_path.gd`](../src/core/data_path.gd) **DataPath** - edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path
 - [`defaults.gd`](../src/core/defaults.gd) **Defaults** - what a note's blocks hold where they say nothing, pinned by version
 - [`facets.gd`](../src/core/facets.gd) **Facets** - what a thing carries beside what it is
@@ -74,6 +76,7 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 - [`registry.gd`](../src/core/registry.gd) **Registry** - reading any of ghost's registries, which are one shape
 - [`roll.gd`](../src/core/roll.gd) **Roll** - a thing's properties as a person tunes them
 - [`rules.gd`](../src/core/rules.gd) **Rules** - what the agents are told, kept as text a person reads
+- [`schema.gd`](../src/core/schema.gd) **Schema** - what a value may be, written as rows, and what is wrong with one
 - [`types.gd`](../src/core/types.gd) **Types** - what a setting is, by inheritance
 - [`yaml.gd`](../src/core/yaml.gd) **MiniYaml** - an in-house parser for the YAML subset storyboards are written in
 

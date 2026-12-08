@@ -122,8 +122,8 @@ func _run() -> void:
 	_ok(f.host_for(null) == hosting.host and f.style_for(1) == 8 and f.owns_bookend() and not f.owns_cast()
 		and f.bind_captions(null) and not f.hold_outgoing(),
 		"the Director's questions: the host a part gives, the style vetoed, the fade and the words owned where a part owns them")
-	_ok(Format.told("setting", "counting.nope") and Format.told("part", "missing") and Format.told("part", "unparted")
-		and Format.told("part", "res://tests/fixtures/formats/counting_part.gd"),
+	_ok(Format.told("setting", "parts[counting] has the field 'nope'") and Format.told("part", "missing")
+		and Format.told("part", "unparted") and Format.told("part", "res://tests/fixtures/formats/counting_part.gd"),
 		"controls: a setting no row has, a key no part has, a key whose script is no part and a part named by its path are each reported and left out")
 	_ok(Format.read_definition("res://tests/fixtures/formats/counting_part.gd").is_empty()
 		and Format.told("definition", "res://tests/fixtures/formats/counting_part.gd"),

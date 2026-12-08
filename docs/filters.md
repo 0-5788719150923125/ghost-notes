@@ -13,7 +13,7 @@ The registry order is the pipeline order, top to bottom, and cannot be read off 
 
 The fisheye moves the picture under everything that maps the frame to it: a click on the stage goes through `lens` (`Director.pick`), and a thing drawn into the stage that must read straight (the opening's title) is laid with `shaders/fisheye_straight.gdshader`, told the amount by its format.
 
-Adding a filter is a row of `ROWS`, a `u_<key>` uniform and a block in `shaders/stage_filter.gdshader`; the `look` facet takes the row as a property (`data/facets/look.json`, its `properties_of`). A key with no matching uniform is a silent no-op in `set_shader_parameter`; docs.py (`check_registries`) and tests/show/stage_filter_check.gd read the shader source and fail on it.
+Adding a filter is a row of data/filters.json (`SCHEMA`), a `u_<key>` uniform and a block in `shaders/stage_filter.gdshader`; the `look` facet takes the row as a property (`data/facets/look.json`, its `properties_of`). A key with no matching uniform is a silent no-op in `set_shader_parameter`; docs.py (`check_registries`) and tests/show/stage_filter_check.gd read the shader source and fail on it.
 
 Source: [src/show/filters.gd](../src/show/filters.gd)
 
@@ -39,7 +39,7 @@ A look, not a quality: it is the Director's, as the filters are (the Look card, 
 
 A preset is the tonemapper's own numbers (its white point, AgX's contrast) and a starting exposure, in stops, over the set's own. The adjustments are a person's, laid over it and kept for each tonemapper apart, so trying AgX never moves Filmic's: exposure in stops, then contrast and saturation after the tonemapper (the environment's adjustments, which every set has on for its fades; only its brightness is the set's).
 
-The tonemappers and the adjustments are rows of `ROWS`, read once as the class loads.
+What data/tonemaps.json holds (`Data`): the tonemappers and the adjustments, read once as the class loads.
 
 Source: [src/render/tonemaps.gd](../src/render/tonemaps.gd)
 

@@ -239,6 +239,15 @@
 		]
 	},
 	{
+		"page": "data",
+		"subsystem": true,
+		"title": "The data",
+		"line": "Every kind of data the one loader reads, each from its schema: where its files are, why it is data, every field.",
+		"sections": [
+			{"source": "data"}
+		]
+	},
+	{
 		"page": "core",
 		"subsystem": true,
 		"title": "The core",

@@ -60,6 +60,7 @@ Documented outside the registry pages.
 - [Design](docs/design.md) - the rules Ghost Notes is built by, each with why, the parts that own it and what holds it - a docs.py check or a test (`scripts/check.sh`); one nothing holds yet says so. Then each part's rules, and where each area of the code lives with its traps.
 - [The environment](docs/environment.md) - what Ghost Notes installs itself, and the few programs that stay the machine's.
 - [The structure](docs/structure.md) - `src/` as a stack of folders: what each is, what it names, and what still points up.
+- [The data](docs/data.md) - Every kind of data the one loader reads, each from its schema: where its files are, why it is data, every field.
 - [The core](docs/core.md) - `src/core/` on one page: each script's header and what it offers, and its lines against the aim.
 - [CLI flags](docs/cli.md) - every command-line flag.
 

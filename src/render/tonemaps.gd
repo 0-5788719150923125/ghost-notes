@@ -15,17 +15,36 @@ class_name Tonemaps
 ## moves Filmic's: exposure in stops, then contrast and saturation after the tonemapper (the environment's
 ## adjustments, which every set has on for its fades; only its brightness is the set's).
 ##
-## The tonemappers and the adjustments are rows of [constant ROWS], read once as the class loads.
-const ROWS := "res://data/tonemaps.json"
+## What data/tonemaps.json holds ([Data]): the tonemappers and the adjustments, read once as the class loads.
+const SCHEMA := {"type": "record", "fields": {
+	"label": {"type": "text", "required": true, "blurb": "What the file is."},
+	"blurb": {"type": "text", "required": true, "blurb": "What it holds."},
+	"tonemappers": {"type": "map", "required": true, "blurb": "Each tonemapper and its preset.",
+		"of": {"type": "record", "fields": {
+		"label": {"type": "text", "required": true, "blurb": "Its name on the Look card."},
+		"blurb": {"type": "text", "required": true, "blurb": "What it does to the picture."},
+		"mode": {"type": "key", "required": true, "blurb": "Godot's tonemapper, named by its `Environment` constant."},
+		"exposure": {"type": "number", "required": true, "blurb": "The preset's exposure, in stops over the set's own."},
+		"white": {"type": "number", "blurb": "Filmic's and ACES' white point."},
+		"agx_white": {"type": "number", "blurb": "AgX's white point."},
+		"agx_contrast": {"type": "number", "blurb": "AgX's contrast."}}}},
+	"adjustments": {"type": "map", "required": true, "blurb": "A person's adjustments, kept for each tonemapper apart.",
+		"of": {"type": "record", "fields": {
+			"label": {"type": "text", "required": true, "blurb": "Its name on the Look card."},
+			"blurb": {"type": "text", "required": true, "blurb": "What it does."},
+			"min": {"type": "number", "required": true, "blurb": "The least it goes to."},
+			"max": {"type": "number", "required": true, "blurb": "The most it goes to."},
+			"step": {"type": "number", "required": true, "blurb": "How its dial steps."},
+			"default": {"type": "number", "required": true,
+				"blurb": "Where it is neutral: exposure in stops over the preset's."}}}}}}
 
-## The tonemappers, each a row: `mode` (Godot's, named in the file by its `Environment` constant), the preset's `exposure` in
-## stops, and its own numbers: `white` (Filmic's and ACES' white point) or `agx_white` and `agx_contrast`.
+## The tonemappers, each row's `mode` the `Environment` constant its file names.
 static var REGISTRY: Dictionary = _tonemappers()
 const DEFAULT := "filmic"
 
-## The adjustments, each a row: its range and what is neutral (`default`). Exposure is in stops over the preset's. The
-## `look` facet takes each tonemapper's as `<tonemapper>_<adjustment>` (`data/facets/look.json`, its `properties_of`).
-static var ADJUSTMENTS: Dictionary = Registry.rows_at(ROWS + "#adjustments")
+## The adjustments, each a row ([constant SCHEMA]). The `look` facet takes each tonemapper's as `<tonemapper>_<adjustment>`
+## (`data/facets/look.json`, its `properties_of`).
+static var ADJUSTMENTS: Dictionary = Data.read("tonemaps", "", SCHEMA)["adjustments"]
 
 ## Where a set's own exposure is kept on its environment, so dressing it again starts from the set's and not from the
 ## last dressing.
@@ -36,9 +55,9 @@ static var _adjust := {}
 static var _envs: Array = []         # WeakRefs of the environments the sets handed in
 
 
-## The tonemappers of [constant ROWS], each row's `mode` the `Environment` constant it names.
+## The tonemappers of data/tonemaps.json, each row's `mode` the `Environment` constant it names.
 static func _tonemappers() -> Dictionary:
-	var rows := Registry.rows_at(ROWS + "#tonemappers")
+	var rows: Dictionary = Data.read("tonemaps", "", SCHEMA)["tonemappers"]
 	var out := {}
 	for k: String in rows:
 		var row: Dictionary = (rows[k] as Dictionary).duplicate()

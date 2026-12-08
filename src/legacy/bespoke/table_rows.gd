@@ -43,7 +43,7 @@ const THING := {
 const PART := {
 	"name": {"type": "text", "label": "Name", "blurb": "What the part is called: how a track works it (a jaw, a lid, a wick)."},
 	"shape": {"type": "choice", "label": "Shape", "blurb": "What kind of form it is.", "options": []},
-	"material": {"type": "ref", "of": "materials", "label": "Material",
+	"material": {"type": "ref", "to": "materials", "label": "Material",
 		"blurb": "What it is made of: one of the table's materials."},
 	"size": {"type": "vec3", "label": "Size (cm)", "blurb": "Width, height and depth, centimeters."},
 	"at": {"type": "vec3", "label": "Place (cm)", "blurb": "Where it sits in the thing, centimeters from the thing's middle."},
