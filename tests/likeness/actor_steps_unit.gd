@@ -1,6 +1,6 @@
 extends "res://tests/unit_case.gd"
 
-## actor_steps_unit - the Actor's step rows ([constant ActorSteps.REGISTRY]) read by the walk every show made in steps reads
+## actor_steps_unit - the Actor's step rows ([member ActorSteps.REGISTRY]) read by the walk every show made in steps reads
 ## ([StepRows]): every `each` and list a row names is a method of [ActorFolder] taking what the row hands it, every `X:K` and
 ## `X:*` names a row made once each of a video or a set, every field is the walk's or the Actor's own, and each row has its label
 ## and blurb. A row's needs by name are what the walk reads, of the same video or set or of every video.

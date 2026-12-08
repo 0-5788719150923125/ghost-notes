@@ -13,7 +13,7 @@ const PEN_TOP := PEN_LEN + 0.02
 
 ## Each kind of a desk's candles [param candles] at its share of what [param env] tunes them to, flickering as much as it says
 ## in the wind it blows on them; the part's own lamp [param lamp] dark - a desk's lamp is the lamp prop standing on it, its light
-## its own ([constant DeskLook.THINGS] `lamp`).
+## its own ([member DeskLook.THINGS] `lamp`).
 static func shine_lamp(lamp: SpotLight3D, candles: DeskLight, look: Dictionary, env: Dictionary) -> void:
 	if look.is_empty() or lamp == null:
 		return

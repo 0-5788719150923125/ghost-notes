@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-18 scripts, 4,429 lines; the aim is under 5,000.
+18 scripts, 4,441 lines; the aim is under 5,000.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -15,13 +15,13 @@
 | [`DataPath`](#datapath) | 154 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 186 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
 | [`Facets`](#facets) | 214 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
-| [`Files`](#files) | 444 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
+| [`Files`](#files) | 454 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
 | [`FrontMatter`](#frontmatter) | 426 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
 | [`KeptVersions`](#keptversions) | 228 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
 | [`macros`](#macros) | 263 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: ... |
-| [`Manuscript`](#manuscript) | 579 | what a chapter file says about itself, beyond the words to be read. |
+| [`Manuscript`](#manuscript) | 581 | what a chapter file says about itself, beyond the words to be read. |
 | [`Registry`](#registry) | 61 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
 | [`Roll`](#roll) | 163 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 206 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.yaml`. The code decides when a rule applies and fills in what it knows; the words are here. |
@@ -100,7 +100,7 @@ Offers `all`, `laid`, `properties`, `fields`, `wrong`, `held`, `made`, `as_made`
 
 ## Files
 
-[`src/core/files.gd`](../src/core/files.gd), 444 lines.
+[`src/core/files.gd`](../src/core/files.gd), 454 lines.
 
 Files - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, `save_image`, `save_wav`, `save_config`, `copy`; `put_in_place` for a part another program wrote), so a crash mid-write never leaves half a file where a whole one was, and two writers never share a part. What is written as it goes - a log, a stream a program reads while it grows, a file appended to - is opened by `stream`, and a file changed where it stands (a header written last) by `patch`. `docs.py --check` fails a file opened for writing, a picture, a sound or a config saved, a file copied, or a part moved into place anywhere else. A path may be `user://`, `res://` or absolute. Since every write lands here, so does knowing when a file read often must be read again (`held`).
 
@@ -108,7 +108,7 @@ IT IS THE ONE PLACE A FILE IS TAKEN AWAY too (`remove`, `remove_tree`, `trash`; 
 
 Test: tests/core/files_check.gd.
 
-Offers `held`, `settings`, `authors_writable`, `write_text`, `write_private`, `write_json`, `write_bytes`, `write_with`, `save_image`, `save_wav`, `copy`, `save_config`, `put_in_place`, `part_of`, `stream`, `patch`, `remove`, `remove_tree`, `move`, `trash`, `unremovable`, `is_probe_launch`, `size_of`, `entries`, `entries_held`.
+Offers `note_folder`, `held`, `settings`, `authors_writable`, `write_text`, `write_private`, `write_json`, `write_bytes`, `write_with`, `save_image`, `save_wav`, `copy`, `save_config`, `put_in_place`, `part_of`, `stream`, `patch`, `remove`, `remove_tree`, `move`, `trash`, `unremovable`, `is_probe_launch`, `size_of`, `entries`, `entries_held`.
 
 ## FrontMatter
 
@@ -178,7 +178,7 @@ Offers `line`, `fill`, `dated`, `pattern`, `named_in`, `unfilled`, `said`, `toda
 
 ## Manuscript
 
-[`src/core/manuscript.gd`](../src/core/manuscript.gd), 579 lines.
+[`src/core/manuscript.gd`](../src/core/manuscript.gd), 581 lines.
 
 Manuscript - what a chapter file says about itself, beyond the words to be read.
 

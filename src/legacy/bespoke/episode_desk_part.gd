@@ -84,14 +84,12 @@ const DICTATION_MOST := 40
 const POINT_MOST := 24
 ## A beat's place in the episode, for the acts' order: the intro first, then the beats by number, the close last.
 const CLOSE := 1000000
-## The least silence the voice is given for the pen ([method voiced]), seconds.
-const REST_LEAST := 0.5
-## A sentence's last word: its stop, then any closing quote, bracket or emphasis - where the voice may rest for the pen.
-const SENTENCE := "[.?!…][\"'’”)\\]*_]*$"
+## The least silence the voice is given for the pen ([method voiced]), seconds ([PenPace]'s).
+const REST_LEAST := PenPace.REST_LEAST
 ## The voice the rests are sized for before it is heard ([method voiced]): seconds a word - a quick one, so a slower voice
-## only waits a little more at a sentence's end - and its pause after a sentence.
+## only waits a little more at a sentence's end - and its pause after a sentence ([PenPace]'s).
 const VOICE_WORD := 0.38
-const VOICE_PAUSE := 0.3
+const VOICE_PAUSE := PenPace.VOICE_PAUSE
 
 ## What the episode wrote nothing for: lines TeX has not laid out, strikes and points at nothing - said once a load.
 var notes := PackedStringArray()
@@ -366,9 +364,9 @@ static func _rest(rests: Dictionary, k: int, s: float) -> void:
 
 
 ## Where each word the reading says ends in [param text] (`{end, stop, voice}`: the character after it, whether it ends a
-## sentence, [constant SENTENCE], and who says it, lowercase), counted as [method CardReading.parse] counts them: the comments
-## taken out first, so a word a comment is glued into is one word; a speaker's mark gives the words after it to that voice,
-## and every passage (a table's mark) opens in the reader's.
+## sentence, [constant Manuscript.SENTENCE_END], and who says it, lowercase), counted as [method CardReading.parse] counts them:
+## the comments taken out first, so a word a comment is glued into is one word; a speaker's mark gives the words after it to that
+## voice, and every passage (a table's mark) opens in the reader's.
 static func _word_ends(text: String) -> Array:
 	var from := text.length() - Manuscript.strip_frontmatter(text).length()
 	var bare := ""
@@ -391,7 +389,7 @@ static func _word_ends(text: String) -> Array:
 	bare += text.substr(pos)
 	for c in range(pos, text.length()):
 		at.append(c)
-	var stop := RegEx.create_from_string(SENTENCE)
+	var stop := RegEx.create_from_string(Manuscript.SENTENCE_END)
 	var out: Array = []
 	var who := Manuscript.NARRATOR.to_lower()
 	var turn := 0

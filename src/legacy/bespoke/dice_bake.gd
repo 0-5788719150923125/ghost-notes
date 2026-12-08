@@ -18,9 +18,9 @@ class_name DiceBake
 ## At ten times its size, as [AssemblyWorld] and for its reason: Jolt's margins are made for things a meter across, so everything
 ## is scaled going in and coming out, gravity with it.
 
-const SIM := 10.0
-const TICKS := 240
-const G := 9.81
+const SIM := AssemblyWorld.SIM
+const TICKS := AssemblyWorld.TICKS
+const G := AssemblyWorld.G
 ## How long a throw is watched at most (seconds), how long it takes to reach the place it was aimed at (seconds, the least and the
 ## most), and how many times one is tried.
 const WATCH_MOST := 5.0

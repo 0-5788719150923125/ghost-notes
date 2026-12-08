@@ -26,8 +26,8 @@ signal saving(fraction: float)
 ## A line sung for a bake: its take and where its voice starts in it (a stream hears it at once).
 signal take_sung(wav: String, start: float)
 
-const ENV := "music_venv"
-const VENV := "user://music_venv"
+const ENV := SoundEffects.ENV
+const VENV := SoundEffects.VENV
 const RENDER := "res://hosts/music/render.py"
 const ANALYZE := "res://hosts/music/analyze.py"
 const MIX := "mix.wav"

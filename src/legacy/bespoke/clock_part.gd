@@ -59,13 +59,7 @@ func mount(_st: SubViewport) -> void:
 
 
 func _viewport(size: Vector2i) -> SubViewport:
-	var vp := SubViewport.new()
-	vp.size = size
-	vp.disable_3d = true
-	vp.transparent_bg = false
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(vp)
-	return vp
+	return Glass.canvas(self, size)
 
 
 ## The face its thing shows (null before it is mounted).

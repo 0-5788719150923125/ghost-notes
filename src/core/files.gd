@@ -35,6 +35,16 @@ static var _writes := {}         # absolute path -> how many times this process 
 static var _held_lock := Mutex.new()
 
 
+## The folder under [param root] that keeps what is made for the note at [param note], absolute: named after the note's file,
+## told apart from another of that name by its path. "" for a note with no file.
+static func note_folder(root: String, note: String) -> String:
+	if note.is_empty():
+		return ""
+	var abs := ProjectSettings.globalize_path(note)
+	var base := abs.get_file().get_basename().strip_edges().to_lower().replace(" ", "-").validate_filename()
+	return ProjectSettings.globalize_path(root.path_join("%s-%s" % [base, abs.md5_text().substr(0, 8)]))
+
+
 ## What [param read] (`(path) -> Variant`, a named function: its name keys what is held) answers for the file at [param path],
 ## read once and held until the file changes ([constant HELD_FRESH_S]); read every time where the file is missing. What is held is
 ## SHARED: a caller that would change it duplicates it first.

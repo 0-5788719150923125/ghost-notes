@@ -26,8 +26,8 @@ class_name ContactSounds
 ## which make every sound missing on their own as soon as it is (the Pipeline's: [member reads] off; a row's ⟳ asks for another
 ## take). A sound one of them is making the other waits for ([member _inflight]), never makes twice.
 
-const ENV := "music_venv"
-const VENV := "user://music_venv"
+const ENV := SoundEffects.ENV
+const VENV := SoundEffects.VENV
 const SCRIPT := "res://hosts/music/contact.py"
 const ROOT := "user://studio_sounds"
 ## The play an act's sound is (a recipe of [constant Synth.PLAYS], contact.py's spec) and the set it is made by
@@ -45,8 +45,8 @@ const AT_ONCE := 2
 const METER := 0.05
 ## An act's sound muffled ([method muffled]): its corner as it begins to muffle and fully muffled (Hz), and how much quieter fully
 ## muffled (dB).
-const MUFFLE_FROM := 9000.0
-const MUFFLE_TO := 450.0
+const MUFFLE_FROM := Mixer.MUFFLE_FROM
+const MUFFLE_TO := Mixer.MUFFLE_TO
 const MUFFLE_DB := -4.0
 ## An act's sound's windows: how long each is, how far before it the motion it is made from begins, and how long it is laid
 ## over the next (s); and how long an act's sound dies away once it ends - the hand lifting.

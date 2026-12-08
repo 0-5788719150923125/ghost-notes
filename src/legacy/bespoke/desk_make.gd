@@ -71,7 +71,7 @@ const FIELDS := {
 		"roll": ["#8c8f94", "#b08d4a", "#3a3a3c", "#a87b5a"]},
 }
 ## The fields of the top alone: what a desk format shows of it (what holds it up is never in its shot, and its mat is a thing of
-## its own, [constant DeskLook.THINGS] `mat`).
+## its own, [member DeskLook.THINGS] `mat`).
 const TOP := ["made", "wood", "color2", "grain", "pattern", "polish", "wear", "boards", "boards_turn", "edge", "thick", "inlay",
 	"inlay_color", "relief"]
 ## The role a kept make plays the desk by ([constant PropMakes.ROLES]), and its key among a desk's makes ([method

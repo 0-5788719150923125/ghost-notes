@@ -109,8 +109,6 @@ const DRAWN_IN := "^([0-9]*\\.?[0-9]+)\\s*(?:s|secs?|seconds)?$"
 ## A voice this quick a word inside a sentence (the chapter's is about 0.45), for the rests the voice is written:
 ## the pen keeps to the voice's own times whatever they are.
 const READ_WORD := 0.45
-## A sentence's end: its stop, and any quote or bracket closing after it.
-const SENTENCE_END := "[.?!…][\"'’”)\\]]*$"
 ## ...and any mark the voice pauses at - a stop, a comma, a semicolon, a colon, a dash: a page that ends on one is
 ## turned with the voice waiting ([method _voice_text]).
 const PAUSE_END := "[.?!…,;:—–][\"'’”)\\]]*$"
@@ -850,7 +848,7 @@ static func _beats(text: String) -> Dictionary:
 			continue
 		if ended:
 			out[k] = true
-		ended = _rx(SENTENCE_END).search(String(w["text"])) != null
+		ended = _rx(Manuscript.SENTENCE_END).search(String(w["text"])) != null
 	return out
 
 

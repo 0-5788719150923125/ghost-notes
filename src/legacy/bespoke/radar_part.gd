@@ -127,14 +127,8 @@ var _sp := PackedFloat32Array()
 
 func mount(_st: SubViewport) -> void:
 	_font = Fonts.face("typed")
-	_vp = SubViewport.new()
-	_vp.size = SIZE
-	_vp.disable_3d = true
-	_vp.transparent_bg = false
-	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(_vp)
 	_face = _Scope.new(self)
-	_vp.add_child(_face)
+	_vp = Glass.canvas(self, SIZE, _face)
 
 
 ## Its glass (null before it is mounted).

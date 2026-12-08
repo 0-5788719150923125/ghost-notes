@@ -43,14 +43,9 @@ var _ink_error := ""
 var _kept := {}              # file -> {mt, data}
 
 
-## The note's folder, absolute, for the note at [param note]: named after its file and told apart from another of that name by its
-## path ([method NoteUpload.folder_of]'s rule). "" for a note with no file.
+## The note's folder, absolute, for the note at [param note] ([method Files.note_folder] under [member root]).
 static func folder_of(note: String) -> String:
-	if note.is_empty():
-		return ""
-	var abs := ProjectSettings.globalize_path(note)
-	var base := abs.get_file().get_basename().strip_edges().to_lower().replace(" ", "-").validate_filename()
-	return ProjectSettings.globalize_path(root.path_join("%s-%s" % [base, abs.md5_text().substr(0, 8)]))
+	return Files.note_folder(root, note)
 
 
 ## A note moved takes its sketches with it ([signal DocSource.moved]): the folder of the note at [param from] renamed to the one

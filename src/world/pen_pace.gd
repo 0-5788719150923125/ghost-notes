@@ -42,6 +42,10 @@ const STEP := 0.05
 ## this long there ([method rests]).
 const LAG_OK := 0.8
 const REST_MOST := 2.5
+## A rest given for the pen shorter than this is none (seconds).
+const REST_LEAST := 0.5
+## The voice's pause after a sentence, as rests are sized for it before it is heard (seconds).
+const VOICE_PAUSE := 0.3
 ## The nib's way from one write to the next, where nothing says how long it takes ([method rests]; seconds).
 const WAY := 0.4
 ## Matching ([method align]): each word of a label said whole worth this (a short label - a digit, a letter, [method

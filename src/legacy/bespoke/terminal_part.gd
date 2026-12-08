@@ -52,14 +52,8 @@ var _at := {}                    # ...and what it was
 
 func mount(_st: SubViewport) -> void:
 	_font = Fonts.face("typed")
-	_vp = SubViewport.new()
-	_vp.size = SIZE
-	_vp.disable_3d = true
-	_vp.transparent_bg = false
-	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(_vp)
 	_face = _Glass.new(self)
-	_vp.add_child(_face)
+	_vp = Glass.canvas(self, SIZE, _face)
 
 
 ## Its glass (null before it is mounted).
@@ -588,13 +582,13 @@ var _shown_of: Array = []
 const BLOCKS := {"run": "on_run", "crash": "on_crash", "type": "on_type"}
 ## The marks of a script this part answers ([ScriptWalk]).
 const MARKS := {"sleep": "mark_sleep", "strike": "mark_strike", "bell": "mark_bell"}
-const BACKSPACE := 28.0
-const BACKSPACE_MOST := 4.0
 ## The terminal's bell: the half beat the voice waits for it.
 const BELL := 0.35
-## A strike: the writer decides (the letter's), then backspaces at this many characters a second, held to at most.
-const DECIDE := 3.0
-const DECIDE_MOST := 30.0
+## A strike: the writer decides (the letter's), then backspaces at this many characters a second (a `set:`'s), held to at most.
+const DECIDE := LetterScript.DECIDE
+const DECIDE_MOST := LetterScript.DECIDE_MOST
+const BACKSPACE := TerminalProgram.BACKSPACE
+const BACKSPACE_MOST := 4.0
 const SAID_GAP := 8
 ## A block's last `key:` lines that the paragraph straight after it says are typed ahead of its words ([method said_keys]):
 ## said where at least SAID_LEAST of their words are, in order, the first within SAID_OPENS words of the line's start and the

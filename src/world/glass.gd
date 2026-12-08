@@ -11,6 +11,21 @@ class_name Glass
 const SHADER := "res://shaders/dispatch_screen.gdshader"
 
 
+## A screen's canvas: a 2D viewport of [param size] under [param owner], drawn once each time it is asked ([constant
+## SubViewport.UPDATE_ONCE]), [param face]
+## (where given) drawing in it.
+static func canvas(owner: Node, size: Vector2i, face: Node = null) -> SubViewport:
+	var vp := SubViewport.new()
+	vp.size = size
+	vp.disable_3d = true
+	vp.transparent_bg = false
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	owner.add_child(vp)
+	if face != null:
+		vp.add_child(face)
+	return vp
+
+
 ## The screen shader's settings for a make's face [param part] ([PropRig.face_part]): its glass's, and a round face masked round.
 static func of_face(part: PropPart) -> Dictionary:
 	var out: Dictionary = part.glass.duplicate() if part != null else {}

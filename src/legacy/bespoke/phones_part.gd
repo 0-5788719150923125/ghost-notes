@@ -6,7 +6,7 @@ class_name PhonesPart
 ## `hang_up` home, a `ring` buzzing in its row, a `text` brought up out of its row to be read and home again once read and
 ## answered (`reply`, typed and sent). How long a move takes where its way is longer than the script times it is its own ([method
 ## secs_of]); where a moment falls on the reading it asks through the format (`on_reading`); it plans the moves ([method build],
-## [method moves]), where a phone is ([method phone_at]), what its screens show ([method screens_at]: who is on it and for how
+## [method moves]), where a phone is ([method phone_at]), what its screens show ([method _screens]: who is on it and for how
 ## long, a message thread as it is typed) and when a reply is sent ([method sent_at]).
 ##
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's phones), tests/legacy/bespoke/dispatch_audit_check.gd.
@@ -209,7 +209,7 @@ func _take_moves() -> void:
 		_mv.append(mv)
 
 
-## What a phone's screens show at a moment ([method screens_at]), typed: its lid, whether a hand has it, and each lit screen (0
+## What a phone's screens show at a moment ([method _screens]), typed: its lid, whether a hand has it, and each lit screen (0
 ## inner, 1 outer), what it shows and its rank in the pool of lit faces: the phone in hand 0, those on the desk 1, one ringing or
 ## texting 2.
 class _Screens:
@@ -252,18 +252,7 @@ func phone_at(label: String, t: float) -> String:
 	return String(mv["to"]) if t >= float(mv["t0"]) + float(mv["dur"]) else "moving"
 
 
-## Phone [param label] at [param t]: `{open (its lid, 0-1), held (a hand has it), screens: [[which, state]]}` - its inner screen
-## dialing, on a call (`calling` while it rings out), reading a thread or on hold on the desk; its outer one ringing or showing a
-## text, while it is in its row.
-func screens_at(label: String, t: float) -> Dictionary:
-	var sc := _screens(label, t)
-	var out: Array = []
-	for j in sc.which.size():
-		out.append(["inner" if sc.which[j] == 0 else "outer", sc.states[j]])
-	return {"open": sc.open, "held": sc.held, "screens": out}
-
-
-## [method screens_at] typed ([_Screens]).
+## What phone [param label]'s screens show at [param t], typed: its lid, whether a hand has it, and each screen's state.
 func _screens(label: String, t: float) -> _Screens:
 	_p()
 	var sc := _Screens.new()
@@ -758,14 +747,8 @@ func lift(from: String, to: String) -> float:
 func mount(_st: SubViewport) -> void:
 	_font = Fonts.face("typed")
 	for k in FACES:
-		var vp := SubViewport.new()
-		vp.size = FACE_SIZE
-		vp.disable_3d = true
-		vp.transparent_bg = false
-		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-		add_child(vp)
 		var f := _Screen.new(self)
-		vp.add_child(f)
+		var vp := Glass.canvas(self, FACE_SIZE, f)
 		_faces.append(vp)
 		_face_nodes.append(f)
 
@@ -775,7 +758,7 @@ func face_texture(k: int) -> Texture2D:
 	return (_faces[k] as SubViewport).get_texture() if k >= 0 and k < _faces.size() else null
 
 
-## Screen [param k] of the pool drawn as [param st] ([method screens_at]'s: `{mode: call | hold | calling | dial | read | text |
+## Screen [param k] of the pool drawn as [param st] ([method _screens]'s: `{mode: call | hold | calling | dial | read | text |
 ## ring | idle, label, words, secs, thread}`), only when that changed.
 func show_face(k: int, st: Dictionary) -> void:
 	if k < 0 or k >= _face_nodes.size():

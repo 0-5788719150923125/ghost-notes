@@ -127,7 +127,7 @@ func look(t0: float, t1: float) -> Array:
 	# A piece broken off, as the physics broke it: a crunch, the bigger the piece the lower and louder - no
 	# more than CRUNCHES a second however many break at once (a lump crushed splits into dozens in a
 	# moment), each as big as the biggest since the last
-	var physics := _physics()
+	var physics := work.physics()
 	if physics != null:
 		for bd: Dictionary in physics.breaks_in(t0, t1):
 			if float(bd["size"]) > float(_broke.get("size", 0.0)):
@@ -183,7 +183,7 @@ func look(t0: float, t1: float) -> Array:
 
 ## Where a pour lands at [param t] and how hard it flows there, 0-1 (`{}` for none): the physics' frame then.
 func _pouring(t: float) -> Dictionary:
-	var physics := _physics()
+	var physics := work.physics()
 	if physics == null:
 		return {}
 	var f: Variant = physics.frame_at(t)
@@ -198,14 +198,6 @@ func _pouring(t: float) -> Dictionary:
 			at = Vector3(liq[k + 12], liq[k + 13], liq[k + 14])
 	# a stream's landing is told as at most 0.0012 ([WorkPhysics]'s `hit`)
 	return {} if best <= 1e-5 else {"flow": clampf(best / 0.0012, 0.0, 1.0), "at": at}
-
-
-## The physics among the work's members ([WorkPhysics]; null: none).
-func _physics() -> WorkPhysics:
-	for m in work.members:
-		if m is WorkPhysics:
-			return m
-	return null
 
 
 ## How loud a hit is: [param v] m/s of a change in a piece's speed, a piece of [param weight], against [param against].

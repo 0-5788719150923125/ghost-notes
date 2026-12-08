@@ -30,7 +30,7 @@ class_name SolverTools
 const RULES := "table/solver"
 
 ## The file a submission is written to, in the job's folder: what the producer lands.
-const SUBMITTED := "submitted.json"
+const SUBMITTED := SUBMISSION
 ## The most checks one solver may make: a runaway loop ends here, not in the author's quota.
 const MAX_CHECKS := 40
 ## The most runs one solver may make, and the longest one may take (seconds; the host also stops one whose folder grows past

@@ -492,10 +492,6 @@ func _blank() -> float:
 	return pace().blank()
 
 
-func _first_guess() -> float:
-	return pace().first_guess()
-
-
 func _parks(last: int, next: int) -> bool:
 	return pace().parks(last, next)
 

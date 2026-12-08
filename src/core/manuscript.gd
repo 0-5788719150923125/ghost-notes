@@ -39,6 +39,8 @@ const HESITATION := "<!--\\s*hesitation\\s*(?::\\s*([0-9]*\\.?[0-9]+)\\s*(?:s|se
 const IMAGE := "<!--\\s*(image|sketch|popup|spread)\\s*(?:\\(\\s*(full|inline|left|right|screen|cover|floor|[0-9]*\\.?[0-9]+\\s*(?:s|secs?|seconds)?)\\s*\\))?\\s*:\\s*([\\s\\S]*?)\\s*-->"
 ## Where the read part of a note ends: a line of its own, and what follows it (a paper's references, a book's
 ## credits) is printed by a page and never read ([method read_part], [method unread_part]).
+## A sentence's last word: its stop, then any closing quote, bracket or emphasis.
+const SENTENCE_END := "[.?!…][\"'’”)\\]*_]*$"
 const UNREAD := "(?m)^[ \\t]*<!--\\s*unread\\s*-->[ \\t]*$"
 ## A source cited in parentheses, author and year (`(Leavitt et al., 2015)`, `(Jeffery, 2021, p. 4)`, two
 ## joined by a semicolon): printed with the words, never read ([method without_citations]). An author's name

@@ -31,14 +31,8 @@ var _font: Font
 
 func mount(_st: SubViewport) -> void:
 	_font = Fonts.face("typed")
-	_vp = SubViewport.new()
-	_vp.size = PAPER_SIZE
-	_vp.disable_3d = true
-	_vp.transparent_bg = false
-	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(_vp)
 	_face = _Paper.new(self)
-	_vp.add_child(_face)
+	_vp = Glass.canvas(self, PAPER_SIZE, _face)
 
 
 ## The paper's printed side (null before it is mounted).

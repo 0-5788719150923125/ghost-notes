@@ -135,14 +135,6 @@ func work_adopt_plan(state: Dictionary) -> void:
 			set(f, state[f])
 
 
-## The physics among the work's members ([WorkPhysics]; null: none).
-func _physics() -> WorkPhysics:
-	for m in work.members:
-		if m is WorkPhysics:
-			return m
-	return null
-
-
 ## A write by a pen seen brings the pen with it: its nib on the ink as it goes down ([method _pen_nib]).
 func work_more_tracks(act: Act, kept: Array[ActTrack]) -> Array[ActTrack]:
 	var out: Array[ActTrack] = []
@@ -214,7 +206,7 @@ func _draw_writing(wi: int, wr: Dictionary) -> void:
 			Color.html(String(wr["ink"])),
 			int(work.ink().get("seed", 0)) + wi)
 	(wk.node as Node3D).add_child(wr["node"])
-	var physics := _physics()
+	var physics := work.physics()
 	if physics != null and physics.bends(wi):
 		var skin: Dictionary = physics.loose[int(physics._loose_of[wi])].surface
 		SheetWriting.conform(wr["node"], wk.w.sheet, skin["vertices"], skin["triangles"],

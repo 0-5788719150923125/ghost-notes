@@ -77,13 +77,8 @@ func textures() -> Dictionary:
 
 
 func _vp(size: Vector2i, live: bool) -> SubViewport:
-	var vp := SubViewport.new()
-	vp.size = size
-	vp.disable_3d = true
-	vp.transparent_bg = false
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var vp := Glass.canvas(self, size)
 	vp.set_meta("live", live)
-	add_child(vp)
 	return vp
 
 

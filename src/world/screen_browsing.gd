@@ -176,12 +176,7 @@ class State:
 
 ## Its screen mounted under [param parent]: drawn into a texture of its own, only when what it shows changes.
 func mount(parent: Node) -> void:
-	_vp = SubViewport.new()
-	_vp.size = Vector2i(SIZE)
-	_vp.disable_3d = true
-	_vp.transparent_bg = false
-	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	parent.add_child(_vp)
+	_vp = Glass.canvas(parent, Vector2i(SIZE))
 	_canvas = _Canvas.new(self)
 	_vp.add_child(_canvas)
 	_over = _Canvas.new(self)

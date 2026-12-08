@@ -346,12 +346,12 @@ const DEPTHS := ["near", "far"]
 
 
 ## A page of the night's book laid out of what is painted once and stuck on again (next/tabletop.md): a SET, the place painted
-## empty ([param p] `set`, its `looks` the first time it is named), the ANGLE it is seen from ([constant StickerPoses.ANGLES], its
+## empty ([param p] `set`, its `looks` the first time it is named), the ANGLE it is seen from ([member StickerPoses.ANGLES], its
 ## wide where unsaid), where in it (`where`: left, middle, right), its CAST left to right - each `{who, pose}` for a character in
 ## a pose ([StickerPoses]) or `{thing}` for an object that matters, either with `looks` and `height` (centimeters) the first time
 ## it is drawn, `facing` (left, right), `depth` (near, far) and `view` (the way they are seen, [member FigureBody.VIEWS]) where it
 ## matters, and `shadow` true for someone overtaken by something dark ([member CelPuppet.shadowed]) - who or what the camera is
-## CLOSE on and how close (`shot`, [constant StickerPoses.SHOTS]), and its EFFECTS. Named again, a set, character or thing is
+## CLOSE on and how close (`shot`, [member StickerPoses.SHOTS]), and its EFFECTS. Named again, a set, character or thing is
 ## drawn as it was. A refusal says what is wrong, and nothing happened.
 func page(p: Dictionary) -> Dictionary:
 	var where := String(p.get("set", "")).strip_edges()

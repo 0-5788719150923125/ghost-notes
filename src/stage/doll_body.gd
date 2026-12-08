@@ -46,15 +46,6 @@ static func held_in(j: String, a: float) -> float:
 	return clampf(a, float((lim as Array)[0]), float((lim as Array)[1]))
 
 
-## [param n] on the other side: `_l` and `_r` swapped at its end (an arm, a landmark, a hand); itself where it has no side.
-static func mirrored(n: String) -> String:
-	if n.ends_with("_l"):
-		return n.trim_suffix("_l") + "_r"
-	if n.ends_with("_r"):
-		return n.trim_suffix("_r") + "_l"
-	return n
-
-
 ## Pose [param name]'s row as written, or with its gesture on the doll's right ([param side] "r"): every side swapped and every
 ## turn the other way. An unknown pose is an error, and standing.
 static func row(name: String, side := "l") -> Dictionary:
@@ -70,13 +61,13 @@ static func flipped(r: Dictionary) -> Dictionary:
 	var out := r.duplicate(true)
 	var joints := {}
 	for j: Variant in (r.get("joints", {}) as Dictionary):
-		joints[mirrored(String(j))] = -float((r["joints"] as Dictionary)[j])
+		joints[FigureBody.mirrored(String(j))] = -float((r["joints"] as Dictionary)[j])
 	out["joints"] = joints
 	var reach := {}
 	for h: Variant in (r.get("reach", {}) as Dictionary):
 		var spec: Dictionary = ((r["reach"] as Dictionary)[h] as Dictionary).duplicate()
-		spec["to"] = mirrored(String(spec.get("to", "")))
-		reach[mirrored(String(h))] = spec
+		spec["to"] = FigureBody.mirrored(String(spec.get("to", "")))
+		reach[FigureBody.mirrored(String(h))] = spec
 	out["reach"] = reach
 	var hands := {}
 	for k: Variant in (r.get("hands", {}) as Dictionary):
@@ -84,7 +75,7 @@ static func flipped(r: Dictionary) -> Dictionary:
 	out["hands"] = hands
 	var near := {}
 	for j: Variant in (r.get("near", {}) as Dictionary):
-		near[mirrored(String(j))] = (r["near"] as Dictionary)[j]
+		near[FigureBody.mirrored(String(j))] = (r["near"] as Dictionary)[j]
 	out["near"] = near
 	var at := {}
 	for k: Variant in (r.get("at", {}) as Dictionary):
@@ -92,7 +83,7 @@ static func flipped(r: Dictionary) -> Dictionary:
 	out["at"] = at
 	if r.get("stir") is Dictionary:
 		var stir: Dictionary = (r["stir"] as Dictionary).duplicate()
-		stir["joint"] = mirrored(String(stir.get("joint", "")))
+		stir["joint"] = FigureBody.mirrored(String(stir.get("joint", "")))
 		stir["amp"] = -float(stir.get("amp", 0.0))
 		out["stir"] = stir
 	return out

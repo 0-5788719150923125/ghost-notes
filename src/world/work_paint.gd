@@ -6669,10 +6669,9 @@ static func _paints(a: Act) -> bool:
 ## How much water cloud track [param tr] ([method _cloud_of]) clouds, milliliters: its vessel's as the
 ## physics found it drawn, or a glass's ([constant WorkPaint.WATER_ML]).
 func _water_ml(tr: ActTrack) -> float:
-	for m in work.members:
-		if not (m is WorkPhysics):
-			continue
-		for L in (m as WorkPhysics).liquids:
+	var physics := work.physics()
+	if physics != null:
+		for L in physics.liquids:
 			if L.wi == (tr.wi if tr.wi >= 0 else -2) and L.built_v > 0.0:
 				return L.built_v * 1e6
 	return WorkPaint.WATER_ML

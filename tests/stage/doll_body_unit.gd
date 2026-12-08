@@ -51,7 +51,7 @@ func _init() -> void:
 	var right := DollBody.angles("explain", "r", SHAPE)
 	var mirrors := left.size() == right.size()
 	for j: Variant in left:
-		mirrors = mirrors and is_equal_approx(float(right.get(DollBody.mirrored(String(j)), 999.0)), -float(left[j]))
+		mirrors = mirrors and is_equal_approx(float(right.get(FigureBody.mirrored(String(j)), 999.0)), -float(left[j]))
 	_check(mirrors, "explain on its right is its left mirrored: %s / %s" % [left, right])
 	_check(DollBody.hands("explain", "r") == {"hand_r": "open"} and DollBody.hands("explain", "l") == {"hand_l": "open"},
 		"its open hand is the right one (CONTROL: on its left, the left)")

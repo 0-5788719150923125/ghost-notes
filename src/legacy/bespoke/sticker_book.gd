@@ -155,7 +155,7 @@ var _wrap: ShaderMaterial = null # a travelling page's backdrop
 var _roll := 0.0                 # how far the frame is turned now (radians)
 
 
-## The stage a set is painted to from angle [param angle] ([constant StickerPoses.ANGLES]): `{horizon, feet, person}`, eye level,
+## The stage a set is painted to from angle [param angle] ([member StickerPoses.ANGLES]): `{horizon, feet, person}`, eye level,
 ## the middle depth's floor and how tall a person stands there, as shares of the set's height from its top.
 static func stage_of(angle: String) -> Dictionary:
 	var row: Dictionary = StickerPoses.ANGLES.get(angle, {})
@@ -665,7 +665,7 @@ func _frame_of(l: StickerPage, wide: float) -> Rect2:
 
 
 ## The frame close on member [param on] of a laid-out page (set units) on a set [param wide] wide, as close as shot [param size]
-## ([constant StickerPoses.SHOTS]), and what in it the camera is pushed toward: `[frame, subject]`. A face's frame is the set
+## ([member StickerPoses.SHOTS]), and what in it the camera is pushed toward: `[frame, subject]`. A face's frame is the set
 ## behind it, the face laid over it ([method _pose_face]); a close on someone's head is held on where their bank's painting has
 ## it, an extreme close on their eyes, off them toward where they look - only where the painting's face was found, else a close.
 func _frame_on(on: StickerMember, wide: float, size := "medium") -> Array:

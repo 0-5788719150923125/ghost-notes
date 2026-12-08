@@ -1524,7 +1524,7 @@ static func _prose(paras: int, lengths: Array) -> String:
 static func _voiced(parsed: Dictionary, word := LetterScript.READ_WORD, stop := 0.7, lead := 1.0) -> Array:
 	var spoken: PackedStringArray = parsed["spoken"]
 	var token := RegEx.create_from_string("<!--\\s*action-hold\\s*:\\s*([0-9.]+)\\s*-->|<!--\\s*hesitation\\s*(?::\\s*([0-9.]+))?\\s*-->|<!--.*?-->|\\S+")
-	var ends := RegEx.create_from_string(LetterScript.SENTENCE_END)
+	var ends := RegEx.create_from_string(Manuscript.SENTENCE_END)
 	var out: Array = []
 	var t := lead
 	var sentence := 0
@@ -2152,7 +2152,7 @@ func _turn_waits() -> void:
 					and (j == i or not bool((acts[j] as Dictionary).get("para", false))):
 				var said := String((acts[j] as Dictionary)["text"]).split(" ", false)
 				for w in said.size() - 1:
-					if RegEx.create_from_string(LetterScript.SENTENCE_END).search(said[w]) != null:
+					if RegEx.create_from_string(Manuscript.SENTENCE_END).search(said[w]) != null:
 						ks = int((acts[j] as Dictionary)["after"]) + w + 1
 						break
 				j += 1

@@ -23,7 +23,8 @@ static func of(mesh: Mesh) -> PackedVector3Array:
 		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
 			continue
 		var arrays := mesh.surface_get_arrays(s)
-		if arrays.is_empty():
+		# (a surface read back while it is still being made can answer with no points)
+		if arrays.is_empty() or not (arrays[Mesh.ARRAY_VERTEX] is PackedVector3Array):
 			continue
 		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		for i in verts.size():

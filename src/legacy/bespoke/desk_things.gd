@@ -1,7 +1,7 @@
 extends PropSection
 class_name DeskThings
 
-## DeskThings - the things a desk sets out ([constant DeskLook.THINGS]) on the Dex's shelf: each its role's own prop, shipped in
+## DeskThings - the things a desk sets out ([member DeskLook.THINGS]) on the Dex's shelf: each its role's own prop, shipped in
 ## data/props ([PropMakes]), to look at in 3D and keep in the library, where a set dresser and any scene can use it. A desk's mat
 ## lies under its pad, never on its own, and is not offered.
 

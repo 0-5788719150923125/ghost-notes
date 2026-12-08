@@ -489,11 +489,9 @@ static func _sketch_write(l: Dictionary, n: int) -> Dictionary:
 ## The voice the rests are sized for: seconds a word, and its pause after a sentence, a heading, the title or a margin time - a
 ## quick reader's, so a slower one finds the pen a little further ahead.
 const VOICE_WORD := 0.32
-const VOICE_PAUSE := 0.3
-## A rest shorter than this is not taken (seconds).
-const REST_LEAST := 0.5
-## A word that ends a sentence.
-const STOP := "[.?!…][\"'’”)\\]*_]*$"
+const VOICE_PAUSE := PenPace.VOICE_PAUSE
+## A rest shorter than this is not taken (seconds, [PenPace]'s).
+const REST_LEAST := PenPace.REST_LEAST
 
 
 ## [param body], what the voice reads of a note shown in format [param key], with the rests its pen needs ([method rests_of]) as
@@ -538,7 +536,7 @@ static func stops_of(lines: Array, n: int, blocks: bool) -> Array:
 	var out: Array = []
 	out.resize(n)
 	out.fill(false)
-	var stop := RegEx.create_from_string(STOP)
+	var stop := RegEx.create_from_string(Manuscript.SENTENCE_END)
 	for l: Dictionary in lines:
 		if String(l["kind"]) != "line" or (l["words"] as Array).is_empty():
 			continue

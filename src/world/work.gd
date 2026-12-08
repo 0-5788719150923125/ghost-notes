@@ -1194,6 +1194,14 @@ func member_of(law: String) -> WorkMember:
 	return m if m != null else _member_made_for(law)
 
 
+## The physics among its members ([WorkPhysics]); null where none has joined.
+func physics() -> WorkPhysics:
+	for m in members:
+		if m is WorkPhysics:
+			return m
+	return null
+
+
 ## Member [param m] gone from the work (another taking its place).
 func leave(m: WorkMember) -> void:
 	members.erase(m)

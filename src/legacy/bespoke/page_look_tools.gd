@@ -20,14 +20,12 @@ class_name PageLookTools
 ## reads of its tools and their answers is rules/table/page_look.yaml's.
 
 const RULES := "table/page_look"
-const SUBMITTED := "submitted.json"
+const SUBMITTED := SUBMISSION
 ## The most pages one look shows, and the most stills it may look at in all.
 const AT_ONCE := 6
 const STILLS_MOST := 90
 ## How long after a page comes up its still is taken (seconds): pushed in a little, as it is first seen.
 const STILL_AT := 0.8
-## The fields of a page a restaging may set.
-const STAGED := ["set", "angle", "where", "cast", "close", "shot", "fx"]
 
 const TOOLS := {
 	"pages": {"args": {"from": {"type": "integer", "minimum": 1}, "to": {"type": "integer", "minimum": 1}},

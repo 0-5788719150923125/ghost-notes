@@ -1397,6 +1397,17 @@ def _job_problems(text_: str) -> List[str]:
     return out
 
 
+def _rules_unfound(text_: str, held: set) -> List[str]:
+    """The rules files [text_]'s `const RULES` and `const WORDS` name (`group/role`, a trailing `.` a prefix of its keys) that
+    are not among [held] (each `group/role`)."""
+    out = []
+    for m in re.finditer(r'^const (?:RULES|WORDS) := "([^"]+)"', text_, re.M):
+        key = m.group(1).rstrip(".")
+        if key not in held:
+            out.append(key)
+    return out
+
+
 def check_words() -> None:
     """WHAT AN AGENT IS TOLD IS IN rules/, and so is what an agent's job is said to be: no sentence is written in code where an
     agent reads it - in a toolset's script (its rows' words, its replies; `AgentToolset`, `words`), or as a prompt handed to a job
@@ -1424,11 +1435,16 @@ def check_words() -> None:
                           'const FONTS := {"system": {"label": "A font of the machine"}}\n')
     control("check_words", len(found.get("tools", [])) == 2 and not _words_in_code("src/a/a_tools.gd", right)
             and len(jobs.get("again", [])) == 1 and len(jobs.get("prompt", [])) == 2 and not fine)
+    control("check_words rules named", _rules_unfound('const RULES := "a/b"\nconst WORDS := "a/c."\n', {"a/b"}) == ["a/c"]
+            and not _rules_unfound('const WORDS := "a/b."\n', {"a/b"}))
+    held = {f.relative_to(ROOT / "rules").with_suffix("").as_posix() for f in (ROOT / "rules").rglob("*.yaml")}
     for path in script_paths():
         rel = path.relative_to(ROOT).as_posix()
         text_ = script_at(path).text
         for problem in _job_problems(text_):
             warn(f"{rel}: {problem}")
+        for key in _rules_unfound(text_, held):
+            warn(f"{rel}: names rules/{key}.yaml (`RULES` or `WORDS`), which is not there - the words it reads are missing")
         found = _words_in_code(rel, text_)
         if not found:
             continue

@@ -19,7 +19,7 @@ class_name DioramaTools
 ## be changed. What the model maker reads of its tools and their answers is rules/table/diorama.yaml's.
 
 const RULES := "table/diorama"
-const SUBMITTED := "submitted.json"
+const SUBMITTED := SUBMISSION
 ## How many looks it has before it must hand in.
 const LOOKS_MOST := 24
 ## How tall a figure of a person is, on its base (centimeters), and the most any figure may be.

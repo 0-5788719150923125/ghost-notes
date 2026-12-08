@@ -42,7 +42,7 @@ const FUR_HEARD := 0.3
 const FUR_DRAG := 1.6
 const TRAIL_BACK := 0.6
 const TRAIL_CAME := 0.025
-const TRAIL_LEAN_MOST := 70.0
+const TRAIL_LEAN_MOST := WorkPaint.TRAIL_LEAN_MOST
 ## ...and as far as their root is pushed past where the tips touch, up to this share of their length: a touch slides them.
 const TRAIL_PUSHED := 0.25
 ## The way the stroke goes, as the hairs feel it, over this long either side (s): as it turns back they are swung over through

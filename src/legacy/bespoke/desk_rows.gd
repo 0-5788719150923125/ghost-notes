@@ -15,7 +15,7 @@ class_name DeskRows
 ##
 ## Its owner hands what draws the desk [method picks], touches the note on [signal changed] and dresses a playing desk again on
 ## [signal redress]. Its keys on the generic rows' `desk_look`: the desk's number (0: the owner's own), the index cards' words,
-## and, once chosen, `things` ([constant DeskLook.THINGS] keys), `makes` (`{kind: {kept: name}}`) and the desk itself (`top`,
+## and, once chosen, `things` ([member DeskLook.THINGS] keys), `makes` (`{kind: {kept: name}}`) and the desk itself (`top`,
 ## [DeskMake]).
 ##
 ## WHAT IS ON THE DESK IS WHAT THE SCENE BUILDS ([method on_desk]): the look drawn as the scene draws it - its number, what its
@@ -114,7 +114,7 @@ func desk_seed() -> int:
 	return n if n > 0 else maxi(1, int(own_seed.call()))
 
 
-## What is on the desk ([constant DeskLook.THINGS] keys, in its order, a thing it does not know left out): what was ticked, or
+## What is on the desk ([member DeskLook.THINGS] keys, in its order, a thing it does not know left out): what was ticked, or
 ## what the number drew.
 func desk_things() -> Array:
 	var v: Variant = _get_knob("things")
@@ -134,7 +134,7 @@ func _drawn(n: int) -> Array:
 	return _drawn_kinds.duplicate()
 
 
-## What the scene builds on the desk, by [constant DeskLook.THINGS] key in its order, the mat among them where one lies: the
+## What the scene builds on the desk, by [member DeskLook.THINGS] key in its order, the mat among them where one lies: the
 ## look drawn from the rows as the scene draws it ([method DeskLook.picks_of] in the Environment's light, [member told]), and
 ## once its set has stood, what stood ([method DeskLook.stood_of]). Drawn again only when the rows or the light change.
 func on_desk() -> Array:
@@ -473,7 +473,7 @@ func props() -> DeskProps:
 	return _props
 
 
-## Thing [param kind] ([constant DeskLook.THINGS], or a prop kept in the library, [constant DeskLook.KEPT]) put on the desk or
+## Thing [param kind] ([member DeskLook.THINGS], or a prop kept in the library, [constant DeskLook.KEPT]) put on the desk or
 ## taken off it - taken off, its turn, place and size let go with it ([constant PLACED]; its light stays its own).
 func set_thing(kind: String, on: bool) -> void:
 	if DeskLook.row_of(kind).is_empty():
@@ -487,7 +487,7 @@ func set_thing(kind: String, on: bool) -> void:
 		_place((Things.MAPS[PLACED_IN] as Dictionary).values().map(func(fp: Variant) -> Array: return [kind, fp[1], null]))
 
 
-## [param kinds] as a desk keeps them: each thing it knows once ([method DeskLook.row_of]), its own in [constant
+## [param kinds] as a desk keeps them: each thing it knows once ([method DeskLook.row_of]), its own in [member
 ## DeskLook.THINGS]' order, then the props kept in the library ([constant DeskLook.KEPT]) in the order they were set out.
 static func _ordered(kinds: Array) -> Array:
 	var out: Array = []
@@ -511,7 +511,7 @@ func choose(kind: String, choice: Dictionary) -> String:
 	return ""
 
 
-## Thing [param kind] ([constant DeskLook.THINGS], or the desk itself, [constant DeskMake.ROLE]) played by [param choice]: `{kept:
+## Thing [param kind] ([member DeskLook.THINGS], or the desk itself, [constant DeskMake.ROLE]) played by [param choice]: `{kept:
 ## name}`, a prop kept in the library (any that plays its role, [PropMakes]), or {} its role's own.
 func set_make(kind: String, choice: Dictionary) -> void:
 	if not DeskLook.THINGS.has(kind) and kind != DeskMake.ROLE:

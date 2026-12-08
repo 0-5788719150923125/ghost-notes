@@ -176,7 +176,7 @@ func _read() -> void:
 		var sockets := {}
 		for k: Variant in (src.get("sockets", {}) as Dictionary):
 			var where := _flipped(_v2((src["sockets"] as Dictionary)[k]), sw, flip)
-			sockets[DollBody.mirrored(String(k)) if flip else String(k)] = where
+			sockets[FigureBody.mirrored(String(k)) if flip else String(k)] = where
 		var j := String(pd.get("joint", n))
 		drawn[String(n)] = {"joint": j, "drawings": ds, "sockets": sockets, "shown": shown, "at": pd.get("at"),
 			"layer": int(pd.get("layer", DollBody.joint(j, "layer", 0)))}

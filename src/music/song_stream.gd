@@ -32,8 +32,8 @@ signal said(text: String)
 ## A line's take is there now (sung here or by a bake).
 signal sung
 
-const ENV := "music_venv"
-const VENV := "user://music_venv"
+const ENV := SoundEffects.ENV
+const VENV := SoundEffects.VENV
 const HOST := "res://hosts/music/host.py"
 const RATE := 44100
 ## Seconds a window holds.

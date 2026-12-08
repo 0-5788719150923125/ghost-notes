@@ -503,7 +503,7 @@ func _desk_values() -> Dictionary:
 	return DeskMake.values_of(desk.desk_spec(), DeskLook.desk_own(desk.desk_seed()))
 
 
-## What on the desk throws light: each thing on it that burns or shines, by its role - what its row says ([constant
+## What on the desk throws light: each thing on it that burns or shines, by its role - what its row says ([member
 ## DeskLook.THINGS] `lit`, `shines`) and what the prop playing it is written with (a flame, [method Props.flames_written]; a
 ## part's light, [method Props.has_light]) - only what stands there ([EnvironmentPart] shines each at its share).
 func lit() -> Array:

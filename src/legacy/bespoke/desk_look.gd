@@ -40,40 +40,13 @@ class_name DeskLook
 ## ([method _pack]; a dog tag's bone, its chain may hang past the edge); `stack`: how many of its make lie closed in a stack,
 ## least and most - a book's make ([method stacked]); `reads`: its front faces the writer, half a turn either way ([method
 ## _read_way]).
-const THINGS := {
-	"mug": {"label": "a mug", "blurb": "A glazed mug, often with coffee or tea in it, its handle any way round.", "tall": true,
-		"weight": 3.0},
-	"pencil": {"label": "a pencil", "blurb": "A hexagonal pencil lying down, sharpened, an eraser in a metal band at its end.",
-		"tall": false, "weight": 3.0},
-	"pencil_cup": {"label": "a cup of pencils", "blurb": "A cup holding a few pencils, leaning.", "tall": true, "weight": 1.5},
-	"eraser": {"label": "an eraser", "blurb": "A block eraser, its edges worn round.", "tall": false, "weight": 2.0},
-	"books": {"label": "books",
-		"blurb": "One to three books lying closed in a stack, each a little askew: the book's make, each its own size, cloth and title.",
-		"tall": false, "weight": 2.5, "stack": [1, 3], "reads": true},
-	"clips": {"label": "paper clips", "blurb": "A few bent-wire clips lying loose.", "tall": false, "weight": 1.5},
-	"cards": {"label": "index cards", "blurb": "A stack of index cards or a pad of sticky notes.", "tall": false, "weight": 1.5},
-	"ruler": {"label": "a ruler", "blurb": "A straight ruler of wood or steel.", "tall": false, "weight": 1.0},
-	"cactus": {"label": "a cactus", "blurb": "A small ribbed cactus in a clay pot.", "tall": true, "weight": 1.0},
-	"taper": {"label": "a candle",
-		"blurb": "A taper burning in a candlestick of brass, pewter, glazed clay or turned wood, its wax dripping.", "tall": true,
-		"weight": 0.0, "lit": true},
-	"pillar": {"label": "a pillar candle", "blurb": "A thick candle burning on a small dish, one wick or a few.", "tall": true,
-		"weight": 0.0, "lit": true},
-	"tealights": {"label": "tea lights", "blurb": "Two or three tea lights burning in their tins on a saucer.", "tall": false,
-		"weight": 0.0, "lit": true},
-	"lamp": {"label": "a desk lamp",
-		"blurb": "A desk lamp standing at the back of the desk, its head bent over the work; the light on the page is its own.",
-		"tall": true, "weight": 0.0, "shines": true, "aims": true, "foot": 0.09},
-	"dog_tag": {"label": "a dog tag", "blurb": "A flat, polished steel tag cut in the shape of a dog's bone, a V of two straight struts at the middle of its edge cast with it and a long fine chain through it - dropped beside it in a heap, its clasp along it.", "tall": false, "weight": 0.0, "face": "tag"},
-	"mat": {"label": "a desk mat", "blurb": "A mat of felt, wool, linen or cotton under the pad, now and then with a border.",
-		"tall": false, "weight": 0.0, "layer": true},
-}
+static var THINGS: Dictionary = Registry.rows_at("res://data/sets/desk.json#things")
 ## A prop kept in the library standing on the desk as itself: its key among a desk's things, `kept:` and its name there (the
 ## library's own key for it, [LibraryProps]).
 const KEPT := "kept:"
 
 
-## What the desk knows of thing [param kind]: its [constant THINGS] row, or a kept prop's ([constant KEPT]) - which is placed by
+## What the desk knows of thing [param kind]: its [member THINGS] row, or a kept prop's ([constant KEPT]) - which is placed by
 ## what it is built as, kept back from the pad where it stands tall and lit where it has a wick; {} for neither.
 static func row_of(kind: String) -> Dictionary:
 	if THINGS.has(kind):
@@ -338,7 +311,7 @@ static func _told_in(look: Dictionary) -> Dictionary:
 ## entries give it); `top` and `layers` ([Tables]' spec, `materials` its materials) and `things` ([{kind, thing, materials}], not
 ## yet placed - [method dress] places them; the candles first).
 ##
-## [param picks] is what was chosen for it ([method picks_of]): `things` (the [constant THINGS] keys on it, the mat among
+## [param picks] is what was chosen for it ([method picks_of]): `things` (the [member THINGS] keys on it, the mat among
 ## them - each once, any order), `mood`, what is written on its index cards (`card_text`, in `hand`), and the props kept that
 ## play its things (`makes`, [method _played]). What it leaves out is drawn from the seed; given `things`, the look is `picked`
 ## ([method _chosen]).
@@ -482,7 +455,7 @@ static func _played(things: Array, makes: Dictionary, seed: int) -> Array:
 	return out
 
 
-## The props kept that play a document's desk things ([param cfg]'s `makes`), each a [constant THINGS] kind - or the desk itself
+## The props kept that play a document's desk things ([param cfg]'s `makes`), each a [member THINGS] kind - or the desk itself
 ## ([constant DeskMake.ROLE]) - played by `{kept: name}` with the version it was chosen at (`v`, [method PropMakes.chosen]); any
 ## other dropped.
 static func makes_of(cfg: Dictionary) -> Dictionary:
@@ -553,7 +526,7 @@ static func picks_of(letter: Dictionary, environment: Variant = {}, seed := -1, 
 	return out
 
 
-## What [param look] has on it, by [constant THINGS] key in its order - the mat among them when one lies under the pad - then
+## What [param look] has on it, by [member THINGS] key in its order - the mat among them when one lies under the pad - then
 ## its kept props ([constant KEPT]) in theirs:
 ## what the Letter's rows show ticked for a desk it has chosen nothing for.
 static func kinds(look: Dictionary) -> Array:
@@ -729,7 +702,7 @@ static func _light(seed: int, mood: String, cfg: Dictionary) -> Dictionary:
 	return out
 
 
-## Each of [param kinds] ([constant THINGS] keys) as its role's shipped prop: `{kind, thing, materials}`, made safe.
+## Each of [param kinds] ([member THINGS] keys) as its role's shipped prop: `{kind, thing, materials}`, made safe.
 static func _shipped_things(kinds: Array) -> Array:
 	var out: Array = []
 	for kind: Variant in kinds:
@@ -739,7 +712,7 @@ static func _shipped_things(kinds: Array) -> Array:
 	return out
 
 
-## The candles a desk of [param mood] burns ([constant Surroundings.LIGHTS]): as many as it says, each a [constant THINGS]
+## The candles a desk of [param mood] burns ([constant Surroundings.LIGHTS]): as many as it says, each a [member THINGS]
 ## candle ([method _shipped]) - `{kind, thing, materials}`, made safe, as [method _things] gives.
 static func _candles(seed: int, mood: String) -> Array:
 	var r := _rng(seed, "candles")
@@ -860,8 +833,8 @@ static func _things(seed: int, cfg: Dictionary) -> Array:
 	return out
 
 
-## The things chosen for the desk of [param seed] ([param kinds], [constant THINGS] keys; the mat is the top's, [method _desk]):
-## each once, in [constant THINGS]' order, the candles first as [method dress] places them, each its role's prop ([method
+## The things chosen for the desk of [param seed] ([param kinds], [member THINGS] keys; the mat is the top's, [method _desk]):
+## each once, in [member THINGS]' order, the candles first as [method dress] places them, each its role's prop ([method
 ## _shipped]), then each kept prop named among them ([constant KEPT]) as the library has it. A desk lit by candles ([constant
 ## Surroundings.LIGHTS] `leads`) and given none has a taper set down, since its page would have no light of its own. The index
 ## cards carry [param card] written on them in [param hand] (`writing`, [method _write]).
@@ -1509,7 +1482,7 @@ static func lamp_stand(look: Dictionary) -> Vector2:
 const LAMP_REACH := 0.32
 
 
-## A thing of [param kind] that `aims` ([constant THINGS]) as [method Props.build] made it ([param made]), turned where it stands
+## A thing of [param kind] that `aims` ([member THINGS]) as [method Props.build] made it ([param made]), turned where it stands
 ## so its front (its make's +z: a lamp's head reaching over) faces the work at the pad's middle, on the desk's face [param face];
 ## each light it throws aimed there from where it is, as strong as paper [param paper] light takes where it falls hardest, as a
 ## candle at most is ([constant DeskLight.PAGE_HEAT]): the page lit as brightly wherever the lamp stands, never burnt out. Off the
@@ -1550,7 +1523,7 @@ static func _turned(look: Dictionary, kind: String, drawn: float) -> float:
 	return deg_to_rad(float(t)) if t is float or t is int else drawn
 
 
-## Thing [param kind] turned [param th] (radians about the upright), or half a turn more where it `reads` ([constant THINGS]) and
+## Thing [param kind] turned [param th] (radians about the upright), or half a turn more where it `reads` ([member THINGS]) and
 ## its front would face away from the writer: a stack's titles read from the writer's seat.
 static func _read_way(kind: String, th: float) -> float:
 	return th + PI if bool((THINGS.get(kind, {}) as Dictionary).get("reads", false)) and cos(th) < 0.0 else th

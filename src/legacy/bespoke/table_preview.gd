@@ -27,7 +27,7 @@ class_name TablePreview
 ## takes up what the last one baked, as far as their plans agree ([method WorkPhysics.carry]).
 
 ## The words said of it, each a part of rules/table/table_preview.yaml: WORDS + its name.
-const WORDS := "legacy/bespoke/table_preview."
+const WORDS := "table/table_preview."
 ## The size of every picture handed back.
 const SHEET := Vector2i(1280, 720)
 ## How far off what is built the four views of it stand (meters): near enough to see each piece.
