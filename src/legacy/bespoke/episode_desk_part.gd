@@ -303,14 +303,14 @@ static func _write_of(tr: ActTrack, records: Dictionary, strokes: Dictionary, do
 	return {"kind": "pad-text", "id": id, "tex": text, "write": float((strokes[id] as Dictionary)["length"]), "hand": true}
 
 
-## [param text], an episode's script, as the voice reads it at the desk ([method Format.answer] hands the format's key first), with silences (`<!-- quiet: S -->`, [constant
-## CardReading.QUIET_MARK]) where the pen needs the voice to wait, each less a silence already written there: before the
-## words of a write a page is turned for, as long as the turn and the pen's way off the pad take ([constant PenPlan.TURN],
-## [constant PenPlan.PARK_CLEAR]) past the words since the pen was last busy; and for the pens' ways, planned on a voice of
-## [constant VOICE_WORD] a word and [constant VOICE_PAUSE] after a sentence ([method PenPace.rests]: a short rest at a sentence
-## end where a pen would fall behind, never inside a sentence). [param pay] is the episode's `{dir, seed, plan}` ([method
-## TableEpisode.document]). The script is returned as it is where nothing is owed, and where its words cannot be counted as
-## the reading counts them.
+## [param text], an episode's script, as the voice reads it at the desk ([method Format.answer] hands the format's key first),
+## with silences (`<!-- quiet: S -->`, [constant CardReading.QUIET_MARK]) where the pen needs the voice to wait, each less a
+## silence already written there: before the words of a write a page is turned for, as long as the turn and the pen's way off the
+## pad take ([constant PenPlan.TURN], [constant PenPlan.PARK_CLEAR]) past the words since the pen was last busy; and for the pens'
+## ways, planned on a voice of [constant VOICE_WORD] a word and [constant VOICE_PAUSE] after a sentence ([method PenPace.rests]: a
+## short rest at a sentence end where a pen would fall behind, never inside a sentence). [param pay] is the episode's `{dir, seed,
+## plan}` ([method TableEpisode.document]). The script is returned as it is where nothing is owed, and where its words cannot be
+## counted as the reading counts them.
 static func voiced(_key: String, text: String, pay: Dictionary) -> String:
 	var dir := String(pay.get("dir", ""))
 	var plan: Dictionary = pay.get("plan", {}) if pay.get("plan") is Dictionary else {}

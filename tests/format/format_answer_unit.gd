@@ -37,7 +37,8 @@ func _init() -> void:
 	var rx := RegEx.create_from_string("(?:Format\\.answer\\([^,]+,\\s*|_format_answer\\()\"([a-z_]+)\"")
 	var names := {}
 	_asked("res://src", rx, names)
-	_ok(names.has("voiced") and names.has("own_table"), "the names asked are found (%s)" % ", ".join(PackedStringArray(names.keys())))
+	_ok(names.has("voiced") and names.has("own_table"), "the names asked are found (%s)"
+		% ", ".join(PackedStringArray(names.keys())))
 	var wrong := PackedStringArray()
 	var seen := {}
 	for key: String in FormatPart.PARTS:
