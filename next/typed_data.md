@@ -149,6 +149,34 @@ JSON out). A record there is worth it only where something reads it each frame o
 channel's timeline entries (`Work._chan`: a frame reads them as `Posed`, the plan hashes them to see what changed), Dispatch's
 plan acts, Studio's hand acts, an episode's step files, the table's producer and prompts (words for agents).
 
+## Where a frame's time goes
+
+Measured with `scripts/profile.py` (a Studio episode playing live, `tests/world/episode_bake_probe.gd --live`; an open note
+idle in the real app, `tests/app/app_frame_probe.gd`): an open note at rest costs the app's thread about 1 ms of script a
+frame; a Studio episode playing about 3 ms (5.4 under the profiler), of which the work's tick is about 1.5 ms (each part asked
+whether it is settled, about 47 a frame at 7 us each; the shades; the liquids) and the sound about 0.3 ms. A record changes none
+of it: a field reads as fast as a key. What keeps it there:
+
+- the camera's list made safe once it changes, never each frame (`Cameras.InForce`);
+- a baked frame read once per show time, never under the bake's lock for every part (`WorkPhysics.frame_at`: the app's thread
+  waits on the bake's when the machine is busy), and once per part in its settled check (`_pose_in`, `_whole_in`);
+- the shades laid only where they move;
+- the sound's beds: a silent one left out of the step, its easing done at once (`Synth._asleep`); a sounding one made whole a
+  step from its own noise, its state in locals (`Synth._bed_block`, 3.5 times a sample at a time); a jump's lead filled over a
+  few ticks, never in one frame (`SynthPlayer.most`);
+- the views a frame reads by part in typed arrays.
+
+Left: the settled check is mostly calls now (`Work._settled`, each member's `work_settled`, the pose read): fewer only by
+settling a frame's parts in one pass, its pose reading written a second time - not worth its lines at 0.3 ms. The sound stays
+on the app's thread: at 0.3 ms a frame a worker's handover (what a step hears is asked of the live work, `WorkSounds.look`)
+costs more than it saves.
+
+Records, judged: a kept prop's handle becomes one (`prop_of` in seven props sources, read by the Props card, the viewer and the
+library: made rarely, and a misspelled key there is a blank name or a lost hash, silently), once `prop_viewer.gd` is free. An
+agent choice stays a dictionary: it is forwarded whole into each job's words (the edge), made safe once where it is made
+(`NoteAgents._choice`). A device's cues stay dictionaries: each is a recipe's item, read by name by the sound set's data
+(`Synth._val`'s `@name`).
+
 ## The rest, by kind
 
 `src/` declares about 10,300 `Dictionary` and 7,600 `Variant`. Most are not records waiting to be made:
@@ -199,7 +227,8 @@ plan acts, Studio's hand acts, an episode's step files, the table's producer and
 ## Open
 
 - Records as RefCounted classes, or a typed array per field where a frame reads many of them: classes where a record is made
-  once and read often; a class costs twice a dictionary to make ("The rest, by kind").
+  once and read often; a class costs twice a dictionary to make ("The rest, by kind") and reads no faster, so a record is for
+  its checks and its references, and speed is found by profiling ("Where a frame's time goes").
 - An agent tool's argument schema generated from the record, so validation and the tool's words cannot drift apart.
 - `Props.sanitize`'s output stays a dictionary beside the record (agents, tools and a set's placing edit it); whether a made-safe
   thing becomes a record of its own, its materials with it, waits on how often it is read.

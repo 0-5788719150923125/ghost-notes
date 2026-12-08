@@ -103,13 +103,13 @@ NOTHING HEAVY RUNS ON THE APP'S THREAD: a loop over every sample, word or file i
 
 Owned by [`ReadingStream`](../src/reading/reading_stream.gd), [`StageGovernor`](../src/render/stage_governor.gd), [`Workers`](../src/platform/workers.gd). Held by nothing yet: review keeps it.
 
-### 10. The show is audited before anyone watches, and every export as it records
+### 10. The show is audited before anyone watches, before the export, and every export as it records
 
 Things through each other, too fast, frozen or in unison are classes of wrong a person should never be the first to see.
 
-THE SHOW IS AUDITED BEFORE ANYONE WATCHES: `ShowAudit` (things through each other or the eye, too fast, whiplash, popping in view, a held thing frozen, two things in unison), sampled by `RigSamples` from a format's `audit_things` - every format whose things are props answers it (docs.py), and EVERY EXPORT IS AUDITED AS IT RECORDS (`RenderAudit`: its findings on the progress line). A move takes at least `ShowAudit.least_secs` of its way. Studio `tests/studio/studio_audit_probe.gd`, Dispatch `tests/dispatch/dispatch_audit_check.gd` (`--note`), Table `episode_bake_probe.gd --audit`.
+THE SHOW IS AUDITED BEFORE ANYONE WATCHES: `ShowAudit` (things through each other or the eye, too fast, whiplash, popping in view, a held thing frozen, two things in unison), sampled by `RigSamples` from a format's `audit_things` - every format whose things are props answers it (docs.py), BEFORE THE EXPORT AN EPISODE IS AUDITED ON ITS PIPELINE (`AuditSteps`: the export's own render run headless with nothing recorded, `--audit-run`, its clock counted from frames; a row for each finding, its ▶ seeking there), and EVERY EXPORT IS AUDITED AS IT RECORDS (`RenderAudit`: its findings on the progress line). A move takes at least `ShowAudit.least_secs` of its way. Studio `tests/studio/studio_audit_probe.gd`, Dispatch `tests/dispatch/dispatch_audit_check.gd` (`--note`), Table `episode_bake_probe.gd --audit`.
 
-Owned by [`ShowAudit`](../src/motion/show_audit.gd), [`RigSamples`](../src/motion/rig_samples.gd), [`RenderAudit`](../src/export/render_audit.gd). Held by docs.py's `check_framework`, [show_audit_unit.gd](../tests/motion/show_audit_unit.gd), [render_audit_check.gd](../tests/export/render_audit_check.gd).
+Owned by [`ShowAudit`](../src/motion/show_audit.gd), [`RigSamples`](../src/motion/rig_samples.gd), [`RenderAudit`](../src/export/render_audit.gd), [`AuditSteps`](../src/export/audit_steps.gd). Held by docs.py's `check_framework`, [show_audit_unit.gd](../tests/motion/show_audit_unit.gd), [render_audit_check.gd](../tests/export/render_audit_check.gd), [audit_steps_check.gd](../tests/export/audit_steps_check.gd).
 
 ### 11. src/ is a stack of folders: a script names its own folder and those below
 
@@ -137,11 +137,11 @@ Owned by [`Registry`](../src/core/registry.gd), [`AgentToolset`](../src/agent/ag
 
 ### 14. A class name or a preload compiles, with all it names, where it is named
 
-One stray class name and every launch and every test compiles the app: what a launch opens later is named by path, and each launch is held to its budget.
+One stray class name and every launch and every test compiles the app: what a launch opens later is named by path: docs/structure.md reports what each launch compiles.
 
-A CLASS NAME OR A PRELOAD COMPILES, WITH ALL IT NAMES, WHERE IT IS NAMED: the autoloads and the notes list name what they open by path (`main.gd`'s, Chrome's Dex, the roster's rows), or every launch and every test compiles the app. `docs.py --check` holds each launch to its budget (`BOOT`) and names what brought the most in.
+A CLASS NAME OR A PRELOAD COMPILES, WITH ALL IT NAMES, WHERE IT IS NAMED: the autoloads and the notes list name what they open by path (`main.gd`'s, Chrome's Dex, the roster's rows), or every launch and every test compiles the app. docs/structure.md reports what each launch compiles (`BOOT`); no line count fails a check.
 
-Held by docs.py's `check_boot`.
+Held by nothing yet: review keeps it.
 
 ### 15. A file is named by its res:// path, never a uid://
 

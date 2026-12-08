@@ -276,7 +276,7 @@ func _viewer() -> void:
 	var viewer := PropViewer.new()
 	add_child(viewer)
 	viewer.open(lib, seen_key, "jug")
-	_ok(not viewer._refine_btn.disabled and not viewer._ver.visible and not "_use" in viewer,
+	_ok(not viewer._refine_btn.disabled and not viewer._steps.visible and not "_use" in viewer,
 		"a seen prop offers Refine, no versions yet, and no button to use one")
 	viewer.open_refine()
 	var made := _turn(viewer._kept, "make it taller", TALLER)
@@ -287,7 +287,7 @@ func _viewer() -> void:
 		and int(made.get("index", -1)) == 1 and PropDesign.open_now("jug"),
 		"refined in a conversation docked into the view, it is held as a draft with its versions, never kept (%s)"
 			% str(ThingLibrary.names()))
-	_ok(viewer._ver.visible and viewer._ver.text == "2 / 2" and ThingLibrary.used_of(ThingLibrary.read("jug")) == 0,
+	_ok(viewer._steps.visible and viewer._ver.text == "2 / 2" and ThingLibrary.used_of(ThingLibrary.read("jug")) == 0,
 		"the version made is shown, 2 of 2, not yet used (%s)" % viewer._ver.text)
 	lib.refresh()
 	var seen_offer: Array = lib.offers().filter(func(o: Dictionary) -> bool: return String(o["key"]) == seen_key)

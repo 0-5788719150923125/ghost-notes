@@ -41,6 +41,8 @@ Ghost's own flags follow the Godot separator: `godot --path . -- <ghost flags>`.
 | `--update-smoke-hold` |  | Keep the exported app running briefly while the updater's replacement path is tested. | _internal_ |
 | `--fault-file` | `<path>` | With `--export`: where the render says why it stopped itself - its frames no longer being drawn (a window hidden or a screen locked, on a desktop), or it came up off its virtual display - for the exporter to show instead of saving stills (`src/export/render_watch.gd`). | _internal_ |
 | `--audit-file` | `<path>` | With `--export`: where the render keeps what the show audit finds in what it records, written as findings come and whole at its end, for the exporter's progress line and its last word (`src/export/render_audit.gd`). | _internal_ |
+| `--audit-run` |  | With `--export`: an audit run - the render headless with nothing recorded, its clock counted from frames as fast as they come and the player never started, its show audited into `--audit-file` (`src/export/audit_steps.gd`). | _internal_ |
+| `--bake-from` | `<path>` | With `--use-bake`: the file whose spectrum cache is read or kept, where the render plays a copy of it (an audit run). | _internal_ |
 | `--virtual-display` |  | With `--export`: the exporter put the render on a display of its own (xvfb-run); a render that came up anywhere but X11 stops itself. | _internal_ |
 | `--display-check` |  | With `--export`: say which display driver came up and what graphics card draws it, then exit. Run on the render's virtual display by Setup's xvfb-run row (`Exporter.display_check`). | _internal_ |
 | `--use-bake` |  | Drive `Spectrum` from the song's cached bake instead of the live analyzer. | _internal_ |

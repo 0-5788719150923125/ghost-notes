@@ -31,6 +31,7 @@ var _editor: NoteEditor
 var _new: Button
 var _existing: Button
 var _dialog: FileDialog
+var _opening := false
 
 
 func _ready() -> void:
@@ -127,10 +128,27 @@ func _ask_delete(path: String) -> void:
 		refresh())
 
 
+## The note opens on the app's thread and holds the window while its panel is built: the list darkens and takes every
+## click ([method _veil]), drawn first (two frames, since a headless run never posts a draw).
 func _open(path: String) -> void:
+	if _opening:
+		return
+	_opening = true
+	_veil()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	if open_note.is_valid():
 		open_note.call(path)
 	queue_free()
+
+
+## A dark veil over the whole list that stops the mouse.
+func _veil() -> void:
+	var veil := ColorRect.new()
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.color = Color(0.0, 0.0, 0.0, 0.6)
+	veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(veil)
 
 
 ## Existing note…: a markdown file from anywhere, kept in the list where it is ([method

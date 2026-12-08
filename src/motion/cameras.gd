@@ -480,6 +480,26 @@ static func entry_of(list: Array, sort: String) -> Dictionary:
 	return list[i] if i >= 0 else {}
 
 
+## The entry of one sort in force, as a frame asks it: [method entry_of] the list [method sanitize] makes of [param raw], filled,
+## for format [param fmt] - kept by who asks (one each, never shared across threads), made again only when the list, the format or
+## the sort is another. What it hands back is never changed by who asks.
+class InForce:
+	var _raw: Array = []
+	var _fmt := ""
+	var _sort := ""
+	var _entry := {}
+	var _made := false
+
+	func entry(raw: Array, fmt: String, sort: String) -> Dictionary:
+		if not _made or sort != _sort or fmt != _fmt or raw != _raw:
+			_entry = Cameras.entry_of(Cameras.sanitize(raw, true, fmt), sort)
+			_raw = raw.duplicate(true)
+			_fmt = fmt
+			_sort = sort
+			_made = true
+		return _entry
+
+
 ## A shot `{eye, at, fov}` (meters, degrees) as a camera transform.
 static func transform_of(shot: Dictionary) -> Transform3D:
 	return transform_at(shot["eye"], shot["at"])

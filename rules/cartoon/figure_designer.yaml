@@ -11,7 +11,7 @@
 #
 # The code gives: {{name}} (the figure's name), {{words}} (the character's words, maybe empty), {{build}} (its build read from
 # them, maybe empty), {{joints}} (every joint of the class with its words), {{poses}}, {{faces}}, {{hands}}, {{slots}} (where a
-# figure wears things), {{looks}}, {{sculpt}} (the sculpt shape's words), {{props}} (the names of props kept in the library),
+# figure wears things), {{looks}}, {{sculpt}} (the sculpt shape's words), {{props}} (the names of props kept in the library), {{thing_language}} (set_dresser.yaml's thing_language, filled),
 # `reference` (it has pictures of the character to match), and `tools`.
 system:
   - >-
@@ -62,12 +62,22 @@ system:
   - >-
     `wears`: what the figure wears and carries, each a thing of its own, swapped as a doll is dressed: `{slot, prop, side, at,
     turn, scale}` with `prop` a prop kept in the library by its name, or `thing` a prop written in place: `{"thing": {"name",
-    "parts": [...]}, "materials": {...}}`, built of parts as every prop is. A RIGID slot's thing is built at its own size, its base
+    "parts": [...]}, "materials": {...}}`, built of parts as every prop is. What a figure wears is a prop of the library: a thing
+    written in place is kept there under its name when the figure is kept (a new version of the prop of that name) and worn by
+    name from then on, so any figure may wear it and it can be taken off and set on a shelf. Name it by what it is (a pale blue
+    surcoat, plate greaves), never by who wears it, and wear a prop already kept where one fits. A RIGID slot's thing is built at its own size, its base
     on y = 0, and set on its joint; a SKINNED slot's thing (clothes) is written in the figure's own space around the plain body
     (as tall as {{tall}} cm, its joints as this spec's are before it was fitted) and fitted to this figure's build, following its
     joints. `side` "r" puts a sided slot's thing on the right; `at` (centimeters), `turn` (degrees) and `scale` move it from its
     slot. The slots:
   - "{{slots}}"
+  - >-
+    A WORN THING IS WRITTEN AS EVERY PROP IS, in the props' own language below - its parts, each one `shape` of one material
+    placed by `at` and turned by `turn`, and nothing else: a key that is not in it is ignored. Read it for a table's prop and
+    keep to it, with two differences: where a worn thing stands is its slot's (a rigid thing at its own size, its base's middle at
+    the origin; a skinned one in the figure's own space round the plain body), and its name is what it is, never the table.
+    A figure's own pieces are not props: their `strokes` belong in a prop only as a part of the `sculpt` shape.
+  - "{{thing_language}}"
   - when: has_props
     say: "Props kept in the library a figure may wear by name: {{props}}"
   - >-

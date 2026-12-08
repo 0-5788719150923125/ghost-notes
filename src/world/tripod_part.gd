@@ -30,6 +30,7 @@ var _free := false                   # the eye let go of for a free look ([metho
 var _free_yaw := 0.0
 var _free_pitch := 0.0
 var _free_reach := 1.0
+var _in_force := Cameras.InForce.new()  # its camera's entry, as a frame asks it
 
 
 func mount(_st: SubViewport) -> void:
@@ -63,7 +64,7 @@ func tick(t: float, base: Transform3D, pivot: Vector3, shots: Object, own_fov :=
 	if shots != null:
 		base = shots.call("shot_at", t, base)
 	var row := String(setting("camera"))
-	var held := Cameras.entry_of(Cameras.sanitize(feed.cameras if feed != null else [], true, row), row)
+	var held := _in_force.entry(feed.cameras if feed != null else [], row, row)
 	var fwd := -base.basis.z
 	base = Cameras.swayed(base, t, held, clampf(-base.origin.y / fwd.y, 0.1, 10.0) if fwd.y < -0.01 else Cameras.SWAY_REACH)
 	cam.transform = base if give == Vector3.ZERO else base * Transform3D(Basis.from_euler(give), Vector3.ZERO)

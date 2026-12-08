@@ -14,6 +14,8 @@ const WIN := 2048        # FFT window (≈21 Hz bins - enough low-end for bass/b
 ## Cross-process progress channel: the bake and the render write their 0..1 progress here, and the exporter
 ## (another process, sharing the project's user:// dir) reads it for the status notification.
 const STATUS_PATH := "user://export_status.txt"
+## A process whose progress is not the exporter's says none there (an audit run, [AuditSteps], beside an export).
+static var quiet := false
 
 # Shared by the editor's --script runner and an exported executable's main-scene CLI.
 const CLI_BANDS := 64
@@ -44,6 +46,8 @@ static func run_cli(args: PackedStringArray) -> int:
 
 
 static func write_progress(frac: float) -> void:
+	if quiet:
+		return
 	# kept whole, so a reader in another process never catches a half-written file
 	Files.write_text(STATUS_PATH, "%f" % clampf(frac, 0.0, 1.0))
 

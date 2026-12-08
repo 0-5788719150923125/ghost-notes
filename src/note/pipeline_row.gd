@@ -20,6 +20,8 @@ const STATES := {
 	"none": {"label": "Nothing to make", "glyph": "–", "blurb": "This note has nothing here to make: left out of the count."},
 	"on_demand": {"label": "On demand", "glyph": "○",
 		"blurb": "Made when it is wanted (an export makes it), nothing waiting on it now: left out of the count."},
+	"found": {"label": "Found", "glyph": "⚠",
+		"blurb": "Something a check found wrong in what was made (the show audit): its ▶ shows it. Left out of the count."},
 }
 
 ## Its name in its section: what a test and a press find it by, unchanged while it is the same thing.
@@ -101,4 +103,4 @@ static func glyph(of_state: String) -> String:
 
 ## Whether a row in [param of_state] counts towards the card's tally: it is something to make now.
 static func counted(of_state: String) -> bool:
-	return of_state != "none" and of_state != "on_demand"
+	return of_state != "none" and of_state != "on_demand" and of_state != "found"

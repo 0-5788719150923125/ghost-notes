@@ -8,10 +8,15 @@ extends "res://tests/check_case.gd"
 ##   goes) and whole after, and the line names the rule, the thing, when and how much (control: the steady show's line names
 ##   nothing);
 ## - findings ranked by how far past what each rule allows: the worst named first;
-## - a format that answers no audit leaves `{audited: false}` and no line (the control).
+## - a format that answers no audit leaves `{audited: false}` and no line (the control);
+## - an audit run, where nothing is drawn, is sampled after each frame's processing (its sampler, last of every node), writes how
+##   far it is as it goes (`to`, steady) and its `length`, and says `done` only once it is finished whole (control: the file read
+##   while it goes says not done);
+## - a fur's strands (a one-instance multimesh) are measured in their mesh's box where they stand, with no graphics card as with
+##   one (control: the renderer's own box, all a headless run had, is empty).
 ##
 ## The render samples on `RenderingServer.frame_pre_draw`, which a headless run never emits: the test hands in each frame as that
-## does.
+## does, except for the audit run's own sampler.
 ##
 ##   godot --headless --path . --script tests/export/render_audit_check.gd
 
@@ -83,6 +88,49 @@ func _run() -> void:
 	var said := RenderAudit.read(none_path)
 	_ok(not said.is_empty() and not bool(said.get("audited", true)) and RenderAudit.line(said).is_empty(),
 		"the control: a format that answers no audit leaves {audited: false} and no line")
+	# an audit run: sampled as frames are processed, its progress written as it goes
+	var run_path := DIR.path_join("run.json")
+	var run := RenderAudit.new(fmt, run_path, func() -> float: return _t)
+	run.steady = true
+	run.length = 12.0
+	run.watch(root)
+	var sampler: Node = null
+	for c: Node in root.get_children():
+		if c.get("audit") == run:
+			sampler = c
+	var last := sampler != null and sampler.process_priority > 1000000
+	for i in 90:
+		_t = float(i) / 30.0
+		fmt.box.position = Vector3(0.0, 0.0, -1.0)
+		await process_frame
+		if i == 70:
+			run._wrote_at = -1000000
+	var going := RenderAudit.read(run_path)
+	run.finish()
+	await process_frame
+	var ran := RenderAudit.read(run_path)
+	_ok(last and int(ran.get("frames", 0)) >= 80
+		and float(going.get("to", 0.0)) > 2.0 and not bool(going.get("done", true)),
+		"an audit run is sampled as its frames are processed (%d frames), its progress written as it goes (to %.1f s, not done)"
+			% [int(ran.get("frames", 0)), float(going.get("to", 0.0))])
+	_ok(bool(ran.get("done", false)) and is_equal_approx(float(ran.get("length", 0.0)), 12.0)
+		and (sampler == null or not is_instance_valid(sampler) or sampler.is_queued_for_deletion()),
+		"...and finished whole it says done, with the show's length, its sampler gone")
+	# a fur's strands, measured with no graphics card
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var strip := BoxMesh.new()
+	strip.size = Vector3(0.2, 0.1, 0.1)
+	mm.mesh = strip
+	mm.instance_count = 1
+	mm.set_instance_transform(0, Transform3D.IDENTITY)
+	var hair := MultiMeshInstance3D.new()
+	hair.multimesh = mm
+	vp.add_child(hair)
+	var box: AABB = RigSamples._drawn_box(hair)
+	_ok(box.size.is_equal_approx(Vector3(0.2, 0.1, 0.1)) and hair.get_aabb().size == Vector3.ZERO,
+		"a fur's strands are measured in their mesh's box (%s; control: the renderer's own, headless, %s)"
+			% [box, hair.get_aabb()])
 	Files.remove_tree(DIR)
 	print("render_audit_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)

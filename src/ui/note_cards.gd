@@ -19,9 +19,8 @@ class_name NoteCards
 
 ## The components whose settings are a card any workspace can show, in the order they stand: the rows of
 ## [constant Components.REGISTRY] that name a `script`. What produces the text stands above what shows it.
-const KEYS := ["table", "cartoon", "direction", "reference", "voice", "voice_training", "sound", "format", "camera",
-	"environment", "illustrations", "actor",
-	"look", "bookends", "agents", "youtube"]
+const KEYS := ["table", "cartoon", "direction", "agents", "reference", "voice", "voice_training", "sound", "format", "camera",
+	"environment", "illustrations", "actor", "look", "bookends", "youtube"]
 
 
 ## A card for each of [param attached] that is one of [constant KEYS] (and of [param ctx]'s
@@ -105,6 +104,20 @@ static func key_of(card: Object) -> String:
 	if own is String and not (own as String).is_empty():
 		return own
 	return String((card.get_script() as Script).get_script_constant_map().get("KEY", ""))
+
+
+## Compiles every component's card script, and the scripts [param more] names, on the engine's loader threads, so a
+## note opened later builds its panel without compiling them on the app's thread (seconds on a large note). Nothing waits
+## for it: a note opened before it is done waits only for what is still compiling. Called once the notes list is up.
+static func warm(more: Array[String] = []) -> void:
+	var paths := more.duplicate()
+	for row: Variant in Components.REGISTRY.values():
+		var path := String((row as Dictionary).get("script", ""))
+		if not path.is_empty() and not paths.has(path):
+			paths.append(path)
+	for path: String in paths:
+		if not ResourceLoader.has_cached(path):
+			ResourceLoader.load_threaded_request(path, "", true)
 
 
 ## The card of the component [param key]: the script its row names ([constant Components.REGISTRY],

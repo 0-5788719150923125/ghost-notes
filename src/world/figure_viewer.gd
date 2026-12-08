@@ -11,12 +11,16 @@ class_name FigureViewer
 ## fingers' dots; On the ground keeps its lowest foot or knee on the floor. Ctrl+Z steps back. A drag anywhere else turns the
 ## view, the wheel brings it closer, a right drag moves it, a double click sets it straight.
 ##
-## Beside it, top down: its name, its versions (‹ ›) and Keep figure; how it is drawn (Look: clean cel, woodcut, soft cel, plain
-## lit, [FigureLook], to set side by side); a pose to start from, each hand's shape and Keep pose; a face to wear, and every shape
-## its face has as a slider, so any expression is made by hand; and an action - its keys on a strip under the view, Play (looped),
-## Another take (the same action, another seed: never the same twice, [FigureTake]) and how much it varies, a key added where the
-## strip stands from the pose by hand (Key here), set again (Set key) or taken out, and Keep action. What it keeps is a pose or an
-## action for every figure of its class, never for this one.
+## What it wears is listed, each shown or hidden in the view while something else is worked on ([method show_wear]) and taken off
+## with ×; + picks where a thing is worn and opens the Dex on the library's props to choose it ([WearShelf], [method put_on]):
+## each change a version, and what a figure wears is always a prop of the library ([method FigureWear.kept_apart]). Under it,
+## centered: Keep figure, Refine… and Act…, and last its versions (‹ ›), as in every window that refines. Beside it, top down: its
+## name; how it is drawn (Look: clean cel, woodcut, soft cel, plain lit, [FigureLook], to set side by side); a pose to start from,
+## each hand's shape and Keep pose; a face to wear, and every shape its face has as a slider, so any expression is made by hand;
+## and an action
+## - its keys on a strip under the view, Play (looped), Another take (the same action, another seed: never the same twice,
+## [FigureTake]) and how much it varies, a key added where the strip stands from the pose by hand (Key here), set again (Set key)
+## or taken out, and Keep action. What it keeps is a pose or an action for every figure of its class, never for this one.
 ##
 ## Built on a worker ([method FigureBuild.build]); drawn only while shown. Test: tests/world/figure_viewer_check.gd.
 
@@ -74,6 +78,10 @@ var _action_name: LineEdit
 
 var _name := ""
 var _spec := {}
+var _wears_box: VBoxContainer = null
+var _wear_add: MenuButton = null
+var _wear_dex: DexWindow = null
+var _hidden := {}                # what it wears hidden in the view while it is worked on, by its key: never kept
 var _kept := false
 var _asked := 0
 var _fig := {}
@@ -115,8 +123,11 @@ func _init() -> void:
 	var bg := PanelContainer.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	var outer := Controls.column(6)
+	bg.add_child(outer)
 	var split := Controls.row(8)
-	bg.add_child(split)
+	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(split)
 	var left := Controls.column(4)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	split.add_child(left)
@@ -169,11 +180,29 @@ func _init() -> void:
 	var side := Controls.column(6)
 	side.custom_minimum_size = Vector2(SIDE_W, 0)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(SIDE_W + 12, 0)
+	scroll.custom_minimum_size = Vector2(SIDE_W + 26, 0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.add_child(side)
+	# (room on its right, so the scroll bar never lies over its buttons)
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_right", 14)
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.add_child(side)
+	scroll.add_child(pad)
 	split.add_child(scroll)
 	_build_side(side)
+	# its buttons in a centered row, and under it, last, its versions stepped through, as in every window that refines
+	var acts := Controls.row(8)
+	acts.alignment = BoxContainer.ALIGNMENT_CENTER
+	outer.add_child(acts)
+	acts.add_child(_keep_btn)
+	acts.add_child(_refine_btn)
+	acts.add_child(_act_btn)
+	var vrow := Controls.row(8)
+	vrow.alignment = BoxContainer.ALIGNMENT_CENTER
+	outer.add_child(vrow)
+	vrow.add_child(_prev)
+	vrow.add_child(_ver)
+	vrow.add_child(_next)
 
 
 # --- opening -----------------------------------------------------------------------------------------------------------------
@@ -215,6 +244,7 @@ func _begin(name: String, spec: Dictionary, kept: bool) -> int:
 	if name != _name:
 		_words = ""
 		_reference = []
+		_hidden = {}
 	_name = name
 	_spec = spec.duplicate(true)
 	_kept = kept
@@ -222,6 +252,7 @@ func _begin(name: String, spec: Dictionary, kept: bool) -> int:
 	title = "%s - 3D figure" % name
 	_named.text = name
 	_show_versions()
+	_list_wears()
 	_select(_look_pick, _look)
 	_waiting.text = "Building it…"
 	_waiting.visible = true
@@ -241,6 +272,10 @@ func hold(fig: Dictionary) -> void:
 	_rest = fig["rest"]
 	_pivot.add_child(fig["node"] as Node3D)
 	FigureLook.apply(_fig, _look)
+	for k: Variant in _hidden:
+		var mi: Variant = (_fig.get("wears", {}) as Dictionary).get(k)
+		if mi is Node3D:
+			(mi as Node3D).visible = false
 	var tall := FigureBody.tall_of(_rest) / 100.0
 	_center = Vector3(0, tall * 0.5, 0)
 	(fig["node"] as Node3D).position = -_center
@@ -372,6 +407,103 @@ func keep_figure() -> String:
 		_show_versions()
 	_say(why if not why.is_empty() else "Kept %s in your library." % _name)
 	return why
+
+
+# --- what it wears ------------------------------------------------------------------------------------------------------------
+
+# What it wears listed, each with Take off; the library's props offered to put on.
+func _list_wears() -> void:
+	for c: Node in _wears_box.get_children():
+		c.queue_free()
+	var wears: Array = _spec.get("wears", []) if _spec.get("wears") is Array else []
+	for w: Variant in wears:
+		if not (w is Dictionary):
+			continue
+		var row := Controls.row(4)
+		var slot: Dictionary = FigureWear.SLOTS.get(String((w as Dictionary).get("slot", "")), {})
+		var said := Controls.label("%s  ·  %s%s" % [_worn_name(w), String(slot.get("label", (w as Dictionary).get("slot", ""))),
+			" (right)" if String((w as Dictionary).get("side", "")) == "r" else ""], 12)
+		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		said.clip_text = true
+		row.add_child(said)
+		var key := FigureWear.key_of(w)
+		var shown := Controls.button("Shown", "Show or hide it in this view while you work on something else: it stays worn.",
+			func() -> void: pass)
+		shown.toggle_mode = true
+		shown.button_pressed = not _hidden.has(key)
+		shown.text = "Shown" if shown.button_pressed else "Hidden"
+		shown.toggled.connect(func(on: bool) -> void:
+			shown.text = "Shown" if on else "Hidden"
+			show_wear(key, on))
+		row.add_child(shown)
+		row.add_child(Controls.button("×", "Take it off: a version of the figure. The prop stays in your library.",
+			take_off.bind(key)))
+		_wears_box.add_child(row)
+	if _wears_box.get_child_count() == 0:
+		_wears_box.add_child(Controls.label("Nothing", 12))
+
+
+## The Dex opened on the library's props, the one picked worn at [param slot] ([param side] `l`, `r` or ""), [param said] where
+## it is worn in words.
+func choose_wear(slot: String, side: String, said: String) -> void:
+	if _wear_dex == null or not is_instance_valid(_wear_dex):
+		_wear_dex = DexWindow.new()
+		add_child(_wear_dex)
+	_wear_dex.open([WearShelf.new(said, func(prop: String) -> String:
+		var why := put_on(prop, slot, side)
+		if why.is_empty():
+			_wear_dex.hide()
+		return why)], func(err: String) -> void: _say(err))
+
+
+## What it wears at [param key] shown in the view, or hidden while something else is worked on ([param on]); it stays worn.
+func show_wear(key: String, on: bool) -> void:
+	if on:
+		_hidden.erase(key)
+	else:
+		_hidden[key] = true
+	var mi: Variant = (_fig.get("wears", {}) as Dictionary).get(key)
+	if mi is Node3D and is_instance_valid(mi):
+		(mi as Node3D).visible = on
+
+
+static func _worn_name(w: Dictionary) -> String:
+	var src := FigureWear.source_of(w)
+	if not src.is_empty():
+		return String((src["thing"] as Dictionary).get("name", "a thing"))
+	return String(w.get("prop", ""))
+
+
+## Library prop [param prop] put on at [param slot] ([param side] `l` or `r` on a sided one), in place of what is worn there, kept
+## as a version of the figure.
+func put_on(prop: String, slot: String, side := "") -> String:
+	var row := {"prop": prop, "slot": slot}
+	if not side.is_empty():
+		row["side"] = side
+	var key := FigureWear.key_of(row)
+	var wears: Array = (_spec.get("wears", []) as Array).filter(func(w: Variant) -> bool:
+		return w is Dictionary and FigureWear.key_of(w as Dictionary) != key) if _spec.get("wears") is Array else []
+	wears.append(row)
+	return _rewear(wears, "put on %s" % prop)
+
+
+## What it wears at [param key] ([method FigureWear.key_of]) taken off, kept as a version of the figure.
+func take_off(key: String) -> String:
+	var wears: Array = _spec.get("wears", []) if _spec.get("wears") is Array else []
+	var left := wears.filter(func(w: Variant) -> bool: return not (w is Dictionary and FigureWear.key_of(w as Dictionary) == key))
+	return _rewear(left, "took off the %s" % key)
+
+
+func _rewear(wears: Array, note: String) -> String:
+	var spec := _spec.duplicate(true)
+	spec["wears"] = wears
+	spec["look"] = _look
+	var why := FigureLibrary.keep(_name, spec, note)
+	if not why.is_empty():
+		_say(why)
+		return why
+	open_spec(_name, FigureLibrary.spec_of(_name), true)
+	return ""
 
 
 # --- acting ------------------------------------------------------------------------------------------------------------------
@@ -508,6 +640,9 @@ func _on_design() -> void:
 	var d := FigureDesign.of(_name)
 	if d.busy():
 		_say(d.doing)
+		# (the draft the designer is looking at, shown as it works)
+		if not d.shown.is_empty() and KeptVersions.hash_of(d.shown) != KeptVersions.hash_of(_spec):
+			open_spec(_name, d.shown, _kept)
 		return
 	if not d.error.is_empty():
 		_say(d.error)
@@ -538,30 +673,19 @@ func _on_acting() -> void:
 func _build_side(side: VBoxContainer) -> void:
 	_named = Controls.label("", 18)
 	side.add_child(_named)
-	var vrow := Controls.row(4)
-	side.add_child(vrow)
 	_prev = Controls.button("‹", "The version before.", func() -> void: _step(-1))
 	_next = Controls.button("›", "The version after.", func() -> void: _step(1))
 	_ver = Controls.label("", 12)
-	_ver.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vrow.add_child(_prev)
-	vrow.add_child(_ver)
-	vrow.add_child(_next)
 	_keep_btn = Controls.button("Keep figure",
 		"Keep the figure as it stands, in the look chosen, in your library: a version of it.",
 		func() -> void: keep_figure())
-	side.add_child(_keep_btn)
-	var drow := Controls.row(4)
-	side.add_child(drow)
 	_refine_btn = Controls.button("Refine…", "Work on the figure with its designer, who builds it, photographs it beside the "
 		+ "character's sheets and changes it as you ask: each change a version. A figure not kept yet is kept first.",
 		toggle_refine)
 	_refine_btn.toggle_mode = true
-	drow.add_child(_refine_btn)
 	_act_btn = Controls.button("Act…", "Work on the action with an animator, who plays takes of it on this figure and changes "
 		+ "it as you ask; keep it once it acts as it should.", toggle_act)
 	_act_btn.toggle_mode = true
-	drow.add_child(_act_btn)
 	side.add_child(_heading("Look"))
 	_look_pick = _picker(FigureLook.LOOKS, func(k: String) -> void:
 		_look = k
@@ -569,6 +693,31 @@ func _build_side(side: VBoxContainer) -> void:
 			FigureLook.apply(_fig, k))
 	_look_pick.tooltip_text = "How it is drawn: set looks side by side to choose one."
 	side.add_child(_look_pick)
+
+	var wh := Controls.row(6)
+	side.add_child(wh)
+	var wl := _heading("Wears")
+	wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wh.add_child(wl)
+	_wear_add = MenuButton.new()
+	_wear_add.text = "+"
+	_wear_add.flat = false
+	_wear_add.tooltip_text = "Put something on: pick where it is worn, then choose it on the Dex."
+	var menu := _wear_add.get_popup()
+	for k: Variant in FigureWear.SLOTS:
+		var row: Dictionary = FigureWear.SLOTS[k]
+		var label := String(row.get("label", k))
+		var sides := ["l", "r"] if bool(row.get("sided", false)) else [""]
+		for sd: String in sides:
+			menu.add_item(label if sd.is_empty() else "%s: %s" % ["Left" if sd == "l" else "Right", label.to_lower()])
+			menu.set_item_metadata(menu.item_count - 1, "%s:%s" % [k, sd])
+			menu.set_item_tooltip(menu.item_count - 1, String(row.get("blurb", "")))
+	menu.index_pressed.connect(func(i: int) -> void:
+		var at := String(menu.get_item_metadata(i)).split(":")
+		choose_wear(at[0], at[1], menu.get_item_text(i)))
+	wh.add_child(_wear_add)
+	_wears_box = Controls.column(4)
+	side.add_child(_wears_box)
 
 	side.add_child(_heading("Pose"))
 	_pose_pick = OptionButton.new()
@@ -683,6 +832,8 @@ func _picker(rows: Dictionary, on_pick: Callable) -> OptionButton:
 		o.add_item(String((row as Dictionary).get("label", k)) if row is Dictionary else String(k))
 		o.set_item_metadata(o.item_count - 1, String(k))
 	o.item_selected.connect(func(i: int) -> void: on_pick.call(String(o.get_item_metadata(i))))
+	o.fit_to_longest_item = false
+	o.clip_text = true
 	return o
 
 
@@ -723,17 +874,36 @@ func _make_sliders() -> void:
 		return
 	var names: Array = [FigureTake.LIDS, FigureTake.NARROW, "jawOpen"]
 	names.append_array(FigureFace.shapes_of(face).keys())
-	var said := {FigureTake.LIDS: "lids open", FigureTake.NARROW: "lids narrow"}
 	var rows := {}
 	for n: Variant in names:
-		rows[String(n)] = {"type": "fraction", "label": String(said.get(n, n)), "default": 1.0 if String(n) == FigureTake.LIDS
-			else 0.0, "blurb": "%s: how far the face makes it, none at the left, its fullest at the right." % said.get(n, n)}
+		rows[String(n)] = {"type": "fraction", "label": _short(String(n)), "default": 1.0 if String(n) == FigureTake.LIDS
+			else 0.0,
+			"blurb": "%s: how far the face makes it, none at the left, its fullest at the right." % n}
 	_sliders = SchemaForm.bound(rows, func(k: String) -> Variant: return _face.get(k),
 		func(k: String, v: Variant) -> void:
-			_face[k] = float(v)
+			_face[k] = float(v) if v != null else float(rows[k]["default"])
 			_apply())
 	_sliders.live = true
+	_sliders.columns = 3
 	_shapes.add_child(_sliders)
+
+
+# Face shape [param k] said short: `browDownLeft` "brow down L", the lids' own "lids open" and "lids narrow".
+static func _short(k: String) -> String:
+	if k == FigureTake.LIDS:
+		return "lids open"
+	if k == FigureTake.NARROW:
+		return "lids narrow"
+	var side := ""
+	var base := k
+	for end: String in ["Left", "Right"]:
+		if base.ends_with(end):
+			base = base.trim_suffix(end)
+			side = " " + end.left(1)
+	var out := ""
+	for ch in base:
+		out += (" " + ch.to_lower()) if ch != ch.to_lower() else ch
+	return out.strip_edges() + side
 
 
 # --- drawing it --------------------------------------------------------------------------------------------------------------
@@ -990,11 +1160,16 @@ func _on_key(e: InputEvent) -> void:
 	if not (e is InputEventKey) or not (e as InputEventKey).pressed:
 		return
 	var k := e as InputEventKey
+	# (a text box with the keyboard keeps its own keys: a space typed, Ctrl+Z undoing its words)
+	var f := gui_get_focus_owner()
+	var typing := f is LineEdit or f is TextEdit
 	if k.keycode == KEY_ESCAPE:
 		_close()
+	elif typing:
+		return
 	elif k.keycode == KEY_Z and k.ctrl_pressed:
 		undo()
-	elif k.keycode == KEY_SPACE and not (gui_get_focus_owner() is LineEdit):
+	elif k.keycode == KEY_SPACE:
 		play(not _playing)
 
 
@@ -1079,3 +1254,4 @@ func _close() -> void:
 	_asked += 1
 	_drop()
 	hide()
+

@@ -29,6 +29,8 @@ var folder := ""
 var reference: Array = []
 ## A render landed: `func(path: String)`, so whoever shows the figure can show its draft.
 var rendered: Callable
+## A draft about to be rendered: `func(spec: Dictionary)`, so whoever shows the figure shows it as the designer sees it.
+var drafted: Callable
 
 
 func instructions() -> String:
@@ -74,6 +76,8 @@ func _render(args: Dictionary) -> Dictionary:
 	var bad := _unknown(pose, face, look)
 	if not bad.is_empty():
 		return {"error": bad}
+	if drafted.is_valid():
+		drafted.call(spec)
 	var path: String = await FigureStudio.turnaround(spec, folder, folder.path_join("draft/turnaround.png"),
 		{"pose": pose, "face": face, "look": look})
 	if path.is_empty():

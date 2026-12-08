@@ -10,7 +10,8 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   `world/`'s devices as kinds; a cartoon as channels.
 - **Typed data** (typed_data.md) - the shapes passed around most as typed records, checked once where they enter: acts, the
   work's and the solver's entries, a rigid body, a prop's parts, the sim's bodies, the painter's skins and tools, the sticker
-  book's pages, a light's rig and a liquid and its streams are records; next by measure (what agents write, where it enters).
+  book's pages, a light's rig and a liquid and its streams are records; next: a kept prop's handle as a record (a record
+  reads no faster than a key: a frame's time is in its calls, `scripts/profile.py`).
 - **Formats as data** (formats_as_data.md) - done; left: the hot path's last 33 functions, Dispatch's camera spots and device
   builders as data, Studio's keep-out volumes and tracks on `Work`'s channels, one drawing of ink for the table and the desk.
 - **The docs** (docs.md) - the remaining pages as data, the line width check and formatter, guides, every header to its full
@@ -67,8 +68,9 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
 - **Computing faster** (compute.md) - measure a frame first.
 - **Faster tests** (tests.md) - the long sweeps cut to the least that holds, the impure mid-size tests as units, a lower floor
   for the test cache.
-- **Legible code** (legibility.md) - tests for a script, `docs.py --who` and CLAUDE.md as a map built; next: `dist/` out of
-  the editor's scan and Godot's language server tried, shapes typed at their producer, `world/` split, lifecycles as states.
+- **Legible code** (legibility.md) - tests for a script, `docs.py --who`, a headless profiler and CLAUDE.md as a map built;
+  next: `dist/` out of the editor's scan and Godot's language server tried, shapes typed at their producer, `world/` split,
+  lifecycles as states.
 
 ## Across parts
 

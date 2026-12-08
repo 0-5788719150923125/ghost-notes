@@ -108,8 +108,7 @@ func tick(delta: float, t: float) -> void:
 	var eye := _lk_eye[w] if w >= 0 else _home_eye
 	var fov := _lk_fov[w] if w >= 0 else _home_fov
 	if not _camera.is_empty():
-		aim += Cameras.sway_at(t,
-			Cameras.entry_of(Cameras.sanitize(format.feed.cameras if format.feed != null else [], true, format.key), _camera))
+		aim += Cameras.sway_at(t, _in_force.entry(format.feed.cameras if format.feed != null else [], format.key, _camera))
 	follow()
 	if _snap:
 		_follow.snap([aim, eye, fov])
@@ -344,6 +343,7 @@ static func mark_look(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Strin
 
 # --- where it looks ([method stood]) --------------------------------------------------------------------------------------------
 
+var _in_force := Cameras.InForce.new()  # its camera's entry, as a frame asks it
 var _spots := {}                      # what the eye can turn to, by key ({aim, eye, fov}), as the set made them
 var _phone_spot := Callable()         # ...and a spot close on a phone by its label: (label, fov, lid) -> spot
 

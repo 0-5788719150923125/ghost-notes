@@ -475,14 +475,12 @@ func _entry(e: Dictionary, beat: int) -> EntryCard:
 	return card
 
 
-# How character [param e] is built and what it carries ([CarriedKit], [method FigureFit.written]), as read from its words, with
-# Read again and Stand-in.
-func _carries_row(e: Dictionary, pics: Array) -> Control:
+# How character [param e] is built and what it carries ([CarriedKit], [method FigureFit.written]), as read from its words.
+func _carries_row(e: Dictionary) -> Control:
 	var col := Controls.column(4)
 	var words := String(e.get("text", ""))
 	var kit: Variant = CarriedKit.kept_for(words)
 	var build: Variant = CarriedKit.build_for(words)
-	var key := String((pics[0] as Dictionary)["key"]) if not pics.is_empty() else ""
 	var built := Controls.words("Build: " + (FigureFit.said(build) if build is Dictionary and not (build as Dictionary).is_empty()
 		else "not read from its words yet - read when its turnaround is painted"), 12)
 	built.tooltip_text = ("How its words build it - how many heads tall, how long its legs, how broad: the stand-in its turnaround "
@@ -493,7 +491,14 @@ func _carries_row(e: Dictionary, pics: Array) -> Control:
 	said.tooltip_text = ("What its words give it to carry or wear on its body, drawn on the stand-in in every guide it is painted "
 		+ "over, each on its own side.")
 	col.add_child(said)
-	var row := _flow(6)
+	return col
+
+
+# Read again, Stand-in and 3D figure… for character [param e], whose pictures are [param pics]: kept in its picture window's row
+# of buttons.
+func _carries_buttons(e: Dictionary, pics: Array) -> Array:
+	var words := String(e.get("text", ""))
+	var key := String((pics[0] as Dictionary)["key"]) if not pics.is_empty() else ""
 	var again := Controls.button("Read again", "Have a writer read how it is built and what it carries from its words again.",
 		func() -> void:
 		var why := TurnaroundPainter.read_again(key, String(e.get("title", "")), words)
@@ -502,14 +507,12 @@ func _carries_row(e: Dictionary, pics: Array) -> Control:
 		_draw())
 	again.disabled = key.is_empty() or words.strip_edges().is_empty() or TurnaroundPainter.working(key) \
 		or Illustrations.read_only()
-	row.add_child(again)
-	row.add_child(Controls.button("Stand-in", "See the stand-in its turnaround and poses are painted over, built as it is and "
-		+ "carrying what it carries, whole in 3D.", _show_stand_in.bind(e)))
-	row.add_child(Controls.button("3D figure…", "Open its 3D figure: begun from the plain body fitted to its build, posed by its "
-		+ "joints, given faces, acted, and refined with a designer who sets it beside these pictures. Kept in the library with its "
-		+ "versions.", _show_figure.bind(e, pics)))
-	col.add_child(row)
-	return col
+	return [again,
+		Controls.button("Stand-in", "See the stand-in its turnaround and poses are painted over, built as it is and "
+			+ "carrying what it carries, whole in 3D.", _show_stand_in.bind(e)),
+		Controls.button("3D figure…", "Open its 3D figure: begun from the plain body fitted to its build, posed by its "
+			+ "joints, given faces, acted, and refined with a designer who sets it beside these pictures. Kept in the library with "
+			+ "its versions.", _show_figure.bind(e, pics))]
 
 
 # Character [param e]'s stand-in whole in 3D: carrying what its words carry, fitted to the build its key poses' guides were drawn
@@ -677,19 +680,19 @@ func _open_editor(id: String, view := "") -> void:
 			or _preview.kept() == null:
 		_editing_id = id
 		var extras: Array = []
+		var buttons: Array = []
 		if String(e["kind"]) == "character":
-			extras.append(_carries_row(e, pics))
+			extras.append(_carries_row(e))
+			buttons = _carries_buttons(e, pics)
 		if String(e["kind"]) == "beat":
-			var move := _flow(6)
 			for step: int in [-1, 1]:
-				move.add_child(Controls.button("Earlier" if step < 0 else "Later", "Move this beat %s in the story."
+				buttons.append(Controls.button("Earlier" if step < 0 else "Later", "Move this beat %s in the story."
 					% ("one earlier" if step < 0 else "one later"), _move.bind(id, step)))
-			extras.append(move)
 		var editor := ReferenceEditor.new(e, pics, extras)
 		editor.edited.connect(func(field: String, value: String) -> void: _edit(id, field, value))
 		editor.view_picked.connect(func(v: String) -> void: _open_editor(id, v))
 		_ensure_preview()
-		_preview.keep(editor)
+		_preview.keep(editor, buttons)
 	_show_whole(p)
 
 
@@ -714,7 +717,7 @@ func _show_whole(p: Dictionary) -> void:
 		[_paint_button(p), _refiner.button(_picture(p), at >= 0), _delete_button(p)])
 	var editor := _preview.kept() as ReferenceEditor
 	if editor != null:
-		editor.visible = _editing_id == String(p.get("id", ""))
+		_preview.show_kept(_editing_id == String(p.get("id", "")))
 		editor.shown(String(p.get("view", "")))
 	_preview.set_meta("key", key)
 	_shown_sign = _picture_sign(key)

@@ -320,6 +320,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 - [`direction_card.gd`](../src/ui/direction_card.gd) **DirectionCard** - the Direction's card (`Direction`)
 - [`entry.gd`](../src/ui/entry.gd) **Entry** - one entry of a card's list as data, drawn by `EntryCard.of`
 - [`entry_card.gd`](../src/ui/entry_card.gd) **EntryCard** - one entry in a card's list (a prop on the Props card, an element on the Environment card, a picture on the Pictures card), one look for every such list
+- [`field_focus.gd`](../src/ui/field_focus.gd) **FieldFocus** - a text box let go by a click anywhere else
 - [`find_bar.gd`](../src/ui/find_bar.gd) **FindBar** - find and replace in a `TextEdit`, as a code editor has it
 - [`graphics_panel.gd`](../src/ui/graphics_panel.gd) **GraphicsPanel** - how finely the picture is drawn, live and in an export, above the bottom-right row (Chrome's framed-picture button, beside the Environment's)
 - [`growing_text.gd`](../src/ui/growing_text.gd) **GrowingText** - a box written in that is as tall as what is written in it, its lines counted as they wrap at its width
@@ -476,6 +477,7 @@ A note that makes its own sound: the theory and the banks a song is composed fro
 
 Rendering a session to video (bake + Movie Maker, background processes) and uploading it to YouTube. Under the workspaces: a reading and a show of cards export a take and fill in an upload, and the exporter names neither.
 
+- [`audit_steps.gd`](../src/export/audit_steps.gd) **AuditSteps** - the show audit before the export
 - [`export_space.gd`](../src/export/export_space.gd) **ExportSpace** - how much disk an export needs, and whether the disk it is saved to has that much
 - [`exporter.gd`](../src/export/exporter.gd) **Exporter** - renders the visualization to a video in the background, as separate processes polled by PID
 - [`oauth.gd`](../src/export/oauth.gd) **oauth** - what every upload site's sign-in and requests share
@@ -797,6 +799,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`turnaround_painter.gd`](../src/world/turnaround_painter.gd) **TurnaroundPainter** - a character's turnaround painted over its stand-in (`StandInGuide`), so each of its five drawings is turned as the stand-in is, built to the character's proportions, and what it carries ...
 - [`typeset_pages.gd`](../src/world/typeset_pages.gd) **TypesetPages** - a book's pages typeset and the voice followed across them
 - [`vessel.gd`](../src/world/vessel.gd) **Vessel** - the inside of a hollow part, what a liquid fills
+- [`wear_shelf.gd`](../src/world/wear_shelf.gd) **WearShelf** - the Dex opened from a 3D figure's Wears (`FigureViewer`)
 - [`web_page.gd`](../src/world/web_page.gd) **WebPage** - one web page of a `WebScript`, set into a column of a given width
 - [`winds.gd`](../src/world/winds.gd) **Winds** - the air moving over a scene
 - [`words_part.gd`](../src/world/words_part.gd) **WordsPart** - acts placed on the voice's words

@@ -54,6 +54,9 @@ var rows := {}
 ## A slider or a color writes as the hand moves it, not once it lets go (a preview drawn at every step); the form is drawn again
 ## only after the hand lets go, so a row never goes from under it.
 var live := false
+## Rows set side by side, this many to a line, each its short label over its control and a number's slider alone (its value said
+## on hover; a right-click unsets it): a long list of small dials, such as a face's shapes, kept in little room. 1: a row a line.
+var columns := 1
 
 var _building := false
 var _held := false               # a hand on a live row: [method refresh] waits for it
@@ -63,6 +66,7 @@ var _context := {}
 var _shown: Variant = null       # [rows, values] as last drawn: drawn again only where one changed
 var _hidden := {}                # the keys whose rows are hidden ([method show_row])
 var _row_of := {}                # key -> its row
+var _grid: GridContainer = null  # the rows' grid where [member columns] is over 1
 
 
 ## A form that reads and writes for its owner: each of [param p_rows] (key -> row) shows what [param read] (`(key) -> Variant`)
@@ -152,6 +156,13 @@ func show_fields(schema: Dictionary, values: Dictionary, context := {}) -> void:
 		c.queue_free()
 	_boxes = []
 	_row_of = {}
+	_grid = null
+	if columns > 1:
+		_grid = GridContainer.new()
+		_grid.columns = columns
+		_grid.add_theme_constant_override("h_separation", 8)
+		_grid.add_theme_constant_override("v_separation", 2)
+		add_child(_grid)
 	for key: Variant in schema:
 		_add_row(String(key), schema[key] as Dictionary, values, context)
 	if bool(context.get("extra", false)):
@@ -293,6 +304,9 @@ static func _trim(f: float) -> String:
 
 func _add_row(key: String, raw: Dictionary, values: Dictionary, context: Dictionary) -> void:
 	var field := Types.resolve(normalize(raw))
+	if _grid != null:
+		_add_cell(key, field, values, context)
+		return
 	var row := Controls.row(6)
 	row.visible = not _hidden.has(key)
 	_row_of[key] = row
@@ -314,6 +328,29 @@ func _add_row(key: String, raw: Dictionary, values: Dictionary, context: Diction
 	reset.disabled = not has or read_only
 	reset.modulate.a = 1.0 if has and not read_only else 0.0
 	row.add_child(reset)
+
+
+# Row [param key] as a cell of the grid ([member columns]): its label small over its control.
+func _add_cell(key: String, field: Dictionary, values: Dictionary, context: Dictionary) -> void:
+	var cell := VBoxContainer.new()
+	cell.add_theme_constant_override("separation", 0)
+	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cell.visible = not _hidden.has(key)
+	_row_of[key] = cell
+	_grid.add_child(cell)
+	var label := Controls.label(String(field.get("label", key)), 11)
+	label.tooltip_text = String(field.get("blurb", ""))
+	label.mouse_filter = Control.MOUSE_FILTER_STOP
+	label.clip_text = true
+	cell.add_child(label)
+	var has := values.has(key)
+	var control := _control(key, field, values[key] if has else field.get("default"), has, context)
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cell.add_child(control)
+	cell.gui_input.connect(func(e: InputEvent) -> void:
+		var b := e as InputEventMouseButton
+		if b != null and b.pressed and b.button_index == MOUSE_BUTTON_RIGHT and not read_only:
+			edited.emit(key, null))
 
 
 func _control(key: String, field: Dictionary, value: Variant, has: bool, context: Dictionary) -> Control:
@@ -455,6 +492,20 @@ func _slider(key: String, field: Dictionary, value: Variant, has: bool) -> Contr
 		slide.max_value = maxf(slide.max_value, v)
 		slide.set_value_no_signal(v)
 		_emit.call_deferred(key, out.call(v)))
+	if _grid != null:
+		# (a cell's number is its slider alone: the value on hover, a right-click unsets it)
+		var said := func(v: float) -> void:
+			slide.tooltip_text = "%s: %s (right-click: back to the default)" % [String(field.get("label", key)), num_text(v)]
+		said.call(now)
+		slide.value_changed.connect(said)
+		slide.gui_input.connect(func(e: InputEvent) -> void:
+			var b := e as InputEventMouseButton
+			if b != null and b.pressed and b.button_index == MOUSE_BUTTON_RIGHT and not read_only:
+				edited.emit(key, null))
+		slide.custom_minimum_size = Vector2(40, 14)
+		spin.free()
+		_boxes.pop_back()
+		return slide
 	row.add_child(slide)
 	row.add_child(spin)
 	return row

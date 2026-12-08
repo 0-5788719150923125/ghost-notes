@@ -40,6 +40,7 @@ var _seconds: SchemaForm
 var _status: Label
 var _dialog: FileDialog = null
 var _section := Section.new()
+var _shown := ""                 # what the cast's and sets' rows last said ([method _list])
 
 
 ## The card for a note's panel. From [param ctx]: `workspace` (told of a change), `path` (the note's file) and `folder` (its own).
@@ -176,7 +177,8 @@ func _process(_delta: float) -> void:
 			_walking = false
 			if not why.is_empty():
 				_section.tell(why)
-	if was != _producer.busy() or Engine.get_process_frames() % 30 == 0:
+	# the rows change only as a job runs or ends (an edit lists them itself): nothing is read while it is idle
+	if was != _producer.busy() or (_producer.busy() and Engine.get_process_frames() % 30 == 0):
 		_status.text = _section.line()
 		_list()
 
@@ -192,12 +194,28 @@ func generate() -> void:
 
 # --- the lists -------------------------------------------------------------------------------------------------------------
 
+## The cast's and the sets' rows, built again only when what they say has changed since they were last built.
 func _list() -> void:
+	var p := producer()
+	var rows: Array[String] = []
+	for c: Variant in p.cast():
+		var name := String(c["name"])
+		var doing := p.activity("rig:" + name) if p.busy("rig:" + name) else ""
+		rows.append("%s|%s|%s|%s|%s" % [name, (c as Dictionary).get("picture", ""), CartoonProducer.rigged(name), doing,
+			p.error_of("rig:" + name)])
+	for s: Variant in p.sets():
+		var name := String(s["name"])
+		rows.append("%s|%s|%s|%s|%s"
+			% [name, (s as Dictionary).get("place", ""), p.busy("set:" + name), p.error_of("set:" + name),
+			CartoonProducer.painted(name)])
+	var shown := "\n".join(rows)
+	if shown == _shown:
+		return
+	_shown = shown
 	for c in _cast_box.get_children():
 		c.queue_free()
 	for c in _sets_box.get_children():
 		c.queue_free()
-	var p := producer()
 	for c: Variant in p.cast():
 		var name := String(c["name"])
 		var line := "Rigged" if CartoonProducer.rigged(name) else "Not rigged yet"

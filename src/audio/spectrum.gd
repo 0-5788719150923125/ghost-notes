@@ -58,6 +58,11 @@ var virtual_clock: float = -1.0
 ## the definition of the clock. A/V cannot drift under it: Movie Maker writes audio at the same fixed
 ## rate as frames. Live playback keeps asking the player, which is the authority on where the sound is.
 var render_clock := false
+## An audit run's clock (`--audit-run` beside `--export`, [AuditSteps]): a render with nothing recording it, run headless as fast
+## as its frames come. Show time is counted from frames as in any render, and the player is never started - nothing paces it, and
+## where it plays is not the show's - so the take ends when the count reaches its length.
+var free_clock := false
+var _free_on := false            # ...the take running on it (what the player's `playing` is in a render)
 var _render_t := 0.0
 var _sig: HarmonicSignature = null       # rolling perceptual harmonic descriptor + content seed
 var _sig_fast: HarmonicSignature = null  # short-memory twin for the Echo re-localizer: recognizing
@@ -244,8 +249,11 @@ func begin(path := "") -> void:
 	if _has_audio:
 		#A render counts its own time (see `render_clock`); read here from the same flag the app uses.
 		render_clock = OS.get_cmdline_user_args().has("--export")
+		free_clock = render_clock and OS.get_cmdline_user_args().has("--audit-run")
+		_free_on = false
 		if render_clock:
-			print("ghost: render clock - show time counted from frames, not the audio player")
+			print("ghost: render clock - show time counted from frames, not the audio player%s"
+				% (" (an audit run: the player never started)" if free_clock else ""))
 		var bake_file := _arg_value("--bake-file")
 		if not bake_file.is_empty():
 			#Pre-built cache (the export render's normal path): load and start, no in-process baking.
@@ -269,7 +277,7 @@ func begin(path := "") -> void:
 		_held = lead_in > 0.001 and not bookend_baked
 		_await_drawn()
 		if not _held:
-			_player.play()
+			_play()
 			_player.stream_paused = not _waits.is_empty()
 
 
@@ -325,9 +333,12 @@ func _bake() -> void:
 		push_warning("ghost: bake failed; the render will fall back to the live analyzer")
 
 
-# The cache the exporter wrote for the loaded song ([method Bake.cache_path]).
+# The cache the exporter wrote for the loaded song ([method Bake.cache_path]) - or, with `--bake-from <file>`, for that file: an
+# audit run plays a copy of the episode's take, and its bake is the take's, kept for the next run.
 func _bake_cache_path() -> String:
-	return Bake.cache_path(_loaded_path)
+	var args := OS.get_cmdline_user_args()
+	var at := args.find("--bake-from")
+	return Bake.cache_path(args[at + 1] if at >= 0 and at + 1 < args.size() else _loaded_path)
 
 
 ## A COMPOSED SONG'S OWN GRID: `{beats: PackedFloat32Array, bar: int (beats a bar), beat: float (seconds), sections:
@@ -482,10 +493,25 @@ func seek_file(t: float) -> void:
 func render_from(t: float) -> void:
 	_held = false
 	_render_t = maxf(0.0, t - _clock_offset())
-	if _player.playing:
+	if free_clock:
+		_free_on = true
+	elif _player.playing:
 		_player.seek(_render_t)
 	else:
 		_player.play(_render_t)
+
+
+## The take started where a render starts it: on an audit run's own count ([member free_clock]), else the player.
+func _play() -> void:
+	if free_clock:
+		_free_on = true
+	else:
+		_player.play()
+
+
+## Whether the take is running: an audit run's count while it is short of the take's end, else the player playing.
+func _playing() -> bool:
+	return _free_on if free_clock else _player.playing
 
 
 ## Restart the loaded song from the top without touching session state (no reseed, no reload; the
@@ -637,7 +663,7 @@ func transport_playing() -> bool:
 		return false
 	#Not `_player.playing` alone: setting stream_paused turns that false at once, the held bookends play
 	#with the player stopped, and a wait is playing, held ([method set_waiting])
-	return _has_audio and not paused and (_player.playing or _held or _tailing or not _waits.is_empty())
+	return _has_audio and not paused and (_playing() or _held or _tailing or not _waits.is_empty())
 
 
 ## Can Play do anything now? A reading with no voice loaded cannot start.
@@ -701,6 +727,7 @@ func stop() -> void:
 	paused = false
 	_waits = {}
 	known = {}
+	_free_on = false
 	if _player != null:
 		_player.stream_paused = false
 		_player.stop()
@@ -949,7 +976,7 @@ func _process(delta: float) -> void:
 		if not paused and _waits.is_empty():
 			_hold += delta
 		if _hold >= lead_in:
-			_player.play()
+			_play()
 			_held = false
 	elif _tailing:
 		if not paused and _waits.is_empty():
@@ -969,11 +996,15 @@ func _process(delta: float) -> void:
 			else:
 				_fill_bands(f)
 			_hear(f, pos)
-	elif _has_audio and _player.playing:
+	elif _has_audio and _playing():
 		#The render clock: accumulated fixed-fps time, not the player's position (see `render_clock`).
 		if render_clock:
 			_render_t += delta
 			f.time = _clock_offset() + _render_t
+			# (an audit run's take ends where its count reaches its length, as a player's would: the tail, then the end)
+			if free_clock and _render_t >= _content_length():
+				_free_on = false
+				_on_player_finished.call_deferred()
 		else:
 			_played_at = paced(_player.get_playback_position(),
 				AudioServer.get_time_since_last_mix() if Engine.get_write_movie_path().is_empty() else 0.0, _played_at,

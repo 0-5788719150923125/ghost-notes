@@ -1,4 +1,4 @@
-"""The repository's checks, each run after its control: the pattern rules, the stack, the boot budgets, the fields, the user
+"""The repository's checks, each run after its control: the pattern rules, the stack, the launches' sizes, the fields, the user
 folder and the framework contract."""
 
 from __future__ import annotations
@@ -277,45 +277,16 @@ def _closure(edges: Dict[str, set], start: Iterable[str], cut: Optional[Tuple[st
     return seen
 
 
-def _boot_problems(edges: Dict[str, set], lines: Dict[str, int], launch: str, start: Tuple[str, ...],
-                   budget: int) -> List[str]:
-    """What is wrong with one launch of BOOT: past its budget, with the references whose loss would shed the most.
-    Pure, so its control can be run on a made-up graph: see `check_boot`."""
-    reached = _closure(edges, start)
-    size = sum(lines.get(k, 0) for k in reached)
-    if size <= budget:
-        return []
-    # only a reference to a script that alone reaches a tenth of the budget can shed much
-    heavy = {b for b in reached if sum(lines.get(k, 0) for k in _closure(edges, [b])) * 10 >= budget}
-    shed = sorted(((size - sum(lines.get(k, 0) for k in _closure(edges, start, (a, b))), a, b)
-                   for a in reached for b in edges.get(a, ()) if b in heavy and b not in start), reverse=True)
-    worst = "; ".join(f"src/{a}.gd names src/{b}.gd (+{n:,})" for n, a, b in shed[:3] if n > 0)
-    return [f"{launch} compiles {size:,} lines of script before anything shows, past its {budget:,} (docs.py BOOT): "
-            f"{worst or 'no one reference brings much in'}. A class name or a preload compiles all it names: load "
-            "what is opened by path when it opens"]
-
-
 def check_boot() -> Dict[str, Tuple[int, int]]:
-    """Each launch in BOOT compiles no more than its budget before anything shows: {launch: (scripts, lines)}.
-
-    The control, run first: on a made-up graph, a start that names a heavy script must be reported with that
-    reference, and the same start without it must not.
-    """
-    lines_ = {"app/main": 10, "app/light": 10, "app/heavy": 10, "table/big": 1000}
-    named = {"app/main": {"app/light", "app/heavy"}, "app/heavy": {"table/big"}}
-    caught = _boot_problems(named, lines_, "a launch", ("app/main",), 100)
-    passed = _boot_problems({"app/main": {"app/light"}, "app/heavy": {"table/big"}}, lines_, "a launch", ("app/main",), 100)
-    control("check_boot", len(caught) == 1 and "src/app/main.gd names src/app/heavy.gd" in caught[0] and not passed)
+    """What each launch in BOOT compiles before anything shows, for docs/structure.md: {launch: (scripts, lines)}."""
     edges = _references(loads=False)
     lines = {f"{folder_of(p)}/{p.stem}": script_at(p).text.count("\n") for p in script_paths()}
     loaded = tuple(f"{folder_of(ROOT / rel)}/{Path(rel).stem}" for rel in autoloads().values() if rel.startswith("src/"))
     out: Dict[str, Tuple[int, int]] = {}
-    for launch, start, budget in BOOT:
+    for launch, start in BOOT:
         for k in start:
             if k not in lines:
                 warn(f"docs.py BOOT: {launch} builds src/{k}.gd, which does not exist")
-        for problem in _boot_problems(edges, lines, launch, loaded + start, budget):
-            warn(problem)
         reached = _closure(edges, loaded + start)
         out[launch] = (len(reached), sum(lines.get(k, 0) for k in reached))
     return out

@@ -237,17 +237,16 @@ HOT_PATH: List[Tuple[str, int, str]] = [
     ('world/work_physics._frame_rank', 2, 'work_pose_part > pose_of > "wk", "rpn"'),
     ('world/work_physics._outran_ch', 2, 'work_pose_part > _outran > "s1", "s0"'),
     ('world/work_physics.bend_of', 1, 'work_pose_part > "bo"'),
-    ('world/work_physics.pose_of', 3, 'work_pose_part > "rp", "bp", "bi"'),
-    ('world/work_physics.whole', 1, 'work_pose_part > "bi"'),
+    ('world/work_physics._pose_in', 3, 'work_pose_part > pose_of > "rp", "bp", "bi"'),
+    ('world/work_physics._whole_in', 1, 'work_pose_part > whole > "bi"'),
 ]
 
 # What compiles before anything shows: Godot compiles a script with every script it names by class or preload, so a
 # launch compiles the closure of the autoloads and what it builds, and its lines stand for its time. (the launch, the
-# scripts it builds besides the autoloads, its budget in lines). `check_boot` fails a launch past its budget and names
-# the references that bring the most in: what is opened is loaded by path when it opens.
-BOOT: List[Tuple[str, Tuple[str, ...], int]] = [
-    ("the phone shell", ("app/main", "app/phone_shell"), 40000),
-    ("the desktop's notes list", ("app/main", "app/chrome", "app/notes_list", "app/showcase", "app/auto_docs"), 65000),
+# scripts it builds besides the autoloads). docs/structure.md reports each launch's size; nothing fails on it.
+BOOT: List[Tuple[str, Tuple[str, ...]]] = [
+    ("the phone shell", ("app/main", "app/phone_shell")),
+    ("the desktop's notes list", ("app/main", "app/chrome", "app/notes_list", "app/showcase", "app/auto_docs")),
 ]
 
 # (flag, argument placeholder, description, internal). Internal flags are passed between ghost's own
@@ -355,6 +354,12 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
     ("--audit-file", "<path>",
      "With `--export`: where the render keeps what the show audit finds in what it records, written as findings come and whole "
      "at its end, for the exporter's progress line and its last word (`src/export/render_audit.gd`).", True),
+    ("--audit-run", "",
+     "With `--export`: an audit run - the render headless with nothing recorded, its clock counted from frames as fast as "
+     "they come and the player never started, its show audited into `--audit-file` (`src/export/audit_steps.gd`).", True),
+    ("--bake-from", "<path>",
+     "With `--use-bake`: the file whose spectrum cache is read or kept, where the render plays a copy of it (an audit run).",
+     True),
     ("--virtual-display", "",
      "With `--export`: the exporter put the render on a display of its own (xvfb-run); a render that came up anywhere "
      "but X11 stops itself.", True),

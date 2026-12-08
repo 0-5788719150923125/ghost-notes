@@ -9,8 +9,8 @@ extends "res://tests/unit_case.gd"
 ##   plastic, a hit, a crunch and bubbles; its scrape and a boil's hiss under bubbles; thirty things set down at once, past its
 ##   caps - and the desk's one-shots and bell, its storms and a stretch unpowered, the jet, fifty one-shots at once past
 ##   its caps, and a show begun at 2.5 s (its noise seeded there) - hash (SHA-256 of the float32 frames) to [constant
-##   GOLDEN], taken from the renderers before the kit. The controls: the crowded inputs rung with the other renderer's caps,
-##   and the scrape with another seed, hash otherwise.
+##   GOLDEN], taken from the renderers before the kit (the scrape's since each bed draws its own noise, a step at a time).
+##   The controls: the crowded inputs rung with the other renderer's caps, and the scrape with another seed, hash otherwise.
 ## - The kit holds its caps: past them a sine or a burst is not begun (the control: under larger caps it is).
 ## - A seed is a sound: two kits of one seed make the same noise and the same burst, sample for sample (the control: another
 ##   seed, another sound); [method SynthVoices.reset] silences it and leaves the noise where it is.
@@ -21,7 +21,7 @@ extends "res://tests/unit_case.gd"
 ## is told against.
 const GOLDEN := {
 	"work_struck": ["ce8054dd223baa1b", 0.005623262, 0.052909635],
-	"work_scrape": ["b2388a0855b79d21", 0.005764573, 0.037033509],
+	"work_scrape": ["ca8bb78e0ccf4719", 0.005594239, 0.034051046],
 	"work_crowded": ["8dfd34e7eacb07f9", 0.013859384, 0.119999997],
 	"desk_shots": ["576b30eb1483f216", 0.009265781, 0.061769269],
 	"desk_storms": ["86b076270c426617", 0.004718727, 0.053189296],

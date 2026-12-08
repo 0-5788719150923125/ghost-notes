@@ -177,7 +177,7 @@ func _own_of(vi: VisualInstance3D) -> Dictionary:
 				box = b
 		pieces.append_array(_split(pts, frame, box, 0))
 	if pieces.is_empty():
-		pieces.append({"frame": Transform3D.IDENTITY, "box": vi.get_aabb()})
+		pieces.append({"frame": Transform3D.IDENTITY, "box": _drawn_box(vi)})
 	var shape := String(vi.get_meta("shape", ""))
 	if vi.has_meta("fur") and vi.get_parent() != null:
 		shape = String(vi.get_parent().get_meta("shape", ""))
@@ -185,6 +185,16 @@ func _own_of(vi: VisualInstance3D) -> Dictionary:
 		== "tuft"}
 	_own[id] = out
 	return out
+
+
+## The box [param vi] is drawn in, in its own space: a one-instance multimesh's (a fur's strands, [method Props.build]) worked out
+## here from its mesh's box where it stands - the box the graphics card works out, and the one a run with no graphics card (an
+## audit run, headless) has, where the renderer's own is empty - else the renderer's.
+static func _drawn_box(vi: VisualInstance3D) -> AABB:
+	var mm := (vi as MultiMeshInstance3D).multimesh if vi is MultiMeshInstance3D else null
+	if mm != null and mm.instance_count == 1 and mm.mesh != null and mm.transform_format == MultiMesh.TRANSFORM_3D:
+		return mm.get_instance_transform(0) * mm.mesh.get_aabb()
+	return vi.get_aabb()
 
 
 ## Mesh [param vi]'s points in its own space, a set for each piece of it that touches no other (joined where a triangle joins

@@ -1113,32 +1113,14 @@ func _start_render() -> void:
 	_audit_said = ""
 	FileWatch.watch(audit_path(), self, _audit_changed)
 	var args := Subprocess.own_log("render") + Boot.project_args() + PackedStringArray([
-		"--write-movie", _avi, "--fixed-fps", str(_quality.fps),
-		"--", "--export", "--bake-file", _cache, "--audio", _song, "--fault-file", fault_path(), "--audit-file", audit_path(),
-		"--show-settings", show])
+		"--write-movie", _avi, "--fixed-fps", str(_quality.fps), "--"])
+	args.append_array(show_args(_song, _cache, show, _storyboard_arg()))
+	args.append_array(PackedStringArray(["--fault-file", fault_path(), "--audit-file", audit_path()]))
 	# A STRETCH ONLY ([Stitch]): from the keyframe before it to the one after
 	if not _stretch.is_empty():
 		var sp := Stitch.span(float(_stretch["t0"]), float(_stretch["t1"]), _song_dur)
 		_stretch["span"] = sp
 		args.append_array(PackedStringArray(["--from", "%.3f" % sp.x, "--until", "%.3f" % sp.y]))
-	# The seed: pin it only when there is a live session to reproduce (passing session_seed() otherwise would pin the render to
-	# 0). Omitting --seed lets the render resolve it from the audio's own fingerprint (see Director._resolve_seed), so the
-	# same take always renders the same show.
-	var seed_val := Director.session_seed()
-	if seed_val != 0:
-		args.append("--seed")
-		args.append(str(seed_val))
-	# The format, passed explicitly: `--format` overrides the saved setting for one run, and the render must reproduce the
-	# session, not the remembered default.
-	args.append("--format")
-	args.append(Director.resolved_format())
-	# ...and the frame, for the same reason
-	args.append("--frame")
-	args.append(Director.resolved_frame())
-	var board := _storyboard_arg()
-	if not board.is_empty():
-		args.append("--storyboard")
-		args.append(board)
 	# A display of its own, so the desktop cannot freeze the recording. Godot does not render while the compositor is not
 	# drawing its window (`window_can_draw()`), and the movie writer then re-captures the last buffer while the audio clock
 	# advances: the film holds a still for as long as the window is minimized, covered or throttled. On its own X display
@@ -1791,18 +1773,47 @@ static func override_text(w: int, h: int) -> String:
 ## form beside the render's other scratch.
 func _storyboard_arg() -> String:
 	var plan: Variant = show_provider.call() if show_provider.is_valid() else {}
-	var board: Variant = (plan as Dictionary).get("board", {}) if plan is Dictionary else {}
+	return board_arg(plan if plan is Dictionary else {}, "user://export_storyboard.yaml")
+
+
+## The words after a render's `--` that say what show it plays, the export's and an audit run's alike ([AuditSteps]): the take
+## [param song], its spectrum [param cache] ("" for none: an audit run bakes its own, `--use-bake`), the show's settings written
+## at [param show] ([method Director.write_show_settings]) and the storyboard [param board] ("" for none, [method board_arg]) -
+## and the seed, the format and the frame the session has.
+static func show_args(song: String, cache: String, show: String, board: String) -> PackedStringArray:
+	var args := PackedStringArray(["--export", "--audio", song, "--show-settings", show])
+	if not cache.is_empty():
+		args.append_array(PackedStringArray(["--bake-file", cache]))
+	# The seed: pin it only when there is a live session to reproduce (passing session_seed() otherwise would pin the render to
+	# 0). Omitting --seed lets the render resolve it from the audio's own fingerprint (see Director._resolve_seed), so the
+	# same take always renders the same show.
+	var seed_val := Director.session_seed()
+	if seed_val != 0:
+		args.append_array(PackedStringArray(["--seed", str(seed_val)]))
+	# The format, passed explicitly: `--format` overrides the saved setting for one run, and the render must reproduce the
+	# session, not the remembered default - and the frame, for the same reason
+	args.append_array(PackedStringArray(["--format", Director.resolved_format(), "--frame", Director.resolved_frame()]))
+	if not board.is_empty():
+		args.append_array(PackedStringArray(["--storyboard", board]))
+	return args
+
+
+## The storyboard a render of the show plays, as `--storyboard` takes it: a written one by its file, a drawn one written at
+## [param scratch], from the mode's [param plan] (`board`, `source`) or the Director's own where it walks one by hand; "" for
+## none.
+static func board_arg(plan: Dictionary, scratch: String) -> String:
+	var board: Variant = plan.get("board", {})
 	if board is Dictionary and not (board as Dictionary).is_empty():
-		var named := String((plan as Dictionary).get("source", ""))
-		return named if not named.is_empty() else _write_board(Storyboard.raw_of(board as Dictionary))
+		var named := String(plan.get("source", ""))
+		return named if not named.is_empty() else _write_board(Storyboard.raw_of(board as Dictionary), scratch)
 	if not Director.is_manual():
 		return ""
 	var source := Director.storyboard_source()
-	return source if not source.is_empty() else _write_board(Director.storyboard_data())
+	return source if not source.is_empty() else _write_board(Director.storyboard_data(), scratch)
 
 
-func _write_board(data: Dictionary) -> String:
-	var path := ProjectSettings.globalize_path("user://export_storyboard.yaml")
+static func _write_board(data: Dictionary, scratch: String) -> String:
+	var path := ProjectSettings.globalize_path(scratch)
 	if not Files.write_text(path, Storyboard.to_yaml(data)).is_empty():
 		push_warning("ghost export: could not write the note's storyboard for the render (%s)" % path)
 		return ""

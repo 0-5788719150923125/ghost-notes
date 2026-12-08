@@ -11,6 +11,9 @@ extends "res://tests/check_case.gd"
 ## - AN ACTION IS PLAYED AS TAKES: a take is made for it; Another take is another (CONTROL: the same seed is the same take).
 ## - A KEY IS MADE FROM THE POSE BY HAND: Key here adds a key holding the pose shown, and the action keeps the pose written in it.
 ## - KEPT: the pose, the action and the figure are each kept in the library, the figure as a version of itself.
+## - WHAT IT WEARS IS A PROP OF THE LIBRARY: a thing written on it is kept as a prop under its own name (its wearer's taken off)
+##   and worn by name; written again changed, a new version of that prop, used (CONTROL: written as it was, none added, that one
+##   used).
 ## - ON THE DEX ([FigureShelf]): each on its own shelf, and Remove takes one away (CONTROL: a shipped action is not listed).
 ##
 ##     godot --headless --path . --script tests/world/figure_viewer_check.gd
@@ -101,6 +104,49 @@ func _init() -> void:
 	_ok(v.keep_action("Wave Twice").is_empty() and FigureActions.names().has("Wave Twice"), "the action is kept")
 	_ok(v.keep_figure().is_empty() and FigureLibrary.versions_of("Small").size() == 1 and bool(v.state()["kept"]),
 		"the figure is kept, a version of itself")
+
+	# WHAT IT WEARS IS A PROP OF THE LIBRARY
+	var hat := func(tall: float) -> Dictionary:
+		return {"slot": "head", "thing": {"thing": {"name": "Wren's felt hat", "parts": [{"shape": "box", "size": [20, tall, 20],
+			"material": "felt"}]}, "materials": {"felt": {"color": "#55443a"}}}}
+	var worn := FigureLibrary.spec_of("Small")
+	worn["wears"] = [hat.call(8.0)]
+	var why := FigureLibrary.keep("Small", worn, "a hat", "designer")
+	var row: Dictionary = (FigureLibrary.spec_of("Small")["wears"] as Array)[0]
+	_ok(why.is_empty() and row.get("prop") == "felt hat" and not row.has("thing")
+		and ThingLibrary.versions(ThingLibrary.read("felt hat").get("name", "")).size() == 1,
+		"a thing written on it is kept in the library under its own name, never its wearer's, and worn by it (%s, %s)"
+			% [why, row])
+	worn["wears"] = [hat.call(14.0)]
+	FigureLibrary.keep("Small", worn, "a taller hat", "designer")
+	var held := ThingLibrary.read("felt hat")
+	_ok(ThingLibrary.versions_of(held).size() == 2 and ThingLibrary.used_of(held) == 1
+		and ((FigureLibrary.spec_of("Small")["wears"] as Array)[0] as Dictionary).get("prop") == "felt hat",
+		"written again changed, it is a new version of that prop, used")
+	worn["wears"] = [hat.call(8.0)]
+	FigureLibrary.keep("Small", worn, "the first hat", "designer")
+	held = ThingLibrary.read("felt hat")
+	_ok(ThingLibrary.versions_of(held).size() == 2 and ThingLibrary.used_of(held) == 0,
+		"CONTROL: written as it was, no version is added: the one it was is used again")
+
+	# a thing written straight on the row, its materials beside it, and its other side naming it, is read as the wrapped form
+	var flat := FigureWear.resolved([{"slot": "foot", "materials": {"m": {"kind": "leather"}}, "thing": {"name": "a short boot",
+		"parts": [{"shape": "ball", "material": "m", "size": [8, 8, 8]}]}},
+			{"slot": "foot", "side": "r", "prop": "a short boot"}])
+	_ok(not FigureWear.source_of(flat[0]).is_empty() and ((flat[0]["thing"] as Dictionary)["materials"] as Dictionary).has("m")
+		and not FigureWear.source_of(flat[1]).is_empty(), "a thing written flat, and its other side named after it, both build")
+	_ok(FigureWear.source_of({"slot": "foot", "thing": {"name": "a short boot"}}).is_empty(),
+		"CONTROL: a thing with no parts is no thing to build")
+
+	var asked := []
+	var wear := WearShelf.new("Head", func(prop: String) -> String:
+		asked.append(prop)
+		return "")
+	var names: Array = wear.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
+	_ok(names.has("kept:felt hat") and wear.adds().get("label") == "Wear" and wear.add("kept:felt hat").is_empty()
+		and asked == ["felt hat"], "the Dex opened from Wears offers the library's props, and Wear wears the one picked (%s)"
+			% [names])
+	_ok(not wear.add("seen:x").is_empty() and asked.size() == 1, "CONTROL: what is not a kept prop is not worn")
 
 	var shelf := FigureShelf.new()
 	var on := {}

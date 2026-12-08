@@ -60,6 +60,7 @@ var _refine_btn: Button
 var _keep_btn: Button
 var _stop_btn: Button
 var _status: Label
+var _steps: HBoxContainer        # its versions stepped through, under its buttons
 var _status_box: PanelContainer  # the status's ground, laid over the foot of the 3D view: it takes no room from it
 
 
@@ -138,11 +139,19 @@ func _init() -> void:
 	_caption = Label.new()
 	_caption.modulate = Color(1, 1, 1, 0.6)
 	bar.add_child(_caption)
-	_prev = _bar_button(bar, "‹", "The version before. The one shown when you close this is the prop.", func() -> void: step(-1))
+	# its buttons in a centered row, and under it, last, its versions stepped through, as in every window that refines
+	var acts := Controls.row(8)
+	acts.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(acts)
+	_steps = Controls.row(8)
+	_steps.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(_steps)
+	_prev = _bar_button(_steps, "‹", "The version before. The one shown when you close this is the prop.", func() -> void: step(-1))
 	_ver = Label.new()
 	_ver.mouse_filter = Control.MOUSE_FILTER_STOP
-	bar.add_child(_ver)
-	_next = _bar_button(bar, "›", "The version after. The one shown when you close this is the prop.", func() -> void: step(1))
+	_steps.add_child(_ver)
+	_next = _bar_button(_steps, "›", "The version after. The one shown when you close this is the prop.", func() -> void: step(1))
+	bar = acts
 	_refine_btn = _bar_button(bar, "Refine…", "Talk with its designer about the version shown - a part's shape, a size, a color: each change it makes is a new version beside the others.", toggle_refine)
 	_refine_btn.toggle_mode = true
 	_stop_btn = _bar_button(bar, "Stop", "Give up the refining under way: nothing is added.", stop_refining)
@@ -567,8 +576,7 @@ func _show_versions() -> void:
 		if _named.editable else "Its name in this scene. Keep it in your library, or refine it, to rename it."
 	var vs := _pv.list(_kept) if _pv != null and not _kept.is_empty() else []
 	var many := vs.size() > 1
-	for c: Variant in [_prev, _ver, _next]:
-		(c as Control).visible = many
+	_steps.visible = many
 	var can := _pv != null and _sec is PropSection and _pv.refinable((_sec as PropSection).prop_of(_key))
 	var own := _sec is PropSection and (_sec as PropSection).refines(_key)
 	_refine_btn.disabled = not (can or own)

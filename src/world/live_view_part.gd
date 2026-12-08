@@ -75,6 +75,7 @@ func settings_changed() -> void:
 var _settings_taken := false
 var _camera_key := ""
 var _aim := Vector3.ZERO
+var _in_force := Cameras.InForce.new()  # its camera's entry, as a frame asks it
 
 
 func _place() -> void:
@@ -82,8 +83,7 @@ func _place() -> void:
 		return
 	if not _settings_taken:
 		_take_settings()
-	var e := Cameras.entry_of(Cameras.sanitize(format.feed.cameras if format.feed != null else [], true, format.key),
-		_camera_key)
+	var e := _in_force.entry(format.feed.cameras if format.feed != null else [], format.key, _camera_key)
 	_cam.fov = Cameras.value(e, "lens")
 	var eye := Vector3(Cameras.value(e, "side"), Cameras.value(e, "height"), Cameras.value(e, "back")) * 0.01
 	_cam.look_at_from_position(eye, _aim, Vector3.UP)

@@ -41,6 +41,12 @@ const PLAIN_SHADE := Color(0.8, 0.8, 0.82)
 ## `hands` each hand's MeshInstance3Ds by shape, `inks` the outline materials, `drapes` each hanging cloth's materials and the
 ## limbs it lies over, `wears` what it wears by slot ([FigureWear], what could not be put on in `wear_errors`). Its feet stand on
 ## the origin, meters.
+## How many pieces' surfaces, skin weights and face shapes are held ([method _held]): a few figures' worth.
+const SURFACES_MOST := 256
+static var _surfaces := {}
+static var _surfaces_lock := Mutex.new()
+
+
 static func build(spec: Dictionary, folder: String) -> Dictionary:
 	var rest := FigureBody.rest_of(spec.get("joints", {}) as Dictionary)
 	var node := Node3D.new()
@@ -299,45 +305,12 @@ static func weights(verts: PackedVector3Array, segs: Array, blend: float) -> Arr
 # Piece [param p] built: its sculpt meshed through Props, moved by its `moves`, skinned to its bones (and its `binds`), tinted by
 # its `tints`, colored, and given its face's shapes where it is a head (`fit` "head"). Null where it builds nothing.
 static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: String, face: Dictionary = {}) -> MeshInstance3D:
-	var thing := {"name": String(p.get("name", "piece")), "parts": [{"shape": "sculpt", "material": "m",
-		"mirror": bool(p.get("mirror", false)), "strokes": p.get("strokes", [])}]}
-	var safe := Props.sanitize({"things": [thing], "materials": {"m": {"color": "#808080"}}}, [])
-	if (safe["things"] as Array).is_empty():
+	var surf := _surface(p)
+	if surf.is_empty():
 		return null
-	var b := Props.build((safe["things"] as Array)[0], safe["materials"], 0, true)
-	var root: Node = b["node"]
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var index := PackedInt32Array()
-	for m: Variant in (b["meshes"] as Array):
-		var mi := m as MeshInstance3D
-		var t := mi.transform
-		var up := mi.get_parent()
-		while up != null and up != root and up is Node3D:
-			t = (up as Node3D).transform * t
-			up = up.get_parent()
-		for s in mi.mesh.get_surface_count():
-			var arr := mi.mesh.surface_get_arrays(s)
-			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-			var idx: Variant = arr[Mesh.ARRAY_INDEX]
-			var from := verts.size()
-			for i in vs.size():
-				verts.append(t * vs[i])
-				normals.append((t.basis * ns[i]).normalized())
-			if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
-				for i: int in idx:
-					index.append(from + i)
-			else:
-				for i in vs.size():
-					index.append(from + i)
-	root.free()
-	if verts.is_empty():
-		return null
-	var welded := welded(verts, normals, index, float(p.get("detail", 0.0)) / 100.0)
-	verts = welded[0]
-	normals = welded[1]
-	index = welded[2]
+	var verts: PackedVector3Array = (surf[0] as PackedVector3Array).duplicate()
+	var normals: PackedVector3Array = (surf[1] as PackedVector3Array).duplicate()
+	var index: PackedInt32Array = surf[2]
 	var cm := PackedVector3Array()
 	cm.resize(verts.size())
 	for i in verts.size():
@@ -360,7 +333,9 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 		segs.append([rest[j], to, bi])
 	if segs.is_empty():
 		return null
-	var w := weights(cm, segs, float(p.get("blend", 3.0)))
+	var skin_key := hash([_surface_key(p), p.get("moves", []), segs, float(p.get("blend", 3.0))])
+	var w: Array = _held(skin_key, func() -> Array: return weights(cm, segs, float(p.get("blend", 3.0))))
+	w = [(w[0] as PackedInt32Array).duplicate(), (w[1] as PackedFloat32Array).duplicate()]
 	if p.get("binds") is Array:
 		FigureFace.binds(cm, w[0], w[1], _both_sides(p["binds"], both), func(j: String) -> int: return sk.find_bone(j))
 	var arrays := []
@@ -441,16 +416,20 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 	var shapes: Array = []
 	if String(p.get("fit", "")) == "head" and not face.is_empty():
 		var by := FigureFace.shapes_of(face)
+		var base := hash([_surface_key(p), p.get("moves", [])])
 		for k: Variant in by:
-			var moved := FigureFace.shaped(cm, by[k])
-			var sv := PackedVector3Array()
-			sv.resize(moved.size())
-			for i in moved.size():
-				sv[i] = moved[i] / 100.0
-			var sa := []
-			sa.resize(Mesh.ARRAY_MAX)
-			sa[Mesh.ARRAY_VERTEX] = sv
-			sa[Mesh.ARRAY_NORMAL] = _renormal(normals, index, cm, moved)
+			# (each shape made once for this head and these moves: an edit makes again only the shapes it changed)
+			var sa: Array = _held(hash([base, by[k]]), func() -> Array:
+				var moved := FigureFace.shaped(cm, by[k])
+				var sv := PackedVector3Array()
+				sv.resize(moved.size())
+				for i in moved.size():
+					sv[i] = moved[i] / 100.0
+				var made := []
+				made.resize(Mesh.ARRAY_MAX)
+				made[Mesh.ARRAY_VERTEX] = sv
+				made[Mesh.ARRAY_NORMAL] = _renormal(normals, index, cm, moved)
+				return made)
 			mesh.add_blend_shape(String(k))
 			shapes.append(sa)
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, {},
@@ -461,6 +440,73 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 	mi.set_surface_override_material(0, mat)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+
+# Piece [param p]'s sculpted surface, welded: `[verts, normals, index]` (meters), [] for none. Made once for each way its strokes,
+# mirror and detail are written and held ([constant SURFACES_MOST]), so a figure built again makes only the pieces whose shape
+# changed: a move, a tint, a mark, a face shape or a joint changes none.
+static func _surface(p: Dictionary) -> Array:
+	return _held(_surface_key(p), func() -> Array: return _surface_made(p))
+
+
+static func _surface_key(p: Dictionary) -> int:
+	return hash([p.get("strokes", []), bool(p.get("mirror", false)), float(p.get("detail", 0.0))])
+
+
+# What [param make] makes, held by [param key] ([constant SURFACES_MOST] at most, the oldest let go): never changed by a reader.
+static func _held(key: int, make: Callable) -> Array:
+	_surfaces_lock.lock()
+	var got: Variant = _surfaces.get(key)
+	_surfaces_lock.unlock()
+	if got is Array:
+		return got
+	var made: Array = make.call()
+	_surfaces_lock.lock()
+	if _surfaces.size() >= SURFACES_MOST:
+		_surfaces.erase(_surfaces.keys()[0])
+	_surfaces[key] = made
+	_surfaces_lock.unlock()
+	return made
+
+
+static func _surface_made(p: Dictionary) -> Array:
+	var thing := {"name": String(p.get("name", "piece")), "parts": [{"shape": "sculpt", "material": "m",
+		"mirror": bool(p.get("mirror", false)), "strokes": p.get("strokes", [])}]}
+	var safe := Props.sanitize({"things": [thing], "materials": {"m": {"color": "#808080"}}}, [])
+	if (safe["things"] as Array).is_empty():
+		return []
+	var b := Props.build((safe["things"] as Array)[0], safe["materials"], 0, true)
+	var root: Node = b["node"]
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var index := PackedInt32Array()
+	for m: Variant in (b["meshes"] as Array):
+		var mi := m as MeshInstance3D
+		var t := mi.transform
+		var up := mi.get_parent()
+		while up != null and up != root and up is Node3D:
+			t = (up as Node3D).transform * t
+			up = up.get_parent()
+		for s in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(s)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var idx: Variant = arr[Mesh.ARRAY_INDEX]
+			var from := verts.size()
+			for i in vs.size():
+				verts.append(t * vs[i])
+				normals.append((t.basis * ns[i]).normalized())
+			if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
+				for i: int in idx:
+					index.append(from + i)
+			else:
+				for i in vs.size():
+					index.append(from + i)
+	root.free()
+	if verts.is_empty():
+		return []
+	var welded := welded(verts, normals, index, float(p.get("detail", 0.0)) / 100.0)
+	return [welded[0], welded[1], welded[2]]
 
 
 ## A surface of triangles [param index] over [param verts] (meters) with each point made once: points at one place joined, or,

@@ -317,18 +317,18 @@ func work_settled(wi: int, t: float) -> bool:
 	var was: Array = _drawn_of.get(wi, [])
 	if was.is_empty():
 		return false
-	if _rigid_of.has(wi) or _loose_of.has(wi):
-		var bp: Variant = pose_of(wi, t)
+	var li := int(_loose_of.get(wi, -1))
+	# (a sheet's bend moves with its pose still: never settled)
+	if li >= 0 and bool(loose[li].soft):
+		return false
+	if li >= 0 or _rigid_of.has(wi):
+		var fr: Variant = frame_at(t)
+		var bp: Variant = _pose_in(wi, fr)
 		if typeof(bp) != typeof(was[0]) or (bp is Transform3D and not (bp as Transform3D).is_equal_approx(was[0])):
 			return false
-		if _loose_of.has(wi) and whole(wi, t) != bool(was[2]):
+		if li >= 0 and _whole_in(li, fr) != bool(was[2]):
 			return false
-		# ...and a sheet's bend, its pose still
-		if bends(wi):
-			return false
-	if (liquid_volume(wi, t) > 1e-9) != bool(was[1]):
-		return false
-	return true
+	return (liquid_volume(wi, t) > 1e-9) == bool(was[1])
 
 
 ## A thing a move left touching nothing, held up there as a hand holds it ([method Work._aloft]): its touching found once, where
@@ -437,6 +437,10 @@ var _reveal_chs := {}         # ...the `grow` channels that bring them, which th
 var _sync := true
 var _thread: Thread = null
 var _lock := Mutex.new()
+var _frames_v := 0            # each baked frame replaced or taken away counts ([method frame_at] reads a frame once)
+var _seen_t := NAN            # ...the show time the app's thread last read, the count then, and the frame
+var _seen_v := -1
+var _seen: Variant = null
 var _sem: Semaphore = null
 var _quit := false
 var _want := 0.0
@@ -2056,6 +2060,7 @@ func _take_plan() -> void:
 		_restore(_ck[0])
 		_lock.lock()
 		frames.resize(0)
+		_frames_v += 1
 		_lock.unlock()
 	if _carried != null:
 		var c: Dictionary = _carried
@@ -2079,11 +2084,13 @@ func _take_plan() -> void:
 	var keep := maxi(_k, _k_of(from))
 	if frames.size() > keep:
 		frames.resize(keep)
+		_frames_v += 1
 	_lock.unlock()
 
 
 func _frames_reset() -> void:
 	frames = []
+	_frames_v += 1
 	_k = 0
 	_ck = []
 	parcels = []
@@ -2265,6 +2272,7 @@ func _take_carried(c: Dictionary) -> bool:
 		return false
 	_lock.lock()
 	frames = (c["frames"] as Array).slice(0, int(ck["k"]))
+	_frames_v += 1
 	_lock.unlock()
 	# ...the bodies in the order they woke there, which its frames are kept by ([method _record])
 	_woke = (c.get("woke", PackedInt32Array()) as PackedInt32Array).duplicate()
@@ -2429,6 +2437,7 @@ func _bake_frame() -> void:
 	_lock.lock()
 	if _k < frames.size():
 		frames[_k] = f
+		_frames_v += 1
 	else:
 		frames.append(f)
 	_lock.unlock()
@@ -4952,13 +4961,26 @@ func draw_liquids(t: float) -> void:
 	Work.spent(drawn_profile, profiling_drawn, "drawn: liquids", c)
 
 
-## The baked frame at [param t], or null when none is yet.
+## The baked frame at [param t], or null when none is yet. The app's thread asks it for every part each frame: a frame baked at
+## [param t] is read once under the lock, and again only when a baked frame is replaced or taken away (the bake's thread takes the
+## lock for each frame it bakes, and one waiting on it held the show).
 func frame_at(t: float) -> Variant:
+	var main := OS.get_thread_caller_id() == OS.get_main_thread_id()
+	if main and t == _seen_t and _frames_v == _seen_v:
+		return _seen
 	_lock.lock()
 	var out: Variant = null
+	var k := _k_of(t)
+	var whole := k >= 0 and k < frames.size()
 	if not frames.is_empty():
-		out = frames[clampi(_k_of(t), 0, frames.size() - 1)]
+		out = frames[clampi(k, 0, frames.size() - 1)]
+	var v := _frames_v
 	_lock.unlock()
+	# (only a frame baked at t itself: one past the bake's end stands for it until it is baked)
+	if main and whole:
+		_seen_t = t
+		_seen_v = v
+		_seen = out
 	return out
 
 
@@ -4984,23 +5006,24 @@ func baked_to() -> float:
 ## Where loose work [param wi]'s node is at [param t] (the table's space) - or a part the work picks up, a rigid body - or
 ## null.
 func pose_of(wi: int, t: float) -> Variant:
+	if not _rigid_of.has(wi) and not _loose_of.has(wi):
+		return null
+	return _pose_in(wi, frame_at(t))
+
+
+## Work [param wi]'s pose in baked frame [param f] ([method pose_of]; null for none), a rigid or loose part's.
+func _pose_in(wi: int, f: Variant) -> Variant:
+	if f == null:
+		return null
 	if _rigid_of.has(wi):
-		var fr: Variant = frame_at(t)
-		if fr == null:
-			return null
-		var k := _frame_rank(fr as Dictionary, int(_rigid_of[wi]))
+		var k := _frame_rank(f as Dictionary, int(_rigid_of[wi]))
 		# ...one not woken by then is where it was built
 		if k < 0:
 			return _rest_of(wi)
-		var rp: PackedVector3Array = (fr as Dictionary).get("rp", PackedVector3Array())
+		var rp: PackedVector3Array = (f as Dictionary).get("rp", PackedVector3Array())
 		if k * 4 + 3 >= rp.size():
 			return null
 		return Transform3D(Basis(rp[k * 4], rp[k * 4 + 1], rp[k * 4 + 2]), rp[k * 4 + 3])
-	if not _loose_of.has(wi):
-		return null
-	var f: Variant = frame_at(t)
-	if f == null:
-		return null
 	var li := int(_loose_of[wi])
 	var bp: PackedVector3Array = (f as Dictionary)["bp"]
 	if li * 4 + 3 >= bp.size() or ((f as Dictionary)["bi"] as PackedByteArray)[li] == LYING:
@@ -5091,13 +5114,14 @@ func thing_pose_of(ti: int, t: float) -> Variant:
 
 ## Whether loose work [param wi] is still whole at [param t] (broken, it is drawn as its pieces).
 func whole(wi: int, t: float) -> bool:
-	if not _loose_of.has(wi):
-		return true
-	var f: Variant = frame_at(t)
+	return not _loose_of.has(wi) or _whole_in(int(_loose_of[wi]), frame_at(t))
+
+
+## Whether loose body [param li] is whole in baked frame [param f] ([method whole]).
+func _whole_in(li: int, f: Variant) -> bool:
 	if f == null:
 		return true
 	var bi: PackedByteArray = (f as Dictionary)["bi"]
-	var li := int(_loose_of[wi])
 	return li >= bi.size() or bi[li] != 0
 
 

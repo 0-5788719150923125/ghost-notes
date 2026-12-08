@@ -1,16 +1,15 @@
 extends Window
 class_name PictureWindow
 
-## PictureWindow - one picture at full size, in a window of its own: the picture, the words it was made
-## from under it, and a bar - its versions stepped through, whatever its owner adds (delete the one
-## shown, Regenerate, Import...), then Show in folder, which opens the file manager at the picture's file
-## on a desktop. A click on a picture opens it on the Pictures card ([IllustrationPanel]), on an episode's
-## made pictures ([MadePictures]) and on the Upload card's thumbnail ([YouTubeCard]). Escape or the
-## window's close hides it.
+## PictureWindow - one picture at full size, in a window of its own: the picture, the words it was made from under it, and at its
+## foot two centered rows - its buttons (what its owner adds: delete the one shown, Regenerate, Import..., then Show in folder,
+## which opens the file manager at the picture's file on a desktop), and under them, last, its versions stepped through, as in
+## every window that refines. A click on a picture opens it on the Pictures card ([IllustrationPanel]), on an episode's made
+## pictures ([MadePictures]) and on the Upload card's thumbnail ([YouTubeCard]). Escape or the window's close hides it.
 ##
 ## What its owner keeps in it ([method keep]), between the picture and the line over its buttons, stays as it is filled again: a
-## reference's words being written are not lost as its pictures and versions are stepped through. The buttons stay at the
-## bottom, as in every window that refines.
+## reference's words being written are not lost as its pictures and versions are stepped through; buttons kept with it lead its
+## row of buttons.
 ##
 ## A Refine docks into it ([RefineDock]) and is not its own: filled again, it replaces only what it shows, clear of a refine
 ## standing open. What a painter refining the picture is doing is said under its words ([method say]), the refine open or not.
@@ -27,11 +26,13 @@ var _said: Label = null          # the line under the picture's words
 var _status := ""
 var _pic: TextureRect = null     # the picture shown, or an attachment in its place
 var _desc: Label = null          # its words
-var _bar: HBoxContainer = null
+var _bar: HBoxContainer = null   # its buttons, centered
+var _steps: HBoxContainer = null # its versions stepped through, centered, under the buttons
 var _col: VBoxContainer = null
 var _path := ""                  # the picture's own file
 var _sent_box: VBoxContainer = null  # what was sent, shown while its toggle is on
 var _kept: Control = null        # its owner's controls over the buttons, kept as it is filled again
+var _kept_buttons: Array = []    # its owner's buttons kept with them, first in the row of buttons
 var _kept_focus: Control = null  # what had the focus in them as it was filled again, given it back
 
 
@@ -43,11 +44,10 @@ func _init() -> void:
 			hide())
 
 
-## What it holds: the picture at [param path], titled [param heading], [param words] under it; then the bar -
-## "version [param at] + 1 of [param count]" (or [param counted]'s word for what is stepped through) and
-## [param note] after it, between a "‹" and a "›" that call [param step] with -1 or 1 (all three left out
-## where [param step] is not valid) - [param extras], buttons its owner made, after them, and Show in folder
-## last ([method show_in_folder]).
+## What it holds: the picture at [param path], titled [param heading], [param words] under it; then its row of buttons - those
+## kept ([method keep]), [param extras], buttons its owner made, and Show in folder last ([method show_in_folder]); and under it
+## "version [param at] + 1 of [param count]" (or [param counted]'s word for what is stepped through) and [param note] after it,
+## between a "‹ previous" and a "next ›" that call [param step] with -1 or 1 (the row left out where [param step] is not valid).
 func fill(heading: String, path: String, words: String, at: int, count: int, note := "", step := Callable(),
 		extras: Array = [], counted := "version") -> void:
 	clear()
@@ -80,31 +80,41 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 	_said.add_theme_font_size_override("font_size", 12)
 	_said.modulate = Color(1, 1, 1, 0.75)
 	col.add_child(_said)
-	var bar := HBoxContainer.new()
-	bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	bar.add_theme_constant_override("separation", 8)
+	var bar := _centered_row()
 	_bar = bar
 	col.add_child(bar)
-	for dir: Variant in [-1, 1]:
-		if step.is_valid():
-			var b := Controls.button("‹ previous" if dir < 0 else "next ›", "", step.bind(dir))
-			b.disabled = at + dir < 0 or at + dir >= count
-			bar.add_child(b)
-		if dir < 0 and step.is_valid():
-			var v := Controls.label("%s %d of %d%s" % [counted, at + 1, count, ("  " + note) if not note.is_empty() else ""])
-			bar.add_child(v)
+	for b: Variant in _kept_buttons:
+		if is_instance_valid(b):
+			bar.add_child(b as Control)
 	for b: Variant in extras:
 		bar.add_child(b as Control)
 	if Capabilities.desktop() and img != null and not img.is_empty():
 		var shown := Controls.button("Show in folder",
 			"Open your file manager at this picture's file:\n" + ProjectSettings.globalize_path(path), show_in_folder.bind(path))
 		bar.add_child(shown)
+	if step.is_valid():
+		_steps = _centered_row()
+		col.add_child(_steps)
+		for dir: int in [-1, 1]:
+			var b := Controls.button("‹ previous" if dir < 0 else "next ›", "", step.bind(dir))
+			b.disabled = at + dir < 0 or at + dir >= count
+			_steps.add_child(b)
+			if dir < 0:
+				_steps.add_child(Controls.label("%s %d of %d%s" % [counted, at + 1, count,
+					("  " + note) if not note.is_empty() else ""]))
 	_place_kept()
 
 
+static func _centered_row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	return row
+
+
 ## [param c], its owner's controls, between the picture and the line over its buttons from now on, kept as it is filled again;
-## null for none. One kept before is let go.
-func keep(c: Control) -> void:
+## null for none; [param buttons] kept with them, first in its row of buttons. Those kept before are let go.
+func keep(c: Control, buttons: Array = []) -> void:
 	if c == _kept:
 		_place_kept()
 		return
@@ -112,8 +122,32 @@ func keep(c: Control) -> void:
 		if _kept.get_parent() != null:
 			_kept.get_parent().remove_child(_kept)
 		_kept.queue_free()
+	_drop_kept_buttons()
 	_kept = c
+	_kept_buttons = buttons.duplicate()
+	if _bar != null:
+		for i in _kept_buttons.size():
+			_bar.add_child(_kept_buttons[i] as Control)
+			_bar.move_child(_kept_buttons[i] as Control, i)
 	_place_kept()
+
+
+## What its owner keeps in it shown, its kept buttons too, or hidden ([param on]).
+func show_kept(on: bool) -> void:
+	if kept() != null:
+		_kept.visible = on
+	for b: Variant in _kept_buttons:
+		if is_instance_valid(b):
+			(b as Control).visible = on
+
+
+func _drop_kept_buttons() -> void:
+	for b: Variant in _kept_buttons:
+		if is_instance_valid(b):
+			if (b as Node).get_parent() != null:
+				(b as Node).get_parent().remove_child(b as Node)
+			(b as Node).queue_free()
+	_kept_buttons = []
 
 
 ## What its owner keeps in it, or null.
@@ -135,8 +169,12 @@ func _place_kept() -> void:
 
 func _notification(what: int) -> void:
 	# (kept out of the tree between two fills: let go with it)
-	if what == NOTIFICATION_PREDELETE and kept() != null and _kept.get_parent() == null:
-		_kept.free()
+	if what == NOTIFICATION_PREDELETE:
+		if kept() != null and _kept.get_parent() == null:
+			_kept.free()
+		for b: Variant in _kept_buttons:
+			if is_instance_valid(b) and (b as Node).get_parent() == null:
+				(b as Node).free()
 
 
 ## What was sent to make the picture shown: [param what] as [method Illustrations.sent_of] gives it (`{prompt, backend, model,
@@ -245,6 +283,9 @@ func clear() -> void:
 		var f := gui_get_focus_owner() if is_inside_tree() else null
 		_kept_focus = f if f != null and _kept.is_ancestor_of(f) else null
 		_kept.get_parent().remove_child(_kept)
+	for b: Variant in _kept_buttons:
+		if is_instance_valid(b) and (b as Node).get_parent() != null:
+			(b as Node).get_parent().remove_child(b as Node)
 	if _held != null and is_instance_valid(_held):
 		remove_child(_held)
 		_held.queue_free()
@@ -253,6 +294,7 @@ func clear() -> void:
 	_pic = null
 	_desc = null
 	_bar = null
+	_steps = null
 	_col = null
 	_sent_box = null
 

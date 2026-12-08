@@ -8,7 +8,8 @@ Use: a test READS a script when its last passing run opened it (the test cache's
 class it names and everything that compiles with it counts). Narrowest first: the fewer scripts under src/ a test reads,
 the less else it holds and the sooner it says. A test with no record (never passed under check.sh, or failed since) is
 found by its name (`<script>_unit`, `<script>_check`) or by naming the script's class; a found-by-name test is listed
-first, being written for the script. A folder given stands for every script in it.
+first, being written for the script. A folder given stands for every script in it. A unit is named for check.sh by its folder's
+runner (`--names` gives `motion_units_check` for `cameras_unit`).
 Traps: the records are as fresh as the last check.sh run; a test that reaches a script only through data (a format's
 definition naming a part by key) reads it all the same, since its run opened it.
 Test: `--selftest` (a fixture tree; a test that reads nothing given must not be listed).
@@ -57,6 +58,14 @@ def _test_paths() -> dict[str, Path]:
     """Every test on disk by name (check.sh's names: the file's stem)."""
     return {p.stem: p for p in (ROOT / "tests").rglob("*.gd")
             if p.stem.endswith(("_check", "_unit", "_probe")) and ".gdignore" not in {q.name for q in p.parent.iterdir()}}
+
+
+def runner_of(name: str, tests: dict[str, Path]) -> str:
+    """What check.sh runs a test as: a unit (`X_unit`) runs inside its folder's `<folder>_units_check`."""
+    if name.endswith("_unit") and name in tests:
+        r = tests[name].parent.name + "_units_check"
+        return r if r in tests else name
+    return name
 
 
 def _class_of(script: Path) -> str:
@@ -137,15 +146,19 @@ def main() -> int:
     if a.most:
         rows = rows[:a.most]
     if a.names:
-        print(",".join(r[0] for r in rows))
+        tests = _test_paths()
+        names = list(dict.fromkeys(runner_of(r[0], tests) for r in rows))
+        print(",".join(names))
         return 0 if rows else 1
     if not rows:
         print("tests_for: no test reads, is named for or names " + " ".join(a.paths))
         return 1
     print(f"{len(rows)} tests for {' '.join(a.paths)}, narrowest first:")
+    tests = _test_paths()
     for name, n, how in rows:
         size = f"{n} scripts" if n >= 0 else "no record"
-        print(f"  {name:44s} {size:>12s}  {how}")
+        run = runner_of(name, tests)
+        print(f"  {name:44s} {size:>12s}  {how}" + (f" (run by {run})" if run != name else ""))
     return 0
 
 

@@ -71,7 +71,7 @@ const PLAYS := {
 	"room": {"label": "A room's tone", "when": "loop", "f32": 0, "f64": 0, "i64": 0,
 		"blurb": "A room's own tone, made once as a loop: pink noise each ear its own, darkened (`dark`), `rms` loud, `loop` seconds with its seam eased over `seam` - its noise seeded `seed` ([method SynthKinds.room])."},
 	"scrape": {"label": "A scrape", "when": "bed", "f32": 20, "f64": 8, "i64": 1,
-		"blurb": "A point sliding over a surface, as van den Doel, Kry and Pai's FoleyAutomatic makes one: its grain read at the speed it slides, its bumps, its catches, ringing what it is ground in ([method _scrape])."},
+		"blurb": "A point sliding over a surface, as van den Doel, Kry and Pai's FoleyAutomatic makes one: its grain read at the speed it slides, its bumps, its catches, ringing what it is ground in ([method _bed_block])."},
 	"rush": {"label": "The wind", "when": "place",
 		"blurb": "The wind's body ([method SynthPlace._rush]): eddies of pink noise drifting round its cutoff and level, a rumble under them, following the wind heard beside its own typical gust; its row's `over` what it blows through."},
 	"open": {"label": "Open air", "when": "place", "blurb": "Nothing over the wind's own rush."},
@@ -200,6 +200,9 @@ var _reseed := false
 var _beds: PackedStringArray = []
 var _shares := {}                # a share's name -> how loud (the Environment's: 0 silent, 1 as made)
 var _held := {}                  # a bed's key -> its fields held ([method hold])
+var _bed_rng := {}               # a bed's key -> its own noise's state ([method _bed_block])
+var _bl := PackedFloat64Array()  # a step's beds, made whole: left and right
+var _br := PackedFloat64Array()
 var _slot := {}                  # a recipe's key -> [f32, f64, i64] its first slots
 var _f32 := PackedFloat32Array()
 var _f64 := PackedFloat64Array()
@@ -332,6 +335,8 @@ func restart(t: float) -> void:
 					_f32[int(o[0]) + 12 + j] = 0.0
 	if _reseed:
 		kit.rng = 1 + absi(hash(int(t * 1000.0))) % 100000
+	for b in _beds:
+		_bed_rng[b] = 1 + absi(hash([kit.rng, b])) % 0x7FFFFFFE
 	_take_plan(true)
 	if on_restart.is_valid():
 		on_restart.call(t)
@@ -413,36 +418,35 @@ func _run(out: PackedVector2Array, i: int, m: int, t0: float, spawn: Array) -> v
 		if not p.is_empty():
 			runs.append(p)
 	var beds: Array = []
+	_bl.resize(m)
+	_bl.fill(0.0)
+	_br.resize(m)
+	_br.fill(0.0)
 	for b in _beds:
-		beds.append(_ready(b, _held[b], 0.0, m, going, silenced))
+		var p := _ready(b, _held[b], 0.0, m, going, silenced)
+		if _asleep(p, m):
+			continue
+		if not p.is_empty() and int(p["play"]) == _RECEIVER:
+			beds.append(p)
+		elif not p.is_empty():
+			_bed_block(b, p, m)
 	var si := 0
 	for k in m:
 		while si < spawn.size() and int(spawn[si][0]) <= k:
 			_begin(String(spawn[si][1]), spawn[si][2])
 			si += 1
-		var l := 0.0
-		var r := 0.0
+		var l := _bl[k]
+		var r := _br[k]
 		# the sines and the bursts ([SynthVoices])
 		if kit.nv > 0 or kit.nb > 0:
 			kit.mix()
-			l = kit.left
-			r = kit.right
+			l += kit.left
+			r += kit.right
+		# (a receiver's hiss, the one bed made a sample at a time: what is open in it changes its level)
 		for p: Variant in beds:
-			match int(p["play"]):
-				_RECEIVER:
-					var s := _receiver(p)
-					l += s * float(p["ex"])
-					r += s * float(p["ey"])
-				_BAND:
-					var s := _band(p)
-					if not is_nan(s):
-						l += s * float(p["ex"])
-						r += s * float(p["ey"])
-				_SCRAPE:
-					var s := _scrape(p)
-					if not is_nan(s):
-						l += s * float(p["ex"])
-						r += s * float(p["ey"])
+			var s := _receiver(p)
+			l += s * float(p["ex"])
+			r += s * float(p["ey"])
 		for p: Variant in runs:
 			var u := float(p["u"]) + float(k) * dt
 			match int(p["play"]):
@@ -473,6 +477,19 @@ func _run(out: PackedVector2Array, i: int, m: int, t0: float, spawn: Array) -> v
 	while si < spawn.size():
 		_begin(String(spawn[si][1]), spawn[si][2])
 		si += 1
+
+
+## Whether bed [param p] (a band or a scrape) is silent through the next [param m] samples and wants to be: its level eased toward
+## what it wants for all of them at once, and the bed left out of the step - silent, it draws nothing, so what follows is the
+## same. (Most of a show, every bed is.)
+func _asleep(p: Dictionary, m: int) -> bool:
+	if p.is_empty() or (int(p["play"]) != _BAND and int(p["play"]) != _SCRAPE):
+		return false
+	var o := int(p["f64"])
+	if _f64[o] > 1e-6 or _f64[o + 1] > 1e-6:
+		return false
+	_f64[o] += (_f64[o + 1] - _f64[o]) * (1.0 - pow(1.0 - float(p["gk"]), float(m)))
+	return true
 
 
 func _unknown(name: String) -> void:
@@ -792,18 +809,6 @@ func _receiver(p: Dictionary) -> float:
 
 
 ## A band of noise a sample on: its level eased toward what is held, and heard while it is anything (NAN while it is not).
-func _band(p: Dictionary) -> float:
-	var o := int(p["f64"])
-	_f64[o] += (_f64[o + 1] - _f64[o]) * float(p["gk"])
-	if _f64[o] <= 1e-6:
-		return NAN
-	var f := float(p["f"])
-	var x := kit.noise() * _f64[o]
-	_f64[o + 2] += f * _f64[o + 3]
-	_f64[o + 3] += f * (x - _f64[o + 2] - float(p["damp"]) * _f64[o + 3])
-	return _f64[o + 3]
-
-
 ## The printer [param u] seconds into a print: before its first line, quiet; each line the head's pins screeching across and its
 ## motor; between lines the paper fed; done, its last feed.
 func _printer(p: Dictionary, u: float) -> float:
@@ -896,33 +901,99 @@ func _scrape_step(p: Dictionary, r: Dictionary, m: int) -> void:
 	p["direct"] = float(r["direct"])
 
 
-## A scrape a sample on: the grain under the point read as it slides, its bumps roughening it, a catch on a grit now and then,
-## and all of it ringing what it is ground in (NAN while it is not heard).
-func _scrape(p: Dictionary) -> float:
+## Bed [param bed] through the step's [param m] samples, added into [member _bl] and [member _br] - a band of noise (a two-pole
+## band-pass over it) or a scrape (the grain under the point read as it slides, its bumps roughening it, a catch on a grit now
+## and then, all of it ringing what it is ground in). Each eases toward the level it wants and is silent where that is nothing;
+## made whole a step, from its own noise, its state read once and written back once.
+func _bed_block(bed: String, p: Dictionary, m: int) -> void:
+	const MOST := float(0x7FFFFFFF)
 	var o := int(p["f64"])
-	_f64[o] += (_f64[o + 1] - _f64[o]) * float(p["gk"])
-	if _f64[o] <= 1e-6:
-		return NAN
-	var af := float(p["af"])
-	var ac := float(p["ac"])
-	var ah := float(p["ah"])
-	_f64[o + 4] = _f64[o + 4] + af * (kit.noise() * 1.732 - _f64[o + 4])
-	_f64[o + 5] = _f64[o + 5] + af * (_f64[o + 4] - _f64[o + 5])
-	_f64[o + 6] = _f64[o + 6] + ac * (kit.noise() * 1.732 - _f64[o + 6])
-	_f64[o + 7] = _f64[o + 7] + ah * (_f64[o + 5] - _f64[o + 7])
-	var grain := (_f64[o + 5] - _f64[o + 7]) * float(p["nf"]) * clampf(1.0 + float(p["rough"]) * _f64[o + 6] * float(p["nc"]),
-		0.0, 3.0)
-	var e := grain
-	if kit.rand() < float(p["catch_p"]):
-		e += float(p["catch"]) * -log(maxf(kit.rand(), 1e-6)) * (1.0 if kit.rand() < 0.5 else -1.0)
-	var q0 := int(p["f32"])
-	var rung := 0.0
-	for q in _i64[int(p["i64"])]:
-		var y := _f32[q0 + q] * _f32[q0 + 12 + q] - _f32[q0 + 4 + q] * _f32[q0 + 16 + q] + _f32[q0 + 8 + q] * e
-		_f32[q0 + 16 + q] = _f32[q0 + 12 + q]
-		_f32[q0 + 12 + q] = y
-		rung += y
-	return (rung + grain * float(p["direct"])) * _f64[o]
+	var lvl := _f64[o]
+	var want := _f64[o + 1]
+	var gk := float(p["gk"])
+	var ex := float(p["ex"])
+	var ey := float(p["ey"])
+	var rng := int(_bed_rng.get(bed, 1))
+	if int(p["play"]) == _BAND:
+		var f := float(p["f"])
+		var damp := float(p["damp"])
+		var lo := _f64[o + 2]
+		var bd := _f64[o + 3]
+		for k in m:
+			lvl += (want - lvl) * gk
+			if lvl <= 1e-6:
+				continue
+			rng = (rng * 1103515245 + 12345) & 0x7FFFFFFF
+			lo += f * bd
+			bd += f * ((float(rng) / MOST * 2.0 - 1.0) * lvl - lo - damp * bd)
+			_bl[k] += bd * ex
+			_br[k] += bd * ey
+		_f64[o + 2] = lo
+		_f64[o + 3] = bd
+	else:
+		var af := float(p["af"])
+		var ac := float(p["ac"])
+		var ah := float(p["ah"])
+		var nf := float(p["nf"])
+		var nc := float(p["nc"])
+		var rough := float(p["rough"])
+		var catch_p := float(p["catch_p"])
+		var catch := float(p["catch"])
+		var direct := float(p["direct"])
+		var fine := _f64[o + 4]
+		var fine2 := _f64[o + 5]
+		var bump := _f64[o + 6]
+		var low := _f64[o + 7]
+		# its modes: each a resonator, `y = a y1 - b y2 + g e`
+		var q0 := int(p["f32"])
+		var nq := int(_i64[int(p["i64"])])
+		var ma := PackedFloat64Array()
+		var mb := PackedFloat64Array()
+		var mg := PackedFloat64Array()
+		var y1 := PackedFloat64Array()
+		var y2 := PackedFloat64Array()
+		for q in nq:
+			ma.append(_f32[q0 + q])
+			mb.append(_f32[q0 + 4 + q])
+			mg.append(_f32[q0 + 8 + q])
+			y1.append(_f32[q0 + 12 + q])
+			y2.append(_f32[q0 + 16 + q])
+		for k in m:
+			lvl += (want - lvl) * gk
+			if lvl <= 1e-6:
+				continue
+			rng = (rng * 1103515245 + 12345) & 0x7FFFFFFF
+			fine += af * ((float(rng) / MOST * 2.0 - 1.0) * 1.732 - fine)
+			fine2 += af * (fine - fine2)
+			rng = (rng * 1103515245 + 12345) & 0x7FFFFFFF
+			bump += ac * ((float(rng) / MOST * 2.0 - 1.0) * 1.732 - bump)
+			low += ah * (fine2 - low)
+			var grain := (fine2 - low) * nf * clampf(1.0 + rough * bump * nc, 0.0, 3.0)
+			var e := grain
+			rng = (rng * 1103515245 + 12345) & 0x7FFFFFFF
+			if float(rng) / MOST < catch_p:
+				rng = (rng * 1103515245 + 12345) & 0x7FFFFFFF
+				var size := -log(maxf(float(rng) / MOST, 1e-6))
+				rng = (rng * 1103515245 + 12345) & 0x7FFFFFFF
+				e += catch * size * (1.0 if float(rng) / MOST < 0.5 else -1.0)
+			var rung := 0.0
+			for q in nq:
+				var y := ma[q] * y1[q] - mb[q] * y2[q] + mg[q] * e
+				y2[q] = y1[q]
+				y1[q] = y
+				rung += y
+			var v := (rung + grain * direct) * lvl
+			_bl[k] += v * ex
+			_br[k] += v * ey
+		_f64[o + 4] = fine
+		_f64[o + 5] = fine2
+		_f64[o + 6] = bump
+		_f64[o + 7] = low
+		for q in nq:
+			_f32[q0 + 12 + q] = y1[q]
+			_f32[q0 + 16 + q] = y2[q]
+	_f64[o] = lvl
+	_bed_rng[bed] = rng
 
 
 ## The modes scrape [param bed] rings in what is ground in, of material [param kind] and [param size] meters across (the set's

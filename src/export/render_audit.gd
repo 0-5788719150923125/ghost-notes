@@ -7,13 +7,21 @@ class_name RenderAudit
 ## end. A format that answers no audit leaves `{audited: false}`.
 ##
 ## The render ([method watch], [method finish]) and the exporter ([method read], [method line], [method lines]) share only the
-## file: `{audited, frames, from, to, findings, built}`, `findings` as [method ShowAudit.findings] gives them. Gate:
+## file: `{audited, frames, from, to, length, done, findings, built}`, `findings` as [method ShowAudit.findings] gives them,
+## `length` the show's whole timeline (0 unknown) and `done` once it ended whole. An audit run ([AuditSteps]: the render's own
+## invocation, headless, nothing recorded) is sampled the same way; nothing is drawn there, so it samples after each frame's
+## processing instead ([method watch]'s host), and writes [member steady] so how far it is shows as it goes. Gate:
 ## tests/export/render_audit_check.gd.
 
 ## The least time between two writes while the render goes on (s of the machine's clock): a finding is said within it.
 const WRITE_EVERY := 1.0
 ## How many findings [method line] names, the worst first; the rest are counted.
 const NAMED := 3
+
+## Written every [constant WRITE_EVERY] whatever was found, so `to` says how far it is (an audit run); else only as findings come.
+var steady := false
+## The show's whole timeline (s), written as `length`: what `to` is a share of.
+var length := 0.0
 
 var _format: Node
 var _path := ""
@@ -25,6 +33,7 @@ var _to := -INF
 var _written := 0                # how many findings the file holds (none until the first is written)
 # when the file was last written (ms of the machine's clock): the first finding is written at once
 var _wrote_at := -1000000
+var _sampler: Sampler = null
 
 
 ## A render of [param format], its findings kept at [param path], its show time read from [param clock] (a Callable giving
@@ -35,19 +44,40 @@ func _init(format: Node, path: String, clock: Callable) -> void:
 	_clock = clock
 
 
-## Sample every frame from now on, until [method finish].
-func watch() -> void:
-	if not RenderingServer.frame_pre_draw.is_connected(_frame):
+## Sample every frame from now on, until [method finish]: as each is about to be drawn, or - under [param host], where nothing
+## is drawn (an audit run, headless) - after everything else has processed it ([Sampler]).
+func watch(host: Node = null) -> void:
+	if host != null:
+		if _sampler == null:
+			_sampler = Sampler.new()
+			_sampler.audit = self
+			host.add_child(_sampler)
+	elif not RenderingServer.frame_pre_draw.is_connected(_frame):
 		RenderingServer.frame_pre_draw.connect(_frame)
 	if not RigSamples.answers(_format):
 		_write()
 
 
-## Stop sampling and keep what was found.
+## Stop sampling and keep what was found, whole.
 func finish() -> void:
 	if RenderingServer.frame_pre_draw.is_connected(_frame):
 		RenderingServer.frame_pre_draw.disconnect(_frame)
-	_write()
+	if _sampler != null and is_instance_valid(_sampler):
+		_sampler.queue_free()
+	_sampler = null
+	_write(true)
+
+
+## What samples a render nothing draws: last of everything each frame, so it reads the show as that frame left it.
+class Sampler extends Node:
+	var audit: RenderAudit = null
+
+	func _init() -> void:
+		process_priority = 1 << 30
+
+	func _process(_dt: float) -> void:
+		if audit != null:
+			audit._frame()
 
 
 ## Frame [param frame] (a [ShowAudit] frame) audited: for a test, which hands in frames it made.
@@ -57,7 +87,7 @@ func add(frame: Dictionary) -> void:
 	_from = minf(_from, t)
 	_to = maxf(_to, t)
 	var n := _audit.findings().size()
-	if n != _written and Time.get_ticks_msec() - _wrote_at >= int(WRITE_EVERY * 1000.0):
+	if (n != _written or steady) and Time.get_ticks_msec() - _wrote_at >= int(WRITE_EVERY * 1000.0):
 		_write()
 
 
@@ -69,7 +99,7 @@ func _frame() -> void:
 		add(f)
 
 
-func _write() -> void:
+func _write(done := false) -> void:
 	if _path.is_empty():
 		return
 	var answers := _format != null and is_instance_valid(_format) and RigSamples.answers(_format)
@@ -79,7 +109,7 @@ func _write() -> void:
 		d["things"] = Array(d.get("things", []))
 		found.append(d)
 	Files.write_json(_path, {"audited": answers, "frames": _audit.frame_count(), "from": _from if _from < INF else 0.0,
-		"to": _to if _to > -INF else 0.0, "findings": found, "built": _audit.built()})
+		"to": _to if _to > -INF else 0.0, "length": length, "done": done, "findings": found, "built": _audit.built()})
 	_written = found.size()
 	_wrote_at = Time.get_ticks_msec()
 
@@ -100,14 +130,25 @@ static func found_any(found: Dictionary) -> bool:
 ## Every finding in [param found] (as [method read] gives it), a line each, the worst first: the rule, what did it, when and how
 ## much.
 static func lines(found: Dictionary) -> PackedStringArray:
-	var by: Array = (found.get("findings", []) as Array).duplicate() if bool(found.get("audited", false)) else []
-	by.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _share(a) > _share(b))
 	var out := PackedStringArray()
-	for f: Variant in by:
-		var rule := String(f["rule"])
-		out.append("%s: %s at %s (%s)" % [Registry.label(ShowAudit.RULES, rule), ", ".join(PackedStringArray(f["things"])),
-			Clock.text(float(f["at"])), ShowAudit.amount(rule, float(f["worst"]))])
+	for f: Variant in ranked(found):
+		out.append(line_of(f))
 	return out
+
+
+## Every finding in [param found] (as [method read] gives it), the worst first: none where nothing was audited.
+static func ranked(found: Dictionary) -> Array:
+	var by: Array = (found.get("findings", []) as Array).duplicate() if bool(found.get("audited", false)) \
+		and found.get("findings") is Array else []
+	by.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _share(a) > _share(b))
+	return by
+
+
+## Finding [param f] in a line: what did it, when and how much, after its rule's name where [param named].
+static func line_of(f: Dictionary, named := true) -> String:
+	var rule := String(f["rule"])
+	return "%s%s at %s (%s)" % [(Registry.label(ShowAudit.RULES, rule) + ": ") if named else "",
+		", ".join(PackedStringArray(f["things"])), Clock.text(float(f["at"])), ShowAudit.amount(rule, float(f["worst"]))]
 
 
 ## [param found] (as [method read] gives it) in a line for the exporter: "" where nothing was audited; else clean, or how many

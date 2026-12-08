@@ -31,7 +31,9 @@ what a film set would need.
   fixed rate on a worker and read by time, so a scrub and an export see what the live show sees.
 - **What it wears** is props from the library on its bones ([FigureWear], `data/figures/slots.json`): rigid on a bone (a hat, a
   staff, a pouch) or skinned to the joints nearest it (a gown, a coat). A figure's `wears` is a list; a thing found is put on
-  and another taken off, as a doll is dressed.
+  and another taken off, as a doll is dressed. What a figure wears is always a prop of the library, on the Dex and worn by any
+  figure: a thing written in place is kept as a prop when the figure is kept, or a new version of the prop of its name
+  ([method FigureWear.kept_apart]); the view's Wears puts one on and takes one off, each a version of the figure.
 - **The face**: eyes turn toward what they look at, lids blink, the jaw opens, and the mouth's shapes are named as the voice's
   visemes name them ([Visemes]: `jawOpen`, `mouthPucker`, ...), each a few soft moves of the head's surface ([FigureFace]), so a
   mouth follows the voice's phones as a likeness's does.
@@ -49,7 +51,8 @@ what a film set would need.
   slider a shape in the view, and the designer's `faces` render of its head wearing faces it names.
 - [x] Kept figures, poses and actions on one Dex section ([FigureShelf]): Open…, a version before or after, Remove.
 - [x] A take: varied keys, lag, monotone cubic, springs, breath, baked.
-- [x] What it wears: props on bones, rigid or skinned, mirrored for the right.
+- [x] What it wears: props on bones, rigid or skinned, mirrored for the right; always a library prop, put on and taken off in
+  the view.
 - [x] Its view: drag posing (reach, aim, twist, mirror), poses and faces, actions and the key strip, play, another take, Key here.
 - [x] Looks to compare ([FigureLook], `data/figures/looks.json`): clean cel, woodcut, soft, lit.
 - [x] The Reference card's character opens its figure (3D figure…), its sheets handed to the designer.

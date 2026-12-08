@@ -163,6 +163,7 @@ var _note_upload: NoteUpload
 ## Everything agents and tools make for the note, one list ([PipelineCard]): every card built here that has
 ## anything to make hands it a section ([method _offer_pipeline]). No card names another.
 var _pipeline: PipelineCard
+var _audit: AuditSteps          # the show audit's rows on it
 var _dirty := false
 var _last_edit_ms := 0
 
@@ -443,6 +444,11 @@ func _build_panel() -> void:
 	_panel.add_card("timeline", "Timeline", &"picture", "", TimelineList.BLURB).add_child(TimelineList.new())
 	# ...and what is made for all of it, last of them: found in one place on every note, asked again as what it shows moves
 	_pipeline.put_on(_panel)
+	# ...the show audit last in it, once what an export plays is made ([AuditSteps])
+	_audit = AuditSteps.of({"feed": episode_feed, "note": func() -> String: return note_path, "blocked": export_blocked,
+		"take": audit_take, "plan": show_plan})
+	_audit.section.episode = episode_feed
+	_pipeline.add(_audit.section)
 	_pipeline.follow_note(_doc, things)
 	_pipeline.follow(Settings.changed)
 	_pipeline.follow(episode_changed, PipelineCard.EVERY)
@@ -1591,26 +1597,47 @@ func export_take() -> String:
 ## book and opening as they stand now ([method _render_take] writes both at render time). The copy's absolute path,
 ## "" when it could not be made (and then the take is rendered).
 func _kept_copy(kept: String, body: String) -> String:
-	var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(kept.get_basename() + ".json"))
-	if not (side is Dictionary):
+	var side := _export_side(kept, body)
+	if side.is_empty():
 		return ""
 	var path := ProjectSettings.globalize_path(take_dir + "/take_%d.wav" % Time.get_ticks_msec())
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if not Files.copy(kept, path).is_empty():
 		return ""
+	if not Files.write_text(path.get_basename() + ".json", JSON.stringify(side)).is_empty():
+		return ""
+	_set_status("The take kept is the export's: nothing is said again.")
+	return path
+
+
+## The sidecar a copy of the take kept at [param kept] plays with as an export's own: its book and opening as they stand now, the
+## voice as the microphone received it kept from the book it was rendered with, heard at the Level as it is now. {} where the
+## take has none. Writes what waits into the note first ([method book_document]): asked on a press, never as a card refreshes.
+func _export_side(kept: String, body: String) -> Dictionary:
+	var side: Variant = JSON.parse_string(FileAccess.get_file_as_string(kept.get_basename() + ".json"))
+	if not (side is Dictionary):
+		return {}
 	(side as Dictionary)["opening"] = Director.opening_shown()
-	# (the voice as the microphone received it is the take's own: kept from the book it was rendered with)
 	var was: Variant = (side as Dictionary).get("book")
 	(side as Dictionary)["book"] = book_document(body)
 	for k: Variant in [MIC_VOICE, MIC_GAIN]:
 		if was is Dictionary and (was as Dictionary).has(k):
 			(side as Dictionary)["book"][k] = (was as Dictionary)[k]
-	# ...heard at its input gain and the Level as it is now
 	(side as Dictionary)["take_db"] = float((side as Dictionary).get("gain_db", 0.0)) + _cast.level_db()
-	if not Files.write_text(path.get_basename() + ".json", JSON.stringify(side)).is_empty():
-		return ""
-	_set_status("The take kept is the export's: nothing is said again.")
-	return path
+	return side
+
+
+## The take a show audit plays ([AuditSteps]), as an export would play it now: `{take, side}` - the episode's take kept for the
+## words as they stand and the sidecar its copy plays with ([method _export_side]) - or `{error}`. Asked on a press.
+func audit_take() -> Dictionary:
+	var body := _reading_body().strip_edges()
+	var kept := kept_take(body)
+	if kept.is_empty():
+		return {"error": "The episode's take is not of the words as they stand: Generate makes it again first."}
+	var side := _export_side(kept, body)
+	if side.is_empty():
+		return {"error": "The episode's take has no sidecar to play it with."}
+	return {"take": kept, "side": side}
 
 
 ## What a take of [param body] (the words to read, by default) is said from, as a digest: the words, every voice's settings and

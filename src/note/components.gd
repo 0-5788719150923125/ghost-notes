@@ -38,7 +38,7 @@ class_name Components
 const FAMILIES := {
 	&"paper": {"label": "Text", "hue": -1.0},
 	&"producer": {"label": "Producer", "hue": 275.0},
-	&"agents": {"label": "Agents", "hue": 92.0},
+	&"agents": {"label": "Agents", "hue": 128.0},
 	&"voice": {"label": "Voice", "hue": 172.0},
 	&"sound": {"label": "Sound", "hue": 212.0},
 	&"picture": {"label": "Picture", "hue": 32.0},

@@ -66,6 +66,9 @@ var _slow_t := -1.0                  # seconds the stage's time on the card has 
 # Export render mode: the exporter relaunched this instance in Movie Maker mode (--export). It runs
 # the session with no overlays and quits when the song ends.
 var _export_mode := false
+## An audit run (`--audit-run`, beside `--export`, [AuditSteps]): the export's render headless, nothing recorded, its show
+## audited.
+var _audit_run := false
 var _filter_said := ""               # last look printed, so a resize does not repeat it
 ## --until <seconds>: stop there. 0 means "the whole thing".
 var _until := 0.0
@@ -90,6 +93,8 @@ func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
 	#F11 from whichever window has the keyboard: an in-app window's keys never reach _unhandled_input
 	WindowKeys.watch(get_tree(), &"app_keys", _window_key)
+	#a click anywhere else lets a text box go, in every window ([FieldFocus], loaded by path: nothing more compiled at boot)
+	load("res://src/ui/field_focus.gd").call("watch", get_tree())
 	var args := OS.get_cmdline_user_args()
 	if args.has("--apply-update"):
 		get_tree().quit(AppUpdate.run_helper(args))
@@ -207,6 +212,7 @@ func _ready() -> void:
 		_begin_mask_render(_arg_value(args, "--mask-render"))
 		return
 	_export_mode = args.has("--export")
+	_audit_run = _export_mode and args.has("--audit-run")
 	if not _arg_value(args, "--until").is_empty():
 		_until = float(_arg_value(args, "--until"))
 	_clock_watch = _export_mode or args.has("--clock-watch")
@@ -216,7 +222,10 @@ func _ready() -> void:
 		#runs). Run clean and quit when the song ends.
 		_fault_file = _arg_value(args, "--fault-file")
 		var display := DisplayServer.get_name()
-		print("ghost export: display %s | %s" % [display, RenderingServer.get_video_adapter_name()])
+		print("ghost export: display %s | %s%s" % [display, RenderingServer.get_video_adapter_name(),
+			" | an audit run: nothing drawn or recorded" if _audit_run else ""])
+		# (an audit run's progress is its audit file's own: the exporter's status file is an export's beside it)
+		SpectrumBake.quiet = _audit_run
 		#The exporter put it on a display of its own (Exporter.virtual_display). Anywhere else is the desktop, where the
 		#recording can be frozen - and the author's screen.
 		if args.has("--virtual-display") and display != "X11":
@@ -228,7 +237,9 @@ func _ready() -> void:
 			get_tree().quit())
 		_begin_session()
 		_render_audit = RenderAudit.new(_format, _arg_value(args, "--audit-file"), func() -> float: return Spectrum.current.time)
-		_render_audit.watch()
+		_render_audit.length = Spectrum.song_length()
+		_render_audit.steady = _audit_run
+		_render_audit.watch(self if _audit_run else null)
 		#`--from <seconds>`: render only a stretch from there (Stitch puts it back into the earlier export)
 		var from := float(_arg_value(args, "--from")) if not _arg_value(args, "--from").is_empty() else 0.0
 		if from > 0.0 and Spectrum.has_audio():
@@ -316,6 +327,7 @@ func _show_list() -> void:
 	_list = list
 	_note = ""
 	add_child(list)
+	NoteCards.warm([NOTE_PANEL, READING_PANEL])
 	if _chrome != null and is_instance_valid(_chrome):
 		_chrome.set_home(Callable())
 		_chrome.set_note("")
@@ -909,6 +921,8 @@ func _process(delta: float) -> void:
 		if _render_audit != null:
 			_render_audit.finish()
 		get_tree().quit()
+		return
+	if _audit_run:
 		return
 	if _export_mode:
 		if _draw_watch.step(Engine.get_frames_drawn(), delta, Spectrum.current.time):

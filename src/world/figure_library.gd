@@ -76,7 +76,8 @@ static func use(name: String, i: int) -> Dictionary:
 
 
 ## Spec [param spec] kept as a version of figure [param name], asked for by [param note] and made by [param by] ("" a hand): ""
-## kept, else why not. A hand's run of changes is one version ([method KeptVersions.set_hand]).
+## kept, else why not. What it wears written in place is kept in the library as props first, and worn by name ([method
+## FigureWear.kept_apart]). A hand's run of changes is one version ([method KeptVersions.set_hand]).
 static func keep(name: String, spec: Dictionary, note := "", by := "") -> String:
 	var n := name.strip_edges().left(NAME_MOST)
 	if n.is_empty():
@@ -90,6 +91,8 @@ static func keep(name: String, spec: Dictionary, note := "", by := "") -> String
 	if not Library.writable():
 		return "this session cannot write the library"
 	safe["name"] = n
+	if safe.get("wears") is Array:
+		safe["wears"] = FigureWear.kept_apart(safe["wears"], note, by)
 	var at := folder_of(n)
 	var i := kept.set_hand(at, safe) if note.is_empty() and by.is_empty() else kept.add(at, safe, note, by)
 	if i < 0:

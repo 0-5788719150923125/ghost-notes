@@ -17,6 +17,8 @@ var reference: Array = []
 var window: TextRefine = null
 ## A render landed: the turnaround's path, for the view to show beside the figure.
 var last_render := ""
+## The draft the designer last rendered, shown in the figure's view as it works ({} before its first render).
+var shown := {}
 
 static var _open := {}            # name -> FigureDesign
 
@@ -61,6 +63,9 @@ func _init(figure: String) -> void:
 		tools.folder = FigureLibrary.folder_of(name)
 		tools.reference = reference
 		tools.rendered = func(path: String) -> void: last_render = path
+		tools.drafted = func(spec: Dictionary) -> void:
+			shown = spec.duplicate(true)
+			changed.emit()
 		return tools)
 
 
@@ -86,6 +91,10 @@ func about() -> Dictionary:
 			"hands": ", ".join(PackedStringArray(FigureBody.HANDS.keys())),
 		"slots": "\n".join(slots), "looks": "; ".join(looks), "sculpt": String(Props.SHAPES.get("sculpt", "")),
 		"props": ", ".join(PackedStringArray(props)), "has_props": not props.is_empty(), "reference": not reference.is_empty(),
+		# (a worn thing is a prop, written in the props' own language)
+		"thing_language": Rules.say("table/set_dresser.thing_language", {"props": Props.describe(), "max_parts": Props.MAX_PARTS,
+			"cardless": true, "tools": false, "ornaments": OrnamentLibrary.listing(),
+			"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE)}),
 		"tall": str(roundi(FigureBody.tall_of(FigureBody.rest_of(FigureLibrary.plain()["joints"] as Dictionary))))}
 
 
@@ -139,4 +148,7 @@ func keep_draft(asked := "", by := "designer") -> String:
 	var why := FigureLibrary.keep(name, spec, asked if not asked.is_empty() else "refined", by)
 	if not why.is_empty():
 		error = why
+	else:
+		# (what it wears now worn by name, as kept)
+		draft = JSON.stringify(FigureLibrary.spec_of(name), "\t")
 	return why

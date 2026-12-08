@@ -579,7 +579,8 @@ func _part_label(wi: int) -> String:
 
 ## Whether work [param wi] is moved in any act: on its own, or with its copies.
 func _part_moves(wi: int) -> bool:
-	return _moved.has("w%d:pose" % wi) or _moved.has("g%d:pose" % int(_group_of.get(wi, -1)))
+	var v := _view(wi)
+	return _moved.has(v.ch_pose) or _moved.has(v.ch_group)
 
 
 ## "thing/part" -> the part's work, or -1.
@@ -1381,8 +1382,8 @@ var _posed_of := {}           # channel -> [its entries, each as a frame reads i
 var _place_refs := {}         # a place's name -> what it names ([method _place_ref])
 var _full := true             # the next frame poses every part ([method tick])
 var _depth := 0               # how deep a place is being found through another thing's moves ([method _thing_world])
-var _views: Array = []        # by work, as a frame reads it ([WorkView], [method _view])
-var _thing_views: Array = []  # by thing, as a frame reads it ([ThingView], [method _thing_view])
+var _views: Array[WorkView] = []  # by work, as a frame reads it ([WorkView], [method _view]; typed: a frame reads it often)
+var _thing_views: Array[ThingView] = []  # by thing, as a frame reads it ([ThingView], [method _thing_view])
 var _press_targets := {}      # what a press names -> it, as a frame reads it ([PressTarget], [method _press_target])
 var _insides: Array = []      # the solver's vessels as a frame reads them ([InsideView], [method _same_inside])...
 var _insides_of: Array = [null, null]  # ...and the liquids and solids they were made from
@@ -4900,9 +4901,9 @@ func _tick_shades() -> void:
 		var area := maxf(box.size.x * box.size.z, 1e-8)
 		var probe := box.get_center()
 		# A free part that is most of the thing carries the shade as the thing would
-		for wi: Variant in th.works:
+		for wi in th.works:
 			var wk := works[wi]
-			if String(wk.kind) != "free" or not _part_moves(int(wi)):
+			if wk.kind != "free" or not _part_moves(wi):
 				continue
 			var wb: AABB = wk.w.box
 			if wb.size.x * wb.size.z >= area * SHADE_SHARE and wb.size.y >= box.size.y * SHADE_SHARE:
@@ -4916,6 +4917,12 @@ func _tick_shades() -> void:
 		var moved := now * rest.affine_inverse()
 		var yaw := atan2(moved.basis.z.x, moved.basis.z.z)
 		var flat := Transform3D(Basis(Vector3.UP, yaw), Vector3(moved.origin.x, 0.0, moved.origin.z))
+		# (laid again only where they move: a node's transform set tells the renderer and every child)
+		if th.shade_laid and shown == th.shade_shown and flat.is_equal_approx(th.shade_flat):
+			continue
+		th.shade_laid = true
+		th.shade_shown = shown
+		th.shade_flat = flat
 		for sh: Variant in shades:
 			var n: Node3D = (sh as Dictionary)["node"]
 			if not is_instance_valid(n):

@@ -36,8 +36,9 @@ picture is refined as any picture is (`PictureRefine`). What is painted after an
 thing after the sheets of who and where it names; what names nobody is painted side by side. The Pictures card lists them and
 stands while an episode has references (`EpisodeFeed.paints`). A game whose look says `ink` is held
 to black, white and flat color. Someone a page puts in `shadow` is drawn overtaken by something dark: a black aura boiling round
-their outline, a band of shadow across their eyes, their eyes white slits (`CelPuppet.shadowed`). Awaited: the walking test
-episode of Mistakes Were Made made again (`rift/animations/mistakes-were-made.md`, its Direction card 60 to 75 seconds).
+their outline, a band of shadow across their eyes, their eyes white slits (`CelPuppet.shadowed`). Mistakes Were Made
+(`rift/animations/mistakes-were-made.md`) is now a one-character test: its Direction has Juno alone, a monologue and a few
+steps, for a 3D figure built from references (next/figures_3d.md).
 
 ## Next
 

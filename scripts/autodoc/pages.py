@@ -918,11 +918,10 @@ def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) ->
         "## What a launch compiles",
         "Godot compiles a script with every script it names by class or preload, wherever in it that is, so before "
         "anything shows a launch compiles the autoloads and what it builds, and all they name. What is opened later "
-        "is loaded by path when it opens. `python docs.py --check` fails a launch past its budget (`BOOT` in "
-        "[docs.py](../docs.py)) and names the references that brought the most in.",
-        table(["launch", "builds", "scripts", "lines", "budget"],
-              ([launch, ", ".join(f"`{k}`" for k in start), boot[launch][0], f"{boot[launch][1]:,}", f"{budget:,}"]
-               for launch, start, budget in BOOT)),
+        "is loaded by path when it opens (the launches: `BOOT` in [docs.py](../docs.py)).",
+        table(["launch", "builds", "scripts", "lines"],
+              ([launch, ", ".join(f"`{k}`" for k in start), boot[launch][0], f"{boot[launch][1]:,}"]
+               for launch, start in BOOT)),
     ]
     return blocks
 

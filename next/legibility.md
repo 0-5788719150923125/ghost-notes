@@ -6,7 +6,9 @@ tests for a script (`scripts/tests_for.py`, from the test cache's traces, narrow
 query for each class or method, the imports GDScript does not write down (`python docs.py --who`, `scripts/autodoc/who.py`,
 its control under `--check`); CLAUDE.md as a map, the rules on docs/design.md (the contract with each rule's detail, the
 rules by part and where things live, all in `scripts/autodoc/design.json`, their owners checked), `--who` naming the rules
-a class owns. The steps left are ordered by return for cost; the author still has to judge the folder split (Open).
+a class owns; where a run's time goes, function by function (`scripts/profile.py`, Godot's script profiler driven headless over
+the remote debugger, `--selftest` its control), and an open note's frames in the real app (`tests/app/app_frame_probe.gd`). The
+steps left are ordered by return for cost; the author still has to judge the folder split (Open).
 
 ## What makes the code slow to read
 
@@ -63,6 +65,11 @@ and that name is a folder holding a module for each variant. Five things stop th
   built for scenes made in the editor. Ghost Notes builds nearly everything in code from one `.tscn`, so the editor shows
   little; a running app's tree is what helps with a bug, and `AgentTools` (an MCP server already inside the app) is where a
   tool for that would go.
+- **Godot's script profiler** (the editor's Debugger tab) runs headless: `--remote-debug` to a client that switches it on
+  (`scripts/profile.py`). Its figures need reading: a caller's self time holds whatever it reaches through `call()`; every
+  thread's GDScript is summed (a worker planning shows beside the frame); a call running as it is switched on is timed from
+  the engine's start (the first frame is left out); profiling engine methods costs each many times its own time and crashes
+  Godot 4.7 on `free()`.
 - **A vector index of the code** finds files by meaning, which the docs' one-liners already give, and is no help with what
   costs the most: who calls what, and what data reaches a branch.
 

@@ -44,9 +44,52 @@ static func key_of(w: Dictionary) -> String:
 		else slot
 
 
+## Wears [param wears] each as it is read: a thing written in place as `{thing: {thing, materials}}`, however it was written -
+## its `thing` the thing itself (`{name, parts}`) with its materials in it or beside it on the row - and a `prop` naming a thing
+## written in place on another row (the right foot's boot named after the left's) given that thing.
+static func resolved(wears: Array) -> Array:
+	var out: Array = []
+	var written := {}
+	for w: Variant in wears:
+		var row: Dictionary = (w as Dictionary).duplicate(true) if w is Dictionary else {}
+		var src := source_of(row)
+		if not src.is_empty():
+			row["thing"] = src
+			row.erase("materials")
+			var n := String((src["thing"] as Dictionary).get("name", ""))
+			written[n] = src
+			written[ThingLibrary.generic(n)] = src
+		out.append(row if w is Dictionary else w)
+	for row: Variant in out:
+		if row is Dictionary and not (row as Dictionary).has("thing"):
+			var name := String((row as Dictionary).get("prop", ""))
+			if written.has(name) and ThingLibrary.held(name).is_empty():
+				(row as Dictionary)["thing"] = (written[name] as Dictionary).duplicate(true)
+				(row as Dictionary).erase("prop")
+	return out
+
+
+## The thing wears row [param w] writes in place, `{thing, materials}`, read from either way it is written ([method resolved]);
+## {} where it names a prop instead.
+static func source_of(w: Dictionary) -> Dictionary:
+	var t: Variant = w.get("thing")
+	if not (t is Dictionary):
+		return {}
+	var td: Dictionary = t
+	if td.get("thing") is Dictionary:
+		return {"thing": td["thing"], "materials": td.get("materials", w.get("materials", {}))}
+	if not (td.get("parts") is Array):
+		return {}
+	var thing := td.duplicate(true)
+	var mats: Variant = thing.get("materials", w.get("materials", {}))
+	thing.erase("materials")
+	return {"thing": thing, "materials": mats if mats is Dictionary else {}}
+
+
 ## What is wrong with wears [param wears], each a line ([] for nothing): a slot there is none of, a prop not in the library, a
 ## side on a slot worn in the middle, two in one slot, more than [constant MOST].
-static func checked(wears: Array) -> Array:
+static func checked(wears_in: Array) -> Array:
+	var wears := resolved(wears_in)
 	var out: Array = []
 	if wears.size() > MOST:
 		out.append("it wears %d things: at most %d" % [wears.size(), MOST])
@@ -71,9 +114,52 @@ static func checked(wears: Array) -> Array:
 	return out
 
 
+## Wears [param wears] with every thing written in place kept in the library as a prop of its own and worn by its name: what a
+## figure wears is a prop like any other, on the Dex, taken off and kept on a shelf, worn by any figure. A prop of its name
+## already kept takes it as a new version, used ([method ThingLibrary.add_version]), or uses the version it already is; [param
+## note] and [param by] say who asked and who made it. A row that cannot be kept stays written in place.
+static func kept_apart(wears_in: Array, note := "", by := "") -> Array:
+	var wears := resolved(wears_in)
+	var out: Array = []
+	for w: Variant in wears:
+		var row: Dictionary = (w as Dictionary).duplicate(true) if w is Dictionary else {}
+		if not (row.get("thing") is Dictionary):
+			out.append(w)
+			continue
+		var src: Dictionary = row["thing"]
+		var thing: Dictionary = src.get("thing", {}) if src.get("thing") is Dictionary else {}
+		var mats: Dictionary = src.get("materials", {}) if src.get("materials") is Dictionary else {}
+		var e := ThingLibrary.entry_of(thing, mats)
+		if e.is_empty():
+			out.append(w)
+			continue
+		var name := String(e["name"])
+		var held := ThingLibrary.read(name)
+		var why := ""
+		if held.is_empty():
+			var slot := String((SLOTS.get(String(row.get("slot", "")), {}) as Dictionary).get("label", ""))
+			why = ThingLibrary.keep(thing, mats, ("Worn: " + slot.to_lower()) if not slot.is_empty() else "")
+		else:
+			var i := ThingLibrary.hashes_of(held).find(String(e["hash"]))
+			if i < 0:
+				var whys: Array = []
+				i = ThingLibrary.add_version(name, thing, mats, note, by, whys)
+				why = String(whys[0]) if i < 0 and not whys.is_empty() else ("it could not be kept" if i < 0 else "")
+			if why.is_empty() and i != ThingLibrary.used_of(held):
+				why = ThingLibrary.use_version(name, i)
+		if not why.is_empty():
+			out.append(w)
+			continue
+		row.erase("thing")
+		row["prop"] = name
+		out.append(row)
+	return out
+
+
 ## Wears [param wears] put on figure [param fig] ([method FigureBuild.build]; [param spec] what it was built from): each built and
 ## hung under its skeleton, one already on its slot taken off first. What could not be put on, each a line.
-static func put_on(fig: Dictionary, spec: Dictionary, wears: Array) -> Array:
+static func put_on(fig: Dictionary, spec: Dictionary, wears_in: Array) -> Array:
+	var wears := resolved(wears_in)
 	var errors := checked(wears)
 	if not fig.has("wears"):
 		fig["wears"] = {}
@@ -87,6 +173,7 @@ static func put_on(fig: Dictionary, spec: Dictionary, wears: Array) -> Array:
 			continue
 		var made := _made(w as Dictionary)
 		if made.is_empty():
+			errors.append("%s has no parts that build" % String((w as Dictionary).get("prop", key_of(w as Dictionary))))
 			continue
 		var mi := _built(fig, w as Dictionary, made, girth)
 		if mi == null:
