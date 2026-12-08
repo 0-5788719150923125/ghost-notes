@@ -155,7 +155,7 @@ static func key_of(spec: Dictionary) -> String:
 		var text := ""
 		for f: Variant in [SCRIPT, "res://hosts/music/dsp.py"]:
 			text += FileAccess.get_file_as_string(BundledHosts.path(f)) if not BundledHosts.path(f).is_empty() else ""
-		text += FileAccess.get_file_as_string(Synth.DIR.path_join(SET + ".json"))
+		text += JSON.stringify(JSON.parse_string(FileAccess.get_file_as_string(Synth.DIR.path_join(SET + ".json"))))
 		_stamp = absi(text.hash())
 	return "%08x" % (hash([JSON.stringify(spec), _stamp]) & 0xffffffff)
 

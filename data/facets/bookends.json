@@ -1,6 +1,4 @@
-{
-	"label": "Intro and outro",
-	"blurb": "What a picture holds before the first word and after the last, and how it opens.",
+{"label": "Intro and outro", "blurb": "What a picture holds before the first word and after the last, and how it opens.",
 	"properties": {
 		"intro": {"type": "seconds", "label": "Intro", "default": 5.0,
 			"blurb": "Seconds of held opening before the narration starts, so the video fades up onto something, seen a few seconds, instead of beginning mid-word. If Ambience is on, the bed plays alone through it. On the tablet the hand waits for it too: the screen wakes when it ends. Applies to the next reading or render, not the take already playing. Under about 4s the bed is still swelling when the voice arrives; 0 turns the intro off."},
@@ -9,6 +7,4 @@
 		"outro": {"type": "seconds", "label": "Outro", "default": 6.0,
 			"blurb": "Seconds held after the last word, fading picture and sound out together. The ambience bed takes about 7s to decay, so a shorter outro will cut its tail off. 0 ends the video on the final syllable."},
 		"opening": {"type": "choice", "label": "Opening", "default": "none", "options_of": "openings", "when": "opening",
-			"blurb": "What the picture does through the intro, before the show begins."}
-	}
-}
+			"blurb": "What the picture does through the intro, before the show begins."}}}

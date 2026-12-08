@@ -1,12 +1,8 @@
-{
-	"label": "Placed",
+{"label": "Placed",
 	"blurb": "Where a thing lies on a desk where a hand set it on the Props card: how it is turned, where its middle is and how large it is, each left to the desk until set.",
 	"properties": {
 		"turn": {"type": "degrees", "label": "Turn", "unset": null,
 			"blurb": "How it is turned about the upright, in degrees: 0 its front to the writer. Unset, it is turned as the desk's number lays it."},
 		"at": {"type": "list", "label": "Place", "unset": null, "numbers": [2, 4],
 			"blurb": "Where its middle lies, in meters from the pad's middle, `[x, z]` (`[x, z, x0, z0]` with where it was held before a hand moved it). Unset, the desk's number packs it round the rest; placed, it stands there whatever is beside or under it."},
-		"size": {"type": "times", "label": "Size", "min": 0.4, "max": 2.5,
-			"blurb": "How large it is, times its own size."}
-	}
-}
+		"size": {"type": "times", "label": "Size", "min": 0.4, "max": 2.5, "blurb": "How large it is, times its own size."}}}

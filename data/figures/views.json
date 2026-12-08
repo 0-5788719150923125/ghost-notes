@@ -1,13 +1,23 @@
-{
-	"label": "Where a figure is seen from",
+{"label": "Where a figure is seen from",
 	"blurb": "The views a character's key poses are painted from (PoseMaker, the sticker book): where the camera stands round the figure - `yaw` degrees toward its own left, so a figure turned at all faces the picture's right; `pitch` degrees above the point it looks at, below zero from beneath; `look` that point's height, a share of the figure's - always as far from it as the first view. A pose in a view other than `three_quarter` is its key with the view after an `@` (`walk_1@profile`). `ask` is what the painter is told of the view; `blurb` what the game master is told.",
 	"views": {
-		"three_quarter": {"label": "Three-quarter", "blurb": "turned a little from the front: how everyone is drawn unless said otherwise", "ask": "", "yaw": 28, "pitch": 2.12, "look": 0.52},
-		"front": {"label": "Front", "blurb": "facing the viewer straight on: talking to the camera, or coming toward it", "ask": "seen straight from the front", "yaw": 0, "pitch": 2.12, "look": 0.52},
-		"profile": {"label": "Profile", "blurb": "seen from the side, facing along the picture: walking somewhere, or two facing off", "ask": "seen exactly from the side, in profile", "yaw": -90, "pitch": 2.12, "look": 0.52},
-		"back": {"label": "From behind", "blurb": "seen from behind, turned away: walking off, or looking at what is in front of them", "ask": "seen from behind, turned away from the viewer, its face hidden", "yaw": -152, "pitch": 2.12, "look": 0.52},
-		"low": {"label": "From below", "blurb": "seen from low down, looking up at them: someone looming, powerful or dangerous", "ask": "seen from low down, looking up at it: its chin and the underside of its jaw seen, its legs nearest and largest", "yaw": 28, "pitch": -24, "look": 0.62},
-		"high": {"label": "From above", "blurb": "seen from above, looking down on them: someone small, cornered or lost", "ask": "seen from above, looking down on it: the top of its head and shoulders seen, its feet farthest and smallest", "yaw": 28, "pitch": 32, "look": 0.45},
-		"overhead": {"label": "Overhead", "blurb": "seen from high overhead, almost straight down: a body on the ground, or where everyone stands", "ask": "seen from high overhead, looking almost straight down on it", "yaw": 28, "pitch": 64, "look": 0.4}
-	}
-}
+		"three_quarter": {"label": "Three-quarter",
+			"blurb": "turned a little from the front: how everyone is drawn unless said otherwise", "ask": "", "yaw": 28,
+			"pitch": 2.12, "look": 0.52},
+		"front": {"label": "Front", "blurb": "facing the viewer straight on: talking to the camera, or coming toward it",
+			"ask": "seen straight from the front", "yaw": 0, "pitch": 2.12, "look": 0.52},
+		"profile": {"label": "Profile",
+			"blurb": "seen from the side, facing along the picture: walking somewhere, or two facing off",
+			"ask": "seen exactly from the side, in profile", "yaw": -90, "pitch": 2.12, "look": 0.52},
+		"back": {"label": "From behind",
+			"blurb": "seen from behind, turned away: walking off, or looking at what is in front of them",
+			"ask": "seen from behind, turned away from the viewer, its face hidden", "yaw": -152, "pitch": 2.12, "look": 0.52},
+		"low": {"label": "From below", "blurb": "seen from low down, looking up at them: someone looming, powerful or dangerous",
+			"ask": "seen from low down, looking up at it: its chin and the underside of its jaw seen, its legs nearest and largest",
+			"yaw": 28, "pitch": -24, "look": 0.62},
+		"high": {"label": "From above", "blurb": "seen from above, looking down on them: someone small, cornered or lost",
+			"ask": "seen from above, looking down on it: the top of its head and shoulders seen, its feet farthest and smallest",
+			"yaw": 28, "pitch": 32, "look": 0.45},
+		"overhead": {"label": "Overhead",
+			"blurb": "seen from high overhead, almost straight down: a body on the ground, or where everyone stands",
+			"ask": "seen from high overhead, looking almost straight down on it", "yaw": 28, "pitch": 64, "look": 0.4}}}

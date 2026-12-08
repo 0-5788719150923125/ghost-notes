@@ -1,159 +1,22 @@
-{
-	"line": "A hexagonal pencil lying down, sharpened, an eraser in a metal band at its end.",
-	"materials": {
-		"band": {
-			"color": "#b8babd",
-			"kind": "metal",
-			"polish": 0.6
-		},
-		"cedar": {
-			"color": "#d8b48a",
-			"color2": "#b88c5e",
-			"kind": "wood",
-			"pattern": 0.3
-		},
-		"lead": {
-			"color": "#2b2b2e",
-			"kind": "painted",
-			"polish": 0.5
-		},
-		"pencil paint": {
-			"color": "#3a397d",
-			"kind": "painted",
-			"polish": 0.6
-		},
-		"rubber": {
-			"color": "#e39aa0",
-			"kind": "painted",
-			"polish": 0.15
-		}
-	},
-	"name": "a pencil",
-	"thing": {
-		"name": "a pencil",
+{"line": "A hexagonal pencil lying down, sharpened, an eraser in a metal band at its end.",
+	"materials": {"band": {"color": "#b8babd", "kind": "metal", "polish": 0.6},
+		"cedar": {"color": "#d8b48a", "color2": "#b88c5e", "kind": "wood", "pattern": 0.3},
+		"lead": {"color": "#2b2b2e", "kind": "painted", "polish": 0.5},
+		"pencil paint": {"color": "#3a397d", "kind": "painted", "polish": 0.6},
+		"rubber": {"color": "#e39aa0", "kind": "painted", "polish": 0.15}}, "name": "a pencil",
+	"thing": {"name": "a pencil",
 		"parts": [
 			{
-				"parts": [
-					{
-						"material": "rubber",
-						"profile": [
-							[
-								0,
-								0
-							],
-							[
-								0.34,
-								0,
-								0.15
-							],
-							[
-								0.34,
-								0.7
-							],
-							[
-								0,
-								0.7
-							]
-						],
-						"shape": "lathe"
-					},
-					{
-						"material": "band",
-						"ornament": {
-							"count": 3,
-							"depth": 0.3,
-							"kind": "bands"
-						},
-						"profile": [
-							[
-								0,
-								0.6
-							],
-							[
-								0.38,
-								0.6
-							],
-							[
-								0.38,
-								1.5
-							],
-							[
-								0,
-								1.5
-							]
-						],
-						"shape": "lathe"
-					},
-					{
-						"material": "pencil paint",
-						"profile": [
-							[
-								0,
-								1.5
-							],
-							[
-								0.37,
-								1.5
-							],
-							[
-								0.37,
-								13.0270969390869
-							],
-							[
-								0,
-								13.0270969390869
-							]
-						],
-						"shape": "lathe",
-						"sides": 6
-					},
-					{
-						"material": "cedar",
-						"profile": [
-							[
-								0,
-								13.0270969390869
-							],
-							[
-								0.34,
-								13.0270969390869
-							],
-							[
-								0.1,
-								14.5270969390869
-							],
-							[
-								0,
-								14.5270969390869
-							]
-						],
-						"shape": "lathe"
-					},
-					{
-						"material": "lead",
-						"profile": [
-							[
-								0,
-								14.5070969390869
-							],
-							[
-								0.1,
-								14.5070969390869
-							],
-							[
-								0,
-								14.8270969390869
-							]
-						],
-						"shape": "lathe"
-					}
-				],
-				"turn": [
-					0,
-					0,
-					90
-				]
-			}
-		]
-	}
-}
+				"parts": [{"material": "rubber", "profile": [[0, 0], [0.34, 0, 0.15], [0.34, 0.7], [0, 0.7]], "shape": "lathe"},
+					{"material": "band",
+						"ornament": {"count": 3, "depth": 0.3, "kind": "bands"},
+						"profile": [[0, 0.6], [0.38, 0.6], [0.38, 1.5], [0, 1.5]], "shape": "lathe"},
+					{"material": "pencil paint",
+						"profile": [[0, 1.5], [0.37, 1.5], [0.37, 13.0270969390869], [0, 13.0270969390869]], "shape": "lathe",
+						"sides": 6},
+					{"material": "cedar",
+						"profile": [[0, 13.0270969390869], [0.34, 13.0270969390869], [0.1, 14.5270969390869],
+							[0, 14.5270969390869]], "shape": "lathe"},
+					{"material": "lead",
+						"profile": [[0, 14.5070969390869], [0.1, 14.5070969390869], [0, 14.8270969390869]], "shape": "lathe"}],
+				"turn": [0, 0, 90]}]}}

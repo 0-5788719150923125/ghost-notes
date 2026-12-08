@@ -1,5 +1,4 @@
-{
-	"label": "Bubbles",
+{"label": "Bubbles",
 	"blurb": "An underwater drift of rising bubbles in colored depths, fine particles hanging in the water and light filtering down.",
 	"framing": "field",
 	"view": {"move": 0.02, "zoom": 0.03},
@@ -11,55 +10,46 @@
 		"beam": {"label": "Beam position", "type": "signed", "range": [-0.3, 0.3],
 			"blurb": "Where the beam of light through the suspended particles falls across the frame."},
 		"drift": {"label": "Particle drift", "type": "fraction", "range": [0.002, 0.008],
-			"blurb": "How fast the suspended particles drift sideways through the water."}
-	},
+			"blurb": "How fast the suspended particles drift sideways through the water."}},
 	"tables": {
 		"columns": {
 			"blurb": "Water columns: a column is a whole regime - how hard the vents work, how fast the gas climbs, how much matter is suspended, what grows there, and whether any surface light reaches this deep.",
 			"rows": [
-				{"name": "spring", "bubbles": [90, 140], "rise": [0.11, 0.17], "dust": [110, 170],
-					"form": "grass", "fronds": [14, 24], "glows": [1, 3], "bed_v": 0.34, "lit": true},
-				{"name": "seep", "bubbles": [40, 70], "rise": [0.06, 0.10], "dust": [60, 110],
-					"form": "kelp", "fronds": [10, 18], "glows": [2, 4], "bed_v": 0.28, "lit": true},
-				{"name": "trench", "bubbles": [14, 30], "rise": [0.035, 0.065], "dust": [30, 70],
-					"form": "whip", "fronds": [5, 11], "glows": [4, 7], "bed_v": 0.15, "lit": false},
-				{"name": "garden", "bubbles": [50, 90], "rise": [0.07, 0.12], "dust": [70, 130],
-					"form": "fan", "fronds": [18, 30], "glows": [1, 3], "bed_v": 0.30, "lit": true},
-				{"name": "silt", "bubbles": [30, 60], "rise": [0.05, 0.09], "dust": [160, 240],
-					"form": "bulb", "fronds": [8, 16], "glows": [1, 2], "bed_v": 0.21, "lit": false}
-			]
-		}
-	},
+				{"name": "spring", "bubbles": [90, 140], "rise": [0.11, 0.17], "dust": [110, 170], "form": "grass",
+					"fronds": [14, 24], "glows": [1, 3], "bed_v": 0.34, "lit": true},
+				{"name": "seep", "bubbles": [40, 70], "rise": [0.06, 0.10], "dust": [60, 110], "form": "kelp", "fronds": [10, 18],
+					"glows": [2, 4], "bed_v": 0.28, "lit": true},
+				{"name": "trench", "bubbles": [14, 30], "rise": [0.035, 0.065], "dust": [30, 70], "form": "whip",
+					"fronds": [5, 11], "glows": [4, 7], "bed_v": 0.15, "lit": false},
+				{"name": "garden", "bubbles": [50, 90], "rise": [0.07, 0.12], "dust": [70, 130], "form": "fan",
+					"fronds": [18, 30], "glows": [1, 3], "bed_v": 0.30, "lit": true},
+				{"name": "silt", "bubbles": [30, 60], "rise": [0.05, 0.09], "dust": [160, 240], "form": "bulb", "fronds": [8, 16],
+					"glows": [1, 2], "bed_v": 0.21, "lit": false}]}},
 	"steps": [
 		{"let": "scheme", "scheme": ["teal", "glacier", "abyss", "verdant", "toxic", "violet", "ash"],
 			"blurb": "Water is not always teal (mineral springs run green, deep water indigo, a still pool nearly colorless), but never a warm hue, which would read as air."},
 		{"let": "column", "pick": "columns"},
-		{"layer": "bed", "set": {
-			"hue": {"of": "scheme.hue"},
-			"sat": {"of": "scheme.sat", "times": 0.9},
-			"val": {"of": "scheme.val", "times": {"of": "column.bed_v"}},
-			"pools": {"roll": [2, 4], "type": "count"}
-		}},
-		{"layer": "surface", "when": {"of": "column.lit"}, "blurb": "Light pouring down from the surface, only where any reaches.",
+		{"layer": "bed",
+			"set": {"hue": {"of": "scheme.hue"},
+				"sat": {"of": "scheme.sat", "times": 0.9},
+				"val": {"of": "scheme.val", "times": {"of": "column.bed_v"}},
+				"pools": {"roll": [2, 4], "type": "count"}}},
+		{"layer": "surface",
+			"when": {"of": "column.lit"}, "blurb": "Light pouring down from the surface, only where any reaches.",
 			"set": {"hue": {"of": "scheme.accent"}, "caustics": {"field": "caustics"}, "sun_x": {"field": "sun"}}},
-		{"layer": "kelp", "set": {
-			"hue": {"vary": 1},
-			"form": {"of": "column.form"},
-			"fronds": {"roll": {"of": "column.fronds"}, "type": "count"},
-			"glows": {"roll": {"of": "column.glows"}, "type": "count"}
-		}},
-		{"layer": "dust", "set": {
-			"hue": {"vary": 1},
-			"shaft": {"of": "column.lit"},
-			"count": {"roll": {"of": "column.dust"}, "type": "count"},
-			"shaft_x": {"field": "beam"},
-			"drift": {"field": "drift"}
-		}},
-		{"layer": "bubbles", "set": {
-			"hue": {"vary": 0.5},
-			"count": {"roll": {"of": "column.bubbles"}, "type": "count"},
-			"rise": {"roll": {"of": "column.rise"}}
-		}}
-	],
-	"params": {"hue": {"of": "scheme.hue"}, "mood": {"of": "scheme.name"}, "column": {"of": "column.name"}}
-}
+		{"layer": "kelp",
+			"set": {"hue": {"vary": 1},
+				"form": {"of": "column.form"},
+				"fronds": {"roll": {"of": "column.fronds"}, "type": "count"},
+				"glows": {"roll": {"of": "column.glows"}, "type": "count"}}},
+		{"layer": "dust",
+			"set": {"hue": {"vary": 1},
+				"shaft": {"of": "column.lit"},
+				"count": {"roll": {"of": "column.dust"}, "type": "count"},
+				"shaft_x": {"field": "beam"},
+				"drift": {"field": "drift"}}},
+		{"layer": "bubbles",
+			"set": {"hue": {"vary": 0.5},
+				"count": {"roll": {"of": "column.bubbles"}, "type": "count"},
+				"rise": {"roll": {"of": "column.rise"}}}}],
+	"params": {"hue": {"of": "scheme.hue"}, "mood": {"of": "scheme.name"}, "column": {"of": "column.name"}}}

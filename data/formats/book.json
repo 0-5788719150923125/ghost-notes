@@ -1,70 +1,13 @@
-{
-	"label": "Novel",
+{"label": "Novel",
 	"blurb": "The chapter itself, typeset into the pages of an open novel on a desk, with each word lit as it is spoken and the leaf turning as the reading reaches the next spread. Pictures come from the chapter's image markers.",
-	"order": 3,
-	"uses": [
-		"camera",
-		"illustrations"
-	],
-	"frames": [
-		"landscape",
-		"standard"
-	],
-	"needs": [
-		"reading"
-	],
-	"follow": {
-		"settle": 1.6
-	},
+	"order": 3, "uses": ["camera", "illustrations"], "frames": ["landscape", "standard"], "needs": ["reading"],
+	"follow": {"settle": 1.6},
 	"parts": [
-		{
-			"part": "world",
-			"settings": {
-				"background": [
-					0.02,
-					0.018,
-					0.016
-				],
-				"ambient": [
-					0.55,
-					0.5,
-					0.45
-				],
-				"ambient_energy": 0.32,
-				"exposure": 1.0,
-				"eye": [
-					0.0,
-					4.84,
-					2.16
-				],
-				"look": [
-					0.0,
-					0.0,
-					0.0
-				],
-				"fov": 20.0,
-				"near": 0.05,
-				"far": 80.0
-			}
-		},
-		{
-			"part": "book_pages"
-		},
-		{
-			"part": "bound_book"
-		},
-		{
-			"part": "book_page"
-		},
-		{
-			"part": "book_framing"
-		},
-		{
-			"part": "page_camera",
-			"settings": {
-				"camera": "book",
-				"lead": 5.0
-			}
-		}
-	]
-}
+		{"part": "world",
+			"settings": {"background": [0.02, 0.018, 0.016], "ambient": [0.55, 0.5, 0.45], "ambient_energy": 0.32,
+				"exposure": 1.0, "eye": [0.0, 4.84, 2.16], "look": [0.0, 0.0, 0.0], "fov": 20.0, "near": 0.05, "far": 80.0}},
+		{"part": "book_pages"},
+		{"part": "bound_book"},
+		{"part": "book_page"},
+		{"part": "book_framing"},
+		{"part": "page_camera", "settings": {"camera": "book", "lead": 5.0}}]}

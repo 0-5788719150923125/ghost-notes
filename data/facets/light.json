@@ -1,10 +1,6 @@
-{
-	"label": "Light",
-	"blurb": "Throws light into the scene: how strongly, and how much a flame's light and shadows move.",
+{"label": "Light", "blurb": "Throws light into the scene: how strongly, and how much a flame's light and shadows move.",
 	"properties": {
 		"strength": {"type": "share", "max": 3.0, "label": "Its light",
 			"blurb": "How strongly it throws its light: 1 as it is made, 0 dark."},
 		"flicker": {"type": "share", "max": 3.0, "when": "burns", "label": "Flicker",
-			"blurb": "How much its light and its shadows flicker and move with its flame: 1 as it burns, 0 a steady light."}
-	}
-}
+			"blurb": "How much its light and its shadows flicker and move with its flame: 1 as it burns, 0 a steady light."}}}

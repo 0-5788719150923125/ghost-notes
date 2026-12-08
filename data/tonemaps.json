@@ -1,5 +1,4 @@
-{
-	"label": "Tonemappers",
+{"label": "Tonemappers",
 	"blurb": "How a 3D set's light is brought down to what a screen can show (Tonemaps.REGISTRY and Tonemaps.ADJUSTMENTS). A tonemapper names Godot's `mode` (an Environment constant), its preset's `exposure` in stops and its own numbers: `white` (Filmic's and ACES' white point) or `agx_white` and `agx_contrast`. An adjustment is a person's, kept for each tonemapper apart: its range and what is neutral (`default`), exposure in stops over the preset's. The look facet takes the adjustments as `<tonemapper>_<adjustment>` (data/facets/look.json).",
 	"tonemappers": {
 		"filmic": {"label": "Filmic", "mode": "TONE_MAPPER_FILMIC", "exposure": 0.0, "white": 1.0,
@@ -7,14 +6,11 @@
 		"agx": {"label": "AgX", "mode": "TONE_MAPPER_AGX", "exposure": 0.0, "agx_white": 16.29, "agx_contrast": 1.25,
 			"blurb": "Bright, saturated light rolls toward white as film's does - a flame goes white-hot rather than a flat orange - and the darks sit deeper. Colors come out a little quieter."},
 		"aces": {"label": "ACES", "mode": "TONE_MAPPER_ACES", "exposure": 0.0, "white": 1.0,
-			"blurb": "The film industry's reference curve, as Godot fits it: more contrast and saturation, punchier darks, and bright colors that shift hue as they climb."}
-	},
+			"blurb": "The film industry's reference curve, as Godot fits it: more contrast and saturation, punchier darks, and bright colors that shift hue as they climb."}},
 	"adjustments": {
 		"exposure": {"label": "Exposure", "min": -2.0, "max": 2.0, "step": 0.05, "default": 0.0,
 			"blurb": "Brighter or darker, in stops: each one doubles or halves the light."},
 		"contrast": {"label": "Contrast", "min": 0.75, "max": 1.25, "step": 0.01, "default": 1.0,
 			"blurb": "The darks and lights pushed apart or drawn together, after the tonemapper."},
 		"saturation": {"label": "Saturation", "min": 0.5, "max": 1.5, "step": 0.01, "default": 1.0,
-			"blurb": "Colors stronger or quieter, after the tonemapper."}
-	}
-}
+			"blurb": "Colors stronger or quieter, after the tonemapper."}}}

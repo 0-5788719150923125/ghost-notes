@@ -1,13 +1,2 @@
-{
-	"label": "Full frame",
-	"blurb": "One scene at a time, filling the frame. The original show.",
-	"order": 1,
-	"uses": [
-		"scenes"
-	],
-	"frames": [
-		"landscape",
-		"standard",
-		"portrait"
-	]
-}
+{"label": "Full frame", "blurb": "One scene at a time, filling the frame. The original show.", "order": 1, "uses": ["scenes"],
+	"frames": ["landscape", "standard", "portrait"]}

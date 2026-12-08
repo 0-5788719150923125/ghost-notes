@@ -5,14 +5,17 @@
     python docs.py --check    write nothing; exit 1 if a generated file is stale or a check found anything (scripts/check.sh)
     python docs.py --folders  the stack of src/, bottom first (scripts/check.sh --for)
     python docs.py --wrap     every comment reflowed to the project's 130 columns (scripts/autodoc/wrap.py)
+    python docs.py --format-data  every JSON file under data/ in its one layout (scripts/autodoc/data_layout.py; every run
+                              writes it, --check fails a file not in it)
     python docs.py --who X    a class, method (`Class.method`) or script as the code and the data reach it (scripts/autodoc/who.py)
 
 Every development launch of the app runs it (`AutoDocs`, src/app/auto_docs.gd). The tool is a stack, each module naming only
-those below it: `base` (the repository, warnings, a check's control, writing only what changed), `maps` (what a parser cannot
-know: the stack, the layout, the subsystems), `gd` (reading GDScript without Godot: headers, classes, any constant as data),
-`kit` (a page is a list of blocks), `render` (pages as data: scripts/autodoc/pages.json, each section a header, a registry's rows,
-its entries or a named source), `pages` (the sources and the pages not yet written as data), `checks` (each run after its
-control) and `who` (one class as the code and the data reach it). The design page's rules are scripts/autodoc/design.json.
+those below it: `base` (the repository, warnings, a check's control, writing only what changed), `data_layout` (one layout for
+the JSON under data/), `maps` (what a parser cannot know: the stack, the layout, the subsystems), `gd` (reading GDScript without
+Godot: headers, classes, any constant as data), `kit` (a page is a list of blocks), `render` (pages as data:
+scripts/autodoc/pages.json, each section a header, a registry's rows, its entries or a named source), `pages` (the sources and
+the pages not yet written as data), `checks` (each run after its control) and `who` (one class as the code and the data reach
+it). The design page's rules are scripts/autodoc/design.json.
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from autodoc.checks import (
 )
 from autodoc.render import Pages, pages as page_specs
 from autodoc.wrap import check_width, files as wrap_files, wrap
+from autodoc.data_layout import format_data
 
 def main() -> int:
     if "--who" in sys.argv[1:]:
@@ -51,6 +55,11 @@ def main() -> int:
         # every comment reflowed to the project's width (scripts/autodoc/wrap.py)
         print(f"[ghost-docs] wrapped {wrap(wrap_files())} file(s)")
         return 0
+    if "--format-data" in sys.argv[1:]:
+        # every data file in its one layout (scripts/autodoc/data_layout.py)
+        format_data()
+        print(f"[ghost-docs] data laid out, {len(WARNINGS)} warning(s)")
+        return 1 if WARNINGS else 0
     if "--folders" in sys.argv[1:]:
         # the stack, bottom first, one a line: what scripts/check.sh --for reads
         print("\n".join(folder for folder, _t, _d in FOLDERS))
@@ -81,6 +90,7 @@ def main() -> int:
     check_design()
     check_headers()
     check_width()
+    format_data()
     if CHECK:
         from autodoc.who import check_who
         for problem in check_who():

@@ -1,5 +1,4 @@
-{
-	"label": "Clouds",
+{"label": "Clouds",
 	"blurb": "3D cloud masses drifting across the sky, lit by the sun, on a weather the seed picks first: it decides the sky's moods and what else is in the frame.",
 	"framing": "field",
 	"view": {"move": 0.012, "zoom": 0.02},
@@ -13,41 +12,34 @@
 		"haze": {"label": "Haze", "type": "fraction", "range": [0.02, 0.05],
 			"blurb": "How thick the haze drifting in front of the clouds is, when there is haze."},
 		"haze_banks": {"label": "Haze banks", "type": "count", "range": [3, 7],
-			"blurb": "How many soft banks of haze roll in front of the clouds, when there is haze."}
-	},
+			"blurb": "How many soft banks of haze roll in front of the clouds, when there is haze."}},
 	"tables": {
 		"skies": {
 			"blurb": "A sky is a weather before it is a color: what accompanies the clouds follows from the same roll. `stars`, `haze` and `tint` are chances; `pools` the bed's color-pool count range.",
 			"rows": {
-				"clear": {"moods": ["glacier", "abyss", "teal", "violet", "bone"],
-					"stars": 0.70, "haze": 0.15, "tint": 0.30, "pools": [2, 4]},
-				"dusk": {"moods": ["dawn", "ember", "sodium", "brass", "rose", "magenta"],
-					"stars": 0.45, "haze": 0.40, "tint": 1.00, "pools": [3, 5]},
-				"overcast": {"moods": ["ash", "bone", "glacier", "abyss"],
-					"stars": 0.05, "haze": 0.85, "tint": 0.90, "pools": [2, 6]}
-			}
-		}
-	},
-	"steps": [
-		{"let": "sky", "field": "weather"},
+				"clear": {"moods": ["glacier", "abyss", "teal", "violet", "bone"], "stars": 0.70, "haze": 0.15, "tint": 0.30,
+					"pools": [2, 4]},
+				"dusk": {"moods": ["dawn", "ember", "sodium", "brass", "rose", "magenta"], "stars": 0.45, "haze": 0.40,
+					"tint": 1.00, "pools": [3, 5]},
+				"overcast": {"moods": ["ash", "bone", "glacier", "abyss"], "stars": 0.05, "haze": 0.85, "tint": 0.90,
+					"pools": [2, 6]}}}},
+	"steps": [{"let": "sky", "field": "weather"},
 		{"let": "scheme", "scheme": {"of": "sky.moods"}},
-		{"layer": "bed", "set": {
-			"hue": {"of": "scheme.hue"},
-			"sat": {"roll": [0.5, 0.95], "times": {"of": "scheme.sat"}},
-			"val": {"field": "sky"},
-			"pools": {"roll": {"of": "sky.pools"}, "type": "count"}
-		}},
-		{"layer": "stars", "chance": {"of": "sky.stars"}, "blurb": "Starlight on the accent, so a violet sky gets its own kind of stars.",
+		{"layer": "bed",
+			"set": {"hue": {"of": "scheme.hue"},
+				"sat": {"roll": [0.5, 0.95], "times": {"of": "scheme.sat"}},
+				"val": {"field": "sky"},
+				"pools": {"roll": {"of": "sky.pools"}, "type": "count"}}},
+		{"layer": "stars",
+			"chance": {"of": "sky.stars"}, "blurb": "Starlight on the accent, so a violet sky gets its own kind of stars.",
 			"set": {"z": "back", "count": {"field": "stars"}, "hue": {"of": "scheme.accent"}}},
-		{"layer": "volumetric", "blurb": "Real 3D clouds. Most weathers tint them to the sky's mood; a clear one usually leaves them sunlit-white.",
+		{"layer": "volumetric",
+			"blurb": "Real 3D clouds. Most weathers tint them to the sky's mood; a clear one usually leaves them sunlit-white.",
 			"set": {"mode": "cloud", "hue": {"if": {"chance": {"of": "sky.tint"}}, "then": {"vary": 1}}}},
-		{"layer": "fog", "chance": {"of": "sky.haze"}, "blurb": "Haze drawn last: weather in front of the masses.",
-			"set": {
-				"hue": {"vary": 1},
+		{"layer": "fog",
+			"chance": {"of": "sky.haze"}, "blurb": "Haze drawn last: weather in front of the masses.",
+			"set": {"hue": {"vary": 1},
 				"sat": {"roll": [0.2, 0.5], "times": {"of": "scheme.sat"}},
 				"alpha": {"field": "haze"},
-				"count": {"field": "haze_banks"}
-			}}
-	],
-	"params": {"hue": {"of": "scheme.hue"}, "mood": {"of": "scheme.name"}, "weather": {"of": "sky.name"}}
-}
+				"count": {"field": "haze_banks"}}}],
+	"params": {"hue": {"of": "scheme.hue"}, "mood": {"of": "scheme.name"}, "weather": {"of": "sky.name"}}}

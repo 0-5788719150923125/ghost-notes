@@ -1,112 +1,19 @@
-{
-	"label": "Notebook",
+{"label": "Notebook",
 	"blurb": "The chapter written into a ruled research notebook by a pen as it is read - margin times, underlined emphasis, photos paper-clipped over the writing at an angle and lifted as the pen writes under them, and sketches (`<!-- sketch: ... -->`) swept onto the page by the pen. For a chapter drafted as a journal or a lab report.",
-	"order": 5,
-	"uses": [
-		"camera",
-		"illustrations",
-		"handwriting",
-		"ink"
-	],
-	"frames": [
-		"landscape",
-		"standard"
-	],
-	"needs": [
-		"reading"
-	],
-	"follow": {
-		"settle": 1.6
-	},
+	"order": 5, "uses": ["camera", "illustrations", "handwriting", "ink"], "frames": ["landscape", "standard"],
+	"needs": ["reading"],
+	"follow": {"settle": 1.6},
 	"parts": [
-		{
-			"part": "world",
-			"settings": {
-				"background": [
-					0.02,
-					0.018,
-					0.016
-				],
-				"ambient": [
-					0.55,
-					0.5,
-					0.45
-				],
-				"ambient_energy": 0.32,
-				"exposure": 1.0,
-				"eye": [
-					0.0,
-					4.84,
-					2.16
-				],
-				"look": [
-					0.0,
-					0.0,
-					0.0
-				],
-				"fov": 20.0,
-				"near": 0.05,
-				"far": 80.0
-			}
-		},
-		{
-			"part": "book_pages",
-			"settings": {
-				"layout": "hand"
-			}
-		},
-		{
-			"part": "book_hand"
-		},
-		{
-			"part": "bound_book",
-			"settings": {
-				"role": "composition_book",
-				"opens": false
-			}
-		},
-		{
-			"part": "book_page",
-			"settings": {
-				"paper": "white",
-				"ink": "black"
-			}
-		},
-		{
-			"part": "clipped_photos"
-		},
-		{
-			"part": "spine",
-			"settings": {
-				"captions": false,
-				"plan_ahead": 1000000000.0
-			}
-		},
-		{
-			"part": "pen",
-			"settings": {
-				"pace": "episode",
-				"travel": "hand"
-			}
-		},
-		{
-			"part": "page",
-			"settings": {
-				"role": "",
-				"surface": "book"
-			}
-		},
-		{
-			"part": "book_framing",
-			"settings": {
-				"local_dist": 2.7
-			}
-		},
-		{
-			"part": "page_camera",
-			"settings": {
-				"camera": "notebook"
-			}
-		}
-	]
-}
+		{"part": "world",
+			"settings": {"background": [0.02, 0.018, 0.016], "ambient": [0.55, 0.5, 0.45], "ambient_energy": 0.32,
+				"exposure": 1.0, "eye": [0.0, 4.84, 2.16], "look": [0.0, 0.0, 0.0], "fov": 20.0, "near": 0.05, "far": 80.0}},
+		{"part": "book_pages", "settings": {"layout": "hand"}},
+		{"part": "book_hand"},
+		{"part": "bound_book", "settings": {"role": "composition_book", "opens": false}},
+		{"part": "book_page", "settings": {"paper": "white", "ink": "black"}},
+		{"part": "clipped_photos"},
+		{"part": "spine", "settings": {"captions": false, "plan_ahead": 1000000000.0}},
+		{"part": "pen", "settings": {"pace": "episode", "travel": "hand"}},
+		{"part": "page", "settings": {"role": "", "surface": "book"}},
+		{"part": "book_framing", "settings": {"local_dist": 2.7}},
+		{"part": "page_camera", "settings": {"camera": "notebook"}}]}

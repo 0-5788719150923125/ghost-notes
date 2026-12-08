@@ -1,144 +1,23 @@
-{
-	"label": "Tablet",
+{"label": "Tablet",
 	"blurb": "Somebody browsing on a tablet lying on a desk: the chapter is web pages (`<!-- url: -->`), read aloud as they are scrolled, with searches, new tabs, a turn to landscape and links followed between them - every tap and keystroke timed into the rests the voice leaves for it.",
-	"order": 6,
-	"uses": [
-		"camera",
-		"illustrations"
-	],
-	"frames": [
-		"landscape",
-		"standard"
-	],
-	"needs": [
-		"reading"
-	],
-	"follow": {
-		"settle": 2.1
-	},
-	"parts": [
-		{
-			"part": "desk_look"
-		},
-		{
-			"part": "world",
-			"settings": {
-				"background": [
-					0.02,
-					0.018,
-					0.016
-				],
-				"ambient": [
-					0.55,
-					0.5,
-					0.45
-				],
-				"ambient_energy": 0.3,
-				"exposure": 1.0,
-				"fov": 22.0,
-				"near": 0.01,
-				"far": 30.0
-			}
-		},
-		{
-			"part": "set",
-			"settings": {
-				"generator": "desk",
-				"generated": {
-					"clear": [
-						0.13,
-						0.155
-					]
-				},
-				"things": [
-					{
-						"role": "tablet",
-						"at": [
-							0.0,
-							-0.004,
-							0.0
-						]
-					}
-				]
-			}
-		},
-		{
-			"part": "environment",
-			"settings": {
-				"near": [
-					-0.42,
-					0.0,
-					-0.34,
-					0.84,
-					0.32,
-					0.62
-				],
-				"far": [
-					-1.6,
-					-0.6,
-					-2.6,
-					3.2,
-					1.8,
-					2.0
-				],
-				"room": [
-					-1.2,
-					0.0,
-					-1.2,
-					2.4,
-					1.2,
-					1.6
-				],
-				"rays_from": [
-					250.0,
-					55.0
-				],
-				"rays_onto": [
-					[
-						-0.12,
-						0.0,
-						-0.14,
-						0.24,
-						0.0,
-						0.28
-					]
-				],
-				"rays_reach": 1.6,
-				"fog_length": 4.0,
-				"around": false,
-				"air_salt": "tablet air",
-				"reads_document": false,
-				"start": [
-					{
-						"kind": "light",
-						"preset": "own"
-					}
-				]
-			}
-		},
-		{
-			"part": "spine"
-		},
-		{
-			"part": "gaps",
-			"settings": {
-				"lead": 0.35,
-				"tail": 0.3,
-				"opening_least": 0.4
-			}
-		},
-		{
-			"part": "web"
-		},
-		{
-			"part": "browsing"
-		},
-		{
-			"part": "page_camera",
-			"settings": {
-				"camera": "tablet",
-				"lead": 0.0
-			}
-		}
-	]
-}
+	"order": 6, "uses": ["camera", "illustrations"], "frames": ["landscape", "standard"], "needs": ["reading"],
+	"follow": {"settle": 2.1},
+	"parts": [{"part": "desk_look"},
+		{"part": "world",
+			"settings": {"background": [0.02, 0.018, 0.016], "ambient": [0.55, 0.5, 0.45], "ambient_energy": 0.3, "exposure": 1.0,
+				"fov": 22.0, "near": 0.01, "far": 30.0}},
+		{"part": "set",
+			"settings": {"generator": "desk",
+				"generated": {"clear": [0.13, 0.155]},
+				"things": [{"role": "tablet", "at": [0.0, -0.004, 0.0]}]}},
+		{"part": "environment",
+			"settings": {"near": [-0.42, 0.0, -0.34, 0.84, 0.32, 0.62], "far": [-1.6, -0.6, -2.6, 3.2, 1.8, 2.0],
+				"room": [-1.2, 0.0, -1.2, 2.4, 1.2, 1.6], "rays_from": [250.0, 55.0],
+				"rays_onto": [[-0.12, 0.0, -0.14, 0.24, 0.0, 0.28]], "rays_reach": 1.6, "fog_length": 4.0, "around": false,
+				"air_salt": "tablet air", "reads_document": false,
+				"start": [{"kind": "light", "preset": "own"}]}},
+		{"part": "spine"},
+		{"part": "gaps", "settings": {"lead": 0.35, "tail": 0.3, "opening_least": 0.4}},
+		{"part": "web"},
+		{"part": "browsing"},
+		{"part": "page_camera", "settings": {"camera": "tablet", "lead": 0.0}}]}

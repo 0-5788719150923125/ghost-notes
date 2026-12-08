@@ -1,17 +1,4 @@
-{
-	"label": "Animation",
+{"label": "Animation",
 	"blurb": "A voiced cartoon: the Reference card's characters as puppets in front of its place, standing as a group shot stages them, their mouths on their voices, turning to whoever talks, and a camera that cuts between the group and whoever says a line as television does. Generate makes each character's puppet from its model sheet.",
-	"order": 13,
-	"uses": [],
-	"frames": [
-		"landscape"
-	],
-	"needs": [
-		"reading"
-	],
-	"parts": [
-		{
-			"part": "animation"
-		}
-	]
-}
+	"order": 13, "uses": [], "frames": ["landscape"], "needs": ["reading"],
+	"parts": [{"part": "animation"}]}

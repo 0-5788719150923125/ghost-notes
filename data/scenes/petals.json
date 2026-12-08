@@ -1,5 +1,4 @@
-{
-	"label": "Petals",
+{"label": "Petals",
 	"blurb": "Blossom, leaves or ash drifting down on a soft breeze: flat petals tumble as they fall, with fine dust hanging in the light.",
 	"framing": "field",
 	"view": {"move": 0.02, "zoom": 0.025},
@@ -11,69 +10,62 @@
 		"drift": {"label": "Mote drift", "type": "fraction", "range": [0.004, 0.014],
 			"blurb": "How fast the floating motes drift sideways."},
 		"smoke": {"label": "Smoke", "type": "fraction", "range": [0.25, 0.45],
-			"blurb": "How thick the rolling smoke gets at its heaviest, when there is smoke."}
-	},
+			"blurb": "How thick the rolling smoke gets at its heaviest, when there is smoke."}},
 	"tables": {
 		"falls": {
 			"blurb": "What is falling is one choice and the rest follows: a leaf is heavier than a petal, ash is finer and denser, and only a lit day gets a sunbeam. `mix` is the chance of a second petal layer on the accent (two trees shedding at once); `bed` which end of the scheme the ground or sky wash takes, \"accent\" (sky) or \"base\".",
 			"rows": {
 				"blossom": {"moods": ["rose", "magenta", "dawn", "bone", "violet", "glacier", "teal", "verdant"],
-					"count": [46, 84], "fall": [0.05, 0.085], "sat": [0.45, 0.65], "dust": [60, 110],
-					"shaft": 0.70, "bed": "accent", "val": [0.26, 0.38], "mix": 0.55, "veil": 0.0},
-				"autumn": {"moods": ["dawn", "ember", "sodium", "brass", "rose", "ash", "bone", "verdant"],
-					"count": [28, 52], "fall": [0.09, 0.15], "sat": [0.55, 0.80], "dust": [40, 90],
-					"shaft": 0.60, "bed": "base", "val": [0.22, 0.34], "mix": 0.70, "veil": 0.0},
-				"spring": {"moods": ["verdant", "toxic", "teal", "sodium", "dawn", "bone", "glacier", "brass"],
-					"count": [40, 72], "fall": [0.06, 0.11], "sat": [0.40, 0.60], "dust": [50, 100],
-					"shaft": 0.75, "bed": "accent", "val": [0.24, 0.36], "mix": 0.40, "veil": 0.0},
-				"ashfall": {"moods": ["ash", "bone", "abyss", "ember", "sodium", "violet", "glacier", "dawn"],
-					"count": [90, 150], "fall": [0.035, 0.065], "sat": [0.05, 0.22], "dust": [90, 160],
-					"shaft": 0.15, "bed": "base", "val": [0.08, 0.16], "mix": 0.25, "veil": 0.80}
-			}
-		}
-	},
-	"steps": [
-		{"let": "season", "field": "fall"},
+					"count": [46, 84], "fall": [0.05, 0.085], "sat": [0.45, 0.65], "dust": [60, 110], "shaft": 0.70,
+					"bed": "accent", "val": [0.26, 0.38], "mix": 0.55, "veil": 0.0},
+				"autumn": {"moods": ["dawn", "ember", "sodium", "brass", "rose", "ash", "bone", "verdant"], "count": [28, 52],
+					"fall": [0.09, 0.15], "sat": [0.55, 0.80], "dust": [40, 90], "shaft": 0.60, "bed": "base",
+					"val": [0.22, 0.34], "mix": 0.70, "veil": 0.0},
+				"spring": {"moods": ["verdant", "toxic", "teal", "sodium", "dawn", "bone", "glacier", "brass"], "count": [40, 72],
+					"fall": [0.06, 0.11], "sat": [0.40, 0.60], "dust": [50, 100], "shaft": 0.75, "bed": "accent",
+					"val": [0.24, 0.36], "mix": 0.40, "veil": 0.0},
+				"ashfall": {"moods": ["ash", "bone", "abyss", "ember", "sodium", "violet", "glacier", "dawn"], "count": [90, 150],
+					"fall": [0.035, 0.065], "sat": [0.05, 0.22], "dust": [90, 160], "shaft": 0.15, "bed": "base",
+					"val": [0.08, 0.16], "mix": 0.25, "veil": 0.80}}}},
+	"steps": [{"let": "season", "field": "fall"},
 		{"let": "scheme", "scheme": {"of": "season.moods"}},
-		{"layer": "bed", "set": {
-			"hue": {"if": {"of": "season.bed", "is": "accent"}, "then": {"of": "scheme.accent"}, "else": {"of": "scheme.hue"}},
-			"sat": {"roll": [0.45, 0.8], "times": {"of": "scheme.sat"}, "min": 0.04, "max": 1.0},
-			"val": {"roll": {"of": "season.val"}},
-			"pools": {"roll": [2, 4], "type": "count"}
-		}},
-		{"layer": "dust", "set": {
-			"hue": {"vary": 1},
-			"count": {"roll": {"of": "season.dust"}, "type": "count"},
-			"shaft": {"chance": {"of": "season.shaft"}},
-			"shaft_x": {"field": "beam"},
-			"drift": {"field": "drift"}
-		}},
-		{"let": "count", "roll": {"of": "season.count"}, "type": "count"},
-		{"layer": "petals", "set": {
-			"hue": {"vary": 0.6},
-			"sat": {"roll": {"of": "season.sat"}},
-			"count": {"of": "count"},
-			"fall": {"roll": {"of": "season.fall"}}
-		}},
-		{"let": "second", "chance": {"of": "season.mix"},
-			"blurb": "A second shedding on the accent hue: two trees over one another, the air fuller."},
-		{"let": "extra", "if": {"of": "second"}, "else": 0,
-			"then": {"roll": [{"of": "count", "times": 0.3, "type": "count"}, {"of": "count", "times": 0.7, "type": "count"}], "type": "count"}},
-		{"layer": "petals", "when": {"of": "second"}, "blurb": "Lighter and later-falling, so the two layers do not move as one.",
+		{"layer": "bed",
 			"set": {
-				"hue": {"roll": [-0.03, 0.03], "plus": {"of": "scheme.accent"}, "wrap": 1.0},
+				"hue": {"if": {"of": "season.bed", "is": "accent"}, "then": {"of": "scheme.accent"}, "else": {"of": "scheme.hue"}},
+				"sat": {"roll": [0.45, 0.8], "times": {"of": "scheme.sat"}, "min": 0.04, "max": 1.0},
+				"val": {"roll": {"of": "season.val"}},
+				"pools": {"roll": [2, 4], "type": "count"}}},
+		{"layer": "dust",
+			"set": {"hue": {"vary": 1},
+				"count": {"roll": {"of": "season.dust"}, "type": "count"},
+				"shaft": {"chance": {"of": "season.shaft"}},
+				"shaft_x": {"field": "beam"},
+				"drift": {"field": "drift"}}},
+		{"let": "count", "roll": {"of": "season.count"}, "type": "count"},
+		{"layer": "petals",
+			"set": {"hue": {"vary": 0.6},
+				"sat": {"roll": {"of": "season.sat"}},
+				"count": {"of": "count"},
+				"fall": {"roll": {"of": "season.fall"}}}},
+		{"let": "second",
+			"chance": {"of": "season.mix"},
+			"blurb": "A second shedding on the accent hue: two trees over one another, the air fuller."},
+		{"let": "extra",
+			"if": {"of": "second"}, "else": 0,
+			"then": {"roll": [{"of": "count", "times": 0.3, "type": "count"}, {"of": "count", "times": 0.7, "type": "count"}],
+				"type": "count"}},
+		{"layer": "petals",
+			"when": {"of": "second"}, "blurb": "Lighter and later-falling, so the two layers do not move as one.",
+			"set": {"hue": {"roll": [-0.03, 0.03], "plus": {"of": "scheme.accent"}, "wrap": 1.0},
 				"sat": {"roll": {"of": "season.sat"}, "times": 0.85},
 				"count": {"of": "extra"},
-				"fall": {"roll": {"of": "season.fall"}, "times": 0.75}
-			}},
-		{"layer": "veil", "chance": {"of": "season.veil"}, "blurb": "Smoke rolling through the ashfall, thickening on loud passages.",
-			"set": {
-				"hue": {"vary": 1},
-				"sat": {"of": "scheme.sat", "times": 0.3, "min": 0.02, "max": 0.4},
-				"val": 0.55, "floor": 0.10, "gain": 0.75,
-				"max": {"field": "smoke"}
-			}}
-	],
-	"params": {"hue": {"of": "scheme.hue"}, "mood": {"of": "scheme.name"}, "season": {"of": "season.name"},
-		"petals": {"of": "count", "plus": {"of": "extra"}, "type": "count"}}
-}
+				"fall": {"roll": {"of": "season.fall"}, "times": 0.75}}},
+		{"layer": "veil",
+			"chance": {"of": "season.veil"}, "blurb": "Smoke rolling through the ashfall, thickening on loud passages.",
+			"set": {"hue": {"vary": 1},
+				"sat": {"of": "scheme.sat", "times": 0.3, "min": 0.02, "max": 0.4}, "val": 0.55, "floor": 0.10, "gain": 0.75,
+				"max": {"field": "smoke"}}}],
+	"params": {"hue": {"of": "scheme.hue"},
+		"mood": {"of": "scheme.name"},
+		"season": {"of": "season.name"},
+		"petals": {"of": "count", "plus": {"of": "extra"}, "type": "count"}}}

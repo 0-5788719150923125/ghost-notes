@@ -1,5 +1,4 @@
-{
-	"label": "Fire",
+{"label": "Fire",
 	"blurb": "A living flame attuned to the harmonics, on a hearth the seed picks: the wash behind it, how wide it is laid and how much it smokes.",
 	"framing": "field",
 	"view": {"move": 0.015, "zoom": 0.02},
@@ -7,40 +6,32 @@
 		"hearth": {"label": "Hearth", "type": "choice", "options": "hearths",
 			"blurb": "Where the fire is found: a forge, a bonfire, or a fire on a cold night, which sets the wash behind the flame, how widely the flames are laid and how heavily it smokes."},
 		"sparks": {"label": "Sparks", "type": "count", "range": [50, 160],
-			"blurb": "How many sparks the fire can throw into the air at once."}
-	},
+			"blurb": "How many sparks the fire can throw into the air at once."}},
 	"tables": {
 		"hearths": {
 			"blurb": "The hearth: each is a place a fire is found, and decides the ambient wash behind the flame, how far the sources are laid across the frame and how heavily it smokes.",
 			"rows": {
-				"forge": {"moods": ["ember", "sodium", "brass"], "spread": [0.45, 0.75],
-					"val": [0.07, 0.11], "smoke": 0.35, "sheets": [1, 1]},
-				"bonfire": {"moods": ["ember", "dawn", "rose", "sodium"], "spread": [0.85, 1.15],
-					"val": [0.05, 0.09], "smoke": 0.60, "sheets": [1, 2]},
-				"night": {"moods": ["abyss", "violet", "ash", "teal"], "spread": [0.70, 1.05],
-					"val": [0.03, 0.07], "smoke": 0.70, "sheets": [1, 2]}
-			}
-		}
-	},
-	"steps": [
-		{"let": "hearth", "field": "hearth"},
+				"forge": {"moods": ["ember", "sodium", "brass"], "spread": [0.45, 0.75], "val": [0.07, 0.11], "smoke": 0.35,
+					"sheets": [1, 1]},
+				"bonfire": {"moods": ["ember", "dawn", "rose", "sodium"], "spread": [0.85, 1.15], "val": [0.05, 0.09],
+					"smoke": 0.60, "sheets": [1, 2]},
+				"night": {"moods": ["abyss", "violet", "ash", "teal"], "spread": [0.70, 1.05], "val": [0.03, 0.07], "smoke": 0.70,
+					"sheets": [1, 2]}}}},
+	"steps": [{"let": "hearth", "field": "hearth"},
 		{"let": "scheme", "scheme": {"of": "hearth.moods"}},
-		{"layer": "bed", "set": {
-			"hue": {"of": "scheme.hue"},
-			"sat": {"roll": [0.6, 1.0], "times": {"of": "scheme.sat"}, "min": 0.05, "max": 1.0},
-			"val": {"roll": {"of": "hearth.val"}},
-			"pools": {"roll": [1, 4], "type": "count"}
-		}},
+		{"layer": "bed",
+			"set": {"hue": {"of": "scheme.hue"},
+				"sat": {"roll": [0.6, 1.0], "times": {"of": "scheme.sat"}, "min": 0.05, "max": 1.0},
+				"val": {"roll": {"of": "hearth.val"}},
+				"pools": {"roll": [1, 4], "type": "count"}}},
 		{"layer": "fire", "blurb": "No hue is passed to the flame: its palette is the temperature ramp in flame.gdshader.",
 			"set": {"count": {"field": "sparks"}, "spread": {"roll": {"of": "hearth.spread"}}}},
-		{"layer": "fog", "chance": {"of": "hearth.smoke"}, "repeat": {"roll": {"of": "hearth.sheets"}, "type": "count"},
+		{"layer": "fog",
+			"chance": {"of": "hearth.smoke"},
+			"repeat": {"roll": {"of": "hearth.sheets"}, "type": "count"},
 			"blurb": "Smoke drifting off the top, sometimes, on the mood's accent.",
-			"set": {
-				"hue": {"hue_at": [{"of": "index", "plus": 1}, 3]},
+			"set": {"hue": {"hue_at": [{"of": "index", "plus": 1}, 3]},
 				"sat": {"roll": [0.15, 0.4], "times": {"of": "scheme.sat"}, "min": 0.02, "max": 0.5},
 				"alpha": {"roll": [0.02, 0.045]},
-				"count": {"roll": [3, 8], "type": "count"}
-			}}
-	],
-	"params": {"hue": {"of": "scheme.hue"}, "mood": {"of": "scheme.name"}, "hearth": {"of": "hearth.name"}}
-}
+				"count": {"roll": [3, 8], "type": "count"}}}],
+	"params": {"hue": {"of": "scheme.hue"}, "mood": {"of": "scheme.name"}, "hearth": {"of": "hearth.name"}}}

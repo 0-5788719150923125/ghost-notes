@@ -1,17 +1,15 @@
-{
-	"label": "Look",
+{"label": "Look",
 	"blurb": "A finish over the whole picture: its filters, the tonemapper a 3D set is shown through with that tonemapper's own adjustments, and how the subtitles reveal a line.",
 	"spread": ["filters", "tonemap_adjust"],
 	"properties": {
 		"tonemap": {"type": "choice", "label": "Tonemapper", "default": "filmic", "options_of": "tonemaps",
 			"blurb": "How a 3D set's light is brought down to what a screen can show - the card table, the desk, the book, the tablet. Each has a preset of its own, and the dials below are kept for each apart."},
 		"subtitles": {"type": "choice", "label": "Subtitles", "default": "karaoke", "options_of": "reveals",
-			"blurb": "How the subtitles reveal each line."}
-	},
+			"blurb": "How the subtitles reveal each line."}},
 	"properties_of": [
-		{"rows": "res://data/filters.json#filters", "take": ["label", "blurb", "default"], "each": {"type": "fraction", "unset": 0.0},
-			"before": "tonemap", "blurb_after": "\n\nHow much of it: the top of every range here is deliberately too much, so the interesting settings are in the middle. Dimmed, it is off; moved, it is on; ↺ turns it off."},
-		{"rows": "res://data/tonemaps.json#adjustments", "each": {"type": "number"}, "per": "res://data/tonemaps.json#tonemappers",
-			"chosen_by": "tonemap", "before": "subtitles"}
-	]
-}
+		{"rows": "res://data/filters.json#filters", "take": ["label", "blurb", "default"],
+			"each": {"type": "fraction", "unset": 0.0}, "before": "tonemap",
+			"blurb_after": "\n\nHow much of it: the top of every range here is deliberately too much, so the interesting settings are in the middle. Dimmed, it is off; moved, it is on; ↺ turns it off."},
+		{"rows": "res://data/tonemaps.json#adjustments",
+			"each": {"type": "number"}, "per": "res://data/tonemaps.json#tonemappers", "chosen_by": "tonemap",
+			"before": "subtitles"}]}

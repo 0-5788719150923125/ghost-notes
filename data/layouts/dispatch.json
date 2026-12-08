@@ -1,659 +1,83 @@
-{
-	"label": "The Dispatch desk",
+{"label": "The Dispatch desk",
 	"blurb": "The Dispatch desk (DispatchSet): the terminal and keyboard in the middle, the radio's things at one end and the phones, the printer and the lamp at the other - the desk mirrored by its number - each end moved a little as one and each big thing turned a little off its place.",
-	"stand": {
-		"mirror": 0.5,
-		"fixed": {
-			"case": [
-				[
-					0.0,
-					-0.24
-				],
-				0.0
-			],
-			"keyboard": [
-				[
-					0.0,
-					0.14
-				],
-				0.0
-			]
-		},
-		"places": {
-			"radar": [
-				[
-					0.5,
-					0.02
-				],
-				-14.0
-			],
-			"receiver": [
-				[
-					1.02,
-					-0.33
-				],
-				-30.0
-			],
-			"printer": [
-				[
-					-0.96,
-					-0.36
-				],
-				90.0
-			],
-			"feed": [
-				[
-					-0.53,
-					-0.42
-				],
-				12.0
-			],
-			"tv": [
-				[
-					0.66,
-					-0.47
-				],
-				-18.0
-			],
-			"lamp": [
-				[
-					-0.32,
-					-0.26
-				],
-				0.0
-			],
-			"phones": [
-				[
-					-1.04,
-					-0.06
-				],
-				0.0
-			],
-			"held": [
-				[
-					-0.94,
-					0.318
-				],
-				0.0
-			],
-			"patch": [
-				[
-					0.02,
-					-0.515
-				],
-				0.0
-			]
-		},
-		"groups": {
-			"radio": {
-				"things": [
-					"radar",
-					"receiver",
-					"tv"
-				],
-				"out": true,
-				"along": 1.0
-			},
-			"phones": {
-				"things": [
-					"phones",
-					"printer",
-					"feed",
-					"lamp",
-					"held"
-				],
-				"out": true,
-				"along": 1.0
-			},
-			"back": {
-				"things": [
-					"patch"
-				],
-				"out": false,
-				"along": 0.3
-			}
-		},
-		"jitter": 0.025,
-		"jitter_turn": 5.0,
-		"still": [
-			"printer",
-			"phones",
-			"held"
-		],
-		"square": {
-			"printer": 90.0
-		}
-	},
+	"stand": {"mirror": 0.5,
+		"fixed": {"case": [[0.0, -0.24], 0.0], "keyboard": [[0.0, 0.14], 0.0]},
+		"places": {"radar": [[0.5, 0.02], -14.0],
+			"receiver": [[1.02, -0.33], -30.0],
+			"printer": [[-0.96, -0.36], 90.0],
+			"feed": [[-0.53, -0.42], 12.0],
+			"tv": [[0.66, -0.47], -18.0],
+			"lamp": [[-0.32, -0.26], 0.0],
+			"phones": [[-1.04, -0.06], 0.0],
+			"held": [[-0.94, 0.318], 0.0],
+			"patch": [[0.02, -0.515], 0.0]},
+		"groups": {"radio": {"things": ["radar", "receiver", "tv"], "out": true, "along": 1.0},
+			"phones": {"things": ["phones", "printer", "feed", "lamp", "held"], "out": true, "along": 1.0},
+			"back": {"things": ["patch"], "out": false, "along": 0.3}}, "jitter": 0.025, "jitter_turn": 5.0,
+		"still": ["printer", "phones", "held"],
+		"square": {"printer": 90.0}},
 	"fit": {
 		"blurb": "The small things, packed in this order, each by its own outline turned as it stands, kept clear of every thing standing and of the faces the camera reads (what it reads packed first): `side` 1 the radio's end, -1 the phones', 0 either; `x` how far across from the middle, `z` how far back (+z the chair's edge); `turn` drawn between (degrees), or `face` its own direction turned to the chair, give or take `give`. `flat`: a sheet, laid `flat_lift` over the desk, nothing stands on it, roots go round it, and it lies wholly off the blotter; `low`: it may lie in the chair's `reach` before the keyboard and over the desk's near edge a little; `want`: built only where the script uses it; `anywhere`: tried anywhere on the desk once half its tries found no room in its region; `spare`: left off a desk with no room for it. The mug stays at arm's reach beside the keyboard, 25 to 40 cm in from the edge. Its names: half_w, far and near, the desk's edges.",
 		"tries": 300,
-		"anywhere": [
-			[
-				"-half_w",
-				"half_w"
-			],
-			[
-				"far",
-				"near"
-			]
-		],
-		"reach": [
-			-0.26,
-			0.26,
-			0.52,
-			0.2
-		],
-		"flat_lift": 0.0015,
+		"anywhere": [["-half_w", "half_w"], ["far", "near"]], "reach": [-0.26, 0.26, 0.52, 0.2], "flat_lift": 0.0015,
 		"misfit": {
 			"blurb": "What a place tried costs: off the desk (3 cm in from its ends, a `low` thing up to 2 cm over its near edge), where a phone laid open lies (`held`, with its margin) or in the chair's `reach` (but a flat or low thing), or a flat thing on the blotter (turned as it lies) `off`; each thing it stands in, its margin round it (1.5 cm, a flat thing's 5 mm), `in_thing`; then what it hides of a face. Its names: half_w and near, the desk's; held, reach and the blotter.",
-			"edges": {
-				"left": [
-					"-half_w",
-					0.03
-				],
-				"right": [
-					"half_w",
-					-0.03
-				],
-				"near": "near"
-			},
-			"low_over": 0.02,
-			"margin": 0.015,
-			"flat_margin": 0.005,
-			"off": 10000.0,
-			"in_thing": 1000.0,
-			"away": [
-				{
-					"rect": "held",
-					"grow": true
-				},
-				{
-					"rect": "reach",
-					"unless": [
-						"flat",
-						"low"
-					]
-				}
-			],
-			"flat_off": [
-				{
-					"rect": "blotter",
-					"turn": "blotter_turn"
-				}
-			]
-		},
-		"rows": {
-			"handbook": {
-				"side": 1,
-				"x": [
-					0.72,
-					1.0
-				],
-				"z": [
-					-0.02,
-					0.22
-				],
-				"face": [
-					-1.0,
-					0.0
-				],
-				"give": 8.0
-			},
-			"clock": {
-				"side": -1,
-				"x": [
-					0.2,
-					0.52
-				],
-				"z": [
-					-0.14,
-					0.12
-				],
-				"face": [
-					0.0,
-					1.0
-				],
-				"give": 6.0,
-				"want": true,
-				"anywhere": true
-			},
-			"chart": {
-				"side": 0,
-				"x": [
-					0.43,
-					0.95
-				],
-				"z": [
-					0.1,
-					0.32
-				],
-				"turn": [
-					-3.0,
-					3.0
-				],
-				"flat": true,
-				"anywhere": true
-			},
-			"tablet": {
-				"side": 1,
-				"x": [
-					0.2,
-					0.85
-				],
-				"z": [
-					0.04,
-					0.32
-				],
-				"turn": [
-					-7.2,
-					7.2
-				],
-				"want": true,
-				"anywhere": true,
-				"low": true
-			},
-			"mug": {
-				"side": 0,
-				"x": [
-					0.2,
-					0.62
-				],
-				"z": [
-					-0.02,
-					0.15
-				],
-				"turn": [
-					-156.0,
-					-84.0
-				]
-			},
-			"switch": {
-				"side": 0,
-				"x": [
-					0.18,
-					0.5
-				],
-				"z": [
-					-0.02,
-					0.3
-				],
-				"turn": [
-					-12.0,
-					12.0
-				],
-				"anywhere": true
-			},
-			"tracker": {
-				"side": 0,
-				"x": [
-					0.2,
-					0.95
-				],
-				"z": [
-					-0.12,
-					0.33
-				],
-				"turn": [
-					18.0,
-					42.0
-				],
-				"anywhere": true
-			},
-			"cup": {
-				"side": 0,
-				"x": [
-					0.24,
-					0.4
-				],
-				"z": [
-					-0.3,
-					-0.06
-				],
-				"turn": [
-					-120.0,
-					120.0
-				],
-				"spare": true
-			},
-			"stamp": {
-				"side": 0,
-				"x": [
-					0.05,
-					1.0
-				],
-				"z": [
-					0.22,
-					0.33
-				],
-				"turn": [
-					-12.0,
-					12.0
-				],
-				"spare": true
-			}
-		}
-	},
+			"edges": {"left": ["-half_w", 0.03], "right": ["half_w", -0.03], "near": "near"}, "low_over": 0.02, "margin": 0.015,
+			"flat_margin": 0.005, "off": 10000.0, "in_thing": 1000.0,
+			"away": [{"rect": "held", "grow": true}, {"rect": "reach", "unless": ["flat", "low"]}],
+			"flat_off": [{"rect": "blotter", "turn": "blotter_turn"}]},
+		"rows": {"handbook": {"side": 1, "x": [0.72, 1.0], "z": [-0.02, 0.22], "face": [-1.0, 0.0], "give": 8.0},
+			"clock": {"side": -1, "x": [0.2, 0.52], "z": [-0.14, 0.12], "face": [0.0, 1.0], "give": 6.0, "want": true,
+				"anywhere": true},
+			"chart": {"side": 0, "x": [0.43, 0.95], "z": [0.1, 0.32], "turn": [-3.0, 3.0], "flat": true, "anywhere": true},
+			"tablet": {"side": 1, "x": [0.2, 0.85], "z": [0.04, 0.32], "turn": [-7.2, 7.2], "want": true, "anywhere": true,
+				"low": true},
+			"mug": {"side": 0, "x": [0.2, 0.62], "z": [-0.02, 0.15], "turn": [-156.0, -84.0]},
+			"switch": {"side": 0, "x": [0.18, 0.5], "z": [-0.02, 0.3], "turn": [-12.0, 12.0], "anywhere": true},
+			"tracker": {"side": 0, "x": [0.2, 0.95], "z": [-0.12, 0.33], "turn": [18.0, 42.0], "anywhere": true},
+			"cup": {"side": 0, "x": [0.24, 0.4], "z": [-0.3, -0.06], "turn": [-120.0, 120.0], "spare": true},
+			"stamp": {"side": 0, "x": [0.05, 1.0], "z": [0.22, 0.33], "turn": [-12.0, 12.0], "spare": true}}},
 	"phones": {
 		"blurb": "The phones' rows (Layout.row_at, row_home): six a row, 10.5 cm apart along it from the desk's end in toward the middle and the rows 15.5 cm apart, each set down up to 6 mm off its place and 6 degrees off square.",
-		"per_row": 6,
-		"step": [
-			0.105,
-			0.155
-		],
-		"jitter": 0.006,
-		"turn": 6.0
-	},
+		"per_row": 6, "step": [0.105, 0.155], "jitter": 0.006, "turn": 6.0},
 	"held": {
 		"blurb": "The phones laid open (Layout.fan_at): up to three side by side, 13.5 cm apart in toward the middle from the first, each facing the chair and 6 degrees more than the last, the second square.",
-		"slots": 3,
-		"step": 0.135,
-		"fan": 6.0,
-		"square": 1.0
-	},
+		"slots": 3, "step": 0.135, "fan": 6.0, "square": 1.0},
 	"tablet": {
 		"blurb": "The tablet's ways (CarryWays): held to be read 11 cm over the desk's near edge, tipped 50 degrees toward the chair; carried 5 cm over what stands under it at the least, 45 at the most, keeping 2.5 cm clear, drawn out 25 cm toward the chair past the hand where the straight way is not clear; slid out from under a lip 5 mm a step, 12 cm at most and 1 cm more, the slide at least 0.35 s.",
-		"held": [
-			0.0,
-			0.11,
-			0.36
-		],
-		"tilt": 50.0,
-		"over": [
-			0.05,
-			0.45
-		],
-		"draw": 0.25,
-		"slide_step": 0.005,
-		"slide_most": 0.12,
-		"slide_more": 0.01,
-		"slide": 0.35,
-		"gap": 0.025
-	},
+		"held": [0.0, 0.11, 0.36], "tilt": 50.0, "over": [0.05, 0.45], "draw": 0.25, "slide_step": 0.005, "slide_most": 0.12,
+		"slide_more": 0.01, "slide": 0.35, "gap": 0.025},
 	"roots": {
 		"blurb": "The hollow's roots (Roots): none hangs over the desk or in front of it, nor above the floor in the column before the terminal; the systems beside the desk stand 1.45 m and further out from its middle, clear of what the chair sees at its ends.",
-		"keep_out": [
-			-1.32,
-			-0.62,
-			2.64,
-			2.6
-		],
-		"keep_out_high": [
-			-0.55,
-			-1.25,
-			1.1,
-			0.7
-		],
-		"beside_out": 1.45
-	},
+		"keep_out": [-1.32, -0.62, 2.64, 2.6], "keep_out_high": [-0.55, -1.25, 1.1, 0.7], "beside_out": 1.45},
 	"paper": {
 		"blurb": "The printer's paper (PaperFeed): leaving its slot 15 degrees back from straight up toward the desk's end, else 22, 8, 30 or 45, whichever first lays its folds on the heap; a panel 38 by 28 cm cut in ten links; the heap's near edge 2 cm past the desk's end, knee-high in layers 1.2 cm thick; the desk's end told to the nearest 5 mm; the paper within 3 cm of the end the paper that hangs.",
-		"leans": [
-			15.0,
-			22.0,
-			8.0,
-			30.0,
-			45.0
-		],
-		"links": 10,
-		"sheet": [
-			0.38,
-			0.28
-		],
-		"heap_gap": 0.02,
-		"heap_h": 0.44,
-		"heap_layer": 0.012,
-		"end_step": 0.005,
-		"drape": 0.03
-	},
+		"leans": [15.0, 22.0, 8.0, 30.0, 45.0], "links": 10, "sheet": [0.38, 0.28], "heap_gap": 0.02, "heap_h": 0.44,
+		"heap_layer": 0.012, "end_step": 0.005, "drape": 0.03},
 	"arm": {
 		"blurb": "The satellite's monitor on its arm (PanelArm), on the phones' side: its panel's middle held 66 to 90 cm out from the desk's middle, 42 to 52 cm back and 34 to 46 cm over the top; each segment up to 30 cm, its post stopping 10 cm under the head; its clamp gripping the back edge 4 cm in, looked for every 2 cm from 12 cm out; 1.5 cm kept round clamp, arm and panel, 2.5 cm past the panel's outline and behind it; the elbow no more than 8 cm past the back edge, leaning away from the chair, more and more, then straight up, then toward it; a meter of reach costs 1.5; the picture 16 by 9.",
-		"places": {
-			"x": [
-				0.66,
-				0.74,
-				0.82,
-				0.9
-			],
-			"z": [
-				-0.52,
-				-0.47,
-				-0.42
-			],
-			"h": [
-				0.34,
-				0.38,
-				0.42,
-				0.46
-			]
-		},
-		"reach": 0.3,
-		"drop": 0.1,
-		"clamp_from": 0.12,
-		"clamp_step": 0.02,
-		"clamp_in": 0.04,
-		"margin": 0.015,
-		"clear": 0.025,
-		"behind": 0.08,
-		"leans": [
-			0.35,
-			0.7,
-			1.2,
-			2.0,
-			0.0,
-			-0.35
-		],
-		"reach_cost": 1.5,
-		"aspect": [
-			16.0,
-			9.0
-		]
-	},
+		"places": {"x": [0.66, 0.74, 0.82, 0.9], "z": [-0.52, -0.47, -0.42], "h": [0.34, 0.38, 0.42, 0.46]}, "reach": 0.3,
+		"drop": 0.1, "clamp_from": 0.12, "clamp_step": 0.02, "clamp_in": 0.04, "margin": 0.015, "clear": 0.025, "behind": 0.08,
+		"leans": [0.35, 0.7, 1.2, 2.0, 0.0, -0.35], "reach_cost": 1.5, "aspect": [16.0, 9.0]},
 	"cables": {
 		"blurb": "The patch panel's twelve cables (CableLay): its sockets 3.4 cm apart along it from 19 cm left of its middle, 3 cm up, its front 2.5 cm before it; each runs to the back of a thing of `into` or falls over the desk's far edge; 2.4 mm thick, a rope of 1.5 cm links let fall 1.2 mm, straight for a plug's 1.2 cm out of a socket or a port and 2 mm from what it lies by; it keeps 8 mm back from the desk's edges as it wanders 1.2 cm either side over 28 cm, laid 2 cm in from the back and the ends, on a grid of 1 cm cells 6.5 mm from what stands, the desk's front twice as dear as its back.",
-		"count": 12,
-		"socket": [
-			-0.19,
-			0.03,
-			0.026
-		],
-		"step": 0.034,
-		"front": 0.025,
-		"into": [
-			"terminal",
-			"radar",
-			"receiver",
-			"printer",
-			"feed",
-			"satellite",
-			"tv",
-			"lamp"
-		],
-		"radius": 0.0024,
-		"link": 0.015,
-		"stiff": 0.9,
-		"drop": 0.012,
-		"plug": 0.012,
-		"gap": 0.002,
-		"fillet_step": 0.005,
-		"round": 0.025,
-		"corner_step": 0.003,
-		"corner_steps": 8,
-		"corner_spare": 0.001,
-		"meander": [
-			0.012,
-			0.28
-		],
-		"meander_fade": 4,
-		"edge_keep": 0.008,
-		"edge_room": 0.02,
-		"edge_clear": 0.06,
-		"cell": 0.01,
-		"room": 0.0065,
-		"front_dear": 2.0,
-		"beside": 1.5,
-		"ahead": 0.06,
-		"port_tries": 3,
-		"port_front": 0.5,
-		"port_apart": 0.7
-	},
-	"spots": {
-		"home": {
-			"aim": [
-				0.0,
-				0.17,
-				-0.16
-			],
-			"fov": 54.0
-		},
-		"terminal": {
-			"glass": [
-				0.0,
-				0.35,
-				0.18
-			],
-			"eye_up": 0.07,
-			"eye_z": 0.44,
-			"fov": 33.0
-		},
-		"keyboard": {
-			"aim": [
-				0.0,
-				0.03,
-				0.0
-			],
-			"eye": [
-				0.0,
-				-0.05,
-				-0.15
-			],
-			"fov": 36.0
-		},
-		"phones": {
-			"aim": [
-				0.0,
-				0.01,
-				0.0
-			],
-			"eye": [
-				-0.3,
-				-0.02,
-				-0.12
-			],
-			"fov": 38.0
-		},
-		"radar": {
-			"glass": [
-				-0.02,
-				0.18,
-				0.13
-			],
-			"low": 0.03,
-			"eye": [
-				0.18,
-				-0.04,
-				-0.12
-			],
-			"fov": 34.0
-		},
-		"receiver": {
-			"aim": [
-				-0.02,
-				0.14,
-				0.0
-			],
-			"sdr_up": 0.19,
-			"eye": [
-				0.42,
-				0.02,
-				-0.1
-			],
-			"fov": 30.0
-		},
-		"printer": {
-			"aim": [
-				-0.29,
-				-0.18,
-				0.14
-			],
-			"eye": [
-				-0.42,
-				0.06,
-				-0.02
-			],
-			"fov": 54.0
-		},
-		"chart": {
-			"away": 0.39,
-			"down": 62.0,
-			"fov": 26.0
-		},
-		"handbook": {
-			"aim": [
-				0.0,
-				0.05,
-				0.0
-			],
-			"eye": [
-				0.08,
-				-0.04,
-				-0.12
-			],
-			"fov": 32.0
-		},
-		"switch": {
-			"aim": [
-				0.0,
-				0.04,
-				0.0
-			],
-			"eye": [
-				0.1,
-				-0.06,
-				-0.22
-			],
-			"fov": 24.0
-		},
-		"mug": {
-			"aim": [
-				0.0,
-				0.08,
-				0.0
-			],
-			"eye": [
-				0.1,
-				-0.04,
-				-0.12
-			],
-			"fov": 34.0
-		},
-		"clock": {
-			"toward": 0.6,
-			"eye": [
-				0.0,
-				0.02,
-				0.0
-			],
-			"fov": 26.0
-		},
-		"tablet": {
-			"aim": [
-				0.0,
-				0.01,
-				0.0
-			],
-			"eye": [
-				0.0,
-				-0.05,
-				-0.08
-			],
-			"fov": 32.0
-		},
-		"screen": {
-			"before": 0.55,
-			"up": 0.06,
-			"back": 0.05,
-			"lean": 0.42,
-			"fov": 26.0
-		}
-	}
-}
+		"count": 12, "socket": [-0.19, 0.03, 0.026], "step": 0.034, "front": 0.025,
+		"into": ["terminal", "radar", "receiver", "printer", "feed", "satellite", "tv", "lamp"], "radius": 0.0024, "link": 0.015,
+		"stiff": 0.9, "drop": 0.012, "plug": 0.012, "gap": 0.002, "fillet_step": 0.005, "round": 0.025, "corner_step": 0.003,
+		"corner_steps": 8, "corner_spare": 0.001, "meander": [0.012, 0.28], "meander_fade": 4, "edge_keep": 0.008,
+		"edge_room": 0.02, "edge_clear": 0.06, "cell": 0.01, "room": 0.0065, "front_dear": 2.0, "beside": 1.5, "ahead": 0.06,
+		"port_tries": 3, "port_front": 0.5, "port_apart": 0.7},
+	"spots": {"home": {"aim": [0.0, 0.17, -0.16], "fov": 54.0},
+		"terminal": {"glass": [0.0, 0.35, 0.18], "eye_up": 0.07, "eye_z": 0.44, "fov": 33.0},
+		"keyboard": {"aim": [0.0, 0.03, 0.0], "eye": [0.0, -0.05, -0.15], "fov": 36.0},
+		"phones": {"aim": [0.0, 0.01, 0.0], "eye": [-0.3, -0.02, -0.12], "fov": 38.0},
+		"radar": {"glass": [-0.02, 0.18, 0.13], "low": 0.03, "eye": [0.18, -0.04, -0.12], "fov": 34.0},
+		"receiver": {"aim": [-0.02, 0.14, 0.0], "sdr_up": 0.19, "eye": [0.42, 0.02, -0.1], "fov": 30.0},
+		"printer": {"aim": [-0.29, -0.18, 0.14], "eye": [-0.42, 0.06, -0.02], "fov": 54.0},
+		"chart": {"away": 0.39, "down": 62.0, "fov": 26.0},
+		"handbook": {"aim": [0.0, 0.05, 0.0], "eye": [0.08, -0.04, -0.12], "fov": 32.0},
+		"switch": {"aim": [0.0, 0.04, 0.0], "eye": [0.1, -0.06, -0.22], "fov": 24.0},
+		"mug": {"aim": [0.0, 0.08, 0.0], "eye": [0.1, -0.04, -0.12], "fov": 34.0},
+		"clock": {"toward": 0.6, "eye": [0.0, 0.02, 0.0], "fov": 26.0},
+		"tablet": {"aim": [0.0, 0.01, 0.0], "eye": [0.0, -0.05, -0.08], "fov": 32.0},
+		"screen": {"before": 0.55, "up": 0.06, "back": 0.05, "lean": 0.42, "fov": 26.0}}}

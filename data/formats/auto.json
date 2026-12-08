@@ -1,11 +1,3 @@
-{
-	"label": "Auto",
+{"label": "Auto",
 	"blurb": "The original show with nothing to set: scenes chosen by the song's own fingerprint and cut on its beat, at the default pacing - the same song is the same show in every note.",
-	"order": 0,
-	"uses": [],
-	"frames": [
-		"landscape",
-		"standard"
-	],
-	"bare": true
-}
+	"order": 0, "uses": [], "frames": ["landscape", "standard"], "bare": true}

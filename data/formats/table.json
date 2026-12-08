@@ -1,126 +1,23 @@
-{
-	"label": "Table",
+{"label": "Table",
 	"blurb": "A show at a table the agents built, seen from the chair: its things, its light and its room, the cards drawn and read, the work done with the table's things - every move from the episode the agents produced.",
-	"order": 9,
-	"uses": [
-		"opening"
-	],
-	"frames": [
-		"landscape",
-		"standard",
-		"portrait"
-	],
-	"mode": "table",
-	"needs": [
-		"episode"
-	],
+	"order": 9, "uses": ["opening"], "frames": ["landscape", "standard", "portrait"], "mode": "table", "needs": ["episode"],
 	"parts": [
-		{
-			"part": "world",
-			"settings": {
-				"background": [
-					0.02,
-					0.018,
-					0.02
-				],
-				"ambient": [
-					0.5,
-					0.46,
-					0.44
-				],
-				"ambient_energy": 0.18,
+		{"part": "world",
+			"settings": {"background": [0.02, 0.018, 0.02], "ambient": [0.5, 0.46, 0.44], "ambient_energy": 0.18,
 				"exposure": 0.82,
-				"glow": {
-					"intensity": 0.75,
-					"strength": 1.0,
-					"bloom": 0.0,
-					"threshold": 1.25,
-					"hdr_scale": 2.0,
-					"blend": "screen",
-					"levels": [
-						0.0,
-						0.6,
-						1.0,
-						0.8,
-						0.4
-					]
-				},
-				"fov": 42.0,
-				"near": 0.02,
-				"far": 40.0
-			}
-		},
-		{
-			"part": "spine",
-			"settings": {
-				"captions": false
-			}
-		},
-		{
-			"part": "gaps"
-		},
-		{
-			"part": "beats"
-		},
-		{
-			"part": "work",
-			"settings": {
-				"written": true,
-				"waits_as": "table physics"
-			}
-		},
-		{
-			"part": "environment",
-			"settings": {
-				"exposure": 0.82,
-				"fog_length": 7.0,
-				"fog_albedo": [
-					1.0,
-					1.0,
-					1.0
-				],
-				"around": false
-			}
-		},
-		{
-			"part": "light"
-		},
-		{
-			"part": "room"
-		},
-		{
-			"part": "tripod",
-			"settings": {
-				"camera": "table"
-			}
-		},
-		{
-			"part": "ride"
-		},
-		{
-			"part": "air"
-		},
-		{
-			"part": "table"
-		},
-		{
-			"part": "cards"
-		},
-		{
-			"part": "set",
-			"settings": {
-				"generator": "table"
-			}
-		},
-		{
-			"part": "opening",
-			"settings": {
-				"ink": [
-					1.0,
-					0.968627,
-					0.901961
-				]
-			}
-		}
-	]
-}
+				"glow": {"intensity": 0.75, "strength": 1.0, "bloom": 0.0, "threshold": 1.25, "hdr_scale": 2.0, "blend": "screen",
+					"levels": [0.0, 0.6, 1.0, 0.8, 0.4]}, "fov": 42.0, "near": 0.02, "far": 40.0}},
+		{"part": "spine", "settings": {"captions": false}},
+		{"part": "gaps"},
+		{"part": "beats"},
+		{"part": "work", "settings": {"written": true, "waits_as": "table physics"}},
+		{"part": "environment", "settings": {"exposure": 0.82, "fog_length": 7.0, "fog_albedo": [1.0, 1.0, 1.0], "around": false}},
+		{"part": "light"},
+		{"part": "room"},
+		{"part": "tripod", "settings": {"camera": "table"}},
+		{"part": "ride"},
+		{"part": "air"},
+		{"part": "table"},
+		{"part": "cards"},
+		{"part": "set", "settings": {"generator": "table"}},
+		{"part": "opening", "settings": {"ink": [1.0, 0.968627, 0.901961]}}]}

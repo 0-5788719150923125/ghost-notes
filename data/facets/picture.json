@@ -1,5 +1,4 @@
-{
-	"label": "Picture",
+{"label": "Picture",
 	"blurb": "A picture the note shows: the words it is painted from, the style it is painted in, who paints it and which of its versions is shown - one value wherever it is set, the Pictures card, the Pipeline card or a pop-up's paper on the Props card. Each is the note's own once set; unset, as the note's words and the Pictures card make it.",
 	"properties": {
 		"words": {"type": "text", "label": "Words", "unset": null,
@@ -9,6 +8,4 @@
 		"painter": {"type": "choice", "label": "Painter", "unset": null, "options_of": "painters",
 			"blurb": "Who paints it, the next time it is painted. Unset, the note's painter on the Pictures card."},
 		"file": {"type": "text", "label": "Shown", "unset": null,
-			"blurb": "Which of its versions is shown, by its file. Unset, the newest painted - a picture painted again is shown at once."}
-	}
-}
+			"blurb": "Which of its versions is shown, by its file. Unset, the newest painted - a picture painted again is shown at once."}}}

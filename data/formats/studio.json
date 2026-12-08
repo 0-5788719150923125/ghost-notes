@@ -1,658 +1,99 @@
-{
-	"label": "Studio",
+{"label": "Studio",
 	"blurb": "A table show's episode as raw ASMR footage from a creator's chair: a camera in the middle of the frame looks back at you, its flip screen showing what it sees - nobody, only the things the hands work - with a giant fluffy microphone between; every sound a thing makes (fur rubbed, a brush swept, blocks scraped and knocked, taps) made by the motion that makes it, heard from where it happens round the microphone.",
-	"order": 11,
-	"uses": [
-		"opening"
-	],
-	"frames": [
-		"landscape",
-		"standard"
-	],
-	"mode": "table",
-	"needs": [
-		"episode"
-	],
-	"own_set": true,
-	"own_work": true,
-	"episode_own": [
-		"set.makes",
-		"things.moved",
-		"hands.sounds"
-	],
-	"capabilities": [
-		"subprocess",
-		"python:music"
-	],
+	"order": 11, "uses": ["opening"], "frames": ["landscape", "standard"], "mode": "table", "needs": ["episode"], "own_set": true,
+	"own_work": true, "episode_own": ["set.makes", "things.moved", "hands.sounds"],
+	"capabilities": ["subprocess", "python:music"],
 	"intro_tip": "Seconds the studio holds, its title over it, before the first word.",
 	"outro_tip": "Seconds held after the last word, fading picture and sound out together.",
 	"parts": [
-		{
-			"part": "world",
-			"settings": {
-				"eye": [
-					0.0,
-					1.3,
-					0.0
-				],
-				"look": [
-					0.0,
-					1.27,
-					-0.95
-				],
-				"fov": 28.0,
-				"ambient": [
-					0.05,
-					0.05,
-					0.06
-				],
-				"room": "room"
-			}
-		},
-		{
-			"part": "set",
+		{"part": "world",
+			"settings": {"eye": [0.0, 1.3, 0.0], "look": [0.0, 1.27, -0.95], "fov": 28.0, "ambient": [0.05, 0.05, 0.06],
+				"room": "room"}},
+		{"part": "set",
 			"settings": {
 				"things": [
-					{
-						"key": "camera",
-						"salt": "studio camera",
-						"at": [
-							0.0,
-							1.3,
-							-0.95
-						],
-						"by": "lens",
-						"by_else": [
-							0.006,
-							0.039,
-							0.114
-						],
-						"layer": 2
-					},
-					{
-						"key": "tripod",
-						"salt": "studio tripod",
-						"at": "camera.foot",
-						"by": "top",
-						"by_else": [
-							0.0,
-							1.348,
-							0.0
-						],
-						"layer": 2
-					},
-					{
-						"key": "ring_light",
-						"salt": "studio ring",
-						"at": [
-							0.0,
-							1.3,
-							-1.17
-						],
-						"by": "middle",
-						"by_else": [
-							0.0,
-							0.4,
-							0.0
-						],
-						"layer": 2,
-						"light_round": true
-					},
-					{
-						"key": "microphone",
-						"salt": "studio mic",
-						"at": [
-							0.0,
-							1.132,
-							-0.62
-						],
-						"by": "capsule",
-						"by_else": [
-							0.0,
-							0.272,
-							0.0
-						]
-					},
-					{
-						"key": "block_b",
-						"role": "block",
-						"salt": "studio block",
-						"placed_as": "block",
-						"lies": [
-							[
-								-0.3,
-								0.62,
-								-0.42
-							],
-							[
-								0.0,
-								20.0,
-								0.0
-							]
-						],
-						"copies": [
-							{
-								"key": "block_a",
-								"lies": [
-									[
-										-0.295,
-										0.62,
-										-0.425
-									],
-									[
-										0.0,
-										31.0,
-										0.0
-									]
-								]
-							}
-						]
-					},
-					{
-						"key": "brush",
-						"salt": "studio brush",
-						"lies": [
-							[
-								0.28,
-								0.628,
-								0.05
-							],
-							[
-								-85.0,
-								30.0,
-								0.0
-							]
-						]
-					},
-					{
-						"key": "piece",
-						"salt": "studio piece",
-						"asked": true,
-						"lies": [
-							[
-								-0.3,
-								0.62,
-								0.04
-							],
-							[
-								0.0,
-								25.0,
-								0.0
-							]
-						]
-					},
-					{
-						"key": "dressing",
-						"salt": "studio dressing",
-						"asked": true,
-						"many": true,
-						"at": [
-							0.0,
-							0.8,
-							-1.9
-						]
-					},
-					{
-						"key": "backdrop",
-						"salt": "studio backdrop",
-						"turn": 180.0,
-						"at": [
-							0.0,
-							0.0,
-							0.95
-						]
-					},
-					{
-						"key": "room",
-						"salt": "studio room",
-						"at": [
-							0.0,
-							0.0,
-							-0.3
-						],
-						"ground": true
-					}
-				],
+					{"key": "camera", "salt": "studio camera", "at": [0.0, 1.3, -0.95], "by": "lens",
+						"by_else": [0.006, 0.039, 0.114], "layer": 2},
+					{"key": "tripod", "salt": "studio tripod", "at": "camera.foot", "by": "top", "by_else": [0.0, 1.348, 0.0],
+						"layer": 2},
+					{"key": "ring_light", "salt": "studio ring", "at": [0.0, 1.3, -1.17], "by": "middle",
+						"by_else": [0.0, 0.4, 0.0], "layer": 2, "light_round": true},
+					{"key": "microphone", "salt": "studio mic", "at": [0.0, 1.132, -0.62], "by": "capsule",
+						"by_else": [0.0, 0.272, 0.0]},
+					{"key": "block_b", "role": "block", "salt": "studio block", "placed_as": "block",
+						"lies": [[-0.3, 0.62, -0.42], [0.0, 20.0, 0.0]],
+						"copies": [{"key": "block_a", "lies": [[-0.295, 0.62, -0.425], [0.0, 31.0, 0.0]]}]},
+					{"key": "brush", "salt": "studio brush", "lies": [[0.28, 0.628, 0.05], [-85.0, 30.0, 0.0]]},
+					{"key": "piece", "salt": "studio piece", "asked": true, "lies": [[-0.3, 0.62, 0.04], [0.0, 25.0, 0.0]]},
+					{"key": "dressing", "salt": "studio dressing", "asked": true, "many": true, "at": [0.0, 0.8, -1.9]},
+					{"key": "backdrop", "salt": "studio backdrop", "turn": 180.0, "at": [0.0, 0.0, 0.95]},
+					{"key": "room", "salt": "studio room", "at": [0.0, 0.0, -0.3], "ground": true}],
 				"lights": [
-					{
-						"kind": "spot",
-						"name": "Key",
-						"color": [
-							1.0,
-							0.86,
-							0.72
-						],
-						"energy": 2.4,
-						"range": 4.0,
-						"angle": 38.0,
-						"attenuation": 1.6,
-						"shadow_blur": 3.0,
-						"at": [
-							-0.75,
-							1.95,
-							0.35
-						],
-						"aim": [
-							0.0,
-							1.18,
-							-0.72
-						]
-					},
-					{
-						"kind": "directional",
-						"name": "Fill",
-						"energy": 0.08,
-						"color": [
-							0.75,
-							0.82,
-							1.0
-						],
-						"rotation": [
-							-35.0,
-							160.0,
-							0.0
-						]
-					}
-				],
-				"seed": 1
-			}
-		},
-		{
-			"part": "environment",
-			"settings": {
-				"near": [
-					-0.5,
-					0.85,
-					-1.0,
-					1.0,
-					0.6,
-					0.75
-				],
-				"far": [
-					-2.0,
-					0.2,
-					-3.2,
-					4.0,
-					2.4,
-					1.9
-				],
-				"room": [
-					-2.0,
-					0.0,
-					-2.8,
-					4.0,
-					2.6,
-					3.6
-				],
-				"rays_from": [
-					250.0,
-					50.0
-				],
-				"rays_onto": [
-					[
-						-1.4,
-						0.0,
-						-1.8,
-						2.8,
-						0.0,
-						2.2
-					]
-				],
-				"rays_reach": 2.2,
-				"fog_length": 6.0,
-				"around": true,
+					{"kind": "spot", "name": "Key", "color": [1.0, 0.86, 0.72], "energy": 2.4, "range": 4.0, "angle": 38.0,
+						"attenuation": 1.6, "shadow_blur": 3.0, "at": [-0.75, 1.95, 0.35], "aim": [0.0, 1.18, -0.72]},
+					{"kind": "directional", "name": "Fill", "energy": 0.08, "color": [0.75, 0.82, 1.0],
+						"rotation": [-35.0, 160.0, 0.0]}], "seed": 1}},
+		{"part": "environment",
+			"settings": {"near": [-0.5, 0.85, -1.0, 1.0, 0.6, 0.75], "far": [-2.0, 0.2, -3.2, 4.0, 2.4, 1.9],
+				"room": [-2.0, 0.0, -2.8, 4.0, 2.6, 3.6], "rays_from": [250.0, 50.0],
+				"rays_onto": [[-1.4, 0.0, -1.8, 2.8, 0.0, 2.2]], "rays_reach": 2.2, "fog_length": 6.0, "around": true,
 				"air_salt": "studio air",
-				"shares": {
-					"block_a": "block",
-					"block_b": "block"
-				}
-			}
-		},
-		{
-			"part": "spine",
-			"settings": {
-				"captions": false
-			}
-		},
-		{
-			"part": "words"
-		},
-		{
-			"part": "head",
-			"settings": {
-				"camera": "creator",
-				"around": "microphone",
-				"sights": {
-					"camera": {
-						"of": "camera",
-						"blurb": "the camera looking back at you from inside its ring light"
-					},
-					"lens": {
-						"at": "lens",
-						"blurb": "the camera's lens"
-					},
-					"flip screen": {
-						"at": "screen_at",
-						"blurb": "the camera's flip screen, showing what it sees"
-					},
-					"ring light": {
-						"of": "ring_light",
-						"blurb": "the ring light round the camera"
-					},
-					"microphone": {
-						"of": "microphone",
-						"blurb": "the microphone and its fur windscreen"
-					},
-					"dressing": {
-						"of": "dressing",
-						"blurb": "what the episode dresses the room with, if anything"
-					}
-				}
-			}
-		},
-		{
-			"part": "hands",
+				"shares": {"block_a": "block", "block_b": "block"}}},
+		{"part": "spine", "settings": {"captions": false}},
+		{"part": "words"},
+		{"part": "head",
+			"settings": {"camera": "creator", "around": "microphone",
+				"sights": {"camera": {"of": "camera", "blurb": "the camera looking back at you from inside its ring light"},
+					"lens": {"at": "lens", "blurb": "the camera's lens"},
+					"flip screen": {"at": "screen_at", "blurb": "the camera's flip screen, showing what it sees"},
+					"ring light": {"of": "ring_light", "blurb": "the ring light round the camera"},
+					"microphone": {"of": "microphone", "blurb": "the microphone and its fur windscreen"},
+					"dressing": {"of": "dressing", "blurb": "what the episode dresses the room with, if anything"}}}},
+		{"part": "hands",
 			"settings": {
 				"things": {
-					"fur": {
-						"label": "The windscreen",
+					"fur": {"label": "The windscreen",
 						"blurb": "The microphone's fur windscreen, right over the capsule: heard closest of all.",
-						"material": "fur",
-						"also": [
-							"windscreen",
-							"fluffy"
-						],
-						"kind": "ball",
-						"tapped_by": "skin",
-						"rig": "microphone",
-						"part": "windscreen",
-						"radius": 0.088,
-						"fur": 0.024,
-						"reach": 0.6
-					},
-					"camera": {
-						"label": "The camera",
-						"blurb": "The camera's hollow plastic body, across the room from the microphone.",
-						"material": "plastic",
-						"body": {
-							"shape": "shell",
-							"size": [
-								0.13,
-								0.078,
-								0.052
-							],
-							"material": "plastic"
-						},
-						"also": [],
-						"kind": "body",
-						"at": "camera_body",
-						"normal": "y",
-						"along": "x",
-						"shakes": "camera",
-						"shake": [
-							5.5,
-							0.32,
-							0.006
-						],
-						"roll": 0.4,
-						"of": "camera",
-						"point": "body",
-						"else": [
-							0.03,
-							0.078,
-							0.0
-						],
-						"missing": [
-							0.03,
-							0.04,
-							-0.1
-						],
-						"reach": 0.6
-					},
-					"mic": {
-						"label": "The microphone's body",
+						"material": "fur", "also": ["windscreen", "fluffy"], "kind": "ball", "tapped_by": "skin",
+						"rig": "microphone", "part": "windscreen", "radius": 0.088, "fur": 0.024, "reach": 0.6},
+					"camera": {"label": "The camera",
+						"blurb": "The camera's hollow plastic body, across the room from the microphone.", "material": "plastic",
+						"body": {"shape": "shell", "size": [0.13, 0.078, 0.052], "material": "plastic"}, "also": [],
+						"kind": "body", "at": "camera_body", "normal": "y", "along": "x", "shakes": "camera",
+						"shake": [5.5, 0.32, 0.006], "roll": 0.4, "of": "camera", "point": "body", "else": [0.03, 0.078, 0.0],
+						"missing": [0.03, 0.04, -0.1], "reach": 0.6},
+					"mic": {"label": "The microphone's body",
 						"blurb": "The microphone's metal body under the windscreen: it rings, and it is right at the capsule.",
 						"material": "metal",
-						"body": {
-							"shape": "tube",
-							"size": [
-								0.155,
-								0.068,
-								0.068
-							],
-							"material": "metal"
-						},
-						"also": [
-							"microphone"
-						],
-						"kind": "body",
-						"at": "mic_body",
-						"normal": "z",
-						"along": "y",
-						"shakes": "microphone",
-						"in_ball": true,
-						"shake": [
-							8.5,
-							0.18,
-							0.01
-						],
-						"roll": 0.45,
-						"of": "microphone",
-						"point": "body",
-						"else": [
-							0.0,
-							0.13,
-							0.034
-						],
-						"missing": [
-							0.0,
-							-0.14,
-							0.034
-						],
-						"reach": 0.6
-					},
-					"lens": {
-						"label": "The camera's lens",
-						"blurb": "The glass of the camera's lens, its barrel round it.",
+						"body": {"shape": "tube", "size": [0.155, 0.068, 0.068], "material": "metal"}, "also": ["microphone"],
+						"kind": "body", "at": "mic_body", "normal": "z", "along": "y", "shakes": "microphone", "in_ball": true,
+						"shake": [8.5, 0.18, 0.01], "roll": 0.45, "of": "microphone", "point": "body", "else": [0.0, 0.13, 0.034],
+						"missing": [0.0, -0.14, 0.034], "reach": 0.6},
+					"lens": {"label": "The camera's lens", "blurb": "The glass of the camera's lens, its barrel round it.",
 						"material": "glass",
-						"body": {
-							"shape": "tube",
-							"size": [
-								0.089,
-								0.078,
-								0.078
-							],
-							"material": "plastic"
-						},
-						"also": [],
-						"kind": "body",
-						"at": "lens",
-						"normal": [
-							0.0,
-							0.0,
-							1.0
-						],
-						"along": "x",
-						"shakes": "camera",
-						"fit": 0.33,
-						"brush_aside": 0.35,
-						"brush_up": 0.15,
-						"shake": [
-							5.5,
-							0.32,
-							0.006
-						],
-						"roll": 0.4,
-						"of": "camera",
-						"point": "lens",
-						"else": [
-							0.006,
-							0.039,
-							0.114
-						],
-						"missing": [
-							0.0,
-							0.0,
-							0.0
-						],
-						"reach": 0.6
-					},
-					"blocks": {
-						"label": "The wooden blocks",
-						"blurb": "Two blocks of hardwood, brought up in front of the microphone.",
-						"both": true,
+						"body": {"shape": "tube", "size": [0.089, 0.078, 0.078], "material": "plastic"}, "also": [],
+						"kind": "body", "at": "lens", "normal": [0.0, 0.0, 1.0], "along": "x", "shakes": "camera", "fit": 0.33,
+						"brush_aside": 0.35, "brush_up": 0.15, "shake": [5.5, 0.32, 0.006], "roll": 0.4, "of": "camera",
+						"point": "lens", "else": [0.006, 0.039, 0.114], "missing": [0.0, 0.0, 0.0], "reach": 0.6},
+					"blocks": {"label": "The wooden blocks",
+						"blurb": "Two blocks of hardwood, brought up in front of the microphone.", "both": true,
 						"material": "wood",
-						"body": {
-							"shape": "bar",
-							"material": "wood"
-						},
-						"also": [
-							"block",
-							"wood"
-						],
-						"kind": "pair",
-						"holds": [
-							"block_a",
-							"block_b"
-						],
-						"box": [
-							-0.075,
-							0.0,
-							-0.025,
-							0.15,
-							0.02,
-							0.05
-						],
-						"placed_as": "block",
-						"face": "face"
-					},
-					"piece": {
-						"label": "The piece",
-						"kind": "held",
-						"asked": true,
+						"body": {"shape": "bar", "material": "wood"}, "also": ["block", "wood"], "kind": "pair",
+						"holds": ["block_a", "block_b"], "box": [-0.075, 0.0, -0.025, 0.15, 0.02, 0.05], "placed_as": "block",
+						"face": "face"},
+					"piece": {"label": "The piece", "kind": "held", "asked": true,
 						"blurb": "the piece: a thing brought out from beside you, held up in view beside the microphone, and put back",
-						"material": "glass",
-						"show": [
-							-0.2,
-							-0.06,
-							0.08
-						],
-						"reach": 0.6,
-						"also": []
-					}
-				},
-				"takes": {
-					"rub": [
-						"fur",
-						"camera",
-						"mic",
-						"blocks"
-					],
-					"brush": [
-						"fur",
-						"lens",
-						"camera",
-						"mic"
-					],
-					"scratch": [
-						"fur",
-						"camera",
-						"mic",
-						"blocks"
-					],
-					"tap": [
-						"camera",
-						"mic",
-						"lens",
-						"blocks",
-						"fur",
-						"piece"
-					],
-					"scrape": [
-						"blocks"
-					],
-					"knock": [
-						"blocks"
-					],
-					"cup": [
-						"fur"
-					],
-					"show": [
-						"piece"
-					],
-					"swirl": [
-						"piece"
-					]
-				},
-				"tools": {
-					"brush": "brush"
-				},
-				"rules": "table/studio.reader",
-				"sound": {
-					"intro": 25,
-					"close": 45,
-					"share": [
-						0.5,
-						0.8
-					],
-					"under": 0.85,
-					"said_word": 0.52
-				},
-				"listener": {
-					"of": "microphone",
-					"point": "capsule",
-					"else": [
-						0.0,
-						0.272,
-						0.0
-					]
-				},
-				"tool_tips": {
-					"brush": {
-						"point": "tip",
-						"length": 0.186
-					}
-				},
-				"looks": {
-					"screen_at": {
-						"of": "camera",
-						"face": "screen"
-					},
-					"camera_at": {
-						"of": "camera",
-						"origin": true
-					}
-				}
-			}
-		},
-		{
-			"part": "work"
-		},
-		{
-			"part": "screen",
-			"settings": {
-				"role": "camera",
-				"face": "screen",
-				"point": "lens",
-				"hide_layer": 2
-			}
-		},
-		{
-			"part": "opening",
-			"settings": {
-				"face": "roman",
-				"italic": "book_italic",
-				"ink": [
-					0.93,
-					0.9,
-					0.86
-				],
-				"fade_up": 1.2
-			}
-		},
-		{
-			"part": "episode"
-		}
-	],
-	"about": "Each episode is raw footage at the studio: its reader writes what the hands do, and every sound is made from that motion, heard from where it happens round the microphone. Its things and its sounds are on the Pipeline card; its things on the Props card too."
-}
+						"material": "glass", "show": [-0.2, -0.06, 0.08], "reach": 0.6, "also": []}},
+				"takes": {"rub": ["fur", "camera", "mic", "blocks"], "brush": ["fur", "lens", "camera", "mic"],
+					"scratch": ["fur", "camera", "mic", "blocks"], "tap": ["camera", "mic", "lens", "blocks", "fur", "piece"],
+					"scrape": ["blocks"], "knock": ["blocks"], "cup": ["fur"], "show": ["piece"], "swirl": ["piece"]},
+				"tools": {"brush": "brush"}, "rules": "table/studio.reader",
+				"sound": {"intro": 25, "close": 45, "share": [0.5, 0.8], "under": 0.85, "said_word": 0.52},
+				"listener": {"of": "microphone", "point": "capsule", "else": [0.0, 0.272, 0.0]},
+				"tool_tips": {"brush": {"point": "tip", "length": 0.186}},
+				"looks": {"screen_at": {"of": "camera", "face": "screen"}, "camera_at": {"of": "camera", "origin": true}}}},
+		{"part": "work"},
+		{"part": "screen", "settings": {"role": "camera", "face": "screen", "point": "lens", "hide_layer": 2}},
+		{"part": "opening", "settings": {"face": "roman", "italic": "book_italic", "ink": [0.93, 0.9, 0.86], "fade_up": 1.2}},
+		{"part": "episode"}],
+	"about": "Each episode is raw footage at the studio: its reader writes what the hands do, and every sound is made from that motion, heard from where it happens round the microphone. Its things and its sounds are on the Pipeline card; its things on the Props card too."}

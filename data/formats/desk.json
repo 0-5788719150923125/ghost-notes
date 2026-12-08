@@ -1,194 +1,33 @@
-{
-	"label": "Desk",
+{"label": "Desk",
 	"blurb": "A lesson at a desk, seen close from the chair: a legal pad under a lamp or candles, and a pen writing what the episode's work writes - formulas, drawings, words in a hand - stroke by stroke as the words are said, pointing at what is talked about, turning a page over the binding when it is full. The desk is the Letter's.",
-	"order": 10,
-	"uses": [
-		"opening"
-	],
-	"frames": [
-		"landscape",
-		"standard"
-	],
-	"mode": "table",
-	"needs": [
-		"episode"
-	],
-	"own_set": true,
-	"episode_own": [
-		"desk_look.seed",
-		"desk_look.things",
-		"desk_look.makes",
-		"things.placed",
-		"desk_look.top"
-	],
-	"follow": {
-		"settle": 1.6
-	},
+	"order": 10, "uses": ["opening"], "frames": ["landscape", "standard"], "mode": "table", "needs": ["episode"], "own_set": true,
+	"episode_own": ["desk_look.seed", "desk_look.things", "desk_look.makes", "things.placed", "desk_look.top"],
+	"follow": {"settle": 1.6},
 	"intro_tip": "Seconds the desk holds before the first line is written, the episode's title over it.",
 	"outro_tip": "Seconds held after the pen's last stroke, the page on the desk, fading picture and sound out together.",
-	"parts": [
-		{
-			"part": "desk_look"
-		},
-		{
-			"part": "world",
-			"settings": {
-				"background": [
-					0.02,
-					0.018,
-					0.016
-				],
-				"ambient": [
-					0.55,
-					0.5,
-					0.45
-				],
-				"ambient_energy": 0.35,
-				"exposure": 1.0,
-				"fov": 20.0,
-				"near": 0.05,
-				"far": 40.0
-			}
-		},
-		{
-			"part": "set",
-			"settings": {
-				"generator": "desk"
-			}
-		},
-		{
-			"part": "environment",
-			"settings": {
-				"near": [
-					-0.42,
-					0.0,
-					-0.34,
-					0.84,
-					0.32,
-					0.62
-				],
-				"far": [
-					-1.6,
-					-0.6,
-					-2.6,
-					3.2,
-					1.8,
-					2.0
-				],
-				"room": [
-					-1.2,
-					0.0,
-					-1.2,
-					2.4,
-					1.2,
-					1.6
-				],
-				"rays_from": [
-					250.0,
-					55.0
-				],
-				"rays_onto": [
-					[
-						-0.32,
-						0.0,
-						-0.26,
-						0.64,
-						0.0,
-						0.5
-					]
-				],
-				"rays_reach": 1.6,
-				"fog_length": 4.0,
-				"around": false,
-				"air_salt": "desk air",
-				"reads_document": false,
-				"start": [
-					{
-						"kind": "light",
-						"preset": "own"
-					}
-				]
-			}
-		},
-		{
-			"part": "spine",
-			"settings": {
-				"captions": false,
-				"plan_ahead": 1000000000.0
-			}
-		},
-		{
-			"part": "pen",
-			"settings": {
-				"desk_seen": 10.0,
-				"drawn_with_words": true,
-				"pace": "episode"
-			}
-		},
-		{
-			"part": "opening",
-			"settings": {
-				"face": "roman",
-				"italic": "book_italic",
-				"fade_up": 1.2
-			}
-		},
-		{
-			"part": "page",
-			"settings": {
-				"role": "legal_pad"
-			}
-		},
-		{
-			"part": "desk",
-			"settings": {
-				"wide": {
-					"dist": 1.1,
-					"pitch": 75.0
-				},
-				"close": {
-					"dist": 0.66,
-					"pitch": 79.0
-				}
-			}
-		},
-		{
-			"part": "episode_desk",
+	"parts": [{"part": "desk_look"},
+		{"part": "world",
+			"settings": {"background": [0.02, 0.018, 0.016], "ambient": [0.55, 0.5, 0.45], "ambient_energy": 0.35,
+				"exposure": 1.0, "fov": 20.0, "near": 0.05, "far": 40.0}},
+		{"part": "set", "settings": {"generator": "desk"}},
+		{"part": "environment",
+			"settings": {"near": [-0.42, 0.0, -0.34, 0.84, 0.32, 0.62], "far": [-1.6, -0.6, -2.6, 3.2, 1.8, 2.0],
+				"room": [-1.2, 0.0, -1.2, 2.4, 1.2, 1.6], "rays_from": [250.0, 55.0],
+				"rays_onto": [[-0.32, 0.0, -0.26, 0.64, 0.0, 0.5]], "rays_reach": 1.6, "fog_length": 4.0, "around": false,
+				"air_salt": "desk air", "reads_document": false,
+				"start": [{"kind": "light", "preset": "own"}]}},
+		{"part": "spine", "settings": {"captions": false, "plan_ahead": 1000000000.0}},
+		{"part": "pen", "settings": {"desk_seen": 10.0, "drawn_with_words": true, "pace": "episode"}},
+		{"part": "opening", "settings": {"face": "roman", "italic": "book_italic", "fade_up": 1.2}},
+		{"part": "page", "settings": {"role": "legal_pad"}},
+		{"part": "desk", "settings": {"wide": {"dist": 1.1, "pitch": 75.0}, "close": {"dist": 0.66, "pitch": 79.0}}},
+		{"part": "episode_desk",
 			"settings": {
 				"table": {
 					"idea": "A desk with a legal pad and a pen: everything is written on the pad, a sheet at a time, by the pen.",
 					"things": [
-						{
-							"name": "legal pad",
-							"role": "legal_pad",
-							"group": "work",
-							"at": [
-								0.0,
-								-2.0
-							],
-							"turn": 0.0,
-							"why": "where all the work is written, a sheet at a time"
-						},
-						{
-							"name": "pen",
-							"role": "pen",
-							"group": "work",
-							"at": [
-								15.0,
-								0.0
-							],
-							"turn": 18.0,
-							"why": "does all the writing and all the pointing"
-						}
-					]
-				}
-			}
-		},
-		{
-			"part": "page_camera",
-			"settings": {
-				"camera": "desk"
-			}
-		}
-	]
-}
+						{"name": "legal pad", "role": "legal_pad", "group": "work", "at": [0.0, -2.0], "turn": 0.0,
+							"why": "where all the work is written, a sheet at a time"},
+						{"name": "pen", "role": "pen", "group": "work", "at": [15.0, 0.0], "turn": 18.0,
+							"why": "does all the writing and all the pointing"}]}}},
+		{"part": "page_camera", "settings": {"camera": "desk"}}]}

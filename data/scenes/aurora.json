@@ -1,5 +1,4 @@
-{
-	"label": "Aurora",
+{"label": "Aurora",
 	"blurb": "Slow curtains of light over a starlit night, each ribbon tied to a band of the spectrum: broad drapes, fine ribbons or a doubled curtain.",
 	"framing": "field",
 	"view": {"move": 0.015, "zoom": 0.02},
@@ -11,43 +10,38 @@
 		"stars": {"label": "Stars", "type": "count", "range": [60, 220],
 			"blurb": "How many stars fill the night sky behind the curtains."},
 		"back_ribbons": {"label": "Back ribbons", "type": "count", "range": [2, 3],
-			"blurb": "How many ribbons hang in the second curtain behind, when the curtain is doubled."}
-	},
+			"blurb": "How many ribbons hang in the second curtain behind, when the curtain is doubled."}},
 	"tables": {
 		"forms": {
 			"blurb": "The curtain's form: how many ribbons hang, how saturated they are, and whether a second set hangs behind on the accent hue. The count is the silhouette here.",
-			"rows": {
-				"drapes": {"count": [2, 3], "sat": [0.55, 0.80], "second": false},
+			"rows": {"drapes": {"count": [2, 3], "sat": [0.55, 0.80], "second": false},
 				"ribbons": {"count": [5, 8], "sat": [0.40, 0.62], "second": false},
-				"double": {"count": [3, 5], "sat": [0.48, 0.70], "second": true}
-			}
-		}
-	},
+				"double": {"count": [3, 5], "sat": [0.48, 0.70], "second": true}}}},
 	"steps": [
 		{"let": "scheme", "scheme": ["verdant", "toxic", "teal", "glacier", "violet", "magenta", "abyss", "rose"],
 			"blurb": "The moods a real aurora can take: oxygen green through cyans, violets and the high red fringe (warm orange reads as fire)."},
 		{"let": "form", "field": "form"},
 		{"let": "answered", "chance": 0.5,
 			"blurb": "The night behind either answers the curtain (its accent) or opposes it (the complement)."},
-		{"layer": "bed", "set": {
-			"hue": {"if": {"of": "answered"}, "then": {"of": "scheme.accent"}, "else": {"of": "scheme.hue", "plus": 0.5, "wrap": 1.0}},
-			"sat": {"roll": [0.5, 0.9], "times": {"of": "scheme.sat"}},
-			"val": {"field": "night"},
-			"pools": {"roll": [2, 4], "type": "count"}
-		}},
-		{"layer": "stars", "set": {"hue": {"of": "scheme.accent"}, "count": {"field": "stars"}}},
-		{"layer": "aurora", "set": {
-			"hue": {"of": "scheme.hue"},
-			"sat": {"roll": {"of": "form.sat"}},
-			"count": {"roll": {"of": "form.count"}, "type": "count"}
-		}},
-		{"layer": "aurora", "when": {"of": "form.second"}, "blurb": "A second, thinner curtain on the accent: the banded two-color display.",
+		{"layer": "bed",
 			"set": {
-				"hue": {"of": "scheme.accent"},
+				"hue": {"if": {"of": "answered"},
+					"then": {"of": "scheme.accent"},
+					"else": {"of": "scheme.hue", "plus": 0.5, "wrap": 1.0}},
+				"sat": {"roll": [0.5, 0.9], "times": {"of": "scheme.sat"}},
+				"val": {"field": "night"},
+				"pools": {"roll": [2, 4], "type": "count"}}},
+		{"layer": "stars", "set": {"hue": {"of": "scheme.accent"}, "count": {"field": "stars"}}},
+		{"layer": "aurora",
+			"set": {"hue": {"of": "scheme.hue"},
+				"sat": {"roll": {"of": "form.sat"}},
+				"count": {"roll": {"of": "form.count"}, "type": "count"}}},
+		{"layer": "aurora",
+			"when": {"of": "form.second"}, "blurb": "A second, thinner curtain on the accent: the banded two-color display.",
+			"set": {"hue": {"of": "scheme.accent"},
 				"sat": {"roll": {"of": "form.sat"}, "times": 0.8},
-				"count": {"field": "back_ribbons"}
-			}}
-	],
-	"params": {"hue": {"of": "scheme.hue"}, "mood": {"of": "scheme.name"}, "form": {"of": "form.name"},
-		"bed": {"if": {"of": "answered"}, "then": "accent", "else": "opposed"}}
-}
+				"count": {"field": "back_ribbons"}}}],
+	"params": {"hue": {"of": "scheme.hue"},
+		"mood": {"of": "scheme.name"},
+		"form": {"of": "form.name"},
+		"bed": {"if": {"of": "answered"}, "then": "accent", "else": "opposed"}}}

@@ -1,293 +1,57 @@
-{
-	"label": "Dispatch desk",
+{"label": "Dispatch desk",
 	"blurb": "One desk late at night in a hollow under the ground, seen from the chair: an old terminal that types what is said, a dozen labeled flip phones that ring and are held to the ear (every voice but the room's heard through one), a radar, a shortwave receiver, a printer, small screens - the camera turning to whatever is active, roots growing across the desk.",
-	"order": 8,
-	"uses": [
-		"opening",
-		"illustrations"
-	],
-	"frames": [
-		"landscape",
-		"standard"
-	],
-	"needs": [
-		"reading"
-	],
-	"follow": {
-		"ease_in": 1.1,
-		"settle": 1.7
-	},
+	"order": 8, "uses": ["opening", "illustrations"], "frames": ["landscape", "standard"], "needs": ["reading"],
+	"follow": {"ease_in": 1.1, "settle": 1.7},
 	"intro_tip": "Seconds the desk holds, its title over it; then the desk at rest, a few seconds more, before the first word.",
 	"outro_tip": "Seconds held after the last word, the desk in the dark, fading picture and sound out together.",
 	"parts": [
-		{
-			"part": "world",
-			"settings": {
-				"background": [
-					0.006,
-					0.007,
-					0.008
-				],
-				"ambient": [
-					0.18,
-					0.2,
-					0.24
-				],
-				"ambient_energy": 0.22,
+		{"part": "world",
+			"settings": {"background": [0.006, 0.007, 0.008], "ambient": [0.18, 0.2, 0.24], "ambient_energy": 0.22,
 				"exposure": null,
-				"glow": {
-					"intensity": 0.55,
-					"bloom": 0.04,
-					"threshold": 1.0
-				},
-				"fog": {
-					"color": [
-						0.11,
-						0.12,
-						0.135
-					],
-					"density": 0.2
-				},
-				"fov": 50.0,
-				"near": 0.03,
-				"far": 30.0
-			}
-		},
-		{
-			"part": "set",
-			"settings": {
-				"generator": "dispatch"
-			}
-		},
-		{
-			"part": "attention",
-			"settings": {
-				"camera": "chair",
-				"home_after": 9.0,
-				"look_least": 10.0,
-				"away_least": 12.0,
-				"glance_least": 3.0,
-				"same_bridge": 45.0,
-				"leave_bridge": 1.0,
-				"read": [
-					"session",
-					"type",
-					"strike",
-					"text",
-					"reply",
-					"picture",
-					"live",
-					"tablet",
-					"fade"
-				]
-			}
-		},
-		{
-			"part": "environment",
-			"settings": {
-				"near": [
-					-2.6,
-					0.6,
-					-1.2,
-					5.2,
-					0.9,
-					2.2
-				],
-				"far": [
-					-3.0,
-					0.0,
-					-3.2,
-					6.0,
-					2.6,
-					2.4
-				],
-				"room": [
-					-3.0,
-					0.0,
-					-3.0,
-					6.0,
-					3.3,
-					4.0
-				],
-				"near_more": 2.2,
-				"rays_onto": [
-					[
-						-3.0,
-						0.35,
-						-1.0,
-						1.4,
-						0.0,
-						2.6
-					],
-					[
-						-2.4,
-						0.35,
-						-2.5,
-						4.8,
-						0.0,
-						1.5
-					],
-					[
-						1.6,
-						0.35,
-						-1.0,
-						1.4,
-						0.0,
-						2.6
-					]
-				],
-				"rays_reach": 3.0,
-				"exposure": 1.25,
-				"fog_density": 0.035,
-				"fog_albedo": [
-					0.7,
-					0.72,
-					0.75
-				],
-				"fog_length": 8.0,
-				"around": true,
-				"air_salt": "dispatch air",
-				"reads_document": false
-			}
-		},
-		{
-			"part": "spine"
-		},
-		{
-			"part": "rests"
-		},
-		{
-			"part": "films"
-		},
-		{
-			"part": "terminal"
-		},
-		{
-			"part": "radar"
-		},
-		{
-			"part": "receiver"
-		},
-		{
-			"part": "clock"
-		},
-		{
-			"part": "censor"
-		},
-		{
-			"part": "printer"
-		},
-		{
-			"part": "states",
+				"glow": {"intensity": 0.55, "bloom": 0.04, "threshold": 1.0},
+				"fog": {"color": [0.11, 0.12, 0.135], "density": 0.2}, "fov": 50.0, "near": 0.03, "far": 30.0}},
+		{"part": "set", "settings": {"generator": "dispatch"}},
+		{"part": "attention",
+			"settings": {"camera": "chair", "home_after": 9.0, "look_least": 10.0, "away_least": 12.0, "glance_least": 3.0,
+				"same_bridge": 45.0, "leave_bridge": 1.0,
+				"read": ["session", "type", "strike", "text", "reply", "picture", "live", "tablet", "fade"]}},
+		{"part": "environment",
+			"settings": {"near": [-2.6, 0.6, -1.2, 5.2, 0.9, 2.2], "far": [-3.0, 0.0, -3.2, 6.0, 2.6, 2.4],
+				"room": [-3.0, 0.0, -3.0, 6.0, 3.3, 4.0], "near_more": 2.2,
+				"rays_onto": [[-3.0, 0.35, -1.0, 1.4, 0.0, 2.6], [-2.4, 0.35, -2.5, 4.8, 0.0, 1.5],
+					[1.6, 0.35, -1.0, 1.4, 0.0, 2.6]], "rays_reach": 3.0, "exposure": 1.25, "fog_density": 0.035,
+				"fog_albedo": [0.7, 0.72, 0.75], "fog_length": 8.0, "around": true, "air_salt": "dispatch air",
+				"reads_document": false}},
+		{"part": "spine"},
+		{"part": "rests"},
+		{"part": "films"},
+		{"part": "terminal"},
+		{"part": "radar"},
+		{"part": "receiver"},
+		{"part": "clock"},
+		{"part": "censor"},
+		{"part": "printer"},
+		{"part": "states",
 			"settings": {
 				"states": {
-					"power": {
-						"role": "keyboard",
-						"values": {
-							"on": 1,
-							"off": 0
-						},
-						"rest": "on",
-						"at": 0.25,
-						"fade": 0.45,
-						"flicker": 23.0,
-						"sounds": {
-							"on": "power_on",
-							"off": "breaker"
-						},
-						"spans": {
-							"off": "unpowered"
-						},
-						"look": "home",
-						"hold": 2.5,
-						"pause": 1.6,
-						"grid": true,
-						"battery": [
-							"tablet"
-						]
-					},
-					"lamp": {
-						"role": "lamp",
-						"feed": "lit",
-						"values": {
-							"on": 1,
-							"off": 0
-						},
-						"rest": "on",
-						"at": 0.3,
-						"fade": 0.18,
-						"ease": "out",
-						"sounds": {
-							"*": "lamp"
-						},
-						"look": "home",
-						"hold": 2.5,
-						"pause": 0.8,
-						"share": "lamp_share",
-						"powered": true
-					},
-					"switch": {
-						"role": "switch",
-						"feed": "side",
-						"values": {
-							"GOOD": -1,
-							"*": 1
-						},
-						"rest": "GOOD",
-						"at": 0.65,
-						"fade": 0.08,
-						"sounds": {
-							"*": "toggle"
-						},
-						"hold": 1.6,
-						"pause": 1.3,
-						"keeps": true
-					}
-				}
-			}
-		},
-		{
-			"part": "screens"
-		},
-		{
-			"part": "pictures"
-		},
-		{
-			"part": "phones"
-		},
-		{
-			"part": "tablet"
-		},
-		{
-			"part": "lift"
-		},
-		{
-			"part": "work",
-			"settings": {
-				"things": [
-					"mug",
-					"tablet"
-				]
-			}
-		},
-		{
-			"part": "opening",
-			"settings": {
-				"face": "typed",
-				"italic": "typed",
-				"ink": [
-					0.62,
-					1.0,
-					0.68
-				],
-				"fade_up": 1.2
-			}
-		},
-		{
-			"part": "live"
-		},
-		{
-			"part": "dispatch"
-		}
-	]
-}
+					"power": {"role": "keyboard",
+						"values": {"on": 1, "off": 0}, "rest": "on", "at": 0.25, "fade": 0.45, "flicker": 23.0,
+						"sounds": {"on": "power_on", "off": "breaker"},
+						"spans": {"off": "unpowered"}, "look": "home", "hold": 2.5, "pause": 1.6, "grid": true,
+						"battery": ["tablet"]},
+					"lamp": {"role": "lamp", "feed": "lit",
+						"values": {"on": 1, "off": 0}, "rest": "on", "at": 0.3, "fade": 0.18, "ease": "out",
+						"sounds": {"*": "lamp"}, "look": "home", "hold": 2.5, "pause": 0.8, "share": "lamp_share",
+						"powered": true},
+					"switch": {"role": "switch", "feed": "side",
+						"values": {"GOOD": -1, "*": 1}, "rest": "GOOD", "at": 0.65, "fade": 0.08,
+						"sounds": {"*": "toggle"}, "hold": 1.6, "pause": 1.3, "keeps": true}}}},
+		{"part": "screens"},
+		{"part": "pictures"},
+		{"part": "phones"},
+		{"part": "tablet"},
+		{"part": "lift"},
+		{"part": "work", "settings": {"things": ["mug", "tablet"]}},
+		{"part": "opening", "settings": {"face": "typed", "italic": "typed", "ink": [0.62, 1.0, 0.68], "fade_up": 1.2}},
+		{"part": "live"},
+		{"part": "dispatch"}]}

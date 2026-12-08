@@ -1,54 +1,29 @@
-{
-	"label": "A writing desk",
+{"label": "A writing desk",
 	"blurb": "Things round a pad on a desk (DeskLook): nothing on the pad or behind it where the turned pages lie, a lane kept beside its right edge where the pen taps the desk, nothing tall beside it where the pen leans out or in front where the camera looks over it. Its names are the desk's settings (DeskLook.FIELDS) and the pad's size: pad_w, pad_h, pad_half_w, pad_half_h, binding.",
-	"scatter": {
-		"tries": 80,
-		"gap": 0.012,
+	"scatter": {"tries": 80, "gap": 0.012,
 		"keep_out": [
-			{"x": [["-pad_half_w", "-pad_room", "-rad"], ["pad_half_w", "pad_room", "rad"]], "z": [null, ["pad_half_h", "pad_room", "rad"]]},
+			{"x": [["-pad_half_w", "-pad_room", "-rad"], ["pad_half_w", "pad_room", "rad"]],
+				"z": [null, ["pad_half_h", "pad_room", "rad"]]},
 			{"tall": true, "x": [["-tall_left", "-rad"], ["tall_right", "rad"]]},
 			{"tall": true, "z": [["pad_half_h", "pad_room", "rad", -0.04], null]},
 			{"x": [0.0, ["tall_right", "rad"]], "z": [null, 0.0]},
-			{"closed": true, "z": [null, ["-pad_half_h", "-binding", "-pad_room", "-rad", -0.3]]}
-		]
-	},
-	"pack": {
-		"tries": "pack_tries",
-		"gap": "pack_gap",
-		"reach": "reach",
-		"seen": "seen",
+			{"closed": true, "z": [null, ["-pad_half_h", "-binding", "-pad_room", "-rad", -0.3]]}]},
+	"pack": {"tries": "pack_tries", "gap": "pack_gap", "reach": "reach", "seen": "seen",
 		"back": ["-pad_half_h", "-binding", -0.3],
 		"rise": {"from": "flat", "to": "tall", "at": "tall_h"},
-		"keep_out": {
-			"flat": [
-				[[["-pad_half_w", "-pad_room"], -9.0], [["pad_half_w", "tap_lane"], ["pad_half_h", "pad_room"]]]
-			],
-			"tall": [
-				"flat",
-				[["-tall_left", -9.0], ["tall_right", 9.0]],
-				[[-9.0, ["pad_half_h", -0.028]], [9.0, 9.0]]
-			]
-		},
+		"keep_out": {"flat": [[[["-pad_half_w", "-pad_room"], -9.0], [["pad_half_w", "tap_lane"], ["pad_half_h", "pad_room"]]]],
+			"tall": ["flat", [["-tall_left", -9.0], ["tall_right", 9.0]], [[-9.0, ["pad_half_h", -0.028]], [9.0, 9.0]]]},
 		"classes": {
-			"flat": {"rank": 0, "keep_out": "flat", "snug": {"right": ["pad_half_w", "tap_lane"], "left": ["-pad_half_w", "-pad_room"]}},
+			"flat": {"rank": 0, "keep_out": "flat",
+				"snug": {"right": ["pad_half_w", "tap_lane"], "left": ["-pad_half_w", "-pad_room"]}},
 			"tall": {"rank": 1, "keep_out": "tall", "snug": {"right": "tall_right", "left": "-tall_left"}},
-			"lit": {"rank": 2, "toward": {
-				"room": 0.12,
-				"right": {"band": "candle_right", "keep_out": "tall"},
-				"left": {"band": "candle_band", "keep_out": "flat"}
-			}}
-		},
+			"lit": {"rank": 2,
+				"toward": {"room": 0.12,
+					"right": {"band": "candle_right", "keep_out": "tall"},
+					"left": {"band": "candle_band", "keep_out": "flat"}}}},
 		"turn": {"long": 1.6, "askew": "pack_askew", "sway": "pack_sway", "square": 0.5},
 		"lean": {"share": "pack_right", "own": 0.7, "other": 0.3, "snug": 0.75, "off": 0.001, "spread": 0.18},
-		"score": {
-			"jitter": "pack_jitter",
-			"seen": "pack_seen",
-			"rest": 0.25,
-			"edge": "pack_edge",
-			"edge_from": 0.01,
+		"score": {"jitter": "pack_jitter", "seen": "pack_seen", "rest": 0.25, "edge": "pack_edge", "edge_from": 0.01,
 			"side": "pack_side",
-			"near": ["-pad_half_w", ["-pad_half_h", "-binding"], ["pad_w", "tap_lane", "-pad_room"], ["pad_h", "binding"]]
-		}
-	},
-	"lie_along": {"kinds": ["pencil", "ruler"], "within": 0.2, "sway": 0.35}
-}
+			"near": ["-pad_half_w", ["-pad_half_h", "-binding"], ["pad_w", "tap_lane", "-pad_room"], ["pad_h", "binding"]]}},
+	"lie_along": {"kinds": ["pencil", "ruler"], "within": 0.2, "sway": 0.35}}
