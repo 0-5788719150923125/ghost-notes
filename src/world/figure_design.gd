@@ -100,12 +100,35 @@ func about() -> Dictionary:
 
 ## How a worn thing is written (rules/figures/designer.yaml `worn`): a prop, in the props' own language, with the props kept in
 ## the library it may wear by name. Long: the costume stage's, read only there by a designer with tools.
-static func worn_language() -> String:
+static func worn_language(in_parts := false) -> String:
 	var props := ThingLibrary.names()
+	var language := Rules.say("figures/designer.thing_parts", {"parts": ", ".join(PackedStringArray(thing_parts().keys()))}) \
+		if in_parts else _thing_language()
 	return Rules.say("figures/designer.worn", {"props": ", ".join(PackedStringArray(props)), "has_props": not props.is_empty(),
-		"thing_language": Rules.say("table/set_dresser.thing_language", {"props": Props.describe(), "max_parts": Props.MAX_PARTS,
-			"cardless": true, "tools": false, "ornaments": OrnamentLibrary.listing(),
-			"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE)})})
+		"thing_language": language})
+
+
+## The props' language for a worn thing in its parts, each a heading's paragraphs by that heading's words in lower case ("shapes",
+## "materials", "working parts"...), in order: read one at a time by `stage`'s `part`, the whole too long for one reply.
+static func thing_parts() -> Dictionary:
+	var out := {}
+	var heading := RegEx.create_from_string("^([A-Z][A-Z' ]*[A-Z])(?=[\\s,:.(])")
+	var at := ""
+	for para: String in _thing_language().split("\n\n", false):
+		var m := heading.search(para)
+		if m != null:
+			at = m.get_string(1).to_lower()
+		elif at.is_empty():
+			at = "how a thing is described"
+		out[at] = (String(out[at]) + "\n\n" + para) if out.has(at) else para
+	return out
+
+
+# The props' whole language as a worn thing is written in it.
+static func _thing_language() -> String:
+	return Rules.say("table/set_dresser.thing_language", {"props": Props.describe(), "max_parts": Props.MAX_PARTS,
+		"cardless": true, "tools": false, "ornaments": OrnamentLibrary.listing(),
+		"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE)})
 
 
 ## Its Refine… as a toggle, docked where [param from] is (the figure's view), [param button] shown pressed while it is open.

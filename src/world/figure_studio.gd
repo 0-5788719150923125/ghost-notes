@@ -60,8 +60,7 @@ static func turnaround(spec: Dictionary, folder: String, path: String, how := {}
 		return ""
 	_stand(fig, how)
 	var shots: Array[Image] = []
-	var tall := FigureBody.tall_of(fig["rest"] as Dictionary) / 100.0
-	var box := AABB(Vector3(-tall * 0.32, 0.0, -tall * 0.32), Vector3(tall * 0.64, tall * 1.04, tall * 0.64))
+	var box := whole_framed(fig)
 	var size := BODY
 	var across := sides.size()
 	var frame := String(how.get("frame", ""))
@@ -98,8 +97,7 @@ static func shots(spec: Dictionary, folder: String, how: Dictionary, dirs: Array
 	if fig.is_empty():
 		return {}
 	_stand(fig, how)
-	var tall := FigureBody.tall_of(fig["rest"] as Dictionary) / 100.0
-	var box := AABB(Vector3(-tall * 0.32, 0.0, -tall * 0.32), Vector3(tall * 0.64, tall * 1.04, tall * 0.64))
+	var box := whole_framed(fig)
 	var images: Array[Image] = []
 	for d in dirs:
 		var img := await _shot(box, d, BODY, true)
@@ -108,6 +106,28 @@ static func shots(spec: Dictionary, folder: String, how: Dictionary, dirs: Array
 			images.append(img)
 	_busy = false
 	return {"images": images, "cm_px": _cam.size * 100.0 / float(BODY.y)}
+
+
+## The box (meters, in the studio) that frames figure [param fig] whole as it stands, from its soles: its body with room round
+## it, grown to hold everything it is built of (a halo, a weapon on its back over its head), and as deep as it is wide, round
+## its middle, so one box frames it from every side at one scale.
+static func whole_framed(fig: Dictionary) -> AABB:
+	var tall := FigureBody.tall_of(fig["rest"] as Dictionary) / 100.0
+	var box := AABB(Vector3(-tall * 0.32, 0.0, -tall * 0.32), Vector3(tall * 0.64, tall * 1.04, tall * 0.64))
+	# (each thing in the figure's own space, its node's place: it stands there in the studio, and a test holds it out of a tree)
+	var todo: Array = [[fig["node"] as Node, Transform3D.IDENTITY]]
+	while not todo.is_empty():
+		var at: Array = todo.pop_back()
+		for c: Node in (at[0] as Node).get_children():
+			var n := c as Node3D
+			if n == null or not n.visible:
+				continue
+			var t: Transform3D = at[1] * n.transform
+			todo.append([n, t])
+			if n is VisualInstance3D:
+				box = box.merge(t * (n as VisualInstance3D).get_aabb())
+	var r := maxf(maxf(-box.position.x, box.end.x), maxf(-box.position.z, box.end.z))
+	return AABB(Vector3(-r, minf(box.position.y, 0.0), -r), Vector3(r * 2.0, box.end.y - minf(box.position.y, 0.0), r * 2.0))
 
 
 ## The box (meters, in the studio) that frames joint [param joint]'s part of figure [param fig] standing as it is: round the

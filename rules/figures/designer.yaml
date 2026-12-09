@@ -234,6 +234,7 @@ tools:
       it.
     args:
       name: "the stage: one of {{stage_keys}}"
+      part: "one part of how a thing is written, as the costume stage lists them: that part's text in place of the stage's"
   compare:
     label: Compare
     blurb: >-
@@ -345,8 +346,8 @@ stages:
     - >-
       THE LOOK STAGE: color by region and painted detail - `tints` and `marks` on the pieces, each worn thing's materials -
       matched to the sheet's colors (`compare` names the parts whose colors are off, as hexes).
-# How a worn thing is written: the costume stage's, and the system prompt's for a writer with no tools. Names: {{thing_language}},
-# {{props}}, `has_props`.
+# How a worn thing is written: the costume stage's, and the system prompt's for a writer with no tools. Names: {{thing_language}}
+# (the props' whole language, or for the costume stage `thing_parts` below), {{props}}, `has_props`.
 worn:
   - >-
     A WORN THING IS WRITTEN AS EVERY PROP IS, in the props' own language below - its parts, each one `shape` of one material
@@ -373,6 +374,12 @@ worn:
   - "{{thing_language}}"
   - when: has_props
     say: "Props kept in the library a figure may wear by name: {{props}}"
+
+# The costume stage's pointer to the props' language, read a part at a time: {{parts}} its parts' names.
+thing_parts: >-
+  HOW A THING IS WRITTEN is the props' own language, too long to read at once: read it a part at a time, each with `stage`
+  `{"name": "costume", "part": ...}` - {{parts}}. Read "how a thing is described", "shapes" and "materials" before writing a
+  thing, and any other part a thing needs.
 
 # What the designer's job is on a character's Pipeline row ({{name}} the character), when a voiced cartoon's cast is figures:
 # `make` the ask that begins its figure from the plain body (sent as the author's turn), `again` what its ⟳ does, `asks` what that
@@ -412,6 +419,7 @@ replies:
   referenced: "The character's sheets ({{count}})."
   no_reference: "This figure has no sheets to match."
   no_stage: "There is no stage \"{{name}}\": enter one of {{stages}}."
+  no_part: "There is no part \"{{part}}\" of how a thing is written: read one of {{parts}}."
   referenced_part: "The turnaround's {{view}} view{{#joint}}, at its {{joint}}{{/joint}}, close."
   no_view: "The turnaround has no \"{{name}}\" view: it has {{names}}."
   no_turnaround: "None of the character's sheets reads as a turnaround (figures standing side by side): judge it by `reference`."

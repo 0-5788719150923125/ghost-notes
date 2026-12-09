@@ -505,6 +505,31 @@ static func _shell_part(p: Dictionary, plain: Dictionary) -> Dictionary:
 	return out
 
 
+# A mesh's triangles on the left of the body's middle (+x, by their middles) and the points they use: `[cm, normals, index,
+# colors]`.
+static func _left_side(cm: PackedVector3Array, normals: PackedVector3Array, index: PackedInt32Array,
+		colors: PackedColorArray) -> Array:
+	var remap := PackedInt32Array()
+	remap.resize(cm.size())
+	remap.fill(-1)
+	var out_cm := PackedVector3Array()
+	var out_n := PackedVector3Array()
+	var out_c := PackedColorArray()
+	var out_i := PackedInt32Array()
+	for t in range(0, index.size() - 2, 3):
+		if cm[index[t]].x + cm[index[t + 1]].x + cm[index[t + 2]].x < 0.0:
+			continue
+		for k in 3:
+			var i := index[t + k]
+			if remap[i] < 0:
+				remap[i] = out_cm.size()
+				out_cm.append(cm[i])
+				out_n.append(normals[i])
+				out_c.append(colors[i])
+			out_i.append(remap[i])
+	return [out_cm, out_n, out_i, out_c]
+
+
 # Wears row [param w]'s prop [param made] built onto figure [param fig]: one mesh in the figure's look, skinned to its bones. Its
 # shape fitted to this body is made once for this prop, row and body ([method Props.held]): a figure built again with the same
 # clothes on makes none of them again.
@@ -566,6 +591,15 @@ static func _geometry(fig: Dictionary, w: Dictionary, made: Dictionary, girth: D
 	var follows: Array = []
 	for j: Variant in (slot.get("follows", []) as Array):
 		follows.append(FigureBody.mirrored(String(j)) if right else String(j))
+	if bool(slot.get("sided", false)):
+		# (a sided slot is written for the left, +x: what a mirrored part makes on the other side is the other row's)
+		var one := _left_side(cm, normals, index, colors)
+		cm = one[0]
+		normals = one[1]
+		index = one[2]
+		colors = one[3]
+		if cm.is_empty():
+			return []
 	if right:
 		_mirror(cm, normals, index)
 	if scale != 1.0 or at != Vector3.ZERO:

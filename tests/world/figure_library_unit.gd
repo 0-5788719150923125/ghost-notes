@@ -10,6 +10,9 @@ extends "res://tests/unit_ok_case.gd"
 ## - A FIGURE IS KEPT BY VERSION: kept, found by name and its spec read back; a hand's changes one after another are one version,
 ##   a designer's each a version of its own; an older one used again (CONTROL: before it is kept, it is none).
 ## - AN UNKNOWN NAME IS SAID: a joint the class has none of, a piece following a joint there is none of, are each refused.
+## - A STYLE IS CHECKED: a garment, a plate and a head's hair of a style pass, their bones their style's; a garment or a hair
+##   style there is none of, and a measure its style has no row for, are each refused, said with what there is. CONTROL: the
+##   same pieces of real styles and measures pass.
 
 const HOME := "user://figure_library_unit"
 
@@ -71,6 +74,26 @@ func _init() -> void:
 	var said := FigureLibrary.checked(bad)
 	_ok(said.size() == 2 and not FigureLibrary.keep("Bad", bad).is_empty(), "a joint and a bone there are none of are refused: %s"
 		% str(said))
+
+	var styled := FigureLibrary.plain()
+	var head_at := -1
+	for i in (styled["pieces"] as Array).size():
+		if String(FigureForm.field(styled["pieces"][i] as Dictionary, "fit", "")) == "head":
+			head_at = i
+	var wrong := styled.duplicate(true)
+	(styled["pieces"] as Array).append_array([{"name": "surcoat", "garment": "surcoat", "measures": {"hem": 0.8}},
+		{"name": "pauldron", "garment": "pauldron"}])
+	(styled["pieces"][head_at] as Dictionary)["hair"] = {"style": "long", "measures": {"length": 40}}
+	var fine := FigureLibrary.checked(styled)
+	_ok(fine.is_empty(), "CONTROL: a garment, a plate and hair of real styles and measures pass: %s" % str(fine))
+	(wrong["pieces"] as Array).append_array([{"name": "cape", "garment": "zzz"},
+		{"name": "surcoat", "garment": "surcoat", "measures": {"zzz": 1}}])
+	(wrong["pieces"][head_at] as Dictionary)["hair"] = {"style": "yyy"}
+	var told := " ".join(PackedStringArray(FigureLibrary.checked(wrong)))
+	_ok(told.contains("\"zzz\": there is none") and told.contains("surcoat") and told.contains("measure \"zzz\"")
+		and told.contains("hem") and told.contains("\"yyy\": there is none") and told.contains("long")
+		and not told.contains("follows no joint"),
+		"a garment and hair style there are none of and a measure no row is for are refused, with what there is: %s" % told)
 
 	Library.root = keep_root
 	KeptVersions.root_aside = keep_aside

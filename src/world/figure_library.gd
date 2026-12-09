@@ -148,7 +148,12 @@ static func checked(spec: Dictionary) -> Array:
 		if not (p is Dictionary):
 			out.append("a piece is not a piece")
 			continue
-		var b_got: Variant = FigureForm.field(p as Dictionary, "bones", [])
+		var styled := FigureForm.style_faults(p as Dictionary)
+		out.append_array(styled)
+		if (p as Dictionary).has("garment") and not FigureForm.styles("garment").has(String(p["garment"])):
+			continue
+		# (a garment's or plate's bones are its style's where it does not say them)
+		var b_got: Variant = FigureForm.field(p as Dictionary, "bones", FigureForm.style_field(p as Dictionary, "bones", []))
 		var bones: Array = b_got if b_got is Array else []
 		if bones.is_empty():
 			out.append("its piece \"%s\" follows no joint" % (p as Dictionary).get("name", "?"))

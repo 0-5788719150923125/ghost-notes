@@ -15,6 +15,10 @@ extends "res://tests/unit_ok_case.gd"
 ##   follows the upper arm most.
 ## - ONE THING A SLOT: a second hat takes the first's place; taken off, nothing is on the head.
 ## - A SIDED WEAR IS MIRRORED: a glove on the right lies across x from one on the left (CONTROL: on the left it is at +x).
+## - A SIDED WEAR IS ONE SIDE'S: a boot shell (drawn on both sides, as every shell is) worn on each foot is one boot a foot,
+##   each on its own side (CONTROL: the same shell worn on the legs, a slot of no side, is on both).
+## - A FIGURE IS FRAMED WHOLE ([method FigureStudio.whole_framed]): a halo 40 cm over its head is in its box, which is as deep as
+##   it is wide round its middle (CONTROL: without it, the box is the body's, short of where the halo would be).
 ## - A LOOK IS SET ON WHAT IT WEARS TOO ([FigureLook]): a drawn one in the figure's shader; Plain in each of its prop's own
 ##   materials, a surface each - a hanging cloth too, its own material told the limbs it lies over as the figure's shader is
 ##   (CONTROL: a thing that does not hang is told none).
@@ -121,6 +125,19 @@ func _init() -> void:
 	var gr := _middle((fig["wears"] as Dictionary)["hand_r"])
 	_ok(gl.x > 0.1, "CONTROL: held on the left it is at +x (%.3f)" % gl.x)
 	_ok(absf(gl.x + gr.x) < 0.005 and absf(gl.y - gr.y) < 0.005, "held on the right it lies across x (%.3f, %.3f)" % [gl.x, gr.x])
+	var boot := {"thing": {"name": "a boot", "parts": [{"shape": "shell", "over": ["feet", "legs"], "ease": 0.3,
+		"thickness": 0.5, "cuts": [{"at": "shin_l", "past": 20, "keep": "after"}]}]}, "materials": {}}
+	FigureWear.put_on(fig, spec, [{"slot": "foot", "thing": boot}, {"slot": "foot", "side": "r", "thing": boot}])
+	var bl := _verts((fig["wears"] as Dictionary)["foot"])
+	var br := _verts((fig["wears"] as Dictionary)["foot_r"])
+	_ok(not bl.is_empty() and not br.is_empty() and _xs(bl).x > 0.0 and _xs(br).y < 0.0,
+		"a boot shell worn on each foot is one boot a foot: x %s on the left, %s on the right" % [_xs(bl), _xs(br)])
+	FigureWear.take_off(fig, "foot")
+	FigureWear.take_off(fig, "foot_r")
+	FigureWear.put_on(fig, spec, [{"slot": "legs", "thing": boot}])
+	var both := _xs(_verts((fig["wears"] as Dictionary)["legs"]))
+	_ok(both.x < 0.0 and both.y > 0.0, "CONTROL: worn on the legs, a slot of no side, it is on both: x %s" % both)
+	FigureWear.take_off(fig, "legs")
 	FigureLook.apply(fig, "clean")
 	var hand := (fig["wears"] as Dictionary)["hand"] as MeshInstance3D
 	var gm := hand.get_surface_override_material(0) as ShaderMaterial
@@ -156,6 +173,20 @@ func _init() -> void:
 	var hm := two.get_surface_override_material(0) as ShaderMaterial
 	_ok(hm != null and hm.get_shader_parameter("drape_n") == null,
 		"CONTROL: a thing that does not hang is told no limbs")
+	var tall := FigureBody.tall_of(fig["rest"] as Dictionary) / 100.0
+	var bare := FigureStudio.whole_framed(fig)
+	var halo := MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.1
+	ring.outer_radius = 0.12
+	halo.mesh = ring
+	halo.position = Vector3(0.0, tall + 0.4, 0.0)
+	(fig["node"] as Node).add_child(halo)
+	var whole := FigureStudio.whole_framed(fig)
+	_ok(whole.end.y >= tall + 0.405 and is_equal_approx(whole.size.x, whole.size.z)
+		and is_equal_approx(whole.get_center().x, 0.0) and is_equal_approx(whole.get_center().z, 0.0),
+		"a figure is framed whole, a halo over its head in its box, as deep as it is wide round its middle: %s" % whole)
+	_ok(bare.end.y < tall + 0.3, "CONTROL: without it, the box is the body's: %s" % bare)
 	(fig["node"] as Node).free()
 	(lfig["node"] as Node).free()
 	quit(1 if _fails > 0 else 0)
@@ -175,6 +206,14 @@ func _lowest(mi: MeshInstance3D) -> float:
 	for v: Vector3 in _verts(mi):
 		least = minf(least, v.y)
 	return least
+
+
+# The least and most x of points [param v]: (least, most).
+func _xs(v: PackedVector3Array) -> Vector2:
+	var out := Vector2(INF, -INF)
+	for q in v:
+		out = Vector2(minf(out.x, q.x), maxf(out.y, q.x))
+	return out
 
 
 func _middle(mi: MeshInstance3D) -> Vector3:

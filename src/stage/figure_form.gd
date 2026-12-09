@@ -296,6 +296,56 @@ static func styles_said(which: String) -> String:
 	return "\n".join(lines)
 
 
+## Field [param key] of the style piece [param p] wears (`garment`: its style's `piece` row), or else [param default]: where a
+## garment's or plate's bones and layer come from when it does not say them.
+static func style_field(p: Dictionary, key: String, default: Variant = null) -> Variant:
+	if not p.has("garment"):
+		return default
+	var style: Dictionary = styles("garment").get(String(p["garment"]), {})
+	return (style["piece"] as Dictionary).get(key, default) if style.get("piece") is Dictionary else default
+
+
+## What is wrong with the styles piece [param p] names: a garment or plate (`garment`) or a head's `hair` that is no style, or a
+## measure its style has no row for - each said with what there is. [] for none.
+static func style_faults(p: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var name := String(p.get("name", "?"))
+	if p.has("garment"):
+		var key := String(p["garment"])
+		var all := styles("garment")
+		if not all.has(key):
+			out.append("its piece \"%s\" wears the garment \"%s\": there is none - the garments and plates are %s"
+				% [name, key, ", ".join(PackedStringArray(all.keys()))])
+		else:
+			out.append_array(_measure_faults("its piece \"%s\"" % name, key, all[key] as Dictionary, p.get("measures")))
+	var hair: Variant = p.get("hair")
+	var hair_key := String(hair) if hair is String else String((hair as Dictionary).get("style", "")) if hair is Dictionary \
+		else ""
+	if not hair_key.is_empty():
+		var all := styles("hair")
+		if not all.has(hair_key):
+			out.append("its piece \"%s\" has the hair \"%s\": there is none - the hair styles are %s"
+				% [name, hair_key, ", ".join(PackedStringArray(all.keys()))])
+		elif hair is Dictionary:
+			out.append_array(_measure_faults("its piece \"%s\"'s hair" % name, hair_key, all[hair_key] as Dictionary,
+				(hair as Dictionary).get("measures")))
+	return out
+
+
+# The measures in [param given] that style [param key] ([param style]) has no row for, each said as [param who]'s with the ones
+# it has.
+static func _measure_faults(who: String, key: String, style: Dictionary, given: Variant) -> PackedStringArray:
+	var out := PackedStringArray()
+	if not (given is Dictionary):
+		return out
+	var rows: Dictionary = style.get("measures", {}) if style.get("measures") is Dictionary else {}
+	for k: Variant in (given as Dictionary):
+		if not rows.has(k):
+			var has := ", ".join(PackedStringArray(rows.keys())) if not rows.is_empty() else "none"
+			out.append("%s sets the measure \"%s\": the %s has %s" % [who, k, key, has])
+	return out
+
+
 ## Style [param style]'s measures as [param given] (`{key: number}`) sets them: each of its `measures` rows its default where
 ## not given, held to its `min` and `max`.
 static func style_measures(style: Dictionary, given: Variant) -> Dictionary:

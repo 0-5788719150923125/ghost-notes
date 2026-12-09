@@ -7,7 +7,8 @@ extends "res://tests/unit_ok_case.gd"
 ##
 ## - THE SYSTEM PROMPT NAMES THE STAGES AND HOLDS NO PROPS' LANGUAGE for a designer with tools (CONTROL: with none, it holds it
 ##   whole), and stays a fraction of its size.
-## - THE COSTUME STAGE GIVES THE PROPS' LANGUAGE (CONTROL: the body stage does not); a stage that is not one is refused.
+## - THE COSTUME STAGE GIVES THE PROPS' LANGUAGE, a part at a time: it names the parts, and one read by `stage`'s `part` holds
+##   the language's words (CONTROL: the body stage does neither); a stage that is not one is refused.
 ## - A COMPARE IN A STAGE WITH A GATE SAYS IT, and whether it is reached (CONTROL: a stage without one says none).
 
 
@@ -25,8 +26,13 @@ func _initialize() -> void:
 	var tools := FigureTools.new()
 	var costume := String(tools._stage({"name": "costume"}).get("text", ""))
 	var body := String(tools._stage({"name": "body"}).get("text", ""))
-	_ok(costume.contains("THE COSTUME STAGE") and costume.contains(marker), "the costume stage gives the props' language")
-	_ok(body.contains("THE BODY STAGE") and not body.contains(marker), "CONTROL: the body stage does not")
+	var in_part := false
+	for k: Variant in FigureDesign.thing_parts():
+		in_part = in_part or String(tools._stage({"name": "costume", "part": String(k)}).get("text", "")).contains(marker)
+	_ok(costume.contains("THE COSTUME STAGE") and costume.contains("HOW A THING IS WRITTEN") and costume.contains("shapes")
+		and in_part, "the costume stage gives the props' language, a part at a time")
+	_ok(body.contains("THE BODY STAGE") and not body.contains(marker) and not body.contains("HOW A THING IS WRITTEN"),
+		"CONTROL: the body stage does neither")
 	_ok(tools._stage({"name": "shoes"}).has("error"), "a stage that is not one is refused")
 	var mute: Array = []
 	for st: Variant in FigureTools.STAGES:

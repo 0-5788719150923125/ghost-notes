@@ -117,7 +117,8 @@ static func other_side(dir: Vector3) -> Vector3:
 
 
 ## Region [param region] of [param img] (all of it where empty) as a silhouette, [param height] pixels tall (as it is where 0):
-## `{w, h, ink, color, box}` - `ink` 1 where the paper does not reach, `color` the picture at that size, `box` its ink's bounds.
+## `{w, h, ink, color, box}` - `ink` 1 where the paper does not reach, `color` the picture at that size, `box` the bounds of its
+## largest piece of ink, the figure (what floats free of it - a halo, a spark - sizes neither a sheet's view nor a render).
 ## A painted sheet's paper is near its edge's color by `paper`; a render's ground ([param rendered]) is one color, near by
 ## `ground`, so a pale thing on it stays ink.
 static func silhouette(img: Image, region := Rect2i(), height := 0, rendered := false) -> Dictionary:
@@ -169,8 +170,8 @@ static func silhouette_of(img: Image, rendered := false) -> Dictionary:
 			todo.append(i - w)
 		if y < h - 1 and ink[i + w] == 1:
 			todo.append(i + w)
-	_unspeck(ink, w, h, maxi(4, int(float(ROWS.get("speck", 0.002)) * w * h)))
-	return {"w": w, "h": h, "ink": ink, "color": img, "box": _box(ink, w, h)}
+	var body := _unspeck(ink, w, h, maxi(4, int(float(ROWS.get("speck", 0.002)) * w * h)))
+	return {"w": w, "h": h, "ink": ink, "color": img, "box": body}
 
 
 ## Model silhouette [param model] (a render from the side the sheet's view shows, [param cm_px] centimeters of the model a
@@ -237,6 +238,15 @@ static func measured(sheet: Dictionary, model: Dictionary, cm_px: float) -> Dict
 			"left": lefts / rows * cm_px if rows > 0 else 0.0, "right": rights / rows * cm_px if rows > 0 else 0.0,
 			"missing": float(lone) / float(all) if all > 0 else 0.0,
 			"sheet_color": _middle(s_cols), "model_color": _middle(m_cols)})
+	# (the sheet's ink over the model's top is in the score as the sheet's alone: a figure short of its sheet is said)
+	for y in range(_top_row(fit, sheet, model), mb.position.y):
+		var sy := _sheet_y(fit, y)
+		if sy < 0 or sy >= int(sheet["h"]):
+			continue
+		var n := 0
+		for sx in range(sb.position.x, sb.end.x):
+			n += s_ink[sy * sw + sx]
+		either += int(round(float(n) / float(fit["k"])))
 	return {"score": float(both) / float(maxi(either, 1)), "bands": out}
 
 
@@ -365,8 +375,8 @@ static func crop(img: Image, region: Rect2i, size: Vector2i) -> Image:
 
 # How the sheet's view stands over the model's: `{k, my, sy, mx, sx}` - the sheet's pixels per model pixel, the bottoms that meet,
 # and the middles of what stands on the ground (the lowest fifth) that meet. The scale is the one within `fit` ([least, most,
-# step] times the tops meeting) whose rows' outlines overlap most: a halo or a staff's tip higher in one than the other does not
-# set it.
+# step] times the tops meeting) whose rows' outlines overlap most, over both one's rows and the other's: a halo or a staff's tip
+# higher in one than the other does not set it, and a scale that lifts the sheet's head over the model's pays for it.
 static func _fit(sheet: Dictionary, model: Dictionary) -> Dictionary:
 	var sb: Rect2i = sheet["box"]
 	var mb: Rect2i = model["box"]
@@ -382,9 +392,9 @@ static func _fit(sheet: Dictionary, model: Dictionary) -> Dictionary:
 		fit["k"] = k0 * t
 		var both := 0.0
 		var either := 0.0
-		for y in range(mb.position.y, mb.end.y):
+		for y in range(_top_row(fit, sheet, model), mb.end.y):
 			var sy := _sheet_y(fit, y)
-			var ml := me[y * 2]
+			var ml := me[y * 2] if y >= 0 else -1
 			var sl := se[sy * 2] if sy >= 0 and sy < int(sheet["h"]) else -1
 			if ml < 0 and sl < 0:
 				continue
@@ -404,6 +414,14 @@ static func _fit(sheet: Dictionary, model: Dictionary) -> Dictionary:
 		t += float(range_[2])
 	fit["k"] = k_best
 	return fit
+
+
+# The highest row (model pixels, below zero over its picture) either silhouette's ink reaches as [param fit] lays the sheet
+# over the model.
+static func _top_row(fit: Dictionary, sheet: Dictionary, model: Dictionary) -> int:
+	var sb: Rect2i = sheet["box"]
+	var lifted := float(fit["my"]) - (float(fit["sy"]) - float(sb.position.y)) / float(fit["k"])
+	return mini((model["box"] as Rect2i).position.y, floori(lifted))
 
 
 # Each row's leftmost and rightmost ink in silhouette [param s], two a row; -1 for a row with none.
@@ -499,8 +517,11 @@ static func _paper(data: PackedByteArray, w: int, h: int) -> Vector3:
 	return Vector3(rs[rs.size() / 2], gs[gs.size() / 2], bs[bs.size() / 2])
 
 
-# Runs of ink smaller than [param least] pixels in [param ink] made paper: specks of a painting's grain, a stray mark.
-static func _unspeck(ink: PackedByteArray, w: int, h: int, least: int) -> void:
+# Runs of ink smaller than [param least] pixels in [param ink] made paper: specks of a painting's grain, a stray mark. The
+# bounds of the largest run left; an empty box for none.
+static func _unspeck(ink: PackedByteArray, w: int, h: int, least: int) -> Rect2i:
+	var largest := 0
+	var body := Rect2i()
 	var seen := PackedByteArray()
 	seen.resize(w * h)
 	for start in w * h:
@@ -520,6 +541,15 @@ static func _unspeck(ink: PackedByteArray, w: int, h: int, least: int) -> void:
 		if run.size() < least:
 			for p in run:
 				ink[p] = 0
+		elif run.size() > largest:
+			largest = run.size()
+			var lo := Vector2i(w, h)
+			var hi := Vector2i(-1, -1)
+			for p in run:
+				lo = Vector2i(mini(lo.x, p % w), mini(lo.y, p / w))
+				hi = Vector2i(maxi(hi.x, p % w), maxi(hi.y, p / w))
+			body = Rect2i(lo, hi - lo + Vector2i.ONE)
+	return body
 
 
 static func _box(ink: PackedByteArray, w: int, h: int) -> Rect2i:

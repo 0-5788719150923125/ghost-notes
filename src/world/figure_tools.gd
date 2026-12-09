@@ -19,7 +19,7 @@ const TOOLS := {
 	"faces": {"args": {"faces": {"type": "array", "items": {"type": "string"}}}, "writes": "nothing", "by": "_faces"},
 	"reference": {"args": {"view": {"type": "string"}, "joint": {"type": "string"}, "sheet": {"type": "integer"}},
 		"writes": "nothing", "by": "_reference"},
-	"stage": {"args": {"name": {"type": "string"}}, "writes": "nothing", "by": "_stage"},
+	"stage": {"args": {"name": {"type": "string"}, "part": {"type": "string"}}, "writes": "nothing", "by": "_stage"},
 	"compare": {"args": {"pose": {"type": "string"}, "sheet": {"type": "integer"},
 		"views": {"type": "array", "items": {"type": "string"}}}, "writes": "nothing", "by": "_compare"},
 	"measure": {"writes": "nothing", "by": "_measure"},
@@ -78,6 +78,13 @@ static func _read_stages() -> Dictionary:
 
 
 func _stage(args: Dictionary) -> Dictionary:
+	# (a part of how a thing is written, read in place of the stage: the stage is left as it is)
+	var part := String(args.get("part", "")).strip_edges().to_lower()
+	if not part.is_empty():
+		var parts := FigureDesign.thing_parts()
+		if not parts.has(part):
+			return {"error": reply("no_part", {"part": part, "parts": ", ".join(PackedStringArray(parts.keys()))})}
+		return {"text": String(parts[part])}
 	var name := String(args.get("name", "")).strip_edges()
 	if not STAGES.has(name):
 		return {"error": reply("no_stage", {"name": name, "stages": ", ".join(PackedStringArray(STAGES.keys()))})}
@@ -86,7 +93,7 @@ func _stage(args: Dictionary) -> Dictionary:
 	var gate: Variant = (STAGES[name] as Dictionary).get("gate")
 	var vars := {"gate": str(gate) if gate != null else ""}
 	if name == "costume":
-		vars["worn_language"] = FigureDesign.worn_language()
+		vars["worn_language"] = FigureDesign.worn_language(true)
 	var forms := PackedStringArray()
 	var said := PackedStringArray()
 	for f: Variant in ((STAGES[name] as Dictionary).get("forms", []) as Array):

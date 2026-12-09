@@ -19,9 +19,14 @@ extends "res://tests/unit_ok_case.gd"
 ## - A STYLE'S MEASURES SHAPE WHAT IT MAKES (data/figures/garments.json, hair.json): a surcoat's `hem` set to the ankle falls
 ##   lower than its default, and one set past its range is held to it; a hair style's formulas read the length set and keep no
 ##   measure's name. CONTROL: a measure the style has no row for leaves it as its default makes it.
+## - EVERY STAGE IS READ WHOLE: each stage's text, and each part of how a thing is written (`stage`'s `part`), is under
+##   READ_WHOLE bytes, the parts together the whole language. CONTROL: the whole language at once is not.
 ## - BROWS TAKE THEIR COLOR: the head's hair's, a little darker, or the face's `brows` color over it. CONTROL: a head with
 ##   neither keeps its form's.
 
+
+## The most a tool's reply may be, bytes, and be read whole: past it the agent's own client cuts it to a preview.
+const READ_WHOLE := 20000
 
 func _initialize() -> void:
 	print("figure_form_unit")
@@ -114,6 +119,22 @@ func _initialize() -> void:
 	var body := String(tools._stage({"name": "body"}).get("text", ""))
 	_ok(not body.contains("`crown`") and body.contains("`hip_width`") and body.contains("`calf`"),
 		"CONTROL: the body stage does not; it lists the body's forms' own")
+
+	var longest := 0
+	for k: Variant in FigureTools.STAGES:
+		longest = maxi(longest, String(tools._stage({"name": String(k)}).get("text", "")).to_utf8_buffer().size())
+	var parts := FigureDesign.thing_parts()
+	var joined := PackedStringArray()
+	for k: Variant in parts:
+		var part := String(tools._stage({"name": "costume", "part": String(k)}).get("text", ""))
+		longest = maxi(longest, part.to_utf8_buffer().size())
+		joined.append(part)
+	var whole := FigureDesign._thing_language()
+	_ok(longest < READ_WHOLE and "\n\n".join(joined) == whole,
+		"every stage and every part of how a thing is written is read whole: %d bytes at most, the %d parts the whole language"
+			% [longest, parts.size()])
+	_ok(whole.to_utf8_buffer().size() > READ_WHOLE, "CONTROL: the whole language at once is %d bytes"
+		% whole.to_utf8_buffer().size())
 
 	var names := FigureForm.names_of(FigureLibrary.plain())
 	var hems := {}
