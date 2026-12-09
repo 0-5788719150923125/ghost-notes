@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-23 scripts, 5,396 lines; the aim is under 5,000, 396 over it.
+23 scripts, 5,406 lines; the aim is under 5,000, 406 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -18,7 +18,7 @@
 | [`Facets`](#facets) | 261 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`FeedbackFile`](#feedbackfile) | 95 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
 | [`Files`](#files) | 454 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
-| [`Formula`](#formula) | 307 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
+| [`Formula`](#formula) | 317 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
 | [`FrontMatter`](#frontmatter) | 426 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
@@ -145,7 +145,7 @@ Offers `note_folder`, `held`, `settings`, `authors_writable`, `write_text`, `wri
 
 ## Formula
 
-[`src/core/formula.gd`](../src/core/formula.gd), 307 lines.
+[`src/core/formula.gd`](../src/core/formula.gd), 317 lines.
 
 Formula - a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here.
 
@@ -153,7 +153,7 @@ Nothing an agent writes is run as code: this is a small language of its own, the
 
 Compiled once, run every frame: `compile` turns the text into a list of steps (postfix: a number, a name, an operator, a call), refusing anything it does not know with why; `run` works the list on a stack. A result that is not a finite number (a division by zero, the root of a negative) is 0.
 
-Offers `compile`, `run`, `noise2`, `noise1`.
+Offers `names_in`, `compile`, `run`, `noise2`, `noise1`.
 
 ## FrontMatter
 

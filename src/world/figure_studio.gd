@@ -88,6 +88,28 @@ static func turnaround(spec: Dictionary, folder: String, path: String, how := {}
 	return _sheet(shots, path, across)
 
 
+## Figure [param spec] standing as [param how] says ([method turnaround]'s `pose`, `face`, `look`), photographed square-on from
+## each direction in [param dirs] (toward the camera from its middle), each picture [constant BODY] alone: `{images, cm_px}` -
+## `cm_px` the centimeters of the figure a pixel spans in every one. {} where none can be taken.
+static func shots(spec: Dictionary, folder: String, how: Dictionary, dirs: Array[Vector3]) -> Dictionary:
+	if not can_see():
+		return {}
+	var fig := await _figure(spec, folder)
+	if fig.is_empty():
+		return {}
+	_stand(fig, how)
+	var tall := FigureBody.tall_of(fig["rest"] as Dictionary) / 100.0
+	var box := AABB(Vector3(-tall * 0.32, 0.0, -tall * 0.32), Vector3(tall * 0.64, tall * 1.04, tall * 0.64))
+	var images: Array[Image] = []
+	for d in dirs:
+		var img := await _shot(box, d, BODY, true)
+		if img != null:
+			img.convert(Image.FORMAT_RGB8)
+			images.append(img)
+	_busy = false
+	return {"images": images, "cm_px": _cam.size * 100.0 / float(BODY.y)}
+
+
 ## The box (meters, in the studio) that frames joint [param joint]'s part of figure [param fig] standing as it is: round the
 ## middle of its bone (the joint to the next along it, or to its tip: the head whole, a forearm, a hand), as far as the bone is
 ## long and the joints hung from it lie (a chest out to its shoulders, hips to the thighs). An empty box for no joint it has.

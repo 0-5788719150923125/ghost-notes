@@ -28,6 +28,16 @@ const OPS := {"+": [1, false], "-": [1, false], "*": [2, false], "/": [2, false]
 	"^": [4, true], "neg": [3, true]}
 
 
+## The names [param text] reads (not its constants or the functions it calls), each once, in the order met: what a caller hands
+## it to compile against when the names are its author's to choose ([Synth]'s recipes).
+static func names_in(text: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for tk: Array in _tokens(text):
+		if String(tk[0]) == "name" and not CONSTANTS.has(String(tk[1])) and not out.has(String(tk[1])):
+			out.append(String(tk[1]))
+	return out
+
+
 ## [param text] as steps a run can work, for a formula that may name [param names] (and the constants):
 ## `{ok, code, error}` - `code` the steps, `error` why not.
 static func compile(text: String, names: PackedStringArray) -> Dictionary:

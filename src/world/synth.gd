@@ -17,9 +17,9 @@ class_name Synth
 ## middle), beds (sounds always playing, in order), materials (what a thing is made of, by material, as its plays read it: what a
 ## struck thing rings with, or what a contact slides on), sounds}` and the rows a set's plays read; each SOUND
 ## a recipe `{play, blurb, ...}`, `play` a row of [constant PLAYS] saying what it is and what it takes. A NUMBER in a recipe is
-## written as itself, `"@name"` (a draw the recipe made, else the field of what begun it), `{"draw": [lo, hi]}` (from the
-## generator, in the order written), `{"times": [a, b, ...]}` (a product, in order), `{"plus": [a, b, ...]}` (a sum, in order) or
-## `{"of": "field", "else": value}`.
+## a value ([method number]): itself, `{"roll": [lo, hi]}` (from the generator, as it is met) or `{"formula": "..."}` over the
+## fields of what begun it and the recipe's own `names` (each a value, worked out in the order written before it sounds; a field
+## of the same name stands in for one), its formulas compiled as the sets are read.
 ##
 ## What it plays is handed three ways: a PLAN (an object with `sound_plan()` and `sound_rev()`, Dispatch's: `{t, what, at}` a
 ## sound begun at a moment, `{t, t1, kind, ...}` one heard from one moment to another, its recipe `what` or `kind`), a LOOK
@@ -43,7 +43,7 @@ const DIR := "res://data/sounds"
 ## precision.
 const PLAYS := {
 	"voices": {"label": "Voices", "when": "struck", "f32": 0, "f64": 0, "i64": 0,
-		"blurb": "Sines and bursts begun at once: `voices` [{sine, decay, amp, glide [ratio, over secs]} or {burst, q, decay, amp}], named `draw`s first, `ears` fixed or the thing's."},
+		"blurb": "Sines and bursts begun at once: `voices` [{sine, decay, amp, glide [ratio, over secs]} or {burst, q, decay, amp}], its `names` first, `ears` fixed or the thing's."},
 	"dtmf": {"label": "A key's two tones", "when": "struck", "f32": 0, "f64": 0, "i64": 0,
 		"blurb": "A phone key's two tones, its `digit` a keypad's row and column of `rows` and `cols` (Hz), each `decay` long at `amp`."},
 	"set_down": {"label": "A thing set down", "when": "struck", "f32": 0, "f64": 0, "i64": 0,
@@ -114,6 +114,8 @@ const PLAYS := {
 ## The sound sets by key, each the file kept at [constant DIR] - read once, as the class is first named. A file there that is no
 ## sound set is an error, said.
 static var SETS: Dictionary = _read_all()
+## Every recipe's formula by its text: `[its steps, the names it reads]` ([Formula]), compiled once from [member SETS].
+static var _FORMULAS: Dictionary = _compiled(SETS)
 
 
 static func _read_all() -> Dictionary:
@@ -142,6 +144,31 @@ static func _read_all() -> Dictionary:
 	for play: Variant in PLAYS:
 		if String(PLAYS[play]["when"]) == "made" and not out.has(String(PLAYS[play]["set"])):
 			push_error("Synth: the play '%s' is made by the set '%s', which is not in %s" % [play, PLAYS[play]["set"], DIR])
+	return out
+
+
+## The formulas of [param sets]' recipes by their text, each `[its steps, the names it reads]`; one that does not compile is
+## an error, said, and left out (a value of it is 0, said unknown).
+static func _compiled(sets: Dictionary) -> Dictionary:
+	var out := {}
+	var walk := func(v: Variant, where: String, again: Callable) -> void:
+		if v is Dictionary:
+			if (v as Dictionary).has("formula") and v["formula"] is String:
+				var text := String(v["formula"])
+				var got := Formula.compile(text, Formula.names_in(text))
+				if bool(got["ok"]):
+					out[text] = [got["code"], Formula.names_in(text)]
+				else:
+					push_error("Synth: %s's formula '%s' does not work out: %s" % [where, text, got["error"]])
+				return
+			for k: Variant in v:
+				again.call(v[k], where, again)
+		elif v is Array:
+			for x: Variant in v:
+				again.call(x, where, again)
+	for set_key: Variant in sets:
+		for k: Variant in (sets[set_key]["sounds"] as Dictionary):
+			walk.call(sets[set_key]["sounds"][k], "%s's sound '%s'" % [set_key, k], walk)
 	return out
 
 
@@ -500,38 +527,37 @@ func _unknown(name: String) -> void:
 
 # --- a number in a recipe ----------------------------------------------------------------------------------------------
 
-## The number [param v] of a recipe, for [param item] (what begun it), [param drawn] the recipe's draws so far.
-func _val(v: Variant, item: Dictionary, drawn := {}) -> float:
+## The value [param v] of a recipe over [param vars] (what its formulas read: [method vars_of]): a number, `{"roll": [lo, hi]}`
+## drawn now from the kit's generator, or `{"formula": ...}`, a name it reads that [param vars] lacks said unknown (and 0).
+func value(v: Variant, vars: Dictionary) -> float:
 	if v is float or v is int:
 		return float(v)
-	if v is String and String(v).begins_with("@"):
-		var name := String(v).substr(1)
-		if drawn.has(name):
-			return float(drawn[name])
-		if item.has(name):
-			return float(item[name])
-		_unknown("@" + name)
-		return 0.0
 	if v is Dictionary:
 		var d: Dictionary = v
-		if d.has("draw"):
-			return lerpf(_val(d["draw"][0], item, drawn), _val(d["draw"][1], item, drawn), kit.rand())
-		if d.has("times"):
-			var f: Array = d["times"]
-			var x := _val(f[0], item, drawn)
-			for j in range(1, f.size()):
-				x *= _val(f[j], item, drawn)
-			return x
-		if d.has("plus"):
-			var f: Array = d["plus"]
-			var x := _val(f[0], item, drawn)
-			for j in range(1, f.size()):
-				x += _val(f[j], item, drawn)
-			return x
-		if d.has("of"):
-			return float(item[String(d["of"])]) if item.has(String(d["of"])) else _val(d["else"], item, drawn)
+		if d.has("roll"):
+			return lerpf(float(d["roll"][0]), float(d["roll"][1]), kit.rand())
+		if d.has("formula"):
+			var got: Array = _FORMULAS.get(String(d["formula"]), [])
+			if not got.is_empty():
+				for name: String in (got[1] as PackedStringArray):
+					if not vars.has(name):
+						_unknown(name)
+				return Formula.run(got[0], vars)
 	_unknown(str(v))
 	return 0.0
+
+
+## What recipe [param r]'s numbers read for [param item] (what begun it): its fields, and the recipe's `names` worked out in the
+## order written, each reading those before it - a field of the same name stands in for one, drawing nothing.
+func vars_of(r: Dictionary, item: Dictionary) -> Dictionary:
+	if not r.has("names"):
+		return item
+	var vars := item.duplicate()
+	var names: Dictionary = r["names"]
+	for name: Variant in names:
+		if not item.has(name):
+			vars[name] = value(names[name], vars)
+	return vars
 
 
 ## The ears a recipe [param r] is heard at for [param item]: its own (two numbers, as written), else the item's, else where it is.
@@ -554,12 +580,9 @@ func _begin(what: String, item: Dictionary) -> void:
 	var to := _ears_for(r, item)
 	match String(r["play"]):
 		"voices":
-			var drawn := {}
-			var draws: Dictionary = r.get("draw", {})
-			for name: Variant in draws:
-				drawn[name] = _val(draws[name], item, drawn)
+			var vars := vars_of(r, item)
 			for v: Variant in r["voices"]:
-				voice(v, item, drawn, to)
+				voice(v, vars, to)
 		"dtmf":
 			SynthKinds.dtmf(self, r, item, to)
 		"set_down":
@@ -572,23 +595,23 @@ func _begin(what: String, item: Dictionary) -> void:
 			_unknown(what + " (begun)")
 
 
-## One voice of a recipe ([param v]: `{sine, decay, amp, glide}` or `{burst, q, decay, amp}`) begun for [param item] at [param
-## to].
-func voice(v: Dictionary, item: Dictionary, drawn: Dictionary, to: Vector2) -> void:
+## One voice of a recipe ([param v]: `{sine, decay, amp, glide}` or `{burst, q, decay, amp}`), its numbers over [param vars]
+## ([method vars_of]), begun at [param to].
+func voice(v: Dictionary, vars: Dictionary, to: Vector2) -> void:
 	if v.has("sine"):
-		var f := _val(v["sine"], item, drawn)
-		var decay := _val(v["decay"], item, drawn)
-		var amp := _val(v["amp"], item, drawn)
+		var f := value(v["sine"], vars)
+		var decay := value(v["decay"], vars)
+		var amp := value(v["amp"], vars)
 		var glide := 1.0
 		if v.has("glide"):
 			var g: Array = v["glide"]
-			glide = pow(_val(g[0], item, drawn), 1.0 / (_val(g[1], item, drawn) * float(rate)))
+			glide = pow(value(g[0], vars), 1.0 / (value(g[1], vars) * float(rate)))
 		kit.sine(f, decay, amp, to, glide)
 	else:
-		var fc := _val(v["burst"], item, drawn)
-		var q := _val(v["q"], item, drawn)
-		var decay := _val(v["decay"], item, drawn)
-		var amp := _val(v["amp"], item, drawn)
+		var fc := value(v["burst"], vars)
+		var q := value(v["q"], vars)
+		var decay := value(v["decay"], vars)
+		var amp := value(v["amp"], vars)
 		kit.burst(fc, q, decay, amp, to)
 
 
@@ -608,6 +631,7 @@ const _SCRAPE := 7
 ## once ({} for nothing heard).
 func _ready(k: String, item: Dictionary, u: float, m: int, going: Array, silenced: Dictionary) -> Dictionary:
 	var r: Dictionary = _sounds[k]
+	var vars := vars_of(r, item)
 	var o: Array = _slot[k]
 	var e := Vector2(0.7071, 0.7071)
 	var p := {"u": u, "item": item, "f32": int(o[0]), "f64": int(o[1]), "i64": int(o[2])}
@@ -617,7 +641,7 @@ func _ready(k: String, item: Dictionary, u: float, m: int, going: Array, silence
 			var tones: Array = []
 			for td: Dictionary in r["tones"]:
 				var own := String(td.get("clock", "")) == "item"
-				var hz := _val(td["hz"], item)
+				var hz := value(td["hz"], vars)
 				tones.append([TAU * hz if own else TAU * hz / float(rate), own, td.get("partials", []), int(td.get("odd", 0))])
 			p["tones"] = tones
 			var gate: Dictionary = r.get("gate", {})
@@ -627,19 +651,19 @@ func _ready(k: String, item: Dictionary, u: float, m: int, going: Array, silence
 				if not gs.has(pick):
 					_unknown(pick)
 				gate = gs.get(pick, {})
-			p["cycle"] = _val(gate["cycle"], item) if gate.has("cycle") else 0.0
+			p["cycle"] = value(gate["cycle"], vars) if gate.has("cycle") else 0.0
 			var spans := PackedFloat64Array()
 			for sp: Variant in gate.get("on", []):
-				spans.append(_val(sp[0], item))
-				spans.append(_val(sp[1], item))
+				spans.append(value(sp[0], vars))
+				spans.append(value(sp[1], vars))
 			p["spans"] = spans
-			p["until"] = _val(gate["until"], item) if gate.has("until") else INF
+			p["until"] = value(gate["until"], vars) if gate.has("until") else INF
 			p["gain"] = PackedFloat64Array(r.get("gain", []))
 			p["edge"] = PackedFloat64Array(r.get("edge", []))
 			p["secs"] = float(r.get("secs", 0.0))
 			if r.has("rattle"):
 				p["rattle"] = r["rattle"]
-				p["rattle_p"] = _val(r["rattle"]["rate"], item) / float(rate)
+				p["rattle_p"] = value(r["rattle"]["rate"], vars) / float(rate)
 				p["rattle_ears"] = item.get("ears", e)
 			if r.has("ears"):
 				p["ex"] = float(r["ears"][0])
@@ -663,9 +687,9 @@ func _ready(k: String, item: Dictionary, u: float, m: int, going: Array, silence
 			p["play"] = _PRINTER
 			p["r"] = r
 			p["lines"] = int(item.get("lines", 1))
-			p["lead"] = _val(r["lead"], item)
-			p["line"] = _val(r["line"], item)
-			p["feed"] = _val(r["feed"], item)
+			p["lead"] = value(r["lead"], vars)
+			p["line"] = value(r["line"], vars)
+			p["feed"] = value(r["feed"], vars)
 			p["pins"] = TAU * float(r["pins"]) / float(rate)
 			p["motor"] = TAU * float(r["motor"]) / float(rate)
 			e = item.get("ears", e)
@@ -751,7 +775,7 @@ func _tones(p: Dictionary, u: float) -> float:
 	if not edge.is_empty():
 		s *= fade
 	if p.has("rattle") and kit.rand() < float(p["rattle_p"]):
-		voice(p["rattle"], p["item"], {}, p["rattle_ears"])
+		voice(p["rattle"], p["item"], p["rattle_ears"])
 	return s
 
 
@@ -835,7 +859,7 @@ func _printer(p: Dictionary, u: float) -> float:
 		s += sq * screech * gate + kit.noise() * screech * float(r["noise"]) * gate
 	elif w < float(r["feeding"]):
 		var fb: Dictionary = r["feed_burst"]
-		voice(fb, p["item"], {}, Vector2(float(fb["ears"][0]), float(fb["ears"][1])))
+		voice(fb, p["item"], Vector2(float(fb["ears"][0]), float(fb["ears"][1])))
 	return s
 
 

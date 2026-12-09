@@ -727,7 +727,7 @@ def check_row_repeats() -> None:
 
 
 ## The data folders whose strings still carry a grammar or a path, until their conversion (a list that only shrinks).
-FROZEN_DATA = ["data/scenes/", "data/sounds/"]
+FROZEN_DATA = ["data/scenes/"]
 ## The characters a key may not hold (data rule 2): a string with none of its words spaced apart is a key, a ref or a color.
 KEY_GRAMMAR = "@*|${}<>="
 ## Keys that hold one of them and stay, each frozen by data rule 9: the delivery contours' anchors on the stressed vowel are in

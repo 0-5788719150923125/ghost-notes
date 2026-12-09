@@ -152,6 +152,7 @@ How things get drawn and how a heavy scene stays interactive: thousands of shape
 - [`studio_look.gd`](../src/render/studio_look.gd) **StudioLook** - how a thing is lit when it is looked at alone
 - [`tonemaps.gd`](../src/render/tonemaps.gd) **Tonemaps** - how a 3D set's light is brought down to what a screen can show
 - [`tri_batch.gd`](../src/render/tri_batch.gd) **TriBatch** - one canvas draw call for thousands of shapes
+- [`turnaround.gd`](../src/render/turnaround.gd) **Turnaround** - a painted turnaround read, and a model measured against it (data/turnaround.json)
 
 ### `motion/` - Motion & simulation
 

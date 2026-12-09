@@ -1,0 +1,11 @@
+{"label": "Turnarounds",
+	"blurb": "How a painted turnaround is read and a model measured against it (Turnaround): a sheet's views parted by columns of paper, each view's silhouette what paper does not reach from the sheet's edge, and a model's render from the same side scaled so their crowns and soles meet, compared band by band from the soles up. Each view a turnaround may show is a direction toward the camera from the model's middle (its front +z, its own left +x); `orders` names a sheet's views left to right by how many it has, and a side view is tried from both sides, the nearer kept.",
+	"work": 480, "paper": 0.1, "gap": 0.006, "speck": 0.0002, "tall": 1.8, "bands": 24, "worst": 5, "within": 1.0,
+	"color_off": 0.14, "stalled": 3, "still": 0.005,
+	"views": {"front": [0, 0, 1], "three_quarter": [0.72, 0, 0.69], "profile": [1, 0, 0], "three_quarter_back": [0.72, 0, -0.69],
+		"back": [0, 0, -1]},
+	"orders": {"1": ["front"], "2": ["front", "profile"], "3": ["front", "profile", "back"],
+		"4": ["front", "three_quarter", "profile", "back"],
+		"5": ["front", "three_quarter", "profile", "three_quarter_back", "back"],
+		"6": ["front", "three_quarter", "profile", "three_quarter_back", "back", "three_quarter"]}, "fit": [0.8, 1.2, 0.01],
+	"ground": 0.02}

@@ -14,8 +14,9 @@ static func dtmf(s: Synth, r: Dictionary, item: Dictionary, to: Vector2) -> void
 	var digit := int(item.get("digit", 5))
 	var row := clampi(digit / 3, 0, (r["rows"] as Array).size() - 1)
 	var col := digit % (r["cols"] as Array).size()
+	var vars := s.vars_of(r, item)
 	for f: Variant in [float(r["rows"][row]), float(r["cols"][col])]:
-		s.kit.sine(f, s._val(r["decay"], item), s._val(r["amp"], item), to)
+		s.kit.sine(f, s.value(r["decay"], vars), s.value(r["amp"], vars), to)
 
 
 ## A thing set down ([method Work.set_down]: `mass`, `size`, `kind`): the table's thump under it (`thump` - a low sine for a

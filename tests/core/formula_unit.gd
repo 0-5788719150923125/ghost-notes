@@ -11,6 +11,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - What it does not know is refused with why: a name it was not handed, a function it has not, a call with the wrong count,
 ##   an empty text, and more pieces than it allows.
 ## - A result that is no finite number is 0.
+## - The names a text reads are listed once each, in the order met, never its constants or the functions it calls (control: a
+##   text calling a function names nothing).
 
 
 func _initialize() -> void:
@@ -35,6 +37,9 @@ func _runs() -> void:
 		and is_equal_approx(_value("ease(1)"), 1.0) and is_equal_approx(_value("ease(0.5)"), 0.5)
 		and _value("ease(0.1)") < 0.1 * 0.5, "the functions are called; the smoother step is still at both ends")
 	_ok(_value("1 / 0") == 0.0 and _value("sqrt(-1)") == 0.0, "a result that is no finite number is 0")
+	_ok(Formula.names_in("f * pitch + sin(t * tau) - f") == PackedStringArray(["f", "pitch", "t"]),
+		"the names a text reads, once each, in order")
+	_ok(Formula.names_in("sin(pi)").is_empty(), "control: a text calling a function with a constant names nothing")
 
 
 func _refuses() -> void:

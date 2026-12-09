@@ -112,7 +112,7 @@
 					"pulse": [110.0, 420.0], "depth": [0.25, 0.45], "wander": 40.0, "width": 0.8, "start": [-8.0, 0.0],
 					"rise": 3.0, "hold": [4.0, 10.0], "fall": 2.5, "rest": [5.0, 18.0]}}},
 		"creatures": {"play": "calls",
-			"blurb": "Animals heard and never seen, each call made of the creature's numbers: a tone (`tonal`: a sine with a little of its octave), a voice (`voiced`: a smoothed sawtooth) or breath through two formants (`f1`, `f2` Hz, times the root of its size), its pitch (`f0` Hz, octaves `octaves` across its size) and level shaped as `shape` says, `amp` its level beside the rest of a place (measured alone: tests/world/creatures_check.gd), `tone` and `air` how much of it is the source and how much breath (a + b breath).",
+			"blurb": "Animals heard and never seen, each call made of the creature's numbers: a tone (`tonal`: a sine with a little of its octave), a voice (`voiced`: a smoothed sawtooth) or breath through two formants (`f1`, `f2` Hz, times the root of its size), its pitch (`f0` Hz, octaves `octaves` across its size) and level shaped as `shape` says, `amp` its level beside the rest of a place (measured alone), `tone` and `air` how much of it is the source and how much breath (a + b breath).",
 			"octaves": [1.2, -1.2], "near": [0.3, 1.0], "dull": [2200.0, 10000.0],
 			"calls": {
 				"chirp": {"tonal": true, "f0": 2600.0, "glide": [1.25, 1.6], "glide_odds": 0.4, "glide_else": [0.6, 0.8],
