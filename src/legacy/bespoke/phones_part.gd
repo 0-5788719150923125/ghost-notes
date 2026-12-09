@@ -12,12 +12,12 @@ class_name PhonesPart
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's phones), tests/legacy/bespoke/dispatch_audit_check.gd.
 
 const FIELDS := {
-	"rattle": {"label": "Rattle", "type": "number", "default": 0.0025,
-		"blurb": "How far a ringing phone shakes in its row (meters); a texted one, a little less."},
-	"rattle_turn": {"label": "Rattle turn", "type": "number", "default": 3.0,
-		"blurb": "How far a ringing phone twists as it shakes (degrees)."},
-	"desk_rise": {"label": "Desk lift", "type": "number", "default": 0.07,
-		"blurb": "How high a phone is lifted onto the desk or off it, clear of the phones lying open beside it (meters)."},
+	"rattle": {"label": "Rattle", "type": "meters", "default": 0.0025,
+		"blurb": "How far a ringing phone shakes in its row; a texted one, a little less."},
+	"rattle_turn": {"label": "Rattle turn", "type": "degrees", "default": 3.0,
+		"blurb": "How far a ringing phone twists as it shakes."},
+	"desk_rise": {"label": "Desk lift", "type": "meters", "default": 0.07,
+		"blurb": "How high a phone is lifted onto the desk or off it, clear of the phones lying open beside it."},
 	"role": {"label": "Role", "type": "text", "default": "phone",
 		"blurb": "What a phone plays in the set, its label after it (`phone AISLE`): where it is heard from ([method Format.where])."},
 	"held": {"label": "Held", "type": "vec3", "default": [0.0, -0.12, -0.25],
@@ -28,12 +28,12 @@ const FIELDS := {
 		"blurb": "...and how it is turned there (degrees: tipped, turned, rolled)."},
 	"read": {"label": "Read", "type": "vec3", "default": [0.0, -0.118, -0.27],
 		"blurb": "Where a phone held up to be read or dialed is in the eye's frame (meters): low in the middle of the picture, open."},
-	"read_lean": {"label": "Read lean", "type": "number", "default": 74.0,
+	"read_lean": {"label": "Read lean", "type": "degrees", "default": 74.0,
 		"blurb": "...its screen to the eye, leaning back a little (degrees about its width: 90 holds it straight up at the eye)."},
-	"nearest": {"label": "Drawn in to", "type": "number", "default": 0.45,
+	"nearest": {"label": "Drawn in to", "type": "fraction", "default": 0.45,
 		"blurb": "A phone held before the eye is drawn in along its line from it, to keep clear of the set, to this share of its reach at the nearest."},
-	"gap": {"label": "Gap", "type": "number", "default": 0.01,
-		"blurb": "...and keeps this far clear of everything (meters)."},
+	"gap": {"label": "Gap", "type": "meters", "default": 0.01,
+		"blurb": "...and keeps this far clear of everything."},
 }
 ## A phone (seconds): out of its row, opened and to the ear; dialed; the two rings in the earpiece,
 ## each a pair of short rings on a cycle, answered as the second's pair ends; answered at once when it was ringing;

@@ -66,7 +66,7 @@ Test: tests/studio/studio_script_check.gd (the title waits for the first word, t
 | `face` Face | `roman` | The face the name is set in, by its key (`Fonts`). |
 | `italic` Byline face | `book_italic` | The face the byline is set in, by its key. |
 | `ink` Ink | `#ede6db` | The name's color. |
-| `fade_up` Fade up | `1.2` | How long the picture takes to come up from black (s). |
+| `fade_up` Fade up | `1.2` | How long the picture takes to come up from black. |
 
 Named by: `letter`, `dispatch`, `table`, `desk`, `studio`.
 
@@ -94,7 +94,7 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's clock); its ca
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `ahead` Ahead | `180.0` | How far past the last word heard its turns are planned (seconds), while the reading's end is not heard yet. |
+| `ahead` Ahead | `180.0` | How far past the last word heard its turns are planned, while the reading's end is not heard yet. |
 | `face` Face | `cards` | Which face of its thing its cards are shown on (its make's `face`). |
 | `role` Role | `clock` | What its thing plays in the set: where it is heard from (`Format.where`). |
 
@@ -113,8 +113,8 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens), test
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `roles` Screens' roles | `{'terminal': 'keyboard'}` | A screen -> what is heard of it waking stands as (else the screen's own role, `Format.where`). |
-| `wake` Wakes over | `0.6` | How long a screen's glass takes to wake from a dot before its film's first frame moves (seconds). |
-| `hold` Held after | `0.8` | How long a film's last frame is held after it ends, before its glass goes down as it came up (seconds). |
+| `wake` Wakes over | `0.6` | How long a screen's glass takes to wake from a dot before its film's first frame moves. |
+| `hold` Held after | `0.8` | How long a film's last frame is held after it ends, before its glass goes down as it came up. |
 | `cuts` Cut by | `['picture', 'live', 'off', 'play']` | The kinds of act that put something else on a screen, cutting its film short. |
 | `programs` Programs | `{'terminal': ['session', 'type', 'strike', 'sleep']}` | A screen that runs a program of its own -> the kinds of act that bring the program back, cutting a film on it short. |
 
@@ -148,9 +148,9 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's phones), tests
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `rattle` Rattle | `0.0025` | How far a ringing phone shakes in its row (meters); a texted one, a little less. |
-| `rattle_turn` Rattle turn | `3.0` | How far a ringing phone twists as it shakes (degrees). |
-| `desk_rise` Desk lift | `0.07` | How high a phone is lifted onto the desk or off it, clear of the phones lying open beside it (meters). |
+| `rattle` Rattle | `0.0025` | How far a ringing phone shakes in its row; a texted one, a little less. |
+| `rattle_turn` Rattle turn | `3.0` | How far a ringing phone twists as it shakes. |
+| `desk_rise` Desk lift | `0.07` | How high a phone is lifted onto the desk or off it, clear of the phones lying open beside it. |
 | `role` Role | `phone` | What a phone plays in the set, its label after it (`phone AISLE`): where it is heard from (`Format.where`). |
 | `held` Held | `[0.0, -0.12, -0.25]` | Where a phone in the hand is heard, in the eye's frame (meters). |
 | `ear` At the ear | `[0.165, -0.105, -0.36]` | Where a phone at the ear floats in the eye's frame (meters). |
@@ -158,7 +158,7 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's phones), tests
 | `read` Read | `[0.0, -0.118, -0.27]` | Where a phone held up to be read or dialed is in the eye's frame (meters): low in the middle of the picture, open. |
 | `read_lean` Read lean | `74.0` | ...its screen to the eye, leaning back a little (degrees about its width: 90 holds it straight up at the eye). |
 | `nearest` Drawn in to | `0.45` | A phone held before the eye is drawn in along its line from it, to keep clear of the set, to this share of its reach at the nearest. |
-| `gap` Gap | `0.01` | ...and keeps this far clear of everything (meters). |
+| `gap` Gap | `0.01` | ...and keeps this far clear of everything. |
 
 Named by: `dispatch`.
 
@@ -196,9 +196,9 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's terminal), tes
 | --- | --- | --- |
 | `screen` Screen | `terminal` | The thing whose face `screen` is the terminal's glass. |
 | `glass_word` Read a word | `0.3` | Seconds the eye stays on the glass for each word on the panel left up. |
-| `glass_least` Read least | `6.0` | The least the eye stays to read the glass after a block or a line (seconds). |
-| `glass_most` Read most | `16.0` | The most it stays to read the glass (seconds), before the sentence the voice is in. |
-| `glass_sentence` Sentence's end | `6.0` | It stays on to the end of the sentence the voice is in if that ends within this long (seconds). |
+| `glass_least` Read least | `6.0` | The least the eye stays to read the glass after a block or a line. |
+| `glass_most` Read most | `16.0` | The most it stays to read the glass, before the sentence the voice is in. |
+| `glass_sentence` Sentence's end | `6.0` | It stays on to the end of the sentence the voice is in if that ends within this long. |
 | `role` Role | `keyboard` | What its keyboard plays in the set: where its keys are heard from (`Format.where`). |
 
 Named by: `dispatch`.
@@ -219,10 +219,10 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's receiver), tes
 | `sdr_role` SDR's role | `sdr` | What the SDR screen standing on it plays in the set: its glass is that thing's face `screen`. |
 | `heard` Heard through it | `receiver` | What an act's `heard` says when its voice comes in on the receiver. |
 | `voiced` Voiced acts | `['type', 'receiver', 'session']` | The kinds of act whose voice can come in on it. |
-| `tail` Open after | `1.2` | How long it stays open past a voice's last word (seconds). |
-| `join` Carried on | `1.0` | A stretch begun within this long of the last one's end carries it on (seconds). |
-| `under_lead` Under from | `0.25` | How long before a voice's first word the storm is brought down under it (seconds). |
-| `under_tail` Under until | `0.35` | How long past a voice's last word the storm stays down (seconds). |
+| `tail` Open after | `1.2` | How long it stays open past a voice's last word. |
+| `join` Carried on | `1.0` | A stretch begun within this long of the last one's end carries it on. |
+| `under_lead` Under from | `0.25` | How long before a voice's first word the storm is brought down under it. |
+| `under_tail` Under until | `0.35` | How long past a voice's last word the storm stays down. |
 
 Named by: `dispatch`.
 
@@ -238,7 +238,7 @@ Test: tests/legacy/bespoke/dispatch_check.gd, tests/legacy/bespoke/dispatch_seek
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `word` Word | `0.52` | How long a word is said, for how far a picture moves over its passage (seconds). |
+| `word` Word | `0.52` | How long a word is said, for how far a picture moves over its passage. |
 
 Named by: `letter`, `dispatch`.
 
@@ -269,9 +269,9 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the mug drunk from).
 | `role` Role | `mug` | What its thing plays in the set: what is lifted, where it is heard from. |
 | `mouth` Mouth | `[0.03, -0.17, -0.01]` | Where the mouth is in the camera's frame (m): under the picture's lower edge, so it is never before the eye. |
 | `lift` Lifted | `[0.06, 0.32]` | How far it is lifted out of where it stands, at the least and at the most (m), as what stands under its way asks. |
-| `under` From under | `0.12` | How far below the mouth it comes up to it from (m). |
-| `nearer` Nearer | `0.05` | ...and from how far nearer the near side (m). |
-| `gap` Gap | `0.02` | How far it keeps over what it passes over (m). |
+| `under` From under | `0.12` | How far below the mouth it comes up to it from. |
+| `nearer` Nearer | `0.05` | ...and from how far nearer the near side. |
+| `gap` Gap | `0.02` | How far it keeps over what it passes over. |
 | `sway` Sway | `[0.0015, 0.0]` | How a hand holding it sways it (`Gesture.held_of`): how far it drifts (m) and turns (degrees), at the mouth. |
 
 Named by: `dispatch`.
@@ -328,10 +328,10 @@ Test: tests/world/spine_unit.gd (its phases), tests/legacy/bespoke/dispatch_chec
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `plan_ahead` Plan ahead | `60.0` | How far ahead of the show's time the plan knows the reading before more heard makes it again (seconds). |
-| `word_est` A word | `0.4` | A word not heard yet is reckoned said this long after the one before it (seconds). |
-| `black_lead` Black from | `0.6` | A show that opens in the black goes down to it from this long before its opening, as its title goes (seconds). |
-| `black_tail` Black by | `0.3` | ...and is black this long after it (seconds). |
+| `plan_ahead` Plan ahead | unset | How far ahead of the show's time the plan knows the reading before more heard makes it again (none: it is made again whenever more is heard). |
+| `word_est` A word | `0.4` | A word not heard yet is reckoned said this long after the one before it. |
+| `black_lead` Black from | `0.6` | A show that opens in the black goes down to it from this long before its opening, as its title goes. |
+| `black_tail` Black by | `0.3` | ...and is black this long after it. |
 | `captions` Captions | on | Whether the spine says which words are captioned (off: the format shows its words its own way). |
 
 Named by: `notebook`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`.
@@ -887,9 +887,9 @@ Test: tests/legacy/bespoke/table_work_live_check.gd, tests/legacy/bespoke/table_
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `lead` Lead | `ReadingFollower.GAP_LEAD` | How long after the word before a group begins (seconds). |
-| `tail` Tail | `ReadingFollower.GAP_TAIL` | How long before the next word a group is done (seconds). |
-| `opening_least` Opening | `0.6` | The soonest a group before the first word may begin (seconds). |
+| `lead` Lead | `ReadingFollower.GAP_LEAD` | How long after the word before a group begins. |
+| `tail` Tail | `ReadingFollower.GAP_TAIL` | How long before the next word a group is done. |
+| `opening_least` Opening | `0.6` | The soonest a group before the first word may begin. |
 
 Named by: `tablet`, `table`.
 
@@ -940,7 +940,7 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's plan).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `lead` Lead | `0.12` | The least time an act starts after the word before it ends (seconds). |
+| `lead` Lead | `0.12` | The least time an act starts after the word before it ends. |
 
 Named by: `dispatch`.
 
@@ -959,9 +959,9 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's radar).
 | `face` Face | `scope` | Which face of its thing its glass is (its make's `face`). |
 | `ping_hold` Ping held | `12.0` | How long a ping holds the eye at least (seconds from its ring), on to the end of the sentence said then. |
 | `ping_hold_most` Ping held most | `16.0` | The furthest a ping holds the eye for its sentence to end (seconds from its ring). |
-| `ping_linger` Ping linger | `4.0` | How long the eye lingers after a ping's hold before it goes home (seconds): a still blip is not watched. |
-| `moving_look` Setting off | `3.0` | How long the eye stays on the radar at least as the target sets off (seconds). |
-| `moving_most` Walk watched | `12.0` | The most the eye watches him walk to the ping where he arrives (seconds): a drive is a glance, never a stare. |
+| `ping_linger` Ping linger | `4.0` | How long the eye lingers after a ping's hold before it goes home: a still blip is not watched. |
+| `moving_look` Setting off | `3.0` | How long the eye stays on the radar at least as the target sets off. |
+| `moving_most` Walk watched | `12.0` | The most the eye watches him walk to the ping where he arrives: a drive is a glance, never a stare. |
 | `role` Role | `radar` | What its thing plays in the set: where it is heard from (`Format.where`). |
 | `sweep` Sweep | `2.5` | Seconds the sweep takes to go round once. |
 | `trail` Trail | `6` | How many of the target's earlier paints fade behind him. |
@@ -1030,12 +1030,12 @@ Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's chair).
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `camera` Camera | `` | The Camera card's camera it is, by its key (`Cameras`): its aim wanders by that camera's Sway (none: it holds still). |
-| `home_after` Home after | `9.0` | How long after the last look ends the eye waits before easing back to the whole view (seconds), where a look says no `linger`. |
-| `look_least` Least look | `10.0` | How long every look holds from its start unless something else begins first (seconds): long enough to settle. |
-| `away_least` Least away | `12.0` | The eye never leaves a thing for the whole view for less than this before it turns again (seconds). |
-| `glance_least` Least glance | `3.0` | A look cut by the next sooner than this is not taken (seconds): the eye would only swerve toward it. |
-| `same_bridge` Same look | `45.0` | Two looks at one thing this close are one (seconds): the eye holds between them rather than ease away and straight back. |
-| `leave_bridge` Leaving | `1.0` | A look that leaves nothing behind goes straight on only to what begins within this long after it (seconds). |
+| `home_after` Home after | `9.0` | How long after the last look ends the eye waits before easing back to the whole view, where a look says no `linger`. |
+| `look_least` Least look | `10.0` | How long every look holds from its start unless something else begins first: long enough to settle. |
+| `away_least` Least away | `12.0` | The eye never leaves a thing for the whole view for less than this before it turns again. |
+| `glance_least` Least glance | `3.0` | A look cut by the next sooner than this is not taken: the eye would only swerve toward it. |
+| `same_bridge` Same look | `45.0` | Two looks at one thing this close are one: the eye holds between them rather than ease away and straight back. |
+| `leave_bridge` Leaving | `1.0` | A look that leaves nothing behind goes straight on only to what begins within this long after it. |
 | `read` Read | `[]` | The kinds of look the eye turns to to read (words on a screen, a message): always taken. |
 
 Named by: `dispatch`.
@@ -1112,10 +1112,10 @@ Test: tests/format/format_parts_check.gd (a format made of parts alone stands a 
 | `eye` Eye | `[0.0, 1.3, 0.0]` | Where the eye stands (meters, the world's). |
 | `look` Looks at | `[0.0, 1.27, -0.95]` | What the eye looks at. |
 | `fov` Lens | `28.0` | The eye's lens: degrees, the frame's short side. |
-| `near` Nearest | `0.02` | How near the eye sees (meters). |
-| `far` Farthest | `30.0` | How far the eye sees (meters). |
+| `near` Nearest | `0.02` | How near the eye sees. |
+| `far` Farthest | `30.0` | How far the eye sees. |
 | `room` Room | `` | The role of the thing that is the room round the set: cut away where the eye stands outside it (none: no room). |
-| `room_wall` Room's walls | `0.3` | How thick the room's walls, floor and ceiling are (meters). |
+| `room_wall` Room's walls | `0.3` | How thick the room's walls, floor and ceiling are. |
 | `stands_in` Stands in | on | Whether a hidden scene of its own stands in for the Director's: off where a part after it casts the show's scenes into the world (framed scenes). |
 
 Named by: `comic`, `book`, `popup`, `notebook`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`.
@@ -1141,8 +1141,8 @@ Test: tests/world/environment_rig_check.gd (every format that dresses an environ
 | `room` Air room | `[-2.0, 0.0, -2.8, 4.0, 2.6, 3.6]` | The room all round, where the rest of what drifts keeps to. |
 | `rays_from` Shafts from | `[250.0, 50.0]` | Where shafts of light come from: degrees round, then up (`Surroundings.toward`). |
 | `rays_onto` Shafts onto | `[[-1.4, 0.0, -1.8, 2.8, 0.0, 2.2]]` | What shafts fall onto, each box's top. |
-| `rays_reach` Shafts' reach | `2.2` | How far shafts fall (meters). |
-| `fog_length` Fog length | `6.0` | How far from the eye the fog is worked out (meters). |
+| `rays_reach` Shafts' reach | `2.2` | How far shafts fall. |
+| `fog_length` Fog length | `6.0` | How far from the eye the fog is worked out. |
 | `eye` Eye | unset | Where the camera the air is laid out for stands (none: where the world's eye stands, `WorldPart`). |
 | `look` Looks at | unset | What that camera looks at (none: what the world's eye looks at). |
 | `fov` Lens | unset | Its lens: degrees, the frame's short side (none: the world's eye's). |
@@ -1202,7 +1202,7 @@ Test: tests/studio/studio_script_check.gd (the studio's set, from its definition
 | `things` Things | `[]` | Its things, in the order they stand (`THING`). |
 | `lights` Lights | `[]` | Its own lights (`LIGHT`). |
 | `seed` Seed | `1` | The number every make of the set is drawn with, wherever it is stood. |
-| `floor` Floor | `0.0` | How high the floor is (m): what a set written by hand stands its things on, nothing below it. |
+| `floor` Floor | `0.0` | How high the floor is: what a set written by hand stands its things on, nothing below it. |
 | `generator` Generator | `` | What draws and places its things, by its key (`SetPart.GENERATORS`); none: its things stand where they are written. |
 | `generated` Told its generator | `{}` | The generator's own settings (each generator's rows say). |
 | `makes` Played by | `{}` | The props that play the set's things, `{role: its make}` - designed and chosen on the Props card; a role left out stands nothing of its own. |

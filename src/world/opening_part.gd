@@ -18,8 +18,8 @@ const FIELDS := {
 	"italic": {"label": "Byline face", "type": "ref", "to": "fonts", "default": "book_italic",
 		"blurb": "The face the byline is set in, by its key."},
 	"ink": {"label": "Ink", "type": "color", "default": "#ede6db", "blurb": "The name's color."},
-	"fade_up": {"label": "Fade up", "type": "number", "default": 1.2,
-		"blurb": "How long the picture takes to come up from black (s)."},
+	"fade_up": {"label": "Fade up", "type": "seconds", "default": 1.2,
+		"blurb": "How long the picture takes to come up from black."},
 }
 
 var _blur: IntroBlur = null

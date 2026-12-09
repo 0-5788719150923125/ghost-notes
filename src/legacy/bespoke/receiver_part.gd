@@ -21,14 +21,14 @@ const FIELDS := {
 		"blurb": "What an act's `heard` says when its voice comes in on the receiver."},
 	"voiced": {"label": "Voiced acts", "type": "list", "of": {"type": "key"}, "default": ["type", "receiver", "session"],
 		"blurb": "The kinds of act whose voice can come in on it."},
-	"tail": {"label": "Open after", "type": "number", "default": 1.2,
-		"blurb": "How long it stays open past a voice's last word (seconds)."},
-	"join": {"label": "Carried on", "type": "number", "default": 1.0,
-		"blurb": "A stretch begun within this long of the last one's end carries it on (seconds)."},
-	"under_lead": {"label": "Under from", "type": "number", "default": 0.25,
-		"blurb": "How long before a voice's first word the storm is brought down under it (seconds)."},
-	"under_tail": {"label": "Under until", "type": "number", "default": 0.35,
-		"blurb": "How long past a voice's last word the storm stays down (seconds)."},
+	"tail": {"label": "Open after", "type": "seconds", "default": 1.2,
+		"blurb": "How long it stays open past a voice's last word."},
+	"join": {"label": "Carried on", "type": "seconds", "default": 1.0,
+		"blurb": "A stretch begun within this long of the last one's end carries it on."},
+	"under_lead": {"label": "Under from", "type": "seconds", "default": 0.25,
+		"blurb": "How long before a voice's first word the storm is brought down under it."},
+	"under_tail": {"label": "Under until", "type": "seconds", "default": 0.35,
+		"blurb": "How long past a voice's last word the storm stays down."},
 }
 ## The scope's and the SDR screen's glass (px).
 const SCOPE_SIZE := Vector2i(256, 200)

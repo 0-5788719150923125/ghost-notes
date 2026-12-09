@@ -20,7 +20,7 @@
 				"rays_onto": [[-3.0, 0.35, -1.0, 1.4, 0.0, 2.6], [-2.4, 0.35, -2.5, 4.8, 0.0, 1.5],
 					[1.6, 0.35, -1.0, 1.4, 0.0, 2.6]], "rays_reach": 3.0, "exposure": 1.25, "fog_density": 0.035,
 				"fog_albedo": "#b2b8bf", "fog_length": 8.0, "around": true, "air_salt": "dispatch air", "reads_document": false}},
-		{"part": "spine"},
+		{"part": "spine", "settings": {"plan_ahead": 60.0}},
 		{"part": "rests"},
 		{"part": "films"},
 		{"part": "terminal"},

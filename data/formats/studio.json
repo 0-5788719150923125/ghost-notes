@@ -39,7 +39,7 @@
 				"rays_onto": [[-1.4, 0.0, -1.8, 2.8, 0.0, 2.2]], "rays_reach": 2.2, "fog_length": 6.0, "around": true,
 				"air_salt": "studio air",
 				"shares": {"block_a": "block", "block_b": "block"}}},
-		{"part": "spine", "settings": {"captions": false}},
+		{"part": "spine", "settings": {"plan_ahead": 60.0, "captions": false}},
 		{"part": "words"},
 		{"part": "head",
 			"settings": {"camera": "creator", "around": "microphone",

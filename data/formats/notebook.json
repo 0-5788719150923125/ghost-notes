@@ -12,7 +12,7 @@
 		{"part": "bound_book", "settings": {"role": "composition_book", "opens": false}},
 		{"part": "book_page", "settings": {"paper": "white", "ink": "black"}},
 		{"part": "clipped_photos"},
-		{"part": "spine", "settings": {"captions": false, "plan_ahead": 1000000000.0}},
+		{"part": "spine", "settings": {"captions": false}},
 		{"part": "pen", "settings": {"pace": "episode", "travel": "hand"}},
 		{"part": "page", "settings": {"role": "", "surface": "book"}},
 		{"part": "book_framing", "settings": {"local_dist": 2.7}},

@@ -19,14 +19,14 @@ class_name SpinePart
 ## tests/legacy/bespoke/letter_check.gd.
 
 const FIELDS := {
-	"plan_ahead": {"label": "Plan ahead", "type": "number", "default": 60.0,
-		"blurb": "How far ahead of the show's time the plan knows the reading before more heard makes it again (seconds)."},
+	"plan_ahead": {"label": "Plan ahead", "type": "seconds", "max": 120.0, "default": null,
+		"blurb": "How far ahead of the show's time the plan knows the reading before more heard makes it again (none: it is made again whenever more is heard)."},
 	"word_est": {"label": "A word", "type": "seconds", "default": 0.4,
-		"blurb": "A word not heard yet is reckoned said this long after the one before it (seconds)."},
+		"blurb": "A word not heard yet is reckoned said this long after the one before it."},
 	"black_lead": {"label": "Black from", "type": "seconds", "default": 0.6,
-		"blurb": "A show that opens in the black goes down to it from this long before its opening, as its title goes (seconds)."},
+		"blurb": "A show that opens in the black goes down to it from this long before its opening, as its title goes."},
 	"black_tail": {"label": "Black by", "type": "seconds", "default": 0.3,
-		"blurb": "...and is black this long after it (seconds)."},
+		"blurb": "...and is black this long after it."},
 	"captions": {"label": "Captions", "type": "toggle", "default": true,
 		"blurb": "Whether the spine says which words are captioned (off: the format shows its words its own way)."},
 }
@@ -78,8 +78,9 @@ func take_words(words: Array, again: bool) -> void:
 	if not grown:
 		return
 	var now := format.now() if format != null else 0.0
-	if more and is_inside_tree() and (away_in_tests or not ShowFeed.render_waits()) \
-			and known_to - now > float(setting("plan_ahead")):
+	var ahead: Variant = setting("plan_ahead")
+	if more and is_inside_tree() and (away_in_tests or not ShowFeed.render_waits()) and ahead != null \
+			and known_to - now > float(ahead):
 		return
 	state.built_n = words.size()
 	plan()

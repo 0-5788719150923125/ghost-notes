@@ -11,8 +11,8 @@ class_name ClockPart
 ## tests/legacy/bespoke/dispatch_script_unit.gd.
 
 const FIELDS := {
-	"ahead": {"label": "Ahead", "type": "number", "default": 180.0,
-		"blurb": "How far past the last word heard its turns are planned (seconds), while the reading's end is not heard yet."},
+	"ahead": {"label": "Ahead", "type": "seconds", "max": 200.0, "default": 180.0,
+		"blurb": "How far past the last word heard its turns are planned, while the reading's end is not heard yet."},
 	"face": {"label": "Face", "type": "key", "default": "cards",
 		"blurb": "Which face of its thing its cards are shown on (its make's `face`)."},
 	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "clock",

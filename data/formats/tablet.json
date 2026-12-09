@@ -16,7 +16,7 @@
 				"rays_onto": [[-0.12, 0.0, -0.14, 0.24, 0.0, 0.28]], "rays_reach": 1.6, "fog_length": 4.0, "around": false,
 				"air_salt": "tablet air", "reads_document": false,
 				"start": [{"kind": "light", "preset": "own"}]}},
-		{"part": "spine"},
+		{"part": "spine", "settings": {"plan_ahead": 60.0}},
 		{"part": "gaps", "settings": {"lead": 0.35, "tail": 0.3, "opening_least": 0.4}},
 		{"part": "web"},
 		{"part": "browsing"},

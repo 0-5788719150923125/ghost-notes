@@ -15,12 +15,12 @@ class_name GapsPart
 ## Test: tests/legacy/bespoke/table_work_live_check.gd, tests/legacy/bespoke/table_place_check.gd (the table's plan).
 
 const FIELDS := {
-	"lead": {"label": "Lead", "type": "number", "default": ReadingFollower.GAP_LEAD,
-		"blurb": "How long after the word before a group begins (seconds)."},
-	"tail": {"label": "Tail", "type": "number", "default": ReadingFollower.GAP_TAIL,
-		"blurb": "How long before the next word a group is done (seconds)."},
-	"opening_least": {"label": "Opening", "type": "number", "default": 0.6,
-		"blurb": "The soonest a group before the first word may begin (seconds)."},
+	"lead": {"label": "Lead", "type": "seconds", "default": ReadingFollower.GAP_LEAD,
+		"blurb": "How long after the word before a group begins."},
+	"tail": {"label": "Tail", "type": "seconds", "default": ReadingFollower.GAP_TAIL,
+		"blurb": "How long before the next word a group is done."},
+	"opening_least": {"label": "Opening", "type": "seconds", "default": 0.6,
+		"blurb": "The soonest a group before the first word may begin."},
 }
 
 var _acts: Array = []

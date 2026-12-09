@@ -20,7 +20,7 @@
 				"rays_onto": [[-0.32, 0.0, -0.26, 0.64, 0.0, 0.5]], "rays_reach": 1.6, "fog_length": 4.0, "around": false,
 				"air_salt": "desk air", "reads_document": false,
 				"start": [{"kind": "light", "preset": "own"}]}},
-		{"part": "spine", "settings": {"captions": false, "plan_ahead": 1000000000.0}},
+		{"part": "spine", "settings": {"captions": false}},
 		{"part": "pen", "settings": {"desk_seen": 10.0, "drawn_with_words": true, "pace": "episode"}},
 		{"part": "opening", "settings": {"face": "roman", "italic": "book_italic", "fade_up": 1.2}},
 		{"part": "page", "settings": {"role": "legal_pad"}},

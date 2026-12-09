@@ -22,7 +22,7 @@ const FIELDS := {
 		"blurb": "The face of that thing's make the picture is shown on."},
 	"point": {"label": "Lens", "type": "key", "default": "lens",
 		"blurb": "The point of that thing's make it sees from, facing the make's front."},
-	"hide_layer": {"label": "Its own layer", "type": "number", "default": 2,
+	"hide_layer": {"label": "Its own layer", "type": "whole", "default": 2,
 		"blurb": "The render layer its own things are on: what it never sees."},
 }
 

@@ -11,8 +11,8 @@ class_name RestsPart
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's plan).
 
 const FIELDS := {
-	"lead": {"label": "Lead", "type": "number", "default": 0.12,
-		"blurb": "The least time an act starts after the word before it ends (seconds)."},
+	"lead": {"label": "Lead", "type": "seconds", "default": 0.12,
+		"blurb": "The least time an act starts after the word before it ends."},
 }
 
 var _acts: Array = []

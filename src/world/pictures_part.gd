@@ -12,8 +12,8 @@ class_name PicturesPart
 ## tests/legacy/bespoke/letter_check.gd (a letter's, dissolving into one another).
 
 const FIELDS := {
-	"word": {"label": "Word", "type": "number", "default": 0.52,
-		"blurb": "How long a word is said, for how far a picture moves over its passage (seconds)."},
+	"word": {"label": "Word", "type": "seconds", "default": 0.52,
+		"blurb": "How long a word is said, for how far a picture moves over its passage."},
 }
 
 ## The plate the pictures are drawn on, over the world.

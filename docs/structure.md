@@ -9,7 +9,7 @@ Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the co
 
 Between scripts today: 1454 references inside a folder, 2909 down the stack, 0 up it.
 
-Where the code is: `legacy/bespoke/` 82,333 lines, `world/` 96,420 lines, `data/` 4,234 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
+Where the code is: `legacy/bespoke/` 82,333 lines, `world/` 96,421 lines, `data/` 4,234 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
 
 ## The stack, top first
 
