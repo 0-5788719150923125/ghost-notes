@@ -92,8 +92,8 @@ static func text_of(e: Dictionary, v: Dictionary) -> String:
 	var line := String(v.get("line", ""))
 	if line.is_empty():
 		line = String(e.get("line", ""))
-	return JSON.stringify({"name": ThingLibrary.name_of_version(e, v), "line": line, "thing": t,
-		"materials": v["materials"]}, "  ")
+	return JsonLayout.text({"name": ThingLibrary.name_of_version(e, v), "line": line, "thing": t,
+		"materials": v["materials"]})
 
 
 ## The next turn begun from version [param i], the prop standing in [param in_scene] ([member scene]). The version is left as it

@@ -392,9 +392,6 @@ static func work_lines(plan: Dictionary) -> Array:
 	return out
 
 
-## How long a word takes a voice to say, seconds - the pace measured on real exports for Proof's lessons: the
-## words a passage needs to cover its work.
-const SAID_WORD := 0.52
 ## The most characters of the runs of code a later role is shown whole ([method runs_text]); past it, a line each.
 const RUNS_SHOWN := 40000
 ## A game's session at its longest (minutes), and how many words its opening and its close each run to, where its plan gives no
@@ -436,7 +433,7 @@ static func minutes_of(plan: Dictionary) -> Vector2:
 ## The episode's spoken-word budget, shared across its passages at this voice's pace. Openings, closes and short card
 ## comments keep their size; the story passages share the remaining time. Work gets its own story passage after its card.
 ## Plans without `minutes` keep their passage sizes until replanned. Quiet time counts toward the runtime, not the word count.
-static func passage_words(plan: Dictionary, said_word := SAID_WORD) -> Dictionary:
+static func passage_words(plan: Dictionary, said_word := Manuscript.SAID_WORD) -> Dictionary:
 	if not plan.has("minutes") or plan.get("game") == true:
 		return {}
 	var fixed := {"intro": Vector2i(WORDS["intro"][0], WORDS["intro"][1]),
@@ -696,7 +693,7 @@ static func game_master(title: String, brief: String, plan: Dictionary, people: 
 		"intro": step == "intro", "close": step == "close", "scene": step != "intro" and step != "close", "k": step, "n": n,
 		"lo": aim.x, "hi": aim.y, "minutes": _said_minutes(aim), "hidden": true,
 		"paced": plan.has("picture_seconds") and picture_words(plan) != GameTools.PICTURE_EVERY,
-		"picture_seconds": roundi(float(picture_words(plan)) * SAID_WORD),
+		"picture_seconds": roundi(float(picture_words(plan)) * Manuscript.SAID_WORD),
 		"previously": String(plan.get("previously", "")).strip_edges(), "deliveries": told_deliveries(plan)})
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/game_master.prompt", vars)}
 
@@ -704,7 +701,7 @@ static func game_master(title: String, brief: String, plan: Dictionary, people: 
 ## How long [param aim]'s words take to say, in minutes, as a stretch is told it: a stretch under a minute and a half is told in
 ## halves of one, so a short show's opening is not told it lasts no time at all.
 static func _said_minutes(aim: Vector2i) -> String:
-	var m := float(aim.y + aim.x) * 0.5 * SAID_WORD / 60.0
+	var m := float(aim.y + aim.x) * 0.5 * Manuscript.SAID_WORD / 60.0
 	return str(roundi(m)) if m >= 1.5 else String.num(maxf(snappedf(m, 0.5), 0.5), 1)
 
 
@@ -804,13 +801,13 @@ static func game_player(title: String, brief: String, plan: Dictionary, who: Str
 ## none: [constant GAME_MINUTES] at most, the opening and close [constant GAME_END_WORDS].
 static func game_words(step: String, scenes: int, plan := {}) -> Vector2i:
 	var end := step == "intro" or step == "close"
-	var share := roundi(float(GAME_MINUTES) * 60.0 / SAID_WORD / float(maxi(scenes, 1)))
+	var share := roundi(float(GAME_MINUTES) * 60.0 / Manuscript.SAID_WORD / float(maxi(scenes, 1)))
 	var most := GAME_END_WORDS if end else Vector2i(roundi(float(share) * 0.6), share)
 	var raw: Variant = plan.get("minutes")
 	if not (raw is Array and (raw as Array).size() == 2):
 		return most
 	var span := minutes_of(plan)
-	var words := span * 60.0 / SAID_WORD * GAME_TALK
+	var words := span * 60.0 / Manuscript.SAID_WORD * GAME_TALK
 	var part := GAME_INTRO_SHARE if step == "intro" \
 		else (GAME_CLOSE_SHARE if step == "close" else (1.0 - GAME_INTRO_SHARE - GAME_CLOSE_SHARE) / float(maxi(scenes, 1)))
 	var hi := clampi(roundi(words.y * part), GAME_WORDS_LEAST, most.y)
@@ -824,7 +821,7 @@ static func picture_words(plan: Dictionary) -> int:
 	var raw: Variant = plan.get("picture_seconds")
 	if not (raw is float or raw is int) or not is_finite(float(raw)) or float(raw) <= 0.0:
 		return GameTools.PICTURE_EVERY
-	return maxi(roundi(clampf(float(raw), PICTURE_SECONDS.x, PICTURE_SECONDS.y) / SAID_WORD), 4)
+	return maxi(roundi(clampf(float(raw), PICTURE_SECONDS.x, PICTURE_SECONDS.y) / Manuscript.SAID_WORD), 4)
 
 
 ## What a game's session asked to have painted: a map seen from straight above, a figure on the card it stands on, or a picture
@@ -945,7 +942,7 @@ static func _box_size(shoebox := false, contents := "file", look := {}) -> Dicti
 static func reader(title: String, brief: String, plan: Dictionary, step: String, said: Array,
 		drawn: Array, spread_size: int, pictured := false, history: Array = [],
 		names: Array = [], voices: Array = [], remark := true, link := false, misses: Array = [], work: Array = [],
-		said_word := SAID_WORD) -> Dictionary:
+		said_word := Manuscript.SAID_WORD) -> Dictionary:
 	# Card k's work passage: told as card K is, with no card of its own turning over
 	var work_k := int(step.trim_prefix("work:")) if step.begins_with("work:") else 0
 	if work_k > 0:

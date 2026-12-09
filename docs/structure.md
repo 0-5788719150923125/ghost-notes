@@ -7,9 +7,9 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 1448 references inside a folder, 2907 down the stack, 0 up it.
+Between scripts today: 1449 references inside a folder, 2911 down the stack, 0 up it.
 
-Where the code is: `legacy/bespoke/` 82,188 lines, `world/` 96,426 lines, `data/` 4,250 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
+Where the code is: `legacy/bespoke/` 82,079 lines, `world/` 96,519 lines, `data/` 4,250 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
 
 ## The stack, top first
 
@@ -40,7 +40,7 @@ Where the code is: `legacy/bespoke/` 82,188 lines, `world/` 96,426 lines, `data/
 | `render/` | Drawing | 20 | `platform`, `core` |
 | `audio/` | Audio & analysis | 18 | `platform`, `core` |
 | `platform/` | The machine | 17 | `core` |
-| `core/` | The core | 20 | nothing |
+| `core/` | The core | 21 | nothing |
 
 ## The folders, bottom first
 
@@ -48,7 +48,7 @@ Where the code is: `legacy/bespoke/` 82,188 lines, `world/` 96,426 lines, `data/
 
 Plain data in and out, at the bottom because it needs nothing: the YAML-subset parser, a document's frontmatter (re-read, one key edited, verified), pure edits of nested data, reading any registry's rows (`Registry`), what an agent is told (`rules/`), and a script read into cues, hesitations and pictures.
 
-[`block_code`](../src/core/block_code.gd), [`citations`](../src/core/citations.gd), [`clock`](../src/core/clock.gd), [`data`](../src/core/data.gd), [`data_path`](../src/core/data_path.gd), [`defaults`](../src/core/defaults.gd), [`facets`](../src/core/facets.gd), [`files`](../src/core/files.gd), [`front_matter`](../src/core/front_matter.gd), [`http_wire`](../src/core/http_wire.gd), [`image_header`](../src/core/image_header.gd), [`kept_versions`](../src/core/kept_versions.gd), [`macros`](../src/core/macros.gd), [`manuscript`](../src/core/manuscript.gd), [`registry`](../src/core/registry.gd), [`roll`](../src/core/roll.gd), [`rules`](../src/core/rules.gd), [`schema`](../src/core/schema.gd), [`types`](../src/core/types.gd), [`yaml`](../src/core/yaml.gd)
+[`block_code`](../src/core/block_code.gd), [`citations`](../src/core/citations.gd), [`clock`](../src/core/clock.gd), [`data`](../src/core/data.gd), [`data_path`](../src/core/data_path.gd), [`defaults`](../src/core/defaults.gd), [`facets`](../src/core/facets.gd), [`files`](../src/core/files.gd), [`front_matter`](../src/core/front_matter.gd), [`http_wire`](../src/core/http_wire.gd), [`image_header`](../src/core/image_header.gd), [`json_layout`](../src/core/json_layout.gd), [`kept_versions`](../src/core/kept_versions.gd), [`macros`](../src/core/macros.gd), [`manuscript`](../src/core/manuscript.gd), [`registry`](../src/core/registry.gd), [`roll`](../src/core/roll.gd), [`rules`](../src/core/rules.gd), [`schema`](../src/core/schema.gd), [`types`](../src/core/types.gd), [`yaml`](../src/core/yaml.gd)
 
 ### `platform/` - The machine
 
@@ -208,5 +208,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 120 | 42,250 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 174 | 65,959 |
+| the phone shell | `app/main`, `app/phone_shell` | 120 | 42,275 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 174 | 65,984 |

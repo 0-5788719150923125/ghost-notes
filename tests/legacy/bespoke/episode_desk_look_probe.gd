@@ -255,7 +255,7 @@ static func _rehearse(parsed: Dictionary, word: float, text := "") -> Array:
 		out.append({"text": spoken[i], "t0": t, "t1": t + word * 0.9, "sentence": sentence})
 		t += word
 		if i < ends.size() and bool((ends[i] as Dictionary)["stop"]):
-			t += EpisodeDeskPart.VOICE_PAUSE
+			t += PenPace.VOICE_PAUSE
 			sentence += 1
 	return out
 

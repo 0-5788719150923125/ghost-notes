@@ -313,7 +313,7 @@ func _land_writes(wait: bool) -> void:
 	var est := PackedFloat32Array()
 	for w: Variant in lay.words:
 		norms.append(String((w as Dictionary)["norm"]))
-		est.append(float(est.size()) * PenPlan.SAID_WORD)
+		est.append(float(est.size()) * Manuscript.SAID_WORD)
 	var subs := pages.subs
 	var doc: Dictionary = subs.get(&"document") if subs != null and is_instance_valid(subs) else {}
 	var start: PackedStringArray = doc.get("start_words", PackedStringArray()) \
@@ -486,20 +486,14 @@ static func _sketch_write(l: Dictionary, n: int) -> Dictionary:
 
 # --- the voice's rests for the pen ([method Format.answer]: with the format's key first) ----------------------------------------
 
-## The voice the rests are sized for: seconds a word, and its pause after a sentence, a heading, the title or a margin time - a
-## quick reader's, so a slower one finds the pen a little further ahead.
-const VOICE_WORD := 0.32
-const VOICE_PAUSE := PenPace.VOICE_PAUSE
-## A rest shorter than this is not taken (seconds, [PenPace]'s).
-const REST_LEAST := PenPace.REST_LEAST
 
 
-## [param body], what the voice reads of a note shown in format [param key], with the rests its pen needs ([method rests_of]) as
-## hesitations before the words they come before - where the format's pen writes its pages in a hand (a `page` part and the
-## `hand` layout), else as it is. [param doc] is the session it is read in: `seed`, `hand` (the author's choice, or "random" for
-## the seed's draw, [method hand_for]), and the note's words the pages are typeset from (`source`, else [param body]) with its
-## `title`, and what the note sets of the format's parts (`parts`: how its citations are printed). The pages and the pen's lines
-## are laid out as the format lays them for that session.
+## [param body], what the voice reads of a note shown in format [param key], with the rests its pen needs ([method
+## PenPace.voice_rests]) as hesitations before the words they come before - where the format's pen writes its pages in a hand (a
+## `page` part and the `hand` layout), else as it is. [param doc] is the session it is read in: `seed`, `hand` (the author's
+## choice, or "random" for the seed's draw, [method hand_for]), and the note's words the pages are typeset from (`source`, else
+## [param body]) with its `title`, and what the note sets of the format's parts (`parts`: how its citations are printed). The
+## pages and the pen's lines are laid out as the format lays them for that session.
 static func voiced(key: String, body: String, doc: Dictionary = {}) -> String:
 	var written := false
 	for p: Variant in (Format.REGISTRY.get(key, {}) as Dictionary).get("parts", []):
@@ -525,8 +519,8 @@ static func voiced(key: String, body: String, doc: Dictionary = {}) -> String:
 		title if not title.is_empty() else FrontMatter.field_of(src, "title"))
 	var lines := lay.written()
 	var n := lay.words.size()
-	var rests := rests_of(writes_of(lines, hand, seed, {})["actions"], stops_of(lines, n, false), stops_of(lines, n, true),
-		VOICE_WORD, VOICE_PAUSE)
+	var rests := PenPace.voice_rests(writes_of(lines, hand, seed, {})["actions"], stops_of(lines, n, false),
+		stops_of(lines, n, true), {}, BookSurface.PARK, true)
 	return rested(body, lay.words, rests)
 
 
@@ -547,68 +541,6 @@ static func stops_of(lines: Array, n: int, blocks: bool) -> Array:
 		if blocks and last >= 0 and (bool(l.get("bold", false)) or bool(l.get("margin", false))):
 			out[last] = true
 	return out
-
-
-## The rests the voice takes for the pen writing [param acts] ([method writes_of]), word -> seconds before it, on a voice of
-## [param word] seconds a word and [param pause] after each of [param stops], a rest after any of [param rest_at] (its stops and a
-## heading's, a margin time's and the title's end, [method stops_of]): before the words a leaf is turned for, the pen's way off
-## the page, the turn and its way back to the new one ([constant PenPlan.PARK_CLEAR], [constant PenPlan.TURN], [constant
-## PenPlan.PARK_BACK]), and before the words after a sketch or a mark with no words of its own, its ink at its quickest and the
-## nib's way to it ([method PenPlan.hand_reach], the `read` pace's) - each less the voice's time since the pen's last words, so it
-## falls where the hand reaches it, mid-sentence where a page ends there; then, where a line's pen would still be behind its
-## words, a short rest at a stop before it ([method PenPace.rests], told each line's way from the line before and what the pen
-## does between). Pure.
-static func rests_of(acts: Array, stops: Array, rest_at: Array, word: float, pause: float) -> Dictionary:
-	var owed := {}
-	var writes: Array = []
-	var wait := 0.0                  # from the pen's last line to the soonest its next may begin
-	var free := 0                    # the first word after the pen's last line's words
-	var nib := BookSurface.PARK      # where the nib was last
-	for d: Dictionary in acts:
-		var after := int(d.get("after", 0))
-		var own: PackedInt32Array = d.get("own", PackedInt32Array())
-		var most := PenPace.PACE_MOST if String(d["kind"]) == "draw" else PenPace.PACE_MOST_WORDS
-		var ends := _ends_of(d)
-		var way := PenPlan.hand_reach(nib.distance_to(ends[0]))
-		if bool(d.get("turn", false)):
-			way = PenPlan.PARK_CLEAR + maxf(PenPlan.TURN + 0.05,
-				PenPlan.TURN * PenPlan.PARK_BACK + PenPlan.hand_reach(BookSurface.PARK.distance_to(ends[0])))
-		nib = ends[1]
-		var busy := way + float(d.get("write", 0.0)) / most if own.is_empty() else 0.0
-		if bool(d.get("turn", false)) or own.is_empty():
-			var owes := busy if own.is_empty() else way
-			if after > 0 and after < stops.size() and owes > 0.0:
-				if not owed.has(after):
-					var since := float(after - free) * word
-					for k in range(free, after):
-						since += pause if bool(stops[k]) else 0.0
-					owed[after] = -since
-				owed[after] = float(owed[after]) + owes
-		if own.is_empty():
-			wait += busy
-			continue
-		writes.append({"map": d["map"], "own": own, "ink": float(d["write"]), "after": after, "most": most, "wait": wait + way})
-		wait = 0.0
-		free = maxi(free, after + own.size())
-	var out := {}
-	for k: Variant in owed:
-		if float(owed[k]) >= REST_LEAST:
-			out[k] = float(owed[k])
-	var given := PenPace.rests(writes, stops.size(), stops, out, word, pause, rest_at)
-	for k: Variant in given:
-		if float(given[k]) >= REST_LEAST or out.has(int(k) + 1):
-			out[int(k) + 1] = float(out.get(int(k) + 1, 0.0)) + float(given[k])
-	return out
-
-
-## Where action [param a]'s ink begins and ends on the spread (px): a line from its baseline's start to its end, a sketch swept
-## from its head's left, row by row, to the side its last row ends on.
-static func _ends_of(a: Dictionary) -> Array:
-	var at: Vector2 = a.get("at", Vector2.ZERO)
-	var w := float(a.get("w", 0.0))
-	if String(a["kind"]) == "draw":
-		return [at - Vector2(0.0, float(a.get("h", 0.0))), at + Vector2(w if int(a.get("rows", 1)) % 2 == 1 else 0.0, 0.0)]
-	return [at, at + Vector2(w, 0.0)]
 
 
 ## [param body] with each of [param rests] (a word of the pages, [param words], -> seconds) a hesitation before the word the

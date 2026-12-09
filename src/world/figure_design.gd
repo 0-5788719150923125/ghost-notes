@@ -63,7 +63,7 @@ static func forget(figure: String) -> void:
 
 func _init(figure: String) -> void:
 	name = figure
-	draft = JSON.stringify(FigureLibrary.spec_of(name), "\t")
+	draft = JsonLayout.text(FigureLibrary.spec_of(name))
 	_bind(FigureLibrary.folder_of(name), "figures/designer", func(t: TextTools) -> Object:
 		var tools := FigureTools.new()
 		tools.text = t
@@ -109,7 +109,7 @@ func toggle(from: Node = null, button: BaseButton = null) -> bool:
 	if not _made():
 		return false
 	if not busy():
-		var now := JSON.stringify(FigureLibrary.spec_of(name), "\t")
+		var now := JsonLayout.text(FigureLibrary.spec_of(name))
 		if not now.is_empty() and now != "{}":
 			draft = now
 	return window.toggle(from, button)
@@ -157,5 +157,5 @@ func keep_draft(asked := "", by := "designer") -> String:
 		error = why
 	else:
 		# (what it wears now worn by name, as kept)
-		draft = JSON.stringify(FigureLibrary.spec_of(name), "\t")
+		draft = JsonLayout.text(FigureLibrary.spec_of(name))
 	return why

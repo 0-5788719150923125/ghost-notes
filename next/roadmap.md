@@ -10,7 +10,7 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   `world/`'s devices as kinds; a cartoon as channels.
 - **Bespoke code into data** (bespoke.md) - things written as code, collected in `src/legacy/bespoke/` (it only shrinks), each
   made from data on the framework's engines (its categories: things, sheets, sets, states, acts, writing, screens, the eye,
-  the spine, sound, pipelines, cards); next: dead code and duplicates, the voice's rests as one rule.
+  the spine, sound, pipelines, cards); next: dead code and duplicates, sheets as one bending sheet.
 - **Typed data** (typed_data.md) - the shapes passed around most as typed records, checked once where they enter: acts, the
   work's and the solver's entries, a rigid body, a prop's parts, the sim's bodies, the painter's skins and tools, the sticker
   book's pages, a light's rig and a liquid and its streams are records; next: a kept prop's handle as a record (a record

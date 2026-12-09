@@ -753,7 +753,7 @@ func _budget() -> void:
 	var intro := TablePrompts.game_words("intro", 1, plan)
 	var one := TablePrompts.game_words("1", 1, plan)
 	var close := TablePrompts.game_words("close", 1, plan)
-	var said := float(intro.y + one.y + close.y) * TablePrompts.SAID_WORD / 60.0
+	var said := float(intro.y + one.y + close.y) * Manuscript.SAID_WORD / 60.0
 	_check(said <= 5.0 and said >= 3.0, "a three-to-five-minute night says about five minutes at most: %.1f min (%s %s %s)"
 		% [said, str(intro), str(one), str(close)])
 	_check(intro.x <= intro.y and one.x <= one.y and intro.x >= TablePrompts.GAME_WORDS_LEAST,
@@ -765,8 +765,8 @@ func _budget() -> void:
 	_check(TablePrompts.picture_words({}) == GameTools.PICTURE_EVERY and TablePrompts.picture_words({"picture_seconds": "often"})
 		== GameTools.PICTURE_EVERY,
 		"a plan with no pace keeps the old one (the control)")
-	_check(TablePrompts.picture_words({"picture_seconds": 10}) == roundi(10.0 / TablePrompts.SAID_WORD),
-		"a page held ten seconds at most is a new one every %d words" % roundi(10.0 / TablePrompts.SAID_WORD))
+	_check(TablePrompts.picture_words({"picture_seconds": 10}) == roundi(10.0 / Manuscript.SAID_WORD),
+		"a page held ten seconds at most is a new one every %d words" % roundi(10.0 / Manuscript.SAID_WORD))
 	var t := _tools()
 	t.picture_every = 10
 	await _call(t, "say", {"lines": [{"who": "Dell", "says": "one two three four five six seven eight nine ten eleven twelve"}]})

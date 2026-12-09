@@ -1521,7 +1521,7 @@ static func _prose(paras: int, lengths: Array) -> String:
 ## A voice that pauses as a real one does, for [param parsed]: [param word] a word, [param stop] more at a sentence's end
 ## and a third of it at a comma, the rests and hesitations the script writes, and each word's `sentence` - for words
 ## handed a sentence at a time, as a live reading's arrive.
-static func _voiced(parsed: Dictionary, word := LetterScript.READ_WORD, stop := 0.7, lead := 1.0) -> Array:
+static func _voiced(parsed: Dictionary, word := Manuscript.VOICE_WORD, stop := 0.7, lead := 1.0) -> Array:
 	var spoken: PackedStringArray = parsed["spoken"]
 	var token := RegEx.create_from_string("<!--\\s*action-hold\\s*:\\s*([0-9.]+)\\s*-->|<!--\\s*hesitation\\s*(?::\\s*([0-9.]+))?\\s*-->|<!--.*?-->|\\S+")
 	var ends := RegEx.create_from_string(Manuscript.SENTENCE_END)
@@ -2553,7 +2553,7 @@ func _dense_sketch() -> void:
 	var said := String(parsed["speakable"])
 	var m := RegEx.create_from_string("action-hold: ([0-9.]+) -->\\s*And that").search(said)
 	var rest := float(m.get_string(1)) if m != null else 0.0
-	var words := 2.0 * LetterScript.READ_WORD
+	var words := 2.0 * Manuscript.VOICE_WORD
 	# the rest is the drawing's time past its words (and the next line's head start): what the quicker pace saves
 	var quickest_rest := ink / PenPlan.MAX_PACE - words
 	var saves := ink * (1.0 / PenPlan.MAX_PACE - 1.0 / PenPlan.DRAW_QUICKEST)

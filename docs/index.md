@@ -70,6 +70,7 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 - [`front_matter.gd`](../src/core/front_matter.gd) **FrontMatter** - YAML frontmatter on a Markdown document, read and (carefully) written
 - [`http_wire.gd`](../src/core/http_wire.gd) **HttpWire** - a local server's wire, pure
 - [`image_header.gd`](../src/core/image_header.gd) **ImageHeader** - a picture file's size read from its header alone, never decoding it
+- [`json_layout.gd`](../src/core/json_layout.gd) **JsonLayout** - JSON written in data/'s layout (scripts/autodoc/data_layout.py)
 - [`kept_versions.gd`](../src/core/kept_versions.gd) **KeptVersions** - the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element)
 - [`macros.gd`](../src/core/macros.gd) **macros** - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each ...
 - [`manuscript.gd`](../src/core/manuscript.gd) **Manuscript** - what a chapter file says about itself, beyond the words to be read

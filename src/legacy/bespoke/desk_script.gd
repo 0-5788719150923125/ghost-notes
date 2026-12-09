@@ -137,7 +137,7 @@ static func figure_size(svg: String) -> Dictionary:
 ## The rest after a dictation of [param span] words for writing that takes [param write] seconds: what the pen, at its
 ## fastest, would still need after the words are said - none when it keeps up.
 static func tail_for(write: float, span: int) -> float:
-	var t := write / PenPlan.MAX_PACE - float(span) * PenPlan.EST_WORD
+	var t := write / PenPlan.MAX_PACE - float(span) * Manuscript.VOICE_WORD
 	return t if t > 0.05 else 0.0
 
 
@@ -397,14 +397,14 @@ static func rehearsal(parsed: Dictionary, word := 0.32, pause := 0.35, lead := 1
 	return out
 
 
-## How long [param body] runs when it is read (seconds, the bookends aside): every spoken word at [constant PenPlan.SAID_WORD],
+## How long [param body] runs when it is read (seconds, the bookends aside): every spoken word at [constant Manuscript.SAID_WORD],
 ## and every rest the lesson asks the voice for ([param lengths] and [param sizes] as [method parse] takes them - without the ink,
 ## the pen's times are guessed).
 static func runtime(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}) -> float:
 	if not is_lesson(body):
 		return 0.0
 	var parsed := parse(body, lengths, sizes)
-	var t := float((parsed["spoken"] as PackedStringArray).size()) * PenPlan.SAID_WORD
+	var t := float((parsed["spoken"] as PackedStringArray).size()) * Manuscript.SAID_WORD
 	for m in _rx("<!--\\s*action-hold\\s*:\\s*([0-9.]+)\\s*-->").search_all(String(parsed["speakable"])):
 		t += float(m.get_string(1))
 	return t

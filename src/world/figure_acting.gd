@@ -58,7 +58,7 @@ func about() -> Dictionary:
 ## The action [param action] worked on from now (where no turn is under way): what the animator reads next.
 func hold(action: Dictionary) -> void:
 	if not busy():
-		draft = JSON.stringify(action, "\t")
+		draft = JsonLayout.text(action)
 
 
 ## The action as it stands after the last turn: {} where the draft does not read.

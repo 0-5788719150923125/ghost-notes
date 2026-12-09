@@ -3697,7 +3697,7 @@ func _voices() -> Array:
 ## How long a word takes the show's reader to say ([method ReadingCast.said_word], handed in the spec): what passages are written
 ## to.
 func _said_word() -> float:
-	return float(spec.get("said_word", TablePrompts.SAID_WORD))
+	return float(spec.get("said_word", Manuscript.SAID_WORD))
 
 
 ## The reader's own name in the show's document (its first voice), or empty when it has none.
@@ -3753,7 +3753,7 @@ static func voice_marks_only(text: String, acts: Array = [], marks := "") -> Str
 ## about that long): a passage whose words and silences come to less than the least its acts can be hurried to has the difference
 ## added as a silence before its last sentence - so the work never runs on past the talk, and the talk is never quickened. It adds
 ## nothing to a passage whose acts have no such floor, or that gives them room.
-static func fit_silence(text: String, acts: Array[Act], said_word := TablePrompts.SAID_WORD) -> String:
+static func fit_silence(text: String, acts: Array[Act], said_word := Manuscript.SAID_WORD) -> String:
 	var least := 0.0
 	for a in acts:
 		least += (a.natural if a.has_natural else 0.0) * SILENCE_FITS

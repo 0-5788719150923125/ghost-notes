@@ -41,6 +41,13 @@ const IMAGE := "<!--\\s*(image|sketch|popup|spread)\\s*(?:\\(\\s*(full|inline|le
 ## credits) is printed by a page and never read ([method read_part], [method unread_part]).
 ## A sentence's last word: its stop, then any closing quote, bracket or emphasis.
 const SENTENCE_END := "[.?!…][\"'’”)\\]*_]*$"
+## A voice's seconds a word inside a sentence, a quick reader's: what a pen, the rests the voice takes for it and a reading not
+## timed yet are planned on before the voice is heard, in every format (a slower voice finds the pen a little further ahead).
+const VOICE_WORD := 0.38
+## A spoken word in a real reading, the voice's pauses between sentences and paragraphs with it (seconds): what a lesson's or an
+## episode's length and the words its passages need are worked out by (0.49 to 0.53 s a word measured on exported lessons, the
+## Narrator at pace 0.9); a voice set faster or slower moves it.
+const SAID_WORD := 0.52
 const UNREAD := "(?m)^[ \\t]*<!--\\s*unread\\s*-->[ \\t]*$"
 ## A source cited in parentheses, author and year (`(Leavitt et al., 2015)`, `(Jeffery, 2021, p. 4)`, two
 ## joined by a semicolon): printed with the words, never read ([method without_citations]). An author's name

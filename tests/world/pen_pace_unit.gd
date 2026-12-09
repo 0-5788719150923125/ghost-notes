@@ -85,7 +85,9 @@ func _sized() -> void:
 	var tape := words.find("tape")
 	var head := words.find("head")
 	# ...the tape's part (half of 6 s of ink, at an easy pace) takes a few words, not all the talk to the head
-	var held := PenPace.on_map(map, float(tape) + 5.0) >= 0.5 - 1e-4 and PenPace.on_map(map, float(head) - 1.0) <= 0.5 + 1e-4
+	var easy := 3.0 / (PenPace.PACE_EASY * Manuscript.VOICE_WORD)
+	var held := PenPace.on_map(map, float(tape) + easy + 0.5) >= 0.5 - 1e-4 and PenPace.on_map(map, float(head) - 1.0) <= 0.5 \
+		+ 1e-4
 	_ok(held, "a part said quickly is drawn over the words an easy pace takes, then held (%s)" % str(map))
 	var straight := PenPace.align(labels, starts, words)
 	_ok(PenPace.on_map(straight, float(tape) + 5.0) < 0.5 - 0.05,

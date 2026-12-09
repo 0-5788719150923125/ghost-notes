@@ -6,6 +6,9 @@ class_name FigureLibrary
 ## wears, its ink) - so a figure refined by its designer, or by a hand in its view, is one figure with versions, any one of them
 ## used again. Its pictures (a painted face) are kept in its folder beside its versions.
 ##
+## ITS LOOK IS THE FIGURE'S, NOT A VERSION'S ([method set_look]): kept beside its versions, it stands over the look any version
+## was kept with, so stepping through versions or a designer's version landing never changes how it is drawn.
+##
 ## A CHARACTER'S FIGURE STARTS FROM THE PLAIN BODY ([method made_for]): data/figures/plain.json, every joint of the class with a
 ## face that moves, fitted to the build its words or its drawing give ([FigureFit]) - so the first look at a character in 3D is a
 ## body of its own proportions, never a blank, and its designer works from there. A figure made is not kept until a person keeps
@@ -50,7 +53,30 @@ static func folder_of(name: String) -> String:
 
 ## The spec of the version of [param name] used now, {} where none is kept.
 static func spec_of(name: String) -> Dictionary:
-	return kept.now(folder_of(name))
+	return _looked(name, kept.now(folder_of(name)))
+
+
+## Look [param look] ([FigureLook]) as how figure [param name] is drawn, whichever version is used: "" kept, else why not.
+static func set_look(name: String, look: String) -> String:
+	if not FigureLook.LOOKS.has(look):
+		return "there is no look \"%s\"" % look
+	var at := folder_of(name)
+	if KeptVersions.versions(at).is_empty():
+		return "%s is not kept" % name
+	if String(KeptVersions.entry(at).get("look", "")) == look:
+		return ""
+	if not KeptVersions.put(at, {"look": look}):
+		return "this session cannot write the library"
+	shelf.changed()
+	return ""
+
+
+# Spec [param spec] of figure [param name] with the look the figure keeps beside its versions, where it keeps one.
+static func _looked(name: String, spec: Dictionary) -> Dictionary:
+	var look: Variant = KeptVersions.entry(folder_of(name)).get("look")
+	if not spec.is_empty() and look is String and FigureLook.LOOKS.has(String(look)):
+		spec["look"] = look
+	return spec
 
 
 ## Figure [param name]'s versions, each as a picker lists it ([method KeptVersions.label_of]), and which is used now.
@@ -72,7 +98,7 @@ static func use(name: String, i: int) -> Dictionary:
 	var got := kept.use(folder_of(name), i)
 	if not got.is_empty():
 		shelf.changed()
-	return got
+	return _looked(name, got)
 
 
 ## Spec [param spec] kept as a version of figure [param name], asked for by [param note] and made by [param by] ("" a hand): ""

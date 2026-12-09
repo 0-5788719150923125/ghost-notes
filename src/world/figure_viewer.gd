@@ -398,26 +398,23 @@ func keep_pose(name: String) -> String:
 	return why
 
 
-# The look chosen kept as the figure's at once, a hand's change (no version of its own), where the figure is kept: a draft
-# shown or a turn landing after keeps it too ([method FigureDesign.own_look]).
+# The look chosen kept as the figure's at once, beside its versions ([method FigureLibrary.set_look]): no version is made, and
+# stepping through versions or a designer's turn landing keeps it.
 func _keep_look() -> void:
+	_spec["look"] = _look
 	if not _kept or _name.is_empty():
 		return
-	var now := FigureLibrary.spec_of(_name)
-	if now.is_empty() or String(now.get("look", "")) == _look:
-		return
-	now["look"] = _look
-	var why := FigureLibrary.keep(_name, now)
+	var why := FigureLibrary.set_look(_name, _look)
 	if not why.is_empty():
 		_say("The look is not kept: %s." % why)
-		return
-	_spec["look"] = _look
 
 
 ## The figure as it stands (its look chosen) kept in the library as a version of it: "" kept, else why not.
 func keep_figure() -> String:
 	_spec["look"] = _look
 	var why := FigureLibrary.keep(_name, _spec)
+	if why.is_empty():
+		why = FigureLibrary.set_look(_name, _look)
 	if why.is_empty():
 		_kept = true
 		_show_versions()

@@ -67,7 +67,7 @@ func _budgets() -> bool:
 	long_act[0]["length"] = 1200.0
 	var long_work := TablePrompts.reader("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false, [],
 		long_act)
-	_ok((long_work["words"] as Vector2i).x >= floori(1200.0 / TablePrompts.SAID_WORD),
+	_ok((long_work["words"] as Vector2i).x >= floori(1200.0 / Manuscript.SAID_WORD),
 		"a runtime budget never shortens work that needs longer")
 	plan.erase("minutes")
 	var legacy := TablePrompts.reader("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false, [], act)
@@ -77,14 +77,14 @@ func _budgets() -> bool:
 	var small := TablePrompts.passage_words(plan)
 	var small_total := Vector2.ZERO
 	for span: Vector2i in small.values():
-		small_total += Vector2(span) * TablePrompts.SAID_WORD
+		small_total += Vector2(span) * Manuscript.SAID_WORD
 	_ok(absf(small_total.x - 120.0) < 3.0 and absf(small_total.y - 180.0) < 3.0, "an explicitly short show keeps its duration")
 	plan["minutes"] = [10, 15]
 	plan["quiet"] = 0.5
 	var quiet := TablePrompts.passage_words(plan)
 	var quiet_total := Vector2.ZERO
 	for key: String in quiet:
-		quiet_total += Vector2(quiet[key]) * TablePrompts.SAID_WORD / (0.5 if key == "work:1" else 1.0)
+		quiet_total += Vector2(quiet[key]) * Manuscript.SAID_WORD / (0.5 if key == "work:1" else 1.0)
 	_ok(absf(quiet_total.x - 600.0) < 5.0 and absf(quiet_total.y - 900.0) < 5.0, "quiet time counts toward the episode budget")
 	var quiet_passage := TablePrompts.reader("Show", "A brief", plan, "work:1", [], draw, 1, false, [], [], [], true, false, [],
 		act)

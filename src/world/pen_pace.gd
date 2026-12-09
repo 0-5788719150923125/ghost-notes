@@ -10,8 +10,8 @@ class_name PenPace
 ##    earlier one (a drawing is said as it is drawn: the first mention after the last is the one). The map it gives runs from how
 ##    many of the write's words are said to how much of its ink is drawn: each part - from a matched label to the next, what comes
 ##    before the first from the write's first word - drawn from its word over as many words as an easy pace takes ([constant
-##    PACE_EASY], at [constant WORD_GUESS] a word), and none more, so a part said quickly is not stretched over the talk that
-##    follows it.
+##    PACE_EASY], at [constant Manuscript.VOICE_WORD] a word), and none more, so a part said quickly is not stretched over the
+##    talk that follows it.
 ## 2. WHEN ([method path]): on that map, the pen keeps at least [constant AHEAD_LEAST] and at most [constant AHEAD_MOST]
 ##    words ahead of the voice, taking the evenest way the band allows ([method taut]), never quicker than [constant
 ##    PACE_MOST] its hand's pace (a line of words [constant PACE_MOST_WORDS], read along as it is written): where the band asks
@@ -35,7 +35,6 @@ const PACE_MOST := 3.0
 const PACE_MOST_WORDS := 4.0
 const PACE_LEAST := 0.6
 const PACE_EASY := 1.5
-const WORD_GUESS := 0.45
 ## The way's grid (seconds).
 const STEP := 0.05
 ## Behind a word as it is said by more than this (seconds), the voice rests for the pen at the sentence end before, at most
@@ -83,7 +82,7 @@ static func align(labels: PackedStringArray, starts: PackedFloat32Array, words: 
 		var next := parts[j + 1] if j + 1 < parts.size() else Vector2(n, 1.0)
 		out.append(here)
 		if ink > 0.0:
-			var takes := (next.y - here.y) * ink / (PACE_EASY * WORD_GUESS)
+			var takes := (next.y - here.y) * ink / (PACE_EASY * Manuscript.VOICE_WORD)
 			if takes < next.x - here.x - 0.25:
 				out.append(Vector2(here.x + maxf(takes, 0.25), next.y))
 	if out[out.size() - 1].x < n:
@@ -524,6 +523,83 @@ static func rests(writes: Array, spoken_n: int, ends: Array, quiet: Dictionary, 
 				planned = _planned(w, spoken_n, ends, quiet, given, word, pause, floor_word, ready)
 		free = float((planned[0] as Dictionary).get("done", ready))
 	return given
+
+## The rests the voice takes for a pen writing [param acts], word -> seconds before it, on a voice of [constant
+## Manuscript.VOICE_WORD] a word and [constant VOICE_PAUSE] after each of [param stops], a rest after any of [param rest_at]
+## (its stops, and where a format lets the voice wait at a heading's end), less the silences [param quiet] already written
+## (word -> seconds before it). Each act is a pen's laid out (`{kind, after, own, map, write, turn}`, and where its ink lies,
+## [method ink_ends]): before the words a page is turned for, the pen's way off the page from [param park], the turn and its way
+## back; and before the words after a write with no words of its own, its ink at its quickest and the nib's way to it (in a
+## running hand, [param hand], [method PenPlan.hand_reach]; else across the page, [method PenPlan.reach]) - each less the
+## voice's time since the pen's last words, so it falls where the hand reaches it; then, where a write's pen would still be
+## behind its words, a short rest at a stop before it ([method rests], told each write's way from the one before and what the
+## pen does between). One rule for every format's pen.
+static func voice_rests(acts: Array, stops: Array, rest_at: Array, quiet: Dictionary, park: Vector2, hand: bool) -> Dictionary:
+	var owed := {}
+	var writes: Array = []
+	var wait := 0.0                  # from the pen's last write to the soonest its next may begin
+	var free := 0                    # the first word after the pen's last words
+	var nib := park                  # where the nib was last
+	for d: Dictionary in acts:
+		var after := int(d.get("after", 0))
+		var write := String(d["kind"]) in PenPlan.WRITES
+		var own: PackedInt32Array = d.get("own", PackedInt32Array())
+		var most := PACE_MOST if String(d["kind"]) == "draw" else PACE_MOST_WORDS
+		var ends := ink_ends(d)
+		var way := _reach(nib.distance_to(ends[0]), hand)
+		if bool(d.get("turn", false)):
+			way = PenPlan.PARK_CLEAR + maxf(PenPlan.TURN + 0.05,
+				PenPlan.TURN * PenPlan.PARK_BACK + _reach(park.distance_to(ends[0]), hand))
+		nib = ends[1]
+		var wordless := write and own.is_empty()
+		var busy := way + float(d.get("write", 0.0)) / most if wordless else 0.0
+		if bool(d.get("turn", false)) or wordless:
+			var owes := busy if wordless else way
+			if after > 0 and after < stops.size() and owes > 0.0:
+				if not owed.has(after):
+					var since := float(after - free) * Manuscript.VOICE_WORD
+					for k in range(free, after):
+						since += VOICE_PAUSE if bool(stops[k]) else 0.0
+						since += float(quiet.get(k + 1, 0.0))
+					owed[after] = -since
+				owed[after] = float(owed[after]) + owes
+		if not write:
+			free = maxi(free, after + int(d.get("span", 0)))
+			continue
+		if wordless:
+			wait += busy
+			continue
+		writes.append({"map": d["map"], "own": own, "ink": float(d["write"]), "after": after, "most": most, "wait": wait + way})
+		wait = 0.0
+		free = maxi(free, after + own.size())
+	var out := {}
+	for k: Variant in owed:
+		if float(owed[k]) >= REST_LEAST:
+			out[k] = float(owed[k])
+	var before := quiet.duplicate()
+	for k: Variant in out:
+		before[k] = float(before.get(k, 0.0)) + float(out[k])
+	var given := rests(writes, stops.size(), stops, before, Manuscript.VOICE_WORD, VOICE_PAUSE, rest_at)
+	for k: Variant in given:
+		if float(given[k]) >= REST_LEAST or out.has(int(k) + 1):
+			out[int(k) + 1] = float(out.get(int(k) + 1, 0.0)) + float(given[k])
+	return out
+
+
+## Where act [param a]'s ink begins and ends on its page (px): a line from its baseline's start (`at`) to its end (`w` along), a
+## sketch swept from its head's left (`h` up), row by row, to the side its last row ends on; nowhere known, both at the origin.
+static func ink_ends(a: Dictionary) -> Array:
+	var at: Vector2 = a.get("at", Vector2.ZERO)
+	var w := float(a.get("w", 0.0))
+	if String(a["kind"]) == "draw":
+		return [at - Vector2(0.0, float(a.get("h", 0.0))), at + Vector2(w if int(a.get("rows", 1)) % 2 == 1 else 0.0, 0.0)]
+	return [at, at + Vector2(w, 0.0)]
+
+
+## How long the nib takes over [param px]: a running hand's ([method PenPlan.hand_reach]) or across the page ([method
+## PenPlan.reach]).
+static func _reach(px: float, hand: bool) -> float:
+	return PenPlan.hand_reach(px) if hand else PenPlan.reach(px)
 
 
 ## Write [param w]'s way as [method rests] plans it, on the voice's times with the rests [param given] so far: `[way, said]`.

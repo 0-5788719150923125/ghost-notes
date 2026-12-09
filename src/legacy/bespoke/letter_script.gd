@@ -106,9 +106,6 @@ const POINT_LINGER := 3.0
 const OVERTAKE := 0.6
 ## A sketch's own time in its mark's brackets: group 1 the seconds (as a timed hesitation writes them).
 const DRAWN_IN := "^([0-9]*\\.?[0-9]+)\\s*(?:s|secs?|seconds)?$"
-## A voice this quick a word inside a sentence (the chapter's is about 0.45), for the rests the voice is written:
-## the pen keeps to the voice's own times whatever they are.
-const READ_WORD := 0.45
 ## ...and any mark the voice pauses at - a stop, a comma, a semicolon, a colon, a dash: a page that ends on one is
 ## turned with the voice waiting ([method _voice_text]).
 const PAUSE_END := "[.?!…,;:—–][\"'’”)\\]]*$"
@@ -649,18 +646,18 @@ static func on_para(st: _Letter, _blk: Dictionary, _bi: int) -> void:
 ## waits for the pen to be ahead, but never at or after a page turned inside the paragraph.
 ##
 ## The pen and the voice are followed through the letter together, as [LetterPart]'s plan follows them: the voice a [constant
-## READ_WORD] a word; the pen line after line, each word as the voice says the one [constant PenPlan.AHEAD_WORDS] before it and
-## never quicker than [constant PenPlan.QUICKEST] its ink's own time, each line begun no sooner than the last's end and a return
-## ([constant PenPlan.RETURN]) - nor, after a thought, a still or the blank page, than the voice gets there, nor, for a line a
-## page turns for, than the voice has read the page and the page is turned. At each sentence's start the voice waits until the pen
-## at its quickest can be ahead of it there ([method _ahead], the words' times on the page by their lines' `ends`). A page turned
-## inside a paragraph is waited for where the page ends on a mark ([constant PAUSE_END]: a stop, a comma, a dash), the writer
-## turning the page being the pause there, as between two paragraphs; but a sentence it breaks is read on to its end, and the
-## voice then waits for the pen before the next sentence. A paragraph's first line the voice is waited for at is handed that rest
-## (`gate` "voice", `gate_rest`), and a line a page turns for is marked ("turn"): [LetterPart] begins them as the voice gets
-## there. Before what needs the pen free (`sync`: a strike, a tap, a drawing, an unspoken line, a point in a thought, a still) the
-## voice waits until it is. Under a picture ([param spans]' images) the voice reads on and the pen keeps up with it, as the desk's
-## does, unseen.
+## Manuscript.VOICE_WORD] a word; the pen line after line, each word as the voice says the one [constant PenPlan.AHEAD_WORDS]
+## before it and never quicker than [constant PenPlan.QUICKEST] its ink's own time, each line begun no sooner than the last's end
+## and a return ([constant PenPlan.RETURN]) - nor, after a thought, a still or the blank page, than the voice gets there, nor, for
+## a line a page turns for, than the voice has read the page and the page is turned. At each sentence's start the voice waits
+## until the pen at its quickest can be ahead of it there ([method _ahead], the words' times on the page by their lines' `ends`).
+## A page turned inside a paragraph is waited for where the page ends on a mark ([constant PAUSE_END]: a stop, a comma, a dash),
+## the writer turning the page being the pause there, as between two paragraphs; but a sentence it breaks is read on to its end,
+## and the voice then waits for the pen before the next sentence. A paragraph's first line the voice is waited for at is handed
+## that rest (`gate` "voice", `gate_rest`), and a line a page turns for is marked ("turn"): [LetterPart] begins them as the voice
+## gets there. Before what needs the pen free (`sync`: a strike, a tap, a drawing, an unspoken line, a point in a thought, a
+## still) the voice waits until it is. Under a picture ([param spans]' images) the voice reads on and the pen keeps up with it, as
+## the desk's does, unseen.
 static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 	var turns := {}                  # spoken index -> the rest: a drawing said from there turns a page
 	for act: Dictionary in actions:
@@ -751,7 +748,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 				elif wait > 0.0:
 					inner[p] = float(inner.get(p, 0.0)) + wait
 				for k in range(p, q):
-					said0[base + k] = t_word + wait + float(k - p) * READ_WORD
+					said0[base + k] = t_word + wait + float(k - p) * Manuscript.VOICE_WORD
 				# ...and as the pen does write them: each word while the voice says the one PenPlan.AHEAD_WORDS before it,
 				# never quicker than its quickest
 				for f: Variant in fresh:
@@ -759,8 +756,9 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 					var first := int(line["after"]) - PenPlan.AHEAD_WORDS
 					var last := int(line["after"]) + int(line["span"]) - 1 - PenPlan.AHEAD_WORDS
 					var begin := maxf(maxf(float(f[1]), tp + PenPlan.RETURN), float(said0.get(first, -INF)))
-					tp = maxf(begin + float(line["write"]) / PenPlan.QUICKEST, float(said0.get(last, -INF)) + READ_WORD)
-				t_word += wait + float(q - p) * READ_WORD
+					tp = maxf(begin + float(line["write"]) / PenPlan.QUICKEST, float(said0.get(last, -INF))
+						+ Manuscript.VOICE_WORD)
+				t_word += wait + float(q - p) * Manuscript.VOICE_WORD
 			gated = false
 			if hold > 0.005:
 				speak.append("<!-- action-hold: %s -->" % String.num(hold, 2))
@@ -779,7 +777,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 				var t_word := tv
 				for l: Variant in lines:
 					var line: Dictionary = actions[int(l)]
-					var words_end := t_word + float(int(line["span"])) * READ_WORD
+					var words_end := t_word + float(int(line["span"])) * Manuscript.VOICE_WORD
 					var begin := maxf(tp + PenPlan.RETURN, t_word - 0.2)
 					tp = maxf(begin + float(line["write"]) / PenPlan.MAX_PACE, words_end)
 					t_word = words_end
@@ -794,11 +792,11 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 				var resting := 0.0
 				for k: Variant in inner:
 					resting += float(inner[k])
-				tv += float(n) * READ_WORD + resting
+				tv += float(n) * Manuscript.VOICE_WORD + resting
 				var work := float(e.get("pen", 0.0))
 				if work > 0.0:
 					var takes := PenPlan.drawn_alone(work, float(e["drawn_in"])) if e.has("drawn_in") \
-						else work / PenPlan.draw_pace(work, float(n) * READ_WORD)
+						else work / PenPlan.draw_pace(work, float(n) * Manuscript.VOICE_WORD)
 					tp = maxf(maxf(tp, said_from) + takes, tv)
 				elif n > 0 and is_thought(text):
 					gated = true
@@ -820,7 +818,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 ## words of by [param head] and its last of by [param last], [param words] words on: until those first words are on the
 ## page, and its last is said no more than [constant OVERTAKE] before it is written.
 static func _ahead(tv: float, head: float, last: float, words: int) -> float:
-	var w := maxf(head + 0.1 - tv, last - OVERTAKE - (tv + float(words) * READ_WORD))
+	var w := maxf(head + 0.1 - tv, last - OVERTAKE - (tv + float(words) * Manuscript.VOICE_WORD))
 	return w if w > 0.05 else 0.0
 
 
@@ -1231,11 +1229,11 @@ static func speakable(body: String, seed := 1, svgs: Dictionary = {}, lengths: D
 
 
 ## How long [param body] runs when it is read (seconds, the bookends aside): every spoken word at
-## [constant PenPlan.SAID_WORD] and every rest the letter asks the voice for.
+## [constant Manuscript.SAID_WORD] and every rest the letter asks the voice for.
 static func runtime(body: String, seed := 1, svgs: Dictionary = {}, lengths: Dictionary = {},
 		sizes: Dictionary = {}, hand := Handwriting.DEFAULT) -> float:
 	var parsed := parse(body, seed, svgs, lengths, sizes, hand)
-	var t := float((parsed["spoken"] as PackedStringArray).size()) * PenPlan.SAID_WORD
+	var t := float((parsed["spoken"] as PackedStringArray).size()) * Manuscript.SAID_WORD
 	for m in _rx("<!--\\s*action-hold\\s*:\\s*([0-9.]+)\\s*-->").search_all(String(parsed["speakable"])):
 		t += float(m.get_string(1))
 	return t

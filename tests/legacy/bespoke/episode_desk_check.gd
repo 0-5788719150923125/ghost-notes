@@ -37,7 +37,7 @@ extends SceneTree
 ##   (control: a short wait is waited out held up).
 ## - Live, nothing runs on words not said yet ([method PenPart.write_way]: a word not heard has no time): handed a sentence
 ##   at a time, through a pause before the next arrives the pen is no further on than with every word's time known (control: a
-##   desk guessing unheard words a steady [constant PenPlan.EST_WORD] apart from the last heard runs on).
+##   desk guessing unheard words a steady [constant Manuscript.VOICE_WORD] apart from the last heard runs on).
 ## - THE PEN IS NEVER BEHIND THE VOICE: a drawing's labels are matched to the words naming them ([method PenPace.align]); one
 ##   too dense for its words is given a rest at the sentence end before it would fall behind, and played with it the pen is
 ##   never more than [constant PenPace.LAG_OK] behind (control: played without it, it is). How a pen is matched, paced and
@@ -435,7 +435,7 @@ func _pinned() -> void:
 	_put({"acts": [tape]}, {"items": [_pinned_figure(6, 2)], "fonts": {}})
 	var spoken: PackedStringArray = CardReading.parse(PINNED)["spoken"]
 	var m := EpisodeDeskPart.made()
-	_playing(m, PINNED, EpisodeDeskPart.VOICE_WORD, EpisodeDeskPart.VOICE_PAUSE)
+	_playing(m, PINNED, Manuscript.VOICE_WORD, PenPace.VOICE_PAUSE)
 	var a: Dictionary = (m.pg as PagePart).state.actions[0]
 	var own: PackedInt32Array = a["own"]
 	var starts := PenPace.part_starts((m.pg as PagePart).state.strokes[String(a["id"])], true)
@@ -452,9 +452,9 @@ func _pinned() -> void:
 	_ok(quiets.size() == 1 and int(quiets[0]["si"]) == spoken.find("then") and float(quiets[0]["s"]) <= PenPace.REST_MOST,
 		"one too dense for its words is given a rest at the sentence end before it would fall behind (%s)" % str(quiets))
 	var rested := EpisodeDeskPart.made()
-	var with_rest := _audit_of(rested, 0, _playing(rested, voiced, EpisodeDeskPart.VOICE_WORD, EpisodeDeskPart.VOICE_PAUSE))
+	var with_rest := _audit_of(rested, 0, _playing(rested, voiced, Manuscript.VOICE_WORD, PenPace.VOICE_PAUSE))
 	var bare := EpisodeDeskPart.made()
-	var without := _audit_of(bare, 0, _playing(bare, PINNED, EpisodeDeskPart.VOICE_WORD, EpisodeDeskPart.VOICE_PAUSE))
+	var without := _audit_of(bare, 0, _playing(bare, PINNED, Manuscript.VOICE_WORD, PenPace.VOICE_PAUSE))
 	_ok(float(with_rest["behind"]) <= PenPace.LAG_OK + 0.1, "played with it, the pen is never more than %.1f s behind (%.2f s)"
 		% [PenPace.LAG_OK, with_rest["behind"]])
 	_ok(float(without["behind"]) > PenPace.LAG_OK + 0.2, "CONTROL: played without it, the pen falls behind (%.2f s)"
@@ -629,7 +629,7 @@ func _settles() -> void:
 	Files.remove(DIR)
 
 
-## A pen guessing unheard words a steady [constant PenPlan.EST_WORD] apart from the last heard, for the control.
+## A pen guessing unheard words a steady [constant Manuscript.VOICE_WORD] apart from the last heard, for the control.
 class Guessing extends PenPart:
 	func _word_t0(si: int) -> float:
 		var t := super(si)
@@ -637,13 +637,13 @@ class Guessing extends PenPart:
 
 	func _word_t1(si: int) -> float:
 		var t := super(si)
-		return t if t < INF else _guessed(si) + PenPlan.EST_WORD * 0.9
+		return t if t < INF else _guessed(si) + Manuscript.VOICE_WORD * 0.9
 
 	func _guessed(si: int) -> float:
 		var k := mini(si, spine_st.follower.said1.size()) - 1
 		while k >= 0 and spine_st.follower.said1[k] == ReadingFollower.NO_TIME:
 			k -= 1
-		return INF if k < 0 else spine_st.follower.said1[k] + 0.05 + float(si - k - 1) * PenPlan.EST_WORD
+		return INF if k < 0 else spine_st.follower.said1[k] + 0.05 + float(si - k - 1) * Manuscript.VOICE_WORD
 
 
 ## LIVE, NOTHING RUNS ON WORDS NOT SAID YET: a voice's words handed a sentence at a time, a pause before the next.
@@ -817,8 +817,11 @@ func _paced() -> void:
 	_put({"acts": [square, tall]}, {"items": [pyth, _figure(TALL_SVG, 2, 360.0)], "fonts": _doc.get("fonts", {})})
 	var turned := CardReading.parse(EpisodeDeskPart.voiced("desk", TURNED, pay))
 	var turn_rest := _quiet_at(turned, int(_cues(turned)["tall"]))
-	_ok(absf(turn_rest - (PenPlan.TURN + PenPlan.PARK_CLEAR)) < 0.11,
-		"the voice waits for a page turned before a write's words (%.1f s)" % turn_rest)
+	# ...the pen's way off the pad, the turn, and its way back to the new page ([method PenPace.voice_rests])
+	var most_back := PenPlan.TURN * PenPlan.PARK_BACK + PenPlan.reach(PageState.PARK.length() * 2.0)
+	_ok(turn_rest > PenPlan.TURN + PenPlan.PARK_CLEAR - 0.11 and turn_rest < PenPlan.PARK_CLEAR + maxf(PenPlan.TURN, most_back)
+		+ 0.11,
+		"the voice waits for a page turned before a write's words: off the pad, the turn and back (%.1f s)" % turn_rest)
 	_put({"acts": [square, tall]}, {"items": [pyth, _figure(TALL_SVG, 2, 100.0)], "fonts": _doc.get("fonts", {})})
 	_ok(EpisodeDeskPart.voiced("desk", TURNED, pay) == TURNED,
 		"CONTROL: a drawing that fits under what is on the page leaves the script as it was")

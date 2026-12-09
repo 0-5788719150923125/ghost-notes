@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-20 scripts, 4,877 lines; the aim is under 5,000.
+21 scripts, 4,975 lines; the aim is under 5,000.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -20,9 +20,10 @@
 | [`FrontMatter`](#frontmatter) | 426 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
+| [`JsonLayout`](#jsonlayout) | 91 | JSON written in data/'s layout (scripts/autodoc/data_layout.py): a value on one line where the line fits `WIDTH` columns (a tab counted as four); else its members packed onto lines of WIDTH, the first on its opening line and the rest a tab deeper, an object or a list of lists starting a ... |
 | [`KeptVersions`](#keptversions) | 228 | the versions of one thing kept in a folder of its own, one keeper for every kind (a delivery's spec, an environment's element): `versions.json`, `{versions: [{<key>: value, note, by, at}], used}` - each version the thing as it was then (under the kind's `key`), the words that asked for it, ... |
 | [`macros`](#macros) | 263 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: ... |
-| [`Manuscript`](#manuscript) | 581 | what a chapter file says about itself, beyond the words to be read. |
+| [`Manuscript`](#manuscript) | 588 | what a chapter file says about itself, beyond the words to be read. |
 | [`Registry`](#registry) | 38 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
 | [`Roll`](#roll) | 163 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 206 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.yaml`. The code decides when a rule applies and fills in what it knows; the words are here. |
@@ -168,6 +169,18 @@ Test: tests/core/image_header_unit.gd.
 
 Offers `size_of`.
 
+## JsonLayout
+
+[`src/core/json_layout.gd`](../src/core/json_layout.gd), 91 lines.
+
+JsonLayout - JSON written in data/'s layout (scripts/autodoc/data_layout.py): a value on one line where the line fits `WIDTH` columns (a tab counted as four); else its members packed onto lines of WIDTH, the first on its opening line and the rest a tab deeper, an object or a list of lists starting a line of its own, and a member too wide for a line broken the same way. Keys keep their order.
+
+What an agent reads and edits as text is written so (`text`): a point or a size is one short line, so the part it changes is quick to find and to copy back exactly. Parsed, it is the same value as any other JSON of it.
+
+Test: tests/core/json_layout_unit.gd.
+
+Offers `text`.
+
 ## KeptVersions
 
 [`src/core/kept_versions.gd`](../src/core/kept_versions.gd), 228 lines.
@@ -196,7 +209,7 @@ Offers `line`, `fill`, `dated`, `pattern`, `named_in`, `unfilled`, `said`, `toda
 
 ## Manuscript
 
-[`src/core/manuscript.gd`](../src/core/manuscript.gd), 581 lines.
+[`src/core/manuscript.gd`](../src/core/manuscript.gd), 588 lines.
 
 Manuscript - what a chapter file says about itself, beyond the words to be read.
 

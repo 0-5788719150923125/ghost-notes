@@ -134,7 +134,7 @@ func _episode() -> void:
 		"an act is a seekable span in its thing's lane, its source its place in acts.json: %s" % str(sponge))
 	var under := Timeline.at_time(tl, float(beat1["start"]) + 4.0)
 	_ok(under.any(func(h: Dictionary) -> bool: return String((h["item"] as Dictionary)["label"]) == "base"), "an act is found under way at a moment inside it")
-	_ok(String(words.get("kind", "")) == "flag" and is_equal_approx(float(words.get("at", -1.0)), 3.0 * TablePrompts.SAID_WORD),
+	_ok(String(words.get("kind", "")) == "flag" and is_equal_approx(float(words.get("at", -1.0)), 3.0 * Manuscript.SAID_WORD),
 		"a cue is a flag at the word it stands before: %s" % str(words))
 	_ok(is_equal_approx(float(groups[2]["length"]), 5.0), "a beat with acts and no words is as long as its acts")
 	_ok(Timeline.check(tl).is_empty() and (tl["problems"] as PackedStringArray).is_empty(),

@@ -50,8 +50,6 @@ const BEFORE_WORDS := 3
 const HESITATION_LEAST := 0.04
 ## What of a token the words before carry: how it is said, never how it is delivered.
 const BEFORE_KEYS := ["text", "cased", "punct", "fallback", "arpa", "say", "rare"]
-## The estimate the scrub bar is laid out by: a reading pace, plus every rest at its own length.
-const SCRUB_SECONDS_PER_WORD := 0.38
 const OUTRO_MIN_FADE := 0.5
 ## Enough words to fill a fade - a brisk pace, so the fade never runs out of voice early.
 const OUTRO_WORDS_PER_SECOND := 3.5
@@ -790,7 +788,7 @@ static func timeline(chunks: Array) -> PackedFloat32Array:
 			if h is Dictionary:
 				rest += float((h as Dictionary).get("sec", 0.0))
 		at += maxf(0.2, float(((c as Dictionary).get("words", []) as Array).size())
-			* SCRUB_SECONDS_PER_WORD + rest)
+			* Manuscript.VOICE_WORD + rest)
 	out.append(at)
 	return out
 

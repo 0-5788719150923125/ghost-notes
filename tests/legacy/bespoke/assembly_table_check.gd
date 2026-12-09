@@ -370,7 +370,7 @@ func _prompts() -> void:
 		"a quiet show's reader is told to write its silences")
 	var natural := Motions.of_beat(acts, "1")[0].length
 	var budget := Manuscript._rx("Write (\\d+) to (\\d+) words").search(prompt)
-	_ok(budget != null and int(budget.get_string(2)) < natural / TablePrompts.SAID_WORD,
+	_ok(budget != null and int(budget.get_string(2)) < natural / Manuscript.SAID_WORD,
 		"its words are fewer than its work's time would take: %s, for %.0f s"
 		% [budget.get_string(0) if budget != null else "none", natural])
 	var talky := plan.duplicate(true)

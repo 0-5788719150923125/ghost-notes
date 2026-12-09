@@ -429,7 +429,7 @@ func _letting_go(page: int, ta: float) -> float:
 ## When the line a turn is for begins, its first word [param si] not heard yet: from the last word heard, at the pace the
 ## voice has kept over its last [constant PenPlan.PACE_WORDS] words (less the rests the script wrote among them), and with the
 ## rests the script writes before the words to come ([method rests_of]) - never quicker than the desk's steady guess
-## ([constant PenPlan.EST_WORD] a word), which counts no rest.
+## ([constant Manuscript.VOICE_WORD] a word), which counts no rest.
 func _turn_guess(si: int) -> float:
 	var ws := spine_st
 	var known := ws.follower.known_last()
@@ -443,7 +443,7 @@ func _turn_guess(si: int) -> float:
 	var rested := 0.0
 	for j in range(back + 1, known + 1):
 		rested += _rests[j]
-	var pace := maxf((t1 - t0 - rested) / float(known - back + 1), PenPlan.EST_WORD)
+	var pace := maxf((t1 - t0 - rested) / float(known - back + 1), Manuscript.VOICE_WORD)
 	var t := t1 + float(si - known - 1) * pace
 	for j in range(known + 1, si + 1):
 		t += _rests[j]

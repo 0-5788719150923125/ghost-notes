@@ -248,7 +248,7 @@ func _build_plan() -> void:
 			start = float(held.get("start", maxf(t0, ready)))
 			var said := _word_t1(after + maxi(span, 1) - 1)
 			# held its `linger` past its words, where the script rests the voice for it (a letter's, LetterScript.POINT_LINGER)
-			end = maxf((said if said < INF else start + float(span) * PenPlan.EST_WORD) + float(a.get("linger", 0.0)),
+			end = maxf((said if said < INF else start + float(span) * Manuscript.VOICE_WORD) + float(a.get("linger", 0.0)),
 				start + POINT_MIN)
 			if i + 1 < _actions.size():
 				var next := _word_t0(int((_actions[i + 1] as Dictionary).get("after", 0)))
@@ -431,8 +431,8 @@ func _lead_of(i: int) -> float:
 	var t0 := _word_t0(int(a.get("after", 0)))
 	var tn := _word_t0(int(a.get("after", 0)) + n)
 	if t0 == INF or tn == INF:
-		return float(n) * PenPlan.EST_WORD
-	return clampf(tn - t0, 0.0, float(n) * PenPlan.EST_WORD * 2.0)
+		return float(n) * Manuscript.VOICE_WORD
+	return clampf(tn - t0, 0.0, float(n) * Manuscript.VOICE_WORD * 2.0)
 
 
 # --- the pace ----------------------------------------------------------------------------------------------------------------
@@ -713,7 +713,7 @@ func ahead_times(a: Dictionary, start: float) -> Array:
 		var w1 := _word_t1(k) if w0 > -INF else -INF
 		if w0 == INF or w1 == INF:
 			w0 = last + 0.05
-			w1 = w0 + PenPlan.EST_WORD * 0.9
+			w1 = w0 + Manuscript.VOICE_WORD * 0.9
 		var resume := resume_floor(k0 + j)
 		if resume > w0:
 			w1 = maxf(w1, resume + (w1 - w0))

@@ -1447,7 +1447,7 @@ func uploads() -> Array:
 # --- as a timeline -----------------------------------------------------------------------
 
 ## The episode as a [Timeline] on the voice's clock: the intro, each beat and the close a group,
-## as long as its words take at the plan's pace ([constant TablePrompts.SAID_WORD] a word) or its acts one after another,
+## as long as its words take at the plan's pace ([constant Manuscript.SAID_WORD] a word) or its acts one after another,
 ## whichever is longer; each act a span on the `time` engine in the lane of the first thing it works ("work" for none), its
 ## `source` its place in `acts.json`; each `<!-- act: -->` cue a flag in lane "words" at the word it stands before, its `source`
 ## the passage and the cue's number in it. A first reading: the schedule the show plays ([method BeatsPart.place]) and a kept
@@ -1483,10 +1483,10 @@ func timeline() -> Dictionary:
 				var before := mark.sub(text.substr(0, m.get_start()), " ", true).split(" ", false).size()
 				n += 1
 				var flag := Timeline.item("%s-cue-%d" % [String(st).replace(":", "-"), n], m.get_string(1),
-					said + before * TablePrompts.SAID_WORD, 0.0, [String(st), "cue", n - 1])
+					said + before * Manuscript.SAID_WORD, 0.0, [String(st), "cue", n - 1])
 				flag["passage_at"] = said
 				Timeline.add(g, "words", "Words", flag)
-			said += mark.sub(text, " ", true).split(" ", false).size() * TablePrompts.SAID_WORD
+			said += mark.sub(text, " ", true).split(" ", false).size() * Manuscript.SAID_WORD
 		var at := 0.0
 		for i in acts.size():
 			var a: Dictionary = acts[i] if acts[i] is Dictionary else {}
@@ -1563,7 +1563,7 @@ func set_act_length(i: int, seconds: float) -> String:
 
 
 ## A cue moved by hand (the Timeline's flag dragged): cue [param n] of passage [param step] put before the word said [param at]
-## seconds into the passage (at [constant TablePrompts.SAID_WORD] a word), what stood a version back, and the passage kept. ""
+## seconds into the passage (at [constant Manuscript.SAID_WORD] a word), what stood a version back, and the passage kept. ""
 ## done.
 func move_cue(step: String, n: int, at: float) -> String:
 	var text := read_text(step)
@@ -1574,7 +1574,7 @@ func move_cue(step: String, n: int, at: float) -> String:
 	var rest := text.substr(0, cue.get_start()).rstrip(" ") + (" " if cue.get_start() > 0 else "") \
 		+ text.substr(cue.get_end()).lstrip(" ")
 	var mark := RegEx.create_from_string("<!--.*?-->")
-	var want := maxi(0, roundi(at / TablePrompts.SAID_WORD))
+	var want := maxi(0, roundi(at / Manuscript.SAID_WORD))
 	# ...before the word [want] of the words said, counted as the timeline counts them (marks are no words)
 	var blank := rest
 	for mm in mark.search_all(rest):

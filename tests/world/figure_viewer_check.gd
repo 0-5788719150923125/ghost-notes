@@ -164,6 +164,23 @@ func _init() -> void:
 	FigureDesign.own_look(unset, {})
 	_ok(not unset.has("look"), "CONTROL: a figure with no look chosen takes none from its designer either")
 
+	# THE LOOK IS THE FIGURE'S: chosen in its view, it stands whichever version is used, and no version is made for it
+	var cel := FigureLibrary.spec_of("Small")
+	cel["look"] = "clean"
+	FigureLibrary.keep("Small", cel, "drawn clean", "designer")
+	var at := FigureLibrary.folder_of("Small")
+	var last: Dictionary = (KeptVersions.versions(at).back() as Dictionary)["figure"]
+	_ok(String(last.get("look", "")) == "clean" and String(FigureLibrary.spec_of("Small").get("look", "")) == "lit",
+		"CONTROL: a version kept with another look is drawn in the one chosen when the figure was kept")
+	var count := FigureLibrary.versions_of("Small").size()
+	v._look = "woodcut"
+	v._keep_look()
+	var stands := FigureLibrary.versions_of("Small").size() == count
+	for i in count:
+		stands = stands and String(FigureLibrary.use("Small", i).get("look", "")) == "woodcut" \
+			and String(FigureLibrary.spec_of("Small").get("look", "")) == "woodcut"
+	_ok(stands, "the look chosen stands on every version stepped to, and no version is made for it")
+
 	var asked := []
 	var wear := WearShelf.new("Head", func(prop: String) -> String:
 		asked.append(prop)

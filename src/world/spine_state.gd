@@ -11,7 +11,7 @@ class_name SpineState
 ## Test: tests/world/spine_unit.gd, tests/legacy/bespoke/letter_check.gd, tests/legacy/bespoke/episode_desk_check.gd,
 ## tests/legacy/bespoke/dispatch_check.gd.
 
-## Before this many words are heard, a word not heard yet is guessed at [constant PenPlan.SAID_WORD] ([method kept_pace]).
+## Before this many words are heard, a word not heard yet is guessed at [constant Manuscript.SAID_WORD] ([method kept_pace]).
 const PACE_FIRST := 8
 
 var follower := ReadingFollower.new()
@@ -85,17 +85,17 @@ func guess(si: int, at_end: bool, now: float) -> float:
 
 
 ## The pace the voice has kept (seconds a word, its pauses with them): over its last [constant PenPlan.PACE_WORDS] words heard,
-## never quicker than [constant PenPlan.EST_WORD]; [constant PenPlan.SAID_WORD] before [constant PACE_FIRST] are heard.
+## never quicker than [constant Manuscript.VOICE_WORD]; [constant Manuscript.SAID_WORD] before [constant PACE_FIRST] are heard.
 func kept_pace() -> float:
 	var known := follower.known_last()
 	if known < PACE_FIRST:
-		return PenPlan.SAID_WORD
+		return Manuscript.SAID_WORD
 	var back := maxi(known - PenPlan.PACE_WORDS, 0)
 	var t0 := word_t0(back)
 	var t1 := word_t1(known)
 	if t0 == INF or t1 == INF:
-		return PenPlan.SAID_WORD
-	return clampf((t1 - t0) / float(known - back + 1), PenPlan.EST_WORD, 1.5)
+		return Manuscript.SAID_WORD
+	return clampf((t1 - t0) / float(known - back + 1), Manuscript.VOICE_WORD, 1.5)
 
 
 ## Whether the script's last word has been said by [param now].

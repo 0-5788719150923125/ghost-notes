@@ -19,14 +19,8 @@ const TURN := 2.2
 ## pace covers nearly every dictation, and the voice is held only for what is left.
 const MAX_PACE := 4.0
 const MIN_PACE := 0.55
-## A spoken word's length, for the rests sized before the voice is heard.
-const EST_WORD := 0.33
-## A spoken word in a real reading, the voice's pauses between sentences and paragraphs with it (seconds): what [method
-## DeskScript.runtime] times a lesson by (0.49 to 0.53 s a word measured on exported lessons, the Narrator at pace 0.9); a voice
-## set faster or slower moves it.
-const SAID_WORD := 0.52
 ## A word not heard yet is guessed at the pace the voice has kept over its last this many words heard, its pauses with them
-## ([method PenPart._pace]); before this many are heard, at [constant SAID_WORD].
+## ([method PenPart._pace]); before this many are heard, at [constant Manuscript.SAID_WORD].
 const PACE_WORDS := 40
 ## Before a page turns the nib goes right first, and is off the pad this long after it sets off: a page never turns sooner after
 ## the last action before it (the sheet lifts at its foot, where that action was); it comes back over the new page once this share

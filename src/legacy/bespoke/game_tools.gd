@@ -443,7 +443,7 @@ func _running() -> String:
 		if String((it as Dictionary).get("mark", "")) == "roll":
 			rolled += 1
 	var bare := _words_unshown()
-	return reply("running", {"words": n, "minutes": roundi(float(n) * TablePrompts.SAID_WORD / 60.0), "rolls": rolled,
+	return reply("running", {"words": n, "minutes": roundi(float(n) * Manuscript.SAID_WORD / 60.0), "rolls": rolled,
 		"pictures": _pictures(), "lo": words_aim.x, "hi": words_aim.y, "bare": bare, "unshown": bare >= picture_every})
 
 
