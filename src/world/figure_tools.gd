@@ -11,8 +11,8 @@ class_name FigureTools
 const RULES := "figures/designer"
 const TOOLS := {
 	"render": {"args": {"pose": {"type": "string"}, "face": {"type": "string"}, "look": {"type": "string"},
-		"without": {"type": "array", "items": {"type": "string"}}, "frame": {"type": "string"}, "turn": {"type": "number"},
-		"tilt": {"type": "number"}}, "writes": "nothing",
+		"without": {"type": "array", "items": {"type": "string"}}, "frame": {"type": "string"}, "worn": {"type": "string"},
+		"turn": {"type": "number"}, "tilt": {"type": "number"}}, "writes": "nothing",
 		"by": "_render"},
 	"faces": {"args": {"faces": {"type": "array", "items": {"type": "string"}}}, "writes": "nothing", "by": "_faces"},
 	"reference": {"writes": "nothing", "by": "_reference"},
@@ -88,16 +88,23 @@ func _render(args: Dictionary) -> Dictionary:
 			return {"error": reply("no_such", {"what": "slot", "name": String(bare["error"])})}
 		spec = bare
 	var how := {"pose": pose, "face": face, "look": look}
-	# (a part framed close, and an angle: this picture only)
+	# (a part of the body or a worn thing framed close, and an angle: this picture only)
 	var frame := String(args.get("frame", "")).strip_edges()
-	if not frame.is_empty():
+	var worn := String(args.get("worn", "")).strip_edges()
+	if not worn.is_empty():
+		if not FigureTools.worn_of(spec).has(worn):
+			return {"error": reply("no_worn", {"name": worn, "worn": ", ".join(FigureTools.worn_of(spec))})}
+		how["worn"] = worn
+	elif not frame.is_empty():
 		if not FigureTools.frames_of(spec).has(frame):
 			return {"error": reply("no_frame", {"name": frame})}
 		how["frame"] = frame
 	for k: String in ["turn", "tilt"]:
 		if args.get(k) is float or args.get(k) is int:
 			how[k] = float(args[k])
-	var whole := frame.is_empty() and not how.has("turn") and not how.has("tilt")
+	var close := how.has("frame") or how.has("worn")
+	var angled := how.has("turn") or how.has("tilt")
+	var whole := not close and not angled
 	var path: String = await FigureStudio.turnaround(spec, folder, folder.path_join("draft/%s.png"
 		% ("turnaround" if whole else "close")), how)
 	if path.is_empty():
@@ -107,7 +114,8 @@ func _render(args: Dictionary) -> Dictionary:
 	var wears := PackedStringArray()
 	for w: Variant in (spec.get("wears", []) as Array if spec.get("wears") is Array else []):
 		wears.append(reply("worn", {"prop": String((w as Dictionary).get("prop", "")), "slot": FigureWear.key_of(w)}))
-	return {"text": reply("pictured", {"pose": pose, "face": face, "look": look, "wears": ", ".join(wears)}),
+	return {"text": reply("pictured", {"pose": pose, "face": face, "look": look, "wears": ", ".join(wears),
+		"part": worn if how.has("worn") else frame, "angled": angled, "sides": whole, "close": close and not angled}),
 		"images": [Image.load_from_file(path)]}
 
 
@@ -156,8 +164,8 @@ func _measure() -> Dictionary:
 
 
 # What is unknown of a pose, a face and a look asked for, as the shared words say it: "" for nothing.
-## What a render of spec [param spec] can frame ([method FigureStudio.framed]): every joint, both sides of each paired one, and
-## each worn thing by its slot's key.
+## The joints a render of spec [param spec] can frame ([method FigureStudio.framed]): every one it has, both sides of each
+## paired one.
 static func frames_of(spec: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var joints: Dictionary = spec.get("joints", {}) if spec.get("joints") is Dictionary else {}
@@ -165,6 +173,12 @@ static func frames_of(spec: Dictionary) -> PackedStringArray:
 		for n: String in [String(j), FigureBody.mirrored(String(j))]:
 			if not out.has(n):
 				out.append(n)
+	return out
+
+
+## The worn things a render of spec [param spec] can frame ([method FigureStudio.worn_framed]): each by its slot's key.
+static func worn_of(spec: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
 	for w: Variant in (spec.get("wears", []) as Array if spec.get("wears") is Array else []):
 		if w is Dictionary:
 			out.append(FigureWear.key_of(w as Dictionary))

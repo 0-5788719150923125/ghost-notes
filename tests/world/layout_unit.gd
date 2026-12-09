@@ -3,8 +3,9 @@ extends "res://tests/unit_case.gd"
 ## Does the layout engine lay things out as its recipe says ([Layout]; next/formats_as_data.md)? Each item names its control,
 ## which must fail the assertion.
 ##
-## - A term ([method Layout.value]) is a number, a name handed (negated by `-`) or a list added in order, and a keep-out set takes
-##   in another by its key ([method Layout.keep_out]) (control: a list with a term left out adds to something else).
+## - A value ([method Layout.value]) is a number or a formula over the names handed, and a keep-out set takes in another by its
+##   key, each box a stretch whose sides left out run far ([method Layout.keep_out]) (controls: a formula with a name left out
+##   gives something else; one naming what is not handed is refused).
 ## - A scatter ([method Layout.scatter]) never sets a thing in a keep-out stretch nor on a thing down, and one marked `tall` keeps
 ##   out only what stands (control: the same draws with no keep-out land in it).
 ## - A pack ([method Layout.pack]) sets each thing clear of its class's keep-out boxes and of every thing set before it, flat
@@ -43,18 +44,21 @@ func _ok(cond: bool, what: String) -> void:
 
 func _terms() -> void:
 	var ctx := {"a": 0.25, "b": 0.5, "r": Rect2(0, 0, 1, 1)}
-	_ok(is_equal_approx(Layout.value(0.1, ctx), 0.1) and is_equal_approx(Layout.value("-a", ctx), -0.25)
-		and is_equal_approx(Layout.value(["a", "b", -0.05], ctx), 0.7), "a term is a number, a name negated or not, a sum")
-	_ok(not is_equal_approx(Layout.value(["a", -0.05], ctx), 0.7), "control: a term left out adds to something else")
-	_ok(Layout.rect("r", ctx) == Rect2(0, 0, 1, 1) and Layout.rect([0.0, "a", 1.0, "b"], ctx) == Rect2(0, 0.25, 1, 0.5),
-		"a rect named or written")
-	var sets := {"low": [[[0.0, 0.0], [1.0, 1.0]]], "high": ["low", [[2.0, 2.0], ["b", 3.0]]]}
-	_ok(Layout.keep_out(sets, "high", ctx).size() == 2 and Layout.keep_out(sets, "low", ctx).size() == 1,
-		"a keep-out set takes in another by its key")
+	_ok(is_equal_approx(Layout.value(0.1, ctx), 0.1) and is_equal_approx(Layout.value({"formula": "-a"}, ctx), -0.25)
+		and is_equal_approx(Layout.value({"formula": "a + b - 0.05"}, ctx), 0.7), "a value is a number or a formula")
+	_ok(not is_equal_approx(Layout.value({"formula": "a - 0.05"}, ctx), 0.7), "control: a name left out gives something else")
+	_ok(Layout.value({"formula": "nobody * 2"}, ctx) == 0.0, "control: a formula naming what is not handed is refused, and 0")
+	_ok(Layout.rect("r", ctx) == Rect2(0, 0, 1, 1) and Layout.rect([0.0, {"formula": "a"}, 1.0, {"formula": "b"}], ctx)
+		== Rect2(0, 0.25, 1, 0.5), "a rect named or written")
+	var sets := {"low": [{"left": 0.0, "back": 0.0, "right": 1.0, "front": 1.0}],
+		"high": ["low", {"left": 2.0, "back": 2.0, "right": {"formula": "b"}}]}
+	var high := Layout.keep_out(sets, "high", ctx)
+	_ok(high.size() == 2 and Layout.keep_out(sets, "low", ctx).size() == 1, "a keep-out set takes in another by its key")
+	_ok((high[1] as PackedVector2Array).has(Vector2(0.5, Layout.FAR)), "a box's side left out runs far")
 
 
 func _scatter() -> void:
-	var rule := {"tries": 200, "gap": 0.01, "keep_out": [{"x": [-0.2, 0.2]}, {"tall": true, "z": [0.1, null]}]}
+	var rule := {"tries": 200, "gap": 0.01, "keep_out": [{"left": -0.2, "right": 0.2}, {"tall": true, "back": 0.1}]}
 	var none := {"tries": 200, "gap": 0.01, "keep_out": []}
 	var within := Rect2(-0.5, -0.5, 1.0, 1.0)
 	var bad := 0
@@ -84,8 +88,8 @@ func _pack_rule(keep: bool) -> Dictionary:
 	return {"tries": 120, "gap": 0.01, "reach": [-0.6, -0.4, 1.2, 0.8],
 		"seen": [[-0.6, -0.4], [0.6, -0.4], [0.6, 0.4], [-0.6, 0.4]],
 		"back": -0.4, "rise": {"from": "flat", "to": "tall", "at": 0.05},
-		"keep_out": {"flat": [[[-0.15, -9.0], [0.15, 0.2]]] if keep else [], "tall": ["flat", [[-0.3, -9.0], [0.3, 9.0]]] if keep
-			else []},
+		"keep_out": {"flat": [{"left": -0.15, "right": 0.15, "front": 0.2}] if keep else [],
+			"tall": ["flat", {"left": -0.3, "right": 0.3}] if keep else []},
 		"classes": {"flat": {"rank": 0, "keep_out": "flat", "snug": {"right": 0.15, "left": -0.15}},
 			"tall": {"rank": 1, "keep_out": "tall", "snug": {"right": 0.3, "left": -0.3}}},
 		"turn": {"long": 1.6, "askew": 0.3, "sway": 0.2, "square": 0.5},

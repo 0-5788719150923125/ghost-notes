@@ -8,6 +8,8 @@
 // A thing worn by a figure (FigureWear.riding): its surface read where each point is at rest (CUSTOM0's xyz), not where the
 // skeleton moved it, so its grain stays on it
 uniform bool rest_space = false;
+// ...and one that hangs from it (a skirt) is pushed out over the limbs moving into it, as the figure's own shader does it
+#include "res://shaders/figure_drape.gdshaderinc"
 uniform int orn = 0;
 uniform float orn_count = 8.0;
 uniform float orn_depth = 0.5;
@@ -140,6 +142,7 @@ float press_lands(float fs, float zf, float back, float sag) {
 }
 
 void vertex() {
+	drape(VERTEX, NORMAL);
 	cpos = (rest_space ? CUSTOM0.xyz : VERTEX) * 100.0;
 	onrm = NORMAL;
 	opos = cpos / max(grain, 0.05) + vec3(seed * 17.31, seed * 3.7, seed * 9.13);

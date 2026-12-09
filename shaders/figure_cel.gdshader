@@ -17,7 +17,8 @@ uniform vec3 light_dir = vec3(-0.45, 0.65, 0.6);
 // Where the shade begins (how far its surface faces away from the light), and how soft its cut is.
 uniform float cut = 0.12;
 uniform float soft = 0.02;
-// Painted on per vertex (a figure's `tints`: lips, cheeks, an eye's iris): its own color times the vertex's.
+// Painted on per vertex (a figure's `tints`: lips, cheeks, an eye's iris; a worn thing's materials' colors): its own color
+// times the vertex's, which is a color as it is written (`written`: a mesh hands its colors on as they are).
 uniform bool tinted = false;
 uniform sampler2D face : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool has_face = false;
@@ -46,6 +47,11 @@ uniform vec3 mark_color[MARKS_MOST] : source_color;
 varying vec3 world_n;
 varying vec3 rest_p;
 
+// A color as it is written (#rrggbb) as the light's arithmetic takes it, as `source_color` does a uniform's.
+vec3 written(vec3 c) {
+	return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+
 void vertex() {
 	rest_p = CUSTOM0.xyz;
 	drape(VERTEX, NORMAL);
@@ -53,7 +59,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 base = tinted ? color * COLOR.rgb : color;
+	vec3 base = tinted ? color * written(COLOR.rgb) : color;
 	if (has_face) {
 		vec4 f = texture(face, UV);
 		base = mix(base, f.rgb, f.a * clamp(UV2.x, 0.0, 1.0));

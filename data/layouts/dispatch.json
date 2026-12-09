@@ -19,13 +19,14 @@
 	"fit": {
 		"blurb": "The small things, packed in this order, each by its own outline turned as it stands, kept clear of every thing standing and of the faces the camera reads (what it reads packed first): `side` 1 the radio's end, -1 the phones', 0 either; `x` how far across from the middle, `z` how far back (+z the chair's edge); `turn` drawn between (degrees), or `face` its own direction turned to the chair, give or take `give`. `flat`: a sheet, laid `flat_lift` over the desk, nothing stands on it, roots go round it, and it lies wholly off the blotter; `low`: it may lie in the chair's `reach` before the keyboard and over the desk's near edge a little; `want`: built only where the script uses it; `anywhere`: tried anywhere on the desk once half its tries found no room in its region; `spare`: left off a desk with no room for it. The mug stays at arm's reach beside the keyboard, 25 to 40 cm in from the edge. Its names: half_w, far and near, the desk's edges.",
 		"tries": 300,
-		"anywhere": [["-half_w", "half_w"], ["far", "near"]], "reach": [-0.26, 0.26, 0.52, 0.2], "flat_lift": 0.0015,
+		"anywhere": [[{"formula": "-half_w"}, {"formula": "half_w"}], [{"formula": "far"}, {"formula": "near"}]],
+		"reach": [-0.26, 0.26, 0.52, 0.2], "flat_lift": 0.0015,
 		"misfit": {
 			"blurb": "What a place tried costs: off the desk (3 cm in from its ends, a `low` thing up to 2 cm over its near edge), where a phone laid open lies (`held`, with its margin) or in the chair's `reach` (but a flat or low thing), or a flat thing on the blotter (turned as it lies) `off`; each thing it stands in, its margin round it (1.5 cm, a flat thing's 5 mm), `in_thing`; then what it hides of a face. Its names: half_w and near, the desk's; held, reach and the blotter.",
-			"edges": {"left": ["-half_w", 0.03], "right": ["half_w", -0.03], "near": "near"}, "low_over": 0.02, "margin": 0.015,
-			"flat_margin": 0.005, "off": 10000.0, "in_thing": 1000.0,
+			"edges": {"left": {"formula": "-half_w + 0.03"}, "right": {"formula": "half_w - 0.03"}, "near": {"formula": "near"}},
+			"low_over": 0.02, "margin": 0.015, "flat_margin": 0.005, "off": 10000.0, "in_thing": 1000.0,
 			"away": [{"rect": "held", "grow": true}, {"rect": "reach", "unless": ["flat", "low"]}],
-			"flat_off": [{"rect": "blotter", "turn": "blotter_turn"}]},
+			"flat_off": [{"rect": "blotter", "turn": {"formula": "blotter_turn"}}]},
 		"rows": {"handbook": {"side": 1, "x": [0.72, 1.0], "z": [-0.02, 0.22], "face": [-1.0, 0.0], "give": 8.0},
 			"clock": {"side": -1, "x": [0.2, 0.52], "z": [-0.14, 0.12], "face": [0.0, 1.0], "give": 6.0, "want": true,
 				"anywhere": true},

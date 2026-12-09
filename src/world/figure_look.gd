@@ -43,6 +43,7 @@ static func apply(fig: Dictionary, key: String) -> void:
 			if not mi.has_meta(&"own_mats"):
 				mi.set_meta(&"own_mats", (mi.get_meta(&"own_src") as Array).map(func(o: Variant) -> Variant:
 					return FigureWear.riding(o as Material)))
+				FigureWear.draped(fig, String(mi.name).trim_prefix(FigureWear.PREFIX), mi.get_meta(&"own_mats"))
 			var own: Array = mi.get_meta(&"own_mats")
 			for s in mi.get_surface_override_material_count():
 				var o: Material = own[s] if s < own.size() else null

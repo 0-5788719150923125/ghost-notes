@@ -45,8 +45,8 @@ what a film set would need.
 
 ## Next
 
-- A hanging cloth (a skirt slot) is drawn in the figure's shader under Plain too, its prop materials unseen: only that shader drapes it. Next: the drape in the props' shader, so it takes its own materials.
-- Shaped sculpting for the designer: limbs and torso by cross-sections along their length, and surface brushes (inflate, flatten, smooth, pinch, relax).
+- The tools a designer models with - numbers against the sheets, a body and head from measures, costume grown from the body's
+  surface, cloth, hair, the look: next/figure_modeling.md, its steps in order.
 
 - [x] The humanoid class: body.json's joints with `profile`, `vary` and parent fallback; hands.json; slots.json.
 - [x] The plain body every figure starts from (`data/figures/plain.json`), fitted to a build.
@@ -78,6 +78,9 @@ what a film set would need.
   designer make each one not kept yet from its words and whatever sheets of it are painted.
 - [x] The plain face's pass: its brows and the line of its lips are clean marks that ride its moves (a mark an oval, `ragged` 0),
   and its moves are strong enough to read in a close - a grin, a scowl, a lift of surprise, a sad brow, a one-sided smirk.
+- [x] A hanging cloth in its prop's own materials under Plain: the drape in the props' shader ([method FigureWear.draped]).
+- [x] The designer's closes: a joint's part of the body or a worn thing by its slot, four views two across, as large as an
+  agent is shown ([method FigureStudio.framed], [method FigureStudio.worn_framed]).
 
 ## Open
 

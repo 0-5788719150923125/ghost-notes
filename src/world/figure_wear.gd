@@ -408,7 +408,8 @@ static func _geometry(fig: Dictionary, w: Dictionary, made: Dictionary, girth: D
 # A wear's mesh: points [param cm] (centimeters, at rest) skinned to [param segs] ([method FigureBuild.weights]), colored by
 # [param colors], a surface for each of the prop's materials [param own] (a color's alpha names its own), drawn in the figure's
 # look and ink; one that hangs given its slot's drape. Each surface keeps its prop material as meta `own_src`, for a look
-# that draws things as they are ([method FigureLook.apply]) - but a hanging cloth, whose drape only the figure's shader makes.
+# that draws things as they are ([method FigureLook.apply]): a hanging cloth's own materials drape as the figure's shader does
+# ([method draped]).
 static func _mesh(fig: Dictionary, w: Dictionary, cm: PackedVector3Array, normals: PackedVector3Array, index: PackedInt32Array,
 		colors: PackedColorArray, own: Array, segs: Array, skinned: bool) -> MeshInstance3D:
 	var verts := PackedVector3Array()
@@ -488,8 +489,7 @@ static func _mesh(fig: Dictionary, w: Dictionary, cm: PackedVector3Array, normal
 	mi.set_meta(&"cel", mat)
 	# (the prop's materials as built, shared by every figure wearing it: copied only where a look draws them, on the app's
 	# thread - never here, where a worker builds it)
-	if not (slot.get("drape") is Array):
-		mi.set_meta(&"own_src", own_mats)
+	mi.set_meta(&"own_src", own_mats)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
@@ -503,6 +503,24 @@ static func riding(m: Material) -> Material:
 	if c is ShaderMaterial:
 		(c as ShaderMaterial).set_shader_parameter("rest_space", true)
 	return c
+
+
+## Materials [param mats] (a worn thing's own, [method riding]) made to hang as what figure [param fig] wears on [param key]
+## does: told the limbs its cloth lies over now, and from then on with every pose ([method FigureBuild.pose]). Nothing for a
+## thing that does not hang.
+static func draped(fig: Dictionary, key: String, mats: Array) -> void:
+	for d: Variant in (fig.get("drapes", []) as Array):
+		if (d as Dictionary).get("wear") != key:
+			continue
+		var held: Array = (d as Dictionary)["mats"]
+		var cel := held[0] as ShaderMaterial
+		for m: Variant in mats:
+			var sm := m as ShaderMaterial
+			if sm == null or held.has(sm):
+				continue
+			for u: String in ["drape_n", "drape_a", "drape_b", "drape_r"]:
+				sm.set_shader_parameter(u, cel.get_shader_parameter(u))
+			held.append(sm)
 
 
 # The skin every piece of figure [param fig] shares.

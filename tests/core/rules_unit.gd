@@ -8,7 +8,8 @@ extends "res://tests/unit_case.gd"
 ## - Every rules file parses, is a map of parts, and every item is a line, an empty line or a map of known keys
 ##   (when, say, insert, include, each); every `include` names a part that exists (control: a file naming one
 ##   that does not is found). A part that is a map is `tools` (each tool its `label` and `blurb` words, and `args` each
-##   argument's), `replies` or `job` (each entry a part) - controls: a tool with no blurb, and a reply that is a map, are found.
+##   argument's), `replies` or `job` (each entry a part, never a map), or words by name, each entry a part, maps within it too
+##   (a tool served for every toolset) - controls: a tool with no blurb, and a reply that is a map, are found.
 ## - Words past a part: an entry of a map part said and filled, a job's words ([method Rules.job]), an include inside one naming
 ##   a part of the file; controls: a map said as words, and an entry not written, are each said in [member Rules.missing].
 ## - Every prompt renders whole: the producer, the designer, the set dresser (with tools and without), the prop refiner, the table
@@ -222,6 +223,12 @@ func _part_problems(data: Dictionary, part: Variant, name := "") -> PackedString
 			else:
 				for problem in _part_problems(data, part[entry]):
 					out.append("%s: %s" % [entry, problem])
+		return out
+	if part is Dictionary:
+		# ...any other map is words by name, each entry checked as a part (a tool served for every toolset: its blurb, args)
+		for entry: Variant in part:
+			for problem in _part_problems(data, part[entry]):
+				out.append("%s: %s" % [entry, problem])
 		return out
 	if not (part is Array):
 		out.append("a part is neither text nor a list")

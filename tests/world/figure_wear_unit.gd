@@ -16,7 +16,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - ONE THING A SLOT: a second hat takes the first's place; taken off, nothing is on the head.
 ## - A SIDED WEAR IS MIRRORED: a glove on the right lies across x from one on the left (CONTROL: on the left it is at +x).
 ## - A LOOK IS SET ON WHAT IT WEARS TOO ([FigureLook]): a drawn one in the figure's shader; Plain in each of its prop's own
-##   materials, a surface each (CONTROL: a hanging cloth keeps the figure's shader, which alone drapes it).
+##   materials, a surface each - a hanging cloth too, its own material told the limbs it lies over as the figure's shader is
+##   (CONTROL: a thing that does not hang is told none).
 
 var plain: Dictionary
 var rest0: Dictionary
@@ -147,8 +148,14 @@ func _init() -> void:
 	FigureWear.put_on(fig, spec, [{"slot": "skirt", "thing": _hat(6.0)}])
 	FigureLook.apply(fig, "lit")
 	var skirt := (fig["wears"] as Dictionary).get("skirt") as MeshInstance3D
-	_ok(skirt != null and skirt.get_surface_override_material(0) == skirt.get_meta(&"cel"),
-		"CONTROL: a hanging cloth keeps the figure's shader under Plain: only it drapes")
+	var sm := skirt.get_surface_override_material(0) as ShaderMaterial if skirt != null else null
+	FigureBuild.pose(fig, {}, {})
+	_ok(sm != null and sm != skirt.get_meta(&"cel") and int(sm.get_shader_parameter("drape_n")) == 4
+		and sm.get_shader_parameter("drape_r") == (skirt.get_meta(&"cel") as ShaderMaterial).get_shader_parameter("drape_r"),
+		"under Plain a hanging cloth is drawn in its own material, told the four limbs it lies over as the figure's shader is")
+	var hm := two.get_surface_override_material(0) as ShaderMaterial
+	_ok(hm != null and hm.get_shader_parameter("drape_n") == null,
+		"CONTROL: a thing that does not hang is told no limbs")
 	(fig["node"] as Node).free()
 	(lfig["node"] as Node).free()
 	quit(1 if _fails > 0 else 0)

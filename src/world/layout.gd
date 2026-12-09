@@ -6,13 +6,14 @@ class_name Layout
 ## (meters), what the things are laid round at its origin. A recipe holds no code: an algorithm is a primitive here, chosen and
 ## set by the recipe's rows.
 ##
-## A recipe's number is a term ([method value]): a number, a name the caller hands (`-` before it negates it), or a list of
-## terms added in order. A stretch is a rect, named or `[x, z, width, depth]` of terms ([method rect]); a box `[[x, z], [x, z]]`
-## of terms, its corners; a polygon named ([method points]).
+## A recipe's number is a value ([method value]): a number, or `{"formula": "..."}` - arithmetic ([Formula]) over the names
+## the caller hands, compiled once. A rect is named or `[x, z, width, depth]` of values ([method rect]); a stretch kept clear is
+## `{left, right, back, front}` of values, a side left out running on ([method stretch_of]); a polygon is named ([method
+## points]).
 ##
 ## The primitives, each a row of the recipe by its own key:
 ## - `scatter` ([method scatter]): a round thing set at random in a stretch, clear of the round things down and of the row's
-##   `keep_out` stretches (open, or `closed`; a side null runs on for ever; one marked `tall` keeps out only what stands up).
+##   `keep_out` stretches (open, or `closed`; one marked `tall` keeps out only what stands up).
 ## - `pack` ([method pack]): things packed by their turned footprints, each tried at many places and set at the best - its
 ##   `classes` ranking them (flattest and smallest first), naming the `keep_out` boxes each keeps clear of, the edges it sits
 ##   snug against on either side (`snug`) or the bands it stands round, a side each by turns (`toward`); `turn` how a long thing
@@ -32,12 +33,16 @@ class_name Layout
 ##   of a hollow ([Roots]), a panel on a monitor arm ([PanelArm]), cables from a panel's sockets ([CableLay]), a printer's paper
 ##   and its heap ([PaperFeed]).
 ##
-## Test: tests/world/layout_unit.gd (the terms, a scatter and a pack, each with its control).
+## Test: tests/world/layout_unit.gd (the values, a scatter and a pack, each with its control).
 
 const DIR := "res://data/layouts/"
+## How far a side of a box kept clear that its recipe leaves out runs (meters): past any surface.
+const FAR := 9.0
 
 static var _recipes := {}
 static var _recipes_lock := Mutex.new()
+static var _formulas := {}          # a formula's text -> its steps ([method Formula.compile]), compiled once
+static var _formulas_lock := Mutex.new()
 
 
 ## The recipe [param key] (`data/layouts/KEY.json`), read once and held; an unknown key is an error, said once, and {}.
@@ -54,41 +59,41 @@ static func recipe(key: String) -> Dictionary:
 	return out
 
 
-## Term [param t] over the names [param ctx] hands: a number, a name (`-` before it negates it), or a list of terms added in
-## order, the first as it is. An unknown name is an error and 0.
+## Value [param t] over the names [param ctx] hands: a number, or a formula over them, compiled the first time it is met and
+## kept. A formula that does not compile over them, or anything else, is an error and 0.
 static func value(t: Variant, ctx: Dictionary) -> float:
 	if t is float or t is int:
 		return float(t)
-	if t is String:
-		var s := String(t)
-		var neg := s.begins_with("-")
-		var k := s.substr(1) if neg else s
-		if not ctx.has(k):
-			push_error("Layout: a recipe names '%s', which its caller does not hand" % k)
-			return 0.0
-		return -float(ctx[k]) if neg else float(ctx[k])
-	if t is Array and not (t as Array).is_empty():
-		var out := value(t[0], ctx)
-		for i in range(1, (t as Array).size()):
-			out += value(t[i], ctx)
-		return out
-	push_error("Layout: a term must be a number, a name or a list of them: %s" % str(t))
+	if t is Dictionary and (t as Dictionary).has("formula"):
+		var text := String(t["formula"])
+		_formulas_lock.lock()
+		var code: Variant = _formulas.get(text)
+		if code == null:
+			var got := Formula.compile(text, PackedStringArray(ctx.keys()))
+			code = got["code"] if bool(got["ok"]) else []
+			if bool(got["ok"]):
+				_formulas[text] = code
+			else:
+				push_error("Layout: the formula '%s' does not work out over what its caller hands: %s" % [text, got["error"]])
+		_formulas_lock.unlock()
+		return Formula.run(code, ctx) if not (code as Array).is_empty() else 0.0
+	push_error("Layout: a value is a number or {\"formula\": ...}: %s" % str(t))
 	return 0.0
 
 
-## Term [param t] where a side may run on for ever: null is [param unbounded].
+## Value [param t] where a side may run on: one left out (null) is [param unbounded].
 static func bound(t: Variant, ctx: Dictionary, unbounded: float) -> float:
 	return unbounded if t == null else value(t, ctx)
 
 
-## A stretch: a name [param ctx] hands (a Rect2), or `[x, z, width, depth]` of terms.
+## A rect: a name [param ctx] hands (a Rect2), or `[x, z, width, depth]` of values.
 static func rect(t: Variant, ctx: Dictionary) -> Rect2:
 	if t is String:
 		return ctx[t]
 	return Rect2(value(t[0], ctx), value(t[1], ctx), value(t[2], ctx), value(t[3], ctx))
 
 
-## A polygon: a name [param ctx] hands (Vector2s), or `[[x, z], ...]` of terms.
+## A polygon: a name [param ctx] hands (Vector2s), or `[[x, z], ...]` of values.
 static func points(t: Variant, ctx: Dictionary) -> PackedVector2Array:
 	if t is String:
 		return PackedVector2Array(ctx[t])
@@ -98,12 +103,21 @@ static func points(t: Variant, ctx: Dictionary) -> PackedVector2Array:
 	return out
 
 
-## A box `[[x, z], [x, z]]` of terms as a polygon (x, z), from its first corner to its second.
-static func box_of(t: Variant, ctx: Dictionary) -> PackedVector2Array:
-	return box(Vector2(value(t[0][0], ctx), value(t[0][1], ctx)), Vector2(value(t[1][0], ctx), value(t[1][1], ctx)))
+## Stretch [param t] (`{left, right, back, front}` of values) as its four sides, a side left out [param unbounded] that way:
+## `[left, right, back, front]`.
+static func stretch_of(t: Dictionary, ctx: Dictionary, unbounded: float) -> PackedFloat64Array:
+	return PackedFloat64Array([bound(t.get("left"), ctx, -unbounded), bound(t.get("right"), ctx, unbounded),
+		bound(t.get("back"), ctx, -unbounded), bound(t.get("front"), ctx, unbounded)])
 
 
-## The boxes of a recipe's keep-out set [param key] in [param sets] (`{key: [box or the key of another set, ...]}`), each a
+## A box kept clear (a stretch, a side left out [constant FAR]) as a polygon (x, z), from its left back corner to its right
+## front one.
+static func box_of(t: Dictionary, ctx: Dictionary) -> PackedVector2Array:
+	var s := stretch_of(t, ctx, FAR)
+	return box(Vector2(s[0], s[2]), Vector2(s[1], s[3]))
+
+
+## The boxes of a recipe's keep-out set [param key] in [param sets] (`{key: [a stretch or the key of another set, ...]}`), each a
 ## polygon, another set's first where it names one.
 static func keep_out(sets: Dictionary, key: String, ctx: Dictionary) -> Array:
 	var out: Array = []
@@ -130,10 +144,8 @@ static func scatter(rule: Dictionary, r: RandomNumberGenerator, rad: float, tall
 		var zone: Dictionary = z
 		if bool(zone.get("tall", false)) and not tall:
 			continue
-		var xs: Array = zone.get("x", [null, null])
-		var zs: Array = zone.get("z", [null, null])
-		zones.append([bound(xs[0], c, -INF), bound(xs[1], c, INF), bound(zs[0], c, -INF), bound(zs[1], c, INF),
-			bool(zone.get("closed", false))])
+		var sides := stretch_of(zone, c, INF)
+		zones.append([sides[0], sides[1], sides[2], sides[3], bool(zone.get("closed", false))])
 	var gap := value(rule.get("gap", 0.0), c)
 	var area := within if whole else within.grow(rad)
 	for _try in int(value(rule.get("tries", 80), c)):
