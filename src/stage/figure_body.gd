@@ -357,6 +357,14 @@ static func _frame(dir: Vector3, side: Vector3) -> Basis:
 	return Basis(x, y, x.cross(y))
 
 
+## A pair written as `[a, b]` ([param a]), [param dflt] where it is none: a span, a range, a height and a length. A pair
+## read by [method v3] is none.
+static func v2(a: Variant, dflt := Vector2.ZERO) -> Vector2:
+	if a is Array and (a as Array).size() >= 2:
+		return Vector2(float(a[0]), float(a[1]))
+	return dflt
+
+
 ## A place or way written as `[x, y, z]` ([param a]), [param dflt] where it is none.
 static func v3(a: Variant, dflt := Vector3.ZERO) -> Vector3:
 	if a is Array and (a as Array).size() >= 3:

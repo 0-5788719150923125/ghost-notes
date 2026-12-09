@@ -193,6 +193,8 @@ const HANG_STEP := 4.0
 const HANG_LOOKS := 16
 ## How softly a hung shell's looks up its column meet, centimeters: no terrace where one gives way to the next.
 const HANG_SOFT := 3.0
+## The least share left of a look going out of the top of a long hung column: it ends as good as absent.
+const HANG_FADE := 0.001
 ## How wide a block of points [method kept_out] takes at once, centimeters.
 const KEEP_BLOCK := 4.0
 ## The most points a path of copies (`along`) runs through.
@@ -203,6 +205,8 @@ const SHELL_CELLS := 2.5
 const SHELL_FOLDS := 64
 ## The most planes a sculpt's shell is cut by.
 const SHELL_CUTS := 8
+## How wide (centimeters) a cut held to a part of a skin fades out where that part meets the rest.
+const SHELL_CUT_SOFT := 1.5
 ## How many made surfaces are kept in a process ([method held]): sculpts, and a figure's pieces, skin and worn things.
 const HELD_MOST := 512
 const _CORNERS := [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(1, 1, 0), Vector3(0, 0, 1),
@@ -4514,7 +4518,8 @@ static func held(key: int, make: Callable) -> Variant:
 ## side when mirrored), each segment's (`lo`, `hi`) and its thinnest (`thin`) are kept for what samples it.
 ## A sculpt's `shell` as kept: its strokes' surface pushed out `ease` (centimeters, 0-30) and made a skin `thickness` thick
 ## (0.05-10), cut by up to [constant SHELL_CUTS] `cuts` - each a plane through `at` (centimeters) taking away what lies the way
-## `toward` points - its cut edges rounded by `rim` (0-5). A cloth over a body, a vase's wall. Where it says a `top`
+## `toward` points, held where it says `near` and `far` (segments, [method _segments]) to where the skin is nearer those
+## than these - its cut edges rounded by `rim` (0-5). A cloth over a body, a vase's wall. Where it says a `top`
 ## (centimeters up), it HANGS below it: it falls straight from whatever of its strokes stands out above, between there and the
 ## top, widening by `flare` (0-1, centimeters out a centimeter fallen) - a skirt over both legs, a cloth over a table. Its
 ## `folds` ripple its ease round its upright middle, `count` of them `depth` centimeters deep, `sharp` (0-1) how creased each
@@ -4530,7 +4535,13 @@ static func _shell_of(v: Variant) -> Dictionary:
 		var toward := _vec3((c as Dictionary).get("toward"), Vector3.ZERO, 1.0)
 		if toward.length_squared() < 1e-6:
 			continue
-		cuts.append({"at": _vec3((c as Dictionary).get("at"), Vector3.ZERO, MAX_SIZE * 100.0), "toward": toward.normalized()})
+		var cut := {"at": _vec3((c as Dictionary).get("at"), Vector3.ZERO, MAX_SIZE * 100.0), "toward": toward.normalized()}
+		# (a cut held to a part of the skin: where it is nearer the `near` bones than the `far` ones)
+		var near := _segments((c as Dictionary).get("near"))
+		if not near.is_empty():
+			cut["near"] = near
+			cut["far"] = _segments((c as Dictionary).get("far"))
+		cuts.append(cut)
 	var out := {"ease": _num(d.get("ease"), 1.0, 0.0, 30.0), "thickness": _num(d.get("thickness"), 0.4, 0.05, 10.0),
 		"rim": _num(d.get("rim"), 0.2, 0.0, 5.0), "cuts": cuts}
 	if d.get("top") is float or d.get("top") is int:
@@ -4543,6 +4554,25 @@ static func _shell_of(v: Variant) -> Dictionary:
 		if count > 0 and depth > 0.0:
 			out["folds"] = {"count": count, "depth": depth, "sharp": _num(fd.get("sharp"), 0.5, 0.0, 1.0)}
 	return out
+
+
+# Segments [param v] (`[[x, y, z], [x, y, z], ...]`, a pair a segment) as a flat list of their ends, centimeters.
+static func _segments(v: Variant) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if not (v is Array):
+		return out
+	for i in range(0, (v as Array).size() - 1, 2):
+		out.append(_vec3((v as Array)[i], Vector3.ZERO, MAX_SIZE * 100.0))
+		out.append(_vec3((v as Array)[i + 1], Vector3.ZERO, MAX_SIZE * 100.0))
+	return out
+
+
+# How far [param q] is from the nearest of segments [param segs] ([method _segments]); INF for none.
+static func _seg_dist(q: Vector3, segs: PackedVector3Array) -> float:
+	var best := INF
+	for i in range(0, segs.size() - 1, 2):
+		best = minf(best, q.distance_to(Geometry3D.get_closest_point_to_segment(q, segs[i], segs[i + 1])))
+	return best
 
 
 static func _field_of(strokes: Array, mirror: bool, fine := 0.0, shell := {}) -> Dictionary:
@@ -4633,8 +4663,18 @@ static func _field_of(strokes: Array, mirror: bool, fine := 0.0, shell := {}) ->
 		# (a blend reaches past a stroke by its width where the field is a true distance; an oval's is near one, so it is
 		# kept for twice that, or the field steps where the stroke is left out - a seam along its box)
 		e["box"] = box.grow(k * SCULPT_REACH + out)
+		e["own"] = box
 		e["thin"] = thin
 		list.append(e)
+	# (a stroke is read inside the blend of every stroke after it: it is kept wherever the widest of those blends reaches, or
+	# a block meshed without it is meshed from another field - a seam along where it was left out)
+	var widest := 0.0
+	var reach := PackedFloat32Array()
+	reach.resize(list.size())
+	for si in range(list.size() - 1, -1, -1):
+		widest = maxf(widest, K[si])
+		reach[si] = widest * SCULPT_REACH
+		list[si]["near"] = (list[si]["own"] as AABB).grow(reach[si] + out)
 	# (hung, the cloth falls below its strokes and flares out: its bounds reach down as far as it can fall, and out by the flare)
 	if shell.has("top"):
 		var low := float(shell["top"]) - HANG_STEP * float(HANG_LOOKS)
@@ -4642,18 +4682,23 @@ static func _field_of(strokes: Array, mirror: bool, fine := 0.0, shell := {}) ->
 			low = minf(low, (e["box"] as AABB).position.y)
 		var widen := float(shell.get("flare", 0.0)) * maxf(float(shell["top"]) - low, 0.0)
 		for e: Dictionary in list:
-			var b: AABB = e["box"]
-			if b.position.y < float(shell["top"]):
-				e["box"] = b.grow(widen).expand(Vector3(b.position.x, low, b.position.z))
+			for key: String in ["box", "near"]:
+				var b: AABB = e[key]
+				if b.position.y < float(shell["top"]):
+					e[key] = b.grow(widen).expand(Vector3(b.position.x, low, b.position.z))
 	var planes := PackedVector3Array()
 	var offs := PackedFloat32Array()
+	var cut_near: Array[PackedVector3Array] = []
+	var cut_far: Array[PackedVector3Array] = []
 	for c: Dictionary in (shell.get("cuts", []) as Array):
 		planes.append(c["toward"])
 		offs.append((c["toward"] as Vector3).dot(c["at"]))
-	return {"a": A, "b": B, "ra": RA, "rb": RB, "lo": LO, "hi": HI, "carve": carve, "ell": ell, "k": K, "ec": EC,
-		"er": ER, "eb": EB, "strokes": list, "mirror": mirror, "fine": fine, "out": out, "shell": shell.duplicate(true),
+		cut_near.append(c.get("near", PackedVector3Array()))
+		cut_far.append(c.get("far", PackedVector3Array()))
+	return {"a": A, "b": B, "ra": RA, "rb": RB, "lo": LO, "hi": HI, "carve": carve, "ell": ell, "k": K, "reach": reach,
+		"ec": EC, "er": ER, "eb": EB, "strokes": list, "mirror": mirror, "fine": fine, "out": out, "shell": shell.duplicate(true),
 		"mid": _mid_of(list, mirror),
-		"planes": planes, "offs": offs}
+		"planes": planes, "offs": offs, "cut_near": cut_near, "cut_far": cut_far}
 
 
 ## Sculpt fields [param fields] ([method field_of]) as one thing's surface, and points [param pts] (centimeters) kept outside it:
@@ -4770,7 +4815,8 @@ static func sculpt_cut(p: PropPart) -> Dictionary:
 
 
 ## The strokes near [param box] (centimeters): [ids, segments] - each stroke's place in the list whose bounds
-## reach it, and for a rod the segments of it that do. Mirrored, the box is folded onto the right side.
+## reach it, grown by the widest blend of any stroke after it (each reads it that far), and for a rod the segments of
+## it that do. Mirrored, the box is folded onto the right side. The field from them equals the field of every stroke.
 static func _near(f: Dictionary, box_in: AABB) -> Array:
 	var box := box_in.grow(float(f.get("out", 0.0)))
 	var sh: Dictionary = f.get("shell", {})
@@ -4789,14 +4835,14 @@ static func _near(f: Dictionary, box_in: AABB) -> Array:
 	var segs: Array = []
 	var LO: PackedVector3Array = f["lo"]
 	var HI: PackedVector3Array = f["hi"]
-	var K: PackedFloat32Array = f["k"]
+	var reach: PackedFloat32Array = f["reach"]
 	var list: Array = f["strokes"]
 	for si in list.size():
 		var e: Dictionary = list[si]
-		if not (e["box"] as AABB).intersects(folded):
+		if not (e["near"] as AABB).intersects(folded):
 			continue
 		var mine := PackedInt32Array()
-		var g := K[si] * SCULPT_REACH
+		var g := reach[si]
 		for j in range(int(e["from"]), int(e["to"])):
 			if LO[j].x - g <= hi.x and HI[j].x + g >= lo.x and LO[j].y - g <= hi.y and HI[j].y + g >= lo.y \
 					and LO[j].z - g <= hi.z and HI[j].z + g >= lo.z:
@@ -4832,6 +4878,8 @@ static func _sample(f: Dictionary, near: Array, pts: PackedVector3Array) -> Pack
 	var rim := float(sh.get("rim", 0.0))
 	var planes: PackedVector3Array = f.get("planes", PackedVector3Array())
 	var offs: PackedFloat32Array = f.get("offs", PackedFloat32Array())
+	var cut_near: Array[PackedVector3Array] = f.get("cut_near", [] as Array[PackedVector3Array])
+	var cut_far: Array[PackedVector3Array] = f.get("cut_far", [] as Array[PackedVector3Array])
 	var fd: Dictionary = sh.get("folds", {})
 	var fold_n := int(fd.get("count", 0))
 	var fold_depth := float(fd.get("depth", 0.0))
@@ -4850,10 +4898,16 @@ static func _sample(f: Dictionary, near: Array, pts: PackedVector3Array) -> Pack
 		# the nearest of them above it)
 		var looks := 1
 		var first := 0
+		var into := 1.0
+		var capped := false
 		if hang and q0.y < top:
 			var above := ceili((top - q0.y) / HANG_STEP)
 			looks = mini(above, HANG_LOOKS) + 1
 			first = above - 1
+			# (how far the point is into the step below the nearest height above it: that look comes in over the step, and on a
+			# column longer than its looks the top one goes out over it - none all at once, which would terrace the cloth)
+			into = clampf((top - HANG_STEP * float(first) - q0.y) / HANG_STEP, 0.0, 1.0)
+			capped = above > HANG_LOOKS
 		var best := 1e9
 		for li in looks:
 			var y := q0.y if li == 0 else top - HANG_STEP * float(first - (li - 1))
@@ -4863,12 +4917,33 @@ static func _sample(f: Dictionary, near: Array, pts: PackedVector3Array) -> Pack
 				var si := ids[ni]
 				var s := 1e9
 				if ell[si] == 1:
-					s = _ell(EB[si] * (q - EC[si]), ER[si])
+					# (an oval: [method _ell], written out - it is the hottest line a sculpt runs)
+					var lq := EB[si] * (q - EC[si])
+					var r: Vector3 = ER[si]
+					var k1 := (lq / (r * r)).length()
+					if k1 < 1e-9:
+						s = -minf(r.x, minf(r.y, r.z))
+					else:
+						var k0 := (lq / r).length()
+						s = k0 * (k0 - 1.0) / k1
 				else:
 					for j in (segs[ni] as PackedInt32Array):
 						s = minf(s, _cone(q, A[j], B[j], RA[j], RB[j]))
-				d = -_smin(-d, s, K[si]) if carve[si] == 1 else _smin(d, s, K[si])
-			best = _smin(best, d - flare * (y - q0.y), HANG_SOFT) if li > 0 else d
+				# (each melted into what came before it, or carved from it: [method _smin], written out)
+				var k := K[si]
+				var a := -d if carve[si] == 1 else d
+				var m := minf(a, s)
+				if k > 0.0:
+					var h := clampf(0.5 + 0.5 * (s - a) / k, 0.0, 1.0)
+					m = s + (a - s) * h - k * h * (1.0 - h)
+				d = -m if carve[si] == 1 else m
+			var term := d - flare * (y - q0.y)
+			if li == 1:
+				# (from as far off as the soft minimum ignores to none, evenly down the step)
+				term += HANG_SOFT * (1.0 - into)
+			if capped and li == looks - 1:
+				term += HANG_SOFT * into / (1.0 - into + HANG_FADE)
+			best = _smin(best, term, HANG_SOFT) if li > 0 else d
 		var d := best
 		var q := q0
 		if shelled:
@@ -4880,7 +4955,12 @@ static func _sample(f: Dictionary, near: Array, pts: PackedVector3Array) -> Pack
 				e += fold_depth * pow(wave, 1.0 + 2.0 * fold_sharp)
 			d = absf(d - e - half) - half
 			for ci in planes.size():
-				d = -_smin(-d, -(planes[ci].dot(q) - offs[ci]), rim)
+				var cut_d := -_smin(-d, -(planes[ci].dot(q) - offs[ci]), rim)
+				if ci < cut_near.size() and not cut_near[ci].is_empty():
+					# (held to its part: whole where the point is nearer those bones, none where nearer the rest)
+					var by := _seg_dist(q, cut_far[ci]) - _seg_dist(q, cut_near[ci])
+					cut_d = lerpf(d, cut_d, smoothstep(-SHELL_CUT_SOFT, SHELL_CUT_SOFT, by))
+				d = cut_d
 		out[pi] = d
 	return out
 
@@ -5061,6 +5141,7 @@ static func _carved(f: Dictionary) -> Tris:
 	normals.resize(verts.size())
 	for vi in verts.size():
 		normals[vi] = acc[vi].normalized() if acc[vi].length() > 1e-9 else Vector3.UP
+	normals = field_normals(f, verts, normals, cell * SCULPT_BLOCK, cell * 0.05)
 	var cave := _cavity(f, verts, normals, cell)
 	var lo_y := box.position.y
 	var span := maxf(box.size.y, 1e-3)
@@ -5090,6 +5171,49 @@ static func _carved(f: Dictionary) -> Tris:
 		g.uv2.append(sv[i])
 	g.measure()
 	return g
+
+
+## The field [param f]'s slope at each of [param pts] (centimeters) as a normal: differences [param h] centimeters wide -
+## forward, or [param central] (twice the samples, true on a curve), the points taken a block [param block] centimeters wide
+## at a time from the strokes near it. Where the slope is flat or turns against [param fallback] (a skin thinner than its
+## cells, its point between its two faces) that normal is kept. A surface's light then follows its strokes, not the facets of
+## whatever meshed it.
+static func field_normals(f: Dictionary, pts: PackedVector3Array, fallback: PackedVector3Array, block: float, h: float,
+		central := false) -> PackedVector3Array:
+	var out := fallback.duplicate()
+	var groups := {}
+	for i in pts.size():
+		var key := Vector3i((pts[i] / block).floor())
+		if not groups.has(key):
+			groups[key] = PackedInt32Array()
+		var ids: PackedInt32Array = groups[key]
+		ids.append(i)
+		groups[key] = ids
+	var per := 6 if central else 4
+	var steps := PackedVector3Array([Vector3(h, 0, 0), Vector3(-h, 0, 0), Vector3(0, h, 0), Vector3(0, -h, 0),
+		Vector3(0, 0, h), Vector3(0, 0, -h)]) if central else PackedVector3Array([Vector3.ZERO, Vector3(h, 0, 0),
+		Vector3(0, h, 0), Vector3(0, 0, h)])
+	for key: Vector3i in groups:
+		var ids: PackedInt32Array = groups[key]
+		var near := _near(f, AABB(Vector3(key) * block, Vector3.ONE * block).grow(h * 2.0))
+		if (near[0] as PackedInt32Array).is_empty():
+			continue
+		var q := PackedVector3Array()
+		q.resize(ids.size() * per)
+		for t in ids.size():
+			for k in per:
+				q[t * per + k] = pts[ids[t]] + steps[k]
+		var d := _sample(f, near, q)
+		for t in ids.size():
+			var o := t * per
+			var g := Vector3(d[o] - d[o + 1], d[o + 2] - d[o + 3], d[o + 4] - d[o + 5]) if central \
+				else Vector3(d[o + 1] - d[o], d[o + 2] - d[o], d[o + 3] - d[o])
+			if g.length_squared() < 1e-14:
+				continue
+			g = g.normalized()
+			if g.dot(fallback[ids[t]]) > 0.0:
+				out[ids[t]] = g
+	return out
 
 
 ## Points [param verts] (centimeters, each in the cell [param surf] names, three numbers a point, of the grid
@@ -5208,8 +5332,15 @@ static func _trilinear(vals: PackedFloat32Array, dims: Vector3i, g: Vector3) -> 
 	return lerpf(lerpf(x00, x10, t.y), lerpf(x01, x11, t.y), t.z)
 
 
+## The distance from [param q] to an oval of half-widths [param r] about the origin: Inigo Quilez's bound, k0 (k0 - 1) / k1
+## (k0 = |q / r|, k1 = |q / r^2|), true at the surface and close to it either side - so an oval's relief and its blends
+## stand where they are drawn, and a shell's ease is measured as a distance.
 static func _ell(q: Vector3, r: Vector3) -> float:
-	return ((q / r).length() - 1.0) * minf(r.x, minf(r.y, r.z))
+	var k0 := (q / r).length()
+	var k1 := (q / (r * r)).length()
+	if k1 < 1e-9:
+		return -minf(r.x, minf(r.y, r.z))
+	return k0 * (k0 - 1.0) / k1
 
 
 ## The distance from [param q] to a round cone: two balls (radius [param ra] at [param a], [param rb] at [param b])

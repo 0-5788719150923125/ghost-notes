@@ -1,9 +1,27 @@
 # Modeling for agents: figures, props and places worth their tokens
 
-**Status.** Built: every step under "Next" is in, each with what is left of it named; the author judges the form head, Juno's shells, skirt and hair, and the crease ink (below).
-Measurements are `FIGURE_AUDIT.md`'s, checked against the code, Juno's turns and Karma's script; where this note disagrees
-with it, "What the evidence says" gives the reason. This note is for 3D figures first; the kernel is Props', so each step
-lifts props and the places figures stand in too.
+**Verdict.** The figures look poor because of how the app makes them, not because of the engine, the look, or a limit on what
+data can describe. Karma's head, made part by part with plain arithmetic and no Blender, drawn by the app's own cel and ink
+shaders, stands at the bar (`dist/fable/20_head_test.png`, row 2 beside row 1). The app's head form at Karma's own measures has
+Karma's skull to within a millimeter and none of its face (row 3): the port carried the one part that is a sculpt and left out
+the eleven that are not. Each of those parts is a named algorithm over a few dozen numbers. So the direction is a pipeline of
+named makers driven by data, one maker for each kind of part, and the first step is that head built in the app.
+
+**Status.** The named makers under "Next" are built, each with a unit whose control fails and a picture
+(`dist/fable/21_wrap_head.png` to `29_face_numbers.png`): the head as a wrap with its opening, lids and lashes; the head whole
+with tufts, a cap, ears and paint; the sculpt's field made whole; long hair hung on guides; garments; plates in worn layers;
+the body as lofts and the hand as a palm and fingers; and `face`, a face's numbers against the sheet. Causes 1 to 13 and 15 to
+17 and 20 below have a maker or a fix. The designer's stages offer them: the hair stage lists the hair styles
+(data/figures/hair.json) and the costume stage the garments and plates (data/figures/garments.json), each with the measures
+a piece sets (`FigureForm.style_measures`; a hair style's on the head piece, `"hair": {style, color, measures}`). Left: the
+designer's turns (steps 4 and 9), which are the author's to start, and these, seen on Juno built from the makers
+(`dist/fable/wrap/juno_makers.png`; garments in cloth and plates in metal, their styles' `material`, in the Plain look):
+
+- Long hair is ribbons: under the lit look each shows as a flat strip, and past 3 cm off the head (where `volume` stops) the
+  ribbons part into a frizz. A mane standing well off the head (Juno's sheet) wants locks with thickness, not more ribbons.
+- A hung shell bridges between the legs only through its soft minimum (`Props.HANG_SOFT`), which also widens it a little
+  past its `flare` down a long fall. A garment hangs by a hull and has neither; a hung shell could take the same hull.
+- The torso meets the legs in a crease at the groin and under the seat: two lofts, two meshes.
 
 **The designer's eyes, as they stand.**
 
@@ -14,49 +32,163 @@ lifts props and the places figures stand in too.
 - A close is four views two across, 784 px each, and an angle is one picture 1568 px square: a sheet's longest side stays
   within what an agent is shown whole (`TextGen.LOOK_EDGE`). A strip four across reaches it at 390 px a view. Faces are 520 px.
 - A color written on a vertex is drawn as written (`figure_cel.gdshader`'s `written`): a worn thing in a drawn look, a hanging
-  cloth, a tint, an eye, a place's props. A mesh hands its colors on as they are, and the shader took them for linear light, so
-  `#a3b9cf` drew as `#d0dde6` - every one of them paler than written, the lightest near white.
+  cloth, a tint, an eye, a place's props.
 - A hanging cloth takes its prop's own materials under Plain: the drape is in every modeled thing's shader
   (`prop_common.gdshaderinc`), told the limbs the cloth lies over with each pose (`FigureWear.draped`).
+- `face` reads a face's numbers: the designer marks the sheet's crown, eyes, mouth and chin and the face's width at the eyes
+  and the mouth in a picture's pixels, and hears each in this head's centimeters beside its own, with the head form's measures
+  that would match (`FigureCompare.face_numbers`).
 
-## What the evidence says
+## What makes the figures look as they do
 
-1. **The field is not the ceiling. Karma's head is the app's sculpt.** `karma.py`'s `head_sdf` is 35 ellipsoids and capsules
-   joined by smooth unions and carved for the eyes, nostrils and mouth: the same field `Props._field_of` makes, in the same
-   order of operations. What it has that a sculpt lacks is small: an ellipsoid turned (the lip's two halves), an eye's opening
-   as a shape of its own, points slid onto the field after meshing, a mouth line 0.9 mm thin (a head cut 144 cells across has
-   1.7 mm cells). Juno's head is 13 strokes and 23 points; Karma's was written by name (the cranium, the cheekbone, the brow)
-   by a session that saw it at 900 px and ran for hours. The gap is who writes the numbers and what they see, not the kernel.
-2. **Karma is a nearer bar than it looks, and not the far one.** Beside its own sheet (`turnaround_vs_sheet.png`) Karma is a
-   plain figure: a smooth gown, a simple face, tufted hair. What reads as quality in `takes_locked.mp4` is motion, a robe that
-   swings, a clean face and an ink line. The motion is ported. The far bar is the sheets: layered armor with rims and rivets,
-   mail, straps, folds, waved hair, a drawn line inside the silhouette. Most of that distance is costume built on the body's
-   surface and a surface look, not denser geometry.
-3. **Agents cannot place coordinates by eye, and should not be asked to.** Juno's eight turns are 381 tool calls, 251 of them
-   edits of numbers, for a mannequin with slabs hung on it. A walking pose shows why worn things fail: a surcoat written as
-   free geometry round the plain body tears at the belt, and plates sit where a guess put them. Nothing an agent wrote knows
-   where the body's surface is.
-4. **Little of Blender is wanted.** Karma called Blender for subdivision, cloth, an armature and three primitives; the rest
-   of its 2,273 lines are functions that make geometry from a few named numbers (`robe_r(z)`, `fold(z, th)`, `tufts`). That is
-   what a Props shape already is: a generator in code, a row of numbers in data. The work is more generators that know the
-   body, not a mesh editor.
-5. **Cloth is small here.** Karma's robe is 1,450 points pinned softly to its skinned shape, colliding with the body only.
-   `Particles` already holds bending sheets by links (`make_soft`). The audit's "few thousand lines" is a general cloth.
-6. **A sheet shows a face at 40 px.** The turnaround is 1536 px for five figures; the second sheet (six busts) shows the face
-   at about 250 px. A designer told to match the sheets needs them cut up and set beside its own render at the same framing.
+One cause a line, with where it lives. Its kind in brackets: **code** (the implementation), **medium** (one field and one
+mesher asked to make every part), **content** (the forms and specs a figure starts from), **agent** (the designer's working
+conditions). Numbers are measured on the head form at Karma's measures unless said.
+
+The face:
+
+1. **[medium] A figure's piece is only ever a sculpt** (`FigureBuild._surface`): a lid's edge, a lash, a brow, hair, an ear's
+   rim, a lip's line have no maker, so each is a stroke melted into the skin, a flat mark, or absent.
+2. **[code] The eye's opening is a ball carved out, 33 by 24 mm** (`head.json`, "eye opening"), where Karma's is an almond 24
+   by 11 mm cut by direction from the eye's middle (`karma.py` `margin`, `eye_open`): a round stare.
+3. **[code] The lid is one cap of a sphere with a level edge; no lower lid, no lash** (`FigureFace.lid`). Karma's lids are two
+   shells whose edges are the almond's own curve, each with a lash tube along it.
+4. **[content] Brows are two flat ovals and the head has no hair** (`head.json` `marks`). Karma's brows are 150 tufts a side,
+   its hair a cap and 2,600 tufts combed in clumps (`build_brows`, `build_hair`, `tufts`).
+5. **[medium] The ear is one oval blended into the head's field** (`head.json`, "ear", blend 0.6): a flap. Karma's is its own
+   parts on the skin - a shell, a rim tube, a lobe (`build_ears`).
+6. **[medium] The mouth is a tint, a mark and a carve 0.9 mm wide in 2 mm cells.** Karma's is lips painted by their distance
+   to the lip's own ovals, a line tube and a dark inside (`skin_colors`, `build_head`).
+7. **[content] Paint is four oval tints.** Karma's is a color at every point from functions of where the point is
+   (`skin_colors`).
+8. **[content] The form's defaults are the plain head's, not Karma's**: chin 13.6 cm under the eyes against 11.05 (mouth to
+   chin 45% longer), crown 11.2 against 9.6, mouth 4.4 wide against 3.76. The head the pictures show was never Karma's.
+9. **[content] The neck is 4.5 to 5.6 cm in radius and its round end stands inside the head, wider than the jaw**
+   (`neck.json`): a ring under the chin. Karma's neck is 2.65 to 3.1 cm.
+
+The sculpt's kernel (`src/world/props.gd`; every sculpted prop has these too):
+
+10. **[code] A block is meshed from a field that is not the strokes' field.** `Props._near` keeps a stroke for a block by the
+    stroke's own blend, yet a stroke is read inside the blend of every stroke after it. The cranium, first and so with no
+    blend of its own, is left out of every block its box does not reach: 9% of the head's points lie on a field up to 5.4 mm
+    off the true one (row 5, red). It shows as dashed seams round the nose and brow and scars down the cheek. A thin skin torn
+    at a block's border is the same fault (expected of shells, not measured on one).
+11. **[code] An oval's field is not a distance** (`Props._ell` scales by its shortest radius; its slope on the surface falls to
+    0.2). With Karma's strokes in Karma's order the surface stands 0.8 mm proud on average and 2.4 mm at the cheekbones and
+    the mouth's corners: relief flattens and blends swell. A shell's `ease` and `thickness` are counted in this field, so both
+    vary with it.
+12. **[medium] One even grid for every part.** At 2 mm cells a head is 82,534 triangles spent evenly; Karma's is 52,082 with
+    1 mm edges at the mouth and 4 mm at the back. At 1 mm cells the build is 33 s and 330,728 triangles; finer meets the cap
+    (400,000) and nothing is made.
+13. **[code] Normals come from the net's faces and a point is slid one capped step** (`Props._carved`, `_slid`): against the
+    field's own slope they are off by a median 6.8 degrees on the nose (a tenth of them by over 26) and 2.0 on the lips (a
+    tenth by over 15). Karma's mesh is within 0.4 of its field on the lips. A cel look's one hard shade edge draws that noise.
+
+The body:
+
+14. **[content] The torso is seven balls and a shoulder rod joined by blends 3 to 5 cm wide; each arm and each leg is one rod
+    of six radii** (`data/figures/forms/`): no collarbone, pelvis or knee, round sections everywhere. Karma's body is the same
+    grade (tubes by station radii, `build_body`) and is never seen: a robe covers it. Juno's sheets show a face, hands and
+    costume. The bare body is not where the bar is.
+
+Costume and hair:
+
+15. **[medium] A shell is the body's surface pushed out** (`_sample`: `absf(d - e - half) - half`): it has the body's shape and
+    no cut of its own - no panel, seam, hem or opening - so a surcoat reads as a leotard; it carries no UVs for a weave or
+    mail; and a skin must be 2.5 cells thick (`SHELL_CELLS`), so it is thickened or slow (20 to 40 s).
+16. **[medium] A hung shell is a cone under its top, and its folds are one cosine round its upright middle** (`_sample`,
+    `folds`): the same ripple at every height. As a skirt it is a cone; as hair it is fluted columns.
+17. **[medium] Hair is one skin.** Nothing lays tufts or locks on a figure; `FurStrands` lays fur on props only.
+18. **[content] What Juno wears is free geometry written round the plain body**: slabs and tubes placed by coordinates.
+
+The designer:
+
+19. **[agent] Juno was made by typing coordinates**: 251 of 381 tool calls are edits of numbers, under a 52,000-character
+    prompt, with no number read back from the sheet. The pictures of forms, shells and hair are of specs written by hand and
+    of form defaults and seeds, not of a designer's turn.
+20. **[agent] `compare` scores silhouettes and region colors.** Nothing gives a number for a face; a face is judged by eye
+    alone.
+
+**Which it is.** Mostly the implementation, and inside it one choice of medium: every part made from one field by one mesher.
+Then the starting content. The engine, the shaders and the look are not at fault: row 2 is drawn by them. The agent's working
+conditions are untested rather than failed.
+
+**The two views.** That a pipeline taking inputs can produce the humanoid a script produces holds: row 2 is such a pipeline's
+output, and its inputs are numbers. That forms made old shapes measurable without making them better is right. That base
+anatomy is the ceiling is wrong for these characters: Karma's body is tubes, and what is missing is the face's parts, hair and
+costume, none of which has a maker. That bounded knobs cannot pass the base is true only while every knob scales the strokes
+of one sculpt; knobs over part makers reach Karma, because that is what Karma's script is.
+
+## The test: Karma's head in the app
+
+`dist/fable/20_head_test.png`: (1) Karma in Blender; (2) Karma's head made by numpy alone and drawn in Godot by
+`figure_cel.gdshader` and `figure_ink.gdshader` - 25 parts, 115,892 points, built in 5.9 s; (3) the head form at Karma's
+measures, built by `FigureBuild`; (4) the form as shipped; (5) cause 10 in red. Scratch: `dist/fable/test2/` (`karma_np.py` the
+field and the wrap, `karma_parts.py` every part, `render.gd` the camera and light of Karma's own face views, `probe.gd` and
+`seam.gd` the kernel's measures).
+
+- **Can the pipeline as built reproduce the head at the bar? No.** It reproduces the skull: the form's skin lies 0.86 mm from
+  Karma's on average over the face (1.7 mm at the 95th point in a hundred). Rows 3 and 4 are what the rest comes to.
+- **What the port lost** is causes 2 to 9: the opening, the lids and lashes, the brows, the hair, the ears, the mouth, the
+  paint, and Karma's own measures and neck.
+- **What the kernel lacks, exactly**: a mesher that puts points where a form asks and takes its normals from the field (12,
+  13); a true distance for an oval (11); a cull that keeps the field whole (10); an opening cut by direction, not by a stroke
+  (2); and everything that is not a skin - shells that follow a curve, tufts rooted on a surface, a tube along a line, paint as
+  a function of place (1, 3 to 7).
+- **Nothing it lacks needs Blender or a program written for one character.** Each part in row 2 is a function of a few dozen
+  numbers: the skin is a ball of directions, dense toward the face, drawn in onto the field along rays; a lid is a strip of a
+  sphere between the opening's curve and a height; a tuft is a ribbon from a root on the skin, combed along a direction.
+
+## The direction: named makers, driven by data
+
+**A figure's piece is a list of parts, each made by a named maker from a typed row of numbers; a form writes those numbers as
+formulas over its measures. The sculpt is one maker among them, the one for what is new and free.**
+
+- **Against the bar.** Karma is this already: a dozen makers (`shrink`, `tube`, `loft`, `tufts`, `ellipsoid`, `torus`) called
+  with numbers. A port that keeps the makers and moves the numbers to data loses nothing; the port that was made kept the
+  numbers of one maker and lost the others.
+- **Thousands of characters.** A maker improved once lifts every figure that uses it, and a figure is a few hundred numbers
+  that a seed can draw and a fit can scale. A program kept with each figure is a thousand private kernels: none improves
+  another, each breaks alone when the engine or the kernel moves, and nobody reads them.
+- **Agents as authors.** An agent chooses well among numbers that mean something (an eye's width and tilt, a hairline's
+  height, a hem's length) and badly among coordinates; a program is coordinates with more ways to be wrong. Writing a maker is
+  hours of writing, rendering and looking, as Karma's session spent them. That work belongs to development, once for a kind
+  of part, under a test - not to each character's turn.
+- **No dependencies.** Every maker is arithmetic on packed arrays in GDScript, on a worker, kept by `Props.held`. Programs as
+  data need a whitelist, a child process and a way to stop one: new machinery with nothing in the look to show for it.
+- **What an agent can see and judge.** A knob that moves one named thing is judged in one render and, where it has one, one
+  number from `compare`. A program's effect is whatever it does.
+- **Where freedom is wanted, it is a formula.** A number that changes along a part (a gown's radius by height, its folds round
+  it, a lid's edge by angle) is written in the one value notation, compiled by `Formula`, over the names its row lists.
+  Karma's `robe_r`, `fold` and `margin` are such formulas.
+- **What this costs, plainly.** A kind of part with no maker (a wing, a mane of tentacles) waits for one, written in the repo
+  with its test; until then it is a sculpt. The catalog grows by code, a part at a time.
+
+| Maker | Makes | Karma's | In the app | An agent sets |
+|---|---|---|---|---|
+| wrap | A skin over a form's field: points where the form asks, normals from the field | `shrink`, `sphere_dirs` | none (the sculpt's grid) | measures; where it is dense |
+| opening | A hole in a wrap by direction from a middle | `eye_open`, `margin` | none (a carved ball) | width, height above and below, tilt |
+| lids | Shells between an opening's curve and a height, a lash along each | `build_eyes` | one level cap | how open, lash weight |
+| ball | An eye with its iris | `build_eyes` | `FigureFace.ball` | iris, pupil, colors |
+| tufts | Ribbons rooted on a surface, combed and clumped | `tufts` | `FurStrands` for props | a line or region of roots, length, comb, count |
+| tube, loft | A rod by station radii; a form through sections | `tube`, `loft` | Props' `tube`, `loft` | stations, sections |
+| garment | A surface round the body by height and angle, with a neckline, a hem, folds and thickness | `surface`, `robe_r`, `fold` | none (a shell) | lengths, ease, fullness, folds |
+| plate | A patch of the surface under it, pushed out, thick, with a rim | none | none (a shell) | the region, ease, thickness, rim |
+| paint | A color at each point from its place | `skin_colors` | tints by oval | regions and colors |
+| sculpt | Anything new and free | `head_sdf`'s strokes | Props' sculpt | strokes |
 
 ## What a figure needs, stage by stage
 
-| Stage | What quality needs | Agents do well | Agents do badly | So the tool is |
+| Stage | What quality needs | Agents do well | Agents do badly | So the maker is |
 |---|---|---|---|---|
-| Base body | Proportions, the masses under the skin (ribcage, pelvis, shoulder girdle, calves), hands, feet | Choosing numbers that mean something: shoulder breadth, waist, bust, muscle, softness | Inventing anatomy as points | A body made from measures, in code |
-| Head | The skull's planes, lids that close on a ball, lips with an edge, ears | The same: jaw, cheekbone, nose bridge and tip, eye size, spacing and tilt, lip fullness | Features by blind strokes | A head from measures; `moves` for the character |
-| Hair | A mass with a hairline, locks that part and wave | A dozen guide curves, a count, a wave | Hundreds of strands | Guides filled into locks |
-| Costume, soft | Layers that fit with ease, hems, openings, folds, a hang | Naming a region, an ease, a length, a cut | Fitting by coordinates | A shell grown from the body's surface, then settled as cloth |
-| Costume, hard | Plates shaped to the body, thickness, rims, rivets, straps | The same, with a count along an edge | Free plates set by guess | The shell with thickness and a rim; copies along its edge |
-| Props | A weapon, a buckle, a pouch | Props' language as it is | - | As now, with the kernel's lifts |
-| Look | Color by region, painted detail, material response, line | Naming regions and colors read off the sheet | Painting by coordinates | Paint by landmark; materials for mail, weave, stitching; inner lines |
-| Rig | Clean bends at shoulder and hip | Nothing to do | Weights | Automatic, from what made each surface |
+| Base body | Proportions and a silhouette under the costume; hands; feet | Choosing numbers that mean something: shoulder breadth, waist, bust | Inventing anatomy as points | Forms over measures: tubes and lofts by station, judged by `compare` |
+| Head | The skull's planes, lids that close on a ball, lips with an edge, ears | The same: jaw, cheekbone, nose, eye size, spacing and tilt, lip fullness | Features by blind strokes | wrap, opening, lids, ball, paint; `moves` for the character |
+| Hair | A mass with a hairline, locks that part and wave | A hairline, a dozen guides, a count, a wave | Hundreds of strands | A cap and tufts or locks on guides |
+| Costume, soft | Layers that fit with ease, hems, openings, folds, a hang | Naming a region, an ease, a length, a cut | Fitting by coordinates | garment, settled as cloth |
+| Costume, hard | Plates shaped to the body, thickness, rims, rivets, straps | The same, with a count along an edge | Free plates set by guess | plate; copies along its edge |
+| Props | A weapon, a buckle, a pouch | Props' language as it is | - | As now |
+| Look | Color by region, painted detail, material response, line | Naming regions and colors read off the sheet | Painting by coordinates | paint; materials on a made part's own UVs; inner lines |
+| Rig | Clean bends at shoulder and hip | Nothing to do | Weights | Automatic: a made part names its bone |
 
 ## Which tools agents need
 
@@ -68,43 +200,24 @@ drag a brush or judge a centimeter in a render.
   of free coordinates; copies along a path or an edge; thickness, rim and bevel as a part's own fields; cloth that settles
   without being asked.
 - **Not needed:** brushes on a dense mesh (a `move` is already a grab by numbers, and no agent aims one well), vertex and
-  edge editing, loop cuts, a lattice (measures do it), hand unwrapping, weight painting, retopology, a modifier stack.
+  edge editing, loop cuts, a lattice (measures do it), hand unwrapping, weight painting, retopology, a modifier stack, a
+  language to write programs in.
 - **Automatic, never a tool:** smoothing, the density of a mesh, weights, UVs.
-
-## The kernel
-
-**Keep the field and the shapes; add generators that know the body. No mesh editor, no modeling language.**
-
-- **Not A (a half-edge mesh with operations and a stack).** It is the largest build and rebuilds the tools a person uses. An
-  agent driving it still types coordinates. An offset, a boolean and a bevel are hard on a mesh and nearly free on a field:
-  a shell is the body's field at a distance, a carve is a carve, an edge rounds by the blend it is clipped with.
-- **B, on the field.** A base body and head are fields made from measures (`FigureBase`: strokes written by code that knows
-  where a ribcage goes, as `head_sdf` knows a cheekbone). Costume is shells of that field. Everything stays one kernel, in
-  one unit, built on a worker and kept by `Props.held`. A base mesh taken from outside would need its license, its topology
-  and a mesh offset; the field base needs none.
-- **C only as far as the data rules already go.** A designer never writes a program. Where a form's number changes along it
-  (a gown's radius by height, its folds round it), the field takes the one value notation, `{"formula": ...}` over the names
-  its row lists (`t` along, `a` around), compiled by `Formula`. Karma's `fold` is such a formula. Loops and repeats are
-  `copies`; anything richer is a new shape in code.
-- **What is new and free** stays the sculpt, with its lifts, and every Props shape. A new class of body (a dragon) is a new
-  base in code beside its joints; until it has one it is sculpted as now.
 
 ## Measuring against the sheets
 
 `compare`, a designer's tool and a function a test can call (`FigureCompare`, pure, on a worker):
 
 1. **The sheet is cut once into its views**: figures on white are columns of ink with gaps between them; each view's mask is
-   what is not paper. Which way each faces is the turnaround's order (front, three-quarter, side, three-quarter back, back),
-   kept with the sheet so the author can correct it.
+   what is not paper. Which way each faces is the turnaround's order (front, three-quarter, side, three-quarter back, back).
 2. **The figure is drawn as a mask** square-on from the same side, dressed as the sheet is, scaled so crown and soles meet.
 3. **Numbers by height.** In bands from the soles up, each view's left and right edge against the sheet's, in centimeters of
    this figure: "front, 138 to 146 cm: 4 cm narrower on its left, 5 on its right" reads as a pauldron too small. Bands are
    named by the joint beside them. The five worst are said; the rest on request.
 4. **One score a view** (the masks' overlap), and the last score, so a turn sees whether a change helped.
-5. **Color by region.** The sheet's middle color in each band against the render's, as hex: a skirt drawn white is said in
-   one call.
-6. **A picture**: the sheet's outline laid over the render, and beside it the sheet's own crop at the render's framing.
-   `reference` takes a view and a joint the same way, so a face is seen at the sheet's own pixels beside the figure's.
+5. **Color by region.** The sheet's middle color in each band against the render's, as hex.
+6. **A picture**: the sheet's outline laid over the render. `reference` takes a view and a joint the same way, so a face is
+   seen at the sheet's own pixels beside the figure's.
 
 Limits it states itself: a painted sheet is not a true projection and its views disagree by a little, so front and side lead
 and a band within a tolerance is right; a pose differs (arms out); a bare body is judged by proportion (heads tall, shoulder
@@ -113,123 +226,134 @@ to head, leg share, read off the front mask as `FigureFit.measured` reads them),
 **Churn stops by rule in the tool's words:** a render says the score and the last one; three in a row that move nothing end the
 stage with a `report` of what could not be reached, which is the author's and the next session's evidence.
 
-## The 80/20 bet, sized
+## Built, and what holds
 
-Lines are estimates of typed GDScript, unverified until built.
-
-| What Blender gives | Here | Lines | Risk |
-|---|---|---|---|
-| Subdivision surfaces | Not built: a field is cut as fine as a piece asks (`fine`), its points slid onto the field | 100 | Low |
-| Solidify, shrinkwrap | `shell`: the body's field at a distance, clipped to a region, with thickness | 350 | Middling: a smooth union bends distance, so it steps along the gradient |
-| Bevel | A clip's blend; a rim as a tube along a shell's edge | 100 | Low |
-| Booleans | The sculpt's carve; a shell's clips | 50 | Low |
-| Array on a curve | `copies` `along` a path or a shell's edge | 150 | Low |
-| Cloth | Sheets by links as `Particles` holds them: pinned to the skinned shape, kept out of the body's field, settled at build and baked with a take on a worker | 700 | The most: speed (about 10 to 30 s a take at 1,500 points, estimated), layers |
-| Hair | Guides filled into locks of ribbons, as `FurStrands` lays fur | 300 | Middling: the look |
-| Automatic weights | Each generated stroke names its bone; nearness smoothed over the surface | 150 | Low |
-| UV unwrap | None: a generated part carries its own (around, along); materials read rest space | 50 | Low |
-| Vertex and texture paint | Paint by landmark, per vertex; later a sheet's view laid on from its side once `compare` has registered it | 200, 300 | Middling |
-| Freestyle lines | Crease and edge ink in the figure's shader | 150 | Middling |
-| (none: MakeHuman is an add-on) | `FigureBase`: body and head from measures | 900 | The most work; judged by eye |
-| (none) | `FigureCompare` | 400 | Low |
-
-About 4,000 lines against a program of millions: the bet holds, because the work wants a narrow slice and the field makes
-the hard parts of that slice easy.
-
-**Where Blender's maturity is not matched, plainly:** cloth on cloth and cloth on itself (layers here keep out of the layer
-beneath by its field and their order, which may show in an extreme pose); free editing of any mesh; sculpting by hand;
-unwrap and bake. None is on the path above. **No piece is better done by a headless Blender**: every one Karma used is in
-the table at a few hundred lines, and a second kernel in another process would put shells, weights and the look in two
-places.
+- **`compare`, `Turnaround`, `reference`** - hold. Left: the view order kept with the sheet for the author to correct (the
+  designer passes `views`). Units: `turnaround_unit`, `figure_compare_unit`; looking: `tests/world/figure_compare_probe.gd`.
+- **Stages** (`data/figures/stages.json`, the `stage` tool, rules/figures/designer.yaml `stages`) - hold: a fixed prompt of 8,000
+  characters, each stage's words read on entering it. Unit: `figure_stages_unit`.
+- **Forms** (`FigureForm`, `data/figures/forms/`) - the shape holds: typed measures with a range, a default and a `roll`,
+  formulas over measures and joints, a `seed`, paint and binds laid on landmarks (`{"joint", "off"}`). What a form writes
+  widens from strokes to parts. Unit: `figure_form_unit`.
+- **The body forms** (`torso`, `neck`, `arms`, `hand`, `legs`, `feet`) - hold as the body under a costume: the trunk, arms
+  and legs are lofts, the hand a palm and finger rods (step 8). `plain.json`'s head is the form head (step 2).
+- **The makers** (`FigureParts`: `wrap`, `opening`, `lids`, `tufts`, `cap`, `loft`, `garment`, `plate`) - hold, each a row of
+  numbers in data (forms, data/figures/hair.json, data/figures/garments.json) and a unit (steps 1 to 8). Worn things are made
+  in `layer` order, each kept off those below (`worn_layer`).
+- **`face`** (`FigureCompare.face_numbers`) - holds for marks the designer reads; nothing reads them off a sheet by itself.
+  Unit: `face_numbers_unit`.
+- **The sculpt's lifts** (a ball's `turn`, `fine`, the slide) - hold for props. Unit: `sculpt_lifts_unit`.
+- **Shells, the hang, `folds`, `copies` `along`, `Props.kept_out`** (`FigureWear.shelled`) - hold for a thick wall (a vase, a
+  bowl, a cloth over a table) and for keeping a worn thing off a body; a garment, a plate and hair have makers of their own.
+  Unit: `sculpt_shell_unit`.
+- **Crease ink** (`FigureBuild.creases`, the cel shader's `crease`) and **weights by stroke** (`FigureBuild.stroke_bones`) -
+  hold. Left: creases on worn things. Unit: `stroke_bones_unit`.
 
 ## Next
 
-Each step ends with the app working and the designer able to use what it added in its next turn.
+Each step ends with the app working, a unit with a control that fails, and one picture under `dist/fable/` for the author. A
+step's picture uses the camera and light of `dist/fable/test2/render.gd`, so each sets beside row 1 and row 2.
 
-- [x] **1. Compare.** `Turnaround` (`src/render/`, `data/turnaround.json`) reads any sheet and measures any render against it;
-  `FigureCompare` renders a figure from each view's side and names bands by joint and side; the `compare` tool, `reference` by
-  view and joint, and the designer's words to "read the numbers, then look". A side view's side is the one its feet point, one
-  side for the whole sheet. Units: `turnaround_unit`, `figure_compare_unit`; looking: `tests/world/figure_compare_probe.gd`.
-  Left: the view order kept with the sheet for the author to correct (the designer passes `views` today), and the sheet's crop
-  beside the overlay (`reference` gives it).
-- [x] **2. A turn is one stage.** The stages are data (`data/figures/stages.json`: body, head, hair, costume, look, a `gate`
-  where `compare` judges one); the designer enters each with the `stage` tool, which says that stage's words (designer.yaml
-  `stages`), so the system prompt stays fixed and the session resumes (8 k characters with tools, 52 k before: the props'
-  language is the costume stage's alone). An ask with several parts, and Generate, go through the stages in order; a stage's
-  compares count apart for the churn rule. Unit: `figure_stages_unit`.
-- [x] **3. The sculpt's lifts.** A ball's `turn` (degrees, mirrored with it); a part's or a piece's `fine` (the cell asked, to
-  `Props.SCULPT_FINE_MOST` 320 across); every meshed point slid onto the field (one step along the grid's slope by one sample
-  of the field: a build 8% longer). Props' own, so a prop's sculpt has them too. Unit: `sculpt_lifts_unit`.
-- [x] **4. The head from measures.** A form (`FigureForm`, `src/stage/`, `data/figures/forms/`) is a piece's strokes, binds,
-  tints, marks and face shapes written in formulas over its typed measures (each a range, a default and a `roll`), the joints
-  and what it derives. `head.json` is Karma's head on the eye joint with the plain head's face laid on its landmarks, 16
-  measures. A piece says `"form": "head"` with `measures` and a `seed` (an unset measure drawn inside its roll) and no
-  strokes until the designer takes it over; the build, `FigureFit` (a fitted head's lengths scale) and the wear's girths read it
-  expanded. The head stage lists the measures (`stages.json`'s `form`); `measure` says what each piece drew. The sculpt's band
-  now widens by the blends near a block and reckons a stroke's reach at twice its blend, or a blended surface came out with
-  holes. Unit: `figure_form_unit`. Left: `measure` against the sheet's own face (a face is 40 px on a sheet; `reference`
-  with `joint` "head" is how it is judged today).
-- [x] **5. The body from measures.** The plain body's pieces are forms (`torso`, `neck`, `arms`, `hand`, `legs`, `feet`): each
-  point anchored on a chain of joints (where along it, and its offset off it), its widths, depths and thicknesses named
-  measures - so the strokes follow the joints wherever a build sets them, and at their defaults give back the old strokes
-  (within 0.002 cm). A build sets a form piece's first measures (`FigureFit`, by how the piece fits); a piece's `fit`,
-  `bones`, `mirror` and `side` come from its form (`FigureForm.field`). The body stage lists every body form's measures; a
-  name of a form's own hiding a joint's is a fault. Unit: `figure_form_unit`. Left: the plain head stays its own strokes
-  until the author has judged the form head (then `plain.json`'s head says `"form": "head"`); the body forms are the plain
-  body's few masses, and finer anatomy (the collarbones, the knee's cap) is more strokes in the same forms.
-- [x] **6. Shells and copies along.** A sculpt's `shell` (Props): its strokes' surface pushed out by `ease` and made a skin
-  `thickness` thick, cut by planes, its cut edges rounded by `rim` - a vase's wall as well as a coat. A worn thing's `shell`
-  part (`FigureWear.shelled`) is that sculpt over the plain body's pieces it names (`over`), cut at joints along their bones
-  (`at`, `past`, `keep`, `tilt`; a cut on one side made on both), fitted to each body with the rest of the thing. Every
-  skinned wear, fitted, is then kept off the body's own field (`Props.kept_out`, `FigureWear.KEPT_OFF`): where a body is
-  fuller than its girths say, the thing is pushed out over it, not sunk. `copies` `along` a path of points, each turned to
-  look along it. Juno's surcoat, pauldrons and cuisses as shells: `dist/scratch/compare/juno_both.png`. Unit:
-  `sculpt_shell_unit`. Left: a skirt is the hang's (step 7) - a shell over both legs is two tubes; worn things are kept off
-  the body, not off each other (an outer layer is kept off by its own ease).
-- [x] **7. Cloth that hangs.** A shell with a `top` hangs below it (Props; a worn shell's `hang` joint and `hang_past`): a
-  point below is as far from the cloth as the nearest of its strokes straight above, looked at on fixed heights
-  (`HANG_STEP`, `HANG_LOOKS`) met softly (`HANG_SOFT`), widening by `flare` - one cloth over both legs, a cloth over a
-  table. A skin is never under `SHELL_CELLS` cells thick (the cell made fine enough for it within the sculpt's cap, the skin
-  thickened past it), or surface nets tear its faces through each other. Worn in the skirt slot it moves by the drape
-  shader's push over the legs. Juno's hung skirt: `dist/scratch/compare/juno_plainmat.png`. Unit: `sculpt_shell_unit`.
-  Left: cloth baked with each take (spring chains under the hem, settled per take on a worker) - the shader's push is all
-  the motion today; a hung skirt builds in about 20 s, once per body.
-- [x] **8. Hair from guides.** Hair is a shell in the `hair` slot (skinned to the head, neck and chest): over "head", hung
-  from the crown down to a cut at its length, the face left open by a cut `facing` "front", its locks a shell's `folds`
-  (Props: its ease rippled round its upright middle, `count`, `depth`, `sharp` - a skirt's pleats as well). Juno's hair so:
-  `dist/scratch/compare/juno_hair.png`. Unit: `sculpt_shell_unit`. Left: locks that part and fall apart (strands on guide
-  curves, as `FurStrands` lays fur); worn things kept off each other (her hair passes through her pauldrons); a hung shell
-  over the head builds in about 40 s, once per body.
-- [x] **9. The look.** Paint by landmark: a tint's, a mark's or a bind's `at` may be `{"joint", "off"}`, laid on that
-  joint's place on each figure (`FigureForm`, `LAID`), so paint follows the body through builds and measures (unit:
-  `figure_form_unit`). Ink at creases: each point's concavity (`FigureBuild.creases`, UV2.y) inks the cel shader's
-  `crease` inside the outline in the piece's own dark - a look's setting (`looks.json`: clean 0.8, woodcut 0.9, soft 0.5;
-  `dist/scratch/compare/crease_both.png`; unit: `stroke_bones_unit`). Left: materials for mail, weave and stitching on a
-  shell's own UVs (a shell has none: its textures are the props' triplanar ones); creases on worn things (their surfaces
-  take the cel shader without the concavity).
-- [x] **10. Weights from what made each surface.** A stroke may name its `bone` (`FigureBuild.stroke_bones`): a point made
-  mostly by it follows that bone (its mirror on a mirrored piece's right), its share falling away where another stroke is
-  as near, over the piece's `blend`; other points keep their weights by distance. The body forms name the deltoid's
-  (`upper_arm_l`), the heel's and arch's (`foot_l`) and the toes' (`toes_l`). Unit: `stroke_bones_unit`. Left: the head
-  form's strokes name none (the jaw's binds already move the mouth and chin).
+- [x] **1. Karma's face on the form head.** A day. `wrap` as a maker: a ball of directions, cut finer inside the cones a form
+  names (the face, each eye, the mouth, the nose's tip), each point drawn in along its ray onto the form's field read from
+  every stroke, its normal the field's slope. `opening`: the eye's hole cut by direction from the eye joint, its curve four
+  numbers and a tilt. `lids`: an upper and a lower shell from that curve, a lash along each, built open and shut and blended
+  between by `FigureFace` as a blink. The mouth's inside and line; lips painted by their distance to the lip strokes. The
+  form's defaults become Karma's measures; `neck.json` ends under the jaw at Karma's radius. Reference to port:
+  `dist/fable/test2/karma_np.py`, `karma_parts.py`.
+  **Test** (`head_wrap_unit`): every point within 0.05 mm of the field and its normal within a degree of the field's slope;
+  edges under 1.2 mm at the mouth and over 3 mm at the back; the opening as wide and high as its measures. Control: the
+  sculpt's own mesh of the same strokes fails the normals.
+  **Picture**: the form head, bald, in Karma's three views beside row 2: same eyes, lids, lips and shade.
+  **Built** (`FigureParts.wrap`, `opening`, `lids`; `head_wrap_unit`; `21_wrap_head.png`): edges are measured across the
+  rays, since where the skin turns along a ray (under a lip) a triangle stands as a wall as deep as the turn. The lids blink
+  by their joint's turn (`FigureFace.lid_turn`).
+- [x] **2. The head whole.** `tufts` on a figure (ribbons rooted on a wrap along a line or inside a region, combed, clumped,
+  kept off the skin), a hair cap under them, the ear as its own parts on the skin, paint as Karma's `skin_colors` has it. The
+  face's `moves` carry every part by its root. `plain.json`'s head says `"form": "head"`.
+  **Test**: every tuft's root on the skin and no ribbon inside it; a blink and a jaw open leave no gap between lid and ball;
+  the 14 face shapes still move the measures they name. Control: tufts laid without the skin pass through it.
+  **Picture**: row 2 made by `FigureBuild`, and its faces sheet (`FigureStudio.faces`).
+  **Built** (`head_whole_unit`; `22_head_whole.png`, `23_head_faces.png`): hair styles are rows of data/figures/hair.json
+  over the head form's names; the face's moves grow with the head's roundness (`round_k`).
+- [x] **3. The sculpt's field made whole.** `Props._near` keeps a stroke wherever any later stroke's blend can read it;
+  `Props._ell` a true distance; a sculpt's normals from its field. Every sculpted prop changes a little.
+  **Test**: on the head's strokes, the field a block is meshed from equals the field of all strokes at every point (`probe.gd`
+  as a unit; control: today's cull). **Picture**: row 5 with no red, and three library props before and after.
+  **Built** (`sculpt_field_unit`; `24_sculpt_field.png`): a stroke is kept for a block as far as any later stroke's blend
+  reads it, and a sculpt's normals are its field's slope (`Props.field_normals`). **Left:** `Props._ell` stays Quilez's
+  bound. A true distance to an oval is an iterative solve in the sculpt's hottest line, a few times its cost for blends that
+  swell a little less (judged below).
+- [ ] **4. Juno's head, by the designer.** The first turn an agent makes with these tools: the head and hair stages on the
+  form head, against the faces sheet, with `reference` at the head and a `report` of what it could not reach. This is the
+  test of agents as authors; what it cannot reach names the next knob or maker.
+  **Test**: a number for a face in `compare` - the eye line, mouth and chin by height and the face's width at each, read off
+  the sheet's front bust. **Picture**: Juno's head in three views beside `dist/fable/02_juno_sheet_faces.jpg`'s crop.
+  **Built: the number** (`face`, `FigureCompare.face_numbers`; `face_numbers_unit`; `29_face_numbers.png`, the form head
+  above and refit below by the measures `face` gives for marks read off the front bust). The designer marks the bust with
+  its eyes: reading landmarks off a painted face would take a face model. **Left: the turn.** It is a conversation in the
+  app that keeps a new version of Juno in the author's library, so the author starts it (Juno's Refine); probes are
+  read-only.
+- [x] **5. Long hair.** Locks on guides: a hairline and a few guide curves a form writes from measures (length, part, wave),
+  filled into ribbons that clump, fall under their weight and stay off the head and shoulders.
+  **Test**: no lock inside the head, the body or a worn plate, in rest and in a turned head. **Picture**: Juno's hair, front
+  and back, beside the sheet.
+  **Built** (`tufts`' `hang`, the `long` style; `hair_unit`; `28_hair.png`): each clump's guide follows the skin the way it
+  was combed for its `hold`, then falls, leaning out by `spread`, kept off the skin, the body and the worn layers, and waved.
+  Each tuft rides its guide, widened by `fan`, and lies flat to what is nearest under it. Hung hair rides what it lies on
+  (`FigureBuild.resting_weights`): a lock on a shoulder goes as the shoulder does, one by the face as the head.
+- [x] **6. A garment.** A surface of its own round the body: rings by height, each point as far out as the body there plus an
+  ease, a fullness and folds written as formulas of height and angle; a neckline, openings and a hem with thickness; UVs
+  round and along. Pinned softly to its skinned shape and settled as `Particles` holds a sheet (`make_soft`), kept out of the
+  body's field. Karma's robe first, then Juno's surcoat and skirt.
+  **Test**: nowhere inside the body in rest, a stride and a raised arm; its hem at the height asked; the same garment on
+  three seeded bodies. Control: the garment unfitted sinks into a fuller body. **Picture**: both garments in a stride.
+  **Built** (`FigureParts.garment`; `garment_unit`; `26_garments.png`): a garment rides its bones (`FigureBuild.garment_weights`:
+  leg bones act only below its `hang`) and is pushed over the limbs it drapes by the drape shader, its inside to the limb's
+  round less its thickness. **Left:** settling as `Particles` holds a sheet (`make_soft`); the shader's drape and its CPU twin
+  stand in, and nothing yet swings.
+- [x] **7. Plates.** A patch of the surface under it (the body's, or a garment's) between cuts, pushed out by an ease, made
+  thick with a rim, as a mesh with UVs; rivets and straps as `copies` `along` its edge; layers kept off each other in order.
+  **Test**: thickness and ease as asked within a tenth at every point; no plate through the layer under it. **Picture**:
+  Juno's pauldron and cuisse in a close, beside the sheet.
+  **Built** (`FigureParts.plate`, `worn_layer`; `plate_unit`; `27_plates.png`): a plate is lames, each laid over the last,
+  charted round a bone or as a ball round a joint. Worn things are made in their `layer` order, each kept off the outsides
+  of those below. A lame rides up over an edge under it (`ride`) and bridges a hollow (`bridge`), and its rivets are `copies`
+  along its edges. Straps can be `copies` of shape `slab`; none is written yet.
+- [x] **8. Hands and the body's stations.** Limbs and torso as lofts through sections that are not round (a forearm, a calf, a
+  ribcage), hands as Karma's are (a palm and finger tubes on their joints), each at its form's measures.
+  **Test**: `FigureFit.measured` on three seeded bodies inside a person's ranges; fingers curl without passing through the
+  palm. **Picture**: three bodies and a hand in two poses.
+  **Built** (`FigureParts.loft`; `body_lofts_unit`; `25_body_stations.png`): each loft's field, which a worn thing is kept
+  off, is ovals overlapping two to a station, each sized by its neighbors so it neither thins between them nor overshoots a
+  taper.
+- [ ] **9. Juno whole, by the designer**, stage by stage, with `compare` and its churn rule.
+  **Picture**: her turnaround and a pose beside the sheet, and the designer's `report`.
+  **Left: the turn**, as for step 4: it waits on the author starting it, its tools built.
 
 ## For the author to judge
 
-- **The form head's faces** (`dist/scratch/compare/faces_form.png`, three seeds in `seeds_all.png`): Karma's head with the
-  plain face on it. If it is the head figures start from, `plain.json`'s head says `"form": "head"`. Bodies from three
-  seeds: `dist/scratch/compare/bodies.png`.
+- **Starting the designer's turns** (steps 4 and 9): each keeps a new version of Juno; the one she has stays among her
+  versions.
+- **Juno's long hair** (`28_hair.png`): it falls behind the shoulders, where the sheet lays a few locks over the pauldrons.
+  That is the comb (`part`, `fall`) and the hang's `spread`. Its mass is the next maker: locks with thickness.
+- **The plates' look** (`27_plates.png`): the pauldron's lames as cuffs round the arm and its cap a dome. The sheet's flare
+  more; a lame's `ease` formula of `u` is where a flare is written.
 
-- **The tints and eyes of kept figures are darker now**, as their hexes say: they were tuned by eye under the paler
-  drawing. Juno's and the plain face's want a look; so do a cartoon's places, whose props now take their true colors.
+- **Row 2 as the bar** (`dist/fable/20_head_test.png`): it is Karma's head without Blender's subdivision, its Freestyle line
+  or its light. If that is short of picture 05 in a way that matters, the look is a step before the head.
+- **`Props._ell` as a true distance** (step 3): every sculpted prop's blends swell less and its relief sharpens. Recommended:
+  yes, judged on the three props' before and after.
+- **Formulas in a maker's numbers**: the one value notation reaching into a part's stations, folds and edges. Recommended: yes.
+- **Whether a designer may ask for a maker.** Recommended: its `report` names the part it could not make; a maker is written
+  in the repo, never in a turn.
+- **The tints and eyes of kept figures are as dark as their hexes say**: they were tuned by eye under a paler drawing. Juno's
+  and the plain face's want a look; so do a cartoon's places.
 - **The designer's effort.** A figure stage is a long build. Recommended: a figure job runs at high effort whatever the
   note's Designer is set to for chat. The Agents card is the author's.
-- **The field base or a base mesh.** Recommended: the field, for one kernel. A mesh from outside (MakeHuman's is said to be
-  CC0; not verified) starts nearer a person and costs a mesh offset, its own weights and a dependency of data.
-- **Formulas in a shape's numbers** (the kernel, C): the one value notation reaching into Props. Recommended: yes, for
-  `loft` and `shell` only, once step 6 shows a form that needs it.
 - **Cloth's wait.** A take with cloth bakes for some seconds more on a worker. Play never waits on it: the shader's push
   shows until the bake lands. Whether that swap is acceptable to watch is the author's.
 - **A sheet laid onto the model** (paint, later): it uses the author's sheets as paint. Only with their say.
-- **Sculpt and part caps for figures** (`MAX_STROKES` 48, `MAX_PARTS` 48): a generated base and a shell with rivets are
-  counted as what they cost in triangles. Recommended: yes.
+- **Sculpt and part caps for figures** (`MAX_STROKES` 48, `MAX_PARTS` 48): a made part is counted as what it costs in
+  triangles. Recommended: yes.
 - **Blender.** Not proposed.

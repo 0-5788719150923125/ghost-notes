@@ -31,6 +31,8 @@ const BLEND := 4.0
 const DRAPE_OUT := 1.5
 ## How far off the body's surface a skinned wear is kept at least, centimeters ([method Props.kept_out]).
 const KEPT_OFF := 0.25
+## The fewest ovals a lofted piece under a shell is drawn with when the pieces it covers share a sculpt's strokes.
+const SHELL_LOFT_LEAST := 6
 ## The ways a shell's cut may face in place of its joint's bone: the body's front (+z), back, up, down, and out to its left.
 const FACINGS := {"front": Vector3.BACK, "back": Vector3.FORWARD, "up": Vector3.UP, "down": Vector3.DOWN, "out": Vector3.RIGHT}
 ## The node a wear hangs as under the skeleton: this and its key ([method key_of]).
@@ -212,8 +214,8 @@ static func take_off(fig: Dictionary, key: String) -> void:
 
 
 ## How thick a body built from [param written] is round each of its joints at rest as [param rest] (`{joint: centimeters}`): its
-## sculpt's strokes, each point's radius counted to the bone it lies nearest, averaged. A joint no stroke lies near is its
-## parent's.
+## sculpt's strokes (a loft's ovals, [method FigureParts.strokes_of]), each point's radius counted to the bone it lies nearest,
+## averaged. A joint no stroke lies near is its parent's.
 static func girths(written: Dictionary, rest: Dictionary) -> Dictionary:
 	var spec := FigureForm.expanded(written)
 	var segs := _segments(rest, FigureBody.ORDER)
@@ -223,7 +225,7 @@ static func girths(written: Dictionary, rest: Dictionary) -> Dictionary:
 		if not (p is Dictionary):
 			continue
 		var both := bool((p as Dictionary).get("mirror", false)) or String((p as Dictionary).get("side", "")) == "l"
-		for s: Variant in ((p as Dictionary).get("strokes", []) as Array if (p as Dictionary).get("strokes") is Array else []):
+		for s: Variant in FigureParts.strokes_of(p as Dictionary):
 			if not (s is Dictionary) or bool((s as Dictionary).get("carve", false)):
 				continue
 			for pt: Variant in ((s as Dictionary).get("points", []) as Array if (s as Dictionary).get("points") is Array else []):
@@ -326,26 +328,31 @@ static func _made(w: Dictionary) -> Dictionary:
 
 
 ## The body a figure written as [param spec] wears things over: `{fields, key}` - each of its pieces' sculpt fields (centimeters,
-## at rest; [method Props.field_of]) and what they are made from, for keeping what is fitted over it.
+## at rest; [method Props.field_of]; a loft's from its ovals, [method FigureParts.strokes_of]) and what they are made from, for
+## keeping what is fitted over it.
 static func body_of(spec: Dictionary) -> Dictionary:
 	var fields: Array = []
 	var made: Array = []
 	for p: Variant in (FigureForm.expanded(spec).get("pieces", []) as Array):
-		if not (p is Dictionary) or not ((p as Dictionary).get("strokes") is Array):
+		if not (p is Dictionary):
 			continue
 		var pd: Dictionary = p
+		var strokes := FigureParts.strokes_of(pd)
+		if strokes.is_empty():
+			continue
 		var both := bool(FigureForm.field(pd, "mirror", false)) or String(FigureForm.field(pd, "side", "")) == "l"
-		var f := Props.field_of(pd["strokes"] as Array, both)
+		var f := Props.field_of(strokes, both)
 		if not f.is_empty():
 			fields.append(f)
-			made.append([pd["strokes"], both])
+			made.append([strokes, both])
 	return {"fields": fields, "key": hash(made)}
 
 
 ## Worn thing [param thing] with each of its `shell` parts made a sculpt (Props' `shell`): the plain body's pieces it names
 ## (`over`: torso, neck, arms, legs, feet) held as a skin `ease` centimeters off them and `thickness` thick, cut at the joints
 ## its `cuts` name - each `{at: a joint, past: centimeters along its bone, keep: "before" (toward the body's middle) or "after",
-## tilt: degrees, front up, facing: a way named in [constant FACINGS] in place of the bone's}` - its cut edges rounded by `rim`,
+## tilt: degrees, front up, facing: a way named in [constant FACINGS] in place of the bone's}`, one at a joint of an arm or a
+## leg cutting that whole limb and never the body's middle or another limb - its cut edges rounded by `rim`,
 ## its `folds` (`{count, depth, sharp}`) rippling it round; one that `hang`s from a joint (`hang_past` centimeters above it)
 ## falls straight down from there over what it covers, widening by `flare`. Written round the plain body as every skinned thing
 ## is, it is fitted to each body with the rest of the thing. Its other parts as written.
@@ -368,14 +375,79 @@ static func shelled(thing: Dictionary) -> Dictionary:
 	return out
 
 
-# Shell part [param p] as a sculpt round the plain body [param plain] ([method _plain_body]): {} where it covers no piece.
+# The bones of the limb joint [param j] is on, on a body at rest as [param rest] - every one from where the limb leaves the body's
+# middle to its tips - and those of the body's middle a shell covers (named in [param covered]), each a pair of places in a flat
+# list (its left side and middle, as a mirrored sculpt is drawn): [limb, others]. [] where its cut goes right through: at a joint
+# of the body's middle or the head, or on a shell that covers none of the middle (a boot's).
+static func _limb_bones(j: String, rest: Dictionary, covered: Dictionary) -> Array:
+	if not j.ends_with("_l"):
+		return []
+	var up := FigureBody.parent_in(j, rest)
+	while not up.is_empty():
+		if up == "head":
+			return []
+		up = FigureBody.parent_in(up, rest)
+	# (the limb's root: the last joint up from it that is still on its side)
+	var root := j
+	while FigureBody.parent_in(root, rest).ends_with("_l"):
+		root = FigureBody.parent_in(root, rest)
+	var limb: Array = []
+	var others: Array = []
+	for k: Variant in rest:
+		var n := String(k)
+		if n.ends_with("_tip") or n.ends_with("_r"):
+			continue
+		var nxt := FigureBody.next_in(n, rest)
+		var a: Vector3 = rest[n]
+		var b: Vector3 = rest[nxt] if not nxt.is_empty() else rest.get(n + "_tip", a)
+		var mine := false
+		var at := n
+		while not at.is_empty() and not mine:
+			mine = at == root
+			at = FigureBody.parent_in(at, rest)
+		# (another limb is no part of either: a hand hanging by a thigh keeps nothing of a boot)
+		if mine:
+			limb.append_array([[a.x, a.y, a.z], [b.x, b.y, b.z]])
+		elif not n.ends_with("_l") and covered.has(n):
+			others.append_array([[a.x, a.y, a.z], [b.x, b.y, b.z]])
+	return [limb, others] if not others.is_empty() else []
+
+
+# Whether piece [param p]'s field is its lofts' ovals ([method FigureParts.strokes_of]): it writes no strokes of its own.
+static func _lofted(p: Dictionary) -> bool:
+	var written: Variant = p.get("strokes")
+	var own := written is Array and not (written as Array).is_empty()
+	return not own and (p.get("loft") is Dictionary or p.get("loft") is Array)
+
+
+# Shell part [param p] as a sculpt round the plain body [param plain] ([method _plain_body]): {} where it covers no piece, the
+# lofts' ovals of the pieces it covers shared out so that all of them are in it.
 static func _shell_part(p: Dictionary, plain: Dictionary) -> Dictionary:
 	var over: Array = p.get("over", ["torso"]) if p.get("over") is Array else ["torso"]
 	var strokes: Array = []
+	var covered := {}
+	var mine: Array = []
+	var full: Array = []
+	var lofted := 0
+	var own := 0
 	for piece: Dictionary in (plain["pieces"] as Array):
 		if not over.has(String(piece.get("name", ""))) or String(piece.get("side", "")) != "":
 			continue
-		for st: Variant in (piece.get("strokes", []) as Array):
+		for b: Variant in (FigureForm.field(piece, "bones", []) as Array):
+			covered[String(b)] = true
+		mine.append(piece)
+		full.append(FigureParts.strokes_of(piece).size())
+		if _lofted(piece):
+			lofted += int(full[-1])
+		else:
+			own += int(full[-1])
+	for i in mine.size():
+		var piece: Dictionary = mine[i]
+		# (a sculpt keeps Props.MAX_STROKES strokes: the lofts' ovals shared out among the pieces it covers, so each is whole)
+		var most := FigureParts.LOFT_STROKES
+		if _lofted(piece) and lofted + own > Props.MAX_STROKES:
+			most = maxi(floori(float(full[i]) * float(Props.MAX_STROKES - own) / float(lofted)), SHELL_LOFT_LEAST)
+		for st: Variant in FigureParts.strokes_of(piece, most):
 			if st is Dictionary and not bool((st as Dictionary).get("carve", false)):
 				var one := (st as Dictionary).duplicate()
 				if not one.has("blend"):
@@ -408,7 +480,13 @@ static func _shell_part(p: Dictionary, plain: Dictionary) -> Dictionary:
 		var at: Vector3 = (rest[j] as Vector3) + dir * clampf(float((c as Dictionary).get("past", 0.0)), -60.0, 60.0)
 		var keep_before := String((c as Dictionary).get("keep", "before")) != "after"
 		var toward := dir if keep_before else -dir
-		cuts.append({"at": [at.x, at.y, at.z], "toward": [toward.x, toward.y, toward.z]})
+		var cut := {"at": [at.x, at.y, at.z], "toward": [toward.x, toward.y, toward.z]}
+		# (a cut at a limb's joint cuts that limb alone: the shell nearer its bones than those of the body's middle it covers)
+		var limb := _limb_bones(j, rest, covered)
+		if not limb.is_empty():
+			cut["near"] = limb[0]
+			cut["far"] = limb[1]
+		cuts.append(cut)
 	var out := p.duplicate()
 	for k: String in ["over", "cuts", "ease", "thickness", "rim", "hang", "hang_past", "flare", "folds"]:
 		out.erase(k)
@@ -632,7 +710,7 @@ static func draped(fig: Dictionary, key: String, mats: Array) -> void:
 			var sm := m as ShaderMaterial
 			if sm == null or held.has(sm):
 				continue
-			for u: String in ["drape_n", "drape_a", "drape_b", "drape_r"]:
+			for u: String in ["drape_n", "drape_a", "drape_b", "drape_r", "drape_thick"]:
 				sm.set_shader_parameter(u, cel.get_shader_parameter(u))
 			held.append(sm)
 

@@ -14,6 +14,10 @@ class_name FigureForm
 ## `JOINT_x`, `JOINT_y`, `JOINT_z` (centimeters, its right side mirrored), and `eyeball` (the face's eyeball's radius). A measure
 ## set is held to its row's `min` and `max`.
 ##
+## A piece may also name a STYLE ([constant STYLES]): a garment or a plate (`garment`), or a head's hair (`hair`), each written
+## once in data with its own `measures`, which the piece sets as it sets a form's ([method style_measures]). A head's brows take
+## the face's `brows` color, or its hair's.
+##
 ## Pure, any thread; each form read and compiled once. Test: tests/stage/figure_form_unit.gd.
 
 const DIR := "res://data/figures/forms/"
@@ -74,10 +78,16 @@ static func measures_said(name: String) -> String:
 	var f := form(name)
 	if f.is_empty():
 		return ""
+	return _rows_said(f["measures"], "")
+
+
+# Measure rows [param rows] as a list a writer reads, each line begun with [param indent]: its key, its range and default, and its
+# blurb.
+static func _rows_said(rows: Dictionary, indent: String) -> String:
 	var lines := PackedStringArray()
-	for k: Variant in (f["measures"] as Dictionary):
-		var row: Dictionary = f["measures"][k]
-		lines.append("- `%s` (%s to %s, %s): %s" % [k, str(row.get("min", "")), str(row.get("max", "")),
+	for k: Variant in rows:
+		var row: Dictionary = rows[k]
+		lines.append("%s- `%s` (%s to %s, %s): %s" % [indent, k, str(row.get("min", "")), str(row.get("max", "")),
 			str(row.get("default", "")), String(row.get("blurb", ""))])
 	return "\n".join(lines)
 
@@ -113,7 +123,7 @@ static func expanded(spec: Dictionary) -> Dictionary:
 	var any := false
 	for p: Variant in pieces:
 		any = any or (p is Dictionary and (((p as Dictionary).has("form") and not (p as Dictionary).has("strokes"))
-			or _has_landmarks(p as Dictionary)))
+			or _has_landmarks(p as Dictionary) or (p as Dictionary).get("garment") is String))
 	if not any:
 		return spec
 	var out := spec.duplicate()
@@ -123,12 +133,14 @@ static func expanded(spec: Dictionary) -> Dictionary:
 	var shapes: Dictionary = (face["shapes"] as Dictionary).duplicate() if face.get("shapes") is Dictionary else {}
 	for p: Variant in pieces:
 		if p is Dictionary and (p as Dictionary).has("form") and not (p as Dictionary).has("strokes"):
-			made.append(_landmarked(piece_of(p as Dictionary, names), names))
+			made.append(_browed(_landmarked(piece_of(p as Dictionary, names), names), _brow_color(face, p as Dictionary)))
 			# (the face's shapes the form writes, where the figure's face writes none of that name)
 			var own: Dictionary = face_of(p as Dictionary, names).get("shapes", {})
 			for k: Variant in own:
 				if not shapes.has(k):
 					shapes[k] = own[k]
+		elif p is Dictionary and (p as Dictionary).get("garment") is String:
+			made.append(garment_piece(p as Dictionary, names))
 		elif p is Dictionary and _has_landmarks(p as Dictionary):
 			made.append(_landmarked(p as Dictionary, names))
 		else:
@@ -137,6 +149,34 @@ static func expanded(spec: Dictionary) -> Dictionary:
 	if not shapes.is_empty():
 		face["shapes"] = shapes
 		out["face"] = face
+	return out
+
+
+# The brows' color on head piece [param p] as the face [param face] says it (`brows`: `{color}`), or else its hair's, a little
+# darker: "" for the form's own.
+static func _brow_color(face: Dictionary, p: Dictionary) -> String:
+	if face.get("brows") is Dictionary and (face["brows"] as Dictionary).get("color") is String:
+		return String(face["brows"]["color"])
+	var hair: Variant = p.get("hair")
+	if hair is Dictionary and (hair as Dictionary).get("color") is String:
+		return Color(String(hair["color"])).darkened(0.12).to_html(false)
+	return ""
+
+
+# Piece [param p] with its `brows` part colored [param color] ("" leaves it as it is).
+static func _browed(p: Dictionary, color: String) -> Dictionary:
+	if color.is_empty() or not (p.get("parts") is Array):
+		return p
+	var out := p.duplicate()
+	var parts: Array = []
+	for r: Variant in (p["parts"] as Array):
+		if r is Dictionary and String((r as Dictionary).get("name", "")) == "brows":
+			var row := (r as Dictionary).duplicate()
+			row["color"] = color
+			parts.append(row)
+		else:
+			parts.append(r)
+	out["parts"] = parts
 	return out
 
 
@@ -193,11 +233,160 @@ static func piece_of(p: Dictionary, names: Dictionary) -> Dictionary:
 	for k: Variant in (f["piece"] as Dictionary):
 		if not out.has(k):
 			out[k] = _worked(f["piece"][k], vars)
+	# (a figure's own parts, and its hair's, join its form's, one of the same name in its place; their formulas read the form's
+	# names)
+	var adds: Array = hair_parts(p.get("hair"))
+	if p.get("parts") is Array:
+		adds.append_array(p["parts"] as Array)
+	if not adds.is_empty() and (f["piece"] as Dictionary).get("parts") is Array:
+		var joined: Array = _worked(f["piece"]["parts"], vars)
+		var own: Array = _compile_value(adds, PackedStringArray(vars.keys()), "parts", PackedStringArray())
+		for r: Variant in (_worked(own, vars) as Array):
+			var at := -1
+			for i in joined.size():
+				if r is Dictionary and joined[i] is Dictionary and (joined[i] as Dictionary).get("name") != null \
+						and (joined[i] as Dictionary).get("name") == (r as Dictionary).get("name"):
+					at = i
+			if at >= 0:
+				joined[at] = r
+			else:
+				joined.append(r)
+		out["parts"] = joined
 	var strokes: Array = []
 	for s: Variant in (f["strokes"] as Array):
 		strokes.append(_worked(s, vars))
 	out["strokes"] = strokes
 	return out
+
+
+## The garments a figure may wear (data/figures/garments.json).
+const GARMENTS := "res://data/figures/garments.json"
+## The hair styles a head may name (data/figures/hair.json).
+const HAIR := "res://data/figures/hair.json"
+## The files of styles a piece names one of, by what it names it with: each `{label, blurb, styles}`, a style's rows formulas of
+## the figure's names and of the style's own `measures` (rows as a form's are), which a piece sets as it sets a form's.
+const STYLES := {"garment": GARMENTS, "hair": HAIR}
+## The fields whose words are names, never formulas: a style's measures are not put in for words there.
+const WORDS := ["make", "name", "joint", "side", "color", "tip", "chart", "shape", "material", "edges"]
+static var _styles := {}          # which -> its styles, by key
+
+
+## The styles of [param which] (a key of [constant STYLES]), by key, each as its file writes it.
+static func styles(which: String) -> Dictionary:
+	_lock.lock()
+	if not _styles.has(which):
+		var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(STYLES[which]))) if STYLES.has(which) \
+			else null
+		_styles[which] = (got as Dictionary).get("styles", {}) if got is Dictionary else {}
+	var out: Dictionary = _styles[which]
+	_lock.unlock()
+	return out
+
+
+## The styles of [param which] as a list a writer reads: each its key, its label and blurb, then its measures (each its key, its
+## range and default, and its blurb). "" for none.
+static func styles_said(which: String) -> String:
+	var all := styles(which)
+	var lines := PackedStringArray()
+	for k: Variant in all:
+		var st: Dictionary = all[k]
+		lines.append("- `%s` (%s): %s" % [k, String(st.get("label", k)), String(st.get("blurb", ""))])
+		if st.get("measures") is Dictionary and not (st["measures"] as Dictionary).is_empty():
+			lines.append(_rows_said(st["measures"], "  "))
+	return "\n".join(lines)
+
+
+## Style [param style]'s measures as [param given] (`{key: number}`) sets them: each of its `measures` rows its default where
+## not given, held to its `min` and `max`.
+static func style_measures(style: Dictionary, given: Variant) -> Dictionary:
+	var rows: Dictionary = style.get("measures", {}) if style.get("measures") is Dictionary else {}
+	var set: Dictionary = given if given is Dictionary else {}
+	var out := {}
+	for k: Variant in rows:
+		var row: Dictionary = rows[k]
+		var v: Variant = set.get(k)
+		var x := float(v) if v is float or v is int else float(row.get("default", 0.0))
+		out[k] = clampf(x, float(row.get("min", -INF)), float(row.get("max", INF)))
+	return out
+
+
+# [param v] with each of [param consts]' values put in for its name in every formula of it - a `{"formula"}`'s words or a
+# maker's own - so a style's rows read its measures; the fields [constant WORDS] names are left as they are.
+static func _bound(v: Variant, consts: Dictionary, word: RegEx = null) -> Variant:
+	if consts.is_empty():
+		return v
+	if word == null:
+		word = RegEx.create_from_string("[A-Za-z_][A-Za-z_0-9]*")
+	if v is String:
+		var s := String(v)
+		var out := ""
+		var at := 0
+		for m: RegExMatch in word.search_all(s):
+			if consts.has(m.get_string()):
+				out += s.substr(at, m.get_start() - at) + "(%.5f)" % float(consts[m.get_string()])
+				at = m.get_end()
+		return out + s.substr(at) if at > 0 else s
+	if v is Dictionary:
+		var out := {}
+		for k: Variant in v:
+			out[k] = v[k] if String(k) in WORDS else _bound(v[k], consts, word)
+		return out
+	if v is Array:
+		var out: Array = []
+		for x: Variant in v:
+			out.append(_bound(x, consts, word))
+		return out
+	return v
+
+
+## Piece [param p] wearing a garment by name (`garment`: a style's key in [constant GARMENTS]): the style's piece fields where
+## the piece does not say them, and its `garment` row - or its `plate` row, for a plate - each `{"formula"}` worked on this
+## figure's joints ([param names]) and the style's measures as the piece's `measures` set them ([method style_measures]); a
+## formula written as plain words is the maker's own, read at each point of it as the maker reads it. The piece as written for a
+## style there is none of.
+static func garment_piece(p: Dictionary, names: Dictionary) -> Dictionary:
+	var style: Dictionary = styles("garment").get(String(p["garment"]), {})
+	var consts := style_measures(style, p.get("measures"))
+	var maker := "garment" if style.get("garment") is Dictionary else "plate"
+	if style.is_empty() or not (style.get(maker) is Dictionary):
+		push_error("FigureForm: no garment '%s'" % String(p["garment"]))
+		return p
+	var known := PackedStringArray(names.keys())
+	var faults := PackedStringArray()
+	var out := p.duplicate()
+	var piece: Dictionary = _bound(style.get("piece", {}) if style.get("piece") is Dictionary else {}, consts)
+	for k: Variant in piece:
+		if not out.has(k):
+			out[k] = _worked(_compile_value(piece[k], known, String(k), faults), names)
+	out.erase("garment")
+	out[maker] = _worked(_compile_value(_bound(style[maker], consts), known, maker, faults), names)
+	if not faults.is_empty():
+		push_error("FigureForm: the garment '%s' does not work out: %s" % [String(p["garment"]), str(faults)])
+	return out
+
+
+## The parts hair [param v] adds to a head (a style's key in [constant HAIR], or `{style, color, measures}`), as its style
+## writes them with its measures as `measures` sets them ([method style_measures]): a `color` colors its tufts, lighter at their
+## tips, and its cap darker. [] for none.
+static func hair_parts(v: Variant) -> Array:
+	var key := String(v) if v is String else String((v as Dictionary).get("style", "")) if v is Dictionary else ""
+	if key.is_empty():
+		return []
+	var style: Dictionary = styles("hair").get(key, {})
+	var given: Variant = (v as Dictionary).get("measures") if v is Dictionary else null
+	var parts: Array = _bound((style.get("parts", []) as Array).duplicate(true), style_measures(style, given))
+	if v is Dictionary and (v as Dictionary).get("color") is String:
+		var c := Color(String(v["color"]))
+		for r: Variant in parts:
+			if not (r is Dictionary):
+				continue
+			var row: Dictionary = r
+			if String(row.get("make", "")) == "cap":
+				row["color"] = c.darkened(0.16).to_html(false)
+			else:
+				row["color"] = c.to_html(false)
+				row["tip"] = c.lightened(0.3).to_html(false)
+	return parts
 
 
 ## Piece [param p]'s field [param key] as it is built: its own, or else its form's piece's, or else [param default] - for a reader
@@ -228,7 +417,8 @@ static func _vars(f: Dictionary, p: Dictionary, names: Dictionary) -> Dictionary
 	return vars
 
 
-## What a form's formulas may name on figure [param spec]: every joint at rest as `JOINT_x`, `JOINT_y`, `JOINT_z`, and `eyeball`.
+## What a form's formulas may name on figure [param spec]: every joint at rest as `JOINT_x`, `JOINT_y`, `JOINT_z`, its distance
+## from its parent joint as `JOINT_from` (a palm's length is `middle_1_l_from`), and `eyeball`.
 static func names_of(spec: Dictionary) -> Dictionary:
 	var out := {}
 	var rest := FigureBody.rest_of(spec.get("joints", {}) as Dictionary)
@@ -237,6 +427,8 @@ static func names_of(spec: Dictionary) -> Dictionary:
 		out[String(j) + "_x"] = v.x
 		out[String(j) + "_y"] = v.y
 		out[String(j) + "_z"] = v.z
+		var up := FigureBody.parent_in(String(j), rest)
+		out[String(j) + "_from"] = v.distance_to(rest[up] as Vector3) if not up.is_empty() and rest.has(up) else 0.0
 	var face: Dictionary = spec.get("face", {}) if spec.get("face") is Dictionary else {}
 	var eyes: Dictionary = face.get("eyes", {}) if face.get("eyes") is Dictionary else {}
 	out["eyeball"] = float(eyes.get("r", 1.2))
@@ -261,7 +453,7 @@ static func _compiled(raw: Dictionary) -> Dictionary:
 	known.append_array(PackedStringArray(["eyeball"]))
 	for j: String in FigureBody.JOINTS:
 		for n: String in [j, FigureBody.mirrored(j), j + "_tip", FigureBody.mirrored(j) + "_tip"]:
-			for ax: String in ["_x", "_y", "_z"]:
+			for ax: String in ["_x", "_y", "_z", "_from"]:
 				if measures.has(n + ax):
 					faults.append("measure %s: hides a joint's name" % (n + ax))
 				if not known.has(n + ax):
@@ -288,9 +480,9 @@ static func _compiled(raw: Dictionary) -> Dictionary:
 
 
 # [param v] with each `{"formula": ...}` in it compiled: `{"code": [...]}` in its place.
-# A formula's fault at [param at]: its error with the names it knows said as their kinds (they run to every joint's three).
+# A formula's fault at [param at]: its error with the names it knows said as their kinds (they run to every joint's four).
 static func _fault(at: String, error: String) -> String:
-	return "%s: %s (a form knows its measures, what it derives, eyeball and JOINT_x, JOINT_y, JOINT_z)" \
+	return "%s: %s (a form knows its measures, what it derives, eyeball and JOINT_x, JOINT_y, JOINT_z, JOINT_from)" \
 		% [at, error.get_slice(" (it knows", 0)]
 
 

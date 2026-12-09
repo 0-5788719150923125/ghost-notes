@@ -13,7 +13,11 @@ class_name FigureBuild
 ## a stand-in's (`turn_lines`) only lines that show which way it turns.
 ## A piece's `marks` are patches of another color on it (`at` centimeters at rest, `r` round or `size` an oval, `color`, `ragged`
 ## its edge), drawn crisp and riding it as it moves.
-## A cloth that hangs (`drape`: each limb it lies over and how far out from its bone, centimeters) follows only the joints it
+## A garment (`garment`, its row worked from data/figures/garments.json by FigureForm) is a surface of its own made round the
+## body's other pieces ([method FigureParts.garment]), after them; a plate (`plate`, from the same file) is laid on them
+## ([method FigureParts.plate]). Worn things are made in the order of their `layer`, each kept off those below it.
+## A cloth that hangs (`drape`: each limb it lies over and how far out from its bone, centimeters, [method drape_limb]) follows
+## only the joints it
 ## names and is pushed out over those limbs as they move into it (shaders/figure_drape.gdshaderinc): an arm lifts it from
 ## inside, never comes through it.
 ##
@@ -30,6 +34,8 @@ const WELD := 0.00001
 const MARKS_MOST := 8
 ## Where a face picture gives way to its head's own color: how far its surface faces forward at rest (the z of its normal).
 const FACE_EDGE := Vector2(0.12, 0.42)
+## The girth and height a worn piece's own material is laid out for, centimeters: its grain's and ornament's scale.
+const OWN_GIRTH := 40.0
 ## The ink's width in pixels at the stage's height (1080), and how far down a shade is (its color times this).
 const INK_PX := 3.0
 const SHADE := Color(0.62, 0.5, 0.48)
@@ -76,18 +82,67 @@ static func build(written: Dictionary, folder: String) -> Dictionary:
 		pieces.append(p)
 		if String((p as Dictionary).get("side", "")) == "l":
 			pieces.append(mirrored_piece(p as Dictionary))
-	var face_of: Dictionary = spec.get("face", {}) if spec.get("face") is Dictionary else {}
+	# (what is worn is made round the body's other pieces, after them, in the order of its layers - each over the worn things
+	# below it, keyed by all it is made round; a right-side one the mirror of its left)
+	var worn: Array = []
+	var body: Array = []
 	for p: Dictionary in pieces:
-		var mi := _piece(p, rest, sk, folder, face_of)
+		(worn if _is_worn(p) else body).append(p)
+	var order: Array = []
+	for i in worn.size():
+		order.append([worn_layer_of(worn[i] as Dictionary), i])
+	order.sort()
+	var worn_surf := {}
+	var lower: Array = []
+	var lower_key := 0
+	for li: Array in order:
+		var keyed := (worn[int(li[1])] as Dictionary).duplicate()
+		keyed["garment_body"] = hash([_garment_body(keyed, body), lower_key])
+		var name := String(keyed.get("name", ""))
+		var surf: Array = []
+		if String(keyed.get("side", "")) == "r" and worn_surf.has(name.trim_suffix("_r")):
+			surf = _mirrored_surface(worn_surf[name.trim_suffix("_r")] as Array)
+		else:
+			surf = _worn_surface(keyed, body, rest, lower, lower_key)
+		worn_surf[name] = surf
+		if surf.size() > 7:
+			lower.append(FigureParts.worn_layer(surf[5] as PackedVector3Array, surf[6] as PackedVector3Array,
+				surf[7] as PackedInt32Array))
+		lower_key = hash([lower_key, keyed.get("garment", keyed.get("plate", {})), keyed.get("side", "")])
+		body.append(keyed)
+	pieces = body
+	var world := _hair_world(pieces, lower, lower_key)
+	var face_of: Dictionary = spec.get("face", {}) if spec.get("face") is Dictionary else {}
+	var own_lids := false
+	var lids_edge := 0.0
+	for p: Dictionary in pieces:
+		var surf_in: Array = worn_surf.get(String(p.get("name", "")), []) if _is_worn(p) else []
+		var mi := _piece(p, rest, sk, folder, face_of, surf_in)
+		for part: MeshInstance3D in _parts(p, rest, sk, skin, ink, face_of, world):
+			sk.add_child(part)
+			part.skeleton = NodePath("..")
 		if mi == null:
 			continue
+		if _makes(p, "lids"):
+			own_lids = true
+			lids_edge = _lids_edge(p)
 		mi.skin = skin
 		var mat := mi.get_surface_override_material(0) as ShaderMaterial
 		mat.next_pass = ink
+		if _is_worn(p) and p.get("material") != null:
+			_own_material(mi, p, mat)
 		if p.get("drape") is Dictionary:
 			mat.next_pass = PropBuilds.material_copy(ink)
 			inks.append(mat.next_pass)
-			drapes.append({"mats": [mat, mat.next_pass], "limbs": p["drape"]})
+			# (a worn piece's own material drapes with it, by its key: never a wear's)
+			var drape := {"mats": [mat, mat.next_pass], "limbs": p["drape"]}
+			if mi.has_meta(&"drape_key"):
+				drape["wear"] = mi.get_meta(&"drape_key")
+			drapes.append(drape)
+			if p.get("garment") is Dictionary:
+				# (a garment's inside pushed out to the limb's round less its thickness)
+				for m: ShaderMaterial in [mat, mat.next_pass as ShaderMaterial]:
+					m.set_shader_parameter("drape_thick", float((p["garment"] as Dictionary).get("thick", 0.0)) / 100.0)
 		sk.add_child(mi)
 		mi.skeleton = NodePath("..")
 		if p.has("hand"):
@@ -96,6 +151,12 @@ static func build(written: Dictionary, folder: String) -> Dictionary:
 			by[String(p["hand"])] = mi
 			mi.visible = String(p["hand"]) == "relaxed"
 	var face: Dictionary = spec.get("face", {}) if spec.get("face") is Dictionary else {}
+	if own_lids:
+		# (a head's own lids blink from the edge they are built at: the opening's upper curve at the eye's middle)
+		face = face.duplicate()
+		var lids: Dictionary = (face["lids"] as Dictionary).duplicate() if face.get("lids") is Dictionary else {}
+		lids["open"] = lids_edge
+		face["lids"] = lids
 	var shaped: Array = []
 	for mi: Node in sk.get_children():
 		var am := (mi as MeshInstance3D).mesh as ArrayMesh if mi is MeshInstance3D else null
@@ -107,7 +168,7 @@ static func build(written: Dictionary, folder: String) -> Dictionary:
 				var e := _part("eye" + side, FigureFace.ball(face, rest["eye" + side]), "eye" + side, sk, skin, ink, true)
 				sk.add_child(e)
 				e.skeleton = NodePath("..")
-			if rest.has("lid" + side) and rest.has("eye" + side):
+			if rest.has("lid" + side) and rest.has("eye" + side) and not own_lids:
 				var lid := _part("lid" + side, FigureFace.lid(face, rest["eye" + side]), "lid" + side, sk, skin, ink, false)
 				var lm := lid.get_surface_override_material(0) as ShaderMaterial
 				lm.set_shader_parameter("color", Color(String((face.get("lids", {}) as Dictionary).get("color", "#d8b49a"))
@@ -199,9 +260,10 @@ static func pose(fig: Dictionary, turns: Dictionary, hand_shapes: Dictionary) ->
 			var nxt := FigureBody.next_in(String(j), rest)
 			if not (f.has(j) and f.has(nxt)) or a.size() >= DRAPE_MOST:
 				continue
-			a.append((f[j] as Transform3D).origin / 100.0)
-			b.append((f[nxt] as Transform3D).origin / 100.0)
-			r.append(float((d["limbs"] as Dictionary)[j]) / 100.0)
+			var got := drape_limb((d["limbs"] as Dictionary)[j], (f[j] as Transform3D).origin, (f[nxt] as Transform3D).origin)
+			a.append((got[0] as Vector3) / 100.0)
+			b.append((got[1] as Vector3) / 100.0)
+			r.append(float(got[2]) / 100.0)
 		a.resize(DRAPE_MOST)
 		b.resize(DRAPE_MOST)
 		var n := r.size()
@@ -211,6 +273,15 @@ static func pose(fig: Dictionary, turns: Dictionary, hand_shapes: Dictionary) ->
 			m.set_shader_parameter("drape_a", a)
 			m.set_shader_parameter("drape_b", b)
 			m.set_shader_parameter("drape_r", r)
+
+
+## A limb a cloth drapes, as its `drape` row writes it ([param v]: its radius, centimeters, or `[radius, reach]`, `reach` how far
+## along its bone it lies, past its next joint where over 1 - a shin's past the ankle, over the heel), from [param a] to
+## [param b]: [from, to, radius] (centimeters).
+static func drape_limb(v: Variant, a: Vector3, b: Vector3) -> Array:
+	if v is Array and (v as Array).size() >= 2:
+		return [a, a.lerp(b, clampf(float(v[1]), 0.1, 2.0)), float(v[0])]
+	return [a, b, float(v)]
 
 
 ## Figure [param fig] ([method build]) drawn as a stand-in a painter paints over: uncut, its shade a light gray, and only its
@@ -294,6 +365,71 @@ static func weights(verts: PackedVector3Array, segs: Array, blend: float) -> Arr
 			total += w
 		for k in BONES_PER:
 			ws[vi * BONES_PER + k] /= total
+	return [bones, ws]
+
+
+## Where each of [param verts] (centimeters) follows the body it lies on: each of [param rests] (`[field, segs, blend]`, a
+## piece's field and its joints as [method weights] takes them) by how much nearer its skin is than the nearest's, over
+## [param blend] centimeters of give, and each piece's own weights at the point. Long hair rides this way: what lies on a
+## shoulder goes as the shoulder does, what hangs by the face as the head. `[bones, weights]`, [constant BONES_PER] to a vertex.
+static func resting_weights(verts: PackedVector3Array, rests: Array, blend: float) -> Array:
+	var n := verts.size()
+	var bones := PackedInt32Array()
+	var ws := PackedFloat32Array()
+	bones.resize(n * BONES_PER)
+	ws.resize(n * BONES_PER)
+	if n == 0 or rests.is_empty():
+		return [bones, ws]
+	var box := AABB(verts[0], Vector3.ZERO)
+	for v in verts:
+		box = box.expand(v)
+	var ds: Array[PackedFloat32Array] = []
+	var least := PackedFloat32Array()
+	least.resize(n)
+	least.fill(INF)
+	for r: Array in rests:
+		var f: Dictionary = r[0]
+		var d := Props._sample(f, Props._near(f, box.grow(1.0)), verts)
+		for i in n:
+			d[i] = maxf(d[i], 0.0)
+			least[i] = minf(least[i], d[i])
+		ds.append(d)
+	var sums: Array[Dictionary] = []
+	sums.resize(n)
+	for i in n:
+		sums[i] = {}
+	for ri in rests.size():
+		var d := ds[ri]
+		var ids := PackedInt32Array()
+		var pts := PackedVector3Array()
+		for i in n:
+			if d[i] - least[i] < blend * 5.0:
+				ids.append(i)
+				pts.append(verts[i])
+		if ids.is_empty():
+			continue
+		var w := weights(pts, rests[ri][1] as Array, float(rests[ri][2]))
+		var wb: PackedInt32Array = w[0]
+		var wv: PackedFloat32Array = w[1]
+		for t in ids.size():
+			var i := ids[t]
+			var share := exp(-(d[i] - least[i]) / maxf(blend, 0.01))
+			var sum: Dictionary = sums[i]
+			for k in BONES_PER:
+				var wt := wv[t * BONES_PER + k]
+				if wt > 0.0:
+					sum[wb[t * BONES_PER + k]] = float(sum.get(wb[t * BONES_PER + k], 0.0)) + wt * share
+	for i in n:
+		var sum: Dictionary = sums[i]
+		var keys: Array = sum.keys()
+		keys.sort_custom(func(x: int, y: int) -> bool: return float(sum[x]) > float(sum[y]))
+		var total := 0.0
+		for k in mini(keys.size(), BONES_PER):
+			total += float(sum[keys[k]])
+		for k in BONES_PER:
+			if k < keys.size() and total > 0.0:
+				bones[i * BONES_PER + k] = int(keys[k])
+				ws[i * BONES_PER + k] = float(sum[keys[k]]) / total
 	return [bones, ws]
 
 
@@ -393,12 +529,18 @@ static func stroke_bones(p: Dictionary, cm: PackedVector3Array, w: Array, sk: Sk
 	return [bones, ws]
 
 
-# Piece [param p] built: its sculpt meshed through Props, moved by its `moves`, skinned to its bones (and its `binds`), tinted by
-# its `tints`, colored, and given its face's shapes where it is a head (`fit` "head"). Null where it builds nothing.
-static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: String, face: Dictionary = {}) -> MeshInstance3D:
-	var surf := _surface(p)
+# Piece [param p] built: its sculpt meshed through Props (or its `wrap`, [method FigureParts.wrap]), moved by its `moves`,
+# skinned to its bones (and its `binds`), painted ([method FigureParts.painted]) or tinted by its `tints`, colored, and given
+# its face's shapes where it is a head (`fit` "head"). A part of it that rides it ([param part]: `{name, color, key}` and its
+# mesh [param surf_in], meters) is skinned, moved and shaped as the piece is where it lies, in its own color. Null where it
+# builds nothing.
+static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: String, face: Dictionary = {},
+		surf_in: Array = [], part: Dictionary = {}) -> MeshInstance3D:
+	var surf := surf_in if not surf_in.is_empty() else _surface(p)
 	if surf.is_empty():
 		return null
+	var own := part.is_empty()
+	var surf_key: int = _surface_key(p) if own else int(part["key"])
 	var verts: PackedVector3Array = (surf[0] as PackedVector3Array).duplicate()
 	var normals: PackedVector3Array = (surf[1] as PackedVector3Array).duplicate()
 	var index: PackedInt32Array = surf[2]
@@ -424,10 +566,13 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 		segs.append([rest[j], to, bi])
 	if segs.is_empty():
 		return null
-	var skin_key := hash([_surface_key(p), p.get("moves", []), segs, float(p.get("blend", 3.0))])
-	var w: Array = _held(skin_key, func() -> Array:
-		return stroke_bones(p, cm, weights(cm, segs, float(p.get("blend", 3.0))), sk, both))
+	var skin_key := hash([surf_key, p.get("moves", []), segs, float(p.get("blend", 3.0))])
+	var w: Array = part["weights"] if part.get("weights") is Array else _held(skin_key, func() -> Array:
+		var near := weights(cm, segs, float(p.get("blend", 3.0)))
+		return stroke_bones(p, cm, near, sk, both) if own else near)
 	w = [(w[0] as PackedInt32Array).duplicate(), (w[1] as PackedFloat32Array).duplicate()]
+	if p.get("garment") is Dictionary:
+		garment_weights(cm, w[0], w[1], func(i: int) -> String: return sk.get_bone_name(i), rest, p["garment"] as Dictionary)
 	if p.get("binds") is Array:
 		FigureFace.binds(cm, w[0], w[1], _both_sides(p["binds"], both), func(j: String) -> int: return sk.find_bone(j))
 	var arrays := []
@@ -437,8 +582,22 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 	arrays[Mesh.ARRAY_BONES] = w[0]
 	arrays[Mesh.ARRAY_WEIGHTS] = w[1]
 	arrays[Mesh.ARRAY_INDEX] = index
-	var tinted: bool = p.get("tints") is Array and not (p["tints"] as Array).is_empty()
-	if tinted:
+	if surf.size() > 4 and surf[4] is PackedVector2Array and (surf[4] as PackedVector2Array).size() == verts.size():
+		arrays[Mesh.ARRAY_TEX_UV] = surf[4]
+	var tinted: bool = own and p.get("tints") is Array and not (p["tints"] as Array).is_empty()
+	var painted: bool = own and p.get("paint") is Array and not (p["paint"] as Array).is_empty()
+	if not own and surf.size() > 3:
+		arrays[Mesh.ARRAY_COLOR] = surf[3]
+		painted = true
+	elif painted:
+		var colors := FigureParts.painted(cm, Color(String(p.get("color", "#808080"))), p["paint"],
+			p.get("strokes", []) as Array, both)
+		if tinted:
+			var over := FigureFace.tinted(cm, _both_sides(p["tints"], both))
+			for i in colors.size():
+				colors[i] *= over[i]
+		arrays[Mesh.ARRAY_COLOR] = colors
+	elif tinted:
 		arrays[Mesh.ARRAY_COLOR] = FigureFace.tinted(cm, _both_sides(p["tints"], both))
 	var at_rest := PackedFloat32Array()
 	at_rest.resize(verts.size() * 3)
@@ -449,10 +608,10 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 	arrays[Mesh.ARRAY_CUSTOM0] = at_rest
 	var mat := ShaderMaterial.new()
 	mat.shader = load(CEL)
-	mat.set_shader_parameter("color", Color(String(p.get("color", "#808080"))))
+	mat.set_shader_parameter("color", Color.WHITE if painted else Color(String(part.get("color", p.get("color", "#808080")))))
 	mat.set_shader_parameter("shade", SHADE)
-	mat.set_shader_parameter("tinted", tinted)
-	var marks: Array = p.get("marks", []) if p.get("marks") is Array else []
+	mat.set_shader_parameter("tinted", tinted or painted)
+	var marks: Array = p.get("marks", []) if own and p.get("marks") is Array else []
 	if not marks.is_empty():
 		var at := PackedVector3Array()
 		var size := PackedVector3Array()
@@ -480,14 +639,14 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 		mat.set_shader_parameter("mark_ragged", ragged)
 		mat.set_shader_parameter("mark_color", colors)
 	var shown := false
-	if p.get("face") is String and p.get("face_box") is Array:
+	if own and p.get("face") is String and p.get("face_box") is Array:
 		var img := Image.load_from_file(folder.path_join(String(p["face"])))
 		if img != null and not img.is_empty():
 			img.generate_mipmaps()
 			mat.set_shader_parameter("face", ImageTexture.create_from_image(img))
 			mat.set_shader_parameter("has_face", true)
 			shown = true
-	if bool(p.get("turn_lines", false)) and p.get("face_box") is Array:
+	if own and bool(p.get("turn_lines", false)) and p.get("face_box") is Array:
 		mat.set_shader_parameter("turn_lines", true)
 		shown = true
 	# (how concave each point is, for the ink at creases; and, where a face is drawn on, how far forward it faces)
@@ -512,7 +671,7 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 	var shapes: Array = []
 	if String(p.get("fit", "")) == "head" and not face.is_empty():
 		var by := FigureFace.shapes_of(face)
-		var base := hash([_surface_key(p), p.get("moves", [])])
+		var base := hash([surf_key, p.get("moves", [])])
 		for k: Variant in by:
 			# (each shape made once for this head and these moves: an edit makes again only the shapes it changed)
 			var sa: Array = _held(hash([base, by[k]]), func() -> Array:
@@ -531,11 +690,195 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, shapes, {},
 		Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	var mi := MeshInstance3D.new()
-	mi.name = String(p.get("name", "piece"))
+	mi.name = String(part.get("name", p.get("name", "piece")))
 	mi.mesh = mesh
 	mi.set_surface_override_material(0, mat)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
+
+
+# How high the edge of piece [param p]'s own upper lid stands at the eye's middle (radians), as its `lids` part makes it.
+static func _lids_edge(p: Dictionary) -> float:
+	for r: Variant in (p.get("parts", []) as Array):
+		if r is Dictionary and String((r as Dictionary).get("make", "")) == "lids":
+			return FigureParts.margin(0.0, true, FigureParts.opening_row(r as Dictionary))
+	return 0.22
+
+
+## Whether piece [param p] makes a part with maker [param maker] (its `parts`, [FigureParts]).
+static func _makes(p: Dictionary, maker: String) -> bool:
+	for r: Variant in (p.get("parts", []) as Array if p.get("parts") is Array else []):
+		if r is Dictionary and String((r as Dictionary).get("make", "")) == maker:
+			return true
+	return false
+
+
+# Piece [param p]'s parts (`parts`: rows of [FigureParts]' makers), each its own mesh in its own color: one naming a `joint`
+# rides that joint whole; the rest ride the piece where they lie - skinned, moved and shaped as it is ([method _piece]). A row
+# with `side: "l"` is made again mirrored for the right, its joint the other side's. `lids` makes four: the upper lid and its
+# lash ride the lid's joint (they blink), the lower and its lash ride the piece. A part is inked where it says `ink`.
+static func _parts(p: Dictionary, rest: Dictionary, sk: Skeleton3D, skin: Skin, ink: ShaderMaterial,
+		face: Dictionary, world: Dictionary = {}) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var rows: Array = p.get("parts", []) if p.get("parts") is Array else []
+	for ri in rows.size():
+		if not (rows[ri] is Dictionary):
+			continue
+		var row: Dictionary = rows[ri]
+		var name := String(row.get("name", "%s_part_%d" % [String(p.get("name", "piece")), ri]))
+		var skin_color := Color(String(p.get("color", "#808080")))
+		var made: Array = []           # [name, mesh (cm), joint or "", color, inked]
+		if String(row.get("make", "")) == "lids":
+			var o := FigureParts.opening_row(row)
+			var lid: Dictionary = Props.held(hash(["figure lids", o, float(row.get("r", 1.34))]), func() -> Dictionary:
+				return FigureParts.lids(o, float(row.get("r", 1.34))))
+			var joint := String(row.get("joint", "lid_l"))
+			var lids_of: Dictionary = face.get("lids", {}) if face.get("lids") is Dictionary else {}
+			var upper := _color_of(row, "color", "times", skin_color, Color(String(lids_of.get("color", "#e8c2ac"))))
+			made.append([name + "_upper", lid["upper"], joint, upper, false])
+			made.append([name + "_lash", lid["lash"], joint, Color(String(row.get("lash", "#2c1812"))), false])
+			made.append([name + "_lower", lid["lower"], "", _color_of(row, "below", "below_times", skin_color, upper), false])
+			made.append([name + "_low_lash", lid["low_lash"], "", Color(String(row.get("low_lash", "#805242"))), false])
+		else:
+			var hangs := row.get("hang") is Dictionary
+			var m: Dictionary = Props.held(hash(["figure part", row, _surface_key(p), world.get("key", 0) if hangs else 0]),
+				func() -> Dictionary: return _made(p, row, world if hangs else {}))
+			if m.is_empty() or (m["verts"] as PackedVector3Array).is_empty():
+				continue
+			made.append([name, m, String(row.get("joint", "")), _color_of(row, "color", "times", skin_color, skin_color),
+				bool(row.get("ink", false))])
+		var both := String(row.get("side", "")) == "l"
+		# (a piece made again for the right ([method mirrored_piece]) makes its parts mirrored)
+		var flip := String(p.get("side", "")) == "r"
+		for one: Array in made:
+			for side: int in ([0, 1] if both else [0]):
+				var mirror := (side == 1) != flip
+				var mesh: Dictionary = FigureParts.mirrored(one[1] as Dictionary) if mirror else one[1]
+				var part_name := String(one[0]) + ("_r" if side == 1 or flip else "")
+				var joint := FigureBody.mirrored(String(one[2])) if mirror else String(one[2])
+				var mi: MeshInstance3D
+				if not joint.is_empty() and sk.find_bone(joint) >= 0:
+					var m_meters := _meters(mesh)
+					mi = _part(part_name, m_meters, joint, sk, skin, ink, not bool(one[4]))
+					var pm := mi.get_surface_override_material(0) as ShaderMaterial
+					var colored := mesh.get("colors") is PackedColorArray
+					if colored:
+						var am := mi.mesh as ArrayMesh
+						var arrays := am.surface_get_arrays(0)
+						arrays[Mesh.ARRAY_COLOR] = mesh["colors"]
+						am.clear_surfaces()
+						am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {},
+							Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+					pm.set_shader_parameter("color", Color.WHITE if colored else one[3] as Color)
+					pm.set_shader_parameter("tinted", colored)
+				else:
+					var surf := [_meters(mesh)["verts"], mesh["normals"], mesh["index"]]
+					if mesh.get("colors") is PackedColorArray:
+						surf.append(mesh["colors"])
+					var part := {"name": part_name, "color": (one[3] as Color).to_html(false),
+						"key": hash([row, side, String(one[0])])}
+					# (hung hair rides what it lies on)
+					if mesh.get("rides") is PackedInt32Array and world.get("rests") is Array:
+						part["weights"] = _hung_weights(mesh, world["rests"] as Array, float(row.get("blend", 2.5)), rest, sk)
+					mi = _piece(p, rest, sk, "", face, surf, part)
+					if mi == null:
+						continue
+					mi.skin = skin
+					if bool(one[4]):
+						(mi.get_surface_override_material(0) as ShaderMaterial).next_pass = ink
+				out.append(mi)
+	return out
+
+
+# A part of piece [param p] made by its maker ([FigureParts]), centimeters: a cap and tufts grow from the piece's skin, its
+# field and its wrap's middle.
+static func _made(p: Dictionary, row: Dictionary, world: Dictionary = {}) -> Dictionary:
+	var maker := String(row.get("make", ""))
+	if maker != "cap" and maker != "tufts":
+		return FigureParts.made(row)
+	var f := Props.field_of(p.get("strokes", []) as Array, bool(p.get("mirror", false)))
+	if f.is_empty():
+		return {}
+	var wrap := FigureParts.wrap_row(p.get("wrap"))
+	var mid: Vector3 = wrap["middle"] if not wrap.is_empty() else (Props._cut_of(f)[0] as AABB).get_center()
+	return FigureParts.cap(f, row, mid) if maker == "cap" else FigureParts.tufts(f, row, mid, world)
+
+
+## What hair that hangs is kept off ([method FigureParts.tufts]'s `world`): the fields of the body's pieces but the one it grows
+## on, and the worn things made round them ([param lower], [method FigureParts.worn_layer]s, keyed by [param lower_key]).
+## `{fields, layers, rests, key}`: `rests` each piece's `[field, bones, blend]`, the hair's own piece too
+## ([method resting_weights]); {} where no piece's part hangs.
+static func _hair_world(pieces: Array, lower: Array, lower_key: int) -> Dictionary:
+	var any := false
+	var fields: Array = []
+	var rests: Array = []
+	var keys: Array = []
+	for p: Dictionary in pieces:
+		var hangs := false
+		for row: Variant in (p.get("parts", []) as Array if p.get("parts") is Array else []):
+			hangs = hangs or (row is Dictionary and (row as Dictionary).get("hang") is Dictionary)
+		any = any or hangs
+		if _is_worn(p) or String(p.get("side", "")) == "r":
+			continue
+		var strokes := FigureParts.strokes_of(p)
+		if strokes.is_empty():
+			continue
+		var both := bool(p.get("mirror", false)) or String(p.get("side", "")) == "l"
+		var f := Props.field_of(strokes, both)
+		if f.is_empty():
+			continue
+		keys.append([strokes, both, p.get("bones", []), p.get("blend", 3.0)])
+		var bones: Array = (p.get("bones", []) as Array).duplicate()
+		if both:
+			for b: Variant in (p.get("bones", []) as Array):
+				var other := FigureBody.mirrored(String(b))
+				if not bones.has(other):
+					bones.append(other)
+		rests.append([f, bones, float(p.get("blend", 3.0))])
+		if not hangs:
+			fields.append(f)
+	if not any:
+		return {}
+	return {"fields": fields, "layers": lower, "rests": rests, "key": hash([keys, lower_key])}
+
+
+## Hung hair [param mesh]'s weights on [param sk]: each of its tufts' points' ([method resting_weights] over [param rests],
+## each `[field, joint names, blend]`, at rest as [param rest]), every vertex taking its point's (`rides`).
+static func _hung_weights(mesh: Dictionary, rests: Array, blend: float, rest: Dictionary, sk: Skeleton3D) -> Array:
+	var on: Array = []
+	for r: Array in rests:
+		var segs: Array = []
+		for b: Variant in (r[1] as Array):
+			var j := String(b)
+			var bi := sk.find_bone(j)
+			if bi < 0 or not rest.has(j):
+				continue
+			segs.append([rest[j], rest.get(FigureBody.next_in(j, rest), rest.get(j + "_tip", rest[j])), bi])
+		if not segs.is_empty():
+			on.append([r[0], segs, r[2]])
+	var flat := PackedVector3Array()
+	for row: PackedVector3Array in (mesh["paths"] as Array):
+		flat.append_array(row)
+	var w := resting_weights(flat, on, blend)
+	return FigureParts.ridden(w, mesh["rides"] as PackedInt32Array, BONES_PER)
+
+
+# A part's color as [param row] writes it: its own [param key], or the piece's color [param skin] times its [param times_key]
+# (so a part keeps to the skin it is on), or [param dflt].
+static func _color_of(row: Dictionary, key: String, times_key: String, skin: Color, dflt: Color) -> Color:
+	if row.get(key) is String:
+		return Color(String(row[key]))
+	if row.get(times_key) is String:
+		return skin * Color(String(row[times_key]))
+	return dflt
+
+
+# Mesh [param m] (centimeters) in meters: `{verts, normals, index}`.
+static func _meters(m: Dictionary) -> Dictionary:
+	var verts: PackedVector3Array = (m["verts"] as PackedVector3Array).duplicate()
+	for i in verts.size():
+		verts[i] /= 100.0
+	return {"verts": verts, "normals": m["normals"], "index": m["index"]}
 
 
 # Piece [param p]'s sculpted surface, welded: `[verts, normals, index]` (meters), [] for none. Made once for each way its strokes,
@@ -546,7 +889,135 @@ static func _surface(p: Dictionary) -> Array:
 
 
 static func _surface_key(p: Dictionary) -> int:
-	return hash([p.get("strokes", []), bool(p.get("mirror", false)), float(p.get("detail", 0.0)), p.get("fine", 0.0)])
+	return hash([p.get("strokes", []), bool(p.get("mirror", false)), float(p.get("detail", 0.0)), p.get("fine", 0.0),
+		p.get("wrap", {}), p.get("loft", {}), p.get("garment", {}), p.get("plate", {}), p.get("garment_body", 0)])
+
+
+## How far below where a garment hangs a leg's bone pulls it fully, centimeters ([method garment_weights]).
+const GARMENT_LEG_RAMP := 20.0
+
+
+## A garment's weights ([param bones], [param ws]: [constant BONES_PER] a point, its points [param cm]) held to where it hangs:
+## a bone that starts below its `hang` ([param row]; a leg's) pulls a point only below there, fully [constant GARMENT_LEG_RAMP]
+## lower, so a robe's waist never follows a thigh; the rest of each point's weights grown to make it whole. [param name_of]
+## names a bone by its number.
+static func garment_weights(cm: PackedVector3Array, bones: PackedInt32Array, ws: PackedFloat32Array, name_of: Callable,
+		rest: Dictionary, row: Dictionary) -> void:
+	var hang := float(row.get("hang", INF))
+	if is_inf(hang):
+		return
+	var low := {}
+	for i in cm.size():
+		var sum := 0.0
+		for k in BONES_PER:
+			var at := i * BONES_PER + k
+			if ws[at] <= 0.0:
+				continue
+			var b := bones[at]
+			if not low.has(b):
+				var j := String(name_of.call(b))
+				low[b] = rest.has(j) and (rest[j] as Vector3).y <= hang + 0.5
+			if bool(low[b]):
+				ws[at] *= clampf((hang - cm[i].y) / GARMENT_LEG_RAMP, 0.0, 1.0)
+			sum += ws[at]
+		if sum > 1e-6:
+			for k in BONES_PER:
+				ws[i * BONES_PER + k] /= sum
+		else:
+			# (all of it on legs above where it hangs: held by the first bone that is not one)
+			for k in BONES_PER:
+				ws[i * BONES_PER + k] = 0.0
+			for b: Variant in low:
+				if not bool(low[b]):
+					bones[i * BONES_PER] = int(b)
+					ws[i * BONES_PER] = 1.0
+					break
+
+
+## A worn piece's own material (`material`: a material as a prop writes one, or a kind's name - its color the piece's where it
+## gives none) kept on its mesh [param mi] as a worn thing's are, with its flat one [param cel], for a look that draws things
+## as they are ([method FigureLook.apply]); `drape_key` names its drape apart from any wear's.
+static func _own_material(mi: MeshInstance3D, p: Dictionary, cel: ShaderMaterial) -> void:
+	var m: Variant = p["material"]
+	var d: Dictionary = (m as Dictionary).duplicate() if m is Dictionary else {"kind": String(m)} if m is String else {}
+	if d.is_empty():
+		return
+	var color := String(p.get("color", "#808080"))
+	if not d.has("color"):
+		d["color"] = color
+	var own := Props.material(Props.sanitize_material(d, color), null, OWN_GIRTH, OWN_GIRTH, hash(String(p.get("name", ""))),
+		true)
+	mi.set_meta(&"cel", cel)
+	mi.set_meta(&"own_src", [own])
+	mi.set_meta(&"drape_key", "piece " + String(p.get("name", "")))
+
+
+## Whether piece [param p] is worn: a garment or a plate, made round the body after its other pieces.
+static func _is_worn(p: Dictionary) -> bool:
+	return p.get("garment") is Dictionary or p.get("plate") is Dictionary
+
+
+## Which layer worn piece [param p] is: its `layer`, or a garment's 1 and a plate's 2. Lower layers are made first; each
+## worn thing is kept off those below it.
+static func worn_layer_of(p: Dictionary) -> float:
+	return float(p.get("layer", 1.0 if p.get("garment") is Dictionary else 2.0))
+
+
+# What worn piece [param g] is made round of the body's [param pieces]: each piece's strokes ([method
+# FigureParts.strokes_of]), whether mirrored, and whether it lies over it (its `over`: a garment's the trunk and legs, a plate's
+# the trunk, neck, arms and legs, unless it says).
+static func _garment_cover(g: Dictionary, pieces: Array) -> Array:
+	var row: Dictionary = g["garment"] if g.get("garment") is Dictionary else g["plate"]
+	var plain: Array = ["torso", "legs"] if g.get("garment") is Dictionary else ["torso", "neck", "arms", "legs"]
+	var over: Array = row.get("over", plain) if row.get("over") is Array else plain
+	var out: Array = []
+	for p: Dictionary in pieces:
+		if _is_worn(p) or String(p.get("side", "")) == "r":
+			continue
+		var strokes := FigureParts.strokes_of(p)
+		if not strokes.is_empty():
+			out.append([strokes, bool(p.get("mirror", false)) or String(p.get("side", "")) == "l",
+				over.has(String(p.get("name", "")))])
+	return out
+
+
+static func _garment_body(g: Dictionary, pieces: Array) -> int:
+	return hash(_garment_cover(g, pieces))
+
+
+## Worn piece [param g]'s surface round the rest of [param pieces] and over the worn things below it ([param lower],
+## [method FigureParts.worn_layer]s, all they are keyed by [param lower_key]): a garment's ([method FigureParts.garment]) shaped
+## by the pieces it covers and kept clear of every one, a plate's ([method FigureParts.plate]) laid on those it lies over.
+## [verts (meters), normals, index, colors (none), uvs, its outside (centimeters), its outside's normals and triangles]; []
+## where it makes nothing.
+static func _worn_surface(g: Dictionary, pieces: Array, rest: Dictionary, lower: Array, lower_key: int) -> Array:
+	var made := _garment_cover(g, pieces)
+	var is_plate := g.get("plate") is Dictionary
+	var row: Dictionary = g["plate"] if is_plate else g["garment"]
+	return _held(hash(["worn", row, made, rest, lower_key]), func() -> Array:
+		var cover: Array = []
+		var keep: Array = []
+		for one: Array in made:
+			var f := Props.field_of(one[0] as Array, bool(one[1]))
+			if f.is_empty():
+				continue
+			keep.append(f)
+			if bool(one[2]):
+				cover.append(f)
+		var m := FigureParts.plate(cover, lower, row, rest) if is_plate else FigureParts.garment(cover, keep, row, rest, lower)
+		if m.is_empty():
+			return []
+		return [_meters(m)["verts"], m["normals"], m["index"], PackedColorArray(), m["uvs"], m["outer_verts"],
+			m["outer_normals"], m["outer_index"]])
+
+
+# Worn surface [param surf] ([method _worn_surface]'s) mirrored across x, for its piece's right side.
+static func _mirrored_surface(surf: Array) -> Array:
+	if surf.size() < 8:
+		return []
+	var m := FigureParts.mirrored({"verts": surf[0], "normals": surf[1], "index": surf[2]})
+	var o := FigureParts.mirrored({"verts": surf[5], "normals": surf[6], "index": surf[7]})
+	return [m["verts"], m["normals"], m["index"], surf[3], surf[4], o["verts"], o["normals"], o["index"]]
 
 
 # What [param make] makes, kept by [param key] ([method Props.held]).
@@ -555,6 +1026,30 @@ static func _held(key: int, make: Callable) -> Array:
 
 
 static func _surface_made(p: Dictionary) -> Array:
+	if p.get("loft") is Dictionary or p.get("loft") is Array:
+		# (one loft, or several - each its own; each made again on the right where it says `mirror`, or its piece does)
+		var list: Array = p["loft"] if p["loft"] is Array else [p["loft"]]
+		var meshes: Array = []
+		for r: Variant in list:
+			if not (r is Dictionary):
+				continue
+			var m := FigureParts.loft(r as Dictionary)
+			if m.is_empty():
+				continue
+			meshes.append(m)
+			if bool((r as Dictionary).get("mirror", p.get("mirror", false))):
+				meshes.append(FigureParts.mirrored(m))
+		if meshes.is_empty():
+			return []
+		var lm := FigureParts.joined(meshes)
+		return [_meters(lm)["verts"], lm["normals"], lm["index"]]
+	var wrap := FigureParts.wrap_row(p.get("wrap"))
+	if not wrap.is_empty():
+		var f := Props.field_of(p.get("strokes", []) as Array, bool(p.get("mirror", false)))
+		if f.is_empty():
+			return []
+		var m := FigureParts.wrap(f, wrap)
+		return [_meters(m)["verts"], m["normals"], m["index"]]
 	var part := {"shape": "sculpt", "material": "m", "mirror": bool(p.get("mirror", false)), "strokes": p.get("strokes", [])}
 	if p.get("fine") is float or p.get("fine") is int:
 		part["fine"] = p["fine"]

@@ -62,8 +62,9 @@ then what crosses parts. What is built is the auto-docs' (docs/). `python docs.p
   format and on the Pipeline card; guests' and a crow's small kits; later shots as data, scenes without the cast, an animatic;
   dolls and the 3D figure kept as they are; things held in a hand as stand-in shapes, beside what is worn.
 - **3D characters** (figures_3d.md) - figures made, posed, acted and refined in the app, kept on the Dex, standing in the voiced
-  cartoon on act and shot marks, in places made of props; next: modeling tools an agent can reach quality with
-  (figure_modeling.md: numbers against the sheets, a body and head from measures, costume grown from the body's surface).
+  cartoon on act and shot marks, in places made of props; modeled by named makers driven by data (figure_modeling.md: a
+  wrapped head with lids and tufts, hung hair, lofts, garments and plates in layers, a face's numbers); next: the designer's
+  turns on Juno with them.
 - **Upload** - TikTok on a real account; a playlist made from the card.
 - **Streaming and V-tubing** (streaming.md) - ideas: the stage out to OBS, a camera keyed over a scene, scenes as loopable
   backgrounds, a tracked avatar, an AI avatar talking with a chat.

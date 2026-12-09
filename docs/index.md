@@ -589,6 +589,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`figure_face.gd`](../src/world/figure_face.gd) **FigureFace** - a figure's face as its spec writes it (`face`, `FigureBuild`
 - [`figure_library.gd`](../src/world/figure_library.gd) **FigureLibrary** - the 3D figures kept in the library
 - [`figure_look.gd`](../src/world/figure_look.gd) **FigureLook** - the look a 3D figure is drawn in (data/figures/looks.json
+- [`figure_parts.gd`](../src/world/figure_parts.gd) **FigureParts** - the makers a figure's piece is made with
 - [`figure_place.gd`](../src/world/figure_place.gd) **FigurePlace** - a voiced cartoon's place made of props, drawn in its 3D figures' look (`FigureLook`) so the set and the cast are one picture (`AnimationPart` where its Format card's Cast says `figures` and its Set ...
 - [`figure_puppet.gd`](../src/world/figure_puppet.gd) **FigurePuppet** - a character's 3D figure kept in the library (`FigureLibrary`) standing in a voiced cartoon as its puppet (`StagePuppet`, `AnimationPart` where its Format card's Cast says `figures`)
 - [`figure_shelf.gd`](../src/world/figure_shelf.gd) **FigureShelf** - the 3D figures kept in the library on the Dex's shelves (`KeptShelf`, `FigureLibrary`), and beside them the poses and the actions kept for every figure of the class (`FigurePoses`, `FigureActions`), ...

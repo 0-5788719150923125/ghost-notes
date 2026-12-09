@@ -16,6 +16,11 @@ extends "res://tests/unit_ok_case.gd"
 ## - A BUILD SETS A FORM PIECE'S FIRST MEASURES: the plain torso fitted wider has wider hips (CONTROL: the plain build leaves
 ##   them).
 ## - THE HEAD STAGE LISTS ITS FORM'S MEASURES (CONTROL: the body stage does not, listing the body's forms' own).
+## - A STYLE'S MEASURES SHAPE WHAT IT MAKES (data/figures/garments.json, hair.json): a surcoat's `hem` set to the ankle falls
+##   lower than its default, and one set past its range is held to it; a hair style's formulas read the length set and keep no
+##   measure's name. CONTROL: a measure the style has no row for leaves it as its default makes it.
+## - BROWS TAKE THEIR COLOR: the head's hair's, a little darker, or the face's `brows` color over it. CONTROL: a head with
+##   neither keeps its form's.
 
 
 func _initialize() -> void:
@@ -35,26 +40,25 @@ func _initialize() -> void:
 	var at := _head_at(plain)
 	var formed := plain.duplicate(true)
 	var head: Dictionary = formed["pieces"][at]
-	for k: String in ["strokes", "binds", "tints", "marks"]:
-		head.erase(k)
-	head["form"] = "head"
 	var face: Dictionary = formed["face"]
-	var shapes: Dictionary = face["shapes"]
-	var kept: Variant = shapes.values()[0]
-	var kept_name: String = shapes.keys()[0]
+	var kept := {"moves": [{"at": [0.0, 150.0, 8.0], "r": 1.0, "move": [0.0, 1.0, 0.0]}]}
+	var kept_name := "mouthSmile"
 	face["shapes"] = {kept_name: kept}
 	var full := FigureForm.expanded(formed)
 	var made: Dictionary = full["pieces"][at]
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FigureForm.DIR + "head.json"))
-	_ok((made["strokes"] as Array).size() == (raw["strokes"] as Array).size() and made.has("marks") and made.has("binds")
-		and made.get("fit") == "head", "a form piece is made whole: %d strokes, its marks and binds"
+	_ok((made["strokes"] as Array).size() == (raw["strokes"] as Array).size() and made.has("binds") and made.has("wrap")
+		and made.has("parts") and made.get("fit") == "head", "a form piece is made whole: %d strokes, its binds, wrap and parts"
 			% (made.get("strokes", []) as Array).size())
 	var got_shapes: Dictionary = (full["face"] as Dictionary)["shapes"]
 	_ok(got_shapes.size() == (raw["face"]["shapes"] as Dictionary).size() + (0 if raw["face"]["shapes"].has(kept_name) else 1),
 		"and the face gains the form's shapes: %d" % got_shapes.size())
 	_ok(deep_eq(got_shapes[kept_name], kept), "CONTROL: a shape the face writes is kept over the form's")
-	var own := FigureForm.expanded(plain)
-	_ok(deep_eq(own["pieces"][at], plain["pieces"][at]), "CONTROL: a piece with its own strokes is left as written")
+	var written := plain.duplicate(true)
+	written["pieces"][at] = {"name": "head", "fit": "head", "bones": ["head"],
+		"strokes": [{"points": [[0.0, 155.0, 0.0]], "size": [16.0, 20.0, 18.0]}]}
+	var own := FigureForm.expanded(written)
+	_ok(deep_eq(own["pieces"][at], written["pieces"][at]), "CONTROL: a piece with its own strokes is left as written")
 
 	var eye := float(FigureForm.names_of(formed)["eye_l_y"])
 	var base := _top(full, at)
@@ -110,6 +114,38 @@ func _initialize() -> void:
 	var body := String(tools._stage({"name": "body"}).get("text", ""))
 	_ok(not body.contains("`crown`") and body.contains("`hip_width`") and body.contains("`calf`"),
 		"CONTROL: the body stage does not; it lists the body's forms' own")
+
+	var names := FigureForm.names_of(FigureLibrary.plain())
+	var hems := {}
+	for one: Array in [["default", {}], ["ankle", {"hem": 1.0}], ["past", {"hem": 9.0}], ["edge", {"hem": 1.2}],
+			["stray", {"nowhere": 3.0}]]:
+		var worn := FigureForm.garment_piece({"name": "surcoat", "garment": "surcoat", "measures": one[1]}, names)
+		hems[one[0]] = float((worn["garment"] as Dictionary)["hem"])
+	_ok(hems["ankle"] < hems["default"] - 5.0, "a surcoat's hem set to the ankle falls to %.1f, below its default's %.1f"
+		% [hems["ankle"], hems["default"]])
+	_ok(is_equal_approx(hems["past"], hems["edge"]), "a hem set past its range is held to it: %.1f" % hems["past"])
+	_ok(is_equal_approx(hems["stray"], hems["default"]), "CONTROL: a measure the surcoat has no row for leaves its hem at %.1f"
+		% hems["stray"])
+	var long := " ".join(_strings(FigureForm.hair_parts({"style": "long", "measures": {"length": 60}})))
+	_ok(long.contains("60.00000") and not RegEx.create_from_string("\\b(length|volume|wave|spread|fan)\\b").search(long),
+		"long hair's formulas read the length set and keep no measure's name")
+
+	var browed := FigureLibrary.plain()
+	var head_at := _head_at(browed)
+	(browed["pieces"][head_at] as Dictionary)["hair"] = {"style": "short", "color": "#ddd8cf"}
+	var dark := Color("#ddd8cf").darkened(0.12).to_html(false)
+	_ok(_brows(FigureForm.expanded(browed), head_at) == dark, "brows take the hair's color, a little darker: %s"
+		% _brows(FigureForm.expanded(browed), head_at))
+	if not (browed.get("face") is Dictionary):
+		browed["face"] = {}
+	(browed["face"] as Dictionary)["brows"] = {"color": "#332211"}
+	_ok(_brows(FigureForm.expanded(browed), head_at) == "#332211", "the face's brows color is kept over the hair's")
+	var form_brows := ""
+	for r: Dictionary in (FigureForm.form("head")["piece"] as Dictionary)["parts"]:
+		if String(r.get("name", "")) == "brows":
+			form_brows = String(r["color"])
+	_ok(_brows(FigureForm.expanded(FigureLibrary.plain()), _head_at(FigureLibrary.plain())) == form_brows,
+		"CONTROL: a head with no hair color and no brows color keeps its form's, %s" % form_brows)
 	print("figure_form_unit: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ok"))
 	quit(1 if _fails > 0 else 0)
 
@@ -121,9 +157,31 @@ func _piece(spec: Dictionary, name: String) -> Dictionary:
 	return {}
 
 
+# Every string [param v] holds as a value, through its arrays and dictionaries (never a key).
+func _strings(v: Variant) -> PackedStringArray:
+	var out := PackedStringArray()
+	if v is String:
+		out.append(v)
+	elif v is Array:
+		for x: Variant in v:
+			out.append_array(_strings(x))
+	elif v is Dictionary:
+		for x: Variant in (v as Dictionary).values():
+			out.append_array(_strings(x))
+	return out
+
+
+# The color of the brows part of made figure [param spec]'s piece [param at].
+func _brows(spec: Dictionary, at: int) -> String:
+	for r: Dictionary in ((spec["pieces"][at] as Dictionary).get("parts", []) as Array):
+		if String(r.get("name", "")) == "brows":
+			return String(r.get("color", ""))
+	return ""
+
+
 func _head_at(spec: Dictionary) -> int:
 	for i in (spec["pieces"] as Array).size():
-		if String((spec["pieces"][i] as Dictionary).get("fit", "")) == "head":
+		if String(FigureForm.field(spec["pieces"][i] as Dictionary, "fit", "")) == "head":
 			return i
 	return -1
 

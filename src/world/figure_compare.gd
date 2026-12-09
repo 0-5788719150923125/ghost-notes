@@ -7,11 +7,23 @@ class_name FigureCompare
 ## joint at its height, and its edges by the side of the figure they are on (its left, right, front or back), so a designer
 ## reads "its shoulders stand 2 cm out on each side" before it looks.
 ##
-## [method compare] renders on the app's thread (the studio's) and measures on a worker. What it gives is data; the designer's
-## words for it are FigureTools' (rules/figures/designer.yaml).
+## [method compare] renders on the app's thread (the studio's) and measures on a worker. [method face_numbers] reads a head's
+## face against the sheet's as the designer marks it (crown, eyes, mouth, chin, and widths), in the head's own centimeters,
+## with the head form's measures that would match. What it gives is data; the designer's words for it are FigureTools'
+## (rules/figures/designer.yaml).
 
 ## The sides of a figure a picture's edge may lie on: a direction in its own space (it faces +z, its own left +x).
 const SIDES := {"left": Vector3(1, 0, 0), "right": Vector3(-1, 0, 0), "front": Vector3(0, 0, 1), "back": Vector3(0, 0, -1)}
+## The marks a designer reads off a sheet's face seen front-on, in that picture's pixels ([method face_numbers]): heights down
+## it and widths across it.
+const FACE_MARKS := ["crown", "eyes", "mouth", "chin"]
+const FACE_WIDTHS := ["eyes_wide", "mouth_wide"]
+## The head form's measures the face's numbers set: [mark, measure], heights from the eyes' middle, widths across.
+const FACE_MEASURES := {"crown": "crown", "mouth": "mouth_drop", "chin": "chin_drop", "eyes_wide": "skull_width",
+	"mouth_wide": "jaw_width"}
+## How finely a head's width is read off its field (centimeters).
+const FACE_STEP := 0.05
+
 ## The joints a band is named by: those within this many links of the root (the trunk, the legs, the head, the upper arms), never
 ## a finger or an eye.
 const NAMED_DEPTH := 4
@@ -214,3 +226,88 @@ static func _laid(shots: Array[Image]) -> Image:
 	if out.get_width() > edge:
 		out.resize(edge, int(float(h) * edge / out.get_width()), Image.INTERPOLATE_LANCZOS)
 	return out
+
+
+## A head's face against a sheet's: head piece [param piece] as written (made from a form) and as drawn ([param drawn], its
+## strokes), its eyes' middle at the height [param rest] puts `eye_l`, against [param marks] a designer read off the sheet's
+## face front-on ([constant FACE_MARKS] down the picture, [constant FACE_WIDTHS] across it, pixels). Both are brought to this
+## head's height from crown to chin, so a mark reads in its centimeters: `{tall, sheet, head, measures, held}` - `sheet` and
+## `head` each mark's height from the eyes (crown over them, mouth and chin under) and each width, `measures` the form's
+## measures that would match the sheet (heights as it reads them, each width scaled by how far off this head's is), `held` those
+## the form's range held. `{error}`: "form" where the head has no form, "order" where the marks do not go down the face.
+static func face_numbers(piece: Dictionary, drawn: Dictionary, rest: Dictionary, marks: Dictionary) -> Dictionary:
+	var m := FigureForm.measures_of(piece)
+	var rows: Dictionary = FigureForm.form(String(piece.get("form", ""))).get("measures", {})
+	if m.is_empty() or not rest.has("eye_l") or not m.has("crown") or not m.has("chin_drop"):
+		return {"error": "form"}
+	var px := {}
+	for k: String in FACE_MARKS:
+		if not (marks.get(k) is float or marks.get(k) is int):
+			return {"error": "order"}
+		px[k] = float(marks[k])
+	if not (px["crown"] < px["eyes"] and px["eyes"] < px["mouth"] and px["mouth"] < px["chin"]):
+		return {"error": "order"}
+	var tall := float(m["crown"]) + float(m["chin_drop"])
+	var k := tall / (float(px["chin"]) - float(px["crown"]))
+	var eye_y := (rest["eye_l"] as Vector3).y
+	var f := Props.field_of(FigureParts.strokes_of(drawn), bool(drawn.get("mirror", false)))
+	var head := {"crown": float(m["crown"]), "mouth": float(m["mouth_drop"]), "chin": float(m["chin_drop"]),
+		"eyes_wide": wide_at(f, eye_y), "mouth_wide": wide_at(f, eye_y - float(m["mouth_drop"]))}
+	var sheet := {"crown": (float(px["eyes"]) - float(px["crown"])) * k, "mouth": (float(px["mouth"]) - float(px["eyes"])) * k,
+		"chin": (float(px["chin"]) - float(px["eyes"])) * k}
+	for w: String in FACE_WIDTHS:
+		if marks.get(w) is float or marks.get(w) is int:
+			sheet[w] = float(marks[w]) * k
+	var measures := {}
+	var held: Array[String] = []
+	for mark: String in FACE_MEASURES:
+		if not sheet.has(mark):
+			continue
+		var key: String = FACE_MEASURES[mark]
+		var want := float(sheet[mark])
+		if FACE_WIDTHS.has(mark):
+			want = float(m[key]) * want / maxf(float(head[mark]), 0.01)
+		var row: Dictionary = rows.get(key, {})
+		var kept := clampf(want, float(row.get("min", -INF)), float(row.get("max", INF)))
+		if not is_equal_approx(kept, want):
+			held.append(key)
+		measures[key] = snappedf(kept, 0.01)
+	return {"tall": tall, "sheet": sheet, "head": head, "measures": measures, "held": held}
+
+
+## How wide a head's field [param f] is at height [param y], seen from the front: twice the farthest its solid reaches from
+## the middle (x 0) at that height, at any depth (centimeters).
+static func wide_at(f: Dictionary, y: float) -> float:
+	if f.is_empty():
+		return 0.0
+	var box: AABB = Props._cut_of(f)[0]
+	var pts := PackedVector3Array()
+	var zs := PackedFloat32Array()
+	var z := box.position.z
+	while z <= box.end.z:
+		zs.append(z)
+		z += 0.25
+	var xs := ceili(maxf(absf(box.position.x), absf(box.end.x)) / 0.25) + 1
+	for zz in zs:
+		for i in xs:
+			pts.append(Vector3(float(i) * 0.25, y, zz))
+	var d := Props._sample(f, Props._near(f, AABB(Vector3(0, y - 0.5, box.position.z), Vector3(xs * 0.25, 1.0,
+		box.size.z))), pts)
+	var most := -1.0
+	for zi in zs.size():
+		for i in xs:
+			if d[zi * xs + i] <= 0.0:
+				var lo := float(i) * 0.25
+				var hi := lo + 0.25
+				# (the edge between this step and the next, bisected)
+				if i + 1 < xs and d[zi * xs + i + 1] > 0.0:
+					for t in ceili(log(0.25 / FACE_STEP) / log(2.0)) + 1:
+						var mid := (lo + hi) * 0.5
+						var dm := Props._sample(f, Props._near(f, AABB(Vector3(mid, y, zs[zi]), Vector3.ZERO).grow(0.5)),
+							PackedVector3Array([Vector3(mid, y, zs[zi])]))
+						if dm[0] <= 0.0:
+							lo = mid
+						else:
+							hi = mid
+				most = maxf(most, lo)
+	return 2.0 * most if most >= 0.0 else 0.0

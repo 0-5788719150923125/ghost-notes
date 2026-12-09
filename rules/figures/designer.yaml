@@ -251,9 +251,26 @@ tools:
     blurb: >-
       The figure's proportions as numbers: how tall it stands, how many heads tall, the share of its height that is legs, how
       broad it is.
+  face:
+    label: Face
+    blurb: >-
+      Measure the head against the sheet's face. Look at the sheet's face front-on (`reference` with `joint` "head", or a sheet
+      of faces) and give, in that picture's pixels, how far down it each of these lies: the top of the skull under the hair, the
+      eyes' middle, the line of the mouth, the bottom of the chin; and how wide the face is at the eyes and at the mouth. Its
+      head is brought to the same height from crown to chin and each mark said in centimeters beside the head's own, with the
+      head form's measures that would match them.
+    args:
+      crown: "pixels down the picture to the top of the skull (where it would be without the hair)"
+      eyes: "pixels down to the eyes' middle"
+      mouth: "pixels down to the line between the lips"
+      chin: "pixels down to the bottom of the chin"
+      eyes_wide: "pixels across the face at the eyes, edge to edge"
+      mouth_wide: "pixels across the face at the mouth, edge to edge"
+      piece: "the head piece, by name (head when left out)"
 
 # What each stage asks (data/figures/stages.json its order and gates), said by the `stage` tool when the designer enters it.
-# Names: {{gate}} (a stage's overlap to reach, maybe empty), {{worn_language}} (`worn` filled), and the system prompt's.
+# Names: {{gate}} (a stage's overlap to reach, maybe empty), {{worn_language}} (`worn` filled), {{styles}} (the styles the stage's
+# pieces may name, each with its measures, maybe empty), and the system prompt's.
 stages:
   body:
     - >-
@@ -274,7 +291,9 @@ stages:
     - >-
       THE HEAD STAGE: the skull's shape from front and side, then the face - the eyes set and sized, the brow, the nose, the
       mouth, the jaw and chin, the ears - and the shapes that make it act. Look at the sheet's head close (`reference` with a
-      view and `joint` "head") beside your own (`render` with `frame` "head", and turned), and at its faces (`faces`).
+      view and `joint` "head") beside your own (`render` with `frame` "head", and turned), and at its faces (`faces`). Mark the
+      sheet's face for `face`: it says where the eyes, the mouth and the chin fall on this head against the sheet, and the
+      measures that would match.
     - >-
       {{#form}}START THE HEAD FROM ITS FORM: write the head piece as `{"name": "head", "form": "{{form}}", "measures": {...},
       "seed": 1}` with no `strokes`, and it is sculpted from its measures, with its face's marks and shapes laid on it - a
@@ -283,23 +302,44 @@ stages:
     - >-
       {{#form}}Change a measure a little at a time and look again. Only where no measure reaches what the sheet shows, add
       a stroke on another piece bound to the head, or write the head's own `strokes` (it is then yours alone, the form
-      gone).{{/form}}
+      gone). Its brows take its hair's color; the face's `brows` (`{"color": "#..."}`) give them their own.{{/form}}
   hair:
     - >-
       THE HAIR STAGE: the hair's mass first - how far it stands off the skull, where it falls to, its parting and hairline -
       then its locks. `compare` judges its outline round the head and shoulders{{#gate}}: the stage is done at an overlap of
       {{gate}}{{/gate}}.
     - >-
-      Hair is worn in the `hair` slot as a shell over "head": its `ease` how far it stands off the skull, its `folds` its locks
-      (`{"count": 24, "depth": 1.2, "sharp": 0.6}`: more and shallower for fine hair, few and deep for heavy locks), long hair
-      `hang`ing from "head" (`hang_past` 8-12, the crown) down to a cut at its length (`at` "chest" kept "after" for hair
-      to the shoulder blades), the face left open by a cut `at` "eye_l" `past` -1 `facing` "front". A fringe, a braid or a
-      bun is a part of its own on the same thing.
+      {{#styles}}A HEAD'S HAIR IS A STYLE ON ITS HEAD PIECE: `"hair": {"style": "long", "color": "#d8d2c4", "measures":
+      {"length": 40, "volume": 6}}` written on the head piece grows locks from a hairline over the head's own skull, long hair
+      falling over the shoulders and whatever is worn there and riding what it lies on, so it fits this head as its measures
+      change and moves as it moves. `color` colors the locks, their tips lighter, and the brows. Start from the style
+      nearest the sheet and set its measures for the mass - how long, how far it stands off the head, how much it waves -
+      then look close from the front, the side and the back. The styles and their measures, a measure left out its
+      default:{{/styles}}
+    - "{{styles}}"
+    - >-
+      What no style makes - a braid, a bun, a ribbon, a hood of hair - is a thing worn in the `hair` slot, a part of it a
+      shell over "head" (the costume stage's words) or any prop shape.
   costume:
     - >-
       THE COSTUME STAGE: what it wears and carries, layer by layer from the skin out, each fitting the body beneath with a
       little ease, never floating, sunk or clipping. `compare` judges the dressed outline{{#gate}}: the stage is done at an
       overlap of {{gate}}{{/gate}}. Look at each thing close (`render` with `worn`).
+    - >-
+      {{#styles}}CLOTHES THAT FIT THE BODY ARE GARMENTS, AND PLATE ON IT PLATES: pieces of the figure made round its body
+      and fitted to it as it changes, each written `{"name": "surcoat", "garment": "surcoat", "color": "#9fb6c9", "measures":
+      {...}}` with a style's key below. A garment is cloth made round the body's pieces, falling and parting as its style
+      says; a plate is laid on the body, or on a garment worn under it; each is kept off what is under it and moves with it.
+      Each is drawn in its style's material (cloth, metal) in its `color`; `material` (a material as a thing writes one:
+      `{"kind": "metal", "polish": 0.8, "wear": 0.3, "color2": "#..."}`) gives it another.
+      `layer` says what is worn over what, higher further out (a garment's 1, a plate's 2 unless it says: a cuisse under a
+      surcoat is 0.5). A plate is written for its left side and made on both. Wear a garment or a plate wherever a style
+      is near what the sheet shows, and set its measures and color to the sheet. The styles and their measures, a measure
+      left out its default:{{/styles}}
+    - "{{styles}}"
+    - >-
+      Everything else it wears or carries is a THING worn in a slot (`wears`): what no style makes (boots, sleeves, a collar,
+      a belt, a strap), what it holds and carries, what floats over it.
     - "{{worn_language}}"
   look:
     - >-
@@ -315,19 +355,19 @@ worn:
     the origin; a skinned one in the figure's own space round the plain body), and its name is what it is, never the table.
     A figure's own pieces are not props: their `strokes` belong in a prop only as a part of the `sculpt` shape.
   - >-
-    CLOTH AND PLATE THAT FIT THE BODY ARE SHELLS, a worn thing's part found only here: `{"shape": "shell", "over": ["torso",
+    WHAT FITS THE BODY AND NO GARMENT OR PLATE MAKES IS A SHELL, a worn thing's part found only here: `{"shape": "shell", "over": ["torso",
     "arms"], "ease": 1.5, "thickness": 0.5, "rim": 0.3, "cuts": [...], "material": ...}` is a skin round the body's pieces it
     names (torso, neck, arms, legs, feet) `ease` centimeters off them and `thickness` thick, fitted to every body that wears
     it. Its `cuts` give its edges by the body's joints, each `{"at": joint, "past": centimeters along that joint's bone,
     "keep": "before" or "after", "tilt": degrees}`: "before" keeps the side toward the body's middle - a collar is a cut
     `at` "neck" `past` -4, a sleeveless armhole one `at` "shoulder_l" `past` 13, a hem one `at` "hips" `past` -10 kept
     "after", a sleeve's end one `at` "forearm_l"; `facing` ("front", "back", "up", "down", "out") turns a cut to face that
-    way in place of its joint's bone. A cut on one side is made on both. `folds` (`{count, depth, sharp}`) ripple it round:
-    a skirt's pleats. A surcoat, a shirt, a cuirass, a pauldron
-    (a thicker shell over the torso and arms cut to the shoulder's cap), a cuisse over the legs between the hip and the knee:
-    each one shell, layered by its ease, outer things further off. What HANGS - a skirt, a robe's or a surcoat's lower half,
-    a tabard - is a shell that says `"hang": joint` (and `hang_past` centimeters above it): below there it falls straight
-    over what it covers instead of wrapping each limb, widening by `flare` (0.1 a little, 0.3 a bell), so a skirt over
+    way in place of its joint's bone. A cut on one side is made on both; one at a joint of an arm or a leg cuts that limb
+    alone, never the body beside it. `folds` (`{count, depth, sharp}`) ripple it round:
+    a skirt's pleats. A shirt, a mail sleeve, a cuirass, a gorget, a boot's leg: each one shell, layered by its ease,
+    outer things further off. What HANGS and no garment makes - a tabard, a cloak's fall - is a shell that says
+    `"hang": joint` (and `hang_past` centimeters above it): below there it falls straight
+    over what it covers instead of wrapping each limb, widening by `flare` (0.1 a little, 0.3 a bell), so a tabard over
     "torso" and "legs" hung from "hips" is one cloth over both legs, its hem a cut. Worn in the skirt slot, it swings out
     over the legs as they move. Rivets, buttons and studs along an edge are copies `along` a path of points.
   - "{{thing_language}}"
@@ -400,3 +440,13 @@ replies:
     It stands {{tall}} cm tall, {{heads}} heads tall; its legs are {{legs}} of its height; across its chest and hips it is
     {{wide}} of most of its height.
   form_measured: "Its {{piece}} is made from the form {{form}}, measured: {{measures}}."
+  face_measured: >-
+    The sheet's face brought to this head's {{tall}} cm from crown to chin, beside the head's own: {{marks}}. The measures that
+    would match it: {{measures}}.{{#held}} Held at the end of their range: {{held}}.{{/held}}
+  face_crown: "the crown {{sheet}} cm over the eyes (the head's {{head}})"
+  face_mouth: "the mouth {{sheet}} cm under them ({{head}})"
+  face_chin: "the chin {{sheet}} cm under them ({{head}})"
+  face_eyes_wide: "{{sheet}} cm across at the eyes ({{head}})"
+  face_mouth_wide: "{{sheet}} cm across at the mouth ({{head}})"
+  face_no_form: "There is no head \"{{piece}}\" made from a form: write it with a `form` to measure its face."
+  face_order: "The marks must go down the face in order - crown, eyes, mouth, chin - each in pixels down the same picture."

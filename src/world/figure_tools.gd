@@ -5,9 +5,10 @@ class_name FigureTools
 ## [FigureDesign]): read the spec, change a part of it, write it whole (the text's own tools, [TextTools]), and SEE it - built and
 ## photographed square-on from four sides in any pose, face and look ([method FigureStudio.turnaround]), its head close wearing
 ## faces ([method FigureStudio.faces]), the character's sheets it is built to match, its outline measured against their turnaround
-## view by view ([FigureCompare]; a stage whose compares stop moving is told to stop), and its proportions as numbers ([method
-## FigureFit.frame_of]). The designer sees what it built before it says it is done. Served as tools ([AgentTools]); what the
-## designer reads of them is rules/figures/designer.yaml's.
+## view by view ([FigureCompare]; a stage whose compares stop moving is told to stop), its face against the sheet's face as the
+## designer marks it ([method FigureCompare.face_numbers]), and its proportions as numbers ([method FigureFit.frame_of]). The
+## designer sees what it built before it says it is done. Served as tools ([AgentTools]); what the designer reads of them is
+## rules/figures/designer.yaml's.
 
 const RULES := "figures/designer"
 const TOOLS := {
@@ -22,6 +23,9 @@ const TOOLS := {
 	"compare": {"args": {"pose": {"type": "string"}, "sheet": {"type": "integer"},
 		"views": {"type": "array", "items": {"type": "string"}}}, "writes": "nothing", "by": "_compare"},
 	"measure": {"writes": "nothing", "by": "_measure"},
+	"face": {"args": {"crown": {"type": "number"}, "eyes": {"type": "number"}, "mouth": {"type": "number"},
+		"chin": {"type": "number"}, "eyes_wide": {"type": "number"}, "mouth_wide": {"type": "number"},
+		"piece": {"type": "string"}}, "writes": "nothing", "by": "_face"},
 }
 ## The stages a figure is designed in, in order, each `{label, blurb, gate}` (data/figures/stages.json).
 const STAGES_FILE := "res://data/figures/stages.json"
@@ -89,6 +93,9 @@ func _stage(args: Dictionary) -> Dictionary:
 		if not FigureForm.form(String(f)).is_empty():
 			forms.append(String(f))
 			said.append("%s:\n%s" % [f, FigureForm.measures_said(String(f))])
+	var which := String((STAGES[name] as Dictionary).get("styles", ""))
+	if FigureForm.STYLES.has(which):
+		vars["styles"] = FigureForm.styles_said(which)
 	if not forms.is_empty():
 		vars["form"] = forms[0]
 		vars["forms"] = ", ".join(forms)
@@ -333,6 +340,48 @@ func _measure() -> Dictionary:
 			said += "\n" + reply("form_measured", {"piece": String(pc.get("name", "")), "form": String(pc["form"]),
 				"measures": FigureForm.drawn_said(pc)})
 	return {"text": said}
+
+
+# The head named `piece` (the head when none) against the sheet's face as the designer marked it in [param args]
+# ([method FigureCompare.face_numbers]): each mark in this head's centimeters beside its own, and the measures that match.
+func _face(args: Dictionary) -> Dictionary:
+	var got: Variant = _spec()
+	if (got as Dictionary).has("error"):
+		return got
+	var spec: Dictionary = got
+	var name := String(args.get("piece", "head")).strip_edges()
+	var piece := {}
+	for p: Variant in (spec.get("pieces", []) as Array):
+		if p is Dictionary and String((p as Dictionary).get("name", "")) == name:
+			piece = p
+	var drawn := {}
+	var made := FigureForm.expanded(spec)
+	for p: Variant in (made.get("pieces", []) as Array):
+		if p is Dictionary and String((p as Dictionary).get("name", "")) == name:
+			drawn = p
+	if piece.is_empty() or drawn.is_empty():
+		return {"error": reply("face_no_form", {"piece": name})}
+	var rest := FigureBody.rest_of(made["joints"] as Dictionary)
+	var out := FigureCompare.face_numbers(piece, drawn, rest, args)
+	if String(out.get("error", "")) == "form":
+		return {"error": reply("face_no_form", {"piece": name})}
+	if out.has("error"):
+		return {"error": reply("face_order")}
+	var sheet: Dictionary = out["sheet"]
+	var head: Dictionary = out["head"]
+	var at := func(k: String) -> Dictionary: return {"sheet": str(snappedf(float(sheet[k]), 0.1)),
+		"head": str(snappedf(float(head[k]), 0.1))}
+	var marks := PackedStringArray([reply("face_crown", at.call("crown")), reply("face_mouth", at.call("mouth")),
+		reply("face_chin", at.call("chin"))])
+	if sheet.has("eyes_wide"):
+		marks.append(reply("face_eyes_wide", at.call("eyes_wide")))
+	if sheet.has("mouth_wide"):
+		marks.append(reply("face_mouth_wide", at.call("mouth_wide")))
+	var measures := PackedStringArray()
+	for k: Variant in out["measures"]:
+		measures.append("%s %s" % [k, str(out["measures"][k])])
+	return {"text": reply("face_measured", {"tall": str(snappedf(float(out["tall"]), 0.1)), "marks": "; ".join(marks),
+		"measures": ", ".join(measures), "held": ", ".join(PackedStringArray(out["held"] as Array))})}
 
 
 # What is unknown of a pose, a face and a look asked for, as the shared words say it: "" for nothing.
