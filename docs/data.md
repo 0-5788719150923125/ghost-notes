@@ -13,6 +13,8 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | [`filters`](#filters) | `data/filters.json` | catalog | [src/show/filters.gd](../src/show/filters.gd) |
 | [`tonemaps`](#tonemaps) | `data/tonemaps.json` | catalog | [src/render/tonemaps.gd](../src/render/tonemaps.gd) |
 | [`delivery`](#delivery) | `data/delivery/acts.json` | shared | [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd) |
+| [`kit`](#kit) | `data/figures/kit.json` | authored | [src/world/pose_maker.gd](../src/world/pose_maker.gd) |
+| [`cards`](#cards) | `data/cards` | authored | [src/core/facets.gd](../src/core/facets.gd) |
 | [`sticker_book`](#sticker_book) | `data/figures/sticker_book.json` | catalog | [src/legacy/bespoke/sticker_poses.gd](../src/legacy/bespoke/sticker_poses.gd) |
 
 ## formats
@@ -68,14 +70,12 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `properties.*.options_of` | key |  | The registry its options are ([FacetCard]). |
 | `properties.*.numbers` | list of whole |  | How many numbers a `list` holds. |
 | `properties_of` | list of record |  | Rows kept elsewhere that are properties of it too ([method laid]). |
-| `properties_of[].rows` | text |  | A data file's rows, `res://data/FILE.json#KEY`. |
-| `properties_of[].script` | text |  | A script's path, with `constant`: the rows are that constant. |
-| `properties_of[].constant` | key |  | The constant of `script` the rows are. |
+| `properties_of[].rows` | ref of facet_sources | yes | The source the rows are ([constant SOURCES]). |
 | `properties_of[].take` | list of key |  | The fields a row gives; all where it names none. |
 | `properties_of[].each` | map |  | Fields laid over every row. |
 | `properties_of[].blurb_after` | text |  | Said after each row's blurb. |
 | `properties_of[].before` | key |  | The own property they are laid before; after the facet's own where it names none. |
-| `properties_of[].per` | text |  | Another file's rows (`res://data/FILE.json#KEY`): a property for each pair. |
+| `properties_of[].per` | ref of facet_sources |  | Another source's rows: a property for each pair. |
 | `properties_of[].chosen_by` | key |  | With `per`: the property whose value shows a pair's property. |
 
 ## sets
@@ -162,6 +162,31 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `acts.*.drawn` | seconds |  | The host's: the seconds it holds at degree 1. |
 | `acts.*.clip` | toggle |  | The host's: its sounds are clipped. |
 | `acts.*.cut` | toggle |  | The host's: it is cut short. |
+
+## kit
+
+`data/figures/kit.json`, authored; its schema is [src/world/pose_maker.gd](../src/world/pose_maker.gd)'s `SCHEMA`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `label` | text |  |  |
+| `blurb` | text |  |  |
+| `bodies` | list of record |  | Its whole figure. |
+| `bodies[].pose` | key | yes |  |
+| `bodies[].view` | key |  |  |
+| `busts` | list of record |  | Its head to its hips, painted at the size a close shows them. |
+| `busts[].pose` | key | yes |  |
+| `busts[].view` | key |  |  |
+
+## cards
+
+`data/cards`, authored; its schema is [src/core/facets.gd](../src/core/facets.gd)'s `CARD`.
+
+| field | type | required | what it is |
+| --- | --- | --- | --- |
+| `facet` | ref of facets | yes | The facet of the note it draws ([Facets]). |
+| `summary` | text |  | A line at the head of the card, leading its tooltip. |
+| `panel` | ref of panels |  | A panel drawn below the rows that keeps its own key of the block ([constant PANELS]). |
 
 ## sticker_book
 

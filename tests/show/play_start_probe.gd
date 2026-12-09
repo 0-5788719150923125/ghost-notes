@@ -2,11 +2,13 @@ extends Node
 
 ## play_start_probe - how long Play takes to start a note's show: a copy of the note opened on main the way a click opens it, in
 ## roots of its own (nothing of the author's written), the voice host waited for, then Play pressed as the transport presses it
-## and the show watched until its clock has run `--run` seconds; then stopped and played again. Every app-thread frame of `--long` ms or more is said with the time since Play, and the
-## first moment the show's clock moves. For looking; nothing is held.
+## and the show watched until its clock has run `--run` seconds; then stopped and played again. Every app-thread frame of `--long`
+## ms or more is said with the time since Play, and the first moment the show's clock moves. Before each Play it waits `--wait`
+## seconds, as a person does (the reading is cued in them: [method ReadingStream.cue]); then a word is written at the end of the
+## first paragraph and Play pressed once more. For looking; nothing is held.
 ##
-##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/show/play_start_probe.gd 300 --note=<file.md> [--run=4]
-##       [--long=100] [--settle=6]
+##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/show/play_start_probe.gd 300 --note=<file.md> [--run=3]
+##       [--wait=2] [--long=100] [--settle=6]
 
 const ROOT := "user://play_start_probe"
 const App := preload("res://tests/app_reach.gd")
@@ -15,6 +17,7 @@ var _note := ""
 var _run := 4.0
 var _long := 100
 var _settle := 6.0
+var _wait := 2.0
 var _main: App.Main = null
 
 
@@ -33,6 +36,8 @@ func _go() -> void:
 			_long = int(a.trim_prefix("--long="))
 		elif a.begins_with("--settle="):
 			_settle = float(a.trim_prefix("--settle="))
+		elif a.begins_with("--wait="):
+			_wait = float(a.trim_prefix("--wait="))
 	if not FileAccess.file_exists(_note):
 		print("play_start_probe: no note at '%s' (--note=<file.md>)" % _note)
 		get_tree().quit(1)
@@ -60,15 +65,50 @@ func _go() -> void:
 		await get_tree().process_frame
 	print("play_start_probe: opened %s (format %s) %d ms ago; the voice host up after %d ms more" % [note.get_file(),
 		Director.resolved_format(), Time.get_ticks_msec() - t_open, Time.get_ticks_msec() - t_host])
-	await _frames_for(2.0)
+	await _watch_for("before the first play", _wait)
 	await _press("first play")
 	Spectrum.transport_stop()
-	await _frames_for(2.0)
+	await _watch_for("stopped", _wait)
 	await _press("play again")
 	Spectrum.transport_stop()
+	# a word written at the end of the first paragraph, as typing writes it
+	var box := rp.source_box() if rp != null and is_instance_valid(rp) else null
+	if box != null:
+		var line := 0
+		while line < box.get_line_count() - 1 and box.get_line(line).strip_edges().length() < 40:
+			line += 1
+		box.set_caret_line(line)
+		box.set_caret_column(box.get_line(line).length())
+		box.insert_text_at_caret(" Indeed.")
+		print("play_start_probe: a word written at the end of line %d" % (line + 1))
+		await _watch_for("edited", _wait)
+		await _press("play after an edit")
+		Spectrum.transport_stop()
 	for i in 10:
 		await get_tree().process_frame
 	get_tree().quit(0)
+
+
+## [param secs] wall seconds of frames, what the stage and the reading are said as they change, and frames of [member _long] ms or
+## more: what a person waiting before Play would sit through.
+func _watch_for(what: String, secs: float) -> void:
+	var rp := App.reading(_main)
+	var t0 := Time.get_ticks_usec()
+	var last := t0
+	var state := ""
+	print("play_start_probe: %s, %.0f s" % [what, secs])
+	while Time.get_ticks_usec() - t0 < int(secs * 1e6):
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		if (now - last) / 1000 >= _long:
+			print("play_start_probe:   %7.0f ms  a frame of %d ms" % [(now - t0) / 1000.0, (now - last) / 1000])
+		last = now
+		var st := "attached %s, cued %s, stream open %s, paused %s" % [Director.is_attached(),
+			rp != null and is_instance_valid(rp) and rp._stream.cued,
+			rp != null and is_instance_valid(rp) and rp._stream._stream_open, Spectrum.paused]
+		if st != state:
+			state = st
+			print("play_start_probe:   %7.0f ms  %s" % [(now - t0) / 1000.0, st])
 
 
 func _frames_for(secs: float) -> void:

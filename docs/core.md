@@ -5,17 +5,17 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-20 scripts, 4,872 lines; the aim is under 5,000.
+20 scripts, 4,877 lines; the aim is under 5,000.
 
 | script | lines | what it is |
 | --- | --- | --- |
 | [`BlockCode`](#blockcode) | 354 | a block of settings (maps, lists, text, whole numbers, decimals, switches, null: what a note's block holds) as a code of letters and digits, and the code back to the same block. REVERSIBLE, NOT A HASH: the code holds every value, so it is as long as what is set. A word in the caller's list is one ... |
 | [`Citations`](#citations) | 249 | a note's sources as a page prints them, found by their shape and never by a list of words: what the words cite, what they cite it from, and the text a page sets for both as the note asks (`printed`). |
 | [`Clock`](#clock) | 29 | how the app tells the time: m:ss, h:mm:ss past an hour, whole seconds. The transport's rail, every timeline's ruler and playhead (`TimelineView`), an episode's chapters and an agent's progress all say it this one way, and a time typed is read back the same way (`parse`). Names no autoload, ... |
-| [`Data`](#data) | 185 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
+| [`Data`](#data) | 182 | the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by ... |
 | [`DataPath`](#datapath) | 154 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 186 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
-| [`Facets`](#facets) | 253 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
+| [`Facets`](#facets) | 261 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
 | [`Files`](#files) | 454 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
 | [`FrontMatter`](#frontmatter) | 426 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
@@ -66,7 +66,7 @@ Offers `text`, `parse`.
 
 ## Data
 
-[`src/core/data.gd`](../src/core/data.gd), 185 lines.
+[`src/core/data.gd`](../src/core/data.gd), 182 lines.
 
 Data - the one loader of the files under data/ (the data rules, docs/design.md). Every file is of a kind (`KINDS`): a folder of like files, keyed by their names, or one file. Each kind has one schema (`Schema`), the `SCHEMA` constant of the script beside the engine that reads it, named here by path. `read` parses a file once, drops every `//` key (a maintainer's note), checks it against its schema, lays its defaults in (`Schema.filled`) and hands it back read-only; a problem is an error that names the file and the path inside it (`problems` says them all).
 
@@ -78,7 +78,7 @@ Read under a lock: a set stood on a worker reads its rows too. Pure after that.
 
 Test: tests/core/data_unit.gd.
 
-Offers `read`, `keys`, `path_of`, `kind_of`, `schema_of`, `catalogs`, `problems`.
+Offers `read`, `keys`, `path_of`, `schema_of`, `catalogs`, `problems`.
 
 ## DataPath
 
@@ -106,9 +106,9 @@ Offers `current`, `snapshot`, `missing`, `fill`, `filled`, `trimmed`, `made`, `h
 
 ## Facets
 
-[`src/core/facets.gd`](../src/core/facets.gd), 253 lines.
+[`src/core/facets.gd`](../src/core/facets.gd), 261 lines.
 
-Facets - what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that says it has it carries it (a flame's flicker). A PROPERTY'S DEFAULT IS THE THING AS IT IS MADE: a value equal to it is no value (`as_made`), unless the property names `unset`: then it is made at its `unset` and its `default` is only where a form starts it (a filter off at 0, its dial landing on its default once moved); an `unset` of null is a property the show makes, its value as made differing by what plays, so any value set is kept. What a thing has set is kept by `Things`; this says what it may be, and how a form shows it (`fields`: each field `facet.property`); a `list` property's `numbers` says how many numbers it holds (`[2, 4]`: two or four). A facet's `spread` names the maps a block of it once kept nested (`migrated`). Its `properties_of` lists rows kept elsewhere that are properties of it too (`laid`), each source laid after its own properties or before the one its `before` names: `rows` a data file's (`res://data/filters.json#filters`, `Data`), or `script` and `constant` a script's constant by path; `take` the fields a row gives (all where it names none), `each` laid over every row, `blurb_after` said after each blurb; and `per` another file's rows, a property for each pair keyed `<per>_<row>` and shown while the property `chosen_by` names is that one (`agx_exposure` while `tonemap` is `agx`).
+Facets - what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that says it has it carries it (a flame's flicker). A PROPERTY'S DEFAULT IS THE THING AS IT IS MADE: a value equal to it is no value (`as_made`), unless the property names `unset`: then it is made at its `unset` and its `default` is only where a form starts it (a filter off at 0, its dial landing on its default once moved); an `unset` of null is a property the show makes, its value as made differing by what plays, so any value set is kept. What a thing has set is kept by `Things`; this says what it may be, and how a form shows it (`fields`: each field `facet.property`); a `list` property's `numbers` says how many numbers it holds (`[2, 4]`: two or four). A facet's `spread` names the maps a block of it once kept nested (`migrated`). Its `properties_of` lists rows kept elsewhere that are properties of it too (`laid`), each source laid after its own properties or before the one its `before` names: `rows` a source of `SOURCES` by key; `take` the fields a row gives (all where it names none), `each` laid over every row, `blurb_after` said after each blurb; and `per` another source, a property for each pair keyed `<per>_<row>` and shown while the property `chosen_by` names is that one (`agx_exposure` while `tonemap` is `agx`).
 
 Read once, on first use, under a lock: a set stood on a worker reads its places' rows too. Pure after that.
 

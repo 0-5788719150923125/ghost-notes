@@ -109,9 +109,8 @@ func _registry() -> void:
 		var own: Variant = card.get_script_constant_map().get("KEY") if card != null else null
 		# a card declared in data (`data/cards/<key>.json`, the view FacetCard draws) is told its key, the row's: its declaration
 		# names the facet it draws
-		var said: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/cards/%s.json" % block))
-		var declared := own == null and block == String(k) and said is Dictionary \
-			and Facets.all().has(String((said as Dictionary).get("facet", "")))
+		var declared := own == null and block == String(k) and Data.keys("cards").has(block) \
+			and Facets.all().has(String(Data.read("cards", block).get("facet", "")))
 		_ok(card != null and (own == block or declared),
 			"%s: its card's script loads, and its KEY (or its declaration in data/cards/) is the row's block" % k)
 		var has := {}

@@ -166,6 +166,9 @@ var _pipeline: PipelineCard
 var _audit: AuditSteps          # the show audit's rows on it
 var _dirty := false
 var _last_edit_ms := 0
+## How long nothing is touched after an edit before the reading is put up again at its top ([method _cue_tick]), ms.
+const CUE_SETTLE_MS := 1200
+var _cue_tried: Array = []               # the edit and the Stop the last cue was tried after
 
 ## The [Settings] section this panel's own state lives in (its draft, remembered document, an unsynced script's
 ## cast): the workspace's (its row's `section`). A synced document's settings are not per mode: its blocks are
@@ -312,6 +315,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_process_persist()
 	_plan_landed()
+	_cue_tick()
 	# the take heard at its input gain and as loud as the Voice card's Level says, the moment it says it
 	var heard_db := _take_gain() + _cast.level_db()
 	if not is_equal_approx(Spectrum.take_db, heard_db):
@@ -357,7 +361,8 @@ func transport_hooks() -> Dictionary:
 		"stop": _stream.stop,
 		"playing": func() -> bool: return _stream.live() and not Spectrum.paused,
 		"can_play": func() -> bool: return _can_play,
-		"can_stop": func() -> bool: return _stream.has_reading() or _stream.playback != null or _stream.planning(),
+		"can_stop": func() -> bool: return not _stream.at_top() \
+			and (_stream.has_reading() or _stream.playback != null or _stream.planning()),
 				# A stopped reading has nothing on the rail: the sentence scale is the last plan's, and a seek there would
 				# start a reading.
 		"position": func() -> float: return _stream.position() if _stream.has_reading() else 0.0,
@@ -369,14 +374,41 @@ func transport_hooks() -> Dictionary:
 	}
 
 
-## Play: carry on a paused reading, or read the script from the top.
+## Play: let a cued reading go, carry on a paused one, or read the script from the top. A cue of words since changed is
+## read again as they stand.
 func _transport_play() -> void:
+	if _stream.cued and _stream.stale:
+		_stream.stop()
 	if _stream.live():
 		if Spectrum.paused:
 			Spectrum.set_paused(false)
-			_set_status("Resumed.")
+			_set_status("Playing." if _stream.cued else "Resumed.")
+		_stream.cued = false
 		return
 	_stream.play()
+
+
+## The reading put up at its top, paused, whenever nothing is on the stream ([method ReadingStream.cue]): as the voice is ready,
+## after Stop, and once an edit has settled ([constant CUE_SETTLE_MS] with nothing touched) - a cue of words since changed is put
+## up again. Tried once for each edit and each Stop, so words with nothing to say are not planned every frame.
+func _cue_tick() -> void:
+	var cued := _stream.cued
+	if not cued and (_stream.has_reading() or _stream.playback != null or _stream.planning()):
+		return
+	if cued and not _stream.stale:
+		return
+	if not _can_play or _host == null or not _host.is_up() or _cast.voice_pick.selected < 0 or _test_busy():
+		return
+	if Time.get_ticks_msec() - _last_edit_ms < CUE_SETTLE_MS:
+		return
+	if [_last_edit_ms, _stream.stops] == _cue_tried:
+		return
+	if cued:
+		_stream.stop()
+	_cue_tried = [_last_edit_ms, _stream.stops]
+	if not _has_reading():
+		return
+	_stream.cue()
 
 
 func _transport_pause() -> void:

@@ -7,9 +7,9 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 1454 references inside a folder, 2909 down the stack, 0 up it.
+Between scripts today: 1454 references inside a folder, 2911 down the stack, 0 up it.
 
-Where the code is: `legacy/bespoke/` 82,333 lines, `world/` 96,421 lines, `data/` 4,234 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
+Where the code is: `legacy/bespoke/` 82,333 lines, `world/` 96,426 lines, `data/` 4,250 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
 
 ## The stack, top first
 
@@ -208,5 +208,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 120 | 42,239 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 174 | 65,948 |
+| the phone shell | `app/main`, `app/phone_shell` | 120 | 42,244 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 174 | 65,953 |

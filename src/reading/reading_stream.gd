@@ -87,6 +87,12 @@ var take_path := ""
 var take_done := false
 ## The reading on the stream no longer matches the panel: the next Play reads it again.
 var stale := false
+## The reading is up and paused at its top, never yet played ([method cue]): its plan made, its voice made ahead while it waits
+## ([constant BUFFER_PAUSED]) and its show standing on the stage, so Play only lets it go.
+var cued := false
+var _plan_held := false                  # ...the plan Play waits on is a cue's: the reading it starts begins held
+## How many times Stop has ended a reading: the panel cues again after each ([method ReadingPanel._cue_tick]).
+var stops := 0
 ## Play is pressed, or the bar has settled on a sentence, and it waits on a plan a worker is making ([method
 ## ReadingPanel.plan_ahead]): [method planned] carries on. Stop, or a reading begun any other way, lets go of it.
 var _planning := false
@@ -190,11 +196,16 @@ func _init(owner: ReadingPanel) -> void:
 # --- playing, stopping, and reading from part way ---------------------------------------------
 
 ## Play: read the script from the top, or, while a reading plays, pause it and carry on. Speak is a toggle while
-## a reading plays: Pause, then Resume, from where it was. Reading again from the top is Stop, then Play.
-func play() -> void:
+## a reading plays: Pause, then Resume, from where it was. Reading again from the top is Stop, then Play. [param held] begins
+## the reading paused at its top ([method cue]).
+func play(held := false) -> void:
 	if _planning and _plan_from < 0:
+		_plan_held = _plan_held and held      # pressed while a cue's plan is made: the reading it starts plays
 		return                      # pressed again while the plan is made: it is coming
 	if live():
+		if held:
+			return
+		cued = false
 		Spectrum.set_paused(not Spectrum.paused)
 		panel._set_status("Paused. Space or ▶ carries on; ■ ends the reading."
 			if Spectrum.paused else "Resumed.")
@@ -205,7 +216,7 @@ func play() -> void:
 		# A take kept for these words in these voices plays as it is, the host asked for nothing
 	if not body.is_empty():
 		panel._cast.refresh(body)
-		if _play_take(panel.kept_take(body)):
+		if _play_take(panel.kept_take(body), held):
 			return
 	if panel._host == null or not panel._host.is_up() or panel._cast.voice_pick.selected < 0:
 		return
@@ -221,7 +232,8 @@ func play() -> void:
 	if panel.plan_ahead(body):
 		_planning = true
 		_plan_from = -1
-		panel._set_status("Planning the reading…")
+		_plan_held = held
+		panel._set_status("Getting the reading ready…" if held else "Planning the reading…")
 		return
 		# plan is a full teardown: stream closed, queues emptied, pending request ids dropped so replies for the old
 		# text are discarded on arrival rather than spliced into the new reading.
@@ -230,10 +242,27 @@ func play() -> void:
 		panel._set_status("Nothing speakable in that text.")
 		return
 	stale = false
-	Spectrum.set_stream_paused(false)
+	Spectrum.set_stream_paused(held)
+	cued = held
 	_sync_speak_buttons()
-	panel._set_status("Planned %d chunk(s). Synthesizing the first…%s" % [chunks.size(), panel._plan_note])
+	panel._set_status(("Getting %d chunk(s) ready to play…%s" if held else "Planned %d chunk(s). Synthesizing the first…%s")
+		% [chunks.size(), panel._plan_note])
 	_pump()
+
+
+## The reading put up paused at its top before anyone presses Play ([member cued]): planned, its voice made ahead and its show
+## stood on the stage while it waits, so Play starts it at once. Nothing while a reading is on the stream or planned, or the
+## voice is not ready.
+func cue() -> void:
+	if has_reading() or playback != null or _planning:
+		return
+	play(true)
+
+
+## Whether the reading is up at its top and nothing would be ended by Stop: cued, or a cue's plan being made, of the words
+## as they stand.
+func at_top() -> bool:
+	return (cued or (_planning and _plan_held)) and not stale
 
 
 ## Whether Play waits on a plan being made ([member _planning]).
@@ -248,7 +277,7 @@ func planned() -> void:
 		return
 	_planning = false
 	if _plan_from < 0:
-		play()
+		play(_plan_held)
 		return
 	_seek_k = _plan_from
 	_plan_from = -1
@@ -259,19 +288,23 @@ func planned() -> void:
 ## session a render opens (its bookend and words its sidecar's), so what is heard and seen is the export's, a seek
 ## lands at once, paused or not, and the voice host makes nothing. False for no take, or one the owner could not
 ## play: then the reading is said live.
-func _play_take(path: String) -> bool:
+func _play_take(path: String, held := false) -> bool:
 	if path.is_empty() or not panel.begin_take.is_valid():
 		return false
 	if has_reading() or playback != null:
 		_reset_playback()
 	if not bool(panel.begin_take.call(path)):
 		return false
+	if held:
+		Spectrum.set_paused(true)
 	# (what the show is drawn with is the note as it stands now, never as it stood when the take was made)
 	panel.freshen_document()
 	take_path = path
 	take_done = false
 	stale = false
-	panel._set_status("Playing the kept take (%s): what the export will be, and a seek lands where it is asked."
+	cued = held
+	panel._set_status(("The kept take (%s) is ready: ▶ plays it." if held else
+		"Playing the kept take (%s): what the export will be, and a seek lands where it is asked.")
 		% Clock.text(Spectrum.song_length()))
 	return true
 
@@ -288,20 +321,26 @@ func restart() -> void:
 	if body.is_empty():
 		return
 	panel._cast.refresh(body)
+	var held := cued
 	plan(body)
 	if chunks.is_empty():
 		return
 	stale = false
-	Spectrum.set_stream_paused(false)
+	Spectrum.set_stream_paused(held)
+	cued = held
 	_sync_speak_buttons()
 	panel._set_status("Voice changed - reading again from the start…%s" % panel._plan_note)
 	_pump()
 
 
-## Stop: end the reading and hand the stage back. Tearing down the stream is the half the editor cannot do
-## alone: the playback, the Director's attachment to the stage and the subtitle overlay belong to the owner, so
-## `end_stream` is wired beside `begin_stream` (see main._end_generative_stream).
+## Stop: end the reading and hand the stage back (the panel cues it again at its top, [method ReadingPanel._cue_tick]).
+## Tearing down the stream is the half the editor cannot do alone: the playback, the Director's attachment to the stage
+## and the subtitle overlay belong to the owner, so `end_stream` is wired beside `begin_stream` (see
+## main._end_generative_stream).
 func stop() -> void:
+	if cued and not stale and not _planning:
+		return                      # up at its top, never played: already where Stop would leave it
+	stops += 1
 	if _planning:
 		_planning = false
 		_plan_from = -1
@@ -360,6 +399,8 @@ func plan(body: String) -> void:
 func _reset_playback() -> void:
 	_planning = false
 	_plan_from = -1
+	_plan_held = false
+	cued = false
 	chunks = []
 	_speakers = PackedStringArray()
 	take_path = ""

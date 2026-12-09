@@ -30,7 +30,7 @@ extends Node
 ##   unset leaves the block and the Director's follow);
 ## - its panel ([CameraList]) stands below the rows and keeps the block's `cameras`: applied, the Director takes them, and
 ##   captured they come back beside what the store sets (control: a block without them clears them and captures none; a card
-##   declaring no panel has none);
+##   declaring no panel has none), each panel named by the block's key it keeps;
 ## - an old block (`{severity, <follow>, cameras}`) is the same shape: at its defaults it writes as before, Severity 1 left out;
 ## - with no row shown and nothing in its panel the card stands away, and back once the format has a camera to steer (control:
 ##   the Intro & outro, whose rows always show, stands in the same format).
@@ -90,7 +90,7 @@ func _look() -> void:
 	var declared: Dictionary = Data.read("facets", "look")
 	_ok(_copies(declared).is_empty(), "the facet writes none of them itself (%s)" % [_copies(declared)])
 	var swapped := declared.duplicate(true)
-	((swapped["properties_of"] as Array)[0] as Dictionary)["rows"] = "res://data/tonemaps.json#adjustments"
+	((swapped["properties_of"] as Array)[0] as Dictionary)["rows"] = "tonemap_adjustments"
 	var copied := declared.duplicate(true)
 	(copied["properties"] as Dictionary)["noir"] = Filters.REGISTRY["noir"]
 	var caught := _not_registries(Facets.laid(swapped))
@@ -192,6 +192,9 @@ func _camera() -> void:
 		"control: a block without cameras clears them and captures none (%s)" % [card.capture()])
 	var ends := NoteCards.make("bookends", {"things": store}) as FacetCard
 	_ok(ends._panel == null, "control: a card declaring no panel has none")
+	_ok(Facets.PANELS.keys().all(func(k: String) -> bool:
+		return (load(String(Facets.PANELS[k])) as GDScript).get_script_constant_map().get("KEY") == k),
+		"each panel is named by the key of the block it keeps")
 
 	# an old block, at its defaults
 	card.apply({"severity": 1.0, "settle": 1.7})

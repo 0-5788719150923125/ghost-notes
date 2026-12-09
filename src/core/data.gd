@@ -26,6 +26,8 @@ const KINDS := {
 	"filters": {"file": "res://data/filters.json", "schema": "res://src/show/filters.gd", "why": "catalog"},
 	"tonemaps": {"file": "res://data/tonemaps.json", "schema": "res://src/render/tonemaps.gd", "why": "catalog"},
 	"delivery": {"file": "res://data/delivery/acts.json", "schema": "res://src/voice/delivery_bank.gd", "why": "shared"},
+	"kit": {"file": "res://data/figures/kit.json", "schema": "res://src/world/pose_maker.gd", "why": "authored"},
+	"cards": {"dir": "res://data/cards", "schema": "res://src/core/facets.gd", "constant": "CARD", "why": "authored"},
 	"sticker_book": {"file": "res://data/figures/sticker_book.json", "schema": "res://src/legacy/bespoke/sticker_poses.gd",
 		"why": "catalog"},
 }
@@ -40,6 +42,8 @@ const CATALOGS := {
 	"fonts": {"script": "res://src/render/fonts.gd", "constants": ["FACES", "TEXT"]},
 	"generators": {"script": "res://src/world/set_part.gd", "constants": ["GENERATORS"]},
 	"capabilities": {"script": "res://src/platform/capabilities.gd", "constants": ["TABLE"]},
+	"facet_sources": {"script": "res://src/core/facets.gd", "constants": ["SOURCES"]},
+	"panels": {"script": "res://src/core/facets.gd", "constants": ["PANELS"]},
 	"layouts": {"dir": "res://data/layouts"},
 }
 
@@ -87,19 +91,12 @@ static func path_of(kind: String, key: String = "") -> String:
 	return String(k["file"]) if k.has("file") else String(k.get("dir", "res://data")).path_join(key + ".json")
 
 
-## The kind file [param path] is of, "" for none.
-static func kind_of(path: String) -> String:
-	for kind: String in KINDS:
-		var k: Dictionary = KINDS[kind]
-		if String(k.get("file", "")) == path or String(k.get("dir", "-")) == path.get_base_dir():
-			return kind
-	return ""
-
-
-## Kind [param kind]'s schema: its script's `SCHEMA`.
+## Kind [param kind]'s schema: its script's `SCHEMA`, or the constant its row names.
 static func schema_of(kind: String) -> Dictionary:
 	var script := load(String((KINDS.get(kind, {}) as Dictionary).get("schema", ""))) as Script
-	var got: Variant = script.get_script_constant_map().get("SCHEMA") if script != null else null
+	var got: Variant = script.get_script_constant_map().get(String((KINDS.get(kind, {}) as Dictionary).get("constant",
+		"SCHEMA"))) \
+		if script != null else null
 	return got if got is Dictionary else {}
 
 

@@ -15,15 +15,14 @@ class_name FacetCard
 ## older shape is read as the facet says ([method Facets.migrated]), and the next save writes it as it is now.
 ##
 ## A row the show makes at a value of its own, differing by what plays ([method Director.made_of]: a camera's follow at the
-## format's own), stands at it while unset; the store still keeps only what the note sets. A declaration's `panel` names a
-## script by path that keeps its own key of the block (its `KEY`: the Camera's list of cameras), drawn below the rows: handed that
-## key on [method apply] (`apply(value)`) and asked it on [method capture] (`capture()`, null for none), drawn again with the
-## card (`refresh()`), asked whether it has anything to list (`shows()`), and raising `changed` when what it lists changes. With
-## no row shown and nothing in its panel, the card stands away.
+## format's own), stands at it while unset; the store still keeps only what the note sets. A declaration's `panel` names a panel
+## of [constant Facets.PANELS] by the key of the block it keeps (its script's `KEY`: the Camera's list of cameras), drawn below
+## the rows: handed that key on [method apply] (`apply(value)`) and asked it on [method capture] (`capture()`, null for none),
+## drawn again with the card (`refresh()`), asked whether it has anything to list (`shows()`), and raising `changed` when what it
+## lists changes. With no row shown and nothing in its panel, the card stands away.
 ##
 ## Test: tests/show/facet_card_check.gd.
 
-const DIR := "res://data/cards"
 ## The registries a choice's options are, by the name its `options_of` gives.
 static var OPTIONS: Dictionary = {"openings": Openings.ROWS, "tonemaps": Tonemaps.REGISTRY, "reveals": Subtitles.REVEALS}
 
@@ -63,10 +62,10 @@ static func shown_in(cards: Dictionary) -> Array:
 ## The declaration of the card keyed [param key]: {} and an error where there is none.
 static func declaration(key: String) -> Dictionary:
 	if not _declared.has(key):
-		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIR.path_join(key + ".json")))
-		_declared[key] = j if j is Dictionary else {}
-		if not (j is Dictionary) or not Facets.all().has(String((j as Dictionary).get("facet", ""))):
-			push_error("FacetCard: %s/%s.json declares no facet" % [DIR, key])
+		var j: Dictionary = Data.read("cards", key, Facets.CARD) if Data.keys("cards").has(key) else {}
+		_declared[key] = j
+		if not Facets.all().has(String(j.get("facet", ""))):
+			push_error("FacetCard: data/cards/%s.json declares no facet" % key)
 	return _declared[key]
 
 
@@ -109,7 +108,7 @@ func _init(key := "", store: Things = null, ctx := {}) -> void:
 	_form = SchemaForm.bound(rows, func(p: String) -> Variant: return _store.value_or_made(Things.NOTE, _facet, p),
 		func(p: String, v: Variant) -> void: _store.set_value(Things.NOTE, _facet, p, v))
 	add_child(_form)
-	var panel := String(declaration(key).get("panel", ""))
+	var panel := String(Facets.PANELS.get(String(declaration(key).get("panel", "")), ""))
 	if not panel.is_empty():
 		var script := load(panel) as GDScript
 		_panel = script.new() as Control

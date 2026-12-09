@@ -11,14 +11,31 @@ class_name Facets
 ## `facet.property`); a `list` property's `numbers` says how many numbers it holds (`[2, 4]`: two or four). A facet's `spread`
 ## names the maps a block of it once kept nested ([method migrated]). Its `properties_of` lists rows kept elsewhere that are
 ## properties of it too ([method laid]), each source laid after its own properties or before the one its `before` names: `rows`
-## a data file's (`res://data/filters.json#filters`, [Data]), or `script` and `constant` a script's constant
-## by path; `take` the fields a row gives (all where it names none), `each` laid over every row, `blurb_after` said after each
-## blurb; and `per` another file's rows, a property for each pair keyed `<per>_<row>` and shown while the property `chosen_by`
-## names is that one (`agx_exposure` while `tonemap` is `agx`).
+## a source of [constant SOURCES] by key; `take` the fields a row gives (all where it names none), `each` laid over every row,
+## `blurb_after` said after each blurb; and `per` another source, a property for each pair keyed `<per>_<row>` and shown while
+## the property `chosen_by` names is that one (`agx_exposure` while `tonemap` is `agx`).
 ##
 ## Read once, on first use, under a lock: a set stood on a worker reads its places' rows too. Pure after that.
 ##
 ## Test: tests/note/things_unit.gd.
+
+## The rows a facet's `properties_of` may lay in, by key: a kind's file and its key there ([Data]), or a script's constant by
+## path.
+const SOURCES := {
+	"filters": {"kind": "filters", "key": "filters"},
+	"tonemap_adjustments": {"kind": "tonemaps", "key": "adjustments"},
+	"tonemappers": {"kind": "tonemaps", "key": "tonemappers"},
+	"camera_follow": {"script": "res://src/motion/camera_follow.gd", "constant": "FIELDS"},
+}
+
+## What a card's declaration in data/cards/ holds ([Data], [FacetCard]): a view of one facet.
+const CARD := {"type": "record", "fields": {
+	"facet": {"type": "ref", "to": "facets", "required": true, "blurb": "The facet of the note it draws ([Facets])."},
+	"summary": {"type": "text", "blurb": "A line at the head of the card, leading its tooltip."},
+	"panel": {"type": "ref", "to": "panels",
+		"blurb": "A panel drawn below the rows that keeps its own key of the block ([constant PANELS])."}}}
+## The panels a card may hold below its rows ([FacetCard]), by the key of the block each keeps (its script's `KEY`).
+const PANELS := {"cameras": "res://src/show/camera_list.gd"}
 
 ## What a facet's file in data/facets/ holds ([Data]).
 const SCHEMA := {"type": "record", "fields": {
@@ -42,15 +59,14 @@ const SCHEMA := {"type": "record", "fields": {
 			"numbers": {"type": "list", "of": {"type": "whole"}, "blurb": "How many numbers a `list` holds."}}}},
 	"properties_of": {"type": "list", "blurb": "Rows kept elsewhere that are properties of it too ([method laid]).",
 		"of": {"type": "record", "fields": {
-			"rows": {"type": "text", "blurb": "A data file's rows, `res://data/FILE.json#KEY`."},
-			"script": {"type": "text", "blurb": "A script's path, with `constant`: the rows are that constant."},
-			"constant": {"type": "key", "blurb": "The constant of `script` the rows are."},
+			"rows": {"type": "ref", "to": "facet_sources", "required": true,
+				"blurb": "The source the rows are ([constant SOURCES])."},
 			"take": {"type": "list", "of": {"type": "key"}, "blurb": "The fields a row gives; all where it names none."},
 			"each": {"type": "map", "blurb": "Fields laid over every row."},
 			"blurb_after": {"type": "text", "blurb": "Said after each row's blurb."},
 			"before": {"type": "key",
 				"blurb": "The own property they are laid before; after the facet's own where it names none."},
-			"per": {"type": "text", "blurb": "Another file's rows (`res://data/FILE.json#KEY`): a property for each pair."},
+			"per": {"type": "ref", "to": "facet_sources", "blurb": "Another source's rows: a property for each pair."},
 			"chosen_by": {"type": "key", "blurb": "With `per`: the property whose value shows a pair's property."}}}}}}
 
 static var _all := {}
@@ -97,8 +113,8 @@ static func laid(facet: Dictionary) -> Dictionary:
 
 ## The properties a source of a facet's `properties_of` names ([param of]), by key.
 static func _rows_of(of: Dictionary) -> Dictionary:
-	var rows := _rows_at(String(of["rows"])) if of.has("rows") else _constant(of)
-	var per: Dictionary = _rows_at(String(of["per"])) if of.has("per") else {"": {}}
+	var rows := _source(String(of.get("rows", "")))
+	var per: Dictionary = _source(String(of["per"])) if of.has("per") else {"": {}}
 	var out := {}
 	for p: String in per:
 		for k: String in rows:
@@ -116,25 +132,17 @@ static func _rows_of(of: Dictionary) -> Dictionary:
 	return out
 
 
-## The rows a data file keeps under a key, [param ref] naming both (`res://data/filters.json#filters`, [Data]): {} and an error
-## where it keeps none.
-static func _rows_at(ref: String) -> Dictionary:
-	var file := ref.get_slice("#", 0)
-	var kind := Data.kind_of(file)
-	var rows: Variant = Data.read(kind, file.get_file().get_basename() if (Data.KINDS.get(kind, {}) as Dictionary).has("dir")
-		else "").get(ref.get_slice("#", 1)) if not kind.is_empty() else null
+## The rows of source [param key] ([constant SOURCES]): {} and an error where it has none.
+static func _source(key: String) -> Dictionary:
+	var src: Dictionary = SOURCES.get(key, {})
+	var rows: Variant = null
+	if src.has("kind"):
+		rows = Data.read(String(src["kind"])).get(String(src["key"]))
+	elif src.has("script"):
+		var script := load(String(src["script"])) as Script
+		rows = script.get_script_constant_map().get(String(src["constant"])) if script != null else null
 	if not (rows is Dictionary):
-		push_error("Facets: %s keeps no rows" % ref)
-		return {}
-	return rows
-
-
-## The rows of the script constant [param of] names by path (`{script, constant}`): {} and an error where there are none.
-static func _constant(of: Dictionary) -> Dictionary:
-	var script := load(String(of.get("script", ""))) as Script
-	var rows: Variant = script.get_script_constant_map().get(String(of.get("constant", ""))) if script != null else null
-	if not (rows is Dictionary):
-		push_error("Facets: %s has no constant of rows named %s" % [of.get("script"), of.get("constant")])
+		push_error("Facets: the source '%s' has no rows" % key)
 		return {}
 	return rows
 

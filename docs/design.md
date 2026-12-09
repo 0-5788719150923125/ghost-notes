@@ -103,7 +103,15 @@ NOTHING HEAVY RUNS ON THE APP'S THREAD: a loop over every sample, word or file i
 
 Owned by [`ReadingStream`](../src/reading/reading_stream.gd), [`StageGovernor`](../src/render/stage_governor.gd), [`Workers`](../src/platform/workers.gd). Held by nothing yet: review keeps it.
 
-### 10. The show is audited before anyone watches, before the export, and every export as it records
+### 10. Play never waits on what could be made before it
+
+A note is played again and again as it is written: a show built only once Play is pressed makes the author wait seconds at every press.
+
+PLAY NEVER WAITS ON WHAT COULD BE MADE BEFORE IT: a reading with nothing on the stream is put up paused at its top (`ReadingStream.cue`) as the voice is ready, after Stop and once an edit settles (`ReadingPanel._cue_tick`) - planned, its voice made ahead and its show standing - so Play only lets it go; what a reading asks of its words again and again is kept for the inputs it was worked out from (`TextWalk.memo`, `FormatWalk`).
+
+Owned by [`ReadingStream`](../src/reading/reading_stream.gd), [`ReadingPanel`](../src/reading/reading_panel.gd). Held by [play_cue_check.gd](../tests/reading/play_cue_check.gd).
+
+### 11. The show is audited before anyone watches, before the export, and every export as it records
 
 Things through each other, too fast, frozen or in unison are classes of wrong a person should never be the first to see.
 
@@ -111,7 +119,7 @@ THE SHOW IS AUDITED BEFORE ANYONE WATCHES: `ShowAudit` (things through each othe
 
 Owned by [`ShowAudit`](../src/motion/show_audit.gd), [`RigSamples`](../src/motion/rig_samples.gd), [`RenderAudit`](../src/export/render_audit.gd), [`AuditSteps`](../src/export/audit_steps.gd). Held by docs.py's `check_framework`, [show_audit_unit.gd](../tests/motion/show_audit_unit.gd), [render_audit_check.gd](../tests/export/render_audit_check.gd), [audit_steps_check.gd](../tests/export/audit_steps_check.gd).
 
-### 11. src/ is a stack of folders: a script names its own folder and those below
+### 12. src/ is a stack of folders: a script names its own folder and those below
 
 What a folder may name is what it may break, and a reference up is a cycle waiting; one that wants to point up puts a small typed contract under both sides.
 
@@ -119,7 +127,7 @@ A SCRIPT NAMES ITS OWN FOLDER AND THE ONES BELOW, never one above. `python docs.
 
 Owned by [`Shell`](../src/ui/shell.gd), [`ShowFeed`](../src/scene/show_feed.gd), [`SoundBed`](../src/audio/sound_bed.gd). Held by docs.py's `check_structure`.
 
-### 12. A part a show mounts is a function of what it is handed
+### 13. A part a show mounts is a function of what it is handed
 
 Show time and signature come from its feed, never Spectrum, so the same part plays live, in an export's second process and in a test.
 
@@ -127,7 +135,7 @@ A PART A SHOW MOUNTS IS A FUNCTION OF WHAT IT IS HANDED: a scene, a format and t
 
 Owned by [`ShowFeed`](../src/scene/show_feed.gd), [`Spectrum`](../src/audio/spectrum.gd). Held by docs.py's `check_structure`.
 
-### 13. Every registry is rows
+### 14. Every registry is rows
 
 A label, a blurb and its own fields: a card, an agent's tools and the docs read the same rows, so a setting added once reaches all three.
 
@@ -135,7 +143,7 @@ EVERY REGISTRY IS ROWS: one Dictionary per key with a `label`, a `blurb` (one st
 
 Owned by [`Registry`](../src/core/registry.gd), [`AgentToolset`](../src/agent/agent_toolset.gd). Held by docs.py's `check_fields`, docs.py's `check_tools`.
 
-### 14. A class name or a preload compiles, with all it names, where it is named
+### 15. A class name or a preload compiles, with all it names, where it is named
 
 One stray class name and every launch and every test compiles the app: what a launch opens later is named by path: docs/structure.md reports what each launch compiles.
 
@@ -143,7 +151,7 @@ A CLASS NAME OR A PRELOAD COMPILES, WITH ALL IT NAMES, WHERE IT IS NAMED: the au
 
 Held by nothing yet: review keeps it.
 
-### 15. A file is named by its res:// path, never a uid://
+### 16. A file is named by its res:// path, never a uid://
 
 The .uid files are each checkout's own, so a uid holds in one checkout only.
 
@@ -151,13 +159,13 @@ A file is named by its `res://` path, never a `uid://`: `*.uid` is gitignored (e
 
 Held by docs.py's `no uids` rule, docs.py's `paths` rule.
 
-### 16. The user:// folder is named outright
+### 17. The user:// folder is named outright
 
 A rename once stranded every setting, voice and episode.
 
 Owned by [`Settings`](../src/platform/settings.gd). Held by docs.py's `check_user_dir`.
 
-### 17. Every test is read-only
+### 18. Every test is read-only
 
 Tests run beside the author's work: a test never writes the author's settings, notes, episodes, sessions or trash, and uses the seams each store has for a test.
 
@@ -165,25 +173,25 @@ EVERY TEST IS READ-ONLY (`Settings.is_probe_launch`): a test never writes the au
 
 Owned by [`Settings`](../src/platform/settings.gd), [`NoteStore`](../src/note/note_store.gd), [`TableEpisode`](../src/legacy/bespoke/table_episode.gd), [`Films`](../src/format/films.gd). Held by nothing yet: review keeps it.
 
-### 18. Nothing on a card scrolls of its own
+### 19. Nothing on a card scrolls of its own
 
 The panel is one scroll: a card inside it that scrolls traps the wheel and hides what is below.
 
 Owned by [`PanelDeck`](../src/ui/panel_deck.gd). Held by docs.py's `one scroll` rule.
 
-### 19. Everything made for a note is one list on one card
+### 20. Everything made for a note is one list on one card
 
 Each regeneration a row whose ⟳ makes it again and all made from it: a ⟳ anywhere else makes one thing and leaves what was made from it stale.
 
 Owned by [`PipelineCard`](../src/ui/pipeline_card.gd). Held by docs.py's `one pipeline` rule.
 
-### 20. A report is a class
+### 21. A report is a class
 
 A narrow fix makes its report go away and moves the problem: it is fixed in the part that owns it, every place it shows, and checked on the real thing.
 
 Held by nothing yet: review keeps it.
 
-### 21. Data describes things; code describes behavior
+### 22. Data describes things; code describes behavior
 
 A condition, loop or call written in JSON is a program with no types, no debugger and no go-to-definition: data that says when, for each or depends on grows into a second language nobody can read without its parser.
 
@@ -191,7 +199,7 @@ DATA DESCRIBES THINGS; CODE DESCRIBES BEHAVIOR: a data file says which, how many
 
 Owned by [`Format`](../src/format/format.gd), [`Registry`](../src/core/registry.gd). Held by nothing yet: review keeps it.
 
-### 22. One fact per field, and no grammar in a string
+### 23. One fact per field, and no grammar in a string
 
 A string a reader splits is a language documented only in that reader: two facts in two fields are each checked, typed and found.
 
@@ -199,7 +207,7 @@ ONE FACT PER FIELD, AND NO GRAMMAR IN A STRING: a string is words for a person, 
 
 Owned by [`Registry`](../src/core/registry.gd). Held by nothing yet: review keeps it.
 
-### 23. A fact is written once
+### 24. A fact is written once
 
 Two statements of one fact drift apart, and a check that they agree is a sign one should not exist.
 
@@ -207,7 +215,7 @@ A FACT IS WRITTEN ONCE: no field restates what its key, its folder or another fi
 
 Owned by [`Types`](../src/core/types.gd). Held by nothing yet: review keeps it.
 
-### 24. One schema per kind of data, checked once where it enters
+### 25. One schema per kind of data, checked once where it enters
 
 Each kind checking itself its own way leaves files whose meaning is in a script's header and misspellings that read as defaults: one loader says the file, the path in it and what is allowed there.
 
@@ -215,7 +223,7 @@ ONE SCHEMA PER KIND OF DATA, CHECKED ONCE WHERE IT ENTERS, BY ONE LOADER: every 
 
 Owned by [`Registry`](../src/core/registry.gd), [`Types`](../src/core/types.gd). Held by nothing yet: review keeps it.
 
-### 25. Data names code only by a registry key
+### 26. Data names code only by a registry key
 
 A path or a method name in data breaks when the code moves and lets a file reach any function: a key resolves through a row that says what it is.
 
@@ -223,7 +231,7 @@ DATA NAMES CODE ONLY BY A REGISTRY KEY: never a `res://` path, a method, a class
 
 Owned by [`FormatPart`](../src/format/format_part.gd). Held by nothing yet: review keeps it.
 
-### 26. A file earns its place in data
+### 27. A file earns its place in data
 
 A table that mirrors one script's methods is that script's index: in JSON it loses typing, comments and go-to-definition and gains nothing, because no row can be added without code.
 
@@ -231,7 +239,7 @@ A FILE EARNS ITS PLACE IN DATA: a table is data when a new row works with no cod
 
 Owned by [`Registry`](../src/core/registry.gd). Held by nothing yet: review keeps it.
 
-### 27. One value notation
+### 28. One value notation
 
 Each engine growing its own notation for a worked-out value is the inner platform: one compiled notation is checked, documented and learned once.
 
@@ -239,7 +247,7 @@ ONE VALUE NOTATION: a number that may be drawn or worked out is a number, `{"rol
 
 Owned by [`Formula`](../src/motion/formula.gd), [`Roll`](../src/core/roll.gd). Held by nothing yet: review keeps it.
 
-### 28. Units by type; absent means none
+### 29. Units by type; absent means none
 
 A bare number's unit lives in a blurb and a sentinel like 1e9 reads as a value: a typed unit and a field left out say what they mean.
 
@@ -247,7 +255,7 @@ UNITS BY TYPE; ABSENT MEANS NONE: a length, a time or an angle uses its unit's t
 
 Owned by [`Types`](../src/core/types.gd). Held by nothing yet: review keeps it.
 
-### 29. A key that reaches the disk or seeds a draw is frozen
+### 30. A key that reaches the disk or seeds a draw is frozen
 
 Notes and episodes on disk name steps, parts and roles, and a salt picks a show: renaming one orphans what was made or re-rolls it.
 

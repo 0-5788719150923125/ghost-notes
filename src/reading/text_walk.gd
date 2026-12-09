@@ -10,6 +10,18 @@ class_name TextWalk
 ## A walk is handed, not overridden: an object the mode gives the panel, so what is
 ## read is a thing of its own.
 
+var _memo_of: Array = []
+var _memo: Variant = null
+
+
+## What [param make] works out, kept for [param of] (all it is worked out from) and made again only when that changes: a
+## reading asks a walk again and again before it plays.
+func memo(of: Array, make: Callable) -> Variant:
+	if of != _memo_of or _memo == null:
+		_memo = make.call()
+		_memo_of = of
+	return _memo
+
 ## The words to read, fresh - what Play, a scrub and an export read. [param pulled] is the note as
 ## the panel has just pulled it from its file (a pull also flushes a voice change into the file).
 func body(pulled: String) -> String:

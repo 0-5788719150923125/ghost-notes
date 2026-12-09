@@ -8,7 +8,7 @@ extends "res://tests/unit_ok_case.gd"
 ##   `FIELDS` ([method Format.problems]). CONTROL: a file of a real kind with a misspelled field, a wrong type and a dangling ref
 ##   each fail against that kind's schema.
 ## - Every kind names a schema, a folder or file that is there, and why it is data; every catalog a ref may name holds keys.
-## - A file is read once and handed back read-only, every `//` note dropped; the kind of a file is found from its path.
+## - A file is read once and handed back read-only, every `//` note dropped.
 
 
 func _initialize() -> void:
@@ -65,5 +65,3 @@ func _reading() -> void:
 		"a file is read once and handed back read-only, all the way down")
 	var noted: Dictionary = Data._without_notes({"//": "a note", "a": {"//": 1, "b": [{"//": 2, "c": 3}]}})
 	_ok(noted == {"a": {"b": [{"c": 3}]}}, "every // note is dropped (%s)" % JSON.stringify(noted))
-	_ok(Data.kind_of("res://data/filters.json") == "filters" and Data.kind_of("res://data/formats/desk.json") == "formats"
-		and Data.kind_of("res://data/scenes/orbits.json").is_empty(), "the kind of a file is found from its path")

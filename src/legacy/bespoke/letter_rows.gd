@@ -85,8 +85,8 @@ class Walk extends TextWalk:
 		var d := card.document()
 		var records := LetterScript.records_of(d.get("ink", {}))
 		var fonts: Dictionary = (d["ink"] as Dictionary).get("fonts", {}) if d.get("ink") is Dictionary else {}
-		return {"body": LetterScript.speakable(text, int(d["seed"]), d["svgs"],
-			LetterScript.lengths_of(records, int(d["seed"]), fonts), records, String(d["hand"])), "title": ""}
+		return {"body": memo([text, d], func() -> String: return LetterScript.speakable(text, int(d["seed"]), d["svgs"],
+			LetterScript.lengths_of(records, int(d["seed"]), fonts), records, String(d["hand"]))), "title": ""}
 
 
 ## How it goes out: the document a render draws the letter from carries what these rows made.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Dict, List, Tuple, Optional
+from typing import Any, Callable, Dict, List, Tuple, Optional
 
 from autodoc import types
 from autodoc.render import summary
@@ -929,27 +929,34 @@ def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) ->
     return blocks
 
 
-def _shape_rows(shape: Dict[str, Any], path: str, out: List[List[str]]) -> None:
+def _shape_rows(shape: Any, path: str, out: List[List[str]], named: Callable[[str], Any] = lambda _: None) -> None:
     """The rows of [param shape]'s table on docs/data.md, each `[field, type, required, what it is]`, nested fields by their path
-    (`filters.*.label`: each row of the map `filters`)."""
+    (`filters.*.label`: each row of the map `filters`). A shape written as another constant's name is that constant ([named])."""
+    shape = named(shape) if isinstance(shape, str) else shape
+    if not isinstance(shape, dict):
+        return
     t = str(shape.get("type", ""))
     if t in ("record", "one_of"):
         variants = shape.get("shapes", {}) if t == "one_of" else {"": shape}
         for name, variant in variants.items():
             for k, row in (variant.get("fields", {}) or {}).items():
+                row = named(row) if isinstance(row, str) else row
+                if not isinstance(row, dict):
+                    continue
                 at = f"{path}.{k}" if path else k
                 kind = str(row.get("type", "any"))
                 if row.get("to"):
                     kind += f" of {row['to']}"
                 if isinstance(row.get("options"), list):
                     kind += ": " + ", ".join(str(o) for o in row["options"])
-                if row.get("of"):
-                    kind += f" of {row['of'].get('type', 'any')}"
+                of = named(row["of"]) if isinstance(row.get("of"), str) else row.get("of")
+                if isinstance(of, dict):
+                    kind += f" of {of.get('type', 'any')}"
                 out.append([f"`{at}`" + (f" ({shape.get('by')} `{name}`)" if name else ""), kind,
                             "yes" if row.get("required") else "", str(row.get("blurb", ""))])
-                _shape_rows(row, at, out)
+                _shape_rows(row, at, out, named)
     elif shape.get("of"):
-        _shape_rows(shape["of"], (path + ".*") if t == "map" else (path + "[]"), out)
+        _shape_rows(shape["of"], (path + ".*") if t == "map" else (path + "[]"), out, named)
 
 
 def data_source() -> List[Block]:
@@ -970,14 +977,16 @@ def data_source() -> List[Block]:
     ]
     for kind, v in kinds.items():
         rel = str(v.get("schema", "")).replace("res://", "")
-        shape = script_at(ROOT / rel).const("SCHEMA", None) if (ROOT / rel).exists() else None
+        name = str(v.get("constant", "SCHEMA"))
+        script = script_at(ROOT / rel) if (ROOT / rel).exists() else None
+        shape = script.const(name, None) if script is not None else None
         if not isinstance(shape, dict):
-            warn(f"src/core/data.gd: kind {kind} names {rel}, which holds no SCHEMA docs.py can read")
+            warn(f"src/core/data.gd: kind {kind} names {rel}, which holds no {name} docs.py can read")
             continue
         rows: List[List[str]] = []
-        _shape_rows(shape, "", rows)
+        _shape_rows(shape, "", rows, lambda n, s=script: s.const(n, None) if re.fullmatch(r"[A-Z_][A-Z0-9_]*", n) else None)
         blocks += [f"## {kind}", f"`{(v.get('dir') or v.get('file', '')).replace('res://', '')}`, {v.get('why', '')}; its "
-                   f"schema is {link(rel)}'s `SCHEMA`.", table(["field", "type", "required", "what it is"], rows)]
+                   f"schema is {link(rel)}'s `{name}`.", table(["field", "type", "required", "what it is"], rows)]
     return blocks
 
 

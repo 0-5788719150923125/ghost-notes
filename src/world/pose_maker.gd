@@ -43,8 +43,15 @@ const DIR := "poses"
 const SHEETS := "sheets"
 const LAYOUT := "guides.json"
 ## What a character's kit is: every drawing a show may stand it in ([method kit_of]).
-const KIT_FILE := "res://data/figures/kit.json"
-static var KIT: Dictionary = _read_kit()
+## What data/figures/kit.json holds ([Data]): each drawing a pose in a view.
+const SCHEMA := {"type": "record", "fields": {
+	"label": {"type": "text"}, "blurb": {"type": "text"},
+	"bodies": {"type": "list", "of": DRAWING, "blurb": "Its whole figure."},
+	"busts": {"type": "list", "of": DRAWING, "blurb": "Its head to its hips, painted at the size a close shows them."}}}
+## A drawing of a kit: a pose of data/figures/poses.json seen from a view of data/figures/views.json (the first where it names
+## none).
+const DRAWING := {"type": "record", "fields": {"pose": {"type": "key", "required": true}, "view": {"type": "key"}}}
+static var KIT: Dictionary = Data.read("kit", "", SCHEMA)
 ## The pose every character's bank holds, whatever is wanted: how it stands.
 const FIRST := "stand"
 const PER_SHEET := 3
@@ -153,7 +160,8 @@ func _init(who: String, paints: Dictionary, anew := false) -> void:
 static func kit_of(who: String) -> PackedStringArray:
 	var out := PackedStringArray([FIRST])
 	var own := Array(CartoonMotion.doll_poses(Speech.key_of(who))) if not who.is_empty() else []
-	for q: Variant in (KIT.get("bodies", []) as Array) + own + (KIT.get("busts", []) as Array):
+	var drawn := (KIT.get("bodies", []) as Array).map(_key_of) + own + (KIT.get("busts", []) as Array).map(_key_of)
+	for q: Variant in drawn:
 		if not String(q).is_empty() and not out.has(String(q)):
 			out.append(String(q))
 	return out
@@ -177,12 +185,9 @@ static func drawn_from(bank: String) -> String:
 	return String((got as Dictionary).get("front", "")) if got is Dictionary else ""
 
 
-static func _read_kit() -> Dictionary:
-	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(KIT_FILE))
-	if not (got is Dictionary):
-		push_error("PoseMaker: %s does not read" % KIT_FILE)
-		return {}
-	return got
+## The key drawing [param d] of the kit is painted under ([method FigureBody.key_of]).
+static func _key_of(d: Dictionary) -> String:
+	return FigureBody.key_of(String(d["pose"]), String(d.get("view", "")))
 
 
 func _notification(what: int) -> void:

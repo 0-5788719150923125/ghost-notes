@@ -726,6 +726,51 @@ def check_row_repeats() -> None:
                 warn(f"{path.relative_to(ROOT).as_posix()}: {problem} - add the type to data/types.json or name one it has")
 
 
+## The data folders whose strings still carry a grammar or a path, until their conversion (a list that only shrinks).
+FROZEN_DATA = ["data/scenes/", "data/sounds/", "data/layouts/"]
+## The characters a key may not hold (data rule 2): a string with none of its words spaced apart is a key, a ref or a color.
+KEY_GRAMMAR = "@*|${}<>="
+## Keys that hold one of them and stay, each frozen by data rule 9: the delivery contours' anchors on the stressed vowel are in
+## every voice take's key (hosts/voice/inflection.py's ANCHORS, [method ReadingPanel.take_key]).
+FROZEN_KEYS = {"stress<", "stress>"}
+
+
+def _language_problems(v: Any, path: str = "") -> List[str]:
+    """Each string anywhere in [v] that breaks data rules 2 or 5: one naming code by path (`res://`, `.gd`), or a key (a string
+    with no space in it) holding grammar - one of KEY_GRAMMAR, `..` or a leading `-`: `path` and the string."""
+    out: List[str] = []
+    if isinstance(v, dict):
+        for k, x in v.items():
+            out += _language_problems(x, f"{path}.{k}" if path else str(k))
+    elif isinstance(v, list):
+        for i, x in enumerate(v):
+            out += _language_problems(x, f"{path}[{i}]")
+    elif isinstance(v, str):
+        if "res://" in v or re.search(r"\.gd\b", v):
+            out.append(f"`{path}` names code by path ({v!r}): name it by a registry's key (data rule 5)")
+        elif " " not in v and v not in FROZEN_KEYS and (any(c in v for c in KEY_GRAMMAR) or ".." in v or v.startswith("-")):
+            out.append(f"`{path}` is a key with a grammar in it ({v!r}): two facts are two fields (data rule 2)")
+    return out
+
+
+def check_data_language() -> None:
+    """DATA SAYS WHAT A THING IS, NEVER HOW TO WORK IT OUT (docs/design.md, the data rules 2 and 5): no string in a data file
+    outside FROZEN_DATA names code by path, and no key in one holds a grammar a reader must split.
+
+    The control, run first: a planted file with a path, a key with a range, one with a mark and one with a leading minus must
+    each be caught; words with those characters among them, a color, a plain key and a key FROZEN_KEYS holds must not.
+    """
+    planted = {"panel": "res://src/x.gd", "span": "0.2..0.5", "pose": "stand@front", "drop": "-dog", "said": "a <b> = c",
+               "color": "#a0b0c0", "role": "lamp", "at": "stress<"}
+    control("check_data_language", [p.split("`")[1] for p in _language_problems(planted)] == ["panel", "span", "pose", "drop"])
+    for path in sorted((ROOT / "data").rglob("*.json")):
+        rel = path.relative_to(ROOT).as_posix()
+        if any(rel.startswith(f) for f in FROZEN_DATA):
+            continue
+        for problem in _language_problems(json.loads(path.read_text(encoding="utf-8"))):
+            warn(f"{rel}: {problem}")
+
+
 def _unbounded_numbers(fields: Any, of: Callable[[Any], Dict[str, Any]]) -> List[str]:
     """The keys of [fields] (a class's FIELDS read as data) whose row is drawn as a number and has no bounds low to high: its
     type's control is a number ([of]: a type's name -> its chain merged; a row with no type is read as a number), and its
