@@ -23,7 +23,7 @@ class_name BookPagesPart
 
 ## How the document is typeset - its settings, a definition's to set ([FormatPart]).
 const FIELDS := {
-	"layout": {"label": "Layout", "type": "text", "default": "print",
+	"layout": {"label": "Layout", "type": "choice", "options": ["print", "hand", "popup"], "default": "print",
 		"blurb": "How the document is typeset: `print` a novel's type, `hand` handwriting on ruled paper, `popup` a pop-up book's scenes."},
 	"citations": {"label": "Citations", "type": "choice", "options": ["inline", "footnotes", "off"], "default": "inline",
 		"note": true,

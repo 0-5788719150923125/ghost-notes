@@ -10,7 +10,11 @@ class_name Schema
 ##   list     a list; `of`, where it says one, the shape of each element
 ##   map      values by name; `of`, where it says one, the shape of each value
 ##   one_of   a record whose field `by` says which of `shapes` (each a record shape) it is
-##   ref      one key of the catalog `to` names (handed in `catalogs`: name -> its keys); a catalog not handed is not checked
+##
+## and among the types, those whose meaning is checked:
+##
+##   ref      one key of the catalog `to` names (handed in `catalogs`: name -> its keys), or "" for none, as a form offers it;
+##            a catalog not handed is not checked
 ##   choice   one of `options` (a list, or a catalog's name)
 ##   key      one opaque key: a name no reader splits
 ##   told     words an agent reads
@@ -22,7 +26,7 @@ class_name Schema
 ## Test: tests/core/schema_unit.gd.
 
 ## The shapes made of other shapes, beside the types of data/types.json.
-const SHAPES := ["record", "one_of", "key", "told"]
+const SHAPES := ["record", "one_of"]
 ## A color as data writes it.
 const COLOR := "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
 static var _color := RegEx.create_from_string(COLOR)
@@ -155,7 +159,8 @@ static func _check(v: Variant, shape: Dictionary, at: String, catalogs: Dictiona
 		"ref":
 			if not (v is String):
 				bad = "a key of %s" % shape.get("to", "a catalog")
-			elif catalogs.has(String(shape.get("to", ""))) and not (catalogs[shape["to"]] as Array).has(v):
+			elif not (v as String).is_empty() and catalogs.has(String(shape.get("to", ""))) \
+					and not (catalogs[shape["to"]] as Array).has(v):
 				bad = "a key of %s ('%s' is none)" % [shape["to"], v]
 		"list":
 			if not (v is Array):

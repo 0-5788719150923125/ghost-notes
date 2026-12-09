@@ -13,7 +13,7 @@ class_name LiftPart
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the mug drunk from).
 
 const FIELDS := {
-	"role": {"label": "Role", "type": "text", "default": "mug",
+	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "mug",
 		"blurb": "What its thing plays in the set: what is lifted, where it is heard from."},
 	"mouth": {"label": "Mouth", "type": "vec3", "default": [0.03, -0.17, -0.01],
 		"blurb": "Where the mouth is in the camera's frame (m): under the picture's lower edge, so it is never before the eye."},

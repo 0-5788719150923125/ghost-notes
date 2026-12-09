@@ -13,8 +13,9 @@ class_name OpeningPart
 ## Test: tests/studio/studio_script_check.gd (the title waits for the first word, the close for the last).
 
 const FIELDS := {
-	"face": {"label": "Face", "type": "text", "default": "roman", "blurb": "The face the name is set in, by its key ([Fonts])."},
-	"italic": {"label": "Byline face", "type": "text", "default": "book_italic",
+	"face": {"label": "Face", "type": "ref", "to": "fonts", "default": "roman",
+		"blurb": "The face the name is set in, by its key ([Fonts])."},
+	"italic": {"label": "Byline face", "type": "ref", "to": "fonts", "default": "book_italic",
 		"blurb": "The face the byline is set in, by its key."},
 	"ink": {"label": "Ink", "type": "color", "default": [0.93, 0.9, 0.86], "blurb": "The name's color, `[r, g, b]`."},
 	"fade_up": {"label": "Fade up", "type": "number", "default": 1.2,

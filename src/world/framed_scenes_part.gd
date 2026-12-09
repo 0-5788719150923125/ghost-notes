@@ -21,7 +21,7 @@ class_name FramedScenesPart
 
 ## What it frames scenes on - its settings, a definition's to set ([FormatPart]).
 const FIELDS := {
-	"layout": {"label": "Layout", "type": "text", "default": "panels",
+	"layout": {"label": "Layout", "type": "ref", "to": "layouts", "default": "panels",
 		"blurb": "The recipe of data/layouts/ the pages' frames are laid out by (its `grid`, its `plan` and its `spreads`)."},
 }
 

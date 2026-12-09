@@ -28,7 +28,7 @@ class_name BookPagePart
 
 ## The paper, the ink and how sharp a page is drawn - its settings, a definition's to set ([FormatPart]).
 const FIELDS := {
-	"paper": {"label": "Paper", "type": "text", "default": "cream",
+	"paper": {"label": "Paper", "type": "choice", "options": ["cream", "white"], "default": "cream",
 		"blurb": "The paper: `cream` a novel's, `white` with the faintest warmth (a ruled pad's), each rolled per session."},
 	"ink": {"label": "Ink", "type": "text", "default": "",
 		"blurb": "The ink words are set in where a voice names none: empty for a warm near-black rolled per session, else a pen's ink by name (`black`, `blue`)."},

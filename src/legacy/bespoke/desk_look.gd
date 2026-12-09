@@ -179,7 +179,7 @@ static var _card_fonts := {}     # a hand -> its font for a card ([method _card_
 ## ([method told_of]). `type`: `pair` `[a, b]`, `rect` `[x, z, width, depth]` (meters from the pad's middle), `points` `[[x, z],
 ## ...]`, `weights` `[[how many, weight], ...]`, `number`, `whole`.
 const FIELDS := {
-	"layout": {"label": "Layout", "type": "text", "default": LAYOUT,
+	"layout": {"label": "Layout", "type": "ref", "to": "layouts", "default": LAYOUT,
 		"blurb": "The recipe of data/layouts/ the desk's things are scattered and packed by, by its key ([Layout])."},
 	"clear": {"label": "Kept clear", "type": "pair", "default": [],
 		"blurb": "The half-size of a stretch round the pad's middle where nothing lies, `[x, z]` (meters): a book open on the desk."},

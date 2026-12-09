@@ -60,7 +60,7 @@ const FIELDS := {
 		"blurb": "Where the close view aims: `across` the share of the page out from the spine, `up` off the paper, and along the page `add + scale * (the line read, kept within `lines`, - mid)`."},
 	"cover_view": {"label": "Cover shot", "type": "map", "default": {},
 		"blurb": "A shot of the closed cover eased from as it opens, `{dist, pitch, aim: [x, y, z]}` (none: the spread framed half as wide on the closed half; `close_on: page`, from its pitch, fitted to the frame)."},
-	"close_on": {"label": "Close on", "type": "text", "default": "line",
+	"close_on": {"label": "Close on", "type": "choice", "options": ["line", "page"], "default": "line",
 		"blurb": "What the close view frames: `line`, the line read; `page`, the page read, every view fitted to the frame and wide on the spread before each turn."},
 	"tall_pitch": {"label": "Wide pitch, tall", "type": "degrees", "default": 0.0,
 		"blurb": "How steeply the wide view looks down in a frame taller than it is wide (degrees; 0: as `wide_pitch`), so the spread fitted to its width stands on the desk rather than under the room past it (`close_on: page`)."},

@@ -13,9 +13,9 @@ class_name ClockPart
 const FIELDS := {
 	"ahead": {"label": "Ahead", "type": "number", "default": 180.0,
 		"blurb": "How far past the last word heard its turns are planned (seconds), while the reading's end is not heard yet."},
-	"face": {"label": "Face", "type": "text", "default": "cards",
+	"face": {"label": "Face", "type": "key", "default": "cards",
 		"blurb": "Which face of its thing its cards are shown on (its make's `face`)."},
-	"role": {"label": "Role", "type": "text", "default": "clock",
+	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "clock",
 		"blurb": "What its thing plays in the set: where it is heard from ([method Format.where])."},
 }
 ## A card turning over ([method flap_angle]): one flap's whole turn (seconds), the share of it at which it slaps down - falling

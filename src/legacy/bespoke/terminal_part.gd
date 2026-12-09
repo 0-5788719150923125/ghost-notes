@@ -12,7 +12,7 @@ class_name TerminalPart
 ## glass).
 
 const FIELDS := {
-	"screen": {"label": "Screen", "type": "text", "default": "terminal",
+	"screen": {"label": "Screen", "type": "ref", "to": "roles", "default": "terminal",
 		"blurb": "The thing whose face `screen` is the terminal's glass."},
 	"glass_word": {"label": "Read a word", "type": "number", "default": 0.3,
 		"blurb": "Seconds the eye stays on the glass for each word on the panel left up."},
@@ -22,7 +22,7 @@ const FIELDS := {
 		"blurb": "The most it stays to read the glass (seconds), before the sentence the voice is in."},
 	"glass_sentence": {"label": "Sentence's end", "type": "number", "default": 6.0,
 		"blurb": "It stays on to the end of the sentence the voice is in if that ends within this long (seconds)."},
-	"role": {"label": "Role", "type": "text", "default": "keyboard",
+	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "keyboard",
 		"blurb": "What its keyboard plays in the set: where its keys are heard from ([method Format.where])."},
 }
 ## The glass (px), its type's face and size (px), its line (px), where its first line and first column are.

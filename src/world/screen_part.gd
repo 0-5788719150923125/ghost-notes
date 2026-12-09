@@ -16,10 +16,11 @@ class_name ScreenPart
 ## Test: tests/studio/studio_screen_check.gd (its pixels), studio_live_check (bound to the stage's world, drawing every frame).
 
 const FIELDS := {
-	"role": {"label": "Camera", "type": "text", "default": "camera", "blurb": "The role of the thing whose screen it is."},
-	"face": {"label": "Face", "type": "text", "default": "screen",
+	"role": {"label": "Camera", "type": "ref", "to": "roles", "default": "camera",
+		"blurb": "The role of the thing whose screen it is."},
+	"face": {"label": "Face", "type": "key", "default": "screen",
 		"blurb": "The face of that thing's make the picture is shown on."},
-	"point": {"label": "Lens", "type": "text", "default": "lens",
+	"point": {"label": "Lens", "type": "key", "default": "lens",
 		"blurb": "The point of that thing's make it sees from, facing the make's front."},
 	"hide_layer": {"label": "Its own layer", "type": "number", "default": 2,
 		"blurb": "The render layer its own things are on: what it never sees."},

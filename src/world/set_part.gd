@@ -56,7 +56,7 @@ const FIELDS := {
 		"blurb": "The number every make of the set is drawn with, wherever it is stood."},
 	"floor": {"label": "Floor", "type": "number", "default": 0.0,
 		"blurb": "How high the floor is (m): what a set written by hand stands its things on, nothing below it."},
-	"generator": {"label": "Generator", "type": "text", "default": "",
+	"generator": {"label": "Generator", "type": "ref", "to": "generators", "default": "",
 		"blurb": "What draws and places its things, by its key ([constant SetPart.GENERATORS]); none: its things stand where they are written."},
 	"generated": {"label": "Told its generator", "type": "map", "default": {},
 		"blurb": "The generator's own settings (each generator's rows say)."},

@@ -7,7 +7,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - EVERY FILE OF EVERY KIND HOLDS TO ITS SCHEMA ([method Data.problems]), and every format's part settings to their parts'
 ##   `FIELDS` ([method Format.problems]). CONTROL: a file of a real kind with a misspelled field, a wrong type and a dangling ref
 ##   each fail against that kind's schema.
-## - Every kind names a schema, a folder or file that is there, and why it is data.
+## - Every kind names a schema, a folder or file that is there, and why it is data; every catalog a ref may name holds keys.
 ## - A file is read once and handed back read-only, every `//` note dropped; the kind of a file is found from its path.
 
 
@@ -29,6 +29,10 @@ func _kinds() -> void:
 		if not there or Data.schema_of(kind).is_empty() or not String(k.get("why", "")) in ["authored", "shared", "catalog"]:
 			bad.append(kind)
 	_ok(bad.is_empty(), "every kind is there, names its schema and why it is data (%s)" % ", ".join(bad))
+	var cats := Data.catalogs(true)
+	var empty := Data.CATALOGS.keys().filter(func(name: String) -> bool: return (cats.get(name, []) as Array).is_empty())
+	_ok(empty.is_empty() and (cats["roles"] as Array).has("lamp") and (cats["fonts"] as Array).has("book_italic"),
+		"every catalog a ref may name holds its keys, a registry's constants together (%s)" % ", ".join(empty))
 
 
 func _files() -> void:

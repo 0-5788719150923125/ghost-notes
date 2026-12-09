@@ -31,7 +31,7 @@ const FIELDS := {
 	"fov": {"label": "Lens", "type": "number", "default": 28.0, "blurb": "The eye's lens: degrees, the frame's short side."},
 	"near": {"label": "Nearest", "type": "number", "default": 0.02, "blurb": "How near the eye sees (meters)."},
 	"far": {"label": "Farthest", "type": "number", "default": 30.0, "blurb": "How far the eye sees (meters)."},
-	"room": {"label": "Room", "type": "text", "default": "",
+	"room": {"label": "Room", "type": "ref", "to": "roles", "default": "",
 		"blurb": "The role of the thing that is the room round the set: cut away where the eye stands outside it (none: no room)."},
 	"room_wall": {"label": "Room's walls", "type": "number", "default": 0.3,
 		"blurb": "How thick the room's walls, floor and ceiling are (meters)."},

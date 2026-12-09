@@ -351,6 +351,7 @@ static func read_definition(path: String) -> Dictionary:
 static func assemble(definition: Dictionary, f: Format = null) -> Format:
 	if f == null:
 		f = Format.new()
+	var catalogs := Data.catalogs(true)
 	for entry: Variant in definition.get("parts", []):
 		var named := String((entry as Dictionary).get("part", "")) if entry is Dictionary else ""
 		var path := FormatPart.script_of(named)
@@ -366,7 +367,7 @@ static func assemble(definition: Dictionary, f: Format = null) -> Format:
 		var told: Dictionary = (entry as Dictionary).get("settings", {}) if (entry as Dictionary).get("settings") is Dictionary \
 			else {}
 		for problem: String in Schema.problems(told, {"type": "record", "fields": rows}, "%s parts[%s]" % [
-				definition.get("label", "format"), named]):
+				definition.get("label", "format"), named], catalogs):
 			if not _told.has("setting|" + problem):
 				_told["setting|" + problem] = true
 				push_error("Format: " + problem)
@@ -385,6 +386,7 @@ static func assemble(definition: Dictionary, f: Format = null) -> Format:
 ## it, nothing built.
 static func problems() -> PackedStringArray:
 	var out := PackedStringArray()
+	var catalogs := Data.catalogs(true)
 	for key: String in REGISTRY:
 		for entry: Variant in (REGISTRY[key] as Dictionary).get("parts", []):
 			var named := String((entry as Dictionary).get("part", ""))
@@ -393,7 +395,8 @@ static func problems() -> PackedStringArray:
 				out.append("data/formats/%s.json names the part '%s', which is none" % [key, named])
 				continue
 			out.append_array(Schema.problems((entry as Dictionary).get("settings", {}), {"type": "record",
-				"fields": script.get_script_constant_map().get("FIELDS", {})}, "data/formats/%s.json parts[%s]" % [key, named]))
+				"fields": script.get_script_constant_map().get("FIELDS", {})}, "data/formats/%s.json parts[%s]" % [key, named],
+				catalogs))
 	return out
 
 

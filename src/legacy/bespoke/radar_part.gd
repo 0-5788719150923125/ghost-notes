@@ -13,7 +13,7 @@ class_name RadarPart
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's radar).
 
 const FIELDS := {
-	"face": {"label": "Face", "type": "text", "default": "scope",
+	"face": {"label": "Face", "type": "key", "default": "scope",
 		"blurb": "Which face of its thing its glass is (its make's `face`)."},
 	"ping_hold": {"label": "Ping held", "type": "number", "default": 12.0,
 		"blurb": "How long a ping holds the eye at least (seconds from its ring), on to the end of the sentence said then."},
@@ -25,7 +25,7 @@ const FIELDS := {
 		"blurb": "How long the eye stays on the radar at least as the target sets off (seconds)."},
 	"moving_most": {"label": "Walk watched", "type": "number", "default": 12.0,
 		"blurb": "The most the eye watches him walk to the ping where he arrives (seconds): a drive is a glance, never a stare."},
-	"role": {"label": "Role", "type": "text", "default": "radar",
+	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "radar",
 		"blurb": "What its thing plays in the set: where it is heard from ([method Format.where])."},
 	"sweep": {"label": "Sweep", "type": "number", "default": 2.5,
 		"blurb": "Seconds the sweep takes to go round once."},

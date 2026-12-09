@@ -40,9 +40,9 @@ class_name PagePart
 
 ## What it writes on: the role whose make's pages it is ([PropMakes], a make with `sheet` parts).
 const FIELDS := {
-	"role": {"label": "Its pages", "type": "text", "default": "legal_pad",
+	"role": {"label": "Its pages", "type": "ref", "to": "roles", "default": "legal_pad",
 		"blurb": "The role whose make the pen writes on, its pages the make's `sheet` parts (the desk's set stands it); none, a page alone."},
-	"surface": {"label": "Written on", "type": "text", "default": "pad",
+	"surface": {"label": "Written on", "type": "choice", "options": SURFACES, "default": "pad",
 		"blurb": "What the pages are: `pad` a pad's (its `role`'s make, or a page alone), `book` the bound book's leaves, a spread at a time."},
 }
 ## The surfaces a page is written on, by its `surface`.

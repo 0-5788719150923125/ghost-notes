@@ -16,7 +16,7 @@ class_name TripodPart
 ## cuts).
 
 const FIELDS := {
-	"camera": {"label": "Held by", "type": "text", "default": "",
+	"camera": {"label": "Held by", "type": "ref", "to": "cameras", "default": "",
 		"blurb": "The Camera card's row the eye is held by, by its key ([Cameras]): its Sway wanders the aim (none: still)."},
 }
 

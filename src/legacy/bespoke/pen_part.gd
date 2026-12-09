@@ -31,7 +31,7 @@ class_name PenPart
 ## words), tests/legacy/bespoke/letter_check.gd.
 
 const FIELDS := {
-	"pace": {"label": "Pace", "type": "text", "default": "desk",
+	"pace": {"label": "Pace", "type": "choice", "options": ["desk", "letter", "episode"], "default": "desk",
 		"blurb": "How the pen keeps time with the voice: a key of the pen's paces (PenPart.PACES)."},
 	"desk_seen": {"label": "Desk seen", "type": "seconds", "default": null,
 		"blurb": "How long the desk is seen whole after the title has gone before the pen's first stroke, the camera's lead and the pick-up after it (seconds; none: as soon as its words come)."},

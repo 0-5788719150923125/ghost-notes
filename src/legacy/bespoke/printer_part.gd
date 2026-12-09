@@ -10,7 +10,7 @@ class_name PrinterPart
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's printer).
 
 const FIELDS := {
-	"role": {"label": "Role", "type": "text", "default": "printer",
+	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "printer",
 		"blurb": "What its thing plays in the set: where it is heard from ([method Format.where])."},
 }
 ## A print: the beat before the head moves, each line's seconds, and the feed after the last (seconds at speed 1).

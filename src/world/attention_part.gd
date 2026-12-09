@@ -20,7 +20,7 @@ class_name AttentionPart
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's chair).
 
 const FIELDS := {
-	"camera": {"label": "Camera", "type": "text", "default": "",
+	"camera": {"label": "Camera", "type": "ref", "to": "cameras", "default": "",
 		"blurb": "The Camera card's camera it is, by its key ([Cameras]): its aim wanders by that camera's Sway (none: it holds still)."},
 	"home_after": {"label": "Home after", "type": "seconds", "default": 9.0, "note": true, "range": [3.0, 30.0], "step": 0.5,
 		"blurb": "How long after the last look ends the eye waits before easing back to the whole view (seconds), where a look says no `linger`."},

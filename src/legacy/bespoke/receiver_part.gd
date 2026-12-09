@@ -13,9 +13,9 @@ class_name ReceiverPart
 ## tests/legacy/bespoke/dispatch_spectrum_unit.gd.
 
 const FIELDS := {
-	"role": {"label": "Role", "type": "text", "default": "receiver",
+	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "receiver",
 		"blurb": "What its thing plays in the set: the scope's glass is its face `scope` ([method Format.where])."},
-	"sdr_role": {"label": "SDR's role", "type": "text", "default": "sdr",
+	"sdr_role": {"label": "SDR's role", "type": "ref", "to": "roles", "default": "sdr",
 		"blurb": "What the SDR screen standing on it plays in the set: its glass is that thing's face `screen`."},
 	"heard": {"label": "Heard through it", "type": "text", "default": "receiver",
 		"blurb": "What an act's `heard` says when its voice comes in on the receiver."},

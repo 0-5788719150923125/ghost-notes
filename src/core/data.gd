@@ -31,6 +31,16 @@ const KINDS := {
 }
 ## Where the words agents read are kept: their files are the catalog `rules` (`group/role`).
 const RULES_DIR := "res://rules"
+## The catalogs a `ref` may name beside the kinds and `rules`: a registry's keys (its script by path and its `constants`, their
+## keys together), or a folder's files by name. Read only where asked ([method catalogs] with [code]code[/code]): a script loaded
+## as a file is read could start one that reads it.
+const CATALOGS := {
+	"roles": {"script": "res://src/world/prop_makes.gd", "constants": ["ROLES"]},
+	"cameras": {"script": "res://src/motion/cameras.gd", "constants": ["REGISTRY"]},
+	"fonts": {"script": "res://src/render/fonts.gd", "constants": ["FACES", "TEXT"]},
+	"generators": {"script": "res://src/world/set_part.gd", "constants": ["GENERATORS"]},
+	"layouts": {"dir": "res://data/layouts"},
+}
 
 static var _read := {}               # path -> the file as read
 static var _lock := Mutex.new()
@@ -92,8 +102,9 @@ static func schema_of(kind: String) -> Dictionary:
 	return got if got is Dictionary else {}
 
 
-## The catalogs a `ref` may name: each kind's keys, and `rules`, the files of rules/ (`group/role`).
-static func catalogs() -> Dictionary:
+## The catalogs a `ref` may name: each kind's keys, and `rules`, the files of rules/ (`group/role`); with [param code], those of
+## [constant CATALOGS] too, read once.
+static func catalogs(code: bool = false) -> Dictionary:
 	var out := {}
 	for kind: String in KINDS:
 		out[kind] = Array(keys(kind))
@@ -103,13 +114,35 @@ static func catalogs() -> Dictionary:
 			if f.ends_with(".yaml"):
 				rules.append("%s/%s" % [group, f.get_basename()])
 	out["rules"] = rules
+	if code:
+		_lock.lock()
+		if _code.is_empty():
+			for name: String in CATALOGS:
+				_code[name] = _catalog(CATALOGS[name])
+		_lock.unlock()
+		out.merge(_code)
+	return out
+
+
+static var _code := {}
+
+
+static func _catalog(c: Dictionary) -> Array:
+	if c.has("dir"):
+		return Array(DirAccess.get_files_at(String(c["dir"]))).filter(func(f: String) -> bool: return f.ends_with(".json")) \
+			.map(func(f: String) -> String: return f.get_basename())
+	var script := load(String(c.get("script", ""))) as Script
+	var out := []
+	for name: Variant in c.get("constants", []):
+		var rows: Variant = script.get_script_constant_map().get(String(name)) if script != null else null
+		out.append_array((rows as Dictionary).keys() if rows is Dictionary else [])
 	return out
 
 
 ## What is wrong with every file of every kind, each problem naming its file and the path inside it. Each file is read fresh.
 static func problems() -> PackedStringArray:
 	var out := PackedStringArray()
-	var cats := catalogs()
+	var cats := catalogs(true)
 	for kind: String in KINDS:
 		var shape := schema_of(kind)
 		if shape.is_empty():

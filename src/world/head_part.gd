@@ -16,9 +16,9 @@ class_name HeadPart
 ## Test: tests/studio/studio_script_check.gd (the head performed on the studio's words).
 
 const FIELDS := {
-	"camera": {"label": "Camera", "type": "text", "default": "creator",
+	"camera": {"label": "Camera", "type": "ref", "to": "cameras", "default": "creator",
 		"blurb": "The Camera card's row whose Reach, Turns, Pace, Tilt and Pan it performs ([Cameras])."},
-	"around": {"label": "Around", "type": "text", "default": "microphone",
+	"around": {"label": "Around", "type": "ref", "to": "roles", "default": "microphone",
 		"blurb": "The role the head performs round: where the note places it, the head's home stays the chair."},
 	"sights": {"label": "Sights", "type": "map", "default": {},
 		"blurb": "What the script's look marks may name, by name: a role's make (`{of}`) or a place the set measures (`{at}`), each with a few words for the reader (`blurb`)."},

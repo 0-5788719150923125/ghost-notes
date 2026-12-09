@@ -20,11 +20,11 @@ class_name TabletPart
 const FIELDS := {
 	"glow": {"label": "Glow", "type": "number", "default": 0.6,
 		"blurb": "How bright its screen glows lit (the tablet format's own is 1.15, in a lighter room): a page read in the dark keeps its words' color, never blown out."},
-	"face": {"label": "Face", "type": "text", "default": "screen",
+	"face": {"label": "Face", "type": "key", "default": "screen",
 		"blurb": "Which face of its thing its screen is (its make's `face`: its size and its rounded corners)."},
 	"leave": {"label": "Leaving", "type": "number", "default": 1.0,
 		"blurb": "How far into laying it down the eye leaves the tablet (seconds at speed 1)."},
-	"role": {"label": "Role", "type": "text", "default": "tablet",
+	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "tablet",
 		"blurb": "What its thing plays in the set: where it is heard from ([method Format.where])."},
 	"held": {"label": "Held", "type": "vec3", "default": [0.0, -0.05, -0.24],
 		"blurb": "Where the tablet in the hand is heard, in the eye's frame (meters)."},

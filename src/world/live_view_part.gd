@@ -9,7 +9,7 @@ class_name LiveViewPart
 ## Test: tests/legacy/bespoke/dispatch_check.gd (a screen and the tablet showing the desk live).
 
 const FIELDS := {
-	"camera": {"label": "Camera", "type": "text", "default": "behind",
+	"camera": {"label": "Camera", "type": "ref", "to": "cameras", "default": "behind",
 		"blurb": "The Camera card's entry its camera stands where ([constant Cameras.REGISTRY])."},
 	"aim": {"label": "Aim", "type": "vec3", "default": [-0.05, 0.86, -0.15],
 		"blurb": "Where it looks (meters, in the set's frame)."},

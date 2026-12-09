@@ -27,9 +27,9 @@ class_name BrowsingPart
 ## Test: tests/format/tablet_camera_check.gd, tests/format/tablet_unit.gd (the grammar and the page).
 
 const FIELDS := {
-	"role": {"label": "Role", "type": "text", "default": "tablet",
+	"role": {"label": "Role", "type": "ref", "to": "roles", "default": "tablet",
 		"blurb": "What the device's thing plays in the set: the thing whose face is the screen."},
-	"face": {"label": "Face", "type": "text", "default": "screen",
+	"face": {"label": "Face", "type": "key", "default": "screen",
 		"blurb": "Which face of its thing its screen is (its make's `face`: its size and its rounded corners)."},
 	"glow": {"label": "Glow", "type": "number", "default": 1.15,
 		"blurb": "How bright its screen shines by itself, lit (the Dispatch desk's tablet, in a darker room, is 0.6)."},
