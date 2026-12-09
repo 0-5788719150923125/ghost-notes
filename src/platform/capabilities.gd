@@ -147,12 +147,13 @@ const INSTALL_HINT := ("Install one or several of them, then press rescan in the
 	+ "Click an agent's row there for the command that installs it.")
 
 
-## The roles [param caps] ask for (`agent:writer` -> "writer"), in order.
+## The roles [param caps] ask for (each row's `role`: `agent:writer` -> "writer"), in order.
 static func roles_of(caps: Array) -> Array:
 	var out: Array = []
 	for c: Variant in caps:
-		if String(c).begins_with("agent:"):
-			out.append(String(c).trim_prefix("agent:"))
+		var role := String((TABLE.get(String(c), {}) as Dictionary).get("role", ""))
+		if not role.is_empty():
+			out.append(role)
 	return out
 
 

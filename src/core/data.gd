@@ -39,6 +39,7 @@ const CATALOGS := {
 	"cameras": {"script": "res://src/motion/cameras.gd", "constants": ["REGISTRY"]},
 	"fonts": {"script": "res://src/render/fonts.gd", "constants": ["FACES", "TEXT"]},
 	"generators": {"script": "res://src/world/set_part.gd", "constants": ["GENERATORS"]},
+	"capabilities": {"script": "res://src/platform/capabilities.gd", "constants": ["TABLE"]},
 	"layouts": {"dir": "res://data/layouts"},
 }
 

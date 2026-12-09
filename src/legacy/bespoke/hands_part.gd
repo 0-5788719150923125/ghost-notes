@@ -48,8 +48,9 @@ const FIELDS := {
 		"of": {"type": "record",
 			"fields": {"of": {"type": "ref", "to": "roles"}, "face": {"type": "key"}, "origin": {"type": "toggle"}}},
 		"blurb": "Places measured for what looks at them (a head's gaze), by name: a role's face's middle (`{of, face}`) or where it stands (`{of, origin}`)."},
-	"rules": {"label": "Reader's rules", "type": "text", "default": "",
-		"blurb": "What a show's reader is told of the marks, by its key in rules/ ([Rules]); none: the format writes no marks itself."},
+	"rules": {"label": "Reader's rules", "type": "map", "default": {},
+		"fields": {"file": {"type": "ref", "to": "rules"}, "key": {"type": "key"}},
+		"blurb": "What a show's reader is told of the marks, its file and key in rules/ ([Rules]); none: the format writes no marks itself."},
 	"sound": {"label": "Sound asked", "type": "map",
 		"default": {"intro": 25, "close": 45, "share": [0.5, 0.8], "under": 0.85, "said_word": 0.52},
 		"fields": {"intro": {"type": "seconds"}, "close": {"type": "seconds"}, "share": {"type": "pair"},
@@ -864,7 +865,8 @@ static func reader_marks(key: String) -> String:
 ## VerbLaws.vocabulary]) and the show's head phrases where it performs a head - and, from [param told]
 ## ([method TableProducer._own_work_of]), its passage's planned work and about how long its sound runs ([method sound_seconds]).
 static func reader_rules(key: String, told: Dictionary = {}) -> String:
-	var rules := String(of(key).get("rules", ""))
+	var said: Variant = of(key).get("rules", {})
+	var rules := "%s.%s" % [said["file"], said["key"]] if said is Dictionary and (said as Dictionary).has("file") else ""
 	if rules.is_empty():
 		return ""
 	var planned := String(told.get("work", "")).strip_edges()

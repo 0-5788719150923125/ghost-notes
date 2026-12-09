@@ -15,7 +15,7 @@ extends "res://tests/unit_ok_case.gd"
 func _init() -> void:
 	var spec := {"things": [
 		{"key": "mug", "salt": "unit mug", "at": [0.2, 0.75, -0.6]},
-		{"key": "pencil", "salt": "unit pencil", "at": "mug.foot"},
+		{"key": "pencil", "salt": "unit pencil", "at": {"of": "mug", "point": "foot"}},
 		{"key": "eraser", "salt": "unit eraser", "at": [-0.3, 0.75, -0.5],
 			"copies": [{"key": "eraser 2", "lies": [[0.4, 0.0, 0.1], [0.0, 90.0, 0.0]]}]},
 	]}

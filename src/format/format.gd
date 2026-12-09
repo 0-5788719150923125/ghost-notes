@@ -43,7 +43,7 @@ const SCHEMA := {"type": "record", "fields": {
 	"needs": {"type": "list", "of": {"type": "key"},
 		"blurb": "What it needs from the note beyond a sound to cut on: a reading, or an `episode` (a table show's, which Table makes: offered to a note with one, and such a note is offered nothing else, [method offered])."},
 	"about": {"type": "text", "blurb": "What its own rows say first on the Format card (what an episode in it is)."},
-	"capabilities": {"type": "list", "of": {"type": "text"},
+	"capabilities": {"type": "list", "of": {"type": "ref", "to": "capabilities"},
 		"blurb": "What it asks of the platform ([Capabilities]); a format impossible here is grayed in the picker, saying why."},
 	"intro_tip": {"type": "text", "blurb": "What the Intro & outro card's intro hold says under it."},
 	"outro_tip": {"type": "text", "blurb": "What the Intro & outro card's outro hold says under it."},
@@ -55,8 +55,9 @@ const SCHEMA := {"type": "record", "fields": {
 		"blurb": "An episode shown in it is set by the format itself: no surface or room painted, nothing for a set dresser to build; its table is its `own_table` ([method TableEpisode.own_set])."},
 	"own_work": {"type": "toggle",
 		"blurb": "With `own_set`: its reader writes the work among its words, as the format's marks - no puppeteer blocks it ([method TableEpisode.own_work])."},
-	"episode_own": {"type": "list", "of": {"type": "text"},
-		"blurb": "The settings of its parts (`part.field`, each a row its part marks `note`) and the facets of its things (`things.facet`, [Things]) that each episode keeps of its own rather than its note ([EpisodeOwn], [PartRows])."},
+	"episode_own": {"type": "list", "of": {"type": "record", "fields": {"part": {"type": "key"}, "field": {"type": "key"},
+			"facet": {"type": "key"}}},
+		"blurb": "What each episode keeps of its own rather than its note ([EpisodeOwn], [PartRows]): a setting of a part (`{part, field}`, a row its part marks `note`) or a facet of its things (`{facet}`, [Things])."},
 	"bare": {"type": "toggle",
 		"blurb": "It takes no settings: the Format card shows nothing under the picker, and picking it resets the Director's dials."},
 	"title_at": {"type": "seconds",
@@ -472,8 +473,8 @@ static func makes_episodes(key: String) -> bool:
 	return (Registry.field(REGISTRY, key, "needs", []) as Array).has("episode") if REGISTRY.has(key) else false
 
 
-## The settings of format [param key]'s parts each episode keeps of its own ([constant REGISTRY] `episode_own`): `"part.field"`,
-## and `"things.facet"` for a facet of its things.
+## What each episode of format [param key] keeps of its own ([constant REGISTRY] `episode_own`): `{part, field}` a setting of a
+## part, `{facet}` a facet of its things.
 static func episode_own(key: String) -> Array:
 	var v: Variant = Registry.field(REGISTRY, key, "episode_own", [])
 	return (v as Array).duplicate() if v is Array else []

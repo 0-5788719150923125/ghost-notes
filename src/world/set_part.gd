@@ -8,14 +8,15 @@ class_name SetPart
 ##           many}`:
 ##           `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed;
 ##           `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the
-##           set's space) or another thing's anchor, `"camera.foot"` - with its own point `by` brought there (`by_else` where its
-##           make has no such point; none: its origin); `turn` degrees about its upright; `lies` a resting place `[[x, y, z], [deg
-##           x, y, z]]` (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on
-##           (what a camera of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a
-##           note places it by (both blocks a "block"); `ground` where it is what the set stands in (a room): never rested, never
-##           rested on; `asked` it is on the set only once someone describes it (the plan's `adds`, the Props card's "+
-##           Add"), `many` any number of it, each under its own key (`dressing`, `dressing_2`, [method keys_of]) and its own salt,
-##           and each set down on what is under where it stands unless its place hangs it ([constant SetPlaces.FACET] `hung`).
+##           set's space) or another thing's anchor, `{"of": "camera", "point": "foot"}` - with its own point `by` brought there
+##           (`by_else` where its make has no such point; none: its origin); `turn` degrees about its upright; `lies` a resting
+##           place `[[x, y, z], [deg x, y, z]]` (a thing laid out of shot until an act takes it up); `layer` the one render layer
+##           all of it is drawn on (what a camera of the set's own leaves out), `light_round` its lights shining past that layer;
+##           `placed_as` the name a note places it by (both blocks a "block"); `ground` where it is what the set stands in (a
+##           room): never rested, never rested on; `asked` it is on the set only once someone describes it (the plan's `adds`, the
+##           Props card's "+ Add"), `many` any number of it, each under its own key (`dressing`, `dressing_2`, [method keys_of])
+##           and its own salt, and each set down on what is under where it stands unless its place hangs it ([constant
+##           SetPlaces.FACET] `hung`).
 ##   floor   how high the floor is (m): the ground of a set written by hand ([Resting]), what nothing stands below.
 ##   lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation,
 ##           shadow_blur, rotation}` ([constant LIGHT]).
@@ -72,7 +73,8 @@ const FIELDS := {
 const THING := {"type": "record", "fields": {
 	"key": {"type": "key"}, "role": {"type": "ref", "to": "roles"}, "salt": {"type": "text"},
 	"copies": {"type": "list", "of": {"type": "data"}, "blurb": "Each `{key, lies}` over the thing's own, or a key alone."},
-	"at": {"type": "data", "blurb": "A point `[x, y, z]` (meters) or another thing's anchor (`camera.foot`)."},
+	"at": {"type": "data",
+		"blurb": "A point `[x, y, z]` (meters) or another thing's anchor, `{of, point}` (its `foot` or a point)."},
 	"by": {"type": "key"}, "by_else": {"type": "vec3"}, "turn": {"type": "degrees"},
 	"lies": {"type": "list", "of": {"type": "vec3"},
 		"blurb": "Where it rests and how it is turned: `[[x, y, z], [deg x, y, z]]`."},
@@ -584,7 +586,7 @@ static func _place(rig: PropRig, th: Dictionary, anchors: Dictionary) -> void:
 		rig.node.basis = Basis(Vector3.UP, deg_to_rad(float(th["turn"]))) * rig.node.basis
 	if not th.has("at"):
 		return
-	var at := anchor(anchors, String(th["at"])) if th["at"] is String else _vec3(th["at"])
+	var at := anchor(anchors, th["at"]) if th["at"] is Dictionary else _vec3(th["at"])
 	if th.has("by"):
 		var p: Variant = rig.point_in_thing(String(th["by"]))
 		var by: Vector3 = p if p is Vector3 else _vec3(th.get("by_else", [0.0, 0.0, 0.0]))
@@ -593,16 +595,16 @@ static func _place(rig: PropRig, th: Dictionary, anchors: Dictionary) -> void:
 		rig.node.position = at
 
 
-## Anchor [param name] (`"thing.point"`) of what stood before, as its set stood it (before any note's place moved it): the thing's
-## `foot`, or one of its own points (where its make has none, its place).
-static func anchor(anchors: Dictionary, name: String) -> Vector3:
-	var parts := name.split(".")
-	var a: Dictionary = anchors.get(parts[0], {}) if parts.size() == 2 else {}
+## Anchor [param at] (`{of, point}`: a thing and its point) of what stood before, as its set stood it (before any note's place
+## moved it): the thing's `foot`, or one of its own points (where its make has none, its place).
+static func anchor(anchors: Dictionary, at: Dictionary) -> Vector3:
+	var a: Dictionary = anchors.get(String(at.get("of", "")), {})
 	if a.is_empty():
 		return Vector3.ZERO
-	if parts[1] == "foot":
+	var point := String(at.get("point", ""))
+	if point == "foot":
 		return a["foot"]
-	var p: Variant = (a["rig"] as PropRig).point_in_thing(parts[1])
+	var p: Variant = (a["rig"] as PropRig).point_in_thing(point)
 	return (a["xf"] as Transform3D) * (p as Vector3) if p is Vector3 else (a["xf"] as Transform3D).origin
 
 

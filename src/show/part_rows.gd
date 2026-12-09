@@ -39,8 +39,8 @@ var _set := {}                          # what the note set: {part: {field: valu
 var _form: SchemaForm = null            # the drawn rows, keyed "part.field"
 var _texts := {}                        # "part.field" -> its TextField
 var _panel: Object = null               # the reading's panel (`document_parts`, `publish_live_block`), null in a test
-var _episode_rows: Array = []           # "part.field" each episode keeps of its own ([method Format.episode_own])
-var _episode_facets: Array = []         # ...and each facet of the things (its `things.facet`)
+var _episode_rows: Array = []           # "part.field", the episode's key of each setting it keeps ([method Format.episode_own])
+var _episode_facets: Array = []         # ...and each facet of the things it keeps
 var _episodic := false                  # the format makes episodes ([method Format.makes_episodes])
 var _episode := "-"                     # the folder of the episode whose own settings are shown ("" none, "-" not looked at yet)
 var _episode_seed := 0                  # ...and its number
@@ -55,11 +55,11 @@ static func for_note(ctx: Dictionary) -> PartRows:
 	var card := PartRows.new()
 	card._key = key
 	card._panel = ctx.get("workspace")
-	for e: Variant in Format.episode_own(key):
-		if String(e).get_slice(".", 0) == Things.KEY:
-			card._episode_facets.append(String(e).get_slice(".", 1))
+	for e: Dictionary in Format.episode_own(key):
+		if e.has("facet"):
+			card._episode_facets.append(String(e["facet"]))
 		else:
-			card._episode_rows.append(String(e))
+			card._episode_rows.append("%s.%s" % [e["part"], e["field"]])
 	card._episodic = Format.makes_episodes(key)
 	if card._episodic and card._panel != null and card._panel.has_signal(&"episode_changed"):
 		card._panel.connect(&"episode_changed", card._episode_moved)

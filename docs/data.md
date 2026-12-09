@@ -31,14 +31,17 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `frames` | list of choice |  | The frames it can be shown in: landscape for every one, standard where a narrower view still holds it, portrait only where it was measured to work ([method TableLook.lens]). |
 | `needs` | list of key |  | What it needs from the note beyond a sound to cut on: a reading, or an `episode` (a table show's, which Table makes: offered to a note with one, and such a note is offered nothing else, [method offered]). |
 | `about` | text |  | What its own rows say first on the Format card (what an episode in it is). |
-| `capabilities` | list of text |  | What it asks of the platform ([Capabilities]); a format impossible here is grayed in the picker, saying why. |
+| `capabilities` | list of ref |  | What it asks of the platform ([Capabilities]); a format impossible here is grayed in the picker, saying why. |
 | `intro_tip` | text |  | What the Intro & outro card's intro hold says under it. |
 | `outro_tip` | text |  | What the Intro & outro card's outro hold says under it. |
 | `follow` | map |  | How its camera follows what it turns to, as its own ([CameraFollow] settings; the Camera card's are laid over them, [method camera_follow]). A format without one flies no follow. |
 | `mode` | key |  | The component it belongs to, which shows its readings in it (the table, the desk and the studio are Table's). Never remembered as the setting ([method pickable]); its component pins it for the session ([member Director.format_override]). Its parts may answer, for the agents who make an episode for it ([method answer]): `voiced`, `own_table`, `reader_marks` and `reader_rules`. |
 | `own_set` | toggle |  | An episode shown in it is set by the format itself: no surface or room painted, nothing for a set dresser to build; its table is its `own_table` ([method TableEpisode.own_set]). |
 | `own_work` | toggle |  | With `own_set`: its reader writes the work among its words, as the format's marks - no puppeteer blocks it ([method TableEpisode.own_work]). |
-| `episode_own` | list of text |  | The settings of its parts (`part.field`, each a row its part marks `note`) and the facets of its things (`things.facet`, [Things]) that each episode keeps of its own rather than its note ([EpisodeOwn], [PartRows]). |
+| `episode_own` | list of record |  | What each episode keeps of its own rather than its note ([EpisodeOwn], [PartRows]): a setting of a part (`{part, field}`, a row its part marks `note`) or a facet of its things (`{facet}`, [Things]). |
+| `episode_own[].part` | key |  |  |
+| `episode_own[].field` | key |  |  |
+| `episode_own[].facet` | key |  |  |
 | `bare` | toggle |  | It takes no settings: the Format card shows nothing under the picker, and picking it resets the Director's dials. |
 | `title_at` | seconds |  | Where a show in it shows its title whole without an opening that titles it, seconds past its intro hold ([method title_at]). |
 
