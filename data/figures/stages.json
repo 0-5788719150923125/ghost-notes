@@ -1,0 +1,9 @@
+{"label": "A figure's stages",
+	"blurb": "The stages a 3D figure is designed in, in order (FigureTools' `stage`): each a part of the work with its own words (rules/figures/designer.yaml `stages`), read only when the designer enters it. `gate` is the overlap with the character's turnaround (`compare`, 0-1) at which a stage judged by it is done, where it has one; a stage is also done when its compares stop moving. `forms` names the forms (data/figures/forms/) its pieces may start from, their measures said with the stage's words.",
+	"stages": {
+		"body": {"label": "Body", "blurb": "Proportions and the masses under the skin, judged bare.",
+			"forms": ["torso", "neck", "arms", "hand", "legs", "feet"]},
+		"head": {"label": "Head", "blurb": "The skull, the features and the face's shapes.", "forms": ["head"]},
+		"hair": {"label": "Hair", "blurb": "The hair's mass, its hairline and its locks.", "gate": 0.8},
+		"costume": {"label": "Costume", "blurb": "What it wears and carries, each a prop of the library.", "gate": 0.85},
+		"look": {"label": "Look", "blurb": "Color by region, painted detail and line."}}}

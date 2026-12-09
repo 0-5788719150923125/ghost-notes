@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-23 scripts, 5,406 lines; the aim is under 5,000, 406 over it.
+23 scripts, 5,415 lines; the aim is under 5,000, 415 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -27,7 +27,7 @@
 | [`macros`](#macros) | 263 | Macros - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each (`ROWS`), and the line with them filled. One set for every place that takes them: ... |
 | [`Manuscript`](#manuscript) | 588 | what a chapter file says about itself, beyond the words to be read. |
 | [`Registry`](#registry) | 38 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
-| [`Roll`](#roll) | 163 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
+| [`Roll`](#roll) | 172 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 206 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.yaml`. The code decides when a rule applies and fills in what it knows; the words are here. |
 | [`Schema`](#schema) | 249 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
 | [`Types`](#types) | 111 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
@@ -259,13 +259,13 @@ Offers `label`, `blurb`, `field`, `row`.
 
 ## Roll
 
-[`src/core/roll.gd`](../src/core/roll.gd), 163 lines.
+[`src/core/roll.gd`](../src/core/roll.gd), 172 lines.
 
 Roll - a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same thing, never a wild one. A field set is pinned and no roll moves it; unset, it is the number's again (`SchemaForm` shows it with no ↺). A field with no `roll` is its `default` until set.
 
 `roll` is `[least, most]` for a number, a list of the choices drawn among for a `choice` or a `color`, or a chance for a `toggle`. Pure: the same fields, set values and number give the same values on any machine. A draw that must stay put as a list of choices grows - a code kept for later, a row added - is `pick` and `rng`, keyed by name and salt.
 
-Offers `fresh`, `unit`, `rng`, `pick`, `pick_weighted`, `values`, `own_or_drawn`, `shown_for`, `clean_spec`, `drawn`, `shown`, `clean`.
+Offers `is_range`, `fresh`, `unit`, `rng`, `pick`, `pick_weighted`, `values`, `own_or_drawn`, `shown_for`, `clean_spec`, `drawn`, `shown`, `clean`.
 
 ## Rules
 

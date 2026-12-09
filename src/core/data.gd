@@ -22,7 +22,7 @@ class_name Data
 const KINDS := {
 	"formats": {"dir": "res://data/formats", "schema": "res://src/format/format.gd", "why": "authored"},
 	"facets": {"dir": "res://data/facets", "schema": "res://src/core/facets.gd", "why": "catalog"},
-	"sets": {"dir": "res://data/sets", "schema": "res://src/legacy/bespoke/desk_look.gd", "why": "authored"},
+	"sets": {"dir": "res://data/sets", "schema": "res://src/world/sets.gd", "why": "authored"},
 	"filters": {"file": "res://data/filters.json", "schema": "res://src/show/filters.gd", "why": "catalog"},
 	"tonemaps": {"file": "res://data/tonemaps.json", "schema": "res://src/render/tonemaps.gd", "why": "catalog"},
 	"delivery": {"file": "res://data/delivery/acts.json", "schema": "res://src/voice/delivery_bank.gd", "why": "shared"},

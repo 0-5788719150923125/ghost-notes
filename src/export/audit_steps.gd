@@ -162,6 +162,11 @@ func found_keys() -> Array:
 	return out
 
 
+## The audit, then each thing it found, worst first ([StepPlan]).
+func made_steps() -> Array:
+	return ["audit"] + StepPlan.each("found:K", found_keys())
+
+
 # --- the steps' maker: what [MadeSteps] asks ----------------------------------------------------------------------------------
 
 func made_shown() -> bool:
@@ -173,7 +178,7 @@ func step_row(step: String, r: PipelineRow) -> void:
 		_audit_row(r)
 		return
 	var all := ranked()
-	var i := int(StepRows.k_of(step))
+	var i := int(StepPlan.k_of(step))
 	if i < 0 or i >= all.size():
 		r.state = "none"
 		return

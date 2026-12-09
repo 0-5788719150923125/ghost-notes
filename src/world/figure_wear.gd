@@ -29,6 +29,10 @@ const MOST := 16
 ## past the limb's own girth.
 const BLEND := 4.0
 const DRAPE_OUT := 1.5
+## How far off the body's surface a skinned wear is kept at least, centimeters ([method Props.kept_out]).
+const KEPT_OFF := 0.25
+## The ways a shell's cut may face in place of its joint's bone: the body's front (+z), back, up, down, and out to its left.
+const FACINGS := {"front": Vector3.BACK, "back": Vector3.FORWARD, "up": Vector3.UP, "down": Vector3.DOWN, "out": Vector3.RIGHT}
 ## The node a wear hangs as under the skeleton: this and its key ([method key_of]).
 const PREFIX := "wear_"
 
@@ -168,6 +172,8 @@ static func put_on(fig: Dictionary, spec: Dictionary, wears_in: Array) -> Array:
 	if girth.is_empty():
 		girth = girths(spec, rest)
 		fig["girth"] = girth
+	if not fig.has("body"):
+		fig["body"] = body_of(spec)
 	for w: Variant in wears.slice(0, MOST):
 		if not (w is Dictionary) or not SLOTS.has(String((w as Dictionary).get("slot", ""))):
 			continue
@@ -205,10 +211,11 @@ static func take_off(fig: Dictionary, key: String) -> void:
 	by.erase(key)
 
 
-## How thick a body built from [param spec] is round each of its joints at rest as [param rest] (`{joint: centimeters}`): its
+## How thick a body built from [param written] is round each of its joints at rest as [param rest] (`{joint: centimeters}`): its
 ## sculpt's strokes, each point's radius counted to the bone it lies nearest, averaged. A joint no stroke lies near is its
 ## parent's.
-static func girths(spec: Dictionary, rest: Dictionary) -> Dictionary:
+static func girths(written: Dictionary, rest: Dictionary) -> Dictionary:
+	var spec := FigureForm.expanded(written)
 	var segs := _segments(rest, FigureBody.ORDER)
 	var sum := {}
 	var n := {}
@@ -312,17 +319,120 @@ static func _made(w: Dictionary) -> Dictionary:
 		src = ThingLibrary.held(String(w.get("prop", "")))
 	if not (src.get("thing") is Dictionary):
 		return {}
-	var safe := Props.sanitize({"things": [src["thing"]], "materials": src.get("materials", {})}, [])
+	var safe := Props.sanitize({"things": [shelled(src["thing"] as Dictionary)], "materials": src.get("materials", {})}, [])
 	if (safe["things"] as Array).is_empty():
 		return {}
 	return {"thing": (safe["things"] as Array)[0], "materials": safe["materials"]}
+
+
+## The body a figure written as [param spec] wears things over: `{fields, key}` - each of its pieces' sculpt fields (centimeters,
+## at rest; [method Props.field_of]) and what they are made from, for keeping what is fitted over it.
+static func body_of(spec: Dictionary) -> Dictionary:
+	var fields: Array = []
+	var made: Array = []
+	for p: Variant in (FigureForm.expanded(spec).get("pieces", []) as Array):
+		if not (p is Dictionary) or not ((p as Dictionary).get("strokes") is Array):
+			continue
+		var pd: Dictionary = p
+		var both := bool(FigureForm.field(pd, "mirror", false)) or String(FigureForm.field(pd, "side", "")) == "l"
+		var f := Props.field_of(pd["strokes"] as Array, both)
+		if not f.is_empty():
+			fields.append(f)
+			made.append([pd["strokes"], both])
+	return {"fields": fields, "key": hash(made)}
+
+
+## Worn thing [param thing] with each of its `shell` parts made a sculpt (Props' `shell`): the plain body's pieces it names
+## (`over`: torso, neck, arms, legs, feet) held as a skin `ease` centimeters off them and `thickness` thick, cut at the joints
+## its `cuts` name - each `{at: a joint, past: centimeters along its bone, keep: "before" (toward the body's middle) or "after",
+## tilt: degrees, front up, facing: a way named in [constant FACINGS] in place of the bone's}` - its cut edges rounded by `rim`,
+## its `folds` (`{count, depth, sharp}`) rippling it round; one that `hang`s from a joint (`hang_past` centimeters above it)
+## falls straight down from there over what it covers, widening by `flare`. Written round the plain body as every skinned thing
+## is, it is fitted to each body with the rest of the thing. Its other parts as written.
+static func shelled(thing: Dictionary) -> Dictionary:
+	if not (thing.get("parts") is Array):
+		return thing
+	var out := thing.duplicate()
+	var parts: Array = []
+	var plain: Dictionary = {}
+	for p: Variant in (thing["parts"] as Array):
+		if not (p is Dictionary) or String((p as Dictionary).get("shape", "")) != "shell":
+			parts.append(p)
+			continue
+		if plain.is_empty():
+			plain = _plain_body()
+		var made := _shell_part(p as Dictionary, plain)
+		if not made.is_empty():
+			parts.append(made)
+	out["parts"] = parts
+	return out
+
+
+# Shell part [param p] as a sculpt round the plain body [param plain] ([method _plain_body]): {} where it covers no piece.
+static func _shell_part(p: Dictionary, plain: Dictionary) -> Dictionary:
+	var over: Array = p.get("over", ["torso"]) if p.get("over") is Array else ["torso"]
+	var strokes: Array = []
+	for piece: Dictionary in (plain["pieces"] as Array):
+		if not over.has(String(piece.get("name", ""))) or String(piece.get("side", "")) != "":
+			continue
+		for st: Variant in (piece.get("strokes", []) as Array):
+			if st is Dictionary and not bool((st as Dictionary).get("carve", false)):
+				var one := (st as Dictionary).duplicate()
+				if not one.has("blend"):
+					one["blend"] = piece.get("blend", -1.0)
+				strokes.append(one)
+	if strokes.is_empty():
+		return {}
+	var rest: Dictionary = plain["rest"]
+	var cuts: Array = []
+	for c: Variant in (p.get("cuts", []) as Array if p.get("cuts") is Array else []):
+		if not (c is Dictionary):
+			continue
+		var j := String((c as Dictionary).get("at", ""))
+		# (the sculpt is mirrored: a cut on the right is the same cut on the left)
+		if j.ends_with("_r"):
+			j = FigureBody.mirrored(j)
+		if not rest.has(j):
+			continue
+		var nxt := FigureBody.next_in(j, rest)
+		var to: Vector3 = rest.get(nxt, rest.get(j + "_tip", rest[j]))
+		var dir := (to - (rest[j] as Vector3)).normalized()
+		# (or the way it faces, named: a face's opening is cut toward the front)
+		var facing := String((c as Dictionary).get("facing", ""))
+		if FACINGS.has(facing):
+			dir = FACINGS[facing]
+		if dir == Vector3.ZERO:
+			continue
+		var tilt := deg_to_rad(clampf(float((c as Dictionary).get("tilt", 0.0)), -80.0, 80.0))
+		dir = dir.rotated(Vector3.RIGHT, -tilt).normalized()
+		var at: Vector3 = (rest[j] as Vector3) + dir * clampf(float((c as Dictionary).get("past", 0.0)), -60.0, 60.0)
+		var keep_before := String((c as Dictionary).get("keep", "before")) != "after"
+		var toward := dir if keep_before else -dir
+		cuts.append({"at": [at.x, at.y, at.z], "toward": [toward.x, toward.y, toward.z]})
+	var out := p.duplicate()
+	for k: String in ["over", "cuts", "ease", "thickness", "rim", "hang", "hang_past", "flare", "folds"]:
+		out.erase(k)
+	out["shape"] = "sculpt"
+	out["mirror"] = true
+	out["strokes"] = strokes
+	out["shell"] = {"ease": p.get("ease", 1.0), "thickness": p.get("thickness", 0.4), "rim": p.get("rim", 0.2), "cuts": cuts,
+		"folds": p.get("folds", {})}
+	# (a shell that hangs falls from its joint's height down)
+	var hang := String(p.get("hang", ""))
+	if hang.ends_with("_r"):
+		hang = FigureBody.mirrored(hang)
+	if rest.has(hang):
+		(out["shell"] as Dictionary)["top"] = (rest[hang] as Vector3).y + clampf(float(p.get("hang_past", 0.0)), -60.0, 60.0)
+		(out["shell"] as Dictionary)["flare"] = p.get("flare", 0.1)
+	return out
 
 
 # Wears row [param w]'s prop [param made] built onto figure [param fig]: one mesh in the figure's look, skinned to its bones. Its
 # shape fitted to this body is made once for this prop, row and body ([method Props.held]): a figure built again with the same
 # clothes on makes none of them again.
 static func _built(fig: Dictionary, w: Dictionary, made: Dictionary, girth: Dictionary) -> MeshInstance3D:
-	var geo: Array = Props.held(hash(["wear", made, w, fig["rest"], girth]), func() -> Array:
+	var body: Dictionary = fig.get("body", {}) if fig.get("body") is Dictionary else {}
+	var geo: Array = Props.held(hash(["wear", made, w, fig["rest"], girth, body.get("key", 0)]), func() -> Array:
 		return _geometry(fig, w, made, girth))
 	if geo.is_empty():
 		return null
@@ -392,6 +502,10 @@ static func _geometry(fig: Dictionary, w: Dictionary, made: Dictionary, girth: D
 		if rest.has(nxt) and not segs_of.has(nxt):
 			segs_of.append(nxt)
 	var moved := fitted(cm, plain["rest"], plain["girth"], rest, girth, segs_of)
+	# (where this body is fuller than its girths say, the fitted thing is pushed out over it)
+	var body: Dictionary = fig.get("body", {})
+	if not (body.get("fields", []) as Array).is_empty():
+		moved = Props.kept_out(body["fields"] as Array, moved, KEPT_OFF)
 	normals = _renormal_fit(normals, index, moved)
 	var segs: Array = []
 	for j: String in follows:
@@ -630,7 +744,7 @@ static func _plain_body() -> Dictionary:
 		var spec: Variant = JSON.parse_string(FileAccess.get_file_as_string(PLAIN_FILE))
 		var s: Dictionary = spec if spec is Dictionary else {}
 		var rest := FigureBody.rest_of(s.get("joints", {}) as Dictionary)
-		_plain = {"rest": rest, "girth": girths(s, rest)}
+		_plain = {"rest": rest, "girth": girths(s, rest), "pieces": FigureForm.expanded(s).get("pieces", [])}
 	var out := _plain
 	_plain_lock.unlock()
 	return out

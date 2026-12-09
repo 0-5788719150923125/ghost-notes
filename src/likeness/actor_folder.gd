@@ -577,14 +577,40 @@ func playable(set_id := "", renderer := "2d") -> bool:
 
 # --- the episode its steps make ([Episode]) --------------------------------------------------------
 
-## Every step of the actor, in the order it is made: the walk's over [ActorSteps], each video's and the chosen set's.
+## Every step of the actor, in the order it is made: each row of [ActorSteps] in its order, the actor's own, or one for each
+## ticked video or the chosen set ([StepPlan]).
 func steps() -> Array:
-	return ActorSteps.walk().steps_of(self)
+	var out: Array = []
+	for key: String in ActorSteps.ORDER:
+		out.append_array(_steps_of(key))
+	return out
 
 
-## The steps [param step] reads ([method step_of]'s names).
+## The steps [param step] reads ([method step_of]'s names): of each row it needs, that row's step for the same video or set
+## where both are made once each of the same, every one of its steps where only it is, else the actor's own.
 func needs(step: String) -> Array:
-	return ActorSteps.walk().needs_of(self, step)
+	var key := step.get_slice(":", 0)
+	var each := String(Registry.field(ActorSteps.REGISTRY, key, "each", ""))
+	var out: Array = []
+	for need: String in ActorSteps.needs(key):
+		var theirs := String(Registry.field(ActorSteps.REGISTRY, need, "each", ""))
+		if theirs.is_empty():
+			out.append(need)
+		elif theirs == each:
+			out.append(need + step.substr(key.length()))
+		else:
+			out.append_array(_steps_of(need))
+	return out
+
+
+## Row [param key]'s steps: the actor's one, or one for each ticked video or chosen set.
+func _steps_of(key: String) -> Array:
+	match String(Registry.field(ActorSteps.REGISTRY, key, "each", "")):
+		"ticked":
+			return StepPlan.each(key + ":K", ticked())
+		"chosen_sets":
+			return StepPlan.each(key + ":K", chosen_sets())
+	return [key]
 
 
 ## [param step]'s first file: a linked video's fetched file, a video's captions, else its row's first output; "" for none.

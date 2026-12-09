@@ -30,8 +30,8 @@ class_name ScenePlay
 ##   {"chance": 0.6}                true that often
 ##   {"scheme": ["teal", "ash"]}    a [Scheme] drawn among those moods, or "any"; `vary` and `hue_at` ask the let `scheme`
 ##   {"if": v, "then": a, "else": b}  only the value taken is worked out (and draws); a `let` may be one
-##   {"repeat": n, "each": {...}}   a list of n rows, each row's values worked out in order, `index` the count and `item`
-##                                  the row so far; a list's items are worked out in order
+##   {"make": "pens", ...}          what a primitive of [constant MAKES] makes, handed the row's other values (its `takes`),
+##                                  each worked out in order first; a list's items are worked out in order
 ##   {"signal": ...} {"mix": ...}   a value that moves as the show plays ([ShowValue]): only where one is read each frame
 ##   {"keys": ...}                  (`view`, `live`, a layer setting whose row `moves`), its mapping's numbers worked out once
 ##
@@ -46,10 +46,16 @@ class_name ScenePlay
 ##
 ## Test: tests/scene/scene_play_unit.gd; a port against the coded scene it replaces, tests/legacy/scenes/declared_match_probe.gd.
 
-## What the repeat of a layer step or a list calls its count, from 0.
+## What the repeat of a layer step calls its count, from 0.
 const INDEX := "index"
-## What a list's row calls itself while its values are worked out.
-const ITEM := "item"
+## The keys that name a value's source, one to a row: the language a declaration is written in, which only shrinks
+## (`check_scene_language`).
+const SOURCES := ["of", "roll", "field", "pick", "chance", "scheme", "vary", "hue_at", "if", "make", "v"]
+## The primitives a `make` names, each with the values it takes.
+const MAKES := {
+	"pens": {"label": "Pens", "takes": ["figure", "count", "alpha"],
+		"blurb": "A harmonograph's pens ([method Harmonograph.pens]): `count` of them drawn as the `figure` row says (a row of the scene's own table), each line `alpha` solid, their hues across the scene's mood."},
+}
 ## A value's sources that move as the show plays.
 const MOVING := ["signal", "mix", "keys"]
 ## What a moving value keeps as written; the rest of its row (its mapping's numbers) is worked out at the build.
@@ -143,8 +149,8 @@ func draw(scene: GhostScene) -> void:
 
 func _let(step: Dictionary) -> void:
 	var name := String(step["let"])
-	if name == INDEX or name == ITEM:
-		_fail("a let may not be named '%s': a repeat's count and a list's row are" % name)
+	if name == INDEX:
+		_fail("a let may not be named '%s': a repeat's count is" % name)
 	_lets[name] = _value(step)
 
 
@@ -257,8 +263,8 @@ func _value(v: Variant) -> Variant:
 		x = _value(d.get("then") if Rules.truthy(_value(d["if"])) else d.get("else"))
 		if x is Dictionary and _moves(x):
 			return x                     # a moving value taken: already worked out, its mapping its own
-	elif d.has("repeat"):
-		x = _list(d)
+	elif d.has("make"):
+		x = _make(d)
 	elif d.has("v"):
 		x = d["v"]
 	elif _moves(d):
@@ -266,8 +272,7 @@ func _value(v: Variant) -> Variant:
 			% JSON.stringify(d))
 		return null
 	else:
-		_fail("a value names its source (of, roll, field, pick, chance, scheme, vary, hue_at, if, repeat, v): %s"
-			% JSON.stringify(d))
+		_fail("a value names its source (%s): %s" % [", ".join(SOURCES), JSON.stringify(d)])
 		return null
 	if d.has("is"):
 		return _same(x, _value(d["is"]))
@@ -319,30 +324,24 @@ func _resolved(d: Dictionary) -> Dictionary:
 	return out
 
 
-## A list of rows ([param d]'s `repeat` of its `each`), each row's values worked out in order: `index` the count, `item`
-## the row so far.
-func _list(d: Dictionary) -> Array:
-	var n := int(_value(d["repeat"]))
-	var each: Variant = d.get("each")
-	if not each is Dictionary:
-		_fail("a list's `each` is a row of values: %s" % JSON.stringify(d))
-		return []
-	var outer: Array = [_lets.get(INDEX), _lets.get(ITEM)]
-	var out: Array = []
-	for i in n:
-		var row := {}
-		_lets[INDEX] = i
-		_lets[ITEM] = row
-		for k: Variant in each:
-			row[k] = _value(each[k])
-		out.append(row)
-	for j in 2:
-		var key: String = [INDEX, ITEM][j]
-		if outer[j] == null:
-			_lets.erase(key)
-		else:
-			_lets[key] = outer[j]
-	return out
+## What the primitive [param d] names makes ([constant MAKES]), handed its values, each worked out in the order it takes them.
+func _make(d: Dictionary) -> Variant:
+	var key := String(d["make"])
+	if not MAKES.has(key):
+		_fail("no primitive named '%s' to make (%s)" % [key, ", ".join(MAKES.keys())])
+		return null
+	var args := {}
+	for k: String in MAKES[key]["takes"]:
+		if not d.has(k):
+			_fail("'%s' takes `%s`: %s" % [key, k, JSON.stringify(d)])
+			return null
+		args[k] = _value(d[k])
+	match key:
+		"pens":
+			var figure: Variant = args["figure"]
+			return Harmonograph.pens(_rng, figure if figure is Dictionary else {}, int(args["count"]), float(args["alpha"]),
+				_the_scheme())
+	return null
 
 
 func _of(path: String) -> Variant:

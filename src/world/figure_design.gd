@@ -88,19 +88,24 @@ func about() -> Dictionary:
 	var looks := PackedStringArray()
 	for k: Variant in FigureLook.LOOKS:
 		looks.append("%s (%s)" % [k, String((FigureLook.LOOKS[k] as Dictionary).get("blurb", ""))])
-	var props := ThingLibrary.names()
 	return {"name": name, "words": words, "has_words": not words.strip_edges().is_empty(), "build": build,
 		"has_build": not build.is_empty(), "joints": "\n".join(joints),
 			"poses": ", ".join(PackedStringArray(FigureBody.POSES.keys())),
 		"faces": ", ".join(PackedStringArray(FigureTake.FACES.keys())),
 			"hands": ", ".join(PackedStringArray(FigureBody.HANDS.keys())),
 		"slots": "\n".join(slots), "looks": "; ".join(looks), "sculpt": String(Props.SHAPES.get("sculpt", "")),
-		"props": ", ".join(PackedStringArray(props)), "has_props": not props.is_empty(), "reference": not reference.is_empty(),
-		# (a worn thing is a prop, written in the props' own language)
+		"reference": not reference.is_empty(), "stages": FigureTools.stages_said(), "worn_language": FigureDesign.worn_language(),
+		"tall": str(roundi(FigureBody.tall_of(FigureBody.rest_of(FigureLibrary.plain()["joints"] as Dictionary))))}
+
+
+## How a worn thing is written (rules/figures/designer.yaml `worn`): a prop, in the props' own language, with the props kept in
+## the library it may wear by name. Long: the costume stage's, read only there by a designer with tools.
+static func worn_language() -> String:
+	var props := ThingLibrary.names()
+	return Rules.say("figures/designer.worn", {"props": ", ".join(PackedStringArray(props)), "has_props": not props.is_empty(),
 		"thing_language": Rules.say("table/set_dresser.thing_language", {"props": Props.describe(), "max_parts": Props.MAX_PARTS,
 			"cardless": true, "tools": false, "ornaments": OrnamentLibrary.listing(),
-			"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE)}),
-		"tall": str(roundi(FigureBody.tall_of(FigureBody.rest_of(FigureLibrary.plain()["joints"] as Dictionary))))}
+			"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE)})})
 
 
 ## Its Refine… as a toggle, docked where [param from] is (the figure's view), [param button] shown pressed while it is open.

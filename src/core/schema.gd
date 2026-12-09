@@ -121,8 +121,8 @@ static func _check(v: Variant, shape: Dictionary, at: String, catalogs: Dictiona
 			elif bool(Types.of(String(shape["type"])).get("whole", false)) and float(v) != floorf(float(v)):
 				bad = "a whole number"
 		"sampled":
-			if not (_number(v) or v is String):
-				bad = "a number or a range lo..hi"
+			if not _number(v):
+				bad = _value_wrong(v, {}) if v is Dictionary and (v as Dictionary).has("roll") else "a number or {roll: [lo, hi]}"
 		"value":
 			bad = _value_wrong(v, shape)
 		"toggle":

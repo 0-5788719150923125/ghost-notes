@@ -29,11 +29,11 @@ signal noted(msg: String)
 ## The pictures as steps of the note's Pipeline card ([MadeSteps]): all of them again where more than one is painted, and a step a
 ## picture (a painted still, a clip's loop, a page captured) in reading order. A picture a format part makes is that part's step.
 const STEPS := {
-	"all": {"label": "All pictures", "blurb": "Every picture of the note painted again.", "when": ["paints_several"],
+	"all": {"label": "All pictures", "blurb": "Every picture of the note painted again.",
 		"rules": "pictures/painter", "again": "all", "asks": "all_asks", "by": "painter"},
 	"picture:K": {"label": "Picture",
 		"blurb": "A picture the note's words describe: painted from them, a page captured, a clip a loop.",
-		"each": "picture_keys", "rules": "pictures/painter", "again": true, "keeps_stale": true, "by": "painter"},
+			"rules": "pictures/painter", "again": true, "keeps_stale": true, "by": "painter"},
 }
 
 ## Big enough to judge a picture without opening it. Click for the full-size preview.
@@ -637,6 +637,11 @@ func paints_several() -> bool:
 ## The pictures listed, by key, in reading order.
 func picture_keys() -> Array:
 	return _stepped().map(func(im: Dictionary) -> String: return String(im["key"]))
+
+
+## All of them again where more than one is painted, then each picture ([StepPlan]).
+func made_steps() -> Array:
+	return (["all"] if paints_several() else []) + StepPlan.each("picture:K", picture_keys())
 
 
 func step_row(step: String, r: PipelineRow) -> void:

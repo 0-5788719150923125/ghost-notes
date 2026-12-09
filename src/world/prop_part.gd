@@ -84,6 +84,9 @@ var leaf := 0.0
 var leaves := ""
 var strokes: Array = []
 var mirror := false
+var fine := 0.0                    # a sculpt's cell asked (cm), 0 chosen from its thinnest stroke
+# a sculpt held as a skin off its strokes: {ease, thickness, rim, cuts} ([method Props._shell_of])
+var shell := {}
 var horns := ""
 var relief := 0.0
 var hairs := 0

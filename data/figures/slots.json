@@ -7,6 +7,8 @@
 			"fit": "rigid", "follows": ["head"], "sided": false},
 		"ear": {"label": "Ear", "blurb": "Hung from an ear: an earring, a feather.", "on": "head", "anchor": "top",
 			"fit": "rigid", "follows": ["head"], "sided": true},
+		"hair": {"label": "Hair", "blurb": "The hair: a shell over the head, its locks its folds, long hair hung from the crown.",
+			"on": "head", "anchor": "middle", "fit": "skinned", "follows": ["head", "neck", "chest"], "sided": false},
 		"neck": {"label": "Neck", "blurb": "Round the neck: a necklace, a scarf, a collar, a cloak's clasp.", "on": "neck",
 			"anchor": "middle", "fit": "skinned", "follows": ["chest", "neck"], "sided": false},
 		"torso": {"label": "Body",

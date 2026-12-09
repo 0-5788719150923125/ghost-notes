@@ -1,6 +1,6 @@
 // A 3D figure's flat color (src/world/figure_build.gd): its own color where the light falls and one cut shade where it does
 // not, as a print is cut, never a gradient; a head's painted face (`face`, laid on from the front at build: UV where it
-// falls, UV2.x how far forward its surface faces) over its own color, and what is painted on per vertex (`tinted`).
+// falls, UV2.x how far forward its surface faces, UV2.y how concave it is) over its own color, and what is painted on per vertex (`tinted`).
 // Unshaded: the light is this shader's `light_dir` (world, toward the light), so every figure in a show is lit alike whatever
 // lights its room.
 // A hanging cloth is pushed out over the limbs moving into it (figure_drape.gdshaderinc). Cut as a woodblock is
@@ -20,6 +20,10 @@ uniform float soft = 0.02;
 // Painted on per vertex (a figure's `tints`: lips, cheeks, an eye's iris; a worn thing's materials' colors): its own color
 // times the vertex's, which is a color as it is written (`written`: a mesh hands its colors on as they are).
 uniform bool tinted = false;
+// Ink inside the outline where the surface folds in (UV2.y, how concave it is there): how much, and the band of concavity
+// it rises over.
+uniform float crease = 0.0;
+uniform vec2 crease_band = vec2(0.12, 0.3);
 uniform sampler2D face : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool has_face = false;
 // A stand-in's face (a figure a painter paints over): no face, only lines that show which way it turns - one down its middle,
@@ -85,5 +89,6 @@ void fragment() {
 	float face_k = has_face ? 1.0 - clamp(UV2.x, 0.0, 1.0) * 0.85 : 1.0;
 	col = mix(col, mix(col, paper, 0.55), gouge * carve * smoothstep(0.35, 0.8, l) * face_k);
 	col = mix(col, base * shade * 0.62, max(gouge, across * (1.0 - lit)) * hatch * (1.0 - lit) * face_k);
+	col = mix(col, base * shade * 0.35, crease * smoothstep(crease_band.x, crease_band.y, UV2.y));
 	ALBEDO = col * (0.94 + 0.06 * cut_noise(rest_p * 400.0));
 }

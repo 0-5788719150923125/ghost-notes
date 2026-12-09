@@ -350,14 +350,88 @@ func beat_count() -> int:
 	return TableLook.beats(p as Dictionary) if p is Dictionary and TableLook.cardless(p as Dictionary) else card_count()
 
 
-## Every step, in the order it is made: the rows of [constant StepGraph.STEPS] that are steps of this episode, each made once
-## for each of what its `K` takes. Card steps exist only once the plan says how many cards there are; the painting's height map
-## only once the table lays the painting where it would be read ([method wants_height]); a card already read needs no check, so
-## `check:K` is a step only where its file is, or card K has not been read yet ([method checks]). A written card ([method
-## written_card]) is its writing: no painting and no check. A show that draws no cards ([method cardless]) has none of a card's
-## steps: each beat's passage `say:K` is said while its work is done.
+## Every step, in the order it is made, each a row of [constant StepGraph.STEPS] ([StepPlan]), by the shape the episode takes
+## ([method step_shape]). Card steps exist only once the plan says how many cards there are; the painting's height map only once
+## the table lays the painting where it would be read ([method wants_height]); a card already read needs no check, so `check:K`
+## is a step only where its file is, or card K has not been read yet ([method checks]). A written card ([method written_card]) is
+## its writing: no painting and no check. A show that draws no cards ([method cardless]) has none of a card's steps: each beat's
+## passage `say:K` is said while its work is done.
 func steps() -> Array:
-	return StepGraph.steps_of(self)
+	var shape := step_shape()
+	var game := shape == "game"
+	var cards := shape == "cards"
+	var painted := shape == "beats" or cards              # a cloth and a room painted for the table
+	var out: Array = []
+	if has_direction():
+		out.append("direction")
+	if keeps_references():
+		out.append("references")
+	out.append_array(["plan", "draw"])
+	if game:
+		out.append_array(["prep", "diorama"])
+	if not game and wants_model():
+		out.append("model")
+	if not game and wants_solve():
+		out.append("solve")
+	if cards:
+		out.append_array(StepPlan.each("design:K", card_numbers()))
+		out.append("image:back")
+		out.append_array(StepPlan.each("image:back:K", printings()))
+	if game or painted:
+		out.append("image:surface")
+	if painted:
+		out.append("image:backdrop")
+	if shape != "own_work":
+		out.append("table")
+	if painted and wants_height():
+		out.append("image:height")
+	if not game and wants_face():
+		out.append_array(["image:face", "check:face", "layers"])
+		out.append_array(StepPlan.each("image:layer:K", layer_numbers()))
+	if not game and wants_skin():
+		out.append("skin")
+	if not game and has_work():
+		out.append("acts")
+		if wants_ink():
+			out.append("ink")
+	if cards:
+		for k: int in card_numbers():
+			if paints_card(k):
+				out.append("image:card:%d" % k)
+				if checks(k):
+					out.append("check:%d" % k)
+	out.append("say:intro")
+	for k: int in beat_numbers():
+		out.append("say:%d" % k)
+		if cards and works_at(k):
+			out.append("say:work:%d" % k)
+	out.append_array(["say:close", "script"])
+	if game:
+		out.append("minis")
+		out.append_array(StepPlan.each("image:map:K", pictured("maps")))
+		if not composed():
+			out.append_array(StepPlan.each("image:figure:K", pictured("figures")))
+		out.append_array(StepPlan.each("image:reveal:K", pictured("reveals")))
+		if not composed():
+			out.append_array(StepPlan.each("image:page:K", pictured("pages")))
+		if composed():
+			for row: String in ["set", "angle"]:
+				for k: Variant in pictured(row + "s"):
+					out.append_array(["image:%s:%s" % [row, k], "check:%s:%s" % [row, k]])
+			out.append_array(StepPlan.each("kit:K", pictured("cast")))
+			for k: Variant in pictured("cast"):
+				out.append_array(["image:model:%s" % k, "check:model:%s" % k])
+			for k: Variant in pictured("poses"):
+				out.append_array(["image:pose:%s" % k, "check:pose:%s" % k])
+		if banked():
+			out.append_array(StepPlan.each("poses:K", pictured("cast")))
+		if composed():
+			for k: Variant in pictured("things"):
+				out.append_array(["image:thing:%s" % k, "check:thing:%s" % k])
+			out.append("page_look")
+		if banked():
+			out.append("acting")
+	return out
 
 
 ## How many layers the picture painted first is painted in (`layers.json`): 0 before the order is written.
@@ -619,14 +693,97 @@ func checks(k: int) -> bool:
 	return has("check:%d" % k) or not has("say:%d" % k)
 
 
-## What [param step] is made from - the steps that must exist before it can be: its row's `needs` ([constant StepGraph.STEPS]).
+## What [param step] is made from - the steps that must exist before it can be, by its row ([constant StepGraph.STEPS]); [] for
+## a step no row names.
 func needs(step: String) -> Array:
-	return StepGraph.needs_of(self, step)
+	var k: Variant = StepPlan.k_of(step)
+	var key := StepGraph.row_of(step)
+	match key:
+		"references":
+			return ["direction"] if has_direction() else []
+		"plan":
+			return (["direction"] if has_direction() else []) + (["references"] if keeps_references() else [])
+		"draw", "prep", "model", "solve", "image:back", "image:surface", "image:backdrop":
+			return ["plan"]
+		"diorama":
+			return ["prep"]
+		"design:K":
+			return ["draw"] + (["design:%d" % (int(k) - 1)] if int(k) > 1 else [])
+		"image:back:K":
+			return ["draw"]
+		"table":
+			if own_set():
+				return ["plan"]
+			var lit: Array = ["plan", "image:surface"] if wants_game() else ["plan", "image:surface", "image:backdrop"]
+			return lit + (["model"] if wants_model() else [])
+		"image:height":
+			return ["image:surface", "table"]
+		"image:face":
+			return ["plan", "table"]
+		"check:face":
+			return ["image:face"]
+		"layers":
+			return ["image:face", "check:face"]
+		"image:layer:K":
+			return ["layers", "image:face"] + (["image:layer:%d" % (int(k) - 1)] if int(k) > 1 else [])
+		"skin":
+			return ["plan", "table"] + face_layers()
+		"acts":
+			return ["plan", "draw", "table"] + (["model"] if wants_model() else []) + (["skin"] if wants_skin() else []) \
+				+ (["solve"] if wants_solve() else []) + written_designs()
+		"ink":
+			return ["acts"]
+		"image:card:K":
+			return ["design:%s" % k] + back_of(k) + painted_before(k)
+		"check:K":
+			return ["design:%s" % k, "image:card:%s" % k]
+		"say:intro":
+			if wants_game():
+				return ["prep", "diorama", "table"]
+			return ["draw"] + (["acts"] if work_at_intro() else []) + (["solve"] if wants_solve() else [])
+		"say:K":
+			if wants_game():
+				return scene_before(k)
+			if cardless():
+				return passage_before(k) + (["acts"] if works_at(k) else [])
+			var painted: Array = ["image:card:%s" % k, "check:%s" % k] if paints_card(k) else []
+			return ["design:%s" % k] + painted + passage_before(k) + swept_with(k)
+		"say:work:K":
+			return ["say:%s" % k, "acts"]
+		"say:close":
+			if wants_game():
+				return last_scene()
+			return last_passage() + (["acts"] if work_at_close() else [])
+		"script":
+			return ["say:close"]
+		"minis", "image:map:K", "image:figure:K", "image:reveal:K", "image:set:K", "kit:K", "image:thing:K", "acting":
+			return ["script"]
+		"image:page:K":
+			return ["script"] + figure_pictures(k) + page_window(k)
+		"image:angle:K":
+			return ["script"] + angle_set(k)
+		"image:model:K":
+			return ["script", "kit:%s" % k]
+		"image:pose:K":
+			return ["script"] + pose_model(k)
+		"poses:K":
+			return ["script"] + cast_model(k)
+		"check:set:K", "check:angle:K", "check:model:K", "check:pose:K", "check:thing:K":
+			return [key.replace("check:", "image:").trim_suffix("K") + str(k)]
+		"page_look":
+			var out: Array = ["script"]
+			for row: String in ["set", "angle", "model", "pose", "thing"]:
+				out.append_array(StepPlan.each("image:%s:K" % row, pictured("cast" if row == "model" else row + "s")))
+			out.append_array(book_checks())
+			if banked():
+				out.append_array(StepPlan.each("poses:K", pictured("cast")))
+			return out
+	return []
 
 
 # --- what the step rows ask ([StepGraph]) ---------------------------------------------
 
-## The shape the episode's steps take, the first that fits ([constant StepGraph.SHAPES]): a game; a format whose reader writes
+## The shape the episode's steps take, the first that fits ([method steps]): a game; a format whose reader writes
 ## the work ([method own_work]); a format that sets its own table ([method own_set]); beats with no cards ([method cardless]);
 ## or cards.
 func step_shape() -> String:

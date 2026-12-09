@@ -1661,13 +1661,13 @@ func _on_done(job: String, ok: bool, path: String, why: String) -> void:
 ## sound a mark asks for.
 const STEPS := {
 	"reference": {"label": "Reference read", "blurb": "The reference song read for its tempo, key and sections.",
-		"when": ["reads_reference"], "rules": "sound/song", "again": "reference", "local": true},
-	"takes": {"label": "Lines sung", "blurb": "Every line of the song sung by its voice, each kept.", "when": ["sings_lines"],
+		"rules": "sound/song", "again": "reference", "local": true},
+	"takes": {"label": "Lines sung", "blurb": "Every line of the song sung by its voice, each kept.",
 		"rules": "sound/song", "again": "sing", "asks": "sing_asks", "local": true},
-	"mix": {"label": "Mix", "blurb": "The song rendered from its parts and the lines sung.", "when": ["composed_song"],
+	"mix": {"label": "Mix", "blurb": "The song rendered from its parts and the lines sung.",
 		"rules": "sound/song", "again": true, "local": true},
 	"sound:K": {"label": "Sound", "blurb": "A sound the script's marks ask for, made by a designer as a synth patch.",
-		"each": "effect_keys", "rules": "sound/designer", "again": true, "by": "sound designer"},
+		"rules": "sound/designer", "again": true, "by": "sound designer"},
 }
 
 
@@ -1686,6 +1686,18 @@ func sings_lines() -> bool:
 
 func composed_song() -> bool:
 	return _composed()
+
+
+## The reference read, the lines sung and the mix where the song has each, then each sound effect ([StepPlan]).
+func made_steps() -> Array:
+	var out: Array = []
+	if reads_reference():
+		out.append("reference")
+	if sings_lines():
+		out.append("takes")
+	if composed_song():
+		out.append("mix")
+	return out + StepPlan.each("sound:K", effect_keys())
 
 
 ## Each sound effect's key, as its row on the Pipeline card has it.

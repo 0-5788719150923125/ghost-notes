@@ -163,7 +163,7 @@ static func fields_of(name: String) -> Dictionary:
 		var row: Dictionary = fields[key]
 		if String(row.get("type", "")) != "choice":
 			var r: Array = row.get("range", [])
-			out[key] = {"label": row["label"], "type": "sampled", "default": r,
+			out[key] = {"label": row["label"], "type": "sampled", "default": {"roll": r},
 				"blurb": String(row["blurb"]) + " A number or a narrower range (lo..hi); unset, the seed draws one from %s..%s."
 					% [str(r[0]), str(r[1])]}
 			continue

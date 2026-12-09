@@ -197,7 +197,7 @@ A condition, loop or call written in JSON is a program with no types, no debugge
 
 DATA DESCRIBES THINGS; CODE DESCRIBES BEHAVIOR: a data file says which, how many, how big, where, what color, which named primitive and its numbers. It holds no condition, loop, definition, dependency rule or call. A row may name ONE primitive in a field; where two must be combined (and, or, not, else, nested), that is a new named primitive in code. `data/scenes/` is frozen as it is: no new operator.
 
-Owned by [`Format`](../src/format/format.gd), [`Registry`](../src/core/registry.gd). Held by nothing yet: review keeps it.
+Owned by [`Format`](../src/format/format.gd), [`Registry`](../src/core/registry.gd), [`StepPlan`](../src/note/step_plan.gd). Held by [step_graph_unit.gd](../tests/legacy/bespoke/step_graph_unit.gd), [made_steps_unit.gd](../tests/note/made_steps_unit.gd).
 
 ### 23. One fact per field, and no grammar in a string
 

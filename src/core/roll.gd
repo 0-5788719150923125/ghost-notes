@@ -11,6 +11,15 @@ class_name Roll
 ## of choices grows - a code kept for later, a row added - is [method pick] and [method rng], keyed by name and salt.
 
 
+## Whether [param v] is a range written in data, `{"roll": [lo, hi]}` (two numbers): what a value draws from once per instance
+## ([method Storyboard.sample]).
+static func is_range(v: Variant) -> bool:
+	if not (v is Dictionary) or (v as Dictionary).size() != 1 or not ((v as Dictionary).get("roll") is Array):
+		return false
+	var r: Array = v["roll"]
+	return r.size() == 2 and (r[0] is float or r[0] is int) and (r[1] is float or r[1] is int)
+
+
 ## A new number for a thing, to draw its unset fields from: under [param most].
 static func fresh(most := 1000000) -> int:
 	return randi() % most

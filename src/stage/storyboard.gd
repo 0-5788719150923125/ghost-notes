@@ -22,9 +22,9 @@ class_name Storyboard
 ##               the fragment under the map's own keys (explicit keys win). A map that is only
 ##               `{use: name}` becomes the fragment verbatim (so a whole cast or track block can be a
 ##               reference).
-##   sample    - anywhere a number is expected, `[lo, hi]` is a range, sampled once per instance from the
-##               scene's seeded rng via [method sample] ("cattle, not pets"). A two-number array is always
-##               a range; positions are 3-component `[x, y, z]`.
+##   sample    - anywhere a number is expected, `{"roll": [lo, hi]}` is a range, sampled once per instance from the
+##               scene's seeded rng via [method sample] ("cattle, not pets"). A list of numbers is a list
+##               (a position, `[x, y, z]`), never a range.
 ##   validate  - structural errors come back as one per-path message instead of a silent misload.
 ##
 ## [method load_file] and [method from_data] return the loaded form, `{ok, error, path, name, loop,
@@ -42,7 +42,7 @@ const MIN_ENTRY := 0.5
 ## editor builds its rows from these ([SchemaForm]), so a field added here can be set. A row: `label`,
 ## `type` (a [Types] name), `default` (what an absent key means; an absent key is not written), `blurb`, and for a
 ## number `min` / `max` / `step` where they are not its type's, for a choice `options`. A `sampled` is a number or a
-## sampled `[lo, hi]` range, a `vec3` three of those, a `targets` actor ids (none meaning all).
+## range `{"roll": [lo, hi]}`, a `vec3` three of those, a `targets` actor ids (none meaning all).
 ##
 ## The choices are written out here rather than read off the registries that own them, because this file
 ## names no autoload and so loads under `--script`; `tests/timeline/storyboard_editor_check.gd` holds each
@@ -61,7 +61,7 @@ const BOARD := {
 }
 ## What every entry says. Beside these, `set`: what the entry tells its scene, by the scene's own settings
 ## ([method GhostScene.fields_of]; the editor shows them under the entry), each the seed's until told
-## ([method GhostScene.choice]). A number may be told as a narrower `[lo, hi]`: the scene's own draw lands
+## ([method GhostScene.choice]). A number may be told as a narrower `{"roll": [lo, hi]}`: the scene's own draw lands
 ## in it ([method GhostScene.number]), never sampled here.
 const ENTRY := {
 	"scene": {"label": "Scene", "type": "scene", "default": "",
@@ -418,20 +418,19 @@ static func expanded(node: Variant, defs: Variant) -> Variant:
 	return out if String(ctx.error).is_empty() else node
 
 
-## Sample a spec value with a seeded rng: a two-number array is a `[lo, hi]` range (one draw per call site,
-## once per instance); everything else recurses. Call this on any authored numeric config before baking it
-## into an instance.
+## Sample a spec value with a seeded rng: `{"roll": [lo, hi]}` is a range (one draw per call site, once per instance);
+## everything else recurses, a list of numbers kept as it is. Call this on any authored numeric config before baking it into
+## an instance.
 static func sample(v: Variant, rng: RandomNumberGenerator) -> Variant:
 	match typeof(v):
 		TYPE_ARRAY:
-			var a: Array = v
-			if a.size() == 2 and _is_num(a[0]) and _is_num(a[1]):
-				return rng.randf_range(float(a[0]), float(a[1]))
 			var out := []
-			for it: Variant in a:
+			for it: Variant in v as Array:
 				out.append(sample(it, rng))
 			return out
 		TYPE_DICTIONARY:
+			if Roll.is_range(v):
+				return rng.randf_range(float(v["roll"][0]), float(v["roll"][1]))
 			var d := {}
 			for k: Variant in v:
 				d[k] = sample(v[k], rng)
@@ -440,14 +439,12 @@ static func sample(v: Variant, rng: RandomNumberGenerator) -> Variant:
 			return v
 
 
-## A spec vector: `[x, y, z]` where each component may itself be a `[lo, hi]` range.
+## A spec vector: `[x, y, z]` where each component may itself be a range `{"roll": [lo, hi]}`.
 static func sample_vec3(v: Variant, rng: RandomNumberGenerator, fallback := Vector3.ZERO) -> Vector3:
 	if typeof(v) != TYPE_ARRAY or (v as Array).size() != 3:
 		return fallback
 	var a: Array = v
-	return Vector3(float(sample(a[0], rng)) if typeof(a[0]) == TYPE_ARRAY else float(a[0]),
-		float(sample(a[1], rng)) if typeof(a[1]) == TYPE_ARRAY else float(a[1]),
-		float(sample(a[2], rng)) if typeof(a[2]) == TYPE_ARRAY else float(a[2]))
+	return Vector3(float(sample(a[0], rng)), float(sample(a[1], rng)), float(sample(a[2], rng)))
 
 
 static func _fail(msg: String) -> Dictionary:

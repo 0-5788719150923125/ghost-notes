@@ -177,7 +177,8 @@ static func silhouette_of(img: Image, rendered := false) -> Dictionary:
 ## pixel) against [param sheet]'s ([method silhouette] of the view), scaled so their tops and bottoms meet: `{score, bands}` -
 ## each band `{lo, hi, left, right, missing, sheet_color, model_color}`, `lo` and `hi` centimeters from the soles, `left` and
 ## `right` how far the model's edge stands past the sheet's on the picture's left and right (centimeters; below zero inside
-## it), `missing` the share of its rows where one has ink and the other none. {} where either is empty.
+## it), `missing` the share of its rows where one has ink and the other none, and each one's middle color where both have ink.
+## {} where either is empty.
 static func measured(sheet: Dictionary, model: Dictionary, cm_px: float) -> Dictionary:
 	var sb: Rect2i = sheet["box"]
 	var mb: Rect2i = model["box"]
@@ -220,12 +221,11 @@ static func measured(sheet: Dictionary, model: Dictionary, cm_px: float) -> Dict
 					both += 1
 				if m:
 					m_edge = Vector2i(x if m_edge.x < 0 else m_edge.x, x)
-					if m_cols.size() < 64 and (x + y) % 5 == 0:
-						m_cols.append(mc.get_pixel(x, y))
 				if s:
 					s_edge = Vector2i(x if s_edge.x < 0 else s_edge.x, x)
-					if s_cols.size() < 64 and (x + y) % 5 == 0:
-						s_cols.append(sc.get_pixel(sx, sy))
+				if m and s and m_cols.size() < 96 and (x + y) % 3 == 0:
+					m_cols.append(mc.get_pixel(x, y))
+					s_cols.append(sc.get_pixel(sx, sy))
 			if m_edge.x >= 0 and s_edge.x >= 0:
 				lefts += float(s_edge.x - m_edge.x)
 				rights += float(m_edge.y - s_edge.y)
@@ -258,23 +258,46 @@ static func worst(result: Dictionary) -> Array:
 	return out
 
 
-## The bands of [param result] whose model color is further than `color_off` from the sheet's, as they stand from the soles up.
+## The bands of [param result] whose model color is further than `color_off` from the sheet's, furthest first, at most `worst`.
 static func off_colors(result: Dictionary) -> Array:
-	var out: Array = []
-	var off := float(ROWS.get("color_off", 0.14))
+	var off := float(ROWS.get("color_off", 0.2))
+	var found: Array = []
 	for b: Variant in result.get("bands", []):
 		var d: Dictionary = b
 		var a: Color = d["sheet_color"]
 		var m: Color = d["model_color"]
-		if a.a > 0.0 and m.a > 0.0 and Vector3(a.r - m.r, a.g - m.g, a.b - m.b).length() > off:
-			out.append(d)
+		var far := Vector3(a.r - m.r, a.g - m.g, a.b - m.b).length()
+		if a.a > 0.0 and m.a > 0.0 and far > off:
+			found.append({"band": d, "far": far})
+	found.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["far"]) > float(y["far"]))
+	var out: Array = []
+	for f: Variant in found.slice(0, int(ROWS.get("worst", 5))):
+		out.append((f as Dictionary)["band"])
 	return out
+
+
+## Which way silhouette [param s] faces across its picture, as what it stands on points: +1 toward the picture's right, -1 its
+## left, 0 where it cannot say (the ink of its lowest `toe` share no further than `facing` of its height from the middle of
+## its `ankle` band) - a figure seen from the side, its feet pointing where it looks.
+static func facing(s: Dictionary) -> int:
+	var b: Rect2i = s["box"]
+	if not b.has_area():
+		return 0
+	var h := float(b.size.y)
+	var ankle: Array = ROWS.get("ankle", [0.06, 0.14])
+	var toe := _middle_x(s, b.end.y - maxi(1, int(h * float(ROWS.get("toe", 0.03)))), b.end.y)
+	var above := _middle_x(s, b.end.y - int(h * float(ankle[1])), b.end.y - int(h * float(ankle[0])))
+	if is_nan(toe) or is_nan(above):
+		return 0
+	var lean := (toe - above) / h
+	return 0 if absf(lean) < float(ROWS.get("facing", 0.01)) else (1 if lean > 0.0 else -1)
 
 
 ## Model silhouette [param model]'s picture with the sheet's laid over it as [method measured] fits them: where only the sheet
 ## has ink tinted red, where only the model has it tinted blue, and the sheet's outline drawn dark.
 static func overlay(sheet: Dictionary, model: Dictionary) -> Image:
 	var mc: Image = (model["color"] as Image).duplicate() as Image
+	mc.convert(Image.FORMAT_RGB8)
 	var fit := _fit(sheet, model)
 	var mw := int(model["w"])
 	var mh := int(model["h"])
@@ -282,21 +305,38 @@ static func overlay(sheet: Dictionary, model: Dictionary) -> Image:
 	var sh := int(sheet["h"])
 	var m_ink: PackedByteArray = model["ink"]
 	var s_ink: PackedByteArray = sheet["ink"]
-	var at := func(x: int, y: int) -> bool:
-		var sx := _sheet_x(fit, x)
-		var sy := _sheet_y(fit, y)
-		return sx >= 0 and sy >= 0 and sx < sw and sy < sh and s_ink[sy * sw + sx] == 1
+	var at := PackedByteArray()
+	at.resize(mw * mh)
+	var xs := PackedInt32Array()
+	xs.resize(mw)
+	for x in mw:
+		xs[x] = _sheet_x(fit, x)
 	for y in mh:
+		var sy := _sheet_y(fit, y)
+		if sy < 0 or sy >= sh:
+			continue
 		for x in mw:
-			var s: bool = at.call(x, y)
-			var m := m_ink[y * mw + x] == 1
-			if s and not m:
-				mc.set_pixel(x, y, mc.get_pixel(x, y).lerp(Color(0.9, 0.15, 0.15), 0.55))
-			elif m and not s:
-				mc.set_pixel(x, y, mc.get_pixel(x, y).lerp(Color(0.15, 0.35, 0.95), 0.55))
-			if s and ((x > 0 and not at.call(x - 1, y)) or (y > 0 and not at.call(x, y - 1))):
-				mc.set_pixel(x, y, Color(0.45, 0.05, 0.05))
-	return mc
+			var sx := xs[x]
+			if sx >= 0 and sx < sw and s_ink[sy * sw + sx] == 1:
+				at[y * mw + x] = 1
+	var px := mc.get_data()
+	var tints := [Color(0.9, 0.15, 0.15), Color(0.15, 0.35, 0.95)]
+	for i in mw * mh:
+		var s := at[i] == 1
+		var m := m_ink[i] == 1
+		if s == m and not s:
+			continue
+		var x := i % mw
+		if s and ((x > 0 and at[i - 1] == 0) or (i >= mw and at[i - mw] == 0)):
+			px[i * 3] = 115
+			px[i * 3 + 1] = 13
+			px[i * 3 + 2] = 13
+		elif s != m:
+			var c: Color = tints[0] if s else tints[1]
+			px[i * 3] = int(px[i * 3] * 0.45 + c.r8 * 0.55)
+			px[i * 3 + 1] = int(px[i * 3 + 1] * 0.45 + c.g8 * 0.55)
+			px[i * 3 + 2] = int(px[i * 3 + 2] * 0.45 + c.b8 * 0.55)
+	return Image.create_from_data(mw, mh, false, Image.FORMAT_RGB8, px)
 
 
 ## Region [param region] of sheet [param img] widened to stand [param size] as its picture's shape asks, then scaled to it: a
@@ -394,6 +434,20 @@ static func _sheet_x(fit: Dictionary, x: int) -> int:
 
 static func _model_x(fit: Dictionary, sx: int) -> int:
 	return int(round(float(fit["mx"]) + (sx - float(fit["sx"])) / float(fit["k"])))
+
+
+# The mean x (px) of silhouette [param s]'s ink in rows [param y0] to [param y1]; NAN for none.
+static func _middle_x(s: Dictionary, y0: int, y1: int) -> float:
+	var w := int(s["w"])
+	var ink: PackedByteArray = s["ink"]
+	var sum := 0.0
+	var n := 0
+	for y in range(maxi(0, y0), mini(int(s["h"]), y1)):
+		for x in w:
+			if ink[y * w + x] == 1:
+				sum += x
+				n += 1
+	return sum / n if n > 0 else NAN
 
 
 # The middle (px) of what silhouette [param s] stands on: its ink's mean x over the lowest fifth of its height.

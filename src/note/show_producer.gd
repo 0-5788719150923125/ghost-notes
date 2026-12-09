@@ -9,8 +9,8 @@ class_name ShowProducer
 ## made is recorded ([method _made]), and the steps after it can start. The order is not a script anywhere - it falls out of what
 ## each step is made from ([method KeptSteps.needs]).
 ##
-## What a show hands it, as a subclass: the episode ([member made]), and for each step its row's facts - how it is made
-## ([method _maker]: a method of the show, called by name), who makes it ([method _by]), whether it is made here with no agent
+## What a show hands it, as a subclass: the episode ([member made]), how each step is made ([method _make_step]: a `match` on its
+## row calling its maker), and for each step its row's facts - who makes it ([method _by]), whether it is made here with no agent
 ## ([method _local]) and the tools script a draft of it resumes with ([method _resumable]) - and how a job's end lands
 ## ([method _land], [method _land_host]). A local step is made on its own wherever what it follows was asked for; nothing else
 ## runs until a person asks ([method begin]), because every agent step spends the author's quota. A show whose host is more than
@@ -64,10 +64,9 @@ var _submit_job: Callable = AgentJobs.submit
 
 # --- what a show answers ---------------------------------------------------------------------
 
-## How [param step] is made: `{method, args, finish}` - a method of the show called with `args`, whose returned error finishes the
-## step where `finish` holds; {} for none.
-func _maker(_step: String) -> Dictionary:
-	return {}
+## [param step] made: its maker called, a local step whose maker returns its error finished with it ([method _finish]).
+func _make_step(_step: String) -> void:
+	pass
 
 
 ## Who makes [param step], as its record names them.
@@ -429,7 +428,7 @@ func _made(step: String, by: String) -> void:
 	_resume_cache.erase(step)
 
 
-## [param step] made by its row's maker ([method _maker]), from what stands now.
+## [param step] made by its maker ([method _make_step]), from what stands now.
 func _make(step: String) -> void:
 	AgentResume.finish(made.job_dir(step))
 	_resume_cache.erase(step)
@@ -442,12 +441,7 @@ func _make(step: String) -> void:
 			_errors[step] = err
 			return
 	_from[step] = made.made_from(step)
-	var m := _maker(step)
-	if m.is_empty():
-		return
-	var got: Variant = callv(String(m["method"]), m["args"])
-	if bool(m["finish"]):
-		_finish(step, String(got))
+	_make_step(step)
 
 
 ## A local step's outcome: "" written, else why not. A step that says it succeeded and left no

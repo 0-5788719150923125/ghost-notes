@@ -54,10 +54,8 @@ static func make(note: String, told: String, title: String, sketches_of: Callabl
 static func steps(told: String) -> Dictionary:
 	return {
 		"sketch:K": {"label": "Sketch", "blurb": "A sketch the script describes, drawn as the pen draws it.",
-			"each": "sketch_keys",
 			"rules": told, "again": true, "by": "sketcher"},
-		"ink": {"label": "Ink", "blurb": "The drawings laid out by TeX, as the pen draws them.", "when": ["has_sketches"],
-			"needs": ["sketch:*"], "local": true},
+		"ink": {"label": "Ink", "blurb": "The drawings laid out by TeX, as the pen draws them.", "local": true},
 	}
 
 
@@ -144,6 +142,16 @@ func has_sketches() -> bool:
 
 func sketch_keys() -> Array:
 	return listed.map(func(sk: Dictionary) -> String: return String(sk["key"]))
+
+
+## Each sketch, then the ink they are laid out in where there are any ([StepPlan]).
+func made_steps() -> Array:
+	return StepPlan.each("sketch:K", sketch_keys()) + (["ink"] if has_sketches() else [])
+
+
+## The ink is laid out from every sketch.
+func made_needs(step: String) -> Array:
+	return StepPlan.each("sketch:K", sketch_keys()) if step == "ink" else []
 
 
 func step_row(step: String, r: PipelineRow) -> void:

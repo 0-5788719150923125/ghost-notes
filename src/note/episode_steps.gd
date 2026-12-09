@@ -83,8 +83,8 @@ func made_steps() -> Array:
 	for s: Variant in listed_for(current()):
 		var step: EpisodeStep = s
 		keys.append(step.key)
-		if not steps.rows.has(step.key):
-			steps.rows[step.key] = {"label": step.label, "blurb": "What this card makes from the note's episode, by an agent.",
+		if not step_rows.has(step.key):
+			step_rows[step.key] = {"label": step.label, "blurb": "What this card makes from the note's episode, by an agent.",
 				"rules": "agents/episode"}
 	return keys
 

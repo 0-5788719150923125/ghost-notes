@@ -1,6 +1,7 @@
 extends "res://tests/unit_ok_case.gd"
 
-## made_steps_unit - the Pipeline's one view ([MadeSteps]): a card's steps declared in rows, where each stands said by its maker.
+## made_steps_unit - the Pipeline's one view ([MadeSteps]): a card's steps listed by its maker under its rows, where each stands
+## said by its maker.
 ##
 ##   a unit of tests/note/note_units_check.gd (`-- --only=made_steps_unit`)
 ##
@@ -12,17 +13,16 @@ extends "res://tests/unit_ok_case.gd"
 ##   made at the next ask once the need is); a stale step whose row keeps it stale is passed by (control: one whose row does not
 ##   is made again); one kept by its padlock is passed by; with nothing to make, Generate has nothing (missing).
 ## - The ▶ on the heading names the makers of the steps listed (control: a step not listed is not named).
-## - What is wrong with the rows is said: a ⟳ whose maker has no step_redo, a predicate the maker has not (control: the good rows
-##   have nothing wrong).
+## - What is wrong with the rows is said: a maker with no made_steps or step_row, a ⟳ whose maker has no step_redo, a field no
+##   reader knows (control: the good rows have nothing wrong).
 
 
 const ROWS := {
 	"design": {"label": "The spreads", "blurb": "The spreads made.", "rules": "popup/engineer", "again": true, "asks": "asks",
 		"edit": "Change {{label}} by hand.", "by": "paper engineer"},
-	"layer:K": {"label": "Layer", "blurb": "A layer painted.", "group": "Layers", "each": "layers", "needs": ["design"],
-		"rules": "popup/engineer", "again": "layer", "keeps_stale": true, "by": "painter"},
-	"extra": {"label": "Extra", "blurb": "Listed only when asked.", "when": ["has_extra"], "rules": "popup/engineer",
-		"again": true, "by": "decorator"},
+	"layer:K": {"label": "Layer", "blurb": "A layer painted.", "group": "Layers", "rules": "popup/engineer", "again": "layer",
+		"keeps_stale": true, "by": "painter"},
+	"extra": {"label": "Extra", "blurb": "Listed only when asked.", "rules": "popup/engineer", "again": true, "by": "decorator"},
 	"loose": {"label": "Loose", "blurb": "Made again whenever it is stale.", "rules": "popup/engineer", "again": true,
 		"by": "painter"},
 }
@@ -37,11 +37,11 @@ class Maker extends RefCounted:
 	var locked := {}
 	var edits := false
 
-	func layers() -> Array:
-		return [1, 2]
+	func made_steps() -> Array:
+		return ["design"] + StepPlan.each("layer:K", [1, 2]) + (["extra"] if extra else []) + ["loose"]
 
-	func has_extra() -> bool:
-		return extra
+	func made_needs(step: String) -> Array:
+		return ["design"] if step.begins_with("layer:") else []
 
 	func step_row(step: String, r: PipelineRow) -> void:
 		r.state = String(states.get(step, "missing"))
@@ -140,8 +140,8 @@ func _tip(s: MadeSteps, m: Maker) -> void:
 func _problems(s: MadeSteps, _m: Maker) -> void:
 	_ok(s.problems().is_empty(), "control: the fixture's rows have nothing wrong: %s" % str(s.problems()))
 	var bad := ROWS.duplicate(true)
-	(bad["extra"] as Dictionary)["when"] = ["no_such_predicate"]
+	(bad["extra"] as Dictionary)["when"] = ["has_extra"]
 	var wrong := MadeSteps.of("Bad", bad, Empty.new())
 	var said := " | ".join(wrong.problems())
-	_ok(said.contains("step_row") and said.contains("step_redo") and said.contains("no_such_predicate"),
-		"what is wrong is said - no step_row, a ⟳ with no step_redo, a predicate the maker has not: %s" % said)
+	_ok(said.contains("made_steps") and said.contains("step_row") and said.contains("step_redo") and said.contains("'when'"),
+		"what is wrong is said - no made_steps or step_row, a ⟳ with no step_redo, a field no reader knows: %s" % said)

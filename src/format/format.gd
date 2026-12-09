@@ -27,15 +27,18 @@ class_name Format
 ## Keys are what `--format NAME`, `[director] format` in `user://ghost.cfg` and a note's `format: use:` take. Every row without a
 ## `mode` is a format of the Format card ([FormatCard]): its shared rows are shown by `uses` and its own by `card` ([constant
 ## SCRIPTED]). A definition names everything by key, never a path.
+## A part as a definition writes it.
+const PART_ROW := {"type": "record", "fields": {
+	"part": {"type": "key", "required": true, "blurb": "A key of [constant FormatPart.PARTS]."},
+	"settings": {"type": "map", "blurb": "Its settings, each a row of its part's `FIELDS` ([method assemble] checks them)."}}}
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text", "required": true, "blurb": "Its name in the Format picker."},
 	"blurb": {"type": "text", "required": true, "blurb": "One line, for the picker's tooltip and docs/media.md."},
 	"order": {"type": "whole", "blurb": "Where it stands in the Format picker."},
 	"parts": {"type": "list", "blurb": "What it is made of ([method assemble]): one [Format] class for every format so made.",
-		"of": {"type": "record", "fields": {
-			"part": {"type": "key", "required": true, "blurb": "A key of [constant FormatPart.PARTS]."},
-			"settings": {"type": "map",
-				"blurb": "Its settings, each a row of its part's `FIELDS` ([method assemble] checks them)."}}}},
+		"of": PART_ROW},
+	"set": {"type": "ref", "to": "sets",
+		"blurb": "The place it is shown in, a set in data/sets/: its `parts` stand first, before the format's own ([method _read_all])."},
 	"uses": {"type": "list", "of": {"type": "choice", "options": FEATURES},
 		"blurb": "Which optional settings it uses, as the Format card's group names; a setting a format has no use for is hidden. `scenes`: it cuts the Director's scenes; `camera`: its shots steered by the Camera card's Severity; `illustrations`: the Pictures card stands; `handwriting`: the shared hand row; `ink`: a voice's pen color; `opening`: it draws an opening of its own through the intro hold ([Openings], [ShowOpening])."},
 	"frames": {"type": "list", "of": {"type": "choice", "options": ["landscape", "standard", "portrait"]},
@@ -65,20 +68,13 @@ const SCHEMA := {"type": "record", "fields": {
 ## A part's step this long or longer on the app's thread (ms) is said in the log ([method _slow]).
 const SLOW_MS := 250
 
-## THE CODE A FORMAT NOT YET MADE OF PARTS STILL HAS, by its key (laid into its row as the definitions are read): its `script`,
-## the script it is built from with its parts under it, and `card`, its own rows on the Format card. Kept here so a definition
-## holds no path; a row goes as its format becomes parts alone (next/formats_as_data.md).
+## THE CODE A FORMAT STILL HAS OF ITS OWN, by its key (laid into its row as the definitions are read): `card`, its own rows on
+## the Format card. Kept here so a definition holds no path; a row goes as its rows become its parts' (next/formats_as_data.md).
 const SCRIPTED := {
-	"book": {},
-	"comic": {},
 	"desk": {"card": "res://src/legacy/bespoke/episode_desk_rows.gd"},
 	"dispatch": {"card": "res://src/legacy/bespoke/dispatch_rows.gd"},
 	"letter": {"card": "res://src/legacy/bespoke/letter_rows.gd", "roles": ["writer"]},
-	"likeness": {},
-	"notebook": {},
 	"popup": {"card": "res://src/legacy/bespoke/popup_rows.gd"},
-	"table": {},
-	"tablet": {},
 }
 
 ## The formats by key, in their `order` (the Format picker's), each its definition in data/formats/ - read once, as the class is
@@ -96,6 +92,8 @@ static func _read_all() -> Dictionary:
 	var out := {}
 	for e: Variant in found:
 		var row: Dictionary = (e[2] as Dictionary).duplicate(true)
+		if row.has("set"):
+			row["parts"] = (Data.read("sets", String(row["set"])).get("parts", []) as Array).duplicate(true) + row["parts"]
 		row.merge(SCRIPTED.get(String(e[1]), {}), true)
 		out[String(e[1])] = row
 	return out
@@ -254,15 +252,13 @@ static func of_note(key: String, method: String, args: Array, dflt: Variant = nu
 	return s.callv(method, args) if s != null else dflt
 
 
-## The format's script, else the first of its parts, with a static method [param method] (null where none has it), found once.
+## The first of the format's parts whose script has a static method [param method] (null where none has it), found once.
 static func _script_with(key: String, method: String) -> GDScript:
 	var at := key + "/" + method
 	if _pictures_scripts.has(at):
 		return _pictures_scripts[at]
 	var own: GDScript = null
-	var path := String(Registry.field(REGISTRY, key, "script", ""))
-	var scripts: Array = [load(path) as GDScript] if not path.is_empty() else []
-	# ...else the first of its parts that says so
+	var scripts: Array = []
 	for p: Variant in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
 		var part_path := FormatPart.script_of(String((p as Dictionary).get("part", "")) if p is Dictionary else "")
 		if not part_path.is_empty():
@@ -313,9 +309,8 @@ static func make(key: String) -> Format:
 		push_warning("ghost: unknown format '%s' - falling back to full frame" % key)
 		key = "full"
 	var row: Dictionary = REGISTRY[key]
-	var v: Format = assemble(row, (load(String(row["script"])) as GDScript).new() if row.has("script") else Format.new())
+	var v: Format = assemble(row, Format.new())
 	v.key = key
-	v._assembled = true
 	return v
 
 
@@ -423,14 +418,9 @@ var world_set: Dictionary = {}
 
 
 ## What format [param key] answers to [param what] for the agents who make its episodes (a show's producer, its walk), called with
-## [param args]: its script's static where it still has one ([constant SCRIPTED]), else the first part its definition names whose
-## script answers it, called with the key first - null where none does.
+## [param args]: the first part its definition names whose script answers it, called with the key first - null where none does.
 static func answer(key: String, what: String, args: Array = []) -> Variant:
 	var row: Dictionary = REGISTRY.get(key, {})
-	var path := String(row.get("script", ""))
-	var script: GDScript = load(path) as GDScript if not path.is_empty() else null
-	if script != null and script.has_method(what):
-		return script.callv(what, args)
 	for p: Variant in row.get("parts", []):
 		var ps := FormatPart.script_of(String((p as Dictionary).get("part", ""))) if p is Dictionary else ""
 		var s: GDScript = load(ps) as GDScript if not ps.is_empty() else null
@@ -645,16 +635,9 @@ var key := "full"
 var feed: ShowFeed = ShowFeed.playing()
 
 ## How this format's camera follows what it turns to ([CameraFollow]): the Camera card's settings ([member
-## ShowFeed.camera_follow]) over its format's own ([method follow_of]; a format built by hand, under no key of its own, is
-## known by its script).
+## ShowFeed.camera_follow]) over its format's own ([method follow_of]).
 func camera_follow() -> Dictionary:
-	var own := follow_of(key)
-	if own.is_empty():
-		var path := String(get_script().resource_path) if get_script() != null else ""
-		for k: Variant in REGISTRY:
-			if String(Registry.field(REGISTRY, k, "script", "")) == path:
-				own = follow_of(String(k))
-	return CameraFollow.settings(own, feed.camera_follow if feed != null else {})
+	return CameraFollow.settings(follow_of(key), feed.camera_follow if feed != null else {})
 
 
 ## The stage this format is mounted in - the SubViewport [main] composites. Set by
@@ -668,35 +651,12 @@ var stage: SubViewport = null
 ## Seed-independent work only: mounting happens before the Director has resolved the session seed, so
 ## anything sampled belongs in [method begin_session].
 func mount(st: SubViewport) -> void:
-	_assemble_own()
 	stage = st
 	st.add_child(self)
 	for p in parts:
 		var t0 := Time.get_ticks_usec()
 		p.mount(st)
 		_slow("mount", p, t0)
-
-
-## A format built from its script alone (a test's `LetterPart.new()`) takes the parts its definition names as it is mounted: the
-## definition naming its script, or the nearest script it extends - so however a format is built, it is its definition. One made
-## by [method make] already has them.
-func _assemble_own() -> void:
-	if _assembled:
-		return
-	_assembled = true
-	if not parts.is_empty():
-		return
-	var s: Script = get_script()
-	while s != null and s != Format:
-		for k: Variant in REGISTRY:
-			if String((REGISTRY[k] as Dictionary).get("script", "")) == s.resource_path:
-				assemble(REGISTRY[k], self)
-				key = String(k)
-				return
-		s = s.get_base_script()
-
-
-var _assembled := false
 
 
 ## A session is starting and [method Director.session_seed] is valid: roll everything sampled here.

@@ -13,6 +13,7 @@ extends "res://tests/unit_ok_case.gd"
 ## - Its shoulders 4 cm broader are named in the shoulder band, about 2 cm out on each side (CONTROL: the bands below it are not).
 ## - A halo over the sheet's head that the model lacks does not move the fit: it still scores nearly whole.
 ## - A torso of another color is said in its bands, as hexes (CONTROL: the legs, the same color, are not).
+## - A figure seen from the side faces the way its foot points, either way (CONTROL: seen from the front it cannot say).
 
 const SKIN := Color(0.85, 0.72, 0.62)
 const CLOTH := Color(0.55, 0.65, 0.8)
@@ -23,6 +24,7 @@ func _initialize() -> void:
 	_views()
 	_patch()
 	_measured()
+	_facing()
 	print("turnaround_unit: %s" % ("FAILED (%d)" % _fails if _fails > 0 else "ok"))
 	quit(1 if _fails > 0 else 0)
 
@@ -88,8 +90,18 @@ func _measured() -> void:
 	var colors := Turnaround.off_colors(Turnaround.measured(view, tinted, cm_px))
 	var in_torso := colors.filter(func(b: Dictionary) -> bool: return float(b["lo"]) >= 84.0 and float(b["hi"]) <= 132.0)
 	var in_legs := colors.filter(func(b: Dictionary) -> bool: return float(b["hi"]) <= 76.0)
-	_ok(not in_torso.is_empty() and in_legs.is_empty(), "a torso of another color is said in its bands (CONTROL: not the legs): %s"
+	_ok(not in_torso.is_empty() and in_legs.is_empty(),
+		"a torso of another color is said in its bands (CONTROL: not the legs): %s"
 		% str(colors.map(func(b: Dictionary) -> String: return "%d-%d" % [int(b["lo"]), int(b["hi"])])))
+
+
+# A figure seen from the side, 3 px a centimeter, its foot pointing toward the picture's right ([param way] 1) or left (-1).
+func _side_view(way: int) -> Image:
+	var img := Image.create(270, 600, false, Image.FORMAT_RGB8)
+	img.fill(Color.WHITE)
+	img.fill_rect(Rect2i(105, 90, 60, 480), CLOTH)
+	img.fill_rect(Rect2i(105 if way > 0 else 90, 552, 75, 18), Color(0.5, 0.35, 0.2))
+	return img
 
 
 # One figure on paper [param px] pixels a centimeter, shoulders [param broad] centimeters broader, its torso [param torso].
@@ -113,3 +125,12 @@ func _figure(img: Image, mid: int, ground: int, px: float, broad: float, torso: 
 	block.call(142.0, 160.0, 16.0, 0.0, SKIN)
 	if halo:
 		block.call(166.0, 166.6, 20.0, 0.0, Color(0.8, 0.65, 0.2))
+
+
+func _facing() -> void:
+	var right := Turnaround.silhouette_of(_side_view(1))
+	var left := Turnaround.silhouette_of(_side_view(-1))
+	var front := Turnaround.silhouette_of(_picture(3.0, 0.0, CLOTH, false))
+	_ok(Turnaround.facing(right) == 1 and Turnaround.facing(left) == -1,
+		"a figure seen from the side faces where its foot points: %d %d" % [Turnaround.facing(right), Turnaround.facing(left)])
+	_ok(Turnaround.facing(front) == 0, "CONTROL: seen from the front it cannot say: %d" % Turnaround.facing(front))

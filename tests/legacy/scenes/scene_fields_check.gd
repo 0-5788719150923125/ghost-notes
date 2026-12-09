@@ -132,7 +132,7 @@ func _run() -> void:
 	if not first_num.is_empty():
 		var num_rows := SceneRoster.fields_of(String(first_num[0]))
 		var nrow: Dictionary = num_rows.get(first_num[1], {})
-		_ok(String(nrow.get("type", "")) == "sampled" and nrow.get("default") == first_num[2],
+		_ok(String(nrow.get("type", "")) == "sampled" and nrow.get("default") == {"roll": first_num[2]},
 			"a number's row shows its range while unset (%s.%s: %s)" % [first_num[0], first_num[1], str(nrow.get("default"))])
 
 	print("the control")
@@ -209,11 +209,11 @@ func _number_setting(script: Variant, behavior: String, key: String, row: Dictio
 		out["taken"] = out["taken"] \
 			or (told.chosen.get(key) != null and is_equal_approx(float(told.chosen[key]), far) and _dump(told) != base)
 		told.free()
-		var same := _build(script, behavior, {key: [r[0], r[1]]}, s)
+		var same := _build(script, behavior, {key: {"roll": [r[0], r[1]]}}, s)
 		out["still"] = out["still"] and _dump(same) == base and str(same.chosen.get(key)) == str(drawn)
 		same.free()
 		var mid := (lo + hi) * 0.5
-		var upper := _build(script, behavior, {key: [mid, hi]}, s)
+		var upper := _build(script, behavior, {key: {"roll": [mid, hi]}}, s)
 		var u: Variant = upper.chosen.get(key)
 		upper.free()
 		var past := _build(script, behavior, {key: hi + (hi - lo)}, s)

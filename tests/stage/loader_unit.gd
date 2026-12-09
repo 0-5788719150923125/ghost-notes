@@ -175,7 +175,7 @@ name: use-check
 defs:
   cam: {eye: [0, 0, 4.0], fov: 48}
   base-cast:
-    - {id: left, kind: eye, radius: [0.30, 0.40]}
+    - {id: left, kind: eye, radius: {roll: [0.30, 0.40]}}
   common: {behavior: static, camera: {use: cam}}
 sequence:
   - scene: stage
@@ -201,7 +201,8 @@ sequence:
 		var rad: float = Storyboard.sample(e.cast[0].radius, rng)
 		rng.seed = 7
 		var rad2: float = Storyboard.sample(e.cast[0].radius, rng)
-		check("range sampling in [lo,hi] and seeded", rad >= 0.30 and rad <= 0.40 and rad == rad2)
+		check("a range {roll: [lo, hi]} is drawn in it, seeded", rad >= 0.30 and rad <= 0.40 and rad == rad2)
+		check("control: a list of two numbers is a list, never drawn", Storyboard.sample([0.3, 0.4], rng) == [0.3, 0.4])
 
 	# --- tail + elastic stamping ---------------------------------------------
 	var tf := FileAccess.open("/tmp/ghost_check_tail.yaml", FileAccess.WRITE)

@@ -331,8 +331,8 @@ func _looks() -> bool:
 
 
 ## Every step is a run of its phases ([method _start_step]).
-func _maker(step: String) -> Dictionary:
-	return {"method": "_start_step", "args": [step], "finish": false}
+func _make_step(step: String) -> void:
+	_start_step(step)
 
 
 ## A step of a row the run was asked for, by name.

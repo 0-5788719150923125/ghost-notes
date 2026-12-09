@@ -103,10 +103,11 @@ static func said(build: Dictionary) -> String:
 	return ", ".join(parts)
 
 
-## How stand-in [param spec] is proportioned, in centimeters up from its feet: where its legs end (`legs`, its thigh's joint),
+## How stand-in [param written] is proportioned, in centimeters up from its feet: where its legs end (`legs`, its thigh's joint),
 ## its head's joint (`head`), its crown (`top`) and its chin (`chin`, the lowest of its head's strokes); {} where it has no head
 ## to measure.
-static func frame_of(spec: Dictionary) -> Dictionary:
+static func frame_of(written: Dictionary) -> Dictionary:
+	var spec := FigureForm.expanded(written)
 	var j: Dictionary = spec.get("joints", {})
 	if not (j.has("head") and j.has("head_tip")):
 		return {}
@@ -187,7 +188,12 @@ static func fitted(spec: Dictionary, build: Dictionary) -> Dictionary:
 		joints[j] = [q.x, q.y, q.z]
 	var hand_moved := _v(joints.get("hand_l")) - _v(written.get("hand_l"))
 	for p: Dictionary in out.get("pieces", []):
-		var how := String(p.get("fit", ""))
+		var how := String(FigureForm.field(p, "fit", ""))
+		# (a piece made from a form follows its joints; its lengths grow as the piece would)
+		if p.has("form") and not p.has("strokes"):
+			var grown := FigureForm.lengths_scaled(p, _thick(how, g, k) if how != "head" else k)
+			if not grown.is_empty():
+				p["measures"] = grown
 		for s: Dictionary in p.get("strokes", []):
 			if bool(s.get("carve", false)):
 				continue

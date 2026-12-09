@@ -129,16 +129,18 @@ func _same(a: Variant, b: Variant, msg: String) -> void:
 
 func _form() -> void:
 	print("-- rows from a table")
-	_ok(SchemaForm.parse_num("0.3..0.4") == [0.3, 0.4] and SchemaForm.parse_num("[2, 5]") == [2, 5]
+	_ok(SchemaForm.parse_num("0.3..0.4") == {"roll": [0.3, 0.4]} and SchemaForm.parse_num("[2, 5]") == {"roll": [2, 5]}
 		and SchemaForm.parse_num("7") == 7 and SchemaForm.parse_num("1.5") == 1.5,
 		"a number is read, and so is a range typed either way")
 	_ok(SchemaForm.parse_num("soon") == null and SchemaForm.parse_num("1..x") == null,
 		"the control: text that is neither is not read")
-	_ok(SchemaForm.num_text([0.3, 0.4]) == "0.3..0.4" and SchemaForm.num_text(4.0) == "4", "...and written back as it is typed")
-	_ok(SchemaForm.parse_vec3("0, 0, 4") == [0, 0, 4] and SchemaForm.parse_vec3("0, 1..2, 4") == [0, [1, 2], 4]
+	_ok(SchemaForm.num_text({"roll": [0.3, 0.4]}) == "0.3..0.4" and SchemaForm.num_text(4.0) == "4",
+		"...and written back as it is typed")
+	_ok(SchemaForm.parse_vec3("0, 0, 4") == [0, 0, 4] and SchemaForm.parse_vec3("0, 1..2, 4") == [0, {"roll": [1, 2]}, 4]
 		and SchemaForm.parse_vec3("0, 0") == null, "three components, each a number or a range")
-	_ok(SchemaForm.vec3_text([0, [1, 2], 4.0]) == "0, 1..2, 4", "...written back the same way")
-	_ok(String(SchemaForm.infer("x", true)["type"]) == "toggle" and String(SchemaForm.infer("x", [1, 2])["type"]) == "sampled"
+	_ok(SchemaForm.vec3_text([0, {"roll": [1, 2]}, 4.0]) == "0, 1..2, 4", "...written back the same way")
+	_ok(String(SchemaForm.infer("x", true)["type"]) == "toggle"
+		and String(SchemaForm.infer("x", {"roll": [1, 2]})["type"]) == "sampled"
 		and String(SchemaForm.infer("x", [0, 0, 4])["type"]) == "vec3" and String(SchemaForm.infer("x", {"a": 1})["type"])
 			== "data",
 		"a value no table describes still gets a row, by what it is")

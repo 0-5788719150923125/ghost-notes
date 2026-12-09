@@ -218,6 +218,7 @@ The early scenes' own generators, kept until replaced by geometric parts styled 
 What every scene is built on: the `GhostScene` base and its 3D sibling, the camera, framing pools, lighting, the visual layers scenes compose by key (`Layer`), and `ShowFeed` - what the show hands the parts it mounts.
 
 - [`ghost_scene.gd`](../src/scene/ghost_scene.gd) **GhostScene** - one visualizer
+- [`harmonograph.gd`](../src/scene/harmonograph.gd) **Harmonograph** - the pens of a harmonograph, each a damped sum of sines in x and y, as the elements layer's `harmonograph` shape reads them (`Layer`
 - [`layer.gd`](../src/scene/layer.gd) **Layer** - the registry of reusable visual components
 - [`lighting.gd`](../src/scene/lighting.gd) **Lighting** - audio-reactive color, not scale
 - [`live_document.gd`](../src/scene/live_document.gd) **LiveDocument** - how a card hands a playing show what changed
@@ -246,6 +247,7 @@ A show written down, as data: the storyboard's spec and its field tables, and th
 - [`figure_actions.gd`](../src/stage/figure_actions.gd) **FigureActions** - the actions a 3D figure of a class can act
 - [`figure_body.gd`](../src/stage/figure_body.gd) **FigureBody** - the body every 3D figure is built on and posed by, as data
 - [`figure_fit.gd`](../src/stage/figure_fit.gd) **FigureFit** - a stand-in figure (data/figures/mannequin.json) fitted to a character's build, so what is painted over it stands at the character's own proportions
+- [`figure_form.gd`](../src/stage/figure_form.gd) **FigureForm** - a figure's piece made from measures (data/figures/forms/NAME.json)
 - [`figure_poses.gd`](../src/stage/figure_poses.gd) **FigurePoses** - the poses kept in the library for every 3D figure of a class
 - [`figure_posing.gd`](../src/stage/figure_posing.gd) **FigurePosing** - a 3D figure posed by where its joints go, never by angles
 - [`figure_take.gd`](../src/stage/figure_take.gd) **FigureTake** - one take of an action (`FigureActions`) by one body
@@ -307,7 +309,7 @@ The note as a file: where notes live, a document kept in step with its file, the
 - [`save_mark.gd`](../src/note/save_mark.gd) **SaveMark** - the small mark beside a script's file name that says where its words stand with the file
 - [`script_marks.gd`](../src/note/script_marks.gd) **ScriptMarks** - every authoring mark a script may carry, registered with what it does
 - [`show_producer.gd`](../src/note/show_producer.gd) **ShowProducer** - makes whatever an episode made in steps (`Episode`) is missing, in the order its steps follow from each other
-- [`step_rows.gd`](../src/note/step_rows.gd) **StepRows** - the walk over a show's step rows, for every show made in steps (`Episode`, `ShowProducer`)
+- [`step_plan.gd`](../src/note/step_plan.gd) **StepPlan** - how a show made in steps names them (`Episode`, `ShowProducer`, `MadeSteps`)
 - [`things.gd`](../src/note/things.gd) **Things** - THE ONE OWNER of what a note sets on its things
 - [`things_tools.gd`](../src/note/things_tools.gd) **ThingsTools** - the one toolset over a note's things
 - [`undo_cursor.gd`](../src/note/undo_cursor.gd) **UndoCursor** - Ctrl+Z and Ctrl+Y over one timeline (`Shell`)
@@ -582,6 +584,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`figure_acting.gd`](../src/world/figure_acting.gd) **FigureActing** - an action worked on with an animator in a figure's view
 - [`figure_acting_tools.gd`](../src/world/figure_acting_tools.gd) **FigureActingTools** - what an animator can do to one action while it works on it with the author in a figure's view (`WriterChat`, `FigureActing`)
 - [`figure_build.gd`](../src/world/figure_build.gd) **FigureBuild** - a 3D figure built from its spec (a figure's `figure.json`)
+- [`figure_compare.gd`](../src/world/figure_compare.gd) **FigureCompare** - a 3D figure measured against its character's painted turnaround (`Turnaround`, data/turnaround.json)
 - [`figure_design.gd`](../src/world/figure_design.gd) **FigureDesign** - one 3D figure being refined with its designer
 - [`figure_face.gd`](../src/world/figure_face.gd) **FigureFace** - a figure's face as its spec writes it (`face`, `FigureBuild`
 - [`figure_library.gd`](../src/world/figure_library.gd) **FigureLibrary** - the 3D figures kept in the library
@@ -680,6 +683,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`set_part.gd`](../src/world/set_part.gd) **SetPart** - a set
 - [`set_places.gd`](../src/world/set_places.gd) **SetPlaces** - what any part may ask of where a set's things stand
 - [`set_surroundings.gd`](../src/world/set_surroundings.gd) **SetSurroundings** - a set's sound and the lasting part of its air as Environment elements (`Surroundings`), and back
+- [`sets.gd`](../src/world/sets.gd) **Sets** - what a set in data/sets/ holds (`Data`)
 - [`shape_field.gd`](../src/world/shape_field.gd) **ShapeField** - a solid's signed distance, in its own space (meters)
 - [`sheet_bend.gd`](../src/world/sheet_bend.gd) **SheetBend** - a sheet as the bake has it bent (`Particles.make_soft`)
 - [`sheet_writing.gd`](../src/world/sheet_writing.gd) **SheetWriting** - words written on a sheet by the work (`Motions.LAWS` `write`) - a name on a slip, a label, a line on a page, written by an unseen pen as the act goes on
@@ -852,7 +856,7 @@ Particular things and shows written as code, collected to be made from data on t
 - [`solver_tools.gd`](../src/legacy/bespoke/solver_tools.gd) **SolverTools** - work a computer checks, for any show whose plan has a problem in it (`TableEpisode.wants_solve`)
 - [`sound_class_shelf.gd`](../src/legacy/bespoke/sound_class_shelf.gd) **SoundClassShelf** - the Studio's sounds kept for every show on the Dex's shelves (`KeptShelf`, `SoundClasses`)
 - [`sound_classes.gd`](../src/legacy/bespoke/sound_classes.gd) **SoundClasses** - the Studio's sounds as CLASSES, each a generator of one kind of sound that every act calls with its own motion
-- [`step_graph.gd`](../src/legacy/bespoke/step_graph.gd) **StepGraph** - the steps a table show's episode is made in, as rows the one walk reads (`StepRows`
+- [`step_graph.gd`](../src/legacy/bespoke/step_graph.gd) **StepGraph** - the kinds of step a table show's episode is made in, a row each
 - [`sticker_book.gd`](../src/legacy/bespoke/sticker_book.gd) **StickerBook** - the night's book as a sticker book
 - [`sticker_member.gd`](../src/legacy/bespoke/sticker_member.gd) **StickerMember** - one of a sticker book's page's cast or things as it is laid (`StickerBook`)
 - [`sticker_page.gd`](../src/legacy/bespoke/sticker_page.gd) **StickerPage** - a sticker book's page as it is laid (`StickerBook`)

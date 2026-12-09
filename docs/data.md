@@ -9,7 +9,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | --- | --- | --- | --- |
 | [`formats`](#formats) | `data/formats` | authored | [src/format/format.gd](../src/format/format.gd) |
 | [`facets`](#facets) | `data/facets` | catalog | [src/core/facets.gd](../src/core/facets.gd) |
-| [`sets`](#sets) | `data/sets` | authored | [src/legacy/bespoke/desk_look.gd](../src/legacy/bespoke/desk_look.gd) |
+| [`sets`](#sets) | `data/sets` | authored | [src/world/sets.gd](../src/world/sets.gd) |
 | [`filters`](#filters) | `data/filters.json` | catalog | [src/show/filters.gd](../src/show/filters.gd) |
 | [`tonemaps`](#tonemaps) | `data/tonemaps.json` | catalog | [src/render/tonemaps.gd](../src/render/tonemaps.gd) |
 | [`delivery`](#delivery) | `data/delivery/acts.json` | shared | [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd) |
@@ -29,6 +29,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `parts` | list of record |  | What it is made of ([method assemble]): one [Format] class for every format so made. |
 | `parts[].part` | key | yes | A key of [constant FormatPart.PARTS]. |
 | `parts[].settings` | map |  | Its settings, each a row of its part's `FIELDS` ([method assemble] checks them). |
+| `set` | ref of sets |  | The place it is shown in, a set in data/sets/: its `parts` stand first, before the format's own ([method _read_all]). |
 | `uses` | list of choice |  | Which optional settings it uses, as the Format card's group names; a setting a format has no use for is hidden. `scenes`: it cuts the Director's scenes; `camera`: its shots steered by the Camera card's Severity; `illustrations`: the Pictures card stands; `handwriting`: the shared hand row; `ink`: a voice's pen color; `opening`: it draws an opening of its own through the intro hold ([Openings], [ShowOpening]). |
 | `frames` | list of choice |  | The frames it can be shown in: landscape for every one, standard where a narrower view still holds it, portrait only where it was measured to work ([method TableLook.lens]). |
 | `needs` | list of key |  | What it needs from the note beyond a sound to cut on: a reading, or an `episode` (a table show's, which Table makes: offered to a note with one, and such a note is offered nothing else, [method offered]). |
@@ -80,23 +81,24 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 
 ## sets
 
-`data/sets`, authored; its schema is [src/legacy/bespoke/desk_look.gd](../src/legacy/bespoke/desk_look.gd)'s `SCHEMA`.
+`data/sets`, authored; its schema is [src/world/sets.gd](../src/world/sets.gd)'s `SCHEMA`.
 
 | field | type | required | what it is |
 | --- | --- | --- | --- |
+| `parts` | list |  | The place's parts, as a format's definition writes them: laid in before the own parts of each format that names the set (its `set`, [method Format._read_all]). |
 | `things` | map of record | yes | The things it may have. |
 | `things.*.label` | text | yes | What it is called, with its article. |
 | `things.*.blurb` | text | yes | What it is. |
 | `things.*.tall` | toggle | yes | Kept back from the pad: it would stand in the pen's or the camera's way. |
-| `things.*.weight` | number | yes | How often it is chosen among the things lying about: none for a candle, which its desk's mood sets down ([constant Surroundings.LIGHTS]), and none for what is only ever chosen ([method of]'s `picks`). |
+| `things.*.weight` | number | yes | How often it is chosen among the things lying about: none for a candle, which its desk's mood sets down ([constant Surroundings.LIGHTS]), and none for what is only ever chosen ([method DeskLook.of]'s `picks`). |
 | `things.*.lit` | toggle |  | It burns. |
 | `things.*.shines` | toggle |  | It throws a light of its own (a lamp's, its prop's: [constant Surroundings.LIGHTS] `lamp` sets it down). |
 | `things.*.aims` | toggle |  | It turns to face the work wherever it stands. |
 | `things.*.foot` | meters |  | How far round it what stands on the desk reaches, where its make reaches out over the desk (a lamp's head). |
-| `things.*.layer` | toggle |  | It lies under the pad, not on the desk ([method _desk]). |
-| `things.*.face` | key |  | The material of what must be seen of it, kept in the frame before the rest ([method _pack]; a dog tag's bone). |
-| `things.*.stack` | vec2 |  | How many of its make lie closed in a stack, least and most - a book's make ([method stacked]). |
-| `things.*.reads` | toggle |  | Its front faces the writer, half a turn either way ([method _read_way]). |
+| `things.*.layer` | toggle |  | It lies under the pad, not on the desk ([method DeskLook._desk]). |
+| `things.*.face` | key |  | The material of what must be seen of it, kept in the frame before the rest ([method DeskLook._pack]; a dog tag's bone). |
+| `things.*.stack` | vec2 |  | How many of its make lie closed in a stack, least and most - a book's make ([method DeskLook.stacked]). |
+| `things.*.reads` | toggle |  | Its front faces the writer, half a turn either way ([method DeskLook._read_way]). |
 
 ## filters
 

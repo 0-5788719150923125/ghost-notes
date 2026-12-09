@@ -17,7 +17,7 @@ const FORMAT_KEY := "desk"
 ## Its steps on the note's Pipeline card ([MadeSteps]): another make of each thing carried unlocked from the episode before.
 const STEPS := {
 	"thing:K": {"label": "Thing", "blurb": "A thing carried unlocked from the episode before, designed anew for this one.",
-		"group": "Things", "each": "to_replace", "rules": "table/prop_designer", "again": "another", "by": "prop designer"},
+		"group": "Things", "rules": "table/prop_designer", "again": "another", "by": "prop designer"},
 }
 var _desk: DeskRows
 var _panel: ReadingPanel = null
@@ -56,6 +56,11 @@ func pipeline() -> PipelineSection:
 	if _section == null:
 		_section = MadeSteps.of("The desk", STEPS, self)
 	return _section
+
+
+## Each thing to design again ([StepPlan]).
+func made_steps() -> Array:
+	return StepPlan.each("thing:K", to_replace())
 
 
 ## The things on the desk a role plays that the episode up now carried unlocked from the one before ([method

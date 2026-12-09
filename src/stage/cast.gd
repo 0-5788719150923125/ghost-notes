@@ -6,7 +6,7 @@ class_name Cast
 ## The registry sibling of [Primitives] (forces), [Layer] (visuals) and [Shots] (framing), for performers:
 ## an actor wraps a live body ([EyeBody], [PrismBody], ...) with the state a storyboard's verbs steer (slot
 ## position, scale, hue, visibility, tempo), so choreography lives in the data (the track's action spans).
-## Every numeric config value accepts a `[lo, hi]` range, sampled once per instance ("cattle, not pets").
+## Every numeric config value accepts a range `{"roll": [lo, hi]}`, sampled once per instance ("cattle, not pets").
 ##
 ## An actor is a RefCounted, so a stage hands its live actors to the next stage through the morph payload
 ## and a body continues across a cut.
@@ -28,7 +28,7 @@ const REGISTRY := {
 
 ## What each kind can be told, as data: its own settings in a storyboard's cast, beside the ones every
 ## actor has ([constant Storyboard.ACTOR]); the rows an editor builds for it ([SchemaForm]). A `sampled` takes a
-## number or a sampled `[lo, hi]` range; a default of null is "drawn from the seed".
+## number or a range `{"roll": [lo, hi]}`; a default of null is "drawn from the seed".
 const PARAMS := {
 	"eye": {
 		"radius": {"label": "Size", "type": "sampled", "default": null,
@@ -840,13 +840,13 @@ class SwarmActor extends Actor:
 ## same fixation.
 class FocusSampler extends RefCounted:
 	const DEFAULT_TIERS := [
-		{"p": 0.32, "dist": [2.2, 4.0], "dwell": [3.0, 5.5]},     # near - linger, eyes verge
-		{"p": 0.36, "dist": [5.0, 11.0], "dwell": [2.0, 3.6]},    # mid
-		{"p": 0.32, "dist": [22.0, 80.0], "dwell": [3.5, 7.0]},   # far - linger, near-parallel
+		{"p": 0.32, "dist": {"roll": [2.2, 4.0]}, "dwell": {"roll": [3.0, 5.5]}},     # near - linger, eyes verge
+		{"p": 0.36, "dist": {"roll": [5.0, 11.0]}, "dwell": {"roll": [2.0, 3.6]}},    # mid
+		{"p": 0.32, "dist": {"roll": [22.0, 80.0]}, "dwell": {"roll": [3.5, 7.0]}},   # far - linger, near-parallel
 	]
 
 	var tiers: Array = DEFAULT_TIERS
-	var lateral: Variant = [0.12, 0.45]
+	var lateral: Variant = {"roll": [0.12, 0.45]}
 	var stray := 0.0                  # chance per refixation that ONE eye wanders
 	var focus := Vector3(0, 0, 6.0)
 	var stray_of := -1                # which target strays this fixation (-1 = none)
@@ -875,8 +875,8 @@ class FocusSampler extends RefCounted:
 			if roll <= acc:
 				tier = t
 				break
-		var d := _range(tier.get("dist", [5.0, 11.0]))
-		_dwell = _range(tier.get("dwell", [2.0, 3.6]))
+		var d := _range(tier.get("dist", {"roll": [5.0, 11.0]}))
+		_dwell = _range(tier.get("dwell", {"roll": [2.0, 3.6]}))
 		var sacc := EyeBody.saccade_target(_rng)
 		var lat := _range(lateral)
 		focus = Vector3(sacc.x * lat, sacc.y * lat * 0.7, d)
@@ -887,10 +887,10 @@ class FocusSampler extends RefCounted:
 				* _rng.randf_range(0.06, 0.16)
 		return true
 
-	# A `[lo, hi]` range re-drawn per call, or a plain number as-is.
+	# A range `{"roll": [lo, hi]}` drawn again each call, or a plain number as-is.
 	func _range(v: Variant) -> float:
-		if typeof(v) == TYPE_ARRAY and (v as Array).size() == 2:
-			return _rng.randf_range(float(v[0]), float(v[1]))
+		if Roll.is_range(v):
+			return _rng.randf_range(float(v["roll"][0]), float(v["roll"][1]))
 		return float(v)
 
 

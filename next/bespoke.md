@@ -34,7 +34,7 @@ moving what it hardcodes into rows of the engines it uses.
 | **The eye** - where the camera looks | `AttentionPart`, `HeadPart`, `TripodPart`, `PageShot`, `CameraFollow` | the page camera, the book's framing (the browsing and letter arcs are one, `PageShot.arc`) |
 | **The spine** - the words heard and the rests the voice takes | `SpinePart`, `SpineState`, `ScriptWalk`, `ScriptGrammar` (a part's marks may be its settings', `marks_named`) | the voice's rests for the pen (written three times), every device's mark handler |
 | **Sound** - what is heard | `Synth` and its recipes in `data/sounds/`, `WorkSounds` | the hands' contact sounds (an offline host beside `Synth`'s own hit and scrape), each part's one-shots |
-| **Pipelines** - agents making an episode a step at a time | `StepRows`, `ShowProducer`, `KeptSteps`, `AgentToolset`, `NoteAgents` | the table's producer (its steps are rows of a const, `StepGraph.STEPS`, each naming its maker: data only once no row needs one), eight tool sets |
+| **Pipelines** - agents making an episode a step at a time | `StepPlan`, `ShowProducer`, `KeptSteps`, `AgentToolset`, `NoteAgents` | the table's producer (its steps listed in `TableEpisode.steps` and made by a `match` on their rows, `StepGraph.STEPS`), eight tool sets |
 | **Cards** - a format's settings and lists on the panel | `PartRows`, `SchemaForm`, `PropSection`, `MadeSteps` | each format's own rows, Props sections and Pipeline steps |
 
 ## How a family is converted
@@ -62,12 +62,20 @@ read, nothing looked up by name in a frame.
 
 In order: small generic wins first, each one deleting legacy code, then the families by size.
 
-1. **Sheets**: one bending sheet for the pad, the leaf and the photo.
-2. **Screens**: a screen program from data (text grid, scope, flaps), the devices' pictures made by it. Every screen's
-   canvas is already one (`Glass.canvas`); what each draws on it is still its own.
-3. **The pipeline**: the producer generic. The tool sets' tables stay code (schemas and methods; their words are in
-   `rules/`).
-4. **Sets**: the desk's, Dispatch's and the table's generators as layout recipes and catalogs in `data/sets/`. The deck's
+1. **Sheets**: the book's leaf and the pop-up book's pieces share one roll (`LeafLine`); the pad's turn over its binding
+   and the photo's peel over a roller (drawn on the page's 2D canvas) are laws of their own, so one bend for all three waits
+   for a sheet that has to be all of them.
+2. **Screens**: every screen's canvas is one (`Glass.canvas`, `Glass.bind`); what each draws on it is its own law - a
+   flip clock's flaps, a radar's sweep, a terminal's typing, a tablet's browser - so the programs stay code (rule 6: a new
+   screen is new code), and the device files share almost nothing line for line. What is left to share: the acts and words
+   as they stand (each device's `_p`, `_word_t0`), and one `{of, face}` shape once screens are entries of one list.
+3. **The pipeline**: a show's steps are code (`TableEpisode.steps`, `needs`), its rows facts (`StepGraph.STEPS`), and each
+   maker gathers what its agent is shown and hands it on through one call (`_submit_text`): what a maker gathers (a card's
+   siblings, the pictures painted before it) is code, so its rows return to data only once a step needs no maker. The tool
+   sets' tables stay code (schemas and methods; their words are in `rules/`). The four formats' own cards (`SCRIPTED`: desk, dispatch, letter, popup) draw their settings with the shared
+   rows already (`DeskRows`, `PartRows`); what is left in each is its Pipeline maker and the document it hands the reading.
+4. **Sets**: a set file holds a place's parts, which each format shown there names by `set` (the desk's, for Desk and
+   Letter: `Sets`), and its catalog; next, the desk's, Dispatch's and the table's generators as layout recipes. The deck's
    catalogs (`TableLook`: frames, rulings, windows, corners, ornaments, pages, reversals, texts) are mostly words an agent
    reads: `data/sets/` or `rules/table/` is still to be decided.
 5. **Acts**: the cards, deck, dice and hands as `Work` laws.

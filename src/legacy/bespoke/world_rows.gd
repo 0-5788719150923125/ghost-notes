@@ -60,11 +60,11 @@ class_name WorldRows
 ## its calls made from their acts' motion once the things they are done on are designed.
 const STEPS := {
 	"thing:K": {"label": "Thing", "blurb": "A thing of the set, designed by an agent for the show.", "group": "Things",
-		"each": "set_roles", "rules": "table/prop_designer", "again": true, "by": "prop designer"},
+		"rules": "table/prop_designer", "again": true, "by": "prop designer"},
 	"head": {"label": "The head's phrases", "blurb": "How the creator's head moves: designed by an agent for the show.",
 		"group": "Things", "rules": "table/head_designer", "again": true, "asks": "asks", "by": "head designer"},
 	"sound:K": {"label": "Sound", "blurb": "One of the show's sounds: a generator every act that calls it is heard through, each call made from its act's motion.",
-		"group": "Sounds", "each": "sound_names", "needs": ["thing:*"], "rules": "table/hands", "again": true, "local": true},
+		"group": "Sounds", "rules": "table/hands", "again": true, "local": true},
 }
 const PLACES_IN := "parts/set"
 ## How many of a thing's place changes can be undone.
@@ -1122,6 +1122,16 @@ class Heard extends ShowSounds:
 
 
 # --- the steps' maker: what [MadeSteps] asks -------------------------------------------------------------------------------
+
+## The studio's things, the head's phrases, then each sound ([StepPlan]).
+func made_steps() -> Array:
+	return StepPlan.each("thing:K", set_roles()) + ["head"] + StepPlan.each("sound:K", sound_names())
+
+
+## A sound is made once every thing is designed: its calls are made from the acts done on them.
+func made_needs(step: String) -> Array:
+	return StepPlan.each("thing:K", set_roles()) if step.begins_with("sound:") else []
+
 
 ## The set's things, by key: one on the set only once someone describes it (its set row's `asked`) only once a make plays it or
 ## the plan adds it ([member _adds]) - Generate never designs one nobody asked for.

@@ -30,29 +30,8 @@ class_name DeskLook
 ## PagePart.PARK]), nothing tall in front of it, where the camera looks over it ([method _placed]), and nothing where
 ## the pen lies before a letter's writer picks it up ([method pen_rest]).
 
-## What a set in data/sets/ holds ([Data]): the things it may have.
-const SCHEMA := {"type": "record", "fields": {
-	"things": {"type": "map", "required": true, "blurb": "The things it may have.", "of": {"type": "record", "fields": {
-		"label": {"type": "text", "required": true, "blurb": "What it is called, with its article."},
-		"blurb": {"type": "text", "required": true, "blurb": "What it is."},
-		"tall": {"type": "toggle", "required": true,
-			"blurb": "Kept back from the pad: it would stand in the pen's or the camera's way."},
-		"weight": {"type": "number", "required": true,
-			"blurb": "How often it is chosen among the things lying about: none for a candle, which its desk's mood sets down ([constant Surroundings.LIGHTS]), and none for what is only ever chosen ([method of]'s `picks`)."},
-		"lit": {"type": "toggle", "blurb": "It burns."},
-		"shines": {"type": "toggle",
-			"blurb": "It throws a light of its own (a lamp's, its prop's: [constant Surroundings.LIGHTS] `lamp` sets it down)."},
-		"aims": {"type": "toggle", "blurb": "It turns to face the work wherever it stands."},
-		"foot": {"type": "meters",
-			"blurb": "How far round it what stands on the desk reaches, where its make reaches out over the desk (a lamp's head)."},
-		"layer": {"type": "toggle", "blurb": "It lies under the pad, not on the desk ([method _desk])."},
-		"face": {"type": "key",
-			"blurb": "The material of what must be seen of it, kept in the frame before the rest ([method _pack]; a dog tag's bone)."},
-		"stack": {"type": "vec2",
-			"blurb": "How many of its make lie closed in a stack, least and most - a book's make ([method stacked])."},
-		"reads": {"type": "toggle", "blurb": "Its front faces the writer, half a turn either way ([method _read_way])."}}}}}}
-## The things a desk may have ([constant SCHEMA]).
-static var THINGS: Dictionary = Data.read("sets", "desk", SCHEMA)["things"]
+## The things a desk may have ([constant Sets.SCHEMA]).
+static var THINGS: Dictionary = Data.read("sets", "desk", Sets.SCHEMA)["things"]
 ## A prop kept in the library standing on the desk as itself: its key among a desk's things, `kept:` and its name there (the
 ## library's own key for it, [LibraryProps]).
 const KEPT := "kept:"

@@ -1,0 +1,21 @@
+{"label": "Neck", "blurb": "A neck from its thickness, from the chest's joint up into the head.",
+	"piece": {"bones": ["chest", "neck", "head"], "blend": 3, "fit": "limb"},
+	"measures": {
+		"neck": {"label": "Neck", "blurb": "The neck's thickness at its middle.", "type": "centimeters", "default": 4.7,
+			"min": 2.82, "max": 7.52, "roll": [4.324, 5.076]}},
+	"derived": {"neck_k": "neck / 4.7"},
+	"strokes": [
+		{
+			"points": [
+				[{"formula": "chest_x"},
+					{"formula": "lerp(chest_y, neck_y, 0.786) - 0.0076"},
+					{"formula": "lerp(chest_z, neck_z, 0.786) - 0.214"},
+					{"formula": "5.6 * neck_k"}],
+				[{"formula": "neck_x"},
+					{"formula": "lerp(neck_y, head_y, 0.4439) + 0.0049"},
+					{"formula": "lerp(neck_z, head_z, 0.4439) - 0.0439"},
+					{"formula": "4.7 * neck_k"}],
+				[{"formula": "neck_x"},
+					{"formula": "lerp(neck_y, head_y, 1.2146) + 0.0683"},
+					{"formula": "lerp(neck_z, head_z, 1.2146) - 0.6146"},
+					{"formula": "4.5 * neck_k"}]], "what": "neck"}]}

@@ -26,7 +26,7 @@ under "Left". Git history holds the full audit and the plan as it was written.
    rewritten once to one entry per thing, keeping only what differs from the defaults snapshot it names (`data/defaults/`,
    `Defaults`).
 3. **Cards as views.** Copy code and Paste code on every card; a typed `Entry` and one list builder (`EntryCard.of`); Intro &
-   outro, Look and Camera declared in `data/cards/` (`FacetCard`); Pipeline on `StepRows`; the Format card's rows as parts'
+   outro, Look and Camera declared in `data/cards/` (`FacetCard`); Pipeline on `StepPlan` (each show lists its steps in code); the Format card's rows as parts'
    rows (`PartRows`). Most cards now follow a signal (`Settings.watch`, `WorkWatch`, `Things.changed`) instead of polling.
 4. **One library.** One version keeper (`KeptVersions`) and one `Library` over props, ornaments, voices, deliveries, the
    environment and sounds. **One Shelf and one designer**: `KeptShelf` serves the shelves, and `DesignChat` the delivery,

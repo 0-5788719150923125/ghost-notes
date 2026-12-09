@@ -148,7 +148,8 @@ static func checked(spec: Dictionary) -> Array:
 		if not (p is Dictionary):
 			out.append("a piece is not a piece")
 			continue
-		var bones: Array = (p as Dictionary).get("bones", []) if (p as Dictionary).get("bones") is Array else []
+		var b_got: Variant = FigureForm.field(p as Dictionary, "bones", [])
+		var bones: Array = b_got if b_got is Array else []
 		if bones.is_empty():
 			out.append("its piece \"%s\" follows no joint" % (p as Dictionary).get("name", "?"))
 		for b: Variant in bones:

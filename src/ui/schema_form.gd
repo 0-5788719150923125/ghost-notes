@@ -215,9 +215,9 @@ static func infer(key: String, value: Variant) -> Dictionary:
 	return row
 
 
-## A two-number list: a sampled range ([method Storyboard.sample]).
+## A range, `{"roll": [lo, hi]}` ([method Storyboard.sample]).
 static func is_range(v: Variant) -> bool:
-	return v is Array and (v as Array).size() == 2 and _is_num(v[0]) and _is_num(v[1])
+	return Roll.is_range(v)
 
 
 ## Three components, each a number or a range.
@@ -233,18 +233,18 @@ static func is_vec3(v: Variant) -> bool:
 ## A number or a range as a person types it: `0.3`, or `0.3..0.4`.
 static func num_text(v: Variant) -> String:
 	if is_range(v):
-		return "%s..%s" % [_trim(float(v[0])), _trim(float(v[1]))]
+		return "%s..%s" % [_trim(float(v["roll"][0])), _trim(float(v["roll"][1]))]
 	return _trim(float(v)) if _is_num(v) else ""
 
 
-## ...and read back: a number, a `[lo, hi]` range, or null for text that is neither.
+## ...and read back: a number, a range `{"roll": [lo, hi]}`, or null for text that is neither.
 static func parse_num(text: String) -> Variant:
 	var t := text.strip_edges().trim_prefix("[").trim_suffix("]")
 	for sep: Variant in ["..", ","]:
 		if t.contains(sep):
 			var parts := t.split(sep, false)
 			if parts.size() == 2 and parts[0].strip_edges().is_valid_float() and parts[1].strip_edges().is_valid_float():
-				return [_number(parts[0]), _number(parts[1])]
+				return {"roll": [_number(parts[0]), _number(parts[1])]}
 			return null
 	return _number(t) if t.is_valid_float() else null
 

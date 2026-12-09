@@ -87,7 +87,7 @@ What a storyboard can say, read from the tables its editor builds its rows from 
 
 Cast - the actor registry for data-driven scenes (see scenes/stage.gd).
 
-The registry sibling of `Primitives` (forces), `Layer` (visuals) and `Shots` (framing), for performers: an actor wraps a live body (`EyeBody`, `PrismBody`, ...) with the state a storyboard's verbs steer (slot position, scale, hue, visibility, tempo), so choreography lives in the data (the track's action spans). Every numeric config value accepts a `[lo, hi]` range, sampled once per instance ("cattle, not pets").
+The registry sibling of `Primitives` (forces), `Layer` (visuals) and `Shots` (framing), for performers: an actor wraps a live body (`EyeBody`, `PrismBody`, ...) with the state a storyboard's verbs steer (slot position, scale, hue, visibility, tempo), so choreography lives in the data (the track's action spans). Every numeric config value accepts a range `{"roll": [lo, hi]}`, sampled once per instance ("cattle, not pets").
 
 An actor is a RefCounted, so a stage hands its live actors to the next stage through the morph payload and a body continues across a cut.
 

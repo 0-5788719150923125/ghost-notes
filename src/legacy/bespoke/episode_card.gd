@@ -1463,7 +1463,7 @@ func step_row(step: String, r: PipelineRow) -> void:
 			and FileAccess.file_exists(_episode.dir.path_join("paint").path_join("elements.json")):
 		r.go = Rules.job("table/painting", "lay")
 		r.go_open = not _rows_busy
-		r.make = _lay_layer.bind(int(StepRows.k_of(step)))
+		r.make = _lay_layer.bind(int(StepPlan.k_of(step)))
 
 
 func step_redo(step: String) -> void:

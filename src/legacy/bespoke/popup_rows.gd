@@ -22,7 +22,7 @@ const STEPS := {
 		"blurb": "Every spread of the book made in layers from the script's briefs, painted, looked at and refined.",
 		"rules": "popup/engineer", "again": true, "asks": "asks", "by": "paper engineer"},
 	"popup:K": {"label": "Layer", "blurb": "A layer's own picture, painted from the words its engineer wrote.", "group": "Layers",
-		"each": "layer_keys", "needs": ["popup:design"], "rules": "popup/engineer", "again": "layer", "keeps_stale": true,
+		"rules": "popup/engineer", "again": "layer", "keeps_stale": true,
 		"by": "painter"},
 }
 var _desk: DeskRows
@@ -139,6 +139,16 @@ func made_stop() -> void:
 ## The design's layers' pictures, by key.
 func layer_keys() -> Array:
 	return _layer_pictures().map(func(im: Dictionary) -> String: return String(im["key"]))
+
+
+## The spreads, then each layer's picture ([StepPlan]).
+func made_steps() -> Array:
+	return ["popup:design"] + StepPlan.each("popup:K", layer_keys())
+
+
+## A layer's picture is painted from the spreads' words.
+func made_needs(step: String) -> Array:
+	return ["popup:design"] if step.begins_with("popup:") and step != "popup:design" else []
 
 
 func step_row(step: String, r: PipelineRow) -> void:

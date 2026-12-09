@@ -39,6 +39,7 @@ from autodoc.checks import (
         check_hot_path, check_registries, check_rules, check_tools, check_words,
         check_structure,
     check_one_form, check_removals, check_row_repeats, check_user_dir, check_layer_bounds, check_data_language,
+    check_scene_language,
 )
 from autodoc.render import Pages, pages as page_specs
 from autodoc.wrap import check_width, files as wrap_files, wrap
@@ -80,6 +81,7 @@ def main() -> int:
     check_one_form()
     check_row_repeats()
     check_data_language()
+    check_scene_language()
     check_layer_bounds()
     check_no_format_scripts()
     check_framework()

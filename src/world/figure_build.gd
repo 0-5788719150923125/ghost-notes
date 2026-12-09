@@ -37,11 +37,12 @@ const SHADE := Color(0.62, 0.5, 0.48)
 const PLAIN_SHADE := Color(0.8, 0.8, 0.82)
 
 
-## The figure [param spec] built, its pictures read from [param folder]: `{node, skeleton, rest, hands, inks, drapes, wears}` -
+## The figure [param written] built, its pictures read from [param folder]: `{node, skeleton, rest, hands, inks, drapes, wears}` -
 ## `hands` each hand's MeshInstance3Ds by shape, `inks` the outline materials, `drapes` each hanging cloth's materials and the
 ## limbs it lies over, `wears` what it wears by slot ([FigureWear], what could not be put on in `wear_errors`). Its feet stand on
-## the origin, meters.
-static func build(spec: Dictionary, folder: String) -> Dictionary:
+## the origin, meters. A piece made from a form ([FigureForm]) is made before it is built.
+static func build(written: Dictionary, folder: String) -> Dictionary:
+	var spec := FigureForm.expanded(written)
 	var rest := FigureBody.rest_of(spec.get("joints", {}) as Dictionary)
 	var node := Node3D.new()
 	node.name = String(spec.get("name", "Figure"))
@@ -296,6 +297,102 @@ static func weights(verts: PackedVector3Array, segs: Array, blend: float) -> Arr
 	return [bones, ws]
 
 
+## How concave a mesh is at each of its points [param cm] (normals [param normals], triangles [param index]): the mean of how far
+## each point's neighbors stand along its normal, each by the edge's length - 0 on a flat or rounded-out surface, toward 1 in a
+## fold's valley. The ink at creases ([constant CEL]'s `crease`).
+static func creases(cm: PackedVector3Array, normals: PackedVector3Array, index: PackedInt32Array) -> PackedFloat32Array:
+	var sum := PackedFloat32Array()
+	var n := PackedFloat32Array()
+	sum.resize(cm.size())
+	n.resize(cm.size())
+	for t in range(0, index.size() - 2, 3):
+		for e in 3:
+			var a := index[t + e]
+			var b := index[t + (e + 1) % 3]
+			var d := cm[b] - cm[a]
+			var len := d.length()
+			if len < 1e-6:
+				continue
+			sum[a] += normals[a].dot(d) / len
+			n[a] += 1.0
+			sum[b] -= normals[b].dot(d) / len
+			n[b] += 1.0
+	var out := PackedFloat32Array()
+	out.resize(cm.size())
+	for i in cm.size():
+		out[i] = maxf(sum[i] / maxf(n[i], 1.0), 0.0)
+	return out
+
+
+## Weights [param w] (`[bones, weights]`, [method weights]) of piece [param p]'s points [param cm] given to what made them: a
+## point made mostly by a stroke that names its `bone` follows that bone (its mirror's on the right of a mirrored piece), as far
+## as that stroke is nearer it than any other, over the piece's `blend` - a shoulder's cap moves with the arm, not the chest.
+static func stroke_bones(p: Dictionary, cm: PackedVector3Array, w: Array, sk: Skeleton3D, both: bool) -> Array:
+	var strokes: Array = p.get("strokes", []) if p.get("strokes") is Array else []
+	var named := false
+	for st: Variant in strokes:
+		named = named or (st is Dictionary and (st as Dictionary).get("bone") is String)
+	if not named or cm.is_empty():
+		return w
+	var box := AABB(cm[0], Vector3.ZERO)
+	for v in cm:
+		box = box.expand(v)
+	var ds: Array = []
+	for st: Variant in strokes:
+		if not (st is Dictionary) or bool((st as Dictionary).get("carve", false)):
+			continue
+		var f := Props.field_of([st], both)
+		if f.is_empty():
+			continue
+		ds.append([String((st as Dictionary).get("bone", "")), Props._sample(f, Props._near(f, box.grow(1.0)), cm)])
+	var blend := maxf(float(p.get("blend", 3.0)), 0.5)
+	var bones: PackedInt32Array = w[0]
+	var ws: PackedFloat32Array = w[1]
+	for vi in cm.size():
+		var first := -1
+		var d1 := INF
+		var d2 := INF
+		for si in ds.size():
+			var dv: float = (ds[si][1] as PackedFloat32Array)[vi]
+			if dv < d1:
+				d2 = d1
+				d1 = dv
+				first = si
+			elif dv < d2:
+				d2 = dv
+		if first < 0 or String(ds[first][0]).is_empty():
+			continue
+		var name := String(ds[first][0])
+		if both and cm[vi].x < 0.0:
+			name = FigureBody.mirrored(name)
+		var bi := sk.find_bone(name)
+		if bi < 0:
+			continue
+		var share := clampf((d2 - d1) / blend, 0.0, 1.0) if d2 < INF else 1.0
+		if share <= 0.0:
+			continue
+		var o := vi * BONES_PER
+		var slot := -1
+		var low := 0
+		for k in BONES_PER:
+			ws[o + k] *= 1.0 - share
+			if bones[o + k] == bi:
+				slot = k
+			if ws[o + k] < ws[o + low]:
+				low = k
+		if slot < 0:
+			slot = low
+			bones[o + slot] = bi
+			ws[o + slot] = 0.0
+		ws[o + slot] += share
+		var total := 0.0
+		for k in BONES_PER:
+			total += ws[o + k]
+		for k in BONES_PER:
+			ws[o + k] /= maxf(total, 1e-6)
+	return [bones, ws]
+
+
 # Piece [param p] built: its sculpt meshed through Props, moved by its `moves`, skinned to its bones (and its `binds`), tinted by
 # its `tints`, colored, and given its face's shapes where it is a head (`fit` "head"). Null where it builds nothing.
 static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: String, face: Dictionary = {}) -> MeshInstance3D:
@@ -328,7 +425,8 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 	if segs.is_empty():
 		return null
 	var skin_key := hash([_surface_key(p), p.get("moves", []), segs, float(p.get("blend", 3.0))])
-	var w: Array = _held(skin_key, func() -> Array: return weights(cm, segs, float(p.get("blend", 3.0))))
+	var w: Array = _held(skin_key, func() -> Array:
+		return stroke_bones(p, cm, weights(cm, segs, float(p.get("blend", 3.0))), sk, both))
 	w = [(w[0] as PackedInt32Array).duplicate(), (w[1] as PackedFloat32Array).duplicate()]
 	if p.get("binds") is Array:
 		FigureFace.binds(cm, w[0], w[1], _both_sides(p["binds"], both), func(j: String) -> int: return sk.find_bone(j))
@@ -392,18 +490,22 @@ static func _piece(p: Dictionary, rest: Dictionary, sk: Skeleton3D, folder: Stri
 	if bool(p.get("turn_lines", false)) and p.get("face_box") is Array:
 		mat.set_shader_parameter("turn_lines", true)
 		shown = true
+	# (how concave each point is, for the ink at creases; and, where a face is drawn on, how far forward it faces)
+	var uv2 := PackedVector2Array()
+	uv2.resize(cm.size())
+	var folds := creases(cm, normals, index)
+	for i in cm.size():
+		uv2[i] = Vector2(0.0, folds[i])
 	if shown:
 		var box: Array = p["face_box"]
 		var uv := PackedVector2Array()
-		var uv2 := PackedVector2Array()
 		uv.resize(cm.size())
-		uv2.resize(cm.size())
 		for i in cm.size():
 			uv[i] = Vector2((cm[i].x - float(box[0])) / (float(box[2]) - float(box[0])),
 				(float(box[3]) - cm[i].y) / (float(box[3]) - float(box[1])))
-			uv2[i] = Vector2(smoothstep(FACE_EDGE.x, FACE_EDGE.y, normals[i].z), 0.0)
+			uv2[i].x = smoothstep(FACE_EDGE.x, FACE_EDGE.y, normals[i].z)
 		arrays[Mesh.ARRAY_TEX_UV] = uv
-		arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
 	var mesh := ArrayMesh.new()
 	# (each shape is written whole, its points where they go: the mesh mixes them over its own by their weights)
 	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
@@ -444,7 +546,7 @@ static func _surface(p: Dictionary) -> Array:
 
 
 static func _surface_key(p: Dictionary) -> int:
-	return hash([p.get("strokes", []), bool(p.get("mirror", false)), float(p.get("detail", 0.0))])
+	return hash([p.get("strokes", []), bool(p.get("mirror", false)), float(p.get("detail", 0.0)), p.get("fine", 0.0)])
 
 
 # What [param make] makes, kept by [param key] ([method Props.held]).
@@ -453,8 +555,10 @@ static func _held(key: int, make: Callable) -> Array:
 
 
 static func _surface_made(p: Dictionary) -> Array:
-	var thing := {"name": String(p.get("name", "piece")), "parts": [{"shape": "sculpt", "material": "m",
-		"mirror": bool(p.get("mirror", false)), "strokes": p.get("strokes", [])}]}
+	var part := {"shape": "sculpt", "material": "m", "mirror": bool(p.get("mirror", false)), "strokes": p.get("strokes", [])}
+	if p.get("fine") is float or p.get("fine") is int:
+		part["fine"] = p["fine"]
+	var thing := {"name": String(p.get("name", "piece")), "parts": [part]}
 	var safe := Props.sanitize({"things": [thing], "materials": {"m": {"color": "#808080"}}}, [])
 	if (safe["things"] as Array).is_empty():
 		return []

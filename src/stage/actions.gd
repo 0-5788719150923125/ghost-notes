@@ -40,7 +40,7 @@ const FLIP := Basis(Vector3(1, 0, 0), Vector3(0, -1, 0), Vector3(0, 0, 1))
 
 ## What each verb can be told, as data: its `args` in a storyboard's span, the rows an editor builds for it
 ## ([SchemaForm]), beside the ones every span has ([constant Storyboard.SPAN]). A `sampled` takes a number or a
-## sampled `[lo, hi]` range; a default of null is the verb's own draw. A verb with no row takes no args.
+## range `{"roll": [lo, hi]}`; a default of null is the verb's own draw. A verb with no row takes no args.
 const ARGS := {
 	"look": {
 		"tiers": {"label": "Depths", "type": "data", "default": null,
@@ -341,7 +341,7 @@ class Action extends RefCounted:
 	func finish(_stage: StageActs, _actors: Array) -> void:
 		pass
 
-	# Sample an arg once (a [lo, hi] range collapses to one draw). Call from begin() and store: repeated
+	# Sample an arg once (a range `{"roll": [lo, hi]}` collapses to one draw). Call from begin() and store: repeated
 	# calls re-roll.
 	func num(key: String, fallback: float) -> float:
 		if not args.has(key):

@@ -1,0 +1,315 @@
+{"label": "Head",
+	"blurb": "A person's head from measures: Karma's head (its skull, face mass, brow, cheekbones, jaw, nose, lips, mouth line, temples) placed on the figure's eye joint and scaled by each measure about the eyes' line, with the plain head's face (its jaw's binds, tints, marks and the face's shapes) laid on its landmarks: the eye, the brow, the cheek, the mouth and the chin.",
+	"piece": {"name": "head", "bones": ["head"], "blend": 1.5, "mirror": true, "fit": "head", "fine": 0.2,
+		"binds": [
+			{"at": [0, {"formula": "eye_l_y - mouth_drop - 3.23 * to_chin + 0.5"}, {"formula": "eye_l_z + 2.9 * front - 4.2"}],
+				"size": [8.4, 5.0, 7.2], "joint": "jaw", "amount": 1.0},
+			{"at": [0, {"formula": "eye_l_y - mouth_drop - 0.75"}, {"formula": "eye_l_z + 3.04 * front - 0.95"}],
+				"size": [2.7, 0.9, 1.5], "joint": "jaw", "amount": 1.0},
+			{"at": [0, {"formula": "eye_l_y - mouth_drop + 0.75"}, {"formula": "eye_l_z + 3.04 * front - 0.55"}],
+				"size": [2.9, 0.65, 1.5], "joint": "head", "amount": 1.0}],
+		"tints": [
+			{"at": [0, {"formula": "eye_l_y - mouth_drop + 0.55"}, {"formula": "eye_l_z + 3.04 * front - 0.55"}],
+				"size": [2.3, 0.5, 1.1], "color": "#d0907f", "amount": 0.6},
+			{"at": [0, {"formula": "eye_l_y - mouth_drop - 0.5"}, {"formula": "eye_l_z + 3.04 * front - 0.75"}],
+				"size": [2.2, 0.6, 1.1], "color": "#da9c88", "amount": 0.6},
+			{
+				"at": [{"formula": "4.4 * face_x"},
+					{"formula": "eye_l_y - 1.4 * to_mouth - 1.7"},
+					{"formula": "eye_l_z + 0.55 * front + 0.1"}], "size": [2.4, 1.8, 2.0], "color": "#efb0a0", "amount": 0.35},
+			{
+				"at": [{"formula": "3.2 * face_x"},
+					{"formula": "eye_l_y + 2.1 * above - 1.1"},
+					{"formula": "eye_l_z + 1.45 * front - 0.65"}], "size": [2.2, 0.9, 1.6], "color": "#c99c8c", "amount": 0.35}],
+		"marks": [
+			{
+				"at": [{"formula": "3 * face_x"},
+					{"formula": "eye_l_y + 2.1 * above - 0.15"},
+					{"formula": "eye_l_z + 1.45 * front - 0.55"}], "size": [1.9, 0.3, 1.6], "color": "#5b4033", "ragged": 0},
+			{
+				"at": [{"formula": "-3 * face_x"},
+					{"formula": "eye_l_y + 2.1 * above - 0.15"},
+					{"formula": "eye_l_z + 1.45 * front - 0.55"}], "size": [1.9, 0.3, 1.6], "color": "#5b4033", "ragged": 0},
+			{"at": [0, {"formula": "eye_l_y - mouth_drop"}, {"formula": "eye_l_z + 3.04 * front - 0.75"}],
+				"size": [2.25, 0.15, 1.4], "color": "#3e1a1d", "ragged": 0}]},
+	"face": {
+		"shapes": {
+			"mouthSmile": {"sides": true,
+				"moves": [
+					{
+						"at": [{"formula": "2.15 * mouth_x"},
+							{"formula": "eye_l_y - mouth_drop + 0.1"},
+							{"formula": "eye_l_z + 3.04 * front - 1.3"}], "r": 1.7, "move": [0.72, 1.04, -0.48]},
+					{
+						"at": [{"formula": "3.6 * face_x"},
+							{"formula": "eye_l_y - 1.4 * to_mouth - 1.9"},
+							{"formula": "eye_l_z + 0.55 * front + 0.4"}], "r": 1.6, "move": [0.16, 0.56, 0.24]}]},
+			"mouthFrown": {"sides": true,
+				"moves": [
+					{
+						"at": [{"formula": "2.15 * mouth_x"},
+							{"formula": "eye_l_y - mouth_drop + 0.1"},
+							{"formula": "eye_l_z + 3.04 * front - 1.3"}], "r": 1.6, "move": [0.18, -0.99, 0]}]},
+			"mouthStretch": {"sides": true,
+				"moves": [
+					{
+						"at": [{"formula": "2.15 * mouth_x"},
+							{"formula": "eye_l_y - mouth_drop + 0.1"},
+							{"formula": "eye_l_z + 3.04 * front - 1.3"}], "r": 1.6, "move": [0.78, -0.13, -0.26]}]},
+			"mouthPress": {"sides": true,
+				"moves": [
+					{
+						"at": [{"formula": "1.6 * mouth_x"},
+							{"formula": "eye_l_y - mouth_drop - 0.15"},
+							{"formula": "eye_l_z + 3.04 * front - 0.45"}], "r": 1.2, "move": [0.0, 0.0, -0.25]}]},
+			"mouthUpperUp": {"sides": true,
+				"moves": [
+					{
+						"at": [{"formula": "1.3 * mouth_x"},
+							{"formula": "eye_l_y - mouth_drop + 0.45"},
+							{"formula": "eye_l_z + 3.04 * front - 0.35"}], "r": 1.2, "move": [0, 0.56, 0.07]}]},
+			"mouthPucker": {"mirror": true,
+				"moves": [
+					{"at": [0, {"formula": "eye_l_y - mouth_drop - 0.15"}, {"formula": "eye_l_z + 3.04 * front - 0.15"}],
+						"r": 2.4, "move": [0, 0, 0.6]},
+					{
+						"at": [{"formula": "2.15 * mouth_x"},
+							{"formula": "eye_l_y - mouth_drop + 0.1"},
+							{"formula": "eye_l_z + 3.04 * front - 1.3"}], "r": 1.4, "move": [-0.75, 0, 0.3]}]},
+			"mouthFunnel": {"mirror": true,
+				"moves": [
+					{"at": [0, {"formula": "eye_l_y - mouth_drop + 0.6"}, {"formula": "eye_l_z + 3.04 * front - 0.5"}], "r": 1.8,
+						"move": [0, 0.25, 0.5]},
+					{"at": [0, {"formula": "eye_l_y - mouth_drop - 0.5"}, {"formula": "eye_l_z + 3.04 * front - 0.65"}], "r": 1.8,
+						"move": [0, -0.3, 0.5]},
+					{
+						"at": [{"formula": "2.15 * mouth_x"},
+							{"formula": "eye_l_y - mouth_drop + 0.1"},
+							{"formula": "eye_l_z + 3.04 * front - 1.3"}], "r": 1.3, "move": [-0.55, 0, 0.25]}]},
+			"mouthClose": {"mirror": true,
+				"moves": [
+					{"at": [0, {"formula": "eye_l_y - mouth_drop + 0.6"}, {"formula": "eye_l_z + 3.04 * front - 0.5"}], "r": 1.6,
+						"move": [0, -0.15, 0]},
+					{"at": [0, {"formula": "eye_l_y - mouth_drop - 0.5"}, {"formula": "eye_l_z + 3.04 * front - 0.65"}], "r": 1.6,
+						"move": [0, 0.2, 0]}]},
+			"mouthRollLower": {"mirror": true,
+				"moves": [
+					{"at": [0, {"formula": "eye_l_y - mouth_drop - 0.5"}, {"formula": "eye_l_z + 3.04 * front - 0.65"}], "r": 1.5,
+						"move": [0, 0.25, -0.35]}]},
+			"browInnerUp": {"mirror": true,
+				"moves": [
+					{
+						"at": [{"formula": "1.5 * face_x"},
+							{"formula": "eye_l_y + 2.1 * above - 0.1"},
+							{"formula": "eye_l_z + 1.45 * front - 0.45"}], "r": 2.3, "move": [0, 1.2, 0]}]},
+			"browDown": {"sides": true,
+				"moves": [
+					{
+						"at": [{"formula": "2.8 * face_x"},
+							{"formula": "eye_l_y + 2.1 * above - 0.1"},
+							{"formula": "eye_l_z + 1.45 * front - 0.65"}], "r": 2.0, "move": [-0.5, -1, 0.2]}]},
+			"browOuterUp": {"sides": true,
+				"moves": [
+					{
+						"at": [{"formula": "4 * face_x"},
+							{"formula": "eye_l_y + 2.1 * above - 0.2"},
+							{"formula": "eye_l_z + 1.45 * front - 1.05"}], "r": 2.4, "move": [0, 1.2, 0]}]},
+			"cheekSquint": {"sides": true,
+				"moves": [
+					{
+						"at": [{"formula": "3.9 * face_x"},
+							{"formula": "eye_l_y - 1.4 * to_mouth + 0.3"},
+							{"formula": "eye_l_z + 0.55 * front + 0.9"}], "r": 1.8, "move": [0, 0.525, 0.15]}]},
+			"noseSneer": {"sides": true,
+				"moves": [
+					{
+						"at": [{"formula": "face_x"},
+							{"formula": "eye_l_y - 1.4 * to_mouth - 1.1"},
+							{"formula": "eye_l_z + 0.55 * front + 3"}], "r": 1.0, "move": [0, 0.39, 0]}]}}},
+	"measures": {
+		"crown": {"label": "Crown", "blurb": "How far the top of the skull stands over the eyes' middle.", "type": "centimeters",
+			"default": 11.2, "min": 8.0, "max": 15.0, "roll": [10.2, 12.4]},
+		"mouth_drop": {"label": "Mouth", "blurb": "How far the mouth's line is under the eyes' middle.", "type": "centimeters",
+			"default": 7.05, "min": 5.0, "max": 9.5, "roll": [6.4, 7.6]},
+		"chin_drop": {"label": "Chin", "blurb": "How far the bottom of the chin is under the eyes' middle.",
+			"type": "centimeters", "default": 13.6, "min": 10.0, "max": 17.0, "roll": [12.4, 14.6]},
+		"skull_width": {"label": "Skull width", "blurb": "The skull across at its widest.", "type": "centimeters",
+			"default": 14.6, "min": 11.0, "max": 18.0, "roll": [13.6, 15.6]},
+		"skull_depth": {"label": "Skull depth", "blurb": "The skull from front to back, brow to the back of the head.",
+			"type": "centimeters", "default": 19.0, "min": 15.0, "max": 23.0, "roll": [17.8, 20.0]},
+		"jaw_width": {"label": "Jaw width", "blurb": "Across the jaw's angles under the ears.", "type": "centimeters",
+			"default": 10.6, "min": 7.5, "max": 14.0, "roll": [9.2, 11.8]},
+		"muzzle": {"label": "Mouth forward",
+			"blurb": "How far the lips stand in front of the eyes' middle: a flat face to a full one.", "type": "centimeters",
+			"default": 3.04, "min": 1.5, "max": 5.5, "roll": [2.6, 3.4]},
+		"nose_length": {"label": "Nose", "blurb": "How far the nose's tip stands in front of the eyes' middle.",
+			"type": "centimeters", "default": 4.76, "min": 2.5, "max": 7.5, "roll": [4.0, 5.4]},
+		"nose_width": {"label": "Nose width", "blurb": "How broad the nose is, against an average one.", "type": "times",
+			"default": 1.0, "min": 0.6, "max": 1.8, "roll": [0.85, 1.25]},
+		"cheekbones": {"label": "Cheekbones", "blurb": "How strongly the cheekbones stand out.", "type": "times", "default": 1.0,
+			"min": 0.4, "max": 1.8, "roll": [0.75, 1.3]},
+		"brow": {"label": "Brow", "blurb": "How strongly the brow's ridge stands over the eyes.", "type": "times", "default": 1.0,
+			"min": 0.4, "max": 1.8, "roll": [0.7, 1.35]},
+		"lips": {"label": "Lips", "blurb": "How full the lips are.", "type": "times", "default": 1.0, "min": 0.5, "max": 1.8,
+			"roll": [0.8, 1.3]},
+		"mouth_width": {"label": "Mouth width", "blurb": "Corner to corner.", "type": "centimeters", "default": 4.4, "min": 3.0,
+			"max": 6.5, "roll": [3.9, 5.0]},
+		"chin": {"label": "Chin size", "blurb": "How strong the chin is.", "type": "times", "default": 1.0, "min": 0.5,
+			"max": 1.8, "roll": [0.8, 1.3]},
+		"opening": {"label": "Eye opening", "blurb": "How wide the eyes' openings are, against the eyeball.", "type": "times",
+			"default": 1.0, "min": 0.75, "max": 1.4, "roll": [0.9, 1.12]},
+		"ears": {"label": "Ears", "blurb": "How large the ears are.", "type": "times", "default": 1.0, "min": 0.6, "max": 1.6,
+			"roll": [0.85, 1.2]}},
+	"derived": {"above": "crown / 9.6", "to_mouth": "mouth_drop / 6.52", "to_chin": "(chin_drop - mouth_drop) / 4.53",
+		"skull_x": "skull_width / 14.1", "jaw_wide": "jaw_width / 9.8", "face_x": "eye_l_x / 3.15",
+		"behind": "skull_depth / 18.4", "front": "muzzle / 3.04", "nose_k": "nose_length / 4.76",
+		"round_k": "(face_x + to_mouth) * 0.5", "mouth_x": "mouth_width / 4.4"},
+	"strokes": [
+		{
+			"points": [
+				[0,
+					{"formula": "eye_l_y + 4.8 * above - 0.5 * mouth_drop - 0.94 * to_chin"},
+					{"formula": "eye_l_z - 8.425 * behind + 0.775 * front"}]],
+			"size": [{"formula": "14.1 * skull_x"},
+				{"formula": "9.6 * above + mouth_drop + 1.88 * to_chin"},
+				{"formula": "16.85 * behind + 1.55 * front"}], "blend": 0, "what": "cranium"},
+		{
+			"points": [
+				[0,
+					{"formula": "eye_l_y + 1.9 * above - 0.5 * mouth_drop - 2.04 * to_chin"},
+					{"formula": "eye_l_z - 5.125 * behind + 1.275 * front"}]],
+			"size": [{"formula": "10 * face_x"},
+				{"formula": "3.8 * above + mouth_drop + 4.08 * to_chin"},
+				{"formula": "10.25 * behind + 2.55 * front"}], "blend": 2.6, "what": "face"},
+		{
+			"points": [
+				[0,
+					{"formula": "eye_l_y + 4.2 * above - 0.4 * to_mouth"},
+					{"formula": "eye_l_z - 4.625 * behind + 0.575 * front"}]],
+			"size": [{"formula": "11.2 * skull_x"},
+				{"formula": "8.4 * above + 0.8 * to_mouth"},
+				{"formula": "9.25 * behind + 1.15 * front"}], "blend": 2.0, "what": "forehead"},
+		{
+			"points": [
+				[{"formula": "3.1 * face_x"},
+					{"formula": "eye_l_y + above - to_mouth"},
+					{"formula": "eye_l_z - 1.425 * behind + 0.775 * front"}]],
+			"size": [{"formula": "4.8 * face_x"},
+				{"formula": "2 * above + 2 * to_mouth"},
+				{"formula": "2.85 * behind + 1.55 * front"}], "blend": 1.8, "what": "over the eyes"},
+		{
+			"points": [
+				[{"formula": "4.9 * jaw_wide"},
+					{"formula": "eye_l_y - mouth_drop - 0.58 * to_chin"},
+					{"formula": "eye_l_z - 7.25 * behind"},
+					{"formula": "0.85 * round_k"}],
+				[{"formula": "1.2 * face_x"},
+					{"formula": "eye_l_y - mouth_drop - 3.38 * to_chin"},
+					{"formula": "eye_l_z + 0.45 * front"},
+					{"formula": "0.8 * round_k"}]], "smooth": false, "blend": 1.4, "what": "jaw"},
+		{
+			"points": [
+				[{"formula": "4.5 * face_x"},
+					{"formula": "eye_l_y - 1.4 * to_mouth"},
+					{"formula": "eye_l_z - 1.725 * behind + 0.275 * front"}]],
+			"size": [{"formula": "3.4 * face_x * cheekbones"},
+				{"formula": "2.2 * to_mouth * cheekbones"},
+				{"formula": "(3.45 * behind + 0.55 * front) * cheekbones"}], "blend": 1.5, "what": "cheekbone"},
+		{
+			"points": [
+				[{"formula": "2.4 * face_x"},
+					{"formula": "eye_l_y - 3.4 * to_mouth"},
+					{"formula": "eye_l_z - 0.675 * behind + 1.025 * front"}]],
+			"size": [{"formula": "4 * face_x"}, {"formula": "4.4 * to_mouth"}, {"formula": "1.35 * behind + 2.05 * front"}],
+			"blend": 1.6, "what": "cheek"},
+		{
+			"points": [
+				[{"formula": "1.2 * face_x"},
+					{"formula": "eye_l_y + 2.2 * above"},
+					{"formula": "eye_l_z + 1.55 * front"},
+					{"formula": "0.65 * round_k * brow"}],
+				[{"formula": "5 * face_x"},
+					{"formula": "eye_l_y + 2 * above"},
+					{"formula": "eye_l_z + 0.15 * front"},
+					{"formula": "0.5 * round_k * brow"}]], "smooth": false, "blend": 1.4, "what": "brow"},
+		{"points": [[0, {"formula": "eye_l_y - mouth_drop - 3.23 * to_chin"}, {"formula": "eye_l_z + 1.45 * front"}]],
+			"size": [{"formula": "3 * face_x * chin"}, {"formula": "2.6 * to_chin * chin"}, {"formula": "2.9 * front * chin"}],
+			"blend": 1.2, "what": "chin"},
+		{
+			"points": [
+				[0,
+					{"formula": "eye_l_y - 0.5 * mouth_drop - 1.24 * to_chin - 2 * to_mouth"},
+					{"formula": "eye_l_z - 1.425 * behind + 1.275 * front"}]],
+			"size": [{"formula": "5.8 * face_x"},
+				{"formula": "mouth_drop + 2.48 * to_chin - 4 * to_mouth"},
+				{"formula": "2.85 * behind + 2.55 * front"}], "blend": 2.0, "what": "over the teeth"},
+		{
+			"points": [
+				[0,
+					{"formula": "eye_l_y + 0.4 * above"},
+					{"formula": "eye_l_z + 2.05 * nose_k"},
+					{"formula": "0.42 * round_k * nose_width"}],
+				[0,
+					{"formula": "eye_l_y - 2.9 * to_mouth"},
+					{"formula": "eye_l_z + 4 * nose_k"},
+					{"formula": "0.52 * round_k * nose_width"}]], "smooth": false, "blend": 0.8, "what": "nose"},
+		{"points": [[0, {"formula": "eye_l_y - 3.35 * to_mouth"}, {"formula": "eye_l_z + 4.1 * nose_k"}]],
+			"size": [{"formula": "1.32 * face_x * nose_width"},
+				{"formula": "1.32 * to_mouth * nose_width"},
+				{"formula": "1.32 * nose_k * nose_width"}], "blend": 0.8, "what": "nose tip"},
+		{
+			"points": [
+				[{"formula": "0.9 * face_x"}, {"formula": "eye_l_y - 3.7 * to_mouth"}, {"formula": "eye_l_z + 2.8 * nose_k"}]],
+			"size": [{"formula": "1 * face_x * nose_width"},
+				{"formula": "0.9 * to_mouth * nose_width"},
+				{"formula": "1.16 * nose_k * nose_width"}], "blend": 0.8, "what": "nostril wing"},
+		{
+			"points": [
+				[{"formula": "0.72 * face_x"}, {"formula": "eye_l_y - 6.05 * to_mouth"}, {"formula": "eye_l_z + 2.55 * front"}]],
+			"size": [{"formula": "2.36 * face_x * lips"},
+				{"formula": "0.86 * to_mouth * lips"},
+				{"formula": "0.98 * front * lips"}], "turn": [0, 0, -11.459], "blend": 0.6, "what": "upper lip"},
+		{"points": [[0, {"formula": "eye_l_y - mouth_drop - 0.51 * to_chin"}, {"formula": "eye_l_z + 2.35 * front"}]],
+			"size": [{"formula": "3.04 * face_x * lips"}, {"formula": "1.02 * to_chin * lips"}, {"formula": "1.2 * front * lips"}],
+			"blend": 0.6, "what": "lower lip"},
+		{"points": [[{"formula": "7.1 * skull_x"}, {"formula": "eye_l_y + 2 * above"}, {"formula": "eye_l_z - 2.85 * behind"}]],
+			"size": [{"formula": "1.6 * skull_x"}, {"formula": "4 * above"}, {"formula": "3.6 * behind"}], "carve": true,
+			"blend": 1.6, "what": "temple"},
+		{"points": [[{"formula": "3.1 * face_x"}, {"formula": "eye_l_y + 1.2 * above"}, {"formula": "eye_l_z + 1.95 * front"}]],
+			"size": [{"formula": "2.8 * face_x"}, {"formula": "1.2 * above"}, {"formula": "1.2 * front"}], "carve": true,
+			"blend": 0.6, "what": "crease over the eye"},
+		{
+			"points": [
+				[{"formula": "0.58 * face_x"}, {"formula": "eye_l_y - 4.12 * to_mouth"}, {"formula": "eye_l_z + 3.5 * nose_k"}]],
+			"size": [{"formula": "0.42 * face_x"}, {"formula": "0.42 * to_mouth"}, {"formula": "0.42 * nose_k"}], "carve": true,
+			"blend": 0.12, "what": "nostril"},
+		{
+			"points": [
+				[0,
+					{"formula": "eye_l_y - 6.52 * to_mouth"},
+					{"formula": "eye_l_z + 2.85 * front"},
+					{"formula": "0.18 * round_k"}],
+				[{"formula": "(0.8 * face_x) * mouth_width / 3.76"},
+					{"formula": "eye_l_y - 6.52 * to_mouth"},
+					{"formula": "eye_l_z + 2.85 * front"},
+					{"formula": "0.18 * round_k"}]], "smooth": false, "carve": true, "blend": 0.15, "what": "mouth"},
+		{
+			"points": [
+				[{"formula": "(0.8 * face_x) * mouth_width / 3.76"},
+					{"formula": "eye_l_y - 6.52 * to_mouth"},
+					{"formula": "eye_l_z + 2.85 * front"},
+					{"formula": "0.18 * round_k"}],
+				[{"formula": "(1.88 * face_x) * mouth_width / 3.76"},
+					{"formula": "eye_l_y - 6.44 * to_mouth"},
+					{"formula": "eye_l_z + 2.39 * front"},
+					{"formula": "0.12 * round_k"}]], "smooth": false, "carve": true, "blend": 0.15, "what": "mouth corner"},
+		{"points": [[{"formula": "eye_l_x"}, {"formula": "eye_l_y + 0.08 * eyeball"}, {"formula": "eye_l_z + 1.15 * eyeball"}]],
+			"size": [{"formula": "2.55 * eyeball * opening"}, {"formula": "1.85 * eyeball * opening"}, {"formula": "2 * eyeball"}],
+			"turn": [0, 0, 3], "carve": true, "blend": 0.4, "what": "eye opening"},
+		{
+			"points": [
+				[{"formula": "6.8 * skull_x + 0.5 * ears"},
+					{"formula": "eye_l_y - 0.6 * above"},
+					{"formula": "eye_l_z - 7.6 * behind"}]],
+			"size": [{"formula": "1.2 * ears"}, {"formula": "5 * ears"}, {"formula": "2.8 * ears"}], "turn": [0, 15, 8],
+			"blend": 0.6, "what": "ear"}]}

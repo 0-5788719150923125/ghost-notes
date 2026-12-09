@@ -784,6 +784,69 @@ def check_data_language() -> None:
             warn(f"{rel}: {problem}")
 
 
+# The words a scene declaration (`data/scenes/`) is written in: its steps' keys, its values' sources, mappings and moving
+# rows, and what its primitives take. The language as it stands, frozen (data rule 9): a list that only shrinks.
+SCENE_WORDS = {
+    "layer", "let", "tell", "set", "live", "as", "when", "chance", "repeat", "blurb",
+    "of", "roll", "field", "pick", "scheme", "vary", "hue_at", "if", "then", "else", "is", "make", "v",
+    "times", "over", "plus", "wrap", "min", "max", "type",
+    "signal", "mix", "keys", "channel", "band", "unit", "at", "smooth", "sum", "period", "gate", "follow",
+    "figure", "count", "alpha",
+}
+
+
+def _scene_words(decl: Any) -> List[str]:
+    """The words [decl] (a scene declaration) writes outside SCENE_WORDS: in its steps (a layer's setting and live member names
+    are the layer's, checked as it builds), its params and its view."""
+    out: List[str] = []
+
+    def walk(v: Any) -> None:
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k not in SCENE_WORDS:
+                    out.append(str(k))
+                walk(x)
+        elif isinstance(v, list):
+            for x in v:
+                walk(x)
+
+    if not isinstance(decl, dict):
+        return out
+    for step in decl.get("steps", []) if isinstance(decl.get("steps"), list) else []:
+        for k, x in (step.items() if isinstance(step, dict) else []):
+            if k not in SCENE_WORDS:
+                out.append(str(k))
+            for v in (x.values() if k in ("set", "live") and isinstance(x, dict) else [x]):
+                walk(v)
+    for part in ("params", "view"):
+        for v in (decl.get(part).values() if isinstance(decl.get(part), dict) else []):
+            walk(v)
+    return out
+
+
+def check_scene_language() -> None:
+    """THE SCENES' LANGUAGE IS FROZEN (docs/design.md, data rule 9): a scene declaration writes no word outside SCENE_WORDS,
+    and ScenePlay's SOURCES name none; what a scene needs that the words cannot say is a primitive a `make` names.
+
+    The control, run first: a planted declaration with a new source in a step, a new mapping in a param and a new key in a
+    layer's setting value must each be caught; its setting names and the words as they stand must not.
+    """
+    planted = {"steps": [{"let": "n", "loop": 3}, {"layer": "fog", "set": {"glow": {"roll": [0, 1], "squash": 2}}}],
+               "params": {"n": {"of": "n", "times": 2, "pow": 2}}}
+    control("check_scene_language", sorted(_scene_words(planted)) == ["loop", "pow", "squash"])
+    for path in sorted((ROOT / "data" / "scenes").glob("*.json")):
+        for word in sorted(set(_scene_words(json.loads(path.read_text(encoding="utf-8"))))):
+            warn(f"{path.relative_to(ROOT).as_posix()}: `{word}` is no word of a scene (SCENE_WORDS, data rule 9): what the words"
+                 " cannot say is a primitive a `make` names")
+    play = (ROOT / "src" / "scene" / "scene_play.gd").read_text(encoding="utf-8")
+    m = re.search(r"^const SOURCES := \[([^\]]*)\]", play, re.M)
+    for word in (re.findall(r'"([^"]+)"', m.group(1)) if m else []):
+        if word not in SCENE_WORDS:
+            warn(f"src/scene/scene_play.gd: SOURCES names `{word}`, no word of a scene (SCENE_WORDS, data rule 9)")
+    if not m:
+        warn("src/scene/scene_play.gd: no `const SOURCES` for check_scene_language to read")
+
+
 def _unbounded_numbers(fields: Any, of: Callable[[Any], Dict[str, Any]]) -> List[str]:
     """The keys of [fields] (a class's FIELDS read as data) whose row is drawn as a number and has no bounds low to high: its
     type's control is a number ([of]: a type's name -> its chain merged; a row with no type is read as a number), and its

@@ -1,6 +1,6 @@
 # Modeling for agents: figures, props and places worth their tokens
 
-**Status.** Designed, not built. The designer's eyes are repaired and stand as below; everything under "Next" is to do.
+**Status.** Built: every step under "Next" is in, each with what is left of it named; the author judges the form head, Juno's shells, skirt and hair, and the crease ink (below).
 Measurements are `FIGURE_AUDIT.md`'s, checked against the code, Juno's turns and Karma's script; where this note disagrees
 with it, "What the evidence says" gives the reason. This note is for 3D figures first; the kernel is Props', so each step
 lifts props and the places figures stand in too.
@@ -146,29 +146,78 @@ places.
 
 Each step ends with the app working and the designer able to use what it added in its next turn.
 
-- [ ] **1. Compare.** `FigureCompare` and the `compare` tool; `reference` by view and joint; the designer's words changed
-  from "judge the pictures" to "read the numbers, then look". Unit: a figure against its own render scores whole; CONTROL: its
-  shoulders widened 4 cm are named in the shoulder band. Used at once on today's figures; every later step is judged with it.
-- [ ] **2. A turn is one stage.** The designer's prompt by what is asked: body, head, hair, costume, look. The props' language
-  (most of 61 KB) is read only by a costume turn. An ask with several parts runs as several stages in order, each to its
-  gate. Generate on a Pipeline row runs them all.
-- [ ] **3. The sculpt's lifts.** A ball's `turn`; a piece's `fine` (the cell it asks, past today's 144 across for a head);
-  points slid onto the field. These are Props', so a prop's sculpt gains them.
-- [ ] **4. The head from measures.** Karma's head as the first form, its numbers named and typed (`data/types.json`), the
-  spec holding `measures` in place of strokes until the designer takes a piece over. Lids close on the ball. `measure` says
-  each against the sheet's face. Judged by the author on three faces before the body follows.
-- [ ] **5. The body from measures**, the same way, replacing `plain.json`'s points as where every figure starts; hands and
-  feet with it. `FigureFit`'s build sets the first measures.
-- [ ] **6. Shells and copies along.** `shell` as a Props shape (a region by landmarks, ease, thickness, hem, rim) and
-  `copies` `along`. Juno's surcoat, pauldrons and cuisses made again as shells are the test of it.
-- [ ] **7. Cloth that hangs.** A shell marked to hang is settled at build and baked with each take; the shader's push stays
-  for what is not baked.
-- [ ] **8. Hair from guides.**
-- [ ] **9. The look.** Paint by landmark; materials for mail, weave and stitching on a shell's own UVs; ink at creases and
-  edges inside the silhouette.
-- [ ] **10. Weights from what made each surface.**
+- [x] **1. Compare.** `Turnaround` (`src/render/`, `data/turnaround.json`) reads any sheet and measures any render against it;
+  `FigureCompare` renders a figure from each view's side and names bands by joint and side; the `compare` tool, `reference` by
+  view and joint, and the designer's words to "read the numbers, then look". A side view's side is the one its feet point, one
+  side for the whole sheet. Units: `turnaround_unit`, `figure_compare_unit`; looking: `tests/world/figure_compare_probe.gd`.
+  Left: the view order kept with the sheet for the author to correct (the designer passes `views` today), and the sheet's crop
+  beside the overlay (`reference` gives it).
+- [x] **2. A turn is one stage.** The stages are data (`data/figures/stages.json`: body, head, hair, costume, look, a `gate`
+  where `compare` judges one); the designer enters each with the `stage` tool, which says that stage's words (designer.yaml
+  `stages`), so the system prompt stays fixed and the session resumes (8 k characters with tools, 52 k before: the props'
+  language is the costume stage's alone). An ask with several parts, and Generate, go through the stages in order; a stage's
+  compares count apart for the churn rule. Unit: `figure_stages_unit`.
+- [x] **3. The sculpt's lifts.** A ball's `turn` (degrees, mirrored with it); a part's or a piece's `fine` (the cell asked, to
+  `Props.SCULPT_FINE_MOST` 320 across); every meshed point slid onto the field (one step along the grid's slope by one sample
+  of the field: a build 8% longer). Props' own, so a prop's sculpt has them too. Unit: `sculpt_lifts_unit`.
+- [x] **4. The head from measures.** A form (`FigureForm`, `src/stage/`, `data/figures/forms/`) is a piece's strokes, binds,
+  tints, marks and face shapes written in formulas over its typed measures (each a range, a default and a `roll`), the joints
+  and what it derives. `head.json` is Karma's head on the eye joint with the plain head's face laid on its landmarks, 16
+  measures. A piece says `"form": "head"` with `measures` and a `seed` (an unset measure drawn inside its roll) and no
+  strokes until the designer takes it over; the build, `FigureFit` (a fitted head's lengths scale) and the wear's girths read it
+  expanded. The head stage lists the measures (`stages.json`'s `form`); `measure` says what each piece drew. The sculpt's band
+  now widens by the blends near a block and reckons a stroke's reach at twice its blend, or a blended surface came out with
+  holes. Unit: `figure_form_unit`. Left: `measure` against the sheet's own face (a face is 40 px on a sheet; `reference`
+  with `joint` "head" is how it is judged today).
+- [x] **5. The body from measures.** The plain body's pieces are forms (`torso`, `neck`, `arms`, `hand`, `legs`, `feet`): each
+  point anchored on a chain of joints (where along it, and its offset off it), its widths, depths and thicknesses named
+  measures - so the strokes follow the joints wherever a build sets them, and at their defaults give back the old strokes
+  (within 0.002 cm). A build sets a form piece's first measures (`FigureFit`, by how the piece fits); a piece's `fit`,
+  `bones`, `mirror` and `side` come from its form (`FigureForm.field`). The body stage lists every body form's measures; a
+  name of a form's own hiding a joint's is a fault. Unit: `figure_form_unit`. Left: the plain head stays its own strokes
+  until the author has judged the form head (then `plain.json`'s head says `"form": "head"`); the body forms are the plain
+  body's few masses, and finer anatomy (the collarbones, the knee's cap) is more strokes in the same forms.
+- [x] **6. Shells and copies along.** A sculpt's `shell` (Props): its strokes' surface pushed out by `ease` and made a skin
+  `thickness` thick, cut by planes, its cut edges rounded by `rim` - a vase's wall as well as a coat. A worn thing's `shell`
+  part (`FigureWear.shelled`) is that sculpt over the plain body's pieces it names (`over`), cut at joints along their bones
+  (`at`, `past`, `keep`, `tilt`; a cut on one side made on both), fitted to each body with the rest of the thing. Every
+  skinned wear, fitted, is then kept off the body's own field (`Props.kept_out`, `FigureWear.KEPT_OFF`): where a body is
+  fuller than its girths say, the thing is pushed out over it, not sunk. `copies` `along` a path of points, each turned to
+  look along it. Juno's surcoat, pauldrons and cuisses as shells: `dist/scratch/compare/juno_both.png`. Unit:
+  `sculpt_shell_unit`. Left: a skirt is the hang's (step 7) - a shell over both legs is two tubes; worn things are kept off
+  the body, not off each other (an outer layer is kept off by its own ease).
+- [x] **7. Cloth that hangs.** A shell with a `top` hangs below it (Props; a worn shell's `hang` joint and `hang_past`): a
+  point below is as far from the cloth as the nearest of its strokes straight above, looked at on fixed heights
+  (`HANG_STEP`, `HANG_LOOKS`) met softly (`HANG_SOFT`), widening by `flare` - one cloth over both legs, a cloth over a
+  table. A skin is never under `SHELL_CELLS` cells thick (the cell made fine enough for it within the sculpt's cap, the skin
+  thickened past it), or surface nets tear its faces through each other. Worn in the skirt slot it moves by the drape
+  shader's push over the legs. Juno's hung skirt: `dist/scratch/compare/juno_plainmat.png`. Unit: `sculpt_shell_unit`.
+  Left: cloth baked with each take (spring chains under the hem, settled per take on a worker) - the shader's push is all
+  the motion today; a hung skirt builds in about 20 s, once per body.
+- [x] **8. Hair from guides.** Hair is a shell in the `hair` slot (skinned to the head, neck and chest): over "head", hung
+  from the crown down to a cut at its length, the face left open by a cut `facing` "front", its locks a shell's `folds`
+  (Props: its ease rippled round its upright middle, `count`, `depth`, `sharp` - a skirt's pleats as well). Juno's hair so:
+  `dist/scratch/compare/juno_hair.png`. Unit: `sculpt_shell_unit`. Left: locks that part and fall apart (strands on guide
+  curves, as `FurStrands` lays fur); worn things kept off each other (her hair passes through her pauldrons); a hung shell
+  over the head builds in about 40 s, once per body.
+- [x] **9. The look.** Paint by landmark: a tint's, a mark's or a bind's `at` may be `{"joint", "off"}`, laid on that
+  joint's place on each figure (`FigureForm`, `LAID`), so paint follows the body through builds and measures (unit:
+  `figure_form_unit`). Ink at creases: each point's concavity (`FigureBuild.creases`, UV2.y) inks the cel shader's
+  `crease` inside the outline in the piece's own dark - a look's setting (`looks.json`: clean 0.8, woodcut 0.9, soft 0.5;
+  `dist/scratch/compare/crease_both.png`; unit: `stroke_bones_unit`). Left: materials for mail, weave and stitching on a
+  shell's own UVs (a shell has none: its textures are the props' triplanar ones); creases on worn things (their surfaces
+  take the cel shader without the concavity).
+- [x] **10. Weights from what made each surface.** A stroke may name its `bone` (`FigureBuild.stroke_bones`): a point made
+  mostly by it follows that bone (its mirror on a mirrored piece's right), its share falling away where another stroke is
+  as near, over the piece's `blend`; other points keep their weights by distance. The body forms name the deltoid's
+  (`upper_arm_l`), the heel's and arch's (`foot_l`) and the toes' (`toes_l`). Unit: `stroke_bones_unit`. Left: the head
+  form's strokes name none (the jaw's binds already move the mouth and chin).
 
 ## For the author to judge
+
+- **The form head's faces** (`dist/scratch/compare/faces_form.png`, three seeds in `seeds_all.png`): Karma's head with the
+  plain face on it. If it is the head figures start from, `plain.json`'s head says `"form": "head"`. Bodies from three
+  seeds: `dist/scratch/compare/bodies.png`.
 
 - **The tints and eyes of kept figures are darker now**, as their hexes say: they were tuned by eye under the paler
   drawing. Juno's and the plain face's want a look; so do a cartoon's places, whose props now take their true colors.

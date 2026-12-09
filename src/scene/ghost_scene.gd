@@ -207,7 +207,7 @@ func choice(key: String, rng: RandomNumberGenerator) -> Variant:
 
 ## A number a storyboard entry may tell this scene: drawn from the `range` its `FIELDS` row gives ([method fields_of]),
 ## `rng.randi_range` when both ends are whole numbers, `randf_range` otherwise; when the entry's `set` gives a number
-## or a narrower `[lo, hi]`, that number, or the same draw carried into that range. What is told is held to the
+## or a narrower range `{"roll": [lo, hi]}`, that number, or the same draw carried into that range. What is told is held to the
 ## scene's own range. The die is thrown either way, as in [method choice].
 func number(key: String, rng: RandomNumberGenerator) -> Variant:
 	var r: Array = (_fields().get(key, {}) as Dictionary).get("range", [])
@@ -216,8 +216,9 @@ func number(key: String, rng: RandomNumberGenerator) -> Variant:
 	var drawn: Variant = rng.randi_range(r[0], r[1]) if whole else rng.randf_range(r[0], r[1])
 	var said: Variant = told(key)
 	var span: Variant = null
-	if said is Array and (said as Array).size() == 2 and _is_number(said[0]) and _is_number(said[1]):
-		span = [minf(said[0], said[1]), maxf(said[0], said[1])]
+	if Roll.is_range(said):
+		var r2: Array = said["roll"]
+		span = [minf(r2[0], r2[1]), maxf(r2[0], r2[1])]
 	elif _is_number(said):
 		span = [float(said), float(said)]
 	if span == null:

@@ -1,16 +1,16 @@
 extends RefCounted
 class_name ActorSteps
 
-## ActorSteps - what an actor is made of, step by step: one row a step, in the order an actor is built - rows
-## of the walk every show made in steps reads ([StepRows], [method walk]). The Actor card lists them, [ActorBuilder] runs them
-## through the generic loop ([ShowProducer]), and [ActorFolder] keeps what each made.
+## ActorSteps - what an actor is made of, step by step: one row a step, in the order an actor is built ([method
+## ActorFolder.steps] lists them, [StepPlan]). The Actor card lists them, [ActorBuilder] runs them through the generic loop
+## ([ShowProducer]), and [ActorFolder] keeps what each made.
 ##
 ##   label     the step's row on the card
 ##   each      what one run of it covers, as the [ActorFolder] method listing them: `ticked` (each ticked video, its step
 ##             `<step>:<video>`) or `chosen_sets` (the chosen set: where the pixels come from - its still, its rig, its library;
 ##             `<step>:<set>`); none for the actor (all of them at once)
-##   needs     the steps whose outputs it reads, as the walk reads them: `X:K` of the same video or set, `X:*` of every
-##             ticked video, `X` the actor's own
+##   needs     the rows whose outputs it reads: of a row made once each of the same (a video's, a set's), that one's; of one
+##             made once each of what it is not, every one; else the actor's own ([method ActorFolder.needs])
 ##   runs      how: "download" (yt-dlp), "probe" (ffprobe), "python" (hosts/face/actor.py), "local"
 ##             (ghost itself), "agent" (a writer shown pictures) or "train" (on the graphics card,
 ##             hosts/voice/train/train.py - a lane of its own, beside the processor's)
@@ -38,32 +38,32 @@ const REGISTRY := {
 	"captions": {"label": "Captions", "each": "ticked", "needs": [], "runs": "download", "env": ["ytdlp_venv"],
 		"outputs": [], "settings": [], "version": 1,
 		"blurb": "Fetches the automatic captions of a folder video from the link added for its captions, matched by title. A linked video's come with it."},
-	"probe": {"label": "Probe", "each": "ticked", "needs": ["fetch:K"], "runs": "probe", "env": ["ffmpeg"],
+	"probe": {"label": "Probe", "each": "ticked", "needs": ["fetch"], "runs": "probe", "env": ["ffmpeg"],
 		"outputs": ["probe.json"], "settings": [], "version": 1,
 		"blurb": "Reads each video's length, frame rate and size, and finds its captions."},
-	"survey": {"label": "Survey", "each": "ticked", "needs": ["probe:K"], "runs": "python", "env": ["ffmpeg", "face_venv"],
+	"survey": {"label": "Survey", "each": "ticked", "needs": ["probe"], "runs": "python", "env": ["ffmpeg", "face_venv"],
 		"outputs": ["survey.bin"], "settings": ["survey_interval"], "version": 1,
 		"blurb": "Looks at every video a few times a second: their face, its turn and its 52 expressions, their body and hands, and a small picture of the room. About a quarter of the video's own length. Everything after it is made from what it saw."},
-	"shots": {"label": "Shots", "each": "ticked", "needs": ["survey:K"], "runs": "python", "env": ["ffmpeg", "face_venv"],
+	"shots": {"label": "Shots", "each": "ticked", "needs": ["survey"], "runs": "python", "env": ["ffmpeg", "face_venv"],
 		"outputs": ["shots.json"], "settings": ["shortest_shot"], "version": 1,
 		"blurb": "Finds each video's cuts, each placed on its exact frame; shots shorter than the shortest shot are dropped."},
 
-	"sets": {"label": "Sets", "needs": ["shots:*"], "runs": "python", "env": ["ffmpeg", "face_venv"],
+	"sets": {"label": "Sets", "needs": ["shots"], "runs": "python", "env": ["ffmpeg", "face_venv"],
 		"outputs": ["sets.json"], "settings": ["set_threshold"], "version": 1,
 		"blurb": "Groups the shots of every ticked video into sets: one camera placement each, judged by the room's edges so the sun moving on a wall keeps a set whole. Makes the contact sheets the audit looks at."},
 	"audit": {"label": "Audit", "needs": ["sets"], "runs": "agent", "env": [],
 		"outputs": ["audit.json"], "settings": [], "version": 1,
 		"blurb": "A writer looks at each set's contact sheets: their look in words, a shot in another look split off, and the shots that cannot be used (an insert, another person, a phone or a hand over their face)."},
-	"transcribe": {"label": "Transcribe", "each": "ticked", "needs": ["probe:K", "audit"], "runs": "python",
+	"transcribe": {"label": "Transcribe", "each": "ticked", "needs": ["probe", "audit"], "runs": "python",
 		"env": ["ffmpeg", "speech_venv"], "outputs": ["transcript.json"], "settings": ["listen_minutes"], "version": 1,
 		"blurb": "Listens to a video with no captions - its usable stretches, at most the Listen setting's minutes - and writes what they say and when, word by word (Whisper, on this computer). About a seventh of the time it hears."},
-	"words": {"label": "Words", "each": "ticked", "needs": ["probe:K", "captions:K", "transcribe:K"], "runs": "local", "env": [],
+	"words": {"label": "Words", "each": "ticked", "needs": ["probe", "captions", "transcribe"], "runs": "local", "env": [],
 		"outputs": ["words.json"], "settings": [], "version": 2,
 		"blurb": "Each video's words with their times - what they said, and when: from its captions, or from what Transcribe heard."},
-	"visemes": {"label": "Visemes", "needs": ["audit", "words:*"], "runs": "python", "env": ["face_venv"],
+	"visemes": {"label": "Visemes", "needs": ["audit", "words"], "runs": "python", "env": ["face_venv"],
 		"outputs": ["visemes.json"], "settings": [], "version": 2,
 		"blurb": "Their mouth for each sound, from every video: from the captions' words turned into sounds, where they give enough of a sound, else from their own range."},
-	"learn": {"label": "Learn", "needs": ["audit", "words:*"], "runs": "python", "env": ["face_venv"],
+	"learn": {"label": "Learn", "needs": ["audit", "words"], "runs": "python", "env": ["face_venv"],
 		"outputs": ["mouth_model.json"], "settings": [], "version": 1, "renderer": "2d",
 		"blurb": "Learns their mouth for the voice's sounds from every video: an ensemble of small networks, from the sounds heard round a moment to their mouth then, trained on every look near their words - and says how much of their mouth it explains on a video it never saw. A minute or two."},
 	"motion": {"label": "Motion", "needs": ["audit"], "runs": "python", "env": ["face_venv"],
@@ -72,24 +72,24 @@ const REGISTRY := {
 	"stills": {"label": "Stills", "each": "chosen_sets", "needs": ["audit"], "runs": "python", "env": ["ffmpeg", "face_venv"],
 		"outputs": ["stills.json", "stills"], "settings": [], "version": 5,
 		"blurb": "The set's most typical calm moments: facing the camera, eyes open, mouth closed, nothing in front of them, sharp - each with its matte and the room behind them, made from the set's frames, and all of them on one sheet, their hands closer on another, for At rest. The Likeness is drawn on one of them; the card shows the others to pick from."},
-	"rest": {"label": "At rest", "each": "chosen_sets", "needs": ["stills:K"], "runs": "agent", "env": [],
+	"rest": {"label": "At rest", "each": "chosen_sets", "needs": ["stills"], "runs": "agent", "env": [],
 		"outputs": ["rest.json"], "settings": [], "version": 1,
 		"blurb": "A writer looks at the set's stills and says which show them at ease - hands folded, resting or out of sight, nothing held, facing the camera - most at ease first. The Likeness is drawn on the first unless another is picked: their hands and how they sit are held for the whole reading."},
-	"rig": {"label": "Rig", "each": "chosen_sets", "needs": ["stills:K"], "runs": "python", "env": ["face_venv"],
+	"rig": {"label": "Rig", "each": "chosen_sets", "needs": ["stills"], "runs": "python", "env": ["face_venv"],
 		"outputs": ["rig.json", "mask_mouth.png", "mask_eyes.png"], "settings": [], "version": 4,
 		"blurb": "The mesh on each still and its skeleton: their face, the rings round it, their body from their pose and silhouette - the torso, the shoulders, each arm's upper arm, forearm and hand - the frame's edge, each vertex weighed to the bones it moves with; and the masks where their mouth and eyes are drawn."},
-	"library": {"label": "Library", "each": "chosen_sets", "needs": ["rig:K", "visemes"], "runs": "python",
+	"library": {"label": "Library", "each": "chosen_sets", "needs": ["rig", "visemes"], "runs": "python",
 		"env": ["ffmpeg", "face_venv"],
 		"outputs": ["library.json", "library"], "settings": ["articulation"], "version": 2, "renderer": "2d",
 		"blurb": "A few clean real mouths for each sound and their eyes half and fully closed and glancing aside, from any video, turned as the still is, matched to the still's colors - each a real frame, never an average. A few minutes."},
 
 	# one head for every set: each video's moments, their face from all of them, and
 	# their head learned from every video at once
-	"head_frames": {"label": "Head frames", "each": "ticked", "needs": ["survey:K", "audit"], "runs": "python",
+	"head_frames": {"label": "Head frames", "each": "ticked", "needs": ["survey", "audit"], "runs": "python",
 		"env": ["ffmpeg", "face_venv"], "outputs": ["head/frames.npz", "head/img", "head/mask"], "settings": [],
 		"version": 1, "renderer": "gaussian",
 		"blurb": "Reads moments of the video picked from its survey: half for what they show - an open mouth, a pucker, a turned head, their whole range - and half spread through it; their face, body and where they are in each. Two or three minutes a video."},
-	"head_rig": {"label": "Head rig", "needs": ["head_frames:*"], "runs": "python", "env": ["face_venv"],
+	"head_rig": {"label": "Head rig", "needs": ["head_frames"], "runs": "python", "env": ["face_venv"],
 		"outputs": ["head/rig.npz", "head/poses.json"], "settings": [], "version": 2, "renderer": "gaussian",
 		"blurb": "Learns their face from every video's moments: one neutral face, how MediaPipe's 52 expressions move it - each only its own part of the face, the eyes, the brows or the mouth - each moment's head pose and their body's bones. Seconds."},
 	"head": {"label": "Head", "needs": ["head_rig"], "runs": "train", "env": ["voice_train_venv"],
@@ -98,27 +98,27 @@ const REGISTRY := {
 
 	# a set's avatar: its moments, posed against their face,
 	# their head baked as the set looks, and their body fitted to its still
-	"frames": {"label": "Frames", "each": "chosen_sets", "needs": ["stills:K"], "runs": "python", "env": ["ffmpeg", "face_venv"],
+	"frames": {"label": "Frames", "each": "chosen_sets", "needs": ["stills"], "runs": "python", "env": ["ffmpeg", "face_venv"],
 		"outputs": ["avatar/frames.npz", "avatar/img", "avatar/mask"], "settings": [], "version": 2, "renderer": "gaussian",
 		"blurb": "Reads moments of the set's shots and its stills, whole, at full resolution: their face's points and expressions and their body's pose in each, and where they are - the set's room, and how its stills stand. A minute or two."},
-	"face": {"label": "Face rig", "each": "chosen_sets", "needs": ["frames:K", "head_rig", "visemes"], "runs": "python",
+	"face": {"label": "Face rig", "each": "chosen_sets", "needs": ["frames", "head_rig", "visemes"], "runs": "python",
 		"env": ["face_venv"], "outputs": ["avatar/rig.npz", "avatar/poses.json"], "settings": [], "version": 3,
 		"renderer": "gaussian",
 		"blurb": "Poses the set's moments and its stills against their face (the Head rig's): each one's head pose and their body's bones - what they are played from - and their own mouth for each sound, from every video's moments. Seconds."},
-	"avatar": {"label": "Avatar", "each": "chosen_sets", "needs": ["face:K", "head"], "runs": "train",
+	"avatar": {"label": "Avatar", "each": "chosen_sets", "needs": ["face", "head"], "runs": "train",
 		"env": ["voice_train_venv"],
 		"outputs": ["avatar/avatar.json", "avatar/avatar.bin"], "settings": [], "version": 6,
 		"renderer": "gaussian",
 		"blurb": "Makes the set's avatar from their head, on the graphics card: the head as learned from every video, in the set's own look and with its own mouth, with the set's room behind them as its moments show it and their body laid on its bones. A few minutes."},
-	"fit": {"label": "Fit", "each": "chosen_sets", "needs": ["avatar:K", "stills:K"], "runs": "train",
+	"fit": {"label": "Fit", "each": "chosen_sets", "needs": ["avatar", "stills"], "runs": "train",
 		"env": ["voice_train_venv"],
 		"outputs": ["avatar/fit.json", "avatar/fit.bin"], "settings": [], "version": 6, "renderer": "gaussian",
 		"blurb": "Fits them to the still they are played from, on the graphics card: the weave of their clothes, their hands, hair, ears, beard and neck as the still has them, where every frame together gave a blur - all but their lips and eyes, which move as every video taught them - held to the set's own moments, so nothing breaks as they move. Picking another still fits it again. A few minutes."},
 
-	"hear": {"label": "Hear", "each": "ticked", "needs": ["probe:K"], "runs": "python", "env": ["ffmpeg", "speech_venv"],
+	"hear": {"label": "Hear", "each": "ticked", "needs": ["probe"], "runs": "python", "env": ["ffmpeg", "speech_venv"],
 		"outputs": ["speech.json"], "settings": [], "version": 1, "voice": true,
 		"blurb": "Listens to the whole of each video for their voice: every word they say and when, their ums and uhs too (Whisper, on this computer). About a seventh of the video's own length."},
-	"utterances": {"label": "Utterances", "needs": ["hear:*"], "runs": "python",
+	"utterances": {"label": "Utterances", "needs": ["hear"], "runs": "python",
 		"env": ["ffmpeg", "voice_venv", "voice_train_venv"], "outputs": ["utterances.json", "utterances"], "settings": [],
 		"version": 2, "voice": true, "person": "actor",
 		"blurb": "Cuts their speech into the sentences their voice is taught on: each between pauses, cut in the quiet, every word heard surely and nothing heard that the words lack, spoken rather than whispered, all at one level - and keeps ONE VOICE of them, measured: clean, paced as speech, in their usual register, not breathy, from one recording setup, each sentence once. Holds a few back to measure it by."},
@@ -128,7 +128,7 @@ const REGISTRY := {
 
 	# a voice alone is Kokoro's: their sentences cut at Kokoro's rate in its own ids, and Kokoro taught them by a loop of
 	# our own (hosts/voice/train/kokoro_*.py)
-	"kokoro_utterances": {"label": "Utterances", "needs": ["hear:*"], "runs": "python",
+	"kokoro_utterances": {"label": "Utterances", "needs": ["hear"], "runs": "python",
 		"env": ["ffmpeg", "voice_venv", "speech_venv", "voice_train_venv"],
 			"outputs": ["kokoro/sentences.json", "kokoro/sentences"],
 		"settings": [], "version": 2, "voice": true, "person": "voice",
@@ -173,35 +173,12 @@ const SETTINGS := {
 		"blurb": "How many moments of each Head video their head of splats is shown while it learns, one at a time: more is sharper and longer on the graphics card (about a tenth of a second each - 6,000 for each of 10 videos is under two hours)."},
 }
 
-## The fields the rows add to the walk's, which the walk does not read.
-const OWN_FIELDS := ["runs", "env", "voice", "renderer", "person", "outputs", "settings", "version"]
 
 ## What a row's `each` covers, as [method per] names it.
 const EACH := {"ticked": "video", "chosen_sets": "set"}
 
 ## The order steps are made in: the rows'.
 static var ORDER: Array = REGISTRY.keys()
-## The rows as the walk reads them: a row made once each of a video or a set keyed `<step>:K`.
-static var STEPS: Dictionary = _keyed()
-
-
-## The one walk over the rows ([StepRows]): the steps an actor has and what each reads ([method ActorFolder.steps], [method
-## ActorFolder.needs]) - made the first time it is asked for, whatever order classes' static fields are made in.
-static func walk() -> StepRows:
-	if _walk == null:
-		_walk = StepRows.new(_keyed(), {}, OWN_FIELDS, false)
-	return _walk
-
-
-static var _walk: StepRows = null
-
-
-static func _keyed() -> Dictionary:
-	var out := {}
-	for k: Variant in REGISTRY:
-		var row: Dictionary = REGISTRY[k]
-		out[String(k) + ":K" if row.has("each") else String(k)] = row
-	return out
 
 
 ## What [param renderer] needs of an actor to play them: the chosen set's steps and the actor's own.
@@ -254,9 +231,9 @@ static func voice_chain() -> Array:
 	return with_needs("kokoro_voice")
 
 
-## The steps [param step] reads, by name: its row's `needs` without the video or set each is of.
+## The rows [param step] reads, by name: its row's `needs`.
 static func needs(step: String) -> Array:
-	return (Registry.field(REGISTRY, step, "needs", []) as Array).map(func(n: String) -> String: return n.get_slice(":", 0))
+	return Registry.field(REGISTRY, step, "needs", []) as Array
 
 
 static func outputs(step: String) -> Array:

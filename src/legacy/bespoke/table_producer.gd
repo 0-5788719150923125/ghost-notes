@@ -4,9 +4,9 @@ class_name TableProducer
 ## TableProducer - the table's makers: what makes each step of a table show's episode, its prompts and its tools.
 ##
 ## The loop is [ShowProducer]'s: every [method ShowProducer.tick] starts each step whose inputs exist and whose own file does
-## not, and hands a job that ended back here to be checked and written into the episode ([method _land]). This answers it
-## from the rows: each kind of step is a row of [constant StepGraph.STEPS] (what it is made from, when it is a step, the `_make_*`
-## here that makes it, who that is, whether it is made with no agent and whether a draft of it resumes):
+## not, and hands a job that ended back here to be checked and written into the episode ([method _land]). The steps are the
+## episode's ([method TableEpisode.steps]); each is made by the `_make_*` its row's key calls here ([method _make_step]), and its
+## row of [constant StepGraph.STEPS] says who that is, whether it is made with no agent and whether a draft of it resumes:
 ##
 ##   plan       the producer plans the episode: title, angle, how many cards (the spread), the deck's whole look
 ##   draw       the deck is shuffled and cut (here, from the seed - no agent touches it)
@@ -209,8 +209,60 @@ func activity_of(step: String) -> String:
 
 # --- what the loop asks of the table ------------------------------------------------------------
 
-func _maker(step: String) -> Dictionary:
-	return StepGraph.maker_of(episode, step)
+## [param step] made by its row's maker: the draw and the script, made here, finished with what they return.
+func _make_step(step: String) -> void:
+	match StepGraph.row_of(step):
+		"direction":
+			_make_direction()
+		"references":
+			_make_references()
+		"plan":
+			_make_plan()
+		"draw":
+			_finish(step, _make_draw())
+		"prep":
+			_make_prep()
+		"diorama", "minis":
+			_make_models(step)
+		"model":
+			_make_model()
+		"solve":
+			_make_solve()
+		"design:K":
+			_make_design(int(StepPlan.k_of(step)))
+		"table":
+			if episode.own_set():
+				_land_own_table()
+			else:
+				_make_table()
+		"check:face":
+			_make_face_check()
+		"layers":
+			_make_layers()
+		"skin":
+			_make_skin()
+		"acts":
+			_make_acts()
+		"ink":
+			_make_ink()
+		"check:K":
+			_make_check(int(StepPlan.k_of(step)))
+		"say:intro", "say:K", "say:work:K", "say:close":
+			_make_say(step.substr(step.find(":") + 1))
+		"script":
+			_finish(step, _make_script())
+		"check:set:K", "check:angle:K", "check:model:K", "check:pose:K", "check:thing:K":
+			_make_sticker_check(step)
+		"kit:K":
+			_make_kit(step)
+		"poses:K":
+			_make_poses(step)
+		"page_look":
+			_make_page_look()
+		"acting":
+			_make_acting()
+		var key when key.begins_with("image:"):
+			_make_image(step)
 
 
 func _by(step: String) -> String:

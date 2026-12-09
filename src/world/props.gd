@@ -70,7 +70,7 @@ const SHAPES := {
 	"strand": "something long and limp laid down or hung up: a rope, a cord, a wire, a vine, a string of beads, a chain, a string of lights. `kind` (rope, cord, wire, vine, beads or chain), `length` (centimeters along it), `thickness` (how wide it is), and how it lies, `lay`: \"coil\" (coiled down, loop piled on loop, as a rope is - `radius` the loops'), \"flemish\" (wound flat in a spiral from the middle out), \"heap\" (dropped in a loose tangle, crossing over itself - within `radius`), \"path\" (laid along `path` [[x, z], ...], centimeters from the thing's middle, its length the path's), \"hang\" (HUNG UP: from point to point of `path` [[x, y, z], ...] in the thing's own space, centimeters, sagging `sag` centimeters at the middle of each meter of a span between two points - 0 taut, stuck along them as an LED strip is; it runs straight down a side, its length the path's) or \"drape\" (laid across the table itself and over its edge - DRAPED, below). `loose` 0-1: how unkempt it lies, 0 laid neatly, 1 thrown down. A vine carries leaves - `leaf` their length (centimeters) and `leaves` their material, if not the stem's. It rests on the cloth, and on itself wherever it crosses itself (hung, it rests on nothing). `bulbs` makes it a STRING OF LIGHTS - Christmas lights, fairy lights, an LED strip: {\"every\" (centimeters between bulbs), \"size\" (a bulb's, centimeters), \"shape\" (round, a fairy light's; drop, a big Christmas bulb hanging under the wire; or chip, an LED strip's flat square facing the thing's front), \"material\" (a name, or a LIST of names the bulbs take in turn: red, green, blue and gold bulbs - a glass or plastic that glows its color), \"lit\" (0-1, how brightly they glow), \"light\" ({\"strength\" 0-8, \"reach\" centimeters, \"shadows\" true or false}: EVERY BULB THROWS ITS OWN LIGHT from its middle, in its color, casting its own shadows unless shadows is false - so strength is one bulb's, a tenth or two each on a string of a hundred; false throws none)}.",
 	"bone": "a bone, lying on its side along x: `kind` \"femur\" (a thigh bone: a ball on a neck at one end, two knuckles at the other), \"long\" (an arm or leg bone, knobbed at both ends), \"rib\" (a curved, flattened bar), \"small\" (a chicken's or a small animal's - thin, knobbed, a little bent: copy it in a `heap` for a pile of them) or \"wishbone\"; `length` and `thickness` (the shaft's, centimeters). Its material is most often `bone`.",
 	"skull": "a skull, resting on its jaw and facing the thing's front: `kind` \"human\", \"horned\" (a cow's, a goat's or a ram's, long-snouted, with `horns` \"straight\", \"curved\" or \"curled\", or \"none\") or \"bird\" (a long beak); `length` (centimeters, front to back - a person's is about 19). Its sockets are deep and its openings go through. It is bone, not a head: no eyes, no skin, nothing living.",
-	"sculpt": "a form modeled freely, as clay is, from STROKES - for what no other shape makes: the skull or the jaw of a creature not listed, a shell, an antler, a gnarled root, a seed pod, a mushroom, a stone worn into a shape, a carved charm. `strokes` [{`points` [[x, y, z, r], ...]}, ...] in order: each stroke a rod through its points (curving through them; `smooth` false joins them straight), r its thickness there (a radius, centimeters), so it swells and narrows as it goes; one point is a ball, stretched to `size` [width, height, depth] if given. Each stroke melts into what came before it, `blend` centimeters soft (0 a crisp seam); `carve` true cuts it out of what came before instead - a socket, a groove, a hollow, a hole right through, the gap under an arch. `mirror` true makes it the same on both sides of x = 0: draw only its middle and its right side. It is one surface, its hollows shut in from the light; a rod much thinner than a hundredth of the whole comes out broken. Draw it blind and you will not get it right first: look at it from every side, and put it again.",
+	"sculpt": "a form modeled freely, as clay is, from STROKES - for what no other shape makes: the skull or the jaw of a creature not listed, a shell, an antler, a gnarled root, a seed pod, a mushroom, a stone worn into a shape, a carved charm. `strokes` [{`points` [[x, y, z, r], ...]}, ...] in order: each stroke a rod through its points (curving through them; `smooth` false joins them straight), r its thickness there (a radius, centimeters), so it swells and narrows as it goes; one point is a ball, stretched to `size` [width, height, depth] if given and turned by `turn` [x, y, z] degrees (a lip's half, a cheek's pad, a tilted plate). Each stroke melts into what came before it, `blend` centimeters soft (0 a crisp seam); `carve` true cuts it out of what came before instead - a socket, a groove, a hollow, a hole right through, the gap under an arch. `mirror` true makes it the same on both sides of x = 0: draw only its middle and its right side. `fine` (centimeters, the part's) cuts it that finely where its thinnest stroke would cut it coarser: a lip's edge or a lid's line on a head wants 0.1. It is one surface, its hollows shut in from the light; a rod much thinner than a hundredth of the whole comes out broken. Draw it blind and you will not get it right first: look at it from every side, and put it again.",
 	"mask": "A FACE WITH NO ONE IN IT, life size or any size: a mask form, a makeup artist's practice face, a mannequin's face, a milliner's block - its eyes closed, its lips closed, no hair and no ears, smooth all over, standing on its chin and facing the thing's front (+z). `size` [width, height, depth] (a person's: [15, 21, 8] - depth from its rim to the tip of its nose), `relief` 0.3-1.5 (how strongly its features stand out: 1 a person's), `thick` (its flat back's depth behind its rim, centimeters). Stand it on a stand or prop it against something: it has no foot of its own. Give it `skin` true to paint its face.",
 	"tuft": "A BRUSH'S HAIRS: a bundle of fine hairs rising from y = 0 (where they leave the ferrule) to their tips, which bend as the brush is pulled and pressed and spring back as it lifts. `kind` round (a soft point), liner (long and fine), flat (a chisel edge, wide across x), fan (spread wide), dome (full and rounded - a blending or powder brush) or bud (a cotton swab's tip: short, dense and rounded, barely bending - it lays no paint, it lifts a small or faint spill of fresh paint); `length` (centimeters out of the ferrule), `width` (across, at the ferrule), `thick` (a flat or fan's thinness), `hairs` (6-140). Build a brush as a group: a `tube` handle, a short `lathe` or `loft` ferrule, and the tuft standing out of it - give the group a free `joint` and `points` {\"tip\": the tuft's end, \"grip\": the handle's} so it can be picked up and painted with. A cotton swab is a thin `tube` stick with a bud tuft at its end, built the same way.",
 	"grains": "LOOSE STUFF, poured and never one piece: sand, salt, sugar, snow, ash, flour, seeds, peppercorns, ground herbs, tea, powder, gravel, beads. Drawn where it lies, `at` inside the vessel that holds it - it fills that vessel's inside from the bottom up to `fill` (0-1 of the way to its rim), capped at 240 grains without enlarging them - or on the cloth or a dish, where it lies in a little heap of `amount` grains (up to 240). `grain`: one grain's size in centimeters (0.1 sugar or flour, drawn as small clumps, to 1 a pea or a bead); its material is its look, and how it behaves - heavy or light, whether it dissolves. An empty receiving vessel needs no grains part: what is poured into it arrives from the source. It is REAL: tipped, its vessel spills it from the mouth and it falls, runs and heaps where it lands, and in a liquid it sinks, floats or dissolves.",
@@ -177,12 +177,32 @@ const SKULL_FORMS := {
 const MAX_STROKES := 48
 const MAX_SCULPT_POINTS := 320
 const SCULPT_CELLS := Vector2(72.0, 144.0)
+## The most cells across a sculpt's longest side cut as finely as its `fine` asks (a head's lips and lids), past
+## [constant SCULPT_CELLS]'s.
+const SCULPT_FINE_MOST := 320.0
 const SCULPT_STEPS := 4
 const SCULPT_BLOCK := 6
 const SCULPT_PIECE := 2
 ## How much further than a block's (or a piece's) reach its middle may be from the surface before it is
 ## skipped: a tapered rod's field overstates its distance a little.
 const SCULPT_SLACK := 1.15
+## How far past a stroke its blend is reckoned to reach, in blends: an oval's field is only near a distance.
+const SCULPT_REACH := 2.0
+## How far apart a hung shell looks up its column, centimeters, and the most looks it takes.
+const HANG_STEP := 4.0
+const HANG_LOOKS := 16
+## How softly a hung shell's looks up its column meet, centimeters: no terrace where one gives way to the next.
+const HANG_SOFT := 3.0
+## How wide a block of points [method kept_out] takes at once, centimeters.
+const KEEP_BLOCK := 4.0
+## The most points a path of copies (`along`) runs through.
+const ALONG_POINTS := 32
+## How many cells a sculpt's shell is at least thick: thinner, surface nets tear its two faces through each other.
+const SHELL_CELLS := 2.5
+## The most folds round a sculpt's shell.
+const SHELL_FOLDS := 64
+## The most planes a sculpt's shell is cut by.
+const SHELL_CUTS := 8
 ## How many made surfaces are kept in a process ([method held]): sculpts, and a figure's pieces, skin and worn things.
 const HELD_MOST := 512
 const _CORNERS := [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(1, 1, 0), Vector3(0, 0, 1),
@@ -432,7 +452,7 @@ static func describe(working := false) -> String:
 	lines.append("")
 	lines.append("LOOSE: a part written `loose`: true is not fixed to its thing - it lies where it is drawn, in a dish, a bowl, a jar or on the cloth, and when what holds it tips it slides, rolls and tumbles out under gravity, falls into what is below, sinks in a liquid (or floats, if it is light), and a pestle pressed into it and moved over it breaks it to pieces and to powder (metal, glass, wood and cloth never break). A loose part can also be picked up by the work like a free one, and falls from where it is let go. What lies in or on something to be poured out, tipped out or taken out is loose: crystals and stones in a dish, seeds in a pod, a coin in a bowl, a sprig on a plate. A heap's or a scatter's copies are loose unless written `loose`: false (a part that must stay put, a knob, a rivet, is never loose). For loose stuff poured in quantity - sand, salt, snow, powder - use the `grains` shape instead.")
 	lines.append("")
-	lines.append("COPIES: a part's `copies` repeats it - \"copies\": {\"ring\": {\"count\": 5, \"radius\": 4}} round the vertical axis through the part's `at`, which is the ring's MIDDLE: every copy stands `radius` out from it, none at it, so a row of beads round a vessel is written at the vessel's axis and never where its first bead goes (`arc` less than 360 makes it an arc, from `start` degrees: 0 the thing's right, 90 its front, 270 its back), {\"line\": {\"count\": 3, \"step\": [x, y, z]}} from its `at`, where the first stands, {\"scatter\": {\"count\": 9, \"radius\": 6}} strewn within `radius` of where it stands, never touching - on the open cloth a handful too crowded for it spreads wider, but never past the wall of what it lies in, where copies that find no room are left out (stones set out on the cloth; leaves floating on a jar's water, inside the jar's wall), or {\"heap\": {\"count\": 12, \"radius\": 3}} piled up, each resting on the ones under it (stones heaped in a dish or a shell, a pile of coins) - a thing's heaps all settle together as one pile, so seeds of three sizes are three heaped parts, never passing through each other, %d lumps in all at most - with `jitter` 0-1 so the copies differ a little (in size too, by up to a sixth); a part makes at most %d copies; or {\"mirror\": {\"axis\": \"x\"}} (or `mirror` true on the part itself): the part and its mirror image across the middle of what it is in - x left and right, z front and back - so a pair of scrolls, handles, arms or feet is drawn once, its right side, and the left is made. A copied part's `material` can be a LIST of names, which its copies take in turn: a handful of stones of five kinds, books in three bindings. A copied candle's wax lights a flame on every copy." % [HEAP_MOST, MAX_COPIES])
+	lines.append("COPIES: a part's `copies` repeats it - \"copies\": {\"ring\": {\"count\": 5, \"radius\": 4}} round the vertical axis through the part's `at`, which is the ring's MIDDLE: every copy stands `radius` out from it, none at it, so a row of beads round a vessel is written at the vessel's axis and never where its first bead goes (`arc` less than 360 makes it an arc, from `start` degrees: 0 the thing's right, 90 its front, 270 its back), {\"line\": {\"count\": 3, \"step\": [x, y, z]}} from its `at`, where the first stands, {\"along\": {\"count\": 12, \"points\": [[x, y, z], ...], \"closed\": false}} spaced evenly along a path through the points (from its `at`; `closed` round again to the first), each turned to look along it - rivets round a hem, buttons down a front, {\"scatter\": {\"count\": 9, \"radius\": 6}} strewn within `radius` of where it stands, never touching - on the open cloth a handful too crowded for it spreads wider, but never past the wall of what it lies in, where copies that find no room are left out (stones set out on the cloth; leaves floating on a jar's water, inside the jar's wall), or {\"heap\": {\"count\": 12, \"radius\": 3}} piled up, each resting on the ones under it (stones heaped in a dish or a shell, a pile of coins) - a thing's heaps all settle together as one pile, so seeds of three sizes are three heaped parts, never passing through each other, %d lumps in all at most - with `jitter` 0-1 so the copies differ a little (in size too, by up to a sixth); a part makes at most %d copies; or {\"mirror\": {\"axis\": \"x\"}} (or `mirror` true on the part itself): the part and its mirror image across the middle of what it is in - x left and right, z front and back - so a pair of scrolls, handles, arms or feet is drawn once, its right side, and the left is made. A copied part's `material` can be a LIST of names, which its copies take in turn: a handful of stones of five kinds, books in three bindings. A copied candle's wax lights a flame on every copy." % [HEAP_MOST, MAX_COPIES])
 	lines.append("")
 	lines.append("GROUPS: a part can be a GROUP instead of a shape - {\"parts\": [...], \"at\", \"turn\", \"scale\", \"copies\"} - whose own parts are placed in its space as a thing's are in the thing's, sized whole by its `scale` (1 as written); repeat the group and all of it repeats. A candelabra's arm, its cup and its taper are one group copied round in a ring; a group can hold groups, %d deep. A list of materials on a part inside a copied group goes to the group's copies in turn. Every part in every group counts toward the %d a thing may have." % [MAX_DEPTH, MAX_PARTS])
 	lines.append("")
@@ -786,6 +806,11 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 			if (out["strokes"] as Array).is_empty():
 				return {}
 			out["mirror"] = _flag(p.get("mirror"))
+			if p.get("fine") is float or p.get("fine") is int:
+				out["fine"] = _num(p["fine"], 0.0, 0.02, 5.0)
+			var sh := _shell_of(p.get("shell"))
+			if not sh.is_empty():
+				out["shell"] = sh
 		"mask":
 			out["size"] = FaceForm.size_of(p.get("size"))
 			out["relief"] = _num(p.get("relief"), 1.0, 0.3, 1.5)
@@ -1132,7 +1157,7 @@ static func _copies_of(p: Dictionary) -> Dictionary:
 	if not c.is_empty():
 		return c
 	var loose := {}
-	for kind: Variant in ["ring", "line", "scatter", "heap"]:
+	for kind: Variant in ["ring", "line", "along", "scatter", "heap"]:
 		if p.get(kind) is Dictionary:
 			loose[kind] = p[kind]
 	# a mirror written beside the part, on anything but a sculpt, whose own `mirror` makes it one surface the same on both sides
@@ -1222,7 +1247,7 @@ static func _sanitize_copies(c: Variant) -> Dictionary:
 		var mk: Dictionary = d["mirror"] if d.get("mirror") is Dictionary else {}
 		var axis := word(mk.get("axis"), "x").strip_edges().to_lower()
 		return {"kind": "mirror", "count": 2, "jitter": 0.0, "axis": axis if axis in ["x", "z"] else "x"}
-	for kind: Variant in ["ring", "line", "scatter", "heap"]:
+	for kind: Variant in ["ring", "line", "along", "scatter", "heap"]:
 		if not (d.get(kind) is Dictionary):
 			continue
 		var k: Dictionary = d[kind]
@@ -1236,6 +1261,16 @@ static func _sanitize_copies(c: Variant) -> Dictionary:
 				out["face"] = _flag(k.get("face"), true)
 			"line":
 				out["step"] = _vec3(k.get("step"), Vector3(2, 0, 0), MAX_SIZE)
+			"along":
+				var path := PackedVector3Array()
+				for q: Variant in (k.get("points", []) as Array if k.get("points") is Array else []):
+					if path.size() < ALONG_POINTS:
+						path.append(_vec3(q, Vector3.ZERO, MAX_SIZE * 100.0))
+				if path.size() < 2:
+					return {}
+				out["points"] = path
+				out["closed"] = _flag(k.get("closed"))
+				out["face"] = _flag(k.get("face"), true)
 			"scatter", "heap":
 				out["radius"] = _num(k.get("radius"), 4.0, 0.0, MAX_SIZE * 0.5)
 		return out
@@ -2400,12 +2435,40 @@ static func _placements(part: PropPart, rng: RandomNumberGenerator, geos: Array,
 					* r)
 			"line":
 				xf = Transform3D(Basis(), (c["step"] as Vector3) * 0.01 * float(i))
+			"along":
+				xf = _along(c, i, n)
 		if jit > 0.0:
 			var s := 1.0 + rng.randf_range(-0.15, 0.15) * jit
 			var turn_by := Basis(Vector3.UP, rng.randf_range(-0.45, 0.45) * jit).scaled(Vector3(s, s, s))
 			xf = xf * Transform3D(Basis(), pivot) * Transform3D(turn_by, Vector3.ZERO) * Transform3D(Basis(), -pivot)
 		out.append(Transform3D(Basis(), at) * xf * own)
 	return out
+
+
+# Copy [param i] of [param n] spaced evenly along the path of copies [param c] (`points`, centimeters from the part's `at`; round
+# again to its first where `closed`): set where it falls and, where it `face`s, turned to look along the path there.
+static func _along(c: Dictionary, i: int, n: int) -> Transform3D:
+	var path: PackedVector3Array = (c["points"] as PackedVector3Array).duplicate()
+	var closed := bool(c.get("closed", false))
+	if closed:
+		path.append(path[0])
+	var total := 0.0
+	for j in path.size() - 1:
+		total += path[j].distance_to(path[j + 1])
+	var want := total * float(i) / float(n if closed else maxi(n - 1, 1))
+	var at := path[path.size() - 1]
+	var dir := path[path.size() - 1] - path[path.size() - 2]
+	for j in path.size() - 1:
+		var seg := path[j].distance_to(path[j + 1])
+		if want <= seg or j == path.size() - 2:
+			at = path[j].lerp(path[j + 1], clampf(want / maxf(seg, 1e-6), 0.0, 1.0))
+			dir = path[j + 1] - path[j]
+			break
+		want -= seg
+	var basis := Basis()
+	if bool(c.get("face", true)) and dir.length_squared() > 1e-8 and absf(dir.normalized().dot(Vector3.UP)) < 0.999:
+		basis = Basis.looking_at(dir.normalized(), Vector3.UP)
+	return Transform3D(basis, at * 0.01)
 
 
 ## The middle of a part's base, turned by [param own] as each copy is: halfway across what it
@@ -4370,7 +4433,7 @@ static func _bounds_of(g: Tris) -> AABB:
 # --- sculpt ---------------------------------------------------------------------------------------
 
 ## A SCULPT's strokes made safe ([constant SHAPES]): each {points (centimeters), radii, size (a ball's, or
-## zero), carve, blend (-1: chosen from its thickness), smooth} - [constant MAX_STROKES] strokes and
+## zero), turn (a ball's, degrees), carve, blend (-1: chosen from its thickness), smooth} - [constant MAX_STROKES] strokes and
 ## [constant MAX_SCULPT_POINTS] points in all at most. A stroke with no point is dropped.
 static func _strokes(v: Variant) -> Array:
 	var out: Array = []
@@ -4402,7 +4465,8 @@ static func _strokes(v: Variant) -> Array:
 			size = _vec3(d["size"], Vector3.ONE * r0 * 2.0, MAX_SIZE, 0.04)
 		elif pts.size() == 1 and (d.get("size") is float or d.get("size") is int):
 			size = Vector3.ONE * _num(d["size"], r0 * 2.0, 0.04, MAX_SIZE)
-		out.append({"points": pts, "radii": radii, "size": size, "carve": _flag(d.get("carve")),
+		var turned := _vec3(d["turn"], Vector3.ZERO, 360.0) if pts.size() == 1 and d.get("turn") is Array else Vector3.ZERO
+		out.append({"points": pts, "radii": radii, "size": size, "turn": turned, "carve": _flag(d.get("carve")),
 			"blend": _num(d["blend"], 0.0, 0.0, 10.0) if (d.get("blend") is float or d.get("blend") is int) else -1.0,
 			"smooth": _flag(d.get("smooth"), true)})
 	return out
@@ -4414,8 +4478,8 @@ static func _strokes(v: Variant) -> Array:
 ## more than once.
 static func _sculpt(p: PropPart) -> Tris:
 	var mirror := bool(p.mirror)
-	var made: Variant = held(hash(["sculpt", p.strokes, mirror]), func() -> Variant:
-		return _carved(_field_of(p.strokes, mirror)))
+	var made: Variant = held(hash(["sculpt", p.strokes, mirror, p.fine, p.shell]), func() -> Variant:
+		return _carved(_field_of(p.strokes, mirror, p.fine, p.shell)))
 	var g := Tris.new()
 	g.append(made)
 	g.measure()
@@ -4445,9 +4509,43 @@ static func held(key: int, make: Callable) -> Variant:
 ## (`k`, centimeters: soft as clay smoothed over, 0 a crisp seam) or, carved, cut out of it - a carve cuts only
 ## what came before it. A rod is a run of tapered segments (a smooth one cut short along a curve through its
 ## points), a ball an ellipsoid. Mirrored, it is sampled at |x|, so what is drawn on the right is drawn on the
-## left too (a stroke drawn wholly on the left is moved to the right). Each stroke's bounds (`box`, its right
+## left too (a stroke drawn wholly on the left is moved to the right, a ball's turn mirrored with it). A ball
+## turned is sampled in its own axes. [param fine]: the cell asked ([method _cut_of]). Each stroke's bounds (`box`, its right
 ## side when mirrored), each segment's (`lo`, `hi`) and its thinnest (`thin`) are kept for what samples it.
-static func _field_of(strokes: Array, mirror: bool) -> Dictionary:
+## A sculpt's `shell` as kept: its strokes' surface pushed out `ease` (centimeters, 0-30) and made a skin `thickness` thick
+## (0.05-10), cut by up to [constant SHELL_CUTS] `cuts` - each a plane through `at` (centimeters) taking away what lies the way
+## `toward` points - its cut edges rounded by `rim` (0-5). A cloth over a body, a vase's wall. Where it says a `top`
+## (centimeters up), it HANGS below it: it falls straight from whatever of its strokes stands out above, between there and the
+## top, widening by `flare` (0-1, centimeters out a centimeter fallen) - a skirt over both legs, a cloth over a table. Its
+## `folds` ripple its ease round its upright middle, `count` of them `depth` centimeters deep, `sharp` (0-1) how creased each
+## fold's inner edge is - a skirt's pleats, hair's locks. {} for none.
+static func _shell_of(v: Variant) -> Dictionary:
+	if not (v is Dictionary):
+		return {}
+	var d: Dictionary = v
+	var cuts: Array = []
+	for c: Variant in (d.get("cuts", []) as Array if d.get("cuts") is Array else []):
+		if not (c is Dictionary) or cuts.size() >= SHELL_CUTS:
+			continue
+		var toward := _vec3((c as Dictionary).get("toward"), Vector3.ZERO, 1.0)
+		if toward.length_squared() < 1e-6:
+			continue
+		cuts.append({"at": _vec3((c as Dictionary).get("at"), Vector3.ZERO, MAX_SIZE * 100.0), "toward": toward.normalized()})
+	var out := {"ease": _num(d.get("ease"), 1.0, 0.0, 30.0), "thickness": _num(d.get("thickness"), 0.4, 0.05, 10.0),
+		"rim": _num(d.get("rim"), 0.2, 0.0, 5.0), "cuts": cuts}
+	if d.get("top") is float or d.get("top") is int:
+		out["top"] = _num(d["top"], 0.0, -MAX_SIZE * 100.0, MAX_SIZE * 100.0)
+		out["flare"] = _num(d.get("flare"), 0.0, 0.0, 1.0)
+	if d.get("folds") is Dictionary:
+		var fd: Dictionary = d["folds"]
+		var count := int(_num(fd.get("count"), 0.0, 0.0, float(SHELL_FOLDS)))
+		var depth := _num(fd.get("depth"), 0.0, 0.0, 10.0)
+		if count > 0 and depth > 0.0:
+			out["folds"] = {"count": count, "depth": depth, "sharp": _num(fd.get("sharp"), 0.5, 0.0, 1.0)}
+	return out
+
+
+static func _field_of(strokes: Array, mirror: bool, fine := 0.0, shell := {}) -> Dictionary:
 	var A := PackedVector3Array()
 	var B := PackedVector3Array()
 	var RA := PackedFloat32Array()
@@ -4459,10 +4557,16 @@ static func _field_of(strokes: Array, mirror: bool) -> Dictionary:
 	var K := PackedFloat32Array()
 	var EC := PackedVector3Array()
 	var ER := PackedVector3Array()
+	var EB: Array[Basis] = []
 	var list: Array = []
+	# (how far a shell stands off its strokes: so much further each reaches)
+	var out := float(shell["ease"]) + float(shell["thickness"]) if not shell.is_empty() else 0.0
+	if shell.get("folds") is Dictionary:
+		out += float((shell["folds"] as Dictionary).get("depth", 0.0))
 	for s: Variant in strokes:
 		var pts: PackedVector3Array = (s["points"] as PackedVector3Array).duplicate()
 		var radii: PackedFloat32Array = s["radii"]
+		var turn: Vector3 = (s as Dictionary).get("turn", Vector3.ZERO)
 		if mirror:
 			var right := false
 			for q in pts:
@@ -4470,28 +4574,36 @@ static func _field_of(strokes: Array, mirror: bool) -> Dictionary:
 			if not right:
 				for i in pts.size():
 					pts[i] = Vector3(-pts[i].x, pts[i].y, pts[i].z)
+				turn = Vector3(turn.x, -turn.y, -turn.z)
 		var e := {"carve": bool(s["carve"]), "from": A.size(), "to": A.size()}
 		var box := AABB()
 		var thin := INF
 		var size: Vector3 = s["size"]
 		if pts.size() == 1:
 			var r: Vector3 = size * 0.5 if size != Vector3.ZERO else Vector3.ONE * radii[0]
-			box = AABB(pts[0] - r, r * 2.0)
+			var rot := Basis.from_euler(turn * (PI / 180.0)) if turn != Vector3.ZERO else Basis.IDENTITY
+			# (its bounds: the box round it turned, round again)
+			var reach := Vector3(absf(rot.x.x) * r.x + absf(rot.y.x) * r.y + absf(rot.z.x) * r.z,
+				absf(rot.x.y) * r.x + absf(rot.y.y) * r.y + absf(rot.z.y) * r.z,
+				absf(rot.x.z) * r.x + absf(rot.y.z) * r.y + absf(rot.z.z) * r.z)
+			box = AABB(pts[0] - reach, reach * 2.0)
 			thin = minf(r.x, minf(r.y, r.z))
 			ell.append(1)
 			EC.append(pts[0])
 			ER.append(r)
+			EB.append(rot.transposed())
 		else:
 			var line: Array = []
 			for i in pts.size():
 				line.append(Vector4(pts[i].x, pts[i].y, pts[i].z, radii[i]))
 			if bool(s["smooth"]) and line.size() >= 3:
-				var fine: Array = [line[0]]
+				var curved: Array = [line[0]]
 				for i in line.size() - 1:
 					for st in range(1, SCULPT_STEPS + 1):
-						fine.append(_ccr(line[maxi(i - 1, 0)], line[i], line[i + 1], line[mini(i + 2, line.size() - 1)], float(st)
+						curved.append(_ccr(line[maxi(i - 1, 0)], line[i], line[i + 1], line[mini(i + 2, line.size() - 1)],
+							float(st)
 							/ float(SCULPT_STEPS)))
-				line = fine
+				line = curved
 			for i in line.size() - 1:
 				var a: Vector4 = line[i]
 				var b: Vector4 = line[i + 1]
@@ -4512,21 +4624,112 @@ static func _field_of(strokes: Array, mirror: bool) -> Dictionary:
 			ell.append(0)
 			EC.append(Vector3.ZERO)
 			ER.append(Vector3.ONE)
+			EB.append(Basis.IDENTITY)
 		var k := float(s["blend"])
 		if k < 0.0:
 			k = thin * (0.1 if bool(e["carve"]) else 0.3)
 		K.append(k)
 		carve.append(1 if bool(e["carve"]) else 0)
-		e["box"] = box.grow(k)
+		# (a blend reaches past a stroke by its width where the field is a true distance; an oval's is near one, so it is
+		# kept for twice that, or the field steps where the stroke is left out - a seam along its box)
+		e["box"] = box.grow(k * SCULPT_REACH + out)
 		e["thin"] = thin
 		list.append(e)
+	# (hung, the cloth falls below its strokes and flares out: its bounds reach down as far as it can fall, and out by the flare)
+	if shell.has("top"):
+		var low := float(shell["top"]) - HANG_STEP * float(HANG_LOOKS)
+		for e: Dictionary in list:
+			low = minf(low, (e["box"] as AABB).position.y)
+		var widen := float(shell.get("flare", 0.0)) * maxf(float(shell["top"]) - low, 0.0)
+		for e: Dictionary in list:
+			var b: AABB = e["box"]
+			if b.position.y < float(shell["top"]):
+				e["box"] = b.grow(widen).expand(Vector3(b.position.x, low, b.position.z))
+	var planes := PackedVector3Array()
+	var offs := PackedFloat32Array()
+	for c: Dictionary in (shell.get("cuts", []) as Array):
+		planes.append(c["toward"])
+		offs.append((c["toward"] as Vector3).dot(c["at"]))
 	return {"a": A, "b": B, "ra": RA, "rb": RB, "lo": LO, "hi": HI, "carve": carve, "ell": ell, "k": K, "ec": EC,
-		"er": ER, "strokes": list, "mirror": mirror}
+		"er": ER, "eb": EB, "strokes": list, "mirror": mirror, "fine": fine, "out": out, "shell": shell.duplicate(true),
+		"mid": _mid_of(list, mirror),
+		"planes": planes, "offs": offs}
 
 
-## Where a sculpt is, and how finely it is cut: [box (centimeters, both sides when mirrored), cell], the cell
-## from its thinnest added stroke - fine enough for it, within [constant SCULPT_CELLS] across its longest
-## side. A rod much thinner than a cell comes out broken ([method SetDresserTools._part_troubles] says so).
+## Sculpt fields [param fields] ([method field_of]) as one thing's surface, and points [param pts] (centimeters) kept outside it:
+## each nearer than [param margin] to it, or inside it, moved out along its slope to that far - what is worn over a body never
+## sinks into it. Points are taken a block of [constant KEEP_BLOCK] centimeters at a time, each from the strokes near it alone.
+static func kept_out(fields: Array, pts: PackedVector3Array, margin: float) -> PackedVector3Array:
+	var out := pts.duplicate()
+	var groups := {}
+	for i in pts.size():
+		var key := Vector3i((pts[i] / KEEP_BLOCK).floor())
+		if not groups.has(key):
+			groups[key] = PackedInt32Array()
+		var ids: PackedInt32Array = groups[key]
+		ids.append(i)
+		groups[key] = ids
+	var h := 0.15
+	for key: Vector3i in groups:
+		var ids: PackedInt32Array = groups[key]
+		var box := AABB(Vector3(key) * KEEP_BLOCK, Vector3.ONE * KEEP_BLOCK).grow(margin + h)
+		var nears: Array = []
+		for f: Dictionary in fields:
+			var nr := _near(f, box)
+			if not (nr[0] as PackedInt32Array).is_empty():
+				nears.append([f, nr])
+		if nears.is_empty():
+			continue
+		var p := PackedVector3Array()
+		for i in ids:
+			p.append(pts[i])
+		var d := _union_at(nears, p)
+		for j in ids.size():
+			if d[j] >= margin:
+				continue
+			var q := p[j]
+			var g := _union_at(nears, PackedVector3Array([q + Vector3.RIGHT * h, q - Vector3.RIGHT * h, q + Vector3.UP * h,
+				q - Vector3.UP * h, q + Vector3.BACK * h, q - Vector3.BACK * h]))
+			var n := Vector3(g[0] - g[1], g[2] - g[3], g[4] - g[5])
+			if n.length_squared() < 1e-12:
+				continue
+			out[ids[j]] = q + n.normalized() * (margin - d[j])
+	return out
+
+
+# The least of several fields at points [param p]: [param nears] each [field, its strokes near the points].
+static func _union_at(nears: Array, p: PackedVector3Array) -> PackedFloat32Array:
+	var d := PackedFloat32Array()
+	d.resize(p.size())
+	d.fill(1e9)
+	for fn: Array in nears:
+		var got := _sample(fn[0] as Dictionary, fn[1] as Array, p)
+		for i in p.size():
+			d[i] = minf(d[i], got[i])
+	return d
+
+
+## A sculpt's field from its strokes as written ([method _strokes]), mirrored across x where [param mirror] says: for
+## [method kept_out]. {} for no stroke.
+static func field_of(written: Array, mirror: bool) -> Dictionary:
+	var strokes := _strokes(written)
+	return _field_of(strokes, mirror) if not strokes.is_empty() else {}
+
+
+# The upright middle of strokes [param list] seen from above (x, z; centimeters): x 0 where they are mirrored.
+static func _mid_of(list: Array, mirror: bool) -> Vector2:
+	var box := AABB()
+	for i in list.size():
+		var b: AABB = (list[i] as Dictionary)["box"]
+		box = b if i == 0 else box.merge(b)
+	var c := box.get_center()
+	return Vector2(0.0 if mirror else c.x, c.z)
+
+
+## Where a sculpt is, and how finely it is cut: [box (centimeters, both sides when mirrored), cell], the cell from its thinnest
+## added stroke - fine enough for it, within [constant SCULPT_CELLS] across its longest side - or finer where its `fine` asks,
+## within [constant SCULPT_FINE_MOST] across. A rod much thinner than a cell comes out broken ([method
+## SetDresserTools._part_troubles] says so).
 static func _cut_of(f: Dictionary) -> Array:
 	var box := AABB()
 	var any := false
@@ -4543,13 +4746,23 @@ static func _cut_of(f: Dictionary) -> Array:
 	if not any:
 		return [AABB(), 0.0]
 	var longest := box.get_longest_axis_size()
-	return [box, clampf(thin * 0.8, longest / SCULPT_CELLS.y, longest / SCULPT_CELLS.x)]
+	var cell := clampf(thin * 0.8, longest / SCULPT_CELLS.y, longest / SCULPT_CELLS.x)
+	var fine := float(f.get("fine", 0.0))
+	if fine > 0.0 and fine < cell:
+		cell = maxf(fine, longest / SCULPT_FINE_MOST)
+	# (a skin is cut fine enough to hold both its faces, within the most cells a sculpt is cut in; where that is not fine
+	# enough, it is made as thick as it must be)
+	var sh: Dictionary = f.get("shell", {})
+	if not sh.is_empty():
+		cell = maxf(minf(cell, float(sh["thickness"]) / SHELL_CELLS), minf(cell, longest / SCULPT_CELLS.y))
+		sh["thickness"] = maxf(float(sh["thickness"]), cell * SHELL_CELLS)
+	return [box, cell]
 
 
 ## The finest a sculpt part ([method _sanitize_part]) is cut, centimeters (0 for none), and each of its
 ## strokes' thinnest - what [SetDresserTools] warns of before it is built.
 static func sculpt_cut(p: PropPart) -> Dictionary:
-	var f := _field_of(p.strokes, bool(p.mirror))
+	var f := _field_of(p.strokes, bool(p.mirror), p.fine, p.shell)
 	var thin: Array = []
 	for e: Variant in f["strokes"]:
 		thin.append(INF if bool(e["carve"]) else float(e["thin"]))
@@ -4558,7 +4771,12 @@ static func sculpt_cut(p: PropPart) -> Dictionary:
 
 ## The strokes near [param box] (centimeters): [ids, segments] - each stroke's place in the list whose bounds
 ## reach it, and for a rod the segments of it that do. Mirrored, the box is folded onto the right side.
-static func _near(f: Dictionary, box: AABB) -> Array:
+static func _near(f: Dictionary, box_in: AABB) -> Array:
+	var box := box_in.grow(float(f.get("out", 0.0)))
+	var sh: Dictionary = f.get("shell", {})
+	if sh.has("top") and box.position.y < float(sh["top"]):
+		var reach := float(sh.get("flare", 0.0)) * (float(sh["top"]) - box.position.y)
+		box = box.grow(reach).expand(Vector3(box.position.x, float(sh["top"]), box.position.z))
 	var lo := box.position
 	var hi := box.end
 	if bool(f["mirror"]):
@@ -4578,7 +4796,7 @@ static func _near(f: Dictionary, box: AABB) -> Array:
 		if not (e["box"] as AABB).intersects(folded):
 			continue
 		var mine := PackedInt32Array()
-		var g := K[si]
+		var g := K[si] * SCULPT_REACH
 		for j in range(int(e["from"]), int(e["to"])):
 			if LO[j].x - g <= hi.x and HI[j].x + g >= lo.x and LO[j].y - g <= hi.y and HI[j].y + g >= lo.y \
 					and LO[j].z - g <= hi.z and HI[j].z + g >= lo.z:
@@ -4605,21 +4823,64 @@ static func _sample(f: Dictionary, near: Array, pts: PackedVector3Array) -> Pack
 	var K: PackedFloat32Array = f["k"]
 	var EC: PackedVector3Array = f["ec"]
 	var ER: PackedVector3Array = f["er"]
+	var EB: Array[Basis] = f["eb"]
 	var mirror := bool(f["mirror"])
+	var sh: Dictionary = f.get("shell", {})
+	var shelled := not sh.is_empty()
+	var ease := float(sh.get("ease", 0.0))
+	var half := float(sh.get("thickness", 0.0)) * 0.5
+	var rim := float(sh.get("rim", 0.0))
+	var planes: PackedVector3Array = f.get("planes", PackedVector3Array())
+	var offs: PackedFloat32Array = f.get("offs", PackedFloat32Array())
+	var fd: Dictionary = sh.get("folds", {})
+	var fold_n := int(fd.get("count", 0))
+	var fold_depth := float(fd.get("depth", 0.0))
+	var fold_sharp := float(fd.get("sharp", 0.5))
+	var mid: Vector2 = f.get("mid", Vector2.ZERO)
+	var top := float(sh.get("top", -INF))
+	var flare := float(sh.get("flare", 0.0))
+	var hang := shelled and top > -INF
 	for pi in pts.size():
-		var q := pts[pi]
+		var q0 := pts[pi]
 		if mirror:
-			q.x = absf(q.x)
-		var d := 1e9
-		for ni in ids.size():
-			var si := ids[ni]
-			var s := 1e9
-			if ell[si] == 1:
-				s = _ell(q - EC[si], ER[si])
-			else:
-				for j in (segs[ni] as PackedInt32Array):
-					s = minf(s, _cone(q, A[j], B[j], RA[j], RB[j]))
-			d = -_smin(-d, s, K[si]) if carve[si] == 1 else _smin(d, s, K[si])
+			q0.x = absf(q0.x)
+		# (hung, a point below the top is as far from the cloth as the nearest of the body straight above it, less the flare
+		# for how far the cloth has fallen from there: the field at a few heights up to the top)
+		# (the heights looked at are fixed under the top, so the field moves smoothly with the point: the point itself, then
+		# the nearest of them above it)
+		var looks := 1
+		var first := 0
+		if hang and q0.y < top:
+			var above := ceili((top - q0.y) / HANG_STEP)
+			looks = mini(above, HANG_LOOKS) + 1
+			first = above - 1
+		var best := 1e9
+		for li in looks:
+			var y := q0.y if li == 0 else top - HANG_STEP * float(first - (li - 1))
+			var q := Vector3(q0.x, y, q0.z)
+			var d := 1e9
+			for ni in ids.size():
+				var si := ids[ni]
+				var s := 1e9
+				if ell[si] == 1:
+					s = _ell(EB[si] * (q - EC[si]), ER[si])
+				else:
+					for j in (segs[ni] as PackedInt32Array):
+						s = minf(s, _cone(q, A[j], B[j], RA[j], RB[j]))
+				d = -_smin(-d, s, K[si]) if carve[si] == 1 else _smin(d, s, K[si])
+			best = _smin(best, d - flare * (y - q0.y), HANG_SOFT) if li > 0 else d
+		var d := best
+		var q := q0
+		if shelled:
+			# (the skin: as far off the surface as the ease - rippled round the middle by its folds - half the thickness either
+			# way; then each cut, rounded by the rim)
+			var e := ease
+			if fold_n > 0:
+				var wave := 0.5 - 0.5 * cos(float(fold_n) * atan2(q.z - mid.y, q.x - mid.x))
+				e += fold_depth * pow(wave, 1.0 + 2.0 * fold_sharp)
+			d = absf(d - e - half) - half
+			for ci in planes.size():
+				d = -_smin(-d, -(planes[ci].dot(q) - offs[ci]), rim)
 		out[pi] = d
 	return out
 
@@ -4655,7 +4916,12 @@ static func _grid(f: Dictionary, origin: Vector3, cell: float, dims: Vector3i, b
 				if band:
 					if (near[0] as PackedInt32Array).is_empty():
 						continue
-					if absf(_sample(f, near, PackedVector3Array([(lo + hi) * 0.5]))[0]) > reach * SCULPT_SLACK + cell:
+					# (a blend lifts the field off a distance by up to a quarter of its width, whatever the cell: so much
+					# further a piece may be and still hold the surface)
+					var lift := 0.0
+					for si in (near[0] as PackedInt32Array):
+						lift = maxf(lift, (f["k"] as PackedFloat32Array)[si] * 0.5)
+					if absf(_sample(f, near, PackedVector3Array([(lo + hi) * 0.5]))[0]) > reach * SCULPT_SLACK + cell + lift:
 						continue
 					# the pieces of it the surface can reach
 					var mids := PackedVector3Array()
@@ -4672,7 +4938,7 @@ static func _grid(f: Dictionary, origin: Vector3, cell: float, dims: Vector3i, b
 					var got := _sample(f, near, mids)
 					pieces = []
 					for i in spans.size():
-						if absf(got[i]) <= piece_reach * SCULPT_SLACK + cell * 0.5:
+						if absf(got[i]) <= piece_reach * SCULPT_SLACK + cell * 0.5 + lift:
 							pieces.append(spans[i])
 				var pts := PackedVector3Array()
 				var idx := PackedInt32Array()
@@ -4697,8 +4963,8 @@ static func _grid(f: Dictionary, origin: Vector3, cell: float, dims: Vector3i, b
 ## A sculpt's surface ([method _field_of]), meters: the field sampled on a grid ([method _cut_of], [method
 ## _grid]), a point in every cell the surface passes through - the middle of where it crosses the cell's edges
 ## - and a face across every edge it crosses, joining the four cells round that edge (surface nets: what
-## marching cubes makes, without its table, and as smooth). Each point's normal is its faces' together; its
-## uv2.y how shut in it is ([method _cavity]).
+## marching cubes makes, without its table, and as smooth), each point then slid onto the field ([method
+## _slid]). Each point's normal is its faces' together; its uv2.y how shut in it is ([method _cavity]).
 static func _carved(f: Dictionary) -> Tris:
 	var g := Tris.new()
 	var cut := _cut_of(f)
@@ -4758,6 +5024,9 @@ static func _carved(f: Dictionary) -> Tris:
 					at[ci] = verts.size()
 					verts.append(origin + (Vector3(i, j, k) + sum / float(crossings)) * cell)
 					surf.append_array([i, j, k])
+	# (a skin thinner than a few cells has its two faces in one cell's reach: the grid's slope there points either way)
+	if float((f.get("shell", {}) as Dictionary).get("thickness", INF)) > cell * 3.0:
+		verts = _slid(f, verts, surf, origin, cell, vals, dims)
 	# The faces: across each edge from a cell's first corner that the surface crosses, wound so they face out
 	var quads := PackedInt32Array()
 	var acc := PackedVector3Array()
@@ -4821,6 +5090,73 @@ static func _carved(f: Dictionary) -> Tris:
 		g.uv2.append(sv[i])
 	g.measure()
 	return g
+
+
+## Points [param verts] (centimeters, each in the cell [param surf] names, three numbers a point, of the grid
+## [param vals] of [param dims] points from [param origin] [param cell] apart) slid onto the field [param f]:
+## one step along the grid's slope by how far off the field it is, at most half a cell. A point of surface nets
+## is the middle of its cell's crossings, so a curve's points sit inside it and a crease is rounded off; slid,
+## they lie on the field as it is. The field is sampled once a point, a block of [constant SCULPT_BLOCK] cells at
+## a time from the strokes near it. The points slid (a packed array is a copy).
+static func _slid(f: Dictionary, verts: PackedVector3Array, surf: PackedInt32Array, origin: Vector3, cell: float,
+		vals := PackedFloat32Array(), dims := Vector3i.ZERO) -> PackedVector3Array:
+	var by_block := {}
+	for vi in verts.size():
+		var key := Vector3i(surf[vi * 3], surf[vi * 3 + 1], surf[vi * 3 + 2]) / SCULPT_BLOCK
+		if not by_block.has(key):
+			by_block[key] = []
+		(by_block[key] as Array).append(vi)
+	var h := cell * 0.25
+	var on_grid := not vals.is_empty()
+	var sx := dims.x
+	var sxy := dims.x * dims.y
+	for key: Vector3i in by_block:
+		var ids := PackedInt32Array(by_block[key] as Array)
+		var lo := origin + Vector3(key * SCULPT_BLOCK) * cell
+		var near := _near(f, AABB(lo, Vector3.ONE * cell * SCULPT_BLOCK).grow(cell * 2.0))
+		if (near[0] as PackedInt32Array).is_empty():
+			continue
+		var per := 1 if on_grid else 4
+		var pts := PackedVector3Array()
+		for vi in ids:
+			var v := verts[vi]
+			pts.append(v)
+			if not on_grid:
+				pts.append_array([v + Vector3(h, 0, 0), v + Vector3(0, h, 0), v + Vector3(0, 0, h)])
+		var got := _sample(f, near, pts)
+		for t in ids.size():
+			var vi := ids[t]
+			var d := got[t * per]
+			var g := Vector3.ZERO
+			if on_grid:
+				# the slope of the grid's corners round the point's cell, as trilinear sampling has it there
+				var i := surf[vi * 3]
+				var j := surf[vi * 3 + 1]
+				var k := surf[vi * 3 + 2]
+				var p0 := i + sx * j + sxy * k
+				var u := (verts[vi] - origin) / cell - Vector3(i, j, k)
+				var c := [vals[p0], vals[p0 + 1], vals[p0 + sx], vals[p0 + sx + 1], vals[p0 + sxy], vals[p0 + sxy + 1],
+					vals[p0 + sxy + sx], vals[p0 + sxy + sx + 1]]
+				if c.any(func(x: float) -> bool: return is_nan(x)):
+					continue
+				var x0 := lerpf(c[0], c[2], u.y)
+				var x1 := lerpf(c[1], c[3], u.y)
+				var x2 := lerpf(c[4], c[6], u.y)
+				var x3 := lerpf(c[5], c[7], u.y)
+				g.x = lerpf(x1 - x0, x3 - x2, u.z)
+				g.y = lerpf(lerpf(c[2] - c[0], c[3] - c[1], u.x), lerpf(c[6] - c[4], c[7] - c[5], u.x), u.z)
+				g.z = lerpf(lerpf(c[4], c[5], u.x) - lerpf(c[0], c[1], u.x), lerpf(c[6], c[7], u.x) - lerpf(c[2], c[3], u.x), u.y)
+				g /= cell
+			else:
+				g = Vector3(got[t * 4 + 1] - d, got[t * 4 + 2] - d, got[t * 4 + 3] - d) / h
+			var g2 := g.length_squared()
+			if g2 < 1e-6:
+				continue
+			var step := -g * (d / g2)
+			if step.length() > cell * 0.5:
+				step = step.normalized() * cell * 0.5
+			verts[vi] += step
+	return verts
 
 
 ## How shut in each of [param pts] is (0 open, 1 deep in a hollow), with [param normals]: the field looked up
