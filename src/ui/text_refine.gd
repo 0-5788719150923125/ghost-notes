@@ -301,8 +301,8 @@ static func splice(te: TextEdit, at: int, gone: int, put: String) -> void:
 # --- a turn as it reads ----------------------------------------------------------------------------------------------
 
 ## One turn as the chat shows it: what the author said (the app's own turns are never in a person's conversation, [method
-## WriterChat.aside]), then the writer's words and changes in the order they came, its reply, what it cost, and why it stopped
-## if it did.
+## WriterChat.aside]), then the writer's words and changes in the order they came, its reply, the feedback reports it made, what
+## it cost, and why it stopped if it did.
 static func turn_bbcode(turn: Dictionary) -> String:
 	var out := PackedStringArray()
 	out.append("[color=#%s][b]You[/b][/color]" % COL_YOU.to_html(false))
@@ -329,6 +329,10 @@ static func turn_bbcode(turn: Dictionary) -> String:
 		out.append(markdown(String(turn["reply"])))
 	if bool(turn.get("running", false)) and (turn.get("events", []) as Array).is_empty():
 		out.append("[color=#%s]…[/color]" % COL_DIM.to_html(true))
+	var reports: Array = turn["reports"] if turn.get("reports") is Array else []
+	if not reports.is_empty():
+		out.append("[color=#%s]Made %s: what it could not do, in the feedback list.[/color]"
+			% [COL_DIM.to_html(true), AgentJobs.reports_said(reports)])
 	var cost := usage_line(turn.get("usage", {}) if turn.get("usage") is Dictionary else {})
 	if not cost.is_empty():
 		out.append("[font_size=11][color=#%s]%s[/color][/font_size]" % [COL_DIM.to_html(true), cost])

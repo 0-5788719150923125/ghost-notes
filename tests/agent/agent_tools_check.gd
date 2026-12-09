@@ -14,6 +14,9 @@ extends SceneTree
 ## - The wire: a request split across writes is answered only once whole (the first half alone is
 ##   incomplete); a chunked body reads as the same request; a batch gets a batch; GET is not served; a
 ##   browser's Origin is refused and a local one is not; junk is a parse error.
+## - A REPORT: every job is offered `report` after its own tools and told of it after its instructions; a report is kept as a
+##   feedback record from the agent ([FeedbackFile]) with the last picture it was shown, its number answered, told on the feed and
+##   counted for its job once (CONTROL: a read-only process keeps none in the author's feedback; an empty report keeps nothing).
 ## - A runaway loop ends: past the most calls a job may make, a call is refused.
 ## - A call's arguments are held to the types its tool declares: a list where text is declared is refused in words and never
 ##   reaches the toolset, however deep in a list of objects; a number where text is declared is its text, and text that is a
@@ -97,7 +100,9 @@ func _run() -> void:
 	_ok((res.get("capabilities", {}) as Dictionary).has("tools")
 		and String((res.get("serverInfo", {}) as Dictionary).get("name", "")) == "ghost",
 		"initialize did not offer tools as ghost: %s" % str(res))
-	_ok(String(res.get("instructions", "")) == "Tools for the gate.", "the toolset's instructions were not passed on")
+	_ok(String(res.get("instructions", "")).begins_with("Tools for the gate.\n\n")
+		and String(res.get("instructions", "")).ends_with(AgentToolset.shared("report.told")),
+		"the toolset's instructions, then the report's, were not passed on: %s" % res.get("instructions", ""))
 	_ok(String(r["text"]).contains("\"id\":1,") or String(r["text"]).contains("\"id\":1}"),
 		"the id did not come back as the integer sent: %s" % r["text"])
 	#The token as a bearer, to the bare endpoint - the way Codex sends it, from an environment variable
@@ -120,7 +125,7 @@ func _run() -> void:
 	var names: Array = []
 	for t: Variant in ((r["json"] as Dictionary).get("result", {}) as Dictionary).get("tools", []):
 		names.append(String((t as Dictionary)["name"]))
-	_ok(names == ["echo", "picture", "slow"] and String((r["json"] as Dictionary)["id"]) == "a",
+	_ok(names == ["echo", "picture", "slow", "report"] and String((r["json"] as Dictionary)["id"]) == "a",
 		"tools/list gave %s" % str(names))
 
 	# A call, its content, its log
@@ -204,6 +209,45 @@ func _run() -> void:
 	var fine: Dictionary = (r["json"] as Dictionary).get("result", {}) if r["json"] is Dictionary else {}
 	_ok(not bool(fine.get("isError", true)) and String((fine.get("content", [{}])[0] as Dictionary).get("text", "")) == "kept",
 		"the control: an empty error is no error, answered %s" % str(r))
+
+	# A REPORT: what the agent could not do kept as feedback, with the last picture it was shown, and counted for its job
+	FeedbackFile.root = ""
+	r = await _post(path, {"jsonrpc": "2.0", "id": 12, "method": "tools/call", "params": {"name": "report",
+		"arguments": {"what": "no tool bends a sleeve"}}})
+	var refused: Dictionary = (r["json"] as Dictionary).get("result", {}) if r["json"] is Dictionary else {}
+	_ok(bool(refused.get("isError", false)) and AgentTools.take_reports(dir).is_empty(),
+		"CONTROL: a read-only process keeps no report in the author's feedback: %s" % str(refused))
+	var fb := DIR.path_join("feedback")
+	FeedbackFile.root = fb
+	var told := []
+	var on_written := func(i: int, _q: String, _s: String) -> void: told.append(i)
+	FeedbackFile.feed().written.connect(on_written)
+	r = await _post(path, {"jsonrpc": "2.0", "id": 13, "method": "tools/call", "params": {"name": "report",
+		"arguments": {"what": "  ", "pictures": 1}}})
+	var empty: Dictionary = (r["json"] as Dictionary).get("result", {}) if r["json"] is Dictionary else {}
+	_ok(bool(empty.get("isError", false)) and not FileAccess.file_exists(fb.path_join("0001.json")),
+		"CONTROL: a report that says nothing is refused and keeps nothing")
+	r = await _post(path, {"jsonrpc": "2.0", "id": 14, "method": "tools/call", "params": {"name": "report",
+		"arguments": {"what": "no tool bends a sleeve", "pictures": 2}}})
+	var made: Dictionary = (r["json"] as Dictionary).get("result", {}) if r["json"] is Dictionary else {}
+	var record: Variant = JSON.parse_string(FileAccess.get_file_as_string(fb.path_join("0001.json")))
+	var shot := Image.load_from_file(ProjectSettings.globalize_path(fb.path_join("0001.png")))
+	_ok(not bool(made.get("isError", true))
+		and String((made.get("content", [{}])[0] as Dictionary).get("text", "")).contains("#0001"),
+		"the report was not answered with its number: %s" % str(made))
+	_ok(record is Dictionary and String(record["query"]) == "no tool bends a sleeve" and String(record["from"]) == "agent"
+		and String((record["agent"] as Dictionary)["job"]) == dir and String((record as Dictionary).get("screenshot", ""))
+			== "0001.png",
+		"the report was not kept as a feedback record from the agent: %s" % str(record))
+	_ok(shot != null and shot.get_size() == Vector2i(64, 36) and shot.get_pixel(32, 18).g > 0.6,
+		"the report did not keep the last picture the agent was shown")
+	_ok(told == [1], "the report was not told on the feedback feed: %s" % str(told))
+	_ok(AgentTools.take_reports(dir) == [1] and AgentTools.take_reports(dir).is_empty(),
+		"the job's reports were not counted once")
+	_ok(AgentJobs.reports_said([1, 2]) == "2 feedback reports (#0001, #0002)", "reports are said as %s"
+		% AgentJobs.reports_said([1, 2]))
+	FeedbackFile.feed().written.disconnect(on_written)
+	FeedbackFile.root = ""
 
 	# A runaway loop ends
 	AgentTools._the._jobs[url.get_file()]["calls"] = AgentTools.MAX_CALLS

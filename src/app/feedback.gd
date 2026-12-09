@@ -50,7 +50,7 @@ var _shot_desc: Dictionary = {}  # the scene descriptor at that same instant
 
 
 static func default_dir() -> String:
-	return DIR if OS.has_feature("editor") else "user://feedback"
+	return FeedbackFile.dir()
 
 
 func _init() -> void:
@@ -261,18 +261,15 @@ func _on_submit(text: String) -> void:
 
 # Write the snapshot taken at open time (no live capture - that races the Director).
 func _write(query: String, img: Image, desc: Dictionary, ask: bool) -> void:
-	var n := _next_index()
-	var stem := "%s/%04d" % [dir, n]
-	var png_ok := Files.save_image(img, stem + ".png").is_empty()
 	desc["query"] = query
-	desc["index"] = n
 	#The machine, in the record: a dispatched fix that sees "no ffmpeg" does not chase a Masking bug that is
 	#a missing dependency. Built only when a note is submitted, never per frame.
 	desc["environment"] = Deps.snapshot()
-	if png_ok:
-		desc["screenshot"] = "%04d.png" % n
-	var json := JSON.stringify(to_jsonable(desc), "\t")
-	Files.write_text(stem + ".json", json)
+	var n := FeedbackFile.write(to_jsonable(desc), [img], dir, false)
+	if n < 0:
+		push_warning("ghost: feedback could not be saved in " + ProjectSettings.globalize_path(dir))
+		return
+	var stem := "%s/%04d" % [dir, n]
 	print("ghost: feedback saved -> ", ProjectSettings.globalize_path(stem + ".json"),
 		"" if ask else " (logged only)")
 	submitted.emit(n, query, stem, ask)
@@ -281,21 +278,6 @@ func _write(query: String, img: Image, desc: Dictionary, ask: bool) -> void:
 func _ensure_dir() -> void:
 	if not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(dir)):
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
-
-
-# Highest existing NNNN.json index in the feedback dir (0 if none), so records
-# accumulate across runs instead of clobbering each other.
-func _next_index() -> int:
-	var da := DirAccess.open(dir)
-	if da == null:
-		return 1
-	var best := 0
-	for fn in da.get_files():
-		if fn.ends_with(".json"):
-			var stem := fn.get_basename()
-			if stem.is_valid_int():
-				best = maxi(best, int(stem))
-	return best + 1
 
 
 ## Flatten a descriptor into JSON-native types: scene params carry Godot values (Vector2 / Vector3 / Color

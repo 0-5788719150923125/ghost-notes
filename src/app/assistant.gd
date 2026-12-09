@@ -38,7 +38,7 @@ static var root := ""
 static func _feedback_dir() -> String:
 	if not root.is_empty():
 		return root
-	return DIR if OS.has_feature("editor") else "user://feedback"
+	return FeedbackFile.dir()
 const PANEL_W := 380
 ## A test's hold: while set, nothing queued is started. Never set by the app.
 var hold := false
@@ -78,6 +78,19 @@ func _ready() -> void:
 	_ensure_dir()
 	_build_ui()
 	_load_existing()
+	_refresh_list()
+	FeedbackFile.feed().written.connect(_on_written)
+
+
+# A record written by another than the console (an agent's report, [AgentTools]): listed at once, never sent on its own.
+func _on_written(index: int, query: String, stem: String) -> void:
+	if stem.get_base_dir() != _feedback_dir():
+		return
+	for e: Variant in _entries:
+		if int((e as Dictionary).index) == index:
+			return
+	enqueue(index, query, stem, false)
+	(_entries[0] as Dictionary)["from"] = "agent"
 	_refresh_list()
 
 
@@ -440,7 +453,7 @@ func _save_entry(entry: Dictionary) -> void:
 		"session_id": entry.session_id, "response": entry.response,
 		"cost_usd": entry.cost_usd, "error_text": entry.get("error_text", ""),
 		"backend": entry.get("backend", ""), "usage": entry.get("usage", ""),
-		"model": entry.get("model", ""), "effort": entry.get("effort", ""),
+		"model": entry.get("model", ""), "effort": entry.get("effort", ""), "from": entry.get("from", ""),
 	}
 	Files.write_text(path, JSON.stringify(data, "\t"))
 
@@ -491,6 +504,7 @@ func _load_existing() -> void:
 			"pid": - 1, "out_path": "", "err_path": "", "error_text": error_text, "expanded": false,
 			"pending_prompt": "", "backend": backend, "usage": str((data as Dictionary).get("usage", "")),
 			"model": str((data as Dictionary).get("model", "")), "effort": str((data as Dictionary).get("effort", "")),
+			"from": str((data as Dictionary).get("from", "")),
 		})
 		has_record[idx] = true
 	#Orphaned feedback: a NNNN.json with no matching NNNN.assistant.json (submitted while the picker was
@@ -517,7 +531,7 @@ func _load_existing() -> void:
 			"index": idx, "query": query, "stem": "%s/%04d" % [_feedback_dir(), idx],
 			"status": "orphaned", "session_id": "", "response": "", "cost_usd": 0.0,
 			"pid": - 1, "out_path": "", "err_path": "", "error_text": "", "expanded": false,
-			"pending_prompt": "", "backend": "", "usage": "",
+			"pending_prompt": "", "backend": "", "usage": "", "from": str((data as Dictionary).get("from", "")),
 		})
 	loaded.sort_custom(func(a: Variant, b: Variant) -> Variant: return int(a.index) > int(b.index))
 	_entries = loaded
@@ -540,6 +554,7 @@ func _files_of(entry: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	for ext: Variant in [".assistant.json", ".json", ".png", ".png.import", ".out.json", ".err.log", ".prompt.txt"]:
 		out.append(g + ext)
+	out.append_array(FeedbackFile.pictures_of(g))
 	return out
 
 
@@ -803,7 +818,10 @@ func _build_row(entry: Dictionary) -> Control:
 		(Time.get_ticks_msec() - float(entry.get("_flicker_pulse_at", -_FLICKER_WINDOW_MS * 10.0))) < _FLICKER_WINDOW_MS
 	if pulsing:
 		preview = _flicker_text(preview)
-	toggle.text = "%s #%04d  %s" % [_status_glyph(entry.status), int(entry.index), preview]
+	toggle.text = "%s #%04d  %s%s" % [_status_glyph(entry.status), int(entry.index),
+		"agent: " if String(entry.get("from", "")) == "agent" else "", preview]
+	if String(entry.get("from", "")) == "agent":
+		toggle.tooltip_text = "Reported by an agent about what its tools could not do. Send hands it to the Assistant."
 	toggle.add_theme_color_override("font_color", _title_color(entry.status))
 	toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	toggle.alignment = HORIZONTAL_ALIGNMENT_LEFT

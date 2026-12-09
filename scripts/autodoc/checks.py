@@ -735,13 +735,23 @@ KEY_GRAMMAR = "@*|${}<>="
 FROZEN_KEYS = {"stress<", "stress>"}
 
 
+# The longest formula data writes before it is a primitive waiting for a name ([code]Formula[/code], data rule 7).
+FORMULA_MOST = 60
+
+
 def _language_problems(v: Any, path: str = "") -> List[str]:
-    """Each string anywhere in [v] that breaks data rules 2 or 5: one naming code by path (`res://`, `.gd`), or a key (a string
-    with no space in it) holding grammar - one of KEY_GRAMMAR, `..` or a leading `-`: `path` and the string."""
+    """Each string anywhere in [v] that breaks data rules 2, 5 or 7: one naming code by path (`res://`, `.gd`), a key (a string
+    with no space in it) holding grammar - one of KEY_GRAMMAR, `..` or a leading `-` -, or a formula (`{"formula": ...}`,
+    arithmetic, whatever its characters) over FORMULA_MOST characters: `path` and the string."""
     out: List[str] = []
     if isinstance(v, dict):
         for k, x in v.items():
-            out += _language_problems(x, f"{path}.{k}" if path else str(k))
+            at = f"{path}.{k}" if path else str(k)
+            if k == "formula" and isinstance(x, str):
+                if len(x) > FORMULA_MOST:
+                    out.append(f"`{at}` is a formula of {len(x)} characters: a primitive waiting for a name (data rule 7)")
+                continue
+            out += _language_problems(x, at)
     elif isinstance(v, list):
         for i, x in enumerate(v):
             out += _language_problems(x, f"{path}[{i}]")
@@ -757,12 +767,15 @@ def check_data_language() -> None:
     """DATA SAYS WHAT A THING IS, NEVER HOW TO WORK IT OUT (docs/design.md, the data rules 2 and 5): no string in a data file
     outside FROZEN_DATA names code by path, and no key in one holds a grammar a reader must split.
 
-    The control, run first: a planted file with a path, a key with a range, one with a mark and one with a leading minus must
-    each be caught; words with those characters among them, a color, a plain key and a key FROZEN_KEYS holds must not.
+    The control, run first: a planted file with a path, a key with a range, one with a mark, one with a leading minus and a
+    formula too long must each be caught; words with those characters among them, a color, a plain key, a key FROZEN_KEYS holds
+    and a short formula with no spaces must not.
     """
     planted = {"panel": "res://src/x.gd", "span": "0.2..0.5", "pose": "stand@front", "drop": "-dog", "said": "a <b> = c",
-               "color": "#a0b0c0", "role": "lamp", "at": "stress<"}
-    control("check_data_language", [p.split("`")[1] for p in _language_problems(planted)] == ["panel", "span", "pose", "drop"])
+               "color": "#a0b0c0", "role": "lamp", "at": "stress<", "half": {"formula": "w*0.5"},
+               "long": {"formula": "+".join(["w"] * 40)}}
+    control("check_data_language", [p.split("`")[1] for p in _language_problems(planted)]
+            == ["panel", "span", "pose", "drop", "long.formula"])
     for path in sorted((ROOT / "data").rglob("*.json")):
         rel = path.relative_to(ROOT).as_posix()
         if any(rel.startswith(f) for f in FROZEN_DATA):

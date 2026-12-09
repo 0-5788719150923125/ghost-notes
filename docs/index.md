@@ -66,7 +66,9 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 - [`data_path.gd`](../src/core/data_path.gd) **DataPath** - edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path
 - [`defaults.gd`](../src/core/defaults.gd) **Defaults** - what a note's blocks hold where they say nothing, pinned by version
 - [`facets.gd`](../src/core/facets.gd) **Facets** - what a thing carries beside what it is
+- [`feedback_file.gd`](../src/core/feedback_file.gd) **FeedbackFile** - the one writer of feedback records
 - [`files.gd`](../src/core/files.gd) **Files** - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all
+- [`formula.gd`](../src/core/formula.gd) **Formula** - a number an agent writes as arithmetic
 - [`front_matter.gd`](../src/core/front_matter.gd) **FrontMatter** - YAML frontmatter on a Markdown document, read and (carefully) written
 - [`http_wire.gd`](../src/core/http_wire.gd) **HttpWire** - a local server's wire, pure
 - [`image_header.gd`](../src/core/image_header.gd) **ImageHeader** - a picture file's size read from its header alone, never decoding it
@@ -162,7 +164,6 @@ How things move: seeded oscillators, sparse response gating, the nonlinear kit a
 - [`channel.gd`](../src/motion/channel.gd) **Channel** - a property's value over show time
 - [`ease.gd`](../src/motion/ease.gd) **Ease** - how a move's progress goes from 0 to 1 over its time
 - [`flow.gd`](../src/motion/flow.gd) **Flow2D** - a divergence-free curl-noise vector field
-- [`formula.gd`](../src/motion/formula.gd) **Formula** - a number an agent writes as arithmetic
 - [`free_look.gd`](../src/motion/free_look.gd) **FreeLook** - a paused show looked over (`StageLook`)
 - [`gesture.gd`](../src/motion/gesture.gd) **Gesture** - a hand's motion as a pure function of time
 - [`grains.gd`](../src/motion/grains.gd) **Grains** - a cellular automaton of MATTER: one material per cell, moved by local rules

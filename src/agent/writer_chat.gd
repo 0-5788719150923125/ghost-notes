@@ -29,7 +29,8 @@ class_name WriterChat
 ## and never told what the person said), so a Refine… opens on the person's turns alone and its writer never heard the app's. A
 ## conversation from before they were apart has the app's turns moved aside as it is read ([method set_aside]).
 ##
-## A turn: `{you, agent, model, effort, at, events: [{said} | {tool, old, new, count, words}], reply, usage, error, running}`,
+## A turn: `{you, agent, model, effort, at, events: [{said} | {tool, old, new, count, words}], reply, usage, error, running,
+## reports}` (`reports` the feedback records its agent made, [AgentTools]),
 ## and an aside's `noted`: what a person reads of what asked for it where its work is kept (a version's note).
 
 ## Something to show: a turn begun, a word said, a change made, a turn ended or the conversation started again.
@@ -343,6 +344,8 @@ func _land(res: Dictionary) -> void:
 		turns.append(turn)
 		res = {"ok": false, "error": why}
 	_retried = false
+	if res.get("reports") is Array and not (res["reports"] as Array).is_empty():
+		turn["reports"] = (res["reports"] as Array).duplicate()
 	if ok:
 		var reply := String(res.get("text", "")).strip_edges()
 		if _tools == null and not TextGen.make(String(turn["agent"])).takes_tools(String(turn["model"])):

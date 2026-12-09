@@ -29,6 +29,10 @@ class_name AgentTools
 ## inputSchema), `call_tool(name, args) -> Dictionary` (`{text, images: [Image], error}`; it may await,
 ## since a picture can take frames) and, optionally, `instructions() -> String`.
 ##
+## EVERY JOB MAY REPORT WHAT IT COULD NOT DO ([constant REPORT], served here for every toolset): its words, with the last pictures
+## it was shown or the app's window as it is, kept as a feedback record ([FeedbackFile]) for the author, never sent to an agent
+## on its own. A job's reports are counted ([method take_reports]) and said where it ends.
+##
 ## A call's arguments are held to the types its tool declares before the toolset sees them ([method typed]): a list or a map where
 ## text or a number is declared is refused in words (nothing done), and a number or a flag where text is declared is its text - so
 ## no toolset raises over what an agent wrote in the wrong shape, however deep in a list of objects. What it answers in a
@@ -47,7 +51,12 @@ const MAX_CALLS := 200
 ## sees it the same.
 const JPEG := 0.88
 
+## The tool every job is served beside its toolset's: a report of what it could not do, kept as feedback ([method _report]).
+const REPORT := "report"
+
 static var _the: AgentTools = null
+## The feedback records each job's folder has reported: dir -> [their numbers].
+static var _reports := {}
 
 var _tcp: TCPServer = null
 var _port := 0
@@ -70,6 +79,7 @@ static func open(dir: String, toolset: Object, checkpoint: Dictionary = {}) -> S
 	DirAccess.make_dir_recursive_absolute(dir)
 	if checkpoint.is_empty():
 		AgentResume.finish(dir)
+		_reports.erase(ProjectSettings.globalize_path(dir))
 	return "http://127.0.0.1:%d%s%s" % [s._port, PATH, token]
 
 
@@ -97,6 +107,14 @@ static func calls(url: String) -> int:
 	if _the == null or not _the._jobs.has(url.get_file()):
 		return -1
 	return int((_the._jobs[url.get_file()] as Dictionary)["calls"])
+
+
+## The feedback records the job in folder [param dir] has reported (their numbers), let go of: each is said once, where it ends.
+static func take_reports(dir: String) -> Array:
+	var at := ProjectSettings.globalize_path(dir)
+	var got: Array = _reports.get(at, [])
+	_reports.erase(at)
+	return got
 
 
 ## A stopped tool may still be giving a worker or subprocess back. Do not open a continuation in
@@ -220,14 +238,12 @@ func _rpc(job: Dictionary, msg: Dictionary) -> Dictionary:
 			var result := {"protocolVersion": asked if not asked.is_empty() else PROTOCOL,
 				"capabilities": {"tools": {"listChanged": false}},
 				"serverInfo": {"name": "ghost", "version": "1.0"}}
-			var instructions := String(toolset.call("instructions")) if toolset.has_method("instructions") else ""
-			if not instructions.is_empty():
-				result["instructions"] = instructions
+			result["instructions"] = AgentTools._told_with(toolset)
 			return HttpWire.rpc_result(id, result)
 		"ping":
 			return HttpWire.rpc_result(id, {})
 		"tools/list":
-			return HttpWire.rpc_result(id, {"tools": toolset.call("list_tools")})
+			return HttpWire.rpc_result(id, {"tools": AgentTools._tools_of(toolset)})
 		"tools/call":
 			var out: Dictionary = await _call(job, String(params.get("name", "")),
 				params.get("arguments", {}) if params.get("arguments") is Dictionary else {})
@@ -241,14 +257,14 @@ func _rpc(job: Dictionary, msg: Dictionary) -> Dictionary:
 ## [] for a job closed or unknown.
 static func listed(url: String) -> Array:
 	var job: Dictionary = _the._jobs.get(url.get_file(), {}) if _the != null else {}
-	return (job["toolset"] as Object).call("list_tools") if not job.is_empty() else []
+	return AgentTools._tools_of(job["toolset"] as Object) if not job.is_empty() else []
 
 
 ## What the toolset behind [param url] says of itself (`initialize`'s instructions), "" for none.
 static func told(url: String) -> String:
 	var job: Dictionary = _the._jobs.get(url.get_file(), {}) if _the != null else {}
 	var toolset: Object = job.get("toolset")
-	return String(toolset.call("instructions")) if toolset != null and toolset.has_method("instructions") else ""
+	return AgentTools._told_with(toolset) if toolset != null else ""
 
 
 ## One call through [param url] from inside this process: what `tools/call` answers over the wire (`{content, isError}`), typed,
@@ -276,7 +292,13 @@ func _call(job: Dictionary, name: String, args: Dictionary) -> Dictionary:
 		args = checked["args"]
 		var dir := String(job["dir"])
 		_active[dir] = int(_active.get(dir, 0)) + 1
-		var got: Variant = await toolset.call("call_tool", name, args)
+		if not job.has("owns_report"):
+			job["owns_report"] = AgentTools._owns(toolset, REPORT)
+		var got: Variant
+		if name == REPORT and not bool(job["owns_report"]):
+			got = _report(job, args)
+		else:
+			got = await toolset.call("call_tool", name, args)
 		_active[dir] = int(_active.get(dir, 1)) - 1
 		res = got if got is Dictionary else {"text": AgentToolset.shared("answered_nothing"), "error": true}
 	if bool(job.get("closed", false)):
@@ -288,7 +310,7 @@ func _call(job: Dictionary, name: String, args: Dictionary) -> Dictionary:
 func _schema_of(job: Dictionary, toolset: Object, name: String) -> Dictionary:
 	if not job.has("schemas"):
 		var all := {}
-		for t: Variant in toolset.call("list_tools"):
+		for t: Variant in AgentTools._tools_of(toolset):
 			if t is Dictionary and (t as Dictionary).get("inputSchema") is Dictionary:
 				all[String((t as Dictionary).get("name", ""))] = t["inputSchema"]
 		job["schemas"] = all
@@ -346,6 +368,70 @@ static func _typed(v: Variant, schema: Dictionary, at: String, box: Dictionary) 
 			a[i] = _typed(a[i], schema["items"], "%s[%d]" % [at, i], box)
 		return a
 	return v
+
+
+# --- the report every job may make --------------------------------------------------------------------------------------
+
+## [param toolset]'s tools as MCP descriptors, and the report after them where it offers none of its own.
+static func _tools_of(toolset: Object) -> Array:
+	var out: Array = (toolset.call("list_tools") as Array).duplicate()
+	if not AgentTools._owns(toolset, REPORT):
+		var words := "%s.report" % AgentToolset.SHARED
+		out.append({"name": REPORT, "description": Rules.say(words + ".blurb"), "inputSchema": {"type": "object",
+			"properties": {"what": {"type": "string", "description": Rules.say(words + ".args.what")},
+				"pictures": {"type": "integer", "description": Rules.say(words + ".args.pictures",
+					{"most": FeedbackFile.PICTURES_MOST})},
+				"screen": {"type": "boolean", "description": Rules.say(words + ".args.screen")}},
+			"required": ["what"]}})
+	return out
+
+
+## Whether [param toolset] lists a tool named [param name] of its own.
+static func _owns(toolset: Object, name: String) -> bool:
+	for t: Variant in toolset.call("list_tools"):
+		if t is Dictionary and String((t as Dictionary).get("name", "")) == name:
+			return true
+	return false
+
+
+## What a job is told of its tools: its toolset's instructions, then that it may report what it cannot do.
+static func _told_with(toolset: Object) -> String:
+	var own := String(toolset.call("instructions")) if toolset.has_method("instructions") else ""
+	var report := AgentToolset.shared("report.told")
+	return report if own.is_empty() else "%s\n\n%s" % [own, report]
+
+
+## The report [param args] asks for (`what`, the last `pictures` it was shown, the `screen`) kept as a feedback record for the
+## author ([FeedbackFile]): its number told the agent, and counted for its job ([method take_reports]).
+func _report(job: Dictionary, args: Dictionary) -> Dictionary:
+	var what := String(args.get("what", "")).strip_edges()
+	if what.is_empty():
+		return {"text": AgentToolset.shared("report.empty"), "error": true}
+	var dir := String(job["dir"])
+	var pictures: Array = []
+	var seen := int(job["images"])
+	var n := clampi(int(args.get("pictures", 0)), 0, FeedbackFile.PICTURES_MOST)
+	for i in range(maxi(1, seen - n + 1), seen + 1):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(dir.path_join("look_%02d.jpg" % i)))
+		if img != null and not img.is_empty():
+			pictures.append(img)
+	if bool(args.get("screen", false)):
+		var tree := Engine.get_main_loop() as SceneTree
+		var shot: Image = tree.root.get_texture().get_image() if tree != null and tree.root != null else null
+		if shot != null and not shot.is_empty():
+			pictures.push_front(shot)
+	var toolset: Object = job["toolset"]
+	var by := String((toolset.get_script() as Script).get_global_name()) if toolset.get_script() is Script else ""
+	var index := FeedbackFile.write({"query": what, "from": "agent",
+		"agent": {"toolset": by, "job": ProjectSettings.globalize_path(dir)}, "environment": Deps.snapshot()}, pictures)
+	if index < 0:
+		return {"text": AgentToolset.shared("report.unwritten"), "error": true}
+	var at := ProjectSettings.globalize_path(dir)
+	var got: Array = _reports.get(at, [])
+	got.append(index)
+	_reports[at] = got
+	print("ghost: an agent reported feedback #%04d (%s)" % [index, dir.get_file()])
+	return {"text": AgentToolset.shared("report.made", {"index": "%04d" % index})}
 
 
 ## A tool's outcome as MCP content - its words, then its pictures (as JPEGs) - logged as it goes.

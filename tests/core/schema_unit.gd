@@ -5,7 +5,8 @@ extends "res://tests/unit_ok_case.gd"
 ##   a unit of tests/core/core_units_check.gd (`-- --only=schema_unit`)
 ##
 ## - Each type a value is written as is held: a number, a whole number, a toggle, words, a color written #rrggbb, two and three
-##   numbers, a box, a choice among its options or a catalog's keys (control: each wrong value is caught, its right twin is not).
+##   numbers, a box, a choice among its options or a catalog's keys, a value - a number, a range or a formula over its row's names
+##   (control: each wrong value is caught, its right twin is not: a range backwards, a formula naming what its row does not).
 ## - A record names its fields: a field it has not is caught, a required one missing is caught, a nested record's and a list's
 ##   and a map's elements are checked with their path (control: the same record written right says nothing).
 ## - A ref is a key of its catalog: one the catalog lacks is caught; a catalog not handed is not checked.
@@ -37,7 +38,9 @@ func _types() -> void:
 		[{"type": "pair"}, [1.0, 2.0], [1.0]], [{"type": "vec3"}, [1.0, "0.2..0.5", 3.0], [1.0, 2.0]],
 		[{"type": "box"}, [0, 0, 0, 1, 1, 1], [0, 0, 0]], [{"type": "choice", "options": ["a", "b"]}, "a", "c"],
 		[{"type": "choice", "options": "letters"}, "a", "z"], [{"type": "key"}, "k", ""], [{"type": "list"}, [], {}],
-		[{"type": "map"}, {}, []]]
+		[{"type": "map"}, {}, []], [{"type": "value"}, 2.0, "2"], [{"type": "value"}, {"roll": [1, 2]}, {"roll": [2, 1]}],
+		[{"type": "value", "names": ["w"]}, {"formula": "w * 0.5"}, {"formula": "h * 0.5"}],
+		[{"type": "value"}, {"formula": "pi / 2"}, {"formula": "1 +"}]]
 	var wrong := []
 	for p: Array in pairs:
 		if _caught(p[1], p[0], {"letters": ["a", "b"]}) or not _caught(p[2], p[0], {"letters": ["a", "b"]}):

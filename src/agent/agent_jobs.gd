@@ -272,6 +272,16 @@ static func _start(job: Dictionary) -> void:
 
 
 ## A job ended: take its output, or record why there is none.
+## Feedback records [param reports] (their numbers) as a person reads them: "2 feedback reports (#0121, #0122)", "" for none.
+static func reports_said(reports: Array) -> String:
+	if reports.is_empty():
+		return ""
+	var nums := PackedStringArray()
+	for n: Variant in reports:
+		nums.append("#%04d" % int(n))
+	return "%d feedback report%s (%s)" % [reports.size(), "" if reports.size() == 1 else "s", ", ".join(nums)]
+
+
 static func _land(job: Dictionary) -> Dictionary:
 	var gen: AgentBackend = job["gen"]
 	var out := {"ok": false, "text": "", "path": "", "error": "", "label": job.get("label", "")}
@@ -303,6 +313,10 @@ static func _land(job: Dictionary) -> Dictionary:
 			else:
 				out["ok"] = true
 				out["path"] = target
+	# (what its agent reported it could not do, kept as feedback: said where the job ends)
+	out["reports"] = AgentTools.take_reports(String(job["dir"])) if job.has("dir") else []
+	if not (out["reports"] as Array).is_empty():
+		print("ghost: agent job %s made %s" % [String(job.get("label", job["id"])), AgentJobs.reports_said(out["reports"])])
 	if bool(out["ok"]):
 		print("ghost: agent job %s done" % String(job.get("label", job["id"])))
 	else:

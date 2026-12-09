@@ -93,7 +93,7 @@ Owned by [`LiveDocument`](../src/scene/live_document.gd), [`FileWatch`](../src/p
 
 What a frame works out reads typed objects and packed arrays built once from the data: a row read by its key, a Callable made or a formula parsed every frame costs every frame, and a misspelled key is read as nothing.
 
-Owned by [`Formula`](../src/motion/formula.gd). Held by docs.py's `check_hot_path`.
+Owned by [`Formula`](../src/core/formula.gd). Held by docs.py's `check_hot_path`.
 
 ### 9. Nothing heavy runs on the app's thread
 
@@ -243,9 +243,9 @@ Owned by [`Registry`](../src/core/registry.gd). Held by nothing yet: review keep
 
 Each engine growing its own notation for a worked-out value is the inner platform: one compiled notation is checked, documented and learned once.
 
-ONE VALUE NOTATION: a number that may be drawn or worked out is a number, `{"roll": [lo, hi]}` (drawn once per instance from its seed) or `{"formula": "..."}` (arithmetic over the names its schema row lists, compiled once by `Formula`), and no other way. A formula has no definitions, loops or state.
+ONE VALUE NOTATION: a number that may be drawn or worked out is a number, `{"roll": [lo, hi]}` (drawn once per instance from its seed) or `{"formula": "..."}` (arithmetic over the names its schema row lists, compiled once by `Formula`), and no other way. A formula has no definitions, loops or state; one past 60 characters is a primitive waiting for a name.
 
-Owned by [`Formula`](../src/motion/formula.gd), [`Roll`](../src/core/roll.gd). Held by nothing yet: review keeps it.
+Owned by [`Formula`](../src/core/formula.gd), [`Roll`](../src/core/roll.gd), [`Schema`](../src/core/schema.gd). Held by [schema_unit.gd](../tests/core/schema_unit.gd), [formula_unit.gd](../tests/core/formula_unit.gd), docs.py's `check_data_language`.
 
 ### 29. Units by type; absent means none
 
@@ -441,7 +441,7 @@ Owned by [`KeptSteps`](../src/note/kept_steps.gd), [`TablePlan`](../src/legacy/b
 
 ### Agents
 
-(`agent/`) `TextGen`/`ImageGen` (claude, codex, grok, bedrock), `AgentJobs` (one queue), `AgentTools` (an MCP server inside ghost; a Claude job with tools must not use `--safe-mode`, which drops MCP; `mcp.json` gives a call ten minutes), the Assistant (a prompt never goes in argv). WHO DOES A JOB IS A ROLE ON THE NOTE'S AGENTS CARD (`NoteAgents.pick(role)`, its `agents:` block; the assistant's row every note's): no maker keeps a picker of its own. WHAT AN AGENT IS TOLD - prompts, a tool's blurb, its arguments' words and its replies - and the words naming its job (a row's `again`) are in `rules/` alone (YAML read by `Rules`, held by `tests/core/rules_unit.gd`): one engine serves several features by its rules file; the code decides when and fills in.
+(`agent/`) `TextGen`/`ImageGen` (claude, codex, grok, bedrock), `AgentJobs` (one queue), `AgentTools` (an MCP server inside ghost; a Claude job with tools must not use `--safe-mode`, which drops MCP; `mcp.json` gives a call ten minutes), the Assistant (a prompt never goes in argv). WHO DOES A JOB IS A ROLE ON THE NOTE'S AGENTS CARD (`NoteAgents.pick(role)`, its `agents:` block; the assistant's row every note's): no maker keeps a picker of its own. WHAT AN AGENT IS TOLD - prompts, a tool's blurb, its arguments' words and its replies - and the words naming its job (a row's `again`) are in `rules/` alone (YAML read by `Rules`, held by `tests/core/rules_unit.gd`): one engine serves several features by its rules file; the code decides when and fills in. EVERY JOB WITH TOOLS MAY REPORT WHAT THEY CANNOT DO (`AgentTools.REPORT`, served beside every toolset): kept as a feedback record from the agent (`FeedbackFile`, the console's writer too) with the pictures it picks, listed at once and never sent to an agent on its own, and said where its job ends (`AgentJobs.reports_said`) - an agent never builds a thing wrong in silence for want of a tool.
 
 Owned by [`TextGen`](../src/agent/text_gen.gd), [`ImageGen`](../src/agent/image_gen.gd), [`AgentJobs`](../src/agent/agent_jobs.gd), [`AgentTools`](../src/agent/agent_tools.gd), [`NoteAgents`](../src/agent/note_agents.gd), [`Rules`](../src/core/rules.gd). Held by [rules_unit.gd](../tests/core/rules_unit.gd).
 

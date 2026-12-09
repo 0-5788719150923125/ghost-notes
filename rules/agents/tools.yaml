@@ -77,6 +77,30 @@ not_flag: >-
 # A call answered whose progress could not be kept for its job to resume from ({{why}}), told after its answer.
 unsaved: "Progress could not be saved for resuming: {{why}}"
 
+# The report every job is served beside its own tools (AgentTools): what it could not do, kept as feedback for the author with
+# the pictures it chooses, never handed to another agent on its own. `told` follows the toolset's instructions; {{most}} the
+# most pictures a report keeps; {{index}} the report's number.
+report:
+  told: >-
+    When the job needs something your tools cannot do - a shape, a control, a view, a setting that is not there, or a tool that
+    answers wrongly - call report and say so, then carry on as well as the tools allow. Never build it wrong in silence: a report
+    is how the tools get what they lack. One report for each thing missing.
+  blurb: >-
+    Report to the author what you could not do and what you needed for it, kept as a bug report they read later: what you were
+    making, what was missing or went wrong, and what would have let you do it right. It changes nothing in the work.
+  args:
+    what: >-
+      What you were making, what you could not do or what went wrong (the tool, what you gave it, what it answered), and what you
+      needed instead.
+    pictures: >-
+      How many of the last pictures you were shown to keep with it (up to {{most}}), newest last: a render that shows the
+      problem. 0 for none.
+    screen: If true, a picture of the app's window as it is now is kept with it too.
+  made: >-
+    Reported as feedback #{{index}}: the author will read it. Carry on with the job as well as the tools allow.
+  empty: "Say what you could not do: what is empty."
+  unwritten: The report could not be kept in this session. Carry on with the job.
+
 # A job resumed after its run stopped part way, told in place of its prompt's end (AgentResume.continuation): {{calls}} the calls
 # it made already, {{looks}} whether its role counts its pictures ({{used}} of {{most}}, {{left}} left), {{draft}} what its tools
 # hold (JSON), and {{made}} its last calls, each its tool, what it was given and what it answered.

@@ -19,6 +19,8 @@ class_name Schema
 ##   choice   one of `options` (a list, or a catalog's name)
 ##   key      one opaque key: a name no reader splits
 ##   told     words an agent reads
+##   value    a number, `{"roll": [lo, hi]}` (lo no more than hi) or `{"formula": "..."}` over the names its row lists (`names`),
+##            compiled to see it can be ([Formula]): the one way data writes a number drawn or worked out
 ##
 ## A value left out or null is unset and fine, unless its row is `required`. A row's `default` is its own, as [Types] says:
 ## [method filled] lays a record's defaults under what it was given. Bounds (`min`, `max`, `range`) are a form's, not checked
@@ -121,6 +123,8 @@ static func _check(v: Variant, shape: Dictionary, at: String, catalogs: Dictiona
 		"sampled":
 			if not (_number(v) or v is String):
 				bad = "a number or a range lo..hi"
+		"value":
+			bad = _value_wrong(v, shape)
 		"toggle":
 			if not (v is bool):
 				bad = "true or false"
@@ -191,6 +195,21 @@ static func _check(v: Variant, shape: Dictionary, at: String, catalogs: Dictiona
 			bad = "a value of the type '%s', which nothing here checks" % root
 	if not bad.is_empty():
 		out.append("%s is %s, where it must be %s" % [at, _shown(v), bad])
+
+
+## What a value of type `value` must be where [param v] is not one ("" where it is): a number, a range or a formula
+## over [param shape]'s `names` that compiles.
+static func _value_wrong(v: Variant, shape: Dictionary) -> String:
+	if _number(v):
+		return ""
+	if v is Dictionary and (v as Dictionary).size() == 1:
+		if (v as Dictionary).has("roll"):
+			var r: Variant = v["roll"]
+			return "" if _numbers(r, 2) and float(r[0]) <= float(r[1]) else "a range {roll: [lo, hi]}, lo no more than hi"
+		if (v as Dictionary).has("formula") and v["formula"] is String:
+			var got := Formula.compile(String(v["formula"]), PackedStringArray(shape.get("names", [])))
+			return "" if bool(got["ok"]) else "a formula that works (%s)" % got["error"]
+	return "a number, {roll: [lo, hi]} or {formula: ...}"
 
 
 static func _check_choice(v: Variant, shape: Dictionary, at: String, catalogs: Dictionary, out: PackedStringArray) -> void:

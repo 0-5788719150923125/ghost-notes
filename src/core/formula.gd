@@ -196,7 +196,10 @@ static func _call(f: String, a: PackedFloat64Array) -> float:
 		"clamp": return clampf(a[0], minf(a[1], a[2]), maxf(a[1], a[2]))
 		"lerp": return lerpf(a[0], a[1], a[2])
 		"smoothstep": return smoothstep(a[0], a[1], a[2])
-		"ease": return Hands.smooth(clampf(a[0], 0.0, 1.0))
+		"ease":
+			# the smoother step ([method Ease.smoother]): still at both ends, its speed and its change of speed with it
+			var x := clampf(a[0], 0.0, 1.0)
+			return x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
 		"pingpong": return pingpong(a[0], a[1]) if a[1] != 0.0 else 0.0
 		"fract": return a[0] - floorf(a[0])
 		"floor": return floorf(a[0])

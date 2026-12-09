@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-21 scripts, 4,975 lines; the aim is under 5,000.
+23 scripts, 5,396 lines; the aim is under 5,000, 396 over it.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -16,7 +16,9 @@
 | [`DataPath`](#datapath) | 154 | edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path: the keys and indexes from the root down, `["sequence", 2, "track", "spans", 0, "from"]`. |
 | [`Defaults`](#defaults) | 186 | what a note's blocks hold where they say nothing, pinned by version (next/small_core.md, "What a note stores", point 5). A note names the snapshot it was made with in one line of its `ghost:` block (`defaults: <hash>`, `KEY`): as the note is read its snapshot's values are laid under what ... |
 | [`Facets`](#facets) | 261 | what a thing carries beside what it is (next/small_core.md, "Property and facet"): a light, a sound of its own. Each is a file in `data/facets/` (`<key>.json`: `{label, blurb, properties}`), each property a typed row (`Types`) with its own label, blurb and bounds, and `when` where only a thing that ... |
+| [`FeedbackFile`](#feedbackfile) | 95 | the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's ... |
 | [`Files`](#files) | 454 | THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all: made in a part beside it, its own to this process and this write, then moved into place (`write_text`, `write_json`, `write_bytes`, `write_with`, `write_private`, [method ... |
+| [`Formula`](#formula) | 307 | a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here. |
 | [`FrontMatter`](#frontmatter) | 426 | YAML frontmatter on a Markdown document, read and (carefully) written. |
 | [`HttpWire`](#httpwire) | 118 | a local server's wire, pure: an HTTP request read out of the bytes come so far (`parse_request`), the response that goes back (`http_response`), whether a page's origin is this machine (`local_origin`), and JSON-RPC's envelopes (`rpc_result`, `rpc_error`, [method ... |
 | [`ImageHeader`](#imageheader) | 64 | a picture file's size read from its header alone, never decoding it: PNG, JPEG and WebP. What lays pictures out asks it, so a layout of many pictures never waits for every one to be read (`BookPagesPart`). |
@@ -27,7 +29,7 @@
 | [`Registry`](#registry) | 38 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
 | [`Roll`](#roll) | 163 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 206 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.yaml`. The code decides when a rule applies and fills in what it knows; the words are here. |
-| [`Schema`](#schema) | 230 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
+| [`Schema`](#schema) | 249 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
 | [`Types`](#types) | 111 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
 | [`MiniYaml`](#miniyaml) | 580 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
 
@@ -117,6 +119,18 @@ Test: tests/note/things_unit.gd.
 
 Offers `all`, `laid`, `properties`, `fields`, `wrong`, `held`, `made`, `as_made`, `migrated`, `clean`.
 
+## FeedbackFile
+
+[`src/core/feedback_file.gd`](../src/core/feedback_file.gd), 95 lines.
+
+FeedbackFile - the one writer of feedback records: `NNNN.json` (the record, its `query` the words) and its pictures (`NNNN.png`, then `NNNN.2.png`...) in `res://feedback/` in the editor, `user://feedback/` in an exported app (`dir`). The feedback console writes what a person says through it, and an agent's `report` tool what an agent could not do (`AgentTools`); each record written is told on `feed`, so the feedback browser lists it at once.
+
+EVERY TEST IS READ-ONLY: a process that may not write the author's files writes no record unless a test has pointed `root` at a folder of its own.
+
+Test: tests/agent/agent_tools_check.gd (an agent's report), tests/app/feedback_ask_check.gd (the console's).
+
+Offers `feed`, `dir`, `writable`, `write`, `next_index`, `pictures_of`.
+
 ## Files
 
 [`src/core/files.gd`](../src/core/files.gd), 454 lines.
@@ -128,6 +142,18 @@ IT IS THE ONE PLACE A FILE IS TAKEN AWAY too (`remove`, `remove_tree`, `trash`; 
 Test: tests/core/files_check.gd.
 
 Offers `note_folder`, `held`, `settings`, `authors_writable`, `write_text`, `write_private`, `write_json`, `write_bytes`, `write_with`, `save_image`, `save_wav`, `copy`, `save_config`, `put_in_place`, `part_of`, `stream`, `patch`, `remove`, `remove_tree`, `move`, `trash`, `unremovable`, `is_probe_launch`, `size_of`, `entries`, `entries_held`.
+
+## Formula
+
+[`src/core/formula.gd`](../src/core/formula.gd), 307 lines.
+
+Formula - a number an agent writes as arithmetic: anywhere a motion law takes a number (`Motions`), it may take a formula of the act's time instead - `"90 + 30 * sin(tau * t / 1.5)"` - read here.
+
+Nothing an agent writes is run as code: this is a small language of its own, the GDScript twin of hosts/math/figure.py's - numbers, the names it is handed, + - * / % and ^ (or **), parentheses, and calls of the functions in `FUNCS` by name, and nothing else. Godot's own `Expression` is not used: with no object behind it, it still reaches any live object through `instance_from_id(...)` and runs its methods.
+
+Compiled once, run every frame: `compile` turns the text into a list of steps (postfix: a number, a name, an operator, a call), refusing anything it does not know with why; `run` works the list on a stack. A result that is not a finite number (a division by zero, the root of a negative) is 0.
+
+Offers `compile`, `run`, `noise2`, `noise1`.
 
 ## FrontMatter
 
@@ -263,7 +289,7 @@ Offers `say`, `job`, `at`, `load_file`, `clear`, `truthy`, `fill`.
 
 ## Schema
 
-[`src/core/schema.gd`](../src/core/schema.gd), 230 lines.
+[`src/core/schema.gd`](../src/core/schema.gd), 249 lines.
 
 Schema - what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is written) with a `label` and a `blurb`, or one of the shapes made of others:
 
@@ -271,7 +297,7 @@ record   a map of named fields, each a shape (`fields`); a field it does not nam
 
 and among the types, those whose meaning is checked:
 
-ref      one key of the catalog `to` names (handed in `catalogs`: name -> its keys), or "" for none, as a form offers it; a catalog not handed is not checked choice   one of `options` (a list, or a catalog's name) key      one opaque key: a name no reader splits told     words an agent reads
+ref      one key of the catalog `to` names (handed in `catalogs`: name -> its keys), or "" for none, as a form offers it; a catalog not handed is not checked choice   one of `options` (a list, or a catalog's name) key      one opaque key: a name no reader splits told     words an agent reads value    a number, `{"roll": [lo, hi]}` (lo no more than hi) or `{"formula": "..."}` over the names its row lists (`names`), compiled to see it can be (`Formula`): the one way data writes a number drawn or worked out
 
 A value left out or null is unset and fine, unless its row is `required`. A row's `default` is its own, as `Types` says: `filled` lays a record's defaults under what it was given. Bounds (`min`, `max`, `range`) are a form's, not checked here. Pure.
 
