@@ -762,7 +762,7 @@ func _behind_running(nb: Dictionary, running_only := true) -> float:
 		while t <= float(pen._plan[i]["end"]) + 0.5:
 			pg.state.now = t
 			times.append(t)
-			drawn.append(pen._written(i))
+			drawn.append(pen.written(i))
 			t += 0.05
 		var said: Array = []
 		for k: Variant in a["own"]:

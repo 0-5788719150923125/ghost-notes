@@ -50,6 +50,8 @@ var _status_t := 0.0     # throttle for writing render progress (export mode)
 # frame in canvas units unless chosen, 1920 x 1080 at any window.
 var _stage: SubViewport = null
 var _stage_view: TextureRect = null
+## The stage is shown once the show put up on it has been advanced a frame ([method Director.has_advanced]).
+var _stage_due := false
 # What the show is carried on (format.gd). Mounted inside the stage, so the governor stops the format
 # and every panel viewport nested under it together. Persists across a note's takes (rebuilding it per
 # take would discard the page and its render targets); `_clear_stage` removes it with the note.
@@ -725,6 +727,7 @@ func _clear_stage() -> void:
 
 ## Nothing is showing: no picture on the stage until a show attaches ([method _stage_host]).
 func _hide_stage() -> void:
+	_stage_due = false
 	if _stage_view != null and is_instance_valid(_stage_view):
 		_stage_view.visible = false
 
@@ -742,7 +745,7 @@ func _release_exporter() -> void:
 func _stage_host() -> Node:
 	if _stage != null:
 		_sync_format()
-		_stage_view.visible = true
+		_stage_due = not _stage_view.visible
 		return _stage
 	_stage = SubViewport.new()
 	_stage.own_world_3d = true
@@ -764,6 +767,8 @@ func _stage_host() -> Node:
 	#the backdrop must never eat input: a fullscreen Control's default MOUSE_FILTER_STOP swallows clicks
 	#that miss a panel
 	_stage_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage_view.visible = false
+	_stage_due = true
 	add_child(_stage_view)
 	move_child(_stage_view, 0)       # the stage is the backdrop, always
 	#The look (see filters.gd). The stage view is the one place the whole show is a single picture, so a
@@ -914,6 +919,10 @@ func _process(delta: float) -> void:
 	Illustrations.pump()
 	# ...and every other agent's writing and painting (the Table mode's episodes).
 	AgentJobs.pump()
+	# the stage shown once the show put up on it has been advanced a frame: never the parts a format mounts, bare
+	if _stage_due and Director.has_advanced():
+		_stage_due = false
+		_stage_view.visible = true
 	if _clock_watch:
 		_watch_render_clock(delta)
 	if _until > 0.0 and Spectrum.current.time >= _until:

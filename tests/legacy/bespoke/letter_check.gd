@@ -60,7 +60,7 @@ extends SceneTree
 ## - A page turned inside a paragraph after a mark is rested for, at least the turn's own rest; one that breaks a sentence
 ##   is not, and the voice waits at the next sentence with its first word on the page before it is said ([method
 ##   LetterScript._voice_text]; control: the same voice without that rest says it with the pen behind).
-## - A line runs on into the voice's pause after it ([method LetterPace.runs_on_to]): no line leaves the pen standing at
+## - A line runs on into the voice's pause after it ([method PenPart.runs_on_to]): no line leaves the pen standing at
 ##   its end (control: each line ended as the voice ends the word two before its last stands at several).
 ## - The camera catches on a drawing ([method LetterPart._caught]): on a page that opens on one it is close on it
 ##   [constant LetterPart.CATCH_IN] after the turn (control: the page's own arc) held at its middle high on the page
@@ -644,7 +644,7 @@ static func _read_along(m: LetterPart, words: Array) -> Dictionary:
 	for i: int in (m.pg as PagePart).state.actions.size():
 		var a: Dictionary = (m.pg as PagePart).state.actions[i]
 		if String(a["kind"]) != "pad-text" or int(a.get("span", 0)) == 0 \
-			or ((m.pen_part as PenPart).pace() as LetterPace).pictured(a):
+			or (m.pen_part as PenPart).pictured(a):
 			continue
 		for j in int(a["span"]):
 			var lag := _written_at(m, i, j) - float((words[int(a["after"]) + j] as Dictionary)["t0"])
@@ -836,8 +836,8 @@ func _clock() -> void:
 	var two_back := float((words[int(a["after"]) - PenPlan.AHEAD_WORDS] as Dictionary)["t0"])
 	(m.pg as PagePart).state.now = (ls + float((m.pen_part as PenPart)._plan[li]["end"])) * 0.5
 	var pen_free: Variant = float((m.pen_part as PenPart)._plan[li - 1]["end"]) + (m.pen_part as PenPart)._way(li - 1, li)
-	_check(absf(ls - maxf(two_back, pen_free)) < 0.05 and (m.pen_part as PenPart)._written(li) > 0.1
-		and (m.pen_part as PenPart)._written(li) < 0.9
+	_check(absf(ls - maxf(two_back, pen_free)) < 0.05 and (m.pen_part as PenPart).written(li) > 0.1
+		and (m.pen_part as PenPart).written(li) < 0.9
 		and (m.pen_part as PenPart).pen_at().lift <= Pen.LIFT + 0.0001,
 		"a line begins as the voice begins the word %d before its first, or as the pen is free, the pen on the paper"
 			% PenPlan.AHEAD_WORDS)
@@ -845,7 +845,7 @@ func _clock() -> void:
 	for i: int in (m.pg as PagePart).state.actions.size():
 		var pa: Dictionary = (m.pg as PagePart).state.actions[i]
 		if String(pa["kind"]) == "pad-text" and int(pa.get("span", 0)) > 0 \
-			and not ((m.pen_part as PenPart).pace() as LetterPace).pictured(pa):
+			and not (m.pen_part as PenPart).pictured(pa):
 			var took := float((m.pen_part as PenPart)._plan[i]["end"]) - float((m.pen_part as PenPart)._plan[i]["start"])
 			paced = paced and took >= float(pa["write"]) / PenPlan.QUICKEST - 0.01
 	_check(paced, "no line is written quicker than %.1f times its ink's own time" % PenPlan.QUICKEST)
@@ -896,7 +896,7 @@ func _clock() -> void:
 	var writing := false
 	for i: int in (m.pg as PagePart).state.actions.size():
 		if String(((m.pg as PagePart).state.actions[i] as Dictionary)["kind"]) == "pad-text":
-			var w: Variant = (m.pen_part as PenPart)._written(i)
+			var w: Variant = (m.pen_part as PenPart).written(i)
 			writing = writing or (w > 0.0 and w < 1.0)
 	_check(not writing and (m.pen_part as PenPart).pen_at().lift > Pen.LIFT,
 		"through a thought nothing is written and the pen is up")
@@ -1037,7 +1037,7 @@ func _clock() -> void:
 	for i: int in (m2.pg as PagePart).state.actions.size():
 		var tl: Dictionary = (m2.pg as PagePart).state.actions[i]
 		if String(tl["kind"]) == "pad-text" and bool(tl.get("turn", false)) and int(tl.get("span", 0)) > 0 \
-			and not ((m2.pen_part as PenPart).pace() as LetterPace).pictured(tl):
+			and not (m2.pen_part as PenPart).pictured(tl):
 			turned += 1
 			var read := float((words2[int(tl["after"]) - 1] as Dictionary)["t1"])
 			read_first = read_first and float((m2.pen_part as PenPart)._plan[i]["turn_at"]) >= read - 0.05
@@ -2222,7 +2222,7 @@ func _line_breaks() -> void:
 		var start := float((m.pen_part as PenPart)._plan[i]["start"])
 		var idle: Variant = float((m.pen_part as PenPart)._plan[i + 1]["start"]) \
 			- float((m.pen_part as PenPart)._plan[i]["end"]) - (m.pen_part as PenPart)._way(i, i + 1)
-		var own: float = (((m.pen_part as PenPart).pace() as LetterPace).ahead_times(a,
+		var own: float = ((m.pen_part as PenPart).ahead_times(a,
 			start)[1] as PackedFloat32Array)[int(a["span"]) - 1]
 		own = clampf(own, start + float(a["write"]) / PenPlan.QUICKEST, start + float(a["write"]) / PenPlan.MIN_PACE)
 		worst = maxf(worst, idle)
@@ -2370,9 +2370,9 @@ func _struck() -> void:
 	_check(waited >= LetterScript.DECIDE - 0.01 and replaced >= float((m.pen_part as PenPart)._plan[si]["end"]) - 0.01,
 		"the strike begins %.2f s after the struck word is said and written, the words beside it once it is made" % waited)
 	(m.pg as PagePart).state.now = said_after
-	_check((m.pen_part as PenPart)._written(bi) > 0.0 and said_after > float((m.pen_part as PenPart)._plan[si]["end"]),
+	_check((m.pen_part as PenPart).written(bi) > 0.0 and said_after > float((m.pen_part as PenPart)._plan[si]["end"]),
 		"and the voice goes on with them once they are being written (%.0f%% on the page)"
-			% ((m.pen_part as PenPart)._written(bi) * 100.0))
+			% ((m.pen_part as PenPart).written(bi) * 100.0))
 	m.format.free()
 	feed.free()
 
@@ -2505,7 +2505,7 @@ func _frame_cost() -> void:
 	var ask := func(i: int) -> void:
 		for k in 200:
 			(m.pg as PagePart).state.now = s0 + (s1 - s0) * (0.1 + 0.8 * float(k) / 200.0)
-			(m.pen_part as PenPart)._written(i)
+			(m.pen_part as PenPart).written(i)
 	var done_ms := WorkClock.cost_ms(func() -> void: ask.call(old))
 	var writing_ms := WorkClock.cost_ms(func() -> void: ask.call(now))
 	_check(writing_ms > 0.0 and done_ms < writing_ms * 0.25,
@@ -2617,7 +2617,7 @@ func _dense_sketch() -> void:
 	var a_begun := float((ma.pen_part as PenPart)._plan[ai]["start"])
 	var a_done := float((ma.pen_part as PenPart)._plan[ai]["end"])
 	(ma.pg as PagePart).state.now = a_begun + (a_done - a_begun) * 0.25
-	var u_mid: Variant = (ma.pen_part as PenPart)._written(ai)
+	var u_mid: Variant = (ma.pen_part as PenPart).written(ai)
 	ma.format.take_words(heard_alone)
 	var a_again := float((ma.pen_part as PenPart)._plan[ai]["end"])
 	var floor_was: Variant = (ma.pg as PagePart).state.now + (1.0 - u_mid) * ink / PenPlan.MAX_PACE

@@ -21,7 +21,7 @@
 				"air_salt": "desk air", "reads_document": false,
 				"start": [{"kind": "light", "preset": "own"}]}},
 		{"part": "spine", "settings": {"captions": false}},
-		{"part": "pen", "settings": {"desk_seen": 10.0, "drawn_with_words": true, "pace": "episode"}},
+		{"part": "pen", "settings": {"desk_seen": 10.0, "drawn_with_words": true, "pace": "way"}},
 		{"part": "opening", "settings": {"face": "roman", "italic": "book_italic", "fade_up": 1.2}},
 		{"part": "page", "settings": {"role": "legal_pad"}},
 		{"part": "desk", "settings": {"wide": {"dist": 1.1, "pitch": 75.0}, "close": {"dist": 0.66, "pitch": 79.0}}},

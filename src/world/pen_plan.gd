@@ -74,7 +74,7 @@ const SWAP_DOWN := 1.0
 const SWAP_UP := 1.6
 const SWAP := SWAP_DOWN + SWAP_UP
 ## The writer hesitates too: through a hesitation the pen stops after the word before it and takes up again this long
-## (seconds) before the voice goes on ([LetterPace]), and a picture after it comes up as it is taken up.
+## (seconds) before the voice goes on ([method PenPart.resume_floor]), and a picture after it comes up as it is taken up.
 const RESUME_LEAD := 0.9
 
 

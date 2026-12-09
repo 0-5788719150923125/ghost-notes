@@ -312,6 +312,12 @@ func is_attached() -> bool:
 	return _host != null
 
 
+## Whether the session attached has been advanced a frame: what its format builds as it takes its document stands on the stage,
+## never only the bare parts it mounts (main shows the stage from then on).
+func has_advanced() -> bool:
+	return _host != null and _advanced
+
+
 ## The intro / outro holds, in seconds. They take effect on the next session: the lead-in is decided
 ## when playback starts.
 func set_intro_hold(v: float) -> void:
@@ -781,6 +787,7 @@ func pick(at: Vector2) -> Dictionary:
 
 func attach(host: Node, format: Format = null) -> void:
 	_host = host
+	_advanced = false
 	_format = format
 	if format != null:
 		format.feed = self             # what it reads of the show ([ShowFeed]) is handed to it
@@ -1328,6 +1335,7 @@ const MAX_SIM_STEPS := 15
 const STEP_CAP := 0.11
 const DEBT_CAP := 0.4
 var _time_debt := 0.0
+var _advanced := false                 # the session attached has been advanced a frame ([method has_advanced])
 
 
 func _process(delta: float) -> void:
@@ -1367,6 +1375,7 @@ func _process(delta: float) -> void:
 		# the capped animation step: the format's camera is picture, not schedule
 		_format.advance(_song().current, anim, _bookend_fade())
 	_tick_focus()
+	_advanced = true
 
 
 # The schedule, advanced by the real music-clock step: the hold clock, transition progress and alphas,

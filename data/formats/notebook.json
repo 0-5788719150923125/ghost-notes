@@ -13,7 +13,7 @@
 		{"part": "book_page", "settings": {"paper": "white", "ink": "black"}},
 		{"part": "clipped_photos"},
 		{"part": "spine", "settings": {"captions": false}},
-		{"part": "pen", "settings": {"pace": "episode", "travel": "hand"}},
+		{"part": "pen", "settings": {"pace": "way", "travel": "hand"}},
 		{"part": "page", "settings": {"role": "", "surface": "book"}},
 		{"part": "book_framing", "settings": {"local_dist": 2.7}},
 		{"part": "page_camera", "settings": {"camera": "notebook"}}]}

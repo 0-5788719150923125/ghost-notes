@@ -487,7 +487,7 @@ func _audit_run(body: String, words: Array, live: float) -> Array:
 				ts.append(t)
 				times_of[i] = ts
 				var ds: PackedFloat32Array = drawn_of[i]
-				ds.append(pen._written(i))
+				ds.append(pen.written(i))
 				drawn_of[i] = ds
 		t += 0.1
 	var out: Array = []

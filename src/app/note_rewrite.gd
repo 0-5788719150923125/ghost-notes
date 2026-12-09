@@ -147,7 +147,7 @@ static func _facet_block(key: String, block: Dictionary) -> Dictionary:
 	var facet := String(decl.get("facet", ""))
 	var cleaned := Facets.clean({Things.NOTE: {facet: Facets.migrated(facet, block)}})
 	var out: Dictionary = (cleaned.get(Things.NOTE, {}) as Dictionary).get(facet, {})
-	var panel := String(decl.get("panel", ""))
+	var panel := String(Facets.PANELS.get(String(decl.get("panel", "")), ""))
 	if not panel.is_empty():
 		var pk := String((load(panel) as Script).get_script_constant_map().get("KEY", ""))
 		if block.has(pk):

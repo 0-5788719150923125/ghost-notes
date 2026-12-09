@@ -3,7 +3,7 @@ class_name LetterPart
 
 ## LetterPart - somebody writing a letter at a desk, reading it aloud as the pen puts it down: the letter's own
 ## hand and moments ([LetterScript]) laid out on the desk's page, and the camera's arc over it. The rest is the definition's
-## generic parts: the desk ([DeskPart]) and its page ([PagePart]), the pen's plan ([PenPart], its pace `letter`: [LetterPace]),
+## generic parts: the desk ([DeskPart]) and its page ([PagePart]), the pen's plan ([PenPart], its pace `ahead`),
 ## the pen's gestures ([PenGesturesPart]), the pictures over the frame ([PicturesPart]) and the page camera ([PageCameraPart],
 ## moving by the letter's row of [Cameras]).
 ##
@@ -11,11 +11,11 @@ class_name LetterPart
 ## hand the reading ([method LetterRows.document]): the hand's `seed`, each sketch's SVG (`svgs`), the ink step's layout
 ## (`ink`) and each picture's file (`pictures`). A letter whose sketches and pictures are not made yet plays all the same.
 ##
-## The pen writes two words ahead ([LetterPace]), and the voice waits where it cannot be (the rests the script wrote). The pen
-## lies beside the pad's right edge through the intro, is picked up over the blank page and set down a beat after its last
-## action (the page's); `<!-- tap -->`, `<!-- point: camera -->` and a change of ink are its gestures, handed the points at the
-## lens and the inks ([method PenGesturesPart.take]). A picture (`<!-- image (full): -->` ... `<!-- /image -->`) is the pictures
-## part's, handed the passages: one a hesitation stands before comes up as the pen is taken up again, [constant
+## The pen writes two words ahead ([method PenPart.ahead_times]), and the voice waits where it cannot be (the rests the script
+## wrote). The pen lies beside the pad's right edge through the intro, is picked up over the blank page and set down a beat after
+## its last action (the page's); `<!-- tap -->`, `<!-- point: camera -->` and a change of ink are its gestures, handed the points
+## at the lens and the inks ([method PenGesturesPart.take]). A picture (`<!-- image (full): -->` ... `<!-- /image -->`) is the
+## pictures part's, handed the passages: one a hesitation stands before comes up as the pen is taken up again, [constant
 ## PenPlan.RESUME_LEAD] before the voice goes on.
 ##
 ## The camera's arc over a page is the book's and the tablet's ([method _arc]), the letter's answer to how the desk frames its
@@ -266,6 +266,24 @@ static func _picture_files(images: Array, paths: Dictionary) -> Dictionary:
 		if not path.is_empty() and FileAccess.file_exists(path):
 			out[key] = ProjectSettings.globalize_path(path)
 	return out
+
+
+## What the pen asks of the letter ([PenPart]): whether a still begins between spoken words [param from] and [param to] (the
+## pen out of the way for it), whether word [param k] is read under a picture (nobody reads along), and whether a hesitation
+## follows it (the writer stops there too).
+func still_between(from: int, to: int) -> bool:
+	for sp: Dictionary in _spans:
+		if String(sp["kind"]) == "still" and int(sp["from"]) >= from and int(sp["from"]) <= to:
+			return true
+	return false
+
+
+func pictured_at(k: int) -> bool:
+	return FramePictures.over(k, _spans)
+
+
+func hesitates_after(k: int) -> bool:
+	return _pauses.has(k)
 
 
 # --- the clock ----------------------------------------------------------------------------------

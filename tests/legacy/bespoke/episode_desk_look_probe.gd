@@ -293,7 +293,7 @@ static func _kept(desk: EpisodeDeskPart, words: Array, i: int) -> Dictionary:
 	while t <= float((desk.pen_part as PenPart)._plan[i]["end"]) + 0.5:
 		(desk.pg as PagePart).state.now = t
 		times.append(t)
-		drawn.append((desk.pen_part as PenPart)._written(i))
+		drawn.append((desk.pen_part as PenPart).written(i))
 		t += 0.05
 	(desk.pg as PagePart).state.now = keep
 	return PenPace.audit(a["map"], said, times, drawn, (desk.pen_part as PenPart)._length(i)) if times.size() > 1 else {}
@@ -408,7 +408,7 @@ func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> A
 				ts.append(t)
 				times_of[i] = ts
 				var ds: PackedFloat32Array = drawn_of[i]
-				ds.append((m.pen_part as PenPart)._written(i))
+				ds.append((m.pen_part as PenPart).written(i))
 				drawn_of[i] = ds
 		t += 0.1
 	var out: Array = []

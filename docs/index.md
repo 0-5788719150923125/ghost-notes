@@ -768,7 +768,6 @@ Particular things and shows written as code, collected to be made from data on t
 - [`desk_look.gd`](../src/legacy/bespoke/desk_look.gd) **DeskLook** - what an episode's desk is made of and how it is lit, drawn from its seed (`DeskPart`)
 - [`desk_look_part.gd`](../src/legacy/bespoke/desk_look_part.gd) **DeskLookPart** - what a note says of the desk it is shown at (a letter's, an episode's, a pop-up book's), its rows on the Format card (`PartRows`)
 - [`desk_make.gd`](../src/legacy/bespoke/desk_make.gd) **DeskMake** - the desk itself as a prop
-- [`desk_pace.gd`](../src/legacy/bespoke/desk_pace.gd) **DeskPace** - how a pen keeps time with the voice
 - [`desk_part.gd`](../src/legacy/bespoke/desk_part.gd) **DeskPart** - a desk under a lamp, its page on it (`PagePart`, the format's `page`), and the camera on the line the pen writes while the voice reads aloud what it writes
 - [`desk_props.gd`](../src/legacy/bespoke/desk_props.gd) **DeskProps** - a desk on the Props card (`PropsCard`)
 - [`desk_rows.gd`](../src/legacy/bespoke/desk_rows.gd) **DeskRows** - what is on a desk and which desk it is, as a letter's, an episode's and a pop-up book's cards and the Props card (`DeskProps`) ask it
@@ -791,7 +790,6 @@ Particular things and shows written as code, collected to be made from data on t
 - [`episode_desk_part.gd`](../src/legacy/bespoke/episode_desk_part.gd) **EpisodeDeskPart** - a table show's episode at the desk
 - [`episode_desk_rows.gd`](../src/legacy/bespoke/episode_desk_rows.gd) **EpisodeDeskRows** - the Desk's own rows on the Format card
 - [`episode_environment.gd`](../src/legacy/bespoke/episode_environment.gd) **EpisodeEnvironment** - a table show's environment on the Environment card (`EnvironmentCard`)
-- [`episode_pace.gd`](../src/legacy/bespoke/episode_pace.gd) **EpisodePace** - an episode's pen at the desk (`DeskPace`), and a book's pen as it is read
 - [`episode_pacing.gd`](../src/legacy/bespoke/episode_pacing.gd) **EpisodePacing** - the Episode card's Pacing rows
 - [`episode_part.gd`](../src/legacy/bespoke/episode_part.gd) **EpisodePart** - what a table show's episode brings to the format it is shown in, beside the note's
 - [`episode_props.gd`](../src/legacy/bespoke/episode_props.gd) **EpisodeProps** - a table show's props on the Props card (`PropsCard`)
@@ -812,7 +810,6 @@ Particular things and shows written as code, collected to be made from data on t
 - [`head_design.gd`](../src/legacy/bespoke/head_design.gd) **HeadDesign** - a show's head phrases designed by an agent
 - [`held_piece.gd`](../src/legacy/bespoke/held_piece.gd) **HeldPiece** - the layer of a thing a hand brings out from beside the chair to show and work (`HandsPart`'s kind `held`
 - [`legal_pad.gd`](../src/legacy/bespoke/legal_pad.gd) **LegalPad** - the surface a pen writes on (`PagePart`) over a pad's pages
-- [`letter_pace.gd`](../src/legacy/bespoke/letter_pace.gd) **LetterPace** - a letter's pen (`DeskPace`)
 - [`letter_part.gd`](../src/legacy/bespoke/letter_part.gd) **LetterPart** - somebody writing a letter at a desk, reading it aloud as the pen puts it down
 - [`letter_rows.gd`](../src/legacy/bespoke/letter_rows.gd) **LetterRows** - the Letter's own rows on the Format card
 - [`letter_script.gd`](../src/legacy/bespoke/letter_script.gd) **LetterScript** - a letter as the voice reads it and the desk writes it

@@ -159,7 +159,7 @@ func pages(plan: PenState) -> Vector2i:
 
 
 ## When [param plan]'s pen is picked up: `(from, to)`, seconds - [constant PICK_UP] long, over as the nib sets off to its first
-## stroke ([method PenWay.reach]). A first action not placed yet is when its pace guesses ([method DeskPace.first_guess]); INF
+## stroke ([method PenWay.reach]). A first action not placed yet is when its pen guesses ([method PenPart.first_guess]); INF
 ## while neither is known, and for a page whose pen does nothing: it lies where it is.
 func pick_up(plan: PenState) -> Vector2:
 	var i := plan.first
@@ -167,7 +167,7 @@ func pick_up(plan: PenState) -> Vector2:
 		return Vector2(INF, INF)
 	var at := plan.start[i]
 	if at == INF:
-		at = plan.pace.first_guess()
+		at = plan.pen.first_guess()
 		if at == INF:
 			return Vector2(INF, INF)
 	var to := at - plan.way.reach(-1, i)
@@ -521,9 +521,8 @@ func sketches_of(c: int, plan: PenState) -> Array:
 ## in turn.
 func written_of(c: int, plan: PenState) -> float:
 	var items := _ink_items.get(c, PackedInt32Array()) as PackedInt32Array
-	var pace := plan.pace
 	for k in items.size():
-		var u := pace.written(items[k])
+		var u := plan.pen.written(items[k])
 		if u < 1.0:
 			return float(k) + InkPicture.LAST * maxf(u, 0.0)
 	return float(items.size())
@@ -653,4 +652,4 @@ func _let_go_ink() -> void:
 func _sketch_of(i: int, plan: PenState) -> Dictionary:
 	var a: Dictionary = actions[i]
 	return {"sketch": String(a["sketch"]), "rect": a["rect"], "nib": pen_during(a, i, plan.start[i], plan).p,
-		"done": plan.pace.written(i) >= 1.0, "rows": int(a.get("rows", 1))}
+		"done": plan.pen.written(i) >= 1.0, "rows": int(a.get("rows", 1))}

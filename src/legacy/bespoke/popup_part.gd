@@ -244,6 +244,7 @@ func mount(st: SubViewport) -> void:
 		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("through", THROUGH)
 	_shader = Shader.new()
 	_shader.code = PIECE_SHADER
+	var warm := _panel_mesh(PackedFloat32Array([0.0, 0.5, 1.0]))
 	for i in POOL:
 		var m := MeshInstance3D.new()
 		var mat := ShaderMaterial.new()
@@ -252,7 +253,9 @@ func mount(st: SubViewport) -> void:
 		mat.set_shader_parameter("through", THROUGH)
 		m.material_override = mat
 		m.custom_aabb = AABB(Vector3(-1.6, -0.5, -1.3), Vector3(3.2, 2.2, 2.6))
-		m.visible = false
+		# drawn once, unseen, as the show is put up (the next placing hides it), so the pipelines a piece is drawn with are made
+		# before the first scene stands, never as the cover opens
+		m.mesh = warm
 		# (given a new shape as each spread stands: it casts its own shadow, never a twin cut once from a shape it no longer has)
 		m.set_meta("shadow_own", true)
 		book.node.add_child(m)
@@ -275,13 +278,8 @@ func book_build_world() -> void:
 static func _blank_card() -> Texture2D:
 	var img := Image.create(240, 300, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0.95, 0.93, 0.88))
-	var edge := Color(0.55, 0.5, 0.45)
-	for x in 240:
-		for y: Variant in [0, 1, 298, 299]:
-			img.set_pixel(x, y, edge)
-	for y in 300:
-		for x: Variant in [0, 1, 238, 239]:
-			img.set_pixel(x, y, edge)
+	for edge: Rect2i in [Rect2i(0, 0, 240, 2), Rect2i(0, 298, 240, 2), Rect2i(0, 0, 2, 300), Rect2i(238, 0, 2, 300)]:
+		img.fill_rect(edge, Color(0.55, 0.5, 0.45))
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
 

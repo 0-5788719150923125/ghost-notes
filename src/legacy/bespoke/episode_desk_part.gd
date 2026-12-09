@@ -24,7 +24,7 @@ class_name EpisodeDeskPart
 ## desk is dressed again and nothing written changes ([method DeskPart.set_look]). Its camera is the old desk's, a little closer
 ## (the desk's `wide` and `close` in its definition): on the line being written, the whole pad as a page turns. The desk is seen
 ## whole after the title has gone before the pen is picked up, and a drawing is done with its words (its pen part's settings,
-## [PenPart]). How each write's pen keeps with its words is its pace's ([EpisodePace]).
+## [PenPart]). How each write's pen keeps with its words is its way's ([method PenPart.write_way]).
 
 ## The desk it is a part beside ([DeskPart], found by its question, never its class): its document, its camera and its light. This
 ## episode's desk as its definition makes it, for a test or a tool that drives one by hand ([param desk]: a desk of its own in

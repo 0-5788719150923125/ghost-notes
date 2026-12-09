@@ -16,7 +16,7 @@
 				"air_salt": "desk air", "reads_document": false,
 				"start": [{"kind": "light", "preset": "own"}]}},
 		{"part": "spine"},
-		{"part": "pen", "settings": {"pace": "letter", "travel": "hand"}},
+		{"part": "pen", "settings": {"pace": "ahead", "travel": "hand"}},
 		{"part": "opening", "settings": {"face": "roman", "italic": "book_italic", "fade_up": 1.2}},
 		{"part": "page", "settings": {"role": "legal_pad"}},
 		{"part": "pen_gestures"},

@@ -6,7 +6,7 @@ only the tools to make them, driven by data. Every script that writes a particul
 generic engine and deleted. docs.py holds the folder to shrinking (`LEGACY_MOST`, its scripts and its lines: past either
 fails, under it asks for the number lowered; docs/structure.md reports the lines in `legacy/bespoke/`, `world/` and `data/`).
 Made from data so far: the lamp, the switch and the grid (`StatesPart`, Dispatch's rows); the desk's table (the
-`episode_desk` part's `table`); the pen's travel (a `travel` setting, not a pace); the pop-up book's rests (its part's
+`episode_desk` part's `table`); the pen's travel (a `travel` setting, not a pace); the pen's paces (one pen part, its `pace` `way` or `ahead`); the pop-up book's rests (its part's
 `voiced`, read through `FormatWalk`); one camera arc (`PageShot.arc`); one sentence end (`Manuscript.SENTENCE_END`); the
 desk's catalog of things (`data/sets/desk.json`); the game's poses, effects, angles and shots
 (`data/figures/sticker_book.json`).
@@ -29,7 +29,7 @@ moving what it hardcodes into rows of the engines it uses.
 | **Sets** - where things stand | `SetPart`, `Layout` and its recipes in `data/layouts/` | the desk's, Dispatch's and the table's generators (catalogs, palettes and light recipes in code), the card spreads, a game's seats, the fixed table |
 | **States** - a value switched by acts over show time | `StatesPart` | the lamp, the switch, the grid (done); the radar's gain |
 | **Acts** - things moved over show time | `Work`, its laws and members (`WorkLaws`, `Motions`, `ActTrack`) | card poses, the deck's shuffles, the dice's playback, the hands' carries, taps and holds, pen gestures, the phones' and tablet's carries |
-| **Writing** - marks made on a sheet in time with the voice | the pen's engine (`PenWay`, `PenPlan`, `PenPace`), `WorkWriting`, `SheetWriting` | the pen part and its four paces, the desk's and the letter's grammars, the episode at the desk |
+| **Writing** - marks made on a sheet in time with the voice | the pen's engine (`PenWay`, `PenPlan`, `PenPace`), `WorkWriting`, `SheetWriting` | the pen part and its two paces, the desk's and the letter's grammars, the episode at the desk |
 | **Screens** - a picture drawn on a thing's face by a program | `Glass`, `ScreensPart`, `ScreenBrowsing` | the terminal, radar, receiver scope and waterfall, clock, phone screens, printer paper, the tablet's browser |
 | **The eye** - where the camera looks | `AttentionPart`, `HeadPart`, `TripodPart`, `PageShot`, `CameraFollow` | the page camera, the book's framing (the browsing and letter arcs are one, `PageShot.arc`) |
 | **The spine** - the words heard and the rests the voice takes | `SpinePart`, `SpineState`, `ScriptWalk`, `ScriptGrammar` (a part's marks may be its settings', `marks_named`) | the voice's rests for the pen (written three times), every device's mark handler |
@@ -62,18 +62,16 @@ read, nothing looked up by name in a frame.
 
 In order: small generic wins first, each one deleting legacy code, then the families by size.
 
-1. **The pen's paces as one pace**: its numbers rows of the pen part (`ahead`, `blank`, `gate`...), `DeskPace`, `EpisodePace`
-   and `LetterPace` gone.
-2. **The voice's rests** for the pen as one rule of the spine. The desk's and the book's hand's `voiced` each owe a rest per
+1. **The voice's rests** for the pen as one rule of the spine. The desk's and the book's hand's `voiced` each owe a rest per
    page turn and hand their writes to `PenPace.rests`, but model the nib's travel differently (the book's hand times each way
    between writes, the desk does not) and read the voice at different speeds (`VOICE_WORD` 0.38 and 0.32): one rule means
    choosing one model, judged by their tests' timings.
-3. **Sheets**: one bending sheet for the pad, the leaf and the photo.
-4. **Screens**: a screen program from data (text grid, scope, flaps), the devices' pictures made by it. Every screen's
+2. **Sheets**: one bending sheet for the pad, the leaf and the photo.
+3. **Screens**: a screen program from data (text grid, scope, flaps), the devices' pictures made by it. Every screen's
    canvas is already one (`Glass.canvas`); what each draws on it is still its own.
-5. **The pipeline**: the producer generic. The tool sets' tables stay code (schemas and methods; their words are in
+4. **The pipeline**: the producer generic. The tool sets' tables stay code (schemas and methods; their words are in
    `rules/`).
-6. **Sets**: the desk's, Dispatch's and the table's generators as layout recipes and catalogs in `data/sets/`. The deck's
+5. **Sets**: the desk's, Dispatch's and the table's generators as layout recipes and catalogs in `data/sets/`. The deck's
    catalogs (`TableLook`: frames, rulings, windows, corners, ornaments, pages, reversals, texts) are mostly words an agent
    reads: `data/sets/` or `rules/table/` is still to be decided.
-7. **Acts**: the cards, deck, dice and hands as `Work` laws.
+6. **Acts**: the cards, deck, dice and hands as `Work` laws.

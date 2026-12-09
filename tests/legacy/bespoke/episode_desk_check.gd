@@ -17,7 +17,7 @@ extends SceneTree
 ##   on its ink while it is written; the point at the line its act names; the strike after the line it strikes. The pen lies at
 ##   its place beside the pad until it is picked up, and the pick-up is over before its first stroke begins. Control: as that
 ##   stroke begins, the pen is in hand, off its place.
-## - The pen keeps with the voice ([method EpisodePace.way], [PenPace]): a write may be begun as early as [constant
+## - The pen keeps with the voice ([method PenPart.write_way], [PenPace]): a write may be begun as early as [constant
 ##   PenPace.AHEAD_MOST] words before its word, and as its words are said its pen is never behind one, never more than that
 ##   ahead and never past its quickest ([method PenPace.audit]). Control: a pen drawn evenly over its words, not matched to
 ##   them, falls behind.
@@ -35,7 +35,7 @@ extends SceneTree
 ##   stopped (control: before a page turns it leaves the pad), the nib low and its drift nearly gone, readjusting its hold now and
 ##   then and still between ([method Pen.readjust]; control: a held pen's sway never stops), lifted again before it sets off
 ##   (control: a short wait is waited out held up).
-## - Live, nothing runs on words not said yet ([method EpisodePace.way]: a word not heard has no time): handed a sentence
+## - Live, nothing runs on words not said yet ([method PenPart.write_way]: a word not heard has no time): handed a sentence
 ##   at a time, through a pause before the next arrives the pen is no further on than with every word's time known (control: a
 ##   desk guessing unheard words a steady [constant PenPlan.EST_WORD] apart from the last heard runs on).
 ## - THE PEN IS NEVER BEHIND THE VOICE: a drawing's labels are matched to the words naming them ([method PenPace.align]); one
@@ -481,7 +481,7 @@ func _audit_of(m: EpisodeDeskPart, i: int, words: Array, map := PackedVector2Arr
 	while t < float((m.pen_part as PenPart)._plan[i]["end"]) + 1.0:
 		(m.pg as PagePart).state.now = t
 		times.append(t)
-		drawn.append((m.pen_part as PenPart)._written(i))
+		drawn.append((m.pen_part as PenPart).written(i))
 		t += 0.05
 	(m.pg as PagePart).state.now = was
 	return PenPace.audit(map if not map.is_empty() else a["map"], said, times, drawn, (m.pen_part as PenPart)._length(i))
@@ -676,7 +676,7 @@ func _live() -> void:
 			m.format.take_words(handed)
 			(m.pg as PagePart).state.now = minf((m.pg as PagePart).state.now + 0.5, pause)
 		m.format.take_words(handed)
-		shares.append((m.pen_part as PenPart)._written(0))
+		shares.append((m.pen_part as PenPart).written(0))
 		(m.pg as PagePart).state.pad.free()
 		m.format.free()
 	_ok(float(shares[1]) <= float(shares[0]) + 0.05,
