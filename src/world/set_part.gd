@@ -18,7 +18,7 @@ class_name SetPart
 ##           and each set down on what is under where it stands unless its place hangs it ([constant SetPlaces.FACET] `hung`).
 ##   floor   how high the floor is (m): the ground of a set written by hand ([Resting]), what nothing stands below.
 ##   lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation,
-##           shadow_blur, rotation}`, a color `[r, g, b]` or HTML.
+##           shadow_blur, rotation}` ([constant LIGHT]).
 ##   generator  where the things are drawn and placed rather than written: a row of [constant GENERATORS] by its key, told its
 ##           `generated` settings and what the format hands it ([method generate]: a writing desk's look and number). Its script's
 ##           static `generate(inputs, told) -> {root, things: [{key, role, made | rig}], ...}` stands them off the tree,
@@ -634,13 +634,13 @@ static func _light(root: Node3D, l: Dictionary) -> void:
 		var d := DirectionalLight3D.new()
 		d.name = String(l.get("name", "Light"))
 		d.light_energy = float(l.get("energy", 1.0))
-		d.light_color = _color(l.get("color", [1.0, 1.0, 1.0]))
+		d.light_color = FormatPart.as_color(l.get("color", "#ffffff"))
 		root.add_child(d)
 		d.rotation_degrees = _vec3(l.get("rotation", [0.0, 0.0, 0.0]))
 		return
 	var s := SpotLight3D.new()
 	s.name = String(l.get("name", "Light"))
-	s.light_color = _color(l.get("color", [1.0, 1.0, 1.0]))
+	s.light_color = FormatPart.as_color(l.get("color", "#ffffff"))
 	s.light_energy = float(l.get("energy", 1.0))
 	s.spot_range = float(l.get("range", 4.0))
 	s.spot_angle = float(l.get("angle", 38.0))
@@ -651,13 +651,6 @@ static func _light(root: Node3D, l: Dictionary) -> void:
 	root.add_child(s)
 	var at := _vec3(l.get("at", [0.0, 0.0, 0.0]))
 	s.transform = Transform3D(Basis.looking_at(_vec3(l.get("aim", [0.0, 0.0, -1.0])) - at, Vector3.UP), at)
-
-
-## A color written `[r, g, b]` (0-1) or as HTML.
-static func _color(v: Variant) -> Color:
-	if v is Array and (v as Array).size() >= 3:
-		return Color(float(v[0]), float(v[1]), float(v[2]))
-	return Color.html(String(v)) if v is String else Color.WHITE
 
 
 static func _vec3(v: Variant) -> Vector3:

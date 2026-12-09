@@ -4,9 +4,8 @@
 	"follow": {"settle": 1.3},
 	"parts": [
 		{"part": "world",
-			"settings": {"background": [0.02, 0.018, 0.016], "ambient": [0.55, 0.5, 0.45], "ambient_energy": 0.32,
-				"exposure": 1.0, "eye": [0.0, 2.4, 1.1], "look": [0.0, 0.0, 0.0], "fov": 34.0, "near": 0.02, "far": 80.0,
-				"stands_in": false}},
+			"settings": {"background": "#050504", "ambient": "#8c8073", "ambient_energy": 0.32, "exposure": 1.0,
+				"eye": [0.0, 2.4, 1.1], "look": [0.0, 0.0, 0.0], "fov": 34.0, "near": 0.02, "far": 80.0, "stands_in": false}},
 		{"part": "book_pages"},
 		{"part": "bound_book", "settings": {"opens": false}},
 		{"part": "book_page", "settings": {"scale": 2.0}},

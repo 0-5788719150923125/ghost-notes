@@ -351,7 +351,7 @@ func take_over(_outgoing: GhostScene) -> GhostScene:
 	return null
 
 
-## Setting [param name] as a color (`[r, g, b]` or `[r, g, b, a]`), white where it is none.
+## Setting [param name] as a color (written `#rrggbb`), white where it is none.
 func color(name: String) -> Color:
 	return as_color(setting(name))
 
@@ -361,8 +361,6 @@ static func as_vec3(v: Variant) -> Vector3:
 	return Vector3(float(v[0]), float(v[1]), float(v[2])) if v is Array and (v as Array).size() >= 3 else Vector3.ZERO
 
 
-## [param v] (`[r, g, b]` or `[r, g, b, a]`) as a color, white where it is not one.
+## [param v] (a color written `#rrggbb`, or `#rrggbbaa`) as a color, white where it is not one.
 static func as_color(v: Variant) -> Color:
-	if not (v is Array) or (v as Array).size() < 3:
-		return Color.WHITE
-	return Color(float(v[0]), float(v[1]), float(v[2]), float(v[3]) if (v as Array).size() > 3 else 1.0)
+	return Color.html(v) if v is String and Color.html_is_valid(v) else Color.WHITE

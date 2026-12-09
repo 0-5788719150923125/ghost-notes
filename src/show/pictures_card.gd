@@ -51,9 +51,7 @@ func _init() -> void:
 	add_child(_list)
 	_made = MadePictures.new()
 	# (...the episode as the panel hands it to the card's Pipeline section; the cards meet through the feed, never by name)
-	_made.follow(func() -> Variant:
-		var cb: Callable = _list.pipeline().episode
-		return cb.call() if cb.is_valid() else null)
+	_made.follow(_episode)
 	add_child(_made)
 	Director.resolved_format_changed.connect(_follow)
 	Illustrations.follow(_stand)
@@ -61,6 +59,12 @@ func _init() -> void:
 
 func _ready() -> void:
 	_follow(true)
+
+
+## The episode as the panel hands it to the card's Pipeline section: a method, so a read past the card's end finds it invalid.
+func _episode() -> Variant:
+	var cb: Callable = _list.pipeline().episode
+	return cb.call() if cb.is_valid() else null
 
 
 # --- the block ---------------------------------------------------------------------------------------------------------

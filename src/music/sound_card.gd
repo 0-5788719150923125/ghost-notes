@@ -931,11 +931,16 @@ func _build() -> void:
 	_effects.noted.connect(_say)
 	add_child(_effects)
 	_show_made = MadeSounds.new()
-	_show_made.follow(func() -> Array: return _show_sounds.call() if _show_sounds.is_valid() else [])
+	_show_made.follow(_made_sources)
 	add_child(_show_made)
 	_status_label = _small("")
 	_status_label.add_theme_color_override("font_color", Color(0.55, 0.95, 0.75, 0.85))
 	add_child(_status_label)
+
+
+## The shows whose sounds the card lists ([MadeSounds]): a method, so a refresh owed past the card's end finds it invalid.
+func _made_sources() -> Array:
+	return _show_sounds.call() if _show_sounds.is_valid() else []
 
 
 func _refresh() -> void:

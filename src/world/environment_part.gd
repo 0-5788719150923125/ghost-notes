@@ -60,7 +60,7 @@ const FIELDS := {
 	"fog_density": {"label": "Haze", "type": "number", "default": 0.0,
 		"blurb": "Its own volumetric haze where no fog is chosen (0: none)."},
 	"fog_albedo": {"label": "Haze color", "type": "color", "default": null,
-		"blurb": "Its haze's color, `[r, g, b]` (none: as the fog has it)."},
+		"blurb": "Its haze's color (none: as the fog has it)."},
 	"reads_document": {"label": "Reads the document", "type": "toggle", "default": true,
 		"blurb": "Whether it reads the note's environment off the document itself; a format that hands it in says [method dress]."},
 	"start": {"label": "Starting entries", "type": "list",
@@ -193,7 +193,7 @@ func _ensure_rig() -> bool:
 		_rig.exposure = float(setting("exposure"))
 		_rig.fog_density = float(setting("fog_density"))
 		var albedo: Variant = setting("fog_albedo")
-		_rig.fog_albedo = Color(float(albedo[0]), float(albedo[1]), float(albedo[2])) if albedo is Array else null
+		_rig.fog_albedo = FormatPart.as_color(albedo) if albedo is String and not (albedo as String).is_empty() else null
 		if format.answerer("environment_tune") != null:
 			_rig.tune_own = Callable(format.answerer("environment_tune"), "environment_tune")
 	return true

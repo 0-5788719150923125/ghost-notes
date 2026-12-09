@@ -14,10 +14,10 @@ class_name WorldPart
 ## Test: tests/format/format_parts_check.gd (a format made of parts alone stands a world and sees it).
 
 const FIELDS := {
-	"background": {"label": "Background", "type": "color", "default": [0.0, 0.0, 0.0],
-		"blurb": "What is seen where nothing stands, `[r, g, b]`."},
-	"ambient": {"label": "Ambient", "type": "color", "default": [0.05, 0.05, 0.06],
-		"blurb": "How little the room gives back where no light falls, `[r, g, b]` (its lights are its set's and the Environment's)."},
+	"background": {"label": "Background", "type": "color", "default": "#000000",
+		"blurb": "What is seen where nothing stands."},
+	"ambient": {"label": "Ambient", "type": "color", "default": "#0d0d0f",
+		"blurb": "How little the room gives back where no light falls (its lights are its set's and the Environment's)."},
 	"ambient_energy": {"label": "Ambient strength", "type": "number", "default": 1.0,
 		"blurb": "How strongly that ambient light shines."},
 	"exposure": {"label": "Exposure", "type": "number", "default": 1.0,
@@ -29,7 +29,7 @@ const FIELDS := {
 		"levels": {"type": "list", "of": {"type": "fraction"}}}, "default": {},
 		"blurb": "A glow round what is brightest, `{intensity, bloom, threshold, strength, hdr_scale, blend, levels}` - `blend` \"additive\", \"screen\", \"softlight\", \"replace\" or \"mix\", `levels` each level's share from the finest (none: no glow)."},
 	"fog": {"label": "Fog", "type": "map", "fields": {"color": {"type": "color"}, "density": {"type": "number"}}, "default": {},
-		"blurb": "A fog through the world, `{color: [r, g, b], density}` (none: no fog; the environment part's own fog is its)."},
+		"blurb": "A fog through the world, `{color, density}` (none: no fog; the environment part's own fog is its)."},
 	"eye": {"label": "Eye", "type": "vec3", "default": [0.0, 1.3, 0.0], "blurb": "Where the eye stands (meters, the world's)."},
 	"look": {"label": "Looks at", "type": "vec3", "default": [0.0, 1.27, -0.95], "blurb": "What the eye looks at."},
 	"fov": {"label": "Lens", "type": "number", "default": 28.0, "blurb": "The eye's lens: degrees, the frame's short side."},
@@ -87,7 +87,7 @@ func mount(st: SubViewport) -> void:
 	var fog: Dictionary = setting("fog") if setting("fog") is Dictionary else {}
 	if not fog.is_empty():
 		env.fog_enabled = true
-		env.fog_light_color = FormatPart.as_color(fog.get("color", [0.1, 0.1, 0.1]))
+		env.fog_light_color = FormatPart.as_color(fog.get("color", "#1a1a1a"))
 		env.fog_density = float(fog.get("density", 0.01))
 		env.fog_aerial_perspective = 0.0
 		env.fog_sky_affect = 0.0
