@@ -50,21 +50,41 @@ class_name SetPart
 ## chooses another make).
 
 const FIELDS := {
-	"things": {"label": "Things", "type": "list", "default": [], "blurb": "Its things, in the order they stand (above)."},
-	"lights": {"label": "Lights", "type": "list", "default": [], "blurb": "Its own lights (above)."},
+	"things": {"label": "Things", "type": "list", "default": [], "of": THING,
+		"blurb": "Its things, in the order they stand ([constant THING])."},
+	"lights": {"label": "Lights", "type": "list", "default": [], "of": LIGHT, "blurb": "Its own lights ([constant LIGHT])."},
 	"seed": {"label": "Seed", "type": "number", "default": 1,
 		"blurb": "The number every make of the set is drawn with, wherever it is stood."},
 	"floor": {"label": "Floor", "type": "number", "default": 0.0,
 		"blurb": "How high the floor is (m): what a set written by hand stands its things on, nothing below it."},
 	"generator": {"label": "Generator", "type": "ref", "to": "generators", "default": "",
 		"blurb": "What draws and places its things, by its key ([constant SetPart.GENERATORS]); none: its things stand where they are written."},
-	"generated": {"label": "Told its generator", "type": "map", "default": {},
+	"generated": {"label": "Told its generator", "type": "map", "default": {}, "of": {"type": "data"},
 		"blurb": "The generator's own settings (each generator's rows say)."},
-	"makes": {"was": "makes", "label": "Played by", "type": "map", "default": {}, "note": true,
+	"makes": {"was": "makes", "label": "Played by", "type": "map", "default": {}, "note": true, "of": {"type": "map"},
 		"blurb": "The props that play the set's things, `{role: its make}` - designed and chosen on the Props card; a role left out stands nothing of its own."},
-	"places": {"was": "places", "label": "Moved", "type": "map", "default": {}, "note": true,
+	"places": {"was": "places", "label": "Moved", "type": "map", "default": {}, "note": true, "of": {"type": "map"},
 		"blurb": "Where each thing is moved from where the set stands it, `{name: its place}` - placed by hand on the Props card, each thing's own (its `moved`, laid here by name), resting on what is under it there."},
 }
+
+## A thing of the set, as the header says: where `at` is a point or another thing's anchor and a copy a row or a name alone,
+## the value is either.
+const THING := {"type": "record", "fields": {
+	"key": {"type": "key"}, "role": {"type": "ref", "to": "roles"}, "salt": {"type": "text"},
+	"copies": {"type": "list", "of": {"type": "data"}, "blurb": "Each `{key, lies}` over the thing's own, or a key alone."},
+	"at": {"type": "data", "blurb": "A point `[x, y, z]` (meters) or another thing's anchor (`camera.foot`)."},
+	"by": {"type": "key"}, "by_else": {"type": "vec3"}, "turn": {"type": "degrees"},
+	"lies": {"type": "list", "of": {"type": "vec3"},
+		"blurb": "Where it rests and how it is turned: `[[x, y, z], [deg x, y, z]]`."},
+	"layer": {"type": "whole"}, "light_round": {"type": "toggle"}, "placed_as": {"type": "key"}, "ground": {"type": "toggle"},
+	"asked": {"type": "toggle"}, "many": {"type": "toggle"}}}
+
+## A light of the set's own, as the header says (a directional light reads only its name, energy, color and rotation).
+const LIGHT := {"type": "record", "fields": {
+	"kind": {"type": "choice", "options": ["spot", "directional"], "default": "spot"}, "name": {"type": "text"},
+	"color": {"type": "color"}, "energy": {"type": "number"}, "at": {"type": "vec3"}, "aim": {"type": "vec3"},
+	"range": {"type": "meters"}, "angle": {"type": "degrees"}, "attenuation": {"type": "number"},
+	"shadow_blur": {"type": "number"}, "rotation": {"type": "vec3"}}}
 
 ## What may draw and place a set's things ([method generate]): each a script whose static `generate(inputs, told)` stands them.
 const GENERATORS := {

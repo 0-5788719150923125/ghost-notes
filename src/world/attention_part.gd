@@ -34,7 +34,7 @@ const FIELDS := {
 		"blurb": "Two looks at one thing this close are one (seconds): the eye holds between them rather than ease away and straight back."},
 	"leave_bridge": {"label": "Leaving", "type": "number", "default": 1.0,
 		"blurb": "A look that leaves nothing behind goes straight on only to what begins within this long after it (seconds)."},
-	"read": {"label": "Read", "type": "list", "default": [],
+	"read": {"label": "Read", "type": "list", "of": {"type": "key"}, "default": [],
 		"blurb": "The kinds of look the eye turns to to read (words on a screen, a message): always taken."},
 }
 

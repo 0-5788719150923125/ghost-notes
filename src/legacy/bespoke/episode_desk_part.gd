@@ -37,7 +37,12 @@ static func made(desk: FormatPart = null) -> EpisodeDeskPart:
 
 
 const FIELDS := {
-	"table": {"label": "Table", "type": "map", "default": {},
+	"table": {"label": "Table", "type": "map",
+		"fields": {"idea": {"type": "told"},
+		"things": {"type": "list",
+		"of": {"type": "record",
+		"fields": {"name": {"type": "text"}, "role": {"type": "ref", "to": "roles"}, "group": {"type": "key"},
+		"at": {"type": "pair"}, "turn": {"type": "degrees"}, "why": {"type": "told"}}}}}, "default": {},
 		"blurb": "What the episode's acts are blocked on, as a set dresser writes a table: its `idea` and its `things`, each a prop in a role (`{name, role, group, at: [x, z] cm, turn, why}`), the make each role's own or the one chosen."},
 }
 

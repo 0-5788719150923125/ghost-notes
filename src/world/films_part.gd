@@ -12,15 +12,16 @@ class_name FilmsPart
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens), tests/show/nested_show_check.gd.
 
 const FIELDS := {
-	"roles": {"label": "Screens' roles", "type": "map", "default": {"terminal": "keyboard"},
+	"roles": {"label": "Screens' roles", "type": "map", "of": {"type": "ref", "to": "roles"}, "default": {"terminal": "keyboard"},
 		"blurb": "A screen -> what is heard of it waking stands as (else the screen's own role, [method Format.where])."},
 	"wake": {"label": "Wakes over", "type": "number", "default": 0.6,
 		"blurb": "How long a screen's glass takes to wake from a dot before its film's first frame moves (seconds)."},
 	"hold": {"label": "Held after", "type": "number", "default": 0.8,
 		"blurb": "How long a film's last frame is held after it ends, before its glass goes down as it came up (seconds)."},
-	"cuts": {"label": "Cut by", "type": "list", "default": ["picture", "live", "off", "play"],
+	"cuts": {"label": "Cut by", "type": "list", "of": {"type": "key"}, "default": ["picture", "live", "off", "play"],
 		"blurb": "The kinds of act that put something else on a screen, cutting its film short."},
-	"programs": {"label": "Programs", "type": "map", "default": {"terminal": ["session", "type", "strike", "sleep"]},
+	"programs": {"label": "Programs", "type": "map", "of": {"type": "list", "of": {"type": "key"}},
+		"default": {"terminal": ["session", "type", "strike", "sleep"]},
 		"blurb": "A screen that runs a program of its own -> the kinds of act that bring the program back, cutting a film on it short."},
 }
 ## A note played inside the show, by path: it compiles a Director, which a world that plays no note never needs.

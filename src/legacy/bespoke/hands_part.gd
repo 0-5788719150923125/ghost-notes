@@ -6,20 +6,11 @@ class_name HandsPart
 ## ([constant VerbLaws.VERBS]: rub, brush, scratch, tap, scrape, knock, cup, show, swirl), the same everywhere; what they are
 ## done to is the set's.
 ##
-## A THING IS ITS SURFACE'S KIND, never its name: `ball` (a soft round thing stroked and pressed - a fur windscreen, measured as a
-## ball and its fur), `body` (a hard thing in its place: worked at a point the set measures, `at`, out of it along `normal` - a
-## measured direction or an axis of the listener, `x`, `y` or `z` - its strokes along `along`, swaying the thing `shakes` names as
-## a tap sways it, `shake`: how fast it sways (Hz), how soon it settles (s) and how far a tap at 1 m/s turns it (radians)), `pair`
-## (two things brought up in both hands, `holds` their roles, worked against each other), `held` (a piece brought from where it
-## lies to where its row `show`s it - meters from the listener, its axes the eye's (x right, -z toward the camera), so it stays
-## beside the microphone whatever make plays it - and put back, [HeldPiece]) - each with its `material`
-## (contact.py's), its ringing `body` where it rings, the other words a mark may call it by (`also`) and `both` where it is held
-## in both hands. A body may say how much of a stroke fits on it (`fit`), how the brush comes at it (`brush_aside` from the hand's
-## side, `brush_up`), how its rig rolls as it sways (`roll`, of its tip), that it sits in the ball's reach (`in_ball`: the brush's
-## hard parts kept out of the fur round it), what taps it (`tapped_by`) and how near the capsule the head must be to reach it
-## (`reach`, m: while a hand works it the head stays that near, [method HeadMarks.near]). A thing on the set only once a make
-## plays it (`asked`, the set's too: Generate designs none) is told to the reader only where one stands, with what it is ([method
-## present], [method asked_of]).
+## A THING IS ITS SURFACE'S KIND, never its name ([constant THING], each field's meaning there): `ball` (a soft round thing
+## stroked and pressed - a fur windscreen, measured as a ball and its fur), `body` (a hard thing in its place, worked at a point
+## the set measures and swaying as a tap sways it), `pair` (two things brought up in both hands, worked against each other),
+## `held` (a piece brought from where it lies to where its row shows it and put back, [HeldPiece]). A thing on the set only once a
+## make plays it (`asked`) is told to the reader only where one stands, with what it is ([method present], [method asked_of]).
 ##
 ## WHAT THE HANDS WORK IS MEASURED FROM THE MAKES USED, never assumed ([method measure], the set's `geo`): the listener
 ## (`listener`); a ball, its rig's part `part` (its radius, middle, how long its fur is and how far out it reaches - `radius` and
@@ -41,31 +32,84 @@ class_name HandsPart
 ## time.
 
 const FIELDS := {
-	"things": {"label": "Things", "type": "map", "default": {}, "blurb": "What the hands work, by name: each a row (above)."},
-	"takes": {"label": "Takes", "type": "map", "default": {},
+	"things": {"label": "Things", "type": "map", "default": {}, "of": THING,
+		"blurb": "What the hands work, by name: each a row ([constant THING])."},
+	"takes": {"label": "Takes", "type": "map", "default": {}, "of": {"type": "list", "of": {"type": "key"}},
 		"blurb": "Which things each verb can be done to, by verb: a list, the first its own (what a mark naming none works)."},
-	"tools": {"label": "Tools", "type": "map", "default": {},
+	"tools": {"label": "Tools", "type": "map", "default": {}, "of": {"type": "ref", "to": "roles"},
 		"blurb": "The role of the thing a verb is done with, by verb, where a hand brings one (`{\"brush\": \"brush\"}`)."},
-	"listener": {"label": "Listener", "type": "map", "default": {},
+	"listener": {"label": "Listener", "type": "map", "default": {}, "fields": {"of": {"type": "ref", "to": "roles"},
+		"point": {"type": "key"}, "else": {"type": "vec3"}},
 		"blurb": "Where the hands are heard from: a role's point (`{of, point, else}`, `else` where its make has none), turned as the world's eye looks."},
 	"tool_tips": {"label": "Tools' tips", "type": "map", "default": {},
+		"of": {"type": "record", "fields": {"point": {"type": "key"}, "length": {"type": "meters"}}},
 		"blurb": "Each tool's working end, by verb: its make's point and how far out it is where the make has none (`{point, length}`, m)."},
 	"looks": {"label": "Looks", "type": "map", "default": {},
+		"of": {"type": "record",
+			"fields": {"of": {"type": "ref", "to": "roles"}, "face": {"type": "key"}, "origin": {"type": "toggle"}}},
 		"blurb": "Places measured for what looks at them (a head's gaze), by name: a role's face's middle (`{of, face}`) or where it stands (`{of, origin}`)."},
 	"rules": {"label": "Reader's rules", "type": "text", "default": "",
 		"blurb": "What a show's reader is told of the marks, by its key in rules/ ([Rules]); none: the format writes no marks itself."},
 	"sound": {"label": "Sound asked", "type": "map",
 		"default": {"intro": 25, "close": 45, "share": [0.5, 0.8], "under": 0.85, "said_word": 0.52},
+		"fields": {"intro": {"type": "seconds"}, "close": {"type": "seconds"}, "share": {"type": "pair"},
+			"under": {"type": "fraction"},
+			"said_word": {"type": "seconds"}},
 		"blurb": "How much of the hands' sound a passage's marks are asked for (s): the intro's and the close's own; a beat's `under` of its talk, and where the plan asks for quiet past `share`.x what that share gives; `said_word` a word's seconds where the producer says none."},
-	"act_takes": {"was": "takes", "label": "Takes", "type": "map", "default": {}, "note": true,
+	"act_takes": {"was": "takes", "label": "Takes", "type": "map", "default": {}, "note": true, "of": {"type": "whole"},
 		"blurb": "Each act done again, `{its own number: its take}` - another performance by the hands, made on the Pipeline card."},
-	"marks": {"was": "marks", "label": "Acts' words", "type": "map", "default": {}, "note": true,
+	"marks": {"was": "marks", "label": "Acts' words", "type": "map", "default": {}, "note": true, "of": {"type": "text"},
 		"blurb": "The words each act was refined to, `{its own number: words}`."},
 	"levels": {"was": "levels", "label": "Levels", "type": "map", "default": {}, "note": true,
+		"of": {"type": "record", "fields": {"db": {"type": "number"}, "muffle": {"type": "fraction"}}},
 		"blurb": "How loud and how muffled each sound is heard, `{its class or \"all\": {db, muffle}}` - set on the Sound card."},
 	"sounds": {"label": "Sounds", "type": "map", "default": {}, "note": true,
+		"of": {"type": "record", "fields": {"kept": {"type": "key"}, "v": {"type": "whole"}, "off": {"type": "toggle"}}},
 		"blurb": "The sound classes the episode keeps, `{class: {kept, v}}` (a version in the library), `{off: true}` for one taken off ([SoundClasses])."},
 }
+
+
+## A thing the hands work: the fields every kind has, and each kind's own.
+const THING := {"type": "one_of", "by": "kind",
+	"fields": {
+		"label": {"type": "text"}, "blurb": {"type": "told"}, "material": {"type": "key", "blurb": "contact.py's."},
+		"body": {"type": "record", "blurb": "Its ringing body, where it rings.",
+			"fields": {"shape": {"type": "key"}, "size": {"type": "vec3"}, "material": {"type": "key"}}},
+		"also": {"type": "list", "of": {"type": "text"}, "blurb": "The other words a mark may call it by."},
+		"both": {"type": "toggle", "blurb": "Held in both hands."},
+		"asked": {"type": "toggle", "blurb": "On the set only once a make plays it (the set's too: Generate designs none)."},
+		"reach": {"type": "meters",
+			"blurb": "How near the capsule the head stays while a hand works it ([method HeadMarks.near])."},
+		"tapped_by": {"type": "key", "blurb": "What taps it."}},
+	"shapes": {
+		"ball": {"type": "record", "fields": {"rig": {"type": "ref", "to": "roles"},
+			"part": {"type": "key", "blurb": "Its rig's part measured as the ball."},
+			"radius": {"type": "meters", "blurb": "Where no part stands."},
+				"fur": {"type": "meters", "blurb": "Where no part stands."}}},
+		"body": {"type": "record", "fields": {"at": {"type": "key", "blurb": "The point the set measures it is worked at."},
+			"normal": {"type": "data",
+				"blurb": "Out of it: a measured direction `[x, y, z]`, or an axis of the listener, `x`, `y` or `z`."},
+			"along": {"type": "choice", "options": ["x", "y", "z"], "blurb": "Its strokes' way."},
+			"shakes": {"type": "ref", "to": "roles", "blurb": "What a tap on it sways."},
+			"shake": {"type": "vec3",
+				"blurb": "How fast it sways (Hz), how soon it settles (s), how far a tap at 1 m/s turns it (radians)."},
+			"roll": {"type": "number", "blurb": "How its rig rolls as it sways, of its tip."},
+			"of": {"type": "ref", "to": "roles", "blurb": "The role whose point `point` it is measured at."},
+				"point": {"type": "key"},
+			"else": {"type": "vec3", "blurb": "Where its make has no `point`."},
+			"missing": {"type": "vec3", "blurb": "From where the role stands, where it has no make."},
+			"in_ball": {"type": "toggle", "blurb": "In the ball's reach: the brush's hard parts kept out of the fur round it."},
+			"fit": {"type": "fraction", "blurb": "How much of a stroke fits on it."},
+			"brush_aside": {"type": "number", "blurb": "How the brush comes at it from the hand's side."},
+			"brush_up": {"type": "number", "blurb": "How far up the brush comes at it."}}},
+		"pair": {"type": "record",
+			"fields": {"holds": {"type": "list", "of": {"type": "key"}, "blurb": "The set's things, by key."},
+			"box": {"type": "box", "blurb": "Where no make is fitted."},
+				"placed_as": {"type": "key", "blurb": "Its place's name."},
+			"face": {"type": "key"}}},
+		"held": {"type": "record", "fields": {"show": {"type": "vec3",
+			"blurb": "Where it is shown: meters from the listener, the eye's axes (x right, -z toward the camera)."}}},
+	}}
 
 
 ## What the hands of format [param key] work ({things, takes, tools}), as its definition says: {} where it has no hands.

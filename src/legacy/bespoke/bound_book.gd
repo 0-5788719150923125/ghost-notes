@@ -47,7 +47,7 @@ const FIELDS := {
 		"blurb": "Whether its pages are boards, which turn flat: no curl over the spine, no swell off it."},
 	"role": {"label": "Its make", "type": "ref", "to": "roles", "default": "bound_book",
 		"blurb": "The role whose make the book is: `bound_book` a clothbound book with a gilt title, `composition_book` a composition book's marbled boards, its spine taped, its name written on its paper label."},
-	"makes": {"label": "Played by", "type": "map", "default": {}, "note": true,
+	"makes": {"label": "Played by", "type": "map", "of": {"type": "map"}, "default": {}, "note": true,
 		"blurb": "The prop that plays the book's role, `{role: its make}` - chosen on the Props card ([BookProps]); the role left out is played by its own."},
 	"opens": {"label": "Opens", "type": "toggle", "default": true,
 		"blurb": "Whether the book starts closed, its cover seen, and opens to the first spread: off, it lies open from the start."},

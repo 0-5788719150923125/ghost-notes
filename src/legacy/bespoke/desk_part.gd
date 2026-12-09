@@ -27,9 +27,11 @@ class_name DeskPart
 ## Its framings: how far the camera stands from the page and how high it looks down (meters away, degrees above the desk) - wide
 ## over the intro, a turn and the close, close while the pen writes ([method _frame_page]).
 const FIELDS := {
-	"wide": {"label": "Wide", "type": "map", "default": {"dist": 1.45, "pitch": 74.0},
+	"wide": {"label": "Wide", "type": "map", "fields": {"dist": {"type": "meters"}, "pitch": {"type": "degrees"}},
+		"default": {"dist": 1.45, "pitch": 74.0},
 		"blurb": "The camera's wide framing, the whole pad with the desk round it: `{dist, pitch}` (meters from the page, degrees above the desk)."},
-	"close": {"label": "Close", "type": "map", "default": {"dist": 0.82, "pitch": 79.0},
+	"close": {"label": "Close", "type": "map", "fields": {"dist": {"type": "meters"}, "pitch": {"type": "degrees"}},
+		"default": {"dist": 0.82, "pitch": 79.0},
 		"blurb": "The camera's close framing, on the line being written: `{dist, pitch}`."},
 }
 

@@ -20,7 +20,9 @@ const FIELDS := {
 		"blurb": "The Camera card's row whose Reach, Turns, Pace, Tilt and Pan it performs ([Cameras])."},
 	"around": {"label": "Around", "type": "ref", "to": "roles", "default": "microphone",
 		"blurb": "The role the head performs round: where the note places it, the head's home stays the chair."},
-	"sights": {"label": "Sights", "type": "map", "default": {},
+	"sights": {"label": "Sights", "type": "map",
+		"of": {"type": "record",
+		"fields": {"of": {"type": "ref", "to": "roles"}, "at": {"type": "key"}, "blurb": {"type": "told"}}}, "default": {},
 		"blurb": "What the script's look marks may name, by name: a role's make (`{of}`) or a place the set measures (`{at}`), each with a few words for the reader (`blurb`)."},
 }
 

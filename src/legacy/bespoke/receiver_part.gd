@@ -19,7 +19,7 @@ const FIELDS := {
 		"blurb": "What the SDR screen standing on it plays in the set: its glass is that thing's face `screen`."},
 	"heard": {"label": "Heard through it", "type": "text", "default": "receiver",
 		"blurb": "What an act's `heard` says when its voice comes in on the receiver."},
-	"voiced": {"label": "Voiced acts", "type": "list", "default": ["type", "receiver", "session"],
+	"voiced": {"label": "Voiced acts", "type": "list", "of": {"type": "key"}, "default": ["type", "receiver", "session"],
 		"blurb": "The kinds of act whose voice can come in on it."},
 	"tail": {"label": "Open after", "type": "number", "default": 1.2,
 		"blurb": "How long it stays open past a voice's last word (seconds)."},

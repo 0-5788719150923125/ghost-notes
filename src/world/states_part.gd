@@ -12,33 +12,40 @@ class_name StatesPart
 ## switch and grid).
 
 const FIELDS := {
-	"states": {"label": "States", "type": "map", "default": {},
-		"blurb": "Each state by the act and mark that set it -> its row ([constant ROW]): its role, the feed, the words it may be said in and each one's value, when and how it changes, what is heard and looked at."},
+	"states": {"label": "States", "type": "map", "default": {}, "of": STATE,
+		"blurb": "Each state by the act and mark that set it -> its row ([constant STATE]): its role, the feed, the words it may be said in and each one's value, when and how it changes, what is heard and looked at."},
 }
 
-## A state's row: its fields and their defaults. `values` is required: each word it may be said in -> its value, `*` any other
-## word.
-const ROW := {
-	# the thing it is fed to, heard from and looked at ([method Format.where]); the state's own key where empty
-	"role": "",
-	"feed": "",          # the name its value is fed to its role by; nothing is fed where empty
-	"values": {},        # word -> value
-	"rest": "",          # the word it stands at before any act (the first of `values` where empty)
-	"at": 0.0,           # how far into its act it changes (seconds at speed 1)
-	"fade": 0.1,         # how long it takes to change (seconds)
-	"ease": "linear",    # how it changes: `linear`, or `out` (quick, then settling)
-	"flicker": 0.0,      # strobes this many times a second while it falls (a tube's picture collapsing); 0 none
-	"sounds": {},        # word -> the sound heard as it changes to that word, `*` any other
-	"spans": {},         # word -> what goes on heard while it stands at that word (until it changes)
-	"look": "",          # the spot the eye turns to as it changes (its role's where empty; `home`, the whole view)
-	"hold": 1.5,         # how long past its act the eye stays
-	"pause": 1.0,        # the voice's rest at its mark (seconds)
-	"share": "",         # a question asked of the format whose answer scales its feed ([method Format.asked])
-	"powered": false,    # its feed scaled by the grid ([method Format.grid])
-	"grid": false,       # the world's power: every thing's power, and what the grid is
-	"battery": [],       # with `grid`: the roles that run on their own batteries
-	"keeps": false,      # the thing it is acted on is in use, never taken off ([method works])
-}
+## A state's row. `values` is required: each word it may be said in -> its value, `*` any other word.
+const STATE := {"type": "record", "fields": {
+	"role": {"type": "ref", "to": "roles", "default": "",
+		"blurb": "The thing it is fed to, heard from and looked at ([method Format.where]); the state's own key where empty."},
+	"feed": {"type": "key", "default": "", "blurb": "The name its value is fed to its role by; nothing is fed where empty."},
+	"values": {"type": "map", "of": {"type": "signed"}, "required": true, "blurb": "Each word -> its value."},
+	"rest": {"type": "text", "default": "", "blurb": "The word it stands at before any act (the first of `values` where empty)."},
+	"at": {"type": "seconds", "default": 0.0, "blurb": "How far into its act it changes (at speed 1)."},
+	"fade": {"type": "seconds", "default": 0.1, "blurb": "How long it takes to change."},
+	"ease": {"type": "choice", "options": ["linear", "out"], "default": "linear",
+		"blurb": "How it changes: `linear`, or `out` (quick, then settling)."},
+	"flicker": {"type": "hertz", "default": 0.0,
+		"blurb": "Strobes this many times a second while it falls (a tube's picture collapsing); 0 none."},
+	"sounds": {"type": "map", "of": {"type": "key"}, "default": {},
+		"blurb": "Each word -> the sound heard as it changes to that word, `*` any other."},
+	"spans": {"type": "map", "of": {"type": "key"}, "default": {},
+		"blurb": "Each word -> what goes on heard while it stands at that word (until it changes)."},
+	"look": {"type": "key", "default": "",
+		"blurb": "The spot the eye turns to as it changes (its role's where empty; `home`, the whole view)."},
+	"hold": {"type": "seconds", "default": 1.5, "blurb": "How long past its act the eye stays."},
+	"pause": {"type": "seconds", "default": 1.0, "blurb": "The voice's rest at its mark."},
+	"share": {"type": "key", "default": "",
+		"blurb": "A question asked of the format whose answer scales its feed ([method Format.asked])."},
+	"powered": {"type": "toggle", "default": false, "blurb": "Its feed scaled by the grid ([method Format.grid])."},
+	"grid": {"type": "toggle", "default": false, "blurb": "The world's power: every thing's power, and what the grid is."},
+	"battery": {"type": "list", "of": {"type": "ref", "to": "roles"}, "default": [],
+		"blurb": "With `grid`: the roles that run on their own batteries."},
+	"keeps": {"type": "toggle", "default": false,
+		"blurb": "The thing it is acted on is in use, never taken off ([method works])."},
+}}
 
 enum Ease { LINEAR, OUT }
 
@@ -108,36 +115,35 @@ func _take_settings() -> void:
 	_index()
 
 
-## Row [param row] of state [param key] as a [State]; null (said) where it names a field [constant ROW] has not or no values.
-static func compile(key: String, row: Dictionary) -> State:
-	for f: Variant in row:
-		if not ROW.has(f):
-			push_error("StatesPart: state '%s' has no field '%s' (StatesPart.ROW)" % [key, f])
+## Row [param row] of state [param key] as a [State], its row's defaults under it ([constant STATE]); null (said) where it
+## names no values. A field the row has not is the definition's check's ([method Format.problems]).
+static func compile(key: String, given: Dictionary) -> State:
+	var row: Dictionary = Schema.filled(given, STATE)
 	var values: Variant = row.get("values", {})
 	if not (values is Dictionary) or (values as Dictionary).is_empty():
 		push_error("StatesPart: state '%s' names no values" % key)
 		return null
 	var s := State.new()
 	s.key = key
-	s.role = String(row.get("role", "")) if not String(row.get("role", "")).is_empty() else key
-	s.feed = String(row.get("feed", ""))
+	s.role = String(row["role"]) if not String(row["role"]).is_empty() else key
+	s.feed = String(row["feed"])
 	s.values = values
-	var rest := String(row.get("rest", ""))
+	var rest := String(row["rest"])
 	s.rest = s.value_of(rest if not rest.is_empty() else String((values as Dictionary).keys()[0]))
 	if is_nan(s.rest):
 		s.rest = 0.0
-	s.at = float(row.get("at", ROW["at"]))
-	s.fade = maxf(float(row.get("fade", ROW["fade"])), 0.001)
-	s.ease = Ease.OUT if String(row.get("ease", "linear")) == "out" else Ease.LINEAR
-	s.flicker = float(row.get("flicker", 0.0))
-	s.sounds = row.get("sounds", {})
-	s.spans = row.get("spans", {})
-	s.look = String(row.get("look", ""))
-	s.hold = float(row.get("hold", ROW["hold"]))
-	s.share = String(row.get("share", ""))
-	s.powered = bool(row.get("powered", false))
-	s.grid = bool(row.get("grid", false))
-	for r: Variant in row.get("battery", []):
+	s.at = float(row["at"])
+	s.fade = maxf(float(row["fade"]), 0.001)
+	s.ease = Ease.OUT if String(row["ease"]) == "out" else Ease.LINEAR
+	s.flicker = float(row["flicker"])
+	s.sounds = row["sounds"]
+	s.spans = row["spans"]
+	s.look = String(row["look"])
+	s.hold = float(row["hold"])
+	s.share = String(row["share"])
+	s.powered = bool(row["powered"])
+	s.grid = bool(row["grid"])
+	for r: Variant in row["battery"]:
 		s.battery.append(String(r))
 	return s
 
@@ -362,7 +368,7 @@ static func mark_state(c: ScriptWalk, _blk: Dictionary, verb: String, arg: Strin
 	if is_nan(s.value_of(said)):
 		c.warnings.append("%s: %s - one of %s" % [verb, said, ", ".join(PackedStringArray(s.values.keys()))])
 		return
-	var pause := float(row.get("pause", ROW["pause"]))
+	var pause := float(row.get("pause", STATE["fields"]["pause"]["default"]))
 	c.act(at, {"kind": verb, "said": said, "role": s.role, "keeps": bool(row.get("keeps", false))}, pause, pause)
 
 

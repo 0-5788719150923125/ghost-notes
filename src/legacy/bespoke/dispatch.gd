@@ -191,7 +191,7 @@ const FIELDS := {
 	"seed": {"was": "seed", "label": "Seed", "type": "seed", "default": 0, "note": true,
 		"roll": "Another desk, drawn at random: the roots grown anew, the phones laid again.",
 		"blurb": "Which desk, by number: how the roots grow, how the phones lie in their rows, the aircraft on the radar - never what the script does. 0 is the note's own desk, the same every time. Seen at once while the show plays, paused or not."},
-	"things": {"was": "things", "label": "Played by", "type": "map", "default": {}, "note": true,
+	"things": {"was": "things", "label": "Played by", "type": "map", "of": {"type": "map"}, "default": {}, "note": true,
 		"blurb": "The props that play the desk's parts, `{role: its make}` - chosen on the Props card ([DispatchProps]); a role left out is the desk's own."},
 	"desk": {"was": "desk", "label": "The desk", "type": "map", "default": {}, "note": true,
 		"blurb": "How the desk itself: its top, its legs, its wood is drawn, `{seed, <its fields>}` - rolled or refined on the Props card ([DispatchProps]); none: the desk's own."},

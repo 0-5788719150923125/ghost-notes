@@ -23,7 +23,7 @@ class_name WorkPart
 ## studio's things), tests/legacy/bespoke/table_work_check.gd (a table's written acts).
 
 const FIELDS := {
-	"things": {"label": "Carried", "type": "list", "default": [],
+	"things": {"label": "Carried", "type": "list", "of": {"type": "ref", "to": "roles"}, "default": [],
 		"blurb": "The set's things a hand carries, by role (each part adds its own)."},
 	"written": {"label": "Written acts", "type": "toggle", "default": false,
 		"blurb": "The format's own written acts in place of the parts': built as the format builds, placed in beats under the words, played where the format's frame asks."},

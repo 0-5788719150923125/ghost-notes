@@ -8,8 +8,9 @@ class_name Schema
 ##   record   a map of named fields, each a shape (`fields`); a field it does not name is an error, one marked `required` missing
 ##            is too
 ##   list     a list; `of`, where it says one, the shape of each element
-##   map      values by name; `of`, where it says one, the shape of each value
-##   one_of   a record whose field `by` says which of `shapes` (each a record shape) it is
+##   map      values by name; `of`, where it says one, the shape of each value; with `fields`, a record
+##   one_of   a record whose field `by` says which of `shapes` (each a record shape) it is, the fields every one of them has
+##            in its own `fields`
 ##
 ## and among the types, those whose meaning is checked:
 ##
@@ -43,8 +44,7 @@ static func problems(value: Variant, shape: Dictionary, at: String, catalogs: Di
 ## [param value] with every default its shape gives laid under what it holds, records within records too. A new value; the given
 ## one is not changed.
 static func filled(value: Variant, shape: Dictionary) -> Variant:
-	var t := String(shape.get("type", ""))
-	if value is Dictionary and (t == "record" or t == "one_of"):
+	if value is Dictionary and _is_record(shape):
 		var fields := _fields_of(value, shape)
 		var out := {}
 		for k: Variant in value:
@@ -78,12 +78,18 @@ static func root_of(shape: Dictionary) -> String:
 	return t if rows.has(t) else "?"
 
 
+static func _is_record(shape: Dictionary) -> bool:
+	var t := String(shape.get("type", ""))
+	return t == "record" or t == "one_of" or (shape.has("fields") and root_of(shape) == "map")
+
+
 static func _fields_of(value: Dictionary, shape: Dictionary) -> Dictionary:
 	if String(shape.get("type", "")) != "one_of":
 		return shape.get("fields", {})
 	var by := String(shape.get("by", ""))
 	var chosen: Dictionary = (shape.get("shapes", {}) as Dictionary).get(String(value.get(by, "")), {})
-	var out: Dictionary = (chosen.get("fields", {}) as Dictionary).duplicate()
+	var out: Dictionary = (shape.get("fields", {}) as Dictionary).duplicate()
+	out.merge(chosen.get("fields", {}) as Dictionary, true)
 	if not out.has(by):
 		out[by] = {"type": "key"}
 	return out
@@ -171,6 +177,8 @@ static func _check(v: Variant, shape: Dictionary, at: String, catalogs: Dictiona
 		"map":
 			if not (v is Dictionary):
 				bad = "a map of values by name"
+			elif shape.has("fields"):
+				_check_record(v, shape, at, catalogs, out)
 			elif shape.get("of") is Dictionary:
 				for k: Variant in v:
 					_check(v[k], shape["of"], "%s.%s" % [at, k], catalogs, out)

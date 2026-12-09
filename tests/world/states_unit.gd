@@ -8,8 +8,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A FALLING STATE THAT FLICKERS STROBES while it falls and never while it rises (CONTROL: told not to flicker, it falls
 ##   smooth).
 ## - ITS MARKS ARE ITS SETTINGS': each state's key is a mark ([method StatesPart.marks_named]); a mark keeps the role it acts on
-##   where its row `keeps` ([method StatesPart.works]); a row naming a field [constant StatesPart.ROW] has not is said
-##   (`## script errors: 1`).
+##   where its row `keeps` ([method StatesPart.works]); a row with no values is none, and said (`## script errors: 1`); a
+##   misspelled field is still taken (the definition's check says it, [method Format.problems]).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=states_unit`)
 ## script errors: 1

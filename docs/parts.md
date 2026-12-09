@@ -47,7 +47,7 @@ Test: tests/world/states_unit.gd (the law and the marks); tests/legacy/bespoke/d
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `states` States | `{}` | Each state by the act and mark that set it -> its row (`ROW`): its role, the feed, the words it may be said in and each one's value, when and how it changes, what is heard and looked at. |
+| `states` States | `{}` | Each state by the act and mark that set it -> its row (`STATE`): its role, the feed, the words it may be said in and each one's value, when and how it changes, what is heard and looked at. |
 
 Named by: `dispatch`.
 
@@ -1066,7 +1066,7 @@ _What hands nobody sees work in the world: its things by the kind of surface eac
 
 HandsPart - what hands nobody sees can work in a format's world (next/formats_as_data.md): the things they work, as rows, and which things each of the verbs takes - a format's definition names it with its set. The verbs themselves are the engine's (`VerbLaws.VERBS`: rub, brush, scratch, tap, scrape, knock, cup, show, swirl), the same everywhere; what they are done to is the set's.
 
-A THING IS ITS SURFACE'S KIND, never its name: `ball` (a soft round thing stroked and pressed - a fur windscreen, measured as a ball and its fur), `body` (a hard thing in its place: worked at a point the set measures, `at`, out of it along `normal` - a measured direction or an axis of the listener, `x`, `y` or `z` - its strokes along `along`, swaying the thing `shakes` names as a tap sways it, `shake`: how fast it sways (Hz), how soon it settles (s) and how far a tap at 1 m/s turns it (radians)), `pair` (two things brought up in both hands, `holds` their roles, worked against each other), `held` (a piece brought from where it lies to where its row `show`s it - meters from the listener, its axes the eye's (x right, -z toward the camera), so it stays beside the microphone whatever make plays it - and put back, `HeldPiece`) - each with its `material` (contact.py's), its ringing `body` where it rings, the other words a mark may call it by (`also`) and `both` where it is held in both hands. A body may say how much of a stroke fits on it (`fit`), how the brush comes at it (`brush_aside` from the hand's side, `brush_up`), how its rig rolls as it sways (`roll`, of its tip), that it sits in the ball's reach (`in_ball`: the brush's hard parts kept out of the fur round it), what taps it (`tapped_by`) and how near the capsule the head must be to reach it (`reach`, m: while a hand works it the head stays that near, `HeadMarks.near`). A thing on the set only once a make plays it (`asked`, the set's too: Generate designs none) is told to the reader only where one stands, with what it is (`present`, `asked_of`).
+A THING IS ITS SURFACE'S KIND, never its name (`THING`, each field's meaning there): `ball` (a soft round thing stroked and pressed - a fur windscreen, measured as a ball and its fur), `body` (a hard thing in its place, worked at a point the set measures and swaying as a tap sways it), `pair` (two things brought up in both hands, worked against each other), `held` (a piece brought from where it lies to where its row shows it and put back, `HeldPiece`). A thing on the set only once a make plays it (`asked`) is told to the reader only where one stands, with what it is (`present`, `asked_of`).
 
 WHAT THE HANDS WORK IS MEASURED FROM THE MAKES USED, never assumed (`measure`, the set's `geo`): the listener (`listener`); a ball, its rig's part `part` (its radius, middle, how long its fur is and how far out it reaches - `radius` and `fur` where none stands); a body, its role `of`'s point `point` (`else` where its make has none, `missing` from where the role stands where it has no make); a pair, its box and face as its make is fitted and placed (`box` where none, `placed_as` its place); each tool's tip (`tool_tips`); the places a gaze aims at (`looks`); and where each thing that lies until used rests (the set's `lies`, the pair's top one stacked on the other); each piece's box and where it is shown (`held`).
 
@@ -1074,7 +1074,7 @@ Test: tests/studio/studio_script_check.gd (the studio's hands, from its definiti
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `things` Things | `{}` | What the hands work, by name: each a row (above). |
+| `things` Things | `{}` | What the hands work, by name: each a row (`THING`). |
 | `takes` Takes | `{}` | Which things each verb can be done to, by verb: a list, the first its own (what a mark naming none works). |
 | `tools` Tools | `{}` | The role of the thing a verb is done with, by verb, where a hand brings one (`{"brush": "brush"}`). |
 | `listener` Listener | `{}` | Where the hands are heard from: a role's point (`{of, point, else}`, `else` where its make has none), turned as the world's eye looks. |
@@ -1199,8 +1199,8 @@ Test: tests/studio/studio_script_check.gd (the studio's set, from its definition
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| `things` Things | `[]` | Its things, in the order they stand (above). |
-| `lights` Lights | `[]` | Its own lights (above). |
+| `things` Things | `[]` | Its things, in the order they stand (`THING`). |
+| `lights` Lights | `[]` | Its own lights (`LIGHT`). |
 | `seed` Seed | `1` | The number every make of the set is drawn with, wherever it is stood. |
 | `floor` Floor | `0.0` | How high the floor is (m): what a set written by hand stands its things on, nothing below it. |
 | `generator` Generator | `` | What draws and places its things, by its key (`SetPart.GENERATORS`); none: its things stand where they are written. |

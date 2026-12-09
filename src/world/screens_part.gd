@@ -10,7 +10,7 @@ class_name ScreensPart
 ## Test: tests/legacy/bespoke/dispatch_check.gd (the Dispatch desk's screens).
 
 const FIELDS := {
-	"unseen": {"label": "Not looked at", "type": "list", "default": ["tablet"],
+	"unseen": {"label": "Not looked at", "type": "list", "of": {"type": "ref", "to": "roles"}, "default": ["tablet"],
 		"blurb": "Screens the eye never turns to for what lands on them (one that is its own thing's to show)."},
 	"landed": {"label": "Landed", "type": "number", "default": 3.5,
 		"blurb": "How long the eye stays on a screen after a picture lands on it (seconds past its act)."},

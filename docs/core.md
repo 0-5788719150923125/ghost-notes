@@ -5,7 +5,7 @@
 
 `src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. Everything else is data, a facet's one implementation, or a named primitive built on it ([next/small_core.md](../next/small_core.md)).
 
-20 scripts, 4,863 lines; the aim is under 5,000.
+20 scripts, 4,871 lines; the aim is under 5,000.
 
 | script | lines | what it is |
 | --- | --- | --- |
@@ -26,7 +26,7 @@
 | [`Registry`](#registry) | 38 | reading any of ghost's registries, which are one shape: a Dictionary of rows, one per key, in the order they are offered, each row a Dictionary of fields. Every row has a `label` (what a person reads) and a `blurb` (a sentence or two: a tooltip, a line of the docs); the rest is its own kind's (a ... |
 | [`Roll`](#roll) | 163 | a thing's properties as a person tunes them: each a field row (SchemaForm's shape - `label`, `blurb`, `type`, `default`, `min`/`max`/`step` or `options`), and the ones a person never set drawn from the thing's own number inside the field's `roll`, so a new number is another variant of the same ... |
 | [`Rules`](#rules) | 206 | what the agents are told, kept as text a person reads: `rules/<group>/<role>.yaml`. The code decides when a rule applies and fills in what it knows; the words are here. |
-| [`Schema`](#schema) | 222 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
+| [`Schema`](#schema) | 230 | what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is ... |
 | [`Types`](#types) | 111 | what a setting is, by inheritance (next/small_core.md). `data/types.json` is a tree of named types: each names its parent in `is` and writes only what differs - its `control` (how the one form draws it), `default`, `min`, `max`, `step`, `suffix`, `whole`, and `between` (how a value goes from one ... |
 | [`MiniYaml`](#miniyaml) | 580 | an in-house parser for the YAML subset storyboards are written in. Godot has no built-in YAML and an addon is a heavy dependency, so this is a small, strict parser for a documented subset: anything outside it is rejected loudly with a line number, never silently misparsed. |
 
@@ -250,11 +250,11 @@ Offers `say`, `job`, `at`, `load_file`, `clear`, `truthy`, `fill`.
 
 ## Schema
 
-[`src/core/schema.gd`](../src/core/schema.gd), 222 lines.
+[`src/core/schema.gd`](../src/core/schema.gd), 230 lines.
 
 Schema - what a value may be, written as rows, and what is wrong with one (the data rules, docs/design.md: one schema per kind of data, checked once where it enters). A shape is a row as a part's `FIELDS` row is: a `type` from data/types.json (`Types`, its chain read to the root that says how a value is written) with a `label` and a `blurb`, or one of the shapes made of others:
 
-record   a map of named fields, each a shape (`fields`); a field it does not name is an error, one marked `required` missing is too list     a list; `of`, where it says one, the shape of each element map      values by name; `of`, where it says one, the shape of each value one_of   a record whose field `by` says which of `shapes` (each a record shape) it is
+record   a map of named fields, each a shape (`fields`); a field it does not name is an error, one marked `required` missing is too list     a list; `of`, where it says one, the shape of each element map      values by name; `of`, where it says one, the shape of each value; with `fields`, a record one_of   a record whose field `by` says which of `shapes` (each a record shape) it is, the fields every one of them has in its own `fields`
 
 and among the types, those whose meaning is checked:
 

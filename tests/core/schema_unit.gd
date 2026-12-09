@@ -9,7 +9,8 @@ extends "res://tests/unit_ok_case.gd"
 ## - A record names its fields: a field it has not is caught, a required one missing is caught, a nested record's and a list's
 ##   and a map's elements are checked with their path (control: the same record written right says nothing).
 ## - A ref is a key of its catalog: one the catalog lacks is caught; a catalog not handed is not checked.
-## - A one_of is the shape its `by` field names: an unknown name is caught, a field of another shape is caught.
+## - A one_of is the shape its `by` field names, with the fields every shape has: an unknown name is caught, a field of another
+##   shape is caught, a shared field is checked. A map with `fields` is a record.
 ## - A row naming a type data/types.json has not is caught.
 ## - Filled: a record's defaults are laid under what it holds, records within records and lists of records too, and the value
 ##   handed is not changed (control: a given value is never replaced by a default).
@@ -72,12 +73,17 @@ func _refs() -> void:
 
 
 func _variants() -> void:
-	var shape := {"type": "one_of", "by": "play", "shapes": {
+	var shape := {"type": "one_of", "by": "play", "fields": {"level": {"type": "number"}}, "shapes": {
 		"tone": {"type": "record", "fields": {"hz": {"type": "number"}}},
 		"noise": {"type": "record", "fields": {"color": {"type": "key"}}}}}
-	_ok(Schema.problems({"play": "tone", "hz": 440.0}, shape, "x").is_empty(), "CONTROL: a one_of written right says nothing")
-	_ok(_caught({"play": "chirp"}, shape) and _caught({"play": "tone", "color": "pink"}, shape),
-		"an unknown shape is caught, and a field of another shape")
+	_ok(Schema.problems({"play": "tone", "hz": 440.0, "level": 0.5}, shape, "x").is_empty(),
+		"CONTROL: a one_of written right says nothing, a field every shape has too")
+	_ok(_caught({"play": "chirp"}, shape) and _caught({"play": "tone", "color": "pink"}, shape)
+		and _caught({"play": "noise", "level": "loud"}, shape),
+			"an unknown shape is caught, a field of another shape, and a shared one written wrong")
+	var framing := {"type": "map", "fields": {"dist": {"type": "meters"}}}
+	_ok(not _caught({"dist": 1.0}, framing) and _caught({"dist": 1.0, "pitch": 70.0}, framing),
+		"a map with fields is a record: a field it has not is caught")
 
 
 func _filled() -> void:

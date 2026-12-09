@@ -51,7 +51,7 @@ const FIELDS := {
 		"blurb": "Whether the camera turns round the scene (the air laid all round)."},
 	"air_salt": {"label": "Air's word", "type": "text", "default": "air",
 		"blurb": "The word every draw of its air is salted with, with the session's seed."},
-	"shares": {"label": "Shares", "type": "map", "default": {},
+	"shares": {"label": "Shares", "type": "map", "of": {"type": "ref", "to": "roles"}, "default": {},
 		"blurb": "A role another stands for in the light's shares (`{\"block_a\": \"block\"}`)."},
 	"near_more": {"label": "More near", "type": "number", "default": 1.0,
 		"blurb": "How many more motes round the work than an element's own count."},
@@ -63,7 +63,9 @@ const FIELDS := {
 		"blurb": "Its haze's color, `[r, g, b]` (none: as the fog has it)."},
 	"reads_document": {"label": "Reads the document", "type": "toggle", "default": true,
 		"blurb": "Whether it reads the note's environment off the document itself; a format that hands it in says [method dress]."},
-	"start": {"label": "Starting entries", "type": "list", "default": [],
+	"start": {"label": "Starting entries", "type": "list",
+		"of": {"type": "map",
+		"blurb": "An Environment element: its `kind` and that kind's fields ([method Surroundings.fields_of])."}, "default": [],
 		"blurb": "The Environment entries a note shown in it starts with, placed in its block once ([method Surroundings.placed]): the light it opens in, which the note can change or take away (none, and nothing lights the scene but what burns or shines in it)."},
 }
 
