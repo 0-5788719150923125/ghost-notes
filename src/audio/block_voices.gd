@@ -23,10 +23,13 @@ const BROWN := 0.977
 const BROWN_IN := 0.2
 ## The most bubbles sounding at once: a new one takes the quietest.
 const BUBBLES := 32
+## A band's lag line: its length less one (samples, a power of two less one) - the most one ear may hear a band after the other.
+const LAG_MASK := 4095
 
 ## One filtered noise: a source (white, or brown - white integrated), a state-variable filter (Simper's, stable under modulation),
-## a level for each ear eased across the block, an envelope struck by events (a difference of two exponentials - an attack and a
-## decay) and an optional pulse (a flap, a buzz).
+## a level for each ear eased across the block, how much each ear hears a noise of its own (its `twin`: a wide source), how much
+## later one ear hears it than the other (its `lag`: the ear that hears first is the side it seems to come from), an envelope
+## struck by events (a difference of two exponentials - an attack and a decay) and an optional pulse (a flap, a buzz).
 class Band:
 	var vol := 1.0         # its volume, linear: what its levels are scaled by
 	var src := 0           # 0 white, 1 brown
@@ -37,6 +40,10 @@ class Band:
 	var tone := 1.0        # what its filter's center is moved by, a ratio
 	var q := 0.7
 	var wide := false      # its own noise and filter for each ear
+	var twin := 0.0        # how much each ear hears its own noise, 0-1: 0 one noise in both, 1 each its own (as `wide`)
+	var lag := 0           # how many samples later one ear hears it: above 0 the right, below 0 the left (at most LAG_MASK)
+	var lag_line := PackedFloat32Array()   # what the later ear has yet to hear, and where it is written
+	var lag_at := 0
 	var gl := 0.0          # each ear's level this block (eased from the last)
 	var gr := 0.0
 	var _gl0 := 0.0
@@ -171,6 +178,9 @@ var _line_at := PackedInt32Array()
 var _line_g := PackedFloat32Array()
 var _line_lp := PackedFloat32Array()
 var _line_a := 0.5
+# a lagged band's block, before its later ear is delayed into the block
+var _lag_l := PackedFloat32Array()
+var _lag_r := PackedFloat32Array()
 static var _noise := PackedFloat32Array()
 static var _noise_lock := Mutex.new()
 
@@ -182,6 +192,8 @@ func _init(rate_hz: float, block: int, seed: int) -> void:
 	rng = seed
 	left.resize(cr)
 	right.resize(cr)
+	_lag_l.resize(cr)
+	_lag_r.resize(cr)
 	# one by one: a packed array put in an Array literal is a copy, and resizing it there resizes nothing
 	_vw.resize(BUBBLES)
 	_vg.resize(BUBBLES)
@@ -345,8 +357,13 @@ func run_band(b: Band) -> void:
 	var brown := b.src == 1
 	var lk := b.leak
 	var lki := b.leak_in
-	var obl := left
-	var obr := right
+	# a lagged band is made aside, then mixed in with its later ear delayed ([method _mix_lagged])
+	var lagged := b.lag != 0
+	if lagged:
+		_lag_l.fill(0.0)
+		_lag_r.fill(0.0)
+	var obl := _lag_l if lagged else left
+	var obr := _lag_r if lagged else right
 	# the pulse over the block, as a gain per sample (a flap, a buzz, a gurgle), or none
 	var am := PackedFloat32Array()
 	if b.am_rate > 0.0 and b.am_depth > 0.0:
@@ -361,7 +378,13 @@ func run_band(b: Band) -> void:
 			aph += aw
 		b.am_ph = fmod(aph, TAU)
 	var pulsed := not am.is_empty()
-	if not b.wide:
+	# each ear its own noise, mixed back toward the other's by how far short of a twin it is: the power the same in each ear, and
+	# the ears' correlation 1 - twin (sin(2 theta)), so a twin of 0.6 measures 60% apart
+	var tw := 1.0 if b.wide else clampf(b.twin, 0.0, 1.0)
+	var theta := 0.5 * asin(1.0 - tw)
+	var own := cos(theta)
+	var other := sin(theta)
+	if tw <= 0.0:
 		for i in cr:
 			var x := nz[(o1 + i) & NM]
 			if brown:
@@ -407,8 +430,10 @@ func run_band(b: Band) -> void:
 			e1 *= k1
 			e2 *= k2
 			var m := am[i] if pulsed else 1.0
-			obl[i] += (mx * x + m1 * v1 + m2 * v2) * (gl + env * el) * m
-			obr[i] += (mx * xr + m1 * w1 + m2 * w2) * (gr + env * er) * m
+			var yl := mx * x + m1 * v1 + m2 * v2
+			var yr := mx * xr + m1 * w1 + m2 * w2
+			obl[i] += (own * yl + other * yr) * (gl + env * el) * m
+			obr[i] += (own * yr + other * yl) * (gr + env * er) * m
 			gl += dgl
 			gr += dgr
 			el += del
@@ -421,6 +446,28 @@ func run_band(b: Band) -> void:
 	s[5] = brn
 	b.e1 = e1
 	b.e2 = e2
+	if lagged:
+		_mix_lagged(b)
+
+
+## Band [param b]'s block (made aside) mixed into [member left] and [member right], its later ear through its lag line.
+func _mix_lagged(b: Band) -> void:
+	if b.lag_line.size() != LAG_MASK + 1:
+		b.lag_line.resize(LAG_MASK + 1)
+	var line := b.lag_line
+	var w := b.lag_at
+	var d := clampi(absi(b.lag), 1, LAG_MASK)
+	var late := _lag_r if b.lag > 0 else _lag_l
+	var early := _lag_l if b.lag > 0 else _lag_r
+	var to_late := right if b.lag > 0 else left
+	var to_early := left if b.lag > 0 else right
+	for i in cr:
+		line[w] = late[i]
+		to_late[i] += line[(w - d) & LAG_MASK]
+		to_early[i] += early[i]
+		w = (w + 1) & LAG_MASK
+	b.lag_line = line
+	b.lag_at = w
 
 
 ## One eddy over the block: pink noise (two of Kellet's poles), a high-pass at ~60 Hz, two low-pass stages, its ears eased. Pink

@@ -468,6 +468,47 @@ static func troubles(slots: Array, seed: int, top: Dictionary = {}, box := Vecto
 	return out
 
 
+## [param slots] stepped aside, all together, by the least that takes every card off each of [param outlines] (things standing
+## on the table, x by z) and leaves them none of [method troubles] - searched in rings out to [constant STEP_MOST]; the slots as
+## they are where no card meets any, or where no step within reach clears them.
+static func stepped_clear(slots: Array, outlines: Array, seed: int, top: Dictionary = {}, box := Vector2.ZERO,
+		box_center := Vector3.ZERO) -> Array:
+	if outlines.is_empty():
+		return slots
+	var meets := func(off: Vector2) -> bool:
+		for sl: Variant in slots:
+			var r := TableLook.footprint(((sl as Dictionary)["pos"] as Vector3) + Vector3(off.x, 0.0, off.y),
+				float((sl as Dictionary)["yaw"]), CARD)
+			var poly := Geo.of_rect(r)
+			for o: Variant in outlines:
+				if Geo.within(o as PackedVector2Array, poly, 0.0):
+					return true
+		return false
+	if not meets.call(Vector2.ZERO):
+		return slots
+	var r := STEP
+	while r <= STEP_MOST:
+		var ways := maxi(12, int(TAU * r / STEP))
+		for k in ways:
+			var off := Vector2.from_angle(TAU * float(k) / float(ways)) * r
+			if meets.call(off):
+				continue
+			var moved: Array = []
+			for sl: Variant in slots:
+				var d := (sl as Dictionary).duplicate()
+				d["pos"] = (d["pos"] as Vector3) + Vector3(off.x, 0.0, off.y)
+				moved.append(d)
+			if troubles(moved, seed, top, box, box_center).is_empty():
+				return moved
+		r += STEP
+	return slots
+
+## How far a spread may step aside from what stands on its place ([method stepped_clear]), and the step it is searched in
+## (meters).
+const STEP_MOST := 0.4
+const STEP := 0.02
+
+
 ## Which cards lie over which - not a trouble, a fact a dealer is told ("card 3 lies over card 2").
 static func notes(slots: Array) -> PackedStringArray:
 	var out := PackedStringArray()

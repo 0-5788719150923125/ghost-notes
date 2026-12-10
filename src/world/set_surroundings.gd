@@ -8,11 +8,11 @@ class_name SetSurroundings
 ## [constant TableLook.MOMENTS], [method TableLook.surroundings_of]). Pure.
 ##
 ## Each part of the sound is an element of its kind - the wind, the sea, rain, a fire, a stream, insects, the ride, and a creature
-## each - and each fog and each kind of motes in the air one too: a fog a haze, motes the kind their look is ([constant
-## MOTE_KINDS]). Bursts and what the wind carries are the set dresser's staging and stay as written. An element made here is the
-## table's as written (its `own`, [constant Surroundings.OWN]): it sets the part's own values, and the rest of the part's words
-## ride along, so written back it is the same part. An element brought from the Dex stands where its kind stands at a table
-## ([constant PLACES]).
+## each, and each layer of a sea, a fire or a stream written as a list - and each fog and each kind of motes in the air one too: a
+## fog a haze, motes the kind their look is ([constant MOTE_KINDS]). Bursts and what the wind carries are the set dresser's
+## staging and stay as written. An element made here is the table's as written (its `own`, [constant Surroundings.OWN]): it sets
+## the part's own values, and the rest of the part's words ride along, so written back it is the same part. An element brought
+## from the Dex stands where its kind stands at a table ([constant PLACES]).
 ##
 ## The table keeps what is set aside from its environment as `environment_aside`, a list of elements beside its things' `aside`:
 ## nothing plays it and no agent reads it.
@@ -43,6 +43,12 @@ static func elements_of(table: Dictionary, seed: int, palette: Array, regions: A
 			var cs: Array = sound.get("creatures", []) if sound.get("creatures") is Array else []
 			for i in cs.size():
 				out.append(_heard("creature", cs[i], absi(hash([seed, "sound", part, i])) % 1000000))
+		elif part in Soundscape.LAYERED:
+			# a layered part a layer each, the first numbered as one alone is
+			var each := Soundscape.layers_of(sound, part)
+			for i in each.size():
+				out.append(_heard(String(SOUND_KINDS[part]), each[i], absi(hash([seed, "sound", part] if i == 0
+					else [seed, "sound", part, i])) % 1000000))
 		elif sound.get(part) is Dictionary:
 			out.append(_heard(String(SOUND_KINDS[part]), sound[part], absi(hash([seed, "sound", part])) % 1000000))
 	for a: Variant in _air(table, seed, palette, regions, moments):

@@ -18,6 +18,11 @@ class_name ShapeField
 ## A warp's `scale` is undone before a point is measured (its distance scaled back by the least of it); its other bends are not.
 ## The 2D fields are kept only near the outline (a band of [constant BAND] cells, at least [constant FAR_LEAST] wide): what is
 ## further than that is far, which is all a particle asks.
+##
+## SOLIDS OF ONE SHAPE SHARE WHAT IS MADE OF IT ([member _grids], [member _surfaces]): a fern's two hundred leaves are five
+## outlines, and a leaf's field is a tenth of a second of GDScript. Traps: [method _shape_key] names every member a sample
+## reads - one added and left out of it hands a solid another's points (tests/world/shape_field_unit.gd changes each in turn);
+## and a grid or the points [method surface_points] hands out are every such solid's, never changed by who reads them.
 
 ## A 2D field's cells along its longest side (at most), and the least and most a cell may be (meters).
 const CELLS := 72
@@ -71,6 +76,12 @@ var face_back := 0.0
 var _surface := PackedVector3Array()   # [method surface_points], once made
 var _surface_made := false
 static var _making := Mutex.new()
+## The 2D fields made, by what they are made from (`[a lathe's or not, the outline]` -> `[grid, gw, gh, cell, g0]`), and the
+## surface points, by [method _shape_key] and how many were asked: read and written under [member _making]. Each is emptied
+## once it holds [constant KEPT_MOST] (a field in use keeps its own arrays).
+static var _grids := {}
+static var _surfaces := {}
+const KEPT_MOST := 512
 
 
 ## The solid part [param part] (made safe, [method Props.sanitize]) whose geometry as built lies in [param built] (its own space,
@@ -245,6 +256,12 @@ func surface_points(most := 400) -> PackedVector3Array:
 		_making.unlock()
 		return _surface
 	prepare()
+	var key := [_shape_key(), most]
+	if _surfaces.has(key):
+		_surface = _surfaces[key]
+		_surface_made = true
+		_making.unlock()
+		return _surface
 	var b := box.grow(0.001)
 	var s := b.size
 	var area := maxf(2.0 * (s.x * s.y + s.y * s.z + s.z * s.x) * 0.6, 1e-6)
@@ -263,10 +280,20 @@ func surface_points(most := 400) -> PackedVector3Array:
 					pts.append(q - Vector3(f.y, f.z, f.w) * f.x)
 	if pts.is_empty():
 		pts.append(box.get_center())
+	if _surfaces.size() >= KEPT_MOST:
+		_surfaces.clear()
+	_surfaces[key] = pts
 	_surface = pts
 	_surface_made = true
 	_making.unlock()
 	return pts
+
+
+## Everything a sample of this solid reads ([method sample], [method surface_points]): two solids with the same are the same
+## shape, point for point. (`grid`, `cell`, `g0`, `gw` and `gh` follow from the kind and the outline, `_least` from the scale.)
+func _shape_key() -> Array:
+	return [kind, box, scale, pivot, PackedVector2Array(prof), height, floor_y, k_in, mid2, thick, bend, fold, sheet_w, sheet_l,
+		sheet_o, half, round_r, radii, ring_r, ring_t, caps_a, caps_b, caps_r, face_size, face_relief, face_back]
 
 
 ## The 2D field, made once: a lathe's by radius and height, an extrude's across its plan - each cell its distance to the outline
@@ -277,6 +304,17 @@ func prepare() -> void:
 	# ...one thread makes it, and it is said ready once whole: the bake's thread samples it as the picture's measures it
 	_making.lock()
 	if ready:
+		_making.unlock()
+		return
+	var key := [kind == "lathe", PackedVector2Array(prof)]
+	if _grids.has(key):
+		var kept: Array = _grids[key]
+		grid = kept[0]
+		gw = kept[1]
+		gh = kept[2]
+		cell = kept[3]
+		g0 = kept[4]
+		ready = true
 		_making.unlock()
 		return
 	var lo := Vector2(INF, INF)
@@ -340,6 +378,9 @@ func prepare() -> void:
 				c += 1
 			if c % 2 == 1:
 				grid[row + i] = -grid[row + i]
+	if _grids.size() >= KEPT_MOST:
+		_grids.clear()
+	_grids[key] = [grid, gw, gh, cell, g0]
 	ready = true
 	_making.unlock()
 
@@ -382,6 +423,28 @@ func sample(p: Vector3) -> Vector4:
 		n = n / l if l > 1e-9 else Vector3.UP
 		out = Vector4(out.x * _least, n.x, n.y, n.z)
 	return out
+
+
+## The distance alone at [param p]: [method sample]'s, to the bit, without the way out - which a sheet and an extrude find by
+## six more distances. What asks only whether a point is inside, or how deep.
+func distance(p: Vector3) -> float:
+	if not ready:
+		prepare()
+	var q := p
+	if scale != Vector3.ONE:
+		q = pivot + (p - pivot) / scale
+	# (a sample's distance is a Vector4's: each is rounded as one is)
+	var d := 0.0
+	match kind:
+		"extrude":
+			d = Vector2(_extrude_d(q), 0.0).x
+		"sheet":
+			d = Vector2(_sheet_d(q), 0.0).x
+		_:
+			d = _local(q).x
+	if scale != Vector3.ONE:
+		d = Vector2(d * _least, 0.0).x
+	return d
 
 
 func _local(q: Vector3) -> Vector4:

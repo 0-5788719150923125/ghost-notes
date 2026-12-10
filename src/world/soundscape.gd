@@ -30,6 +30,12 @@ class_name Soundscape
 ##     cart's wheel over a stone a clack, a hard bump a thud and a rattle after it ([method SynthPlace._ride_block]). Struck
 ##     events, never a pulse.
 ##
+## WHERE IT IS HEARD: the sea, a fire and a stream each stand where their `from` puts them, up to [constant PLACED_APART] dB
+## louder in the near ear and, by their `lag`, heard by one ear up to [constant LAG_MOST] ms after the other; and spread as wide
+## as their `width` - each ear hearing a noise of its own ([member BlockVoices.Band.twin], as the Voice card's Double gives each
+## ear a reading of its own), their bubbles, slaps and crackles scattered across it. A breaker runs along the shore as it breaks
+## ([constant TRAVEL]), heard crossing. Each of the three may be a list ([constant LAYERED]): layers, each where it is.
+##
 ## The wind is the table's own ([Winds], the light's `wind`, planned on the same seed as [TablePart]): its speed is read at
 ## every block of samples from the same closed-form plan the leaves, the swinging shadows and the drifting petals read, so a gust
 ## is heard as it is seen. The fire roars and the rain thickens in a gust too; the sea slaps harder.
@@ -85,6 +91,24 @@ const SPACE_WET := Vector2(0.5, 0.22)
 const SPACE_LINES := [1031, 1327, 1523, 1801]
 ## The most one ear is under the other (dB), for a sound wholly to one side.
 const MOST_APART := 7.0
+## The same for a placed sound (the sea, a fire, a stream) wholly to one side: a thing out in the world, its side plain beside the
+## voice in the middle - never the whole of one ear.
+const PLACED_APART := 10.0
+## How far a placed sound spreads either side of where it is at a Width of 1, as a balance (-1 the far left to 1 the far right): a
+## shore across the whole view.
+const SPREAD := 0.7
+## The parts there may be more than one of, each a layer where it is and as wide as it is (written as a list), and how many.
+const LAYERED := ["water", "fire", "stream"]
+const LAYERS_MOST := 3
+## Each layered part when it says nothing: its size, where it is (degrees, [method Lights._from]), how far off and how wide; and
+## how far a breaker runs along the shore ([constant TRAVEL]).
+const PLACED := {"water": {"size": 0.4, "from": 180.0, "distance": 0.3, "width": 0.7},
+	"fire": {"size": 0.5, "from": 315.0, "distance": 0.4, "width": 0.25},
+	"stream": {"size": 0.4, "from": 90.0, "distance": 0.4, "width": 0.4}}
+const TRAVEL := 0.5
+## How much later one ear may hear a placed sound than the other (milliseconds, its `lag`): under a millisecond is how far apart a
+## head's ears are; a few more is the room's first reflection (the ear that hears first is the side it seems to come from).
+const LAG_MOST := 20.0
 ## How far the place is pulled down under speech, at most (a gain of 1 - DUCK).
 const DUCK := 0.42
 ## The duck's follower: how fast it closes on a word and how slowly it lets go (seconds).
@@ -186,16 +210,19 @@ static func describe() -> String:
 	for k: Variant in THROUGH:
 		lines.append("  - %s: %s" % [k, String(THROUGH[k])])
 	lines.append("  level: how loud it is beside the rest (0.7 when left out). A table whose light has a wind is heard only if `wind` is here: give it whenever the wind moving the table should be heard. WHERE IT IS HEARD: out in the open the wind is louder on the side it blows from, and the balance moves as a gust veers - nothing to write. Within walls it is heard where it gets in: give \"from\" for that opening (an open window on the reader's right is \"right\"), and it stays there. With NO wind in the light - the table in still air - a wind given here is one outside, felt by nothing on the table: give it \"strength\" 0-1, \"gusts\" 0-1 and \"every\" (seconds) as the light's wind takes them (a storm beyond the shutters, a gale round a lighthouse).")
-	lines.append("- water: {\"kind\", \"size\" 0-1 (calm to rough), \"from\", \"distance\" 0-1} - %s. kind:"
-		% String(LAYERS["water"]))
+	lines.append("- water: {\"kind\", \"size\" 0-1 (calm to rough), \"from\", \"distance\" 0-1, \"width\" 0-1, \"lag\", \"travel\" 0-1} - %s. travel: how far each breaker runs along the shore as it breaks, heard crossing from one side toward the other (0 every wave in one place; %s when left out). kind:"
+		% [String(LAYERS["water"]), str(TRAVEL)])
 	for k: Variant in WATERS:
 		lines.append("  - %s: %s" % [k, String(WATERS[k])])
 	lines.append("- rain: {\"on\", \"strength\" 0-1 (a few drops to a downpour)} - %s. on:" % String(LAYERS["rain"]))
 	for k: Variant in RAINS:
 		lines.append("  - %s: %s" % [k, String((RAINS[k] as Dictionary)["about"])])
-	lines.append("- fire: {\"size\" 0-1 (a few embers to a roaring blaze), \"from\", \"distance\" 0-1} - %s: it roars, hisses and crackles, and a gust fans it." % String(LAYERS["fire"]))
-	lines.append("- stream: {\"size\" 0-1 (a trickle to a rushing brook), \"from\", \"distance\" 0-1} - %s."
+	lines.append("- fire: {\"size\" 0-1 (a few embers to a roaring blaze), \"from\", \"distance\" 0-1, \"width\" 0-1, \"lag\"} - %s: it roars, hisses and crackles, and a gust fans it." % String(LAYERS["fire"]))
+	lines.append("- stream: {\"size\" 0-1 (a trickle to a rushing brook), \"from\", \"distance\" 0-1, \"width\" 0-1, \"lag\"} - %s."
 		% String(LAYERS["stream"]))
+	lines.append("  WHERE THE WATER AND THE FIRE ARE HEARD: `from` puts each on the side of the picture it is on (the sea on the left of the painting is \"left\", or \"front left\"); \"front\" and \"back\" are the middle. `width` is how wide it spreads across the ears, each ear hearing its own: 0 a point (a small fire, a fountain), 1 the whole view (a shore from end to end) - %s for the sea, %s a fire and %s a stream when left out. `lag` is how many milliseconds later one ear hears it, -%d to %d: above 0 the right ear later, below 0 the left (0 when left out) - the ear that hears first is the side it seems to come from, so a sea on the left lags a little on the right (0.3 to 1 the width of a head; 5 to 15 a fuller, roomier sound). Each of water, fire and stream may be a LIST of up to %d, each a layer heard where it is - near surf on the left and a far sea across the back, two fires at either end of a hall - most places need one."
+		% [str(PLACED["water"]["width"]), str(PLACED["fire"]["width"]), str(PLACED["stream"]["width"]), int(LAG_MOST),
+			int(LAG_MOST), LAYERS_MOST])
 	lines.append("- insects: {\"kind\", \"strength\" 0-1, \"amount\" 0-1 (a lone one to a field of them), \"pitch\" 0-1 (low to high), \"pace\" 0-1 (slow to quick)} - %s. kind:" % String(LAYERS["insects"]))
 	for k: Variant in INSECTS:
 		lines.append("  - %s: %s" % [k, String(INSECTS[k])])
@@ -244,28 +271,15 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		out["wind"] = wind
 	elif w != null:
 		notes.append("the wind was not an object {through, level} - left out")
-	var wa: Variant = d.get("water")
-	if wa is Dictionary:
-		var x: Dictionary = wa
-		out["water"] = {"kind": _kind(x.get("kind"), WATERS, "shore", "the water's `kind`", notes),
-			"size": Props._num(x.get("size"), 0.4, 0.0, 1.0), "from": Lights._from(x.get("from"), 180.0, "the water", notes),
-			"distance": Props._num(x.get("distance"), 0.3, 0.0, 1.0)}
-	elif wa != null:
-		notes.append("the water was not an object {kind, size, from, distance} - left out")
+	_layers(d, out, "water", notes)
 	var r: Variant = d.get("rain")
 	if r is Dictionary:
 		out["rain"] = {"on": _kind((r as Dictionary).get("on"), RAINS, "ground", "the rain's `on`", notes),
 			"strength": Props._num((r as Dictionary).get("strength"), 0.4, 0.0, 1.0)}
 	elif r != null:
 		notes.append("the rain was not an object {on, strength} - left out")
-	for key: Variant in ["fire", "stream"]:
-		var v: Variant = d.get(key)
-		if v is Dictionary:
-			out[key] = {"size": Props._num((v as Dictionary).get("size"), 0.5 if key == "fire" else 0.4, 0.0, 1.0),
-				"from": Lights._from((v as Dictionary).get("from"), 315.0 if key == "fire" else 90.0, "the " + key, notes),
-				"distance": Props._num((v as Dictionary).get("distance"), 0.4, 0.0, 1.0)}
-		elif v != null:
-			notes.append("the %s was not an object {size, from, distance} - left out" % key)
+	_layers(d, out, "fire", notes)
+	_layers(d, out, "stream", notes)
 	var rd: Variant = d.get("ride")
 	if rd is Dictionary:
 		out["ride"] = {"level": Props._num((rd as Dictionary).get("level"), 0.6, 0.0, 1.0)}
@@ -312,6 +326,58 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 	return out
 
 
+## Layered part [param key] of [param d] made safe into [param out]: one object as it was, a list of at most [constant
+## LAYERS_MOST] as a list (a list of one is that one).
+static func _layers(d: Dictionary, out: Dictionary, key: String, notes: PackedStringArray) -> void:
+	var v: Variant = d.get(key)
+	if v == null:
+		return
+	var list: Array = v if v is Array else [v]
+	var kept: Array = []
+	for x: Variant in list:
+		if not (x is Dictionary):
+			notes.append("a %s was not an object {%ssize, from, distance, width} - left out"
+				% [key, "kind, " if key == "water" else ""])
+		elif kept.size() >= LAYERS_MOST:
+			notes.append("more than %d of the %s - the rest left out" % [LAYERS_MOST, key])
+			break
+		else:
+			kept.append(_placed(key, x, notes))
+	if kept.size() == 1:
+		out[key] = kept[0]
+	elif kept.size() > 1:
+		out[key] = kept
+
+
+## One layer of placed part [param key] made safe: where it is, how far off, how wide, and its own volume and tone.
+static func _placed(key: String, x: Dictionary, notes: PackedStringArray) -> Dictionary:
+	var base: Dictionary = PLACED[key]
+	var out := {}
+	if key == "water":
+		out["kind"] = _kind(x.get("kind"), WATERS, "shore", "the water's `kind`", notes)
+	out["size"] = Props._num(x.get("size"), float(base["size"]), 0.0, 1.0)
+	out["from"] = Lights._from(x.get("from"), float(base["from"]), "the " + key, notes)
+	out["distance"] = Props._num(x.get("distance"), float(base["distance"]), 0.0, 1.0)
+	out["width"] = Props._num(x.get("width"), float(base["width"]), 0.0, 1.0)
+	if typeof(x.get("lag")) in [TYPE_INT, TYPE_FLOAT] and absf(float(x["lag"])) >= 0.05:
+		out["lag"] = snappedf(clampf(float(x["lag"]), -LAG_MOST, LAG_MOST), 0.1)
+	if key == "water":
+		out["travel"] = Props._num(x.get("travel"), TRAVEL, 0.0, 1.0)
+	if typeof(x.get("volume")) in [TYPE_INT, TYPE_FLOAT]:
+		out["volume"] = clampf(float(x["volume"]), VOLUME.x, VOLUME.y)
+	if typeof(x.get("tone")) in [TYPE_INT, TYPE_FLOAT]:
+		out["tone"] = clampf(float(x["tone"]), TONE.x, TONE.y)
+	return out
+
+
+## The layers of part [param part] in [param sound] (made safe): each as an object, [] for none.
+static func layers_of(sound: Dictionary, part: String) -> Array:
+	var v: Variant = sound.get(part)
+	if v is Dictionary:
+		return [v]
+	return (v as Array).filter(func(x: Variant) -> bool: return x is Dictionary) if v is Array else []
+
+
 static func _kind(v: Variant, table: Dictionary, fallback: String, what: String, notes: PackedStringArray) -> String:
 	var s := String(v).strip_edges().to_lower() if v is String else ""
 	if table.has(s):
@@ -330,18 +396,18 @@ static func summary(sound: Dictionary) -> String:
 			% ["open air" if String(w["through"]) == "open" else ("the " + String(w["through"])),
 			(", heard from the " + Lights.from_name(float(w["from"]))) if w.has("from") else "", ", silent" if float(w["level"])
 				< 0.01 else ""])
-	if sound.get("water") is Dictionary:
-		var x: Dictionary = sound["water"]
-		parts.append("%s (%s)"
+	for x: Dictionary in layers_of(sound, "water"):
+		parts.append("%s (%s, %s)"
 			% [{"shore": "waves on a shore", "hull": "the sea against a hull",
 			"dock": "water lapping at a dock"}[String(x["kind"])],
-			"calm" if float(x["size"]) < 0.3 else ("rough" if float(x["size"]) > 0.7 else "moderate")])
+			"calm" if float(x["size"]) < 0.3 else ("rough" if float(x["size"]) > 0.7 else "moderate"),
+			"from the " + Lights.from_name(float(x["from"]))])
 	if sound.get("rain") is Dictionary:
 		parts.append("rain on %s" % ("the " + String((sound["rain"] as Dictionary)["on"])))
-	if sound.get("fire") is Dictionary:
-		parts.append("a fire")
-	if sound.get("stream") is Dictionary:
-		parts.append("a stream")
+	for x: Dictionary in layers_of(sound, "fire"):
+		parts.append("a fire from the " + Lights.from_name(float(x["from"])))
+	for x: Dictionary in layers_of(sound, "stream"):
+		parts.append("a stream from the " + Lights.from_name(float(x["from"])))
 	if sound.get("insects") is Dictionary:
 		parts.append(String((sound["insects"] as Dictionary)["kind"]))
 	if sound.get("ride") is Dictionary:

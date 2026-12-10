@@ -7,9 +7,9 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 1471 references inside a folder, 2969 down the stack, 0 up it.
+Between scripts today: 1474 references inside a folder, 2971 down the stack, 0 up it.
 
-Where the code is: `legacy/bespoke/` 82,270 lines, `world/` 102,332 lines, `data/` 5,178 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
+Where the code is: `legacy/bespoke/` 82,318 lines, `world/` 102,626 lines, `data/` 5,176 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
 
 ## The stack, top first
 
@@ -35,7 +35,7 @@ Where the code is: `legacy/bespoke/` 82,270 lines, `world/` 102,332 lines, `data
 | `stage/` | Storyboards & stage | 28 | `scene`, `legacy/geometry`, `motion`, `render`, `audio`, `platform`, `core` |
 | `scene/` | Scene substrate | 13 | `legacy/geometry`, `motion`, `render`, `audio`, `core` |
 | `legacy/geometry/` | Generative form (legacy) | 10 | `geometry`, `motion`, `render` |
-| `geometry/` | Generative form | 4 | `motion` |
+| `geometry/` | Generative form | 5 | `motion` |
 | `motion/` | Motion & simulation | 30 | `render`, `audio`, `platform`, `core` |
 | `render/` | Drawing | 21 | `platform`, `core` |
 | `audio/` | Audio & analysis | 18 | `platform`, `core` |
@@ -78,7 +78,7 @@ How things move: seeded oscillators, sparse response gating, the nonlinear kit a
 
 Geometry a live part builds from: a seeded noise field (`Field`), the helpers shapes share (`Geo`), a rope hung between two points (`Rope`) and paper folded back and forth (`Fanfold`).
 
-[`fanfold`](../src/geometry/fanfold.gd), [`field`](../src/geometry/field.gd), [`geometry`](../src/geometry/geometry.gd), [`rope`](../src/geometry/rope.gd)
+[`fanfold`](../src/geometry/fanfold.gd), [`field`](../src/geometry/field.gd), [`geometry`](../src/geometry/geometry.gd), [`hull`](../src/geometry/hull.gd), [`rope`](../src/geometry/rope.gd)
 
 ### `legacy/geometry/` - Generative form (legacy)
 

@@ -72,16 +72,16 @@ const KINDS := {
 		"part": "rain", "spec": {"on": "window", "strength": 0.45}},
 	"wind": {"label": "Wind", "blurb": "A wind, gentle or hard, steady or gusting: heard round the scene, and as much of it as gets in leaning the flames that burn there, their light and shadows moving with them.", "group": "sound", "one": true,
 		"part": "wind", "spec": {"through": "eaves", "level": 0.6}},
-	"fire": {"label": "Fire", "blurb": "A fire burning nearby, crackling - a hearth, a stove.", "group": "sound", "one": true,
+	"fire": {"label": "Fire", "blurb": "A fire burning nearby, crackling - a hearth, a stove.", "group": "sound", "one": false,
 		"part": "fire", "spec": {"size": 0.45, "distance": 0.5}},
 	"insects": {"label": "Insects", "blurb": "Crickets in the grass, chirp after chirp, or cicadas swelling in the trees.",
 		"group": "sound", "one": true,
 		"part": "insects", "spec": {"kind": "crickets", "strength": 0.4}},
 	"stream": {"label": "Stream", "blurb": "Running water - a brook, a fountain, a gutter after rain.", "group": "sound",
-		"one": true,
+		"one": false,
 		"part": "stream", "spec": {"size": 0.35, "distance": 0.6}},
 	"sea": {"label": "Sea", "blurb": "Waves on a shore some way off, against a hull, round a dock.", "group": "sound",
-		"one": true,
+		"one": false,
 		"part": "water", "spec": {"kind": "shore", "size": 0.35, "distance": 0.6}},
 	"creature": {"label": "A creature", "blurb": "An animal heard and never seen, made of numbers rather than a kind: how big, how breathy, the calls it makes, how many and how lively.",
 		"group": "sound", "one": false, "part": "creatures", "spec": {"calls": ["chirp"], "awake": [0.5, 0.5]}},
@@ -98,9 +98,6 @@ const KINDS := {
 const OWN := {
 	"wind": ["from", "strength", "gusts", "every", "level"],
 	"ride": ["level"],
-	"sea": ["from"],
-	"fire": ["from"],
-	"stream": ["from"],
 	"creature": ["name", "calls", "awake", "over"],
 	"haze": ["name", "where", "height", "grain", "glow", "color", "shape", "settle", "patches", "patch", "chaos", "wind", "turn",
 		"gusts",
@@ -395,6 +392,14 @@ const FOG_LOOKS := {
 			"wind": 0.5,
 			"gusts": 0.6, "stretch": 0.6, "chaos": 0.5}},
 }
+## What a placed sound's From and Width say (the sea, a fire, a stream). Their defaults are [constant Soundscape.PLACED]'s and
+## [constant Soundscape.TRAVEL]'s, the same numbers (environment_check holds them so).
+const HEARD_FROM := "Where it is heard from, round the listener: 270 the left, 90 the right, 0 ahead and 180 behind (both the middle) - the side of the picture it is on."
+const HEARD_WIDTH := "How wide it spreads across the ears, each ear hearing its own: 0 a point, 1 the whole view (a shore from end to end)."
+## How much later one ear hears a placed sound than the other ([constant Soundscape.LAG_MOST]): never drawn, 0 until set.
+const HEARD_LAG := {"label": "Lag",
+	"blurb": "How many milliseconds later one ear hears it: above 0 the right ear later, below 0 the left. The ear that hears it first is the side it seems to come from - under 1 the width of a head, 5 to 15 fuller and roomier.",
+	"type": "number", "min": -20.0, "max": 20.0, "step": 0.1, "suffix": " ms", "default": 0.0}
 ## What each sound can be told, by its [Soundscape] part: how loud it is, and what it is like (a choice's options are the part's
 ## own, [method fields_of]).
 const SOUND_FIELDS := {
@@ -412,7 +417,10 @@ const SOUND_FIELDS := {
 		"draft": {"label": "Draft", "blurb": "How much of it gets in where a flame burns, leaning it and moving its light and its shadows: 0 a wind only heard, 1 the open air.",
 			"type": "fraction", "roll": [0.25, 0.6, 0.05]}},
 	"fire": {"size": {"label": "Size", "blurb": "How big the fire is.", "type": "fraction", "roll": [0.3, 0.6, 0.05]},
-		"distance": {"label": "Distance", "blurb": "How far off it burns.", "type": "fraction", "roll": [0.3, 0.7, 0.05]}},
+		"distance": {"label": "Distance", "blurb": "How far off it burns.", "type": "fraction", "roll": [0.3, 0.7, 0.05]},
+		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 315.0},
+		"width": {"label": "Width", "blurb": HEARD_WIDTH, "type": "fraction", "default": 0.25, "roll": [0.1, 0.4, 0.05]},
+		"lag": HEARD_LAG},
 	"insects": {"strength": {"label": "Strength", "blurb": "How loud they are.", "type": "fraction", "roll": [0.25, 0.55, 0.05]},
 		"sort": {"label": "Kind", "blurb": "Which insects sing.", "type": "choice", "roll": ["crickets", "cicadas"]},
 		"amount": {"label": "How many", "blurb": "A lone cricket to a whole field of them; a few cicadas to a chorus.",
@@ -423,10 +431,19 @@ const SOUND_FIELDS := {
 		"pace": {"label": "Pace", "blurb": "How quickly each chirps, or the chorus swells and fades.", "type": "fraction",
 			"default": 0.5, "roll": [0.3, 0.7, 0.05]}},
 	"stream": {"size": {"label": "Size", "blurb": "How much water runs.", "type": "fraction", "roll": [0.25, 0.5, 0.05]},
-		"distance": {"label": "Distance", "blurb": "How far off it runs.", "type": "fraction", "roll": [0.4, 0.8, 0.05]}},
+		"distance": {"label": "Distance", "blurb": "How far off it runs.", "type": "fraction", "roll": [0.4, 0.8, 0.05]},
+		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 90.0},
+		"width": {"label": "Width", "blurb": HEARD_WIDTH, "type": "fraction", "default": 0.4, "roll": [0.25, 0.6, 0.05]},
+		"lag": HEARD_LAG},
 	"water": {"size": {"label": "Size", "blurb": "How big the waves are.", "type": "fraction", "roll": [0.25, 0.5, 0.05]},
 		"distance": {"label": "Distance", "blurb": "How far off the water is.", "type": "fraction", "roll": [0.4, 0.8, 0.05]},
-		"sort": {"label": "Kind", "blurb": "What the water is.", "type": "choice", "roll": ["shore", "dock"]}},
+		"sort": {"label": "Kind", "blurb": "What the water is.", "type": "choice", "roll": ["shore", "dock"]},
+		"from": {"label": "From", "blurb": HEARD_FROM, "type": "degrees", "default": 180.0},
+		"width": {"label": "Width", "blurb": HEARD_WIDTH, "type": "fraction", "default": 0.7, "roll": [0.5, 0.9, 0.05]},
+		"lag": HEARD_LAG,
+		"travel": {"label": "Travel",
+			"blurb": "How far each wave runs along the shore as it breaks, heard crossing from one side toward the other: 0 every wave in one place (on a shore).",
+			"type": "fraction", "default": 0.5, "roll": [0.3, 0.7, 0.05]}},
 	"creatures": {"size": {"label": "Size", "blurb": "From small, quick and high to large, slow and deep.", "type": "fraction",
 		"default": 0.3, "roll": [0.1, 0.7, 0.05]},
 		"breath": {"label": "Breath", "blurb": "From a clear voice to a breathy one.", "type": "fraction", "default": 0.4,
@@ -457,7 +474,7 @@ const TONE_FIELD := {"label": "Tone",
 	"type": "signed", "default": 0.0}
 ## What a sound's own words beside its properties say ([constant OWN]), as its designer is told them ([EnvironmentSoundDesign]).
 const HEARD_WORDS := {
-	"from": {"label": "From", "blurb": "Where it is heard from: front, right, back left and the like, or degrees (0 ahead, 90 the right, 270 the left). Left out, a wind leans with the wind itself and the rest stand where their kind does."},
+	"from": {"label": "From", "blurb": "Where it is heard from: front, right, back left and the like, or degrees (0 ahead, 90 the right, 270 the left). Left out, the wind leans with the wind itself."},
 	"strength": {"label": "Its own wind", "blurb": "How strong a wind of its own blows, 0 a breath to 1 a gale: heard where nothing else plans the wind, as round a note's own scene."},
 	"gusts": {"label": "Gusts", "blurb": "How gusty its own wind is, 0 steady to 1 wild."},
 	"every": {"label": "Every", "blurb": "About how many seconds apart its own wind's gusts come, 4 to 600."},
@@ -539,6 +556,12 @@ static func element(raw: Variant) -> Dictionary:
 		out["name"] = name
 	if d.get("off") == true:
 		out["off"] = true
+	# where a sea, a fire or a stream is heard from, once one of its host's words, is its property
+	var fields := fields_of(kind)
+	if d.get("own") is Dictionary and fields.has("from") and (d["own"] as Dictionary).has("from") and not d.has("from"):
+		d = d.duplicate()
+		d["from"] = Lights._from((d["own"] as Dictionary)["from"], float((fields["from"] as Dictionary)["default"]), "",
+			PackedStringArray())
 	if d.get("own") is Dictionary:
 		out["own"] = _own(kind, d["own"])
 	# a sound once told a level of its own beside its Level is told the Level it came to
@@ -549,7 +572,6 @@ static func element(raw: Variant) -> Dictionary:
 		d["volume"] = snappedf((float(d["volume"]) if typeof(d.get("volume")) in [TYPE_INT, TYPE_FLOAT] else 0.0) + more, 0.1)
 		d.erase("level")
 	# drifting motes once told an amount (a share of their kind's count, or their host's) are told the count it came to
-	var fields := fields_of(kind)
 	if fields.has("count") and not d.has("count") and typeof(d.get("amount")) in [TYPE_INT, TYPE_FLOAT]:
 		var own: Dictionary = out.get("own", {})
 		var was := float(own["count"]) if typeof(own.get("count")) in [TYPE_INT, TYPE_FLOAT] \
@@ -993,8 +1015,9 @@ static func own_colors(own: Dictionary, color: String) -> Array:
 
 
 ## What is heard ([param spec]'s sound elements) as a [Soundscape]'s `sound`, made safe; {} for silence. A creature each is one of
-## its `creatures`; a host's as written (its `own`) is its words with what it sets over them, its host's own default where it sets
-## nothing. What had to change to make it safe is said in [param notes] ([method Soundscape.sanitize]).
+## its `creatures`, and a second sea, fire or stream a layer beside the first ([constant Soundscape.LAYERED]); a host's as written
+## (its `own`) is its words with what it sets over them, its host's own default where it sets nothing. What had to change to make
+## it safe is said in [param notes] ([method Soundscape.sanitize]).
 static func sound_of(spec: Dictionary, notes: PackedStringArray = PackedStringArray()) -> Dictionary:
 	var raw := {}
 	for el: Dictionary in in_use(spec, "sound"):
@@ -1004,12 +1027,18 @@ static func sound_of(spec: Dictionary, notes: PackedStringArray = PackedStringAr
 		var v := set_of(el) if el.has("own") else values_of(el)
 		for k: Variant in v:
 			part[_heard_key(String(k))] = v[k]
-		if String(row["part"]) == "creatures":
+		var key := String(row["part"])
+		if key == "creatures":
 			if not raw.has("creatures"):
 				raw["creatures"] = []
 			(raw["creatures"] as Array).append(part)
+		elif key in Soundscape.LAYERED and raw.has(key):
+			# another of a layered part: a layer beside the first, where it is
+			if raw[key] is Dictionary:
+				raw[key] = [raw[key]]
+			(raw[key] as Array).append(part)
 		else:
-			raw[String(row["part"])] = part
+			raw[key] = part
 	return Soundscape.sanitize(raw, notes) if not raw.is_empty() else {}
 
 
@@ -1169,6 +1198,13 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 		"insects":
 			parts.append(String(v.get("sort", "")))
 			parts.append(how.call(float(v.get("amount", 0.25)), ["a lone one", "a few", "many", "a field of them"]))
+	# where a placed sound leans, and whether it spreads wide
+	if typeof(v.get("from")) in [TYPE_INT, TYPE_FLOAT] and kind in ["fire", "stream", "sea"]:
+		var side := sin(deg_to_rad(float(v["from"])))
+		if absf(side) >= 0.3:
+			parts.append("on the left" if side < 0.0 else "on the right")
+		if float(v.get("width", 0.0)) >= 0.6:
+			parts.append("wide")
 	var turned := _turned(v)
 	if not turned.is_empty():
 		parts.append(turned)

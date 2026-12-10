@@ -212,12 +212,18 @@ const SHELL_CUTS := 8
 const SHELL_CUT_SOFT := 1.5
 ## How many made surfaces are kept in a process ([method held]): sculpts, and a figure's pieces, skin and worn things.
 const HELD_MOST := 512
+## Where the app keeps carved sculpts between launches ([method _carved_kept]), and how many: the oldest go.
+const SCULPTS := "user://sculpts"
+const SCULPTS_KEPT := 40
 const _CORNERS := [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(1, 1, 0), Vector3(0, 0, 1),
 	Vector3(1, 0, 1), Vector3(0, 1, 1), Vector3(1, 1, 1)]
 const _CUBE_EDGES := [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7]
 static var _kept_made := {}
 ## ...guarded: the set dresser's table is built on a worker thread while the show may build its own
 static var _kept_lock := Mutex.new()
+## Where carved sculpts are kept between launches ([method _carved_kept]), "" for nowhere: [constant SCULPTS] in the app, and
+## nowhere in a process run from tests/ but where a test names a folder of its own.
+static var sculpt_root := _sculpt_root()
 
 ## AN EXTRUDE's (and a loft section's) named outlines.
 const EXTRUDE_OUTLINES := ["polygon", "star", "circle", "rect", "heart", "lens", "drop"]
@@ -4542,16 +4548,64 @@ static func _strokes(v: Variant) -> Array:
 
 ## A sculpt, built ([constant SHAPES] `sculpt`): its strokes as one surface ([method _carved]), in meters,
 ## each point carrying how shut in it is (uv2.y, [method _cavity]). The same sculpt is built once in a
-## process ([constant SCULPT_KEPT]): a skull is a second or two of arithmetic, and a table builds its things
-## more than once.
+## process ([method held]) and carved once on this machine ([method _carved_kept]): a skull is seconds of arithmetic, and a
+## table builds its things at every launch and more than once in one.
 static func _sculpt(p: PropPart) -> Tris:
 	var mirror := bool(p.mirror)
 	var made: Variant = held(hash(["sculpt", p.strokes, mirror, p.fine, p.shell]), func() -> Variant:
-		return _carved(_field_of(p.strokes, mirror, p.fine, p.shell)))
+		return _carved_kept(p.strokes, mirror, p.fine, p.shell))
 	var g := Tris.new()
 	g.append(made)
 	g.measure()
 	return g
+
+
+## A sculpt's surface ([method _carved] of its strokes), read from where it was kept ([member sculpt_root]) or carved and kept
+## there: a file named for everything it is made from - its strokes, how they are cut, and this script's own text, so a sculpt
+## carved by other code is never read. Carved and not kept where there is nowhere to keep it, or no text to name it by (a build
+## shipped without its scripts' text). Any thread: a file is written whole ([Files]).
+static func _carved_kept(strokes: Array, mirror: bool, fine: Variant, shell: Variant) -> Tris:
+	var code := (load("res://src/world/props.gd") as Script).source_code
+	if sculpt_root.is_empty() or code.is_empty():
+		return _carved(_field_of(strokes, mirror, fine, shell))
+	var path := sculpt_root.path_join(("%s|%d" % [var_to_str([strokes, mirror, fine, shell]), code.hash()]).md5_text()
+		+ ".sculpt")
+	var got: Variant = bytes_to_var(FileAccess.get_file_as_bytes(path)) if FileAccess.file_exists(path) else null
+	if got is Dictionary:
+		var d: Dictionary = got
+		var v: Variant = d.get("v")
+		var n: Variant = d.get("n")
+		var uv: Variant = d.get("uv")
+		var uv2: Variant = d.get("uv2")
+		if v is PackedVector3Array and n is PackedVector3Array and uv is PackedVector2Array and uv2 is PackedVector2Array \
+				and (n as PackedVector3Array).size() == (v as PackedVector3Array).size() \
+				and (uv as PackedVector2Array).size() == (v as PackedVector3Array).size() \
+				and (uv2 as PackedVector2Array).size() == (v as PackedVector3Array).size():
+			var g := Tris.new()
+			g.v = v
+			g.n = n
+			g.uv = uv
+			g.uv2 = uv2
+			g.measure()
+			return g
+	var made := _carved(_field_of(strokes, mirror, fine, shell))
+	if Files.write_bytes(path, var_to_bytes({"v": made.v, "n": made.n, "uv": made.uv, "uv2": made.uv2})).is_empty():
+		var by_age: Array = []
+		for f in DirAccess.get_files_at(sculpt_root):
+			if f.ends_with(".sculpt"):
+				by_age.append([FileAccess.get_modified_time(sculpt_root.path_join(f)), f])
+		by_age.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))
+		for i in by_age.size() - SCULPTS_KEPT:
+			Files.remove(sculpt_root.path_join(String((by_age[i] as Array)[1])))
+	return made
+
+
+## Where a process keeps its carved sculpts ([member sculpt_root]): the app's folder, and none for one run from tests/.
+static func _sculpt_root() -> String:
+	for a in OS.get_cmdline_args():
+		if a.trim_prefix("res://").begins_with("tests/"):
+			return ""
+	return SCULPTS
 
 
 ## What [param make] makes, kept by [param key] in this process ([constant HELD_MOST] at most, the oldest let go), so what is

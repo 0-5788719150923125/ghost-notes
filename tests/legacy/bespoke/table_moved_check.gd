@@ -6,8 +6,8 @@ extends "res://tests/probe_case.gd"
 ##     there at once by as far as its place says - the same node, the table not built again - and a candle's flame and light go
 ##     with it; its record follows (its box) and so does what the cards go round, and a thing not moved stays where it stood
 ##     (the control);
-##   - moved onto where the cards go (or anywhere nothing may stand, [method TableThings.off_limits]), it is shown slid off it by
-##     the least, live and built, its place as written left alone (the control: where it was moved meets it);
+##   - moved onto where a card lies, it stands there and the spread steps aside from it ([method CardPositions.stepped_clear]),
+##     live and built (the control: as planned, a card meets it), and goes back once it is moved off;
 ##   - built with its places, the table stands each moved thing there, rested on the top (the control: built without, it stands
 ##     where the set dresser wrote it).
 ##
@@ -102,22 +102,24 @@ func _run() -> void:
 	var box_back := _entry("a box")
 	_ok(box_node.position.is_equal_approx(at0) and (box_back["rect"] as Rect2).is_equal_approx(box0_rect),
 		"put back, it stands where it stood, its rect as it was (%s, was %s)" % [str(box_back["rect"]), str(box0_rect)])
-	# ...and moved onto where a card lies, it is shown slid off it by the least, its place as written left alone
-	var slot: Vector3 = (format._plan.slots[0] as Dictionary)["pos"]
+	# ...and moved onto where a card lies, it stands there and the cards go round it - back once it goes
+	var planned: Array = format._plan.slots
+	var slot: Vector3 = (planned[0] as Dictionary)["pos"]
 	var onto := {"a box": {"x": (slot.x - at0.x) * 100.0, "z": (slot.z - at0.z) * 100.0}}
-	var keep: Array = format._things_part.placer.names["keep_out"]
-	var raw := Geo.moved(box0["outline0"] if box0.has("outline0") else box_back["outline"],
-		Vector2(slot.x - at0.x, slot.z - at0.z))
 	LiveDocument.publish(subs, "table", {"moved": onto}, true)
 	format._ensure_doc()
-	var box_on := _entry("a box")
-	_ok(_meets(raw, keep) and not _meets(box_on["outline"], keep) and box_node.position.distance_to(Vector3(slot.x, at0.y,
-		slot.z)) < 0.3 and format._moved_shown == onto,
-		"moved onto a card's place, it is shown just off where the cards go (the control: where it was moved meets it)")
+	var on: PackedVector2Array = _entry("a box")["outline"]
+	_ok(Vector2(box_node.position.x, box_node.position.z).is_equal_approx(Vector2(slot.x, slot.z))
+		and _cards_meet(planned, on) and not _cards_meet(format._plan.slots, on)
+		and CardPositions.troubles(format._plan.slots, format._plan.seed_value).is_empty(),
+		"moved onto a card's place, it stands there and the spread steps aside (the control: as planned, a card meets it)")
 	_build(onto)
-	_ok(not _meets(_entry("a box")["outline"], keep), "and built there, it stands off it too")
+	_ok(not _cards_meet(format._plan.slots, _entry("a box")["outline"]), "and built there, the cards lie round it too")
+	planned = format._plan.slots
 	LiveDocument.publish(subs, "table", {"moved": MOVED}, true)
 	format._ensure_doc()
+	_ok(not is_same(format._plan.slots, planned) and not _cards_meet(format._plan.slots, _entry("a box")["outline"]),
+		"moved off again, the cards go back to where they were planned")
 
 	# built with its places, it stands there
 	_build(MOVED)
@@ -132,10 +134,11 @@ func _run() -> void:
 	get_tree().quit(0 if _fails == 0 else 1)
 
 
-## Whether outline [param o] meets any of the rects [param rects].
-func _meets(o: PackedVector2Array, rects: Array) -> bool:
-	for r: Variant in rects:
-		if Geo.within(o, Geo.of_rect(r as Rect2), 0.0):
+## Whether any card of [param slots] lies on outline [param o].
+func _cards_meet(slots: Array, o: PackedVector2Array) -> bool:
+	for sl: Variant in slots:
+		var r := TableLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), CardPositions.CARD)
+		if Geo.within(o, Geo.of_rect(r), 0.0):
 			return true
 	return false
 

@@ -23,8 +23,9 @@ properties until it sounds as they ask.
 
 ITS PROPERTIES
 
-The sound is a JSON object of its properties - nothing else makes it: you cannot add layers, recordings or
-effects of your own, only set these. A number outside its bounds is held to them.
+The sound is a JSON object of its properties - nothing else makes it: you cannot add recordings or effects
+of your own, only set these. Another layer of it (a second sea further off, another fire) is another sound
+round the scene, the author's to add; you change this one. A number outside its bounds is held to them.
 {{#each fields}}
 - {{key}} ({{label}}): {{blurb}} Takes {{range}}.
 {{/each}}
@@ -47,10 +48,12 @@ The properties are a text you change with your tools: read it, edit a part (copi
 whole. hear makes the sound as the text stands now and plays it alone, as it is heard under the voice, for
 {{seconds}} seconds unless you ask for longer: you are told what it sounds like as numbers - its loudness over
 time and how much it swings, how bright it is, how its power falls between the low, the middle and the high,
-which side it leans to, how many sudden rises it has (a drop, a crackle, a chirp, a slap) - and any property
-that could not be used as written. Hear it first, as it is. Then change what the author asked about, hear it
+which side it leans to and how wide it is across the ears, how many sudden rises it has (a drop, a crackle, a
+chirp, a slap), and frame by frame which side it leans to - and any property that could not be used as
+written. Hear it first, as it is. Then change what the author asked about, hear it
 again, and compare the two: the numbers should move the way the ask says (quieter is lower loudness, duller is
-lower brightness and less high, calmer swings less, sparser has fewer sudden rises). Change it again until
+lower brightness and less high, calmer swings less, sparser has fewer sudden rises, more to the left leans
+further left, wider is a higher width, waves that travel lean one way and then the other over time). Change it again until
 they do, and finish only once you have heard the sound you leave.
 {{/tools}}
 {{^tools}}
@@ -128,8 +131,8 @@ Hear
 
 Make the sound as its properties stand now and hear it alone, as it plays under the voice: its loudness over
 time and how much it swings, how bright it is, how its power falls in the low, middle and high, which side it
-leans to, and how many sudden rises it has (drops, crackles, chirps, slaps) - with any property that could not
-be used as written.
+leans to (on the whole and over time) and how wide it is, and how many sudden rises it has (drops, crackles,
+chirps, slaps) - with any property that could not be used as written.
 
 # tools.hear.args.seconds
 

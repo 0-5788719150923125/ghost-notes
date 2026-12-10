@@ -30,10 +30,6 @@ class_name LayoutPlacer
 
 ## How far a thing sliding across the surface keeps from a standing thing's foot (meters): each foot is kept grown by it.
 const FOOT_MARGIN := 0.004
-## The furthest a moved thing is slid to take it off where nothing may stand ([method kept_off]), meters, and the step it is
-## searched in.
-const KEEP_OFF_MOST := 0.6
-const KEEP_OFF_STEP := 0.005
 
 ## The recipe's `place` row and the names its surface hands ([method begin]).
 var rule := {}
@@ -763,8 +759,8 @@ func put(t: Dictionary, b: Dictionary, spot: Dictionary, basis: Basis, group: St
 
 
 ## Each record of what stood made to follow its node where something moved it after it was put (a set resting it where a note
-## moved it, [method Resting.rest_set]; a thing shown moved on the Props card, [method SetPart.move_to]): its box, its rect in
-## the lens, its outline, its foot and its base - and what is still to be dressed likewise. The records whose node moved, as `{at: its
+## moved it, [method Resting.rest_set]; a thing shown moved on the Props card, [method SetPart.move_to]): its box, its rect in the
+## lens, its outline, its foot and its base - and what is still to be dressed likewise. The records whose node moved, as `{at: its
 ## index in on_table, by: how far it moved (the table's space)}`. What stands ([member standing]) is gathered again where any did.
 func follow_moved() -> Array:
 	var out: Array = []
@@ -799,43 +795,6 @@ func follow_moved() -> Array:
 		for e: Dictionary in on_table:
 			_stand(e)
 	return out
-
-
-## How far thing [param i] of [member on_table], moved since it stood ([method follow_moved]), slides on the flat (meters) to take
-## its outline off every `keep_out` rect, as a thing placed is kept off them ([method stand]): the least slide that does, searched
-## in rings out to [constant KEEP_OFF_MOST] and never past the surface's edge. A rect its outline met where it stood is not held
-## against it. Zero where none is met, or none within reach.
-func kept_off(i: int) -> Vector2:
-	var e: Dictionary = on_table[i]
-	var now: PackedVector2Array = e["outline"]
-	var was: PackedVector2Array = e.get("outline0", now)
-	var rects: Array[PackedVector2Array] = []
-	for r: Variant in _named("keep_out"):
-		var poly := Geo.of_rect(r as Rect2)
-		if not Geo.within(was, poly, 0.0):
-			rects.append(poly)
-	var top_o := surface()
-	var meets := func(off: Vector2, edge: bool) -> bool:
-		var moved := Geo.moved(now, off)
-		for poly in rects:
-			if Geo.within(moved, poly, 0.0):
-				return true
-		if edge and not top_o.is_empty():
-			for q in moved:
-				if Tables.sdf(top_o, q) > 0.0:
-					return true
-		return false
-	if rects.is_empty() or not meets.call(Vector2.ZERO, false):
-		return Vector2.ZERO
-	var r := KEEP_OFF_STEP
-	while r <= KEEP_OFF_MOST:
-		var ways := maxi(16, int(TAU * r / KEEP_OFF_STEP))
-		for k in ways:
-			var off := Vector2.from_angle(TAU * float(k) / float(ways)) * r
-			if not meets.call(off, true):
-				return off
-		r += KEEP_OFF_STEP
-	return Vector2.ZERO
 
 
 ## What stood, [param e] (a record of [member on_table]), kept for what slides across the surface to go round ([member

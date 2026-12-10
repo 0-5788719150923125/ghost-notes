@@ -3,8 +3,9 @@ designer of a sound round a scene hears it so, rules/sound/environment.md): the 
 
 The code gives every number as it is said, rounded: {{seconds}}, {{peak}}, {{db}}, {{quiet}} and {{loud}} (its quietest and
 loudest tenth of frames), {{swing}}, {{bright}} (Hz), {{low}}, {{mid}} and {{high}} (percents of its power) split at {{low_hz}}
-and {{high_hz}}, `even` (neither side louder) or {{lean}} dB louder on one side (`right`), {{events}} (sudden rises a second),
-and the list `frames` ({t, db, bright, events}; `lit`: bright enough to tell). }}
+and {{high_hz}}, `even` (neither side louder) or {{lean}} dB louder on one side (`right`), {{width}} (how unlike the ears are, a
+percent), {{events}} (sudden rises a second), and the list `frames` ({t, db, bright, events}; `lit`: bright enough to
+tell; `even`, {{lean}} and `right` as the whole's). }}
 # silent
 
 {{seconds}} s heard: silent.
@@ -25,9 +26,10 @@ balance: even
 {{^even}}
 balance: {{lean}} dB louder on the {{#right}}right{{/right}}{{^right}}left{{/right}}
 {{/even}}
+width: {{width}}% (0 the same sound in both ears, a point; 100 each ear its own, as wide as a shore)
 sudden rises (a drop, a crackle, a chirp, a slap): {{events}} a second
 
-over time (s: loudness dB, brightness Hz, sudden rises):
+over time (s: loudness dB, brightness Hz, sudden rises, the side it leans to):
 {{#each frames}}
-{{t}}: {{db}} dB, {{#lit}}{{bright}} Hz{{/lit}}{{^lit}}-{{/lit}}, {{events}}
+{{t}}: {{db}} dB, {{#lit}}{{bright}} Hz{{/lit}}{{^lit}}-{{/lit}}, {{events}}, {{#even}}even{{/even}}{{^even}}{{lean}} {{#right}}right{{/right}}{{^right}}left{{/right}}{{/even}}
 {{/each}}

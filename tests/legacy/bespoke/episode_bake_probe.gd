@@ -20,7 +20,8 @@ extends Node
 ##   how far and why, and each it could not stand.
 ## - `--watch`: parts or things whose names hold any of these words: place (cm), tilt and turn (degrees), whether a hand has it
 ##   and how far off its hand, and what last held it back.
-## - `--acts`: when each act runs, as the schedule placed it. `--acts-file`: the copy's `acts.json` replaced by this one;
+## - `--acts`: when each act runs, as the schedule placed it. `--cards` (after a `--seek`): the table's clock, each card action
+##   the schedule placed and when, and each card's draw and lay. `--acts-file`: the copy's `acts.json` replaced by this one;
 ##   `--table-file`, its `table.json`.
 ## - `--shots`: on a real renderer, the picture at each of these moments (seconds) as the export drew it, 1280 on its long side in
 ##   the frame `--frame` names (`--frame portrait`, as a run takes it; landscape without), written to
@@ -37,7 +38,8 @@ extends Node
 ##   solids its spheres sleep on, rest on and are carried in, the inside its middle is in, or what it lies on again ([method
 ##   _loose_state]); with `--spheres`, each of its spheres too.
 ## - `--seek=T,wK:after,...` (with `--live`): played to `--to`, then scrubbed as the reading scrubs - started again from the
-##   sentence holding T, or from spoken word K, timed from 0 - and played `after` seconds (`--after`): whether the table and its
+##   sentence holding T, or from spoken word K, timed from 0 (`--stale`: its first words seen first by the table still bound to
+##   the last reading, as the app's shared word list hands them) - and played `after` seconds (`--after`): whether the table and its
 ##   bake stood, how long the show waited, and how far each watched part is drawn from where the first pass drew it.
 ## - `--stalls=T0,T1`: the stretch baked first, then every frame of it played - each over 50 ms said, with what took it.
 ## - `--held`: each painting program's held keys: how many a tool is stood off its surface at, how far, where, and how far it is
@@ -604,6 +606,15 @@ func _run() -> void:
 			doc["start_time"] = t_start
 			var was_work: Work = format._work
 			var was_baked := format._tw.physics.baked_to()
+			if args.has("--stale"):
+				# ...as the app scrubs: the reading's words emptied in place, and the new reading's first sentences come into
+				# them, while the table is still bound to the last reading's overlay, which holds the same list
+				var held: Array = []
+				subs.words = held
+				format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
+				held.append_array(_arrived(again, ahead, 0.0))
+				for i in 3:
+					format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 			format.format.release()
 			subs.queue_free()
 			subs = preload("res://src/show/subtitles.gd").new()
@@ -622,6 +633,8 @@ func _run() -> void:
 				for r: Variant in format._work.runs:
 					var a: Act = format._work.acts[int((r as Dictionary)["i"])]
 					print("  act %-22s %7.2f - %7.2f" % [a.name, float(r["t0"]), float(r["t1"])])
+			if args.has("--cards"):
+				_said_cards()
 		Spectrum.virtual_clock = -1.0
 		get_tree().quit(0)
 		return
@@ -1913,3 +1926,20 @@ func _audit_drawn_now(w: Work, L: LoosePart, t: float) -> PackedVector3Array:
 		for k in range(0, faces.size(), maxi(faces.size() / 200, 1)):
 			out.append(xf * faces[k])
 	return out
+
+
+## The cards as the show has them now (`--cards`): the table's clock, each card action the schedule placed and when, and each
+## card's draw and lay (INF: not reached).
+func _said_cards() -> void:
+	print("  cards: the table's clock at %.2f" % format._now)
+	for e: Variant in format._sched:
+		var a: Dictionary = (e as Dictionary)["a"]
+		if not CardActions.REGISTRY.has(String(a.get("kind", ""))) \
+			and CardActions.source_of(String(a.get("kind", ""))).is_empty():
+			continue
+		print("  cards: %-12s at %8.2f" % [String(a["kind"]), float((e as Dictionary)["t0"])])
+	var tm: Dictionary = format._cards_beside.call(&"_times")
+	for k in (tm["draw"] as Array).size():
+		print("  cards: card %d drawn %8.2f, laid %8.2f"
+			% [k + 1, float((tm["draw"][k] as Array)[0]), float((tm["lay"][k] as Array)[0])])
+

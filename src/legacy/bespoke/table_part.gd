@@ -290,6 +290,8 @@ var _rebuild_wanted := false
 ## stood with them, and as it is shown now ([method _move_things]).
 var _moved_stood := {}
 var _moved_shown := {}
+var _slots_planned: Array = []   # the spread as the plan laid it, before it stepped aside from a moved thing
+var _slots_for: TablePlan = null
 var _cards_due := false               # a thing moved since the cards' shuffle was planned round what stands
 var _acts_mt := -2                    # the acts file's time when the work was last built (-1: none)
 var _ink_mt := -2                     # ...and TeX's layout of what it writes ([WorkInk]), likewise
@@ -438,6 +440,8 @@ func advance(_features: Variant, delta: float, _bookend: float) -> void:
 		_now = heard_now(_subs, t) + _follow.offset
 		spine().take_words(heard_words(_subs), false)
 		_now = heard_now(_subs, t) + _follow.offset
+		if _scrub_said >= 0 and _scrub_said < SCRUB_SAID and not is_same(_sched, _sched_said):
+			_say_scrub_plan()
 		# ...and to a game's pictures, whose mouths and cuts follow who says what ([method WorkGame.hear])
 		if _tw.game != null:
 			_tw.game.hear(heard_words(_subs), heard_phones(_subs), _follow.offset)
@@ -581,40 +585,32 @@ static func moved_of(pay: Dictionary) -> Dictionary:
 func _move_things(moved: Dictionary) -> void:
 	_moved_shown = moved.duplicate(true)
 	format.part_by("set").call(&"move_to", moved)
-	var follow := _things_part.placer.follow_moved()
-	keep_off_cards(moved, follow)
 	var relit := false
-	for m: Dictionary in follow:
+	for m: Dictionary in _things_part.placer.follow_moved():
 		relit = _light_part.move_lights((_things_part.on_table[int(m["at"])] as Dictionary).get("lights", []), m["by"]) or relit
 	if relit:
 		_relight()
+	step_cards_clear()
 	hide_idle(_idle_spec)
 	_cards_due = true
 
 
-## Each thing [param moved] (`{name: place}`) took onto where the cards go - or anywhere else nothing may stand ([method
-## TableThings.off_limits]) - shown slid off it by the least ([method LayoutPlacer.kept_off]), so no card is laid through it: the
-## place as written stays the episode's. [param follow], what [method LayoutPlacer.follow_moved] gave, gains what the slide moved.
-func keep_off_cards(moved: Dictionary, follow: Array) -> void:
-	var placer: LayoutPlacer = _things_part.placer
-	var shown := moved.duplicate(true)
-	var slid := false
-	for m: Variant in follow:
-		var at := int((m as Dictionary)["at"])
-		var name := String((_things_part.on_table[at] as Dictionary).get("name", ""))
-		if not shown.has(name):
-			continue
-		var off := placer.kept_off(at)
-		if off == Vector2.ZERO:
-			continue
-		var p: Dictionary = (shown[name] as Dictionary).duplicate()
-		p["x"] = float(p.get("x", 0.0)) + off.x * 100.0
-		p["z"] = float(p.get("z", 0.0)) + off.y * 100.0
-		shown[name] = p
-		slid = true
-	if slid:
-		format.part_by("set").call(&"move_to", shown)
-		follow.append_array(placer.follow_moved())
+## The spread stepped aside from each thing moved onto it ([method CardPositions.stepped_clear]): the things stand where they
+## are moved, and the cards go round them - back where they were planned once nothing is on their place.
+func step_cards_clear() -> void:
+	if _plan == null:
+		return
+	if _slots_planned.is_empty() or not is_same(_slots_for, _plan):
+		_slots_for = _plan
+		_slots_planned = _plan.slots
+	var outlines: Array = []
+	for e: Dictionary in _things_part.on_table:
+		if _moved_shown.has(String(e.get("name", ""))):
+			outlines.append(e["outline"])
+	var slots := CardPositions.stepped_clear(_slots_planned, outlines, _plan.seed_value, _plan.table.get("top", {}),
+		_plan.box_keep(), _plan.box_center())
+	if not is_same(slots, _plan.slots):
+		_plan.slots = slots
 
 
 ## Whether a thing an act names is shown moved from where the table standing was stood ([method _move_things]): its acts were
@@ -673,8 +669,30 @@ func _seek_to(d: Dictionary) -> void:
 		if float((_work.begun[nm] as Array)[0]) >= at:
 			_work.begun.erase(nm)
 	_work._full = true
+	_scrub_said = 0
 	print("ghost: card table - the same episode again from word %d, at %.1f s of it: the table and its bake stand (baked to %.1f s)" % [
 		si, at, _tw.physics.baked_to() if _tw.physics != null else 0.0])
+
+
+## How many of a scrub's plans the log says ([method _say_scrub_plan]), and how many it has said (-1: no scrub yet).
+const SCRUB_SAID := 12
+var _scrub_said := -1
+var _sched_said: Array = []
+
+
+## A plan made after a scrub, said in the log: the clock, how far the words heard are matched into the script and when, and
+## when each card's act falls - what a card held up past its moment is read from.
+func _say_scrub_plan() -> void:
+	_sched_said = _sched
+	_scrub_said += 1
+	var known := _follow.known_last()
+	var acts := PackedStringArray()
+	for e: Variant in _sched:
+		var kind := String(((e as Dictionary)["a"] as Dictionary).get("kind", ""))
+		if CardActions.REGISTRY.has(kind) or not CardActions.source_of(kind).is_empty():
+			acts.append("%s %.1f" % [kind, float((e as Dictionary)["t0"])])
+	print("ghost: card table - after the scrub, plan %d: the clock %.1f, %d words heard, matched to word %d (said at %.1f); %s"
+		% [_scrub_said, _now, heard_words(_subs).size(), known, _follow.said1[known] if known >= 0 else -1.0, ", ".join(acts)])
 
 
 ## Each spoken word's time as the table plans on it: a kept take's, where the episode has one made from its script (`take`, the

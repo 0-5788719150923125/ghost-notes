@@ -51,10 +51,10 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `snow` Snow | `air` |  | Flakes falling slowly, drifting as they fall - snow, ash, pollen. |
 | `rain` Rain | `sound` | yes | Rain falling outside, or on what is over the scene. |
 | `wind` Wind | `sound` | yes | A wind, gentle or hard, steady or gusting: heard round the scene, and as much of it as gets in leaning the flames that burn there, their light and shadows moving with them. |
-| `fire` Fire | `sound` | yes | A fire burning nearby, crackling - a hearth, a stove. |
+| `fire` Fire | `sound` |  | A fire burning nearby, crackling - a hearth, a stove. |
 | `insects` Insects | `sound` | yes | Crickets in the grass, chirp after chirp, or cicadas swelling in the trees. |
-| `stream` Stream | `sound` | yes | Running water - a brook, a fountain, a gutter after rain. |
-| `sea` Sea | `sound` | yes | Waves on a shore some way off, against a hull, round a dock. |
+| `stream` Stream | `sound` |  | Running water - a brook, a fountain, a gutter after rain. |
+| `sea` Sea | `sound` |  | Waves on a shore some way off, against a hull, round a dock. |
 | `creature` A creature | `sound` |  | An animal heard and never seen, made of numbers rather than a kind: how big, how breathy, the calls it makes, how many and how lively. |
 | `ride` The ride | `sound` | yes | What the scene is aboard, heard - a train's rumble and its wheels knocking, a cart jolting: heard only where the scene moves. |
 | `flies` Flies | `air` |  | Dark specks that zip about in zig-zags, hover a moment and fly off - flies, gnats. |
@@ -223,6 +223,8 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | --- | --- | --- | --- | --- |
 | `size` Size | How big the fire is. | `fraction` | 0 to 1 | 0.3 to 0.6, on a grid of 0.05 |
 | `distance` Distance | How far off it burns. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
+| `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
+| `width` Width | HEARD_WIDTH | `fraction` | 0 to 1 | 0.1 to 0.4, on a grid of 0.05 |
 
 ### Heard: `insects` (`SOUND_FIELDS`)
 
@@ -240,6 +242,8 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | --- | --- | --- | --- | --- |
 | `size` Size | How much water runs. | `fraction` | 0 to 1 | 0.25 to 0.5, on a grid of 0.05 |
 | `distance` Distance | How far off it runs. | `fraction` | 0 to 1 | 0.4 to 0.8, on a grid of 0.05 |
+| `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
+| `width` Width | HEARD_WIDTH | `fraction` | 0 to 1 | 0.25 to 0.6, on a grid of 0.05 |
 
 ### Heard: `water` (`SOUND_FIELDS`)
 
@@ -248,6 +252,9 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | `size` Size | How big the waves are. | `fraction` | 0 to 1 | 0.25 to 0.5, on a grid of 0.05 |
 | `distance` Distance | How far off the water is. | `fraction` | 0 to 1 | 0.4 to 0.8, on a grid of 0.05 |
 | `sort` Kind | What the water is. | `choice` |  | `shore`, `dock` |
+| `from` From | HEARD_FROM | `degrees` | 0 to 360 | never: its default until set |
+| `width` Width | HEARD_WIDTH | `fraction` | 0 to 1 | 0.5 to 0.9, on a grid of 0.05 |
+| `travel` Travel | How far each wave runs along the shore as it breaks, heard crossing from one side toward the other: 0 every wave in one place (on a shore). | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
 
 ### Heard: `creatures` (`SOUND_FIELDS`)
 
@@ -280,7 +287,7 @@ What a sound keeps of its host's own words beside its properties (`Surroundings.
 
 | Word | What it says |
 | --- | --- |
-| `from` From | Where it is heard from: front, right, back left and the like, or degrees (0 ahead, 90 the right, 270 the left). Left out, a wind leans with the wind itself and the rest stand where their kind does. |
+| `from` From | Where it is heard from: front, right, back left and the like, or degrees (0 ahead, 90 the right, 270 the left). Left out, the wind leans with the wind itself. |
 | `strength` Its own wind | How strong a wind of its own blows, 0 a breath to 1 a gale: heard where nothing else plans the wind, as round a note's own scene. |
 | `gusts` Gusts | How gusty its own wind is, 0 steady to 1 wild. |
 | `every` Every | About how many seconds apart its own wind's gusts come, 4 to 600. |

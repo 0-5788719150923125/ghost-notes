@@ -196,6 +196,7 @@ Geometry a live part builds from: a seeded noise field (`Field`), the helpers sh
 - [`fanfold.gd`](../src/geometry/fanfold.gd) **Fanfold** - continuous paper as it leaves a printer and folds itself onto its heap
 - [`field.gd`](../src/geometry/field.gd) **Field** - a composable procedural scalar field
 - [`geometry.gd`](../src/geometry/geometry.gd) **Geo** - small reusable polygon helpers (area, centroid, convex split, fracture, footprints)
+- [`hull.gd`](../src/geometry/hull.gd) **Hull** - a convex outline made ready to be met many times (`of`)
 - [`rope.gd`](../src/geometry/rope.gd) **Rope** - a cord settled where it would lie
 
 ### `legacy/geometry/` - Generative form (legacy)

@@ -70,7 +70,9 @@ var _cr: Array = []               # the creatures heard: [{c, ci, bodies, next_k
 var _gains := {}
 # each part's tone, as a ratio (its `tone`): what its bands', eddies' and bubbles' frequencies are moved by
 var _tones := {}
-var _making := ""                 # the part whose bands and bubbles are being made now
+var _making := ""                 # the layer whose bands and bubbles are being made now
+var _layers := {}                 # each part's layers heard, by part: the keys of their states (the first is the part's own name)
+var _order: Array = []            # every layer heard, in the order the set hears its parts
 var _crng := 1                    # the creatures' own dice: a creature added changes nothing else in a place
 
 
@@ -99,9 +101,15 @@ func active() -> bool:
 	return not kit.bands.is_empty() or _bubbled or not _cr.is_empty()
 
 
-## Part [param part]'s state ({} while it is not heard): its recipe `r`, its bands and what it keeps.
+## Part [param part]'s state ({} while it is not heard): its recipe `r`, its bands and what it keeps - its first layer's, for a
+## part heard in layers ([method layer]).
 func state(part: String) -> Dictionary:
 	return _state.get(part, {})
+
+
+## The key of layer [param i] of part [param part] (counted from 0): the first is the part's own name.
+static func layer(part: String, i: int) -> String:
+	return part if i == 0 else "%s %d" % [part, i + 1]
 
 
 ## THE DIAL, 0-1: the level, how hard what moves strikes, and how bright it is - distance, in one.
@@ -143,15 +151,42 @@ static func _ears(from: float, width := 0.8) -> Vector2:
 	return _pan(sin(deg_to_rad(from)) * width)
 
 
-## The ears for a balance [param p], -1 the left to 1 the right: the far ear never more than [constant MOST_APART] dB under the
-## near one, and the power the same wherever it is. A sound to one side is heard in both ears, quieter in the far one - the head
-## shadows it by some 6-10 dB, not wholly. The voice's own Lean holds the same line (never past 70/30, [VoiceFX]).
-static func _pan(p: float) -> Vector2:
+## The ears for a balance [param p], -1 the left to 1 the right: the far ear never more than [param apart] dB under the near one
+## ([constant Soundscape.MOST_APART]; a placed sound's [constant Soundscape.PLACED_APART]), and the power the same wherever it is.
+## A sound to one side is heard in both ears, quieter in the far one - the head shadows it by some 6-10 dB, not wholly. The
+## voice's own Lean holds the same line (never past 70/30, [VoiceFX]).
+static func _pan(p: float, apart := Soundscape.MOST_APART) -> Vector2:
 	p = clampf(p, -1.0, 1.0)
-	var far := db_to_linear(-Soundscape.MOST_APART * absf(p))
+	var far := db_to_linear(-apart * absf(p))
 	var near := sqrt(2.0 / (1.0 + far * far))
 	far *= near
 	return Vector2(far, near) if p >= 0.0 else Vector2(near, far)
+
+
+## The ears for a placed sound (the sea, a fire, a stream) at balance [param p] ([constant Soundscape.PLACED_APART]).
+static func _placed(p: float) -> Vector2:
+	return _pan(p, Soundscape.PLACED_APART)
+
+
+## Where a placed sound's moment is heard (a slap, a crackle, a bubble) round balance [param p]: wandering [param wander] degrees'
+## worth as its kind does, and across its spread [param spread] either side (a balance) - one draw.
+func _scatter(p: float, wander: float, spread: float) -> Vector2:
+	return _placed(clampf(p + _range(-1.0, 1.0) * (sin(deg_to_rad(minf(wander, 90.0))) * 0.5 + spread), -1.0, 1.0))
+
+
+## Layer [param x] of a placed part where it stands, into its state [param st]: its balance (`side`), how far it spreads either
+## side (`spread`), its ears, each of its steady bands [param steady] a noise of its own in each ear as wide as it is, and every
+## band of it (those and [param struck]) heard by one ear its `lag` later (milliseconds; its bubbles are not).
+func _place(st: Dictionary, x: Dictionary, steady: Array, struck: Array = []) -> void:
+	var side := sin(deg_to_rad(float(x["from"])))
+	var width := float(x.get("width", 0.0))
+	st.merge({"from": float(x["from"]), "side": side, "spread": width * Soundscape.SPREAD, "ears": _placed(side)})
+	var lag := roundi(float(x.get("lag", 0.0)) * 0.001 * _sr)
+	for b: Variant in steady:
+		(b as BlockVoices.Band).wide = false
+		(b as BlockVoices.Band).twin = width
+	for b: Variant in steady + struck:
+		(b as BlockVoices.Band).lag = lag
 
 
 ## A band made by spec [param spec]: `[source (0 white, 1 brown), mode (0 low-pass, 1 band, 2 high-pass, 3 band of peak q), hz,
@@ -170,14 +205,14 @@ func _drawn(v: Variant) -> float:
 	return _range(float(v[0]), float(v[1]))
 
 
-## Part [param part]'s recipe, its row (`by` the part's field, read from the plan `of` names, else its own) laid over it; {} for
+## Part [param part]'s recipe, its row (`by` the field of the layer [param x], or of the plan `of` names) laid over it; {} for
 ## none, said.
-func _recipe(part: String) -> Dictionary:
+func _recipe(part: String, x: Variant) -> Dictionary:
 	var r: Dictionary = Synth.sound(SET, part)
 	if r.is_empty() or not r.has("by"):
 		return r
 	var of := String(r.get("of", ""))
-	var src: Dictionary = _sound[part] if of == "" else _plan(of)
+	var src: Dictionary = (x if x is Dictionary else {}) if of == "" else _plan(of)
 	var pick := String(src.get(String(r["by"]), ""))
 	var rows: Dictionary = r["each"]
 	if not rows.has(pick):
@@ -201,9 +236,11 @@ func _plan(name: String) -> Dictionary:
 
 func _setup() -> void:
 	for part: Variant in Soundscape.LAYERS:
-		if _sound.get(part) is Dictionary:
-			_gains[part] = db_to_linear(float((_sound[part] as Dictionary).get("volume", 0.0)))
-			_tones[part] = Soundscape.tone_ratio(float((_sound[part] as Dictionary).get("tone", 0.0)))
+		var each := Soundscape.layers_of(_sound, part) if part in Soundscape.LAYERED \
+			else ([_sound[part]] if _sound.get(part) is Dictionary else [])
+		for i in each.size():
+			_gains[layer(part, i)] = db_to_linear(float((each[i] as Dictionary).get("volume", 0.0)))
+			_tones[layer(part, i)] = Soundscape.tone_ratio(float((each[i] as Dictionary).get("tone", 0.0)))
 	for part: Variant in _set.get("made", []):
 		var v: Variant = _sound.get(part)
 		if not (v is Dictionary or v is Array):
@@ -211,32 +248,43 @@ func _setup() -> void:
 		var needs := String((_set["sounds"][part] as Dictionary).get("needs", ""))
 		if needs != "" and _plan(needs).is_empty():
 			continue
-		var r := _recipe(part)
-		if r.is_empty():
-			continue
-		_making = part
-		var st := {"r": r}
-		match String(r["play"]):
-			"rush":
-				_make_rush(st, r, v)
-			"breakers", "slaps":
-				_make_water(st, r, v)
-			"patter", "plinks":
-				_make_rain(st, r, v)
-			"fire":
-				_make_fire(st, r, v)
-			"babble":
-				_make_stream(st, r, v)
-			"ride":
-				_make_ride(st, r, v)
-			"chirps", "chorus":
-				_make_insects(st, r, v)
-			"calls":
-				_make_creatures(r, v)
-			_:
-				push_error("SynthPlace: the part '%s' is played by '%s', which plays no place" % [part, String(r["play"])])
+		# a layered part is each of its layers, made in turn; the rest one
+		var each: Array = Soundscape.layers_of(_sound, part) if part in Soundscape.LAYERED else [v]
+		var keys: Array = []
+		for i in each.size():
+			var x: Variant = each[i]
+			var r := _recipe(part, x)
+			if r.is_empty():
 				continue
-		_state[part] = st
+			var key := layer(part, i)
+			_making = key
+			var st := {"r": r}
+			match String(r["play"]):
+				"rush":
+					_make_rush(st, r, x)
+				"breakers", "slaps":
+					_make_water(st, r, x)
+				"patter", "plinks":
+					_make_rain(st, r, x)
+				"fire":
+					_make_fire(st, r, x)
+				"babble":
+					_make_stream(st, r, x)
+				"ride":
+					_make_ride(st, r, x)
+				"chirps", "chorus":
+					_make_insects(st, r, x)
+				"calls":
+					_make_creatures(r, x)
+				_:
+					push_error("SynthPlace: the part '%s' is played by '%s', which plays no place" % [part, String(r["play"])])
+					continue
+			_state[key] = st
+			keys.append(key)
+		if not keys.is_empty():
+			_layers[part] = keys
+	for part: Variant in _set.get("heard", []):
+		_order.append_array(_layers.get(part, []))
 
 
 # --- a block ------------------------------------------------------------------------------------------
@@ -247,11 +295,9 @@ func _block() -> void:
 	var dt := float(Soundscape.CR) / _sr
 	kit.begin()
 	_air(t, dt)
-	for part: Variant in _set.get("heard", []):
-		var st: Dictionary = _state.get(part, {})
-		if st.is_empty():
-			continue
-		_making = part
+	for key: Variant in _order:
+		var st: Dictionary = _state[key]
+		_making = key
 		var r: Dictionary = st["r"]
 		match String(r["play"]):
 			"rush":
@@ -603,13 +649,15 @@ func _hollow(st: Dictionary, r: Dictionary, lvl: float, size: float, rel: float,
 
 
 func _make_water(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
-	st.merge({"size": float(x["size"]), "from": float(x["from"]), "ears": _ears(float(x["from"])), "far": float(x["distance"]),
+	st.merge({"size": float(x["size"]), "far": float(x["distance"]), "travel": float(x.get("travel", 0.0)),
 		"next": _drawn(r["first"]), "waves": [], "ph": Vector2(_rand() * TAU, _rand() * TAU), "plinks": []})
 	var bands: Dictionary = r["bands"]
 	if String(r["play"]) == "breakers":
 		st["body"] = _band_of(bands["body"])
 		st["roar"] = _band_of(bands["roar"])
 		st["fizz"] = _band_of(bands["fizz"])
+		_place(st, x, [st["body"], st["roar"], st["fizz"]])
+		st["heard_at"] = Vector2(float(st["side"]), float(st["side"]))
 		return
 	st["swell"] = _band_of(bands["swell"])
 	st["wash"] = _band_of(bands["wash"])
@@ -621,13 +669,17 @@ func _make_water(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
 	var spray := _band_of(bands["spray"])
 	spray.steady = 0.0
 	st["spray"] = spray
+	_place(st, x, [st["swell"], st["wash"]], (st["slaps"] as Array) + (st["sloshes"] as Array) + [spray])
 	st["k"] = 0
 
 
-## Waves breaking on a shore: each gathers, breaks, and washes away; the next often arrives before the last is gone.
+## Waves breaking on a shore: each gathers, breaks, and washes away; the next often arrives before the last is gone. Each breaks
+## somewhere along the shore's spread and runs along it as it breaks and washes (its `travel`), and the water is heard where the
+## waves sounding are, each by how loud it is: the body and roar where its swell is, the fizz where it breaks.
 func _breakers(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	var size := float(st["size"])
-	var e: Vector2 = st["ears"]
+	var side := float(st["side"])
+	var spread := float(st["spread"])
 	var far := float(st["far"])
 	var near := lerpf(float(r["near"][0]), float(r["near"][1]), far)
 	var dull := lerpf(float(r["dull"][0]), float(r["dull"][1]), far)
@@ -637,12 +689,21 @@ func _breakers(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		var amp := _drawn(r["big"]) * (float(r["scale"][0]) + float(r["scale"][1]) * size)
 		if _rand() < float(r["rare"]):
 			amp = minf(float(r["rare_most"]), amp * float(r["rare_by"]))
-		waves.append({"t0": t, "build": _drawn(r["build"]), "brk": _drawn(r["brk"]), "wash": _drawn(r["wash"])
-			* (float(r["wash_size"][0]) + float(r["wash_size"][1]) * size), "amp": amp})
+		var d := {"t0": t, "build": _drawn(r["build"]), "brk": _drawn(r["brk"]), "wash": _drawn(r["wash"])
+			* (float(r["wash_size"][0]) + float(r["wash_size"][1]) * size), "amp": amp, "p0": side, "p1": side}
+		# where along the shore it breaks - toward one end - and how far it runs toward the other
+		if spread > 0.0:
+			var end := 1.0 if _rand() < 0.5 else -1.0
+			var p0 := side + end * spread * _range(0.2, 1.0)
+			d["p0"] = p0
+			d["p1"] = clampf(p0 - end * float(st["travel"]) * 2.0 * spread * _range(0.6, 1.0), side - spread, side + spread)
+		waves.append(d)
 		st["next"] = t + lerpf(float(r["every"][0]), float(r["every"][1]), size) * _drawn(r["every_by"])
 	var body := 0.0
 	var bright := 0.0
 	var fizz := 0.0
+	var at_body := 0.0               # where the waves are heard, each by how loud it is: its swell, and where it breaks
+	var at_fizz := 0.0
 	var keep: Array = []
 	for d: Dictionary in waves:
 		var tau := t - float(d["t0"])
@@ -650,26 +711,34 @@ func _breakers(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		var build := float(d["build"])
 		var brk := float(d["brk"])
 		var wash := float(d["wash"])
+		var bw := 0.0
+		var fw := 0.0
 		if tau < build:
 			var u := tau / build
-			body += a * 0.45 * u * u
+			bw = a * 0.45 * u * u
 			bright += a * 0.15 * u
 		elif tau < build + brk:
 			var v := (tau - build) / brk
-			body += a * (0.45 + 0.55 * v)
+			bw = a * (0.45 + 0.55 * v)
 			bright += a * (0.15 + 0.85 * v)
-			fizz += a * 0.7 * v
+			fw = a * 0.7 * v
 		else:
 			var x := tau - build - brk
-			body += a * exp(-x / (wash * 0.3))
+			bw = a * exp(-x / (wash * 0.3))
 			bright += a * exp(-x / (wash * 0.22))
-			fizz += a * 0.7 * exp(-x / wash)
+			fw = a * 0.7 * exp(-x / wash)
 			if x > wash * 4.0:
 				continue
+		var p := lerpf(float(d["p0"]), float(d["p1"]), smoothstep(0.0, 1.0, (tau - build) / (brk + 0.5 * wash)))
+		body += bw
+		fizz += fw
+		at_body += bw * p
+		at_fizz += fw * p
 		keep.append(d)
 	st["waves"] = keep
 	# A breaker holds: the water heard follows the waves up at once and lets go slowly, so a wash falls back to half or so before
 	# the next set rather than to the bed
+	var raw := body
 	var held := float(st.get("held", body))
 	held += (body - held) * (1.0 - exp(-dt / (float(r["hold"][0]) if body > held else float(r["hold"][1]))))
 	st["held"] = held
@@ -677,6 +746,15 @@ func _breakers(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	var bed := float(r["bed"][0]) + float(r["bed"][1]) * size
 	var ph: Vector2 = st["ph"]
 	bed *= 1.0 + 0.2 * sin(0.21 * t + ph.x) + 0.12 * sin(0.53 * t + ph.y) + 0.1 * sin(0.083 * t + ph.x * 1.7)
+	# the bed is the whole shore, heard where the sea is; the waves over it where they are. Followed as the levels are held, so a
+	# wave's place lets go as its sound does
+	var heard_at: Vector2 = st["heard_at"]
+	var to := Vector2((at_body + bed * side) / (raw + bed), at_fizz / fizz if fizz > 1e-4 else heard_at.y)
+	heard_at.x += (to.x - heard_at.x) * (1.0 - exp(-dt / float(r["hold"][0])))
+	heard_at.y += (to.y - heard_at.y) * (1.0 - exp(-dt / float(r["hold"][0])))
+	st["heard_at"] = heard_at
+	var e := _placed(heard_at.x)
+	var ef := _placed(heard_at.y)
 	var bb: BlockVoices.Band = st["body"]
 	var rr: BlockVoices.Band = st["roar"]
 	var fz: BlockVoices.Band = st["fizz"]
@@ -692,14 +770,14 @@ func _breakers(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	rr.gr = rg * e.y
 	fz.fc = float(r["fizz_hz"]) * dull
 	var fg := float(r["fizz_level"]) * near * _snap * pow(minf(fizz, 1.2), c) * (0.7 + 0.6 * _rand())
-	fz.gl = fg * (0.6 + 0.4 * e.x)
-	fz.gr = fg * (0.6 + 0.4 * e.y)
-	# the wash's bubbles, a few for every fizz
+	fz.gl = fg * ef.x
+	fz.gr = fg * ef.y
+	# the wash's bubbles, a few for every fizz, where it fizzes
 	var rate := float(r["bubbles"]) * fizz * near
 	if _rand() < rate * dt:
 		_bubble(_drawn(r["bubble_hz"]) * dull, _drawn(r["bubble_decay"]), _drawn(r["bubble_rise"]),
 			float(r["bubble"]) * near * _hard(float(r["bubble_hard"])),
-			_ears(float(st["from"]) + _range(-float(r["bubble_wander"]), float(r["bubble_wander"])), 0.8))
+			_scatter(heard_at.y, float(r["bubble_wander"]), spread * 0.5))
 
 
 ## Against a hull or a piling: the swell under it, and slaps as each wave meets it - each with the wash after it and a gurgle of
@@ -724,8 +802,9 @@ func _slaps(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	var wash: BlockVoices.Band = st["wash"]
 	sw.fc = float(r["swell_hz"])
 	var sg := float(r["swell"]) * near * (0.4 + 0.6 * rough) * 0.6 * _ebb(swell / 0.6, c, _floor * 1.4)
-	sw.gl = sg
-	sw.gr = sg
+	# the swell is all round, leaning a little to the side the water is on, as its wash does
+	sw.gl = sg * (0.7 + 0.3 * e.x)
+	sw.gr = sg * (0.7 + 0.3 * e.y)
 	wash.fc = float(r["wash_hz"]) * dull
 	var wg := float(r["wash"]) * near * (0.3 + 0.7 * rough) * 0.5 * _ebb(swell / 0.6, 1.5 * c, _floor * 1.4)
 	wash.gl = wg * (0.7 + 0.3 * e.x)
@@ -736,7 +815,7 @@ func _slaps(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		st["k"] = k + 1
 		var slap: BlockVoices.Band = (st["slaps"] as Array)[k % 2]
 		var slosh: BlockVoices.Band = (st["sloshes"] as Array)[k % 2]
-		var side := _ears(float(st["from"]) + _range(-float(r["slap_wander"]), float(r["slap_wander"])), 0.9)
+		var side := _scatter(float(st["side"]), float(r["slap_wander"]), float(st["spread"]))
 		slap.fc = _drawn(r["slap_hz"]) * float(r["slap_by"]) * dull
 		slap.gl = side.x
 		slap.gr = side.y
@@ -827,13 +906,14 @@ func _rain(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 
 func _make_fire(st: Dictionary, r: Dictionary, f: Dictionary) -> void:
 	var bands: Dictionary = r["bands"]
-	st.merge({"size": float(f["size"]), "from": float(f["from"]), "ears": _ears(float(f["from"]), float(r["width"])),
-		"far": float(f["distance"]), "roar": _band_of(bands["roar"]), "hiss": _band_of(bands["hiss"]), "flame": 0.0, "flick": 0.0,
-		"next": _drawn(r["first"]), "k": 0, "crackles": [], "follow": 0})
+	st.merge({"size": float(f["size"]), "far": float(f["distance"]), "roar": _band_of(bands["roar"]),
+		"hiss": _band_of(bands["hiss"]), "flame": 0.0, "flick": 0.0, "next": _drawn(r["first"]), "k": 0, "crackles": [],
+			"follow": 0})
 	for i in int(r["crackles"]):
 		var b := _band_of(bands["crackle"])
 		b.steady = 0.0
 		(st["crackles"] as Array).append(b)
+	_place(st, f, [st["roar"], st["hiss"]], st["crackles"])
 
 
 ## A fire: a low roar, a flickering hiss, and crackles - in clusters, a pop now and then; a gust fans it.
@@ -870,7 +950,7 @@ func _fire(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		var pop := _rand() < float(r["pop_odds"])
 		b.fc = (_drawn(r["pop_hz"]) if pop else exp(_range(log(float(r["crack_hz"][0])), log(float(r["crack_hz"][1]))))) * dull
 		b.q = float(r["pop_q"]) if pop else float(r["crack_q"])
-		var side := _ears(float(st["from"]) + _range(-float(r["wander"]), float(r["wander"])), float(r["crackle_width"]))
+		var side := _scatter(float(st["side"]), float(r["wander"]), float(st["spread"]))
 		b.gl = side.x
 		b.gr = side.y
 		var amt := (float(r["pop"]) if pop else float(r["crack"])) * near * _snap * _hard(float(r["hard"]))
@@ -893,8 +973,9 @@ func _fire(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 
 func _make_stream(st: Dictionary, r: Dictionary, s: Dictionary) -> void:
 	var bands: Dictionary = r["bands"]
-	st.merge({"size": float(s["size"]), "from": float(s["from"]), "ears": _ears(float(s["from"]), float(r["width"])),
-		"far": float(s["distance"]), "burble": _band_of(bands["burble"]), "low": _band_of(bands["low"]), "next": 0.0, "mod": 0.0})
+	st.merge({"size": float(s["size"]), "far": float(s["distance"]), "burble": _band_of(bands["burble"]),
+		"low": _band_of(bands["low"]), "next": 0.0, "mod": 0.0})
+	_place(st, s, [st["burble"], st["low"]])
 
 
 ## Running water: a burble wandering in pitch and level, a low wash, and the babble - bubbles, many a second, each its own size.
@@ -927,7 +1008,7 @@ func _stream(st: Dictionary, r: Dictionary, dt: float) -> void:
 		var f := exp(_range(log(float(r["hz"][0])), log(float(r["hz"][1])))) \
 			* (float(r["hz_size"][0]) - float(r["hz_size"][1]) * size)
 		_bubble(f, _drawn(r["decay"]), _drawn(r["rise"]), float(r["bubble"]) * near * _hard(float(r["hard"])),
-			_ears(float(st["from"]) + _range(-float(r["wander"]), float(r["wander"])), float(r["bubble_width"])))
+			_scatter(float(st["side"]), float(r["wander"]), float(st["spread"])))
 
 
 # --- the ride ---------------------------------------------------------------------------------------

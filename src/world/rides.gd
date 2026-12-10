@@ -58,12 +58,14 @@ const ON := {
 ## What a part can do when the table moves (a part's or a group's `move`, [method sanitize_move]), as an agent reads it, and how:
 ## `hold`, where it is held when no `at` says (`foot`, the middle of its lowest point; `top`; `middle`); its frequency (Hz, or
 ## from its reach - [method responder]); `damp`, the share of critical damping (low rings long); `wind`, the drag length (meters:
-## how lightly it is blown - smaller blows harder; 0 the wind does not reach it).
+## how lightly it is blown - smaller blows harder; 0 the wind does not reach it); and for what sways or trembles, `lean`, how far
+## the strongest air ([constant Winds.FULL]) leans it at `amount` 0.5 (radians), and `bob`, the share of that lean the eddies bob
+## it by at its own pace ([method posed]).
 const MOVES := {
-	"sway": {"about": "it stands held at its foot and bends with every jolt, then rings back: a flower or a stalk in a vase, a feather or a quill standing in a pot, a dried grass, a twig - held where it leaves its vase, or at its lowest point",
-		"hold": "foot", "damp": 0.07, "wind": 2.0},
+	"sway": {"about": "it stands held at its foot and bends with every jolt, then rings back: a flower or a stalk in a vase, a fern's frond or a plant's leaf on its stem, a feather or a quill standing in a pot, a dried grass, a twig - held where it leaves its vase, or at its lowest point",
+		"hold": "foot", "damp": 0.07, "wind": 2.0, "lean": 0.4, "bob": 0.6},
 	"tremble": {"about": "a thin, light piece that shivers at the least jolt or breath: a petal, a leaf on its stalk, a feather's vane, a page's lifted corner, a tassel - held at its lowest point unless `at` says",
-		"hold": "foot", "damp": 0.05, "wind": 0.6},
+		"hold": "foot", "damp": 0.05, "wind": 0.6, "lean": 0.45, "bob": 0.9},
 	"swing": {"about": "it hangs from a point and swings as a pendulum does: a pendulum on its stand, a charm or a crystal on a cord, a pocket watch hung from a stand - held at its top, or its highest point",
 		"hold": "top", "damp": 0.04, "wind": 6.0},
 	"needle": {"about": "it turns on a pivot and keeps pointing one way while what holds it moves: a compass's needle - it wobbles on its pivot, swings at a jolt and settles back as the ride turns under it, always toward the same north - held at its middle",
@@ -96,6 +98,11 @@ const SLOSH := 0.35
 ## How much of a jolt straight up a moving thing feels as a push to one side (each its own side): what is
 ## not balanced over its foot - a flower's head, a needle's heavier end - tips at an upward knock too.
 const UPWARD := 0.35
+## What sways or trembles in the wind ([method posed]): a leafy thing folds as it is blown, so its push grows as the speed to
+## this power (Vogel's exponent for leaves, under a stiff thing's square) - a breeze stirs it and a gust bends it, both seen. Its
+## `amount` halves (0) or doubles (1) its lean, and the wind never leans it past [constant WIND_MOST] (radians).
+const WIND_POWER := 1.4
+const WIND_MOST := 0.4
 ## The camera's mount ([method camera]): its frequency (Hz) and damping (a stabilizer's: heavy, so a jolt nods the frame and
 ## settles in a few frames rather than ringing), how far it turns per m/s² of push (radians), the share of that it shows across
 ## (yaw and roll) beside up and down (pitch), the most it turns (radians), and the lens's share of all of it - 1 as measured, 0 a
@@ -188,6 +195,8 @@ class Responder:
 	var k := 0.0
 	var slow := 0.0
 	var drag := 0.0
+	var lean := 0.0
+	var bob := 0.0
 	var free := 1.0
 	var from := 0.0
 	var buzz := 0.0
@@ -203,6 +212,8 @@ class Responder:
 		out.k = float(r["k"])
 		out.slow = float(r["slow"])
 		out.drag = float(r["drag"])
+		out.lean = float(r.get("lean", 0.0))
+		out.bob = float(r.get("bob", 0.0))
 		out.free = float(r["free"])
 		out.from = float(r.get("from", 0.0))
 		out.buzz = float(r["buzz"])
@@ -229,7 +240,7 @@ static func describe_moves() -> String:
 	lines.append("MOVING PARTS: a part or a GROUP can `move` with what moves the table - its `ride` - and with its wind: {\"kind\", \"at\" [x, y, z] (where it is held, in centimeters in its own space - left out, as the kind says), \"amount\" 0-1 (how freely it moves: 0 stiff or heavy, 1 light and loose; 0.5 when left out)}, or the kind alone (\"move\": \"sway\"). Kinds:")
 	for k: Variant in MOVES:
 		lines.append("- %s: %s" % [k, String((MOVES[k] as Dictionary)["about"])])
-	lines.append("Give the move to a GROUP to move all of it as one - a flower's stem, its leaves and its head together - and a part inside it can move again (its petals tremble while the flower sways). What moves stands as built on a table that stands still in still air; a sway, a tremble or a swing stirs in the table's wind too. A part with a flame never moves. Most things stand still: give a move only to what would really move, and only on a table that moves or has a wind.")
+	lines.append("Give the move to a GROUP to move all of it as one - a flower's stem, its leaves and its head together - and a part inside it can move again (its petals tremble while the flower sways). What moves stands as built on a table that stands still in still air; a sway, a tremble or a swing stirs in the table's wind too: a breeze stirs what is leafy and light, each piece bobbing at its own pace, and a gust bends it over - a fern's or a palm's fronds each a group that sways, the leaflets on them trembling inside it, a plant's leaves each swaying on its stem; `amount` halves (0) or doubles (1) how far the wind leans it. A part with a flame never moves. Most things stand still: give a move only to what would really move, and only on a table that moves or has a wind.")
 	return "\n".join(lines)
 
 
@@ -496,7 +507,8 @@ static func responder(p: Dictionary, move: Dictionary, reach: float, salt: int) 
 	var out := {"kind": kind, "w": w, "z": z, "k": k * (free if kind in ["sway", "tremble"] else 1.0), "free": free, "reach": L,
 		# the slow push and the deck's lean move all of a liquid: it settles level, its surface square to them
 		"slow": 1.0 / 9.81 if kind == "slosh" else k * (free if kind in ["sway", "tremble"] else 1.0),
-		"up": Vector2(cos(a), sin(a)), "drag": float(row["wind"]) / free, "salt": salt}
+		"up": Vector2(cos(a), sin(a)), "drag": float(row["wind"]) / free, "salt": salt,
+		"lean": float(row.get("lean", 0.0)) * pow(2.0, (float(move.get("amount", 0.5)) - 0.5) * 2.0), "bob": float(row.get("bob", 0.0))}
 	if kind == "rock":
 		out["from"] = ROCK_FROM / free
 	# the buzz, as this thing makes it: its own tones about its own frequency, on each axis
@@ -617,7 +629,9 @@ static func posed(p: Plan, wind: Dictionary, r: Responder, t: float, at: Vector3
 				# what stands or hangs goes with it; a liquid's surface stands square to it, tipping the
 				# other way - level in the world while the deck rolls under it
 				lean = felt if kind != "slosh" else -felt
-			if Winds.blows(wind) and r.drag > 0.0:
+			if Winds.blows(wind) and r.drag > 0.0 and r.lean > 0.0:
+				lean += _blown(wind, r, t, at)
+			elif Winds.blows(wind) and r.drag > 0.0:
 				var air := Winds.air_at(wind, t, at)
 				var v := Vector2(air.x, air.z)
 				lean += v * v.length() / r.drag * (k if kind != "swing" else 1.0 / 9.81)
@@ -641,6 +655,22 @@ static func posed(p: Plan, wind: Dictionary, r: Responder, t: float, at: Vector3
 				lean = pr[0]
 				turn = pr[1]
 	return {"lean": lean, "turn": turn}
+
+
+## How far the wind leans what sways or trembles at [param t] (radians, the table's xz, toward where the air goes): it follows
+## the breeze, the gusts and the big swirls of the air at [param at], too slow for the small ones, which ring it instead - a
+## bob at its own pace (its own tones, so no two fronds bob together), as much more as the air blows harder ([constant
+## WIND_POWER], [constant WIND_MOST]).
+static func _blown(wind: Dictionary, r: Responder, t: float, at: Vector3) -> Vector2:
+	var flow := Winds.velocity_at(wind, t)
+	var speed := flow.length()
+	var big := Winds.eddy(wind, t, at, false) * Winds.TURBULENCE * speed
+	var v := flow + Vector2(big.x, big.z)
+	var s := v.length()
+	var out := v / maxf(s, 1e-6) * r.lean * pow(s / Winds.FULL, WIND_POWER)
+	out += Vector2(_band_at(r.tones, 0, t), _band_at(r.tones, 1, t)) * r.lean * r.bob * pow(speed / Winds.FULL, WIND_POWER)
+	var most := out.length()
+	return out * (WIND_MOST * tanh(most / WIND_MOST) / most) if most > 1e-7 else Vector2.ZERO
 
 
 ## A rock at [param t]: every jolt past what holds it, walked from the first ([method posed]) - the rocking of those still

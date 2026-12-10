@@ -24,7 +24,7 @@ extends SceneTree
 ##   after its height (control: the same place heard on another seed's wind).
 ## - Where it is heard: a wind from the right is louder in the right ear, from the left in the left; heard through an opening on
 ##   the right it is louder on the right whichever way it blows - and in both ears: no half second of a place set to one side is
-##   more than 8 dB from one ear to the other (nor less than 2 dB).
+##   more than a dB past [constant Soundscape.PLACED_APART] from one ear to the other (nor less than 2 dB).
 ## - Sliced the same: the samples are the same rendered at once, in odd slices, or ahead on a worker.
 ## - The dial: 0 is silence; louder as it rises; never past the ceiling alone; its first step is far under its middle (18 dB or
 ##   more; control: a third of the way up is not).
@@ -392,7 +392,8 @@ func _sides() -> bool:
 			var e := _rms(pcm, k * half, (k + 1) * half)
 			if e.length() > 1e-5:
 				worst = maxf(worst, absf(linear_to_db(e.y + 1e-9) - linear_to_db(e.x + 1e-9)))
-		_ok(worst > 2.0 and worst < 8.0, "%s: one ear is up to %.1f dB louder than the other" % [str(aside), worst])
+		_ok(worst > 2.0 and worst < Soundscape.PLACED_APART + 1.0, "%s: one ear is up to %.1f dB louder than the other"
+			% [str(aside), worst])
 	return true
 
 

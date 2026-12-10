@@ -29,6 +29,8 @@ var format: CardsPart
 ## keeps on itself - made as far as it is asked ([method move_at]) from its own seeded stream, made
 ## again from the start whenever the table changes ([method plan_moves]).
 var moves: Array = []
+## What stands on the table, each outline ready to be met ([method _hull]).
+var _hulls: Array[Hull] = []
 var _move_rng := RandomNumberGenerator.new()
 ## The room the schedule leaves the shuffle, as the table last posed it ([method fit_room]): how long
 ## it has from its start to the first card (INF: the voice has not got there yet)...
@@ -455,6 +457,13 @@ func plan_moves(seed_value: int) -> void:
 	_move_rng.seed = hash([seed_value, "tarot-moves"])
 	moves = []
 	move_at(120.0)
+	# ...and a wash's plan with it where the table is built on a worker ([member TablePart.live_build]): seconds of arithmetic
+	# that the first frame to pose the deck would else spend on the app's thread
+	var table := format.format.part_by("table") if format.format != null else null
+	if table != null and table.get("live_build") == true:
+		for m: Dictionary in moves:
+			if String(m["kind"]) == "wash":
+				_whole(m)
 
 
 ## The room, from the schedule the table poses: the shuffle runs from [param ts] to the first card at
@@ -1251,8 +1260,9 @@ func _wash_fit(m: Dictionary) -> Dictionary:
 	return m["cut"]
 
 
-## Wash [param m]'s whole plan, made the first time anything asks for it and kept on the move: a deck of
-## 78 takes some two seconds to plan, and a table built only to be looked at never asks.
+## Wash [param m]'s whole plan, made the first time anything asks for it and kept on the move: among things with long
+## outlines it is seconds of arithmetic, so a table built on a worker to be played has it made there ([method plan_moves]),
+## and a table built only to be looked at never asks.
 func _whole(m: Dictionary) -> Dictionary:
 	if not m.has("plan"):
 		m["plan"] = _wash_plan(int(m["seed"]), float(m["dur"]))
@@ -1458,7 +1468,7 @@ func _card_clear(from: Vector2, want: Vector2, yaw: float) -> Vector2:
 			var c: Vector2 = format._things_part.standing_c[i]
 			if (p + off).distance_to(c) > format._things_part.standing_r[i] + reach:
 				continue
-			p += _push_out(_card_corners(p + off, yaw), format._things_part.standing[i], (p + off) - c)
+			p += _hull(i).push_out(_card_corners(p + off, yaw), (p + off) - c)
 	# clear of every one at once
 	for round in 4:
 		var clear := true
@@ -1466,7 +1476,7 @@ func _card_clear(from: Vector2, want: Vector2, yaw: float) -> Vector2:
 			var c: Vector2 = format._things_part.standing_c[i]
 			if (p + off).distance_to(c) > format._things_part.standing_r[i] + reach:
 				continue
-			var push := _push_out(_card_corners(p + off, yaw), format._things_part.standing[i], (p + off) - c)
+			var push := _hull(i).push_out(_card_corners(p + off, yaw), (p + off) - c)
 			if push != Vector2.ZERO:
 				p += push
 				clear = false
@@ -1564,42 +1574,20 @@ func _into_standing(at: Vector2, yaw: float) -> bool:
 	for i in format._things_part.standing.size():
 		var c: Vector2 = format._things_part.standing_c[i]
 		if (at + off).distance_to(c) <= format._things_part.standing_r[i] + reach \
-				and _push_out(_card_corners(at + off, yaw), format._things_part.standing[i], (at + off) - c) != Vector2.ZERO:
+				and _hull(i).push_out(_card_corners(at + off, yaw), (at + off) - c) != Vector2.ZERO:
 			return true
 	return false
 
 
-## How far to move convex [param a] along [param dir] so it no longer overlaps convex [param b] -
-## the least such move, by separating axes; along the shortest way out when [param dir] is
-## nothing. Zero when they do not overlap.
-static func _push_out(a: PackedVector2Array, b: PackedVector2Array, dir: Vector2) -> Vector2:
-	var d := dir.normalized() if dir.length() > 1e-6 else Vector2.ZERO
-	var need := INF
-	var least := INF
-	var least_ax := Vector2.ZERO
-	for p: PackedVector2Array in [a, b]:
-		for i in p.size():
-			var e := p[(i + 1) % p.size()] - p[i]
-			if e.length_squared() < 1e-12:
-				continue
-			var ax := Vector2(-e.y, e.x).normalized()
-			var ra := Geo.span(a, ax)
-			var rb := Geo.span(b, ax)
-			var o := minf(ra.y, rb.y) - maxf(ra.x, rb.x)
-			if o <= 0.0:
-				return Vector2.ZERO
-			if o < least:
-				least = o
-				least_ax = ax * (1.0 if ra.x + ra.y > rb.x + rb.y else -1.0)
-			var k := d.dot(ax)
-			if absf(k) > 1e-4:
-				# moving a along d by s shifts it by s * k on this axis: past b's far side, or its near one
-				var sep := (rb.y - ra.x) / k if k > 0.0 else (rb.x - ra.y) / k
-				if sep >= 0.0:
-					need = minf(need, sep)
-	if need < INF:
-		return d * (need + 0.0004)
-	return least_ax * (least + 0.0004)
+## What stands on the table at [param i] ([member TableThings.standing]), made ready to be met ([Hull]): made again when the
+## outline there is another.
+func _hull(i: int) -> Hull:
+	var outline: PackedVector2Array = format._things_part.standing[i]
+	if i >= _hulls.size():
+		_hulls.resize(i + 1)
+	if _hulls[i] == null or _hulls[i].pts != outline:
+		_hulls[i] = Hull.of(outline)
+	return _hulls[i]
 
 
 ## Whether two cards lying on the table overlap: their turned rectangles, by separating axes.

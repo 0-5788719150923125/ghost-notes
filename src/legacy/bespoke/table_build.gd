@@ -75,8 +75,9 @@ func _build_table(spec: Dictionary = {}) -> void:
 		"placer": tp._things_part, "stand_first": func(things: Array, built: Array, placer: TableThings) -> void:
 			placer.box_stood = tp._stand_deck(things, built)}, moved)
 	# (what stood followed where the rest moved it, so it is lit, shaded and judged where it stands)
-	# ...and kept off where the cards go
-	tp.keep_off_cards(moved, tp._things_part.placer.follow_moved())
+	tp._things_part.placer.follow_moved()
+	# ...and the cards gone round what was moved onto their place
+	tp.step_cards_clear()
 	# ...then each lit, shaded and handed to the work, in the order it stood
 	tp._things_part.dress_placed()
 	tp._light_part.build(spec.get("light", {}) if spec.get("light") is Dictionary else {}, _set_bounds())

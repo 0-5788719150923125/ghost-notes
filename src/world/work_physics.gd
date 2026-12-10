@@ -723,8 +723,7 @@ func _lay_depth(own: PackedInt32Array, round: PackedInt32Array, at: Array, m: Tr
 			for r in round.size():
 				if not (round_box[r] as AABB).has_point(p):
 					continue
-				var dd := -float((solids[round[r]].field as ShapeField).sample((round_inv[r] as Transform3D)
-					* p).x)
+				var dd := -(solids[round[r]].field as ShapeField).distance((round_inv[r] as Transform3D) * p)
 				if dd > deep:
 					deep = dd
 					deep_in = round[r]
@@ -744,7 +743,7 @@ func _lay_depth(own: PackedInt32Array, round: PackedInt32Array, at: Array, m: Tr
 				var lp: Vector3 = (own_inv[k] as Transform3D) * p
 				if not (solids[own[k]].box as AABB).grow(0.002).has_point(lp):
 					continue
-				var dd := -float((solids[own[k]].field as ShapeField).sample(lp).x)
+				var dd := -(solids[own[k]].field as ShapeField).distance(lp)
 				if dd > deep:
 					deep = dd
 					deep_in = si
@@ -4288,7 +4287,7 @@ func _mass_at(sd: Solid, xf: Transform3D) -> Dictionary:
 		for j in n.y:
 			for k in n.z:
 				var q := box.position + step * Vector3(i + 0.5, j + 0.5, k + 0.5)
-				if f.sample(q).x < 0.0:
+				if f.distance(q) < 0.0:
 					pts.append(xf * q)
 	var dv := absf(xf.basis.determinant()) * step.x * step.y * step.z
 	var out := {}

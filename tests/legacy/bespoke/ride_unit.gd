@@ -21,6 +21,9 @@ extends "res://tests/unit_case.gd"
 ## - Built: a moving group is one node round all its parts, a part moving inside it a node inside that, each copy its own; at rest
 ##   everything stands where the still build stands it, and turned, the vase stays and the flower moves. A rock rocks on its edge:
 ##   tipped, its lowest point stays on the cloth (control: turned about its middle it sinks through).
+## - Blown: in a light breeze a frond leans a degree or two and bobs, more in a gust, never past [constant Rides.WIND_MOST]; two
+##   fronds bob apart; `amount` 1 leans it a few times what 0 does (control: answered as a stiff thing, by the square of the air,
+##   it never leans a quarter of a degree).
 ## - Made safe: the table keeps its ride; a part keeps its move (a word or an object); a part with a flame never moves; and the
 ##   sound hears the ride the table plans.
 
@@ -38,7 +41,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	for check: Variant in [_still, _pure, _knocks, _lens, _at_once, _kinds, _built, _safe]:
+	for check: Variant in [_still, _pure, _knocks, _lens, _at_once, _kinds, _blown, _built, _safe]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("ride_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -77,6 +80,53 @@ func _still() -> bool:
 	_ok((Rides.pose({}, wind, r, 30.0, Vector3.ZERO)["lean"] as Vector2).length() > 1e-4,
 		"a flower does not stir in the table's wind")
 	return true
+
+
+func _blown() -> bool:
+	var wind := Winds.plan(Winds.sanitize({"from": "back left", "strength": 0.35, "gusts": 0.4, "every": 20}), 7)
+	var at := Vector3(0.3, 0.1, -0.2)
+	var frond := _sway(0.5, 4)
+	var other := _sway(0.5, 5)
+	var loose := _sway(1.0, 4)
+	var firm := _sway(0.0, 4)
+	var stiff := _sway(0.5, 4)
+	stiff.lean = 0.0
+	var plan := Rides.Plan.of({})
+	var f := PackedFloat32Array()
+	var lo := PackedFloat32Array()
+	var fi := PackedFloat32Array()
+	var st := PackedFloat32Array()
+	var apart := 0.0
+	for i in 120 * 30:
+		var t := i / 30.0
+		var a := Rides.posed(plan, wind, frond, t, at)["lean"] as Vector2
+		var b := Rides.posed(plan, wind, other, t, at)["lean"] as Vector2
+		apart = maxf(apart, rad_to_deg((a - b).length()))
+		f.append(rad_to_deg(a.length()))
+		lo.append(rad_to_deg((Rides.posed(plan, wind, loose, t, at)["lean"] as Vector2).length()))
+		fi.append(rad_to_deg((Rides.posed(plan, wind, firm, t, at)["lean"] as Vector2).length()))
+		st.append(rad_to_deg((Rides.posed(plan, wind, stiff, t, at)["lean"] as Vector2).length()))
+	f.sort()
+	lo.sort()
+	fi.sort()
+	st.sort()
+	var half := f.size() / 2
+	var gust := f[int(f.size() * 0.95)]
+	_ok(f[half] > 1.0 and f[half] < 5.0, "a frond in a light breeze leans %.2f degrees most of the time, not one to five" % f[half])
+	_ok(gust > 2.0 * f[half], "a gust leans a frond %.2f degrees, not twice the %.2f it leans in the breeze" % [gust, f[half]])
+	_ok(f[-1] <= rad_to_deg(Rides.WIND_MOST) + 0.01, "the wind leaned a frond %.1f degrees, past its most" % f[-1])
+	_ok(apart > 1.0, "two fronds bob together: never more than %.2f degrees apart" % apart)
+	var ratio := lo[half] / maxf(fi[half], 1e-6)
+	_ok(ratio > 2.0 and ratio < 8.0, "a loose frond leans %.1f times a stiff one, not two to eight" % ratio)
+	var stiff_gust := st[int(st.size() * 0.95)]
+	_ok(stiff_gust < 0.25, "the control: a frond answered as a stiff thing leans %.3f degrees in a gust, not under a quarter"
+		% stiff_gust)
+	return true
+
+
+## A frond 14 cm tall that sways, as loose as [param amount], its tones from [param salt].
+static func _sway(amount: float, salt: int) -> Rides.Responder:
+	return Rides.Responder.of(Rides.responder({}, {"kind": "sway", "amount": amount}, 0.14, salt))
 
 
 func _pure() -> bool:
