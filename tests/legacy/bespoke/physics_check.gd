@@ -1581,17 +1581,22 @@ func _moved_on() -> bool:
 ## What a body is not looked at against is still there: the rod lifted 24 cm, carried over a cup on a stand and stood upright
 ## (clear of the table by 20 cm and of nothing else near it), lowered into the cup and let go 2 cm over its floor, lies on the
 ## floor - its lowest point at the floor's 7 cm, none of it in the cup or its stand past the 2 mm a let-go body may stand in what
-## holds it. The control: let go there with the cup elsewhere, it falls to the table.
+## holds it. The control: with the cup elsewhere, nothing holds it there - let go, it falls to the table, or, as an upright rod
+## let go 8 cm over the table tips over, the hand keeps it ([method WorkPhysics._held_aloft]); which of the two is a balance on
+## its end the trial may or may not find.
 func _let_go_in() -> bool:
 	var keys := [{"at": 0.0}, {"at": 0.3, "by": [0, 24, 0]}, {"at": 0.6, "by": [25, 24, 0], "turn": [0, 0, 90]},
 		{"at": 1.0, "by": [25, 12, 0], "turn": [0, 0, 90]}]
 	var low: Array = []
 	var deep := INF
+	var kept := false
 	for cup_x: Variant in [10.0, 45.0]:
 		var m := _rod_bench([[keys, 2.0, 6.0]], cup_x)
 		m._work.tick(8.0)
 		var ph: WorkPhysics = m._tw.physics
 		var pose: Variant = ph.pose_of(_rod(m), 8.0)
+		if cup_x == 45.0:
+			kept = ph.rigid.bodies[int(ph._rigid_of[_rod(m)])].held != null
 		var lowest := INF
 		if pose != null:
 			for p in _rod_points(m, pose):
@@ -1604,8 +1609,9 @@ func _let_go_in() -> bool:
 								* p).x)
 		low.append(lowest)
 		m._root3.free()
-	_ok(float(low[1]) < 0.002, "the control: let go with no cup under it, the rod's lowest point is %.1f cm up, not on the table"
-		% (float(low[1]) * 100.0))
+	_ok(float(low[1]) < 0.002 or (kept and float(low[1]) > 0.08),
+		"the control: with no cup under it, the rod is %s with its lowest point %.1f cm up - neither on the table nor in hand"
+		% ["held" if kept else "let go", float(low[1]) * 100.0])
 	_ok(float(low[0]) > 0.066 and float(low[0]) < 0.08 and deep > -0.002,
 		"the rod let go in the cup lies %.1f cm up (its floor is at 7) and %.1f mm into the cup or its stand"
 			% [float(low[0]) * 100.0, -deep * 1000.0])
