@@ -7,9 +7,9 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone.
 
-Between scripts today: 1465 references inside a folder, 2958 down the stack, 0 up it.
+Between scripts today: 1468 references inside a folder, 2958 down the stack, 0 up it.
 
-Where the code is: `legacy/bespoke/` 82,144 lines, `world/` 101,992 lines, `data/` 5,178 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
+Where the code is: `legacy/bespoke/` 82,130 lines, `world/` 102,017 lines, `data/` 5,178 lines of JSON. A conversion from `legacy/bespoke/` lowers the first by more than it raises the other two (next/bespoke.md).
 
 ## The stack, top first
 
@@ -22,7 +22,7 @@ Where the code is: `legacy/bespoke/` 82,144 lines, `world/` 101,992 lines, `data
 | `world/` | What a world is made of | 185 | `cartoon`, `reading`, `music`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
 | `cartoon/` | Cartoon | 8 | `reading`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `platform`, `core` |
 | `reading/` | The voice's workspaces | 28 | `export`, `music`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `scene`, `motion`, `audio`, `platform`, `core` |
-| `export/` | Export | 14 | `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
+| `export/` | Export | 15 | `show`, `format`, `voice`, `ui`, `note`, `agent`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
 | `music/` | Music | 20 | `timeline`, `show`, `voice`, `ui`, `note`, `agent`, `scene`, `audio`, `platform`, `core` |
 | `timeline/` | The storyboard's editor | 10 | `show`, `format`, `ui`, `note`, `legacy/scenes`, `stage`, `scene`, `audio`, `platform`, `core` |
 | `show/` | The show | 14 | `format`, `ui`, `note`, `agent`, `legacy/scenes`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
@@ -154,7 +154,7 @@ A note that makes its own sound: the theory and the banks a song is composed fro
 
 Rendering a session to video (bake + Movie Maker, background processes) and uploading it to YouTube. Under the workspaces: a reading and a show of cards export a take and fill in an upload, and the exporter names neither.
 
-[`audit_steps`](../src/export/audit_steps.gd), [`export_space`](../src/export/export_space.gd), [`exporter`](../src/export/exporter.gd), [`oauth`](../src/export/oauth.gd), [`render_audit`](../src/export/render_audit.gd), [`render_watch`](../src/export/render_watch.gd), [`stitch`](../src/export/stitch.gd), [`tiktok`](../src/export/tiktok.gd), [`tiktok_rows`](../src/export/tiktok_rows.gd), [`title_screen`](../src/export/title_screen.gd), [`youtube`](../src/export/youtube.gd), [`youtube_card`](../src/export/youtube_card.gd), [`youtube_tags`](../src/export/youtube_tags.gd), [`youtube_thumbnail`](../src/export/youtube_thumbnail.gd)
+[`audit_steps`](../src/export/audit_steps.gd), [`export_space`](../src/export/export_space.gd), [`exporter`](../src/export/exporter.gd), [`oauth`](../src/export/oauth.gd), [`render_audit`](../src/export/render_audit.gd), [`render_watch`](../src/export/render_watch.gd), [`stitch`](../src/export/stitch.gd), [`tiktok`](../src/export/tiktok.gd), [`tiktok_rows`](../src/export/tiktok_rows.gd), [`title_screen`](../src/export/title_screen.gd), [`youtube`](../src/export/youtube.gd), [`youtube_card`](../src/export/youtube_card.gd), [`youtube_live`](../src/export/youtube_live.gd), [`youtube_tags`](../src/export/youtube_tags.gd), [`youtube_thumbnail`](../src/export/youtube_thumbnail.gd)
 
 ### `reading/` - The voice's workspaces
 
@@ -208,5 +208,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines |
 | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 123 | 43,229 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 177 | 66,942 |
+| the phone shell | `app/main`, `app/phone_shell` | 123 | 43,230 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 177 | 67,035 |

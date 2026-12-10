@@ -49,15 +49,16 @@ const TOKEN_URI := "https://oauth2.googleapis.com/token"
 const PRIVACY := "private"
 ## Who may see an upload, in the order the card offers them: YouTube's own words, and ours.
 const PRIVACIES := {"private": "Private", "unlisted": "Unlisted", "public": "Public"}
-## Applied only after the new upload joins its playlist; the new video's visibility stays as chosen.
+## Applied as a video goes Public in its playlist - uploaded Public, or turned Public on the Upload card later - never to one
+## that stays Unlisted or Private; the video's own visibility stays as chosen.
 const MANAGEMENT_POLICIES := {
 	"none": {"label": "None", "blurb": "Leave every other video's visibility as it is."},
 	"unlist_others": {"label": "Unlist older videos",
-		"blurb": ("After the new upload joins the selected playlist, make every other Public video owned by this channel "
+		"blurb": ("When a video goes Public in the selected playlist - uploaded Public, or turned Public here later - make every other Public video owned by this channel "
 		+ "in that playlist Unlisted. Private videos and scheduled publication stay unchanged. "
 		+ "The new upload keeps the Visibility chosen above. Unlisted videos remain accessible by link and in a playlist viewers can access. "
 		+ "Visibility changes apply everywhere a video appears, including other playlists. Videos owned by other channels cannot be changed. "
-		+ "Selecting this policy takes effect on the next upload, not immediately.")},
+		+ "Only a Public visibility uses it: an Unlisted or Private upload leaves every other video alone.")},
 }
 ## The categories an upload may go up in, by YouTube's id, in YouTube Studio's words and order: the ones `videoCategories.list`
 ## marks assignable (the rest - Shorts, Trailers, Movies - an upload cannot take). The note's card picks one.
@@ -918,7 +919,9 @@ func _finish(p: Dictionary, video: Variant) -> Dictionary:
 	if not list.is_empty():
 		out["playlist_error"] = await add_to_playlist(id, list, ch)
 		out["playlist"] = list if String(out["playlist_error"]).is_empty() else ""
-		if String(out["playlist_error"]).is_empty() and str(p.get("management_policy", "none")) == "unlist_others":
+		# the policy is for a video going public: one uploaded Unlisted or Private has it when the Upload card turns it Public
+		if String(out["playlist_error"]).is_empty() and str(p.get("management_policy", "none")) == "unlist_others" \
+				and out["privacy"] == "public":
 			out["management"] = await unlist_others(id, list, ch)
 	var rec := str(p.get("record", ""))
 	if not rec.is_empty():
@@ -1090,6 +1093,73 @@ func unlist_others(video_id: String, playlist_id: String, ch: String) -> Diction
 	return out
 
 
+## Video [param video_id] on channel [param ch] as YouTube has it now: `{privacy, title}`, or `{error}`.
+func video_state(video_id: String, ch: String) -> Dictionary:
+	var got := await _management_request(videos_url + "?" + form({"part": "snippet,status", "id": video_id}), ch)
+	if got.has("error"):
+		return got
+	var items: Array = got.get("items", []) if got.get("items") is Array else []
+	if items.is_empty():
+		return {"error": "YouTube has no such video on this channel any more"}
+	var v: Dictionary = items[0]
+	return {"privacy": str((v.get("status", {}) as Dictionary).get("privacyStatus", "")),
+		"title": str((v.get("snippet", {}) as Dictionary).get("title", "")), "video": v}
+
+
+## Video [param video_id] on channel [param ch] changed live, as the Upload card says: its visibility to [param privacy] ("" left
+## as it is), and its title, description, tags and category to [param snippet]'s ({} left as they are). What YouTube replaces on
+## an update and the card does not say is kept as the video has it; a description with no chapters keeps the chapters the
+## video's has ([method chapters_of]). {} done, else `{error}`. PLAYLIST_SCOPE covers it.
+func update_video(video_id: String, ch: String, privacy := "", snippet := {}) -> Dictionary:
+	if not granted(PLAYLIST_SCOPE, ch):
+		return {"error": "sign in again from the Upload card to change the video"}
+	var now := await video_state(video_id, ch)
+	if now.has("error"):
+		return now
+	var v: Dictionary = now["video"]
+	if not privacy.is_empty() and privacy != str(now["privacy"]):
+		var status: Dictionary = (v.get("status", {}) as Dictionary).duplicate()
+		var keep := {"privacyStatus": privacy}
+		for key: Variant in ["embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
+			"containsSyntheticMedia"]:
+			if status.has(key):
+				keep[key] = status[key]
+		var put := await _management_request(videos_url + "?part=status", ch, HTTPClient.METHOD_PUT,
+			{"id": video_id, "status": keep})
+		if put.has("error"):
+			return put
+	if not snippet.is_empty():
+		var had: Dictionary = v.get("snippet", {})
+		var desc := str(snippet.get("description", had.get("description", "")))
+		var chapters := chapters_of(str(had.get("description", "")))
+		if chapters_of(desc).is_empty() and not chapters.is_empty():
+			desc = (desc.strip_edges() + "\n\n" + chapters).strip_edges()
+		var out := {"title": str(snippet.get("title", had.get("title", ""))), "description": desc,
+			"tags": snippet.get("tags", had.get("tags", [])),
+				"categoryId": str(snippet.get("categoryId", had.get("categoryId", CATEGORY)))}
+		for key: Variant in ["defaultLanguage", "defaultAudioLanguage"]:
+			if had.has(key):
+				out[key] = had[key]
+		var put := await _management_request(videos_url + "?part=snippet", ch, HTTPClient.METHOD_PUT,
+			{"id": video_id, "snippet": out})
+		if put.has("error"):
+			return put
+	return {}
+
+
+## The chapters a description ends with: its last paragraph when every line of it begins with a time (0:00), else "".
+static func chapters_of(description: String) -> String:
+	var paras := description.strip_edges().split("\n\n")
+	if paras.is_empty():
+		return ""
+	var last := paras[paras.size() - 1].strip_edges()
+	var timed := RegEx.create_from_string("^\\(?\\d{1,2}:\\d{2}(:\\d{2})?")
+	for line in last.split("\n"):
+		if timed.search(line.strip_edges()) == null:
+			return ""
+	return last if not last.is_empty() else ""
+
+
 ## An authenticated playlist-policy read or status update, renewing an expired token once.
 func _management_request(url: String, ch: String, method := HTTPClient.METHOD_GET, body := {}) -> Dictionary:
 	for attempt in 2:
@@ -1125,6 +1195,17 @@ static func record_upload(path: String, entry: Dictionary) -> String:
 	var all := uploads_in(path)
 	all.append(entry)
 	return _write(path, JSON.stringify({"uploads": all}, "\t"))
+
+
+## The upload of video [param id] recorded in [param path] given [param fields] (its privacy or title changed live). "" done,
+## else why not.
+static func record_change(path: String, id: String, fields: Dictionary) -> String:
+	var all := uploads_in(path)
+	for e: Variant in all:
+		if e is Dictionary and str((e as Dictionary).get("id", "")) == id:
+			(e as Dictionary).merge(fields, true)
+			return _write(path, JSON.stringify({"uploads": all}, "\t"))
+	return "no upload of %s is recorded" % id
 
 
 # --- what the video says -------------------------------------------------------------------------

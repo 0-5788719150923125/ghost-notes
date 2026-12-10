@@ -15,6 +15,9 @@ extends "res://tests/probe_case.gd"
 ##   - a table played is built on a worker too: on a stage in the tree it leaves the tree to be built and comes back to its stage,
 ##     the app drawing all the while (several frames, none as long as the build), its table stood, its bake on a thread of its
 ##     own, its camera filming the stage.
+##   - a table played and let go while it is still being built comes back to its stage: the wait for its build returns
+##     ([method Workers.wait]). No control: a wait that leaves the rendering server's queue unflushed never returns, and the
+##     run's timeout is its failure.
 ##   - a hidden window draws nothing: with the render loop off, as a minimized window leaves it, a picture still comes, the same
 ##     pixel for pixel as one taken while the app draws ([method PropStudio.render]) - the control, in that state not one frame is
 ##     drawn of itself.
@@ -181,10 +184,28 @@ func _run() -> void:
 	_ok(live_frames >= 3 and live_frame < live_ms,
 		"the app stopped drawing while a table played was built: %d frames, the longest %d ms, the build %d ms"
 		% [live_frames, live_frame, live_ms])
-	TablePart.away_in_tests = false
-	WorkPhysics.threaded = false
 	lm.release()
 	stage.queue_free()
+	await get_tree().process_frame
+	# ...and one let go while it is still being built
+	var stage2 := SubViewport.new()
+	stage2.own_world_3d = true
+	stage2.size = TablePreview.SHEET
+	get_tree().root.add_child(stage2)
+	var lf2 := Format.make(TablePreview.MEDIUM)
+	var lm2: TablePart = lf2.part_by("table")
+	lf2.mount(stage2)
+	lf2.bind_captions(live)
+	await get_tree().process_frame
+	lm2.advance(null, 1.0 / 60.0, 1.0)
+	_ok(lm2._build_task >= 0 and not WorkerThreadPool.is_task_completed(lm2._build_task),
+		"the second table played is not still being built (letting it go proves nothing)")
+	lm2.release()
+	_ok(lm2._build_task < 0 and lm2.is_inside_tree() and lf2.get_parent() == stage2,
+		"a table let go while it was being built is not back on its stage")
+	TablePart.away_in_tests = false
+	WorkPhysics.threaded = false
+	stage2.queue_free()
 	await get_tree().process_frame
 	# A hidden window: the render loop off, as a minimized window leaves it
 	var shown: Dictionary = await _picture(prev, lit)

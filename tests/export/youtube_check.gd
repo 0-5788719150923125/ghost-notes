@@ -42,7 +42,8 @@ extends "res://tests/check_case.gd"
 ##   own fields name one version, a profile changed names another and the first still reads as it was. Controls: a value not
 ##   yet held still a moment, and a library that cannot be written, keep the block whole; a version this library has not is
 ##   said, its fields are the defaults, and the block names that version still until the card's profile is changed.
-## - management policy: None on new/older/unknown blocks, round-trips and reaches upload metadata, with a playlist hint.
+## - management policy: None on new/older/unknown blocks, round-trips and reaches upload metadata, with a playlist hint;
+##   greyed and kept while Visibility is not Public (control: Public, it may be picked).
 ## - the tag field (tag_field.gd): chips, comma/Enter/paste splitting, × and Backspace removal, each tag once, fixed tags first,
 ##   dimmed chip with a reason, read-only has no ×, a long tag cannot widen the field.
 ## - the table panel's fields are the show's global values (description, tags, title, byline); a new episode shows them at once;
@@ -686,7 +687,11 @@ func _card() -> bool:
 		"tiktok_aigc": false, "tiktok_brand_own": true, "tiktok_brand_paid": false}
 	card.call("apply", block)
 	_ok(card.call("capture") == block, "its block round-trips, the description's lines and all (%s)" % str(card.call("capture")))
-	_ok((card.call("meta", {"tags": []}) as Dictionary).get("management_policy") == "unlist_others"
+	_ok((card.get("_management") as OptionButton).disabled and (card.get("_management_note") as Label).text.contains("Public"),
+		"Unlisted, the policy stands greyed and kept, saying it runs once the video is Public")
+	card.call("apply", block.merged({"privacy": "public"}, true))
+	_ok(not (card.get("_management") as OptionButton).disabled
+		and (card.call("meta", {"tags": []}) as Dictionary).get("management_policy") == "unlist_others"
 		and (card.get("_management_note") as Label).visible
 		and (card.get("_management") as OptionButton).tooltip_text.contains("Private videos and scheduled publication stay unchanged")
 		and (card.get("_management_note") as Label).text.contains("Private videos and scheduled publication stay unchanged")
@@ -694,7 +699,7 @@ func _card() -> bool:
 		"the policy reaches upload metadata and explains preserving private videos and visibility outside the playlist")
 	card.call("apply", {"management_policy": "unknown"})
 	_ok(card.call("management_policy") == "none", "an unknown policy leaves other videos alone")
-	card.call("apply", {"management_policy": "unlist_others"})
+	card.call("apply", {"management_policy": "unlist_others", "privacy": "public"})
 	_ok((card.get("_management_note") as Label).text.contains("Choose a playlist"),
 		"a policy without a playlist says how to activate it")
 	card.call("apply", block.merged({"thumbnail": "youtube"}, true))
@@ -836,8 +841,9 @@ func _card() -> bool:
 		and (card.get("_account") as Label).text.contains("through ghost-check")
 		and (card.get("_account") as Label).text.contains("@the-arc")
 			and (card.get("_account") as Label).text.contains("uploads only")
-		and (card.get("_remove") as Button).visible and not (card.get("_sign") as Button).visible,
-			"signed in, it says where uploads go and what the sign-in may do (%s)" % (card.get("_account") as Label).text)
+		and (card.get("_remove") as Button).visible and (card.get("_sign") as Button).visible,
+			"signed in, it says where uploads go and what the sign-in may do, offering Sign in for the playlists it may not see (%s)"
+				% (card.get("_account") as Label).text)
 	var ink: Button = _chips(card)[1]
 	ink.pressed.emit()
 	_ok(card.call("capture")["channel"] == "UC-ink" and card.call("capture")["channel_name"] == "@the-ink"
@@ -977,18 +983,19 @@ func _profile() -> bool:
 	var early: Dictionary = card.call("capture")
 	Library.hold_ms = 0
 	var cap: Dictionary = card.call("capture")
-	_ok(early == block and Library.is_ref(cap.get("profile")) and cap.size() == 5 and String(cap["profile"]["kept"]) == "@x",
+	_ok(early == block and Library.is_ref(cap.get("profile")) and cap.size() == 6 and String(cap["profile"]["kept"]) == "@x",
 		"its profile is kept once it holds still and named by version, the note's own fields beside it (the control: not yet "
 			+ "held still, the block is whole): %s" % str(cap))
 	_ok(Card.call("whole", cap) == block, "a block naming its profile reads back whole")
 	card.call("apply", cap)
 	_ok(Card.call("whole", card.call("capture")) == block, "applied, it round-trips")
-	var other: Dictionary = Card.call("referred", block.merged({"title": "Another", "description": "", "upload": false}, true))
+	var other: Dictionary = Card.call("referred", block.merged({"title": "Another", "description": "", "upload": false,
+		"privacy": "public"}, true))
 	_ok(other.get("profile") == cap["profile"], "a note alike but for its own fields names the same version")
-	var moved: Dictionary = Card.call("referred", block.merged({"privacy": "private"}, true))
+	var moved: Dictionary = Card.call("referred", block.merged({"category": "22"}, true))
 	Library.hold_ms = Library.HOLD_MS
 	_ok(Library.is_ref(moved.get("profile")) and moved["profile"] != cap["profile"]
-		and Card.call("whole", cap)["privacy"] == "unlisted" and Card.call("whole", moved)["privacy"] == "private",
+		and Card.call("whole", cap)["category"] == "27" and Card.call("whole", moved)["category"] == "22",
 		"a profile changed names another version, and the first still reads as it was")
 	var told: Array = []
 	(card.get("noted") as Signal).connect(func(m: String) -> void: told.append(m))
@@ -1001,7 +1008,7 @@ func _profile() -> bool:
 	Library.hold_ms = 0
 	_ok((card.call("capture") as Dictionary).get("profile") == unknown and card.call("capture")["title"] == "T",
 		"while the card's profile is not changed, the note names the version it named, never the defaults")
-	(card.get("_privacy") as OptionButton).select(1)
+	card.call("_select", card.get("_category"), "27")
 	var changed: Dictionary = card.call("capture")
 	_ok(Library.is_ref(changed.get("profile")) and changed["profile"] != unknown,
 		"the control: changed on the card, the profile is kept and named anew (%s)" % str(changed))

@@ -839,7 +839,7 @@ func _on_path(out_path: String) -> void:
 		_upload_this = false
 	if _upload_this and targets_of(peek).has("youtube"):
 		_check_sign_in(Callable(), scopes_for(peek), str(peek.get("channel", "")), str(peek.get("channel_name", "")),
-			str(peek.get("client", "")))
+			str(peek.get("client", "")), false, false)
 	elif _upload_this:
 		_sign = ""               # no YouTube sign-in is this export's: the line says none
 	# _song was resolved at click time (_on_export): the live audio path. A session without a finished take renders one
@@ -1950,6 +1950,11 @@ func youtube_resume() -> void:
 	_resume_upload()
 
 
+## What the note's Upload card would send now ([member upload_provider], no take): what its live video is changed to.
+func youtube_peek() -> Dictionary:
+	return _upload_peek()
+
+
 ## The saved export this note's Upload card last sent (its record's latest upload), "" for none or one no longer on the disk.
 func youtube_last_export() -> String:
 	var rec := str(_upload_peek().get("record", ""))
@@ -1982,7 +1987,7 @@ func youtube_upload_again() -> String:
 	if targets_of(meta).has("youtube"):
 		_check_sign_in(Callable(), scopes_for(meta), str((meta as Dictionary).get("channel", "")),
 			str((meta as Dictionary).get("channel_name", "")),
-			str((meta as Dictionary).get("client", "")))
+			str((meta as Dictionary).get("client", "")), false, false)
 	_queue_upload()
 	_set_status("⏳  Sending %s up again…" % file.get_file(), Color(0.85, 0.9, 1.0))
 	return ""
@@ -2019,7 +2024,7 @@ func tiktok_resume() -> void:
 ## the channel; the export's own check runs nothing (its upload waits on [member _sign]). [param through] and [param move]:
 ## see [method youtube_sign_in]. Only the person's own press moves a channel.
 func _check_sign_in(then := Callable(), scopes: Array = [YouTube.SCOPE], channel := "", named := "", through := "",
-	move := false) -> void:
+	move := false, may_ask := true) -> void:
 	_sign_attempt += 1
 	var mine := _sign_attempt
 	_sign_then = then
@@ -2044,6 +2049,12 @@ func _check_sign_in(then := Callable(), scopes: Array = [YouTube.SCOPE], channel
 			if then.is_valid():
 				_show_sign_failed(_sign_why)
 			return
+	# only a person's press opens a browser or a file dialog: an export, a resume or an upload sent again says what is missing
+	if not may_ask:
+		_sign = "failed"
+		_sign_why = ("not signed in - press Sign in on the Upload card" if YouTube.has_client()
+			else "no Google client - import it on the Upload card")
+		return
 	if not YouTube.has_client():
 		_sign = "client"
 		_client_then = func() -> void: _check_sign_in(then, scopes, channel, named, through, move)
@@ -2319,7 +2330,7 @@ func _resume_upload() -> void:
 	_thumb_why = ""
 	_upload_file = str(p.get("file", ""))
 	_state = "upload_wait"
-	_check_sign_in(Callable(), scopes_for(p), str(p.get("channel", "")))
+	_check_sign_in(Callable(), scopes_for(p), str(p.get("channel", "")), "", "", false, false)
 
 
 ## Send the queued upload; the state is set before the first await, so the frame loop starts it once. One queued before its

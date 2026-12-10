@@ -54,15 +54,18 @@ class_name YouTubeCard
 ## A note read as it is written is described here: its panel shows the box ([method describe]) when nothing on the note
 ## writes its episodes' descriptions, and the block keeps what is written; an upload takes it first, then what the panel adds.
 ##
-## Ticking "Upload after export" sets uploads up as far as they need, visibly: the Google client file the first time, then the
-## sign-in; the box ticks once both are done (a cancel leaves it clear). A playlist takes the wider sign-in, asked for only
-## when the list is first loaded ([constant YouTube.PLAYLIST_SCOPE]). The dialogs are the exporter's (see [method
-## Exporter.youtube_sign_in]).
+## NOTHING OPENS A BROWSER OR A FILE DIALOG BUT A PRESS: Sign in (shown while the channel is not signed in, or may not yet see its
+## playlists and change its videos), + and Import client…. Ticking "Upload after export" only ticks; what an upload still needs
+## is said under the title ([method why_not_signed]), and an export goes on without it, saved, its upload waiting for Sign in
+## and Resume. The dialogs are the exporter's (see [method Exporter.youtube_sign_in]).
 ##
-## The playlist is named as YouTube names it now: a loaded list's title is the block's, and a card opening on a playlist
-## loads the list itself when its sign-in may already see them, asking and saying nothing ([method _look_quietly]).
-## Management policy defaults to None. Unlist older videos leaves the new upload's visibility alone and unlists all other
-## public videos this channel owns in the chosen playlist, once the new upload joins it; private videos stay private.
+## The playlists load by themselves once the channel's sign-in may see them, as the card opens and again as the list opens
+## ([method _look_quietly]); a loaded list's title is the block's.
+##
+## THE CARD IS ITS LAST VIDEO'S ([YouTubeLive]): the newest upload in the note's record, whose visibility it shows as YouTube has
+## it and changes there as it is picked, and whose title, description and tags follow the card's once they rest. Visibility is
+## the note's own field, never the profile's. The Management policy stands greyed until Visibility is Public: kept, it runs as a
+## video goes Public - uploaded Public, or switched to Public here later - never on an Unlisted or Private one.
 
 const YouTube := preload("res://src/export/youtube.gd")
 const Macros := preload("res://src/core/macros.gd")
@@ -85,11 +88,11 @@ const DEFAULTS := {"upload": false, "targets": ["youtube"], "title": YouTube.TIT
 	"thumbnail_match": true}
 ## The Script card's rows the title's macros are read from ([method name_from]): [constant Macros.ROWS]' keys of the same names.
 const NAMES := ["title", "episode", "author", "book"]
-## The block's fields that are the note's own: whether it goes up, what it is called and says, and whether its episodes write
-## their tags. The rest is its UPLOAD PROFILE - where it goes and how, the same in most notes - kept once in the library, named
-## by its channel, and named in the block by version (`profile: {kept, v}`, [method Library.refer]); a block from before
-## carries the profile whole, and is read as it is.
-const OWN := ["upload", "title", "description", "write_tags"]
+## The block's fields that are the note's own: whether it goes up, what it is called and says, whether its episodes write their
+## tags, and its visibility (its live video's, [YouTubeLive]). The rest is its UPLOAD PROFILE - where it goes and how, the same in
+## most notes - kept once in the library, named by its channel, and named in the block by version (`profile: {kept, v}`, [method
+## Library.refer]); a block from before carries the profile whole, and is read as it is.
+const OWN := ["upload", "title", "description", "write_tags", "privacy"]
 ## The name of a profile with no channel.
 const PROFILE_NAME := "Upload"
 
@@ -129,7 +132,8 @@ var _category: OptionButton
 var _playlist: OptionButton
 var _management: OptionButton
 var _management_note: Label
-var _reload: Button
+var _live: YouTubeLive
+var _lists_at := -1000.0        # when the playlists were last asked for (seconds since start)
 var _account: Label
 var _sign: Button
 var _remove: Button
@@ -177,7 +181,7 @@ var _list := {"id": "", "title": ""}
 ## changed from `shown` (what the card showed for it), so a note opened where its profile is not kept loses nothing.
 var _unfound := {}
 var _lists: Array = []          # the channel's playlists, as last loaded
-var _looked := ""               # the channel they were last asked for, by ↻ or as the card opened
+var _looked := ""               # the channel they were last asked for
 var _loading := false
 var _poll := 0.0                # until it looks again, while it works
 var _seen := []                 # what the account rows were last drawn for
@@ -285,8 +289,13 @@ func _init() -> void:
 	_privacy.tooltip_text = ("Who may see the video: only you (Private), anyone with the link (Unlisted), "
 		+ "or everyone (Public). A Google Cloud project YouTube has not audited keeps every upload "
 		+ "private whatever this says.")
-	_privacy.item_selected.connect(func(_i: int) -> void: refresh())
+	_privacy.item_selected.connect(func(_i: int) -> void:
+		_live.privacy_set(_privacy_key())
+		refresh())
 	_row("Visibility", _privacy)
+	_live = YouTubeLive.new(self)
+	add_child(_live)
+	_into.add_child(_live.line)
 	_category = OptionButton.new()
 	_category.fit_to_longest_item = false
 	_category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -301,16 +310,13 @@ func _init() -> void:
 	_playlist.fit_to_longest_item = false
 	_playlist.clip_text = true
 	_playlist.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_playlist.tooltip_text = ("The playlist the video is added to once it is up. ↻ loads your channel's "
-		+ "playlists - the first time, that signs in again, asking to see and manage them.")
+	_playlist.tooltip_text = ("The playlist the video is added to once it is up: your channel's playlists, loaded as the card "
+		+ "opens and again as this list opens, once the channel is signed in below.")
 	_playlist.item_selected.connect(_on_playlist)
+	_playlist.pressed.connect(func() -> void:
+		if Time.get_ticks_msec() / 1000.0 - _lists_at > LISTS_AGAIN:
+			load_playlists(true))
 	prow.add_child(_playlist)
-	_reload = Button.new()
-	_reload.text = "↻"
-	_reload.tooltip_text = "Load the picked channel's playlists."
-	_reload.focus_mode = Control.FOCUS_NONE
-	_reload.pressed.connect(load_playlists)
-	prow.add_child(_reload)
 	_row("Playlist", prow)
 	_fill_playlists()
 	_management = OptionButton.new()
@@ -395,6 +401,8 @@ func _init() -> void:
 ## How often it looks while it works - an upload, a sign-in, a playlist loading, a thumbnail painted or refined (seconds). At
 ## rest it looks only when told something changed ([method _owe]).
 const WORKING_EVERY := 0.5
+## The playlists are asked for again as the list opens once this long has passed since they last were (seconds).
+const LISTS_AGAIN := 15.0
 
 
 func _ready() -> void:
@@ -422,6 +430,7 @@ func _input(event: InputEvent) -> void:
 	var pressed := (event is InputEventMouseButton and not (event as InputEventMouseButton).pressed) \
 		or (event is InputEventKey and (event as InputEventKey).pressed)
 	if pressed and get_global_rect().has_point(get_global_mouse_position()):
+		_live.touched()
 		_owe()
 
 
@@ -786,8 +795,24 @@ func why_not_targets() -> String:
 	var to := targets()
 	if to.is_empty():
 		return "Pick where it goes up (Goes to), or nothing goes up."
-	if to.has("tiktok"):
+	if to.has("tiktok") and not _tt.why_not().is_empty():
 		return _tt.why_not()
+	return ""
+
+
+## What YouTube still needs before an upload can go - a client, a channel, its sign-in - "" for nothing. Said under the title
+## while the box is ticked; an export goes on without it, its upload waiting for Sign in and Resume.
+func why_not_signed() -> String:
+	if not ticked() or not targets().has("youtube"):
+		return ""
+	var id := String(_chan["id"])
+	if not YouTube.has_client():
+		return "Import your Google client below (Import client…) to upload to YouTube."
+	if id.is_empty():
+		return "Sign in to a channel below (+) to upload to YouTube."
+	var need := [YouTube.SCOPE, YouTube.PLAYLIST_SCOPE] if not String(_list["id"]).is_empty() else [YouTube.SCOPE]
+	if not YouTube.signed_in(id) or not YouTube.missing_scopes(need, id).is_empty():
+		return "Sign in below to upload to %s." % _channel_name()
 	return ""
 
 
@@ -896,6 +921,9 @@ func refresh() -> void:
 		_preview.text = "⚠  " + why
 	else:
 		_preview.text = ("Goes up as \"%s\"" % t) if not t.is_empty() else "The title is empty: the export's file name is used."
+		if not why_not_signed().is_empty():
+			why = why_not_signed()
+			_preview.text += "\n⚠  " + why
 	if _preview.has_theme_color_override("font_color") == why.is_empty():
 		if why.is_empty():
 			_preview.remove_theme_color_override("font_color")
@@ -910,10 +938,14 @@ func refresh() -> void:
 	_refresh_tags()
 	_refresh_thumbnail()
 	_follow_refine()
+	var public := _privacy_key() == "public"
+	_management.disabled = not public
 	_management_note.visible = management_policy() != "none"
-	_management_note.text = ("Choose a playlist above to apply this policy on the next upload." if String(_list["id"]).is_empty()
-		else "After each upload, all other Public videos you own in this playlist become Unlisted. Private videos and scheduled publication stay unchanged. The new upload keeps its chosen visibility.")
+	_management_note.text = ("Kept for when the video is Public: switch Visibility to Public and it runs then." if not public
+		else "Choose a playlist above to apply this policy." if String(_list["id"]).is_empty()
+		else "As the video goes Public, all other Public videos you own in this playlist become Unlisted. Private videos and scheduled publication stay unchanged.")
 	_look_quietly()
+	_live.look()
 
 
 func _refresh_account() -> void:
@@ -961,9 +993,10 @@ func _refresh_account() -> void:
 			YouTube.client_name(YouTube.client(own)), ", playlists too" if lists else ", uploads only"]
 		if moves:
 			_account.text += " Signing in again moves it to %s; until that lands, it stays as it is." % via
-	_sign.visible = ex != null and not id.is_empty() and (not signed or moves)
+	_sign.visible = ex != null and not id.is_empty() and (not signed or moves or not lists)
 	_sign.text = "Sign in again" if moves else "Sign in"
-	_sign.tooltip_text = "Open your browser to sign in to %s through %s. Choose that channel there." % [named, via]
+	_sign.tooltip_text = ("Open your browser to sign in to %s through %s, to upload, see its playlists and change its videos "
+		+ "from here. Choose that channel there.") % [named, via]
 	_remove.visible = ex != null and not kept.is_empty()
 	_remove.tooltip_text = ("Sign out of %s - Google is asked to revoke the sign-in - and take it off the list. "
 		% named + "Notes that upload to it keep its name, to sign in again.")
@@ -983,7 +1016,6 @@ func _refresh_account() -> void:
 		+ "tags, thumbnail and playlist. For a file repaired or made again after it went up; the video before stays where it is.")
 	var to := YouTube.name_of(YouTube.channel(str(p.get("channel", ""))))
 	_resume.text = "Resume the upload of %s%s" % [str(p.get("file", "")).get_file(), (" to " + to) if not to.is_empty() else ""]
-	_reload.disabled = _loading or ex == null or id.is_empty()
 	if busy and phase == "uploading":
 		_state.text = "Uploading … %d%%" % pct
 	elif busy:
@@ -1001,32 +1033,15 @@ func _exporter() -> Exporter:
 	return Exporter.of(self)
 
 
-## Ticked: set uploads up first; the box shows ticked only once the note's channel is signed in and may do what this card
-## asks (a playlist chosen asks for more); a note with no channel yet signs in to one, and takes it. Cleared: simply cleared.
-func _on_tick(on: bool) -> void:
-	if not on or not targets().has("youtube"):
-		refresh()
-		return
-	var id := String(_chan["id"])
-	var scopes := _scopes()
-	if YouTube.signed_in(id) and YouTube.missing_scopes(scopes, id).is_empty():
-		refresh()
-		return
-	_upload.set_pressed_no_signal(false)
-	var ex := _exporter()
-	if ex == null:
-		noted.emit("Uploads are made by the export, which this window does not have.")
-		return
-	var done := func(landed: String) -> void:
-		if is_instance_valid(self):
-			pick_channel(landed)
-			_upload.set_pressed_no_signal(true)
-			refresh()
-	ex.youtube_sign_in(done, scopes, id, String(_chan["name"]), _client_key())
+## Ticked or cleared, simply: what an upload still needs (a client, a sign-in) is said under the title, and Sign in below does
+## it - nothing opens a browser but a press of it.
+func _on_tick(_on: bool) -> void:
+	refresh()
 
 
+## What the card's sign-in asks for: uploads, and the playlists and changing its videos ([YouTubeLive]).
 func _scopes() -> Array:
-	return [YouTube.SCOPE, YouTube.PLAYLIST_SCOPE] if not String(_list["id"]).is_empty() else [YouTube.SCOPE]
+	return [YouTube.SCOPE, YouTube.PLAYLIST_SCOPE]
 
 
 func _on_sign() -> void:
@@ -1571,9 +1586,9 @@ func _on_resume() -> void:
 
 # --- the playlist --------------------------------------------------------------------------------
 
-## The channel's playlists, loaded on ↻: a sign-in that may see them first, when the kept one may only upload. The one the
+## The channel's playlists, loaded when its sign-in may see them (never a sign-in: Sign in below asks for that). The one the
 ## block names stays picked; one that has gone from the channel stays listed, marked, until another is picked. [param quiet]:
-## as the card opens, no sign-in and nothing said, either way.
+## nothing said, either way.
 func load_playlists(quiet := false) -> void:
 	var ex := _exporter()
 	var id := String(_chan["id"])
@@ -1584,14 +1599,11 @@ func load_playlists(quiet := false) -> void:
 			noted.emit("No channel yet: + signs in to one.")
 		return
 	if not YouTube.granted(YouTube.PLAYLIST_SCOPE, id):
-		if quiet:
-			return
-		var again := func(_landed: String) -> void:
-			if is_instance_valid(self):
-				load_playlists()
-		ex.youtube_sign_in(again, [YouTube.SCOPE, YouTube.PLAYLIST_SCOPE], id, _channel_name(), _client_key())
+		if not quiet:
+			noted.emit("Sign in below to see the channel's playlists.")
 		return
 	_loading = true
+	_lists_at = Time.get_ticks_msec() / 1000.0
 	_owe()
 	_looked = id
 	_seen = []
@@ -1612,11 +1624,11 @@ func load_playlists(quiet := false) -> void:
 		noted.emit("%d playlist%s on the channel." % [_lists.size(), "" if _lists.size() == 1 else "s"])
 
 
-## A card opening on a playlist loads the list, so the playlist shows by its name now: once a channel, when its sign-in may
-## already see them and the card is where the exporter is. A sign-in that may only upload waits for ↻, which asks for more.
+## The playlists load by themselves: once a channel, as the card opens or its sign-in lands, when that sign-in may see them and
+## the card is where the exporter is; again as the list opens. A sign-in that may only upload asks nothing: Sign in shows.
 func _look_quietly() -> void:
 	var id := String(_chan["id"])
-	if not targets().has("youtube") or _loading or id.is_empty() or _looked == id or String(_list["id"]).is_empty():
+	if not targets().has("youtube") or _loading or id.is_empty() or _looked == id:
 		return
 	if _exporter() != null and YouTube.granted(YouTube.PLAYLIST_SCOPE, id):
 		load_playlists(true)
@@ -1649,10 +1661,15 @@ func _fill_playlists() -> void:
 func _on_playlist(i: int) -> void:
 	var d: Variant = _playlist.get_item_metadata(i)
 	_list = (d as Dictionary).duplicate() if d is Dictionary else {"id": "", "title": ""}
-	# a playlist needs the wider sign-in at upload time: ask for it now, while the person is here
-	var id := String(_chan["id"])
-	if ticked() and not YouTube.missing_scopes(_scopes(), id).is_empty():
-		var ex := _exporter()
-		if ex != null:
-			ex.youtube_sign_in(Callable(), _scopes(), id, _channel_name(), _client_key())
+	refresh()
+
+
+## The playlist picked, by id; "" for none.
+func playlist_id() -> String:
+	return String(_list["id"])
+
+
+## Visibility [param privacy] shown as the live video has it on YouTube ([YouTubeLive]), sending nothing.
+func show_privacy(privacy: String) -> void:
+	_select(_privacy, privacy)
 	refresh()

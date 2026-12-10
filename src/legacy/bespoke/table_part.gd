@@ -527,11 +527,11 @@ func _away_node() -> Node:
 	return format if format != null and (format.get_parent() != null or _away) else self
 
 
-## A table built on a worker, done (waited for, if it is not yet: a session let go mid-build) and put back where it stood.
+## A table built on a worker, done ([method Workers.wait]ed for, if it is not yet: a session let go mid-build) and put back.
 func _settle_away() -> void:
 	if _build_task < 0:
 		return
-	WorkerThreadPool.wait_for_task_completion(_build_task)
+	Workers.wait(_build_task)
 	_build_task = -1
 	aside = false
 	live_build = false

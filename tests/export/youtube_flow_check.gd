@@ -30,15 +30,17 @@ extends "res://tests/check_case.gd"
 ## - playlists: a sign-in that may only upload is not asked for them; one granted the scope lists every page; an upload queued for
 ##   a playlist joins it once up, and one whose playlist is refused is still up, and says why.
 ## - playlist management: None sends no policy requests; every page is read and every distinct owned older public video
-##   unlisted, while private/scheduled videos, other status settings and each new upload's chosen visibility survive.
+##   unlisted as a Public upload lands (control: a Private or Unlisted one, or one YouTube kept private, runs none), while
+##   private/scheduled videos, other status settings and each new upload's chosen visibility survive.
 ##   Missing/foreign/non-public videos are skipped; a 401 renews; listing, insertion and update failures are reported.
-## - the YouTube card's sign-in: ticking "Upload after export" with no client asks for its file (a cancel leaves the box clear);
-##   with one and no sign-in it opens the browser and a dialog at once; Google's dead-end block leaves the dialog waiting and
-##   naming it; "Open the page again" finishes the same sign-in and the box ticks; closing the dialog cancels; a refusal shows the
-##   hint and "Try again"; a newer sign-in replaces one still waiting; ↻ on the playlist signs in again for the wider scope. A
-##   note with no channel takes the one its tick signs in to; "+" signs in to another, which becomes the note's and clears the
-##   playlist; a toggle switches back; a sign-in meant for one channel that lands on another fails, saying so. A note opened on a
-##   renamed playlist shows and keeps YouTube's title with no ↻ (control: a sign-in that may only upload keeps the block's).
+## - the YouTube card's sign-in: nothing opens a browser or a file dialog but a press - ticking "Upload after export" ticks and
+##   says what is missing (a client, a sign-in), and an export's own check fails saying to press Sign in; Import client… asks for
+##   the file; + opens the browser and a dialog at once, and the note takes the channel it lands on; Google's dead-end block
+##   leaves the dialog waiting and naming it; "Open the page again" finishes the same sign-in; closing the dialog cancels; a
+##   refusal shows the hint and "Try again"; a newer sign-in replaces one still waiting. The one sign-in sees the playlists,
+##   which load with no second; another channel clears the playlist; a toggle switches back; a sign-in meant for one channel
+##   that lands on another fails, saying so. A note opened on a renamed playlist shows and keeps YouTube's title by itself
+##   (control: a sign-in that may only upload keeps the block's).
 
 const YouTube := preload("res://src/export/youtube.gd")
 const ROOT := "user://youtube_flow_check"
@@ -415,6 +417,11 @@ func _management() -> bool:
 		var res: Dictionary = await resumed.resume()
 		resumed.queue_free()
 		var progress: Dictionary = res.get("management", {})
+		if privacy != "public":
+			_ok(not res.has("error") and not res.has("management") and _fake.managed.size() == before
+				and _fake.videos["old-public"]["status"]["privacyStatus"] == "public",
+				"control: a %s upload runs no policy - every older video stays as it is" % privacy)
+			continue
 		_ok(not res.has("error") and not progress.has("error") and progress.get("unlisted") == 1
 			and progress.get("skipped") == 5 and _fake.managed.size() == before + 1,
 			"all playlist pages are managed once per public video, skipping missing, foreign and non-public (%s)" % str(res))
@@ -446,7 +453,7 @@ func _management() -> bool:
 		_fake.videos[id]["status"]["privacyStatus"] = "public"
 	_fake.management_forbidden = "old-private"
 	var record := _file("policy-record.json", "{\"uploads\": []}")
-	YouTube.queue(file, YouTube.video_body({}), "UC-arc", record, "", "PL-1", "unlist_others")
+	YouTube.queue(file, YouTube.video_body({"privacy": "public"}), "UC-arc", record, "", "PL-1", "unlist_others")
 	var partial: Dictionary = await _yt.resume()
 	var recorded: Dictionary = YouTube.uploads_in(record)[0]["management"]
 	_ok(not partial.has("error") and partial.get("playlist") == "PL-1" and partial["management"]["unlisted"] == 1
@@ -456,7 +463,7 @@ func _management() -> bool:
 	_fake.management_forbidden = ""
 	_fake.management_list_error = true
 	var before := _fake.managed.size()
-	YouTube.queue(file, YouTube.video_body({}), "UC-arc", "", "", "PL-1", "unlist_others")
+	YouTube.queue(file, YouTube.video_body({"privacy": "public"}), "UC-arc", "", "", "PL-1", "unlist_others")
 	var failed_list: Dictionary = await _yt.resume()
 	_ok(not failed_list.has("error") and (failed_list["management"] as Dictionary).has("error") and _fake.managed.size()
 		== before,
@@ -469,7 +476,7 @@ func _management() -> bool:
 		(_fake.items["PL-1"] as Array).append(id)
 		_fake.videos[id] = {"id": id, "snippet": {"channelId": "UC-arc"},
 			"status": {"privacyStatus": "public" if i == 50 else "unlisted"}}
-	YouTube.queue(file, YouTube.video_body({}), "UC-arc", "", "", "PL-1", "unlist_others")
+	YouTube.queue(file, YouTube.video_body({"privacy": "public"}), "UC-arc", "", "", "PL-1", "unlist_others")
 	var batched: Dictionary = await _yt.resume()
 	_ok(not (batched["management"] as Dictionary).has("error") and batched["management"]["unlisted"] == 1
 		and batched["management"]["skipped"] == 50, "more than fifty videos are read in batches, including the last page")
@@ -497,8 +504,10 @@ func _export_management() -> bool:
 	await ex.call("_queue_upload")
 	await ex.call("_run_upload")
 	_ok((ex.get("_status") as Label).text.contains("YouTube kept it private")
-		and (ex.get("_status") as Label).text.contains("playlist policy incomplete"),
-		"a visibility override still shows a playlist policy failure (%s)" % (ex.get("_status") as Label).text)
+		and not (ex.get("_status") as Label).text.contains("Older videos unlisted")
+		and _fake.videos["old-public"]["status"]["privacyStatus"] == "public",
+		"a visibility YouTube overrode to private runs no policy: the older public video stays (%s)"
+			% (ex.get("_status") as Label).text)
 	_fake.upload_privacy = ""
 	_fake.management_forbidden = ""
 	ex.set("_yt", null)
@@ -725,23 +734,25 @@ func _card_sign_in() -> bool:
 	(names.get("doc") as VBoxContainer).set("_fields", {"title": "A Note"})
 	card.call("name_from", names)
 
-	# no client yet: its file is asked for first
+	# no client yet: ticking asks for nothing, and says what is missing; Import client… asks for the file
 	_no_clients()
-	(card.get("_upload") as CheckBox).button_pressed = true
-	_ok(ex.get("_sign") == "client" and not card.call("ticked"),
-		"ticking with no client asks for its file, the box not ticked yet")
-	ex.call("_on_client_cancel")
-	_ok(ex.get("_sign") == "failed" and not card.call("ticked"), "no file picked: the box stays clear")
-
-	_mode = "block"
 	_opens = 0
 	(card.get("_upload") as CheckBox).button_pressed = true
-	_ok(ex.get("_sign") == "client", "ticking again asks for the file again")
+	await _frames(3)
+	_ok(card.call("ticked") and ex.get("_sign") != "client" and not (ex.get("_client_dialog") as FileDialog).visible
+		and _opens == 0 and str(card.call("why_not_signed")).contains("Import"),
+		"ticking with no client ticks the box, opens nothing and says the client is missing")
+	card.call("_on_client")
 	ex.call("_on_client_file", _client_path)
+	await _frames(3)
+	_ok(YouTube.has_client() and _opens == 0 and str(card.call("why_not_signed")).contains("Sign in to a channel"),
+		"Import client… imports it, and still no browser opens until a press asks for one")
+
+	_mode = "block"
+	card.call("_on_add")
 	await _frames(10)
-	_ok(YouTube.has_client() and ex.get("_sign") == "signing_in" and (ex.get("_sign_dialog") as AcceptDialog).visible
-		and not card.call("ticked") and _opens == 1,
-		"the file imported, the browser and a dialog open at once, the box not ticked yet")
+	_ok(ex.get("_sign") == "signing_in" and (ex.get("_sign_dialog") as AcceptDialog).visible and _opens == 1,
+		"+ opens the browser and a dialog")
 	_ok((ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("Access blocked")
 		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("test user"),
 		"while Google's page is a dead end, the dialog names the test-user block")
@@ -749,25 +760,29 @@ func _card_sign_in() -> bool:
 	ex.call("_on_sign_action", "again")
 	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok"), "the account allowed, the page opened again finishes the SAME sign-in")
 	_ok(_opens == 2 and YouTube.signed_in("UC-arc") and not (ex.get("_sign_dialog") as AcceptDialog).visible
-		and card.call("ticked"),
-		"signed in: the dialog closes and the box is ticked")
+		and str(card.call("why_not_signed")).is_empty(),
+		"signed in: the dialog closes and nothing stands in the upload's way")
 	_ok(card.call("capture")["channel"] == "UC-arc" and card.call("capture")["channel_name"] == "@the-arc",
-		"a note with no channel takes the one its tick signed in to")
+		"a note with no channel takes the one + signed in to")
 
 	YouTube._drop_sign_in("UC-arc")
-	_mode = "block"
+	var opened := _opens
 	(card.get("_upload") as CheckBox).button_pressed = false
 	(card.get("_upload") as CheckBox).button_pressed = true
+	await _frames(5)
+	_ok(_opens == opened and card.call("ticked") and str(card.call("why_not_signed")).contains("Sign in below"),
+		"its sign-in lapsed, ticking opens nothing: Sign in below is asked for")
+	_mode = "block"
+	card.call("_on_sign")
 	await _frames(5)
 	(ex.get("_sign_dialog") as AcceptDialog).hide()
 	ex.call("_on_sign_close")
 	await _frames(5)
 	_ok(ex.get("_sign") == "failed" and (ex.get("_sign_why") as String).contains("cancelled") and (ex.get("_yt") as YouTube).phase
-		== "" and not card.call("ticked"),
-		"closing the dialog cancels the sign-in, and the box stays clear")
+		== "", "closing the dialog cancels the sign-in")
 
 	_mode = "deny"
-	(card.get("_upload") as CheckBox).button_pressed = true
+	card.call("_on_sign")
 	_ok(await _until(func() -> bool: return ex.get("_sign") == "failed"), "a refused consent fails the sign-in")
 	_ok((ex.get("_sign_dialog") as AcceptDialog).visible
 		and (ex.get("_sign_dialog") as AcceptDialog).dialog_text.contains("access_denied")
@@ -776,16 +791,26 @@ func _card_sign_in() -> bool:
 		"the dialog says so, with the test-user hint, and offers to try again")
 	_mode = "accept"
 	ex.call("_on_sign_action", "again")
-	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok") and card.call("ticked") and YouTube.signed_in("UC-arc"),
-		"trying again signs in and ticks the box")
+	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok") and YouTube.signed_in("UC-arc"),
+		"trying again signs in")
+	# the export's own check never opens a browser: a channel not signed in fails the sign-in, saying where to sign in
+	YouTube._drop_sign_in("UC-arc")
+	opened = _opens
+	ex.call("_check_sign_in", Callable(), [YouTube.SCOPE], "UC-arc", "", "", false, false)
+	await _frames(3)
+	_ok(ex.get("_sign") == "failed" and (ex.get("_sign_why") as String).contains("Sign in on the Upload card") and _opens
+		== opened,
+		"an export's sign-in check opens nothing, and says to press Sign in")
+	ex.call("_on_sign_action", "again")
+	_ok(await _until(func() -> bool: return ex.get("_sign") == "ok") and YouTube.signed_in("UC-arc"), "signed in again")
 
-	# the playlist: ↻ signs in again, asking to see them, then loads them
+	# the playlists: the one sign-in asked to see them, and they load with no second one
 	_ok(YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-arc") and str(_saw.get("scope", "")).contains(YouTube.PLAYLIST_SCOPE),
 		"the one sign-in asked for the playlists too")
 	var swapped := _fake.exchanged
 	card.call("load_playlists")
 	_ok(await _until(func() -> bool: return (card.get("_playlist") as OptionButton).item_count == 4) and _fake.exchanged == swapped,
-		"↻ loads the playlists with no second sign-in")
+		"the playlists load with no second sign-in")
 	(card.get("_playlist") as OptionButton).select(2)
 	card.call("_on_playlist", 2)
 	_ok(card.call("capture")["playlist"] == "PL-2" and card.call("capture")["playlist_title"] == "Shorts",
@@ -824,7 +849,7 @@ func _card_sign_in() -> bool:
 	reopened.call("apply", {"channel": "UC-arc", "channel_name": "@the-arc", "playlist": "PL-2", "playlist_title": "Old Shorts"})
 	holder.add_child(reopened)
 	_ok(await _until(func() -> bool: return reopened.call("capture")["playlist_title"] == "Shorts"),
-		"a note opened on a playlist renamed since takes YouTube's title, with no ↻")
+		"a note opened on a playlist renamed since takes YouTube's title by itself")
 	_ok((reopened.get("_playlist") as OptionButton).get_item_text((reopened.get("_playlist") as OptionButton).selected)
 		== "Shorts" and _fake.listed > listed0
 		and _opens == opens0 and said.is_empty() and ex.get("_sign") == "ok",

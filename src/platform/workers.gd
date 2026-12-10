@@ -14,7 +14,8 @@ class_name Workers
 ## cleared). A worker that makes or frees any script object then waits for that lock, and the main thread waits for the worker:
 ## the app stops. A task whose lambda reads `self` holds its owner, so the owner never goes before that task is waited for. A
 ## worker asking the rendering server for an answer (a mesh's arrays) waits for the app's thread to flush its queue, so the app's
-## thread waiting for it flushes it meanwhile ([method _wait]).
+## thread waiting for a task that may still be running waits with [method wait], which flushes it meanwhile - never with
+## `wait_for_task_completion` alone, which then never returns.
 
 static var _released: Array[int] = []
 static var _awaited := {}     # tasks an [method away] is awaiting, each waited for once: by it, or by [method settle] first
@@ -59,15 +60,15 @@ static func reclaim() -> void:
 ## Every released or awaited task waited for: before the process quits, never as an object is freed.
 static func settle() -> void:
 	for t in _released:
-		_wait(t)
+		wait(t)
 	for t: int in _awaited.keys():
-		_wait(t)
+		wait(t)
 	_released.clear()
 	_awaited.clear()
 
 
 ## Task [param task] waited for on the app's thread, the rendering server's queue flushed until it is done.
-static func _wait(task: int) -> void:
+static func wait(task: int) -> void:
 	while not WorkerThreadPool.is_task_completed(task):
 		RenderingServer.force_sync()
 		OS.delay_usec(1000)

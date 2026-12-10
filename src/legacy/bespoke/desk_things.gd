@@ -11,15 +11,11 @@ var library := LibraryProps.new()
 
 func offers() -> Array:
 	var out: Array = []
-	var kept := library.kept_by_hash()
 	for k: Variant in _kinds():
 		var sp := _spec(String(k))
 		var h := String(sp[0])
-		var as_kept := String(kept.get(h, ""))
 		var row: Dictionary = DeskLook.THINGS[k]
 		var line := library.pictures.size_of(h)
-		if not as_kept.is_empty():
-			line = "in your library as %s" % as_kept + (" - " + line if not line.is_empty() else "")
 		out.append({"key": "desk:" + String(k), "name": DeskRows.thing_name(String(row["label"])), "line": line,
 			"shelf": "desk_things", "tip": String(row["blurb"]), "picture": library.pictures.image(h)})
 	return out

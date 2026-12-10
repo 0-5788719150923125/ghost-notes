@@ -497,6 +497,7 @@ Rendering a session to video (bake + Movie Maker, background processes) and uplo
 - [`title_screen.gd`](../src/export/title_screen.gd) **title_screen** - what a Title screen thumbnail will be, seen before it goes up
 - [`youtube.gd`](../src/export/youtube.gd) **youtube** - sign in to the author's YouTube channel and upload a finished export to it
 - [`youtube_card.gd`](../src/export/youtube_card.gd) **YouTubeCard** - the Upload card
+- [`youtube_live.gd`](../src/export/youtube_live.gd) **YouTubeLive** - the Upload card's link to the video it last sent up (`YouTubeCard`)
 - [`youtube_tags.gd`](../src/export/youtube_tags.gd) **YouTubeTags** - each episode's tags, written from what it says
 - [`youtube_thumbnail.gd`](../src/export/youtube_thumbnail.gd) **YouTubeThumbnail** - a thumbnail painted for each episode
 

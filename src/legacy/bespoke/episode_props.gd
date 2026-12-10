@@ -91,7 +91,6 @@ func rows() -> Array:
 	var out: Array = _furniture_rows()
 	var t := _read_table()
 	var mats: Dictionary = t.get("materials", {}) if t.get("materials") is Dictionary else {}
-	var kept := library.kept_by_hash()
 	var pics := library.pictures
 	for list: Variant in ["things", "aside"]:
 		for th: Variant in (t.get(list, []) if t.get(list) is Array else []):
@@ -100,13 +99,9 @@ func rows() -> Array:
 			var thing: Dictionary = th
 			var name := String(thing["name"])
 			var h := String(_hashes.get(name, ""))
-			var as_kept := String(kept.get(h, ""))
 			var line := PackedStringArray()
 			if not pics.size_of(h).is_empty():
 				line.append(pics.size_of(h))
-			if not as_kept.is_empty():
-				line.append("in your library" if as_kept == name else "in your library as %s" % as_kept)
-			# kept from its 3D view (the picture opens it): the row says where it is
 			var verbs: Array = []
 			if list == "things":
 				verbs.append({"key": "select", "label": "Select",
@@ -124,9 +119,7 @@ func rows() -> Array:
 		for name: Variant in by:
 			var m: Dictionary = by[name]
 			var h := String(m["hash"])
-			var as_kept := String(kept.get(h, ""))
-			out.append({"key": "%s:%s" % [kind, name], "name": String(name), "line": "in your library" if not as_kept.is_empty()
-				else "",
+			out.append({"key": "%s:%s" % [kind, name], "name": String(name), "line": "",
 				"tip": String(name), "group": "board" if kind == "place" else "figures",
 					"picture": pics.of(h, m["thing"], m["materials"]),
 				"verbs": [], "remove_off": "Model it again from its row on the Episode card."})
@@ -210,7 +203,7 @@ func _swatch(code: String, kind: String) -> Variant:
 	return library.pictures.of(ThingLibrary.hash_of(sw["thing"], sw["materials"]), sw["thing"], sw["materials"])
 
 
-## A sticker book's characters, things and sets, each made ([StickerLibrary] says which are kept).
+## A sticker book's characters, things and sets, each made.
 func _sticker_rows() -> Array:
 	var out: Array = []
 	var ep := card._episode
@@ -226,7 +219,6 @@ func _sticker_rows() -> Array:
 			if not ep.has(st):
 				continue
 			var name := String(e.get("name", ""))
-			var kept := StickerLibrary.kept_character(name, ep.file_of(st))
 			var n := 0
 			for j in poses.size():
 				if String((poses[j] as Dictionary).get("who", "")).to_lower() == name.to_lower() \
@@ -235,8 +227,6 @@ func _sticker_rows() -> Array:
 			var line := PackedStringArray()
 			if kind == "model":
 				line.append("%d pose%s besides standing" % [n, "" if n == 1 else "s"])
-			if kept:
-				line.append("in your library")
 			out.append({"key": "%s:%s" % ["char" if kind == "model" else "stick", name], "name": name, "line": " - ".join(line),
 				"tip": String(e.get("looks", name)), "group": "cast", "picture": _thumbs.of(ep.file_of(st)),
 				"remove_off": "Draw it again from its row on the Pipeline card."})
@@ -246,8 +236,7 @@ func _sticker_rows() -> Array:
 		if not ep.has(st):
 			continue
 		var name := String((sets[i] as Dictionary).get("name", ""))
-		var kept := StickerLibrary.kept_set(name, ep.file_of(st))
-		out.append({"key": "set:" + name, "name": name, "line": "in your library" if kept else "",
+		out.append({"key": "set:" + name, "name": name, "line": "",
 			"tip": String((sets[i] as Dictionary).get("looks", name)),
 			"group": "sets", "picture": _thumbs.of(ep.file_of(st)),
 			"remove_off": "Paint it again from its row on the Pipeline card."})
@@ -708,13 +697,18 @@ func import_from(path: String) -> String:
 
 func adds() -> Dictionary:
 	if card._episode != null and card._episode.has("table"):
-		return {"label": "+ Add a prop", "verb": "Use",
-			"tip": "Use it on this episode's table, at the middle of the reading - the table is then yours, to move it where it goes."}
+		return CarriedProps.set_adds(card._episode.read_json("table"))
 	return CarriedProps.adds(EpisodeOwn.read(card._episode.dir), _before()) if _keeps_own() else {}
 
 
 func clear() -> String:
-	if card._episode == null or card._episode.has("table") or not _keeps_own():
+	if card._episode != null and card._episode.has("table"):
+		var err := card._hand_write("table", func() -> String:
+			var t := CarriedProps.emptied(card._episode.read_json("table"))
+			return "nothing is on the table" if t.is_empty() else card._episode.write_json("table", t))
+		card._after_hand("table", err)
+		return err
+	if card._episode == null or not _keeps_own():
 		return "only an episode not yet set clears its unlocked props"
 	return EpisodeOwn.write(card._episode.dir, CarriedProps.cleared(EpisodeOwn.read(card._episode.dir), _before()))
 

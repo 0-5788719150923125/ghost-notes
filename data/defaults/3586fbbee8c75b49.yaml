@@ -5,6 +5,10 @@ blocks:
       agent: claude
       effort: ""
       model: ""
+    composer:
+      agent: claude
+      effort: ""
+      model: ""
     designer:
       agent: claude
       effort: ""
@@ -14,10 +18,6 @@ blocks:
       effort: ""
       model: ""
     rigger:
-      agent: claude
-      effort: ""
-      model: ""
-    sound_designer:
       agent: claude
       effort: ""
       model: ""

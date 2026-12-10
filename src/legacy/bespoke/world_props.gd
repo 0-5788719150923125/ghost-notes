@@ -37,7 +37,6 @@ func rows() -> Array:
 	if _rows == null:
 		return []
 	var out: Array = []
-	var kept := library.kept_by_hash()
 	for k: Variant in SetPart.keys_of(_rows._key, _rows.make_of_all()):
 		var role := String(k)
 		var row: Dictionary = PropMakes.ROLES[PropMakes.role_of_key(role)]
@@ -53,9 +52,6 @@ func rows() -> Array:
 			line.append("not designed yet: Generate on the Pipeline card designs it")
 		elif not library.pictures.size_of(h).is_empty():
 			line.append(library.pictures.size_of(h))
-		var as_kept := String(kept.get(h, ""))
-		if not as_kept.is_empty():
-			line.append("in your library as %s" % as_kept)
 		if _rows.to_replace(role):
 			line.append("unlocked from episode #%s: Generate designs another" % _rows.carried_from())
 		elif _rows.to_drop(role):

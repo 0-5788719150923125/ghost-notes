@@ -61,6 +61,30 @@ static func adds(own: Dictionary, before: Dictionary) -> Dictionary:
 	return out
 
 
+## What a set table [param table] adds: its "+ Add a prop", and Clear all while anything stands on it or is set aside.
+static func set_adds(table: Variant) -> Dictionary:
+	var out := {"label": "+ Add a prop", "verb": "Use",
+		"tip": "Use it on this episode's table, at the middle of the reading - the table is then yours, to move it where it goes."}
+	if not emptied(table).is_empty():
+		out["clears"] = {"label": "Clear all",
+			"tip": "Take every prop off this episode's table, and every one set aside, as each "
+			+ "× does: the table and its cloths stay, and the table is then yours."}
+	return out
+
+
+## Set table [param table] with nothing on it and nothing set aside, its furniture kept; {} where there was nothing to take.
+static func emptied(table: Variant) -> Dictionary:
+	if not (table is Dictionary):
+		return {}
+	var t: Dictionary = table
+	if (t.get("things", []) as Array).is_empty() and (t.get("aside", []) as Array).is_empty():
+		return {}
+	var out := t.duplicate(true)
+	out["things"] = []
+	out.erase("aside")
+	return out
+
+
 ## [param own] with every unlocked carried thing taken off ([method unlocked], [method EpisodeOwn.with_off]).
 static func cleared(own: Dictionary, before: Dictionary) -> Dictionary:
 	var out := own

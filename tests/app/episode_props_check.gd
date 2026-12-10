@@ -15,14 +15,15 @@ extends Node
 ##   (control). A carried thing's × takes it off that episode: listed no more and still not carried (control: listed before).
 ##   Before its table is set, "+ Add a prop" is offered and puts a kept prop on it, listed under Used and standing in its fixed
 ##   things, its × taking it off again. Clear unlocked, offered beside it while an unlocked thing is carried, takes every one off
-##   the list, the locked staying (controls: nothing unlocked, or a table of its own, offers none).
+##   the list, the locked staying (control: nothing unlocked offers none). A set table offers Clear all, which takes every thing
+##   off it and out of Set aside, the rest of the table kept (control: an empty table offers none).
 ## - The table itself and its cloth are rows under The table ([TableProp]): the table's line says its size, its rows stand at what
 ##   it is, and it offers Refine…; a property set is written into `table.json` as a hand's version, the things on it kept, its row
 ##   then saying it is yours and offering Set dresser's, and unset it goes back to the set dresser's; a cloth's property is
 ##   written the same, its × takes it off, and the table's own × cannot (control). Built whole, it stands on the floor to be
 ##   turned.
 ## - The groups are The table, Used and Set aside, and a game's land and figures (empty for a show with no game), and no row
-##   offers Always. No row has Keep: its 3D view's Keep puts a thing in the library, and its row says so; only a used thing offers
+##   offers Always. No row has Keep, nor says it is in the library (every prop is); only a used thing offers
 ##   Select. A row's prop whole is its table's thing and materials ([method EpisodeProps.prop_of]), built whole to be turned
 ##   ([method EpisodeProps.model_of]); the viewer holds it, a drag turns it and Set straight puts it back (the control: a key with
 ##   no prop builds nothing). With no table yet there is nothing to add to.
@@ -154,7 +155,7 @@ func _run() -> void:
 		"kept, it is in the library (%s)" % str(ThingLibrary.names()))
 	sec.library.refresh()
 	var kept_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "thing:cup")[0]
-	_ok(String(kept_row["line"]).contains("in your library"), "and its row says it is in your library (%s)"
+	_ok(not String(kept_row["line"]).contains("library"), "and its row does not say so: every prop is in the library (%s)"
 		% String(kept_row["line"]))
 	sec.set_on("thing:candle", false)
 	_ok(not (verbs_of.call("aside:candle") as Array).has("select"), "the control: a thing set aside offers no Select")
@@ -273,7 +274,8 @@ func _run() -> void:
 		and (listed.call() as Array).has("candle"),
 			"Clear unlocked takes every unlocked carried thing off the list; a locked one stays")
 	show._episode = ep
-	_ok(not sec.clear().is_empty() and not sec.adds().has("clears"), "control: an episode with its own table offers no clear")
+	_ok(String((sec.adds().get("clears", {}) as Dictionary).get("label", "")) == "Clear all",
+		"an episode with its own table offers Clear all")
 	var file := ProjectSettings.globalize_path(ROOT).path_join("bell.prop.json")
 	_ok(sec.exportable("kept:brass bell") and not sec.exportable("seen:x/1/0")
 		and sec.export_to("kept:brass bell", file).is_empty(),
@@ -327,6 +329,14 @@ func _run() -> void:
 		sec.set_on("thing:" + second, false)
 		_ok(sec.remove("aside:" + second).is_empty() and nowhere.call(second), "and a thing set aside, off its list")
 	_ok(not sec.remove("thing:nothing").is_empty(), "the control: a thing not on the table cannot be taken off")
+	var full: Dictionary = ep.read_json("table")
+	full["things"] = [{"name": "cup", "at": [0.0, 0.0], "parts": [{"shape": "box", "size": [4, 4, 4], "material": "clay"}]}]
+	full["aside"] = [{"name": "jar", "at": [5.0, 0.0], "parts": [{"shape": "box", "size": [3, 3, 3], "material": "clay"}]}]
+	ep.write_json("table", full)
+	_ok(sec.clear().is_empty() and ((ep.read_json("table") as Dictionary)["things"] as Array).is_empty()
+		and not (ep.read_json("table") as Dictionary).has("aside") and (ep.read_json("table") as Dictionary).has("materials")
+		and not sec.adds().has("clears"),
+		"Clear all takes every thing off the table and none is left set aside, the rest of the table kept (control: then nothing to clear)")
 	card.free()
 	_finish(ed, was_root, was_library)
 

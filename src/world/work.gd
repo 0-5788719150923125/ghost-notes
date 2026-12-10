@@ -4060,6 +4060,7 @@ func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 	# may need a node
 	for ti in things.size():
 		things[ti].rest_world = _world_rest_thing(ti)
+		things[ti].has_rest_world = true
 	_forget_views()
 	var of_node := {}
 	for wi in works.size():
