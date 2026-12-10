@@ -1641,6 +1641,7 @@ func _stand_pages() -> void:
 ## page is; each page an entry by its event, drawn by the book.
 func _stand_book() -> void:
 	_book = StickerBook.new(game, dir, _aspect() if work != null else 16.0 / 9.0)
+	_book.seed = seed_value
 	_book.build()
 	_book.speech = _speech
 	root.add_child(_book.viewport)

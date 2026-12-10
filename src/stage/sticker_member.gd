@@ -1,7 +1,7 @@
 extends RefCounted
 class_name StickerMember
 
-## StickerMember - one of a sticker book's page's cast or things as it is laid ([StickerBook]): its key and sticker, or its
+## StickerMember - one of a sticker book's page's cast or things as it is laid: its key and sticker, or its
 ## character's painted pose (`cel` of bank `bank`, its ground across the drawing `gx`, the view it is seen from), its size (set
 ## units, at the middle depth), standing height and depth, whether it stands in the back rank, which way it is turned and faces,
 ## whether it is a face, a thing or itself, the sticker it talks in and whose voice moves its mouth, whether it walks or moves

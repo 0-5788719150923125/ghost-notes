@@ -384,12 +384,13 @@ func _steps() -> void:
 
 ## A sticker book (next/tabletop.md): `picture` takes a set and its cast in the stand-in's poses, refused in words where something
 ## new has no looks or a pose is none of them (control: a stand-in's pose is shown); the session lists each set, character and
-## thing as a step of its own, and each character's poses as one step (`poses:K`) made from its model and the script, the poses
-## its pages stand it in, standing first, each once - no whole page or figure's picture. A night made before banks lists each of
-## its sticker poses as a step (control), a pose made from its character's model (a model painted again leaves its poses stale,
-## control: a set painted again leaves them fresh); every sticker prompt renders whole, on its flat ground, and a pose says its
-## model goes with it. The speaking drawing (StickerPoses.SPEAK) is the model again with its mouth alone changed, never offered to
-## the game master; control: any other pose is drawn anew from the model.
+## thing as a step of its own, and each character's poses as one step (`poses:K`) made from its model and the script, its starter
+## then the poses its pages stand it in, each once - no whole page or figure's picture. A pose its bank lacks is taken as its one
+## new drawing of the episode, a second refused saying what it has (control: that one again, and its starter, are shown). A night
+## made before banks lists each of its sticker poses as a step (control), a pose made from its character's model (a model painted
+## again leaves its poses stale, control: a set painted again leaves them fresh); every sticker prompt renders whole, on its flat
+## ground, and a pose says its model goes with it. The speaking drawing (StickerPoses.SPEAK) is the model again with its mouth
+## alone changed, never offered to the game master; control: any other pose is drawn anew from the model.
 func _stickers() -> void:
 	var t := _tools("4")
 	var tool: Dictionary = {}
@@ -410,6 +411,16 @@ func _stickers() -> void:
 		"cast": [{"who": "Bea", "pose": "point", "looks": "a tall woman", "height": 180}], "close": "Bea"})
 	_check(not shown.has("error") and String((t.items.back() as Dictionary).get("mark", "")) == "picture",
 		"control: a stand-in's pose is shown, its mark where it happened: %s" % shown.get("text", ""))
+	# ...a new drawing of Bea's (pointing, her bank holding none) is her one this episode: another is refused, saying what she has
+	var marked := t.items.size()
+	var more := await _call(t, "picture", {"set": "The Barn", "cast": [{"who": "Bea", "pose": "shrug"}]})
+	_check(more.has("error") and String(more.get("text", "")).contains("point") and String(more.get("text", "")).contains("stand")
+		and t.items.size() == marked, "a second new drawing in one episode is refused, saying the ones it has: %s"
+		% more.get("text", ""))
+	var again := await _call(t, "picture", {"set": "The Barn", "cast": [{"who": "Bea", "pose": "point"}]})
+	var still := await _call(t, "picture", {"set": "The Barn", "cast": [{"who": "Bea", "pose": "stand"}]})
+	_check(not again.has("error") and not still.has("error"),
+		"control: the one it asked for again, and its starter, are shown: %s %s" % [again.get("text", ""), still.get("text", "")])
 	var banked := TableEpisode.open("game-check", 91)
 	banked.write_json("plan",
 		{"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
@@ -424,8 +435,8 @@ func _stickers() -> void:
 		"a night gathered now paints each character's poses as one step: %s" % str(bsteps))
 	_check(banked.needs("poses:1").has("image:model:1") and banked.needs("poses:1").has("script"),
 		"made from its model and the script")
-	_check(Array(banked.poses_for(1)) == ["stand", "point", "shrug"],
-		"the poses its pages stand it in, standing first, each once: %s"
+	_check(Array(banked.poses_for(1)) == ["stand", "bust", "point", "shrug"],
+		"its starter, then the poses its pages stand it in, each once: %s"
 		% str(banked.poses_for(1)))
 	# ...and every step the producer makes is a row the Episode card shows (control: a step there is none of is no row)
 	var card: GDScript = load("res://src/legacy/bespoke/episode_card.gd")

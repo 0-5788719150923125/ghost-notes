@@ -189,7 +189,8 @@ static func gather(events: Array, people: PackedStringArray, prep: Dictionary, g
 static func _stuck(d: Dictionary, book: Dictionary, looks_of: Dictionary) -> Dictionary:
 	var where := String(d.get("set", ""))
 	if _index(book["sets"], where) < 0:
-		(book["sets"] as Array).append({"name": where, "looks": String(d.get("set_looks", ""))})
+		(book["sets"] as Array).append({"name": where, "looks": String(d.get("set_looks", "")),
+			"air": StickerPoses.air_of(d.get("set_air"))})
 	var cast: Array = []
 	for c: Variant in d.get("cast", []) if d.get("cast") is Array else []:
 		var m: Dictionary = (c as Dictionary).duplicate()

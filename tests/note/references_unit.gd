@@ -23,7 +23,8 @@ extends "res://tests/unit_case.gd"
 ##   kept against each other (CONTROL: what is painted alone - a look, a thing - is told nobody else's words).
 ## - A NAME IS FOUND BY WHAT IT IS CALLED: a character named by its first name (`called`) is found, and an agent is told it
 ##   (CONTROL: with nothing called, the first name alone finds nothing); a name the card types with commas is split. A show's
-##   character is found by either ([method References.character_named]), and its sheet is its model's.
+##   character is found by either ([method References.character_named]), and its sheet is its model's; a set by its place's
+##   title ([method References.kind_named], CONTROL: not as another kind).
 ## - A CHARACTER ASKS FOR A TURNAROUND, FACES AND MOUTHS, each a model sheet; a beat for a panel.
 ## - WHAT AN AGENT IS TOLD: every entry's kind, title and words, the beats numbered in order, and the pictures found.
 ##
@@ -147,6 +148,9 @@ func _init() -> void:
 		and String(References.character_named(long_name, "Karma Sutra").get("id", "")) == "character_k",
 		"a show's character is found by the name it is called or its title, any case: its sheet is its model's")
 	_check(References.character_named(uncalled, "Karma").is_empty(), "CONTROL: with nothing called, not by its first name")
+	_check(String(References.kind_named(block, "place", "the MILL").get("id", "")) == "place_1",
+		"a show's set is found as a place by its title, any case: its wide is the set's first painting")
+	_check(References.kind_named(block, "character", "The mill").is_empty(), "CONTROL: not as another kind")
 	_check(References.called_of(References.entry(References.edited(long_name, "character_k", "called", " Karma, KS ,"),
 		"character_k")) == PackedStringArray(["Karma", "KS"]), "a name the card types with commas is split")
 

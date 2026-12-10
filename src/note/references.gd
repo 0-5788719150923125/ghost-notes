@@ -187,9 +187,14 @@ static func named_in(block: Variant, e: Dictionary) -> Array:
 
 ## The character of [param block] named [param name]: by its title or a name it is [method called_of], any case; {} for none.
 static func character_named(block: Variant, name: String) -> Dictionary:
+	return kind_named(block, "character", name)
+
+
+## The entry of [param kind] of [param block] named [param name], as [method character_named] finds one; {} for none.
+static func kind_named(block: Variant, kind: String, name: String) -> Dictionary:
 	var want := _plain(name).strip_edges()
 	for e: Dictionary in entries(block):
-		if String(e["kind"]) != "character" or want.is_empty():
+		if String(e["kind"]) != kind or want.is_empty():
 			continue
 		for n: String in [String(e.get("title", ""))] + Array(called_of(e)):
 			if _plain(n).strip_edges() == want:

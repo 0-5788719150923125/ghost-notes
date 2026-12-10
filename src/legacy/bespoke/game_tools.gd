@@ -99,6 +99,7 @@ const TOOLS := {
 	"picture": {"args": {
 			"set": {"type": "string"},
 			"looks": {"type": "string"},
+			"air": {"type": "string", "enum": "{air_names}"},
 			"angle": {"type": "string", "enum": "{angle_names}"},
 			"where": {"type": "string", "enum": GameLedger.WHERE},
 			"cast": {"type": "array", "items": {"type": "object", "properties": {
@@ -180,7 +181,20 @@ func _words() -> Dictionary:
 	return {"people": ", ".join(people), "angles": StickerPoses.angles_told(), "poses": StickerPoses.told(),
 		"effects": StickerPoses.effects_told(), "angle_names": StickerPoses.ANGLES.keys(), "notations": NOTATIONS,
 		"views": StickerPoses.views_told(), "view_names": FigureBody.VIEWS.keys(), "shots": StickerPoses.shots_told(),
-		"shot_names": StickerPoses.SHOTS.keys()}
+		"shot_names": StickerPoses.SHOTS.keys(), "airs": StickerPoses.airs_told(), "air_names": StickerPoses.AIRS.keys(),
+		"held": _held_told(), "most": PoseMaker.asked_most()}
+
+
+# What each character the night knows - one with a sheet, or drawn already - has drawings of, a line each: "Name: pose, pose".
+func _held_told() -> String:
+	var names := PackedStringArray(ledger.sheets.keys()) if ledger != null else PackedStringArray()
+	for n: Variant in ledger.drawn if ledger != null else {}:
+		if not bool((ledger.drawn[n] as Dictionary).get("thing", false)) and not names.has(String(n)):
+			names.append(String(n))
+	var out := PackedStringArray()
+	for n: String in names:
+		out.append("%s: %s" % [n, ", ".join(PoseMaker.kit_poses(n))])
+	return "\n".join(out)
 
 
 func _on_map() -> bool:
@@ -250,17 +264,37 @@ func _board() -> Dictionary:
 
 
 func _picture(args: Dictionary) -> Dictionary:
-	# ...a character in a pose of its kit, or nothing is shown: its kit is every drawing of it there is ([method
-	# PoseMaker.kit_of])
+	# ...a character in a pose its bank holds, free; in another pose of the vocabulary while it has asked for fewer new drawings
+	# this episode than the starter allows ([method PoseMaker.asked_most]), each painted after; else nothing is shown
 	for c: Variant in args.get("cast", []) if args.get("cast") is Array else []:
 		if not (c is Dictionary) or (c as Dictionary).has("thing") or not (c as Dictionary).has("pose"):
 			continue
-		var kit := PoseMaker.kit_poses(String((c as Dictionary).get("who", "")))
+		var who := String((c as Dictionary).get("who", ""))
+		var kit := PoseMaker.kit_poses(who)
 		var key := StickerPoses.key_of(String((c as Dictionary)["pose"]))
-		if key.is_empty() or not kit.has(key):
-			return {"text": reply("no_pose", {"pose": String((c as Dictionary)["pose"]), "poses": ", ".join(kit)}),
-				"error": true}
+		if key.is_empty() or not PoseMaker.vocabulary().has(key):
+			return {"text": reply("no_pose", {"pose": String((c as Dictionary)["pose"]),
+				"poses": ", ".join(PoseMaker.vocabulary())}), "error": true}
+		var asked := _asked_new(who, kit)
+		if not kit.has(key) and not asked.has(key) and asked.size() >= PoseMaker.asked_most():
+			return {"text": reply("no_new_pose", {"name": who, "pose": key, "poses": ", ".join(kit),
+				"asked": ", ".join(asked), "most": PoseMaker.asked_most()}), "error": true}
 	return _did(ledger.page(args), "picture")
+
+
+# The poses [param who] has been shown in this episode that are not among [param kit] (what its bank holds): the new drawings it
+# has asked for, each once.
+func _asked_new(who: String, kit: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for e: Variant in ledger.events:
+		if String((e as Dictionary).get("kind", "")) != "picture":
+			continue
+		for m: Variant in (e as Dictionary).get("cast", []) if (e as Dictionary).get("cast") is Array else []:
+			var pose := String((m as Dictionary).get("pose", ""))
+			if String((m as Dictionary).get("who", "")).to_lower() == who.to_lower() and not pose.is_empty() \
+					and not kit.has(pose) and not out.has(pose):
+				out.append(pose)
+	return out
 
 
 func _fall(args: Dictionary) -> Dictionary:

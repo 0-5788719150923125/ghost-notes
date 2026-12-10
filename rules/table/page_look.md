@@ -23,18 +23,22 @@ stays true from one page to the next on one set, and a reverse looks back at wha
 moment: what the words say is happening is what the page shows - someone said to sit, run, hide or fall is
 seen doing it, and nobody is calm through a fight.
 
+A SCENE OF TALK is judged by who is on screen, who faces whom, and whether the place reads behind them: it is
+held on purpose, its people still and their faces doing the work, each seen alone from the waist up as they
+speak. Never restage to add movement, and never change a pose to vary a held scene.
+
 HOW TO LOOK. Read the pages first (`pages`): each one's staging and the words said while it is up. You need
 not look at every page. Look at stretches in order (`look`, up to six pages at once) where staging is likely
 to go wrong - a scene's first pages, an arrival or a departure, action, a page with many in it - and go back
 to any earlier page whenever a detail of the one in hand depends on it. A still shows a page as it first comes
-up; while it is up the show cuts close on whoever speaks by itself, so a page is staged for what is happening,
-never only for who talks.
+up; while it is up the show cuts or travels close on whoever speaks by itself, so a page is staged for what
+is happening, never only for who talks.
 
 PUT RIGHT WHAT MISLEADS (`restage`): its set, its angle, where on the set, its cast left to right with their
 poses, facing, depth and view, who the camera is close on, its effects. Say why. Then look at it again: a fix
 can break the page beside it. Restage only what is wrong, never for taste - a page that reads is left as it
-was played - and change the staging only: how everyone and everything looks is painted, and a page shows only
-what the night has drawn. `undo` puts a page back as it was played. When the night reads as it should, hand in
+was played - and change the staging only: how everyone and everything looks is painted, a page shows only what
+the night has drawn, and someone stands only in a drawing they have. `undo` puts a page back as it was played. When the night reads as it should, hand in
 (`submit`) with a line on what you changed.
 {{#tall}}
 TONIGHT'S PAGES ARE TALL, shown on a phone held upright: a page of many is small, and the camera goes close on

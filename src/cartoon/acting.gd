@@ -7,11 +7,12 @@ class_name Acting
 ## The code times each beat as the study measured ([constant LEAD]): the eyes first, then the pose, the face on the word.
 ## A pure function of the beats, the words heard and what each of the cast can be drawn in.
 ##
-## A beat: `{who, says, at, after?, pose?, face?, look?, hold?}` - `who` acts; `at` a few words `says` says, quoted as said (any
-## case, punctuation aside), found in the order the beats are written; `after` true lands it as those words end (a reaction to
-## them), else as they begin; `pose` one of `who`'s kit's poses, `face` a [constant PoseBank.FACES] row, `look` a
+## A beat: `{who, says, at, after?, pose?, face?, look?, hold?, moment?}` - `who` acts; `at` a few words `says` says, quoted as
+## said (any case, punctuation aside), found in the order the beats are written; `after` true lands it as those words end (a
+## reaction to them), else as they begin; `pose` one of `who`'s kit's poses, `face` a [constant PoseBank.FACES] row, `look` a
 ## [constant PoseBank.LOOKS] row or [constant AHEAD] (at whoever it faces); `hold` how long it holds (s), else until `who`'s next
-## beat that sets the same, at most [constant HOLD_MOST]. Once a beat ends, the motion made from the voices has it again.
+## beat that sets the same, at most [constant HOLD_MOST]; `moment` one line of what is happening, for the painter of a new drawing
+## the beat asks for ([PoseMaker]). Once a beat ends, the motion made from the voices has it again.
 ##
 ## AN UNKNOWN NAME IS AN ERROR: a beat naming someone not in the cast, a pose not in their kit, a face or a look there is none of,
 ## or words its speaker never says there, is left out and said ([method resolved]'s `errors`).

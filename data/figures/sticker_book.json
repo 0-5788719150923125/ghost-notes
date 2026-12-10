@@ -138,7 +138,17 @@
 			"blurb": "straight down on the place like a map: where everyone stands, someone laid out on the floor, a chase"},
 		"travel": {"label": "On the way", "travel": true, "view": "profile", "horizon": 0.74, "feet": 0.9,
 			"ask": "a flat side-on view of the way they go, like a stage flat or the backdrop of a side-scrolling game: the ground they walk on is the bottom quarter of the picture, level from edge to edge and seen from just above; along its far side, a quarter of the way up from the bottom, whatever lines the way - walls, fences, house fronts, hedges, trees - stands square to us in a straight level row, and everything behind it is flat against the picture too. No road or street leading away into the distance, no vanishing point, nothing seen at an angle; nothing tall cut by the left or right edge",
-			"blurb": "a long side view of the way they go: everyone in it walks, seen from the side, while the place passes behind them - for talk on the move"}},
+			"blurb": "a long side view of the way they go: everyone in it walks, seen from the side, while the place passes behind them - for talk on the move"},
+		"waist": {"label": "Waist up", "person": 1.8, "horizon": 0.2, "feet": 1.95, "apart": true, "parallax": 0.5,
+			"ask": "the same place at eye level from a few steps away, as it is seen behind two people talking, each from the waist up: a wide stretch of it, what stands behind heads and shoulders; no ground, no floor and no people; nothing bold in the middle, where a head will be; a little softer and paler than a person would be drawn; the same light as the first view",
+			"blurb": "the place behind people talking, each seen alone from the waist up: what a scene of talk is put up from"}},
+	"airs": {
+		"calm": {"label": "Calm", "from": 270, "strength": 0.0, "gusts": 0.0, "every": 600, "reach": 0.012,
+			"blurb": "still air: indoors, or a hushed night - nothing blows"},
+		"breeze": {"label": "Breeze", "from": 270, "strength": 0.6, "gusts": 0.6, "every": 14, "reach": 0.012,
+			"blurb": "a light wind outdoors: hair and cloth drift, now and then a gust lifts them"},
+		"windy": {"label": "Windy", "from": 270, "strength": 1.0, "gusts": 0.9, "every": 8, "reach": 0.012,
+			"blurb": "a strong wind: hair and cloaks streaming, gusting often - a clifftop, a storm coming"}},
 	"shots": {
 		"medium": {"label": "Medium", "tall": 0.55, "blurb": "from the waist up, their hands seen: what they do while they talk"},
 		"close": {"label": "Close", "tall": 0.3,

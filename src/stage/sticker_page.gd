@@ -1,9 +1,10 @@
 extends RefCounted
 class_name StickerPage
 
-## StickerPage - a sticker book's page as it is laid ([StickerBook]): the set and the backdrop it stands on, its cast and things
+## StickerPage - a sticker book's page as it is laid: the set and the backdrop it stands on, its cast and things
 ## ([StickerMember]), its effects, who or what it is close on (`close`, the face it shows), the shot it asks for, the stage's eye
-## level and floor, whether it travels or frames the set whole, how wide the set is, where on it the row stands, the frame and
+## level and floor, whether it travels, frames the set whole or stands its cast apart and how fast its place passes behind them
+## (`parallax`, 1 with them), how wide the set is, where on it the row stands, the frame and
 ## the subject it holds, and a close on each of its people by size (`closes`: key -> size -> [frame, subject]).
 
 var set := -1
@@ -18,6 +19,8 @@ var feet := 0.0
 var travel := false
 var wide := 1.5
 var whole := false
+var apart := false
+var parallax := 1.0
 var center := 0.0
 var frame := Rect2()
 var subject := Vector2.ZERO

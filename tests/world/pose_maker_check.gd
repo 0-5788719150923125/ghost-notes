@@ -24,6 +24,13 @@ extends SceneTree
 ##   the painter's size.
 ## - A CLOSE IS PAINTED ALONE: a kit's closes each on a sheet of their own, after its bodies three to a sheet (control: its
 ##   bodies alone, no sheet of one).
+## - WHAT AN EPISODE NEEDS ([method PoseMaker.to_paint]): a character whose bank holds standing and its mouths, in an episode of
+##   one wide page and one waist page, lacks its close and that view's expressions and looks, nothing else; one with no bank
+##   lacks the starter and every face of its view (control: a page standing the first in `sit` lacks sitting too). A pose at a
+##   waist page wants its own close where there is a row of it (control: one with none wants the close at rest); an acting beat
+##   on a waist page wants its pose's close (control: on the wide, the whole figure).
+## - A CLOSE FOR A GESTURE ([method PoseBank.close_of]): a pose with a close of its own painted shows it, a gesture without
+##   one its close explaining, anything else its close at rest (control: a close of its own not painted is passed over).
 ## - EVERY SHEET IS LOOKED AT BEFORE IT IS USED ([member PoseMaker.looker]): one sent back is kept beside it, never used, and
 ##   painted again told every fault; one sent back [constant PoseMaker.REPAINTS] times stands (control: one kept is used as it is;
 ##   a look with no verdict stops the making).
@@ -184,6 +191,8 @@ func _initialize() -> void:
 		else 0.0
 	_check(close_head > body_head, "on the close's own head, larger than a body's (%.0f against %.0f)" % [close_head, body_head])
 
+	_needs(dir)
+
 	# A CLOSE IS PAINTED ALONE
 	var kit := _maker(dir.path_join("Ed").path_join(PoseMaker.DIR), front, ["point", "shrug", "bust", "hips", "bust_talk"])
 	kit.start()
@@ -242,6 +251,65 @@ func _initialize() -> void:
 	else:
 		print("pose_maker_check: %d FAILED" % _fails.size())
 		quit(1)
+
+
+# WHAT AN EPISODE NEEDS and A CLOSE FOR A GESTURE, in [param dir].
+func _needs(dir: String) -> void:
+	var bank := dir.path_join("Jo").path_join(PoseMaker.DIR)
+	DirAccess.make_dir_recursive_absolute(bank.path_join(PoseMaker.SHEETS))
+	var fw := FileAccess.open(bank.path_join(PoseBank.FILE), FileAccess.WRITE)
+	fw.store_string(JSON.stringify({"tall": 180, "cels": {"stand": {"image": "cels/stand.png", "ground": [30, 190]}}}))
+	fw.close()
+	var mouths: Array = []
+	for col: String in PoseMaker.face_columns(false):
+		mouths.append({"view": FigureBody.FIRST_VIEW, "shape": col})
+	var lw := FileAccess.open(bank.path_join(PoseMaker.SHEETS).path_join(PoseMaker.LAYOUT), FileAccess.WRITE)
+	lw.store_string(JSON.stringify({"mouths": [{"cells": mouths}]}))
+	lw.close()
+	var angles := {"wide": {}, "waist": {"apart": true}}
+	var book := {"cast": [{"name": "Jo"}, {"name": "Kit"}], "pages": [
+		{"cast": [{"who": "Jo", "pose": "stand"}, {"who": "Kit", "pose": "stand"}]},
+		{"angle": "waist", "cast": [{"who": "Jo", "pose": "stand"}, {"who": "Kit", "pose": "stand"}]}]}
+	var closes := PackedStringArray()
+	for col: String in PoseMaker.face_columns(true):
+		if col != "rest" and not PoseMaker.face_columns(false).has(col):
+			closes.append(col)
+	var jo := PoseMaker.to_paint(book, 1, bank, angles)
+	_check(Array(jo["poses"]) == ["bust"] and (jo["faces"] as Dictionary).keys() == [FigureBody.FIRST_VIEW]
+		and jo["faces"][FigureBody.FIRST_VIEW] == closes,
+		"a bank holding standing lacks its close and that view's faces: %s" % str(jo))
+	var kit := PoseMaker.to_paint(book, 2, dir.path_join("Kit").path_join(PoseMaker.DIR), angles)
+	var every := PackedStringArray()
+	for col: String in PoseMaker.face_columns(true):
+		if col != "rest":
+			every.append(col)
+	_check(Array(kit["poses"]) == ["stand", "bust"] and kit["faces"][FigureBody.FIRST_VIEW] == every,
+		"one with no bank lacks the starter and every face of its view: %s" % str(kit))
+	var sits := book.duplicate(true)
+	sits["pages"][0]["cast"][0]["pose"] = "sit"
+	_check(Array(PoseMaker.to_paint(sits, 1, bank, angles)["poses"]) == ["bust", "sit"],
+		"control: standing in `sit`, sitting too")
+	var points := book.duplicate(true)
+	points["pages"][1]["cast"][0]["pose"] = "point"
+	_check(PoseMaker.wanted_in(points, 1, angles).has("bust_point"), "a pose at a waist page wants its own close")
+	points["pages"][1]["cast"][0]["pose"] = "sit"
+	_check(not PoseMaker.wanted_in(points, 1, angles).has("bust_sit") and PoseMaker.close_for("sit", "") == "bust",
+		"control: one with no close of its own wants the close at rest")
+	var acts := book.duplicate(true)
+	acts["acting"] = [{"who": "Jo", "pose": "swear", "page": 1}]
+	var on_waist := PoseMaker.wanted_in(acts, 1, angles)
+	acts["acting"] = [{"who": "Jo", "pose": "swear", "page": 0}]
+	var on_wide := PoseMaker.wanted_in(acts, 1, angles)
+	_check(on_waist.has("bust_swear") and not on_waist.has("swear"), "an acting beat on a waist page wants its pose's close")
+	_check(on_wide.has("swear") and not on_wide.has("bust_swear"), "control: on the wide, the whole figure")
+
+	# A CLOSE FOR A GESTURE
+	var pb := PoseBank.new()
+	pb.cels = {"stand": {}, "bust": {}, "bust_talk": {}, "bust_point": {}}
+	_check(pb.close_of("point") == "bust_point", "a pose with a close of its own painted shows it")
+	_check(pb.close_of("explain") == "bust_talk" and pb.close_of("hip") == "bust",
+		"a gesture without one its close explaining, anything else its close at rest")
+	_check(pb.close_of("crossed") == "bust", "control: a close of its own not painted is passed over")
 
 
 func _maker(bank: String, front: String, wanted: Array) -> PoseMaker:

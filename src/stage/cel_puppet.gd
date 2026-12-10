@@ -18,6 +18,11 @@ class_name CelPuppet
 ## its eyes, its eyes narrowed to white (its eyes-shut sticker, lit), the rest of it a little shaded, light enough that an inked
 ## picture keeps its whites.
 ##
+## WHAT BLOWS ([member wind]): a painting whose bank has its wind mask ([PoseBank], `sway`) is drawn through
+## shaders/cel_sway.gdshader, its hair and cloth sampled from upwind by the mask and a small travelling wave, the quad grown by
+## the reach so a tip passes the painting's edge; its face stickers never are. It is handed numbers - the wind, show time, the
+## reach - and mirrored to face left it blows the same way on screen. A painting with no mask has no material.
+##
 ## Test: tests/stage/cel_puppet_check.gd.
 
 ## How far a mouth opens before it is drawn open, and wide (open where it has no wide sticker); how far eyes shut before they are
@@ -35,12 +40,23 @@ const EYES_LIT := Color(8, 8, 8)
 const AURA := 0.045
 const AURA_RATE := 0.35
 const WISPS := 7
+## The wind's wave across a painting: its length (a share of the painting's height) and how fast it travels (cycles a second).
+const SWAY_WAVE := 0.3
+const SWAY_RATE := 0.6
+const SWAY_SHADER := "res://shaders/cel_sway.gdshader"
 
 var bank: PoseBank = null
 ## Whether it is drawn overtaken by something dark, from the next [method pose] on.
 var shadowed := false
 ## Show time, which a shadowed one's aura boils by.
 var shade_t := 0.0
+## The wind on screen from the next [method pose] on (signed, 0-1: + blowing right), and show time, which its wave travels by.
+var wind := 0.0
+var wind_t := 0.0
+## How far a pixel of mask 1 is pushed by the strongest wind, a share of its painting's height.
+var wind_reach := 0.0
+var _sway: ShaderMaterial = null
+var _sway_set := {}              # each of its material's uniforms -> the value it was last set to
 var _aura: _Aura = null
 var _veil: Polygon2D = null
 var _turn: Node2D = null
@@ -120,7 +136,7 @@ func pose(p: CartoonKeys.Pose, feet: Vector2, tall: float) -> void:
 		return
 	var ground: Vector2 = c["ground"]
 	_show(_cel, String(c["image"]))
-	_cel.position = -ground
+	_cel.position = -ground - _blow(c, flip)
 	_cel.self_modulate = SHADED if shadowed else Color.WHITE
 	_mouth.self_modulate = MOUTH_DARK if shadowed else Color.WHITE
 	_expr.self_modulate = SHADED if shadowed else Color.WHITE
@@ -150,6 +166,47 @@ func pose(p: CartoonKeys.Pose, feet: Vector2, tall: float) -> void:
 	_sticker(_look, String((face.get("looks", {}) as Dictionary).get(p.look, "")) if not p.look.is_empty() else "", laid)
 	_sticker(_mouth, said, laid)
 	_sticker(_eyes, String(face.get("eyes", PoseBank.EYES_SHUT)) if p.eyes >= SHUT or shadowed else "", laid)
+
+
+# Cel [param c]'s painting drawn through its wind mask where its bank has one ([member wind]), facing [param flip] (-1 left):
+# how far its quad is grown past the painting on each side (px), zero where it has no mask and no material.
+func _blow(c: Dictionary, flip: float) -> Vector2:
+	var mask := String(c.get("sway", ""))
+	var img: Image = bank.images.get(String(c["image"]))
+	if mask.is_empty() or img == null:
+		_cel.material = null
+		_cel.region_enabled = false
+		return Vector2.ZERO
+	if _sway == null:
+		_sway = ShaderMaterial.new()
+		_sway.shader = load(SWAY_SHADER)
+		_sway_set.clear()
+		_uniform("wave", SWAY_WAVE)
+		_uniform("rate", SWAY_RATE)
+	_cel.material = _sway
+	var size := Vector2(img.get_size())
+	var reach := wind_reach if wind != 0.0 else 0.0
+	var pad := ceilf(reach * size.y) + 1.0
+	_uniform("sway", bank.texture(mask))
+	_uniform("size", size)
+	# ...mirrored to face left, its own right is the screen's left
+	_uniform("wind", wind * flip)
+	_uniform("reach", reach)
+	_uniform("now", wind_t)
+	# ...grown only while it blows: still, it is exactly the painting
+	_cel.region_enabled = reach > 0.0
+	if reach <= 0.0:
+		return Vector2.ZERO
+	_cel.region_rect = Rect2(-pad, -pad, size.x + 2.0 * pad, size.y + 2.0 * pad)
+	return Vector2(pad, pad)
+
+
+# Its wind material's uniform [param key] set to [param v], only where it changed.
+func _uniform(key: String, v: Variant) -> void:
+	if _sway_set.has(key) and typeof(_sway_set[key]) == typeof(v) and _sway_set[key] == v:
+		return
+	_sway_set[key] = v
+	_sway.set_shader_parameter(key, v)
 
 
 # A shadowed one's aura round cel [param c]'s outline, and its veil over the head where the bank says where that is.

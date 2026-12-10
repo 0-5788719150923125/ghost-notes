@@ -6,8 +6,8 @@ class_name PoseBank
 ## in its puppet's ([method folder_of]): `bank.json`, a picture per pose (`cels/`), its head as painted apart (`head.png`) and
 ## what changes on it as stickers - its mouth open and wide, its eyes shut.
 ##
-## `bank.json`: `tall` the height of it standing in a cel's pixels; `cels` {pose: {image, scale, ground, head, face: {at, scale,
-## turn, fits, stickers}}} - where its feet are, and where its head's `anchor` lands on that painting, how big and turned
+## `bank.json`: `tall` the height of it standing in a cel's pixels; `cels` {pose: {image, sway, scale, ground, head, face: {at,
+## scale, turn, fits, stickers}}} - where its feet are, and where its head's `anchor` lands on that painting, how big and turned
 ## (radians) the head is there, whether it was found there at all (a hand over its mouth: no stickers then), and each sticker laid
 ## on that painting's own features ({name: [ox, oy, xx, xy, yx, yy]}, its corner and axes on the cel; a sticker it lacks is not
 ## laid there); `face` {anchor, stickers: {name: {image, at}}} - each sticker's corner on the head as painted apart.
@@ -19,8 +19,13 @@ class_name PoseBank
 ## face's expressions ([constant FACES], `<view>/face_<key>`) and where its eyes look ([constant LOOKS], `<view>/look_<key>`)
 ## painted on its head too, as large as the close's: a cel's `faces` and `looks` name them.
 ##
+## WHAT BLOWS: a cel's `sway` names its wind mask beside it (rig.py `sway_mask`: gray, 0 on the body, the head and what it
+## carries, 1 well off it), read with the paintings; a cel with none is drawn as it always was ([CelPuppet]).
+##
 ## A CLOSE ([method FigureBody.frame_of] `waist`) is painted larger than its body ([member cels] `scale` past 1), so laid where
-## the body stands it puts its head where the body's head is.
+## the body stands it puts its head where the body's head is: its ground is read from its head, its view's standing cel's feet
+## below it as far as they are below that cel's head ([method _grounded]) - the feet its guide projects lie off its close
+## camera's middle, foreshortened, and would put the head low.
 ##
 ## Read once and held ([method held], [method read_now]) as [Doll] is: the pictures read and mipmapped on a worker, the app's
 ## thread making only their textures ([method texture]).
@@ -81,11 +86,11 @@ var stamp := -1
 var error := ""
 ## Its height standing, in a cel's pixels.
 var tall := 1.0
-## Each pose painted: name -> {image (a key of [member images]), scale (how much smaller than [member tall] says it is drawn:
-## seen from farther back to fit its cell; past 1 for a close, seen from nearer), ground: Vector2, face: {at: Vector2, scale,
-## turn, fits, laid: {sticker: Transform2D from its pixels to the cel's}, or no `laid` where the bank says only where the head is;
-## mouths: {shape: sticker} its view's painted mouths laid on it, eyes: the sticker that shuts its eyes, faces: {expression:
-## sticker}, looks: {look: sticker}}}.
+## Each pose painted: name -> {image (a key of [member images]), sway (its wind mask's key, "" for none), scale (how much
+## smaller than [member tall] says it is drawn: seen from farther back to fit its cell; past 1 for a close, seen from nearer),
+## ground: Vector2, face: {at: Vector2, scale, turn, fits, laid: {sticker: Transform2D from its pixels to the cel's}, or no
+## `laid` where the bank says only where the head is; mouths: {shape: sticker} its view's painted mouths laid on it, eyes: the
+## sticker that shuts its eyes, faces: {expression: sticker}, looks: {look: sticker}}}.
 var cels := {}
 ## Each sticker: name -> {image, at: Vector2 (its corner on the head)}; and the head's middle, which a cel's face `at` is.
 var stickers := {}
@@ -252,7 +257,8 @@ func _read() -> void:
 				if name.get_slice("/", 1) == EYES_SHUT:
 					face["eyes"] = name
 		cels[String(n)] = {"image": key, "ground": _v2(c.get("ground")), "face": face, "head": c.get("head", {}),
-			"scale": clampf(float(c.get("scale", 1.0)), 0.1, SCALE_MOST)}
+			"scale": clampf(float(c.get("scale", 1.0)), 0.1, SCALE_MOST), "sway": _mask(String(c.get("sway", "")))}
+	_grounded()
 	var face: Dictionary = data.get("face", {})
 	anchor = _v2(face.get("anchor"))
 	for n: Variant in (face.get("stickers", {}) as Dictionary):
@@ -267,6 +273,20 @@ func _read() -> void:
 		var top := (stand["ground"] as Vector2).y - tall
 		var chin_y := float((head["at"] as Array)[1]) + float(head.get("size", 0.0)) * 0.45
 		chin = snappedf(clampf((chin_y - top) / tall, 0.05, 1.0), 0.01)
+
+
+# Each close's ground put from its head: its view's standing cel's feet below it, as far below in the bank's units as they are
+# below that cel's head. A close whose view has no standing cel with a head, or that has none itself, keeps its own.
+func _grounded() -> void:
+	for n: String in cels:
+		var c: Dictionary = cels[n]
+		if float(c["scale"]) <= 1.0 or not ((c["head"] as Dictionary).get("at") is Array):
+			continue
+		var body: Dictionary = cels.get(FigureBody.key_of("stand", FigureBody.view_of(n)), cels.get("stand", {}))
+		if body.is_empty() or not ((body["head"] as Dictionary).get("at") is Array):
+			continue
+		var down := ((body["ground"] as Vector2) - _v2((body["head"] as Dictionary)["at"])) / float(body["scale"])
+		c["ground"] = _v2((c["head"] as Dictionary)["at"]) + down * float(c["scale"])
 
 
 ## The painted mouths among the stickers laid on a cel ([param laid]'s keys, `<view>/mouth_<shape>`): {shape: sticker}.
@@ -290,12 +310,14 @@ static func named_of(laid: Dictionary, prefix: String, rows: Dictionary) -> Dict
 	return out
 
 
-## The close painted for body pose [param pose] (a key, its view after an `@`) where the bank has one: the close of a pose that
-## gestures as it talks where it has that, else its close at rest, in the pose's own view; "" where it has none.
+## The close painted for body pose [param pose] (a key, its view after an `@`) where the bank has one: the pose's own close
+## (`bust_<pose>`, a row of data/figures/poses.json) where it has that, else for a pose that gestures as it talks its close
+## explaining, else its close at rest, in the pose's own view; "" where it has none.
 func close_of(pose: String) -> String:
 	var view := FigureBody.view_of(pose)
 	var talks := FigureBody.pose_of(pose) in TALKING
-	for q: String in (["bust_talk", "bust"] if talks else ["bust"]):
+	var own := "bust_" + FigureBody.pose_of(pose)
+	for q: String in ([own] if FigureBody.POSES.has(own) else []) + (["bust_talk", "bust"] if talks else ["bust"]):
 		var key := FigureBody.key_of(q, view)
 		if cels.has(key):
 			return key
@@ -312,6 +334,21 @@ func _image(file: String) -> String:
 		error = "the key poses' picture %s is missing" % file
 		return ""
 	img.convert(Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+	images[file] = img
+	return file
+
+
+# Wind mask [param file] of its folder read and mipmapped, gray: its key, or "" where it names none or it is missing (the cel is
+# drawn as it always was).
+func _mask(file: String) -> String:
+	if file.is_empty() or images.has(file):
+		return file
+	var path := folder.path_join(file)
+	var img := Image.load_from_file(path) if FileAccess.file_exists(path) else null
+	if img == null or img.is_empty():
+		return ""
+	img.convert(Image.FORMAT_L8)
 	img.generate_mipmaps()
 	images[file] = img
 	return file

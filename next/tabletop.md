@@ -7,13 +7,15 @@ plays: a page is a scene, its talk covered by the code (`Coverage`, close on who
 exchange), and each character's mouth saying the sound with the voice that is theirs (`Speech.shape`: a sheet of mouths and shut
 eyes painted on each view's head, `PoseMaker`). Every painting of the book is looked at by the art director against its painter's
 brief, word for word, and sent back with its faults before anything is cut from it (`check:<kind>:K`), and so is each sheet
-of a character's poses and mouths (`PoseMaker.looker`): the show's writer looks, sent the pictures large (`TextGen.LOOK_EDGE`). A character stands in the stand-in's poses (`data/figures/poses.json`; the
-game master is refused any other), painted over guides into its bank of key poses the first time a page asks for one (`poses:K`,
-`PoseMaker`, next/animation_study.md) and kept for every later episode; the book draws it by its puppet (`CelPuppet`), its mouth
-and eyes stickers on each painting's own face, blinking. A night made before banks keeps its sticker poses. Its people move: one
-standing as itself is held in the poses a paper doll's keys name as the words go (`CartoonMotion`, its gestures and rests painted
-into the bank), everyone turns to whoever spoke last, and a page seen from a `travel` angle walks them through a walk's four
-drawings while its backdrop, mirrored end to end, passes behind them in parallax (the ground a stride for every two drawings,
+of a character's poses and mouths (`PoseMaker.looker`): the show's writer looks, sent the pictures large (`TextGen.LOOK_EDGE`). A character's bank grows by need (`PoseMaker.wanted_in`, next/animation_study.md): a starter
+(standing and its close) before its first episode, then what its pages stand it in, the close of each at a waist page, and at
+most `asked_most` new drawings asked for by the host's pictures and the acting, each painted over guides into its bank (`poses:K`)
+from its model and its nearest drawing, and kept for every later episode; what the bank holds is free. The book draws it by its
+puppet (`CelPuppet`), its mouth and eyes stickers on each painting's own face, blinking, its hair and cloth in the set's air
+(`SetAir`). A night made before banks keeps its sticker poses. Bodies hold and faces act: a body changes its drawing only on an
+acting beat; at the `waist` angle a scene of talk is singles a frame apart, the camera cutting or travelling between them and the
+place passing behind in depth (`StandApart`, `Coverage`, `Parallax`); elsewhere everyone turns to whoever spoke last, and a page
+seen from a `travel` angle walks them through a walk's four drawings while its backdrop, mirrored end to end, passes behind them in parallax (the ground a stride for every two drawings,
 the far side slower; the set painted as a flat side view). Where the camera is: a page's angle sets its stage (far, low,
 high, overhead) and the view its people are painted from (`data/figures/views.json`, a pose keyed `pose@view`); a pose stands on
 its lowest knee or foot (`FigureBody.grounded`), a seated one on a block the painter makes a crate or a step; the talk's closes go
@@ -37,8 +39,8 @@ thing after the sheets of who and where it names; what names nobody is painted s
 stands while an episode has references (`EpisodeFeed.paints`). A game whose look says `ink` is held
 to black, white and flat color. Someone a page puts in `shadow` is drawn overtaken by something dark: a black aura boiling round
 their outline, a band of shadow across their eyes, their eyes white slits (`CelPuppet.shadowed`). Mistakes Were Made
-(`rift/animations/mistakes-were-made.md`) is now a one-character test: its Direction has Juno alone, a monologue and a few
-steps, for a 3D figure built from references (next/figures_3d.md).
+(`rift/animations/mistakes-were-made.md`) is told in held paintings: its demo, Juno and Karma talking in one place (LIMITED_2D.md),
+waits on Karma's turnaround and a Generate.
 
 ## Next
 
@@ -53,9 +55,8 @@ steps, for a 3D figure built from references (next/figures_3d.md).
 - **A march camera's room**: a camera low enough to see past the table's edge sees the dark room, built only for the head of
   the table.
 - **The sticker book**: a thing held in a hand; a ground line traced on a set (the cartoon's surveyor); any
-  note's pictures told this way. Running and knocked flat as rows of `data/figures/poses.json`; a doll's gestures in views
-  other than the first; one pose painted again without the others; a close from a waist-up painting rather than a whole one
-  enlarged; an insert (two fists meeting) painted as a picture of its own; the library's `cast` and `puppets` shelves one shelf.
+  note's pictures told this way. Running and knocked flat as rows of `data/figures/poses.json`; one pose painted again without
+  the others; an insert (two fists meeting) painted as a picture of its own; the library's `cast` and `puppets` shelves one shelf.
 - **A voice for each person the game master plays**, a row of the cast: until then their mouth moves with the game master's
   words only on a page close on them, since narration and a person's words share one voice.
 - **A punch-up pass**: one writer over a whole scene's talk, changing no roll, choice or outcome.

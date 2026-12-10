@@ -22,6 +22,10 @@ extends SceneTree
 ##   shut eyes its view's; one said with a mouth it has none for lays nothing, its painting's own mouth said for it (CONTROL:
 ##   standing, which has none painted, the same sound lays the open mouth by how far the jaw is).
 ## - NO STATE OF ITS OWN: the same moment reached from two others is drawn the same.
+## - WHAT BLOWS: standing, whose painting has a wind mask, hands the mask to its painting's material, and with no wind its reach
+##   is 0 and the painting is drawn as it is (CONTROL); explaining, with no mask, has no material. In a wind its reach is the
+##   one handed and its quad grows past the painting while the painting's feet stay where the stage puts them; facing left it is
+##   handed the wind turned, so it blows the same way on screen as facing right.
 ##
 ##     godot --headless --path . --script tests/stage/cel_puppet_check.gd
 
@@ -139,6 +143,32 @@ func _initialize() -> void:
 	puppet.pose(talking, Vector2(500, 800), 180.0)
 	_check(a == _drawn(puppet), "the same moment reached from two others is drawn the same")
 
+	# WHAT BLOWS
+	puppet.pose(_pose("stand"), Vector2(500, 800), 180.0)
+	var sway := cel.material as ShaderMaterial
+	_check(sway != null and sway.get_shader_parameter("sway") == bank.texture("cels/stand.sway.png"),
+		"a painting with a wind mask hands it to its material")
+	_check(sway != null and float(sway.get_shader_parameter("reach")) == 0.0 and not cel.region_enabled,
+		"CONTROL: with no wind, its reach is 0 and it is drawn as painted")
+	puppet.pose(_pose("explain"), Vector2(500, 800), 180.0)
+	_check(cel.material == null, "a painting with no mask has no material")
+	puppet.wind = 0.5
+	puppet.wind_reach = 0.012
+	puppet.wind_t = 3.0
+	var on_screen := {}
+	for facing: String in ["right", "left"]:
+		var blown := _pose("stand")
+		blown.facing = facing
+		puppet.pose(blown, Vector2(500, 800), 180.0)
+		var foot := _global(cel, Vector2(20, 95) - cel.region_rect.position)
+		on_screen[facing] = float(sway.get_shader_parameter("wind")) * signf(_chain(cel).x.x)
+		_check(is_equal_approx(float(sway.get_shader_parameter("reach")), 0.012) and cel.region_enabled
+			and cel.region_rect.size.x > 40.0 and foot.distance_to(Vector2(500, 800)) < 0.01,
+			"facing %s in a wind, its reach is the one handed and its quad grows, its feet where they were (%s)" % [facing, foot])
+	_check(is_equal_approx(float(on_screen["right"]), 0.5) and is_equal_approx(float(on_screen["left"]), 0.5),
+		"facing left, it blows the same way on screen as facing right: %s" % [on_screen])
+	puppet.wind = 0.0
+
 	puppet.free_node()
 	if _fails.is_empty():
 		print("cel_puppet_check: ALL OK")
@@ -152,6 +182,7 @@ func _initialize() -> void:
 func _make(folder: String, whole: bool) -> String:
 	DirAccess.make_dir_recursive_absolute(folder.path_join("cels"))
 	_picture(folder.path_join("cels/stand.png"), Vector2i(40, 100))
+	_picture(folder.path_join("cels/stand.sway.png"), Vector2i(40, 100))
 	_picture(folder.path_join("cels/explain.png"), Vector2i(60, 100))
 	_picture(folder.path_join("cels/point.png"), Vector2i(70, 100))
 	_picture(folder.path_join("mouth_open.png"), Vector2i(6, 4))
@@ -160,7 +191,8 @@ func _make(folder: String, whole: bool) -> String:
 	_picture(folder.path_join("profile_mouth_wide.png"), Vector2i(5, 6))
 	_picture(folder.path_join("profile_eyes_shut.png"), Vector2i(4, 3))
 	var bank := {"tall": 90, "cels": {
-		"stand": {"image": "cels/stand.png", "ground": [20, 95], "head": {"at": [20, 15], "up": [0, -1], "size": 10},
+		"stand": {"image": "cels/stand.png", "sway": "cels/stand.sway.png", "ground": [20, 95],
+			"head": {"at": [20, 15], "up": [0, -1], "size": 10},
 			"face": {"at": [20, 15], "scale": 0.5, "turn": 0.0, "fits": true}},
 		"explain": {"image": "cels/explain.png" if whole else "nothing.png", "ground": [25, 96],
 			"head": {"at": [25, 16], "up": [0, -1], "size": 10}, "face": {"at": [25, 16], "scale": 0.5, "turn": 0.0,

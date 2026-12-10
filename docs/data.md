@@ -179,6 +179,7 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `busts` | list of record |  | Its head to its hips, painted at the size a close shows them. |
 | `busts[].pose` | key | yes |  |
 | `busts[].view` | key |  |  |
+| `asked_most` | count |  | The most new drawings one character may gain in one episode beyond what its pages stand it in. |
 
 ## cards
 
@@ -214,10 +215,20 @@ Every file under `data/` is of a kind, and each kind has one schema: the `SCHEMA
 | `angles.*.ask` | told | yes | What the painter is told of it, beside the set's first painting, which is its `wide`. |
 | `angles.*.view` | key |  | The view everyone in it is drawn from (data/figures/views.json). |
 | `angles.*.horizon` | fraction |  | Its eye level, a share of the set's height. |
-| `angles.*.feet` | fraction |  | The middle depth's floor, a share of the set's height. |
-| `angles.*.person` | fraction |  | How tall a person stands there, a share of the set's height. |
+| `angles.*.feet` | number |  | The middle depth's floor, a share of the set's height (past 1: below the painting). |
+| `angles.*.person` | number |  | How tall a person stands there, a share of the set's height. |
 | `angles.*.whole` | toggle |  | The page holds the place whole however small those in it stand. |
 | `angles.*.travel` | toggle |  | A flat side view they walk along while it passes behind them, repeated mirrored. |
+| `angles.*.apart` | toggle |  | Its cast stands a frame apart across the painting, each alone in a single, nobody turning round. |
+| `angles.*.parallax` | fraction |  | How fast the place passes as the camera moves, a share of how fast its cast passes. |
+| `airs` | map of record | yes | The air a set's hair and cloth move in. |
+| `airs.*.label` | text | yes | Its name. |
+| `airs.*.blurb` | told | yes | What the game master is told. |
+| `airs.*.from` | degrees | yes | Where it blows from, as Winds reads a wind's. |
+| `airs.*.strength` | fraction | yes | Its breeze, 0 still to 1 a strong wind. |
+| `airs.*.gusts` | fraction | yes | Steady to gusty. |
+| `airs.*.every` | number | yes | Seconds between gusts, about. |
+| `airs.*.reach` | fraction | yes | How far the strongest wind pushes what blows most, a share of its drawing's height. |
 | `shots` | map of record | yes | How close the camera goes on who or what a page is close on. |
 | `shots.*.label` | text | yes | Its name. |
 | `shots.*.blurb` | text | yes | What it holds. |

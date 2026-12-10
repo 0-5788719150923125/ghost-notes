@@ -50,6 +50,9 @@ const DEX_SHELVES := [["res://src/world/library_props.gd", "res://src/legacy/bes
 		"res://src/legacy/bespoke/sticker_shelf.gd",
 	"res://src/world/ornament_shelf.gd", "res://src/world/figure_shelf.gd"]
 const UNION := "res://src/ui/shelf_union.gd"
+## The figures shelf, left off the Dex where the app does not offer 3D figures ([method FigureLibrary.offered], asked by path).
+const FIGURE_SHELF := "res://src/world/figure_shelf.gd"
+const FIGURES := "res://src/world/figure_library.gd"
 ## Where the shows stand whose sets' things a shelf offers as seen ([member LibraryProps.seen_root]): the table show's
 ## episodes, by path.
 const SHOWS := "res://src/legacy/bespoke/table_episode.gd"
@@ -232,13 +235,18 @@ func open_dex(on: bool) -> void:
 		add_child(dex)
 	if _dex_shelves.is_empty():
 		var shows := String((load(SHOWS) as GDScript).get("root"))
+		var figures := bool((load(FIGURES) as GDScript).call("offered"))
 		for row: Variant in DEX_SHELVES:
 			var made: Array = []
 			for path: Variant in (row as Array if row is Array else [row]):
+				if String(path) == FIGURE_SHELF and not figures:
+					continue
 				var shelf: Object = (load(String(path)) as GDScript).new()
 				if "seen_root" in shelf:
 					shelf.set("seen_root", shows)
 				made.append(shelf)
+			if made.is_empty():
+				continue
 			_dex_shelves.append(made[0] if made.size() == 1 else (load(UNION) as GDScript).new(made, {}))
 	dex.call("open", _dex_shelves)
 

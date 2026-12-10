@@ -28,6 +28,17 @@ static var shelf := Library.versioned(SHELF)
 ## What a version keeps: the spec, [constant OWN] of it.
 static var kept := KeptVersions.new("figure", "by hand", func(v: Dictionary) -> Dictionary: return clean(v))
 static var _plain := {}
+## A test's answer to [method offered] in place of ghost.cfg's; null asks ghost.cfg.
+static var offered_for_test: Variant = null
+
+
+## Whether the app offers 3D figures: the Reference card's "3D figure…" and the Dex's figures shelf stand only where it does.
+## One key of ghost.cfg (`[figures] offered`), off unless set there; no control writes it.
+static func offered() -> bool:
+	if offered_for_test != null:
+		return bool(offered_for_test)
+	var st := Files.settings()
+	return st != null and bool(st.call("read", "figures", "offered", false))
 
 
 ## Spec [param v] as a figure keeps it ([constant OWN] of it), {} where it is no figure: no joints, or no pieces.

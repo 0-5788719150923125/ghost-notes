@@ -830,7 +830,8 @@ func _make_image(step: String) -> void:
 
 # --- a sticker book (next/tabletop.md) ------------------------------------------------------------------------------------------
 
-## Sticker step [param step] made: kept from the library or an earlier night of this show where the same set, character, pose or
+## Sticker step [param step] made: a set its author painted as a place on the Reference card is that picture ([method
+## TableEpisode.place_of]); else kept from the library or an earlier night of this show where the same set, character, pose or
 ## thing was drawn ([method _reused]); else painted in the show's hand - a set as it is, the rest on a flat ground cut away once
 ## it lands ([method _start_cut]), a pose beside its character's model. A painting whose cut is owed (its environment was being
 ## installed), or one made for this very entry that was never cut ([method _painted_fits]), is cut, not painted again - unless it
@@ -843,6 +844,15 @@ func _make_sticker(step: String, look: Dictionary) -> void:
 	var entry := episode.picture_entry(step)
 	if entry.is_empty():
 		_errors[step] = "the session names no such picture"
+		return
+	var place := episode.place_of(int(step.get_slice(":", 2))) if kind == "set" else ""
+	if not place.is_empty():
+		episode.keep_version(step)
+		var copied := Files.copy(place, episode.file_of(step))
+		if copied.is_empty():
+			_made(step, "reference")
+		else:
+			_errors[step] = copied
 		return
 	var by := _reused(step, kind, entry) if kind != "angle" else ""
 	if not by.is_empty():
@@ -987,11 +997,11 @@ func _make_sticker_check(step: String) -> void:
 	_submit_text(step, p, "best")
 
 
-## A character's poses (`poses:K`): its whole kit ([method PoseMaker.kit_of]) where its bank ([PoseMaker], kept with its puppet in
-## the library for every later night) lacks any of it, painted over the stand-in from its model as painted, and cut into the
-## bank, with its faces on each view's head ([method PoseMaker.faces_lack]); where the bank has it all already, only written down.
-## Its pages stand it only in its kit ([method TableEpisode.poses_for]), so a night after the first paints nothing of its cast.
-## The step's file says which bank and which poses.
+## A character's poses (`poses:K`): what the episode needs of it ([method TableEpisode.poses_for]: its starter, what its pages
+## stand it in, the closes of its waist-up pages, what its acting asked) where its bank ([PoseMaker], kept with its puppet in the
+## library for every later night) lacks any of it, painted over the stand-in from its model as painted and cut into the bank,
+## with its faces on each view's head ([method PoseMaker.faces_lack]); where the bank has it all already, only written down. A
+## drawing an acting beat asked for is painted told that beat's moment. The step's file says which bank and which poses.
 func _make_poses(step: String) -> void:
 	var k := int(step.get_slice(":", 1))
 	var cast: Array = episode.game().get("cast", [])
@@ -999,7 +1009,7 @@ func _make_poses(step: String) -> void:
 		_errors[step] = "the session names no such character"
 		return
 	var name := String((cast[k - 1] as Dictionary).get("name", ""))
-	var wanted := PoseMaker.kit_of(name)
+	var wanted := episode.poses_for(k)
 	var bank := PoseBank.folder_of(name)
 	var bad := PoseMaker.unknown(Array(wanted))
 	if not bad.is_empty():
@@ -1029,11 +1039,23 @@ func _make_poses(step: String) -> void:
 	# ...carrying what it carries on every guide, its stand-in's legs as long as its looks have them
 	m.carries = episode.kit_of(k)
 	m.body = episode.body_of(k)
+	m.moments = _moments(name)
 	var err := m.start()
 	if not err.is_empty():
 		_errors[step] = "%s's poses: %s" % [name, err]
 		return
 	_hosts[step] = {"poser": m}
+
+
+# What each pose the night's acting asks of [param name] is asked for at: {pose: the beat's moment}, those that say one.
+func _moments(name: String) -> Dictionary:
+	var out := {}
+	for b: Variant in episode.game().get("acting", []) if episode.game().get("acting") is Array else []:
+		var beat: Dictionary = b if b is Dictionary else {}
+		var moment := String(beat.get("moment", "")).strip_edges()
+		if String(beat.get("who", "")).to_lower() == name.to_lower() and beat.has("pose") and not moment.is_empty():
+			out[String(beat["pose"]).strip_edges().to_lower()] = moment
+	return out
 
 
 ## The step [param step]'s file: the bank at [param bank] and the poses of it this episode stands its character in. "" or why
@@ -1534,8 +1556,50 @@ func _write_game() -> String:
 	# ...with how its cast acts it, where that is written ([Acting])
 	var acting: Variant = episode.read_json("acting") if episode.has("acting") else null
 	if acting is Dictionary:
-		game["acting"] = (acting as Dictionary).get("beats", [])
+		game["acting"] = _paged((acting as Dictionary).get("beats", []), game)
 	return episode.write_json("game", game)
+
+
+# Beats [param beats], each copied with the index of the page of [param game] its words are said over (`page`, where found):
+# the last `<!-- table: picture N -->` mark of the script before them ([method GameTools.transcript]), N an event whose page is
+# its `pic`.
+func _paged(beats: Variant, game: Dictionary) -> Array:
+	var pic := {}
+	for e: Variant in game.get("events", []) if game.get("events") is Array else []:
+		if String((e as Dictionary).get("kind", "")) == "picture" and int((e as Dictionary).get("pic", 0)) >= 1:
+			pic[int((e as Dictionary).get("id", 0))] = int((e as Dictionary)["pic"]) - 1
+	var mark := RegEx.create_from_string("<!--\\s*table:\\s*picture\\s+(\\d+)\\s*-->")
+	var cue := RegEx.create_from_string("^\\s*<!--\\s*speaker\\s*:\\s*(.+?)\\s*-->\\s*$")
+	var said: Array = []   # [speaker, plain text of the turn so far, page]
+	var page := -1
+	var who := ""
+	for line: String in (episode.read_text("script") if episode.has("script") else "").split("\n"):
+		var c := cue.search(line)
+		if c != null:
+			who = c.get_string(1).to_lower()
+			continue
+		for m: RegExMatch in mark.search_all(line):
+			page = int(pic.get(int(m.get_string(1)), page))
+		var plain := _plain_words(mark.sub(line, " ", true))
+		if not plain.is_empty():
+			said.append([who, " %s " % plain, page])
+	var out: Array = []
+	for b: Variant in beats if beats is Array else []:
+		var beat: Dictionary = (b as Dictionary).duplicate() if b is Dictionary else {}
+		var at := _plain_words(String(beat.get("at", "")))
+		var by := String(beat.get("says", "")).to_lower().strip_edges()
+		for s: Variant in said:
+			if not at.is_empty() and String((s as Array)[0]) == by and String((s as Array)[1]).contains(" %s " % at) \
+					and int((s as Array)[2]) >= 0:
+				beat["page"] = int((s as Array)[2])
+				break
+		out.append(beat)
+	return out
+
+
+# Text [param t]'s words, lower case, punctuation aside, one space between.
+static func _plain_words(t: String) -> String:
+	return " ".join(RegEx.create_from_string("[^a-z0-9']+").sub(t.to_lower(), " ", true).split(" ", false))
 
 
 ## The session gathered as it was played ([method _write_game]), with no look's restaging.
@@ -1572,20 +1636,39 @@ func _make_page_look() -> void:
 		episode.tall()), "best", {"tools_url": url})
 
 
-## How the cast acts the night ([Acting], rules/table/acting.md): the writer shown the script and each one's kit - its poses
-## ([method PoseMaker.kit_poses]), the faces and looks - writes beats on the words.
+## How the cast acts the night ([Acting], rules/table/acting.md): the writer shown the script and each one's drawings - the poses
+## it can be shown in ([method _acting_kits]), the faces and looks - writes beats on the words.
 func _make_acting() -> void:
 	_submit_text("acting", TablePrompts.acting(String(spec.get("title", "")), String(spec.get("brief", "")),
 		episode.read_text("script"), _acting_kits(), String(_sent_back.get("acting", ""))), "best")
 
 
-# Each character of the night's cast and the poses of its kit: `{name: [pose]}`.
-func _acting_kits() -> Dictionary:
+# Each character of the night's cast and the poses it can be shown in: `{name: [pose]}` - what its bank holds and its pages
+# already asked ([method PoseMaker.kit_poses]); with [param beats], also the new poses they name, in order, while it has asked
+# for fewer new drawings this episode than [method PoseMaker.asked_most].
+func _acting_kits(beats := []) -> Dictionary:
 	var out := {}
+	var pages: Array = episode.game().get("pages", []) if episode.game().get("pages") is Array else []
 	for c: Variant in episode.game().get("cast", []):
 		var name := String((c as Dictionary).get("name", "")) if c is Dictionary else ""
-		if not name.is_empty():
-			out[name] = PoseMaker.kit_poses(name)
+		if name.is_empty():
+			continue
+		var kit := PoseMaker.kit_poses(name)
+		var asked := 0
+		for pg: Variant in pages:
+			for m: Variant in (pg as Dictionary).get("cast", []) if (pg as Dictionary).get("cast") is Array else []:
+				var pose := String((m as Dictionary).get("pose", ""))
+				if String((m as Dictionary).get("who", "")).to_lower() == name.to_lower() and not pose.is_empty() \
+						and not kit.has(pose):
+					kit.append(pose)
+					asked += 1
+		for b: Variant in beats:
+			var pose := String((b as Dictionary).get("pose", "")).strip_edges().to_lower() if b is Dictionary else ""
+			if String((b as Dictionary).get("who", "") if b is Dictionary else "").to_lower() == name.to_lower() \
+					and PoseMaker.vocabulary().has(pose) and not kit.has(pose) and asked < PoseMaker.asked_most():
+				kit.append(pose)
+				asked += 1
+		out[name] = kit
 	return out
 
 
@@ -1597,7 +1680,7 @@ func _land_acting(text: String) -> String:
 	if not (got is Dictionary) or not ((got as Dictionary).get("beats") is Array):
 		return "the reply held no object with its beats"
 	var beats: Array = (got as Dictionary)["beats"]
-	var found := Acting.resolved(beats, Acting.script_words(episode.read_text("script")), _acting_kits())
+	var found := Acting.resolved(beats, Acting.script_words(episode.read_text("script")), _acting_kits(beats))
 	var wrong: PackedStringArray = found["errors"]
 	if not wrong.is_empty() and int(_tries.get("acting", 0)) <= RETRIES:
 		_sent_back["acting"] = "\n".join(wrong)
@@ -1610,7 +1693,9 @@ func _land_acting(text: String) -> String:
 		if not Array(wrong).any(func(w: String) -> bool: return w.begins_with("beat %d:" % (i + 1))):
 			kept.append(beats[i])
 	var err := episode.write_json("acting", {"beats": kept})
-	return err if not err.is_empty() else _write_game()
+	if err.is_empty():
+		err = _write_game()
+	return err if not err.is_empty() else _repaint_lacking()
 
 
 ## The pages the look restaged, kept as the step's file and laid over the night's book; a character they stand in a pose its bank
@@ -1622,8 +1707,14 @@ func _land_page_look(handed: String) -> String:
 	var err := episode.write_json("page_look", got)
 	if err.is_empty():
 		err = _write_game()
-	if not err.is_empty() or not episode.banked():
-		return err
+	return err if not err.is_empty() else _repaint_lacking()
+
+
+# Each character whose bank lacks what the night now needs of it ([method TableEpisode.poses_for]) has its poses painted again
+# ([method _make_poses]): what the look restaged or the acting asked for. "".
+func _repaint_lacking() -> String:
+	if not episode.banked():
+		return ""
 	var cast: Array = episode.game().get("cast", [])
 	for k in range(1, cast.size() + 1):
 		var step := "poses:%d" % k

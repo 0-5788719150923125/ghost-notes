@@ -488,43 +488,17 @@ func banked() -> bool:
 	return composed() and (game().get("poses", []) as Array).is_empty()
 
 
-## The poses character [param k] (1 up, of the session's `cast`) stands in on the night's pages, each once, in the order they
-## come up, each in the view it is seen from there ([method StickerPoses.view_on]): what its bank must hold for this episode
-## ([constant PoseMaker.FIRST] among them) - a walk's drawings where a page travels, and where it stands in a page as itself,
-## every pose its keys may move it through as it talks ([method CartoonMotion.doll_poses]).
+## What character [param k] (1 up, of the session's `cast`) needs drawn this episode ([method PoseMaker.wanted_in]): its
+## starter, what the night's pages stand it in, each in the view it is seen from there, the close of each at a page that stands
+## its cast apart, and what its acting beats ask.
 func poses_for(k: int) -> PackedStringArray:
 	return poses_in(game(), k)
 
 
-## The poses character [param k] stands in on the pages of book [param book] ([method poses_for], of a book as restaged).
+## What character [param k] of book [param book] needs drawn ([method poses_for], of a book as restaged): [method
+## PoseMaker.wanted_in] on the book's angles.
 static func poses_in(book: Dictionary, k: int) -> PackedStringArray:
-	var cast: Array = book.get("cast", [])
-	var out := PackedStringArray([PoseMaker.FIRST])
-	if k < 1 or k > cast.size():
-		return out
-	var name := String((cast[k - 1] as Dictionary).get("name", ""))
-	var nm := name.to_lower()
-	var moves := false
-	for pg: Variant in book.get("pages", []):
-		var angle := StickerPoses.angle_of((pg as Dictionary).get("angle"))
-		var walks := bool((StickerPoses.ANGLES[angle] as Dictionary).get("travel", false))
-		for d: Dictionary in (pg as Dictionary).get("cast", []) if (pg as Dictionary).get("cast") is Array else []:
-			if d.has("thing") or String(d.get("who", "")).to_lower() != nm:
-				continue
-			var view := StickerPoses.view_on(angle, d.get("view"))
-			var q := String(d.get("pose", PoseMaker.FIRST))
-			var keys: Array = StickerPoses.WALK if walks else [q]
-			for w: Variant in keys:
-				var key := FigureBody.key_of(String(w), view)
-				if not String(w).is_empty() and not out.has(key):
-					out.append(key)
-			# ...one standing in the first view moves as it talks: the poses its keys hold it in ([CartoonMotion])
-			moves = moves or (not walks and view == FigureBody.FIRST_VIEW and StickerPoses.moving(q))
-	if moves:
-		for q: String in CartoonMotion.doll_poses(Speech.key_of(name)):
-			if not out.has(q):
-				out.append(q)
-	return out
+	return PoseMaker.wanted_in(book, k, StickerPoses.ANGLES)
 
 
 ## The art director's checks of every painting of a sticker book: what its look at the laid pages waits for, beside the
@@ -596,6 +570,17 @@ func sheet_of(k: int) -> String:
 	if k < 1 or k > cast.size() or not (cast[k - 1] is Dictionary):
 		return ""
 	var e := References.character_named(references(), String((cast[k - 1] as Dictionary).get("name", "")))
+	var p := Illustrations.path_for(References.first_key(e)) if not e.is_empty() else ""
+	return p if not p.is_empty() and FileAccess.file_exists(p) else ""
+
+
+## The wide its author painted of set [param k] (1 up, of the session's `sets`) on the episode's references, a place named as the
+## set is ([method References.kind_named]), absolute; "" for none. The set's first painting is it.
+func place_of(k: int) -> String:
+	var sets: Array = game().get("sets", [])
+	if k < 1 or k > sets.size() or not (sets[k - 1] is Dictionary):
+		return ""
+	var e := References.kind_named(references(), "place", String((sets[k - 1] as Dictionary).get("name", "")))
 	var p := Illustrations.path_for(References.first_key(e)) if not e.is_empty() else ""
 	return p if not p.is_empty() and FileAccess.file_exists(p) else ""
 

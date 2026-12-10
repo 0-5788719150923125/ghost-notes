@@ -6,14 +6,16 @@ extends Node
 ##
 ##   xvfb-run -a godot --path . -- --poses NAME [--poses NAME...] [--poses-again NAME] [--guides-only] [--python PY]
 ##     [--front PNG] [--painter AGENT] [--painter-model MODEL] [--painter-effort EFFORT] [--mouths]
-##     [--writer AGENT] [--writer-model MODEL] [--writer-effort EFFORT]
+##     [--writer AGENT] [--writer-model MODEL] [--writer-effort EFFORT] [--where DIR] [--wanted POSE,POSE...]
 ##
 ## `--poses-again` paints every sheet anew; `--guides-only` draws the guides and stops; `--python` runs the puppet host on that
 ## interpreter. `--front` paints from that drawing (a show's model as painted, the drawing its bank was painted from) in place of
 ## the puppet's own; `--painter` and its model and effort choose who paints, else the painter the settings name. It paints the
 ## character's kit ([method PoseMaker.kit_of]); `--mouths` wants only the poses its bank has, so all it paints is the faces its
 ## views lack ([method PoseMaker.faces_lack]). `--writer` and its
-## model and effort choose who looks at each sheet before it is cut ([member PoseMaker.looker]), else Claude.
+## model and effort choose who looks at each sheet before it is cut ([member PoseMaker.looker]), else Claude. `--where` keeps the
+## bank in that folder in place of the puppet's (a copy, to draw guides without touching the kept bank); `--wanted` names the
+## poses to have (keys, a view after an `@`) in place of the starter.
 
 var _makers: Array[PoseMaker] = []
 var _t0 := 0
@@ -23,6 +25,8 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var only := args.has("--guides-only")
 	var front := ""
+	var where := ""
+	var wanted := PackedStringArray()
 	var painter := Illustrations.painter_choice()
 	var looker := {"agent": "claude", "model": "", "effort": ""}
 	for i in args.size():
@@ -30,6 +34,8 @@ func _ready() -> void:
 		match String(args[i]):
 			"--python": RiggerTools.python = v
 			"--front": front = v
+			"--where": where = v
+			"--wanted": wanted = v.split(",", false)
 			"--painter": painter["agent"] = v
 			"--painter-model": painter["model"] = v
 			"--painter-effort": painter["effort"] = v
@@ -45,6 +51,10 @@ func _ready() -> void:
 			if not front.is_empty():
 				m.front = front
 				m.cut = front
+			if not where.is_empty():
+				m.where = where
+			if not wanted.is_empty():
+				m.wanted = wanted
 			if args.has("--mouths"):
 				var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(PoseMaker.folder_of(v).path_join(PoseBank.FILE)))
 				if got is Dictionary and (got as Dictionary).get("cels") is Dictionary:

@@ -47,13 +47,20 @@ const LAYOUT := "guides.json"
 const SCHEMA := {"type": "record", "fields": {
 	"label": {"type": "text"}, "blurb": {"type": "text"},
 	"bodies": {"type": "list", "of": DRAWING, "blurb": "Its whole figure."},
-	"busts": {"type": "list", "of": DRAWING, "blurb": "Its head to its hips, painted at the size a close shows them."}}}
+	"busts": {"type": "list", "of": DRAWING, "blurb": "Its head to its hips, painted at the size a close shows them."},
+	"asked_most": {"type": "count", "max": 8,
+		"blurb": "The most new drawings one character may gain in one episode beyond what its pages stand it in."}}}
 ## A drawing of a kit: a pose of data/figures/poses.json seen from a view of data/figures/views.json (the first where it names
 ## none).
 const DRAWING := {"type": "record", "fields": {"pose": {"type": "key", "required": true}, "view": {"type": "key"}}}
 static var KIT: Dictionary = Data.read("kit", "", SCHEMA)
 ## The pose every character's bank holds, whatever is wanted: how it stands.
 const FIRST := "stand"
+## The drawings a page that travels walks its people through, in order ([StickerBook]).
+const WALK := ["walk_1", "walk_2", "walk_3", "walk_4"]
+## The close of a pose with no close of its own, and the mark a pose's close is named with (`bust_point`).
+const CLOSE := "bust"
+const CLOSE_OF := "bust_"
 const PER_SHEET := 3
 ## A figure's picture on a sheet, a close's (alone on its sheet, the painter's tall size), and a head's (px).
 const CELL := Vector2i(512, 1024)
@@ -121,6 +128,8 @@ var where := ""
 ## What it carries or wears on its body ([CarriedKit]): drawn on its stand-in in every guide, darker than it, and its painter told
 ## what each shape is.
 var carries: Array = []
+## The moment each pose an acting beat asked for is wanted at ({pose: one line of what is happening}): its painter is told it.
+var moments := {}
 ## How its words build it ([method FigureFit.written]): its stand-in's legs as long as they have them, its head and width as its
 ## drawing measures them, the words' where it cannot be measured.
 var body := {}
@@ -154,27 +163,146 @@ func _init(who: String, paints: Dictionary, anew := false) -> void:
 	wanted = kit_of(who)
 
 
-## Every drawing character [param who]'s kit holds (data/figures/kit.json): its bodies, with the resting habits of its own its
-## motion holds it in ([method CartoonMotion.doll_poses]), then its closes - [constant FIRST] first. Nobody's ("") is what every
-## kit holds.
-static func kit_of(who: String) -> PackedStringArray:
+## What every character is painted with before its first episode (data/figures/kit.json): its starter's bodies, then its closes -
+## [constant FIRST] first. Nobody's ("") is the same.
+static func kit_of(_who := "") -> PackedStringArray:
 	var out := PackedStringArray([FIRST])
-	var own := Array(CartoonMotion.doll_poses(Speech.key_of(who))) if not who.is_empty() else []
-	var drawn := (KIT.get("bodies", []) as Array).map(_key_of) + own + (KIT.get("busts", []) as Array).map(_key_of)
+	var drawn := (KIT.get("bodies", []) as Array).map(_key_of) + (KIT.get("busts", []) as Array).map(_key_of)
 	for q: Variant in drawn:
 		if not String(q).is_empty() and not out.has(String(q)):
 			out.append(String(q))
 	return out
 
 
-## The poses of character [param who]'s kit as a show may name them: its bodies' poses, each once, its closes left out (the
-## camera's, never a page's).
+## The most new drawings one character may gain in one episode beyond what its pages stand it in (kit.json `asked_most`).
+static func asked_most() -> int:
+	return int(KIT.get("asked_most", 1))
+
+
+## Every pose a show may name for a whole figure: the rows of data/figures/poses.json that are not closes.
+static func vocabulary() -> PackedStringArray:
+	var out := PackedStringArray()
+	for k: String in FigureBody.POSES:
+		if FigureBody.frame_of(k).is_empty():
+			out.append(k)
+	return out
+
+
+## The poses the bank at [param bank] holds a whole figure in, from any view, each once: what a show names of it for free.
+static func held(bank: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for q: String in _cels(bank):
+		var pose := FigureBody.pose_of(q)
+		if FigureBody.frame_of(q).is_empty() and not out.has(pose):
+			out.append(pose)
+	return out
+
+
+## The close of pose [param pose] seen from [param view] ([method FigureBody.key_of]): its own (`bust_<pose>`) where
+## data/figures/poses.json has one, else [constant CLOSE].
+static func close_for(pose: String, view: String) -> String:
+	var own := CLOSE_OF + FigureBody.pose_of(pose)
+	return FigureBody.key_of(own if FigureBody.POSES.has(own) else CLOSE, view)
+
+
+## The view a page of angle row [param row] shows someone from: the angle's own where it brings one, else what the page says
+## ([param said]) where it is a view, else the first.
+static func view_on(row: Dictionary, said: Variant) -> String:
+	var brought := String(row.get("view", ""))
+	if not brought.is_empty():
+		return brought
+	var k := String(said).strip_edges().to_lower() if said is String else ""
+	return k if FigureBody.VIEWS.has(k) else FigureBody.FIRST_VIEW
+
+
+## What character [param k] (1 first) of sticker book [param book] needs drawn this episode, each once, in this order: the
+## starter ([method kit_of]); what its pages stand it in, in the view each shows it from (a page that travels, its walk); the
+## close of the pose of each page whose angle stands its cast apart ([method close_for]); then what its acting beats ask -
+## a pose, or its close on a page that stands them apart (a beat's `page`, its page's index, where the book found it).
+## [param angles] are the book's angle rows ([member StickerPoses.ANGLES]): `travel`, `apart`, `view`.
+static func wanted_in(book: Dictionary, k: int, angles: Dictionary) -> PackedStringArray:
+	var out := kit_of()
+	var cast: Array = book.get("cast", []) if book.get("cast") is Array else []
+	if k < 1 or k > cast.size():
+		return out
+	var nm := String((cast[k - 1] as Dictionary).get("name", "")).to_lower()
+	var pages: Array = book.get("pages", []) if book.get("pages") is Array else []
+	var closes := PackedStringArray()
+	for pg: Variant in pages:
+		var row := _angle_row(angles, (pg as Dictionary).get("angle"))
+		for d: Dictionary in (pg as Dictionary).get("cast", []) if (pg as Dictionary).get("cast") is Array else []:
+			if d.has("thing") or String(d.get("who", "")).to_lower() != nm:
+				continue
+			var view := view_on(row, d.get("view"))
+			var q := String(d.get("pose", FIRST))
+			for w: Variant in (WALK if bool(row.get("travel", false)) else [q]):
+				_add(out, FigureBody.key_of(String(w), view))
+			if bool(row.get("apart", false)):
+				_add(closes, close_for(q, view))
+	for q: String in closes:
+		_add(out, q)
+	for b: Variant in book.get("acting", []) if book.get("acting") is Array else []:
+		var beat: Dictionary = b if b is Dictionary else {}
+		var pose := String(beat.get("pose", "")).strip_edges().to_lower()
+		if String(beat.get("who", "")).to_lower() != nm or not FigureBody.POSES.has(pose):
+			continue
+		var at := int(beat.get("page", -1))
+		var row := _angle_row(angles, (pages[at] as Dictionary).get("angle")) if at >= 0 and at < pages.size() else {}
+		_add(out, close_for(pose, view_on(row, null)) if bool(row.get("apart", false)) else FigureBody.key_of(pose,
+			view_on(row, null)))
+	return out
+
+
+## What painting character [param k] of [param book] for this episode would ask of the bank at [param bank]: `{poses, faces}`,
+## the drawings of [method wanted_in] it lacks and, with those painted, each view's faces it would lack ([method faces_lack]).
+static func to_paint(book: Dictionary, k: int, bank: String, angles: Dictionary) -> Dictionary:
+	var poses := lacks(bank, Array(wanted_in(book, k, angles)))
+	return {"poses": poses, "faces": faces_lack(bank, poses)}
+
+
+## The drawings of [param wanted] (keys) that are new this episode beyond its pages' own - asked for by the host's pictures and
+## the acting - that the bank at [param bank] lacks, counted against [method asked_most]: those whose pose is not among
+## [param paged] (what the pages stood it in before anyone asked) and not held.
+static func asked(bank: String, wanted: PackedStringArray, paged: PackedStringArray) -> PackedStringArray:
+	var have := held(bank)
+	var out := PackedStringArray()
+	for q: String in wanted:
+		var pose := FigureBody.pose_of(q)
+		if FigureBody.frame_of(q).is_empty() and not have.has(pose) and not paged.has(pose) and not out.has(pose):
+			out.append(pose)
+	return out
+
+
+static func _add(list: PackedStringArray, key: String) -> void:
+	if not key.is_empty() and not list.has(key):
+		list.append(key)
+
+
+static func _angle_row(angles: Dictionary, said: Variant) -> Dictionary:
+	var k := String(said).strip_edges().to_lower() if said is String else ""
+	return angles.get(k if angles.has(k) else "wide", {})
+
+
+# The cels of the bank at [param bank] (`bank.json`), {} where it has none.
+static func _cels(bank: String) -> Dictionary:
+	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(bank.path_join(PoseBank.FILE))) \
+		if FileAccess.file_exists(bank.path_join(PoseBank.FILE)) else null
+	return (got as Dictionary).get("cels", {}) if got is Dictionary else {}
+
+
+## The poses character [param who] is shown in without a painting, as a show names them: its starter's bodies and every whole
+## figure its bank holds ([method held]), each once, closes left out (the camera's, never a page's). Nobody's ("") is the
+## starter's.
 static func kit_poses(who: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	for q: String in kit_of(who):
 		var pose := FigureBody.pose_of(q)
 		if FigureBody.frame_of(q).is_empty() and not out.has(pose):
 			out.append(pose)
+	if not who.is_empty():
+		for pose: String in held(PoseBank.folder_of(who)):
+			if not out.has(pose):
+				out.append(pose)
 	return out
 
 
@@ -212,9 +340,7 @@ static func guide_file(bank: String, key: String) -> String:
 ## The poses of [param poses] the bank at [param bank] has not cut ([constant FIRST] wanted in every bank): what painting it
 ## would paint. Reads its `bank.json`.
 static func lacks(bank: String, poses: Array) -> PackedStringArray:
-	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(bank.path_join(PoseBank.FILE))) \
-		if FileAccess.file_exists(bank.path_join(PoseBank.FILE)) else null
-	var cels: Dictionary = (got as Dictionary).get("cels", {}) if got is Dictionary else {}
+	var cels := _cels(bank)
 	var out := PackedStringArray()
 	for q: Variant in [FIRST] + poses:
 		if not cels.has(String(q)) and not out.has(String(q)):
@@ -229,11 +355,12 @@ static func mouths_lack(bank: String) -> PackedStringArray:
 
 
 ## What each view the bank at [param bank] has cels seen from, its face seen, lacks of its faces: {view: [column]} - the columns
-## of [method face_columns] no face sheet has painted in that view yet. Reads its `bank.json` and its guides.
-static func faces_lack(bank: String) -> Dictionary:
-	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(bank.path_join(PoseBank.FILE))) \
-		if FileAccess.file_exists(bank.path_join(PoseBank.FILE)) else null
-	var cels: Dictionary = (got as Dictionary).get("cels", {}) if got is Dictionary else {}
+## of [method face_columns] no face sheet has painted in that view yet; with [param also] (keys) painted too, where given. Reads
+## its `bank.json` and its guides.
+static func faces_lack(bank: String, also := PackedStringArray()) -> Dictionary:
+	var cels := _cels(bank)
+	for q: String in also:
+		cels[q] = {}
 	var at := bank.path_join(SHEETS).path_join(LAYOUT)
 	var layout: Variant = JSON.parse_string(FileAccess.get_file_as_string(at)) if FileAccess.file_exists(at) else null
 	var have := {}
@@ -748,6 +875,18 @@ func _paint(key: String) -> void:
 		var n := _cells_of(key)
 		prompt = Rules.say("cartoon/poses.sheet" if key == "0" else "cartoon/poses.sheet_more", {"file": "image.png",
 			"count": n, "many": n > 1, "one": n == 1, "two": n == 2, "three": n >= 3, "close": _closes(key)})
+		# ...a drawing asked for after the bank began: handed its nearest drawing there, and told the moment it is for
+		var near := _nearest(key)
+		if not near.is_empty():
+			refs.append(near)
+			prompt += "\n\n" + Rules.say("cartoon/poses.nearest", {"n": refs.size(), "close": _closes(key)})
+		var moment := PackedStringArray()
+		for q: String in _sheet_poses(key):
+			var said := String(moments.get(FigureBody.pose_of(q).trim_prefix(CLOSE_OF), ""))
+			if not said.is_empty():
+				moment.append(said)
+		if not moment.is_empty():
+			prompt += "\n\n" + Rules.say("cartoon/poses.moment", {"moment": " ".join(moment)})
 	# ...told what the darker shapes on its guide are, but on a mouth sheet (its guide is its own head as painted)
 	if not kit.is_empty() and not key.begins_with("mouths"):
 		prompt += "\n\n" + Rules.say("cartoon/carried.guide", {"carried": CarriedKit.told(kit)})
@@ -796,6 +935,34 @@ static func column_rule(col: String) -> String:
 
 
 # Whether sheet [param key] is a close's, drawn from its head to its hips.
+# The poses sheet [param key] holds, as its guides laid them.
+func _sheet_poses(key: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for sh: Variant in (_layout.get("sheets", []) as Array):
+		if String((sh as Dictionary).get("key", "")) == key:
+			for c: Variant in ((sh as Dictionary).get("cells", []) as Array):
+				out.append(String((c as Dictionary).get("pose", "")))
+	return out
+
+
+# The cel the bank already held, before this making, nearest what sheet [param key] draws: for a close the bank's close at rest
+# in its view, else its standing in that view, else its standing; "" for a sheet of a bank that held nothing, or its first.
+func _nearest(key: String) -> String:
+	var poses := _sheet_poses(key)
+	if key == "0" or poses.is_empty():
+		return ""
+	var view := FigureBody.view_of(poses[0])
+	var cels := _cels(_bank())
+	var tries := [FigureBody.key_of(CLOSE, view)] if _closes(key) else []
+	tries.append_array([FigureBody.key_of(FIRST, view), FIRST])
+	for q: String in tries:
+		if cels.has(q) and not poses.has(q):
+			var file := _bank().path_join(String((cels[q] as Dictionary).get("image", "")))
+			if FileAccess.file_exists(file):
+				return file
+	return ""
+
+
 func _closes(key: String) -> bool:
 	for sh: Variant in (_layout.get("sheets", []) as Array):
 		if String((sh as Dictionary).get("key", "")) == key:

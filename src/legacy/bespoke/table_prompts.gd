@@ -722,17 +722,16 @@ static func miniatures(title: String, brief: String, plan: Dictionary, figures: 
 
 
 ## What the writer of the night's acting is told ([Acting], rules/table/acting.md): the show's context, its script, each of
-## [param kits] (`{name: [pose]}`) with its poses, every pose, face and look it may name, and [param sent_back], what was wrong
-## with its last beats ("" for none).
+## [param kits] (`{name: [pose]}`) with the drawings it has, every pose of the vocabulary a new one may be ([method
+## PoseMaker.vocabulary]) and how many new it may gain, every face and look, and [param sent_back], what was wrong with its last
+## beats ("" for none).
 static func acting(title: String, brief: String, script: String, kits: Dictionary, sent_back: String) -> Dictionary:
 	var cast := PackedStringArray()
-	var named := {}
 	for n: Variant in kits:
 		cast.append("%s: %s" % [String(n), ", ".join(PackedStringArray(kits[n]))])
-		for q: Variant in kits[n]:
-			named[String(q)] = true
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/acting.prompt", {"script": script.strip_edges(),
-		"cast": "\n".join(cast), "poses": _rows_told(named.keys(), FigureBody.POSES),
+		"cast": "\n".join(cast), "poses": _rows_told(Array(PoseMaker.vocabulary()), FigureBody.POSES),
+		"most": PoseMaker.asked_most(),
 		"faces": _rows_told(PoseBank.FACES.keys(), PoseBank.FACES), "looks": _rows_told(PoseBank.LOOKS.keys(), PoseBank.LOOKS),
 		"ahead": Acting.AHEAD, "sent_back": sent_back.strip_edges()})}
 

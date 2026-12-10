@@ -383,9 +383,16 @@ func _cast(raw: Variant) -> Dictionary:
 		said.append(nm.to_lower())
 		var m := {"thing" if thing else "who": nm}
 		if not thing:
-			# ...in a pose of its kit: every drawing of it there is ([method PoseMaker.kit_poses])
+			# ...in a pose it is drawn in: what its bank holds ([method PoseMaker.kit_poses]) and what the night stands it in -
+			# only the host's pictures and the acting ask for a new drawing
 			m["pose"] = StickerPoses.key_of(String(d.get("pose", "")))
 			var kit := PoseMaker.kit_poses(nm)
+			for pg: Variant in played.get("pages", []) if played.get("pages") is Array else []:
+				for o: Variant in (pg as Dictionary).get("cast", []) if (pg as Dictionary).get("cast") is Array else []:
+					var pose := String((o as Dictionary).get("pose", ""))
+					if String((o as Dictionary).get("who", "")).to_lower() == nm.to_lower() and not pose.is_empty() \
+							and not kit.has(pose):
+						kit.append(pose)
 			if not kit.has(String(m["pose"])):
 				return {"error": reply("no_pose", {"name": nm, "pose": String(d.get("pose", "")), "poses": ", ".join(kit)})}
 		var facing := String(d.get("facing", "")).strip_edges().to_lower()

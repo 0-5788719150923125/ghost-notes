@@ -28,8 +28,9 @@ extends SceneTree
 ##   turn); Paint the missing counts only what is not being painted, and says so with every missing one painting (CONTROL: none
 ##   painting, it counts them all).
 ## - A CHARACTER SAYS HOW IT IS BUILT AND WHAT IT CARRIES, in its editor: words never read say so of both; Read again (grayed
-##   in a read-only session), Stand-in to see its stand-in in 3D and 3D figure… to open its figure lead its window's row of
-##   buttons, none in the editor; a place's editor says nothing of it.
+##   in a read-only session) and Stand-in to see its stand-in in 3D lead its window's row of buttons, none in the editor, and
+##   3D figure… to open its figure only where the app offers 3D figures ([method FigureLibrary.offered]; CONTROL: offered, it
+##   follows Stand-in); a place's editor says nothing of it.
 ## - REFINE… IN ITS WINDOW ([PictureRefine]): the painted picture's to change it, grayed in a read-only session (CONTROL: one not
 ##   painted is grayed with nothing to refine).
 ## - WHAT WAS SENT IS SHOWN WITH IT: a version kept with what its painter was sent reads back its words and pictures in order,
@@ -218,10 +219,19 @@ func _init() -> void:
 		and (lines[1] as Label).text.contains("not read"),
 		"a character's editor says its words were never read for how it is built or what it carries")
 	var buttons: Array = c._preview._bar.get_children().slice(0, 3)
-	_check(buttons.size() == 3 and (buttons[0] as Button).disabled and (buttons[1] as Button).text == "Stand-in"
-		and (buttons[2] as Button).text == "3D figure…" and editor.find_children("*", "Button", true, false).all(
-			func(b: Button) -> bool: return b.toggle_mode),
-		"Read again (grayed in a read-only session), Stand-in and 3D figure… lead its window's row of buttons, none in the editor")
+	var named := func(list: Array) -> Array: return list.map(func(b: Node) -> String: return (b as Button).text)
+	_check(not FigureLibrary.offered() and (buttons[0] as Button).disabled and (buttons[1] as Button).text == "Stand-in"
+		and not named.call(c._preview._bar.get_children()).has("3D figure…")
+		and editor.find_children("*", "Button", true, false).all(func(b: Button) -> bool: return b.toggle_mode),
+		"Read again (grayed in a read-only session) and Stand-in lead its window's row of buttons, none in the editor, and no "
+			+ "3D figure… where the app does not offer 3D figures: %s" % [named.call(buttons)])
+	FigureLibrary.offered_for_test = true
+	c._open_editor("beat_a")
+	c._open_editor("character_a")
+	var offered: Array = named.call(c._preview._bar.get_children().slice(0, 3))
+	_check(offered == ["Read again", "Stand-in", "3D figure…"],
+		"CONTROL: where the app offers them, 3D figure… follows Stand-in: %s" % [offered])
+	FigureLibrary.offered_for_test = null
 	c._open_editor("beat_a")
 	var moves: Array = c._preview._bar.get_children().slice(0, 2).map(func(b: Button) -> String: return b.text)
 	_check(moves == ["Earlier", "Later"] and c._preview._kept_buttons.size() == 2,

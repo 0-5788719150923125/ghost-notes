@@ -1,6 +1,7 @@
-# CLAUDE.md is the agents' map of this project and stays out of the repository (the user's call,
-# 2026-10-06) - ignored here too, not only by a global rule some machine may not have.
-/CLAUDE.md
+# Markdown at the root stays out of the repository, README.md aside: CLAUDE.md (the agents' map of this project) and
+# briefs like it. Ignored here too, not only by a global rule some machine may not have. Folders below keep theirs.
+/*.md
+!/README.md
 
 # Godot 4+ specific ignores
 .godot/

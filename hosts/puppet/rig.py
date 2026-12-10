@@ -70,8 +70,13 @@ POSES  {"dir": the poses' folder, "layout": its guides.json (PoseMaker: each she
   {name: [ox, oy, xx, xy, yx, yy]}, and each group's `NAME_match`); a group that matches less than STICK_LEAST (a hand over the
   mouth, a face painted otherwise) is left off, and a cel with none laid does not `fit`.
   kit.png: the kit whole as its author judges it - every cel, then each view's head with each sticker laid on it, named.
-  bank.json: {tall, cels: {pose: {image, scale, ground, head, face: {at, scale, turn, error, fits, stickers}}}, face: {anchor,
-  stickers: {name: {image, at}}}} - a sticker's `at` its corner on the first head, `anchor` that head's middle, a cel's face
+  WHAT BLOWS: beside each cel a gray picture its size, `cels/<pose>.sway.png` (its cel's `sway`), how far each pixel gives to
+  the wind (sway_mask): 0 where the drawing is clear, on the body it was painted over (its guide's figure and every shape it
+  carries, grown by SWAY_GROW of the figure's height), inside the head (a disc SWAY_HEAD of its size round the cel's head) and
+  from the chin up along its up (SWAY_ABOVE: a halo, a hat, a raised blade); rising smoothly away from those to 1 at
+  SWAY_REACH, blurred by SWAY_BLUR. Hair, a hem, a cloak's edge blow; the face, the body and what it carries never do.
+  bank.json: {tall, cels: {pose: {image, sway, scale, ground, head, face: {at, scale, turn, error, fits, stickers}}},
+  face: {anchor, stickers: {name: {image, at}}}} - a sticker's `at` its corner on the first head, `anchor` that head's middle, a cel's face
   `at` where the anchor lands on it.
   THE MOUTH SHEETS (layout `mouths`: [{key, painted, guide, first_view, cells: [{view, shape, rect, head}]}], PoseBank.MOUTHS):
   a row for each view, its head as cut repeated across it and painted with one mouth (`shape`) or its eyes shut (`eyes_shut`) in
@@ -955,6 +960,52 @@ def _cropped(rgba, what):
 
 # --- poses -------------------------------------------------------------------------------------------------------------
 
+## What blows of a cel (sway_mask), as shares of the figure's height: how far the body is grown before anything gives, how far
+## from the body a pixel gives fully, and the blur that hides any edge; the head's disc as a share of its size.
+SWAY_GROW = 0.035
+SWAY_REACH = 0.11
+SWAY_BLUR = 0.01
+SWAY_HEAD = 0.62
+## How far along the head's up from its middle, a share of its disc's radius, everything past is held (-1: from the chin up -
+## the hair at its face, a halo, a hat, a blade carried over the shoulder that its painter hung lower than its guide).
+SWAY_ABOVE = -1.0
+
+
+def sway_mask(alpha, body, head_at, head_up, head_size, tall):
+    """How far each pixel of a cel gives to the wind, 0-1 (float32, the cel's size): [alpha] the cel's coverage (0-1), [body] its
+    guide's figure on the cel's pixels (bool, or None for none), the head at [head_at] turned [head_up] and [head_size] across,
+    the figure [tall] px high. 0 where the drawing is clear, on the body grown by SWAY_GROW, in the head's disc and past
+    SWAY_ABOVE of it along its up; from those it rises smoothly to 1 at SWAY_REACH from the body, blurred by SWAY_BLUR."""
+    h, w = alpha.shape
+    tall = max(float(tall), 1.0)
+    still = np.zeros((h, w), bool)
+    if body is not None and body.any():
+        still |= ndi.distance_transform_edt(~body) <= SWAY_GROW * tall
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    up = np.array([float(head_up[0]), float(head_up[1])], np.float32)
+    up /= max(float(np.linalg.norm(up)), 1e-6)
+    dx, dy = xs - float(head_at[0]), ys - float(head_at[1])
+    r = SWAY_HEAD * float(head_size)
+    still |= dx * dx + dy * dy <= r * r
+    # ...and everything from the chin up, along its up: what crowns it lies far from the body
+    still |= dx * up[0] + dy * up[1] >= SWAY_ABOVE * r
+    if still.all():
+        return np.zeros((h, w), np.float32)
+    span = max((SWAY_REACH - SWAY_GROW) * tall, 1.0)
+    u = np.clip(ndi.distance_transform_edt(~still) / span, 0.0, 1.0)
+    m = (u * u * (3.0 - 2.0 * u)).astype(np.float32)
+    m = ndi.gaussian_filter(m, max(SWAY_BLUR * tall, 0.5))
+    m[still] = 0.0
+    m[alpha <= 0.0] = 0.0
+    return np.clip(m, 0.0, 1.0).astype(np.float32)
+
+
+def _guide_shape(sheet):
+    """Where [sheet]'s guide is not the key color (its figures and what they carry), on the guide's pixels: bool."""
+    g = np.asarray(Image.open(Path(sheet["guide"]).expanduser()).convert("RGB")).astype(np.float32)
+    return np.linalg.norm(g - np.array([255.0, 0.0, 255.0]), axis=2) > KEY_NEAR
+
+
 def poses(spec):
     layout = json.loads(Path(spec["layout"]).read_text())
     out = Path(spec["dir"])
@@ -984,7 +1035,9 @@ def poses(spec):
     for row in rows.values():
         stickers.update(row["stickers"])
     cels = {}
+    tall_px = float(layout.get("tall_px") or 1.0)
     for sheet in layout.get("sheets", []):
+        shape = _guide_shape(sheet)
         for (rgba, at), cell in zip(_figures(sheet, "sheet %s" % sheet.get("key")), sheet["cells"]):
             pose = cell["pose"]
             if pose in cels:
@@ -992,6 +1045,19 @@ def poses(spec):
             Image.fromarray(rgba).save(out / "cels" / ("%s.png" % pose))
             h = cell["head"]
             hat = [float(h["at"][0]) - at[0], float(h["at"][1]) - at[1]]
+            # ...what of it blows: its guide's figure in its own cell, on the cel's pixels
+            ch, cw = rgba.shape[:2]
+            cx, cy, cwid, chei = [int(v) for v in cell["rect"]]
+            mine = np.zeros(shape.shape, bool)
+            mine[cy:cy + chei, cx:cx + cwid] = shape[cy:cy + chei, cx:cx + cwid]
+            body = np.zeros((ch, cw), bool)
+            gy0, gx0 = max(at[1], 0), max(at[0], 0)
+            got = mine[gy0:at[1] + ch, gx0:at[0] + cw]
+            body[gy0 - at[1]:gy0 - at[1] + got.shape[0], gx0 - at[0]:gx0 - at[0] + got.shape[1]] = got
+            sway = sway_mask(rgba[..., 3].astype(np.float32) / 255.0, body, hat, h["up"], float(h["size"]),
+                             tall_px * float(cell.get("scale", 1.0)))
+            Image.fromarray(np.clip(sway * 255.0 + 0.5, 0, 255).astype(np.uint8), "L").save(
+                out / "cels" / ("%s.sway.png" % pose))
             k0 = float(h["size"]) / max(head_size, 1.0)
             turn0 = math.atan2(float(h["up"][1]), float(h["up"][0])) - math.atan2(float(head_up[1]), float(head_up[0]))
             row = rows.get(pose.partition("@")[2] or first_view)
@@ -1009,7 +1075,8 @@ def poses(spec):
                 if face["fits"]:
                     face["stickers"] = _stickers_fit(rgba, base, anchor, face, head_stickers, out, float(h["size"]))
                     face["fits"] = any(n in face["stickers"] for n in head_stickers)
-            cels[pose] = {"image": "cels/%s.png" % pose, "scale": float(cell.get("scale", 1.0)),
+            cels[pose] = {"image": "cels/%s.png" % pose, "sway": "cels/%s.sway.png" % pose,
+                          "scale": float(cell.get("scale", 1.0)),
                           "ground": [round(float(cell["ground"][0]) - at[0], 1), round(float(cell["ground"][1]) - at[1], 1)],
                           "head": {"at": [round(hat[0], 1), round(hat[1], 1)], "up": h["up"], "size": h["size"]}, "face": face}
     bank = {"tall": layout.get("tall_px"), "yaw": layout.get("yaw"), "cels": cels,

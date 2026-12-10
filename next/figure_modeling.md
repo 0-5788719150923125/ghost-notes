@@ -7,7 +7,8 @@ Karma's skull to within a millimeter and none of its face (row 3): the port carr
 the eleven that are not. Each of those parts is a named algorithm over a few dozen numbers. So the direction is a pipeline of
 named makers driven by data, one maker for each kind of part, and the first step is that head built in the app.
 
-**Status.** The named makers under "Next" are built, each with a unit whose control fails and a picture
+**Status.** Put away and kept: the makers stay as they are, the 3D figure's entry points hidden behind
+`FigureLibrary.offered()`. The named makers under "Next" are built, each with a unit whose control fails and a picture
 (`dist/fable/21_wrap_head.png` to `29_face_numbers.png`): the head as a wrap with its opening, lids and lashes; the head whole
 with tufts, a cap, ears and paint; the sculpt's field made whole; long hair hung on guides; garments; plates in worn layers;
 the body as lofts and the hand as a palm and fingers; and `face`, a face's numbers against the sheet. Causes 1 to 13 and 15 to

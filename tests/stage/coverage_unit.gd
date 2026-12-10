@@ -25,6 +25,15 @@ extends "res://tests/unit_case.gd"
 ##   first word and covered as before; a marked home shot is the home shot (CONTROL: before it and after its turn, and with no
 ##   marks, coverage is untouched).
 ##
+## - APART: a scene whose cast stands apart opens on its first speaker, never the home shot (CONTROL: in singles, the home
+##   shot); a narrator's line holds the single that is up (CONTROL: in singles it goes home); a quick back-and-forth is on each
+##   in turn, never a two-shot.
+## - CUT OR TRAVEL: an answer after a rest travels, starting in the pause and landing within 0.1 s of the voice; a quick answer
+##   cuts, and so does the change after a travel (CONTROL: the same rest after a cut travels); a change to someone not standing
+##   next to whoever is up cuts (CONTROL: next to them it travels).
+## - HOW CLOSE ([method Coverage.sizes]): a very short turn is on the eyes and every third close the head and shoulders; apart,
+##   never the eyes, and from the waist up but for a short turn (CONTROL: the same shots not apart).
+##
 ## Run: a unit of tests/stage/stage_units_check.gd (`-- --only=coverage_unit`)
 
 var _fails: Array = []
@@ -135,6 +144,8 @@ func _init() -> void:
 	_check(_on_at(wide, 23.0) == "", "a marked home shot is the home shot (%s)" % _on_at(plain, 23.0))
 	_check(Coverage.marked(plain, [], talk) == plain, "CONTROL: no marks, coverage as it is")
 
+	_apart()
+
 	if _fails.is_empty():
 		print("coverage_unit: ALL OK")
 		quit(0)
@@ -142,6 +153,68 @@ func _init() -> void:
 		for f in _fails:
 			print("coverage_unit: FAIL  " + f)
 		quit(1)
+
+
+# A scene whose cast stands apart: Ann; Bo after a rest (travels); Ann after a rest, the change after a travel (cuts); Bo on
+# her heels (cuts); Ann after a rest, after a cut (travels); the narrator; Bo.
+func _apart() -> void:
+	var shown := PackedStringArray(["ann", "bo"])
+	var lines: Array = [
+		{"who": "ann", "t0": 10.0, "t1": 13.0},
+		{"who": "bo", "t0": 13.8, "t1": 17.0},
+		{"who": "ann", "t0": 18.0, "t1": 21.0},
+		{"who": "bo", "t0": 21.1, "t1": 24.0},
+		{"who": "ann", "t0": 24.8, "t1": 28.0},
+		{"who": "narrator", "t0": 28.5, "t1": 32.0},
+		{"who": "bo", "t0": 33.0, "t1": 36.0},
+	]
+	var apart := Coverage.shots(shown, lines, 10.0, 60.0, false, true)
+	var singles := Coverage.shots(shown, lines, 10.0, 60.0, true)
+	_check(String(apart[0]["on"]) == "ann", "apart, the scene opens on its first speaker: %s" % str(apart[0]))
+	_check(String(singles[0]["on"]) == "", "CONTROL: in singles it opens on the home shot")
+	_check(_on_at(apart, 30.0) == "ann", "apart, the narrator's line holds the single that is up")
+	_check(_on_at(singles, 30.0) == "", "CONTROL: in singles it goes back to the home shot")
+	var bo: Dictionary = apart[_index_after(apart, 13.0)]
+	_check(String(bo["on"]) == "bo" and bool(bo["pan"]), "an answer after a rest travels: %s" % str(bo))
+	var lands := float(bo["at"]) + Coverage.PAN_TAKES - 13.8
+	_check(float(bo["at"]) >= 13.0 - 0.001 and absf(lands) <= 0.1 + 0.001,
+		"starting in the pause (%.2f) and landing %.2f s from the voice" % [float(bo["at"]), lands])
+	var after: Dictionary = apart[_index_after(apart, 17.2)]
+	_check(String(after["on"]) == "ann" and not bool(after["pan"]), "the change after a travel cuts: %s" % str(after))
+	var quick: Dictionary = apart[_index_after(apart, 20.5)]
+	_check(String(quick["on"]) == "bo" and not bool(quick["pan"]), "a quick answer cuts: %s" % str(quick))
+	var again: Dictionary = apart[_index_after(apart, 24.0)]
+	_check(String(again["on"]) == "ann" and bool(again["pan"]), "CONTROL: the same rest after a cut travels: %s" % str(again))
+	var two := 0
+	for sh: Dictionary in Coverage.shots(shown, _talk(2.5, 2.8), 10.0, 60.0, false, true):
+		two += 1 if String(sh["on"]).contains(Coverage.BOTH) else 0
+	_check(two == 0, "apart, a quick back-and-forth is never a two-shot")
+	var three := PackedStringArray(["ann", "bo", "cy"])
+	var far: Array = [{"who": "ann", "t0": 10.0, "t1": 13.0}, {"who": "cy", "t0": 13.8, "t1": 17.0}]
+	var near: Array = [{"who": "ann", "t0": 10.0, "t1": 13.0}, {"who": "bo", "t0": 13.8, "t1": 17.0}]
+	_check(not bool(Coverage.shots(three, far, 10.0, 60.0, false, true)[1]["pan"]),
+		"a change to someone not next to whoever is up cuts")
+	_check(bool(Coverage.shots(three, near, 10.0, 60.0, false, true)[1]["pan"]), "CONTROL: next to them it travels")
+
+	# HOW CLOSE: Ann long, Bo very short, Ann long, Bo long, Ann long
+	var turns: Array = [{"who": "ann", "t0": 10.0, "t1": 14.0}, {"who": "bo", "t0": 14.5, "t1": 15.1},
+		{"who": "ann", "t0": 16.0, "t1": 20.0}, {"who": "bo", "t0": 21.0, "t1": 25.0}, {"who": "ann", "t0": 26.0, "t1": 30.0}]
+	var hand: Array = []
+	for tn: Dictionary in turns:
+		hand.append({"at": float(tn["t0"]) - 0.5, "on": tn["who"], "pan": false})
+	var plain := Coverage.sizes(hand, turns)
+	var sized := Coverage.sizes(hand, turns, true)
+	_check(plain.has("extreme") and plain.count("close") >= 1,
+		"a very short turn is on the eyes, every third close: %s" % str(plain))
+	_check(not sized.has("extreme") and sized == ["medium", "close", "medium", "medium", "medium"],
+		"apart, never the eyes, from the waist up but for a short turn: %s" % str(sized))
+
+
+func _index_after(shots: Array, t: float) -> int:
+	for i in shots.size():
+		if float(shots[i]["at"]) > t:
+			return i
+	return shots.size() - 1
 
 
 # Ann and Bo by turns from 13 s, eight lines [param long] seconds each, one starting every [param every] seconds.

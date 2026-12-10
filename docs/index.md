@@ -253,6 +253,7 @@ A show written down, as data: the storyboard's spec and its field tables, and th
 - [`figure_posing.gd`](../src/stage/figure_posing.gd) **FigurePosing** - a 3D figure posed by where its joints go, never by angles
 - [`figure_take.gd`](../src/stage/figure_take.gd) **FigureTake** - one take of an action (`FigureActions`) by one body
 - [`key_puppet.gd`](../src/stage/key_puppet.gd) **KeyPuppet** - a rigged drawing posed from keys
+- [`parallax.gd`](../src/stage/parallax.gd) **Parallax** - how far a layer of a page is drawn shifted as its camera moves off the page's middle, so what is far passes slower than the cast and what is near passes faster (`StickerBook`, an angle's `parallax`)
 - [`pose_bank.gd`](../src/stage/pose_bank.gd) **PoseBank** - a character's key poses as the stage reads them
 - [`puppet_body.gd`](../src/stage/puppet_body.gd) **PuppetBody** - a rigged drawing alive on the stage
 - [`puppet_cel.gd`](../src/stage/puppet_cel.gd) **PuppetCel** - one drawing of a puppet as nodes
@@ -262,6 +263,9 @@ A show written down, as data: the storyboard's spec and its field tables, and th
 - [`stage_acts.gd`](../src/stage/stage_acts.gd) **StageActs** - what a stage's verbs and actors act on
 - [`stage_keys.gd`](../src/stage/stage_keys.gd) **StageKeys** - a stage's flags
 - [`stage_puppet.gd`](../src/stage/stage_puppet.gd) **StagePuppet** - what the stage asks of a puppet posed from keys, whatever it is made of (`KeyPuppet`, a rigged drawing
+- [`stand_apart.gd`](../src/stage/stand_apart.gd) **StandApart** - where a page's cast stands at an angle that stands it a frame apart (`StickerBook`, an angle's `apart`), so each is alone in a single
+- [`sticker_member.gd`](../src/stage/sticker_member.gd) **StickerMember** - one of a sticker book's page's cast or things as it is laid
+- [`sticker_page.gd`](../src/stage/sticker_page.gd) **StickerPage** - a sticker book's page as it is laid
 - [`storyboard.gd`](../src/stage/storyboard.gd) **Storyboard** - a show's scenes written down
 - [`track.gd`](../src/stage/track.gd) **Track** - the timeline runner for data-driven scenes (see scenes/stage.gd)
 
@@ -685,6 +689,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`screen_part.gd`](../src/world/screen_part.gd) **ScreenPart** - a recording camera's flip screen in a format's world, a part a format with a camera among its things names
 - [`screens_part.gd`](../src/world/screens_part.gd) **ScreensPart** - what a world's little screens show over show time
 - [`script_walk.gd`](../src/world/script_walk.gd) **ScriptWalk** - a note's script walked block by block
+- [`set_air.gd`](../src/world/set_air.gd) **SetAir** - the air a sticker book's set stands in, blowing on its people's hair and cloth (`CelPuppet.wind`)
 - [`set_light.gd`](../src/world/set_light.gd) **SetLight** - a set's light
 - [`set_part.gd`](../src/world/set_part.gd) **SetPart** - a set
 - [`set_places.gd`](../src/world/set_places.gd) **SetPlaces** - what any part may ask of where a set's things stand
@@ -865,8 +870,6 @@ Particular things and shows written as code, collected to be made from data on t
 - [`sound_classes.gd`](../src/legacy/bespoke/sound_classes.gd) **SoundClasses** - the Studio's sounds as CLASSES, each a generator of one kind of sound that every act calls with its own motion
 - [`step_graph.gd`](../src/legacy/bespoke/step_graph.gd) **StepGraph** - the kinds of step a table show's episode is made in, a row each
 - [`sticker_book.gd`](../src/legacy/bespoke/sticker_book.gd) **StickerBook** - the night's book as a sticker book
-- [`sticker_member.gd`](../src/legacy/bespoke/sticker_member.gd) **StickerMember** - one of a sticker book's page's cast or things as it is laid (`StickerBook`)
-- [`sticker_page.gd`](../src/legacy/bespoke/sticker_page.gd) **StickerPage** - a sticker book's page as it is laid (`StickerBook`)
 - [`sticker_poses.gd`](../src/legacy/bespoke/sticker_poses.gd) **StickerPoses** - what a page of a sticker book can ask of the drawings laid on it
 - [`sticker_shelf.gd`](../src/legacy/bespoke/sticker_shelf.gd) **StickerShelf** - what a sticker book keeps in the library on the Dex's shelves
 - [`table_blueprint.gd`](../src/legacy/bespoke/table_blueprint.gd) **TableBlueprint** - the reader's table drawn as a plan, for the set dresser to lay its things out on

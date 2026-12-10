@@ -12,7 +12,8 @@ class_name StickerPoses
 ## The rows of `poses` ([member POSES]) are the sticker poses an episode made before banks drew from: each painted from the
 ## character's model alone, read only for those episodes. A scene is covered from its set's ANGLES as a film covers one.
 
-## What data/figures/sticker_book.json holds ([Data]): `poses`, `effects`, `angles` and `shots`, each read once as the class is.
+## What data/figures/sticker_book.json holds ([Data]): `poses`, `effects`, `angles`, `airs` and `shots`, each read once as the
+## class is.
 const SCHEMA := {"type": "record", "fields": {
 	"poses": {"type": "map", "required": true, "blurb": "The sticker poses an episode made before banks drew from.",
 		"of": {"type": "record", "fields": {
@@ -38,11 +39,27 @@ const SCHEMA := {"type": "record", "fields": {
 				"blurb": "What the painter is told of it, beside the set's first painting, which is its `wide`."},
 			"view": {"type": "key", "blurb": "The view everyone in it is drawn from (data/figures/views.json)."},
 			"horizon": {"type": "fraction", "blurb": "Its eye level, a share of the set's height."},
-			"feet": {"type": "fraction", "blurb": "The middle depth's floor, a share of the set's height."},
-			"person": {"type": "fraction", "blurb": "How tall a person stands there, a share of the set's height."},
+			"feet": {"type": "number", "min": 0.0, "max": 3.0,
+				"blurb": "The middle depth's floor, a share of the set's height (past 1: below the painting)."},
+			"person": {"type": "number", "min": 0.0, "max": 3.0,
+				"blurb": "How tall a person stands there, a share of the set's height."},
 			"whole": {"type": "toggle", "blurb": "The page holds the place whole however small those in it stand."},
 			"travel": {"type": "toggle",
-				"blurb": "A flat side view they walk along while it passes behind them, repeated mirrored."}}}},
+				"blurb": "A flat side view they walk along while it passes behind them, repeated mirrored."},
+			"apart": {"type": "toggle",
+				"blurb": "Its cast stands a frame apart across the painting, each alone in a single, nobody turning round."},
+			"parallax": {"type": "fraction",
+				"blurb": "How fast the place passes as the camera moves, a share of how fast its cast passes."}}}},
+	"airs": {"type": "map", "required": true, "blurb": "The air a set's hair and cloth move in.",
+		"of": {"type": "record", "fields": {
+			"label": {"type": "text", "required": true, "blurb": "Its name."},
+			"blurb": {"type": "told", "required": true, "blurb": "What the game master is told."},
+			"from": {"type": "degrees", "required": true, "blurb": "Where it blows from, as Winds reads a wind's."},
+			"strength": {"type": "fraction", "required": true, "blurb": "Its breeze, 0 still to 1 a strong wind."},
+			"gusts": {"type": "fraction", "required": true, "blurb": "Steady to gusty."},
+			"every": {"type": "number", "min": 4.0, "max": 600.0, "required": true, "blurb": "Seconds between gusts, about."},
+			"reach": {"type": "fraction", "required": true,
+				"blurb": "How far the strongest wind pushes what blows most, a share of its drawing's height."}}}},
 	"shots": {"type": "map", "required": true, "blurb": "How close the camera goes on who or what a page is close on.",
 		"of": {"type": "record", "fields": {
 			"label": {"type": "text", "required": true, "blurb": "Its name."},
@@ -58,6 +75,10 @@ static var EFFECTS: Dictionary = Data.read("sticker_book", "", SCHEMA)["effects"
 
 static var ANGLES: Dictionary = Data.read("sticker_book", "", SCHEMA)["angles"]
 
+## The air a set's hair and cloth move in ([SetAir]): a set says its own when it is first named, else [constant AIR].
+static var AIRS: Dictionary = Data.read("sticker_book", "", SCHEMA)["airs"]
+const AIR := "breeze"
+
 ## How close the camera goes on who or what a page is close on (an extreme close is held on the eyes, its frame cutting the
 ## face).
 static var SHOTS: Dictionary = Data.read("sticker_book", "", SCHEMA)["shots"]
@@ -66,7 +87,7 @@ static var SHOTS: Dictionary = Data.read("sticker_book", "", SCHEMA)["shots"]
 const MOVING := ["stand", "easy", "crossed", "behind", "hip", "hips", "belt", "clasp"]
 
 ## The drawings of a walk, in turn: a page seen from a `travel` angle walks everyone in it through them.
-const WALK := ["walk_1", "walk_2", "walk_3", "walk_4"]
+const WALK := PoseMaker.WALK
 
 ## How a page's camera is rolled ([StickerBook]): degrees the frame turns, by the effect that asks for it.
 const TILT := 9.0
@@ -120,11 +141,11 @@ static func same(key: String) -> bool:
 	return bool(Registry.field(POSES, key, "same", false)) if POSES.has(key) else false
 
 
-## Every pose as the game master is told it: "key: what it is", one a line - the poses of a character's kit ([method
-## PoseMaker.kit_poses], data/figures/kit.json), every one painted once into each character's bank and none other.
+## Every pose as the game master is told it: "key: what it is", one a line - every whole figure of data/figures/poses.json
+## ([method PoseMaker.vocabulary]): what a character's bank holds costs nothing, a pose it lacks is painted, a few an episode.
 static func told() -> String:
 	var out := PackedStringArray()
-	for k: String in PoseMaker.kit_poses(""):
+	for k: String in PoseMaker.vocabulary():
 		var row: Dictionary = FigureBody.POSES.get(k, {})
 		out.append("%s: %s - %s" % [k, String(row.get("label", k)), String(row.get("blurb", ""))])
 	return "\n".join(out)
@@ -151,11 +172,7 @@ static func views_told() -> String:
 ## The view a character is drawn from on a page seen from angle [param angle], said [param said] for them: the angle's own view
 ## where it brings one, else the one said where it is one, else the first.
 static func view_on(angle: String, said: Variant) -> String:
-	var brought := String((ANGLES.get(angle, {}) as Dictionary).get("view", ""))
-	if not brought.is_empty():
-		return brought
-	var k := String(said).strip_edges().to_lower() if said is String else ""
-	return k if FigureBody.VIEWS.has(k) else FigureBody.FIRST_VIEW
+	return PoseMaker.view_on(ANGLES.get(angle, {}), said)
 
 
 ## Every shot as the game master is told it.
@@ -178,6 +195,20 @@ static func angles_told() -> String:
 static func angle_of(said: Variant) -> String:
 	var k := String(said).strip_edges().to_lower() if said is String else ""
 	return k if ANGLES.has(k) else "wide"
+
+
+## The air [param said] names (any case), [constant AIR] for nothing said or a name that is none.
+static func air_of(said: Variant) -> String:
+	var k := String(said).strip_edges().to_lower() if said is String else ""
+	return k if AIRS.has(k) else AIR
+
+
+## Every air as the game master is told it.
+static func airs_told() -> String:
+	var out := PackedStringArray()
+	for k: Variant in AIRS:
+		out.append("%s: %s" % [k, Registry.blurb(AIRS, k)])
+	return "\n".join(out)
 
 
 ## Every effect as the game master is told it.

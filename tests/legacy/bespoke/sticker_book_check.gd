@@ -25,7 +25,8 @@ extends SceneTree
 ##   each.
 ## - ANGLES AND CUTS: a page stands on its angle of its set (control: an angle never painted stands on the wide); a page cuts to
 ##   its framing whatever came before, and its cast stands still - only a page told `glide` moves from the framing before it; a
-##   close shot of a creature wider than it is tall frames all of it.
+##   close shot of a creature wider than it is tall frames all of it. At an angle that stands its cast apart each of two is alone
+##   in their single, facing in (control: at the wide both are in the frame).
 ## - THE TALK: a book that hears who says what ([Speech]) covers a scene's talk - close on a player as they say a line, back to
 ##   the whole page for the game master's - and a player standing at ease is drawn talking while their mouth is open, the model
 ##   while it is shut; someone the game master plays keeps their mouth shut in the whole page as the game master talks, and moves
@@ -34,14 +35,14 @@ extends SceneTree
 ##   speaker (control: the landscape page stays whole).
 ## - THE MOTION: the talk's closes go from the waist to the head and shoulders to the eyes alone by how long each turn is, the
 ##   first very short one on the eyes and no other (control: a shot of the whole is no close); everyone turns to whoever spoke
-##   last, who turns to the rest (control: before anyone speaks, as laid out); one standing as itself is held in the pose its
-##   keys name (control: one sitting keeps its own); a travelling page walks its people through a walk's drawings a step apart,
-##   all one way, its backdrop moving behind them, the ground a stride for every two drawings and what stands behind it slower
-##   (control: a page that stays put walks nobody); a page from far off stands its people smaller (control: the wide's as they
-##   were); an extreme close and a page that says `tilt` turn the frame off level (control: a plain page is level); a game whose
-##   look says `ink` is held to ink (control: one that does not, is not); someone
-##   a page puts in `shadow` is drawn darkened, eyes lit white, a cloud behind them, and the ledger keeps it for someone and never
-##   for a thing (control: the same person on a plain page, drawn as they are).
+##   last, who turns to the rest (control: before anyone speaks, as laid out); a body keeps its drawing through a line with no
+##   beat (control: a beat naming another drawing it has changes it on that word), and one sitting keeps its own; a travelling
+##   page walks its people through a walk's drawings a step apart, all one way, its backdrop moving behind them, the ground a
+##   stride for every two drawings and what stands behind it slower (control: a page that stays put walks nobody); a page from far
+##   off stands its people smaller (control: the wide's as they were); an extreme close and a page that says `tilt` turn the frame
+##   off level (control: a plain page is level); a game whose look says `ink` is held to ink (control: one that does not, is not);
+##   someone a page puts in `shadow` is drawn darkened, eyes lit white, a cloud behind them, and the ledger keeps it for someone
+##   and never for a thing (control: the same person on a plain page, drawn as they are).
 ## - THE OPENING: no page comes up before the table has been seen from its head; several placed before then are one page, the
 ##   latest; a page placed after it comes up at its own moment; the opening's camera holds over every other until then.
 ##
@@ -423,6 +424,43 @@ func _angles() -> void:
 	book.pose_at(9.0 + StickerBook.GLIDE + 0.01, 2, 9.0, -1, 6.0)
 	_check(arrived.is_equal_approx(book._new.transform), "and is at its own once the glide is done")
 	book.viewport.free()
+	_apart(dir)
+
+
+## STANDING APART: at an angle that stands its cast apart (`waist`), each of two is alone in their single, the left one facing
+## right; control: the same two at the wide are both in its frame.
+func _apart(dir: String) -> void:
+	var game := {"sets": [{"name": "The Hall", "looks": "a hall"}], "angles": [{"set": "The Hall", "angle": "waist"}],
+		"cast": [{"name": "Ann", "looks": "a woman", "height": 175.0}, {"name": "Bo", "looks": "a man", "height": 175.0}],
+		"poses": [], "things": [],
+		"pages": [{"set": "The Hall", "cast": [{"who": "Ann", "pose": "stand"}, {"who": "Bo", "pose": "stand"}], "fx": []},
+			{"set": "The Hall", "angle": "waist", "cast": [{"who": "Ann", "pose": "stand"}, {"who": "Bo", "pose": "stand"}],
+				"fx": []}]}
+	var img := Image.create(1536, 1024, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.3, 0.3, 0.5))
+	img.save_png(dir.path_join("set_1.png"))
+	img.save_png(dir.path_join("angle_1.png"))
+	_sticker("model_1.png", 400, 600, 160, 560)
+	_sticker("model_2.png", 400, 600, 150, 580)
+	var book := StickerBook.new(game, dir, 9.0 / 16.0)
+	book.build()
+	var waist := book.layout(1)
+	_check(waist.apart and waist.members.size() == 2, "a page at the waist angle stands its cast apart")
+	if waist.members.size() == 2:
+		var a := waist.members[0] as StickerMember
+		var b := waist.members[1] as StickerMember
+		var on_a: Rect2 = (waist.closes[a.key]["medium"] as Array)[0]
+		var on_b: Rect2 = (waist.closes[b.key]["medium"] as Array)[0]
+		_check(not on_a.intersects(b.rect) and not on_b.intersects(a.rect),
+			"standing apart, neither single shows the other: %s %s / %s %s" % [on_a, b.rect, on_b, a.rect])
+		_check(not a.flip and b.flip, "the left one faces right, the right one left")
+		_check((waist.frame as Rect2).is_equal_approx(on_a), "and there is no shot of the whole: it opens on a single")
+	var wide := book.layout(0)
+	var both := true
+	for m: StickerMember in wide.members:
+		both = both and (wide.frame as Rect2).grow(0.001).encloses(m.rect)
+	_check(not wide.apart and wide.members.size() == 2 and both, "control: at the wide both are in its frame")
+	book.viewport.free()
 
 
 func _library() -> void:
@@ -534,7 +572,7 @@ func _moving() -> void:
 	var turns: Array = [{"who": "bea", "t0": 1.0, "t1": 3.5}, {"who": "milo", "t0": 4.0, "t1": 4.6},
 		{"who": "bea", "t0": 5.0, "t1": 5.5}, {"who": "cy", "t0": 6.0, "t1": 7.0}, {"who": "milo", "t0": 7.0, "t1": 9.5},
 		{"who": "bea", "t0": 10.0, "t1": 13.0}]
-	var sizes := StickerBook.sizes_of(shots, turns)
+	var sizes := Coverage.sizes(shots, turns)
 	_check(sizes == ["", "medium", "extreme", "close", "close", "medium", "close"],
 		"a long turn from the waist, a short one close, the first very short one on the eyes, every third close: %s" % str(sizes))
 	var dir := ProjectSettings.globalize_path(ROOT).path_join("moving")
@@ -589,10 +627,26 @@ func _moving() -> void:
 	_check(not book.flip_of(l0, bea, 2.0), "control: before anyone speaks, as laid out")
 	var milo: StickerMember = by.call(l0, "who:milo")
 	_check(not book.flip_of(l0, milo, 5.5), "Milo, speaking, turns to the rest")
-	# ...held in the pose its keys name
-	book._keys = CartoonKeys.from({Speech.key_of("Bea") + ".pose": [{"t": 0.0, "v": "point"}],
-		Speech.key_of("Milo") + ".pose": [{"t": 0.0, "v": "point"}]})
-	_check(book.cel_at(bea, 1.0) == "point", "one standing as itself is held in the pose its keys name")
+	# ...bodies hold: through a line with no beat Bea keeps her page's drawing; a beat naming pointing changes it on its word
+	var words: Array = []
+	var phones: Array = []
+	var t := 10.0
+	for w: String in ["well", "I", "never", "said", "that", "to", "anyone", "at", "all"]:
+		words.append({"text": w, "t0": t, "t1": t + 0.4, "speaker": "Bea"})
+		phones.append({"p": "a", "t0": t, "t1": t + 0.4})
+		t += 0.5
+	book.heard(words, phones)
+	_keys_now(book)
+	var holds := true
+	for k in 20:
+		holds = holds and book.cel_at(bea, 10.0 + 0.25 * k) == String(bea.cel)
+	_check(holds and bool(bea.moves), "a body keeps its drawing through a line with no beat (%s)" % String(bea.cel))
+	book.book["acting"] = [{"who": "Bea", "says": "Bea", "at": "said that to", "pose": "point"}]
+	_keys_now(book)
+	_check(book.cel_at(bea, 10.2) == String(bea.cel) and book.cel_at(bea, 11.6) == "point",
+		"control: a beat naming another drawing it has changes it on that word (%s, %s)"
+			% [book.cel_at(bea, 10.2), book.cel_at(bea, 11.6)])
+	book.book.erase("acting")
 	var sitting: StickerMember = by.call(book.layout(5), "who:milo")
 	_check(book.cel_at(sitting, 1.0) == String(sitting.cel) and not bool(sitting.moves),
 		"control: one sitting keeps its own (%s)" % book.cel_at(sitting, 1.0))
@@ -674,6 +728,15 @@ func _moving() -> void:
 		"a game whose look says ink is held to ink; control: one that does not, is not")
 	inked.viewport.free()
 	plain.viewport.free()
+
+
+# Book [param book]'s motion made again from the words it has heard, waited for.
+func _keys_now(book: StickerBook) -> void:
+	book._keys_n = 0
+	book._refresh_keys()
+	while book._keys_task >= 0 and not WorkerThreadPool.is_task_completed(book._keys_task):
+		OS.delay_msec(5)
+	book._refresh_keys()
 
 
 func _opening() -> void:

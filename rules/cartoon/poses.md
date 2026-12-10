@@ -177,6 +177,22 @@ THIS SHEET WAS PAINTED BEFORE, and the art director sent it back for:
 {{/each}}
 Paint it again with every one of these put right, and everything else as asked.
 
+{{! THE NEAREST DRAWING (PoseMaker._nearest): a sheet asked for after the character's bank began is handed, as its last
+reference ({{n}}), the drawing of it the bank already holds that is nearest what this sheet draws - for a close ({{close}}) its
+close at rest, else its standing. }}
+# nearest
+
+The last attached picture (picture {{n}}) is this same character already painted, cut out from an earlier sheet:
+the same person in the same clothes, carrying the same things, at the same size{{#close}}, from the head to the
+hips{{/close}}. Draw them again exactly so - face, hair, build, clothes, colors and hand - with only the pose
+changed to the guide's.
+
+{{! THE MOMENT (PoseMaker.moments): a drawing an acting beat asked for, told that beat's one line of what is happening. }}
+# moment
+
+It is for this moment of the story: {{moment}} Let the pose and the body carry it, within what the guide
+gives.
+
 {{! A CLOSE'S FACES (PoseMaker._lay_view, PoseBank.FACES, PoseBank.LOOKS): one view's head as painted on its close, repeated
 {{across}} across and {{down}} down, the first copy as it is and each other changed in one way. {{count}} copies, {{view}} the
 view, {{columns}} what each is painted with, in order across each row and then down, each said by its column's own rule below

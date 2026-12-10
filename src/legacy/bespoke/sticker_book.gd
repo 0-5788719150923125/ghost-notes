@@ -22,18 +22,20 @@ class_name StickerBook
 ## moves only while the camera is close on them. The open mouth is a drawing of its own, the model with its mouth open
 ## ([constant StickerPoses.SPEAK]), so a character standing at ease talks; in any other pose its mouth is as it was drawn.
 ##
-## ITS PEOPLE MOVE AS THEY TALK: one standing in a page as itself ([method StickerPoses.moving]) is held in the poses a paper
-## doll's keys name as the words go ([CartoonMotion]: a gesture by how a line ends, a rest between, a recoil, a thought), each a
-## painting of its bank; and everyone on the page turns to whoever spoke last, who turns to the rest. A page seen from a `travel`
-## angle walks everyone in it, in one rank, through a walk's drawings while its backdrop, repeated mirrored, passes behind them as
-## a side view does: the ground under their feet at their pace, what stands behind it slower ([method wrap_at]). WHERE THE CAMERA
-## IS: a page's angle sets the stage it stands on (its eye level, floor and how tall a person is: from far off, below, above,
-## overhead) and the view its people are drawn from ([method StickerPoses.view_on]); a close is as close as the page's `shot`
-## says, and the talk's closes go from the waist to the head and shoulders to the eyes alone ([method sizes_of]), an extreme close
-## turned off level toward where they look, a page that says `tilt` turned too. A game whose look says `ink` is shown held to
-## black, white and flat color (shaders/sticker_ink.gdshader). Someone a page says is in `shadow` is drawn overtaken by something
-## dark: a black aura boiling round them, a shadow over their face, their eyes narrowed to white ([member CelPuppet.shadowed],
-## from show time alone); one with no bank, darkened.
+## BODIES HOLD, FACES ACT: a body shows the drawing its page gives it until an acting beat names another ([Acting]: for one
+## standing in a page as itself, [method StickerPoses.moving]), each a painting of its bank. What the voices make of it
+## ([CartoonMotion]) is its face's: its mouth on the voice by shape, a little ahead of the sound, its blinks, where a listener's
+## eyes go and the look up before a slow answer; a beat's expression and look land on its word. Everyone on the page turns to
+## whoever spoke last, who turns to the rest, but at an angle that stands its cast apart. A page seen from a `travel` angle walks
+## everyone in it, in one rank, through a walk's drawings while its backdrop, repeated mirrored, passes behind them as a side view
+## does: the ground under their feet at their pace, what stands behind it slower ([method wrap_at]). WHERE THE CAMERA IS: a page's
+## angle sets the stage it stands on (its eye level, floor and how tall a person is: from far off, below, above, overhead) and the
+## view its people are drawn from ([method StickerPoses.view_on]); a close is as close as the page's `shot` says, and the talk's
+## closes go from the waist to the head and shoulders to the eyes alone ([method Coverage.sizes]), an extreme close turned off
+## level toward where they look, a page that says `tilt` turned too. A game whose look says `ink` is shown held to black, white
+## and flat color (shaders/sticker_ink.gdshader). Someone a page says is in `shadow` is drawn overtaken by something dark: a black
+## aura boiling round them, a shadow over their face, their eyes narrowed to white ([member CelPuppet.shadowed], from show time
+## alone); one with no bank, darkened.
 ##
 ## Drawn in a viewport of its own ([member viewport]) the size of the show's frame, whose picture [WorkGame] lays over the table
 ## as a painted page is laid. Built on the worker that builds the table ([method build]): its pictures read there, its nodes made
@@ -108,9 +110,6 @@ const WALK_HOLD := 0.32
 const WALK_STRIDE := 0.36
 const WALK_FAR := 0.35
 const WALK_APART := 0.37
-## The talk's closes ([method sizes_of]): a turn this short (s) is seen close, the first this short on a page from its eyes alone.
-const SHORT_TURN := 1.6
-const EXTREME_TURN := 0.8
 ## An extreme close: how far off the eyes its frame sits toward where they look (a share of its width), and how far off level
 ## it is turned (degrees).
 const EYES_OFF := 0.3
@@ -128,8 +127,11 @@ var viewport: SubViewport
 var speech: Speech = null
 ## How far the show's clock runs ahead of the words' own (s): a reading started again partway in.
 var heard_offset := 0.0
+## The episode's seed, which each set's air is planned from ([SetAir]) as the book is built.
+var seed := 0
 
 var _backdrops := {}             # "K" (a set, 0 up, from its first angle) or "K:angle" -> {tex, size: Vector2, aspect}
+var _airs := {}                  # set (0 up) -> the air its people's hair and cloth move in ([SetAir])
 var _stickers := {}              # "model:K", "pose:K", "thing:K" -> {tex, used: Rect2, size: Vector2}
 var _banks := {}                 # character (0 up) -> its PoseBank, where the night's `poses:K` says which ([PoseMaker])
 var _layouts: Array[StickerPage] = []   # per page: [method _lay_out]
@@ -223,6 +225,8 @@ func heard(words: Array, phones: Array) -> void:
 func build() -> void:
 	for i in (book.get("sets", []) as Array).size():
 		_backdrops[str(i)] = _backdrop("set_%d.png" % (i + 1))
+		var air := StickerPoses.air_of(((book["sets"] as Array)[i] as Dictionary).get("air"))
+		_airs[i] = SetAir.of(StickerPoses.AIRS[air], seed, i)
 	var angles: Array = book.get("angles", [])
 	for i in angles.size():
 		var a: Dictionary = angles[i]
@@ -371,6 +375,8 @@ func _lay_out(p: Dictionary, before: Dictionary) -> StickerPage:
 	out.travel = travel
 	out.wide = wide
 	out.whole = bool(row.get("whole", false))
+	out.apart = bool(row.get("apart", false))
+	out.parallax = float(row.get("parallax", 1.0))
 	# ...the widest a frame can be on this set at its full height, and so the widest row
 	var most_w := minf(wide, aspect)
 	var raw: Array = p.get("cast", []) if p.get("cast") is Array else []
@@ -380,11 +386,12 @@ func _lay_out(p: Dictionary, before: Dictionary) -> StickerPage:
 		if not (c as Dictionary).has("thing"):
 			people += 1
 	# ...a travelling page's people walk in one rank, at one depth
-	var placed := _ranked(raw) if people >= RANKS_FROM and not travel else raw.map(func(c: Variant) -> Array: return [c, false])
+	var placed := _ranked(raw) if people >= RANKS_FROM and not travel and not out.apart \
+		else raw.map(func(c: Variant) -> Array: return [c, false])
 	for q: Variant in placed:
 		var d: Dictionary = (q as Array)[0]
 		var depth := BACK_RANK if bool((q as Array)[1]) else 1.0
-		var m := _member(d, depth, person, angle, travel)
+		var m := _member(d, depth, person, angle, travel or out.apart)
 		if m != null:
 			m.behind = depth == BACK_RANK
 			members.append(m)
@@ -404,6 +411,10 @@ func _lay_out(p: Dictionary, before: Dictionary) -> StickerPage:
 		gap = maxf(GAP - (row_w + GAP * gaps - room) / gaps, -tight / gaps)
 	row_w += gap * gaps
 	var back := minf(1.0, room / maxf(row_w, 0.001))
+	# ...a cast standing apart is never stepped back: each stands a single's frame from the next
+	var apart_at := StandApart.middles(members.size(), wide, minf(person * CLOSE_BODY, minf(1.0, wide / aspect)) * aspect)
+	if out.apart:
+		back = 1.0
 	row_w *= back
 	var where := String(p.get("where", ""))
 	var center := wide * 0.5
@@ -421,7 +432,9 @@ func _lay_out(p: Dictionary, before: Dictionary) -> StickerPage:
 		var h := m.h * back
 		var w := m.w * back
 		var feet := horizon + (floor_at - horizon) * back * m.depth
-		if not m.behind:
+		if out.apart:
+			rects[j] = Rect2(apart_at[j] - w * 0.5, feet - h, w, h)
+		elif not m.behind:
 			rects[j] = Rect2(x, feet - h, w, h)
 			x += w + gap * back
 	for j in members.size():
@@ -450,6 +463,9 @@ func _lay_out(p: Dictionary, before: Dictionary) -> StickerPage:
 		if travel:
 			facing = members[0].facing if not members.is_empty() else ""
 			facing = "left" if facing == "left" else "right"
+		# ...a cast standing apart faces in: the left ones right, the right ones left
+		if out.apart and members.size() > 1:
+			facing = "right" if float(j) <= mid_i else "left"
 		if facing.is_empty():
 			if members.size() == 1:
 				facing = "right" if rect.get_center().x <= wide * 0.5 else "left"
@@ -466,6 +482,12 @@ func _lay_out(p: Dictionary, before: Dictionary) -> StickerPage:
 				sized[String(size)] = _frame_on(d, wide, String(size))
 			closes[d.key] = sized
 	out.closes = closes
+	# ...a cast standing apart has no shot of the whole: it is laid on its first one's single
+	for d in out.members:
+		if out.apart and closes.has(d.key):
+			out.frame = (closes[d.key]["medium"] as Array)[0]
+			out.subject = (closes[d.key]["medium"] as Array)[1]
+			break
 	return out
 
 
@@ -761,14 +783,13 @@ func pose_at(t: float, i: int, at: float, p: int, p_at: float, going := INF) -> 
 	_on = _close_key(l)
 	var size := l.shot if not _on.is_empty() else ""
 	if not String(shot[0]).is_empty():
-		# ...close on whoever of the scene is talking, cut to and pushed in slowly from the cut, as close as its turn says
+		# ...close on whoever of the scene is talking, cut to and pushed in slowly from the cut, as close as its turn says - or
+		# travelled to from the shot before, as its frame was when the travel began
 		size = String(shot[2])
-		var closes: Dictionary = l.closes
-		if not closes.has(String(shot[0])):
-			closes[String(shot[0])] = {"medium": _frame_both(l, String(shot[0]))}
-		var sized: Dictionary = closes[String(shot[0])]
-		var close: Array = sized.get(size, sized["medium"])
-		frame = _push(close[0], close[1], fx.has("still"), t - float(shot[1]))
+		frame = _close_frame(l, String(shot[0]), size, t - float(shot[1]))
+		if bool(shot[3]) and t - float(shot[1]) < Coverage.PAN_TAKES:
+			frame = _lerp_rect(_close_frame(l, String(shot[4]), String(shot[5]), float(shot[1]) - float(shot[6])), frame,
+				Hands.smooth((t - float(shot[1])) / Coverage.PAN_TAKES))
 		_on = String(shot[0])
 	# ...a cut, unless the page glides to its framing across the backdrop the page before stood on
 	elif fx.has("glide") and prev != null and String(prev.backdrop) == l.backdrop and since < GLIDE:
@@ -786,6 +807,16 @@ func pose_at(t: float, i: int, at: float, p: int, p_at: float, going := INF) -> 
 	_pose_fx(l, frame, px, since, t)
 
 
+## Page layout [param l]'s close on its member keyed [param key] (two joined by [constant Coverage.BOTH] for a two-shot), as close
+## as [param size], [param since] seconds after it was cut to: pushed in toward its subject, unless the page is held still.
+func _close_frame(l: StickerPage, key: String, size: String, since: float) -> Rect2:
+	if not l.closes.has(key):
+		l.closes[key] = {"medium": _frame_both(l, key)}
+	var sized: Dictionary = l.closes[key]
+	var close: Array = sized.get(size, sized["medium"])
+	return _push(close[0], close[1], l.fx.has("still"), since)
+
+
 ## Page layout [param l]'s frame [param since] seconds after it came up: pushed in toward its subject, unless it is held still.
 func pushed(l: StickerPage, since: float) -> Rect2:
 	return _push(l.frame, l.subject, l.fx.has("still"), since)
@@ -801,11 +832,12 @@ static func _push(f: Rect2, s: Vector2, still: bool, since: float) -> Rect2:
 
 
 ## Whom page [param i] (laid out as [param l], up from [param at] to [param going]) is close on at show time [param t] as its talk
-## is covered ([Coverage]): `[member key, since]`, "" for the page as laid out - always so for a page close on someone already,
-## and with no words heard. Its shots are made again only when the page's times or the lines heard change.
+## is covered ([Coverage]): `[member key, since, size, travels, the key, size and since of the shot before]`, "" for the page as
+## laid out - always so for a page close on someone already, and with no words heard. Its shots are made again only when the
+## page's times or the lines heard change.
 func _shot_of(i: int, l: StickerPage, at: float, going: float, t: float) -> Array:
 	if speech == null or not l.close.is_empty() or l.closes.is_empty():
-		return ["", at, ""]
+		return ["", at, "", false]
 	var lines := speech.lines()
 	var off := heard_offset
 	var c: Dictionary = _cover.get(i, {})
@@ -818,17 +850,24 @@ func _shot_of(i: int, l: StickerPage, at: float, going: float, t: float) -> Arra
 				shown.append(d.voice)
 				key_of[d.voice] = d.key
 		# ...on the words' own clock
-		var shots := Coverage.shots(shown, lines, at - off, going - off, aspect < 1.0)
-		c = {"at": at, "going": going, "n": lines.size(), "off": off, "key_of": key_of, "shots": shots,
-			"sizes": sizes_of(shots, Coverage.turns(lines))}
+		var shots := Coverage.shots(shown, lines, at - off, going - off, aspect < 1.0, l.apart)
+		var sizes := Coverage.sizes(shots, lines, l.apart)
+		# ...a cast standing apart is seen as close as its page asks, where it asks
+		if l.apart and StickerPoses.SHOTS.has(l.shot):
+			sizes = sizes.map(func(_s: Variant) -> String: return l.shot)
+		c = {"at": at, "going": going, "n": lines.size(), "off": off, "key_of": key_of, "shots": shots, "sizes": sizes}
 		_cover[i] = c
 	var shots: Array = c["shots"]
 	var j := Coverage.at(shots, t - off)
+	var key_of := func(k: int) -> String:
+		var keys := PackedStringArray()
+		for who: String in String((shots[k] as Dictionary)["on"]).split(Coverage.BOTH, false):
+			keys.append(String((c["key_of"] as Dictionary).get(who, "")))
+		return Coverage.BOTH.join(keys) if not keys.has("") else ""
 	var s: Dictionary = shots[j]
-	var keys := PackedStringArray()
-	for who: String in String(s["on"]).split(Coverage.BOTH, false):
-		keys.append(String((c["key_of"] as Dictionary).get(who, "")))
-	return [Coverage.BOTH.join(keys) if not keys.has("") else "", float(s["at"]) + off, String((c["sizes"] as Array)[j])]
+	var pan := bool(s.get("pan", false)) and j > 0 and not String(key_of.call(j - 1)).is_empty()
+	return [key_of.call(j), float(s["at"]) + off, String((c["sizes"] as Array)[j]), pan, key_of.call(j - 1) if pan else "",
+		String((c["sizes"] as Array)[j - 1]) if pan else "", float((shots[j - 1] as Dictionary)["at"]) + off if pan else 0.0]
 
 
 ## A two-shot on page layout [param l]'s members keyed [param key] (their keys joined by [constant Coverage.BOTH]): the two of
@@ -854,39 +893,6 @@ func _frame_both(l: StickerPage, key: String) -> Array:
 	return [_inside(Rect2(c.x - hh * aspect * 0.5, c.y - hh * 0.5, hh * aspect, hh), wide), c]
 
 
-## How close each of [param shots] ([method Coverage.shots]) is, by the turn ([method Coverage.turns] of [param turns]) it is
-## cut to: a short one close on the head and shoulders, the first very short one on a page from the eyes alone, every third
-## the head and shoulders anyway so two closes on one never look alike, the rest from the waist up; "" for a shot of the whole.
-static func sizes_of(shots: Array, turns: Array) -> Array:
-	var out: Array = []
-	var eyes := false
-	var n := 0
-	for d: Variant in shots:
-		var who := String((d as Dictionary)["on"])
-		if who.is_empty():
-			out.append("")
-			continue
-		# ...a two-shot is the two of them from the waist up
-		if who.contains(Coverage.BOTH):
-			out.append("medium")
-			continue
-		var at := float((d as Dictionary)["at"])
-		var long := INF
-		for tn: Dictionary in turns:
-			if String(tn["who"]) == who and float(tn["t1"]) > at:
-				long = float(tn["t1"]) - float(tn["t0"])
-				break
-		var size := "medium"
-		if long <= EXTREME_TURN and not eyes:
-			size = "extreme"
-			eyes = true
-		elif long < SHORT_TURN or n % 3 == 2:
-			size = "close"
-		n += 1
-		out.append(size)
-	return out
-
-
 ## The member of page layout [param l] keyed [param key], null for none.
 static func _member_of(l: StickerPage, key: String) -> StickerMember:
 	for d: StickerMember in l.members:
@@ -896,7 +902,7 @@ static func _member_of(l: StickerPage, key: String) -> StickerMember:
 
 
 ## The painting member [param d] of page layout [param l] shows at show time [param t]: a walk's drawing where it walks (each one
-## a step apart), the pose its keys hold it in where it moves as it talks ([CartoonMotion]), else its own.
+## a step apart), the pose an acting beat holds it in while one does ([Acting]), else its own.
 func cel_at(d: StickerMember, t: float) -> String:
 	var bank := bank_of(d.bank)
 	if bank == null:
@@ -924,21 +930,22 @@ func look_at(d: StickerMember, t: float) -> String:
 	return _keys.choice_of(d.mkey, "look", t - heard_offset) if _keys != null and not d.walks else ""
 
 
-## The painting member [param d] shows at show time [param t] with the frame close on it, alone and from its waist up or nearer:
-## its close for the pose it holds ([method PoseBank.close_of]) where its bank has one, else [param body] (its body's painting).
-func close_cel(d: StickerMember, body: String) -> String:
+## The painting member [param d] shows with the frame close on it, alone and from its waist up or nearer - or always on a page
+## whose cast stands [param apart], whoever the frame is on, so nobody changes drawings as the camera travels: its close for the
+## pose it holds ([method PoseBank.close_of]) where its bank has one, else [param body] (its body's painting).
+func close_cel(d: StickerMember, body: String, apart := false) -> String:
 	var bank := bank_of(d.bank)
-	if bank == null or _on != d.key or not (_on_size in ["medium", "close", "extreme"]):
+	if bank == null or (not apart and (_on != d.key or not (_on_size in ["medium", "close", "extreme"]))):
 		return body
 	var c := bank.close_of(body)
 	return c if not c.is_empty() else body
 
 
 ## Whether member [param d] of page layout [param l] faces left at show time [param t]: toward whoever of the page spoke last,
-## or, where it was them, toward the rest - as the page laid them out on a page that travels, before anyone speaks, or for a
-## drawing that never turns.
+## or, where it was them, toward the rest - as the page laid them out on a page that travels or stands its cast apart, before
+## anyone speaks, or for a drawing that never turns.
 func flip_of(l: StickerPage, d: StickerMember, t: float) -> bool:
-	if l.travel or not d.turned or speech == null:
+	if l.travel or l.apart or not d.turned or speech == null:
 		return d.flip
 	var who := _last_said(t - heard_offset)
 	var by: StickerMember = null
@@ -996,12 +1003,17 @@ func _refresh_keys() -> void:
 	var phones := _phones.duplicate()
 	# ...and how the night's acting has them act, where it is written ([Acting]): a beat whose words are not heard yet waits
 	var acting: Array = book.get("acting", []) if book.get("acting") is Array else []
+	# ...any pose of the vocabulary: at a waist-up page only its close is painted, and a drawing missing shows the nearest held
 	var kits := {}
 	if not acting.is_empty():
 		for n: String in cast:
-			kits[n] = PoseMaker.kit_poses(n)
+			kits[n] = PoseMaker.vocabulary()
 	_keys_task = WorkerThreadPool.add_task(func() -> void:
 		var made := CartoonMotion.made(cast, words, phones, "", 0, bodies)
+		# ...its blinks, lips and looks, never its gestures: a body holds its page's drawing until a beat names another
+		for ch: String in made.keys():
+			if ch.ends_with(".pose"):
+				made.erase(ch)
 		if not acting.is_empty():
 			made = Acting.over(made, Acting.resolved(acting, words, kits)["beats"])
 		box["keys"] = CartoonKeys.from(made), false, "sticker motion")
@@ -1184,6 +1196,10 @@ class _Layer extends Node2D:
 		_set.texture = b.backdrop_texture(bk)
 		var size := b.backdrop_size(bk)
 		_set.scale = Vector2.ONE / maxf(size.y, 1.0)
+		# ...the place passing slower than its cast as the camera moves, where its angle says, anyone nearer or farther with it
+		var mid := frame.get_center().x
+		var depth_x := func(speed: float) -> float: return Parallax.shift(mid, l.wide * 0.5, speed) if l.parallax < 1.0 else 0.0
+		_set.position.x = depth_x.call(l.parallax)
 		_set.modulate = StickerBook.DARK if l.fx.has("dark") else Color.WHITE
 		# ...a travelling page's backdrop passes behind its people the way they walk
 		_set.material = b.wrap_at(l, t) if l.travel else null
@@ -1202,13 +1218,14 @@ class _Layer extends Node2D:
 				if o.stand > d.stand:
 					taller += 1
 			var z := 1 + int(d.rect.end.y * 100.0) * 8 + taller
+			var dx: float = depth_x.call(d.depth)
 			if not d.cel.is_empty():
 				s.visible = false
-				_pose_puppet(b, l, d, z, t)
+				_pose_puppet(b, l, d, z, t, dx)
 				continue
 			s.z_index = z
 			s.modulate = StickerBook.SHADOWED if d.shadow else Color.WHITE
-			_place(s, b.sticker(b.drawing_of(d, t)), d.rect, b.flip_of(l, d, t))
+			_place(s, b.sticker(b.drawing_of(d, t)), Rect2(d.rect.position + Vector2(dx, 0.0), d.rect.size), b.flip_of(l, d, t))
 		for key: Variant in _members:
 			if not seen.has(key):
 				(_members[key] as Sprite2D).visible = false
@@ -1221,20 +1238,21 @@ class _Layer extends Node2D:
 			((_puppets[key] as CelPuppet).node as Node2D).visible = shown
 		_back.set_moment(l, since, t)
 
-	## Member [param d], a character drawn from its bank, posed by its puppet: its feet where its drawing stands in its rect, as
-	## tall as it stands, turned as it faces, its mouth on its voice and its eyes blinking.
-	func _pose_puppet(b: StickerBook, l: StickerPage, d: StickerMember, z: int, t: float) -> void:
+	## Member [param d], a character drawn from its bank, posed by its puppet: its feet where its drawing stands in its rect
+	## (moved [param dx] across by its depth), as tall as it stands, turned as it faces, its mouth on its voice and its eyes
+	## blinking.
+	func _pose_puppet(b: StickerBook, l: StickerPage, d: StickerMember, z: int, t: float, dx: float) -> void:
 		var key := d.key
 		if not _puppets.has(key):
 			var made := CelPuppet.new(b.bank_of(d.bank))
 			add_child(made.build())
 			_puppets[key] = made
 		var pup: CelPuppet = _puppets[key]
-		var r: Rect2 = d.rect
+		var r := Rect2(d.rect.position + Vector2(dx, 0.0), d.rect.size)
 		var flip := b.flip_of(l, d, t)
 		var gx := d.gx
 		var p := CartoonKeys.Pose.new()
-		p.pose = b.close_cel(d, b.cel_at(d, t))
+		p.pose = b.close_cel(d, b.cel_at(d, t), l.apart)
 		p.face = b.face_at(d, t)
 		p.look = b.look_at(d, t)
 		p.facing = "left" if flip else "right"
@@ -1243,6 +1261,7 @@ class _Layer extends Node2D:
 		p.eyes = StickerBook.blink_of(d, t)
 		pup.shadowed = d.shadow
 		pup.shade_t = t
+		(b._airs[l.set] as SetAir).blow(pup, t)
 		pup.pose(p, Vector2(r.position.x + r.size.x * ((1.0 - gx) if flip else gx), r.end.y), d.stand)
 		pup.node.z_index = z
 

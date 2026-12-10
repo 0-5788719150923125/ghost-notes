@@ -494,8 +494,8 @@ func _carries_row(e: Dictionary) -> Control:
 	return col
 
 
-# Read again, Stand-in and 3D figure… for character [param e], whose pictures are [param pics]: kept in its picture window's row
-# of buttons.
+# Read again, Stand-in and, where the app offers 3D figures ([method FigureLibrary.offered]), 3D figure… for character [param e],
+# whose pictures are [param pics]: kept in its picture window's row of buttons.
 func _carries_buttons(e: Dictionary, pics: Array) -> Array:
 	var words := String(e.get("text", ""))
 	var key := String((pics[0] as Dictionary)["key"]) if not pics.is_empty() else ""
@@ -507,12 +507,14 @@ func _carries_buttons(e: Dictionary, pics: Array) -> Array:
 		_draw())
 	again.disabled = key.is_empty() or words.strip_edges().is_empty() or TurnaroundPainter.working(key) \
 		or Illustrations.read_only()
-	return [again,
+	var out: Array = [again,
 		Controls.button("Stand-in", "See the stand-in its turnaround and poses are painted over, built as it is and "
-			+ "carrying what it carries, whole in 3D.", _show_stand_in.bind(e)),
-		Controls.button("3D figure…", "Open its 3D figure: begun from the plain body fitted to its build, posed by its "
-			+ "joints, given faces, acted, and refined with a designer who sets it beside these pictures. Kept in the library with "
-			+ "its versions.", _show_figure.bind(e, pics))]
+			+ "carrying what it carries, whole in 3D.", _show_stand_in.bind(e))]
+	if FigureLibrary.offered():
+		out.append(Controls.button("3D figure…", "Open its 3D figure: begun from the plain body fitted to its build, posed by "
+			+ "its joints, given faces, acted, and refined with a designer who sets it beside these pictures. Kept in the library with "
+			+ "its versions.", _show_figure.bind(e, pics)))
+	return out
 
 
 # Character [param e]'s stand-in whole in 3D: carrying what its words carry, fitted to the build its key poses' guides were drawn

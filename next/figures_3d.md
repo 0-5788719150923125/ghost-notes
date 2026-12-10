@@ -1,6 +1,7 @@
 # 3D characters, acted
 
-**Status.** A character's 3D figure is made, posed and acted in the app: a figure kept in the library with versions, made from
+**Status.** Put away and kept: the tools stay as they are, their entry points (the Reference card's "3D figure…", the Dex's
+figures shelf) hidden behind `FigureLibrary.offered()`. A character's 3D figure is made, posed and acted in the app: a figure kept in the library with versions, made from
 its Reference card entry and refined by a designer who sees it beside its sheet; posed in its view by dragging its joints; its
 poses and actions kept on the Dex for every figure of its class; what it wears is props on its bones. It stays in Godot: no
 Blender dependency. How it is drawn is a look chosen per figure, several kept side by side for comparison.

@@ -20,6 +20,19 @@ class_name Coverage
 ## more, the next change of speaker goes back to the home shot. The home shot is for the scene's opening, for those it does not
 ## show, and for those returns.
 ##
+## APART, for a scene whose cast stands a frame apart (a sticker book's `waist` angle): there is no home shot - it opens on
+## whoever of those it shows speaks first in it (the first of them where nobody does), every turn of theirs is on them alone,
+## never a two-shot, and a line by someone it does not show (a narrator) holds the single that is up: we watch someone hear it.
+##
+## A CHANGE TRAVELS OR CUTS (each shot's `pan`): the camera travels to its speaker from the one before, standing next to them in
+## the scene, when the pause before the line leaves it room ([constant PAN_ROOM]) and the change before was a cut - never two
+## travels running. A travel takes [constant PAN_TAKES] and starts in the pause, as late as lands it [constant PAN_LANDS] after
+## the voice: a pause shorter than that leaves it landing later, up to `PAN_TAKES - PAN_ROOM` in. A cut keeps its timing.
+##
+## HOW CLOSE EACH SHOT IS ([method sizes]): by the turn it is cut to - a short one on the head and shoulders, the first very
+## short one on the eyes, every third close the head and shoulders anyway, the rest from the waist up; apart, from the waist up
+## and a short turn on the head and shoulders, never the eyes.
+##
 ## A pure function of who the scene shows, the lines said over it and when it is up, so any player of shots - a picture
 ## book's pages, a cartoon's stage - covers a scene the same way.
 ##
@@ -54,20 +67,33 @@ const WORTH_SINGLE := 0.4
 ## two names a two-shot is on.
 const CLOSE_MOST_SINGLE := 9.0
 const BOTH := "|"
+## A travel to the next speaker: the least pause before their line that leaves it room, how long it takes, and how long after
+## their first word it lands (s).
+const PAN_ROOM := 0.35
+const PAN_TAKES := 0.7
+const PAN_LANDS := 0.05
+## How close a shot is ([method sizes]): a turn this short (s) is seen close, the first this short in a scene from its eyes alone.
+const SHORT_TURN := 1.6
+const EXTREME_TURN := 0.8
 
 
-## The shots of a scene up from [param from] to [param to] (INF where its end is not known yet): `[{at, on}]` in order, `on`
-## the speaker it is close on (one of [param shown], their names as [param said] give them), two of them joined by [constant BOTH]
-## for a two-shot (in singles), or "" for the home shot. [param said] are `[{who, t0, t1}]` ([method Speech.lines]), in the
-## order they began; [param singles] covers it in singles.
-static func shots(shown: PackedStringArray, said: Array, from: float, to: float, singles := false) -> Array:
+## The shots of a scene up from [param from] to [param to] (INF where its end is not known yet): `[{at, on, pan}]` in order,
+## `on` the speaker it is close on (one of [param shown], their names as [param said] give them, left to right as the scene stands
+## them), two of them joined by [constant BOTH] for a two-shot (in singles), or "" for the home shot; `pan` whether the camera
+## travels to it from the shot before (from `at`, for [constant PAN_TAKES]) rather than cutting. [param said] are `[{who, t0,
+## t1}]` ([method Speech.lines]), in the order they began; [param singles] covers it in singles, [param apart] as a cast standing
+## a frame apart.
+static func shots(shown: PackedStringArray, said: Array, from: float, to: float, singles := false, apart := false) -> Array:
 	var lines := turns(said)
+	singles = singles or apart
 	var least := LINE_LEAST_SINGLE if singles else LINE_LEAST
 	var hold := HOLD_SINGLE if singles else HOLD
 	var worth := WORTH_SINGLE if singles else WORTH
-	var out: Array = [{"at": from, "on": ""}]
-	var on := ""
+	var opens := 0.0 if apart else OPENS
+	var on := _first(shown, lines, from, to) if apart else ""
+	var out: Array = [{"at": from, "on": on, "pan": false}]
 	var last_at := from
+	var last_pan := false
 	var close_since := INF
 	var ended := -INF
 	for i in lines.size():
@@ -76,35 +102,89 @@ static func shots(shown: PackedStringArray, said: Array, from: float, to: float,
 		var t1 := float(d["t1"])
 		var pause := t0 - ended
 		ended = maxf(ended, t1)
-		if t1 <= from + OPENS or t0 >= to:
+		if t1 <= from + opens or t0 >= to:
 			continue
 		if t1 - t0 < least:
 			continue
 		var who := String(d["who"])
-		var other := _quick(shown, lines, i)
+		var other := "" if apart else _quick(shown, lines, i)
 		var want := ""
 		if shown.has(who):
 			if not singles:
 				want = who if other.is_empty() else ""
 			else:
 				want = who if other.is_empty() else both(shown, who, other)
+		elif apart:
+			continue
 		if want == on:
 			continue
 		var most := CLOSE_MOST_SINGLE if singles else CLOSE_MOST
-		if not want.is_empty() and not on.is_empty() and t0 - close_since >= most and (not singles or shown.size() >= 3):
+		if not apart and not want.is_empty() and not on.is_empty() and t0 - close_since >= most \
+				and (not singles or shown.size() >= 3):
 			want = ""
 		var cue := t0 + AFTER if pause < PAUSE else t0 - clampf(pause * 0.5, BEFORE, BEFORE_MOST)
-		var at := maxf(maxf(cue, last_at + hold), from + OPENS)
+		var at := maxf(maxf(cue, last_at + hold), from + opens)
+		# ...a travel to the one standing next to whoever is up, in a pause with room, never two running
+		var pan := not last_pan and pause >= PAN_ROOM and absi(shown.find(on) - shown.find(want)) == 1 \
+			and shown.has(on) and shown.has(want)
+		var start := maxf(t0 + PAN_LANDS - PAN_TAKES, t0 - pause)
+		if pan and start >= last_at + hold and start >= from + opens:
+			at = start
+		else:
+			pan = false
 		if at >= to or (not want.is_empty() and t1 - at < worth):
 			continue
-		out.append({"at": at, "on": want})
+		out.append({"at": at, "on": want, "pan": pan})
 		if on.is_empty() and not want.is_empty():
 			close_since = at
 		elif want.is_empty():
 			close_since = INF
 		on = want
 		last_at = at
+		last_pan = pan
 	return out
+
+
+## How close each of [param shots] ([method shots]) is, by the turn ([method turns] of [param said]) it is cut to: `medium`
+## from the waist up, `close` the head and shoulders, `extreme` the eyes alone, "" for a shot of the whole. A short turn is
+## close, the first very short one in a scene on the eyes, every third close the head and shoulders anyway so two closes on one
+## never look alike; a two-shot is from the waist up. [param apart]: from the waist up, a short turn close, never the eyes.
+static func sizes(shots: Array, said: Array, apart := false) -> Array:
+	var out: Array = []
+	var eyes := false
+	var n := 0
+	for d: Variant in shots:
+		var who := String((d as Dictionary)["on"])
+		if who.is_empty():
+			out.append("")
+			continue
+		if who.contains(BOTH):
+			out.append("medium")
+			continue
+		var at := float((d as Dictionary)["at"])
+		var long := INF
+		for tn: Dictionary in turns(said):
+			if String(tn["who"]) == who and float(tn["t1"]) > at:
+				long = float(tn["t1"]) - float(tn["t0"])
+				break
+		var size := "medium"
+		if long <= EXTREME_TURN and not eyes and not apart:
+			size = "extreme"
+			eyes = true
+		elif long < SHORT_TURN or (n % 3 == 2 and not apart):
+			size = "close"
+		n += 1
+		out.append(size)
+	return out
+
+
+# Whom a scene whose cast stands apart opens on: the first of [param shown] to speak in it from [param from] to [param to], else
+# the first of them; "" where it shows nobody.
+static func _first(shown: PackedStringArray, lines: Array, from: float, to: float) -> String:
+	for d: Dictionary in lines:
+		if shown.has(String(d["who"])) and float(d["t1"]) > from and float(d["t0"]) < to:
+			return String(d["who"])
+	return shown[0] if not shown.is_empty() else ""
 
 
 ## Shots [param shots] ([method shots]) with the shots a script marks laid over them ([param marks]: `[{at, on}]`, `on` as a

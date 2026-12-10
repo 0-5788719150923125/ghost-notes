@@ -5,9 +5,11 @@ extends SceneTree
 ## A probe, for looking: it needs a real renderer.
 ##
 ##     tests/run_quiet.sh -- tests/legacy/bespoke/sticker_look_probe.gd --dir <folder with game.json and its pictures> --out <dir>
-##         [--every 3] [--times 0.5,3.2,6.1] [--portrait]
+##         [--every 3] [--times 0.5,3.2,6.1] [--portrait] [--lines Juno:12.5:15.5,Karma:16.3:19.5]
 ##
-## The folder is an episode's (`set_K.png`, `model_K.png`, `pose_K.png`, `thing_K.png`, `game.json`) or one made by hand like it.
+## The folder is an episode's (`set_K.png`, `model_K.png`, `pose_K.png`, `thing_K.png`, `poses_K.json`, `game.json`) or one made
+## by hand like it. `--lines` are lines heard, `who:from:to` in show time, so the book covers its talk ([Coverage]) and mouths
+## move; a speaker is a voice of the game's `people` (the first runs the game).
 
 var _args := {}
 
@@ -34,6 +36,8 @@ func _run() -> void:
 	var every := float(_args.get("every", "3"))
 	var book := StickerBook.new(game, dir, 9.0 / 16.0 if _args.has("portrait") else 16.0 / 9.0)
 	book.build()
+	if _args.has("lines"):
+		book.speech = _heard(String(_args["lines"]))
 	root.add_child(book.viewport)
 	book.show(true)
 	var pages: int = ((game as Dictionary).get("pages", []) as Array).size()
@@ -57,3 +61,21 @@ func _run() -> void:
 	book.viewport.queue_free()
 	await process_frame
 	quit(0)
+
+
+# The lines `who:from:to,...` as heard words, a phone every quarter second.
+func _heard(lines: String) -> Speech:
+	var words: Array = []
+	var phones: Array = []
+	for one in lines.split(",", false):
+		var w := one.split(":")
+		var t0 := float(w[1])
+		var t1 := float(w[2])
+		words.append({"text": "aa", "t0": t0, "t1": t1, "speaker": w[0]})
+		var t := t0
+		while t < t1 - 0.01:
+			phones.append({"p": "a" if int(t * 4.0) % 2 == 0 else "m", "t0": t, "t1": t + 0.25})
+			t += 0.25
+	var speech := Speech.new()
+	speech.take(words, phones)
+	return speech

@@ -31,6 +31,9 @@ eyes shut):
      view's head is its largest sheet's: the second's, painted half again as big (CONTROL: the first's, the second smaller).
  10. THE KIT IS SEEN WHOLE: kit.png beside bank.json holds a row of the cels and, below it, each view's head with each sticker
      laid on it (CONTROL: with no face sheet, the row of cels alone).
+ 11. WHAT BLOWS IS WHAT LIES OFF THE BODY: every cel has its wind mask beside it (`sway`); on a made cel - a body painted over
+     its guide's, a head, and a long strand off to one side - the mask is 0 on the body and in the head's disc, and above 0.8 at
+     the strand's tip (CONTROL: with the guide left out, the strand's root is no longer 0).
 """
 import json
 import math
@@ -130,6 +133,28 @@ def sheets(t, heads_count=4):
 
 
 FAILS = []
+
+
+def sway_cel():
+    """A made cel 300 px tall: a body (the guide's and the painting's), a round head, and a strand 90 px long to its right."""
+    w, h, tall = 260, 320, 300.0
+    body = np.zeros((h, w), bool)
+    body[80:310, 70:130] = True
+    alpha = body.astype(np.float32)
+    hx, hy, hr = 100.0, 45.0, 30.0
+    ys, xs = np.mgrid[0:h, 0:w]
+    disc = (xs - hx) ** 2 + (ys - hy) ** 2 <= hr * hr
+    alpha[disc] = 1.0
+    body |= disc
+    alpha[150:156, 130:220] = 1.0
+    m = rig.sway_mask(alpha, body, (hx, hy), (0, -1), 2.0 * hr, tall)
+    check(float(m[body].max()) == 0.0 and float(m[disc].max()) == 0.0,
+          "the mask is 0 on the body and in the head's disc (%.3f, %.3f)" % (m[body].max(), m[disc].max()))
+    check(float(m[153, 217]) > 0.8, "and above 0.8 at the strand's tip (%.3f)" % m[153, 217])
+    bare = rig.sway_mask(alpha, None, (hx, hy), (0, -1), 2.0 * hr, tall)
+    check(float(bare[153, 132]) > 0.0 and float(m[153, 132]) == 0.0,
+          "CONTROL: with the guide left out, the strand's root is no longer 0 (%.3f, with it %.3f)"
+          % (bare[153, 132], m[153, 132]))
 
 
 def check(ok, what):
@@ -346,6 +371,12 @@ def main():
                       % (dx, dy, small[1:], whole[1:]))
             else:
                 check(small[1] != dx, "CONTROL: moved past the reach, it is not found there (%s)" % (small[1:],))
+
+        # 11. WHAT BLOWS IS WHAT LIES OFF THE BODY
+        check(all("sway" in c and (out / c["sway"]).exists() for c in cels.values())
+              and Image.open(out / cels["p0"]["sway"]).size == Image.open(out / cels["p0"]["image"]).size,
+              "every cel has its wind mask beside it, its size: %s" % [c.get("sway") for c in cels.values()])
+        sway_cel()
 
     print("test_poses: %s" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS)))
     return 1 if FAILS else 0
